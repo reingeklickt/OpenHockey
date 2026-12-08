@@ -91,3 +91,5 @@ Abweichungen und Hinweise:
 - Mehrere Vereine pro Konto: API kennt `X-Club-Id`, die Weboberfläche nutzt noch den einzigen Verein. Umschalter folgt, wenn ein Konto in zwei Vereinen ist.
 - Echter Browser-Durchlauf (Trainer legt an, Eltern sagen zu, Admin lädt ein, Absage) lief gegen API, Web und lokales Postgres. Docker Compose weiterhin nicht gestartet (kein Docker in der Cloud-Umgebung). `docker/web.Dockerfile` kopiert jetzt `packages/shared` mit, das ist ungetestet.
 - Nicht automatisiert: Web-Tests und der Browser-Durchlauf sind nicht in der CI.
+
+**Nachtrag Sicherheit (/security-review, 08.12.):** Bestehende Konten werden nicht mehr direkt mit einem Verein verknüpft. `POST /admin/users` legt für sie nur eine offene Einladung an (`club_invitations`, Token nur als Hash, 7 Tage). Rollen und Kinder gelten erst, wenn die Person unter `/invite` angemeldet bestätigt (`POST /invitations/accept`). Der Admin sieht bis dahin nur seine eigene Eingabe (E-Mail, Name), keine Kontodaten, und die Antwort bleibt gleich. Neue Konten entstehen jetzt samt Rollen in einer Transaktion (kein Konto ohne Rollen, kein 500 bei gleichzeitigem Anlegen derselben E-Mail).
