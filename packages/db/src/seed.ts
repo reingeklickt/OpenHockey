@@ -1,4 +1,4 @@
-import { hash } from "@node-rs/argon2";
+import { hashPassword } from "better-auth/crypto";
 import { createDb, type Db } from "./client";
 import * as s from "./schema";
 
@@ -7,9 +7,12 @@ export async function seedDummy(db: Db) {
   if (process.env.NODE_ENV === "production" && process.env.ALLOW_SEED !== "1") {
     throw new Error("Seed ist in Produktion gesperrt (nur erfundene Testdaten).");
   }
-  const pw = await hash("dummy-passwort");
-  const user = async (name: string, email: string) =>
-    (await db.insert(s.users).values({ name, email, passwordHash: pw }).returning())[0]!;
+  const pw = await hashPassword("dummy-passwort");
+  const user = async (name: string, email: string) => {
+    const [u] = await db.insert(s.users).values({ name, email, emailVerified: true }).returning();
+    await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: pw });
+    return u!;
+  };
 
   const [club] = await db.insert(s.clubs).values({ name: "EC Dummy Eisbären" }).returning();
   const [club2] = await db.insert(s.clubs).values({ name: "Fremdverein (nur für Trennungstests)" }).returning();

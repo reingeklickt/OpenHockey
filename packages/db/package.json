@@ -13,10 +13,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@node-rs/argon2": "^2.0.0",
+    "@openhockey/shared": "workspace:*",
+    "better-auth": "^1.7.30",
     "drizzle-orm": "^0.36.0",
-    "pg": "^8.13.0",
-    "@openhockey/shared": "workspace:*"
+    "pg": "^8.13.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

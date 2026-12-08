@@ -1,44 +1,15 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, ParseUUIDPipe, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { Controller, ForbiddenException, Get, Inject, NotFoundException, Param, ParseUUIDPipe, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq } from "drizzle-orm";
-import { z } from "zod";
 import { can, visiblePlayerIds } from "@openhockey/shared";
 import { schema as s, type Db } from "@openhockey/db";
-import { AuthService } from "./auth.service";
-import { AuthGuard, COOKIE } from "./auth.guard";
-import { CONFIG, DB } from "./tokens";
-import type { Config } from "./config";
-
-const LoginBody = z.object({ email: z.string().email(), password: z.string().min(1) });
+import { AuthGuard } from "./auth.guard";
+import { DB } from "./tokens";
 
 @ApiTags("system")
 @Controller()
 export class HealthController {
   @Get("health") health() { return { status: "ok" }; }
-}
-
-@ApiTags("auth")
-@Controller("auth")
-export class AuthController {
-  constructor(@Inject(AuthService) private readonly auth: AuthService, @Inject(CONFIG) private readonly cfg: Config) {}
-
-  @Post("login") @HttpCode(200)
-  async login(@Body() body: unknown, @Res({ passthrough: true }) res: any) {
-    const parsed = LoginBody.safeParse(body);
-    if (!parsed.success) throw new BadRequestException("E-Mail und Passwort erforderlich");
-    const session = await this.auth.login(parsed.data.email, parsed.data.password);
-    if (!session) throw new UnauthorizedException("E-Mail oder Passwort falsch");
-    res.cookie(COOKIE, session.token, {
-      httpOnly: true, sameSite: "lax", secure: this.cfg.NODE_ENV === "production", expires: session.expiresAt, path: "/",
-    });
-    return { ok: true };
-  }
-
-  @Post("logout") @HttpCode(204)
-  async logout(@Req() req: any, @Res({ passthrough: true }) res: any) {
-    if (req.cookies?.[COOKIE]) await this.auth.logout(req.cookies[COOKIE]);
-    res.clearCookie(COOKIE, { path: "/" });
-  }
 }
 
 @ApiTags("me")

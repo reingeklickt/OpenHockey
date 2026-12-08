@@ -1,21 +1,24 @@
 import { Module } from "@nestjs/common";
 import { createDb } from "@openhockey/db";
-import { AuthController, HealthController, MeController } from "./app.controller";
+import { createAuth } from "./auth";
+import { HealthController, MeController } from "./app.controller";
 import { AuthGuard } from "./auth.guard";
-import { AuthService } from "./auth.service";
 import { loadConfig, type Config } from "./config";
-import { CONFIG, DB } from "./tokens";
+import { createMailer } from "./mailer";
+import { AUTH, CONFIG, DB } from "./tokens";
 
 export function appModule(config: Config = loadConfig()) {
+  const { db } = createDb(config.DATABASE_URL);
+  const auth = createAuth(db, config, createMailer(config));
   @Module({
-    controllers: [HealthController, AuthController, MeController],
+    controllers: [HealthController, MeController],
     providers: [
       { provide: CONFIG, useValue: config },
-      { provide: DB, useValue: createDb(config.DATABASE_URL).db },
-      AuthService,
+      { provide: DB, useValue: db },
+      { provide: AUTH, useValue: auth },
       AuthGuard,
     ],
   })
   class AppModule {}
-  return AppModule;
+  return { module: AppModule, auth };
 }

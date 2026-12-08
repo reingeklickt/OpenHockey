@@ -87,6 +87,6 @@ PWA/Push, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Saison-Rollover
 
 Entschieden: schlanker M0, Anmeldung per E-Mail und Passwort.
 - `staff_assignments.role` kennt zusätzlich `team_manager` (Teamverantwortlicher gilt pro Team, `club_roles` hat kein Team).
-- "Passwort vergessen" braucht Mailversand und kommt mit M1 (zusammen mit Benachrichtigungen). Bis dahin setzt ein Admin Passwörter zurück.
+- Anmeldung nachträglich auf Better Auth umgestellt (Nicos Wunsch nach fertiger, sicherer Lösung). Passwort-vergessen per Mail ist enthalten, Registrierung gesperrt, Konten legt ein Admin an (Oberfläche M1).
 - Docker-Compose-Dateien sind geschrieben, konnten in der Entwicklungsumgebung aber nicht gestartet werden (kein Docker-Dienst). Tests liefen gegen lokales PostgreSQL 16.
 - Die API läuft über `tsx`, das keine Decorator-Metadaten erzeugt. Darum steht überall ein explizites `@Inject(...)`.

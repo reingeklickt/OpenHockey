@@ -18,7 +18,7 @@ export default function MePage() {
       <h1>Hallo {me.user.name}</h1>
       <p>Rollen im Verein: {me.clubRoles.join(", ") || "keine"}</p>
       <p>Verknüpfte Kinder: {me.children.length}</p>
-      <button onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/"; }}>
+      <button onClick={async () => { await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); window.location.href = "/"; }}>
         Abmelden
       </button>
     </main>

@@ -7,7 +7,7 @@ export default function Login() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const res = await fetch("/api/auth/login", {
+    const res = await fetch("/api/auth/sign-in/email", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: f.get("email"), password: f.get("password") }),
@@ -24,6 +24,7 @@ export default function Login() {
         <input name="password" type="password" placeholder="Passwort" required />
         <button type="submit">Anmelden</button>
         {error && <p role="alert">{error}</p>}
+        <a href="/forgot">Passwort vergessen?</a>
       </form>
     </main>
   );

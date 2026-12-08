@@ -1,21 +1,20 @@
-import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException, BadRequestException } from "@nestjs/common";
-import { eq, or, inArray } from "drizzle-orm";
+import { BadRequestException, CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { eq } from "drizzle-orm";
+import { fromNodeHeaders } from "better-auth/node";
 import { schema as s, loadActorContext, type Db } from "@openhockey/db";
-import { AuthService } from "./auth.service";
-import { DB } from "./tokens";
+import type { Auth } from "./auth";
+import { AUTH, DB } from "./tokens";
 
-export const COOKIE = "oh_session";
-
-/** Prüft Session und lädt den Rechte-Kontext (pro Anfrage, ohne Cache). */
+/** Prüft Session (Better Auth) und lädt den Rechte-Kontext pro Anfrage, ohne Cache. */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(@Inject(AuthService) private readonly auth: AuthService, @Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(AUTH) private readonly auth: Auth, @Inject(DB) private readonly db: Db) {}
 
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest();
-    const token = req.cookies?.[COOKIE];
-    const user = token ? await this.auth.userForToken(token) : null;
-    if (!user) throw new UnauthorizedException();
+    const session = await this.auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+    if (!session) throw new UnauthorizedException();
+    const user = session.user;
 
     const clubs = await this.clubsOfUser(user.id);
     const wanted = req.header("x-club-id") as string | undefined;
