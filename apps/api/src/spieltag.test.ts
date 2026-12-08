@@ -341,6 +341,8 @@ describe("Konten durch den Admin", () => {
     expect(await db.select().from(s.clubRoles).where(eq(s.clubRoles.userId, u!.id))).toHaveLength(1); // nur der eigene Verein, noch nichts neu
     await post(fremd, "/invitations/accept", { token }).expect(201);
     expect(await db.select().from(s.clubRoles).where(eq(s.clubRoles.userId, u!.id))).toHaveLength(2);
+    // Admin-Routen verlangen bei mehreren Vereinen weiterhin den Header (Ausnahme gilt nur für /invitations/)
+    await post(fremd, "/admin/invitations/revoke", { invitationId: "00000000-0000-4000-8000-000000000000" }).expect(400);
     await db.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, u!.id), eq(s.clubRoles.clubId, ids.clubId))); // Aufräumen für die übrigen Tests
   });
 
