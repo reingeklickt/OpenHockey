@@ -32,6 +32,7 @@ Open-Source-Plattform für Eishockey-Vereine (vor allem Nachwuchs). Eine Plattfo
 - Self-Hosting per Docker Compose, DSGVO: Einwilligung bei Minderjährigen, Export/Löschung
 
 **Bewusst nach V1:**
+- V2: Smartphone-App (Push, Zugriff auf Apple Health/Health Connect) und Fitnessdaten-Sync für Wellness/ACWR (Details: Architektur-Konzept 5c, Einwilligung pro Spieler, Art. 9 DSGVO)
 - V2: Trainingspläne, Drill-Bibliothek, Wellness-Check-in, Spielberichte aus hockey.web pro Spieler (über die hockey.web-API)
 - V3: Tests/Leistungsdiagnostik, ACWR, medizinische Daten mit strikter Trennung
 - V4: Ernährungspläne, Tracking, Volljährigkeits-Opt-in für Elternzugriff, Vereinsverwaltung
