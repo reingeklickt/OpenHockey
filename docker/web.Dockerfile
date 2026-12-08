@@ -5,6 +5,9 @@ COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 RUN pnpm install --frozen-lockfile --filter @openhockey/web...
+# Die Rewrites (/api/* -> API) werden beim Build festgelegt, nicht erst beim Start. Im Compose-Netz heißt die API "api".
+ARG API_URL=http://api:3001
+ENV API_URL=$API_URL
 RUN pnpm --filter @openhockey/web build
 
 FROM node:22-slim

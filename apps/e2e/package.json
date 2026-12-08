@@ -1,0 +1,24 @@
+{
+  "name": "@openhockey/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "echo 'E2E-Tests laufen separat: pnpm e2e (braucht Postgres, siehe docs/E2E-Tests.md)'",
+    "e2e": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@openhockey/db": "workspace:*",
+    "@playwright/test": "1.63.0",
+    "@types/mailparser": "^3.4.5",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "@types/smtp-server": "^3.5.10",
+    "mailparser": "^3.7.1",
+    "pg": "^8.13.0",
+    "smtp-server": "^3.13.6",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

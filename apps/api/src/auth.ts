@@ -35,7 +35,7 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
     },
     session: { expiresIn: 60 * 60 * 24 * 14 },
     rateLimit: {
-      enabled: cfg.NODE_ENV !== "test",
+      enabled: cfg.NODE_ENV !== "test" && !cfg.DISABLE_RATE_LIMIT,
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/request-password-reset": { window: 300, max: 3 },

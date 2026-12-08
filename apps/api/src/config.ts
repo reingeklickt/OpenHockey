@@ -13,6 +13,8 @@ const schema = z.object({
   TRUSTED_PROXIES: z.string().optional(),
   /** Swagger-Doku unter /api/docs. In Produktion nur mit ENABLE_API_DOCS=1. */
   ENABLE_API_DOCS: z.string().optional(),
+  /** Nur für automatische Oberflächentests (E2E): schaltet die Ratenbegrenzung der Anmeldung aus. In Produktion verboten. */
+  DISABLE_RATE_LIMIT: z.string().optional().transform((v) => v === "1"),
   MAIL_FROM: z.string().default("OpenHockey <noreply@localhost>"),
 });
 export type Config = z.infer<typeof schema>;
@@ -28,6 +30,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   if (r.data.NODE_ENV === "production" && !r.data.WEB_URL.startsWith("https://")) {
     throw new Error("Ungültige Konfiguration: WEB_URL muss in Produktion mit https:// beginnen (sichere Cookies).");
+  }
+  if (r.data.NODE_ENV === "production" && r.data.DISABLE_RATE_LIMIT) {
+    throw new Error("Ungültige Konfiguration: DISABLE_RATE_LIMIT ist in Produktion nicht erlaubt.");
   }
   return r.data;
 }

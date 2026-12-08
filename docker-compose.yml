@@ -35,9 +35,8 @@ services:
     ports: ["127.0.0.1:3001:3001"]
 
   web:
+    # API_URL gilt beim Build (Rewrites werden dort festgelegt), Standard im Dockerfile: http://api:3001
     build: { context: ., dockerfile: docker/web.Dockerfile }
-    environment:
-      API_URL: http://api:3001
     depends_on: [api]
     ports: ["3000:3000"]
 

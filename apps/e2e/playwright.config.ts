@@ -1,0 +1,52 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const WEB = 3100, API = 3101, SMTP = 1025, MAIL_HTTP = 8026;
+const DB = process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e";
+
+export default defineConfig({
+  testDir: "tests",
+  // Die Tests teilen sich eine Datenbank und bauen teils aufeinander auf: ein Worker, feste Reihenfolge.
+  workers: 1,
+  fullyParallel: false,
+  retries: process.env.CI ? 1 : 0,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: {
+    baseURL: `http://localhost:${WEB}`,
+    locale: "de-DE",
+    timezoneId: "Europe/Berlin",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: [
+    {
+      command: "pnpm exec tsx mail-sink.ts",
+      url: `http://127.0.0.1:${MAIL_HTTP}/`,
+      env: { SMTP_PORT: String(SMTP), MAIL_HTTP_PORT: String(MAIL_HTTP) },
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      // Datenbank neu aufsetzen, dann die echte API starten (Mail-Worker läuft alle 15 s, Ratenbegrenzung aus).
+      command: "pnpm exec tsx db-setup.ts && pnpm --filter @openhockey/api exec tsx src/main.ts",
+      url: `http://127.0.0.1:${API}/api/docs`,
+      timeout: 120_000,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        DATABASE_URL: DB, PORT: String(API), NODE_ENV: "development", APP_SECRET: "e2e-secret-e2e-secret-e2e-secret",
+        WEB_URL: `http://localhost:${WEB}`, SMTP_URL: `smtp://127.0.0.1:${SMTP}`, DISABLE_RATE_LIMIT: "1",
+      },
+      stdout: "pipe",
+    },
+    {
+      // Der Browser spricht nur mit dem Web-Server; /api/* wird zur API weitergereicht (Adresse wird beim Build festgelegt).
+      command: `pnpm --filter @openhockey/web exec next build && pnpm --filter @openhockey/web exec next start -p ${WEB}`,
+      url: `http://localhost:${WEB}/`,
+      timeout: 300_000,
+      reuseExistingServer: !process.env.CI,
+      env: { API_URL: `http://127.0.0.1:${API}` },
+    },
+  ],
+});
