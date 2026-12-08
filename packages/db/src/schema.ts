@@ -230,6 +230,28 @@ export const notifications = pgTable(
   (t) => [index("notifications_due_idx").on(t.status, t.nextAttemptAt)],
 );
 
+/**
+ * Offene Einladungen für Konten, die schon existieren. Rollen und Kinder werden erst
+ * übernommen, wenn die Person die Einladung angemeldet bestätigt. Der Token liegt nur als Hash vor.
+ */
+export const clubInvitations = pgTable(
+  "club_invitations",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
+    /** E-Mail und Name, wie der Admin sie eingegeben hat (nicht aus dem Konto). */
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    grants: jsonb("grants").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("club_invitations_token_uq").on(t.tokenHash), index("club_invitations_club_idx").on(t.clubId)],
+);
+
 export const auditLog = pgTable("audit_log", {
   id: id(),
   clubId: uuid("club_id").notNull().references(() => clubs.id),

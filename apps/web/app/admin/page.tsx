@@ -4,12 +4,13 @@ import { api } from "../../lib/api";
 import { btn, card, field, Shell } from "../../lib/ui";
 
 interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[] }
+interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
 interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string }[] }
 
 const ROLE_DE: Record<string, string> = { admin: "Admin", squad_manager: "Kaderverantwortlich", head_coach: "Cheftrainer", assistant_coach: "Co-Trainer", team_manager: "Teamverantwortlich" };
 
 export default function Admin() {
-  const [users, setUsers] = useState<{ users: U[]; failedNotifications: number } | null>(null);
+  const [users, setUsers] = useState<{ users: U[]; invitations: Inv[]; failedNotifications: number } | null>(null);
   const [ov, setOv] = useState<Overview | null>(null);
   const [kind, setKind] = useState("parent");
   const [msg, setMsg] = useState("");
@@ -27,7 +28,7 @@ export default function Admin() {
     if (kind === "coach") body.staff = [{ teamId: f.get("team"), role: f.get("staffRole") }];
     if (kind === "admin") body.clubRole = "admin";
     if (kind === "squad") body.clubRole = "squad_manager";
-    try { await api("/admin/users", { method: "POST", body }); setMsg("Einladung per E-Mail verschickt."); form.reset(); await load(); }
+    try { await api("/admin/users", { method: "POST", body }); setMsg("Einladung per E-Mail verschickt. Bei bestehenden Konten muss die Person sie erst bestätigen."); form.reset(); await load(); }
     catch (err: any) { setMsg(err.message); }
   }
 
@@ -53,6 +54,19 @@ export default function Admin() {
         <button style={btn} type="submit">Einladen</button>
         <small>Die Person bekommt einen Link und legt ihr Passwort selbst fest (7 Tage gültig).</small>
       </form>
+      {users && users.invitations.length > 0 && (<>
+        <h2>Offene Einladungen</h2>
+        <small>Bestehende Konten werden erst nach Bestätigung durch die Person ergänzt.</small>
+        {users.invitations.map((i) => (
+          <div key={i.id} style={card}>
+            <strong>{i.name}</strong> · {i.email} · {i.expired ? "abgelaufen" : "wartet auf Bestätigung"}
+            <div>
+              <button style={{ ...btn, marginTop: 6, marginRight: 6 }} onClick={async () => { await api("/admin/invitations/reinvite", { method: "POST", body: { invitationId: i.id } }); setMsg(`Einladung erneut an ${i.email} geschickt.`); await load(); }}>Erneut senden</button>
+              <button style={{ ...btn, marginTop: 6 }} onClick={async () => { await api("/admin/invitations/revoke", { method: "POST", body: { invitationId: i.id } }); await load(); }}>Zurückziehen</button>
+            </div>
+          </div>
+        ))}
+      </>)}
       <h2>Personen</h2>
       {users && users.failedNotifications > 0 && <p role="alert" style={{ color: "#a00" }}>{users.failedNotifications} Benachrichtigungen konnten nicht zugestellt werden. Bitte E-Mail-Einstellungen (SMTP) prüfen.</p>}
       {users?.users.map((u) => (
