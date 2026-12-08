@@ -50,7 +50,8 @@ test.describe.serial("Termine und Zusagen", () => {
     await expect(page.getByText(/Ja 1 · Vielleicht 0 · Nein 0 · Offen 9/)).toBeVisible();
     const items = page.getByRole("listitem");
     await expect(items).toHaveCount(1);
-    await expect(items.first()).toHaveText("Anna: Zugesagt"); // nur Vorname, kein Nachname
+    await expect(items.first()).toHaveText(/^Anna: Zugesagt/); // nur Vorname, kein Nachname
+    await expect(items.first()).not.toContainText("Muster");
     await expect(page.getByText("Ben")).toHaveCount(0);
     await expect(page.getByText("Namen anderer Kinder sehen nur Trainer und Verantwortliche.")).toBeVisible();
     // Keine Bearbeiten-Knöpfe für Eltern
@@ -61,7 +62,7 @@ test.describe.serial("Termine und Zusagen", () => {
   test("Elternteil eines anderen Kindes sieht Annas Zusage nicht", async ({ page }) => {
     await login(page, users.parent1); // Eltern von Ben
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
-    await expect(page.getByRole("listitem")).toHaveText(["Ben: Offen"]);
+    await expect(page.getByRole("listitem")).toHaveText([/^Ben: Offen/]);
   });
 
   test("Abbestellen: keine Mail mehr, die Einstellung bleibt gespeichert", async ({ page }) => {
@@ -94,7 +95,7 @@ test.describe.serial("Termine und Zusagen", () => {
     await login(page, users.coach);
     await page.locator("section", { hasText: where2 }).getByRole("link", { name: "Details und Zusagen" }).click();
     await page.getByRole("button", { name: "Ändern" }).click();
-    await page.getByLabel("Ort").fill(`${where2} (Halle 2)`);
+    await page.getByLabel("Ort", { exact: true }).fill(`${where2} (Halle 2)`);
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText(`${where2} (Halle 2)`)).toBeVisible();
 

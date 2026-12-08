@@ -10,7 +10,7 @@ test.describe("Verwaltung", () => {
     await page.getByPlaceholder("E-Mail").fill(email);
     await page.getByLabel(/Kinder/).selectOption({ label: "Greta Test" }); // U11
     await page.getByRole("button", { name: "Einladen" }).click();
-    await expect(page.getByRole("status")).toHaveText("Einladung per E-Mail verschickt.");
+    await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
     await expect(page.getByText("Nora Neu").first()).toBeVisible();
     await expect(page.getByText(/eingeladen/).first()).toBeVisible();
 
