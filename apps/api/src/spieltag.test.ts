@@ -293,3 +293,37 @@ describe("Konten durch den Admin", () => {
     expect(outbox).toHaveLength(1);
   });
 });
+
+describe("Review-Fixes", () => {
+  it("/me spiegelt Abbestellen und Wieder-Anmelden", async () => {
+    const p = await login("eltern@dummy.test");
+    await p.patch("/me/settings").set("Origin", ORIGIN).send({ notifyEmail: false }).expect(200);
+    expect((await p.get("/me")).body.user.notifyEmail).toBe(false);
+    await p.patch("/me/settings").set("Origin", ORIGIN).send({ notifyEmail: true }).expect(200);
+    expect((await p.get("/me")).body.user.notifyEmail).toBe(true);
+  });
+
+  it("Mailversand: erfolgreiche Mails bleiben gebucht, auch wenn eine spätere fehlschlägt", async () => {
+    await db.delete(s.notifications);
+    await post(await login("trainer@dummy.test"), `/teams/${ids.u11}/events`, body({ location: "Teilfehler-Halle" })).expect(201);
+    const total = (await db.select().from(s.notifications).where(eq(s.notifications.status, "pending"))).length;
+    expect(total).toBeGreaterThan(1);
+    let calls = 0;
+    const flaky = new NotificationWorker(db as any, { NODE_ENV: "test", WEB_URL: ORIGIN } as any, async () => { if (++calls === 2) throw new Error("SMTP hickst"); });
+    expect(await flaky.runOnce()).toEqual({ sent: total - 1, failed: 1 });
+    expect((await db.select().from(s.notifications).where(eq(s.notifications.status, "sent"))).length).toBe(total - 1);
+    // Beanspruchte Zeilen werden nicht parallel ein zweites Mal vergeben.
+    await db.update(s.notifications).set({ nextAttemptAt: new Date(0) });
+    expect((await worker.runOnce()).sent).toBe(1);
+  });
+
+  it("/me/events: Zusagen der Kinder je Team, ein Kind nur im Termin seines Teams", async () => {
+    const p = await login("eltern@dummy.test"); // Anna (U11) und Paul (U13)
+    const r = await p.get("/me/events").expect(200);
+    expect(r.body.length).toBeGreaterThan(0);
+    for (const e of r.body) {
+      expect(e.players).toHaveLength(1);
+      expect(e.players[0].firstName).toBe(e.teamName.includes("U11") ? "Anna" : "Paul");
+    }
+  });
+});

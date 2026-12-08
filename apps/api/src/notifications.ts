@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, inArray, lte } from "drizzle-orm";
 import { formatLocal } from "@openhockey/shared";
 import { schema as s, type Db } from "@openhockey/db";
 import type { Config } from "./config";
@@ -7,6 +7,7 @@ import type { Mail, SendMail } from "./mailer";
 import { CONFIG, DB, MAILER } from "./tokens";
 
 const MAX_ATTEMPTS = 5;
+const LEASE_MS = 10 * 60_000; // so lange gilt eine Zeile als "in Arbeit", bevor sie erneut versucht wird
 const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
 
 interface Payload {
@@ -53,29 +54,33 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
   async runOnce(limit = 50): Promise<{ sent: number; failed: number }> {
-    let sent = 0, failed = 0;
-    await this.db.transaction(async (tx) => {
-      const due = await tx.select().from(s.notifications)
+    // 1. Kurz beanspruchen: Zeilen für LEASE_MS "reservieren", Transaktion endet sofort.
+    const due = await this.db.transaction(async (tx) => {
+      const ids = (await tx.select({ id: s.notifications.id }).from(s.notifications)
         .where(and(eq(s.notifications.status, "pending"), lte(s.notifications.nextAttemptAt, new Date())))
-        .limit(limit).for("update", { skipLocked: true });
-      for (const n of due) {
-        const [user] = await tx.select().from(s.users).where(eq(s.users.id, n.userId));
-        try {
-          if (!user) throw new Error("Empfänger existiert nicht mehr");
-          if (user.notifyEmail) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
-          await tx.update(s.notifications).set({ status: "sent", sentAt: new Date() }).where(eq(s.notifications.id, n.id));
-          sent++;
-        } catch (e) {
-          const attempts = n.attempts + 1;
-          const giveUp = attempts >= MAX_ATTEMPTS;
-          await tx.update(s.notifications).set({
-            attempts, lastError: String(e).slice(0, 500), status: giveUp ? "failed" : "pending",
-            nextAttemptAt: new Date(Date.now() + 2 ** attempts * 60_000),
-          }).where(eq(s.notifications.id, n.id));
-          failed++;
-        }
-      }
+        .orderBy(s.notifications.nextAttemptAt).limit(limit).for("update", { skipLocked: true })).map((r) => r.id);
+      if (ids.length === 0) return [];
+      return tx.update(s.notifications).set({ nextAttemptAt: new Date(Date.now() + LEASE_MS) })
+        .where(inArray(s.notifications.id, ids)).returning();
     });
+    // 2. Außerhalb jeder Transaktion senden und pro Zeile sofort markieren. Ein Absturz kostet höchstens die Mail in Arbeit.
+    let sent = 0, failed = 0;
+    for (const n of due) {
+      try {
+        const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId));
+        if (!user) throw new Error("Empfänger existiert nicht mehr");
+        if (user.notifyEmail) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
+        await this.db.update(s.notifications).set({ status: "sent", sentAt: new Date() }).where(eq(s.notifications.id, n.id));
+        sent++;
+      } catch (e) {
+        const attempts = n.attempts + 1;
+        await this.db.update(s.notifications).set({
+          attempts, lastError: String(e).slice(0, 500), status: attempts >= MAX_ATTEMPTS ? "failed" : "pending",
+          nextAttemptAt: new Date(Date.now() + 2 ** attempts * 60_000),
+        }).where(eq(s.notifications.id, n.id));
+        failed++;
+      }
+    }
     return { sent, failed };
   }
 }
