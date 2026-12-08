@@ -11,8 +11,8 @@ const LEASE_MS = 10 * 60_000; // so lange gilt eine Zeile als "in Arbeit", bevor
 const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
 
 interface Payload {
-  eventId: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; note?: string | null;
-  timezone: string; count?: number; changes?: string[]; oldStartsAt?: string; oldLocation?: string; children?: string[];
+  eventId?: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; note?: string | null;
+  timezone: string; count?: number; fromTeamName?: string; toTeamName?: string; effectiveAt?: string; freed?: { rsvps: number; helpers: number; rides: number }; changes?: string[]; oldStartsAt?: string; oldLocation?: string; children?: string[];
 }
 
 /** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. */
@@ -33,6 +33,13 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
     const lines = [`${what} wurde geändert.`, `Wann: ${fmt(p.startsAt)}${p.changes?.includes("time") && p.oldStartsAt ? ` (vorher ${fmt(p.oldStartsAt)})` : ""}`,
       `Ort: ${p.location}${p.changes?.includes("location") && p.oldLocation ? ` (vorher ${p.oldLocation})` : ""}`];
     body = lines.join("\n") + extra;
+  } else if (kind === "player_transferred") {
+    const kid = p.children?.[0] ?? "Dein Kind";
+    subject = `Teamwechsel: ${kid} wechselt zu ${p.toTeamName}`;
+    const f = p.freed;
+    const reset = f && (f.rsvps || f.helpers || f.rides)
+      ? `\nFür künftige Termine von ${p.fromTeamName} wurden ${f.rsvps} Zusagen, ${f.helpers} Helferdienste und ${f.rides} Mitfahrten zurückgesetzt.` : "";
+    body = `${kid} wechselt von ${p.fromTeamName} zu ${p.toTeamName}, ab ${fmt(p.effectiveAt ?? p.startsAt)}.${reset}\nBitte für die Termine des neuen Teams neu zu- oder absagen.`;
   } else {
     subject = `Abgesagt: ${what}, ${fmt(p.startsAt)}`;
     body = `${what} am ${fmt(p.startsAt)} (${p.location}) wurde abgesagt.${extra}`;

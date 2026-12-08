@@ -23,9 +23,10 @@ export class AuthGuard implements CanActivate {
       if (!clubs.includes(wanted)) throw new BadRequestException("Kein Zugang zu diesem Verein");
       clubId = wanted;
     } else if (clubs.length === 1) clubId = clubs[0];
-    else if (clubs.length > 1) throw new BadRequestException("Mehrere Vereine: Header X-Club-Id setzen");
+    // Mehrere Vereine ohne Header: kein Kontext. /me funktioniert (liefert die Vereinsliste), alles andere antwortet 400 (requireActor).
     req.user = user;
     req.clubs = clubs;
+    req.needsClubChoice = !clubId && clubs.length > 1;
     req.actor = clubId ? await loadActorContext(this.db, user.id, clubId) : null;
     return true;
   }

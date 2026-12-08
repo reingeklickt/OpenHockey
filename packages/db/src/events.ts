@@ -61,11 +61,31 @@ export async function eventRecipients(q: Q, teamId: string, clubId: string, at: 
 }
 
 export async function enqueueEventNotifications(
-  q: Tx, clubId: string, kind: "event_created" | "event_updated" | "event_cancelled",
+  q: Tx, clubId: string, kind: "event_created" | "event_updated" | "event_cancelled" | "player_transferred",
   recipients: Recipient[], payload: Record<string, unknown>,
 ) {
   if (recipients.length === 0) return;
   await q.insert(s.notifications).values(
     recipients.map((r) => ({ clubId, userId: r.userId, kind, payload: { ...payload, children: r.children } })),
   );
+}
+
+/** Eltern (aktive Verknüpfung, darf Plan sehen, unter Altersgrenze oder mit Opt-in) und der Spieler selbst, nur mit `notify_email`. */
+export async function playerRecipients(q: Q, playerId: string, clubId: string, now = new Date()): Promise<Recipient[]> {
+  const [settings] = await q.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
+  const limit = settings?.parentProxyAgeLimit ?? 16;
+  const [p] = await q.select().from(s.players).where(eq(s.players.id, playerId));
+  if (!p || p.anonymizedAt) return [];
+  const ids = new Set<string>();
+  if (p.userId) ids.add(p.userId);
+  const links = await q.select().from(s.parentPlayerLinks).where(and(
+    eq(s.parentPlayerLinks.playerId, playerId),
+    eq(s.parentPlayerLinks.canViewSchedule, true),
+    lte(s.parentPlayerLinks.validFrom, now),
+    or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now)),
+  ));
+  for (const l of links) if (ageOn(new Date(p.birthDate), now) < limit || l.playerOptIn) ids.add(l.parentUserId);
+  if (ids.size === 0) return [];
+  const users = await q.select({ id: s.users.id }).from(s.users).where(and(inArray(s.users.id, [...ids]), eq(s.users.notifyEmail, true)));
+  return users.map((u) => ({ userId: u.id, children: [p.firstName] }));
 }

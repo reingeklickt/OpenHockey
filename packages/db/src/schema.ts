@@ -178,6 +178,10 @@ export const transferRequests = pgTable("transfer_requests", {
   status: transferStatusEnum("status").notNull().default("requested"),
   decidedBy: uuid("decided_by").references(() => users.id),
   decidedAt: ts("decided_at"),
+  note: text("note"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  /** Ab wann der Wechsel gilt (Entscheidung setzt es, Standard: jetzt). */
+  effectiveAt: ts("effective_at"),
 });
 
 export const events = pgTable(
@@ -238,3 +242,67 @@ export const auditLog = pgTable("audit_log", {
   subject: jsonb("subject").notNull(),
   at: ts("at").notNull().defaultNow(),
 });
+
+/** Ausfallmeldung: nur "nicht verfügbar bis ca. Datum", bewusst kein Freitext und keine Art (DSGVO Art. 9). */
+export const availabilityNotices = pgTable(
+  "availability_notices",
+  {
+    id: id(),
+    playerId: uuid("player_id").notNull().references(() => players.id),
+    untilDate: date("until_date").notNull(),
+    createdBy: uuid("created_by").notNull().references(() => users.id),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    clearedAt: ts("cleared_at"),
+  },
+  // Pro Spieler höchstens eine aktive Meldung (partieller Unique in Migration 0003).
+  (t) => [index("availability_player_idx").on(t.playerId)],
+);
+
+export const helperTasks = pgTable(
+  "helper_tasks",
+  {
+    id: id(),
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // frei: Zeitnahme, Strafbank, Kabine, Catering ...
+    slots: integer("slots").notNull().default(1),
+    note: text("note"),
+    createdBy: uuid("created_by").notNull().references(() => users.id),
+  },
+  (t) => [index("helper_tasks_event_idx").on(t.eventId)],
+);
+
+export const helperSignups = pgTable(
+  "helper_signups",
+  {
+    taskId: uuid("task_id").notNull().references(() => helperTasks.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** Für welches Kind der Elternteil den Dienst übernimmt (NULL: Trainerstab/Admin). Wichtig für die Neuverteilung beim Teamwechsel. */
+    forPlayerId: uuid("for_player_id").references(() => players.id),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("helper_signups_uq").on(t.taskId, t.userId)],
+);
+
+export const carpools = pgTable(
+  "carpools",
+  {
+    id: id(),
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    driverUserId: uuid("driver_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    seats: integer("seats").notNull(),
+    departurePlace: text("departure_place").notNull(),
+    departsAt: ts("departs_at").notNull(),
+    note: text("note"),
+  },
+  (t) => [index("carpools_event_idx").on(t.eventId)],
+);
+
+export const carpoolRiders = pgTable(
+  "carpool_riders",
+  {
+    carpoolId: uuid("carpool_id").notNull().references(() => carpools.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id),
+    requestedBy: uuid("requested_by").notNull().references(() => users.id),
+  },
+  (t) => [uniqueIndex("carpool_riders_uq").on(t.carpoolId, t.playerId)],
+);

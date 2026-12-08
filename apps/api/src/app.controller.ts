@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Patch, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { can, visiblePlayerIds } from "@openhockey/shared";
 import { schema as s, type Db } from "@openhockey/db";
@@ -35,9 +35,13 @@ export class MeController {
         .filter((t) => can(a, "event:view", { type: "event", clubId: a.clubId, teamId: t.id }, now))
         .map((t) => ({ ...t, canCreateEvents: can(a, "event:create", { type: "event", clubId: a.clubId, teamId: t.id }, now) }));
     }
+    const clubRows = req.clubs.length
+      ? await this.db.select({ id: s.clubs.id, name: s.clubs.name }).from(s.clubs).where(inArray(s.clubs.id, req.clubs))
+      : [];
     return {
       user: { id: req.user.id, name: req.user.name, email: req.user.email, notifyEmail: row?.notifyEmail ?? true },
       clubIds: req.clubs,
+      clubs: clubRows,
       activeClubId: a?.clubId ?? null,
       club,
       teams,
