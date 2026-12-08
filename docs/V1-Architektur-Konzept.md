@@ -1,6 +1,6 @@
 ---
 name: OpenHockey V1 Architektur-Konzept
-status: Entwurf, alle fachlichen Fragen entschieden, Review durch Nico steht aus
+status: Freigegeben von Nico (2026-12-08)
 date: 2026-12-08
 ---
 
