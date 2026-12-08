@@ -1,0 +1,187 @@
+/**
+ * Rechtekern. Reine Funktionen: kein Datenbankzugriff.
+ * Der ActorContext wird pro Anfrage einmal geladen; `now` ist Parameter.
+ * can() und visible*() leben bewusst hier zusammen (eine Quelle der Regeln).
+ */
+
+export type ClubRole = "admin" | "squad_manager" | "team_manager";
+export type StaffRole = "head_coach" | "assistant_coach" | "team_manager";
+
+export type Action =
+  | "club:settings"
+  | "team:view"
+  | "event:view"
+  | "event:create"
+  | "event:update"
+  | "rsvp:answer"
+  | "player:view"
+  | "availability:view"
+  | "availability:create"
+  | "transfer:request"
+  | "transfer:decide";
+
+/** Aktionen, die schreiben und deshalb ins audit_log gehören. */
+export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
+  "club:settings",
+  "event:create",
+  "event:update",
+  "rsvp:answer",
+  "availability:create",
+  "transfer:request",
+  "transfer:decide",
+]);
+
+export interface Membership {
+  teamId: string;
+  validFrom: Date;
+  validTo: Date | null;
+}
+
+export interface ChildLink {
+  playerId: string;
+  birthDate: Date;
+  validFrom: Date;
+  validTo: Date | null;
+  canViewSchedule: boolean;
+  canRsvp: boolean;
+  canViewHelperTasks: boolean;
+  canViewInjuryNotice: boolean;
+  /** Ab der Altersgrenze: Spieler hat dem Elternzugriff zugestimmt (Oberfläche später). */
+  playerOptIn: boolean;
+  memberships: Membership[];
+}
+
+export interface OwnPlayer {
+  playerId: string;
+  memberships: Membership[];
+}
+
+export interface ActorContext {
+  userId: string;
+  clubId: string;
+  clubRoles: ClubRole[];
+  staff: { teamId: string; role: StaffRole }[];
+  children: ChildLink[];
+  ownPlayer: OwnPlayer | null;
+  /** Aus club_settings.parent_proxy_age_limit, Standard 16. */
+  parentProxyAgeLimit: number;
+}
+
+export type Resource =
+  | { type: "club"; clubId: string }
+  | { type: "team"; clubId: string; teamId: string }
+  | { type: "event"; clubId: string; teamId: string }
+  | { type: "player"; clubId: string; playerId: string; teamIds: string[] }
+  | { type: "transfer"; clubId: string; teamId?: string };
+
+export function ageOn(birthDate: Date, on: Date): number {
+  let age = on.getUTCFullYear() - birthDate.getUTCFullYear();
+  const before =
+    on.getUTCMonth() < birthDate.getUTCMonth() ||
+    (on.getUTCMonth() === birthDate.getUTCMonth() && on.getUTCDate() < birthDate.getUTCDate());
+  if (before) age -= 1;
+  return age;
+}
+
+function active(from: Date, to: Date | null, now: Date): boolean {
+  return from <= now && (to === null || now < to);
+}
+
+/** Elternverknüpfung gilt jetzt und Eltern dürfen (noch) stellvertretend handeln. */
+function parentMayAct(actor: ActorContext, link: ChildLink, now: Date): boolean {
+  if (!active(link.validFrom, link.validTo, now)) return false;
+  const underLimit = ageOn(link.birthDate, now) < actor.parentProxyAgeLimit;
+  return underLimit || link.playerOptIn;
+}
+
+function teamIdsOf(memberships: Membership[], now: Date): string[] {
+  return memberships.filter((m) => active(m.validFrom, m.validTo, now)).map((m) => m.teamId);
+}
+
+const STAFF_ROLES_ALL: StaffRole[] = ["head_coach", "assistant_coach", "team_manager"];
+const COACHES: StaffRole[] = ["head_coach", "assistant_coach"];
+
+function staffHas(actor: ActorContext, teamId: string, roles: StaffRole[]): boolean {
+  return actor.staff.some((s) => s.teamId === teamId && roles.includes(s.role));
+}
+
+/** Teams, in denen der Nutzer Spielerplan sehen darf. "all" = ganzer Verein. */
+export function visibleTeamIds(actor: ActorContext, now: Date): Set<string> | "all" {
+  if (actor.clubRoles.includes("admin") || actor.clubRoles.includes("squad_manager")) return "all";
+  const ids = new Set<string>();
+  for (const s of actor.staff) ids.add(s.teamId);
+  for (const c of actor.children) {
+    if (parentMayAct(actor, c, now) && c.canViewSchedule) {
+      for (const t of teamIdsOf(c.memberships, now)) ids.add(t);
+    }
+  }
+  if (actor.ownPlayer) for (const t of teamIdsOf(actor.ownPlayer.memberships, now)) ids.add(t);
+  return ids;
+}
+
+/** Spieler (eigene Kinder bzw. man selbst), für die der Nutzer Zusagen sehen/geben darf. */
+export function visiblePlayerIds(actor: ActorContext, now: Date): Set<string> {
+  const ids = new Set<string>();
+  for (const c of actor.children) if (parentMayAct(actor, c, now)) ids.add(c.playerId);
+  if (actor.ownPlayer) ids.add(actor.ownPlayer.playerId);
+  return ids;
+}
+
+export function can(actor: ActorContext, action: Action, resource: Resource, now: Date): boolean {
+  if (resource.clubId !== actor.clubId) return false;
+
+  const isAdmin = actor.clubRoles.includes("admin");
+  const isSquad = actor.clubRoles.includes("squad_manager");
+  const teamId = "teamId" in resource ? resource.teamId : undefined;
+
+  switch (action) {
+    case "club:settings":
+      return isAdmin;
+
+    case "transfer:decide":
+      return isAdmin || isSquad;
+
+    case "transfer:request":
+      if (isAdmin || isSquad) return true;
+      return teamId !== undefined && staffHas(actor, teamId, COACHES);
+
+    case "team:view":
+    case "event:view": {
+      if (teamId === undefined) return false;
+      const v = visibleTeamIds(actor, now);
+      return v === "all" || v.has(teamId);
+    }
+
+    case "event:create":
+    case "event:update":
+      if (isAdmin) return true;
+      return teamId !== undefined && staffHas(actor, teamId, STAFF_ROLES_ALL);
+
+    case "player:view":
+    case "availability:view":
+    case "availability:create": {
+      if (resource.type !== "player") return false;
+      const pid = resource.playerId;
+      const coachesPlayer = resource.teamIds.some((t) => staffHas(actor, t, STAFF_ROLES_ALL));
+      if (action === "availability:create") {
+        if (isAdmin || coachesPlayer) return true;
+      } else if (isAdmin || isSquad || coachesPlayer) {
+        return true;
+      }
+      if (actor.ownPlayer?.playerId === pid) return true;
+      const link = actor.children.find((c) => c.playerId === pid);
+      if (!link || !parentMayAct(actor, link, now)) return false;
+      if (action === "player:view") return link.canViewSchedule;
+      if (action === "availability:view") return link.canViewInjuryNotice;
+      return link.canRsvp;
+    }
+
+    case "rsvp:answer": {
+      if (resource.type !== "player") return false;
+      const pid = resource.playerId;
+      if (actor.ownPlayer?.playerId === pid) return true;
+      const link = actor.children.find((c) => c.playerId === pid);
+      return !!link && parentMayAct(actor, link, now) && link.canRsvp;
+    }
+  }
+}
