@@ -77,6 +77,9 @@ Umsetzung als reine Funktionen in `packages/shared`, mit Tests gegen den Dummy-V
 ## 5a. Konfiguration pro Verein
 Externe Datenquellen (hockeydata-API) sind optional und gehören dem Verein: Jeder Verein beantragt seinen eigenen API-Schlüssel und hinterlegt ihn in den Vereins-Einstellungen (verschlüsselt gespeichert, nur Admin sichtbar). Ohne Schlüssel läuft OpenHockey vollständig, nur der Spielbericht-Import ist aus. Das Projekt selbst hält keinen zentralen Schlüssel.
 
+## 5b. Grundsatz: Fremddienste nur über Adapter
+Fremddienste werden ausschließlich über austauschbare Adapter angebunden, auch proprietäre Bezahl-APIs (zum Beispiel hockeydata). Der Kern kennt nur eine eigene, offene Schnittstelle (REST/OpenAPI) und hängt von keinem Hersteller ab. Zugangsdaten und API-Schlüssel gehören immer dem Verein und liegen in dessen Konfiguration. OpenHockey selbst hält keine Zugänge und keine zentralen Schlüssel. Bietet ein Hersteller seine Daten nur gegen Geld oder in proprietärer Form an, bleibt das Sache des Vereins, und OpenHockey läuft ohne den Adapter vollständig weiter. Der Import von Hand (CSV oder Eingabe) ist der Ersatzweg.
+
 ## 6. Entscheidungen und Offenes
 - Entschieden: Stack (Drizzle als ORM), Altersgrenze 16 konfigurierbar, Rolle `squad_manager` (Kaderverantwortlicher), Trainer beantragen Wechsel, hockey.web-API für Spielberichte (V2), Datenschutzprüfung vor echtem Verein.
 - Entschieden: Offene Zusagen/Helferdienste werden beim Teamwechsel neu verteilt. Entschieden: Ausfallmeldung nur als "nicht verfügbar bis Datum".  Offen: hockeydata-API-Schlüssel beantragen, prüfen ob Spielberichte abrufbar sind, Nutzungsbedingungen, Zuordnung der Berichte zu Spielern.
