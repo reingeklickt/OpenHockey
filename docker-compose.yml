@@ -1,0 +1,46 @@
+# Start: cp .env.example .env, APP_SECRET setzen, dann `docker compose up --build`.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: openhockey
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
+      POSTGRES_DB: openhockey
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openhockey"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    command: ["pnpm", "--filter", "@openhockey/db", "migrate"]
+    environment:
+      DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    environment:
+      DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
+      APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 16 Zeichen)}
+      NODE_ENV: production
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    ports: ["3001:3001"]
+
+  web:
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    environment:
+      API_URL: http://api:3001
+    depends_on: [api]
+    ports: ["3000:3000"]
+
+  # Nur für Entwicklung: fängt E-Mails ab (Oberfläche auf Port 8025).
+  mailpit:
+    image: axllent/mailpit
+    profiles: [dev]
+    ports: ["8025:8025", "1025:1025"]
+
+volumes:
+  dbdata:
