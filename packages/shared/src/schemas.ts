@@ -37,3 +37,34 @@ export const inviteUserSchema = z.object({
   parentOfPlayerIds: z.array(z.string().uuid()).max(10).default([]),
 });
 export type InviteUserInput = z.infer<typeof inviteUserSchema>;
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT").refine((d) => { const t = Date.parse(d); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
+
+/** Ausfallmeldung: nur ein Datum, bewusst kein Freitext (DSGVO Art. 9). */
+export const availabilitySchema = z.object({ until: day });
+
+export const helperTaskSchema = z.object({
+  kind: z.string().trim().min(1).max(60),
+  slots: z.number().int().min(1).max(50).default(1),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const carpoolSchema = z.object({
+  seats: z.number().int().min(1).max(8),
+  departurePlace: z.string().trim().min(1).max(200),
+  departsAt: iso,
+  note: z.string().trim().max(300).optional(),
+});
+
+export const transferRequestSchema = z.object({
+  playerId: z.string().uuid(),
+  fromTeamId: z.string().uuid(),
+  toTeamId: z.string().uuid(),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const transferDecisionSchema = z.object({
+  approve: z.boolean(),
+  /** Ab wann der Wechsel gilt; Standard jetzt. */
+  effectiveAt: iso.optional(),
+});

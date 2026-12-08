@@ -15,6 +15,12 @@ export type Action =
   | "event:update"
   | "rsvp:answer"
   | "rsvp:view_names"
+  | "helper:view"
+  | "helper:signup"
+  | "helper:manage"
+  | "carpool:offer"
+  | "carpool:join"
+  | "carpool:view_riders"
   | "user:invite"
   | "player:view"
   | "availability:view"
@@ -28,6 +34,10 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "event:create",
   "event:update",
   "rsvp:answer",
+  "helper:signup",
+  "helper:manage",
+  "carpool:offer",
+  "carpool:join",
   "user:invite",
   "availability:create",
   "transfer:request",
@@ -73,7 +83,8 @@ export interface ActorContext {
 export type Resource =
   | { type: "club"; clubId: string }
   | { type: "team"; clubId: string; teamId: string }
-  | { type: "event"; clubId: string; teamId: string }
+  /** `startsAt`: Beginn des Termins (für Zugehörigkeit zum Team zum Terminbeginn); ohne Angabe gilt jetzt. */
+  | { type: "event"; clubId: string; teamId: string; startsAt?: Date }
   /** Zusage eines Spielers zu einem Termin. `playerTeamIdsAtStart`: Teams des Spielers zum Terminbeginn (aus der DB). */
   | { type: "rsvp"; clubId: string; teamId: string; playerId: string; startsAt: Date; playerTeamIdsAtStart: string[] }
   | { type: "player"; clubId: string; playerId: string; teamIds: string[] }
@@ -101,6 +112,19 @@ function parentMayAct(actor: ActorContext, link: ChildLink, now: Date): boolean 
 
 function teamIdsOf(memberships: Membership[], now: Date): string[] {
   return memberships.filter((m) => active(m.validFrom, m.validTo, now)).map((m) => m.teamId);
+}
+
+/**
+ * Gehört der Nutzer über ein Kind (Eltern mit Flag) oder als Spieler selbst zum Team `teamId` zum Zeitpunkt `at`?
+ * Eine Quelle für Helferdienste und Fahrgemeinschaften.
+ */
+function belongsToTeamAt(
+  actor: ActorContext, teamId: string, at: Date, now: Date,
+  flag: "canViewSchedule" | "canViewHelperTasks",
+): boolean {
+  const inTeam = (ms: Membership[]) => teamIdsOf(ms, at).includes(teamId);
+  if (actor.ownPlayer && inTeam(actor.ownPlayer.memberships)) return true;
+  return actor.children.some((c) => parentMayAct(actor, c, now) && c[flag] && inTeam(c.memberships));
 }
 
 const STAFF_ROLES_ALL: StaffRole[] = ["head_coach", "assistant_coach", "team_manager"];
@@ -181,7 +205,9 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
       return link.canRsvp;
     }
 
-    case "rsvp:answer": {
+    case "rsvp:answer":
+    case "carpool:join": {
+      // Wer für ein Kind zusagen darf, darf es auch in eine Fahrgemeinschaft eintragen.
       if (resource.type !== "rsvp") return false;
       const pid = resource.playerId;
       // Der Spieler muss zum Terminbeginn im Team des Termins sein, für jeden Antwortenden.
@@ -192,6 +218,26 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
       const link = actor.children.find((c) => c.playerId === pid);
       return !!link && parentMayAct(actor, link, now) && link.canRsvp && inTeam(link.memberships);
     }
+
+    case "helper:manage":
+      return resource.type === "event" && teamId !== undefined && (isAdmin || staffHas(actor, teamId, STAFF_ROLES_ALL));
+
+    case "helper:view":
+    case "helper:signup": {
+      if (resource.type !== "event" || teamId === undefined) return false;
+      if (isAdmin || staffHas(actor, teamId, STAFF_ROLES_ALL)) return true;
+      if (isSquad) return action === "helper:view";
+      return belongsToTeamAt(actor, teamId, resource.startsAt ?? now, now, "canViewHelperTasks");
+    }
+
+    case "carpool:offer": {
+      if (resource.type !== "event" || teamId === undefined) return false;
+      if (isAdmin || staffHas(actor, teamId, STAFF_ROLES_ALL)) return true;
+      return belongsToTeamAt(actor, teamId, resource.startsAt ?? now, now, "canViewSchedule");
+    }
+
+    case "carpool:view_riders":
+      return teamId !== undefined && (isAdmin || isSquad || staffHas(actor, teamId, STAFF_ROLES_ALL));
 
     case "rsvp:view_names":
       if (teamId === undefined) return false;

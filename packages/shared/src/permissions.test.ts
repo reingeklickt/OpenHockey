@@ -156,3 +156,52 @@ describe("can() und visible*() sind konsistent", () => {
     }
   });
 });
+
+describe("Helferdienste und Fahrgemeinschaften (M2)", () => {
+  const ev = (teamId: string, clubId = f.CLUB): Resource => ({ type: "event", clubId, teamId, startsAt: START });
+
+  it("Eltern tragen sich nur im Team ihres Kindes ein", () => {
+    expect(can(f.parentTwoKids, "helper:signup", ev(f.U11), f.NOW)).toBe(true);
+    expect(can(f.parentTwoKids, "helper:signup", ev(f.U13), f.NOW)).toBe(true);
+    expect(can(f.parentTwoKids, "helper:signup", ev("team-other"), f.NOW)).toBe(false);
+    expect(can(f.parentTwoKids, "carpool:offer", ev("team-other"), f.NOW)).toBe(false);
+  });
+  it("ohne Flag can_view_helper_tasks kein Helferdienst, Fahrten gehen weiter", () => {
+    const actor = { ...f.parentTwoKids, children: f.parentTwoKids.children.map((c) => ({ ...c, canViewHelperTasks: false })) };
+    expect(can(actor, "helper:view", ev(f.U11), f.NOW)).toBe(false);
+    expect(can(actor, "carpool:offer", ev(f.U11), f.NOW)).toBe(true);
+  });
+  it("Zugehörigkeit zählt zum Terminbeginn, nicht heute", () => {
+    // Kind wechselt nach dem Termin ins Team: kein Zugang zu diesem Termin
+    const later = new Date("2026-12-20T00:00:00Z");
+    const actor = { ...f.parentTwoKids, children: [{ ...f.parentTwoKids.children[0]!, memberships: [{ teamId: f.U11, validFrom: later, validTo: null }] }] };
+    expect(can(actor, "helper:signup", ev(f.U11), later)).toBe(false);
+  });
+  it("Eltern eines Teenagers ohne Opt-in und abgelaufene Verknüpfung haben keinen Zugriff", () => {
+    expect(can(f.parentOfTeen, "helper:signup", ev(f.U13), f.NOW)).toBe(false);
+    expect(can(f.parentExpiredLink, "carpool:offer", ev(f.U11), f.NOW)).toBe(false);
+  });
+  it("Trainerstab verwaltet Dienste im eigenen Team, Kader sieht nur", () => {
+    expect(can(f.coachU11, "helper:manage", ev(f.U11), f.NOW)).toBe(true);
+    expect(can(f.coachU11, "helper:manage", ev(f.U13), f.NOW)).toBe(false);
+    expect(can(f.parentTwoKids, "helper:manage", ev(f.U11), f.NOW)).toBe(false);
+    expect(can(f.squad, "helper:view", ev(f.U11), f.NOW)).toBe(true);
+    expect(can(f.squad, "helper:signup", ev(f.U11), f.NOW)).toBe(false);
+  });
+  it("fremder Verein: alles verboten", () => {
+    for (const a of ["helper:view", "helper:signup", "helper:manage", "carpool:offer", "carpool:view_riders"] as Action[]) {
+      expect(can(f.adminOtherClub, a, ev(f.U11), f.NOW)).toBe(false);
+    }
+  });
+  it("Mitfahrt buchen wie Zusagen: nur für das eigene Kind im richtigen Team", () => {
+    expect(can(f.parentTwoKids, "carpool:join", rsvp(f.U11, "p-anna"), f.NOW)).toBe(true);
+    expect(can(f.parentTwoKids, "carpool:join", rsvp(f.U11, "p-ben"), f.NOW)).toBe(false);
+    expect(can(f.parentTwoKids, "carpool:join", rsvp(f.U11, "p-fremd"), f.NOW)).toBe(false);
+    expect(can(f.parentTwoKids, "carpool:join", rsvp(f.U11, "p-anna", [f.U13]), f.NOW)).toBe(false);
+  });
+  it("Mitfahrernamen nur für Stab, Admin und Kader", () => {
+    expect(can(f.coachU11, "carpool:view_riders", ev(f.U11), f.NOW)).toBe(true);
+    expect(can(f.squad, "carpool:view_riders", ev(f.U11), f.NOW)).toBe(true);
+    expect(can(f.parentTwoKids, "carpool:view_riders", ev(f.U11), f.NOW)).toBe(false);
+  });
+});

@@ -6,6 +6,10 @@ import { AuthGuard } from "./auth.guard";
 import { loadConfig, type Config } from "./config";
 import { AdminController, InvitationsController } from "./admin.controller";
 import { EventsController } from "./events.controller";
+import { AvailabilityController } from "./availability.controller";
+import { HelpersController } from "./helpers.controller";
+import { CarpoolsController } from "./carpools.controller";
+import { TransfersController } from "./transfers.controller";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
 import { AUTH, CONFIG, DB, MAILER } from "./tokens";
@@ -15,7 +19,7 @@ export function appModule(config: Config = loadConfig()) {
   const mailer = createMailer(config);
   const auth = createAuth(db, config, mailer);
   @Module({
-    controllers: [HealthController, MeController, EventsController, AdminController, InvitationsController],
+    controllers: [HealthController, MeController, EventsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, AdminController, InvitationsController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

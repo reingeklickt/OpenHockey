@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
 import { api, fmt, STATUS_DE, TYPE_DE, useMe } from "../../../lib/api";
 import { btn, card, field, Shell } from "../../../lib/ui";
+import { AvailabilityControl, Carpools, Helpers } from "./extras";
 
 interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string; canEdit: boolean }
-interface Rsvps { counts: Record<string, number>; players: { playerId: string; firstName: string; lastName?: string; status: string }[] }
+interface Rsvps { counts: Record<string, number>; players: { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null }[] }
 
 export default function EventPage() {
   const { id } = useParams<{ id: string }>();
@@ -63,6 +64,7 @@ export default function EventPage() {
       {rs.players.length > 0 && (
         <ul style={{ paddingLeft: 18 }}>
           {rs.players.map((p) => <li key={p.playerId}>{p.firstName}{named ? ` ${p.lastName}` : ""}: {STATUS_DE[p.status]}
+            {(named || me?.children.includes(p.playerId)) && <AvailabilityControl playerId={p.playerId} until={p.unavailableUntil ?? null} onChange={load} />}
             {named && ev.canEdit && ev.status !== "cancelled" && (
               <span style={{ marginLeft: 8 }}>{(["yes", "maybe", "no"] as const).map((s) => (
                 <button key={s} style={{ ...btn, minHeight: 32, padding: "0.2rem 0.5rem", marginRight: 4 }} onClick={() => act(() => api(`/events/${id}/rsvp?player=${p.playerId}`, { method: "PUT", body: { status: s } }))}>{{ yes: "Ja", maybe: "Vielleicht", no: "Nein" }[s]}</button>
@@ -71,6 +73,13 @@ export default function EventPage() {
         </ul>
       )}
       {!named && <p style={{ fontSize: 14 }}>Namen anderer Kinder sehen nur Trainer und Verantwortliche.</p>}
+      {(() => {
+        const kids = rs.players.filter((p) => me?.children.includes(p.playerId)).map((p) => ({ playerId: p.playerId, firstName: p.firstName }));
+        return <>
+          <Helpers eventId={ev.id} kids={kids} cancelled={ev.status === "cancelled"} />
+          <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={ev.status === "cancelled"} />
+        </>;
+      })()}
     </Shell>
   );
 }

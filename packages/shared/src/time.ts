@@ -40,3 +40,8 @@ export function localToUtc(local: string, tz: string): Date {
 export function utcToLocal(at: Date, tz: string): string {
   return new Date(at.getTime() + offsetMs(at, tz)).toISOString().slice(0, 16);
 }
+
+/** Kalendertag (YYYY-MM-DD) eines Zeitpunkts in der Zeitzone `tz`. */
+export function localDate(at: Date, tz: string): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+}

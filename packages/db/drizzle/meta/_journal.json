@@ -29,6 +29,13 @@
       "when": 1796756507199,
       "tag": "0003_club_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796768368091,
+      "tag": "0004_solid_glorian",
+      "breakpoints": true
     }
   ]
 }

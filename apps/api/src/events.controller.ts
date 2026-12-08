@@ -3,10 +3,10 @@ import {
   Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
-  addDaysKeepLocalTime, can, createEventSchema, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
+  addDaysKeepLocalTime, can, createEventSchema, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
@@ -180,12 +180,23 @@ export class EventsController {
     const counts = { yes: 0, no: 0, maybe: 0, open: 0 };
     for (const p of roster) counts[statusOf(p.id) as keyof typeof counts]++;
     const names = can(a, "rsvp:view_names", { type: "event", clubId: team.clubId, teamId: team.id }, now);
+    // Ausfallmeldung ("nicht verfügbar bis"): nur dort, wo can(availability:view) es für diesen Spieler erlaubt.
+    const tz = await this.timezone(a.clubId);
+    const today = localDate(now, tz);
+    const notices = roster.length
+      ? await this.db.select().from(s.availabilityNotices).where(and(inArray(s.availabilityNotices.playerId, roster.map((p) => p.id)), isNull(s.availabilityNotices.clearedAt)))
+      : [];
+    const until = (pid: string) => {
+      const n = notices.find((x) => x.playerId === pid && x.untilDate >= today);
+      if (!n || !can(a, "availability:view", { type: "player", clubId: a.clubId, playerId: pid, teamIds: [team.id] }, now)) return null;
+      return n.untilDate;
+    };
     if (names) {
       return {
         counts,
         players: roster.map((p) => ({
           playerId: p.id, firstName: p.firstName, lastName: p.lastName, status: statusOf(p.id),
-          answeredAt: byPlayer.get(p.id)?.answeredAt ?? null,
+          answeredAt: byPlayer.get(p.id)?.answeredAt ?? null, unavailableUntil: until(p.id),
         })),
       };
     }
@@ -193,7 +204,7 @@ export class EventsController {
     const mine = visiblePlayerIds(a, now);
     return {
       counts,
-      players: roster.filter((p) => mine.has(p.id)).map((p) => ({ playerId: p.id, firstName: p.firstName, status: statusOf(p.id) })),
+      players: roster.filter((p) => mine.has(p.id)).map((p) => ({ playerId: p.id, firstName: p.firstName, status: statusOf(p.id), unavailableUntil: until(p.id) })),
     };
   }
 

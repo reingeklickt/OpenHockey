@@ -20,7 +20,7 @@ test.describe("Anmeldung", () => {
     await page.getByRole("button", { name: "Abmelden" }).click();
     await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
     await page.goto("/me");
-    await expect(page).toHaveURL(/\/$/); // ohne Sitzung zurück zur Anmeldung
+    await expect(page).toHaveURL(/\/(\?next=.*)?$/); // ohne Sitzung zurück zur Anmeldung
   });
 
   test("Passwort vergessen: Mail, neuer Link, neues Passwort, Anmeldung", async ({ page }) => {

@@ -9,7 +9,14 @@ export function parse<T extends ZodTypeAny>(schema: T, body: unknown): z.output<
 }
 
 /** Ohne Vereinskontext (Konto ohne Rolle oder Header fehlt) gibt es keine Rechte. */
-export function requireActor(req: { actor?: ActorContext | null }): ActorContext {
+export function requireActor(req: { actor?: ActorContext | null; needsClubChoice?: boolean }): ActorContext {
+  if (!req.actor && req.needsClubChoice) throw new BadRequestException("Mehrere Vereine: bitte einen Verein wählen (Header X-Club-Id)");
   if (!req.actor) throw new ForbiddenException();
   return req.actor;
+}
+
+/** Postgres-Fehlercode (auch wenn Drizzle den Fehler einpackt). */
+export function pgCode(e: unknown): string | undefined {
+  const err = e as { code?: string; cause?: { code?: string } };
+  return err?.code ?? err?.cause?.code;
 }
