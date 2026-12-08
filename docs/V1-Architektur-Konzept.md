@@ -20,6 +20,7 @@ Grundlage: V1-Design-Dokument.md. Kein Anwendungscode. Start mit Dummy-Verein.
 ```sql
 users(id, email, name, locale, created_at)
 clubs(id, name)
+club_settings(club_id, parent_proxy_age_limit, hockeydata_api_key_encrypted NULL, hockeydata_enabled)  -- API-Key pro Verein, verschlüsselt, optional
 club_roles(user_id, club_id, role)  -- admin | squad_manager (Kaderverantwortlicher) | team_manager
 seasons(id, club_id, name, start_date, end_date)
 teams(id, club_id, season_id, name, age_group)       -- z. B. U11 A
@@ -72,6 +73,9 @@ Umsetzung als reine Funktionen in `packages/shared`, mit Tests gegen den Dummy-V
 - **M2 Helfer und Teamwechsel:** Helferdienste, Fahrgemeinschaften, Ausfallmeldung, Kaderwechsel und Saison-Rollover.
 - **M3 (V2) Training und Spielberichte:** Trainingspläne, Wellness-Check-in, hockey.web-Spielberichte (nach Klärung der Schnittstelle).
 - **V3:** Tests, ACWR, medizinische Daten. **V4:** Ernährung, Volljährigkeits-Opt-in-Oberfläche, Vereinsverwaltung.
+
+## 5a. Konfiguration pro Verein
+Externe Datenquellen (hockeydata-API) sind optional und gehören dem Verein: Jeder Verein beantragt seinen eigenen API-Schlüssel und hinterlegt ihn in den Vereins-Einstellungen (verschlüsselt gespeichert, nur Admin sichtbar). Ohne Schlüssel läuft OpenHockey vollständig, nur der Spielbericht-Import ist aus. Das Projekt selbst hält keinen zentralen Schlüssel.
 
 ## 6. Entscheidungen und Offenes
 - Entschieden: Stack (Drizzle als ORM), Altersgrenze 16 konfigurierbar, Rolle `squad_manager` (Kaderverantwortlicher), Trainer beantragen Wechsel, hockey.web-API für Spielberichte (V2), Datenschutzprüfung vor echtem Verein.
