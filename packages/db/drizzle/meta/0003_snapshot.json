@@ -1,5 +1,5 @@
 {
-  "id": "261ab2ec-4792-4c74-8185-25184b2e6918",
+  "id": "ac67266f-1cbe-4580-b8a2-d0d8c3771d6a",
   "prevId": "f4777e2d-f010-404a-a68b-25a666e54e7c",
   "version": "7",
   "dialect": "postgresql",
@@ -190,8 +190,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.availability_notices": {
-      "name": "availability_notices",
+    "public.club_invitations": {
+      "name": "club_invitations",
       "schema": "",
       "columns": {
         "id": {
@@ -201,21 +201,51 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "player_id": {
-          "name": "player_id",
+        "club_id": {
+          "name": "club_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "until_date": {
-          "name": "until_date",
-          "type": "date",
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "created_by": {
-          "name": "created_by",
+        "invited_by": {
+          "name": "invited_by",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grants": {
+          "name": "grants",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         },
@@ -225,100 +255,14 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "cleared_at": {
-          "name": "cleared_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
-        "availability_player_idx": {
-          "name": "availability_player_idx",
+        "club_invitations_token_uq": {
+          "name": "club_invitations_token_uq",
           "columns": [
             {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "availability_notices_player_id_players_id_fk": {
-          "name": "availability_notices_player_id_players_id_fk",
-          "tableFrom": "availability_notices",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "availability_notices_created_by_users_id_fk": {
-          "name": "availability_notices_created_by_users_id_fk",
-          "tableFrom": "availability_notices",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.carpool_riders": {
-      "name": "carpool_riders",
-      "schema": "",
-      "columns": {
-        "carpool_id": {
-          "name": "carpool_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "requested_by": {
-          "name": "requested_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "carpool_riders_uq": {
-          "name": "carpool_riders_uq",
-          "columns": [
-            {
-              "expression": "carpool_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "player_id",
+              "expression": "token_hash",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -328,109 +272,12 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        }
-      },
-      "foreignKeys": {
-        "carpool_riders_carpool_id_carpools_id_fk": {
-          "name": "carpool_riders_carpool_id_carpools_id_fk",
-          "tableFrom": "carpool_riders",
-          "tableTo": "carpools",
-          "columnsFrom": [
-            "carpool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         },
-        "carpool_riders_player_id_players_id_fk": {
-          "name": "carpool_riders_player_id_players_id_fk",
-          "tableFrom": "carpool_riders",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "carpool_riders_requested_by_users_id_fk": {
-          "name": "carpool_riders_requested_by_users_id_fk",
-          "tableFrom": "carpool_riders",
-          "tableTo": "users",
-          "columnsFrom": [
-            "requested_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.carpools": {
-      "name": "carpools",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "driver_user_id": {
-          "name": "driver_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "seats": {
-          "name": "seats",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "departure_place": {
-          "name": "departure_place",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "departs_at": {
-          "name": "departs_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "carpools_event_idx": {
-          "name": "carpools_event_idx",
+        "club_invitations_club_idx": {
+          "name": "club_invitations_club_idx",
           "columns": [
             {
-              "expression": "event_id",
+              "expression": "club_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -443,12 +290,12 @@
         }
       },
       "foreignKeys": {
-        "carpools_event_id_events_id_fk": {
-          "name": "carpools_event_id_events_id_fk",
-          "tableFrom": "carpools",
-          "tableTo": "events",
+        "club_invitations_club_id_clubs_id_fk": {
+          "name": "club_invitations_club_id_clubs_id_fk",
+          "tableFrom": "club_invitations",
+          "tableTo": "clubs",
           "columnsFrom": [
-            "event_id"
+            "club_id"
           ],
           "columnsTo": [
             "id"
@@ -456,17 +303,30 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "carpools_driver_user_id_users_id_fk": {
-          "name": "carpools_driver_user_id_users_id_fk",
-          "tableFrom": "carpools",
+        "club_invitations_user_id_users_id_fk": {
+          "name": "club_invitations_user_id_users_id_fk",
+          "tableFrom": "club_invitations",
           "tableTo": "users",
           "columnsFrom": [
-            "driver_user_id"
+            "user_id"
           ],
           "columnsTo": [
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "club_invitations_invited_by_users_id_fk": {
+          "name": "club_invitations_invited_by_users_id_fk",
+          "tableFrom": "club_invitations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "invited_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -842,200 +702,6 @@
         "events_created_by_users_id_fk": {
           "name": "events_created_by_users_id_fk",
           "tableFrom": "events",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.helper_signups": {
-      "name": "helper_signups",
-      "schema": "",
-      "columns": {
-        "task_id": {
-          "name": "task_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "for_player_id": {
-          "name": "for_player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "helper_signups_uq": {
-          "name": "helper_signups_uq",
-          "columns": [
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "helper_signups_task_id_helper_tasks_id_fk": {
-          "name": "helper_signups_task_id_helper_tasks_id_fk",
-          "tableFrom": "helper_signups",
-          "tableTo": "helper_tasks",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "helper_signups_user_id_users_id_fk": {
-          "name": "helper_signups_user_id_users_id_fk",
-          "tableFrom": "helper_signups",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "helper_signups_for_player_id_players_id_fk": {
-          "name": "helper_signups_for_player_id_players_id_fk",
-          "tableFrom": "helper_signups",
-          "tableTo": "players",
-          "columnsFrom": [
-            "for_player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.helper_tasks": {
-      "name": "helper_tasks",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slots": {
-          "name": "slots",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "helper_tasks_event_idx": {
-          "name": "helper_tasks_event_idx",
-          "columns": [
-            {
-              "expression": "event_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "helper_tasks_event_id_events_id_fk": {
-          "name": "helper_tasks_event_id_events_id_fk",
-          "tableFrom": "helper_tasks",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "helper_tasks_created_by_users_id_fk": {
-          "name": "helper_tasks_created_by_users_id_fk",
-          "tableFrom": "helper_tasks",
           "tableTo": "users",
           "columnsFrom": [
             "created_by"
@@ -1969,25 +1635,6 @@
         },
         "decided_at": {
           "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "effective_at": {
-          "name": "effective_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

@@ -41,7 +41,7 @@ Helfereinträge hängen dafür am Spieler (`for_player_id`), nicht nur am Konto.
 
 [INFO] (Wartbarkeit 7/10) Mailtexte: nur ein neuer Typ, `player_transferred`. Keine Mail zu Helfer- und Fahrtänderungen in M2.
 
-## 3. Datenmodell (Migration 0003)
+## 3. Datenmodell (Migration 0004)
 
 ```
 availability_notices(id, player_id, until_date, created_by, created_at, cleared_at NULL)   -- eine aktive je Spieler (partieller Unique)

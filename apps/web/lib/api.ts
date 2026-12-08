@@ -21,7 +21,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
     headers,
     body: init?.body ? JSON.stringify(init.body) : undefined,
   });
-  if (res.status === 401) { window.location.href = "/"; throw new ApiError(401, "Nicht angemeldet"); }
+  if (res.status === 401) { window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new ApiError(401, "Nicht angemeldet"); }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
     throw new ApiError(res.status, typeof j.message === "string" ? j.message : `Fehler ${res.status}`);
