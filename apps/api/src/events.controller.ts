@@ -217,18 +217,20 @@ export class EventsController {
     const kids = mine.length
       ? await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players).where(inArray(s.players.id, mine))
       : [];
-    const out = [];
-    for (const r of rows) {
-      const teamIds = await Promise.all(kids.map(async (k) => ({ k, t: await playerTeamIdsAt(this.db, k.id, r.event.startsAt) })));
-      out.push({
-        ...r.event,
-        teamName: r.teamName,
-        players: teamIds.filter((x) => x.t.includes(r.event.teamId)).map(({ k }) => ({
-          playerId: k.id, firstName: k.firstName,
-          status: answers.find((x) => x.eventId === r.event.id && x.playerId === k.id)?.status ?? "open",
-        })),
-      });
-    }
+    // Teamzugehörigkeiten aller Kinder einmal laden statt pro Termin und Kind.
+    const ms = kids.length
+      ? await this.db.select().from(s.teamMemberships).where(inArray(s.teamMemberships.playerId, kids.map((k) => k.id)))
+      : [];
+    const inTeamAt = (playerId: string, teamId: string, at: Date) =>
+      ms.some((m) => m.playerId === playerId && m.teamId === teamId && m.validFrom <= at && (m.validTo === null || m.validTo > at));
+    const out = rows.map((r) => ({
+      ...r.event,
+      teamName: r.teamName,
+      players: kids.filter((k) => inTeamAt(k.id, r.event.teamId, r.event.startsAt)).map((k) => ({
+        playerId: k.id, firstName: k.firstName,
+        status: answers.find((x) => x.eventId === r.event.id && x.playerId === k.id)?.status ?? "open",
+      })),
+    }));
     return out;
   }
 }

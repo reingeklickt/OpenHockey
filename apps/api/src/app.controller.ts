@@ -24,6 +24,7 @@ export class MeController {
   async me(@Req() req: any) {
     const a = req.actor;
     const now = new Date();
+    const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string } | null = null;
     let teams: { id: string; name: string; canCreateEvents: boolean }[] = [];
     if (a) {
@@ -35,7 +36,7 @@ export class MeController {
         .map((t) => ({ ...t, canCreateEvents: can(a, "event:create", { type: "event", clubId: a.clubId, teamId: t.id }, now) }));
     }
     return {
-      user: { id: req.user.id, name: req.user.name, email: req.user.email, notifyEmail: req.user.notifyEmail ?? true },
+      user: { id: req.user.id, name: req.user.name, email: req.user.email, notifyEmail: row?.notifyEmail ?? true },
       clubIds: req.clubs,
       activeClubId: a?.clubId ?? null,
       club,
