@@ -1,0 +1,214 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean, date, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index,
+} from "drizzle-orm/pg-core";
+
+const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
+const ts = (name: string) => timestamp(name, { withTimezone: true });
+
+export const clubRoleEnum = pgEnum("club_role", ["admin", "squad_manager", "team_manager"]);
+export const staffRoleEnum = pgEnum("staff_role", ["head_coach", "assistant_coach", "team_manager"]);
+export const eventTypeEnum = pgEnum("event_type", ["training", "game", "tournament"]);
+export const eventStatusEnum = pgEnum("event_status", ["planned", "cancelled"]);
+export const rsvpStatusEnum = pgEnum("rsvp_status", ["yes", "no", "maybe"]);
+export const transferStatusEnum = pgEnum("transfer_status", ["requested", "approved", "rejected"]);
+
+/** Tabellen users/sessions/accounts/verifications folgen dem Schema von Better Auth. */
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    locale: text("locale").notNull().default("de"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("users_email_lower_idx").on(sql`lower(${t.email})`)],
+);
+
+export const sessions = pgTable("sessions", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  expiresAt: ts("expires_at").notNull(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const accounts = pgTable("accounts", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: ts("access_token_expires_at"),
+  refreshTokenExpiresAt: ts("refresh_token_expires_at"),
+  scope: text("scope"),
+  password: text("password"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const verifications = pgTable("verifications", {
+  id: id(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const clubs = pgTable("clubs", {
+  id: id(),
+  name: text("name").notNull(),
+  timezone: text("timezone").notNull().default("Europe/Berlin"),
+});
+
+export const clubSettings = pgTable("club_settings", {
+  clubId: uuid("club_id").primaryKey().references(() => clubs.id, { onDelete: "cascade" }),
+  parentProxyAgeLimit: integer("parent_proxy_age_limit").notNull().default(16),
+  /** AES-256-GCM, Format v1:<iv>:<tag>:<ciphertext> (base64). Nur Admin, nie im Klartext ausgeben. */
+  hockeydataApiKeyEncrypted: text("hockeydata_api_key_encrypted"),
+  hockeydataEnabled: boolean("hockeydata_enabled").notNull().default(false),
+});
+
+export const clubRoles = pgTable(
+  "club_roles",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    role: clubRoleEnum("role").notNull(),
+  },
+  (t) => [uniqueIndex("club_roles_uq").on(t.userId, t.clubId, t.role)],
+);
+
+export const seasons = pgTable("seasons", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+});
+
+export const teams = pgTable("teams", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  seasonId: uuid("season_id").notNull().references(() => seasons.id),
+  name: text("name").notNull(),
+  ageGroup: text("age_group").notNull(),
+});
+
+export const players = pgTable("players", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  birthDate: date("birth_date").notNull(),
+  userId: uuid("user_id").references(() => users.id),
+  anonymizedAt: ts("anonymized_at"),
+});
+
+/** Keine Überschneidung pro (Spieler, Team): Exclusion Constraint in Migration 0001. */
+export const teamMemberships = pgTable(
+  "team_memberships",
+  {
+    id: id(),
+    playerId: uuid("player_id").notNull().references(() => players.id),
+    teamId: uuid("team_id").notNull().references(() => teams.id),
+    roleInTeam: text("role_in_team").notNull().default("player"),
+    validFrom: ts("valid_from").notNull(),
+    validTo: ts("valid_to"),
+  },
+  (t) => [index("team_memberships_player_idx").on(t.playerId), index("team_memberships_team_idx").on(t.teamId)],
+);
+
+export const staffAssignments = pgTable(
+  "staff_assignments",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    role: staffRoleEnum("role").notNull(),
+  },
+  (t) => [uniqueIndex("staff_uq").on(t.userId, t.teamId, t.role)],
+);
+
+export const parentPlayerLinks = pgTable(
+  "parent_player_links",
+  {
+    id: id(),
+    parentUserId: uuid("parent_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id),
+    relation: text("relation").notNull().default("parent"),
+    canViewSchedule: boolean("can_view_schedule").notNull().default(true),
+    canRsvp: boolean("can_rsvp").notNull().default(true),
+    canViewHelperTasks: boolean("can_view_helper_tasks").notNull().default(true),
+    canViewInjuryNotice: boolean("can_view_injury_notice").notNull().default(true),
+    playerOptIn: boolean("player_opt_in").notNull().default(false),
+    validFrom: ts("valid_from").notNull().defaultNow(),
+    validTo: ts("valid_to"),
+  },
+  (t) => [index("ppl_parent_idx").on(t.parentUserId)],
+);
+
+export const consents = pgTable("consents", {
+  id: id(),
+  playerId: uuid("player_id").notNull().references(() => players.id),
+  guardianUserId: uuid("guardian_user_id").references(() => users.id),
+  purpose: text("purpose").notNull(),
+  grantedAt: ts("granted_at").notNull(),
+  revokedAt: ts("revoked_at"),
+});
+
+export const transferRequests = pgTable("transfer_requests", {
+  id: id(),
+  playerId: uuid("player_id").notNull().references(() => players.id),
+  fromTeamId: uuid("from_team_id").notNull().references(() => teams.id),
+  toTeamId: uuid("to_team_id").notNull().references(() => teams.id),
+  requestedBy: uuid("requested_by").notNull().references(() => users.id),
+  status: transferStatusEnum("status").notNull().default("requested"),
+  decidedBy: uuid("decided_by").references(() => users.id),
+  decidedAt: ts("decided_at"),
+});
+
+export const events = pgTable(
+  "events",
+  {
+    id: id(),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    type: eventTypeEnum("type").notNull(),
+    startsAt: ts("starts_at").notNull(),
+    endsAt: ts("ends_at").notNull(),
+    location: text("location").notNull(),
+    status: eventStatusEnum("status").notNull().default("planned"),
+    note: text("note"),
+  },
+  (t) => [index("events_team_start_idx").on(t.teamId, t.startsAt)],
+);
+
+export const rsvps = pgTable(
+  "rsvps",
+  {
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id),
+    status: rsvpStatusEnum("status").notNull(),
+    answeredByUserId: uuid("answered_by_user_id").notNull().references(() => users.id),
+    answeredAt: ts("answered_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("rsvps_uq").on(t.eventId, t.playerId)],
+);
+
+export const auditLog = pgTable("audit_log", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id),
+  actorId: uuid("actor_id").references(() => users.id),
+  action: text("action").notNull(),
+  subject: jsonb("subject").notNull(),
+  at: ts("at").notNull().defaultNow(),
+});
