@@ -4,21 +4,27 @@ import { createAuth } from "./auth";
 import { HealthController, MeController } from "./app.controller";
 import { AuthGuard } from "./auth.guard";
 import { loadConfig, type Config } from "./config";
+import { AdminController } from "./admin.controller";
+import { EventsController } from "./events.controller";
+import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
-import { AUTH, CONFIG, DB } from "./tokens";
+import { AUTH, CONFIG, DB, MAILER } from "./tokens";
 
 export function appModule(config: Config = loadConfig()) {
   const { db } = createDb(config.DATABASE_URL);
-  const auth = createAuth(db, config, createMailer(config));
+  const mailer = createMailer(config);
+  const auth = createAuth(db, config, mailer);
   @Module({
-    controllers: [HealthController, MeController],
+    controllers: [HealthController, MeController, EventsController, AdminController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },
       { provide: AUTH, useValue: auth },
+      { provide: MAILER, useValue: mailer },
       AuthGuard,
+      NotificationWorker,
     ],
   })
   class AppModule {}
-  return { module: AppModule, auth };
+  return { module: AppModule, auth, db };
 }

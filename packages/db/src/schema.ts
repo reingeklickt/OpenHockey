@@ -11,6 +11,7 @@ export const staffRoleEnum = pgEnum("staff_role", ["head_coach", "assistant_coac
 export const eventTypeEnum = pgEnum("event_type", ["training", "game", "tournament"]);
 export const eventStatusEnum = pgEnum("event_status", ["planned", "cancelled"]);
 export const rsvpStatusEnum = pgEnum("rsvp_status", ["yes", "no", "maybe"]);
+export const notificationStatusEnum = pgEnum("notification_status", ["pending", "sent", "failed"]);
 export const transferStatusEnum = pgEnum("transfer_status", ["requested", "approved", "rejected"]);
 
 /** Tabellen users/sessions/accounts/verifications folgen dem Schema von Better Auth. */
@@ -23,6 +24,8 @@ export const users = pgTable(
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
     locale: text("locale").notNull().default("de"),
+    /** Benachrichtigungen per E-Mail (M1). Standard an, jede Person kann abbestellen. */
+    notifyEmail: boolean("notify_email").notNull().default(true),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -188,6 +191,10 @@ export const events = pgTable(
     location: text("location").notNull(),
     status: eventStatusEnum("status").notNull().default("planned"),
     note: text("note"),
+    /** Gemeinsame Kennung aller Termine einer Serie (beim Anlegen aufgelöst, kein RRULE). */
+    seriesId: uuid("series_id"),
+    createdBy: uuid("created_by").references(() => users.id),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
   },
   (t) => [index("events_team_start_idx").on(t.teamId, t.startsAt)],
 );
@@ -202,6 +209,25 @@ export const rsvps = pgTable(
     answeredAt: ts("answered_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("rsvps_uq").on(t.eventId, t.playerId)],
+);
+
+/** Outbox: Ereignisse werden in derselben Transaktion wie die Änderung eingereiht, ein Worker versendet sie. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // event_created | event_updated | event_cancelled
+    payload: jsonb("payload").notNull(),
+    status: notificationStatusEnum("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    nextAttemptAt: ts("next_attempt_at").notNull().defaultNow(),
+    sentAt: ts("sent_at"),
+  },
+  (t) => [index("notifications_due_idx").on(t.status, t.nextAttemptAt)],
 );
 
 export const auditLog = pgTable("audit_log", {

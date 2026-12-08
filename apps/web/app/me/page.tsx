@@ -1,26 +1,59 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { api, fmt, STATUS_DE, TYPE_DE, useMe } from "../../lib/api";
+import { btn, btnOn, card, Shell } from "../../lib/ui";
 
-type Me = { user: { name: string; email: string }; clubRoles: string[]; children: string[]; activeClubId: string | null };
+interface Ev {
+  id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string;
+  players: { playerId: string; firstName: string; status: string }[];
+}
 
-export default function MePage() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [failed, setFailed] = useState(false);
+export default function Home() {
+  const me = useMe();
+  const [events, setEvents] = useState<Ev[] | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(() => api<Ev[]>("/me/events").then(setEvents).catch((e) => setError(e.message)), []);
+  useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    fetch("/api/me").then(async (r) => (r.ok ? setMe(await r.json()) : setFailed(true)));
-  }, []);
+  async function answer(ev: Ev, playerId: string, status: string) {
+    setError("");
+    try { await api(`/events/${ev.id}/rsvp?player=${playerId}`, { method: "PUT", body: { status } }); await load(); }
+    catch (e: any) { setError(e.message); }
+  }
 
-  if (failed) return <p>Nicht angemeldet. <a href="/">Zur Anmeldung</a></p>;
-  if (!me) return <p>Lade ...</p>;
+  const tz = me?.club?.timezone ?? "Europe/Berlin";
   return (
-    <main>
-      <h1>Hallo {me.user.name}</h1>
-      <p>Rollen im Verein: {me.clubRoles.join(", ") || "keine"}</p>
-      <p>Verknüpfte Kinder: {me.children.length}</p>
-      <button onClick={async () => { await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); window.location.href = "/"; }}>
-        Abmelden
-      </button>
-    </main>
+    <Shell title={me ? `Hallo ${me.user.name}` : "Termine"}>
+      {me?.club && <p style={{ marginTop: 0 }}>{me.club.name}</p>}
+      {me && me.teams.some((t) => t.canCreateEvents) && (
+        <p>{me.teams.filter((t) => t.canCreateEvents).map((t) => <a key={t.id} href={`/teams/${t.id}/new`} style={{ marginRight: 12 }}>+ Termin {t.name}</a>)}</p>
+      )}
+      {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+      {events === null ? <p>Lade ...</p> : events.length === 0 ? <p>Keine kommenden Termine.</p> : events.map((ev) => (
+        <section key={ev.id} style={{ ...card, opacity: ev.status === "cancelled" ? 0.6 : 1 }}>
+          <strong>{TYPE_DE[ev.type]} {ev.teamName}</strong>{ev.status === "cancelled" && <b style={{ color: "#a00" }}> · ABGESAGT</b>}
+          <div>{fmt(ev.startsAt, tz)} Uhr · {ev.location}</div>
+          {ev.note && <div style={{ fontSize: 14 }}>{ev.note}</div>}
+          {ev.status !== "cancelled" && ev.players.map((p) => (
+            <div key={p.playerId} style={{ marginTop: 8 }}>
+              <div>{p.firstName}: <b>{STATUS_DE[p.status]}</b></div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {(["yes", "maybe", "no"] as const).map((s) => (
+                  <button key={s} style={p.status === s ? btnOn : btn} onClick={() => answer(ev, p.playerId, s)}>{{ yes: "Ja", maybe: "Vielleicht", no: "Nein" }[s]}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p style={{ marginBottom: 0 }}><a href={`/events/${ev.id}`}>Details und Zusagen</a></p>
+        </section>
+      ))}
+      {me && (
+        <label style={{ display: "block", marginTop: 24 }}>
+          <input type="checkbox" checked={me.user.notifyEmail}
+            onChange={async (e) => { await api("/me/settings", { method: "PATCH", body: { notifyEmail: e.target.checked } }); location.reload(); }} />
+          {" "}E-Mails bei neuen und geänderten Terminen
+        </label>
+      )}
+    </Shell>
   );
 }

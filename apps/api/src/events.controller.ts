@@ -1,0 +1,234 @@
+import {
+  BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException,
+  Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards,
+} from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import {
+  addDaysKeepLocalTime, can, createEventSchema, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
+  type ActorContext, type Resource,
+} from "@openhockey/shared";
+import {
+  enqueueEventNotifications, eventRecipients, playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db,
+} from "@openhockey/db";
+import { AuthGuard } from "./auth.guard";
+import { parse, requireActor } from "./http";
+import { DB } from "./tokens";
+
+type EventRow = typeof s.events.$inferSelect;
+
+@ApiTags("events")
+@Controller()
+@UseGuards(AuthGuard)
+export class EventsController {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  private async loadTeam(teamId: string, actor: ActorContext) {
+    const [team] = await this.db.select().from(s.teams).where(eq(s.teams.id, teamId));
+    // Fremder Verein und unbekanntes Team sehen gleich aus: kein Hinweis auf Existenz.
+    if (!team || team.clubId !== actor.clubId) throw new NotFoundException();
+    return team;
+  }
+
+  /** Lädt Termin samt Team; 404 wenn unbekannt, fremder Verein oder nicht sichtbar. */
+  private async loadEvent(id: string, actor: ActorContext) {
+    const [row] = await this.db
+      .select({ event: s.events, team: s.teams })
+      .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).where(eq(s.events.id, id));
+    if (!row || !can(actor, "event:view", { type: "event", clubId: row.team.clubId, teamId: row.team.id }, new Date())) {
+      throw new NotFoundException();
+    }
+    return row;
+  }
+
+  private async timezone(clubId: string) {
+    const [c] = await this.db.select({ tz: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, clubId));
+    return c!.tz;
+  }
+
+  private payload(e: Pick<EventRow, "id" | "type" | "startsAt" | "location" | "note">, teamName: string, tz: string, extra: object = {}) {
+    return { eventId: e.id, teamName, type: e.type, startsAt: e.startsAt.toISOString(), location: e.location, note: e.note, timezone: tz, ...extra };
+  }
+
+  @Get("teams/:id/events")
+  async teamEvents(@Param("id", new ParseUUIDPipe()) teamId: string, @Req() req: any) {
+    const a = requireActor(req);
+    const team = await this.loadTeam(teamId, a);
+    if (!can(a, "event:view", { type: "event", clubId: team.clubId, teamId }, new Date())) throw new NotFoundException();
+    return this.db.select().from(s.events).where(eq(s.events.teamId, teamId)).orderBy(asc(s.events.startsAt));
+  }
+
+  @Get("events/:id")
+  async one(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    const now = new Date();
+    const res: Resource = { type: "event", clubId: team.clubId, teamId: team.id };
+    return { ...event, teamName: team.name, canEdit: can(a, "event:update", res, now) };
+  }
+
+  @Post("teams/:id/events")
+  async create(@Param("id", new ParseUUIDPipe()) teamId: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const team = await this.loadTeam(teamId, a);
+    const res: Resource = { type: "event", clubId: team.clubId, teamId };
+    if (!can(a, "event:view", res, new Date())) throw new NotFoundException();
+    if (!can(a, "event:create", res, new Date())) throw new ForbiddenException();
+    const input = parse(createEventSchema, body);
+    const tz = await this.timezone(a.clubId);
+    const seriesId = input.weeklyCount > 1 ? randomUUID() : null;
+    const duration = input.endsAt.getTime() - input.startsAt.getTime();
+    const rows = Array.from({ length: input.weeklyCount }, (_, i) => {
+      const startsAt = addDaysKeepLocalTime(input.startsAt, 7 * i, tz);
+      return {
+        teamId, type: input.type, startsAt, endsAt: new Date(startsAt.getTime() + duration),
+        location: input.location, note: input.note ?? null, seriesId, createdBy: a.userId,
+      };
+    });
+    return writeWithAudit(this.db, a, "event:create", { teamId, count: rows.length, seriesId }, async (tx) => {
+      const created = await tx.insert(s.events).values(rows).returning();
+      const first = created[0]!;
+      const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt, new Date(), a.userId);
+      await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, this.payload(first, team.name, tz, { count: created.length }));
+      return created;
+    });
+  }
+
+  @Patch("events/:id")
+  async update(@Param("id", new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    if (!can(a, "event:update", { type: "event", clubId: team.clubId, teamId: team.id }, new Date())) throw new ForbiddenException();
+    if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
+    const input = parse(updateEventSchema, body);
+    const next = {
+      type: input.type ?? event.type,
+      startsAt: input.startsAt ?? event.startsAt,
+      endsAt: input.endsAt ?? event.endsAt,
+      location: input.location ?? event.location,
+      note: input.note === undefined ? event.note : input.note,
+    };
+    if (next.endsAt <= next.startsAt) throw new BadRequestException("Ende muss nach dem Beginn liegen");
+    const changes = [
+      next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime() ? "time" : null,
+      next.location !== event.location ? "location" : null,
+    ].filter(Boolean);
+    const tz = await this.timezone(a.clubId);
+    return writeWithAudit(this.db, a, "event:update", { eventId: id, changes }, async (tx) => {
+      const [updated] = await tx.update(s.events).set({ ...next, updatedAt: new Date() }).where(eq(s.events.id, id)).returning();
+      if (changes.length > 0) {
+        // Empfänger richten sich nach dem neuen Beginn.
+        const recipients = await eventRecipients(tx, team.id, a.clubId, updated!.startsAt, new Date(), a.userId);
+        await enqueueEventNotifications(tx, a.clubId, "event_updated", recipients, this.payload(updated!, team.name, tz, { changes, oldStartsAt: event.startsAt.toISOString(), oldLocation: event.location }));
+      }
+      return updated!;
+    });
+  }
+
+  @Post("events/:id/cancel")
+  async cancel(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    if (!can(a, "event:update", { type: "event", clubId: team.clubId, teamId: team.id }, new Date())) throw new ForbiddenException();
+    if (event.status === "cancelled") return event; // idempotent: keine zweite Benachrichtigung
+    const tz = await this.timezone(a.clubId);
+    return writeWithAudit(this.db, a, "event:update", { eventId: id, changes: ["cancelled"] }, async (tx) => {
+      const [updated] = await tx.update(s.events).set({ status: "cancelled", updatedAt: new Date() })
+        .where(and(eq(s.events.id, id), eq(s.events.status, "planned"))).returning();
+      if (!updated) return event; // parallel schon abgesagt
+      const recipients = await eventRecipients(tx, team.id, a.clubId, updated.startsAt, new Date(), a.userId);
+      await enqueueEventNotifications(tx, a.clubId, "event_cancelled", recipients, this.payload(updated, team.name, tz));
+      return updated;
+    });
+  }
+
+  @Put("events/:id/rsvp")
+  async answer(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Query("player", new ParseUUIDPipe()) playerId: string,
+    @Body() body: unknown,
+    @Req() req: any,
+  ) {
+    const a = requireActor(req);
+    const { status } = parse(rsvpSchema, body);
+    const { event, team } = await this.loadEvent(id, a);
+    const [player] = await this.db.select({ clubId: s.players.clubId }).from(s.players).where(eq(s.players.id, playerId));
+    if (!player || player.clubId !== a.clubId) throw new NotFoundException();
+    const now = new Date();
+    const teamIds = await playerTeamIdsAt(this.db, playerId, event.startsAt);
+    const res: Resource = { type: "rsvp", clubId: team.clubId, teamId: team.id, playerId, startsAt: event.startsAt, playerTeamIdsAtStart: teamIds };
+    if (!can(a, "rsvp:answer", res, now)) throw new ForbiddenException();
+    if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
+    if (event.endsAt < now) throw new ConflictException("Termin liegt in der Vergangenheit");
+    await writeWithAudit(this.db, a, "rsvp:answer", { eventId: id, playerId, status }, async (tx) => {
+      await tx.insert(s.rsvps).values({ eventId: id, playerId, status, answeredByUserId: a.userId })
+        .onConflictDoUpdate({ target: [s.rsvps.eventId, s.rsvps.playerId], set: { status, answeredByUserId: a.userId, answeredAt: now } });
+    });
+    return { eventId: id, playerId, status };
+  }
+
+  @Get("events/:id/rsvps")
+  async rsvps(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    const now = new Date();
+    const roster = await teamPlayersAt(this.db, team.id, event.startsAt);
+    const answers = await this.db.select().from(s.rsvps).where(eq(s.rsvps.eventId, id));
+    const byPlayer = new Map(answers.map((r) => [r.playerId, r]));
+    const statusOf = (pid: string) => byPlayer.get(pid)?.status ?? "open";
+    const counts = { yes: 0, no: 0, maybe: 0, open: 0 };
+    for (const p of roster) counts[statusOf(p.id) as keyof typeof counts]++;
+    const names = can(a, "rsvp:view_names", { type: "event", clubId: team.clubId, teamId: team.id }, now);
+    if (names) {
+      return {
+        counts,
+        players: roster.map((p) => ({
+          playerId: p.id, firstName: p.firstName, lastName: p.lastName, status: statusOf(p.id),
+          answeredAt: byPlayer.get(p.id)?.answeredAt ?? null,
+        })),
+      };
+    }
+    // Eltern und Spieler: Zahlen plus nur die eigenen Kinder, keine fremden Namen.
+    const mine = visiblePlayerIds(a, now);
+    return {
+      counts,
+      players: roster.filter((p) => mine.has(p.id)).map((p) => ({ playerId: p.id, firstName: p.firstName, status: statusOf(p.id) })),
+    };
+  }
+
+  /** Kommende Termine aller sichtbaren Teams; je Termin die Zusage der eigenen Kinder. */
+  @Get("me/events")
+  async myEvents(@Req() req: any) {
+    const a = requireActor(req);
+    const now = new Date();
+    const v = visibleTeamIds(a, now);
+    const where = v === "all"
+      ? eq(s.teams.clubId, a.clubId)
+      : v.size === 0 ? sql`false` : and(eq(s.teams.clubId, a.clubId), inArray(s.teams.id, [...v]));
+    const rows = await this.db
+      .select({ event: s.events, teamName: s.teams.name })
+      .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+      .where(and(where, gte(s.events.endsAt, now))).orderBy(asc(s.events.startsAt)).limit(100);
+    const mine = [...visiblePlayerIds(a, now)];
+    const answers = mine.length && rows.length
+      ? await this.db.select().from(s.rsvps).where(and(inArray(s.rsvps.eventId, rows.map((r) => r.event.id)), inArray(s.rsvps.playerId, mine)))
+      : [];
+    const kids = mine.length
+      ? await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players).where(inArray(s.players.id, mine))
+      : [];
+    const out = [];
+    for (const r of rows) {
+      const teamIds = await Promise.all(kids.map(async (k) => ({ k, t: await playerTeamIdsAt(this.db, k.id, r.event.startsAt) })));
+      out.push({
+        ...r.event,
+        teamName: r.teamName,
+        players: teamIds.filter((x) => x.t.includes(r.event.teamId)).map(({ k }) => ({
+          playerId: k.id, firstName: k.firstName,
+          status: answers.find((x) => x.eventId === r.event.id && x.playerId === k.id)?.status ?? "open",
+        })),
+      });
+    }
+    return out;
+  }
+}
