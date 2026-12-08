@@ -20,7 +20,7 @@ pnpm --filter @openhockey/e2e exec playwright install chromium
 pnpm e2e            # oder: pnpm --filter @openhockey/e2e e2e
 ```
 
-Die Tests legen die Datenbank `openhockey_e2e` bei jedem Lauf neu an. Eigene Adressen: `DATABASE_URL` (Datenbank) und `E2E_ADMIN_DATABASE_URL` (Verbindung zum Anlegen der Datenbank). Mit `PW_CHROMIUM=/pfad/zu/chrome` lässt sich ein vorhandener Browser verwenden.
+Die Tests legen die Datenbank `openhockey_e2e` bei jedem Lauf neu an. Eigene Adressen: `E2E_DATABASE_URL` (Datenbank, bewusst nicht `DATABASE_URL`, damit nie die Dev-Datenbank überschrieben wird) und `E2E_ADMIN_DATABASE_URL` (Verbindung zum Anlegen der Datenbank). Mit `PW_CHROMIUM=/pfad/zu/chrome` lässt sich ein vorhandener Browser verwenden.
 
 Die API läuft dabei mit `DISABLE_RATE_LIMIT=1`, damit die vielen Anmeldungen nicht in die Ratenbegrenzung laufen. Die Variable ist in Produktion verboten (die API startet dann nicht).
 

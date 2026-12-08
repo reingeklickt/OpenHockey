@@ -8,6 +8,8 @@ export COMPOSE_PROJECT_NAME=openhockey-smoke
 WEB=http://localhost:3000
 MAILPIT=http://localhost:8025
 
+[ ! -e .env ] || { echo "Abbruch: .env existiert bereits und würde überschrieben. Bitte zuerst sichern oder verschieben." >&2; exit 1; }
+
 cat > .env <<ENV
 POSTGRES_PASSWORD=smoke-test-passwort
 APP_SECRET=smoke-test-secret-smoke-test-secret

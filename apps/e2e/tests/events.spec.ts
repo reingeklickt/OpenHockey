@@ -18,7 +18,7 @@ test.describe.serial("Termine und Zusagen", () => {
     await expect(card).toContainText("Anna: Offen");
     // Paul spielt in der U13, für ihn gibt es hier keine Abfrage.
     await expect(card).not.toContainText("Paul");
-    const mail = await waitForMail(users.parent, "Neuer Termin: Training U11 A");
+    const mail = await waitForMail(users.parent, "Neuer Termin: Training U11 A", 40_000, where);
     expect(mail.text).toContain(where);
     expect(mail.text).toContain("Für: Anna");
   });

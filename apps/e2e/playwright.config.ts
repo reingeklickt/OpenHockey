@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const WEB = 3100, API = 3101, SMTP = 1025, MAIL_HTTP = 8026;
-const DB = process.env.DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e";
+const DB = process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e";
 
 export default defineConfig({
   testDir: "tests",
