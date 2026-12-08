@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M1 Plan (Engineering Review)
-status: Entwurf, Empfehlungen werden umgesetzt; offene Entscheidung steht in Abschnitt 3
+status: Entscheidung getroffen (Nico, 2026-12-08: nur E-Mail, Push in M2), umgesetzt in PR 6
 date: 2026-12-08
 ---
 
@@ -41,7 +41,7 @@ Fix: Resource `event` bekommt `playerId` und `playerTeamIds`; `rsvp:answer` verl
 
 [INFO] (Wartbarkeit 7/10) OpenAPI: Zod-Schemas aus `packages/shared` für alle neuen Bodies, damit Web und API dieselben Typen nutzen (M0-Regel).
 
-## 3. Offene Entscheidung (Nico)
+## 3. Entscheidung (Nico): nur E-Mail, Push in M2
 
 Benachrichtigungen in M1 nur per E-Mail (empfohlen, Push in M2) oder gleich mit Web Push und installierbarer PWA. Die Umsetzung läuft zunächst mit der Empfehlung; Push wäre eine Ergänzung, kein Umbau.
 
@@ -81,3 +81,13 @@ Push, Helferdienste, Fahrgemeinschaften, Ausfallmeldung, Teamwechsel-Oberfläche
 5. Admin: Konten und Einladung
 6. Web: Terminliste, Zusage-Buttons mit Kinderwechsel, Trainerübersicht, Admin-Seite
 7. Dummy-Spieltag-Test, README, Doku
+
+## 9. Umsetzungsstand und Abweichungen
+
+Umgesetzt wie geplant: Rechtekern (`rsvp:answer` prüft Teamzugehörigkeit zum Terminbeginn, `rsvp:view_names`, `user:invite`), `writeWithAudit()` als einziger Schreibweg, Termine (Einzel und wöchentliche Serie), Zusagen (Upsert, Trainer tragen nach), E-Mail-Outbox mit Worker, Admin-Konten mit Einladungslink (7 Tage), Weboberfläche (Termine, Zusagen, Termin anlegen und ändern, Verwaltung).
+Abweichungen und Hinweise:
+- Wegen der Zeitzone gibt es in `packages/shared` `localToUtc`, `utcToLocal`, `addDaysKeepLocalTime` (getestet über beide Zeitumstellungen). Die Web-App nimmt dafür `@openhockey/shared` als Abhängigkeit.
+- Einstellung "E-Mails abbestellen" liegt direkt auf der Startseite (`PATCH /me/settings`), ohne Audit, da nur die eigene Zeile.
+- Mehrere Vereine pro Konto: API kennt `X-Club-Id`, die Weboberfläche nutzt noch den einzigen Verein. Umschalter folgt, wenn ein Konto in zwei Vereinen ist.
+- Echter Browser-Durchlauf (Trainer legt an, Eltern sagen zu, Admin lädt ein, Absage) lief gegen API, Web und lokales Postgres. Docker Compose weiterhin nicht gestartet (kein Docker in der Cloud-Umgebung). `docker/web.Dockerfile` kopiert jetzt `packages/shared` mit, das ist ungetestet.
+- Nicht automatisiert: Web-Tests und der Browser-Durchlauf sind nicht in der CI.

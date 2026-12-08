@@ -22,7 +22,7 @@ Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Es gilt der [Verhaltenskodex](CODE_OF_
 ## Unterstützen
 
 OpenHockey wird in der Freizeit entwickelt. Wenn es euch hilft, freue ich mich über eine Spende über [GitHub Sponsors](https://github.com/sponsors/reingeklickt). Spenden sind freiwillig und mit keinem Anspruch auf Funktionen verbunden.
-Open-Source-Plattform für Eishockey-Vereine. Konzept: `docs/`. M0-Plan: `docs/M0-Plan.md`.
+Open-Source-Plattform für Eishockey-Vereine. Konzept: `docs/`. Pläne: `docs/M0-Plan.md`, `docs/M1-Plan.md`.
 
 ## Entwickeln
 Voraussetzungen: Node 22, pnpm, PostgreSQL 16 (oder Docker).
@@ -44,4 +44,4 @@ Dummy-Logins: `admin@dummy.test`, `kader@dummy.test`, `trainer@dummy.test`, `man
 Der Seed läuft nie automatisch und ist in Produktion gesperrt.
 
 ## Anmeldung
-Better Auth (E-Mail und Passwort, mind. 10 Zeichen, Passwort-vergessen per Mail). Es gibt keine offene Registrierung: Konten legt ein Admin an (Oberfläche folgt in M1; bis dahin über den Seed). In Produktion ist `SMTP_URL` Pflicht.
+Better Auth (E-Mail und Passwort, mind. 10 Zeichen, Passwort-vergessen per Mail). Es gibt keine offene Registrierung: Konten legt ein Admin unter `/admin` an; die Person bekommt per E-Mail einen Link und setzt ihr Passwort selbst. In Produktion ist `SMTP_URL` Pflicht.

@@ -59,6 +59,15 @@ export class EventsController {
     return this.db.select().from(s.events).where(eq(s.events.teamId, teamId)).orderBy(asc(s.events.startsAt));
   }
 
+  @Get("events/:id")
+  async one(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    const now = new Date();
+    const res: Resource = { type: "event", clubId: team.clubId, teamId: team.id };
+    return { ...event, teamName: team.name, canEdit: can(a, "event:update", res, now) };
+  }
+
   @Post("teams/:id/events")
   async create(@Param("id", new ParseUUIDPipe()) teamId: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
