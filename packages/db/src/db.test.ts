@@ -1,0 +1,72 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { can, visibleTeamIds } from "@openhockey/shared";
+import { createDb, loadActorContext, runMigrations, seedDummy, schema as s, encryptSecret, decryptSecret } from "./index";
+
+const URL = process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_test";
+const { db, pool } = createDb(URL);
+let ids: Awaited<ReturnType<typeof seedDummy>>;
+const NOW = new Date("2026-12-08T12:00:00Z");
+
+beforeAll(async () => {
+  await pool.query("drop schema public cascade; create schema public; drop schema if exists drizzle cascade;");
+  await runMigrations(URL);
+  ids = await seedDummy(db);
+});
+afterAll(() => pool.end());
+
+describe("Datenbank", () => {
+  it("verhindert überlappende Mitgliedschaft im selben Team", async () => {
+    const [m] = await db.select().from(s.teamMemberships).limit(1);
+    await expect(
+      db.insert(s.teamMemberships).values({ playerId: m!.playerId, teamId: m!.teamId, validFrom: new Date("2026-10-01") }),
+    ).rejects.toThrow();
+  });
+  it("erlaubt Doppelspielrecht in zweitem Team", async () => {
+    const [m] = await db.select().from(s.teamMemberships).where(eq(s.teamMemberships.teamId, ids.u11)).limit(1);
+    await db.insert(s.teamMemberships).values({ playerId: m!.playerId, teamId: ids.u13, validFrom: new Date("2026-10-01") });
+  });
+  it("Seed ist in Produktion gesperrt", async () => {
+    const old = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    await expect(seedDummy(db)).rejects.toThrow(/gesperrt/);
+    process.env.NODE_ENV = old;
+  });
+  it("E-Mail ist eindeutig, unabhängig von Groß/Klein", async () => {
+    await expect(db.insert(s.users).values({ email: "ADMIN@dummy.test", name: "x" })).rejects.toThrow();
+  });
+});
+
+describe("Rechte gegen echte Daten", () => {
+  it("Elternteil mit zwei Kindern sieht beide Teams, nicht fremde Kinder", async () => {
+    const [u] = await db.select().from(s.users).where(eq(s.users.email, "eltern@dummy.test"));
+    const ctx = await loadActorContext(db, u!.id, ids.clubId);
+    const v = visibleTeamIds(ctx, NOW);
+    expect(v).not.toBe("all");
+    expect([...(v as Set<string>)].sort()).toEqual([ids.u11, ids.u13].sort());
+    const other = ctx.children.length;
+    expect(other).toBe(2);
+    const [stranger] = await db.select().from(s.players).where(eq(s.players.firstName, "Ben"));
+    expect(can(ctx, "rsvp:answer", { type: "player", clubId: ids.clubId, playerId: stranger!.id, teamIds: [ids.u11] }, NOW)).toBe(false);
+  });
+  it("Admin des Fremdvereins hat im Dummy-Verein keine Rechte", async () => {
+    const [u] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));
+    const ctx = await loadActorContext(db, u!.id, ids.otherClubId);
+    expect(can(ctx, "team:view", { type: "team", clubId: ids.clubId, teamId: ids.u11 }, NOW)).toBe(false);
+  });
+  it("Trainer sieht nur U11", async () => {
+    const [u] = await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
+    const ctx = await loadActorContext(db, u!.id, ids.clubId);
+    expect([...(visibleTeamIds(ctx, NOW) as Set<string>)]).toEqual([ids.u11]);
+  });
+});
+
+describe("Schlüssel-Verschlüsselung", () => {
+  it("Roundtrip und falscher Schlüssel", () => {
+    const boxed = encryptSecret("abc-key-1234", "ein-langes-geheimnis-123");
+    expect(boxed).not.toContain("abc-key");
+    expect(decryptSecret(boxed, "ein-langes-geheimnis-123")).toBe("abc-key-1234");
+    expect(() => decryptSecret(boxed, "anderes-geheimnis-1234")).toThrow();
+    expect(() => encryptSecret("x", "kurz")).toThrow(/APP_SECRET/);
+  });
+});
