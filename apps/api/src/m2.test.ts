@@ -98,6 +98,7 @@ describe("Ausfallmeldung", () => {
     expect(active).toHaveLength(1);
     await send(parent, "put", `/players/${anna.id}/availability`, { until: isoDay(inHours(-72)) }).expect(400);
     await send(parent, "put", `/players/${anna.id}/availability`, { until: "irgendwann" }).expect(400);
+    await send(parent, "put", `/players/${anna.id}/availability`, { until: "2027-02-31" }).expect(400); // gibt es nicht, früher 500
     await send(parent, "put", `/players/${anna.id}/availability`, { until: isoDay(inHours(24 * 9)), text: "Kreuzbandriss" }).expect(200); // Freitext wird ignoriert
     expect(JSON.stringify(await db.select().from(s.availabilityNotices))).not.toContain("Kreuzband");
     await send(parent, "delete", `/players/${anna.id}/availability`).expect(200);
@@ -210,6 +211,17 @@ describe("Fahrgemeinschaften", () => {
     await send(await login("eltern1@dummy.test"), "put", `/carpools/${other.body.id}/riders?player=${ben.id}`).expect(409);
     await send(await login("eltern@dummy.test"), "delete", `/carpools/${carpoolId}`).expect(409);
     await send(await login("eltern2@dummy.test"), "delete", `/carpools/${carpoolId}/riders?player=${carla.id}`).expect(200);
+    // Dasselbe Kind gleichzeitig in zwei Fahrten: genau eine gewinnt
+    const [emil] = [await player("Finn")];
+    const second = await send(await login("eltern4@dummy.test"), "post", `/events/${eventId}/carpools`, { seats: 3, departurePlace: "Rathaus", departsAt: departs() }).expect(201);
+    const [pa, pb] = [await login("eltern5@dummy.test"), await login("eltern5@dummy.test")];
+    const race = await Promise.all([
+      send(pa, "put", `/carpools/${other.body.id}/riders?player=${emil.id}`),
+      send(pb, "put", `/carpools/${second.body.id}/riders?player=${emil.id}`),
+    ]);
+    expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+    for (const c of [second.body.id, other.body.id]) await send(pa, "delete", `/carpools/${c}/riders?player=${emil.id}`).expect(200);
+    await send(await login("eltern4@dummy.test"), "delete", `/carpools/${second.body.id}`).expect(200);
     await send(await login("eltern4@dummy.test"), "delete", `/carpools/${other.body.id}`).expect(200);
   });
 });

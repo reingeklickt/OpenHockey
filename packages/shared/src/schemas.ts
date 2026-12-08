@@ -38,7 +38,7 @@ export const inviteUserSchema = z.object({
 });
 export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT").refine((d) => !Number.isNaN(Date.parse(d)), "Ungültiges Datum");
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT").refine((d) => { const t = Date.parse(d); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
 
 /** Ausfallmeldung: nur ein Datum, bewusst kein Freitext (DSGVO Art. 9). */
 export const availabilitySchema = z.object({ until: day });

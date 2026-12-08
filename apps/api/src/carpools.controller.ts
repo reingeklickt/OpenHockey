@@ -115,7 +115,8 @@ export class CarpoolsController {
     if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
     if (event.endsAt < new Date()) throw new ConflictException("Termin liegt in der Vergangenheit");
     await writeWithAudit(this.db, a, "carpool:join", { carpoolId: id, eventId: event.id, playerId, op: "join" }, async (tx) => {
-      await tx.execute(sql`select 1 from carpools where id = ${id} for update`);
+      // Den Termin sperren (nicht nur die Fahrt): sonst könnten zwei Eltern dasselbe Kind gleichzeitig in zwei Fahrten setzen.
+      await tx.execute(sql`select 1 from events where id = ${event.id} for update`);
       const rows = await tx.select({ carpoolId: s.carpoolRiders.carpoolId, playerId: s.carpoolRiders.playerId }).from(s.carpoolRiders)
         .innerJoin(s.carpools, eq(s.carpools.id, s.carpoolRiders.carpoolId)).where(eq(s.carpools.eventId, event.id));
       const mineAlready = rows.find((r) => r.playerId === playerId);
