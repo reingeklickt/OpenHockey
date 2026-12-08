@@ -1,6 +1,6 @@
 ---
 name: OpenHockey V1 Architektur-Konzept
-status: Entwurf
+status: Entwurf, alle fachlichen Fragen entschieden, Review durch Nico steht aus
 date: 2026-12-08
 ---
 
@@ -75,4 +75,4 @@ Umsetzung als reine Funktionen in `packages/shared`, mit Tests gegen den Dummy-V
 
 ## 6. Entscheidungen und Offenes
 - Entschieden: Stack (Drizzle als ORM), Altersgrenze 16 konfigurierbar, Rolle `squad_manager` (Kaderverantwortlicher), Trainer beantragen Wechsel, hockey.web-API für Spielberichte (V2), Datenschutzprüfung vor echtem Verein.
-- Entschieden: Offene Zusagen/Helferdienste werden beim Teamwechsel neu verteilt. Offen: Inhalt der Ausfallmeldung (Vorschlag: nur 'nicht verfügbar bis Datum'), API-Zugang und Zuordnung der Berichte zu Spielern.
+- Entschieden: Offene Zusagen/Helferdienste werden beim Teamwechsel neu verteilt. Entschieden: Ausfallmeldung nur als "nicht verfügbar bis Datum".  Offen: API-Zugang und Zuordnung der Berichte zu Spielern.

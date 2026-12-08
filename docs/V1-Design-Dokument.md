@@ -1,6 +1,6 @@
 ---
 name: OpenHockey V1 Design-Dokument
-status: Entwurf (Office-Hours-Session, Builder-Modus)
+status: Entwurf, alle fachlichen Fragen entschieden, Review durch Nico steht aus
 date: 2026-12-08
 ---
 
@@ -50,7 +50,7 @@ Open-Source-Plattform für Eishockey-Vereine (vor allem Nachwuchs). Eine Plattfo
 - ENTSCHIEDEN: hockey.web hat eine API (Angabe Nico). Spielberichte werden über diese API importiert, Einordnung V2. Zu klären: Zugang/Bedingungen, Zuordnung zu Spielern (Name/Pass-Nr.).
 - ENTSCHIEDEN: Datenschutzprüfung (Einwilligungstexte, EU-Hosting, Löschkonzept, ggf. Datenschutzfolgenabschätzung) ist Pflicht vor dem ersten echten Verein.
 - ENTSCHIEDEN: Beim Teamwechsel mitten in der Saison werden offene Zusagen und Helferdienste neu verteilt (Dienste werden frei und neu vergeben, Zusagen für das neue Team neu abgefragt). Details der Umsetzung im Architektur-Konzept.
-- OFFEN (Vorschlag): Ausfallmeldung ans Team nur als 'nicht verfügbar bis ca. Datum', ohne Wort 'verletzt', Art oder Diagnose; sichtbar für Trainerstab und Teamverantwortliche, für Eltern nur beim eigenen Kind. Details nur freiwillig und mit Einwilligung. Gesundheitsdaten sind besondere Kategorien nach Art. 9 DSGVO; vor echtem Verein rechtlich prüfen lassen.
+- ENTSCHIEDEN (Nico): Ausfallmeldung ans Team nur als 'nicht verfügbar bis ca. Datum', ohne Wort 'verletzt', Art oder Diagnose; sichtbar für Trainerstab und Teamverantwortliche, für Eltern nur beim eigenen Kind. Details nur freiwillig und mit Einwilligung. Gesundheitsdaten sind besondere Kategorien nach Art. 9 DSGVO; vor echtem Verein rechtlich prüfen lassen.
 
 ## Erfolgs- und Abbruchlinie (Vorschlag)
 - SUCCESS: Bis Datum X nutzt ein echtes Team einen Spieltag lang ausschließlich OpenHockey für Zusagen und Helferplan, und die Orga-Person bestätigt, dass die WhatsApp-Gruppe dafür nicht mehr nötig war.
