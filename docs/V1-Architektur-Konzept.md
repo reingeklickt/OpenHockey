@@ -75,4 +75,4 @@ Umsetzung als reine Funktionen in `packages/shared`, mit Tests gegen den Dummy-V
 
 ## 6. Entscheidungen und Offenes
 - Entschieden: Stack (Drizzle als ORM), Altersgrenze 16 konfigurierbar, Rolle `squad_manager` (Kaderverantwortlicher), Trainer beantragen Wechsel, hockey.web-API für Spielberichte (V2), Datenschutzprüfung vor echtem Verein.
-- Offen: Regel für Zusagen/Helferdienste beim Teamwechsel, Inhalt der Ausfallmeldung, API-Zugang und Zuordnung der Berichte zu Spielern.
+- Entschieden: Offene Zusagen/Helferdienste werden beim Teamwechsel neu verteilt. Offen: Inhalt der Ausfallmeldung (Vorschlag: nur 'nicht verfügbar bis Datum'), API-Zugang und Zuordnung der Berichte zu Spielern.
