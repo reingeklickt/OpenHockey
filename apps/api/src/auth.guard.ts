@@ -23,7 +23,7 @@ export class AuthGuard implements CanActivate {
       if (!clubs.includes(wanted)) throw new BadRequestException("Kein Zugang zu diesem Verein");
       clubId = wanted;
     } else if (clubs.length === 1) clubId = clubs[0];
-    else if (clubs.length > 1) throw new BadRequestException("Mehrere Vereine: Header X-Club-Id setzen");
+    else if (clubs.length > 1 && !/^(\/api)?\/invitations\//.test(String(req.path))) throw new BadRequestException("Mehrere Vereine: Header X-Club-Id setzen");
     req.user = user;
     req.clubs = clubs;
     req.actor = clubId ? await loadActorContext(this.db, user.id, clubId) : null;

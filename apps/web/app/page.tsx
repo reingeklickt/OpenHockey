@@ -12,7 +12,10 @@ export default function Login() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: f.get("email"), password: f.get("password") }),
     });
-    if (res.ok) window.location.href = "/me";
+    if (res.ok) {
+      const next = new URLSearchParams(window.location.search).get("next");
+      window.location.href = next && /^\/(?![/\\])/.test(next) ? next : "/me"; // nur Pfade auf dieser Seite
+    }
     else setError("E-Mail oder Passwort falsch");
   }
 

@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -258,18 +258,105 @@ describe("Konten durch den Admin", () => {
     await post(admin, "/admin/users", { email: "x@dummy.test", name: "X", parentOfPlayerIds: [ids.clubId] }).expect(400);
   });
 
-  it("vorhandene E-Mail: Antwort gleich, kein zweites Konto, kein Link, bestehendes Passwort bleibt", async () => {
+  it("vorhandene E-Mail: Antwort gleich, nichts wird ohne Bestätigung verknüpft, Admin sieht keine Kontodaten", async () => {
+    outbox.length = 0;
+    const admin = await login("admin@dummy.test");
+    const [foreignUser] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));
+    const ole = await player("Olivia");
+    const r = await post(admin, "/admin/users", { email: "Admin@Fremd.test", name: "Egal", staff: [{ teamId: ids.u11, role: "head_coach" }], parentOfPlayerIds: [ole.id] }).expect(201);
+    expect(r.body).toEqual({ ok: true });
+    // keine Rolle, keine Verknüpfung, kein zweites Konto, kein Passwort-Link
+    expect(await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, foreignUser!.id))).toHaveLength(0);
+    expect(await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, foreignUser!.id))).toHaveLength(0);
+    expect(await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"))).toHaveLength(1);
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]!.text).not.toContain("reset-password");
+    // Admin sieht nur die Einladung mit seiner eigenen Eingabe, nichts aus dem Konto
+    const list = (await admin.get("/admin/users").expect(200)).body;
+    expect(list.users.find((u: any) => u.id === foreignUser!.id)).toBeUndefined();
+    expect(list.invitations).toHaveLength(1);
+    expect(list.invitations[0]).toMatchObject({ email: "admin@fremd.test", name: "Egal" });
+    expect(JSON.stringify(list.invitations)).not.toContain(foreignUser!.id);
+    // Gegenprobe: neue E-Mail liefert dieselbe Antwort
+    expect((await post(admin, "/admin/users", { email: "ganz-neu@dummy.test", name: "Neu" }).expect(201)).body).toEqual(r.body);
+  });
+
+  it("Bestätigung: nur das eigene Konto kann annehmen, danach gelten Rollen, Token ist einmalig", async () => {
     outbox.length = 0;
     const admin = await login("admin@dummy.test");
     const anna = await player("Anna");
-    const r = await post(admin, "/admin/users", { email: "eltern@dummy.test", name: "Egal", parentOfPlayerIds: [anna.id] }).expect(201);
-    expect(r.body).toEqual({ ok: true });
-    expect(outbox[0]!.text).not.toContain("reset-password");
-    const users = await db.select().from(s.users).where(eq(s.users.email, "eltern@dummy.test"));
-    expect(users).toHaveLength(1);
-    await login("eltern@dummy.test");
-    const links = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, users[0]!.id));
-    expect(links).toHaveLength(2); // keine doppelte Verknüpfung
+    await post(admin, "/admin/users", { email: "eltern@dummy.test", name: "Egal", parentOfPlayerIds: [anna.id] }).expect(201);
+    const token = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const [eltern] = await db.select().from(s.users).where(eq(s.users.email, "eltern@dummy.test"));
+    const before = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, eltern!.id));
+    // Token im Klartext liegt nicht in der DB
+    expect(JSON.stringify(await db.select().from(s.clubInvitations))).not.toContain(token);
+    // fremdes Konto und nicht angemeldet scheitern
+    await post(await login("trainer@dummy.test"), "/invitations/accept", { token }).expect(404);
+    await post(anon(), "/invitations/accept", { token }).expect(401);
+    expect(await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, eltern!.id))).toHaveLength(before.length);
+    const mama = await login("eltern@dummy.test");
+    const pv = await post(mama, "/invitations/preview", { token }).expect(201);
+    expect(pv.body.children).toEqual(["Anna " + anna.lastName]);
+    await post(mama, "/invitations/accept", { token }).expect(201);
+    const after = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, eltern!.id));
+    expect(after).toHaveLength(before.length + (before.some((l) => l.playerId === anna.id) ? 0 : 1));
+    await post(mama, "/invitations/accept", { token }).expect(404);
+    expect((await admin.get("/admin/users").expect(200)).body.invitations.some((i: any) => i.email === "eltern@dummy.test")).toBe(false);
+  });
+
+  it("Ablehnen, Widerruf, erneutes Senden und Ablauf", async () => {
+    outbox.length = 0;
+    const admin = await login("admin@dummy.test");
+    const body2 = { email: "trainer@dummy.test", name: "T", staff: [{ teamId: ids.u13, role: "assistant_coach" }] };
+    await post(admin, "/admin/users", body2).expect(201);
+    const t1 = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const inv = (await admin.get("/admin/users").expect(200)).body.invitations.find((i: any) => i.email === "trainer@dummy.test");
+    await post(admin, "/admin/invitations/reinvite", { invitationId: inv.id }).expect(201);
+    const t2 = outbox[1]!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const trainer = await login("trainer@dummy.test");
+    await post(trainer, "/invitations/accept", { token: t1 }).expect(404); // alter Link ungültig
+    await post(trainer, "/invitations/decline", { token: t2 }).expect(201);
+    const [tu] = await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
+    expect(await db.select().from(s.staffAssignments).where(and(eq(s.staffAssignments.userId, tu!.id), eq(s.staffAssignments.teamId, ids.u13)))).toHaveLength(0);
+    // Widerruf und Ablauf
+    await post(admin, "/admin/users", body2).expect(201);
+    const inv2 = (await admin.get("/admin/users").expect(200)).body.invitations.find((i: any) => i.email === "trainer@dummy.test");
+    await post(admin, "/admin/invitations/revoke", { invitationId: inv2.id }).expect(201);
+    await post(admin, "/admin/invitations/revoke", { invitationId: inv2.id }).expect(404);
+    await post(admin, "/admin/users", body2).expect(201);
+    const t3 = outbox.at(-1)!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    await db.update(s.clubInvitations).set({ expiresAt: new Date(0) });
+    await post(trainer, "/invitations/accept", { token: t3 }).expect(404);
+    await db.delete(s.clubInvitations);
+  });
+
+  it("Mehrere Vereine: Bestätigung braucht keinen X-Club-Id-Header", async () => {
+    outbox.length = 0;
+    const admin = await login("admin@dummy.test");
+    await post(admin, "/admin/users", { email: "admin@fremd.test", name: "A", clubRole: "squad_manager" }).expect(201);
+    const token = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const [u] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));
+    const fremd = await login("admin@fremd.test");
+    expect(await db.select().from(s.clubRoles).where(eq(s.clubRoles.userId, u!.id))).toHaveLength(1); // nur der eigene Verein, noch nichts neu
+    await post(fremd, "/invitations/accept", { token }).expect(201);
+    expect(await db.select().from(s.clubRoles).where(eq(s.clubRoles.userId, u!.id))).toHaveLength(2);
+    // Admin-Routen verlangen bei mehreren Vereinen weiterhin den Header (Ausnahme gilt nur für /invitations/)
+    await post(fremd, "/admin/invitations/revoke", { invitationId: "00000000-0000-4000-8000-000000000000" }).expect(400);
+    await db.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, u!.id), eq(s.clubRoles.clubId, ids.clubId))); // Aufräumen für die übrigen Tests
+  });
+
+  it("gleichzeitiges Anlegen derselben E-Mail ergibt keinen 500er und genau ein Konto", async () => {
+    const admin = await login("admin@dummy.test");
+    const rs = await Promise.all([1, 2, 3, 4].map(() => post(admin, "/admin/users", { email: "parallel@dummy.test", name: "P" })));
+    expect(rs.map((r) => r.status)).toEqual([201, 201, 201, 201]);
+    expect(await db.select().from(s.users).where(eq(s.users.email, "parallel@dummy.test"))).toHaveLength(1);
+  });
+
+  it("Fehler bei der Anlage hinterlässt kein Konto ohne Rollen", async () => {
+    const admin = await login("admin@dummy.test");
+    await post(admin, "/admin/users", { email: "halb@dummy.test", name: "H", parentOfPlayerIds: ["00000000-0000-4000-8000-000000000000"] }).expect(400);
+    expect(await db.select().from(s.users).where(eq(s.users.email, "halb@dummy.test"))).toHaveLength(0);
   });
 
   it("Trainer per Einladung: bekommt Rechte nur im eigenen Team", async () => {
