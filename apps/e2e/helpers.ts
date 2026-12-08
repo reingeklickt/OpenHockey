@@ -1,0 +1,63 @@
+import { expect, type Page } from "@playwright/test";
+
+export const PASSWORD = "dummy-passwort";
+const MAIL = `http://127.0.0.1:${process.env.MAIL_HTTP_PORT ?? 8026}`;
+
+export const users = {
+  admin: "admin@dummy.test",
+  coach: "trainer@dummy.test",
+  parent: "eltern@dummy.test", // Petra: Eltern von Anna (U11) und Paul (U13)
+  parent1: "eltern1@dummy.test", // Eltern von Ben (U11)
+  foreignAdmin: "admin@fremd.test",
+};
+
+export async function login(page: Page, email: string, password = PASSWORD) {
+  await page.goto("/");
+  await page.getByPlaceholder("E-Mail").fill(email);
+  await page.getByPlaceholder("Passwort").fill(password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await expect(page).toHaveURL(/\/me$/);
+}
+
+export interface TestMail { to: string; subject: string; text: string }
+
+/** Wartet auf eine Mail an `to` (der Versand-Worker läuft alle 15 s). */
+export async function waitForMail(to: string, subjectPart: string, timeoutMs = 40_000, textPart = ""): Promise<TestMail> {
+  let found: TestMail | undefined;
+  await expect.poll(async () => {
+    const res = await fetch(`${MAIL}/?to=${encodeURIComponent(to)}`);
+    const mails = (await res.json()) as TestMail[];
+    found = mails.find((m) => m.subject.includes(subjectPart) && m.text.includes(textPart));
+    return !!found;
+  }, { timeout: timeoutMs, intervals: [500, 1000, 2000], message: `Mail an ${to} mit "${subjectPart}" kam nicht an` }).toBe(true);
+  return found!;
+}
+
+export async function mailsTo(to: string): Promise<TestMail[]> {
+  return (await (await fetch(`${MAIL}/?to=${encodeURIComponent(to)}`)).json()) as TestMail[];
+}
+
+export function linkIn(mail: TestMail, part: string): string {
+  const m = mail.text.match(new RegExp(`https?://\\S*${part}\\S*`));
+  if (!m) throw new Error(`Kein Link mit "${part}" in der Mail: ${mail.text}`);
+  return m[0];
+}
+
+/** Datum in `days` Tagen als Wert für <input type="datetime-local">. */
+export function futureLocal(days: number, time: string): string {
+  const d = new Date(Date.now() + days * 86_400_000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${time}`;
+}
+
+export async function createEvent(page: Page, opts: { location: string; days: number }) {
+  await page.goto("/me");
+  await page.getByRole("link", { name: /\+ Termin U11 A/ }).click();
+  await page.getByLabel("Art").selectOption("training");
+  await page.getByLabel("Beginn").fill(futureLocal(opts.days, "18:00"));
+  await page.getByLabel("Ende").fill(futureLocal(opts.days, "19:30"));
+  await page.getByLabel("Ort", { exact: true }).fill(opts.location);
+  await page.getByRole("button", { name: /Anlegen/ }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.locator("section", { hasText: opts.location })).toBeVisible();
+}
