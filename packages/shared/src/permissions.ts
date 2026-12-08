@@ -14,6 +14,8 @@ export type Action =
   | "event:create"
   | "event:update"
   | "rsvp:answer"
+  | "rsvp:view_names"
+  | "user:invite"
   | "player:view"
   | "availability:view"
   | "availability:create"
@@ -26,6 +28,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "event:create",
   "event:update",
   "rsvp:answer",
+  "user:invite",
   "availability:create",
   "transfer:request",
   "transfer:decide",
@@ -71,6 +74,8 @@ export type Resource =
   | { type: "club"; clubId: string }
   | { type: "team"; clubId: string; teamId: string }
   | { type: "event"; clubId: string; teamId: string }
+  /** Zusage eines Spielers zu einem Termin. `playerTeamIdsAtStart`: Teams des Spielers zum Terminbeginn (aus der DB). */
+  | { type: "rsvp"; clubId: string; teamId: string; playerId: string; startsAt: Date; playerTeamIdsAtStart: string[] }
   | { type: "player"; clubId: string; playerId: string; teamIds: string[] }
   | { type: "transfer"; clubId: string; teamId?: string };
 
@@ -177,11 +182,22 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
     }
 
     case "rsvp:answer": {
-      if (resource.type !== "player") return false;
+      if (resource.type !== "rsvp") return false;
       const pid = resource.playerId;
-      if (actor.ownPlayer?.playerId === pid) return true;
+      // Der Spieler muss zum Terminbeginn im Team des Termins sein, für jeden Antwortenden.
+      if (!resource.playerTeamIdsAtStart.includes(resource.teamId)) return false;
+      if (isAdmin || staffHas(actor, resource.teamId, STAFF_ROLES_ALL)) return true;
+      const inTeam = (ms: Membership[]) => teamIdsOf(ms, resource.startsAt).includes(resource.teamId);
+      if (actor.ownPlayer?.playerId === pid) return inTeam(actor.ownPlayer.memberships);
       const link = actor.children.find((c) => c.playerId === pid);
-      return !!link && parentMayAct(actor, link, now) && link.canRsvp;
+      return !!link && parentMayAct(actor, link, now) && link.canRsvp && inTeam(link.memberships);
     }
+
+    case "rsvp:view_names":
+      if (teamId === undefined) return false;
+      return isAdmin || isSquad || staffHas(actor, teamId, STAFF_ROLES_ALL);
+
+    case "user:invite":
+      return isAdmin;
   }
 }

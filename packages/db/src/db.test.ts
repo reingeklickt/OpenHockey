@@ -47,7 +47,7 @@ describe("Rechte gegen echte Daten", () => {
     const other = ctx.children.length;
     expect(other).toBe(2);
     const [stranger] = await db.select().from(s.players).where(eq(s.players.firstName, "Ben"));
-    expect(can(ctx, "rsvp:answer", { type: "player", clubId: ids.clubId, playerId: stranger!.id, teamIds: [ids.u11] }, NOW)).toBe(false);
+    expect(can(ctx, "rsvp:answer", { type: "rsvp", clubId: ids.clubId, teamId: ids.u11, playerId: stranger!.id, startsAt: NOW, playerTeamIdsAtStart: [ids.u13] }, NOW)).toBe(false);
   });
   it("Admin des Fremdvereins hat im Dummy-Verein keine Rechte", async () => {
     const [u] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));

@@ -1,0 +1,81 @@
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { and, eq, lte } from "drizzle-orm";
+import { formatLocal } from "@openhockey/shared";
+import { schema as s, type Db } from "@openhockey/db";
+import type { Config } from "./config";
+import type { Mail, SendMail } from "./mailer";
+import { CONFIG, DB, MAILER } from "./tokens";
+
+const MAX_ATTEMPTS = 5;
+const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
+
+interface Payload {
+  eventId: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; note?: string | null;
+  timezone: string; count?: number; changes?: string[]; oldStartsAt?: string; oldLocation?: string; children?: string[];
+}
+
+/** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. */
+export function buildMail(kind: string, p: Payload, to: { name: string; email: string }, webUrl: string): Mail {
+  const fmt = (iso: string) => formatLocal(new Date(iso), p.timezone);
+  const what = `${TYPE_DE[p.type] ?? "Termin"} ${p.teamName}`;
+  const who = p.children?.length ? `Für: ${p.children.join(", ")}\n` : "";
+  const footer = `\nZusagen und Details: ${webUrl}/\nDiese Mails kannst du in der App unter Einstellungen abbestellen.`;
+  const extra = p.note ? `\nHinweis: ${p.note}` : "";
+  let subject: string, body: string;
+  if (kind === "event_created") {
+    subject = p.count && p.count > 1 ? `Neue Termine: ${what}` : `Neuer Termin: ${what}, ${fmt(p.startsAt)}`;
+    body = p.count && p.count > 1
+      ? `${p.count} neue Termine, wöchentlich ab ${fmt(p.startsAt)}.\nOrt: ${p.location}${extra}`
+      : `${what}\nWann: ${fmt(p.startsAt)}\nOrt: ${p.location}${extra}`;
+  } else if (kind === "event_updated") {
+    subject = `Geändert: ${what}, ${fmt(p.startsAt)}`;
+    const lines = [`${what} wurde geändert.`, `Wann: ${fmt(p.startsAt)}${p.changes?.includes("time") && p.oldStartsAt ? ` (vorher ${fmt(p.oldStartsAt)})` : ""}`,
+      `Ort: ${p.location}${p.changes?.includes("location") && p.oldLocation ? ` (vorher ${p.oldLocation})` : ""}`];
+    body = lines.join("\n") + extra;
+  } else {
+    subject = `Abgesagt: ${what}, ${fmt(p.startsAt)}`;
+    body = `${what} am ${fmt(p.startsAt)} (${p.location}) wurde abgesagt.${extra}`;
+  }
+  return { to: to.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${to.name},\n\n${who}${body}\n${footer}` };
+}
+
+/** Holt fällige Einträge aus der Outbox (SKIP LOCKED) und versendet sie. Fehler werden wiederholt, nicht verloren. */
+@Injectable()
+export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
+  private timer?: NodeJS.Timeout;
+  private readonly log = new Logger("Notifications");
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config, @Inject(MAILER) private readonly send: SendMail) {}
+
+  onModuleInit() {
+    if (this.cfg.NODE_ENV === "test") return; // Tests rufen runOnce() selbst auf
+    this.timer = setInterval(() => this.runOnce().catch((e) => this.log.error(String(e))), 15_000);
+  }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+
+  async runOnce(limit = 50): Promise<{ sent: number; failed: number }> {
+    let sent = 0, failed = 0;
+    await this.db.transaction(async (tx) => {
+      const due = await tx.select().from(s.notifications)
+        .where(and(eq(s.notifications.status, "pending"), lte(s.notifications.nextAttemptAt, new Date())))
+        .limit(limit).for("update", { skipLocked: true });
+      for (const n of due) {
+        const [user] = await tx.select().from(s.users).where(eq(s.users.id, n.userId));
+        try {
+          if (!user) throw new Error("Empfänger existiert nicht mehr");
+          if (user.notifyEmail) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
+          await tx.update(s.notifications).set({ status: "sent", sentAt: new Date() }).where(eq(s.notifications.id, n.id));
+          sent++;
+        } catch (e) {
+          const attempts = n.attempts + 1;
+          const giveUp = attempts >= MAX_ATTEMPTS;
+          await tx.update(s.notifications).set({
+            attempts, lastError: String(e).slice(0, 500), status: giveUp ? "failed" : "pending",
+            nextAttemptAt: new Date(Date.now() + 2 ** attempts * 60_000),
+          }).where(eq(s.notifications.id, n.id));
+          failed++;
+        }
+      }
+    });
+    return { sent, failed };
+  }
+}
