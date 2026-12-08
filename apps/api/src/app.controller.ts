@@ -20,7 +20,7 @@ export class HealthController {
 @ApiTags("auth")
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly auth: AuthService, @Inject(CONFIG) private readonly cfg: Config) {}
+  constructor(@Inject(AuthService) private readonly auth: AuthService, @Inject(CONFIG) private readonly cfg: Config) {}
 
   @Post("login") @HttpCode(200)
   async login(@Body() body: unknown, @Res({ passthrough: true }) res: any) {

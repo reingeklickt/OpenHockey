@@ -8,7 +8,7 @@ import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { setupApp } from "./setup";
 
-const URL = process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_api_test";
+const URL = (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, "/openhockey_api_test");
 let app: INestApplication;
 let ids: Awaited<ReturnType<typeof seedDummy>>;
 

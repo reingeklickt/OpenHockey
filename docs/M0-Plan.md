@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M0 Plan (Engineering Review)
-status: Entwurf, wartet auf zwei Entscheidungen von Nico
+status: Entscheidungen getroffen (Nico, 2026-12-08), umgesetzt in diesem Branch
 date: 2026-12-08
 ---
 
@@ -42,7 +42,7 @@ Fix: `ActorContext` trägt `clubId`; `can()` lehnt jede Ressource eines anderen 
 
 [OFFEN] (7/10) Löschen (DSGVO) gegen Historie am Spieler: M0 legt nur fest, dass `DELETE /players/:id` anonymisiert statt Zeilen zu entfernen (Name leeren, Zusagen bleiben statistisch). Umsetzung in M2.
 
-## 3. Entscheidungen, die Nico treffen muss
+## 3. Entscheidungen (Nico, 2026-12-08)
 
 1. **Umfang M0:** kleinere Anordnung wie oben (empfohlen) oder alles aus dem Konzept in M0.
 2. **Anmeldung (Auth):** Das Konzept sagt nur "Auth". Vorschlag: E-Mail plus Passwort (argon2), Sitzung per Cookie, "Passwort vergessen" über E-Mail. Kinder ohne eigene E-Mail haben kein Login, Eltern handeln für sie. Alternative: Anmeldelink per E-Mail ohne Passwort.
@@ -82,3 +82,11 @@ PWA/Push, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Saison-Rollover
 4. `apps/api` Skeleton: Config, Health, Auth, `/me`
 5. `apps/web` Skeleton: Login, `/me`
 6. Docker Compose + README zum Starten
+
+## 9. Umsetzungsstand und Abweichungen
+
+Entschieden: schlanker M0, Anmeldung per E-Mail und Passwort.
+- `staff_assignments.role` kennt zusätzlich `team_manager` (Teamverantwortlicher gilt pro Team, `club_roles` hat kein Team).
+- "Passwort vergessen" braucht Mailversand und kommt mit M1 (zusammen mit Benachrichtigungen). Bis dahin setzt ein Admin Passwörter zurück.
+- Docker-Compose-Dateien sind geschrieben, konnten in der Entwicklungsumgebung aber nicht gestartet werden (kein Docker-Dienst). Tests liefen gegen lokales PostgreSQL 16.
+- Die API läuft über `tsx`, das keine Decorator-Metadaten erzeugt. Darum steht überall ein explizites `@Inject(...)`.

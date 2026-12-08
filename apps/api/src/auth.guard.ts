@@ -9,7 +9,7 @@ export const COOKIE = "oh_session";
 /** Prüft Session und lädt den Rechte-Kontext (pro Anfrage, ohne Cache). */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly auth: AuthService, @Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(AuthService) private readonly auth: AuthService, @Inject(DB) private readonly db: Db) {}
 
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest();

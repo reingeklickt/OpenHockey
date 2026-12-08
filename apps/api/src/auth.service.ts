@@ -10,6 +10,7 @@ const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 // Verhindert Zeitunterschiede zwischen "Nutzer unbekannt" und "Passwort falsch".
 const DUMMY_HASH = hash("kein-echtes-passwort");
 
+// Explizites @Inject überall: tsx (Start im Betrieb) erzeugt keine Decorator-Metadaten.
 @Injectable()
 export class AuthService {
   constructor(@Inject(DB) private readonly db: Db) {}
