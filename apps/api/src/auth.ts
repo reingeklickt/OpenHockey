@@ -14,7 +14,12 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
       provider: "pg",
       schema: { user: s.users, session: s.sessions, account: s.accounts, verification: s.verifications },
     }),
-    advanced: { database: { generateId: "uuid" }, disableOriginCheck: false }, // Herkunftsprüfung auch in Tests an
+    advanced: {
+      database: { generateId: "uuid" },
+      disableOriginCheck: false,
+      // Ohne Liste vertraut Better Auth nur Headern mit genau einer Adresse. Hinter dem Web-Proxy landen sonst alle in einem Topf.
+      ipAddress: cfg.TRUSTED_PROXIES ? { trustedProxies: cfg.TRUSTED_PROXIES.split(",").map((x) => x.trim()).filter(Boolean) } : undefined,
+    }, // Herkunftsprüfung auch in Tests an
     emailAndPassword: {
       enabled: true,
       disableSignUp: true, // Konten legt ein Admin an (M1), keine offene Registrierung
@@ -29,7 +34,14 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
       },
     },
     session: { expiresIn: 60 * 60 * 24 * 14 },
-    rateLimit: { enabled: cfg.NODE_ENV === "production" },
+    rateLimit: {
+      enabled: cfg.NODE_ENV !== "test",
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+        "/request-password-reset": { window: 300, max: 3 },
+        "/reset-password": { window: 300, max: 5 },
+      },
+    },
   });
 }
 export type Auth = ReturnType<typeof createAuth>;

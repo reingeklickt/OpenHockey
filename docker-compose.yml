@@ -29,8 +29,10 @@ services:
       SMTP_URL: ${SMTP_URL:?SMTP_URL in .env setzen, z. B. smtp://mailpit:1025 mit --profile dev}
       MAIL_FROM: ${MAIL_FROM:-OpenHockey <noreply@localhost>}
       NODE_ENV: production
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     depends_on: { migrate: { condition: service_completed_successfully } }
-    ports: ["3001:3001"]
+    # Nur lokal erreichbar; die Web-App spricht die API intern an.
+    ports: ["127.0.0.1:3001:3001"]
 
   web:
     build: { context: ., dockerfile: docker/web.Dockerfile }

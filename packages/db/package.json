@@ -15,7 +15,7 @@
   "dependencies": {
     "@openhockey/shared": "workspace:*",
     "better-auth": "^1.7.30",
-    "drizzle-orm": "^0.36.0",
+    "drizzle-orm": "^0.45.4",
     "pg": "^8.13.0"
   },
   "devDependencies": {
