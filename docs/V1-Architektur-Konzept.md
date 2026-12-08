@@ -73,6 +73,8 @@ Umsetzung als reine Funktionen in `packages/shared`, mit Tests gegen den Dummy-V
 - **M2 Helfer und Teamwechsel:** Helferdienste, Fahrgemeinschaften, Ausfallmeldung, Kaderwechsel und Saison-Rollover.
 - **M3 (V2) Training und Spielberichte:** Trainingspläne, Wellness-Check-in, hockey.web-Spielberichte (nach Klärung der Schnittstelle).
 - **V3:** Tests, ACWR, medizinische Daten. **V4:** Ernährung, Volljährigkeits-Opt-in-Oberfläche, Vereinsverwaltung.
+- **Smartphone-App (eigener Roadmap-Punkt, ab V2, vor Tracker-Sync):** Native App (iOS/Android) als Hülle um dieselbe REST-API. Zweck zuerst: Push zuverlässig, Zugriff auf Apple Health und Health Connect. Entscheidung zu Technik (z. B. React Native/Expo, gemeinsame Typen aus `packages/shared`) in einem eigenen Plan mit /plan-eng-review. Bis dahin bleibt die PWA der einzige Client.
+- **V2+ Fitnessdaten-Sync:** siehe 5c. Baut auf Wellness (V2) und ACWR (V3) auf, nicht auf V1.
 
 ## 5a. Konfiguration pro Verein
 Externe Datenquellen (hockeydata-API) sind optional und gehören dem Verein: Jeder Verein beantragt seinen eigenen API-Schlüssel und hinterlegt ihn in den Vereins-Einstellungen (verschlüsselt gespeichert, nur Admin sichtbar). Ohne Schlüssel läuft OpenHockey vollständig, nur der Spielbericht-Import ist aus. Das Projekt selbst hält keinen zentralen Schlüssel.
@@ -80,6 +82,35 @@ Externe Datenquellen (hockeydata-API) sind optional und gehören dem Verein: Jed
 ## 5b. Grundsatz: Fremddienste nur über Adapter
 Fremddienste werden ausschließlich über austauschbare Adapter angebunden, auch proprietäre Bezahl-APIs (zum Beispiel hockeydata). Der Kern kennt nur eine eigene, offene Schnittstelle (REST/OpenAPI) und hängt von keinem Hersteller ab. Zugangsdaten und API-Schlüssel gehören immer dem Verein und liegen in dessen Konfiguration. OpenHockey selbst hält keine Zugänge und keine zentralen Schlüssel. Bietet ein Hersteller seine Daten nur gegen Geld oder in proprietärer Form an, bleibt das Sache des Vereins, und OpenHockey läuft ohne den Adapter vollständig weiter. Der Import von Hand (CSV oder Eingabe) ist der Ersatzweg.
 
+## 5c. Fitnessdaten aus Trackern (ab V2, nur Konzept)
+Idee (Nico, 08.12.): Fitnessdaten von Trackern und Gesundheits-Apps synchronisieren (Apple Health, Google Health Connect, Garmin, Fitbit u. ä.), als Eingang für Wellness-Check-in und ACWR (Belastungssteuerung). Kein V1-Umfang, keine Änderung am V1-Code.
+
+**Zwei Wege, beide über Adapter (5b):**
+1. **Über die Smartphone-App (Gerät als Quelle).** Apple Health (HealthKit) und Android Health Connect haben keine Server-Schnittstelle. Die Daten liegen auf dem Gerät und können nur von einer nativen App gelesen werden, jeweils nach ausdrücklicher Freigabe pro Datentyp durch die Person. Die App liest, bildet auf das OpenHockey-Format ab und schickt über die REST-API. Damit sind indirekt auch Garmin, Fitbit, Oura u. a. abgedeckt, soweit sie nach Health Connect/Apple Health schreiben. Das ist der Standardweg und braucht keine Herstellerverträge.
+2. **Serverseitig über Cloud-APIs (optional, pro Spieler verknüpft).** Garmin und Fitbit/Google bieten Cloud-Schnittstellen mit OAuth pro Nutzer. Je ein Adapter pro Anbieter, Server holt oder empfängt die Daten.
+
+**Stand der Anbieter (Web-Recherche 08.12.2026, vor Umsetzung neu prüfen):**
+- Garmin: Garmin Connect Developer Program, Geschäftskunden müssen sich bewerben und werden freigeschaltet. Einstiegsstufe (Starter) derzeit gebührenfrei, aber Push-Modell ohne Historie und ohne Backfill, Daten kommen erst nach Sync des Geräts mit Garmin Connect. Höhere Stufen nach Einzelvereinbarung. Quelle: [Überblick zur Garmin-API](https://nirmitee.io/blog/garmin-api-integration-guide/).
+- Fitbit/Google: Die Fitbit Web API wird laut [Überblick zur neuen Google Health API](https://tryterra.co/blog/everything-you-need-to-know-about-google-health-new-api) durch die Google Health API (health.googleapis.com/v4) ersetzt, Abschaltung der alten API im September 2026 angekündigt. Alle Bereiche gelten als eingeschränkt (Restricted) und brauchen eine Datenschutz- und Sicherheitsprüfung durch Google, ohne feste Bearbeitungszeit. Bestehende Tokens gelten nicht weiter, Nutzer müssen neu zustimmen.
+- Konsequenz: Server-Adapter für Garmin und Google Health sind mit Hürden verbunden (Antrag, Prüfung, ggf. Gebühren). Der Weg über die App (Health Connect/Apple Health) hat diese Hürden nicht und kommt zuerst. Server-Adapter sind optional und liegen beim Verein bzw. Spieler: Zugangsdaten (Client-ID/Secret) trägt der Verein in seiner Konfiguration ein, Tokens gehören dem Spieler und sind verschlüsselt gespeichert. Ohne Adapter läuft alles weiter, Ersatz ist manuelle Eingabe oder Datei-Import (FIT/GPX/CSV).
+
+**Datenmodell-Erweiterung (Entwurf, erst ab V2):**
+```sql
+data_connections(id, player_id, provider, status, scopes, token_encrypted NULL, consent_id, created_at, revoked_at)
+-- provider: apple_health | health_connect | garmin | google_health | manual_import
+metric_samples(id, player_id, source_connection_id, metric, value, unit, measured_at, imported_at)
+-- metric: resting_hr | hrv | sleep_duration | steps | active_minutes | workout_load ...
+```
+Alles hängt an `player_id`. Rohdaten werden sparsam gehalten (Tageswerte, nur was ACWR und Wellness brauchen), Löschung beim Widerruf.
+
+**Datenschutz (Pflicht):**
+- Gesundheitsdaten sind besondere Kategorien nach DSGVO Art. 9. Verarbeitung nur mit ausdrücklicher, freiwilliger Einwilligung pro Spieler und pro Zweck (`consents`), jederzeit widerrufbar, Widerruf stoppt Sync und löscht die Daten.
+- Bei Kindern unter der Altersgrenze (Standard 16) willigen die Eltern ein. Bei Jugendlichen darüber entscheidet der Spieler selbst, Eltern bekommen keinen Einblick ohne dessen Opt-in.
+- Freiwilligkeit: Kein Nachteil bei Nichtteilnahme. Trainer sehen nur aggregierte Belastungs- und Wellness-Werte, keine Rohdaten und keine Medizindetails, sofern der Spieler nichts anderes freigibt.
+- Der Datenschutz-Check (DSFA, Auftragsverarbeitung, Löschkonzept, Anbieterbedingungen von Apple/Google/Garmin) ist Pflicht vor dem ersten echten Verein und vor Aktivierung dieser Funktion. Die App muss die Store-Vorgaben für Gesundheitsdaten erfüllen (Apple HealthKit-Regeln, Google Play Health-Connect-Deklaration).
+- Kein Verkauf, keine Werbung, keine Weitergabe an Dritte, Zweckbindung ans Training.
+
 ## 6. Entscheidungen und Offenes
 - Entschieden: Stack (Drizzle als ORM), Altersgrenze 16 konfigurierbar, Rolle `squad_manager` (Kaderverantwortlicher), Trainer beantragen Wechsel, hockey.web-API für Spielberichte (V2), Datenschutzprüfung vor echtem Verein.
 - Entschieden: Offene Zusagen/Helferdienste werden beim Teamwechsel neu verteilt. Entschieden: Ausfallmeldung nur als "nicht verfügbar bis Datum".  Offen: hockeydata-API-Schlüssel beantragen, prüfen ob Spielberichte abrufbar sind, Nutzungsbedingungen, Zuordnung der Berichte zu Spielern.
+- Entschieden (Nico, 08.12.): Fitnessdaten-Sync ist Zukunftsplan ab V2/V3 (5c). Apple Health/Health Connect nur über die geplante Smartphone-App, Garmin/Fitbit zusätzlich serverseitig. Offen: App-Technik, Reihenfolge der Anbieter, Antrag bei Garmin und Google erst bei Umsetzung, Datenschutz-Check inkl. Einwilligungstexte.
