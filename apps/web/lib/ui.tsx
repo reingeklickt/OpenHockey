@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { api, useMe } from "./api";
+import { api, setClub, useMe } from "./api";
 
 export const card = { border: "1px solid #ccc", borderRadius: 8, padding: "0.75rem", margin: "0.75rem 0" } as const;
 export const btn = { padding: "0.6rem 0.9rem", minHeight: 44, borderRadius: 6, border: "1px solid #888", background: "#fff", cursor: "pointer" } as const;
@@ -13,7 +13,16 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
     <>
       <nav style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
         <a href="/me">Termine</a>
+        {me?.canTransfer && <a href="/transfers">Teamwechsel</a>}
         {me?.isAdmin && <a href="/admin">Verwaltung</a>}
+        {me && me.clubs.length > 1 && (
+          <label>Verein{" "}
+            <select aria-label="Verein wechseln" value={me.activeClubId ?? ""} style={{ minHeight: 44, fontSize: 16 }}
+              onChange={(e) => { setClub(e.target.value); window.location.href = "/me"; }}>
+              {me.clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        )}
         <span style={{ flex: 1 }} />
         <button style={btn} onClick={async () => { await api("/auth/sign-out", { method: "POST", body: {} }).catch(() => {}); window.location.href = "/"; }}>Abmelden</button>
       </nav>

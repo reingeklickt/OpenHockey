@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M2 Plan (Engineering Review)
-status: Umsetzung läuft (Push nach M3 verschoben, Empfehlung, Entscheidungskarte an Nico offen)
+status: Umgesetzt (Nico, 08.12.: Push nach M3)
 date: 2026-12-08
 ---
 
@@ -89,3 +89,12 @@ Web  --X-Club-Id-->  API  --writeWithAudit()-->  Postgres
 4. AuthGuard und `/me` für den Vereins-Umschalter
 5. Weboberfläche
 6. Doku, README, Seed um Helferdienste erweitern
+
+## 9. Umsetzungsstand und Abweichungen
+
+Umgesetzt wie geplant, inklusive Weboberfläche (Event-Seite mit Helferdiensten, Fahrten, Ausfallmeldung; Seite `/transfers`; Vereins-Umschalter in der Navigation).
+Hinweise:
+- Rechtekern: `carpool:join` nutzt dieselbe Regel wie `rsvp:answer`. `carpool:view_riders` regelt, wer Mitfahrernamen sieht. Squad-Rolle darf den Helferplan nur ansehen.
+- Echter Browser-Durchlauf (Trainer legt Dienst an, Eltern tragen sich ein, melden Ausfall, bieten Fahrt an) gegen API, Web und lokales Postgres lief durch; nicht in der CI (kommt mit dem Playwright-PR).
+- Nicht in M2: Mails zu Helfer- und Fahrtänderungen, Push (M3), Saison-Rollover.
+- `/me` liefert `clubs`, `activeClubId`, `canTransfer`. Bei mehreren Vereinen ohne `X-Club-Id` ist der Kontext leer, andere Endpunkte antworten 400.
