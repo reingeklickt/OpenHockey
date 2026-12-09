@@ -36,7 +36,9 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
   });
 
   test("mit aktivem Push zeigt die Oberfläche Schalter und Knopf (Serverantwort simuliert)", async ({ page, context }) => {
-    await context.grantPermissions(["notifications"]); // sonst ist die Berechtigung je nach Browser-Build "denied" und der Knopf entfällt
+    await context.grantPermissions(["notifications"]);
+    // Headless-Chromium meldet die Berechtigung trotzdem als "denied" (Knopf entfällt): für den Oberflächentest fest auf "default" setzen.
+    await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default" }));
     await page.route("**/api/push/config", (r) => r.fulfill({ json: { enabled: true, publicKey: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } }));
     await login(page, users.parent);
     await expect(page.getByLabel(/Push-Meldungen/)).toBeChecked();

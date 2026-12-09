@@ -1,0 +1,3 @@
+[allowlist]
+description = "Selbstsigniertes Testzertifikat für den Pseudo-Push-Dienst, schützt nichts"
+paths = ['''apps/api/test-fixtures/.*\.pem''']

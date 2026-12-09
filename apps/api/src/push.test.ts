@@ -257,21 +257,56 @@ describe("Worker: Push", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("400/401/403 vom Push-Dienst: Zeile sofort failed, danach pausiert Push (Schutzschalter)", async () => {
+  it("401/403: ein einzelnes Abo pausiert nichts und wird nach drei Fehlern in Folge verworfen", async () => {
     await addSub("eltern@dummy.test", "bad");
     statusFor.set(ep("bad"), 403);
+    const w = new NotificationWorker(db as any, { ...baseEnv, WEB_URL: ORIGIN } as any, async () => {}, fake);
+    for (let i = 0; i < 3; i++) {
+      await create({ location: `Halle ${i}` });
+      await w.runOnce();
+    }
+    expect(calls).toHaveLength(3); // nie pausiert
+    expect((await rows("push")).filter((r) => r.status === "failed")[0]!.lastError).toContain("VAPID");
+    expect((await db.select().from(s.pushSubscriptions)).map((r) => r.endpoint)).not.toContain(ep("bad"));
+  });
+
+  it("401/403: drei Meldungen im selben Lauf zählen für ein Abo nur einmal (kein Verwerfen)", async () => {
+    await addSub("eltern@dummy.test", "bad");
+    statusFor.set(ep("bad"), 403);
+    for (let i = 0; i < 3; i++) await create({ location: `Halle ${i}` });
+    const w = new NotificationWorker(db as any, { ...baseEnv, WEB_URL: ORIGIN } as any, async () => {}, fake);
+    await w.runOnce();
+    expect((await db.select().from(s.pushSubscriptions)).map((r) => r.endpoint)).toContain(ep("bad"));
+  });
+
+  it("falsche VAPID-Daten bei zwei Abos und drei Meldungen: Schutzschalter, kein Abo verworfen", async () => {
+    await addSub("eltern@dummy.test", "bad"); await addSub("eltern1@dummy.test", "bad2");
+    statusFor.set(ep("bad"), 403); statusFor.set(ep("bad2"), 401);
+    for (let i = 0; i < 3; i++) await create({ location: `Halle ${i}` });
+    const w = new NotificationWorker(db as any, { ...baseEnv, WEB_URL: ORIGIN } as any, async () => {}, fake);
+    await w.runOnce();
+    expect((await db.select().from(s.pushSubscriptions)).length).toBe(2);
+  });
+
+  it("401/403 bei zwei Abos ohne Erfolg: Schutzschalter pausiert Push", async () => {
+    await addSub("eltern@dummy.test", "bad"); await addSub("eltern1@dummy.test", "bad2");
+    statusFor.set(ep("bad"), 403); statusFor.set(ep("bad2"), 401);
     await create();
     const w = new NotificationWorker(db as any, { ...baseEnv, WEB_URL: ORIGIN } as any, async () => {}, fake);
     await w.runOnce();
-    const failed = (await rows("push")).filter((r) => r.status === "failed");
-    expect(failed).toHaveLength(1);
-    expect(failed[0]!.lastError).toContain("VAPID");
-    expect(calls).toHaveLength(1);
-    await addSub("eltern1@dummy.test", "bad2");
+    const n = calls.length;
     await create({ location: "Zweite Halle" });
     await w.runOnce();
-    expect(calls).toHaveLength(1); // pausiert: kein weiterer Aufruf gegen den Dienst
+    expect(calls).toHaveLength(n); // pausiert
     expect((await rows("push")).filter((r) => r.status === "pending").every((r) => r.attempts === 0)).toBe(true);
+  });
+
+  it("400 gilt als ungültiges Abo und wird gelöscht", async () => {
+    await addSub("eltern@dummy.test", "garbage");
+    statusFor.set(ep("garbage"), 400);
+    await create();
+    await worker.runOnce();
+    expect((await db.select().from(s.pushSubscriptions)).map((r) => r.endpoint)).not.toContain(ep("garbage"));
   });
 
   it("zum Sendezeitpunkt abgeschaltet oder ohne Abo: erledigt, nichts gesendet", async () => {

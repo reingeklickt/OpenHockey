@@ -137,3 +137,8 @@ Keine, die Umsetzung blockiert. Standardannahmen, die Nico kippen kann:
 - Sperrbildschirm-Texte ohne Kindernamen, auch wenn die Mail sie enthält.
 - Erinnerungen vor Terminen gehören in M4, nicht in M3.
 - Ein Manifest und ein Symbol je Instanz, kein Vereinsbranding in V1.
+
+## Bekannte Grenzen (aus dem Review von PR 18)
+- **Teilerfolg:** Klappt Push auf einem Gerät und scheitert ein anderes nur vorübergehend, gilt die Meldung als gesendet. Das zweite Gerät bekommt sie nicht nachgeliefert. Die Mail bleibt der verlässliche Weg.
+- **Abgelaufene Sitzung:** Läuft eine Sitzung ab, ohne dass sich die Person abmeldet, bleibt das Push-Abo des Geräts beim alten Konto, bis sich jemand dort neu anmeldet (dann wird es übernommen) oder der Push-Dienst 404/410/400 meldet.
+- **Fehlerbehandlung:** 400, 404 und 410 löschen das Abo. 401/403 verwerfen ein einzelnes Abo nach drei Fehlern in Folge. Der Push-Versand pausiert 15 Minuten nur, wenn in einem Lauf mindestens zwei Abos 401/403 melden und kein Gerät Erfolg hatte.
