@@ -64,8 +64,8 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   private readonly busy = { email: false, push: false };
   private pushPausedUntil = 0;
   /** Je Push-Lauf: Erfolge und Abos mit 401/403. Der Lauf läuft nie parallel (busy-Sperre). */
-  private pushRun = { ok: 0, cfgSubs: new Set<string>() };
-  /** 401/403 in Folge je Abo (nur im Speicher; ein Neustart setzt zurück, das ist unkritisch). */
+  private pushRun = { ok: 0, okSubs: new Set<string>(), cfgSubs: new Set<string>() };
+  /** 401/403 in Folge je Abo, einmal je Lauf gezählt (nur im Speicher; ein Neustart setzt zurück, das ist unkritisch). */
   private readonly cfgStreak = new Map<string, number>();
   /** Gesamtfrist je Push-Lauf (für Tests überschreibbar). */
   pushBudgetMs = PUSH_RUN_BUDGET_MS;
@@ -133,7 +133,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     if (!pushEnabled(this.cfg) || Date.now() < this.pushPausedUntil) return { sent: 0, failed: 0 };
     const due = await this.claim("push", limit);
     const deadline = Date.now() + this.pushBudgetMs;
-    this.pushRun = { ok: 0, cfgSubs: new Set() };
+    this.pushRun = { ok: 0, okSubs: new Set(), cfgSubs: new Set() };
     let sent = 0, failed = 0, next = 0;
     const release = (ids: string[]) => ids.length
       ? this.db.update(s.notifications).set({ nextAttemptAt: new Date(Date.now() + (this.pushPausedUntil > Date.now() ? PUSH_PAUSE_MS : 0)) }).where(inArray(s.notifications.id, ids))
@@ -154,6 +154,16 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     if (this.pushRun.ok === 0 && this.pushRun.cfgSubs.size >= 2) {
       this.pushPausedUntil = Date.now() + PUSH_PAUSE_MS;
       this.log.error(`Push-Dienst lehnt ab (HTTP 401/403 bei ${this.pushRun.cfgSubs.size} Abos, kein Erfolg). VAPID-Schlüssel und VAPID_SUBJECT prüfen. Push pausiert 15 Minuten.`);
+    } else {
+      // Streak höchstens einmal je Abo und Lauf; Abos mit Erfolg im Lauf werden zurückgesetzt. Verworfen wird nie bei ausgelöstem Schutzschalter.
+      for (const id of this.pushRun.okSubs) this.cfgStreak.delete(id);
+      const drop: string[] = [];
+      for (const id of this.pushRun.cfgSubs) {
+        if (this.pushRun.okSubs.has(id)) continue;
+        const streak = (this.cfgStreak.get(id) ?? 0) + 1;
+        if (streak >= CONFIG_ERRORS_DROP) { this.cfgStreak.delete(id); drop.push(id); } else this.cfgStreak.set(id, streak);
+      }
+      if (drop.length) await this.db.delete(s.pushSubscriptions).where(inArray(s.pushSubscriptions.id, drop));
     }
     // Nicht mehr begonnene Zeilen (Frist oder Pause) sofort zurück in die Warteschlange, ohne Versuch zu zählen.
     await release(due.slice(next).map((n) => n.id));
@@ -184,15 +194,10 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     const temp = results.filter((r) => !ok.includes(r) && !dead.includes(r) && !config.includes(r));
     if (ok.length) await this.db.update(s.pushSubscriptions).set({ lastSuccessAt: new Date(), lastError: null }).where(inArray(s.pushSubscriptions.id, ok.map((r) => r.sub.id)));
     this.pushRun.ok += ok.length;
-    for (const r of ok) this.cfgStreak.delete(r.sub.id);
-    for (const r of config) {
-      this.pushRun.cfgSubs.add(r.sub.id);
-      const streak = (this.cfgStreak.get(r.sub.id) ?? 0) + 1;
-      this.cfgStreak.set(r.sub.id, streak);
-      if (streak >= CONFIG_ERRORS_DROP) { this.cfgStreak.delete(r.sub.id); dead.push(r); }
-    }
+    for (const r of ok) this.pushRun.okSubs.add(r.sub.id);
+    for (const r of config) this.pushRun.cfgSubs.add(r.sub.id);
     if (dead.length) await this.db.delete(s.pushSubscriptions).where(inArray(s.pushSubscriptions.id, dead.map((r) => r.sub.id)));
-    for (const r of [...config, ...temp].filter((r) => !dead.includes(r))) await this.db.update(s.pushSubscriptions).set({ lastError: `HTTP ${r.status}` }).where(eq(s.pushSubscriptions.id, r.sub.id));
+    for (const r of [...config, ...temp]) await this.db.update(s.pushSubscriptions).set({ lastError: `HTTP ${r.status}` }).where(eq(s.pushSubscriptions.id, r.sub.id));
     // Teilerfolg gilt als gesendet, damit das erfolgreiche Gerät nicht erneut klingelt.
     if (ok.length) { await this.markSent(n.id); return "sent"; }
     if (config.length) {

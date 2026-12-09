@@ -270,6 +270,24 @@ describe("Worker: Push", () => {
     expect((await db.select().from(s.pushSubscriptions)).map((r) => r.endpoint)).not.toContain(ep("bad"));
   });
 
+  it("401/403: drei Meldungen im selben Lauf zählen für ein Abo nur einmal (kein Verwerfen)", async () => {
+    await addSub("eltern@dummy.test", "bad");
+    statusFor.set(ep("bad"), 403);
+    for (let i = 0; i < 3; i++) await create({ location: `Halle ${i}` });
+    const w = new NotificationWorker(db as any, { ...baseEnv, WEB_URL: ORIGIN } as any, async () => {}, fake);
+    await w.runOnce();
+    expect((await db.select().from(s.pushSubscriptions)).map((r) => r.endpoint)).toContain(ep("bad"));
+  });
+
+  it("falsche VAPID-Daten bei zwei Abos und drei Meldungen: Schutzschalter, kein Abo verworfen", async () => {
+    await addSub("eltern@dummy.test", "bad"); await addSub("eltern1@dummy.test", "bad2");
+    statusFor.set(ep("bad"), 403); statusFor.set(ep("bad2"), 401);
+    for (let i = 0; i < 3; i++) await create({ location: `Halle ${i}` });
+    const w = new NotificationWorker(db as any, { ...baseEnv, WEB_URL: ORIGIN } as any, async () => {}, fake);
+    await w.runOnce();
+    expect((await db.select().from(s.pushSubscriptions)).length).toBe(2);
+  });
+
   it("401/403 bei zwei Abos ohne Erfolg: Schutzschalter pausiert Push", async () => {
     await addSub("eltern@dummy.test", "bad"); await addSub("eltern1@dummy.test", "bad2");
     statusFor.set(ep("bad"), 403); statusFor.set(ep("bad2"), 401);
