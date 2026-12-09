@@ -35,7 +35,8 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
     await expect(page.getByLabel(/Push-Meldungen/)).toHaveCount(0);
   });
 
-  test("mit aktivem Push zeigt die Oberfläche Schalter und Knopf (Serverantwort simuliert)", async ({ page }) => {
+  test("mit aktivem Push zeigt die Oberfläche Schalter und Knopf (Serverantwort simuliert)", async ({ page, context }) => {
+    await context.grantPermissions(["notifications"]); // sonst ist die Berechtigung je nach Browser-Build "denied" und der Knopf entfällt
     await page.route("**/api/push/config", (r) => r.fulfill({ json: { enabled: true, publicKey: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } }));
     await login(page, users.parent);
     await expect(page.getByLabel(/Push-Meldungen/)).toBeChecked();
