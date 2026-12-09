@@ -67,7 +67,7 @@ export default function EventPage() {
             {(named || me?.children.includes(p.playerId)) && <AvailabilityControl playerId={p.playerId} until={p.unavailableUntil ?? null} onChange={load} />}
             {named && ev.canEdit && ev.status !== "cancelled" && (
               <span style={{ marginLeft: 8 }}>{(["yes", "maybe", "no"] as const).map((s) => (
-                <button key={s} style={{ ...btn, minHeight: 32, padding: "0.2rem 0.5rem", marginRight: 4 }} onClick={() => act(() => api(`/events/${id}/rsvp?player=${p.playerId}`, { method: "PUT", body: { status: s } }))}>{{ yes: "Ja", maybe: "Vielleicht", no: "Nein" }[s]}</button>
+                <button key={s} style={btn} onClick={() => act(() => api(`/events/${id}/rsvp?player=${p.playerId}`, { method: "PUT", body: { status: s } }))}>{{ yes: "Ja", maybe: "Vielleicht", no: "Nein" }[s]}</button>
               ))}</span>
             )}</li>)}
         </ul>

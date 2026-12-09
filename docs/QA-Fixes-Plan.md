@@ -26,7 +26,7 @@ Der Server prüft richtig (403), die Oberfläche zeigt nur zu viel. Die Rechte s
 
 ### 4. Technische Fehlertexte
 - Eine zentrale Tabelle in `api.ts`: 400 „Bitte Eingaben prüfen", 403 „Dazu fehlt dir die Berechtigung", 404 „Nicht gefunden", 409 „Das wurde zwischenzeitlich geändert, bitte neu laden", 429 siehe oben, 5xx „Da ist etwas schiefgelaufen. Bitte später erneut versuchen."
-- Meldungen des Servers (`j.message`) nur anzeigen, wenn sie vom Server bewusst deutsch formuliert sind. Dafür setzt die API für fachliche Fehler ein Feld `code`; ohne `code` greift die Tabelle. Englische Standardtexte („Forbidden") erreichen so nie die Oberfläche.
+- Meldungen des Servers (`j.message`) bleiben, wenn sie bewusst deutsch formuliert sind. Umgesetzt ohne neues `code`-Feld: Nest-Standardtexte ("Forbidden" usw.) werden erkannt und durch die Tabelle ersetzt; Zod-Prüffehler liefern nur noch "Bitte Eingaben prüfen." (Details im Feld `details`). Englische Standardtexte („Forbidden") erreichen so nie die Oberfläche.
 - Test: Unit-Test der Zuordnung; E2E prüft, dass kein Fehlertext „Forbidden" oder „Fehler 500" sichtbar wird.
 
 ### 5. Kleine Buttons mobil
@@ -46,3 +46,6 @@ Push/PWA (M3), Mails zu Helfer- und Fahrtänderungen, Saison-Rollover. Offener B
 
 ## Nächste Schritte
 Bauen → `/review` → `/qa` erneut auf DESKTOP-Q4PN6ST (Compose, Testkonten) → `/ship`.
+
+## Umsetzungsstand
+Gebaut in PR 14. Abweichung: Das Navigationsmenü war schon nach Rechten gefiltert; die Lücke lag in den Direktaufrufen von `/admin` und `/teams/<id>/new`. Die Proxy-Zählung der Ratenbegrenzung hat keinen Integrationstest (in Tests ist sie aus), nur die Compose-Konfiguration und die Startwarnung.

@@ -24,6 +24,7 @@ export default function NewEvent() {
     } catch (err) { setError(err instanceof ApiError ? err.message : "Fehler"); }
   }
 
+  if (me && !team?.canCreateEvents) return <Shell title="Neuer Termin"><p role="alert">Termine anlegen dürfen nur Trainer und Teamverantwortliche dieses Teams.</p></Shell>;
   return (
     <Shell title={`Neuer Termin${team ? ` ${team.name}` : ""}`}>
       <form onSubmit={submit} style={{ display: "grid", gap: 10 }}>

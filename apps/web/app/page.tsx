@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { btnOn, field } from "../lib/ui";
+import { errorText } from "../lib/api";
 
 export default function Login() {
   const [error, setError] = useState("");
@@ -16,16 +18,16 @@ export default function Login() {
       const next = new URLSearchParams(window.location.search).get("next");
       window.location.href = next && /^\/(?![/\\])/.test(next) ? next : "/me"; // nur Pfade auf dieser Seite
     }
-    else setError("E-Mail oder Passwort falsch");
+    else setError(res.status === 401 || res.status === 400 ? "E-Mail oder Passwort falsch" : errorText(res.status, undefined, res.headers.get("retry-after") ?? res.headers.get("x-retry-after")));
   }
 
   return (
     <main>
       <h1>OpenHockey</h1>
       <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
-        <input name="email" type="email" placeholder="E-Mail" required />
-        <input name="password" type="password" placeholder="Passwort" required />
-        <button type="submit">Anmelden</button>
+        <input style={field} name="email" type="email" placeholder="E-Mail" autoComplete="username" required />
+        <input style={field} name="password" type="password" placeholder="Passwort" autoComplete="current-password" required />
+        <button style={btnOn} type="submit">Anmelden</button>
         {error && <p role="alert">{error}</p>}
         <a href="/forgot">Passwort vergessen?</a>
       </form>

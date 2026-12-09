@@ -136,13 +136,13 @@ export function AvailabilityControl({ playerId, until, onChange }: { playerId: s
     <span style={{ marginLeft: 8 }}>
       {until && <span style={{ color: "#a60" }}>nicht verfügbar bis ca. {until.split("-").reverse().join(".")} </span>}
       {until
-        ? <button style={{ ...btn, minHeight: 32, padding: "0.2rem 0.5rem" }} onClick={() => run(() => api(`/players/${playerId}/availability`, { method: "DELETE" }))}>Wieder verfügbar</button>
-        : !open && <button style={{ ...btn, minHeight: 32, padding: "0.2rem 0.5rem" }} onClick={() => setOpen(true)}>Ausfall melden</button>}
+        ? <button style={btn} onClick={() => run(() => api(`/players/${playerId}/availability`, { method: "DELETE" }))}>Wieder verfügbar</button>
+        : !open && <button style={btn} onClick={() => setOpen(true)}>Ausfall melden</button>}
       {open && (
         <form style={{ display: "inline-flex", gap: 6, alignItems: "center" }} onSubmit={(e) => { e.preventDefault(); const d = String(new FormData(e.currentTarget).get("until")); run(() => api(`/players/${playerId}/availability`, { method: "PUT", body: { until: d } })); }}>
-          <label>nicht verfügbar bis ca. <input name="until" type="date" required style={{ minHeight: 32, fontSize: 16 }} /></label>
-          <button style={{ ...btn, minHeight: 32 }} type="submit">Speichern</button>
-          <button style={{ ...btn, minHeight: 32 }} type="button" onClick={() => setOpen(false)}>Abbrechen</button>
+          <label>nicht verfügbar bis ca. <input name="until" type="date" required style={{ minHeight: 44, fontSize: 16 }} /></label>
+          <button style={btn} type="submit">Speichern</button>
+          <button style={btn} type="button" onClick={() => setOpen(false)}>Abbrechen</button>
         </form>
       )}
       {error && <span role="alert" style={{ color: "#a00" }}> {error}</span>}
