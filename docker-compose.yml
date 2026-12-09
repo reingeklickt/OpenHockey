@@ -29,7 +29,7 @@ services:
       SMTP_URL: ${SMTP_URL:?SMTP_URL in .env setzen, z. B. smtp://mailpit:1025 mit --profile dev}
       MAIL_FROM: ${MAIL_FROM:-OpenHockey <noreply@localhost>}
       NODE_ENV: production
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.28.0.0/24}
     depends_on: { migrate: { condition: service_completed_successfully } }
     # Nur lokal erreichbar; die Web-App spricht die API intern an.
     ports: ["127.0.0.1:3001:3001"]
@@ -45,6 +45,13 @@ services:
     image: axllent/mailpit
     profiles: [dev]
     ports: ["8025:8025", "1025:1025"]
+
+# Festes Netz, damit die API die Adresse des Web-Containers als vertrauten Proxy kennt (Ratenbegrenzung pro Client).
+# Kollidiert es mit einem vorhandenen Netz: Subnetz hier und TRUSTED_PROXIES in .env anpassen.
+networks:
+  default:
+    ipam:
+      config: [{ subnet: 172.28.0.0/24 }]
 
 volumes:
   dbdata:

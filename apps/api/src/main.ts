@@ -6,6 +6,7 @@ import { loadConfig } from "./config";
 import { setupApp } from "./setup";
 
 const config = loadConfig(); // bricht mit klarer Meldung ab, z. B. wenn APP_SECRET fehlt
+if (config.NODE_ENV === "production" && !config.TRUSTED_PROXIES) console.warn("Hinweis: TRUSTED_PROXIES ist leer. Die Ratenbegrenzung der Anmeldung zählt dann für alle Nutzer gemeinsam, wenn ein Proxy davor sitzt.");
 const { module, auth } = appModule(config);
 const app = setupApp(await NestFactory.create<NestExpressApplication>(module, { bodyParser: false }), auth, config.NODE_ENV !== "production" || config.ENABLE_API_DOCS === "1");
 await app.listen(config.PORT, "0.0.0.0");

@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { schema as s, type Db } from "@openhockey/db";
-import type { Config } from "./config";
+import { allowedOrigins, type Config } from "./config";
 import type { SendMail } from "./mailer";
 
 export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
@@ -9,7 +9,7 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
     baseURL: cfg.WEB_URL,
     basePath: "/api/auth",
     secret: cfg.APP_SECRET,
-    trustedOrigins: [cfg.WEB_URL],
+    trustedOrigins: allowedOrigins(cfg.WEB_URL),
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: { user: s.users, session: s.sessions, account: s.accounts, verification: s.verifications },

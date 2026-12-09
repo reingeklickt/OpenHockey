@@ -39,8 +39,16 @@ pnpm test
 
 Dummy-Logins: `admin@dummy.test`, `kader@dummy.test`, `trainer@dummy.test`, `manager@dummy.test`, `eltern@dummy.test` (zwei Kinder in zwei Teams).
 
+## Lokal ausprobieren mit Docker Compose
+```bash
+cp .env.example .env       # POSTGRES_PASSWORD, APP_SECRET (mind. 16 Zeichen) setzen
+echo 'SMTP_URL=smtp://mailpit:1025' >> .env
+docker compose --profile dev up --build    # Mails siehst du auf http://localhost:8025
+```
+Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
+
 ## Betrieb mit Docker Compose
-`cp .env.example .env`, Werte setzen, `docker compose up --build`. Web auf Port 3000, API-Doku auf `:3001/api/docs`.
+Wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver. Web auf Port 3000, API-Doku auf `:3001/api/docs`.
 Der Seed läuft nie automatisch und ist in Produktion gesperrt.
 
 ## Anmeldung
