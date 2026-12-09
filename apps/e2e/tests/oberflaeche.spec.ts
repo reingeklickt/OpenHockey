@@ -41,4 +41,14 @@ test.describe("Handy-Ansicht", () => {
     small.push(...(await check("Termin")));
     expect(small).toEqual([]);
   });
+  test("Navigationslinks haben mindestens 44 px Höhe", async ({ page }) => {
+    await login(page, users.admin);
+    const small: string[] = [];
+    for (const l of await page.locator("nav a:visible").all()) {
+      const box = await l.boundingBox();
+      if (box && box.height < 44) small.push(`"${(await l.innerText()).trim()}" ${Math.round(box.height)} px`);
+    }
+    expect(await page.locator("nav a:visible").count()).toBeGreaterThan(1);
+    expect(small).toEqual([]);
+  });
 });
