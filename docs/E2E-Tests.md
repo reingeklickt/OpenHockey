@@ -14,6 +14,8 @@ Abgedeckt:
 - **Teamalltag (M2)** (`teamalltag.spec.ts`): Helferdienst anlegen und eintragen (voller Dienst für andere Eltern), Ausfallmeldung nur mit Datum (sichtbar für Trainer und eigene Eltern, nicht für andere), Fahrgemeinschaft anbieten, buchen, Mitfahrernamen nur für Fahrer, Teamwechsel (Trainer beantragt, Kader genehmigt, Neuverteilung, Mail).
 - **Oberfläche** (`oberflaeche.spec.ts`): Eltern sehen keine Verwaltung und kein Termin-Formular, keine englischen Fehlertexte; auf dem Handy (375 px) haben alle Buttons mindestens 44 px.
 
+- **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
+
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
 
 ```bash
@@ -31,3 +33,17 @@ Bei Fehlern lädt die CI den Bericht mit Screenshots und Traces als Artefakt `pl
 ## Compose-Smoke-Test (`scripts/smoke-compose.sh`)
 
 Baut alle Images, startet den Stack wie in der README, legt den Dummy-Verein an und prüft über den Web-Proxy: Anmeldung (richtig, falsch, ohne Sitzung), `/me`, und dass die Passwort-vergessen-Mail über SMTP bei Mailpit ankommt.
+
+## Manuelle Checkliste Push (Pflicht vor dem ersten echten Verein)
+
+Voraussetzung: HTTPS-Instanz mit gesetzten VAPID-Schlüsseln (`.env`), Dummy-Verein, ein Elternkonto mit Kind im Team, ein Trainerkonto.
+
+Je Gerät: **Android Chrome**, **iPhone Safari als installierte App** (Teilen, Zum Home-Bildschirm; im normalen Tab muss die Anleitung statt des Knopfs erscheinen), **Desktop Firefox**.
+
+1. Als Elternteil anmelden, unter Termine „Push auf diesem Gerät einschalten“, Berechtigung erlauben. Gerät erscheint unter „Geräte mit Push“.
+2. Als Trainer (anderes Gerät) einen Termin anlegen. Push kommt innerhalb von ca. 15 Sekunden an. Text: Art, Team, Zeit, Ort, **kein Kindername**.
+3. Termin ändern, dann absagen: je ein Push; ein noch nicht zugestellter älterer Push zum selben Termin wird ersetzt.
+4. Klick auf den Push öffnet den Termin im richtigen Verein (bei Konto mit zwei Vereinen prüfen). Ist die App schon offen, wird das Fenster wiederverwendet.
+5. Push-Schalter „generell“ aus: kein Push mehr, E-Mail kommt weiter. Mail aus und Push an: nur Push.
+6. Abmelden: Gerät verschwindet serverseitig (als anderes Konto auf demselben Handy anmelden, Push einschalten: Termine des ersten Kontos kommen dort nicht an). Ohne Netz abmelden und später wieder verbinden: Abo wird aufgeräumt.
+7. Teamwechsel eines Kindes genehmigen: Push „Teamwechsel, Details in der App“, ohne Namen.

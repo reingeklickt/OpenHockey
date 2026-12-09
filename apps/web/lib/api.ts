@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { registerServiceWorker, syncAfterLogin } from "./push";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -49,7 +50,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
 }
 
 export interface Me {
-  user: { id: string; name: string; email: string; notifyEmail: boolean };
+  user: { id: string; name: string; email: string; notifyEmail: boolean; notifyPush: boolean };
   club: { id: string; name: string; timezone: string } | null;
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
@@ -63,7 +64,18 @@ export interface Me {
 export function useMe() {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
+    // Klick-Ziel einer Push-Meldung: ?club=<id> wählt einmalig den Verein. Ob das Konto dort Mitglied ist, prüft der Server (sonst fällt die Wahl unten weg).
+    const params = new URLSearchParams(window.location.search);
+    const wanted = params.get("club");
+    if (wanted) {
+      if (/^[0-9a-f-]{36}$/i.test(wanted)) setClub(wanted);
+      params.delete("club");
+      const q = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (q ? `?${q}` : "") + window.location.hash);
+    }
+    registerServiceWorker();
     api<Me>("/me").then((m) => {
+      void syncAfterLogin(m.user.id);
       // Gespeicherter Verein passt nicht mehr (Zugang entfallen): Wahl verwerfen und neu laden.
       if (getClub() && m.clubs.length > 0 && !m.clubs.some((c) => c.id === getClub())) { setClub(null); window.location.reload(); return; }
       // Genau ein Verein: keine Wahl nötig. Mehrere und keiner gewählt: erster Verein, Umschalter zeigt die anderen.

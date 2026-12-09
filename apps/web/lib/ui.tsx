@@ -1,6 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import { api, setClub, useMe } from "./api";
+import { removeOnLogout } from "./push";
 
 export const card = { border: "1px solid #ccc", borderRadius: 8, padding: "0.75rem", margin: "0.75rem 0" } as const;
 export const btn = { padding: "0.6rem 0.9rem", minHeight: 44, borderRadius: 6, border: "1px solid #888", background: "#fff", cursor: "pointer" } as const;
@@ -25,7 +26,7 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
           </label>
         )}
         <span style={{ flex: 1 }} />
-        <button style={btn} onClick={async () => { await api("/auth/sign-out", { method: "POST", body: {} }).catch(() => {}); window.location.href = "/"; }}>Abmelden</button>
+        <button style={btn} onClick={async () => { await removeOnLogout(); await api("/auth/sign-out", { method: "POST", body: {} }).catch(() => {}); window.location.href = "/"; }}>Abmelden</button>
       </nav>
       <h1 style={{ marginTop: 0 }}>{title}</h1>
       {children}

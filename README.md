@@ -69,5 +69,17 @@ Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://lo
 Wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver. Web auf Port 3000, API-Doku auf `:3001/api/docs`.
 Der Seed läuft nie automatisch und ist in Produktion gesperrt.
 
+### Push-Meldungen und App installieren (optional, M3)
+
+Neben der E-Mail gibt es Web Push aufs Handy; die Web-App ist als PWA installierbar (Android/Desktop: „Installieren“, iPhone: Safari, Teilen, „Zum Home-Bildschirm“, Push geht dort nur mit installierter App). Push ist ein Zusatz, die E-Mail bleibt der verlässliche Kanal.
+
+```bash
+pnpm --filter @openhockey/api vapid:generate   # gibt VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT aus
+```
+
+Die drei Werte in `.env` eintragen (`VAPID_SUBJECT` als `mailto:…` oder `https://…`). Ohne Schlüssel ist Push aus und die Oberfläche blendet den Bereich aus. Schlüssel gehören zur Instanz: ein Wechsel macht alle Geräte-Abos ungültig, Nutzer müssen Push dann neu einschalten. Erlaubt sind nur die Push-Dienste von Google, Mozilla, Apple und Microsoft; weitere Hosts über `PUSH_ENDPOINT_ALLOWLIST` (kommagetrennt, `*.` als Platzhalter).
+
+Datenschutz: Die Meldungen sind verschlüsselt (RFC 8291), laufen aber über die Push-Dienste der Browserhersteller; dort liegen Metadaten (IP, Zeitpunkt, Geräte-Endpunkt). Das gehört in den Datenschutz-Check und in die Datenschutzhinweise vor dem ersten echten Verein. Sperrbildschirm-Texte enthalten keine Kindernamen.
+
 ## Anmeldung
 Better Auth (E-Mail und Passwort, mind. 10 Zeichen, Passwort-vergessen per Mail). Es gibt keine offene Registrierung: Konten legt ein Admin unter `/admin` an; die Person bekommt per E-Mail einen Link und setzt ihr Passwort selbst. In Produktion ist `SMTP_URL` Pflicht.

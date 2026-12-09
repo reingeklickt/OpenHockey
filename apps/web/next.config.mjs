@@ -8,6 +8,13 @@ export default {
   poweredByHeader: false,
   async headers() {
     return [{
+      // Der Service Worker darf nie aus dem Cache kommen, sonst kommen Updates nicht an.
+      source: "/sw.js",
+      headers: [
+        { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        { key: "Content-Type", value: "text/javascript; charset=utf-8" },
+      ],
+    }, {
       source: "/:path*",
       headers: [
         { key: "X-Frame-Options", value: "DENY" },
