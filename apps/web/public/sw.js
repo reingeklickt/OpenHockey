@@ -16,7 +16,10 @@ const safePath = (u) => (typeof u === "string" && /^\/(?![/\\])/.test(u) ? u : "
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(safePath(event.notification.data && event.notification.data.url), self.location.origin).href;
+  let u = new URL(safePath(event.notification.data && event.notification.data.url), self.location.origin);
+  // Tabs und Zeilenumbrüche entfernt der URL-Parser still: "/\t/evil.com" würde sonst zu "//evil.com".
+  if (u.origin !== self.location.origin) u = new URL("/", self.location.origin);
+  const target = u.href;
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const open = wins.find((w) => new URL(w.url).origin === self.location.origin);
