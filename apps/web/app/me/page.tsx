@@ -48,10 +48,10 @@ export default function Home() {
         </section>
       ))}
       {me && (
-        <label style={{ display: "block", marginTop: 24 }}>
-          <input type="checkbox" checked={me.user.notifyEmail}
+        <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, marginTop: 24 }}>
+          <input style={{ width: 24, height: 24 }} type="checkbox" checked={me.user.notifyEmail}
             onChange={async (e) => { await api("/me/settings", { method: "PATCH", body: { notifyEmail: e.target.checked } }); location.reload(); }} />
-          {" "}E-Mails bei neuen und geänderten Terminen
+          E-Mails bei neuen und geänderten Terminen
         </label>
       )}
     </Shell>

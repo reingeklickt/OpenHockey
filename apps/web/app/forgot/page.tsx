@@ -1,4 +1,5 @@
 "use client";
+import { btnOn, field } from "../../lib/ui";
 import { useState } from "react";
 
 export default function Forgot() {
@@ -22,8 +23,8 @@ export default function Forgot() {
         <p>Wenn die Adresse bekannt ist, haben wir eine E-Mail mit einem Link geschickt.</p>
       ) : (
         <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
-          <input name="email" type="email" placeholder="E-Mail" required />
-          <button type="submit">Link senden</button>
+          <input style={field} name="email" type="email" placeholder="E-Mail" required />
+          <button style={btnOn} type="submit">Link senden</button>
         </form>
       )}
     </main>

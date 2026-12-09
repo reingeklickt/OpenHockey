@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { api, useMe } from "../../lib/api";
 import { btn, card, field, Shell } from "../../lib/ui";
 
 interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[] }
@@ -10,6 +10,7 @@ interface Overview { teams: { id: string; name: string }[]; players: { id: strin
 const ROLE_DE: Record<string, string> = { admin: "Admin", squad_manager: "Kaderverantwortlich", head_coach: "Cheftrainer", assistant_coach: "Co-Trainer", team_manager: "Teamverantwortlich" };
 
 export default function Admin() {
+  const me = useMe();
   const [users, setUsers] = useState<{ users: U[]; invitations: Inv[]; failedNotifications: number } | null>(null);
   const [ov, setOv] = useState<Overview | null>(null);
   const [kind, setKind] = useState("parent");
@@ -32,6 +33,7 @@ export default function Admin() {
     catch (err: any) { setMsg(err.message); }
   }
 
+  if (me && !me.isAdmin) return <Shell title="Verwaltung"><p role="alert">Nur für Admins.</p></Shell>;
   return (
     <Shell title="Verwaltung">
       {msg && <p role="status">{msg}</p>}

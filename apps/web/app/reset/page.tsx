@@ -1,4 +1,5 @@
 "use client";
+import { btnOn, field } from "../../lib/ui";
 import { useState } from "react";
 
 export default function Reset() {
@@ -21,8 +22,8 @@ export default function Reset() {
     <main>
       <h1>Neues Passwort</h1>
       <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
-        <input name="password" type="password" minLength={10} placeholder="Neues Passwort" required />
-        <button type="submit">Speichern</button>
+        <input style={field} name="password" type="password" minLength={10} placeholder="Neues Passwort" required />
+        <button style={btnOn} type="submit">Speichern</button>
         {msg && <p role="alert">{msg}</p>}
       </form>
     </main>

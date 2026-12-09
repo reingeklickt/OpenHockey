@@ -6,7 +6,7 @@ import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { createDb, runMigrations, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
-import { loadConfig } from "./config";
+import { allowedOrigins, loadConfig } from "./config";
 import { setupApp } from "./setup";
 import { outbox } from "./mailer";
 
@@ -45,6 +45,24 @@ describe("Konfiguration", () => {
   });
   it("Produktion ohne SMTP_URL bricht ab", () => {
     expect(() => loadConfig({ DATABASE_URL: URL, APP_SECRET: "x".repeat(20), NODE_ENV: "production" } as any)).toThrow(/SMTP_URL/);
+  });
+});
+
+describe("Konfiguration: WEB_URL", () => {
+  const base = { DATABASE_URL: URL, APP_SECRET: "x".repeat(20), NODE_ENV: "production", SMTP_URL: "smtp://m:25" };
+  it("Produktion erlaubt https und http-Loopback", () => {
+    for (const w of ["https://verein.example", "http://localhost:3000", "http://127.0.0.1:3000"]) {
+      expect(() => loadConfig({ ...base, WEB_URL: w } as any)).not.toThrow();
+    }
+  });
+  it("Produktion lehnt andere http-Adressen ab, auch täuschend ähnliche", () => {
+    for (const w of ["http://verein.example", "http://localhost.evil.com", "http://127.0.0.1.evil.com", "http://evil.com/localhost"]) {
+      expect(() => loadConfig({ ...base, WEB_URL: w } as any)).toThrow(/WEB_URL/);
+    }
+  });
+  it("Loopback erlaubt beide Schreibweisen als Herkunft, sonst nur die eine", () => {
+    expect(allowedOrigins("http://localhost:3000").sort()).toEqual(["http://127.0.0.1:3000", "http://localhost:3000"]);
+    expect(allowedOrigins("https://verein.example")).toEqual(["https://verein.example"]);
   });
 });
 

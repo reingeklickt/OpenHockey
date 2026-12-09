@@ -11,6 +11,25 @@ export function setClub(id: string | null) {
   if (id) localStorage.setItem(CLUB_KEY, id); else localStorage.removeItem(CLUB_KEY);
 }
 
+const NEST_DEFAULTS = new Set(["Bad Request", "Unauthorized", "Forbidden", "Forbidden resource", "Not Found", "Conflict", "Internal Server Error"]);
+
+/** Deutscher Text zum Statuscode. Eigene, bewusst deutsche Servermeldungen (z. B. "Kein Platz mehr frei") bleiben erhalten; englische Standardtexte nie. */
+export function errorText(status: number, serverMessage?: unknown, retryAfter?: string | null): string {
+  if (status === 429) {
+    const s = Number(retryAfter);
+    return Number.isFinite(s) && s > 0 ? `Zu viele Versuche. Bitte in ${Math.ceil(s / 60) <= 1 ? "einer Minute" : `${Math.ceil(s / 60)} Minuten`} erneut probieren.` : "Zu viele Versuche. Bitte gleich noch einmal probieren.";
+  }
+  if (status >= 500) return "Da ist etwas schiefgelaufen. Bitte später erneut versuchen.";
+  const custom = typeof serverMessage === "string" && serverMessage && !NEST_DEFAULTS.has(serverMessage) ? serverMessage : null;
+  if (custom) return custom;
+  if (status === 400) return "Bitte Eingaben prüfen.";
+  if (status === 401) return "Nicht angemeldet.";
+  if (status === 403) return "Dazu fehlt dir die Berechtigung.";
+  if (status === 404) return "Nicht gefunden.";
+  if (status === 409) return "Das wurde zwischenzeitlich geändert. Bitte Seite neu laden.";
+  return "Das hat nicht geklappt. Bitte erneut versuchen.";
+}
+
 export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const club = getClub();
   const headers: Record<string, string> = {};
@@ -24,7 +43,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
   if (res.status === 401) { window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new ApiError(401, "Nicht angemeldet"); }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, typeof j.message === "string" ? j.message : `Fehler ${res.status}`);
+    throw new ApiError(res.status, errorText(res.status, j.message, res.headers.get("retry-after") ?? res.headers.get("x-retry-after")));
   }
   return res.json() as Promise<T>;
 }

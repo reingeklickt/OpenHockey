@@ -19,6 +19,24 @@ const schema = z.object({
 });
 export type Config = z.infer<typeof schema>;
 
+/** https überall; http nur für Loopback (lokales Ausprobieren). URL wird geparst, nicht per Präfix geprüft. */
+export function isSecureOrLoopback(raw: string): boolean {
+  const u = new URL(raw);
+  return u.protocol === "https:" || (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1"));
+}
+
+/** Erlaubte Herkünfte: WEB_URL, bei Loopback zusätzlich die andere Schreibweise (localhost <-> 127.0.0.1). */
+export function allowedOrigins(webUrl: string): string[] {
+  const u = new URL(webUrl);
+  const out = [u.origin];
+  if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) {
+    const other = new URL(u.origin);
+    other.hostname = u.hostname === "localhost" ? "127.0.0.1" : "localhost";
+    out.push(other.origin);
+  }
+  return out;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const r = schema.safeParse(env);
   if (!r.success) {
@@ -28,8 +46,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (r.data.NODE_ENV === "production" && !r.data.SMTP_URL) {
     throw new Error("Ungültige Konfiguration: SMTP_URL fehlt (nötig für Passwort-vergessen).");
   }
-  if (r.data.NODE_ENV === "production" && !r.data.WEB_URL.startsWith("https://")) {
-    throw new Error("Ungültige Konfiguration: WEB_URL muss in Produktion mit https:// beginnen (sichere Cookies).");
+  if (r.data.NODE_ENV === "production" && !isSecureOrLoopback(r.data.WEB_URL)) {
+    throw new Error("Ungültige Konfiguration: WEB_URL muss in Produktion mit https:// beginnen (sichere Cookies). Nur http://localhost und http://127.0.0.1 sind zum lokalen Ausprobieren erlaubt.");
   }
   if (r.data.NODE_ENV === "production" && r.data.DISABLE_RATE_LIMIT) {
     throw new Error("Ungültige Konfiguration: DISABLE_RATE_LIMIT ist in Produktion nicht erlaubt.");

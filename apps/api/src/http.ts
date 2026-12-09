@@ -4,7 +4,7 @@ import type { ActorContext } from "@openhockey/shared";
 
 export function parse<T extends ZodTypeAny>(schema: T, body: unknown): z.output<T> {
   const r = schema.safeParse(body);
-  if (!r.success) throw new BadRequestException(r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+  if (!r.success) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) });
   return r.data;
 }
 
