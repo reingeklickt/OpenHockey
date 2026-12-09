@@ -37,7 +37,19 @@ pnpm --filter @openhockey/web dev
 pnpm test
 ```
 
-Dummy-Logins: `admin@dummy.test`, `kader@dummy.test`, `trainer@dummy.test`, `manager@dummy.test`, `eltern@dummy.test` (zwei Kinder in zwei Teams).
+### Test-Zugangsdaten (nur Entwicklung)
+
+Der Seed legt den erfundenen Verein „EC Dummy Eisbären“ (Teams U11 A und U13 A) mit diesen Konten an. **Das sind reine Testdaten. Sie gelten nur für Entwicklung, Tests und lokales Ausprobieren, niemals für einen echten Verein.** Passwort bei allen Konten: `dummy-passwort`.
+
+| E-Mail | Rolle |
+| --- | --- |
+| `admin@dummy.test` | Admin des Dummy-Vereins |
+| `kader@dummy.test` | Kaderverantwortliche (entscheidet über Teamwechsel) |
+| `trainer@dummy.test` | Cheftrainer U11 A |
+| `manager@dummy.test` | Teammanagerin U11 A |
+| `eltern@dummy.test` | Eltern von Anna (U11 A) und Paul (U13 A) |
+| `eltern1@dummy.test` bis `eltern9@dummy.test` | Eltern je eines Kindes in U11 A |
+| `admin@fremd.test` | Admin eines zweiten Vereins (nur für Tests der Mandantentrennung) |
 
 ## Lokal ausprobieren mit Docker Compose
 ```bash
