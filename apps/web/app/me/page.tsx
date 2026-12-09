@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, fmt, STATUS_DE, TYPE_DE, useMe } from "../../lib/api";
 import { btn, btnOn, card, Shell } from "../../lib/ui";
+import { NotificationSettings } from "../../lib/PushSettings";
 
 interface Ev {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string;
@@ -47,13 +48,7 @@ export default function Home() {
           <p style={{ marginBottom: 0 }}><a href={`/events/${ev.id}`}>Details und Zusagen</a></p>
         </section>
       ))}
-      {me && (
-        <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, marginTop: 24 }}>
-          <input style={{ width: 24, height: 24 }} type="checkbox" checked={me.user.notifyEmail}
-            onChange={async (e) => { await api("/me/settings", { method: "PATCH", body: { notifyEmail: e.target.checked } }); location.reload(); }} />
-          E-Mails bei neuen und geänderten Terminen
-        </label>
-      )}
+      {me && <NotificationSettings me={me} />}
     </Shell>
   );
 }

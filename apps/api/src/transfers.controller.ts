@@ -9,7 +9,8 @@ import { enqueueEventNotifications, playerRecipients, schema as s, writeWithAudi
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { parse, pgCode, requireActor } from "./http";
-import { DB } from "./tokens";
+import { pushEnabled, type Config } from "./config";
+import { CONFIG, DB } from "./tokens";
 
 /**
  * Teamwechsel: Trainer beantragen, Kaderverantwortliche (und Admin) entscheiden.
@@ -20,7 +21,7 @@ import { DB } from "./tokens";
 @Controller()
 @UseGuards(AuthGuard)
 export class TransfersController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 
   private async team(id: string, a: ActorContext) {
     const [t] = await this.db.select().from(s.teams).where(eq(s.teams.id, id));
@@ -167,7 +168,7 @@ export class TransfersController {
         await enqueueEventNotifications(tx, a.clubId, "player_transferred", recipients, {
           teamName: to!.name, type: "training", startsAt: effective.toISOString(), location: "", timezone: tz,
           fromTeamName: from!.name, toTeamName: to!.name, effectiveAt: effective.toISOString(), freed: { rsvps, helpers, rides },
-        });
+        }, { pushEnabled: pushEnabled(this.cfg) });
         return { status: "approved" as const, effectiveAt: effective, freed: { rsvps, helpers, rides } };
       });
     } catch (e) {

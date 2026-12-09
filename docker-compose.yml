@@ -28,6 +28,10 @@ services:
       WEB_URL: ${WEB_URL:-http://localhost:3000}
       SMTP_URL: ${SMTP_URL:?SMTP_URL in .env setzen, z. B. smtp://mailpit:1025 mit --profile dev}
       MAIL_FROM: ${MAIL_FROM:-OpenHockey <noreply@localhost>}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      PUSH_ENDPOINT_ALLOWLIST: ${PUSH_ENDPOINT_ALLOWLIST:-}
       NODE_ENV: production
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.28.0.0/24}
     depends_on: { migrate: { condition: service_completed_successfully } }
