@@ -15,6 +15,13 @@ const schema = z.object({
   ENABLE_API_DOCS: z.string().optional(),
   /** Nur für automatische Oberflächentests (E2E): schaltet die Ratenbegrenzung der Anmeldung aus. In Produktion verboten. */
   DISABLE_RATE_LIMIT: z.string().optional().transform((v) => v === "1"),
+  /** Web Push (VAPID). Beides leer = Push aus. Erzeugen: `pnpm --filter @openhockey/api vapid:generate`. Nicht ohne Not wechseln: ein Wechsel macht alle Abos ungültig. */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  /** `mailto:` oder `https:` (Pflicht laut Push-Diensten). */
+  VAPID_SUBJECT: z.string().optional(),
+  /** Zusätzlich erlaubte Push-Dienst-Hosts, kommagetrennt, auch mit Platzhalter am Anfang (`*.example.org`). */
+  PUSH_ENDPOINT_ALLOWLIST: z.string().optional(),
   MAIL_FROM: z.string().default("OpenHockey <noreply@localhost>"),
 });
 export type Config = z.infer<typeof schema>;
@@ -52,5 +59,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (r.data.NODE_ENV === "production" && r.data.DISABLE_RATE_LIMIT) {
     throw new Error("Ungültige Konfiguration: DISABLE_RATE_LIMIT ist in Produktion nicht erlaubt.");
   }
+  const { VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, VAPID_SUBJECT: subj } = r.data;
+  if (!!pub !== !!priv) throw new Error("Ungültige Konfiguration: VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY nur zusammen setzen.");
+  if (pub && !/^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/.test(subj ?? "")) {
+    throw new Error("Ungültige Konfiguration: VAPID_SUBJECT fehlt oder ist ungültig (mailto:… oder https://…).");
+  }
   return r.data;
 }
+
+export const pushEnabled = (cfg: Config) => !!cfg.VAPID_PUBLIC_KEY && !!cfg.VAPID_PRIVATE_KEY;

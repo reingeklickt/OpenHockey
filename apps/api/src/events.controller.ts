@@ -14,7 +14,8 @@ import {
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
-import { DB } from "./tokens";
+import { pushEnabled, type Config } from "./config";
+import { CONFIG, DB } from "./tokens";
 
 type EventRow = typeof s.events.$inferSelect;
 
@@ -22,7 +23,7 @@ type EventRow = typeof s.events.$inferSelect;
 @Controller()
 @UseGuards(AuthGuard)
 export class EventsController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 
   private async loadTeam(teamId: string, actor: ActorContext) {
     const [team] = await this.db.select().from(s.teams).where(eq(s.teams.id, teamId));
@@ -90,7 +91,7 @@ export class EventsController {
       const created = await tx.insert(s.events).values(rows).returning();
       const first = created[0]!;
       const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt, new Date(), a.userId);
-      await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, this.payload(first, team.name, tz, { count: created.length }));
+      await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, this.payload(first, team.name, tz, { count: created.length }), { pushEnabled: pushEnabled(this.cfg) });
       return created;
     });
   }
@@ -120,7 +121,7 @@ export class EventsController {
       if (changes.length > 0) {
         // Empfänger richten sich nach dem neuen Beginn.
         const recipients = await eventRecipients(tx, team.id, a.clubId, updated!.startsAt, new Date(), a.userId);
-        await enqueueEventNotifications(tx, a.clubId, "event_updated", recipients, this.payload(updated!, team.name, tz, { changes, oldStartsAt: event.startsAt.toISOString(), oldLocation: event.location }));
+        await enqueueEventNotifications(tx, a.clubId, "event_updated", recipients, this.payload(updated!, team.name, tz, { changes, oldStartsAt: event.startsAt.toISOString(), oldLocation: event.location }), { pushEnabled: pushEnabled(this.cfg) });
       }
       return updated!;
     });
@@ -138,7 +139,7 @@ export class EventsController {
         .where(and(eq(s.events.id, id), eq(s.events.status, "planned"))).returning();
       if (!updated) return event; // parallel schon abgesagt
       const recipients = await eventRecipients(tx, team.id, a.clubId, updated.startsAt, new Date(), a.userId);
-      await enqueueEventNotifications(tx, a.clubId, "event_cancelled", recipients, this.payload(updated, team.name, tz));
+      await enqueueEventNotifications(tx, a.clubId, "event_cancelled", recipients, this.payload(updated, team.name, tz), { pushEnabled: pushEnabled(this.cfg) });
       return updated;
     });
   }

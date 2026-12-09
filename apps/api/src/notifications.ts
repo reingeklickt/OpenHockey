@@ -1,13 +1,18 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { and, eq, inArray, lte } from "drizzle-orm";
 import { formatLocal } from "@openhockey/shared";
-import { schema as s, type Db } from "@openhockey/db";
-import type { Config } from "./config";
+import { decryptSecret, schema as s, type Db } from "@openhockey/db";
+import { pushEnabled, type Config } from "./config";
 import type { Mail, SendMail } from "./mailer";
-import { CONFIG, DB, MAILER } from "./tokens";
+import { buildPush, type SendPush } from "./push";
+import { CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
 
 const MAX_ATTEMPTS = 5;
 const LEASE_MS = 10 * 60_000; // so lange gilt eine Zeile als "in Arbeit", bevor sie erneut versucht wird
+/** Gesamtfrist je Push-Lauf. Muss deutlich unter LEASE_MS liegen, sonst holt der nächste Lauf dieselben Zeilen (Doppel-Pushes). */
+export const PUSH_RUN_BUDGET_MS = 120_000;
+const PUSH_CONCURRENCY = 5; // Zeilen gleichzeitig; je Zeile gehen alle Geräte parallel raus (höchstens 10, je 5 s Timeout)
+const PUSH_PAUSE_MS = 15 * 60_000; // nach 400/401/403 vom Push-Dienst (meist falsche VAPID-Daten) so lange nichts senden
 const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
 
 interface Payload {
@@ -47,12 +52,23 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
   return { to: to.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${to.name},\n\n${who}${body}\n${footer}` };
 }
 
-/** Holt fällige Einträge aus der Outbox (SKIP LOCKED) und versendet sie. Fehler werden wiederholt, nicht verloren. */
+/**
+ * Holt fällige Einträge aus der Outbox (SKIP LOCKED) und versendet sie. Fehler werden wiederholt, nicht verloren.
+ * Eine Zeile je Kanal: ein Push-Fehler wiederholt keine Mail und umgekehrt. Mail und Push laufen getrennt,
+ * ein langsamer Push-Dienst hält keine Mails auf.
+ */
 @Injectable()
 export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
+  private readonly busy = { email: false, push: false };
+  private pushPausedUntil = 0;
+  /** Gesamtfrist je Push-Lauf (für Tests überschreibbar). */
+  pushBudgetMs = PUSH_RUN_BUDGET_MS;
   private readonly log = new Logger("Notifications");
-  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config, @Inject(MAILER) private readonly send: SendMail) {}
+  constructor(
+    @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
+    @Inject(MAILER) private readonly send: SendMail, @Inject(PUSH_SENDER) private readonly sendPush: SendPush,
+  ) {}
 
   onModuleInit() {
     if (this.cfg.NODE_ENV === "test") return; // Tests rufen runOnce() selbst auf
@@ -61,33 +77,112 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
   async runOnce(limit = 50): Promise<{ sent: number; failed: number }> {
-    // 1. Kurz beanspruchen: Zeilen für LEASE_MS "reservieren", Transaktion endet sofort.
-    const due = await this.db.transaction(async (tx) => {
+    const guard = (ch: "email" | "push", run: () => Promise<{ sent: number; failed: number }>) => {
+      if (this.busy[ch]) return Promise.resolve({ sent: 0, failed: 0 });
+      this.busy[ch] = true;
+      return run().finally(() => { this.busy[ch] = false; });
+    };
+    const [m, p] = await Promise.all([guard("email", () => this.runEmail(limit)), guard("push", () => this.runPush(limit))]);
+    return { sent: m.sent + p.sent, failed: m.failed + p.failed };
+  }
+
+  /** Kurz beanspruchen: Zeilen für LEASE_MS "reservieren", Transaktion endet sofort. */
+  private claim(channel: "email" | "push", limit: number) {
+    return this.db.transaction(async (tx) => {
       const ids = (await tx.select({ id: s.notifications.id }).from(s.notifications)
-        .where(and(eq(s.notifications.status, "pending"), lte(s.notifications.nextAttemptAt, new Date())))
+        .where(and(eq(s.notifications.status, "pending"), eq(s.notifications.channel, channel), lte(s.notifications.nextAttemptAt, new Date())))
         .orderBy(s.notifications.nextAttemptAt).limit(limit).for("update", { skipLocked: true })).map((r) => r.id);
       if (ids.length === 0) return [];
       return tx.update(s.notifications).set({ nextAttemptAt: new Date(Date.now() + LEASE_MS) })
         .where(inArray(s.notifications.id, ids)).returning();
     });
-    // 2. Außerhalb jeder Transaktion senden und pro Zeile sofort markieren. Ein Absturz kostet höchstens die Mail in Arbeit.
+  }
+
+  private markSent(id: string) {
+    return this.db.update(s.notifications).set({ status: "sent", sentAt: new Date() }).where(eq(s.notifications.id, id));
+  }
+  private async markError(n: { id: string; attempts: number }, e: unknown, final = false) {
+    const attempts = n.attempts + 1;
+    await this.db.update(s.notifications).set({
+      attempts, lastError: String(e).slice(0, 500), status: final || attempts >= MAX_ATTEMPTS ? "failed" : "pending",
+      nextAttemptAt: new Date(Date.now() + 2 ** attempts * 60_000),
+    }).where(eq(s.notifications.id, n.id));
+  }
+
+  /** Außerhalb jeder Transaktion senden und pro Zeile sofort markieren. Ein Absturz kostet höchstens die Mail in Arbeit. */
+  private async runEmail(limit: number) {
     let sent = 0, failed = 0;
-    for (const n of due) {
+    for (const n of await this.claim("email", limit)) {
       try {
         const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId));
         if (!user) throw new Error("Empfänger existiert nicht mehr");
         if (user.notifyEmail) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
-        await this.db.update(s.notifications).set({ status: "sent", sentAt: new Date() }).where(eq(s.notifications.id, n.id));
+        await this.markSent(n.id);
         sent++;
-      } catch (e) {
-        const attempts = n.attempts + 1;
-        await this.db.update(s.notifications).set({
-          attempts, lastError: String(e).slice(0, 500), status: attempts >= MAX_ATTEMPTS ? "failed" : "pending",
-          nextAttemptAt: new Date(Date.now() + 2 ** attempts * 60_000),
-        }).where(eq(s.notifications.id, n.id));
-        failed++;
-      }
+      } catch (e) { await this.markError(n, e); failed++; }
     }
     return { sent, failed };
+  }
+
+  private async runPush(limit: number) {
+    if (!pushEnabled(this.cfg) || Date.now() < this.pushPausedUntil) return { sent: 0, failed: 0 };
+    const due = await this.claim("push", limit);
+    const deadline = Date.now() + this.pushBudgetMs;
+    let sent = 0, failed = 0, next = 0;
+    const release = (ids: string[]) => ids.length
+      ? this.db.update(s.notifications).set({ nextAttemptAt: new Date(Date.now() + (this.pushPausedUntil > Date.now() ? PUSH_PAUSE_MS : 0)) }).where(inArray(s.notifications.id, ids))
+      : Promise.resolve();
+    const worker = async () => {
+      while (next < due.length) {
+        if (Date.now() >= deadline || Date.now() < this.pushPausedUntil) return;
+        const n = due[next++]!;
+        try {
+          const r = await this.pushOne(n);
+          if (r === "sent") sent++; else failed++; // "retry" zählt als Fehlversuch
+        } catch (e) { await this.markError(n, e); failed++; }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PUSH_CONCURRENCY, due.length) }, worker));
+    // Nicht mehr begonnene Zeilen (Frist oder Pause) sofort zurück in die Warteschlange, ohne Versuch zu zählen.
+    await release(due.slice(next).map((n) => n.id));
+    return { sent, failed };
+  }
+
+  /** Eine Push-Zeile an alle Geräte des Empfängers. */
+  private async pushOne(n: typeof s.notifications.$inferSelect): Promise<"sent" | "failed" | "retry"> {
+    const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId));
+    if (!user) throw new Error("Empfänger existiert nicht mehr");
+    // Zum Sendezeitpunkt abgeschaltet oder alle Geräte weg: wie bei der Mail erledigt, nichts senden.
+    const subs = user.notifyPush ? await this.db.select().from(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, user.id)) : [];
+    if (subs.length === 0) { await this.markSent(n.id); return "sent"; }
+    const msg = buildPush(n.kind, n.payload as any, n.clubId);
+    const body = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url });
+    const results = await Promise.all(subs.map(async (sub) => {
+      let status: number;
+      try {
+        status = (await this.sendPush({ endpoint: sub.endpoint, p256dh: sub.p256dh, auth: decryptSecret(sub.authEnc, this.cfg.APP_SECRET) }, body,
+          { ttl: msg.ttl, topic: msg.topic, urgency: "normal" })).status;
+      } catch { status = 0; }
+      return { sub, status };
+    }));
+    const ok = results.filter((r) => r.status >= 200 && r.status < 300);
+    const dead = results.filter((r) => r.status === 404 || r.status === 410);
+    const config = results.filter((r) => [400, 401, 403].includes(r.status));
+    const temp = results.filter((r) => !ok.includes(r) && !dead.includes(r) && !config.includes(r));
+    if (ok.length) await this.db.update(s.pushSubscriptions).set({ lastSuccessAt: new Date(), lastError: null }).where(inArray(s.pushSubscriptions.id, ok.map((r) => r.sub.id)));
+    if (dead.length) await this.db.delete(s.pushSubscriptions).where(inArray(s.pushSubscriptions.id, dead.map((r) => r.sub.id)));
+    for (const r of [...config, ...temp]) await this.db.update(s.pushSubscriptions).set({ lastError: `HTTP ${r.status}` }).where(eq(s.pushSubscriptions.id, r.sub.id));
+    // Teilerfolg gilt als gesendet, damit das erfolgreiche Gerät nicht erneut klingelt.
+    if (ok.length) { await this.markSent(n.id); return "sent"; }
+    if (config.length) {
+      // Meist falsche VAPID-Schlüssel oder -Subject: sofort failed, Schutzschalter gegen Dauerbeschuss des Dienstes.
+      this.pushPausedUntil = Date.now() + PUSH_PAUSE_MS;
+      this.log.error(`Push-Dienst lehnt ab (HTTP ${config[0]!.status}). VAPID-Schlüssel und VAPID_SUBJECT prüfen. Push pausiert 15 Minuten.`);
+      await this.markError(n, `Push-Dienst lehnt ab (HTTP ${config[0]!.status}), VAPID-Konfiguration prüfen`, true);
+      return "failed";
+    }
+    if (temp.length) { await this.markError(n, `Push vorübergehend fehlgeschlagen (HTTP ${temp[0]!.status})`); return "retry"; }
+    await this.markSent(n.id); // nur tote Abos: nichts mehr zu tun
+    return "sent";
   }
 }

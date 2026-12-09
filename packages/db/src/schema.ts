@@ -26,6 +26,8 @@ export const users = pgTable(
     locale: text("locale").notNull().default("de"),
     /** Benachrichtigungen per E-Mail (M1). Standard an, jede Person kann abbestellen. */
     notifyEmail: boolean("notify_email").notNull().default(true),
+    /** Web Push (M3). Unabhängig von der E-Mail abschaltbar, wirkt erst mit einem Abo. */
+    notifyPush: boolean("notify_push").notNull().default(true),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -223,6 +225,8 @@ export const notifications = pgTable(
     clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(), // event_created | event_updated | event_cancelled
+    /** Eine Zeile je Kanal, damit ein Fehler im einen Kanal den anderen nicht wiederholt. */
+    channel: text("channel").notNull().default("email"), // email | push (CHECK in Migration 0005)
     payload: jsonb("payload").notNull(),
     status: notificationStatusEnum("status").notNull().default("pending"),
     attempts: integer("attempts").notNull().default(0),
@@ -232,6 +236,23 @@ export const notifications = pgTable(
     sentAt: ts("sent_at"),
   },
   (t) => [index("notifications_due_idx").on(t.status, t.nextAttemptAt)],
+);
+
+/** Web-Push-Abos. Hängen am Konto, nicht am Verein (ein Gerät, mehrere Vereine). `auth_enc` per secretbox verschlüsselt. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    authEnc: text("auth_enc").notNull(),
+    deviceLabel: text("device_label").notNull().default(""),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    lastSuccessAt: ts("last_success_at"),
+    lastError: text("last_error"),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
 );
 
 /**

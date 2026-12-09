@@ -36,6 +36,13 @@
       "when": 1796768368091,
       "tag": "0004_solid_glorian",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796855867118,
+      "tag": "0005_elite_scream",
+      "breakpoints": true
     }
   ]
 }

@@ -201,7 +201,7 @@ describe("Benachrichtigungen: Zuverlässigkeit", () => {
     const pending = await db.select().from(s.notifications).where(eq(s.notifications.status, "pending"));
     expect(pending.length).toBeGreaterThan(0);
     // Mailer fällt aus: Worker mit kaputter Zustellung
-    const broken = new NotificationWorker(db as any, { NODE_ENV: "test", WEB_URL: ORIGIN } as any, async () => { throw new Error("SMTP down"); });
+    const broken = new NotificationWorker(db as any, { NODE_ENV: "test", WEB_URL: ORIGIN } as any, async () => { throw new Error("SMTP down"); }, async () => ({ status: 201 }));
     const res = await broken.runOnce();
     expect(res.failed).toBe(pending.length);
     const after = await db.select().from(s.notifications).where(eq(s.notifications.status, "pending"));
@@ -404,7 +404,7 @@ describe("Review-Fixes", () => {
     const total = (await db.select().from(s.notifications).where(eq(s.notifications.status, "pending"))).length;
     expect(total).toBeGreaterThan(1);
     let calls = 0;
-    const flaky = new NotificationWorker(db as any, { NODE_ENV: "test", WEB_URL: ORIGIN } as any, async () => { if (++calls === 2) throw new Error("SMTP hickst"); });
+    const flaky = new NotificationWorker(db as any, { NODE_ENV: "test", WEB_URL: ORIGIN } as any, async () => { if (++calls === 2) throw new Error("SMTP hickst"); }, async () => ({ status: 201 }));
     expect(await flaky.runOnce()).toEqual({ sent: total - 1, failed: 1 });
     expect((await db.select().from(s.notifications).where(eq(s.notifications.status, "sent"))).length).toBe(total - 1);
     // Beanspruchte Zeilen werden nicht parallel ein zweites Mal vergeben.

@@ -29,11 +29,12 @@ export async function playerTeamIdsAt(q: Q, playerId: string, at: Date): Promise
   return rows.map((r) => r.teamId);
 }
 
-export interface Recipient { userId: string; children: string[] }
+/** `notifyEmail`/`notifyPush` sind die persönlichen Schalter; je Kanal entsteht nur dann eine Outbox-Zeile. */
+export interface Recipient { userId: string; children: string[]; notifyEmail: boolean; notifyPush: boolean }
 
 /**
  * Wer über Terminänderungen im Team informiert wird: Eltern (aktive Verknüpfung, darf Plan sehen,
- * unter der Altersgrenze oder mit Opt-in) und Spieler mit eigenem Login. Nur mit `notify_email`.
+ * unter der Altersgrenze oder mit Opt-in) und Spieler mit eigenem Login. Beide Schalter (`notify_email`, `notify_push`) werden mitgeliefert, die Auswahl trifft `enqueueEventNotifications`.
  * Gleiche Regeln wie `visibleTeamIds()`; Trainer bekommen keine Mail zu Terminen ihres eigenen Teams.
  */
 export async function eventRecipients(q: Q, teamId: string, clubId: string, at: Date, now = new Date(), exceptUserId?: string): Promise<Recipient[]> {
@@ -56,21 +57,33 @@ export async function eventRecipients(q: Q, teamId: string, clubId: string, at: 
   }
   const ids = [...byUser.keys()].filter((u) => u !== exceptUserId);
   if (ids.length === 0) return [];
-  const users = await q.select({ id: s.users.id }).from(s.users).where(and(inArray(s.users.id, ids), eq(s.users.notifyEmail, true)));
-  return users.map((u) => ({ userId: u.id, children: [...new Set(byUser.get(u.id)!)] }));
+  const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush }).from(s.users).where(inArray(s.users.id, ids));
+  return users.map((u) => ({ userId: u.id, children: [...new Set(byUser.get(u.id)!)], notifyEmail: u.notifyEmail, notifyPush: u.notifyPush }));
 }
 
+/**
+ * Reiht je Empfänger und Kanal eine Outbox-Zeile ein: `email` bei `notify_email`, `push` bei `notify_push`
+ * und mindestens einem Abo. Mit `pushEnabled: false` (keine VAPID-Schlüssel) entstehen keine Push-Zeilen.
+ */
 export async function enqueueEventNotifications(
   q: Tx, clubId: string, kind: "event_created" | "event_updated" | "event_cancelled" | "player_transferred",
-  recipients: Recipient[], payload: Record<string, unknown>,
+  recipients: Recipient[], payload: Record<string, unknown>, opts: { pushEnabled?: boolean } = {},
 ) {
   if (recipients.length === 0) return;
-  await q.insert(s.notifications).values(
-    recipients.map((r) => ({ clubId, userId: r.userId, kind, payload: { ...payload, children: r.children } })),
-  );
+  let withSub = new Set<string>();
+  const pushCandidates = opts.pushEnabled ? recipients.filter((r) => r.notifyPush).map((r) => r.userId) : [];
+  if (pushCandidates.length > 0) {
+    const rows = await q.selectDistinct({ userId: s.pushSubscriptions.userId }).from(s.pushSubscriptions).where(inArray(s.pushSubscriptions.userId, pushCandidates));
+    withSub = new Set(rows.map((r) => r.userId));
+  }
+  const rows = recipients.flatMap((r) => [
+    ...(r.notifyEmail ? [{ clubId, userId: r.userId, kind, channel: "email", payload: { ...payload, children: r.children } }] : []),
+    ...(withSub.has(r.userId) ? [{ clubId, userId: r.userId, kind, channel: "push", payload: { ...payload, children: r.children } }] : []),
+  ]);
+  if (rows.length > 0) await q.insert(s.notifications).values(rows);
 }
 
-/** Eltern (aktive Verknüpfung, darf Plan sehen, unter Altersgrenze oder mit Opt-in) und der Spieler selbst, nur mit `notify_email`. */
+/** Eltern (aktive Verknüpfung, darf Plan sehen, unter Altersgrenze oder mit Opt-in) und der Spieler selbst, mit beiden Schaltern. */
 export async function playerRecipients(q: Q, playerId: string, clubId: string, now = new Date()): Promise<Recipient[]> {
   const [settings] = await q.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
   const limit = settings?.parentProxyAgeLimit ?? 16;
@@ -86,6 +99,6 @@ export async function playerRecipients(q: Q, playerId: string, clubId: string, n
   ));
   for (const l of links) if (ageOn(new Date(p.birthDate), now) < limit || l.playerOptIn) ids.add(l.parentUserId);
   if (ids.size === 0) return [];
-  const users = await q.select({ id: s.users.id }).from(s.users).where(and(inArray(s.users.id, [...ids]), eq(s.users.notifyEmail, true)));
-  return users.map((u) => ({ userId: u.id, children: [p.firstName] }));
+  const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush }).from(s.users).where(inArray(s.users.id, [...ids]));
+  return users.map((u) => ({ userId: u.id, children: [p.firstName], notifyEmail: u.notifyEmail, notifyPush: u.notifyPush }));
 }

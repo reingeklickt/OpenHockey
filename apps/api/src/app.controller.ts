@@ -24,7 +24,7 @@ export class MeController {
   async me(@Req() req: any) {
     const a = req.actor;
     const now = new Date();
-    const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail }).from(s.users).where(eq(s.users.id, req.user.id));
+    const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string } | null = null;
     let teams: { id: string; name: string; canCreateEvents: boolean }[] = [];
     let all: { id: string; name: string }[] = [];
@@ -40,7 +40,7 @@ export class MeController {
       ? await this.db.select({ id: s.clubs.id, name: s.clubs.name }).from(s.clubs).where(inArray(s.clubs.id, req.clubs))
       : [];
     return {
-      user: { id: req.user.id, name: req.user.name, email: req.user.email, notifyEmail: row?.notifyEmail ?? true },
+      user: { id: req.user.id, name: req.user.name, email: req.user.email, notifyEmail: row?.notifyEmail ?? true, notifyPush: row?.notifyPush ?? true },
       clubIds: req.clubs,
       clubs: clubRows,
       activeClubId: a?.clubId ?? null,
@@ -57,8 +57,10 @@ export class MeController {
   /** Eigene Einstellung, kein Vereinsdatum: nur die eigene Zeile, kein Audit nötig. */
   @Patch("me/settings")
   async settings(@Body() body: unknown, @Req() req: any) {
-    const { notifyEmail } = parse(z.object({ notifyEmail: z.boolean() }), body);
-    await this.db.update(s.users).set({ notifyEmail }).where(eq(s.users.id, req.user.id));
-    return { notifyEmail };
+    const input = parse(z.object({ notifyEmail: z.boolean().optional(), notifyPush: z.boolean().optional() })
+      .refine((v) => v.notifyEmail !== undefined || v.notifyPush !== undefined, "Mindestens ein Schalter"), body);
+    const set = { ...(input.notifyEmail !== undefined && { notifyEmail: input.notifyEmail }), ...(input.notifyPush !== undefined && { notifyPush: input.notifyPush }) };
+    const [row] = await this.db.update(s.users).set(set).where(eq(s.users.id, req.user.id)).returning({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush });
+    return row;
   }
 }
