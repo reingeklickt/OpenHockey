@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "OpenHockey",
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: "/icons/icon-192.png", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "OpenHockey", statusBarStyle: "default" },
 };
 export const viewport: Viewport = { themeColor: "#1a5fb4", width: "device-width", initialScale: 1 };
