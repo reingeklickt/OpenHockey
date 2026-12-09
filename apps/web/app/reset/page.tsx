@@ -15,7 +15,15 @@ export default function Reset() {
       body: JSON.stringify({ token, newPassword }),
     });
     if (res.ok) window.location.href = "/";
-    else setMsg("Der Link ist abgelaufen oder das Passwort zu kurz (mind. 10 Zeichen).");
+    else {
+      const body = await res.json().catch(() => ({}));
+      const code = String(body?.code ?? "");
+      if (code.includes("PASSWORD_TOO_SHORT")) setMsg("Das Passwort ist zu kurz (mindestens 10 Zeichen).");
+      else if (code.includes("PASSWORD_TOO_LONG")) setMsg("Das Passwort ist zu lang.");
+      else if (code.includes("INVALID_TOKEN")) setMsg("Der Link ist abgelaufen oder ungültig. Fordere über „Passwort vergessen“ einen neuen an.");
+      else if (res.status === 429) setMsg("Zu viele Versuche. Bitte warte kurz und versuche es erneut.");
+      else setMsg("Das Passwort konnte nicht gesetzt werden. Bitte versuche es erneut.");
+    }
   }
 
   return (

@@ -5,6 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq } from "drizzle-orm";
+import { hashPassword } from "better-auth/crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -221,6 +222,13 @@ describe("Konten durch den Admin", () => {
     await post(anon(), "/admin/users", b).expect(401);
   });
 
+  it("Einladung ohne Rolle, Team oder Kind wird abgewiesen und schickt keine Mail", async () => {
+    outbox.length = 0;
+    await post(await login("admin@dummy.test"), "/admin/users", { email: "leer@dummy.test", name: "Leer" }).expect(400);
+    expect(outbox).toHaveLength(0);
+    expect(await db.select().from(s.users).where(eq(s.users.email, "leer@dummy.test"))).toHaveLength(0);
+  });
+
   it("Einladung: Konto ohne Passwort, Link setzt Passwort, danach Login und Sicht auf das Kind", async () => {
     outbox.length = 0;
     const admin = await login("admin@dummy.test");
@@ -243,9 +251,9 @@ describe("Konten durch den Admin", () => {
 
   it("neues Konto ohne Rolle oder Kind hat keinen Zugriff auf Vereinsdaten", async () => {
     outbox.length = 0;
-    await post(await login("admin@dummy.test"), "/admin/users", { email: "leer@dummy.test", name: "Leer" }).expect(201);
-    const token = outbox[0]!.text.match(/reset-password\/([^?\s]+)/)![1]!;
-    await post(anon(), "/api/auth/reset-password", { token, newPassword: "mein-eigenes-passwort" }).expect(200);
+    // Über die API geht das nicht mehr (siehe 400 oben), aber ein Konto ohne Rechte kann z. B. nach dem Entfernen aller Rollen entstehen.
+    const [u] = await db.insert(s.users).values({ name: "Leer", email: "leer@dummy.test", emailVerified: true }).returning();
+    await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: await hashPassword("mein-eigenes-passwort") });
     const leer = await login("leer@dummy.test", "mein-eigenes-passwort");
     await leer.get(`/teams/${ids.u11}/events`).expect(403);
     await leer.get("/me/events").expect(403);
@@ -278,7 +286,7 @@ describe("Konten durch den Admin", () => {
     expect(list.invitations[0]).toMatchObject({ email: "admin@fremd.test", name: "Egal" });
     expect(JSON.stringify(list.invitations)).not.toContain(foreignUser!.id);
     // Gegenprobe: neue E-Mail liefert dieselbe Antwort
-    expect((await post(admin, "/admin/users", { email: "ganz-neu@dummy.test", name: "Neu" }).expect(201)).body).toEqual(r.body);
+    expect((await post(admin, "/admin/users", { email: "ganz-neu@dummy.test", name: "Neu", parentOfPlayerIds: [ole.id] }).expect(201)).body).toEqual(r.body);
   });
 
   it("Bestätigung: nur das eigene Konto kann annehmen, danach gelten Rollen, Token ist einmalig", async () => {
@@ -348,7 +356,7 @@ describe("Konten durch den Admin", () => {
 
   it("gleichzeitiges Anlegen derselben E-Mail ergibt keinen 500er und genau ein Konto", async () => {
     const admin = await login("admin@dummy.test");
-    const rs = await Promise.all([1, 2, 3, 4].map(() => post(admin, "/admin/users", { email: "parallel@dummy.test", name: "P" })));
+    const rs = await Promise.all([1, 2, 3, 4].map(() => post(admin, "/admin/users", { email: "parallel@dummy.test", name: "P", clubRole: "squad_manager" })));
     expect(rs.map((r) => r.status)).toEqual([201, 201, 201, 201]);
     expect(await db.select().from(s.users).where(eq(s.users.email, "parallel@dummy.test"))).toHaveLength(1);
   });

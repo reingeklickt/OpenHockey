@@ -45,6 +45,12 @@ cp .env.example .env       # POSTGRES_PASSWORD, APP_SECRET (mind. 16 Zeichen) se
 echo 'SMTP_URL=smtp://mailpit:1025' >> .env
 docker compose --profile dev up --build    # Mails siehst du auf http://localhost:8025
 ```
+Dummy-Verein zum Ausprobieren anlegen (einmalig; der Seed ist in Produktion gesperrt und wird nur für diesen Befehl freigegeben):
+```bash
+docker compose run --rm -e ALLOW_SEED=1 migrate pnpm --filter @openhockey/db seed
+```
+Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. Nicht für einen echten Verein verwenden.
+
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 
 ## Betrieb mit Docker Compose

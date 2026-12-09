@@ -116,6 +116,8 @@ export class TransfersController {
     if (!this.isDecider(a)) throw new ForbiddenException();
     const [req0] = await this.db.select().from(s.transferRequests).where(eq(s.transferRequests.id, id));
     if (!req0) throw new NotFoundException();
+    // Vier-Augen-Prinzip: Wer den Antrag gestellt hat, darf ihn nicht selbst genehmigen. Zurückziehen (Ablehnen) bleibt möglich.
+    if (input.approve && req0.requestedBy === a.userId) throw new ForbiddenException("Eigene Anträge darf eine andere Person genehmigen");
     const [pl] = await this.db.select().from(s.players).where(eq(s.players.id, req0.playerId));
     if (!pl || pl.clubId !== a.clubId) throw new NotFoundException();
     const effective = input.effectiveAt ?? now;
