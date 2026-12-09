@@ -37,7 +37,8 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
     rateLimit: {
       enabled: cfg.NODE_ENV !== "test" && !cfg.DISABLE_RATE_LIMIT,
       customRules: {
-        "/sign-in/email": { window: 60, max: 5 },
+        // Pro IP, zählt auch Erfolge: großzügig, damit Eltern im Hallen-WLAN (gleiche IP) nicht gesperrt werden.
+        "/sign-in/email": { window: 60, max: 20 },
         "/request-password-reset": { window: 300, max: 3 },
         "/reset-password": { window: 300, max: 5 },
       },

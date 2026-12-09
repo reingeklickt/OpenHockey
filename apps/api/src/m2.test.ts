@@ -303,6 +303,15 @@ describe("Teamwechsel", () => {
     expect(actions).toEqual(expect.arrayContaining(["transfer:request", "transfer:decide", "helper:signup", "helper:manage", "carpool:offer", "carpool:join"]));
   });
 
+  it("Wer beantragt hat, darf nicht selbst genehmigen, aber zurückziehen", async () => {
+    const emil = await player("Emil");
+    const squad = await login("kader@dummy.test");
+    const r = await send(squad, "post", "/transfer-requests", { playerId: emil.id, fromTeamId: ids.u11, toTeamId: ids.u13 }).expect(201);
+    await send(squad, "post", `/transfer-requests/${r.body.id}/decide`, { approve: true }).expect(403);
+    expect((await db.select().from(s.teamMemberships).where(eq(s.teamMemberships.playerId, emil.id)))).toHaveLength(1);
+    await send(squad, "post", `/transfer-requests/${r.body.id}/decide`, { approve: false }).expect(201);
+  });
+
   it("Fremde Vereine: Entscheidung über einen Antrag eines anderen Vereins ist 404", async () => {
     const [pending] = await db.select().from(s.transferRequests).where(eq(s.transferRequests.status, "rejected"));
     await send(await login("admin@fremd.test"), "post", `/transfer-requests/${pending!.id}/decide`, { approve: true }).expect(404);

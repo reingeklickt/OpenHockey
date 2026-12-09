@@ -35,6 +35,8 @@ export const inviteUserSchema = z.object({
   clubRole: z.enum(["admin", "squad_manager"]).optional(),
   staff: z.array(z.object({ teamId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]) })).max(20).default([]),
   parentOfPlayerIds: z.array(z.string().uuid()).max(10).default([]),
+}).refine((x) => x.clubRole !== undefined || x.staff.length > 0 || x.parentOfPlayerIds.length > 0, {
+  message: "Mindestens eine Rolle, ein Team oder ein Kind angeben",
 });
 export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 

@@ -43,7 +43,7 @@ export default function Transfers() {
         </form>
       )}
       <h2>Anträge</h2>
-      {list === null ? <p>Lade ...</p> : list.requests.length === 0 ? <p>Keine Anträge.</p> : list.requests.map((r) => (
+      {list === null ? (error ? null : <p>Lade ...</p>) : list.requests.length === 0 ? <p>Keine Anträge.</p> : list.requests.map((r) => (
         <div key={r.id} style={card}>
           <b>{r.playerName}</b>: {r.fromTeamName} → {r.toTeamName} · {STATUS[r.status]}
           {r.note && <div style={{ fontSize: 14 }}>{r.note}</div>}
