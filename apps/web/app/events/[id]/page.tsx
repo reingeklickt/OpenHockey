@@ -19,7 +19,7 @@ export default function EventPage() {
   const [error, setError] = useState("");
   const load = useCallback(async () => {
     try { setEv(await api<Ev>(`/events/${id}`)); setRs(await api<Rsvps>(`/events/${id}/rsvps`)); }
-    catch (e: any) { setError(e.status === 404 ? "Termin nicht gefunden." : e.message); }
+    catch (e: any) { setError(e.status === 404 || e.status === 400 ? "Termin nicht gefunden." : e.message); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
 

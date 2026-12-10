@@ -7,7 +7,13 @@ import type { Auth } from "./auth";
 /** App muss mit `bodyParser: false` erzeugt werden: Better Auth liest den Body selbst. */
 export function setupApp(app: NestExpressApplication, auth: Auth, docs = true) {
   app.getHttpAdapter().getInstance().all("/api/auth/*", toNodeHandler(auth));
-  app.use(express.json());
+  const json = express.json();
+  app.use((req: express.Request, res: express.Response, next: express.NextFunction) =>
+    json(req, res, (err?: any) => {
+      if (!err) return next();
+      const tooLarge = err.type === "entity.too.large";
+      res.status(tooLarge ? 413 : 400).json({ message: tooLarge ? "Die Anfrage ist zu groß." : "Bitte Eingaben prüfen.", details: tooLarge ? [] : ["Kein gültiges JSON"], statusCode: tooLarge ? 413 : 400 });
+    }));
   app.disable("x-powered-by");
   if (!docs) return app;
   const doc = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle("OpenHockey API").setVersion("0.0.0").build());

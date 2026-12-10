@@ -92,5 +92,9 @@ export const TYPE_DE: Record<string, string> = { training: "Training", game: "Sp
 export const STATUS_DE: Record<string, string> = { yes: "Zugesagt", no: "Abgesagt", maybe: "Vielleicht", open: "Offen" };
 
 export function fmt(iso: string, tz: string) {
-  return new Intl.DateTimeFormat("de-DE", { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const d = new Date(iso);
+  const year = (x: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, year: "numeric" }).format(x);
+  // Das Jahr erscheint nur, wenn der Termin nicht im laufenden Jahr liegt.
+  const withYear = year(d) !== year(new Date());
+  return new Intl.DateTimeFormat("de-DE", { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", ...(withYear ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit" }).format(d);
 }
