@@ -64,7 +64,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   private readonly busy = { email: false, push: false };
   private pushPausedUntil = 0;
   /** Je Push-Lauf: Erfolge und Abos mit 401/403. Der Lauf läuft nie parallel (busy-Sperre). */
-  private pushRun = { ok: 0, okSubs: new Set<string>(), cfgSubs: new Set<string>() };
+  private pushRun = { ok: 0, okSubs: new Set<string>(), cfgSubs: new Set<string>(), cfgUsers: new Set<string>() };
   /** 401/403 in Folge je Abo, einmal je Lauf gezählt (nur im Speicher; ein Neustart setzt zurück, das ist unkritisch). */
   private readonly cfgStreak = new Map<string, number>();
   /** Gesamtfrist je Push-Lauf (für Tests überschreibbar). */
@@ -133,7 +133,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     if (!pushEnabled(this.cfg) || Date.now() < this.pushPausedUntil) return { sent: 0, failed: 0 };
     const due = await this.claim("push", limit);
     const deadline = Date.now() + this.pushBudgetMs;
-    this.pushRun = { ok: 0, okSubs: new Set(), cfgSubs: new Set() };
+    this.pushRun = { ok: 0, okSubs: new Set(), cfgSubs: new Set(), cfgUsers: new Set() };
     let sent = 0, failed = 0, next = 0;
     const release = (ids: string[]) => ids.length
       ? this.db.update(s.notifications).set({ nextAttemptAt: new Date(Date.now() + (this.pushPausedUntil > Date.now() ? PUSH_PAUSE_MS : 0)) }).where(inArray(s.notifications.id, ids))
@@ -150,10 +150,10 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     };
     await Promise.all(Array.from({ length: Math.min(PUSH_CONCURRENCY, due.length) }, worker));
     // Schutzschalter erst am Ende: Ein einzelnes Abo (veraltet nach VAPID-Wechsel oder absichtlich falsch) pausiert nichts.
-    // Nur wenn mindestens zwei Abos 401/403 melden und kein einziges Gerät Erfolg hatte, spricht alles für falsche VAPID-Daten.
-    if (this.pushRun.ok === 0 && this.pushRun.cfgSubs.size >= 2) {
+    // Nur wenn mindestens zwei verschiedene Konten 401/403 melden und kein einziges Gerät Erfolg hatte, spricht alles für falsche VAPID-Daten.
+    if (this.pushRun.ok === 0 && this.pushRun.cfgUsers.size >= 2) {
       this.pushPausedUntil = Date.now() + PUSH_PAUSE_MS;
-      this.log.error(`Push-Dienst lehnt ab (HTTP 401/403 bei ${this.pushRun.cfgSubs.size} Abos, kein Erfolg). VAPID-Schlüssel und VAPID_SUBJECT prüfen. Push pausiert 15 Minuten.`);
+      this.log.error(`Push-Dienst lehnt ab (HTTP 401/403 bei ${this.pushRun.cfgSubs.size} Abos von ${this.pushRun.cfgUsers.size} Konten, kein Erfolg). VAPID-Schlüssel und VAPID_SUBJECT prüfen. Push pausiert 15 Minuten.`);
     } else {
       // Streak höchstens einmal je Abo und Lauf; Abos mit Erfolg im Lauf werden zurückgesetzt. Verworfen wird nie bei ausgelöstem Schutzschalter.
       for (const id of this.pushRun.okSubs) this.cfgStreak.delete(id);
@@ -195,7 +195,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     if (ok.length) await this.db.update(s.pushSubscriptions).set({ lastSuccessAt: new Date(), lastError: null }).where(inArray(s.pushSubscriptions.id, ok.map((r) => r.sub.id)));
     this.pushRun.ok += ok.length;
     for (const r of ok) this.pushRun.okSubs.add(r.sub.id);
-    for (const r of config) this.pushRun.cfgSubs.add(r.sub.id);
+    for (const r of config) { this.pushRun.cfgSubs.add(r.sub.id); this.pushRun.cfgUsers.add(r.sub.userId); }
     if (dead.length) await this.db.delete(s.pushSubscriptions).where(inArray(s.pushSubscriptions.id, dead.map((r) => r.sub.id)));
     for (const r of [...config, ...temp]) await this.db.update(s.pushSubscriptions).set({ lastError: `HTTP ${r.status}` }).where(eq(s.pushSubscriptions.id, r.sub.id));
     // Teilerfolg gilt als gesendet, damit das erfolgreiche Gerät nicht erneut klingelt.

@@ -301,6 +301,18 @@ describe("Worker: Push", () => {
     expect((await rows("push")).filter((r) => r.status === "pending").every((r) => r.attempts === 0)).toBe(true);
   });
 
+  it("401/403 bei zwei Abos desselben Kontos: keine Pause (ein Konto kann den Push nicht für alle anhalten)", async () => {
+    await addSub("eltern@dummy.test", "bad"); await addSub("eltern@dummy.test", "bad2");
+    statusFor.set(ep("bad"), 403); statusFor.set(ep("bad2"), 401);
+    await create();
+    const w = new NotificationWorker(db as any, { ...baseEnv, WEB_URL: ORIGIN } as any, async () => {}, fake);
+    await w.runOnce();
+    const n = calls.length;
+    await create({ location: "Zweite Halle" });
+    await w.runOnce();
+    expect(calls.length).toBeGreaterThan(n); // nicht pausiert
+  });
+
   it("400 gilt als ungültiges Abo und wird gelöscht", async () => {
     await addSub("eltern@dummy.test", "garbage");
     statusFor.set(ep("garbage"), 400);
