@@ -91,10 +91,11 @@ export class EventsController {
       const created = await tx.insert(s.events).values(rows).returning();
       // Nachgetragene (bereits beendete) Termine werden ohne Benachrichtigung angelegt; bei Serien zählt der erste noch bevorstehende Termin.
       const now = new Date();
-      const first = created.find((e) => e.endsAt >= now);
+      const future = created.filter((e) => e.endsAt >= now).sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
+      const first = future[0];
       if (!first) return created;
-      const upcoming = created.filter((e) => e.endsAt >= now).length;
-      const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt, new Date(), a.userId);
+      const upcoming = future.length;
+      const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt > now ? first.startsAt : now, now, a.userId);
       await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, this.payload(first, team.name, tz, { count: upcoming }), { pushEnabled: pushEnabled(this.cfg) });
       return created;
     });

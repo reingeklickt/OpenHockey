@@ -12,6 +12,7 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true) {
     json(req, res, (err?: any) => {
       if (!err) return next();
       const tooLarge = err.type === "entity.too.large";
+      if (!tooLarge && err.type !== "entity.parse.failed") { const st = Number(err.status ?? err.statusCode) || 400; return void res.status(st).json({ message: "Bitte Eingaben prüfen.", details: ["Nicht unterstütztes Anfrageformat"], statusCode: st }); }
       res.status(tooLarge ? 413 : 400).json({ message: tooLarge ? "Die Anfrage ist zu groß." : "Bitte Eingaben prüfen.", details: tooLarge ? [] : ["Kein gültiges JSON"], statusCode: tooLarge ? 413 : 400 });
     }));
   app.disable("x-powered-by");

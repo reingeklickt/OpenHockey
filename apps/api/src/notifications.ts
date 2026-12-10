@@ -155,6 +155,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       this.pushPausedUntil = Date.now() + PUSH_PAUSE_MS;
       this.log.error(`Push-Dienst lehnt ab (HTTP 401/403 bei ${this.pushRun.cfgSubs.size} Abos von ${this.pushRun.cfgUsers.size} Konten, kein Erfolg). VAPID-Schlüssel und VAPID_SUBJECT prüfen. Push pausiert 15 Minuten.`);
     } else {
+      if (this.pushRun.ok === 0 && this.pushRun.cfgSubs.size > 0) this.log.warn(`Push: ${this.pushRun.cfgSubs.size} Abo(s) eines Kontos mit HTTP 401/403, kein Erfolg. Bei Dauerfehlern VAPID-Schlüssel und VAPID_SUBJECT prüfen.`);
       // Streak höchstens einmal je Abo und Lauf; Abos mit Erfolg im Lauf werden zurückgesetzt. Verworfen wird nie bei ausgelöstem Schutzschalter.
       for (const id of this.pushRun.okSubs) this.cfgStreak.delete(id);
       const drop: string[] = [];

@@ -28,3 +28,6 @@ export function invalidInput(message: string): BadRequestException {
 
 /** UUID-Prüfung für Pfad- und Query-Parameter mit deutscher Fehlermeldung. */
 export const uuidPipe = () => new ParseUUIDPipe({ exceptionFactory: () => new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Ungültige ID"] }) });
+
+/** Strikte UUID-Prüfung für Werte, die nicht über Pfad-Pipes laufen (z. B. optionale Query-Parameter). */
+export const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
