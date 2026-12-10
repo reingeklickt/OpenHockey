@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
-  addDaysKeepLocalTime, can, createEventSchema, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
+  addDaysKeepLocalTime, can, createEventSchema, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
@@ -113,6 +113,9 @@ export class EventsController {
       note: input.note === undefined ? event.note : input.note,
     };
     if (next.endsAt <= next.startsAt) throw new BadRequestException("Ende muss nach dem Beginn liegen");
+    const startChanged = next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime();
+    const rangeError = startChanged ? eventRangeError(next.startsAt, next.endsAt) : null;
+    if (rangeError) throw new BadRequestException(rangeError);
     const changes = [
       next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime() ? "time" : null,
       next.location !== event.location ? "location" : null,

@@ -153,6 +153,16 @@ describe("Dummy-Spieltag", () => {
     expect(mailsTo("eltern@dummy.test")).toHaveLength(0);
   });
 
+  it("Unsinnige Zeiten (Jahr 9999, 1900, über 14 Tage) und kaputtes JSON: 400 mit deutschem Text", async () => {
+    const coach = await login("trainer@dummy.test");
+    await post(coach, `/teams/${ids.u11}/events`, body({ startsAt: "9999-01-05T17:00:00Z", endsAt: "9999-01-05T18:00:00Z" })).expect(400);
+    await post(coach, `/teams/${ids.u11}/events`, body({ startsAt: "1900-01-05T17:00:00Z", endsAt: "1900-01-05T18:00:00Z" })).expect(400);
+    await post(coach, `/teams/${ids.u11}/events`, body({ endsAt: inHours(24 * 20).toISOString() })).expect(400);
+    await (await login("trainer@dummy.test")).patch(`/events/${eventId}`).set("Origin", ORIGIN).send({ startsAt: "9999-01-05T17:00:00Z", endsAt: "9999-01-05T18:00:00Z" }).expect(400);
+    const r = await coach.post(`/teams/${ids.u11}/events`).set("Origin", ORIGIN).set("Content-Type", "application/json").send("{kaputt").expect(400);
+    expect(r.body.details).toEqual(["Kein gültiges JSON"]);
+  });
+
   it("Ende vor Beginn: 400", async () => {
     await (await login("trainer@dummy.test")).patch(`/events/${eventId}`).set("Origin", ORIGIN).send({ endsAt: inHours(1).toISOString() }).expect(400);
   });
