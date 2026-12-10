@@ -89,11 +89,14 @@ export class EventsController {
     });
     return writeWithAudit(this.db, a, "event:create", { teamId, count: rows.length, seriesId }, async (tx) => {
       const created = await tx.insert(s.events).values(rows).returning();
-      const first = created[0]!;
-      // Nachgetragene (bereits beendete) Termine werden ohne Benachrichtigung angelegt.
-      if (first.endsAt < new Date()) return created;
-      const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt, new Date(), a.userId);
-      await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, this.payload(first, team.name, tz, { count: created.length }), { pushEnabled: pushEnabled(this.cfg) });
+      // Nachgetragene (bereits beendete) Termine werden ohne Benachrichtigung angelegt; bei Serien zählt der erste noch bevorstehende Termin.
+      const now = new Date();
+      const future = created.filter((e) => e.endsAt >= now).sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
+      const first = future[0];
+      if (!first) return created;
+      const upcoming = future.length;
+      const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt > now ? first.startsAt : now, now, a.userId);
+      await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, this.payload(first, team.name, tz, { count: upcoming }), { pushEnabled: pushEnabled(this.cfg) });
       return created;
     });
   }

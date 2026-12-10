@@ -21,7 +21,7 @@ export default function NewEvent() {
     if (isNaN(start.getTime()) || isNaN(end.getTime())) { setError("Bitte Beginn und Ende vollständig angeben."); return; }
     if (end <= start) { setError("Das Ende muss nach dem Beginn liegen."); return; }
     // Nachtragen ist erlaubt, aber ein vertipptes Datum soll auffallen: erst warnen, beim zweiten Klick anlegen.
-    if (end < new Date() && !pastOk) { setPastOk(true); setError("Achtung: Der Termin liegt in der Vergangenheit. Die Eltern werden dafür nicht benachrichtigt. Zum Nachtragen noch einmal auf „Trotzdem anlegen“ tippen."); return; }
+    if (end < new Date() && !pastOk) { setPastOk(true); setError("Achtung: Der Termin liegt in der Vergangenheit. Für vergangene Termine werden die Eltern nicht benachrichtigt (bei einer Serie nur für die noch bevorstehenden). Zum Nachtragen noch einmal auf „Trotzdem anlegen“ tippen."); return; }
     try {
       await api(`/teams/${id}/events`, { method: "POST", body: {
         type: f.get("type"), startsAt: start.toISOString(), endsAt: end.toISOString(),

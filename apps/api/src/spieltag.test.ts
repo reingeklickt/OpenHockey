@@ -153,6 +153,15 @@ describe("Dummy-Spieltag", () => {
     expect(mailsTo("eltern@dummy.test")).toHaveLength(0);
   });
 
+  it("Serie mit Start in der Vergangenheit: Benachrichtigung für die bevorstehenden Termine", async () => {
+    const coach = await login("trainer@dummy.test");
+    outbox.length = 0;
+    await post(coach, `/teams/${ids.u11}/events`, body({ startsAt: inHours(-72).toISOString(), endsAt: inHours(-71).toISOString(), weeklyCount: 3 })).expect(201);
+    await worker.runOnce();
+    expect(mailsTo("eltern@dummy.test")).toHaveLength(1);
+    expect(mailsTo("eltern@dummy.test")[0]!.text).toContain("2 neue Termine");
+  });
+
   it("Unsinnige Zeiten (Jahr 9999, 1900, über 14 Tage) und kaputtes JSON: 400 mit deutschem Text", async () => {
     const coach = await login("trainer@dummy.test");
     await post(coach, `/teams/${ids.u11}/events`, body({ startsAt: "9999-01-05T17:00:00Z", endsAt: "9999-01-05T18:00:00Z" })).expect(400);

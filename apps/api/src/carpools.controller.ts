@@ -8,7 +8,7 @@ import { can, carpoolSchema, visiblePlayerIds, type ActorContext, type Resource 
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { loadEventFor } from "./event-access";
-import { parse, requireActor, uuidPipe } from "./http";
+import { invalidInput, isUuid, parse, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
 
 /**
@@ -99,7 +99,7 @@ export class CarpoolsController {
   }
 
   private async riderResource(a: ActorContext, playerId: string, event: { startsAt: Date }, team: { clubId: string; id: string }): Promise<Resource> {
-    if (!/^[0-9a-f-]{36}$/i.test(playerId)) throw new BadRequestException("player ungültig");
+    if (!isUuid(playerId)) throw invalidInput("Ungültige ID");
     const [p] = await this.db.select({ clubId: s.players.clubId }).from(s.players).where(eq(s.players.id, playerId));
     if (!p || p.clubId !== a.clubId) throw new NotFoundException();
     const teamIds = await playerTeamIdsAt(this.db, playerId, event.startsAt);
