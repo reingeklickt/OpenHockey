@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { btnOn, field } from "../lib/ui";
+import { btnOn, field, textLink } from "../lib/ui";
 import { errorText } from "../lib/api";
 
 export default function Login() {
@@ -29,7 +29,7 @@ export default function Login() {
         <input style={field} name="password" type="password" placeholder="Passwort" autoComplete="current-password" required />
         <button style={btnOn} type="submit">Anmelden</button>
         {error && <p role="alert">{error}</p>}
-        <a href="/forgot">Passwort vergessen?</a>
+        <a href="/forgot" style={textLink}>Passwort vergessen?</a>
       </form>
     </main>
   );

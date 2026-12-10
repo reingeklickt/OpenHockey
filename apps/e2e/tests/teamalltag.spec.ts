@@ -103,7 +103,7 @@ test.describe.serial("Teamalltag (M2)", () => {
     await page.goto("/transfers");
     page.once("dialog", (dlg) => dlg.accept());
     await page.getByRole("button", { name: "Genehmigen" }).click();
-    await expect(page.getByText(/Wechsel durchgeführt\. Zurückgesetzt: \d+ Zusagen, \d+ Helferdienste, 1 Mitfahrten/)).toBeVisible();
+    await expect(page.getByText(/Wechsel durchgeführt\. Zurückgesetzt: \d+ Zusagen?, \d+ Helferdienste?, 1 Mitfahrt\./)).toBeVisible();
 
     const mail = await waitForMail(users.parent1, "Teamwechsel", 40_000, "U13 A");
     expect(mail.text).toContain("Ben");

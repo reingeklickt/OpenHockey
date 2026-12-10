@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { api, fmt, STATUS_DE, TYPE_DE, useMe } from "../../lib/api";
-import { btn, btnOn, card, Shell } from "../../lib/ui";
+import { btn, btnOn, card, Shell, textLink } from "../../lib/ui";
 import { NotificationSettings } from "../../lib/PushSettings";
 
 interface Ev {
@@ -27,7 +27,7 @@ export default function Home() {
     <Shell title={me ? `Hallo ${me.user.name}` : "Termine"}>
       {me?.club && <p style={{ marginTop: 0 }}>{me.club.name}</p>}
       {me && me.teams.some((t) => t.canCreateEvents) && (
-        <p>{me.teams.filter((t) => t.canCreateEvents).map((t) => <a key={t.id} href={`/teams/${t.id}/new`} style={{ marginRight: 12 }}>+ Termin {t.name}</a>)}</p>
+        <p>{me.teams.filter((t) => t.canCreateEvents).map((t) => <a key={t.id} href={`/teams/${t.id}/new`} style={{ ...textLink, marginRight: 12 }}>+ Termin {t.name}</a>)}</p>
       )}
       {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
       {events === null ? <p>Lade ...</p> : events.length === 0 ? <p>Keine kommenden Termine.</p> : events.map((ev) => (
@@ -45,7 +45,7 @@ export default function Home() {
               </div>
             </div>
           ))}
-          <p style={{ marginBottom: 0 }}><a href={`/events/${ev.id}`}>Details und Zusagen</a></p>
+          <p style={{ marginBottom: 0 }}><a href={`/events/${ev.id}`} style={textLink}>Details und Zusagen</a></p>
         </section>
       ))}
       {me && <NotificationSettings me={me} />}
