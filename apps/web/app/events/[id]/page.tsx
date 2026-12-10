@@ -18,8 +18,12 @@ export default function EventPage() {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
-    try { setEv(await api<Ev>(`/events/${id}`)); setRs(await api<Rsvps>(`/events/${id}/rsvps`)); }
-    catch (e: any) { setError(e.status === 404 || e.status === 400 ? "Termin nicht gefunden." : e.message); }
+    // Nur die Termin-Abfrage selbst bedeutet bei 400/404 "nicht gefunden" (ungültige ID); andere Fehler zeigen ihren echten Text.
+    let evRes: Ev;
+    try { evRes = await api<Ev>(`/events/${id}`); }
+    catch (e: any) { setError(e.status === 404 || e.status === 400 ? "Termin nicht gefunden." : e.message); return; }
+    try { setEv(evRes); setRs(await api<Rsvps>(`/events/${id}/rsvps`)); }
+    catch (e: any) { setError(e.message); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
 

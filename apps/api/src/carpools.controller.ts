@@ -99,7 +99,7 @@ export class CarpoolsController {
   }
 
   private async riderResource(a: ActorContext, playerId: string, event: { startsAt: Date }, team: { clubId: string; id: string }): Promise<Resource> {
-    if (!/^[0-9a-f-]{36}$/i.test(playerId)) throw new BadRequestException("player ungültig");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(playerId)) throw new BadRequestException("player ungültig");
     const [p] = await this.db.select({ clubId: s.players.clubId }).from(s.players).where(eq(s.players.id, playerId));
     if (!p || p.clubId !== a.clubId) throw new NotFoundException();
     const teamIds = await playerTeamIdsAt(this.db, playerId, event.startsAt);

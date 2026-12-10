@@ -102,7 +102,7 @@ export class HelpersController {
 
     let forPlayerId: string | null = null;
     if (playerParam) {
-      if (!/^[0-9a-f-]{36}$/i.test(playerParam)) throw new BadRequestException("player ungültig");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(playerParam)) throw new BadRequestException("player ungültig");
       const inTeam = (await playerTeamIdsAt(this.db, playerParam, event.startsAt)).includes(team.id);
       if (!inTeam || !(visiblePlayerIds(a, now).has(playerParam) || this.isStaff(a, team.id))) throw new ForbiddenException();
       forPlayerId = playerParam;
@@ -138,7 +138,7 @@ export class HelpersController {
     } else if (!can(a, "helper:signup", this.res(event, team), now) && !can(a, "helper:manage", this.res(event, team), now)) {
       throw new ForbiddenException();
     }
-    if (!/^[0-9a-f-]{36}$/i.test(target)) throw new BadRequestException("user ungültig");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target)) throw new BadRequestException("user ungültig");
     await writeWithAudit(this.db, a, "helper:signup", { taskId, eventId: event.id, userId: target, op: "unsignup" }, async (tx) => {
       await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.taskId, task.id), eq(s.helperSignups.userId, target)));
     });
