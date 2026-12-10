@@ -1,6 +1,6 @@
 import {
   BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException,
-  Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards,
+  Param, Patch, Post, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
@@ -13,7 +13,7 @@ import {
   enqueueEventNotifications, eventRecipients, playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { parse, requireActor } from "./http";
+import { parse, requireActor, uuidPipe, invalidInput } from "./http";
 import { pushEnabled, type Config } from "./config";
 import { CONFIG, DB } from "./tokens";
 
@@ -53,7 +53,7 @@ export class EventsController {
   }
 
   @Get("teams/:id/events")
-  async teamEvents(@Param("id", new ParseUUIDPipe()) teamId: string, @Req() req: any) {
+  async teamEvents(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
     const a = requireActor(req);
     const team = await this.loadTeam(teamId, a);
     if (!can(a, "event:view", { type: "event", clubId: team.clubId, teamId }, new Date())) throw new NotFoundException();
@@ -61,7 +61,7 @@ export class EventsController {
   }
 
   @Get("events/:id")
-  async one(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+  async one(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await this.loadEvent(id, a);
     const now = new Date();
@@ -70,7 +70,7 @@ export class EventsController {
   }
 
   @Post("teams/:id/events")
-  async create(@Param("id", new ParseUUIDPipe()) teamId: string, @Body() body: unknown, @Req() req: any) {
+  async create(@Param("id", uuidPipe()) teamId: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const team = await this.loadTeam(teamId, a);
     const res: Resource = { type: "event", clubId: team.clubId, teamId };
@@ -99,7 +99,7 @@ export class EventsController {
   }
 
   @Patch("events/:id")
-  async update(@Param("id", new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+  async update(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await this.loadEvent(id, a);
     if (!can(a, "event:update", { type: "event", clubId: team.clubId, teamId: team.id }, new Date())) throw new ForbiddenException();
@@ -112,10 +112,10 @@ export class EventsController {
       location: input.location ?? event.location,
       note: input.note === undefined ? event.note : input.note,
     };
-    if (next.endsAt <= next.startsAt) throw new BadRequestException("Ende muss nach dem Beginn liegen");
+    if (next.endsAt <= next.startsAt) throw invalidInput("Ende muss nach dem Beginn liegen");
     const startChanged = next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime();
     const rangeError = startChanged ? eventRangeError(next.startsAt, next.endsAt) : null;
-    if (rangeError) throw new BadRequestException(rangeError);
+    if (rangeError) throw invalidInput(rangeError);
     const changes = [
       next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime() ? "time" : null,
       next.location !== event.location ? "location" : null,
@@ -133,7 +133,7 @@ export class EventsController {
   }
 
   @Post("events/:id/cancel")
-  async cancel(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+  async cancel(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await this.loadEvent(id, a);
     if (!can(a, "event:update", { type: "event", clubId: team.clubId, teamId: team.id }, new Date())) throw new ForbiddenException();
@@ -151,8 +151,8 @@ export class EventsController {
 
   @Put("events/:id/rsvp")
   async answer(
-    @Param("id", new ParseUUIDPipe()) id: string,
-    @Query("player", new ParseUUIDPipe()) playerId: string,
+    @Param("id", uuidPipe()) id: string,
+    @Query("player", uuidPipe()) playerId: string,
     @Body() body: unknown,
     @Req() req: any,
   ) {
@@ -175,7 +175,7 @@ export class EventsController {
   }
 
   @Get("events/:id/rsvps")
-  async rsvps(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+  async rsvps(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await this.loadEvent(id, a);
     const now = new Date();

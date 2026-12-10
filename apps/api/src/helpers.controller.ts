@@ -1,6 +1,6 @@
 import {
   BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException,
-  Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards,
+  Param, Post, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -8,7 +8,7 @@ import { can, helperTaskSchema, visiblePlayerIds, type ActorContext, type Resour
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { loadEventFor } from "./event-access";
-import { parse, requireActor } from "./http";
+import { parse, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
 
 /** Helferdienste pro Termin (Zeitnahme, Strafbank, Kabine, Catering ...). */
@@ -36,7 +36,7 @@ export class HelpersController {
   }
 
   @Get("events/:id/helpers")
-  async list(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+  async list(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await loadEventFor(this.db, id, a);
     const now = new Date();
@@ -63,7 +63,7 @@ export class HelpersController {
   }
 
   @Post("events/:id/helpers")
-  async create(@Param("id", new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+  async create(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await loadEventFor(this.db, id, a);
     if (!can(a, "helper:manage", this.res(event, team), new Date())) throw new ForbiddenException();
@@ -76,7 +76,7 @@ export class HelpersController {
   }
 
   @Delete("helpers/:taskId")
-  async remove(@Param("taskId", new ParseUUIDPipe()) taskId: string, @Req() req: any) {
+  async remove(@Param("taskId", uuidPipe()) taskId: string, @Req() req: any) {
     const a = requireActor(req);
     const { task, event, team } = await this.loadTask(taskId, a);
     if (!can(a, "helper:manage", this.res(event, team), new Date())) throw new ForbiddenException();
@@ -89,7 +89,7 @@ export class HelpersController {
   /** Eintragen. Eltern geben das Kind an (`player`), für das sie den Dienst übernehmen; Trainerstab darf ohne. */
   @Put("helpers/:taskId/signup")
   async signup(
-    @Param("taskId", new ParseUUIDPipe()) taskId: string,
+    @Param("taskId", uuidPipe()) taskId: string,
     @Query("player") playerParam: string | undefined,
     @Req() req: any,
   ) {
@@ -125,7 +125,7 @@ export class HelpersController {
   /** Austragen: man selbst, Trainerstab auch andere (`user`). Freie Plätze sieht sofort jeder im Helferplan. */
   @Delete("helpers/:taskId/signup")
   async unsignup(
-    @Param("taskId", new ParseUUIDPipe()) taskId: string,
+    @Param("taskId", uuidPipe()) taskId: string,
     @Query("user") userParam: string | undefined,
     @Req() req: any,
   ) {

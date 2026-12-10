@@ -163,6 +163,19 @@ describe("Dummy-Spieltag", () => {
     expect(r.body.details).toEqual(["Kein gültiges JSON"]);
   });
 
+  it("Serie darf die 3-Jahres-Grenze nicht überschreiten, Fehlerformat und ungültige IDs sind deutsch und einheitlich", async () => {
+    const coach = await login("trainer@dummy.test");
+    const start = new Date(); start.setFullYear(start.getFullYear() + 3); start.setDate(start.getDate() - 7);
+    const end = new Date(start.getTime() + 3600_000);
+    const mk = (weeklyCount: number) => body({ startsAt: start.toISOString(), endsAt: end.toISOString(), weeklyCount });
+    const bad = await post(coach, `/teams/${ids.u11}/events`, mk(5)).expect(400);
+    expect(bad.body.details[0]).toContain("letzte Termin der Serie");
+    const patch = await coach.patch(`/events/${eventId}`).set("Origin", ORIGIN).send({ startsAt: "9999-01-05T17:00:00Z", endsAt: "9999-01-05T18:00:00Z" }).expect(400);
+    expect(patch.body.details).toHaveLength(1);
+    const id = await coach.get("/events/abc").expect(400);
+    expect(id.body).toMatchObject({ message: "Bitte Eingaben prüfen.", details: ["Ungültige ID"] });
+  });
+
   it("Ende vor Beginn: 400", async () => {
     await (await login("trainer@dummy.test")).patch(`/events/${eventId}`).set("Origin", ORIGIN).send({ endsAt: inHours(1).toISOString() }).expect(400);
   });
