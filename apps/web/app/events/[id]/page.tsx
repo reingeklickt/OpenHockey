@@ -3,7 +3,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
 import { api, fmt, STATUS_DE, TYPE_DE, useMe } from "../../../lib/api";
-import { btn, card, field, Shell } from "../../../lib/ui";
+import { btn, btnOn, card, field, Shell } from "../../../lib/ui";
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
 
 interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string; canEdit: boolean }
@@ -28,6 +28,7 @@ export default function EventPage() {
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    if (localToUtc(String(f.get("end")), tz) <= localToUtc(String(f.get("start")), tz)) { setError("Das Ende muss nach dem Beginn liegen."); return; }
     await act(async () => {
       await api(`/events/${id}`, { method: "PATCH", body: {
         startsAt: localToUtc(String(f.get("start")), tz).toISOString(), endsAt: localToUtc(String(f.get("end")), tz).toISOString(),
@@ -63,11 +64,11 @@ export default function EventPage() {
       <p>Ja {rs.counts.yes} · Vielleicht {rs.counts.maybe} · Nein {rs.counts.no} · Offen {rs.counts.open}</p>
       {rs.players.length > 0 && (
         <ul style={{ paddingLeft: 18 }}>
-          {rs.players.map((p) => <li key={p.playerId}>{p.firstName}{named ? ` ${p.lastName}` : ""}: {STATUS_DE[p.status]}
+          {rs.players.map((p) => <li key={p.playerId} style={{ marginBottom: 8 }}>{p.firstName}{named ? ` ${p.lastName}` : ""}: <b>{STATUS_DE[p.status]}</b>
             {(named || me?.children.includes(p.playerId)) && <AvailabilityControl playerId={p.playerId} until={p.unavailableUntil ?? null} onChange={load} />}
             {named && ev.canEdit && ev.status !== "cancelled" && (
-              <span style={{ marginLeft: 8 }}>{(["yes", "maybe", "no"] as const).map((s) => (
-                <button key={s} style={btn} onClick={() => act(() => api(`/events/${id}/rsvp?player=${p.playerId}`, { method: "PUT", body: { status: s } }))}>{{ yes: "Ja", maybe: "Vielleicht", no: "Nein" }[s]}</button>
+              <span role="group" aria-label={`Zusage für ${p.firstName}`} style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>{(["yes", "maybe", "no"] as const).map((s) => (
+                <button key={s} aria-pressed={p.status === s} style={p.status === s ? btnOn : btn} onClick={() => act(() => api(`/events/${id}/rsvp?player=${p.playerId}`, { method: "PUT", body: { status: s } }))}>{{ yes: "Ja", maybe: "Vielleicht", no: "Nein" }[s]}</button>
               ))}</span>
             )}</li>)}
         </ul>

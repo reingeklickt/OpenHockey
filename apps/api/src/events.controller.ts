@@ -77,6 +77,7 @@ export class EventsController {
     if (!can(a, "event:view", res, new Date())) throw new NotFoundException();
     if (!can(a, "event:create", res, new Date())) throw new ForbiddenException();
     const input = parse(createEventSchema, body);
+    if (input.endsAt < new Date()) throw new BadRequestException("Der Termin liegt in der Vergangenheit");
     const tz = await this.timezone(a.clubId);
     const seriesId = input.weeklyCount > 1 ? randomUUID() : null;
     const duration = input.endsAt.getTime() - input.startsAt.getTime();

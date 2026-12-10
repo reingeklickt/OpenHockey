@@ -15,6 +15,10 @@ export default function NewEvent() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const tz = me?.club?.timezone ?? "Europe/Berlin";
+    const start = localToUtc(String(f.get("start")), tz);
+    const end = localToUtc(String(f.get("end")), tz);
+    if (end <= start) { setError("Das Ende muss nach dem Beginn liegen."); return; }
+    if (end < new Date()) { setError("Der Termin liegt in der Vergangenheit. Bitte ein künftiges Datum wählen."); return; }
     try {
       await api(`/teams/${id}/events`, { method: "POST", body: {
         type: f.get("type"), startsAt: localToUtc(String(f.get("start")), tz).toISOString(), endsAt: localToUtc(String(f.get("end")), tz).toISOString(),
