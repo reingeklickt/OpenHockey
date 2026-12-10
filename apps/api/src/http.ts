@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, ParseUUIDPipe } from "@nestjs/common";
 import type { ZodTypeAny, z } from "zod";
 import type { ActorContext } from "@openhockey/shared";
 
@@ -20,3 +20,11 @@ export function pgCode(e: unknown): string | undefined {
   const err = e as { code?: string; cause?: { code?: string } };
   return err?.code ?? err?.cause?.code;
 }
+
+/** Einheitliches Fehlerformat für fachliche 400er (wie bei Zod-Fehlern). */
+export function invalidInput(message: string): BadRequestException {
+  return new BadRequestException({ message: "Bitte Eingaben prüfen.", details: [message] });
+}
+
+/** UUID-Prüfung für Pfad- und Query-Parameter mit deutscher Fehlermeldung. */
+export const uuidPipe = () => new ParseUUIDPipe({ exceptionFactory: () => new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Ungültige ID"] }) });

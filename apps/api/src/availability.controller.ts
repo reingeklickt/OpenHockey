@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, ParseUUIDPipe, Put, Req, UseGuards,
+  BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Put, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, gte, isNull, lte, or } from "drizzle-orm";
@@ -7,7 +7,7 @@ import { availabilitySchema, can, localDate, type ActorContext, type Resource } 
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
-import { parse, requireActor } from "./http";
+import { parse, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
 
 /**
@@ -28,7 +28,7 @@ export class AvailabilityController {
   }
 
   @Get("players/:id/availability")
-  async get(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+  async get(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const res = await this.playerResource(id, a);
     if (!can(a, "availability:view", res, new Date())) throw new NotFoundException();
@@ -39,7 +39,7 @@ export class AvailabilityController {
   }
 
   @Put("players/:id/availability")
-  async set(@Param("id", new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+  async set(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const { until } = parse(availabilitySchema, body);
     const res = await this.playerResource(id, a);
@@ -61,7 +61,7 @@ export class AvailabilityController {
   }
 
   @Delete("players/:id/availability")
-  async clear(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+  async clear(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const res = await this.playerResource(id, a);
     const now = new Date();
@@ -76,7 +76,7 @@ export class AvailabilityController {
 
   /** Wer im Team aktuell ausfällt. Je Spieler gilt dieselbe Sichtregel wie bei GET /players/:id/availability. */
   @Get("teams/:id/availability")
-  async team(@Param("id", new ParseUUIDPipe()) teamId: string, @Req() req: any) {
+  async team(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
     const a = requireActor(req);
     const [team] = await this.db.select().from(s.teams).where(eq(s.teams.id, teamId));
     if (!team || team.clubId !== a.clubId) throw new NotFoundException();

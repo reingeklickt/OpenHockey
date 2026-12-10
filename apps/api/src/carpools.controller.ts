@@ -1,6 +1,6 @@
 import {
   BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException,
-  Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards,
+  Param, Post, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -8,7 +8,7 @@ import { can, carpoolSchema, visiblePlayerIds, type ActorContext, type Resource 
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { loadEventFor } from "./event-access";
-import { parse, requireActor } from "./http";
+import { parse, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
 
 /**
@@ -35,7 +35,7 @@ export class CarpoolsController {
   }
 
   @Get("events/:id/carpools")
-  async list(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+  async list(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await loadEventFor(this.db, id, a);
     const now = new Date();
@@ -65,7 +65,7 @@ export class CarpoolsController {
   }
 
   @Post("events/:id/carpools")
-  async offer(@Param("id", new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+  async offer(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await loadEventFor(this.db, id, a);
     if (!can(a, "carpool:offer", this.eventRes(event, team), new Date())) throw new ForbiddenException();
@@ -82,7 +82,7 @@ export class CarpoolsController {
   }
 
   @Delete("carpools/:id")
-  async remove(@Param("id", new ParseUUIDPipe()) id: string, @Req() req: any) {
+  async remove(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const { pool, event, team } = await this.loadCarpool(id, a);
     const now = new Date();
@@ -107,7 +107,7 @@ export class CarpoolsController {
   }
 
   @Put("carpools/:id/riders")
-  async join(@Param("id", new ParseUUIDPipe()) id: string, @Query("player") playerId: string, @Req() req: any) {
+  async join(@Param("id", uuidPipe()) id: string, @Query("player") playerId: string, @Req() req: any) {
     const a = requireActor(req);
     const { pool, event, team } = await this.loadCarpool(id, a);
     const res = await this.riderResource(a, playerId, event, team);
@@ -129,7 +129,7 @@ export class CarpoolsController {
   }
 
   @Delete("carpools/:id/riders")
-  async leave(@Param("id", new ParseUUIDPipe()) id: string, @Query("player") playerId: string, @Req() req: any) {
+  async leave(@Param("id", uuidPipe()) id: string, @Query("player") playerId: string, @Req() req: any) {
     const a = requireActor(req);
     const { pool, event, team } = await this.loadCarpool(id, a);
     const res = await this.riderResource(a, playerId, event, team);

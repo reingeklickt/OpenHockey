@@ -1,6 +1,6 @@
 import {
   BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException,
-  Param, ParseUUIDPipe, Post, Req, UseGuards,
+  Param, Post, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gte, inArray, isNull, gt, lte, or, sql } from "drizzle-orm";
@@ -8,7 +8,7 @@ import { can, transferDecisionSchema, transferRequestSchema, type ActorContext }
 import { enqueueEventNotifications, playerRecipients, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
-import { parse, pgCode, requireActor } from "./http";
+import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { pushEnabled, type Config } from "./config";
 import { CONFIG, DB } from "./tokens";
 
@@ -110,7 +110,7 @@ export class TransfersController {
   }
 
   @Post("transfer-requests/:id/decide")
-  async decide(@Param("id", new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+  async decide(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const input = parse(transferDecisionSchema, body);
     const now = new Date();

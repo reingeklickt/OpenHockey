@@ -6,11 +6,13 @@ export const eventTypeSchema = z.enum(["training", "game", "tournament"]);
 export const rsvpStatusSchema = z.enum(["yes", "no", "maybe"]);
 
 /** Grenzen für sinnvolle Termine: nicht vor 2020, höchstens 3 Jahre voraus, höchstens 14 Tage lang. */
-export function eventRangeError(startsAt: Date, endsAt: Date, now = new Date()): string | null {
+export function eventRangeError(startsAt: Date, endsAt: Date, now = new Date(), weeklyCount = 1): string | null {
   const latest = new Date(now);
   latest.setFullYear(latest.getFullYear() + 3);
   if (startsAt < new Date("2020-01-01T00:00:00Z") || startsAt > latest) return "Beginn muss zwischen 2020 und drei Jahren in der Zukunft liegen";
   if (endsAt.getTime() - startsAt.getTime() > 14 * 24 * 3600 * 1000) return "Ein Termin darf höchstens 14 Tage dauern";
+  // Bei Serien zählt der letzte Termin (7 Tage Abstand, Sommerzeit-Abweichung von einer Stunde bleibt unerheblich).
+  if (startsAt.getTime() + 7 * 24 * 3600 * 1000 * (weeklyCount - 1) > latest.getTime()) return "Der letzte Termin der Serie darf höchstens drei Jahre in der Zukunft liegen";
   return null;
 }
 
@@ -26,7 +28,7 @@ export const createEventSchema = z
   })
   .refine((v) => v.endsAt > v.startsAt, { message: "Ende muss nach dem Beginn liegen", path: ["endsAt"] })
   .superRefine((v, ctx) => {
-    const m = v.endsAt > v.startsAt ? eventRangeError(v.startsAt, v.endsAt) : null;
+    const m = v.endsAt > v.startsAt ? eventRangeError(v.startsAt, v.endsAt, new Date(), v.weeklyCount) : null;
     if (m) ctx.addIssue({ code: "custom", message: m, path: ["startsAt"] });
   });
 export type CreateEventInput = z.infer<typeof createEventSchema>;
