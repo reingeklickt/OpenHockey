@@ -9,6 +9,7 @@ export default function NewEvent() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const [error, setError] = useState("");
+  const [pastOk, setPastOk] = useState(false);
   const team = me?.teams.find((t) => t.id === id);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -17,11 +18,13 @@ export default function NewEvent() {
     const tz = me?.club?.timezone ?? "Europe/Berlin";
     const start = localToUtc(String(f.get("start")), tz);
     const end = localToUtc(String(f.get("end")), tz);
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) { setError("Bitte Beginn und Ende vollständig angeben."); return; }
     if (end <= start) { setError("Das Ende muss nach dem Beginn liegen."); return; }
-    if (end < new Date()) { setError("Der Termin liegt in der Vergangenheit. Bitte ein künftiges Datum wählen."); return; }
+    // Nachtragen ist erlaubt, aber ein vertipptes Datum soll auffallen: erst warnen, beim zweiten Klick anlegen.
+    if (end < new Date() && !pastOk) { setPastOk(true); setError("Achtung: Der Termin liegt in der Vergangenheit. Die Eltern werden dafür nicht benachrichtigt. Zum Nachtragen noch einmal auf „Trotzdem anlegen“ tippen."); return; }
     try {
       await api(`/teams/${id}/events`, { method: "POST", body: {
-        type: f.get("type"), startsAt: localToUtc(String(f.get("start")), tz).toISOString(), endsAt: localToUtc(String(f.get("end")), tz).toISOString(),
+        type: f.get("type"), startsAt: start.toISOString(), endsAt: end.toISOString(),
         location: f.get("location"), note: String(f.get("note")) || undefined, weeklyCount: Number(f.get("weekly")) || 1,
       } });
       window.location.href = "/me";
@@ -31,14 +34,14 @@ export default function NewEvent() {
   if (me && !team?.canCreateEvents) return <Shell title="Neuer Termin"><p role="alert">Termine anlegen dürfen nur Trainer und Teamverantwortliche dieses Teams.</p></Shell>;
   return (
     <Shell title={`Neuer Termin${team ? ` ${team.name}` : ""}`}>
-      <form onSubmit={submit} style={{ display: "grid", gap: 10 }}>
+      <form onSubmit={submit} onChange={() => { if (pastOk) { setPastOk(false); setError(""); } }} style={{ display: "grid", gap: 10 }}>
         <label>Art <select style={field} name="type"><option value="game">Spiel</option><option value="training">Training</option><option value="tournament">Turnier</option></select></label>
         <label>Beginn <input style={field} name="start" type="datetime-local" required /></label>
         <label>Ende <input style={field} name="end" type="datetime-local" required /></label>
         <label>Ort <input style={field} name="location" required /></label>
         <label>Hinweis (optional) <input style={field} name="note" /></label>
         <label>Wöchentlich wiederholen: Anzahl Termine insgesamt <input style={field} name="weekly" type="number" min={1} max={52} defaultValue={1} /></label>
-        <button style={btn} type="submit">Anlegen und Eltern benachrichtigen</button>
+        <button style={btn} type="submit">{pastOk ? "Trotzdem anlegen" : "Anlegen und Eltern benachrichtigen"}</button>
         {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
       </form>
     </Shell>

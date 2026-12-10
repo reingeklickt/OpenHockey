@@ -77,7 +77,6 @@ export class EventsController {
     if (!can(a, "event:view", res, new Date())) throw new NotFoundException();
     if (!can(a, "event:create", res, new Date())) throw new ForbiddenException();
     const input = parse(createEventSchema, body);
-    if (input.endsAt < new Date()) throw new BadRequestException("Der Termin liegt in der Vergangenheit");
     const tz = await this.timezone(a.clubId);
     const seriesId = input.weeklyCount > 1 ? randomUUID() : null;
     const duration = input.endsAt.getTime() - input.startsAt.getTime();
@@ -91,6 +90,8 @@ export class EventsController {
     return writeWithAudit(this.db, a, "event:create", { teamId, count: rows.length, seriesId }, async (tx) => {
       const created = await tx.insert(s.events).values(rows).returning();
       const first = created[0]!;
+      // Nachgetragene (bereits beendete) Termine werden ohne Benachrichtigung angelegt.
+      if (first.endsAt < new Date()) return created;
       const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt, new Date(), a.userId);
       await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, this.payload(first, team.name, tz, { count: created.length }), { pushEnabled: pushEnabled(this.cfg) });
       return created;

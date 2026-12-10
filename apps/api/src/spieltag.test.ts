@@ -145,9 +145,12 @@ describe("Dummy-Spieltag", () => {
     expect(mailsTo("eltern@dummy.test")[0]!.text).toMatch(/Halle Nord \(vorher Dummy-Eishalle\)/);
   });
 
-  it("Termin in der Vergangenheit anlegen: 400", async () => {
+  it("Termin in der Vergangenheit nachtragen: 201, ohne Benachrichtigung", async () => {
     const coach = await login("trainer@dummy.test");
-    await post(coach, `/teams/${ids.u11}/events`, body({ startsAt: inHours(-5).toISOString(), endsAt: inHours(-3).toISOString() })).expect(400);
+    outbox.length = 0;
+    await post(coach, `/teams/${ids.u11}/events`, body({ startsAt: inHours(-5).toISOString(), endsAt: inHours(-3).toISOString() })).expect(201);
+    await worker.runOnce();
+    expect(mailsTo("eltern@dummy.test")).toHaveLength(0);
   });
 
   it("Ende vor Beginn: 400", async () => {

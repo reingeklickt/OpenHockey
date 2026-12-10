@@ -28,10 +28,13 @@ export default function EventPage() {
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    if (localToUtc(String(f.get("end")), tz) <= localToUtc(String(f.get("start")), tz)) { setError("Das Ende muss nach dem Beginn liegen."); return; }
+    const start = localToUtc(String(f.get("start")), tz);
+    const end = localToUtc(String(f.get("end")), tz);
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) { setError("Bitte Beginn und Ende vollständig angeben."); return; }
+    if (end <= start) { setError("Das Ende muss nach dem Beginn liegen."); return; }
     await act(async () => {
       await api(`/events/${id}`, { method: "PATCH", body: {
-        startsAt: localToUtc(String(f.get("start")), tz).toISOString(), endsAt: localToUtc(String(f.get("end")), tz).toISOString(),
+        startsAt: start.toISOString(), endsAt: end.toISOString(),
         location: f.get("location"), note: String(f.get("note")) || null,
       } });
       setEditing(false);

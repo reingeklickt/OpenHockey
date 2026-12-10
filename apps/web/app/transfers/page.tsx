@@ -50,7 +50,7 @@ export default function Transfers() {
           {list.canDecide && r.status === "requested" && (
             <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
               {r.requestedBy !== me?.user.id && <button style={btn} onClick={() => confirm(`Wechsel von ${r.playerName} genehmigen? Zusagen, Helferdienste und Mitfahrten für künftige Termine von ${r.fromTeamName} werden zurückgesetzt, die Eltern bekommen eine Mail.`) &&
-                act(async () => { const res = await api<{ freed?: { rsvps: number; helpers: number; rides: number } }>(`/transfer-requests/${r.id}/decide`, { method: "POST", body: { approve: true } }); if (res.freed) setInfo(`Wechsel durchgeführt. Zurückgesetzt: ${res.freed.rsvps} Zusagen, ${res.freed.helpers} Helferdienste, ${res.freed.rides} Mitfahrten.`); })}>Genehmigen</button>}
+                act(async () => { const res = await api<{ freed?: { rsvps: number; helpers: number; rides: number } }>(`/transfer-requests/${r.id}/decide`, { method: "POST", body: { approve: true } }); if (res.freed) setInfo(`Wechsel durchgeführt. Zurückgesetzt: ${res.freed.rsvps} ${res.freed.rsvps === 1 ? "Zusage" : "Zusagen"}, ${res.freed.helpers} ${res.freed.helpers === 1 ? "Helferdienst" : "Helferdienste"}, ${res.freed.rides} ${res.freed.rides === 1 ? "Mitfahrt" : "Mitfahrten"}.`); })}>Genehmigen</button>}
               <button style={btn} onClick={() => act(() => api(`/transfer-requests/${r.id}/decide`, { method: "POST", body: { approve: false } }))}>Ablehnen</button>
             </div>
           )}

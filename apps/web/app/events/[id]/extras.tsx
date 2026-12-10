@@ -139,8 +139,8 @@ export function AvailabilityControl({ playerId, until, onChange }: { playerId: s
         ? <button style={btn} onClick={() => run(() => api(`/players/${playerId}/availability`, { method: "DELETE" }))}>Wieder verfügbar</button>
         : !open && <button style={btn} onClick={() => setOpen(true)}>Ausfall melden</button>}
       {open && (
-        <form style={{ display: "inline-flex", gap: 6, alignItems: "center" }} onSubmit={(e) => { e.preventDefault(); const d = String(new FormData(e.currentTarget).get("until")); run(() => api(`/players/${playerId}/availability`, { method: "PUT", body: { until: d } })); }}>
-          <label>nicht verfügbar bis ca. <input name="until" type="date" required style={{ minHeight: 44, fontSize: 16 }} /></label>
+        <form style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginTop: 6, maxWidth: "100%" }} onSubmit={(e) => { e.preventDefault(); const d = String(new FormData(e.currentTarget).get("until")); run(() => api(`/players/${playerId}/availability`, { method: "PUT", body: { until: d } })); }}>
+          <label style={{ flex: "1 1 100%" }}>nicht verfügbar bis ca. <input name="until" type="date" required style={{ minHeight: 44, fontSize: 16 }} /></label>
           <button style={btn} type="submit">Speichern</button>
           <button style={btn} type="button" onClick={() => setOpen(false)}>Abbrechen</button>
         </form>
