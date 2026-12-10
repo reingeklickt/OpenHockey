@@ -1,9 +1,18 @@
 "use client";
-import { btnOn, field } from "../../lib/ui";
-import { useState } from "react";
+import { btnOn, field, navLink } from "../../lib/ui";
+import { useEffect, useState } from "react";
 
 export default function Reset() {
   const [msg, setMsg] = useState("");
+  const [dead, setDead] = useState(false);
+
+  // Better Auth leitet bei benutztem oder abgelaufenem Link mit ?error=INVALID_TOKEN hierher zurück.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("error")) {
+      setDead(true);
+      setMsg("Der Link ist abgelaufen, ungültig oder wurde schon benutzt. Fordere über „Passwort vergessen“ einen neuen an.");
+    }
+  }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,11 +38,12 @@ export default function Reset() {
   return (
     <main>
       <h1>Neues Passwort</h1>
+      {dead ? <><p role="alert">{msg}</p><p><a href="/forgot" style={navLink}>Neuen Link anfordern</a></p></> : (
       <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
         <input style={field} name="password" type="password" minLength={10} placeholder="Neues Passwort" required />
         <button style={btnOn} type="submit">Speichern</button>
         {msg && <p role="alert">{msg}</p>}
-      </form>
+      </form>)}
     </main>
   );
 }
