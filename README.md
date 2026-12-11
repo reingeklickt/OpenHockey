@@ -2,14 +2,16 @@
 
 Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Verwaltung und Spielberichte in einem System. Gedacht als offene, selbst hostbare Lösung für Vereine jeder Größe, damit sie nicht mehrere getrennte Programme brauchen.
 
-**Status:** Alpha (v0.1.0), siehe [CHANGELOG](CHANGELOG.md). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel) wird geplant und aufgebaut, zuerst mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein steht eine Datenschutzprüfung.
+**Status:** Alpha, Version 0.1.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) ist umgesetzt und läuft mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein steht eine Datenschutzprüfung.
 
 ## Konzept
 
 - [Design-Dokument V1](docs/V1-Design-Dokument.md)
 - [Architektur-Konzept V1](docs/V1-Architektur-Konzept.md)
+- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
+- [E2E-Tests](docs/E2E-Tests.md)
 
-Geplanter Stack: Next.js (PWA), NestJS, PostgreSQL, Drizzle, Docker Compose, REST mit OpenAPI.
+Stack: Next.js (PWA), NestJS, PostgreSQL, Drizzle, Docker Compose, REST mit OpenAPI.
 
 ## Lizenz
 
@@ -22,8 +24,6 @@ Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Es gilt der [Verhaltenskodex](CODE_OF_
 ## Unterstützen
 
 OpenHockey wird in der Freizeit entwickelt. Wenn es euch hilft, freue ich mich über eine Spende über [GitHub Sponsors](https://github.com/sponsors/reingeklickt). Spenden sind freiwillig und mit keinem Anspruch auf Funktionen verbunden.
-Open-Source-Plattform für Eishockey-Vereine. Konzept: `docs/`. Pläne: `docs/M0-Plan.md`, `docs/M1-Plan.md`.
-
 ## Entwickeln
 Voraussetzungen: Node 22, pnpm, PostgreSQL 16 (oder Docker).
 
