@@ -205,6 +205,11 @@ export class ClubDataController {
     const parents = await this.db.select({ playerId: s.parentPlayerLinks.playerId, n: count() }).from(s.parentPlayerLinks)
       .where(and(inArray(s.parentPlayerLinks.playerId, ids), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))))
       .groupBy(s.parentPlayerLinks.playerId);
+    // Löschanträge (ohne Wiederholungen). Anonymisierte Spieler stehen nicht in der Liste, ein Antrag hier ist also noch offen.
+    const erasure = await this.db.select({ playerId: sql<string>`${s.auditLog.subject}->>'playerId'`, at: sql<Date>`min(${s.auditLog.at})` }).from(s.auditLog)
+      .where(and(eq(s.auditLog.clubId, a.clubId), eq(s.auditLog.action, "privacy:request"), sql`not (${s.auditLog.subject} ? 'repeat')`,
+        inArray(sql`${s.auditLog.subject}->>'playerId'`, ids)))
+      .groupBy(sql`${s.auditLog.subject}->>'playerId'`);
     const [settings] = await this.db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
     const consentRequired = !!settings?.consentText;
     const consented = consentRequired
@@ -219,6 +224,7 @@ export class ClubDataController {
         memberships: ms.filter((m) => m.playerId === p.id).map(({ teamId, validFrom, validTo }) => ({ teamId, validFrom, validTo, current: validFrom <= now })),
         parentCount: parents.find((x) => x.playerId === p.id)?.n ?? 0,
         consent: consentRequired ? consented.has(p.id) : null,
+        erasureRequestedAt: erasure.find((x) => x.playerId === p.id)?.at ?? null,
       })),
     };
   }

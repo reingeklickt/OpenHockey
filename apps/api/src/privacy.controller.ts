@@ -5,7 +5,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { accountDeleteSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
@@ -211,6 +211,20 @@ export class PrivacyController {
       const clubs = [...new Set((req.clubs as string[] | undefined) ?? [])];
       const futureEvents = tx.select({ id: s.events.id }).from(s.events).where(gte(s.events.startsAt, now));
       await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.userId, uid), inArray(s.helperSignups.taskId, tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, futureEvents)))));
+      // Künftige Fahrten der Person entfallen. Die Eltern der Mitfahrer erfahren das per Mail (der Fahrer selbst darf eine Fahrt
+      // mit Mitfahrern gar nicht löschen, genau damit niemand ohne Fahrt dasteht).
+      const riders = await tx.select({ playerId: s.carpoolRiders.playerId, firstName: s.players.firstName, playerUserId: s.players.userId,
+        clubId: s.teams.clubId, teamName: s.teams.name, startsAt: s.events.startsAt, departurePlace: s.carpools.departurePlace, departsAt: s.carpools.departsAt, timezone: s.clubs.timezone })
+        .from(s.carpoolRiders).innerJoin(s.carpools, eq(s.carpools.id, s.carpoolRiders.carpoolId)).innerJoin(s.events, eq(s.events.id, s.carpools.eventId))
+        .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).innerJoin(s.clubs, eq(s.clubs.id, s.teams.clubId)).innerJoin(s.players, eq(s.players.id, s.carpoolRiders.playerId))
+        .where(and(eq(s.carpools.driverUserId, uid), inArray(s.carpools.eventId, futureEvents), ne(s.events.status, "cancelled")));
+      for (const r of riders) {
+        const parents = await tx.select({ id: s.parentPlayerLinks.parentUserId }).from(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, r.playerId),
+          lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+        const to = [...parents.map((x) => x.id), ...(r.playerUserId ? [r.playerUserId] : [])].filter((id) => id !== uid);
+        await enqueueSystemMail(tx, r.clubId, to, "carpool_cancelled", { playerName: r.firstName, teamName: r.teamName, startsAt: r.startsAt.toISOString(),
+          departurePlace: r.departurePlace, departsAt: r.departsAt.toISOString(), timezone: r.timezone });
+      }
       await tx.delete(s.carpools).where(and(eq(s.carpools.driverUserId, uid), inArray(s.carpools.eventId, futureEvents)));
       await tx.delete(s.clubRoles).where(eq(s.clubRoles.userId, uid));
       await tx.delete(s.staffAssignments).where(eq(s.staffAssignments.userId, uid));

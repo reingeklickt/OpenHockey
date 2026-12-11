@@ -5,7 +5,7 @@ import { btn, card, field, Shell } from "../../lib/ui";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Team { id: string; seasonId: string; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: { userId: string; name: string; role: string }[] }
-interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null }
+interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null }
 interface Preview { hash: string; ok: boolean; errors: { line: number; message: string }[]; counts: { new: number; exists: number; invites: number }; rows: { line: number; firstName: string; lastName: string; team: string; status: string }[] }
 
 const ROLE_DE: Record<string, string> = { head_coach: "Cheftrainer", assistant_coach: "Co-Trainer", team_manager: "Teamverantwortlich" };
@@ -121,6 +121,7 @@ export default function Stammdaten() {
         <div key={p.id} style={card}>
           <b>{p.firstName} {p.lastName}</b> · {deDate(p.birthDate)} · {p.parentCount} {p.parentCount === 1 ? "Elternteil" : "Eltern"}
           {p.consent !== null && <span> · Einwilligung {p.consent ? "✓" : "✗"}</span>}
+          {p.erasureRequestedAt && <div style={{ color: "#a00", fontSize: 14 }}>Löschantrag vom {new Date(p.erasureRequestedAt).toLocaleDateString("de-DE")}{isAdmin ? ": prüfen und anonymisieren oder der Familie antworten" : " (entscheidet die Admin-Person)"}</div>}
           <div style={{ fontSize: 14 }}>{p.memberships.length === 0 ? "ohne Team" : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.current ? "" : " (ab Saisonstart)"}`).join(", ")}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
             <select style={{ ...field, width: "auto" }} aria-label={`Team für ${p.firstName} hinzufügen`} defaultValue="" onChange={(e) => {
