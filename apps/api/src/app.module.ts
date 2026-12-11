@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { createDb } from "@openhockey/db";
 import { createAuth } from "./auth";
 import { HealthController, MeController } from "./app.controller";
@@ -19,11 +20,22 @@ import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
 import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
 
+/** Passwortabfrage in der Sitzung (Konto löschen): höchstens 5 Versuche je Konto in 15 Minuten. */
+export const PASSWORD_CHECK_LIMIT = 5;
+export const PASSWORD_CHECK_WINDOW_MS = 15 * 60_000;
+
 export function appModule(config: Config = loadConfig()) {
   const { db } = createDb(config.DATABASE_URL);
   const mailer = createMailer(config);
   const auth = createAuth(db, config, mailer);
   @Module({
+    // Nur für Routen mit @UseGuards(ThrottlerGuard), z. B. die Passwortabfrage beim Konto löschen. Die Anmeldung begrenzt Better Auth selbst.
+    // Gezählt wird pro Konto (req.user kommt aus dem AuthGuard davor), damit eine fremde Sitzung nicht beliebig Passwörter raten kann.
+    imports: [ThrottlerModule.forRoot({
+      throttlers: [{ ttl: PASSWORD_CHECK_WINDOW_MS, limit: PASSWORD_CHECK_LIMIT }],
+      getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
+      errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
+    })],
     controllers: [HealthController, MeController, EventsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController],
     providers: [
       { provide: CONFIG, useValue: config },

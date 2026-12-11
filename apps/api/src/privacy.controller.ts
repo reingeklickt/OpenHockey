@@ -2,6 +2,7 @@ import {
   Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, Res, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
+import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
@@ -17,6 +18,8 @@ import { AUTH, DB } from "./tokens";
 /** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
 const EXPORT_LIMIT = 10_000;
 const CONSENT_PURPOSE = "teamorga";
+/** Innerhalb dieser Frist gilt ein weiterer Löschantrag für denselben Spieler als derselbe Antrag (keine neue Mail an die Admins). */
+export const ERASURE_REQUEST_DEDUP_MS = 7 * 24 * 3600_000;
 
 /** JSON als Datei: nicht zwischenspeichern, nicht im Browser anzeigen. */
 function sendFile(res: Response, name: string, data: unknown) {
@@ -154,9 +157,21 @@ export class PrivacyController {
   async requestErasure(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const p = await this.playerFor(a, id, "privacy:request");
-    await writeWithAudit(this.db, a, "privacy:request", { playerId: id }, async (tx) =>
-      enqueueSystemMail(tx, a.clubId, await clubAdminIds(tx, a.clubId), "erasure_request", { playerName: `${p.firstName} ${p.lastName}` }));
-    return { ok: true };
+    // Ein offener Antrag je Spieler, egal welches Elternteil ihn stellt: sonst bekommt jeder Admin bei jedem Klick eine Mail.
+    // Wiederholungen landen mit `repeat: true` im Audit und zählen nicht als neuer Antrag (das Fenster verlängert sich also nicht).
+    // Die Sperre auf die Spielerzeile verhindert, dass zwei gleichzeitige Klicks beide als neu durchgehen.
+    const subject: Record<string, unknown> = { playerId: id };
+    const isNew = await writeWithAudit(this.db, a, "privacy:request", subject, async (tx) => {
+      await tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.id, id)).for("update");
+      const since = new Date(Date.now() - ERASURE_REQUEST_DEDUP_MS);
+      const open = await tx.select({ id: s.auditLog.id }).from(s.auditLog)
+        .where(and(eq(s.auditLog.clubId, a.clubId), eq(s.auditLog.action, "privacy:request"), sql`${s.auditLog.subject}->>'playerId' = ${id}`,
+          sql`not (${s.auditLog.subject} ? 'repeat')`, gt(s.auditLog.at, since))).limit(1);
+      if (open.length) { subject.repeat = true; return false; }
+      await enqueueSystemMail(tx, a.clubId, await clubAdminIds(tx, a.clubId), "erasure_request", { playerName: `${p.firstName} ${p.lastName}` });
+      return true;
+    });
+    return { ok: true, alreadyRequested: !isNew };
   }
 
   @Post("players/:id/anonymize")
@@ -174,6 +189,7 @@ export class PrivacyController {
    * Name und E-Mail weg, keine Anmeldung mehr möglich, alle Verknüpfungen und Geräte entfernt, E-Mail im Audit geschwärzt.
    */
   @Post("me/delete")
+  @UseGuards(ThrottlerGuard) // begrenzt das Raten des Passworts mit einer fremden, angemeldeten Sitzung (Grenzen in app.module.ts)
   async deleteMe(@Body() body: unknown, @Req() req: any) {
     const { password } = parse(accountDeleteSchema, body);
     const uid: string = req.user.id;
