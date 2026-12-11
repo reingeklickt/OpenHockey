@@ -1,3 +1,18 @@
+const dev = process.env.NODE_ENV !== "production";
+// Next braucht inline-Skripte für die Hydration; eval nur im Dev-Modus.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
 const api = process.env.API_URL ?? "http://localhost:3001";
 
 /** @type {import('next').NextConfig} */
@@ -17,12 +32,16 @@ export default {
     }, {
       source: "/:path*",
       headers: [
+        { key: "Content-Security-Policy", value: csp },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "same-origin" },
         { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
       ],
     }];
+  },
+  async redirects() {
+    return [{ source: "/login", destination: "/", permanent: false }];
   },
   async rewrites() {
     return [

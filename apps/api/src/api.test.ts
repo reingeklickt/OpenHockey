@@ -34,7 +34,7 @@ beforeAll(async () => {
   ids = await seedDummy(db);
   const { module, auth } = appModule(loadConfig({ DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any));
   const mod = await Test.createTestingModule({ imports: [module] }).compile();
-  app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth);
+  app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, true, allowedOrigins(ORIGIN));
   await app.init();
 });
 afterAll(() => app.close());
@@ -125,5 +125,23 @@ describe("Rechte über die API", () => {
   });
   it("OpenAPI-Dokument ist erreichbar", async () => {
     await anon().get("/api/docs-json").expect(200);
+  });
+});
+
+describe("Origin-Prüfung bei schreibenden Aufrufen", () => {
+  it("fremde Herkunft wird mit 403 abgelehnt, auch mit gültiger Sitzung", async () => {
+    const agent = await login("admin@dummy.test");
+    const r = await agent.post("/events/00000000-0000-4000-8000-000000000000/cancel").set("Origin", "http://evil.test").send({});
+    expect(r.status).toBe(403);
+    expect(r.body.message).toMatch(/fremder Herkunft/);
+  });
+  it("eigene Herkunft und fehlender Origin kommen durch, Lesen ist immer erlaubt", async () => {
+    const agent = await login("admin@dummy.test");
+    const ok = await agent.post("/events/00000000-0000-4000-8000-000000000000/cancel").set("Origin", ORIGIN).send({});
+    expect(ok.status).toBe(404);
+    const none = await agent.post("/events/00000000-0000-4000-8000-000000000000/cancel").send({});
+    expect(none.status).toBe(404);
+    const get = await agent.get("/me").set("Origin", "http://evil.test");
+    expect(get.status).toBe(200);
   });
 });

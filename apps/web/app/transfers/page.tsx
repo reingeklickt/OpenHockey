@@ -14,12 +14,14 @@ export default function Transfers() {
   const [from, setFrom] = useState("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const allowed = me === null ? null : me.canTransfer;
   const load = useCallback(async () => {
+    if (!allowed) { if (allowed === false) setError("Nur für Trainer und Kaderverantwortliche."); return; }
     try {
       setList(await api("/transfer-requests"));
       setOpts(await api<Options>("/transfer-requests/options").catch(() => null));
     } catch (e: any) { setError(e.status === 403 ? "Nur für Trainer und Kaderverantwortliche." : e.message); }
-  }, []);
+  }, [allowed]);
   useEffect(() => { load(); }, [load]);
   const act = async (fn: () => Promise<unknown>) => { setError(""); setInfo(""); try { await fn(); await load(); } catch (e: any) { setError(e.message); } };
   const fromId = from || opts?.fromTeams[0]?.id || "";
