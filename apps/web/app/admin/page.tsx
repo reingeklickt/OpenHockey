@@ -15,9 +15,11 @@ export default function Admin() {
   const [ov, setOv] = useState<Overview | null>(null);
   const [kind, setKind] = useState("parent");
   const [msg, setMsg] = useState("");
+  const allowed = me === null ? null : me.isAdmin;
   const load = useCallback(async () => {
+    if (!allowed) { if (allowed === false) setMsg("Nur für Admins."); return; }
     try { setUsers(await api("/admin/users")); setOv(await api("/admin/overview")); } catch (e: any) { setMsg(e.status === 403 ? "Nur für Admins." : e.message); }
-  }, []);
+  }, [allowed]);
   useEffect(() => { load(); }, [load]);
 
   async function invite(e: React.FormEvent<HTMLFormElement>) {
