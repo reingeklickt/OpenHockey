@@ -2,7 +2,7 @@
 
 Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Verwaltung und Spielberichte in einem System. Gedacht als offene, selbst hostbare Lösung für Vereine jeder Größe, damit sie nicht mehrere getrennte Programme brauchen.
 
-**Status:** Frühe Phase. V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel) wird geplant und aufgebaut, zuerst mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein steht eine Datenschutzprüfung.
+**Status:** Alpha (v0.1.0), siehe [CHANGELOG](CHANGELOG.md). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel) wird geplant und aufgebaut, zuerst mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein steht eine Datenschutzprüfung.
 
 ## Konzept
 
