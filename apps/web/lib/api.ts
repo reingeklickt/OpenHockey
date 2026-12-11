@@ -59,6 +59,23 @@ export interface Me {
   isAdmin: boolean;
   clubRoles: string[];
   children: string[];
+  kids: { id: string; firstName: string }[];
+  canManagePlayers: boolean;
+  canManageTeams: boolean;
+}
+
+/** Lädt eine Datei von der API (z. B. DSGVO-Auskunft) und bietet sie zum Speichern an. */
+export async function download(path: string, filename: string) {
+  const club = getClub();
+  const res = await fetch(`/api${path}`, { headers: club ? { "x-club-id": club } : {} });
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, errorText(res.status, j.message));
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function useMe() {

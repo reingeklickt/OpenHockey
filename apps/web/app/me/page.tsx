@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, fmt, STATUS_DE, TYPE_DE, useMe } from "../../lib/api";
 import { btn, btnOn, card, Shell, textLink } from "../../lib/ui";
 import { NotificationSettings } from "../../lib/PushSettings";
+import { PrivacySettings } from "../../lib/PrivacySettings";
 
 interface Ev {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string;
@@ -49,6 +50,7 @@ export default function Home() {
         </section>
       ))}
       {me && <NotificationSettings me={me} />}
+      {me && <PrivacySettings me={me} />}
     </Shell>
   );
 }

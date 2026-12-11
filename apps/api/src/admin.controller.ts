@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { createHash, randomBytes } from "node:crypto";
-import { and, count, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { can, inviteUserSchema, type ActorContext, type InviteUserInput } from "@openhockey/shared";
 import { enqueueSystemMail, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -130,9 +130,11 @@ export class AdminController {
   @Get("overview")
   async overview(@Req() req: any) {
     const a = this.admin(req);
-    const teams = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(eq(s.teams.clubId, a.clubId));
+    // Archivierte Teams (vergangene Saisons) stehen nicht mehr zur Auswahl.
+    const teams = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams)
+      .where(and(eq(s.teams.clubId, a.clubId), or(isNull(s.teams.archivedAt), gt(s.teams.archivedAt, new Date()))));
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
-      .from(s.players).where(eq(s.players.clubId, a.clubId));
+      .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     return { teams, players };
   }
 

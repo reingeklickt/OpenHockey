@@ -83,6 +83,30 @@ export default function Admin() {
           {u.status === "invited" && <button style={{ ...btn, marginTop: 6 }} onClick={async () => { await api("/admin/users/reinvite", { method: "POST", body: { userId: u.id } }); setMsg(`Einladung erneut an ${u.email} geschickt.`); }}>Einladung erneut senden</button>}
         </div>
       ))}
+      <ConsentText />
     </Shell>
+  );
+}
+
+/** Einwilligungstext für Eltern. Jede Änderung erhöht die Version, Eltern stimmen dann neu zu. */
+function ConsentText() {
+  const [cur, setCur] = useState<{ text: string | null; version: number } | null>(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => { api<{ text: string | null; version: number }>("/club/consent-text").then(setCur).catch(() => {}); }, []);
+  if (!cur) return null;
+  return (
+    <section style={{ ...card, display: "grid", gap: 8, marginTop: 24 }} aria-label="Einwilligungstext">
+      <h2 style={{ margin: 0 }}>Einwilligung der Eltern</h2>
+      <small>Bitte nur einen rechtlich geprüften Text verwenden. Ohne Text wird keine Einwilligung abgefragt. Jede Änderung erhöht die Version (jetzt {cur.version}); Eltern sehen dann „noch nicht eingewilligt“.</small>
+      {msg && <p role="status">{msg}</p>}
+      <form style={{ display: "grid", gap: 8 }} onSubmit={async (e) => {
+        e.preventDefault();
+        const text = String(new FormData(e.currentTarget).get("text") ?? "").trim();
+        try { setCur(await api("/club/consent-text", { method: "PUT", body: { text: text || null } })); setMsg("Gespeichert."); } catch (err: any) { setMsg(err.message); }
+      }}>
+        <textarea name="text" defaultValue={cur.text ?? ""} rows={8} style={{ ...field, minHeight: 160 }} maxLength={10000} aria-label="Einwilligungstext" />
+        <button style={btn} type="submit">Text speichern</button>
+      </form>
+    </section>
   );
 }

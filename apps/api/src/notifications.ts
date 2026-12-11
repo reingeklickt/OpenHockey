@@ -141,9 +141,9 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       case "invite_notice":
         return mail(clubName, `${clubName} nutzt OpenHockey mit deinem Konto. Anmelden: ${web}/`);
       case "erasure_request":
-        return mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/admin/spieler anonymisieren oder der Person antworten.`);
+        return mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
       case "consent_revoked":
-        return mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/admin/spieler prüfen, wie es weitergeht.`);
+        return mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);
     }
     return null;
   }
