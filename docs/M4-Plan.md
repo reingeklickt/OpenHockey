@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M4 Plan (Engineering Review)
-status: Entwurf, Scope-Entscheidung durch Nico offen
+status: Freigegeben (Nico, 11.12.: Umfang "Vereinsbetrieb", Erinnerungen in M5)
 date: 2026-12-11
 ---
 
@@ -16,7 +16,7 @@ Durchgeführt mit GStack `/plan-eng-review` (1.110.3.0, im Cloud-Thread installi
 
 ## 1. Scope-Check
 
-**Vorschlag M4 "Vereinsbetrieb" (Entscheidung Nico offen, siehe Abschnitt 9):**
+**M4 "Vereinsbetrieb" (entschieden von Nico am 11.12., siehe Abschnitt 9):**
 1. Stammdaten: Saisons, Teams, Spieler, Kader (Aufnahme, Austritt), Trainerstab für bestehende Konten. Oberfläche unter `/admin` (Admin) und `/kader` (Kaderverantwortliche).
 2. CSV-Import für Spieler samt Team und optionaler Eltern-E-Mail (mit Vorschau, alles oder nichts).
 3. Saison-Rollover als Assistent: neue Saison, Teams übernehmen, Aufrücken in Bulk, Austritte.
@@ -139,7 +139,7 @@ Kein kritischer stiller Fehler ohne Test und ohne Fehlerbehandlung.
 
 ## 9. Offene Entscheidungen
 
-- **D1 Umfang M4** (Karte an Nico): Empfehlung "Vereinsbetrieb" wie oben (Stammdaten, Import, Rollover, DSGVO), Erinnerungen in M5. Alternativen: "Schlank" (nur Stammdaten und DSGVO, Import und Rollover in M5, etwa 9 Dateien statt 14) oder "Erinnerungen zuerst" (M4 = Erinnerungen und Helfer-Benachrichtigungen, Stammdaten danach).
+- **D1 Umfang M4: ENTSCHIEDEN (Nico, 11.12.) "Vereinsbetrieb".** Empfehlung war "Vereinsbetrieb" wie oben (Stammdaten, Import, Rollover, DSGVO), Erinnerungen in M5. Alternativen: "Schlank" (nur Stammdaten und DSGVO, Import und Rollover in M5, etwa 9 Dateien statt 14) oder "Erinnerungen zuerst" (M4 = Erinnerungen und Helfer-Benachrichtigungen, Stammdaten danach).
 - Einwilligungstext: Platzhalter bis zur rechtlichen Prüfung (kein Blocker für die Umsetzung).
 
 ## Umsetzungsaufgaben
@@ -156,7 +156,7 @@ Reihenfolge: T1 → T2 → (T3, T4, T5, T6 parallel möglich, berühren aber all
 
 ## GSTACK REVIEW REPORT
 
-- Step 0 Scope Challenge: Komplexitätsschranke ausgelöst (≈14 Dateien, 4 neue Dienste), Scope-Entscheidung D1 bei Nico offen
+- Step 0 Scope Challenge: Komplexitätsschranke ausgelöst (≈14 Dateien, 4 neue Dienste), D1 entschieden: "Vereinsbetrieb" (Nico, 11.12.)
 - Reality rows: premise-table pass (alle Belege mit Datei:Zeile, unverified=0), already-done pass (`git log origin/main` ohne Rollover/Export/Stammdaten), surface-check pass (geplante Routen existieren noch nicht, vorhandene geprüft), binding-decisions pass (Eltern bis 16, Ausfallmeldung ohne Details, Adapter-Grundsatz, Vier-Augen beim Teamwechsel berücksichtigt), numbers [geschätzt] markiert, deferred-asks pass (V1-Design: Export/Löschung, Einwilligung, Rollover enthalten; Erinnerungen/Tausch nach M5 mit Grund), pr-count pass (ein PR)
 - Architektur: 9 Befunde (5 kritisch)
 - Code-Qualität: 3 Befunde (1 kritisch)
@@ -164,5 +164,5 @@ Reihenfolge: T1 → T2 → (T3, T4, T5, T6 parallel möglich, berühren aber all
 - Performance: 2 Befunde (Info)
 - Fehlerfälle: 0 kritische Lücken
 - Outside Voice: übersprungen (kein Codex in der Cloud-Umgebung)
-- Ungeklärte Entscheidungen: 1 (D1)
-- Status: Plan fertig, wartet auf D1
+- Ungeklärte Entscheidungen: 0
+- Status: Plan freigegeben, nächster Schritt Umsetzung
