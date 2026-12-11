@@ -48,6 +48,9 @@ export class MeController {
       teams,
       canTransfer: !!a && all.some((t) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId: t.id }, now)),
       isAdmin: !!a && can(a, "user:invite", { type: "club", clubId: a.clubId }, now),
+      // M4: Stammdaten (Spieler/Kader) und Saisons/Teams; die Oberfläche blendet danach ein, der Server prüft weiter alles.
+      canManagePlayers: !!a && can(a, "player:manage", { type: "club", clubId: a.clubId }, now),
+      canManageTeams: !!a && can(a, "team:manage", { type: "club", clubId: a.clubId }, now),
       clubRoles: a?.clubRoles ?? [],
       staff: a?.staff ?? [],
       children: a ? [...visiblePlayerIds(a, now)] : [],

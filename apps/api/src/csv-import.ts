@@ -50,7 +50,7 @@ export function parsePlayerCsv(csv: string, today = new Date().toISOString().sli
   const data = parsed.data;
   for (const e of parsed.errors) if (e.code !== "UndetectableDelimiter") errors.push({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" });
   if (data.length === 0) return { rows: [], errors: [{ line: 0, message: "Datei ist leer" }] };
-  const header = data[0]!.map((h) => COLUMNS[h.trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? null);
+  const header = data[0]!.map((h) => COLUMNS[h.trim().toLowerCase().replace(/[\s-]+/g, "_").replace("e_mail", "email")] ?? null);
   const missing = REQUIRED.filter((c) => !header.includes(c));
   if (missing.length) return { rows: [], errors: [{ line: 1, message: "Kopfzeile braucht die Spalten vorname, nachname, geburtsdatum (optional: team, eltern_email_1, eltern_email_2, eltern_name_1, eltern_name_2)" }] };
   if (data.length - 1 > IMPORT_MAX_ROWS) return { rows: [], errors: [{ line: 0, message: `Höchstens ${IMPORT_MAX_ROWS} Zeilen je Import` }] };

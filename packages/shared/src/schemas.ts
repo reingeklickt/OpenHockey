@@ -119,3 +119,6 @@ export const rolloverSchema = z.object({
   moves: z.array(z.object({ playerId: z.string().uuid(), fromTeamId: z.string().uuid(), toFromTeamId: z.string().uuid().nullable() })).max(2000).default([]),
 });
 export type RolloverInput = z.infer<typeof rolloverSchema>;
+
+export const consentTextSchema = z.object({ text: z.string().trim().min(20).max(10_000).nullable() });
+export const accountDeleteSchema = z.object({ password: z.string().min(1).max(200) });
