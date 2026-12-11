@@ -64,7 +64,7 @@ export class RolloverController {
     const [target] = await tx.select().from(s.seasons).where(and(eq(s.seasons.id, input.targetSeasonId), eq(s.seasons.clubId, a.clubId)));
     if (!source || !target) throw new NotFoundException();
     if (target.startDate <= source.startDate) throw bad("Die Zielsaison muss nach der laufenden Saison beginnen");
-    const tz = await clubTimezone(this.db, a.clubId);
+    const tz = await clubTimezone(tx, a.clubId);
     // Saisonstart in der Vereinszeitzone; wird der Wechsel erst danach gemacht, gilt er ab jetzt (Vergangenes bleibt unverändert).
     const start = seasonStartUtc(target.startDate, tz);
     const effective = start > now ? start : now;

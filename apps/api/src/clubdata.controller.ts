@@ -181,9 +181,11 @@ export class ClubDataController {
     const a = this.need(req, "team:manage");
     await this.team(id, a.clubId);
     const input = parse(staffAssignSchema, body);
-    const gone = await writeWithAudit(this.db, a, "team:manage", { op: "staff:remove", teamId: id, ...input }, (tx) =>
-      tx.delete(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, input.userId), eq(s.staffAssignments.role, input.role))).returning());
-    if (gone.length === 0) throw new NotFoundException();
+    // 404 in der Transaktion: ohne Treffer bleibt auch kein Audit-Eintrag.
+    await writeWithAudit(this.db, a, "team:manage", { op: "staff:remove", teamId: id, ...input }, async (tx) => {
+      const gone = await tx.delete(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, input.userId), eq(s.staffAssignments.role, input.role))).returning();
+      if (gone.length === 0) throw new NotFoundException();
+    });
     return { ok: true };
   }
 

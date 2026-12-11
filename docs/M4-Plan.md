@@ -165,6 +165,8 @@ Bekannte Lücken:
 - Der Saisonwechsel verschickt keine Benachrichtigungen (Absicht: sonst eine Mail je Kind zum Saisonstart). Austritte einzeln über Stammdaten benachrichtigen die Eltern.
 - Noch nicht versendete Benachrichtigungen mit Kindernamen bleiben nach einer Anonymisierung bis zur Outbox-Bereinigung (30 Tage) in der Datenbank; offene Benachrichtigungen an gelöschte Konten werden sofort gelöscht.
 - Der Einwilligungstext ist ein Platzhalter bis zur rechtlichen Prüfung.
+- Löscht jemand das eigene Konto, entfallen seine künftigen Fahrangebote und Helferdienste ohne Mail an die Mitfahrenden (Benachrichtigungen zu Helfer- und Fahrtänderungen kommen mit M5).
+- Mitgliedschaften können über die API rückwirkend beginnen (Korrektur von Altdaten); die Oberfläche setzt immer „jetzt“ oder den Saisonstart.
 
 ## GSTACK REVIEW REPORT
 

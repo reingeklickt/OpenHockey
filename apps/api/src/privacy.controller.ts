@@ -4,7 +4,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { accountDeleteSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
@@ -180,15 +180,17 @@ export class PrivacyController {
     try {
       await this.auth.api.verifyPassword({ body: { password }, headers: fromNodeHeaders(req.headers) });
     } catch { throw new UnauthorizedException("Passwort stimmt nicht"); }
-    // Kein Verein darf ohne Admin bleiben.
-    const adminOf = await this.db.select({ clubId: s.clubRoles.clubId, name: s.clubs.name }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId))
-      .where(and(eq(s.clubRoles.userId, uid), eq(s.clubRoles.role, "admin")));
-    for (const c of adminOf) {
-      const others = await this.db.select({ id: s.clubRoles.userId }).from(s.clubRoles).where(and(eq(s.clubRoles.clubId, c.clubId), eq(s.clubRoles.role, "admin"), ne(s.clubRoles.userId, uid)));
-      if (others.length === 0) throw new ConflictException(`Du bist die einzige Admin-Person von ${c.name}. Bitte zuerst eine andere Person zum Admin machen.`);
-    }
     await this.db.transaction(async (tx) => {
       const now = new Date();
+      // Kein Verein darf ohne Admin bleiben. In der Transaktion und mit Sperre auf die Admin-Zeilen der betroffenen Vereine,
+      // damit zwei letzte Admins, die gleichzeitig löschen, nicht beide durchkommen.
+      const adminOf = await tx.select({ clubId: s.clubRoles.clubId, name: s.clubs.name }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId))
+        .where(and(eq(s.clubRoles.userId, uid), eq(s.clubRoles.role, "admin")));
+      for (const c of [...adminOf].sort((x, y) => x.clubId.localeCompare(y.clubId))) {
+        const admins = await tx.select({ id: s.clubRoles.userId }).from(s.clubRoles)
+          .where(and(eq(s.clubRoles.clubId, c.clubId), eq(s.clubRoles.role, "admin"))).orderBy(asc(s.clubRoles.userId)).for("update");
+        if (!admins.some((x) => x.id !== uid)) throw new ConflictException(`Du bist die einzige Admin-Person von ${c.name}. Bitte zuerst eine andere Person zum Admin machen.`);
+      }
       const [u] = await tx.select().from(s.users).where(eq(s.users.id, uid)).for("update");
       const clubs = [...new Set((req.clubs as string[] | undefined) ?? [])];
       const futureEvents = tx.select({ id: s.events.id }).from(s.events).where(gte(s.events.startsAt, now));
