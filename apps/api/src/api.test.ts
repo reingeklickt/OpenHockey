@@ -135,6 +135,11 @@ describe("Origin-Prüfung bei schreibenden Aufrufen", () => {
     expect(r.status).toBe(403);
     expect(r.body.message).toMatch(/fremder Herkunft/);
   });
+  it("gilt auch für die Anmelde-Routen", async () => {
+    const r = await request(app.getHttpServer()).post("/api/auth/sign-out").set("Origin", "http://evil.test").send({});
+    expect(r.status).toBe(403);
+    expect(r.body.message).toMatch(/fremder Herkunft/);
+  });
   it("eigene Herkunft und fehlender Origin kommen durch, Lesen ist immer erlaubt", async () => {
     const agent = await login("admin@dummy.test");
     const ok = await agent.post("/events/00000000-0000-4000-8000-000000000000/cancel").set("Origin", ORIGIN).send({});

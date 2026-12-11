@@ -6,15 +6,15 @@ import type { Auth } from "./auth";
 
 /** App muss mit `bodyParser: false` erzeugt werden: Better Auth liest den Body selbst. */
 export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, origins?: string[]) {
-  app.getHttpAdapter().getInstance().all("/api/auth/*", toNodeHandler(auth));
   if (origins) {
     // Schreibende Aufrufe mit fremder Herkunft ablehnen (zusätzlich zu SameSite=Lax). Ohne Origin-Header (curl, Server-zu-Server) bleibt es erlaubt.
-    app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+    app.getHttpAdapter().getInstance().use((req: express.Request, res: express.Response, next: express.NextFunction) => {
       const o = req.headers.origin;
       if (["GET", "HEAD", "OPTIONS"].includes(req.method) || !o || origins.includes(o)) return next();
       res.status(403).json({ message: "Anfrage von fremder Herkunft abgelehnt.", statusCode: 403 });
     });
   }
+  app.getHttpAdapter().getInstance().all("/api/auth/*", toNodeHandler(auth));
   const json = express.json();
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) =>
     json(req, res, (err?: any) => {

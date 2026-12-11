@@ -3,7 +3,7 @@
 ## [Unveröffentlicht]
 
 ### Geändert
-- Sicherheit: Schreibende API-Aufrufe mit fremdem Origin-Header werden abgelehnt (zusätzlich zu SameSite=Lax), Content-Security-Policy im Web-Server
+- Sicherheit: Schreibende API-Aufrufe mit fremdem Origin-Header werden abgelehnt (zusätzlich zu SameSite=Lax), Content-Security-Policy im Web-Server (mit `unsafe-inline` für Skripte wegen Next.js, schützt also vor Fremd-Quellen, nicht vor eingeschleusten Inline-Skripten). `WEB_URL` muss genau die öffentliche Adresse sein
 - Oberfläche: Verwaltung und Teamwechsel rufen die API nur noch auf, wenn die Rolle es erlaubt (keine 403 in der Konsole), `/login` leitet auf die Startseite
 
 ## [0.1.0] - 2026-12-11
