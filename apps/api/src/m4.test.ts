@@ -294,6 +294,20 @@ describe("Datenschutz", () => {
     expect(outbox.find((m) => m.to === "admin@dummy.test")?.subject).toMatch(/Löschantrag/);
   });
 
+  it("Löschantrag mehrfach: nur eine Mail an die Admins, Wiederholung steht im Audit", async () => {
+    const paul = await player("Paul");
+    const parent = await login("eltern@dummy.test");
+    await worker.runOnce(); outbox.length = 0;
+    expect((await send(parent, "post", `/players/${paul.id}/erasure-request`).expect(201)).body).toEqual({ ok: true, alreadyRequested: false });
+    await Promise.all([1, 2, 3].map(() => send(parent, "post", `/players/${paul.id}/erasure-request`).expect(201)));
+    expect((await send(parent, "post", `/players/${paul.id}/erasure-request`).expect(201)).body).toEqual({ ok: true, alreadyRequested: true });
+    await worker.runOnce();
+    expect(outbox.filter((m) => m.to === "admin@dummy.test" && /Löschantrag/.test(m.subject))).toHaveLength(1);
+    const audit = await db.select().from(s.auditLog).where(and(eq(s.auditLog.action, "privacy:request"), sql`${s.auditLog.subject}->>'playerId' = ${paul.id}`));
+    expect(audit).toHaveLength(5);
+    expect(audit.filter((x) => (x.subject as any).repeat)).toHaveLength(4);
+  });
+
   it("Anonymisieren: nur Admin, danach in keiner Liste und ohne Empfänger", async () => {
     const ida = await player("Ida");
     await send(await login("kader@dummy.test"), "post", `/players/${ida.id}/anonymize`).expect(403);
@@ -361,6 +375,23 @@ describe("Datenschutz", () => {
     await weg.get("/me").expect(401);
     const r = await send(request.agent(app.getHttpServer()), "post", "/api/auth/sign-in/email", { email: "weg@dummy.test", password: "dummy-passwort" });
     expect(r.status).toBe(401);
+  });
+
+  it("Konto löschen: Passwortabfrage höchstens 5-mal in 15 Minuten je Konto, andere Konten nicht betroffen", async () => {
+    const victim = await login("eltern2@dummy.test");
+    for (let i = 0; i < 5; i++) await send(victim, "post", "/me/delete", { password: `falsch-${i}-falsch` }).expect(403);
+    // Auch das richtige Passwort hilft jetzt nicht mehr: sonst wäre der sechste geratene Versuch ein Treffer.
+    const r = await send(victim, "post", "/me/delete", { password: "dummy-passwort" }).expect(429);
+    expect(r.body.message).toMatch(/Zu viele Versuche/);
+    expect(Number(r.headers["retry-after"])).toBeGreaterThan(0);
+    const [u] = await db.select().from(s.users).where(eq(s.users.email, "eltern2@dummy.test"));
+    expect(u!.name).not.toBe("Gelöschtes Konto");
+    // Eine zweite Sitzung desselben Kontos teilt das Limit, ein anderes Konto nicht.
+    await send(await login("eltern2@dummy.test"), "post", "/me/delete", { password: "falsch-falsch" }).expect(429);
+    await send(await login("eltern3@dummy.test"), "post", "/me/delete", { password: "falsch-falsch" }).expect(403);
+    await victim.get("/me").expect(200);
+    // Kein zweiter Weg zum Raten: Better Auths "Passwort ändern" ist abgeschaltet.
+    await send(victim, "post", "/api/auth/change-password", { currentPassword: "dummy-passwort", newPassword: "neues-passwort-123" }).expect(404);
   });
 });
 

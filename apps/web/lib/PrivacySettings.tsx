@@ -49,7 +49,10 @@ export function PrivacySettings({ me }: { me: Me }) {
         <h3 style={{ fontSize: 16 }}>Löschung beantragen</h3>
         <p style={{ fontSize: 14, marginTop: 0 }}>Der Verein prüft den Antrag (z. B. wegen der Mitgliedschaft) und löscht dann die Daten.</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {me.kids.map((k) => <button key={k.id} style={btn} onClick={() => confirm(`Löschung der Daten von ${k.firstName} beim Verein beantragen?`) && run(() => api(`/players/${k.id}/erasure-request`, { method: "POST", body: {} }), "Antrag an den Verein geschickt.")}>Für {k.firstName} beantragen</button>)}
+          {me.kids.map((k) => <button key={k.id} style={btn} onClick={() => confirm(`Löschung der Daten von ${k.firstName} beim Verein beantragen?`) && run(async () => {
+            const r = await api<{ alreadyRequested?: boolean }>(`/players/${k.id}/erasure-request`, { method: "POST", body: {} });
+            setInfo(r.alreadyRequested ? `Für ${k.firstName} liegt dem Verein schon ein Antrag vor. Er meldet sich bei dir.` : "Antrag an den Verein geschickt.");
+          })}>Für {k.firstName} beantragen</button>)}
         </div>
       </>)}
 
