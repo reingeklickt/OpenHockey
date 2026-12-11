@@ -390,6 +390,8 @@ describe("Datenschutz", () => {
     await send(await login("eltern2@dummy.test"), "post", "/me/delete", { password: "falsch-falsch" }).expect(429);
     await send(await login("eltern3@dummy.test"), "post", "/me/delete", { password: "falsch-falsch" }).expect(403);
     await victim.get("/me").expect(200);
+    // Kein zweiter Weg zum Raten: Better Auths "Passwort ändern" ist abgeschaltet.
+    await send(victim, "post", "/api/auth/change-password", { currentPassword: "dummy-passwort", newPassword: "neues-passwort-123" }).expect(404);
   });
 });
 

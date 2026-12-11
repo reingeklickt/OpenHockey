@@ -34,6 +34,10 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
       },
     },
     session: { expiresIn: 60 * 60 * 24 * 14 },
+    // Passwort ändern gibt es in der App nicht (nur "Passwort vergessen"). Der Endpunkt würde sonst mit einer fremden Sitzung
+    // das Raten des aktuellen Passworts erlauben, nur per IP begrenzt (3 in 10 s). Die einzige Passwortabfrage in der Sitzung
+    // ist "Konto löschen" mit eigener Begrenzung je Konto (app.module.ts).
+    disabledPaths: ["/change-password"],
     rateLimit: {
       enabled: cfg.NODE_ENV !== "test" && !cfg.DISABLE_RATE_LIMIT,
       customRules: {

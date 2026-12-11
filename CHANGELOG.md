@@ -11,7 +11,7 @@
 
 ### Geändert
 - Sicherheit: Schreibende API-Aufrufe mit fremdem Origin-Header werden abgelehnt (zusätzlich zu SameSite=Lax), Content-Security-Policy im Web-Server (mit `unsafe-inline` für Skripte wegen Next.js, schützt also vor Fremd-Quellen, nicht vor eingeschleusten Inline-Skripten). `WEB_URL` muss genau die öffentliche Adresse sein
-- Sicherheit: Die Passwortabfrage beim Konto löschen erlaubt höchstens 5 Versuche je Konto in 15 Minuten (Bibliothek @nestjs/throttler, MIT), danach 429 mit Wartezeit
+- Sicherheit: Die Passwortabfrage beim Konto löschen erlaubt höchstens 5 Versuche je Konto in 15 Minuten (Bibliothek @nestjs/throttler, MIT), danach 429 mit Wartezeit. Better Auths ungenutzter Endpunkt „Passwort ändern“ ist abgeschaltet (war ein zweiter Weg zum Raten, nur per IP begrenzt)
 - Löschantrag: Ein erneuter Antrag für dasselbe Kind innerhalb von 7 Tagen schickt keine weitere Mail an die Admins, die Oberfläche meldet „liegt schon vor“
 - Oberfläche: Verwaltung und Teamwechsel rufen die API nur noch auf, wenn die Rolle es erlaubt (keine 403 in der Konsole), `/login` leitet auf die Startseite
 
