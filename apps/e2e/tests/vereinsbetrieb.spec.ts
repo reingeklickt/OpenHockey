@@ -67,4 +67,24 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.goto("/stammdaten");
     await expect(page.getByText("Nur für Admins und Kaderverantwortliche.")).toBeVisible();
   });
+
+  test("Fehler zeigen den Grund: Saison mit Ende vor Beginn, falsches Passwort beim Konto löschen", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/stammdaten");
+    await page.getByPlaceholder("z. B. 2027/28").fill("2030/31");
+    await page.getByLabel("Beginn").fill("2031-07-31");
+    await page.getByLabel("Ende").fill("2030-08-01");
+    await page.getByRole("button", { name: "Saison anlegen" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Bitte Eingaben prüfen: Ende muss nach dem Beginn liegen" })).toBeVisible();
+    await page.getByRole("button", { name: "Abmelden" }).click();
+
+    await login(page, users.parent1);
+    await page.getByRole("button", { name: "Mein Konto löschen …" }).click();
+    await page.getByPlaceholder("Passwort zur Bestätigung").fill("falsch-falsch");
+    await page.getByRole("button", { name: "Endgültig löschen" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Passwort stimmt nicht" })).toBeVisible();
+    await expect(page).toHaveURL(/\/me/);
+    await page.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(page.getByRole("button", { name: "Mein Konto löschen …" })).toBeVisible();
+  });
 });

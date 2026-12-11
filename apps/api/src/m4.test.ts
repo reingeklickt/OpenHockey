@@ -67,6 +67,18 @@ describe("Stammdaten", () => {
     expect((await (await login("kader@dummy.test")).get("/seasons").expect(200)).body.map((x: any) => x.name)).toEqual(["2026/27", "2027/28"]);
   });
 
+  it("Fehlerdetails sind deutsch, auch für Pflichtfelder und Formate", async () => {
+    const admin = await login("admin@dummy.test");
+    const cases = [{ name: "" }, { name: "x", startDate: "31.12.2027" }, {}];
+    for (const body of cases) {
+      const details: string[] = (await send(admin, "post", "/seasons", body).expect(400)).body.details;
+      expect(details.length).toBeGreaterThan(0);
+      for (const d of details) expect(d).not.toMatch(/Required|String must|Invalid|Expected|received/);
+    }
+    const p: string[] = (await send(admin, "post", "/players", { firstName: "", lastName: "x", birthDate: "2015-01-01" }).expect(400)).body.details;
+    expect(p.join(" ")).toMatch(/firstName: Darf nicht leer sein/);
+  });
+
   it("Teams: Admin legt an, archiviertes Team nimmt keine Termine und keine Spieler", async () => {
     const admin = await login("admin@dummy.test");
     await send(await login("kader@dummy.test"), "post", "/teams", { seasonId, name: "U9", ageGroup: "U9" }).expect(403);
@@ -328,7 +340,9 @@ describe("Datenschutz", () => {
 
   it("Konto löschen: Passwort nötig, einzige Admin-Person nicht, danach keine Anmeldung und E-Mail im Audit geschwärzt", async () => {
     const admin = await login("admin@dummy.test");
-    await send(admin, "post", "/me/delete", { password: "falsch-falsch" }).expect(401);
+    // Falsches Passwort ist ein Eingabefehler, kein "nicht angemeldet" (401 würde die Web-App zur Anmeldung schicken).
+    expect((await send(admin, "post", "/me/delete", { password: "falsch-falsch" }).expect(403)).body.message).toBe("Passwort stimmt nicht");
+    await admin.get("/me").expect(200);
     await send(admin, "post", "/me/delete", { password: "dummy-passwort" }).expect(409);
     // Einladung mit E-Mail im Audit, dann löscht die Person ihr Konto
     await send(admin, "post", "/admin/users", { email: "weg@dummy.test", name: "Weg", parentOfPlayerIds: [(await player("Jonas")).id] }).expect(201);

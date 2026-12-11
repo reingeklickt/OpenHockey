@@ -26,6 +26,8 @@ export default function Saisonwechsel() {
   const [done, setDone] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const allowed = me === null ? null : me.canManagePlayers;
+  // Zeitpunkt in der Zeitzone des Vereins, nicht des Geräts (der Wechsel gilt ab Saisonstart im Verein).
+  const when = (iso: string) => new Date(iso).toLocaleString("de-DE", { timeZone: me?.club?.timezone ?? "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }) + " Uhr";
 
   useEffect(() => {
     if (!allowed) { if (allowed === false) setError("Nur für Admins und Kaderverantwortliche."); return; }
@@ -59,7 +61,7 @@ export default function Saisonwechsel() {
   if (me && !me.canManagePlayers) return <Shell title="Saisonwechsel"><p role="alert">Nur für Admins und Kaderverantwortliche.</p></Shell>;
   if (done) return (
     <Shell title="Saisonwechsel">
-      <p role="status">Saisonwechsel durchgeführt, gültig ab {new Date(done.effectiveAt).toLocaleString("de-DE")}. {done.moved} Kaderplätze übernommen, {done.left} Austritte, {done.closedRequests} offene Wechselanträge erledigt.</p>
+      <p role="status">Saisonwechsel durchgeführt, gültig ab {when(done.effectiveAt)}. {done.moved} Kaderplätze übernommen, {done.left} {done.left === 1 ? "Austritt" : "Austritte"}, {done.closedRequests} offene Wechselanträge erledigt.</p>
       <p><a href="/stammdaten">Zu den Stammdaten</a></p>
     </Shell>
   );
@@ -91,7 +93,7 @@ export default function Saisonwechsel() {
 
       {preview && (<>
         <h2>Spieler (Aufrücken und Austritte)</h2>
-        <p>Gültig ab {new Date(preview.effectiveAt).toLocaleString("de-DE")}. Frei werden {preview.freed.rsvps} Zusagen, {preview.freed.helpers} Dienste und {preview.freed.rides} Mitfahrten nach diesem Zeitpunkt. {preview.closedRequests} offene Wechselanträge werden erledigt.</p>
+        <p>Gültig ab {when(preview.effectiveAt)}. Frei werden {preview.freed.rsvps} Zusagen, {preview.freed.helpers} Dienste und {preview.freed.rides} Mitfahrten nach diesem Zeitpunkt. {preview.closedRequests} offene Wechselanträge werden erledigt.</p>
         {preview.players.map((x) => {
           const key = `${x.playerId}|${x.fromTeamId}`;
           return (

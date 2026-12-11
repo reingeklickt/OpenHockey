@@ -62,7 +62,10 @@ export function PrivacySettings({ me }: { me: Me }) {
         }}>
           <p style={{ margin: 0 }}>Dein Name und deine E-Mail werden entfernt, du kannst dich danach nicht mehr anmelden. Die Daten deiner Kinder bleiben beim Verein.</p>
           <input style={field} type="password" name="pw" autoComplete="current-password" placeholder="Passwort zur Bestätigung" required />
-          <button style={btn} type="submit">Endgültig löschen</button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button style={btn} type="submit">Endgültig löschen</button>
+            <button style={btn} type="button" onClick={() => setDel(false)}>Abbrechen</button>
+          </div>
         </form>
       )}
     </section>
