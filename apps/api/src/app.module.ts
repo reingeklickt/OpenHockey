@@ -11,6 +11,9 @@ import { HelpersController } from "./helpers.controller";
 import { CarpoolsController } from "./carpools.controller";
 import { TransfersController } from "./transfers.controller";
 import { PushController } from "./push.controller";
+import { ClubDataController } from "./clubdata.controller";
+import { RolloverController } from "./rollover.controller";
+import { PrivacyController } from "./privacy.controller";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
@@ -21,7 +24,7 @@ export function appModule(config: Config = loadConfig()) {
   const mailer = createMailer(config);
   const auth = createAuth(db, config, mailer);
   @Module({
-    controllers: [HealthController, MeController, EventsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController],
+    controllers: [HealthController, MeController, EventsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

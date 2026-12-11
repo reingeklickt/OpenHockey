@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, date, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index,
+  boolean, date, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -82,6 +82,9 @@ export const clubSettings = pgTable("club_settings", {
   /** AES-256-GCM, Format v1:<iv>:<tag>:<ciphertext> (base64). Nur Admin, nie im Klartext ausgeben. */
   hockeydataApiKeyEncrypted: text("hockeydata_api_key_encrypted"),
   hockeydataEnabled: boolean("hockeydata_enabled").notNull().default(false),
+  /** Einwilligungstext für Eltern (M4). NULL: keine Einwilligung abgefragt. Version steigt bei jeder Änderung. */
+  consentText: text("consent_text"),
+  consentVersion: integer("consent_version").notNull().default(0),
 });
 
 export const clubRoles = pgTable(
@@ -94,6 +97,7 @@ export const clubRoles = pgTable(
   (t) => [uniqueIndex("club_roles_uq").on(t.userId, t.clubId, t.role)],
 );
 
+/** Keine Überschneidung je Verein und Ende nach Beginn: Ausschlusszwang und CHECK in Migration 0006. */
 export const seasons = pgTable("seasons", {
   id: id(),
   clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
@@ -102,13 +106,22 @@ export const seasons = pgTable("seasons", {
   endDate: date("end_date").notNull(),
 });
 
-export const teams = pgTable("teams", {
-  id: id(),
-  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
-  seasonId: uuid("season_id").notNull().references(() => seasons.id),
-  name: text("name").notNull(),
-  ageGroup: text("age_group").notNull(),
-});
+/** Teams werden nie gelöscht (Termine hängen per Cascade daran), nur archiviert. */
+export const teams = pgTable(
+  "teams",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    seasonId: uuid("season_id").notNull().references(() => seasons.id),
+    name: text("name").notNull(),
+    ageGroup: text("age_group").notNull(),
+    /** Ab diesem Zeitpunkt schreibgeschützt (keine neuen Termine, keine Aufnahme). Der Saisonwechsel setzt den Saisonstart. */
+    archivedAt: ts("archived_at"),
+    /** Vorgängerteam aus der letzten Saison (Saisonwechsel). Unique je Saison: kein doppelter Rollover. */
+    previousTeamId: uuid("previous_team_id").references((): AnyPgColumn => teams.id),
+  },
+  (t) => [uniqueIndex("teams_season_previous_uq").on(t.seasonId, t.previousTeamId), index("teams_club_idx").on(t.clubId)],
+);
 
 export const players = pgTable("players", {
   id: id(),
@@ -162,14 +175,20 @@ export const parentPlayerLinks = pgTable(
   (t) => [index("ppl_parent_idx").on(t.parentUserId)],
 );
 
-export const consents = pgTable("consents", {
+export const consents = pgTable(
+  "consents",
+  {
   id: id(),
   playerId: uuid("player_id").notNull().references(() => players.id),
   guardianUserId: uuid("guardian_user_id").references(() => users.id),
   purpose: text("purpose").notNull(),
+  /** Version des Einwilligungstexts (club_settings.consent_version), dem zugestimmt wurde. */
+  textVersion: integer("text_version"),
   grantedAt: ts("granted_at").notNull(),
   revokedAt: ts("revoked_at"),
-});
+  },
+  (t) => [index("consents_player_idx").on(t.playerId)],
+);
 
 export const transferRequests = pgTable("transfer_requests", {
   id: id(),

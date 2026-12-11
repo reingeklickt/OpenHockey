@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { ageOn } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
@@ -66,7 +66,7 @@ export async function eventRecipients(q: Q, teamId: string, clubId: string, at: 
  * und mindestens einem Abo. Mit `pushEnabled: false` (keine VAPID-Schlüssel) entstehen keine Push-Zeilen.
  */
 export async function enqueueEventNotifications(
-  q: Tx, clubId: string, kind: "event_created" | "event_updated" | "event_cancelled" | "player_transferred",
+  q: Tx, clubId: string, kind: "event_created" | "event_updated" | "event_cancelled" | "player_transferred" | "player_left",
   recipients: Recipient[], payload: Record<string, unknown>, opts: { pushEnabled?: boolean } = {},
 ) {
   if (recipients.length === 0) return;
@@ -101,4 +101,67 @@ export async function playerRecipients(q: Q, playerId: string, clubId: string, n
   if (ids.size === 0) return [];
   const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush }).from(s.users).where(inArray(s.users.id, [...ids]));
   return users.map((u) => ({ userId: u.id, children: [p.firstName], notifyEmail: u.notifyEmail, notifyPush: u.notifyPush }));
+}
+
+export interface Freed { rsvps: number; helpers: number; rides: number }
+
+/**
+ * Nimmt Spieler zum Zeitpunkt `effective` aus einem Team: Mitgliedschaft endet, künftige Zusagen, Helfereinträge
+ * für das Kind und Mitfahrten zu Terminen dieses Teams ab `effective` werden freigegeben ("Neuverteilung").
+ * Ein Weg für Teamwechsel, Austritt, Saisonwechsel und Anonymisieren. Läuft in der Transaktion des Aufrufers.
+ * Wirft `ReleaseError`, wenn ein Spieler zum Zeitpunkt nicht im Team ist oder die Mitgliedschaft erst später beginnt.
+ */
+export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: string[], effective: Date): Promise<Freed & { memberships: { playerId: string; roleInTeam: string }[] }> {
+  const ids = [...new Set(playerIds)];
+  if (ids.length === 0) return { rsvps: 0, helpers: 0, rides: 0, memberships: [] };
+  const ms = await tx.select().from(s.teamMemberships).where(and(
+    inArray(s.teamMemberships.playerId, ids), eq(s.teamMemberships.teamId, teamId),
+    lte(s.teamMemberships.validFrom, effective), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, effective)),
+  )).for("update");
+  for (const pid of ids) {
+    const m = ms.find((x) => x.playerId === pid);
+    if (!m) throw new ReleaseError("not_member", pid);
+    if (m.validFrom >= effective) throw new ReleaseError("starts_later", pid);
+  }
+  await tx.update(s.teamMemberships).set({ validTo: effective }).where(inArray(s.teamMemberships.id, ms.map((m) => m.id)));
+
+  const evs = (await tx.select({ id: s.events.id }).from(s.events)
+    .where(and(eq(s.events.teamId, teamId), gte(s.events.startsAt, effective)))).map((e) => e.id);
+  let rsvps = 0, helpers = 0, rides = 0;
+  if (evs.length) {
+    rsvps = (await tx.delete(s.rsvps).where(and(inArray(s.rsvps.playerId, ids), inArray(s.rsvps.eventId, evs))).returning()).length;
+    const tasks = (await tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, evs))).map((t) => t.id);
+    if (tasks.length) {
+      helpers = (await tx.delete(s.helperSignups)
+        .where(and(inArray(s.helperSignups.forPlayerId, ids), inArray(s.helperSignups.taskId, tasks))).returning()).length;
+    }
+    const pools = (await tx.select({ id: s.carpools.id }).from(s.carpools).where(inArray(s.carpools.eventId, evs))).map((c) => c.id);
+    if (pools.length) {
+      rides = (await tx.delete(s.carpoolRiders)
+        .where(and(inArray(s.carpoolRiders.playerId, ids), inArray(s.carpoolRiders.carpoolId, pools))).returning()).length;
+    }
+  }
+  return { rsvps, helpers, rides, memberships: ms.map((m) => ({ playerId: m.playerId, roleInTeam: m.roleInTeam })) };
+}
+
+export class ReleaseError extends Error {
+  constructor(public readonly reason: "not_member" | "starts_later", public readonly playerId: string) {
+    super(reason === "not_member" ? "Das Kind ist zum Wirkungszeitpunkt nicht im Team" : "Wirkungszeitpunkt liegt vor dem Beginn der Mitgliedschaft");
+  }
+}
+
+/**
+ * Mails, die unabhängig von `notify_email` rausgehen (Einladungen, Hinweise an Admins). Nur Kanal Mail.
+ * Die Zeile enthält nie einen Token: Links erzeugt der Worker erst beim Versand.
+ */
+export type SystemMailKind = "invite_new" | "invite_existing" | "invite_notice" | "erasure_request" | "consent_revoked";
+export const SYSTEM_MAIL_KINDS: ReadonlySet<string> = new Set<SystemMailKind>(["invite_new", "invite_existing", "invite_notice", "erasure_request", "consent_revoked"]);
+export async function enqueueSystemMail(q: Q, clubId: string, userIds: string[], kind: SystemMailKind, payload: Record<string, unknown> = {}) {
+  const ids = [...new Set(userIds)];
+  if (ids.length) await q.insert(s.notifications).values(ids.map((userId) => ({ clubId, userId, kind, channel: "email", payload })));
+}
+
+/** Aktive Admins eines Vereins (für Hinweise wie Löschanträge). */
+export async function clubAdminIds(q: Q, clubId: string): Promise<string[]> {
+  return (await q.select({ id: s.clubRoles.userId }).from(s.clubRoles).where(and(eq(s.clubRoles.clubId, clubId), eq(s.clubRoles.role, "admin")))).map((r) => r.id);
 }

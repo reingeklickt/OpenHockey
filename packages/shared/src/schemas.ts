@@ -85,3 +85,40 @@ export const transferDecisionSchema = z.object({
   /** Ab wann der Wechsel gilt; Standard jetzt. */
   effectiveAt: iso.optional(),
 });
+
+// ---- M4 Stammdaten ----
+const name60 = z.string().trim().min(1).max(60);
+/** Geburtsdatum: echtes Datum, nicht in der Zukunft, nicht vor 1900. */
+const birthDay = day.refine((d) => d >= "1900-01-01" && d <= new Date().toISOString().slice(0, 10), "Geburtsdatum liegt außerhalb des gültigen Bereichs");
+
+export const seasonSchema = z.object({ name: name60, startDate: day, endDate: day })
+  .refine((v) => v.endDate > v.startDate, { message: "Ende muss nach dem Beginn liegen", path: ["endDate"] });
+export const seasonUpdateSchema = z.object({ name: name60.optional(), startDate: day.optional(), endDate: day.optional() });
+
+export const teamSchema = z.object({ seasonId: z.string().uuid(), name: name60, ageGroup: z.string().trim().min(1).max(20) });
+export const teamUpdateSchema = z.object({ name: name60.optional(), ageGroup: z.string().trim().min(1).max(20).optional(), archived: z.boolean().optional() });
+export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]) });
+
+export const playerSchema = z.object({ firstName: name60, lastName: name60, birthDate: birthDay, teamId: z.string().uuid().optional() });
+export const playerUpdateSchema = z.object({ firstName: name60.optional(), lastName: name60.optional(), birthDate: birthDay.optional() });
+
+export const memberAddSchema = z.object({ playerId: z.string().uuid(), from: iso.optional() });
+export const memberEndSchema = z.object({ at: iso.optional() });
+
+/** Saisonwechsel: je altem Team ein Nachfolger (oder `skip`), dazu Abweichungen je Spieler (Aufrücken, Austritt). */
+export const rolloverSchema = z.object({
+  targetSeasonId: z.string().uuid(),
+  teams: z.array(z.object({
+    fromTeamId: z.string().uuid(),
+    name: name60,
+    ageGroup: z.string().trim().min(1).max(20),
+    copyStaff: z.boolean().default(true),
+    skip: z.boolean().default(false),
+  })).max(100),
+  /** `toFromTeamId`: altes Team, dessen Nachfolger der Spieler bekommt. `null`: Austritt. */
+  moves: z.array(z.object({ playerId: z.string().uuid(), fromTeamId: z.string().uuid(), toFromTeamId: z.string().uuid().nullable() })).max(2000).default([]),
+});
+export type RolloverInput = z.infer<typeof rolloverSchema>;
+
+export const consentTextSchema = z.object({ text: z.string().trim().min(20).max(10_000).nullable() });
+export const accountDeleteSchema = z.object({ password: z.string().min(1).max(200) });

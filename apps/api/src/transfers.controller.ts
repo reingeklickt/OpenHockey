@@ -5,7 +5,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gte, inArray, isNull, gt, lte, or, sql } from "drizzle-orm";
 import { can, transferDecisionSchema, transferRequestSchema, type ActorContext } from "@openhockey/shared";
-import { enqueueEventNotifications, playerRecipients, schema as s, writeWithAudit, type Db } from "@openhockey/db";
+import { enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
@@ -135,32 +135,13 @@ export class TransfersController {
         if (!done) throw new ConflictException("Antrag ist schon entschieden");
         if (!input.approve) return { status: "rejected" as const };
 
-        const [m] = await tx.select().from(s.teamMemberships).where(and(
-          eq(s.teamMemberships.playerId, req0.playerId), eq(s.teamMemberships.teamId, req0.fromTeamId),
-          lte(s.teamMemberships.validFrom, effective), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, effective)),
-        )).for("update");
-        if (!m) throw new ConflictException("Das Kind ist zum Wirkungszeitpunkt nicht mehr im Ausgangsteam");
-        if (m.validFrom >= effective) throw new ConflictException("Wirkungszeitpunkt liegt vor dem Beginn der Mitgliedschaft");
-        await tx.update(s.teamMemberships).set({ validTo: effective }).where(eq(s.teamMemberships.id, m.id));
-        await tx.insert(s.teamMemberships).values({ playerId: req0.playerId, teamId: req0.toTeamId, roleInTeam: m.roleInTeam, validFrom: effective });
-
-        // Neuverteilung: künftige Termine des alten Teams ab dem Wirkungszeitpunkt.
-        const evs = (await tx.select({ id: s.events.id }).from(s.events)
-          .where(and(eq(s.events.teamId, req0.fromTeamId), gte(s.events.startsAt, effective)))).map((e) => e.id);
-        let rsvps = 0, helpers = 0, rides = 0;
-        if (evs.length) {
-          rsvps = (await tx.delete(s.rsvps).where(and(eq(s.rsvps.playerId, req0.playerId), inArray(s.rsvps.eventId, evs))).returning()).length;
-          const tasks = (await tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, evs))).map((t) => t.id);
-          if (tasks.length) {
-            helpers = (await tx.delete(s.helperSignups)
-              .where(and(eq(s.helperSignups.forPlayerId, req0.playerId), inArray(s.helperSignups.taskId, tasks))).returning()).length;
-          }
-          const pools = (await tx.select({ id: s.carpools.id }).from(s.carpools).where(inArray(s.carpools.eventId, evs))).map((c) => c.id);
-          if (pools.length) {
-            rides = (await tx.delete(s.carpoolRiders)
-              .where(and(eq(s.carpoolRiders.playerId, req0.playerId), inArray(s.carpoolRiders.carpoolId, pools))).returning()).length;
-          }
+        let freed;
+        try { freed = await releasePlayersFromTeam(tx, req0.fromTeamId, [req0.playerId], effective); } catch (e) {
+          if (e instanceof ReleaseError) throw new ConflictException(e.reason === "not_member" ? "Das Kind ist zum Wirkungszeitpunkt nicht mehr im Ausgangsteam" : e.message);
+          throw e;
         }
+        await tx.insert(s.teamMemberships).values({ playerId: req0.playerId, teamId: req0.toTeamId, roleInTeam: freed.memberships[0]!.roleInTeam, validFrom: effective });
+        const { rsvps, helpers, rides } = freed;
 
         const [from] = await tx.select({ name: s.teams.name }).from(s.teams).where(eq(s.teams.id, req0.fromTeamId));
         const [to] = await tx.select({ name: s.teams.name }).from(s.teams).where(eq(s.teams.id, req0.toTeamId));

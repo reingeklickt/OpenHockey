@@ -17,6 +17,8 @@ export function Shell({ title, children }: { title: string; children: ReactNode 
       <nav style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
         <a href="/me" style={navLink}>Termine</a>
         {me?.canTransfer && <a href="/transfers" style={navLink}>Teamwechsel</a>}
+        {me?.canManagePlayers && <a href="/stammdaten" style={navLink}>Stammdaten</a>}
+        {me?.canManagePlayers && <a href="/saisonwechsel" style={navLink}>Saisonwechsel</a>}
         {me?.isAdmin && <a href="/admin" style={navLink}>Verwaltung</a>}
         {me && me.clubs.length > 1 && (
           <label>Verein{" "}

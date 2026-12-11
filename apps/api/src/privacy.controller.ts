@@ -1,0 +1,284 @@
+import {
+  Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, Res, UnauthorizedException, UseGuards,
+} from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import type { Response } from "express";
+import { fromNodeHeaders } from "better-auth/node";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { accountDeleteSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
+import {
+  clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
+} from "@openhockey/db";
+import type { Auth } from "./auth";
+import { AuthGuard } from "./auth.guard";
+import { parse, requireActor, uuidPipe } from "./http";
+import { AUTH, DB } from "./tokens";
+
+/** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
+const EXPORT_LIMIT = 10_000;
+const CONSENT_PURPOSE = "teamorga";
+
+/** JSON als Datei: nicht zwischenspeichern, nicht im Browser anzeigen. */
+function sendFile(res: Response, name: string, data: unknown) {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(JSON.stringify(data, null, 2));
+}
+
+/** Audit-Einträge, die einen Spieler betreffen (Spieler-ID im Subject oder in der Liste `players`). */
+const playerAudit = (playerId: string) => or(sql`${s.auditLog.subject}->>'playerId' = ${playerId}`, sql`${s.auditLog.subject}->'players' ? ${playerId}`);
+
+/**
+ * Anonymisiert einen Spieler (DSGVO-Löschung). Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik.
+ * Läuft in der Transaktion des Aufrufers.
+ */
+export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string, now = new Date()) {
+  const [p] = await tx.select().from(s.players).where(eq(s.players.id, playerId)).for("update");
+  if (!p || p.anonymizedAt) return;
+  // Laufende Mitgliedschaften enden jetzt (gibt künftige Zusagen, Dienste, Mitfahrten frei), künftige entfallen.
+  const active = await tx.select().from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, playerId), lte(s.teamMemberships.validFrom, now),
+    or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
+  for (const m of active) {
+    if (m.validFrom.getTime() === now.getTime()) await tx.delete(s.teamMemberships).where(eq(s.teamMemberships.id, m.id));
+    else await releasePlayersFromTeam(tx, m.teamId, [playerId], now);
+  }
+  await tx.delete(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, playerId), gt(s.teamMemberships.validFrom, now)));
+  // Übrige künftige Einträge (z. B. Teams ohne laufende Mitgliedschaft).
+  const futureEvents = tx.select({ id: s.events.id }).from(s.events).where(gte(s.events.startsAt, now));
+  await tx.delete(s.rsvps).where(and(eq(s.rsvps.playerId, playerId), inArray(s.rsvps.eventId, futureEvents)));
+  await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.forPlayerId, playerId),
+    inArray(s.helperSignups.taskId, tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, futureEvents)))));
+  await tx.delete(s.carpoolRiders).where(and(eq(s.carpoolRiders.playerId, playerId),
+    inArray(s.carpoolRiders.carpoolId, tx.select({ id: s.carpools.id }).from(s.carpools).where(inArray(s.carpools.eventId, futureEvents)))));
+  await tx.delete(s.availabilityNotices).where(eq(s.availabilityNotices.playerId, playerId));
+  await tx.delete(s.consents).where(eq(s.consents.playerId, playerId));
+  await tx.update(s.parentPlayerLinks).set({ validTo: now }).where(and(eq(s.parentPlayerLinks.playerId, playerId), lte(s.parentPlayerLinks.validFrom, now),
+    or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+  await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));
+  await tx.update(s.transferRequests).set({ status: "rejected", decidedBy: actorId, decidedAt: now, note: "Durch Löschung erledigt" })
+    .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
+  // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto.
+  await tx.update(s.players).set({ firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now })
+    .where(eq(s.players.id, playerId));
+}
+
+@ApiTags("datenschutz")
+@Controller()
+@UseGuards(AuthGuard)
+export class PrivacyController {
+  constructor(@Inject(DB) private readonly db: Db, @Inject(AUTH) private readonly auth: Auth) {}
+
+  /** Spieler im Verein + Rechteprüfung. Ohne Recht 404 (kein Hinweis auf Existenz). */
+  private async playerFor(a: ActorContext, id: string, action: Action) {
+    const [p] = await this.db.select().from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    if (!p) throw new NotFoundException();
+    const teamIds = await playerTeamIdsAt(this.db, id, new Date());
+    if (!can(a, action, { type: "player", clubId: a.clubId, playerId: id, teamIds }, new Date())) throw new NotFoundException();
+    return p;
+  }
+
+  // ---------- Auskunft ----------
+
+  @Get("players/:id/export")
+  async exportPlayer(@Param("id", uuidPipe()) id: string, @Req() req: any, @Res() res: Response) {
+    const a = requireActor(req);
+    const p = await this.playerFor(a, id, "privacy:export");
+    const data = await writeWithAudit(this.db, a, "privacy:export", { playerId: id }, async (tx) => {
+      const [club] = await tx.select({ name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
+      const memberships = await tx.select({ team: s.teams.name, season: s.seasons.name, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo })
+        .from(s.teamMemberships).innerJoin(s.teams, eq(s.teams.id, s.teamMemberships.teamId)).innerJoin(s.seasons, eq(s.seasons.id, s.teams.seasonId))
+        .where(eq(s.teamMemberships.playerId, id)).orderBy(asc(s.teamMemberships.validFrom)).limit(EXPORT_LIMIT);
+      const rsvps = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, status: s.rsvps.status, answeredAt: s.rsvps.answeredAt })
+        .from(s.rsvps).innerJoin(s.events, eq(s.events.id, s.rsvps.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+        .where(eq(s.rsvps.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
+      const availability = await tx.select({ until: s.availabilityNotices.untilDate, createdAt: s.availabilityNotices.createdAt, clearedAt: s.availabilityNotices.clearedAt })
+        .from(s.availabilityNotices).where(eq(s.availabilityNotices.playerId, id)).limit(EXPORT_LIMIT);
+      const helperDuties = await tx.select({ date: s.events.startsAt, team: s.teams.name, task: s.helperTasks.kind })
+        .from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId))
+        .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).where(eq(s.helperSignups.forPlayerId, id)).limit(EXPORT_LIMIT);
+      // Mitfahrten ohne Fahrer und ohne andere Kinder (deren Daten gehören nicht in diese Auskunft).
+      const rides = await tx.select({ date: s.events.startsAt, departurePlace: s.carpools.departurePlace, departsAt: s.carpools.departsAt })
+        .from(s.carpoolRiders).innerJoin(s.carpools, eq(s.carpools.id, s.carpoolRiders.carpoolId)).innerJoin(s.events, eq(s.events.id, s.carpools.eventId))
+        .where(eq(s.carpoolRiders.playerId, id)).limit(EXPORT_LIMIT);
+      const consents = await tx.select({ purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
+        .from(s.consents).where(eq(s.consents.playerId, id)).limit(EXPORT_LIMIT);
+      const links = await tx.select({ parentUserId: s.parentPlayerLinks.parentUserId, from: s.parentPlayerLinks.validFrom, to: s.parentPlayerLinks.validTo })
+        .from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.playerId, id));
+      const audit = await tx.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
+        .where(and(eq(s.auditLog.clubId, a.clubId), playerAudit(id))).orderBy(asc(s.auditLog.at)).limit(EXPORT_LIMIT);
+      return {
+        exportedAt: new Date(), club: club!.name,
+        player: { firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId },
+        memberships, rsvps, availability, helperDuties, rides, consents,
+        // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
+        parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
+        auditEvents: audit,
+      };
+    });
+    sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);
+  }
+
+  /** Auskunft zum eigenen Konto (über alle Vereine). Braucht keinen Vereinskontext. */
+  @Get("me/export")
+  async exportMe(@Req() req: any, @Res() res: Response) {
+    const uid: string = req.user.id;
+    const [u] = await this.db.select().from(s.users).where(eq(s.users.id, uid));
+    const roles = await this.db.select({ club: s.clubs.name, role: s.clubRoles.role }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId)).where(eq(s.clubRoles.userId, uid));
+    const staff = await this.db.select({ team: s.teams.name, role: s.staffAssignments.role }).from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, uid));
+    const children = await this.db.select({ firstName: s.players.firstName, lastName: s.players.lastName, from: s.parentPlayerLinks.validFrom, to: s.parentPlayerLinks.validTo })
+      .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId)).where(eq(s.parentPlayerLinks.parentUserId, uid));
+    const helperSignups = await this.db.select({ date: s.events.startsAt, task: s.helperTasks.kind, createdAt: s.helperSignups.createdAt })
+      .from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId))
+      .where(eq(s.helperSignups.userId, uid)).limit(EXPORT_LIMIT);
+    const carpoolsOffered = await this.db.select({ date: s.events.startsAt, departurePlace: s.carpools.departurePlace, departsAt: s.carpools.departsAt, seats: s.carpools.seats })
+      .from(s.carpools).innerJoin(s.events, eq(s.events.id, s.carpools.eventId)).where(eq(s.carpools.driverUserId, uid)).limit(EXPORT_LIMIT);
+    const rsvpsAnswered = await this.db.select({ date: s.events.startsAt, status: s.rsvps.status, forFirstName: s.players.firstName, answeredAt: s.rsvps.answeredAt })
+      .from(s.rsvps).innerJoin(s.events, eq(s.events.id, s.rsvps.eventId)).innerJoin(s.players, eq(s.players.id, s.rsvps.playerId))
+      .where(eq(s.rsvps.answeredByUserId, uid)).limit(EXPORT_LIMIT);
+    const pushDevices = await this.db.select({ deviceLabel: s.pushSubscriptions.deviceLabel, createdAt: s.pushSubscriptions.createdAt }).from(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, uid));
+    const consentsGiven = await this.db.select({ forFirstName: s.players.firstName, purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
+      .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.guardianUserId, uid));
+    const auditEvents = await this.db.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog).where(eq(s.auditLog.actorId, uid)).orderBy(desc(s.auditLog.at)).limit(EXPORT_LIMIT);
+    sendFile(res, "openhockey-auskunft-konto.json", {
+      exportedAt: new Date(),
+      account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
+      clubRoles: roles, staff, children, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, consentsGiven, auditEvents,
+    });
+  }
+
+  // ---------- Löschung ----------
+
+  /** Eltern oder der Spieler selbst beantragen die Löschung; entscheiden muss der Verein (Mitgliedschaft liegt außerhalb von OpenHockey). */
+  @Post("players/:id/erasure-request")
+  async requestErasure(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const p = await this.playerFor(a, id, "privacy:request");
+    await writeWithAudit(this.db, a, "privacy:request", { playerId: id }, async (tx) =>
+      enqueueSystemMail(tx, a.clubId, await clubAdminIds(tx, a.clubId), "erasure_request", { playerName: `${p.firstName} ${p.lastName}` }));
+    return { ok: true };
+  }
+
+  @Post("players/:id/anonymize")
+  async anonymize(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "privacy:erase", { type: "player", clubId: a.clubId, playerId: id, teamIds: [] }, new Date())) throw new ForbiddenException();
+    const [p] = await this.db.select().from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    if (!p) throw new NotFoundException();
+    await writeWithAudit(this.db, a, "privacy:erase", { playerId: id }, (tx) => anonymizePlayer(tx, id, a.userId));
+    return { ok: true };
+  }
+
+  /**
+   * Eigenes Konto löschen. Fremdschlüssel (Audit, Zusagen, Dienste) verbieten ein echtes DELETE, darum Anonymisierung:
+   * Name und E-Mail weg, keine Anmeldung mehr möglich, alle Verknüpfungen und Geräte entfernt, E-Mail im Audit geschwärzt.
+   */
+  @Post("me/delete")
+  async deleteMe(@Body() body: unknown, @Req() req: any) {
+    const { password } = parse(accountDeleteSchema, body);
+    const uid: string = req.user.id;
+    try {
+      await this.auth.api.verifyPassword({ body: { password }, headers: fromNodeHeaders(req.headers) });
+    } catch { throw new UnauthorizedException("Passwort stimmt nicht"); }
+    await this.db.transaction(async (tx) => {
+      const now = new Date();
+      // Kein Verein darf ohne Admin bleiben. In der Transaktion und mit Sperre auf die Admin-Zeilen der betroffenen Vereine,
+      // damit zwei letzte Admins, die gleichzeitig löschen, nicht beide durchkommen.
+      const adminOf = await tx.select({ clubId: s.clubRoles.clubId, name: s.clubs.name }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId))
+        .where(and(eq(s.clubRoles.userId, uid), eq(s.clubRoles.role, "admin")));
+      for (const c of [...adminOf].sort((x, y) => x.clubId.localeCompare(y.clubId))) {
+        const admins = await tx.select({ id: s.clubRoles.userId }).from(s.clubRoles)
+          .where(and(eq(s.clubRoles.clubId, c.clubId), eq(s.clubRoles.role, "admin"))).orderBy(asc(s.clubRoles.userId)).for("update");
+        if (!admins.some((x) => x.id !== uid)) throw new ConflictException(`Du bist die einzige Admin-Person von ${c.name}. Bitte zuerst eine andere Person zum Admin machen.`);
+      }
+      const [u] = await tx.select().from(s.users).where(eq(s.users.id, uid)).for("update");
+      const clubs = [...new Set((req.clubs as string[] | undefined) ?? [])];
+      const futureEvents = tx.select({ id: s.events.id }).from(s.events).where(gte(s.events.startsAt, now));
+      await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.userId, uid), inArray(s.helperSignups.taskId, tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, futureEvents)))));
+      await tx.delete(s.carpools).where(and(eq(s.carpools.driverUserId, uid), inArray(s.carpools.eventId, futureEvents)));
+      await tx.delete(s.clubRoles).where(eq(s.clubRoles.userId, uid));
+      await tx.delete(s.staffAssignments).where(eq(s.staffAssignments.userId, uid));
+      await tx.delete(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, uid));
+      await tx.update(s.players).set({ userId: null }).where(eq(s.players.userId, uid));
+      await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.userId, uid));
+      await tx.delete(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, uid));
+      await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
+      await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
+      await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
+      await tx.delete(s.accounts).where(eq(s.accounts.userId, uid));
+      // E-Mail steht im Audit der Einladung (und in Einladungen anderer Vereine an diese Adresse).
+      const email = u!.email.toLowerCase();
+      await tx.update(s.auditLog).set({ subject: sql`jsonb_build_object('redacted', true)` }).where(sql`lower(${s.auditLog.subject}->>'email') = ${email}`);
+      await tx.delete(s.clubInvitations).where(sql`lower(${s.clubInvitations.email}) = ${email}`);
+      await tx.update(s.users).set({ name: "Gelöschtes Konto", email: `deleted+${uid}@invalid`, emailVerified: false, image: null, notifyEmail: false, notifyPush: false, updatedAt: now })
+        .where(eq(s.users.id, uid));
+      for (const clubId of clubs) await tx.insert(s.auditLog).values({ clubId, actorId: uid, action: "account:delete", subject: { userId: uid } });
+    });
+    return { ok: true };
+  }
+
+  // ---------- Einwilligung ----------
+
+  @Get("club/consent-text")
+  async consentText(@Req() req: any) {
+    const a = requireActor(req);
+    const [cs] = await this.db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
+    return { text: cs?.consentText ?? null, version: cs?.consentVersion ?? 0 };
+  }
+
+  /** Neuer Text: Version steigt, bisherige Einwilligungen gelten als "fehlt" für die neue Version. */
+  @Put("club/consent-text")
+  async setConsentText(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    const { text } = parse(consentTextSchema, body);
+    return writeWithAudit(this.db, a, "club:settings", { op: "consent-text", set: text !== null }, async (tx) => {
+      await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
+      const [cs] = await tx.update(s.clubSettings).set({ consentText: text, consentVersion: sql`${s.clubSettings.consentVersion} + 1` })
+        .where(eq(s.clubSettings.clubId, a.clubId)).returning();
+      return { text: cs!.consentText, version: cs!.consentVersion };
+    });
+  }
+
+  /** Für wen die angemeldete Person einwilligen kann und ob sie es für die aktuelle Textversion getan hat. */
+  @Get("me/consents")
+  async myConsents(@Req() req: any) {
+    const a = requireActor(req);
+    const now = new Date();
+    const [cs] = await this.db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
+    if (!cs?.consentText) return { text: null, version: 0, players: [] };
+    const ids = [...a.children.map((c) => c.playerId), ...(a.ownPlayer ? [a.ownPlayer.playerId] : [])]
+      .filter((pid) => can(a, "consent:answer", { type: "player", clubId: a.clubId, playerId: pid, teamIds: [] }, now));
+    if (ids.length === 0) return { text: cs.consentText, version: cs.consentVersion, players: [] };
+    const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players).where(and(inArray(s.players.id, ids), isNull(s.players.anonymizedAt)));
+    const given = await this.db.select({ playerId: s.consents.playerId }).from(s.consents)
+      .where(and(inArray(s.consents.playerId, ids), eq(s.consents.purpose, CONSENT_PURPOSE), eq(s.consents.textVersion, cs.consentVersion), isNull(s.consents.revokedAt)));
+    return { text: cs.consentText, version: cs.consentVersion, players: players.map((p) => ({ playerId: p.id, firstName: p.firstName, consented: given.some((g) => g.playerId === p.id) })) };
+  }
+
+  @Post("me/consents/:playerId")
+  async grant(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
+    const a = requireActor(req);
+    await this.playerFor(a, playerId, "consent:answer");
+    const [cs] = await this.db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
+    if (!cs?.consentText) throw new ConflictException("Der Verein fragt keine Einwilligung ab");
+    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", version: cs.consentVersion }, async (tx) => {
+      const has = await tx.select({ id: s.consents.id }).from(s.consents).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, CONSENT_PURPOSE),
+        eq(s.consents.textVersion, cs.consentVersion), isNull(s.consents.revokedAt)));
+      if (has.length === 0) await tx.insert(s.consents).values({ playerId, guardianUserId: a.userId, purpose: CONSENT_PURPOSE, textVersion: cs.consentVersion, grantedAt: new Date() });
+    });
+    return { ok: true };
+  }
+
+  @Delete("me/consents/:playerId")
+  async revoke(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
+    const a = requireActor(req);
+    const p = await this.playerFor(a, playerId, "consent:answer");
+    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke" }, async (tx) => {
+      const gone = await tx.update(s.consents).set({ revokedAt: new Date() })
+        .where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, CONSENT_PURPOSE), isNull(s.consents.revokedAt))).returning({ id: s.consents.id });
+      if (gone.length) await enqueueSystemMail(tx, a.clubId, await clubAdminIds(tx, a.clubId), "consent_revoked", { playerName: `${p.firstName} ${p.lastName}` });
+    });
+    return { ok: true };
+  }
+}

@@ -1,10 +1,10 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { createHash, randomBytes } from "node:crypto";
-import { and, count, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { can, inviteUserSchema, type ActorContext, type InviteUserInput } from "@openhockey/shared";
-import { schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { enqueueSystemMail, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
@@ -12,7 +12,7 @@ import { parse, requireActor } from "./http";
 import type { SendMail } from "./mailer";
 import { AUTH, CONFIG, DB, MAILER } from "./tokens";
 
-const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
+export const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 
 export type Grants = Pick<InviteUserInput, "clubRole" | "staff" | "parentOfPlayerIds">;
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -35,6 +35,46 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
       .where(and(eq(s.parentPlayerLinks.parentUserId, userId), eq(s.parentPlayerLinks.playerId, playerId)));
     if (has.length === 0) await tx.insert(s.parentPlayerLinks).values({ parentUserId: userId, playerId });
   }
+}
+
+/**
+ * Lädt eine Person per E-Mail ein (in der Transaktion des Aufrufers). Gleiches Verhalten für neue und bekannte E-Mails nach außen:
+ * - Neue E-Mail: Konto ohne Passwort samt Rollen, die Mail mit dem Link zum Passwort-Setzen geht über die Outbox.
+ * - Bestehendes Konto: nur eine offene Einladung. Rollen und Kinder gelten erst nach angemeldeter Bestätigung.
+ * Gemeinsamer Weg für Einzel-Einladung und CSV-Import. Kein Token in der Datenbank außer als Hash.
+ */
+export async function invitePerson(tx: Tx, clubId: string, invitedBy: string, input: Grants & { email: string; name: string }) {
+  const find = async () => (await tx.select().from(s.users).where(sql`lower(${s.users.email}) = ${input.email}`))[0];
+  let user = await find();
+  let created = false;
+  if (!user) {
+    const [row] = await tx.insert(s.users).values({ email: input.email, name: input.name }).onConflictDoNothing().returning();
+    if (row) { user = row; created = true; } else user = await find(); // anderer Aufruf war schneller
+  }
+  if (created) {
+    await applyGrants(tx, user!.id, clubId, input);
+    await enqueueSystemMail(tx, clubId, [user!.id], "invite_new");
+    return { userId: user!.id, created };
+  }
+  const prev = (await tx.select().from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id))))[0];
+  const g = prev ? mergeGrants(prev.grants as Grants, input) : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds };
+  await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id)));
+  const [inv] = await tx.insert(s.clubInvitations).values({
+    clubId, userId: user!.id, invitedBy, email: input.email, name: input.name, grants: g,
+    // Platzhalter-Hash (zufällig, nicht ableitbar). Der echte Link entsteht erst beim Versand.
+    tokenHash: hashToken(randomBytes(24).toString("base64url")), expiresAt: new Date(Date.now() + INVITE_VALID_MS),
+  }).returning();
+  await enqueueSystemMail(tx, clubId, [user!.id], "invite_existing", { invitationId: inv!.id });
+  return { userId: user!.id, created };
+}
+
+/** Offene Einladung um weitere Kinder/Teams ergänzen (z. B. zwei Kinder im CSV-Import). */
+function mergeGrants(a: Grants, b: Grants): Grants {
+  return {
+    clubRole: b.clubRole ?? a.clubRole,
+    staff: [...a.staff, ...b.staff.filter((x) => !a.staff.some((y) => y.teamId === x.teamId && y.role === x.role))],
+    parentOfPlayerIds: [...new Set([...a.parentOfPlayerIds, ...b.parentOfPlayerIds])],
+  };
 }
 
 /** Konten legt nur der Admin an. Es gibt keine offene Registrierung. */
@@ -90,9 +130,11 @@ export class AdminController {
   @Get("overview")
   async overview(@Req() req: any) {
     const a = this.admin(req);
-    const teams = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(eq(s.teams.clubId, a.clubId));
+    // Archivierte Teams (vergangene Saisons) stehen nicht mehr zur Auswahl.
+    const teams = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams)
+      .where(and(eq(s.teams.clubId, a.clubId), or(isNull(s.teams.archivedAt), gt(s.teams.archivedAt, new Date()))));
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
-      .from(s.players).where(eq(s.players.clubId, a.clubId));
+      .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     return { teams, players };
   }
 
@@ -107,32 +149,12 @@ export class AdminController {
     const a = this.admin(req);
     const input = parse(inviteUserSchema, body);
     await assertGrantsInClub(this.db, a.clubId, input);
-    const token = randomBytes(24).toString("base64url");
     const subject: Record<string, unknown> = { email: input.email, clubRole: input.clubRole ?? null, teams: input.staff.map((x) => x.teamId), players: input.parentOfPlayerIds };
-
-    // Alles in einer Transaktion: kein Konto ohne Rollen, und gleichzeitiges Anlegen derselben E-Mail ist unkritisch.
-    const { user, created } = await writeWithAudit(this.db, a, "user:invite", subject, async (tx) => {
-      const find = async () => (await tx.select().from(s.users).where(sql`lower(${s.users.email}) = ${input.email}`))[0];
-      let user = await find();
-      let created = false;
-      if (!user) {
-        const [row] = await tx.insert(s.users).values({ email: input.email, name: input.name }).onConflictDoNothing().returning();
-        if (row) { user = row; created = true; } else user = await find(); // anderer Aufruf war schneller
-      }
-      subject.userId = user!.id;
-      subject.pendingConfirmation = !created;
-      if (created) await applyGrants(tx, user!.id, a.clubId, input);
-      else {
-        await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, a.clubId), eq(s.clubInvitations.userId, user!.id)));
-        await tx.insert(s.clubInvitations).values({
-          clubId: a.clubId, userId: user!.id, invitedBy: a.userId, email: input.email, name: input.name,
-          grants: { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds }, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + INVITE_VALID_MS),
-        });
-      }
-      return { user: user!, created };
+    await writeWithAudit(this.db, a, "user:invite", subject, async (tx) => {
+      const r = await invitePerson(tx, a.clubId, a.userId, input);
+      subject.userId = r.userId;
+      subject.pendingConfirmation = !r.created;
     });
-    if (created) await this.sendSetPassword(user, a.clubId);
-    else await this.sendConfirmLink(user, a.clubId, token);
     return { ok: true };
   }
 
@@ -144,12 +166,8 @@ export class AdminController {
     const list = (await this.users(req)).users;
     const target = list.find((u) => u.id === userId);
     if (!target) throw new NotFoundException();
-    const ctx = await this.auth.$context;
-    const found = await ctx.internalAdapter.findUserById(userId);
-    if (!found) throw new NotFoundException();
     // Konto ohne Passwort: neuer Link zum Passwort-Setzen. Konto mit Passwort: es gibt nichts zu bestätigen, nur ein Hinweis.
-    if (target.status === "invited") await this.sendSetPassword(found, a.clubId);
-    else await this.sendNotice(found, a.clubId);
+    await enqueueSystemMail(this.db, a.clubId, [userId], target.status === "invited" ? "invite_new" : "invite_notice");
     return { ok: true };
   }
 
@@ -158,15 +176,12 @@ export class AdminController {
   async reinviteInvitation(@Body() body: unknown, @Req() req: any) {
     const a = this.admin(req);
     const { invitationId } = parse(z.object({ invitationId: z.string().uuid() }), body);
-    const token = randomBytes(24).toString("base64url");
+    // Neue Frist jetzt, neuer Link beim Versand (der alte Link wird dabei ungültig).
     const [inv] = await this.db.update(s.clubInvitations)
-      .set({ tokenHash: hashToken(token), expiresAt: new Date(Date.now() + INVITE_VALID_MS) })
+      .set({ expiresAt: new Date(Date.now() + INVITE_VALID_MS) })
       .where(and(eq(s.clubInvitations.id, invitationId), eq(s.clubInvitations.clubId, a.clubId))).returning();
     if (!inv) throw new NotFoundException();
-    const ctx = await this.auth.$context;
-    const user = await ctx.internalAdapter.findUserById(inv.userId);
-    if (!user) throw new NotFoundException();
-    await this.sendConfirmLink(user, a.clubId, token);
+    await enqueueSystemMail(this.db, a.clubId, [inv.userId], "invite_existing", { invitationId: inv.id });
     return { ok: true };
   }
 
@@ -179,37 +194,6 @@ export class AdminController {
     return { ok: true };
   }
 
-  private async clubName(clubId: string) {
-    const [club] = await this.db.select({ name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, clubId));
-    return club!.name;
-  }
-
-  private async sendSetPassword(user: { id: string; email: string; name: string }, clubId: string) {
-    const club = await this.clubName(clubId);
-    const ctx = await this.auth.$context;
-    const token = randomBytes(24).toString("base64url");
-    await ctx.internalAdapter.createVerificationValue({
-      value: user.id, identifier: `reset-password:${token}`, expiresAt: new Date(Date.now() + INVITE_VALID_MS),
-    });
-    const url = `${ctx.baseURL}/reset-password/${token}?callbackURL=${encodeURIComponent(`${this.cfg.WEB_URL}/reset`)}`;
-    await this.sendMail({
-      to: user.email, subject: `OpenHockey: Einladung zu ${club}`,
-      text: `Hallo ${user.name},\n\n${club} hat dich zu OpenHockey eingeladen. Mit diesem Link legst du dein Passwort fest (7 Tage gültig):\n${url}\n\nDanach meldest du dich unter ${this.cfg.WEB_URL}/ mit deiner E-Mail an.`,
-    });
-  }
-
-  private async sendConfirmLink(user: { email: string; name: string }, clubId: string, token: string) {
-    const club = await this.clubName(clubId);
-    await this.sendMail({
-      to: user.email, subject: `OpenHockey: Einladung zu ${club}`,
-      text: `Hallo ${user.name},\n\n${club} möchte dein bestehendes OpenHockey-Konto um den Verein ergänzen. Bis du bestätigst, passiert nichts. Melde dich an und bestätige oder lehne ab (7 Tage gültig):\n${this.cfg.WEB_URL}/invite?token=${token}\n\nWenn du die Einladung nicht erwartest, ignoriere diese E-Mail.`,
-    });
-  }
-
-  private async sendNotice(user: { email: string; name: string }, clubId: string) {
-    const club = await this.clubName(clubId);
-    await this.sendMail({ to: user.email, subject: `OpenHockey: ${club}`, text: `Hallo ${user.name},\n\n${club} nutzt OpenHockey mit deinem Konto. Anmelden: ${this.cfg.WEB_URL}/` });
-  }
 }
 
 /** Bestätigung einer Einladung durch die eingeladene Person selbst. Braucht Anmeldung, aber keinen Vereinskontext. */

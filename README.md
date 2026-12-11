@@ -51,6 +51,10 @@ Der Seed legt den erfundenen Verein „EC Dummy Eisbären“ (Teams U11 A und U1
 | `eltern1@dummy.test` bis `eltern9@dummy.test` | Eltern je eines Kindes in U11 A |
 | `admin@fremd.test` | Admin eines zweiten Vereins (nur für Tests der Mandantentrennung) |
 
+### Vereinsdaten pflegen (M4)
+
+Admins und Kaderverantwortliche pflegen Saisons, Teams und Spieler unter **Stammdaten**, dort gibt es auch den CSV-Import (Spalten `vorname;nachname;geburtsdatum;team;eltern_email_1;eltern_email_2`, Excel „CSV UTF-8“). Zum Saisonende übernimmt der **Saisonwechsel** die Kader in die nächste Saison. Auskunft, Löschantrag und Einwilligung finden Eltern unter „Meine Daten“.
+
 ## Lokal ausprobieren mit Docker Compose
 ```bash
 cp .env.example .env       # POSTGRES_PASSWORD, APP_SECRET (mind. 16 Zeichen) setzen

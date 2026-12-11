@@ -36,6 +36,8 @@ export class MeController {
         .filter((t) => can(a, "event:view", { type: "event", clubId: a.clubId, teamId: t.id }, now))
         .map((t) => ({ ...t, canCreateEvents: can(a, "event:create", { type: "event", clubId: a.clubId, teamId: t.id }, now) }));
     }
+    const kidIds = a ? [...visiblePlayerIds(a, now)] : [];
+    const kids = kidIds.length ? await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players).where(inArray(s.players.id, kidIds)) : [];
     const clubRows = req.clubs.length
       ? await this.db.select({ id: s.clubs.id, name: s.clubs.name }).from(s.clubs).where(inArray(s.clubs.id, req.clubs))
       : [];
@@ -48,9 +50,14 @@ export class MeController {
       teams,
       canTransfer: !!a && all.some((t) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId: t.id }, now)),
       isAdmin: !!a && can(a, "user:invite", { type: "club", clubId: a.clubId }, now),
+      // M4: Stammdaten (Spieler/Kader) und Saisons/Teams; die Oberfläche blendet danach ein, der Server prüft weiter alles.
+      canManagePlayers: !!a && can(a, "player:manage", { type: "club", clubId: a.clubId }, now),
+      canManageTeams: !!a && can(a, "team:manage", { type: "club", clubId: a.clubId }, now),
       clubRoles: a?.clubRoles ?? [],
       staff: a?.staff ?? [],
-      children: a ? [...visiblePlayerIds(a, now)] : [],
+      children: kidIds,
+      /** Vornamen der eigenen Kinder bzw. des eigenen Spielers (für Auskunft und Einwilligung). */
+      kids,
     };
   }
 

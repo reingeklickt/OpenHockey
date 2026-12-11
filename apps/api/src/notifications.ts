@@ -1,11 +1,13 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { randomBytes, createHash } from "node:crypto";
+import { and, eq, gt, inArray, lt, lte } from "drizzle-orm";
 import { formatLocal } from "@openhockey/shared";
-import { decryptSecret, schema as s, type Db } from "@openhockey/db";
+import { decryptSecret, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
+import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
 import type { Mail, SendMail } from "./mailer";
 import { buildPush, type SendPush } from "./push";
-import { CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
+import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
 
 const MAX_ATTEMPTS = 5;
 const LEASE_MS = 10 * 60_000; // so lange gilt eine Zeile als "in Arbeit", bevor sie erneut versucht wird
@@ -14,6 +16,11 @@ export const PUSH_RUN_BUDGET_MS = 120_000;
 const PUSH_CONCURRENCY = 5; // Zeilen gleichzeitig; je Zeile gehen alle Geräte parallel raus (höchstens 10, je 5 s Timeout)
 const PUSH_PAUSE_MS = 15 * 60_000; // nach 401/403 bei mindestens zwei Abos und ohne einen Erfolg im selben Lauf (meist falsche VAPID-Daten) so lange nichts senden
 const CONFIG_ERRORS_DROP = 3; // so viele 401/403 in Folge, dann wird das einzelne Abo verworfen (veraltet oder absichtlich falsch)
+/** Versendete und endgültig fehlgeschlagene Zeilen werden nach dieser Frist gelöscht (sie enthalten Vornamen von Kindern). */
+export const OUTBOX_RETENTION_MS = 30 * 24 * 3600_000;
+const PURGE_EVERY_MS = 3600_000;
+const PURGE_BATCH = 1000;
+const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
 
 interface Payload {
@@ -39,6 +46,13 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
     const lines = [`${what} wurde geändert.`, `Wann: ${fmt(p.startsAt)}${p.changes?.includes("time") && p.oldStartsAt ? ` (vorher ${fmt(p.oldStartsAt)})` : ""}`,
       `Ort: ${p.location}${p.changes?.includes("location") && p.oldLocation ? ` (vorher ${p.oldLocation})` : ""}`];
     body = lines.join("\n") + extra;
+  } else if (kind === "player_left") {
+    const kid = p.children?.[0] ?? "Dein Kind";
+    subject = `${kid} ist nicht mehr im Team ${p.teamName}`;
+    const f = p.freed;
+    const reset = f && (f.rsvps || f.helpers || f.rides)
+      ? `\nFür künftige Termine wurden ${f.rsvps} Zusagen, ${f.helpers} Helferdienste und ${f.rides} Mitfahrten zurückgesetzt.` : "";
+    body = `${kid} ist ab ${fmt(p.effectiveAt ?? p.startsAt)} nicht mehr im Team ${p.teamName}.${reset}`;
   } else if (kind === "player_transferred") {
     const kid = p.children?.[0] ?? "Dein Kind";
     subject = `Teamwechsel: ${kid} wechselt zu ${p.toTeamName}`;
@@ -61,6 +75,7 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
 @Injectable()
 export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
+  private purgeTimer?: NodeJS.Timeout;
   private readonly busy = { email: false, push: false };
   private pushPausedUntil = 0;
   /** Je Push-Lauf: Erfolge und Abos mit 401/403. Der Lauf läuft nie parallel (busy-Sperre). */
@@ -73,13 +88,65 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
     @Inject(MAILER) private readonly send: SendMail, @Inject(PUSH_SENDER) private readonly sendPush: SendPush,
+    @Inject(AUTH) private readonly auth?: Auth,
   ) {}
 
   onModuleInit() {
     if (this.cfg.NODE_ENV === "test") return; // Tests rufen runOnce() selbst auf
     this.timer = setInterval(() => this.runOnce().catch((e) => this.log.error(String(e))), 15_000);
+    const purge = () => this.purgeOld().catch((e) => this.log.error(String(e)));
+    purge();
+    this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);
   }
-  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); if (this.purgeTimer) clearInterval(this.purgeTimer); }
+
+  /** Löscht alte `sent`/`failed`-Zeilen in Blöcken (keine lange Sperre). `pending` bleibt immer. */
+  async purgeOld(now = new Date()): Promise<number> {
+    const before = new Date(now.getTime() - OUTBOX_RETENTION_MS);
+    let total = 0;
+    for (;;) {
+      const gone = await this.db.delete(s.notifications).where(inArray(s.notifications.id,
+        this.db.select({ id: s.notifications.id }).from(s.notifications)
+          .where(and(inArray(s.notifications.status, ["sent", "failed"]), lt(s.notifications.createdAt, before))).limit(PURGE_BATCH),
+      )).returning({ id: s.notifications.id });
+      total += gone.length;
+      if (gone.length < PURGE_BATCH) return total;
+    }
+  }
+
+  /** Text für Mails, die unabhängig von `notify_email` rausgehen. `null`: nichts mehr zu senden (z. B. Einladung zurückgezogen). */
+  private async systemMail(n: typeof s.notifications.$inferSelect, user: { id: string; name: string; email: string }): Promise<Mail | null> {
+    const [club] = await this.db.select({ name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, n.clubId));
+    const clubName = club?.name ?? "Dein Verein";
+    const p = n.payload as { invitationId?: string; playerName?: string };
+    const web = this.cfg.WEB_URL;
+    const mail = (subject: string, text: string): Mail => ({ to: user.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${user.name},\n\n${text}` });
+    switch (n.kind) {
+      case "invite_new": {
+        // Link erst jetzt: kein Token liegt in der Outbox. Ein erneuter Versuch erzeugt einen neuen Link.
+        if (!this.auth) throw new Error("Auth fehlt im Worker");
+        const ctx = await this.auth.$context;
+        const token = randomBytes(24).toString("base64url");
+        await ctx.internalAdapter.createVerificationValue({ value: user.id, identifier: `reset-password:${token}`, expiresAt: new Date(Date.now() + INVITE_VALID_MS) });
+        const url = `${ctx.baseURL}/reset-password/${token}?callbackURL=${encodeURIComponent(`${web}/reset`)}`;
+        return mail(`Einladung zu ${clubName}`, `${clubName} hat dich zu OpenHockey eingeladen. Mit diesem Link legst du dein Passwort fest (7 Tage gültig):\n${url}\n\nDanach meldest du dich unter ${web}/ mit deiner E-Mail an.`);
+      }
+      case "invite_existing": {
+        const token = randomBytes(24).toString("base64url");
+        const [inv] = await this.db.update(s.clubInvitations).set({ tokenHash: createHash("sha256").update(token).digest("hex") })
+          .where(and(eq(s.clubInvitations.id, p.invitationId ?? "00000000-0000-0000-0000-000000000000"), gt(s.clubInvitations.expiresAt, new Date()))).returning({ id: s.clubInvitations.id });
+        if (!inv) return null; // zurückgezogen, bestätigt oder abgelaufen
+        return mail(`Einladung zu ${clubName}`, `${clubName} möchte dein bestehendes OpenHockey-Konto um den Verein ergänzen. Bis du bestätigst, passiert nichts. Melde dich an und bestätige oder lehne ab (7 Tage gültig):\n${web}/invite?token=${token}\n\nWenn du die Einladung nicht erwartest, ignoriere diese E-Mail.`);
+      }
+      case "invite_notice":
+        return mail(clubName, `${clubName} nutzt OpenHockey mit deinem Konto. Anmelden: ${web}/`);
+      case "erasure_request":
+        return mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
+      case "consent_revoked":
+        return mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);
+    }
+    return null;
+  }
 
   async runOnce(limit = 50): Promise<{ sent: number; failed: number }> {
     const guard = (ch: "email" | "push", run: () => Promise<{ sent: number; failed: number }>) => {
@@ -121,7 +188,10 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       try {
         const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId));
         if (!user) throw new Error("Empfänger existiert nicht mehr");
-        if (user.notifyEmail) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
+        if (SYSTEM_MAIL_KINDS.has(n.kind)) {
+          const m = await this.systemMail(n, user);
+          if (m) await this.send(m);
+        } else if (user.notifyEmail) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
         await this.markSent(n.id);
         sent++;
       } catch (e) { await this.markError(n, e); failed++; }

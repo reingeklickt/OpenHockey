@@ -2,6 +2,13 @@
 
 ## [Unveröffentlicht]
 
+### Neu (M4 „Vereinsbetrieb“)
+- Stammdaten in der Oberfläche: Saisons, Teams (archivieren, Trainerstab), Spieler anlegen, Teams zuordnen und austragen
+- CSV-Import von Spielern mit Vorschau, Fehlern je Zeile und Eltern-Einladungen (Bibliothek papaparse, MIT)
+- Saisonwechsel-Assistent: Kader übernehmen, Aufrücken und Austritte, offene Teamwechsel-Anträge werden erledigt
+- Datenschutz: Auskunft als JSON (Spieler und Konto), Anonymisieren von Spielern, Löschantrag der Eltern, Konto selbst löschen, Einwilligung mit versioniertem Text
+- Einladungsmails laufen über die Outbox (Link wird erst beim Versand erzeugt), versendete Benachrichtigungen werden nach 30 Tagen gelöscht
+
 ### Geändert
 - Sicherheit: Schreibende API-Aufrufe mit fremdem Origin-Header werden abgelehnt (zusätzlich zu SameSite=Lax), Content-Security-Policy im Web-Server (mit `unsafe-inline` für Skripte wegen Next.js, schützt also vor Fremd-Quellen, nicht vor eingeschleusten Inline-Skripten). `WEB_URL` muss genau die öffentliche Adresse sein
 - Oberfläche: Verwaltung und Teamwechsel rufen die API nur noch auf, wenn die Rolle es erlaubt (keine 403 in der Konsole), `/login` leitet auf die Startseite
