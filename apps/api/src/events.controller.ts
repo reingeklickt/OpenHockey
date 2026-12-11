@@ -87,6 +87,8 @@ export class EventsController {
         location: input.location, note: input.note ?? null, seriesId, createdBy: a.userId,
       };
     });
+    // Archivierte Teams (Saison beendet): keine Termine ab dem Archivierungszeitpunkt.
+    if (team.archivedAt && rows.some((r) => r.startsAt >= team.archivedAt!)) throw new ConflictException("Das Team ist ab diesem Zeitpunkt archiviert (Saison beendet)");
     return writeWithAudit(this.db, a, "event:create", { teamId, count: rows.length, seriesId }, async (tx) => {
       const created = await tx.insert(s.events).values(rows).returning();
       // Nachgetragene (bereits beendete) Termine werden ohne Benachrichtigung angelegt; bei Serien zählt der erste noch bevorstehende Termin.
@@ -119,6 +121,7 @@ export class EventsController {
     const startChanged = next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime();
     const rangeError = startChanged ? eventRangeError(next.startsAt, next.endsAt) : null;
     if (rangeError) throw invalidInput(rangeError);
+    if (startChanged && team.archivedAt && next.startsAt >= team.archivedAt) throw new ConflictException("Das Team ist ab diesem Zeitpunkt archiviert (Saison beendet)");
     const changes = [
       next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime() ? "time" : null,
       next.location !== event.location ? "location" : null,

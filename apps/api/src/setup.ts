@@ -16,8 +16,10 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   }
   app.getHttpAdapter().getInstance().all("/api/auth/*", toNodeHandler(auth));
   const json = express.json();
+  // Nur der CSV-Import darf größere Bodys schicken (Datei bis 1 MB im JSON).
+  const bigJson = express.json({ limit: "2mb" });
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) =>
-    json(req, res, (err?: any) => {
+    (req.path.startsWith("/players/import") ? bigJson : json)(req, res, (err?: any) => {
       if (!err) return next();
       const tooLarge = err.type === "entity.too.large";
       if (!tooLarge && err.type !== "entity.parse.failed") { const st = Number(err.status ?? err.statusCode); if (st === 415) return void res.status(415).json({ message: "Bitte Eingaben prüfen.", details: ["Nicht unterstütztes Anfrageformat"], statusCode: 415 }); if (!(st >= 400 && st < 500)) return next(err); }
