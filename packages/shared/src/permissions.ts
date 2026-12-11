@@ -26,7 +26,20 @@ export type Action =
   | "availability:view"
   | "availability:create"
   | "transfer:request"
-  | "transfer:decide";
+  | "transfer:decide"
+  /** M4 Stammdaten: Saisons, Teams und Trainerstab (nur Admin). */
+  | "season:manage"
+  | "team:manage"
+  /** Spieler anlegen, ändern, importieren (Admin, Kaderverantwortliche). */
+  | "player:manage"
+  /** Aufnahme, Austritt, Saisonwechsel (Admin, Kaderverantwortliche). */
+  | "squad:manage"
+  /** DSGVO-Auskunft zu einem Spieler (Admin, Eltern mit Stellvertretung, der Spieler selbst). */
+  | "privacy:export"
+  /** Löschantrag stellen (Eltern mit Stellvertretung, der Spieler selbst). */
+  | "privacy:request"
+  /** Spieler anonymisieren (nur Admin). */
+  | "privacy:erase";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -42,6 +55,14 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "availability:create",
   "transfer:request",
   "transfer:decide",
+  "season:manage",
+  "team:manage",
+  "player:manage",
+  "squad:manage",
+  // Auskunft schreibt nichts, wird aber protokolliert (wer hat wann welche Daten exportiert).
+  "privacy:export",
+  "privacy:request",
+  "privacy:erase",
 ]);
 
 export interface Membership {
@@ -244,6 +265,23 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
       return isAdmin || isSquad || staffHas(actor, teamId, STAFF_ROLES_ALL);
 
     case "user:invite":
+    case "season:manage":
+    case "team:manage":
+    case "privacy:erase":
       return isAdmin;
+
+    case "player:manage":
+    case "squad:manage":
+      return isAdmin || isSquad;
+
+    case "privacy:export":
+    case "privacy:request": {
+      // Betroffene Person (bzw. Eltern mit Stellvertretung). Trainer und Kaderverantwortliche sind keine betroffene Person.
+      if (resource.type !== "player") return false;
+      if (action === "privacy:export" && isAdmin) return true;
+      if (actor.ownPlayer?.playerId === resource.playerId) return true;
+      const link = actor.children.find((c) => c.playerId === resource.playerId);
+      return !!link && parentMayAct(actor, link, now);
+    }
   }
 }

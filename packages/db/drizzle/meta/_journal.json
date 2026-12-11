@@ -43,6 +43,13 @@
       "when": 1796855867118,
       "tag": "0005_elite_scream",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797023574603,
+      "tag": "0006_m4_vereinsbetrieb",
+      "breakpoints": true
     }
   ]
 }

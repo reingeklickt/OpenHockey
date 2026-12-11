@@ -78,7 +78,7 @@ export function buildPush(kind: string, p: PushPayload, clubId: string): PushMes
   const what = `${TYPE_DE[p.type] ?? "Termin"} ${p.teamName}`;
   const place = p.location ? `, ${short(p.location, 40)}` : "";
   const club = `club=${encodeURIComponent(clubId)}`;
-  const url = p.eventId && kind !== "player_transferred" ? `/events/${encodeURIComponent(p.eventId)}?${club}` : `/me?${club}`;
+  const url = p.eventId && kind !== "player_transferred" && kind !== "player_left" ? `/events/${encodeURIComponent(p.eventId)}?${club}` : `/me?${club}`;
   const topic = p.eventId && kind !== "player_transferred" ? pushTopic(p.eventId) : undefined;
   switch (kind) {
     case "event_created":
@@ -89,6 +89,9 @@ export function buildPush(kind: string, p: PushPayload, clubId: string): PushMes
       return { title: "Termin geändert", body: `${what}: ${fmt(p.startsAt)}${place}`, url, ttl: 12 * 3600, topic };
     case "player_transferred":
       return { title: "Teamwechsel", body: "Teamwechsel, Details in der App", url, ttl: 12 * 3600 };
+    case "player_left":
+      // Sperrbildschirm: kein Kindername.
+      return { title: "Kader geändert", body: "Kader geändert, Details in der App", url, ttl: 12 * 3600 };
     default:
       return { title: "Termin abgesagt", body: `${what}: ${fmt(p.startsAt)}`, url, ttl: 24 * 3600, topic };
   }

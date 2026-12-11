@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { can, visiblePlayerIds, visibleTeamIds, ageOn, type Action, type Resource } from "./permissions";
 import * as f from "./fixtures";
+import type { ActorContext } from "./permissions";
 
 const team = (teamId: string, clubId = f.CLUB): Resource => ({ type: "team", clubId, teamId });
 const event = (teamId: string, clubId = f.CLUB): Resource => ({ type: "event", clubId, teamId });
@@ -203,5 +204,53 @@ describe("Helferdienste und Fahrgemeinschaften (M2)", () => {
     expect(can(f.coachU11, "carpool:view_riders", ev(f.U11), f.NOW)).toBe(true);
     expect(can(f.squad, "carpool:view_riders", ev(f.U11), f.NOW)).toBe(true);
     expect(can(f.parentTwoKids, "carpool:view_riders", ev(f.U11), f.NOW)).toBe(false);
+  });
+});
+
+describe("M4 Stammdaten und Datenschutz", () => {
+  const club = { type: "club" as const, clubId: f.CLUB };
+  const anna = { type: "player" as const, clubId: f.CLUB, playerId: "p-anna", teamIds: [f.U11] };
+  const teen = { type: "player" as const, clubId: f.CLUB, playerId: "p-teen", teamIds: [f.U13] };
+  const table: [string, ActorContext, Action, boolean][] = [
+    ["Admin legt Saisons an", f.admin, "season:manage", true],
+    ["Kaderverantwortliche legen keine Saisons an", f.squad, "season:manage", false],
+    ["Trainer legen keine Teams an", f.coachU11, "team:manage", false],
+    ["Admin verwaltet Teams", f.admin, "team:manage", true],
+    ["Kaderverantwortliche pflegen Spieler", f.squad, "player:manage", true],
+    ["Kaderverantwortliche nehmen auf und machen den Saisonwechsel", f.squad, "squad:manage", true],
+    ["Trainer pflegen keine Spieler", f.coachU11, "player:manage", false],
+    ["Trainer nehmen nicht auf", f.coachU11, "squad:manage", false],
+    ["Team-Manager nehmen nicht auf", f.managerU11, "squad:manage", false],
+    ["Eltern pflegen keine Spieler", f.parentTwoKids, "player:manage", false],
+    ["nur der Admin anonymisiert", f.admin, "privacy:erase", true],
+    ["Kaderverantwortliche anonymisieren nicht", f.squad, "privacy:erase", false],
+  ];
+  for (const [name, actor, action, ok] of table) {
+    it(name, () => expect(can(actor, action, action.startsWith("privacy") ? anna : club, f.NOW)).toBe(ok));
+  }
+
+  it("Auskunft: Admin, Eltern des Kindes und der Spieler selbst; Trainer und Kader nicht", () => {
+    expect(can(f.admin, "privacy:export", anna, f.NOW)).toBe(true);
+    expect(can(f.parentTwoKids, "privacy:export", anna, f.NOW)).toBe(true);
+    expect(can(f.teenOwnLogin, "privacy:export", teen, f.NOW)).toBe(true);
+    expect(can(f.coachU11, "privacy:export", anna, f.NOW)).toBe(false);
+    expect(can(f.squad, "privacy:export", anna, f.NOW)).toBe(false);
+    expect(can(f.parentTwoKids, "privacy:export", teen, f.NOW)).toBe(false);
+  });
+
+  it("Eltern ab der Altersgrenze ohne Opt-in und mit abgelaufener Verknüpfung bekommen keine Auskunft", () => {
+    expect(can(f.parentOfTeen, "privacy:export", teen, f.NOW)).toBe(false);
+    expect(can(f.parentExpiredLink, "privacy:export", anna, f.NOW)).toBe(false);
+  });
+
+  it("Löschantrag stellen Eltern und Spieler, nicht der Admin (der löscht selbst)", () => {
+    expect(can(f.parentTwoKids, "privacy:request", anna, f.NOW)).toBe(true);
+    expect(can(f.teenOwnLogin, "privacy:request", teen, f.NOW)).toBe(true);
+    expect(can(f.admin, "privacy:request", anna, f.NOW)).toBe(false);
+  });
+
+  it("fremder Verein bekommt nichts", () => {
+    expect(can(f.adminOtherClub, "player:manage", club, f.NOW)).toBe(false);
+    expect(can(f.adminOtherClub, "privacy:export", anna, f.NOW)).toBe(false);
   });
 });

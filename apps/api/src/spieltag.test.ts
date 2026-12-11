@@ -263,17 +263,20 @@ describe("Konten durch den Admin", () => {
   });
 
   it("Einladung ohne Rolle, Team oder Kind wird abgewiesen und schickt keine Mail", async () => {
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     await post(await login("admin@dummy.test"), "/admin/users", { email: "leer@dummy.test", name: "Leer" }).expect(400);
     expect(outbox).toHaveLength(0);
     expect(await db.select().from(s.users).where(eq(s.users.email, "leer@dummy.test"))).toHaveLength(0);
   });
 
   it("Einladung: Konto ohne Passwort, Link setzt Passwort, danach Login und Sicht auf das Kind", async () => {
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     const admin = await login("admin@dummy.test");
     const ole = await player("Olivia");
     await post(admin, "/admin/users", { email: "Olivias.Mama@Dummy.test", name: "Olivias Mama", parentOfPlayerIds: [ole.id] }).expect(201);
+    // Versand läuft über die Outbox: kein Token in der Datenbank
+    expect(JSON.stringify(await db.select().from(s.notifications).where(eq(s.notifications.kind, "invite_new")))).not.toMatch(/reset-password/);
+    await worker.runOnce();
     expect(outbox).toHaveLength(1);
     expect(outbox[0]!.text).not.toMatch(/passwort:/i);
     // vor dem Setzen des Passworts ist keine Anmeldung möglich
@@ -290,7 +293,7 @@ describe("Konten durch den Admin", () => {
   });
 
   it("neues Konto ohne Rolle oder Kind hat keinen Zugriff auf Vereinsdaten", async () => {
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     // Über die API geht das nicht mehr (siehe 400 oben), aber ein Konto ohne Rechte kann z. B. nach dem Entfernen aller Rollen entstehen.
     const [u] = await db.insert(s.users).values({ name: "Leer", email: "leer@dummy.test", emailVerified: true }).returning();
     await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: await hashPassword("mein-eigenes-passwort") });
@@ -307,11 +310,12 @@ describe("Konten durch den Admin", () => {
   });
 
   it("vorhandene E-Mail: Antwort gleich, nichts wird ohne Bestätigung verknüpft, Admin sieht keine Kontodaten", async () => {
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     const admin = await login("admin@dummy.test");
     const [foreignUser] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));
     const ole = await player("Olivia");
     const r = await post(admin, "/admin/users", { email: "Admin@Fremd.test", name: "Egal", staff: [{ teamId: ids.u11, role: "head_coach" }], parentOfPlayerIds: [ole.id] }).expect(201);
+    await worker.runOnce();
     expect(r.body).toEqual({ ok: true });
     // keine Rolle, keine Verknüpfung, kein zweites Konto, kein Passwort-Link
     expect(await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, foreignUser!.id))).toHaveLength(0);
@@ -330,10 +334,11 @@ describe("Konten durch den Admin", () => {
   });
 
   it("Bestätigung: nur das eigene Konto kann annehmen, danach gelten Rollen, Token ist einmalig", async () => {
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     const admin = await login("admin@dummy.test");
     const anna = await player("Anna");
     await post(admin, "/admin/users", { email: "eltern@dummy.test", name: "Egal", parentOfPlayerIds: [anna.id] }).expect(201);
+    await worker.runOnce();
     const token = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
     const [eltern] = await db.select().from(s.users).where(eq(s.users.email, "eltern@dummy.test"));
     const before = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, eltern!.id));
@@ -354,13 +359,15 @@ describe("Konten durch den Admin", () => {
   });
 
   it("Ablehnen, Widerruf, erneutes Senden und Ablauf", async () => {
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     const admin = await login("admin@dummy.test");
     const body2 = { email: "trainer@dummy.test", name: "T", staff: [{ teamId: ids.u13, role: "assistant_coach" }] };
     await post(admin, "/admin/users", body2).expect(201);
+    await worker.runOnce();
     const t1 = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
     const inv = (await admin.get("/admin/users").expect(200)).body.invitations.find((i: any) => i.email === "trainer@dummy.test");
     await post(admin, "/admin/invitations/reinvite", { invitationId: inv.id }).expect(201);
+    await worker.runOnce();
     const t2 = outbox[1]!.text.match(/invite\?token=([^\s]+)/)![1]!;
     const trainer = await login("trainer@dummy.test");
     await post(trainer, "/invitations/accept", { token: t1 }).expect(404); // alter Link ungültig
@@ -373,6 +380,7 @@ describe("Konten durch den Admin", () => {
     await post(admin, "/admin/invitations/revoke", { invitationId: inv2.id }).expect(201);
     await post(admin, "/admin/invitations/revoke", { invitationId: inv2.id }).expect(404);
     await post(admin, "/admin/users", body2).expect(201);
+    await worker.runOnce();
     const t3 = outbox.at(-1)!.text.match(/invite\?token=([^\s]+)/)![1]!;
     await db.update(s.clubInvitations).set({ expiresAt: new Date(0) });
     await post(trainer, "/invitations/accept", { token: t3 }).expect(404);
@@ -380,9 +388,10 @@ describe("Konten durch den Admin", () => {
   });
 
   it("Mehrere Vereine: Bestätigung braucht keinen X-Club-Id-Header", async () => {
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     const admin = await login("admin@dummy.test");
     await post(admin, "/admin/users", { email: "admin@fremd.test", name: "A", clubRole: "squad_manager" }).expect(201);
+    await worker.runOnce();
     const token = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
     const [u] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));
     const fremd = await login("admin@fremd.test");
@@ -408,9 +417,10 @@ describe("Konten durch den Admin", () => {
   });
 
   it("Trainer per Einladung: bekommt Rechte nur im eigenen Team", async () => {
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     const admin = await login("admin@dummy.test");
     await post(admin, "/admin/users", { email: "co@dummy.test", name: "Co Trainer", staff: [{ teamId: ids.u13, role: "assistant_coach" }] }).expect(201);
+    await worker.runOnce();
     const token = outbox[0]!.text.match(/reset-password\/([^?\s]+)/)![1]!;
     await post(anon(), "/api/auth/reset-password", { token, newPassword: "mein-eigenes-passwort" }).expect(200);
     const co = await login("co@dummy.test", "mein-eigenes-passwort");
@@ -422,9 +432,10 @@ describe("Konten durch den Admin", () => {
     const admin = await login("admin@dummy.test");
     const [foreign] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));
     await post(admin, "/admin/users/reinvite", { userId: foreign!.id }).expect(404);
-    outbox.length = 0;
+    await worker.runOnce(); outbox.length = 0;
     const [leer] = await db.select().from(s.users).where(eq(s.users.email, "co@dummy.test"));
     await post(admin, "/admin/users/reinvite", { userId: leer!.id }).expect(201);
+    await worker.runOnce();
     expect(outbox).toHaveLength(1);
   });
 });
