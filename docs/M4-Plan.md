@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M4 Plan (Engineering Review)
-status: Freigegeben (Nico, 11.12.: Umfang "Vereinsbetrieb", Erinnerungen in M5)
+status: Umgesetzt (11.12., Umfang "Vereinsbetrieb"; /review und /security-review folgen)
 date: 2026-12-11
 ---
 
@@ -144,15 +144,27 @@ Kein kritischer stiller Fehler ohne Test und ohne Fehlerbehandlung.
 
 ## Umsetzungsaufgaben
 
-- [ ] **T1 (P1, Mensch ~3h / CC ~20min)** — db — `releasePlayerFromTeam` herauslösen, `transfers.decide` umstellen. Verify: `m2.test.ts` grün, neuer `release.test.ts`.
-- [ ] **T2 (P1, ~1 Tag / ~45min)** — db+api — Migration: `teams.archived_at`, `teams.previous_team_id` + Unique, Saison-Ausschlusszwang, `consents.text_version`; Rechte-Aktionen; Stammdaten-Endpunkte. Verify: `stammdaten.test.ts`, `permissions.test.ts`.
-- [ ] **T3 (P1, ~4h / ~20min)** — api — Einladung über Outbox (Art `invite`, Token erst beim Versand), Outbox-Bereinigung 30 Tage. Verify: Worker-Tests.
-- [ ] **T4 (P1, ~1 Tag / ~40min)** — api+web — CSV-Import mit papaparse (MIT), Vorschau, Commit mit Datei-Hash. Verify: `import.test.ts`.
-- [ ] **T5 (P1, ~1 Tag / ~40min)** — api+web — Rollover-Assistent (Vorschau, Commit, Anträge erledigen). Verify: `rollover.test.ts`.
-- [ ] **T6 (P1, ~1 Tag / ~40min)** — api+web — Export Spieler/Konto, Anonymisieren Spieler/Konto, Löschantrag Eltern, Einwilligung bestätigen/widerrufen. Verify: `privacy.test.ts`.
-- [ ] **T7 (P2, ~1 Tag / ~30min)** — web+e2e — Seiten `/admin/*`, `/kader`, E2E-Durchlauf, README und CHANGELOG. Verify: Playwright grün, danach /review und /qa.
+- [x] **T1 (P1, Mensch ~3h / CC ~20min)** — db — `releasePlayerFromTeam` herauslösen, `transfers.decide` umstellen. Verify: `m2.test.ts` grün, neuer `release.test.ts`.
+- [x] **T2 (P1, ~1 Tag / ~45min)** — db+api — Migration: `teams.archived_at`, `teams.previous_team_id` + Unique, Saison-Ausschlusszwang, `consents.text_version`; Rechte-Aktionen; Stammdaten-Endpunkte. Verify: `stammdaten.test.ts`, `permissions.test.ts`.
+- [x] **T3 (P1, ~4h / ~20min)** — api — Einladung über Outbox (Art `invite`, Token erst beim Versand), Outbox-Bereinigung 30 Tage. Verify: Worker-Tests.
+- [x] **T4 (P1, ~1 Tag / ~40min)** — api+web — CSV-Import mit papaparse (MIT), Vorschau, Commit mit Datei-Hash. Verify: `import.test.ts`.
+- [x] **T5 (P1, ~1 Tag / ~40min)** — api+web — Rollover-Assistent (Vorschau, Commit, Anträge erledigen). Verify: `rollover.test.ts`.
+- [x] **T6 (P1, ~1 Tag / ~40min)** — api+web — Export Spieler/Konto, Anonymisieren Spieler/Konto, Löschantrag Eltern, Einwilligung bestätigen/widerrufen. Verify: `privacy.test.ts`.
+- [x] **T7 (P2, ~1 Tag / ~30min)** — web+e2e — Seiten `/admin/*`, `/kader`, E2E-Durchlauf, README und CHANGELOG. Verify: Playwright grün, danach /review und /qa.
 
 Reihenfolge: T1 → T2 → (T3, T4, T5, T6 parallel möglich, berühren aber alle `apps/api` und `schema.ts`; sequenziell in einem PR ist einfacher) → T7. Ein PR, wie bei M2 und M3.
+
+## Umsetzungsstand (11.12.)
+
+Abweichungen vom Plan:
+- Seiten heißen `/stammdaten` (Saisons, Teams, Spieler, CSV-Import, Auskunft/Anonymisieren für Admins) und `/saisonwechsel` statt `/admin/*` und `/kader`. Kaderverantwortliche sehen beide Seiten, Saisons und Teams anlegen darf nur der Admin. Eltern und Spieler finden Auskunft, Löschantrag, Einwilligung und Konto löschen unter „Meine Daten“ auf `/me`. Den Einwilligungstext pflegt der Admin unter Verwaltung.
+- Die Hilfsfunktion heißt `releasePlayersFromTeam` (mehrere Spieler je Aufruf, für den Saisonwechsel).
+- Tests liegen in `m4.test.ts` (API) und `csv-import.test.ts`, E2E in `apps/e2e/tests/vereinsbetrieb.spec.ts`.
+
+Bekannte Lücken:
+- Der Saisonwechsel verschickt keine Benachrichtigungen (Absicht: sonst eine Mail je Kind zum Saisonstart). Austritte einzeln über Stammdaten benachrichtigen die Eltern.
+- Noch nicht versendete Benachrichtigungen mit Kindernamen bleiben nach einer Anonymisierung bis zur Outbox-Bereinigung (30 Tage) in der Datenbank; offene Benachrichtigungen an gelöschte Konten werden sofort gelöscht.
+- Der Einwilligungstext ist ein Platzhalter bis zur rechtlichen Prüfung.
 
 ## GSTACK REVIEW REPORT
 
