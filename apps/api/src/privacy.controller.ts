@@ -243,8 +243,11 @@ export class PrivacyController {
         .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).innerJoin(s.clubs, eq(s.clubs.id, s.teams.clubId))
         .where(and(eq(s.helperSignups.userId, uid), inArray(s.helperTasks.eventId, futureEvents), ne(s.events.status, "cancelled")));
       for (const f of new Map(freed.map((x) => [x.taskId, x])).values()) {
-        const staff = await tx.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, f.teamId));
-        await enqueueSystemMail(tx, f.clubId, staff.map((x) => x.id).filter((id) => id !== uid), "helper_freed",
+        const staff = (await tx.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, f.teamId)))
+          .map((x) => x.id).filter((id) => id !== uid);
+        // Team ohne (weiteren) Trainerstab: dann erfahren es die Admins, damit der Dienst nicht unbemerkt offen bleibt.
+        const to = staff.length ? staff : (await clubAdminIds(tx, f.clubId)).filter((id) => id !== uid);
+        await enqueueSystemMail(tx, f.clubId, to, "helper_freed",
           { kind: f.kind, teamName: f.teamName, startsAt: f.startsAt.toISOString(), timezone: f.timezone });
       }
       await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.userId, uid), inArray(s.helperSignups.taskId, tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, futureEvents)))));
