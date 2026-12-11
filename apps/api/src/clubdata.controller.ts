@@ -206,10 +206,14 @@ export class ClubDataController {
       .where(and(inArray(s.parentPlayerLinks.playerId, ids), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))))
       .groupBy(s.parentPlayerLinks.playerId);
     // Löschanträge (ohne Wiederholungen). Anonymisierte Spieler stehen nicht in der Liste, ein Antrag hier ist also noch offen.
-    const erasure = await this.db.select({ playerId: sql<string>`${s.auditLog.subject}->>'playerId'`, at: sql<Date>`min(${s.auditLog.at})` }).from(s.auditLog)
-      .where(and(eq(s.auditLog.clubId, a.clubId), eq(s.auditLog.action, "privacy:request"), sql`not (${s.auditLog.subject} ? 'repeat')`,
-        inArray(sql`${s.auditLog.subject}->>'playerId'`, ids)))
-      .groupBy(sql`${s.auditLog.subject}->>'playerId'`);
+    // Ein vom Admin abgelehnter Antrag (privacy:erase mit op "decline") ist erledigt; nur Anträge danach zählen.
+    const erasure = (await this.db.execute<{ player_id: string; at: Date }>(sql`
+      select r.subject->>'playerId' as player_id, min(r.at) as at from ${s.auditLog} r
+      where r.club_id = ${a.clubId} and r.action = 'privacy:request' and not (r.subject ? 'repeat')
+        and r.subject->>'playerId' in (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})
+        and r.at > coalesce((select max(d.at) from ${s.auditLog} d where d.club_id = r.club_id and d.action = 'privacy:erase'
+          and d.subject->>'op' = 'decline' and d.subject->>'playerId' = r.subject->>'playerId'), 'epoch')
+      group by 1`)).rows.map((r) => ({ playerId: r.player_id, at: r.at }));
     const [settings] = await this.db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
     const consentRequired = !!settings?.consentText;
     const consented = consentRequired

@@ -150,6 +150,12 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         return mail(`Fahrgemeinschaft entfällt: ${q.teamName ?? clubName}, ${when}`,
           `Die Fahrgemeinschaft für ${p.playerName ?? "dein Kind"} zum Termin ${q.teamName ?? ""} am ${when} (ab ${q.departurePlace ?? "?"}${dep}) entfällt, weil die fahrende Person ihr Konto gelöscht hat.\nBitte die Fahrt neu organisieren: ${web}/`);
       }
+      case "helper_freed": {
+        const q = n.payload as { kind?: string; teamName?: string; startsAt?: string; timezone?: string };
+        const when = q.startsAt ? formatLocal(new Date(q.startsAt), q.timezone ?? "Europe/Berlin") : "";
+        return mail(`Helferdienst wieder offen: ${q.teamName ?? clubName}, ${when}`,
+          `Der Helferdienst „${q.kind ?? "?"}“ zum Termin ${q.teamName ?? ""} am ${when} ist wieder offen, weil die eingetragene Person ihr Konto gelöscht hat.\nBitte neu besetzen: ${web}/`);
+      }
       case "consent_revoked":
         return mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);
     }

@@ -86,4 +86,40 @@ describe("Löschablauf (/qa)", () => {
     const petra = (await admin.get("/admin/users").expect(200)).body.users.find((u: any) => u.email === "eltern@dummy.test");
     expect(petra.children.map((c: any) => c.firstName)).toEqual(["Anna"]);
   });
+
+  it("ISSUE-004: Konto löschen meldet dem Trainerstab Helferdienste, die dadurch wieder offen sind", async () => {
+    const [helper] = await db.select().from(s.users).where(eq(s.users.email, "eltern2@dummy.test"));
+    const [ev] = await db.insert(s.events).values({ teamId: ids.u11, type: "game", startsAt: inHours(50), endsAt: inHours(52), location: "Halle" }).returning();
+    const [trainer] = await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
+    const [task] = await db.insert(s.helperTasks).values({ eventId: ev!.id, kind: "Kuchen", slots: 1, createdBy: trainer!.id }).returning();
+    await db.insert(s.helperSignups).values({ taskId: task!.id, userId: helper!.id, forPlayerId: (await player("Carla")).id });
+    await worker.runOnce(); outbox.length = 0;
+    await send(await login("eltern2@dummy.test"), "post", "/me/delete", { password: "dummy-passwort" }).expect(201);
+    await worker.runOnce();
+    const mail = outbox.find((m) => m.to === "trainer@dummy.test" && /Helferdienst/.test(m.subject));
+    expect(mail?.text).toContain("Kuchen");
+    expect(mail?.text).not.toContain("Elternteil 2");
+    expect(outbox.filter((m) => m.to === "trainer@dummy.test" && /Helferdienst/.test(m.subject))).toHaveLength(1);
+  });
+
+  it("ISSUE-005: Admin kann einen Löschantrag ablehnen, ein neuer Antrag danach ist wieder neu", async () => {
+    const emil = await player("Emil");
+    const [link] = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.playerId, emil.id));
+    const [u] = await db.select().from(s.users).where(eq(s.users.id, link!.parentUserId));
+    const parent = await login(u!.email);
+    const admin = await login("admin@dummy.test");
+    const open = async () => (await admin.get("/players").expect(200)).body.players.find((p: any) => p.id === emil.id).erasureRequestedAt;
+    await send(admin, "post", `/players/${emil.id}/erasure-request/decline`).expect(404); // kein offener Antrag
+    await send(parent, "post", `/players/${emil.id}/erasure-request`).expect(201);
+    expect(await open()).toBeTruthy();
+    await send(await login("kader@dummy.test"), "post", `/players/${emil.id}/erasure-request/decline`).expect(403);
+    await send(admin, "post", `/players/${emil.id}/erasure-request/decline`).expect(201);
+    expect(await open()).toBeNull();
+    // Neuer Antrag nach der Ablehnung: wieder eine Mail an die Admins
+    await worker.runOnce(); outbox.length = 0;
+    expect((await send(parent, "post", `/players/${emil.id}/erasure-request`).expect(201)).body.alreadyRequested).toBe(false);
+    await worker.runOnce();
+    expect(outbox.filter((m) => m.to === "admin@dummy.test" && /Löschantrag/.test(m.subject))).toHaveLength(1);
+    expect(await open()).toBeTruthy();
+  });
 });
