@@ -112,7 +112,8 @@ export default function Stammdaten() {
         <button style={btn} type="submit">Anlegen</button>
       </form>
 
-      <CsvImport seasonId={seasonId} onDone={(m) => act(async () => {}, m)} />
+      {seasonId ? <CsvImport seasonId={seasonId} onDone={(m) => act(async () => {}, m)} />
+        : seasons.length === 0 && players && <p style={card}>Für den CSV-Import braucht es zuerst eine Saison{isAdmin ? " (oben anlegen)" : " (legt der Admin an)"}.</p>}
 
       <input style={{ ...field, marginTop: 12 }} placeholder="Spieler suchen" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Spieler suchen" />
       {players?.consentRequired && <p style={{ fontSize: 14 }}>Einwilligung: ✓ liegt vor, ✗ fehlt noch (für den aktuellen Text).</p>}

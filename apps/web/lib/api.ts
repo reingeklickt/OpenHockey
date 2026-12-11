@@ -12,18 +12,38 @@ export function setClub(id: string | null) {
   if (id) localStorage.setItem(CLUB_KEY, id); else localStorage.removeItem(CLUB_KEY);
 }
 
+/** Feldnamen der API auf Deutsch, für die Details eines 400ers ("endDate: …" wird zu "Ende: …"). */
+const FIELD_DE: Record<string, string> = {
+  name: "Name", startDate: "Beginn", endDate: "Ende", firstName: "Vorname", lastName: "Nachname", birthDate: "Geburtsdatum",
+  ageGroup: "Altersklasse", seasonId: "Saison", teamId: "Team", email: "E-Mail", password: "Passwort", csv: "Datei",
+  startsAt: "Beginn", endsAt: "Ende", location: "Ort", until: "Bis", validFrom: "Gültig ab", at: "Zeitpunkt",
+};
+
+/** Macht aus den Details eines 400ers einen lesbaren Satz. Unbekannte Feldnamen werden weggelassen, damit nichts Technisches erscheint. */
+export function detailText(details: unknown): string {
+  if (!Array.isArray(details)) return "";
+  const parts = details.filter((d): d is string => typeof d === "string" && d.length > 0).slice(0, 5).map((d) => {
+    const m = /^([A-Za-z0-9_.]+): (.+)$/.exec(d);
+    if (!m) return d;
+    const label = FIELD_DE[m[1]!.split(".").at(-1)!];
+    return label && !m[2]!.startsWith(label) ? `${label}: ${m[2]}` : m[2]!;
+  });
+  return [...new Set(parts)].join("; ");
+}
+
 const NEST_DEFAULTS = new Set(["Bad Request", "Unauthorized", "Forbidden", "Forbidden resource", "Not Found", "Conflict", "Internal Server Error"]);
 
 /** Deutscher Text zum Statuscode. Eigene, bewusst deutsche Servermeldungen (z. B. "Kein Platz mehr frei") bleiben erhalten; englische Standardtexte nie. */
-export function errorText(status: number, serverMessage?: unknown, retryAfter?: string | null): string {
+export function errorText(status: number, serverMessage?: unknown, retryAfter?: string | null, details?: unknown): string {
   if (status === 429) {
     const s = Number(retryAfter);
     return Number.isFinite(s) && s > 0 ? `Zu viele Versuche. Bitte in ${Math.ceil(s / 60) <= 1 ? "einer Minute" : `${Math.ceil(s / 60)} Minuten`} erneut probieren.` : "Zu viele Versuche. Bitte gleich noch einmal probieren.";
   }
   if (status >= 500) return "Da ist etwas schiefgelaufen. Bitte später erneut versuchen.";
   const custom = typeof serverMessage === "string" && serverMessage && !NEST_DEFAULTS.has(serverMessage) ? serverMessage : null;
-  if (custom) return custom;
-  if (status === 400) return "Bitte Eingaben prüfen.";
+  const why = status === 400 ? detailText(details) : "";
+  if (custom) return why ? `${custom.replace(/\.$/, "")}: ${why}` : custom;
+  if (status === 400) return why ? `Bitte Eingaben prüfen: ${why}` : "Bitte Eingaben prüfen.";
   if (status === 401) return "Nicht angemeldet.";
   if (status === 403) return "Dazu fehlt dir die Berechtigung.";
   if (status === 404) return "Nicht gefunden.";
@@ -44,7 +64,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
   if (res.status === 401) { window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new ApiError(401, "Nicht angemeldet"); }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, errorText(res.status, j.message, res.headers.get("retry-after") ?? res.headers.get("x-retry-after")));
+    throw new ApiError(res.status, errorText(res.status, j.message, res.headers.get("retry-after") ?? res.headers.get("x-retry-after"), j.details));
   }
   return res.json() as Promise<T>;
 }
@@ -70,7 +90,7 @@ export async function download(path: string, filename: string) {
   const res = await fetch(`/api${path}`, { headers: club ? { "x-club-id": club } : {} });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, errorText(res.status, j.message));
+    throw new ApiError(res.status, errorText(res.status, j.message, null, j.details));
   }
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");

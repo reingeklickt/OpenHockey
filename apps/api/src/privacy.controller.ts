@@ -1,5 +1,5 @@
 import {
-  Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, Res, UnauthorizedException, UseGuards,
+  Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, Res, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
@@ -179,7 +179,7 @@ export class PrivacyController {
     const uid: string = req.user.id;
     try {
       await this.auth.api.verifyPassword({ body: { password }, headers: fromNodeHeaders(req.headers) });
-    } catch { throw new UnauthorizedException("Passwort stimmt nicht"); }
+    } catch { throw new ForbiddenException("Passwort stimmt nicht"); } // kein 401: die Sitzung ist gültig, nur das Passwort nicht
     await this.db.transaction(async (tx) => {
       const now = new Date();
       // Kein Verein darf ohne Admin bleiben. In der Transaktion und mit Sperre auf die Admin-Zeilen der betroffenen Vereine,
