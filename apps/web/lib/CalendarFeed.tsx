@@ -25,7 +25,11 @@ export function CalendarFeed({ tz }: { tz: string }) {
     <section style={{ ...card, marginTop: 24 }} aria-label="Kalender-Abo">
       <h2 style={{ marginTop: 0, fontSize: 18 }}>Kalender-Abo</h2>
       {!info.enabled ? (
-        <p style={{ margin: 0 }}>Dein Verein hat das Kalender-Abo noch nicht freigegeben.{info.canEditClub && " Einschalten kannst du es in der Verwaltung."}</p>
+        <>
+          <p style={{ margin: 0 }}>Dein Verein hat das Kalender-Abo nicht freigegeben.{info.canEditClub && " Einschalten kannst du es in der Verwaltung."}</p>
+          {/* Auch bei abgeschaltetem Abo muss man einen alten Link beenden können. */}
+          {info.exists && <button style={{ ...btn, marginTop: 8 }} onClick={revoke}>Abo beenden</button>}
+        </>
       ) : (
         <>
           <p style={{ marginTop: 0 }}>

@@ -4,7 +4,7 @@ import { login, users } from "../helpers";
 test.describe("Kalender-Abo (M6)", () => {
   test("Admin schaltet frei, Eltern erzeugen den Link, Kalender-App ruft ohne Anmeldung ab, Abo beenden", async ({ page, browser }) => {
     await login(page, users.parent1);
-    await expect(page.getByRole("region", { name: "Kalender-Abo" })).toContainText("noch nicht freigegeben");
+    await expect(page.getByRole("region", { name: "Kalender-Abo" })).toContainText("nicht freigegeben");
 
     const adminCtx = await browser.newContext();
     const admin = await adminCtx.newPage();

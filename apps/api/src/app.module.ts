@@ -4,7 +4,7 @@ import { createDb } from "@openhockey/db";
 import { createAuth } from "./auth";
 import { ClubRemindersController, HealthController, MeController } from "./app.controller";
 import { CalendarFeedController, CalendarSettingsController, FEED_FETCH_LIMIT, FEED_FETCH_WINDOW_MS } from "./calendar.controller";
-import { hashToken } from "./secret-token";
+import { hashToken, isTokenFormat } from "./secret-token";
 import { AuthGuard } from "./auth.guard";
 import { loadConfig, type Config } from "./config";
 import { AdminController, InvitationsController } from "./admin.controller";
@@ -40,7 +40,12 @@ export function appModule(config: Config = loadConfig()) {
         { name: "default", ttl: PASSWORD_CHECK_WINDOW_MS, limit: PASSWORD_CHECK_LIMIT, skipIf: (ctx) => ctx.getClass() === CalendarFeedController },
         {
           name: "calendar", ttl: FEED_FETCH_WINDOW_MS, limit: FEED_FETCH_LIMIT, skipIf: (ctx) => ctx.getClass() !== CalendarFeedController,
-          getTracker: (req: any) => `cal:${hashToken(String(req.params?.file ?? ""))}`,
+          // Falsches Format teilt sich einen Zähler je IP, damit Zufallspfade den Speicher des Zählers nicht beliebig füllen.
+          getTracker: (req: any) => {
+            const f = String(req.params?.file ?? "");
+            const token = f.endsWith(".ics") ? f.slice(0, -4) : "";
+            return isTokenFormat(token) ? `cal:${hashToken(token)}` : `cal-ip:${req.ip}`;
+          },
         },
       ],
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
