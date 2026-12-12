@@ -7,7 +7,7 @@ import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
 import type { Mail, SendMail } from "./mailer";
 import { renderMail, type MailPayload } from "./mail-texts";
-import { buildPush, type SendPush } from "./push";
+import { buildPush, eventPath, type SendPush } from "./push";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
 
@@ -31,9 +31,8 @@ const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_ride
 export function buildMail(kind: string, p: Payload, to: { name: string; email: string }, webUrl: string, clubId?: string): Mail {
   const who = p.children?.length && !NAMES_IN_BODY.has(kind) ? `Für: ${p.children.join(", ")}\n` : "";
   // Wie bei Push: Link direkt zum Termin, mit Verein (ohne Anmeldung führt die App über die Anmeldung dorthin zurück).
-  // Teamwechsel nicht: der Termin gehört zum alten Team.
-  const link = p.eventId && kind !== "player_transferred" && kind !== "player_left"
-    ? `${webUrl}/events/${encodeURIComponent(p.eventId)}${clubId ? `?club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
+  const path = eventPath(kind, p.eventId);
+  const link = path ? `${webUrl}${path}${clubId ? `?club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
   const footer = `\nZusagen und Details: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
   const { subject, body } = renderMail(kind, p, webUrl);
   return { to: to.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${to.name},\n\n${who}${body}\n${footer}` };

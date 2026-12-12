@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { login, PASSWORD, users } from "../helpers";
 
 test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Checkliste)", () => {
   test("Manifest ist erreichbar und installierbar", async ({ request }) => {
@@ -59,6 +59,20 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
     await login(page, users.parent);
     const club = await page.evaluate(async () => (await (await fetch("/api/me")).json()).clubs[0].id as string);
     await page.goto(`/me?club=${club}`);
+    await expect(page).toHaveURL(/\/me$/);
+    expect(await page.evaluate(() => localStorage.getItem("oh-club"))).toBe(club);
+  });
+
+  test("Link aus einer Mail ohne Anmeldung: ?club= übersteht die Anmeldung", async ({ page }) => {
+    await login(page, users.parent);
+    const club = await page.evaluate(async () => (await (await fetch("/api/me")).json()).clubs[0].id as string);
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`/me?club=${club}`);
+    await expect(page).toHaveURL((u) => u.pathname === "/" && u.searchParams.get("next") === `/me?club=${club}`);
+    await page.getByPlaceholder("E-Mail").fill(users.parent);
+    await page.getByPlaceholder("Passwort").fill(PASSWORD);
+    await page.getByRole("button", { name: "Anmelden" }).click();
     await expect(page).toHaveURL(/\/me$/);
     expect(await page.evaluate(() => localStorage.getItem("oh-club"))).toBe(club);
   });
