@@ -218,7 +218,8 @@ export class AdminController {
     const target = list.find((u) => u.id === userId);
     if (!target) throw new NotFoundException();
     // Konto ohne Passwort: neuer Link zum Passwort-Setzen. Konto mit Passwort: es gibt nichts zu bestätigen, nur ein Hinweis.
-    await enqueueSystemMail(this.db, a.clubId, [userId], target.status === "invited" ? "invite_new" : "invite_notice");
+    await enqueueSystemMail(this.db, a.clubId, [userId], target.status === "invited" ? "invite_new" : "invite_notice",
+      target.player ? { playerName: target.player.firstName } : {}); // M7: auch der neue Link nennt den Spieler
     return { ok: true };
   }
 
