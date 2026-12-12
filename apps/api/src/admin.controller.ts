@@ -104,7 +104,9 @@ export class AdminController {
     const staff = await this.db.select({ userId: s.staffAssignments.userId, teamId: s.staffAssignments.teamId, role: s.staffAssignments.role })
       .from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.teams.clubId, club));
     const links = await this.db.select({ userId: s.parentPlayerLinks.parentUserId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
-      .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId)).where(eq(s.players.clubId, club));
+      .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId))
+      // Beendete Verknüpfungen (z. B. nach dem Anonymisieren) gehören nicht mehr zur Person.
+      .where(and(eq(s.players.clubId, club), isNull(s.players.anonymizedAt), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
     const invitations = (await this.db.select().from(s.clubInvitations).where(eq(s.clubInvitations.clubId, club)))
       .map((i) => ({ id: i.id, email: i.email, name: i.name, expiresAt: i.expiresAt, expired: i.expiresAt < new Date(), grants: i.grants as Grants }));
     const ids = [...new Set([...roles.map((r) => r.userId), ...staff.map((r) => r.userId), ...links.map((r) => r.userId)])];

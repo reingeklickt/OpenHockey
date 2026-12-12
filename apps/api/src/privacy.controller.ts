@@ -5,7 +5,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { accountDeleteSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
@@ -27,6 +27,13 @@ function sendFile(res: Response, name: string, data: unknown) {
   res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
   res.setHeader("Cache-Control", "no-store");
   res.send(JSON.stringify(data, null, 2));
+}
+
+/** Zeitpunkt, zu dem ein Admin den letzten Löschantrag für den Spieler abgelehnt hat (Epoch, wenn nie). */
+export async function lastErasureDecline(q: Db | Tx, clubId: string, playerId: string): Promise<Date> {
+  const [r] = await q.select({ at: sql<string | null>`max(${s.auditLog.at})` }).from(s.auditLog)
+    .where(and(eq(s.auditLog.clubId, clubId), eq(s.auditLog.action, "privacy:erase"), sql`${s.auditLog.subject}->>'playerId' = ${playerId}`, sql`${s.auditLog.subject}->>'op' = 'decline'`));
+  return r?.at ? new Date(r.at) : new Date(0);
 }
 
 /** Audit-Einträge, die einen Spieler betreffen (Spieler-ID im Subject oder in der Liste `players`). */
@@ -163,7 +170,9 @@ export class PrivacyController {
     const subject: Record<string, unknown> = { playerId: id };
     const isNew = await writeWithAudit(this.db, a, "privacy:request", subject, async (tx) => {
       await tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.id, id)).for("update");
-      const since = new Date(Date.now() - ERASURE_REQUEST_DEDUP_MS);
+      // Nach einer Ablehnung gilt ein neuer Antrag wieder als neu.
+      const declined = await lastErasureDecline(tx, a.clubId, id);
+      const since = new Date(Math.max(Date.now() - ERASURE_REQUEST_DEDUP_MS, declined.getTime()));
       const open = await tx.select({ id: s.auditLog.id }).from(s.auditLog)
         .where(and(eq(s.auditLog.clubId, a.clubId), eq(s.auditLog.action, "privacy:request"), sql`${s.auditLog.subject}->>'playerId' = ${id}`,
           sql`not (${s.auditLog.subject} ? 'repeat')`, gt(s.auditLog.at, since))).limit(1);
@@ -172,6 +181,23 @@ export class PrivacyController {
       return true;
     });
     return { ok: true, alreadyRequested: !isNew };
+  }
+
+  /** Admin lehnt einen offenen Löschantrag ab (z. B. laufende Mitgliedschaft). Der Antrag verschwindet aus den Stammdaten; die Familie informiert der Verein selbst. */
+  @Post("players/:id/erasure-request/decline")
+  async declineErasure(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "privacy:erase", { type: "player", clubId: a.clubId, playerId: id, teamIds: [] }, new Date())) throw new ForbiddenException();
+    const [p] = await this.db.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    if (!p) throw new NotFoundException();
+    await writeWithAudit(this.db, a, "privacy:erase", { playerId: id, op: "decline" }, async (tx) => {
+      await tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.id, id)).for("update");
+      const declined = await lastErasureDecline(tx, a.clubId, id);
+      const open = await tx.select({ id: s.auditLog.id }).from(s.auditLog).where(and(eq(s.auditLog.clubId, a.clubId), eq(s.auditLog.action, "privacy:request"),
+        sql`${s.auditLog.subject}->>'playerId' = ${id}`, gt(s.auditLog.at, declined))).limit(1);
+      if (!open.length) throw new NotFoundException("Kein offener Löschantrag");
+    });
+    return { ok: true };
   }
 
   @Post("players/:id/anonymize")
@@ -210,7 +236,35 @@ export class PrivacyController {
       const [u] = await tx.select().from(s.users).where(eq(s.users.id, uid)).for("update");
       const clubs = [...new Set((req.clubs as string[] | undefined) ?? [])];
       const futureEvents = tx.select({ id: s.events.id }).from(s.events).where(gte(s.events.startsAt, now));
+      // Eigene künftige Helferdienste werden frei: der Trainerstab des Teams erfährt es (ohne Namen der gelöschten Person).
+      const freed = await tx.select({ taskId: s.helperTasks.id, kind: s.helperTasks.kind, teamId: s.teams.id, clubId: s.teams.clubId, teamName: s.teams.name,
+        startsAt: s.events.startsAt, timezone: s.clubs.timezone })
+        .from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId))
+        .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).innerJoin(s.clubs, eq(s.clubs.id, s.teams.clubId))
+        .where(and(eq(s.helperSignups.userId, uid), inArray(s.helperTasks.eventId, futureEvents), ne(s.events.status, "cancelled")));
+      for (const f of new Map(freed.map((x) => [x.taskId, x])).values()) {
+        const staff = (await tx.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, f.teamId)))
+          .map((x) => x.id).filter((id) => id !== uid);
+        // Team ohne (weiteren) Trainerstab: dann erfahren es die Admins, damit der Dienst nicht unbemerkt offen bleibt.
+        const to = staff.length ? staff : (await clubAdminIds(tx, f.clubId)).filter((id) => id !== uid);
+        await enqueueSystemMail(tx, f.clubId, to, "helper_freed",
+          { kind: f.kind, teamName: f.teamName, startsAt: f.startsAt.toISOString(), timezone: f.timezone });
+      }
       await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.userId, uid), inArray(s.helperSignups.taskId, tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, futureEvents)))));
+      // Künftige Fahrten der Person entfallen. Die Eltern der Mitfahrer erfahren das per Mail (der Fahrer selbst darf eine Fahrt
+      // mit Mitfahrern gar nicht löschen, genau damit niemand ohne Fahrt dasteht).
+      const riders = await tx.select({ playerId: s.carpoolRiders.playerId, firstName: s.players.firstName, playerUserId: s.players.userId,
+        clubId: s.teams.clubId, teamName: s.teams.name, startsAt: s.events.startsAt, departurePlace: s.carpools.departurePlace, departsAt: s.carpools.departsAt, timezone: s.clubs.timezone })
+        .from(s.carpoolRiders).innerJoin(s.carpools, eq(s.carpools.id, s.carpoolRiders.carpoolId)).innerJoin(s.events, eq(s.events.id, s.carpools.eventId))
+        .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).innerJoin(s.clubs, eq(s.clubs.id, s.teams.clubId)).innerJoin(s.players, eq(s.players.id, s.carpoolRiders.playerId))
+        .where(and(eq(s.carpools.driverUserId, uid), inArray(s.carpools.eventId, futureEvents), ne(s.events.status, "cancelled")));
+      for (const r of riders) {
+        const parents = await tx.select({ id: s.parentPlayerLinks.parentUserId }).from(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, r.playerId),
+          lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+        const to = [...parents.map((x) => x.id), ...(r.playerUserId ? [r.playerUserId] : [])].filter((id) => id !== uid);
+        await enqueueSystemMail(tx, r.clubId, to, "carpool_cancelled", { playerName: r.firstName, teamName: r.teamName, startsAt: r.startsAt.toISOString(),
+          departurePlace: r.departurePlace, departsAt: r.departsAt.toISOString(), timezone: r.timezone });
+      }
       await tx.delete(s.carpools).where(and(eq(s.carpools.driverUserId, uid), inArray(s.carpools.eventId, futureEvents)));
       await tx.delete(s.clubRoles).where(eq(s.clubRoles.userId, uid));
       await tx.delete(s.staffAssignments).where(eq(s.staffAssignments.userId, uid));

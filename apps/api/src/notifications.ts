@@ -142,6 +142,20 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         return mail(clubName, `${clubName} nutzt OpenHockey mit deinem Konto. Anmelden: ${web}/`);
       case "erasure_request":
         return mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
+      case "carpool_cancelled": {
+        const q = n.payload as { teamName?: string; startsAt?: string; departurePlace?: string; departsAt?: string; timezone?: string };
+        const tz = q.timezone ?? "Europe/Berlin";
+        const when = q.startsAt ? formatLocal(new Date(q.startsAt), tz) : "";
+        const dep = q.departsAt ? `, ${formatLocal(new Date(q.departsAt), tz)}` : "";
+        return mail(`Fahrgemeinschaft entfällt: ${q.teamName ?? clubName}, ${when}`,
+          `Die Fahrgemeinschaft für ${p.playerName ?? "dein Kind"} zum Termin ${q.teamName ?? ""} am ${when} (ab ${q.departurePlace ?? "?"}${dep}) entfällt, weil die fahrende Person ihr Konto gelöscht hat.\nBitte die Fahrt neu organisieren: ${web}/`);
+      }
+      case "helper_freed": {
+        const q = n.payload as { kind?: string; teamName?: string; startsAt?: string; timezone?: string };
+        const when = q.startsAt ? formatLocal(new Date(q.startsAt), q.timezone ?? "Europe/Berlin") : "";
+        return mail(`Helferdienst wieder offen: ${q.teamName ?? clubName}, ${when}`,
+          `Der Helferdienst „${q.kind ?? "?"}“ zum Termin ${q.teamName ?? ""} am ${when} ist wieder offen, weil die eingetragene Person ihr Konto gelöscht hat.\nBitte neu besetzen: ${web}/`);
+      }
       case "consent_revoked":
         return mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);
     }
