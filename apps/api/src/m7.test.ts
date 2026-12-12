@@ -277,6 +277,10 @@ describe("M7 Vorlauf vor dem Stichtag", () => {
     expect(list.find((p: any) => p.id === rosa.id).ageLimitSoon).toBe(true);
     expect(list.find((p: any) => p.id === tilda.id).ageLimitSoon).toBe(false);
     expect(list.find((p: any) => p.id === sven.id).ageLimitSoon).toBe(false);
+    // QA M7 ISSUE-001: Stichtag schon erreicht und kein Konto: eigener Hinweis, denn niemand kann mehr zusagen
+    expect(list.find((p: any) => p.id === sven.id).ageLimitReached).toBe(true);
+    expect(list.find((p: any) => p.id === tilda.id).ageLimitReached).toBe(false);
+    expect(list.find((p: any) => p.id === rosa.id).ageLimitReached).toBe(false);
   });
 });
 
