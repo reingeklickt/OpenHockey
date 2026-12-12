@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M7 Plan (Engineering Review)
-status: Umfang freigegeben (Nico 12.12. 14:53 UTC: Spielerkonten ab 16), D1 offen
+status: Freigegeben (Nico 12.12.: Umfang Spielerkonten ab 16, D1 = A ab 14)
 date: 2026-12-12
 ---
 
@@ -29,7 +29,7 @@ Umfang: Nico hat am 12.12. um 14:53 UTC „Spielerkonten ab 16“ gewählt (stat
 ## 1. Scope-Check
 
 **M7 (Vorschlag):**
-1. Spielerkonto einladen: In den Stammdaten beim Spieler "Konto einladen" mit E-Mail. Gleicher Weg wie Eltern und Trainer (`invitePerson`, `admin.controller.ts:46`): neue E-Mail bekommt ein Konto mit Link zum Passwort-Setzen, ein bestehendes Konto eine Einladung zum Bestätigen. Neuer Grant `playerSelfId`. Ab welchem Alter: D1.
+1. Spielerkonto einladen: In den Stammdaten beim Spieler "Konto einladen" mit E-Mail. Gleicher Weg wie Eltern und Trainer (`invitePerson`, `admin.controller.ts:46`): neue E-Mail bekommt ein Konto mit Link zum Passwort-Setzen, ein bestehendes Konto eine Einladung zum Bestätigen. Neuer Grant `playerSelfId`. Ab 14 Jahren (D1), jünger: 400.
 2. Verknüpfen ist atomar: `UPDATE players SET user_id = $u WHERE id = $p AND user_id IS NULL`. Trifft es keine Zeile, 409 "Der Spieler hat schon ein Konto". Dazu ein Unique-Index auf `players (club_id, user_id) WHERE user_id IS NOT NULL`: ein Konto ist in einem Verein höchstens ein Spieler. `actor-context.ts:33` nimmt heute stillschweigend `own[0]`.
 3. Konto trennen (Stammdaten, Admin): setzt `user_id = null` und alle `player_opt_in` des Spielers auf `false`, mit Audit.
 4. Bereich "Eltern-Zugriff" auf `/me` für Spieler ab der Altersgrenze: je verknüpftem Elternteil Name und Schalter "darf meine Termine sehen und für mich antworten". Unter der Grenze nur ein Hinweis "Deine Eltern können für dich zusagen, bis du 16 bist."
@@ -132,7 +132,7 @@ Sonst nichts Neues: `/me` und die Rechte laufen über `loadActorContext`, das sc
 
 ## 6. Entscheidungen
 
-- **D1 (offen, Karte an Nico): Ab welchem Alter darf ein Spieler ein eigenes Konto haben?**
+- **D1 ENTSCHIEDEN (Nico 12.12. 16:30 UTC): A, Spielerkonten ab 14.** Frage war: Ab welchem Alter darf ein Spieler ein eigenes Konto haben?
   - A (empfohlen): ab 14. Die Eltern behalten bis zur Altersgrenze ihren Zugriff, der Übergang am Stichtag ist dann kein Bruch. Unter der Grenze sehen beide dasselbe und dürfen beide antworten.
   - B: erst ab der Altersgrenze (16). Weniger Konten von Minderjährigen, aber am Stichtag steht man ohne Konto da, wenn der Verein nicht vorher einlädt.
   - C: jedes Alter. Größter Datenschutzaufwand bei Kindern, kaum Nutzen.
@@ -183,11 +183,11 @@ Nicht lohnend: Schritte 3 bis 5 hängen am Schema und an `shared` aus 1 und 2. E
 ## Offene Entscheidungen
 
 - Umfang von M7: entschieden, Spielerkonten ab 16 (Nico 12.12.).
-- D1: Alter für Spielerkonten (Empfehlung A, ab 14).
+- D1: entschieden, ab 14 (Nico 12.12.).
 
 ## Completion Summary
 
-- Scope Challenge: Komplexitätsschranke ausgelöst (etwa 16 Dateien), Struktur: kleinere Anordnung ohne neue Server-Klassen, Umfang wie vorgeschlagen, D1 offen.
+- Scope Challenge: Komplexitätsschranke ausgelöst (etwa 16 Dateien), Struktur: kleinere Anordnung ohne neue Server-Klassen, Umfang wie vorgeschlagen, D1 entschieden (A, ab 14).
 - Architektur: 6 Befunde (2 kritisch, 3 wichtig, 1 Info), alle im Plan.
 - Codequalität: 4 Befunde (2 wichtig, 2 Info), alle im Plan.
 - Tests: Testplan oben, 3 neue Testdateien plus Ergänzungen; Regressionen über vorhandene Tests.
@@ -197,4 +197,4 @@ Nicht lohnend: Schritte 3 bis 5 hängen am Schema und an `shared` aus 1 und 2. E
 
 ## Nächste Schritte
 
-Nach Nicos Wahl und D1: M7 bauen, dann `/review`, dann `/qa`.
+Plan vollständig, keine offenen Entscheidungen: M7 bauen, dann `/review`, dann `/qa`.
