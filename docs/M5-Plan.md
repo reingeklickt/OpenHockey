@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M5 Plan (Engineering Review)
-status: Entwurf, wartet auf Nicos Entscheidungen D1 bis D3 (Abschnitt 9)
+status: Freigegeben (Nico, 12.12.: Umfang "Erinnerungen + Dienste", iCal in M6)
 date: 2026-12-12
 ---
 
@@ -33,7 +33,7 @@ Das sind genau die Fälle, die am Spieltag zu "ich dachte, ich fahre mit" führe
 3. Diensttausch als "Abgeben und Übernehmen" (siehe D2): Helfer bietet den eigenen Dienst an, eine berechtigte Person übernimmt ihn in einem Schritt, die abgebende Person bekommt Bescheid.
 4. Persönlicher Schalter "Erinnerungen" (`users.notify_reminders`, Standard an) neben Mail und Push auf `/me`.
 
-**Optional in M5 (D3):** Kalender-Abo (iCal) je Konto mit geheimem, widerrufbarem Link.
+**In M6 (D3):** Kalender-Abo (iCal) je Konto mit geheimem, widerrufbarem Link.
 
 **Raus (später):** Erinnerungen per SMS oder Messenger (Adapter-Grundsatz, eigener Plan), frei wählbare Erinnerungszeit je Person, Erinnerung an Fahrer (sie haben ihre Fahrt selbst angelegt), direkter Tausch zwischen zwei bestimmten Personen mit Annahme (siehe D2), Wochenübersicht per Mail.
 
@@ -154,9 +154,9 @@ SMS/Messenger, individuelle Erinnerungszeiten je Person, Erinnerung an Fahrer, Z
 
 ## 9. Offene Entscheidungen
 
-- **D1 Umfang M5:** OFFEN. Empfehlung "Erinnerungen + Dienste" (Abschnitt 1, Punkte 1 bis 4, etwa 12 Dateien). Alternative "Nur Erinnerungen" (Punkte 1 und 4, etwa 7 Dateien; Änderungsmails und Tausch in M6).
-- **D2 Form des Diensttauschs:** OFFEN. Empfehlung "Abgeben und Übernehmen" (jede berechtigte Person kann übernehmen, ein Klick, keine offenen Anfragen). Alternative "Direkter Tausch": A fragt B, B nimmt an oder lehnt ab; braucht Anfragestatus, Ablauf und zwei weitere Mailarten.
-- **D3 Kalender-Abo (iCal) in M5:** OFFEN. Empfehlung: in M6, zusammen mit der rechtlichen Prüfung. Grund: ein geheimer Link zeigt Termine und Ort eines Kindes jedem, der ihn hat, und Kalender-Apps rufen ihn ohne Anmeldung ab. Wenn doch M5: Token nur als Hash, widerrufbar auf `/me`, Inhalt ohne Kindernamen, nur Termine ab heute minus 30 Tage.
+- **D1 Umfang M5: ENTSCHIEDEN (Nico, 12.12.) "Erinnerungen + Dienste".** Empfehlung war "Erinnerungen + Dienste" (Abschnitt 1, Punkte 1 bis 4, etwa 12 Dateien). Alternative "Nur Erinnerungen" (Punkte 1 und 4, etwa 7 Dateien; Änderungsmails und Tausch in M6).
+- **D2 Form des Diensttauschs:** "Abgeben und Übernehmen" (Empfehlung, mit D1 übernommen; Nico kann noch widersprechen). Empfehlung "Abgeben und Übernehmen" (jede berechtigte Person kann übernehmen, ein Klick, keine offenen Anfragen). Alternative "Direkter Tausch": A fragt B, B nimmt an oder lehnt ab; braucht Anfragestatus, Ablauf und zwei weitere Mailarten.
+- **D3 Kalender-Abo (iCal): ENTSCHIEDEN mit D1, kommt in M6.** Empfehlung war: in M6, zusammen mit der rechtlichen Prüfung. Grund: ein geheimer Link zeigt Termine und Ort eines Kindes jedem, der ihn hat, und Kalender-Apps rufen ihn ohne Anmeldung ab. Wenn doch M5: Token nur als Hash, widerrufbar auf `/me`, Inhalt ohne Kindernamen, nur Termine ab heute minus 30 Tage.
 
 ## Umsetzungsaufgaben
 
@@ -174,7 +174,7 @@ Ein PR. Parallelisierung lohnt nicht: Aufgaben 3 bis 6 hängen alle an `events.t
 
 ## GSTACK REVIEW REPORT
 
-- Step 0 Scope Challenge: Komplexitätsschranke ausgelöst (≈12 Dateien, 1 neuer Dienst), D1 bis D3 offen bei Nico
+- Step 0 Scope Challenge: Komplexitätsschranke ausgelöst (≈12 Dateien, 1 neuer Dienst), D1 entschieden: "Erinnerungen + Dienste" (Nico, 12.12.)
 - Reality rows: premise-table pass (Belege mit Datei:Zeile, unverified=0), already-done pass (`git log origin/main`: kein Planer, kein Tausch, kein iCal), surface-check pass (geplante Routen existieren nicht, vorhandene Helfer-/Fahrt-Routen geprüft), binding-decisions pass (Eltern bis 16, Push ohne Kindernamen, Ausfallmeldung ohne Details, Adapter-Grundsatz, AGPL-kompatible Lizenzen), numbers [geschätzt] markiert, deferred-asks pass (M4-Plan Abschnitt 8 vollständig zugeordnet), pr-count pass (ein PR)
 - Architektur: 8 Befunde (4 kritisch)
 - Code-Qualität: 3 Befunde (1 kritisch)
@@ -182,5 +182,5 @@ Ein PR. Parallelisierung lohnt nicht: Aufgaben 3 bis 6 hängen alle an `events.t
 - Performance: 2 Befunde (Info)
 - Fehlerfälle: 0 kritische Lücken
 - Outside Voice: übersprungen (kein Codex in der Cloud-Umgebung)
-- Ungeklärte Entscheidungen: 3 (D1 bis D3)
-- Status: wartet auf Nicos Entscheidungen, danach Umsetzung
+- Ungeklärte Entscheidungen: 0
+- Status: Plan freigegeben, nächster Schritt Umsetzung
