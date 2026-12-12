@@ -28,9 +28,13 @@ type Payload = MailPayload;
 const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed"]);
 
 /** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. Texte je Art in `mail-texts.ts`. */
-export function buildMail(kind: string, p: Payload, to: { name: string; email: string }, webUrl: string): Mail {
+export function buildMail(kind: string, p: Payload, to: { name: string; email: string }, webUrl: string, clubId?: string): Mail {
   const who = p.children?.length && !NAMES_IN_BODY.has(kind) ? `Für: ${p.children.join(", ")}\n` : "";
-  const footer = `\nZusagen und Details: ${webUrl}/\nDiese Mails kannst du in der App unter Einstellungen abbestellen.`;
+  // Wie bei Push: Link direkt zum Termin, mit Verein (ohne Anmeldung führt die App über die Anmeldung dorthin zurück).
+  // Teamwechsel nicht: der Termin gehört zum alten Team.
+  const link = p.eventId && kind !== "player_transferred" && kind !== "player_left"
+    ? `${webUrl}/events/${encodeURIComponent(p.eventId)}${clubId ? `?club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
+  const footer = `\nZusagen und Details: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
   const { subject, body } = renderMail(kind, p, webUrl);
   return { to: to.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${to.name},\n\n${who}${body}\n${footer}` };
 }
@@ -182,7 +186,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         if (SYSTEM_MAIL_KINDS.has(n.kind)) {
           const m = await this.systemMail(n, user);
           if (m) await this.send(m);
-        } else if (user.notifyEmail && (!isReminderKind(n.kind) || user.notifyReminders)) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
+        } else if (user.notifyEmail && (!isReminderKind(n.kind) || user.notifyReminders)) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL, n.clubId));
         await this.markSent(n.id);
         sent++;
       } catch (e) { await this.markError(n, e); failed++; }

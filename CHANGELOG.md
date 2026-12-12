@@ -12,6 +12,7 @@
 ### Geändert
 - Mailtexte stehen als Tabelle je Art in `apps/api/src/mail-texts.ts`
 - Empfängerlisten führen die Spieler-IDs mit; zwei Geschwister mit gleichem Vornamen werden nicht mehr zu einem zusammengefasst
+- Mails zu einem Termin (Erinnerungen, Dienst- und Fahrthinweise, Terminmails) verlinken direkt die Terminseite im richtigen Verein statt der Startseite; die Fußzeile nennt den Bereich „Benachrichtigungen“ (/qa M5)
 
 ### Neu (M4 „Vereinsbetrieb“)
 - Stammdaten in der Oberfläche: Saisons, Teams (archivieren, Trainerstab), Spieler anlegen, Teams zuordnen und austragen
