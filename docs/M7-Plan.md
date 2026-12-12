@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M7 Plan (Engineering Review)
-status: Entwurf, wartet auf Nico (Umfang M7 und D1)
+status: Umfang freigegeben (Nico 12.12. 14:53 UTC: Spielerkonten ab 16), D1 offen
 date: 2026-12-12
 ---
 
@@ -10,7 +10,7 @@ Geprüft: `V1-Design-Dokument.md` (Rolle "Spieler", "Eltern-Stellvertretung bis 
 Ziel: Jugendliche bekommen ein eigenes Konto, sagen selbst zu, tragen sich für Dienste und Fahrten ein und entscheiden ab der Altersgrenze selbst, ob ihre Eltern weiter mitlesen und mitantworten dürfen.
 Durchgeführt mit GStack `/plan-eng-review` (im Cloud-Thread installiert, `~/.claude/skills/gstack`). Fragen an Nico laufen über Entscheidungskarten statt über den interaktiven Fragedialog des Skills. Kein Outside Voice (kein Codex in der Cloud, `CODEX_MODE: not_installed`).
 
-Vorbehalt: Nico hat den Umfang von M7 noch nicht gewählt (Karte im Thread "/review": Spielerkonten ab 16, Pilotbetrieb oder Komfort und Restpunkte). Dieser Plan setzt die empfohlene Option um. Fällt die Wahl anders aus, wird er zurückgestellt.
+Umfang: Nico hat am 12.12. um 14:53 UTC „Spielerkonten ab 16“ gewählt (statt Pilotbetrieb oder Komfort und Restpunkte).
 
 ## 0. Wichtigste Befunde vorab
 
@@ -182,7 +182,7 @@ Nicht lohnend: Schritte 3 bis 5 hängen am Schema und an `shared` aus 1 und 2. E
 
 ## Offene Entscheidungen
 
-- Umfang von M7 (Karte an Nico, Empfehlung "Spielerkonten ab 16").
+- Umfang von M7: entschieden, Spielerkonten ab 16 (Nico 12.12.).
 - D1: Alter für Spielerkonten (Empfehlung A, ab 14).
 
 ## Completion Summary
