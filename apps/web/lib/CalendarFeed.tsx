@@ -33,8 +33,9 @@ export function CalendarFeed({ tz }: { tz: string }) {
       ) : (
         <>
           <p style={{ marginTop: 0 }}>
-            Die Termine deiner Teams in Google, Apple oder Outlook. Wer diesen Link hat, sieht Zeit, Ort und Notiz der Termine
-            (ohne Namen). Gib ihn nicht weiter. Änderungen kommen je nach Kalender-App mit bis zu einem Tag Verzögerung an.
+            Die Termine deiner Teams in Google, Apple oder Outlook. Wer diesen Link hat, sieht Zeit, Ort und Hinweis der Termine
+            (keine Namen von Kindern, keine Zusagen, Helfer oder Fahrer). Gib ihn nicht weiter. Änderungen kommen je nach
+            Kalender-App mit bis zu einem Tag Verzögerung an.
           </p>
           {link && (
             <div style={{ display: "grid", gap: 8, marginBottom: 8 }}>
@@ -81,7 +82,7 @@ export function CalendarClubSetting() {
         <input style={{ width: 24, height: 24 }} type="checkbox" checked={info.enabled} onChange={(e) => toggle(e.target.checked)} />
         Mitglieder dürfen ihre Termine als Kalender-Abo abrufen
       </label>
-      <small>Jede Person bekommt einen eigenen geheimen Link (ohne Namen im Kalender). Erst nach eurer Datenschutzprüfung einschalten. Abschalten stoppt alle Abrufe sofort.</small>
+      <small>Jede Person bekommt einen eigenen geheimen Link. Im Kalender stehen Zeit, Ort und Hinweis der Termine, keine Namen von Kindern und keine Zusagen; den Hinweis schreiben die Trainer frei. Erst nach eurer Datenschutzprüfung einschalten. Abschalten stoppt alle Abrufe sofort.</small>
       {msg && <p role="status">{msg}</p>}
     </section>
   );

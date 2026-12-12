@@ -38,4 +38,18 @@ test.describe("Kalender-Abo (M6)", () => {
     expect((await app.request.get(url)).status()).toBe(404);
     await app.close();
   });
+
+  test("ISSUE-001: Texte versprechen kein „ohne Namen“ für den frei geschriebenen Hinweis, Terminformular warnt", async ({ page }) => {
+    // Hinweis ist Freitext und steht im Abo; die Oberfläche darf nicht behaupten, der Kalender sei frei von Namen.
+    await login(page, users.parent1);
+    const box = page.getByRole("region", { name: "Kalender-Abo", exact: true });
+    await expect(box).toContainText("Hinweis");
+    await expect(box).not.toContainText("ohne Namen");
+    await expect(box).toContainText("keine Namen von Kindern, keine Zusagen");
+
+    await login(page, users.coach);
+    const teams = await page.evaluate(async () => (await (await fetch("/api/me")).json()).teams as { id: string }[]);
+    await page.goto(`/teams/${teams[0]!.id}/new`);
+    await expect(page.getByText("Der Hinweis steht auch im Kalender-Abo")).toBeVisible();
+  });
 });

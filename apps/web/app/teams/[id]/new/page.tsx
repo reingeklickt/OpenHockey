@@ -39,7 +39,8 @@ export default function NewEvent() {
         <label>Beginn <input style={field} name="start" type="datetime-local" required /></label>
         <label>Ende <input style={field} name="end" type="datetime-local" required /></label>
         <label>Ort <input style={field} name="location" required /></label>
-        <label>Hinweis (optional) <input style={field} name="note" /></label>
+        <label>Hinweis (optional) <input style={field} name="note" aria-describedby="note-hint" /></label>
+        <small id="note-hint">Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern.</small>
         <label>Wöchentlich wiederholen: Anzahl Termine insgesamt <input style={field} name="weekly" type="number" min={1} max={52} defaultValue={1} /></label>
         <button style={btn} type="submit">{pastOk ? "Trotzdem anlegen" : "Anlegen und Eltern benachrichtigen"}</button>
         {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
