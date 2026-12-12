@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { can, inviteUserSchema, type ActorContext, type InviteUserInput } from "@openhockey/shared";
@@ -10,12 +10,12 @@ import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, requireActor } from "./http";
 import type { SendMail } from "./mailer";
+import { hashToken } from "./secret-token";
 import { AUTH, CONFIG, DB, MAILER } from "./tokens";
 
 export const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 
 export type Grants = Pick<InviteUserInput, "clubRole" | "staff" | "parentOfPlayerIds">;
-export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /** Prüft, dass alle Teams und Spieler zum Verein gehören. Wirft 400 sonst. */
 export async function assertGrantsInClub(db: Db | Tx, clubId: string, g: Grants) {

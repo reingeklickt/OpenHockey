@@ -8,6 +8,7 @@ import { pushEnabled, type Config } from "./config";
 import type { Mail, SendMail } from "./mailer";
 import { renderMail, type MailPayload } from "./mail-texts";
 import { buildPush, eventPath, type SendPush } from "./push";
+import { purgeIdleFeeds } from "./calendar-feed";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
 
@@ -70,7 +71,10 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     if (this.cfg.NODE_ENV === "test") return; // Tests rufen runOnce() selbst auf
     this.timer = setInterval(() => this.runOnce().catch((e) => this.log.error(String(e))), 15_000);
-    const purge = () => this.purgeOld().catch((e) => this.log.error(String(e)));
+    const purge = () => {
+      this.purgeOld().catch((e) => this.log.error(String(e)));
+      purgeIdleFeeds(this.db).catch((e) => this.log.error(`Kalender-Abos: ${String(e)}`)); // M6: 180 Tage ohne Abruf
+    };
     purge();
     this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);
     // Fehler im Planer halten den Versand nicht auf: eigener Takt, nächster Versuch im nächsten Lauf.

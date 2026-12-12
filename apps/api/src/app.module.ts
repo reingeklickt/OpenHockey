@@ -3,6 +3,8 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { createDb } from "@openhockey/db";
 import { createAuth } from "./auth";
 import { ClubRemindersController, HealthController, MeController } from "./app.controller";
+import { CalendarFeedController, CalendarSettingsController, FEED_FETCH_LIMIT, FEED_FETCH_WINDOW_MS } from "./calendar.controller";
+import { hashToken } from "./secret-token";
 import { AuthGuard } from "./auth.guard";
 import { loadConfig, type Config } from "./config";
 import { AdminController, InvitationsController } from "./admin.controller";
@@ -31,12 +33,20 @@ export function appModule(config: Config = loadConfig()) {
   @Module({
     // Nur für Routen mit @UseGuards(ThrottlerGuard), z. B. die Passwortabfrage beim Konto löschen. Die Anmeldung begrenzt Better Auth selbst.
     // Gezählt wird pro Konto (req.user kommt aus dem AuthGuard davor), damit eine fremde Sitzung nicht beliebig Passwörter raten kann.
+    // Zweiter Zähler "calendar" (M6): je Abo-Link, nicht je IP (Google ruft alle Abos von wenigen Adressen ab). Jeder Zähler gilt nur
+    // für seine Routen, damit die Passwortgrenze nicht den Kalender trifft und umgekehrt.
     imports: [ThrottlerModule.forRoot({
-      throttlers: [{ ttl: PASSWORD_CHECK_WINDOW_MS, limit: PASSWORD_CHECK_LIMIT }],
+      throttlers: [
+        { name: "default", ttl: PASSWORD_CHECK_WINDOW_MS, limit: PASSWORD_CHECK_LIMIT, skipIf: (ctx) => ctx.getClass() === CalendarFeedController },
+        {
+          name: "calendar", ttl: FEED_FETCH_WINDOW_MS, limit: FEED_FETCH_LIMIT, skipIf: (ctx) => ctx.getClass() !== CalendarFeedController,
+          getTracker: (req: any) => `cal:${hashToken(String(req.params?.file ?? ""))}`,
+        },
+      ],
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, ClubRemindersController, EventsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

@@ -91,6 +91,8 @@ export const clubSettings = pgTable("club_settings", {
   reminderRsvpHours: integer("reminder_rsvp_hours").notNull().default(48),
   reminderHelperHours: integer("reminder_helper_hours").notNull().default(24),
   reminderOpenHours: integer("reminder_open_hours").notNull().default(72),
+  /** Kalender-Abo (iCal) erlaubt (M6). Standard aus: der Verein schaltet es nach seiner Datenschutzprüfung ein. */
+  calendarFeedsEnabled: boolean("calendar_feeds_enabled").notNull().default(false),
 });
 
 export const clubRoles = pgTable(
@@ -301,6 +303,24 @@ export const pushSubscriptions = pgTable(
     lastError: text("last_error"),
   },
   (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);
+
+/**
+ * Kalender-Abo (M6): ein geheimer Link je Konto und Verein. Der Token liegt nur als SHA-256-Hash vor.
+ * Kalender-Apps rufen ohne Anmeldung ab, die Rechte werden bei jedem Abruf neu geprüft.
+ */
+export const calendarFeeds = pgTable(
+  "calendar_feeds",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    /** Höchstens einmal je Stunde geschrieben. Ohne Abruf seit 180 Tagen wird das Abo gelöscht. */
+    lastFetchedAt: ts("last_fetched_at"),
+  },
+  (t) => [uniqueIndex("calendar_feeds_token_uq").on(t.tokenHash), uniqueIndex("calendar_feeds_user_club_uq").on(t.userId, t.clubId)],
 );
 
 /**
