@@ -163,6 +163,10 @@ export class HelpersController {
       if (event.startsAt.getTime() - now.getTime() <= windowH * 3600_000) {
         const to = await staffOrAdminIds(tx, team.id, team.clubId, a.userId);
         await enqueueUserNotices(tx, team.clubId, "helper_reopened", to.map((userId) => ({ userId, payload: base })), this.push);
+        // Diese Mail sagt schon, dass etwas offen ist: "Offene Dienste" gilt für diese Startzeit als entschieden (keine zweite Mail).
+        await tx.execute(sql`insert into ${s.reminderRuns} (event_id, kind, starts_at, sent_at, skipped)
+          values (${event.id}, 'reminder_open', ${event.startsAt}, ${now}, false)
+          on conflict (event_id, kind) do update set starts_at = excluded.starts_at, sent_at = excluded.sent_at, skipped = false`);
       }
     });
     return { taskId, signedUp: false };

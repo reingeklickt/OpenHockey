@@ -11,6 +11,11 @@ export const REMINDER_BATCH = 200;
 export const FRESH_EVENT_MS = 12 * 3600_000;
 /** Wesentliche Verschiebung (D4): anderer Kalendertag in Vereinszeit oder mindestens so viele Sekunden Unterschied. */
 export const SIGNIFICANT_SHIFT_S = 2 * 3600;
+/** "Offene Dienste": so lange nach dem Anlegen des jüngsten Dienstes wird noch nicht entschieden. */
+export const OPEN_GRACE_MS = 6 * 3600_000;
+
+/** Rollt die Entscheidung zurück: nichts offen, die Art bleibt für einen späteren Lauf frei. */
+class NothingOpen extends Error {}
 
 const DEFAULT_HOURS: Record<ReminderKind, number> = { reminder_rsvp: 48, reminder_helper: 24, reminder_open: 72 };
 const HOURS_COLUMN = {
@@ -80,9 +85,13 @@ export class ReminderPlanner {
         sql`${s.events.startsAt} <= ${now}::timestamptz + make_interval(hours => ${hours} + 24)`,
         sql`not exists (select 1 from ${s.reminderRuns} r where r.event_id = ${s.events.id} and r.kind = ${kind}
           and not ${significant(sql`r.starts_at`, s.events.startsAt, s.clubs.timezone)})`,
-        // "Offene Dienste" erst entscheiden, wenn der Termin Dienste hat (Nico, 12.12.): sonst verbraucht ein kurzfristig
-        // angelegter Termin die Erinnerung, bevor der Trainerstab die Dienste anlegt.
-        kind === "reminder_open" ? sql`exists (select 1 from ${s.helperTasks} ht where ht.event_id = ${s.events.id})` : undefined,
+        // "Offene Dienste" erst entscheiden, wenn der Termin Dienste hat und davon etwas offen ist (Nico, 12.12.): sonst verbraucht
+        // ein kurzfristig angelegter oder gerade voller Termin die Erinnerung, bevor sie etwas zu sagen hat. Frisch angelegte
+        // Dienste bekommen eine Schonfrist, damit der Trainerstab nicht Minuten nach dem Anlegen erfährt, dass sie offen sind.
+        kind === "reminder_open" ? sql`exists (select 1 from ${s.helperTasks} ht where ht.event_id = ${s.events.id}
+          and ht.slots > (select count(*) from ${s.helperSignups} hs where hs.task_id = ht.id and hs.offered_at is null))
+          and not exists (select 1 from ${s.helperTasks} ht where ht.event_id = ${s.events.id}
+          and ht.created_at > ${new Date(now.getTime() - OPEN_GRACE_MS)})` : undefined,
       ))
       .orderBy(s.events.startsAt).limit(REMINDER_BATCH);
     return rows.map((r) => ({ ...r, hours: Number(r.hours) }));
@@ -95,7 +104,7 @@ export class ReminderPlanner {
     // Nachholen nur tagsüber (08:00 bis 21:00) und nie näher als 2 h vor Beginn; sonst wartet der Termin auf den nächsten Lauf.
     if (!isSendableNow(now, ev.startsAt, ev.timezone)) return "not-due";
     const skip = kind === "reminder_rsvp" && ev.createdAt.getTime() > due.getTime() - FRESH_EVENT_MS;
-    return this.db.transaction(async (tx) => {
+    const run = this.db.transaction(async (tx) => {
       const won = await tx.execute(sql`
         insert into ${s.reminderRuns} (event_id, kind, starts_at, sent_at, skipped)
         values (${ev.id}, ${kind}, ${ev.startsAt}, ${now}, ${skip})
@@ -108,8 +117,11 @@ export class ReminderPlanner {
       const items = kind === "reminder_rsvp" ? await this.rsvpItems(tx, ev, now, base)
         : kind === "reminder_helper" ? await this.helperItems(tx, ev, base)
           : await this.openItems(tx, ev, base);
+      // Zwischen Suche und Sperre voll geworden: nicht als entschieden vermerken.
+      if (kind === "reminder_open" && items.length === 0) throw new NothingOpen();
       return enqueueUserNotices(tx, ev.clubId, kind, items, { pushEnabled: this.opts.pushEnabled });
     });
+    return run.catch((e) => { if (e instanceof NothingOpen) return "not-due" as const; throw e; });
   }
 
   /** "Zusage fehlt": gleiche Empfänger wie Terminmails, nur Kinder ohne Antwort und ohne Ausfallmeldung, die den Termin abdeckt. */

@@ -358,6 +358,8 @@ export const helperTasks = pgTable(
     slots: integer("slots").notNull().default(1),
     note: text("note"),
     createdBy: uuid("created_by").notNull().references(() => users.id),
+    /** Für die Schonfrist von "Offene Dienste": frisch angelegte Dienste sind natürlich noch offen. */
+    createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [index("helper_tasks_event_idx").on(t.eventId)],
 );

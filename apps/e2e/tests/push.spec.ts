@@ -66,6 +66,8 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
   test("Link aus einer Mail ohne Anmeldung: ?club= übersteht die Anmeldung", async ({ page }) => {
     await login(page, users.parent);
     const club = await page.evaluate(async () => (await (await fetch("/api/me")).json()).clubs[0].id as string);
+    // Erst weg von /me (die Anmeldeseite ruft keine API auf), damit keine alte Anfrage mit 401 dazwischen umleitet.
+    await page.goto("/");
     await page.context().clearCookies();
     await page.evaluate(() => localStorage.clear());
     await page.goto(`/me?club=${club}`);
