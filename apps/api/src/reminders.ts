@@ -80,6 +80,9 @@ export class ReminderPlanner {
         sql`${s.events.startsAt} <= ${now}::timestamptz + make_interval(hours => ${hours} + 24)`,
         sql`not exists (select 1 from ${s.reminderRuns} r where r.event_id = ${s.events.id} and r.kind = ${kind}
           and not ${significant(sql`r.starts_at`, s.events.startsAt, s.clubs.timezone)})`,
+        // "Offene Dienste" erst entscheiden, wenn der Termin Dienste hat (Nico, 12.12.): sonst verbraucht ein kurzfristig
+        // angelegter Termin die Erinnerung, bevor der Trainerstab die Dienste anlegt.
+        kind === "reminder_open" ? sql`exists (select 1 from ${s.helperTasks} ht where ht.event_id = ${s.events.id})` : undefined,
       ))
       .orderBy(s.events.startsAt).limit(REMINDER_BATCH);
     return rows.map((r) => ({ ...r, hours: Number(r.hours) }));

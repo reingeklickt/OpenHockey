@@ -195,6 +195,18 @@ describe("Erinnerungen zu Diensten", () => {
     expect(await rows(full, "reminder_open")).toHaveLength(0);
   });
 
+  it("„Offene Dienste“ wird erst entschieden, wenn der Termin Dienste hat (auch kurzfristig angelegte Termine)", async () => {
+    // QA M5 (Nico, 12.12.): Termin weniger als 72 h vorher angelegt, Dienste erst danach: Erinnerung kommt trotzdem.
+    const e = await mkEvent("2027-02-20T18:00", { createdAt: at("2027-02-18T18:00") });
+    await planner.sweep(at("2027-02-18T18:05"));
+    const open = () => db.select().from(s.reminderRuns).where(and(eq(s.reminderRuns.eventId, e), eq(s.reminderRuns.kind, "reminder_open")));
+    expect(await open()).toHaveLength(0);
+    await db.insert(s.helperTasks).values({ eventId: e, kind: "Kasse", slots: 2, createdBy: await userId("trainer@dummy.test") });
+    await planner.sweep(at("2027-02-18T18:10"));
+    expect(await open()).toHaveLength(1);
+    expect(await usersOf(e, "reminder_open")).toEqual((await emailsOf(["trainer@dummy.test", "manager@dummy.test"])).sort());
+  });
+
   it("Vorlauf 0 schaltet eine Art ab", async () => {
     await db.update(s.clubSettings).set({ reminderHelperHours: 0 }).where(eq(s.clubSettings.clubId, ids.clubId));
     const e = await mkEvent("2027-02-15T18:00");
