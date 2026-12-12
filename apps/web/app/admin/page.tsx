@@ -170,14 +170,14 @@ function AgeLimitSetting() {
       {msg && <p role="status">{msg}</p>}
       <form style={{ display: "grid", gap: 8 }} onSubmit={async (e) => {
         e.preventDefault();
-        if (losing && !confirm(`Bei ${losing} Spielern verlieren die Eltern sofort den Zugriff. Trotzdem speichern?`)) return;
+        if (losing && !confirm(`Bei ${losing} ${losing === 1 ? "Spieler" : "Spielern"} verlieren die Eltern sofort den Zugriff. Trotzdem speichern?`)) return;
         try { const r = await api<{ limit: number; canEdit: boolean }>("/club/age-limit", { method: "PUT", body: { limit: next } }); setCur(r); setMsg("Gespeichert."); }
         catch (err: any) { setMsg(err.message); }
       }}>
         <label>Eltern handeln stellvertretend bis <select style={field} value={next} onChange={(e) => setNext(Number(e.target.value))} aria-label="Altersgrenze">
           {[14, 15, 16, 17, 18].map((n) => <option key={n} value={n}>{n} Jahre</option>)}
         </select></label>
-        {losing !== null && losing > 0 && <p role="alert" style={{ color: "#a00", margin: 0 }}>Bei {losing} Spielern verlieren die Eltern sofort den Zugriff, weil noch keine Zustimmung vorliegt.</p>}
+        {losing !== null && losing > 0 && <p role="alert" style={{ color: "#a00", margin: 0 }}>Bei {losing} {losing === 1 ? "Spieler" : "Spielern"} verlieren die Eltern sofort den Zugriff, weil noch keine Zustimmung vorliegt.</p>}
         <button style={btn} type="submit" disabled={next === cur.limit}>Speichern</button>
       </form>
     </section>
