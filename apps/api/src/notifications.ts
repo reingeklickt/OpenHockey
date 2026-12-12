@@ -113,14 +113,16 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         const token = randomBytes(24).toString("base64url");
         await ctx.internalAdapter.createVerificationValue({ value: user.id, identifier: `reset-password:${token}`, expiresAt: new Date(Date.now() + INVITE_VALID_MS) });
         const url = `${ctx.baseURL}/reset-password/${token}?callbackURL=${encodeURIComponent(`${web}/reset`)}`;
-        return mail(`Einladung zu ${clubName}`, `${clubName} hat dich zu OpenHockey eingeladen. Mit diesem Link legst du dein Passwort fest (7 Tage gültig):\n${url}\n\nDanach meldest du dich unter ${web}/ mit deiner E-Mail an.`);
+        // M7: Spielerkonto nennt den Spieler, damit eine falsch eingegebene E-Mail beim Empfänger auffällt.
+        const as = p.playerName ? ` als Spieler ${p.playerName}` : "";
+        return mail(`Einladung zu ${clubName}`, `${clubName} hat dich${as} zu OpenHockey eingeladen. Mit diesem Link legst du dein Passwort fest (7 Tage gültig):\n${url}\n\nDanach meldest du dich unter ${web}/ mit deiner E-Mail an.${p.playerName ? `\n\nDu bist nicht ${p.playerName}? Dann ignoriere diese E-Mail und sag dem Verein Bescheid.` : ""}`);
       }
       case "invite_existing": {
         const token = randomBytes(24).toString("base64url");
         const [inv] = await this.db.update(s.clubInvitations).set({ tokenHash: createHash("sha256").update(token).digest("hex") })
           .where(and(eq(s.clubInvitations.id, p.invitationId ?? "00000000-0000-0000-0000-000000000000"), gt(s.clubInvitations.expiresAt, new Date()))).returning({ id: s.clubInvitations.id });
         if (!inv) return null; // zurückgezogen, bestätigt oder abgelaufen
-        return mail(`Einladung zu ${clubName}`, `${clubName} möchte dein bestehendes OpenHockey-Konto um den Verein ergänzen. Bis du bestätigst, passiert nichts. Melde dich an und bestätige oder lehne ab (7 Tage gültig):\n${web}/invite?token=${token}\n\nWenn du die Einladung nicht erwartest, ignoriere diese E-Mail.`);
+        return mail(`Einladung zu ${clubName}`, `${clubName} möchte dein bestehendes OpenHockey-Konto um den Verein ergänzen${p.playerName ? ` (als Spielerkonto von ${p.playerName})` : ""}. Bis du bestätigst, passiert nichts. Melde dich an und bestätige oder lehne ab (7 Tage gültig):\n${web}/invite?token=${token}\n\nWenn du die Einladung nicht erwartest, ignoriere diese E-Mail.`);
       }
       case "invite_notice":
         return mail(clubName, `${clubName} nutzt OpenHockey mit deinem Konto. Anmelden: ${web}/`);
@@ -139,6 +141,13 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         const when = q.startsAt ? formatLocal(new Date(q.startsAt), q.timezone ?? "Europe/Berlin") : "";
         return mail(`Helferdienst wieder offen: ${q.teamName ?? clubName}, ${when}`,
           `Der Helferdienst „${q.kind ?? "?"}“ zum Termin ${q.teamName ?? ""} am ${when} ist wieder offen, weil die eingetragene Person ihr Konto gelöscht hat.\nBitte neu besetzen: ${web}/`);
+      }
+      case "age_limit_notice": {
+        const q = n.payload as { limit?: number; limitDate?: string };
+        const d = q.limitDate ? q.limitDate.split("-").reverse().join(".") : "bald";
+        return mail(`${p.playerName ?? "Dein Kind"} wird ${q.limit ?? 16}`,
+          `${p.playerName ?? "Dein Kind"} wird am ${d} ${q.limit ?? 16} Jahre alt. Ab dann sagt ${p.playerName ?? "dein Kind"} selbst zu und entscheidet selbst, ob du die Termine weiter siehst und für ${p.playerName ?? "dein Kind"} antworten darfst.\n`
+          + `Dafür braucht ${p.playerName ?? "dein Kind"} ein eigenes Konto mit eigener E-Mail. Bitte den Verein darum bitten, falls noch nicht geschehen.\n\nOpenHockey: ${web}/`);
       }
       case "consent_revoked":
         return mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);

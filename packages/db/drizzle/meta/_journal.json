@@ -71,6 +71,13 @@
       "when": 1797082671398,
       "tag": "0009_m6_kalender",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797093125153,
+      "tag": "0010_m7_spielerkonten",
+      "breakpoints": true
     }
   ]
 }

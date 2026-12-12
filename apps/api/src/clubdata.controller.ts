@@ -3,9 +3,9 @@ import {
   Param, Patch, Post, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, count, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import {
-  can, localToUtc, memberAddSchema, memberEndSchema, playerSchema, playerUpdateSchema, seasonSchema, seasonUpdateSchema,
+  ageLimitDate, ageOn, can, localDate, localToUtc, memberAddSchema, PLAYER_ACCOUNT_MIN_AGE, memberEndSchema, playerSchema, playerUpdateSchema, seasonSchema, seasonUpdateSchema,
   staffAssignSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext,
 } from "@openhockey/shared";
 import {
@@ -18,6 +18,7 @@ import { isUuid, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { CONFIG, DB } from "./tokens";
 import { csvHash, IMPORT_MAX_BYTES, parsePlayerCsv } from "./csv-import";
 import { invitePerson } from "./admin.controller";
+import { AGE_NOTICE_DAYS } from "./reminders";
 import { z } from "zod";
 
 const importSchema = z.object({ seasonId: z.string().uuid(), csv: z.string().max(IMPORT_MAX_BYTES + 1024), hash: z.string().regex(/^[0-9a-f]{64}$/).optional() });
@@ -215,6 +216,16 @@ export class ClubDataController {
           and d.subject->>'op' = 'decline' and d.subject->>'playerId' = r.subject->>'playerId'), 'epoch')
       group by 1`)).rows.map((r) => ({ playerId: r.player_id, at: r.at }));
     const [settings] = await this.db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
+    // M7: Spielerkonten. E-Mail nur für Admins (sie legen Konten an), Kaderverantwortliche sehen nur den Status.
+    const isAdmin = can(a, "user:invite", { type: "club", clubId: a.clubId }, now);
+    const linked = await this.db.select({ playerId: s.players.id, email: s.users.email, hasPw: sql<boolean>`exists (select 1 from ${s.accounts} where ${s.accounts.userId} = ${s.users.id} and ${s.accounts.password} is not null)` })
+      .from(s.players).innerJoin(s.users, eq(s.users.id, s.players.userId)).where(and(inArray(s.players.id, ids), isNotNull(s.players.userId)));
+    const invited = new Set((await this.db.select({ pid: sql<string>`${s.clubInvitations.grants}->>'playerSelfId'` }).from(s.clubInvitations)
+      .where(and(eq(s.clubInvitations.clubId, a.clubId), gt(s.clubInvitations.expiresAt, now), sql`${s.clubInvitations.grants} ? 'playerSelfId'`))).map((r) => r.pid));
+    const limit = settings?.parentProxyAgeLimit ?? 16;
+    const tz = (await this.db.select({ tz: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, a.clubId)))[0]?.tz ?? "Europe/Berlin";
+    const today = localDate(now, tz);
+    const soon = new Date(Date.parse(`${today}T00:00:00Z`) + AGE_NOTICE_DAYS * 86400_000).toISOString().slice(0, 10);
     const consentRequired = !!settings?.consentText;
     const consented = consentRequired
       ? new Set((await this.db.select({ playerId: s.consents.playerId }).from(s.consents)
@@ -229,6 +240,18 @@ export class ClubDataController {
         parentCount: parents.find((x) => x.playerId === p.id)?.n ?? 0,
         consent: consentRequired ? consented.has(p.id) : null,
         erasureRequestedAt: erasure.find((x) => x.playerId === p.id)?.at ?? null,
+        ...((): Record<string, unknown> => {
+          const l = linked.find((x) => x.playerId === p.id);
+          const birth = new Date(p.birthDate);
+          const limitDate = ageLimitDate(birth, limit);
+          return {
+            account: l ? { status: l.hasPw ? "active" : "invited", email: isAdmin ? l.email : null } : invited.has(p.id) ? { status: "pending", email: null } : null,
+            canHaveAccount: ageOn(birth, now) >= PLAYER_ACCOUNT_MIN_AGE,
+            ageLimitDate: limitDate,
+            // Stichtag in den nächsten 30 Tagen und noch kein Konto: am Stichtag könnte niemand mehr zusagen.
+            ageLimitSoon: !l && limitDate > today && limitDate <= soon,
+          };
+        })(),
       })),
     };
   }
@@ -270,6 +293,25 @@ export class ClubDataController {
   // ---------- Kader ----------
 
   /** Standardbeginn einer Aufnahme: jetzt, oder der Saisonstart, wenn die Saison noch nicht begonnen hat. */
+  /**
+   * M7: Spielerkonto trennen (z. B. falsche E-Mail). Nur Admin, wie das Anlegen. Opt-ins zurück auf aus: sie hat die
+   * Person gegeben, die gerade getrennt wird. Das Konto selbst bleibt bestehen.
+   */
+  @Post("players/:id/account/unlink")
+  async unlinkAccount(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = this.need(req, "user:invite");
+    const p = await this.player(id, a.clubId);
+    if (!p.userId) throw new NotFoundException("Der Spieler hat kein Konto.");
+    await writeWithAudit(this.db, a, "user:invite", { op: "player-account:unlink", playerId: id, userId: p.userId }, async (tx) => {
+      const done = await tx.update(s.players).set({ userId: null }).where(and(eq(s.players.id, id), eq(s.players.userId, p.userId!))).returning({ id: s.players.id });
+      if (done.length === 0) throw new ConflictException("Das wurde zwischenzeitlich geändert, bitte neu laden.");
+      await tx.update(s.parentPlayerLinks).set({ playerOptIn: false }).where(eq(s.parentPlayerLinks.playerId, id));
+      // Kalender-Abo nur löschen, wenn die Person sonst keinen Bezug zum Verein hat (z. B. nicht auch Elternteil oder Trainer ist).
+      if (!(await personInClub(tx, p.userId!, a.clubId))) await tx.delete(s.calendarFeeds).where(and(eq(s.calendarFeeds.userId, p.userId!), eq(s.calendarFeeds.clubId, a.clubId)));
+    });
+    return { ok: true };
+  }
+
   private async defaultFrom(team: typeof s.teams.$inferSelect, clubId: string) {
     const [season] = await this.db.select().from(s.seasons).where(eq(s.seasons.id, team.seasonId));
     const start = seasonStartUtc(season!.startDate, await clubTimezone(this.db, clubId));

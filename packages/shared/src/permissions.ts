@@ -43,7 +43,9 @@ export type Action =
   /** Einwilligung geben oder widerrufen (Eltern mit Stellvertretung, der Spieler selbst). */
   | "consent:answer"
   /** M6: eigenes Kalender-Abo anlegen, neu erzeugen, widerrufen (jede Person mit Bezug zum Verein, nur für sich selbst). */
-  | "calendar:subscribe";
+  | "calendar:subscribe"
+  /** M7: Spieler ab der Altersgrenze entscheidet, ob ein Elternteil weiter sehen und antworten darf. Nur der Spieler selbst. */
+  | "parent_access:decide";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -69,6 +71,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "privacy:erase",
   "consent:answer",
   "calendar:subscribe",
+  "parent_access:decide",
 ]);
 
 export interface Membership {
@@ -86,7 +89,7 @@ export interface ChildLink {
   canRsvp: boolean;
   canViewHelperTasks: boolean;
   canViewInjuryNotice: boolean;
-  /** Ab der Altersgrenze: Spieler hat dem Elternzugriff zugestimmt (Oberfläche später). */
+  /** Ab der Altersgrenze: Spieler hat dem Elternzugriff zugestimmt (M7, setzt nur der Spieler selbst). */
   playerOptIn: boolean;
   memberships: Membership[];
 }
@@ -124,6 +127,25 @@ export function ageOn(birthDate: Date, on: Date): number {
     (on.getUTCMonth() === birthDate.getUTCMonth() && on.getUTCDate() < birthDate.getUTCDate());
   if (before) age -= 1;
   return age;
+}
+
+/** M7 (D1, Nico 12.12.): ab diesem Alter darf ein Spieler ein eigenes Konto haben. */
+export const PLAYER_ACCOUNT_MIN_AGE = 14;
+/** M7: erlaubte Werte der Altersgrenze für die Eltern-Stellvertretung je Verein. */
+export const AGE_LIMIT_MIN = 14;
+export const AGE_LIMIT_MAX = 18;
+
+/**
+ * Tag (JJJJ-MM-TT, UTC), ab dem `ageOn(birthDate, tag) >= limit` gilt. Gleiche Regel wie `ageOn`:
+ * Wer am 29. Februar geboren ist, wird in Nicht-Schaltjahren am 1. März ein Jahr älter.
+ */
+export function ageLimitDate(birthDate: Date, limit: number): string {
+  const y = birthDate.getUTCFullYear() + limit;
+  const m = birthDate.getUTCMonth();
+  const d = birthDate.getUTCDate();
+  const day = new Date(Date.UTC(y, m, d));
+  // Date.UTC rollt den 29.02. in Nicht-Schaltjahren selbst auf den 01.03.
+  return day.toISOString().slice(0, 10);
 }
 
 function active(from: Date, to: Date | null, now: Date): boolean {
@@ -279,6 +301,10 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
     case "player:manage":
     case "squad:manage":
       return isAdmin || isSquad;
+
+    case "parent_access:decide":
+      // Nur die betroffene Person selbst: weder Eltern (sie würden über ihren eigenen Zugriff entscheiden) noch Admin oder Trainer.
+      return resource.type === "player" && actor.ownPlayer?.playerId === resource.playerId;
 
     case "calendar:subscribe":
       // Nur das eigene Abo; was es zeigt, entscheidet visibleTeamIds bei jedem Abruf.

@@ -153,7 +153,14 @@ export class PrivacyController {
     const consentsGiven = await this.db.select({ forFirstName: s.players.firstName, purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
       .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.guardianUserId, uid));
     const auditEvents = await this.db.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog).where(eq(s.auditLog.actorId, uid)).orderBy(desc(s.auditLog.at)).limit(EXPORT_LIMIT);
+    // M7: eigenes Spielerkonto und die erteilten Zustimmungen für den Eltern-Zugriff (Name des Elternteils, an/aus).
+    const ownPlayers = await this.db.select({ id: s.players.id, club: s.clubs.name, firstName: s.players.firstName, lastName: s.players.lastName })
+      .from(s.players).innerJoin(s.clubs, eq(s.clubs.id, s.players.clubId)).where(eq(s.players.userId, uid));
+    const parentAccess = ownPlayers.length ? await this.db.select({ parent: s.users.name, optIn: s.parentPlayerLinks.playerOptIn })
+      .from(s.parentPlayerLinks).innerJoin(s.users, eq(s.users.id, s.parentPlayerLinks.parentUserId))
+      .where(inArray(s.parentPlayerLinks.playerId, ownPlayers.map((p) => p.id))) : [];
     sendFile(res, "openhockey-auskunft-konto.json", {
+      playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
       clubRoles: roles, staff, children, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,

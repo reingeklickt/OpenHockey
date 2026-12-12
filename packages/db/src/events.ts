@@ -33,7 +33,18 @@ export async function playerTeamIdsAt(q: Q, playerId: string, at: Date): Promise
  * `notifyEmail`/`notifyPush`/`notifyReminders` sind die persönlichen Schalter; je Kanal entsteht nur dann eine Outbox-Zeile.
  * `playerIds` und `children` gehören paarweise zusammen (gleiche Reihenfolge): Filter laufen über die ID, Texte nutzen den Vornamen.
  */
-export interface Recipient { userId: string; children: string[]; playerIds: string[]; notifyEmail: boolean; notifyPush: boolean; notifyReminders: boolean }
+export interface Recipient {
+  userId: string; children: string[]; playerIds: string[]; notifyEmail: boolean; notifyPush: boolean; notifyReminders: boolean;
+  /** M7: Das Konto ist das eigene Spielerkonto dieses Spielers (Texte sprechen ihn direkt an). */
+  selfPlayerId?: string;
+}
+
+/** M7: Vorname des eigenen Spielers, wenn er unter den genannten Kindern ist (für "dich" statt des Namens). */
+export function selfNameOf(r: Pick<Recipient, "children" | "playerIds" | "selfPlayerId">): string | undefined {
+  if (!r.selfPlayerId) return undefined;
+  const i = r.playerIds.indexOf(r.selfPlayerId);
+  return i >= 0 ? r.children[i] : undefined;
+}
 
 /**
  * Wer über Terminänderungen im Team informiert wird: Eltern (aktive Verknüpfung, darf Plan sehen,
@@ -52,7 +63,8 @@ export async function eventRecipients(q: Q, teamId: string, clubId: string, at: 
     kids.set(p.id, p.firstName);
     byUser.set(u, kids);
   };
-  for (const p of players) if (p.userId) add(p.userId, p);
+  const self = new Map<string, string>();
+  for (const p of players) if (p.userId) { add(p.userId, p); self.set(p.userId, p.id); }
   const links = await q.select().from(s.parentPlayerLinks).where(and(
     inArray(s.parentPlayerLinks.playerId, players.map((p) => p.id)),
     eq(s.parentPlayerLinks.canViewSchedule, true),
@@ -69,7 +81,7 @@ export async function eventRecipients(q: Q, teamId: string, clubId: string, at: 
     .from(s.users).where(inArray(s.users.id, ids));
   return users.map((u) => {
     const kids = [...byUser.get(u.id)!.entries()];
-    return { userId: u.id, playerIds: kids.map(([id]) => id), children: kids.map(([, name]) => name), notifyEmail: u.notifyEmail, notifyPush: u.notifyPush, notifyReminders: u.notifyReminders };
+    return { userId: u.id, playerIds: kids.map(([id]) => id), children: kids.map(([, name]) => name), notifyEmail: u.notifyEmail, notifyPush: u.notifyPush, notifyReminders: u.notifyReminders, selfPlayerId: self.get(u.id) };
   });
 }
 
@@ -89,8 +101,8 @@ export async function enqueueEventNotifications(
     withSub = new Set(rows.map((r) => r.userId));
   }
   const rows = recipients.flatMap((r) => [
-    ...(r.notifyEmail ? [{ clubId, userId: r.userId, kind, channel: "email", payload: { ...payload, children: r.children } }] : []),
-    ...(withSub.has(r.userId) ? [{ clubId, userId: r.userId, kind, channel: "push", payload: { ...payload, children: r.children } }] : []),
+    ...(r.notifyEmail ? [{ clubId, userId: r.userId, kind, channel: "email", payload: { ...payload, children: r.children, selfName: selfNameOf(r) } }] : []),
+    ...(withSub.has(r.userId) ? [{ clubId, userId: r.userId, kind, channel: "push", payload: { ...payload, children: r.children, selfName: selfNameOf(r) } }] : []),
   ]);
   if (rows.length > 0) await q.insert(s.notifications).values(rows);
 }
@@ -113,7 +125,8 @@ export async function playerRecipients(q: Q, playerId: string, clubId: string, n
   if (ids.size === 0) return [];
   const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders })
     .from(s.users).where(inArray(s.users.id, [...ids]));
-  return users.map((u) => ({ userId: u.id, playerIds: [p.id], children: [p.firstName], notifyEmail: u.notifyEmail, notifyPush: u.notifyPush, notifyReminders: u.notifyReminders }));
+  return users.map((u) => ({ userId: u.id, playerIds: [p.id], children: [p.firstName], notifyEmail: u.notifyEmail, notifyPush: u.notifyPush, notifyReminders: u.notifyReminders,
+    selfPlayerId: u.id === p.userId ? p.id : undefined }));
 }
 
 export interface Freed { rsvps: number; helpers: number; rides: number }
@@ -167,8 +180,8 @@ export class ReleaseError extends Error {
  * Mails, die unabhängig von `notify_email` rausgehen (Einladungen, Hinweise an Admins). Nur Kanal Mail.
  * Die Zeile enthält nie einen Token: Links erzeugt der Worker erst beim Versand.
  */
-export type SystemMailKind = "invite_new" | "invite_existing" | "invite_notice" | "erasure_request" | "consent_revoked" | "carpool_cancelled" | "helper_freed";
-export const SYSTEM_MAIL_KINDS: ReadonlySet<string> = new Set<SystemMailKind>(["invite_new", "invite_existing", "invite_notice", "erasure_request", "consent_revoked", "carpool_cancelled", "helper_freed"]);
+export type SystemMailKind = "invite_new" | "invite_existing" | "invite_notice" | "erasure_request" | "consent_revoked" | "carpool_cancelled" | "helper_freed" | "age_limit_notice";
+export const SYSTEM_MAIL_KINDS: ReadonlySet<string> = new Set<SystemMailKind>(["invite_new", "invite_existing", "invite_notice", "erasure_request", "consent_revoked", "carpool_cancelled", "helper_freed", "age_limit_notice"]);
 export async function enqueueSystemMail(q: Q, clubId: string, userIds: string[], kind: SystemMailKind, payload: Record<string, unknown> = {}) {
   const ids = [...new Set(userIds)];
   if (ids.length) await q.insert(s.notifications).values(ids.map((userId) => ({ clubId, userId, kind, channel: "email", payload })));

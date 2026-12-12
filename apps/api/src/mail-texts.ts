@@ -18,12 +18,22 @@ export interface MailPayload {
   byName?: string;
   /** M5: Fahrgemeinschaft. */
   departurePlace?: string; departsAt?: string; forDriver?: boolean;
+  /** M7: Vorname des Spielers, wenn die Mail an sein eigenes Konto geht (Text sagt dann "du"/"dich"). */
+  selfName?: string;
 }
 
 interface Ctx { fmt: (iso: string) => string; what: string; webUrl: string; extra: string }
 type Text = { subject: string; body: string };
 
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} und ${xs[xs.length - 1]}`);
+/** M7: "für Ben" an Eltern, "für dich" an Ben selbst (eigener Spieler zuerst). */
+const forWhom = (p: MailPayload) => {
+  const kids = p.children ?? [];
+  if (!p.selfName || !kids.includes(p.selfName)) return list(kids) || "dein Kind";
+  return list(["dich", ...kids.filter((k, i) => i !== kids.indexOf(p.selfName!))]);
+};
+/** M7: Die Mail betrifft nur den eigenen Spieler selbst. */
+const onlySelf = (p: MailPayload) => !!p.selfName && (p.children ?? []).length === 1 && p.children![0] === p.selfName;
 const ride = (p: MailPayload, c: Ctx) => `ab ${p.departurePlace ?? "?"}${p.departsAt ? `, ${c.fmt(p.departsAt)}` : ""}`;
 
 /**
@@ -48,6 +58,7 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
     const f = p.freed;
     const reset = f && (f.rsvps || f.helpers || f.rides)
       ? `\nFür künftige Termine wurden ${f.rsvps} Zusagen, ${f.helpers} Helferdienste und ${f.rides} Mitfahrten zurückgesetzt.` : "";
+    if (onlySelf(p)) return { subject: `Du bist nicht mehr im Team ${p.teamName}`, body: `Du bist ab ${c.fmt(p.effectiveAt ?? p.startsAt)} nicht mehr im Team ${p.teamName}.${reset}` };
     return { subject: `${kid} ist nicht mehr im Team ${p.teamName}`, body: `${kid} ist ab ${c.fmt(p.effectiveAt ?? p.startsAt)} nicht mehr im Team ${p.teamName}.${reset}` };
   },
   player_transferred: (p, c) => {
@@ -55,6 +66,10 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
     const f = p.freed;
     const reset = f && (f.rsvps || f.helpers || f.rides)
       ? `\nFür künftige Termine von ${p.fromTeamName} wurden ${f.rsvps} Zusagen, ${f.helpers} Helferdienste und ${f.rides} Mitfahrten zurückgesetzt.` : "";
+    if (onlySelf(p)) return {
+      subject: `Teamwechsel: Du wechselst zu ${p.toTeamName}`,
+      body: `Du wechselst von ${p.fromTeamName} zu ${p.toTeamName}, ab ${c.fmt(p.effectiveAt ?? p.startsAt)}.${reset}\nBitte für die Termine des neuen Teams neu zu- oder absagen.`,
+    };
     return {
       subject: `Teamwechsel: ${kid} wechselt zu ${p.toTeamName}`,
       body: `${kid} wechselt von ${p.fromTeamName} zu ${p.toTeamName}, ab ${c.fmt(p.effectiveAt ?? p.startsAt)}.${reset}\nBitte für die Termine des neuen Teams neu zu- oder absagen.`,
@@ -64,7 +79,7 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
   // ---- M5: Erinnerungen ----
   reminder_rsvp: (p, c) => ({
     subject: `Zusage fehlt: ${c.what}, ${c.fmt(p.startsAt)}`,
-    body: `Für ${list(p.children ?? []) || "dein Kind"} fehlt noch eine Zu- oder Absage.\n${c.what}\nWann: ${c.fmt(p.startsAt)}\nOrt: ${p.location}\nBitte kurz in der App antworten.`,
+    body: `Für ${forWhom(p)} fehlt noch eine Zu- oder Absage.\n${c.what}\nWann: ${c.fmt(p.startsAt)}\nOrt: ${p.location}\nBitte kurz in der App antworten.`,
   }),
   reminder_helper: (p, c) => ({
     subject: `Dein Dienst: ${list(p.taskKinds ?? [])}, ${c.what}, ${c.fmt(p.startsAt)}`,
@@ -101,11 +116,11 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
     ? { subject: `Fahrgemeinschaft gestrichen: ${c.what}, ${c.fmt(p.startsAt)}`, body: `Der Trainerstab hat deine Fahrgemeinschaft zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) gestrichen.` }
     : {
       subject: `Fahrgemeinschaft entfällt: ${c.what}, ${c.fmt(p.startsAt)}`,
-      body: `Die Fahrgemeinschaft für ${list(p.children ?? []) || "dein Kind"} zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) wurde gestrichen.\nBitte die Fahrt neu organisieren.`,
+      body: `Die Fahrgemeinschaft für ${forWhom(p)} zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) wurde gestrichen.\nBitte die Fahrt neu organisieren.`,
     },
   carpool_rider_removed: (p, c) => ({
     subject: `Mitfahrt entfällt: ${c.what}, ${c.fmt(p.startsAt)}`,
-    body: `${list(p.children ?? []) || "Dein Kind"} wurde aus der Fahrgemeinschaft zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) ausgetragen.\nBitte die Fahrt neu organisieren.`,
+    body: `${onlySelf(p) ? "Du wurdest" : `${list(p.children ?? []) || "Dein Kind"} wurde`} aus der Fahrgemeinschaft zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) ausgetragen.\nBitte die Fahrt neu organisieren.`,
   }),
 };
 

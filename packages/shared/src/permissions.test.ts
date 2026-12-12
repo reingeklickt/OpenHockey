@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, visiblePlayerIds, visibleTeamIds, ageOn, type Action, type Resource } from "./permissions";
+import { can, visiblePlayerIds, visibleTeamIds, ageOn, ageLimitDate, type Action, type Resource } from "./permissions";
 import * as f from "./fixtures";
 import type { ActorContext } from "./permissions";
 
@@ -252,5 +252,29 @@ describe("M4 Stammdaten und Datenschutz", () => {
   it("fremder Verein bekommt nichts", () => {
     expect(can(f.adminOtherClub, "player:manage", club, f.NOW)).toBe(false);
     expect(can(f.adminOtherClub, "privacy:export", anna, f.NOW)).toBe(false);
+  });
+});
+
+describe("M7: Eltern-Zugriff ab der Altersgrenze", () => {
+  it("nur der Spieler selbst entscheidet, für seinen eigenen Spieler", () => {
+    expect(can(f.teenOwnLogin, "parent_access:decide", player("p-teen", [f.U13]), f.NOW)).toBe(true);
+    expect(can(f.teenOwnLogin, "parent_access:decide", player("p-anna", [f.U11]), f.NOW)).toBe(false);
+    expect(can(f.teenOwnLogin, "parent_access:decide", player("p-teen", [f.U13], f.OTHER_CLUB), f.NOW)).toBe(false);
+    for (const a of [f.admin, f.squad, f.coachU11, f.parentOfTeen, f.parentTwoKids]) {
+      expect(can(a, "parent_access:decide", player("p-teen", [f.U13]), f.NOW)).toBe(false);
+    }
+  });
+});
+
+describe("M7: Stichtag der Altersgrenze", () => {
+  it("gleiche Regel wie ageOn, auch am 29. Februar", () => {
+    expect(ageLimitDate(new Date("2010-05-20"), 16)).toBe("2026-05-20");
+    expect(ageLimitDate(new Date("2008-02-29"), 16)).toBe("2024-02-29"); // Schaltjahr
+    expect(ageLimitDate(new Date("2008-02-29"), 17)).toBe("2025-03-01");
+    for (const [b, l] of [["2008-02-29", 17], ["2010-05-20", 16], ["2011-12-31", 14]] as const) {
+      const day = new Date(ageLimitDate(new Date(b), l));
+      expect(ageOn(new Date(b), day)).toBe(l);
+      expect(ageOn(new Date(b), new Date(day.getTime() - 86400_000))).toBe(l - 1);
+    }
   });
 });
