@@ -82,6 +82,9 @@ export class ReminderPlanner {
       .leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.players.clubId))
       // Grobfilter in SQL (Geburtstag plus Grenze grob im Fenster), genau rechnet `ageLimitDate` wie die Rechte.
       .where(and(isNull(s.players.userId), isNull(s.players.anonymizedAt),
+        // Schon benachrichtigt (Stichtag noch in der Zukunft) oder ohne aktiven Elternteil: nicht jeden Lauf erneut prüfen.
+        sql`not exists (select 1 from ${s.ageLimitNotices} n where n.player_id = ${s.players.id} and n.limit_date >= ${now.toISOString().slice(0, 10)}::date - 2::int)`,
+        sql`exists (select 1 from ${s.parentPlayerLinks} l where l.player_id = ${s.players.id} and l.valid_from <= ${now}::timestamptz and (l.valid_to is null or l.valid_to > ${now}::timestamptz))`,
         sql`(${s.players.birthDate} + make_interval(years => coalesce(${s.clubSettings.parentProxyAgeLimit}, 16)))::date between ${now.toISOString().slice(0, 10)}::date - 2::int and ${now.toISOString().slice(0, 10)}::date + ${AGE_NOTICE_DAYS + 2}::int`));
     let queued = 0;
     for (const p of rows) {
