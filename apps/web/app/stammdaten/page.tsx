@@ -5,11 +5,14 @@ import { btn, card, field, Shell } from "../../lib/ui";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Team { id: string; seasonId: string; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: { userId: string; name: string; role: string }[] }
-interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null }
+interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null;
+  /** M7: eigenes Spielerkonto. `pending`: Einladung an ein bestehendes Konto, noch nicht bestätigt. E-Mail nur für Admins. */
+  account: { status: "active" | "invited" | "pending"; email: string | null } | null; canHaveAccount: boolean; ageLimitDate: string; ageLimitSoon: boolean }
 interface Preview { hash: string; ok: boolean; errors: { line: number; message: string }[]; counts: { new: number; exists: number; invites: number }; rows: { line: number; firstName: string; lastName: string; team: string; status: string }[] }
 
 const ROLE_DE: Record<string, string> = { head_coach: "Cheftrainer", assistant_coach: "Co-Trainer", team_manager: "Teamverantwortlich" };
 const deDate = (d: string) => d.split("-").reverse().join(".");
+const ACCOUNT_DE = { active: "aktiv", invited: "eingeladen (Passwort noch nicht gesetzt)", pending: "eingeladen (Bestätigung offen)" } as const;
 
 /** Saisons, Teams, Spieler und Kader. Admin: alles. Kaderverantwortliche: Spieler, Kader, Import. */
 export default function Stammdaten() {
@@ -21,6 +24,7 @@ export default function Stammdaten() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [q, setQ] = useState("");
+  const [onlySoon, setOnlySoon] = useState(false);
   const allowed = me === null ? null : me.canManagePlayers;
   const isAdmin = !!me?.canManageTeams;
 
@@ -44,7 +48,8 @@ export default function Stammdaten() {
   };
   const teamName = useMemo(() => new Map(teams.map((t) => [t.id, t.name])), [teams]);
   const openTeams = teams.filter((t) => !t.archived);
-  const shown = (players?.players ?? []).filter((p) => !q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase()));
+  const shown = (players?.players ?? []).filter((p) => (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!onlySoon || p.ageLimitSoon));
+  const soonCount = (players?.players ?? []).filter((p) => p.ageLimitSoon).length;
 
   if (me && !me.canManagePlayers) return <Shell title="Stammdaten"><p role="alert">Nur für Admins und Kaderverantwortliche.</p></Shell>;
   return (
@@ -116,12 +121,18 @@ export default function Stammdaten() {
         : seasons.length === 0 && players && <p style={card}>Für den CSV-Import braucht es zuerst eine Saison{isAdmin ? " (oben anlegen)" : " (legt der Admin an)"}.</p>}
 
       <input style={{ ...field, marginTop: 12 }} placeholder="Spieler suchen" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Spieler suchen" />
+      <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
+        <input type="checkbox" style={{ width: 24, height: 24 }} checked={onlySoon} onChange={(e) => setOnlySoon(e.target.checked)} />
+        Nur: erreicht in 30 Tagen die Altersgrenze und hat kein eigenes Konto ({soonCount})
+      </label>
       {players?.consentRequired && <p style={{ fontSize: 14 }}>Einwilligung: ✓ liegt vor, ✗ fehlt noch (für den aktuellen Text).</p>}
       {shown.map((p) => (
         <div key={p.id} style={card}>
           <b>{p.firstName} {p.lastName}</b> · {deDate(p.birthDate)} · {p.parentCount} {p.parentCount === 1 ? "Elternteil" : "Eltern"}
           {p.consent !== null && <span> · Einwilligung {p.consent ? "✓" : "✗"}</span>}
           {p.erasureRequestedAt && <div style={{ color: "#a00", fontSize: 14 }}>Löschantrag vom {new Date(p.erasureRequestedAt).toLocaleDateString("de-DE")}{isAdmin ? ": prüfen und anonymisieren oder ablehnen und der Familie antworten" : " (entscheidet die Admin-Person)"}</div>}
+          {p.ageLimitSoon && <div style={{ color: "#a00", fontSize: 14 }}>Erreicht am {deDate(p.ageLimitDate)} die Altersgrenze. Danach können die Eltern nur noch mit Zustimmung von {p.firstName} zusagen. Bitte ein eigenes Konto einladen.</div>}
+          {(p.account || p.canHaveAccount) && <div style={{ fontSize: 14 }}>Spielerkonto: {p.account ? `${ACCOUNT_DE[p.account.status]}${p.account.email ? ` (${p.account.email})` : ""}` : "keins"}</div>}
           <div style={{ fontSize: 14 }}>{p.memberships.length === 0 ? "ohne Team" : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.current ? "" : " (ab Saisonstart)"}`).join(", ")}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
             <select style={{ ...field, width: "auto" }} aria-label={`Team für ${p.firstName} hinzufügen`} defaultValue="" onChange={(e) => {
@@ -135,12 +146,25 @@ export default function Stammdaten() {
               <button key={m.teamId} style={btn} onClick={() => confirm(`${p.firstName} aus ${teamName.get(m.teamId)} nehmen? Künftige Zusagen, Dienste und Mitfahrten werden frei, die Eltern bekommen eine Mail.`) &&
                 act(() => api(`/teams/${m.teamId}/members/${p.id}/end`, { method: "POST", body: {} }), `${p.firstName} ist nicht mehr in ${teamName.get(m.teamId)}.`)}>Aus {teamName.get(m.teamId)} nehmen</button>
             ))}
+            {isAdmin && p.account && p.account.status !== "pending" && <button style={btn} onClick={() => confirm(`Spielerkonto von ${p.firstName} trennen? Das Konto bleibt bestehen, sieht aber ${p.firstName}s Termine nicht mehr. Zustimmungen für die Eltern werden zurückgesetzt.`) &&
+              act(() => api(`/players/${p.id}/account/unlink`, { method: "POST", body: {} }), "Spielerkonto getrennt.")}>Konto trennen</button>}
             {isAdmin && <button style={btn} onClick={() => act(() => download(`/players/${p.id}/export`, `auskunft-${p.firstName}-${p.lastName}.json`))}>Auskunft (JSON)</button>}
             {isAdmin && p.erasureRequestedAt && <button style={btn} onClick={() => confirm(`Löschantrag für ${p.firstName} ${p.lastName} ablehnen? Die Daten bleiben. Bitte sag der Familie selbst Bescheid, warum.`) &&
               act(() => api(`/players/${p.id}/erasure-request/decline`, { method: "POST", body: {} }), "Löschantrag abgelehnt.")}>Antrag ablehnen</button>}
             {isAdmin && <button style={btn} onClick={() => confirm(`${p.firstName} ${p.lastName} endgültig anonymisieren? Name, Kontakte zu Eltern, Ausfallmeldungen und künftige Zusagen werden gelöscht. Das lässt sich nicht rückgängig machen.`) &&
               act(() => api(`/players/${p.id}/anonymize`, { method: "POST", body: {} }), "Spieler anonymisiert.")}>Anonymisieren</button>}
           </div>
+          {isAdmin && !p.account && p.canHaveAccount && (
+            <form style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }} aria-label={`Spielerkonto für ${p.firstName} einladen`} onSubmit={(e) => {
+              e.preventDefault();
+              const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
+              act(() => api("/admin/users", { method: "POST", body: { email, name: `${p.firstName} ${p.lastName}`, playerSelfId: p.id } }),
+                `Einladung an ${email} verschickt. Bitte die eigene E-Mail von ${p.firstName} nehmen, nicht die der Eltern.`);
+            }}>
+              <input style={{ ...field, width: "auto", flex: 1 }} name="email" type="email" required maxLength={200} placeholder={`E-Mail von ${p.firstName} (nicht der Eltern)`} aria-label={`E-Mail von ${p.firstName}`} />
+              <button style={btn} type="submit">Spielerkonto einladen</button>
+            </form>
+          )}
         </div>
       ))}
     </Shell>
