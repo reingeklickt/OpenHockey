@@ -28,6 +28,8 @@ export const users = pgTable(
     notifyEmail: boolean("notify_email").notNull().default(true),
     /** Web Push (M3). Unabhängig von der E-Mail abschaltbar, wirkt erst mit einem Abo. */
     notifyPush: boolean("notify_push").notNull().default(true),
+    /** Erinnerungen vor Terminen und Diensten (M5). Standard an; wirkt über Mail- und Push-Schalter. */
+    notifyReminders: boolean("notify_reminders").notNull().default(true),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -85,6 +87,10 @@ export const clubSettings = pgTable("club_settings", {
   /** Einwilligungstext für Eltern (M4). NULL: keine Einwilligung abgefragt. Version steigt bei jeder Änderung. */
   consentText: text("consent_text"),
   consentVersion: integer("consent_version").notNull().default(0),
+  /** Vorlauf der Erinnerungen in Stunden (M5). 0 = diese Erinnerung ist aus. */
+  reminderRsvpHours: integer("reminder_rsvp_hours").notNull().default(48),
+  reminderHelperHours: integer("reminder_helper_hours").notNull().default(24),
+  reminderOpenHours: integer("reminder_open_hours").notNull().default(72),
 });
 
 export const clubRoles = pgTable(
@@ -219,9 +225,32 @@ export const events = pgTable(
     /** Gemeinsame Kennung aller Termine einer Serie (beim Anlegen aufgelöst, kein RRULE). */
     seriesId: uuid("series_id"),
     createdBy: uuid("created_by").references(() => users.id),
+    /** M5: Erinnerung "Zusage fehlt" entfällt bei frisch angelegten Terminen. Alte Zeilen: Zeitpunkt der Migration. */
+    createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
-  (t) => [index("events_team_start_idx").on(t.teamId, t.startsAt)],
+  (t) => [
+    index("events_team_start_idx").on(t.teamId, t.startsAt),
+    index("events_start_status_idx").on(t.startsAt).where(sql`${t.status} = 'planned'`),
+  ],
+);
+
+/**
+ * Planer-Protokoll der Erinnerungen (M5): je Termin und Art eine Zeile. Unique sorgt für "genau einmal",
+ * auch bei zwei API-Instanzen. `starts_at` ist die Startzeit, zu der zuletzt erinnert wurde (wesentliche Verschiebung = neue Erinnerung).
+ * Keine Personendaten; fällt mit dem Termin weg.
+ */
+export const reminderRuns = pgTable(
+  "reminder_runs",
+  {
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // reminder_rsvp | reminder_helper | reminder_open
+    startsAt: ts("starts_at").notNull(),
+    sentAt: ts("sent_at").notNull().defaultNow(),
+    /** true: bewusst ohne Versand entschieden (z. B. Termin gerade erst angelegt). */
+    skipped: boolean("skipped").notNull().default(false),
+  },
+  (t) => [uniqueIndex("reminder_runs_uq").on(t.eventId, t.kind)],
 );
 
 export const rsvps = pgTable(
@@ -341,6 +370,8 @@ export const helperSignups = pgTable(
     /** Für welches Kind der Elternteil den Dienst übernimmt (NULL: Trainerstab/Admin). Wichtig für die Neuverteilung beim Teamwechsel. */
     forPlayerId: uuid("for_player_id").references(() => players.id),
     createdAt: ts("created_at").notNull().defaultNow(),
+    /** M5 Diensttausch: gesetzt = zur Übernahme angeboten ("sucht Ersatz"). Bis zur Übernahme bleibt die Person zuständig. */
+    offeredAt: ts("offered_at"),
   },
   (t) => [uniqueIndex("helper_signups_uq").on(t.taskId, t.userId)],
 );

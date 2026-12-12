@@ -92,6 +92,23 @@ export function buildPush(kind: string, p: PushPayload, clubId: string): PushMes
     case "player_left":
       // Sperrbildschirm: kein Kindername.
       return { title: "Kader geändert", body: "Kader geändert, Details in der App", url, ttl: 12 * 3600 };
+  }
+  // M5: Erinnerungen und Hinweise zu Diensten/Fahrten. Eigenes Topic je Art: ersetzt keine Terminänderung und umgekehrt.
+  // Ohne Kinder- und Personennamen (Sperrbildschirm).
+  const t = p.eventId ? pushTopic(`${p.eventId}:${kind}`) : undefined;
+  const when = `${what}, ${fmt(p.startsAt)}`;
+  const REMINDER_TTL = 6 * 3600; // nach dem Termin ist eine Erinnerung nutzlos
+  switch (kind) {
+    case "reminder_rsvp": return { title: "Zusage fehlt", body: when, url, ttl: REMINDER_TTL, topic: t };
+    case "reminder_helper": return { title: "Dein Dienst", body: `${when}${place}`, url, ttl: REMINDER_TTL, topic: t };
+    case "reminder_open": return { title: "Offene Dienste", body: when, url, ttl: REMINDER_TTL, topic: t };
+    case "helper_removed": return { title: "Aus Dienst ausgetragen", body: when, url, ttl: 12 * 3600, topic: t };
+    case "helper_task_deleted": return { title: "Dienst gestrichen", body: when, url, ttl: 12 * 3600, topic: t };
+    case "helper_reopened": return { title: "Dienst wieder offen", body: when, url, ttl: 12 * 3600, topic: t };
+    case "helper_taken": return { title: "Dienst übernommen", body: `${when}, du bist frei`, url, ttl: 12 * 3600, topic: t };
+    case "helper_takeover": return { title: "Dein Dienst", body: `${when}${place}`, url, ttl: 12 * 3600, topic: t };
+    case "carpool_deleted": return { title: "Fahrgemeinschaft gestrichen", body: when, url, ttl: 12 * 3600, topic: t };
+    case "carpool_rider_removed": return { title: "Mitfahrt entfällt", body: when, url, ttl: 12 * 3600, topic: t };
     default:
       return { title: "Termin abgesagt", body: `${what}: ${fmt(p.startsAt)}`, url, ttl: 24 * 3600, topic };
   }

@@ -18,3 +18,11 @@ export async function clubTimezone(db: Db | Tx, clubId: string) {
   const [c] = await db.select({ tz: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, clubId));
   return c!.tz;
 }
+
+/** Gemeinsamer Inhalt für Hinweise zu einem Termin (Outbox-Payload). Keine Personendaten. */
+export function noticeBase(event: { id: string; type: string; startsAt: Date; location: string }, team: { name: string }, timezone: string) {
+  return { eventId: event.id, teamName: team.name, type: event.type, startsAt: event.startsAt.toISOString(), location: event.location, timezone };
+}
+
+/** M5: Hinweise nur zu künftigen, nicht abgesagten Terminen (bei vergangenen interessiert eine Änderung niemanden mehr). */
+export const noticeWorthy = (event: { status: string; startsAt: Date }, now: Date) => event.status !== "cancelled" && event.startsAt > now;

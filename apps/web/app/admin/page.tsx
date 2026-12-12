@@ -83,6 +83,7 @@ export default function Admin() {
           {u.status === "invited" && <button style={{ ...btn, marginTop: 6 }} onClick={async () => { await api("/admin/users/reinvite", { method: "POST", body: { userId: u.id } }); setMsg(`Einladung erneut an ${u.email} geschickt.`); }}>Einladung erneut senden</button>}
         </div>
       ))}
+      <ReminderSettings />
       <ConsentText />
     </Shell>
   );
@@ -106,6 +107,37 @@ function ConsentText() {
       }}>
         <textarea name="text" defaultValue={cur.text ?? ""} rows={8} style={{ ...field, minHeight: 160 }} maxLength={10000} aria-label="Einwilligungstext" />
         <button style={btn} type="submit">Text speichern</button>
+      </form>
+    </section>
+  );
+}
+
+interface Reminders { rsvpHours: number; helperHours: number; openHours: number; canEdit: boolean }
+
+/** Vorlaufzeiten der Erinnerungen (Stunden vor dem Termin, 0 = aus). Gesendet wird nur tagsüber in Vereinszeit. */
+function ReminderSettings() {
+  const [cur, setCur] = useState<Reminders | null>(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => { api<Reminders>("/club/reminders").then(setCur).catch(() => {}); }, []);
+  if (!cur || !cur.canEdit) return null;
+  const num = (name: keyof Omit<Reminders, "canEdit">, label: string) => (
+    <label>{label} <input style={field} name={name} type="number" min={0} max={336} defaultValue={cur[name]} required /> Stunden vorher</label>
+  );
+  return (
+    <section style={{ ...card, display: "grid", gap: 8, marginTop: 24 }} aria-label="Erinnerungen">
+      <h2 style={{ margin: 0 }}>Erinnerungen</h2>
+      <small>0 schaltet eine Erinnerung ab. Erinnerungen gehen nur zwischen 8 und 21 Uhr raus und nie später als 2 Stunden vor Beginn. Jede Person kann sie in den eigenen Benachrichtigungs-Einstellungen abbestellen.</small>
+      {msg && <p role="status">{msg}</p>}
+      <form style={{ display: "grid", gap: 8 }} onSubmit={async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const body = { rsvpHours: Number(f.get("rsvpHours")), helperHours: Number(f.get("helperHours")), openHours: Number(f.get("openHours")) };
+        try { setCur(await api("/club/reminders", { method: "PUT", body })); setMsg("Gespeichert."); } catch (err: any) { setMsg(err.message); }
+      }}>
+        {num("rsvpHours", "Zusage fehlt (an Eltern/Spieler):")}
+        {num("helperHours", "Dein Dienst (an Eingetragene):")}
+        {num("openHours", "Offene Dienste (an den Trainerstab):")}
+        <button style={btn} type="submit">Speichern</button>
       </form>
     </section>
   );

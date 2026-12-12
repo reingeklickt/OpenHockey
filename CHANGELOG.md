@@ -2,6 +2,17 @@
 
 ## [Unveröffentlicht]
 
+### Neu (M5 „Erinnerungen und Dienste“)
+- Erinnerungen vor Terminen: „Zusage fehlt“ (Eltern/Spieler, nur Kinder ohne Antwort und ohne Ausfallmeldung), „Dein Dienst“ (Eingetragene), „Offene Dienste“ (Trainerstab, sonst Admins). Vorlaufzeiten je Verein, Versand nur 08 bis 21 Uhr Vereinszeit, genau einmal je Termin und Art (auch mit mehreren API-Instanzen), erneut nur nach wesentlicher Verschiebung (anderer Tag oder ab 2 Stunden)
+- Persönlicher Schalter „Erinnerungen“ neben E-Mail und Push
+- Nachrichten bei Änderungen, die bisher still passierten: Trainerstab trägt jemanden aus einem Dienst aus, Dienst gestrichen, Fahrgemeinschaft mit Mitfahrern gestrichen, Kind aus einer Fahrt ausgetragen, Dienst kurz vor dem Termin wieder frei
+- Diensttausch: Dienst abgeben („sucht Ersatz“), andere übernehmen ihn in einem Schritt; beide Seiten bekommen Bescheid
+- Keine neue Bibliothek (Planer im vorhandenen Versand-Worker, `@nestjs/schedule` bräuchte Nest 11)
+
+### Geändert
+- Mailtexte stehen als Tabelle je Art in `apps/api/src/mail-texts.ts`
+- Empfängerlisten führen die Spieler-IDs mit; zwei Geschwister mit gleichem Vornamen werden nicht mehr zu einem zusammengefasst
+
 ### Neu (M4 „Vereinsbetrieb“)
 - Stammdaten in der Oberfläche: Saisons, Teams (archivieren, Trainerstab), Spieler anlegen, Teams zuordnen und austragen
 - CSV-Import von Spielern mit Vorschau, Fehlern je Zeile und Eltern-Einladungen (Bibliothek papaparse, MIT)

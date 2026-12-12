@@ -55,6 +55,10 @@ Der Seed legt den erfundenen Verein „EC Dummy Eisbären“ (Teams U11 A und U1
 
 Admins und Kaderverantwortliche pflegen Saisons, Teams und Spieler unter **Stammdaten**, dort gibt es auch den CSV-Import (Spalten `vorname;nachname;geburtsdatum;team;eltern_email_1;eltern_email_2`, Excel „CSV UTF-8“). Zum Saisonende übernimmt der **Saisonwechsel** die Kader in die nächste Saison. Auskunft, Löschantrag und Einwilligung finden Eltern unter „Meine Daten“.
 
+### Erinnerungen und Helferdienste (M5)
+
+Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine fehlende Zu- oder Absage (Standard 48 Stunden vorher), Eingetragene an ihren Helferdienst (24 Stunden) und den Trainerstab an offene Dienste (72 Stunden; ohne Trainerstab die Admins). Admins ändern die Vorlaufzeiten unter **Verwaltung** (0 = aus). Erinnerungen gehen nur zwischen 8 und 21 Uhr Vereinszeit raus, nie später als 2 Stunden vor Beginn, und je Termin nur einmal (erneut nur, wenn der Termin auf einen anderen Tag oder um mindestens 2 Stunden verschoben wird). Jede Person kann sie unter Benachrichtigungen abschalten. Wer einen Dienst nicht schafft, kann ihn **abgeben**; andere Eltern **übernehmen** ihn mit einem Klick. Wird ein Dienst oder eine Fahrgemeinschaft gestrichen oder trägt jemand anderes eine Person oder ein Kind aus, bekommen die Betroffenen eine Nachricht.
+
 ## Lokal ausprobieren mit Docker Compose
 ```bash
 cp .env.example .env       # POSTGRES_PASSWORD, APP_SECRET (mind. 16 Zeichen) setzen

@@ -45,3 +45,32 @@ export function utcToLocal(at: Date, tz: string): string {
 export function localDate(at: Date, tz: string): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
 }
+
+/** M5: Erinnerungen werden in Vereinszeit zwischen 08:00 und 19:00 fällig und dürfen bis 21:00 gesendet werden. */
+export const REMINDER_DUE_WINDOW = { from: "08:00", to: "19:00" } as const;
+export const REMINDER_SEND_WINDOW = { from: "08:00", to: "21:00" } as const;
+/** Näher als so viele Millisekunden vor Beginn geht keine Erinnerung mehr raus. */
+export const REMINDER_MIN_LEAD_MS = 2 * 3600_000;
+
+/**
+ * Fälligkeit einer Erinnerung: `startsAt - leadHours`, in Vereinszeit in das Fenster 08:00 bis 19:00 geschoben, und zwar
+ * immer früher, nie später (06:00 wird 19:00 am Vortag, 22:00 wird 19:00 am selben Tag). `null`, wenn die Erinnerung aus ist (Vorlauf 0).
+ */
+export function reminderDueAt(startsAt: Date, leadHours: number, tz: string): Date | null {
+  if (!(leadHours > 0)) return null;
+  const raw = new Date(startsAt.getTime() - leadHours * 3600_000);
+  const local = utcToLocal(raw, tz); // YYYY-MM-DDTHH:mm
+  const day = local.slice(0, 10), hm = local.slice(11, 16);
+  if (hm >= REMINDER_DUE_WINDOW.from && hm <= REMINDER_DUE_WINDOW.to) return raw;
+  if (hm > REMINDER_DUE_WINDOW.to) return localToUtc(`${day}T${REMINDER_DUE_WINDOW.to}`, tz);
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const prev = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+  return localToUtc(`${prev}T${REMINDER_DUE_WINDOW.to}`, tz);
+}
+
+/** Darf jetzt eine Erinnerung zu einem Termin mit Beginn `startsAt` raus? Nur 08:00 bis 21:00 Vereinszeit und mehr als 2 h vor Beginn. */
+export function isSendableNow(now: Date, startsAt: Date, tz: string): boolean {
+  if (startsAt.getTime() - now.getTime() <= REMINDER_MIN_LEAD_MS) return false;
+  const hm = utcToLocal(now, tz).slice(11, 16);
+  return hm >= REMINDER_SEND_WINDOW.from && hm < REMINDER_SEND_WINDOW.to;
+}

@@ -18,7 +18,7 @@ export function NotificationSettings({ me }: { me: Me }) {
   };
   useEffect(refresh, []);
 
-  const set = async (patch: { notifyEmail?: boolean; notifyPush?: boolean }) => { await api("/me/settings", { method: "PATCH", body: patch }); location.reload(); };
+  const set = async (patch: { notifyEmail?: boolean; notifyPush?: boolean; notifyReminders?: boolean }) => { await api("/me/settings", { method: "PATCH", body: patch }); location.reload(); };
   const run = async (fn: () => Promise<void>) => {
     setError(""); setBusy(true);
     try { await fn(); refresh(); } catch (e: any) { setError(e?.message ?? "Das hat nicht geklappt."); } finally { setBusy(false); }
@@ -30,6 +30,10 @@ export function NotificationSettings({ me }: { me: Me }) {
       <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
         <input style={{ width: 24, height: 24 }} type="checkbox" checked={me.user.notifyEmail} onChange={(e) => set({ notifyEmail: e.target.checked })} />
         E-Mails bei neuen und geänderten Terminen
+      </label>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44 }}>
+        <input style={{ width: 24, height: 24 }} type="checkbox" checked={me.user.notifyReminders} onChange={(e) => set({ notifyReminders: e.target.checked })} />
+        Erinnerungen (fehlende Zusage, eigener Helferdienst)
       </label>
       {state.kind !== "hidden" && state.kind !== "loading" && (
         <div style={{ marginTop: 8 }}>
