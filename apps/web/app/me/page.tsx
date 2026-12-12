@@ -5,6 +5,7 @@ import { btn, btnOn, card, Shell, textLink } from "../../lib/ui";
 import { NotificationSettings } from "../../lib/PushSettings";
 import { PrivacySettings } from "../../lib/PrivacySettings";
 import { CalendarFeed } from "../../lib/CalendarFeed";
+import { ParentAccess } from "../../lib/ParentAccess";
 
 interface Ev {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string;
@@ -50,6 +51,7 @@ export default function Home() {
           <p style={{ marginBottom: 0 }}><a href={`/events/${ev.id}`} style={textLink}>Details und Zusagen</a></p>
         </section>
       ))}
+      {me?.club && <ParentAccess />}
       {me && <NotificationSettings me={me} />}
       {me?.club && <CalendarFeed tz={tz} />}
       {me && <PrivacySettings me={me} />}

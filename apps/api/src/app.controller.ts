@@ -1,11 +1,11 @@
-import { Body, Controller, ForbiddenException, Get, Inject, Patch, Put, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { z } from "zod";
-import { can, visiblePlayerIds } from "@openhockey/shared";
+import { ageLimitDate, ageLimitSchema, ageOn, can, parentAccessSchema, visiblePlayerIds } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { parse, requireActor } from "./http";
+import { parse, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
 
 @ApiTags("system")
@@ -61,6 +61,41 @@ export class MeController {
     };
   }
 
+  /**
+   * M7: Eltern-Zugriff aus Sicht des Spielers. Ab der Altersgrenze sehen und antworten Eltern nur mit seiner Zustimmung.
+   * Vorher darf er schon zustimmen (dann gibt es am Stichtag keine Lücke). Ohne eigenes Spielerkonto: `player: null`.
+   */
+  @Get("me/parent-access")
+  async parentAccess(@Req() req: any) {
+    const a = requireActor(req);
+    if (!a.ownPlayer) return { player: null, parents: [] };
+    const now = new Date();
+    const [p] = await this.db.select().from(s.players).where(eq(s.players.id, a.ownPlayer.playerId));
+    const links = await this.db.select({ id: s.parentPlayerLinks.id, optIn: s.parentPlayerLinks.playerOptIn, name: s.users.name })
+      .from(s.parentPlayerLinks).innerJoin(s.users, eq(s.users.id, s.parentPlayerLinks.parentUserId))
+      .where(and(eq(s.parentPlayerLinks.playerId, p!.id), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+    const birth = new Date(p!.birthDate);
+    return {
+      player: { firstName: p!.firstName, limit: a.parentProxyAgeLimit, limitDate: ageLimitDate(birth, a.parentProxyAgeLimit), overLimit: ageOn(birth, now) >= a.parentProxyAgeLimit },
+      parents: links.map((l) => ({ linkId: l.id, name: l.name, optIn: l.optIn })),
+    };
+  }
+
+  @Patch("me/parent-access/:linkId")
+  async setParentAccess(@Param("linkId", uuidPipe()) linkId: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const now = new Date();
+    // Nur der Spieler selbst. Für alle anderen gibt es diese Verknüpfung nicht (kein Hinweis, ob sie existiert).
+    if (!a.ownPlayer || !can(a, "parent_access:decide", { type: "player", clubId: a.clubId, playerId: a.ownPlayer.playerId, teamIds: [] }, now)) throw new NotFoundException();
+    const { optIn } = parse(parentAccessSchema, body);
+    const [link] = await this.db.select().from(s.parentPlayerLinks)
+      .where(and(eq(s.parentPlayerLinks.id, linkId), eq(s.parentPlayerLinks.playerId, a.ownPlayer.playerId), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+    if (!link) throw new NotFoundException();
+    await writeWithAudit(this.db, a, "parent_access:decide", { playerId: a.ownPlayer.playerId, linkId, optIn }, (tx) =>
+      tx.update(s.parentPlayerLinks).set({ playerOptIn: optIn }).where(eq(s.parentPlayerLinks.id, linkId)));
+    return { linkId, optIn };
+  }
+
   /** Eigene Einstellung, kein Vereinsdatum: nur die eigene Zeile, kein Audit nötig. */
   @Patch("me/settings")
   async settings(@Body() body: unknown, @Req() req: any) {
@@ -111,5 +146,49 @@ export class ClubRemindersController {
         .where(eq(s.clubSettings.clubId, a.clubId)).returning();
       return { rsvpHours: cs!.reminderRsvpHours, helperHours: cs!.reminderHelperHours, openHours: cs!.reminderOpenHours, canEdit: true };
     });
+  }
+
+  // ---------- M7: Altersgrenze der Eltern-Stellvertretung ----------
+
+  @Get("club/age-limit")
+  async ageLimit(@Req() req: any) {
+    const a = requireActor(req);
+    return { limit: a.parentProxyAgeLimit, canEdit: can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date()) };
+  }
+
+  /**
+   * Vorschau vor dem Senken: Spieler, deren Eltern dadurch sofort keinen Zugriff mehr hätten (mindestens ein aktiver
+   * Elternteil ohne Opt-in). Gleiche Altersrechnung wie die Rechte (`ageOn`), kein eigener SQL-Vergleich.
+   */
+  @Get("club/age-limit/preview")
+  async ageLimitPreview(@Query("limit") raw: string, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    const { limit } = parse(ageLimitSchema, { limit: Number(raw) });
+    return { limit, losing: await this.losingAccess(a.clubId, a.parentProxyAgeLimit, limit) };
+  }
+
+  @Put("club/age-limit")
+  async setAgeLimit(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    const { limit } = parse(ageLimitSchema, body);
+    const losing = await this.losingAccess(a.clubId, a.parentProxyAgeLimit, limit);
+    return writeWithAudit(this.db, a, "club:settings", { op: "age-limit", from: a.parentProxyAgeLimit, limit, losing }, async (tx) => {
+      await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
+      await tx.update(s.clubSettings).set({ parentProxyAgeLimit: limit }).where(eq(s.clubSettings.clubId, a.clubId));
+      return { limit, canEdit: true, losing };
+    });
+  }
+
+  private async losingAccess(clubId: string, from: number, to: number): Promise<number> {
+    if (to >= from) return 0;
+    const now = new Date();
+    const rows = await this.db.select({ playerId: s.players.id, birthDate: s.players.birthDate })
+      .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId))
+      .where(and(eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt), eq(s.parentPlayerLinks.playerOptIn, false),
+        lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+    const hit = new Set(rows.filter((r) => { const age = ageOn(new Date(r.birthDate), now); return age >= to && age < from; }).map((r) => r.playerId));
+    return hit.size;
   }
 }

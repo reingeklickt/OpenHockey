@@ -50,8 +50,12 @@ export const inviteUserSchema = z.object({
   clubRole: z.enum(["admin", "squad_manager"]).optional(),
   staff: z.array(z.object({ teamId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]) })).max(20).default([]),
   parentOfPlayerIds: z.array(z.string().uuid()).max(10).default([]),
-}).refine((x) => x.clubRole !== undefined || x.staff.length > 0 || x.parentOfPlayerIds.length > 0, {
-  message: "Mindestens eine Rolle, ein Team oder ein Kind angeben",
+  /** M7: das Konto wird das eigene Spielerkonto dieses Spielers (ab 14). */
+  playerSelfId: z.string().uuid().optional(),
+}).refine((x) => x.clubRole !== undefined || x.staff.length > 0 || x.parentOfPlayerIds.length > 0 || x.playerSelfId !== undefined, {
+  message: "Mindestens eine Rolle, ein Team, ein Kind oder den eigenen Spieler angeben",
+}).refine((x) => !x.playerSelfId || !x.parentOfPlayerIds.includes(x.playerSelfId), {
+  message: "Ein Spieler kann nicht sein eigener Elternteil sein",
 });
 export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 
@@ -122,3 +126,9 @@ export type RolloverInput = z.infer<typeof rolloverSchema>;
 
 export const consentTextSchema = z.object({ text: z.string().trim().min(20).max(10_000).nullable() });
 export const accountDeleteSchema = z.object({ password: z.string().min(1).max(200) });
+
+/** M7: Spieler erlaubt oder entzieht einem Elternteil den Zugriff. */
+export const parentAccessSchema = z.object({ optIn: z.boolean() });
+
+/** M7: Altersgrenze der Eltern-Stellvertretung je Verein (14 bis 18). */
+export const ageLimitSchema = z.object({ limit: z.number().int().min(14).max(18) });

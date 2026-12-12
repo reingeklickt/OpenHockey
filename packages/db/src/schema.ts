@@ -131,15 +131,31 @@ export const teams = pgTable(
   (t) => [uniqueIndex("teams_season_previous_uq").on(t.seasonId, t.previousTeamId), index("teams_club_idx").on(t.clubId)],
 );
 
-export const players = pgTable("players", {
-  id: id(),
-  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
-  firstName: text("first_name").notNull(),
-  lastName: text("last_name").notNull(),
-  birthDate: date("birth_date").notNull(),
-  userId: uuid("user_id").references(() => users.id),
-  anonymizedAt: ts("anonymized_at"),
-});
+export const players = pgTable(
+  "players",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    firstName: text("first_name").notNull(),
+    lastName: text("last_name").notNull(),
+    birthDate: date("birth_date").notNull(),
+    /** Eigenes Spielerkonto (M7, ab 14). Ein Konto ist je Verein höchstens ein Spieler. */
+    userId: uuid("user_id").references(() => users.id),
+    anonymizedAt: ts("anonymized_at"),
+  },
+  (t) => [uniqueIndex("players_club_user_uq").on(t.clubId, t.userId).where(sql`${t.userId} is not null`)],
+);
+
+/** M7: Vorlauf-Mail an die Eltern vor dem Stichtag der Altersgrenze, genau einmal je Spieler und Stichtag. */
+export const ageLimitNotices = pgTable(
+  "age_limit_notices",
+  {
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    limitDate: date("limit_date").notNull(),
+    sentAt: ts("sent_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("age_limit_notices_uq").on(t.playerId, t.limitDate)],
+);
 
 /** Keine Überschneidung pro (Spieler, Team): Exclusion Constraint in Migration 0001. */
 export const teamMemberships = pgTable(

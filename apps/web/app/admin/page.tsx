@@ -4,7 +4,7 @@ import { CalendarClubSetting } from "../../lib/CalendarFeed";
 import { api, useMe } from "../../lib/api";
 import { btn, card, field, Shell } from "../../lib/ui";
 
-interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[] }
+interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null }
 interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
 interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string }[] }
 
@@ -80,11 +80,13 @@ export default function Admin() {
           <div style={{ fontSize: 14 }}>
             {[...u.clubRoles, ...u.staff.map((s) => `${s.role}:${ov?.teams.find((t) => t.id === s.teamId)?.name ?? ""}`)].map((r) => ROLE_DE[r.split(":")[0]!] + (r.includes(":") ? ` ${r.split(":")[1]}` : "")).join(", ")}
             {u.children.length > 0 && ` Eltern von ${u.children.map((c) => c.firstName).join(", ")}`}
+            {u.player && ` Spielerkonto von ${u.player.firstName} ${u.player.lastName}`}
           </div>
           {u.status === "invited" && <button style={{ ...btn, marginTop: 6 }} onClick={async () => { await api("/admin/users/reinvite", { method: "POST", body: { userId: u.id } }); setMsg(`Einladung erneut an ${u.email} geschickt.`); }}>Einladung erneut senden</button>}
         </div>
       ))}
       <ReminderSettings />
+      <AgeLimitSetting />
       <CalendarClubSetting />
       <ConsentText />
     </Shell>
@@ -140,6 +142,43 @@ function ReminderSettings() {
         {num("helperHours", "Dein Dienst (an Eingetragene):")}
         {num("openHours", "Offene Dienste (an den Trainerstab):")}
         <button style={btn} type="submit">Speichern</button>
+      </form>
+    </section>
+  );
+}
+
+/**
+ * M7: Altersgrenze der Eltern-Stellvertretung. Ab diesem Alter sehen und antworten Eltern nur noch, wenn der Spieler zustimmt.
+ * Senken wirkt sofort, deshalb zeigt die Vorschau vor dem Speichern, wie viele Spieler das betrifft.
+ */
+function AgeLimitSetting() {
+  const [cur, setCur] = useState<{ limit: number; canEdit: boolean } | null>(null);
+  const [next, setNext] = useState<number | null>(null);
+  const [losing, setLosing] = useState<number | null>(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => { api<{ limit: number; canEdit: boolean }>("/club/age-limit").then((c) => { setCur(c); setNext(c.limit); }).catch(() => {}); }, []);
+  useEffect(() => {
+    setLosing(null);
+    if (!cur || next === null || next >= cur.limit) return;
+    api<{ losing: number }>(`/club/age-limit/preview?limit=${next}`).then((r) => setLosing(r.losing)).catch(() => {});
+  }, [cur, next]);
+  if (!cur || !cur.canEdit || next === null) return null;
+  return (
+    <section style={{ ...card, display: "grid", gap: 8, marginTop: 24 }} aria-label="Altersgrenze">
+      <h2 style={{ margin: 0 }}>Altersgrenze für Eltern</h2>
+      <small>Bis zu diesem Alter sagen Eltern für ihre Kinder zu. Ab dem Geburtstag entscheidet der Spieler mit eigenem Konto, ob seine Eltern weiter sehen und antworten dürfen. Eigene Spielerkonten gibt es ab 14. Die Eltern bekommen 30 Tage vorher eine Mail.</small>
+      {msg && <p role="status">{msg}</p>}
+      <form style={{ display: "grid", gap: 8 }} onSubmit={async (e) => {
+        e.preventDefault();
+        if (losing && !confirm(`Bei ${losing} Spielern verlieren die Eltern sofort den Zugriff. Trotzdem speichern?`)) return;
+        try { const r = await api<{ limit: number; canEdit: boolean }>("/club/age-limit", { method: "PUT", body: { limit: next } }); setCur(r); setMsg("Gespeichert."); }
+        catch (err: any) { setMsg(err.message); }
+      }}>
+        <label>Eltern handeln stellvertretend bis <select style={field} value={next} onChange={(e) => setNext(Number(e.target.value))} aria-label="Altersgrenze">
+          {[14, 15, 16, 17, 18].map((n) => <option key={n} value={n}>{n} Jahre</option>)}
+        </select></label>
+        {losing !== null && losing > 0 && <p role="alert" style={{ color: "#a00", margin: 0 }}>Bei {losing} Spielern verlieren die Eltern sofort den Zugriff, weil noch keine Zustimmung vorliegt.</p>}
+        <button style={btn} type="submit" disabled={next === cur.limit}>Speichern</button>
       </form>
     </section>
   );

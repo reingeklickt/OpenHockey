@@ -1,36 +1,71 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { can, inviteUserSchema, type ActorContext, type InviteUserInput } from "@openhockey/shared";
+import { ageOn, can, inviteUserSchema, PLAYER_ACCOUNT_MIN_AGE, type ActorContext, type InviteUserInput } from "@openhockey/shared";
 import { enqueueSystemMail, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
-import { parse, requireActor } from "./http";
+import { parse, pgCode, requireActor } from "./http";
 import type { SendMail } from "./mailer";
 import { hashToken } from "./secret-token";
 import { AUTH, CONFIG, DB, MAILER } from "./tokens";
 
 export const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 
-export type Grants = Pick<InviteUserInput, "clubRole" | "staff" | "parentOfPlayerIds">;
+export type Grants = Pick<InviteUserInput, "clubRole" | "staff" | "parentOfPlayerIds" | "playerSelfId">;
 
 /** Prüft, dass alle Teams und Spieler zum Verein gehören. Wirft 400 sonst. */
 export async function assertGrantsInClub(db: Db | Tx, clubId: string, g: Grants) {
   const teamIds = [...new Set(g.staff.map((x) => x.teamId))];
-  const playerIds = [...new Set(g.parentOfPlayerIds)];
+  const playerIds = [...new Set([...g.parentOfPlayerIds, ...(g.playerSelfId ? [g.playerSelfId] : [])])];
   const okTeams = teamIds.length ? await db.select({ id: s.teams.id }).from(s.teams).where(and(inArray(s.teams.id, teamIds), eq(s.teams.clubId, clubId))) : [];
   const okPlayers = playerIds.length ? await db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, playerIds), eq(s.players.clubId, clubId))) : [];
   if (okTeams.length !== teamIds.length || okPlayers.length !== playerIds.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
+  if (g.playerSelfId) {
+    const [p] = await db.select().from(s.players).where(eq(s.players.id, g.playerSelfId));
+    if (p!.anonymizedAt) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
+    // D1 (Nico 12.12.): eigene Konten erst ab 14.
+    if (ageOn(new Date(p!.birthDate), new Date()) < PLAYER_ACCOUNT_MIN_AGE) throw new BadRequestException(`Ein eigenes Spielerkonto gibt es erst ab ${PLAYER_ACCOUNT_MIN_AGE} Jahren.`);
+  }
+}
+
+/**
+ * M7: Darf dieses Konto das eigene Spielerkonto werden? Sperre gegen Elternkonten: sonst würde ein Elternteil über `ownPlayer`
+ * zum Spieler selbst und das Opt-in ab der Altersgrenze wäre umgangen. `true`: ist schon genau dieses Spielerkonto.
+ */
+export async function assertPlayerLinkable(q: Db | Tx, clubId: string, userId: string, playerId: string): Promise<boolean> {
+  const parent = await q.select({ id: s.parentPlayerLinks.id }).from(s.parentPlayerLinks)
+    .where(and(eq(s.parentPlayerLinks.parentUserId, userId), eq(s.parentPlayerLinks.playerId, playerId), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
+  if (parent.length) throw new BadRequestException("Diese E-Mail gehört einem Elternteil des Spielers. Der Spieler braucht eine eigene E-Mail.");
+  const [other] = await q.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.clubId, clubId), eq(s.players.userId, userId)));
+  if (other && other.id !== playerId) throw new ConflictException("Dieses Konto ist schon das Spielerkonto eines anderen Spielers.");
+  if (other) return true;
+  const [p] = await q.select({ userId: s.players.userId }).from(s.players).where(eq(s.players.id, playerId));
+  if (p?.userId) throw new ConflictException("Der Spieler hat schon ein Konto.");
+  return false;
+}
+
+/** M7: Verknüpft atomar (nur, solange der Spieler kein Konto hat; dazu Unique-Index `players_club_user_uq`). */
+export async function linkPlayerAccount(tx: Tx, clubId: string, userId: string, playerId: string) {
+  if (await assertPlayerLinkable(tx, clubId, userId, playerId)) return; // idempotent
+  const done = await tx.update(s.players).set({ userId })
+    .where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId), isNull(s.players.userId), isNull(s.players.anonymizedAt))).returning({ id: s.players.id })
+    .catch((e) => { if (pgCode(e) === "23505") throw new ConflictException("Dieses Konto ist schon das Spielerkonto eines anderen Spielers."); throw e; });
+  if (done.length === 0) throw new ConflictException("Der Spieler hat schon ein Konto.");
 }
 
 /** Überträgt Rollen, Teams und Kinder auf ein Konto. Idempotent. */
 export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Grants) {
   if (g.clubRole) await tx.insert(s.clubRoles).values({ userId, clubId, role: g.clubRole }).onConflictDoNothing();
   for (const x of g.staff) await tx.insert(s.staffAssignments).values({ userId, teamId: x.teamId, role: x.role }).onConflictDoNothing();
+  if (g.playerSelfId) await linkPlayerAccount(tx, clubId, userId, g.playerSelfId);
   for (const playerId of new Set(g.parentOfPlayerIds)) {
+    // Umgekehrte Sperre: das eigene Spielerkonto ist kein Elternteil des eigenen Spielers.
+    const [own] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.userId, userId)));
+    if (own) throw new BadRequestException("Ein Spieler kann nicht sein eigener Elternteil sein.");
     const has = await tx.select({ id: s.parentPlayerLinks.id }).from(s.parentPlayerLinks)
       .where(and(eq(s.parentPlayerLinks.parentUserId, userId), eq(s.parentPlayerLinks.playerId, playerId)));
     if (has.length === 0) await tx.insert(s.parentPlayerLinks).values({ parentUserId: userId, playerId });
@@ -51,20 +86,29 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string, in
     const [row] = await tx.insert(s.users).values({ email: input.email, name: input.name }).onConflictDoNothing().returning();
     if (row) { user = row; created = true; } else user = await find(); // anderer Aufruf war schneller
   }
+  // M7: Die Mail nennt den Spieler, damit eine falsch eingegebene E-Mail beim Empfänger auffällt.
+  const playerName = input.playerSelfId
+    ? (await tx.select({ n: s.players.firstName }).from(s.players).where(eq(s.players.id, input.playerSelfId)))[0]?.n : undefined;
   if (created) {
     await applyGrants(tx, user!.id, clubId, input);
-    await enqueueSystemMail(tx, clubId, [user!.id], "invite_new");
+    await enqueueSystemMail(tx, clubId, [user!.id], "invite_new", playerName ? { playerName } : {});
     return { userId: user!.id, created };
   }
+  if (input.playerSelfId) {
+    // Gleich beim Einladen prüfen (beim Bestätigen noch einmal, weil sich bis dahin etwas ändern kann).
+    await assertPlayerLinkable(tx, clubId, user!.id, input.playerSelfId);
+  }
   const prev = (await tx.select().from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id))))[0];
-  const g = prev ? mergeGrants(prev.grants as Grants, input) : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds };
+  const g = prev ? mergeGrants(prev.grants as Grants, input)
+    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId };
+  if (g.playerSelfId && g.parentOfPlayerIds.includes(g.playerSelfId)) throw new BadRequestException("Ein Spieler kann nicht sein eigener Elternteil sein.");
   await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id)));
   const [inv] = await tx.insert(s.clubInvitations).values({
     clubId, userId: user!.id, invitedBy, email: input.email, name: input.name, grants: g,
     // Platzhalter-Hash (zufällig, nicht ableitbar). Der echte Link entsteht erst beim Versand.
     tokenHash: hashToken(randomBytes(24).toString("base64url")), expiresAt: new Date(Date.now() + INVITE_VALID_MS),
   }).returning();
-  await enqueueSystemMail(tx, clubId, [user!.id], "invite_existing", { invitationId: inv!.id });
+  await enqueueSystemMail(tx, clubId, [user!.id], "invite_existing", { invitationId: inv!.id, ...(g.playerSelfId && playerName ? { playerName } : {}) });
   return { userId: user!.id, created };
 }
 
@@ -74,6 +118,7 @@ function mergeGrants(a: Grants, b: Grants): Grants {
     clubRole: b.clubRole ?? a.clubRole,
     staff: [...a.staff, ...b.staff.filter((x) => !a.staff.some((y) => y.teamId === x.teamId && y.role === x.role))],
     parentOfPlayerIds: [...new Set([...a.parentOfPlayerIds, ...b.parentOfPlayerIds])],
+    playerSelfId: b.playerSelfId ?? a.playerSelfId,
   };
 }
 
@@ -109,7 +154,10 @@ export class AdminController {
       .where(and(eq(s.players.clubId, club), isNull(s.players.anonymizedAt), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
     const invitations = (await this.db.select().from(s.clubInvitations).where(eq(s.clubInvitations.clubId, club)))
       .map((i) => ({ id: i.id, email: i.email, name: i.name, expiresAt: i.expiresAt, expired: i.expiresAt < new Date(), grants: i.grants as Grants }));
-    const ids = [...new Set([...roles.map((r) => r.userId), ...staff.map((r) => r.userId), ...links.map((r) => r.userId)])];
+    // M7: Spielerkonten gehören auch zu den Personen des Vereins.
+    const own = await this.db.select({ userId: s.players.userId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
+      .from(s.players).where(and(eq(s.players.clubId, club), isNotNull(s.players.userId), isNull(s.players.anonymizedAt)));
+    const ids = [...new Set([...roles.map((r) => r.userId), ...staff.map((r) => r.userId), ...links.map((r) => r.userId), ...own.map((r) => r.userId!)])];
     if (ids.length === 0) return { users: [], invitations, failedNotifications: 0 };
     const users = await this.db.select({ id: s.users.id, name: s.users.name, email: s.users.email }).from(s.users).where(inArray(s.users.id, ids));
     const withPw = new Set((await this.db.select({ id: s.accounts.userId }).from(s.accounts)
@@ -125,6 +173,7 @@ export class AdminController {
         clubRoles: roles.filter((r) => r.userId === u.id).map((r) => r.role),
         staff: staff.filter((r) => r.userId === u.id).map(({ teamId, role }) => ({ teamId, role })),
         children: links.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName })),
+        player: own.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName }))[0] ?? null,
       })),
     };
   }
@@ -151,7 +200,7 @@ export class AdminController {
     const a = this.admin(req);
     const input = parse(inviteUserSchema, body);
     await assertGrantsInClub(this.db, a.clubId, input);
-    const subject: Record<string, unknown> = { email: input.email, clubRole: input.clubRole ?? null, teams: input.staff.map((x) => x.teamId), players: input.parentOfPlayerIds };
+    const subject: Record<string, unknown> = { email: input.email, clubRole: input.clubRole ?? null, teams: input.staff.map((x) => x.teamId), players: input.parentOfPlayerIds, playerSelfId: input.playerSelfId ?? null };
     await writeWithAudit(this.db, a, "user:invite", subject, async (tx) => {
       const r = await invitePerson(tx, a.clubId, a.userId, input);
       subject.userId = r.userId;
@@ -169,7 +218,8 @@ export class AdminController {
     const target = list.find((u) => u.id === userId);
     if (!target) throw new NotFoundException();
     // Konto ohne Passwort: neuer Link zum Passwort-Setzen. Konto mit Passwort: es gibt nichts zu bestätigen, nur ein Hinweis.
-    await enqueueSystemMail(this.db, a.clubId, [userId], target.status === "invited" ? "invite_new" : "invite_notice");
+    await enqueueSystemMail(this.db, a.clubId, [userId], target.status === "invited" ? "invite_new" : "invite_notice",
+      target.player ? { playerName: target.player.firstName } : {}); // M7: auch der neue Link nennt den Spieler
     return { ok: true };
   }
 
@@ -222,10 +272,13 @@ export class InvitationsController {
     const teamIds = g.staff.map((x) => x.teamId);
     const teams = teamIds.length ? await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(inArray(s.teams.id, teamIds)) : [];
     const kids = g.parentOfPlayerIds.length ? await this.db.select({ firstName: s.players.firstName, lastName: s.players.lastName }).from(s.players).where(inArray(s.players.id, g.parentOfPlayerIds)) : [];
+    const [self] = g.playerSelfId ? await this.db.select({ firstName: s.players.firstName, lastName: s.players.lastName }).from(s.players).where(eq(s.players.id, g.playerSelfId)) : [];
     return {
       club: club!.name, clubRole: g.clubRole ?? null,
       staff: g.staff.map((x) => ({ role: x.role, team: teams.find((t) => t.id === x.teamId)?.name ?? "" })),
       children: kids.map((k) => `${k.firstName} ${k.lastName}`),
+      /** M7: Das Konto wird das eigene Spielerkonto dieses Spielers. */
+      player: self ? `${self.firstName} ${self.lastName}` : null,
     };
   }
 

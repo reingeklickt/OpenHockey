@@ -63,6 +63,10 @@ Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine f
 
 Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder Outlook erzeugen. Der Kalender zeigt die Termine ihrer Teams (30 Tage zurück bis 12 Monate voraus) mit Ort, Notiz und Link zur Terminseite, ohne Kindernamen oder Zusagen. Die Rechte prüft die API bei jedem Abruf neu. Das Abo ist **standardmäßig aus**: Admins schalten es unter **Verwaltung** frei, sinnvollerweise erst nach der Datenschutzprüfung des Vereins. Abschalten stoppt alle Abrufe sofort, die Links bleiben bestehen. Links ohne Abruf seit 180 Tagen werden gelöscht.
 
+### Spielerkonten ab 14 (M7)
+
+Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spieler „Spielerkonto einladen“ (nur Admin, mit der eigenen E-Mail des Spielers, nicht der der Eltern). Sie sagen dann selbst zu und tragen sich für Dienste und Fahrten ein. Bis zur Altersgrenze (Standard 16, in der Verwaltung zwischen 14 und 18 einstellbar) sagen auch die Eltern weiter zu. Ab dem Geburtstag sehen und antworten Eltern nur noch, wenn der Spieler es unter „Eltern-Zugriff“ auf seiner Startseite erlaubt. Zustimmen geht schon vorher. 30 Tage vor dem Stichtag bekommen die Eltern eines Spielers ohne eigenes Konto eine Mail, und die Stammdaten zeigen einen Filter dafür. „Konto trennen“ (z. B. falsche E-Mail) setzt die Zustimmungen zurück.
+
 ## Lokal ausprobieren mit Docker Compose
 ```bash
 cp .env.example .env       # POSTGRES_PASSWORD, APP_SECRET (mind. 16 Zeichen) setzen

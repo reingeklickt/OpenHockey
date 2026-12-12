@@ -5,7 +5,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { can, carpoolSchema, visiblePlayerIds, type ActorContext, type Resource } from "@openhockey/shared";
-import { enqueueUserNotices, playerRecipients, playerTeamIdsAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { enqueueUserNotices, playerRecipients, playerTeamIdsAt, schema as s, selfNameOf, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone, loadEventFor, noticeBase, noticeWorthy } from "./event-access";
@@ -28,12 +28,17 @@ export class CarpoolsController {
    */
   private async riderNotices(tx: Tx, clubId: string, riders: { playerId: string }[], exceptUserId: string, now: Date, base: Record<string, unknown>) {
     const byUser = new Map<string, string[]>();
+    const selfName = new Map<string, string>();
     for (const r of riders) {
       const rec = await playerRecipients(tx, r.playerId, clubId, now);
       if (rec.some((x) => x.userId === exceptUserId)) continue; // die Familie selbst hat gehandelt
-      for (const x of rec) byUser.set(x.userId, [...(byUser.get(x.userId) ?? []), ...x.children]);
+      for (const x of rec) {
+        byUser.set(x.userId, [...(byUser.get(x.userId) ?? []), ...x.children]);
+        const me = selfNameOf(x);
+        if (me) selfName.set(x.userId, me);
+      }
     }
-    return [...byUser].map(([userId, children]) => ({ userId, payload: { ...base, children } }));
+    return [...byUser].map(([userId, children]) => ({ userId, payload: { ...base, children, selfName: selfName.get(userId) } }));
   }
 
   private eventRes(event: { startsAt: Date }, team: { clubId: string; id: string }): Resource {

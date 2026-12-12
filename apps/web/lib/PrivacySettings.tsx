@@ -63,7 +63,7 @@ export function PrivacySettings({ me }: { me: Me }) {
           const pw = String(new FormData(e.currentTarget).get("pw") ?? "");
           run(async () => { await api("/me/delete", { method: "POST", body: { password: pw } }); window.location.href = "/"; });
         }}>
-          <p style={{ margin: 0 }}>Dein Name und deine E-Mail werden entfernt, du kannst dich danach nicht mehr anmelden. Die Daten deiner Kinder bleiben beim Verein.</p>
+          <p style={{ margin: 0 }}>Dein Name und deine E-Mail werden entfernt, du kannst dich danach nicht mehr anmelden. Die Daten deiner Kinder bzw. deine Spielerdaten bleiben beim Verein.</p>
           <input style={field} type="password" name="pw" autoComplete="current-password" placeholder="Passwort zur Bestätigung" required />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button style={btn} type="submit">Endgültig löschen</button>

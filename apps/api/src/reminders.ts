@@ -1,7 +1,7 @@
 import { Logger } from "@nestjs/common";
-import { and, eq, inArray, isNotNull, isNull, gte, sql } from "drizzle-orm";
-import { isSendableNow, localDate, reminderDueAt } from "@openhockey/shared";
-import { enqueueUserNotices, eventRecipients, schema as s, staffOrAdminIds, type Db, type ReminderKind, type Tx } from "@openhockey/db";
+import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { ageLimitDate, isSendableNow, localDate, reminderDueAt, REMINDER_SEND_WINDOW, utcToLocal } from "@openhockey/shared";
+import { enqueueSystemMail, enqueueUserNotices, eventRecipients, schema as s, staffOrAdminIds, type Db, type ReminderKind, type Tx } from "@openhockey/db";
 
 /** Takt des Planers. Genauigkeit von Minuten genügt; "genau einmal" sichert die Datenbank, nicht der Takt. */
 export const REMINDER_SWEEP_MS = 5 * 60_000;
@@ -13,6 +13,8 @@ export const FRESH_EVENT_MS = 12 * 3600_000;
 export const SIGNIFICANT_SHIFT_S = 2 * 3600;
 /** "Offene Dienste": so lange nach dem Anlegen des jüngsten Dienstes wird noch nicht entschieden. */
 export const OPEN_GRACE_MS = 6 * 3600_000;
+/** M7: So viele Tage vor dem Stichtag der Altersgrenze geht der Hinweis an die Eltern. */
+export const AGE_NOTICE_DAYS = 30;
 
 /** Rollt die Entscheidung zurück: nichts offen, die Art bleibt für einen späteren Lauf frei. */
 class NothingOpen extends Error {}
@@ -59,10 +61,50 @@ export class ReminderPlanner {
           }
         }
       }
+      try { await this.ageLimitNotices(now); } catch (e) { this.log.error(`Altersgrenze: ${String(e)}`); }
       return total;
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * M7: Vorlauf vor dem Stichtag der Altersgrenze. Spieler ohne eigenes Konto, Stichtag in 1 bis 30 Tagen (Vereinszeit):
+   * eine Systemmail an die Eltern, genau einmal je Spieler und Stichtag (`age_limit_notices`). Nur im Sendefenster (08–21 Uhr).
+   * Verpasste Läufe holt der nächste nach, solange der Stichtag noch nicht erreicht ist; danach nichts mehr (käme zu spät).
+   */
+  async ageLimitNotices(now = new Date()): Promise<number> {
+    const rows = await this.db.select({
+      id: s.players.id, clubId: s.players.clubId, firstName: s.players.firstName, birthDate: s.players.birthDate,
+      limit: sql<number>`coalesce(${s.clubSettings.parentProxyAgeLimit}, 16)`, timezone: s.clubs.timezone,
+    }).from(s.players)
+      .innerJoin(s.clubs, eq(s.clubs.id, s.players.clubId))
+      .leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.players.clubId))
+      // Grobfilter in SQL (Geburtstag plus Grenze grob im Fenster), genau rechnet `ageLimitDate` wie die Rechte.
+      .where(and(isNull(s.players.userId), isNull(s.players.anonymizedAt),
+        // Schon benachrichtigt (Stichtag noch in der Zukunft) oder ohne aktiven Elternteil: nicht jeden Lauf erneut prüfen.
+        sql`not exists (select 1 from ${s.ageLimitNotices} n where n.player_id = ${s.players.id} and n.limit_date >= ${now.toISOString().slice(0, 10)}::date - 2::int)`,
+        sql`exists (select 1 from ${s.parentPlayerLinks} l where l.player_id = ${s.players.id} and l.valid_from <= ${now}::timestamptz and (l.valid_to is null or l.valid_to > ${now}::timestamptz))`,
+        sql`(${s.players.birthDate} + make_interval(years => coalesce(${s.clubSettings.parentProxyAgeLimit}, 16)))::date between ${now.toISOString().slice(0, 10)}::date - 2::int and ${now.toISOString().slice(0, 10)}::date + ${AGE_NOTICE_DAYS + 2}::int`));
+    let queued = 0;
+    for (const p of rows) {
+      const hm = utcToLocal(now, p.timezone).slice(11, 16);
+      if (hm < REMINDER_SEND_WINDOW.from || hm >= REMINDER_SEND_WINDOW.to) continue;
+      const today = localDate(now, p.timezone);
+      const last = new Date(Date.parse(`${today}T00:00:00Z`) + AGE_NOTICE_DAYS * 86400_000).toISOString().slice(0, 10);
+      const limitDate = ageLimitDate(new Date(p.birthDate), p.limit);
+      if (!(limitDate > today && limitDate <= last)) continue;
+      queued += await this.db.transaction(async (tx) => {
+        const parents = (await tx.select({ id: s.parentPlayerLinks.parentUserId }).from(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, p.id),
+          lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))))).map((r) => r.id);
+        if (parents.length === 0) return 0; // niemand verliert etwas; ein später verknüpfter Elternteil bekommt die Mail im nächsten Lauf
+        const [mark] = await tx.insert(s.ageLimitNotices).values({ playerId: p.id, limitDate }).onConflictDoNothing().returning();
+        if (!mark) return 0;
+        await enqueueSystemMail(tx, p.clubId, parents, "age_limit_notice", { playerName: p.firstName, limit: p.limit, limitDate });
+        return parents.length;
+      });
+    }
+    return queued;
   }
 
   /**
@@ -137,7 +179,8 @@ export class ReminderPlanner {
         gte(s.availabilityNotices.untilDate, localDate(ev.startsAt, ev.timezone))))).map((r) => r.id));
     return recipients.flatMap((r) => {
       const open = r.playerIds.map((id, i) => ({ id, name: r.children[i]! })).filter((k) => !answered.has(k.id) && !absent.has(k.id));
-      return open.length ? [{ userId: r.userId, payload: { ...base, children: open.map((k) => k.name) } }] : [];
+      const selfName = open.find((k) => k.id === r.selfPlayerId)?.name;
+      return open.length ? [{ userId: r.userId, payload: { ...base, children: open.map((k) => k.name), selfName } }] : [];
     });
   }
 
