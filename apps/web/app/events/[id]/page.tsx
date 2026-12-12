@@ -64,6 +64,7 @@ export default function EventPage() {
           <label>Ende <input style={field} name="end" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.endsAt), tz)} /></label>
           <label>Ort <input style={field} name="location" required defaultValue={ev.location} /></label>
           <label>Hinweis <input style={field} name="note" defaultValue={ev.note ?? ""} /></label>
+          <small>Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern.</small>
           <div style={{ display: "flex", gap: 8 }}><button style={btn} type="submit">Speichern</button><button style={btn} type="button" onClick={() => setEditing(false)}>Abbrechen</button></div>
         </form>
       )}
