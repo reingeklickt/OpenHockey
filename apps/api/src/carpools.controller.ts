@@ -114,7 +114,8 @@ export class CarpoolsController {
       // M5: Die Eltern der Mitfahrer und die fahrende Person (wenn der Trainerstab löscht) erfahren es.
       const base = { ...noticeBase(event, team, await clubTimezone(tx, team.clubId)), departurePlace: pool.departurePlace, departsAt: pool.departsAt.toISOString() };
       const push = { pushEnabled: pushEnabled(this.cfg) };
-      const items = await this.riderNotices(tx, team.clubId, riders, a.userId, now, base);
+      // Fährt das eigene Kind mit, bekommt die fahrende Person trotzdem nur eine Nachricht (die als Fahrer).
+      const items = (await this.riderNotices(tx, team.clubId, riders, a.userId, now, base)).filter((i) => i.userId !== pool.driverUserId);
       if (pool.driverUserId !== a.userId) items.push({ userId: pool.driverUserId, payload: { ...base, forDriver: true } as any });
       await enqueueUserNotices(tx, team.clubId, "carpool_deleted", items, push);
     });

@@ -25,7 +25,7 @@ const PURGE_BATCH = 1000;
 const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 type Payload = MailPayload;
 /** Arten, deren Text die Kinder selbst nennt: dort keine zusätzliche Zeile "Für: ...". */
-const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "player_left", "player_transferred"]);
+const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed"]);
 
 /** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. Texte je Art in `mail-texts.ts`. */
 export function buildMail(kind: string, p: Payload, to: { name: string; email: string }, webUrl: string): Mail {
