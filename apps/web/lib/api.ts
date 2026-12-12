@@ -102,16 +102,18 @@ export function useMe() {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     // Klick-Ziel einer Push-Meldung: ?club=<id> wählt einmalig den Verein. Ob das Konto dort Mitglied ist, prüft der Server (sonst fällt die Wahl unten weg).
+    // Der Parameter bleibt in der Adresse, bis /me geklappt hat: Ohne Anmeldung landet er so im ?next= (Link aus Mail
+    // in einem anderen Browser) und wählt nach der Anmeldung den richtigen Verein.
     const params = new URLSearchParams(window.location.search);
     const wanted = params.get("club");
-    if (wanted) {
-      if (/^[0-9a-f-]{36}$/i.test(wanted)) setClub(wanted);
-      params.delete("club");
-      const q = params.toString();
-      window.history.replaceState(null, "", window.location.pathname + (q ? `?${q}` : "") + window.location.hash);
-    }
+    if (wanted && /^[0-9a-f-]{36}$/i.test(wanted)) setClub(wanted);
     registerServiceWorker();
     api<Me>("/me").then((m) => {
+      if (wanted) {
+        params.delete("club");
+        const q = params.toString();
+        window.history.replaceState(null, "", window.location.pathname + (q ? `?${q}` : "") + window.location.hash);
+      }
       void syncAfterLogin(m.user.id);
       // Gespeicherter Verein passt nicht mehr (Zugang entfallen): Wahl verwerfen und neu laden.
       if (getClub() && m.clubs.length > 0 && !m.clubs.some((c) => c.id === getClub())) { setClub(null); window.location.reload(); return; }
@@ -119,6 +121,8 @@ export function useMe() {
       if (m.activeClubId === null && m.clubs.length > 1 && !getClub()) { setClub(m.clubs[0]!.id); window.location.reload(); return; }
       setMe(m);
     }).catch(async (e) => {
+      // Nicht angemeldet: api() leitet schon zur Anmeldung um, die Vereinswahl bleibt für danach.
+      if (e instanceof ApiError && e.status === 401) return;
       if (getClub()) { setClub(null); window.location.reload(); } else setMe(null);
     });
   }, []);

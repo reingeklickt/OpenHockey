@@ -195,6 +195,38 @@ describe("Erinnerungen zu Diensten", () => {
     expect(await rows(full, "reminder_open")).toHaveLength(0);
   });
 
+  it("„Offene Dienste“ wird erst entschieden, wenn der Termin Dienste hat (auch kurzfristig angelegte Termine)", async () => {
+    // QA M5 (Nico, 12.12.): Termin weniger als 72 h vorher angelegt, Dienste erst danach: Erinnerung kommt trotzdem.
+    const e = await mkEvent("2027-02-20T18:00", { createdAt: at("2027-02-18T18:00") });
+    await planner.sweep(at("2027-02-18T18:05"));
+    const open = () => db.select().from(s.reminderRuns).where(and(eq(s.reminderRuns.eventId, e), eq(s.reminderRuns.kind, "reminder_open")));
+    expect(await open()).toHaveLength(0);
+    await db.insert(s.helperTasks).values({ eventId: e, kind: "Kasse", slots: 2, createdBy: await userId("trainer@dummy.test"), createdAt: at("2027-02-18T18:08") });
+    // Schonfrist (/review PR 38): nicht Minuten nach dem Anlegen, sondern frühestens 6 h danach (hier am nächsten Morgen, Ruhezeit).
+    await planner.sweep(at("2027-02-18T18:10"));
+    await planner.sweep(at("2027-02-18T20:55"));
+    expect(await open()).toHaveLength(0);
+    await planner.sweep(at("2027-02-19T08:00"));
+    expect(await open()).toHaveLength(1);
+    expect(await usersOf(e, "reminder_open")).toEqual((await emailsOf(["trainer@dummy.test", "manager@dummy.test"])).sort());
+  });
+
+  it("alle Plätze besetzt: noch nicht entschieden; wird später einer zum Tausch angeboten, kommt „Offene Dienste“", async () => {
+    // /review PR 38 (Nico, 12.12.): ein voller Termin verbraucht die Erinnerung nicht mehr.
+    const e = await mkEvent("2027-02-26T18:00");
+    const [t] = await db.insert(s.helperTasks).values({ eventId: e, kind: "Kasse", slots: 1, createdBy: await userId("trainer@dummy.test") }).returning();
+    const helper = await userId("eltern2@dummy.test");
+    await db.insert(s.helperSignups).values({ taskId: t!.id, userId: helper });
+    const open = () => db.select().from(s.reminderRuns).where(and(eq(s.reminderRuns.eventId, e), eq(s.reminderRuns.kind, "reminder_open")));
+    await planner.sweep(at("2027-02-23T18:05"));
+    expect(await open()).toHaveLength(0);
+    expect(await rows(e, "reminder_open")).toHaveLength(0);
+    await db.update(s.helperSignups).set({ offeredAt: at("2027-02-24T10:00") }).where(eq(s.helperSignups.taskId, t!.id));
+    await planner.sweep(at("2027-02-24T10:05"));
+    expect(await open()).toHaveLength(1);
+    expect((await rows(e, "reminder_open"))[0]!.payload).toMatchObject({ open: [{ kind: "Kasse", open: 1 }] });
+  });
+
   it("Vorlauf 0 schaltet eine Art ab", async () => {
     await db.update(s.clubSettings).set({ reminderHelperHours: 0 }).where(eq(s.clubSettings.clubId, ids.clubId));
     const e = await mkEvent("2027-02-15T18:00");
@@ -241,6 +273,8 @@ describe("Änderungen an Diensten und Fahrten", () => {
     await send(p3, "put", `/helpers/${t.id}/signup?player=${(await player("David")).id}`).expect(200);
     await send(p3, "delete", `/helpers/${t.id}/signup`).expect(200);
     expect(await usersOf(eventId, "helper_reopened")).toEqual((await emailsOf(["trainer@dummy.test", "manager@dummy.test"])).sort());
+    // Die Mail "Platz wieder frei" ersetzt "Offene Dienste" für diese Startzeit (keine zweite Mail an den Trainerstab).
+    expect(await db.select().from(s.reminderRuns).where(and(eq(s.reminderRuns.eventId, eventId), eq(s.reminderRuns.kind, "reminder_open")))).toHaveLength(1);
     const self = await userId("eltern3@dummy.test");
     const mine = await db.select().from(s.notifications).where(and(eq(s.notifications.userId, self), sql`${s.notifications.payload}->>'eventId' = ${eventId}`));
     expect(mine).toHaveLength(0);

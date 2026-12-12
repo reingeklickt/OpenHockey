@@ -57,6 +57,13 @@
       "when": 1797036428136,
       "tag": "0007_m5_erinnerungen",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797079210418,
+      "tag": "0008_m5_dienste_schonfrist",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,8 @@
 ### Geändert
 - Mailtexte stehen als Tabelle je Art in `apps/api/src/mail-texts.ts`
 - Empfängerlisten führen die Spieler-IDs mit; zwei Geschwister mit gleichem Vornamen werden nicht mehr zu einem zusammengefasst
+- Mails zu einem Termin (Erinnerungen, Dienst- und Fahrthinweise, Terminmails) verlinken direkt die Terminseite im richtigen Verein statt der Startseite; die Fußzeile nennt den Bereich „Benachrichtigungen“; ohne Anmeldung bleibt der Verein über die Anmeldung hinweg erhalten (/qa M5, /review)
+- „Offene Dienste“ wird erst entschieden, wenn der Termin Dienste hat: auch kurzfristig angelegte Termine (weniger als 72 h vorher) bekommen die Erinnerung, sobald der Termin Dienste mit offenen Plätzen (oder Tauschangeboten) hat. Frisch angelegte Dienste haben 6 h Schonfrist; ein voller Termin verbraucht die Erinnerung nicht mehr, und nach der Mail „Platz wieder frei“ kommt keine zweite (/qa M5, /review)
 
 ### Neu (M4 „Vereinsbetrieb“)
 - Stammdaten in der Oberfläche: Saisons, Teams (archivieren, Trainerstab), Spieler anlegen, Teams zuordnen und austragen

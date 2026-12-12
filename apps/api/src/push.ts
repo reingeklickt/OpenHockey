@@ -69,6 +69,11 @@ export interface PushMessage { title: string; body: string; url: string; ttl: nu
 
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
+/** Klick-Ziel in Push und Mail: die Terminseite, außer bei Teamwechseln (der Termin gehört zum alten Team). */
+export function eventPath(kind: string, eventId?: string): string | null {
+  return eventId && kind !== "player_transferred" && kind !== "player_left" ? `/events/${encodeURIComponent(eventId)}` : null;
+}
+
 /**
  * Text für den Sperrbildschirm. Bewusst knapp: Art, Team, Zeit, Ort-Kurzform. Keine Kindernamen, keine Gesundheitsnähe
  * (strenger als die Mail). Das Klick-Ziel enthält den Verein, damit die App im richtigen Verein öffnet.
@@ -78,7 +83,8 @@ export function buildPush(kind: string, p: PushPayload, clubId: string): PushMes
   const what = `${TYPE_DE[p.type] ?? "Termin"} ${p.teamName}`;
   const place = p.location ? `, ${short(p.location, 40)}` : "";
   const club = `club=${encodeURIComponent(clubId)}`;
-  const url = p.eventId && kind !== "player_transferred" && kind !== "player_left" ? `/events/${encodeURIComponent(p.eventId)}?${club}` : `/me?${club}`;
+  const path = eventPath(kind, p.eventId);
+  const url = path ? `${path}?${club}` : `/me?${club}`;
   const topic = p.eventId && kind !== "player_transferred" ? pushTopic(p.eventId) : undefined;
   switch (kind) {
     case "event_created":
