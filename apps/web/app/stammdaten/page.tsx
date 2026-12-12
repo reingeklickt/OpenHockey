@@ -52,12 +52,14 @@ export default function Stammdaten() {
   const openTeams = teams.filter((t) => !t.archived);
   const shown = (players?.players ?? []).filter((p) => (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!onlySoon || p.ageLimitSoon || p.ageLimitReached));
   const soonCount = (players?.players ?? []).filter((p) => p.ageLimitSoon || p.ageLimitReached).length;
+  // Meldung beim Spieler nur, wenn seine Karte noch sichtbar ist (nach Einladung fällt er z. B. aus dem Filter "Nur: Altersgrenze").
+  const msgInCard = !!msgAt && shown.some((p) => p.id === msgAt);
 
   if (me && !me.canManagePlayers) return <Shell title="Stammdaten"><p role="alert">Nur für Admins und Kaderverantwortliche.</p></Shell>;
   return (
     <Shell title="Stammdaten">
-      {!msgAt && error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
-      {!msgAt && info && <p role="status">{info}</p>}
+      {!msgInCard && error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+      {!msgInCard && info && <p role="status">{info}</p>}
 
       <h2>Saison</h2>
       <label>Saison <select style={field} value={seasonId} onChange={(e) => setSeasonId(e.target.value)} aria-label="Saison wählen">
