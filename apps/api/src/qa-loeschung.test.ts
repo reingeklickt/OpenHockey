@@ -102,6 +102,19 @@ describe("Löschablauf (/qa)", () => {
     expect(outbox.filter((m) => m.to === "trainer@dummy.test" && /Helferdienst/.test(m.subject))).toHaveLength(1);
   });
 
+
+  it("ISSUE-004b: Team ohne Trainerstab – frei gewordener Helferdienst geht an die Admins", async () => {
+    const [helper] = await db.select().from(s.users).where(eq(s.users.email, "manager@dummy.test"));
+    const [trainer] = await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
+    const [team] = await db.insert(s.teams).values({ clubId: ids.clubId, seasonId: (await db.select().from(s.teams).where(eq(s.teams.id, ids.u11)))[0]!.seasonId, name: "Ohne Trainer", ageGroup: "U9" }).returning();
+    const [ev] = await db.insert(s.events).values({ teamId: team!.id, type: "game", startsAt: inHours(70), endsAt: inHours(72), location: "Halle" }).returning();
+    const [task] = await db.insert(s.helperTasks).values({ eventId: ev!.id, kind: "Kasse", slots: 1, createdBy: trainer!.id }).returning();
+    await db.insert(s.helperSignups).values({ taskId: task!.id, userId: helper!.id });
+    await worker.runOnce(); outbox.length = 0;
+    await send(await login("manager@dummy.test"), "post", "/me/delete", { password: "dummy-passwort" }).expect(201);
+    await worker.runOnce();
+    expect(outbox.find((m) => m.to === "admin@dummy.test" && /Helferdienst/.test(m.subject))?.text).toContain("Kasse");
+  });
   it("ISSUE-005: Admin kann einen Löschantrag ablehnen, ein neuer Antrag danach ist wieder neu", async () => {
     const emil = await player("Emil");
     const [link] = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.playerId, emil.id));
