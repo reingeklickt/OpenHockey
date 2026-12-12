@@ -1,0 +1,159 @@
+import { Logger } from "@nestjs/common";
+import { and, eq, inArray, isNotNull, isNull, gte, sql } from "drizzle-orm";
+import { isSendableNow, localDate, reminderDueAt } from "@openhockey/shared";
+import { enqueueUserNotices, eventRecipients, schema as s, staffOrAdminIds, type Db, type ReminderKind, type Tx } from "@openhockey/db";
+
+/** Takt des Planers. Genauigkeit von Minuten genügt; "genau einmal" sichert die Datenbank, nicht der Takt. */
+export const REMINDER_SWEEP_MS = 5 * 60_000;
+/** Höchstens so viele Termine je Art und Lauf, sortiert nach Beginn. Der Rest folgt im nächsten Lauf. */
+export const REMINDER_BATCH = 200;
+/** "Zusage fehlt" entfällt, wenn der Termin weniger als so lange vor der Fälligkeit angelegt wurde (die `event_created`-Mail ist frisch). */
+export const FRESH_EVENT_MS = 12 * 3600_000;
+/** Wesentliche Verschiebung (D4): anderer Kalendertag in Vereinszeit oder mindestens so viele Sekunden Unterschied. */
+export const SIGNIFICANT_SHIFT_S = 2 * 3600;
+
+const DEFAULT_HOURS: Record<ReminderKind, number> = { reminder_rsvp: 48, reminder_helper: 24, reminder_open: 72 };
+const HOURS_COLUMN = {
+  reminder_rsvp: s.clubSettings.reminderRsvpHours,
+  reminder_helper: s.clubSettings.reminderHelperHours,
+  reminder_open: s.clubSettings.reminderOpenHours,
+} as const;
+
+interface Candidate {
+  id: string; teamId: string; clubId: string; teamName: string; type: "training" | "game" | "tournament"; startsAt: Date; location: string;
+  createdAt: Date; timezone: string; hours: number;
+}
+
+/** "Wesentlich verschoben" gegenüber der Startzeit der letzten Erinnerung, in SQL, damit es unter derselben Zeilensperre gilt. */
+const significant = (oldStarts: any, newStarts: any, tz: any) => sql`(abs(extract(epoch from (${newStarts} - ${oldStarts}))) >= ${SIGNIFICANT_SHIFT_S}
+  or (${newStarts} at time zone ${tz})::date <> (${oldStarts} at time zone ${tz})::date)`;
+
+/**
+ * Planer für Erinnerungen (M5, Form A): sucht fällige Termine, entscheidet je Termin und Art genau einmal (Tabelle `reminder_runs`)
+ * und bestimmt die Empfänger erst jetzt, sodass Verschieben, Absagen, Zusagen und Kaderwechsel automatisch wirken.
+ */
+export class ReminderPlanner {
+  private readonly log = new Logger("Reminders");
+  private running = false;
+  constructor(private readonly db: Db, private readonly opts: { pushEnabled: boolean }) {}
+
+  async sweep(now = new Date()): Promise<{ queued: number; skipped: number; events: number }> {
+    if (this.running) return { queued: 0, skipped: 0, events: 0 };
+    this.running = true;
+    try {
+      const total = { queued: 0, skipped: 0, events: 0 };
+      for (const kind of ["reminder_rsvp", "reminder_helper", "reminder_open"] as const) {
+        for (const ev of await this.candidates(kind, now)) {
+          try {
+            const r = await this.handle(kind, ev, now);
+            if (r === "skipped") total.skipped++;
+            else if (typeof r === "number") { total.events++; total.queued += r; }
+          } catch (e) {
+            // Ein Termin mit Fehler hält die anderen nicht auf; die Transaktion ist zurückgerollt, der nächste Lauf versucht es erneut.
+            this.log.error(`Erinnerung ${kind} für Termin ${ev.id}: ${String(e)}`);
+          }
+        }
+      }
+      return total;
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /**
+   * Termine, für die die Art bald fällig sein kann: geplant, Beginn mehr als 2 h entfernt und höchstens Vorlauf + 24 h entfernt
+   * (die Ruhezeit schiebt höchstens um weniger als 24 h nach vorn), noch ohne Erinnerung für die aktuelle Startzeit.
+   */
+  private async candidates(kind: ReminderKind, now: Date): Promise<Candidate[]> {
+    const hours = sql<number>`coalesce(${HOURS_COLUMN[kind]}, ${DEFAULT_HOURS[kind]})`;
+    const rows = await this.db.select({
+      id: s.events.id, teamId: s.events.teamId, clubId: s.teams.clubId, teamName: s.teams.name, type: s.events.type, startsAt: s.events.startsAt,
+      location: s.events.location, createdAt: s.events.createdAt, timezone: s.clubs.timezone, hours,
+    }).from(s.events)
+      .innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+      .innerJoin(s.clubs, eq(s.clubs.id, s.teams.clubId))
+      .leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.clubs.id))
+      .where(and(
+        eq(s.events.status, "planned"),
+        sql`${s.events.startsAt} > ${new Date(now.getTime() + 2 * 3600_000)}`,
+        sql`${hours} > 0`,
+        sql`${s.events.startsAt} <= ${now}::timestamptz + make_interval(hours => ${hours} + 24)`,
+        sql`not exists (select 1 from ${s.reminderRuns} r where r.event_id = ${s.events.id} and r.kind = ${kind}
+          and not ${significant(sql`r.starts_at`, s.events.startsAt, s.clubs.timezone)})`,
+      ))
+      .orderBy(s.events.startsAt).limit(REMINDER_BATCH);
+    return rows.map((r) => ({ ...r, hours: Number(r.hours) }));
+  }
+
+  /** Eine Entscheidung je Termin und Art, in einer Transaktion. Rückgabe: Zahl der Outbox-Zeilen, "skipped" oder "not-due". */
+  private async handle(kind: ReminderKind, ev: Candidate, now: Date): Promise<number | "skipped" | "not-due"> {
+    const due = reminderDueAt(ev.startsAt, ev.hours, ev.timezone);
+    if (!due || due > now) return "not-due";
+    // Nachholen nur tagsüber (08:00 bis 21:00) und nie näher als 2 h vor Beginn; sonst wartet der Termin auf den nächsten Lauf.
+    if (!isSendableNow(now, ev.startsAt, ev.timezone)) return "not-due";
+    const skip = kind === "reminder_rsvp" && ev.createdAt.getTime() > due.getTime() - FRESH_EVENT_MS;
+    return this.db.transaction(async (tx) => {
+      const won = await tx.execute(sql`
+        insert into ${s.reminderRuns} (event_id, kind, starts_at, sent_at, skipped)
+        values (${ev.id}, ${kind}, ${ev.startsAt}, ${now}, ${skip})
+        on conflict (event_id, kind) do update set starts_at = excluded.starts_at, sent_at = excluded.sent_at, skipped = excluded.skipped
+        where ${significant(sql`${s.reminderRuns}.starts_at`, sql`excluded.starts_at`, ev.timezone)}
+        returning event_id`);
+      if (won.rows.length === 0) return "not-due" as const; // andere Instanz war schneller oder keine wesentliche Verschiebung
+      if (skip) return "skipped" as const;
+      const base = { eventId: ev.id, teamName: ev.teamName, type: ev.type, startsAt: ev.startsAt.toISOString(), location: ev.location, timezone: ev.timezone };
+      const items = kind === "reminder_rsvp" ? await this.rsvpItems(tx, ev, now, base)
+        : kind === "reminder_helper" ? await this.helperItems(tx, ev, base)
+          : await this.openItems(tx, ev, base);
+      return enqueueUserNotices(tx, ev.clubId, kind, items, { pushEnabled: this.opts.pushEnabled });
+    });
+  }
+
+  /** "Zusage fehlt": gleiche Empfänger wie Terminmails, nur Kinder ohne Antwort und ohne Ausfallmeldung, die den Termin abdeckt. */
+  private async rsvpItems(tx: Tx, ev: Candidate, now: Date, base: Record<string, unknown>) {
+    const recipients = await eventRecipients(tx, ev.teamId, ev.clubId, ev.startsAt, now);
+    if (recipients.length === 0) return [];
+    const all = [...new Set(recipients.flatMap((r) => r.playerIds))];
+    const answered = new Set((await tx.select({ id: s.rsvps.playerId }).from(s.rsvps)
+      .where(and(eq(s.rsvps.eventId, ev.id), inArray(s.rsvps.playerId, all)))).map((r) => r.id));
+    // Ausfallmeldung "nicht verfügbar bis ca. Datum": deckt den Termin ab, wenn sein Kalendertag (Vereinszeit) nicht danach liegt.
+    const absent = new Set((await tx.select({ id: s.availabilityNotices.playerId }).from(s.availabilityNotices)
+      .where(and(inArray(s.availabilityNotices.playerId, all), isNull(s.availabilityNotices.clearedAt),
+        gte(s.availabilityNotices.untilDate, localDate(ev.startsAt, ev.timezone))))).map((r) => r.id));
+    return recipients.flatMap((r) => {
+      const open = r.playerIds.map((id, i) => ({ id, name: r.children[i]! })).filter((k) => !answered.has(k.id) && !absent.has(k.id));
+      return open.length ? [{ userId: r.userId, payload: { ...base, children: open.map((k) => k.name) } }] : [];
+    });
+  }
+
+  /** "Dein Dienst": alle Eingetragenen, auch mit offenem Tauschangebot (bis zur Übernahme zuständig), je Konto eine Nachricht. */
+  private async helperItems(tx: Tx, ev: Candidate, base: Record<string, unknown>) {
+    const rows = await tx.select({ userId: s.helperSignups.userId, kind: s.helperTasks.kind, offeredAt: s.helperSignups.offeredAt })
+      .from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId))
+      .where(eq(s.helperTasks.eventId, ev.id)).orderBy(s.helperTasks.kind);
+    const byUser = new Map<string, { kinds: string[]; offered: boolean }>();
+    for (const r of rows) {
+      const u = byUser.get(r.userId) ?? { kinds: [], offered: false };
+      u.kinds.push(r.kind);
+      u.offered ||= r.offeredAt !== null;
+      byUser.set(r.userId, u);
+    }
+    return [...byUser].map(([userId, u]) => ({ userId, payload: { ...base, taskKinds: u.kinds, offered: u.offered } }));
+  }
+
+  /** "Offene Dienste": freie Plätze und noch nicht übernommene Tauschangebote, an den Trainerstab (sonst Admins). */
+  private async openItems(tx: Tx, ev: Candidate, base: Record<string, unknown>) {
+    const tasks = await tx.select({ id: s.helperTasks.id, kind: s.helperTasks.kind, slots: s.helperTasks.slots }).from(s.helperTasks)
+      .where(eq(s.helperTasks.eventId, ev.id)).orderBy(s.helperTasks.kind);
+    if (tasks.length === 0) return [];
+    const signups = await tx.select({ taskId: s.helperSignups.taskId, offered: isNotNull(s.helperSignups.offeredAt) }).from(s.helperSignups)
+      .where(inArray(s.helperSignups.taskId, tasks.map((t) => t.id)));
+    const open = tasks.map((t) => {
+      const mine = signups.filter((x) => x.taskId === t.id);
+      return { kind: t.kind, open: Math.max(0, t.slots - mine.length) + mine.filter((x) => x.offered).length };
+    }).filter((o) => o.open > 0);
+    if (open.length === 0) return [];
+    const to = await staffOrAdminIds(tx, ev.teamId, ev.clubId);
+    return to.map((userId) => ({ userId, payload: { ...base, open } }));
+  }
+}

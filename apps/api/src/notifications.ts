@@ -2,11 +2,13 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nest
 import { randomBytes, createHash } from "node:crypto";
 import { and, eq, gt, inArray, lt, lte } from "drizzle-orm";
 import { formatLocal } from "@openhockey/shared";
-import { decryptSecret, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
+import { decryptSecret, isReminderKind, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
 import type { Mail, SendMail } from "./mailer";
+import { renderMail, type MailPayload } from "./mail-texts";
 import { buildPush, type SendPush } from "./push";
+import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
 
 const MAX_ATTEMPTS = 5;
@@ -21,49 +23,15 @@ export const OUTBOX_RETENTION_MS = 30 * 24 * 3600_000;
 const PURGE_EVERY_MS = 3600_000;
 const PURGE_BATCH = 1000;
 const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
-const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
+type Payload = MailPayload;
+/** Arten, deren Text die Kinder selbst nennt: dort keine zusätzliche Zeile "Für: ...". */
+const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed"]);
 
-interface Payload {
-  eventId?: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; note?: string | null;
-  timezone: string; count?: number; fromTeamName?: string; toTeamName?: string; effectiveAt?: string; freed?: { rsvps: number; helpers: number; rides: number }; changes?: string[]; oldStartsAt?: string; oldLocation?: string; children?: string[];
-}
-
-/** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. */
+/** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. Texte je Art in `mail-texts.ts`. */
 export function buildMail(kind: string, p: Payload, to: { name: string; email: string }, webUrl: string): Mail {
-  const fmt = (iso: string) => formatLocal(new Date(iso), p.timezone);
-  const what = `${TYPE_DE[p.type] ?? "Termin"} ${p.teamName}`;
-  const who = p.children?.length ? `Für: ${p.children.join(", ")}\n` : "";
+  const who = p.children?.length && !NAMES_IN_BODY.has(kind) ? `Für: ${p.children.join(", ")}\n` : "";
   const footer = `\nZusagen und Details: ${webUrl}/\nDiese Mails kannst du in der App unter Einstellungen abbestellen.`;
-  const extra = p.note ? `\nHinweis: ${p.note}` : "";
-  let subject: string, body: string;
-  if (kind === "event_created") {
-    subject = p.count && p.count > 1 ? `Neue Termine: ${what}` : `Neuer Termin: ${what}, ${fmt(p.startsAt)}`;
-    body = p.count && p.count > 1
-      ? `${p.count} neue Termine, wöchentlich ab ${fmt(p.startsAt)}.\nOrt: ${p.location}${extra}`
-      : `${what}\nWann: ${fmt(p.startsAt)}\nOrt: ${p.location}${extra}`;
-  } else if (kind === "event_updated") {
-    subject = `Geändert: ${what}, ${fmt(p.startsAt)}`;
-    const lines = [`${what} wurde geändert.`, `Wann: ${fmt(p.startsAt)}${p.changes?.includes("time") && p.oldStartsAt ? ` (vorher ${fmt(p.oldStartsAt)})` : ""}`,
-      `Ort: ${p.location}${p.changes?.includes("location") && p.oldLocation ? ` (vorher ${p.oldLocation})` : ""}`];
-    body = lines.join("\n") + extra;
-  } else if (kind === "player_left") {
-    const kid = p.children?.[0] ?? "Dein Kind";
-    subject = `${kid} ist nicht mehr im Team ${p.teamName}`;
-    const f = p.freed;
-    const reset = f && (f.rsvps || f.helpers || f.rides)
-      ? `\nFür künftige Termine wurden ${f.rsvps} Zusagen, ${f.helpers} Helferdienste und ${f.rides} Mitfahrten zurückgesetzt.` : "";
-    body = `${kid} ist ab ${fmt(p.effectiveAt ?? p.startsAt)} nicht mehr im Team ${p.teamName}.${reset}`;
-  } else if (kind === "player_transferred") {
-    const kid = p.children?.[0] ?? "Dein Kind";
-    subject = `Teamwechsel: ${kid} wechselt zu ${p.toTeamName}`;
-    const f = p.freed;
-    const reset = f && (f.rsvps || f.helpers || f.rides)
-      ? `\nFür künftige Termine von ${p.fromTeamName} wurden ${f.rsvps} Zusagen, ${f.helpers} Helferdienste und ${f.rides} Mitfahrten zurückgesetzt.` : "";
-    body = `${kid} wechselt von ${p.fromTeamName} zu ${p.toTeamName}, ab ${fmt(p.effectiveAt ?? p.startsAt)}.${reset}\nBitte für die Termine des neuen Teams neu zu- oder absagen.`;
-  } else {
-    subject = `Abgesagt: ${what}, ${fmt(p.startsAt)}`;
-    body = `${what} am ${fmt(p.startsAt)} (${p.location}) wurde abgesagt.${extra}`;
-  }
+  const { subject, body } = renderMail(kind, p, webUrl);
   return { to: to.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${to.name},\n\n${who}${body}\n${footer}` };
 }
 
@@ -76,6 +44,9 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
 export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private purgeTimer?: NodeJS.Timeout;
+  private reminderTimer?: NodeJS.Timeout;
+  /** M5: Erinnerungen. Läuft im selben Prozess, Sicherheit gegen Doppelversand kommt aus `reminder_runs`. */
+  readonly reminders: ReminderPlanner;
   private readonly busy = { email: false, push: false };
   private pushPausedUntil = 0;
   /** Je Push-Lauf: Erfolge und Abos mit 401/403. Der Lauf läuft nie parallel (busy-Sperre). */
@@ -89,7 +60,9 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
     @Inject(MAILER) private readonly send: SendMail, @Inject(PUSH_SENDER) private readonly sendPush: SendPush,
     @Inject(AUTH) private readonly auth?: Auth,
-  ) {}
+  ) {
+    this.reminders = new ReminderPlanner(db, { pushEnabled: pushEnabled(cfg) });
+  }
 
   onModuleInit() {
     if (this.cfg.NODE_ENV === "test") return; // Tests rufen runOnce() selbst auf
@@ -97,8 +70,12 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     const purge = () => this.purgeOld().catch((e) => this.log.error(String(e)));
     purge();
     this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);
+    // Fehler im Planer halten den Versand nicht auf: eigener Takt, nächster Versuch im nächsten Lauf.
+    this.reminderTimer = setInterval(() => this.reminders.sweep().catch((e) => this.log.error(`Erinnerungen: ${String(e)}`)), REMINDER_SWEEP_MS);
   }
-  onModuleDestroy() { if (this.timer) clearInterval(this.timer); if (this.purgeTimer) clearInterval(this.purgeTimer); }
+  onModuleDestroy() {
+    for (const t of [this.timer, this.purgeTimer, this.reminderTimer]) if (t) clearInterval(t);
+  }
 
   /** Löscht alte `sent`/`failed`-Zeilen in Blöcken (keine lange Sperre). `pending` bleibt immer. */
   async purgeOld(now = new Date()): Promise<number> {
@@ -205,7 +182,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         if (SYSTEM_MAIL_KINDS.has(n.kind)) {
           const m = await this.systemMail(n, user);
           if (m) await this.send(m);
-        } else if (user.notifyEmail) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
+        } else if (user.notifyEmail && (!isReminderKind(n.kind) || user.notifyReminders)) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL));
         await this.markSent(n.id);
         sent++;
       } catch (e) { await this.markError(n, e); failed++; }
@@ -260,7 +237,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId));
     if (!user) throw new Error("Empfänger existiert nicht mehr");
     // Zum Sendezeitpunkt abgeschaltet oder alle Geräte weg: wie bei der Mail erledigt, nichts senden.
-    const subs = user.notifyPush ? await this.db.select().from(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, user.id)) : [];
+    const subs = user.notifyPush && (!isReminderKind(n.kind) || user.notifyReminders) ? await this.db.select().from(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, user.id)) : [];
     if (subs.length === 0) { await this.markSent(n.id); return "sent"; }
     const msg = buildPush(n.kind, n.payload as any, n.clubId);
     const body = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url });

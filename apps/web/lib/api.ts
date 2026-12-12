@@ -70,7 +70,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
 }
 
 export interface Me {
-  user: { id: string; name: string; email: string; notifyEmail: boolean; notifyPush: boolean };
+  user: { id: string; name: string; email: string; notifyEmail: boolean; notifyPush: boolean; notifyReminders: boolean };
   club: { id: string; name: string; timezone: string } | null;
   clubs: { id: string; name: string }[];
   activeClubId: string | null;

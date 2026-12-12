@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { createDb } from "@openhockey/db";
 import { createAuth } from "./auth";
-import { HealthController, MeController } from "./app.controller";
+import { ClubRemindersController, HealthController, MeController } from "./app.controller";
 import { AuthGuard } from "./auth.guard";
 import { loadConfig, type Config } from "./config";
 import { AdminController, InvitationsController } from "./admin.controller";
@@ -36,7 +36,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, EventsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController],
+    controllers: [HealthController, MeController, ClubRemindersController, EventsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

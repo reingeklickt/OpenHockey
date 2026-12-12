@@ -29,22 +29,30 @@ export async function playerTeamIdsAt(q: Q, playerId: string, at: Date): Promise
   return rows.map((r) => r.teamId);
 }
 
-/** `notifyEmail`/`notifyPush` sind die persönlichen Schalter; je Kanal entsteht nur dann eine Outbox-Zeile. */
-export interface Recipient { userId: string; children: string[]; notifyEmail: boolean; notifyPush: boolean }
+/**
+ * `notifyEmail`/`notifyPush`/`notifyReminders` sind die persönlichen Schalter; je Kanal entsteht nur dann eine Outbox-Zeile.
+ * `playerIds` und `children` gehören paarweise zusammen (gleiche Reihenfolge): Filter laufen über die ID, Texte nutzen den Vornamen.
+ */
+export interface Recipient { userId: string; children: string[]; playerIds: string[]; notifyEmail: boolean; notifyPush: boolean; notifyReminders: boolean }
 
 /**
  * Wer über Terminänderungen im Team informiert wird: Eltern (aktive Verknüpfung, darf Plan sehen,
  * unter der Altersgrenze oder mit Opt-in) und Spieler mit eigenem Login. Beide Schalter (`notify_email`, `notify_push`) werden mitgeliefert, die Auswahl trifft `enqueueEventNotifications`.
  * Gleiche Regeln wie `visibleTeamIds()`; Trainer bekommen keine Mail zu Terminen ihres eigenen Teams.
+ * Kinder werden je Konto über die Spieler-ID entdoppelt, nicht über den Vornamen (zwei Geschwister können gleich heißen).
  */
 export async function eventRecipients(q: Q, teamId: string, clubId: string, at: Date, now = new Date(), exceptUserId?: string): Promise<Recipient[]> {
   const [settings] = await q.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
   const limit = settings?.parentProxyAgeLimit ?? 16;
   const players = await teamPlayersAt(q, teamId, at);
   if (players.length === 0) return [];
-  const byUser = new Map<string, string[]>();
-  const add = (u: string, name: string) => byUser.set(u, [...(byUser.get(u) ?? []), name]);
-  for (const p of players) if (p.userId) add(p.userId, p.firstName);
+  const byUser = new Map<string, Map<string, string>>();
+  const add = (u: string, p: { id: string; firstName: string }) => {
+    const kids = byUser.get(u) ?? new Map<string, string>();
+    kids.set(p.id, p.firstName);
+    byUser.set(u, kids);
+  };
+  for (const p of players) if (p.userId) add(p.userId, p);
   const links = await q.select().from(s.parentPlayerLinks).where(and(
     inArray(s.parentPlayerLinks.playerId, players.map((p) => p.id)),
     eq(s.parentPlayerLinks.canViewSchedule, true),
@@ -53,12 +61,16 @@ export async function eventRecipients(q: Q, teamId: string, clubId: string, at: 
   ));
   for (const l of links) {
     const p = players.find((x) => x.id === l.playerId)!;
-    if (ageOn(new Date(p.birthDate), now) < limit || l.playerOptIn) add(l.parentUserId, p.firstName);
+    if (ageOn(new Date(p.birthDate), now) < limit || l.playerOptIn) add(l.parentUserId, p);
   }
   const ids = [...byUser.keys()].filter((u) => u !== exceptUserId);
   if (ids.length === 0) return [];
-  const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush }).from(s.users).where(inArray(s.users.id, ids));
-  return users.map((u) => ({ userId: u.id, children: [...new Set(byUser.get(u.id)!)], notifyEmail: u.notifyEmail, notifyPush: u.notifyPush }));
+  const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders })
+    .from(s.users).where(inArray(s.users.id, ids));
+  return users.map((u) => {
+    const kids = [...byUser.get(u.id)!.entries()];
+    return { userId: u.id, playerIds: kids.map(([id]) => id), children: kids.map(([, name]) => name), notifyEmail: u.notifyEmail, notifyPush: u.notifyPush, notifyReminders: u.notifyReminders };
+  });
 }
 
 /**
@@ -99,8 +111,9 @@ export async function playerRecipients(q: Q, playerId: string, clubId: string, n
   ));
   for (const l of links) if (ageOn(new Date(p.birthDate), now) < limit || l.playerOptIn) ids.add(l.parentUserId);
   if (ids.size === 0) return [];
-  const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush }).from(s.users).where(inArray(s.users.id, [...ids]));
-  return users.map((u) => ({ userId: u.id, children: [p.firstName], notifyEmail: u.notifyEmail, notifyPush: u.notifyPush }));
+  const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders })
+    .from(s.users).where(inArray(s.users.id, [...ids]));
+  return users.map((u) => ({ userId: u.id, playerIds: [p.id], children: [p.firstName], notifyEmail: u.notifyEmail, notifyPush: u.notifyPush, notifyReminders: u.notifyReminders }));
 }
 
 export interface Freed { rsvps: number; helpers: number; rides: number }
@@ -164,4 +177,55 @@ export async function enqueueSystemMail(q: Q, clubId: string, userIds: string[],
 /** Aktive Admins eines Vereins (für Hinweise wie Löschanträge). */
 export async function clubAdminIds(q: Q, clubId: string): Promise<string[]> {
   return (await q.select({ id: s.clubRoles.userId }).from(s.clubRoles).where(and(eq(s.clubRoles.clubId, clubId), eq(s.clubRoles.role, "admin")))).map((r) => r.id);
+}
+
+/** Trainerstab des Teams; ohne Trainerstab die Admins des Vereins (wie `helper_freed`), damit nichts unbemerkt offen bleibt. */
+export async function staffOrAdminIds(q: Q, teamId: string, clubId: string, exceptUserId?: string): Promise<string[]> {
+  const staff = [...new Set((await q.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, teamId)))
+    .map((x) => x.id))].filter((id) => id !== exceptUserId);
+  if (staff.length) return staff;
+  return [...new Set(await clubAdminIds(q, clubId))].filter((id) => id !== exceptUserId);
+}
+
+/** M5: Erinnerungen vor Terminen und Diensten. Folgen `notify_reminders` und danach `notify_email`/`notify_push`. */
+export type ReminderKind = "reminder_rsvp" | "reminder_helper" | "reminder_open";
+export const REMINDER_KINDS: readonly ReminderKind[] = ["reminder_rsvp", "reminder_helper", "reminder_open"];
+/**
+ * M5: Hinweise bei persönlicher Betroffenheit (Dienst, Fahrt). Keine Systemmails: sie folgen `notify_email`/`notify_push`
+ * (wer Mails abbestellt hat, bekommt keine). Erinnerungen zusätzlich `notify_reminders`.
+ */
+export type UserNoticeKind = ReminderKind
+  | "helper_removed" | "helper_task_deleted" | "helper_reopened" | "helper_taken" | "helper_takeover"
+  | "carpool_deleted" | "carpool_rider_removed";
+export const isReminderKind = (kind: string): kind is ReminderKind => (REMINDER_KINDS as readonly string[]).includes(kind);
+
+/**
+ * Reiht Hinweise ein: je Eintrag und Kanal eine Zeile, nach den Schaltern des Kontos (Erinnerungen zusätzlich nach `notify_reminders`).
+ * Push nur mit `pushEnabled` und mindestens einem Abo. Läuft in der Transaktion des Aufrufers.
+ */
+export async function enqueueUserNotices(
+  q: Q, clubId: string, kind: UserNoticeKind, items: { userId: string; payload: Record<string, unknown> }[], opts: { pushEnabled?: boolean } = {},
+): Promise<number> {
+  if (items.length === 0) return 0;
+  const ids = [...new Set(items.map((i) => i.userId))];
+  const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders })
+    .from(s.users).where(inArray(s.users.id, ids));
+  const flags = new Map(users.map((u) => [u.id, u]));
+  const reminder = isReminderKind(kind);
+  let withSub = new Set<string>();
+  const pushCandidates = opts.pushEnabled ? users.filter((u) => u.notifyPush && (!reminder || u.notifyReminders)).map((u) => u.id) : [];
+  if (pushCandidates.length > 0) {
+    const rows = await q.selectDistinct({ userId: s.pushSubscriptions.userId }).from(s.pushSubscriptions).where(inArray(s.pushSubscriptions.userId, pushCandidates));
+    withSub = new Set(rows.map((r) => r.userId));
+  }
+  const rows = items.flatMap((i) => {
+    const u = flags.get(i.userId);
+    if (!u || (reminder && !u.notifyReminders)) return [];
+    return [
+      ...(u.notifyEmail ? [{ clubId, userId: i.userId, kind, channel: "email", payload: i.payload }] : []),
+      ...(withSub.has(i.userId) ? [{ clubId, userId: i.userId, kind, channel: "push", payload: i.payload }] : []),
+    ];
+  });
+  if (rows.length > 0) await q.insert(s.notifications).values(rows);
+  return rows.length;
 }

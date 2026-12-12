@@ -59,12 +59,12 @@ Umsetzung als reine Funktionen in `packages/shared`, mit Tests gegen den Dummy-V
 - `GET /players/:id/events?from&to` (Team-Wechsel für Eltern: ein Kind auswählen, Kalender zeigt dessen Teams)
 - `GET/POST /teams/:id/events`, `PATCH /events/:id`
 - `PUT /events/:id/rsvp?player=:id`
-- `GET/POST /events/:id/helper-tasks`, `POST /helper-tasks/:id/signup`, `POST /helper-tasks/:id/swap`
+- `GET/POST /events/:id/helpers`, `PUT/DELETE /helpers/:taskId/signup`, Tausch (M5): `POST/DELETE /helpers/:taskId/offer`, `POST /helpers/:taskId/take?from=&player=`
 - `GET/POST /events/:id/carpools`
 - `POST /transfer-requests`, `POST /transfer-requests/:id/decide` (nur Kaderverantwortlicher)
 - `POST /seasons/:id/rollover` (Kader übernehmen, aufrücken)
 - `POST /players/:id/availability-notice`
-- `GET /notifications`, `POST /push-subscriptions`
+- `GET /notifications`, `POST /push-subscriptions`, `GET/PUT /club/reminders` (Vorlaufzeiten der Erinnerungen, M5)
 - `GET /players/:id/export`, `DELETE /players/:id` (DSGVO)
 
 ## 5. Roadmap

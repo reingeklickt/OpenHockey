@@ -5,11 +5,12 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { can, carpoolSchema, visiblePlayerIds, type ActorContext, type Resource } from "@openhockey/shared";
-import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
+import { enqueueUserNotices, playerRecipients, playerTeamIdsAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { loadEventFor } from "./event-access";
+import { pushEnabled, type Config } from "./config";
+import { clubTimezone, loadEventFor, noticeBase, noticeWorthy } from "./event-access";
 import { invalidInput, isUuid, parse, requireActor, uuidPipe } from "./http";
-import { DB } from "./tokens";
+import { CONFIG, DB } from "./tokens";
 
 /**
  * Fahrgemeinschaften pro Termin. Sichtbar für alle, die den Termin sehen: Fahrer, Abfahrtsort, Zeit, freie Plätze.
@@ -19,7 +20,21 @@ import { DB } from "./tokens";
 @Controller()
 @UseGuards(AuthGuard)
 export class CarpoolsController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
+
+  /**
+   * M5: Eltern (und Spieler mit Login) der betroffenen Kinder, je Konto mit den Vornamen seiner Kinder. Ohne die handelnde Person:
+   * wer selbst austrägt, weiß Bescheid. Gleiche Empfängerregeln wie bei Terminmails (`playerRecipients`).
+   */
+  private async riderNotices(tx: Tx, clubId: string, riders: { playerId: string }[], exceptUserId: string, now: Date, base: Record<string, unknown>) {
+    const byUser = new Map<string, string[]>();
+    for (const r of riders) {
+      const rec = await playerRecipients(tx, r.playerId, clubId, now);
+      if (rec.some((x) => x.userId === exceptUserId)) continue; // die Familie selbst hat gehandelt
+      for (const x of rec) byUser.set(x.userId, [...(byUser.get(x.userId) ?? []), ...x.children]);
+    }
+    return [...byUser].map(([userId, children]) => ({ userId, payload: { ...base, children } }));
+  }
 
   private eventRes(event: { startsAt: Date }, team: { clubId: string; id: string }): Resource {
     return { type: "event", clubId: team.clubId, teamId: team.id, startsAt: event.startsAt };
@@ -93,7 +108,16 @@ export class CarpoolsController {
       const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(s.carpoolRiders).where(eq(s.carpoolRiders.carpoolId, id));
       // Fahrer löscht keine Fahrt mit Mitfahrern: die Eltern wüssten nichts von der Absage. Trainerstab darf.
       if (n!.n > 0 && !staff) throw new ConflictException("Es sind noch Kinder eingetragen. Bitte zuerst austragen lassen oder den Trainerstab fragen.");
+      const riders = await tx.select({ playerId: s.carpoolRiders.playerId }).from(s.carpoolRiders).where(eq(s.carpoolRiders.carpoolId, id));
       await tx.delete(s.carpools).where(eq(s.carpools.id, id));
+      if (!noticeWorthy(event, now)) return;
+      // M5: Die Eltern der Mitfahrer und die fahrende Person (wenn der Trainerstab löscht) erfahren es.
+      const base = { ...noticeBase(event, team, await clubTimezone(tx, team.clubId)), departurePlace: pool.departurePlace, departsAt: pool.departsAt.toISOString() };
+      const push = { pushEnabled: pushEnabled(this.cfg) };
+      // Fährt das eigene Kind mit, bekommt die fahrende Person trotzdem nur eine Nachricht (die als Fahrer).
+      const items = (await this.riderNotices(tx, team.clubId, riders, a.userId, now, base)).filter((i) => i.userId !== pool.driverUserId);
+      if (pool.driverUserId !== a.userId) items.push({ userId: pool.driverUserId, payload: { ...base, forDriver: true } as any });
+      await enqueueUserNotices(tx, team.clubId, "carpool_deleted", items, push);
     });
     return { deleted: true };
   }
@@ -137,7 +161,12 @@ export class CarpoolsController {
     // Austragen: wer für das Kind zusagen darf, der Fahrer der Fahrt oder der Trainerstab.
     if (!can(a, "carpool:join", res, now) && pool.driverUserId !== a.userId) throw new ForbiddenException();
     await writeWithAudit(this.db, a, "carpool:join", { carpoolId: id, eventId: event.id, playerId, op: "leave" }, async (tx) => {
-      await tx.delete(s.carpoolRiders).where(and(eq(s.carpoolRiders.carpoolId, id), eq(s.carpoolRiders.playerId, playerId)));
+      const gone = await tx.delete(s.carpoolRiders).where(and(eq(s.carpoolRiders.carpoolId, id), eq(s.carpoolRiders.playerId, playerId))).returning();
+      if (gone.length === 0 || !noticeWorthy(event, now)) return;
+      // M5: Fahrer oder Trainerstab trägt ein Kind aus: die Familie erfährt es (trägt sie selbst aus, nicht).
+      const base = { ...noticeBase(event, team, await clubTimezone(tx, team.clubId)), departurePlace: pool.departurePlace, departsAt: pool.departsAt.toISOString() };
+      await enqueueUserNotices(tx, team.clubId, "carpool_rider_removed", await this.riderNotices(tx, team.clubId, [{ playerId }], a.userId, now, base),
+        { pushEnabled: pushEnabled(this.cfg) });
     });
     return { carpoolId: id, playerId, joined: false };
   }

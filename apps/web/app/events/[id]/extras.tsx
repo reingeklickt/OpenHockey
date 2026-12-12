@@ -8,10 +8,13 @@ interface Kid { playerId: string; firstName: string }
 
 interface HelperList {
   canManage: boolean; canSignup: boolean;
-  tasks: { id: string; kind: string; slots: number; note: string | null; taken: number; open: number; signedUp: boolean; helpers: { userId: string; name: string }[] }[];
+  tasks: {
+    id: string; kind: string; slots: number; note: string | null; taken: number; open: number; signedUp: boolean;
+    offeredByMe: boolean; offered: number; helpers: { userId: string; name: string; offered: boolean }[];
+  }[];
 }
 
-/** Helferdienste: Eintragen für ein eigenes Kind, Trainerstab legt Dienste an. */
+/** Helferdienste: Eintragen für ein eigenes Kind, Trainerstab legt Dienste an. Tausch: abgeben ("sucht Ersatz") und übernehmen. */
 export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: Kid[]; cancelled: boolean }) {
   const [data, setData] = useState<HelperList | null | "none">(null);
   const [error, setError] = useState("");
@@ -36,12 +39,23 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
       {data.tasks.map((t) => (
         <div key={t.id} style={card}>
           <b>{t.kind}</b> · {t.taken} von {t.slots} Plätzen belegt{t.note && <div style={{ fontSize: 14 }}>{t.note}</div>}
-          {t.helpers.length > 0 && <div style={{ fontSize: 14 }}>{t.helpers.map((h) => h.name).join(", ")}</div>}
+          {t.helpers.length > 0 && <div style={{ fontSize: 14 }}>{t.helpers.map((h) => h.offered ? `${h.name} (sucht Ersatz)` : h.name).join(", ")}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
             {data.canSignup && !cancelled && (t.signedUp
-              ? <button style={btn} onClick={() => act(() => api(`/helpers/${t.id}/signup`, { method: "DELETE" }))}>Austragen</button>
-              : <button style={btn} disabled={t.open === 0} onClick={() => act(() => api(`/helpers/${t.id}/signup${kid ? `?player=${kid}` : ""}`, { method: "PUT" }))}>
-                {t.open === 0 ? "Voll" : "Eintragen"}</button>)}
+              ? <>
+                <button style={btn} onClick={() => act(() => api(`/helpers/${t.id}/signup`, { method: "DELETE" }))}>Austragen</button>
+                {t.offeredByMe
+                  ? <button style={btn} onClick={() => act(() => api(`/helpers/${t.id}/offer`, { method: "DELETE" }))}>Angebot zurücknehmen</button>
+                  : <button style={btn} title="Du bleibst eingeteilt, bis jemand übernimmt" onClick={() => act(() => api(`/helpers/${t.id}/offer`, { method: "POST" }))}>Abgeben</button>}
+              </>
+              : <>
+                <button style={btn} disabled={t.open === 0} onClick={() => act(() => api(`/helpers/${t.id}/signup${kid ? `?player=${kid}` : ""}`, { method: "PUT" }))}>
+                  {t.open === 0 ? "Voll" : "Eintragen"}</button>
+                {t.helpers.filter((h) => h.offered).map((h) => (
+                  <button key={h.userId} style={btn} onClick={() => act(() => api(`/helpers/${t.id}/take?from=${encodeURIComponent(h.userId)}${kid ? `&player=${kid}` : ""}`, { method: "POST" }))}>
+                    Übernehmen von {h.name}</button>
+                ))}
+              </>)}
             {data.canManage && <button style={btn} onClick={() => confirm("Dienst löschen?") && act(() => api(`/helpers/${t.id}`, { method: "DELETE" }))}>Löschen</button>}
           </div>
         </div>
