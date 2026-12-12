@@ -59,6 +59,10 @@ Admins und Kaderverantwortliche pflegen Saisons, Teams und Spieler unter **Stamm
 
 Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine fehlende Zu- oder Absage (Standard 48 Stunden vorher), Eingetragene an ihren Helferdienst (24 Stunden) und den Trainerstab an offene Dienste (72 Stunden; ohne Trainerstab die Admins). Admins ändern die Vorlaufzeiten unter **Verwaltung** (0 = aus). Erinnerungen gehen nur zwischen 8 und 21 Uhr Vereinszeit raus, nie später als 2 Stunden vor Beginn, und je Termin nur einmal (erneut nur, wenn der Termin auf einen anderen Tag oder um mindestens 2 Stunden verschoben wird). Jede Person kann sie unter Benachrichtigungen abschalten. Wer einen Dienst nicht schafft, kann ihn **abgeben**; andere Eltern **übernehmen** ihn mit einem Klick. Wird ein Dienst oder eine Fahrgemeinschaft gestrichen oder trägt jemand anderes eine Person oder ein Kind aus, bekommen die Betroffenen eine Nachricht.
 
+### Kalender-Abo (M6)
+
+Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder Outlook erzeugen. Der Kalender zeigt die Termine ihrer Teams (30 Tage zurück bis 12 Monate voraus) mit Ort, Notiz und Link zur Terminseite, ohne Kindernamen oder Zusagen. Die Rechte prüft die API bei jedem Abruf neu. Das Abo ist **standardmäßig aus**: Admins schalten es unter **Verwaltung** frei, sinnvollerweise erst nach der Datenschutzprüfung des Vereins. Abschalten stoppt alle Abrufe sofort, die Links bleiben bestehen. Links ohne Abruf seit 180 Tagen werden gelöscht.
+
 ## Lokal ausprobieren mit Docker Compose
 ```bash
 cp .env.example .env       # POSTGRES_PASSWORD, APP_SECRET (mind. 16 Zeichen) setzen
@@ -88,6 +92,10 @@ pnpm --filter @openhockey/api vapid:generate   # gibt VAPID_PUBLIC_KEY, VAPID_PR
 Die drei Werte in `.env` eintragen (`VAPID_SUBJECT` als `mailto:…` oder `https://…`). Ohne Schlüssel ist Push aus und die Oberfläche blendet den Bereich aus. Schlüssel gehören zur Instanz: ein Wechsel macht alle Geräte-Abos ungültig, Nutzer müssen Push dann neu einschalten. Erlaubt sind nur die Push-Dienste von Google, Mozilla, Apple und Microsoft; weitere Hosts über `PUSH_ENDPOINT_ALLOWLIST` (kommagetrennt, `*.` als Platzhalter).
 
 Datenschutz: Die Meldungen sind verschlüsselt (RFC 8291), laufen aber über die Push-Dienste der Browserhersteller; dort liegen Metadaten (IP, Zeitpunkt, Geräte-Endpunkt). Das gehört in den Datenschutz-Check und in die Datenschutzhinweise vor dem ersten echten Verein. Sperrbildschirm-Texte enthalten keine Kindernamen.
+
+### Kalender-Abo im Betrieb (M6)
+
+Kalender-Apps holen `https://<WEB_URL>/api/calendar/<token>.ics` ohne Anmeldung ab, Google von eigenen Servern. Das geht nur mit einer öffentlich erreichbaren `https://`-Adresse (mit `http://localhost` klappt nur der Abruf vom selben Rechner). Der Token steht im Pfad: Wer vor OpenHockey einen Reverse-Proxy mit Zugriffslog betreibt, sollte den Pfad `/api/calendar/` dort maskieren oder das Log kurz aufbewahren. Je Link sind 60 Abrufe pro Stunde erlaubt.
 
 ## Anmeldung
 Better Auth (E-Mail und Passwort, mind. 10 Zeichen, Passwort-vergessen per Mail). Es gibt keine offene Registrierung: Konten legt ein Admin unter `/admin` an; die Person bekommt per E-Mail einen Link und setzt ihr Passwort selbst. In Produktion ist `SMTP_URL` Pflicht.

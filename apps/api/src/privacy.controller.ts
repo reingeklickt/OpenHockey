@@ -147,13 +147,16 @@ export class PrivacyController {
       .from(s.rsvps).innerJoin(s.events, eq(s.events.id, s.rsvps.eventId)).innerJoin(s.players, eq(s.players.id, s.rsvps.playerId))
       .where(eq(s.rsvps.answeredByUserId, uid)).limit(EXPORT_LIMIT);
     const pushDevices = await this.db.select({ deviceLabel: s.pushSubscriptions.deviceLabel, createdAt: s.pushSubscriptions.createdAt }).from(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, uid));
+    // Nie der Token (liegt nur als Hash vor und wäre ohnehin wertlos).
+    const calendarFeeds = await this.db.select({ club: s.clubs.name, createdAt: s.calendarFeeds.createdAt, lastFetchedAt: s.calendarFeeds.lastFetchedAt })
+      .from(s.calendarFeeds).innerJoin(s.clubs, eq(s.clubs.id, s.calendarFeeds.clubId)).where(eq(s.calendarFeeds.userId, uid));
     const consentsGiven = await this.db.select({ forFirstName: s.players.firstName, purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
       .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.guardianUserId, uid));
     const auditEvents = await this.db.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog).where(eq(s.auditLog.actorId, uid)).orderBy(desc(s.auditLog.at)).limit(EXPORT_LIMIT);
     sendFile(res, "openhockey-auskunft-konto.json", {
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
-      clubRoles: roles, staff, children, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, consentsGiven, auditEvents,
+      clubRoles: roles, staff, children, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
     });
   }
 
@@ -272,6 +275,8 @@ export class PrivacyController {
       await tx.update(s.players).set({ userId: null }).where(eq(s.players.userId, uid));
       await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.userId, uid));
       await tx.delete(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, uid));
+      // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
+      await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
       await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
       await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
       await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));

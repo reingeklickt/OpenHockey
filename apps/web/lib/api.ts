@@ -66,6 +66,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
     const j = await res.json().catch(() => ({}));
     throw new ApiError(res.status, errorText(res.status, j.message, res.headers.get("retry-after") ?? res.headers.get("x-retry-after"), j.details));
   }
+  if (res.status === 204) return undefined as T; // kein Inhalt (z. B. DELETE): res.json() würde sonst werfen
   return res.json() as Promise<T>;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { CalendarClubSetting } from "../../lib/CalendarFeed";
 import { api, useMe } from "../../lib/api";
 import { btn, card, field, Shell } from "../../lib/ui";
 
@@ -84,6 +85,7 @@ export default function Admin() {
         </div>
       ))}
       <ReminderSettings />
+      <CalendarClubSetting />
       <ConsentText />
     </Shell>
   );

@@ -1,0 +1,66 @@
+import ical, { ICalEventStatus } from "ical-generator";
+import { and, isNull, lt, or } from "drizzle-orm";
+import { schema as s, type Db } from "@openhockey/db";
+import { TYPE_DE } from "./mail-texts";
+import { eventPath } from "./push";
+
+/** Zeitfenster und Obergrenze des Kalender-Abos (M6-Plan Abschnitt 1). */
+export const FEED_PAST_DAYS = 30;
+export const FEED_FUTURE_DAYS = 365;
+export const FEED_LIMIT = 1000;
+/** Abo ohne Abruf so lange: wird beim Aufräumen gelöscht. */
+export const FEED_IDLE_DAYS = 180;
+
+/** Löscht Abos, die seit FEED_IDLE_DAYS nicht abgerufen wurden (nie abgerufene zählen ab dem Anlegen). */
+export async function purgeIdleFeeds(db: Db, now = new Date()): Promise<number> {
+  const before = new Date(now.getTime() - FEED_IDLE_DAYS * 24 * 3600_000);
+  const gone = await db.delete(s.calendarFeeds).where(or(
+    lt(s.calendarFeeds.lastFetchedAt, before),
+    and(isNull(s.calendarFeeds.lastFetchedAt), lt(s.calendarFeeds.createdAt, before)),
+  )).returning({ id: s.calendarFeeds.id });
+  return gone.length;
+}
+
+export interface FeedEvent {
+  id: string;
+  type: string;
+  status: string;
+  startsAt: Date;
+  endsAt: Date;
+  location: string;
+  note: string | null;
+  updatedAt: Date;
+  teamName: string;
+}
+
+/**
+ * Baut die iCal-Datei. Bewusst ohne Personendaten: keine Kindernamen, keine Zusagen, keine Helfer oder Fahrer.
+ * Zeiten in UTC (`...Z`): Serien sind einzelne Termine ohne RRULE, die Kalender-App rechnet in die eigene Zeit um.
+ */
+export function buildFeed(events: FeedEvent[], club: { id: string; name: string }, webUrl: string): string {
+  const cal = ical({
+    name: `OpenHockey – ${club.name}`,
+    prodId: { company: "OpenHockey", product: "Kalender-Abo", language: "DE" },
+    ttl: 3600, // X-PUBLISHED-TTL/REFRESH-INTERVAL: Apple und Outlook beachten es, Google hat einen eigenen Takt.
+  });
+  const base = webUrl.replace(/\/+$/, "");
+  for (const e of events) {
+    const label = `${TYPE_DE[e.type as keyof typeof TYPE_DE] ?? e.type} ${e.teamName}`;
+    const cancelled = e.status === "cancelled";
+    // Gleicher Link wie in Mail und Push (Terminseite im richtigen Verein).
+    const url = `${base}${eventPath("calendar", e.id)}?club=${encodeURIComponent(club.id)}`;
+    cal.createEvent({
+      id: `${e.id}@openhockey`,
+      start: e.startsAt,
+      end: e.endsAt,
+      stamp: e.updatedAt,
+      lastModified: e.updatedAt,
+      summary: cancelled ? `Abgesagt: ${label}` : label,
+      location: e.location,
+      description: [e.note, `Zum Termin: ${url}`].filter(Boolean).join("\n\n"),
+      url,
+      status: cancelled ? ICalEventStatus.CANCELLED : ICalEventStatus.CONFIRMED,
+    });
+  }
+  return cal.toString();
+}

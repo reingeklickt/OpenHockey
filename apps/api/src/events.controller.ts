@@ -3,10 +3,10 @@ import {
   Param, Patch, Post, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
-  addDaysKeepLocalTime, can, createEventSchema, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
+  addDaysKeepLocalTime, can, createEventSchema, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds,
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
@@ -15,6 +15,7 @@ import {
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
 import { pushEnabled, type Config } from "./config";
+import { eventsForActor } from "./event-access";
 import { CONFIG, DB } from "./tokens";
 
 type EventRow = typeof s.events.$inferSelect;
@@ -225,14 +226,7 @@ export class EventsController {
   async myEvents(@Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
-    const v = visibleTeamIds(a, now);
-    const where = v === "all"
-      ? eq(s.teams.clubId, a.clubId)
-      : v.size === 0 ? sql`false` : and(eq(s.teams.clubId, a.clubId), inArray(s.teams.id, [...v]));
-    const rows = await this.db
-      .select({ event: s.events, teamName: s.teams.name })
-      .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
-      .where(and(where, gte(s.events.endsAt, now))).orderBy(asc(s.events.startsAt)).limit(100);
+    const rows = await eventsForActor(this.db, a, { now, endsFrom: now, limit: 100 });
     const mine = [...visiblePlayerIds(a, now)];
     const answers = mine.length && rows.length
       ? await this.db.select().from(s.rsvps).where(and(inArray(s.rsvps.eventId, rows.map((r) => r.event.id)), inArray(s.rsvps.playerId, mine)))

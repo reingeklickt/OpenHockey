@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M6 Plan (Engineering Review)
-status: Entwurf, wartet auf D1 (Nico)
+status: Freigegeben (Nico, 12.12.: D1 = A, Vereinsschalter, Standard aus)
 date: 2026-12-12
 ---
 
@@ -139,7 +139,7 @@ Manuell (Checkliste in `docs/E2E-Tests.md` ergänzen): Abo in Google Kalender, A
 
 ## 6. Entscheidungen
 
-- **D1 Umfang und Vereinsschalter: OFFEN (Entscheidungskarte an Nico).**
+- **D1 Umfang und Vereinsschalter: ENTSCHIEDEN (Nico, 12.12. 13:36 UTC) A "Mit Vereinsschalter, Standard aus".**
   - A (Empfehlung): Abo-Link je Konto plus Schalter "Kalender-Abo erlauben" in den Vereinseinstellungen, Standard aus. Grund: Datenschutz durch Voreinstellung (Art. 25 DSGVO); der Verein schaltet erst nach seiner Prüfung ein, passend zur offenen rechtlichen Prüfung vor dem ersten echten Verein. Etwa 13 Dateien.
   - B: Abo-Link ohne Vereinsschalter, für alle sofort nutzbar. Etwa 11 Dateien, gleicher Schutz des Links, aber der Verein kann es nicht abstellen.
   - C: wie A, zusätzlich eigene Dienste und Fahrten im Eintrag ("Dein Dienst: Kuchen", "Du fährst"). Mehr Nutzen am Spieltag, aber mehr Personenbezug im Link und etwa 15 Dateien.
@@ -172,7 +172,7 @@ Rechtekern `visibleTeamIds`/`parentMayAct` (`packages/shared/src/permissions.ts:
 
 ## Completion Summary
 
-- Scope Challenge: Komplexitätsschranke ausgelöst, D1 offen.
+- Scope Challenge: Komplexitätsschranke ausgelöst, D1 entschieden (A), Umfang wie vorgeschlagen.
 - Architektur: 4 Befunde (2 kritisch, 2 wichtig), alle in den Plan aufgenommen.
 - Codequalität: 1 Extraktion (`eventsForActor`), 1 Verschiebung (`hashToken`).
 - Tests: 15 API-Fälle, 1 Unit-Block, 1 E2E, manuelle Gerätecheckliste.

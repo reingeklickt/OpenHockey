@@ -16,6 +16,8 @@ Abgedeckt:
 
 - **Diensttausch und Erinnerungen (M5)** (`diensttausch.spec.ts`): Dienst abgeben („sucht Ersatz“), Übernehmen durch anderes Elternteil mit Mails an beide, Schalter „Erinnerungen“, Vorlaufzeiten in der Verwaltung. Den zeitgesteuerten Planer prüfen die API-Tests (`m5.test.ts`) mit fester Uhr.
 
+- **Kalender-Abo (M6)** (`kalender.spec.ts`): Admin schaltet das Abo in der Verwaltung frei, Elternteil erzeugt den Link, Abruf ohne Anmeldung liefert `text/calendar` ohne Kindernamen, nach „Abo beenden“ 404. Rechte, Zeitfenster, ETag, Ratenbegrenzung und Datenschutz prüfen die API-Tests (`calendar.test.ts`).
+
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
@@ -49,3 +51,13 @@ Je Gerät: **Android Chrome**, **iPhone Safari als installierte App** (Teilen, Z
 5. Push-Schalter „generell“ aus: kein Push mehr, E-Mail kommt weiter. Mail aus und Push an: nur Push.
 6. Abmelden: Gerät verschwindet serverseitig (als anderes Konto auf demselben Handy anmelden, Push einschalten: Termine des ersten Kontos kommen dort nicht an). Ohne Netz abmelden und später wieder verbinden: Abo wird aufgeräumt.
 7. Teamwechsel eines Kindes genehmigen: Push „Teamwechsel, Details in der App“, ohne Namen.
+
+## Manuelle Checkliste Kalender-Abo (vor dem ersten echten Verein)
+
+Braucht eine öffentlich erreichbare Test-Instanz mit `https://`.
+
+1. Als Admin unter Verwaltung das Kalender-Abo freigeben. Als Elternteil auf der Startseite „Link erzeugen“.
+2. **Google Kalender** (Web): „Weitere Kalender“, „Per URL“, Link einfügen. Termine erscheinen (kann einige Minuten dauern), Titel „Training U11 A“, keine Kindernamen.
+3. **iPhone**: „In Kalender-App öffnen“ antippen, Abo bestätigen. **Outlook** (Web): „Kalender hinzufügen“, „Aus dem Internet abonnieren“.
+4. Termin absagen: erscheint nach der nächsten Aktualisierung als abgesagt bzw. verschwindet (Google kann bis zu einem Tag brauchen).
+5. „Neuen Link erzeugen“: das alte Abo liefert keine neuen Termine mehr. „Abo beenden“ ebenso.

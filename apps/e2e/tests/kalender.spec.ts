@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+import { login, users } from "../helpers";
+
+test.describe("Kalender-Abo (M6)", () => {
+  test("Admin schaltet frei, Eltern erzeugen den Link, Kalender-App ruft ohne Anmeldung ab, Abo beenden", async ({ page, browser }) => {
+    await login(page, users.parent1);
+    await expect(page.getByRole("region", { name: "Kalender-Abo" })).toContainText("nicht freigegeben");
+
+    const adminCtx = await browser.newContext();
+    const admin = await adminCtx.newPage();
+    await login(admin, users.admin);
+    await admin.goto("/admin");
+    const setting = admin.getByRole("region", { name: "Kalender-Abo im Verein" });
+    await setting.getByRole("checkbox").click();
+    await expect(setting.getByRole("status")).toHaveText("Gespeichert.");
+    await expect(setting.getByRole("checkbox")).toBeChecked();
+    await adminCtx.close();
+
+    await page.reload();
+    const box = page.getByRole("region", { name: "Kalender-Abo" });
+    await box.getByRole("button", { name: "Link erzeugen" }).click();
+    const url = await box.getByLabel("Abo-Link").inputValue();
+    expect(url).toMatch(/\/api\/calendar\/[A-Za-z0-9_-]{43}\.ics$/);
+    await expect(box.getByRole("link", { name: "In Kalender-App öffnen" })).toHaveAttribute("href", url.replace(/^https?:/, "webcal:"));
+
+    // Eigener Kontext ohne Cookies, wie eine Kalender-App.
+    const app = await browser.newContext();
+    const res = await app.request.get(url);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("text/calendar");
+    const body = await res.text();
+    expect(body).toContain("BEGIN:VCALENDAR");
+    expect(body).toContain("U11 A");
+    expect(body).not.toContain("Ben"); // keine Kindernamen
+
+    await box.getByRole("button", { name: "Abo beenden" }).click();
+    await expect(box.getByRole("status")).toContainText("gilt nicht mehr");
+    expect((await app.request.get(url)).status()).toBe(404);
+    await app.close();
+  });
+});

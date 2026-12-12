@@ -41,7 +41,9 @@ export type Action =
   /** Spieler anonymisieren (nur Admin). */
   | "privacy:erase"
   /** Einwilligung geben oder widerrufen (Eltern mit Stellvertretung, der Spieler selbst). */
-  | "consent:answer";
+  | "consent:answer"
+  /** M6: eigenes Kalender-Abo anlegen, neu erzeugen, widerrufen (jede Person mit Bezug zum Verein, nur für sich selbst). */
+  | "calendar:subscribe";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -66,6 +68,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "privacy:request",
   "privacy:erase",
   "consent:answer",
+  "calendar:subscribe",
 ]);
 
 export interface Membership {
@@ -276,6 +279,10 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
     case "player:manage":
     case "squad:manage":
       return isAdmin || isSquad;
+
+    case "calendar:subscribe":
+      // Nur das eigene Abo; was es zeigt, entscheidet visibleTeamIds bei jedem Abruf.
+      return resource.type === "club";
 
     case "privacy:export":
     case "privacy:request":
