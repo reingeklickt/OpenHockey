@@ -12,7 +12,7 @@ Durchgeführt mit GStack `/plan-eng-review` (im Cloud-Thread installiert). Frage
 
 ## 0. Wichtigste Befunde vorab
 
-[KRITISCH] (Korrektheit 9/10) Heute gibt es keinen zeitgesteuerten Versand. Die Outbox kennt nur Zeilen, die eine Änderung in derselben Transaktion einreiht (`apps/api/src/notifications.ts:96`, Intervall 15 s, nur `runOnce` und `purgeOld`). Erinnerungen brauchen einen eigenen Planer, der Termine im Zeitfenster findet und genau einmal je Termin, Art und Startzeit einreiht, auch nach Neustarts und bei zwei laufenden API-Instanzen.
+[KRITISCH] (Korrektheit 9/10) Heute gibt es keinen zeitgesteuerten Versand. Die Outbox kennt nur Zeilen, die eine Änderung in derselben Transaktion einreiht (`apps/api/src/notifications.ts:96`, Intervall 15 s, nur `runOnce` und `purgeOld`). Erinnerungen brauchen einen eigenen Planer, der Termine im Zeitfenster findet und genau einmal je Termin und Art einreiht (erneut nur nach wesentlicher Verschiebung), auch nach Neustarts und bei zwei laufenden API-Instanzen.
 
 [KRITISCH] (Korrektheit 9/10) Stille Änderungen an Diensten und Fahrten. Belege:
 - `apps/api/src/helpers.controller.ts:142-144`: Trainerstab trägt eine andere Person aus (`?user=`), die Person erfährt nichts.
@@ -57,8 +57,8 @@ Gründe für den Schnitt:
    ├── purgeOld (stündlich)                           carpools.controller ── delete mit Mitfahrern, leave durch Fahrer
    └── ReminderPlanner.sweep() (alle 5 min)                    │
           │ 1. fällige Termine im Fenster suchen               │ enqueueServiceNotice(tx, ...)
-          │ 2. INSERT reminder_runs ON CONFLICT DO NOTHING      │   (gleiche Tx wie die Änderung)
-          │    RETURNING  → nur der Gewinner reiht ein          ▼
+          │ 2. INSERT reminder_runs ON CONFLICT DO UPDATE       │   (gleiche Tx wie die Änderung)
+          │    WHERE wesentlich RETURNING → nur Gewinner reiht ein ▼
           └── 3. Empfänger bestimmen, Outbox-Zeilen ───► notifications (email | push)
                                                                 │
                                               buildMail / buildPush (neue Arten)
@@ -66,7 +66,7 @@ Gründe für den Schnitt:
 
 Befunde und Festlegungen:
 
-[KRITISCH] (Korrektheit 9/10) Genau einmal, kleine Verschiebungen ohne zweite Erinnerung. Neue Tabelle `reminder_runs (event_id, kind, starts_at, sent_at, skipped)` mit Unique `(event_id, kind)` und `ON DELETE CASCADE` am Termin. Der Planer schreibt atomar: `INSERT ... ON CONFLICT (event_id, kind) DO UPDATE SET starts_at = EXCLUDED.starts_at, sent_at = now() WHERE <wesentliche Verschiebung> RETURNING`. Nur wer eine Zeile zurückbekommt, reiht ein, alles in einer Transaktion. Zwei Instanzen oder ein doppelter Lauf erzeugen so keine Doppelmails. **Wesentliche Verschiebung (Vorschlag D4):** anderer Kalendertag in Vereinszeit oder mindestens 2 h Unterschied zur Startzeit der letzten Erinnerung. Eine Verschiebung um 15 Minuten löst also keine zweite Erinnerung aus; die `event_updated`-Mail informiert ohnehin. Die Prüfung steht in SQL (`abs(extract(epoch from EXCLUDED.starts_at - reminder_runs.starts_at)) >= 7200 or (EXCLUDED.starts_at at time zone tz)::date <> (reminder_runs.starts_at at time zone tz)::date`), damit sie unter derselben Zeilensperre läuft. Die Tabelle enthält keine Personendaten, deshalb keine eigene Löschfrist nötig (sie fällt mit dem Termin).
+[KRITISCH] (Korrektheit 9/10) Genau einmal, kleine Verschiebungen ohne zweite Erinnerung. Neue Tabelle `reminder_runs (event_id, kind, starts_at, sent_at, skipped)` mit Unique `(event_id, kind)` und `ON DELETE CASCADE` am Termin. Der Planer schreibt atomar: `INSERT ... ON CONFLICT (event_id, kind) DO UPDATE SET starts_at = EXCLUDED.starts_at, sent_at = now(), skipped = EXCLUDED.skipped WHERE <wesentliche Verschiebung> RETURNING`. Nur wer eine Zeile zurückbekommt, reiht ein, alles in einer Transaktion. Zwei Instanzen oder ein doppelter Lauf erzeugen so keine Doppelmails. **Wesentliche Verschiebung (Vorschlag D4):** anderer Kalendertag in Vereinszeit oder mindestens 2 h Unterschied zur Startzeit der letzten Erinnerung. Eine Verschiebung um 15 Minuten löst also keine zweite Erinnerung aus; die `event_updated`-Mail informiert ohnehin. Die Prüfung steht in SQL (`abs(extract(epoch from EXCLUDED.starts_at - reminder_runs.starts_at)) >= 7200 or (EXCLUDED.starts_at at time zone tz)::date <> (reminder_runs.starts_at at time zone tz)::date`), damit sie unter derselben Zeilensperre läuft. Die Tabelle enthält keine Personendaten, deshalb keine eigene Löschfrist nötig (sie fällt mit dem Termin).
 
 [KRITISCH] (Korrektheit 8/10) Fenster statt Zeitpunkt, Nachholen nur in der Tageszeit. Der Planer sucht Termine mit `status = 'planned'` und `fällig ≤ now < starts_at - 2 h`. Fällig ist `starts_at - Vorlauf`, verschoben nach der Ruhezeit-Regel unten. Zusätzlich gilt beim Senden selbst: `now` muss in Vereinszeit zwischen 08:00 und 21:00 liegen. Nach einem nächtlichen Ausfall wartet der Planer also bis 08:00 und holt dann nach, solange es bis zum Termin noch mehr als 2 h sind; sonst entfällt die Erinnerung. Eine Erinnerung 10 Minuten vor Beginn oder um 03:00 Uhr gibt es nie. Reine Funktion `isSendableNow(now, startsAt, tz)` neben `reminderDueAt`.
 
@@ -142,8 +142,8 @@ Bekannt flaky: `spieltag.test.ts` (Stand 12.12.). Nicht deaktivieren, getrennt u
 | Fall | Verhalten | Test |
 |---|---|---|
 | Zwei API-Instanzen | Unique in `reminder_runs`, nur ein Gewinner | 2 |
-| API über Nacht aus | Nachholen im Fenster, nie näher als 2 h | 5 |
-| Termin verschoben | neue `starts_at`, neue Erinnerung | 3 |
+| API über Nacht aus | Nachholen ab 08:00 Vereinszeit, nie näher als 2 h | 3a, 5 |
+| Termin verschoben | nur bei wesentlicher Verschiebung (D4) neue Erinnerung | 3 |
 | Termin abgesagt | Planer filtert `status = 'planned'` | 3 |
 | Mailserver aus | Outbox wiederholt wie bisher (5 Versuche) | vorhanden |
 | Kind wechselt Team nach Einreihen | Zeile bleibt, Inhalt ist eine harmlose Erinnerung an das alte Team; akzeptiert | – |
@@ -164,7 +164,7 @@ SMS/Messenger, individuelle Erinnerungszeiten je Person, Erinnerung an Fahrer, Z
 ## 9. Offene Entscheidungen
 
 - **D1 Umfang M5: ENTSCHIEDEN (Nico, 12.12.) "Erinnerungen + Dienste".** Empfehlung war "Erinnerungen + Dienste" (Abschnitt 1, Punkte 1 bis 4, etwa 12 Dateien). Alternative "Nur Erinnerungen" (Punkte 1 und 4, etwa 7 Dateien; Änderungsmails und Tausch in M6).
-- **D2 Form des Diensttauschs:** "Abgeben und Übernehmen" (Empfehlung, mit D1 übernommen; Nico kann noch widersprechen). Empfehlung "Abgeben und Übernehmen" (jede berechtigte Person kann übernehmen, ein Klick, keine offenen Anfragen). Alternative "Direkter Tausch": A fragt B, B nimmt an oder lehnt ab; braucht Anfragestatus, Ablauf und zwei weitere Mailarten.
+- **D2 Form des Diensttauschs:** "Abgeben und Übernehmen" (Empfehlung, mit D1 übernommen; Nico kann noch widersprechen). Begründung: jede berechtigte Person kann übernehmen, ein Klick, keine offenen Anfragen). Alternative "Direkter Tausch": A fragt B, B nimmt an oder lehnt ab; braucht Anfragestatus, Ablauf und zwei weitere Mailarten.
 - **D4 Kleine Verschiebungen:** OFFEN. Empfehlung: zweite Erinnerung nur bei anderem Kalendertag oder mindestens 2 h Unterschied. Alternativen: jede Verschiebung erinnert erneut (einfacher, mehr Mails) oder nie eine zweite Erinnerung (die Änderungsmail muss reichen).
 - **D3 Kalender-Abo (iCal): ENTSCHIEDEN mit D1, kommt in M6.** Empfehlung war: in M6, zusammen mit der rechtlichen Prüfung. Grund: ein geheimer Link zeigt Termine und Ort eines Kindes jedem, der ihn hat, und Kalender-Apps rufen ihn ohne Anmeldung ab. Wenn doch M5: Token nur als Hash, widerrufbar auf `/me`, Inhalt ohne Kindernamen, nur Termine ab heute minus 30 Tage.
 
@@ -192,5 +192,6 @@ Ein PR. Parallelisierung lohnt nicht: Aufgaben 3 bis 6 hängen alle an `events.t
 - Performance: 2 Befunde (Info)
 - Fehlerfälle: 0 kritische Lücken
 - Outside Voice: übersprungen (kein Codex in der Cloud-Umgebung)
-- Ungeklärte Entscheidungen: 0
+- Ungeklärte Entscheidungen: 1 (D4, Entscheidungskarte an Nico; Plan arbeitet mit der Empfehlung)
+- Runde 2 (12.12.): sechs Hinweise aus /review von PR 36 eingearbeitet (Nachholen in Ruhezeit, `playerIds`, 12-h-Regel = überspringen, Tausch-Lücke, eigene Mailarten, kleine Verschiebungen D4). Erneutes /review: 2 weitere Funde (Fälligkeit 20:00 lag außerhalb des Sendefensters → 08–19/08–21; Entdoppelung der Kinder per Vorname in `events.ts:61`), beide im Plan behoben. /security-review: keine Funde (Diff nur Dokumentation; geplante Angriffsflächen `take?from=` und Mailinhalte geprüft: Berechtigung wie `signup`, Namen nur im Umfang des heutigen Helferplans). Erneutes /plan-eng-review: 3 Unstimmigkeiten im Text (Diagramm, Fehlerfall-Tabelle, `skipped` beim Update) behoben, danach keine offenen Befunde.
 - Status: Plan freigegeben, nächster Schritt Umsetzung
