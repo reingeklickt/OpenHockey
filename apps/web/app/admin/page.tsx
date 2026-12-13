@@ -73,7 +73,7 @@ export default function Admin() {
         ))}
       </>)}
       <h2>Personen</h2>
-      {users && users.failedNotifications > 0 && <p role="alert" style={{ color: "#a00" }}>{users.failedNotifications} Benachrichtigungen konnten nicht zugestellt werden. Bitte E-Mail-Einstellungen (SMTP) prüfen.</p>}
+      {users && users.failedNotifications > 0 && <p role="alert" style={{ color: "#a00" }}>In den letzten 7 Tagen {users.failedNotifications === 1 ? "konnte 1 Mail" : `konnten ${users.failedNotifications} Mails`} nicht zugestellt werden. Bitte den Mailserver (SMTP_URL) prüfen.</p>}
       {users?.users.map((u) => (
         <div key={u.id} style={card}>
           <strong>{u.name}</strong> · {u.email} · {u.status === "active" ? "aktiv" : "eingeladen"}

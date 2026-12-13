@@ -37,6 +37,7 @@ export default defineConfig({
       env: {
         DATABASE_URL: DB, PORT: String(API), NODE_ENV: "development", APP_SECRET: "e2e-secret-e2e-secret-e2e-secret",
         WEB_URL: `http://localhost:${WEB}`, SMTP_URL: `smtp://127.0.0.1:${SMTP}`, DISABLE_RATE_LIMIT: "1",
+        IMPRINT_URL: "https://verein.example/impressum", PRIVACY_URL: "https://verein.example/datenschutz",
       },
       stdout: "pipe",
     },

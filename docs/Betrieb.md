@@ -1,0 +1,172 @@
+# OpenHockey betreiben
+
+Diese Anleitung führt durch den Betrieb für einen echten Verein: Installation, erster Verein, Sicherung, Wiederherstellung, Update und Überwachung. Sie setzt einen eigenen Linux-Server mit Docker voraus, keine Datenbankkenntnisse.
+
+Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlagen dafür liegen in [docs/datenschutz/](datenschutz/README.md).
+
+## Voraussetzungen
+
+- Linux-Server (z. B. 2 CPU, 2 GB RAM, 20 GB Platte) mit Docker Engine 25 oder neuer und dem Compose-Plugin, Standort möglichst in der EU.
+- Eine Domain (z. B. `openhockey.verein.example`), die auf den Server zeigt.
+- Ein Mailserver mit SMTP-Zugang (z. B. das Postfach des Vereins), sonst funktionieren Einladungen und „Passwort vergessen“ nicht.
+- `git`, `curl`.
+
+## Installation
+
+```bash
+git clone <Repo-Adresse> openhockey && cd openhockey
+git checkout v0.1.0            # immer eine feste Version, nie main
+cp .env.example .env
+chmod 600 .env
+mkdir -m 700 backups
+```
+
+In `.env` setzen:
+
+| Variable | Wert |
+|---|---|
+| `POSTGRES_PASSWORD` | langes Zufallspasswort (`openssl rand -base64 24`) |
+| `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel verschlüsselt |
+| `WEB_URL` | öffentliche Adresse mit `https://`, z. B. `https://openhockey.verein.example` |
+| `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587` |
+| `MAIL_FROM` | Absender, z. B. `EC Musterstadt <openhockey@verein.example>` |
+| `IMPRINT_URL`, `PRIVACY_URL` | Links zu Impressum und Datenschutzerklärung des Vereins (`https://`). Erscheinen in der Fußzeile jeder Seite |
+| `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
+| `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
+
+Starten:
+
+```bash
+docker compose up -d --build --wait
+docker compose ps        # alle Dienste "healthy" bzw. "running"
+```
+
+Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
+
+### TLS-Proxy davor
+
+Die Web-App lauscht auf Port 3000 ohne TLS. Davor gehört ein Proxy mit Zertifikat. Beispiel mit [Caddy](https://caddyserver.com) (Apache-2.0), holt das Zertifikat selbst:
+
+```caddyfile
+openhockey.verein.example {
+	reverse_proxy 127.0.0.1:3000
+	log {
+		output file /var/log/caddy/openhockey.log {
+			roll_keep_for 168h
+		}
+		# Die Kalender-Abo-Links enthalten einen geheimen Schlüssel im Pfad: im Log schwärzen.
+		format filter {
+			fields {
+				request>uri regexp ^/api/calendar/.* /api/calendar/***
+			}
+		}
+	}
+}
+```
+
+Port 3000 sollte dann nicht mehr von außen erreichbar sein (Firewall, oder in einer `docker-compose.override.yml` `ports: ["127.0.0.1:3000:3000"]` für `web`).
+
+## Ersten Verein anlegen
+
+Der Seed (Dummy-Verein) ist in Produktion gesperrt. Einen echten Verein legt ein Befehl auf dem Server an:
+
+```bash
+docker compose run --rm api pnpm club:create \
+  --name "EC Musterstadt" --admin-email vorstand@verein.example --admin-name "Vorname Nachname"
+```
+
+- Optional `--timezone Europe/Berlin` (Voreinstellung).
+- Der Admin bekommt eine Mail mit einem Link zum Passwort-Setzen (7 Tage gültig). Die laufende API verschickt sie innerhalb einer Minute.
+- Gibt es den Vereinsnamen schon, bricht der Befehl ab und legt nichts an (Schutz gegen doppeltes Ausführen). Absichtlich trotzdem: `--force`.
+- Kommt keine Mail (Mailserver falsch eingestellt, Link abgelaufen): Einstellung prüfen und `docker compose run --rm api pnpm club:create --resend --admin-email vorstand@verein.example` (bei mehreren Vereinen zusätzlich `--club-id <ID>`). Alternativ „Passwort vergessen“ auf der Anmeldeseite.
+- Danach meldet sich der Admin an, legt unter **Stammdaten** Saison und Teams an, importiert Spieler (CSV) und lädt unter **Verwaltung** weitere Personen ein.
+
+## Sicherung
+
+Der Dienst `backup` sichert die Datenbank jede Nacht um 3 Uhr (Europe/Berlin) nach `backups/`:
+
+```
+backups/last/openhockey-20261213-030000.sql.gz    # jede Sicherung, 24 Stunden lang
+backups/daily/   backups/weekly/   backups/monthly/  # Rotation: 7 Tage, 4 Wochen, 3 Monate
+```
+
+Sofort sichern (z. B. vor Arbeiten am Server):
+
+```bash
+sudo scripts/backup-now.sh
+```
+
+Wichtig:
+
+- Die Sicherungen enthalten alle Daten, auch von Kindern. Der Ordner gehört nur dem Betreiber (`chmod 700 backups`) und kommt nie ins Git (steht in `.gitignore` und `.dockerignore`).
+- Gelöschte Personen stehen bis zum Ablauf der Rotation noch in alten Sicherungen (siehe [Löschkonzept](datenschutz/Loeschkonzept.md)).
+- Eine Sicherung auf demselben Server schützt nicht gegen den Ausfall des Servers. Siehe „Kopie außer Haus“.
+- Den Zustand der Sicherung zeigt `docker compose ps backup` (healthy) und `docker compose logs backup`.
+
+### Kopie außer Haus
+
+Nicht eingebaut, weil Ziel und Zugangsdaten Sache des Vereins sind. Empfehlung: [restic](https://restic.net) (BSD-2-Clause) verschlüsselt und dedupliziert, Ziel z. B. ein Speicher bei einem anderen Anbieter. Beispiel als täglicher Cronjob des Betreibers um 4 Uhr:
+
+```bash
+# einmalig: restic -r <ziel> init   (Passwort sicher aufbewahren, ohne Passwort ist die Kopie wertlos)
+0 4 * * * cd /pfad/zu/openhockey && restic -r <ziel> backup backups/daily && restic -r <ziel> forget --keep-daily 7 --keep-weekly 4 --keep-monthly 3 --prune
+```
+
+## Wiederherstellung
+
+```bash
+sudo scripts/restore.sh backups/daily/openhockey-20261212.sql.gz
+```
+
+Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fragt dann nach: Eingabe `WIEDERHERSTELLEN`. Danach stoppt es die App, legt die Datenbank leer neu an, spielt die Sicherung ein (bricht beim ersten Fehler ab), bringt das Schema mit den Migrationen auf den Stand des Codes und startet alles wieder.
+
+- **Alles, was nach der Sicherung eingetragen wurde, ist danach weg.** Seitdem erledigte Löschungen (Anonymisieren, Konto löschen) erneut ausführen; das Audit-Log zeigt sie.
+- Eine Sicherung aus einer älteren Version lässt sich in eine neuere einspielen (die Migrationen laufen danach). Umgekehrt nicht: zuerst den Code auf die Version der Sicherung zurückstellen.
+- Eine Kopie von außer Haus vorher wieder als Datei auf den Server holen (`restic restore`).
+
+## Update
+
+```bash
+sudo scripts/update.sh v0.2.0
+```
+
+Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
+
+Schlägt etwas fehl, nennt das Skript die Sicherung von eben und die Befehle zum Zurückgehen:
+
+```bash
+git checkout <vorherige Version> && docker compose up -d --build
+scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenbank schon verändert hat
+```
+
+Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
+
+## Überwachung
+
+- `https://<WEB_URL>/api/health` liefert `200 {"status":"ok","version":"…"}`, wenn Datenbank und Mail-Worker laufen, sonst `503` mit `{"checks":{"db":"ok|fail","worker":"ok|stale"}}`. Ohne Anmeldung erreichbar, ohne Fehlertexte.
+- Diese Adresse in einen externen Uptime-Dienst eintragen, z. B. [Uptime Kuma](https://github.com/louislam/uptime-kuma) (MIT) auf einem anderen Rechner, Prüfung alle 5 Minuten, Benachrichtigung an den Betreiber.
+- `docker compose ps` zeigt den Zustand aller Dienste, auch der Sicherung.
+- In der **Verwaltung** sehen Admins, wenn in den letzten 7 Tagen Mails nicht zugestellt werden konnten (meist falsches SMTP-Passwort).
+
+## Protokolle
+
+```bash
+docker compose logs --tail 200 api      # oder web, db, backup, migrate
+```
+
+Die Protokolle rotieren (je Dienst höchstens 5 Dateien zu 10 MB). Sie können Fehlertexte mit Personenbezug enthalten; nicht weitergeben, ohne sie durchzusehen.
+
+## Checkliste vor dem ersten echten Verein
+
+Einmal von Hand auf dem echten Server (nicht automatisch getestet):
+
+- [ ] `.env` vollständig, `chmod 600 .env`, `chmod 700 backups`
+- [ ] TLS-Proxy mit gültigem Zertifikat, Port 3000 nicht von außen erreichbar
+- [ ] `club:create`, Mail kommt an, Passwort setzen und Anmeldung gehen
+- [ ] Impressum und Datenschutz erscheinen in der Fußzeile
+- [ ] `scripts/backup-now.sh`, dann `scripts/restore.sh` mit dieser Datei auf einer Testinstallation
+- [ ] Server neu starten: alle Dienste kommen von selbst wieder (`docker compose ps`)
+- [ ] Kopie außer Haus eingerichtet und einmal zurückgeholt
+- [ ] `/api/health` in der externen Überwachung, Testalarm kommt an
+- [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
+- [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))

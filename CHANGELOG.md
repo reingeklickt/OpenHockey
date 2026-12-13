@@ -2,6 +2,21 @@
 
 ## [Unveröffentlicht]
 
+### Neu (M8 „Pilotbetrieb“)
+- Ersten echten Verein samt Admin per Befehl anlegen: `pnpm club:create --name … --admin-email … --admin-name …` (auch in Produktion, Schutz gegen doppeltes Ausführen, `--force`, `--resend` für eine neue Einladung)
+- Nächtliche Sicherung als Compose-Dienst `backup` (Image prodrigestivill/postgres-backup-local, MIT, per Digest gepinnt), Rotation 7 Tage, 4 Wochen, 3 Monate (Nico 13.12., je Instanz änderbar); `scripts/backup-now.sh`, `scripts/restore.sh` (prüft die Datei vor dem Löschen, leere Datenbank, Abbruch beim ersten Fehler, Migrationen danach) und `scripts/update.sh <tag>` mit Sicherung davor und Hinweis zum Zurückgehen
+- `/api/health` prüft Datenbank (2 s Zeitlimit) und Takt des Mail-Workers, 503 ohne Fehlertexte; neu `/api/instance` mit Impressum, Datenschutz und Version
+- Fußzeile mit Impressum und Datenschutz auf jeder Seite, auch ohne Anmeldung (`IMPRINT_URL`, `PRIVACY_URL`, nur https; Warnung beim Start in Produktion, wenn sie fehlen)
+- Betriebsanleitung `docs/Betrieb.md` (TLS-Proxy mit Caddy, Sicherung, Kopie außer Haus mit restic, Update, Überwachung, Checkliste) und Datenschutzunterlagen als Vorlagen in `docs/datenschutz/` (Verarbeitungsverzeichnis, TOM, Löschkonzept, Dienstleister, Datenschutzhinweise); ein Test hält die Fristen im Löschkonzept mit dem Code gleich
+- Keine neue npm-Abhängigkeit, keine Migration
+
+### Geändert (M8)
+- Compose: `restart: unless-stopped`, `init: true` und Health-Checks für `api` und `web`, `web` startet erst mit gesunder API, Log-Rotation (5 × 10 MB je Dienst), neue `.dockerignore` (Sicherungen, `.env`, `node_modules` nicht im Build-Kontext)
+- API fährt bei `docker compose stop` geordnet herunter (`enableShutdownHooks`), statt nach 10 s hart beendet zu werden
+- Web-Image setzt `HOSTNAME=0.0.0.0`, damit der Health-Check im Container den Server erreicht
+- Hinweis in der Verwaltung zählt nur noch nicht zugestellte E-Mails der letzten 7 Tage (statt aller Benachrichtigungen ohne Zeitgrenze) und nennt `SMTP_URL`
+- Compose-Smoke-Test in der CI prüft zusätzlich Health, `club:create`, Sicherung mit Schema `drizzle`, Wiederherstellung und das geordnete Herunterfahren
+
 ### Neu (M5 „Erinnerungen und Dienste“)
 - Erinnerungen vor Terminen: „Zusage fehlt“ (Eltern/Spieler, nur Kinder ohne Antwort und ohne Ausfallmeldung), „Dein Dienst“ (Eingetragene), „Offene Dienste“ (Trainerstab, sonst Admins). Vorlaufzeiten je Verein, Versand nur 08 bis 21 Uhr Vereinszeit, genau einmal je Termin und Art (auch mit mehreren API-Instanzen), erneut nur nach wesentlicher Verschiebung (anderer Tag oder ab 2 Stunden)
 - Persönlicher Schalter „Erinnerungen“ neben E-Mail und Push

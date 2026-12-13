@@ -82,8 +82,7 @@ Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. N
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 
 ## Betrieb mit Docker Compose
-Wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver. Web auf Port 3000, API-Doku auf `:3001/api/docs`.
-Der Seed läuft nie automatisch und ist in Produktion gesperrt.
+Für einen echten Verein: **[docs/Betrieb.md](docs/Betrieb.md)** (Installation mit TLS-Proxy, ersten Verein mit `club:create` anlegen, Sicherung und Wiederherstellung, Update, Überwachung, Checkliste). Kurz: wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver. Der Seed läuft nie automatisch und ist in Produktion gesperrt; einen echten Verein legt `docker compose run --rm api pnpm club:create …` an. Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu, die Vorlagen liegen in [docs/datenschutz/](docs/datenschutz/README.md).
 
 ### Push-Meldungen und App installieren (optional, M3)
 

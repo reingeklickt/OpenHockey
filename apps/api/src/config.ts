@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+/** Leer = nicht gesetzt. Sonst eine https-Adresse (die Links stehen auch auf Seiten ohne Anmeldung). */
+function optionalHttpsUrl(name: string) {
+  return z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined))
+    .refine((v) => v === undefined || isHttpsUrl(v), `${name} muss eine Adresse mit https:// sein`);
+}
+function isHttpsUrl(v: string): boolean {
+  try { return new URL(v).protocol === "https:" && !/\s/.test(v); } catch { return false; }
+}
+
 const schema = z.object({
   DATABASE_URL: z.string().url(),
   APP_SECRET: z.string().min(16, "APP_SECRET fehlt oder ist kürzer als 16 Zeichen"),
@@ -23,6 +32,9 @@ const schema = z.object({
   /** Zusätzlich erlaubte Push-Dienst-Hosts, kommagetrennt, auch mit Platzhalter am Anfang (`*.example.org`). */
   PUSH_ENDPOINT_ALLOWLIST: z.string().optional(),
   MAIL_FROM: z.string().default("OpenHockey <noreply@localhost>"),
+  /** M8: Impressum und Datenschutzerklärung des Betreibers (https). Erscheinen als Links in der Fußzeile jeder Seite. */
+  IMPRINT_URL: optionalHttpsUrl("IMPRINT_URL"),
+  PRIVACY_URL: optionalHttpsUrl("PRIVACY_URL"),
 });
 export type Config = z.infer<typeof schema>;
 

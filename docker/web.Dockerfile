@@ -13,6 +13,8 @@ RUN pnpm --filter @openhockey/web build
 FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production
+# Next.js (standalone) bindet an $HOSTNAME; Docker setzt dort die Container-ID. So ist der Server auch über 127.0.0.1 erreichbar (Health-Check).
+ENV HOSTNAME=0.0.0.0
 COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public

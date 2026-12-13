@@ -18,6 +18,8 @@ Abgedeckt:
 
 - **Kalender-Abo (M6)** (`kalender.spec.ts`): Admin schaltet das Abo in der Verwaltung frei, Elternteil erzeugt den Link, Abruf ohne Anmeldung liefert `text/calendar` ohne Kindernamen, nach „Abo beenden“ 404. Rechte, Zeitfenster, ETag, Ratenbegrenzung und Datenschutz prüfen die API-Tests (`calendar.test.ts`).
 
+- **Betrieb (M8)** (`betrieb.spec.ts`): Fußzeile mit Impressum und Datenschutz auf Anmeldung, „Passwort vergessen“ und Einladung (ohne Anmeldung) und angemeldet.
+
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
@@ -36,7 +38,9 @@ Bei Fehlern lädt die CI den Bericht mit Screenshots und Traces als Artefakt `pl
 
 ## Compose-Smoke-Test (`scripts/smoke-compose.sh`)
 
-Baut alle Images, startet den Stack wie in der README, legt den Dummy-Verein an und prüft über den Web-Proxy: Anmeldung (richtig, falsch, ohne Sitzung), `/me`, und dass die Passwort-vergessen-Mail über SMTP bei Mailpit ankommt.
+Baut alle Images, startet den Stack wie in der README (wartet auf die Health-Checks von `api`, `web` und `backup`), legt den Dummy-Verein an und prüft über den Web-Proxy: `/api/health` mit Version, Anmeldung (richtig, falsch, ohne Sitzung), `/me`, und dass die Passwort-vergessen-Mail über SMTP bei Mailpit ankommt.
+
+Seit M8 außerdem der Betrieb aus [Betrieb.md](Betrieb.md): `club:create` im Produktionscontainer (Einladung kommt bei Mailpit an, doppelter Name bricht ab), `scripts/backup-now.sh` (Datei enthält das Schema `drizzle`), eine Änderung nach der Sicherung, `scripts/restore.sh` mit fehlender Datei (verändert nichts) und mit der Sicherung (Änderung weg, Anmeldung geht, keine Migration doppelt), und `docker compose stop api` in unter 8 Sekunden (geordnetes Herunterfahren). Nicht automatisch: `update.sh` zwischen zwei echten Tags und ein Neustart des Servers (Checkliste in Betrieb.md).
 
 ## Manuelle Checkliste Push (Pflicht vor dem ersten echten Verein)
 

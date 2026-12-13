@@ -1,7 +1,15 @@
-# Start: cp .env.example .env, APP_SECRET setzen, dann `docker compose up --build`.
+# Start: cp .env.example .env, APP_SECRET setzen, dann `docker compose up --build`. Betrieb: docs/Betrieb.md.
+
+# M8: Protokolle rotieren, damit sie nicht unbegrenzt wachsen (sie können Fehlertexte mit Personenbezug enthalten).
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: openhockey
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
@@ -19,6 +27,7 @@ services:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
     depends_on: { db: { condition: service_healthy } }
     restart: "no"
+    logging: *logging
 
   api:
     build: { context: ., dockerfile: docker/api.Dockerfile }
@@ -34,21 +43,76 @@ services:
       PUSH_ENDPOINT_ALLOWLIST: ${PUSH_ENDPOINT_ALLOWLIST:-}
       NODE_ENV: production
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.28.0.0/24}
+      IMPRINT_URL: ${IMPRINT_URL:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
     depends_on: { migrate: { condition: service_completed_successfully } }
     # Nur lokal erreichbar; die Web-App spricht die API intern an.
     ports: ["127.0.0.1:3001:3001"]
+    restart: unless-stopped
+    # Init-Prozess reicht SIGTERM weiter (geordnetes Herunterfahren statt hartem Abbruch nach 10 s).
+    init: true
+    logging: *logging
+    # Prüft Datenbank und Mail-Worker. Das Slim-Image hat kein curl, daher Node.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+      retries: 3
 
   web:
     # API_URL gilt beim Build (Rewrites werden dort festgelegt), Standard im Dockerfile: http://api:3001
     build: { context: ., dockerfile: docker/web.Dockerfile }
-    depends_on: [api]
+    depends_on: { api: { condition: service_healthy } }
     ports: ["3000:3000"]
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+      retries: 3
+
+  # M8: Nächtliche Sicherung (pg_dump, alle Schemas inkl. "drizzle" mit dem Migrationsstand) mit Rotation.
+  # Sofort sichern: scripts/backup-now.sh. Wiederherstellen: scripts/restore.sh <datei>. Siehe docs/Betrieb.md.
+  backup:
+    image: prodrigestivill/postgres-backup-local:16@sha256:3bf33549cd42c2556b6d3024e52ec2f97ab7e2be4d6f9a656baed100336daea3
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: openhockey
+      POSTGRES_USER: openhockey
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Sekunde Minute Stunde Tag Monat Wochentag: täglich 03:00 in TZ.
+      SCHEDULE: "0 0 3 * * *"
+      TZ: ${BACKUP_TZ:-Europe/Berlin}
+      # Aufbewahrung (Nico 13.12., D1): 7 tägliche, 4 wöchentliche, 3 monatliche. Steht auch im Löschkonzept (docs-sync.test.ts).
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-4}
+      BACKUP_KEEP_MONTHS: ${BACKUP_KEEP_MONTHS:-3}
+      # Klartext-SQL, gzip-komprimiert. Ausdrücklich ohne Einschränkung auf ein Schema: "drizzle" muss mit.
+      POSTGRES_EXTRA_OPTS: "-Z1"
+    volumes: ["${BACKUP_DIR:-./backups}:/backups"]
+    depends_on: { db: { condition: service_healthy } }
+    restart: unless-stopped
+    logging: *logging
+    # Eigener Health-Check des Images (Zeitplan läuft), mit schnellerem Start als im Image (dort erst nach 5 Minuten).
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/ || exit 1"]
+      interval: 5m
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
 
   # Nur für Entwicklung: fängt E-Mails ab (Oberfläche auf Port 8025).
   mailpit:
     image: axllent/mailpit
     profiles: [dev]
     ports: ["8025:8025", "1025:1025"]
+    logging: *logging
 
 # Festes Netz, damit die API die Adresse des Web-Containers als vertrauten Proxy kennt (Ratenbegrenzung pro Client).
 # Kollidiert es mit einem vorhandenen Netz: Subnetz hier und TRUSTED_PROXIES in .env anpassen.

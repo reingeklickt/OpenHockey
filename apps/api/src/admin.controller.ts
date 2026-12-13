@@ -14,6 +14,8 @@ import { hashToken } from "./secret-token";
 import { AUTH, CONFIG, DB, MAILER } from "./tokens";
 
 export const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
+/** M8: Zeitraum für den Hinweis "Mails konnten nicht zugestellt werden" in der Verwaltung. */
+export const FAILED_MAIL_WINDOW_MS = 7 * 24 * 3600_000;
 
 export type Grants = Pick<InviteUserInput, "clubRole" | "staff" | "parentOfPlayerIds" | "playerSelfId">;
 
@@ -76,9 +78,9 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
  * Lädt eine Person per E-Mail ein (in der Transaktion des Aufrufers). Gleiches Verhalten für neue und bekannte E-Mails nach außen:
  * - Neue E-Mail: Konto ohne Passwort samt Rollen, die Mail mit dem Link zum Passwort-Setzen geht über die Outbox.
  * - Bestehendes Konto: nur eine offene Einladung. Rollen und Kinder gelten erst nach angemeldeter Bestätigung.
- * Gemeinsamer Weg für Einzel-Einladung und CSV-Import. Kein Token in der Datenbank außer als Hash.
+ * Gemeinsamer Weg für Einzel-Einladung, CSV-Import und `club:create` (dort `invitedBy: null`). Kein Token in der Datenbank außer als Hash.
  */
-export async function invitePerson(tx: Tx, clubId: string, invitedBy: string, input: Grants & { email: string; name: string }) {
+export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | null, input: Grants & { email: string; name: string }) {
   const find = async () => (await tx.select().from(s.users).where(sql`lower(${s.users.email}) = ${input.email}`))[0];
   let user = await find();
   let created = false;
@@ -162,8 +164,10 @@ export class AdminController {
     const users = await this.db.select({ id: s.users.id, name: s.users.name, email: s.users.email }).from(s.users).where(inArray(s.users.id, ids));
     const withPw = new Set((await this.db.select({ id: s.accounts.userId }).from(s.accounts)
       .where(and(inArray(s.accounts.userId, ids), isNotNull(s.accounts.password)))).map((r) => r.id));
+    // M8: Nur Mails der letzten 7 Tage, damit der Hinweis nach einer Korrektur am Mailserver von selbst verschwindet.
     const [failed] = await this.db.select({ n: count() }).from(s.notifications)
-      .where(and(eq(s.notifications.clubId, club), eq(s.notifications.status, "failed")));
+      .where(and(eq(s.notifications.clubId, club), eq(s.notifications.channel, "email"), eq(s.notifications.status, "failed"),
+        gt(s.notifications.createdAt, new Date(Date.now() - FAILED_MAIL_WINDOW_MS))));
     return {
       failedNotifications: failed?.n ?? 0,
       invitations,
