@@ -20,7 +20,7 @@ Abgedeckt:
 
 - **Vereinsbetrieb (M4)** (`vereinsbetrieb.spec.ts`): Admin legt Team und Spieler an und importiert Spieler per CSV, Saisonwechsel zeigt eine Vorschau ohne Änderung, Eltern sehen „Meine Daten“ und laden die Auskunft herunter, Trainer haben keine Stammdaten, Fehler nennen den Grund (Saisonende vor Beginn, falsches Passwort beim Konto löschen).
 
-- **Spielerkonten (M7)** (`spielerkonto.spec.ts`): Admin lädt einen über 16-Jährigen ein (die E-Mail eines Elternteils wird abgelehnt), ohne Zustimmung sieht das Elternteil den Spieler nicht, der Spieler setzt sein Passwort, sagt selbst zu und gibt seinem Elternteil Zugriff.
+- **Spielerkonten (M7)** (`spielerkonto.spec.ts`): Admin lädt einen über 16-Jährigen ein (die E-Mail eines Elternteils wird abgelehnt), ohne Zustimmung sieht das Elternteil den Spieler nicht, der Spieler setzt sein Passwort und gibt seinem Elternteil Zugriff. Dass Spieler selbst zusagen dürfen, prüfen die API-Tests.
 
 - **Betrieb (M8)** (`betrieb.spec.ts`): Fußzeile mit Impressum und Datenschutz auf Anmeldung, „Passwort vergessen“ und Einladung (ohne Anmeldung) und angemeldet.
 

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "echo 'E2E-Tests laufen separat: pnpm e2e (braucht Postgres, siehe docs/E2E-Tests.md)'",
+    "test": "echo 'E2E-Tests laufen separat: pnpm --filter @openhockey/e2e e2e (braucht Postgres, siehe docs/E2E-Tests.md)'",
     "e2e": "playwright test",
     "typecheck": "tsc -p tsconfig.json"
   },
