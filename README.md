@@ -36,10 +36,13 @@ pnpm --filter @openhockey/db migrate
 pnpm --filter @openhockey/db seed     # Dummy-Verein, Passwort aller Nutzer: dummy-passwort
 APP_SECRET=mindestens-16-zeichen pnpm --filter @openhockey/api dev   # Mails erscheinen im Log
 pnpm --filter @openhockey/web dev
+psql -U oh -h localhost openhockey -c 'create database openhockey_test'   # einmalig, für pnpm test
 pnpm test
 ```
 
-Im Entwicklungsmodus zeigt die API ihre OpenAPI-Doku unter `http://localhost:3001/api/docs` (nur bei `pnpm --filter @openhockey/api dev`, im Compose-Betrieb aus). Oberflächentests und Compose-Smoke-Test: [docs/E2E-Tests.md](docs/E2E-Tests.md).
+`pnpm test` nutzt für die Paket-Tests die Datenbank aus `TEST_DATABASE_URL` (Standard `postgres://oh:oh@localhost:5432/openhockey_test`), die es vorher geben muss.
+
+Außerhalb der Produktion (`NODE_ENV` nicht `production`, z. B. bei `pnpm --filter @openhockey/api dev`) zeigt die API ihre OpenAPI-Doku unter `http://localhost:3001/api/docs`. In Produktion ist sie aus, außer mit `ENABLE_API_DOCS=1`; im Compose-Betrieb bleibt sie aus. Oberflächentests und Compose-Smoke-Test: [docs/E2E-Tests.md](docs/E2E-Tests.md).
 
 ### Test-Zugangsdaten (nur Entwicklung)
 

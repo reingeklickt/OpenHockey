@@ -14,7 +14,7 @@ async function setPassword(page: Page, email: string, password: string) {
 const kids = (page: Page) => page.evaluate(async () => ((await (await fetch("/api/me")).json()).kids as { firstName: string }[]).map((k) => k.firstName));
 
 test.describe("Spielerkonten (M7)", () => {
-  test("Admin lädt einen 16-Jährigen ein, er sagt selbst zu und gibt seinem Elternteil Zugriff", async ({ page }) => {
+  test("Admin lädt einen 16-Jährigen ein, er setzt sein Passwort und gibt seinem Elternteil Zugriff", async ({ page }) => {
     test.setTimeout(180_000);
     const born = `${new Date().getFullYear() - 17}-01-15`; // sicher über 16
     await login(page, users.admin);
