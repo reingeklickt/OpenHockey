@@ -31,7 +31,8 @@ export default defineConfig({
     {
       // Datenbank neu aufsetzen, dann die echte API starten (Mail-Worker läuft alle 15 s, Ratenbegrenzung aus).
       command: "pnpm exec tsx db-setup.ts && pnpm --filter @openhockey/api exec tsx src/main.ts",
-      url: `http://127.0.0.1:${API}/api/docs`,
+      // M8: /health statt /api/docs, damit der Start mit tsx (ohne Typ-Metadaten) den Health-Check wirklich aufruft.
+      url: `http://127.0.0.1:${API}/health`,
       timeout: 120_000,
       reuseExistingServer: !process.env.CI,
       env: {

@@ -141,6 +141,8 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
+**Update von v0.1.0:** Diese Version hat weder `update.sh` noch den Dienst `backup`. Einmalig von Hand: `git fetch --tags && git checkout <neue Version> && mkdir -m 700 -p backups && docker compose up -d --build --wait`, danach `scripts/backup-now.sh`. Ab dann geht jedes Update mit `scripts/update.sh`.
+
 ## Überwachung
 
 - `https://<WEB_URL>/api/health` liefert `200 {"status":"ok","version":"…"}`, wenn Datenbank und Mail-Worker laufen, sonst `503` mit `{"checks":{"db":"ok|fail","worker":"ok|stale"}}`. Ohne Anmeldung erreichbar, ohne Fehlertexte.

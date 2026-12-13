@@ -110,7 +110,8 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEB/api/auth/sign-in/em
   -d '{"email":"eltern@dummy.test","password":"dummy-passwort"}')
 [ "$code" = "200" ] || { echo "Anmeldung nach Wiederherstellung: HTTP $code (erwartet 200)"; exit 1; }
 
-# 9. Geordnetes Herunterfahren: init + Shutdown-Hooks, kein Warten auf den harten Abbruch nach 10 s
+# 9. Geordnetes Herunterfahren: init + Shutdown-Hooks, kein Warten auf den harten Abbruch nach 10 s.
+#    Die Zeitgrenze ist hier das geprüfte Verhalten (Docker bricht nach 10 s hart ab), kein Warten auf ein Signal.
 start=$(date +%s)
 docker compose stop api
 took=$(( $(date +%s) - start ))

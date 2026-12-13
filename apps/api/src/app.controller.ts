@@ -25,7 +25,11 @@ export const HEALTH_DB_TIMEOUT_MS = 2000;
 @ApiTags("system")
 @Controller()
 export class HealthController {
-  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config, private readonly worker: NotificationWorker) {}
+  constructor(
+    @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
+    // Ausdrücklich per @Inject: die API läuft mit tsx (esbuild) ohne Typ-Metadaten, Vitest mit swc dagegen mit. Ohne Token wäre `worker` im Betrieb undefined.
+    @Inject(NotificationWorker) private readonly worker: NotificationWorker,
+  ) {}
 
   @Get("health")
   async health(@Res({ passthrough: true }) res: { status(code: number): unknown }) {

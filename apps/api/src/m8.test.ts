@@ -136,6 +136,7 @@ describe("M8 club:create", () => {
     expect(await resendAdminInvite(db, { adminEmail: "prod@hc.example", clubId: club!.id })).toEqual({ clubId: club!.id, mail: "none" });
     await expect(resendAdminInvite(db, { adminEmail: "prod@hc.example" })).rejects.toThrow(/--club-id/);
     await expect(resendAdminInvite(db, { adminEmail: "prod@hc.example", clubId: "00000000-0000-0000-0000-000000000000" })).rejects.toThrow(/nicht gefunden/);
+    await expect(resendAdminInvite(db, { adminEmail: "prod@hc.example", clubId: "kein-uuid" })).rejects.toThrow(CliError);
   });
 
   it("der neue Admin kann sich nach dem Passwort anmelden und verwaltet nur seinen Verein", async () => {

@@ -66,6 +66,7 @@ export async function resendAdminInvite(db: Db, input: { adminEmail: string; adm
       if (clubs.length !== 1) throw new CliError(`Es gibt ${clubs.length} Vereine. Bitte --club-id angeben: ${clubs.map((c) => `${c.id} (${c.name})`).join(", ") || "keiner"}.`);
       clubId = clubs[0]!.id;
     } else {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clubId)) throw new CliError(`Ungültige Vereins-ID: ${clubId}`);
       const [c] = await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, clubId));
       if (!c) throw new CliError(`Verein ${clubId} nicht gefunden.`);
     }
