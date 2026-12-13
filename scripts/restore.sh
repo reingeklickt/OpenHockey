@@ -19,7 +19,9 @@ done
 [ -n "$file" ] || die "Aufruf: scripts/restore.sh <sicherung.sql.gz> [--yes]"
 # Echte Datei auflösen (die Sicherung legt "latest" als Verweis an).
 real=$(readlink -f -- "$file" 2>/dev/null || true)
-[ -n "$real" ] || die "Datei nicht gefunden: $file"
+# Ohne Leserecht auf den Ordner (Sicherungen sind 700/600, Aufruf ohne sudo) gelingt das nicht: dann nur den Ordner auflösen.
+# Ob die Datei existiert, prüft der Container unten; einen Verweis innerhalb des Ordners folgt er dort selbst.
+[ -n "$real" ] || real="$(realpath -m -- "$(dirname -- "$file")")/$(basename -- "$file")"
 dir=$(dirname -- "$real"); base=$(basename -- "$real")
 [ -d "$dir" ] || die "Ordner nicht gefunden: $dir"
 case "$base" in *.sql.gz) ;; *) die "Erwartet wird eine Sicherung *.sql.gz: $file" ;; esac
