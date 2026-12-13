@@ -18,6 +18,10 @@ Abgedeckt:
 
 - **Kalender-Abo (M6)** (`kalender.spec.ts`): Admin schaltet das Abo in der Verwaltung frei, Elternteil erzeugt den Link, Abruf ohne Anmeldung liefert `text/calendar` ohne Kindernamen, nach „Abo beenden“ 404. Rechte, Zeitfenster, ETag, Ratenbegrenzung und Datenschutz prüfen die API-Tests (`calendar.test.ts`).
 
+- **Vereinsbetrieb (M4)** (`vereinsbetrieb.spec.ts`): Admin legt Team und Spieler an und importiert Spieler per CSV, Saisonwechsel zeigt eine Vorschau ohne Änderung, Eltern sehen „Meine Daten“ und laden die Auskunft herunter, Trainer haben keine Stammdaten, Fehler nennen den Grund (Saisonende vor Beginn, falsches Passwort beim Konto löschen).
+
+- **Spielerkonten (M7)** (`spielerkonto.spec.ts`): Admin lädt einen über 16-Jährigen ein (die E-Mail eines Elternteils wird abgelehnt), ohne Zustimmung sieht das Elternteil den Spieler nicht, der Spieler setzt sein Passwort, sagt selbst zu und gibt seinem Elternteil Zugriff.
+
 - **Betrieb (M8)** (`betrieb.spec.ts`): Fußzeile mit Impressum und Datenschutz auf Anmeldung, „Passwort vergessen“ und Einladung (ohne Anmeldung) und angemeldet.
 
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
@@ -27,7 +31,7 @@ Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
 ```bash
 pnpm install
 pnpm --filter @openhockey/e2e exec playwright install chromium
-pnpm e2e            # oder: pnpm --filter @openhockey/e2e e2e
+pnpm --filter @openhockey/e2e e2e
 ```
 
 Die Tests legen die Datenbank `openhockey_e2e` bei jedem Lauf neu an. Eigene Adressen: `E2E_DATABASE_URL` (Datenbank, bewusst nicht `DATABASE_URL`, damit nie die Dev-Datenbank überschrieben wird) und `E2E_ADMIN_DATABASE_URL` (Verbindung zum Anlegen der Datenbank). Mit `PW_CHROMIUM=/pfad/zu/chrome` lässt sich ein vorhandener Browser verwenden.

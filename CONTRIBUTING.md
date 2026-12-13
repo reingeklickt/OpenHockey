@@ -7,7 +7,7 @@ Danke für dein Interesse. Beiträge sind willkommen: Code, Dokumentation, Über
 1. Eröffne zuerst ein Issue (Fehler, Idee oder Frage), bevor du größere Änderungen angehst.
 2. Forke das Repo, arbeite auf einem eigenen Branch und öffne einen Pull Request gegen `main`.
 3. Halte Pull Requests klein und beschreibe, was sich ändert und warum.
-4. Neuer Code bekommt Tests, sobald das Projekt eine Testumgebung hat.
+4. Neuer Code bekommt Tests. `pnpm test` startet die API- und Paket-Tests (Einrichtung siehe [README](README.md#entwickeln)), `pnpm --filter @openhockey/e2e e2e` die Oberflächentests (siehe [E2E-Tests](docs/E2E-Tests.md)). Beides läuft auch in der CI.
 
 ## Regeln
 

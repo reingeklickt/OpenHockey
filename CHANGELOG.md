@@ -10,8 +10,8 @@ Zweite Alpha-Version: alles, was ein erster echter Verein für den Pilotbetrieb 
 - Update von v0.1.0 einmalig von Hand, siehe `docs/Betrieb.md`.
 
 ### Neu (M8 „Pilotbetrieb“)
-- Ersten echten Verein samt Admin per Befehl anlegen: `pnpm club:create --name … --admin-email … --admin-name …` (auch in Produktion, Schutz gegen doppeltes Ausführen, `--force`, `--resend` für eine neue Einladung)
-- Nächtliche Sicherung als Compose-Dienst `backup` (Image prodrigestivill/postgres-backup-local, MIT, per Digest gepinnt), Rotation 7 Tage, 4 Wochen, 3 Monate (Nico 13.12., je Instanz änderbar); `scripts/backup-now.sh`, `scripts/restore.sh` (prüft die Datei vor dem Löschen, leere Datenbank, Abbruch beim ersten Fehler, Migrationen danach) und `scripts/update.sh <tag>` mit Sicherung davor und Hinweis zum Zurückgehen
+- Ersten echten Verein samt Admin per Befehl anlegen: `docker compose run --rm api pnpm club:create --name … --admin-email … --admin-name …` (lokal `pnpm --filter @openhockey/api club:create …`; auch in Produktion, Schutz gegen doppeltes Ausführen, `--force`, `--resend` für eine neue Einladung)
+- Nächtliche Sicherung als Compose-Dienst `backup` (Image prodrigestivill/postgres-backup-local, MIT, per Digest gepinnt), Rotation 7 Tage, 4 Wochen, 3 Monate (je Instanz änderbar); `scripts/backup-now.sh`, `scripts/restore.sh` (prüft die Datei vor dem Löschen, leere Datenbank, Abbruch beim ersten Fehler, Migrationen danach) und `scripts/update.sh <tag>` mit Sicherung davor und Hinweis zum Zurückgehen
 - `/api/health` prüft Datenbank (2 s Zeitlimit) und Takt des Mail-Workers, 503 ohne Fehlertexte; neu `/api/instance` mit Impressum, Datenschutz und Version
 - Fußzeile mit Impressum und Datenschutz auf jeder Seite, auch ohne Anmeldung (`IMPRINT_URL`, `PRIVACY_URL`, nur https; Warnung beim Start in Produktion, wenn sie fehlen)
 - Betriebsanleitung `docs/Betrieb.md` (TLS-Proxy mit Caddy, Sicherung, Kopie außer Haus mit restic, Update, Überwachung, Checkliste) und Datenschutzunterlagen als Vorlagen in `docs/datenschutz/` (Verarbeitungsverzeichnis, TOM, Löschkonzept, Dienstleister, Datenschutzhinweise); ein Test hält die Fristen im Löschkonzept mit dem Code gleich
@@ -43,7 +43,7 @@ Zweite Alpha-Version: alles, was ein erster echter Verein für den Pilotbetrieb 
 - Diensttausch: Dienst abgeben („sucht Ersatz“), andere übernehmen ihn in einem Schritt; beide Seiten bekommen Bescheid
 - Keine neue Bibliothek (Planer im vorhandenen Versand-Worker, `@nestjs/schedule` bräuchte Nest 11)
 
-### Geändert
+### Geändert (M5)
 - Mailtexte stehen als Tabelle je Art in `apps/api/src/mail-texts.ts`
 - Empfängerlisten führen die Spieler-IDs mit; zwei Geschwister mit gleichem Vornamen werden nicht mehr zu einem zusammengefasst
 - Mails zu einem Termin (Erinnerungen, Dienst- und Fahrthinweise, Terminmails) verlinken direkt die Terminseite im richtigen Verein statt der Startseite; die Fußzeile nennt den Bereich „Benachrichtigungen“; ohne Anmeldung bleibt der Verein über die Anmeldung hinweg erhalten (/qa M5, /review)
@@ -56,7 +56,7 @@ Zweite Alpha-Version: alles, was ein erster echter Verein für den Pilotbetrieb 
 - Datenschutz: Auskunft als JSON (Spieler und Konto), Anonymisieren von Spielern, Löschantrag der Eltern, Konto selbst löschen, Einwilligung mit versioniertem Text
 - Einladungsmails laufen über die Outbox (Link wird erst beim Versand erzeugt), versendete Benachrichtigungen werden nach 30 Tagen gelöscht
 
-### Geändert
+### Geändert (Sicherheit und Oberfläche)
 - Sicherheit: Schreibende API-Aufrufe mit fremdem Origin-Header werden abgelehnt (zusätzlich zu SameSite=Lax), Content-Security-Policy im Web-Server (mit `unsafe-inline` für Skripte wegen Next.js, schützt also vor Fremd-Quellen, nicht vor eingeschleusten Inline-Skripten). `WEB_URL` muss genau die öffentliche Adresse sein
 - Sicherheit: Die Passwortabfrage beim Konto löschen erlaubt höchstens 5 Versuche je Konto in 15 Minuten (Bibliothek @nestjs/throttler, MIT), danach 429 mit Wartezeit. Better Auths ungenutzter Endpunkt „Passwort ändern“ ist abgeschaltet (war ein zweiter Weg zum Raten, nur per IP begrenzt)
 - Löschantrag: Ein erneuter Antrag für dasselbe Kind innerhalb von 7 Tagen schickt keine weitere Mail an die Admins, die Oberfläche meldet „liegt schon vor“

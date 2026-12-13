@@ -33,6 +33,7 @@ In `.env` setzen:
 | `IMPRINT_URL`, `PRIVACY_URL` | Links zu Impressum und Datenschutzerklärung des Vereins (`https://`). Erscheinen in der Fußzeile jeder Seite |
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
+| `BACKUP_TZ` | optional, Zeitzone für die nächtliche Sicherung um 3 Uhr, Voreinstellung `Europe/Berlin` |
 
 Starten:
 
@@ -83,7 +84,7 @@ docker compose run --rm api pnpm club:create \
 
 ## Sicherung
 
-Der Dienst `backup` sichert die Datenbank jede Nacht um 3 Uhr (Europe/Berlin) nach `backups/`:
+Der Dienst `backup` sichert die Datenbank jede Nacht um 3 Uhr (Zeitzone `BACKUP_TZ`, Voreinstellung Europe/Berlin) nach `backups/`:
 
 ```
 backups/last/openhockey-20261213-030000.sql.gz    # jede Sicherung, 24 Stunden lang
