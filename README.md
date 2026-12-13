@@ -2,13 +2,13 @@
 
 Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Verwaltung und Spielberichte in einem System. Gedacht als offene, selbst hostbare Lösung für Vereine jeder Größe, damit sie nicht mehrere getrennte Programme brauchen.
 
-**Status:** Alpha, Version 0.1.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) ist umgesetzt und läuft mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein steht eine Datenschutzprüfung.
+**Status:** Alpha, Version 0.2.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) und der Vereinsbetrieb für einen Pilotverein (Stammdaten, CSV-Import, Saisonwechsel, Datenschutz-Funktionen, Erinnerungen, Kalender-Abo, Spielerkonten ab 14, Sicherung und Update, siehe [Betrieb](docs/Betrieb.md)) sind umgesetzt und laufen mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein stehen die rechtliche Prüfung und die Checkliste in der Betriebsanleitung.
 
 ## Konzept
 
 - [Design-Dokument V1](docs/V1-Design-Dokument.md)
 - [Architektur-Konzept V1](docs/V1-Architektur-Konzept.md)
-- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
+- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [M4](docs/M4-Plan.md), [M5](docs/M5-Plan.md), [M6](docs/M6-Plan.md), [M7](docs/M7-Plan.md), [M8](docs/M8-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
 - [E2E-Tests](docs/E2E-Tests.md)
 
 Stack: Next.js (PWA), NestJS, PostgreSQL, Drizzle, Docker Compose, REST mit OpenAPI.

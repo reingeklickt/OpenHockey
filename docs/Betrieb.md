@@ -15,7 +15,7 @@ Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlag
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.1.0            # immer eine feste Version, nie main
+git checkout v0.2.0            # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
