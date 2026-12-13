@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.2.0] - 2026-12-13
+
+Zweite Alpha-Version: alles, was ein erster echter Verein für den Pilotbetrieb braucht (M4 bis M8). Vereine können ihre Stammdaten selbst pflegen, bekommen Erinnerungen und ein Kalender-Abo, Jugendliche ab 14 eigene Konten, und die Instanz lässt sich sichern, aktualisieren und überwachen.
+
+### Bekannte Einschränkungen
+- Push-Benachrichtigungen und das Kalender-Abo (Outlook, Apple, Google) sind noch nicht auf echten Geräten geprüft.
+- Vor dem Einsatz bei einem echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+- Update von v0.1.0 einmalig von Hand, siehe `docs/Betrieb.md`.
 
 ### Neu (M8 „Pilotbetrieb“)
 - Ersten echten Verein samt Admin per Befehl anlegen: `pnpm club:create --name … --admin-email … --admin-name …` (auch in Produktion, Schutz gegen doppeltes Ausführen, `--force`, `--resend` für eine neue Einladung)
@@ -16,6 +23,18 @@
 - Web-Image setzt `HOSTNAME=0.0.0.0`, damit der Health-Check im Container den Server erreicht
 - Hinweis in der Verwaltung zählt nur noch nicht zugestellte E-Mails der letzten 7 Tage (statt aller Benachrichtigungen ohne Zeitgrenze) und nennt `SMTP_URL`
 - Compose-Smoke-Test in der CI prüft zusätzlich Health, `club:create`, Sicherung mit Schema `drizzle`, Wiederherstellung und das geordnete Herunterfahren
+
+### Neu (M7 „Spielerkonten ab 14“)
+- Jugendliche ab 14 bekommen ein eigenes Konto per Einladung und sagen selbst zu oder ab; eine E-Mail-Adresse der Eltern kann nicht als Spielerkonto dienen
+- Bis zur Altersgrenze dürfen Eltern und Spieler beide antworten; danach behalten Eltern den Zugriff nur, wenn der Spieler es selbst erlaubt. „Konto trennen“ setzt diese Freigaben zurück
+- Altersgrenze für die Eltern-Stellvertretung je Verein einstellbar (14 bis 18, Standard 16) in den Vereinseinstellungen
+- 30 Tage vor Erreichen der Altersgrenze bekommen die Eltern von Spielern ohne eigenes Konto eine Vorab-Mail; die Stammdaten zeigen Spieler über der Altersgrenze ohne eigenes Konto
+- Ein Konto ohne Verein (etwa nach „Konto trennen“) sieht eine Erklärung statt eines Fehlers
+
+### Neu (M6 „Kalender-Abo“)
+- Persönliches Kalender-Abo (iCal) mit geheimem Link, den man jederzeit widerrufen kann; Abruf ohne Anmeldung, Rechte werden bei jedem Abruf geprüft (Bibliothek ical-generator, MIT)
+- Vereinsschalter in der Verwaltung, Standard aus; Termine von 30 Tagen zurück bis 12 Monate voraus, ohne Kindernamen, Zugriff je Link begrenzt, Abos ohne Abruf werden nach 180 Tagen gelöscht
+- Das Terminformular warnt, dass der Hinweis im Abo sichtbar ist
 
 ### Neu (M5 „Erinnerungen und Dienste“)
 - Erinnerungen vor Terminen: „Zusage fehlt“ (Eltern/Spieler, nur Kinder ohne Antwort und ohne Ausfallmeldung), „Dein Dienst“ (Eingetragene), „Offene Dienste“ (Trainerstab, sonst Admins). Vorlaufzeiten je Verein, Versand nur 08 bis 21 Uhr Vereinszeit, genau einmal je Termin und Art (auch mit mehreren API-Instanzen), erneut nur nach wesentlicher Verschiebung (anderer Tag oder ab 2 Stunden)
