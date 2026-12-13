@@ -251,7 +251,8 @@ export class ClubDataController {
             // Stichtag in den nächsten 30 Tagen und noch kein Konto: am Stichtag könnte niemand mehr zusagen.
             ageLimitSoon: !l && limitDate > today && limitDate <= soon,
             // Stichtag erreicht und kein Konto: Eltern sehen den Spieler nicht mehr, niemand kann zusagen.
-            ageLimitReached: !l && limitDate <= today,
+            // Nur mit Team (aktuell oder künftig): Ehemalige ohne Team brauchen keinen Hinweis.
+            ageLimitReached: !l && limitDate <= today && ms.some((m) => m.playerId === p.id),
           };
         })(),
       })),

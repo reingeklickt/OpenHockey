@@ -272,6 +272,9 @@ describe("M7 Vorlauf vor dem Stichtag", () => {
     await worker.reminders.ageLimitNotices(at(10));
     expect(await db.select().from(s.notifications).where(eq(s.notifications.kind, "age_limit_notice"))).toHaveLength(1);
 
+    // Ehemaliger ohne Team: über der Grenze, aber kein Hinweis (niemand muss für ihn zusagen)
+    const [ex] = await db.insert(s.players).values({ clubId: sven.clubId, firstName: "Ehemalig", lastName: "Ohneteam", birthDate: "2000-03-01" }).returning();
+
     // Stammdaten markieren "bald 16 ohne Konto"
     const list = (await (await login("admin@dummy.test")).get("/players").expect(200)).body.players;
     expect(list.find((p: any) => p.id === rosa.id).ageLimitSoon).toBe(true);
@@ -281,6 +284,7 @@ describe("M7 Vorlauf vor dem Stichtag", () => {
     expect(list.find((p: any) => p.id === sven.id).ageLimitReached).toBe(true);
     expect(list.find((p: any) => p.id === tilda.id).ageLimitReached).toBe(false);
     expect(list.find((p: any) => p.id === rosa.id).ageLimitReached).toBe(false);
+    expect(list.find((p: any) => p.id === ex!.id).ageLimitReached).toBe(false);
   });
 });
 
