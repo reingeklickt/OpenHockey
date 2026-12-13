@@ -1,0 +1,16 @@
+# Dienstleister und Empfänger (Vorlage)
+
+> Vorlage, keine Rechtsberatung. Angaben in eckigen Klammern ergänzen.
+
+OpenHockey läuft auf einem Server, den der Verein selbst betreibt oder betreiben lässt. Das Projekt OpenHockey bekommt keine Daten. Es gibt keine Analyse-, Tracking- oder Werbedienste.
+
+| Dienst | Wofür | Welche Daten | Vertrag / Hinweis |
+|---|---|---|---|
+| Hoster des Servers [Name] | Betrieb der App und der Datenbank, Sicherungen | alle Daten in OpenHockey | Auftragsverarbeitungsvertrag nötig; Standort EU empfohlen |
+| Mailserver (SMTP) [Name] | Einladungen, Passwort vergessen, Benachrichtigungen, Erinnerungen | E-Mail-Adresse, Name, Vornamen der Kinder im Text | Auftragsverarbeitungsvertrag nötig (z. B. Mailanbieter des Vereins) |
+| Push-Dienste der Browserhersteller: Google (FCM), Mozilla, Apple, Microsoft | Push-Meldungen aufs Handy (nur wenn eingeschaltet und VAPID gesetzt) | Geräte-Endpunkt, Zeitpunkt, IP des Servers; Inhalt Ende-zu-Ende verschlüsselt | Kein Vertrag möglich; in den Datenschutzhinweisen nennen. Ohne VAPID-Schlüssel ist Push aus |
+| Kalenderanbieter der Person (Google, Apple, Microsoft u. a.) | Kalender-Abo (nur wenn der Verein es einschaltet und die Person es anlegt) | Termine mit Ort und Notiz, keine Kindernamen | Entscheidung der Person; im Verein standardmäßig aus |
+| Speicher für die Kopie außer Haus [Name, optional] | verschlüsselte Kopie der Sicherungen | ganze Datenbank, verschlüsselt (z. B. restic) | Auftragsverarbeitungsvertrag nötig, wenn nicht Ende-zu-Ende verschlüsselt |
+| Überwachung [Name, optional] | prüft `/api/health` von außen | keine personenbezogenen Daten (nur Status und Version) | — |
+
+Spätere Anbindungen (z. B. Spielberichte aus hockey.web) laufen nur über austauschbare Adapter mit Zugangsdaten des Vereins und sind heute aus.

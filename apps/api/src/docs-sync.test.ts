@@ -1,0 +1,51 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { INVITE_VALID_MS } from "./admin.controller";
+import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S } from "./auth";
+import { FEED_IDLE_DAYS } from "./calendar-feed";
+import { OUTBOX_RETENTION_MS } from "./notifications";
+import { ERASURE_REQUEST_DEDUP_MS } from "./privacy.controller";
+
+/**
+ * M8: Die Fristen im Löschkonzept müssen zum Code passen. Ändert jemand eine Frist nur an einer Stelle, schlägt dieser Test fehl.
+ * Gelesen werden die Zeilen der Tabelle über ihren festen Schlüssel (erste Spalte), verglichen wird die Spalte "Frist".
+ */
+const root = new URL("../../../", import.meta.url);
+const doc = readFileSync(new URL("docs/datenschutz/Loeschkonzept.md", root), "utf8");
+const compose = readFileSync(new URL("docker-compose.yml", root), "utf8");
+
+const HOUR = 3600_000, DAY = 24 * HOUR;
+const UNIT_MS: Record<string, number> = { Stunde: HOUR, Stunden: HOUR, Tag: DAY, Tage: DAY, Woche: 7 * DAY, Wochen: 7 * DAY, Monat: 30 * DAY, Monate: 30 * DAY };
+
+function frist(key: string): { n: number; unit: string } {
+  const row = doc.split("\n").find((l) => l.startsWith(`| ${key} |`));
+  if (!row) throw new Error(`Zeile "${key}" fehlt im Löschkonzept`);
+  const cell = row.split("|")[3]!.trim();
+  const m = /^(\d+) (Stunden?|Tage?|Wochen?|Monate?)$/.exec(cell);
+  if (!m) throw new Error(`Frist "${cell}" in Zeile "${key}" nicht lesbar (erwartet z. B. "7 Tage")`);
+  return { n: Number(m[1]), unit: m[2]! };
+}
+const fristMs = (key: string) => { const f = frist(key); return f.n * UNIT_MS[f.unit]!; };
+function composeDefault(name: string): number {
+  const m = new RegExp(`${name}: \\$\\{${name}:-(\\d+)\\}`).exec(compose);
+  if (!m) throw new Error(`${name} mit Voreinstellung fehlt in docker-compose.yml`);
+  return Number(m[1]);
+}
+
+describe("Löschkonzept passt zum Code", () => {
+  it("Sitzung, Passwort-Link, Einladung", () => {
+    expect(fristMs("sitzung")).toBe(SESSION_EXPIRES_S * 1000);
+    expect(fristMs("passwort_link")).toBe(RESET_TOKEN_EXPIRES_S * 1000);
+    expect(fristMs("einladung")).toBe(INVITE_VALID_MS);
+  });
+  it("Outbox, Kalender-Abo, Löschantrag", () => {
+    expect(fristMs("outbox")).toBe(OUTBOX_RETENTION_MS);
+    expect(fristMs("kalender_abo")).toBe(FEED_IDLE_DAYS * DAY);
+    expect(fristMs("loeschantrag_sperre")).toBe(ERASURE_REQUEST_DEDUP_MS);
+  });
+  it("Sicherungen (Voreinstellungen in docker-compose.yml)", () => {
+    expect(frist("sicherung_taeglich")).toEqual({ n: composeDefault("BACKUP_KEEP_DAYS"), unit: "Tage" });
+    expect(frist("sicherung_woechentlich")).toEqual({ n: composeDefault("BACKUP_KEEP_WEEKS"), unit: "Wochen" });
+    expect(frist("sicherung_monatlich")).toEqual({ n: composeDefault("BACKUP_KEEP_MONTHS"), unit: "Monate" });
+  });
+});

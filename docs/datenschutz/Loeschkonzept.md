@@ -1,0 +1,40 @@
+# Löschkonzept (Vorlage)
+
+> Vorlage, keine Rechtsberatung. Vor dem Einsatz mit einem echten Verein rechtlich prüfen lassen und an den Verein anpassen.
+
+Dieses Dokument beschreibt, wann OpenHockey personenbezogene Daten löscht oder anonymisiert. Es beschreibt nur, was der Code heute tut. Die Fristen in der Tabelle prüft ein Test (`apps/api/src/docs-sync.test.ts`) gegen die Werte im Code und in `docker-compose.yml`: Ändert jemand eine Frist nur an einer Stelle, schlägt die CI fehl.
+
+## Automatische Fristen
+
+Die erste Spalte ist ein fester Schlüssel für den Test. Bitte nicht umbenennen.
+
+| Schlüssel | Daten | Frist | Was passiert | Wo im Code |
+|---|---|---|---|---|
+| sitzung | Anmeldesitzung (Cookie, Sitzungszeile mit IP-Adresse und Browser) | 14 Tage | Sitzung läuft ab, danach neue Anmeldung nötig | `apps/api/src/auth.ts` (`SESSION_EXPIRES_S`) |
+| passwort_link | Link „Passwort vergessen“ | 1 Stunde | Link ungültig | `apps/api/src/auth.ts` (`RESET_TOKEN_EXPIRES_S`) |
+| einladung | Einladungslink (neues Konto oder Bestätigung) | 7 Tage | Link ungültig, Admin kann neu einladen | `apps/api/src/admin.controller.ts` (`INVITE_VALID_MS`) |
+| outbox | Versendete und endgültig fehlgeschlagene Benachrichtigungen (Mail, Push) mit Vornamen der Kinder | 30 Tage | Zeilen werden gelöscht (stündlich) | `apps/api/src/notifications.ts` (`OUTBOX_RETENTION_MS`) |
+| kalender_abo | Kalender-Abo-Link ohne Abruf | 180 Tage | Link wird gelöscht | `apps/api/src/calendar-feed.ts` (`FEED_IDLE_DAYS`) |
+| loeschantrag_sperre | Sperre gegen wiederholte Löschantrags-Mails an die Admins | 7 Tage | danach ist ein neuer Antrag mit Mail möglich | `apps/api/src/privacy.controller.ts` (`ERASURE_REQUEST_DEDUP_MS`) |
+| sicherung_taeglich | Tägliche Sicherung der ganzen Datenbank | 7 Tage | ältere Dateien werden gelöscht | `docker-compose.yml` (`BACKUP_KEEP_DAYS`) |
+| sicherung_woechentlich | Wöchentliche Sicherung | 4 Wochen | ältere Dateien werden gelöscht | `docker-compose.yml` (`BACKUP_KEEP_WEEKS`) |
+| sicherung_monatlich | Monatliche Sicherung | 3 Monate | ältere Dateien werden gelöscht | `docker-compose.yml` (`BACKUP_KEEP_MONTHS`) |
+
+Protokolle der Container werden nach Größe rotiert (je Dienst höchstens 5 Dateien zu 10 MB, `docker-compose.yml`), nicht nach Zeit.
+
+## Löschen auf Anfrage
+
+- **Konto löschen (selbst):** Unter „Meine Daten“ mit Passwort. Das Konto wird anonymisiert, nicht gelöscht (Zusagen, Dienste und das Audit-Log verweisen darauf): Name und E-Mail weg, keine Anmeldung mehr möglich, Rollen, Eltern-Verknüpfungen, Geräte für Push und Kalender-Abos entfernt, künftige Dienste und Fahrten frei, E-Mail im Audit-Log geschwärzt. Der letzte Admin eines Vereins kann sein Konto nicht löschen. Code: `privacy.controller.ts`.
+- **Spieler löschen (Löschantrag):** Eltern oder der Spieler stellen unter „Meine Daten“ einen Löschantrag, die Admins bekommen eine Mail und anonymisieren unter „Stammdaten“ (oder lehnen mit Begründung ab, z. B. weil die Mitgliedschaft noch läuft). Anonymisieren: Name wird „Gelöscht“, Geburtsdatum nur noch als Jahrgang, Verbindung zu Konten weg, künftige Zusagen, Dienste, Fahrten, Ausfallmeldungen und Einwilligungen gelöscht. Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik. Code: `anonymizePlayer` in `privacy.controller.ts`.
+- **Ausfallmeldung:** Enthält nur „nicht verfügbar bis ca. Datum“, keine Art und keinen Freitext. Sie wird beim Anonymisieren gelöscht; sonst bleibt sie als beendete Meldung stehen.
+
+## Sicherungen
+
+Eine gelöschte oder anonymisierte Person steht bis zum Ablauf der Rotation noch in alten Sicherungen, also höchstens etwa 3 Monate (D1, Nico 13.12.: 7 Tage, 4 Wochen, 3 Monate als Voreinstellung). Sicherungen werden nicht nachträglich bearbeitet. Wird eine Sicherung eingespielt, müssen seitdem erledigte Löschungen erneut ausgeführt werden (das Audit-Log zeigt sie: Aktionen `privacy:erase`, Konto löschen).
+
+## Offene Punkte für die rechtliche Prüfung
+
+- **Audit-Log:** Wird nie gelöscht. Es enthält, wer wann was geändert hat (IDs, bei Einladungen die E-Mail, die beim Konto löschen geschwärzt wird). Wie lange es aufbewahrt werden darf oder muss, ist eine Rechtsfrage; eine Bereinigung baut OpenHockey erst nach der Prüfung.
+- **Daten nach Austritt aus dem Verein:** Es gibt keine automatische Löschung nach dem Vereinsaustritt. Heute löscht der Admin auf Antrag oder von sich aus (Anonymisieren).
+- **Einwilligungen:** Erteilte und widerrufene Einwilligungen bleiben als Nachweis gespeichert, bis der Spieler anonymisiert wird.
+- **Aufbewahrung der Sicherungen:** Die Voreinstellung (3 Monate) ist ein Vorschlag, die Prüfung legt die Frist fest.

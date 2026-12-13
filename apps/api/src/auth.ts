@@ -4,6 +4,11 @@ import { schema as s, type Db } from "@openhockey/db";
 import { allowedOrigins, type Config } from "./config";
 import type { SendMail } from "./mailer";
 
+/** Gültigkeit einer Sitzung in Sekunden (14 Tage). Steht auch im Löschkonzept (`docs-sync.test.ts`). */
+export const SESSION_EXPIRES_S = 60 * 60 * 24 * 14;
+/** Gültigkeit des Links "Passwort vergessen" in Sekunden (1 Stunde). Steht auch im Löschkonzept. */
+export const RESET_TOKEN_EXPIRES_S = 3600;
+
 export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
   return betterAuth({
     baseURL: cfg.WEB_URL,
@@ -24,7 +29,7 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
       enabled: true,
       disableSignUp: true, // Konten legt ein Admin an (M1), keine offene Registrierung
       minPasswordLength: 10,
-      resetPasswordTokenExpiresIn: 3600,
+      resetPasswordTokenExpiresIn: RESET_TOKEN_EXPIRES_S,
       sendResetPassword: async ({ user, url }) => {
         await sendMail({
           to: user.email,
@@ -33,7 +38,7 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
         });
       },
     },
-    session: { expiresIn: 60 * 60 * 24 * 14 },
+    session: { expiresIn: SESSION_EXPIRES_S },
     // Passwort ändern gibt es in der App nicht (nur "Passwort vergessen"). Der Endpunkt würde sonst mit einer fremden Sitzung
     // das Raten des aktuellen Passworts erlauben, nur per IP begrenzt (3 in 10 s). Die einzige Passwortabfrage in der Sitzung
     // ist "Konto löschen" mit eigener Begrenzung je Konto (app.module.ts).

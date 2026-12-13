@@ -1,36 +1,49 @@
 #!/usr/bin/env bash
 # Smoke-Test für `docker compose up --build`: baut alle Images, startet den Stack wie in der Doku beschrieben,
 # legt den Dummy-Verein an und prüft Anmeldung und Mailversand über den echten Weg (Web-Proxy → API → Datenbank → SMTP).
+# M8: außerdem Health-Checks, Verein anlegen per Befehl, Sicherung, Wiederherstellung und geordnetes Herunterfahren.
 # Läuft in der CI, lokal mit: scripts/smoke-compose.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib.sh
 export COMPOSE_PROJECT_NAME=openhockey-smoke
 WEB=http://localhost:3000
 MAILPIT=http://localhost:8025
 
 [ ! -e .env ] || { echo "Abbruch: .env existiert bereits und würde überschrieben. Bitte zuerst sichern oder verschieben." >&2; exit 1; }
+BACKUPS=$(mktemp -d)
 
 cat > .env <<ENV
 POSTGRES_PASSWORD=smoke-test-passwort
 APP_SECRET=smoke-test-secret-smoke-test-secret
 WEB_URL=https://localhost:3000
 SMTP_URL=smtp://mailpit:1025
+BACKUP_DIR=$BACKUPS
 ENV
 
-cleanup() { status=$?; if [ $status -ne 0 ]; then docker compose --profile dev logs --no-color | tail -n 200; fi; docker compose --profile dev down -v >/dev/null 2>&1 || true; rm -f .env; exit $status; }
+cleanup() {
+  status=$?
+  if [ $status -ne 0 ]; then docker compose --profile dev logs --no-color | tail -n 200; fi
+  # Die Sicherungen gehören root (Container); über den Container löschen.
+  docker compose run --rm --no-deps -T --entrypoint sh backup -c 'rm -rf /backups/*' >/dev/null 2>&1 || true
+  docker compose --profile dev down -v >/dev/null 2>&1 || true
+  rm -rf .env "$BACKUPS" 2>/dev/null || true
+  exit $status
+}
 trap cleanup EXIT
 
-docker compose --profile dev up --build -d --wait --wait-timeout 300 api web mailpit
+# --wait wartet auf die Health-Checks von db, api (Datenbank + Worker), web und backup.
+docker compose --profile dev up --build -d --wait --wait-timeout 300 api web backup mailpit
 docker compose --profile dev ps
 
 # Dummy-Verein anlegen (Seed ist in Produktion gesperrt, hier ausdrücklich erlaubt).
 docker compose run --rm -e ALLOW_SEED=1 migrate pnpm --filter @openhockey/db seed
 
-wait_for() { # url
-  for _ in $(seq 1 60); do curl -fsS -o /dev/null "$1" && return 0; sleep 2; done
-  echo "Nicht erreichbar: $1" >&2; return 1
-}
 wait_for "$WEB/"
+
+# 0. Health über den Web-Proxy: Datenbank und Worker ok, Version aus VERSION
+health=$(curl -fsS "$WEB/api/health")
+echo "$health" | grep -q "\"status\":\"ok\",\"version\":\"$(tr -d '[:space:]' < VERSION)\"" || { echo "Health: $health"; exit 1; }
 
 # 1. Anmeldung über den Web-Proxy (Origin muss zu WEB_URL passen)
 jar=$(mktemp)
@@ -59,8 +72,49 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' "$WEB/api/me")
 # 5. Passwort vergessen: Mail kommt per SMTP bei Mailpit an
 curl -fsS -X POST "$WEB/api/auth/request-password-reset" -H 'content-type: application/json' -H 'Origin: https://localhost:3000' \
   -d '{"email":"eltern1@dummy.test","redirectTo":"https://localhost:3000/reset"}' >/dev/null
-for _ in $(seq 1 30); do
-  curl -fsS "$MAILPIT/api/v1/messages" | grep -q 'Passwort zur' && { echo "Smoke-Test bestanden."; exit 0; }
-  sleep 1
-done
-echo "Keine Reset-Mail bei Mailpit angekommen"; exit 1
+wait_mail() { # text
+  for _ in $(seq 1 45); do curl -fsS "$MAILPIT/api/v1/messages" | grep -q "$1" && return 0; sleep 1; done
+  echo "Keine Mail mit \"$1\" bei Mailpit angekommen" >&2; return 1
+}
+wait_mail 'Passwort zur'
+
+psql_q() { docker compose exec -T db psql -U openhockey -d openhockey -tAc "$1"; }
+
+# 6. Verein anlegen per Befehl im Produktionscontainer (NODE_ENV=production), Einladung kommt per SMTP an
+docker compose run --rm -T api pnpm club:create --name "Smoke Verein" --admin-email smoke-admin@example.org --admin-name "Smoke Admin"
+[ "$(psql_q "select count(*) from clubs where name = 'Smoke Verein'")" = "1" ] || { echo "club:create hat keinen Verein angelegt"; exit 1; }
+wait_mail 'Einladung zu Smoke Verein'
+# Doppelt ausführen bricht ab und legt nichts an
+if docker compose run --rm -T api pnpm club:create --name "Smoke Verein" --admin-email x@example.org --admin-name X; then echo "club:create doppelt ohne --force lief durch"; exit 1; fi
+[ "$(psql_q "select count(*) from clubs where name = 'Smoke Verein'")" = "1" ] || { echo "Doppelter Verein angelegt"; exit 1; }
+
+# 7. Sicherung: Datei vorhanden, nicht leer, enthält den Migrationsstand (Schema drizzle)
+file=$(scripts/backup-now.sh | tail -n 1)
+echo "Sicherung: $file"
+docker compose run --rm --no-deps -T -v "$BACKUPS:/b:ro" --entrypoint sh backup -c "zcat '/b/last/$(basename "$file")' | grep -q '^CREATE SCHEMA drizzle;'" \
+  || { echo "Sicherung ohne Schema drizzle"; exit 1; }
+migrations=$(psql_q "select count(*) from drizzle.__drizzle_migrations")
+
+# 8. Nach der Sicherung ändern, wiederherstellen: die Änderung ist weg, Anmeldung geht, keine Migration doppelt
+docker compose run --rm -T api pnpm club:create --name "Nach der Sicherung" --admin-email spaeter@example.org --admin-name Später >/dev/null
+[ "$(psql_q "select count(*) from clubs where name = 'Nach der Sicherung'")" = "1" ] || { echo "Änderung nach der Sicherung fehlt"; exit 1; }
+if scripts/restore.sh "$BACKUPS/last/gibt-es-nicht.sql.gz" --yes; then echo "restore.sh mit fehlender Datei lief durch"; exit 1; fi
+[ "$(psql_q "select count(*) from clubs where name = 'Nach der Sicherung'")" = "1" ] || { echo "restore.sh mit fehlender Datei hat Daten verändert"; exit 1; }
+scripts/restore.sh "$file" --yes
+[ "$(psql_q "select count(*) from clubs where name = 'Nach der Sicherung'")" = "0" ] || { echo "Wiederherstellung: Änderung nach der Sicherung ist noch da"; exit 1; }
+[ "$(psql_q "select count(*) from clubs where name = 'Smoke Verein'")" = "1" ] || { echo "Wiederherstellung: Verein aus der Sicherung fehlt"; exit 1; }
+[ "$(psql_q "select count(*) from drizzle.__drizzle_migrations")" = "$migrations" ] || { echo "Wiederherstellung: Migrationen doppelt oder fehlend"; exit 1; }
+docker compose --profile dev up -d --wait --wait-timeout 180 api web backup
+code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEB/api/auth/sign-in/email" \
+  -H 'content-type: application/json' -H 'Origin: https://localhost:3000' \
+  -d '{"email":"eltern@dummy.test","password":"dummy-passwort"}')
+[ "$code" = "200" ] || { echo "Anmeldung nach Wiederherstellung: HTTP $code (erwartet 200)"; exit 1; }
+
+# 9. Geordnetes Herunterfahren: init + Shutdown-Hooks, kein Warten auf den harten Abbruch nach 10 s.
+#    Die Zeitgrenze ist hier das geprüfte Verhalten (Docker bricht nach 10 s hart ab), kein Warten auf ein Signal.
+start=$(date +%s)
+docker compose stop api
+took=$(( $(date +%s) - start ))
+[ "$took" -lt 8 ] || { echo "docker compose stop api dauerte ${took} s (erwartet < 8 s)"; exit 1; }
+
+echo "Smoke-Test bestanden."

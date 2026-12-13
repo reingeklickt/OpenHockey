@@ -1,0 +1,49 @@
+# Technische und organisatorische Maßnahmen (Vorlage, Art. 32 DSGVO)
+
+> Vorlage, keine Rechtsberatung. Teil A beschreibt nur, was die Software OpenHockey wirklich tut (mit Verweis auf den Code). Teil B muss der Verein bzw. der Betreiber selbst ausfüllen.
+
+## A. Maßnahmen in der Software
+
+**Zugang und Anmeldung**
+- Keine offene Registrierung, Konten nur per Einladung durch Admins (`apps/api/src/auth.ts`, `disableSignUp`).
+- Passwörter mindestens 10 Zeichen, gespeichert nur als Hash (Better Auth, scrypt).
+- Begrenzung der Anmeldeversuche je IP (20 pro Minute), „Passwort vergessen“ 3 pro 5 Minuten, Passwortabfrage beim Konto löschen 5 pro 15 Minuten je Konto (`auth.ts`, `app.module.ts`).
+- Sitzungen laufen nach 14 Tagen ab; Cookies nur über HTTPS in Produktion (`WEB_URL` muss `https://` sein, `config.ts`).
+- Einladungs- und Passwort-Links sind zufällig, nur als Hash gespeichert und zeitlich begrenzt (`secret-token.ts`, `admin.controller.ts`).
+
+**Berechtigungen und Trennung**
+- Rollenmodell (Admin, Kaderverantwortliche, Trainerstab, Eltern, Spieler) mit einer zentralen Prüfung `can()` bei jeder Anfrage auf dem Server (`packages/shared/src/permissions.ts`).
+- Mandantentrennung: jede Abfrage ist auf den Verein der angemeldeten Person beschränkt; Tests prüfen den Zugriff auf fremde Vereine (`api.test.ts`).
+- Eltern sehen nur eigene Kinder, ab der Altersgrenze nur mit Zustimmung des Spielers (`m7.test.ts`).
+
+**Nachvollziehbarkeit**
+- Jede schreibende Aktion steht mit Konto, Zeit und Gegenstand im Audit-Log, in derselben Transaktion wie die Änderung (`packages/db/src/write.ts`).
+
+**Verschlüsselung**
+- Transport: HTTPS über einen TLS-Proxy vor der App (Betreiber, siehe `docs/Betrieb.md`); HSTS-Header gesetzt (`apps/web/next.config.mjs`).
+- Gespeicherte Geheimnisse (API-Schlüssel der Vereine, Push-Schlüssel der Geräte) mit AES-256-GCM verschlüsselt (`packages/db/src/secretbox.ts`, Schlüssel aus `APP_SECRET`).
+- Push-Inhalte Ende-zu-Ende verschlüsselt (RFC 8291, `apps/api/src/push.ts`); nur Push-Dienste von Google, Mozilla, Apple und Microsoft erlaubt.
+
+**Datensparsamkeit**
+- Ausfallmeldung nur mit Datum, ohne Grund (`availabilitySchema`). Mails nur mit Vornamen, Sperrbildschirm ohne Kindernamen.
+- Keine Analyse-, Tracking- oder Werbedienste; keine externen Schriften oder Skripte (Content-Security-Policy `default-src 'self'`, `next.config.mjs`).
+- Automatische Löschfristen, siehe [Loeschkonzept.md](Loeschkonzept.md).
+
+**Verfügbarkeit und Wiederherstellung**
+- Tägliche Sicherung der Datenbank mit Rotation (`docker-compose.yml`, Dienst `backup`), Wiederherstellung mit `scripts/restore.sh`; beides prüft die CI bei jedem Pull Request (`scripts/smoke-compose.sh`).
+- Update mit Sicherung direkt davor (`scripts/update.sh`). Automatischer Neustart aller Dienste, Health-Check mit Datenbank- und Mail-Prüfung (`/api/health`).
+- Hinweis in der Verwaltung, wenn Mails nicht zugestellt werden konnten.
+
+**Entwicklung**
+- Automatische Tests für Rechte, Datenschutz und Abläufe bei jedem Pull Request; Abhängigkeiten nur mit AGPL-verträglichen Lizenzen; Geheimnis-Scan (`.gitleaks.toml`).
+
+## B. Maßnahmen des Betreibers (auszufüllen)
+
+- **Server und Hoster:** [Anbieter, Standort (EU), Auftragsverarbeitungsvertrag, physische Sicherheit beim Hoster]
+- **Zugang zum Server:** [wer hat Shell-Zugriff, SSH nur mit Schlüssel, Updates des Betriebssystems]
+- **Geheimnisse:** `.env` nur für den Betreiber lesbar (`chmod 600 .env`); `APP_SECRET`, `POSTGRES_PASSWORD`, VAPID-Schlüssel nicht weitergeben.
+- **Sicherungen:** Ordner nur für den Betreiber (`chmod 700 backups`); [Kopie außer Haus, verschlüsselt, Ziel und Aufbewahrung]; Wiederherstellung [Datum] getestet.
+- **TLS-Proxy:** [Caddy/nginx, Zertifikate, Zugriffslog kurz aufbewahrt, Pfad `/api/calendar/` maskiert]
+- **Überwachung:** [externer Dienst für `/api/health`, wer wird benachrichtigt]
+- **Admins im Verein:** [wer ist Admin, Vertretung, Verpflichtung auf Vertraulichkeit, Schulung]
+- **Vorfälle:** [wer meldet Datenpannen innerhalb von 72 Stunden an die Aufsichtsbehörde]

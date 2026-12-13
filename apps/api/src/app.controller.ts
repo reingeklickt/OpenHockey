@@ -1,17 +1,62 @@
-import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
+import { readFileSync } from "node:fs";
 import { ApiTags } from "@nestjs/swagger";
-import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ageLimitDate, ageLimitSchema, ageOn, can, parentAccessSchema, visiblePlayerIds } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import type { Config } from "./config";
 import { parse, requireActor, uuidPipe } from "./http";
-import { DB } from "./tokens";
+import { NotificationWorker } from "./notifications";
+import { CONFIG, DB } from "./tokens";
 
+/** Version aus der Datei `VERSION` im Wurzelverzeichnis (pflegt der Release-Ablauf), einmal beim Start gelesen. */
+export const APP_VERSION = (() => {
+  try { return readFileSync(new URL("../../../VERSION", import.meta.url), "utf8").trim() || "unbekannt"; } catch { return "unbekannt"; }
+})();
+/** Zeitlimit der Datenbankprüfung in `/health`. */
+export const HEALTH_DB_TIMEOUT_MS = 2000;
+
+/**
+ * M8: Öffentlich (ohne Anmeldung) für Docker, `update.sh` und externe Überwachung. Prüft Datenbank und Worker-Takt.
+ * Keine Fehlertexte und keine Hostnamen in der Antwort: der Pfad ist von außen erreichbar.
+ */
 @ApiTags("system")
 @Controller()
 export class HealthController {
-  @Get("health") health() { return { status: "ok" }; }
+  constructor(
+    @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
+    // Ausdrücklich per @Inject: die API läuft mit tsx (esbuild) ohne Typ-Metadaten, Vitest mit swc dagegen mit. Ohne Token wäre `worker` im Betrieb undefined.
+    @Inject(NotificationWorker) private readonly worker: NotificationWorker,
+  ) {}
+
+  @Get("health")
+  async health(@Res({ passthrough: true }) res: { status(code: number): unknown }) {
+    const db = await this.dbOk() ? "ok" : "fail";
+    const worker = this.worker.heartbeatOk() ? "ok" : "stale";
+    if (db === "ok" && worker === "ok") return { status: "ok", version: APP_VERSION };
+    res.status(503);
+    return { status: "error", checks: { db, worker } };
+  }
+
+  /** Links für die Fußzeile (auch auf Anmeldung und Einladung, daher ohne Anmeldung). `null`: nicht eingestellt. */
+  @Get("instance")
+  instance() {
+    return { imprintUrl: this.cfg.IMPRINT_URL ?? null, privacyUrl: this.cfg.PRIVACY_URL ?? null, version: APP_VERSION };
+  }
+
+  private async dbOk(): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), HEALTH_DB_TIMEOUT_MS); });
+    try {
+      return await Promise.race([this.db.execute(sql`select 1`).then(() => true as const), timeout]);
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 }
 
 @ApiTags("me")

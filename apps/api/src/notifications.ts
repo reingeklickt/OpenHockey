@@ -24,6 +24,8 @@ export const OUTBOX_RETENTION_MS = 30 * 24 * 3600_000;
 const PURGE_EVERY_MS = 3600_000;
 const PURGE_BATCH = 1000;
 const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
+/** M8: Ohne Takt seit so langer Zeit meldet `/health` den Worker als ausgefallen (Takt alle 15 s). */
+export const WORKER_STALE_MS = 60_000;
 type Payload = MailPayload;
 /** Arten, deren Text die Kinder selbst nennt: dort keine zusätzliche Zeile "Für: ...". */
 const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed"]);
@@ -60,6 +62,11 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   /** Gesamtfrist je Push-Lauf (für Tests überschreibbar). */
   pushBudgetMs = PUSH_RUN_BUDGET_MS;
   private readonly log = new Logger("Notifications");
+  /**
+   * M8: Herzschlag für `/health`. Gesetzt am Anfang jedes Takts, unabhängig von der `busy`-Sperre: ein hängender Versand
+   * blockiert nur seinen Kanal, nicht den Takt. `null`: Worker läuft nicht (Tests rufen `runOnce()` selbst auf).
+   */
+  lastTickAt: number | null = null;
   constructor(
     @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
     @Inject(MAILER) private readonly send: SendMail, @Inject(PUSH_SENDER) private readonly sendPush: SendPush,
@@ -70,7 +77,11 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (this.cfg.NODE_ENV === "test") return; // Tests rufen runOnce() selbst auf
-    this.timer = setInterval(() => this.runOnce().catch((e) => this.log.error(String(e))), 15_000);
+    this.lastTickAt = Date.now();
+    this.timer = setInterval(() => {
+      this.lastTickAt = Date.now();
+      this.runOnce().catch((e) => this.log.error(String(e)));
+    }, 15_000);
     const purge = () => {
       this.purgeOld().catch((e) => this.log.error(String(e)));
       purgeIdleFeeds(this.db).catch((e) => this.log.error(`Kalender-Abos: ${String(e)}`)); // M6: 180 Tage ohne Abruf
@@ -82,6 +93,11 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   }
   onModuleDestroy() {
     for (const t of [this.timer, this.purgeTimer, this.reminderTimer]) if (t) clearInterval(t);
+  }
+
+  /** M8: Lief der Takt in den letzten 60 s? Ohne laufenden Worker (Tests) gilt er als gesund. */
+  heartbeatOk(now = Date.now()): boolean {
+    return this.lastTickAt === null || now - this.lastTickAt <= WORKER_STALE_MS;
   }
 
   /** Löscht alte `sent`/`failed`-Zeilen in Blöcken (keine lange Sperre). `pending` bleibt immer. */

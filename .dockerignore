@@ -1,0 +1,9 @@
+# Nicht in den Build-Kontext der Images: Sicherungen (personenbezogene Daten), Geheimnisse, lokale Abhängigkeiten und Build-Reste.
+backups
+.env
+.git
+**/node_modules
+**/.next
+**/playwright-report
+**/test-results
+*.log

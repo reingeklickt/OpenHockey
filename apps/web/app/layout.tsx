@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Footer } from "../lib/Footer";
 
 export const metadata: Metadata = {
   title: "OpenHockey",
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="de">
       <body style={{ fontFamily: "system-ui, sans-serif", maxWidth: 640, margin: "1rem auto", padding: "0 1rem", lineHeight: 1.4 }}>
         {children}
+        <Footer />
       </body>
     </html>
   );
