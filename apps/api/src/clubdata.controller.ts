@@ -250,6 +250,8 @@ export class ClubDataController {
             ageLimitDate: limitDate,
             // Stichtag in den nächsten 30 Tagen und noch kein Konto: am Stichtag könnte niemand mehr zusagen.
             ageLimitSoon: !l && limitDate > today && limitDate <= soon,
+            // Stichtag erreicht und kein Konto: Eltern sehen den Spieler nicht mehr, niemand kann zusagen.
+            ageLimitReached: !l && limitDate <= today,
           };
         })(),
       })),
