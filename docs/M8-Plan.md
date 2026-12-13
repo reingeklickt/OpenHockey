@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M8 Plan (Engineering Review)
-status: Entwurf (Umfang Pilotbetrieb freigegeben, Nico 13.12.; D1 offen)
+status: Freigegeben (Nico 13.12.: Umfang Pilotbetrieb, D1 = A)
 date: 2026-12-13
 ---
 
@@ -34,7 +34,7 @@ Umfang: Nico hat am 13.12. um 05:40 UTC „Pilotbetrieb“ gewählt (statt Komfo
 
 1. **Verein anlegen per Befehl.** `pnpm --filter @openhockey/api club:create --name "EC Musterstadt" --admin-email a@example.org --admin-name "Vorname Nachname" [--timezone Europe/Berlin]`, im Betrieb `docker compose run --rm api pnpm club:create ...`. Eine Transaktion: `clubs`, `club_settings`, erster Admin über das vorhandene `invitePerson(tx, clubId, null, { clubRole: "admin", staff: [], parentOfPlayerIds: [] })` und eine Zeile im Audit-Log (`action: "club:create"`, `actorId: null`). Neue E-Mail: Konto plus Mail "Passwort setzen" (`invite_new`), bestehendes Konto: Einladung zum Bestätigen (`invite_existing`). Die Mail verschickt die laufende API aus der Outbox (Takt 15 s); der Befehl sagt das und warnt, wenn `SMTP_URL` fehlt. Abbruch bei gleichem Vereinsnamen (Schutz gegen doppeltes Ausführen), mit `--force` trotzdem. Zeitzone wird mit `Intl.DateTimeFormat` geprüft. Läuft bewusst auch in Produktion; Ausgabe: Vereins-ID und nächster Schritt ("Saison und Teams unter Stammdaten anlegen"). `--resend --admin-email ...` erzeugt die Einladung für einen bestehenden Verein neu (z. B. Link abgelaufen oder Mail falsch eingestellt); "Passwort vergessen" geht auch, weil das Konto existiert.
 2. **Sicherung und Wiederherstellung.**
-   - Neuer Dienst `backup` im Compose: Image `prodrigestivill/postgres-backup-local:16` (MIT, [Docker Hub](https://hub.docker.com/r/prodrigestivill/postgres-backup-local), [Quelle](https://github.com/prodrigestivill/docker-postgres-backup-local)), Version fest gepinnt. `SCHEDULE="0 3 * * *"`, `TZ=Europe/Berlin`, Aufbewahrung nach D1 (Empfehlung 7 Tage, 4 Wochen, 3 Monate), Ziel `${BACKUP_DIR:-./backups}` auf dem Host. Format: `pg_dump` als `.sql.gz`, mit allen Schemas. Wichtig: das Schema `drizzle` (Migrationsstand) muss mit, sonst versucht `migrate` nach einer Wiederherstellung alle Migrationen erneut. Der Standard des Images (`POSTGRES_EXTRA_OPTS=-Z1`) schränkt das Schema nicht ein; der Plan setzt den Wert ausdrücklich und der CI-Test prüft es.
+   - Neuer Dienst `backup` im Compose: Image `prodrigestivill/postgres-backup-local:16` (MIT, [Docker Hub](https://hub.docker.com/r/prodrigestivill/postgres-backup-local), [Quelle](https://github.com/prodrigestivill/docker-postgres-backup-local)), Version fest gepinnt. `SCHEDULE="0 3 * * *"`, `TZ=Europe/Berlin`, Aufbewahrung nach D1 (7 Tage, 4 Wochen, 3 Monate), Ziel `${BACKUP_DIR:-./backups}` auf dem Host. Format: `pg_dump` als `.sql.gz`, mit allen Schemas. Wichtig: das Schema `drizzle` (Migrationsstand) muss mit, sonst versucht `migrate` nach einer Wiederherstellung alle Migrationen erneut. Der Standard des Images (`POSTGRES_EXTRA_OPTS=-Z1`) schränkt das Schema nicht ein; der Plan setzt den Wert ausdrücklich und der CI-Test prüft es.
    - `scripts/backup-now.sh`: Sicherung sofort (`docker compose exec backup /backup.sh`), gibt die Datei aus. Wird von `update.sh` benutzt.
    - `scripts/restore.sh <datei>`: fragt nach (Eingabe `WIEDERHERSTELLEN`, `--yes` nur für die CI), stoppt `api`, `web` und `backup`, legt die Datenbank leer neu an (`dropdb`/`createdb` im Container `db`), spielt die Datei mit `psql -v ON_ERROR_STOP=1` ein, startet `migrate` (holt eine ältere Sicherung auf den Stand des Codes) und dann den Rest. Bricht ab, wenn die Datei fehlt oder leer ist, bevor irgendetwas gelöscht wird.
    - Die Sicherung liegt auf demselben Server. Eine Kopie außer Haus (verschlüsselt, z. B. restic, BSD-2) beschreibt `docs/Betrieb.md`; eingebaut wird sie nicht (Zugangsdaten und Ziel sind Sache des Vereins, Adapter-Grundsatz).
@@ -150,7 +150,7 @@ Vorhanden [measured: E2E 43, API 197, shared 67 laut QA-Lauf 11]. Rahmen: Vitest
 ## 6. Entscheidungen
 
 - **Umfang M8 ENTSCHIEDEN (Nico 13.12. 05:40 UTC): Pilotbetrieb.**
-- **D1 Aufbewahrung der Sicherungen** (offen, Karte folgt):
+- **D1 ENTSCHIEDEN (Nico 13.12. 05:40 UTC): A, 7 tägliche, 4 wöchentliche, 3 monatliche.** Frage war: Wie lange sollen Sicherungen aufbewahrt werden?
   - A (empfohlen): 7 tägliche, 4 wöchentliche, 3 monatliche. Ein Fehler, der erst nach Wochen auffällt, lässt sich noch beheben; eine gelöschte Person steht höchstens etwa 3 Monate in alten Sicherungen.
   - B: nur 14 tägliche. Datensparsamer, aber ein Fehler, der nach zwei Wochen auffällt, ist nicht mehr zu beheben.
   - C: Standard des Images, 7 Tage, 4 Wochen, 6 Monate. Mehr Sicherheit, Daten Gelöschter bis etwa 6 Monate.
@@ -229,7 +229,7 @@ Aus den Befunden dieses Reviews, jeder Punkt hängt an einem Befund.
 
 - Scope Challenge: Umfang Pilotbetrieb (Nico 13.12.); kleinere Anordnung (0 neue Server-Klassen).
 - Architektur: 4 Befunde (1 kritisch, eingearbeitet). Codequalität: 4 (eingearbeitet). Tests: Plan oben, kritische Lücken: keine. Performance: 3 Hinweise, nichts zu tun.
-- Offene Entscheidungen: D1 Aufbewahrung.
+- Offene Entscheidungen: keine.
 - Outside Voice: nicht gelaufen (kein Codex in der Cloud).
 
 REALITY: premise-table pass Seed einziger Schreiber von clubs, kein Backup, Health statisch, keine Shutdown-Hooks geprüft (unverified=1: HOSTNAME-Verhalten Next standalone) `packages/db/src/seed.ts:17`
