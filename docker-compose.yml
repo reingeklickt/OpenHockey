@@ -25,6 +25,8 @@ services:
     command: ["pnpm", "--filter", "@openhockey/db", "migrate"]
     environment:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
+      # Sperrt den Seed (Dummy-Konten mit bekanntem Passwort). Lokal ausprobieren: `-e ALLOW_SEED=1`, siehe README.
+      NODE_ENV: production
     depends_on: { db: { condition: service_healthy } }
     restart: "no"
     logging: *logging
@@ -81,6 +83,8 @@ services:
   # Sofort sichern: scripts/backup-now.sh. Wiederherstellen: scripts/restore.sh <datei>. Siehe docs/Betrieb.md.
   backup:
     image: prodrigestivill/postgres-backup-local:16@sha256:3bf33549cd42c2556b6d3024e52ec2f97ab7e2be4d6f9a656baed100336daea3
+    # Sicherungen enthalten Daten von Kindern: Dateien nur für den Besitzer lesbar (600/700), auch wenn der Ordner falsch angelegt ist.
+    command: ["bash", "-c", "umask 077 && exec /init.sh"]
     environment:
       POSTGRES_HOST: db
       POSTGRES_DB: openhockey
