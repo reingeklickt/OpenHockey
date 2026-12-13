@@ -98,19 +98,23 @@ sudo scripts/backup-now.sh
 
 Wichtig:
 
-- Die Sicherungen enthalten alle Daten, auch von Kindern. Der Ordner gehört nur dem Betreiber (`chmod 700 backups`) und kommt nie ins Git (steht in `.gitignore` und `.dockerignore`).
+- Die Sicherungen enthalten alle Daten, auch von Kindern. Der Ordner gehört nur dem Betreiber (`chmod 700 backups`) und kommt nie ins Git (steht in `.gitignore` und `.dockerignore`). Die Unterordner und Dateien legt der Dienst `backup` als root an, nur für root lesbar (700/600). Wer sie selbst lesen will (z. B. für die Kopie außer Haus), braucht dafür root.
 - Gelöschte Personen stehen bis zum Ablauf der Rotation noch in alten Sicherungen (siehe [Löschkonzept](datenschutz/Loeschkonzept.md)).
 - Eine Sicherung auf demselben Server schützt nicht gegen den Ausfall des Servers. Siehe „Kopie außer Haus“.
 - Den Zustand der Sicherung zeigt `docker compose ps backup` (healthy) und `docker compose logs backup`.
 
 ### Kopie außer Haus
 
-Nicht eingebaut, weil Ziel und Zugangsdaten Sache des Vereins sind. Empfehlung: [restic](https://restic.net) (BSD-2-Clause) verschlüsselt und dedupliziert, Ziel z. B. ein Speicher bei einem anderen Anbieter. Beispiel als täglicher Cronjob des Betreibers um 4 Uhr:
+Nicht eingebaut, weil Ziel und Zugangsdaten Sache des Vereins sind. Empfehlung: [restic](https://restic.net) (BSD-2-Clause) verschlüsselt und dedupliziert, Ziel z. B. ein Speicher bei einem anderen Anbieter. Beispiel als täglicher Cronjob von root um 4 Uhr (`sudo crontab -e`, die Sicherungen sind nur für root lesbar):
 
 ```bash
-# einmalig: restic -r <ziel> init   (Passwort sicher aufbewahren, ohne Passwort ist die Kopie wertlos)
-0 4 * * * cd /pfad/zu/openhockey && restic -r <ziel> backup backups/daily && restic -r <ziel> forget --keep-daily 7 --keep-weekly 4 --keep-monthly 3 --prune
+# einmalig als root: Passwortdatei anlegen und Ziel einrichten
+#   (umask 077; openssl rand -base64 32 > /root/.restic-openhockey)   # Passwort zusätzlich sicher außerhalb des Servers aufbewahren, ohne Passwort ist die Kopie wertlos
+#   restic -r <ziel> --password-file /root/.restic-openhockey init
+0 4 * * * cd /pfad/zu/openhockey && restic -r <ziel> --password-file /root/.restic-openhockey backup -q backups/daily && restic -r <ziel> --password-file /root/.restic-openhockey forget -q --keep-daily 7 --keep-weekly 4 --keep-monthly 3 --prune
 ```
+
+Ohne `--password-file` fragt restic nach dem Passwort und bricht im Cronjob jede Nacht ab („an empty password is not a password“). Ob die Kopie läuft, zeigt `sudo restic -r <ziel> --password-file /root/.restic-openhockey snapshots`.
 
 ## Wiederherstellung
 
