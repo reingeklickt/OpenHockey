@@ -24,7 +24,9 @@ Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Es gilt der [Verhaltenskodex](CODE_OF_
 ## Unterstützen
 
 OpenHockey wird in der Freizeit entwickelt. Wenn es euch hilft, freue ich mich über eine Spende über [GitHub Sponsors](https://github.com/sponsors/reingeklickt). Spenden sind freiwillig und mit keinem Anspruch auf Funktionen verbunden.
+
 ## Entwickeln
+
 Voraussetzungen: Node 22, pnpm, PostgreSQL 16 (oder Docker).
 
 ```bash
@@ -36,6 +38,8 @@ APP_SECRET=mindestens-16-zeichen pnpm --filter @openhockey/api dev   # Mails ers
 pnpm --filter @openhockey/web dev
 pnpm test
 ```
+
+Im Entwicklungsmodus zeigt die API ihre OpenAPI-Doku unter `http://localhost:3001/api/docs` (nur bei `pnpm --filter @openhockey/api dev`, im Compose-Betrieb aus). Oberflächentests und Compose-Smoke-Test: [docs/E2E-Tests.md](docs/E2E-Tests.md).
 
 ### Test-Zugangsdaten (nur Entwicklung)
 
@@ -53,7 +57,7 @@ Der Seed legt den erfundenen Verein „EC Dummy Eisbären“ (Teams U11 A und U1
 
 ### Vereinsdaten pflegen (M4)
 
-Admins und Kaderverantwortliche pflegen Saisons, Teams und Spieler unter **Stammdaten**, dort gibt es auch den CSV-Import (Spalten `vorname;nachname;geburtsdatum;team;eltern_email_1;eltern_email_2`, Excel „CSV UTF-8“). Zum Saisonende übernimmt der **Saisonwechsel** die Kader in die nächste Saison. Auskunft, Löschantrag und Einwilligung finden Eltern unter „Meine Daten“.
+Admins und Kaderverantwortliche pflegen Saisons, Teams und Spieler unter **Stammdaten**, dort gibt es auch den CSV-Import (Pflichtspalten `vorname;nachname;geburtsdatum`, optional `team`, `eltern_email_1`, `eltern_email_2`, `eltern_name_1`, `eltern_name_2`; aus Excel als „CSV UTF-8“). Zum Saisonende übernimmt der **Saisonwechsel** die Kader in die nächste Saison. Auskunft, Löschantrag und Einwilligung finden Eltern unter „Meine Daten“.
 
 ### Erinnerungen und Helferdienste (M5)
 
@@ -68,6 +72,7 @@ Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder O
 Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spieler „Spielerkonto einladen“ (nur Admin, mit der eigenen E-Mail des Spielers, nicht der der Eltern). Sie sagen dann selbst zu und tragen sich für Dienste und Fahrten ein. Bis zur Altersgrenze (Standard 16, in der Verwaltung zwischen 14 und 18 einstellbar) sagen auch die Eltern weiter zu. Ab dem Geburtstag sehen und antworten Eltern nur noch, wenn der Spieler es unter „Eltern-Zugriff“ auf seiner Startseite erlaubt. Zustimmen geht schon vorher. 30 Tage vor dem Stichtag bekommen die Eltern eines Spielers ohne eigenes Konto eine Mail, und die Stammdaten zeigen einen Filter dafür. „Konto trennen“ (z. B. falsche E-Mail) setzt die Zustimmungen zurück.
 
 ## Lokal ausprobieren mit Docker Compose
+
 ```bash
 cp .env.example .env       # POSTGRES_PASSWORD, APP_SECRET (mind. 16 Zeichen) setzen
 echo 'SMTP_URL=smtp://mailpit:1025' >> .env
@@ -82,6 +87,7 @@ Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. N
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 
 ## Betrieb mit Docker Compose
+
 Für einen echten Verein: **[docs/Betrieb.md](docs/Betrieb.md)** (Installation mit TLS-Proxy, ersten Verein mit `club:create` anlegen, Sicherung und Wiederherstellung, Update, Überwachung, Checkliste). Kurz: wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver. Der Seed läuft nie automatisch und ist in Produktion gesperrt; einen echten Verein legt `docker compose run --rm api pnpm club:create …` an. Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu, die Vorlagen liegen in [docs/datenschutz/](docs/datenschutz/README.md).
 
 ### Push-Meldungen und App installieren (optional, M3)
@@ -101,4 +107,5 @@ Datenschutz: Die Meldungen sind verschlüsselt (RFC 8291), laufen aber über die
 Kalender-Apps holen `https://<WEB_URL>/api/calendar/<token>.ics` ohne Anmeldung ab, Google von eigenen Servern. Das geht nur mit einer öffentlich erreichbaren `https://`-Adresse (mit `http://localhost` klappt nur der Abruf vom selben Rechner). Der Token steht im Pfad: Wer vor OpenHockey einen Reverse-Proxy mit Zugriffslog betreibt, sollte den Pfad `/api/calendar/` dort maskieren oder das Log kurz aufbewahren. Je Link sind 60 Abrufe pro Stunde erlaubt.
 
 ## Anmeldung
+
 Better Auth (E-Mail und Passwort, mind. 10 Zeichen, Passwort-vergessen per Mail). Es gibt keine offene Registrierung: Konten legt ein Admin unter `/admin` an; die Person bekommt per E-Mail einen Link und setzt ihr Passwort selbst. In Produktion ist `SMTP_URL` Pflicht.

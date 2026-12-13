@@ -1,6 +1,6 @@
 # Sicherheit
 
-OpenHockey verarbeitet künftig personenbezogene Daten, auch von Minderjährigen. Sicherheitslücken nehmen wir ernst.
+OpenHockey verarbeitet personenbezogene Daten, auch von Minderjährigen. Sicherheitslücken nehmen wir ernst.
 
 ## Lücke melden
 
@@ -12,4 +12,4 @@ Wir bestätigen den Eingang so schnell wie möglich, prüfen die Meldung und ver
 
 ## Unterstützte Versionen
 
-Das Projekt ist in einer frühen Phase. Unterstützt wird jeweils der aktuelle Stand von `main`.
+Das Projekt ist in einer frühen Phase. Unterstützt wird jeweils die neueste veröffentlichte Version (Tag, siehe [CHANGELOG](CHANGELOG.md)). Fixes erscheinen als neue Version, das Update beschreibt [docs/Betrieb.md](docs/Betrieb.md).
