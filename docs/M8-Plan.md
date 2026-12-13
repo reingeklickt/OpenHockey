@@ -1,6 +1,6 @@
 ---
 name: OpenHockey M8 Plan (Engineering Review)
-status: Entwurf (Umfang und D1 warten auf Nico; Plan folgt der Empfehlung "Pilotbetrieb")
+status: Entwurf (Umfang Pilotbetrieb freigegeben, Nico 13.12.; D1 offen)
 date: 2026-12-13
 ---
 
@@ -10,7 +10,7 @@ Geprüft: `V1-Design-Dokument.md` ("Start mit Dummy-Verein, echter Pilot erst da
 Ziel: Ein Admin kann OpenHockey auf einem eigenen Server für den ersten echten Verein in Betrieb nehmen, ohne Seed und ohne Datenbankkenntnisse: Verein anlegen, sichern, wiederherstellen, aktualisieren, erkennen, dass etwas nicht läuft. Dazu Unterlagen, die die rechtliche Prüfung vor dem ersten echten Verein braucht.
 Durchgeführt mit GStack `/plan-eng-review` (im Cloud-Thread installiert, `~/.claude/skills/gstack`). Fragen an Nico laufen über Entscheidungskarten statt über den interaktiven Fragedialog des Skills. Kein Outside Voice (kein Codex in der Cloud).
 
-Umfang: noch offen (Karte "Was soll M8 umfassen?": Pilotbetrieb [empfohlen] / Komfort und Restpunkte / beides). Dieser Plan beschreibt die Empfehlung.
+Umfang: Nico hat am 13.12. um 05:40 UTC „Pilotbetrieb“ gewählt (statt Komfort und Restpunkte oder beides).
 
 ## 0. Wichtigste Befunde vorab
 
@@ -149,7 +149,7 @@ Vorhanden [measured: E2E 43, API 197, shared 67 laut QA-Lauf 11]. Rahmen: Vitest
 
 ## 6. Entscheidungen
 
-- **Umfang M8** (Karte offen): Pilotbetrieb (Empfehlung) / Komfort und Restpunkte / beides.
+- **Umfang M8 ENTSCHIEDEN (Nico 13.12. 05:40 UTC): Pilotbetrieb.**
 - **D1 Aufbewahrung der Sicherungen** (offen, Karte folgt):
   - A (empfohlen): 7 tägliche, 4 wöchentliche, 3 monatliche. Ein Fehler, der erst nach Wochen auffällt, lässt sich noch beheben; eine gelöschte Person steht höchstens etwa 3 Monate in alten Sicherungen.
   - B: nur 14 tägliche. Datensparsamer, aber ein Fehler, der nach zwei Wochen auffällt, ist nicht mehr zu beheben.
@@ -227,9 +227,9 @@ Aus den Befunden dieses Reviews, jeder Punkt hängt an einem Befund.
 
 ## Abschluss
 
-- Scope Challenge: Umfang nach Empfehlung, Karte offen; kleinere Anordnung (0 neue Server-Klassen).
+- Scope Challenge: Umfang Pilotbetrieb (Nico 13.12.); kleinere Anordnung (0 neue Server-Klassen).
 - Architektur: 4 Befunde (1 kritisch, eingearbeitet). Codequalität: 4 (eingearbeitet). Tests: Plan oben, kritische Lücken: keine. Performance: 3 Hinweise, nichts zu tun.
-- Offene Entscheidungen: Umfang M8, D1 Aufbewahrung.
+- Offene Entscheidungen: D1 Aufbewahrung.
 - Outside Voice: nicht gelaufen (kein Codex in der Cloud).
 
 REALITY: premise-table pass Seed einziger Schreiber von clubs, kein Backup, Health statisch, keine Shutdown-Hooks geprüft (unverified=1: HOSTNAME-Verhalten Next standalone) `packages/db/src/seed.ts:17`
