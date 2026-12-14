@@ -3,6 +3,17 @@
 ## [Unreleased]
 
 ### Neu
+- M9 Teil A, neues Fundament der Oberfläche nach `DESIGN.md`: eigene Schrift Atkinson Hyperlegible Next vom eigenen Server, Farben und Abstände als CSS-Variablen (hell und dunkel nach Systemeinstellung), Seitenleiste am Rechner mit Bereichen (Training, Tests, Gesundheit und Scouting als „bald“), am Handy Werkzeugleiste mit Menü und Tab-Leiste. Die Seiten selbst werden in den nächsten Teilen umgebaut, laufen aber schon im neuen Rahmen.
+- Vereinsfarbe: Admins wählen unter **Einstellungen** die Farbe ihres Vereins. Sie färbt Knöpfe, Links und die Auswahl in der Navigation. Schrift auf der Farbe und Text in der Farbe werden automatisch so angepasst, dass sie in hellem und dunklem Modus gut lesbar bleiben (mindestens 4,5:1). Speichern lässt sich rückgängig machen.
+- Meldung mit „Rückgängig“ als Baustein für alle Seiten.
+- M9 Teil B und C, alle Seiten im neuen Design: Termine mit Datumsblock und großen Zusage-Knöpfen (Ja, Vielleicht, Nein), jede Antwort lässt sich in der Meldung rückgängig machen. Die Terminseite zeigt eure eigene Antwort oben, die Zusagen als Liste mit Status; Trainer klappen eine Zeile auf, um für ein Kind zu antworten. Eintragen in Dienste, Mitfahren und Ausfallmeldungen lassen sich ebenfalls rückgängig machen.
+- Alle Formulare haben sichtbare Beschriftungen statt Platzhaltern, Schalter statt kleiner Kästchen, Fehler stehen am Formular.
+- Rückfragen (Termin absagen, Fahrt oder Dienst löschen, Wechsel genehmigen, Saisonwechsel, Anonymisieren) kommen in einem eigenen Dialog statt im Browser-Fenster.
+- Stammdaten aufgeteilt in Spieler, Teams und Saisons; Spieler als kurze Liste, Aktionen beim Aufklappen.
+- Neue Seite **Einstellungen** (Admins): Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo und Einwilligungstext. Die **Verwaltung** enthält nur noch Personen und Einladungen.
+- Neue Seite **Mein Konto** für alle: Benachrichtigungen, Kalender-Abo, Eltern-Zugriff und Meine Daten. „Termine“ zeigt nur noch Termine (unten ein Verweis auf Mein Konto).
+- Ohne Verbindung (Funkloch in der Halle) zeigt jede Seite „Keine Verbindung. Bitte prüfe das Internet und versuche es erneut.“ statt einer englischen Browsermeldung. Meldungen beim Einladen und bei „Neuer Spieler“ stehen am Formular; nach dem Anlegen bleibt das Formular zum Weitererfassen offen.
+- API: `DELETE /events/:id/rsvp?player=` setzt eine Antwort auf „Offen“ zurück (für Rückgängig, gleiche Rechte wie Antworten).
 - Rollen ändern in der Verwaltung: Admins geben Personen des Vereins die Rolle Admin oder Kaderverantwortlich direkt und entziehen sie wieder. Die letzte Admin-Person eines Vereins bleibt immer (auch wenn sie sich die Rolle selbst nehmen will oder zwei Admins sich gleichzeitig gegenseitig entfernen).
 - Eltern-Verknüpfung beenden („Von … trennen“) und Person aus dem Verein entfernen: Rollen, Trainerstab, Kinder und Spielerkonto dieses Vereins enden, künftige Dienste und Fahrten werden frei (mit Mail an Trainerstab bzw. Eltern der Mitfahrer). Das Konto bleibt für andere Vereine bestehen. Alles steht im Audit-Log (`role:manage`).
 

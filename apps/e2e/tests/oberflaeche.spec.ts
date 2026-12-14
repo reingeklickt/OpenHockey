@@ -43,6 +43,8 @@ test.describe("Handy-Ansicht", () => {
   });
   test("Navigationslinks haben mindestens 44 px Höhe", async ({ page }) => {
     await login(page, users.admin);
+    // M9: Die Tab-Leiste erscheint, sobald die Rechte geladen sind (Admin: Termine, Teamwechsel, Stammdaten, Verwaltung).
+    await expect(page.getByRole("navigation", { name: "Bereiche" }).getByRole("link")).toHaveCount(4);
     const small: string[] = [];
     for (const l of await page.locator("nav a:visible").all()) {
       const box = await l.boundingBox();

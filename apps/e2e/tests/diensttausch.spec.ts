@@ -13,6 +13,7 @@ test.describe.serial("Diensttausch und Erinnerungen (M5)", () => {
     await login(page, users.coach);
     await createEvent(page, { location: where, days: 10 });
     await openEvent(page);
+    await page.getByRole("button", { name: "Dienst anlegen" }).click();
     await page.getByLabel("Art", { exact: true }).fill("Kasse");
     await page.getByLabel("Plätze", { exact: true }).fill("1");
     await page.getByRole("button", { name: "Anlegen", exact: true }).click();
@@ -38,8 +39,9 @@ test.describe.serial("Diensttausch und Erinnerungen (M5)", () => {
     await waitForMail(users.parent1, "Dein Dienst: Kasse");
   });
 
-  test("Schalter „Erinnerungen“ auf der Startseite, Vorlaufzeiten für Admins", async ({ page }) => {
+  test("Schalter „Erinnerungen“ unter „Mein Konto“, Vorlaufzeiten für Admins", async ({ page }) => {
     await login(page, users.parent);
+    await page.goto("/konto");
     const box = page.getByLabel(/Erinnerungen \(fehlende Zusage/);
     await expect(box).toBeChecked();
     // Der Schalter speichert und lädt die Seite neu, deshalb klicken statt uncheck()/check().
@@ -49,7 +51,7 @@ test.describe.serial("Diensttausch und Erinnerungen (M5)", () => {
     await expect(page.getByLabel(/Erinnerungen \(fehlende Zusage/)).toBeChecked();
 
     await login(page, users.admin);
-    await page.goto("/admin");
+    await page.goto("/einstellungen");
     const section = page.getByRole("region", { name: "Erinnerungen" });
     await expect(section.getByLabel(/Zusage fehlt/)).toHaveValue("48");
     await section.getByLabel(/Offene Dienste/).fill("96");

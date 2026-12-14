@@ -4,19 +4,20 @@ import { login, users } from "../helpers";
 test.describe("Kalender-Abo (M6)", () => {
   test("Admin schaltet frei, Eltern erzeugen den Link, Kalender-App ruft ohne Anmeldung ab, Abo beenden", async ({ page, browser }) => {
     await login(page, users.parent1);
+    await page.goto("/konto");
     await expect(page.getByRole("region", { name: "Kalender-Abo" })).toContainText("nicht freigegeben");
 
     const adminCtx = await browser.newContext();
     const admin = await adminCtx.newPage();
     await login(admin, users.admin);
-    await admin.goto("/admin");
+    await admin.goto("/einstellungen");
     const setting = admin.getByRole("region", { name: "Kalender-Abo im Verein" });
     await setting.getByRole("checkbox").click();
     await expect(setting.getByRole("status")).toHaveText("Gespeichert.");
     await expect(setting.getByRole("checkbox")).toBeChecked();
     await adminCtx.close();
 
-    await page.reload();
+    await page.goto("/konto");
     const box = page.getByRole("region", { name: "Kalender-Abo" });
     await box.getByRole("button", { name: "Link erzeugen" }).click();
     const url = await box.getByLabel("Abo-Link").inputValue();
@@ -42,6 +43,7 @@ test.describe("Kalender-Abo (M6)", () => {
   test("ISSUE-001: Texte versprechen kein „ohne Namen“ für den frei geschriebenen Hinweis, Terminformular warnt", async ({ page }) => {
     // Hinweis ist Freitext und steht im Abo; die Oberfläche darf nicht behaupten, der Kalender sei frei von Namen.
     await login(page, users.parent1);
+    await page.goto("/konto");
     const box = page.getByRole("region", { name: "Kalender-Abo", exact: true });
     await expect(box).toContainText("Hinweis");
     await expect(box).not.toContainText("ohne Namen");

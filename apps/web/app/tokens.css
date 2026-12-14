@@ -1,0 +1,179 @@
+/*
+ * M9: Design-Tokens aus DESIGN.md als CSS-Variablen. Die Farbwerte prüft test/design.test.ts gegen den Kopf von DESIGN.md.
+ * Die Vereinsfarbe setzt die Shell als --tint, --on-tint, --tint-text, --tint-text-dark auf <html> (berechnet von der API).
+ */
+:root {
+  color-scheme: light dark;
+
+  --tint: #0B5CAD;
+  --on-tint: #FFFFFF;
+  --tint-text: #0B5CAD;
+  --tint-text-dark: #6AA8EC;
+  --tint-soft: rgba(11,92,173,0.12);
+  --tint-soft-dark: #17283A;
+
+  --background: #F2F4F6;
+  --background-dark: #0E1012;
+  --group: #FFFFFF;
+  --group-dark: #1A1D21;
+  --fill: #E9ECEF;
+  --fill-dark: #2A2E33;
+  --sidebar: #E9EDF0;
+  --sidebar-dark: #14171A;
+  --text: #111418;
+  --text-dark: #F5F5F7;
+  --text-muted: #5F6670;
+  --text-muted-dark: #A1A1A8;
+  --separator: rgba(17,20,24,0.12);
+  --separator-dark: rgba(255,255,255,0.14);
+  --segment-selected-dark: #4A5058;
+  --success: #1F7A45;
+  --success-dark: #4CD37E;
+  --success-bg: #E6F4EB;
+  --success-bg-dark: #16301F;
+  --error: #C0281F;
+  --error-dark: #FF6B61;
+  --error-bg: #FCE9E7;
+  --error-bg-dark: #3A1A17;
+  --warning: #9A6100;
+  --warning-dark: #FFC549;
+  --warning-bg: #FBF1DC;
+  --warning-bg-dark: #3A2D10;
+  --info: #2A5D8F;
+  --info-dark: #7DB6F0;
+  --info-bg: #E6EFF8;
+  --info-bg-dark: #15263A;
+  --toast: #1F2329;
+
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --radius-phone-section: 12px;
+  --radius-full: 9999px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 40px;
+
+  --font: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --shadow-float: 0 20px 50px -20px rgb(0 0 0 / .35);
+  --sidebar-width: 232px;
+  --tabbar-height: 60px;
+
+  /* Rollen, die die Oberfläche benutzt (hell). Dunkel siehe unten. */
+  --c-bg: var(--background);
+  --c-group: var(--group);
+  --c-fill: var(--fill);
+  --c-sidebar: var(--sidebar);
+  --c-text: var(--text);
+  --c-muted: var(--text-muted);
+  --c-separator: var(--separator);
+  --c-link: var(--tint-text);
+  --c-soft: color-mix(in srgb, var(--tint) 12%, transparent);
+  --c-soft-text: var(--tint-text);
+  --c-success: var(--success);
+  --c-success-bg: var(--success-bg);
+  --c-error: var(--error);
+  --c-error-bg: var(--error-bg);
+  --c-warning: var(--warning);
+  --c-warning-bg: var(--warning-bg);
+  --c-info: var(--info);
+  --c-info-bg: var(--info-bg);
+  --c-segment-selected: var(--group);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: var(--background-dark);
+    --c-group: var(--group-dark);
+    --c-fill: var(--fill-dark);
+    --c-sidebar: var(--sidebar-dark);
+    --c-text: var(--text-dark);
+    --c-muted: var(--text-muted-dark);
+    --c-separator: var(--separator-dark);
+    --c-link: var(--tint-text-dark);
+    --c-soft: color-mix(in srgb, var(--tint) 18%, var(--group-dark));
+    --c-soft-text: var(--tint-text-dark);
+    --c-success: var(--success-dark);
+    --c-success-bg: var(--success-bg-dark);
+    --c-error: var(--error-dark);
+    --c-error-bg: var(--error-bg-dark);
+    --c-warning: var(--warning-dark);
+    --c-warning-bg: var(--warning-bg-dark);
+    --c-info: var(--info-dark);
+    --c-info-bg: var(--info-bg-dark);
+    --c-segment-selected: var(--segment-selected-dark);
+  }
+}
+
+/* ---------- Grundlagen ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-size: 32px; font-weight: 750; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 var(--space-lg); }
+h2 { font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -0.005em; margin: var(--space-xl) 0 var(--space-sm); }
+h3 { font-size: 16px; font-weight: 700; line-height: 1.5; margin: var(--space-lg) 0 var(--space-xs); }
+p { margin: 0 0 var(--space-md); }
+
+a { color: var(--c-link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+
+::selection { background: color-mix(in srgb, var(--tint) 28%, transparent); }
+
+:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; border-radius: 4px; }
+
+input, select, textarea, button { font: inherit; color: inherit; }
+input, select, textarea { accent-color: var(--tint); caret-color: var(--c-link); }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]), select, textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-separator);
+  border-radius: var(--radius-md);
+  background: var(--c-group);
+  font-size: 16px;
+}
+input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; margin: 10px; flex: none; }
+::placeholder { color: var(--c-muted); opacity: 1; }
+
+button { cursor: pointer; transition: transform 120ms var(--ease-out), filter 120ms var(--ease-out), background-color 120ms var(--ease-out); }
+button:hover:not(:disabled) { filter: brightness(1.06); }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Seiten ohne Shell (Anmeldung, Passwort, Einladung, 404): eine schmale Spalte. */
+body > main { max-width: 480px; margin: 0 auto; padding: var(--space-2xl) var(--space-lg) 0; }
+
+.site-footer {
+  max-width: var(--content-max, 760px);
+  margin: var(--space-2xl) auto 0;
+  padding: var(--space-sm) var(--space-lg) var(--space-xl);
+  border-top: 1px solid var(--c-separator);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-lg);
+  font-size: 14px; color: var(--c-muted);
+}
+body:has(> main) .site-footer { max-width: 480px; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-footer [data-testid="app-version"] { margin-left: auto; font-size: 13px; }
+@media (min-width: 900px) { .site-footer { padding-left: var(--space-2xl); padding-right: var(--space-2xl); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

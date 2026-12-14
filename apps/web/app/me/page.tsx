@@ -1,61 +1,98 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api, fmt, STATUS_DE, TYPE_DE, useMe } from "../../lib/api";
-import { btn, btnOn, card, Shell, textLink } from "../../lib/ui";
-import { NotificationSettings } from "../../lib/PushSettings";
-import { PrivacySettings } from "../../lib/PrivacySettings";
-import { CalendarFeed } from "../../lib/CalendarFeed";
-import { ParentAccess } from "../../lib/ParentAccess";
+import { CalendarPlus, CalendarX2, ChevronRight } from "lucide-react";
+import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "../../lib/api";
+import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
+import s from "./me.module.css";
 
 interface Ev {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string;
   players: { playerId: string; firstName: string; status: string }[];
 }
 
+const SAVED: Record<RsvpStatus, string> = { yes: "Zusage gespeichert", maybe: "„Vielleicht“ gespeichert", no: "Absage gespeichert" };
+
 export default function Home() {
   const me = useMe();
+  const toast = useToast();
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(() => api<Ev[]>("/me/events").then(setEvents).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
+  // Fehlende Einwilligung steht unter „Mein Konto“; hier nur ein Hinweis, damit sie nicht übersehen wird.
+  const [missing, setMissing] = useState<string[]>([]);
+  useEffect(() => {
+    if (!me?.activeClubId) return;
+    api<{ text: string | null; players: { firstName: string; consented: boolean }[] }>("/me/consents")
+      .then((c) => setMissing(c.text ? c.players.filter((p) => !p.consented).map((p) => p.firstName) : [])).catch(() => {});
+  }, [me?.activeClubId]);
 
-  async function answer(ev: Ev, playerId: string, status: string) {
+  const setStatus = (eventId: string, playerId: string, status: string) =>
+    setEvents((l) => l && l.map((e) => (e.id !== eventId ? e : { ...e, players: e.players.map((p) => (p.playerId === playerId ? { ...p, status } : p)) })));
+
+  /** Ein Tipp speichert sofort; die Meldung bietet Rückgängig an (zurück zur vorherigen Antwort oder zu „Offen“). */
+  async function answer(ev: Ev, p: Ev["players"][number], status: RsvpStatus) {
+    const prev = p.status;
     setError("");
-    try { await api(`/events/${ev.id}/rsvp?player=${playerId}`, { method: "PUT", body: { status } }); await load(); }
-    catch (e: any) { setError(e.message); }
+    setStatus(ev.id, p.playerId, status);
+    const path = `/events/${ev.id}/rsvp?player=${p.playerId}`;
+    try {
+      await api(path, { method: "PUT", body: { status } });
+      toast.show(`${p.firstName}: ${SAVED[status]}`, async () => {
+        await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
+        setStatus(ev.id, p.playerId, prev);
+      }, `rsvp:${ev.id}:${p.playerId}`);
+    } catch (e: any) { setStatus(ev.id, p.playerId, prev); setError(e.message); }
   }
 
   const tz = me?.club?.timezone ?? "Europe/Berlin";
+  const creatable = me?.teams.filter((t) => t.canCreateEvents) ?? [];
+  const noClub = me && me.clubs.length === 0;
   return (
     <Shell title={me ? `Hallo ${me.user.name}` : "Termine"}>
-      {me?.club && <p style={{ marginTop: 0 }}>{me.club.name}</p>}
-      {me && me.teams.some((t) => t.canCreateEvents) && (
-        <p>{me.teams.filter((t) => t.canCreateEvents).map((t) => <a key={t.id} href={`/teams/${t.id}/new`} style={{ ...textLink, marginRight: 12 }}>+ Termin {t.name}</a>)}</p>
+      {creatable.length > 0 && (
+        <p className={s.create}>
+          {creatable.map((t) => <a key={t.id} href={`/teams/${t.id}/new`} className={s.createLink}><CalendarPlus size={18} aria-hidden />Neuer Termin {t.name}</a>)}
+        </p>
       )}
-      {me && me.clubs.length === 0 ? <p role="status">Dein Konto gehört zu keinem Verein (mehr), darum siehst du keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.</p>
-        : error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
-      {me && me.clubs.length === 0 ? null : events === null ? (error ? null : <p>Lade ...</p>) : events.length === 0 ? <p>Keine kommenden Termine.</p> : events.map((ev) => (
-        <section key={ev.id} style={{ ...card, opacity: ev.status === "cancelled" ? 0.6 : 1 }}>
-          <strong>{TYPE_DE[ev.type]} {ev.teamName}</strong>{ev.status === "cancelled" && <b style={{ color: "#a00" }}> · ABGESAGT</b>}
-          <div>{fmt(ev.startsAt, tz)} Uhr · {ev.location}</div>
-          {ev.note && <div style={{ fontSize: 14 }}>{ev.note}</div>}
-          {ev.status !== "cancelled" && ev.players.map((p) => (
-            <div key={p.playerId} style={{ marginTop: 8 }}>
-              <div>{p.firstName}: <b>{STATUS_DE[p.status]}</b></div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {(["yes", "maybe", "no"] as const).map((s) => (
-                  <button key={s} style={p.status === s ? btnOn : btn} onClick={() => answer(ev, p.playerId, s)}>{{ yes: "Ja", maybe: "Vielleicht", no: "Nein" }[s]}</button>
+      {noClub ? <Notice>Dein Konto gehört zu keinem Verein (mehr), darum siehst du keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.</Notice>
+        : error && <Notice tone="error">{error}</Notice>}
+      {missing.length > 0 && (
+        <Notice tone="warning">Der Verein bittet um deine Einwilligung für {missing.join(" und ")}. <a href="/konto">Unter „Mein Konto“ einwilligen</a></Notice>
+      )}
+      {!noClub && <h2 className={s.heading}>Nächste Termine</h2>}
+      {noClub ? null : events === null ? (error ? null : <Loading />) : events.length === 0 ? (
+        <EmptyState icon={CalendarX2} action={creatable[0] && <a href={`/teams/${creatable[0].id}/new`}>Termin anlegen</a>}>
+          Keine kommenden Termine. Neue Termine erscheinen hier, sobald das Trainerteam sie anlegt.
+        </EmptyState>
+      ) : (
+        <div className={s.events}>
+          {events.map((ev) => {
+            const cancelled = ev.status === "cancelled";
+            return (
+              <section key={ev.id} className={s.event} data-cancelled={cancelled || undefined} aria-label={`${TYPE_DE[ev.type]} ${ev.teamName}, ${dateLabel(ev.startsAt, tz)}`}>
+                <div className={s.head}>
+                  <DateBlock iso={ev.startsAt} tz={tz} />
+                  <div className={s.headText}>
+                    <h3 className={s.title}>{TYPE_DE[ev.type]} {ev.teamName}</h3>
+                    <p className={s.meta}>{dateLabel(ev.startsAt, tz)} · {timeRange(ev.startsAt, ev.endsAt, tz)} · {ev.location}</p>
+                    {ev.note && <p className={s.note}>{ev.note}</p>}
+                  </div>
+                  {cancelled && <StatusPill tone="error">Fällt aus</StatusPill>}
+                </div>
+                {!cancelled && ev.players.map((p) => (
+                  <div key={p.playerId} className={s.player}>
+                    <p className={s.playerLine}><span className={s.playerName}>{p.firstName}</span><SrOnly>: </SrOnly><StatusPill tone={toneOf(p.status)}>{STATUS_DE[p.status]}</StatusPill></p>
+                    <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(ev, p, st)} />
+                  </div>
                 ))}
-              </div>
-            </div>
-          ))}
-          <p style={{ marginBottom: 0 }}><a href={`/events/${ev.id}`} style={textLink}>Details und Zusagen</a></p>
-        </section>
-      ))}
-      {me?.club && <ParentAccess />}
-      {me && <NotificationSettings me={me} />}
-      {me?.club && <CalendarFeed tz={tz} />}
-      {me && <PrivacySettings me={me} />}
+                <a href={`/events/${ev.id}`} className={s.details}>Details und Zusagen<ChevronRight size={18} aria-hidden /></a>
+              </section>
+            );
+          })}
+        </div>
+      )}
+      {me && <a href="/konto" className={s.account}><span><b>Mein Konto</b><span className={s.accountSub}>Benachrichtigungen, Kalender-Abo und deine Daten</span></span><ChevronRight size={18} aria-hidden /></a>}
     </Shell>
   );
 }

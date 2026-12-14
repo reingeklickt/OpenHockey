@@ -8,7 +8,7 @@ Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Ver
 
 - [Design-Dokument V1](docs/V1-Design-Dokument.md)
 - [Architektur-Konzept V1](docs/V1-Architektur-Konzept.md)
-- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [M4](docs/M4-Plan.md), [M5](docs/M5-Plan.md), [M6](docs/M6-Plan.md), [M7](docs/M7-Plan.md), [M8](docs/M8-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
+- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [M4](docs/M4-Plan.md), [M5](docs/M5-Plan.md), [M6](docs/M6-Plan.md), [M7](docs/M7-Plan.md), [M8](docs/M8-Plan.md), [M9](docs/M9-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
 - [E2E-Tests](docs/E2E-Tests.md)
 
 Stack: Next.js (PWA), NestJS, PostgreSQL, Drizzle, Docker Compose, REST mit OpenAPI.
@@ -64,15 +64,19 @@ Admins und Kaderverantwortliche pflegen Saisons, Teams und Spieler unter **Stamm
 
 ### Erinnerungen und Helferdienste (M5)
 
-Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine fehlende Zu- oder Absage (Standard 48 Stunden vorher), Eingetragene an ihren Helferdienst (24 Stunden) und den Trainerstab an offene Dienste (72 Stunden; ohne Trainerstab die Admins). Admins ändern die Vorlaufzeiten unter **Verwaltung** (0 = aus). Erinnerungen gehen nur zwischen 8 und 21 Uhr Vereinszeit raus, nie später als 2 Stunden vor Beginn, und je Termin nur einmal (erneut nur, wenn der Termin auf einen anderen Tag oder um mindestens 2 Stunden verschoben wird). Jede Person kann sie unter Benachrichtigungen abschalten. Wer einen Dienst nicht schafft, kann ihn **abgeben**; andere Eltern **übernehmen** ihn mit einem Klick. Wird ein Dienst oder eine Fahrgemeinschaft gestrichen oder trägt jemand anderes eine Person oder ein Kind aus, bekommen die Betroffenen eine Nachricht.
+Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine fehlende Zu- oder Absage (Standard 48 Stunden vorher), Eingetragene an ihren Helferdienst (24 Stunden) und den Trainerstab an offene Dienste (72 Stunden; ohne Trainerstab die Admins). Admins ändern die Vorlaufzeiten unter **Einstellungen** (0 = aus). Erinnerungen gehen nur zwischen 8 und 21 Uhr Vereinszeit raus, nie später als 2 Stunden vor Beginn, und je Termin nur einmal (erneut nur, wenn der Termin auf einen anderen Tag oder um mindestens 2 Stunden verschoben wird). Jede Person kann sie unter Benachrichtigungen abschalten. Wer einen Dienst nicht schafft, kann ihn **abgeben**; andere Eltern **übernehmen** ihn mit einem Klick. Wird ein Dienst oder eine Fahrgemeinschaft gestrichen oder trägt jemand anderes eine Person oder ein Kind aus, bekommen die Betroffenen eine Nachricht.
 
 ### Kalender-Abo (M6)
 
-Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder Outlook erzeugen. Der Kalender zeigt die Termine ihrer Teams (30 Tage zurück bis 12 Monate voraus) mit Ort, Notiz und Link zur Terminseite, ohne Kindernamen oder Zusagen. Die Rechte prüft die API bei jedem Abruf neu. Das Abo ist **standardmäßig aus**: Admins schalten es unter **Verwaltung** frei, sinnvollerweise erst nach der Datenschutzprüfung des Vereins. Abschalten stoppt alle Abrufe sofort, die Links bleiben bestehen. Links ohne Abruf seit 180 Tagen werden gelöscht.
+Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder Outlook erzeugen. Der Kalender zeigt die Termine ihrer Teams (30 Tage zurück bis 12 Monate voraus) mit Ort, Notiz und Link zur Terminseite, ohne Kindernamen oder Zusagen. Die Rechte prüft die API bei jedem Abruf neu. Das Abo ist **standardmäßig aus**: Admins schalten es unter **Einstellungen** frei, sinnvollerweise erst nach der Datenschutzprüfung des Vereins. Abschalten stoppt alle Abrufe sofort, die Links bleiben bestehen. Links ohne Abruf seit 180 Tagen werden gelöscht.
 
 ### Spielerkonten ab 14 (M7)
 
-Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spieler „Spielerkonto einladen“ (nur Admin, mit der eigenen E-Mail des Spielers, nicht der der Eltern). Sie sagen dann selbst zu und tragen sich für Dienste und Fahrten ein. Bis zur Altersgrenze (Standard 16, in der Verwaltung zwischen 14 und 18 einstellbar) sagen auch die Eltern weiter zu. Ab dem Geburtstag sehen und antworten Eltern nur noch, wenn der Spieler es unter „Eltern-Zugriff“ auf seiner Startseite erlaubt. Zustimmen geht schon vorher. 30 Tage vor dem Stichtag bekommen die Eltern eines Spielers ohne eigenes Konto eine Mail, und die Stammdaten zeigen einen Filter dafür. „Konto trennen“ (z. B. falsche E-Mail) setzt die Zustimmungen zurück.
+Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spieler „Spielerkonto einladen“ (nur Admin, mit der eigenen E-Mail des Spielers, nicht der der Eltern). Sie sagen dann selbst zu und tragen sich für Dienste und Fahrten ein. Bis zur Altersgrenze (Standard 16, unter Einstellungen zwischen 14 und 18 einstellbar) sagen auch die Eltern weiter zu. Ab dem Geburtstag sehen und antworten Eltern nur noch, wenn der Spieler es unter „Mein Konto“ → „Eltern-Zugriff“ erlaubt. Zustimmen geht schon vorher. 30 Tage vor dem Stichtag bekommen die Eltern eines Spielers ohne eigenes Konto eine Mail, und die Stammdaten zeigen einen Filter dafür. „Konto trennen“ (z. B. falsche E-Mail) setzt die Zustimmungen zurück.
+
+### Oberfläche und Vereinsfarbe (M9)
+
+Gestaltung nach [DESIGN.md](DESIGN.md): Seitenleiste am Rechner, Menü und Tab-Leiste am Handy, heller und dunkler Modus nach Systemeinstellung. Admins setzen unter **Einstellungen** die Vereinsfarbe; die Lesbarkeit von Text und Schrift auf der Farbe wird automatisch sichergestellt. Bausteine liegen in `apps/web/lib/ui`, der Rahmen und die eine Navigationsliste in `apps/web/lib/shell`.
 
 ### Rollen ändern und Personen entfernen
 
