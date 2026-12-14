@@ -28,7 +28,7 @@ Wir geben keine Daten an Werbe- oder Analysedienste. Die Mails verschickt [Maila
 
 ## Wie lange speichern wir?
 
-Solange du oder dein Kind im Verein aktiv seid. Benachrichtigungen löschen wir nach 30 Tagen. Sicherungskopien bewahren wir höchstens [3 Monate] auf. Einzelheiten stehen im Löschkonzept des Vereins.
+Solange du oder dein Kind im Verein aktiv seid. Verlässt du den Verein, entfernt dich der Verein aus OpenHockey; dein Konto löschen kannst du selbst unter „Meine Daten“. Benachrichtigungen löschen wir nach 30 Tagen. Sicherungskopien bewahren wir höchstens [3 Monate] auf. Einzelheiten stehen im Löschkonzept des Vereins.
 
 ## Deine Rechte
 

@@ -74,6 +74,10 @@ Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder O
 
 Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spieler „Spielerkonto einladen“ (nur Admin, mit der eigenen E-Mail des Spielers, nicht der der Eltern). Sie sagen dann selbst zu und tragen sich für Dienste und Fahrten ein. Bis zur Altersgrenze (Standard 16, in der Verwaltung zwischen 14 und 18 einstellbar) sagen auch die Eltern weiter zu. Ab dem Geburtstag sehen und antworten Eltern nur noch, wenn der Spieler es unter „Eltern-Zugriff“ auf seiner Startseite erlaubt. Zustimmen geht schon vorher. 30 Tage vor dem Stichtag bekommen die Eltern eines Spielers ohne eigenes Konto eine Mail, und die Stammdaten zeigen einen Filter dafür. „Konto trennen“ (z. B. falsche E-Mail) setzt die Zustimmungen zurück.
 
+### Rollen ändern und Personen entfernen
+
+Admins ändern unter **Verwaltung** bei jeder Person mit „Rollen ändern“ die Vereinsrollen (Admin, Kaderverantwortlich), trennen ein Elternteil von einem Kind oder entfernen die Person aus dem Verein, etwa nach dem Austritt. Rollen gibt es direkt nur für Personen, die schon zum Verein gehören; alle anderen kommen per Einladung, die sie selbst bestätigen. Beim Entfernen enden Rollen, Trainerstab, Kinder und Spielerkonto in diesem Verein, künftige Dienste und Fahrten werden frei, das Konto selbst bleibt für andere Vereine bestehen. Ein Verein behält immer mindestens eine Admin-Person. Den Trainerstab eines Teams pflegen Admins unter **Stammdaten**.
+
 ## Lokal ausprobieren mit Docker Compose
 
 ```bash
