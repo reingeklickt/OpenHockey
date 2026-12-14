@@ -135,3 +135,25 @@ export const parentAccessSchema = z.object({ optIn: z.boolean() });
 
 /** M7: Altersgrenze der Eltern-Stellvertretung je Verein (14 bis 18). */
 export const ageLimitSchema = z.object({ limit: z.number().int().min(14).max(18) });
+
+/** Personenliste der Verwaltung: Suche, Filter, seitenweise. Ohne Parameter liefert die API wie bisher alle Personen. */
+export const userListQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  teamId: z.string().uuid().optional(),
+  /** staff = Trainerstab irgendeines Teams, parent = Elternteil, player = eigenes Spielerkonto. */
+  role: z.enum(["admin", "squad_manager", "staff", "parent", "player"]).optional(),
+  status: z.enum(["active", "invited"]).optional(),
+  cursor: z.string().max(400).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+}).strict();
+export type UserListQuery = z.infer<typeof userListQuerySchema>;
+
+export const BULK_USER_LIMIT = 200;
+/** Massenaktion auf ausgewählte Personen, alles in einer Transaktion. */
+export const bulkUserActionSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("reinvite"), userIds: z.array(z.string().uuid()).min(1).max(BULK_USER_LIMIT) }).strict(),
+  z.object({ op: z.literal("remove"), userIds: z.array(z.string().uuid()).min(1).max(BULK_USER_LIMIT) }).strict(),
+  z.object({ op: z.literal("club-role:add"), role: z.enum(["admin", "squad_manager"]), userIds: z.array(z.string().uuid()).min(1).max(BULK_USER_LIMIT) }).strict(),
+  z.object({ op: z.literal("club-role:remove"), role: z.enum(["admin", "squad_manager"]), userIds: z.array(z.string().uuid()).min(1).max(BULK_USER_LIMIT) }).strict(),
+]);
+export type BulkUserAction = z.infer<typeof bulkUserActionSchema>;

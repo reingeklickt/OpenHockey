@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { can, ROLE_PERMISSIONS, WRITE_ACTIONS, type Action, type ActorContext, type Resource } from "./permissions";
 import * as f from "./fixtures";
+import { permissionOverview } from "./permission-labels";
 
 /** Alle Aktionen. Als Record, damit der Typprüfer meldet, wenn eine neue Aktion fehlt. */
 const ALL_ACTIONS: Record<Action, true> = {
@@ -128,5 +129,14 @@ describe("Rollenkatalog", () => {
       if (a === "calendar:subscribe") continue;
       expect(can(legacy, a, r, f.NOW), `${a}`).toBe(false);
     }
+  });
+});
+
+describe("Rechte-Übersicht", () => {
+  it("listet jede Rolle des Katalogs mit genau ihren Aktionen", () => {
+    const o = permissionOverview(16);
+    expect(o.roles.map((r) => r.id).sort()).toEqual(Object.keys(ROLE_PERMISSIONS).sort());
+    for (const r of o.roles) expect(r.actions.map((x) => x.action).sort()).toEqual([...ROLE_PERMISSIONS[r.id].actions].sort());
+    expect(o.rules.find((r) => r.id === "parent")!.description).toContain("Ab 16 Jahren");
   });
 });

@@ -1,0 +1,70 @@
+import { ROLE_PERMISSIONS, type Action, type Role } from "./permissions";
+
+/** Verständliche Texte zu jeder Aktion für die Rechte-Übersicht. Als Record, damit keine Aktion fehlt. */
+export const ACTION_LABELS: Readonly<Record<Action, string>> = {
+  "club:settings": "Vereinseinstellungen ändern",
+  "user:invite": "Personen einladen",
+  "role:manage": "Rollen geben und entziehen, Personen entfernen",
+  "season:manage": "Saisons anlegen und wechseln",
+  "team:manage": "Teams und Trainerstab pflegen",
+  "player:manage": "Spieler anlegen, ändern, importieren",
+  "squad:manage": "Aufnahme, Austritt und Kader pflegen",
+  "transfer:request": "Teamwechsel beantragen",
+  "transfer:decide": "Über Teamwechsel entscheiden",
+  "transfer:view": "Teamwechsel ins eigene Team sehen",
+  "team:view": "Team sehen",
+  "event:view": "Termine sehen",
+  "event:create": "Termine anlegen",
+  "event:update": "Termine ändern und absagen",
+  "rsvp:answer": "Für Spieler zu- oder absagen",
+  "rsvp:view_names": "Sehen, wer zu- und abgesagt hat",
+  "helper:view": "Dienste sehen",
+  "helper:signup": "Sich für Dienste eintragen",
+  "helper:manage": "Dienste anlegen und verwalten",
+  "carpool:offer": "Fahrten anbieten",
+  "carpool:join": "Spieler in Fahrten eintragen",
+  "carpool:view_riders": "Sehen, wer mitfährt",
+  "player:view": "Spielerprofil sehen",
+  "availability:view": "Ausfallmeldungen sehen",
+  "availability:create": "Ausfall melden",
+  "privacy:export": "Datenauskunft zu einem Spieler abrufen",
+  "privacy:request": "Löschung beantragen",
+  "privacy:erase": "Spieler anonymisieren",
+  "consent:answer": "Einwilligungen geben oder widerrufen",
+  "calendar:subscribe": "Eigenes Kalender-Abo",
+  "parent_access:decide": "Über den Elternzugriff entscheiden",
+};
+
+/** Reihenfolge der Rollen in der Übersicht. */
+export const ROLE_ORDER: Role[] = ["admin", "squad_manager", "head_coach", "assistant_coach", "team_manager"];
+
+/** Rechte-Übersicht aus dem Katalog: kann nie veralten, weil can() denselben Katalog nutzt. */
+export function permissionOverview(parentProxyAgeLimit: number) {
+  return {
+    roles: ROLE_ORDER.map((id) => {
+      const r = ROLE_PERMISSIONS[id];
+      return {
+        id, scope: r.scope, label: r.label, description: r.description,
+        actions: (Object.keys(ACTION_LABELS) as Action[]).filter((a) => r.actions.has(a)).map((a) => ({ action: a, label: ACTION_LABELS[a] })),
+      };
+    }),
+    /** Keine Rollen, sondern feste Regeln. */
+    rules: [
+      {
+        id: "parent",
+        label: "Eltern",
+        description: `Sehen Termine, Dienste und Fahrten der Teams ihrer Kinder, sagen für ihre Kinder zu und melden Ausfälle, soweit der Verein es bei der Einladung erlaubt. Ab ${parentProxyAgeLimit} Jahren nur noch, wenn das Kind zustimmt.`,
+      },
+      {
+        id: "player",
+        label: "Spieler mit eigenem Konto",
+        description: "Sehen die Termine ihres Teams, sagen selbst zu, melden Ausfälle und entscheiden ab der Altersgrenze, ob die Eltern weiter sehen und antworten dürfen.",
+      },
+      {
+        id: "everyone",
+        label: "Alle Personen des Vereins",
+        description: "Eigenes Kalender-Abo, eigene Daten abrufen und das eigene Konto löschen.",
+      },
+    ],
+  };
+}
