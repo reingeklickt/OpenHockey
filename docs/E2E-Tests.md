@@ -14,9 +14,9 @@ Abgedeckt:
 - **Teamalltag (M2)** (`teamalltag.spec.ts`): Helferdienst anlegen und eintragen (voller Dienst für andere Eltern), Ausfallmeldung nur mit Datum (sichtbar für Trainer und eigene Eltern, nicht für andere), Fahrgemeinschaft anbieten, buchen, Mitfahrernamen nur für Fahrer, Teamwechsel (Trainer beantragt, Kader genehmigt, Neuverteilung, Mail).
 - **Oberfläche** (`oberflaeche.spec.ts`): Eltern sehen keine Verwaltung und kein Termin-Formular, keine englischen Fehlertexte; auf dem Handy (375 px) haben alle Buttons mindestens 44 px.
 
-- **Diensttausch und Erinnerungen (M5)** (`diensttausch.spec.ts`): Dienst abgeben („sucht Ersatz“), Übernehmen durch anderes Elternteil mit Mails an beide, Schalter „Erinnerungen“, Vorlaufzeiten in der Verwaltung. Den zeitgesteuerten Planer prüfen die API-Tests (`m5.test.ts`) mit fester Uhr.
+- **Diensttausch und Erinnerungen (M5)** (`diensttausch.spec.ts`): Dienst abgeben („sucht Ersatz“), Übernehmen durch anderes Elternteil mit Mails an beide, Schalter „Erinnerungen“, Vorlaufzeiten unter Einstellungen. Den zeitgesteuerten Planer prüfen die API-Tests (`m5.test.ts`) mit fester Uhr.
 
-- **Kalender-Abo (M6)** (`kalender.spec.ts`): Admin schaltet das Abo in der Verwaltung frei, Elternteil erzeugt den Link, Abruf ohne Anmeldung liefert `text/calendar` ohne Kindernamen, nach „Abo beenden“ 404. Rechte, Zeitfenster, ETag, Ratenbegrenzung und Datenschutz prüfen die API-Tests (`calendar.test.ts`).
+- **Kalender-Abo (M6)** (`kalender.spec.ts`): Admin schaltet das Abo unter Einstellungen frei, Elternteil erzeugt den Link, Abruf ohne Anmeldung liefert `text/calendar` ohne Kindernamen, nach „Abo beenden“ 404. Rechte, Zeitfenster, ETag, Ratenbegrenzung und Datenschutz prüfen die API-Tests (`calendar.test.ts`).
 
 - **Vereinsbetrieb (M4)** (`vereinsbetrieb.spec.ts`): Admin legt Team und Spieler an und importiert Spieler per CSV, Saisonwechsel zeigt eine Vorschau ohne Änderung, Eltern sehen „Meine Daten“ und laden die Auskunft herunter, Trainer haben keine Stammdaten, Fehler nennen den Grund (Saisonende vor Beginn, falsches Passwort beim Konto löschen).
 
@@ -64,7 +64,7 @@ Je Gerät: **Android Chrome**, **iPhone Safari als installierte App** (Teilen, Z
 
 Braucht eine öffentlich erreichbare Test-Instanz mit `https://`.
 
-1. Als Admin unter Verwaltung das Kalender-Abo freigeben. Als Elternteil auf der Startseite „Link erzeugen“.
+1. Als Admin unter Einstellungen das Kalender-Abo freigeben. Als Elternteil unter „Mein Konto“ „Link erzeugen“.
 2. **Google Kalender** (Web): „Weitere Kalender“, „Per URL“, Link einfügen. Termine erscheinen (kann einige Minuten dauern), Titel „Training U11 A“, keine Kindernamen.
 3. **iPhone**: „In Kalender-App öffnen“ antippen, Abo bestätigen. **Outlook** (Web): „Kalender hinzufügen“, „Aus dem Internet abonnieren“.
 4. Termin absagen: erscheint nach der nächsten Aktualisierung als abgesagt bzw. verschwindet (Google kann bis zu einem Tag brauchen).

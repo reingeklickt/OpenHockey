@@ -3,7 +3,9 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { localToUtc } from "@openhockey/shared";
 import { api, ApiError, useMe } from "../../../../lib/api";
-import { btn, field, Shell } from "../../../../lib/ui";
+import { CalendarPlus } from "lucide-react";
+import { Actions, Button, Field, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
+import s from "../../../verwaltung.module.css";
 
 export default function NewEvent() {
   const { id } = useParams<{ id: string }>();
@@ -31,20 +33,21 @@ export default function NewEvent() {
     } catch (err) { setError(err instanceof ApiError ? err.message : "Fehler"); }
   }
 
-  if (me && !team?.canCreateEvents) return <Shell title="Neuer Termin"><p role="alert">Termine anlegen dürfen nur Trainer und Teamverantwortliche dieses Teams.</p></Shell>;
+  if (me && !team?.canCreateEvents) return <Shell title="Neuer Termin"><Notice tone="error">Termine anlegen dürfen nur Trainer und Teamverantwortliche dieses Teams.</Notice></Shell>;
   return (
     <Shell title={`Neuer Termin${team ? ` ${team.name}` : ""}`}>
-      <form onSubmit={submit} onChange={() => { if (pastOk) { setPastOk(false); setError(""); } }} style={{ display: "grid", gap: 10 }}>
-        <label>Art <select style={field} name="type"><option value="game">Spiel</option><option value="training">Training</option><option value="tournament">Turnier</option></select></label>
-        <label>Beginn <input style={field} name="start" type="datetime-local" required /></label>
-        <label>Ende <input style={field} name="end" type="datetime-local" required /></label>
-        <label>Ort <input style={field} name="location" required /></label>
-        <label>Hinweis (optional) <input style={field} name="note" aria-describedby="note-hint" /></label>
-        <small id="note-hint">Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern.</small>
-        <label>Wöchentlich wiederholen: Anzahl Termine insgesamt <input style={field} name="weekly" type="number" min={1} max={52} defaultValue={1} /></label>
-        <button style={btn} type="submit">{pastOk ? "Trotzdem anlegen" : "Anlegen und Eltern benachrichtigen"}</button>
-        {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
-      </form>
+      <Surface as="form" className={s.form} onSubmit={submit} onChange={() => { if (pastOk) { setPastOk(false); setError(""); } }}>
+        <SelectField label="Art" name="type"><option value="game">Spiel</option><option value="training">Training</option><option value="tournament">Turnier</option></SelectField>
+        <div className={s.two}>
+          <Field label="Beginn" name="start" type="datetime-local" required />
+          <Field label="Ende" name="end" type="datetime-local" required />
+        </div>
+        <Field label="Ort" name="location" required />
+        <Field label="Hinweis (optional)" name="note" hint="Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern." />
+        <Field label="Wöchentlich wiederholen" name="weekly" type="number" min={1} max={52} defaultValue={1} hint="Anzahl Termine insgesamt, 1 = einmalig." />
+        {error && <Notice tone={pastOk ? "warning" : "error"}>{error}</Notice>}
+        <Actions><Button variant="primary" type="submit"><CalendarPlus size={18} aria-hidden />{pastOk ? "Trotzdem anlegen" : `Anlegen und Eltern von ${team?.name ?? "Team"} benachrichtigen`}</Button><a href="/me">Abbrechen</a></Actions>
+      </Surface>
     </Shell>
   );
 }

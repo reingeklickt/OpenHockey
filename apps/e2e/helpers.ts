@@ -13,8 +13,8 @@ export const users = {
 
 export async function login(page: Page, email: string, password = PASSWORD) {
   await page.goto("/");
-  await page.getByPlaceholder("E-Mail").fill(email);
-  await page.getByPlaceholder("Passwort").fill(password);
+  await page.getByLabel("E-Mail", { exact: true }).fill(email);
+  await page.getByLabel("Passwort", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page).toHaveURL(/\/me$/);
 }
@@ -52,7 +52,7 @@ export function futureLocal(days: number, time: string): string {
 
 export async function createEvent(page: Page, opts: { location: string; days: number }) {
   await page.goto("/me");
-  await page.getByRole("link", { name: /\+ Termin U11 A/ }).click();
+  await page.getByRole("link", { name: /Neuer Termin U11 A/ }).click();
   await page.getByLabel("Art").selectOption("training");
   await page.getByLabel("Beginn").fill(futureLocal(opts.days, "18:00"));
   await page.getByLabel("Ende").fill(futureLocal(opts.days, "19:30"));

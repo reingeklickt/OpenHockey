@@ -5,20 +5,25 @@ test.describe("Vereinsbetrieb (M4)", () => {
   test("Admin legt Team und Spieler an und importiert Spieler per CSV", async ({ page }) => {
     await login(page, users.admin);
     await page.getByRole("link", { name: "Stammdaten" }).click();
+    // M9: Spieler, Teams und Saisons per Segmentschalter
+    await page.getByRole("radio", { name: "Teams" }).click();
     await expect(page.getByRole("heading", { name: "Teams" })).toBeVisible();
 
-    await page.getByPlaceholder("Name, z. B. U11 A").fill("U9 E2E");
-    await page.getByPlaceholder("Altersklasse, z. B. U11").fill("U9");
+    await page.getByLabel("Teamname").fill("U9 E2E");
+    await page.getByLabel("Altersklasse").fill("U9");
     await page.getByRole("button", { name: "Team anlegen" }).click();
     await expect(page.getByText("U9 E2E").first()).toBeVisible();
 
-    await page.getByPlaceholder("Vorname").fill("Emil");
-    await page.getByPlaceholder("Nachname").fill("Formular");
+    await page.getByRole("radio", { name: "Spieler" }).click();
+    await page.getByRole("button", { name: "Neuer Spieler" }).click();
+    await page.getByLabel("Vorname").fill("Emil");
+    await page.getByLabel("Nachname").fill("Formular");
     await page.getByLabel("Geburtsdatum").fill("2018-03-04");
     await page.getByRole("combobox", { name: "Team", exact: true }).selectOption({ label: "U9 E2E" });
     await page.getByRole("button", { name: "Anlegen", exact: true }).click();
     await expect(page.getByText("Emil Formular")).toBeVisible();
 
+    await page.getByRole("button", { name: "Aus CSV importieren" }).click();
     const csv = "vorname;nachname;geburtsdatum;team;eltern_email_1\nIda;Import;05.06.2018;U9 E2E;import-eltern@dummy.test\nJon;Import;07.08.2018;U9 E2E;import-eltern@dummy.test\n";
     await page.getByLabel("CSV-Datei wählen").setInputFiles({ name: "spieler.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
     await expect(page.getByText("2 neu, 0 schon vorhanden")).toBeVisible();
@@ -34,7 +39,8 @@ test.describe("Vereinsbetrieb (M4)", () => {
   test("Saisonwechsel zeigt eine Vorschau, ohne etwas zu ändern", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/stammdaten");
-    await page.getByPlaceholder("z. B. 2027/28").fill("2027/28");
+    await page.getByRole("radio", { name: "Saisons" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("2027/28");
     await page.getByLabel("Beginn").fill("2027-08-01");
     await page.getByLabel("Ende").fill("2028-07-31");
     await page.getByRole("button", { name: "Saison anlegen" }).click();
@@ -53,6 +59,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
 
   test("Eltern sehen „Meine Daten“ und laden die Auskunft herunter, Trainer haben keine Stammdaten", async ({ page }) => {
     await login(page, users.parent);
+    await page.goto("/konto");
     const section = page.getByRole("region", { name: "Meine Daten" });
     await expect(section).toBeVisible();
     const download = page.waitForEvent("download");
@@ -61,6 +68,8 @@ test.describe("Vereinsbetrieb (M4)", () => {
     expect(file.suggestedFilename()).toBe("openhockey-auskunft-Anna.json");
     await expect(page.getByRole("link", { name: "Stammdaten" })).toHaveCount(0);
     await page.getByRole("button", { name: "Abmelden" }).click();
+    // Abmelden leitet selbst auf die Anmeldung weiter; erst danach neu laden, sonst bricht page.goto die laufende Weiterleitung ab.
+    await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
 
     await login(page, users.coach);
     await expect(page.getByRole("link", { name: "Stammdaten" })).toHaveCount(0);
@@ -71,19 +80,23 @@ test.describe("Vereinsbetrieb (M4)", () => {
   test("Fehler zeigen den Grund: Saison mit Ende vor Beginn, falsches Passwort beim Konto löschen", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/stammdaten");
-    await page.getByPlaceholder("z. B. 2027/28").fill("2030/31");
+    await page.getByRole("radio", { name: "Saisons" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("2030/31");
     await page.getByLabel("Beginn").fill("2031-07-31");
     await page.getByLabel("Ende").fill("2030-08-01");
     await page.getByRole("button", { name: "Saison anlegen" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Bitte Eingaben prüfen: Ende muss nach dem Beginn liegen" })).toBeVisible();
     await page.getByRole("button", { name: "Abmelden" }).click();
+    // Abmelden leitet selbst auf die Anmeldung weiter; erst danach neu laden, sonst bricht page.goto die laufende Weiterleitung ab.
+    await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
 
     await login(page, users.parent1);
+    await page.goto("/konto");
     await page.getByRole("button", { name: "Mein Konto löschen …" }).click();
-    await page.getByPlaceholder("Passwort zur Bestätigung").fill("falsch-falsch");
+    await page.getByLabel("Passwort zur Bestätigung").fill("falsch-falsch");
     await page.getByRole("button", { name: "Endgültig löschen" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Passwort stimmt nicht" })).toBeVisible();
-    await expect(page).toHaveURL(/\/me/);
+    await expect(page).toHaveURL(/\/konto/);
     await page.getByRole("button", { name: "Abbrechen" }).click();
     await expect(page.getByRole("button", { name: "Mein Konto löschen …" })).toBeVisible();
   });

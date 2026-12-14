@@ -30,6 +30,7 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
 
   test("ohne VAPID-Schlüssel blendet die Oberfläche den Push-Bereich aus, E-Mail bleibt", async ({ page }) => {
     await login(page, users.parent);
+    await page.goto("/konto");
     await expect(page.getByLabel("E-Mails bei neuen und geänderten Terminen")).toBeVisible();
     await expect(page.getByRole("button", { name: /Push auf diesem Gerät/ })).toHaveCount(0);
     await expect(page.getByLabel(/Push-Meldungen/)).toHaveCount(0);
@@ -41,6 +42,7 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
     await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default" }));
     await page.route("**/api/push/config", (r) => r.fulfill({ json: { enabled: true, publicKey: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } }));
     await login(page, users.parent);
+    await page.goto("/konto");
     await expect(page.getByLabel(/Push-Meldungen/)).toBeChecked();
     await expect(page.getByRole("button", { name: "Push auf diesem Gerät einschalten" })).toBeVisible();
   });
@@ -48,6 +50,7 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
   test("Push-Schalter ist unabhängig vom Mail-Schalter und bleibt nach dem Neuladen", async ({ page }) => {
     await page.route("**/api/push/config", (r) => r.fulfill({ json: { enabled: true, publicKey: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } }));
     await login(page, users.parent1);
+    await page.goto("/konto");
     await page.getByLabel(/Push-Meldungen/).click();
     await expect(page.getByLabel(/Push-Meldungen/)).not.toBeChecked();
     await expect(page.getByLabel("E-Mails bei neuen und geänderten Terminen")).toBeChecked();
@@ -72,8 +75,8 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
     await page.evaluate(() => localStorage.clear());
     await page.goto(`/me?club=${club}`);
     await expect(page).toHaveURL((u) => u.pathname === "/" && u.searchParams.get("next") === `/me?club=${club}`);
-    await page.getByPlaceholder("E-Mail").fill(users.parent);
-    await page.getByPlaceholder("Passwort").fill(PASSWORD);
+    await page.getByLabel("E-Mail", { exact: true }).fill(users.parent);
+    await page.getByLabel("Passwort", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Anmelden" }).click();
     await expect(page).toHaveURL(/\/me$/);
     expect(await page.evaluate(() => localStorage.getItem("oh-club"))).toBe(club);

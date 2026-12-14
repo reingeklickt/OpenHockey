@@ -1,0 +1,35 @@
+/* M9 PR C: gemeinsame Bausteine der Verwaltungsseiten (Verwaltung, Einstellungen, Stammdaten, Saisonwechsel, Teamwechsel). */
+
+.form { display: grid; }
+.two { display: grid; gap: 0 var(--space-md); }
+@media (min-width: 640px) { .two { grid-template-columns: 1fr 1fr; } }
+.three { display: grid; gap: 0 var(--space-md); }
+@media (min-width: 640px) { .three { grid-template-columns: repeat(3, 1fr); } }
+/* Kinder beim Einladen: Liste mit Kästchen statt Mehrfachauswahl (die bräuchte Strg-Klick). */
+.kids { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }
+.kids legend { margin: 0 0 var(--space-xs); padding: 0; }
+.kidList { max-height: 264px; overflow-y: auto; border: 1px solid var(--c-separator); border-radius: var(--radius-md); }
+.kid { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-md); cursor: pointer; }
+.kid input { margin: 0; }
+.kid + .kid { border-top: 1px solid var(--c-separator); }
+.kid:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
+.hint { font-size: 14px; line-height: 1.45; color: var(--c-muted); margin: var(--space-sm) 0 0; }
+
+.list { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .list { border-radius: var(--radius-phone-section); } }
+.item { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); min-height: 56px; padding: var(--space-md) var(--space-lg); }
+.item + .item::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.itemMain { flex: 1 1 220px; min-width: 0; display: grid; }
+.itemTitle { font-weight: 600; overflow-wrap: anywhere; }
+.sub { font-size: 14px; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
+.item > :global(*):last-child:not(:first-child) { flex: none; }
+.danger { color: var(--c-error); }
+.settingNumber { max-width: 140px; }
+textarea.text { min-height: 180px; width: 100%; }
+.block { position: relative; }
+.block + .block::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.blockBody { padding: 0 var(--space-lg); }
+.lead { font-size: 14px; line-height: 1.45; color: var(--c-muted); margin: 0 0 var(--space-md); }
+.gapTop { margin-top: var(--space-md); }
+.label { font-size: 14px; font-weight: 600; margin: var(--space-sm) 0 var(--space-xs); }
+.inlineHint { font-size: 14px; color: var(--c-muted); }

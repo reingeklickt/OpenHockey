@@ -1,0 +1,25 @@
+.bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); margin: 0 0 var(--space-md); }
+.bar > div:last-child { margin: 0; min-width: 240px; }
+.gap { margin-top: var(--space-md); }
+.formTitle { margin: 0 0 var(--space-md); }
+.filters { margin: var(--space-lg) 0 var(--space-sm); }
+.search { position: relative; display: flex; align-items: center; }
+.search svg { position: absolute; left: 12px; color: var(--c-muted); pointer-events: none; }
+.search input { width: 100%; padding-left: 40px !important; }
+.rowButton {
+  display: flex; align-items: center; gap: var(--space-sm) var(--space-md); flex-wrap: wrap; width: 100%; min-height: 60px;
+  padding: var(--space-md) var(--space-lg); border: none; background: transparent; text-align: left; font: inherit; color: inherit;
+}
+.rowButton:hover { filter: none !important; background: color-mix(in srgb, var(--c-text) 4%, transparent); }
+.rowButton:active { transform: none !important; }
+.pills { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.chevron { flex: none; color: var(--c-muted); transition: transform 200ms var(--ease-in-out); margin-left: auto; }
+.rowButton[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.panel { padding: 0 var(--space-lg) var(--space-lg); display: grid; gap: var(--space-sm); }
+.panelTitle { margin: var(--space-sm) 0 0; font-size: 14px; font-weight: 700; color: var(--c-muted); }
+.invite { margin-top: var(--space-sm); }
+.csv { background: var(--c-group); border-radius: var(--radius-lg); padding: var(--space-lg); }
+.file { position: relative; display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-lg); border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font-weight: 600; cursor: pointer; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file:focus-within { outline: 3px solid var(--c-link); outline-offset: 2px; }
+.errors { color: var(--c-error); }

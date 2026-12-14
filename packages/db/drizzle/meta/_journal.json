@@ -78,6 +78,13 @@
       "when": 1797093125153,
       "tag": "0010_m7_spielerkonten",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797255899280,
+      "tag": "0011_m9_vereinsfarbe",
+      "breakpoints": true
     }
   ]
 }
