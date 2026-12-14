@@ -79,7 +79,8 @@ describe("Personenliste: Suche, Filter, Seiten", () => {
       pages++;
     } while (cursor && pages < 10);
     expect(pages).toBe(3);
-    expect(seen).toEqual([...all].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()) || 0));
+    // Gleiche Reihenfolge wie die ungeteilte Liste (Sortierung der Datenbank, nicht von JavaScript).
+    expect(seen).toEqual(all);
     expect(new Set(seen).size).toBe(14);
   });
 
