@@ -50,6 +50,8 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
   const [tick, setTick] = useState(0);
   const confirm = useConfirm();
   const toast = useToast();
+  // Jede neue Abfrage (Filter, Neuladen) bekommt eine Nummer; eine spät ankommende „Mehr laden“-Seite der alten Abfrage wird verworfen.
+  const gen = useRef(0);
   const metaRef = useRef(onMeta);
   metaRef.current = onMeta;
 
@@ -70,6 +72,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
 
   useEffect(() => {
     let stop = false;
+    gen.current++;
     (async () => {
       try {
         const [page, sum] = await Promise.all([api<Page>(`/admin/users?${params()}`), api<Summary>("/admin/users/summary")]);
@@ -84,8 +87,10 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
 
   async function more() {
     if (!cursor) return;
+    const mine = gen.current;
     try {
       const page = await api<Page>(`/admin/users?${params(cursor)}`);
+      if (mine !== gen.current) return;
       setUsers((l) => [...(l ?? []), ...page.users]); setCursor(page.nextCursor);
     } catch (e: any) { setErr(e.message); }
   }
