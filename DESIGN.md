@@ -1,0 +1,222 @@
+---
+# gstack: design-md-format=spec
+name: OpenHockey
+description: Ruhige, klare Vereinsplattform mit Arbeitsplatz für Trainer und einfacher Handyansicht, die Vereinsfarbe ist die einzige kräftige Farbe.
+colors:
+  tint: "#0B5CAD"
+  on-tint: "#FFFFFF"
+  tint-soft: "rgba(11,92,173,0.12)"
+  background: "#F2F4F6"
+  background-dark: "#000000"
+  group: "#FFFFFF"
+  group-dark: "#1C1C1E"
+  fill: "#E9ECEF"
+  fill-dark: "#2C2C2E"
+  sidebar: "#E9EDF0"
+  sidebar-dark: "#141416"
+  text: "#111418"
+  text-dark: "#F5F5F7"
+  text-muted: "#5F6670"
+  text-muted-dark: "#A1A1A8"
+  separator: "rgba(17,20,24,0.12)"
+  separator-dark: "rgba(255,255,255,0.14)"
+  segment-selected-dark: "#636366"
+  success: "#1F7A45"
+  success-dark: "#4CD37E"
+  success-bg: "#E6F4EB"
+  success-bg-dark: "#16301F"
+  error: "#C0281F"
+  error-dark: "#FF6B61"
+  error-bg: "#FCE9E7"
+  error-bg-dark: "#3A1A17"
+  warning: "#9A6100"
+  warning-dark: "#FFC549"
+  warning-bg: "#FBF1DC"
+  warning-bg-dark: "#3A2D10"
+  info: "#2A5D8F"
+  info-dark: "#7DB6F0"
+  info-bg: "#E6EFF8"
+  info-bg-dark: "#15263A"
+typography:
+  large-title:
+    fontFamily: Atkinson Hyperlegible Next
+    fontWeight: 750
+    fontSize: 34px
+    lineHeight: 1.1
+    letterSpacing: -0.02em
+  title:
+    fontFamily: Atkinson Hyperlegible Next
+    fontWeight: 700
+    fontSize: 20px
+    lineHeight: 1.25
+    letterSpacing: -0.015em
+  body:
+    fontFamily: Atkinson Hyperlegible Next
+    fontWeight: 400
+    fontSize: 17px
+    lineHeight: 1.47
+    fontFeature: tnum
+  secondary:
+    fontFamily: Atkinson Hyperlegible Next
+    fontWeight: 400
+    fontSize: 15px
+    lineHeight: 1.4
+  caption:
+    fontFamily: Atkinson Hyperlegible Next
+    fontWeight: 700
+    fontSize: 13px
+    lineHeight: 1.35
+rounded:
+  sm: 6px
+  md: 9px
+  lg: 14px
+  phone-section: 12px
+  full: 9999px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  2xl: 40px
+components:
+  button-primary:
+    backgroundColor: "{colors.tint}"
+    textColor: "{colors.on-tint}"
+    rounded: "{rounded.md}"
+    minHeight: 44px
+  button-secondary:
+    backgroundColor: "{colors.tint-soft}"
+    textColor: "{colors.tint}"
+    rounded: "{rounded.md}"
+    minHeight: 44px
+  rsvp-button:
+    backgroundColor: "{colors.group}"
+    rounded: "{rounded.lg}"
+    minHeight: 54px
+  segmented-control:
+    backgroundColor: "{colors.fill}"
+    rounded: "{rounded.md}"
+  grouped-list:
+    backgroundColor: "{colors.group}"
+    rounded: "{rounded.lg}"
+  status-pill:
+    rounded: "{rounded.full}"
+  sidebar-item-selected:
+    backgroundColor: "{colors.tint}"
+    textColor: "{colors.on-tint}"
+    rounded: "{rounded.sm}"
+  toast:
+    backgroundColor: "#1D1D1F"
+    textColor: "#FFFFFF"
+    rounded: "{rounded.lg}"
+---
+
+# OpenHockey
+
+## Overview
+
+**Creative North Star:** Ein ruhiger, klarer Arbeitsplatz für den ganzen Verein: der Inhalt steht im Mittelpunkt, der Verein gibt die Farbe vor.
+
+**Leitlinie (Nico, 14.12.2026):** Gehört dem Verein, nicht einem Konzern. Offen und transparent. Einfach zu handhaben, wenig Verwaltungsaufwand für Trainer, Athleten, Betreuer und Teammanager. Positive User Experience und gute Usability sind Pflicht.
+
+**Product context:** Freie Vereins- und Leistungsplattform (PWA) für Eishockey-Nachwuchs. Nutzer: Eltern und Spieler (meist am Handy, oft in der kalten Halle), Trainer und Teammanager (Handy und Rechner), Vereinsadmins und Kaderverantwortliche (meist am Rechner).
+
+**Mode per surface:**
+- Arbeitsplatz am Rechner (Trainer, Verein): Operate, datendichter, Seitenleiste, Kennzahlen, Listen, Profilseiten.
+- Handy (Eltern, Spieler): Operate, so einfach wie möglich, ein Tipp pro Aufgabe.
+- Mails und Kalender-Abo: Read, schlicht.
+
+**Vorschau:** Designvorschlag als Artifact im Projekt-Thread (https://claude.ai/artifact/AEfJKfbKSGkcE64yhUkXhq), Quelle der Token-Werte.
+
+**Key characteristics:**
+- Ruhig und aufgeräumt: große Titel, viel Luft, gruppierte Listen statt Rahmen und Karten-Stapel.
+- Die Vereinsfarbe ist die App-Farbe (Tint), OpenHockey selbst hat keine laute Marke.
+- Transparenz sichtbar: an persönlichen Daten steht, wer sie sehen kann.
+- Jede Aktion gibt sofort Rückmeldung, Fehler lassen sich rückgängig machen.
+
+## Colors
+
+**Strategy:** Restrained. Neutrale Flächen, eine Akzentfarbe: die Vereinsfarbe (`tint`). `#0B5CAD` ist nur der Standard, solange ein Verein keine eigene Farbe eingetragen hat.
+
+**Light or dark:** Beides gleichwertig, Standard folgt der Systemeinstellung (`prefers-color-scheme`). Hell für Halle und Tag, dunkel für abends auf dem Sofa. Dunkel ist kein invertiertes Hell: Flächen werden heller, je weiter vorne sie liegen (`background-dark` schwarz, `group-dark`, `fill-dark`), wie bei gängigen Handy-Oberflächen.
+
+**Vereinsfarbe:** Wird pro Verein in den Stammdaten gesetzt. `on-tint` wird automatisch gewählt (Weiß oder `text`, je nachdem, was den höheren WCAG-Kontrast ergibt). Erreicht Text in Vereinsfarbe auf `group` keinen Kontrast von 4.5:1, wird für Text und Links eine abgedunkelte Variante (`color-mix` mit `text`) genutzt, Flächen behalten die echte Vereinsfarbe.
+
+**Status:** `success` = Zusage/erledigt, `error` = Absage/Fehler/fällt aus, `warning` = offen/Achtung, `info` = Hinweis/Training im Kalender. Status nie nur über Farbe: immer mit Symbol oder Wort.
+
+**Interaktion:** Nur `tint` signalisiert „hier kann man tippen“ (Links, Primärknöpfe, Auswahl in der Seitenleiste). Andere Farben sind nie klickbar gemeint.
+
+## Typography
+
+Eine einzige Schrift in mehreren Stärken: **Atkinson Hyperlegible Next** (Braille Institute, für Lesbarkeit entworfen, Il1 und O0 klar unterscheidbar). Lizenz SIL Open Font License 1.1, als npm-Paket `@fontsource-variable/atkinson-hyperlegible-next` (Version 5.3.x, variable Achse `wght` 200–800). Die Schrift wird **vom eigenen Server ausgeliefert**, nie über Google Fonts, damit keine Daten an Dritte gehen (DSGVO). Fallback: `system-ui, sans-serif`.
+
+Zahlen immer mit gleich breiten Ziffern (`font-variant-numeric: tabular-nums`, Feature `tnum` ist in der Schrift vorhanden), damit Uhrzeiten und Quoten in Listen sauber untereinander stehen.
+
+Stufen: großer Titel 34 (Seitentitel), Titel 20 (Abschnitte), Text 17 (Standard, auch in Formularen, damit Handy-Browser beim Antippen nicht zoomen), Nebentext 15, Klein 13 (Hinweise, „Wer sieht das?“). Nichts unter 13 px. Gewichte nur 400, 600, 700, 750.
+
+## Layout
+
+- **Rechner (ab 900 px):** Fenster mit Seitenleiste (232 px) links und Inhalt rechts. Seitenleiste gruppiert nach Bereichen: Bereiche (Start, Kalender, Teams, Spieler, Dienste & Fahrten), Leistung (Training, Tests, Gesundheit, Scouting, bis zur Umsetzung als „bald“ ausgegraut), Verein (Stammdaten, Saisonwechsel, Datenschutz). Oben eine Werkzeugleiste mit Teamwahl (Segmentschalter), Suche und Primäraktion. Inhalt max. ca. 1240 px.
+- **Startseite:** großer Titel mit Begrüßung, darunter eine Zeile, was heute Aufmerksamkeit braucht, dann vier Kennzahlen (erste breiter), dann zwei Spalten mit gruppierten Listen.
+- **Spielerprofil (Objektseite):** Kopf mit Trikotnummer, Name, Fakten und Aktionen, Bereiche per Segmentschalter (Überblick, Termine, Familie, später Tests und Gesundheit mit eigener Freigabe).
+- **Handy (unter 900 px):** eine Spalte, großer Titel, Abschnittsüberschriften in Kleinbuchstaben-Größe 13 fett, gruppierte Listen mit 12 px Ecken. Seitenleiste entfällt, Navigation über Tab-Leiste oder Startseite.
+- **Abstände:** Raster 4 px, im Alltag 8 / 12 / 16 / 24 / 40.
+- **Tippflächen:** mindestens 44 px, Zusage-Knöpfe 54 px (Handschuhe in der Halle).
+
+## Elevation & Depth
+
+Tiefe entsteht über Flächenhelligkeit (Grund, Gruppe, Füllung), nicht über Rahmen. Schatten nur für schwebende Dinge (Fenster in Mockups, Meldungen, Menüs): weich und mit Versatz, z. B. `0 20px 50px -20px rgb(0 0 0 / .35)`. Genau eine durchscheinende Ebene: die Werkzeugleiste oben (`backdrop-filter: saturate(180%) blur(20px)`), damit man beim Scrollen merkt, wo man ist. Keine Leucht-Ränder, keine Verläufe.
+
+## Shapes
+
+`sm` 6 px für Einträge der Seitenleiste und kleine Flächen im Kalender, `md` 9 px für Knöpfe, Segmentschalter und Eingabefelder, `lg` 14 px für gruppierte Listen, Kennzahlen und Meldungen, `full` für Status-Pillen, Avatare und die Trikotnummer. Innen liegende Ecken = äußere Ecke minus Abstand (Segment: 9 außen, 7 innen bei 2 px Abstand).
+
+## Components
+
+- **Primärknopf:** Fläche `tint`, Text `on-tint`, Hover etwas heller, gedrückt `scale(.97)`, Fokus sichtbarer Ring in Vereinsfarbe, deaktiviert 45 % Deckkraft mit Erklärung daneben.
+- **Sekundärknopf:** `tint-soft` als Fläche (12 % der Vereinsfarbe, im Code per `color-mix` aus der echten Vereinsfarbe berechnet), Text `tint`.
+- **Zusage-Knöpfe:** zwei große Knöpfe nebeneinander (Bin dabei / Kann nicht), gewählt = volle Statusfarbe mit weißem Text. Ein Tipp speichert sofort, ohne Rückfrage.
+- **Meldung mit Rückgängig (Toast):** erscheint unten nach jeder Änderung, die man bereuen könnte („Absage gespeichert · Rückgängig“), verschwindet nach 5 s. Ersetzt Bestätigungsdialoge.
+- **Gruppierte Liste:** Zeilen mit Trennlinie ab Textbeginn (nicht volle Breite), rechts Wert oder Pfeil ›. Termine mit Datumsblock (Wochentag klein in `error`-Farbe wie in gängigen Kalendern, Tag groß).
+- **Segmentschalter:** statt Reitern und Filterknöpfen, 2–5 Optionen.
+- **Status-Pille:** Hintergrund `*-bg`, Text Statusfarbe, immer mit Symbol oder Wort.
+- **Beteiligung:** Ring (Termin-Zusagen) oder Balken (Spieler), unter 60 % in `warning`.
+- **„Wer sieht das?“:** kleine Zeile mit Info-Symbol unter jeder Liste oder jedem Feld mit persönlichen Daten.
+- **Leerer Zustand:** Symbol, freundlicher Satz, nächster sinnvoller Schritt („Alles besetzt. Dienste im Januar ansehen“).
+- **Formularfehler:** am Feld, in normaler Sprache, sagt was zu tun ist („Dieses Datum gibt es nicht. Bitte TT.MM.JJJJ prüfen.“).
+- **Kalender:** heute als roter Kreis, Spiele in Vereinsfarbe, Training in `info`, abgesagt durchgestrichen in `error`.
+
+Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhalt.
+
+## Do's and Don'ts
+
+- Do: Ein Tipp pro Aufgabe, danach Rückgängig anbieten statt vorher nachfragen.
+- Do: An jede Liste mit Namen oder persönlichen Daten die Zeile „Sichtbar für …“ setzen.
+- Do: Alle Texte in einfachem Deutsch, ohne Fachjargon und ohne englische Fehlermeldungen.
+- Do: Kontrast der Vereinsfarbe automatisch prüfen, nie blind übernehmen.
+- Do: Module, die erst später kommen, als „bald“ sichtbar lassen, damit sich der Aufbau nicht ändert.
+- Don't: Keine zweite Markenfarbe neben der Vereinsfarbe, keine Verläufe, keine Emojis als Symbole.
+- Don't: Keine Karte in einer Karte, keine farbigen Seitenstreifen an Karten.
+- Don't: Kein Bestätigungsdialog für umkehrbare Aktionen. Dialoge nur für Dinge, die nicht rückgängig zu machen sind (Konto löschen, Daten anonymisieren).
+- Don't: Keine Schrift von Google Fonts oder anderen fremden Servern laden.
+- Don't: Keine Marken, Logos, Schriften, Symbole, Texte oder unverwechselbaren Gestaltungen anderer Produkte übernehmen oder nachbauen. Keine fremden Produktnamen in Oberfläche, Code, Doku oder Marketing, außer wo es technisch nötig ist (z. B. „Kalender-Abo für Google, Apple, Outlook“, Push-Dienste in den Datenschutzunterlagen). OpenHockey entwickelt seine Gestaltung eigenständig.
+
+## Motion
+
+- **Approach:** intentional, aber zurückhaltend. Bewegung bestätigt, was passiert ist.
+- **Easing:** ease-out `cubic-bezier(0.16, 1, 0.3, 1)` zum Erscheinen und Verschwinden, ease-in-out `cubic-bezier(0.65, 0, 0.35, 1)` für Verschiebungen, nie ease-in.
+- **Duration:** Drücken und Hover 100–150 ms, Segmentschalter und Zusage-Knöpfe 200 ms, Meldungen und Seitenpanels 300 ms.
+- **The one authored moment:** Die Zusage: Knopf füllt sich in der Statusfarbe, die Zahl der Zusagen ändert sich mit, unten erscheint „Zusage gespeichert · Rückgängig“.
+- Unter `prefers-reduced-motion: reduce` keine Übergänge.
+
+## Decisions Log
+| Date | Decision | Rationale |
+|------|----------|-----------|
+| 2026-12-14 | Erstes Designsystem angelegt | /design-consultation mit Nicos Leitlinie |
+| 2026-12-14 | Arbeitsplatz am Rechner mit Seitenleiste nach Bereichen, Kennzahlen, Spielerprofil, Vereinskalender | Trainer und Verein brauchen Überblick über viele Daten, spätere Module (Training, Tests, Gesundheit) bekommen von Anfang an ihren Platz |
+| 2026-12-14 | Ruhige Gestaltung mit gruppierten Listen, Segmentschaltern und großen Titeln, Fokus Usability | Nico: positive User Experience und gute Usability |
+| 2026-12-14 | Vereinsfarbe als einzige Akzentfarbe | „Gehört dem Verein, nicht einem Konzern“ |
+| 2026-12-14 | Eine Schrift: Atkinson Hyperlegible Next, selbst gehostet | Lesbarkeit für alle Altersgruppen, OFL-1.1, keine Google-Fonts-Verbindung (DSGVO) |
+| 2026-12-14 | Keine Bezüge zu fremden Produkten oder Marken | Nico: es muss alles getan werden, um nicht abmahnfähig zu sein |
+| 2026-12-14 | Rückgängig statt Rückfrage | Weniger Aufwand für Trainer und Eltern, Fehler bleiben folgenlos |
