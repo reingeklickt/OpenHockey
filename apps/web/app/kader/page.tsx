@@ -56,7 +56,7 @@ export default function Kader() {
                 footer={<WhoSees>Beteiligung = Zusagen bei vergangenen Terminen des Teams{ov.players.some((p) => p.participation.total) ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>}>
                 {ov.players.length === 0 ? <Row>Noch keine Spieler im Team.</Row> : ov.players.map((p) => (
                   <Row key={p.id} href={`/spieler/${p.id}`} sub={p.participation.total ? `Beteiligung ${participationText(p.participation)}` : undefined}
-                    value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">bis ca. {shortDay(p.unavailableUntil!, today)}</StatusPill> : undefined}>
+                    value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill> : undefined}>
                     {p.firstName} {p.lastName}
                   </Row>
                 ))}
