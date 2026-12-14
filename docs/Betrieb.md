@@ -15,7 +15,7 @@ Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlag
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.2.0            # immer eine feste Version, nie main
+git checkout v0.2.1            # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -39,9 +39,11 @@ In `.env` setzen:
 Starten:
 
 ```bash
-docker compose up -d --build --wait
+GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
+
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.2.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -134,7 +136,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.2.0
+sudo scripts/update.sh v0.2.1
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -142,13 +144,13 @@ Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wec
 Schlägt etwas fehl, nennt das Skript die Sicherung von eben und die Befehle zum Zurückgehen:
 
 ```bash
-git checkout <vorherige Version> && docker compose up -d --build
+git checkout <vorherige Version> && GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build
 scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenbank schon verändert hat
 ```
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
-**Update von v0.1.0:** Diese Version hat weder `update.sh` noch den Dienst `backup`. Einmalig von Hand: `git fetch --tags && git checkout <neue Version> && mkdir -m 700 -p backups && docker compose up -d --build --wait`, danach `scripts/backup-now.sh`. Ab dann geht jedes Update mit `scripts/update.sh`.
+**Update von v0.1.0:** Diese Version hat weder `update.sh` noch den Dienst `backup`. Einmalig von Hand: `git fetch --tags && git checkout <neue Version> && mkdir -m 700 -p backups && GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait`, danach `scripts/backup-now.sh`. Ab dann geht jedes Update mit `scripts/update.sh`.
 
 ## Überwachung
 

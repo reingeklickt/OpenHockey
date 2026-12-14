@@ -1,9 +1,22 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.2.1] - 2026-12-14
+
+Kleine Wartungsversion nach dem Test der Betriebs-Checkliste. Sie behebt drei Fehler im Betrieb, und jede Seite zeigt jetzt, welche Version läuft.
 
 ### Neu
-- Die Fußzeile jeder Seite zeigt die laufende Version und, wenn bekannt, den Commit-Kurzhash (z. B. `OpenHockey v0.2.0 (1a9dd92)`). Quelle ist die Datei `VERSION`; das OpenAPI-Dokument nutzt jetzt dieselbe Version statt `0.0.0`.
+- Die Fußzeile jeder Seite zeigt die laufende Version und, wenn bekannt, den Commit-Kurzhash (z. B. `OpenHockey v0.2.1 (1a9dd92)`), auch ohne Anmeldung. Quelle ist die Datei `VERSION`, der Commit kommt aus `GIT_COMMIT` (beim Docker-Build, `scripts/update.sh` setzt ihn selbst) oder aus `git`. Das OpenAPI-Dokument nutzt jetzt dieselbe Version statt `0.0.0`.
+- Bei `pnpm dev` hängt am Commit `-dirty`, wenn es ungesicherte Änderungen gibt. Die Rollback-Befehle in `scripts/update.sh` und `docs/Betrieb.md` geben den Commit mit, damit die Fußzeile auch nach dem Zurückgehen den richtigen Stand zeigt.
+
+### Behoben
+- Web-Port: Die Web-App lässt sich über `WEB_PORT` (z. B. `WEB_PORT=127.0.0.1:3000` hinter Caddy) an eine Adresse binden. Der frühere Tipp in `docs/Betrieb.md` mit `ports` in einer `docker-compose.override.yml` band Port 3000 doppelt, die Web-App startete dann nicht.
+- Passwort setzen macht ältere Links ungültig: Nach dem Setzen eines Passworts gelten frühere Einladungs- und „Passwort vergessen“-Links nicht mehr, und alle Sitzungen des Kontos werden abgemeldet. Vorher ließ sich mit einem älteren Link das Passwort still wieder ändern.
+- `club:create --resend` mit unbekannter E-Mail bricht ab, statt still einen neuen Admin „Admin“ anzulegen (etwa bei einem Tippfehler). Einen neuen Admin lädt `--resend` nur mit zusätzlich `--admin-name` ein.
+
+### Bekannte Einschränkungen
+- Weiter wie bei 0.2.0: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+- `scripts/restore.sh` gibt keine Meldung aus, wenn die Sicherung per Pipe übergeben wird, und meldet „fertig“, bevor die Web-App wieder bereit ist.
+- Keine neue Abhängigkeit, keine Migration. Update von 0.2.0 mit `sudo scripts/update.sh v0.2.1`.
 
 ## [0.2.0] - 2026-12-13
 
