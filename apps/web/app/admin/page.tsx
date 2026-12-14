@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CalendarClubSetting } from "../../lib/CalendarFeed";
 import { api, useMe } from "../../lib/api";
 import { btn, card, field, Shell } from "../../lib/ui";
+import { PersonActions } from "./PersonActions";
 
 interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null }
 interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
@@ -75,7 +76,7 @@ export default function Admin() {
       <h2>Personen</h2>
       {users && users.failedNotifications > 0 && <p role="alert" style={{ color: "#a00" }}>In den letzten 7 Tagen {users.failedNotifications === 1 ? "konnte 1 Mail" : `konnten ${users.failedNotifications} Mails`} nicht zugestellt werden. Bitte den Mailserver (SMTP_URL) prüfen.</p>}
       {users?.users.map((u) => (
-        <div key={u.id} style={card}>
+        <div key={u.id} style={card} role="group" aria-label={u.name}>
           <strong>{u.name}</strong> · {u.email} · {u.status === "active" ? "aktiv" : "eingeladen"}
           <div style={{ fontSize: 14 }}>
             {[...u.clubRoles, ...u.staff.map((s) => `${s.role}:${ov?.teams.find((t) => t.id === s.teamId)?.name ?? ""}`)].map((r) => ROLE_DE[r.split(":")[0]!] + (r.includes(":") ? ` ${r.split(":")[1]}` : "")).join(", ")}
@@ -83,6 +84,7 @@ export default function Admin() {
             {u.player && ` Spielerkonto von ${u.player.firstName} ${u.player.lastName}`}
           </div>
           {u.status === "invited" && <button style={{ ...btn, marginTop: 6 }} onClick={async () => { await api("/admin/users/reinvite", { method: "POST", body: { userId: u.id } }); setMsg(`Einladung erneut an ${u.email} geschickt.`); }}>Einladung erneut senden</button>}
+          <PersonActions u={u} isSelf={u.id === me?.user.id} onDone={async (m) => { setMsg(m); await load(); }} />
         </div>
       ))}
       <ReminderSettings />

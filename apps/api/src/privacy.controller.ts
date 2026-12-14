@@ -5,13 +5,14 @@ import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { accountDeleteSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
+import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
 import { AUTH, DB } from "./tokens";
 
@@ -234,48 +235,14 @@ export class PrivacyController {
     } catch { throw new ForbiddenException("Passwort stimmt nicht"); } // kein 401: die Sitzung ist gültig, nur das Passwort nicht
     await this.db.transaction(async (tx) => {
       const now = new Date();
-      // Kein Verein darf ohne Admin bleiben. In der Transaktion und mit Sperre auf die Admin-Zeilen der betroffenen Vereine,
-      // damit zwei letzte Admins, die gleichzeitig löschen, nicht beide durchkommen.
+      // Kein Verein darf ohne Admin bleiben (mit Sperre auf die Admin-Zeilen, siehe assertNotLastAdmin).
       const adminOf = await tx.select({ clubId: s.clubRoles.clubId, name: s.clubs.name }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId))
         .where(and(eq(s.clubRoles.userId, uid), eq(s.clubRoles.role, "admin")));
-      for (const c of [...adminOf].sort((x, y) => x.clubId.localeCompare(y.clubId))) {
-        const admins = await tx.select({ id: s.clubRoles.userId }).from(s.clubRoles)
-          .where(and(eq(s.clubRoles.clubId, c.clubId), eq(s.clubRoles.role, "admin"))).orderBy(asc(s.clubRoles.userId)).for("update");
-        if (!admins.some((x) => x.id !== uid)) throw new ConflictException(`Du bist die einzige Admin-Person von ${c.name}. Bitte zuerst eine andere Person zum Admin machen.`);
-      }
+      await assertNotLastAdmin(tx, uid, adminOf);
       const [u] = await tx.select().from(s.users).where(eq(s.users.id, uid)).for("update");
       const clubs = [...new Set((req.clubs as string[] | undefined) ?? [])];
-      const futureEvents = tx.select({ id: s.events.id }).from(s.events).where(gte(s.events.startsAt, now));
-      // Eigene künftige Helferdienste werden frei: der Trainerstab des Teams erfährt es (ohne Namen der gelöschten Person).
-      const freed = await tx.select({ taskId: s.helperTasks.id, kind: s.helperTasks.kind, teamId: s.teams.id, clubId: s.teams.clubId, teamName: s.teams.name,
-        startsAt: s.events.startsAt, timezone: s.clubs.timezone })
-        .from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId))
-        .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).innerJoin(s.clubs, eq(s.clubs.id, s.teams.clubId))
-        .where(and(eq(s.helperSignups.userId, uid), inArray(s.helperTasks.eventId, futureEvents), ne(s.events.status, "cancelled")));
-      for (const f of new Map(freed.map((x) => [x.taskId, x])).values()) {
-        const staff = (await tx.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, f.teamId)))
-          .map((x) => x.id).filter((id) => id !== uid);
-        // Team ohne (weiteren) Trainerstab: dann erfahren es die Admins, damit der Dienst nicht unbemerkt offen bleibt.
-        const to = staff.length ? staff : (await clubAdminIds(tx, f.clubId)).filter((id) => id !== uid);
-        await enqueueSystemMail(tx, f.clubId, to, "helper_freed",
-          { kind: f.kind, teamName: f.teamName, startsAt: f.startsAt.toISOString(), timezone: f.timezone });
-      }
-      await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.userId, uid), inArray(s.helperSignups.taskId, tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, futureEvents)))));
-      // Künftige Fahrten der Person entfallen. Die Eltern der Mitfahrer erfahren das per Mail (der Fahrer selbst darf eine Fahrt
-      // mit Mitfahrern gar nicht löschen, genau damit niemand ohne Fahrt dasteht).
-      const riders = await tx.select({ playerId: s.carpoolRiders.playerId, firstName: s.players.firstName, playerUserId: s.players.userId,
-        clubId: s.teams.clubId, teamName: s.teams.name, startsAt: s.events.startsAt, departurePlace: s.carpools.departurePlace, departsAt: s.carpools.departsAt, timezone: s.clubs.timezone })
-        .from(s.carpoolRiders).innerJoin(s.carpools, eq(s.carpools.id, s.carpoolRiders.carpoolId)).innerJoin(s.events, eq(s.events.id, s.carpools.eventId))
-        .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).innerJoin(s.clubs, eq(s.clubs.id, s.teams.clubId)).innerJoin(s.players, eq(s.players.id, s.carpoolRiders.playerId))
-        .where(and(eq(s.carpools.driverUserId, uid), inArray(s.carpools.eventId, futureEvents), ne(s.events.status, "cancelled")));
-      for (const r of riders) {
-        const parents = await tx.select({ id: s.parentPlayerLinks.parentUserId }).from(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, r.playerId),
-          lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
-        const to = [...parents.map((x) => x.id), ...(r.playerUserId ? [r.playerUserId] : [])].filter((id) => id !== uid);
-        await enqueueSystemMail(tx, r.clubId, to, "carpool_cancelled", { playerName: r.firstName, teamName: r.teamName, startsAt: r.startsAt.toISOString(),
-          departurePlace: r.departurePlace, departsAt: r.departsAt.toISOString(), timezone: r.timezone });
-      }
-      await tx.delete(s.carpools).where(and(eq(s.carpools.driverUserId, uid), inArray(s.carpools.eventId, futureEvents)));
+      // Eigene künftige Helferdienste werden frei, künftige Fahrten entfallen (Mails an Trainerstab bzw. Eltern der Mitfahrer).
+      await releaseFutureDuties(tx, uid, now);
       await tx.delete(s.clubRoles).where(eq(s.clubRoles.userId, uid));
       await tx.delete(s.staffAssignments).where(eq(s.staffAssignments.userId, uid));
       await tx.delete(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, uid));

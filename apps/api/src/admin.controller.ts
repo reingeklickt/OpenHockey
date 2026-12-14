@@ -1,14 +1,15 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageOn, can, inviteUserSchema, PLAYER_ACCOUNT_MIN_AGE, type ActorContext, type InviteUserInput } from "@openhockey/shared";
+import { ageOn, can, clubRoleChangeSchema, inviteUserSchema, PLAYER_ACCOUNT_MIN_AGE, type ActorContext, type InviteUserInput } from "@openhockey/shared";
 import { enqueueSystemMail, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
-import { parse, pgCode, requireActor } from "./http";
+import { assertNotLastAdmin, personInClub, removeFromClub } from "./club-leave";
+import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import type { SendMail } from "./mailer";
 import { hashToken } from "./secret-token";
 import { AUTH, CONFIG, DB, MAILER } from "./tokens";
@@ -26,9 +27,11 @@ export async function assertGrantsInClub(db: Db | Tx, clubId: string, g: Grants)
   const okTeams = teamIds.length ? await db.select({ id: s.teams.id }).from(s.teams).where(and(inArray(s.teams.id, teamIds), eq(s.teams.clubId, clubId))) : [];
   const okPlayers = playerIds.length ? await db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, playerIds), eq(s.players.clubId, clubId))) : [];
   if (okTeams.length !== teamIds.length || okPlayers.length !== playerIds.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
+  // Anonymisierte Spieler gibt es fachlich nicht mehr: weder als eigenes Konto noch als Kind eines Elternteils.
+  const gone = playerIds.length ? await db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, playerIds), isNotNull(s.players.anonymizedAt))) : [];
+  if (gone.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
   if (g.playerSelfId) {
     const [p] = await db.select().from(s.players).where(eq(s.players.id, g.playerSelfId));
-    if (p!.anonymizedAt) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
     // D1 (Nico 12.12.): eigene Konten erst ab 14.
     if (ageOn(new Date(p!.birthDate), new Date()) < PLAYER_ACCOUNT_MIN_AGE) throw new BadRequestException(`Ein eigenes Spielerkonto gibt es erst ab ${PLAYER_ACCOUNT_MIN_AGE} Jahren.`);
   }
@@ -68,9 +71,11 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
     // Umgekehrte Sperre: das eigene Spielerkonto ist kein Elternteil des eigenen Spielers.
     const [own] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.userId, userId)));
     if (own) throw new BadRequestException("Ein Spieler kann nicht sein eigener Elternteil sein.");
+    // Nur eine *aktive* Verknüpfung zählt. Eine beendete (z. B. vom Admin entfernt) bleibt als Verlauf, eine neue Zeile gibt den Zugriff zurück.
+    const now = new Date();
     const has = await tx.select({ id: s.parentPlayerLinks.id }).from(s.parentPlayerLinks)
-      .where(and(eq(s.parentPlayerLinks.parentUserId, userId), eq(s.parentPlayerLinks.playerId, playerId)));
-    if (has.length === 0) await tx.insert(s.parentPlayerLinks).values({ parentUserId: userId, playerId });
+      .where(and(eq(s.parentPlayerLinks.parentUserId, userId), eq(s.parentPlayerLinks.playerId, playerId), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+    if (has.length === 0) await tx.insert(s.parentPlayerLinks).values({ parentUserId: userId, playerId, validFrom: now });
   }
 }
 
@@ -238,6 +243,82 @@ export class AdminController {
       .where(and(eq(s.clubInvitations.id, invitationId), eq(s.clubInvitations.clubId, a.clubId))).returning();
     if (!inv) throw new NotFoundException();
     await enqueueSystemMail(this.db, a.clubId, [inv.userId], "invite_existing", { invitationId: inv.id });
+    return { ok: true };
+  }
+
+  // ---------- Rollen ändern, Kind entfernen, Person entfernen (role:manage, nur Admin) ----------
+
+  private manager(req: any): ActorContext {
+    const a = requireActor(req);
+    if (!can(a, "role:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    return a;
+  }
+
+  /** Nur Personen, die der Verein schon kennt. Fremde Konten bleiben verborgen (404) und kommen nur per Einladung mit Bestätigung dazu. */
+  private async known(userId: string, clubId: string) {
+    if (!(await personInClub(this.db, userId, clubId))) throw new NotFoundException("Person nicht gefunden. Neue Personen bitte einladen.");
+  }
+
+  private async clubName(clubId: string) {
+    return (await this.db.select({ name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, clubId)))[0]?.name ?? "diesem Verein";
+  }
+
+  /** Vereinsrolle direkt geben (wie beim Trainerstab: nur an Personen des Vereins, gilt sofort). */
+  @Put("users/:id/club-roles")
+  async addClubRole(@Param("id", uuidPipe()) userId: string, @Body() body: unknown, @Req() req: any) {
+    const a = this.manager(req);
+    const { role } = parse(clubRoleChangeSchema, body);
+    await this.known(userId, a.clubId);
+    await writeWithAudit(this.db, a, "role:manage", { op: "club-role:add", userId, role }, (tx) =>
+      tx.insert(s.clubRoles).values({ userId, clubId: a.clubId, role }).onConflictDoNothing());
+    return { ok: true };
+  }
+
+  /** Vereinsrolle entziehen. Die letzte Admin-Rolle des Vereins bleibt (409), auch wenn man sie sich selbst nehmen will. */
+  @Delete("users/:id/club-roles")
+  async removeClubRole(@Param("id", uuidPipe()) userId: string, @Body() body: unknown, @Req() req: any) {
+    const a = this.manager(req);
+    const { role } = parse(clubRoleChangeSchema, body);
+    const name = await this.clubName(a.clubId);
+    await writeWithAudit(this.db, a, "role:manage", { op: "club-role:remove", userId, role }, async (tx) => {
+      if (role === "admin") await assertNotLastAdmin(tx, userId, [{ clubId: a.clubId, name }], userId === a.userId);
+      const gone = await tx.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, userId), eq(s.clubRoles.clubId, a.clubId), eq(s.clubRoles.role, role))).returning();
+      if (gone.length === 0) throw new NotFoundException(); // ohne Treffer auch kein Audit-Eintrag
+    });
+    return { ok: true };
+  }
+
+  /** Eltern-Verknüpfung beenden (z. B. falsch zugeordnet). Bleibt als Verlauf für die Datenauskunft; erneutes Einladen stellt sie wieder her. */
+  @Post("users/:id/children/:playerId/end")
+  async endChild(@Param("id", uuidPipe()) userId: string, @Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
+    const a = this.manager(req);
+    await writeWithAudit(this.db, a, "role:manage", { op: "parent-link:end", userId, playerId }, async (tx) => {
+      const now = new Date();
+      const done = await tx.update(s.parentPlayerLinks).set({ validTo: now })
+        .where(and(eq(s.parentPlayerLinks.parentUserId, userId), eq(s.parentPlayerLinks.playerId, playerId),
+          inArray(s.parentPlayerLinks.playerId, tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.clubId, a.clubId))),
+          or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now)))).returning({ id: s.parentPlayerLinks.id });
+      if (done.length === 0) throw new NotFoundException();
+      // Kalender-Abo nur löschen, wenn die Person sonst keinen Bezug mehr zum Verein hat.
+      if (!(await personInClub(tx, userId, a.clubId))) await tx.delete(s.calendarFeeds).where(and(eq(s.calendarFeeds.userId, userId), eq(s.calendarFeeds.clubId, a.clubId)));
+    });
+    return { ok: true };
+  }
+
+  /**
+   * Person aus dem Verein entfernen (z. B. nach dem Austritt). Das Konto bleibt bestehen, nur der Bezug zu diesem Verein endet,
+   * siehe removeFromClub. Nicht für sich selbst (dafür "Konto löschen") und nicht für die letzte Admin-Person.
+   */
+  @Post("users/:id/remove")
+  async removePerson(@Param("id", uuidPipe()) userId: string, @Req() req: any) {
+    const a = this.manager(req);
+    if (userId === a.userId) throw new BadRequestException("Dich selbst kannst du nicht entfernen. Dafür gibt es unter „Meine Daten“ „Konto löschen“.");
+    await this.known(userId, a.clubId);
+    const name = await this.clubName(a.clubId);
+    await writeWithAudit(this.db, a, "role:manage", { op: "remove", userId }, async (tx) => {
+      await assertNotLastAdmin(tx, userId, [{ clubId: a.clubId, name }], false);
+      await removeFromClub(tx, userId, a.clubId, new Date());
+    });
     return { ok: true };
   }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Neu
+- Rollen ändern in der Verwaltung: Admins geben Personen des Vereins die Rolle Admin oder Kaderverantwortlich direkt und entziehen sie wieder. Die letzte Admin-Person eines Vereins bleibt immer (auch wenn sie sich die Rolle selbst nehmen will oder zwei Admins sich gleichzeitig gegenseitig entfernen).
+- Eltern-Verknüpfung beenden („Von … trennen“) und Person aus dem Verein entfernen: Rollen, Trainerstab, Kinder und Spielerkonto dieses Vereins enden, künftige Dienste und Fahrten werden frei (mit Mail an Trainerstab bzw. Eltern der Mitfahrer). Das Konto bleibt für andere Vereine bestehen. Alles steht im Audit-Log (`role:manage`).
+
+### Behoben
+- Ein Elternteil, dessen Verknüpfung beendet war, bekam nach erneuter Einladung keinen Zugriff zurück.
+- Die API nahm anonymisierte Spieler als Kinder einer Einladung an.
+- Beendete Eltern-Verknüpfungen zählten weiter als Zugehörigkeit zum Verein (Vereinsumschalter, Trainerstab zuweisen).
+
 ## [0.2.1] - 2026-12-14
 
 Kleine Wartungsversion nach dem Test der Betriebs-Checkliste. Sie behebt drei Fehler im Betrieb, und jede Seite zeigt jetzt, welche Version läuft.

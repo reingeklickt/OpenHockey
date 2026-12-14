@@ -44,4 +44,22 @@ test.describe("Verwaltung", () => {
     await expect(page.getByText("Petra Elternteil")).toHaveCount(0);
     await expect(page.getByText("Tom Trainer")).toHaveCount(0);
   });
+
+  test("Admin gibt der Teammanagerin die Rolle Kaderverantwortlich und entzieht sie wieder", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/admin");
+    const card = page.getByRole("group", { name: "Maria Manager", exact: true });
+    await card.getByRole("button", { name: "Rollen ändern" }).click();
+    await card.getByLabel("Vereinsrolle").selectOption({ label: "Kaderverantwortlich" });
+    await card.getByRole("button", { name: "Rolle geben" }).click();
+    await expect(page.getByRole("status")).toContainText("Maria Manager ist jetzt Kaderverantwortlich.");
+    await expect(card).toContainText("Kaderverantwortlich");
+    await card.getByRole("button", { name: "Rollen ändern" }).click();
+    await card.getByRole("button", { name: "Kaderverantwortlich entziehen" }).click();
+    await expect(page.getByRole("status")).toContainText("Maria Manager ist nicht mehr Kaderverantwortlich.");
+    // Die eigene Person lässt sich nicht aus dem Verein entfernen (dafür gibt es „Konto löschen“).
+    const self = page.getByRole("group", { name: "Alex Admin", exact: true });
+    await self.getByRole("button", { name: "Rollen ändern" }).click();
+    await expect(self.getByRole("button", { name: "Aus dem Verein entfernen" })).toHaveCount(0);
+  });
 });

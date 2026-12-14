@@ -18,6 +18,7 @@ import { isUuid, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { CONFIG, DB } from "./tokens";
 import { csvHash, IMPORT_MAX_BYTES, parsePlayerCsv } from "./csv-import";
 import { invitePerson } from "./admin.controller";
+import { personInClub } from "./club-leave";
 import { AGE_NOTICE_DAYS } from "./reminders";
 import { z } from "zod";
 
@@ -28,17 +29,6 @@ const MAX_AHEAD_MS = 400 * 86400_000;
 
 /** Saisonstart (Mitternacht in der Vereinszeitzone) als UTC-Zeitpunkt. */
 export const seasonStartUtc = (startDate: string, tz: string) => localToUtc(`${startDate}T00:00`, tz);
-
-/** Ist das Konto im Verein bekannt (Rolle, Trainerstab, Elternteil oder eigener Spieler)? */
-export async function personInClub(q: Db | Tx, userId: string, clubId: string): Promise<boolean> {
-  const r = await q.execute(sql`
-    select 1 from club_roles where user_id = ${userId} and club_id = ${clubId}
-    union all select 1 from staff_assignments sa join teams t on t.id = sa.team_id where sa.user_id = ${userId} and t.club_id = ${clubId}
-    union all select 1 from parent_player_links l join players p on p.id = l.player_id where l.parent_user_id = ${userId} and p.club_id = ${clubId}
-    union all select 1 from players where user_id = ${userId} and club_id = ${clubId}
-    limit 1`);
-  return r.rows.length > 0;
-}
 
 /** Fachliche Datenbankfehler in klare Antworten übersetzen. */
 export function mapDbError(e: unknown): never {
