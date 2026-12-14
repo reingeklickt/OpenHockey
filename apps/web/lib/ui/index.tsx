@@ -10,7 +10,7 @@ export { ToastProvider, useToast } from "./Toast";
 export { EmptyState } from "./EmptyState";
 export { WhoSees } from "./WhoSees";
 export { Field } from "./Field";
-export { Section, Surface, Notice, Toggle, Actions, SelectField, DateBlock, Loading, SrOnly } from "./Blocks";
+export { Section, Surface, Notice, Toggle, Actions, SelectField, DateBlock, Loading, SrOnly, Stats, Stat } from "./Blocks";
 export { RsvpButtons, type RsvpStatus } from "./Rsvp";
 export { ConfirmProvider, useConfirm } from "./Confirm";
 export { Shell } from "../shell/AppShell";

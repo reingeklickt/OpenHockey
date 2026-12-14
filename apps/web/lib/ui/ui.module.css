@@ -159,3 +159,15 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 .skeleton:nth-child(3n) { width: 60%; }
 .skeleton:nth-child(3n+1) { width: 85%; }
 @keyframes pulse { 50% { opacity: .5; } }
+
+/* Kennzahlen (M9 Teil D): 4 Flächen, die erste breiter; am Handy die erste über die ganze Breite, darunter drei. */
+.stats { list-style: none; margin: 0 0 var(--space-xl); padding: 0; display: grid; gap: var(--space-md); grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+@media (max-width: 899px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); } .statItem:first-child { grid-column: 1 / -1; } .stat { padding: var(--space-md); } }
+.statItem { min-width: 0; }
+.stat { display: grid; gap: 2px; height: 100%; min-height: 44px; padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--c-group); color: var(--c-text); }
+.statLink { text-decoration: none; }
+.statLink:hover { background: color-mix(in srgb, var(--c-text) 4%, var(--c-group)); }
+.statValue { font-size: 32px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) { .statValue { font-size: 22px; line-height: 1.25; } }
+.statLabel { font-size: 14px; line-height: 1.45; font-weight: 600; }
+.statSub { font-size: 13px; line-height: 1.35; color: var(--c-muted); }

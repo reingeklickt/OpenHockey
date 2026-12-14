@@ -1,0 +1,80 @@
+import { localToUtc } from "@openhockey/shared";
+import type { Me } from "./api";
+
+/** Antworten der Lese-Endpunkte aus M9 Teil D (apps/api/src/views.controller.ts). */
+export interface CalEvent {
+  id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; canEdit: boolean;
+}
+export interface Overview {
+  team: { id: string; name: string; ageGroup: string | null };
+  players: { id: string; firstName: string; lastName: string; participation: { yes: number; total: number }; unavailableUntil: string | null }[];
+  upcoming: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string; counts: { yes: number; maybe: number; no: number; open: number }; freeHelperSlots: number }[];
+}
+export interface ProfileEvent { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; answer: string }
+export interface Profile {
+  id: string; firstName: string; lastName: string; teams: { id: string; name: string }[];
+  participation: { yes: number; total: number } | null; unavailableUntil: string | null;
+  next: ProfileEvent[]; last: ProfileEvent[];
+  manage: { birthDate: string | null; parents: { name: string; email: string }[]; account: "active" | "invited" | null } | null;
+  canEditAvailability: boolean;
+}
+
+/** Teams, deren Kader jemand sehen darf (Trainerstab, Admin, Kader); archivierte Teams bleiben draußen. */
+export const kaderTeams = (me: Me | null) => me?.teams.filter((t) => t.canViewNames && !t.archived) ?? [];
+
+/** „8 von 10 (80 %)“; ohne vergangene Termine „noch keine Termine“. */
+export function participationText(p: { yes: number; total: number } | null) {
+  if (!p) return "";
+  if (p.total === 0) return "noch keine vergangenen Termine";
+  return `${p.yes} von ${p.total} (${Math.round((p.yes / p.total) * 100)} %)`;
+}
+
+/** Ausfall zählt nur, solange das Datum nicht vorbei ist (Datum ohne Uhrzeit, YYYY-MM-DD). */
+export const stillUnavailable = (until: string | null, today: string) => !!until && until >= today;
+
+/** Heutiges Datum (YYYY-MM-DD) in der Zeitzone des Vereins. */
+export function todayIn(tz: string, at = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+}
+
+/** Tag (YYYY-MM-DD) eines Zeitpunkts in der Vereinszeitzone. */
+export const dayKey = (iso: string, tz: string) => todayIn(tz, new Date(iso));
+
+/** Deutsches Datum ohne Wochentag, z. B. „12.01.2027“, aus YYYY-MM-DD. */
+export const deDay = (d: string) => d.split("-").reverse().join(".");
+
+/** Kurzes Datum „24.12.“, mit Jahr nur, wenn es nicht das laufende ist. */
+export const shortDay = (d: string, today: string) => (d.slice(0, 4) === today.slice(0, 4) ? `${d.slice(8)}.${d.slice(5, 7)}.` : deDay(d));
+
+/** Monat als „YYYY-MM“ verschieben. */
+export function shiftMonth(m: string, by: number) {
+  const [y, mo] = m.split("-").map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, mo - 1 + by, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Beginn und Ende (exklusiv) eines Monats in der Vereinszeitzone, als UTC-Zeitpunkte für GET /events. */
+export function monthRange(m: string, tz: string) {
+  return { from: localToUtc(`${m}-01T00:00`, tz), to: localToUtc(`${shiftMonth(m, 1)}-01T00:00`, tz) };
+}
+
+/** Alle Tage des Monatsrasters (Montag bis Sonntag, inkl. Tage der Nachbarmonate), als YYYY-MM-DD. */
+export function monthGrid(m: string) {
+  const [y, mo] = m.split("-").map(Number) as [number, number];
+  const first = new Date(Date.UTC(y, mo - 1, 1));
+  const lead = (first.getUTCDay() + 6) % 7; // Montag = 0
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const cells = Math.ceil((lead + days) / 7) * 7;
+  return Array.from({ length: cells }, (_, i) => new Date(Date.UTC(y, mo - 1, 1 - lead + i)).toISOString().slice(0, 10));
+}
+
+export const monthLabel = (m: string) =>
+  new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-01T12:00:00Z`));
+
+/** Suchparameter lesen und schreiben, ohne die Seite neu zu laden (Filter bleiben im Link teilbar). */
+export const getParam = (k: string) => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(k));
+export function setParams(p: Record<string, string | null>) {
+  const u = new URL(window.location.href);
+  for (const [k, v] of Object.entries(p)) v ? u.searchParams.set(k, v) : u.searchParams.delete(k);
+  window.history.replaceState(null, "", u);
+}

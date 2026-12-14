@@ -1,0 +1,84 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Users } from "lucide-react";
+import { api, dateLabel, timeRange, TYPE_DE, useMe } from "../../lib/api";
+import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
+import { getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
+import s from "../ansichten.module.css";
+
+/**
+ * Kader eines Teams (M9 Teil D, D2): Name, Beteiligung, Ausfall und die nächsten 14 Tage.
+ * Für Trainerstab, Admins und Kaderverantwortliche; Geburtsdatum, Eltern und Konto stehen nur im Profil für Admin/Kader.
+ */
+export default function Kader() {
+  const me = useMe();
+  const tz = me?.club?.timezone ?? "Europe/Berlin";
+  const teams = kaderTeams(me);
+  const [team, setTeam] = useState<string | null>(null);
+  const [ov, setOv] = useState<Overview | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!me || team !== null) return;
+    const wanted = getParam("team");
+    setTeam(teams.find((t) => t.id === wanted)?.id ?? teams[0]?.id ?? "");
+  }, [me, team, teams]);
+
+  useEffect(() => {
+    if (!team) return;
+    setParams({ team });
+    let stale = false;
+    setOv(null); setError("");
+    api<Overview>(`/teams/${team}/overview`).then((o) => { if (!stale) setOv(o); }).catch((e) => { if (!stale) setError(e.message); });
+    return () => { stale = true; };
+  }, [team]);
+
+  const today = todayIn(tz);
+  const out = ov?.players.filter((p) => stillUnavailable(p.unavailableUntil, today)).length ?? 0;
+
+  return (
+    <Shell title={ov ? `Kader ${ov.team.name}` : "Kader"}>
+      {me && teams.length === 0 ? (
+        <EmptyState icon={Users}>Du bist in keinem Team Trainer oder Betreuer, darum gibt es hier keinen Kader.</EmptyState>
+      ) : (
+        <>
+          {teams.length > 1 && (
+            <div className={s.toolbar}>
+              <SelectField label="Team" value={team ?? ""} onChange={(e) => setTeam(e.target.value)}>
+                {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </SelectField>
+            </div>
+          )}
+          {error && <Notice tone="error">{error}</Notice>}
+          {!ov ? (!error && <Loading lines={5} />) : (
+            <div className={s.columns}>
+              <GroupedList title={`Spieler (${ov.players.length}${out ? `, ${out} nicht verfügbar` : ""})`}
+                footer={<WhoSees>Beteiligung = Zusagen bei vergangenen Terminen des Teams{ov.players.some((p) => p.participation.total) ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>}>
+                {ov.players.length === 0 ? <Row>Noch keine Spieler im Team.</Row> : ov.players.map((p) => (
+                  <Row key={p.id} href={`/spieler/${p.id}`} sub={p.participation.total ? `Beteiligung ${participationText(p.participation)}` : undefined}
+                    value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">bis ca. {shortDay(p.unavailableUntil!, today)}</StatusPill> : undefined}>
+                    {p.firstName} {p.lastName}
+                  </Row>
+                ))}
+              </GroupedList>
+              <GroupedList title="Nächste 14 Tage">
+                {ov.upcoming.length === 0 ? <Row>Keine Termine in den nächsten 14 Tagen.</Row> : ov.upcoming.map((e) => {
+                  const cancelled = e.status === "cancelled";
+                  return (
+                    <Row key={e.id} href={`/events/${e.id}`} leading={<DateBlock iso={e.startsAt} tz={tz} />}
+                      sub={cancelled ? <span className={s.cancelled}>{timeRange(e.startsAt, e.endsAt, tz)}</span> : (
+                        <><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span> · {e.counts.yes} zugesagt{e.counts.no ? ` · ${e.counts.no} abgesagt` : ""}{e.freeHelperSlots ? ` · ${e.freeHelperSlots === 1 ? "1 Dienst" : `${e.freeHelperSlots} Dienste`} frei` : ""}</>
+                      )}
+                      value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : e.counts.open > 0 ? <StatusPill tone="warning">{e.counts.open} offen</StatusPill> : <StatusPill tone="success">alle geantwortet</StatusPill>}>
+                      <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_DE[e.type]}</span>
+                    </Row>
+                  );
+                })}
+              </GroupedList>
+            </div>
+          )}
+        </>
+      )}
+    </Shell>
+  );
+}

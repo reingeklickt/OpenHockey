@@ -1,0 +1,58 @@
+/* M9 Teil D: Start, Kalender, Kader, Spielerprofil. Nur Tokens aus tokens.css (DESIGN.md). */
+
+.lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md); margin: 0 0 var(--space-lg); }
+.toolbar > * { margin: 0; }
+.grow { flex: 1; }
+
+/* Zwei Spalten mit gruppierten Listen am Rechner, eine am Handy. */
+.columns { display: grid; gap: 0 var(--space-xl); }
+@media (min-width: 1100px) { .columns { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+.when { font-variant-numeric: tabular-nums; }
+.counts { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
+.cancelled { text-decoration: line-through; text-decoration-color: var(--c-error); }
+
+/* Kalender: Monat wechseln */
+.monthNav { display: flex; align-items: center; gap: var(--space-xs); }
+.monthTitle { margin: 0 var(--space-sm); font-size: 22px; line-height: 1.25; font-weight: 700; min-width: 10ch; }
+@media (max-width: 899px) { .monthTitle { font-size: 16px; line-height: 1.4; } }
+
+/* Monatsraster */
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--c-separator); border-radius: var(--radius-lg); overflow: hidden; margin: 0 0 var(--space-xl); }
+.wd { background: var(--c-group); padding: var(--space-sm); font-size: 13px; font-weight: 700; color: var(--c-muted); text-align: center; }
+.cell {
+  background: var(--c-group); min-height: 96px; padding: var(--space-xs); display: grid; align-content: start; gap: 2px; min-width: 0;
+  border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.cell:hover { background: color-mix(in srgb, var(--c-text) 4%, var(--c-group)); }
+.cell:focus-visible { outline: 2px solid var(--c-link); outline-offset: -2px; }
+.cell[data-other] { background: var(--c-bg); cursor: default; }
+.cell[data-other]:hover { background: var(--c-bg); }
+.cell[data-other] .day { color: var(--c-muted); }
+.cell[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--c-link); }
+.day { justify-self: start; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cell[data-today] .day { background: var(--c-error); color: #fff; }
+/* Dunkel ist error heller (#FF6B61): dunkle Schrift statt weißer, sonst nur 2,8:1. */
+@media (prefers-color-scheme: dark) { .cell[data-today] .day { color: var(--c-bg); } }
+.chip {
+  display: block; padding: 2px 6px; border-radius: var(--radius-sm); font-size: 13px; line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--c-info-bg); color: var(--c-info);
+}
+.chip[data-kind="game"], .chip[data-kind="tournament"] { background: var(--c-soft); color: var(--c-soft-text); }
+.chip[data-cancelled] { background: var(--c-error-bg); color: var(--c-error); text-decoration: line-through; }
+.more { font-size: 13px; color: var(--c-muted); padding: 0 6px; }
+@media (max-width: 899px) {
+  .cell { min-height: 52px; justify-items: center; text-align: center; }
+  .day { justify-self: center; }
+  .dots { display: flex; gap: 3px; justify-content: center; }
+  .chip { width: 6px; height: 6px; padding: 0; border-radius: var(--radius-full); font-size: 0; }
+  .chip[data-cancelled] { background: var(--c-error); }
+  .chip:not([data-cancelled]) { background: var(--c-info); }
+  .chip[data-kind="game"]:not([data-cancelled]), .chip[data-kind="tournament"]:not([data-cancelled]) { background: var(--tint); }
+  .more { display: none; }
+}
+@media (min-width: 900px) { .dots { display: grid; gap: 2px; } }
+
+/* Spielerprofil */
+.back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; margin: 0 0 var(--space-sm); color: var(--c-link); font-weight: 600; text-decoration: none; }

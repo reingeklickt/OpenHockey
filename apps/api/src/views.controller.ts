@@ -1,0 +1,203 @@
+import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query, Req, UseGuards } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { can, localDate, visibleTeamIds } from "@openhockey/shared";
+import { playerTeamIdsAt, schema as s, teamPlayersAt, type Db } from "@openhockey/db";
+import { AuthGuard } from "./auth.guard";
+import { clubTimezone } from "./event-access";
+import { requireActor, uuidPipe } from "./http";
+import { DB } from "./tokens";
+
+/** Kalender: höchstens so viele Termine je Abruf; darüber Hinweis „Bitte Team wählen“. */
+export const CALENDAR_LIMIT = 500;
+/** Kalender: längster Zeitraum je Abruf (ein Monat plus Ränder der Wochenansicht). */
+const CALENDAR_MAX_DAYS = 45;
+/** Team-Überblick: Vorschau auf die nächsten Tage. */
+const OVERVIEW_DAYS = 14;
+
+type Ms = { playerId: string; teamId: string; validFrom: Date; validTo: Date | null };
+const memberAt = (ms: Ms[], playerId: string, teamId: string, at: Date) =>
+  ms.some((m) => m.playerId === playerId && m.teamId === teamId && m.validFrom <= at && (m.validTo === null || m.validTo > at));
+
+/**
+ * M9 Teil D: drei reine Lese-Endpunkte für Start, Kalender, Kader und Spielerprofil.
+ * Alles innerhalb des eigenen Vereins (actor.clubId); unbekannt, fremd und nicht erlaubt sehen gleich aus (404).
+ */
+@ApiTags("views")
+@Controller()
+@UseGuards(AuthGuard)
+export class ViewsController {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  /** Termine im Zeitraum [from, to) aller sichtbaren Teams (optional ein Team), aufsteigend. */
+  @Get("events")
+  async calendar(@Query("from") from: string, @Query("to") to: string, @Query("team") teamId: string | undefined, @Req() req: any) {
+    const a = requireActor(req);
+    const start = new Date(from), end = new Date(to);
+    if (!from || !to || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) throw new BadRequestException("Zeitraum ungültig");
+    if (end.getTime() - start.getTime() > CALENDAR_MAX_DAYS * 86400_000) throw new BadRequestException(`Zeitraum höchstens ${CALENDAR_MAX_DAYS} Tage`);
+    const now = new Date();
+    const v = visibleTeamIds(a, now);
+    let teams: string[] | "all" = v === "all" ? "all" : [...v];
+    if (teamId) {
+      const ok = /^[0-9a-f-]{36}$/i.test(teamId) && (v === "all" || v.has(teamId));
+      const [t] = ok ? await this.db.select({ clubId: s.teams.clubId }).from(s.teams).where(eq(s.teams.id, teamId)) : [];
+      if (!t || t.clubId !== a.clubId) throw new NotFoundException();
+      teams = [teamId];
+    }
+    if (teams !== "all" && teams.length === 0) return { events: [], truncated: false };
+    const rows = await this.db
+      .select({ event: s.events, teamName: s.teams.name })
+      .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+      .where(and(
+        eq(s.teams.clubId, a.clubId),
+        teams === "all" ? undefined : inArray(s.teams.id, teams),
+        gt(s.events.endsAt, start), lt(s.events.startsAt, end),
+      ))
+      .orderBy(asc(s.events.startsAt)).limit(CALENDAR_LIMIT + 1);
+    const list = rows.slice(0, CALENDAR_LIMIT);
+    return {
+      truncated: rows.length > CALENDAR_LIMIT,
+      events: list.map((r) => ({
+        id: r.event.id, teamId: r.event.teamId, teamName: r.teamName, type: r.event.type, startsAt: r.event.startsAt, endsAt: r.event.endsAt,
+        location: r.event.location, status: r.event.status,
+        canEdit: can(a, "event:update", { type: "event", clubId: a.clubId, teamId: r.event.teamId }, now),
+      })),
+    };
+  }
+
+  /**
+   * Kader eines Teams für Trainerstab, Admin und Kaderverantwortliche (rsvp:view_names):
+   * Spieler mit Beteiligung (Zusagen an vergangenen, nicht abgesagten Terminen des Teams), Ausfall,
+   * dazu die Termine der nächsten 14 Tage mit offenen Antworten und freien Dienstplätzen.
+   * Kein Geburtsdatum, keine Eltern, kein Konto (D2).
+   */
+  @Get("teams/:id/overview")
+  async overview(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
+    const a = requireActor(req);
+    const [team] = await this.db.select().from(s.teams).where(eq(s.teams.id, teamId));
+    const now = new Date();
+    if (!team || team.clubId !== a.clubId || !can(a, "rsvp:view_names", { type: "team", clubId: a.clubId, teamId }, now)) throw new NotFoundException();
+    const tz = await clubTimezone(this.db, a.clubId);
+    const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.lastName.localeCompare(y.lastName, "de") || x.firstName.localeCompare(y.firstName, "de"));
+    const ids = players.map((p) => p.id);
+
+    const past = await this.db.select({ id: s.events.id, startsAt: s.events.startsAt }).from(s.events)
+      .where(and(eq(s.events.teamId, teamId), ne(s.events.status, "cancelled"), lt(s.events.endsAt, now)));
+    const horizon = new Date(now.getTime() + OVERVIEW_DAYS * 86400_000);
+    const upcoming = await this.db.select().from(s.events)
+      .where(and(eq(s.events.teamId, teamId), gte(s.events.endsAt, now), lte(s.events.startsAt, horizon))).orderBy(asc(s.events.startsAt));
+    const evIds = [...past.map((e) => e.id), ...upcoming.map((e) => e.id)];
+
+    const ms: Ms[] = ids.length ? await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo })
+      .from(s.teamMemberships).where(and(inArray(s.teamMemberships.playerId, ids), eq(s.teamMemberships.teamId, teamId))) : [];
+    const answers = ids.length && evIds.length ? await this.db.select({ eventId: s.rsvps.eventId, playerId: s.rsvps.playerId, status: s.rsvps.status }).from(s.rsvps)
+      .where(and(inArray(s.rsvps.eventId, evIds), inArray(s.rsvps.playerId, ids))) : [];
+    const status = (e: string, p: string) => answers.find((r) => r.eventId === e && r.playerId === p)?.status ?? "open";
+    const avail = ids.length ? await this.db.select({ playerId: s.availabilityNotices.playerId, until: s.availabilityNotices.untilDate }).from(s.availabilityNotices)
+      .where(and(inArray(s.availabilityNotices.playerId, ids), isNull(s.availabilityNotices.clearedAt), gte(s.availabilityNotices.untilDate, localDate(now, tz)))) : [];
+
+    const upIds = upcoming.map((e) => e.id);
+    const slots = upIds.length ? (await this.db.execute<{ event_id: string; free: number }>(sql`
+      select t.event_id, sum(greatest(t.slots - (select count(*) from ${s.helperSignups} h where h.task_id = t.id), 0))::int as free
+      from ${s.helperTasks} t where t.event_id in (${sql.join(upIds.map((i) => sql`${i}`), sql`, `)}) group by t.event_id`)).rows : [];
+
+    return {
+      team: { id: team.id, name: team.name, ageGroup: team.ageGroup },
+      players: players.map((p) => {
+        const mine = past.filter((e) => memberAt(ms, p.id, teamId, e.startsAt));
+        const yes = mine.filter((e) => status(e.id, p.id) === "yes").length;
+        return {
+          id: p.id, firstName: p.firstName, lastName: p.lastName,
+          participation: { yes, total: mine.length },
+          unavailableUntil: avail.find((x) => x.playerId === p.id)?.until ?? null,
+        };
+      }),
+      upcoming: upcoming.map((e) => {
+        const invited = ids.filter((p) => memberAt(ms, p, teamId, e.startsAt));
+        const count = (st: string) => invited.filter((p) => status(e.id, p) === st).length;
+        return {
+          id: e.id, type: e.type, startsAt: e.startsAt, endsAt: e.endsAt, location: e.location, status: e.status,
+          counts: { yes: count("yes"), maybe: count("maybe"), no: count("no"), open: count("open") },
+          freeHelperSlots: Number(slots.find((x) => x.event_id === e.id)?.free ?? 0),
+        };
+      }),
+    };
+  }
+
+  /**
+   * Spielerprofil. Sehen darf, wer player:view hat (Trainerstab der Teams, Admin, Kader, der Spieler selbst, Eltern mit Sicht).
+   * Termine nur aus Teams, die die Person sehen darf. Geburtsdatum, Eltern und Konto nur mit player:manage (D2), je Feld auf dem Server.
+   */
+  @Get("players/:id/profile")
+  async profile(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const [p] = await this.db.select().from(s.players).where(eq(s.players.id, id));
+    const now = new Date();
+    if (!p || p.clubId !== a.clubId || p.anonymizedAt) throw new NotFoundException();
+    const teamIds = await playerTeamIdsAt(this.db, id, now);
+    const res = { type: "player" as const, clubId: a.clubId, playerId: id, teamIds };
+    if (!can(a, "player:view", res, now)) throw new NotFoundException();
+    const tz = await clubTimezone(this.db, a.clubId);
+
+    const teams = teamIds.length ? await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(inArray(s.teams.id, teamIds)).orderBy(asc(s.teams.name)) : [];
+    const ms: Ms[] = await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo })
+      .from(s.teamMemberships).where(eq(s.teamMemberships.playerId, id));
+    const v = visibleTeamIds(a, now);
+    const allTeams = [...new Set(ms.map((m) => m.teamId))].filter((t) => v === "all" || v.has(t));
+    const evs = async (dir: "next" | "last") => {
+      if (allTeams.length === 0) return [];
+      const rows = await this.db.select({ event: s.events, teamName: s.teams.name }).from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+        .where(and(inArray(s.events.teamId, allTeams), dir === "next" ? gte(s.events.endsAt, now) : lt(s.events.endsAt, now)))
+        .orderBy(dir === "next" ? asc(s.events.startsAt) : desc(s.events.startsAt)).limit(40);
+      return rows.filter((r) => memberAt(ms, id, r.event.teamId, r.event.startsAt)).slice(0, 5);
+    };
+    const [next, last] = await Promise.all([evs("next"), evs("last")]);
+    const evIds = [...next, ...last].map((r) => r.event.id);
+    const answers = evIds.length ? await this.db.select({ eventId: s.rsvps.eventId, status: s.rsvps.status }).from(s.rsvps)
+      .where(and(inArray(s.rsvps.eventId, evIds), eq(s.rsvps.playerId, id))) : [];
+    const shape = (r: { event: typeof s.events.$inferSelect; teamName: string }) => ({
+      id: r.event.id, teamName: r.teamName, type: r.event.type, startsAt: r.event.startsAt, endsAt: r.event.endsAt, location: r.event.location,
+      status: r.event.status, answer: answers.find((x) => x.eventId === r.event.id)?.status ?? "open",
+    });
+
+    // Beteiligung: vergangene, nicht abgesagte Termine der sichtbaren Teams, an denen der Spieler im Team war.
+    let participation: { yes: number; total: number } | null = null;
+    if (allTeams.length) {
+      const past = await this.db.select({ id: s.events.id, teamId: s.events.teamId, startsAt: s.events.startsAt }).from(s.events)
+        .where(and(inArray(s.events.teamId, allTeams), ne(s.events.status, "cancelled"), lt(s.events.endsAt, now)));
+      const mine = past.filter((e) => memberAt(ms, id, e.teamId, e.startsAt));
+      const yes = mine.length ? (await this.db.select({ eventId: s.rsvps.eventId }).from(s.rsvps)
+        .where(and(eq(s.rsvps.playerId, id), eq(s.rsvps.status, "yes"), inArray(s.rsvps.eventId, mine.map((e) => e.id))))).length : 0;
+      participation = { yes, total: mine.length };
+    }
+
+    let unavailableUntil: string | null = null;
+    if (can(a, "availability:view", res, now)) {
+      const [n] = await this.db.select({ until: s.availabilityNotices.untilDate }).from(s.availabilityNotices)
+        .where(and(eq(s.availabilityNotices.playerId, id), isNull(s.availabilityNotices.clearedAt), gte(s.availabilityNotices.untilDate, localDate(now, tz))));
+      unavailableUntil = n?.until ?? null;
+    }
+
+    let manage: { birthDate: string; parents: { name: string; email: string }[]; account: "active" | "invited" | null } | null = null;
+    if (can(a, "player:manage", { type: "club", clubId: a.clubId }, now)) {
+      const parents = await this.db.select({ name: s.users.name, email: s.users.email }).from(s.parentPlayerLinks)
+        .innerJoin(s.users, eq(s.users.id, s.parentPlayerLinks.parentUserId))
+        .where(and(eq(s.parentPlayerLinks.playerId, id), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))))
+        .orderBy(asc(s.users.name));
+      let account: "active" | "invited" | null = null;
+      if (p.userId) {
+        const [acc] = await this.db.select({ id: s.accounts.id }).from(s.accounts).where(and(eq(s.accounts.userId, p.userId), sql`${s.accounts.password} is not null`));
+        account = acc ? "active" : "invited";
+      }
+      manage = { birthDate: p.birthDate, parents, account };
+    }
+
+    return {
+      id: p.id, firstName: p.firstName, lastName: p.lastName, teams, participation, unavailableUntil,
+      next: next.map(shape), last: last.map(shape), manage,
+      canEditAvailability: can(a, "availability:create", res, now),
+    };
+  }
+}
+

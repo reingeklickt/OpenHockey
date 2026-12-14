@@ -1,0 +1,131 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarX2, ChevronLeft, ChevronRight } from "lucide-react";
+import { api, timeRange, TYPE_DE, useMe } from "../../lib/api";
+import { Button, EmptyState, GroupedList, Loading, Notice, Row, Segmented, SelectField, Shell, StatusPill } from "../../lib/ui";
+import { dayKey, getParam, monthGrid, monthLabel, monthRange, setParams, shiftMonth, todayIn, type CalEvent } from "../../lib/views";
+import s from "../ansichten.module.css";
+
+type View = "list" | "month";
+const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const longDay = (d: string) => new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+
+/**
+ * Vereinskalender (M9 Teil D): alle Termine der Teams, die man sehen darf, je Monat als Liste oder Raster.
+ * Monat, Team und Ansicht stehen im Link (?m=2026-12&team=…&view=month), damit man ihn teilen kann.
+ */
+export default function Kalender() {
+  const me = useMe();
+  const tz = me?.club?.timezone ?? "Europe/Berlin";
+  const [month, setMonth] = useState<string | null>(null);
+  const [team, setTeam] = useState("");
+  const [view, setView] = useState<View>("list");
+  const [day, setDay] = useState<string | null>(null);
+  const [data, setData] = useState<{ events: CalEvent[]; truncated: boolean } | null>(null);
+  const [error, setError] = useState("");
+
+  // Startwerte aus dem Link, sobald die Zeitzone des Vereins bekannt ist.
+  useEffect(() => {
+    if (!me || month) return;
+    const m = getParam("m");
+    setMonth(m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : todayIn(tz).slice(0, 7));
+    setTeam(getParam("team") ?? "");
+    setView(getParam("view") === "month" ? "month" : "list");
+  }, [me, month, tz]);
+
+  useEffect(() => { if (month) setParams({ m: month, team: team || null, view: view === "month" ? "month" : null }); }, [month, team, view]);
+
+  // Ansicht wechseln lädt nicht neu; nur Monat und Team bestimmen die Abfrage.
+  useEffect(() => {
+    if (!month) return;
+    const { from, to } = monthRange(month, tz);
+    const q = new URLSearchParams({ from: from.toISOString(), to: to.toISOString(), ...(team ? { team } : {}) });
+    let stale = false;
+    setData(null); setError("");
+    api<{ events: CalEvent[]; truncated: boolean }>(`/events?${q}`)
+      .then((d) => { if (!stale) setData(d); })
+      .catch((e) => { if (!stale) setError(e.status === 404 ? "Dieses Team gibt es nicht oder du siehst es nicht." : e.message); });
+    return () => { stale = true; };
+  }, [month, team, tz]);
+
+  const byDay = useMemo(() => {
+    const map = new Map<string, CalEvent[]>();
+    for (const e of data?.events ?? []) {
+      const k = dayKey(e.startsAt, tz);
+      map.set(k, [...(map.get(k) ?? []), e]);
+    }
+    return map;
+  }, [data, tz]);
+
+  const teams = me?.teams.filter((t) => !t.archived) ?? [];
+  const today = todayIn(tz);
+  const go = (by: number) => { setDay(null); setMonth((m) => m && shiftMonth(m, by)); };
+  const days = view === "month" && day ? [day] : [...byDay.keys()];
+
+  return (
+    <Shell title="Kalender">
+      <div className={s.toolbar}>
+        <div className={s.monthNav}>
+          <Button variant="plain" aria-label="Voriger Monat" onPress={() => go(-1)}><ChevronLeft size={20} aria-hidden /></Button>
+          <h2 className={s.monthTitle} aria-live="polite">{month ? monthLabel(month) : ""}</h2>
+          <Button variant="plain" aria-label="Nächster Monat" onPress={() => go(1)}><ChevronRight size={20} aria-hidden /></Button>
+          {month !== today.slice(0, 7) && <Button variant="plain" onPress={() => { setDay(null); setMonth(today.slice(0, 7)); }}>Heute</Button>}
+        </div>
+        <span className={s.grow} />
+        {teams.length > 1 && (
+          <SelectField label="Team" value={team} onChange={(e) => { setDay(null); setTeam(e.target.value); }}>
+            <option value="">Alle Teams</option>
+            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </SelectField>
+        )}
+        <Segmented label="Ansicht" value={view} onChange={(v) => { setDay(null); setView(v); }} options={[{ id: "list", label: "Liste" }, { id: "month", label: "Monat" }]} />
+      </div>
+
+      {error && <Notice tone="error">{error}</Notice>}
+      {data?.truncated && <Notice tone="warning">In diesem Monat sind sehr viele Termine. Es werden nur die ersten 500 gezeigt. Bitte wähle oben ein Team.</Notice>}
+
+      {view === "month" && month && data && (
+        <div className={s.grid} role="group" aria-label={`Monat ${monthLabel(month)}`}>
+          {WD.map((w) => <span key={w} className={s.wd} aria-hidden>{w}</span>)}
+          {monthGrid(month).map((d) => {
+            const evs = byDay.get(d) ?? [];
+            // Tage der Nachbarmonate nur als Zahl: ihre Termine sind nicht geladen, „keine Termine“ wäre falsch.
+            if (!d.startsWith(month)) return <span key={d} className={s.cell} data-other aria-hidden><span className={s.day}>{Number(d.slice(8))}</span></span>;
+            return (
+              <button key={d} type="button" className={s.cell} data-today={d === today || undefined}
+                aria-pressed={day === d} aria-label={`${longDay(d)}${d === today ? ", heute" : ""}: ${evs.length === 0 ? "keine Termine" : evs.length === 1 ? "1 Termin" : `${evs.length} Termine`}`}
+                onClick={() => setDay(day === d ? null : d)}>
+                <span className={s.day} aria-hidden>{Number(d.slice(8))}</span>
+                <span className={s.dots} aria-hidden>
+                  {evs.slice(0, 3).map((e) => <span key={e.id} className={s.chip} data-kind={e.type} data-cancelled={e.status === "cancelled" || undefined}>{TYPE_DE[e.type]} {e.teamName}</span>)}
+                  {evs.length > 3 && <span className={s.more}>+{evs.length - 3} weitere</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {!data ? (!error && <Loading />) : data.events.length === 0 ? (
+        <EmptyState icon={CalendarX2}>In diesem Monat gibt es {team ? "für dieses Team " : ""}keine Termine.</EmptyState>
+      ) : days.length === 0 || (day && !byDay.has(day)) ? (
+        <EmptyState icon={CalendarX2}>An diesem Tag gibt es keine Termine.</EmptyState>
+      ) : (
+        days.map((d) => (
+          <GroupedList key={d} title={`${longDay(d)}${d === today ? " (heute)" : ""}`}>
+            {(byDay.get(d) ?? []).map((e) => {
+              const cancelled = e.status === "cancelled";
+              return (
+                <Row key={e.id} href={`/events/${e.id}`}
+                  sub={<span className={cancelled ? s.cancelled : undefined}><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span> · {e.location}</span>}
+                  value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : undefined}>
+                  <span className={cancelled ? s.cancelled : undefined}>{TYPE_DE[e.type]} {e.teamName}</span>
+                </Row>
+              );
+            })}
+          </GroupedList>
+        ))
+      )}
+    </Shell>
+  );
+}
