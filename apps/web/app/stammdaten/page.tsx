@@ -38,6 +38,12 @@ export default function Stammdaten() {
   const [onlySoon, setOnlySoon] = useState(false);
   const allowed = me === null ? null : me.canManagePlayers;
   const isAdmin = !!me?.canManageTeams;
+  /** Personen des Vereins für „Trainerstab ergänzen“ (nur Admins, nur im Bereich Teams geladen). */
+  const [people, setPeople] = useState<{ id: string; name: string; email: string }[]>([]);
+  useEffect(() => {
+    if (!isAdmin || tab !== "teams" || people.length) return;
+    api<{ users: { id: string; name: string; email: string }[] }>("/admin/users?limit=200").then((r) => setPeople(r.users)).catch(() => {});
+  }, [isAdmin, tab, people.length]);
 
   const load = useCallback(async () => {
     if (!allowed) { if (allowed === false) setError("Nur für Admins und Kaderverantwortliche."); return; }
@@ -108,13 +114,45 @@ export default function Stammdaten() {
                 <li key={t.id} className={s.item}>
                   <div className={s.itemMain}>
                     <span className={s.itemTitle}>{t.name} <span className={s.sub}>({t.ageGroup}) · {t.playerCount} Spieler</span></span>
-                    {t.staff.length > 0 && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_DE[x.role]})`).join(", ")}</span>}
+                    {t.staff.length > 0 && !isAdmin && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_DE[x.role]})`).join(", ")}</span>}
+                    {t.staff.length > 0 && isAdmin && (
+                      <ul className={st.staff} aria-label={`Trainerstab ${t.name}`}>
+                        {t.staff.map((x) => (
+                          <li key={`${x.userId}-${x.role}`}>
+                            <span className={s.sub}>{x.name} ({ROLE_DE[x.role]})</span>
+                            <Button variant="plain" aria-label={`${x.name} aus dem Trainerstab von ${t.name} nehmen`} onPress={async () => {
+                              if (!(await confirm({ title: `${x.name} aus dem Trainerstab nehmen?`, message: `${x.name} ist dann nicht mehr ${ROLE_DE[x.role]} von ${t.name}. Andere Rollen und das Konto bleiben.`, confirm: "Herausnehmen", danger: true }))) return;
+                              act(() => api(`/teams/${t.id}/staff`, { method: "DELETE", body: { userId: x.userId, role: x.role } }), `${x.name} ist nicht mehr im Trainerstab von ${t.name}.`);
+                            }}>Herausnehmen</Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                   {t.archived && <StatusPill tone="neutral">archiviert</StatusPill>}
                   {isAdmin && <Button variant="plain" onPress={() => act(() => api(`/teams/${t.id}`, { method: "PATCH", body: { archived: !t.archived } }), t.archived ? `${t.name} ist wieder aktiv.` : `${t.name} archiviert.`)}>{t.archived ? "Wieder aktivieren" : "Archivieren"}</Button>}
                 </li>
               ))}
             </ul>
+          )}
+          {isAdmin && openTeams.length > 0 && people.length > 0 && (
+            <Surface as="form" className={`${s.form} ${st.gap}`} aria-label="Trainerstab ergänzen" onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const who = people.find((p) => p.id === f.get("person"));
+              const team = openTeams.find((x) => x.id === f.get("team"));
+              act(() => api(`/teams/${f.get("team")}/staff`, { method: "PUT", body: { userId: f.get("person"), role: f.get("staffRole") } }),
+                `${who?.name ?? "Die Person"} ist jetzt ${ROLE_DE[String(f.get("staffRole"))]} von ${team?.name ?? "dem Team"}.`);
+            }}>
+              <h3 className={st.formTitle}>Trainerstab ergänzen</h3>
+              <div className={s.two}>
+                <SelectField label="Team" name="team">{openTeams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
+                <SelectField label="Aufgabe" name="staffRole">{Object.entries(ROLE_DE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
+              </div>
+              <SelectField label="Person" name="person">{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.email})</option>)}</SelectField>
+              <Actions><Button variant="primary" type="submit"><Plus size={18} aria-hidden />Zum Trainerstab</Button></Actions>
+              <p className={s.hint}>Hier stehen Personen, die schon zum Verein gehören. Neue Trainer lädst du unter Verwaltung ein. Eine andere Aufgabe: neu zuordnen und die alte herausnehmen.</p>
+            </Surface>
           )}
           {isAdmin && seasonId && (
             <Surface as="form" className={`${s.form} ${st.gap}`} aria-label="Neues Team" onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
