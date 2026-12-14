@@ -183,7 +183,9 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
             </label>
           </li>
           {users.map((u) => (
-            <li key={u.id} className={s.item} role="group" aria-label={u.name}>
+            <li key={u.id} className={s.item}>
+              {/* Gruppe in der Zeile statt auf dem li selbst: eine Liste darf nur echte Listeneinträge enthalten. */}
+              <div className={s.contents} role="group" aria-label={u.name}>
               <label className={s.pick}>
                 <input type="checkbox" checked={selected.has(u.id)} onChange={(e) => toggle(u.id, e.target.checked)} />
                 <SrOnly>{u.name} auswählen</SrOnly>
@@ -201,6 +203,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
                 }}><Mail size={18} aria-hidden />Einladung erneut senden</Button></Actions>
               )}
               <PersonActions u={u} isSelf={u.id === meId} onDone={refresh} />
+              </div>
             </li>
           ))}
         </ul>

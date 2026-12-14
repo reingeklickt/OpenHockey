@@ -48,3 +48,4 @@ textarea.text { min-height: 180px; width: 100%; }
   margin: 0 0 var(--space-md); padding: var(--space-md) var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); box-shadow: var(--shadow-float);
 }
 .bulkBar > :first-child { flex: 1 1 100%; }
+.contents { display: contents; }
