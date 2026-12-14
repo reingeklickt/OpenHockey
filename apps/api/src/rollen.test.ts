@@ -158,6 +158,36 @@ describe("Eltern-Verknüpfung beenden", () => {
     expect(await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, parentId))).toHaveLength(2);
   });
 
+  it("Dienste für dieses Kind werden frei, andere Kinder bleiben (Review)", async () => {
+    const admin = await login("admin@dummy.test");
+    const petraId = await userId("eltern@dummy.test");
+    const anna = await player("Anna");
+    const paul = await player("Paul");
+    const startsAt = new Date(Date.now() + 4 * DAY);
+    const coachId = await userId("trainer@dummy.test");
+    const [ev] = await db.insert(s.events).values({ teamId: ids.u11, type: "training", startsAt, endsAt: new Date(startsAt.getTime() + 3600_000), location: "Halle" }).returning();
+    const [task] = await db.insert(s.helperTasks).values({ eventId: ev!.id, kind: "Kabine", slots: 1, createdBy: coachId }).returning();
+    await db.insert(s.helperSignups).values({ taskId: task!.id, userId: petraId, forPlayerId: anna.id });
+    const [cp] = await db.insert(s.carpools).values({ eventId: ev!.id, driverUserId: petraId, seats: 2, departurePlace: "Schule", departsAt: startsAt }).returning();
+    await send(admin, "post", `/admin/users/${petraId}/children/${anna.id}/end`).expect(201);
+    expect(await db.select().from(s.helperSignups).where(eq(s.helperSignups.taskId, task!.id))).toEqual([]);
+    const mails = await db.select().from(s.notifications).where(and(eq(s.notifications.kind, "helper_freed"), eq(s.notifications.userId, coachId)));
+    expect(mails.length).toBeGreaterThan(0);
+    // Petra gehört über Paul weiter zum Verein: Fahrt bleibt, Paul bleibt sichtbar.
+    expect(await db.select().from(s.carpools).where(eq(s.carpools.id, cp!.id))).toHaveLength(1);
+    const petra = await login("eltern@dummy.test");
+    expect((await petra.get("/me").expect(200)).body.kids.map((k: any) => k.id)).toEqual([paul.id]);
+  });
+
+  it("letzter Bezug weg (Rolle entzogen): Kalender-Abo des Vereins endet (Review)", async () => {
+    const admin = await login("admin@dummy.test");
+    const u = await account("nur-kader@dummy.test", "Nur Kader");
+    await db.insert(s.clubRoles).values({ userId: u.id, clubId: ids.clubId, role: "squad_manager" });
+    await db.insert(s.calendarFeeds).values({ userId: u.id, clubId: ids.clubId, tokenHash: "c".repeat(64) });
+    await send(admin, "delete", `/admin/users/${u.id}/club-roles`, { role: "squad_manager" }).expect(200);
+    expect(await db.select().from(s.calendarFeeds).where(eq(s.calendarFeeds.userId, u.id))).toEqual([]);
+  });
+
   it("nicht für Kinder eines anderen Vereins, nicht für Nicht-Admins", async () => {
     const parentId = await userId("eltern2@dummy.test");
     const carla = await player("Carla");

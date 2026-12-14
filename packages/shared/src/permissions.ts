@@ -4,10 +4,9 @@
  * can() und visible*() leben bewusst hier zusammen (eine Quelle der Regeln).
  */
 
-/** `team_manager` ist eine Altlast im Datenbanktyp: nirgends geprüft, nicht vergebbar (Teamverantwortliche sind Trainerstab je Team). */
+/** `team_manager` ist eine Altlast im Datenbanktyp: nirgends geprüft, nicht vergebbar (Teamverantwortliche sind Trainerstab je Team).
+ * Vergebbar sind nur `admin` und `squad_manager` (inviteUserSchema, clubRoleChangeSchema). */
 export type ClubRole = "admin" | "squad_manager" | "team_manager";
-/** Vereinsrollen, die man vergeben kann. */
-export const ASSIGNABLE_CLUB_ROLES = ["admin", "squad_manager"] as const;
 export type StaffRole = "head_coach" | "assistant_coach" | "team_manager";
 
 export type Action =

@@ -139,3 +139,13 @@ Sequentiell, ein Modul (API) mit kleiner Oberfläche. Keine Parallelisierung.
 - Fehlerfälle: 0 kritische Lücken.
 - Offene Entscheidungen: keine. Produktfragen (Befund 7, neue Rollen) bewusst draußen.
 - Outside Voice: nicht verfügbar in dieser Umgebung.
+
+## GStack /review (14.12., inline)
+
+Pre-Landing Review: 3 issues (0 critical, 3 informational), alle behoben:
+
+- [INFORMATIONAL] (8/10) `admin.controller.ts` endChild: Dienste, die das Elternteil für dieses Kind übernommen hatte, blieben nach dem Trennen bestehen. Die Person sieht die Termine nicht mehr, der Dienst galt still als besetzt. Fix: Dienste für dieses Kind werden frei (Mail an den Trainerstab); ohne weiteren Bezug zum Verein endet alles wie beim Entfernen.
+- [INFORMATIONAL] (7/10) `admin.controller.ts` removeClubRole: War die Rolle der letzte Bezug zum Verein, blieben Kalender-Abo, Dienste und Fahrten. Fix: dann wie beim Entfernen.
+- [INFORMATIONAL] (6/10) `permissions.ts`: ungenutzte Konstante `ASSIGNABLE_CLUB_ROLES` entfernt.
+
+Bekannt und nicht in diesem PR (älteres Verhalten): Trainerstab entfernen (`DELETE /teams/:id/staff`) lässt eigene Dienste stehen.

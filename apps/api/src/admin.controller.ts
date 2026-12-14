@@ -8,7 +8,7 @@ import { enqueueSystemMail, schema as s, writeWithAudit, type Db, type Tx } from
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
-import { assertNotLastAdmin, personInClub, removeFromClub } from "./club-leave";
+import { assertNotLastAdmin, personInClub, releaseFutureDuties, removeFromClub } from "./club-leave";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import type { SendMail } from "./mailer";
 import { hashToken } from "./secret-token";
@@ -284,6 +284,8 @@ export class AdminController {
       if (role === "admin") await assertNotLastAdmin(tx, userId, [{ clubId: a.clubId, name }], userId === a.userId);
       const gone = await tx.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, userId), eq(s.clubRoles.clubId, a.clubId), eq(s.clubRoles.role, role))).returning();
       if (gone.length === 0) throw new NotFoundException(); // ohne Treffer auch kein Audit-Eintrag
+      // War das der letzte Bezug zum Verein, endet alles Übrige wie beim Entfernen (Dienste, Fahrten, Kalender-Abo).
+      if (!(await personInClub(tx, userId, a.clubId))) await removeFromClub(tx, userId, a.clubId, new Date());
     });
     return { ok: true };
   }
@@ -299,8 +301,10 @@ export class AdminController {
           inArray(s.parentPlayerLinks.playerId, tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.clubId, a.clubId))),
           or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now)))).returning({ id: s.parentPlayerLinks.id });
       if (done.length === 0) throw new NotFoundException();
-      // Kalender-Abo nur löschen, wenn die Person sonst keinen Bezug mehr zum Verein hat.
-      if (!(await personInClub(tx, userId, a.clubId))) await tx.delete(s.calendarFeeds).where(and(eq(s.calendarFeeds.userId, userId), eq(s.calendarFeeds.clubId, a.clubId)));
+      // Die Person sieht die Termine des Kindes nicht mehr, also darf sie dort auch keine Dienste mehr halten (sonst gelten sie
+      // still als besetzt). Ohne weiteren Bezug zum Verein enden auch Fahrten, Kalender-Abo und offene Einladung.
+      if (await personInClub(tx, userId, a.clubId)) await releaseFutureDuties(tx, userId, now, a.clubId, playerId);
+      else await removeFromClub(tx, userId, a.clubId, now);
     });
     return { ok: true };
   }

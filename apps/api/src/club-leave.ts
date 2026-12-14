@@ -36,15 +36,18 @@ export async function assertNotLastAdmin(tx: Tx, userId: string, clubs: { clubId
  * Gibt künftige Helferdienste der Person frei und streicht ihre künftigen Fahrten, mit denselben Mails wie beim
  * Konto-Löschen: der Trainerstab (sonst die Admins) erfährt vom freien Dienst, die Eltern der Mitfahrer von der
  * entfallenen Fahrt. `clubId` begrenzt auf einen Verein (Person entfernen), ohne gilt es für alle Vereine (Konto löschen).
+ * `onlyForPlayerId`: nur Dienste, die die Person für dieses Kind übernommen hat; Fahrten bleiben dann (Eltern-Verknüpfung beenden,
+ * die Person gehört über andere Kinder weiter zum Verein).
  */
-export async function releaseFutureDuties(tx: Tx, uid: string, now: Date, clubId?: string) {
+export async function releaseFutureDuties(tx: Tx, uid: string, now: Date, clubId?: string, onlyForPlayerId?: string) {
   const futureEvents = tx.select({ id: s.events.id }).from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
     .where(and(gte(s.events.startsAt, now), clubId ? eq(s.teams.clubId, clubId) : undefined));
   const freed = await tx.select({ taskId: s.helperTasks.id, kind: s.helperTasks.kind, teamId: s.teams.id, clubId: s.teams.clubId, teamName: s.teams.name,
     startsAt: s.events.startsAt, timezone: s.clubs.timezone })
     .from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId))
     .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).innerJoin(s.clubs, eq(s.clubs.id, s.teams.clubId))
-    .where(and(eq(s.helperSignups.userId, uid), inArray(s.helperTasks.eventId, futureEvents), ne(s.events.status, "cancelled")));
+    .where(and(eq(s.helperSignups.userId, uid), inArray(s.helperTasks.eventId, futureEvents), ne(s.events.status, "cancelled"),
+      onlyForPlayerId ? eq(s.helperSignups.forPlayerId, onlyForPlayerId) : undefined));
   for (const f of new Map(freed.map((x) => [x.taskId, x])).values()) {
     const staff = (await tx.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, f.teamId)))
       .map((x) => x.id).filter((id) => id !== uid);
@@ -53,8 +56,9 @@ export async function releaseFutureDuties(tx: Tx, uid: string, now: Date, clubId
     await enqueueSystemMail(tx, f.clubId, to, "helper_freed",
       { kind: f.kind, teamName: f.teamName, startsAt: f.startsAt.toISOString(), timezone: f.timezone });
   }
-  await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.userId, uid),
+  await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.userId, uid), onlyForPlayerId ? eq(s.helperSignups.forPlayerId, onlyForPlayerId) : undefined,
     inArray(s.helperSignups.taskId, tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, futureEvents)))));
+  if (onlyForPlayerId) return;
   // Die Eltern der Mitfahrer erfahren per Mail, dass die Fahrt entfällt (der Fahrer selbst darf eine Fahrt
   // mit Mitfahrern gar nicht löschen, genau damit niemand ohne Fahrt dasteht).
   const riders = await tx.select({ playerId: s.carpoolRiders.playerId, firstName: s.players.firstName, playerUserId: s.players.userId,
