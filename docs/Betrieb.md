@@ -15,7 +15,7 @@ Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlag
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.2.0            # immer eine feste Version, nie main
+git checkout v0.2.1            # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -134,7 +134,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.2.0
+sudo scripts/update.sh v0.2.1
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
