@@ -22,7 +22,7 @@ Abgedeckt:
 
 - **Spielerkonten (M7)** (`spielerkonto.spec.ts`): Admin lädt einen über 16-Jährigen ein (die E-Mail eines Elternteils wird abgelehnt), ohne Zustimmung sieht das Elternteil den Spieler nicht, der Spieler setzt sein Passwort und gibt seinem Elternteil Zugriff. Dass Spieler selbst zusagen dürfen, prüfen die API-Tests.
 
-- **Betrieb (M8)** (`betrieb.spec.ts`): Fußzeile mit Impressum und Datenschutz auf Anmeldung, „Passwort vergessen“ und Einladung (ohne Anmeldung) und angemeldet.
+- **Betrieb (M8)** (`betrieb.spec.ts`): Fußzeile mit Impressum und Datenschutz auf Anmeldung, „Passwort vergessen“ und Einladung (ohne Anmeldung) und angemeldet; die Startseite zeigt die laufende Version aus der Datei `VERSION` (mit Commit, wenn bekannt). Dass ein gesetztes Passwort ältere Links ungültig macht und `club:create --resend` bei unbekannter E-Mail abbricht, prüfen die API-Tests (`m8.test.ts`).
 
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 

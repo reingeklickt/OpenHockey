@@ -11,8 +11,8 @@ Die erste Spalte ist ein fester Schlüssel für den Test. Bitte nicht umbenennen
 | Schlüssel | Daten | Frist | Was passiert | Wo im Code |
 |---|---|---|---|---|
 | sitzung | Anmeldesitzung (Cookie, Sitzungszeile mit IP-Adresse und Browser) | 14 Tage | Sitzung läuft ab, danach neue Anmeldung nötig | `apps/api/src/auth.ts` (`SESSION_EXPIRES_S`) |
-| passwort_link | Link „Passwort vergessen“ | 1 Stunde | Link ungültig | `apps/api/src/auth.ts` (`RESET_TOKEN_EXPIRES_S`) |
-| einladung | Einladungslink (neues Konto oder Bestätigung) | 7 Tage | Link ungültig, Admin kann neu einladen | `apps/api/src/admin.controller.ts` (`INVITE_VALID_MS`) |
+| passwort_link | Link „Passwort vergessen“ | 1 Stunde | Link ungültig, früher sobald ein Passwort gesetzt wurde | `apps/api/src/auth.ts` (`RESET_TOKEN_EXPIRES_S`) |
+| einladung | Einladungslink (neues Konto oder Bestätigung) | 7 Tage | Link ungültig, Admin kann neu einladen; Link für ein neues Konto auch, sobald ein Passwort gesetzt wurde | `apps/api/src/admin.controller.ts` (`INVITE_VALID_MS`) |
 | outbox | Versendete und endgültig fehlgeschlagene Benachrichtigungen (Mail, Push) mit Vornamen der Kinder | 30 Tage | Zeilen werden gelöscht (stündlich) | `apps/api/src/notifications.ts` (`OUTBOX_RETENTION_MS`) |
 | kalender_abo | Kalender-Abo-Link ohne Abruf | 180 Tage | Link wird gelöscht | `apps/api/src/calendar-feed.ts` (`FEED_IDLE_DAYS`) |
 | loeschantrag_sperre | Sperre gegen wiederholte Löschantrags-Mails an die Admins | 7 Tage | danach ist ein neuer Antrag mit Mail möglich | `apps/api/src/privacy.controller.ts` (`ERASURE_REQUEST_DEDUP_MS`) |

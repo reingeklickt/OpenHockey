@@ -150,6 +150,8 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
+**Update von v0.2.0:** Dabei läuft noch das alte `update.sh`, das den Commit nicht mitgibt; die Fußzeile zeigt danach nur die Version. Einmal `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait` ausführen, ab dem nächsten Update geht es von selbst.
+
 **Update von v0.1.0:** Diese Version hat weder `update.sh` noch den Dienst `backup`. Einmalig von Hand: `git fetch --tags && git checkout <neue Version> && mkdir -m 700 -p backups && GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait`, danach `scripts/backup-now.sh`. Ab dann geht jedes Update mit `scripts/update.sh`.
 
 ## Überwachung
@@ -172,9 +174,9 @@ Die Protokolle rotieren (je Dienst höchstens 5 Dateien zu 10 MB). Sie können F
 Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 
 - [ ] `.env` vollständig, `chmod 600 .env`, `chmod 700 backups`
-- [ ] TLS-Proxy mit gültigem Zertifikat, Port 3000 nicht von außen erreichbar
+- [ ] TLS-Proxy mit gültigem Zertifikat, Port 3000 nicht von außen erreichbar (`WEB_PORT=127.0.0.1:3000`)
 - [ ] `club:create`, Mail kommt an, Passwort setzen und Anmeldung gehen
-- [ ] Impressum und Datenschutz erscheinen in der Fußzeile
+- [ ] Impressum, Datenschutz und die installierte Version (mit Commit) erscheinen in der Fußzeile
 - [ ] `scripts/backup-now.sh`, dann `scripts/restore.sh` mit dieser Datei auf einer Testinstallation
 - [ ] Server neu starten: alle Dienste kommen von selbst wieder (`docker compose ps`)
 - [ ] Kopie außer Haus eingerichtet und einmal zurückgeholt
