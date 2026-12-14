@@ -1,0 +1,61 @@
+import { formatHex, interpolate, parse, wcagContrast } from "culori";
+import { z } from "zod";
+
+/**
+ * M9: Vereinsfarbe (DESIGN.md, Abschnitt „Vereinsfarbe“). Aus einer frei gewählten Farbe werden die Varianten
+ * berechnet, die die Oberfläche braucht, so dass Text und Links in beiden Modi mindestens 4.5:1 erreichen.
+ * Rein und ohne DOM, damit Web, API und Tests dieselbe Rechnung nutzen.
+ */
+export const DEFAULT_TINT = "#0B5CAD";
+/** Flächen und Text aus DESIGN.md, gegen die geprüft wird. */
+export const SURFACE = { group: "#FFFFFF", groupDark: "#1A1D21", text: "#111418", textDark: "#F5F5F7" } as const;
+export const MIN_TEXT_CONTRAST = 4.5;
+
+export const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Bitte eine Farbe im Format #RRGGBB angeben.");
+export const clubAppearanceSchema = z.object({ color: hexColorSchema.nullable() }).strict();
+
+export interface TintSet {
+  /** echte Vereinsfarbe, für Flächen (Primärknopf, Auswahl in der Seitenleiste) */
+  tint: string;
+  /** Schrift auf `tint`: Weiß oder `text`, je nachdem, was mehr Kontrast hat */
+  onTint: string;
+  /** Text und Links im hellen Modus, notfalls abgedunkelt */
+  tintText: string;
+  /** Text und Links im dunklen Modus, aufgehellt */
+  tintTextDark: string;
+}
+
+export function contrast(a: string, b: string): number {
+  return wcagContrast(a, b);
+}
+
+/** Mischt `from` schrittweise in Richtung `to`, bis der Kontrast auf `bg` reicht (wie `color-mix(in srgb, …)`). */
+function mixUntil(from: string, to: string, bg: string): string {
+  if (contrast(from, bg) >= MIN_TEXT_CONTRAST) return from.toUpperCase();
+  const mix = interpolate([from, to], "rgb");
+  for (let i = 1; i <= 100; i++) {
+    const c = formatHex(mix(i / 100))!.toUpperCase();
+    if (contrast(c, bg) >= MIN_TEXT_CONTRAST) return c;
+  }
+  return to.toUpperCase();
+}
+
+export function deriveTint(color: string | null | undefined): TintSet {
+  const ok = color && hexColorSchema.safeParse(color).success && parse(color);
+  const tint = (ok ? color! : DEFAULT_TINT).toUpperCase();
+  // Für die Standardfarbe gelten die Werte aus DESIGN.md (dort abgestimmt, per Test auf 4.5:1 geprüft).
+  if (tint === DEFAULT_TINT) return { tint, onTint: "#FFFFFF", tintText: tint, tintTextDark: "#6AA8EC" };
+  const onTint = contrast(tint, "#FFFFFF") >= contrast(tint, SURFACE.text) ? "#FFFFFF" : SURFACE.text;
+  return {
+    tint,
+    onTint,
+    tintText: mixUntil(tint, SURFACE.text, SURFACE.group),
+    tintTextDark: mixUntil(tint, SURFACE.textDark, SURFACE.groupDark),
+  };
+}
+
+/** CSS-Variablen für `<html style>`. Nur aus geprüften Hexwerten, nie freie Eingaben (keine CSS-Injektion). */
+export function tintCssVars(color: string | null | undefined): Record<string, string> {
+  const t = deriveTint(color);
+  return { "--tint": t.tint, "--on-tint": t.onTint, "--tint-text": t.tintText, "--tint-text-dark": t.tintTextDark };
+}

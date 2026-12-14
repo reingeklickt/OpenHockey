@@ -6,9 +6,9 @@ test.describe("Verwaltung", () => {
     const email = "neu-eltern@dummy.test";
     await login(page, users.admin);
     await page.getByRole("link", { name: "Verwaltung" }).click();
-    await page.getByPlaceholder("Name").fill("Nora Neu");
-    await page.getByPlaceholder("E-Mail").fill(email);
-    await page.getByLabel(/Kinder/).selectOption({ label: "Greta Test" }); // U11
+    await page.getByLabel("Name", { exact: true }).fill("Nora Neu");
+    await page.getByLabel("E-Mail", { exact: true }).fill(email);
+    await page.getByRole("checkbox", { name: "Greta Test" }).check(); // U11
     await page.getByRole("button", { name: "Einladen" }).click();
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
     await expect(page.getByText("Nora Neu").first()).toBeVisible();
@@ -18,7 +18,7 @@ test.describe("Verwaltung", () => {
     await page.context().clearCookies();
     await page.goto(linkIn(mail, "reset-password"));
     await expect(page).toHaveURL(/\/reset\?token=/);
-    await page.getByPlaceholder("Neues Passwort").fill("einladung-passwort-1");
+    await page.getByLabel("Neues Passwort").fill("einladung-passwort-1");
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page).toHaveURL(/\/$/);
 
@@ -34,6 +34,7 @@ test.describe("Verwaltung", () => {
       await page.goto("/admin");
       await expect(page.getByText("Nur für Admins.")).toBeVisible();
       await page.getByRole("button", { name: "Abmelden" }).click();
+      await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible(); // Weiterleitung abwarten
     }
   });
 
@@ -52,11 +53,23 @@ test.describe("Verwaltung", () => {
     await card.getByRole("button", { name: "Rollen ändern" }).click();
     await card.getByLabel("Vereinsrolle").selectOption({ label: "Kaderverantwortlich" }); // steht oben, Admin fragt zusätzlich nach
     await card.getByRole("button", { name: "Rolle geben" }).click();
-    await expect(page.getByRole("status")).toContainText("Maria Manager ist jetzt Kaderverantwortlich.");
+    const toasts = page.getByRole("region", { name: "Meldungen" });
+    await expect(toasts).toContainText("Maria Manager ist jetzt Kaderverantwortlich.");
     await expect(card).toContainText("Kaderverantwortlich");
     await card.getByRole("button", { name: "Rollen ändern" }).click();
     await card.getByRole("button", { name: "Kaderverantwortlich entziehen" }).click();
-    await expect(page.getByRole("status")).toContainText("Maria Manager ist nicht mehr Kaderverantwortlich.");
+    await expect(toasts).toContainText("Maria Manager ist nicht mehr Kaderverantwortlich.");
+    await expect(card).not.toContainText("Kaderverantwortlich");
+    // Entziehen lässt sich in der Meldung zurücknehmen.
+    await toasts.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(card).toContainText("Kaderverantwortlich");
+    // Admin vergeben fragt nach; Abbrechen ändert nichts.
+    await card.getByRole("button", { name: "Rollen ändern" }).click();
+    await card.getByLabel("Vereinsrolle").selectOption({ label: "Admin" });
+    await card.getByRole("button", { name: "Rolle geben" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Abbrechen" }).click();
+    await card.getByRole("button", { name: "Kaderverantwortlich entziehen" }).click();
+    await expect(card).not.toContainText("Admin");
     // Die eigene Person lässt sich nicht aus dem Verein entfernen (dafür gibt es „Konto löschen“).
     const self = page.getByRole("group", { name: "Alex Admin", exact: true });
     await self.getByRole("button", { name: "Rollen ändern" }).click();

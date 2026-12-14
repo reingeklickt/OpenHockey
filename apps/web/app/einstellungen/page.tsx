@@ -1,0 +1,122 @@
+"use client";
+import { useEffect, useState } from "react";
+import { CalendarClubSetting } from "../../lib/CalendarFeed";
+import { ClubColorSetting } from "../../lib/ClubColor";
+import { api, useMe } from "../../lib/api";
+import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, useConfirm } from "../../lib/ui";
+import s from "../verwaltung.module.css";
+
+/** Vereinseinstellungen (nur Admins): Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo, Einwilligungstext. */
+export default function Settings() {
+  const me = useMe();
+  if (me && !me.isAdmin) return <Shell title="Einstellungen"><Notice tone="error">Nur für Admins.</Notice></Shell>;
+  return (
+    <Shell title="Einstellungen">
+      <p className={s.lead}>Gilt für alle im Verein. Personen und Rollen stehen in der <a href="/admin">Verwaltung</a>.</p>
+      <ReminderSettings />
+      <AgeLimitSetting />
+      <ClubColorSetting />
+      <CalendarClubSetting />
+      <ConsentText />
+    </Shell>
+  );
+}
+
+type Msg = { ok: boolean; text: string } | null;
+const Result = ({ msg }: { msg: Msg }) => (msg ? <div className={s.gapTop}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div> : null);
+
+/** Einwilligungstext für Eltern. Jede Änderung erhöht die Version, Eltern stimmen dann neu zu. */
+function ConsentText() {
+  const [cur, setCur] = useState<{ text: string | null; version: number } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  useEffect(() => { api<{ text: string | null; version: number }>("/club/consent-text").then(setCur).catch(() => {}); }, []);
+  if (!cur) return null;
+  return (
+    <Section title="Einwilligung der Eltern" label="Einwilligungstext">
+      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const text = String(new FormData(e.currentTarget).get("text") ?? "").trim();
+        setMsg(null);
+        try { setCur(await api("/club/consent-text", { method: "PUT", body: { text: text || null } })); setMsg({ ok: true, text: "Gespeichert." }); } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <p className={s.lead}>Bitte nur einen rechtlich geprüften Text verwenden. Ohne Text wird keine Einwilligung abgefragt. Jede Änderung erhöht die Version (jetzt {cur.version}); Eltern sehen dann „noch nicht eingewilligt“.</p>
+        <label htmlFor="consent-text" className={s.label}>Einwilligungstext</label>
+        <textarea id="consent-text" name="text" defaultValue={cur.text ?? ""} rows={8} className={s.text} maxLength={10000} />
+        <Actions><Button variant="primary" type="submit">Text speichern</Button></Actions>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+interface Reminders { rsvpHours: number; helperHours: number; openHours: number; canEdit: boolean }
+
+/** Vorlaufzeiten der Erinnerungen (Stunden vor dem Termin, 0 = aus). Gesendet wird nur tagsüber in Vereinszeit. */
+function ReminderSettings() {
+  const [cur, setCur] = useState<Reminders | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  useEffect(() => { api<Reminders>("/club/reminders").then(setCur).catch(() => {}); }, []);
+  if (!cur || !cur.canEdit) return null;
+  const num = (name: keyof Omit<Reminders, "canEdit">, label: string, who: string) => (
+    <Field label={label} name={name} type="number" min={0} max={336} defaultValue={cur[name]} required hint={`Stunden vorher, an ${who}. 0 = aus`} />
+  );
+  return (
+    <Section title="Erinnerungen">
+      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const body = { rsvpHours: Number(f.get("rsvpHours")), helperHours: Number(f.get("helperHours")), openHours: Number(f.get("openHours")) };
+        setMsg(null);
+        try { setCur(await api("/club/reminders", { method: "PUT", body })); setMsg({ ok: true, text: "Gespeichert." }); } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <div className={s.three}>
+          {num("rsvpHours", "Zusage fehlt", "Eltern/Spieler")}
+          {num("helperHours", "Dein Dienst", "Eingetragene")}
+          {num("openHours", "Offene Dienste", "den Trainerstab")}
+        </div>
+        <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
+        <p className={s.hint}>Erinnerungen gehen nur zwischen 8 und 21 Uhr raus und nie später als 2 Stunden vor Beginn. Jede Person kann sie in den eigenen Benachrichtigungs-Einstellungen abbestellen.</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+/**
+ * M7: Altersgrenze der Eltern-Stellvertretung. Ab diesem Alter sehen und antworten Eltern nur noch, wenn der Spieler zustimmt.
+ * Senken wirkt sofort, deshalb zeigt die Vorschau vor dem Speichern, wie viele Spieler das betrifft.
+ */
+function AgeLimitSetting() {
+  const confirm = useConfirm();
+  const [cur, setCur] = useState<{ limit: number; canEdit: boolean } | null>(null);
+  const [next, setNext] = useState<number | null>(null);
+  const [losing, setLosing] = useState<number | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  useEffect(() => { api<{ limit: number; canEdit: boolean }>("/club/age-limit").then((c) => { setCur(c); setNext(c.limit); }).catch(() => {}); }, []);
+  useEffect(() => {
+    setLosing(null);
+    if (!cur || next === null || next >= cur.limit) return;
+    api<{ losing: number }>(`/club/age-limit/preview?limit=${next}`).then((r) => setLosing(r.losing)).catch(() => {});
+  }, [cur, next]);
+  if (!cur || !cur.canEdit || next === null) return null;
+  const who = (n: number) => `${n} ${n === 1 ? "Spieler" : "Spielern"}`;
+  return (
+    <Section title="Altersgrenze für Eltern" label="Altersgrenze">
+      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (losing && !(await confirm({ title: "Altersgrenze senken?", danger: true, confirm: "Trotzdem speichern", message: `Bei ${who(losing)} verlieren die Eltern sofort den Zugriff.` }))) return;
+        setMsg(null);
+        try { const r = await api<{ limit: number; canEdit: boolean }>("/club/age-limit", { method: "PUT", body: { limit: next } }); setCur(r); setMsg({ ok: true, text: "Gespeichert." }); }
+        catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <SelectField label="Eltern handeln stellvertretend bis" value={next} onChange={(e) => setNext(Number(e.target.value))}>
+          {[14, 15, 16, 17, 18].map((n) => <option key={n} value={n}>{n} Jahre</option>)}
+        </SelectField>
+        {losing !== null && losing > 0 && <Notice tone="warning">Bei {who(losing)} verlieren die Eltern sofort den Zugriff, weil noch keine Zustimmung vorliegt.</Notice>}
+        <Actions><Button variant="primary" type="submit" isDisabled={next === cur.limit}>Speichern</Button></Actions>
+        <p className={s.hint}>Bis zu diesem Alter sagen Eltern für ihre Kinder zu. Ab dem Geburtstag entscheidet der Spieler mit eigenem Konto, ob seine Eltern weiter sehen und antworten dürfen. Eigene Spielerkonten gibt es ab 14. Die Eltern bekommen 30 Tage vorher eine Mail.</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}

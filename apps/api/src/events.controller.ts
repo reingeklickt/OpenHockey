@@ -1,6 +1,6 @@
 import {
   BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException,
-  Param, Patch, Post, Put, Query, Req, UseGuards,
+  Delete, Param, Patch, Post, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
@@ -179,6 +179,25 @@ export class EventsController {
         .onConflictDoUpdate({ target: [s.rsvps.eventId, s.rsvps.playerId], set: { status, answeredByUserId: a.userId, answeredAt: now } });
     });
     return { eventId: id, playerId, status };
+  }
+
+  /** M9: Rückgängig nach der ersten Antwort. Löscht die Antwort, der Spieler steht wieder auf „Offen“ (gleiche Rechte wie Antworten). */
+  @Delete("events/:id/rsvp")
+  async clearAnswer(@Param("id", uuidPipe()) id: string, @Query("player", uuidPipe()) playerId: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    const [player] = await this.db.select({ clubId: s.players.clubId }).from(s.players).where(eq(s.players.id, playerId));
+    if (!player || player.clubId !== a.clubId) throw new NotFoundException();
+    const now = new Date();
+    const teamIds = await playerTeamIdsAt(this.db, playerId, event.startsAt);
+    const res: Resource = { type: "rsvp", clubId: team.clubId, teamId: team.id, playerId, startsAt: event.startsAt, playerTeamIdsAtStart: teamIds };
+    if (!can(a, "rsvp:answer", res, now)) throw new ForbiddenException();
+    if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
+    if (event.endsAt < now) throw new ConflictException("Termin liegt in der Vergangenheit");
+    await writeWithAudit(this.db, a, "rsvp:answer", { eventId: id, playerId, status: "open" }, async (tx) => {
+      await tx.delete(s.rsvps).where(and(eq(s.rsvps.eventId, id), eq(s.rsvps.playerId, playerId)));
+    });
+    return { eventId: id, playerId, status: "open" };
   }
 
   @Get("events/:id/rsvps")

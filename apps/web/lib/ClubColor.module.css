@@ -1,0 +1,8 @@
+.text { color: var(--c-muted); font-size: 14px; margin: 0 0 var(--space-md); }
+.row { display: flex; align-items: flex-end; gap: var(--space-md); flex-wrap: wrap; }
+.picker { width: 64px; height: 44px; padding: 2px; border: 1px solid var(--c-separator); border-radius: var(--radius-md); background: var(--c-group); cursor: pointer; }
+.hex { display: grid; gap: var(--space-xs); font-size: 14px; font-weight: 600; }
+.hex input { width: 9em; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.hint { display: block; font-size: 13px; color: var(--c-muted); margin: var(--space-xs) 0 0; }
+.error { display: block; font-size: 14px; color: var(--c-error); margin: var(--space-xs) 0 0; }
+.actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-md); }

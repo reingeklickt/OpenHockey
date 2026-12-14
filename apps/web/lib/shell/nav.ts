@@ -1,0 +1,51 @@
+import { ArrowLeftRight, CalendarDays, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import type { Me } from "../api";
+
+/**
+ * Die eine Liste der Navigation (M9). Seitenleiste, Tab-Leiste und Menü lesen nur von hier.
+ * `show` blendet nur aus; ob jemand eine Seite wirklich sehen darf, prüft immer der Server.
+ * `soon`: Bereich kommt später, bleibt aber sichtbar (ausgegraut), damit sich der Aufbau nicht ändert.
+ */
+export interface NavItem {
+  section: "Bereiche" | "Leistung" | "Verein";
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  show: (me: Me) => boolean;
+  /** Gehört zu diesem Eintrag (für die Markierung „Du bist hier“). */
+  match?: RegExp;
+  /** In der Tab-Leiste am Handy (höchstens 4), sonst im Menü. */
+  tab?: boolean;
+  soon?: boolean;
+}
+
+const always = () => true;
+/** Trainerstab und Verein: sehen die späteren Leistungs-Bereiche als „bald“. */
+const isStaff = (me: Me) => me.isAdmin || me.canManagePlayers || me.teams.some((t) => t.canCreateEvents);
+
+export const NAV: NavItem[] = [
+  { section: "Bereiche", href: "/me", label: "Termine", icon: CalendarDays, show: always, match: /^\/(me|events|teams)(\/|$)/, tab: true },
+  { section: "Bereiche", href: "/transfers", label: "Teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer, tab: true },
+  { section: "Leistung", href: "#", label: "Training", icon: Dumbbell, show: isStaff, soon: true },
+  { section: "Leistung", href: "#", label: "Tests", icon: ClipboardList, show: isStaff, soon: true },
+  { section: "Leistung", href: "#", label: "Gesundheit", icon: HeartPulse, show: isStaff, soon: true },
+  { section: "Leistung", href: "#", label: "Scouting", icon: Search, show: isStaff, soon: true },
+  { section: "Verein", href: "/stammdaten", label: "Stammdaten", icon: Users, show: (m) => m.canManagePlayers, tab: true },
+  { section: "Verein", href: "/saisonwechsel", label: "Saisonwechsel", icon: RefreshCw, show: (m) => m.canManagePlayers },
+  { section: "Verein", href: "/admin", label: "Verwaltung", icon: UserCog, show: (m) => m.isAdmin, tab: true },
+  { section: "Verein", href: "/einstellungen", label: "Einstellungen", icon: SlidersHorizontal, show: (m) => m.isAdmin },
+  // Zuletzt, damit es bei Admins (4 Tabs) ins Menü rutscht, bei Eltern und Trainern aber als Tab erscheint.
+  { section: "Bereiche", href: "/konto", label: "Mein Konto", icon: CircleUserRound, show: always, tab: true },
+];
+
+export const SECTIONS = ["Bereiche", "Leistung", "Verein"] as const;
+
+export function isActive(item: NavItem, path: string): boolean {
+  if (item.soon) return false;
+  return item.match ? item.match.test(path) : path === item.href || path.startsWith(`${item.href}/`);
+}
+
+export function visibleNav(me: Me | null): NavItem[] {
+  // Vor dem Laden nur „Termine“, damit die Leiste nicht springt und nichts Unerlaubtes kurz aufblitzt.
+  return me ? NAV.filter((i) => i.show(me)) : NAV.filter((i) => i.href === "/me");
+}

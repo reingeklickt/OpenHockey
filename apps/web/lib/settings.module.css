@@ -1,0 +1,21 @@
+/* M9: Einstellungs-Abschnitte (Benachrichtigungen, Kalender-Abo, Eltern-Zugriff, Meine Daten). */
+
+.list { background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .list { border-radius: var(--radius-phone-section); } }
+
+.after { margin: var(--space-sm) 0 0; }
+.hint { font-size: 14px; line-height: 1.45; color: var(--c-muted); margin: var(--space-sm) var(--space-lg) 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); margin: var(--space-sm) 0 0; padding: var(--space-md) var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); }
+
+.text { margin: 0 0 var(--space-md); }
+.part + .part { margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--c-separator); }
+.part h3 { margin: 0 0 var(--space-sm); }
+.consent { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 48px; }
+.details summary { display: flex; align-items: center; min-height: 44px; color: var(--c-link); font-weight: 600; cursor: pointer; }
+.details p { white-space: pre-wrap; }
+.linkButton {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-lg);
+  border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font-weight: 600; text-decoration: none;
+}
+.linkButton:hover { filter: brightness(1.06); }
+.gapTop { margin-top: var(--space-md); }
