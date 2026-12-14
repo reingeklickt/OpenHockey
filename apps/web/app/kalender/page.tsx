@@ -29,7 +29,9 @@ export default function Kalender() {
     if (!me || month) return;
     const m = getParam("m");
     setMonth(m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : todayIn(tz).slice(0, 7));
-    setTeam(getParam("team") ?? "");
+    // Nur Teams, die man sieht; ein alter oder fremder Link fällt auf „Alle Teams“ zurück (QA M9 D, ISSUE-003).
+    const wanted = getParam("team");
+    setTeam(wanted && me.teams.some((t) => t.id === wanted) ? wanted : "");
     setView(getParam("view") === "month" ? "month" : "list");
   }, [me, month, tz]);
 
