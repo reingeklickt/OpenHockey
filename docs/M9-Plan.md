@@ -1,7 +1,7 @@
 # M9 Arbeitsplatz: Umbau der Oberfläche nach DESIGN.md
 
 Stand: 14.12.2026, GStack `/plan-eng-review` gegen `main` d961077 (Version 0.2.1).
-Status: **Entwurf**, D1 und D2 warten auf Nicos Entscheidung.
+Status: **Entwurf**, D1 wartet auf Nicos Entscheidung, D2 entschieden (14.12.: A).
 
 Ziel: Die Web-Oberfläche wird nach `DESIGN.md` umgebaut. Alle heutigen Funktionen bleiben, sie bekommen nur einen festen Platz in einem ruhigen, einheitlichen Arbeitsplatz (Rechner) und einer einfachen Handyansicht (Eltern, Spieler). Es kommen **keine neuen Fachfunktionen** dazu. Neue Ansichten zeigen nur Daten, die es schon gibt.
 
@@ -11,7 +11,7 @@ Ziel: Die Web-Oberfläche wird nach `DESIGN.md` umgebaut. Alle heutigen Funktion
 2. **Die Vereinsfarbe gibt es im Datenmodell noch nicht** (`packages/db/src/schema.ts:75-79`, `clubs` hat nur `name`, `timezone`). DESIGN.md baut aber alles auf ihr auf. M9 braucht eine Spalte, ein Feld in der Verwaltung und die Kontrastregel als Test.
 3. **„Rückgängig statt Rückfrage“ geht nur, wo die Aktion wirklich umkehrbar ist.** Heute stehen 11 `confirm()`-Dialoge in der Oberfläche. Absagen und Teamwechsel verschicken sofort Mails (`apps/web/app/events/[id]/page.tsx:58`, `apps/web/app/transfers/page.tsx:54`), Dienst und Fahrt löschen verlieren Eintragungen. Diese bleiben Dialoge (DESIGN.md erlaubt Dialoge für nicht umkehrbare Dinge). Rückgängig-Meldungen bekommen Zusage, Ausfallmeldung, Dienst ein-/austragen und Mitfahrt, denn dort stellt der vorige Zustand per vorhandenem Endpunkt alles wieder her.
 4. **Links aus Mails und Push müssen gleich bleiben**: `/me`, `/events/:id`, `/reset`, `/invite` (`apps/api/src/push.ts:74,87`, `apps/api/src/event-access.ts:32`). Neue Seiten bekommen neue Pfade, alte Pfade werden nicht umbenannt.
-5. **Trainer sehen heute keine Spielerliste.** `GET /players` braucht `player:manage` (nur Admin und Kaderverantwortliche, `packages/shared/src/permissions.ts:301-303`). Trainer sehen nur Vornamen und Zusagen je Termin (`rsvp:view_names`, `permissions.ts:291-293`) und die Ausfallliste ihres Teams. Ein Spielerprofil für Trainer wäre eine Rechteänderung → **D2**.
+5. **Trainer sehen heute keine Spielerliste.** `GET /players` braucht `player:manage` (nur Admin und Kaderverantwortliche, `packages/shared/src/permissions.ts:301-303`). Trainer sehen nur Vornamen und Zusagen je Termin (`rsvp:view_names`, `permissions.ts:291-293`) und die Ausfallliste ihres Teams. Ein Spielerprofil für Trainer ist eine Rechteänderung → **D2** (entschieden: A, nur wenige Felder, nur eigenes Team).
 6. **Die E2E-Tests hängen am heutigen Aufbau** (222 `getBy…`-Aufrufe, viele `locator("section", { hasText })`). Jede umgebaute Seite muss ihre Tests im selben PR mitziehen, die Abläufe selbst dürfen sich nicht ändern.
 
 ## 1. Scope-Check
@@ -158,7 +158,7 @@ Testplan für `/qa` nach dem Bau: Startseite je Rolle (Eltern Handy, Trainer Rec
 | Nr. | Frage | Empfehlung | Stand |
 |---|---|---|---|
 | D1 | Umfang M9: nur Umbau oder auch neue Ansichten (Start mit Kennzahlen, Vereinskalender, Kader/Spielerprofil)? | A: Umbau + neue Ansichten aus vorhandenen Daten + Vereinsfarbe | offen |
-| D2 | Sehen Trainer die Kaderliste und das Spielerprofil ihres Teams? | A: ja, nur Name, Teams, Beteiligung, Termine, Ausfall; Geburtsdatum, Eltern und Konto bleiben bei Admin/Kader | offen |
+| D2 | Sehen Trainer die Kaderliste und das Spielerprofil ihres Teams? | A: ja, nur Name, Teams, Beteiligung, Termine, Ausfall; Geburtsdatum, Eltern und Konto bleiben bei Admin/Kader | **A (Nico, 14.12.)** |
 | T1 | Bausteine | React Aria Components, lucide, culori, Fontsource, CSS-Module | technisch entschieden |
 | T2 | Rückgängig vs. Dialog | Rückgängig nur bei Zusage, Ausfall, Dienst ein/aus, Mitfahrt; Dialog bleibt bei allem, was Mails auslöst oder Daten löscht | technisch entschieden, passt zu DESIGN.md |
 | T3 | Pfade | alte Pfade bleiben, neue Seiten unter `/start`, `/kalender`, `/kader`, `/spieler/:id` | technisch entschieden |
