@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { applyTint } from "./shell/AppShell";
-import { Button, useToast } from "./ui";
+import { Button, Notice, Section, Surface, useToast } from "./ui";
 import s from "./ClubColor.module.css";
 
 interface Tint { tint: string; onTint: string; tintText: string; tintTextDark: string }
@@ -30,8 +30,8 @@ export function ClubColorSetting() {
   const valid = HEX.test(draft);
   const adjusted = info.tint.tintText !== info.tint.tint;
   return (
-    <section className={s.box} aria-label="Vereinsfarbe">
-      <h2 className={s.title}>Vereinsfarbe</h2>
+    <Section title="Vereinsfarbe">
+      <Surface>
       <p className={s.text}>Die Farbe eures Vereins für Knöpfe, Links und die Auswahl in der Navigation. Alle im Verein sehen sie.</p>
       <div className={s.row}>
         <input type="color" aria-label="Farbe wählen" value={valid ? draft.toLowerCase() : info.tint.tint.toLowerCase()} onChange={(e) => setDraft(e.target.value.toUpperCase())} className={s.picker} />
@@ -46,7 +46,8 @@ export function ClubColorSetting() {
         <Button variant="primary" isDisabled={!valid || draft.toUpperCase() === (info.color ?? "")} onPress={() => save(draft.toUpperCase(), info.color)}>Farbe speichern</Button>
         {info.color && <Button variant="plain" onPress={() => save(null, info.color)}>Standardfarbe</Button>}
       </div>
-      {error && <p role="alert" className={s.error}>{error}</p>}
-    </section>
+      {error && <div className={s.actions}><Notice tone="error">{error}</Notice></div>}
+      </Surface>
+    </Section>
   );
 }

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, Settings, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 
 /**
@@ -32,7 +32,8 @@ export const NAV: NavItem[] = [
   { section: "Leistung", href: "#", label: "Scouting", icon: Search, show: isStaff, soon: true },
   { section: "Verein", href: "/stammdaten", label: "Stammdaten", icon: Users, show: (m) => m.canManagePlayers, tab: true },
   { section: "Verein", href: "/saisonwechsel", label: "Saisonwechsel", icon: RefreshCw, show: (m) => m.canManagePlayers },
-  { section: "Verein", href: "/admin", label: "Verwaltung", icon: Settings, show: (m) => m.isAdmin, tab: true },
+  { section: "Verein", href: "/admin", label: "Verwaltung", icon: UserCog, show: (m) => m.isAdmin, tab: true },
+  { section: "Verein", href: "/einstellungen", label: "Einstellungen", icon: SlidersHorizontal, show: (m) => m.isAdmin },
 ];
 
 export const SECTIONS = ["Bereiche", "Leistung", "Verein"] as const;

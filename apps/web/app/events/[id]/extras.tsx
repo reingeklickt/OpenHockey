@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { Car, Clock, HandHelping, Plus, Trash2 } from "lucide-react";
 import { localToUtc } from "@openhockey/shared";
 import { api, fmt } from "../../../lib/api";
-import { btn, card, field } from "../../../lib/ui";
+import { Actions, Button, EmptyState, Field, Notice, Section, SelectField, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
+import s from "./extras.module.css";
 
 interface Kid { playerId: string; firstName: string }
 
@@ -14,66 +16,106 @@ interface HelperList {
   }[];
 }
 
+/** Gemeinsame Ablauf-Hilfe: Fehler am Abschnitt zeigen, danach neu laden. Liefert true bei Erfolg (für die Rückgängig-Meldung). */
+function useAct(load: () => Promise<unknown>) {
+  const [error, setError] = useState("");
+  const act = async (fn: () => Promise<unknown>) => { setError(""); try { await fn(); await load(); return true; } catch (e: any) { setError(e.message); return false; } };
+  return { error, act };
+}
+
 /** Helferdienste: Eintragen für ein eigenes Kind, Trainerstab legt Dienste an. Tausch: abgeben ("sucht Ersatz") und übernehmen. */
 export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: Kid[]; cancelled: boolean }) {
+  const toast = useToast();
+  const confirm = useConfirm();
   const [data, setData] = useState<HelperList | null | "none">(null);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [kid, setKid] = useState(kids[0]?.playerId ?? "");
+  const [adding, setAdding] = useState(false);
   const load = useCallback(async () => {
     try { setData(await api<HelperList>(`/events/${eventId}/helpers`)); }
-    catch (e: any) { if (e.status === 403) setData("none"); else setError(e.message); }
+    catch (e: any) { if (e.status === 403) setData("none"); else setLoadError(e.message); }
   }, [eventId]);
+  const { error, act } = useAct(load);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!kid && kids[0]) setKid(kids[0].playerId); }, [kids, kid]);
-  const act = async (fn: () => Promise<unknown>) => { setError(""); try { await fn(); await load(); } catch (e: any) { setError(e.message); } };
   if (data === null || data === "none") return null;
+  const q = kid ? `?player=${kid}` : "";
+
   return (
-    <section>
-      <h2>Helferdienste</h2>
-      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
-      {data.tasks.length === 0 && <p>Noch keine Dienste angelegt.</p>}
+    <Section title="Helferdienste">
+      {(error || loadError) && <Notice tone="error">{error || loadError}</Notice>}
       {kids.length > 1 && data.canSignup && (
-        <label>Eintragen für <select value={kid} onChange={(e) => setKid(e.target.value)} style={{ minHeight: 44, fontSize: 16 }}>
-          {kids.map((k) => <option key={k.playerId} value={k.playerId}>{k.firstName}</option>)}</select></label>
+        <SelectField label="Eintragen für" value={kid} onChange={(e) => setKid(e.target.value)}>
+          {kids.map((k) => <option key={k.playerId} value={k.playerId}>{k.firstName}</option>)}
+        </SelectField>
       )}
-      {data.tasks.map((t) => (
-        <div key={t.id} style={card}>
-          <b>{t.kind}</b> · {t.taken} von {t.slots} Plätzen belegt{t.note && <div style={{ fontSize: 14 }}>{t.note}</div>}
-          {t.helpers.length > 0 && <div style={{ fontSize: 14 }}>{t.helpers.map((h) => h.offered ? `${h.name} (sucht Ersatz)` : h.name).join(", ")}</div>}
-          <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
-            {data.canSignup && !cancelled && (t.signedUp
-              ? <>
-                <button style={btn} onClick={() => act(() => api(`/helpers/${t.id}/signup`, { method: "DELETE" }))}>Austragen</button>
-                {t.offeredByMe
-                  ? <button style={btn} onClick={() => act(() => api(`/helpers/${t.id}/offer`, { method: "DELETE" }))}>Angebot zurücknehmen</button>
-                  : <button style={btn} title="Du bleibst eingeteilt, bis jemand übernimmt" onClick={() => act(() => api(`/helpers/${t.id}/offer`, { method: "POST" }))}>Abgeben</button>}
-              </>
-              : <>
-                <button style={btn} disabled={t.open === 0} onClick={() => act(() => api(`/helpers/${t.id}/signup${kid ? `?player=${kid}` : ""}`, { method: "PUT" }))}>
-                  {t.open === 0 ? "Voll" : "Eintragen"}</button>
-                {t.helpers.filter((h) => h.offered).map((h) => (
-                  <button key={h.userId} style={btn} onClick={() => act(() => api(`/helpers/${t.id}/take?from=${encodeURIComponent(h.userId)}${kid ? `&player=${kid}` : ""}`, { method: "POST" }))}>
-                    Übernehmen von {h.name}</button>
-                ))}
-              </>)}
-            {data.canManage && <button style={btn} onClick={() => confirm("Dienst löschen?") && act(() => api(`/helpers/${t.id}`, { method: "DELETE" }))}>Löschen</button>}
-          </div>
-        </div>
-      ))}
-      {data.canManage && !cancelled && (
-        <form style={{ ...card, display: "grid", gap: 8 }} onSubmit={(e) => {
+      {data.tasks.length === 0 ? (
+        <EmptyState icon={HandHelping}>{data.canManage && !cancelled ? "Noch keine Dienste angelegt." : "Noch keine Dienste angelegt."}</EmptyState>
+      ) : (
+        <ul className={s.list}>
+          {data.tasks.map((t) => (
+            <li key={t.id} className={s.item}>
+              <div className={s.itemHead}>
+                <p className={s.itemTitle}><b>{t.kind}</b> · {t.taken} von {t.slots} Plätzen belegt</p>
+                {t.open > 0 ? <StatusPill tone="warning">{t.open === 1 ? "1 frei" : `${t.open} frei`}</StatusPill> : <StatusPill tone="success">Besetzt</StatusPill>}
+              </div>
+              {t.note && <p className={s.sub}>{t.note}</p>}
+              {t.helpers.length > 0 && <p className={s.sub}>{t.helpers.map((h) => h.offered ? `${h.name} (sucht Ersatz)` : h.name).join(", ")}</p>}
+              <Actions>
+                {data.canSignup && !cancelled && (t.signedUp
+                  ? <>
+                    <Button onPress={async () => {
+                      if (await act(() => api(`/helpers/${t.id}/signup`, { method: "DELETE" })))
+                        toast.show(`Aus „${t.kind}“ ausgetragen`, async () => { await api(`/helpers/${t.id}/signup${q}`, { method: "PUT" }); await load(); });
+                    }}>Austragen</Button>
+                    {t.offeredByMe
+                      ? <Button onPress={() => act(() => api(`/helpers/${t.id}/offer`, { method: "DELETE" }))}>Angebot zurücknehmen</Button>
+                      : <Button onPress={async () => {
+                        if (await act(() => api(`/helpers/${t.id}/offer`, { method: "POST" })))
+                          toast.show("Dienst zum Tausch angeboten. Du bleibst eingeteilt, bis jemand übernimmt.", async () => { await api(`/helpers/${t.id}/offer`, { method: "DELETE" }); await load(); });
+                      }}>Abgeben</Button>}
+                  </>
+                  : <>
+                    <Button variant={t.open === 0 ? "secondary" : "primary"} isDisabled={t.open === 0} onPress={async () => {
+                      if (await act(() => api(`/helpers/${t.id}/signup${q}`, { method: "PUT" })))
+                        toast.show(`Für „${t.kind}“ eingetragen`, async () => { await api(`/helpers/${t.id}/signup`, { method: "DELETE" }); await load(); });
+                    }}>{t.open === 0 ? "Voll" : "Eintragen"}</Button>
+                    {t.helpers.filter((h) => h.offered).map((h) => (
+                      <Button key={h.userId} onPress={async () => {
+                        if (await act(() => api(`/helpers/${t.id}/take?from=${encodeURIComponent(h.userId)}${kid ? `&player=${kid}` : ""}`, { method: "POST" })))
+                          toast.show(`„${t.kind}“ von ${h.name} übernommen`);
+                      }}>Übernehmen von {h.name}</Button>
+                    ))}
+                  </>)}
+                {data.canManage && (
+                  <Button variant="plain" className={s.delete} onPress={async () => {
+                    if (await confirm({ title: `Dienst „${t.kind}“ löschen?`, message: "Der Dienst und alle Eintragungen werden entfernt.", confirm: "Löschen", danger: true }))
+                      await act(() => api(`/helpers/${t.id}`, { method: "DELETE" }));
+                  }}><Trash2 size={18} aria-hidden />Löschen</Button>
+                )}
+              </Actions>
+            </li>
+          ))}
+        </ul>
+      )}
+      {data.tasks.length > 0 && <WhoSees>Wer sich einträgt, ist für alle sichtbar, die diesen Termin sehen.</WhoSees>}
+      {data.canManage && !cancelled && !adding && (
+        <div className={s.more}><Button onPress={() => setAdding(true)}><Plus size={18} aria-hidden />Dienst anlegen</Button></div>
+      )}
+      {data.canManage && !cancelled && adding && (
+        <Surface as="form" className={s.form} aria-label="Dienst anlegen" onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget); const form = e.currentTarget;
-          act(async () => { await api(`/events/${eventId}/helpers`, { method: "POST", body: { kind: f.get("kind"), slots: Number(f.get("slots")), note: String(f.get("note") || "") || undefined } }); form.reset(); });
+          const f = new FormData(e.currentTarget);
+          act(async () => { await api(`/events/${eventId}/helpers`, { method: "POST", body: { kind: f.get("kind"), slots: Number(f.get("slots")), note: String(f.get("note") || "") || undefined } }); setAdding(false); });
         }}>
-          <b>Dienst anlegen</b>
-          <label>Art <input style={field} name="kind" required maxLength={60} placeholder="Zeitnahme, Strafbank, Kabine, Catering" /></label>
-          <label>Plätze <input style={field} name="slots" type="number" min={1} max={50} defaultValue={1} required /></label>
-          <label>Hinweis <input style={field} name="note" maxLength={300} /></label>
-          <button style={btn} type="submit">Anlegen</button>
-        </form>
+          <h3>Dienst anlegen</h3>
+          <Field label="Art" name="kind" required maxLength={60} hint="z. B. Zeitnahme, Strafbank, Kabine, Catering" />
+          <Field label="Plätze" name="slots" type="number" min={1} max={50} defaultValue={1} required />
+          <Field label="Hinweis (optional)" name="note" maxLength={300} />
+          <Actions><Button variant="primary" type="submit"><Plus size={18} aria-hidden />Anlegen</Button><Button type="button" onPress={() => setAdding(false)}>Abbrechen</Button></Actions>
+        </Surface>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -84,82 +126,125 @@ interface CarpoolList {
 
 /** Fahrgemeinschaften: Fremde Kinder bleiben unsichtbar, die API liefert nur eigene bzw. (für Fahrer und Stab) alle Mitfahrer. */
 export function Carpools({ eventId, kids, tz, canStaff, cancelled }: { eventId: string; kids: Kid[]; tz: string; canStaff: boolean; cancelled: boolean }) {
+  const toast = useToast();
+  const confirm = useConfirm();
   const [data, setData] = useState<CarpoolList | null>(null);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [kid, setKid] = useState(kids[0]?.playerId ?? "");
-  const load = useCallback(() => api<CarpoolList>(`/events/${eventId}/carpools`).then(setData).catch((e) => setError(e.message)), [eventId]);
+  const [offering, setOffering] = useState(false);
+  const load = useCallback(() => api<CarpoolList>(`/events/${eventId}/carpools`).then(setData).catch((e) => setLoadError(e.message)), [eventId]);
+  const { error, act } = useAct(load);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!kid && kids[0]) setKid(kids[0].playerId); }, [kids, kid]);
-  const act = async (fn: () => Promise<unknown>) => { setError(""); try { await fn(); await load(); } catch (e: any) { setError(e.message); } };
-  if (!data) return null;
+  if (!data) return loadError ? <Section title="Fahrgemeinschaften"><Notice tone="error">{loadError}</Notice></Section> : null;
+  const name = (id: string) => kids.find((k) => k.playerId === id)?.firstName ?? "";
+
   return (
-    <section>
-      <h2>Fahrgemeinschaften</h2>
-      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
-      {data.carpools.length === 0 && <p>Noch keine Fahrten angeboten.</p>}
+    <Section title="Fahrgemeinschaften">
+      {error && <Notice tone="error">{error}</Notice>}
       {kids.length > 1 && (
-        <label>Mitfahren für <select value={kid} onChange={(e) => setKid(e.target.value)} style={{ minHeight: 44, fontSize: 16 }}>
-          {kids.map((k) => <option key={k.playerId} value={k.playerId}>{k.firstName}</option>)}</select></label>
+        <SelectField label="Mitfahren für" value={kid} onChange={(e) => setKid(e.target.value)}>
+          {kids.map((k) => <option key={k.playerId} value={k.playerId}>{k.firstName}</option>)}
+        </SelectField>
       )}
-      {data.carpools.map((c) => {
-        const mine = c.riders.filter((r) => kids.some((k) => k.playerId === r.playerId));
-        return (
-          <div key={c.id} style={card}>
-            <b>{c.driverName}</b> · ab {c.departurePlace}, {fmt(c.departsAt, tz)} Uhr<br />
-            {c.free} von {c.seats} Plätzen frei{c.note && <> · {c.note}</>}
-            {c.riders.length > 0 && <div style={{ fontSize: 14 }}>Mit: {c.riders.map((r) => r.firstName).join(", ")}</div>}
-            <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
-              {!cancelled && kid && !c.riders.some((r) => r.playerId === kid) && (
-                <button style={btn} disabled={c.free === 0} onClick={() => act(() => api(`/carpools/${c.id}/riders?player=${kid}`, { method: "PUT" }))}>{c.free === 0 ? "Voll" : "Mitfahren"}</button>
-              )}
-              {mine.map((r) => <button key={r.playerId} style={btn} onClick={() => act(() => api(`/carpools/${c.id}/riders?player=${r.playerId}`, { method: "DELETE" }))}>{r.firstName} abmelden</button>)}
-              {(c.isDriver || canStaff) && <button style={btn} onClick={() => confirm("Fahrt löschen?") && act(() => api(`/carpools/${c.id}`, { method: "DELETE" }))}>Fahrt löschen</button>}
-            </div>
-          </div>
-        );
-      })}
-      {data.canOffer && !cancelled && (
-        <form style={{ ...card, display: "grid", gap: 8 }} onSubmit={(e) => {
+      {data.carpools.length === 0 ? (
+        <EmptyState icon={Car}>{data.canOffer && !cancelled ? "Noch keine Fahrten angeboten. Hast du Plätze frei? Dann biete sie an." : "Noch keine Fahrten angeboten."}</EmptyState>
+      ) : (
+        <ul className={s.list}>
+          {data.carpools.map((c) => {
+            const mine = c.riders.filter((r) => kids.some((k) => k.playerId === r.playerId));
+            return (
+              <li key={c.id} className={s.item}>
+                <div className={s.itemHead}>
+                  <p className={s.itemTitle}><b>{c.driverName}</b> · ab {c.departurePlace}, {fmt(c.departsAt, tz)} Uhr</p>
+                  {c.free > 0 ? <StatusPill tone="success">{c.free === 1 ? "1 Platz" : `${c.free} Plätze`}</StatusPill> : <StatusPill tone="neutral">Voll</StatusPill>}
+                </div>
+                <p className={s.sub}>{c.free} von {c.seats} Plätzen frei{c.note && <> · {c.note}</>}</p>
+                {c.riders.length > 0 && <p className={s.sub}>Mit: {c.riders.map((r) => r.firstName).join(", ")}</p>}
+                <Actions>
+                  {!cancelled && kid && !c.riders.some((r) => r.playerId === kid) && (
+                    <Button variant={c.free === 0 ? "secondary" : "primary"} isDisabled={c.free === 0} onPress={async () => {
+                      const k = kid;
+                      if (await act(() => api(`/carpools/${c.id}/riders?player=${k}`, { method: "PUT" })))
+                        toast.show(`${name(k)} fährt bei ${c.driverName} mit`, async () => { await api(`/carpools/${c.id}/riders?player=${k}`, { method: "DELETE" }); await load(); });
+                    }}>{c.free === 0 ? "Voll" : "Mitfahren"}</Button>
+                  )}
+                  {mine.map((r) => <Button key={r.playerId} onPress={async () => {
+                    if (await act(() => api(`/carpools/${c.id}/riders?player=${r.playerId}`, { method: "DELETE" })))
+                      toast.show(`${r.firstName} abgemeldet`, async () => { await api(`/carpools/${c.id}/riders?player=${r.playerId}`, { method: "PUT" }); await load(); });
+                  }}>{r.firstName} abmelden</Button>)}
+                  {(c.isDriver || canStaff) && (
+                    <Button variant="plain" className={s.delete} onPress={async () => {
+                      if (await confirm({ title: "Fahrt löschen?", message: "Die Fahrt verschwindet für alle. Das lässt sich nicht rückgängig machen.", confirm: "Löschen", danger: true }))
+                        await act(() => api(`/carpools/${c.id}`, { method: "DELETE" }));
+                    }}><Trash2 size={18} aria-hidden />Fahrt löschen</Button>
+                  )}
+                </Actions>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {data.carpools.length > 0 && <WhoSees>Welche Kinder mitfahren, sehen nur Fahrer, Trainer und die eigenen Eltern.</WhoSees>}
+      {data.canOffer && !cancelled && !offering && (
+        <div className={s.more}><Button onPress={() => setOffering(true)}><Car size={18} aria-hidden />Plätze anbieten</Button></div>
+      )}
+      {data.canOffer && !cancelled && offering && (
+        <Surface as="form" className={s.form} aria-label="Plätze anbieten" onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget); const form = e.currentTarget;
+          const f = new FormData(e.currentTarget);
           act(async () => {
             await api(`/events/${eventId}/carpools`, { method: "POST", body: {
               seats: Number(f.get("seats")), departurePlace: f.get("place"), departsAt: localToUtc(String(f.get("departs")), tz).toISOString(), note: String(f.get("note") || "") || undefined,
             } });
-            form.reset();
+            setOffering(false);
           });
         }}>
-          <b>Plätze anbieten</b>
-          <label>Freie Plätze <input style={field} name="seats" type="number" min={1} max={8} defaultValue={3} required /></label>
-          <label>Abfahrtsort <input style={field} name="place" required maxLength={200} /></label>
-          <label>Abfahrt <input style={field} name="departs" type="datetime-local" required /></label>
-          <label>Hinweis <input style={field} name="note" maxLength={300} /></label>
-          <button style={btn} type="submit">Anbieten</button>
-        </form>
+          <h3>Plätze anbieten</h3>
+          <Field label="Freie Plätze" name="seats" type="number" min={1} max={8} defaultValue={3} required />
+          <Field label="Abfahrtsort" name="place" required maxLength={200} />
+          <Field label="Abfahrt" name="departs" type="datetime-local" required />
+          <Field label="Hinweis (optional)" name="note" maxLength={300} />
+          <Actions><Button variant="primary" type="submit"><Car size={18} aria-hidden />Anbieten</Button><Button type="button" onPress={() => setOffering(false)}>Abbrechen</Button></Actions>
+        </Surface>
       )}
-    </section>
+    </Section>
   );
 }
 
-/** Ausfallmeldung: nur ein Datum. Kein Freitext, damit keine Gesundheitsdaten ins System geraten. */
-export function AvailabilityControl({ playerId, until, onChange }: { playerId: string; until: string | null; onChange: () => void }) {
+const deDate = (d: string) => d.split("-").reverse().join(".");
+
+/**
+ * Ausfallmeldung: nur ein Datum. Kein Freitext, damit keine Gesundheitsdaten ins System geraten.
+ * `compact` zeigt nur den Stand (Trainer-Liste, eingeklappt).
+ */
+export function AvailabilityControl({ playerId, name, until, onChange, compact }: { playerId: string; name: string; until: string | null; onChange: () => void; compact?: boolean }) {
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  async function run(fn: () => Promise<unknown>) { setError(""); try { await fn(); setOpen(false); onChange(); } catch (e: any) { setError(e.message); } }
+  const path = `/players/${playerId}/availability`;
+  async function run(fn: () => Promise<unknown>, msg: string, undo: () => Promise<unknown>) {
+    setError("");
+    try { await fn(); setOpen(false); onChange(); toast.show(msg, async () => { await undo(); onChange(); }); }
+    catch (e: any) { setError(e.message); }
+  }
   return (
-    <span style={{ marginLeft: 8 }}>
-      {until && <span style={{ color: "var(--c-warning)" }}>nicht verfügbar bis ca. {until.split("-").reverse().join(".")} </span>}
-      {until
-        ? <button style={btn} onClick={() => run(() => api(`/players/${playerId}/availability`, { method: "DELETE" }))}>Wieder verfügbar</button>
-        : !open && <button style={btn} onClick={() => setOpen(true)}>Ausfall melden</button>}
+    <div className={s.avail}>
+      {until && <p className={s.unavailable}><Clock size={16} aria-hidden />nicht verfügbar bis ca. {deDate(until)}</p>}
+      {!compact && (until
+        ? <Button variant="plain" onPress={() => run(() => api(path, { method: "DELETE" }), `${name} ist wieder verfügbar`, () => api(path, { method: "PUT", body: { until } }))}>Wieder verfügbar</Button>
+        : !open && <Button variant="plain" onPress={() => setOpen(true)}>Ausfall melden</Button>)}
       {open && (
-        <form style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginTop: 6, maxWidth: "100%" }} onSubmit={(e) => { e.preventDefault(); const d = String(new FormData(e.currentTarget).get("until")); run(() => api(`/players/${playerId}/availability`, { method: "PUT", body: { until: d } })); }}>
-          <label style={{ flex: "1 1 100%" }}>nicht verfügbar bis ca. <input name="until" type="date" required style={{ minHeight: 44, fontSize: 16 }} /></label>
-          <button style={btn} type="submit">Speichern</button>
-          <button style={btn} type="button" onClick={() => setOpen(false)}>Abbrechen</button>
+        <form className={s.availForm} onSubmit={(e) => {
+          e.preventDefault();
+          const d = String(new FormData(e.currentTarget).get("until"));
+          run(() => api(path, { method: "PUT", body: { until: d } }), `Ausfall für ${name} gemeldet`, () => api(path, { method: "DELETE" }));
+        }}>
+          <Field label="Nicht verfügbar bis ca." name="until" type="date" required hint="Nur ein ungefähres Datum, ohne Grund." />
+          <Actions><Button variant="primary" type="submit">Speichern</Button><Button type="button" onPress={() => setOpen(false)}>Abbrechen</Button></Actions>
         </form>
       )}
-      {error && <span role="alert" style={{ color: "var(--c-error)" }}> {error}</span>}
-    </span>
+      {error && <Notice tone="error">{error}</Notice>}
+    </div>
   );
 }

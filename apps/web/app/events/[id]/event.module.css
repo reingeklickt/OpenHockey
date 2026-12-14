@@ -1,0 +1,33 @@
+/* M9 PR B: Terminseite. Fakten als gruppierte Liste, Zusagen als Liste mit Pillen, Trainer bearbeiten pro Zeile. */
+
+.facts { margin: 0 0 var(--space-md); background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .facts { border-radius: var(--radius-phone-section); } }
+.facts > div { position: relative; display: flex; gap: var(--space-md); min-height: 48px; align-items: baseline; padding: var(--space-md) var(--space-lg); }
+.facts > div + div::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.facts dt { flex: none; width: 72px; font-size: 14px; color: var(--c-muted); }
+.facts dd { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.struck { text-decoration: line-through; text-decoration-color: var(--c-error); }
+
+.form { display: grid; margin-top: var(--space-md); }
+
+.answer + .answer { margin-top: var(--space-lg); }
+.answerName { margin: 0 0 var(--space-sm); font-weight: 600; }
+
+.counts { margin: 0 0 var(--space-sm); color: var(--c-muted); font-size: 14px; padding-left: var(--space-lg); }
+.bar { display: flex; height: 8px; margin: 0 0 var(--space-md); border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }
+.bar-yes { background: var(--success); }
+.bar-maybe { background: var(--warning); }
+.bar-no { background: var(--error); }
+
+.players { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .players { border-radius: var(--radius-phone-section); } }
+.player { position: relative; padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-lg); }
+.player + .player::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.playerMain { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; }
+.playerName { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.playerMore { padding: 0 var(--space-sm) var(--space-sm) 0; }
+.edit {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: var(--radius-md);
+  background: transparent; color: var(--c-link);
+}
+.edit[aria-expanded="true"] { background: var(--c-soft); }

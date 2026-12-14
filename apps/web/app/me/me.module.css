@@ -1,0 +1,35 @@
+/* M9 PR B: Termine-Seite nach DESIGN.md. Ein Termin = eine Fläche, keine Karte in der Karte. */
+
+.create { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0 0 var(--space-lg); }
+.createLink {
+  display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-lg);
+  border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font-weight: 600; text-decoration: none;
+}
+.createLink:hover { filter: brightness(1.06); }
+
+.heading { margin: var(--space-lg) 0 var(--space-sm); }
+@media (max-width: 899px) {
+  .heading { font-size: 13px; line-height: 1.35; color: var(--c-muted); padding-left: var(--space-lg); }
+}
+
+.events { display: grid; gap: var(--space-md); }
+.event { background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .event { border-radius: var(--radius-phone-section); } }
+.event[data-cancelled] .title, .event[data-cancelled] .meta { text-decoration: line-through; text-decoration-color: var(--c-error); }
+
+.head { display: flex; align-items: flex-start; gap: var(--space-md); padding: var(--space-lg) var(--space-lg) var(--space-md); }
+.headText { flex: 1; min-width: 0; }
+.title { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 700; }
+.meta { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
+.note { margin: var(--space-xs) 0 0; font-size: 14px; line-height: 1.45; }
+
+.player { padding: 0 var(--space-lg) var(--space-md); }
+.playerLine { display: flex; align-items: center; gap: var(--space-sm); margin: 0 0 var(--space-sm); }
+.playerName { font-weight: 600; }
+
+.details {
+  position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 48px;
+  padding: 0 var(--space-md) 0 var(--space-lg); color: var(--c-link); font-weight: 600; text-decoration: none;
+}
+.details::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.details:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }

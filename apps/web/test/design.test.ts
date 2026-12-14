@@ -46,4 +46,12 @@ describe("Design-Tokens", () => {
       .map((f) => relative(WEB, f));
     expect(offenders).toEqual([]);
   });
+
+  it("keine Browser-Rückfragen (confirm/alert/prompt), Rückfragen nur über den eigenen Dialog", () => {
+    const offenders = files(join(WEB, "app")).concat(files(join(WEB, "lib")))
+      .filter((f) => /\.(tsx?|jsx?)$/.test(f))
+      .filter((f) => /(^|[^.\w])(window\.)?(confirm|alert|prompt)\(/.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "").replace(/await confirm\(/g, "")))
+      .map((f) => relative(WEB, f));
+    expect(offenders).toEqual([]);
+  });
 });

@@ -144,3 +144,20 @@ export function fmt(iso: string, tz: string) {
   const withYear = year(d) !== year(new Date());
   return new Intl.DateTimeFormat("de-DE", { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", ...(withYear ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit" }).format(d);
 }
+
+/** Status-Pille je Antwort (DESIGN.md „Status“): Zusage grün, Absage rot, Vielleicht/Offen gelb bzw. grau. */
+export const STATUS_TONE = { yes: "success", no: "error", maybe: "warning", open: "neutral" } as const;
+export const toneOf = (status: string) => STATUS_TONE[status as keyof typeof STATUS_TONE] ?? "neutral";
+
+/** Uhrzeit von–bis im Vereins-Zeitraum, z. B. „18:00–19:30 Uhr“. */
+export function timeRange(startIso: string, endIso: string, tz: string) {
+  const t = (iso: string) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  return `${t(startIso)}–${t(endIso)} Uhr`;
+}
+
+/** Datum ohne Uhrzeit, z. B. „Di., 22.12.“ (Jahr nur außerhalb des laufenden Jahres). */
+export function dateLabel(iso: string, tz: string) {
+  const d = new Date(iso);
+  const year = (x: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, year: "numeric" }).format(x);
+  return new Intl.DateTimeFormat("de-DE", { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", ...(year(d) !== year(new Date()) ? { year: "numeric" } : {}) }).format(d);
+}

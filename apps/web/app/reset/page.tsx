@@ -1,5 +1,6 @@
 "use client";
-import { btnOn, field, navLink } from "../../lib/ui";
+import { Button, Field, Notice, Plain } from "../../lib/ui";
+import s from "../../lib/shell/plain.module.css";
 import { useEffect, useState } from "react";
 
 export default function Reset() {
@@ -38,14 +39,14 @@ export default function Reset() {
   }
 
   return (
-    <main>
-      <h1>Neues Passwort</h1>
-      {!ready ? null : dead ? <><p role="alert">{msg}</p><p><a href="/forgot" style={navLink}>Neuen Link anfordern</a></p></> : (
-      <form onSubmit={submit} style={{ display: "grid", gap: 8 }}>
-        <input style={field} name="password" type="password" minLength={10} placeholder="Neues Passwort" required />
-        <button style={btnOn} type="submit">Speichern</button>
-        {msg && <p role="alert">{msg}</p>}
-      </form>)}
-    </main>
+    <Plain title="Neues Passwort">
+      {!ready ? null : dead ? <><Notice tone="error">{msg}</Notice><p className={s.links}><a href="/forgot">Neuen Link anfordern</a></p></> : (
+        <form onSubmit={submit}>
+          <Field label="Neues Passwort" name="password" type="password" minLength={10} autoComplete="new-password" required hint="Mindestens 10 Zeichen." />
+          {msg && <Notice tone="error">{msg}</Notice>}
+          <Button variant="primary" type="submit">Speichern</Button>
+        </form>
+      )}
+    </Plain>
   );
 }

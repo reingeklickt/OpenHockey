@@ -6,7 +6,7 @@ async function setPassword(page: Page, email: string, password: string) {
   const mail = await waitForMail(email, "Einladung zu EC Dummy Eisbären");
   await page.context().clearCookies();
   await page.goto(linkIn(mail, "reset-password"));
-  await page.getByPlaceholder("Neues Passwort").fill(password);
+  await page.getByLabel("Neues Passwort").fill(password);
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page).toHaveURL(/\/$/);
   return mail;
@@ -19,8 +19,9 @@ test.describe("Spielerkonten (M7)", () => {
     const born = `${new Date().getFullYear() - 17}-01-15`; // sicher über 16
     await login(page, users.admin);
     await page.getByRole("link", { name: "Stammdaten" }).click();
-    await page.getByPlaceholder("Vorname").fill("Lena");
-    await page.getByPlaceholder("Nachname").fill("Konto");
+    await page.getByRole("button", { name: "Neuer Spieler" }).click();
+    await page.getByLabel("Vorname").fill("Lena");
+    await page.getByLabel("Nachname").fill("Konto");
     await page.getByLabel("Geburtsdatum").fill(born);
     await page.getByRole("combobox", { name: "Team", exact: true }).selectOption({ label: "U13 A" });
     await page.getByRole("button", { name: "Anlegen", exact: true }).click();
@@ -28,14 +29,15 @@ test.describe("Spielerkonten (M7)", () => {
 
     // Elternteil für Lena (neue E-Mail) über die Verwaltung
     await page.getByRole("link", { name: "Verwaltung" }).click();
-    await page.getByPlaceholder("Name").fill("Lars Konto");
-    await page.getByPlaceholder("E-Mail").fill("lars-konto@dummy.test");
+    await page.getByLabel("Name", { exact: true }).fill("Lars Konto");
+    await page.getByLabel("E-Mail", { exact: true }).fill("lars-konto@dummy.test");
     await page.getByLabel(/Kinder/).selectOption({ label: "Lena Konto" });
     await page.getByRole("button", { name: "Einladen" }).click();
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
 
     // Spielerkonto aus den Stammdaten; die Eltern-E-Mail wird abgelehnt
     await page.getByRole("link", { name: "Stammdaten" }).click();
+    await page.getByRole("button", { name: /^Lena Konto/ }).click(); // M9: Zeile aufklappen
     const invite = page.getByRole("form", { name: "Spielerkonto für Lena einladen" });
     await invite.getByLabel("E-Mail von Lena").fill("lars-konto@dummy.test");
     await invite.getByRole("button", { name: "Spielerkonto einladen" }).click();

@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { textLink } from "./ui";
 
 interface Instance { imprintUrl: string | null; privacyUrl: string | null; version?: string; commit?: string | null }
 
@@ -21,8 +20,8 @@ export function Footer() {
   if (links.length === 0 && !version) return null;
   return (
     <footer className="site-footer">
-      {links.map((l) => <a key={l.label} href={l.href} style={textLink} rel="noopener noreferrer" target="_blank">{l.label}</a>)}
-      {version && <span data-testid="app-version" style={{ marginLeft: "auto", fontSize: 13 }}>{version}</span>}
+      {links.map((l) => <a key={l.label} href={l.href} rel="noopener noreferrer" target="_blank">{l.label}</a>)}
+      {version && <span data-testid="app-version">{version}</span>}
     </footer>
   );
 }

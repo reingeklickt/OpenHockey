@@ -29,7 +29,7 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
 
   test("Admin ändert die Vereinsfarbe: wirkt sofort, lässt sich rückgängig machen, ungültige Werte gehen nicht", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/admin");
+    await page.goto("/einstellungen");
     const box = page.getByRole("region", { name: "Vereinsfarbe" });
     const tint = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tint").trim().toUpperCase());
 

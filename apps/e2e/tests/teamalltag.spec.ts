@@ -15,6 +15,7 @@ test.describe.serial("Teamalltag (M2)", () => {
     await login(page, users.coach);
     await createEvent(page, { location: where, days: 12 });
     await openEvent(page);
+    await page.getByRole("button", { name: "Dienst anlegen" }).click();
     await page.getByLabel("Art", { exact: true }).fill("Zeitnahme");
     await page.getByLabel("Plätze", { exact: true }).fill("1");
     await page.getByRole("button", { name: "Anlegen", exact: true }).click();
@@ -58,6 +59,7 @@ test.describe.serial("Teamalltag (M2)", () => {
   test("Fahrgemeinschaft: Elternteil bietet Plätze an, anderes Elternteil bucht für Ben", async ({ page }) => {
     await login(page, users.parent);
     await openEvent(page);
+    await page.getByRole("button", { name: "Plätze anbieten" }).click();
     await page.getByLabel("Abfahrtsort").fill("Parkplatz Schule");
     const d = new Date(Date.now() + 12 * 86_400_000);
     const p = (n: number) => String(n).padStart(2, "0");
@@ -76,8 +78,8 @@ test.describe.serial("Teamalltag (M2)", () => {
     await openEvent(page);
     await expect(page.getByText("Mit: Ben")).toBeVisible();
     // Fahrer kann keine Fahrt mit Kindern löschen
-    page.once("dialog", (dlg) => dlg.accept());
     await page.getByRole("button", { name: "Fahrt löschen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
     await expect(page.locator("p[role=alert]")).toContainText("Es sind noch Kinder eingetragen");
   });
 
@@ -93,7 +95,7 @@ test.describe.serial("Teamalltag (M2)", () => {
     await page.getByLabel("In Team").selectOption({ label: "U13 A" });
     await page.getByRole("button", { name: "Beantragen" }).click();
     await expect(page.getByText("Antrag gestellt")).toBeVisible();
-    await expect(page.getByText("Ben Beispiel: U11 A → U13 A · Offen")).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "Ben Beispiel: U11 A → U13 A" })).toContainText("Offen");
     // Trainer entscheidet nicht
     await expect(page.getByRole("button", { name: "Genehmigen" })).toHaveCount(0);
   });
@@ -101,8 +103,8 @@ test.describe.serial("Teamalltag (M2)", () => {
   test("Kaderverantwortliche genehmigt: Zusagen, Dienste und Mitfahrt von Ben werden frei, Eltern bekommen eine Mail", async ({ page }) => {
     await login(page, squad);
     await page.goto("/transfers");
-    page.once("dialog", (dlg) => dlg.accept());
     await page.getByRole("button", { name: "Genehmigen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Genehmigen" }).click();
     await expect(page.getByText(/Wechsel durchgeführt\. Zurückgesetzt: \d+ Zusagen?, \d+ Helferdienste?, 1 Mitfahrt\./)).toBeVisible();
 
     const mail = await waitForMail(users.parent1, "Teamwechsel", 40_000, "U13 A");

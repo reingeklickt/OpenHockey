@@ -9,7 +9,7 @@ test.describe("Kalender-Abo (M6)", () => {
     const adminCtx = await browser.newContext();
     const admin = await adminCtx.newPage();
     await login(admin, users.admin);
-    await admin.goto("/admin");
+    await admin.goto("/einstellungen");
     const setting = admin.getByRole("region", { name: "Kalender-Abo im Verein" });
     await setting.getByRole("checkbox").click();
     await expect(setting.getByRole("status")).toHaveText("Gespeichert.");

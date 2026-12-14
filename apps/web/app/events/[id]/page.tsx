@@ -1,21 +1,31 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Ban, Pencil, SquarePen } from "lucide-react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
-import { api, fmt, STATUS_DE, TYPE_DE, useMe } from "../../../lib/api";
-import { btn, btnOn, card, field, Shell } from "../../../lib/ui";
+import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "../../../lib/api";
+import {
+  Actions, Button, Field, Loading, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
+} from "../../../lib/ui";
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
+import s from "./event.module.css";
 
 interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string; canEdit: boolean }
-interface Rsvps { counts: Record<string, number>; players: { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null }[] }
+type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
+interface Rsvps { counts: Record<string, number>; players: Player[] }
+
+const SAVED: Record<RsvpStatus, string> = { yes: "Zusage gespeichert", maybe: "„Vielleicht“ gespeichert", no: "Absage gespeichert" };
 
 export default function EventPage() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
+  const toast = useToast();
+  const confirm = useConfirm();
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const [ev, setEv] = useState<Ev | null>(null);
   const [rs, setRs] = useState<Rsvps | null>(null);
   const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
     // Nur die Termin-Abfrage selbst bedeutet bei 400/404 "nicht gefunden" (ungültige ID); andere Fehler zeigen ihren echten Text.
@@ -27,7 +37,19 @@ export default function EventPage() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  const act = async (fn: () => Promise<unknown>) => { setError(""); try { await fn(); await load(); } catch (e: any) { setError(e.message); } };
+  const act = async (fn: () => Promise<unknown>) => { setError(""); try { await fn(); await load(); return true; } catch (e: any) { setError(e.message); return false; } };
+
+  /** Antwort für ein Kind (eigenes oder als Trainer): sofort speichern, Rückgängig in der Meldung. */
+  async function answer(p: Player, status: RsvpStatus) {
+    const prev = p.status;
+    const path = `/events/${id}/rsvp?player=${p.playerId}`;
+    if (await act(() => api(path, { method: "PUT", body: { status } }))) {
+      toast.show(`${p.firstName}: ${SAVED[status]}`, async () => {
+        await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
+        await load();
+      });
+    }
+  }
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -45,50 +67,102 @@ export default function EventPage() {
     });
   }
 
-  if (error && !ev) return <Shell title="Termin"><p role="alert">{error}</p></Shell>;
-  if (!ev || !rs) return <Shell title="Termin"><p>Lade ...</p></Shell>;
+  async function cancel() {
+    const ok = await confirm({
+      title: "Termin absagen?", danger: true, confirm: "Absagen",
+      message: "Alle Eltern bekommen sofort eine E-Mail. Das lässt sich nicht rückgängig machen.",
+    });
+    if (ok) await act(() => api(`/events/${id}/cancel`, { method: "POST", body: {} }));
+  }
+
+  if (error && !ev) return <Shell title="Termin"><Notice tone="error">{error}</Notice><p><a href="/me">Zu den Terminen</a></p></Shell>;
+  if (!ev || !rs) return <Shell title="Termin"><Loading lines={5} /></Shell>;
+  const cancelled = ev.status === "cancelled";
   const named = rs.players.some((p) => p.lastName !== undefined);
+  const kids = rs.players.filter((p) => me?.children.includes(p.playerId));
+  const total = rs.players.length || 1;
   return (
     <Shell title={`${TYPE_DE[ev.type]} ${ev.teamName}`}>
-      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
-      <p>{ev.status === "cancelled" && <b style={{ color: "var(--c-error)" }}>ABGESAGT · </b>}{fmt(ev.startsAt, tz)} Uhr · {ev.location}{ev.note && <><br />{ev.note}</>}</p>
-      {ev.canEdit && ev.status !== "cancelled" && !editing && (
-        <p style={{ display: "flex", gap: 8 }}>
-          <button style={btn} onClick={() => setEditing(true)}>Ändern</button>
-          <button style={btn} onClick={() => confirm("Termin wirklich absagen? Alle Eltern bekommen eine Mail.") && act(() => api(`/events/${id}/cancel`, { method: "POST", body: {} }))}>Absagen</button>
-        </p>
+      {error && <Notice tone="error">{error}</Notice>}
+      {cancelled && <Notice tone="error">Dieser Termin fällt aus.</Notice>}
+      <dl className={s.facts}>
+        <div><dt>Wann</dt><dd className={cancelled ? s.struck : undefined}>{dateLabel(ev.startsAt, tz)}, {timeRange(ev.startsAt, ev.endsAt, tz)}</dd></div>
+        <div><dt>Wo</dt><dd className={cancelled ? s.struck : undefined}>{ev.location}</dd></div>
+        {ev.note && <div><dt>Hinweis</dt><dd>{ev.note}</dd></div>}
+      </dl>
+      {ev.canEdit && !cancelled && !editing && (
+        <Actions>
+          <Button onPress={() => setEditing(true)}><Pencil size={18} aria-hidden />Termin ändern</Button>
+          <Button variant="danger" onPress={cancel}><Ban size={18} aria-hidden />Termin absagen</Button>
+        </Actions>
       )}
       {editing && (
-        <form onSubmit={save} style={{ ...card, display: "grid", gap: 8 }}>
-          <label>Beginn <input style={field} name="start" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.startsAt), tz)} /></label>
-          <label>Ende <input style={field} name="end" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.endsAt), tz)} /></label>
-          <label>Ort <input style={field} name="location" required defaultValue={ev.location} /></label>
-          <label>Hinweis <input style={field} name="note" aria-describedby="note-hint" defaultValue={ev.note ?? ""} /></label>
-          <small id="note-hint">Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern.</small>
-          <div style={{ display: "flex", gap: 8 }}><button style={btn} type="submit">Speichern</button><button style={btn} type="button" onClick={() => setEditing(false)}>Abbrechen</button></div>
-        </form>
+        <Surface as="form" onSubmit={save} aria-label="Termin ändern" className={s.form}>
+          <Field label="Beginn" name="start" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.startsAt), tz)} />
+          <Field label="Ende" name="end" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.endsAt), tz)} />
+          <Field label="Ort" name="location" required defaultValue={ev.location} />
+          <Field label="Hinweis" name="note" defaultValue={ev.note ?? ""} hint="Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern." />
+          <Actions><Button variant="primary" type="submit">Speichern</Button><Button type="button" onPress={() => setEditing(false)}>Abbrechen</Button></Actions>
+        </Surface>
       )}
-      <h2>Zusagen</h2>
-      <p>Ja {rs.counts.yes} · Vielleicht {rs.counts.maybe} · Nein {rs.counts.no} · Offen {rs.counts.open}</p>
-      {rs.players.length > 0 && (
-        <ul style={{ paddingLeft: 18 }}>
-          {rs.players.map((p) => <li key={p.playerId} style={{ marginBottom: 8 }}>{p.firstName}{named ? ` ${p.lastName}` : ""}: <b>{STATUS_DE[p.status]}</b>
-            {(named || me?.children.includes(p.playerId)) && <AvailabilityControl playerId={p.playerId} until={p.unavailableUntil ?? null} onChange={load} />}
-            {named && ev.canEdit && ev.status !== "cancelled" && (
-              <span role="group" aria-label={`Zusage für ${p.firstName}`} style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>{(["yes", "maybe", "no"] as const).map((s) => (
-                <button key={s} aria-pressed={p.status === s} style={p.status === s ? btnOn : btn} onClick={() => act(() => api(`/events/${id}/rsvp?player=${p.playerId}`, { method: "PUT", body: { status: s } }))}>{{ yes: "Ja", maybe: "Vielleicht", no: "Nein" }[s]}</button>
-              ))}</span>
-            )}</li>)}
-        </ul>
+
+      {!cancelled && kids.length > 0 && (
+        <Section title={kids.length > 1 ? "Eure Antworten" : "Deine Antwort"}>
+          <Surface>
+            {kids.map((p) => (
+              <div key={p.playerId} className={s.answer}>
+                <p className={s.answerName}>Für {p.firstName}</p>
+                <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(p, st)} />
+              </div>
+            ))}
+          </Surface>
+        </Section>
       )}
-      {!named && <p style={{ fontSize: 14 }}>Namen anderer Kinder sehen nur Trainer und Verantwortliche.</p>}
-      {(() => {
-        const kids = rs.players.filter((p) => me?.children.includes(p.playerId)).map((p) => ({ playerId: p.playerId, firstName: p.firstName }));
-        return <>
-          <Helpers eventId={ev.id} kids={kids} cancelled={ev.status === "cancelled"} />
-          <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={ev.status === "cancelled"} />
-        </>;
-      })()}
+
+      <Section title="Zusagen">
+        <p className={s.counts}>Ja {rs.counts.yes} · Vielleicht {rs.counts.maybe} · Nein {rs.counts.no} · Offen {rs.counts.open}</p>
+        {named && (
+          <div className={s.bar} aria-hidden>
+            {(["yes", "maybe", "no"] as const).map((k) => <span key={k} className={s[`bar-${k}`]} style={{ width: `${((rs.counts[k] ?? 0) / total) * 100}%` }} />)}
+          </div>
+        )}
+        {rs.players.length > 0 && (
+          <ul className={s.players}>
+            {rs.players.map((p) => {
+              const own = me?.children.includes(p.playerId) ?? false;
+              const canAvail = named || own;
+              const editable = named && ev.canEdit && !cancelled;
+              const expanded = open === p.playerId;
+              return (
+                <li key={p.playerId} className={s.player}>
+                  <div className={s.playerMain}>
+                    <span className={s.playerName}>{p.firstName}{named ? ` ${p.lastName}` : ""}</span><SrOnly>: </SrOnly>
+                    <StatusPill tone={toneOf(p.status)}>{STATUS_DE[p.status]}</StatusPill>
+                    {editable && (
+                      <button type="button" className={s.edit} aria-expanded={expanded} aria-label={`Antwort für ${p.firstName} bearbeiten`}
+                        onClick={() => setOpen(expanded ? null : p.playerId)}><SquarePen size={20} aria-hidden /></button>
+                    )}
+                  </div>
+                  {canAvail && (!editable || expanded || p.unavailableUntil) && (
+                    <div className={s.playerMore}>
+                      <AvailabilityControl playerId={p.playerId} name={p.firstName} until={p.unavailableUntil ?? null} onChange={load} compact={editable && !expanded} />
+                    </div>
+                  )}
+                  {editable && expanded && (
+                    <div className={s.playerMore}>
+                      <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(p, st)} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <WhoSees>{named ? "Die Liste mit Namen sehen nur Trainer und Verantwortliche des Teams. Eltern sehen nur ihr eigenes Kind." : "Namen anderer Kinder sehen nur Trainer und Verantwortliche."}</WhoSees>
+      </Section>
+
+      <Helpers eventId={ev.id} kids={kids} cancelled={cancelled} />
+      <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={cancelled} />
     </Shell>
   );
 }

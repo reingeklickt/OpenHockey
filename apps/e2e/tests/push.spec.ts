@@ -72,8 +72,8 @@ test.describe("PWA und Push (ohne echte Zustellung, die prüft die manuelle Chec
     await page.evaluate(() => localStorage.clear());
     await page.goto(`/me?club=${club}`);
     await expect(page).toHaveURL((u) => u.pathname === "/" && u.searchParams.get("next") === `/me?club=${club}`);
-    await page.getByPlaceholder("E-Mail").fill(users.parent);
-    await page.getByPlaceholder("Passwort").fill(PASSWORD);
+    await page.getByLabel("E-Mail", { exact: true }).fill(users.parent);
+    await page.getByLabel("Passwort", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Anmelden" }).click();
     await expect(page).toHaveURL(/\/me$/);
     expect(await page.evaluate(() => localStorage.getItem("oh-club"))).toBe(club);

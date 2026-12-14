@@ -48,7 +48,7 @@ test.describe.serial("Termine und Zusagen", () => {
     await login(page, users.parent);
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
     await expect(page.getByText(/Ja 1 · Vielleicht 0 · Nein 0 · Offen 9/)).toBeVisible();
-    const items = page.getByRole("main").getByRole("listitem"); // M9: ohne die Seitenleiste
+    const items = page.getByRole("region", { name: "Zusagen" }).getByRole("listitem"); // M9: nur die Zusagenliste
     await expect(items).toHaveCount(1);
     await expect(items.first()).toHaveText(/^Anna: Zugesagt/); // nur Vorname, kein Nachname
     await expect(items.first()).not.toContainText("Muster");
@@ -62,7 +62,7 @@ test.describe.serial("Termine und Zusagen", () => {
   test("Elternteil eines anderen Kindes sieht Annas Zusage nicht", async ({ page }) => {
     await login(page, users.parent1); // Eltern von Ben
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
-    await expect(page.getByRole("main").getByRole("listitem")).toHaveText([/^Ben: Offen/]); // M9: ohne die Seitenleiste
+    await expect(page.getByRole("region", { name: "Zusagen" }).getByRole("listitem")).toHaveText([/^Ben: Offen/]); // M9: nur die Zusagenliste
   });
 
   test("Abbestellen: keine Mail mehr, die Einstellung bleibt gespeichert", async ({ page }) => {
@@ -99,16 +99,17 @@ test.describe.serial("Termine und Zusagen", () => {
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText(`${where2} (Halle 2)`)).toBeVisible();
 
-    page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "Absagen" }).click();
-    await expect(page.getByText("ABGESAGT")).toBeVisible();
+    // M9: Rückfrage im eigenen Dialog statt confirm() (Absage schickt Mails, lässt sich nicht rückgängig machen)
+    await page.getByRole("button", { name: "Termin absagen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Absagen" }).click();
+    await expect(page.getByText("Dieser Termin fällt aus.")).toBeVisible();
 
     await login(page, users.parent);
-    await expect(page.locator("section", { hasText: where2 })).toContainText("ABGESAGT");
+    await expect(page.locator("section", { hasText: where2 })).toContainText("Fällt aus");
   });
 });
 
 test("Ein Elternteil kann keine Termine anlegen", async ({ page }) => {
   await login(page, users.parent);
-  await expect(page.getByRole("link", { name: /\+ Termin/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Neuer Termin/ })).toHaveCount(0);
 });

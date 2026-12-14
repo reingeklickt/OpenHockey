@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Button as AriaButton, type ButtonProps as AriaButtonProps } from "react-aria-components";
 import s from "./ui.module.css";
 
-type Variant = "primary" | "secondary" | "plain" | "danger";
+type Variant = "primary" | "secondary" | "plain" | "danger" | "dangerSolid";
 
 /** Primär = Vereinsfarbe, Sekundär = 12 % Vereinsfarbe, Gefahr nur für nicht umkehrbare Aktionen. Mindestens 44 px hoch. */
 export function Button({ variant = "secondary", className, children, ...rest }: Omit<AriaButtonProps, "children" | "className"> & { variant?: Variant; className?: string; children: ReactNode }) {

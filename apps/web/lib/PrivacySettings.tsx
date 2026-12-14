@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Download } from "lucide-react";
 import { api, download, type Me } from "./api";
-import { btn, card, field } from "./ui";
+import { Actions, Button, Field, Notice, Section, StatusPill, Surface, useConfirm } from "./ui";
+import s from "./settings.module.css";
 
 interface Consents { text: string | null; version: number; players: { playerId: string; firstName: string; consented: boolean }[] }
 
 /** Meine Daten: Einwilligung, Auskunft (Export), Löschantrag für Kinder, eigenes Konto löschen. */
 export function PrivacySettings({ me }: { me: Me }) {
+  const confirm = useConfirm();
   const [consents, setConsents] = useState<Consents | null>(null);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -19,58 +22,71 @@ export function PrivacySettings({ me }: { me: Me }) {
   };
 
   return (
-    <section style={{ ...card, marginTop: 24 }} aria-label="Meine Daten">
-      <h2 style={{ marginTop: 0, fontSize: 18 }}>Meine Daten</h2>
-      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
-      {info && <p role="status">{info}</p>}
-
-      {consents?.text && consents.players.length > 0 && (
-        <div>
-          <h3 style={{ fontSize: 16 }}>Einwilligung</h3>
-          <details><summary style={{ minHeight: 44, display: "flex", alignItems: "center" }}>Text des Vereins lesen</summary><p style={{ whiteSpace: "pre-wrap" }}>{consents.text}</p></details>
-          {consents.players.map((p) => (
-            <div key={p.playerId} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minHeight: 44 }}>
-              <span>{p.firstName}: {p.consented ? "eingewilligt" : "noch nicht eingewilligt"}</span>
-              {p.consented
-                ? <button style={btn} onClick={() => confirm(`Einwilligung für ${p.firstName} widerrufen? Der Verein wird informiert.`) && run(() => api(`/me/consents/${p.playerId}`, { method: "DELETE" }), "Einwilligung widerrufen.")}>Widerrufen</button>
-                : <button style={btn} onClick={() => run(() => api(`/me/consents/${p.playerId}`, { method: "POST", body: {} }), "Danke, Einwilligung gespeichert.")}>Einwilligen</button>}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <h3 style={{ fontSize: 16 }}>Auskunft</h3>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button style={btn} onClick={() => run(() => download("/me/export", "openhockey-auskunft-konto.json"))}>Meine Kontodaten herunterladen</button>
-        {me.kids.map((k) => <button key={k.id} style={btn} onClick={() => run(() => download(`/players/${k.id}/export`, `openhockey-auskunft-${k.firstName}.json`))}>Daten von {k.firstName}</button>)}
-      </div>
-
-      {me.kids.length > 0 && (<>
-        <h3 style={{ fontSize: 16 }}>Löschung beantragen</h3>
-        <p style={{ fontSize: 14, marginTop: 0 }}>Der Verein prüft den Antrag (z. B. wegen der Mitgliedschaft) und löscht dann die Daten.</p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {me.kids.map((k) => <button key={k.id} style={btn} onClick={() => confirm(`Löschung der Daten von ${k.firstName} beim Verein beantragen?`) && run(async () => {
-            const r = await api<{ alreadyRequested?: boolean }>(`/players/${k.id}/erasure-request`, { method: "POST", body: {} });
-            setInfo(r.alreadyRequested ? `Für ${k.firstName} liegt dem Verein schon ein Antrag vor. Er meldet sich bei dir.` : "Antrag an den Verein geschickt.");
-          })}>Für {k.firstName} beantragen</button>)}
-        </div>
-      </>)}
-
-      <h3 style={{ fontSize: 16 }}>Konto löschen</h3>
-      {!del ? <button style={btn} onClick={() => setDel(true)}>Mein Konto löschen …</button> : (
-        <form style={{ display: "grid", gap: 8 }} onSubmit={(e) => {
-          e.preventDefault();
-          const pw = String(new FormData(e.currentTarget).get("pw") ?? "");
-          run(async () => { await api("/me/delete", { method: "POST", body: { password: pw } }); window.location.href = "/"; });
-        }}>
-          <p style={{ margin: 0 }}>Dein Name und deine E-Mail werden entfernt, du kannst dich danach nicht mehr anmelden. Die Daten deiner Kinder bzw. deine Spielerdaten bleiben beim Verein.</p>
-          <input style={field} type="password" name="pw" autoComplete="current-password" placeholder="Passwort zur Bestätigung" required />
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button style={btn} type="submit">Endgültig löschen</button>
-            <button style={btn} type="button" onClick={() => setDel(false)}>Abbrechen</button>
+    <Section title="Meine Daten">
+      {error && <Notice tone="error">{error}</Notice>}
+      {info && <Notice tone="success">{info}</Notice>}
+      <Surface>
+        {consents?.text && consents.players.length > 0 && (
+          <div className={s.part}>
+            <h3>Einwilligung</h3>
+            <details className={s.details}><summary>Text des Vereins lesen</summary><p>{consents.text}</p></details>
+            {consents.players.map((p) => (
+              <div key={p.playerId} className={s.consent}>
+                <span>{p.firstName} <StatusPill tone={p.consented ? "success" : "warning"}>{p.consented ? "eingewilligt" : "noch nicht eingewilligt"}</StatusPill></span>
+                {p.consented
+                  ? <Button onPress={async () => {
+                    if (await confirm({ title: `Einwilligung für ${p.firstName} widerrufen?`, message: "Der Verein wird darüber informiert.", confirm: "Widerrufen", danger: true }))
+                      await run(() => api(`/me/consents/${p.playerId}`, { method: "DELETE" }), "Einwilligung widerrufen.");
+                  }}>Widerrufen</Button>
+                  : <Button variant="primary" onPress={() => run(() => api(`/me/consents/${p.playerId}`, { method: "POST", body: {} }), "Danke, Einwilligung gespeichert.")}>Einwilligen</Button>}
+              </div>
+            ))}
           </div>
-        </form>
-      )}
-    </section>
+        )}
+
+        <div className={s.part}>
+          <h3>Auskunft</h3>
+          <p className={s.text}>Alles, was OpenHockey über dich oder dein Kind speichert, als Datei.</p>
+          <Actions>
+            <Button onPress={() => run(() => download("/me/export", "openhockey-auskunft-konto.json"))}><Download size={18} aria-hidden />Meine Kontodaten herunterladen</Button>
+            {me.kids.map((k) => <Button key={k.id} onPress={() => run(() => download(`/players/${k.id}/export`, `openhockey-auskunft-${k.firstName}.json`))}><Download size={18} aria-hidden />Daten von {k.firstName}</Button>)}
+          </Actions>
+        </div>
+
+        {me.kids.length > 0 && (
+          <div className={s.part}>
+            <h3>Löschung beantragen</h3>
+            <p className={s.text}>Der Verein prüft den Antrag (z. B. wegen der Mitgliedschaft) und löscht dann die Daten.</p>
+            <Actions>
+              {me.kids.map((k) => <Button key={k.id} onPress={async () => {
+                if (!(await confirm({ title: `Löschung für ${k.firstName} beantragen?`, message: "Der Verein bekommt den Antrag per E-Mail und meldet sich bei dir.", confirm: "Antrag senden" }))) return;
+                await run(async () => {
+                  const r = await api<{ alreadyRequested?: boolean }>(`/players/${k.id}/erasure-request`, { method: "POST", body: {} });
+                  setInfo(r.alreadyRequested ? `Für ${k.firstName} liegt dem Verein schon ein Antrag vor. Er meldet sich bei dir.` : "Antrag an den Verein geschickt.");
+                });
+              }}>Für {k.firstName} beantragen</Button>)}
+            </Actions>
+          </div>
+        )}
+
+        <div className={s.part}>
+          <h3>Konto löschen</h3>
+          {!del ? <Button variant="danger" onPress={() => setDel(true)}>Mein Konto löschen …</Button> : (
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const pw = String(new FormData(e.currentTarget).get("pw") ?? "");
+              run(async () => { await api("/me/delete", { method: "POST", body: { password: pw } }); window.location.href = "/"; });
+            }}>
+              <p className={s.text}>Dein Name und deine E-Mail werden entfernt, du kannst dich danach nicht mehr anmelden. Die Daten deiner Kinder bzw. deine Spielerdaten bleiben beim Verein. Das lässt sich nicht rückgängig machen.</p>
+              <Field label="Passwort zur Bestätigung" type="password" name="pw" autoComplete="current-password" required />
+              <Actions>
+                <Button variant="dangerSolid" type="submit">Endgültig löschen</Button>
+                <Button type="button" onPress={() => setDel(false)}>Abbrechen</Button>
+              </Actions>
+            </form>
+          )}
+        </div>
+      </Surface>
+    </Section>
   );
 }

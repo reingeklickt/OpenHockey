@@ -78,3 +78,29 @@ describe("M9 Vereinsfarbe", () => {
     expect(log.some((l: any) => JSON.stringify(l).includes("appearance"))).toBe(true);
   });
 });
+
+describe("M9 Zusage zurücknehmen (Rückgängig)", () => {
+  it("Elternteil nimmt die erste Antwort zurück, das Kind steht wieder auf Offen; fremde Kinder und andere Rollen nicht", async () => {
+    const [ev] = await db.insert(s.events).values({
+      teamId: ids.u11, type: "training", startsAt: new Date(Date.now() + 5 * 86_400_000), endsAt: new Date(Date.now() + 5 * 86_400_000 + 5_400_000), location: "Undo-Halle",
+    }).returning();
+    const eltern = await login("eltern@dummy.test");
+    const evs = (await eltern.get("/me/events").expect(200)).body as any[];
+    const anna = evs.find((e) => e.id === ev!.id).players[0].playerId as string;
+    await send(eltern, "put", `/events/${ev!.id}/rsvp?player=${anna}`, { status: "yes" }).expect(200);
+    await send(eltern, "delete", `/events/${ev!.id}/rsvp?player=${anna}`).expect(200);
+    const after = (await eltern.get("/me/events").expect(200)).body.find((e: any) => e.id === ev!.id);
+    expect(after.players[0].status).toBe("open");
+    // anderes Elternteil darf Annas Antwort nicht löschen
+    await send(eltern, "put", `/events/${ev!.id}/rsvp?player=${anna}`, { status: "no" }).expect(200);
+    const fremd = await login("eltern1@dummy.test");
+    await send(fremd, "delete", `/events/${ev!.id}/rsvp?player=${anna}`).expect(403);
+    const other = await login("admin@fremd.test");
+    await send(other, "delete", `/events/${ev!.id}/rsvp?player=${anna}`).expect(404);
+    const [row] = await db.select().from(s.rsvps).where(eq(s.rsvps.eventId, ev!.id));
+    expect(row?.status).toBe("no");
+    // abgesagter Termin: nichts mehr ändern
+    await db.update(s.events).set({ status: "cancelled" }).where(eq(s.events.id, ev!.id));
+    await send(eltern, "delete", `/events/${ev!.id}/rsvp?player=${anna}`).expect(409);
+  });
+});

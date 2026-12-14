@@ -170,6 +170,8 @@ body > main { max-width: 480px; margin: 0 auto; padding: var(--space-2xl) var(--
   font-size: 14px; color: var(--c-muted);
 }
 body:has(> main) .site-footer { max-width: 480px; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-footer [data-testid="app-version"] { margin-left: auto; font-size: 13px; }
 @media (min-width: 900px) { .site-footer { padding-left: var(--space-2xl); padding-right: var(--space-2xl); } }
 
 @media (prefers-reduced-motion: reduce) {

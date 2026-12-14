@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { api, useMe } from "../../lib/api";
-import { btn, card, field, Shell } from "../../lib/ui";
+import { Eye, RefreshCw } from "lucide-react";
+import { Actions, Button, EmptyState, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
+import s from "../verwaltung.module.css";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Team { id: string; name: string; ageGroup: string; archived: boolean; playerCount: number }
@@ -16,6 +18,7 @@ const deDate = (d: string) => d.split("-").reverse().join(".");
 /** Saisonwechsel als Assistent: Teams fortführen, Aufrücken und Austritte festlegen, Vorschau, dann ausführen. */
 export default function Saisonwechsel() {
   const me = useMe();
+  const confirm = useConfirm();
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -58,61 +61,86 @@ export default function Saisonwechsel() {
   const run = async (fn: () => Promise<void>) => { setError(""); try { await fn(); } catch (e: any) { setError(e.message); } };
   const setPlan = (i: number, patch: Partial<TeamPlan>) => { setPlans((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p))); setPreview(null); };
 
-  if (me && !me.canManagePlayers) return <Shell title="Saisonwechsel"><p role="alert">Nur für Admins und Kaderverantwortliche.</p></Shell>;
+  const previewNow = () => run(async () => setPreview(await api<Result>(`/seasons/${from}/rollover/preview`, { method: "POST", body: body() })));
+  async function execute() {
+    const ok = await confirm({ title: "Saisonwechsel jetzt ausführen?", danger: true, confirm: "Ausführen", message: "Kader werden übernommen und alte Teams archiviert. Das lässt sich nicht automatisch rückgängig machen." });
+    if (ok) await run(async () => setDone(await api<Result>(`/seasons/${from}/rollover`, { method: "POST", body: body() })));
+  }
+
+  if (me && !me.canManagePlayers) return <Shell title="Saisonwechsel"><Notice tone="error">Nur für Admins und Kaderverantwortliche.</Notice></Shell>;
   if (done) return (
     <Shell title="Saisonwechsel">
-      <p role="status">Saisonwechsel durchgeführt, gültig ab {when(done.effectiveAt)}. {done.moved} Kaderplätze übernommen, {done.left} {done.left === 1 ? "Austritt" : "Austritte"}, {done.closedRequests} offene Wechselanträge erledigt.</p>
+      <Notice tone="success">Saisonwechsel durchgeführt, gültig ab {when(done.effectiveAt)}. {done.moved} Kaderplätze übernommen, {done.left} {done.left === 1 ? "Austritt" : "Austritte"}, {done.closedRequests} offene Wechselanträge erledigt.</Notice>
       <p><a href="/stammdaten">Zu den Stammdaten</a></p>
     </Shell>
   );
   return (
     <Shell title="Saisonwechsel">
-      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
-      <p>Übernimmt die Kader in die neue Saison. Alte Teams werden ab Saisonstart archiviert, Termine werden nicht kopiert. Eine neue Saison legt der Admin unter Stammdaten an.</p>
-      <label>Von Saison <select style={field} value={from} onChange={(e) => setFrom(e.target.value)}>{seasons.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-      <label>In Saison <select style={field} value={to} onChange={(e) => { setTo(e.target.value); setPreview(null); }}>
-        <option value="">bitte wählen</option>
-        {seasons.filter((x) => x.id !== from).map((x) => <option key={x.id} value={x.id}>{x.name} (ab {deDate(x.startDate)})</option>)}
-      </select></label>
+      {error && <Notice tone="error">{error}</Notice>}
+      <p className={s.lead}>Übernimmt die Kader in die neue Saison. Alte Teams werden ab Saisonstart archiviert, Termine werden nicht kopiert. Eine neue Saison legt der Admin unter Stammdaten an.</p>
+      <Section title="1. Saisons wählen">
+        <Surface className={s.two}>
+          <SelectField label="Von Saison" value={from} onChange={(e) => setFrom(e.target.value)}>{seasons.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
+          <SelectField label="In Saison" value={to} onChange={(e) => { setTo(e.target.value); setPreview(null); }}>
+            <option value="">bitte wählen</option>
+            {seasons.filter((x) => x.id !== from).map((x) => <option key={x.id} value={x.id}>{x.name} (ab {deDate(x.startDate)})</option>)}
+          </SelectField>
+        </Surface>
+      </Section>
 
-      <h2>Teams fortführen</h2>
-      {plans.length === 0 && <p>Keine aktiven Teams in dieser Saison.</p>}
-      {plans.map((p, i) => (
-        <div key={p.fromTeamId} style={{ ...card, display: "grid", gap: 6 }}>
-          <b>{teams.find((t) => t.id === p.fromTeamId)?.name}</b>
-          <label style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}><input type="checkbox" checked={!p.skip} onChange={(e) => setPlan(i, { skip: !e.target.checked })} /> fortführen</label>
-          {!p.skip && (<>
-            <input style={field} value={p.name} aria-label="Name in der neuen Saison" onChange={(e) => setPlan(i, { name: e.target.value })} />
-            <input style={field} value={p.ageGroup} aria-label="Altersklasse in der neuen Saison" onChange={(e) => setPlan(i, { ageGroup: e.target.value })} />
-            <label style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}><input type="checkbox" checked={p.copyStaff} onChange={(e) => setPlan(i, { copyStaff: e.target.checked })} /> Trainerstab übernehmen</label>
-          </>)}
+      <Section title="2. Teams fortführen">
+        {plans.length === 0 ? <EmptyState icon={RefreshCw}>Keine aktiven Teams in dieser Saison.</EmptyState> : (
+          <ul className={s.list}>
+            {plans.map((p, i) => {
+              const name = teams.find((t) => t.id === p.fromTeamId)?.name ?? "";
+              return (
+                <li key={p.fromTeamId} className={s.block}>
+                  <Toggle label={`${name} fortführen`} checked={!p.skip} onChange={(v) => setPlan(i, { skip: !v })} />
+                  {!p.skip && (
+                    <div className={s.blockBody}>
+                      <div className={s.two}>
+                        <Field label="Name in der neuen Saison" value={p.name} onChange={(e) => setPlan(i, { name: e.target.value })} />
+                        <Field label="Altersklasse in der neuen Saison" value={p.ageGroup} onChange={(e) => setPlan(i, { ageGroup: e.target.value })} />
+                      </div>
+                    </div>
+                  )}
+                  {!p.skip && <Toggle label="Trainerstab übernehmen" checked={p.copyStaff} onChange={(v) => setPlan(i, { copyStaff: v })} />}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className={s.gapTop}>
+          <Actions><Button variant="primary" isDisabled={!to} onPress={previewNow}><Eye size={18} aria-hidden />Vorschau</Button>{!to && <span className={s.inlineHint}>Erst eine Zielsaison wählen.</span>}</Actions>
         </div>
-      ))}
+      </Section>
 
-      <button style={btn} disabled={!to} onClick={() => run(async () => setPreview(await api<Result>(`/seasons/${from}/rollover/preview`, { method: "POST", body: body() })))}>Vorschau</button>
-
-      {preview && (<>
-        <h2>Spieler (Aufrücken und Austritte)</h2>
-        <p>Gültig ab {when(preview.effectiveAt)}. Frei werden {preview.freed.rsvps} Zusagen, {preview.freed.helpers} Dienste und {preview.freed.rides} Mitfahrten nach diesem Zeitpunkt. {preview.closedRequests} offene Wechselanträge werden erledigt.</p>
-        {preview.players.map((x) => {
-          const key = `${x.playerId}|${x.fromTeamId}`;
-          return (
-            <div key={key} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", borderBottom: "1px solid var(--c-separator)", padding: "4px 0" }}>
-              <span style={{ minWidth: 180 }}>{x.firstName} {x.lastName} ({x.fromName})</span>
-              <select style={{ ...field, width: "auto" }} aria-label={`Ziel für ${x.firstName}`} value={moves[key] ?? ""} onChange={(e) => { setMoves((m) => { const n = { ...m }; if (e.target.value) n[key] = e.target.value; else delete n[key]; return n; }); }}>
-                <option value="">Standard: {x.toName ?? "Austritt"}</option>
-                {plans.filter((p) => !p.skip).map((p) => <option key={p.fromTeamId} value={p.fromTeamId}>nach {p.name}</option>)}
-                <option value="leave">Austritt</option>
-              </select>
-            </div>
-          );
-        })}
-        <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-          <button style={btn} onClick={() => run(async () => setPreview(await api<Result>(`/seasons/${from}/rollover/preview`, { method: "POST", body: body() })))}>Vorschau aktualisieren</button>
-          <button style={btn} onClick={() => confirm("Saisonwechsel jetzt ausführen? Das lässt sich nicht automatisch rückgängig machen.") &&
-            run(async () => setDone(await api<Result>(`/seasons/${from}/rollover`, { method: "POST", body: body() })))}>Saisonwechsel ausführen</button>
-        </div>
-      </>)}
+      {preview && (
+        <Section title="Spieler (Aufrücken und Austritte)">
+          <p className={s.lead}>Gültig ab {when(preview.effectiveAt)}. Frei werden {preview.freed.rsvps} Zusagen, {preview.freed.helpers} Dienste und {preview.freed.rides} Mitfahrten nach diesem Zeitpunkt. {preview.closedRequests} offene Wechselanträge werden erledigt.</p>
+          <ul className={s.list}>
+            {preview.players.map((x) => {
+              const key = `${x.playerId}|${x.fromTeamId}`;
+              return (
+                <li key={key} className={s.item}>
+                  <div className={s.itemMain}><span className={s.itemTitle}>{x.firstName} {x.lastName}</span><span className={s.sub}>{x.fromName}</span></div>
+                  <select aria-label={`Ziel für ${x.firstName}`} value={moves[key] ?? ""} onChange={(e) => { setMoves((m) => { const n = { ...m }; if (e.target.value) n[key] = e.target.value; else delete n[key]; return n; }); }}>
+                    <option value="">Standard: {x.toName ?? "Austritt"}</option>
+                    {plans.filter((p) => !p.skip).map((p) => <option key={p.fromTeamId} value={p.fromTeamId}>nach {p.name}</option>)}
+                    <option value="leave">Austritt</option>
+                  </select>
+                </li>
+              );
+            })}
+          </ul>
+          <div className={s.gapTop}>
+            <Actions>
+              <Button onPress={previewNow}>Vorschau aktualisieren</Button>
+              <Button variant="dangerSolid" onPress={execute}>Saisonwechsel ausführen</Button>
+            </Actions>
+          </div>
+        </Section>
+      )}
     </Shell>
   );
 }
