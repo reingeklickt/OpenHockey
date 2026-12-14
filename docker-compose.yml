@@ -21,7 +21,7 @@ services:
       retries: 10
 
   migrate:
-    build: { context: ., dockerfile: docker/api.Dockerfile }
+    build: { context: ., dockerfile: docker/api.Dockerfile, args: { GIT_COMMIT: "${GIT_COMMIT:-}" } }
     command: ["pnpm", "--filter", "@openhockey/db", "migrate"]
     environment:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
@@ -32,7 +32,7 @@ services:
     logging: *logging
 
   api:
-    build: { context: ., dockerfile: docker/api.Dockerfile }
+    build: { context: ., dockerfile: docker/api.Dockerfile, args: { GIT_COMMIT: "${GIT_COMMIT:-}" } }
     environment:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
       APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 16 Zeichen)}

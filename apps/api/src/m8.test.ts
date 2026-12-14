@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
-import { APP_VERSION, HealthController } from "./app.controller";
+import { APP_COMMIT, APP_VERSION, gitCommit, HealthController } from "./app.controller";
 import { CliError, createClub, main, resendAdminInvite } from "./club-create";
 import { loadConfig } from "./config";
 import { setupApp } from "./setup";
@@ -210,7 +210,14 @@ describe("M8 Health und Instanz", () => {
 
   it("/instance ohne Anmeldung: eingestellte Links, sonst null", async () => {
     const res = await request(app.getHttpServer()).get("/instance").expect(200);
-    expect(res.body).toEqual({ imprintUrl: "https://verein.example/impressum", privacyUrl: null, version: APP_VERSION });
+    expect(res.body).toEqual({ imprintUrl: "https://verein.example/impressum", privacyUrl: null, version: APP_VERSION, commit: APP_COMMIT });
+  });
+
+  it("Commit: GIT_COMMIT wird auf 7 Zeichen gekürzt, Unsinn ergibt null", () => {
+    expect(gitCommit("1A9DD92abcdef0123")).toBe("1a9dd92");
+    expect(gitCommit("kein-hash; rm -rf")).toBeNull();
+    expect(gitCommit("abc")).toBeNull();
+    expect(APP_COMMIT === null || /^[0-9a-f]{7}$/.test(APP_COMMIT)).toBe(true);
   });
 
   it("IMPRINT_URL und PRIVACY_URL nur mit https", () => {

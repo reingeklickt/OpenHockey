@@ -1,4 +1,5 @@
 import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
@@ -15,6 +16,15 @@ import { CONFIG, DB } from "./tokens";
 export const APP_VERSION = (() => {
   try { return readFileSync(new URL("../../../VERSION", import.meta.url), "utf8").trim() || "unbekannt"; } catch { return "unbekannt"; }
 })();
+/** Git-Commit (Kurzhash) als Entwicklungshilfe: `GIT_COMMIT` (beim Docker-Build gesetzt), sonst `git rev-parse` im Repo, sonst `null`. */
+export function gitCommit(env: string | undefined = process.env.GIT_COMMIT): string | null {
+  const ok = (v: string | undefined) => (v && /^[0-9a-f]{7,40}$/i.test(v.trim()) ? v.trim().slice(0, 7).toLowerCase() : null);
+  if (env?.trim()) return ok(env);
+  try {
+    return ok(execFileSync("git", ["rev-parse", "--short=7", "HEAD"], { cwd: new URL(".", import.meta.url), stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).toString());
+  } catch { return null; }
+}
+export const APP_COMMIT = gitCommit();
 /** Zeitlimit der Datenbankprüfung in `/health`. */
 export const HEALTH_DB_TIMEOUT_MS = 2000;
 
@@ -40,10 +50,10 @@ export class HealthController {
     return { status: "error", checks: { db, worker } };
   }
 
-  /** Links für die Fußzeile (auch auf Anmeldung und Einladung, daher ohne Anmeldung). `null`: nicht eingestellt. */
+  /** Links und Version für die Fußzeile (auch auf Anmeldung und Einladung, daher ohne Anmeldung). `null`: nicht eingestellt. */
   @Get("instance")
   instance() {
-    return { imprintUrl: this.cfg.IMPRINT_URL ?? null, privacyUrl: this.cfg.PRIVACY_URL ?? null, version: APP_VERSION };
+    return { imprintUrl: this.cfg.IMPRINT_URL ?? null, privacyUrl: this.cfg.PRIVACY_URL ?? null, version: APP_VERSION, commit: APP_COMMIT };
   }
 
   private async dbOk(): Promise<boolean> {

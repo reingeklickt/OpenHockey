@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { login, users } from "../helpers";
 
@@ -16,4 +17,11 @@ test.describe("Fußzeile Impressum und Datenschutz", () => {
     await expect(page.getByRole("link", { name: "Impressum" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Datenschutz", exact: true })).toBeVisible();
   });
+});
+
+// Entwicklungshilfe: die laufende Version (Datei VERSION, dazu der Commit, wenn bekannt) steht auf der Startseite.
+test("Startseite zeigt die Version", async ({ page }) => {
+  const version = readFileSync(new URL("../../../VERSION", import.meta.url), "utf8").trim();
+  await page.goto("/");
+  await expect(page.getByTestId("app-version")).toHaveText(new RegExp(`^OpenHockey v${version.replace(/\./g, "\\.")}( \\([0-9a-f]{7}\\))?$`));
 });

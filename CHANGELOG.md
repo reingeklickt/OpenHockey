@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+### Neu
+- Die Fußzeile jeder Seite zeigt die laufende Version und, wenn bekannt, den Commit-Kurzhash (z. B. `OpenHockey v0.2.0 (1a9dd92)`). Quelle ist die Datei `VERSION`; das OpenAPI-Dokument nutzt jetzt dieselbe Version statt `0.0.0`.
+
 ## [0.2.0] - 2026-12-13
 
 Zweite Alpha-Version: alles, was ein erster echter Verein für den Pilotbetrieb braucht (M4 bis M8). Vereine können ihre Stammdaten selbst pflegen, bekommen Erinnerungen und ein Kalender-Abo, Jugendliche ab 14 eigene Konten, und die Instanz lässt sich sichern, aktualisieren und überwachen.
