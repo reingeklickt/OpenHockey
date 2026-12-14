@@ -150,7 +150,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="c
   background: var(--c-group);
   font-size: 16px;
 }
-input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; margin: 11px; flex: none; }
+input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; margin: 10px; flex: none; }
 ::placeholder { color: var(--c-muted); opacity: 1; }
 
 button { cursor: pointer; transition: transform 120ms var(--ease-out), filter 120ms var(--ease-out), background-color 120ms var(--ease-out); }
