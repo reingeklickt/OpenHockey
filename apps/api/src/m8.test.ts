@@ -139,6 +139,39 @@ describe("M8 club:create", () => {
     await expect(resendAdminInvite(db, { adminEmail: "prod@hc.example", clubId: "kein-uuid" })).rejects.toThrow(CliError);
   });
 
+  // QA 14.12. ISSUE-003: Ein Tippfehler in der E-Mail legte beim Neu-Schicken still einen zweiten Admin "Admin" an.
+  it("--resend: unbekannte E-Mail ohne --admin-name legt nichts an, mit --admin-name einen neuen Admin", async () => {
+    const [club] = await clubsNamed("HC Produktion");
+    await expect(resendAdminInvite(db, { adminEmail: "tippfehler@hc.example", clubId: club!.id })).rejects.toThrow(/--admin-name/);
+    expect(await userByEmail("tippfehler@hc.example")).toBeUndefined();
+    const lines: string[] = [];
+    expect(await main(["--resend", "--club-id", club!.id, "--admin-email", "neu@hc.example", "--admin-name", "Nina Neu"], { DATABASE_URL: URL, SMTP_URL: "smtp://m:25" }, (l) => lines.push(l))).toBe(0);
+    expect(lines.join("\n")).toMatch(/neuer Admin/i);
+    expect((await userByEmail("neu@hc.example"))?.name).toBe("Nina Neu");
+  });
+
+  // QA 14.12. ISSUE-002: Nach --resend gab es zwei gültige Links. Wer das Passwort mit dem neuen setzte, konnte es mit dem
+  // alten (bis 7 Tage) still wieder ändern. Ein gesetztes Passwort macht alle übrigen Links ungültig und meldet andere Sitzungen ab.
+  it("Passwort setzen macht ältere Einladungs-Links ungültig und meldet andere Sitzungen ab", async () => {
+    const r = await createClub(db, { name: "HC Zwei Links", adminEmail: "zwei-links@hc.example", adminName: "Zora Zwei" });
+    await resendAdminInvite(db, { adminEmail: "zwei-links@hc.example", clubId: r.clubId });
+    outbox.length = 0;
+    await worker.runOnce();
+    const tokens = outbox.filter((m) => m.to === "zwei-links@hc.example").map((m) => /reset-password\/([^?\s]+)/.exec(m.text)![1]!);
+    expect(tokens).toHaveLength(2);
+    const agent = request.agent(app.getHttpServer());
+    await send(agent, "post", "/api/auth/reset-password", { token: tokens[1], newPassword: "erstes-passwort-123" }).expect(200);
+    await send(agent, "post", "/api/auth/reset-password", { token: tokens[0], newPassword: "zweites-passwort-123" }).expect(400);
+    const session = await login("zwei-links@hc.example", "erstes-passwort-123");
+    await session.get("/me").expect(200);
+    await send(agent, "post", "/api/auth/request-password-reset", { email: "zwei-links@hc.example", redirectTo: `${ORIGIN}/reset` }).expect(200);
+    const resetMail = outbox.filter((m) => m.to === "zwei-links@hc.example").at(-1)!;
+    const resetToken = /reset-password\/([^?\s]+)/.exec(resetMail.text)![1]!;
+    expect(tokens).not.toContain(resetToken);
+    await send(agent, "post", "/api/auth/reset-password", { token: resetToken, newPassword: "drittes-passwort-123" }).expect(200);
+    await session.get("/me").expect(401);
+  });
+
   it("der neue Admin kann sich nach dem Passwort anmelden und verwaltet nur seinen Verein", async () => {
     const [club] = await clubsNamed("HC Produktion");
     const agent = await login("prod@hc.example");
