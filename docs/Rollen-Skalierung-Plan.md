@@ -30,9 +30,9 @@ Frage von Nico: „Ist das geplante eine skalierbare Benutzer- und Rollenverwalt
 | ID | Frage | Optionen | Empfehlung |
 |---|---|---|---|
 | D1 | Wo liegt der Rollenkatalog? | **A** im Code (feste Rollen, Katalog als Tabelle in `permissions.ts`, neue Rollen per Release) · **B** in der Datenbank, Vereine stellen eigene Rollen aus festen Rechten zusammen | **A, entschieden (Nico, 14.12. 15:21 UTC)**: gleiche Wirkung für Skalierung, kein Risiko, dass ein Verein sich versehentlich Gesundheitsdaten freigibt, kein Migrationsballast. B lässt sich später auf A aufsetzen (Katalog wird Startwert der Tabelle). |
-| D2 | Welche neuen Rollen gleich mit? | **A** keine, erst Fundament · **B** „Vorstand (nur lesen)“ · **C** B plus „Betreuer je Team“ (Termine sehen, Dienste verwalten, keine Kaderdaten) | **A**: Es gibt noch keinen echten Verein, der sie braucht. Mit dem Katalog ist jede Rolle danach ein kleiner PR. |
+| D2 | Welche neuen Rollen gleich mit? | **A** keine, erst Fundament · **B** „Vorstand (nur lesen)“ · **C** B plus „Betreuer je Team“ (Termine sehen, Dienste verwalten, keine Kaderdaten) | **A, entschieden (Nico, 14.12. 15:21 UTC)**: Es gibt noch keinen echten Verein, der sie braucht. Mit dem Katalog ist jede Rolle danach ein kleiner PR. |
 
-Bis zur Antwort plane und baue ich mit den Empfehlungen; beide lassen sich ohne Rückbau ändern.
+Beide Entscheidungen sind gefallen (jeweils A).
 
 ## Architektur
 
@@ -138,6 +138,6 @@ Lane 1: A → D. Lane 2: B → C. Beide parallel möglich, keine gemeinsamen Dat
 - Tests: Testliste oben, 0 Lücken.
 - Performance: 1 Befund (Verwaltungsliste ohne Seiten), gelöst über Cursor.
 - Fehlerfälle: 0 kritische Lücken.
-- Entscheidungen: D1 = A (Nico, 14.12.). D2 offen (Empfehlung A).
+- Entscheidungen: D1 = A, D2 = A (Nico, 14.12.). Keine offenen Entscheidungen.
 - Outside Voice: in dieser Umgebung nicht verfügbar.
 - Parallelisierung: 2 Spuren.
