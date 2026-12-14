@@ -21,11 +21,13 @@
 .list { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
 @media (max-width: 899px) { .list { border-radius: var(--radius-phone-section); } }
 .row { position: relative; display: flex; align-items: center; gap: var(--space-md); min-height: 48px; padding: var(--space-md) var(--space-lg); }
+/* Schmale Handys (320 px): Wert/Pille rutscht unter den Text, statt ihn auf wenige Zeichen zu quetschen (QA M9 D, ISSUE-001). */
+.row { flex-wrap: wrap; row-gap: var(--space-xs); }
 /* Trennlinie ab Textbeginn, nicht volle Breite */
 .row + .row::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
-.rowMain { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rowMain { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
 .rowSub { display: block; font-size: 14px; line-height: 1.45; color: var(--c-muted); }
-.rowValue { color: var(--c-muted); text-align: right; }
+.rowValue { color: var(--c-muted); text-align: right; margin-left: auto; }
 .rowLink { color: inherit; text-decoration: none; }
 .rowLink:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
 .chevron { color: var(--c-muted); flex: none; }
