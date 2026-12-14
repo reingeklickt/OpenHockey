@@ -14,7 +14,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "rsvp:answer": true, "rsvp:view_names": true, "helper:view": true, "helper:signup": true, "helper:manage": true,
   "carpool:offer": true, "carpool:join": true, "carpool:view_riders": true, "user:invite": true,
   "player:view": true, "availability:view": true, "availability:create": true,
-  "transfer:request": true, "transfer:decide": true, "season:manage": true, "team:manage": true,
+  "transfer:request": true, "transfer:decide": true, "transfer:view": true, "season:manage": true, "team:manage": true,
   "player:manage": true, "squad:manage": true, "privacy:export": true, "privacy:request": true, "privacy:erase": true,
   "consent:answer": true, "calendar:subscribe": true, "parent_access:decide": true, "role:manage": true,
 };

@@ -29,6 +29,8 @@ export type Action =
   | "availability:create"
   | "transfer:request"
   | "transfer:decide"
+  /** Teamwechsel-Anträge in ein Team sehen (Trainerstab des Zielteams, Admin, Kaderverantwortliche). */
+  | "transfer:view"
   /** M4 Stammdaten: Saisons, Teams und Trainerstab (nur Admin). */
   | "season:manage"
   | "team:manage"
@@ -143,6 +145,7 @@ const TEAM_STAFF: Action[] = [
   "helper:view", "helper:signup", "helper:manage",
   "carpool:offer", "carpool:join", "carpool:view_riders",
   "player:view", "availability:view", "availability:create",
+  "transfer:view",
 ];
 
 /**
@@ -169,7 +172,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
       "team:view", "event:view", "rsvp:view_names", "helper:view", "carpool:view_riders",
-      "player:view", "availability:view",
+      "player:view", "availability:view", "transfer:view",
     ]),
   },
   head_coach: {
@@ -276,6 +279,7 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "event:view": "with-team",
   "rsvp:view_names": "with-team",
   "carpool:view_riders": "with-team",
+  "transfer:view": "with-team",
   "helper:view": "event",
   "helper:signup": "event",
   "helper:manage": "event",

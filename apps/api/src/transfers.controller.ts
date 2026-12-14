@@ -105,7 +105,7 @@ export class TransfersController {
       .innerJoin(sql`teams ft`, sql`ft.id = ${s.transferRequests.fromTeamId}`)
       .innerJoin(sql`teams tt`, sql`tt.id = ${s.transferRequests.toTeamId}`)
       .where(eq(s.players.clubId, a.clubId)).orderBy(sql`${s.transferRequests.createdAt} desc`).limit(100);
-    const visible = decider ? rows : rows.filter((x) => x.r.requestedBy === a.userId || canRequest(x.r.fromTeamId) || a.staff.some((st) => st.teamId === x.r.toTeamId));
+    const visible = decider ? rows : rows.filter((x) => x.r.requestedBy === a.userId || canRequest(x.r.fromTeamId) || can(a, "transfer:view", { type: "transfer", clubId: a.clubId, teamId: x.r.toTeamId }, now));
     return { canDecide: decider, requests: visible.map((x) => ({ ...x.r, playerName: `${x.firstName} ${x.lastName}`, fromTeamName: x.fromName, toTeamName: x.toName })) };
   }
 
