@@ -12,7 +12,7 @@ test.describe("Anmeldung", () => {
 
     await login(page, users.parent);
     await expect(page.getByRole("heading", { name: "Hallo Petra Elternteil" })).toBeVisible();
-    await expect(page.getByText("EC Dummy Eisbären")).toBeVisible();
+    await expect(page.getByRole("main").getByText("EC Dummy Eisbären")).toBeVisible(); // M9: Vereinsname steht auch in Seitenleiste/Werkzeugleiste
   });
 
   test("Abmelden schickt zurück zur Anmeldung", async ({ page }) => {

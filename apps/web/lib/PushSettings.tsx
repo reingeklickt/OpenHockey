@@ -56,8 +56,8 @@ export function NotificationSettings({ me }: { me: Me }) {
             </p>
           )}
           {devices.length > 0 && <p style={{ fontSize: 14, margin: "4px 0" }}>Geräte mit Push: {devices.map((d) => d.deviceLabel || "Gerät").join(", ")}</p>}
-          <p style={{ fontSize: 13, color: "#555", margin: "4px 0" }}>Push ist ein Zusatz. Die E-Mail bleibt der verlässliche Weg, deshalb bitte nicht ganz abschalten.</p>
-          {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+          <p style={{ fontSize: 13, color: "var(--c-muted)", margin: "4px 0" }}>Push ist ein Zusatz. Die E-Mail bleibt der verlässliche Weg, deshalb bitte nicht ganz abschalten.</p>
+          {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
         </div>
       )}
     </section>

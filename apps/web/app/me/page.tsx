@@ -33,10 +33,10 @@ export default function Home() {
         <p>{me.teams.filter((t) => t.canCreateEvents).map((t) => <a key={t.id} href={`/teams/${t.id}/new`} style={{ ...textLink, marginRight: 12 }}>+ Termin {t.name}</a>)}</p>
       )}
       {me && me.clubs.length === 0 ? <p role="status">Dein Konto gehört zu keinem Verein (mehr), darum siehst du keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.</p>
-        : error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+        : error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
       {me && me.clubs.length === 0 ? null : events === null ? (error ? null : <p>Lade ...</p>) : events.length === 0 ? <p>Keine kommenden Termine.</p> : events.map((ev) => (
         <section key={ev.id} style={{ ...card, opacity: ev.status === "cancelled" ? 0.6 : 1 }}>
-          <strong>{TYPE_DE[ev.type]} {ev.teamName}</strong>{ev.status === "cancelled" && <b style={{ color: "#a00" }}> · ABGESAGT</b>}
+          <strong>{TYPE_DE[ev.type]} {ev.teamName}</strong>{ev.status === "cancelled" && <b style={{ color: "var(--c-error)" }}> · ABGESAGT</b>}
           <div>{fmt(ev.startsAt, tz)} Uhr · {ev.location}</div>
           {ev.note && <div style={{ fontSize: 14 }}>{ev.note}</div>}
           {ev.status !== "cancelled" && ev.players.map((p) => (

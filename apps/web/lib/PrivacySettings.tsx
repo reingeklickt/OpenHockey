@@ -21,7 +21,7 @@ export function PrivacySettings({ me }: { me: Me }) {
   return (
     <section style={{ ...card, marginTop: 24 }} aria-label="Meine Daten">
       <h2 style={{ marginTop: 0, fontSize: 18 }}>Meine Daten</h2>
-      {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
       {info && <p role="status">{info}</p>}
 
       {consents?.text && consents.players.length > 0 && (

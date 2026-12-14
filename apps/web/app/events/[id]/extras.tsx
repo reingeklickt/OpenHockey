@@ -30,7 +30,7 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
   return (
     <section>
       <h2>Helferdienste</h2>
-      {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
       {data.tasks.length === 0 && <p>Noch keine Dienste angelegt.</p>}
       {kids.length > 1 && data.canSignup && (
         <label>Eintragen für <select value={kid} onChange={(e) => setKid(e.target.value)} style={{ minHeight: 44, fontSize: 16 }}>
@@ -95,7 +95,7 @@ export function Carpools({ eventId, kids, tz, canStaff, cancelled }: { eventId: 
   return (
     <section>
       <h2>Fahrgemeinschaften</h2>
-      {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
       {data.carpools.length === 0 && <p>Noch keine Fahrten angeboten.</p>}
       {kids.length > 1 && (
         <label>Mitfahren für <select value={kid} onChange={(e) => setKid(e.target.value)} style={{ minHeight: 44, fontSize: 16 }}>
@@ -148,7 +148,7 @@ export function AvailabilityControl({ playerId, until, onChange }: { playerId: s
   async function run(fn: () => Promise<unknown>) { setError(""); try { await fn(); setOpen(false); onChange(); } catch (e: any) { setError(e.message); } }
   return (
     <span style={{ marginLeft: 8 }}>
-      {until && <span style={{ color: "#a60" }}>nicht verfügbar bis ca. {until.split("-").reverse().join(".")} </span>}
+      {until && <span style={{ color: "var(--c-warning)" }}>nicht verfügbar bis ca. {until.split("-").reverse().join(".")} </span>}
       {until
         ? <button style={btn} onClick={() => run(() => api(`/players/${playerId}/availability`, { method: "DELETE" }))}>Wieder verfügbar</button>
         : !open && <button style={btn} onClick={() => setOpen(true)}>Ausfall melden</button>}
@@ -159,7 +159,7 @@ export function AvailabilityControl({ playerId, until, onChange }: { playerId: s
           <button style={btn} type="button" onClick={() => setOpen(false)}>Abbrechen</button>
         </form>
       )}
-      {error && <span role="alert" style={{ color: "#a00" }}> {error}</span>}
+      {error && <span role="alert" style={{ color: "var(--c-error)" }}> {error}</span>}
     </span>
   );
 }

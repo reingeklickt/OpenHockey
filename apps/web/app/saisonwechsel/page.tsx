@@ -67,7 +67,7 @@ export default function Saisonwechsel() {
   );
   return (
     <Shell title="Saisonwechsel">
-      {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
       <p>Übernimmt die Kader in die neue Saison. Alte Teams werden ab Saisonstart archiviert, Termine werden nicht kopiert. Eine neue Saison legt der Admin unter Stammdaten an.</p>
       <label>Von Saison <select style={field} value={from} onChange={(e) => setFrom(e.target.value)}>{seasons.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
       <label>In Saison <select style={field} value={to} onChange={(e) => { setTo(e.target.value); setPreview(null); }}>
@@ -97,7 +97,7 @@ export default function Saisonwechsel() {
         {preview.players.map((x) => {
           const key = `${x.playerId}|${x.fromTeamId}`;
           return (
-            <div key={key} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", borderBottom: "1px solid #eee", padding: "4px 0" }}>
+            <div key={key} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", borderBottom: "1px solid var(--c-separator)", padding: "4px 0" }}>
               <span style={{ minWidth: 180 }}>{x.firstName} {x.lastName} ({x.fromName})</span>
               <select style={{ ...field, width: "auto" }} aria-label={`Ziel für ${x.firstName}`} value={moves[key] ?? ""} onChange={(e) => { setMoves((m) => { const n = { ...m }; if (e.target.value) n[key] = e.target.value; else delete n[key]; return n; }); }}>
                 <option value="">Standard: {x.toName ?? "Austritt"}</option>

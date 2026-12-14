@@ -1,0 +1,57 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { X } from "lucide-react";
+import s from "./ui.module.css";
+
+interface ToastItem { id: number; message: string; undo?: () => Promise<unknown> | void }
+interface Ctx { show: (message: string, undo?: ToastItem["undo"]) => void }
+const ToastContext = createContext<Ctx>({ show: () => {} });
+const DURATION = 8000;
+
+/**
+ * Meldung mit Rückgängig (DESIGN.md): erscheint unten, verschwindet nach 8 s, bleibt stehen, solange Maus oder Fokus
+ * darauf liegen, wird über eine höfliche Live-Region angesagt (wie role="status"; die Region trägt die Rolle
+ * nicht selbst, damit eine leere Region nicht als zweite Statusmeldung der Seite zählt). Lebt in der Shell, damit sie einen Seitenwechsel übersteht.
+ * Schlägt Rückgängig fehl, kommt eine Fehlermeldung statt eines stillen Fehlers.
+ */
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const next = useRef(1);
+  const dismiss = useCallback((id: number) => setItems((l) => l.filter((t) => t.id !== id)), []);
+  const show = useCallback<Ctx["show"]>((message, undo) => {
+    const id = next.current++;
+    setItems((l) => [...l.slice(-2), { id, message, undo }]);
+  }, []);
+  return (
+    <ToastContext.Provider value={{ show }}>
+      {children}
+      <section className={s.toastRegion} aria-live="polite" aria-label="Meldungen">
+        {items.map((t) => <Toast key={t.id} item={t} onClose={() => dismiss(t.id)} onUndoFailed={() => show("Rückgängig hat nicht geklappt. Bitte Seite neu laden.")} />)}
+      </section>
+    </ToastContext.Provider>
+  );
+}
+
+function Toast({ item, onClose, onUndoFailed }: { item: ToastItem; onClose: () => void; onUndoFailed: () => void }) {
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused) return;
+    const t = setTimeout(onClose, DURATION);
+    return () => clearTimeout(t);
+  }, [paused, onClose]);
+  return (
+    <div className={s.toast} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <span className={s.toastText}>{item.message}</span>
+      {item.undo && (
+        <button type="button" className={s.toastAction} onClick={async () => {
+          onClose();
+          try { await item.undo!(); } catch { onUndoFailed(); }
+        }}>Rückgängig</button>
+      )}
+      <button type="button" className={s.toastClose} aria-label="Meldung schließen" onClick={onClose}><X size={18} aria-hidden /></button>
+    </div>
+  );
+}
+
+export const useToast = () => useContext(ToastContext);

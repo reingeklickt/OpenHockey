@@ -74,6 +74,10 @@ Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder O
 
 Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spieler „Spielerkonto einladen“ (nur Admin, mit der eigenen E-Mail des Spielers, nicht der der Eltern). Sie sagen dann selbst zu und tragen sich für Dienste und Fahrten ein. Bis zur Altersgrenze (Standard 16, in der Verwaltung zwischen 14 und 18 einstellbar) sagen auch die Eltern weiter zu. Ab dem Geburtstag sehen und antworten Eltern nur noch, wenn der Spieler es unter „Eltern-Zugriff“ auf seiner Startseite erlaubt. Zustimmen geht schon vorher. 30 Tage vor dem Stichtag bekommen die Eltern eines Spielers ohne eigenes Konto eine Mail, und die Stammdaten zeigen einen Filter dafür. „Konto trennen“ (z. B. falsche E-Mail) setzt die Zustimmungen zurück.
 
+### Oberfläche und Vereinsfarbe (M9)
+
+Gestaltung nach [DESIGN.md](DESIGN.md): Seitenleiste am Rechner, Menü und Tab-Leiste am Handy, heller und dunkler Modus nach Systemeinstellung. Admins setzen unter **Verwaltung** die Vereinsfarbe; die Lesbarkeit von Text und Schrift auf der Farbe wird automatisch sichergestellt. Bausteine liegen in `apps/web/lib/ui`, der Rahmen und die eine Navigationsliste in `apps/web/lib/shell`.
+
 ## Lokal ausprobieren mit Docker Compose
 
 ```bash

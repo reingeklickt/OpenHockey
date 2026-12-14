@@ -2,7 +2,7 @@ import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, P
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageLimitDate, ageLimitSchema, ageOn, can, parentAccessSchema, visiblePlayerIds } from "@openhockey/shared";
+import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, parentAccessSchema, visiblePlayerIds, type TintSet } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
@@ -67,12 +67,14 @@ export class MeController {
     const a = req.actor;
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders }).from(s.users).where(eq(s.users.id, req.user.id));
-    let club: { id: string; name: string; timezone: string } | null = null;
+    let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
     let teams: { id: string; name: string; canCreateEvents: boolean }[] = [];
     let all: { id: string; name: string }[] = [];
     if (a) {
-      const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
-      club = c ?? null;
+      const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
+        .from(s.clubs).leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.clubs.id)).where(eq(s.clubs.id, a.clubId));
+      // M9: Vereinsfarbe samt berechneter Text-Varianten; die Oberfläche setzt sie nur als CSS-Variablen.
+      club = c ? { id: c.id, name: c.name, timezone: c.timezone, tint: deriveTint(c.color) } : null;
       all = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(eq(s.teams.clubId, a.clubId));
       teams = all
         .filter((t) => can(a, "event:view", { type: "event", clubId: a.clubId, teamId: t.id }, now))
@@ -187,6 +189,30 @@ export class ClubRemindersController {
       const [cs] = await tx.update(s.clubSettings).set({ reminderRsvpHours: v.rsvpHours, reminderHelperHours: v.helperHours, reminderOpenHours: v.openHours })
         .where(eq(s.clubSettings.clubId, a.clubId)).returning();
       return { rsvpHours: cs!.reminderRsvpHours, helperHours: cs!.reminderHelperHours, openHours: cs!.reminderOpenHours, canEdit: true };
+    });
+  }
+
+  // ---------- M9: Vereinsfarbe ----------
+
+  @Get("club/appearance")
+  async appearance(@Req() req: any) {
+    const a = requireActor(req);
+    const [cs] = await this.db.select({ color: s.clubSettings.color }).from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
+    const color = cs?.color ?? null;
+    return { color, tint: deriveTint(color), canEdit: can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date()) };
+  }
+
+  /** `color: null` setzt auf die Standardfarbe zurück. Nur geprüfte Hexwerte, sonst 400. */
+  @Put("club/appearance")
+  async setAppearance(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    const { color } = parse(clubAppearanceSchema, body);
+    const value = color ? color.toUpperCase() : null;
+    return writeWithAudit(this.db, a, "club:settings", { op: "appearance", color: value }, async (tx) => {
+      await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
+      await tx.update(s.clubSettings).set({ color: value }).where(eq(s.clubSettings.clubId, a.clubId));
+      return { color: value, tint: deriveTint(value), canEdit: true };
     });
   }
 

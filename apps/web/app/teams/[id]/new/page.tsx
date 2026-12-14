@@ -43,7 +43,7 @@ export default function NewEvent() {
         <small id="note-hint">Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern.</small>
         <label>Wöchentlich wiederholen: Anzahl Termine insgesamt <input style={field} name="weekly" type="number" min={1} max={52} defaultValue={1} /></label>
         <button style={btn} type="submit">{pastOk ? "Trotzdem anlegen" : "Anlegen und Eltern benachrichtigen"}</button>
-        {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+        {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
       </form>
     </Shell>
   );

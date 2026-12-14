@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Neu
+- M9 Teil A, neues Fundament der Oberfläche nach `DESIGN.md`: eigene Schrift Atkinson Hyperlegible Next vom eigenen Server, Farben und Abstände als CSS-Variablen (hell und dunkel nach Systemeinstellung), Seitenleiste am Rechner mit Bereichen (Training, Tests, Gesundheit und Scouting als „bald“), am Handy Werkzeugleiste mit Menü und Tab-Leiste. Die Seiten selbst werden in den nächsten Teilen umgebaut, laufen aber schon im neuen Rahmen.
+- Vereinsfarbe: Admins wählen unter **Verwaltung** die Farbe ihres Vereins. Sie färbt Knöpfe, Links und die Auswahl in der Navigation. Schrift auf der Farbe und Text in der Farbe werden automatisch so angepasst, dass sie in hellem und dunklem Modus gut lesbar bleiben (mindestens 4,5:1). Speichern lässt sich rückgängig machen.
+- Meldung mit „Rückgängig“ als Baustein für alle Seiten.
+
 ## [0.2.1] - 2026-12-14
 
 Kleine Wartungsversion nach dem Test der Betriebs-Checkliste. Sie behebt drei Fehler im Betrieb, und jede Seite zeigt jetzt, welche Version läuft.

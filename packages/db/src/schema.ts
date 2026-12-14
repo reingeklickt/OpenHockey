@@ -93,6 +93,8 @@ export const clubSettings = pgTable("club_settings", {
   reminderOpenHours: integer("reminder_open_hours").notNull().default(72),
   /** Kalender-Abo (iCal) erlaubt (M6). Standard aus: der Verein schaltet es nach seiner Datenschutzprüfung ein. */
   calendarFeedsEnabled: boolean("calendar_feeds_enabled").notNull().default(false),
+  /** Vereinsfarbe (M9), `#RRGGBB`. NULL = Standardfarbe aus DESIGN.md. Nur geprüfte Hexwerte (clubAppearanceSchema). */
+  color: text("color"),
 });
 
 export const clubRoles = pgTable(

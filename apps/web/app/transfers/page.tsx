@@ -28,7 +28,7 @@ export default function Transfers() {
 
   return (
     <Shell title="Teamwechsel">
-      {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
       {info && <p role="status">{info}</p>}
       {opts && opts.fromTeams.length > 0 && (
         <form style={{ ...card, display: "grid", gap: 8 }} onSubmit={(e) => {

@@ -50,8 +50,8 @@ export default function EventPage() {
   const named = rs.players.some((p) => p.lastName !== undefined);
   return (
     <Shell title={`${TYPE_DE[ev.type]} ${ev.teamName}`}>
-      {error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
-      <p>{ev.status === "cancelled" && <b style={{ color: "#a00" }}>ABGESAGT · </b>}{fmt(ev.startsAt, tz)} Uhr · {ev.location}{ev.note && <><br />{ev.note}</>}</p>
+      {error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
+      <p>{ev.status === "cancelled" && <b style={{ color: "var(--c-error)" }}>ABGESAGT · </b>}{fmt(ev.startsAt, tz)} Uhr · {ev.location}{ev.note && <><br />{ev.note}</>}</p>
       {ev.canEdit && ev.status !== "cancelled" && !editing && (
         <p style={{ display: "flex", gap: 8 }}>
           <button style={btn} onClick={() => setEditing(true)}>Ändern</button>

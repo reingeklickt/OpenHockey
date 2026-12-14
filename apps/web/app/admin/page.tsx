@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarClubSetting } from "../../lib/CalendarFeed";
+import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
 import { btn, card, field, Shell } from "../../lib/ui";
 
@@ -73,7 +74,7 @@ export default function Admin() {
         ))}
       </>)}
       <h2>Personen</h2>
-      {users && users.failedNotifications > 0 && <p role="alert" style={{ color: "#a00" }}>In den letzten 7 Tagen {users.failedNotifications === 1 ? "konnte 1 Mail" : `konnten ${users.failedNotifications} Mails`} nicht zugestellt werden. Bitte den Mailserver (SMTP_URL) prüfen.</p>}
+      {users && users.failedNotifications > 0 && <p role="alert" style={{ color: "var(--c-error)" }}>In den letzten 7 Tagen {users.failedNotifications === 1 ? "konnte 1 Mail" : `konnten ${users.failedNotifications} Mails`} nicht zugestellt werden. Bitte den Mailserver (SMTP_URL) prüfen.</p>}
       {users?.users.map((u) => (
         <div key={u.id} style={card}>
           <strong>{u.name}</strong> · {u.email} · {u.status === "active" ? "aktiv" : "eingeladen"}
@@ -87,6 +88,7 @@ export default function Admin() {
       ))}
       <ReminderSettings />
       <AgeLimitSetting />
+      <ClubColorSetting />
       <CalendarClubSetting />
       <ConsentText />
     </Shell>
@@ -177,7 +179,7 @@ function AgeLimitSetting() {
         <label>Eltern handeln stellvertretend bis <select style={field} value={next} onChange={(e) => setNext(Number(e.target.value))} aria-label="Altersgrenze">
           {[14, 15, 16, 17, 18].map((n) => <option key={n} value={n}>{n} Jahre</option>)}
         </select></label>
-        {losing !== null && losing > 0 && <p role="alert" style={{ color: "#a00", margin: 0 }}>Bei {losing} {losing === 1 ? "Spieler" : "Spielern"} verlieren die Eltern sofort den Zugriff, weil noch keine Zustimmung vorliegt.</p>}
+        {losing !== null && losing > 0 && <p role="alert" style={{ color: "var(--c-error)", margin: 0 }}>Bei {losing} {losing === 1 ? "Spieler" : "Spielern"} verlieren die Eltern sofort den Zugriff, weil noch keine Zustimmung vorliegt.</p>}
         <button style={btn} type="submit" disabled={next === cur.limit}>Speichern</button>
       </form>
     </section>

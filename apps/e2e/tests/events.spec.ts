@@ -48,7 +48,7 @@ test.describe.serial("Termine und Zusagen", () => {
     await login(page, users.parent);
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
     await expect(page.getByText(/Ja 1 · Vielleicht 0 · Nein 0 · Offen 9/)).toBeVisible();
-    const items = page.getByRole("listitem");
+    const items = page.getByRole("main").getByRole("listitem"); // M9: ohne die Seitenleiste
     await expect(items).toHaveCount(1);
     await expect(items.first()).toHaveText(/^Anna: Zugesagt/); // nur Vorname, kein Nachname
     await expect(items.first()).not.toContainText("Muster");
@@ -62,7 +62,7 @@ test.describe.serial("Termine und Zusagen", () => {
   test("Elternteil eines anderen Kindes sieht Annas Zusage nicht", async ({ page }) => {
     await login(page, users.parent1); // Eltern von Ben
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
-    await expect(page.getByRole("listitem")).toHaveText([/^Ben: Offen/]);
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveText([/^Ben: Offen/]); // M9: ohne die Seitenleiste
   });
 
   test("Abbestellen: keine Mail mehr, die Einstellung bleibt gespeichert", async ({ page }) => {

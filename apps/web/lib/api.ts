@@ -72,7 +72,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
 
 export interface Me {
   user: { id: string; name: string; email: string; notifyEmail: boolean; notifyPush: boolean; notifyReminders: boolean };
-  club: { id: string; name: string; timezone: string } | null;
+  club: { id: string; name: string; timezone: string; tint?: { tint: string; onTint: string; tintText: string; tintTextDark: string } } | null;
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
   canTransfer: boolean;
@@ -99,6 +99,10 @@ export async function download(path: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Eine /me-Anfrage pro Seitenaufruf, damit Shell und Seite denselben Stand zur selben Zeit bekommen (M9). */
+let meRequest: Promise<Me> | null = null;
+const loadMe = () => (meRequest ??= api<Me>("/me").catch((e) => { meRequest = null; throw e; }));
+
 export function useMe() {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
@@ -109,7 +113,7 @@ export function useMe() {
     const wanted = params.get("club");
     if (wanted && /^[0-9a-f-]{36}$/i.test(wanted)) setClub(wanted);
     registerServiceWorker();
-    api<Me>("/me").then((m) => {
+    loadMe().then((m) => {
       if (wanted) {
         params.delete("club");
         const q = params.toString();

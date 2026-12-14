@@ -58,7 +58,7 @@ export default function Stammdaten() {
   if (me && !me.canManagePlayers) return <Shell title="Stammdaten"><p role="alert">Nur für Admins und Kaderverantwortliche.</p></Shell>;
   return (
     <Shell title="Stammdaten">
-      {!msgInCard && error && <p role="alert" style={{ color: "#a00" }}>{error}</p>}
+      {!msgInCard && error && <p role="alert" style={{ color: "var(--c-error)" }}>{error}</p>}
       {!msgInCard && info && <p role="status">{info}</p>}
 
       <h2>Saison</h2>
@@ -134,9 +134,9 @@ export default function Stammdaten() {
         <div key={p.id} style={card}>
           <b>{p.firstName} {p.lastName}</b> · {deDate(p.birthDate)} · {p.parentCount} {p.parentCount === 1 ? "Elternteil" : "Eltern"}
           {p.consent !== null && <span> · Einwilligung {p.consent ? "✓" : "✗"}</span>}
-          {p.erasureRequestedAt && <div style={{ color: "#a00", fontSize: 14 }}>Löschantrag vom {new Date(p.erasureRequestedAt).toLocaleDateString("de-DE")}{isAdmin ? ": prüfen und anonymisieren oder ablehnen und der Familie antworten" : " (entscheidet die Admin-Person)"}</div>}
-          {p.ageLimitSoon && <div style={{ color: "#a00", fontSize: 14 }}>Erreicht am {deDate(p.ageLimitDate)} die Altersgrenze. Danach können die Eltern nur noch mit Zustimmung von {p.firstName} zusagen. Bitte ein eigenes Konto einladen.</div>}
-          {p.ageLimitReached && <div style={{ color: "#a00", fontSize: 14 }}>Hat am {deDate(p.ageLimitDate)} die Altersgrenze erreicht. Ohne eigenes Konto kann niemand für {p.firstName} zusagen, auch die Eltern nicht. Bitte ein eigenes Konto einladen.</div>}
+          {p.erasureRequestedAt && <div style={{ color: "var(--c-error)", fontSize: 14 }}>Löschantrag vom {new Date(p.erasureRequestedAt).toLocaleDateString("de-DE")}{isAdmin ? ": prüfen und anonymisieren oder ablehnen und der Familie antworten" : " (entscheidet die Admin-Person)"}</div>}
+          {p.ageLimitSoon && <div style={{ color: "var(--c-error)", fontSize: 14 }}>Erreicht am {deDate(p.ageLimitDate)} die Altersgrenze. Danach können die Eltern nur noch mit Zustimmung von {p.firstName} zusagen. Bitte ein eigenes Konto einladen.</div>}
+          {p.ageLimitReached && <div style={{ color: "var(--c-error)", fontSize: 14 }}>Hat am {deDate(p.ageLimitDate)} die Altersgrenze erreicht. Ohne eigenes Konto kann niemand für {p.firstName} zusagen, auch die Eltern nicht. Bitte ein eigenes Konto einladen.</div>}
           {(p.account || p.canHaveAccount) && <div style={{ fontSize: 14 }}>Spielerkonto: {p.account ? `${ACCOUNT_DE[p.account.status]}${p.account.email ? ` (${p.account.email})` : ""}` : "keins"}</div>}
           <div style={{ fontSize: 14 }}>{p.memberships.length === 0 ? "ohne Team" : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.current ? "" : " (ab Saisonstart)"}`).join(", ")}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
@@ -170,7 +170,7 @@ export default function Stammdaten() {
               <button style={btn} type="submit">Spielerkonto einladen</button>
             </form>
           )}
-          {msgAt === p.id && error && <p role="alert" style={{ color: "#a00", margin: "6px 0 0" }}>{error}</p>}
+          {msgAt === p.id && error && <p role="alert" style={{ color: "var(--c-error)", margin: "6px 0 0" }}>{error}</p>}
           {msgAt === p.id && info && <p role="status" style={{ margin: "6px 0 0" }}>{info}</p>}
         </div>
       ))}
@@ -196,10 +196,10 @@ function CsvImport({ seasonId, onDone }: { seasonId: string; onDone: (msg: strin
         setCsv(text);
         run(async () => setPv(await api<Preview>("/players/import/preview", { method: "POST", body: { seasonId, csv: text } })));
       }} />
-      {err && <p role="alert" style={{ color: "#a00" }}>{err}</p>}
+      {err && <p role="alert" style={{ color: "var(--c-error)" }}>{err}</p>}
       {pv && (<>
         <p>{pv.counts.new} neu, {pv.counts.exists} schon vorhanden (werden übersprungen), {pv.counts.invites} Einladungen an Eltern.</p>
-        {pv.errors.length > 0 && <ul style={{ color: "#a00" }}>{pv.errors.slice(0, 30).map((x, i) => <li key={i}>Zeile {x.line}: {x.message}</li>)}</ul>}
+        {pv.errors.length > 0 && <ul style={{ color: "var(--c-error)" }}>{pv.errors.slice(0, 30).map((x, i) => <li key={i}>Zeile {x.line}: {x.message}</li>)}</ul>}
         {pv.ok && pv.counts.new > 0 && <button style={btn} onClick={() => run(async () => {
           const r = await api<{ created: number; invited: number }>("/players/import", { method: "POST", body: { seasonId, csv, hash: pv.hash } });
           setPv(null); setCsv("");
