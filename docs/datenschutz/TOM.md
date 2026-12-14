@@ -9,6 +9,7 @@
 - Passwörter mindestens 10 Zeichen, gespeichert nur als Hash (Better Auth, scrypt).
 - Begrenzung der Anmeldeversuche je IP (20 pro Minute), „Passwort vergessen“ 3 pro 5 Minuten, Passwortabfrage beim Konto löschen 5 pro 15 Minuten je Konto (`auth.ts`, `app.module.ts`).
 - Sitzungen laufen nach 14 Tagen ab; Cookies nur über HTTPS in Produktion (`WEB_URL` muss `https://` sein, `config.ts`).
+- Ein neu gesetztes Passwort meldet alle Sitzungen des Kontos ab und macht übrige Links zum Passwort-Setzen (Einladung für ein neues Konto, „Passwort vergessen“) ungültig (`auth.ts`, `revokeSessionsOnPasswordReset`, `onPasswordReset`).
 - Einladungs- und Passwort-Links sind zufällig, nur als Hash gespeichert und zeitlich begrenzt (`secret-token.ts`, `admin.controller.ts`).
 
 **Berechtigungen und Trennung**

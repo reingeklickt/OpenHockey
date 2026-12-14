@@ -89,11 +89,11 @@ Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. N
 
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 
-Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.2.1 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst). Bei `pnpm dev` hängt `-dirty` an, wenn es ungesicherte Änderungen gibt; der Hash wird beim Start der API ermittelt und ist nach einem Commit ohne Neustart noch der alte.
+Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.2.1 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst). Bei `pnpm dev` hängt `-dirty` an, wenn es ungesicherte Änderungen gibt; der Hash wird beim Start der API ermittelt und ist nach einem Commit ohne Neustart noch der alte.
 
 ## Betrieb mit Docker Compose
 
-Für einen echten Verein: **[docs/Betrieb.md](docs/Betrieb.md)** (Installation mit TLS-Proxy, ersten Verein mit `club:create` anlegen, Sicherung und Wiederherstellung, Update, Überwachung, Checkliste). Kurz: wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver. Der Seed läuft nie automatisch und ist in Produktion gesperrt; einen echten Verein legt `docker compose run --rm api pnpm club:create …` an. Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu, die Vorlagen liegen in [docs/datenschutz/](docs/datenschutz/README.md).
+Für einen echten Verein: **[docs/Betrieb.md](docs/Betrieb.md)** (Installation mit TLS-Proxy, ersten Verein mit `club:create` anlegen, Sicherung und Wiederherstellung, Update, Überwachung, Checkliste). Kurz: wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver; mit dem Proxy auf demselben Server `WEB_PORT=127.0.0.1:3000`. Der Seed läuft nie automatisch und ist in Produktion gesperrt; einen echten Verein legt `docker compose run --rm api pnpm club:create …` an. Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu, die Vorlagen liegen in [docs/datenschutz/](docs/datenschutz/README.md).
 
 ### Push-Meldungen und App installieren (optional, M3)
 
