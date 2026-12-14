@@ -17,6 +17,7 @@
 - Mandantentrennung: jede Abfrage ist auf den Verein der angemeldeten Person beschränkt; Tests prüfen den Zugriff auf fremde Vereine (`api.test.ts`).
 - Eltern sehen nur eigene Kinder, ab der Altersgrenze nur mit Zustimmung des Spielers (`m7.test.ts`).
 - Rechte enden sofort: Admins entziehen Vereinsrollen, trennen Eltern von Kindern oder entfernen Personen aus dem Verein; der Rechte-Kontext wird bei jeder Anfrage neu geladen. Kein Verein bleibt ohne Admin (Sperre in der Datenbank-Transaktion). Direkt vergeben lassen sich Rollen nur an Personen, die schon zum Verein gehören (`admin.controller.ts`, `club-leave.ts`, `rollen.test.ts`).
+- Rechte nachvollziehbar: Was jede Rolle darf, steht in einem Katalog (`ROLE_PERMISSIONS`), aus dem auch die Rechte-Übersicht für Admins entsteht. Eine Rechte-Matrix im Test (`rechte-matrix.txt`) macht jede Änderung an Rechten im Review sichtbar. Massenaktionen in der Verwaltung laufen in einer Transaktion mit denselben Regeln wie Einzelaktionen und stehen im Audit-Log nur mit IDs, ohne Namen.
 
 **Nachvollziehbarkeit**
 - Jede schreibende Aktion steht mit Konto, Zeit und Gegenstand im Audit-Log, in derselben Transaktion wie die Änderung (`packages/db/src/write.ts`).

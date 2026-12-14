@@ -78,6 +78,8 @@ Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spi
 
 Admins ändern unter **Verwaltung** bei jeder Person mit „Rollen ändern“ die Vereinsrollen (Admin, Kaderverantwortlich), trennen ein Elternteil von einem Kind oder entfernen die Person aus dem Verein, etwa nach dem Austritt. Rollen gibt es direkt nur für Personen, die schon zum Verein gehören; alle anderen kommen per Einladung, die sie selbst bestätigen. Beim Entfernen enden Rollen, Trainerstab, Kinder und Spielerkonto in diesem Verein, künftige Dienste und Fahrten werden frei, das Konto selbst bleibt für andere Vereine bestehen. Ein Verein behält immer mindestens eine Admin-Person. Den Trainerstab eines Teams pflegen Admins unter **Stammdaten**.
 
+Was jede Rolle darf, steht an einer Stelle im Code (Rollenkatalog `ROLE_PERMISSIONS` in `packages/shared/src/permissions.ts`); Admins rufen daraus die Rechte-Übersicht ab (`GET /admin/permissions`). Für große Vereine kann die Personenliste gesucht, gefiltert und seitenweise geladen werden, Massenaktionen gelten für bis zu 200 Personen auf einmal (`GET /admin/users?q=&teamId=&role=&status=&cursor=&limit=`, `GET /admin/users/summary`, `POST /admin/users/bulk`). Die Oberfläche dazu kommt mit dem Umbau der Verwaltungsseiten.
+
 ## Lokal ausprobieren mit Docker Compose
 
 ```bash
