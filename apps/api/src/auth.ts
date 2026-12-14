@@ -1,3 +1,4 @@
+import { and, eq, like } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { schema as s, type Db } from "@openhockey/db";
@@ -30,6 +31,12 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
       disableSignUp: true, // Konten legt ein Admin an (M1), keine offene Registrierung
       minPasswordLength: 10,
       resetPasswordTokenExpiresIn: RESET_TOKEN_EXPIRES_S,
+      // QA 14.12.: Ein gesetztes Passwort meldet alle Sitzungen ab und macht übrige Links (ältere Einladung, "Passwort vergessen")
+      // ungültig. Better Auth löscht nur den benutzten Link; mit einem älteren ließ sich das Passwort sonst still wieder ändern.
+      revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }) => {
+        await db.delete(s.verifications).where(and(like(s.verifications.identifier, "reset-password:%"), eq(s.verifications.value, user.id)));
+      },
       sendResetPassword: async ({ user, url }) => {
         await sendMail({
           to: user.email,
