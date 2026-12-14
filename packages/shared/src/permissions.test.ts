@@ -191,6 +191,9 @@ describe("Helferdienste und Fahrgemeinschaften (M2)", () => {
     expect(can(f.parentTwoKids, "helper:manage", ev(f.U11), f.NOW)).toBe(false);
     expect(can(f.squad, "helper:view", ev(f.U11), f.NOW)).toBe(true);
     expect(can(f.squad, "helper:signup", ev(f.U11), f.NOW)).toBe(false);
+    // Als Elternteil trägt sich eine Kaderverantwortliche für Dienste im Team ihres Kindes ein (wie bei Fahrten).
+    expect(can(f.squadParentU11, "helper:signup", ev(f.U11), f.NOW)).toBe(true);
+    expect(can(f.squadParentU11, "helper:signup", ev(f.U13), f.NOW)).toBe(false);
   });
   it("fremder Verein: alles verboten", () => {
     for (const a of ["helper:view", "helper:signup", "helper:manage", "carpool:offer", "carpool:view_riders"] as Action[]) {

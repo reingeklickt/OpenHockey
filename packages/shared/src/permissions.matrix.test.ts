@@ -5,7 +5,7 @@
  * mit `vitest -u` übernehmen und im PR begründen.
  */
 import { describe, expect, it } from "vitest";
-import { can, type Action, type ActorContext, type Resource } from "./permissions";
+import { can, ROLE_PERMISSIONS, WRITE_ACTIONS, type Action, type ActorContext, type Resource } from "./permissions";
 import * as f from "./fixtures";
 
 /** Alle Aktionen. Als Record, damit der Typprüfer meldet, wenn eine neue Aktion fehlt. */
@@ -102,5 +102,31 @@ describe("Rechte-Matrix", () => {
 
   it("bleibt unverändert", async () => {
     await expect(matrix()).toMatchFileSnapshot("./__snapshots__/rechte-matrix.txt");
+  });
+});
+
+describe("Rollenkatalog", () => {
+  it("Team-Rollen haben nur Aktionen, die ein Team betreffen", () => {
+    const clubOnly: Action[] = ["club:settings", "user:invite", "role:manage", "season:manage", "team:manage", "player:manage", "squad:manage", "transfer:decide", "privacy:erase", "privacy:export"];
+    for (const [role, def] of Object.entries(ROLE_PERMISSIONS)) {
+      if (def.scope !== "team") continue;
+      for (const a of clubOnly) expect(def.actions.has(a), `${role} hat ${a}`).toBe(false);
+    }
+  });
+
+  it("jede schreibende Aktion gehört zu einer Rolle oder einer Sonderregel für Spieler/Eltern", () => {
+    const special = new Set<Action>(["privacy:request", "consent:answer", "calendar:subscribe", "parent_access:decide", "rsvp:answer", "helper:signup", "carpool:offer", "carpool:join", "availability:create", "privacy:export"]);
+    for (const a of WRITE_ACTIONS) {
+      const byRole = Object.values(ROLE_PERMISSIONS).some((d) => d.actions.has(a));
+      expect(byRole || special.has(a), a).toBe(true);
+    }
+  });
+
+  it("die Altlast club_role.team_manager gibt keine Rechte", () => {
+    const legacy: ActorContext = { ...f.nobody, clubRoles: ["team_manager"] };
+    for (const a of ACTIONS) for (const r of Object.values(RESOURCES)) {
+      if (a === "calendar:subscribe") continue;
+      expect(can(legacy, a, r, f.NOW), `${a}`).toBe(false);
+    }
   });
 });
