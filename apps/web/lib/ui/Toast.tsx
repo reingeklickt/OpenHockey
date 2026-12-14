@@ -34,11 +34,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function Toast({ item, onClose, onUndoFailed }: { item: ToastItem; onClose: () => void; onUndoFailed: () => void }) {
   const [paused, setPaused] = useState(false);
+  // Neue Meldungen dürfen die Zeit der älteren nicht neu starten: onClose ist bei jedem Rendern neu, darum über eine Ref.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (paused) return;
-    const t = setTimeout(onClose, DURATION);
+    const t = setTimeout(() => close.current(), DURATION);
     return () => clearTimeout(t);
-  }, [paused, onClose]);
+  }, [paused]);
   return (
     <div className={s.toast} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
