@@ -1,6 +1,4 @@
 import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -12,19 +10,8 @@ import { parse, requireActor, uuidPipe } from "./http";
 import { NotificationWorker } from "./notifications";
 import { CONFIG, DB } from "./tokens";
 
-/** Version aus der Datei `VERSION` im Wurzelverzeichnis (pflegt der Release-Ablauf), einmal beim Start gelesen. */
-export const APP_VERSION = (() => {
-  try { return readFileSync(new URL("../../../VERSION", import.meta.url), "utf8").trim() || "unbekannt"; } catch { return "unbekannt"; }
-})();
-/** Git-Commit (Kurzhash) als Entwicklungshilfe: `GIT_COMMIT` (beim Docker-Build gesetzt), sonst `git rev-parse` im Repo, sonst `null`. */
-export function gitCommit(env: string | undefined = process.env.GIT_COMMIT): string | null {
-  const ok = (v: string | undefined) => (v && /^[0-9a-f]{7,40}$/i.test(v.trim()) ? v.trim().slice(0, 7).toLowerCase() : null);
-  if (env?.trim()) return ok(env);
-  try {
-    return ok(execFileSync("git", ["rev-parse", "--short=7", "HEAD"], { cwd: new URL(".", import.meta.url), stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).toString());
-  } catch { return null; }
-}
-export const APP_COMMIT = gitCommit();
+export { APP_COMMIT, APP_VERSION, gitCommit } from "./version";
+import { APP_COMMIT, APP_VERSION } from "./version";
 /** Zeitlimit der Datenbankprüfung in `/health`. */
 export const HEALTH_DB_TIMEOUT_MS = 2000;
 

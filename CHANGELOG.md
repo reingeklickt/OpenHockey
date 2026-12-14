@@ -6,6 +6,7 @@ Kleine Wartungsversion nach dem Test der Betriebs-Checkliste. Sie behebt drei Fe
 
 ### Neu
 - Die Fußzeile jeder Seite zeigt die laufende Version und, wenn bekannt, den Commit-Kurzhash (z. B. `OpenHockey v0.2.1 (1a9dd92)`), auch ohne Anmeldung. Quelle ist die Datei `VERSION`, der Commit kommt aus `GIT_COMMIT` (beim Docker-Build, `scripts/update.sh` setzt ihn selbst) oder aus `git`. Das OpenAPI-Dokument nutzt jetzt dieselbe Version statt `0.0.0`.
+- Bei `pnpm dev` hängt am Commit `-dirty`, wenn es ungesicherte Änderungen gibt. Die Rollback-Befehle in `scripts/update.sh` und `docs/Betrieb.md` geben den Commit mit, damit die Fußzeile auch nach dem Zurückgehen den richtigen Stand zeigt.
 
 ### Behoben
 - Web-Port: Die Web-App lässt sich über `WEB_PORT` (z. B. `WEB_PORT=127.0.0.1:3000` hinter Caddy) an eine Adresse binden. Der frühere Tipp in `docs/Betrieb.md` mit `ports` in einer `docker-compose.override.yml` band Port 3000 doppelt, die Web-App startete dann nicht.

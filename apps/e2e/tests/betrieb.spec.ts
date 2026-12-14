@@ -23,5 +23,5 @@ test.describe("Fußzeile Impressum und Datenschutz", () => {
 test("Startseite zeigt die Version", async ({ page }) => {
   const version = readFileSync(new URL("../../../VERSION", import.meta.url), "utf8").trim();
   await page.goto("/");
-  await expect(page.getByTestId("app-version")).toHaveText(new RegExp(`^OpenHockey v${version.replace(/\./g, "\\.")}( \\([0-9a-f]{7}\\))?$`));
+  await expect(page.getByTestId("app-version")).toHaveText(new RegExp(`^OpenHockey v${version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( \\([0-9a-f]{7}(-dirty)?\\))?$`));
 });
