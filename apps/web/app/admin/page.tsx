@@ -2,20 +2,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
 import { api, useMe } from "../../lib/api";
-import { Actions, Button, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
+import { Actions, Button, Field, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
-import { PersonActions } from "./PersonActions";
-
-interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null }
-interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
+import { PermissionOverview } from "./PermissionOverview";
+import { PersonList, type ListMeta } from "./PersonList";
 interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string }[] }
 
-const ROLE_DE: Record<string, string> = { admin: "Admin", squad_manager: "Kaderverantwortlich", head_coach: "Cheftrainer", assistant_coach: "Co-Trainer", team_manager: "Teamverantwortlich" };
 
 /** Verwaltung: Personen einladen und sehen, wer welche Rolle hat. Vereinseinstellungen liegen unter /einstellungen. */
 export default function Admin() {
   const me = useMe();
-  const [users, setUsers] = useState<{ users: U[]; invitations: Inv[]; failedNotifications: number } | null>(null);
+  // Einladungen und Mail-Hinweis kommen mit jeder Seite der Personenliste mit.
+  const [users, setUsers] = useState<ListMeta | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [ov, setOv] = useState<Overview | null>(null);
   const [kind, setKind] = useState("parent");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -23,7 +22,8 @@ export default function Admin() {
   const allowed = me === null ? null : me.isAdmin;
   const load = useCallback(async () => {
     if (!allowed) return;
-    try { setUsers(await api("/admin/users")); setOv(await api("/admin/overview")); } catch (e: any) { setMsg({ ok: false, text: e.status === 403 ? "Nur für Admins." : e.message }); }
+    setReloadKey((k) => k + 1);
+    try { setOv(await api("/admin/overview")); } catch (e: any) { setMsg({ ok: false, text: e.status === 403 ? "Nur für Admins." : e.message }); }
   }, [allowed]);
   useEffect(() => { load(); }, [load]);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -53,13 +53,6 @@ export default function Admin() {
   }
 
   if (me && !me.isAdmin) return <Shell title="Verwaltung"><Notice tone="error">Nur für Admins.</Notice></Shell>;
-  const teamName = (id: string) => ov?.teams.find((t) => t.id === id)?.name ?? "";
-  const rolesOf = (u: U) => [
-    ...u.clubRoles.map((r) => ROLE_DE[r]),
-    ...u.staff.map((st) => `${ROLE_DE[st.role]} ${teamName(st.teamId)}`),
-    ...(u.children.length ? [`Eltern von ${u.children.map((c) => c.firstName).join(", ")}`] : []),
-    ...(u.player ? [`Spielerkonto von ${u.player.firstName} ${u.player.lastName}`] : []),
-  ].join(" · ");
 
   return (
     <Shell title="Verwaltung">
@@ -116,25 +109,11 @@ export default function Admin() {
 
       <Section title="Personen">
         {users && users.failedNotifications > 0 && <Notice tone="error">In den letzten 7 Tagen {users.failedNotifications === 1 ? "konnte 1 Mail" : `konnten ${users.failedNotifications} Mails`} nicht zugestellt werden. Bitte den Mailserver (SMTP_URL) prüfen.</Notice>}
-        {!users ? <Loading lines={6} /> : (
-          <ul className={s.list}>
-            {users.users.map((u) => (
-              <li key={u.id} className={s.item} role="group" aria-label={u.name}>
-                <div className={s.itemMain}>
-                  <span className={s.itemTitle}>{u.name}</span>
-                  <span className={s.sub}>{u.email}</span>
-                  {rolesOf(u) && <span className={s.sub}>{rolesOf(u)}</span>}
-                </div>
-                {u.status === "active" ? <StatusPill tone="success">aktiv</StatusPill> : <StatusPill tone="warning">eingeladen</StatusPill>}
-                {u.status === "invited" && (
-                  <Actions><Button onPress={() => run(() => api("/admin/users/reinvite", { method: "POST", body: { userId: u.id } }), `Einladung erneut an ${u.email} geschickt.`)}><Mail size={18} aria-hidden />Einladung erneut senden</Button></Actions>
-                )}
-                <PersonActions u={u} isSelf={u.id === me?.user.id} onDone={load} />
-              </li>
-            ))}
-          </ul>
-        )}
-        <WhoSees>Namen, E-Mails und Rollen sehen nur Admins des Vereins.</WhoSees>
+        {allowed && <PersonList teams={ov?.teams ?? []} meId={me?.user.id} reloadKey={reloadKey} onMeta={setUsers} />}
+      </Section>
+      <Section title="Wer darf was">
+        <p className={s.lead}>Was jede Rolle im Verein darf. Die Übersicht kommt aus denselben Regeln, mit denen OpenHockey jede Anfrage prüft.</p>
+        <PermissionOverview />
       </Section>
       <p className={s.hint}><a href="/einstellungen">Vereinseinstellungen</a> (Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo, Einwilligung)</p>
     </Shell>
