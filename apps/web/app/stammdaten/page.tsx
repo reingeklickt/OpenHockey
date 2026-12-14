@@ -62,7 +62,8 @@ export default function Stammdaten() {
   const shown = (players?.players ?? []).filter((p) => (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!onlySoon || p.ageLimitSoon || p.ageLimitReached));
   const soonCount = (players?.players ?? []).filter((p) => p.ageLimitSoon || p.ageLimitReached).length;
   // Meldung beim Spieler nur, wenn seine Zeile offen und sichtbar ist (nach Einladung fällt er z. B. aus dem Filter "Nur: Altersgrenze").
-  const msgInCard = !!msgAt && open === msgAt && shown.some((p) => p.id === msgAt);
+  // „new“: Meldung im Formular „Neuer Spieler“, das zum Weitererfassen offen bleibt.
+  const msgInCard = !!msgAt && ((msgAt === "new" && adding === "player") || (open === msgAt && shown.some((p) => p.id === msgAt)));
   const tabs = [{ id: "spieler" as const, label: "Spieler" }, { id: "teams" as const, label: "Teams" }, ...(isAdmin ? [{ id: "saisons" as const, label: "Saisons" }] : [])];
 
   if (me && !me.canManagePlayers) return <Shell title="Stammdaten"><Notice tone="error">Nur für Admins und Kaderverantwortliche.</Notice></Shell>;
@@ -144,7 +145,7 @@ export default function Stammdaten() {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const form = e.currentTarget;
-              act(() => api("/players", { method: "POST", body: { firstName: f.get("first"), lastName: f.get("last"), birthDate: f.get("birth"), teamId: f.get("team") || undefined } }).then(() => form.reset()), "Spieler angelegt.");
+              act(() => api("/players", { method: "POST", body: { firstName: f.get("first"), lastName: f.get("last"), birthDate: f.get("birth"), teamId: f.get("team") || undefined } }).then(() => { form.reset(); (form.elements.namedItem("first") as HTMLInputElement | null)?.focus(); }), `${f.get("first")} ${f.get("last")} angelegt. Du kannst gleich den nächsten erfassen.`, "new");
             }}>
               <div className={s.two}>
                 <Field label="Vorname" name="first" required maxLength={60} />
@@ -154,7 +155,9 @@ export default function Stammdaten() {
                 <Field label="Geburtsdatum" type="date" name="birth" required />
                 <SelectField label="Team" name="team"><option value="">ohne Team</option>{openTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
               </div>
-              <Actions><Button variant="primary" type="submit">Anlegen</Button><Button type="button" onPress={() => setAdding(null)}>Abbrechen</Button></Actions>
+              {msgAt === "new" && error && <Notice tone="error">{error}</Notice>}
+              {msgAt === "new" && info && <Notice tone="success">{info}</Notice>}
+              <Actions><Button variant="primary" type="submit">Anlegen</Button><Button type="button" onPress={() => setAdding(null)}>{msgAt === "new" && info ? "Fertig" : "Abbrechen"}</Button></Actions>
             </Surface>
           )}
           {adding === "csv" && seasonId && <CsvImport seasonId={seasonId} onDone={(m) => { setAdding(null); act(async () => {}, m); }} />}

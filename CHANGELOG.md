@@ -12,6 +12,7 @@
 - Stammdaten aufgeteilt in Spieler, Teams und Saisons; Spieler als kurze Liste, Aktionen beim Aufklappen.
 - Neue Seite **Einstellungen** (Admins): Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo und Einwilligungstext. Die **Verwaltung** enthält nur noch Personen und Einladungen.
 - Neue Seite **Mein Konto** für alle: Benachrichtigungen, Kalender-Abo, Eltern-Zugriff und Meine Daten. „Termine“ zeigt nur noch Termine (unten ein Verweis auf Mein Konto).
+- Ohne Verbindung (Funkloch in der Halle) zeigt jede Seite „Keine Verbindung. Bitte prüfe das Internet und versuche es erneut.“ statt einer englischen Browsermeldung. Meldungen beim Einladen und bei „Neuer Spieler“ stehen am Formular; nach dem Anlegen bleibt das Formular zum Weitererfassen offen.
 - API: `DELETE /events/:id/rsvp?player=` setzt eine Antwort auf „Offen“ zurück (für Rückgängig, gleiche Rechte wie Antworten).
 
 ## [0.2.1] - 2026-12-14

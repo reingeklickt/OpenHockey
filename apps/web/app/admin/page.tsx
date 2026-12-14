@@ -18,6 +18,7 @@ export default function Admin() {
   const [ov, setOv] = useState<Overview | null>(null);
   const [kind, setKind] = useState("parent");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const allowed = me === null ? null : me.isAdmin;
   const load = useCallback(async () => {
     if (!allowed) return;
@@ -36,12 +37,18 @@ export default function Admin() {
     const body: Record<string, unknown> = { email: f.get("email"), name: f.get("name") };
     if (kind === "parent") {
       body.parentOfPlayerIds = f.getAll("players");
-      if (!f.getAll("players").length) { setMsg({ ok: false, text: "Bitte mindestens ein Kind auswählen." }); return; }
+      if (!f.getAll("players").length) { setInviteMsg({ ok: false, text: "Bitte mindestens ein Kind auswählen." }); return; }
     }
     if (kind === "coach") body.staff = [{ teamId: f.get("team"), role: f.get("staffRole") }];
     if (kind === "admin") body.clubRole = "admin";
     if (kind === "squad") body.clubRole = "squad_manager";
-    await run(async () => { await api("/admin/users", { method: "POST", body }); form.reset(); }, "Einladung per E-Mail verschickt. Bei bestehenden Konten muss die Person sie erst bestätigen.");
+    // Meldung direkt am Knopf, nicht oben auf der Seite: am Handy ist man nach dem Ausfüllen weit unten.
+    setInviteMsg(null);
+    try {
+      await api("/admin/users", { method: "POST", body }); form.reset(); setKind("parent");
+      setInviteMsg({ ok: true, text: "Einladung per E-Mail verschickt. Bei bestehenden Konten muss die Person sie erst bestätigen." });
+      await load();
+    } catch (err: any) { setInviteMsg({ ok: false, text: err.message }); }
   }
 
   if (me && !me.isAdmin) return <Shell title="Verwaltung"><Notice tone="error">Nur für Admins.</Notice></Shell>;
@@ -57,7 +64,7 @@ export default function Admin() {
     <Shell title="Verwaltung">
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
       <Section title="Person einladen">
-        <Surface as="form" onSubmit={invite} className={s.form}>
+        <Surface as="form" onSubmit={invite} className={s.form} aria-label="Person einladen">
           <div className={s.two}>
             <Field label="Name" name="name" required autoComplete="off" />
             <Field label="E-Mail" name="email" type="email" required autoComplete="off" />
@@ -79,6 +86,7 @@ export default function Admin() {
               <SelectField label="Aufgabe" name="staffRole"><option value="head_coach">Cheftrainer</option><option value="assistant_coach">Co-Trainer</option><option value="team_manager">Teamverantwortlich</option></SelectField>
             </div>
           )}
+          {inviteMsg && <Notice tone={inviteMsg.ok ? "success" : "error"}>{inviteMsg.text}</Notice>}
           <Actions><Button variant="primary" type="submit"><UserPlus size={18} aria-hidden />Einladen</Button></Actions>
           <p className={s.hint}>Die Person bekommt einen Link und legt ihr Passwort selbst fest (7 Tage gültig).</p>
         </Surface>

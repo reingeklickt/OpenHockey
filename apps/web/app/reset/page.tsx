@@ -1,5 +1,6 @@
 "use client";
 import { Button, Field, Notice, Plain } from "../../lib/ui";
+import { OFFLINE_TEXT } from "../../lib/api";
 import s from "../../lib/shell/plain.module.css";
 import { useEffect, useState } from "react";
 
@@ -25,7 +26,8 @@ export default function Reset() {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ token, newPassword }),
-    });
+    }).catch(() => null);
+    if (!res) { setMsg(OFFLINE_TEXT); return; }
     if (res.ok) window.location.href = "/";
     else {
       const body = await res.json().catch(() => ({}));

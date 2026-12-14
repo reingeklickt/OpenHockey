@@ -51,16 +51,25 @@ export function errorText(status: number, serverMessage?: unknown, retryAfter?: 
   return "Das hat nicht geklappt. Bitte erneut versuchen.";
 }
 
+/** Meldung, wenn der Server nicht erreichbar ist (Funkloch in der Halle). */
+export const OFFLINE_TEXT = "Keine Verbindung. Bitte prüfe das Internet und versuche es erneut.";
+
 export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const club = getClub();
   const headers: Record<string, string> = {};
   if (init?.body) headers["content-type"] = "application/json";
   if (club) headers["x-club-id"] = club; // Vereins-Umschalter; Zugang prüft immer der Server
-  const res = await fetch(`/api${path}`, {
-    method: init?.method ?? "GET",
-    headers,
-    body: init?.body ? JSON.stringify(init.body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: init?.method ?? "GET",
+      headers,
+      body: init?.body ? JSON.stringify(init.body) : undefined,
+    });
+  } catch {
+    // Kein Netz oder Server weg: der Browser meldet nur „Failed to fetch“ (englisch, ohne Hinweis, was zu tun ist).
+    throw new ApiError(0, OFFLINE_TEXT);
+  }
   if (res.status === 401) { window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new ApiError(401, "Nicht angemeldet"); }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
@@ -88,7 +97,7 @@ export interface Me {
 /** Lädt eine Datei von der API (z. B. DSGVO-Auskunft) und bietet sie zum Speichern an. */
 export async function download(path: string, filename: string) {
   const club = getClub();
-  const res = await fetch(`/api${path}`, { headers: club ? { "x-club-id": club } : {} });
+  const res = await fetch(`/api${path}`, { headers: club ? { "x-club-id": club } : {} }).catch(() => { throw new ApiError(0, OFFLINE_TEXT); });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
     throw new ApiError(res.status, errorText(res.status, j.message, null, j.details));
