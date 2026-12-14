@@ -1,0 +1,106 @@
+/**
+ * Rechte-Matrix: alle Beispiel-Personen × alle Aktionen × typische Ressourcen.
+ * Die Datei __snapshots__/rechte-matrix.txt ist der festgeschriebene Stand der Rechte.
+ * Ändert sich ein Recht (gewollt oder nicht), schlägt dieser Test fehl. Gewollte Änderungen
+ * mit `vitest -u` übernehmen und im PR begründen.
+ */
+import { describe, expect, it } from "vitest";
+import { can, type Action, type ActorContext, type Resource } from "./permissions";
+import * as f from "./fixtures";
+
+/** Alle Aktionen. Als Record, damit der Typprüfer meldet, wenn eine neue Aktion fehlt. */
+const ALL_ACTIONS: Record<Action, true> = {
+  "club:settings": true, "team:view": true, "event:view": true, "event:create": true, "event:update": true,
+  "rsvp:answer": true, "rsvp:view_names": true, "helper:view": true, "helper:signup": true, "helper:manage": true,
+  "carpool:offer": true, "carpool:join": true, "carpool:view_riders": true, "user:invite": true,
+  "player:view": true, "availability:view": true, "availability:create": true,
+  "transfer:request": true, "transfer:decide": true, "season:manage": true, "team:manage": true,
+  "player:manage": true, "squad:manage": true, "privacy:export": true, "privacy:request": true, "privacy:erase": true,
+  "consent:answer": true, "calendar:subscribe": true, "parent_access:decide": true, "role:manage": true,
+};
+const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
+
+const ACTORS: Record<string, ActorContext> = {
+  admin: f.admin,
+  squad: f.squad,
+  squadParentU11: f.squadParentU11,
+  coachU11: f.coachU11,
+  assistantU11: f.assistantU11,
+  managerU11: f.managerU11,
+  coachU11ParentU13: f.coachU11ParentU13,
+  adminOtherClub: f.adminOtherClub,
+  parentTwoKids: f.parentTwoKids,
+  parentRestricted: f.parentRestricted,
+  parentOfTeen: f.parentOfTeen,
+  parentOfTeenOptIn: f.parentOfTeenOptIn,
+  parentExpiredLink: f.parentExpiredLink,
+  parentOfMovedChild: f.parentOfMovedChild,
+  teenOwnLogin: f.teenOwnLogin,
+  nobody: f.nobody,
+};
+
+const BEFORE_MOVE = new Date("2026-10-01T09:00:00Z");
+const ev = (teamId: string, startsAt?: Date, clubId = f.CLUB): Resource => ({ type: "event", clubId, teamId, startsAt });
+const pl = (playerId: string, teamIds: string[], clubId = f.CLUB): Resource => ({ type: "player", clubId, playerId, teamIds });
+const rs = (teamId: string, playerId: string, playerTeamIdsAtStart: string[], startsAt = f.NOW): Resource => ({
+  type: "rsvp", clubId: f.CLUB, teamId, playerId, startsAt, playerTeamIdsAtStart,
+});
+
+const RESOURCES: Record<string, Resource> = {
+  "club": { type: "club", clubId: f.CLUB },
+  "club(B)": { type: "club", clubId: f.OTHER_CLUB },
+  "team U11": { type: "team", clubId: f.CLUB, teamId: f.U11 },
+  "team U13": { type: "team", clubId: f.CLUB, teamId: f.U13 },
+  "team U11(B)": { type: "team", clubId: f.OTHER_CLUB, teamId: f.U11 },
+  "event U11": ev(f.U11),
+  "event U13": ev(f.U13),
+  "event U11 vor Wechsel": ev(f.U11, BEFORE_MOVE),
+  "event U13 vor Wechsel": ev(f.U13, BEFORE_MOVE),
+  "event U11(B)": ev(f.U11, undefined, f.OTHER_CLUB),
+  "rsvp U11 anna": rs(f.U11, "p-anna", [f.U11]),
+  "rsvp U13 ben": rs(f.U13, "p-ben", [f.U13]),
+  "rsvp U13 teen": rs(f.U13, "p-teen", [f.U13]),
+  "rsvp U11 ben (nicht im Team)": rs(f.U11, "p-ben", [f.U13]),
+  "rsvp U11 mia vor Wechsel": rs(f.U11, "p-mia", [f.U11], BEFORE_MOVE),
+  "rsvp U13 mia vor Wechsel": rs(f.U13, "p-mia", [f.U11], BEFORE_MOVE),
+  "player anna U11": pl("p-anna", [f.U11]),
+  "player ben U13": pl("p-ben", [f.U13]),
+  "player teen U13": pl("p-teen", [f.U13]),
+  "player mia U13": pl("p-mia", [f.U13]),
+  "player fremd": pl("p-x", []),
+  "player anna(B)": pl("p-anna", [f.U11], f.OTHER_CLUB),
+  "transfer": { type: "transfer", clubId: f.CLUB },
+  "transfer U11": { type: "transfer", clubId: f.CLUB, teamId: f.U11 },
+  "transfer U13": { type: "transfer", clubId: f.CLUB, teamId: f.U13 },
+  "transfer(B)": { type: "transfer", clubId: f.OTHER_CLUB },
+};
+
+function matrix(): string {
+  const res = Object.entries(RESOURCES);
+  const lines: string[] = [
+    "# Rechte-Matrix (1 = erlaubt, . = verboten)",
+    "# Spalten:",
+    ...res.map(([name], i) => `#  ${String(i + 1).padStart(2)} ${name}`),
+    "",
+  ];
+  for (const [actorName, actor] of Object.entries(ACTORS)) {
+    lines.push(`## ${actorName}`);
+    for (const action of ACTIONS) {
+      const row = res.map(([, r]) => (can(actor, action, r, f.NOW) ? "1" : ".")).join("");
+      lines.push(`${action.padEnd(22)} ${row}`);
+    }
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+describe("Rechte-Matrix", () => {
+  it("kennt jede Aktion in can()", () => {
+    // Unbekannte Aktionen gäben undefined statt boolean.
+    for (const a of ACTIONS) expect(typeof can(f.admin, a, RESOURCES["club"]!, f.NOW)).toBe("boolean");
+  });
+
+  it("bleibt unverändert", async () => {
+    await expect(matrix()).toMatchFileSnapshot("./__snapshots__/rechte-matrix.txt");
+  });
+});

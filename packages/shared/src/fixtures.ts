@@ -40,6 +40,20 @@ export const coachU11: ActorContext = {
   userId: "u-coach",
   staff: [{ teamId: U11, role: "head_coach" }],
 };
+export const assistantU11: ActorContext = {
+  ...base,
+  userId: "u-assist",
+  staff: [{ teamId: U11, role: "assistant_coach" }],
+};
+/** Trainer in U11 und zugleich Elternteil eines Kindes in U13. */
+export const coachU11ParentU13: ActorContext = {
+  ...base,
+  userId: "u-coach-parent",
+  staff: [{ teamId: U11, role: "head_coach" }],
+  children: [child({ playerId: "p-ben", birthDate: d("2013-03-01"), memberships: [{ teamId: U13, validFrom: past, validTo: null }] })],
+};
+/** Konto ohne jeden Bezug zum Verein (z. B. nach dem Entfernen). */
+export const nobody: ActorContext = { ...base, userId: "u-nobody" };
 export const managerU11: ActorContext = {
   ...base,
   userId: "u-mgr",
@@ -98,4 +112,56 @@ export const teenOwnLogin: ActorContext = {
     playerId: "p-teen",
     memberships: [{ teamId: U13, validFrom: past, validTo: null }],
   },
+};
+
+/** Elternteil mit eingeschränkten Rechten (nur Terminplan, keine Zusage, keine Dienste, kein Ausfall). */
+export const parentRestricted: ActorContext = {
+  ...base,
+  userId: "u-parent-restricted",
+  children: [
+    child({
+      playerId: "p-anna",
+      canRsvp: false,
+      canViewHelperTasks: false,
+      canViewInjuryNotice: false,
+      memberships: [{ teamId: U11, validFrom: past, validTo: null }],
+    }),
+  ],
+};
+
+/** Elternteil eines 17-Jährigen, der dem Elternzugriff zugestimmt hat. */
+export const parentOfTeenOptIn: ActorContext = {
+  ...base,
+  userId: "u-parent-teen-optin",
+  children: [
+    child({
+      playerId: "p-teen",
+      birthDate: d("2009-01-01"),
+      playerOptIn: true,
+      memberships: [{ teamId: U13, validFrom: past, validTo: null }],
+    }),
+  ],
+};
+
+/** Elternteil eines Kindes, das am 01.11. von U11 nach U13 gewechselt ist. */
+export const parentOfMovedChild: ActorContext = {
+  ...base,
+  userId: "u-parent-moved",
+  children: [
+    child({
+      playerId: "p-mia",
+      memberships: [
+        { teamId: U11, validFrom: past, validTo: d("2026-11-01") },
+        { teamId: U13, validFrom: d("2026-11-01"), validTo: null },
+      ],
+    }),
+  ],
+};
+
+/** Kaderverantwortliche, die zugleich Elternteil eines Kindes in U11 ist. */
+export const squadParentU11: ActorContext = {
+  ...base,
+  userId: "u-squad-parent",
+  clubRoles: ["squad_manager"],
+  children: [child({ playerId: "p-anna", memberships: [{ teamId: U11, validFrom: past, validTo: null }] })],
 };
