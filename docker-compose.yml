@@ -67,7 +67,9 @@ services:
     # API_URL gilt beim Build (Rewrites werden dort festgelegt), Standard im Dockerfile: http://api:3001
     build: { context: ., dockerfile: docker/web.Dockerfile }
     depends_on: { api: { condition: service_healthy } }
-    ports: ["3000:3000"]
+    # Hinter einem TLS-Proxy auf demselben Server: WEB_PORT=127.0.0.1:3000 in .env (nur lokal erreichbar). Nicht per
+    # docker-compose.override.yml, dort werden Ports angehängt statt ersetzt und Port 3000 wäre doppelt belegt (QA 14.12.).
+    ports: ["${WEB_PORT:-3000}:3000"]
     restart: unless-stopped
     init: true
     logging: *logging

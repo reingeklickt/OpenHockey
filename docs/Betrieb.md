@@ -27,6 +27,7 @@ In `.env` setzen:
 |---|---|
 | `POSTGRES_PASSWORD` | langes Zufallspasswort (`openssl rand -base64 24`) |
 | `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel verschlüsselt |
+| `WEB_PORT` | `127.0.0.1:3000`, wenn der TLS-Proxy auf demselben Server läuft (siehe unten). Voreinstellung `3000` (von außen erreichbar) |
 | `WEB_URL` | öffentliche Adresse mit `https://`, z. B. `https://openhockey.verein.example` |
 | `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587` |
 | `MAIL_FROM` | Absender, z. B. `EC Musterstadt <openhockey@verein.example>` |
@@ -65,7 +66,7 @@ openhockey.verein.example {
 }
 ```
 
-Port 3000 sollte dann nicht mehr von außen erreichbar sein (Firewall, oder in einer `docker-compose.override.yml` `ports: ["127.0.0.1:3000:3000"]` für `web`).
+Port 3000 sollte dann nicht mehr von außen erreichbar sein: in `.env` `WEB_PORT=127.0.0.1:3000` setzen und `docker compose up -d` ausführen. Eine Firewall wie `ufw` allein reicht nicht, Docker öffnet veröffentlichte Ports an ihr vorbei. Nicht über eine `docker-compose.override.yml` lösen: Compose hängt dort angegebene Ports an die vorhandenen an, Port 3000 wäre doppelt belegt und die Web-App startet nicht.
 
 ## Ersten Verein anlegen
 
@@ -79,7 +80,8 @@ docker compose run --rm api pnpm club:create \
 - Optional `--timezone Europe/Berlin` (Voreinstellung).
 - Der Admin bekommt eine Mail mit einem Link zum Passwort-Setzen (7 Tage gültig). Die laufende API verschickt sie innerhalb einer Minute.
 - Gibt es den Vereinsnamen schon, bricht der Befehl ab und legt nichts an (Schutz gegen doppeltes Ausführen). Absichtlich trotzdem: `--force`.
-- Kommt keine Mail (Mailserver falsch eingestellt, Link abgelaufen): Einstellung prüfen und `docker compose run --rm api pnpm club:create --resend --admin-email vorstand@verein.example` (bei mehreren Vereinen zusätzlich `--club-id <ID>`). Alternativ „Passwort vergessen“ auf der Anmeldeseite.
+- Kommt keine Mail (Mailserver falsch eingestellt, Link abgelaufen): Einstellung prüfen und `docker compose run --rm api pnpm club:create --resend --admin-email vorstand@verein.example` (bei mehreren Vereinen zusätzlich `--club-id <ID>`). Alternativ „Passwort vergessen“ auf der Anmeldeseite. Sobald das Passwort gesetzt ist, gelten ältere Links aus früheren Mails nicht mehr.
+- Gibt es zu der E-Mail noch kein Konto, bricht `--resend` ab (Schutz gegen Tippfehler). Einen weiteren Admin legt `--resend` nur mit zusätzlich `--admin-name "Vorname Nachname"` an.
 - Danach meldet sich der Admin an, legt unter **Stammdaten** Saison und Teams an, importiert Spieler (CSV) und lädt unter **Verwaltung** weitere Personen ein.
 
 ## Sicherung

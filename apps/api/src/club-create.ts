@@ -17,7 +17,7 @@ import { invitePerson } from "./admin.controller";
 
 export interface CreateClubInput { name: string; adminEmail: string; adminName: string; timezone?: string; force?: boolean }
 export type CreateClubResult = { clubId: string; adminUserId: string; newAccount: boolean };
-export type ResendResult = { clubId: string; mail: "invite_new" | "invite_existing" | "none" };
+export type ResendResult = { clubId: string; mail: "invite_new" | "invite_existing" | "none"; newAccount?: true };
 
 /** Fehler mit Meldung für den Betreiber (ohne Stacktrace ausgeben). */
 export class CliError extends Error {}
@@ -56,6 +56,8 @@ export async function createClub(db: Db, input: CreateClubInput): Promise<Create
  * Einladung des Admins neu erzeugen (Link abgelaufen, Mailserver war falsch eingestellt). Ohne `clubId` nur, wenn es genau einen Verein gibt.
  * Konto ohne Passwort: neue Mail "Passwort setzen". Bestehendes Konto ohne Admin-Rolle: neue Einladung zum Bestätigen.
  * Ist die Person schon Admin mit Passwort, passiert nichts (dann hilft "Passwort vergessen").
+ * Gibt es noch kein Konto, entsteht ein neuer Admin nur mit `--admin-name` (QA 14.12.: sonst legte ein Tippfehler in der E-Mail
+ * still einen zweiten Admin "Admin" an, und eine fremde Adresse bekam Zugriff auf den Verein).
  */
 export async function resendAdminInvite(db: Db, input: { adminEmail: string; adminName?: string; clubId?: string }): Promise<ResendResult> {
   const admin = parseAdmin(input.adminEmail, input.adminName ?? "Admin");
@@ -71,6 +73,9 @@ export async function resendAdminInvite(db: Db, input: { adminEmail: string; adm
       if (!c) throw new CliError(`Verein ${clubId} nicht gefunden.`);
     }
     const [user] = await tx.select().from(s.users).where(sql`lower(${s.users.email}) = ${admin.email}`);
+    if (!user && !input.adminName) {
+      throw new CliError(`Kein Konto mit ${admin.email}. Nichts verschickt. Tippfehler? Sonst einen neuen Admin mit zusätzlich --admin-name "Vorname Nachname" einladen.`);
+    }
     const isAdmin = user ? (await tx.select().from(s.clubRoles).where(and(eq(s.clubRoles.clubId, clubId), eq(s.clubRoles.userId, user.id), eq(s.clubRoles.role, "admin")))).length > 0 : false;
     const hasPassword = user ? (await tx.select({ id: s.accounts.id }).from(s.accounts).where(and(eq(s.accounts.userId, user.id), isNotNull(s.accounts.password)))).length > 0 : false;
     let mail: ResendResult["mail"];
@@ -83,6 +88,10 @@ export async function resendAdminInvite(db: Db, input: { adminEmail: string; adm
       // Kein Konto oder Konto ohne Admin-Rolle in diesem Verein: gleicher Weg wie beim Anlegen.
       const r = await invitePerson(tx, clubId, null, { email: admin.email, name: user?.name ?? admin.name, clubRole: "admin", staff: [], parentOfPlayerIds: [] });
       mail = r.created ? "invite_new" : "invite_existing";
+      if (r.created) {
+        await tx.insert(s.auditLog).values({ clubId, actorId: null, action: "club:resend_admin_invite", subject: { adminUserId: r.userId, mail, newAccount: true } });
+        return { clubId, mail, newAccount: true };
+      }
     }
     await tx.insert(s.auditLog).values({ clubId, actorId: null, action: "club:resend_admin_invite", subject: { adminUserId: user?.id ?? null, mail } });
     return { clubId, mail };
@@ -92,7 +101,7 @@ export async function resendAdminInvite(db: Db, input: { adminEmail: string; adm
 const HELP = `Verein anlegen:
   club:create --name "EC Musterstadt" --admin-email admin@example.org --admin-name "Vorname Nachname" [--timezone Europe/Berlin] [--force]
 Einladung des Admins neu schicken:
-  club:create --resend --admin-email admin@example.org [--club-id <uuid>]`;
+  club:create --resend --admin-email admin@example.org [--club-id <uuid>] [--admin-name "Vorname Nachname" (nur für einen neuen Admin)]`;
 
 /** Einstieg für die Kommandozeile. Gibt den Exit-Code zurück (für Tests ohne `process.exit`). */
 export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env, out: (line: string) => void = console.log): Promise<number> {
@@ -116,6 +125,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env,
       const r = await resendAdminInvite(db, { adminEmail: args["admin-email"], adminName: args["admin-name"], clubId: args["club-id"] });
       out(r.mail === "none"
         ? "Diese Person ist schon Admin und hat ein Passwort. Nichts verschickt. Sie kann „Passwort vergessen“ auf der Anmeldeseite nutzen."
+        : r.newAccount
+        ? `Neuer Admin ${args["admin-email"]} für Verein ${r.clubId} angelegt, Einladung (Passwort setzen) in der Warteschlange. Die laufende API verschickt sie innerhalb einer Minute.`
         : `Neue Einladung für Verein ${r.clubId} in der Warteschlange (${r.mail === "invite_new" ? "Passwort setzen" : "Einladung bestätigen"}). Die laufende API verschickt sie innerhalb einer Minute.`);
       return 0;
     }
