@@ -225,7 +225,7 @@ export function AvailabilityControl({ playerId, name, until, onChange, compact }
   const path = `/players/${playerId}/availability`;
   async function run(fn: () => Promise<unknown>, msg: string, undo: () => Promise<unknown>) {
     setError("");
-    try { await fn(); setOpen(false); onChange(); toast.show(msg, async () => { await undo(); onChange(); }); }
+    try { await fn(); setOpen(false); onChange(); toast.show(msg, async () => { await undo(); onChange(); }, `avail:${playerId}`); }
     catch (e: any) { setError(e.message); }
   }
   return (

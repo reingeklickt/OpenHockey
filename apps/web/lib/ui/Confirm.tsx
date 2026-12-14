@@ -26,8 +26,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               <Heading slot="title" className={s.dialogTitle}>{ask.title}</Heading>
               <div className={s.dialogText}>{ask.message}</div>
               <div className={s.dialogActions}>
-                <Button variant="secondary" onPress={() => close(false)}>Abbrechen</Button>
-                <Button variant={ask.danger ? "dangerSolid" : "primary"} onPress={() => close(true)} autoFocus>{ask.confirm}</Button>
+                {/* Bei Löschen o. ä. liegt der Fokus auf Abbrechen, damit ein versehentliches Enter nichts zerstört. */}
+                <Button variant="secondary" onPress={() => close(false)} autoFocus={!!ask.danger}>Abbrechen</Button>
+                <Button variant={ask.danger ? "dangerSolid" : "primary"} onPress={() => close(true)} autoFocus={!ask.danger}>{ask.confirm}</Button>
               </div>
             </>}
           </Dialog>

@@ -3,8 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { X } from "lucide-react";
 import s from "./ui.module.css";
 
-interface ToastItem { id: number; message: string; undo?: () => Promise<unknown> | void }
-interface Ctx { show: (message: string, undo?: ToastItem["undo"]) => void }
+interface ToastItem { id: number; message: string; undo?: () => Promise<unknown> | void; key?: string }
+/** key: eine neue Meldung mit gleichem Schlüssel (z. B. dieselbe Antwort) ersetzt die ältere samt ihrem veralteten Rückgängig. */
+interface Ctx { show: (message: string, undo?: ToastItem["undo"], key?: string) => void }
 const ToastContext = createContext<Ctx>({ show: () => {} });
 const DURATION = 8000;
 
@@ -18,9 +19,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const next = useRef(1);
   const dismiss = useCallback((id: number) => setItems((l) => l.filter((t) => t.id !== id)), []);
-  const show = useCallback<Ctx["show"]>((message, undo) => {
+  const show = useCallback<Ctx["show"]>((message, undo, key) => {
     const id = next.current++;
-    setItems((l) => [...l.slice(-2), { id, message, undo }]);
+    setItems((l) => [...l.filter((t) => !key || t.key !== key).slice(-2), { id, message, undo, key }]);
   }, []);
   return (
     <ToastContext.Provider value={{ show }}>

@@ -38,7 +38,7 @@ export default function Home() {
       toast.show(`${p.firstName}: ${SAVED[status]}`, async () => {
         await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
         setStatus(ev.id, p.playerId, prev);
-      });
+      }, `rsvp:${ev.id}:${p.playerId}`);
     } catch (e: any) { setStatus(ev.id, p.playerId, prev); setError(e.message); }
   }
 

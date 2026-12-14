@@ -47,7 +47,7 @@ export default function EventPage() {
       toast.show(`${p.firstName}: ${SAVED[status]}`, async () => {
         await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
         await load();
-      });
+      }, `rsvp:${id}:${p.playerId}`);
     }
   }
 
