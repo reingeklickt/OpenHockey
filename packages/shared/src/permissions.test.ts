@@ -70,6 +70,9 @@ describe("Zusagen: Teamzugehörigkeit und Sichtbarkeit", () => {
     const club: Resource = { type: "club", clubId: f.CLUB };
     expect(can(f.admin, "user:invite", club, f.NOW)).toBe(true);
     for (const a of [f.squad, f.coachU11, f.parentTwoKids, f.adminOtherClub]) expect(can(a, "user:invite", club, f.NOW)).toBe(false);
+    // Rollen geben/entziehen und Personen entfernen: nur Admin des eigenen Vereins.
+    expect(can(f.admin, "role:manage", club, f.NOW)).toBe(true);
+    for (const a of [f.squad, f.coachU11, f.parentTwoKids, f.adminOtherClub]) expect(can(a, "role:manage", club, f.NOW)).toBe(false);
   });
   it("Zusage nach Teamwechsel: Termine nach dem Wechsel gehen nicht mehr fürs alte Team", () => {
     const moved = { ...f.parentTwoKids, children: f.parentTwoKids.children.map((c) => c.playerId === "p-anna"

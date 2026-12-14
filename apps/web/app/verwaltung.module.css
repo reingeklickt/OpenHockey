@@ -33,3 +33,5 @@ textarea.text { min-height: 180px; width: 100%; }
 .gapTop { margin-top: var(--space-md); }
 .label { font-size: 14px; font-weight: 600; margin: var(--space-sm) 0 var(--space-xs); }
 .inlineHint { font-size: 14px; color: var(--c-muted); }
+/* Aufgeklappte Aktionen einer Person: volle Breite unter Name und Status. */
+.panel { flex-basis: 100%; display: grid; gap: var(--space-sm); }

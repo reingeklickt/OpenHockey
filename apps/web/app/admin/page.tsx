@@ -4,6 +4,7 @@ import { Mail, UserPlus } from "lucide-react";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
+import { PersonActions } from "./PersonActions";
 
 interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null }
 interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
@@ -128,6 +129,7 @@ export default function Admin() {
                 {u.status === "invited" && (
                   <Actions><Button onPress={() => run(() => api("/admin/users/reinvite", { method: "POST", body: { userId: u.id } }), `Einladung erneut an ${u.email} geschickt.`)}><Mail size={18} aria-hidden />Einladung erneut senden</Button></Actions>
                 )}
+                <PersonActions u={u} isSelf={u.id === me?.user.id} onDone={load} />
               </li>
             ))}
           </ul>

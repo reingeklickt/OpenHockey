@@ -59,6 +59,9 @@ export const inviteUserSchema = z.object({
 });
 export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 
+/** Vereinsrolle direkt geben oder entziehen (nur Personen, die der Verein schon kennt). */
+export const clubRoleChangeSchema = z.object({ role: z.enum(["admin", "squad_manager"]) });
+
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT").refine((d) => { const t = Date.parse(d); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
 
 /** Ausfallmeldung: nur ein Datum, bewusst kein Freitext (DSGVO Art. 9). */

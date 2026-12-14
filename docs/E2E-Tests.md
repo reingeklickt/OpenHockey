@@ -10,7 +10,7 @@ Abgedeckt:
 
 - **Anmeldung** (`auth.spec.ts`): falsches/richtiges Passwort, Abmelden, Passwort vergessen mit Mail, Reset-Link und neuer Anmeldung, unbekannte Adresse.
 - **Termine und Zusagen** (`events.spec.ts`): Trainer legt Termin an, Eltern sehen ihn und bekommen die Mail, Zu-/Absage für das eigene Kind, Trainer sieht die Namensliste, Eltern sehen nur Zahlen und das eigene Kind, fremde Eltern sehen nichts Fremdes, Mail abbestellen (keine Mail mehr, Einstellung bleibt), Termin ändern und absagen, Eltern dürfen keine Termine anlegen.
-- **Verwaltung** (`admin.spec.ts`): Admin lädt Elternteil ein, Einladung per Mail, Passwort festlegen, Anmeldung; Eltern/Trainer kommen nicht in die Verwaltung; Admin eines anderen Vereins sieht keine fremden Personen.
+- **Verwaltung** (`admin.spec.ts`): Admin lädt Elternteil ein, Einladung per Mail, Passwort festlegen, Anmeldung; Eltern/Trainer kommen nicht in die Verwaltung; Admin eines anderen Vereins sieht keine fremden Personen; Admin gibt und entzieht eine Vereinsrolle über „Rollen ändern“, die eigene Person lässt sich nicht entfernen. Letzte Admin-Person, gleichzeitiges Entziehen, Person entfernen und Mandantentrennung prüfen die API-Tests (`rollen.test.ts`).
 - **Teamalltag (M2)** (`teamalltag.spec.ts`): Helferdienst anlegen und eintragen (voller Dienst für andere Eltern), Ausfallmeldung nur mit Datum (sichtbar für Trainer und eigene Eltern, nicht für andere), Fahrgemeinschaft anbieten, buchen, Mitfahrernamen nur für Fahrer, Teamwechsel (Trainer beantragt, Kader genehmigt, Neuverteilung, Mail).
 - **Oberfläche** (`oberflaeche.spec.ts`): Eltern sehen keine Verwaltung und kein Termin-Formular, keine englischen Fehlertexte; auf dem Handy (375 px) haben alle Buttons mindestens 44 px.
 

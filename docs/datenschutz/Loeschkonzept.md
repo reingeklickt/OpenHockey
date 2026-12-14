@@ -25,6 +25,7 @@ Protokolle der Container werden nach Größe rotiert (je Dienst höchstens 5 Dat
 ## Löschen auf Anfrage
 
 - **Konto löschen (selbst):** Unter „Meine Daten“ mit Passwort. Das Konto wird anonymisiert, nicht gelöscht (Zusagen, Dienste und das Audit-Log verweisen darauf): Name und E-Mail weg, keine Anmeldung mehr möglich, Rollen, Eltern-Verknüpfungen, Geräte für Push und Kalender-Abos entfernt, künftige Dienste und Fahrten frei, E-Mail im Audit-Log geschwärzt. Der letzte Admin eines Vereins kann sein Konto nicht löschen. Code: `privacy.controller.ts`.
+- **Person aus dem Verein entfernen (Admin):** Unter „Verwaltung“ bei der Person „Rollen ändern“ → „Aus dem Verein entfernen“. Nur der Bezug zu diesem Verein endet: Vereinsrollen und Trainerstab gelöscht, Eltern-Verknüpfungen beendet (sie bleiben mit Enddatum für die Datenauskunft), ein Spielerkonto getrennt (Zustimmungen für die Eltern zurückgesetzt), offene Einladung und Kalender-Abo dieses Vereins gelöscht, künftige Dienste und Fahrten frei (Trainerstab und Eltern der Mitfahrer bekommen eine Mail). Das Konto selbst bleibt, weil es in anderen Vereinen gelten kann; löschen kann es nur die Person selbst. Die letzte Admin-Person lässt sich nicht entfernen, die eigene Person auch nicht. Einzelne Eltern-Verknüpfungen beendet der Admin dort mit „Von … trennen“. Code: `removeFromClub` in `club-leave.ts`.
 - **Spieler löschen (Löschantrag):** Eltern oder der Spieler stellen unter „Meine Daten“ einen Löschantrag, die Admins bekommen eine Mail und anonymisieren unter „Stammdaten“ (oder lehnen mit Begründung ab, z. B. weil die Mitgliedschaft noch läuft). Anonymisieren: Name wird „Gelöscht“, Geburtsdatum nur noch als Jahrgang, Verbindung zu Konten weg, künftige Zusagen, Dienste, Fahrten, Ausfallmeldungen und Einwilligungen gelöscht. Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik. Code: `anonymizePlayer` in `privacy.controller.ts`.
 - **Ausfallmeldung:** Enthält nur „nicht verfügbar bis ca. Datum“, keine Art und keinen Freitext. Sie wird beim Anonymisieren gelöscht; sonst bleibt sie als beendete Meldung stehen.
 
@@ -35,6 +36,6 @@ Eine gelöschte oder anonymisierte Person steht bis zum Ablauf der Rotation noch
 ## Offene Punkte für die rechtliche Prüfung
 
 - **Audit-Log:** Wird nie gelöscht. Es enthält, wer wann was geändert hat (IDs, bei Einladungen die E-Mail, die beim Konto löschen geschwärzt wird). Wie lange es aufbewahrt werden darf oder muss, ist eine Rechtsfrage; eine Bereinigung baut OpenHockey erst nach der Prüfung.
-- **Daten nach Austritt aus dem Verein:** Es gibt keine automatische Löschung nach dem Vereinsaustritt. Heute löscht der Admin auf Antrag oder von sich aus (Anonymisieren).
+- **Daten nach Austritt aus dem Verein:** Es gibt keine automatische Löschung nach dem Vereinsaustritt. Heute entfernt der Admin die Person aus dem Verein und anonymisiert Spieler auf Antrag oder von sich aus.
 - **Einwilligungen:** Erteilte und widerrufene Einwilligungen bleiben als Nachweis gespeichert, bis der Spieler anonymisiert wird.
 - **Aufbewahrung der Sicherungen:** Die Voreinstellung (3 Monate) ist ein Vorschlag, die Prüfung legt die Frist fest.

@@ -14,6 +14,13 @@
 - Neue Seite **Mein Konto** für alle: Benachrichtigungen, Kalender-Abo, Eltern-Zugriff und Meine Daten. „Termine“ zeigt nur noch Termine (unten ein Verweis auf Mein Konto).
 - Ohne Verbindung (Funkloch in der Halle) zeigt jede Seite „Keine Verbindung. Bitte prüfe das Internet und versuche es erneut.“ statt einer englischen Browsermeldung. Meldungen beim Einladen und bei „Neuer Spieler“ stehen am Formular; nach dem Anlegen bleibt das Formular zum Weitererfassen offen.
 - API: `DELETE /events/:id/rsvp?player=` setzt eine Antwort auf „Offen“ zurück (für Rückgängig, gleiche Rechte wie Antworten).
+- Rollen ändern in der Verwaltung: Admins geben Personen des Vereins die Rolle Admin oder Kaderverantwortlich direkt und entziehen sie wieder. Die letzte Admin-Person eines Vereins bleibt immer (auch wenn sie sich die Rolle selbst nehmen will oder zwei Admins sich gleichzeitig gegenseitig entfernen).
+- Eltern-Verknüpfung beenden („Von … trennen“) und Person aus dem Verein entfernen: Rollen, Trainerstab, Kinder und Spielerkonto dieses Vereins enden, künftige Dienste und Fahrten werden frei (mit Mail an Trainerstab bzw. Eltern der Mitfahrer). Das Konto bleibt für andere Vereine bestehen. Alles steht im Audit-Log (`role:manage`).
+
+### Behoben
+- Ein Elternteil, dessen Verknüpfung beendet war, bekam nach erneuter Einladung keinen Zugriff zurück.
+- Die API nahm anonymisierte Spieler als Kinder einer Einladung an.
+- Beendete Eltern-Verknüpfungen zählten weiter als Zugehörigkeit zum Verein (Vereinsumschalter, Trainerstab zuweisen).
 
 ## [0.2.1] - 2026-12-14
 

@@ -16,6 +16,7 @@
 - Rollenmodell (Admin, Kaderverantwortliche, Trainerstab, Eltern, Spieler) mit einer zentralen Prüfung `can()` bei jeder Anfrage auf dem Server (`packages/shared/src/permissions.ts`).
 - Mandantentrennung: jede Abfrage ist auf den Verein der angemeldeten Person beschränkt; Tests prüfen den Zugriff auf fremde Vereine (`api.test.ts`).
 - Eltern sehen nur eigene Kinder, ab der Altersgrenze nur mit Zustimmung des Spielers (`m7.test.ts`).
+- Rechte enden sofort: Admins entziehen Vereinsrollen, trennen Eltern von Kindern oder entfernen Personen aus dem Verein; der Rechte-Kontext wird bei jeder Anfrage neu geladen. Kein Verein bleibt ohne Admin (Sperre in der Datenbank-Transaktion). Direkt vergeben lassen sich Rollen nur an Personen, die schon zum Verein gehören (`admin.controller.ts`, `club-leave.ts`, `rollen.test.ts`).
 
 **Nachvollziehbarkeit**
 - Jede schreibende Aktion steht mit Konto, Zeit und Gegenstand im Audit-Log, in derselben Transaktion wie die Änderung (`packages/db/src/write.ts`).

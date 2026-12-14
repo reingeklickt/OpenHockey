@@ -4,6 +4,8 @@
  * can() und visible*() leben bewusst hier zusammen (eine Quelle der Regeln).
  */
 
+/** `team_manager` ist eine Altlast im Datenbanktyp: nirgends geprüft, nicht vergebbar (Teamverantwortliche sind Trainerstab je Team).
+ * Vergebbar sind nur `admin` und `squad_manager` (inviteUserSchema, clubRoleChangeSchema). */
 export type ClubRole = "admin" | "squad_manager" | "team_manager";
 export type StaffRole = "head_coach" | "assistant_coach" | "team_manager";
 
@@ -45,7 +47,9 @@ export type Action =
   /** M6: eigenes Kalender-Abo anlegen, neu erzeugen, widerrufen (jede Person mit Bezug zum Verein, nur für sich selbst). */
   | "calendar:subscribe"
   /** M7: Spieler ab der Altersgrenze entscheidet, ob ein Elternteil weiter sehen und antworten darf. Nur der Spieler selbst. */
-  | "parent_access:decide";
+  | "parent_access:decide"
+  /** Vereinsrollen geben/entziehen, Eltern-Verknüpfung beenden, Person aus dem Verein entfernen (nur Admin). */
+  | "role:manage";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -72,6 +76,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "consent:answer",
   "calendar:subscribe",
   "parent_access:decide",
+  "role:manage",
 ]);
 
 export interface Membership {
@@ -293,6 +298,7 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
       return isAdmin || isSquad || staffHas(actor, teamId, STAFF_ROLES_ALL);
 
     case "user:invite":
+    case "role:manage":
     case "season:manage":
     case "team:manage":
     case "privacy:erase":

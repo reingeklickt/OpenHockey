@@ -78,6 +78,10 @@ Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spi
 
 Gestaltung nach [DESIGN.md](DESIGN.md): Seitenleiste am Rechner, Menü und Tab-Leiste am Handy, heller und dunkler Modus nach Systemeinstellung. Admins setzen unter **Einstellungen** die Vereinsfarbe; die Lesbarkeit von Text und Schrift auf der Farbe wird automatisch sichergestellt. Bausteine liegen in `apps/web/lib/ui`, der Rahmen und die eine Navigationsliste in `apps/web/lib/shell`.
 
+### Rollen ändern und Personen entfernen
+
+Admins ändern unter **Verwaltung** bei jeder Person mit „Rollen ändern“ die Vereinsrollen (Admin, Kaderverantwortlich), trennen ein Elternteil von einem Kind oder entfernen die Person aus dem Verein, etwa nach dem Austritt. Rollen gibt es direkt nur für Personen, die schon zum Verein gehören; alle anderen kommen per Einladung, die sie selbst bestätigen. Beim Entfernen enden Rollen, Trainerstab, Kinder und Spielerkonto in diesem Verein, künftige Dienste und Fahrten werden frei, das Konto selbst bleibt für andere Vereine bestehen. Ein Verein behält immer mindestens eine Admin-Person. Den Trainerstab eines Teams pflegen Admins unter **Stammdaten**.
+
 ## Lokal ausprobieren mit Docker Compose
 
 ```bash

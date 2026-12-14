@@ -1,5 +1,5 @@
 import { BadRequestException, CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { fromNodeHeaders } from "better-auth/node";
 import { schema as s, loadActorContext, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
@@ -38,7 +38,9 @@ export class AuthGuard implements CanActivate {
       .innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, userId));
     const c = await this.db
       .select({ id: s.players.clubId }).from(s.parentPlayerLinks)
-      .innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId)).where(eq(s.parentPlayerLinks.parentUserId, userId));
+      .innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId))
+      // Beendete Verknüpfungen (Person entfernt, Kind anonymisiert) machen niemanden mehr zum Mitglied des Vereins.
+      .where(and(eq(s.parentPlayerLinks.parentUserId, userId), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
     const d = await this.db.select({ id: s.players.clubId }).from(s.players).where(eq(s.players.userId, userId));
     return [...new Set([...a, ...b, ...c, ...d].map((r) => r.id))];
   }
