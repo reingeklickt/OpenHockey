@@ -1,7 +1,7 @@
 # M9 Arbeitsplatz: Umbau der Oberfläche nach DESIGN.md
 
 Stand: 14.12.2026, GStack `/plan-eng-review` gegen `main` d961077 (Version 0.2.1).
-Status: **Entwurf**, D1 wartet auf Nicos Entscheidung, D2 entschieden (14.12.: A).
+Status: **freigegeben**, D1 und D2 von Nico am 14.12. entschieden (beide A).
 
 Ziel: Die Web-Oberfläche wird nach `DESIGN.md` umgebaut. Alle heutigen Funktionen bleiben, sie bekommen nur einen festen Platz in einem ruhigen, einheitlichen Arbeitsplatz (Rechner) und einer einfachen Handyansicht (Eltern, Spieler). Es kommen **keine neuen Fachfunktionen** dazu. Neue Ansichten zeigen nur Daten, die es schon gibt.
 
@@ -157,7 +157,7 @@ Testplan für `/qa` nach dem Bau: Startseite je Rolle (Eltern Handy, Trainer Rec
 
 | Nr. | Frage | Empfehlung | Stand |
 |---|---|---|---|
-| D1 | Umfang M9: nur Umbau oder auch neue Ansichten (Start mit Kennzahlen, Vereinskalender, Kader/Spielerprofil)? | A: Umbau + neue Ansichten aus vorhandenen Daten + Vereinsfarbe | offen |
+| D1 | Umfang M9: nur Umbau oder auch neue Ansichten (Start mit Kennzahlen, Vereinskalender, Kader/Spielerprofil)? | A: Umbau + neue Ansichten aus vorhandenen Daten + Vereinsfarbe | **A (Nico, 14.12.)** |
 | D2 | Sehen Trainer die Kaderliste und das Spielerprofil ihres Teams? | A: ja, nur Name, Teams, Beteiligung, Termine, Ausfall; Geburtsdatum, Eltern und Konto bleiben bei Admin/Kader | **A (Nico, 14.12.)** |
 | T1 | Bausteine | React Aria Components, lucide, culori, Fontsource, CSS-Module | technisch entschieden |
 | T2 | Rückgängig vs. Dialog | Rückgängig nur bei Zusage, Ausfall, Dienst ein/aus, Mitfahrt; Dialog bleibt bei allem, was Mails auslöst oder Daten löscht | technisch entschieden, passt zu DESIGN.md |
@@ -222,4 +222,4 @@ PR A muss zuerst kommen. Danach können PR B, PR C und die Backend-Hälfte von P
 
 ## Abschluss
 
-Nächster GStack-Skill nach Freigabe von D1/D2: bauen (PR A), dann `/review`, nach PR D `/design-review` und `/qa`.
+D1 und D2 entschieden. Nächster Schritt: bauen (PR A), dann `/review`, nach PR D `/design-review` und `/qa`.
