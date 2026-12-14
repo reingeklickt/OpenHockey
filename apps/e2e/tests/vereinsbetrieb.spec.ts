@@ -68,6 +68,8 @@ test.describe("Vereinsbetrieb (M4)", () => {
     expect(file.suggestedFilename()).toBe("openhockey-auskunft-Anna.json");
     await expect(page.getByRole("link", { name: "Stammdaten" })).toHaveCount(0);
     await page.getByRole("button", { name: "Abmelden" }).click();
+    // Abmelden leitet selbst auf die Anmeldung weiter; erst danach neu laden, sonst bricht page.goto die laufende Weiterleitung ab.
+    await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
 
     await login(page, users.coach);
     await expect(page.getByRole("link", { name: "Stammdaten" })).toHaveCount(0);
@@ -85,6 +87,8 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.getByRole("button", { name: "Saison anlegen" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Bitte Eingaben prüfen: Ende muss nach dem Beginn liegen" })).toBeVisible();
     await page.getByRole("button", { name: "Abmelden" }).click();
+    // Abmelden leitet selbst auf die Anmeldung weiter; erst danach neu laden, sonst bricht page.goto die laufende Weiterleitung ab.
+    await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
 
     await login(page, users.parent1);
     await page.goto("/konto");

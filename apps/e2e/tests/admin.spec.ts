@@ -34,6 +34,7 @@ test.describe("Verwaltung", () => {
       await page.goto("/admin");
       await expect(page.getByText("Nur für Admins.")).toBeVisible();
       await page.getByRole("button", { name: "Abmelden" }).click();
+      await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible(); // Weiterleitung abwarten
     }
   });
 
