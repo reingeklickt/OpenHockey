@@ -33,7 +33,7 @@ git fetch --tags --quiet
 git checkout --quiet "refs/tags/$tag" 2>/dev/null || { trap - ERR; die "Version $tag nicht gefunden (git tag --list). Es wurde nichts verändert außer der Sicherung."; }
 want=$(tr -d '[:space:]' < VERSION)
 echo "Baue Version $want ..."
-docker compose build
+GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose build
 docker compose up -d
 echo "Warte auf die neue Version (höchstens 3 Minuten) ..."
 for _ in $(seq 1 90); do

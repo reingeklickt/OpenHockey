@@ -89,6 +89,8 @@ Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. N
 
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 
+Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.2.0 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst).
+
 ## Betrieb mit Docker Compose
 
 Für einen echten Verein: **[docs/Betrieb.md](docs/Betrieb.md)** (Installation mit TLS-Proxy, ersten Verein mit `club:create` anlegen, Sicherung und Wiederherstellung, Update, Überwachung, Checkliste). Kurz: wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver. Der Seed läuft nie automatisch und ist in Produktion gesperrt; einen echten Verein legt `docker compose run --rm api pnpm club:create …` an. Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu, die Vorlagen liegen in [docs/datenschutz/](docs/datenschutz/README.md).

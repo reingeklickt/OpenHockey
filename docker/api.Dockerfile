@@ -11,6 +11,10 @@ COPY apps/api ./apps/api
 RUN pnpm install --frozen-lockfile --filter @openhockey/api...
 WORKDIR /app/apps/api
 RUN chown -R node:node /app
+# Commit-Kurzhash für die Fußzeile (Entwicklungshilfe). .git liegt nicht im Build-Kontext, daher als Build-Argument.
+# Erst hier, damit ein neuer Commit die Schichten mit den Abhängigkeiten nicht ungültig macht.
+ARG GIT_COMMIT=
+ENV GIT_COMMIT=$GIT_COMMIT
 # Ab hier nie mehr nachladen: fehlt pnpm, bricht der Aufruf mit klarer Meldung ab statt zu fragen oder still zu laden.
 ENV COREPACK_ENABLE_NETWORK=0
 USER node
