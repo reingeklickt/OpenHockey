@@ -6,21 +6,23 @@ colors:
   tint: "#0B5CAD"
   on-tint: "#FFFFFF"
   tint-soft: "rgba(11,92,173,0.12)"
+  tint-text-dark: "#6AA8EC"
+  tint-soft-dark: "#17283A"
   background: "#F2F4F6"
-  background-dark: "#000000"
+  background-dark: "#0E1012"
   group: "#FFFFFF"
-  group-dark: "#1C1C1E"
+  group-dark: "#1A1D21"
   fill: "#E9ECEF"
-  fill-dark: "#2C2C2E"
+  fill-dark: "#2A2E33"
   sidebar: "#E9EDF0"
-  sidebar-dark: "#141416"
+  sidebar-dark: "#14171A"
   text: "#111418"
   text-dark: "#F5F5F7"
   text-muted: "#5F6670"
   text-muted-dark: "#A1A1A8"
   separator: "rgba(17,20,24,0.12)"
   separator-dark: "rgba(255,255,255,0.14)"
-  segment-selected-dark: "#636366"
+  segment-selected-dark: "#4A5058"
   success: "#1F7A45"
   success-dark: "#4CD37E"
   success-bg: "#E6F4EB"
@@ -41,26 +43,26 @@ typography:
   large-title:
     fontFamily: Atkinson Hyperlegible Next
     fontWeight: 750
-    fontSize: 34px
-    lineHeight: 1.1
-    letterSpacing: -0.02em
+    fontSize: 32px
+    lineHeight: 1.15
+    letterSpacing: -0.01em
   title:
     fontFamily: Atkinson Hyperlegible Next
     fontWeight: 700
-    fontSize: 20px
-    lineHeight: 1.25
-    letterSpacing: -0.015em
+    fontSize: 22px
+    lineHeight: 1.3
+    letterSpacing: -0.005em
   body:
     fontFamily: Atkinson Hyperlegible Next
     fontWeight: 400
-    fontSize: 17px
-    lineHeight: 1.47
+    fontSize: 16px
+    lineHeight: 1.5
     fontFeature: tnum
   secondary:
     fontFamily: Atkinson Hyperlegible Next
     fontWeight: 400
-    fontSize: 15px
-    lineHeight: 1.4
+    fontSize: 14px
+    lineHeight: 1.45
   caption:
     fontFamily: Atkinson Hyperlegible Next
     fontWeight: 700
@@ -107,7 +109,7 @@ components:
     textColor: "{colors.on-tint}"
     rounded: "{rounded.sm}"
   toast:
-    backgroundColor: "#1D1D1F"
+    backgroundColor: "#1F2329"
     textColor: "#FFFFFF"
     rounded: "{rounded.lg}"
 ---
@@ -127,7 +129,7 @@ components:
 - Handy (Eltern, Spieler): Operate, so einfach wie möglich, ein Tipp pro Aufgabe.
 - Mails und Kalender-Abo: Read, schlicht.
 
-**Vorschau:** Designvorschlag als Artifact im Projekt-Thread (https://claude.ai/artifact/AEfJKfbKSGkcE64yhUkXhq), Quelle der Token-Werte.
+**Quelle der Werte:** Diese Datei. Maßgeblich sind die Token oben, nicht frühere Entwürfe.
 
 **Key characteristics:**
 - Ruhig und aufgeräumt: große Titel, viel Luft, gruppierte Listen statt Rahmen und Karten-Stapel.
@@ -139,9 +141,9 @@ components:
 
 **Strategy:** Restrained. Neutrale Flächen, eine Akzentfarbe: die Vereinsfarbe (`tint`). `#0B5CAD` ist nur der Standard, solange ein Verein keine eigene Farbe eingetragen hat.
 
-**Light or dark:** Beides gleichwertig, Standard folgt der Systemeinstellung (`prefers-color-scheme`). Hell für Halle und Tag, dunkel für abends auf dem Sofa. Dunkel ist kein invertiertes Hell: Flächen werden heller, je weiter vorne sie liegen (`background-dark` schwarz, `group-dark`, `fill-dark`), wie bei gängigen Handy-Oberflächen.
+**Light or dark:** Beides gleichwertig, Standard folgt der Systemeinstellung (`prefers-color-scheme`). Hell für Halle und Tag, dunkel für abends auf dem Sofa. Dunkel ist kein invertiertes Hell: Flächen werden heller, je weiter vorne sie liegen (`background-dark`, `group-dark`, `fill-dark`). Der Grund ist ein sehr dunkles Blaugrau, kein reines Schwarz.
 
-**Vereinsfarbe:** Wird pro Verein in den Stammdaten gesetzt. `on-tint` wird automatisch gewählt (Weiß oder `text`, je nachdem, was den höheren WCAG-Kontrast ergibt). Erreicht Text in Vereinsfarbe auf `group` keinen Kontrast von 4.5:1, wird für Text und Links eine abgedunkelte Variante (`color-mix` mit `text`) genutzt, Flächen behalten die echte Vereinsfarbe.
+**Vereinsfarbe:** Wird pro Verein in den Stammdaten gesetzt. `on-tint` wird automatisch gewählt (Weiß oder `text`, je nachdem, was den höheren WCAG-Kontrast ergibt). Text und Links in Vereinsfarbe brauchen in beiden Modi mindestens 4.5:1 auf `group` bzw. `group-dark`. Hell: reicht der Kontrast nicht, wird die Farbe abgedunkelt (`color-mix` mit `text`). Dunkel: Text und Links nutzen immer eine aufgehellte Variante (`color-mix` mit `text-dark`, so weit wie nötig für 4.5:1); für die Standardfarbe ist das `tint-text-dark`. `tint-soft` wird im Dunkelmodus zu `tint-soft-dark` (18 % Vereinsfarbe auf `group-dark`), Text darauf in der aufgehellten Variante. Flächen wie Primärknöpfe und die Auswahl in der Seitenleiste behalten die echte Vereinsfarbe mit `on-tint`. Die Prüfung gehört als Test zu den Farbwerten.
 
 **Status:** `success` = Zusage/erledigt, `error` = Absage/Fehler/fällt aus, `warning` = offen/Achtung, `info` = Hinweis/Training im Kalender. Status nie nur über Farbe: immer mit Symbol oder Wort.
 
@@ -153,20 +155,20 @@ Eine einzige Schrift in mehreren Stärken: **Atkinson Hyperlegible Next** (Brail
 
 Zahlen immer mit gleich breiten Ziffern (`font-variant-numeric: tabular-nums`, Feature `tnum` ist in der Schrift vorhanden), damit Uhrzeiten und Quoten in Listen sauber untereinander stehen.
 
-Stufen: großer Titel 34 (Seitentitel), Titel 20 (Abschnitte), Text 17 (Standard, auch in Formularen, damit Handy-Browser beim Antippen nicht zoomen), Nebentext 15, Klein 13 (Hinweise, „Wer sieht das?“). Nichts unter 13 px. Gewichte nur 400, 600, 700, 750.
+Stufen: großer Titel 32 (Seitentitel), Titel 22 (Abschnitte), Text 16 (Standard, auch in Formularen; ab 16 px zoomen Handy-Browser beim Antippen nicht), Nebentext 14, Klein 13 (Hinweise, „Wer sieht das?“). Nichts unter 13 px. Gewichte nur 400, 600, 700, 750.
 
 ## Layout
 
 - **Rechner (ab 900 px):** Fenster mit Seitenleiste (232 px) links und Inhalt rechts. Seitenleiste gruppiert nach Bereichen: Bereiche (Start, Kalender, Teams, Spieler, Dienste & Fahrten), Leistung (Training, Tests, Gesundheit, Scouting, bis zur Umsetzung als „bald“ ausgegraut), Verein (Stammdaten, Saisonwechsel, Datenschutz). Oben eine Werkzeugleiste mit Teamwahl (Segmentschalter), Suche und Primäraktion. Inhalt max. ca. 1240 px.
 - **Startseite:** großer Titel mit Begrüßung, darunter eine Zeile, was heute Aufmerksamkeit braucht, dann vier Kennzahlen (erste breiter), dann zwei Spalten mit gruppierten Listen.
 - **Spielerprofil (Objektseite):** Kopf mit Trikotnummer, Name, Fakten und Aktionen, Bereiche per Segmentschalter (Überblick, Termine, Familie, später Tests und Gesundheit mit eigener Freigabe).
-- **Handy (unter 900 px):** eine Spalte, großer Titel, Abschnittsüberschriften in Kleinbuchstaben-Größe 13 fett, gruppierte Listen mit 12 px Ecken. Seitenleiste entfällt, Navigation über Tab-Leiste oder Startseite.
+- **Handy (unter 900 px):** eine Spalte, großer Titel, Abschnittsüberschriften in Stufe Klein (13 px, fett), gruppierte Listen mit 12 px Ecken. Seitenleiste entfällt, Navigation über Tab-Leiste oder Startseite.
 - **Abstände:** Raster 4 px, im Alltag 8 / 12 / 16 / 24 / 40.
 - **Tippflächen:** mindestens 44 px, Zusage-Knöpfe 54 px (Handschuhe in der Halle).
 
 ## Elevation & Depth
 
-Tiefe entsteht über Flächenhelligkeit (Grund, Gruppe, Füllung), nicht über Rahmen. Schatten nur für schwebende Dinge (Fenster in Mockups, Meldungen, Menüs): weich und mit Versatz, z. B. `0 20px 50px -20px rgb(0 0 0 / .35)`. Genau eine durchscheinende Ebene: die Werkzeugleiste oben (`backdrop-filter: saturate(180%) blur(20px)`), damit man beim Scrollen merkt, wo man ist. Keine Leucht-Ränder, keine Verläufe.
+Tiefe entsteht über Flächenhelligkeit (Grund, Gruppe, Füllung), nicht über Rahmen. Schatten nur für schwebende Dinge (Fenster in Mockups, Meldungen, Menüs): weich und mit Versatz, z. B. `0 20px 50px -20px rgb(0 0 0 / .35)`. Die Werkzeugleiste oben bleibt beim Scrollen stehen, hat eine feste Fläche (`background` bzw. `background-dark`) und zeigt eine Trennlinie (`separator`), sobald Inhalt darunter liegt. Keine durchscheinenden Ebenen. Keine Leucht-Ränder, keine Verläufe.
 
 ## Shapes
 
@@ -176,8 +178,8 @@ Tiefe entsteht über Flächenhelligkeit (Grund, Gruppe, Füllung), nicht über R
 
 - **Primärknopf:** Fläche `tint`, Text `on-tint`, Hover etwas heller, gedrückt `scale(.97)`, Fokus sichtbarer Ring in Vereinsfarbe, deaktiviert 45 % Deckkraft mit Erklärung daneben.
 - **Sekundärknopf:** `tint-soft` als Fläche (12 % der Vereinsfarbe, im Code per `color-mix` aus der echten Vereinsfarbe berechnet), Text `tint`.
-- **Zusage-Knöpfe:** zwei große Knöpfe nebeneinander (Bin dabei / Kann nicht), gewählt = volle Statusfarbe mit weißem Text. Ein Tipp speichert sofort, ohne Rückfrage.
-- **Meldung mit Rückgängig (Toast):** erscheint unten nach jeder Änderung, die man bereuen könnte („Absage gespeichert · Rückgängig“), verschwindet nach 5 s. Ersetzt Bestätigungsdialoge.
+- **Zusage-Knöpfe:** zwei große Knöpfe nebeneinander (Bin dabei / Kann nicht), gewählt = volle Statusfarbe mit weißem Text. Als Fläche dienen in beiden Modi `success` bzw. `error` aus dem hellen Satz (Weiß darauf 5.3:1 und 5.9:1); die hellen `*-dark`-Töne sind nur für Text und Symbole auf dunklem Grund. Ein Tipp speichert sofort, ohne Rückfrage.
+- **Meldung mit Rückgängig (Toast):** erscheint unten nach jeder Änderung, die man bereuen könnte („Absage gespeichert · Rückgängig“), verschwindet nach 8 s, bleibt stehen, solange Maus oder Tastaturfokus darauf liegt, und wird für Screenreader angesagt (`role="status"`). „Rückgängig“ ist per Tastatur erreichbar. Ersetzt Bestätigungsdialoge.
 - **Gruppierte Liste:** Zeilen mit Trennlinie ab Textbeginn (nicht volle Breite), rechts Wert oder Pfeil ›. Termine mit Datumsblock (Wochentag klein in `error`-Farbe wie in gängigen Kalendern, Tag groß).
 - **Segmentschalter:** statt Reitern und Filterknöpfen, 2–5 Optionen.
 - **Status-Pille:** Hintergrund `*-bg`, Text Statusfarbe, immer mit Symbol oder Wort.
@@ -220,3 +222,4 @@ Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhal
 | 2026-12-14 | Eine Schrift: Atkinson Hyperlegible Next, selbst gehostet | Lesbarkeit für alle Altersgruppen, OFL-1.1, keine Google-Fonts-Verbindung (DSGVO) |
 | 2026-12-14 | Keine Bezüge zu fremden Produkten oder Marken | Nico: es muss alles getan werden, um nicht abmahnfähig zu sein |
 | 2026-12-14 | Rückgängig statt Rückfrage | Weniger Aufwand für Trainer und Eltern, Fehler bleiben folgenlos |
+| 2026-12-14 | Eigene Werte für Dunkelmodus, Schriftstufen, Werkzeugleiste und Toast; Kontrastregel für beide Modi | /review PR 58: Kontrast im Dunkelmodus zu niedrig, Werte zu nah an einer fremden Vorlage |
