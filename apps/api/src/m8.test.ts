@@ -217,7 +217,9 @@ describe("M8 Health und Instanz", () => {
     expect(gitCommit("1A9DD92abcdef0123")).toBe("1a9dd92");
     expect(gitCommit("kein-hash; rm -rf")).toBeNull();
     expect(gitCommit("abc")).toBeNull();
-    expect(APP_COMMIT === null || /^[0-9a-f]{7}$/.test(APP_COMMIT)).toBe(true);
+    expect(gitCommit("1a9dd92-dirty")).toBe("1a9dd92-dirty");
+    expect(gitCommit("1a9dd92-dirty-x")).toBeNull();
+    expect(APP_COMMIT === null || /^[0-9a-f]{7}(-dirty)?$/.test(APP_COMMIT)).toBe(true);
   });
 
   it("IMPRINT_URL und PRIVACY_URL nur mit https", () => {
