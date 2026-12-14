@@ -50,7 +50,7 @@ test.describe("Verwaltung", () => {
     await page.goto("/admin");
     const card = page.getByRole("group", { name: "Maria Manager", exact: true });
     await card.getByRole("button", { name: "Rollen ändern" }).click();
-    await card.getByLabel("Vereinsrolle").selectOption({ label: "Kaderverantwortlich" });
+    await card.getByLabel("Vereinsrolle").selectOption({ label: "Kaderverantwortlich" }); // steht oben, Admin fragt zusätzlich nach
     await card.getByRole("button", { name: "Rolle geben" }).click();
     await expect(page.getByRole("status")).toContainText("Maria Manager ist jetzt Kaderverantwortlich.");
     await expect(card).toContainText("Kaderverantwortlich");

@@ -13,7 +13,8 @@ export interface PersonForActions {
   children: { playerId: string; firstName: string; lastName: string }[];
 }
 
-const CLUB_ROLES: Record<string, string> = { admin: "Admin", squad_manager: "Kaderverantwortlich" };
+// Kaderverantwortlich zuerst: die häufigere und kleinere Rolle steht oben in der Auswahl.
+const CLUB_ROLES: Record<string, string> = { squad_manager: "Kaderverantwortlich", admin: "Admin" };
 
 export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSelf: boolean; onDone: (msg: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -37,6 +38,8 @@ export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSe
         <form style={{ display: "flex", gap: 6 }} onSubmit={(e) => {
           e.preventDefault();
           const role = String(new FormData(e.currentTarget).get("role"));
+          // Admin sieht und ändert alles im Verein: nicht mit einem versehentlichen Tipp vergeben.
+          if (role === "admin" && !confirm(`${u.name} zum Admin machen? Admins sehen alle Personen und Daten des Vereins und können alles ändern.`)) return;
           run(() => api(`/admin/users/${u.id}/club-roles`, { method: "PUT", body: { role } }), `${u.name} ist jetzt ${CLUB_ROLES[role]}.`);
         }}>
           <select style={field} name="role" aria-label="Vereinsrolle">{missing.map((r) => <option key={r} value={r}>{CLUB_ROLES[r]}</option>)}</select>
