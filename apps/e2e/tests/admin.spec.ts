@@ -8,7 +8,7 @@ test.describe("Verwaltung", () => {
     await page.getByRole("link", { name: "Verwaltung" }).click();
     await page.getByLabel("Name", { exact: true }).fill("Nora Neu");
     await page.getByLabel("E-Mail", { exact: true }).fill(email);
-    await page.getByLabel(/Kinder/).selectOption({ label: "Greta Test" }); // U11
+    await page.getByRole("checkbox", { name: "Greta Test" }).check(); // U11
     await page.getByRole("button", { name: "Einladen" }).click();
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
     await expect(page.getByText("Nora Neu").first()).toBeVisible();

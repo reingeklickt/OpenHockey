@@ -72,7 +72,7 @@ Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder O
 
 ### Spielerkonten ab 14 (M7)
 
-Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spieler „Spielerkonto einladen“ (nur Admin, mit der eigenen E-Mail des Spielers, nicht der der Eltern). Sie sagen dann selbst zu und tragen sich für Dienste und Fahrten ein. Bis zur Altersgrenze (Standard 16, unter Einstellungen zwischen 14 und 18 einstellbar) sagen auch die Eltern weiter zu. Ab dem Geburtstag sehen und antworten Eltern nur noch, wenn der Spieler es unter „Eltern-Zugriff“ auf seiner Startseite erlaubt. Zustimmen geht schon vorher. 30 Tage vor dem Stichtag bekommen die Eltern eines Spielers ohne eigenes Konto eine Mail, und die Stammdaten zeigen einen Filter dafür. „Konto trennen“ (z. B. falsche E-Mail) setzt die Zustimmungen zurück.
+Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spieler „Spielerkonto einladen“ (nur Admin, mit der eigenen E-Mail des Spielers, nicht der der Eltern). Sie sagen dann selbst zu und tragen sich für Dienste und Fahrten ein. Bis zur Altersgrenze (Standard 16, unter Einstellungen zwischen 14 und 18 einstellbar) sagen auch die Eltern weiter zu. Ab dem Geburtstag sehen und antworten Eltern nur noch, wenn der Spieler es unter „Mein Konto“ → „Eltern-Zugriff“ erlaubt. Zustimmen geht schon vorher. 30 Tage vor dem Stichtag bekommen die Eltern eines Spielers ohne eigenes Konto eine Mail, und die Stammdaten zeigen einen Filter dafür. „Konto trennen“ (z. B. falsche E-Mail) setzt die Zustimmungen zurück.
 
 ### Oberfläche und Vereinsfarbe (M9)
 

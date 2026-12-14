@@ -113,6 +113,7 @@ export default function EventPage() {
               <div key={p.playerId} className={s.answer}>
                 <p className={s.answerName}>Für {p.firstName}</p>
                 <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(p, st)} />
+                {!named && <div className={s.answerMore}><AvailabilityControl playerId={p.playerId} name={p.firstName} until={p.unavailableUntil ?? null} onChange={load} /></div>}
               </div>
             ))}
           </Surface>
@@ -126,11 +127,10 @@ export default function EventPage() {
             {(["yes", "maybe", "no"] as const).map((k) => <span key={k} className={s[`bar-${k}`]} style={{ width: `${((rs.counts[k] ?? 0) / total) * 100}%` }} />)}
           </div>
         )}
-        {rs.players.length > 0 && (
+        {/* Eltern sehen nur ihr eigenes Kind, und das steht schon unter „Deine Antwort“: hier nur die Zahlen. */}
+        {named && rs.players.length > 0 && (
           <ul className={s.players}>
             {rs.players.map((p) => {
-              const own = me?.children.includes(p.playerId) ?? false;
-              const canAvail = named || own;
               const editable = named && ev.canEdit && !cancelled;
               const expanded = open === p.playerId;
               return (
@@ -143,7 +143,7 @@ export default function EventPage() {
                         onClick={() => setOpen(expanded ? null : p.playerId)}><SquarePen size={20} aria-hidden /></button>
                     )}
                   </div>
-                  {canAvail && (!editable || expanded || p.unavailableUntil) && (
+                  {(!editable || expanded || p.unavailableUntil) && (
                     <div className={s.playerMore}>
                       <AvailabilityControl playerId={p.playerId} name={p.firstName} until={p.unavailableUntil ?? null} onChange={load} compact={editable && !expanded} />
                     </div>

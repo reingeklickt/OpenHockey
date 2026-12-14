@@ -64,7 +64,7 @@ Je Gerät: **Android Chrome**, **iPhone Safari als installierte App** (Teilen, Z
 
 Braucht eine öffentlich erreichbare Test-Instanz mit `https://`.
 
-1. Als Admin unter Einstellungen das Kalender-Abo freigeben. Als Elternteil auf der Startseite „Link erzeugen“.
+1. Als Admin unter Einstellungen das Kalender-Abo freigeben. Als Elternteil unter „Mein Konto“ „Link erzeugen“.
 2. **Google Kalender** (Web): „Weitere Kalender“, „Per URL“, Link einfügen. Termine erscheinen (kann einige Minuten dauern), Titel „Training U11 A“, keine Kindernamen.
 3. **iPhone**: „In Kalender-App öffnen“ antippen, Abo bestätigen. **Outlook** (Web): „Kalender hinzufügen“, „Aus dem Internet abonnieren“.
 4. Termin absagen: erscheint nach der nächsten Aktualisierung als abgesagt bzw. verschwindet (Google kann bis zu einem Tag brauchen).

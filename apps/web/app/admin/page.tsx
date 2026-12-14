@@ -34,7 +34,10 @@ export default function Admin() {
     const form = e.currentTarget;
     const f = new FormData(form);
     const body: Record<string, unknown> = { email: f.get("email"), name: f.get("name") };
-    if (kind === "parent") body.parentOfPlayerIds = f.getAll("players");
+    if (kind === "parent") {
+      body.parentOfPlayerIds = f.getAll("players");
+      if (!f.getAll("players").length) { setMsg({ ok: false, text: "Bitte mindestens ein Kind auswählen." }); return; }
+    }
     if (kind === "coach") body.staff = [{ teamId: f.get("team"), role: f.get("staffRole") }];
     if (kind === "admin") body.clubRole = "admin";
     if (kind === "squad") body.clubRole = "squad_manager";
@@ -63,9 +66,12 @@ export default function Admin() {
             <option value="parent">Elternteil</option><option value="coach">Trainerstab</option><option value="squad">Kaderverantwortlich</option><option value="admin">Admin</option>
           </SelectField>
           {kind === "parent" && ov && (
-            <SelectField label="Kinder" hint="Mehrere Kinder mit Strg (Mac: Cmd) auswählen." name="players" multiple required className={s.multi}>
-              {ov.players.map((p) => <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}
-            </SelectField>
+            <fieldset className={s.kids}>
+              <legend className={s.label}>Kinder</legend>
+              <div className={s.kidList}>
+                {ov.players.map((p) => <label key={p.id} className={s.kid}><input type="checkbox" name="players" value={p.id} />{p.firstName} {p.lastName}</label>)}
+              </div>
+            </fieldset>
           )}
           {kind === "coach" && ov && (
             <div className={s.two}>

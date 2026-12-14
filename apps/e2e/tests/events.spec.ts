@@ -48,10 +48,12 @@ test.describe.serial("Termine und Zusagen", () => {
     await login(page, users.parent);
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
     await expect(page.getByText(/Ja 1 · Vielleicht 0 · Nein 0 · Offen 9/)).toBeVisible();
-    const items = page.getByRole("region", { name: "Zusagen" }).getByRole("listitem"); // M9: nur die Zusagenliste
-    await expect(items).toHaveCount(1);
-    await expect(items.first()).toHaveText(/^Anna: Zugesagt/); // nur Vorname, kein Nachname
-    await expect(items.first()).not.toContainText("Muster");
+    // M9: das eigene Kind steht unter „Deine Antwort“ (nur Vorname), die Zusagen zeigen Eltern nur als Zahlen.
+    const own = page.getByRole("region", { name: "Deine Antwort" });
+    await expect(own).toContainText("Für Anna");
+    await expect(own.getByRole("button", { name: "Ja", pressed: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Zusagen" }).getByRole("listitem")).toHaveCount(0);
+    await expect(page.getByText("Muster")).toHaveCount(0);
     await expect(page.getByText("Ben")).toHaveCount(0);
     await expect(page.getByText("Namen anderer Kinder sehen nur Trainer und Verantwortliche.")).toBeVisible();
     // Keine Bearbeiten-Knöpfe für Eltern
@@ -62,11 +64,15 @@ test.describe.serial("Termine und Zusagen", () => {
   test("Elternteil eines anderen Kindes sieht Annas Zusage nicht", async ({ page }) => {
     await login(page, users.parent1); // Eltern von Ben
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
-    await expect(page.getByRole("region", { name: "Zusagen" }).getByRole("listitem")).toHaveText([/^Ben: Offen/]); // M9: nur die Zusagenliste
+    const own = page.getByRole("region", { name: "Deine Antwort" });
+    await expect(own).toContainText("Für Ben");
+    await expect(own.getByRole("button", { pressed: true })).toHaveCount(0); // Ben ist offen
+    await expect(page.getByText("Anna")).toHaveCount(0);
   });
 
   test("Abbestellen: keine Mail mehr, die Einstellung bleibt gespeichert", async ({ page }) => {
     await login(page, users.parent);
+    await page.goto("/konto");
     const box = page.getByLabel("E-Mails bei neuen und geänderten Terminen");
     await expect(box).toBeChecked();
     await box.click(); // löst PATCH und Neuladen aus (kontrollierte Checkbox)

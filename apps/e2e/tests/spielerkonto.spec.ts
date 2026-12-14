@@ -31,7 +31,7 @@ test.describe("Spielerkonten (M7)", () => {
     await page.getByRole("link", { name: "Verwaltung" }).click();
     await page.getByLabel("Name", { exact: true }).fill("Lars Konto");
     await page.getByLabel("E-Mail", { exact: true }).fill("lars-konto@dummy.test");
-    await page.getByLabel(/Kinder/).selectOption({ label: "Lena Konto" });
+    await page.getByRole("checkbox", { name: "Lena Konto" }).check();
     await page.getByRole("button", { name: "Einladen" }).click();
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
 
@@ -57,6 +57,7 @@ test.describe("Spielerkonten (M7)", () => {
     expect(mail.text).toContain("als Spieler Lena");
     await login(page, "lena-konto@dummy.test", "lena-passwort-1");
     expect(await kids(page)).toEqual(["Lena"]);
+    await page.goto("/konto");
     const box = page.getByRole("region", { name: "Eltern-Zugriff" });
     await expect(box).toContainText("Deine Eltern sehen deine Termine und sagen für dich zu, nur wenn du es hier erlaubst.");
     await box.getByLabel("Lars Konto darf meine Termine sehen und für mich antworten").check();

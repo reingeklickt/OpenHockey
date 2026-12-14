@@ -12,6 +12,7 @@
 
 .answer + .answer { margin-top: var(--space-lg); }
 .answerName { margin: 0 0 var(--space-sm); font-weight: 600; }
+.answerMore { margin-top: var(--space-sm); margin-left: calc(-1 * var(--space-sm)); } /* Textknopf bündig mit „Für …“ */
 
 .counts { margin: 0 0 var(--space-sm); color: var(--c-muted); font-size: 14px; padding-left: var(--space-lg); }
 .bar { display: flex; height: 8px; margin: 0 0 var(--space-md); border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }

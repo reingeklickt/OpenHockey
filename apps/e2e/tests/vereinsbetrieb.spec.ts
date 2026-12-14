@@ -59,6 +59,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
 
   test("Eltern sehen „Meine Daten“ und laden die Auskunft herunter, Trainer haben keine Stammdaten", async ({ page }) => {
     await login(page, users.parent);
+    await page.goto("/konto");
     const section = page.getByRole("region", { name: "Meine Daten" });
     await expect(section).toBeVisible();
     const download = page.waitForEvent("download");
@@ -86,11 +87,12 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.getByRole("button", { name: "Abmelden" }).click();
 
     await login(page, users.parent1);
+    await page.goto("/konto");
     await page.getByRole("button", { name: "Mein Konto löschen …" }).click();
     await page.getByLabel("Passwort zur Bestätigung").fill("falsch-falsch");
     await page.getByRole("button", { name: "Endgültig löschen" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Passwort stimmt nicht" })).toBeVisible();
-    await expect(page).toHaveURL(/\/me/);
+    await expect(page).toHaveURL(/\/konto/);
     await page.getByRole("button", { name: "Abbrechen" }).click();
     await expect(page.getByRole("button", { name: "Mein Konto löschen …" })).toBeVisible();
   });

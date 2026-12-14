@@ -5,7 +5,14 @@
 @media (min-width: 640px) { .two { grid-template-columns: 1fr 1fr; } }
 .three { display: grid; gap: 0 var(--space-md); }
 @media (min-width: 640px) { .three { grid-template-columns: repeat(3, 1fr); } }
-.multi { min-height: 160px; }
+/* Kinder beim Einladen: Liste mit Kästchen statt Mehrfachauswahl (die bräuchte Strg-Klick). */
+.kids { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }
+.kids legend { margin: 0 0 var(--space-xs); padding: 0; }
+.kidList { max-height: 264px; overflow-y: auto; border: 1px solid var(--c-separator); border-radius: var(--radius-md); }
+.kid { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-md); cursor: pointer; }
+.kid input { margin: 0; }
+.kid + .kid { border-top: 1px solid var(--c-separator); }
+.kid:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
 .hint { font-size: 14px; line-height: 1.45; color: var(--c-muted); margin: var(--space-sm) 0 0; }
 
 .list { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }

@@ -11,6 +11,7 @@
 - Rückfragen (Termin absagen, Fahrt oder Dienst löschen, Wechsel genehmigen, Saisonwechsel, Anonymisieren) kommen in einem eigenen Dialog statt im Browser-Fenster.
 - Stammdaten aufgeteilt in Spieler, Teams und Saisons; Spieler als kurze Liste, Aktionen beim Aufklappen.
 - Neue Seite **Einstellungen** (Admins): Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo und Einwilligungstext. Die **Verwaltung** enthält nur noch Personen und Einladungen.
+- Neue Seite **Mein Konto** für alle: Benachrichtigungen, Kalender-Abo, Eltern-Zugriff und Meine Daten. „Termine“ zeigt nur noch Termine (unten ein Verweis auf Mein Konto).
 - API: `DELETE /events/:id/rsvp?player=` setzt eine Antwort auf „Offen“ zurück (für Rückgängig, gleiche Rechte wie Antworten).
 
 ## [0.2.1] - 2026-12-14

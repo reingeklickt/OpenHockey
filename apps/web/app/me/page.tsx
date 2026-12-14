@@ -3,10 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { CalendarPlus, CalendarX2, ChevronRight } from "lucide-react";
 import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
-import { NotificationSettings } from "../../lib/PushSettings";
-import { PrivacySettings } from "../../lib/PrivacySettings";
-import { CalendarFeed } from "../../lib/CalendarFeed";
-import { ParentAccess } from "../../lib/ParentAccess";
 import s from "./me.module.css";
 
 interface Ev {
@@ -23,6 +19,13 @@ export default function Home() {
   const [error, setError] = useState("");
   const load = useCallback(() => api<Ev[]>("/me/events").then(setEvents).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
+  // Fehlende Einwilligung steht unter „Mein Konto“; hier nur ein Hinweis, damit sie nicht übersehen wird.
+  const [missing, setMissing] = useState<string[]>([]);
+  useEffect(() => {
+    if (!me?.activeClubId) return;
+    api<{ text: string | null; players: { firstName: string; consented: boolean }[] }>("/me/consents")
+      .then((c) => setMissing(c.text ? c.players.filter((p) => !p.consented).map((p) => p.firstName) : [])).catch(() => {});
+  }, [me?.activeClubId]);
 
   const setStatus = (eventId: string, playerId: string, status: string) =>
     setEvents((l) => l && l.map((e) => (e.id !== eventId ? e : { ...e, players: e.players.map((p) => (p.playerId === playerId ? { ...p, status } : p)) })));
@@ -54,6 +57,9 @@ export default function Home() {
       )}
       {noClub ? <Notice>Dein Konto gehört zu keinem Verein (mehr), darum siehst du keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.</Notice>
         : error && <Notice tone="error">{error}</Notice>}
+      {missing.length > 0 && (
+        <Notice tone="warning">Der Verein bittet um deine Einwilligung für {missing.join(" und ")}. <a href="/konto">Unter „Mein Konto“ einwilligen</a></Notice>
+      )}
       {!noClub && <h2 className={s.heading}>Nächste Termine</h2>}
       {noClub ? null : events === null ? (error ? null : <Loading />) : events.length === 0 ? (
         <EmptyState icon={CalendarX2} action={creatable[0] && <a href={`/teams/${creatable[0].id}/new`}>Termin anlegen</a>}>
@@ -86,10 +92,7 @@ export default function Home() {
           })}
         </div>
       )}
-      {me?.club && <ParentAccess />}
-      {me && <NotificationSettings me={me} />}
-      {me?.club && <CalendarFeed tz={tz} />}
-      {me && <PrivacySettings me={me} />}
+      {me && <a href="/konto" className={s.account}><span><b>Mein Konto</b><span className={s.accountSub}>Benachrichtigungen, Kalender-Abo und deine Daten</span></span><ChevronRight size={18} aria-hidden /></a>}
     </Shell>
   );
 }

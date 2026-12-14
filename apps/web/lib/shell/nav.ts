@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 
 /**
@@ -34,6 +34,8 @@ export const NAV: NavItem[] = [
   { section: "Verein", href: "/saisonwechsel", label: "Saisonwechsel", icon: RefreshCw, show: (m) => m.canManagePlayers },
   { section: "Verein", href: "/admin", label: "Verwaltung", icon: UserCog, show: (m) => m.isAdmin, tab: true },
   { section: "Verein", href: "/einstellungen", label: "Einstellungen", icon: SlidersHorizontal, show: (m) => m.isAdmin },
+  // Zuletzt, damit es bei Admins (4 Tabs) ins Menü rutscht, bei Eltern und Trainern aber als Tab erscheint.
+  { section: "Bereiche", href: "/konto", label: "Mein Konto", icon: CircleUserRound, show: always, tab: true },
 ];
 
 export const SECTIONS = ["Bereiche", "Leistung", "Verein"] as const;
