@@ -8,6 +8,7 @@ Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Ver
 
 - [Design-Dokument V1](docs/V1-Design-Dokument.md)
 - [Architektur-Konzept V1](docs/V1-Architektur-Konzept.md)
+- [Fahrplan](docs/Roadmap.md) mit Milestones auf GitHub
 - Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [M4](docs/M4-Plan.md), [M5](docs/M5-Plan.md), [M6](docs/M6-Plan.md), [M7](docs/M7-Plan.md), [M8](docs/M8-Plan.md), [M9](docs/M9-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
 - [E2E-Tests](docs/E2E-Tests.md)
 
