@@ -110,7 +110,7 @@ Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. N
 
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 
-Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.3.0 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst). Bei `pnpm dev` hängt `-dirty` an, wenn es ungesicherte Änderungen gibt; der Hash wird beim Start der API ermittelt und ist nach einem Commit ohne Neustart noch der alte.
+Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.4.0 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst). Bei `pnpm dev` hängt `-dirty` an, wenn es ungesicherte Änderungen gibt; der Hash wird beim Start der API ermittelt und ist nach einem Commit ohne Neustart noch der alte.
 
 ## Betrieb mit Docker Compose
 

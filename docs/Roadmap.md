@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 15.12.2026, Version 0.3.0.
+Stand: 15.12.2026, Version 0.4.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -18,6 +18,8 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M7 Spielerkonten ab 14 | Eigene Konten für Jugendliche, Eltern-Zugriff per Zustimmung | 0.2.0 | [M7-Plan](M7-Plan.md) |
 | M8 Pilotbetrieb | Verein per CLI anlegen, Sicherung, Wiederherstellung, Update, Health, Datenschutzunterlagen, Versionsanzeige | 0.2.0, 0.2.1 | [M8-Plan](M8-Plan.md) |
 | M9 Arbeitsplatz | Neue Oberfläche nach [DESIGN.md](../DESIGN.md), Vereinsfarbe, Start, Kalender, Kader, Spielerprofil, Rollenverwaltung für große Vereine | 0.3.0 | [M9-Plan](M9-Plan.md), [Rollen](Rollen-Plan.md), [Rollen-Skalierung](Rollen-Skalierung-Plan.md) |
+| M10 Kader und Profile | Sportliche Angaben im Spielerprofil, Trainerstab mit Funktion und Lizenzen, Kontakte mit Freigabe, Ehemalige und Leihe, Hallen und Eiszeit-Kontingente | 0.4.0 | [M10-Plan](M10-Plan.md) |
+| M11 Module und Gruppen | Bereiche je Verein ein- und ausschalten, Gruppen mit Funktionen, Amtszeiten und Rechten aus dem festen Katalog, „Wer ist wer“, Betreuer im Trainerstab | 0.4.0 | [M11-Plan](M11-Plan.md) |
 
 ## Als Nächstes: Pilotstart
 
@@ -34,8 +36,6 @@ Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training,
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| M10 Kader und Profile | Sportliche Angaben im Spielerprofil (Position, Schusshand, Rückennummer, Größe und Gewicht nur mit Vereinsschalter), Profile für den Trainerstab, Ehemalige und Leihspieler, Selbstpflege, Kontaktliste, Hallen und Eiszeiten (in Arbeit) |
-| M11 Module und Gruppen | Modulsystem (Module je Verein ein- und ausschalten), offene Gruppen mit Funktionen und Ämtern (z. B. Vorstand, Teammanager, Betreuer), Rechtebündel aus dem festen Katalog, Organigramm |
 | M12 Ankündigungen und Abstimmungen | Ankündigungen an Teams und Gruppen, Abstimmungen mit Frist (auch anonym), globale Suche; ein Chat kommt bewusst später |
 | M13 Training | Übungskatalog, Trainingspläne für Team, Gruppe oder Einzelne, Anwesenheit aus den Zusagen, Berichte und PDF |
 | M14 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande, Statistik je Position (Feldspieler, Torhüter, Team), Verbandsdaten über einen austauschbaren Adapter |

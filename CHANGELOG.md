@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.0] - 2026-12-15
+
+Vierte Alpha-Version: Kader und Profile (M10) und Gruppen mit Ämtern (M11). Spielerprofile haben jetzt Position, Rückennummer und Historie, der Trainerstab Funktionen und Lizenzen, Familien geben ihre Kontaktdaten selbst frei. Vereine pflegen Hallen und Eiszeiten, schalten Bereiche ein und aus und tragen Vorstand, Jugendleitung oder Elternrat mit Funktionen, Amtszeiten und Rechten ein.
 
 ### Neu
 - M10 Teil A, Spielerprofil: Position (Torhüter, Verteidigung, Sturm), Schusshand bzw. Fanghand und Rückennummer je Team (0 bis 99, eindeutig im Team) im Profil und im Kader. Größe und Gewicht nur, wenn der Admin den Vereinsschalter einschaltet (Standard aus, Ausschalten löscht alle Werte nach Rückfrage). Unter **Einstellungen** → „Spielerprofile“ legt der Verein fest, welche Angaben Eltern und Spieler mit eigenem Konto selbst pflegen dürfen.
@@ -9,10 +11,31 @@
 - M10 Teil D, Hallen: Admins pflegen Hallen und Eisflächen unter **Einstellungen**. Termine wählen eine Halle (Ort = Hallenname, wenn kein eigener Ort). Ist die Halle zu der Zeit schon belegt, kommt eine Warnung mit den Terminen; „Trotzdem anlegen“ geht (geteiltes Eis), das Protokoll vermerkt es. Serien werden in einem Schritt geprüft. Der Kalender filtert nach Halle; Trainerstab, Admins und Kaderverantwortliche sehen dabei die Belegung aller Teams.
 - M10 Teil E, Eiszeit-Kontingente: Admins teilen je Halle feste wöchentliche Blöcke den Teams zu (Wochentag, Uhrzeit, gültig ab/bis). Liegt ein Termin außerhalb der eigenen Blöcke, warnt die App (anlegen geht trotzdem). Der Kader zeigt die Eiszeiten des Teams.
 - API: `PATCH /players/:id/sport`, `PUT /teams/:id/numbers/:playerId`, `GET|PUT /club/profile-settings`, `GET|PUT /me/contact`, `PUT /me/licenses`, `GET|PUT /users/:id/licenses`, `PATCH /teams/:id/staff/:userId`, `GET /teams/:id/contacts`, `POST|DELETE /players/:id/loans`, `GET|PUT /club/former-review`, `POST /players/anonymize-bulk`, `GET|POST|PATCH /venues`, `GET /venues/:id/occupancy`, `GET|POST|PUT|DELETE /venues/:id/slots`; `GET /events` mit `venue`, Termine mit `venueId`/`allowConflict` (409 `VENUE_WARNING` bei Überschneidung oder außerhalb der Eiszeiten).
+- M11 Bereiche: In den **Einstellungen** unter „Bereiche“ schaltet der Admin Kontaktliste, Hallen und Eiszeiten, Kalender-Abo sowie Gruppen und „Wer ist wer“ je Verein ein oder aus. Ausgeschaltete Bereiche verschwinden aus der App, die Daten bleiben erhalten. Der bisherige Kalender-Abo-Schalter ist jetzt ein Bereich (sein Wert wird übernommen).
+- M11 Gruppen: Neue Seite **Gruppen** (nur Admins) für Ämter und Gruppen des Vereins oder eines Teams, mit Vorlagen (Vorstand, Jugendleitung, Sportliche Leitung, Kampfgericht, Elternrat), Funktionen (z. B. Kasse), Amtszeiten mit Beginn und Ende und Rechten aus einer festen Liste. Rollen vergeben, Daten löschen und Einstellungen bleiben immer bei den Admins. Mitglieder haben die Rechte nur während ihrer Amtszeit. Vorlagen erscheinen in fester Reihenfolge (Vorstand zuerst), eigene Gruppen danach.
+- Einladen mit Gruppe oder Amt: In der **Verwaltung** lässt sich gleich eine Gruppe mit Funktion wählen, auch für Personen ohne Kind und ohne Team (z. B. Kasse im Vorstand). Beim Saisonwechsel wandern Teamgruppen mit, wenn der Trainerstab übernommen wird.
+- Neue Seite **Wer ist wer**: Gruppen, Ämter und der Trainerstab eurer Teams auf einen Blick, am Rechner in zwei Spalten. Jede Gruppe legt fest, wer sie sieht (nur die Gruppe, das Team oder der ganze Verein). Telefon und E-Mail erscheinen nur, wenn die Person sie dafür selbst freigibt.
+- Trainerstab: neue Funktion **Betreuer** (sieht Termine, Zusagen, Ausfälle und Kontakte des Teams und übernimmt Dienste und Fahrten, plant aber nichts und bekommt keine Hinweise zu offenen Diensten); „Teamverantwortlich“ heißt jetzt **Teammanager**. Eltern können zugleich in einem oder mehreren Teams Betreuer, Teammanager oder Trainer sein. In den **Stammdaten** steht der Trainerstab je Team als Liste mit Name, Aufgabe und Knöpfen.
+- API: `GET /club/modules`, `PUT /club/modules/:id`, `GET|POST /groups`, `PATCH|DELETE /groups/:id`, `POST /groups/:id/functions`, `PATCH|DELETE /groups/:id/functions/:fid`, `POST /groups/:id/members`, `POST /groups/:id/members/:mid/end`, `DELETE /groups/:id/members/:mid`, `PUT /groups/:id/grants`, `GET /organigramm`. Ein ausgeschalteter Bereich antwortet mit 404.
 - Neue Abhängigkeit: `libphonenumber-js` (MIT) zum Prüfen und Vereinheitlichen von Telefonnummern.
 
 ### Datenschutz
 - Auskunft enthält Profilangaben, Rückennummern, Leihen, Kontaktdaten und Funktion; Anonymisieren löscht sie; Entfernen aus dem Verein löscht die Kontaktzeile dieses Vereins. Vorlagen (Verarbeitungsverzeichnis, Löschkonzept, Datenschutzhinweise) ergänzt.
+- Gruppen und Amtszeiten stehen in der Auskunft; Entfernen aus dem Verein und Löschen beenden sie.
+
+### Behoben
+- Deutsche Telefonnummern, die die Prüfung nicht kannte, verloren die führende 0.
+- Am Handy blieben Listenpfeile nicht neben dem Text, aufgeklappte Hallen-Einstellungen waren abgeschnitten; Eiszeiten zeigen das Datum als TT.MM.JJJJ.
+- „Beenden“ bei einer Amtszeit, die erst später beginnt, scheiterte; dort gibt es jetzt nur „Löschen“. Ein Ende vor dem Beginn einer laufenden Amtszeit erklärt jetzt genau das.
+- Die API nahm unmögliche Daten an (31.02. wurde still zum 03.03.); jetzt kommt „Kein gültiges Datum“.
+- Der Hinweis „Wer sieht das?“ mit Link zerfiel in Spalten; Gruppenbeschreibungen stehen unter dem Titel statt am Handy unter dem Knopf; Felder im Raster haben gleiche Höhe; „1 Funktion“ statt „1 Funktionen“.
+- Auf **Gruppen** stehen die bestehenden Gruppen oben und „Neue Gruppe“ darunter. Die Einladung zeigt Funktionen je Gruppe gebündelt (kein „Jugendleitung, Jugendleitung“ mehr).
+
+### Bekannte Einschränkungen
+- Weiter wie bei 0.3.0: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+- Gruppenrechte lösen noch keine Benachrichtigungen aus; Gruppen als Ziel für Dienste kommen mit M12.
+- Die API meldet bei einem nicht vergebbaren Recht nur „Ungültige Auswahl“; die Rückfrage „Rechte speichern?“ zählt nur die gerade gewählte Ansicht. Am Handy wird die Rollen-Option „Trainerstab (…)“ in der Einladung abgeschnitten.
+- Sieben Migrationen (`0012` bis `0018`), sie laufen beim Update von selbst. Update von 0.3.0 mit `sudo scripts/update.sh v0.4.0`.
 
 ## [0.3.0] - 2026-12-15
 
