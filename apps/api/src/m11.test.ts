@@ -360,3 +360,24 @@ describe("M11: Datenbank sichert Mandantentrennung", () => {
     expect(await personInClub(db, lone.id, ids.clubId)).toBe(true);
   });
 });
+
+describe("QA M11 (15.12.): Amtszeiten mit Datum", () => {
+  it("unmögliches Datum (31.02.) lehnt die API ab, statt es in den März zu schieben", async () => {
+    const admin = await login("admin@dummy.test");
+    const [g] = await db.select().from(s.groups).where(and(eq(s.groups.clubId, ids.clubId), eq(s.groups.name, "Vorstand")));
+    const uid = await userId("eltern3@dummy.test");
+    const r = await send(admin, "post", `/groups/${g!.id}/members`, { userId: uid, validFrom: "2027-02-31" }).expect(400);
+    expect(JSON.stringify(r.body)).toMatch(/Datum/);
+    const m = (await send(admin, "post", `/groups/${g!.id}/members`, { userId: uid, validFrom: "2027-02-28" }).expect(201)).body;
+    await send(admin, "post", `/groups/${g!.id}/members/${m.id}/end`, { validTo: "2027-04-31" }).expect(400);
+  });
+
+  it("Amtszeit, die noch nicht begonnen hat, lässt sich nicht beenden: klare Meldung statt Datumsfehler", async () => {
+    const admin = await login("admin@dummy.test");
+    const [g] = await db.select().from(s.groups).where(and(eq(s.groups.clubId, ids.clubId), eq(s.groups.name, "Vorstand")));
+    const uid = await userId("eltern4@dummy.test");
+    const m = (await send(admin, "post", `/groups/${g!.id}/members`, { userId: uid, validFrom: "2099-01-01" }).expect(201)).body;
+    const r = await send(admin, "post", `/groups/${g!.id}/members/${m.id}/end`, {}).expect(409);
+    expect(r.body.message).toMatch(/noch nicht begonnen/);
+  });
+});

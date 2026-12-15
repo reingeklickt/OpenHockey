@@ -107,7 +107,7 @@ export default function Saisonwechsel() {
                       </div>
                     </div>
                   )}
-                  {!p.skip && <Toggle label="Trainerstab übernehmen" checked={p.copyStaff} onChange={(v) => setPlan(i, { copyStaff: v })} />}
+                  {!p.skip && <Toggle label="Trainerstab übernehmen" hint={me?.modules.includes("groups") ? "Gruppen des Teams (z. B. Betreuer) wandern mit. Ohne Haken bleiben sie bei der alten Saison." : undefined} checked={p.copyStaff} onChange={(v) => setPlan(i, { copyStaff: v })} />}
                 </li>
               );
             })}

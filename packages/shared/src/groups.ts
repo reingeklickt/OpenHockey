@@ -33,16 +33,22 @@ export const groupGrantsSchema = z.object({
   grants: z.array(z.object({ functionId: z.string().uuid().nullable(), actions })).max(50),
 }).strict();
 
+/** JJJJ-MM-TT und ein echtes Kalenderdatum (sonst wird aus dem 31.02. still der 03.03.). */
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => {
+  const t = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+}, { message: "Kein gültiges Datum" });
+
 export const groupMemberSchema = z.object({
   userId: z.string().uuid(),
   functionId: z.string().uuid().nullable().default(null),
   /** Beginn der Amtszeit (JJJJ-MM-TT). Ohne Angabe: jetzt. */
-  validFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  validFrom: isoDay.optional(),
 }).strict();
 
 export const groupMemberEndSchema = z.object({
   /** Ende der Amtszeit (JJJJ-MM-TT, gilt ab Tagesbeginn). Ohne Angabe: jetzt. */
-  validTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  validTo: isoDay.optional(),
 }).strict();
 
 export interface GroupTemplate {

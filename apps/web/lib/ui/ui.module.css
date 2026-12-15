@@ -57,7 +57,7 @@
 .whoSees { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.35; color: var(--c-muted); margin: var(--space-sm) var(--space-lg) 0; }
 .whoSees svg { flex: none; margin-top: 1px; }
 
-.field { display: grid; gap: var(--space-xs); margin: 0 0 var(--space-md); }
+.field { display: grid; align-content: start; gap: var(--space-xs); margin: 0 0 var(--space-md); }
 .fieldLabel { font-size: 14px; font-weight: 600; }
 .fieldHint { font-size: 13px; color: var(--c-muted); }
 .fieldError { font-size: 14px; color: var(--c-error); }
