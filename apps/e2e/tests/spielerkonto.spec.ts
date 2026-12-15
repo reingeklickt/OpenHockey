@@ -25,7 +25,7 @@ test.describe("Spielerkonten (M7)", () => {
     await page.getByLabel("Geburtsdatum").fill(born);
     await page.getByRole("combobox", { name: "Team", exact: true }).selectOption({ label: "U13 A" });
     await page.getByRole("button", { name: "Anlegen", exact: true }).click();
-    await expect(page.getByText("Lena Konto")).toBeVisible();
+    await expect(page.getByText("Lena Konto", { exact: true })).toBeVisible();
 
     // Elternteil für Lena (neue E-Mail) über die Verwaltung
     await page.getByRole("link", { name: "Verwaltung" }).click();
