@@ -74,8 +74,10 @@ export default function Admin() {
             <Field label="Name" name="name" required autoComplete="off" />
             <Field label="E-Mail" name="email" type="email" required autoComplete="off" />
           </div>
-          <SelectField label="Rolle" value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="parent">Elternteil</option><option value="coach">Trainerstab (Trainer, Teammanager, Betreuer)</option><option value="squad">Kaderverantwortlich</option><option value="admin">Admin</option>
+          {/* Kurze Optionstexte: am Handy schneidet die zugeklappte Auswahl lange Texte ab. Die Erklärung steht darunter. */}
+          <SelectField label="Rolle" value={kind} onChange={(e) => setKind(e.target.value)}
+            hint={kind === "coach" ? "Trainer, Co-Trainer, Teammanager oder Betreuer eines Teams." : undefined}>
+            <option value="parent">Elternteil</option><option value="coach">Trainerstab</option><option value="squad">Kaderverantwortlich</option><option value="admin">Admin</option>
             {groups.length > 0 && <option value="group">Nur Gruppe oder Amt</option>}
           </SelectField>
           {kind === "parent" && ov && (
@@ -105,7 +107,8 @@ export default function Admin() {
                 return (
                   <optgroup key={g.id} label={label}>
                     <option value={g.id}>{label} (ohne Funktion)</option>
-                    {g.functions.map((fn) => <option key={`${g.id}|${fn.id}`} value={`${g.id}|${fn.id}`}>{fn.name}</option>)}
+                    {/* Mit Gruppe im Text: zugeklappt zeigt die Auswahl nur die Option, nicht die Überschrift der Gruppe. */}
+                    {g.functions.map((fn) => <option key={`${g.id}|${fn.id}`} value={`${g.id}|${fn.id}`}>{fn.name} ({label})</option>)}
                   </optgroup>
                 );
               })}

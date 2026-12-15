@@ -141,6 +141,13 @@
       "when": 1797365315794,
       "tag": "0019_saisonname_eindeutig",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797365599776,
+      "tag": "0020_gruppen_sortierung",
+      "breakpoints": true
     }
   ]
 }

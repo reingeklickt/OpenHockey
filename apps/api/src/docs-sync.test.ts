@@ -70,3 +70,12 @@ describe("Versionen (#9)", () => {
     }
   });
 });
+
+describe("Migration 0020 (Sortierwert alter Gruppen)", () => {
+  it("nennt die Vorlagen in derselben Reihenfolge wie GROUP_TEMPLATES", async () => {
+    const { GROUP_TEMPLATES } = await import("@openhockey/shared");
+    const sql = readFileSync(new URL("packages/db/drizzle/0020_gruppen_sortierung.sql", root), "utf8");
+    const pairs = [...sql.matchAll(/WHEN '([^']+)' THEN (\d+)/g)].map((m) => [m[1], Number(m[2])]);
+    expect(pairs).toEqual(GROUP_TEMPLATES.map((t, i) => [t.label, i]));
+  });
+});

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { linkIn, login, users, waitForMail } from "../helpers";
 
 /** M11 Module und Gruppen: Bereiche schalten, Gruppe aus Vorlage, Person aufnehmen, „Wer ist wer“, Betreuer im Trainerstab. */
 
@@ -52,8 +52,36 @@ test.describe("M11: Module und Gruppen", () => {
     await login(page, users.admin);
     await page.goto("/admin");
     const invite = page.getByRole("form", { name: "Person einladen" });
-    await invite.getByLabel("Rolle", { exact: true }).selectOption({ label: "Trainerstab (Trainer, Teammanager, Betreuer)" });
+    await invite.getByLabel("Rolle", { exact: true }).selectOption({ label: "Trainerstab" });
+    await expect(invite.getByText("Trainer, Co-Trainer, Teammanager oder Betreuer eines Teams.")).toBeVisible();
     await expect(invite.getByLabel("Aufgabe").locator("option", { hasText: "Betreuer" })).toHaveCount(1);
     await expect(invite.getByLabel("Aufgabe").locator("option", { hasText: "Teammanager" })).toHaveCount(1);
+  });
+
+  test("Einladung mit Gruppe: Funktion samt Gruppe auswählen, nach dem Annehmen steht die Person in der Gruppe", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/admin");
+    const invite = page.getByRole("form", { name: "Person einladen" });
+    await invite.getByLabel("Name", { exact: true }).fill("Sabine Schrift");
+    await invite.getByLabel("E-Mail", { exact: true }).fill("schrift-e2e@dummy.test");
+    await invite.getByLabel("Rolle", { exact: true }).selectOption({ label: "Nur Gruppe oder Amt" });
+    // Zugeklappt sichtbar: Funktion und Gruppe stehen beide im Text der Option.
+    const group = invite.getByLabel("Gruppe oder Amt");
+    await group.selectOption({ label: "Schriftführung (Vorstand)" });
+    await expect(group.locator("option:checked")).toHaveText("Schriftführung (Vorstand)");
+    await invite.getByRole("button", { name: "Einladen" }).click();
+    await expect(invite.getByText(/Einladung per E-Mail verschickt/)).toBeVisible();
+
+    // Neues Konto: Passwort über den Link setzen, dann zeigt „Wer ist wer“ die Funktion.
+    const mail = await waitForMail("schrift-e2e@dummy.test", "Einladung zu EC Dummy Eisbären");
+    await page.context().clearCookies();
+    await page.goto(linkIn(mail, "reset-password"));
+    await page.getByLabel("Neues Passwort").fill("schrift-passwort-123");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await login(page, "schrift-e2e@dummy.test", "schrift-passwort-123");
+    await page.goto("/verein");
+    await expect(page.getByRole("heading", { name: "Vorstand" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Schriftführung", { exact: true })).toBeVisible();
   });
 });
