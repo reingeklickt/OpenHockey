@@ -7,6 +7,7 @@ import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
+import { profileSettings } from "./profiles.controller";
 
 /** Kalender: höchstens so viele Termine je Abruf; darüber Hinweis „Bitte Team wählen“. */
 export const CALENDAR_LIMIT = 500;
@@ -97,6 +98,8 @@ export class ViewsController {
     const avail = ids.length ? await this.db.select({ playerId: s.availabilityNotices.playerId, until: s.availabilityNotices.untilDate }).from(s.availabilityNotices)
       .where(and(inArray(s.availabilityNotices.playerId, ids), isNull(s.availabilityNotices.clearedAt), gte(s.availabilityNotices.untilDate, localDate(now, tz)))) : [];
 
+    const numbers = ids.length ? await this.db.select({ playerId: s.playerNumbers.playerId, number: s.playerNumbers.number }).from(s.playerNumbers)
+      .where(and(eq(s.playerNumbers.teamId, teamId), inArray(s.playerNumbers.playerId, ids))) : [];
     const upIds = upcoming.map((e) => e.id);
     const slots = upIds.length ? (await this.db.execute<{ event_id: string; free: number }>(sql`
       select t.event_id, sum(greatest(t.slots - (select count(*) from ${s.helperSignups} h where h.task_id = t.id), 0))::int as free
@@ -109,6 +112,7 @@ export class ViewsController {
         const yes = mine.filter((e) => status(e.id, p.id) === "yes").length;
         return {
           id: p.id, firstName: p.firstName, lastName: p.lastName,
+          number: numbers.find((n) => n.playerId === p.id)?.number ?? null, position: p.position,
           participation: { yes, total: mine.length },
           unavailableUntil: avail.find((x) => x.playerId === p.id)?.until ?? null,
         };
@@ -193,9 +197,28 @@ export class ViewsController {
       manage = { birthDate: p.birthDate, parents, account };
     }
 
+    // M10: sportliche Angaben für alle, die das Profil sehen; Größe/Gewicht nur bei eingeschaltetem Vereinsschalter.
+    const settings = await profileSettings(this.db, a.clubId);
+    const numbers = teamIds.length ? await this.db.select({ teamId: s.playerNumbers.teamId, number: s.playerNumbers.number }).from(s.playerNumbers)
+      .where(and(eq(s.playerNumbers.playerId, id), inArray(s.playerNumbers.teamId, teamIds))) : [];
+    const canSport = can(a, "profile:sport", res, now);
+    const sport = {
+      position: p.position, shoots: p.shoots,
+      heightCm: settings.bodyMetricsEnabled ? p.heightCm : null, weightKg: settings.bodyMetricsEnabled ? p.weightKg : null,
+      numbers: teams.map((t) => ({ teamId: t.id, teamName: t.name, number: numbers.find((n) => n.teamId === t.id)?.number ?? null })),
+    };
+    const selfFields = !canSport && can(a, "profile:self", res, now) ? settings.selfEditFields.filter((f) => f !== "body" || settings.bodyMetricsEnabled) : [];
+
     return {
       id: p.id, firstName: p.firstName, lastName: p.lastName, teams, participation, unavailableUntil,
-      next: next.map(shape), last: last.map(shape), manage,
+      next: next.map(shape), last: last.map(shape), manage, sport,
+      edit: {
+        /** Alle sportlichen Angaben und Rückennummern (Trainerstab, Admin, Kader). */
+        sport: canSport,
+        /** Felder, die Spieler bzw. Eltern selbst pflegen dürfen (leer, wenn `sport` gilt). */
+        selfFields,
+        bodyMetrics: settings.bodyMetricsEnabled,
+      },
       canEditAvailability: can(a, "availability:create", res, now),
     };
   }

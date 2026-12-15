@@ -6,6 +6,7 @@ import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "..
 import { DateBlock, GroupedList, Loading, Notice, Row, Segmented, Shell, SrOnly, StatusPill, WhoSees } from "../../../lib/ui";
 import { deDay, participationText, type Profile, type ProfileEvent } from "../../../lib/views";
 import { AvailabilityControl } from "../../events/[id]/extras";
+import { SportProfile } from "../../../lib/SportProfile";
 import s from "../../ansichten.module.css";
 
 type Tab = "overview" | "events" | "family";
@@ -62,6 +63,7 @@ export default function Spieler() {
                   ? <Row><AvailabilityControl playerId={p.id} name={p.firstName} until={p.unavailableUntil} onChange={load} /></Row>
                   : p.unavailableUntil && <Row value={`bis ca. ${deDay(p.unavailableUntil)}`}>Nicht verfügbar</Row>}
               </GroupedList>
+              <SportProfile p={p} onChange={load} />
               {events(p.next.slice(0, 3), "Als Nächstes", "Keine kommenden Termine.")}
             </>
           )}

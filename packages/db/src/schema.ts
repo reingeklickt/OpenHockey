@@ -13,6 +13,10 @@ export const eventStatusEnum = pgEnum("event_status", ["planned", "cancelled"]);
 export const rsvpStatusEnum = pgEnum("rsvp_status", ["yes", "no", "maybe"]);
 export const notificationStatusEnum = pgEnum("notification_status", ["pending", "sent", "failed"]);
 export const transferStatusEnum = pgEnum("transfer_status", ["requested", "approved", "rejected"]);
+/** M10: Position im Eishockey. Bewusst grob (Nachwuchs); feinere Positionen später per Migration. */
+export const playerPositionEnum = pgEnum("player_position", ["goalie", "defense", "forward"]);
+/** M10: Schusshand (bei Torhütern die Fanghand). */
+export const shootsEnum = pgEnum("shoots", ["left", "right"]);
 
 /** Tabellen users/sessions/accounts/verifications folgen dem Schema von Better Auth. */
 export const users = pgTable(
@@ -95,6 +99,10 @@ export const clubSettings = pgTable("club_settings", {
   calendarFeedsEnabled: boolean("calendar_feeds_enabled").notNull().default(false),
   /** Vereinsfarbe (M9), `#RRGGBB`. NULL = Standardfarbe aus DESIGN.md. Nur geprüfte Hexwerte (clubAppearanceSchema). */
   color: text("color"),
+  /** M10: Größe und Gewicht erfassen. Standard aus (bei Kindern heikel); Ausschalten löscht vorhandene Werte. */
+  bodyMetricsEnabled: boolean("body_metrics_enabled").notNull().default(false),
+  /** M10: Felder, die Spieler (bzw. Eltern mit Stellvertretung) selbst pflegen dürfen. Teilmenge von SELF_EDIT_FIELDS. */
+  selfEditFields: text("self_edit_fields").array().notNull().default(sql`'{}'::text[]`),
 });
 
 export const clubRoles = pgTable(
@@ -144,8 +152,24 @@ export const players = pgTable(
     /** Eigenes Spielerkonto (M7, ab 14). Ein Konto ist je Verein höchstens ein Spieler. */
     userId: uuid("user_id").references(() => users.id),
     anonymizedAt: ts("anonymized_at"),
+    /** M10: sportliche Angaben. Alle optional; Anonymisieren leert sie. Grenzen per CHECK in Migration 0012. */
+    position: playerPositionEnum("position"),
+    shoots: shootsEnum("shoots"),
+    heightCm: integer("height_cm"),
+    weightKg: integer("weight_kg"),
   },
   (t) => [uniqueIndex("players_club_user_uq").on(t.clubId, t.userId).where(sql`${t.userId} is not null`)],
+);
+
+/** M10: Rückennummer je Team (Mitgliedschaften wechseln, die Nummer im Team bleibt). Eindeutig im Team. */
+export const playerNumbers = pgTable(
+  "player_numbers",
+  {
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+  },
+  (t) => [uniqueIndex("player_numbers_pk").on(t.teamId, t.playerId), uniqueIndex("player_numbers_team_number_uq").on(t.teamId, t.number)],
 );
 
 /** M7: Vorlauf-Mail an die Eltern vor dem Stichtag der Altersgrenze, genau einmal je Spieler und Stichtag. */

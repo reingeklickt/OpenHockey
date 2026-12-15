@@ -51,7 +51,15 @@ export type Action =
   /** M7: Spieler ab der Altersgrenze entscheidet, ob ein Elternteil weiter sehen und antworten darf. Nur der Spieler selbst. */
   | "parent_access:decide"
   /** Vereinsrollen geben/entziehen, Eltern-Verknüpfung beenden, Person aus dem Verein entfernen (nur Admin). */
-  | "role:manage";
+  | "role:manage"
+  /** M10: sportliche Angaben (Position, Schusshand, Größe/Gewicht, Rückennummer) ändern. Trainerstab der Teams des Spielers, Admin, Kader. */
+  | "profile:sport"
+  /** M10: vom Verein freigegebene Felder selbst pflegen. Spieler selbst, Eltern mit Stellvertretung und Zusagerecht. Welche Felder: club_settings.self_edit_fields. */
+  | "profile:self"
+  /** M10: Kontaktliste eines Teams sehen (nur freigegebene Angaben). Trainerstab, Admin, Kader, Spieler und Eltern im Team. */
+  | "contacts:view"
+  /** M10: Hallen und Eisflächen pflegen (nur Admin). */
+  | "venue:manage";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -79,6 +87,9 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "calendar:subscribe",
   "parent_access:decide",
   "role:manage",
+  "profile:sport",
+  "profile:self",
+  "venue:manage",
 ]);
 
 export interface Membership {
@@ -145,7 +156,7 @@ const TEAM_STAFF: Action[] = [
   "helper:view", "helper:signup", "helper:manage",
   "carpool:offer", "carpool:join", "carpool:view_riders",
   "player:view", "availability:view", "availability:create",
-  "transfer:view",
+  "transfer:view", "profile:sport", "contacts:view",
 ];
 
 /**
@@ -161,7 +172,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
-      "privacy:export", "privacy:erase",
+      "privacy:export", "privacy:erase", "venue:manage",
       ...TEAM_STAFF,
     ]),
   },
@@ -172,7 +183,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
       "team:view", "event:view", "rsvp:view_names", "helper:view", "carpool:view_riders",
-      "player:view", "availability:view", "transfer:view",
+      "player:view", "availability:view", "transfer:view", "profile:sport", "contacts:view",
     ]),
   },
   head_coach: {
@@ -295,6 +306,10 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "consent:answer": "player",
   "parent_access:decide": "player",
   "calendar:subscribe": "club",
+  "profile:sport": "player",
+  "profile:self": "player",
+  "contacts:view": "with-team",
+  "venue:manage": "club",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {
@@ -336,13 +351,15 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
 
     case "player:view":
     case "availability:view":
-    case "availability:create": {
+    case "availability:create":
+    case "profile:self": {
       if (r.type !== "player") return false;
       if (actor.ownPlayer?.playerId === r.playerId) return true;
       const link = actor.children.find((c) => c.playerId === r.playerId);
       if (!link || !parentMayAct(actor, link, now)) return false;
       if (action === "player:view") return link.canViewSchedule;
       if (action === "availability:view") return link.canViewInjuryNotice;
+      // availability:create, profile:self: wer für das Kind zusagen darf, pflegt auch seine Angaben.
       return link.canRsvp;
     }
 
@@ -355,6 +372,10 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
       const link = actor.children.find((c) => c.playerId === r.playerId);
       return !!link && parentMayAct(actor, link, now) && link.canRsvp && inTeam(link.memberships);
     }
+
+    case "contacts:view":
+      // Spieler im Team bzw. Eltern, die die Termine eines Kinds im Team sehen dürfen (Stand jetzt).
+      return "teamId" in r && r.teamId !== undefined && belongsToTeamAt(actor, r.teamId, now, now, "canViewSchedule");
 
     case "helper:view":
     case "helper:signup":

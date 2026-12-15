@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Users } from "lucide-react";
+import { POSITION_DE } from "@openhockey/shared";
 import { api, dateLabel, timeRange, TYPE_DE, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
 import { getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
@@ -55,9 +56,11 @@ export default function Kader() {
               <GroupedList title={`Spieler (${ov.players.length}${out ? `, ${out} nicht verfügbar` : ""})`}
                 footer={<WhoSees>Beteiligung = Zusagen bei vergangenen Terminen des Teams{ov.players.some((p) => p.participation.total) ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>}>
                 {ov.players.length === 0 ? <Row>Noch keine Spieler im Team.</Row> : ov.players.map((p) => (
-                  <Row key={p.id} href={`/spieler/${p.id}`} sub={p.participation.total ? `Beteiligung ${participationText(p.participation)}` : undefined}
+                  <Row key={p.id} href={`/spieler/${p.id}`}
+                    leading={<span className={s.number} aria-hidden>{p.number ?? ""}</span>}
+                    sub={[p.position ? POSITION_DE[p.position] : null, p.participation.total ? `Beteiligung ${participationText(p.participation)}` : null].filter(Boolean).join(" · ") || undefined}
                     value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill> : undefined}>
-                    {p.firstName} {p.lastName}
+                    {p.number !== null && <SrOnly>Nummer {p.number}, </SrOnly>}{p.firstName} {p.lastName}
                   </Row>
                 ))}
               </GroupedList>

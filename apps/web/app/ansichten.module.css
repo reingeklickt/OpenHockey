@@ -10,6 +10,8 @@
 @media (min-width: 1100px) { .columns { grid-template-columns: 1fr 1fr; align-items: start; } }
 
 .when { font-variant-numeric: tabular-nums; }
+/* M10: Rückennummer vor dem Namen im Kader, feste Breite, damit die Namen untereinander stehen. */
+.number { flex: none; width: 36px; text-align: center; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-muted); }
 .counts { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
 .cancelled { text-decoration: line-through; text-decoration-color: var(--c-error); }
 

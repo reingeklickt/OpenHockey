@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { CalendarClubSetting } from "../../lib/CalendarFeed";
 import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
-import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, useConfirm } from "../../lib/ui";
+import { SELF_EDIT_DE, SELF_EDIT_FIELDS, type SelfEditField } from "@openhockey/shared";
+import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 
-/** Vereinseinstellungen (nur Admins): Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo, Einwilligungstext. */
+/** Vereinseinstellungen (nur Admins): Erinnerungen, Altersgrenze, Spielerprofile, Vereinsfarbe, Kalender-Abo, Einwilligungstext. */
 export default function Settings() {
   const me = useMe();
   if (me && !me.isAdmin) return <Shell title="Einstellungen"><Notice tone="error">Nur für Admins.</Notice></Shell>;
@@ -15,6 +16,7 @@ export default function Settings() {
       <p className={s.lead}>Gilt für alle im Verein. Personen und Rollen stehen in der <a href="/admin">Verwaltung</a>.</p>
       <ReminderSettings />
       <AgeLimitSetting />
+      <ProfileSettings />
       <ClubColorSetting />
       <CalendarClubSetting />
       <ConsentText />
@@ -115,6 +117,48 @@ function AgeLimitSetting() {
         {losing !== null && losing > 0 && <Notice tone="warning">Bei {who(losing)} verlieren die Eltern sofort den Zugriff, weil noch keine Zustimmung vorliegt.</Notice>}
         <Actions><Button variant="primary" type="submit" isDisabled={next === cur.limit}>Speichern</Button></Actions>
         <p className={s.hint}>Bis zu diesem Alter sagen Eltern für ihre Kinder zu. Ab dem Geburtstag entscheidet der Spieler mit eigenem Konto, ob seine Eltern weiter sehen und antworten dürfen. Eigene Spielerkonten gibt es ab 14. Die Eltern bekommen 30 Tage vorher eine Mail.</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+interface ProfileCfg { bodyMetricsEnabled: boolean; selfEditFields: SelfEditField[]; canEdit: boolean }
+
+/**
+ * M10: Größe/Gewicht erfassen (Standard aus) und welche Angaben Spieler bzw. Eltern selbst pflegen.
+ * Ausschalten von Größe/Gewicht löscht alle erfassten Werte, darum mit Rückfrage.
+ */
+function ProfileSettings() {
+  const confirm = useConfirm();
+  const [cur, setCur] = useState<ProfileCfg | null>(null);
+  const [body, setBody] = useState(false);
+  const [fields, setFields] = useState<SelfEditField[]>([]);
+  const [msg, setMsg] = useState<Msg>(null);
+  const reset = (c: ProfileCfg) => { setCur(c); setBody(c.bodyMetricsEnabled); setFields(c.selfEditFields); };
+  useEffect(() => { api<ProfileCfg>("/club/profile-settings").then(reset).catch(() => {}); }, []);
+  if (!cur || !cur.canEdit) return null;
+  const toggleField = (f: SelfEditField, on: boolean) => setFields((x) => (on ? [...x, f] : x.filter((y) => y !== f)));
+  const changed = body !== cur.bodyMetricsEnabled || fields.length !== cur.selfEditFields.length || fields.some((f) => !cur.selfEditFields.includes(f));
+  return (
+    <Section title="Spielerprofile">
+      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (cur.bodyMetricsEnabled && !body && !(await confirm({ title: "Größe und Gewicht ausschalten?", danger: true, confirm: "Ausschalten und löschen", message: "Alle erfassten Größen und Gewichte im Verein werden gelöscht." }))) return;
+        setMsg(null);
+        try {
+          const r = await api<ProfileCfg & { cleared: number }>("/club/profile-settings", { method: "PUT", body: { bodyMetricsEnabled: body, selfEditFields: body ? fields : fields.filter((f) => f !== "body") } });
+          reset(r);
+          setMsg({ ok: true, text: r.cleared ? `Gespeichert. ${r.cleared === 1 ? "Ein Eintrag" : `${r.cleared} Einträge`} zu Größe und Gewicht gelöscht.` : "Gespeichert." });
+        } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <Toggle label="Größe und Gewicht erfassen" hint="Freiwillig und bei Kindern heikel. Sehen nur Trainerstab, Verein und die Familie." checked={body} onChange={setBody} />
+        <p className={s.label}>Selbst pflegen dürfen Spieler mit eigenem Konto und Eltern:</p>
+        {SELF_EDIT_FIELDS.filter((f) => f !== "body" || body).map((f) => (
+          <Toggle key={f} label={SELF_EDIT_DE[f]} checked={fields.includes(f)} onChange={(on) => toggleField(f, on)} />
+        ))}
+        <Actions><Button variant="primary" type="submit" isDisabled={!changed}>Speichern</Button></Actions>
+        <p className={s.hint}>Rückennummern vergibt immer der Trainerstab. Eigene Kontaktdaten pflegt jede Person selbst unter „Mein Konto“.</p>
       </Surface>
       <Result msg={msg} />
     </Section>

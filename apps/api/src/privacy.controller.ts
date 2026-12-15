@@ -69,8 +69,12 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));
   await tx.update(s.transferRequests).set({ status: "rejected", decidedBy: actorId, decidedAt: now, note: "Durch Löschung erledigt" })
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
-  // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto.
-  await tx.update(s.players).set({ firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now })
+  await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
+  // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
+  await tx.update(s.players).set({
+    firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
+    position: null, shoots: null, heightCm: null, weightKg: null,
+  })
     .where(eq(s.players.id, playerId));
 }
 
@@ -118,9 +122,15 @@ export class PrivacyController {
         .from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.playerId, id));
       const audit = await tx.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
         .where(and(eq(s.auditLog.clubId, a.clubId), playerAudit(id))).orderBy(asc(s.auditLog.at)).limit(EXPORT_LIMIT);
+      const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
+        .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
       return {
         exportedAt: new Date(), club: club!.name,
-        player: { firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId },
+        player: {
+          firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
+          position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
+        },
+        jerseyNumbers: numbers,
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),

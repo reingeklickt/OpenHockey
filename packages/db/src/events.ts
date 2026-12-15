@@ -9,7 +9,7 @@ type Q = Db | Tx;
 /** Spieler, die zum Zeitpunkt `at` im Team sind (Spielerzeile ohne anonymisierte). */
 export async function teamPlayersAt(q: Q, teamId: string, at: Date) {
   return q
-    .select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, userId: s.players.userId })
+    .select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, userId: s.players.userId, position: s.players.position })
     .from(s.teamMemberships)
     .innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
     .where(and(

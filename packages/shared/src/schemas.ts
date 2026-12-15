@@ -157,3 +157,48 @@ export const bulkUserActionSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("club-role:remove"), role: z.enum(["admin", "squad_manager"]), userIds: z.array(z.string().uuid()).min(1).max(BULK_USER_LIMIT) }).strict(),
 ]);
 export type BulkUserAction = z.infer<typeof bulkUserActionSchema>;
+
+// ---- M10 Kader und Profile ----
+
+/** Positionen im Eishockey (bewusst grob für den Nachwuchs). Eine Liste für API und Oberfläche. */
+export const PLAYER_POSITIONS = ["goalie", "defense", "forward"] as const;
+export type PlayerPosition = (typeof PLAYER_POSITIONS)[number];
+export const POSITION_DE: Readonly<Record<PlayerPosition, string>> = { goalie: "Torhüter", defense: "Verteidigung", forward: "Sturm" };
+export const SHOOTS = ["left", "right"] as const;
+export type Shoots = (typeof SHOOTS)[number];
+export const SHOOTS_DE: Readonly<Record<Shoots, string>> = { left: "links", right: "rechts" };
+
+/** Felder, die ein Verein zur Selbstpflege freigeben kann. `body` = Größe und Gewicht zusammen. Rückennummer vergibt immer der Trainerstab. */
+export const SELF_EDIT_FIELDS = ["position", "shoots", "body"] as const;
+export type SelfEditField = (typeof SELF_EDIT_FIELDS)[number];
+export const SELF_EDIT_DE: Readonly<Record<SelfEditField, string>> = { position: "Position", shoots: "Schusshand", body: "Größe und Gewicht" };
+
+export const HEIGHT_RANGE = { min: 80, max: 230 } as const;
+export const WEIGHT_RANGE = { min: 15, max: 150 } as const;
+
+/** Sportliche Angaben ändern. `null` löscht ein Feld, fehlende Felder bleiben unverändert. */
+export const playerSportSchema = z.object({
+  position: z.enum(PLAYER_POSITIONS).nullable().optional(),
+  shoots: z.enum(SHOOTS).nullable().optional(),
+  heightCm: z.number().int().min(HEIGHT_RANGE.min, `Größe zwischen ${HEIGHT_RANGE.min} und ${HEIGHT_RANGE.max} cm`).max(HEIGHT_RANGE.max, `Größe zwischen ${HEIGHT_RANGE.min} und ${HEIGHT_RANGE.max} cm`).nullable().optional(),
+  weightKg: z.number().int().min(WEIGHT_RANGE.min, `Gewicht zwischen ${WEIGHT_RANGE.min} und ${WEIGHT_RANGE.max} kg`).max(WEIGHT_RANGE.max, `Gewicht zwischen ${WEIGHT_RANGE.min} und ${WEIGHT_RANGE.max} kg`).nullable().optional(),
+}).strict().refine((v) => Object.keys(v).length > 0, { message: "Keine Änderung angegeben" });
+export type PlayerSportInput = z.infer<typeof playerSportSchema>;
+
+/** Welche Freigabe-Gruppen eine Änderung berührt (für die Selbstpflege). */
+export function sportFieldGroups(input: PlayerSportInput): SelfEditField[] {
+  const g = new Set<SelfEditField>();
+  if ("position" in input) g.add("position");
+  if ("shoots" in input) g.add("shoots");
+  if ("heightCm" in input || "weightKg" in input) g.add("body");
+  return [...g];
+}
+
+/** Rückennummer im Team; `null` entfernt sie. */
+export const jerseyNumberSchema = z.object({ number: z.number().int().min(0, "Nummer zwischen 0 und 99").max(99, "Nummer zwischen 0 und 99").nullable() }).strict();
+
+/** Vereinseinstellungen zu Profilen (nur Admin). */
+export const profileSettingsSchema = z.object({
+  bodyMetricsEnabled: z.boolean(),
+  selfEditFields: z.array(z.enum(SELF_EDIT_FIELDS)).max(SELF_EDIT_FIELDS.length).transform((a) => [...new Set(a)]),
+}).strict();

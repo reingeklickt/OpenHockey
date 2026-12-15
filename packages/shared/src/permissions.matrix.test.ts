@@ -18,6 +18,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "transfer:request": true, "transfer:decide": true, "transfer:view": true, "season:manage": true, "team:manage": true,
   "player:manage": true, "squad:manage": true, "privacy:export": true, "privacy:request": true, "privacy:erase": true,
   "consent:answer": true, "calendar:subscribe": true, "parent_access:decide": true, "role:manage": true,
+  "profile:sport": true, "profile:self": true, "contacts:view": true, "venue:manage": true,
 };
 const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
 
@@ -108,7 +109,7 @@ describe("Rechte-Matrix", () => {
 
 describe("Rollenkatalog", () => {
   it("Team-Rollen haben nur Aktionen, die ein Team betreffen", () => {
-    const clubOnly: Action[] = ["club:settings", "user:invite", "role:manage", "season:manage", "team:manage", "player:manage", "squad:manage", "transfer:decide", "privacy:erase", "privacy:export"];
+    const clubOnly: Action[] = ["venue:manage", "club:settings", "user:invite", "role:manage", "season:manage", "team:manage", "player:manage", "squad:manage", "transfer:decide", "privacy:erase", "privacy:export"];
     for (const [role, def] of Object.entries(ROLE_PERMISSIONS)) {
       if (def.scope !== "team") continue;
       for (const a of clubOnly) expect(def.actions.has(a), `${role} hat ${a}`).toBe(false);
@@ -116,7 +117,7 @@ describe("Rollenkatalog", () => {
   });
 
   it("jede schreibende Aktion gehört zu einer Rolle oder einer Sonderregel für Spieler/Eltern", () => {
-    const special = new Set<Action>(["privacy:request", "consent:answer", "calendar:subscribe", "parent_access:decide", "rsvp:answer", "helper:signup", "carpool:offer", "carpool:join", "availability:create", "privacy:export"]);
+    const special = new Set<Action>(["privacy:request", "consent:answer", "calendar:subscribe", "parent_access:decide", "rsvp:answer", "helper:signup", "carpool:offer", "carpool:join", "availability:create", "privacy:export", "profile:self"]);
     for (const a of WRITE_ACTIONS) {
       const byRole = Object.values(ROLE_PERMISSIONS).some((d) => d.actions.has(a));
       expect(byRole || special.has(a), a).toBe(true);
