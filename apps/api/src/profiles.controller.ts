@@ -1,10 +1,10 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Req, UseGuards,
+  BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Post, Inject, NotFoundException, Param, Patch, Put, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import {
-  can, contactSchema, jerseyNumberSchema, licensesSchema, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
+  can, contactSchema, formerReviewSchema, loanSchema, jerseyNumberSchema, licensesSchema, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { personInClub } from "./club-leave";
@@ -227,5 +227,55 @@ export class ProfilesController {
       /** Hinweis für die eigene Freigabe (Link „Mein Konto“), nur das Eigene. */
       mine: { sharePhone: mine?.sharePhone ?? false, shareEmail: mine?.shareEmail ?? false },
     };
+  }
+
+  // ---------- Teil C: Leihe und Frist für Ehemalige ----------
+
+  /** Leihe eintragen (Kaderverantwortliche, Admin). Überlappende Zeiträume für denselben Spieler: 409. */
+  @Post("players/:id/loans")
+  async addLoan(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    await this.player(a, id);
+    const v = parse(loanSchema, body);
+    try {
+      return await writeWithAudit(this.db, a, "player:manage", { op: "loan:add", playerId: id, direction: v.direction, startsOn: v.startsOn, endsOn: v.endsOn }, async (tx) =>
+        (await tx.insert(s.playerLoans).values({ playerId: id, ...v, note: v.note ?? null, createdBy: a.userId }).returning())[0]!);
+    } catch (e) {
+      if (pgCode(e) === "23P01") throw new ConflictException("Für diesen Zeitraum ist schon eine Leihe eingetragen");
+      throw e;
+    }
+  }
+
+  @Delete("players/:id/loans/:loanId")
+  async removeLoan(@Param("id", uuidPipe()) id: string, @Param("loanId", uuidPipe()) loanId: string, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    await this.player(a, id);
+    return writeWithAudit(this.db, a, "player:manage", { op: "loan:remove", playerId: id, loanId }, async (tx) => {
+      const rows = await tx.delete(s.playerLoans).where(and(eq(s.playerLoans.id, loanId), eq(s.playerLoans.playerId, id))).returning({ id: s.playerLoans.id });
+      if (rows.length === 0) throw new NotFoundException();
+      return { ok: true };
+    });
+  }
+
+  /** Frist „zur Löschung fällig“ für Ehemalige (Monate ohne Team, null = aus). Nur ein Hinweis, nichts passiert automatisch. */
+  @Get("club/former-review")
+  async formerReview(@Req() req: any) {
+    const a = requireActor(req);
+    const [cs] = await this.db.select({ m: s.clubSettings.formerReviewMonths }).from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
+    return { months: cs?.m ?? null, canEdit: can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date()) };
+  }
+
+  @Put("club/former-review")
+  async setFormerReview(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    const { months } = parse(formerReviewSchema, body);
+    return writeWithAudit(this.db, a, "club:settings", { op: "former-review", months }, async (tx) => {
+      await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
+      await tx.update(s.clubSettings).set({ formerReviewMonths: months }).where(eq(s.clubSettings.clubId, a.clubId));
+      return { months, canEdit: true };
+    });
   }
 }

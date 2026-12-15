@@ -20,6 +20,7 @@ import { csvHash, IMPORT_MAX_BYTES, parsePlayerCsv } from "./csv-import";
 import { invitePerson } from "./admin.controller";
 import { personInClub, removeFromClub } from "./club-leave";
 import { AGE_NOTICE_DAYS } from "./reminders";
+import { currentLoans, formerReviewMonths, formerSince, reviewDueOn } from "./former";
 import { z } from "zod";
 
 const importSchema = z.object({ seasonId: z.string().uuid(), csv: z.string().max(IMPORT_MAX_BYTES + 1024), hash: z.string().regex(/^[0-9a-f]{64}$/).optional() });
@@ -208,7 +209,7 @@ export class ClubDataController {
     const now = new Date();
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, hasLogin: sql<boolean>`${s.players.userId} is not null` })
       .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).orderBy(asc(s.players.lastName), asc(s.players.firstName));
-    if (players.length === 0) return { players: [], consentRequired: false };
+    if (players.length === 0) return { players: [], consentRequired: false, formerReviewMonths: await formerReviewMonths(this.db, a.clubId) };
     const ids = players.map((p) => p.id);
     const ms = await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo })
       .from(s.teamMemberships).where(and(inArray(s.teamMemberships.playerId, ids), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
@@ -240,10 +241,18 @@ export class ClubDataController {
       ? new Set((await this.db.select({ playerId: s.consents.playerId }).from(s.consents)
         .where(and(inArray(s.consents.playerId, ids), eq(s.consents.purpose, "teamorga"), isNull(s.consents.revokedAt), eq(s.consents.textVersion, settings!.consentVersion)))).map((r) => r.playerId))
       : new Set<string>();
+    // M10: Ehemalige (ohne laufendes oder künftiges Team), Hinweis „zur Löschung fällig“ und laufende Leihe.
+    const former = await formerSince(this.db, ids, now, tz);
+    const months = await formerReviewMonths(this.db, a.clubId);
+    const loans = await currentLoans(this.db, ids, today);
     return {
       consentRequired,
+      formerReviewMonths: months,
       players: players.map((p) => ({
         ...p,
+        formerSince: former.get(p.id) ?? null,
+        reviewDueOn: reviewDueOn(former.get(p.id), months),
+        loan: loans.find((l) => l.playerId === p.id) ?? null,
         // aktuelle und künftige Mitgliedschaften (z. B. nach dem Saisonwechsel)
         memberships: ms.filter((m) => m.playerId === p.id).map(({ teamId, validFrom, validTo }) => ({ teamId, validFrom, validTo, current: validFrom <= now })),
         parentCount: parents.find((x) => x.playerId === p.id)?.n ?? 0,

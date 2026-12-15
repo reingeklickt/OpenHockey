@@ -59,7 +59,8 @@ export default function Kader() {
                   <Row key={p.id} href={`/spieler/${p.id}`}
                     leading={<span className={s.number} aria-hidden>{p.number ?? ""}</span>}
                     sub={[p.position ? POSITION_DE[p.position] : null, p.participation.total ? `Beteiligung ${participationText(p.participation)}` : null].filter(Boolean).join(" · ") || undefined}
-                    value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill> : undefined}>
+                    value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill>
+                      : p.loan ? <StatusPill tone="neutral">{p.loan.direction === "in" ? "Leihe" : "verliehen"} bis {shortDay(p.loan.endsOn, today)}</StatusPill> : undefined}>
                     {p.number !== null && <SrOnly>Nummer {p.number}, </SrOnly>}{p.firstName} {p.lastName}
                   </Row>
                 ))}

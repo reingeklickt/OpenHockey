@@ -209,3 +209,57 @@ describe("M10 Teil B: Trainerstab und Kontaktliste", () => {
     expect(await db.select().from(s.personProfiles).where(eq(s.personProfiles.userId, petra))).toEqual([]);
   });
 });
+
+describe("M10 Teil C: Ehemalige und Leihe", () => {
+  it("Leihe: nur Kader/Admin tragen ein, Überschneidung 409, Profil und Kader zeigen die laufende Leihe", async () => {
+    const kader = await login("kader@dummy.test");
+    const coach = await login("trainer@dummy.test");
+    const today = new Date().toISOString().slice(0, 10);
+    const later = new Date(Date.now() + 90 * 86400_000).toISOString().slice(0, 10);
+    await send(coach, "post", `/players/${anna}/loans`, { direction: "in", otherClub: "EV Beispiel", startsOn: today, endsOn: later }).expect(403);
+    await send(kader, "post", `/players/${anna}/loans`, { direction: "in", otherClub: "EV Beispiel", startsOn: later, endsOn: today }).expect(400);
+    const loan = (await send(kader, "post", `/players/${anna}/loans`, { direction: "in", otherClub: "EV Beispiel", startsOn: today, endsOn: later }).expect(201)).body;
+    await send(kader, "post", `/players/${anna}/loans`, { direction: "out", otherClub: "SC Anders", startsOn: later, endsOn: later }).expect(409);
+    const prof = (await coach.get(`/players/${anna}/profile`).expect(200)).body;
+    expect(prof.loans).toEqual([expect.objectContaining({ direction: "in", otherClub: "EV Beispiel" })]);
+    expect(prof.formerSince).toBeNull();
+    const ov = (await coach.get(`/teams/${ids.u11}/overview`).expect(200)).body;
+    expect(ov.players.find((p: any) => p.id === anna).loan).toMatchObject({ direction: "in", otherClub: "EV Beispiel" });
+    const exp = JSON.parse((await (await login("admin@dummy.test")).get(`/players/${anna}/export`).expect(200)).text);
+    expect(exp.loans).toHaveLength(1);
+    await send(kader, "delete", `/players/${anna}/loans/${loan.id}`).expect(200);
+    await send(kader, "delete", `/players/${anna}/loans/${loan.id}`).expect(404);
+  });
+
+  it("Ehemalige: ehemalig seit, Historie, Hinweis nach Vereinsfrist, gesammelt anonymisieren nur für Ehemalige", async () => {
+    const admin = await login("admin@dummy.test");
+    const kader = await login("kader@dummy.test");
+    const carla = await pid("Carla");
+    // Carla verlässt das Team vor drei Jahren (Mitgliedschaft direkt in der Datenbank zurückdatiert)
+    await db.update(s.teamMemberships).set({ validFrom: new Date("2022-08-01T00:00:00Z"), validTo: new Date("2023-06-30T10:00:00Z") }).where(eq(s.teamMemberships.playerId, carla));
+    let list = (await kader.get("/players").expect(200)).body;
+    expect(list.formerReviewMonths).toBeNull();
+    expect(list.players.find((p: any) => p.id === carla)).toMatchObject({ formerSince: "2023-06-30", reviewDueOn: null });
+    expect(list.players.find((p: any) => p.id === anna).formerSince).toBeNull();
+
+    await send(kader, "put", "/club/former-review", { months: 24 }).expect(403);
+    await send(admin, "put", "/club/former-review", { months: 3 }).expect(400);
+    await send(admin, "put", "/club/former-review", { months: 24 }).expect(200);
+    list = (await kader.get("/players").expect(200)).body;
+    expect(list.players.find((p: any) => p.id === carla).reviewDueOn).toBe("2025-06-30");
+    const prof = (await admin.get(`/players/${carla}/profile`).expect(200)).body;
+    expect(prof.formerSince).toBe("2023-06-30");
+    expect(prof.manage.history).toEqual([expect.objectContaining({ team: "U11 A" })]);
+    expect(prof.manage.reviewDueOn).toBe("2025-06-30");
+    // Trainer der U11 sieht Ehemalige nicht mehr
+    await (await login("trainer@dummy.test")).get(`/players/${carla}/profile`).expect(404);
+
+    await send(kader, "post", "/players/anonymize-bulk", { playerIds: [carla] }).expect(403);
+    await send(admin, "post", "/players/anonymize-bulk", { playerIds: [carla, anna] }).expect(409);
+    expect((await db.select().from(s.players).where(eq(s.players.id, carla)))[0]!.anonymizedAt).toBeNull();
+    expect((await send(admin, "post", "/players/anonymize-bulk", { playerIds: [carla] }).expect(201)).body).toEqual({ anonymized: 1 });
+    expect((await db.select().from(s.players).where(eq(s.players.id, carla)))[0]).toMatchObject({ firstName: "Gelöscht" });
+    await send(admin, "post", "/players/anonymize-bulk", { playerIds: [carla] }).expect(404);
+    await send(admin, "put", "/club/former-review", { months: null }).expect(200);
+  });
+});

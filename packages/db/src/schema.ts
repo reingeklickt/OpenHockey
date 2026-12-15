@@ -17,6 +17,8 @@ export const transferStatusEnum = pgEnum("transfer_status", ["requested", "appro
 export const playerPositionEnum = pgEnum("player_position", ["goalie", "defense", "forward"]);
 /** M10: Schusshand (bei Torhütern die Fanghand). */
 export const shootsEnum = pgEnum("shoots", ["left", "right"]);
+/** M10: Leihe. `in`: Spieler eines anderen Vereins spielt bei uns; `out`: unser Spieler spielt bei einem anderen Verein. */
+export const loanDirectionEnum = pgEnum("loan_direction", ["in", "out"]);
 
 /** Tabellen users/sessions/accounts/verifications folgen dem Schema von Better Auth. */
 export const users = pgTable(
@@ -103,6 +105,8 @@ export const clubSettings = pgTable("club_settings", {
   bodyMetricsEnabled: boolean("body_metrics_enabled").notNull().default(false),
   /** M10: Felder, die Spieler (bzw. Eltern mit Stellvertretung) selbst pflegen dürfen. Teilmenge von SELF_EDIT_FIELDS. */
   selfEditFields: text("self_edit_fields").array().notNull().default(sql`'{}'::text[]`),
+  /** M10: Ehemalige gelten nach so vielen Monaten ohne Team als „zur Löschung fällig“ (nur Hinweis, nichts automatisch). NULL = aus. */
+  formerReviewMonths: integer("former_review_months"),
 });
 
 export const clubRoles = pgTable(
@@ -170,6 +174,23 @@ export const playerNumbers = pgTable(
     number: integer("number").notNull(),
   },
   (t) => [uniqueIndex("player_numbers_pk").on(t.teamId, t.playerId), uniqueIndex("player_numbers_team_number_uq").on(t.teamId, t.number)],
+);
+
+/** M10: Leihspieler mit Zeitraum und anderem Verein. Keine Überschneidung je Spieler (Ausschlusszwang in Migration 0014). */
+export const playerLoans = pgTable(
+  "player_loans",
+  {
+    id: id(),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    direction: loanDirectionEnum("direction").notNull(),
+    otherClub: text("other_club").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on").notNull(),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("player_loans_player_idx").on(t.playerId)],
 );
 
 /** M7: Vorlauf-Mail an die Eltern vor dem Stichtag der Altersgrenze, genau einmal je Spieler und Stichtag. */

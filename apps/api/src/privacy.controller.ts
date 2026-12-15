@@ -6,7 +6,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
-import { accountDeleteSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
+import { accountDeleteSchema, bulkAnonymizeSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
@@ -14,6 +14,8 @@ import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
+import { formerSince } from "./former";
+import { clubTimezone } from "./event-access";
 import { AUTH, DB } from "./tokens";
 
 /** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
@@ -70,6 +72,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   await tx.update(s.transferRequests).set({ status: "rejected", decidedBy: actorId, decidedAt: now, note: "Durch Löschung erledigt" })
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
   await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
+  await tx.delete(s.playerLoans).where(eq(s.playerLoans.playerId, playerId));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -122,6 +125,8 @@ export class PrivacyController {
         .from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.playerId, id));
       const audit = await tx.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
         .where(and(eq(s.auditLog.clubId, a.clubId), playerAudit(id))).orderBy(asc(s.auditLog.at)).limit(EXPORT_LIMIT);
+      const loans = await tx.select({ direction: s.playerLoans.direction, otherClub: s.playerLoans.otherClub, startsOn: s.playerLoans.startsOn, endsOn: s.playerLoans.endsOn, note: s.playerLoans.note })
+        .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
       const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
         .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
       return {
@@ -130,7 +135,7 @@ export class PrivacyController {
           firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
           position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
         },
-        jerseyNumbers: numbers,
+        jerseyNumbers: numbers, loans,
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
@@ -221,6 +226,26 @@ export class PrivacyController {
       if (!open.length) throw new NotFoundException("Kein offener Löschantrag");
     });
     return { ok: true };
+  }
+
+  /**
+   * M10: Ehemalige gesammelt anonymisieren (Admin). Nur Spieler ohne laufendes oder künftiges Team; sonst 409 und nichts passiert.
+   * Alles in einer Transaktion mit einem Audit-Eintrag (Liste `players`, damit die Auskunft ihn findet).
+   */
+  @Post("players/anonymize-bulk")
+  async anonymizeBulk(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const now = new Date();
+    if (!can(a, "privacy:erase", { type: "player", clubId: a.clubId, playerId: "", teamIds: [] }, now)) throw new ForbiddenException();
+    const ids = [...new Set(parse(bulkAnonymizeSchema, body).playerIds)];
+    const found = await this.db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, ids), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    if (found.length !== ids.length) throw new NotFoundException();
+    const former = await formerSince(this.db, ids, now, await clubTimezone(this.db, a.clubId));
+    if (ids.some((id) => !former.has(id))) throw new ConflictException("Nur Ehemalige ohne laufendes oder künftiges Team können gesammelt anonymisiert werden");
+    await writeWithAudit(this.db, a, "privacy:erase", { op: "bulk", players: ids }, async (tx) => {
+      for (const id of ids) await anonymizePlayer(tx, id, a.userId, now);
+    });
+    return { anonymized: ids.length };
   }
 
   @Post("players/:id/anonymize")

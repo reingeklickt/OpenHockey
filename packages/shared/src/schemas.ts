@@ -237,3 +237,27 @@ export const licensesSchema = z.object({
   licenses: z.array(z.object({ name: z.string().trim().min(1).max(100), validUntil: day.nullable().optional() }).strict()).max(10),
 }).strict();
 export type License = z.infer<typeof licensesSchema>["licenses"][number];
+
+/** Leihe: Richtung, anderer Verein, Zeitraum (Tage inklusive). */
+export const LOAN_DIRECTIONS = ["in", "out"] as const;
+export const LOAN_DE: Readonly<Record<(typeof LOAN_DIRECTIONS)[number], string>> = { in: "ausgeliehen von", out: "verliehen an" };
+export const loanSchema = z.object({
+  direction: z.enum(LOAN_DIRECTIONS),
+  otherClub: z.string().trim().min(1).max(100),
+  startsOn: day,
+  endsOn: day,
+  note: z.string().trim().max(300).optional(),
+}).strict().refine((v) => v.endsOn >= v.startsOn, { message: "Ende darf nicht vor dem Beginn liegen", path: ["endsOn"] });
+
+/** Hinweis „zur Löschung fällig“ für Ehemalige nach so vielen Monaten ohne Team; null = aus. */
+export const formerReviewSchema = z.object({ months: z.number().int().min(6, "Frist zwischen 6 und 120 Monaten").max(120, "Frist zwischen 6 und 120 Monaten").nullable() }).strict();
+
+/** Ehemalige gesammelt anonymisieren (Admin). */
+export const bulkAnonymizeSchema = z.object({ playerIds: z.array(z.string().uuid()).min(1).max(200) }).strict();
+
+/** Ab wann ein Ehemaliger als „zur Löschung fällig“ gilt (YYYY-MM-DD): Ende der letzten Mitgliedschaft plus Monate. */
+export function formerReviewDue(formerSince: string, months: number): string {
+  const [y, m, d] = formerSince.split("-").map(Number) as [number, number, number];
+  const due = new Date(Date.UTC(y, m - 1 + months, d));
+  return due.toISOString().slice(0, 10);
+}

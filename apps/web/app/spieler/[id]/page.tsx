@@ -7,6 +7,7 @@ import { DateBlock, GroupedList, Loading, Notice, Row, Segmented, Shell, SrOnly,
 import { deDay, participationText, type Profile, type ProfileEvent } from "../../../lib/views";
 import { AvailabilityControl } from "../../events/[id]/extras";
 import { SportProfile } from "../../../lib/SportProfile";
+import { Loans } from "../../../lib/Loans";
 import s from "../../ansichten.module.css";
 
 type Tab = "overview" | "events" | "family";
@@ -28,7 +29,7 @@ export default function Spieler() {
   useEffect(() => { load(); }, [load]);
 
   const name = p ? `${p.firstName} ${p.lastName}` : "Spieler";
-  const tabs: { id: Tab; label: string }[] = [{ id: "overview", label: "Überblick" }, { id: "events", label: "Termine" }, ...(p?.manage ? [{ id: "family" as const, label: "Familie" }] : [])];
+  const tabs: { id: Tab; label: string }[] = [{ id: "overview", label: "Überblick" }, { id: "events", label: "Termine" }, ...(p?.manage ? [{ id: "family" as const, label: "Familie und Historie" }] : [])];
   const back = p?.teams[0] && me?.teams.some((t) => t.id === p.teams[0]!.id && t.canViewNames) ? `/kader?team=${p.teams[0].id}` : null;
 
   const events = (list: ProfileEvent[], title: string, empty: string) => (
@@ -57,13 +58,14 @@ export default function Spieler() {
           {tab === "overview" && (
             <>
               <GroupedList title="Überblick" footer={<WhoSees>Beteiligung = Zusagen bei vergangenen Terminen. Sehen der Trainerstab der Teams, die Familie, der Spieler selbst und der Verein.</WhoSees>}>
-                <Row value={p.teams.length ? p.teams.map((t) => t.name).join(", ") : "derzeit in keinem Team"}>Teams</Row>
+                <Row value={p.teams.length ? p.teams.map((t) => t.name).join(", ") : p.formerSince ? `ehemalig seit ${deDay(p.formerSince)}` : "derzeit in keinem Team"}>Teams</Row>
                 {p.participation && <Row value={participationText(p.participation)}>Beteiligung</Row>}
                 {p.canEditAvailability
                   ? <Row><AvailabilityControl playerId={p.id} name={p.firstName} until={p.unavailableUntil} onChange={load} /></Row>
                   : p.unavailableUntil && <Row value={`bis ca. ${deDay(p.unavailableUntil)}`}>Nicht verfügbar</Row>}
               </GroupedList>
               <SportProfile p={p} onChange={load} />
+              <Loans p={p} onChange={load} />
               {events(p.next.slice(0, 3), "Als Nächstes", "Keine kommenden Termine.")}
             </>
           )}
@@ -81,6 +83,13 @@ export default function Spieler() {
               {p.manage.parents.length === 0 ? <Row value="keine verknüpft">Eltern</Row>
                 : p.manage.parents.map((x) => <Row key={x.email} sub={`Elternteil · ${x.email}`}>{x.name}</Row>)}
               <Row value={p.manage.account ? ACCOUNT_DE[p.manage.account] : "kein eigenes Konto"}>Spielerkonto</Row>
+            </GroupedList>
+          )}
+          {tab === "family" && p.manage && (
+            <GroupedList title="Historie" footer={<WhoSees>Alle Teams seit der Aufnahme. {p.manage.reviewDueOn ? `Ohne Team seit ${deDay(p.formerSince!)}; nach der Vereinsfrist ab ${deDay(p.manage.reviewDueOn)} zur Löschung fällig (Admins anonymisieren unter Stammdaten).` : ""}</WhoSees>}>
+              {p.manage.history.length === 0 ? <Row>Noch in keinem Team gewesen.</Row> : p.manage.history.map((h, i) => (
+                <Row key={i} sub={h.season} value={`${deDay(h.from.slice(0, 10))} bis ${h.to ? deDay(h.to.slice(0, 10)) : "heute"}`}>{h.team}</Row>
+              ))}
             </GroupedList>
           )}
         </>

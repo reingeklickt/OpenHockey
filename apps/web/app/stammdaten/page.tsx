@@ -12,7 +12,9 @@ interface Season { id: string; name: string; startDate: string; endDate: string 
 interface Team { id: string; seasonId: string; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: { userId: string; name: string; role: string; title: string | null; licenses?: { name: string; validUntil?: string | null }[] }[] }
 interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null;
   /** M7: eigenes Spielerkonto. `pending`: Einladung an ein bestehendes Konto, noch nicht bestätigt. E-Mail nur für Admins. */
-  account: { status: "active" | "invited" | "pending"; email: string | null } | null; canHaveAccount: boolean; ageLimitDate: string; ageLimitSoon: boolean; ageLimitReached: boolean }
+  account: { status: "active" | "invited" | "pending"; email: string | null } | null; canHaveAccount: boolean; ageLimitDate: string; ageLimitSoon: boolean; ageLimitReached: boolean;
+  /** M10: ehemalig seit (letztes Team beendet), Hinweis „zur Löschung fällig“ ab diesem Tag, laufende Leihe. */
+  formerSince: string | null; reviewDueOn: string | null; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null }
 interface Preview { hash: string; ok: boolean; errors: { line: number; message: string }[]; counts: { new: number; exists: number; invites: number }; rows: { line: number; firstName: string; lastName: string; team: string; status: string }[] }
 
 const ROLE_DE: Record<string, string> = { head_coach: "Cheftrainer", assistant_coach: "Co-Trainer", team_manager: "Teamverantwortlich" };
@@ -27,7 +29,7 @@ export default function Stammdaten() {
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [seasonId, setSeasonId] = useState("");
   const [teams, setTeams] = useState<Team[]>([]);
-  const [players, setPlayers] = useState<{ players: Player[]; consentRequired: boolean } | null>(null);
+  const [players, setPlayers] = useState<{ players: Player[]; consentRequired: boolean; formerReviewMonths: number | null } | null>(null);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   /** Spieler, bei dem die letzte Meldung entstand: dort anzeigen statt oben auf der langen Seite. */
@@ -38,6 +40,7 @@ export default function Stammdaten() {
   const [titleEdit, setTitleEdit] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [onlySoon, setOnlySoon] = useState(false);
+  const [onlyFormer, setOnlyFormer] = useState(false);
   const allowed = me === null ? null : me.canManagePlayers;
   const isAdmin = !!me?.canManageTeams;
   /** Personen des Vereins für „Trainerstab ergänzen“ (nur Admins, nur im Bereich Teams geladen). */
@@ -67,7 +70,10 @@ export default function Stammdaten() {
   };
   const teamName = useMemo(() => new Map(teams.map((t) => [t.id, t.name])), [teams]);
   const openTeams = teams.filter((t) => !t.archived);
-  const shown = (players?.players ?? []).filter((p) => (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!onlySoon || p.ageLimitSoon || p.ageLimitReached));
+  const shown = (players?.players ?? []).filter((p) => (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!onlySoon || p.ageLimitSoon || p.ageLimitReached) && (!onlyFormer || p.formerSince));
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const formerCount = (players?.players ?? []).filter((p) => p.formerSince).length;
+  const due = (players?.players ?? []).filter((p) => p.reviewDueOn && p.reviewDueOn <= todayIso);
   const soonCount = (players?.players ?? []).filter((p) => p.ageLimitSoon || p.ageLimitReached).length;
   // Meldung beim Spieler nur, wenn seine Zeile offen und sichtbar ist (nach Einladung fällt er z. B. aus dem Filter "Nur: Altersgrenze").
   // „new“: Meldung im Formular „Neuer Spieler“, das zum Weitererfassen offen bleibt.
@@ -226,13 +232,26 @@ export default function Stammdaten() {
           </div>
           <div className={s.list}>
             <Toggle label={`Nur Altersgrenze erreicht oder in 30 Tagen, ohne eigenes Konto (${soonCount})`} checked={onlySoon} onChange={setOnlySoon} />
+            <Toggle label={`Nur Ehemalige ohne Team (${formerCount})`} hint={players?.formerReviewMonths ? `Nach ${players.formerReviewMonths} Monaten ohne Team als „Löschung fällig“ markiert (Einstellungen).` : undefined} checked={onlyFormer} onChange={setOnlyFormer} />
           </div>
+          {isAdmin && onlyFormer && due.length > 0 && (
+            <div className={st.gap}>
+              <Notice tone="warning">{due.length === 1 ? "Ein Ehemaliger ist" : `${due.length} Ehemalige sind`} seit mehr als {players?.formerReviewMonths} Monaten ohne Team. Prüfen, ob es noch einen Grund zum Aufbewahren gibt, sonst anonymisieren.</Notice>
+              <Actions>
+                <Button variant="danger" onPress={async () => {
+                  if (!(await confirm({ title: `${due.length === 1 ? "Einen Ehemaligen" : `${due.length} Ehemalige`} anonymisieren?`, danger: true, confirm: "Anonymisieren",
+                    message: `${due.map((p) => `${p.firstName} ${p.lastName}`).join(", ")}. Namen, Geburtstag (bis auf das Jahr), Profilangaben und Verknüpfungen werden gelöscht. Das lässt sich nicht rückgängig machen.` }))) return;
+                  act(() => api("/players/anonymize-bulk", { method: "POST", body: { playerIds: due.map((p) => p.id) } }), `${due.length === 1 ? "Ein Ehemaliger" : `${due.length} Ehemalige`} anonymisiert.`);
+                }}>Fällige anonymisieren ({due.length})</Button>
+              </Actions>
+            </div>
+          )}
 
-          {players && shown.length === 0 ? <div className={st.gap}><EmptyState icon={Users}>{q || onlySoon ? "Niemand passt zur Suche." : "Noch keine Spieler. Lege den ersten an oder importiere eine CSV-Datei."}</EmptyState></div> : (
+          {players && shown.length === 0 ? <div className={st.gap}><EmptyState icon={Users}>{q || onlySoon || onlyFormer ? "Niemand passt zur Suche." : "Noch keine Spieler. Lege den ersten an oder importiere eine CSV-Datei."}</EmptyState></div> : (
             <ul className={`${s.list} ${st.gap}`}>
               {shown.map((p) => {
                 const expanded = open === p.id;
-                const teamsText = p.memberships.length === 0 ? "ohne Team" : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.current ? "" : " (ab Saisonstart)"}`).join(", ");
+                const teamsText = p.memberships.length === 0 ? (p.formerSince ? `ehemalig seit ${deDate(p.formerSince)}` : "ohne Team") : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.current ? "" : " (ab Saisonstart)"}`).join(", ");
                 return (
                   <li key={p.id} className={s.block}>
                     <button type="button" className={st.rowButton} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : p.id)}>
@@ -242,6 +261,8 @@ export default function Stammdaten() {
                       </span>
                       <span className={st.pills}>
                         {p.erasureRequestedAt && <StatusPill tone="error">Löschantrag</StatusPill>}
+                        {p.reviewDueOn && p.reviewDueOn <= todayIso && <StatusPill tone="error">Löschung fällig</StatusPill>}
+                        {p.loan && <StatusPill tone="neutral">{p.loan.direction === "in" ? "Leihe von" : "verliehen an"} {p.loan.otherClub}</StatusPill>}
                         {(p.ageLimitSoon || p.ageLimitReached) && <StatusPill tone="warning">Altersgrenze</StatusPill>}
                         {p.consent === false && <StatusPill tone="warning">Einwilligung fehlt</StatusPill>}
                       </span>
@@ -249,6 +270,7 @@ export default function Stammdaten() {
                     </button>
                     {expanded && (
                       <div className={st.panel}>
+                        <p className={s.sub}><a href={`/spieler/${p.id}`}>Profil öffnen</a> (sportliche Angaben, Leihe, Historie)</p>
                         {p.consent !== null && <p className={s.sub}>Einwilligung: {p.consent ? "liegt vor" : "fehlt noch (für den aktuellen Text)"}</p>}
                         {p.erasureRequestedAt && <Notice tone="error">Löschantrag vom {new Date(p.erasureRequestedAt).toLocaleDateString("de-DE")}{isAdmin ? ": prüfen und anonymisieren oder ablehnen und der Familie antworten." : " (entscheidet die Admin-Person)."}</Notice>}
                         {p.ageLimitSoon && <Notice tone="warning">Erreicht am {deDate(p.ageLimitDate)} die Altersgrenze. Danach können die Eltern nur noch mit Zustimmung von {p.firstName} zusagen. Bitte ein eigenes Konto einladen.</Notice>}

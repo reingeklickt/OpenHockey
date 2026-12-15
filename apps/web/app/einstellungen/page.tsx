@@ -17,6 +17,7 @@ export default function Settings() {
       <ReminderSettings />
       <AgeLimitSetting />
       <ProfileSettings />
+      <FormerReview />
       <ClubColorSetting />
       <CalendarClubSetting />
       <ConsentText />
@@ -159,6 +160,33 @@ function ProfileSettings() {
         ))}
         <Actions><Button variant="primary" type="submit" isDisabled={!changed}>Speichern</Button></Actions>
         <p className={s.hint}>Rückennummern vergibt immer der Trainerstab. Eigene Kontaktdaten pflegt jede Person selbst unter „Mein Konto“.</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+/** M10: Frist, nach der Ehemalige ohne Team als „zur Löschung fällig“ markiert werden. Nur ein Hinweis, nichts passiert automatisch. */
+function FormerReview() {
+  const [cur, setCur] = useState<{ months: number | null; canEdit: boolean } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  useEffect(() => { api<{ months: number | null; canEdit: boolean }>("/club/former-review").then(setCur).catch(() => {}); }, []);
+  if (!cur || !cur.canEdit) return null;
+  return (
+    <Section title="Ehemalige">
+      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const v = String(new FormData(e.currentTarget).get("months"));
+        setMsg(null);
+        try { setCur(await api("/club/former-review", { method: "PUT", body: { months: v === "" ? null : Number(v) } })); setMsg({ ok: true, text: "Gespeichert." }); }
+        catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <SelectField label="Zur Löschung vormerken nach" name="months" defaultValue={cur.months ?? ""}>
+          <option value="">nie (aus)</option>
+          {[12, 24, 36, 60, 120].map((m) => <option key={m} value={m}>{m} Monaten ohne Team</option>)}
+        </SelectField>
+        <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
+        <p className={s.hint}>Ehemalige bleiben mit ihrer Historie sichtbar. Nach dieser Frist erscheinen sie unter Stammdaten als „Löschung fällig“; Admins prüfen und anonymisieren gesammelt. Die passende Frist legt der Verein mit seiner Datenschutzprüfung fest.</p>
       </Surface>
       <Result msg={msg} />
     </Section>
