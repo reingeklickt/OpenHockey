@@ -35,6 +35,8 @@ textarea.text { min-height: 180px; width: 100%; }
 .inlineHint { font-size: 14px; color: var(--c-muted); }
 /* Aufgeklappte Aktionen einer Person: volle Breite unter Name und Status. */
 .panel { flex-basis: 100%; display: grid; gap: var(--space-sm); }
+/* Design-Review M10: Ändern- und Eiszeiten-Bereich am Listeneintrag nicht auf Inhaltsbreite setzen (Felder wurden rechts abgeschnitten). */
+.item > .panel:last-child:not(:first-child), .item > .panel { flex: 0 0 100%; min-width: 0; }
 /* Personenliste: Suche, Filter, Auswahl */
 .filters { display: grid; gap: var(--space-md); margin: 0 0 var(--space-md); }
 .search { position: relative; display: flex; align-items: center; }
