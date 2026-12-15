@@ -227,8 +227,8 @@ function VenueSettings() {
                 <span className={s.sub}>{VENUE_KIND_DE[v.kind]}{v.address ? `, ${v.address}` : ""}{v.archived ? " · archiviert" : ""}</span>
               </div>
               <Actions>
-                <Button variant="plain" onPress={() => setEditing(editing === v.id ? null : v.id)}>Ändern</Button>
-                {!v.archived && <Button variant="plain" aria-expanded={slotsOf === v.id} onPress={() => setSlotsOf(slotsOf === v.id ? null : v.id)}>Eiszeiten</Button>}
+                <Button variant="plain" onPress={() => { setMsg(null); setEditing(editing === v.id ? null : v.id); }}>Ändern</Button>
+                {!v.archived && <Button variant="plain" aria-expanded={slotsOf === v.id} onPress={() => { setMsg(null); setSlotsOf(slotsOf === v.id ? null : v.id); }}>Eiszeiten</Button>}
                 <Button variant="plain" onPress={() => run(() => api(`/venues/${v.id}`, { method: "PATCH", body: { archived: !v.archived } }), v.archived ? "Wieder aktiv." : "Archiviert. Bestehende Termine behalten die Halle.")}>
                   {v.archived ? "Wieder aktivieren" : "Archivieren"}
                 </Button>
