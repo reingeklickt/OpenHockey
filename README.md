@@ -2,7 +2,7 @@
 
 Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Verwaltung und Spielberichte in einem System. Gedacht als offene, selbst hostbare Lösung für Vereine jeder Größe, damit sie nicht mehrere getrennte Programme brauchen.
 
-**Status:** Alpha, Version 0.3.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) und der Vereinsbetrieb für einen Pilotverein (Stammdaten, CSV-Import, Saisonwechsel, Datenschutz-Funktionen, Erinnerungen, Kalender-Abo, Spielerkonten ab 14, Sicherung und Update, siehe [Betrieb](docs/Betrieb.md)), die neue Oberfläche nach [DESIGN.md](DESIGN.md) und die Rollen- und Personenverwaltung für große Vereine sind umgesetzt und laufen mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein stehen die rechtliche Prüfung und die Checkliste in der Betriebsanleitung.
+**Status:** Alpha, Version 0.4.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) und der Vereinsbetrieb für einen Pilotverein (Stammdaten, CSV-Import, Saisonwechsel, Datenschutz-Funktionen, Erinnerungen, Kalender-Abo, Spielerkonten ab 14, Sicherung und Update, siehe [Betrieb](docs/Betrieb.md)), die neue Oberfläche nach [DESIGN.md](DESIGN.md), die Rollen- und Personenverwaltung für große Vereine, Kader und Profile (Position, Rückennummer, Kontakte, Hallen und Eiszeiten) sowie Gruppen mit Ämtern und abschaltbare Bereiche sind umgesetzt und laufen mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein stehen die rechtliche Prüfung und die Checkliste in der Betriebsanleitung.
 
 ## Konzept
 
@@ -80,6 +80,14 @@ Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spi
 Gestaltung nach [DESIGN.md](DESIGN.md): Seitenleiste am Rechner, Menü und Tab-Leiste am Handy, heller und dunkler Modus nach Systemeinstellung. Admins setzen unter **Einstellungen** die Vereinsfarbe; die Lesbarkeit von Text und Schrift auf der Farbe wird automatisch sichergestellt. Bausteine liegen in `apps/web/lib/ui`, der Rahmen und die eine Navigationsliste in `apps/web/lib/shell`.
 
 Dazu kommen eigene Ansichten: **Start** für Trainerstab und Verein (was heute ansteht, offene Antworten, freie Dienste, Ausfälle, die nächsten 14 Tage), **Kalender** für alle (Monat als Liste oder Raster, Teamfilter), **Kader** je Team und das **Spielerprofil**. Geburtsdatum, Eltern und Spielerkonto sehen im Profil nur Admins und Kaderverantwortliche. Eltern starten weiter auf **Termine** und haben den Kalender als Tab.
+
+### Kader, Kontakte und Hallen (M10)
+
+Im **Spielerprofil** stehen Position, Schusshand bzw. Fanghand und die Rückennummer je Team (0 bis 99, eindeutig im Team), dazu „ehemalig seit“, die Historie und Leihen an andere Vereine. Größe und Gewicht gibt es nur, wenn der Admin sie unter **Einstellungen** → „Spielerprofile“ einschaltet; dort legt der Verein auch fest, welche Angaben Eltern und Spieler selbst pflegen. Unter „Ehemalige“ lässt sich eine Frist setzen, nach der ehemalige Spieler in den **Stammdaten** als „Löschung fällig“ erscheinen; anonymisiert wird nur von Hand.
+
+Unter **Mein Konto** → Kontaktdaten trägt jede Person ihre Telefonnummer ein und gibt Telefon und E-Mail einzeln frei (Standard: nichts). Die Seite **Kontakte** zeigt je Team den Trainerstab und nur die Familien, die etwas freigegeben haben. Die Funktion im Trainerstab (z. B. Torwarttrainer) pflegen Admins und Kaderverantwortliche unter **Stammdaten**. Lizenzen mit Ablaufdatum trägt die Person selbst unter Kontaktdaten ein, Admins und Kaderverantwortliche auch in den Stammdaten; sehen können sie nur die Person und Admins.
+
+Unter **Einstellungen** → „Hallen und Eisflächen“ pflegen Admins die Hallen und teilen mit „Eiszeiten“ feste wöchentliche Blöcke den Teams zu. Termine wählen eine Halle; ist sie schon belegt oder liegt der Termin außerhalb der eigenen Eiszeiten, kommt eine Warnung, anlegen geht trotzdem. Der Kalender filtert nach Halle.
 
 ### Bereiche, Gruppen und „Wer ist wer“ (M11)
 
