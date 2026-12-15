@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Users } from "lucide-react";
+import { ArrowLeftRight, Users } from "lucide-react";
 import { POSITION_DE } from "@openhockey/shared";
 import { api, dateLabel, timeRange, TYPE_DE, useMe } from "../../lib/api";
 import { slotLabel } from "../../lib/Venue";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
-import { getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
+import { deDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import s from "../ansichten.module.css";
 
 /**
@@ -61,7 +61,7 @@ export default function Kader() {
                     leading={<span className={s.number} aria-hidden>{p.number ?? ""}</span>}
                     sub={[p.position ? POSITION_DE[p.position] : null, p.participation.total ? `Beteiligung ${participationText(p.participation)}` : null].filter(Boolean).join(" · ") || undefined}
                     value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill>
-                      : p.loan ? <StatusPill tone="neutral">{p.loan.direction === "in" ? "Leihe" : "verliehen"} bis {shortDay(p.loan.endsOn, today)}</StatusPill> : undefined}>
+                      : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? "Leihe" : "verliehen"} bis {shortDay(p.loan.endsOn, today)}</StatusPill> : undefined}>
                     {p.number !== null && <SrOnly>Nummer {p.number}, </SrOnly>}{p.firstName} {p.lastName}
                   </Row>
                 ))}
@@ -83,7 +83,7 @@ export default function Kader() {
               {ov.iceSlots.length > 0 && (
                 <GroupedList title="Eiszeiten" footer={<WhoSees>Feste Blöcke, die der Verein eurem Team zuteilt. Termine außerhalb davon bekommen beim Anlegen eine Warnung.</WhoSees>}>
                   {ov.iceSlots.map((x) => (
-                    <Row key={x.id} sub={`${x.venueName}${x.validTo ? `, bis ${x.validTo}` : ""}${x.note ? ` · ${x.note}` : ""}`}>{slotLabel(x)}</Row>
+                    <Row key={x.id} sub={`${x.venueName}${x.validFrom > today ? `, ab ${deDay(x.validFrom)}` : ""}${x.validTo ? `, bis ${deDay(x.validTo)}` : ""}${x.note ? ` · ${x.note}` : ""}`}>{slotLabel(x)}</Row>
                   ))}
                 </GroupedList>
               )}
