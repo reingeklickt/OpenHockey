@@ -8,6 +8,8 @@
 .name { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
 .body { display: grid; gap: var(--space-lg); margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--c-separator); }
 .part { margin: 0 0 var(--space-xs); font-size: 14px; font-weight: 700; }
+/* Die vier Teile (Angaben, Funktionen, Mitglieder, Rechte) mit Trennlinie, damit sie nicht wie ein langes Formular ineinanderlaufen. */
+.body > * + * { padding-top: var(--space-lg); border-top: 1px solid var(--c-separator); }
 .inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); }
 .inline > :first-child { flex: 1 1 220px; }
 /* Hinweis gehört zur Personensuche darüber, Abstand zum nächsten Feld. */
