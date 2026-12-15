@@ -59,8 +59,14 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
   const archiveBefore = new Date(now.getTime() - ACCOUNT_ARCHIVE_DAYS * DAY);
   const due = await db.select({ id: s.users.id }).from(s.users)
     .where(and(lt(s.users.archivedAt, archiveBefore), sql`NOT ${hasClub}`, sql`NOT ${isDeleted}`));
+  let deactivated = 0;
   for (const { id } of due) {
     await db.transaction(async (tx) => {
+      // Erneut prüfen unter Sperre: zwischen Auswahl und Transaktion kann eine Einladung oder Rolle dazugekommen sein.
+      const [still] = await tx.select({ id: s.users.id }).from(s.users)
+        .where(and(eq(s.users.id, id), lt(s.users.archivedAt, archiveBefore), sql`NOT ${hasClub}`)).for("update");
+      if (!still) return;
+      deactivated++;
       // Nachweis in jedem Verein, in dem das Konto Spuren hat (eigene Aktionen, Einladungen, beendete Eltern-Verknüpfungen).
       const clubs = await tx.execute<{ club_id: string }>(sql`
         SELECT DISTINCT club_id FROM ${s.auditLog} WHERE actor_id = ${id} OR subject->>'userId' = ${id}
@@ -69,5 +75,5 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, archived: archived.length, unarchived: unarchived.length, deactivated: due.length };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, archived: archived.length, unarchived: unarchived.length, deactivated };
 }
