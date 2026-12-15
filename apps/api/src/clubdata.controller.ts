@@ -18,7 +18,7 @@ import { isUuid, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { CONFIG, DB } from "./tokens";
 import { csvHash, IMPORT_MAX_BYTES, parsePlayerCsv } from "./csv-import";
 import { invitePerson } from "./admin.controller";
-import { personInClub } from "./club-leave";
+import { personInClub, removeFromClub } from "./club-leave";
 import { AGE_NOTICE_DAYS } from "./reminders";
 import { z } from "zod";
 
@@ -176,6 +176,8 @@ export class ClubDataController {
     await writeWithAudit(this.db, a, "team:manage", { op: "staff:remove", teamId: id, ...input }, async (tx) => {
       const gone = await tx.delete(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, input.userId), eq(s.staffAssignments.role, input.role))).returning();
       if (gone.length === 0) throw new NotFoundException();
+      // War das der letzte Bezug zum Verein, endet alles Übrige wie beim Entfernen (Dienste, Fahrten, Kalender-Abo, Einladung).
+      if (!(await personInClub(tx, input.userId, a.clubId))) await removeFromClub(tx, input.userId, a.clubId, new Date());
     });
     return { ok: true };
   }
