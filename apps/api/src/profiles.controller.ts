@@ -2,7 +2,7 @@ import {
   BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Post, Inject, NotFoundException, Param, Patch, Put, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
   can, contactSchema, formerReviewSchema, loanSchema, jerseyNumberSchema, licensesSchema, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
@@ -75,8 +75,16 @@ export class ProfilesController {
     try {
       return await writeWithAudit(this.db, a, "profile:sport", { playerId, teamId, number }, async (tx) => {
         if (number === null) await tx.delete(s.playerNumbers).where(and(eq(s.playerNumbers.teamId, teamId), eq(s.playerNumbers.playerId, playerId)));
-        else await tx.insert(s.playerNumbers).values({ teamId, playerId, number })
-          .onConflictDoUpdate({ target: [s.playerNumbers.teamId, s.playerNumbers.playerId], set: { number } });
+        else {
+          // Nummer eines Spielers, der das Team verlassen hat, wird frei (sonst bliebe sie gesperrt, ohne dass der Stab sie sieht).
+          await tx.delete(s.playerNumbers).where(and(
+            eq(s.playerNumbers.teamId, teamId), eq(s.playerNumbers.number, number), ne(s.playerNumbers.playerId, playerId),
+            sql`not exists (select 1 from ${s.teamMemberships} m where m.team_id = ${teamId} and m.player_id = ${s.playerNumbers.playerId}
+                            and (m.valid_to is null or m.valid_to > ${now}))`,
+          ));
+          await tx.insert(s.playerNumbers).values({ teamId, playerId, number })
+            .onConflictDoUpdate({ target: [s.playerNumbers.teamId, s.playerNumbers.playerId], set: { number } });
+        }
         return { teamId, playerId, number };
       });
     } catch (e) {

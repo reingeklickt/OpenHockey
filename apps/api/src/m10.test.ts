@@ -120,6 +120,19 @@ describe("M10 Teil A: sportliche Angaben", () => {
     await send(coach, "put", `/teams/${ids.u11}/numbers/${ben}`, { number: 9 }).expect(200);
   });
 
+  it("Rückennummer eines Spielers, der das Team verlassen hat, wird wieder frei", async () => {
+    const coach = await login("trainer@dummy.test");
+    const jonas = await pid("Jonas"), ida = await pid("Ida");
+    await send(coach, "put", `/teams/${ids.u11}/numbers/${jonas}`, { number: 44 }).expect(200);
+    await send(coach, "put", `/teams/${ids.u11}/numbers/${ida}`, { number: 44 }).expect(409);
+    const ended = new Date(Date.now() - 1000);
+    await db.update(s.teamMemberships).set({ validTo: ended }).where(and(eq(s.teamMemberships.playerId, jonas), eq(s.teamMemberships.teamId, ids.u11)));
+    await send(coach, "put", `/teams/${ids.u11}/numbers/${ida}`, { number: 44 }).expect(200);
+    expect(await db.select().from(s.playerNumbers).where(eq(s.playerNumbers.playerId, jonas))).toHaveLength(0);
+    await db.update(s.teamMemberships).set({ validTo: null }).where(and(eq(s.teamMemberships.playerId, jonas), eq(s.teamMemberships.teamId, ids.u11)));
+    await send(coach, "put", `/teams/${ids.u11}/numbers/${ida}`, { number: null }).expect(200);
+  });
+
   it("Auskunft enthält die Angaben, Anonymisieren entfernt sie samt Nummern", async () => {
     const admin = await login("admin@dummy.test");
     const exp = (await admin.get(`/players/${ben}/export`).expect(200));
