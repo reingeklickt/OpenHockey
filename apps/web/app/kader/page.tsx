@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Users } from "lucide-react";
 import { POSITION_DE } from "@openhockey/shared";
 import { api, dateLabel, timeRange, TYPE_DE, useMe } from "../../lib/api";
+import { slotLabel } from "../../lib/Venue";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
 import { getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import s from "../ansichten.module.css";
@@ -79,6 +80,13 @@ export default function Kader() {
                   );
                 })}
               </GroupedList>
+              {ov.iceSlots.length > 0 && (
+                <GroupedList title="Eiszeiten" footer={<WhoSees>Feste Blöcke, die der Verein eurem Team zuteilt. Termine außerhalb davon bekommen beim Anlegen eine Warnung.</WhoSees>}>
+                  {ov.iceSlots.map((x) => (
+                    <Row key={x.id} sub={`${x.venueName}${x.validTo ? `, bis ${x.validTo}` : ""}${x.note ? ` · ${x.note}` : ""}`}>{slotLabel(x)}</Row>
+                  ))}
+                </GroupedList>
+              )}
             </div>
           )}
         </>

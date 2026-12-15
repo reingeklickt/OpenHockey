@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { CalendarClubSetting } from "../../lib/CalendarFeed";
 import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
-import { SELF_EDIT_DE, SELF_EDIT_FIELDS, VENUE_KIND_DE, VENUE_KINDS, type SelfEditField } from "@openhockey/shared";
-import { useVenues, type Venue } from "../../lib/Venue";
+import { SELF_EDIT_DE, SELF_EDIT_FIELDS, VENUE_KIND_DE, VENUE_KINDS, WEEKDAY_DE, type SelfEditField } from "@openhockey/shared";
+import { slotLabel, useVenues, type IceSlot, type Venue } from "../../lib/Venue";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 
@@ -200,6 +200,7 @@ function VenueSettings() {
   const { list, reload } = useVenues(true);
   const [msg, setMsg] = useState<Msg>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [slotsOf, setSlotsOf] = useState<string | null>(null);
   if (!list || !list.canManage) return null;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(null);
@@ -227,6 +228,7 @@ function VenueSettings() {
               </div>
               <Actions>
                 <Button variant="plain" onPress={() => setEditing(editing === v.id ? null : v.id)}>Ändern</Button>
+                {!v.archived && <Button variant="plain" aria-expanded={slotsOf === v.id} onPress={() => setSlotsOf(slotsOf === v.id ? null : v.id)}>Eiszeiten</Button>}
                 <Button variant="plain" onPress={() => run(() => api(`/venues/${v.id}`, { method: "PATCH", body: { archived: !v.archived } }), v.archived ? "Wieder aktiv." : "Archiviert. Bestehende Termine behalten die Halle.")}>
                   {v.archived ? "Wieder aktivieren" : "Archivieren"}
                 </Button>
@@ -240,6 +242,7 @@ function VenueSettings() {
                   <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
                 </form>
               )}
+              {slotsOf === v.id && <IceSlots venue={v} />}
             </li>
           ))}
         </ul>
@@ -251,9 +254,74 @@ function VenueSettings() {
       }}>
         {fields()}
         <Actions><Button variant="primary" type="submit">Halle hinzufügen</Button></Actions>
-        <p className={s.hint}>Beim Anlegen eines Termins lässt sich die Halle wählen. Ist sie zu dieser Zeit schon belegt, zeigt die App eine Warnung; anlegen geht trotzdem (zum Beispiel bei geteiltem Eis). Im Kalender lässt sich nach Halle filtern.</p>
+        <p className={s.hint}>Beim Anlegen eines Termins lässt sich die Halle wählen. Ist sie zu dieser Zeit schon belegt, zeigt die App eine Warnung; anlegen geht trotzdem (zum Beispiel bei geteiltem Eis). Im Kalender lässt sich nach Halle filtern. Unter „Eiszeiten“ teilt ihr feste Blöcke den Teams zu; Termine außerhalb der eigenen Blöcke bekommen dann ebenfalls eine Warnung.</p>
       </Surface>
       <Result msg={msg} />
     </Section>
+  );
+}
+
+/** M10 Teil E: Eiszeit-Blöcke einer Halle, je Team. Wochentag und Uhrzeit in Vereinszeit. */
+function IceSlots({ venue }: { venue: Venue }) {
+  const me = useMe();
+  const confirm = useConfirm();
+  const [slots, setSlots] = useState<IceSlot[] | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const load = () => api<{ slots: IceSlot[] }>(`/venues/${venue.id}/slots`).then((r) => setSlots(r.slots)).catch((e) => setMsg({ ok: false, text: e.message }));
+  useEffect(() => { void load(); }, [venue.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const teams = me?.teams.filter((t) => !t.archived) ?? [];
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: me?.club?.timezone ?? "Europe/Berlin" }).format(new Date());
+  return (
+    <div className={s.panel}>
+      <p className={s.label}>Eiszeiten in {venue.name}</p>
+      {slots && slots.length === 0 && <p className={s.inlineHint}>Noch keine Blöcke. Ohne Blöcke prüft die App nur Überschneidungen.</p>}
+      {slots && slots.length > 0 && (
+        <ul className={s.list}>
+          {slots.map((x) => (
+            <li key={x.id} className={s.item}>
+              <div className={s.itemMain}>
+                <span className={s.itemTitle}>{slotLabel(x)} · {x.teamName}</span>
+                <span className={s.sub}>ab {x.validFrom}{x.validTo ? ` bis ${x.validTo}` : ""}{x.note ? ` · ${x.note}` : ""}</span>
+              </div>
+              <Button variant="plain" aria-label={`Eiszeit ${slotLabel(x)} ${x.teamName} entfernen`} onPress={async () => {
+                if (!(await confirm({ title: "Eiszeit entfernen?", confirm: "Entfernen", message: `${slotLabel(x)} für ${x.teamName}. Bestehende Termine bleiben.` }))) return;
+                setMsg(null);
+                try { await api(`/venues/${venue.id}/slots/${x.id}`, { method: "DELETE" }); await load(); } catch (e: any) { setMsg({ ok: false, text: e.message }); }
+              }}>Entfernen</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form aria-label={`Eiszeit in ${venue.name} hinzufügen`} onSubmit={async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const f = new FormData(form);
+        setMsg(null);
+        try {
+          await api(`/venues/${venue.id}/slots`, { method: "POST", body: {
+            teamId: String(f.get("team")), weekday: Number(f.get("weekday")), startsAt: String(f.get("from")), endsAt: String(f.get("to")),
+            validFrom: String(f.get("validFrom")), validTo: String(f.get("validTo") ?? "") || null, note: String(f.get("note") ?? "").trim() || null,
+          } });
+          setMsg({ ok: true, text: "Eiszeit angelegt." });
+          await load();
+        } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <div className={s.two}>
+          <SelectField label="Team" name="team" required>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
+          <SelectField label="Wochentag" name="weekday" defaultValue="1">{WEEKDAY_DE.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</SelectField>
+        </div>
+        <div className={s.two}>
+          <Field label="Beginn" name="from" type="time" required />
+          <Field label="Ende" name="to" type="time" required />
+        </div>
+        <div className={s.two}>
+          <Field label="Gültig ab" name="validFrom" type="date" required defaultValue={today} />
+          <Field label="Gültig bis (optional)" name="validTo" type="date" />
+        </div>
+        <Field label="Notiz (optional)" name="note" maxLength={200} hint="z. B. halbes Eis" />
+        <Actions><Button variant="primary" type="submit">Eiszeit hinzufügen</Button></Actions>
+      </form>
+      <Result msg={msg} />
+    </div>
   );
 }

@@ -1,10 +1,10 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, isNull, lt } from "drizzle-orm";
-import { can, OCCUPANCY_MAX_DAYS, venueSchema, venueUpdateSchema, type ActorContext } from "@openhockey/shared";
+import { can, iceSlotSchema, OCCUPANCY_MAX_DAYS, venueSchema, venueUpdateSchema, type ActorContext } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { parse, pgCode, requireActor, uuidPipe } from "./http";
+import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
 
 /** Belegung aller Teams sehen Trainerstab (irgendein Team), Admin und Kaderverantwortliche; Eltern und Spieler nicht. */
@@ -101,4 +101,69 @@ export class VenuesController {
       .orderBy(asc(s.events.startsAt)).limit(OCCUPANCY_LIMIT + 1);
     return { venue: { id: venue.id, name: venue.name, kind: venue.kind }, truncated: rows.length > OCCUPANCY_LIMIT, events: rows.slice(0, OCCUPANCY_LIMIT) };
   }
+
+  // ---------- Teil E: Eiszeit-Kontingente ----------
+
+  /** Blöcke einer Halle mit Teamname. Sehen der Stab, Admins und Kaderverantwortliche (wie die Belegung). */
+  @Get("venues/:id/slots")
+  async slots(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    await this.venue(a, id);
+    if (!seesOccupancy(a)) throw new ForbiddenException();
+    return { slots: await iceSlotsOf(this.db, { venueId: id }) };
+  }
+
+  private async slotTeam(a: ActorContext, teamId: string) {
+    const [t] = await this.db.select({ id: s.teams.id }).from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, a.clubId)));
+    if (!t) throw invalidInput("Team unbekannt");
+  }
+
+  @Post("venues/:id/slots")
+  async addSlot(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    await this.venue(a, id);
+    this.manage(a);
+    const v = parse(iceSlotSchema, body);
+    await this.slotTeam(a, v.teamId);
+    return writeWithAudit(this.db, a, "venue:manage", { op: "slot:add", venueId: id, teamId: v.teamId, weekday: v.weekday }, async (tx) =>
+      (await tx.insert(s.iceSlots).values({ venueId: id, ...v, validTo: v.validTo ?? null, note: v.note ?? null }).returning())[0]!);
+  }
+
+  @Put("venues/:id/slots/:slotId")
+  async updateSlot(@Param("id", uuidPipe()) id: string, @Param("slotId", uuidPipe()) slotId: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    await this.venue(a, id);
+    this.manage(a);
+    const v = parse(iceSlotSchema, body);
+    await this.slotTeam(a, v.teamId);
+    return writeWithAudit(this.db, a, "venue:manage", { op: "slot:update", venueId: id, slotId }, async (tx) => {
+      const [row] = await tx.update(s.iceSlots).set({ ...v, validTo: v.validTo ?? null, note: v.note ?? null })
+        .where(and(eq(s.iceSlots.id, slotId), eq(s.iceSlots.venueId, id))).returning();
+      if (!row) throw new NotFoundException();
+      return row;
+    });
+  }
+
+  @Delete("venues/:id/slots/:slotId")
+  async removeSlot(@Param("id", uuidPipe()) id: string, @Param("slotId", uuidPipe()) slotId: string, @Req() req: any) {
+    const a = requireActor(req);
+    await this.venue(a, id);
+    this.manage(a);
+    return writeWithAudit(this.db, a, "venue:manage", { op: "slot:remove", venueId: id, slotId }, async (tx) => {
+      const rows = await tx.delete(s.iceSlots).where(and(eq(s.iceSlots.id, slotId), eq(s.iceSlots.venueId, id))).returning({ id: s.iceSlots.id });
+      if (rows.length === 0) throw new NotFoundException();
+      return { ok: true };
+    });
+  }
+}
+
+/** Eiszeit-Blöcke einer Halle oder eines Teams, mit Hallen- und Teamname, sortiert nach Wochentag und Beginn. Uhrzeit als HH:MM. */
+export async function iceSlotsOf(db: Db, by: { venueId?: string; teamId?: string }) {
+  const rows = await db.select({
+    id: s.iceSlots.id, venueId: s.iceSlots.venueId, venueName: s.venues.name, teamId: s.iceSlots.teamId, teamName: s.teams.name,
+    weekday: s.iceSlots.weekday, startsAt: s.iceSlots.startsAt, endsAt: s.iceSlots.endsAt, validFrom: s.iceSlots.validFrom, validTo: s.iceSlots.validTo, note: s.iceSlots.note,
+  }).from(s.iceSlots).innerJoin(s.venues, eq(s.venues.id, s.iceSlots.venueId)).innerJoin(s.teams, eq(s.teams.id, s.iceSlots.teamId))
+    .where(and(by.venueId ? eq(s.iceSlots.venueId, by.venueId) : undefined, by.teamId ? eq(s.iceSlots.teamId, by.teamId) : undefined))
+    .orderBy(asc(s.iceSlots.weekday), asc(s.iceSlots.startsAt));
+  return rows.map((r) => ({ ...r, startsAt: r.startsAt.slice(0, 5), endsAt: r.endsAt.slice(0, 5) }));
 }

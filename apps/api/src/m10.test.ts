@@ -6,6 +6,7 @@ import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { localToUtc } from "@openhockey/shared";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { setupApp } from "./setup";
@@ -300,7 +301,7 @@ describe("M10 Teil D: Hallen", () => {
     expect(a[0]).toMatchObject({ location: "Eishalle Nord", venueId: eis });
     // U13 überschneidet sich (17–19 Uhr): Warnung mit Team und Zeit
     const c = await send(admin, "post", `/teams/${ids.u13}/events`, { type: "training", startsAt: day(10, 17), endsAt: day(10, 19), venueId: eis }).expect(409);
-    expect(c.body).toMatchObject({ code: "VENUE_CONFLICT", total: 1 });
+    expect(c.body).toMatchObject({ code: "VENUE_WARNING", total: 1 });
     expect(c.body.conflicts[0]).toMatchObject({ teamName: "U11 A", type: "training" });
     // direkt anschließend (18–19) ist keine Überschneidung
     await send(admin, "post", `/teams/${ids.u13}/events`, { type: "training", startsAt: day(10, 18), endsAt: day(10, 19), venueId: eis }).expect(201);
@@ -327,7 +328,7 @@ describe("M10 Teil D: Hallen", () => {
     const admin = await login("admin@dummy.test");
     const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: day(10, 17), endsAt: day(10, 18), location: "Turnhalle" }).expect(201)).body;
     const r = await send(coach, "patch", `/events/${e.id}`, { venueId: eis }).expect(409);
-    expect(r.body.code).toBe("VENUE_CONFLICT");
+    expect(r.body.code).toBe("VENUE_WARNING");
     // eigener Termin zählt nicht als Überschneidung beim Verschieben
     await send(coach, "patch", `/events/${e.id}`, { startsAt: day(12, 8), endsAt: day(12, 9) }).expect(200);
     const upd = (await send(coach, "patch", `/events/${e.id}`, { venueId: eis }).expect(200)).body;
@@ -362,5 +363,56 @@ describe("M10 Teil D: Hallen", () => {
     await coach.get(`/events?from=${from}&to=${to}&venue=${other!.id}`).expect(404);
     await send(await login("admin@dummy.test"), "patch", `/venues/${other!.id}`, { name: "X" }).expect(404);
     await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: day(30, 16), endsAt: day(30, 17), venueId: other!.id }).expect(400);
+  });
+});
+
+describe("M10 Teil E: Eiszeit-Kontingente", () => {
+  // Dienstag in drei Wochen (Vereinszeit Europe/Berlin)
+  const tuesday = (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + 21); while (d.getUTCDay() !== 2) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); })();
+  const at = (hm: string) => localToUtc(`${tuesday}T${hm}`, "Europe/Berlin").toISOString();
+  let halle: string, slot: string;
+
+  it("nur Admin legt Blöcke an; Team muss zum Verein gehören; Stab sieht sie, Eltern nicht", async () => {
+    const admin = await login("admin@dummy.test");
+    const coach = await login("trainer@dummy.test");
+    halle = (await send(admin, "post", "/venues", { name: "Eisstadion West" }).expect(201)).body.id;
+    const body = { teamId: ids.u11, weekday: 2, startsAt: "17:00", endsAt: "18:30", validFrom: "2026-01-01" };
+    await send(coach, "post", `/venues/${halle}/slots`, body).expect(403);
+    await send(admin, "post", `/venues/${halle}/slots`, { ...body, endsAt: "16:00" }).expect(400);
+    await send(admin, "post", `/venues/${halle}/slots`, { ...body, teamId: "00000000-0000-4000-8000-000000000000" }).expect(400);
+    slot = (await send(admin, "post", `/venues/${halle}/slots`, body).expect(201)).body.id;
+    const list = (await coach.get(`/venues/${halle}/slots`).expect(200)).body.slots;
+    expect(list).toEqual([expect.objectContaining({ teamName: "U11 A", weekday: 2, startsAt: "17:00", endsAt: "18:30", venueName: "Eisstadion West" })]);
+    await (await login("eltern4@dummy.test")).get(`/venues/${halle}/slots`).expect(403);
+    const ov = (await coach.get(`/teams/${ids.u11}/overview`).expect(200)).body;
+    expect(ov.iceSlots).toHaveLength(1);
+  });
+
+  it("Termin im eigenen Block ohne Warnung, außerhalb oder im fremden Block mit Warnung; Halle ohne Blöcke warnt nicht", async () => {
+    const coach = await login("trainer@dummy.test");
+    const admin = await login("admin@dummy.test");
+    await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: at("17:00"), endsAt: at("18:00"), venueId: halle }).expect(201);
+    const r = await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: at("19:00"), endsAt: at("20:00"), venueId: halle }).expect(409);
+    expect(r.body).toMatchObject({ code: "VENUE_WARNING", outsideSlots: 1, total: 0 });
+    // U13 im Block der U11: Überschneidung mit dem U11-Termin und außerhalb der eigenen Eiszeit
+    const u13 = await send(admin, "post", `/teams/${ids.u13}/events`, { type: "training", startsAt: at("17:30"), endsAt: at("18:30"), venueId: halle }).expect(409);
+    expect(u13.body).toMatchObject({ outsideSlots: 1, total: 1 });
+    await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: at("19:00"), endsAt: at("20:00"), venueId: halle, allowConflict: true }).expect(201);
+    const audit = await db.select().from(s.auditLog).where(eq(s.auditLog.action, "event:create"));
+    expect(audit.some((x) => (x.subject as any).outsideIceSlots === 1)).toBe(true);
+    const ohne = (await send(admin, "post", "/venues", { name: "Turnhalle Ost", kind: "hall" }).expect(201)).body.id;
+    await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: at("10:00"), endsAt: at("11:00"), venueId: ohne }).expect(201);
+  });
+
+  it("Block ändern und löschen; fremder Verein 404", async () => {
+    const admin = await login("admin@dummy.test");
+    await send(admin, "put", `/venues/${halle}/slots/${slot}`, { teamId: ids.u11, weekday: 2, startsAt: "16:00", endsAt: "20:00", validFrom: "2026-01-01" }).expect(200);
+    const coach = await login("trainer@dummy.test");
+    await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: at("16:00"), endsAt: at("16:45"), venueId: halle }).expect(201);
+    const [other] = await db.insert(s.venues).values({ clubId: ids.otherClubId, name: "Fremdstadion" }).returning();
+    await send(admin, "post", `/venues/${other!.id}/slots`, { teamId: ids.u11, weekday: 2, startsAt: "16:00", endsAt: "20:00", validFrom: "2026-01-01" }).expect(404);
+    await send(admin, "delete", `/venues/${other!.id}/slots/${slot}`).expect(404);
+    await send(admin, "delete", `/venues/${halle}/slots/${slot}`).expect(200);
+    await send(admin, "delete", `/venues/${halle}/slots/${slot}`).expect(404);
   });
 });

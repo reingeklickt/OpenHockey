@@ -8,7 +8,7 @@ import {
   Actions, Button, Field, Loading, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
 } from "../../../lib/ui";
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
-import { ConflictWarning, useVenues, venueConflictOf, type VenueConflict } from "../../../lib/Venue";
+import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../lib/Venue";
 import s from "./event.module.css";
 
 interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean }
@@ -31,7 +31,7 @@ export default function EventPage() {
   // M10: Halle im Änderungsformular; bei Überschneidung erst Warnung, dann „Trotzdem speichern“.
   const [venueId, setVenueId] = useState("");
   const [place, setPlace] = useState("");
-  const [conflict, setConflict] = useState<{ conflicts: VenueConflict[]; total: number } | null>(null);
+  const [conflict, setConflict] = useState<VenueWarning | null>(null);
   const { list: venues } = useVenues();
   const load = useCallback(async () => {
     // Nur die Termin-Abfrage selbst bedeutet bei 400/404 "nicht gefunden" (ungültige ID); andere Fehler zeigen ihren echten Text.

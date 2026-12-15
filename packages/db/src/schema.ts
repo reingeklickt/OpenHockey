@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, date, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  boolean, date, integer, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -296,6 +296,28 @@ export const venues = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("venues_club_name_uq").on(t.clubId, sql`lower(${t.name})`)],
+);
+
+/**
+ * M10 Teil E: Eiszeit-Kontingente. Fester wöchentlicher Block in einer Halle (Wochentag, Uhrzeit in Vereinszeit, gültig von/bis),
+ * einem Team zugeteilt. Termine des Teams außerhalb seiner Blöcke in dieser Halle bekommen eine Warnung (keine Sperre).
+ */
+export const iceSlots = pgTable(
+  "ice_slots",
+  {
+    id: id(),
+    venueId: uuid("venue_id").notNull().references(() => venues.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    /** ISO-Wochentag: 1 = Montag … 7 = Sonntag. */
+    weekday: integer("weekday").notNull(),
+    startsAt: time("starts_at").notNull(),
+    endsAt: time("ends_at").notNull(),
+    validFrom: date("valid_from").notNull(),
+    validTo: date("valid_to"),
+    note: text("note"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("ice_slots_venue_idx").on(t.venueId, t.weekday), index("ice_slots_team_idx").on(t.teamId)],
 );
 
 export const events = pgTable(

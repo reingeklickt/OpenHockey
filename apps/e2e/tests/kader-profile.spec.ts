@@ -100,4 +100,37 @@ test.describe("M10: Kader und Profile", () => {
     await page.getByLabel("Halle").selectOption({ label: "Eishalle Süd" });
     await expect(page).toHaveURL(/halle=/);
   });
+
+  test("Admin teilt der U11 eine Eiszeit zu, Termine außerhalb warnen, der Kader zeigt die Eiszeit", async ({ page }) => {
+    // Wochentag von „in 27 Tagen“ in Vereinszeit (1 = Montag)
+    const day = local(27, 12).slice(0, 10);
+    const weekday = ((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+    await login(page, users.admin);
+    await page.goto("/einstellungen");
+    const item = page.getByRole("listitem").filter({ hasText: "Eishalle Süd" }).first();
+    await item.getByRole("button", { name: "Eiszeiten" }).click();
+    const form = page.getByRole("form", { name: "Eiszeit in Eishalle Süd hinzufügen" });
+    await form.getByLabel("Team").selectOption({ label: "U11 A" });
+    await form.getByLabel("Wochentag").selectOption(String(weekday));
+    await form.getByLabel("Beginn").fill("06:00");
+    await form.getByLabel("Ende").fill("07:30");
+    await form.getByRole("button", { name: "Eiszeit hinzufügen" }).click();
+    await expect(page.getByText("Eiszeit angelegt.")).toBeVisible();
+    await expect(page.getByText(/06:00–07:30 · U11 A/)).toBeVisible();
+
+    await page.context().clearCookies();
+    await login(page, users.coach);
+    const me = await api<{ teams: { id: string; name: string }[] }>(page, "/me");
+    const u11 = me.teams.find((t) => t.name === "U11 A")!.id;
+    await page.goto(`/teams/${u11}/new`);
+    await page.getByLabel("Beginn").fill(local(27, 16));
+    await page.getByLabel("Ende").fill(local(27, 17));
+    await page.getByLabel("Halle").selectOption({ label: "Eishalle Süd" });
+    await page.getByRole("button", { name: /^Anlegen/ }).click();
+    await expect(page.getByText(/außerhalb der Eiszeiten/)).toBeVisible();
+    await page.goto(`/kader?team=${u11}`);
+    const slots = page.locator("section", { has: page.getByRole("heading", { name: "Eiszeiten" }) });
+    await expect(slots.getByText(/06:00–07:30/)).toBeVisible();
+    await expect(slots.getByText("Eishalle Süd")).toBeVisible();
+  });
 });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
+import { utcToLocal } from "./time";
 
 const iso = z.string().datetime({ offset: true }).transform((s) => new Date(s));
 
@@ -288,3 +289,35 @@ export const venueUpdateSchema = z.object({
 }).strict().refine((v) => Object.keys(v).length > 0, { message: "Keine Änderung angegeben" });
 /** Belegung höchstens 45 Tage auf einmal. */
 export const OCCUPANCY_MAX_DAYS = 45;
+
+/** M10 Teil E: Eiszeit-Kontingente (wöchentliche Blöcke je Halle, einem Team zugeteilt). Zeiten in Vereinszeit. */
+export const WEEKDAY_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"] as const;
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Uhrzeit als HH:MM");
+export const iceSlotSchema = z.object({
+  teamId: z.string().uuid(),
+  weekday: z.number().int().min(1).max(7),
+  startsAt: hhmm,
+  endsAt: hhmm,
+  validFrom: day,
+  validTo: day.nullable().optional(),
+  note: z.string().trim().max(200).nullable().optional(),
+}).strict()
+  .refine((v) => v.endsAt > v.startsAt, { message: "Ende muss nach dem Beginn liegen", path: ["endsAt"] })
+  .refine((v) => !v.validTo || v.validTo >= v.validFrom, { message: "„Gültig bis“ liegt vor „gültig ab“", path: ["validTo"] });
+export type IceSlotInput = z.infer<typeof iceSlotSchema>;
+
+export interface IceSlotLike { teamId: string; weekday: number; startsAt: string; endsAt: string; validFrom: string; validTo: string | null }
+
+/**
+ * Liegt ein Termin (UTC) vollständig in einem Block des Teams? Ortszeit über `tz`, Uhrzeiten "HH:MM" (Sekunden werden ignoriert).
+ * Termine über Mitternacht liegen nie in einem Block (Blöcke enden spätestens 23:59).
+ */
+export function inIceSlot(range: { startsAt: Date; endsAt: Date }, teamId: string, slots: IceSlotLike[], tz: string): boolean {
+  const s = utcToLocal(range.startsAt, tz), e = utcToLocal(range.endsAt, tz);
+  const date = s.slice(0, 10);
+  if (e.slice(0, 10) !== date) return false;
+  const from = s.slice(11, 16), to = e.slice(11, 16);
+  const wd = ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  return slots.some((x) => x.teamId === teamId && x.weekday === wd && x.validFrom <= date && (!x.validTo || x.validTo >= date)
+    && x.startsAt.slice(0, 5) <= from && x.endsAt.slice(0, 5) >= to);
+}

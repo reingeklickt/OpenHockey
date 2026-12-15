@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
-  addDaysKeepLocalTime, can, createEventSchema, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds,
+  addDaysKeepLocalTime, can, createEventSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds,
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
@@ -57,20 +57,25 @@ export class EventsController {
   }
 
   /**
-   * M10: Überschneidungen in der Halle prüfen. Ohne `allowConflict` → 409 mit den betroffenen Terminen (keiner wird angelegt);
-   * mit `allowConflict` geht es weiter und das Protokoll vermerkt die Überschneidung. Läuft in der Schreib-Transaktion.
+   * M10: Halle prüfen. Warnt bei Überschneidung mit geplanten Terminen und (Teil E) bei Terminen außerhalb der Eiszeit-Blöcke
+   * des Teams, sofern die Halle Blöcke hat. Ohne `allowConflict` → 409 VENUE_WARNING (nichts wird gespeichert); mit
+   * `allowConflict` geht es weiter, das Protokoll vermerkt beides. Läuft in der Schreib-Transaktion.
    */
-  private async checkVenue(tx: Tx, clubId: string, venueId: string, ranges: { startsAt: Date; endsAt: Date }[], allow: boolean, excludeEventId?: string) {
+  private async checkVenue(tx: Tx, clubId: string, teamId: string, venueId: string, ranges: { startsAt: Date; endsAt: Date }[], allow: boolean, tz: string, excludeEventId?: string) {
     const conflicts = await venueConflicts(tx, clubId, venueId, ranges, excludeEventId);
-    if (conflicts.length > 0 && !allow) {
+    const slots = (await tx.select().from(s.iceSlots).where(eq(s.iceSlots.venueId, venueId)))
+      .map((x) => ({ teamId: x.teamId, weekday: x.weekday, startsAt: x.startsAt, endsAt: x.endsAt, validFrom: x.validFrom, validTo: x.validTo }));
+    const outside = slots.length ? ranges.filter((r) => !inIceSlot(r, teamId, slots, tz)) : [];
+    if ((conflicts.length > 0 || outside.length > 0) && !allow) {
       throw new ConflictException({
-        statusCode: 409, code: "VENUE_CONFLICT",
-        message: "Die Halle ist zu dieser Zeit schon belegt",
+        statusCode: 409, code: "VENUE_WARNING",
+        message: conflicts.length ? "Die Halle ist zu dieser Zeit schon belegt" : "Der Termin liegt außerhalb der Eiszeiten des Teams",
         conflicts: conflicts.slice(0, 20).map((c) => ({ teamName: c.teamName, type: c.type, startsAt: c.startsAt, endsAt: c.endsAt })),
         total: conflicts.length,
+        outsideSlots: outside.length,
       });
     }
-    return conflicts.length;
+    return { conflicts: conflicts.length, outsideSlots: outside.length };
   }
 
   private payload(e: Pick<EventRow, "id" | "type" | "startsAt" | "location" | "note">, teamName: string, tz: string, extra: object = {}) {
@@ -120,8 +125,9 @@ export class EventsController {
     const audit: Record<string, unknown> = { teamId, count: rows.length, seriesId, venueId: venue?.id ?? null };
     return writeWithAudit(this.db, a, "event:create", audit, async (tx) => {
       if (venue) {
-        const n = await this.checkVenue(tx, a.clubId, venue.id, rows, input.allowConflict);
-        if (n > 0) audit.venueConflicts = n;
+        const w = await this.checkVenue(tx, a.clubId, teamId, venue.id, rows, input.allowConflict, tz);
+        if (w.conflicts > 0) audit.venueConflicts = w.conflicts;
+        if (w.outsideSlots > 0) audit.outsideIceSlots = w.outsideSlots;
       }
       const created = await tx.insert(s.events).values(rows).returning();
       // Nachgetragene (bereits beendete) Termine werden ohne Benachrichtigung angelegt; bei Serien zählt der erste noch bevorstehende Termin.
@@ -170,8 +176,9 @@ export class EventsController {
     const audit: Record<string, unknown> = { eventId: id, changes, ...(venueChanged ? { venueId: next.venueId } : {}) };
     return writeWithAudit(this.db, a, "event:update", audit, async (tx) => {
       if (next.venueId && (venueChanged || startChanged)) {
-        const n = await this.checkVenue(tx, a.clubId, next.venueId, [next], input.allowConflict, id);
-        if (n > 0) audit.venueConflicts = n;
+        const w = await this.checkVenue(tx, a.clubId, team.id, next.venueId, [next], input.allowConflict, tz, id);
+        if (w.conflicts > 0) audit.venueConflicts = w.conflicts;
+        if (w.outsideSlots > 0) audit.outsideIceSlots = w.outsideSlots;
       }
       const [updated] = await tx.update(s.events).set({ ...next, updatedAt: new Date() }).where(eq(s.events.id, id)).returning();
       if (changes.length > 0) {

@@ -5,7 +5,7 @@ import { localToUtc } from "@openhockey/shared";
 import { api, ApiError, useMe } from "../../../../lib/api";
 import { CalendarPlus } from "lucide-react";
 import { Actions, Button, Field, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
-import { ConflictWarning, useVenues, venueConflictOf, type VenueConflict } from "../../../../lib/Venue";
+import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../../lib/Venue";
 import s from "../../../verwaltung.module.css";
 
 export default function NewEvent() {
@@ -13,7 +13,7 @@ export default function NewEvent() {
   const me = useMe();
   const [error, setError] = useState("");
   const [pastOk, setPastOk] = useState(false);
-  const [conflict, setConflict] = useState<{ conflicts: VenueConflict[]; total: number } | null>(null);
+  const [conflict, setConflict] = useState<VenueWarning | null>(null);
   const [venueId, setVenueId] = useState("");
   const { list: venues } = useVenues();
   const team = me?.teams.find((t) => t.id === id);

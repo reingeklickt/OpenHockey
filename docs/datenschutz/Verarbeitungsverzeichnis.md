@@ -39,7 +39,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 ## 2b. Hallen und Belegung (M10)
 
 - **Zweck:** Hallen und Eisflächen als Ressource planen, Überschneidungen erkennen.
-- **Daten:** Name, Art und Adresse der Halle, Verweis am Termin. Keine personenbezogenen Daten.
+- **Daten:** Name, Art und Adresse der Halle, Verweis am Termin, Eiszeit-Blöcke je Team (Wochentag, Uhrzeit, Gültigkeit). Keine personenbezogenen Daten.
 - **Empfänger:** Hallennamen sehen alle im Verein; die Belegung über alle Teams (Team, Art, Zeit, ohne Teilnehmer) nur Trainerstab, Admins und Kaderverantwortliche.
 
 ## 3. Termine, Zusagen und Ausfallmeldungen

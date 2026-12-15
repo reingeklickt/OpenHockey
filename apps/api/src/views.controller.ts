@@ -7,7 +7,7 @@ import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
-import { seesOccupancy } from "./venues.controller";
+import { iceSlotsOf, seesOccupancy } from "./venues.controller";
 import { profileSettings } from "./profiles.controller";
 import { currentLoans, formerReviewMonths, formerSince, reviewDueOn } from "./former";
 
@@ -120,8 +120,12 @@ export class ViewsController {
       select t.event_id, sum(greatest(t.slots - (select count(*) from ${s.helperSignups} h where h.task_id = t.id), 0))::int as free
       from ${s.helperTasks} t where t.event_id in (${sql.join(upIds.map((i) => sql`${i}`), sql`, `)}) group by t.event_id`)).rows : [];
 
+    // M10 Teil E: Eiszeiten des Teams (nur gültige oder künftige Blöcke).
+    const slotDay = localDate(now, tz);
+    const iceSlots = (await iceSlotsOf(this.db, { teamId })).filter((x) => !x.validTo || x.validTo >= slotDay);
     return {
       team: { id: team.id, name: team.name, ageGroup: team.ageGroup },
+      iceSlots,
       players: players.map((p) => {
         const mine = past.filter((e) => memberAt(ms, p.id, teamId, e.startsAt));
         const yes = mine.filter((e) => status(e.id, p.id) === "yes").length;

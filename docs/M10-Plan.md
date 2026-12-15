@@ -164,7 +164,7 @@ Warnung statt harter Sperre, weil sich Teams im Eishockey-Nachwuchs oft eine Eis
 | Nr. | Frage | Empfehlung | Stand |
 |---|---|---|---|
 | D1 | Ehemalige nach Ablauf einer Aufbewahrungsfrist: Hinweis, automatisch anonymisieren oder keine Frist in M10? | A: Hinweis „zur Löschung fällig“ nach Vereinsfrist (Standard aus), Admins anonymisieren per Sammelaktion; nichts automatisch | entschieden (Nico 15.12.): A |
-| D2 | Ressourcen: nur Hallen mit Belegung und Warnung, oder zusätzlich Eiszeit-Kontingente bzw. Material? | A: Hallen + Belegung + Warnung; Kontingente zu M12 Training, Material später | offen (Nico) |
+| D2 | Ressourcen: nur Hallen mit Belegung und Warnung, oder zusätzlich Eiszeit-Kontingente bzw. Material? | A: Hallen + Belegung + Warnung; Kontingente zu M12 Training, Material später | entschieden (Nico 15.12.): B, plus Eiszeit-Kontingente (Teil E) |
 | T1 | Rückennummer | eigene Tabelle je Team, eindeutig im Team | technisch entschieden |
 | T2 | Kontaktdaten | je Konto und Verein (`person_profiles`), Freigabe je Angabe, Standard nichts freigegeben | technisch entschieden |
 | T3 | Größe/Gewicht | Vereinsschalter, Standard aus; Ausschalten löscht vorhandene Werte | technisch entschieden (Issue #80) |
@@ -184,7 +184,7 @@ Jeder Teil: Unit- und API-Tests grün, Typecheck, eigener Commit. Danach GStack 
 
 ## 8. NOT in scope
 
-- Eiszeit-Kontingente (Blöcke je Halle, Teams zugeteilt) und Material: nach D2 später (Kontingente passen zu M12 Training).
+- Material (Ausleihe von Trikotsätzen, Toren, Geräten): später. Eiszeit-Kontingente sind nach D2 = B Teil E dieses Meilensteins.
 - Erinnerung an ablaufende Trainerlizenzen: braucht den Erinnerungsplaner, kommt mit M11/M12.
 - Fotos/Spielerbilder: Bildrechte Minderjähriger und Speicher brauchen eigene Prüfung.
 - Kaderplanung über Merklisten (Shortlists) und Scouting: gehört zu Scouting, nicht zum Kader.
@@ -251,3 +251,11 @@ Sequentiell: alle vier Teile ändern `packages/db/src/schema.ts`, `permissions.t
 - Unresolved decisions: 2 (D1, D2), Teil A und B hängen nicht daran
 - Outside voice: übersprungen (in der Cloud kein zweites Modell eingerichtet)
 - Parallelization: sequentiell
+
+## Nachtrag: Teil E Eiszeit-Kontingente (D2 = B, Nico 15.12.)
+
+- Tabelle `ice_slots` (Migration 0016): Halle, Team, ISO-Wochentag, Beginn/Ende (Vereinszeit), gültig ab/bis, Notiz. Keine Personendaten.
+- `GET /venues/:id/slots` (Stab, Admin, Kader), `POST|PUT|DELETE /venues/:id/slots[/:slotId]` (`venue:manage`, nur Admin); Team muss zum Verein gehören.
+- Warnung statt Sperre: Hat die Halle Blöcke, prüft Anlegen/Ändern eines Termins mit Halle, ob er ganz in einem Block des eigenen Teams liegt (`inIceSlot` in `shared`, auch über die Zeitumstellung). Überschneidung und „außerhalb der Eiszeiten“ kommen zusammen als 409 `VENUE_WARNING` (`conflicts`, `total`, `outsideSlots`); `allowConflict` legt trotzdem an, das Protokoll vermerkt `outsideIceSlots`.
+- Oberfläche: Einstellungen → Hallen → „Eiszeiten“ je Halle; Kader zeigt die Eiszeiten des Teams.
+- Kontingent-Auswertung (Soll/Ist-Stunden je Team) folgt mit M12 Training.
