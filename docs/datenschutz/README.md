@@ -31,4 +31,4 @@ OpenHockey kann vieles technisch absichern, aber einige Schritte liegen beim Ver
 - **Informieren:** Mitglieder und Eltern vor dem Start informieren und die Datenschutzhinweise (Vorlage oben) unter `PRIVACY_URL` veröffentlichen.
 - **Vertraulichkeit:** Admins und Trainerstab schriftlich auf die Vertraulichkeit verpflichten.
 - **Datenschutzbeauftragte Person:** prüfen, ob der Verein eine benennen muss (§ 38 BDSG, in der Regel ab 20 Personen, die ständig mit personenbezogenen Daten umgehen).
-- **Hosting durch Dritte:** Betreibt jemand anderes OpenHockey für den Verein, vorher einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) schließen.
+- **Hosting durch Dritte:** Betreibt jemand anderes OpenHockey für den Verein, vorher einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) schließen. Das Projekt selbst betreibt keine Instanz für Vereine: Die Instanz des Maintainers enthält nur Testdaten. Jeder Verein betreibt OpenHockey selbst oder über einen eigenen Dienstleister.

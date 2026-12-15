@@ -22,8 +22,8 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 ## Warum dürfen wir das? (Rechtsgrundlagen)
 
 - **Mitgliedschaft und Teilnahme am Sport** (Art. 6 Abs. 1 lit. b DSGVO): Konto, Teams, Termine, Zusagen, Dienste, Fahrgemeinschaften, Benachrichtigungen und Ämter. Ohne diese Angaben kann dein Kind am Training teilnehmen, aber wir können über OpenHockey nichts mit dir organisieren.
-- **Berechtigtes Interesse** (Art. 6 Abs. 1 lit. f DSGVO): Wir haben ein Interesse daran, den Trainings- und Spielbetrieb einfach und zuverlässig zu organisieren und Eltern einzubinden, die selbst nicht Mitglied sind. Dazu kommen das Protokoll wichtiger Änderungen (Nachweis, wer wann was geändert hat) und Sicherungskopien. [Kalender-Abo: hier nennen, wenn der Verein es auf das berechtigte Interesse stützt.]
-- **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO): Telefon und E-Mail in der Kontaktliste, Fotos [und das Kalender-Abo, wenn der Verein es auf die Einwilligung stützt; bei Jugendlichen unter 16 dann mit Zustimmung der Eltern]. Freiwillig: Wer nicht einwilligt, hat keine Nachteile.
+- **Berechtigtes Interesse** (Art. 6 Abs. 1 lit. f DSGVO): Wir haben ein Interesse daran, den Trainings- und Spielbetrieb einfach und zuverlässig zu organisieren und Eltern einzubinden, die selbst nicht Mitglied sind. Dazu kommen das Protokoll wichtiger Änderungen (Nachweis, wer wann was geändert hat) und Sicherungskopien. Das Kalender-Abo und Push-Meldungen stützen wir bei Mitgliedern auf die Mitgliedschaft, sonst auf dieses Interesse; auch bei Jugendlichen ab 14 brauchen sie deshalb keine Einwilligung der Eltern.
+- **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO): Telefon und E-Mail in der Kontaktliste, Fotos. Freiwillig: Wer nicht einwilligt, hat keine Nachteile.
 - **Pflichtangaben:** Name und E-Mail brauchen wir für das Konto, Name und Geburtsdatum deines Kindes für Team und Altersklasse. Alles andere ist freiwillig.
 
 ## Wer sieht was?
@@ -41,7 +41,14 @@ Wir geben keine Daten an Werbe- oder Analysedienste. Die Mails verschickt [Maila
 
 ## Wie lange speichern wir?
 
-Solange du oder dein Kind im Verein aktiv seid. Verlässt du den Verein, entfernt dich der Verein aus OpenHockey; dein Konto löschen kannst du selbst unter „Mein Konto“ → „Meine Daten“. Benachrichtigungen löschen wir nach 30 Tagen. Sicherungskopien bewahren wir höchstens [3 Monate] auf. Einzelheiten stehen im Löschkonzept des Vereins.
+Nur so lange, wie wir die Daten brauchen. Für die Daten in OpenHockey gibt es keine gesetzliche Pflicht, sie länger aufzubewahren (Beiträge und Rechnungen führt der Verein nicht in OpenHockey).
+
+- **Wenn du den Verein verlässt:** Der Verein entfernt dich aus OpenHockey. Gehört dein Konto danach zu keinem Verein mehr, ist es archiviert: Du siehst keine Vereinsdaten mehr, kannst aber deine Daten herunterladen. Nach [12 Monaten] löschen wir das Konto automatisch (Name und E-Mail weg). Nimmt dich vorher ein Verein wieder auf, bleibt es bestehen. Löschen kannst du es jederzeit selbst unter „Mein Konto“ → „Meine Daten“.
+- **Daten deines Kindes nach dem Austritt:** Der Verein löscht sie, sobald er sie nicht mehr braucht, spätestens nach der Frist, die er unter „Einstellungen“ festlegt [12 Monate].
+- **Protokoll wichtiger Änderungen:** 12 Monate. Nachweise, dass wir eine Löschung, Auskunft oder Einwilligung erledigt haben, bis zum Ende des dritten Jahres danach (so lange können Ansprüche geltend gemacht werden).
+- **Ausfallmeldungen:** 30 Tage nach ihrem Ende. **Benachrichtigungen:** 30 Tage. **Sicherungskopien:** höchstens [3 Monate].
+
+Einzelheiten stehen im Löschkonzept des Vereins.
 
 ## Deine Rechte
 
@@ -53,7 +60,7 @@ Benachrichtigungen kannst du unter **„Mein Konto“ → „Benachrichtigungen�
 
 ## Für Jugendliche mit eigenem Konto
 
-Ab [14] kannst du ein eigenes Konto bekommen. Dann sagst du selbst zu oder ab und siehst deine Termine. Deine Eltern sehen das nur, wenn du ihnen Zugriff gibst (unter „Mein Konto“). Dein Trainer sieht, ob du kommst. Andere Spieler sehen nur, wie viele kommen. Deine Telefonnummer sieht niemand, außer du gibst sie frei. Wenn du etwas nicht verstehst oder etwas löschen möchtest, frag deinen Trainer oder schreib an [E-Mail].
+Ab [14] kannst du ein eigenes Konto bekommen. Dann sagst du selbst zu oder ab und siehst deine Termine. Push-Meldungen und das Kalender-Abo kannst du selbst ein- und ausschalten; der Kalender bekommt nur Termine, Ort und Notiz. Deine Eltern sehen das nur, wenn du ihnen Zugriff gibst (unter „Mein Konto“). Dein Trainer sieht, ob du kommst. Andere Spieler sehen nur, wie viele kommen. Deine Telefonnummer sieht niemand, außer du gibst sie frei. Wenn du etwas nicht verstehst oder etwas löschen möchtest, frag deinen Trainer oder schreib an [E-Mail].
 
 ## Kontakt
 

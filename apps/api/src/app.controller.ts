@@ -7,6 +7,7 @@ import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, requireActor, uuidPipe } from "./http";
+import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
 import { NotificationWorker } from "./notifications";
 import { CONFIG, DB } from "./tokens";
 
@@ -66,7 +67,7 @@ export class MeController {
   async me(@Req() req: any) {
     const a = req.actor;
     const now = new Date();
-    const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders }).from(s.users).where(eq(s.users.id, req.user.id));
+    const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
     let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; archived: boolean }[] = [];
     let all: { id: string; name: string; archivedAt: Date | null }[] = [];
@@ -94,7 +95,9 @@ export class MeController {
       ? await this.db.select({ id: s.clubs.id, name: s.clubs.name }).from(s.clubs).where(inArray(s.clubs.id, req.clubs))
       : [];
     return {
-      user: { id: req.user.id, name: req.user.name, email: req.user.email, notifyEmail: row?.notifyEmail ?? true, notifyPush: row?.notifyPush ?? true, notifyReminders: row?.notifyReminders ?? true },
+      user: { id: req.user.id, name: req.user.name, email: req.user.email, notifyEmail: row?.notifyEmail ?? true, notifyPush: row?.notifyPush ?? true, notifyReminders: row?.notifyReminders ?? true,
+        // Austritt: ab wann das Konto ohne Verein deaktiviert (anonymisiert) wird; null, solange es zu einem Verein gehört.
+        deactivateAt: row?.archivedAt ? new Date(row.archivedAt.getTime() + ACCOUNT_ARCHIVE_DAYS * 24 * 3600_000).toISOString() : null },
       clubIds: req.clubs,
       clubs: clubRows,
       activeClubId: a?.clubId ?? null,

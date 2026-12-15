@@ -148,6 +148,13 @@
       "when": 1797365599776,
       "tag": "0020_gruppen_sortierung",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797370954349,
+      "tag": "0021_konto_archiv",
+      "breakpoints": true
     }
   ]
 }

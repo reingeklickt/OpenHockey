@@ -40,6 +40,11 @@ export const users = pgTable(
     notifyPush: boolean("notify_push").notNull().default(true),
     /** Erinnerungen vor Terminen und Diensten (M5). Standard an; wirkt über Mail- und Push-Schalter. */
     notifyReminders: boolean("notify_reminders").notNull().default(true),
+    /**
+     * Seit wann das Konto keinen Bezug mehr zu einem Verein hat (Austritt). Der Löschlauf setzt und löscht den Wert
+     * (`apps/api/src/retention.ts`); nach ACCOUNT_ARCHIVE_DAYS wird das Konto deaktiviert (anonymisiert).
+     */
+    archivedAt: ts("archived_at"),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },

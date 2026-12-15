@@ -5,6 +5,7 @@ import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S } from "./auth";
 import { FEED_IDLE_DAYS } from "./calendar-feed";
 import { OUTBOX_RETENTION_MS } from "./notifications";
 import { ERASURE_REQUEST_DEDUP_MS } from "./privacy.controller";
+import { ACCOUNT_ARCHIVE_DAYS, AUDIT_RETENTION_DAYS, AVAILABILITY_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
 import { MODULE_IDS, MODULES, type ModuleDef } from "@openhockey/shared";
 
 /**
@@ -16,13 +17,13 @@ const doc = readFileSync(new URL("docs/datenschutz/Loeschkonzept.md", root), "ut
 const compose = readFileSync(new URL("docker-compose.yml", root), "utf8");
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
-const UNIT_MS: Record<string, number> = { Stunde: HOUR, Stunden: HOUR, Tag: DAY, Tage: DAY, Woche: 7 * DAY, Wochen: 7 * DAY, Monat: 30 * DAY, Monate: 30 * DAY };
+const UNIT_MS: Record<string, number> = { Jahr: 365 * DAY, Jahre: 365 * DAY, Stunde: HOUR, Stunden: HOUR, Tag: DAY, Tage: DAY, Woche: 7 * DAY, Wochen: 7 * DAY, Monat: 30 * DAY, Monate: 30 * DAY };
 
 function frist(key: string): { n: number; unit: string } {
   const row = doc.split("\n").find((l) => l.startsWith(`| ${key} |`));
   if (!row) throw new Error(`Zeile "${key}" fehlt im Löschkonzept`);
   const cell = row.split("|")[3]!.trim();
-  const m = /^(\d+) (Stunden?|Tage?|Wochen?|Monate?)$/.exec(cell);
+  const m = /^(\d+) (Stunden?|Tage?|Wochen?|Monate?|Jahre?)$/.exec(cell);
   if (!m) throw new Error(`Frist "${cell}" in Zeile "${key}" nicht lesbar (erwartet z. B. "7 Tage")`);
   return { n: Number(m[1]), unit: m[2]! };
 }
@@ -43,6 +44,13 @@ describe("Löschkonzept passt zum Code", () => {
     expect(fristMs("outbox")).toBe(OUTBOX_RETENTION_MS);
     expect(fristMs("kalender_abo")).toBe(FEED_IDLE_DAYS * DAY);
     expect(fristMs("loeschantrag_sperre")).toBe(ERASURE_REQUEST_DEDUP_MS);
+  });
+  it("Audit-Log, Nachweise, Einwilligungen, Ausfallmeldungen, Konto-Archiv (Löschfristen 15.12.)", () => {
+    expect(fristMs("audit_log")).toBe(AUDIT_RETENTION_DAYS * DAY);
+    expect(frist("nachweise")).toEqual({ n: PROOF_RETENTION_YEARS, unit: "Jahre" });
+    expect(frist("einwilligung_widerrufen")).toEqual({ n: PROOF_RETENTION_YEARS, unit: "Jahre" });
+    expect(fristMs("ausfallmeldung")).toBe(AVAILABILITY_RETENTION_DAYS * DAY);
+    expect(fristMs("konto_archiv")).toBe(ACCOUNT_ARCHIVE_DAYS * DAY);
   });
   it("Sicherungen (Voreinstellungen in docker-compose.yml)", () => {
     expect(frist("sicherung_taeglich")).toEqual({ n: composeDefault("BACKUP_KEEP_DAYS"), unit: "Tage" });
