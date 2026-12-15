@@ -93,7 +93,7 @@ export default function Admin() {
             </div>
           )}
           {groups.length > 0 && (
-            <SelectField label={kind === "group" ? "Gruppe" : "Gruppe (freiwillig)"} name="group" hint="Zum Beispiel Elternteil und zugleich Betreuer im Elternrat. Die Gruppe gilt ab dem Annehmen der Einladung.">
+            <SelectField label={kind === "group" ? "Gruppe" : "Gruppe (freiwillig)"} name="group" hint="Zum Beispiel Elternteil und zugleich im Elternrat oder Vorstand. Die Gruppe gilt ab dem Annehmen der Einladung.">
               <option value="">{kind === "group" ? "Bitte wählen" : "Keine"}</option>
               {groups.map((g) => {
                 const label = g.teamName ? `${g.teamName}: ${g.name}` : g.name;
