@@ -53,6 +53,8 @@
 
 .empty { display: grid; justify-items: center; gap: var(--space-sm); text-align: center; padding: var(--space-xl) var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); color: var(--c-muted); }
 .empty p { margin: 0; color: var(--c-text); }
+/* Nächster Schritt im leeren Zustand: Tippfläche mindestens 44 px. */
+.empty > a { display: inline-flex; align-items: center; min-height: 44px; }
 
 .whoSees { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.35; color: var(--c-muted); margin: var(--space-sm) var(--space-lg) 0; }
 .whoSees svg { flex: none; margin-top: 1px; }
