@@ -93,11 +93,21 @@ export default function Admin() {
             </div>
           )}
           {groups.length > 0 && (
-            <SelectField label={kind === "group" ? "Gruppe" : "Gruppe (freiwillig)"} name="group" hint="Zum Beispiel Elternteil und zugleich Betreuer im Elternrat. Die Gruppe gilt ab dem Annehmen der Einladung.">
+            <SelectField label={kind === "group" ? "Gruppe oder Amt" : "Gruppe (freiwillig)"} name="group"
+              hint={kind === "group"
+                ? "Für Personen ohne Kind und ohne Team, zum Beispiel Kasse im Vorstand. Die Gruppe gilt ab dem Annehmen der Einladung."
+                : "Zum Beispiel Elternteil und zugleich im Elternrat oder Vorstand. Die Gruppe gilt ab dem Annehmen der Einladung."}>
               <option value="">{kind === "group" ? "Bitte wählen" : "Keine"}</option>
               {groups.map((g) => {
                 const label = g.teamName ? `${g.teamName}: ${g.name}` : g.name;
-                return [<option key={g.id} value={g.id}>{label}</option>, ...g.functions.map((fn) => <option key={`${g.id}|${fn.id}`} value={`${g.id}|${fn.id}`}>{label}, {fn.name}</option>)];
+                // Je Gruppe ein Block: erst die Gruppe ohne Funktion, dann die Funktionen (sonst stand „Jugendleitung, Jugendleitung“ da).
+                if (g.functions.length === 0) return <option key={g.id} value={g.id}>{label}</option>;
+                return (
+                  <optgroup key={g.id} label={label}>
+                    <option value={g.id}>{label} (ohne Funktion)</option>
+                    {g.functions.map((fn) => <option key={`${g.id}|${fn.id}`} value={`${g.id}|${fn.id}`}>{fn.name}</option>)}
+                  </optgroup>
+                );
               })}
             </SelectField>
           )}

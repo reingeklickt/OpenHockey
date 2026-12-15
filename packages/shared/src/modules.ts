@@ -51,7 +51,7 @@ export const MODULES = {
   },
   groups: {
     name: "Gruppen und Organigramm",
-    description: "Gruppen wie Vorstand oder Betreuer mit Funktionen, Amtszeiten und Rechten, dazu die Übersicht „Wer ist wer“.",
+    description: "Gruppen wie Vorstand oder Elternrat mit Funktionen, Amtszeiten und Rechten, dazu die Übersicht „Wer ist wer“.",
     default: true,
     tables: ["groups", "group_functions", "group_members", "group_grants"],
   },

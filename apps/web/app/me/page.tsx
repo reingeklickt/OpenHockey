@@ -63,7 +63,7 @@ export default function Home() {
       {!noClub && <h2 className={s.heading}>Nächste Termine</h2>}
       {noClub ? null : events === null ? (error ? null : <Loading />) : events.length === 0 ? (
         <EmptyState icon={CalendarX2} action={creatable[0] && <a href={`/teams/${creatable[0].id}/new`}>Termin anlegen</a>}>
-          Keine kommenden Termine. Neue Termine erscheinen hier, sobald das Trainerteam sie anlegt.
+          {creatable[0] ? "Keine kommenden Termine. Lege den nächsten Termin an, dann erscheint er hier." : "Keine kommenden Termine. Neue Termine erscheinen hier, sobald das Trainerteam sie anlegt."}
         </EmptyState>
       ) : (
         <div className={s.events}>

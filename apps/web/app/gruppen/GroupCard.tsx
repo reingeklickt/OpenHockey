@@ -38,14 +38,14 @@ export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
         <div className={s.headMain}>
           <h3 className={s.name}>{g.name}</h3>
           <span className={v.sub}>
-            {[`${active.length} ${active.length === 1 ? "Mitglied" : "Mitglieder"}`, g.functions.length ? `${g.functions.length} Funktionen` : null,
+            {[`${active.length} ${active.length === 1 ? "Mitglied" : "Mitglieder"}`, g.functions.length ? `${g.functions.length} ${g.functions.length === 1 ? "Funktion" : "Funktionen"}` : null,
               rights ? `${rights} ${rights === 1 ? "Recht" : "Rechte"}` : "keine Rechte", `sichtbar: ${VISIBILITY_DE[g.visibility]}`].filter(Boolean).join(" · ")}
           </span>
+          {g.description && !open && <p className={`${v.hint} ${s.desc}`}>{g.description}</p>}
         </div>
         {badge}
         <Button variant="secondary" onPress={() => setOpen(!open)} aria-expanded={open}>{open ? "Zuklappen" : "Bearbeiten"}</Button>
       </div>
-      {g.description && !open && <p className={v.hint}>{g.description}</p>}
       {open && (
         <div className={s.body}>
           {error && <Notice tone="error">{error}</Notice>}
@@ -195,7 +195,7 @@ function Members({ g, run }: { g: Group; run: Run }) {
             ))}
           </ul>
         )}
-        <p className={v.hint}>Neue Personen lädst du in der <a href="/admin">Verwaltung</a> ein und wählst dort gleich die Gruppe.</p>
+        <p className={`${v.hint} ${s.memberHint}`}>Neue Personen lädst du in der <a href="/admin">Verwaltung</a> ein und wählst dort gleich die Gruppe.</p>
         <div className={v.two}>
           <SelectField label="Funktion" value={fn} onChange={(e) => setFn(e.target.value)}>
             <option value="">Ohne Funktion</option>
