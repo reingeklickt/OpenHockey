@@ -40,7 +40,7 @@ export default function Verein() {
   const teamNames = [...new Set([...(org?.teams.map((t) => t.teamName) ?? []), ...teamGroups.map((g) => g.teamName!)])].sort((x, y) => x.localeCompare(y, "de"));
 
   const group = (g: Org["groups"][number]) => (
-    <GroupedList key={g.id} title={g.name} footer={g.description ?? undefined}>
+    <GroupedList key={g.id} title={g.name} footer={g.description ? <p className={a.groupNote}>{g.description}</p> : undefined}>
       {g.functions.length === 0 ? <Row>Noch niemand eingetragen.</Row> : g.functions.flatMap((f) =>
         f.people.map((p) => <Row key={`${f.id}-${p.userId}`} sub={<>{f.name}<Reach p={p} /></>}>{p.name}</Row>))}
     </GroupedList>

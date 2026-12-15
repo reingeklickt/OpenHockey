@@ -1,6 +1,8 @@
 /* M9 Teil D: Start, Kalender, Kader, Spielerprofil. Nur Tokens aus tokens.css (DESIGN.md). */
 
 .lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+/* M11 QA: Beschreibung unter einer Gruppe in „Wer ist wer“, gleiche Lage wie die „Wer sieht das?“-Zeile. */
+.groupNote { font-size: 13px; line-height: 1.35; color: var(--c-muted); margin: var(--space-sm) var(--space-lg) 0; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md); margin: 0 0 var(--space-lg); }
 .toolbar > * { margin: 0; }
 .grow { flex: 1; }
