@@ -30,15 +30,18 @@ Bevor der erste echte Verein OpenHockey nutzt:
 
 ## Geplant
 
-Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training, Wellness, Spielberichte; V3 Tests, Belastung, Gesundheit). Inhalte und Reihenfolge sind ein Vorschlag und werden je Meilenstein mit einem eigenen Plan festgelegt.
+Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training, Wellness, Spielberichte; V3 Tests, Belastung, Gesundheit) und dem [Ausbau-Plan](Ausbau-Plan.md) (Module, Gruppen, Leistungstests, Statistik je Position, Video). Inhalte und Reihenfolge sind ein Vorschlag und werden je Meilenstein mit einem eigenen Plan festgelegt.
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| M10 Kader und Profile | Sportliche Angaben im Spielerprofil (Größe und Gewicht nur optional und abschaltbar), Profile für den Trainerstab, Ehemalige und Leihspieler, Selbstpflege eigener Angaben, Kontaktliste je Team, Hallen, Eiszeiten und Material |
-| M11 Ankündigungen und Abstimmungen | Ankündigungen an Teams, Abstimmungen mit Frist (auch anonym), globale Suche; ein Chat kommt bewusst später |
-| M12 Training | Übungskatalog, Trainingspläne für Team, Gruppe oder Einzelne, Anwesenheit aus den Zusagen, Berichte und PDF |
-| M13 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Spielbericht und Statistik, Verbandsdaten über einen austauschbaren Adapter mit Schlüssel je Verein |
-| M14 Umfragen und Wellness | Geplante Umfragen, täglicher Wellness-Check-in, Auswertung für Spieler und Trainerstab |
-| M15 Leistung und Belastung | Testtage und Trends, Belastungswert (ACWR), Fitnessdaten über Adapter mit Zustimmung je Spieler |
-| M16 Gesundheit | Verletzungen und Spielfähigkeit mit strikt getrennten Rechten und Protokoll der Lesezugriffe, erst nach rechtlicher Prüfung |
-| später | Medienablage, einfache Auswertungen und Export, Videoanalyse über freie Werkzeuge, Nachwuchs-Sichtung, Ernährung |
+| M10 Kader und Profile | Sportliche Angaben im Spielerprofil (Position, Schusshand, Rückennummer, Größe und Gewicht nur mit Vereinsschalter), Profile für den Trainerstab, Ehemalige und Leihspieler, Selbstpflege, Kontaktliste, Hallen und Eiszeiten (in Arbeit) |
+| M11 Module und Gruppen | Modulsystem (Module je Verein ein- und ausschalten), offene Gruppen mit Funktionen und Ämtern (z. B. Vorstand, Teammanager, Betreuer), Rechtebündel aus dem festen Katalog, Organigramm |
+| M12 Ankündigungen und Abstimmungen | Ankündigungen an Teams und Gruppen, Abstimmungen mit Frist (auch anonym), globale Suche; ein Chat kommt bewusst später |
+| M13 Training | Übungskatalog, Trainingspläne für Team, Gruppe oder Einzelne, Anwesenheit aus den Zusagen, Berichte und PDF |
+| M14 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande, Statistik je Position (Feldspieler, Torhüter, Team), Verbandsdaten über einen austauschbaren Adapter |
+| M15 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf |
+| M16 Video I | Videos hochladen, umwandeln und abspielen, Markieren mit Knopfleiste, Clips und Playlists, Teilen mit Team und Spielern |
+| M17 Umfragen und Wellness | Geplante Umfragen, täglicher Wellness-Check-in, Auswertung für Spieler und Trainerstab |
+| M18 Belastung und Fitnessdaten | Belastungswert (ACWR), Fitnessdaten über Adapter mit Zustimmung je Spieler |
+| M19 Gesundheit | Verletzungen und Spielfähigkeit mit strikt getrennten Rechten und Protokoll der Lesezugriffe, erst nach rechtlicher Prüfung |
+| später | Video II (Zeichnen, Zeitlupe) und III (automatische Erkennung), Erweiterungen von außen, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
