@@ -40,7 +40,7 @@ export const kaderTeams = (me: Me | null) => me?.teams.filter((t) => t.canViewNa
 export function participationText(p: { yes: number; total: number } | null) {
   if (!p) return "";
   if (p.total === 0) return "noch keine vergangenen Termine";
-  return `${p.yes} von ${p.total} (${Math.round((p.yes / p.total) * 100)} %)`;
+  return `${p.yes} von ${p.total} (${Math.round((p.yes / p.total) * 100)}\u00a0%)`; // geschütztes Leerzeichen: „(0“ und „%)“ nicht trennen
 }
 
 /** Ausfall zählt nur, solange das Datum nicht vorbei ist (Datum ohne Uhrzeit, YYYY-MM-DD). */
