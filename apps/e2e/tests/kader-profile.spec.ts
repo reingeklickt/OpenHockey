@@ -39,8 +39,10 @@ test.describe("M10: Kader und Profile", () => {
 
     await page.context().clearCookies();
     await login(page, users.parent1);
-    const me = await api<{ children: string[] }>(page, "/me");
-    await page.goto(`/spieler/${me.children[0]}`);
+    // QA M10 ISSUE-001: Eltern erreichen das Profil ihres Kinds über „Mein Konto“ (vorher nur per direkter Adresse).
+    await page.goto("/konto");
+    await page.getByRole("region", { name: "Spielerprofil" }).getByRole("link", { name: /Ben/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Ben Beispiel/ })).toBeVisible();
     await page.getByRole("button", { name: "Sportliche Angaben bearbeiten" }).click();
     await expect(page.getByLabel("Position")).toHaveCount(0);
     await expect(page.getByLabel(/^Rückennummer/)).toHaveCount(0);
