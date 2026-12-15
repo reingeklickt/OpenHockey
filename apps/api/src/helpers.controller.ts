@@ -37,8 +37,9 @@ export class HelpersController {
     return row;
   }
 
+  /** Darf Dienste dieses Teams verwalten (Admin, Trainerstab des Teams), also auch ohne Kind eintragen. */
   private isStaff(a: ActorContext, teamId: string) {
-    return a.clubRoles.includes("admin") || a.staff.some((x) => x.teamId === teamId);
+    return can(a, "helper:manage", { type: "event", clubId: a.clubId, teamId }, new Date());
   }
 
   @Get("events/:id/helpers")

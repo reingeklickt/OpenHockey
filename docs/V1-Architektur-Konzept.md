@@ -54,6 +54,8 @@ Eine Prüfung pro Anfrage: `can(user, action, resource)`.
 5. Jede Entscheidung für Schreibzugriffe landet im `audit_log`.
 Umsetzung als reine Funktionen in `packages/shared`, mit Tests gegen den Dummy-Verein (z. B. Elternteil mit zwei Kindern in zwei Teams sieht beide Terminpläne, aber kein fremdes Kind).
 
+Rollenkatalog (seit Dezember 2026, `docs/Rollen-Skalierung-Plan.md`): Punkt 1 steht als Tabelle `ROLE_PERMISSIONS` in `packages/shared/src/permissions.ts`. Eine Rolle ist ein benanntes Bündel von Aktionen mit Geltungsbereich (Verein: Admin, Kaderverantwortlich; Team: Trainer, Co-Trainer, Teammanager). `can()` prüft der Reihe nach Vereinsgrenze, passende Ressource, Rolle aus dem Katalog, danach die Sonderregeln für Eltern und Spieler (Punkte 2 und 3, keine Rollen). Eine neue Rolle ist eine Zeile im Katalog plus Tests. Die Rechte-Matrix `packages/shared/src/__snapshots__/rechte-matrix.txt` hält alle Rechte fest; jede Änderung daran fällt im Test auf. Die Rechte-Übersicht für Admins (`GET /admin/permissions`) entsteht aus demselben Katalog.
+
 ## 4. API-Struktur (Auszug)
 - `GET /me` (Rollen, verknüpfte Kinder), `GET /me/children`
 - `GET /players/:id/events?from&to` (Team-Wechsel für Eltern: ein Kind auswählen, Kalender zeigt dessen Teams)

@@ -1,14 +1,15 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageOn, can, clubRoleChangeSchema, inviteUserSchema, PLAYER_ACCOUNT_MIN_AGE, type ActorContext, type InviteUserInput } from "@openhockey/shared";
+import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, type ActorContext, type InviteUserInput } from "@openhockey/shared";
 import { enqueueSystemMail, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
 import { assertNotLastAdmin, personInClub, releaseFutureDuties, removeFromClub } from "./club-leave";
+import { decodeCursor, memberPage, memberSummary } from "./person-list";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import type { SendMail } from "./mailer";
 import { hashToken } from "./secret-token";
@@ -147,44 +148,65 @@ export class AdminController {
     return a;
   }
 
-  /** Alle Personen des Vereins mit Rollen, Kindern und Kontostatus. */
+  /**
+   * Personen des Vereins mit Rollen, Kindern und Kontostatus.
+   * Ohne Parameter wie bisher alle; mit Parametern gesucht, gefiltert und seitenweise (`nextCursor`).
+   */
   @Get("users")
-  async users(@Req() req: any) {
+  async users(@Req() req: any, @Query() query: Record<string, unknown> = {}) {
     const a = this.admin(req);
-    const club = a.clubId;
-    const roles = await this.db.select().from(s.clubRoles).where(eq(s.clubRoles.clubId, club));
+    const f = parse(userListQuerySchema, query ?? {});
+    const paged = Object.keys(f).length > 0;
+    const cursorValue = f.cursor ? decodeCursor(f.cursor) : null;
+    if (f.cursor && !cursorValue) throw new BadRequestException("Ungültiger Cursor");
+    const { ids, nextCursor } = await memberPage(this.db, a.clubId, { ...f, cursorValue }, paged ? (f.limit ?? 50) : null);
+    const invitations = (await this.db.select().from(s.clubInvitations).where(eq(s.clubInvitations.clubId, a.clubId)))
+      .map((i) => ({ id: i.id, email: i.email, name: i.name, expiresAt: i.expiresAt, expired: i.expiresAt < new Date(), grants: i.grants as Grants }));
+    // M8: Nur Mails der letzten 7 Tage, damit der Hinweis nach einer Korrektur am Mailserver von selbst verschwindet.
+    const [failed] = await this.db.select({ n: count() }).from(s.notifications)
+      .where(and(eq(s.notifications.clubId, a.clubId), eq(s.notifications.channel, "email"), eq(s.notifications.status, "failed"),
+        gt(s.notifications.createdAt, new Date(Date.now() - FAILED_MAIL_WINDOW_MS))));
+    return { failedNotifications: failed?.n ?? 0, invitations, users: await this.describe(a.clubId, ids), nextCursor };
+  }
+
+  /** Zähler für die Kopfzeile der Verwaltung. */
+  @Get("users/summary")
+  async summary(@Req() req: any) {
+    const a = this.admin(req);
+    return memberSummary(this.db, a.clubId);
+  }
+
+  /** Rollen, Trainerstab, Kinder, Spielerkonto und Kontostatus für die angegebenen Personen (Reihenfolge bleibt). */
+  private async describe(club: string, ids: string[]) {
+    if (ids.length === 0) return [];
+    const roles = await this.db.select().from(s.clubRoles).where(and(eq(s.clubRoles.clubId, club), inArray(s.clubRoles.userId, ids)));
     const staff = await this.db.select({ userId: s.staffAssignments.userId, teamId: s.staffAssignments.teamId, role: s.staffAssignments.role })
-      .from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.teams.clubId, club));
+      .from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId))
+      .where(and(eq(s.teams.clubId, club), inArray(s.staffAssignments.userId, ids)));
     const links = await this.db.select({ userId: s.parentPlayerLinks.parentUserId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
       .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId))
       // Beendete Verknüpfungen (z. B. nach dem Anonymisieren) gehören nicht mehr zur Person.
-      .where(and(eq(s.players.clubId, club), isNull(s.players.anonymizedAt), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
-    const invitations = (await this.db.select().from(s.clubInvitations).where(eq(s.clubInvitations.clubId, club)))
-      .map((i) => ({ id: i.id, email: i.email, name: i.name, expiresAt: i.expiresAt, expired: i.expiresAt < new Date(), grants: i.grants as Grants }));
+      .where(and(eq(s.players.clubId, club), isNull(s.players.anonymizedAt), inArray(s.parentPlayerLinks.parentUserId, ids),
+        or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
     // M7: Spielerkonten gehören auch zu den Personen des Vereins.
     const own = await this.db.select({ userId: s.players.userId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
-      .from(s.players).where(and(eq(s.players.clubId, club), isNotNull(s.players.userId), isNull(s.players.anonymizedAt)));
-    const ids = [...new Set([...roles.map((r) => r.userId), ...staff.map((r) => r.userId), ...links.map((r) => r.userId), ...own.map((r) => r.userId!)])];
-    if (ids.length === 0) return { users: [], invitations, failedNotifications: 0 };
+      .from(s.players).where(and(eq(s.players.clubId, club), inArray(s.players.userId, ids), isNull(s.players.anonymizedAt)));
     const users = await this.db.select({ id: s.users.id, name: s.users.name, email: s.users.email }).from(s.users).where(inArray(s.users.id, ids));
     const withPw = new Set((await this.db.select({ id: s.accounts.userId }).from(s.accounts)
       .where(and(inArray(s.accounts.userId, ids), isNotNull(s.accounts.password)))).map((r) => r.id));
-    // M8: Nur Mails der letzten 7 Tage, damit der Hinweis nach einer Korrektur am Mailserver von selbst verschwindet.
-    const [failed] = await this.db.select({ n: count() }).from(s.notifications)
-      .where(and(eq(s.notifications.clubId, club), eq(s.notifications.channel, "email"), eq(s.notifications.status, "failed"),
-        gt(s.notifications.createdAt, new Date(Date.now() - FAILED_MAIL_WINDOW_MS))));
-    return {
-      failedNotifications: failed?.n ?? 0,
-      invitations,
-      users: users.map((u) => ({
+    const byId = new Map(users.map((u) => [u.id, u]));
+    return ids.flatMap((id) => {
+      const u = byId.get(id);
+      if (!u) return [];
+      return [{
         ...u,
-        status: withPw.has(u.id) ? "active" : "invited",
+        status: withPw.has(u.id) ? "active" as const : "invited" as const,
         clubRoles: roles.filter((r) => r.userId === u.id).map((r) => r.role),
         staff: staff.filter((r) => r.userId === u.id).map(({ teamId, role }) => ({ teamId, role })),
         children: links.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName })),
         player: own.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName }))[0] ?? null,
-      })),
-    };
+      }];
+    });
   }
 
   @Get("overview")
@@ -223,8 +245,8 @@ export class AdminController {
   async reinvite(@Body() body: unknown, @Req() req: any) {
     const a = this.admin(req);
     const { userId } = parse(z.object({ userId: z.string().uuid() }), body);
-    const list = (await this.users(req)).users;
-    const target = list.find((u) => u.id === userId);
+    if (!(await personInClub(this.db, userId, a.clubId))) throw new NotFoundException();
+    const [target] = await this.describe(a.clubId, [userId]);
     if (!target) throw new NotFoundException();
     // Konto ohne Passwort: neuer Link zum Passwort-Setzen. Konto mit Passwort: es gibt nichts zu bestätigen, nur ein Hinweis.
     await enqueueSystemMail(this.db, a.clubId, [userId], target.status === "invited" ? "invite_new" : "invite_notice",
@@ -324,6 +346,58 @@ export class AdminController {
       await removeFromClub(tx, userId, a.clubId, new Date());
     });
     return { ok: true };
+  }
+
+  /**
+   * Massenaktion auf ausgewählte Personen (höchstens 200). Alles in einer Transaktion mit denselben Regeln wie die
+   * Einzelaktionen: gehört eine Person nicht zum Verein (404) oder wäre danach niemand mehr Admin (409), ändert sich nichts.
+   */
+  @Post("users/bulk")
+  async bulk(@Body() body: unknown, @Req() req: any) {
+    const input = parse(bulkUserActionSchema, body);
+    const a = input.op === "reinvite" ? this.admin(req) : this.manager(req);
+    const ids = [...new Set(input.userIds)];
+    if (input.op === "remove" && ids.includes(a.userId)) throw new BadRequestException("Dich selbst kannst du nicht entfernen. Bitte dich aus der Auswahl nehmen.");
+    const name = await this.clubName(a.clubId);
+    const role = "role" in input ? input.role : undefined;
+    const subject = { op: `bulk:${input.op}`, ...(role ? { role } : {}), userIds: ids };
+    const results = await writeWithAudit(this.db, a, input.op === "reinvite" ? "user:invite" : "role:manage", subject, async (tx) => {
+      for (const id of ids) {
+        if (!(await personInClub(tx, id, a.clubId))) throw new NotFoundException("Mindestens eine Person gehört nicht (mehr) zum Verein. Es wurde nichts geändert.");
+      }
+      const now = new Date();
+      const out: { userId: string; changed: boolean }[] = [];
+      if (input.op === "reinvite") {
+        for (const u of await this.describe(a.clubId, ids)) {
+          await enqueueSystemMail(tx, a.clubId, [u.id], u.status === "invited" ? "invite_new" : "invite_notice", u.player ? { playerName: u.player.firstName } : {});
+        }
+        return ids.map((userId) => ({ userId, changed: true }));
+      }
+      for (const userId of ids) {
+        if (input.op === "club-role:add") {
+          const added = await tx.insert(s.clubRoles).values({ userId, clubId: a.clubId, role: input.role }).onConflictDoNothing().returning();
+          out.push({ userId, changed: added.length > 0 });
+        } else if (input.op === "club-role:remove") {
+          if (input.role === "admin") await assertNotLastAdmin(tx, userId, [{ clubId: a.clubId, name }], userId === a.userId);
+          const gone = await tx.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, userId), eq(s.clubRoles.clubId, a.clubId), eq(s.clubRoles.role, input.role))).returning();
+          if (gone.length > 0 && !(await personInClub(tx, userId, a.clubId))) await removeFromClub(tx, userId, a.clubId, now);
+          out.push({ userId, changed: gone.length > 0 });
+        } else {
+          await assertNotLastAdmin(tx, userId, [{ clubId: a.clubId, name }], false);
+          await removeFromClub(tx, userId, a.clubId, now);
+          out.push({ userId, changed: true });
+        }
+      }
+      return out;
+    });
+    return { changed: results.filter((r) => r.changed).length, results };
+  }
+
+  /** Rechte-Übersicht „Wer darf was“, erzeugt aus demselben Katalog wie die Prüfung. */
+  @Get("permissions")
+  permissions(@Req() req: any) {
+    const a = this.admin(req);
+    return permissionOverview(a.parentProxyAgeLimit);
   }
 
   @Post("invitations/revoke")

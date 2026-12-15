@@ -1,0 +1,49 @@
+"use client";
+import { useState } from "react";
+import { api } from "../../lib/api";
+import { Actions, Button, GroupedList, Notice, Row, SelectField } from "../../lib/ui";
+import s from "../verwaltung.module.css";
+
+interface Overview {
+  roles: { id: string; scope: "club" | "team"; label: string; description: string; actions: { action: string; label: string }[] }[];
+  rules: { id: string; label: string; description: string }[];
+}
+
+/** „Wer darf was“: kommt aus demselben Rollenkatalog, mit dem der Server jede Anfrage prüft, kann also nicht veralten. */
+export function PermissionOverview() {
+  const [data, setData] = useState<Overview | null>(null);
+  const [open, setOpen] = useState(false);
+  const [err, setErr] = useState("");
+  const [roleId, setRoleId] = useState("admin");
+
+  async function show() {
+    setOpen(true);
+    if (data) return;
+    try { setData(await api<Overview>("/admin/permissions")); } catch (e: any) { setErr(e.message); }
+  }
+
+  if (!open) return <Actions><Button onPress={show} aria-expanded={false}>Rechte-Übersicht anzeigen</Button></Actions>;
+  return (
+    <div className={s.panel}>
+      {err && <Notice tone="error">{err}</Notice>}
+      {data && (() => {
+        // Eine Rolle auf einmal: fünf lange Listen untereinander wären vor allem am Handy kaum lesbar.
+        const r = data.roles.find((x) => x.id === roleId) ?? data.roles[0]!;
+        return (<>
+          <SelectField label="Rolle wählen" value={r.id} onChange={(e) => setRoleId(e.target.value)}>
+            {data.roles.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.scope === "club" ? "ganzer Verein" : "eigenes Team"})</option>)}
+          </SelectField>
+          <GroupedList title={`${r.label} · ${r.scope === "club" ? "ganzer Verein" : "eigenes Team"}`} footer={<p className={s.hint}>{r.description}</p>}>
+            {r.actions.map((a) => <Row key={a.action}>{a.label}</Row>)}
+          </GroupedList>
+        </>);
+      })()}
+      {data && (
+        <GroupedList title="Ohne Rolle">
+          {data.rules.map((r) => <Row key={r.id} sub={r.description}>{r.label}</Row>)}
+        </GroupedList>
+      )}
+      <Actions><Button variant="plain" onPress={() => setOpen(false)} aria-expanded>Übersicht schließen</Button></Actions>
+    </div>
+  );
+}

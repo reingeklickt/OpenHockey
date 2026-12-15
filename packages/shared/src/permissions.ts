@@ -29,6 +29,8 @@ export type Action =
   | "availability:create"
   | "transfer:request"
   | "transfer:decide"
+  /** Teamwechsel-Anträge in ein Team sehen (Trainerstab des Zielteams, Admin, Kaderverantwortliche). */
+  | "transfer:view"
   /** M4 Stammdaten: Saisons, Teams und Trainerstab (nur Admin). */
   | "season:manage"
   | "team:manage"
@@ -125,6 +127,74 @@ export type Resource =
   | { type: "player"; clubId: string; playerId: string; teamIds: string[] }
   | { type: "transfer"; clubId: string; teamId?: string };
 
+/** Rollen im Katalog. Vereinsrollen gelten im ganzen Verein, Team-Rollen (Trainerstab) nur für ihr Team. */
+export type Role = "admin" | "squad_manager" | StaffRole;
+
+export interface RoleDefinition {
+  scope: "club" | "team";
+  label: string;
+  /** Kurz und verständlich, für die Rechte-Übersicht. */
+  description: string;
+  actions: ReadonlySet<Action>;
+}
+
+/** Was jede Rolle des Trainerstabs darf. Teammanager wie Trainer, aber ohne Teamwechsel beantragen. */
+const TEAM_STAFF: Action[] = [
+  "team:view", "event:view", "event:create", "event:update",
+  "rsvp:answer", "rsvp:view_names",
+  "helper:view", "helper:signup", "helper:manage",
+  "carpool:offer", "carpool:join", "carpool:view_riders",
+  "player:view", "availability:view", "availability:create",
+  "transfer:view",
+];
+
+/**
+ * Rollenkatalog: eine Rolle ist ein benanntes Bündel von Aktionen mit Geltungsbereich.
+ * Eine neue Rolle ist eine Zeile hier plus Tests (Rechte-Matrix), kein Umbau von can().
+ * Eltern und Spieler sind keine Rollen: ihre Rechte hängen an Kind, Zeit, Altersgrenze und Opt-in (siehe selfOrParentMay).
+ */
+export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
+  admin: {
+    scope: "club",
+    label: "Admin",
+    description: "Verwaltet den Verein: Einstellungen, Personen und Rollen, Teams, Saisons, Spieler und alle Termine.",
+    actions: new Set<Action>([
+      "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
+      "player:manage", "squad:manage", "transfer:request", "transfer:decide",
+      "privacy:export", "privacy:erase",
+      ...TEAM_STAFF,
+    ]),
+  },
+  squad_manager: {
+    scope: "club",
+    label: "Kaderverantwortlich",
+    description: "Pflegt Spieler und Kader aller Teams und entscheidet über Teamwechsel. Sieht Termine, Zusagen und Dienste, ändert sie aber nicht.",
+    actions: new Set<Action>([
+      "player:manage", "squad:manage", "transfer:request", "transfer:decide",
+      "team:view", "event:view", "rsvp:view_names", "helper:view", "carpool:view_riders",
+      "player:view", "availability:view", "transfer:view",
+    ]),
+  },
+  head_coach: {
+    scope: "team",
+    label: "Trainer",
+    description: "Plant Termine des eigenen Teams, sieht Zusagen und Ausfälle, verwaltet Dienste und beantragt Teamwechsel.",
+    actions: new Set<Action>([...TEAM_STAFF, "transfer:request"]),
+  },
+  assistant_coach: {
+    scope: "team",
+    label: "Co-Trainer",
+    description: "Wie Trainer, für das eigene Team.",
+    actions: new Set<Action>([...TEAM_STAFF, "transfer:request"]),
+  },
+  team_manager: {
+    scope: "team",
+    label: "Teammanager",
+    description: "Organisiert das eigene Team: Termine, Zusagen, Dienste und Fahrten. Beantragt keine Teamwechsel.",
+    actions: new Set<Action>(TEAM_STAFF),
+  },
+};
+
 export function ageOn(birthDate: Date, on: Date): number {
   let age = on.getUTCFullYear() - birthDate.getUTCFullYear();
   const before =
@@ -181,18 +251,11 @@ function belongsToTeamAt(
   return actor.children.some((c) => parentMayAct(actor, c, now) && c[flag] && inTeam(c.memberships));
 }
 
-const STAFF_ROLES_ALL: StaffRole[] = ["head_coach", "assistant_coach", "team_manager"];
-const COACHES: StaffRole[] = ["head_coach", "assistant_coach"];
-
-function staffHas(actor: ActorContext, teamId: string, roles: StaffRole[]): boolean {
-  return actor.staff.some((s) => s.teamId === teamId && roles.includes(s.role));
-}
-
 /** Teams, in denen der Nutzer Spielerplan sehen darf. "all" = ganzer Verein. */
 export function visibleTeamIds(actor: ActorContext, now: Date): Set<string> | "all" {
-  if (actor.clubRoles.includes("admin") || actor.clubRoles.includes("squad_manager")) return "all";
+  if (clubRolesOf(actor).some((r) => ROLE_PERMISSIONS[r].actions.has("team:view"))) return "all";
   const ids = new Set<string>();
-  for (const s of actor.staff) ids.add(s.teamId);
+  for (const s of actor.staff) if (ROLE_PERMISSIONS[s.role].actions.has("team:view")) ids.add(s.teamId);
   for (const c of actor.children) {
     if (parentMayAct(actor, c, now) && c.canViewSchedule) {
       for (const t of teamIdsOf(c.memberships, now)) ids.add(t);
@@ -210,49 +273,73 @@ export function visiblePlayerIds(actor: ActorContext, now: Date): Set<string> {
   return ids;
 }
 
-export function can(actor: ActorContext, action: Action, resource: Resource, now: Date): boolean {
-  if (resource.clubId !== actor.clubId) return false;
+/** Welche Art Ressource eine Aktion verlangt. Passt sie nicht, ist die Aktion für alle verboten (auch für Admins). */
+const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "rsvp-in-team">> = {
+  "team:view": "with-team",
+  "event:view": "with-team",
+  "rsvp:view_names": "with-team",
+  "carpool:view_riders": "with-team",
+  "transfer:view": "with-team",
+  "helper:view": "event",
+  "helper:signup": "event",
+  "helper:manage": "event",
+  "carpool:offer": "event",
+  // Der Spieler muss zum Terminbeginn im Team des Termins sein, für jeden Antwortenden.
+  "rsvp:answer": "rsvp-in-team",
+  "carpool:join": "rsvp-in-team",
+  "player:view": "player",
+  "availability:view": "player",
+  "availability:create": "player",
+  "privacy:export": "player",
+  "privacy:request": "player",
+  "consent:answer": "player",
+  "parent_access:decide": "player",
+  "calendar:subscribe": "club",
+};
 
-  const isAdmin = actor.clubRoles.includes("admin");
-  const isSquad = actor.clubRoles.includes("squad_manager");
-  const teamId = "teamId" in resource ? resource.teamId : undefined;
+function resourceFits(action: Action, r: Resource): boolean {
+  const need = ACTION_RESOURCE[action];
+  if (need === undefined) return true;
+  if (need === "with-team") return "teamId" in r && r.teamId !== undefined;
+  if (need === "rsvp-in-team") return r.type === "rsvp" && r.playerTeamIdsAtStart.includes(r.teamId);
+  if (need === "event") return r.type === "event" && r.teamId !== undefined;
+  return r.type === need;
+}
 
+/** Teams, für die eine Team-Rolle hier gelten würde. Bei Spieler-Aktionen alle Teams des Spielers. */
+function teamsOf(action: Action, r: Resource): string[] {
+  if (r.type === "player") return ACTION_RESOURCE[action] === "player" ? r.teamIds : [];
+  return "teamId" in r && r.teamId !== undefined ? [r.teamId] : [];
+}
+
+/** Vereinsrollen, die im Katalog stehen (die Altlast club_role.team_manager zählt nicht). */
+function clubRolesOf(actor: ActorContext): Role[] {
+  return (actor.clubRoles as string[]).filter((r): r is Role => r in ROLE_PERMISSIONS && ROLE_PERMISSIONS[r as Role].scope === "club");
+}
+
+/** Hat der Nutzer eine Rolle, die diese Aktion für diese Ressource erlaubt? */
+function roleGrants(actor: ActorContext, action: Action, r: Resource): boolean {
+  if (clubRolesOf(actor).some((role) => ROLE_PERMISSIONS[role].actions.has(action))) return true;
+  const teams = teamsOf(action, r);
+  if (teams.length === 0) return false;
+  return actor.staff.some((s) => teams.includes(s.teamId) && ROLE_PERMISSIONS[s.role].actions.has(action));
+}
+
+/** Sonderregeln, die keine Rolle sind: Spieler selbst und Eltern (Verknüpfung, Flags, Altersgrenze, Opt-in, Team zum Terminbeginn). */
+function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: Date): boolean {
   switch (action) {
-    case "club:settings":
-      return isAdmin;
-
-    case "transfer:decide":
-      return isAdmin || isSquad;
-
-    case "transfer:request":
-      if (isAdmin || isSquad) return true;
-      return teamId !== undefined && staffHas(actor, teamId, COACHES);
-
     case "team:view":
     case "event:view": {
-      if (teamId === undefined) return false;
       const v = visibleTeamIds(actor, now);
-      return v === "all" || v.has(teamId);
+      return v === "all" || v.has((r as { teamId: string }).teamId);
     }
-
-    case "event:create":
-    case "event:update":
-      if (isAdmin) return true;
-      return teamId !== undefined && staffHas(actor, teamId, STAFF_ROLES_ALL);
 
     case "player:view":
     case "availability:view":
     case "availability:create": {
-      if (resource.type !== "player") return false;
-      const pid = resource.playerId;
-      const coachesPlayer = resource.teamIds.some((t) => staffHas(actor, t, STAFF_ROLES_ALL));
-      if (action === "availability:create") {
-        if (isAdmin || coachesPlayer) return true;
-      } else if (isAdmin || isSquad || coachesPlayer) {
-        return true;
-      }
-      if (actor.ownPlayer?.playerId === pid) return true;
-      const link = actor.children.find((c) => c.playerId === pid);
+      if (r.type !== "player") return false;
+      if (actor.ownPlayer?.playerId === r.playerId) return true;
+      const link = actor.children.find((c) => c.playerId === r.playerId);
       if (!link || !parentMayAct(actor, link, now)) return false;
       if (action === "player:view") return link.canViewSchedule;
       if (action === "availability:view") return link.canViewInjuryNotice;
@@ -262,69 +349,50 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
     case "rsvp:answer":
     case "carpool:join": {
       // Wer für ein Kind zusagen darf, darf es auch in eine Fahrgemeinschaft eintragen.
-      if (resource.type !== "rsvp") return false;
-      const pid = resource.playerId;
-      // Der Spieler muss zum Terminbeginn im Team des Termins sein, für jeden Antwortenden.
-      if (!resource.playerTeamIdsAtStart.includes(resource.teamId)) return false;
-      if (isAdmin || staffHas(actor, resource.teamId, STAFF_ROLES_ALL)) return true;
-      const inTeam = (ms: Membership[]) => teamIdsOf(ms, resource.startsAt).includes(resource.teamId);
-      if (actor.ownPlayer?.playerId === pid) return inTeam(actor.ownPlayer.memberships);
-      const link = actor.children.find((c) => c.playerId === pid);
+      if (r.type !== "rsvp") return false;
+      const inTeam = (ms: Membership[]) => teamIdsOf(ms, r.startsAt).includes(r.teamId);
+      if (actor.ownPlayer?.playerId === r.playerId) return inTeam(actor.ownPlayer.memberships);
+      const link = actor.children.find((c) => c.playerId === r.playerId);
       return !!link && parentMayAct(actor, link, now) && link.canRsvp && inTeam(link.memberships);
     }
 
-    case "helper:manage":
-      return resource.type === "event" && teamId !== undefined && (isAdmin || staffHas(actor, teamId, STAFF_ROLES_ALL));
-
     case "helper:view":
-    case "helper:signup": {
-      if (resource.type !== "event" || teamId === undefined) return false;
-      if (isAdmin || staffHas(actor, teamId, STAFF_ROLES_ALL)) return true;
-      if (isSquad) return action === "helper:view";
-      return belongsToTeamAt(actor, teamId, resource.startsAt ?? now, now, "canViewHelperTasks");
-    }
+    case "helper:signup":
+      return r.type === "event" && belongsToTeamAt(actor, r.teamId, r.startsAt ?? now, now, "canViewHelperTasks");
 
-    case "carpool:offer": {
-      if (resource.type !== "event" || teamId === undefined) return false;
-      if (isAdmin || staffHas(actor, teamId, STAFF_ROLES_ALL)) return true;
-      return belongsToTeamAt(actor, teamId, resource.startsAt ?? now, now, "canViewSchedule");
-    }
-
-    case "carpool:view_riders":
-      return teamId !== undefined && (isAdmin || isSquad || staffHas(actor, teamId, STAFF_ROLES_ALL));
-
-    case "rsvp:view_names":
-      if (teamId === undefined) return false;
-      return isAdmin || isSquad || staffHas(actor, teamId, STAFF_ROLES_ALL);
-
-    case "user:invite":
-    case "role:manage":
-    case "season:manage":
-    case "team:manage":
-    case "privacy:erase":
-      return isAdmin;
-
-    case "player:manage":
-    case "squad:manage":
-      return isAdmin || isSquad;
+    case "carpool:offer":
+      return r.type === "event" && belongsToTeamAt(actor, r.teamId, r.startsAt ?? now, now, "canViewSchedule");
 
     case "parent_access:decide":
       // Nur die betroffene Person selbst: weder Eltern (sie würden über ihren eigenen Zugriff entscheiden) noch Admin oder Trainer.
-      return resource.type === "player" && actor.ownPlayer?.playerId === resource.playerId;
+      return r.type === "player" && actor.ownPlayer?.playerId === r.playerId;
 
     case "calendar:subscribe":
-      // Nur das eigene Abo; was es zeigt, entscheidet visibleTeamIds bei jedem Abruf.
-      return resource.type === "club";
+      // Jede Person, nur das eigene Abo; was es zeigt, entscheidet visibleTeamIds bei jedem Abruf.
+      return true;
 
     case "privacy:export":
     case "privacy:request":
     case "consent:answer": {
       // Betroffene Person (bzw. Eltern mit Stellvertretung). Trainer und Kaderverantwortliche sind keine betroffene Person.
-      if (resource.type !== "player") return false;
-      if (action === "privacy:export" && isAdmin) return true;
-      if (actor.ownPlayer?.playerId === resource.playerId) return true;
-      const link = actor.children.find((c) => c.playerId === resource.playerId);
+      if (r.type !== "player") return false;
+      if (actor.ownPlayer?.playerId === r.playerId) return true;
+      const link = actor.children.find((c) => c.playerId === r.playerId);
       return !!link && parentMayAct(actor, link, now);
     }
+
+    default:
+      return false;
   }
+}
+
+/**
+ * Die einzige Prüfstelle. Reihenfolge: Vereinsgrenze, passende Ressource, Rolle aus dem Katalog,
+ * danach Sonderregeln für Spieler und Eltern.
+ */
+export function can(actor: ActorContext, action: Action, resource: Resource, now: Date): boolean {
+  if (resource.clubId !== actor.clubId) return false;
+  if (!resourceFits(action, resource)) return false;
+  if (roleGrants(actor, action, resource)) return true;
+  return selfOrParentMay(actor, action, resource, now);
 }

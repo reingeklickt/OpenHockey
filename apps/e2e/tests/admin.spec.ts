@@ -75,4 +75,59 @@ test.describe("Verwaltung", () => {
     await self.getByRole("button", { name: "Rollen ändern" }).click();
     await expect(self.getByRole("button", { name: "Aus dem Verein entfernen" })).toHaveCount(0);
   });
+
+  test("Personen suchen, filtern und mehreren auf einmal eine Rolle geben (mit Rückgängig)", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/admin");
+    const filters = page.getByRole("search", { name: "Personen filtern" });
+    await expect(page.getByText(/\d+ Personen · \d+ eingeladen/)).toBeVisible();
+    await filters.getByLabel("Personen suchen").fill("trainer");
+    await expect(page.getByRole("group", { name: "Tom Trainer", exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Alex Admin", exact: true })).toHaveCount(0);
+    await filters.getByLabel("Personen suchen").fill("");
+    await filters.getByLabel("Team").selectOption({ label: "U13 A" });
+    await expect(page.getByRole("group", { name: "Petra Elternteil", exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Tom Trainer", exact: true })).toHaveCount(0);
+    await filters.getByLabel("Team").selectOption({ label: "Alle Teams" });
+
+    const e1 = page.getByRole("group", { name: "Elternteil 1", exact: true });
+    const e2 = page.getByRole("group", { name: "Elternteil 2", exact: true });
+    await e1.getByRole("checkbox", { name: "Elternteil 1 auswählen" }).check();
+    await e2.getByRole("checkbox", { name: "Elternteil 2 auswählen" }).check();
+    const bar = page.getByRole("group", { name: "Sammelaktion" });
+    await expect(bar).toContainText("2 Personen ausgewählt");
+    await bar.getByLabel("Aktion").selectOption({ label: "Kaderverantwortlich geben" });
+    await bar.getByRole("button", { name: "Ausführen" }).click();
+    const toasts = page.getByRole("region", { name: "Meldungen" });
+    await expect(toasts).toContainText("Kaderverantwortlich geben: 2 Personen geändert.");
+    await expect(e1).toContainText("Kaderverantwortlich");
+    await expect(e2).toContainText("Kaderverantwortlich");
+    await toasts.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(e1).not.toContainText("Kaderverantwortlich");
+    await expect(e2).not.toContainText("Kaderverantwortlich");
+  });
+
+  test("Sammelaktion Einladung erneut senden fragt nach, weil Mails rausgehen", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/admin");
+    await page.getByRole("group", { name: "Elternteil 3", exact: true }).getByRole("checkbox").check();
+    const bar = page.getByRole("group", { name: "Sammelaktion" });
+    await bar.getByRole("button", { name: "Ausführen" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Einladung an 1 Person erneut senden?");
+    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(bar).toContainText("1 Person ausgewählt");
+  });
+
+  test("Rechte-Übersicht zeigt, wer was darf", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/admin");
+    await page.getByRole("button", { name: "Rechte-Übersicht anzeigen" }).click();
+    await expect(page.getByRole("heading", { name: "Admin · ganzer Verein" })).toBeVisible();
+    await expect(page.getByText("Über Teamwechsel entscheiden")).toBeVisible();
+    await page.getByLabel("Rolle wählen").selectOption({ label: "Teammanager (eigenes Team)" });
+    await expect(page.getByRole("heading", { name: "Teammanager · eigenes Team" })).toBeVisible();
+    await expect(page.getByText("Über Teamwechsel entscheiden")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Ohne Rolle" })).toBeVisible();
+  });
 });
