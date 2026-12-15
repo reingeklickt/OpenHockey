@@ -163,7 +163,7 @@ Warnung statt harter Sperre, weil sich Teams im Eishockey-Nachwuchs oft eine Eis
 
 | Nr. | Frage | Empfehlung | Stand |
 |---|---|---|---|
-| D1 | Ehemalige nach Ablauf einer Aufbewahrungsfrist: Hinweis, automatisch anonymisieren oder keine Frist in M10? | A: Hinweis „zur Löschung fällig“ nach Vereinsfrist (Standard aus), Admins anonymisieren per Sammelaktion; nichts automatisch | offen (Nico) |
+| D1 | Ehemalige nach Ablauf einer Aufbewahrungsfrist: Hinweis, automatisch anonymisieren oder keine Frist in M10? | A: Hinweis „zur Löschung fällig“ nach Vereinsfrist (Standard aus), Admins anonymisieren per Sammelaktion; nichts automatisch | entschieden (Nico 15.12.): A |
 | D2 | Ressourcen: nur Hallen mit Belegung und Warnung, oder zusätzlich Eiszeit-Kontingente bzw. Material? | A: Hallen + Belegung + Warnung; Kontingente zu M12 Training, Material später | offen (Nico) |
 | T1 | Rückennummer | eigene Tabelle je Team, eindeutig im Team | technisch entschieden |
 | T2 | Kontaktdaten | je Konto und Verein (`person_profiles`), Freigabe je Angabe, Standard nichts freigegeben | technisch entschieden |
