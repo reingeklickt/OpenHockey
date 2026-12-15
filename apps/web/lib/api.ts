@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { registerServiceWorker, syncAfterLogin } from "./push";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public body?: any) { super(message); }
 }
 
 const CLUB_KEY = "oh-club";
@@ -73,7 +73,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
   if (res.status === 401) { window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new ApiError(401, "Nicht angemeldet"); }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, errorText(res.status, j.message, res.headers.get("retry-after") ?? res.headers.get("x-retry-after"), j.details));
+    throw new ApiError(res.status, errorText(res.status, j.message, res.headers.get("retry-after") ?? res.headers.get("x-retry-after"), j.details), j);
   }
   if (res.status === 204) return undefined as T; // kein Inhalt (z. B. DELETE): res.json() würde sonst werfen
   return res.json() as Promise<T>;
@@ -85,7 +85,7 @@ export interface Me {
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
   canTransfer: boolean;
-  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; archived: boolean }[];
+  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; archived: boolean }[];
   isAdmin: boolean;
   clubRoles: string[];
   children: string[];

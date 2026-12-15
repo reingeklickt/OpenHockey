@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 
 /**
@@ -30,6 +30,7 @@ export const NAV: NavItem[] = [
   { section: "Bereiche", href: "/me", label: "Termine", icon: CalendarDays, show: always, match: /^\/(me|events|teams)(\/|$)/, tab: true },
   { section: "Bereiche", href: "/kalender", label: "Kalender", icon: CalendarRange, show: always, tab: true },
   { section: "Bereiche", href: "/kader", label: "Kader", icon: UsersRound, show: hasKader, match: /^\/(kader|spieler)(\/|$)/, tab: true },
+  { section: "Bereiche", href: "/kontakte", label: "Kontakte", icon: Contact, show: (m) => m.teams.some((t) => t.canViewContacts && !t.archived) },
   { section: "Bereiche", href: "/transfers", label: "Teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },
   { section: "Leistung", href: "#", label: "Training", icon: Dumbbell, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Tests", icon: ClipboardList, show: isStaff, soon: true },

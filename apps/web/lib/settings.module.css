@@ -19,3 +19,7 @@
 }
 .linkButton:hover { filter: brightness(1.06); }
 .gapTop { margin-top: var(--space-md); }
+/* M10: Lizenzzeile (Name, Ablauf, Entfernen). */
+.license { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); }
+.license > div { flex: 1 1 200px; }
+.subTitle { margin: 0 0 var(--space-sm); }

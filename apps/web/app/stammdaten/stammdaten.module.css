@@ -25,3 +25,6 @@
 .errors { color: var(--c-error); }
 .staff { list-style: none; margin: var(--space-xs) 0 0; padding: 0; display: grid; gap: var(--space-xs); }
 .staff li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-sm); }
+/* M10: Funktion im Trainerstab direkt in der Zeile bearbeiten. */
+.titleForm { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); width: 100%; }
+.titleForm > div { flex: 1 1 220px; margin: 0; }

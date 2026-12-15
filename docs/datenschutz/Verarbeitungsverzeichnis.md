@@ -22,10 +22,25 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Kader, Saisons und Teams führen; Altersklassen und Altersgrenzen.
 - **Betroffene:** Spieler (Kinder und Jugendliche), Eltern.
-- **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze.
+- **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze. Seit M10: Position, Schusshand, Rückennummer je Team, Leihen (anderer Verein, Zeitraum, Notiz); Größe und Gewicht nur, wenn der Verein den Schalter dafür einschaltet (Standard aus, Ausschalten löscht alle Werte).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** Admins, Kaderverantwortliche; Trainerstab nur für eigene Teams; Eltern nur für eigene Kinder.
-- **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin). Keine automatische Löschung nach Austritt (offener Punkt im Löschkonzept).
+- **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin); dabei werden auch Profilangaben, Rückennummern und Leihen gelöscht. Keine automatische Löschung nach Austritt. Optional legt der Verein eine Frist fest, nach der Ehemalige unter „Stammdaten“ als „Löschung fällig“ erscheinen; der Admin prüft und anonymisiert gesammelt (offener Punkt im Löschkonzept).
+
+## 2a. Trainerstab-Profile und Kontaktliste (M10)
+
+- **Zweck:** Erreichbarkeit im Team (Trainerstab, Eltern, Spieler), Funktion und Lizenzen des Trainerstabs.
+- **Betroffene:** Trainerstab, Eltern, Spieler mit eigenem Konto.
+- **Daten:** Funktion im Team (z. B. Torwarttrainer), Telefonnummer, Freigabe von Telefon und E-Mail für die Kontaktliste (je Angabe, Standard aus), Lizenzen des Trainerstabs (Bezeichnung, gültig bis).
+- **Rechtsgrundlage (Vorschlag):** Telefon und Freigaben Art. 6 Abs. 1 lit. a DSGVO (Einwilligung durch die Freigabe, jederzeit widerrufbar unter „Mein Konto“); Funktion und Lizenzen lit. b bzw. f.
+- **Empfänger:** Kontaktliste nur im eigenen Team (Trainerstab, Eltern mit Kind im Team, Spieler im Team), dort nur freigegebene Angaben; Eltern erscheinen nur, wenn sie etwas freigegeben haben; Kinder nur mit Vorname und Initial. Lizenzen sehen nur die Person selbst und Admins.
+- **Frist:** Bis die Person die Angaben löscht, den Verein verlässt (Entfernen löscht die Kontaktzeile dieses Vereins) oder ihr Konto löscht.
+
+## 2b. Hallen und Belegung (M10)
+
+- **Zweck:** Hallen und Eisflächen als Ressource planen, Überschneidungen erkennen.
+- **Daten:** Name, Art und Adresse der Halle, Verweis am Termin, Eiszeit-Blöcke je Team (Wochentag, Uhrzeit, Gültigkeit). Keine personenbezogenen Daten.
+- **Empfänger:** Hallennamen sehen alle im Verein; die Belegung über alle Teams (Team, Art, Zeit, ohne Teilnehmer) nur Trainerstab, Admins und Kaderverantwortliche.
 
 ## 3. Termine, Zusagen und Ausfallmeldungen
 

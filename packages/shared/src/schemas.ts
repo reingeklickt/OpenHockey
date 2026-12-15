@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";
+import { utcToLocal } from "./time";
 
 const iso = z.string().datetime({ offset: true }).transform((s) => new Date(s));
 
@@ -21,11 +23,17 @@ export const createEventSchema = z
     type: eventTypeSchema,
     startsAt: iso,
     endsAt: iso,
-    location: z.string().trim().min(1).max(200),
+    /** Freitext-Ort; mit Halle optional (dann gilt der Hallenname). */
+    location: z.string().trim().min(1).max(200).optional(),
     note: z.string().trim().max(1000).optional(),
     /** Wöchentliche Serie: Anzahl Termine insgesamt (inkl. erstem), höchstens 52. */
     weeklyCount: z.number().int().min(1).max(52).default(1),
+    /** M10: Halle des Vereins (nicht archiviert). */
+    venueId: z.string().uuid().optional(),
+    /** M10: trotz Überschneidung in der Halle anlegen (nach der Warnung). */
+    allowConflict: z.boolean().default(false),
   })
+  .refine((v) => v.location !== undefined || v.venueId !== undefined, { message: "Ort oder Halle angeben", path: ["location"] })
   .refine((v) => v.endsAt > v.startsAt, { message: "Ende muss nach dem Beginn liegen", path: ["endsAt"] })
   .superRefine((v, ctx) => {
     const m = v.endsAt > v.startsAt ? eventRangeError(v.startsAt, v.endsAt, new Date(), v.weeklyCount) : null;
@@ -39,6 +47,9 @@ export const updateEventSchema = z.object({
   endsAt: iso.optional(),
   location: z.string().trim().min(1).max(200).optional(),
   note: z.string().trim().max(1000).nullable().optional(),
+  /** M10: Halle wählen oder entfernen (null). */
+  venueId: z.string().uuid().nullable().optional(),
+  allowConflict: z.boolean().default(false),
 });
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
@@ -104,7 +115,10 @@ export const seasonUpdateSchema = z.object({ name: name60.optional(), startDate:
 
 export const teamSchema = z.object({ seasonId: z.string().uuid(), name: name60, ageGroup: z.string().trim().min(1).max(20) });
 export const teamUpdateSchema = z.object({ name: name60.optional(), ageGroup: z.string().trim().min(1).max(20).optional(), archived: z.boolean().optional() });
-export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]) });
+/** M10: Funktion im Team (Freitext), z. B. „Torwarttrainer“. */
+const staffTitle = z.string().trim().min(1).max(60);
+export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]), title: staffTitle.nullable().optional() });
+export const staffTitleSchema = z.object({ title: staffTitle.nullable() }).strict();
 
 export const playerSchema = z.object({ firstName: name60, lastName: name60, birthDate: birthDay, teamId: z.string().uuid().optional() });
 export const playerUpdateSchema = z.object({ firstName: name60.optional(), lastName: name60.optional(), birthDate: birthDay.optional() });
@@ -157,3 +171,153 @@ export const bulkUserActionSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("club-role:remove"), role: z.enum(["admin", "squad_manager"]), userIds: z.array(z.string().uuid()).min(1).max(BULK_USER_LIMIT) }).strict(),
 ]);
 export type BulkUserAction = z.infer<typeof bulkUserActionSchema>;
+
+// ---- M10 Kader und Profile ----
+
+/** Positionen im Eishockey (bewusst grob für den Nachwuchs). Eine Liste für API und Oberfläche. */
+export const PLAYER_POSITIONS = ["goalie", "defense", "forward"] as const;
+export type PlayerPosition = (typeof PLAYER_POSITIONS)[number];
+export const POSITION_DE: Readonly<Record<PlayerPosition, string>> = { goalie: "Torhüter", defense: "Verteidigung", forward: "Sturm" };
+export const SHOOTS = ["left", "right"] as const;
+export type Shoots = (typeof SHOOTS)[number];
+export const SHOOTS_DE: Readonly<Record<Shoots, string>> = { left: "links", right: "rechts" };
+
+/** Felder, die ein Verein zur Selbstpflege freigeben kann. `body` = Größe und Gewicht zusammen. Rückennummer vergibt immer der Trainerstab. */
+export const SELF_EDIT_FIELDS = ["position", "shoots", "body"] as const;
+export type SelfEditField = (typeof SELF_EDIT_FIELDS)[number];
+export const SELF_EDIT_DE: Readonly<Record<SelfEditField, string>> = { position: "Position", shoots: "Schusshand", body: "Größe und Gewicht" };
+
+export const HEIGHT_RANGE = { min: 80, max: 230 } as const;
+export const WEIGHT_RANGE = { min: 15, max: 150 } as const;
+
+/** Sportliche Angaben ändern. `null` löscht ein Feld, fehlende Felder bleiben unverändert. */
+export const playerSportSchema = z.object({
+  position: z.enum(PLAYER_POSITIONS).nullable().optional(),
+  shoots: z.enum(SHOOTS).nullable().optional(),
+  heightCm: z.number().int().min(HEIGHT_RANGE.min, `Größe zwischen ${HEIGHT_RANGE.min} und ${HEIGHT_RANGE.max} cm`).max(HEIGHT_RANGE.max, `Größe zwischen ${HEIGHT_RANGE.min} und ${HEIGHT_RANGE.max} cm`).nullable().optional(),
+  weightKg: z.number().int().min(WEIGHT_RANGE.min, `Gewicht zwischen ${WEIGHT_RANGE.min} und ${WEIGHT_RANGE.max} kg`).max(WEIGHT_RANGE.max, `Gewicht zwischen ${WEIGHT_RANGE.min} und ${WEIGHT_RANGE.max} kg`).nullable().optional(),
+}).strict().refine((v) => Object.keys(v).length > 0, { message: "Keine Änderung angegeben" });
+export type PlayerSportInput = z.infer<typeof playerSportSchema>;
+
+/** Welche Freigabe-Gruppen eine Änderung berührt (für die Selbstpflege). */
+export function sportFieldGroups(input: PlayerSportInput): SelfEditField[] {
+  const g = new Set<SelfEditField>();
+  if ("position" in input) g.add("position");
+  if ("shoots" in input) g.add("shoots");
+  if ("heightCm" in input || "weightKg" in input) g.add("body");
+  return [...g];
+}
+
+/** Rückennummer im Team; `null` entfernt sie. */
+export const jerseyNumberSchema = z.object({ number: z.number().int().min(0, "Nummer zwischen 0 und 99").max(99, "Nummer zwischen 0 und 99").nullable() }).strict();
+
+/** Vereinseinstellungen zu Profilen (nur Admin). */
+export const profileSettingsSchema = z.object({
+  bodyMetricsEnabled: z.boolean(),
+  selfEditFields: z.array(z.enum(SELF_EDIT_FIELDS)).max(SELF_EDIT_FIELDS.length).transform((a) => [...new Set(a)]),
+}).strict();
+
+/** Telefonnummer prüfen und einheitlich als E.164 speichern. Ohne Ländervorwahl gilt Deutschland. */
+export function normalizePhone(raw: string): string | null {
+  const p = parsePhoneNumberFromString(raw.trim(), "DE");
+  return p && p.isValid() ? p.number : null;
+}
+
+/** Telefonnummer zum Anzeigen: deutsche Nummern national („0171 2345678“), andere international. */
+export function formatPhone(e164: string): string {
+  const p = parsePhoneNumberFromString(e164);
+  if (!p) return e164;
+  return p.country === "DE" ? p.formatNational() : p.formatInternational();
+}
+
+/** Eigene Kontaktdaten je Verein. Freigabe je Angabe, Standard: nichts freigegeben. */
+export const contactSchema = z.object({
+  phone: z.string().trim().max(40).nullable().transform((v, ctx) => {
+    if (v === null || v === "") return null;
+    const n = normalizePhone(v);
+    if (!n) { ctx.addIssue({ code: "custom", message: "Telefonnummer prüfen (z. B. 0171 2345678 oder +43 …)" }); return z.NEVER; }
+    return n;
+  }),
+  sharePhone: z.boolean(),
+  shareEmail: z.boolean(),
+}).strict().refine((v) => !v.sharePhone || v.phone !== null, { message: "Ohne Telefonnummer kann keine freigegeben werden", path: ["sharePhone"] });
+
+/** Trainerlizenzen: höchstens 10, Name frei (z. B. „C-Lizenz Leistungssport“), Ablauf optional. */
+export const licensesSchema = z.object({
+  licenses: z.array(z.object({ name: z.string().trim().min(1).max(100), validUntil: day.nullable().optional() }).strict()).max(10),
+}).strict();
+export type License = z.infer<typeof licensesSchema>["licenses"][number];
+
+/** Leihe: Richtung, anderer Verein, Zeitraum (Tage inklusive). */
+export const LOAN_DIRECTIONS = ["in", "out"] as const;
+export const LOAN_DE: Readonly<Record<(typeof LOAN_DIRECTIONS)[number], string>> = { in: "ausgeliehen von", out: "verliehen an" };
+export const loanSchema = z.object({
+  direction: z.enum(LOAN_DIRECTIONS),
+  otherClub: z.string().trim().min(1).max(100),
+  startsOn: day,
+  endsOn: day,
+  note: z.string().trim().max(300).optional(),
+}).strict().refine((v) => v.endsOn >= v.startsOn, { message: "Ende darf nicht vor dem Beginn liegen", path: ["endsOn"] });
+
+/** Hinweis „zur Löschung fällig“ für Ehemalige nach so vielen Monaten ohne Team; null = aus. */
+export const formerReviewSchema = z.object({ months: z.number().int().min(6, "Frist zwischen 6 und 120 Monaten").max(120, "Frist zwischen 6 und 120 Monaten").nullable() }).strict();
+
+/** Ehemalige gesammelt anonymisieren (Admin). */
+export const bulkAnonymizeSchema = z.object({ playerIds: z.array(z.string().uuid()).min(1).max(200) }).strict();
+
+/** Ab wann ein Ehemaliger als „zur Löschung fällig“ gilt (YYYY-MM-DD): Ende der letzten Mitgliedschaft plus Monate. */
+export function formerReviewDue(formerSince: string, months: number): string {
+  const [y, m, d] = formerSince.split("-").map(Number) as [number, number, number];
+  const due = new Date(Date.UTC(y, m - 1 + months, d));
+  return due.toISOString().slice(0, 10);
+}
+
+/** M10: Hallen und Eisflächen. */
+export const VENUE_KINDS = ["ice", "hall", "other"] as const;
+export type VenueKind = (typeof VENUE_KINDS)[number];
+export const VENUE_KIND_DE: Record<VenueKind, string> = { ice: "Eisfläche", hall: "Halle", other: "Sonstiges" };
+export const venueSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  kind: z.enum(VENUE_KINDS).default("ice"),
+  address: z.string().trim().max(200).nullable().optional(),
+}).strict();
+export const venueUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  kind: z.enum(VENUE_KINDS).optional(),
+  address: z.string().trim().max(200).nullable().optional(),
+  archived: z.boolean().optional(),
+}).strict().refine((v) => Object.keys(v).length > 0, { message: "Keine Änderung angegeben" });
+/** Belegung höchstens 45 Tage auf einmal. */
+export const OCCUPANCY_MAX_DAYS = 45;
+
+/** M10 Teil E: Eiszeit-Kontingente (wöchentliche Blöcke je Halle, einem Team zugeteilt). Zeiten in Vereinszeit. */
+export const WEEKDAY_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"] as const;
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Uhrzeit als HH:MM");
+export const iceSlotSchema = z.object({
+  teamId: z.string().uuid(),
+  weekday: z.number().int().min(1).max(7),
+  startsAt: hhmm,
+  endsAt: hhmm,
+  validFrom: day,
+  validTo: day.nullable().optional(),
+  note: z.string().trim().max(200).nullable().optional(),
+}).strict()
+  .refine((v) => v.endsAt > v.startsAt, { message: "Ende muss nach dem Beginn liegen", path: ["endsAt"] })
+  .refine((v) => !v.validTo || v.validTo >= v.validFrom, { message: "„Gültig bis“ liegt vor „gültig ab“", path: ["validTo"] });
+export type IceSlotInput = z.infer<typeof iceSlotSchema>;
+
+export interface IceSlotLike { teamId: string; weekday: number; startsAt: string; endsAt: string; validFrom: string; validTo: string | null }
+
+/**
+ * Liegt ein Termin (UTC) vollständig in einem Block des Teams? Ortszeit über `tz`, Uhrzeiten "HH:MM" (Sekunden werden ignoriert).
+ * Termine über Mitternacht liegen nie in einem Block (Blöcke enden spätestens 23:59).
+ */
+export function inIceSlot(range: { startsAt: Date; endsAt: Date }, teamId: string, slots: IceSlotLike[], tz: string): boolean {
+  const s = utcToLocal(range.startsAt, tz), e = utcToLocal(range.endsAt, tz);
+  const date = s.slice(0, 10);
+  if (e.slice(0, 10) !== date) return false;
+  const from = s.slice(11, 16), to = e.slice(11, 16);
+  const wd = ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  return slots.some((x) => x.teamId === teamId && x.weekday === wd && x.validFrom <= date && (!x.validTo || x.validTo >= date)
+    && x.startsAt.slice(0, 5) <= from && x.endsAt.slice(0, 5) >= to);
+}

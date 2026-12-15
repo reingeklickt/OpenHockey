@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { CalendarClubSetting } from "../../lib/CalendarFeed";
 import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
-import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, useConfirm } from "../../lib/ui";
+import { SELF_EDIT_DE, SELF_EDIT_FIELDS, VENUE_KIND_DE, VENUE_KINDS, WEEKDAY_DE, type SelfEditField } from "@openhockey/shared";
+import { slotLabel, useVenues, type IceSlot, type Venue } from "../../lib/Venue";
+import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 
-/** Vereinseinstellungen (nur Admins): Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo, Einwilligungstext. */
+/** Vereinseinstellungen (nur Admins): Erinnerungen, Altersgrenze, Spielerprofile, Vereinsfarbe, Kalender-Abo, Einwilligungstext. */
 export default function Settings() {
   const me = useMe();
   if (me && !me.isAdmin) return <Shell title="Einstellungen"><Notice tone="error">Nur für Admins.</Notice></Shell>;
@@ -15,6 +17,9 @@ export default function Settings() {
       <p className={s.lead}>Gilt für alle im Verein. Personen und Rollen stehen in der <a href="/admin">Verwaltung</a>.</p>
       <ReminderSettings />
       <AgeLimitSetting />
+      <ProfileSettings />
+      <FormerReview />
+      <VenueSettings />
       <ClubColorSetting />
       <CalendarClubSetting />
       <ConsentText />
@@ -118,5 +123,205 @@ function AgeLimitSetting() {
       </Surface>
       <Result msg={msg} />
     </Section>
+  );
+}
+
+interface ProfileCfg { bodyMetricsEnabled: boolean; selfEditFields: SelfEditField[]; canEdit: boolean }
+
+/**
+ * M10: Größe/Gewicht erfassen (Standard aus) und welche Angaben Spieler bzw. Eltern selbst pflegen.
+ * Ausschalten von Größe/Gewicht löscht alle erfassten Werte, darum mit Rückfrage.
+ */
+function ProfileSettings() {
+  const confirm = useConfirm();
+  const [cur, setCur] = useState<ProfileCfg | null>(null);
+  const [body, setBody] = useState(false);
+  const [fields, setFields] = useState<SelfEditField[]>([]);
+  const [msg, setMsg] = useState<Msg>(null);
+  const reset = (c: ProfileCfg) => { setCur(c); setBody(c.bodyMetricsEnabled); setFields(c.selfEditFields); };
+  useEffect(() => { api<ProfileCfg>("/club/profile-settings").then(reset).catch(() => {}); }, []);
+  if (!cur || !cur.canEdit) return null;
+  const toggleField = (f: SelfEditField, on: boolean) => setFields((x) => (on ? [...x, f] : x.filter((y) => y !== f)));
+  const changed = body !== cur.bodyMetricsEnabled || fields.length !== cur.selfEditFields.length || fields.some((f) => !cur.selfEditFields.includes(f));
+  return (
+    <Section title="Spielerprofile">
+      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (cur.bodyMetricsEnabled && !body && !(await confirm({ title: "Größe und Gewicht ausschalten?", danger: true, confirm: "Ausschalten und löschen", message: "Alle erfassten Größen und Gewichte im Verein werden gelöscht." }))) return;
+        setMsg(null);
+        try {
+          const r = await api<ProfileCfg & { cleared: number }>("/club/profile-settings", { method: "PUT", body: { bodyMetricsEnabled: body, selfEditFields: body ? fields : fields.filter((f) => f !== "body") } });
+          reset(r);
+          setMsg({ ok: true, text: r.cleared ? `Gespeichert. ${r.cleared === 1 ? "Ein Eintrag" : `${r.cleared} Einträge`} zu Größe und Gewicht gelöscht.` : "Gespeichert." });
+        } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <Toggle label="Größe und Gewicht erfassen" hint="Freiwillig und bei Kindern heikel. Sehen nur Trainerstab, Verein und die Familie." checked={body} onChange={setBody} />
+        <p className={s.label}>Selbst pflegen dürfen Spieler mit eigenem Konto und Eltern:</p>
+        {SELF_EDIT_FIELDS.filter((f) => f !== "body" || body).map((f) => (
+          <Toggle key={f} label={SELF_EDIT_DE[f]} checked={fields.includes(f)} onChange={(on) => toggleField(f, on)} />
+        ))}
+        <Actions><Button variant="primary" type="submit" isDisabled={!changed}>Speichern</Button></Actions>
+        <p className={s.hint}>Rückennummern vergibt immer der Trainerstab. Eigene Kontaktdaten pflegt jede Person selbst unter „Mein Konto“.</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+/** M10: Frist, nach der Ehemalige ohne Team als „zur Löschung fällig“ markiert werden. Nur ein Hinweis, nichts passiert automatisch. */
+function FormerReview() {
+  const [cur, setCur] = useState<{ months: number | null; canEdit: boolean } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  useEffect(() => { api<{ months: number | null; canEdit: boolean }>("/club/former-review").then(setCur).catch(() => {}); }, []);
+  if (!cur || !cur.canEdit) return null;
+  return (
+    <Section title="Ehemalige">
+      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const v = String(new FormData(e.currentTarget).get("months"));
+        setMsg(null);
+        try { setCur(await api("/club/former-review", { method: "PUT", body: { months: v === "" ? null : Number(v) } })); setMsg({ ok: true, text: "Gespeichert." }); }
+        catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <SelectField label="Zur Löschung vormerken nach" name="months" defaultValue={cur.months ?? ""}>
+          <option value="">nie (aus)</option>
+          {[12, 24, 36, 60, 120].map((m) => <option key={m} value={m}>{m} Monaten ohne Team</option>)}
+        </SelectField>
+        <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
+        <p className={s.hint}>Ehemalige bleiben mit ihrer Historie sichtbar. Nach dieser Frist erscheinen sie unter Stammdaten als „Löschung fällig“; Admins prüfen und anonymisieren gesammelt. Die passende Frist legt der Verein mit seiner Datenschutzprüfung fest.</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+/** M10: Hallen und Eisflächen. Termine können eine Halle wählen; bei Überschneidung warnt die App. Archivierte Hallen bleiben an alten Terminen. */
+function VenueSettings() {
+  const { list, reload } = useVenues(true);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [slotsOf, setSlotsOf] = useState<string | null>(null);
+  if (!list || !list.canManage) return null;
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setMsg(null);
+    try { await fn(); setMsg({ ok: true, text: ok }); setEditing(null); reload(); return true; } catch (err: any) { setMsg({ ok: false, text: err.message }); return false; }
+  };
+  const body = (f: FormData) => ({ name: String(f.get("name")), kind: String(f.get("kind")), address: String(f.get("address") ?? "").trim() || null });
+  const fields = (v?: Venue) => (
+    <>
+      <div className={s.two}>
+        <Field label="Name" name="name" required maxLength={100} defaultValue={v?.name} />
+        <SelectField label="Art" name="kind" defaultValue={v?.kind ?? "ice"}>{VENUE_KINDS.map((k) => <option key={k} value={k}>{VENUE_KIND_DE[k]}</option>)}</SelectField>
+      </div>
+      <Field label="Adresse (optional)" name="address" maxLength={200} defaultValue={v?.address ?? ""} />
+    </>
+  );
+  return (
+    <Section title="Hallen und Eisflächen">
+      {list.venues.length > 0 && (
+        <ul className={s.list}>
+          {list.venues.map((v) => (
+            <li key={v.id} className={s.item}>
+              <div className={s.itemMain}>
+                <span className={s.itemTitle}>{v.name}</span>
+                <span className={s.sub}>{VENUE_KIND_DE[v.kind]}{v.address ? `, ${v.address}` : ""}{v.archived ? " · archiviert" : ""}</span>
+              </div>
+              <Actions>
+                <Button variant="plain" onPress={() => { setMsg(null); setEditing(editing === v.id ? null : v.id); }}>Ändern</Button>
+                {!v.archived && <Button variant="plain" aria-expanded={slotsOf === v.id} onPress={() => { setMsg(null); setSlotsOf(slotsOf === v.id ? null : v.id); }}>Eiszeiten</Button>}
+                <Button variant="plain" onPress={() => run(() => api(`/venues/${v.id}`, { method: "PATCH", body: { archived: !v.archived } }), v.archived ? "Wieder aktiv." : "Archiviert. Bestehende Termine behalten die Halle.")}>
+                  {v.archived ? "Wieder aktivieren" : "Archivieren"}
+                </Button>
+              </Actions>
+              {editing === v.id && (
+                <form className={s.panel} aria-label={`${v.name} ändern`} onSubmit={async (e) => {
+                  e.preventDefault();
+                  await run(() => api(`/venues/${v.id}`, { method: "PATCH", body: body(new FormData(e.currentTarget)) }), "Gespeichert.");
+                }}>
+                  {fields(v)}
+                  <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
+                </form>
+              )}
+              {slotsOf === v.id && <IceSlots venue={v} />}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Surface as="form" className={`${s.form} ${list.venues.length > 0 ? s.gapTop : ""}`} aria-label="Halle hinzufügen" onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        if (await run(() => api("/venues", { method: "POST", body: body(new FormData(form)) }), "Halle angelegt.")) form.reset();
+      }}>
+        {fields()}
+        <Actions><Button variant="primary" type="submit">Halle hinzufügen</Button></Actions>
+        <p className={s.hint}>Beim Anlegen eines Termins lässt sich die Halle wählen. Ist sie zu dieser Zeit schon belegt, zeigt die App eine Warnung; anlegen geht trotzdem (zum Beispiel bei geteiltem Eis). Im Kalender lässt sich nach Halle filtern. Unter „Eiszeiten“ teilt ihr feste Blöcke den Teams zu; Termine außerhalb der eigenen Blöcke bekommen dann ebenfalls eine Warnung.</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+/** M10 Teil E: Eiszeit-Blöcke einer Halle, je Team. Wochentag und Uhrzeit in Vereinszeit. */
+function IceSlots({ venue }: { venue: Venue }) {
+  const me = useMe();
+  const confirm = useConfirm();
+  const [slots, setSlots] = useState<IceSlot[] | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const load = () => api<{ slots: IceSlot[] }>(`/venues/${venue.id}/slots`).then((r) => setSlots(r.slots)).catch((e) => setMsg({ ok: false, text: e.message }));
+  useEffect(() => { void load(); }, [venue.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const teams = me?.teams.filter((t) => !t.archived) ?? [];
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: me?.club?.timezone ?? "Europe/Berlin" }).format(new Date());
+  return (
+    <div className={s.panel}>
+      <p className={s.label}>Eiszeiten in {venue.name}</p>
+      {slots && slots.length === 0 && <p className={s.inlineHint}>Noch keine Blöcke. Ohne Blöcke prüft die App nur Überschneidungen.</p>}
+      {slots && slots.length > 0 && (
+        <ul className={s.list}>
+          {slots.map((x) => (
+            <li key={x.id} className={s.item}>
+              <div className={s.itemMain}>
+                <span className={s.itemTitle}>{slotLabel(x)} · {x.teamName}</span>
+                <span className={s.sub}>ab {x.validFrom}{x.validTo ? ` bis ${x.validTo}` : ""}{x.note ? ` · ${x.note}` : ""}</span>
+              </div>
+              <Button variant="plain" aria-label={`Eiszeit ${slotLabel(x)} ${x.teamName} entfernen`} onPress={async () => {
+                if (!(await confirm({ title: "Eiszeit entfernen?", confirm: "Entfernen", message: `${slotLabel(x)} für ${x.teamName}. Bestehende Termine bleiben.` }))) return;
+                setMsg(null);
+                try { await api(`/venues/${venue.id}/slots/${x.id}`, { method: "DELETE" }); await load(); } catch (e: any) { setMsg({ ok: false, text: e.message }); }
+              }}>Entfernen</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form aria-label={`Eiszeit in ${venue.name} hinzufügen`} onSubmit={async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const f = new FormData(form);
+        setMsg(null);
+        try {
+          await api(`/venues/${venue.id}/slots`, { method: "POST", body: {
+            teamId: String(f.get("team")), weekday: Number(f.get("weekday")), startsAt: String(f.get("from")), endsAt: String(f.get("to")),
+            validFrom: String(f.get("validFrom")), validTo: String(f.get("validTo") ?? "") || null, note: String(f.get("note") ?? "").trim() || null,
+          } });
+          setMsg({ ok: true, text: "Eiszeit angelegt." });
+          await load();
+        } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+      }}>
+        <div className={s.two}>
+          <SelectField label="Team" name="team" required>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
+          <SelectField label="Wochentag" name="weekday" defaultValue="1">{WEEKDAY_DE.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</SelectField>
+        </div>
+        <div className={s.two}>
+          <Field label="Beginn" name="from" type="time" required />
+          <Field label="Ende" name="to" type="time" required />
+        </div>
+        <div className={s.two}>
+          <Field label="Gültig ab" name="validFrom" type="date" required defaultValue={today} />
+          <Field label="Gültig bis (optional)" name="validTo" type="date" />
+        </div>
+        <Field label="Notiz (optional)" name="note" maxLength={200} hint="z. B. halbes Eis" />
+        <Actions><Button variant="primary" type="submit">Eiszeit hinzufügen</Button></Actions>
+      </form>
+      <Result msg={msg} />
+    </div>
   );
 }

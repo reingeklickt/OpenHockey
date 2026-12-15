@@ -68,7 +68,7 @@ export class MeController {
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
-    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; archived: boolean }[] = [];
+    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; archived: boolean }[] = [];
     let all: { id: string; name: string; archivedAt: Date | null }[] = [];
     if (a) {
       const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
@@ -83,6 +83,8 @@ export class MeController {
           canCreateEvents: can(a, "event:create", { type: "event", clubId: a.clubId, teamId: t.id }, now),
           // M9 Teil D: Kader und Start zeigen nur Teams, deren Namensliste die Person sehen darf; archivierte (alte Saison) ausblenden.
           canViewNames: can(a, "rsvp:view_names", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          // M10: Kontaktliste des Teams (Trainerstab, Verein, Spieler und Eltern im Team).
+          canViewContacts: can(a, "contacts:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }

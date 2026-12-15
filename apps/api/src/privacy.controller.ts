@@ -6,7 +6,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
-import { accountDeleteSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
+import { accountDeleteSchema, bulkAnonymizeSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
@@ -14,6 +14,8 @@ import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
+import { formerSince } from "./former";
+import { clubTimezone } from "./event-access";
 import { AUTH, DB } from "./tokens";
 
 /** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
@@ -69,8 +71,13 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));
   await tx.update(s.transferRequests).set({ status: "rejected", decidedBy: actorId, decidedAt: now, note: "Durch Löschung erledigt" })
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
-  // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto.
-  await tx.update(s.players).set({ firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now })
+  await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
+  await tx.delete(s.playerLoans).where(eq(s.playerLoans.playerId, playerId));
+  // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
+  await tx.update(s.players).set({
+    firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
+    position: null, shoots: null, heightCm: null, weightKg: null,
+  })
     .where(eq(s.players.id, playerId));
 }
 
@@ -118,9 +125,17 @@ export class PrivacyController {
         .from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.playerId, id));
       const audit = await tx.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
         .where(and(eq(s.auditLog.clubId, a.clubId), playerAudit(id))).orderBy(asc(s.auditLog.at)).limit(EXPORT_LIMIT);
+      const loans = await tx.select({ direction: s.playerLoans.direction, otherClub: s.playerLoans.otherClub, startsOn: s.playerLoans.startsOn, endsOn: s.playerLoans.endsOn, note: s.playerLoans.note })
+        .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
+      const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
+        .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
       return {
         exportedAt: new Date(), club: club!.name,
-        player: { firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId },
+        player: {
+          firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
+          position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
+        },
+        jerseyNumbers: numbers, loans,
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
@@ -136,7 +151,7 @@ export class PrivacyController {
     const uid: string = req.user.id;
     const [u] = await this.db.select().from(s.users).where(eq(s.users.id, uid));
     const roles = await this.db.select({ club: s.clubs.name, role: s.clubRoles.role }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId)).where(eq(s.clubRoles.userId, uid));
-    const staff = await this.db.select({ team: s.teams.name, role: s.staffAssignments.role }).from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, uid));
+    const staff = await this.db.select({ team: s.teams.name, role: s.staffAssignments.role, title: s.staffAssignments.title }).from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, uid));
     const children = await this.db.select({ firstName: s.players.firstName, lastName: s.players.lastName, from: s.parentPlayerLinks.validFrom, to: s.parentPlayerLinks.validTo })
       .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId)).where(eq(s.parentPlayerLinks.parentUserId, uid));
     const helperSignups = await this.db.select({ date: s.events.startsAt, task: s.helperTasks.kind, createdAt: s.helperSignups.createdAt })
@@ -160,11 +175,13 @@ export class PrivacyController {
     const parentAccess = ownPlayers.length ? await this.db.select({ parent: s.users.name, optIn: s.parentPlayerLinks.playerOptIn })
       .from(s.parentPlayerLinks).innerJoin(s.users, eq(s.users.id, s.parentPlayerLinks.parentUserId))
       .where(inArray(s.parentPlayerLinks.playerId, ownPlayers.map((p) => p.id))) : [];
+    const contacts = await this.db.select({ club: s.clubs.name, phone: s.personProfiles.phone, sharePhone: s.personProfiles.sharePhone, shareEmail: s.personProfiles.shareEmail, licenses: s.personProfiles.licenses })
+      .from(s.personProfiles).innerJoin(s.clubs, eq(s.clubs.id, s.personProfiles.clubId)).where(eq(s.personProfiles.userId, uid));
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
-      clubRoles: roles, staff, children, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
+      clubRoles: roles, staff, children, contacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
     });
   }
 
@@ -211,6 +228,29 @@ export class PrivacyController {
     return { ok: true };
   }
 
+  /**
+   * M10: Ehemalige gesammelt anonymisieren (Admin). Nur Spieler ohne laufendes oder künftiges Team; sonst 409 und nichts passiert.
+   * Alles in einer Transaktion mit einem Audit-Eintrag (Liste `players`, damit die Auskunft ihn findet).
+   */
+  @Post("players/anonymize-bulk")
+  async anonymizeBulk(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const now = new Date();
+    if (!can(a, "privacy:erase", { type: "player", clubId: a.clubId, playerId: "", teamIds: [] }, now)) throw new ForbiddenException();
+    const ids = [...new Set(parse(bulkAnonymizeSchema, body).playerIds)];
+    const found = await this.db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, ids), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    if (found.length !== ids.length) throw new NotFoundException();
+    const tz = await clubTimezone(this.db, a.clubId);
+    await writeWithAudit(this.db, a, "privacy:erase", { op: "bulk", players: ids }, async (tx) => {
+      // In der Transaktion prüfen: ein gleichzeitig wieder aufgenommener Spieler wird nicht mit anonymisiert.
+      await tx.select({ id: s.players.id }).from(s.players).where(inArray(s.players.id, ids)).for("update");
+      const former = await formerSince(tx, ids, now, tz);
+      if (ids.some((id) => !former.has(id))) throw new ConflictException("Nur Ehemalige ohne laufendes oder künftiges Team können gesammelt anonymisiert werden");
+      for (const id of ids) await anonymizePlayer(tx, id, a.userId, now);
+    });
+    return { anonymized: ids.length };
+  }
+
   @Post("players/:id/anonymize")
   async anonymize(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
@@ -251,6 +291,7 @@ export class PrivacyController {
       await tx.delete(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, uid));
       // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
       await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
+      await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
       await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
       await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
       await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));

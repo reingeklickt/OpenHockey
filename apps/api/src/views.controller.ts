@@ -7,6 +7,9 @@ import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
+import { iceSlotsOf, seesOccupancy } from "./venues.controller";
+import { profileSettings } from "./profiles.controller";
+import { currentLoans, formerReviewMonths, formerSince, reviewDueOn } from "./former";
 
 /** Kalender: höchstens so viele Termine je Abruf; darüber Hinweis „Bitte Team wählen“. */
 export const CALENDAR_LIMIT = 500;
@@ -31,7 +34,7 @@ export class ViewsController {
 
   /** Termine im Zeitraum [from, to) aller sichtbaren Teams (optional ein Team), aufsteigend. */
   @Get("events")
-  async calendar(@Query("from") from: string, @Query("to") to: string, @Query("team") teamId: string | undefined, @Req() req: any) {
+  async calendar(@Query("from") from: string, @Query("to") to: string, @Query("team") teamId: string | undefined, @Query("venue") venueId: string | undefined, @Req() req: any) {
     const a = requireActor(req);
     const start = new Date(from), end = new Date(to);
     if (!from || !to || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) throw new BadRequestException("Zeitraum ungültig");
@@ -45,22 +48,34 @@ export class ViewsController {
       if (!t || t.clubId !== a.clubId) throw new NotFoundException();
       teams = [teamId];
     }
+    // M10: Hallenfilter. Der Stab sieht damit die Belegung aller Teams (ohne Teamfilter), alle anderen nur ihre Teams.
+    if (venueId) {
+      const ok = /^[0-9a-f-]{36}$/i.test(venueId);
+      const [v] = ok ? await this.db.select({ clubId: s.venues.clubId }).from(s.venues).where(eq(s.venues.id, venueId)) : [];
+      if (!v || v.clubId !== a.clubId) throw new NotFoundException();
+      if (!teamId && seesOccupancy(a)) teams = "all";
+    }
     if (teams !== "all" && teams.length === 0) return { events: [], truncated: false };
     const rows = await this.db
-      .select({ event: s.events, teamName: s.teams.name })
+      .select({ event: s.events, teamName: s.teams.name, venueName: s.venues.name })
       .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+      .leftJoin(s.venues, eq(s.venues.id, s.events.venueId))
       .where(and(
         eq(s.teams.clubId, a.clubId),
         teams === "all" ? undefined : inArray(s.teams.id, teams),
+        venueId ? eq(s.events.venueId, venueId) : undefined,
         gt(s.events.endsAt, start), lt(s.events.startsAt, end),
       ))
       .orderBy(asc(s.events.startsAt)).limit(CALENDAR_LIMIT + 1);
     const list = rows.slice(0, CALENDAR_LIMIT);
+    const visible = (tid: string) => v === "all" || v.has(tid);
     return {
       truncated: rows.length > CALENDAR_LIMIT,
       events: list.map((r) => ({
         id: r.event.id, teamId: r.event.teamId, teamName: r.teamName, type: r.event.type, startsAt: r.event.startsAt, endsAt: r.event.endsAt,
-        location: r.event.location, status: r.event.status,
+        location: r.event.location, status: r.event.status, venueId: r.event.venueId, venueName: r.venueName,
+        // Belegung fremder Teams: nur Team, Art und Zeit, ohne Link auf den Termin.
+        visible: visible(r.event.teamId),
         canEdit: can(a, "event:update", { type: "event", clubId: a.clubId, teamId: r.event.teamId }, now),
       })),
     };
@@ -97,18 +112,27 @@ export class ViewsController {
     const avail = ids.length ? await this.db.select({ playerId: s.availabilityNotices.playerId, until: s.availabilityNotices.untilDate }).from(s.availabilityNotices)
       .where(and(inArray(s.availabilityNotices.playerId, ids), isNull(s.availabilityNotices.clearedAt), gte(s.availabilityNotices.untilDate, localDate(now, tz)))) : [];
 
+    const numbers = ids.length ? await this.db.select({ playerId: s.playerNumbers.playerId, number: s.playerNumbers.number }).from(s.playerNumbers)
+      .where(and(eq(s.playerNumbers.teamId, teamId), inArray(s.playerNumbers.playerId, ids))) : [];
+    const loans = await currentLoans(this.db, ids, localDate(now, tz));
     const upIds = upcoming.map((e) => e.id);
     const slots = upIds.length ? (await this.db.execute<{ event_id: string; free: number }>(sql`
       select t.event_id, sum(greatest(t.slots - (select count(*) from ${s.helperSignups} h where h.task_id = t.id), 0))::int as free
       from ${s.helperTasks} t where t.event_id in (${sql.join(upIds.map((i) => sql`${i}`), sql`, `)}) group by t.event_id`)).rows : [];
 
+    // M10 Teil E: Eiszeiten des Teams (nur gültige oder künftige Blöcke).
+    const slotDay = localDate(now, tz);
+    const iceSlots = (await iceSlotsOf(this.db, { teamId })).filter((x) => !x.validTo || x.validTo >= slotDay);
     return {
       team: { id: team.id, name: team.name, ageGroup: team.ageGroup },
+      iceSlots,
       players: players.map((p) => {
         const mine = past.filter((e) => memberAt(ms, p.id, teamId, e.startsAt));
         const yes = mine.filter((e) => status(e.id, p.id) === "yes").length;
         return {
           id: p.id, firstName: p.firstName, lastName: p.lastName,
+          number: numbers.find((n) => n.playerId === p.id)?.number ?? null, position: p.position,
+          loan: loans.find((l) => l.playerId === p.id) ?? null,
           participation: { yes, total: mine.length },
           unavailableUntil: avail.find((x) => x.playerId === p.id)?.until ?? null,
         };
@@ -179,7 +203,10 @@ export class ViewsController {
       unavailableUntil = n?.until ?? null;
     }
 
-    let manage: { birthDate: string; parents: { name: string; email: string }[]; account: "active" | "invited" | null } | null = null;
+    let manage: {
+      birthDate: string; parents: { name: string; email: string }[]; account: "active" | "invited" | null;
+      history: { team: string; season: string; from: Date; to: Date | null }[]; reviewDueOn: string | null;
+    } | null = null;
     if (can(a, "player:manage", { type: "club", clubId: a.clubId }, now)) {
       const parents = await this.db.select({ name: s.users.name, email: s.users.email }).from(s.parentPlayerLinks)
         .innerJoin(s.users, eq(s.users.id, s.parentPlayerLinks.parentUserId))
@@ -190,12 +217,41 @@ export class ViewsController {
         const [acc] = await this.db.select({ id: s.accounts.id }).from(s.accounts).where(and(eq(s.accounts.userId, p.userId), sql`${s.accounts.password} is not null`));
         account = acc ? "active" : "invited";
       }
-      manage = { birthDate: p.birthDate, parents, account };
+      // M10: Historie aller Mitgliedschaften (auch Ehemalige), nur für Verwaltung.
+      const history = await this.db.select({ team: s.teams.name, season: s.seasons.name, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo })
+        .from(s.teamMemberships).innerJoin(s.teams, eq(s.teams.id, s.teamMemberships.teamId)).innerJoin(s.seasons, eq(s.seasons.id, s.teams.seasonId))
+        .where(eq(s.teamMemberships.playerId, id)).orderBy(desc(s.teamMemberships.validFrom));
+      const since = (await formerSince(this.db, [id], now, tz)).get(id);
+      manage = { birthDate: p.birthDate, parents, account, history, reviewDueOn: reviewDueOn(since, await formerReviewMonths(this.db, a.clubId)) };
     }
+
+    // M10: sportliche Angaben für alle, die das Profil sehen; Größe/Gewicht nur bei eingeschaltetem Vereinsschalter.
+    const settings = await profileSettings(this.db, a.clubId);
+    const numbers = teamIds.length ? await this.db.select({ teamId: s.playerNumbers.teamId, number: s.playerNumbers.number }).from(s.playerNumbers)
+      .where(and(eq(s.playerNumbers.playerId, id), inArray(s.playerNumbers.teamId, teamIds))) : [];
+    const canSport = can(a, "profile:sport", res, now);
+    const sport = {
+      position: p.position, shoots: p.shoots,
+      heightCm: settings.bodyMetricsEnabled ? p.heightCm : null, weightKg: settings.bodyMetricsEnabled ? p.weightKg : null,
+      numbers: teams.map((t) => ({ teamId: t.id, teamName: t.name, number: numbers.find((n) => n.teamId === t.id)?.number ?? null })),
+    };
+    // M10: Ehemalig seit (letzte Mitgliedschaft beendet) und Leihen (laufend und künftig) für alle Profil-Berechtigten.
+    const formerSinceDay = (await formerSince(this.db, [id], now, tz)).get(id) ?? null;
+    const loans = await this.db.select({ id: s.playerLoans.id, direction: s.playerLoans.direction, otherClub: s.playerLoans.otherClub, startsOn: s.playerLoans.startsOn, endsOn: s.playerLoans.endsOn, note: s.playerLoans.note })
+      .from(s.playerLoans).where(and(eq(s.playerLoans.playerId, id), sql`${s.playerLoans.endsOn} >= ${localDate(now, tz)}`)).orderBy(asc(s.playerLoans.startsOn));
+    const selfFields = !canSport && can(a, "profile:self", res, now) ? settings.selfEditFields.filter((f) => f !== "body" || settings.bodyMetricsEnabled) : [];
 
     return {
       id: p.id, firstName: p.firstName, lastName: p.lastName, teams, participation, unavailableUntil,
-      next: next.map(shape), last: last.map(shape), manage,
+      next: next.map(shape), last: last.map(shape), manage, sport, formerSince: formerSinceDay, loans,
+      canManage: can(a, "player:manage", { type: "club", clubId: a.clubId }, now),
+      edit: {
+        /** Alle sportlichen Angaben und Rückennummern (Trainerstab, Admin, Kader). */
+        sport: canSport,
+        /** Felder, die Spieler bzw. Eltern selbst pflegen dürfen (leer, wenn `sport` gilt). */
+        selfFields,
+        bodyMetrics: settings.bodyMetricsEnabled,
+      },
       canEditAvailability: can(a, "availability:create", res, now),
     };
   }

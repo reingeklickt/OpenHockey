@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import {
   ageLimitDate, ageOn, can, localDate, localToUtc, memberAddSchema, PLAYER_ACCOUNT_MIN_AGE, memberEndSchema, playerSchema, playerUpdateSchema, seasonSchema, seasonUpdateSchema,
-  staffAssignSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext,
+  staffAssignSchema, staffTitleSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext, type License,
 } from "@openhockey/shared";
 import {
   enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, writeWithAudit, type Db, type Tx,
@@ -20,6 +20,7 @@ import { csvHash, IMPORT_MAX_BYTES, parsePlayerCsv } from "./csv-import";
 import { invitePerson } from "./admin.controller";
 import { personInClub, removeFromClub } from "./club-leave";
 import { AGE_NOTICE_DAYS } from "./reminders";
+import { currentLoans, formerReviewMonths, formerSince, reviewDueOn } from "./former";
 import { z } from "zod";
 
 const importSchema = z.object({ seasonId: z.string().uuid(), csv: z.string().max(IMPORT_MAX_BYTES + 1024), hash: z.string().regex(/^[0-9a-f]{64}$/).optional() });
@@ -122,12 +123,16 @@ export class ClubDataController {
       .where(and(inArray(s.teamMemberships.teamId, ids), lte(s.teamMemberships.validFrom, now),
         or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now)), isNull(s.players.anonymizedAt)))
       .groupBy(s.teamMemberships.teamId);
-    const staff = await this.db.select({ teamId: s.staffAssignments.teamId, userId: s.users.id, name: s.users.name, role: s.staffAssignments.role })
-      .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId)).where(inArray(s.staffAssignments.teamId, ids));
+    const staff = await this.db.select({ teamId: s.staffAssignments.teamId, userId: s.users.id, name: s.users.name, role: s.staffAssignments.role, title: s.staffAssignments.title, licenses: s.personProfiles.licenses })
+      .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId))
+      .leftJoin(s.personProfiles, and(eq(s.personProfiles.userId, s.staffAssignments.userId), eq(s.personProfiles.clubId, a.clubId)))
+      .where(inArray(s.staffAssignments.teamId, ids));
+    // M10: Lizenzen sehen nur Admins (team:manage), Kaderverantwortliche nicht.
+    const seeLicenses = can(a, "team:manage", { type: "club", clubId: a.clubId }, now);
     return teams.map((t) => ({
       ...t, archived: !!t.archivedAt && t.archivedAt <= now,
       playerCount: sizes.find((x) => x.teamId === t.id)?.n ?? 0,
-      staff: staff.filter((x) => x.teamId === t.id).map(({ userId, name, role }) => ({ userId, name, role })),
+      staff: staff.filter((x) => x.teamId === t.id).map(({ userId, name, role, title, licenses }) => ({ userId, name, role, title, ...(seeLicenses && { licenses: (licenses ?? []) as License[] }) })),
     }));
   }
 
@@ -167,6 +172,19 @@ export class ClubDataController {
     return { ok: true };
   }
 
+  /** M10: Funktion im Team (Freitext) setzen oder entfernen. */
+  @Patch("teams/:id/staff/:userId")
+  async staffTitle(@Param("id", uuidPipe()) id: string, @Param("userId", uuidPipe()) userId: string, @Body() body: unknown, @Req() req: any) {
+    const a = this.need(req, "team:manage");
+    await this.team(id, a.clubId);
+    const { title } = parse(staffTitleSchema, body);
+    return writeWithAudit(this.db, a, "team:manage", { op: "staff:title", teamId: id, userId, title }, async (tx) => {
+      const rows = await tx.update(s.staffAssignments).set({ title }).where(and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, userId))).returning();
+      if (rows.length === 0) throw new NotFoundException();
+      return { ok: true, title };
+    });
+  }
+
   @Delete("teams/:id/staff")
   async removeStaff(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = this.need(req, "team:manage");
@@ -191,7 +209,7 @@ export class ClubDataController {
     const now = new Date();
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, hasLogin: sql<boolean>`${s.players.userId} is not null` })
       .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).orderBy(asc(s.players.lastName), asc(s.players.firstName));
-    if (players.length === 0) return { players: [], consentRequired: false };
+    if (players.length === 0) return { players: [], consentRequired: false, formerReviewMonths: await formerReviewMonths(this.db, a.clubId) };
     const ids = players.map((p) => p.id);
     const ms = await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo })
       .from(s.teamMemberships).where(and(inArray(s.teamMemberships.playerId, ids), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
@@ -223,10 +241,18 @@ export class ClubDataController {
       ? new Set((await this.db.select({ playerId: s.consents.playerId }).from(s.consents)
         .where(and(inArray(s.consents.playerId, ids), eq(s.consents.purpose, "teamorga"), isNull(s.consents.revokedAt), eq(s.consents.textVersion, settings!.consentVersion)))).map((r) => r.playerId))
       : new Set<string>();
+    // M10: Ehemalige (ohne laufendes oder künftiges Team), Hinweis „zur Löschung fällig“ und laufende Leihe.
+    const former = await formerSince(this.db, ids, now, tz);
+    const months = await formerReviewMonths(this.db, a.clubId);
+    const loans = await currentLoans(this.db, ids, today);
     return {
       consentRequired,
+      formerReviewMonths: months,
       players: players.map((p) => ({
         ...p,
+        formerSince: former.get(p.id) ?? null,
+        reviewDueOn: reviewDueOn(former.get(p.id), months),
+        loan: loans.find((l) => l.playerId === p.id) ?? null,
         // aktuelle und künftige Mitgliedschaften (z. B. nach dem Saisonwechsel)
         memberships: ms.filter((m) => m.playerId === p.id).map(({ teamId, validFrom, validTo }) => ({ teamId, validFrom, validTo, current: validFrom <= now })),
         parentCount: parents.find((x) => x.playerId === p.id)?.n ?? 0,

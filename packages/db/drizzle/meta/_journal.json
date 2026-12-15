@@ -85,6 +85,41 @@
       "when": 1797255899280,
       "tag": "0011_m9_vereinsfarbe",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797318466374,
+      "tag": "0012_m10_spielerprofil",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797318690362,
+      "tag": "0013_m10_kontakte",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797318934712,
+      "tag": "0014_m10_ehemalige_leihe",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797319174946,
+      "tag": "0015_m10_hallen",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797325235414,
+      "tag": "0016_m10_eiszeiten",
+      "breakpoints": true
     }
   ]
 }

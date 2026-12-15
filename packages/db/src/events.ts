@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { ageOn } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
@@ -9,7 +9,7 @@ type Q = Db | Tx;
 /** Spieler, die zum Zeitpunkt `at` im Team sind (Spielerzeile ohne anonymisierte). */
 export async function teamPlayersAt(q: Q, teamId: string, at: Date) {
   return q
-    .select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, userId: s.players.userId })
+    .select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, userId: s.players.userId, position: s.players.position })
     .from(s.teamMemberships)
     .innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
     .where(and(
@@ -241,4 +241,34 @@ export async function enqueueUserNotices(
   });
   if (rows.length > 0) await q.insert(s.notifications).values(rows);
   return rows.length;
+}
+
+/** M10: ein geplanter Termin derselben Halle, der sich mit einem neuen Zeitraum überschneidet. */
+export interface VenueConflict { eventId: string; teamId: string; teamName: string; type: string; startsAt: Date; endsAt: Date }
+
+/**
+ * M10: Überschneidungen in einer Halle. Prüft alle Zeiträume (z. B. eine Serie mit bis zu 52 Terminen) in einer Abfrage
+ * gegen geplante Termine derselben Halle im Verein; abgesagte Termine zählen nicht. `excludeEventId`: der Termin selbst beim Ändern.
+ * Bewusst nur eine Warnung (Teams teilen sich oft eine Eisfläche), darum kein Ausschlusszwang in der Datenbank.
+ */
+export async function venueConflicts(
+  q: Q, clubId: string, venueId: string, ranges: { startsAt: Date; endsAt: Date }[], excludeEventId?: string,
+): Promise<VenueConflict[]> {
+  if (ranges.length === 0) return [];
+  // Als Array-Literal übergeben: ein JS-Array würde drizzle in einzelne Parameter auffächern. ISO-Zeiten enthalten weder Komma noch Anführungszeichen.
+  const starts = `{${ranges.map((r) => r.startsAt.toISOString()).join(",")}}`;
+  const ends = `{${ranges.map((r) => r.endsAt.toISOString()).join(",")}}`;
+  const rows = await q
+    .selectDistinct({ eventId: s.events.id, teamId: s.events.teamId, teamName: s.teams.name, type: s.events.type, startsAt: s.events.startsAt, endsAt: s.events.endsAt })
+    .from(s.events)
+    .innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+    .where(and(
+      eq(s.events.venueId, venueId),
+      eq(s.teams.clubId, clubId),
+      eq(s.events.status, "planned"),
+      excludeEventId ? ne(s.events.id, excludeEventId) : undefined,
+      sql`exists (select 1 from unnest(${starts}::timestamptz[], ${ends}::timestamptz[]) as r(s, e)
+                  where tstzrange(${s.events.startsAt}, ${s.events.endsAt}, '[)') && tstzrange(r.s, r.e, '[)'))`,
+    ));
+  return rows.sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
 }

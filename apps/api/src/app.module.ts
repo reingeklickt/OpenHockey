@@ -18,6 +18,8 @@ import { PushController } from "./push.controller";
 import { ClubDataController } from "./clubdata.controller";
 import { RolloverController } from "./rollover.controller";
 import { PrivacyController } from "./privacy.controller";
+import { ProfilesController } from "./profiles.controller";
+import { VenuesController } from "./venues.controller";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
@@ -52,7 +54,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

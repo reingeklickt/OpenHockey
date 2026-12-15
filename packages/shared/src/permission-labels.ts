@@ -33,6 +33,10 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "consent:answer": "Einwilligungen geben oder widerrufen",
   "calendar:subscribe": "Eigenes Kalender-Abo",
   "parent_access:decide": "Über den Elternzugriff entscheiden",
+  "profile:sport": "Position, Rückennummer und Körpermaße pflegen",
+  "profile:self": "Freigegebene Angaben selbst pflegen",
+  "contacts:view": "Kontaktliste des Teams sehen",
+  "venue:manage": "Hallen und Eisflächen pflegen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */
@@ -53,12 +57,12 @@ export function permissionOverview(parentProxyAgeLimit: number) {
       {
         id: "parent",
         label: "Eltern",
-        description: `Sehen Termine, Dienste und Fahrten der Teams ihrer Kinder, sagen für ihre Kinder zu und melden Ausfälle, soweit der Verein es bei der Einladung erlaubt. Ab ${parentProxyAgeLimit} Jahren nur noch, wenn das Kind zustimmt.`,
+        description: `Sehen Termine, Dienste und Fahrten der Teams ihrer Kinder, sagen für ihre Kinder zu, melden Ausfälle und pflegen die vom Verein freigegebenen Angaben, soweit der Verein es bei der Einladung erlaubt. Ab ${parentProxyAgeLimit} Jahren nur noch, wenn das Kind zustimmt.`,
       },
       {
         id: "player",
         label: "Spieler mit eigenem Konto",
-        description: "Sehen die Termine ihres Teams, sagen selbst zu, melden Ausfälle und entscheiden ab der Altersgrenze, ob die Eltern weiter sehen und antworten dürfen.",
+        description: "Sehen die Termine und die Kontaktliste ihres Teams, sagen selbst zu, melden Ausfälle, pflegen freigegebene Angaben und entscheiden ab der Altersgrenze, ob die Eltern weiter sehen und antworten dürfen.",
       },
       {
         id: "everyone",

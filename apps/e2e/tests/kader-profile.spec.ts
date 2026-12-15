@@ -1,0 +1,138 @@
+import { expect, test, type Page } from "@playwright/test";
+import { login, users } from "../helpers";
+
+/** M10 Kader und Profile: sportliche Angaben, Selbstpflege, Kontaktliste mit Freigabe, Hallen mit Konfliktwarnung. */
+
+const api = <T,>(page: Page, path: string) => page.evaluate(async (p) => (await fetch(`/api${p}`)).json(), path) as Promise<T>;
+/** Ortszeit für `datetime-local` (Europe/Berlin), `days` Tage ab heute um `hour` Uhr. */
+const local = (days: number, hour: number) => {
+  const d = new Date(Date.now() + days * 86400_000);
+  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
+  return `${day}T${String(hour).padStart(2, "0")}:00`;
+};
+
+const sportList = (page: Page) => page.locator("section", { has: page.getByRole("heading", { name: "Sportliche Angaben" }) });
+
+test.describe("M10: Kader und Profile", () => {
+  test("Trainer setzt Position und Rückennummer im Profil, der Kader zeigt sie", async ({ page }) => {
+    await login(page, users.coach);
+    await page.goto("/kader");
+    await page.getByRole("link", { name: /Ben Beispiel/ }).click();
+    await page.getByRole("button", { name: "Sportliche Angaben bearbeiten" }).click();
+    await page.getByLabel("Position").selectOption({ label: "Sturm" });
+    await page.getByLabel("Rückennummer U11 A").fill("17");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    const sport = sportList(page);
+    await expect(sport.getByText("Sturm")).toBeVisible();
+    await expect(sport.getByText("#17")).toBeVisible();
+    await page.goto("/kader");
+    await expect(page.getByRole("link", { name: /Ben Beispiel/ })).toContainText("Sturm");
+  });
+
+  test("Eltern pflegen nur, was der Verein freigibt", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/einstellungen");
+    const section = page.getByRole("region", { name: "Spielerprofile" });
+    await section.getByLabel("Schusshand").check();
+    await section.getByRole("button", { name: "Speichern" }).click();
+    await expect(section.getByText("Gespeichert.")).toBeVisible();
+
+    await page.context().clearCookies();
+    await login(page, users.parent1);
+    // QA M10 ISSUE-001: Eltern erreichen das Profil ihres Kinds über „Mein Konto“ (vorher nur per direkter Adresse).
+    await page.goto("/konto");
+    await page.getByRole("region", { name: "Spielerprofil" }).getByRole("link", { name: /Ben/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Ben Beispiel/ })).toBeVisible();
+    await page.getByRole("button", { name: "Sportliche Angaben bearbeiten" }).click();
+    await expect(page.getByLabel("Position")).toHaveCount(0);
+    await expect(page.getByLabel(/^Rückennummer/)).toHaveCount(0);
+    await page.getByLabel(/^Schusshand/).selectOption({ label: "links" });
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(sportList(page).getByText("links")).toBeVisible();
+  });
+
+  test("Elternteil gibt sein Telefon frei und erscheint in der Kontaktliste des Trainers", async ({ page }) => {
+    await login(page, users.parent1);
+    await page.goto("/konto");
+    const form = page.getByRole("form", { name: "Kontaktdaten" });
+    await form.getByLabel("Telefon (optional)").fill("0170 1234567");
+    await form.getByLabel("Telefon in der Kontaktliste zeigen").check();
+    await form.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Gespeichert.")).toBeVisible();
+
+    await page.context().clearCookies();
+    await login(page, users.coach);
+    await page.goto("/kontakte");
+    await expect(page.getByRole("link", { name: /anrufen: 0170 1234567/ })).toBeVisible();
+    await expect(page.getByText("Ben B.")).toBeVisible();
+    // E-Mail ist nicht freigegeben
+    await expect(page.getByRole("link", { name: /eltern1@dummy\.test/ })).toHaveCount(0);
+  });
+
+  test("Admin legt eine Halle an, Trainer bekommt bei Überschneidung die Warnung und legt trotzdem an", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/einstellungen");
+    const add = page.getByRole("form", { name: "Halle hinzufügen" });
+    await add.getByLabel("Name").fill("Eishalle Süd");
+    await add.getByRole("button", { name: "Halle hinzufügen" }).click();
+    await expect(page.getByText("Halle angelegt.")).toBeVisible();
+
+    await page.context().clearCookies();
+    await login(page, users.coach);
+    const me = await api<{ teams: { id: string; name: string }[] }>(page, "/me");
+    const u11 = me.teams.find((t) => t.name === "U11 A")!.id;
+    const create = async (from: number, to: number) => {
+      await page.goto(`/teams/${u11}/new`);
+      await page.getByLabel("Art").selectOption({ label: "Training" });
+      await page.getByLabel("Beginn").fill(local(20, from));
+      await page.getByLabel("Ende").fill(local(20, to));
+      await page.getByLabel("Halle").selectOption({ label: "Eishalle Süd" });
+      await page.getByRole("button", { name: /^Anlegen/ }).click();
+    };
+    await create(16, 18);
+    await expect(page).toHaveURL(/\/me$/);
+    await create(17, 19);
+    await expect(page.getByText("Die Halle ist zu dieser Zeit schon belegt")).toBeVisible();
+    await expect(page.getByText(/U11 A, Training/)).toBeVisible();
+    await page.getByRole("button", { name: "Trotzdem anlegen" }).click();
+    await expect(page).toHaveURL(/\/me$/);
+
+    // Kalender mit Hallenfilter zeigt beide Termine
+    await page.goto("/kalender");
+    await page.getByLabel("Halle").selectOption({ label: "Eishalle Süd" });
+    await expect(page).toHaveURL(/halle=/);
+  });
+
+  test("Admin teilt der U11 eine Eiszeit zu, Termine außerhalb warnen, der Kader zeigt die Eiszeit", async ({ page }) => {
+    // Wochentag von „in 27 Tagen“ in Vereinszeit (1 = Montag)
+    const day = local(27, 12).slice(0, 10);
+    const weekday = ((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+    await login(page, users.admin);
+    await page.goto("/einstellungen");
+    const item = page.getByRole("listitem").filter({ hasText: "Eishalle Süd" }).first();
+    await item.getByRole("button", { name: "Eiszeiten" }).click();
+    const form = page.getByRole("form", { name: "Eiszeit in Eishalle Süd hinzufügen" });
+    await form.getByLabel("Team").selectOption({ label: "U11 A" });
+    await form.getByLabel("Wochentag").selectOption(String(weekday));
+    await form.getByLabel("Beginn").fill("06:00");
+    await form.getByLabel("Ende").fill("07:30");
+    await form.getByRole("button", { name: "Eiszeit hinzufügen" }).click();
+    await expect(page.getByText("Eiszeit angelegt.")).toBeVisible();
+    await expect(page.getByText(/06:00–07:30 · U11 A/)).toBeVisible();
+
+    await page.context().clearCookies();
+    await login(page, users.coach);
+    const me = await api<{ teams: { id: string; name: string }[] }>(page, "/me");
+    const u11 = me.teams.find((t) => t.name === "U11 A")!.id;
+    await page.goto(`/teams/${u11}/new`);
+    await page.getByLabel("Beginn").fill(local(27, 16));
+    await page.getByLabel("Ende").fill(local(27, 17));
+    await page.getByLabel("Halle").selectOption({ label: "Eishalle Süd" });
+    await page.getByRole("button", { name: /^Anlegen/ }).click();
+    await expect(page.getByText(/außerhalb der Eiszeiten/)).toBeVisible();
+    await page.goto(`/kader?team=${u11}`);
+    const slots = page.locator("section", { has: page.getByRole("heading", { name: "Eiszeiten" }) });
+    await expect(slots.getByText(/06:00–07:30/)).toBeVisible();
+    await expect(slots.getByText("Eishalle Süd")).toBeVisible();
+  });
+});

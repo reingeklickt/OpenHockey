@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, date, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  boolean, date, integer, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -13,6 +13,14 @@ export const eventStatusEnum = pgEnum("event_status", ["planned", "cancelled"]);
 export const rsvpStatusEnum = pgEnum("rsvp_status", ["yes", "no", "maybe"]);
 export const notificationStatusEnum = pgEnum("notification_status", ["pending", "sent", "failed"]);
 export const transferStatusEnum = pgEnum("transfer_status", ["requested", "approved", "rejected"]);
+/** M10: Position im Eishockey. Bewusst grob (Nachwuchs); feinere Positionen später per Migration. */
+export const playerPositionEnum = pgEnum("player_position", ["goalie", "defense", "forward"]);
+/** M10: Schusshand (bei Torhütern die Fanghand). */
+export const shootsEnum = pgEnum("shoots", ["left", "right"]);
+/** M10: Leihe. `in`: Spieler eines anderen Vereins spielt bei uns; `out`: unser Spieler spielt bei einem anderen Verein. */
+export const loanDirectionEnum = pgEnum("loan_direction", ["in", "out"]);
+/** M10: Art der Halle bzw. Fläche. */
+export const venueKindEnum = pgEnum("venue_kind", ["ice", "hall", "other"]);
 
 /** Tabellen users/sessions/accounts/verifications folgen dem Schema von Better Auth. */
 export const users = pgTable(
@@ -95,6 +103,12 @@ export const clubSettings = pgTable("club_settings", {
   calendarFeedsEnabled: boolean("calendar_feeds_enabled").notNull().default(false),
   /** Vereinsfarbe (M9), `#RRGGBB`. NULL = Standardfarbe aus DESIGN.md. Nur geprüfte Hexwerte (clubAppearanceSchema). */
   color: text("color"),
+  /** M10: Größe und Gewicht erfassen. Standard aus (bei Kindern heikel); Ausschalten löscht vorhandene Werte. */
+  bodyMetricsEnabled: boolean("body_metrics_enabled").notNull().default(false),
+  /** M10: Felder, die Spieler (bzw. Eltern mit Stellvertretung) selbst pflegen dürfen. Teilmenge von SELF_EDIT_FIELDS. */
+  selfEditFields: text("self_edit_fields").array().notNull().default(sql`'{}'::text[]`),
+  /** M10: Ehemalige gelten nach so vielen Monaten ohne Team als „zur Löschung fällig“ (nur Hinweis, nichts automatisch). NULL = aus. */
+  formerReviewMonths: integer("former_review_months"),
 });
 
 export const clubRoles = pgTable(
@@ -144,8 +158,41 @@ export const players = pgTable(
     /** Eigenes Spielerkonto (M7, ab 14). Ein Konto ist je Verein höchstens ein Spieler. */
     userId: uuid("user_id").references(() => users.id),
     anonymizedAt: ts("anonymized_at"),
+    /** M10: sportliche Angaben. Alle optional; Anonymisieren leert sie. Grenzen per CHECK in Migration 0012. */
+    position: playerPositionEnum("position"),
+    shoots: shootsEnum("shoots"),
+    heightCm: integer("height_cm"),
+    weightKg: integer("weight_kg"),
   },
   (t) => [uniqueIndex("players_club_user_uq").on(t.clubId, t.userId).where(sql`${t.userId} is not null`)],
+);
+
+/** M10: Rückennummer je Team (Mitgliedschaften wechseln, die Nummer im Team bleibt). Eindeutig im Team. */
+export const playerNumbers = pgTable(
+  "player_numbers",
+  {
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+  },
+  (t) => [uniqueIndex("player_numbers_pk").on(t.teamId, t.playerId), uniqueIndex("player_numbers_team_number_uq").on(t.teamId, t.number)],
+);
+
+/** M10: Leihspieler mit Zeitraum und anderem Verein. Keine Überschneidung je Spieler (Ausschlusszwang in Migration 0014). */
+export const playerLoans = pgTable(
+  "player_loans",
+  {
+    id: id(),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    direction: loanDirectionEnum("direction").notNull(),
+    otherClub: text("other_club").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on").notNull(),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("player_loans_player_idx").on(t.playerId)],
 );
 
 /** M7: Vorlauf-Mail an die Eltern vor dem Stichtag der Altersgrenze, genau einmal je Spieler und Stichtag. */
@@ -179,6 +226,8 @@ export const staffAssignments = pgTable(
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     role: staffRoleEnum("role").notNull(),
+    /** M10: Funktion im Team als Freitext, z. B. „Torwarttrainer“. Sichtbar für das Team. */
+    title: text("title"),
   },
   (t) => [uniqueIndex("staff_uq").on(t.userId, t.teamId, t.role)],
 );
@@ -231,6 +280,46 @@ export const transferRequests = pgTable("transfer_requests", {
   effectiveAt: ts("effective_at"),
 });
 
+/**
+ * M10: Hallen und Eisflächen des Vereins als Ressource. Archivierte Hallen bleiben an alten Terminen stehen,
+ * neue Termine können sie nicht wählen. Keine Personendaten.
+ */
+export const venues = pgTable(
+  "venues",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: venueKindEnum("kind").notNull().default("ice"),
+    address: text("address"),
+    archivedAt: ts("archived_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("venues_club_name_uq").on(t.clubId, sql`lower(${t.name})`)],
+);
+
+/**
+ * M10 Teil E: Eiszeit-Kontingente. Fester wöchentlicher Block in einer Halle (Wochentag, Uhrzeit in Vereinszeit, gültig von/bis),
+ * einem Team zugeteilt. Termine des Teams außerhalb seiner Blöcke in dieser Halle bekommen eine Warnung (keine Sperre).
+ */
+export const iceSlots = pgTable(
+  "ice_slots",
+  {
+    id: id(),
+    venueId: uuid("venue_id").notNull().references(() => venues.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    /** ISO-Wochentag: 1 = Montag … 7 = Sonntag. */
+    weekday: integer("weekday").notNull(),
+    startsAt: time("starts_at").notNull(),
+    endsAt: time("ends_at").notNull(),
+    validFrom: date("valid_from").notNull(),
+    validTo: date("valid_to"),
+    note: text("note"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("ice_slots_venue_idx").on(t.venueId, t.weekday), index("ice_slots_team_idx").on(t.teamId)],
+);
+
 export const events = pgTable(
   "events",
   {
@@ -240,6 +329,8 @@ export const events = pgTable(
     startsAt: ts("starts_at").notNull(),
     endsAt: ts("ends_at").notNull(),
     location: text("location").notNull(),
+    /** M10: optionale Halle; `location` bleibt Freitext (Standard: Hallenname) für Mails, Push und Kalender-Abo. */
+    venueId: uuid("venue_id").references(() => venues.id),
     status: eventStatusEnum("status").notNull().default("planned"),
     note: text("note"),
     /** Gemeinsame Kennung aller Termine einer Serie (beim Anlegen aufgelöst, kein RRULE). */
@@ -252,6 +343,7 @@ export const events = pgTable(
   (t) => [
     index("events_team_start_idx").on(t.teamId, t.startsAt),
     index("events_start_status_idx").on(t.startsAt).where(sql`${t.status} = 'planned'`),
+    index("events_venue_start_idx").on(t.venueId, t.startsAt).where(sql`${t.venueId} IS NOT NULL`),
   ],
 );
 
@@ -361,6 +453,25 @@ export const clubInvitations = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("club_invitations_token_uq").on(t.tokenHash), index("club_invitations_club_idx").on(t.clubId)],
+);
+
+/**
+ * M10: Kontaktdaten und Profil einer Person je Verein (Mandantentrennung: pro Verein eigene Freigabe, Austritt löscht die Zeile).
+ * Telefon in E.164. Sichtbar im Team nur, was freigegeben ist (Standard: nichts). Lizenzen sehen nur die Person und Admins.
+ */
+export const personProfiles = pgTable(
+  "person_profiles",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    phone: text("phone"),
+    sharePhone: boolean("share_phone").notNull().default(false),
+    shareEmail: boolean("share_email").notNull().default(false),
+    /** Liste { name, validUntil? }; wird immer als Ganzes gelesen und geschrieben (licensesSchema). */
+    licenses: jsonb("licenses").notNull().default(sql`'[]'::jsonb`),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("person_profiles_pk").on(t.userId, t.clubId)],
 );
 
 export const auditLog = pgTable("audit_log", {

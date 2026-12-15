@@ -10,6 +10,8 @@
 @media (min-width: 1100px) { .columns { grid-template-columns: 1fr 1fr; align-items: start; } }
 
 .when { font-variant-numeric: tabular-nums; }
+/* M10: Rückennummer vor dem Namen im Kader, feste Breite, damit die Namen untereinander stehen. */
+.number { flex: none; width: 36px; text-align: center; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-muted); }
 .counts { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
 .cancelled { text-decoration: line-through; text-decoration-color: var(--c-error); }
 
@@ -56,3 +58,8 @@
 
 /* Spielerprofil */
 .back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; margin: 0 0 var(--space-sm); color: var(--c-link); font-weight: 600; text-decoration: none; }
+
+/* M10: Kontaktliste – Telefon und E-Mail als große Tippflächen unter dem Namen. */
+.reach { display: flex; flex-wrap: wrap; gap: 0 var(--space-md); }
+.reach a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--c-link); text-decoration: none; overflow-wrap: anywhere; }
+.reachLine { display: block; }

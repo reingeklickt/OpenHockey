@@ -1,13 +1,17 @@
-import { localToUtc } from "@openhockey/shared";
+import { localToUtc, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
 import type { Me } from "./api";
 
 /** Antworten der Lese-Endpunkte aus M9 Teil D (apps/api/src/views.controller.ts). */
 export interface CalEvent {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; canEdit: boolean;
+  /** M10: Halle; `visible: false` = Belegung eines fremden Teams (nur bei Hallenfilter für den Stab), ohne Link. */
+  venueId: string | null; venueName: string | null; visible: boolean;
 }
 export interface Overview {
   team: { id: string; name: string; ageGroup: string | null };
-  players: { id: string; firstName: string; lastName: string; participation: { yes: number; total: number }; unavailableUntil: string | null }[];
+  /** M10 Teil E: Eiszeiten des Teams (gültige und künftige Blöcke). */
+  iceSlots: { id: string; venueName: string; weekday: number; startsAt: string; endsAt: string; validFrom: string; validTo: string | null; note: string | null }[];
+  players: { id: string; firstName: string; lastName: string; number: number | null; position: PlayerPosition | null; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null; participation: { yes: number; total: number }; unavailableUntil: string | null }[];
   upcoming: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string; counts: { yes: number; maybe: number; no: number; open: number }; freeHelperSlots: number }[];
 }
 export interface ProfileEvent { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; answer: string }
@@ -15,7 +19,17 @@ export interface Profile {
   id: string; firstName: string; lastName: string; teams: { id: string; name: string }[];
   participation: { yes: number; total: number } | null; unavailableUntil: string | null;
   next: ProfileEvent[]; last: ProfileEvent[];
-  manage: { birthDate: string | null; parents: { name: string; email: string }[]; account: "active" | "invited" | null } | null;
+  manage: {
+    birthDate: string | null; parents: { name: string; email: string }[]; account: "active" | "invited" | null;
+    history: { team: string; season: string; from: string; to: string | null }[]; reviewDueOn: string | null;
+  } | null;
+  /** M10 Teil C: ehemalig seit (YYYY-MM-DD) und Leihen (laufend und künftig). */
+  formerSince: string | null;
+  loans: { id: string; direction: "in" | "out"; otherClub: string; startsOn: string; endsOn: string; note: string | null }[];
+  canManage: boolean;
+  /** M10: sportliche Angaben; Größe/Gewicht nur bei eingeschaltetem Vereinsschalter (sonst null). */
+  sport: { position: PlayerPosition | null; shoots: Shoots | null; heightCm: number | null; weightKg: number | null; numbers: { teamId: string; teamName: string; number: number | null }[] };
+  edit: { sport: boolean; selfFields: SelfEditField[]; bodyMetrics: boolean };
   canEditAvailability: boolean;
 }
 
