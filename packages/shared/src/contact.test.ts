@@ -9,6 +9,8 @@ describe("M10 Telefonnummern", () => {
     expect(normalizePhone("abc")).toBeNull();
     expect(formatPhone("+491712345678")).toBe("0171 2345678");
     expect(formatPhone("+436641234567")).toMatch(/^\+43 /);
+    // Design-Review M10: Nummern, deren Muster die kleinen Metadaten nicht kennen, behalten die führende 0.
+    expect(formatPhone("+491529876543")).toMatch(/^0/);
   });
   it("Freigabe ohne Nummer geht nicht, leere Nummer ist null", () => {
     expect(contactSchema.safeParse({ phone: "", sharePhone: true, shareEmail: false }).success).toBe(false);

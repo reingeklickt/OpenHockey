@@ -227,7 +227,10 @@ export function normalizePhone(raw: string): string | null {
 export function formatPhone(e164: string): string {
   const p = parsePhoneNumberFromString(e164);
   if (!p) return e164;
-  return p.country === "DE" ? p.formatNational() : p.formatInternational();
+  if (p.country !== "DE") return p.formatInternational();
+  // Design-Review M10: Die kleinen Metadaten kennen nicht jedes deutsche Rufnummernmuster; dann fehlt die führende 0.
+  const n = p.formatNational();
+  return n.startsWith("0") ? n : `0${n}`;
 }
 
 /** Eigene Kontaktdaten je Verein. Freigabe je Angabe, Standard: nichts freigegeben. */

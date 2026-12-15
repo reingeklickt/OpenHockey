@@ -31,6 +31,9 @@
 .rowLink { color: inherit; text-decoration: none; }
 .rowLink:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
 .chevron { color: var(--c-muted); flex: none; }
+/* Design-Review M10: Chevron sitzt immer rechts in der Mitte, auch wenn Wert oder Pille umbrechen (vorher allein in einer neuen Zeile). */
+.rowLink { padding-right: calc(var(--space-lg) + 22px); }
+.rowLink > .chevron { position: absolute; right: var(--space-md); top: 50%; transform: translateY(-50%); }
 
 .segmented { display: inline-flex; gap: 2px; padding: 2px; background: var(--c-fill); border-radius: var(--radius-md); max-width: 100%; overflow-x: auto; }
 .segment {
