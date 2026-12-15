@@ -151,7 +151,7 @@ function Members({ g, run }: { g: Group; run: Run }) {
           <span className={v.itemTitle}>{m.name}</span>
           <span className={v.sub}>{[fnName(m.functionId), future ? `ab ${fmt(m.validFrom)}` : `seit ${fmt(m.validFrom)}`, m.validTo ? `bis ${fmt(m.validTo)}` : null].filter(Boolean).join(" · ")}</span>
         </span>
-        {(m.active || future) && !m.validTo && (
+        {m.active && !m.validTo && (
           <Button variant="secondary" onPress={async () => {
             if (await confirm({ title: `Amtszeit von ${m.name} beenden?`, message: "Die Person verliert die Rechte der Gruppe ab sofort. Der Eintrag bleibt als frühere Amtszeit stehen.", confirm: "Beenden" })) {
               await run(() => api(`/groups/${g.id}/members/${m.id}/end`, { method: "POST", body: {} }));

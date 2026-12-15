@@ -204,6 +204,10 @@ export class GroupsController {
     const input = parse(groupMemberEndSchema, body ?? {});
     await this.group(this.db, a, id);
     const validTo = input.validTo ? day(input.validTo) : new Date();
+    const [cur] = await this.db.select({ validFrom: s.groupMembers.validFrom }).from(s.groupMembers).where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id)));
+    if (!cur) throw new NotFoundException();
+    // Noch nicht begonnen: es gibt keine Amtszeit zu beenden (Ende vor Beginn). Dafür ist „Löschen“ da.
+    if (cur.validFrom >= validTo) throw new ConflictException("Diese Amtszeit hat noch nicht begonnen. Den Eintrag bitte löschen statt beenden.");
     return writeWithAudit(this.db, a, "group:manage", { op: "member:end", groupId: id, memberId: mid }, async (tx) => {
       const [m] = await tx.update(s.groupMembers).set({ validTo })
         .where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, validTo))))
