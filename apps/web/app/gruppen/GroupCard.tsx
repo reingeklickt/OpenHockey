@@ -38,7 +38,7 @@ export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
         <div className={s.headMain}>
           <h3 className={s.name}>{g.name}</h3>
           <span className={v.sub}>
-            {[`${active.length} ${active.length === 1 ? "Mitglied" : "Mitglieder"}`, g.functions.length ? `${g.functions.length} Funktionen` : null,
+            {[`${active.length} ${active.length === 1 ? "Mitglied" : "Mitglieder"}`, g.functions.length ? `${g.functions.length} ${g.functions.length === 1 ? "Funktion" : "Funktionen"}` : null,
               rights ? `${rights} ${rights === 1 ? "Recht" : "Rechte"}` : "keine Rechte", `sichtbar: ${VISIBILITY_DE[g.visibility]}`].filter(Boolean).join(" · ")}
           </span>
         </div>
