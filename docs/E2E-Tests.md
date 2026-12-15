@@ -24,6 +24,12 @@ Abgedeckt:
 
 - **Betrieb (M8)** (`betrieb.spec.ts`): Fußzeile mit Impressum und Datenschutz auf Anmeldung, „Passwort vergessen“ und Einladung (ohne Anmeldung) und angemeldet; die Startseite zeigt die laufende Version aus der Datei `VERSION` (mit Commit, wenn bekannt). Dass ein gesetztes Passwort ältere Links ungültig macht und `club:create --resend` bei unbekannter E-Mail abbricht, prüfen die API-Tests (`m8.test.ts`).
 
+- **Rahmen und Vereinsfarbe (M9)** (`rahmen.spec.ts`): Seitenleiste zeigt je Rolle nur erlaubte Bereiche (spätere Module als „bald“), am Handy Menü mit Abmelden und für Eltern die Tabs Termine, Kalender und Mein Konto; Admin ändert die Vereinsfarbe, sie wirkt sofort, lässt sich rückgängig machen, ungültige Werte gehen nicht.
+
+- **Neue Ansichten (M9 Teil D)** (`ansichten.spec.ts`): Trainer sehen Start mit Kennzahlen und Teams, der Kader führt zum Profil ohne Familiendaten; Admins sehen im Profil Geburtsdatum, Eltern und Konto; Eltern haben weder Start noch Kader, der Kalender zeigt die Termine der eigenen Kinder als Liste und Monat; ungültige Teams und Zeiträume werden abgelehnt.
+
+- **QA-Funde M9 und Verwaltung** (`qa-m9.spec.ts`, `qa-m9d.spec.ts`, `qa-verwaltung.spec.ts`): deutsche Meldung ohne Verbindung, Fehler und Erfolg am Formular, Statuspille bei 320 px, Ausfall im Kader als Wort, Kalender-Link mit fremdem Team, Sammel-Einladung nur an offene Einladungen, Trainerstab aufnehmen und herausnehmen, Sammelleiste am Handy über der Tab-Leiste.
+
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):

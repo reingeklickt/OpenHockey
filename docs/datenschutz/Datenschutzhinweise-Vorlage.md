@@ -28,13 +28,13 @@ Wir geben keine Daten an Werbe- oder Analysedienste. Die Mails verschickt [Maila
 
 ## Wie lange speichern wir?
 
-Solange du oder dein Kind im Verein aktiv seid. Verlässt du den Verein, entfernt dich der Verein aus OpenHockey; dein Konto löschen kannst du selbst unter „Meine Daten“. Benachrichtigungen löschen wir nach 30 Tagen. Sicherungskopien bewahren wir höchstens [3 Monate] auf. Einzelheiten stehen im Löschkonzept des Vereins.
+Solange du oder dein Kind im Verein aktiv seid. Verlässt du den Verein, entfernt dich der Verein aus OpenHockey; dein Konto löschen kannst du selbst unter „Mein Konto“ → „Meine Daten“. Benachrichtigungen löschen wir nach 30 Tagen. Sicherungskopien bewahren wir höchstens [3 Monate] auf. Einzelheiten stehen im Löschkonzept des Vereins.
 
 ## Deine Rechte
 
-Du kannst jederzeit Auskunft über deine Daten bekommen, sie berichtigen oder löschen lassen und einer Verarbeitung widersprechen. In OpenHockey geht das unter **„Meine Daten“**: Auskunft herunterladen, Löschung für dein Kind beantragen, dein eigenes Konto löschen. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei [zuständige Landesbehörde].
+Du kannst jederzeit Auskunft über deine Daten bekommen, sie berichtigen oder löschen lassen und einer Verarbeitung widersprechen. In OpenHockey geht das unter **„Mein Konto“ → „Meine Daten“**: Auskunft herunterladen, Löschung für dein Kind beantragen, dein eigenes Konto löschen. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei [zuständige Landesbehörde].
 
-Benachrichtigungen kannst du unter **„Benachrichtigungen“** abbestellen. Einladungen und Mails zum Passwort kommen trotzdem.
+Benachrichtigungen kannst du unter **„Mein Konto“ → „Benachrichtigungen“** abbestellen. Einladungen und Mails zum Passwort kommen trotzdem.
 
 ## Kontakt
 
