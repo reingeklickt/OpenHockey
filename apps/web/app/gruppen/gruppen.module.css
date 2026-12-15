@@ -3,6 +3,8 @@
 .card { margin: 0 0 var(--space-md); }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
 .headMain { flex: 1 1 220px; min-width: 0; display: grid; }
+/* Beschreibung gehört zum Titel: am Handy über dem Knopf, nicht darunter abgehängt. */
+.desc { margin-top: var(--space-xs); }
 .name { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
 .body { display: grid; gap: var(--space-lg); margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--c-separator); }
 .part { margin: 0 0 var(--space-xs); font-size: 14px; font-weight: 700; }
