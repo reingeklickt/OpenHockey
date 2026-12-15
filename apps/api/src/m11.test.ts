@@ -6,7 +6,7 @@ import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
-import { clubsOf, createDb, groupMemberIds, loadActorContext, personInClub, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { clubsOf, createDb, groupMemberIds, loadActorContext, personInClub, runMigrations, schema as s, seedDummy, staffOrAdminIds } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { setupApp } from "./setup";
@@ -269,6 +269,9 @@ describe("M11: Trainerstab je Team mit Betreuer (Nico 15.12.)", () => {
     // Organigramm zeigt die Funktion je Team
     const org = (await p.get("/organigramm").expect(200)).body;
     expect(org.teams.find((t: any) => t.teamId === ids.u13).staff.find((x: any) => x.userId === parentId).role).toBe("caretaker");
+    // Hinweise zu offenen Diensten gehen an den Trainerstab, der Dienste verwaltet: nicht an Betreuer
+    expect(await staffOrAdminIds(db, ids.u13, ids.clubId)).not.toContain(parentId);
+    expect(await staffOrAdminIds(db, ids.u11, ids.clubId)).toContain(parentId);
     // Aufräumen für folgende Tests
     for (const team of [ids.u13, ids.u11]) await db.delete(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, team), eq(s.staffAssignments.userId, parentId)));
   });

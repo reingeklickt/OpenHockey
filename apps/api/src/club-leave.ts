@@ -1,6 +1,6 @@
 import { ConflictException } from "@nestjs/common";
 import { and, asc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { clubAdminIds, enqueueSystemMail, schema as s, type Db, type Tx } from "@openhockey/db";
+import { enqueueSystemMail, staffOrAdminIds, schema as s, type Db, type Tx } from "@openhockey/db";
 
 /** Ist das Konto im Verein bekannt (Rolle, Trainerstab, Elternteil, eigener Spieler oder laufende Gruppe)? Quelle: View club_people. */
 export { personInClub } from "@openhockey/db";
@@ -40,10 +40,8 @@ export async function releaseFutureDuties(tx: Tx, uid: string, now: Date, clubId
     .where(and(eq(s.helperSignups.userId, uid), inArray(s.helperTasks.eventId, futureEvents), ne(s.events.status, "cancelled"),
       onlyForPlayerId ? eq(s.helperSignups.forPlayerId, onlyForPlayerId) : undefined));
   for (const f of new Map(freed.map((x) => [x.taskId, x])).values()) {
-    const staff = (await tx.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, f.teamId)))
-      .map((x) => x.id).filter((id) => id !== uid);
-    // Team ohne (weiteren) Trainerstab: dann erfahren es die Admins, damit der Dienst nicht unbemerkt offen bleibt.
-    const to = staff.length ? staff : (await clubAdminIds(tx, f.clubId)).filter((id) => id !== uid);
+    // Team ohne (weiteren) Trainerstab, der Dienste verwaltet: dann erfahren es die Admins, damit der Dienst nicht unbemerkt offen bleibt.
+    const to = await staffOrAdminIds(tx, f.teamId, f.clubId, uid);
     await enqueueSystemMail(tx, f.clubId, to, "helper_freed",
       { kind: f.kind, teamName: f.teamName, startsAt: f.startsAt.toISOString(), timezone: f.timezone });
   }
