@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Neu
+- M10 Teil A, Spielerprofil: Position (Torhüter, Verteidigung, Sturm), Schusshand bzw. Fanghand und Rückennummer je Team (0 bis 99, eindeutig im Team) im Profil und im Kader. Größe und Gewicht nur, wenn der Admin den Vereinsschalter einschaltet (Standard aus, Ausschalten löscht alle Werte nach Rückfrage). Unter **Einstellungen** → „Spielerprofile“ legt der Verein fest, welche Angaben Eltern und Spieler mit eigenem Konto selbst pflegen dürfen.
+- M10 Teil B, Trainerstab und Kontakte: Funktion im Team (z. B. Torwarttrainer) und Lizenzen mit Ablaufdatum (sehen nur die Person und Admins). Unter **Mein Konto** → „Kontaktdaten“ trägt jede Person ihre Telefonnummer ein und gibt Telefon und E-Mail einzeln frei (Standard: nichts). Neue Seite **Kontakte** je Team: Trainerstab immer mit Name und Aufgabe, Familien nur mit eigener Freigabe.
+- M10 Teil C, Ehemalige und Leihe: Profile zeigen „ehemalig seit“ und die Historie (Team, Saison, Zeitraum). Optional legt der Verein eine Frist fest, nach der Ehemalige unter **Stammdaten** als „Löschung fällig“ erscheinen; Admins anonymisieren sie gesammelt (nichts passiert automatisch). Leihen an andere Vereine und von dort (Zeitraum, Notiz, keine Überschneidung) stehen im Profil und als Pille im Kader.
+- M10 Teil D, Hallen: Admins pflegen Hallen und Eisflächen unter **Einstellungen**. Termine wählen eine Halle (Ort = Hallenname, wenn kein eigener Ort). Ist die Halle zu der Zeit schon belegt, kommt eine Warnung mit den Terminen; „Trotzdem anlegen“ geht (geteiltes Eis), das Protokoll vermerkt es. Serien werden in einem Schritt geprüft. Der Kalender filtert nach Halle; Trainerstab, Admins und Kaderverantwortliche sehen dabei die Belegung aller Teams.
+- API: `PATCH /players/:id/sport`, `PUT /teams/:id/numbers/:playerId`, `GET|PUT /club/profile-settings`, `GET|PUT /me/contact`, `PUT /me/licenses`, `GET|PUT /users/:id/licenses`, `PATCH /teams/:id/staff/:userId`, `GET /teams/:id/contacts`, `POST|DELETE /players/:id/loans`, `GET|PUT /club/former-review`, `POST /players/anonymize-bulk`, `GET|POST|PATCH /venues`, `GET /venues/:id/occupancy`; `GET /events` mit `venue`, Termine mit `venueId`/`allowConflict` (409 `VENUE_CONFLICT`).
+- Neue Abhängigkeit: `libphonenumber-js` (MIT) zum Prüfen und Vereinheitlichen von Telefonnummern.
+
+### Datenschutz
+- Auskunft enthält Profilangaben, Rückennummern, Leihen, Kontaktdaten und Funktion; Anonymisieren löscht sie; Entfernen aus dem Verein löscht die Kontaktzeile dieses Vereins. Vorlagen (Verarbeitungsverzeichnis, Löschkonzept, Datenschutzhinweise) ergänzt.
+
 ## [0.3.0] - 2026-12-15
 
 Dritte Alpha-Version: eine neue, einfachere Oberfläche (M9) und eine Verwaltung, die auch für große Vereine taugt. Alle Seiten sind im neuen Design, dazu kommen Start, Kalender, Kader und Spielerprofil. Admins können Rollen geben und entziehen, Personen aus dem Verein entfernen und viele Personen auf einmal bearbeiten.

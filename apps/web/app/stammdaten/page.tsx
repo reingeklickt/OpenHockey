@@ -135,7 +135,7 @@ export default function Stammdaten() {
                                 setTitleEdit(null);
                                 act(() => api(`/teams/${t.id}/staff/${x.userId}`, { method: "PATCH", body: { title: title || null } }), title ? `Funktion von ${x.name}: ${title}.` : `Funktion von ${x.name} entfernt.`);
                               }}>
-                                <Field label="Funktion im Team" name="title" defaultValue={x.title ?? ""} maxLength={60} hint="z. B. Torwarttrainer; leer = keine" autoFocus />
+                                <Field label="Funktion" name="title" defaultValue={x.title ?? ""} maxLength={60} hint="z. B. Torwarttrainer; leer = keine" autoFocus />
                                 <Button variant="primary" type="submit">Speichern</Button>
                               </form>
                             ) : (
@@ -172,7 +172,7 @@ export default function Stammdaten() {
                 <SelectField label="Aufgabe" name="staffRole">{Object.entries(ROLE_DE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
               </div>
               <SelectField label="Person" name="person">{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.email})</option>)}</SelectField>
-              <Field label="Funktion im Team (optional)" name="title" maxLength={60} hint="z. B. Torwarttrainer, Athletiktrainer; sieht das ganze Team" />
+              <Field label="Funktion (optional)" name="title" maxLength={60} hint="z. B. Torwarttrainer, Athletiktrainer; sieht das ganze Team" />
               <Actions><Button variant="primary" type="submit"><Plus size={18} aria-hidden />Zum Trainerstab</Button></Actions>
               <p className={s.hint}>Hier stehen Personen, die schon zum Verein gehören. Neue Trainer lädst du unter Verwaltung ein. Eine andere Aufgabe: neu zuordnen und die alte herausnehmen.</p>
             </Surface>

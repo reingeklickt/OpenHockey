@@ -94,7 +94,7 @@ GET /teams/:id/contacts  ──can(contacts:view, team)──┐
   [..] nur wenn share_phone / share_email = true. Standard: nichts freigegeben.
 ```
 
-Kinder ohne eigenes Konto haben keine eigenen Kontaktangaben; erreichbar sind sie über ihre Eltern. Wer nichts freigibt, erscheint nur mit Namen (bei Trainerstab und Eltern), damit die Liste vollständig bleibt.
+Kinder ohne eigenes Konto haben keine eigenen Kontaktangaben; erreichbar sind sie über ihre Eltern. Der Trainerstab erscheint immer mit Name und Aufgabe. Familien erscheinen erst, wenn ein Elternteil (oder der Spieler mit eigenem Konto) etwas freigibt; das Kind dann mit Vorname und Initial (beim Bau entschieden: eine Namensliste aller Familien ohne Freigabe wäre schon eine Weitergabe).
 
 ### Hallen und Konflikte (Datenfluss)
 
@@ -226,16 +226,16 @@ Sequentiell: alle vier Teile ändern `packages/db/src/schema.ts`, `permissions.t
 
 ## Implementation Tasks
 
-- [ ] **A1 (P1)** Migration 0012, Konstanten und Schemas in `shared`, Aktionen `profile:sport`, `profile:self` + Matrix-Tests
-- [ ] **A2 (P1)** `PATCH /players/:id/sport`, `PUT /teams/:id/numbers/:playerId`, `GET|PUT /club/profile-settings`, Profil/Kader erweitern, Export, Anonymisieren + API-Tests
-- [ ] **A3 (P1)** Seiten Spielerprofil (Bearbeiten), Kader (Nummer, Position), Einstellungen (Schalter)
-- [ ] **B1 (P1)** Migration 0013, `libphonenumber-js`, `contacts:view` + Matrix
-- [ ] **B2 (P1)** `GET|PUT /me/contact`, Lizenzen, Funktion am Trainerstab, `GET /teams/:id/contacts`, Austritt/Konto löschen/Export + API-Tests
-- [ ] **B3 (P1)** Seiten `/kontakte`, Mein Konto (Kontaktdaten, Lizenzen), Stammdaten (Funktion)
-- [ ] **C1 (P1)** Migration 0014, Ehemalige (ehemalig seit, Historie, Frist nach D1), Leihe-Endpunkte + Tests + Seiten
-- [ ] **D1 (P1)** Migration 0015, Hallen-Endpunkte, Konfliktprüfung bei Anlegen/Ändern, Belegung + Tests
-- [ ] **D2 (P1)** Halle im Terminformular mit Warnung, Hallenfilter im Kalender, Hallenpflege in Einstellungen
-- [ ] **E1 (P2)** E2E `kader-profile.spec.ts`, Datenschutz-Doku (Verarbeitungsverzeichnis, Löschkonzept, Datenschutzvorlage), README, CHANGELOG, E2E-Tests.md
+- [x] **A1 (P1)** Migration 0012, Konstanten und Schemas in `shared`, Aktionen `profile:sport`, `profile:self` + Matrix-Tests
+- [x] **A2 (P1)** `PATCH /players/:id/sport`, `PUT /teams/:id/numbers/:playerId`, `GET|PUT /club/profile-settings`, Profil/Kader erweitern, Export, Anonymisieren + API-Tests
+- [x] **A3 (P1)** Seiten Spielerprofil (Bearbeiten), Kader (Nummer, Position), Einstellungen (Schalter)
+- [x] **B1 (P1)** Migration 0013, `libphonenumber-js`, `contacts:view` + Matrix
+- [x] **B2 (P1)** `GET|PUT /me/contact`, Lizenzen, Funktion am Trainerstab, `GET /teams/:id/contacts`, Austritt/Konto löschen/Export + API-Tests
+- [x] **B3 (P1)** Seiten `/kontakte`, Mein Konto (Kontaktdaten, Lizenzen), Stammdaten (Funktion)
+- [x] **C1 (P1)** Migration 0014, Ehemalige (ehemalig seit, Historie, Frist nach D1), Leihe-Endpunkte + Tests + Seiten
+- [x] **D1 (P1)** Migration 0015, Hallen-Endpunkte, Konfliktprüfung bei Anlegen/Ändern, Belegung + Tests
+- [x] **D2 (P1)** Halle im Terminformular mit Warnung, Hallenfilter im Kalender, Hallenpflege in Einstellungen
+- [x] **E1 (P2)** E2E `kader-profile.spec.ts`, Datenschutz-Doku (Verarbeitungsverzeichnis, Löschkonzept, Datenschutzvorlage), README, CHANGELOG, E2E-Tests.md
 
 ## GSTACK REVIEW REPORT
 
