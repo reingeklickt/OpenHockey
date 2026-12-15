@@ -6,7 +6,7 @@ import { api } from "./api";
 import { Actions, Button, Field, Notice, Section, Surface, Toggle } from "./ui";
 import s from "./settings.module.css";
 
-interface Contact { phone: string | null; sharePhone: boolean; shareEmail: boolean; licenses: License[]; isStaff: boolean }
+interface Contact { phone: string | null; sharePhone: boolean; shareEmail: boolean; shareInOrg: boolean; inGroups: boolean; licenses: License[]; isStaff: boolean }
 
 /**
  * M10: eigene Kontaktdaten im Verein und Freigabe für die Kontaktliste der eigenen Teams (Standard: nichts freigegeben).
@@ -16,8 +16,9 @@ export function ContactSettings({ email }: { email: string }) {
   const [cur, setCur] = useState<Contact | null>(null);
   const [sharePhone, setSharePhone] = useState(false);
   const [shareEmail, setShareEmail] = useState(false);
+  const [shareInOrg, setShareInOrg] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const reset = (c: Contact) => { setCur(c); setSharePhone(c.sharePhone); setShareEmail(c.shareEmail); };
+  const reset = (c: Contact) => { setCur(c); setSharePhone(c.sharePhone); setShareEmail(c.shareEmail); setShareInOrg(c.shareInOrg); };
   useEffect(() => { api<Contact>("/me/contact").then(reset).catch(() => {}); }, []);
   if (!cur) return null;
   return (
@@ -26,12 +27,15 @@ export function ContactSettings({ email }: { email: string }) {
         e.preventDefault();
         const phone = String(new FormData(e.currentTarget).get("phone") ?? "").trim();
         setMsg(null);
-        try { reset(await api<Contact>("/me/contact", { method: "PUT", body: { phone: phone || null, sharePhone: sharePhone && !!phone, shareEmail } })); setMsg({ ok: true, text: "Gespeichert." }); }
+        try { reset(await api<Contact>("/me/contact", { method: "PUT", body: { phone: phone || null, sharePhone: sharePhone && !!phone, shareEmail, shareInOrg } })); setMsg({ ok: true, text: "Gespeichert." }); }
         catch (err: any) { setMsg({ ok: false, text: err.message }); }
       }}>
         <Field label="Telefon (optional)" name="phone" type="tel" autoComplete="tel" defaultValue={cur.phone ? formatPhone(cur.phone) : ""} hint="Ohne Ländervorwahl gilt Deutschland." />
         <Toggle label="Telefon in der Kontaktliste zeigen" checked={sharePhone} onChange={setSharePhone} />
         <Toggle label="E-Mail in der Kontaktliste zeigen" hint={email} checked={shareEmail} onChange={setShareEmail} />
+        {cur.inGroups && (
+          <Toggle label="Freigegebenes auch in „Wer ist wer“ zeigen" hint="Für alle, die deine Gruppe im Verein sehen (z. B. Vorstand)." checked={shareInOrg} onChange={setShareInOrg} />
+        )}
         <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
         <p className={s.text}>Die Kontaktliste sehen der Trainerstab, die Eltern und die Spieler deiner Teams. Ohne Freigabe stehst du dort nicht{cur.isStaff ? " (Trainerstab nur mit Name und Aufgabe)" : ""}. Du kannst die Freigabe jederzeit zurücknehmen.</p>
       </Surface>

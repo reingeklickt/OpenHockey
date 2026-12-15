@@ -120,6 +120,20 @@
       "when": 1797325235414,
       "tag": "0016_m10_eiszeiten",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797351334050,
+      "tag": "0017_m11_module_gruppen",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797352240285,
+      "tag": "0018_m11_betreuer",
+      "breakpoints": true
     }
   ]
 }

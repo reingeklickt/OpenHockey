@@ -37,10 +37,12 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "profile:self": "Freigegebene Angaben selbst pflegen",
   "contacts:view": "Kontaktliste des Teams sehen",
   "venue:manage": "Hallen und Eisflächen pflegen",
+  "group:manage": "Gruppen, Funktionen und ihre Rechte pflegen",
+  "org:view": "Organigramm „Wer ist wer“ sehen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */
-export const ROLE_ORDER: Role[] = ["admin", "squad_manager", "head_coach", "assistant_coach", "team_manager"];
+export const ROLE_ORDER: Role[] = ["admin", "squad_manager", "head_coach", "assistant_coach", "team_manager", "caretaker"];
 
 /** Rechte-Übersicht aus dem Katalog: kann nie veralten, weil can() denselben Katalog nutzt. */
 export function permissionOverview(parentProxyAgeLimit: number) {
@@ -67,7 +69,7 @@ export function permissionOverview(parentProxyAgeLimit: number) {
       {
         id: "everyone",
         label: "Alle Personen des Vereins",
-        description: "Eigenes Kalender-Abo, eigene Daten abrufen und das eigene Konto löschen.",
+        description: "Eigenes Kalender-Abo, Organigramm „Wer ist wer“ (soweit freigegeben), eigene Daten abrufen und das eigene Konto löschen.",
       },
     ],
   };

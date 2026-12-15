@@ -5,7 +5,7 @@
  * mit `vitest -u` übernehmen und im PR begründen.
  */
 import { describe, expect, it } from "vitest";
-import { can, ROLE_PERMISSIONS, WRITE_ACTIONS, type Action, type ActorContext, type Resource } from "./permissions";
+import { can, GRANTABLE_ACTIONS, hasClubRelation, isGrantable, ROLE_PERMISSIONS, visibleTeamIds, WRITE_ACTIONS, type Action, type ActorContext, type Resource } from "./permissions";
 import * as f from "./fixtures";
 import { permissionOverview } from "./permission-labels";
 
@@ -19,6 +19,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "player:manage": true, "squad:manage": true, "privacy:export": true, "privacy:request": true, "privacy:erase": true,
   "consent:answer": true, "calendar:subscribe": true, "parent_access:decide": true, "role:manage": true,
   "profile:sport": true, "profile:self": true, "contacts:view": true, "venue:manage": true,
+  "group:manage": true, "org:view": true,
 };
 const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
 
@@ -29,6 +30,7 @@ const ACTORS: Record<string, ActorContext> = {
   coachU11: f.coachU11,
   assistantU11: f.assistantU11,
   managerU11: f.managerU11,
+  caretakerU13ManagerU11: f.caretakerU13ManagerU11,
   coachU11ParentU13: f.coachU11ParentU13,
   adminOtherClub: f.adminOtherClub,
   parentTwoKids: f.parentTwoKids,
@@ -39,6 +41,10 @@ const ACTORS: Record<string, ActorContext> = {
   parentOfMovedChild: f.parentOfMovedChild,
   teenOwnLogin: f.teenOwnLogin,
   nobody: f.nobody,
+  youthBoard: f.youthBoard,
+  helperGroupU11: f.helperGroupU11,
+  treasurerOnly: f.treasurerOnly,
+  groupWithForbidden: f.groupWithForbidden,
 };
 
 const BEFORE_MOVE = new Date("2026-10-01T09:00:00Z");
@@ -109,7 +115,7 @@ describe("Rechte-Matrix", () => {
 
 describe("Rollenkatalog", () => {
   it("Team-Rollen haben nur Aktionen, die ein Team betreffen", () => {
-    const clubOnly: Action[] = ["venue:manage", "club:settings", "user:invite", "role:manage", "season:manage", "team:manage", "player:manage", "squad:manage", "transfer:decide", "privacy:erase", "privacy:export"];
+    const clubOnly: Action[] = ["group:manage", "venue:manage", "club:settings", "user:invite", "role:manage", "season:manage", "team:manage", "player:manage", "squad:manage", "transfer:decide", "privacy:erase", "privacy:export"];
     for (const [role, def] of Object.entries(ROLE_PERMISSIONS)) {
       if (def.scope !== "team") continue;
       for (const a of clubOnly) expect(def.actions.has(a), `${role} hat ${a}`).toBe(false);
@@ -127,7 +133,7 @@ describe("Rollenkatalog", () => {
   it("die Altlast club_role.team_manager gibt keine Rechte", () => {
     const legacy: ActorContext = { ...f.nobody, clubRoles: ["team_manager"] };
     for (const a of ACTIONS) for (const r of Object.values(RESOURCES)) {
-      if (a === "calendar:subscribe") continue;
+      if (a === "calendar:subscribe" || a === "org:view") continue;
       expect(can(legacy, a, r, f.NOW), `${a}`).toBe(false);
     }
   });
@@ -139,5 +145,57 @@ describe("Rechte-Übersicht", () => {
     expect(o.roles.map((r) => r.id).sort()).toEqual(Object.keys(ROLE_PERMISSIONS).sort());
     for (const r of o.roles) expect(r.actions.map((x) => x.action).sort()).toEqual([...ROLE_PERMISSIONS[r.id].actions].sort());
     expect(o.rules.find((r) => r.id === "parent")!.description).toContain("Ab 16 Jahren");
+  });
+});
+
+describe("Gruppenrechte (M11)", () => {
+  const forbidden = ACTIONS.filter((a) => !GRANTABLE_ACTIONS.includes(a));
+
+  it("nicht vergebbare Aktionen wirken nie, auch wenn sie im Bündel stehen", () => {
+    for (const a of forbidden) for (const r of Object.values(RESOURCES)) {
+      expect(can(f.groupWithForbidden, a, r, f.NOW), `${a}`).toBe(can(f.treasurerOnly, a, r, f.NOW));
+    }
+  });
+
+  it("Admin-Schalter, Rollen, Gruppen und Rechte der betroffenen Person sind nicht vergebbar", () => {
+    for (const a of ["club:settings", "user:invite", "role:manage", "group:manage", "privacy:erase", "privacy:export", "privacy:request", "consent:answer", "parent_access:decide", "profile:self", "calendar:subscribe", "org:view"] as Action[]) {
+      expect(isGrantable(a), a).toBe(false);
+    }
+  });
+
+  it("Teamgruppe gilt nur im eigenen Team, Vereinsgruppe im ganzen Verein", () => {
+    expect(can(f.helperGroupU11, "helper:manage", RESOURCES["event U11"]!, f.NOW)).toBe(true);
+    expect(can(f.helperGroupU11, "helper:manage", RESOURCES["event U13"]!, f.NOW)).toBe(false);
+    expect(visibleTeamIds(f.helperGroupU11, f.NOW)).toEqual(new Set([f.U11]));
+    expect(visibleTeamIds(f.youthBoard, f.NOW)).toBe("all");
+    expect(can(f.youthBoard, "event:create", RESOURCES["event U13"]!, f.NOW)).toBe(true);
+  });
+
+  it("Gruppenmitglied ohne Rechte gehört zum Verein (Organigramm, Kalender-Abo), sieht aber keine Teams", () => {
+    expect(hasClubRelation(f.treasurerOnly)).toBe(true);
+    expect(can(f.treasurerOnly, "org:view", RESOURCES["club"]!, f.NOW)).toBe(true);
+    expect(can(f.treasurerOnly, "org:view", RESOURCES["club(B)"]!, f.NOW)).toBe(false);
+    expect(can(f.nobody, "org:view", RESOURCES["club"]!, f.NOW)).toBe(false);
+    expect(visibleTeamIds(f.treasurerOnly, f.NOW)).toEqual(new Set());
+  });
+});
+
+describe("Trainerstab je Team (M11, Betreuer)", () => {
+  const a = f.caretakerU13ManagerU11;
+  const team = (teamId: string): Resource => ({ type: "team", clubId: f.CLUB, teamId });
+  it("Betreuer sieht Zusagen und Ausfälle seines Teams, plant aber keine Termine", () => {
+    expect(can(a, "rsvp:view_names", ev(f.U13), f.NOW)).toBe(true);
+    expect(can(a, "availability:view", pl("p-x", [f.U13]), f.NOW)).toBe(true);
+    expect(can(a, "availability:create", pl("p-x", [f.U13]), f.NOW)).toBe(false);
+    expect(can(a, "event:create", team(f.U13), f.NOW)).toBe(false);
+    expect(can(a, "helper:manage", ev(f.U13), f.NOW)).toBe(false);
+  });
+  it("Rechte addieren sich je Team: Teammanager in U11 plant dort Termine", () => {
+    expect(can(a, "event:create", team(f.U11), f.NOW)).toBe(true);
+    expect(can(a, "transfer:request", team(f.U11), f.NOW)).toBe(false);
+  });
+  it("Betreuer-Bündel ist eine echte Teilmenge des Trainerstabs", () => {
+    for (const x of ROLE_PERMISSIONS.caretaker.actions) expect(ROLE_PERMISSIONS.team_manager.actions.has(x)).toBe(true);
+    expect(visibleTeamIds(a, f.NOW)).toEqual(new Set([f.U11, f.U13]));
   });
 });

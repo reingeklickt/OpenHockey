@@ -4,7 +4,7 @@ import {
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gte, inArray, isNull, gt, lte, or, sql } from "drizzle-orm";
-import { can, transferDecisionSchema, transferRequestSchema, type ActorContext } from "@openhockey/shared";
+import { can, teamsWithAction, transferDecisionSchema, transferRequestSchema, type ActorContext } from "@openhockey/shared";
 import { enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
@@ -94,7 +94,9 @@ export class TransfersController {
     const now = new Date();
     const decider = this.isDecider(a);
     const canRequest = (teamId: string) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId }, now);
-    if (!decider && !a.staff.some((x) => canRequest(x.teamId))) throw new ForbiddenException();
+    // M11: Teams mit Antragsrecht aus allen Bündeln (Trainerstab, Gruppen), nicht nur aus dem Trainerstab.
+    const requestTeams = teamsWithAction(a, "transfer:request");
+    if (!decider && requestTeams !== "all" && requestTeams.size === 0) throw new ForbiddenException();
     const rows = await this.db
       .select({
         r: s.transferRequests, firstName: s.players.firstName, lastName: s.players.lastName,

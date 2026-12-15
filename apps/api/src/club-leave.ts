@@ -1,18 +1,9 @@
 import { ConflictException } from "@nestjs/common";
 import { and, asc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { clubAdminIds, enqueueSystemMail, schema as s, type Db, type Tx } from "@openhockey/db";
+import { enqueueSystemMail, staffOrAdminIds, schema as s, type Db, type Tx } from "@openhockey/db";
 
-/** Ist das Konto im Verein bekannt (Rolle, Trainerstab, Elternteil oder eigener Spieler)? */
-export async function personInClub(q: Db | Tx, userId: string, clubId: string): Promise<boolean> {
-  const r = await q.execute(sql`
-    select 1 from club_roles where user_id = ${userId} and club_id = ${clubId}
-    union all select 1 from staff_assignments sa join teams t on t.id = sa.team_id where sa.user_id = ${userId} and t.club_id = ${clubId}
-    union all select 1 from parent_player_links l join players p on p.id = l.player_id where l.parent_user_id = ${userId} and p.club_id = ${clubId}
-      and (l.valid_to is null or l.valid_to > now())
-    union all select 1 from players where user_id = ${userId} and club_id = ${clubId}
-    limit 1`);
-  return r.rows.length > 0;
-}
+/** Ist das Konto im Verein bekannt (Rolle, Trainerstab, Elternteil, eigener Spieler oder laufende Gruppe)? Quelle: View club_people. */
+export { personInClub } from "@openhockey/db";
 
 
 /**
@@ -49,10 +40,8 @@ export async function releaseFutureDuties(tx: Tx, uid: string, now: Date, clubId
     .where(and(eq(s.helperSignups.userId, uid), inArray(s.helperTasks.eventId, futureEvents), ne(s.events.status, "cancelled"),
       onlyForPlayerId ? eq(s.helperSignups.forPlayerId, onlyForPlayerId) : undefined));
   for (const f of new Map(freed.map((x) => [x.taskId, x])).values()) {
-    const staff = (await tx.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, f.teamId)))
-      .map((x) => x.id).filter((id) => id !== uid);
-    // Team ohne (weiteren) Trainerstab: dann erfahren es die Admins, damit der Dienst nicht unbemerkt offen bleibt.
-    const to = staff.length ? staff : (await clubAdminIds(tx, f.clubId)).filter((id) => id !== uid);
+    // Team ohne (weiteren) Trainerstab, der Dienste verwaltet: dann erfahren es die Admins, damit der Dienst nicht unbemerkt offen bleibt.
+    const to = await staffOrAdminIds(tx, f.teamId, f.clubId, uid);
     await enqueueSystemMail(tx, f.clubId, to, "helper_freed",
       { kind: f.kind, teamName: f.teamName, startsAt: f.startsAt.toISOString(), timezone: f.timezone });
   }
@@ -96,4 +85,10 @@ export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: D
   await tx.delete(s.calendarFeeds).where(and(eq(s.calendarFeeds.userId, uid), eq(s.calendarFeeds.clubId, clubId)));
   // M10: Kontaktdaten, Freigaben und Lizenzen gehören zum Verein und enden mit ihm.
   await tx.delete(s.personProfiles).where(and(eq(s.personProfiles.userId, uid), eq(s.personProfiles.clubId, clubId)));
+  // M11: laufende Amtszeiten im Verein enden jetzt (Historie bleibt als Vereinsgeschichte, Rechte enden sofort).
+  // Noch nicht begonnene Amtszeiten werden gelöscht (sonst wäre valid_to vor valid_from).
+  const clubGroups = tx.select({ id: s.groups.id }).from(s.groups).where(eq(s.groups.clubId, clubId));
+  await tx.delete(s.groupMembers).where(and(eq(s.groupMembers.userId, uid), inArray(s.groupMembers.groupId, clubGroups), gt(s.groupMembers.validFrom, now)));
+  await tx.update(s.groupMembers).set({ validTo: now }).where(and(eq(s.groupMembers.userId, uid), inArray(s.groupMembers.groupId, clubGroups),
+    or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
 }

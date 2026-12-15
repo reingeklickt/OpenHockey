@@ -1,4 +1,5 @@
 "use client";
+import { ROLE_DE as SHARED_ROLE_DE } from "@openhockey/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, Search } from "lucide-react";
 import { api } from "../../lib/api";
@@ -12,7 +13,7 @@ export interface ListMeta { invitations: Inv[]; failedNotifications: number }
 interface Page extends ListMeta { users: U[]; nextCursor: string | null }
 interface Summary { total: number; active: number; invited: number; byRole: Record<string, number>; openInvitations: number }
 
-export const ROLE_DE: Record<string, string> = { admin: "Admin", squad_manager: "Kaderverantwortlich", head_coach: "Cheftrainer", assistant_coach: "Co-Trainer", team_manager: "Teamverantwortlich" };
+export const ROLE_DE: Record<string, string> = SHARED_ROLE_DE;
 const PAGE = 50;
 
 type Status = "all" | "active" | "invited";

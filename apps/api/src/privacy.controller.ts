@@ -175,13 +175,17 @@ export class PrivacyController {
     const parentAccess = ownPlayers.length ? await this.db.select({ parent: s.users.name, optIn: s.parentPlayerLinks.playerOptIn })
       .from(s.parentPlayerLinks).innerJoin(s.users, eq(s.users.id, s.parentPlayerLinks.parentUserId))
       .where(inArray(s.parentPlayerLinks.playerId, ownPlayers.map((p) => p.id))) : [];
-    const contacts = await this.db.select({ club: s.clubs.name, phone: s.personProfiles.phone, sharePhone: s.personProfiles.sharePhone, shareEmail: s.personProfiles.shareEmail, licenses: s.personProfiles.licenses })
+    const contacts = await this.db.select({ club: s.clubs.name, phone: s.personProfiles.phone, sharePhone: s.personProfiles.sharePhone, shareEmail: s.personProfiles.shareEmail, shareInOrg: s.personProfiles.shareInOrg, licenses: s.personProfiles.licenses })
       .from(s.personProfiles).innerJoin(s.clubs, eq(s.clubs.id, s.personProfiles.clubId)).where(eq(s.personProfiles.userId, uid));
+    // M11: Gruppen und Ämter mit Amtszeit.
+    const groups = await this.db.select({ club: s.clubs.name, group: s.groups.name, function: s.groupFunctions.name, validFrom: s.groupMembers.validFrom, validTo: s.groupMembers.validTo })
+      .from(s.groupMembers).innerJoin(s.groups, eq(s.groups.id, s.groupMembers.groupId)).innerJoin(s.clubs, eq(s.clubs.id, s.groups.clubId))
+      .leftJoin(s.groupFunctions, eq(s.groupFunctions.id, s.groupMembers.functionId)).where(eq(s.groupMembers.userId, uid));
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
-      clubRoles: roles, staff, children, contacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
+      clubRoles: roles, staff, groups, children, contacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
     });
   }
 
@@ -292,6 +296,8 @@ export class PrivacyController {
       // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
       await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
       await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
+      // M11: Amtszeiten zu einem anonymisierten Konto haben keinen Zweck mehr (auch beendete).
+      await tx.delete(s.groupMembers).where(eq(s.groupMembers.userId, uid));
       await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
       await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
       await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));

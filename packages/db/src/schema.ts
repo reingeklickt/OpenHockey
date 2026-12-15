@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, date, integer, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  boolean, date, foreignKey, integer, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 
 export const clubRoleEnum = pgEnum("club_role", ["admin", "squad_manager", "team_manager"]);
-export const staffRoleEnum = pgEnum("staff_role", ["head_coach", "assistant_coach", "team_manager"]);
+export const staffRoleEnum = pgEnum("staff_role", ["head_coach", "assistant_coach", "team_manager", "caretaker"]);
 export const eventTypeEnum = pgEnum("event_type", ["training", "game", "tournament"]);
 export const eventStatusEnum = pgEnum("event_status", ["planned", "cancelled"]);
 export const rsvpStatusEnum = pgEnum("rsvp_status", ["yes", "no", "maybe"]);
@@ -21,6 +21,8 @@ export const shootsEnum = pgEnum("shoots", ["left", "right"]);
 export const loanDirectionEnum = pgEnum("loan_direction", ["in", "out"]);
 /** M10: Art der Halle bzw. Fläche. */
 export const venueKindEnum = pgEnum("venue_kind", ["ice", "hall", "other"]);
+/** M11: Wer eine Gruppe im Organigramm sieht. `group`: nur Mitglieder und Admins (Standard); `team`: alle mit Bezug zum Team; `club`: alle im Verein. */
+export const groupVisibilityEnum = pgEnum("group_visibility", ["group", "team", "club"]);
 
 /** Tabellen users/sessions/accounts/verifications folgen dem Schema von Better Auth. */
 export const users = pgTable(
@@ -99,8 +101,6 @@ export const clubSettings = pgTable("club_settings", {
   reminderRsvpHours: integer("reminder_rsvp_hours").notNull().default(48),
   reminderHelperHours: integer("reminder_helper_hours").notNull().default(24),
   reminderOpenHours: integer("reminder_open_hours").notNull().default(72),
-  /** Kalender-Abo (iCal) erlaubt (M6). Standard aus: der Verein schaltet es nach seiner Datenschutzprüfung ein. */
-  calendarFeedsEnabled: boolean("calendar_feeds_enabled").notNull().default(false),
   /** Vereinsfarbe (M9), `#RRGGBB`. NULL = Standardfarbe aus DESIGN.md. Nur geprüfte Hexwerte (clubAppearanceSchema). */
   color: text("color"),
   /** M10: Größe und Gewicht erfassen. Standard aus (bei Kindern heikel); Ausschalten löscht vorhandene Werte. */
@@ -144,7 +144,11 @@ export const teams = pgTable(
     /** Vorgängerteam aus der letzten Saison (Saisonwechsel). Unique je Saison: kein doppelter Rollover. */
     previousTeamId: uuid("previous_team_id").references((): AnyPgColumn => teams.id),
   },
-  (t) => [uniqueIndex("teams_season_previous_uq").on(t.seasonId, t.previousTeamId), index("teams_club_idx").on(t.clubId)],
+  (t) => [
+    uniqueIndex("teams_season_previous_uq").on(t.seasonId, t.previousTeamId), index("teams_club_idx").on(t.clubId),
+    // M11: Ziel des zusammengesetzten Fremdschlüssels groups(team_id, club_id): Teamgruppe nur im Verein des Teams.
+    uniqueIndex("teams_id_club_uq").on(t.id, t.clubId),
+  ],
 );
 
 export const players = pgTable(
@@ -467,6 +471,8 @@ export const personProfiles = pgTable(
     phone: text("phone"),
     sharePhone: boolean("share_phone").notNull().default(false),
     shareEmail: boolean("share_email").notNull().default(false),
+    /** M11: freigegebene Angaben auch im Organigramm „Wer ist wer“ zeigen (für alle, die die Gruppe sehen). Eigene Einwilligung, Standard aus. */
+    shareInOrg: boolean("share_in_org").notNull().default(false),
     /** Liste { name, validUntil? }; wird immer als Ganzes gelesen und geschrieben (licensesSchema). */
     licenses: jsonb("licenses").notNull().default(sql`'[]'::jsonb`),
     updatedAt: ts("updated_at").notNull().defaultNow(),
@@ -549,4 +555,88 @@ export const carpoolRiders = pgTable(
     requestedBy: uuid("requested_by").notNull().references(() => users.id),
   },
   (t) => [uniqueIndex("carpool_riders_uq").on(t.carpoolId, t.playerId)],
+);
+
+/**
+ * M11: Modulschalter je Verein. Keine Zeile = Standard aus dem Modulkatalog (`packages/shared/src/modules.ts`).
+ * Ausschalten löscht keine Daten. Das Kalender-Abo (früher club_settings.calendar_feeds_enabled) ist hier `calendar_feed`.
+ */
+export const clubModules = pgTable(
+  "club_modules",
+  {
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    moduleId: text("module_id").notNull(),
+    enabled: boolean("enabled").notNull(),
+    changedAt: ts("changed_at").notNull().defaultNow(),
+    changedBy: uuid("changed_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.clubId, t.moduleId] })],
+);
+
+/**
+ * M11: Gruppe des Vereins (team_id NULL) oder eines Teams. Frei benannt (Vorstand, Jugendleitung, Betreuer U13).
+ * Zusammengesetzter Fremdschlüssel: das Team muss zum selben Verein gehören (Mandantentrennung in der Datenbank).
+ * Name je Verein bzw. Team eindeutig (ohne Groß/Klein), siehe Migration 0018.
+ */
+export const groups = pgTable(
+  "groups",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id"),
+    name: text("name").notNull(),
+    description: text("description"),
+    visibility: groupVisibilityEnum("visibility").notNull().default("group"),
+    sort: integer("sort").notNull().default(0),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("groups_club_idx").on(t.clubId),
+    index("groups_team_idx").on(t.teamId),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "groups_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** M11: Funktion (Amt) in einer Gruppe, z. B. 1. Vorsitz, Kasse, Teammanager. Reihenfolge für die Anzeige. */
+export const groupFunctions = pgTable(
+  "group_functions",
+  {
+    id: id(),
+    groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    sort: integer("sort").notNull().default(0),
+  },
+  (t) => [index("group_functions_group_idx").on(t.groupId)],
+);
+
+/**
+ * M11: Mitgliedschaft mit Amtszeit. Beenden setzt valid_to (Historie bleibt), nur laufende geben Rechte.
+ * Keine überlappenden Amtszeiten derselben Person in derselben Funktion (Ausschlusszwang in Migration 0018).
+ */
+export const groupMembers = pgTable(
+  "group_members",
+  {
+    id: id(),
+    groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    functionId: uuid("function_id").references(() => groupFunctions.id, { onDelete: "set null" }),
+    validFrom: ts("valid_from").notNull().defaultNow(),
+    validTo: ts("valid_to"),
+  },
+  (t) => [index("group_members_user_idx").on(t.userId), index("group_members_group_idx").on(t.groupId)],
+);
+
+/**
+ * M11: Rechtebündel. function_id NULL = gilt für alle Mitglieder der Gruppe, sonst nur für Mitglieder mit dieser Funktion.
+ * `action` als Text: der Katalog lebt im Code. Nur GRANTABLE_ACTIONS sind erlaubt (geprüft beim Schreiben und beim Laden).
+ */
+export const groupGrants = pgTable(
+  "group_grants",
+  {
+    id: id(),
+    groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+    functionId: uuid("function_id").references(() => groupFunctions.id, { onDelete: "cascade" }),
+    action: text("action").notNull(),
+  },
+  (t) => [index("group_grants_group_idx").on(t.groupId)],
 );

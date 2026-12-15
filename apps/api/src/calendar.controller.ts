@@ -6,14 +6,13 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import { and, eq } from "drizzle-orm";
 import type { Response } from "express";
 import { createHash } from "node:crypto";
-import { z } from "zod";
-import { can, type ActorContext } from "@openhockey/shared";
-import { loadActorContext, schema as s, writeWithAudit, type Db } from "@openhockey/db";
+import { can, hasClubRelation } from "@openhockey/shared";
+import { loadActorContext, loadModules, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { FEED_FUTURE_DAYS, FEED_LIMIT, FEED_PAST_DAYS, buildFeed } from "./calendar-feed";
 import type { Config } from "./config";
 import { eventsForActor } from "./event-access";
-import { parse, requireActor } from "./http";
+import { requireActor } from "./http";
 import { hashToken, isTokenFormat, newToken } from "./secret-token";
 import { CONFIG, DB } from "./tokens";
 
@@ -30,12 +29,9 @@ export function feedUrls(webUrl: string, token: string) {
   return { url, webcalUrl: url.replace(/^https?:\/\//, "webcal://") };
 }
 
-/** Kein Bezug mehr zum Verein (alle Rollen, Kinder und der eigene Spieler weg): das Abo hat keinen Sinn mehr. */
-const hasClubRelation = (a: ActorContext) => a.clubRoles.length > 0 || a.staff.length > 0 || a.children.length > 0 || a.ownPlayer !== null;
-
+/** M11: Kalender-Abo ist das Modul `calendar_feed` (früher club_settings.calendar_feeds_enabled). Standard aus. */
 async function feedsEnabled(db: Db, clubId: string) {
-  const [cs] = await db.select({ on: s.clubSettings.calendarFeedsEnabled }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
-  return cs?.on ?? false;
+  return (await loadModules(db, clubId)).has("calendar_feed");
 }
 
 /**
@@ -81,7 +77,6 @@ export class CalendarFeedController {
   }
 }
 
-const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 
 /** Eigenes Abo verwalten (angemeldet, im gewählten Verein). Der Token wird nur beim Erzeugen einmal gezeigt. */
 @ApiTags("calendar")
@@ -127,18 +122,4 @@ export class CalendarSettingsController {
     await writeWithAudit(this.db, a, "calendar:subscribe", { op: "revoke" }, (tx) =>
       tx.delete(s.calendarFeeds).where(and(eq(s.calendarFeeds.userId, a.userId), eq(s.calendarFeeds.clubId, a.clubId))));
   }
-
-  /** Vereinsschalter (D1 = A): Standard aus. Abschalten lässt die Links bestehen, sie antworten nur 404. */
-  @Put("club/calendar-feeds")
-  async setEnabled(@Body() body: unknown, @Req() req: any) {
-    const a = requireActor(req);
-    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
-    const { enabled } = parse(enabledSchema, body);
-    return writeWithAudit(this.db, a, "club:settings", { op: "calendar_feeds", enabled }, async (tx) => {
-      await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
-      await tx.update(s.clubSettings).set({ calendarFeedsEnabled: enabled }).where(eq(s.clubSettings.clubId, a.clubId));
-      return { enabled };
-    });
-  }
 }
-

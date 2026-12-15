@@ -1,0 +1,68 @@
+import { z } from "zod";
+import { GRANTABLE_ACTIONS, type Action } from "./permissions";
+
+/**
+ * M11: Gruppen und Funktionen. Rechte nur aus der Positivliste GRANTABLE_ACTIONS (permissions.ts).
+ * Sichtbarkeit im Organigramm: `group` nur Mitglieder und Admins (Standard), `team` alle mit Bezug zum Team, `club` alle im Verein.
+ */
+export const GROUP_VISIBILITIES = ["group", "team", "club"] as const;
+export type GroupVisibility = (typeof GROUP_VISIBILITIES)[number];
+
+const name = z.string().trim().min(1).max(80);
+const actions = z.array(z.enum(GRANTABLE_ACTIONS as [Action, ...Action[]], { errorMap: () => ({ message: "Dieses Recht kann keiner Gruppe gegeben werden" }) })).max(GRANTABLE_ACTIONS.length);
+
+export const groupCreateSchema = z.object({
+  name,
+  teamId: z.string().uuid().nullable().default(null),
+  description: z.string().trim().max(300).nullable().default(null),
+  visibility: z.enum(GROUP_VISIBILITIES).default("group"),
+  template: z.string().max(40).optional(),
+}).strict().refine((g) => g.visibility !== "team" || g.teamId !== null, { message: "„Team“ als Sichtbarkeit gibt es nur bei Gruppen eines Teams", path: ["visibility"] });
+
+export const groupUpdateSchema = z.object({
+  name: name.optional(),
+  description: z.string().trim().max(300).nullable().optional(),
+  visibility: z.enum(GROUP_VISIBILITIES).optional(),
+  sort: z.number().int().min(0).max(999).optional(),
+}).strict();
+
+export const groupFunctionSchema = z.object({ name, sort: z.number().int().min(0).max(999).optional() }).strict();
+
+/** Ganzes Bündel einer Gruppe: je Eintrag die Gruppe selbst (functionId null) oder eine Funktion. Ersetzt alles. */
+export const groupGrantsSchema = z.object({
+  grants: z.array(z.object({ functionId: z.string().uuid().nullable(), actions })).max(50),
+}).strict();
+
+export const groupMemberSchema = z.object({
+  userId: z.string().uuid(),
+  functionId: z.string().uuid().nullable().default(null),
+  /** Beginn der Amtszeit (JJJJ-MM-TT). Ohne Angabe: jetzt. */
+  validFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+}).strict();
+
+export const groupMemberEndSchema = z.object({
+  /** Ende der Amtszeit (JJJJ-MM-TT, gilt ab Tagesbeginn). Ohne Angabe: jetzt. */
+  validTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+}).strict();
+
+export interface GroupTemplate {
+  id: string;
+  label: string;
+  scope: "club" | "team";
+  visibility: GroupVisibility;
+  description: string;
+  functions: string[];
+  /** Bündel für alle Mitglieder der Gruppe. */
+  actions: Action[];
+}
+
+const VIEW: Action[] = ["team:view", "event:view", "rsvp:view_names", "player:view", "availability:view", "helper:view", "carpool:view_riders", "transfer:view"];
+
+/** Vorlagen beim Anlegen, damit wenig Arbeit bleibt. Der Admin kann danach alles ändern. */
+export const GROUP_TEMPLATES: readonly GroupTemplate[] = [
+  { id: "board", label: "Vorstand", scope: "club", visibility: "club", description: "Gewählter Vorstand des Vereins.", functions: ["1. Vorsitz", "2. Vorsitz", "Kasse", "Schriftführung"], actions: [] },
+  { id: "youth", label: "Jugendleitung", scope: "club", visibility: "club", description: "Sieht alle Teams, Termine, Zusagen und Spieler.", functions: ["Jugendleitung", "Stellvertretung"], actions: VIEW },
+  { id: "sport", label: "Sportliche Leitung", scope: "club", visibility: "club", description: "Plant Termine aller Teams, pflegt sportliche Angaben und beantragt Teamwechsel.", functions: ["Sportliche Leitung"], actions: [...VIEW, "event:create", "event:update", "profile:sport", "transfer:request"] },
+  { id: "officials", label: "Kampfgericht", scope: "club", visibility: "club", description: "Zeitnahme, Strafbank, Anschreiber.", functions: ["Zeitnahme", "Strafbank", "Anschreiber"], actions: [] },
+  { id: "parents", label: "Elternrat", scope: "club", visibility: "group", description: "Vertretung der Eltern.", functions: ["Sprecher"], actions: [] },
+];

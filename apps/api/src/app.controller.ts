@@ -84,7 +84,7 @@ export class MeController {
           // M9 Teil D: Kader und Start zeigen nur Teams, deren Namensliste die Person sehen darf; archivierte (alte Saison) ausblenden.
           canViewNames: can(a, "rsvp:view_names", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           // M10: Kontaktliste des Teams (Trainerstab, Verein, Spieler und Eltern im Team).
-          canViewContacts: can(a, "contacts:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canViewContacts: a.modules.has("contacts") && can(a, "contacts:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }
@@ -106,6 +106,12 @@ export class MeController {
       canManagePlayers: !!a && can(a, "player:manage", { type: "club", clubId: a.clubId }, now),
       canManageTeams: !!a && can(a, "team:manage", { type: "club", clubId: a.clubId }, now),
       clubRoles: a?.clubRoles ?? [],
+      /** M11: aktive Module des Vereins (Navigation blendet danach ein; der Server prüft selbst). */
+      modules: a ? [...a.modules] : [],
+      /** M11: laufende Gruppen der Person (Organigramm, Herkunft von Rechten). */
+      groupIds: a?.groupIds ?? [],
+      canManageGroups: !!a && a.modules.has("groups") && can(a, "group:manage", { type: "club", clubId: a.clubId }, now),
+      canViewOrg: !!a && a.modules.has("groups") && can(a, "org:view", { type: "club", clubId: a.clubId }, now),
       staff: a?.staff ?? [],
       children: kidIds,
       /** Vornamen der eigenen Kinder bzw. des eigenen Spielers (für Auskunft und Einwilligung). */

@@ -1,14 +1,16 @@
-import { BadRequestException, CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { BadRequestException, CanActivate, ExecutionContext, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import type { ModuleId } from "@openhockey/shared";
 import { fromNodeHeaders } from "better-auth/node";
-import { schema as s, loadActorContext, type Db } from "@openhockey/db";
+import { clubsOf, loadActorContext, type Db } from "@openhockey/db";
+import { MODULE_KEY, MODULE_OFF_TEXT } from "./module-key";
 import type { Auth } from "./auth";
 import { AUTH, DB } from "./tokens";
 
 /** Prüft Session (Better Auth) und lädt den Rechte-Kontext pro Anfrage, ohne Cache. */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(@Inject(AUTH) private readonly auth: Auth, @Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(AUTH) private readonly auth: Auth, @Inject(DB) private readonly db: Db, @Inject(Reflector) private readonly reflector: Reflector) {}
 
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest();
@@ -28,20 +30,14 @@ export class AuthGuard implements CanActivate {
     req.clubs = clubs;
     req.needsClubChoice = !clubId && clubs.length > 1;
     req.actor = clubId ? await loadActorContext(this.db, user.id, clubId) : null;
+    // M11: Endpunkte eines ausgeschalteten Moduls gibt es für diesen Verein nicht (Daten bleiben erhalten).
+    const mod = this.reflector.getAllAndOverride<ModuleId | undefined>(MODULE_KEY, [ctx.getHandler(), ctx.getClass()]);
+    if (mod && req.actor && !req.actor.modules.has(mod)) throw new NotFoundException(MODULE_OFF_TEXT);
     return true;
   }
 
+  /** Vereine der Person aus der einen Quelle `club_people` (Rolle, Trainerstab, laufende Elternverknüpfung, eigener Spieler, laufende Gruppe). */
   private async clubsOfUser(userId: string): Promise<string[]> {
-    const a = await this.db.select({ id: s.clubRoles.clubId }).from(s.clubRoles).where(eq(s.clubRoles.userId, userId));
-    const b = await this.db
-      .select({ id: s.teams.clubId }).from(s.staffAssignments)
-      .innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, userId));
-    const c = await this.db
-      .select({ id: s.players.clubId }).from(s.parentPlayerLinks)
-      .innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId))
-      // Beendete Verknüpfungen (Person entfernt, Kind anonymisiert) machen niemanden mehr zum Mitglied des Vereins.
-      .where(and(eq(s.parentPlayerLinks.parentUserId, userId), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
-    const d = await this.db.select({ id: s.players.clubId }).from(s.players).where(eq(s.players.userId, userId));
-    return [...new Set([...a, ...b, ...c, ...d].map((r) => r.id))];
+    return clubsOf(this.db, userId);
   }
 }

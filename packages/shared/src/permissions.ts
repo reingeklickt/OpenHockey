@@ -1,3 +1,4 @@
+import type { ModuleId } from "./modules";
 /**
  * Rechtekern. Reine Funktionen: kein Datenbankzugriff.
  * Der ActorContext wird pro Anfrage einmal geladen; `now` ist Parameter.
@@ -7,7 +8,9 @@
 /** `team_manager` ist eine Altlast im Datenbanktyp: nirgends geprüft, nicht vergebbar (Teamverantwortliche sind Trainerstab je Team).
  * Vergebbar sind nur `admin` und `squad_manager` (inviteUserSchema, clubRoleChangeSchema). */
 export type ClubRole = "admin" | "squad_manager" | "team_manager";
-export type StaffRole = "head_coach" | "assistant_coach" | "team_manager";
+/** Trainerstab je Team (M11, Nico 15.12.): feste Funktionen mit festem Bündel. Eine Person kann in mehreren Teams verschiedene haben. */
+export const STAFF_ROLES = ["head_coach", "assistant_coach", "team_manager", "caretaker"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export type Action =
   | "club:settings"
@@ -59,7 +62,11 @@ export type Action =
   /** M10: Kontaktliste eines Teams sehen (nur freigegebene Angaben). Trainerstab, Admin, Kader, Spieler und Eltern im Team. */
   | "contacts:view"
   /** M10: Hallen und Eisflächen pflegen (nur Admin). */
-  | "venue:manage";
+  | "venue:manage"
+  /** M11: Gruppen, Funktionen, Mitglieder und Rechtebündel pflegen (nur Admin, nie an Gruppen vergebbar). */
+  | "group:manage"
+  /** M11: Organigramm „Wer ist wer“ öffnen (jede Person mit Bezug zum Verein; was sie sieht, regelt die Sichtbarkeit je Gruppe). */
+  | "org:view";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -90,7 +97,35 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "profile:sport",
   "profile:self",
   "venue:manage",
+  "group:manage",
 ]);
+
+/**
+ * M11: Aktionen, die ein Admin einer Gruppe oder Funktion als Häkchen geben darf (Positivliste).
+ * Nie vergebbar: Admin-Rechte (`club:settings`, `user:invite` = Admin-Schalter und lädt Admins ein, `role:manage`,
+ * `group:manage`, `privacy:erase`, `privacy:export`) und Rechte der betroffenen Person (`consent:answer`, `privacy:request`,
+ * `parent_access:decide`, `profile:self`, `calendar:subscribe`, `org:view`). Eine neue Aktion ist damit erst vergebbar,
+ * wenn sie hier ausdrücklich steht. Der Lader (`loadActorContext`) filtert zusätzlich: eine nicht vergebbare Zeile in
+ * `group_grants` wirkt nicht.
+ */
+export const GRANTABLE_ACTIONS: readonly Action[] = [
+  "team:view", "event:view", "rsvp:view_names", "helper:view", "carpool:view_riders",
+  "player:view", "availability:view", "transfer:view", "contacts:view",
+  "event:create", "event:update",
+  "helper:signup", "helper:manage", "carpool:offer", "carpool:join",
+  "availability:create",
+  "profile:sport", "player:manage", "squad:manage", "transfer:request", "transfer:decide",
+  "season:manage", "team:manage", "venue:manage",
+];
+const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
+export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
+
+/** M11: Rechte aus einer laufenden Gruppenmitgliedschaft. `teamId` null = Vereinsgruppe (gilt im ganzen Verein). */
+export interface GroupGrant {
+  groupId: string;
+  teamId: string | null;
+  actions: ReadonlySet<Action>;
+}
 
 export interface Membership {
   teamId: string;
@@ -126,6 +161,12 @@ export interface ActorContext {
   ownPlayer: OwnPlayer | null;
   /** Aus club_settings.parent_proxy_age_limit, Standard 16. */
   parentProxyAgeLimit: number;
+  /** M11: Rechte aus laufenden Gruppenmitgliedschaften (leer, wenn das Modul „groups“ aus ist). Nur vergebbare Aktionen. */
+  groupGrants: GroupGrant[];
+  /** M11: Laufende Gruppenmitgliedschaften (auch ohne Rechte), z. B. für Organigramm und Vereinsbezug. */
+  groupIds: string[];
+  /** M11: aktive Module des Vereins. Der Modul-Guard der API antwortet 404, wenn ein Endpunkt zu einem ausgeschalteten Modul gehört. */
+  modules: ReadonlySet<ModuleId>;
 }
 
 export type Resource =
@@ -149,7 +190,7 @@ export interface RoleDefinition {
   actions: ReadonlySet<Action>;
 }
 
-/** Was jede Rolle des Trainerstabs darf. Teamverantwortliche wie Trainer, aber ohne Teamwechsel beantragen. */
+/** Was jede Rolle des Trainerstabs darf. Teammanager wie Trainer, aber ohne Teamwechsel beantragen. */
 const TEAM_STAFF: Action[] = [
   "team:view", "event:view", "event:create", "event:update",
   "rsvp:answer", "rsvp:view_names",
@@ -172,7 +213,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
-      "privacy:export", "privacy:erase", "venue:manage",
+      "privacy:export", "privacy:erase", "venue:manage", "group:manage",
       ...TEAM_STAFF,
     ]),
   },
@@ -200,11 +241,26 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
   },
   team_manager: {
     scope: "team",
-    label: "Teamverantwortlich",
+    label: "Teammanager",
     description: "Organisiert das eigene Team: Termine, Zusagen, Dienste und Fahrten. Beantragt keine Teamwechsel.",
     actions: new Set<Action>(TEAM_STAFF),
   },
+  caretaker: {
+    scope: "team",
+    label: "Betreuer",
+    description: "Begleitet das eigene Team: sieht Termine, Zusagen, Ausfälle und Kontakte, übernimmt Dienste und Fahrten. Plant keine Termine.",
+    actions: new Set<Action>([
+      "team:view", "event:view", "rsvp:answer", "rsvp:view_names",
+      "helper:view", "helper:signup", "carpool:offer", "carpool:join", "carpool:view_riders",
+      "player:view", "availability:view", "contacts:view",
+    ]),
+  },
 };
+
+/** Deutsche Namen der Rollen für die Oberfläche (eine Quelle statt Listen je Seite). */
+export const ROLE_DE: Readonly<Record<Role, string>> = Object.fromEntries(Object.entries(ROLE_PERMISSIONS).map(([k, r]) => [k, r.label])) as Record<Role, string>;
+/** Nur der Trainerstab, in fester Reihenfolge (Auswahl „Aufgabe“). */
+export const STAFF_ROLE_DE: Readonly<Record<StaffRole, string>> = Object.fromEntries(STAFF_ROLES.map((r) => [r, ROLE_PERMISSIONS[r].label])) as Record<StaffRole, string>;
 
 export function ageOn(birthDate: Date, on: Date): number {
   let age = on.getUTCFullYear() - birthDate.getUTCFullYear();
@@ -264,9 +320,10 @@ function belongsToTeamAt(
 
 /** Teams, in denen der Nutzer Spielerplan sehen darf. "all" = ganzer Verein. */
 export function visibleTeamIds(actor: ActorContext, now: Date): Set<string> | "all" {
-  if (clubRolesOf(actor).some((r) => ROLE_PERMISSIONS[r].actions.has("team:view"))) return "all";
+  const bundles = grantsOf(actor).filter((b) => b.actions.has("team:view"));
+  if (bundles.some((b) => b.teamId === null)) return "all";
   const ids = new Set<string>();
-  for (const s of actor.staff) if (ROLE_PERMISSIONS[s.role].actions.has("team:view")) ids.add(s.teamId);
+  for (const b of bundles) ids.add(b.teamId!);
   for (const c of actor.children) {
     if (parentMayAct(actor, c, now) && c.canViewSchedule) {
       for (const t of teamIdsOf(c.memberships, now)) ids.add(t);
@@ -310,6 +367,8 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "profile:self": "player",
   "contacts:view": "with-team",
   "venue:manage": "club",
+  "group:manage": "club",
+  "org:view": "club",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {
@@ -332,12 +391,46 @@ function clubRolesOf(actor: ActorContext): Role[] {
   return (actor.clubRoles as string[]).filter((r): r is Role => r in ROLE_PERMISSIONS && ROLE_PERMISSIONS[r as Role].scope === "club");
 }
 
-/** Hat der Nutzer eine Rolle, die diese Aktion für diese Ressource erlaubt? */
+/** Ein Rechtebündel mit Geltungsbereich: `teamId` null = ganzer Verein. */
+export interface Bundle {
+  teamId: string | null;
+  actions: ReadonlySet<Action>;
+}
+
+/**
+ * M11: Alle Rechtebündel des Nutzers aus einer Quelle: Vereinsrollen, Trainerstab und Gruppen.
+ * `can()` (über roleGrants) und `visibleTeamIds` lesen nur hieraus; eine neue Rechtequelle ist eine Stelle hier.
+ */
+export function grantsOf(actor: ActorContext): Bundle[] {
+  const out: Bundle[] = clubRolesOf(actor).map((r) => ({ teamId: null, actions: ROLE_PERMISSIONS[r].actions }));
+  for (const s of actor.staff) out.push({ teamId: s.teamId, actions: ROLE_PERMISSIONS[s.role].actions });
+  // Zweite Sicherung: nur vergebbare Aktionen, auch wenn der Kontext von Hand gebaut wurde.
+  for (const g of actor.groupGrants) out.push({ teamId: g.teamId, actions: new Set([...g.actions].filter((a) => GRANTABLE.has(a))) });
+  return out;
+}
+
+/** Teams, in denen der Nutzer `action` über ein Bündel hat. "all" = ein Vereinsbündel hat sie. */
+export function teamsWithAction(actor: ActorContext, action: Action): Set<string> | "all" {
+  const bundles = grantsOf(actor).filter((b) => b.actions.has(action));
+  if (bundles.some((b) => b.teamId === null)) return "all";
+  return new Set(bundles.map((b) => b.teamId!));
+}
+
+/**
+ * Hat die Person irgendeinen Bezug zum Verein (Rolle, Trainerstab, Kind, eigener Spieler, laufende Gruppe)?
+ * Eine Quelle für Kalender-Abo und ähnliche „gehört dazu“-Prüfungen.
+ */
+export function hasClubRelation(actor: ActorContext): boolean {
+  return actor.clubRoles.length > 0 || actor.staff.length > 0 || actor.children.length > 0 || actor.ownPlayer !== null || actor.groupIds.length > 0;
+}
+
+/** Hat der Nutzer ein Bündel, das diese Aktion für diese Ressource erlaubt? */
 function roleGrants(actor: ActorContext, action: Action, r: Resource): boolean {
-  if (clubRolesOf(actor).some((role) => ROLE_PERMISSIONS[role].actions.has(action))) return true;
+  const bundles = grantsOf(actor).filter((b) => b.actions.has(action));
+  if (bundles.some((b) => b.teamId === null)) return true;
   const teams = teamsOf(action, r);
   if (teams.length === 0) return false;
-  return actor.staff.some((s) => teams.includes(s.teamId) && ROLE_PERMISSIONS[s.role].actions.has(action));
+  return bundles.some((b) => teams.includes(b.teamId!));
 }
 
 /** Sonderregeln, die keine Rolle sind: Spieler selbst und Eltern (Verknüpfung, Flags, Altersgrenze, Opt-in, Team zum Terminbeginn). */
@@ -391,6 +484,10 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
     case "calendar:subscribe":
       // Jede Person, nur das eigene Abo; was es zeigt, entscheidet visibleTeamIds bei jedem Abruf.
       return true;
+
+    case "org:view":
+      // Jede Person mit Bezug zum Verein; welche Gruppen sie sieht, regelt die Sichtbarkeit je Gruppe (organigramm.controller).
+      return hasClubRelation(actor);
 
     case "privacy:export":
     case "privacy:request":

@@ -1,4 +1,5 @@
 "use client";
+import { STAFF_ROLE_DE } from "@openhockey/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, download, useMe } from "../../lib/api";
 import { ArrowLeftRight, ChevronDown, FileUp, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
@@ -17,7 +18,7 @@ interface Player { id: string; firstName: string; lastName: string; birthDate: s
   formerSince: string | null; reviewDueOn: string | null; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null }
 interface Preview { hash: string; ok: boolean; errors: { line: number; message: string }[]; counts: { new: number; exists: number; invites: number }; rows: { line: number; firstName: string; lastName: string; team: string; status: string }[] }
 
-const ROLE_DE: Record<string, string> = { head_coach: "Cheftrainer", assistant_coach: "Co-Trainer", team_manager: "Teamverantwortlich" };
+const ROLE_DE: Record<string, string> = STAFF_ROLE_DE;
 const deDate = (d: string) => d.split("-").reverse().join(".");
 const ACCOUNT_DE = { active: "aktiv", invited: "eingeladen (Passwort noch nicht gesetzt)", pending: "eingeladen (Bestätigung offen)" } as const;
 
