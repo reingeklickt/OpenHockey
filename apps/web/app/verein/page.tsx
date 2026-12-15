@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Mail, Network, Phone } from "lucide-react";
 import { formatPhone, STAFF_ROLE_DE } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
@@ -54,20 +54,22 @@ export default function Verein() {
         <EmptyState icon={Network}>Noch keine Ämter oder Gruppen eingetragen.{me?.canManageGroups && <> Anlegen kannst du sie unter <a href="/gruppen">Gruppen</a>.</>}</EmptyState>
       ) : (
         <>
-          {club.length > 0 && <div className={a.columns}>{club.map(group)}</div>}
+          <div className={a.flow}>
+          {club.map(group)}
           {teamNames.map((name) => {
             const t = org.teams.find((x) => x.teamName === name);
             return (
-              <div key={name} className={a.columns}>
+              <Fragment key={name}>
                 {t && (
                   <GroupedList title={`${name}: Trainerstab`}>
                     {t.staff.map((p) => <Row key={`${p.userId}-${p.role}`} sub={<>{[ROLE_DE[p.role] ?? p.role, p.title].filter(Boolean).join(" · ")}<Reach p={p} /></>}>{p.name}</Row>)}
                   </GroupedList>
                 )}
                 {teamGroups.filter((g) => g.teamName === name).map((g) => group({ ...g, name: `${name}: ${g.name}` }))}
-              </div>
+              </Fragment>
             );
           })}
+          </div>
           <WhoSees>Jede Gruppe legt fest, wer sie hier sieht: nur die Gruppe selbst, alle im Team oder alle im Verein. Den Trainerstab siehst du für die Teams, zu denen du gehörst. Deine eigenen Kontaktdaten gibst du unter <a href="/konto">Mein Konto</a> frei.</WhoSees>
         </>
       )}
