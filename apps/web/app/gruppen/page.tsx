@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { UsersRound } from "lucide-react";
+import { Users, UsersRound } from "lucide-react";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees, useConfirm, useToast } from "../../lib/ui";
 import { GroupCard, VISIBILITY_DE, type Group, type Grantable } from "./GroupCard";
@@ -85,7 +85,7 @@ export default function Gruppen() {
           {byTeam.length > 0 && (
             <Section title="Teams">
               {byTeam.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)}
-                badge={<StatusPill tone={g.teamArchived ? "neutral" : "info"}>{g.teamName}{g.teamArchived ? " (alte Saison)" : ""}</StatusPill>} />)}
+                badge={<StatusPill tone={g.teamArchived ? "neutral" : "info"} icon={Users}>{g.teamName}{g.teamArchived ? " (alte Saison)" : ""}</StatusPill>} />)}
             </Section>
           )}
         </>
