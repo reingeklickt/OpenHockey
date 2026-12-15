@@ -138,7 +138,7 @@ export interface RoleDefinition {
   actions: ReadonlySet<Action>;
 }
 
-/** Was jede Rolle des Trainerstabs darf. Teammanager wie Trainer, aber ohne Teamwechsel beantragen. */
+/** Was jede Rolle des Trainerstabs darf. Teamverantwortliche wie Trainer, aber ohne Teamwechsel beantragen. */
 const TEAM_STAFF: Action[] = [
   "team:view", "event:view", "event:create", "event:update",
   "rsvp:answer", "rsvp:view_names",
@@ -177,19 +177,19 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
   },
   head_coach: {
     scope: "team",
-    label: "Trainer",
+    label: "Cheftrainer",
     description: "Plant Termine des eigenen Teams, sieht Zusagen und Ausfälle, verwaltet Dienste und beantragt Teamwechsel.",
     actions: new Set<Action>([...TEAM_STAFF, "transfer:request"]),
   },
   assistant_coach: {
     scope: "team",
     label: "Co-Trainer",
-    description: "Wie Trainer, für das eigene Team.",
+    description: "Wie Cheftrainer, für das eigene Team.",
     actions: new Set<Action>([...TEAM_STAFF, "transfer:request"]),
   },
   team_manager: {
     scope: "team",
-    label: "Teammanager",
+    label: "Teamverantwortlich",
     description: "Organisiert das eigene Team: Termine, Zusagen, Dienste und Fahrten. Beantragt keine Teamwechsel.",
     actions: new Set<Action>(TEAM_STAFF),
   },

@@ -86,6 +86,9 @@ export default function Saisonwechsel() {
             {seasons.filter((x) => x.id !== from).map((x) => <option key={x.id} value={x.id}>{x.name} (ab {deDate(x.startDate)})</option>)}
           </SelectField>
         </Surface>
+        {seasons.length > 0 && seasons.every((x) => x.id === from) && (
+          <Notice tone="info">Es gibt noch keine weitere Saison. {me?.canManageTeams ? <>Lege sie unter <a href="/stammdaten">Stammdaten</a> im Bereich „Saisons“ an.</> : "Der Admin legt sie unter Stammdaten an."}</Notice>
+        )}
       </Section>
 
       <Section title="2. Teams fortführen">

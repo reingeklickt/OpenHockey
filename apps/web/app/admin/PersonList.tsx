@@ -107,12 +107,16 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
   const allShown = !!users?.length && users.every((u) => selected.has(u.id));
 
   async function bulk() {
-    const ids = [...selected];
+    setErr("");
+    // Einladung erneut senden nur an Personen mit offener Einladung: aktive Konten brauchen keine (sonst bekommt bei „Alle auswählen“ der ganze Verein eine Mail).
+    const active = op === "reinvite" ? [...selected].filter((id) => users?.find((u) => u.id === id)?.status !== "invited").length : 0;
+    const ids = op === "reinvite" ? [...selected].filter((id) => users?.find((u) => u.id === id)?.status === "invited") : [...selected];
+    if (op === "reinvite" && ids.length === 0) { setErr("Keine der ausgewählten Personen hat eine offene Einladung. Aktive Konten brauchen keine neue Einladung."); return; }
     const n = plural(ids.length, "Person", "Personen");
     const [kind, roleId] = op.includes(":") ? op.split(":") as ["add" | "remove", string] : [op, undefined];
     if (op === "remove" && meId && ids.includes(meId)) { setErr("Dich selbst kannst du nicht entfernen. Bitte dich aus der Auswahl nehmen."); return; }
     // Rückfrage nur, wenn Mails rausgehen oder es sich nicht zurücknehmen lässt.
-    const ask = op === "reinvite" ? { title: `Einladung an ${n} erneut senden?`, message: `${n} bekommen eine E-Mail.`, confirm: "Senden" }
+    const ask = op === "reinvite" ? { title: `Einladung an ${n} erneut senden?`, message: `${n} mit offener Einladung ${ids.length === 1 ? "bekommt" : "bekommen"} eine E-Mail.${active ? ` ${plural(active, "Person hat", "Personen haben")} schon ein aktives Konto und ${active === 1 ? "bekommt" : "bekommen"} keine.` : ""}`, confirm: "Senden" }
       : op === "add:admin" ? { title: `${n} zum Admin machen?`, message: "Admins sehen alle Personen und Daten des Vereins und können alles ändern.", confirm: "Zum Admin machen" }
       : op === "remove" ? { title: `${n} aus dem Verein entfernen?`, message: "Rollen, Trainerstab und Kinder werden getrennt, künftige Dienste und Fahrten frei (Trainerstab und Eltern bekommen eine Mail). Die Konten bleiben bestehen.", confirm: "Entfernen", danger: true }
       : null;
@@ -130,7 +134,8 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
       const undo = changed.length && roleId && (kind === "add" || changed.every(stillIn))
         ? async () => { await api("/admin/users/bulk", { method: "POST", body: { op: `club-role:${kind === "add" ? "remove" : "add"}`, role: roleId, userIds: changed } }); refresh(); }
         : undefined;
-      toast.show(`${label}: ${plural(changed.length, "Person", "Personen")} geändert${changed.length < ids.length ? `, ${ids.length - changed.length} schon so` : ""}.`, undo);
+      toast.show(op === "reinvite" ? `Einladung erneut an ${plural(changed.length, "Person", "Personen")} geschickt.`
+        : `${label}: ${plural(changed.length, "Person", "Personen")} geändert${changed.length < ids.length ? `, ${ids.length - changed.length} schon so` : ""}.`, undo);
       setSelected(new Set());
       refresh();
     } catch (e: any) { setErr(e.message); }
@@ -162,20 +167,8 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
         </div>
       </div>
 
-      {err && <Notice tone="error">{err}</Notice>}
+      {err && selected.size === 0 && <Notice tone="error">{err}</Notice>}
 
-      {selected.size > 0 && (
-        <div className={s.bulkBar} role="group" aria-label="Sammelaktion">
-          <span className={s.itemTitle}>{plural(selected.size, "Person", "Personen")} ausgewählt</span>
-          <SelectField label="Aktion" value={op} onChange={(e) => setOp(e.target.value as Op)}>
-            {OPS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-          </SelectField>
-          <Actions>
-            <Button variant={op === "remove" ? "danger" : "primary"} onPress={bulk} isDisabled={busy}>Ausführen</Button>
-            <Button variant="plain" onPress={() => setSelected(new Set())}>Auswahl aufheben</Button>
-          </Actions>
-        </div>
-      )}
 
       {!users ? <Loading lines={6} /> : users.length === 0 ? (
         <p className={s.hint}>Niemand passt zu dieser Suche. Andere Schreibweise oder weniger Filter probieren.</p>
@@ -214,6 +207,20 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
         </ul>
       )}
       {cursor && <Actions><Button onPress={more}>Mehr laden</Button></Actions>}
+      {/* Nach der Liste, damit „sticky; bottom“ greift: beim Scrollen durch lange Listen bleibt die Leiste unten im Bild. */}
+      {selected.size > 0 && (
+        <div className={s.bulkBar} role="group" aria-label="Sammelaktion">
+          <span className={s.itemTitle}>{plural(selected.size, "Person", "Personen")} ausgewählt</span>
+          {err && <Notice tone="error">{err}</Notice>}
+          <SelectField label="Aktion" value={op} onChange={(e) => setOp(e.target.value as Op)}>
+            {OPS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </SelectField>
+          <Actions>
+            <Button variant={op === "remove" ? "danger" : "primary"} onPress={bulk} isDisabled={busy}>Ausführen</Button>
+            <Button variant="plain" onPress={() => setSelected(new Set())}>Auswahl aufheben</Button>
+          </Actions>
+        </div>
+      )}
       <WhoSees>Namen, E-Mails und Rollen sehen nur Admins des Vereins.</WhoSees>
     </>
   );

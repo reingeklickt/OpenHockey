@@ -110,7 +110,13 @@ test.describe("Verwaltung", () => {
   test("Sammelaktion Einladung erneut senden fragt nach, weil Mails rausgehen", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/admin");
-    await page.getByRole("group", { name: "Elternteil 3", exact: true }).getByRole("checkbox").check();
+    // Nur Personen mit offener Einladung bekommen die Mail (/qa Verwaltung ISSUE-001): erst jemanden einladen.
+    await page.getByLabel("Name", { exact: true }).fill("Sammel Neu");
+    await page.getByLabel("E-Mail", { exact: true }).fill("sammel-neu@dummy.test");
+    await page.getByRole("checkbox", { name: "Hannes Probe" }).check();
+    await page.getByRole("button", { name: "Einladen" }).click();
+    await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
+    await page.getByRole("group", { name: "Sammel Neu", exact: true }).getByRole("checkbox").check();
     const bar = page.getByRole("group", { name: "Sammelaktion" });
     await bar.getByRole("button", { name: "Ausführen" }).click();
     const dialog = page.getByRole("alertdialog");
@@ -125,8 +131,8 @@ test.describe("Verwaltung", () => {
     await page.getByRole("button", { name: "Rechte-Übersicht anzeigen" }).click();
     await expect(page.getByRole("heading", { name: "Admin · ganzer Verein" })).toBeVisible();
     await expect(page.getByText("Über Teamwechsel entscheiden")).toBeVisible();
-    await page.getByLabel("Rolle wählen").selectOption({ label: "Teammanager (eigenes Team)" });
-    await expect(page.getByRole("heading", { name: "Teammanager · eigenes Team" })).toBeVisible();
+    await page.getByLabel("Rolle wählen").selectOption({ label: "Teamverantwortlich (eigenes Team)" });
+    await expect(page.getByRole("heading", { name: "Teamverantwortlich · eigenes Team" })).toBeVisible();
     await expect(page.getByText("Über Teamwechsel entscheiden")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Ohne Rolle" })).toBeVisible();
   });

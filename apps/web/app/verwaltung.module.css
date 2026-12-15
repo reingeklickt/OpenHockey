@@ -44,8 +44,11 @@ textarea.text { min-height: 180px; width: 100%; }
 .pick input { width: 22px; height: 22px; margin: 0; accent-color: var(--tint); }
 .pickAll { min-height: 44px; padding-top: var(--space-xs); padding-bottom: var(--space-xs); font-size: 14px; color: var(--c-muted); }
 .bulkBar {
-  position: sticky; bottom: var(--space-md); z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md);
-  margin: 0 0 var(--space-md); padding: var(--space-md) var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); box-shadow: var(--shadow-float);
+  position: sticky; bottom: calc(var(--space-md) + env(safe-area-inset-bottom)); z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md);
+  margin: var(--space-md) 0; padding: var(--space-md) var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); box-shadow: var(--shadow-float);
 }
 .bulkBar > :first-child { flex: 1 1 100%; }
+/* Am Handy liegt unten die Tab-Leiste: darüber halten. */
+body:has([data-tabbar]) .bulkBar { bottom: calc(var(--tabbar-height) + var(--space-md) + env(safe-area-inset-bottom)); }
+.bulkBar > [role="alert"] { flex: 1 1 100%; margin: 0; }
 .contents { display: contents; }
