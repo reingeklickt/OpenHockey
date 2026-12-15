@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import { utcToLocal } from "./time";
+import { STAFF_ROLES } from "./permissions";
 
 const iso = z.string().datetime({ offset: true }).transform((s) => new Date(s));
 
@@ -59,7 +60,7 @@ export const inviteUserSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(200),
   name: z.string().trim().min(1).max(120),
   clubRole: z.enum(["admin", "squad_manager"]).optional(),
-  staff: z.array(z.object({ teamId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]) })).max(20).default([]),
+  staff: z.array(z.object({ teamId: z.string().uuid(), role: z.enum(STAFF_ROLES) })).max(20).default([]),
   parentOfPlayerIds: z.array(z.string().uuid()).max(10).default([]),
   /** M7: das Konto wird das eigene Spielerkonto dieses Spielers (ab 14). */
   playerSelfId: z.string().uuid().optional(),
@@ -119,7 +120,7 @@ export const teamSchema = z.object({ seasonId: z.string().uuid(), name: name60, 
 export const teamUpdateSchema = z.object({ name: name60.optional(), ageGroup: z.string().trim().min(1).max(20).optional(), archived: z.boolean().optional() });
 /** M10: Funktion im Team (Freitext), z. B. „Torwarttrainer“. */
 const staffTitle = z.string().trim().min(1).max(60);
-export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]), title: staffTitle.nullable().optional() });
+export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(STAFF_ROLES), title: staffTitle.nullable().optional() });
 export const staffTitleSchema = z.object({ title: staffTitle.nullable() }).strict();
 
 export const playerSchema = z.object({ firstName: name60, lastName: name60, birthDate: birthDay, teamId: z.string().uuid().optional() });

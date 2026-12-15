@@ -42,7 +42,7 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */
-export const ROLE_ORDER: Role[] = ["admin", "squad_manager", "head_coach", "assistant_coach", "team_manager"];
+export const ROLE_ORDER: Role[] = ["admin", "squad_manager", "head_coach", "assistant_coach", "team_manager", "caretaker"];
 
 /** Rechte-Übersicht aus dem Katalog: kann nie veralten, weil can() denselben Katalog nutzt. */
 export function permissionOverview(parentProxyAgeLimit: number) {

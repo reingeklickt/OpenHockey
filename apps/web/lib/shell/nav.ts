@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Landmark, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 
 /**
@@ -30,7 +30,8 @@ export const NAV: NavItem[] = [
   { section: "Bereiche", href: "/me", label: "Termine", icon: CalendarDays, show: always, match: /^\/(me|events|teams)(\/|$)/, tab: true },
   { section: "Bereiche", href: "/kalender", label: "Kalender", icon: CalendarRange, show: always, tab: true },
   { section: "Bereiche", href: "/kader", label: "Kader", icon: UsersRound, show: hasKader, match: /^\/(kader|spieler)(\/|$)/, tab: true },
-  { section: "Bereiche", href: "/kontakte", label: "Kontakte", icon: Contact, show: (m) => m.teams.some((t) => t.canViewContacts && !t.archived) },
+  { section: "Bereiche", href: "/kontakte", label: "Kontakte", icon: Contact, show: (m) => m.modules.includes("contacts") && m.teams.some((t) => t.canViewContacts && !t.archived) },
+  { section: "Verein", href: "/verein", label: "Wer ist wer", icon: Network, show: (m) => m.canViewOrg },
   { section: "Bereiche", href: "/transfers", label: "Teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },
   { section: "Leistung", href: "#", label: "Training", icon: Dumbbell, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Tests", icon: ClipboardList, show: isStaff, soon: true },
@@ -39,6 +40,7 @@ export const NAV: NavItem[] = [
   { section: "Verein", href: "/stammdaten", label: "Stammdaten", icon: Users, show: (m) => m.canManagePlayers, tab: true },
   { section: "Verein", href: "/saisonwechsel", label: "Saisonwechsel", icon: RefreshCw, show: (m) => m.canManagePlayers },
   { section: "Verein", href: "/admin", label: "Verwaltung", icon: UserCog, show: (m) => m.isAdmin, tab: true },
+  { section: "Verein", href: "/gruppen", label: "Gruppen", icon: Landmark, show: (m) => m.canManageGroups },
   { section: "Verein", href: "/einstellungen", label: "Einstellungen", icon: SlidersHorizontal, show: (m) => m.isAdmin },
   // Zuletzt, damit es beim Trainerstab (4 Tabs) ins Menü rutscht, bei Eltern aber als Tab erscheint.
   { section: "Bereiche", href: "/konto", label: "Mein Konto", icon: CircleUserRound, show: always, tab: true },

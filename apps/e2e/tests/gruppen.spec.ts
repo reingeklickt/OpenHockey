@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+import { login, users } from "../helpers";
+
+/** M11 Module und Gruppen: Bereiche schalten, Gruppe aus Vorlage, Person aufnehmen, „Wer ist wer“, Betreuer im Trainerstab. */
+
+test.describe("M11: Module und Gruppen", () => {
+  test("Admin legt den Vorstand aus der Vorlage an, nimmt ein Elternteil auf; es sieht sich in „Wer ist wer“", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/gruppen");
+    const form = page.getByRole("region", { name: "Neue Gruppe anlegen" });
+    await form.getByLabel("Vorlage").selectOption({ label: "Vorstand" });
+    await expect(form.getByLabel("Name")).toHaveValue("Vorstand");
+    await form.getByRole("button", { name: "Gruppe anlegen" }).click();
+    await expect(page.getByRole("heading", { level: 3, name: "Vorstand" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Bearbeiten" }).first().click();
+    // Nach E-Mail suchen ist eindeutig (Personensuche der Verwaltung).
+    await page.getByLabel("Person aus dem Verein aufnehmen").fill("eltern1@");
+    await page.getByRole("list", { name: "Treffer" }).getByRole("button", { name: "Auswählen" }).first().click();
+    await page.getByLabel("Funktion", { exact: true }).selectOption({ label: "Kasse" });
+    await page.getByRole("button", { name: "Aufnehmen" }).click();
+    await expect(page.getByText(/Kasse · seit/)).toBeVisible();
+
+    await page.context().clearCookies();
+    await login(page, users.parent1);
+    await page.getByRole("link", { name: "Wer ist wer" }).first().click();
+    await expect(page).toHaveURL(/\/verein$/);
+    await expect(page.getByRole("heading", { name: "Vorstand" })).toBeVisible();
+    await expect(page.getByText("Kasse")).toBeVisible();
+    // Eltern pflegen keine Gruppen
+    await expect(page.getByRole("link", { name: "Gruppen" })).toHaveCount(0);
+  });
+
+  test("Bereich „Gruppen und Organigramm“ aus: Menü und Seite weg, wieder an: alles wieder da", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/einstellungen");
+    const area = page.getByRole("region", { name: "Bereiche des Vereins" });
+    await area.getByRole("checkbox", { name: /Gruppen und Organigramm/ }).click();
+    await expect(area.getByText(/Gespeichert/)).toBeVisible();
+    await page.goto("/gruppen");
+    await expect(page.getByText(/Gruppen sind im Verein ausgeschaltet/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Wer ist wer" })).toHaveCount(0);
+
+    await page.goto("/einstellungen");
+    await page.getByRole("region", { name: "Bereiche des Vereins" }).getByRole("checkbox", { name: /Gruppen und Organigramm/ }).click();
+    await expect(page.getByRole("region", { name: "Bereiche des Vereins" }).getByText(/Gespeichert/)).toBeVisible();
+    await page.goto("/gruppen");
+    await expect(page.getByRole("heading", { level: 3, name: "Vorstand" })).toBeVisible();
+  });
+
+  test("Trainerstab kennt die Funktion Betreuer", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/admin");
+    const invite = page.getByRole("form", { name: "Person einladen" });
+    await invite.getByLabel("Rolle", { exact: true }).selectOption({ label: "Trainerstab (Trainer, Teammanager, Betreuer)" });
+    await expect(invite.getByLabel("Aufgabe").locator("option", { hasText: "Betreuer" })).toHaveCount(1);
+    await expect(invite.getByLabel("Aufgabe").locator("option", { hasText: "Teammanager" })).toHaveCount(1);
+  });
+});

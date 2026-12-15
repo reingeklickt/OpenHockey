@@ -224,7 +224,7 @@ describe("Rechte-Übersicht", () => {
   it("zeigt Rollen aus dem Katalog und die Regeln für Eltern und Spieler", async () => {
     const admin = await login("admin@dummy.test");
     const r = (await admin.get("/admin/permissions").expect(200)).body;
-    expect(r.roles.map((x: any) => x.id)).toEqual(["admin", "squad_manager", "head_coach", "assistant_coach", "team_manager"]);
+    expect(r.roles.map((x: any) => x.id)).toEqual(["admin", "squad_manager", "head_coach", "assistant_coach", "team_manager", "caretaker"]);
     const tm = r.roles.find((x: any) => x.id === "team_manager");
     expect(tm.scope).toBe("team");
     expect(tm.actions.map((x: any) => x.action)).not.toContain("transfer:request");

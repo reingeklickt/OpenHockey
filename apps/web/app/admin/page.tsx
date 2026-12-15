@@ -1,11 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
+import { STAFF_ROLE_DE } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { PermissionOverview } from "./PermissionOverview";
 import { PersonList, type ListMeta } from "./PersonList";
+interface GroupOpt { id: string; name: string; teamName: string | null; functions: { id: string; name: string }[] }
 interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string }[] }
 
 
@@ -19,6 +21,7 @@ export default function Admin() {
   const [kind, setKind] = useState("parent");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [groups, setGroups] = useState<GroupOpt[]>([]);
   const allowed = me === null ? null : me.isAdmin;
   const load = useCallback(async () => {
     if (!allowed) return;
@@ -26,6 +29,11 @@ export default function Admin() {
     try { setOv(await api("/admin/overview")); } catch (e: any) { setMsg({ ok: false, text: e.status === 403 ? "Nur für Admins." : e.message }); }
   }, [allowed]);
   useEffect(() => { load(); }, [load]);
+  // M11: Gruppen zum Auswählen beim Einladen (nur wenn das Modul an ist).
+  useEffect(() => {
+    if (!me?.canManageGroups) return;
+    api<{ groups: (GroupOpt & { teamArchived: boolean })[] }>("/groups").then((r) => setGroups(r.groups.filter((g) => !g.teamArchived))).catch(() => {});
+  }, [me]);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(null);
     try { await fn(); setMsg({ ok: true, text: ok }); await load(); } catch (e: any) { setMsg({ ok: false, text: e.message }); }
@@ -43,6 +51,9 @@ export default function Admin() {
     if (kind === "coach") body.staff = [{ teamId: f.get("team"), role: f.get("staffRole") }];
     if (kind === "admin") body.clubRole = "admin";
     if (kind === "squad") body.clubRole = "squad_manager";
+    const group = String(f.get("group") ?? "");
+    if (group) { const [groupId, functionId] = group.split("|"); body.groups = [{ groupId, functionId: functionId || null }]; }
+    if (kind === "group" && !group) { setInviteMsg({ ok: false, text: "Bitte eine Gruppe auswählen." }); return; }
     // Meldung direkt am Knopf, nicht oben auf der Seite: am Handy ist man nach dem Ausfüllen weit unten.
     setInviteMsg(null);
     try {
@@ -64,7 +75,8 @@ export default function Admin() {
             <Field label="E-Mail" name="email" type="email" required autoComplete="off" />
           </div>
           <SelectField label="Rolle" value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="parent">Elternteil</option><option value="coach">Trainerstab</option><option value="squad">Kaderverantwortlich</option><option value="admin">Admin</option>
+            <option value="parent">Elternteil</option><option value="coach">Trainerstab (Trainer, Teammanager, Betreuer)</option><option value="squad">Kaderverantwortlich</option><option value="admin">Admin</option>
+            {groups.length > 0 && <option value="group">Nur Gruppe oder Amt</option>}
           </SelectField>
           {kind === "parent" && ov && (
             <fieldset className={s.kids}>
@@ -77,8 +89,17 @@ export default function Admin() {
           {kind === "coach" && ov && (
             <div className={s.two}>
               <SelectField label="Team" name="team">{ov.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
-              <SelectField label="Aufgabe" name="staffRole"><option value="head_coach">Cheftrainer</option><option value="assistant_coach">Co-Trainer</option><option value="team_manager">Teamverantwortlich</option></SelectField>
+              <SelectField label="Aufgabe" name="staffRole">{Object.entries(STAFF_ROLE_DE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
             </div>
+          )}
+          {groups.length > 0 && (
+            <SelectField label={kind === "group" ? "Gruppe" : "Gruppe (freiwillig)"} name="group" hint="Zum Beispiel Elternteil und zugleich Betreuer im Elternrat. Die Gruppe gilt ab dem Annehmen der Einladung.">
+              <option value="">{kind === "group" ? "Bitte wählen" : "Keine"}</option>
+              {groups.map((g) => {
+                const label = g.teamName ? `${g.teamName}: ${g.name}` : g.name;
+                return [<option key={g.id} value={g.id}>{label}</option>, ...g.functions.map((fn) => <option key={`${g.id}|${fn.id}`} value={`${g.id}|${fn.id}`}>{label}, {fn.name}</option>)];
+              })}
+            </SelectField>
           )}
           {inviteMsg && <Notice tone={inviteMsg.ok ? "success" : "error"}>{inviteMsg.text}</Notice>}
           <Actions><Button variant="primary" type="submit"><UserPlus size={18} aria-hidden />Einladen</Button></Actions>

@@ -30,6 +30,7 @@ const ACTORS: Record<string, ActorContext> = {
   coachU11: f.coachU11,
   assistantU11: f.assistantU11,
   managerU11: f.managerU11,
+  caretakerU13ManagerU11: f.caretakerU13ManagerU11,
   coachU11ParentU13: f.coachU11ParentU13,
   adminOtherClub: f.adminOtherClub,
   parentTwoKids: f.parentTwoKids,
@@ -176,5 +177,25 @@ describe("Gruppenrechte (M11)", () => {
     expect(can(f.treasurerOnly, "org:view", RESOURCES["club(B)"]!, f.NOW)).toBe(false);
     expect(can(f.nobody, "org:view", RESOURCES["club"]!, f.NOW)).toBe(false);
     expect(visibleTeamIds(f.treasurerOnly, f.NOW)).toEqual(new Set());
+  });
+});
+
+describe("Trainerstab je Team (M11, Betreuer)", () => {
+  const a = f.caretakerU13ManagerU11;
+  const team = (teamId: string): Resource => ({ type: "team", clubId: f.CLUB, teamId });
+  it("Betreuer sieht Zusagen und Ausfälle seines Teams, plant aber keine Termine", () => {
+    expect(can(a, "rsvp:view_names", ev(f.U13), f.NOW)).toBe(true);
+    expect(can(a, "availability:view", pl("p-x", [f.U13]), f.NOW)).toBe(true);
+    expect(can(a, "availability:create", pl("p-x", [f.U13]), f.NOW)).toBe(false);
+    expect(can(a, "event:create", team(f.U13), f.NOW)).toBe(false);
+    expect(can(a, "helper:manage", ev(f.U13), f.NOW)).toBe(false);
+  });
+  it("Rechte addieren sich je Team: Teammanager in U11 plant dort Termine", () => {
+    expect(can(a, "event:create", team(f.U11), f.NOW)).toBe(true);
+    expect(can(a, "transfer:request", team(f.U11), f.NOW)).toBe(false);
+  });
+  it("Betreuer-Bündel ist eine echte Teilmenge des Trainerstabs", () => {
+    for (const x of ROLE_PERMISSIONS.caretaker.actions) expect(ROLE_PERMISSIONS.team_manager.actions.has(x)).toBe(true);
+    expect(visibleTeamIds(a, f.NOW)).toEqual(new Set([f.U11, f.U13]));
   });
 });

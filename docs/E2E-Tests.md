@@ -16,7 +16,7 @@ Abgedeckt:
 
 - **Diensttausch und Erinnerungen (M5)** (`diensttausch.spec.ts`): Dienst abgeben („sucht Ersatz“), Übernehmen durch anderes Elternteil mit Mails an beide, Schalter „Erinnerungen“, Vorlaufzeiten unter Einstellungen. Den zeitgesteuerten Planer prüfen die API-Tests (`m5.test.ts`) mit fester Uhr.
 
-- **Kalender-Abo (M6)** (`kalender.spec.ts`): Admin schaltet das Abo unter Einstellungen frei, Elternteil erzeugt den Link, Abruf ohne Anmeldung liefert `text/calendar` ohne Kindernamen, nach „Abo beenden“ 404. Rechte, Zeitfenster, ETag, Ratenbegrenzung und Datenschutz prüfen die API-Tests (`calendar.test.ts`).
+- **Kalender-Abo (M6)** (`kalender.spec.ts`): Admin schaltet das Abo unter Einstellungen → Bereiche frei, Elternteil erzeugt den Link, Abruf ohne Anmeldung liefert `text/calendar` ohne Kindernamen, nach „Abo beenden“ 404. Rechte, Zeitfenster, ETag, Ratenbegrenzung und Datenschutz prüfen die API-Tests (`calendar.test.ts`).
 
 - **Vereinsbetrieb (M4)** (`vereinsbetrieb.spec.ts`): Admin legt Team und Spieler an und importiert Spieler per CSV, Saisonwechsel zeigt eine Vorschau ohne Änderung, Eltern sehen „Meine Daten“ und laden die Auskunft herunter, Trainer haben keine Stammdaten, Fehler nennen den Grund (Saisonende vor Beginn, falsches Passwort beim Konto löschen).
 
@@ -31,6 +31,7 @@ Abgedeckt:
 - **QA-Funde M9 und Verwaltung** (`qa-m9.spec.ts`, `qa-m9d.spec.ts`, `qa-verwaltung.spec.ts`): deutsche Meldung ohne Verbindung, Fehler und Erfolg am Formular, Statuspille bei 320 px, Ausfall im Kader als Wort, Kalender-Link mit fremdem Team, Sammel-Einladung nur an offene Einladungen, Trainerstab aufnehmen und herausnehmen, Sammelleiste am Handy über der Tab-Leiste.
 
 - **Kader und Profile (M10)** (`kader-profile.spec.ts`): Trainer setzt Position und Rückennummer im Profil (Kader zeigt sie), Eltern pflegen nur die vom Verein freigegebene Schusshand, ein Elternteil gibt sein Telefon frei und steht dann in der Kontaktliste des Trainers (E-Mail nicht), Admin legt eine Halle an und der Trainer legt nach der Überschneidungswarnung trotzdem an, Admin teilt der U11 eine Eiszeit zu (Termin außerhalb warnt, Kader zeigt die Eiszeit). Rechte, Mandantentrennung, Anonymisieren, Leihe, Ehemalige und Belegung prüfen die API-Tests (`m10.test.ts`).
+- **Module und Gruppen (M11)** (`gruppen.spec.ts`): Admin legt den Vorstand aus der Vorlage an und nimmt ein Elternteil als Kasse auf, das Elternteil sieht sich unter „Wer ist wer“ (ohne Menüpunkt Gruppen); Bereich „Gruppen und Organigramm“ aus und wieder an; Einladung kennt die Trainerstab-Funktionen Teammanager und Betreuer. Rechtebündel, Positivliste, Sichtbarkeit, Amtszeiten, Saisonwechsel und Mandantentrennung prüfen die API-Tests (`m11.test.ts`).
 
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 

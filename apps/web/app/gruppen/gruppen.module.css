@@ -1,0 +1,17 @@
+/* M11: Gruppen-Verwaltung und „Wer ist wer“. Nur Tokens aus tokens.css (DESIGN.md). */
+
+.card { margin: 0 0 var(--space-md); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+.headMain { flex: 1 1 220px; min-width: 0; display: grid; }
+.name { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.body { display: grid; gap: var(--space-lg); margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--c-separator); }
+.part { margin: 0 0 var(--space-xs); font-size: 15px; font-weight: 700; }
+.inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); }
+.inline > :first-child { flex: 1 1 220px; }
+/* Rechte-Liste: am Rechner zweispaltig, damit der Katalog nicht endlos lang wird. */
+.rights { border: 1px solid var(--c-separator); border-radius: var(--radius-md); overflow: hidden; }
+@media (min-width: 900px) { .rights { display: grid; grid-template-columns: 1fr 1fr; } }
+
+/* Wer ist wer */
+.people { display: grid; gap: 2px; }
+.fn { font-size: 13px; font-weight: 700; color: var(--c-muted); text-transform: none; margin: var(--space-sm) 0 0; }

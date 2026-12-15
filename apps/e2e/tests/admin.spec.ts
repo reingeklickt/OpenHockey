@@ -131,8 +131,8 @@ test.describe("Verwaltung", () => {
     await page.getByRole("button", { name: "Rechte-Übersicht anzeigen" }).click();
     await expect(page.getByRole("heading", { name: "Admin · ganzer Verein" })).toBeVisible();
     await expect(page.getByText("Über Teamwechsel entscheiden")).toBeVisible();
-    await page.getByLabel("Rolle wählen").selectOption({ label: "Teamverantwortlich (eigenes Team)" });
-    await expect(page.getByRole("heading", { name: "Teamverantwortlich · eigenes Team" })).toBeVisible();
+    await page.getByLabel("Rolle wählen").selectOption({ label: "Teammanager (eigenes Team)" });
+    await expect(page.getByRole("heading", { name: "Teammanager · eigenes Team" })).toBeVisible();
     await expect(page.getByText("Über Teamwechsel entscheiden")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Ohne Rolle" })).toBeVisible();
   });

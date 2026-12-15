@@ -63,6 +63,13 @@ export const managerU11: ActorContext = {
   userId: "u-mgr",
   staff: [{ teamId: U11, role: "team_manager" }],
 };
+/** M11 (Nico 15.12.): Elternteil eines Kindes in U13, dort Betreuer, und Teammanager in U11. */
+export const caretakerU13ManagerU11: ActorContext = {
+  ...base,
+  userId: "u-care",
+  staff: [{ teamId: U13, role: "caretaker" }, { teamId: U11, role: "team_manager" }],
+  children: [child({ playerId: "p-ben", birthDate: d("2013-03-01"), memberships: [{ teamId: U13, validFrom: past, validTo: null }] })],
+};
 export const adminOtherClub: ActorContext = {
   ...base,
   clubId: OTHER_CLUB,

@@ -8,7 +8,9 @@ import type { ModuleId } from "./modules";
 /** `team_manager` ist eine Altlast im Datenbanktyp: nirgends geprüft, nicht vergebbar (Teamverantwortliche sind Trainerstab je Team).
  * Vergebbar sind nur `admin` und `squad_manager` (inviteUserSchema, clubRoleChangeSchema). */
 export type ClubRole = "admin" | "squad_manager" | "team_manager";
-export type StaffRole = "head_coach" | "assistant_coach" | "team_manager";
+/** Trainerstab je Team (M11, Nico 15.12.): feste Funktionen mit festem Bündel. Eine Person kann in mehreren Teams verschiedene haben. */
+export const STAFF_ROLES = ["head_coach", "assistant_coach", "team_manager", "caretaker"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export type Action =
   | "club:settings"
@@ -188,7 +190,7 @@ export interface RoleDefinition {
   actions: ReadonlySet<Action>;
 }
 
-/** Was jede Rolle des Trainerstabs darf. Teamverantwortliche wie Trainer, aber ohne Teamwechsel beantragen. */
+/** Was jede Rolle des Trainerstabs darf. Teammanager wie Trainer, aber ohne Teamwechsel beantragen. */
 const TEAM_STAFF: Action[] = [
   "team:view", "event:view", "event:create", "event:update",
   "rsvp:answer", "rsvp:view_names",
@@ -239,11 +241,26 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
   },
   team_manager: {
     scope: "team",
-    label: "Teamverantwortlich",
+    label: "Teammanager",
     description: "Organisiert das eigene Team: Termine, Zusagen, Dienste und Fahrten. Beantragt keine Teamwechsel.",
     actions: new Set<Action>(TEAM_STAFF),
   },
+  caretaker: {
+    scope: "team",
+    label: "Betreuer",
+    description: "Begleitet das eigene Team: sieht Termine, Zusagen, Ausfälle und Kontakte, übernimmt Dienste und Fahrten. Plant keine Termine.",
+    actions: new Set<Action>([
+      "team:view", "event:view", "rsvp:answer", "rsvp:view_names",
+      "helper:view", "helper:signup", "carpool:offer", "carpool:join", "carpool:view_riders",
+      "player:view", "availability:view", "contacts:view",
+    ]),
+  },
 };
+
+/** Deutsche Namen der Rollen für die Oberfläche (eine Quelle statt Listen je Seite). */
+export const ROLE_DE: Readonly<Record<Role, string>> = Object.fromEntries(Object.entries(ROLE_PERMISSIONS).map(([k, r]) => [k, r.label])) as Record<Role, string>;
+/** Nur der Trainerstab, in fester Reihenfolge (Auswahl „Aufgabe“). */
+export const STAFF_ROLE_DE: Readonly<Record<StaffRole, string>> = Object.fromEntries(STAFF_ROLES.map((r) => [r, ROLE_PERMISSIONS[r].label])) as Record<StaffRole, string>;
 
 export function ageOn(birthDate: Date, on: Date): number {
   let age = on.getUTCFullYear() - birthDate.getUTCFullYear();

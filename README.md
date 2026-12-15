@@ -69,7 +69,7 @@ Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine f
 
 ### Kalender-Abo (M6)
 
-Jede Person kann unter **Mein Konto** einen geheimen Link für Google, Apple oder Outlook erzeugen. Der Kalender zeigt die Termine ihrer Teams (30 Tage zurück bis 12 Monate voraus) mit Ort, Notiz und Link zur Terminseite, ohne Kindernamen oder Zusagen. Die Rechte prüft die API bei jedem Abruf neu. Das Abo ist **standardmäßig aus**: Admins schalten es unter **Einstellungen** frei, sinnvollerweise erst nach der Datenschutzprüfung des Vereins. Abschalten stoppt alle Abrufe sofort, die Links bleiben bestehen. Links ohne Abruf seit 180 Tagen werden gelöscht.
+Jede Person kann unter **Mein Konto** einen geheimen Link für Google, Apple oder Outlook erzeugen. Der Kalender zeigt die Termine ihrer Teams (30 Tage zurück bis 12 Monate voraus) mit Ort, Notiz und Link zur Terminseite, ohne Kindernamen oder Zusagen. Die Rechte prüft die API bei jedem Abruf neu. Das Abo ist **standardmäßig aus**: Admins schalten es unter **Einstellungen → Bereiche** frei, sinnvollerweise erst nach der Datenschutzprüfung des Vereins. Abschalten stoppt alle Abrufe sofort, die Links bleiben bestehen. Links ohne Abruf seit 180 Tagen werden gelöscht.
 
 ### Spielerkonten ab 14 (M7)
 
@@ -80,6 +80,14 @@ Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spi
 Gestaltung nach [DESIGN.md](DESIGN.md): Seitenleiste am Rechner, Menü und Tab-Leiste am Handy, heller und dunkler Modus nach Systemeinstellung. Admins setzen unter **Einstellungen** die Vereinsfarbe; die Lesbarkeit von Text und Schrift auf der Farbe wird automatisch sichergestellt. Bausteine liegen in `apps/web/lib/ui`, der Rahmen und die eine Navigationsliste in `apps/web/lib/shell`.
 
 Dazu kommen eigene Ansichten: **Start** für Trainerstab und Verein (was heute ansteht, offene Antworten, freie Dienste, Ausfälle, die nächsten 14 Tage), **Kalender** für alle (Monat als Liste oder Raster, Teamfilter), **Kader** je Team und das **Spielerprofil**. Geburtsdatum, Eltern und Spielerkonto sehen im Profil nur Admins und Kaderverantwortliche. Eltern starten weiter auf **Termine** und haben den Kalender als Tab.
+
+### Bereiche, Gruppen und „Wer ist wer“ (M11)
+
+Unter **Einstellungen → Bereiche** schalten Admins Teile von OpenHockey für ihren Verein an oder aus (Kontaktliste, Hallen und Eiszeiten, Kalender-Abo, Gruppen und Organigramm). Ausschalten löscht nichts: Seiten und Menüpunkte verschwinden, die API antwortet dort mit 404, nach dem Einschalten ist alles wieder da.
+
+Unter **Gruppen** legen Admins Ämter und Gruppen an, zum Beispiel Vorstand, Jugendleitung, Sportliche Leitung, Kampfgericht oder Elternrat (Vorlagen bringen Funktionen und passende Rechte mit). Eine Gruppe gilt für den ganzen Verein oder für ein Team, Mitglieder haben Amtszeiten (ab, bis). Rechte kommen nur aus einer festen Liste; Rollen vergeben, Daten löschen und Einstellungen bleiben bei den Admins. Neue Personen bekommen ihre Gruppe gleich mit der Einladung. **Wer ist wer** zeigt Gruppen und Trainerstab; Telefon und E-Mail nur, wenn die Person sie dafür unter Mein Konto freigibt.
+
+Im Trainerstab eines Teams gibt es die Funktionen Cheftrainer, Co-Trainer, Teammanager und **Betreuer** (sieht Termine, Zusagen, Ausfälle und Kontakte, übernimmt Dienste und Fahrten, plant keine Termine). Eine Person kann in mehreren Teams verschiedene Funktionen haben und zugleich Elternteil oder im Vorstand sein; die Rechte addieren sich, jede gilt in ihrem Bereich.
 
 ### Rollen ändern und Personen entfernen
 

@@ -7,7 +7,7 @@ const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 
 export const clubRoleEnum = pgEnum("club_role", ["admin", "squad_manager", "team_manager"]);
-export const staffRoleEnum = pgEnum("staff_role", ["head_coach", "assistant_coach", "team_manager"]);
+export const staffRoleEnum = pgEnum("staff_role", ["head_coach", "assistant_coach", "team_manager", "caretaker"]);
 export const eventTypeEnum = pgEnum("event_type", ["training", "game", "tournament"]);
 export const eventStatusEnum = pgEnum("event_status", ["planned", "cancelled"]);
 export const rsvpStatusEnum = pgEnum("rsvp_status", ["yes", "no", "maybe"]);

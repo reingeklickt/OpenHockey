@@ -249,6 +249,31 @@ describe("M11 Teil B: Gruppen und Rechte", () => {
   });
 });
 
+describe("M11: Trainerstab je Team mit Betreuer (Nico 15.12.)", () => {
+  it("Elternteil ist Betreuer in U13 und Teammanager in U11: Rechte je Team, Betreuer plant keine Termine", async () => {
+    const admin = await login("admin@dummy.test");
+    const parentId = await userId("eltern@dummy.test");
+    for (const [team, role] of [[ids.u13, "caretaker"], [ids.u11, "team_manager"]] as const) {
+      const r = await send(admin, "put", `/teams/${team}/staff`, { userId: parentId, role });
+      expect(r.status).toBeLessThan(300);
+    }
+    const p = await login("eltern@dummy.test");
+    const me = (await p.get("/me").expect(200)).body;
+    const u13 = me.teams.find((t: any) => t.id === ids.u13);
+    const u11 = me.teams.find((t: any) => t.id === ids.u11);
+    expect(u13).toMatchObject({ canViewNames: true, canCreateEvents: false, canViewContacts: true });
+    expect(u11).toMatchObject({ canViewNames: true, canCreateEvents: true });
+    const ev = { type: "training", startsAt: "2027-03-01T16:00:00Z", endsAt: "2027-03-01T17:00:00Z", location: "Halle" };
+    await send(p, "post", `/teams/${ids.u13}/events`, ev).expect(403);
+    await send(p, "post", `/teams/${ids.u11}/events`, ev).expect(201);
+    // Organigramm zeigt die Funktion je Team
+    const org = (await p.get("/organigramm").expect(200)).body;
+    expect(org.teams.find((t: any) => t.teamId === ids.u13).staff.find((x: any) => x.userId === parentId).role).toBe("caretaker");
+    // Aufräumen für folgende Tests
+    for (const team of [ids.u13, ids.u11]) await db.delete(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, team), eq(s.staffAssignments.userId, parentId)));
+  });
+});
+
 describe("M11 Teil C: Organigramm", () => {
   it("Sichtbarkeit je Gruppe: Verein für alle, Team für das Team, Gruppe nur Mitglieder und Admin", async () => {
     const admin = await login("admin@dummy.test");
