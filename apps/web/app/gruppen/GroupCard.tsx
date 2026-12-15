@@ -195,7 +195,7 @@ function Members({ g, run }: { g: Group; run: Run }) {
             ))}
           </ul>
         )}
-        <p className={v.hint}>Neue Personen lädst du in der <a href="/admin">Verwaltung</a> ein und wählst dort gleich die Gruppe.</p>
+        <p className={`${v.hint} ${s.memberHint}`}>Neue Personen lädst du in der <a href="/admin">Verwaltung</a> ein und wählst dort gleich die Gruppe.</p>
         <div className={v.two}>
           <SelectField label="Funktion" value={fn} onChange={(e) => setFn(e.target.value)}>
             <option value="">Ohne Funktion</option>

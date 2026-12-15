@@ -10,6 +10,8 @@
 .part { margin: 0 0 var(--space-xs); font-size: 14px; font-weight: 700; }
 .inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); }
 .inline > :first-child { flex: 1 1 220px; }
+/* Hinweis gehört zur Personensuche darüber, Abstand zum nächsten Feld. */
+.memberHint { margin-bottom: var(--space-md); }
 /* Rechte-Liste: am Rechner zweispaltig, damit der Katalog nicht endlos lang wird. */
 .rights { border: 1px solid var(--c-separator); border-radius: var(--radius-md); overflow: hidden; }
 @media (min-width: 900px) { .rights { display: grid; grid-template-columns: 1fr 1fr; } }
