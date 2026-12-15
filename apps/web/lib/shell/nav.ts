@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 
 /**
@@ -22,10 +22,15 @@ export interface NavItem {
 const always = () => true;
 /** Trainerstab und Verein: sehen die späteren Leistungs-Bereiche als „bald“. */
 const isStaff = (me: Me) => me.isAdmin || me.canManagePlayers || me.teams.some((t) => t.canCreateEvents);
+/** Sieht den Kader mindestens eines aktiven Teams (Trainerstab, Admin, Kader); der Server prüft trotzdem selbst. */
+const hasKader = (me: Me) => me.teams.some((t) => t.canViewNames && !t.archived);
 
 export const NAV: NavItem[] = [
+  { section: "Bereiche", href: "/start", label: "Start", icon: House, show: (m) => isStaff(m) && hasKader(m), tab: true },
   { section: "Bereiche", href: "/me", label: "Termine", icon: CalendarDays, show: always, match: /^\/(me|events|teams)(\/|$)/, tab: true },
-  { section: "Bereiche", href: "/transfers", label: "Teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer, tab: true },
+  { section: "Bereiche", href: "/kalender", label: "Kalender", icon: CalendarRange, show: always, tab: true },
+  { section: "Bereiche", href: "/kader", label: "Kader", icon: UsersRound, show: hasKader, match: /^\/(kader|spieler)(\/|$)/, tab: true },
+  { section: "Bereiche", href: "/transfers", label: "Teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },
   { section: "Leistung", href: "#", label: "Training", icon: Dumbbell, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Tests", icon: ClipboardList, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Gesundheit", icon: HeartPulse, show: isStaff, soon: true },
@@ -34,7 +39,7 @@ export const NAV: NavItem[] = [
   { section: "Verein", href: "/saisonwechsel", label: "Saisonwechsel", icon: RefreshCw, show: (m) => m.canManagePlayers },
   { section: "Verein", href: "/admin", label: "Verwaltung", icon: UserCog, show: (m) => m.isAdmin, tab: true },
   { section: "Verein", href: "/einstellungen", label: "Einstellungen", icon: SlidersHorizontal, show: (m) => m.isAdmin },
-  // Zuletzt, damit es bei Admins (4 Tabs) ins Menü rutscht, bei Eltern und Trainern aber als Tab erscheint.
+  // Zuletzt, damit es beim Trainerstab (4 Tabs) ins Menü rutscht, bei Eltern aber als Tab erscheint.
   { section: "Bereiche", href: "/konto", label: "Mein Konto", icon: CircleUserRound, show: always, tab: true },
 ];
 

@@ -17,12 +17,12 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await expect(side.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
   });
 
-  test("Handy: Menü oben mit Abmelden, Eltern haben die Tabs Termine und Mein Konto", async ({ page }) => {
+  test("Handy: Menü oben mit Abmelden, Eltern haben die Tabs Termine, Kalender und Mein Konto", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await login(page, users.parent);
     await expect(page.getByRole("heading", { name: "Hallo Petra Elternteil" })).toBeVisible();
     const tabs = page.getByRole("navigation", { name: "Bereiche" });
-    await expect(tabs.getByRole("link")).toHaveText(["Termine", "Mein Konto"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Termine", "Kalender", "Mein Konto"]);
     await tabs.getByRole("link", { name: "Mein Konto" }).click();
     await expect(page.getByRole("heading", { name: "Mein Konto", level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "Menü" }).click();

@@ -68,17 +68,23 @@ export class MeController {
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
-    let teams: { id: string; name: string; canCreateEvents: boolean }[] = [];
-    let all: { id: string; name: string }[] = [];
+    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; archived: boolean }[] = [];
+    let all: { id: string; name: string; archivedAt: Date | null }[] = [];
     if (a) {
       const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
         .from(s.clubs).leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.clubs.id)).where(eq(s.clubs.id, a.clubId));
       // M9: Vereinsfarbe samt berechneter Text-Varianten; die Oberfläche setzt sie nur als CSS-Variablen.
       club = c ? { id: c.id, name: c.name, timezone: c.timezone, tint: deriveTint(c.color) } : null;
-      all = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(eq(s.teams.clubId, a.clubId));
+      all = await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt }).from(s.teams).where(eq(s.teams.clubId, a.clubId));
       teams = all
         .filter((t) => can(a, "event:view", { type: "event", clubId: a.clubId, teamId: t.id }, now))
-        .map((t) => ({ ...t, canCreateEvents: can(a, "event:create", { type: "event", clubId: a.clubId, teamId: t.id }, now) }));
+        .map(({ archivedAt, ...t }) => ({
+          ...t,
+          canCreateEvents: can(a, "event:create", { type: "event", clubId: a.clubId, teamId: t.id }, now),
+          // M9 Teil D: Kader und Start zeigen nur Teams, deren Namensliste die Person sehen darf; archivierte (alte Saison) ausblenden.
+          canViewNames: can(a, "rsvp:view_names", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          archived: !!archivedAt && archivedAt <= now,
+        }));
     }
     const kidIds = a ? [...visiblePlayerIds(a, now)] : [];
     const kids = kidIds.length ? await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players).where(inArray(s.players.id, kidIds)) : [];

@@ -21,11 +21,13 @@
 .list { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
 @media (max-width: 899px) { .list { border-radius: var(--radius-phone-section); } }
 .row { position: relative; display: flex; align-items: center; gap: var(--space-md); min-height: 48px; padding: var(--space-md) var(--space-lg); }
+/* Schmale Handys (320 px): Wert/Pille rutscht unter den Text, statt ihn auf wenige Zeichen zu quetschen (QA M9 D, ISSUE-001). */
+.row { flex-wrap: wrap; row-gap: var(--space-xs); }
 /* Trennlinie ab Textbeginn, nicht volle Breite */
 .row + .row::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
-.rowMain { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rowMain { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
 .rowSub { display: block; font-size: 14px; line-height: 1.45; color: var(--c-muted); }
-.rowValue { color: var(--c-muted); text-align: right; }
+.rowValue { color: var(--c-muted); text-align: right; margin-left: auto; }
 .rowLink { color: inherit; text-decoration: none; }
 .rowLink:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
 .chevron { color: var(--c-muted); flex: none; }
@@ -159,3 +161,15 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 .skeleton:nth-child(3n) { width: 60%; }
 .skeleton:nth-child(3n+1) { width: 85%; }
 @keyframes pulse { 50% { opacity: .5; } }
+
+/* Kennzahlen (M9 Teil D): 4 Flächen, die erste breiter; am Handy die erste über die ganze Breite, darunter drei. */
+.stats { list-style: none; margin: 0 0 var(--space-xl); padding: 0; display: grid; gap: var(--space-md); grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+@media (max-width: 899px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); } .statItem:first-child { grid-column: 1 / -1; } .stat { padding: var(--space-md); } }
+.statItem { min-width: 0; }
+.stat { display: grid; gap: 2px; height: 100%; min-height: 44px; padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--c-group); color: var(--c-text); }
+.statLink { text-decoration: none; }
+.statLink:hover { background: color-mix(in srgb, var(--c-text) 4%, var(--c-group)); }
+.statValue { font-size: 32px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) { .statValue { font-size: 22px; line-height: 1.25; } }
+.statLabel { font-size: 14px; line-height: 1.45; font-weight: 600; }
+.statSub { font-size: 13px; line-height: 1.35; color: var(--c-muted); }

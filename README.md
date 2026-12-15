@@ -68,7 +68,7 @@ Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine f
 
 ### Kalender-Abo (M6)
 
-Jede Person kann unter **Termine** einen geheimen Link für Google, Apple oder Outlook erzeugen. Der Kalender zeigt die Termine ihrer Teams (30 Tage zurück bis 12 Monate voraus) mit Ort, Notiz und Link zur Terminseite, ohne Kindernamen oder Zusagen. Die Rechte prüft die API bei jedem Abruf neu. Das Abo ist **standardmäßig aus**: Admins schalten es unter **Einstellungen** frei, sinnvollerweise erst nach der Datenschutzprüfung des Vereins. Abschalten stoppt alle Abrufe sofort, die Links bleiben bestehen. Links ohne Abruf seit 180 Tagen werden gelöscht.
+Jede Person kann unter **Mein Konto** einen geheimen Link für Google, Apple oder Outlook erzeugen. Der Kalender zeigt die Termine ihrer Teams (30 Tage zurück bis 12 Monate voraus) mit Ort, Notiz und Link zur Terminseite, ohne Kindernamen oder Zusagen. Die Rechte prüft die API bei jedem Abruf neu. Das Abo ist **standardmäßig aus**: Admins schalten es unter **Einstellungen** frei, sinnvollerweise erst nach der Datenschutzprüfung des Vereins. Abschalten stoppt alle Abrufe sofort, die Links bleiben bestehen. Links ohne Abruf seit 180 Tagen werden gelöscht.
 
 ### Spielerkonten ab 14 (M7)
 

@@ -89,3 +89,14 @@ export function Loading({ lines = 3 }: { lines?: number }) {
 export function SrOnly({ children }: { children: ReactNode }) {
   return <span className={s.srOnly}>{children}</span>;
 }
+
+/** Kennzahlen-Reihe (Startseite): die erste Kennzahl ist breiter (DESIGN.md „Startseite“). */
+export function Stats({ label, children }: { label: string; children: ReactNode }) {
+  return <ul className={s.stats} aria-label={label}>{children}</ul>;
+}
+
+/** Eine Kennzahl: Zahl groß, Bedeutung darunter; mit `href` ist die ganze Fläche ein Link zur Liste dahinter. */
+export function Stat({ value, label, sub, href }: { value: ReactNode; label: string; sub?: ReactNode; href?: string }) {
+  const inner = <><span className={s.statValue}>{value}</span><span className={s.statLabel}>{label}</span>{sub && <span className={s.statSub}>{sub}</span>}</>;
+  return <li className={s.statItem}>{href ? <a href={href} className={`${s.stat} ${s.statLink}`}>{inner}</a> : <span className={s.stat}>{inner}</span>}</li>;
+}
