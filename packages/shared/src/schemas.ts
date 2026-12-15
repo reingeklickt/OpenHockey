@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 
 const iso = z.string().datetime({ offset: true }).transform((s) => new Date(s));
 
@@ -104,7 +105,10 @@ export const seasonUpdateSchema = z.object({ name: name60.optional(), startDate:
 
 export const teamSchema = z.object({ seasonId: z.string().uuid(), name: name60, ageGroup: z.string().trim().min(1).max(20) });
 export const teamUpdateSchema = z.object({ name: name60.optional(), ageGroup: z.string().trim().min(1).max(20).optional(), archived: z.boolean().optional() });
-export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]) });
+/** M10: Funktion im Team (Freitext), z. B. „Torwarttrainer“. */
+const staffTitle = z.string().trim().min(1).max(60);
+export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(["head_coach", "assistant_coach", "team_manager"]), title: staffTitle.nullable().optional() });
+export const staffTitleSchema = z.object({ title: staffTitle.nullable() }).strict();
 
 export const playerSchema = z.object({ firstName: name60, lastName: name60, birthDate: birthDay, teamId: z.string().uuid().optional() });
 export const playerUpdateSchema = z.object({ firstName: name60.optional(), lastName: name60.optional(), birthDate: birthDay.optional() });
@@ -202,3 +206,34 @@ export const profileSettingsSchema = z.object({
   bodyMetricsEnabled: z.boolean(),
   selfEditFields: z.array(z.enum(SELF_EDIT_FIELDS)).max(SELF_EDIT_FIELDS.length).transform((a) => [...new Set(a)]),
 }).strict();
+
+/** Telefonnummer prüfen und einheitlich als E.164 speichern. Ohne Ländervorwahl gilt Deutschland. */
+export function normalizePhone(raw: string): string | null {
+  const p = parsePhoneNumberFromString(raw.trim(), "DE");
+  return p && p.isValid() ? p.number : null;
+}
+
+/** Telefonnummer zum Anzeigen: deutsche Nummern national („0171 2345678“), andere international. */
+export function formatPhone(e164: string): string {
+  const p = parsePhoneNumberFromString(e164);
+  if (!p) return e164;
+  return p.country === "DE" ? p.formatNational() : p.formatInternational();
+}
+
+/** Eigene Kontaktdaten je Verein. Freigabe je Angabe, Standard: nichts freigegeben. */
+export const contactSchema = z.object({
+  phone: z.string().trim().max(40).nullable().transform((v, ctx) => {
+    if (v === null || v === "") return null;
+    const n = normalizePhone(v);
+    if (!n) { ctx.addIssue({ code: "custom", message: "Telefonnummer prüfen (z. B. 0171 2345678 oder +43 …)" }); return z.NEVER; }
+    return n;
+  }),
+  sharePhone: z.boolean(),
+  shareEmail: z.boolean(),
+}).strict().refine((v) => !v.sharePhone || v.phone !== null, { message: "Ohne Telefonnummer kann keine freigegeben werden", path: ["sharePhone"] });
+
+/** Trainerlizenzen: höchstens 10, Name frei (z. B. „C-Lizenz Leistungssport“), Ablauf optional. */
+export const licensesSchema = z.object({
+  licenses: z.array(z.object({ name: z.string().trim().min(1).max(100), validUntil: day.nullable().optional() }).strict()).max(10),
+}).strict();
+export type License = z.infer<typeof licensesSchema>["licenses"][number];

@@ -9,7 +9,7 @@ import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
-interface Team { id: string; seasonId: string; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: { userId: string; name: string; role: string }[] }
+interface Team { id: string; seasonId: string; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: { userId: string; name: string; role: string; title: string | null; licenses?: { name: string; validUntil?: string | null }[] }[] }
 interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null;
   /** M7: eigenes Spielerkonto. `pending`: Einladung an ein bestehendes Konto, noch nicht bestätigt. E-Mail nur für Admins. */
   account: { status: "active" | "invited" | "pending"; email: string | null } | null; canHaveAccount: boolean; ageLimitDate: string; ageLimitSoon: boolean; ageLimitReached: boolean }
@@ -34,6 +34,8 @@ export default function Stammdaten() {
   const [msgAt, setMsgAt] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState<"player" | "csv" | null>(null);
+  /** M10: Trainerstab-Zeile, deren Funktion gerade bearbeitet wird (`teamId:userId`). */
+  const [titleEdit, setTitleEdit] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [onlySoon, setOnlySoon] = useState(false);
   const allowed = me === null ? null : me.canManagePlayers;
@@ -114,12 +116,25 @@ export default function Stammdaten() {
                 <li key={t.id} className={s.item}>
                   <div className={s.itemMain}>
                     <span className={s.itemTitle}>{t.name} <span className={s.sub}>({t.ageGroup}) · {t.playerCount} Spieler</span></span>
-                    {t.staff.length > 0 && !isAdmin && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_DE[x.role]})`).join(", ")}</span>}
+                    {t.staff.length > 0 && !isAdmin && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_DE[x.role]}${x.title ? ` · ${x.title}` : ""})`).join(", ")}</span>}
                     {t.staff.length > 0 && isAdmin && (
                       <ul className={st.staff} aria-label={`Trainerstab ${t.name}`}>
                         {t.staff.map((x) => (
                           <li key={`${x.userId}-${x.role}`}>
-                            <span className={s.sub}>{x.name} ({ROLE_DE[x.role]})</span>
+                            <span className={s.sub}>{x.name} ({ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""}){x.licenses?.length ? ` · Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
+                            {titleEdit === `${t.id}:${x.userId}:${x.role}` ? (
+                              <form className={st.titleForm} aria-label={`Funktion von ${x.name}`} onSubmit={(e) => {
+                                e.preventDefault();
+                                const title = String(new FormData(e.currentTarget).get("title") ?? "").trim();
+                                setTitleEdit(null);
+                                act(() => api(`/teams/${t.id}/staff/${x.userId}`, { method: "PATCH", body: { title: title || null } }), title ? `Funktion von ${x.name}: ${title}.` : `Funktion von ${x.name} entfernt.`);
+                              }}>
+                                <Field label="Funktion im Team" name="title" defaultValue={x.title ?? ""} maxLength={60} hint="z. B. Torwarttrainer; leer = keine" autoFocus />
+                                <Button variant="primary" type="submit">Speichern</Button>
+                              </form>
+                            ) : (
+                              <Button variant="plain" aria-label={`Funktion von ${x.name} in ${t.name} ändern`} onPress={() => setTitleEdit(`${t.id}:${x.userId}:${x.role}`)}>Funktion</Button>
+                            )}
                             <Button variant="plain" aria-label={`${x.name} aus dem Trainerstab von ${t.name} nehmen`} onPress={async () => {
                               if (!(await confirm({ title: `${x.name} aus dem Trainerstab nehmen?`, message: `${x.name} ist dann nicht mehr ${ROLE_DE[x.role]} von ${t.name}. Andere Rollen und das Konto bleiben.`, confirm: "Herausnehmen", danger: true }))) return;
                               act(() => api(`/teams/${t.id}/staff`, { method: "DELETE", body: { userId: x.userId, role: x.role } }), `${x.name} ist nicht mehr im Trainerstab von ${t.name}.`);
@@ -141,7 +156,8 @@ export default function Stammdaten() {
               const f = new FormData(e.currentTarget);
               const who = people.find((p) => p.id === f.get("person"));
               const team = openTeams.find((x) => x.id === f.get("team"));
-              act(() => api(`/teams/${f.get("team")}/staff`, { method: "PUT", body: { userId: f.get("person"), role: f.get("staffRole") } }),
+              const title = String(f.get("title") ?? "").trim();
+              act(() => api(`/teams/${f.get("team")}/staff`, { method: "PUT", body: { userId: f.get("person"), role: f.get("staffRole"), ...(title && { title }) } }),
                 `${who?.name ?? "Die Person"} ist jetzt ${ROLE_DE[String(f.get("staffRole"))]} von ${team?.name ?? "dem Team"}.`);
             }}>
               <h3 className={st.formTitle}>Trainerstab ergänzen</h3>
@@ -150,6 +166,7 @@ export default function Stammdaten() {
                 <SelectField label="Aufgabe" name="staffRole">{Object.entries(ROLE_DE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
               </div>
               <SelectField label="Person" name="person">{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.email})</option>)}</SelectField>
+              <Field label="Funktion im Team (optional)" name="title" maxLength={60} hint="z. B. Torwarttrainer, Athletiktrainer; sieht das ganze Team" />
               <Actions><Button variant="primary" type="submit"><Plus size={18} aria-hidden />Zum Trainerstab</Button></Actions>
               <p className={s.hint}>Hier stehen Personen, die schon zum Verein gehören. Neue Trainer lädst du unter Verwaltung ein. Eine andere Aufgabe: neu zuordnen und die alte herausnehmen.</p>
             </Surface>

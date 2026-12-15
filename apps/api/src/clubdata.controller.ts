@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import {
   ageLimitDate, ageOn, can, localDate, localToUtc, memberAddSchema, PLAYER_ACCOUNT_MIN_AGE, memberEndSchema, playerSchema, playerUpdateSchema, seasonSchema, seasonUpdateSchema,
-  staffAssignSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext,
+  staffAssignSchema, staffTitleSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext, type License,
 } from "@openhockey/shared";
 import {
   enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, writeWithAudit, type Db, type Tx,
@@ -122,12 +122,16 @@ export class ClubDataController {
       .where(and(inArray(s.teamMemberships.teamId, ids), lte(s.teamMemberships.validFrom, now),
         or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now)), isNull(s.players.anonymizedAt)))
       .groupBy(s.teamMemberships.teamId);
-    const staff = await this.db.select({ teamId: s.staffAssignments.teamId, userId: s.users.id, name: s.users.name, role: s.staffAssignments.role })
-      .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId)).where(inArray(s.staffAssignments.teamId, ids));
+    const staff = await this.db.select({ teamId: s.staffAssignments.teamId, userId: s.users.id, name: s.users.name, role: s.staffAssignments.role, title: s.staffAssignments.title, licenses: s.personProfiles.licenses })
+      .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId))
+      .leftJoin(s.personProfiles, and(eq(s.personProfiles.userId, s.staffAssignments.userId), eq(s.personProfiles.clubId, a.clubId)))
+      .where(inArray(s.staffAssignments.teamId, ids));
+    // M10: Lizenzen sehen nur Admins (team:manage), Kaderverantwortliche nicht.
+    const seeLicenses = can(a, "team:manage", { type: "club", clubId: a.clubId }, now);
     return teams.map((t) => ({
       ...t, archived: !!t.archivedAt && t.archivedAt <= now,
       playerCount: sizes.find((x) => x.teamId === t.id)?.n ?? 0,
-      staff: staff.filter((x) => x.teamId === t.id).map(({ userId, name, role }) => ({ userId, name, role })),
+      staff: staff.filter((x) => x.teamId === t.id).map(({ userId, name, role, title, licenses }) => ({ userId, name, role, title, ...(seeLicenses && { licenses: (licenses ?? []) as License[] }) })),
     }));
   }
 
@@ -165,6 +169,19 @@ export class ClubDataController {
     await writeWithAudit(this.db, a, "team:manage", { op: "staff:add", teamId: id, ...input }, (tx) =>
       tx.insert(s.staffAssignments).values({ teamId: id, ...input }).onConflictDoNothing());
     return { ok: true };
+  }
+
+  /** M10: Funktion im Team (Freitext) setzen oder entfernen. */
+  @Patch("teams/:id/staff/:userId")
+  async staffTitle(@Param("id", uuidPipe()) id: string, @Param("userId", uuidPipe()) userId: string, @Body() body: unknown, @Req() req: any) {
+    const a = this.need(req, "team:manage");
+    await this.team(id, a.clubId);
+    const { title } = parse(staffTitleSchema, body);
+    return writeWithAudit(this.db, a, "team:manage", { op: "staff:title", teamId: id, userId, title }, async (tx) => {
+      const rows = await tx.update(s.staffAssignments).set({ title }).where(and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, userId))).returning();
+      if (rows.length === 0) throw new NotFoundException();
+      return { ok: true, title };
+    });
   }
 
   @Delete("teams/:id/staff")

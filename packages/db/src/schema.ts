@@ -203,6 +203,8 @@ export const staffAssignments = pgTable(
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     role: staffRoleEnum("role").notNull(),
+    /** M10: Funktion im Team als Freitext, z. B. „Torwarttrainer“. Sichtbar für das Team. */
+    title: text("title"),
   },
   (t) => [uniqueIndex("staff_uq").on(t.userId, t.teamId, t.role)],
 );
@@ -385,6 +387,25 @@ export const clubInvitations = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("club_invitations_token_uq").on(t.tokenHash), index("club_invitations_club_idx").on(t.clubId)],
+);
+
+/**
+ * M10: Kontaktdaten und Profil einer Person je Verein (Mandantentrennung: pro Verein eigene Freigabe, Austritt löscht die Zeile).
+ * Telefon in E.164. Sichtbar im Team nur, was freigegeben ist (Standard: nichts). Lizenzen sehen nur die Person und Admins.
+ */
+export const personProfiles = pgTable(
+  "person_profiles",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    phone: text("phone"),
+    sharePhone: boolean("share_phone").notNull().default(false),
+    shareEmail: boolean("share_email").notNull().default(false),
+    /** Liste { name, validUntil? }; wird immer als Ganzes gelesen und geschrieben (licensesSchema). */
+    licenses: jsonb("licenses").notNull().default(sql`'[]'::jsonb`),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("person_profiles_pk").on(t.userId, t.clubId)],
 );
 
 export const auditLog = pgTable("audit_log", {

@@ -146,7 +146,7 @@ export class PrivacyController {
     const uid: string = req.user.id;
     const [u] = await this.db.select().from(s.users).where(eq(s.users.id, uid));
     const roles = await this.db.select({ club: s.clubs.name, role: s.clubRoles.role }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId)).where(eq(s.clubRoles.userId, uid));
-    const staff = await this.db.select({ team: s.teams.name, role: s.staffAssignments.role }).from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, uid));
+    const staff = await this.db.select({ team: s.teams.name, role: s.staffAssignments.role, title: s.staffAssignments.title }).from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, uid));
     const children = await this.db.select({ firstName: s.players.firstName, lastName: s.players.lastName, from: s.parentPlayerLinks.validFrom, to: s.parentPlayerLinks.validTo })
       .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId)).where(eq(s.parentPlayerLinks.parentUserId, uid));
     const helperSignups = await this.db.select({ date: s.events.startsAt, task: s.helperTasks.kind, createdAt: s.helperSignups.createdAt })
@@ -170,11 +170,13 @@ export class PrivacyController {
     const parentAccess = ownPlayers.length ? await this.db.select({ parent: s.users.name, optIn: s.parentPlayerLinks.playerOptIn })
       .from(s.parentPlayerLinks).innerJoin(s.users, eq(s.users.id, s.parentPlayerLinks.parentUserId))
       .where(inArray(s.parentPlayerLinks.playerId, ownPlayers.map((p) => p.id))) : [];
+    const contacts = await this.db.select({ club: s.clubs.name, phone: s.personProfiles.phone, sharePhone: s.personProfiles.sharePhone, shareEmail: s.personProfiles.shareEmail, licenses: s.personProfiles.licenses })
+      .from(s.personProfiles).innerJoin(s.clubs, eq(s.clubs.id, s.personProfiles.clubId)).where(eq(s.personProfiles.userId, uid));
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
-      clubRoles: roles, staff, children, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
+      clubRoles: roles, staff, children, contacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
     });
   }
 
@@ -261,6 +263,7 @@ export class PrivacyController {
       await tx.delete(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, uid));
       // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
       await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
+      await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
       await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
       await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
       await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));

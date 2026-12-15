@@ -2,11 +2,12 @@ import {
   BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import {
-  can, jerseyNumberSchema, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
+  can, contactSchema, jerseyNumberSchema, licensesSchema, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
-import { playerTeamIdsAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { personInClub } from "./club-leave";
 import { AuthGuard } from "./auth.guard";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
@@ -111,5 +112,120 @@ export class ProfilesController {
       return { ...v, canEdit: true, cleared };
     });
   }
-}
 
+  // ---------- Teil B: eigene Kontaktdaten, Lizenzen, Kontaktliste ----------
+
+  private async contactRow(userId: string, clubId: string) {
+    const [r] = await this.db.select().from(s.personProfiles).where(and(eq(s.personProfiles.userId, userId), eq(s.personProfiles.clubId, clubId)));
+    return r ?? null;
+  }
+
+  /** Eigene Kontaktdaten im aktiven Verein. `isStaff`: Trainerstab oder Vereinsrolle (dann gibt es auch Lizenzen). */
+  @Get("me/contact")
+  async myContact(@Req() req: any) {
+    const a = requireActor(req);
+    const r = await this.contactRow(a.userId, a.clubId);
+    return {
+      phone: r?.phone ?? null, sharePhone: r?.sharePhone ?? false, shareEmail: r?.shareEmail ?? false,
+      licenses: (r?.licenses ?? []) as License[], isStaff: a.staff.length > 0 || a.clubRoles.length > 0,
+    };
+  }
+
+  /** Eigene Zeile, eigene Entscheidung: kein Vereinsdatum eines anderen, darum wie `me/settings` ohne Audit. */
+  @Put("me/contact")
+  async setMyContact(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const v = parse(contactSchema, body);
+    await this.db.insert(s.personProfiles).values({ userId: a.userId, clubId: a.clubId, ...v })
+      .onConflictDoUpdate({ target: [s.personProfiles.userId, s.personProfiles.clubId], set: { ...v, updatedAt: new Date() } });
+    return this.myContact(req);
+  }
+
+  /** Eigene Lizenzen (nur Trainerstab und Vereinsrollen). */
+  @Put("me/licenses")
+  async setMyLicenses(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (a.staff.length === 0 && a.clubRoles.length === 0) throw new ForbiddenException("Lizenzen gibt es nur für den Trainerstab");
+    const { licenses } = parse(licensesSchema, body);
+    await this.saveLicenses(this.db, a.userId, a.clubId, licenses);
+    return this.myContact(req);
+  }
+
+  /** Lizenzen einer Person aus dem Trainerstab lesen (Admin). */
+  @Get("users/:id/licenses")
+  async licenses(@Param("id", uuidPipe()) userId: string, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "team:manage", { type: "club", clubId: a.clubId }, new Date()) || !(await personInClub(this.db, userId, a.clubId))) throw new NotFoundException();
+    return { licenses: ((await this.contactRow(userId, a.clubId))?.licenses ?? []) as License[] };
+  }
+
+  /** Lizenzen einer Person setzen (Admin, z. B. nach Vorlage des Nachweises). */
+  @Put("users/:id/licenses")
+  async setLicenses(@Param("id", uuidPipe()) userId: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "team:manage", { type: "club", clubId: a.clubId }, new Date()) || !(await personInClub(this.db, userId, a.clubId))) throw new NotFoundException();
+    const { licenses } = parse(licensesSchema, body);
+    await writeWithAudit(this.db, a, "team:manage", { op: "licenses", userId, count: licenses.length }, (tx) => this.saveLicenses(tx, userId, a.clubId, licenses));
+    return { licenses };
+  }
+
+  private async saveLicenses(q: Db | Tx, userId: string, clubId: string, licenses: License[]) {
+    await q.insert(s.personProfiles).values({ userId, clubId, licenses })
+      .onConflictDoUpdate({ target: [s.personProfiles.userId, s.personProfiles.clubId], set: { licenses, updatedAt: new Date() } });
+  }
+
+  /**
+   * Kontaktliste eines Teams. Trainerstab erscheint immer mit Name, Rolle und Funktion; Telefon und E-Mail nur mit Freigabe.
+   * Familien und Spieler erscheinen nur, wenn mindestens eine Person etwas freigegeben hat (Freigabe = Einwilligung, in der Liste zu stehen).
+   * Kinder ohne eigenes Konto haben keine eigenen Angaben; vom Kind steht nur Vorname und Anfangsbuchstabe des Nachnamens da.
+   */
+  @Get("teams/:id/contacts")
+  async contacts(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
+    const a = requireActor(req);
+    const now = new Date();
+    const [team] = await this.db.select().from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, a.clubId)));
+    if (!team || !can(a, "contacts:view", { type: "team", clubId: a.clubId, teamId }, now)) throw new NotFoundException();
+
+    const staffRows = await this.db.select({ userId: s.users.id, name: s.users.name, email: s.users.email, role: s.staffAssignments.role, title: s.staffAssignments.title })
+      .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId)).where(eq(s.staffAssignments.teamId, teamId)).orderBy(asc(s.users.name));
+    const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.lastName.localeCompare(y.lastName, "de") || x.firstName.localeCompare(y.firstName, "de"));
+    const pids = players.map((p) => p.id);
+    const parents = pids.length ? await this.db.select({ playerId: s.parentPlayerLinks.playerId, userId: s.users.id, name: s.users.name, email: s.users.email })
+      .from(s.parentPlayerLinks).innerJoin(s.users, eq(s.users.id, s.parentPlayerLinks.parentUserId))
+      .where(and(inArray(s.parentPlayerLinks.playerId, pids), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))))
+      .orderBy(asc(s.users.name)) : [];
+    const selfIds = players.filter((p) => p.userId).map((p) => p.userId!);
+    const selfUsers = selfIds.length ? await this.db.select({ id: s.users.id, name: s.users.name, email: s.users.email }).from(s.users).where(inArray(s.users.id, selfIds)) : [];
+    const uids = [...new Set([...staffRows.map((r) => r.userId), ...parents.map((r) => r.userId), ...selfIds])];
+    const profiles = uids.length ? await this.db.select().from(s.personProfiles).where(and(eq(s.personProfiles.clubId, a.clubId), inArray(s.personProfiles.userId, uids))) : [];
+    /** Nur Freigegebenes; `null` heißt: nichts freigegeben. */
+    const shared = (userId: string, email: string) => {
+      const p = profiles.find((x) => x.userId === userId);
+      const phone = p?.sharePhone && p.phone ? p.phone : null;
+      const mail = p?.shareEmail ? email : null;
+      return phone || mail ? { phone, email: mail } : null;
+    };
+
+    const staff = [...new Set(staffRows.map((r) => r.userId))].map((uid) => {
+      const rows = staffRows.filter((r) => r.userId === uid);
+      const c = shared(uid, rows[0]!.email);
+      return { userId: uid, name: rows[0]!.name, roles: rows.map((r) => r.role), title: rows.find((r) => r.title)?.title ?? null, phone: c?.phone ?? null, email: c?.email ?? null };
+    });
+    const families = players.map((p) => {
+      const ps = parents.filter((x) => x.playerId === p.id).map((x) => ({ name: x.name, c: shared(x.userId, x.email) })).filter((x) => x.c);
+      const su = p.userId ? selfUsers.find((u) => u.id === p.userId) : undefined;
+      const self = su ? shared(su.id, su.email) : null;
+      return {
+        playerId: p.id, player: `${p.firstName} ${p.lastName.slice(0, 1)}.`.trim(),
+        self, parents: ps.map((x) => ({ name: x.name, phone: x.c!.phone, email: x.c!.email })),
+      };
+    }).filter((f) => f.self || f.parents.length);
+    const mine = profiles.find((x) => x.userId === a.userId);
+    return {
+      team: { id: team.id, name: team.name },
+      staff, families,
+      /** Hinweis für die eigene Freigabe (Link „Mein Konto“), nur das Eigene. */
+      mine: { sharePhone: mine?.sharePhone ?? false, shareEmail: mine?.shareEmail ?? false },
+    };
+  }
+}

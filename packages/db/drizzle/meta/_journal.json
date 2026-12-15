@@ -92,6 +92,13 @@
       "when": 1797318466374,
       "tag": "0012_m10_spielerprofil",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797318690362,
+      "tag": "0013_m10_kontakte",
+      "breakpoints": true
     }
   ]
 }
