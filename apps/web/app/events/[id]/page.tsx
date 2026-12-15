@@ -5,12 +5,13 @@ import { Ban, Pencil, SquarePen } from "lucide-react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
 import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "../../../lib/api";
 import {
-  Actions, Button, Field, Loading, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
+  Actions, Button, Field, Loading, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
 } from "../../../lib/ui";
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
+import { ConflictWarning, useVenues, venueConflictOf, type VenueConflict } from "../../../lib/Venue";
 import s from "./event.module.css";
 
-interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string; canEdit: boolean }
+interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
@@ -27,6 +28,11 @@ export default function EventPage() {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // M10: Halle im Änderungsformular; bei Überschneidung erst Warnung, dann „Trotzdem speichern“.
+  const [venueId, setVenueId] = useState("");
+  const [place, setPlace] = useState("");
+  const [conflict, setConflict] = useState<{ conflicts: VenueConflict[]; total: number } | null>(null);
+  const { list: venues } = useVenues();
   const load = useCallback(async () => {
     // Nur die Termin-Abfrage selbst bedeutet bei 400/404 "nicht gefunden" (ungültige ID); andere Fehler zeigen ihren echten Text.
     let evRes: Ev;
@@ -58,13 +64,23 @@ export default function EventPage() {
     const end = localToUtc(String(f.get("end")), tz);
     if (isNaN(start.getTime()) || isNaN(end.getTime())) { setError("Bitte Beginn und Ende vollständig angeben."); return; }
     if (end <= start) { setError("Das Ende muss nach dem Beginn liegen."); return; }
-    await act(async () => {
+    setError("");
+    try {
       await api(`/events/${id}`, { method: "PATCH", body: {
         startsAt: start.toISOString(), endsAt: end.toISOString(),
-        location: f.get("location"), note: String(f.get("note")) || null,
+        location: place.trim() || ev?.venueName || ev?.location, note: String(f.get("note")) || null,
+        venueId: venueId || null, allowConflict: conflict !== null,
       } });
-      setEditing(false);
-    });
+      setEditing(false); setConflict(null);
+      await load();
+    } catch (err) {
+      const c = venueConflictOf(err);
+      if (c) setConflict(c); else setError(err instanceof Error ? err.message : "Fehler");
+    }
+  }
+
+  function startEdit() {
+    setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setConflict(null); setEditing(true);
   }
 
   async function cancel() {
@@ -92,17 +108,29 @@ export default function EventPage() {
       </dl>
       {ev.canEdit && !cancelled && !editing && (
         <Actions>
-          <Button onPress={() => setEditing(true)}><Pencil size={18} aria-hidden />Termin ändern</Button>
+          <Button onPress={startEdit}><Pencil size={18} aria-hidden />Termin ändern</Button>
           <Button variant="danger" onPress={cancel}><Ban size={18} aria-hidden />Termin absagen</Button>
         </Actions>
       )}
       {editing && (
-        <Surface as="form" onSubmit={save} aria-label="Termin ändern" className={s.form}>
+        <Surface as="form" onSubmit={save} aria-label="Termin ändern" className={s.form} onChange={() => setConflict(null)}>
           <Field label="Beginn" name="start" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.startsAt), tz)} />
           <Field label="Ende" name="end" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.endsAt), tz)} />
-          <Field label="Ort" name="location" required defaultValue={ev.location} />
+          {venues && (venues.venues.length > 0 || ev.venueId) && (
+            <SelectField label="Halle" name="venue" value={venueId} onChange={(e) => {
+              const v = venues.venues.find((x) => x.id === e.target.value);
+              setVenueId(e.target.value);
+              if (v) setPlace(v.name);
+            }}>
+              <option value="">Keine Halle</option>
+              {ev.venueId && !venues.venues.some((v) => v.id === ev.venueId) && <option value={ev.venueId}>{ev.venueName} (archiviert)</option>}
+              {venues.venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </SelectField>
+          )}
+          <Field label="Ort" name="location" required value={place} onChange={(e) => setPlace(e.target.value)} />
           <Field label="Hinweis" name="note" defaultValue={ev.note ?? ""} hint="Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern." />
-          <Actions><Button variant="primary" type="submit">Speichern</Button><Button type="button" onPress={() => setEditing(false)}>Abbrechen</Button></Actions>
+          {conflict && <ConflictWarning data={conflict} tz={tz} action="Trotzdem speichern" />}
+          <Actions><Button variant="primary" type="submit">{conflict ? "Trotzdem speichern" : "Speichern"}</Button><Button type="button" onPress={() => { setEditing(false); setConflict(null); }}>Abbrechen</Button></Actions>
         </Surface>
       )}
 

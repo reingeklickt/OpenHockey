@@ -19,6 +19,8 @@ export const playerPositionEnum = pgEnum("player_position", ["goalie", "defense"
 export const shootsEnum = pgEnum("shoots", ["left", "right"]);
 /** M10: Leihe. `in`: Spieler eines anderen Vereins spielt bei uns; `out`: unser Spieler spielt bei einem anderen Verein. */
 export const loanDirectionEnum = pgEnum("loan_direction", ["in", "out"]);
+/** M10: Art der Halle bzw. Fläche. */
+export const venueKindEnum = pgEnum("venue_kind", ["ice", "hall", "other"]);
 
 /** Tabellen users/sessions/accounts/verifications folgen dem Schema von Better Auth. */
 export const users = pgTable(
@@ -278,6 +280,24 @@ export const transferRequests = pgTable("transfer_requests", {
   effectiveAt: ts("effective_at"),
 });
 
+/**
+ * M10: Hallen und Eisflächen des Vereins als Ressource. Archivierte Hallen bleiben an alten Terminen stehen,
+ * neue Termine können sie nicht wählen. Keine Personendaten.
+ */
+export const venues = pgTable(
+  "venues",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: venueKindEnum("kind").notNull().default("ice"),
+    address: text("address"),
+    archivedAt: ts("archived_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("venues_club_name_uq").on(t.clubId, sql`lower(${t.name})`)],
+);
+
 export const events = pgTable(
   "events",
   {
@@ -287,6 +307,8 @@ export const events = pgTable(
     startsAt: ts("starts_at").notNull(),
     endsAt: ts("ends_at").notNull(),
     location: text("location").notNull(),
+    /** M10: optionale Halle; `location` bleibt Freitext (Standard: Hallenname) für Mails, Push und Kalender-Abo. */
+    venueId: uuid("venue_id").references(() => venues.id),
     status: eventStatusEnum("status").notNull().default("planned"),
     note: text("note"),
     /** Gemeinsame Kennung aller Termine einer Serie (beim Anlegen aufgelöst, kein RRULE). */
@@ -299,6 +321,7 @@ export const events = pgTable(
   (t) => [
     index("events_team_start_idx").on(t.teamId, t.startsAt),
     index("events_start_status_idx").on(t.startsAt).where(sql`${t.status} = 'planned'`),
+    index("events_venue_start_idx").on(t.venueId, t.startsAt).where(sql`${t.venueId} IS NOT NULL`),
   ],
 );
 

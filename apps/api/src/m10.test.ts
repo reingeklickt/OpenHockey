@@ -263,3 +263,91 @@ describe("M10 Teil C: Ehemalige und Leihe", () => {
     await send(admin, "put", "/club/former-review", { months: null }).expect(200);
   });
 });
+
+describe("M10 Teil D: Hallen", () => {
+  const day = (d: number, h: number) => { const t = new Date(); t.setUTCDate(t.getUTCDate() + d); t.setUTCHours(h, 0, 0, 0); return t.toISOString(); };
+  let eis: string;
+
+  it("nur Admin pflegt Hallen; Namen sind im Verein eindeutig; alle im Verein sehen die Liste", async () => {
+    const admin = await login("admin@dummy.test");
+    await send(await login("trainer@dummy.test"), "post", "/venues", { name: "Eishalle Nord" }).expect(403);
+    eis = (await send(admin, "post", "/venues", { name: "Eishalle Nord", kind: "ice", address: "Nordweg 1" }).expect(201)).body.id;
+    await send(admin, "post", "/venues", { name: "eishalle nord" }).expect(409);
+    await send(admin, "post", "/venues", { name: "" }).expect(400);
+    const list = (await (await login("eltern4@dummy.test")).get("/venues").expect(200)).body;
+    expect(list).toMatchObject({ canManage: false, seesOccupancy: false });
+    expect(list.venues.map((v: any) => v.name)).toContain("Eishalle Nord");
+    expect((await db.select().from(s.auditLog).where(eq(s.auditLog.action, "venue:manage"))).length).toBeGreaterThan(0);
+  });
+
+  it("Termin mit Halle: Ort = Hallenname; Überschneidung → 409 mit Terminen, allowConflict legt trotzdem an", async () => {
+    const coach = await login("trainer@dummy.test");
+    const admin = await login("admin@dummy.test");
+    const a = (await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: day(10, 16), endsAt: day(10, 18), venueId: eis }).expect(201)).body;
+    expect(a[0]).toMatchObject({ location: "Eishalle Nord", venueId: eis });
+    // U13 überschneidet sich (17–19 Uhr): Warnung mit Team und Zeit
+    const c = await send(admin, "post", `/teams/${ids.u13}/events`, { type: "training", startsAt: day(10, 17), endsAt: day(10, 19), venueId: eis }).expect(409);
+    expect(c.body).toMatchObject({ code: "VENUE_CONFLICT", total: 1 });
+    expect(c.body.conflicts[0]).toMatchObject({ teamName: "U11 A", type: "training" });
+    // direkt anschließend (18–19) ist keine Überschneidung
+    await send(admin, "post", `/teams/${ids.u13}/events`, { type: "training", startsAt: day(10, 18), endsAt: day(10, 19), venueId: eis }).expect(201);
+    const ok = (await send(admin, "post", `/teams/${ids.u13}/events`, { type: "game", startsAt: day(10, 17), endsAt: day(10, 19), venueId: eis, allowConflict: true }).expect(201)).body;
+    const audit = await db.select().from(s.auditLog).where(eq(s.auditLog.action, "event:create"));
+    expect(audit.some((x) => (x.subject as any).venueConflicts === 2)).toBe(true);
+    // abgesagte Termine zählen nicht
+    await send(admin, "post", `/events/${ok[0].id}/cancel`).expect(201);
+    // ohne Ort und Halle: 400
+    await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: day(11, 16), endsAt: day(11, 18) }).expect(400);
+  });
+
+  it("Serie: ein kollidierender Termin → 409, keiner wird angelegt", async () => {
+    const coach = await login("trainer@dummy.test");
+    const before = (await db.select().from(s.events).where(eq(s.events.teamId, ids.u11))).length;
+    // Serie ab drei Wochen vorher trifft in Woche 4 den Termin an Tag 10 (Tag -11 + 21 = Tag 10)
+    const r = await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: day(-11 + 7, 16), endsAt: day(-11 + 7, 17), venueId: eis, weeklyCount: 6 }).expect(409);
+    expect(r.body.total).toBeGreaterThan(0);
+    expect((await db.select().from(s.events).where(eq(s.events.teamId, ids.u11))).length).toBe(before);
+  });
+
+  it("Ändern: Halle wählen prüft Überschneidung; archivierte Halle nicht neu wählbar, bestehender Verweis bleibt", async () => {
+    const coach = await login("trainer@dummy.test");
+    const admin = await login("admin@dummy.test");
+    const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: day(10, 17), endsAt: day(10, 18), location: "Turnhalle" }).expect(201)).body;
+    const r = await send(coach, "patch", `/events/${e.id}`, { venueId: eis }).expect(409);
+    expect(r.body.code).toBe("VENUE_CONFLICT");
+    // eigener Termin zählt nicht als Überschneidung beim Verschieben
+    await send(coach, "patch", `/events/${e.id}`, { startsAt: day(12, 8), endsAt: day(12, 9) }).expect(200);
+    const upd = (await send(coach, "patch", `/events/${e.id}`, { venueId: eis }).expect(200)).body;
+    expect(upd).toMatchObject({ venueId: eis, location: "Eishalle Nord" });
+    await send(coach, "patch", `/events/${e.id}`, { startsAt: day(12, 8), endsAt: day(12, 10) }).expect(200);
+    await send(admin, "patch", `/venues/${eis}`, { archived: true }).expect(200);
+    await send(coach, "patch", `/events/${e.id}`, { note: "weiter in der alten Halle" }).expect(200);
+    await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: day(20, 16), endsAt: day(20, 17), venueId: eis }).expect(400);
+    expect((await admin.get("/venues").expect(200)).body.venues.some((v: any) => v.id === eis)).toBe(false);
+    expect((await admin.get("/venues?archived=1").expect(200)).body.venues.find((v: any) => v.id === eis)).toMatchObject({ archived: true });
+    await send(admin, "patch", `/venues/${eis}`, { archived: false }).expect(200);
+    await send(coach, "patch", `/events/${e.id}`, { venueId: null, location: "Turnhalle" }).expect(200);
+  });
+
+  it("Belegung und Hallenfilter: Stab sieht alle Teams, Eltern nur ihre; fremder Verein 404", async () => {
+    const coach = await login("trainer@dummy.test");
+    const parent = await login("eltern4@dummy.test");
+    const from = day(9, 0), to = day(14, 0);
+    const occ = (await coach.get(`/venues/${eis}/occupancy?from=${from}&to=${to}`).expect(200)).body;
+    expect(occ.events.map((e: any) => e.teamName).sort()).toEqual(["U11 A", "U13 A"]) // abgesagtes Spiel und verlegter Termin ohne Halle fehlen;
+    expect(occ.events[0]).not.toHaveProperty("rsvps");
+    await parent.get(`/venues/${eis}/occupancy?from=${from}&to=${to}`).expect(403);
+    await coach.get(`/venues/${eis}/occupancy?from=${from}&to=${day(100, 0)}`).expect(400);
+    const cal = (await coach.get(`/events?from=${from}&to=${to}&venue=${eis}`).expect(200)).body.events;
+    expect(cal.some((e: any) => e.teamName === "U13 A" && e.visible === false)).toBe(true);
+    expect(cal.every((e: any) => e.venueName === "Eishalle Nord")).toBe(true);
+    const pc = (await parent.get(`/events?from=${from}&to=${to}&venue=${eis}`).expect(200)).body.events;
+    expect(pc.every((e: any) => e.visible)).toBe(true);
+    expect(pc.some((e: any) => e.teamName === "U13 A")).toBe(false);
+    const [other] = await db.insert(s.venues).values({ clubId: ids.otherClubId, name: "Fremdhalle" }).returning();
+    await coach.get(`/venues/${other!.id}/occupancy?from=${from}&to=${to}`).expect(404);
+    await coach.get(`/events?from=${from}&to=${to}&venue=${other!.id}`).expect(404);
+    await send(await login("admin@dummy.test"), "patch", `/venues/${other!.id}`, { name: "X" }).expect(404);
+    await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: day(30, 16), endsAt: day(30, 17), venueId: other!.id }).expect(400);
+  });
+});

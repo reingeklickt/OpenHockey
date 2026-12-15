@@ -4,6 +4,8 @@ import type { Me } from "./api";
 /** Antworten der Lese-Endpunkte aus M9 Teil D (apps/api/src/views.controller.ts). */
 export interface CalEvent {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; canEdit: boolean;
+  /** M10: Halle; `visible: false` = Belegung eines fremden Teams (nur bei Hallenfilter für den Stab), ohne Link. */
+  venueId: string | null; venueName: string | null; visible: boolean;
 }
 export interface Overview {
   team: { id: string; name: string; ageGroup: string | null };

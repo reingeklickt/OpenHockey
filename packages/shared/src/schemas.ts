@@ -22,11 +22,17 @@ export const createEventSchema = z
     type: eventTypeSchema,
     startsAt: iso,
     endsAt: iso,
-    location: z.string().trim().min(1).max(200),
+    /** Freitext-Ort; mit Halle optional (dann gilt der Hallenname). */
+    location: z.string().trim().min(1).max(200).optional(),
     note: z.string().trim().max(1000).optional(),
     /** Wöchentliche Serie: Anzahl Termine insgesamt (inkl. erstem), höchstens 52. */
     weeklyCount: z.number().int().min(1).max(52).default(1),
+    /** M10: Halle des Vereins (nicht archiviert). */
+    venueId: z.string().uuid().optional(),
+    /** M10: trotz Überschneidung in der Halle anlegen (nach der Warnung). */
+    allowConflict: z.boolean().default(false),
   })
+  .refine((v) => v.location !== undefined || v.venueId !== undefined, { message: "Ort oder Halle angeben", path: ["location"] })
   .refine((v) => v.endsAt > v.startsAt, { message: "Ende muss nach dem Beginn liegen", path: ["endsAt"] })
   .superRefine((v, ctx) => {
     const m = v.endsAt > v.startsAt ? eventRangeError(v.startsAt, v.endsAt, new Date(), v.weeklyCount) : null;
@@ -40,6 +46,9 @@ export const updateEventSchema = z.object({
   endsAt: iso.optional(),
   location: z.string().trim().min(1).max(200).optional(),
   note: z.string().trim().max(1000).nullable().optional(),
+  /** M10: Halle wählen oder entfernen (null). */
+  venueId: z.string().uuid().nullable().optional(),
+  allowConflict: z.boolean().default(false),
 });
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
@@ -261,3 +270,21 @@ export function formerReviewDue(formerSince: string, months: number): string {
   const due = new Date(Date.UTC(y, m - 1 + months, d));
   return due.toISOString().slice(0, 10);
 }
+
+/** M10: Hallen und Eisflächen. */
+export const VENUE_KINDS = ["ice", "hall", "other"] as const;
+export type VenueKind = (typeof VENUE_KINDS)[number];
+export const VENUE_KIND_DE: Record<VenueKind, string> = { ice: "Eisfläche", hall: "Halle", other: "Sonstiges" };
+export const venueSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  kind: z.enum(VENUE_KINDS).default("ice"),
+  address: z.string().trim().max(200).nullable().optional(),
+}).strict();
+export const venueUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  kind: z.enum(VENUE_KINDS).optional(),
+  address: z.string().trim().max(200).nullable().optional(),
+  archived: z.boolean().optional(),
+}).strict().refine((v) => Object.keys(v).length > 0, { message: "Keine Änderung angegeben" });
+/** Belegung höchstens 45 Tage auf einmal. */
+export const OCCUPANCY_MAX_DAYS = 45;

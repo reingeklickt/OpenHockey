@@ -10,7 +10,7 @@ import {
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
-  enqueueEventNotifications, eventRecipients, playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db,
+  enqueueEventNotifications, eventRecipients, playerTeamIdsAt, schema as s, teamPlayersAt, venueConflicts, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
@@ -49,6 +49,30 @@ export class EventsController {
     return c!.tz;
   }
 
+  /** M10: Halle für einen neuen Verweis; fremd, unbekannt oder archiviert → 400 (gleiche Antwort). */
+  private async usableVenue(venueId: string, clubId: string) {
+    const [v] = await this.db.select().from(s.venues).where(and(eq(s.venues.id, venueId), eq(s.venues.clubId, clubId)));
+    if (!v || v.archivedAt) throw invalidInput("Halle unbekannt oder archiviert");
+    return v;
+  }
+
+  /**
+   * M10: Überschneidungen in der Halle prüfen. Ohne `allowConflict` → 409 mit den betroffenen Terminen (keiner wird angelegt);
+   * mit `allowConflict` geht es weiter und das Protokoll vermerkt die Überschneidung. Läuft in der Schreib-Transaktion.
+   */
+  private async checkVenue(tx: Tx, clubId: string, venueId: string, ranges: { startsAt: Date; endsAt: Date }[], allow: boolean, excludeEventId?: string) {
+    const conflicts = await venueConflicts(tx, clubId, venueId, ranges, excludeEventId);
+    if (conflicts.length > 0 && !allow) {
+      throw new ConflictException({
+        statusCode: 409, code: "VENUE_CONFLICT",
+        message: "Die Halle ist zu dieser Zeit schon belegt",
+        conflicts: conflicts.slice(0, 20).map((c) => ({ teamName: c.teamName, type: c.type, startsAt: c.startsAt, endsAt: c.endsAt })),
+        total: conflicts.length,
+      });
+    }
+    return conflicts.length;
+  }
+
   private payload(e: Pick<EventRow, "id" | "type" | "startsAt" | "location" | "note">, teamName: string, tz: string, extra: object = {}) {
     return { eventId: e.id, teamName, type: e.type, startsAt: e.startsAt.toISOString(), location: e.location, note: e.note, timezone: tz, ...extra };
   }
@@ -67,7 +91,8 @@ export class EventsController {
     const { event, team } = await this.loadEvent(id, a);
     const now = new Date();
     const res: Resource = { type: "event", clubId: team.clubId, teamId: team.id };
-    return { ...event, teamName: team.name, canEdit: can(a, "event:update", res, now) };
+    const [venue] = event.venueId ? await this.db.select({ name: s.venues.name }).from(s.venues).where(eq(s.venues.id, event.venueId)) : [];
+    return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: can(a, "event:update", res, now) };
   }
 
   @Post("teams/:id/events")
@@ -79,18 +104,25 @@ export class EventsController {
     if (!can(a, "event:create", res, new Date())) throw new ForbiddenException();
     const input = parse(createEventSchema, body);
     const tz = await this.timezone(a.clubId);
+    const venue = input.venueId ? await this.usableVenue(input.venueId, a.clubId) : null;
+    const location = input.location ?? venue!.name;
     const seriesId = input.weeklyCount > 1 ? randomUUID() : null;
     const duration = input.endsAt.getTime() - input.startsAt.getTime();
     const rows = Array.from({ length: input.weeklyCount }, (_, i) => {
       const startsAt = addDaysKeepLocalTime(input.startsAt, 7 * i, tz);
       return {
         teamId, type: input.type, startsAt, endsAt: new Date(startsAt.getTime() + duration),
-        location: input.location, note: input.note ?? null, seriesId, createdBy: a.userId,
+        location, venueId: venue?.id ?? null, note: input.note ?? null, seriesId, createdBy: a.userId,
       };
     });
     // Archivierte Teams (Saison beendet): keine Termine ab dem Archivierungszeitpunkt.
     if (team.archivedAt && rows.some((r) => r.startsAt >= team.archivedAt!)) throw new ConflictException("Das Team ist ab diesem Zeitpunkt archiviert (Saison beendet)");
-    return writeWithAudit(this.db, a, "event:create", { teamId, count: rows.length, seriesId }, async (tx) => {
+    const audit: Record<string, unknown> = { teamId, count: rows.length, seriesId, venueId: venue?.id ?? null };
+    return writeWithAudit(this.db, a, "event:create", audit, async (tx) => {
+      if (venue) {
+        const n = await this.checkVenue(tx, a.clubId, venue.id, rows, input.allowConflict);
+        if (n > 0) audit.venueConflicts = n;
+      }
       const created = await tx.insert(s.events).values(rows).returning();
       // Nachgetragene (bereits beendete) Termine werden ohne Benachrichtigung angelegt; bei Serien zählt der erste noch bevorstehende Termin.
       const now = new Date();
@@ -117,7 +149,14 @@ export class EventsController {
       endsAt: input.endsAt ?? event.endsAt,
       location: input.location ?? event.location,
       note: input.note === undefined ? event.note : input.note,
+      venueId: input.venueId === undefined ? event.venueId : input.venueId,
     };
+    // Neue Halle: muss nutzbar sein; ohne eigenen Ort gilt ihr Name. Eine schon gesetzte (auch archivierte) Halle bleibt erlaubt.
+    const venueChanged = next.venueId !== event.venueId;
+    if (venueChanged && next.venueId) {
+      const v = await this.usableVenue(next.venueId, a.clubId);
+      if (input.location === undefined) next.location = v.name;
+    }
     if (next.endsAt <= next.startsAt) throw invalidInput("Ende muss nach dem Beginn liegen");
     const startChanged = next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime();
     const rangeError = startChanged ? eventRangeError(next.startsAt, next.endsAt) : null;
@@ -128,7 +167,12 @@ export class EventsController {
       next.location !== event.location ? "location" : null,
     ].filter(Boolean);
     const tz = await this.timezone(a.clubId);
-    return writeWithAudit(this.db, a, "event:update", { eventId: id, changes }, async (tx) => {
+    const audit: Record<string, unknown> = { eventId: id, changes, ...(venueChanged ? { venueId: next.venueId } : {}) };
+    return writeWithAudit(this.db, a, "event:update", audit, async (tx) => {
+      if (next.venueId && (venueChanged || startChanged)) {
+        const n = await this.checkVenue(tx, a.clubId, next.venueId, [next], input.allowConflict, id);
+        if (n > 0) audit.venueConflicts = n;
+      }
       const [updated] = await tx.update(s.events).set({ ...next, updatedAt: new Date() }).where(eq(s.events.id, id)).returning();
       if (changes.length > 0) {
         // Empfänger richten sich nach dem neuen Beginn.

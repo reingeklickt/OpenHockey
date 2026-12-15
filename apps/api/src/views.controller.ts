@@ -7,6 +7,7 @@ import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
+import { seesOccupancy } from "./venues.controller";
 import { profileSettings } from "./profiles.controller";
 import { currentLoans, formerReviewMonths, formerSince, reviewDueOn } from "./former";
 
@@ -33,7 +34,7 @@ export class ViewsController {
 
   /** Termine im Zeitraum [from, to) aller sichtbaren Teams (optional ein Team), aufsteigend. */
   @Get("events")
-  async calendar(@Query("from") from: string, @Query("to") to: string, @Query("team") teamId: string | undefined, @Req() req: any) {
+  async calendar(@Query("from") from: string, @Query("to") to: string, @Query("team") teamId: string | undefined, @Query("venue") venueId: string | undefined, @Req() req: any) {
     const a = requireActor(req);
     const start = new Date(from), end = new Date(to);
     if (!from || !to || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) throw new BadRequestException("Zeitraum ungültig");
@@ -47,22 +48,34 @@ export class ViewsController {
       if (!t || t.clubId !== a.clubId) throw new NotFoundException();
       teams = [teamId];
     }
+    // M10: Hallenfilter. Der Stab sieht damit die Belegung aller Teams (ohne Teamfilter), alle anderen nur ihre Teams.
+    if (venueId) {
+      const ok = /^[0-9a-f-]{36}$/i.test(venueId);
+      const [v] = ok ? await this.db.select({ clubId: s.venues.clubId }).from(s.venues).where(eq(s.venues.id, venueId)) : [];
+      if (!v || v.clubId !== a.clubId) throw new NotFoundException();
+      if (!teamId && seesOccupancy(a)) teams = "all";
+    }
     if (teams !== "all" && teams.length === 0) return { events: [], truncated: false };
     const rows = await this.db
-      .select({ event: s.events, teamName: s.teams.name })
+      .select({ event: s.events, teamName: s.teams.name, venueName: s.venues.name })
       .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+      .leftJoin(s.venues, eq(s.venues.id, s.events.venueId))
       .where(and(
         eq(s.teams.clubId, a.clubId),
         teams === "all" ? undefined : inArray(s.teams.id, teams),
+        venueId ? eq(s.events.venueId, venueId) : undefined,
         gt(s.events.endsAt, start), lt(s.events.startsAt, end),
       ))
       .orderBy(asc(s.events.startsAt)).limit(CALENDAR_LIMIT + 1);
     const list = rows.slice(0, CALENDAR_LIMIT);
+    const visible = (tid: string) => v === "all" || v.has(tid);
     return {
       truncated: rows.length > CALENDAR_LIMIT,
       events: list.map((r) => ({
         id: r.event.id, teamId: r.event.teamId, teamName: r.teamName, type: r.event.type, startsAt: r.event.startsAt, endsAt: r.event.endsAt,
-        location: r.event.location, status: r.event.status,
+        location: r.event.location, status: r.event.status, venueId: r.event.venueId, venueName: r.venueName,
+        // Belegung fremder Teams: nur Team, Art und Zeit, ohne Link auf den Termin.
+        visible: visible(r.event.teamId),
         canEdit: can(a, "event:update", { type: "event", clubId: a.clubId, teamId: r.event.teamId }, now),
       })),
     };

@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { CalendarClubSetting } from "../../lib/CalendarFeed";
 import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
-import { SELF_EDIT_DE, SELF_EDIT_FIELDS, type SelfEditField } from "@openhockey/shared";
+import { SELF_EDIT_DE, SELF_EDIT_FIELDS, VENUE_KIND_DE, VENUE_KINDS, type SelfEditField } from "@openhockey/shared";
+import { useVenues, type Venue } from "../../lib/Venue";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 
@@ -18,6 +19,7 @@ export default function Settings() {
       <AgeLimitSetting />
       <ProfileSettings />
       <FormerReview />
+      <VenueSettings />
       <ClubColorSetting />
       <CalendarClubSetting />
       <ConsentText />
@@ -187,6 +189,69 @@ function FormerReview() {
         </SelectField>
         <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
         <p className={s.hint}>Ehemalige bleiben mit ihrer Historie sichtbar. Nach dieser Frist erscheinen sie unter Stammdaten als „Löschung fällig“; Admins prüfen und anonymisieren gesammelt. Die passende Frist legt der Verein mit seiner Datenschutzprüfung fest.</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+/** M10: Hallen und Eisflächen. Termine können eine Halle wählen; bei Überschneidung warnt die App. Archivierte Hallen bleiben an alten Terminen. */
+function VenueSettings() {
+  const { list, reload } = useVenues(true);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  if (!list || !list.canManage) return null;
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setMsg(null);
+    try { await fn(); setMsg({ ok: true, text: ok }); setEditing(null); reload(); return true; } catch (err: any) { setMsg({ ok: false, text: err.message }); return false; }
+  };
+  const body = (f: FormData) => ({ name: String(f.get("name")), kind: String(f.get("kind")), address: String(f.get("address") ?? "").trim() || null });
+  const fields = (v?: Venue) => (
+    <>
+      <div className={s.two}>
+        <Field label="Name" name="name" required maxLength={100} defaultValue={v?.name} />
+        <SelectField label="Art" name="kind" defaultValue={v?.kind ?? "ice"}>{VENUE_KINDS.map((k) => <option key={k} value={k}>{VENUE_KIND_DE[k]}</option>)}</SelectField>
+      </div>
+      <Field label="Adresse (optional)" name="address" maxLength={200} defaultValue={v?.address ?? ""} />
+    </>
+  );
+  return (
+    <Section title="Hallen und Eisflächen">
+      {list.venues.length > 0 && (
+        <ul className={s.list}>
+          {list.venues.map((v) => (
+            <li key={v.id} className={s.item}>
+              <div className={s.itemMain}>
+                <span className={s.itemTitle}>{v.name}</span>
+                <span className={s.sub}>{VENUE_KIND_DE[v.kind]}{v.address ? `, ${v.address}` : ""}{v.archived ? " · archiviert" : ""}</span>
+              </div>
+              <Actions>
+                <Button variant="plain" onPress={() => setEditing(editing === v.id ? null : v.id)}>Ändern</Button>
+                <Button variant="plain" onPress={() => run(() => api(`/venues/${v.id}`, { method: "PATCH", body: { archived: !v.archived } }), v.archived ? "Wieder aktiv." : "Archiviert. Bestehende Termine behalten die Halle.")}>
+                  {v.archived ? "Wieder aktivieren" : "Archivieren"}
+                </Button>
+              </Actions>
+              {editing === v.id && (
+                <form className={s.panel} aria-label={`${v.name} ändern`} onSubmit={async (e) => {
+                  e.preventDefault();
+                  await run(() => api(`/venues/${v.id}`, { method: "PATCH", body: body(new FormData(e.currentTarget)) }), "Gespeichert.");
+                }}>
+                  {fields(v)}
+                  <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Surface as="form" className={`${s.form} ${list.venues.length > 0 ? s.gapTop : ""}`} aria-label="Halle hinzufügen" onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        if (await run(() => api("/venues", { method: "POST", body: body(new FormData(form)) }), "Halle angelegt.")) form.reset();
+      }}>
+        {fields()}
+        <Actions><Button variant="primary" type="submit">Halle hinzufügen</Button></Actions>
+        <p className={s.hint}>Beim Anlegen eines Termins lässt sich die Halle wählen. Ist sie zu dieser Zeit schon belegt, zeigt die App eine Warnung; anlegen geht trotzdem (zum Beispiel bei geteiltem Eis). Im Kalender lässt sich nach Halle filtern.</p>
       </Surface>
       <Result msg={msg} />
     </Section>
