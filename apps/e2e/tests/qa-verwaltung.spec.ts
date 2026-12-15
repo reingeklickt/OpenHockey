@@ -40,7 +40,7 @@ test.describe("QA Verwaltung", () => {
     await form.getByRole("button", { name: "Zum Trainerstab" }).click();
     await expect(page.getByText("Elternteil 5 ist jetzt Co-Trainer von U13 A.")).toBeVisible();
     const staff = page.getByRole("list", { name: "Trainerstab U13 A" });
-    await expect(staff).toContainText("Elternteil 5 (Co-Trainer)");
+    await expect(staff.getByRole("listitem").filter({ hasText: "Elternteil 5" })).toContainText("Co-Trainer");
     await staff.getByRole("button", { name: "Elternteil 5 aus dem Trainerstab von U13 A nehmen" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Herausnehmen" }).click();
     await expect(page.getByText("Elternteil 5 ist nicht mehr im Trainerstab von U13 A.")).toBeVisible();
