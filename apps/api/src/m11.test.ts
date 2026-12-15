@@ -380,4 +380,14 @@ describe("QA M11 (15.12.): Amtszeiten mit Datum", () => {
     const r = await send(admin, "post", `/groups/${g!.id}/members/${m.id}/end`, {}).expect(409);
     expect(r.body.message).toMatch(/noch nicht begonnen/);
   });
+
+  it("laufende Amtszeit mit Ende vor dem Beginn: 400 mit passendem Text, nicht „noch nicht begonnen“", async () => {
+    const admin = await login("admin@dummy.test");
+    const [g] = await db.select().from(s.groups).where(and(eq(s.groups.clubId, ids.clubId), eq(s.groups.name, "Vorstand")));
+    const uid = await userId("eltern5@dummy.test");
+    const m = (await send(admin, "post", `/groups/${g!.id}/members`, { userId: uid, validFrom: "2026-01-10" }).expect(201)).body;
+    const r = await send(admin, "post", `/groups/${g!.id}/members/${m.id}/end`, { validTo: "2026-01-05" }).expect(400);
+    expect(JSON.stringify(r.body)).toMatch(/nach dem Beginn/);
+    await send(admin, "post", `/groups/${g!.id}/members/${m.id}/end`, { validTo: "2026-02-01" }).expect(201);
+  });
 });
