@@ -72,6 +72,25 @@ export default function Gruppen() {
       <p className={s.lead}>Ämter und Gruppen des Vereins, zum Beispiel Vorstand, Jugendleitung oder Elternrat. Rechte gibt es nur aus einer festen Liste; Rollen vergeben, Daten löschen und Einstellungen bleiben bei den Admins. Wer was sieht, steht unter <a href="/verein">Wer ist wer</a>.</p>
       {error && <Notice tone="error">{error}</Notice>}
 
+
+      {!data ? (!error && <Loading lines={4} />) : data.groups.length === 0 ? (
+        <EmptyState icon={UsersRound}>Noch keine Gruppen. Lege unten zum Beispiel den Vorstand aus der Vorlage an.</EmptyState>
+      ) : (
+        <>
+          {club.length > 0 && (
+            <Section title="Verein">
+              {club.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)} />)}
+            </Section>
+          )}
+          {byTeam.length > 0 && (
+            <Section title="Teams">
+              {byTeam.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)}
+                badge={<StatusPill tone={g.teamArchived ? "neutral" : "info"}>{g.teamName}{g.teamArchived ? " (alte Saison)" : ""}</StatusPill>} />)}
+            </Section>
+          )}
+        </>
+      )}
+
       <Section title="Neue Gruppe" label="Neue Gruppe anlegen">
         <Surface as="form" className={s.form} onSubmit={create}>
           <div className={s.two}>
@@ -101,25 +120,7 @@ export default function Gruppen() {
           <Actions><Button variant="primary" type="submit" isDisabled={busy || !name.trim()}>Gruppe anlegen</Button></Actions>
         </Surface>
       </Section>
-
-      {!data ? (!error && <Loading lines={4} />) : data.groups.length === 0 ? (
-        <EmptyState icon={UsersRound}>Noch keine Gruppen. Lege oben zum Beispiel den Vorstand aus der Vorlage an.</EmptyState>
-      ) : (
-        <>
-          {club.length > 0 && (
-            <Section title="Verein">
-              {club.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)} />)}
-            </Section>
-          )}
-          {byTeam.length > 0 && (
-            <Section title="Teams">
-              {byTeam.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)}
-                badge={<StatusPill tone={g.teamArchived ? "neutral" : "info"}>{g.teamName}{g.teamArchived ? " (alte Saison)" : ""}</StatusPill>} />)}
-            </Section>
-          )}
-          <WhoSees>Gruppen pflegen nur Admins. Mitglieder bekommen die Rechte der Gruppe (und ihrer Funktion) nur während ihrer Amtszeit. Kontaktdaten erscheinen in „Wer ist wer“ nur, wenn die Person sie dafür selbst freigibt.</WhoSees>
-        </>
-      )}
+      {data && data.groups.length > 0 && <WhoSees>Gruppen pflegen nur Admins. Mitglieder bekommen die Rechte der Gruppe (und ihrer Funktion) nur während ihrer Amtszeit. Kontaktdaten erscheinen in „Wer ist wer“ nur, wenn die Person sie dafür selbst freigibt.</WhoSees>}
     </Shell>
   );
 }
