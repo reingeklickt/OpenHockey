@@ -56,6 +56,7 @@ in_backup sh -c 'gunzip -c "$RESTORE_FILE"' | docker compose exec -T db psql -U 
 echo "Bringe das Datenbankschema auf den Stand des Codes ..."
 docker compose run --rm migrate < /dev/null
 echo "Starte OpenHockey und warte, bis alle Dienste bereit sind ..."
-docker compose up -d --wait --wait-timeout 300 \
+# Dienste ausdrücklich nennen (wie im Smoke-Test): "migrate" ist einmalig und beendet sich, das soll --wait nicht als Fehler werten.
+docker compose up -d --wait --wait-timeout 300 api web backup \
   || die "Die Datenbank ist wiederhergestellt, aber nicht alle Dienste sind bereit. Prüfen mit: docker compose ps und docker compose logs api web"
 echo "Wiederherstellung abgeschlossen, OpenHockey ist wieder erreichbar."
