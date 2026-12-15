@@ -1,0 +1,97 @@
+/**
+ * M11 Modulkatalog: die eine Liste der Fachbereiche. Ein neues Modul ist eine Zeile hier (plus Navigation und Tests),
+ * kein Umbau am Kern. Ob ein Modul im Verein an ist, steht in `club_modules`; fehlt die Zeile, gilt `default`.
+ *
+ * - `always`: Kernbereich, nicht abschaltbar.
+ * - `planned`: kommt später, erscheint als „bald“ (Navigation, Einstellungen), ohne Schalter.
+ * - `tables`: Tabellen, die zum Modul gehören. Der Datenschutz-Test prüft, dass jede davon im Löschkonzept steht
+ *   (Auskunft, Austritt, Löschen müssen jedes Modul kennen).
+ * - `requires`: Module, die an sein müssen, damit dieses an sein darf.
+ *
+ * Ausschalten löscht nichts: Daten bleiben, nur Seiten und Endpunkte verschwinden (API antwortet 404).
+ */
+export interface ModuleDef {
+  name: string;
+  description: string;
+  always?: true;
+  planned?: true;
+  default?: boolean;
+  requires?: readonly ModuleId[];
+  tables?: readonly string[];
+}
+
+export const MODULES = {
+  core: {
+    name: "Termine, Zusagen, Dienste, Fahrten",
+    description: "Kern von OpenHockey: Termine planen, zusagen, Helferdienste und Fahrgemeinschaften.",
+    always: true,
+  },
+  transfers: {
+    name: "Teamwechsel",
+    description: "Teamwechsel beantragen und entscheiden.",
+    always: true,
+  },
+  contacts: {
+    name: "Kontaktliste",
+    description: "Jedes Team sieht die Kontaktwege, die Personen selbst freigegeben haben.",
+    default: true,
+    tables: ["person_profiles"],
+  },
+  venues: {
+    name: "Hallen und Eiszeiten",
+    description: "Hallen als Ressource mit Belegung, Warnung bei Überschneidung, Eiszeiten je Team.",
+    default: true,
+    tables: ["venues", "ice_slots"],
+  },
+  calendar_feed: {
+    name: "Kalender-Abo",
+    description: "Persönlicher Abo-Link für Kalender-Apps. Erst nach eigener Datenschutzprüfung einschalten.",
+    default: false,
+    tables: ["calendar_feeds"],
+  },
+  groups: {
+    name: "Gruppen und Organigramm",
+    description: "Gruppen wie Vorstand oder Betreuer mit Funktionen, Amtszeiten und Rechten, dazu die Übersicht „Wer ist wer“.",
+    default: true,
+    tables: ["groups", "group_functions", "group_members", "group_grants"],
+  },
+  training: { name: "Training", description: "Trainingsplanung und Übungen.", planned: true },
+  tests: { name: "Leistungstests", description: "Testkatalog, Testtage und Ergebnisse.", planned: true },
+  health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
+  scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
+} as const satisfies Record<string, ModuleDef>;
+
+export type ModuleId = keyof typeof MODULES;
+export const MODULE_IDS = Object.keys(MODULES) as ModuleId[];
+
+const def = (id: ModuleId): ModuleDef => MODULES[id];
+
+export function isModuleId(id: string): id is ModuleId {
+  return Object.prototype.hasOwnProperty.call(MODULES, id);
+}
+
+/** Abschaltbar = weder Kern noch geplant. */
+export function isSwitchable(id: ModuleId): boolean {
+  return !def(id).always && !def(id).planned;
+}
+
+/**
+ * Aktive Module eines Vereins aus den gespeicherten Schaltern. Unbekannte Ids (umbenannt, entfernt) zählen nicht.
+ * Geplante Module sind nie aktiv, Kernmodule immer. Ein Modul, dessen Voraussetzung aus ist, ist auch aus.
+ */
+export function activeModules(stored: { moduleId: string; enabled: boolean }[]): Set<ModuleId> {
+  const byId = new Map(stored.filter((r) => isModuleId(r.moduleId)).map((r) => [r.moduleId as ModuleId, r.enabled]));
+  const on = new Set<ModuleId>();
+  for (const id of MODULE_IDS) {
+    const d = def(id);
+    if (d.planned) continue;
+    if (d.always || (byId.get(id) ?? d.default ?? false)) on.add(id);
+  }
+  for (const id of [...on]) if ((def(id).requires ?? []).some((r) => !on.has(r))) on.delete(id);
+  return on;
+}
+
+/** Module, die `id` voraussetzen (für 409 beim Ausschalten). */
+export function dependentsOf(id: ModuleId): ModuleId[] {
+  return MODULE_IDS.filter((m) => (def(m).requires ?? []).includes(id));
+}

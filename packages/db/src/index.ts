@@ -6,3 +6,4 @@ export * from "./seed";
 export * from "./migrate";
 export * from "./write";
 export * from "./events";
+export * from "./club-people";

@@ -77,7 +77,7 @@ export function CalendarClubSetting() {
   if (!info || !info.canEditClub) return null;
   const toggle = async (enabled: boolean) => {
     setMsg(null);
-    try { await api("/club/calendar-feeds", { method: "PUT", body: { enabled } }); setInfo({ ...info, enabled }); setMsg({ ok: true, text: "Gespeichert." }); }
+    try { await api("/club/modules/calendar_feed", { method: "PUT", body: { enabled } }); setInfo({ ...info, enabled }); setMsg({ ok: true, text: "Gespeichert." }); }
     catch (e: any) { setMsg({ ok: false, text: e?.message ?? "Das hat nicht geklappt." }); }
   };
   return (

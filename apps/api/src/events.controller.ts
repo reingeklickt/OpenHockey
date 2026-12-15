@@ -16,6 +16,7 @@ import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
 import { pushEnabled, type Config } from "./config";
 import { eventsForActor } from "./event-access";
+import { assertModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
 
 type EventRow = typeof s.events.$inferSelect;
@@ -50,7 +51,9 @@ export class EventsController {
   }
 
   /** M10: Halle für einen neuen Verweis; fremd, unbekannt oder archiviert → 400 (gleiche Antwort). */
-  private async usableVenue(venueId: string, clubId: string) {
+  private async usableVenue(venueId: string, clubId: string, a: ActorContext) {
+    // M11: Hallen sind ein Modul. Ausgeschaltet: kein neuer Verweis (vorhandene bleiben am Termin stehen).
+    assertModule(a, "venues");
     const [v] = await this.db.select().from(s.venues).where(and(eq(s.venues.id, venueId), eq(s.venues.clubId, clubId)));
     if (!v || v.archivedAt) throw invalidInput("Halle unbekannt oder archiviert");
     return v;
@@ -109,7 +112,7 @@ export class EventsController {
     if (!can(a, "event:create", res, new Date())) throw new ForbiddenException();
     const input = parse(createEventSchema, body);
     const tz = await this.timezone(a.clubId);
-    const venue = input.venueId ? await this.usableVenue(input.venueId, a.clubId) : null;
+    const venue = input.venueId ? await this.usableVenue(input.venueId, a.clubId, a) : null;
     const location = input.location ?? venue!.name;
     const seriesId = input.weeklyCount > 1 ? randomUUID() : null;
     const duration = input.endsAt.getTime() - input.startsAt.getTime();
@@ -160,7 +163,7 @@ export class EventsController {
     // Neue Halle: muss nutzbar sein; ohne eigenen Ort gilt ihr Name. Eine schon gesetzte (auch archivierte) Halle bleibt erlaubt.
     const venueChanged = next.venueId !== event.venueId;
     if (venueChanged && next.venueId) {
-      const v = await this.usableVenue(next.venueId, a.clubId);
+      const v = await this.usableVenue(next.venueId, a.clubId, a);
       if (input.location === undefined) next.location = v.name;
     }
     if (next.endsAt <= next.startsAt) throw invalidInput("Ende muss nach dem Beginn liegen");

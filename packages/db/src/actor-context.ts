@@ -1,5 +1,5 @@
-import { and, eq, inArray } from "drizzle-orm";
-import type { ActorContext, Membership } from "@openhockey/shared";
+import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { activeModules, isGrantable, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
 import type { Db } from "./client";
 import * as s from "./schema";
 
@@ -32,6 +32,9 @@ export async function loadActorContext(db: Db, userId: string, clubId: string): 
     .where(and(eq(s.parentPlayerLinks.parentUserId, userId), eq(s.players.clubId, clubId)));
   const own = await db.select().from(s.players).where(and(eq(s.players.userId, userId), eq(s.players.clubId, clubId)));
 
+  const modules = await loadModules(db, clubId);
+  const { groupIds, groupGrants } = await loadGroupGrants(db, userId, clubId, modules.has("groups"));
+
   const ms = await membershipsFor([...links.map((l) => l.player.id), ...own.map((p) => p.id)]);
 
   return {
@@ -53,5 +56,40 @@ export async function loadActorContext(db: Db, userId: string, clubId: string): 
     })),
     ownPlayer: own[0] ? { playerId: own[0].id, memberships: ms.get(own[0].id) ?? [] } : null,
     parentProxyAgeLimit: settings?.parentProxyAgeLimit ?? 16,
+    groupGrants,
+    groupIds,
+    modules,
   };
+}
+
+/** M11: aktive Module des Vereins (gespeicherte Schalter plus Standard aus dem Katalog). */
+export async function loadModules(db: Db, clubId: string): Promise<Set<ModuleId>> {
+  const rows = await db.select({ moduleId: s.clubModules.moduleId, enabled: s.clubModules.enabled }).from(s.clubModules).where(eq(s.clubModules.clubId, clubId));
+  return activeModules(rows);
+}
+
+/**
+ * M11: laufende Gruppenmitgliedschaften und ihre Rechte. Bündel der Gruppe (function_id NULL) gelten für alle Mitglieder,
+ * Bündel einer Funktion nur für Mitglieder mit dieser Funktion. Nicht vergebbare Aktionen werden verworfen (zweite Sicherung).
+ * Modul „groups“ aus: Mitgliedschaften zählen weiter zum Verein, geben aber keine Rechte.
+ */
+async function loadGroupGrants(db: Db, userId: string, clubId: string, groupsOn: boolean, now = new Date()) {
+  const mems = await db
+    .select({ groupId: s.groupMembers.groupId, functionId: s.groupMembers.functionId, teamId: s.groups.teamId })
+    .from(s.groupMembers).innerJoin(s.groups, eq(s.groups.id, s.groupMembers.groupId))
+    .where(and(eq(s.groupMembers.userId, userId), eq(s.groups.clubId, clubId), lte(s.groupMembers.validFrom, now),
+      or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
+  const groupIds = [...new Set(mems.map((m) => m.groupId))];
+  if (!groupsOn || groupIds.length === 0) return { groupIds, groupGrants: [] as GroupGrant[] };
+  const grants = await db.select().from(s.groupGrants).where(inArray(s.groupGrants.groupId, groupIds));
+  const byGroup = new Map<string, GroupGrant>();
+  for (const m of mems) {
+    const g = byGroup.get(m.groupId) ?? { groupId: m.groupId, teamId: m.teamId, actions: new Set<Action>() };
+    for (const x of grants) {
+      if (x.groupId !== m.groupId || !isGrantable(x.action)) continue;
+      if (x.functionId === null || x.functionId === m.functionId) (g.actions as Set<Action>).add(x.action);
+    }
+    byGroup.set(m.groupId, g);
+  }
+  return { groupIds, groupGrants: [...byGroup.values()].filter((g) => g.actions.size > 0) };
 }

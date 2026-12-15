@@ -19,7 +19,9 @@ export const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 /** M8: Zeitraum für den Hinweis "Mails konnten nicht zugestellt werden" in der Verwaltung. */
 export const FAILED_MAIL_WINDOW_MS = 7 * 24 * 3600_000;
 
-export type Grants = Pick<InviteUserInput, "clubRole" | "staff" | "parentOfPlayerIds" | "playerSelfId">;
+/** `groups` fehlt in Einladungen von vor M11 (JSON in club_invitations): immer über `groupsOf` lesen. */
+export type Grants = Pick<InviteUserInput, "clubRole" | "staff" | "parentOfPlayerIds" | "playerSelfId"> & { groups?: InviteUserInput["groups"] };
+const groupsOf = (g: Grants) => g.groups ?? [];
 
 /** Prüft, dass alle Teams und Spieler zum Verein gehören. Wirft 400 sonst. */
 export async function assertGrantsInClub(db: Db | Tx, clubId: string, g: Grants) {
@@ -28,6 +30,12 @@ export async function assertGrantsInClub(db: Db | Tx, clubId: string, g: Grants)
   const okTeams = teamIds.length ? await db.select({ id: s.teams.id }).from(s.teams).where(and(inArray(s.teams.id, teamIds), eq(s.teams.clubId, clubId))) : [];
   const okPlayers = playerIds.length ? await db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, playerIds), eq(s.players.clubId, clubId))) : [];
   if (okTeams.length !== teamIds.length || okPlayers.length !== playerIds.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
+  // M11: Gruppen des Vereins, Funktion (falls angegeben) aus derselben Gruppe.
+  for (const x of groupsOf(g)) {
+    const [grp] = await db.select({ id: s.groups.id }).from(s.groups).where(and(eq(s.groups.id, x.groupId), eq(s.groups.clubId, clubId)));
+    const fnOk = !x.functionId || (await db.select({ id: s.groupFunctions.id }).from(s.groupFunctions).where(and(eq(s.groupFunctions.id, x.functionId), eq(s.groupFunctions.groupId, x.groupId)))).length > 0;
+    if (!grp || !fnOk) throw new BadRequestException("Ungültige Auswahl von Gruppen");
+  }
   // Anonymisierte Spieler gibt es fachlich nicht mehr: weder als eigenes Konto noch als Kind eines Elternteils.
   const gone = playerIds.length ? await db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, playerIds), isNotNull(s.players.anonymizedAt))) : [];
   if (gone.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
@@ -68,6 +76,13 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
   if (g.clubRole) await tx.insert(s.clubRoles).values({ userId, clubId, role: g.clubRole }).onConflictDoNothing();
   for (const x of g.staff) await tx.insert(s.staffAssignments).values({ userId, teamId: x.teamId, role: x.role }).onConflictDoNothing();
   if (g.playerSelfId) await linkPlayerAccount(tx, clubId, userId, g.playerSelfId);
+  // M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent).
+  for (const x of groupsOf(g)) {
+    const now = new Date();
+    const running = await tx.select({ id: s.groupMembers.id }).from(s.groupMembers).where(and(eq(s.groupMembers.groupId, x.groupId), eq(s.groupMembers.userId, userId),
+      x.functionId ? eq(s.groupMembers.functionId, x.functionId) : isNull(s.groupMembers.functionId), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
+    if (running.length === 0) await tx.insert(s.groupMembers).values({ groupId: x.groupId, userId, functionId: x.functionId, validFrom: now });
+  }
   for (const playerId of new Set(g.parentOfPlayerIds)) {
     // Umgekehrte Sperre: das eigene Spielerkonto ist kein Elternteil des eigenen Spielers.
     const [own] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.userId, userId)));
@@ -108,7 +123,7 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | n
   }
   const prev = (await tx.select().from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id))))[0];
   const g = prev ? mergeGrants(prev.grants as Grants, input)
-    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId };
+    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId, groups: groupsOf(input) };
   if (g.playerSelfId && g.parentOfPlayerIds.includes(g.playerSelfId)) throw new BadRequestException("Ein Spieler kann nicht sein eigener Elternteil sein.");
   await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id)));
   const [inv] = await tx.insert(s.clubInvitations).values({
@@ -127,6 +142,7 @@ function mergeGrants(a: Grants, b: Grants): Grants {
     staff: [...a.staff, ...b.staff.filter((x) => !a.staff.some((y) => y.teamId === x.teamId && y.role === x.role))],
     parentOfPlayerIds: [...new Set([...a.parentOfPlayerIds, ...b.parentOfPlayerIds])],
     playerSelfId: b.playerSelfId ?? a.playerSelfId,
+    groups: [...groupsOf(a), ...groupsOf(b).filter((x) => !groupsOf(a).some((y) => y.groupId === x.groupId && y.functionId === x.functionId))],
   };
 }
 
@@ -231,7 +247,7 @@ export class AdminController {
     const a = this.admin(req);
     const input = parse(inviteUserSchema, body);
     await assertGrantsInClub(this.db, a.clubId, input);
-    const subject: Record<string, unknown> = { email: input.email, clubRole: input.clubRole ?? null, teams: input.staff.map((x) => x.teamId), players: input.parentOfPlayerIds, playerSelfId: input.playerSelfId ?? null };
+    const subject: Record<string, unknown> = { email: input.email, clubRole: input.clubRole ?? null, teams: input.staff.map((x) => x.teamId), players: input.parentOfPlayerIds, playerSelfId: input.playerSelfId ?? null, groups: input.groups };
     await writeWithAudit(this.db, a, "user:invite", subject, async (tx) => {
       const r = await invitePerson(tx, a.clubId, a.userId, input);
       subject.userId = r.userId;
@@ -427,6 +443,14 @@ export class InvitationsController {
     return inv;
   }
 
+  private async groupNames(list: { groupId: string; functionId: string | null }[]) {
+    if (!list.length) return [];
+    const gs = await this.db.select({ id: s.groups.id, name: s.groups.name }).from(s.groups).where(inArray(s.groups.id, list.map((x) => x.groupId)));
+    const fIds = list.flatMap((x) => (x.functionId ? [x.functionId] : []));
+    const fs = fIds.length ? await this.db.select({ id: s.groupFunctions.id, name: s.groupFunctions.name }).from(s.groupFunctions).where(inArray(s.groupFunctions.id, fIds)) : [];
+    return list.map((x) => ({ group: gs.find((g) => g.id === x.groupId)?.name ?? "", function: fs.find((f) => f.id === x.functionId)?.name ?? null }));
+  }
+
   @Post("preview")
   async preview(@Body() body: unknown, @Req() req: any) {
     const inv = await this.find(req, body);
@@ -442,6 +466,8 @@ export class InvitationsController {
       children: kids.map((k) => `${k.firstName} ${k.lastName}`),
       /** M7: Das Konto wird das eigene Spielerkonto dieses Spielers. */
       player: self ? `${self.firstName} ${self.lastName}` : null,
+      /** M11: Gruppen (mit Funktion), in die die Person aufgenommen wird. */
+      groups: await this.groupNames(groupsOf(g)),
     };
   }
 

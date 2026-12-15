@@ -63,8 +63,10 @@ export const inviteUserSchema = z.object({
   parentOfPlayerIds: z.array(z.string().uuid()).max(10).default([]),
   /** M7: das Konto wird das eigene Spielerkonto dieses Spielers (ab 14). */
   playerSelfId: z.string().uuid().optional(),
-}).refine((x) => x.clubRole !== undefined || x.staff.length > 0 || x.parentOfPlayerIds.length > 0 || x.playerSelfId !== undefined, {
-  message: "Mindestens eine Rolle, ein Team, ein Kind oder den eigenen Spieler angeben",
+  /** M11: in Gruppen aufnehmen (z. B. neues Vorstandsmitglied ohne andere Rolle). Amtszeit beginnt mit der Bestätigung. */
+  groups: z.array(z.object({ groupId: z.string().uuid(), functionId: z.string().uuid().nullable().default(null) })).max(10).default([]),
+}).refine((x) => x.clubRole !== undefined || x.staff.length > 0 || x.parentOfPlayerIds.length > 0 || x.playerSelfId !== undefined || x.groups.length > 0, {
+  message: "Mindestens eine Rolle, ein Team, ein Kind, den eigenen Spieler oder eine Gruppe angeben",
 }).refine((x) => !x.playerSelfId || !x.parentOfPlayerIds.includes(x.playerSelfId), {
   message: "Ein Spieler kann nicht sein eigener Elternteil sein",
 });
@@ -240,6 +242,8 @@ export const contactSchema = z.object({
   }),
   sharePhone: z.boolean(),
   shareEmail: z.boolean(),
+  /** M11: freigegebene Angaben auch im Organigramm zeigen. Fehlt das Feld, bleibt es aus. */
+  shareInOrg: z.boolean().default(false),
 }).strict().refine((v) => !v.sharePhone || v.phone !== null, { message: "Ohne Telefonnummer kann keine freigegeben werden", path: ["sharePhone"] });
 
 /** Trainerlizenzen: höchstens 10, Name frei (z. B. „C-Lizenz Leistungssport“), Ablauf optional. */

@@ -1,14 +1,21 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, isNull, lt } from "drizzle-orm";
-import { can, iceSlotSchema, OCCUPANCY_MAX_DAYS, venueSchema, venueUpdateSchema, type ActorContext } from "@openhockey/shared";
+import { can, teamsWithAction, iceSlotSchema, OCCUPANCY_MAX_DAYS, venueSchema, venueUpdateSchema, type ActorContext } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
+import { RequiresModule } from "./module-key";
 
-/** Belegung aller Teams sehen Trainerstab (irgendein Team), Admin und Kaderverantwortliche; Eltern und Spieler nicht. */
-export const seesOccupancy = (a: ActorContext) => a.clubRoles.length > 0 || a.staff.length > 0;
+/**
+ * Belegung aller Teams sieht, wer in irgendeinem Team Termine anlegen darf (Trainerstab, Admin, Gruppen mit `event:create`),
+ * dazu Kaderverantwortliche (Vereinsrolle). Eltern und Spieler nicht. M11: über `teamsWithAction` statt direkt am Trainerstab.
+ */
+export const seesOccupancy = (a: ActorContext) => {
+  const t = teamsWithAction(a, "event:create");
+  return a.clubRoles.length > 0 || t === "all" || t.size > 0;
+};
 
 const OCCUPANCY_LIMIT = 500;
 
@@ -19,6 +26,7 @@ const OCCUPANCY_LIMIT = 500;
 @ApiTags("venues")
 @Controller()
 @UseGuards(AuthGuard)
+@RequiresModule("venues")
 export class VenuesController {
   constructor(@Inject(DB) private readonly db: Db) {}
 

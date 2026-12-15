@@ -48,8 +48,8 @@ async function mkEvent(teamId: string, startsAt: Date, opts: { status?: "planned
   return e!.id;
 }
 async function setEnabled(enabled: boolean) {
-  await db.insert(s.clubSettings).values({ clubId: ids.clubId }).onConflictDoNothing();
-  await db.update(s.clubSettings).set({ calendarFeedsEnabled: enabled }).where(eq(s.clubSettings.clubId, ids.clubId));
+  await db.insert(s.clubModules).values({ clubId: ids.clubId, moduleId: "calendar_feed", enabled })
+    .onConflictDoUpdate({ target: [s.clubModules.clubId, s.clubModules.moduleId], set: { enabled } });
 }
 
 beforeAll(async () => {
@@ -72,16 +72,16 @@ describe("Kalender-Abo: Vereinsschalter und Link", () => {
     const parent = await login("eltern1@dummy.test");
     expect((await parent.get("/me/calendar-feed").expect(200)).body).toMatchObject({ enabled: false, exists: false, canEditClub: false });
     await send(parent, "post", "/me/calendar-feed").expect(409);
-    await send(parent, "put", "/club/calendar-feeds", { enabled: true }).expect(403);
+    await send(parent, "put", "/club/modules/calendar_feed", { enabled: true }).expect(403);
     const coach = await login("trainer@dummy.test");
-    await send(coach, "put", "/club/calendar-feeds", { enabled: true }).expect(403);
+    await send(coach, "put", "/club/modules/calendar_feed", { enabled: true }).expect(403);
     const admin = await login("admin@dummy.test");
-    await send(admin, "put", "/club/calendar-feeds", { enabled: "ja" }).expect(400);
-    expect((await send(admin, "put", "/club/calendar-feeds", { enabled: true }).expect(200)).body).toEqual({ enabled: true });
+    await send(admin, "put", "/club/modules/calendar_feed", { enabled: "ja" }).expect(400);
+    expect((await send(admin, "put", "/club/modules/calendar_feed", { enabled: true }).expect(200)).body).toEqual({ id: "calendar_feed", enabled: true });
     expect((await admin.get("/me/calendar-feed").expect(200)).body).toMatchObject({ enabled: true, canEditClub: true });
     // Fremder Verein bleibt aus.
-    const [other] = await db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, ids.otherClubId));
-    expect(other?.calendarFeedsEnabled ?? false).toBe(false);
+    const other = await db.select().from(s.clubModules).where(eq(s.clubModules.clubId, ids.otherClubId));
+    expect(other.find((m) => m.moduleId === "calendar_feed")?.enabled ?? false).toBe(false);
   });
 
   it("Link wird einmal gezeigt, in der DB liegt nur der Hash; GET zeigt nie den Token", async () => {

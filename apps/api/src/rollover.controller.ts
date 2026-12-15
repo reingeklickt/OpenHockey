@@ -1,6 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Inject, NotFoundException, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { can, rolloverSchema, type ActorContext, type RolloverInput } from "@openhockey/shared";
 import { releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
@@ -98,6 +98,8 @@ export class RolloverController {
       for (const r of rows) newTeams.set(r.previousTeamId!, r);
       const staff = await tx.select().from(s.staffAssignments).where(inArray(s.staffAssignments.teamId, toCreate.filter((p) => p.copyStaff).map((p) => p.fromTeamId).concat(["00000000-0000-0000-0000-000000000000"])));
       if (staff.length) await tx.insert(s.staffAssignments).values(staff.map((x) => ({ userId: x.userId, teamId: newTeams.get(x.teamId)!.id, role: x.role }))).onConflictDoNothing();
+      // M11: Teamgruppen (z. B. Betreuer) wandern mit demselben Haken wie der Trainerstab: Gruppe, Funktionen, Rechte, laufende Mitglieder.
+      await copyTeamGroups(tx, a.clubId, toCreate.filter((p) => p.copyStaff).map((p) => [p.fromTeamId, newTeams.get(p.fromTeamId)!.id] as const), effective);
     }
 
     // Zuordnung je Mitgliedschaft: Abweichung, sonst Nachfolger des eigenen Teams, sonst Austritt.
@@ -137,5 +139,31 @@ export class RolloverController {
       freed: { rsvps, helpers, rides },
       closedRequests: closed.length,
     };
+  }
+}
+
+/**
+ * M11: Teamgruppen in die neue Saison übernehmen. Amtszeiten, die zum Wirkungszeitpunkt laufen, beginnen im neuen Team dort;
+ * im alten (archivierten) Team bleiben sie als Historie stehen.
+ */
+async function copyTeamGroups(tx: Tx, clubId: string, pairs: (readonly [string, string])[], effective: Date) {
+  for (const [fromTeamId, toTeamId] of pairs) {
+    const groups = await tx.select().from(s.groups).where(and(eq(s.groups.clubId, clubId), eq(s.groups.teamId, fromTeamId)));
+    for (const g of groups) {
+      const [ng] = await tx.insert(s.groups).values({ clubId, teamId: toTeamId, name: g.name, description: g.description, visibility: g.visibility, sort: g.sort }).returning();
+      const fns = await tx.select().from(s.groupFunctions).where(eq(s.groupFunctions.groupId, g.id));
+      const fnMap = new Map<string, string>();
+      for (const f of fns) {
+        const [nf] = await tx.insert(s.groupFunctions).values({ groupId: ng!.id, name: f.name, sort: f.sort }).returning();
+        fnMap.set(f.id, nf!.id);
+      }
+      const grants = await tx.select().from(s.groupGrants).where(eq(s.groupGrants.groupId, g.id));
+      if (grants.length) await tx.insert(s.groupGrants).values(grants.map((x) => ({ groupId: ng!.id, functionId: x.functionId ? fnMap.get(x.functionId)! : null, action: x.action })));
+      const members = await tx.select().from(s.groupMembers).where(and(eq(s.groupMembers.groupId, g.id), lte(s.groupMembers.validFrom, effective),
+        or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, effective))));
+      if (members.length) await tx.insert(s.groupMembers).values(members.map((m) => ({
+        groupId: ng!.id, userId: m.userId, functionId: m.functionId ? fnMap.get(m.functionId)! : null, validFrom: effective, validTo: m.validTo,
+      })));
+    }
   }
 }

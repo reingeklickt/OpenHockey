@@ -12,7 +12,7 @@ describe("M10 Telefonnummern", () => {
   });
   it("Freigabe ohne Nummer geht nicht, leere Nummer ist null", () => {
     expect(contactSchema.safeParse({ phone: "", sharePhone: true, shareEmail: false }).success).toBe(false);
-    expect(contactSchema.parse({ phone: "", sharePhone: false, shareEmail: true })).toEqual({ phone: null, sharePhone: false, shareEmail: true });
+    expect(contactSchema.parse({ phone: "", sharePhone: false, shareEmail: true })).toEqual({ phone: null, sharePhone: false, shareEmail: true, shareInOrg: false });
     expect(contactSchema.safeParse({ phone: "12", sharePhone: false, shareEmail: false }).success).toBe(false);
   });
 });

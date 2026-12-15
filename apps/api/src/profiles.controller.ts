@@ -10,6 +10,7 @@ import { playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db, t
 import { personInClub } from "./club-leave";
 import { AuthGuard } from "./auth.guard";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
+import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
 
 /** Profil-Einstellungen eines Vereins (Standard, wenn es noch keine Zeile gibt). */
@@ -134,7 +135,9 @@ export class ProfilesController {
     const a = requireActor(req);
     const r = await this.contactRow(a.userId, a.clubId);
     return {
-      phone: r?.phone ?? null, sharePhone: r?.sharePhone ?? false, shareEmail: r?.shareEmail ?? false,
+      phone: r?.phone ?? null, sharePhone: r?.sharePhone ?? false, shareEmail: r?.shareEmail ?? false, shareInOrg: r?.shareInOrg ?? false,
+      /** M11: Schalter „im Organigramm zeigen“ nur anbieten, wer in einer Gruppe ist. */
+      inGroups: a.groupIds.length > 0,
       licenses: (r?.licenses ?? []) as License[], isStaff: a.staff.length > 0 || a.clubRoles.length > 0,
     };
   }
@@ -149,7 +152,7 @@ export class ProfilesController {
     return this.myContact(req);
   }
 
-  /** Eigene Lizenzen (nur Trainerstab und Vereinsrollen). */
+  /** Eigene Lizenzen (nur Trainerstab und Vereinsrollen). M11: bewusst nicht über Gruppen; Lizenzen gehören zum sportlichen Stab. */
   @Put("me/licenses")
   async setMyLicenses(@Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
@@ -188,6 +191,7 @@ export class ProfilesController {
    * Kinder ohne eigenes Konto haben keine eigenen Angaben; vom Kind steht nur Vorname und Anfangsbuchstabe des Nachnamens da.
    */
   @Get("teams/:id/contacts")
+  @RequiresModule("contacts")
   async contacts(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();

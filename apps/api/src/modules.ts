@@ -1,0 +1,60 @@
+import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Put, Req, UseGuards } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import { z } from "zod";
+import { can, dependentsOf, isModuleId, isSwitchable, MODULE_IDS, MODULES, type ActorContext, type ModuleId } from "@openhockey/shared";
+import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
+import { AuthGuard } from "./auth.guard";
+import { invalidInput, parse, requireActor } from "./http";
+import { DB } from "./tokens";
+export { assertModule, RequiresModule, MODULE_OFF_TEXT } from "./module-key";
+
+const enabledSchema = z.object({ enabled: z.boolean() }).strict();
+
+/** M11: Modulschalter je Verein. Lesen darf jede Person im Verein (Navigation), schalten nur `club:settings` (Admin). */
+@ApiTags("modules")
+@Controller()
+@UseGuards(AuthGuard)
+export class ModulesController {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  @Get("club/modules")
+  list(@Req() req: any) {
+    const a = requireActor(req);
+    const canEdit = can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date());
+    return {
+      canEdit,
+      modules: MODULE_IDS.map((id) => {
+        const d = MODULES[id] as { name: string; description: string; always?: true; planned?: true; requires?: readonly ModuleId[] };
+        return {
+          id, name: d.name, description: d.description,
+          state: d.always ? "always" : d.planned ? "planned" : "switchable",
+          enabled: a.modules.has(id),
+          requires: d.requires ?? [],
+        };
+      }),
+    };
+  }
+
+  @Put("club/modules/:id")
+  async set(@Param("id") id: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    if (!isModuleId(id)) throw new NotFoundException();
+    if (!isSwitchable(id)) throw invalidInput("Dieser Bereich lässt sich nicht schalten.");
+    const { enabled } = parse(enabledSchema, body);
+    const d = MODULES[id] as { requires?: readonly ModuleId[] };
+    if (enabled) {
+      const missing = (d.requires ?? []).filter((r) => !a.modules.has(r));
+      if (missing.length) throw new ConflictException(`Erst einschalten: ${missing.map((m) => MODULES[m].name).join(", ")}`);
+    } else {
+      const deps = dependentsOf(id).filter((m) => a.modules.has(m));
+      if (deps.length) throw new ConflictException(`Wird gebraucht von: ${deps.map((m) => MODULES[m].name).join(", ")}`);
+    }
+    return writeWithAudit(this.db, a, "club:settings", { op: "module", module: id, enabled }, async (tx) => {
+      const now = new Date();
+      await tx.insert(s.clubModules).values({ clubId: a.clubId, moduleId: id, enabled, changedAt: now, changedBy: a.userId })
+        .onConflictDoUpdate({ target: [s.clubModules.clubId, s.clubModules.moduleId], set: { enabled, changedAt: now, changedBy: a.userId } });
+      return { id, enabled };
+    });
+  }
+}

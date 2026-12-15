@@ -6,6 +6,7 @@ import { playerTeamIdsAt, schema as s, teamPlayersAt, type Db } from "@openhocke
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { requireActor, uuidPipe } from "./http";
+import { assertModule } from "./module-key";
 import { DB } from "./tokens";
 import { iceSlotsOf, seesOccupancy } from "./venues.controller";
 import { profileSettings } from "./profiles.controller";
@@ -50,6 +51,7 @@ export class ViewsController {
     }
     // M10: Hallenfilter. Der Stab sieht damit die Belegung aller Teams (ohne Teamfilter), alle anderen nur ihre Teams.
     if (venueId) {
+      assertModule(a, "venues");
       const ok = /^[0-9a-f-]{36}$/i.test(venueId);
       const [v] = ok ? await this.db.select({ clubId: s.venues.clubId }).from(s.venues).where(eq(s.venues.id, venueId)) : [];
       if (!v || v.clubId !== a.clubId) throw new NotFoundException();
