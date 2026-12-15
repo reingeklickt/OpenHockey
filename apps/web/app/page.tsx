@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Field, Notice, Plain } from "../lib/ui";
 import { errorText } from "../lib/api";
 import s from "../lib/shell/plain.module.css";
@@ -7,6 +7,9 @@ import s from "../lib/shell/plain.module.css";
 export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Nach „Konto löschen“ (#67): Bestätigung statt eines Fehlers der alten Sitzung. */
+  const [deleted, setDeleted] = useState(false);
+  useEffect(() => { setDeleted(new URLSearchParams(window.location.search).get("konto") === "geloescht"); }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,6 +32,7 @@ export default function Login() {
 
   return (
     <Plain title="Anmelden" intro="Termine, Zusagen und Dienste deines Vereins.">
+      {deleted && <Notice tone="success">Dein Konto ist gelöscht. Danke, dass du OpenHockey genutzt hast.</Notice>}
       <form onSubmit={submit}>
         <Field label="E-Mail" name="email" type="email" autoComplete="username" required />
         <Field label="Passwort" name="password" type="password" autoComplete="current-password" required />

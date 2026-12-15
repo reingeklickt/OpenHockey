@@ -130,7 +130,9 @@ describe("M11 Teil B: Gruppen und Rechte", () => {
   it("nicht vergebbare Rechte lehnt das Schema ab (400), Funktion aus anderer Gruppe auch", async () => {
     const admin = await login("admin@dummy.test");
     for (const action of ["user:invite", "role:manage", "club:settings", "privacy:erase", "privacy:export", "consent:answer", "group:manage"]) {
-      await send(admin, "put", `/groups/${board.id}/grants`, { grants: [{ functionId: null, actions: [action] }] }).expect(400);
+      const r = await send(admin, "put", `/groups/${board.id}/grants`, { grants: [{ functionId: null, actions: [action] }] }).expect(400);
+      // #68: die Meldung nennt das Recht statt nur „Ungültige Auswahl“.
+      expect(r.body.details.join(" ")).toContain(`„${action}“ ist kein Recht, das eine Gruppe bekommen kann`);
     }
     const yFn = (await admin.get("/groups").expect(200)).body.groups.find((g: any) => g.id === youth.id).functions[0].id;
     await send(admin, "put", `/groups/${board.id}/grants`, { grants: [{ functionId: yFn, actions: ["team:view"] }] }).expect(400);
