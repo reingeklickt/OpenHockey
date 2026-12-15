@@ -60,7 +60,8 @@ export default function Spieler() {
               <GroupedList title="Überblick" footer={<WhoSees>Beteiligung = Zusagen bei vergangenen Terminen. Sehen der Trainerstab der Teams, die Familie, der Spieler selbst und der Verein.</WhoSees>}>
                 <Row value={p.teams.length ? p.teams.map((t) => t.name).join(", ") : p.formerSince ? `ehemalig seit ${deDay(p.formerSince)}` : "derzeit in keinem Team"}>Teams</Row>
                 {p.participation && <Row value={participationText(p.participation)}>Beteiligung</Row>}
-                {p.canEditAvailability
+                {/* QA M10 ISSUE-003: Ehemalige ohne Team brauchen keine Ausfallmeldung. */}
+                {p.canEditAvailability && !p.formerSince
                   ? <Row><AvailabilityControl playerId={p.id} name={p.firstName} until={p.unavailableUntil} onChange={load} /></Row>
                   : p.unavailableUntil && <Row value={`bis ca. ${deDay(p.unavailableUntil)}`}>Nicht verfügbar</Row>}
               </GroupedList>
