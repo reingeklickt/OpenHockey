@@ -60,11 +60,11 @@ Der Seed legt den erfundenen Verein „EC Dummy Eisbären“ (Teams U11 A und U1
 
 ### Vereinsdaten pflegen (M4)
 
-Admins und Kaderverantwortliche pflegen Saisons, Teams und Spieler unter **Stammdaten**, dort gibt es auch den CSV-Import (Pflichtspalten `vorname;nachname;geburtsdatum`, optional `team`, `eltern_email_1`, `eltern_email_2`, `eltern_name_1`, `eltern_name_2`; aus Excel als „CSV UTF-8“). Zum Saisonende übernimmt der **Saisonwechsel** die Kader in die nächste Saison. Auskunft, Löschantrag und Einwilligung finden Eltern unter „Meine Daten“.
+Admins und Kaderverantwortliche pflegen Saisons, Teams und Spieler unter **Stammdaten**, dort gibt es auch den CSV-Import (Pflichtspalten `vorname;nachname;geburtsdatum`, optional `team`, `eltern_email_1`, `eltern_email_2`, `eltern_name_1`, `eltern_name_2`; aus Excel als „CSV UTF-8“). Zum Saisonende übernimmt der **Saisonwechsel** die Kader in die nächste Saison. Auskunft, Löschantrag und Einwilligung finden Eltern unter **Mein Konto** → „Meine Daten“.
 
 ### Erinnerungen und Helferdienste (M5)
 
-Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine fehlende Zu- oder Absage (Standard 48 Stunden vorher), Eingetragene an ihren Helferdienst (24 Stunden) und den Trainerstab an offene Dienste (72 Stunden; ohne Trainerstab die Admins). Admins ändern die Vorlaufzeiten unter **Einstellungen** (0 = aus). Erinnerungen gehen nur zwischen 8 und 21 Uhr Vereinszeit raus, nie später als 2 Stunden vor Beginn, und je Termin nur einmal (erneut nur, wenn der Termin auf einen anderen Tag oder um mindestens 2 Stunden verschoben wird). Jede Person kann sie unter Benachrichtigungen abschalten. Wer einen Dienst nicht schafft, kann ihn **abgeben**; andere Eltern **übernehmen** ihn mit einem Klick. Wird ein Dienst oder eine Fahrgemeinschaft gestrichen oder trägt jemand anderes eine Person oder ein Kind aus, bekommen die Betroffenen eine Nachricht.
+Die API erinnert selbst, ohne zusätzlichen Dienst: Eltern und Spieler an eine fehlende Zu- oder Absage (Standard 48 Stunden vorher), Eingetragene an ihren Helferdienst (24 Stunden) und den Trainerstab an offene Dienste (72 Stunden; ohne Trainerstab die Admins). Admins ändern die Vorlaufzeiten unter **Einstellungen** (0 = aus). Erinnerungen gehen nur zwischen 8 und 21 Uhr Vereinszeit raus, nie später als 2 Stunden vor Beginn, und je Termin nur einmal (erneut nur, wenn der Termin auf einen anderen Tag oder um mindestens 2 Stunden verschoben wird). Jede Person kann sie unter **Mein Konto** → Benachrichtigungen abschalten. Wer einen Dienst nicht schafft, kann ihn **abgeben**; andere Eltern **übernehmen** ihn mit einem Klick. Wird ein Dienst oder eine Fahrgemeinschaft gestrichen oder trägt jemand anderes eine Person oder ein Kind aus, bekommen die Betroffenen eine Nachricht.
 
 ### Kalender-Abo (M6)
 
@@ -77,6 +77,8 @@ Jugendliche ab 14 können ein eigenes Konto bekommen: In den Stammdaten beim Spi
 ### Oberfläche und Vereinsfarbe (M9)
 
 Gestaltung nach [DESIGN.md](DESIGN.md): Seitenleiste am Rechner, Menü und Tab-Leiste am Handy, heller und dunkler Modus nach Systemeinstellung. Admins setzen unter **Einstellungen** die Vereinsfarbe; die Lesbarkeit von Text und Schrift auf der Farbe wird automatisch sichergestellt. Bausteine liegen in `apps/web/lib/ui`, der Rahmen und die eine Navigationsliste in `apps/web/lib/shell`.
+
+Dazu kommen eigene Ansichten: **Start** für Trainerstab und Verein (was heute ansteht, offene Antworten, freie Dienste, Ausfälle, die nächsten 14 Tage), **Kalender** für alle (Monat als Liste oder Raster, Teamfilter), **Kader** je Team und das **Spielerprofil**. Geburtsdatum, Eltern und Spielerkonto sehen im Profil nur Admins und Kaderverantwortliche. Eltern starten weiter auf **Termine** und haben den Kalender als Tab.
 
 ### Rollen ändern und Personen entfernen
 

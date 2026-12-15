@@ -16,5 +16,6 @@ If the optional browser pack is installed (`./setup --pack browser`), use /brows
 ## Design System
 Read DESIGN.md before visual or UI work: it defines the fonts, colors, spacing, and
 aesthetic direction. Ask the user before departing from it. When reviewing or QA-ing
-UI, flag new or changed UI code that doesn't match DESIGN.md. Existing pages still use
-inline styles until they are migrated; don't report those as findings.
+UI, flag new or changed UI code that doesn't match DESIGN.md. Since M9 (v0.3.0) all pages
+use CSS modules and the tokens in `apps/web/app/tokens.css`; inline styles are only for
+dynamic values (e.g. a bar width or a CSS variable), anything else is a finding.
