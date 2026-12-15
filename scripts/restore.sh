@@ -28,15 +28,20 @@ case "$base" in *.sql.gz) ;; *) die "Erwartet wird eine Sicherung *.sql.gz: $fil
 
 # Gelesen wird über einen Container (Docker darf den Sicherungsordner lesen, auch wenn er nur root gehört).
 # Der Dateiname geht als Umgebungsvariable hinein, nie in den Befehlstext (Sonderzeichen im Namen).
-in_backup() { docker compose run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FILE="/restore/$base" --entrypoint "$1" backup "${@:2}"; }
+# stdin bleibt zu (< /dev/null): sonst verschluckt "docker compose run -T" eine per Pipe übergebene Bestätigung
+# (echo WIEDERHERSTELLEN | scripts/restore.sh …), und die Rückfrage unten liest nur noch eine leere Zeile.
+in_backup() { docker compose run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FILE="/restore/$base" --entrypoint "$1" backup "${@:2}" < /dev/null; }
 in_backup sh -c 'test -s "$RESTORE_FILE" && gzip -t "$RESTORE_FILE" && zcat "$RESTORE_FILE" | grep -q "PostgreSQL database dump complete"' \
   || die "Datei fehlt, ist leer, beschädigt oder keine vollständige Sicherung: $real. Es wurde nichts verändert."
 
 if [ "$yes" -ne 1 ]; then
   echo "ACHTUNG: Die Datenbank wird gelöscht und aus $real wiederhergestellt."
   echo "Alles, was seit dieser Sicherung eingetragen wurde, geht verloren. OpenHockey ist währenddessen nicht erreichbar."
-  read -r -p "Zum Fortfahren WIEDERHERSTELLEN eingeben: " answer
-  [ "$answer" = "WIEDERHERSTELLEN" ] || die "Abgebrochen. Es wurde nichts verändert."
+  # read -p zeigt die Frage nur am Terminal; per Pipe erscheint sie hier ausdrücklich.
+  printf 'Zum Fortfahren WIEDERHERSTELLEN eingeben: '
+  answer=""; read -r answer || true
+  [ -t 0 ] || echo "$answer"
+  [ "$answer" = "WIEDERHERSTELLEN" ] || die "Abgebrochen (Eingabe war nicht WIEDERHERSTELLEN). Es wurde nichts verändert."
 fi
 
 echo "Stoppe api, web und backup ..."
@@ -49,7 +54,8 @@ echo "Spiele $base ein ..."
 in_backup sh -c 'gunzip -c "$RESTORE_FILE"' | docker compose exec -T db psql -U openhockey -d openhockey -v ON_ERROR_STOP=1 -q -o /dev/null \
   || die "Einspielen fehlgeschlagen. Die Datenbank ist unvollständig. Nicht starten; Ursache prüfen und erneut wiederherstellen."
 echo "Bringe das Datenbankschema auf den Stand des Codes ..."
-docker compose run --rm migrate
-echo "Starte OpenHockey ..."
-docker compose up -d
-echo "Wiederherstellung abgeschlossen."
+docker compose run --rm migrate < /dev/null
+echo "Starte OpenHockey und warte, bis alle Dienste bereit sind ..."
+docker compose up -d --wait --wait-timeout 300 \
+  || die "Die Datenbank ist wiederhergestellt, aber nicht alle Dienste sind bereit. Prüfen mit: docker compose ps und docker compose logs api web"
+echo "Wiederherstellung abgeschlossen, OpenHockey ist wieder erreichbar."

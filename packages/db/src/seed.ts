@@ -65,9 +65,13 @@ export async function seedDummy(db: Db) {
     await db.insert(s.parentPlayerLinks).values({ parentUserId: p.id, playerId: players[i]!.id, validFrom: since });
   }
 
-  // Spieltag: Heimspiel der U11
+  // Spieltag: Heimspiel der U11, immer eine Woche nach dem Anlegen (10 Uhr UTC), damit es beim Ausprobieren und in Tests
+  // ein kommender Termin bleibt. Ein festes Datum lag nach ein paar Tagen in der Vergangenheit (#8).
+  const gameDay = new Date();
+  gameDay.setUTCDate(gameDay.getUTCDate() + 7);
+  gameDay.setUTCHours(10, 0, 0, 0);
   const [game] = await db.insert(s.events).values({
-    teamId: u11!.id, type: "game", startsAt: new Date("2026-12-13T09:00:00Z"), endsAt: new Date("2026-12-13T11:00:00Z"), location: "Dummy-Eishalle",
+    teamId: u11!.id, type: "game", startsAt: gameDay, endsAt: new Date(gameDay.getTime() + 2 * 3600_000), location: "Dummy-Eishalle",
   }).returning();
   await db.insert(s.rsvps).values({ eventId: game!.id, playerId: players[0]!.id, status: "yes", answeredByUserId: parent.id });
   return { clubId: club!.id, otherClubId: club2!.id, u11: u11!.id, u13: u13!.id };

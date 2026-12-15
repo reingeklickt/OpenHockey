@@ -128,7 +128,10 @@ export const seasons = pgTable("seasons", {
   name: text("name").notNull(),
   startDate: date("start_date").notNull(),
   endDate: date("end_date").notNull(),
-});
+},
+  // Name je Verein eindeutig (ohne Groß-/Kleinschreibung und Leerzeichen am Rand), sonst verwechselt man Saisons im Saisonwechsel und in Filtern.
+  (t) => [uniqueIndex("seasons_club_name_uq").on(t.clubId, sql`lower(trim(${t.name}))`)],
+);
 
 /** Teams werden nie gelöscht (Termine hängen per Cascade daran), nur archiviert. */
 export const teams = pgTable(

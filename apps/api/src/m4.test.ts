@@ -67,6 +67,16 @@ describe("Stammdaten", () => {
     expect((await (await login("kader@dummy.test")).get("/seasons").expect(200)).body.map((x: any) => x.name)).toEqual(["2026/27", "2027/28"]);
   });
 
+  it("Saisonnamen sind je Verein eindeutig, auch bei anderer Schreibweise (#7)", async () => {
+    const admin = await login("admin@dummy.test");
+    const dup = await send(admin, "post", "/seasons", { name: " 2026/27 ", startDate: "2029-08-01", endDate: "2030-07-31" }).expect(409);
+    expect(dup.body.message).toMatch(/Saison mit diesem Namen gibt es schon/);
+    const r = await send(admin, "post", "/seasons", { name: "2029/30", startDate: "2029-08-01", endDate: "2030-07-31" }).expect(201);
+    await send(admin, "patch", `/seasons/${r.body.id}`, { name: "2027/28" }).expect(409);
+    // Ein anderer Verein darf denselben Namen haben.
+    await send(await login("admin@fremd.test"), "post", "/seasons", { name: "2029/30", startDate: "2029-08-01", endDate: "2030-07-31" }).expect(201);
+  });
+
   it("Fehlerdetails sind deutsch, auch für Pflichtfelder und Formate", async () => {
     const admin = await login("admin@dummy.test");
     const cases = [{ name: "" }, { name: "x", startDate: "31.12.2027" }, {}];
@@ -421,5 +431,26 @@ describe("Outbox", () => {
     expect(JSON.stringify(row.payload)).toBe("{}");
     await worker.runOnce();
     expect(outbox.find((m) => m.to === "neu-m4@dummy.test")?.text).toMatch(/reset-password\//);
+  });
+
+  it("erneutes Einladen eines Kontos ohne Passwort erneuert die Einladung statt eine zweite offene anzulegen (#5)", async () => {
+    const admin = await login("admin@dummy.test");
+    await worker.runOnce(); outbox.length = 0;
+    const email = "zweimal-m4@dummy.test";
+    await send(admin, "post", "/admin/users", { email, name: "Zweimal", clubRole: "squad_manager" }).expect(201);
+    // Noch nicht verschickt: die zweite Einladung hängt keine zweite Mail an.
+    await send(admin, "post", "/admin/users", { email, name: "Zweimal", staff: [{ teamId: ids.u11, role: "assistant_coach" }] }).expect(201);
+    const [u] = await db.select().from(s.users).where(eq(s.users.email, email));
+    expect(await db.select().from(s.clubInvitations).where(eq(s.clubInvitations.userId, u!.id))).toHaveLength(0);
+    expect((await db.select().from(s.clubRoles).where(eq(s.clubRoles.userId, u!.id))).map((r) => r.role)).toEqual(["squad_manager"]);
+    expect((await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, u!.id))).map((r) => r.teamId)).toEqual([ids.u11]);
+    const mails = () => db.select().from(s.notifications).where(and(eq(s.notifications.userId, u!.id), eq(s.notifications.kind, "invite_new")));
+    expect(await mails()).toHaveLength(1);
+    await worker.runOnce();
+    expect(outbox.filter((m) => m.to === email)).toHaveLength(1);
+    // Nach dem Versand (Link abgelaufen o. ä.) gibt es beim erneuten Einladen einen neuen Link, weiter keine offene Einladung.
+    await send(admin, "post", "/admin/users", { email, name: "Zweimal", clubRole: "squad_manager" }).expect(201);
+    expect(await mails()).toHaveLength(2);
+    expect(await db.select().from(s.clubInvitations).where(eq(s.clubInvitations.userId, u!.id))).toHaveLength(0);
   });
 });

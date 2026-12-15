@@ -99,6 +99,7 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
  * Lädt eine Person per E-Mail ein (in der Transaktion des Aufrufers). Gleiches Verhalten für neue und bekannte E-Mails nach außen:
  * - Neue E-Mail: Konto ohne Passwort samt Rollen, die Mail mit dem Link zum Passwort-Setzen geht über die Outbox.
  * - Bestehendes Konto: nur eine offene Einladung. Rollen und Kinder gelten erst nach angemeldeter Bestätigung.
+ * - Konto dieses Vereins ohne Passwort (schon eingeladen): Rollen sofort, neuer Link statt zweiter Einladung.
  * Gemeinsamer Weg für Einzel-Einladung, CSV-Import und `club:create` (dort `invitedBy: null`). Kein Token in der Datenbank außer als Hash.
  */
 export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | null, input: Grants & { email: string; name: string }) {
@@ -117,6 +118,18 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | n
     await enqueueSystemMail(tx, clubId, [user!.id], "invite_new", playerName ? { playerName } : {});
     return { userId: user!.id, created };
   }
+  // Konto ohne Passwort, das schon zu diesem Verein gehört (eingeladen, Passwort noch nicht gesetzt): keine zweite, offene
+  // Einladung, sondern die bestehende erneuern. Rollen wirken sofort wie beim ersten Einladen; es gibt nur einen neuen Link
+  // (eine noch wartende Mail "Passwort setzen" reicht, z. B. zwei Kinder derselben Person im CSV-Import).
+  if (!(await hasPassword(tx, user!.id)) && (await personInClub(tx, user!.id, clubId))) {
+    await applyGrants(tx, user!.id, clubId, input);
+    // Eine früher (vor diesem Fix) entstandene doppelte Einladung wird hinfällig.
+    await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id)));
+    const waiting = await tx.select({ id: s.notifications.id }).from(s.notifications).where(and(eq(s.notifications.clubId, clubId),
+      eq(s.notifications.userId, user!.id), eq(s.notifications.kind, "invite_new"), eq(s.notifications.status, "pending")));
+    if (waiting.length === 0) await enqueueSystemMail(tx, clubId, [user!.id], "invite_new", playerName ? { playerName } : {});
+    return { userId: user!.id, created };
+  }
   if (input.playerSelfId) {
     // Gleich beim Einladen prüfen (beim Bestätigen noch einmal, weil sich bis dahin etwas ändern kann).
     await assertPlayerLinkable(tx, clubId, user!.id, input.playerSelfId);
@@ -133,6 +146,10 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | n
   }).returning();
   await enqueueSystemMail(tx, clubId, [user!.id], "invite_existing", { invitationId: inv!.id, ...(g.playerSelfId && playerName ? { playerName } : {}) });
   return { userId: user!.id, created };
+}
+
+async function hasPassword(tx: Tx, userId: string) {
+  return (await tx.select({ id: s.accounts.id }).from(s.accounts).where(and(eq(s.accounts.userId, userId), isNotNull(s.accounts.password)))).length > 0;
 }
 
 /** Offene Einladung um weitere Kinder/Teams ergänzen (z. B. zwei Kinder im CSV-Import). */

@@ -61,3 +61,12 @@ describe("Löschkonzept kennt jedes Modul (M11)", () => {
     }
   });
 });
+
+describe("Versionen (#9)", () => {
+  it("alle package.json des Workspaces tragen die Version aus VERSION", () => {
+    const version = readFileSync(new URL("VERSION", root), "utf8").trim();
+    for (const p of ["package.json", "apps/api/package.json", "apps/web/package.json", "apps/e2e/package.json", "packages/db/package.json", "packages/shared/package.json"]) {
+      expect(`${p}: ${JSON.parse(readFileSync(new URL(p, root), "utf8")).version}`).toBe(`${p}: ${version}`);
+    }
+  });
+});
