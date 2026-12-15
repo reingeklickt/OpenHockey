@@ -42,6 +42,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Daten:** Name, Art und Adresse der Halle, Verweis am Termin, Eiszeit-Blöcke je Team (Wochentag, Uhrzeit, Gültigkeit). Keine personenbezogenen Daten.
 - **Empfänger:** Hallennamen sehen alle im Verein; die Belegung über alle Teams (Team, Art, Zeit, ohne Teilnehmer) nur Trainerstab, Admins und Kaderverantwortliche.
 
+## 2c. Gruppen, Ämter und „Wer ist wer“ (M11)
+
+- **Zweck:** Vorstand, Jugendleitung, Elternrat und ähnliche Gruppen mit Funktionen und Amtszeiten abbilden; Rechte im Verein über Gruppen vergeben; Übersicht „Wer ist wer“.
+- **Betroffene:** Personen mit Konto, die der Admin in eine Gruppe aufnimmt oder per Einladung mit Gruppe einlädt.
+- **Daten:** Gruppe, Funktion, Amtszeit (von, bis), Name der Person; keine zusätzlichen Kontaktdaten (Telefon und E-Mail nur mit der Freigabe aus 2a).
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Mitgliedschaft, Amt im Verein), für Eltern in Ämtern lit. f.
+- **Empfänger:** je nach Sichtbarkeit der Gruppe nur ihre Mitglieder und Admins (Standard), alle mit Bezug zum Team oder alle im Verein.
+- **Frist:** beendete Amtszeiten bleiben als Verlauf, bis die Person aus dem Verein entfernt wird oder ihr Konto löscht.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

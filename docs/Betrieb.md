@@ -32,6 +32,7 @@ In `.env` setzen:
 | `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587` |
 | `MAIL_FROM` | Absender, z. B. `EC Musterstadt <openhockey@verein.example>` |
 | `IMPRINT_URL`, `PRIVACY_URL` | Links zu Impressum und Datenschutzerklärung des Vereins (`https://`). Erscheinen in der Fußzeile jeder Seite |
+| `SOURCE_URL` | Link „Quellcode (AGPL-3.0)“ in der Fußzeile, leer = offizielles Repo. Wer OpenHockey verändert betreibt, muss den geänderten Quellcode anbieten (AGPL-3.0, Abschnitt 13) und trägt hier sein Repo ein |
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
 | `BACKUP_TZ` | optional, Zeitzone für die nächtliche Sicherung um 3 Uhr, Voreinstellung `Europe/Berlin` |

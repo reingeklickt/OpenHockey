@@ -9,6 +9,10 @@ RUN corepack install
 COPY packages ./packages
 COPY apps/api ./apps/api
 RUN pnpm install --frozen-lockfile --filter @openhockey/api...
+# Lizenz von OpenHockey und die Lizenztexte aller mitgelieferten Bibliotheken liegen im Image (MIT, BSD, Apache verlangen das).
+COPY LICENSE ./
+COPY scripts/third-party-licenses.mjs ./scripts/
+RUN node scripts/third-party-licenses.mjs "@openhockey/api..." THIRD_PARTY_LICENSES.txt
 WORKDIR /app/apps/api
 RUN chown -R node:node /app
 # Commit-Kurzhash für die Fußzeile (Entwicklungshilfe). .git liegt nicht im Build-Kontext, daher als Build-Argument.

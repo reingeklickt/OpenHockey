@@ -40,7 +40,7 @@ export class HealthController {
   /** Links und Version für die Fußzeile (auch auf Anmeldung und Einladung, daher ohne Anmeldung). `null`: nicht eingestellt. */
   @Get("instance")
   instance() {
-    return { imprintUrl: this.cfg.IMPRINT_URL ?? null, privacyUrl: this.cfg.PRIVACY_URL ?? null, version: APP_VERSION, commit: APP_COMMIT };
+    return { imprintUrl: this.cfg.IMPRINT_URL ?? null, privacyUrl: this.cfg.PRIVACY_URL ?? null, sourceUrl: this.cfg.SOURCE_URL, version: APP_VERSION, commit: APP_COMMIT };
   }
 
   private async dbOk(): Promise<boolean> {

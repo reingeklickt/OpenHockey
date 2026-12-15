@@ -9,6 +9,9 @@ RUN pnpm install --frozen-lockfile --filter @openhockey/web...
 ARG API_URL=http://api:3001
 ENV API_URL=$API_URL
 RUN pnpm --filter @openhockey/web build
+COPY LICENSE ./
+COPY scripts/third-party-licenses.mjs ./scripts/
+RUN node scripts/third-party-licenses.mjs "@openhockey/web..." THIRD_PARTY_LICENSES.txt
 
 FROM node:22-slim
 WORKDIR /app
@@ -18,5 +21,7 @@ ENV HOSTNAME=0.0.0.0
 COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public
+# Lizenz von OpenHockey und die Lizenztexte der mitgelieferten Bibliotheken (MIT, BSD, Apache verlangen das).
+COPY --from=build /app/LICENSE /app/THIRD_PARTY_LICENSES.txt ./
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

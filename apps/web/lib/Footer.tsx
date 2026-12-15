@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 
-interface Instance { imprintUrl: string | null; privacyUrl: string | null; version?: string; commit?: string | null }
+interface Instance { imprintUrl: string | null; privacyUrl: string | null; sourceUrl?: string; version?: string; commit?: string | null }
 
 /**
  * M8: Impressum und Datenschutz des Betreibers auf jeder Seite, auch ohne Anmeldung. Ohne Einstellung keine leeren Links.
- * Dazu dezent die laufende Version (und, wenn bekannt, der Commit), damit man sofort sieht, welcher Stand läuft.
+ * Dazu dezent die laufende Version (und, wenn bekannt, der Commit), damit man sofort sieht, welcher Stand läuft,
+ * und der Link zum Quellcode (AGPL-3.0), damit auch geänderte Fassungen ihren Quellcode leicht anbieten.
  */
 export function Footer() {
   const [inst, setInst] = useState<Instance | null>(null);
@@ -15,6 +16,7 @@ export function Footer() {
   const links = [
     inst?.imprintUrl && { href: inst.imprintUrl, label: "Impressum" },
     inst?.privacyUrl && { href: inst.privacyUrl, label: "Datenschutz" },
+    inst?.sourceUrl && { href: inst.sourceUrl, label: "Quellcode (AGPL-3.0)" },
   ].filter((l): l is { href: string; label: string } => !!l && /^https:\/\//.test(l.href));
   const version = inst?.version && inst.version !== "unbekannt" ? `OpenHockey v${inst.version}${inst.commit ? ` (${inst.commit})` : ""}` : null;
   if (links.length === 0 && !version) return null;
