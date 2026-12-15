@@ -317,3 +317,18 @@ describe("kleine Fixes", () => {
     expect(me.clubs).toEqual([]);
   });
 });
+
+describe("Trainerstab herausnehmen", () => {
+  it("letzter Bezug zum Verein: Kalender-Abo endet wie beim Entfernen; weitere Bezüge bleiben unberührt", async () => {
+    const admin = await login("admin@dummy.test");
+    const u = await account("nur-trainer@dummy.test", "Nur Trainer");
+    await db.insert(s.staffAssignments).values([{ userId: u.id, teamId: ids.u11, role: "assistant_coach" }, { userId: u.id, teamId: ids.u13, role: "assistant_coach" }]);
+    await db.insert(s.calendarFeeds).values({ userId: u.id, clubId: ids.clubId, tokenHash: "d".repeat(64) });
+    await send(admin, "delete", `/teams/${ids.u11}/staff`, { userId: u.id, role: "assistant_coach" }).expect(200);
+    expect(await db.select().from(s.calendarFeeds).where(eq(s.calendarFeeds.userId, u.id))).toHaveLength(1);
+    await send(admin, "delete", `/teams/${ids.u13}/staff`, { userId: u.id, role: "assistant_coach" }).expect(200);
+    expect(await db.select().from(s.calendarFeeds).where(eq(s.calendarFeeds.userId, u.id))).toHaveLength(0);
+    expect((await admin.get("/admin/users").expect(200)).body.users.map((x: any) => x.id)).not.toContain(u.id);
+  });
+});
+
