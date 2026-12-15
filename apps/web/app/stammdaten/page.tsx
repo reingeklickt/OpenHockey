@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, download, useMe } from "../../lib/api";
-import { ChevronDown, FileUp, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, FileUp, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
 import {
   Actions, Button, EmptyState, Field, Notice, Section, Segmented, SelectField, Shell, StatusPill, Surface, Toggle, useConfirm, WhoSees,
 } from "../../lib/ui";
@@ -262,7 +262,7 @@ export default function Stammdaten() {
                       <span className={st.pills}>
                         {p.erasureRequestedAt && <StatusPill tone="error">Löschantrag</StatusPill>}
                         {p.reviewDueOn && p.reviewDueOn <= todayIso && <StatusPill tone="error">Löschung fällig</StatusPill>}
-                        {p.loan && <StatusPill tone="neutral">{p.loan.direction === "in" ? "Leihe von" : "verliehen an"} {p.loan.otherClub}</StatusPill>}
+                        {p.loan && <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? "Leihe von" : "verliehen an"} {p.loan.otherClub}</StatusPill>}
                         {(p.ageLimitSoon || p.ageLimitReached) && <StatusPill tone="warning">Altersgrenze</StatusPill>}
                         {p.consent === false && <StatusPill tone="warning">Einwilligung fehlt</StatusPill>}
                       </span>
