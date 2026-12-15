@@ -1,9 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.0] - 2026-12-15
+
+Dritte Alpha-Version: eine neue, einfachere Oberfläche (M9) und eine Verwaltung, die auch für große Vereine taugt. Alle Seiten sind im neuen Design, dazu kommen Start, Kalender, Kader und Spielerprofil. Admins können Rollen geben und entziehen, Personen aus dem Verein entfernen und viele Personen auf einmal bearbeiten.
 
 ### Neu
-- M9 Teil A, neues Fundament der Oberfläche nach `DESIGN.md`: eigene Schrift Atkinson Hyperlegible Next vom eigenen Server, Farben und Abstände als CSS-Variablen (hell und dunkel nach Systemeinstellung), Seitenleiste am Rechner mit Bereichen (Training, Tests, Gesundheit und Scouting als „bald“), am Handy Werkzeugleiste mit Menü und Tab-Leiste. Die Seiten selbst werden in den nächsten Teilen umgebaut, laufen aber schon im neuen Rahmen.
+- M9 Teil A, neues Fundament der Oberfläche nach `DESIGN.md`: eigene Schrift Atkinson Hyperlegible Next vom eigenen Server, Farben und Abstände als CSS-Variablen (hell und dunkel nach Systemeinstellung), Seitenleiste am Rechner mit Bereichen (Training, Tests, Gesundheit und Scouting als „bald“), am Handy Werkzeugleiste mit Menü und Tab-Leiste.
 - Vereinsfarbe: Admins wählen unter **Einstellungen** die Farbe ihres Vereins. Sie färbt Knöpfe, Links und die Auswahl in der Navigation. Schrift auf der Farbe und Text in der Farbe werden automatisch so angepasst, dass sie in hellem und dunklem Modus gut lesbar bleiben (mindestens 4,5:1). Speichern lässt sich rückgängig machen.
 - Meldung mit „Rückgängig“ als Baustein für alle Seiten.
 - M9 Teil B und C, alle Seiten im neuen Design: Termine mit Datumsblock und großen Zusage-Knöpfen (Ja, Vielleicht, Nein), jede Antwort lässt sich in der Meldung rückgängig machen. Die Terminseite zeigt eure eigene Antwort oben, die Zusagen als Liste mit Status; Trainer klappen eine Zeile auf, um für ein Kind zu antworten. Eintragen in Dienste, Mitfahren und Ausfallmeldungen lassen sich ebenfalls rückgängig machen.
@@ -20,12 +22,23 @@
 - Eltern-Verknüpfung beenden („Von … trennen“) und Person aus dem Verein entfernen: Rollen, Trainerstab, Kinder und Spielerkonto dieses Vereins enden, künftige Dienste und Fahrten werden frei (mit Mail an Trainerstab bzw. Eltern der Mitfahrer). Das Konto bleibt für andere Vereine bestehen. Alles steht im Audit-Log (`role:manage`).
 - Rollenkatalog: Was jede Rolle darf, steht an einer Stelle (`ROLE_PERMISSIONS`); `can()` prüft darüber. Eine Rechte-Matrix im Test hält alle Rechte fest. Neue Rollen sind damit eine Zeile plus Tests.
 - Verwaltung für große Vereine: Personen suchen (Name, E-Mail), nach Team, Rolle und Kontostatus filtern und seitenweise laden; Zähler je Rolle und Status; Massenaktionen für bis zu 200 Personen (Einladung erneut senden, Rolle geben, Rolle entziehen, entfernen) in einer Transaktion; Rechte-Übersicht „Wer darf was“ aus dem Katalog. In der **Verwaltung** mit Suchfeld, Filtern, „Mehr laden“, Auswahl je Person und Sammelaktion (Rückfrage, wenn Mails rausgehen oder es sich nicht zurücknehmen lässt, sonst Rückgängig).
+- Trainerstab je Team lässt sich in den Stammdaten ergänzen und herausnehmen. War das der letzte Bezug einer Person zum Verein, endet alles Übrige wie beim Entfernen (künftige Dienste und Fahrten werden frei, Kalender-Abo und offene Einladung enden).
 
 ### Behoben
 - Ein Elternteil, dessen Verknüpfung beendet war, bekam nach erneuter Einladung keinen Zugriff zurück.
 - Die API nahm anonymisierte Spieler als Kinder einer Einladung an.
 - Beendete Eltern-Verknüpfungen zählten weiter als Zugehörigkeit zum Verein (Vereinsumschalter, Trainerstab zuweisen).
 - Kaderverantwortliche, die zugleich Elternteil sind, konnten sich nicht für Dienste im Team ihres Kindes eintragen (Fahrten gingen schon).
+- Die Sammelaktion „Einladung erneut senden“ geht nur noch an Personen mit offener Einladung; die Sammelleiste steht nach der Liste und bleibt am Handy über der Tab-Leiste sichtbar; ein alter Fehler verschwindet bei der nächsten Aktion.
+- Die Rechte-Übersicht nennt Cheftrainer und Teamverantwortliche wie der Rest der App.
+- Saisonwechsel ohne angelegte Zielsaison erklärt, wo man sie anlegt, statt leer zu bleiben.
+- Am Handy mit 320 px Breite rutscht die Statuspille unter den Text, statt ihn zu überdecken; Ausfälle stehen im Kader als „nicht verfügbar bis …“; ein Kalender-Link mit fremdem Team zeigt alle eigenen Teams.
+
+### Bekannte Einschränkungen
+- Weiter wie bei 0.2.x: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+- `scripts/restore.sh` gibt keine Meldung aus, wenn die Sicherung per Pipe übergeben wird, und meldet „fertig“, bevor die Web-App wieder bereit ist.
+- Wer ein Konto ohne Passwort erneut einlädt, kann eine zweite offene Einladung erzeugen; die Trainerstab-Auswahl zeigt höchstens 200 Personen.
+- Eine Migration (`0011`, Vereinsfarbe), sie läuft beim Update von selbst. Neue Abhängigkeiten: react-aria-components (Apache-2.0), lucide-react (ISC), culori (MIT), Schrift Atkinson Hyperlegible Next über Fontsource (OFL-1.1). Update von 0.2.1 mit `sudo scripts/update.sh v0.3.0`.
 
 ## [0.2.1] - 2026-12-14
 
