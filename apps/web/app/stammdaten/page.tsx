@@ -120,7 +120,7 @@ export default function Stammdaten() {
           {teams.length === 0 ? <EmptyState icon={Users}>Keine Teams in dieser Saison.</EmptyState> : (
             <ul className={s.list}>
               {teams.map((t) => (
-                <li key={t.id} className={s.item}>
+                <li key={t.id} className={`${s.item} ${st.team}`}>
                   <div className={s.itemMain}>
                     <span className={s.itemTitle}>{t.name} <span className={s.sub}>({t.ageGroup}) · {t.playerCount} Spieler</span></span>
                     {t.staff.length > 0 && !isAdmin && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_DE[x.role]}${x.title ? ` · ${x.title}` : ""})`).join(", ")}</span>}
@@ -128,7 +128,10 @@ export default function Stammdaten() {
                       <ul className={st.staff} aria-label={`Trainerstab ${t.name}`}>
                         {t.staff.map((x) => (
                           <li key={`${x.userId}-${x.role}`}>
-                            <span className={s.sub}>{x.name} ({ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""}){x.licenses?.length ? ` · Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
+                            <span className={st.who}>
+                              <span>{x.name}</span>
+                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""}{x.licenses?.length ? ` · Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
+                            </span>
                             {titleEdit === `${t.id}:${x.userId}:${x.role}` ? (
                               <form className={st.titleForm} aria-label={`Funktion von ${x.name}`} onSubmit={(e) => {
                                 e.preventDefault();

@@ -10,6 +10,10 @@
 /* Zwei Spalten mit gruppierten Listen am Rechner, eine am Handy. */
 .columns { display: grid; gap: 0 var(--space-xl); }
 @media (min-width: 1100px) { .columns { grid-template-columns: 1fr 1fr; align-items: start; } }
+/* M11 „Wer ist wer“: viele Listen ungleicher Länge fließen am Rechner in zwei Spalten, ohne Lücken wie im Raster. */
+@media (min-width: 1100px) { .flow { columns: 2; column-gap: var(--space-xl); } }
+.flow > * { break-inside: avoid; margin-top: 0; }
+@media (min-width: 1100px) { .flow { margin-bottom: var(--space-xl); } }
 
 .when { font-variant-numeric: tabular-nums; }
 /* M10: Rückennummer vor dem Namen im Kader, feste Breite, damit die Namen untereinander stehen. */

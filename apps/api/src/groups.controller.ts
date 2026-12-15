@@ -13,6 +13,8 @@ import { DB } from "./tokens";
 
 /** Datum JJJJ-MM-TT als Tagesbeginn UTC (Amtszeiten sind tagesgenau genug; die Uhrzeit zählt nicht). */
 const day = (d: string) => new Date(`${d}T00:00:00Z`);
+/** Sortierwert eigener Gruppen (ohne Vorlage): hinter allen Vorlagen. */
+const CUSTOM_GROUP_SORT = 100;
 
 /**
  * M11: Gruppen, Funktionen, Amtszeiten und Rechtebündel. Pflege nur mit `group:manage` (Admin, nie an Gruppen vergebbar).
@@ -96,6 +98,8 @@ export class GroupsController {
     return writeWithAudit(this.db, a, "group:manage", { op: "group:create", name: input.name, teamId: input.teamId, template: tpl?.id ?? null }, async (tx) => {
       const [g] = await tx.insert(s.groups).values({
         clubId: a.clubId, teamId: input.teamId, name: input.name, description: input.description ?? tpl?.description ?? null, visibility: input.visibility,
+        // Reihenfolge in „Gruppen“ und „Wer ist wer“: Vorlagen in ihrer Katalog-Reihenfolge (Vorstand zuerst), eigene Gruppen danach.
+        sort: tpl ? GROUP_TEMPLATES.indexOf(tpl) : CUSTOM_GROUP_SORT,
       }).returning().catch((e) => this.duplicate(e));
       if (tpl) {
         if (tpl.functions.length) await tx.insert(s.groupFunctions).values(tpl.functions.map((name, i) => ({ groupId: g!.id, name, sort: i })));

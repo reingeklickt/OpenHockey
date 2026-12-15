@@ -122,6 +122,9 @@ describe("M11 Teil B: Gruppen und Rechte", () => {
     const y = list.groups.find((g: any) => g.id === youth.id);
     expect(y.grants[0].actions).toContain("team:view");
     expect(list.grantable.map((x: any) => x.action)).not.toContain("user:invite");
+    // Vorlagen in Katalog-Reihenfolge (Vorstand vor Jugendleitung), nicht alphabetisch.
+    const ids = list.groups.map((g: any) => g.id);
+    expect(ids.indexOf(board.id)).toBeLessThan(ids.indexOf(youth.id));
   });
 
   it("nicht vergebbare Rechte lehnt das Schema ab (400), Funktion aus anderer Gruppe auch", async () => {
