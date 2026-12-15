@@ -5,6 +5,7 @@ import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S } from "./auth";
 import { FEED_IDLE_DAYS } from "./calendar-feed";
 import { OUTBOX_RETENTION_MS } from "./notifications";
 import { ERASURE_REQUEST_DEDUP_MS } from "./privacy.controller";
+import { MODULE_IDS, MODULES, type ModuleDef } from "@openhockey/shared";
 
 /**
  * M8: Die Fristen im Löschkonzept müssen zum Code passen. Ändert jemand eine Frist nur an einer Stelle, schlägt dieser Test fehl.
@@ -47,5 +48,16 @@ describe("Löschkonzept passt zum Code", () => {
     expect(frist("sicherung_taeglich")).toEqual({ n: composeDefault("BACKUP_KEEP_DAYS"), unit: "Tage" });
     expect(frist("sicherung_woechentlich")).toEqual({ n: composeDefault("BACKUP_KEEP_WEEKS"), unit: "Wochen" });
     expect(frist("sicherung_monatlich")).toEqual({ n: composeDefault("BACKUP_KEEP_MONTHS"), unit: "Monate" });
+  });
+});
+
+describe("Löschkonzept kennt jedes Modul (M11)", () => {
+  it("jede Tabelle eines Moduls steht im Abschnitt „Daten je Modul“", () => {
+    const start = doc.indexOf("## Daten je Modul");
+    expect(start).toBeGreaterThan(-1);
+    const section = doc.slice(start, doc.indexOf("\n## ", start + 5));
+    for (const id of MODULE_IDS) {
+      for (const table of (MODULES[id] as ModuleDef).tables ?? []) expect(section, `${id}: ${table}`).toContain(`\`${table}\``);
+    }
   });
 });

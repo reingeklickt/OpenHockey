@@ -29,7 +29,19 @@ Protokolle der Container werden nach Größe rotiert (je Dienst höchstens 5 Dat
 - **Spieler löschen (Löschantrag):** Eltern oder der Spieler stellen unter „Mein Konto“ → „Meine Daten“ einen Löschantrag, die Admins bekommen eine Mail und anonymisieren unter „Stammdaten“ (oder lehnen mit Begründung ab, z. B. weil die Mitgliedschaft noch läuft). Anonymisieren: Name wird „Gelöscht“, Geburtsdatum nur noch als Jahrgang, Verbindung zu Konten weg, künftige Zusagen, Dienste, Fahrten, Ausfallmeldungen und Einwilligungen gelöscht, ebenso Position, Schusshand, Größe, Gewicht, Rückennummern und Leihen (M10). Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik. Code: `anonymizePlayer` in `privacy.controller.ts`.
 - **Ehemalige (M10):** Spieler ohne laufendes Team bleiben mit Historie sichtbar. Legt der Verein unter „Einstellungen“ → „Ehemalige“ eine Frist fest (12 bis 120 Monate, Standard aus), erscheinen sie danach unter „Stammdaten“ als „Löschung fällig“. Nichts passiert automatisch: der Admin prüft und anonymisiert gesammelt („Fällige anonymisieren“, bis 200 auf einmal, Aktion `privacy:erase`). Code: `former.ts`, `POST /players/anonymize-bulk` in `privacy.controller.ts`.
 - **Kontaktdaten (M10):** Telefon, Freigaben und Lizenzen löscht die Person selbst unter „Mein Konto“. Entfernt der Admin eine Person aus dem Verein, wird ihre Kontaktzeile dieses Vereins gelöscht; beim Konto löschen alle. Ausschalten von Größe/Gewicht löscht diese Werte bei allen Spielern des Vereins.
+- **Gruppen und Ämter (M11):** Amtszeiten in Gruppen (z. B. Vorstand, Kasse) bleiben nach ihrem Ende als Vereinsgeschichte stehen, bis der Admin den Eintrag unter „Verwaltung“ → „Gruppen“ entfernt oder die Gruppe löscht. Entfernt der Admin eine Person aus dem Verein, enden ihre laufenden Amtszeiten sofort (noch nicht begonnene werden gelöscht). Löscht die Person ihr Konto, werden alle ihre Amtszeiten gelöscht. Die Auskunft zum eigenen Konto nennt Gruppe, Funktion und Zeitraum.
 - **Ausfallmeldung:** Enthält nur „nicht verfügbar bis ca. Datum“, keine Art und keinen Freitext. Sie wird beim Anonymisieren gelöscht; sonst bleibt sie als beendete Meldung stehen.
+
+## Daten je Modul (M11)
+
+Fachbereiche lassen sich je Verein ein- und ausschalten (`packages/shared/src/modules.ts`). Ausschalten löscht nichts: die Daten bleiben, nur Seiten und Schnittstellen sind weg. Jede Tabelle eines Moduls steht hier; ein Test (`apps/api/src/docs-sync.test.ts`) prüft, dass keine fehlt.
+
+| Modul | Tabellen | Auskunft | Aus Verein entfernen | Konto löschen |
+|---|---|---|---|---|
+| Kontaktliste | `person_profiles` | ja | Zeile des Vereins gelöscht | gelöscht |
+| Hallen und Eiszeiten | `venues`, `ice_slots` | keine Personendaten | nicht betroffen | nicht betroffen |
+| Kalender-Abo | `calendar_feeds` | ja (ohne Link) | gelöscht | gelöscht |
+| Gruppen und Organigramm | `groups`, `group_functions`, `group_members`, `group_grants` | ja (Gruppe, Funktion, Zeitraum) | laufende Amtszeiten enden | Amtszeiten gelöscht |
 
 ## Sicherungen
 

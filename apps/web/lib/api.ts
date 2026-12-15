@@ -92,6 +92,11 @@ export interface Me {
   kids: { id: string; firstName: string }[];
   canManagePlayers: boolean;
   canManageTeams: boolean;
+  /** M11: aktive Module (Ids aus dem Modulkatalog). */
+  modules: string[];
+  groupIds: string[];
+  canManageGroups: boolean;
+  canViewOrg: boolean;
 }
 
 /** Lädt eine Datei von der API (z. B. DSGVO-Auskunft) und bietet sie zum Speichern an. */

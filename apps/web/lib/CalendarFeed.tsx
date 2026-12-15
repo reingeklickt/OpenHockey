@@ -68,26 +68,3 @@ export function CalendarFeed({ tz }: { tz: string }) {
     </Section>
   );
 }
-
-/** Vereinsschalter (nur Admin, M6 D1): Standard aus. Abschalten lässt bestehende Links bestehen, sie liefern dann nichts mehr. */
-export function CalendarClubSetting() {
-  const [info, setInfo] = useState<FeedInfo | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { api<FeedInfo>("/me/calendar-feed").then(setInfo).catch(() => {}); }, []);
-  if (!info || !info.canEditClub) return null;
-  const toggle = async (enabled: boolean) => {
-    setMsg(null);
-    try { await api("/club/modules/calendar_feed", { method: "PUT", body: { enabled } }); setInfo({ ...info, enabled }); setMsg({ ok: true, text: "Gespeichert." }); }
-    catch (e: any) { setMsg({ ok: false, text: e?.message ?? "Das hat nicht geklappt." }); }
-  };
-  return (
-    <Section title="Kalender-Abo" label="Kalender-Abo im Verein">
-      <div className={s.list}>
-        <Toggle label="Mitglieder dürfen ihre Termine als Kalender-Abo abrufen" checked={info.enabled} onChange={toggle}
-          hint="Erst nach eurer Datenschutzprüfung einschalten. Abschalten stoppt alle Abrufe sofort." />
-      </div>
-      <WhoSees>Jede Person bekommt einen eigenen geheimen Link. Im Kalender stehen Zeit, Ort und Hinweis der Termine, keine Namen von Kindern und keine Zusagen; den Hinweis schreiben die Trainer frei.</WhoSees>
-      {msg && <div className={s.after}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div>}
-    </Section>
-  );
-}

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CalendarClubSetting } from "../../lib/CalendarFeed";
+import { ModuleSettings } from "../../lib/ModuleSettings";
 import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
 import { SELF_EDIT_DE, SELF_EDIT_FIELDS, VENUE_KIND_DE, VENUE_KINDS, WEEKDAY_DE, type SelfEditField } from "@openhockey/shared";
@@ -8,20 +8,20 @@ import { slotLabel, useVenues, type IceSlot, type Venue } from "../../lib/Venue"
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 
-/** Vereinseinstellungen (nur Admins): Erinnerungen, Altersgrenze, Spielerprofile, Vereinsfarbe, Kalender-Abo, Einwilligungstext. */
+/** Vereinseinstellungen (nur Admins): Bereiche (Module), Erinnerungen, Altersgrenze, Spielerprofile, Hallen, Vereinsfarbe, Einwilligungstext. */
 export default function Settings() {
   const me = useMe();
   if (me && !me.isAdmin) return <Shell title="Einstellungen"><Notice tone="error">Nur für Admins.</Notice></Shell>;
   return (
     <Shell title="Einstellungen">
       <p className={s.lead}>Gilt für alle im Verein. Personen und Rollen stehen in der <a href="/admin">Verwaltung</a>.</p>
+      <ModuleSettings />
       <ReminderSettings />
       <AgeLimitSetting />
       <ProfileSettings />
       <FormerReview />
-      <VenueSettings />
+      {me?.modules.includes("venues") && <VenueSettings />}
       <ClubColorSetting />
-      <CalendarClubSetting />
       <ConsentText />
     </Shell>
   );
