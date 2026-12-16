@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026, Plan aus `/plan-eng-review` (GStack). Milestone „M12 Ankündigungen und Abstimmungen“, Issues #16, #17, #18, #40.
 
-Status: **Plan, Entscheidungen D1 und D2 offen** (Abschnitt 6). Gebaut wird nach dem Merge von #63 und #71, weil diese die Migrationen 0019 bis 0021 belegen; M12 beginnt mit 0022.
+Status: **Plan, D2 entschieden (12 Monate), D1 offen** (Abschnitt 6). Gebaut wird nach dem Merge von #63 und #71, weil diese die Migrationen 0019 bis 0021 belegen; M12 beginnt mit 0022.
 
 Ziel: Trainerstab und Verein erreichen Teams und Gruppen mit einer Mitteilung, sehen, wer sie gelesen hat, und stellen bei Bedarf eine Frage zur Abstimmung. Gruppen werden Empfänger und Ziel für Dienste (Kampfgericht, Elternrat). Eine Suche findet Personen, Teams, Termine und Mitteilungen, aber nur, was die Person sehen darf. Einen Chat gibt es bewusst nicht.
 
@@ -265,7 +265,7 @@ Regression: Termine, Zusagen, Dienste und Erinnerungen bleiben unverändert; die
 - **D1 Anonyme Abstimmung: wie anonym?**
   - A) **Wirklich anonym (empfohlen):** Teilnahme und Stimme getrennt gespeichert, niemand (auch kein Admin, keine Datenbank-Sicherung) kann zuordnen. Folge: die Stimme ist endgültig, Ergebnis erst ab 3 Stimmen.
   - B) Nur Namen ausblenden: Zuordnung bleibt gespeichert, Stimme änderbar. Einfacher, aber „anonym“ stimmt dann nur für die Oberfläche, und die Auskunft müsste die Antwort nennen.
-- **D2 Wie lange bleiben Mitteilungen und Abstimmungen?**
+- **D2 Wie lange bleiben Mitteilungen und Abstimmungen?** ENTSCHIEDEN (Nico 16.12.): A, 12 Monate.
   - A) **12 Monate nach dem Senden, dann automatisch gelöscht (empfohlen).** Deckt eine Saison und den Rückblick ab, kürzeste sinnvolle Frist.
   - B) Bis zum Ende der Saison, in der gesendet wurde. Kürzer, aber Mitteilungen im Sommer zur neuen Saison wären sofort weg oder an die falsche Saison gebunden.
   - C) Kein automatisches Löschen, nur durch Absender oder Admin. Widerspricht dem Grundsatz kürzeste Frist.
@@ -345,6 +345,6 @@ Teil D (Suche) ist unabhängig von A bis C, außer dem Bereich „Mitteilungen�
 | Codequalität | kein zweites Versandsystem, eigene Tabelle für Fristerinnerung |
 | Tests | 18 neue Testgruppen, Regressionsregel für Termine/Dienste |
 | Performance | unkritisch bei Vereinsgröße, `pg_trgm` als nächster Schritt |
-| Offene Entscheidungen | D1 (anonym), D2 (Löschfrist) |
+| Offene Entscheidungen | D1 (anonym); D2 entschieden: 12 Monate |
 
-VERDICT: bereit zum Bau nach D1, D2 und dem Merge von #63 und #71.
+VERDICT: bereit zum Bau nach D1 und dem Merge von #63 und #71.
