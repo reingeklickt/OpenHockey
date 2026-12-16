@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { api, fmt, useMe } from "../../../lib/api";
 import { Actions, Button, Loading, Notice, Section, Shell, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
+import { splitLinks } from "../../../lib/links";
 import m from "../mitteilungen.module.css";
 
 interface Voter { key: string; label: string; voted: boolean; optionIds: string[] | null; canChange: boolean }
@@ -52,7 +53,7 @@ export default function Mitteilung() {
     <Shell title={d.title}>
       <p className={m.meta}>{d.mine ? "Von dir" : `Von ${d.authorName ?? "Gelöschtes Konto"}`} an {d.targetLabel} · {fmt(d.createdAt, tz)}</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <Surface><p className={m.body}>{d.body}</p></Surface>
+      <Surface><p className={m.body}><LinkedText text={d.body} /></p></Surface>
 
       {d.poll && <PollBox id={d.id} poll={d.poll} tz={tz} onVoted={async (msg) => { toast.show(msg); await load(); }} onError={setError} />}
 
@@ -77,6 +78,13 @@ export default function Mitteilung() {
       <p>{back}</p>
     </Shell>
   );
+}
+
+/** Reiner Text, erkannte Links (http/https/mailto) klickbar; fremde Seiten in neuem Tab ohne Referrer. */
+function LinkedText({ text }: { text: string }) {
+  return <>{splitLinks(text).map((p, i) => (p.href
+    ? <a key={i} href={p.href} {...(p.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noopener noreferrer nofollow" })}>{p.text}</a>
+    : <span key={i}>{p.text}</span>))}</>;
 }
 
 function PollBox({ id, poll, tz, onVoted, onError }: { id: string; poll: Poll; tz: string; onVoted: (msg: string) => void; onError: (msg: string) => void }) {
