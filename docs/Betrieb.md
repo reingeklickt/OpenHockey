@@ -151,6 +151,8 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
+**Update von v0.4.0:** Vier Migrationen (`0019` bis `0022`) laufen von selbst. Doppelte Saisonnamen in einem Verein heißen danach „Name (2)“ (bzw. die nächste freie Zahl). Der stündliche Löschlauf läuft gleich beim Start der API zum ersten Mal: Dabei löscht er sofort Audit-Einträge, die älter als 12 Monate sind (Nachweise erst nach dem dritten Folgejahr), und archiviert Konten, die zu keinem Verein mehr gehören. Die Sicherung, die `update.sh` vorher anlegt, enthält die alten Einträge noch (Fristen im [Löschkonzept](datenschutz/Loeschkonzept.md)).
+
 **Update von v0.2.0:** Dabei läuft noch das alte `update.sh`, das den Commit nicht mitgibt; die Fußzeile zeigt danach nur die Version. Einmal `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait` ausführen, ab dem nächsten Update geht es von selbst.
 
 **Update von v0.1.0:** Diese Version hat weder `update.sh` noch den Dienst `backup`. Einmalig von Hand: `git fetch --tags && git checkout <neue Version> && mkdir -m 700 -p backups && GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait`, danach `scripts/backup-now.sh`. Ab dann geht jedes Update mit `scripts/update.sh`.
