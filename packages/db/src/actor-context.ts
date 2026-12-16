@@ -37,6 +37,12 @@ export async function loadActorContext(db: Db, userId: string, clubId: string): 
   const { groupIds, groupGrants } = await loadGroupGrants(db, userId, clubId, modules.has("groups"));
 
   const ms = await membershipsFor([...links.map((l) => l.player.id), ...own.map((p) => p.id)]);
+  // M14: Teilgruppen der eigenen Spieler und Kinder (für Mitteilungen an Teilgruppen).
+  const actorPlayerIds = [...links.map((l) => l.player.id), ...own.map((p) => p.id)];
+  const playerSubgroups = actorPlayerIds.length
+    ? await db.select({ playerId: s.teamSubgroupMembers.playerId, subgroupId: s.teamSubgroupMembers.subgroupId }).from(s.teamSubgroupMembers)
+      .where(inArray(s.teamSubgroupMembers.playerId, actorPlayerIds))
+    : [];
 
   return {
     userId,
@@ -60,6 +66,7 @@ export async function loadActorContext(db: Db, userId: string, clubId: string): 
     groupGrants,
     groupIds,
     modules,
+    playerSubgroups,
   };
 }
 

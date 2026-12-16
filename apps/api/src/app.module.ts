@@ -9,6 +9,7 @@ import { AuthGuard } from "./auth.guard";
 import { loadConfig, type Config } from "./config";
 import { AdminController, InvitationsController } from "./admin.controller";
 import { EventsController } from "./events.controller";
+import { SubgroupsController } from "./subgroups.controller";
 import { ViewsController } from "./views.controller";
 import { AvailabilityController } from "./availability.controller";
 import { HelpersController } from "./helpers.controller";
@@ -61,7 +62,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

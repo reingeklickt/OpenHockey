@@ -33,6 +33,8 @@ export const createEventSchema = z
     venueId: z.string().uuid().optional(),
     /** M10: trotz Überschneidung in der Halle anlegen (nach der Warnung). */
     allowConflict: z.boolean().default(false),
+    /** M14: nur für eine Teilgruppe des Teams. */
+    subgroupId: z.string().uuid().optional(),
   })
   .refine((v) => v.location !== undefined || v.venueId !== undefined, { message: "Ort oder Halle angeben", path: ["location"] })
   .refine((v) => v.endsAt > v.startsAt, { message: "Ende muss nach dem Beginn liegen", path: ["endsAt"] })
@@ -51,6 +53,8 @@ export const updateEventSchema = z.object({
   /** M10: Halle wählen oder entfernen (null). */
   venueId: z.string().uuid().nullable().optional(),
   allowConflict: z.boolean().default(false),
+  /** M14: Teilgruppe setzen oder entfernen (null = ganzes Team). */
+  subgroupId: z.string().uuid().nullable().optional(),
 });
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
@@ -139,7 +143,17 @@ export const staffTitleSchema = z.object({ title: staffTitle.nullable() }).stric
 export const playerSchema = z.object({ firstName: name60, lastName: name60, birthDate: birthDay, teamId: z.string().uuid().optional() });
 export const playerUpdateSchema = z.object({ firstName: name60.optional(), lastName: name60.optional(), birthDate: birthDay.optional() });
 
-export const memberAddSchema = z.object({ playerId: z.string().uuid(), from: iso.optional() });
+/** M14: Art, Termine und Position im Team. Ohne `kind`: Stammteam, wenn keins läuft, sonst Zweitteam mit allen Terminen (Verhalten wie vor M14). */
+export const memberAddSchema = z.object({
+  playerId: z.string().uuid(), from: iso.optional(),
+  kind: z.enum(["primary", "secondary", "guest"]).optional(), eventsScope: z.enum(["all", "nominated"]).optional(),
+  position: z.enum(["goalie", "defense", "forward"]).nullable().optional(),
+});
+/** M14: Art, Termine oder Position einer laufenden Zugehörigkeit ändern. */
+export const memberUpdateSchema = z.object({
+  kind: z.enum(["primary", "secondary", "guest"]).optional(), eventsScope: z.enum(["all", "nominated"]).optional(),
+  position: z.enum(["goalie", "defense", "forward"]).nullable().optional(),
+}).strict();
 export const memberEndSchema = z.object({ at: iso.optional() });
 
 /** Saisonwechsel: je altem Team ein Nachfolger (oder `skip`), dazu Abweichungen je Spieler (Aufrücken, Austritt). */
@@ -348,6 +362,8 @@ const announcementTargetSchema = z.union([
   z.object({ teamId: z.string().uuid() }).strict(),
   z.object({ groupId: z.string().uuid() }).strict(),
   z.object({ club: z.literal(true) }).strict(),
+  /** M14: Teilgruppe eines Teams. */
+  z.object({ subgroupId: z.string().uuid() }).strict(),
 ]);
 export const ANNOUNCEMENT_TITLE_MAX = 120;
 export const ANNOUNCEMENT_BODY_MAX = 5000;

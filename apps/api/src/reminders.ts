@@ -27,7 +27,7 @@ const HOURS_COLUMN = {
 } as const;
 
 interface Candidate {
-  id: string; teamId: string; clubId: string; teamName: string; type: "training" | "game" | "tournament"; startsAt: Date; location: string;
+  id: string; teamId: string; subgroupId: string | null; clubId: string; teamName: string; type: "training" | "game" | "tournament"; startsAt: Date; location: string;
   createdAt: Date; timezone: string; hours: number;
 }
 
@@ -114,7 +114,7 @@ export class ReminderPlanner {
   private async candidates(kind: ReminderKind, now: Date): Promise<Candidate[]> {
     const hours = sql<number>`coalesce(${HOURS_COLUMN[kind]}, ${DEFAULT_HOURS[kind]})`;
     const rows = await this.db.select({
-      id: s.events.id, teamId: s.events.teamId, clubId: s.teams.clubId, teamName: s.teams.name, type: s.events.type, startsAt: s.events.startsAt,
+      id: s.events.id, teamId: s.events.teamId, subgroupId: s.events.subgroupId, clubId: s.teams.clubId, teamName: s.teams.name, type: s.events.type, startsAt: s.events.startsAt,
       location: s.events.location, createdAt: s.events.createdAt, timezone: s.clubs.timezone, hours,
     }).from(s.events)
       .innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
@@ -168,7 +168,7 @@ export class ReminderPlanner {
 
   /** "Zusage fehlt": gleiche Empfänger wie Terminmails, nur Kinder ohne Antwort und ohne Ausfallmeldung, die den Termin abdeckt. */
   private async rsvpItems(tx: Tx, ev: Candidate, now: Date, base: Record<string, unknown>) {
-    const recipients = await eventRecipients(tx, ev.teamId, ev.clubId, ev.startsAt, now);
+    const recipients = await eventRecipients(tx, ev.teamId, ev.clubId, ev.startsAt, now, undefined, { id: ev.id, subgroupId: ev.subgroupId });
     if (recipients.length === 0) return [];
     const all = [...new Set(recipients.flatMap((r) => r.playerIds))];
     const answered = new Set((await tx.select({ id: s.rsvps.playerId }).from(s.rsvps)

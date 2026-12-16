@@ -3,14 +3,14 @@ import {
   Delete, Param, Patch, Post, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
-  addDaysKeepLocalTime, can, createEventSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
+  addDaysKeepLocalTime, can, createEventSchema, nominationsSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
-  enqueueEventNotifications, eventRecipients, playerTeamIdsAt, schema as s, teamPlayersAt, venueConflicts, writeWithAudit, type Db, type Tx,
+  enqueueEventNotifications, eventRecipients, invitedPairs, invitedPlayersAt, invitedSql, isInvited, playerRecipients, schema as s, teamPlayersAt, venueConflicts, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
@@ -20,6 +20,12 @@ import { assertModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
 
 type EventRow = typeof s.events.$inferSelect;
+
+/** M14: Zusage-Ressource. `playerTeamIdsAtStart` enthält das Team nur, wenn der Spieler zu diesem Termin eingeladen ist (Regel in events.ts). */
+async function rsvpResource(db: Db, event: EventRow, team: { id: string; clubId: string }, playerId: string): Promise<Resource> {
+  const invited = await isInvited(db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt }, playerId);
+  return { type: "rsvp", clubId: team.clubId, teamId: team.id, playerId, startsAt: event.startsAt, playerTeamIdsAtStart: invited ? [team.id] : [] };
+}
 
 @ApiTags("events")
 @Controller()
@@ -35,14 +41,10 @@ export class EventsController {
   }
 
   /** Lädt Termin samt Team; 404 wenn unbekannt, fremder Verein oder nicht sichtbar. */
+  /** Termin mit Teambezug; M14 (D1): über Kind oder eigenen Spieler nur, wenn er eingeladen ist (eine Regel in `loadEventFor`). */
   private async loadEvent(id: string, actor: ActorContext) {
-    const [row] = await this.db
-      .select({ event: s.events, team: s.teams })
-      .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).where(eq(s.events.id, id));
-    if (!row || !can(actor, "event:view", { type: "event", clubId: row.team.clubId, teamId: row.team.id }, new Date())) {
-      throw new NotFoundException();
-    }
-    return row;
+    const { event, team } = await loadEventFor(this.db, id, actor);
+    return { event, team };
   }
 
   private async timezone(clubId: string) {
@@ -101,8 +103,10 @@ export class EventsController {
     const now = new Date();
     const res: Resource = { type: "event", clubId: team.clubId, teamId: team.id };
     const [venue] = event.venueId ? await this.db.select({ name: s.venues.name }).from(s.venues).where(eq(s.venues.id, event.venueId)) : [];
-    if (access === "group_task") return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: false, access };
-    return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: can(a, "event:update", res, now), access };
+    const [sub] = event.subgroupId ? await this.db.select({ name: s.teamSubgroups.name }).from(s.teamSubgroups).where(eq(s.teamSubgroups.id, event.subgroupId)) : [];
+    const subgroupName = sub?.name ?? null;
+    if (access === "group_task") return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit: false, access };
+    return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit: can(a, "event:update", res, now), access };
   }
 
   @Post("teams/:id/events")
@@ -113,6 +117,7 @@ export class EventsController {
     if (!can(a, "event:view", res, new Date())) throw new NotFoundException();
     if (!can(a, "event:create", res, new Date())) throw new ForbiddenException();
     const input = parse(createEventSchema, body);
+    if (input.subgroupId) await this.subgroupOf(input.subgroupId, teamId);
     const tz = await this.timezone(a.clubId);
     const venue = input.venueId ? await this.usableVenue(input.venueId, a.clubId, a) : null;
     const location = input.location ?? venue!.name;
@@ -122,7 +127,7 @@ export class EventsController {
       const startsAt = addDaysKeepLocalTime(input.startsAt, 7 * i, tz);
       return {
         teamId, type: input.type, startsAt, endsAt: new Date(startsAt.getTime() + duration),
-        location, venueId: venue?.id ?? null, note: input.note ?? null, seriesId, createdBy: a.userId,
+        location, venueId: venue?.id ?? null, note: input.note ?? null, seriesId, createdBy: a.userId, subgroupId: input.subgroupId ?? null,
       };
     });
     // Archivierte Teams (Saison beendet): keine Termine ab dem Archivierungszeitpunkt.
@@ -141,7 +146,7 @@ export class EventsController {
       const first = future[0];
       if (!first) return created;
       const upcoming = future.length;
-      const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt > now ? first.startsAt : now, now, a.userId);
+      const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt > now ? first.startsAt : now, now, a.userId, { id: first.id, subgroupId: first.subgroupId });
       await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, this.payload(first, team.name, tz, { count: upcoming }), { pushEnabled: pushEnabled(this.cfg) });
       return created;
     });
@@ -161,7 +166,9 @@ export class EventsController {
       location: input.location ?? event.location,
       note: input.note === undefined ? event.note : input.note,
       venueId: input.venueId === undefined ? event.venueId : input.venueId,
+      subgroupId: input.subgroupId === undefined ? event.subgroupId : input.subgroupId,
     };
+    if (next.subgroupId && next.subgroupId !== event.subgroupId) await this.subgroupOf(next.subgroupId, team.id);
     // Neue Halle: muss nutzbar sein; ohne eigenen Ort gilt ihr Name. Eine schon gesetzte (auch archivierte) Halle bleibt erlaubt.
     const venueChanged = next.venueId !== event.venueId;
     if (venueChanged && next.venueId) {
@@ -176,6 +183,7 @@ export class EventsController {
     const changes = [
       next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime() ? "time" : null,
       next.location !== event.location ? "location" : null,
+      next.subgroupId !== event.subgroupId ? "subgroup" : null,
     ].filter(Boolean);
     const tz = await this.timezone(a.clubId);
     const audit: Record<string, unknown> = { eventId: id, changes, ...(venueChanged ? { venueId: next.venueId } : {}) };
@@ -186,9 +194,15 @@ export class EventsController {
         if (w.outsideSlots > 0) audit.outsideIceSlots = w.outsideSlots;
       }
       const [updated] = await tx.update(s.events).set({ ...next, updatedAt: new Date() }).where(eq(s.events.id, id)).returning();
+      // M14: neue Teilgruppe: Zusagen und Mitfahrten von Spielern, die nicht mehr eingeladen sind, fallen weg (wie beim Zurücknehmen einer Nominierung).
+      if (next.subgroupId !== event.subgroupId && next.subgroupId) {
+        const notInvited = (player: ReturnType<typeof sql>) => sql`not ${invitedSql({ id: sql`${id}::uuid`, teamId: sql`${team.id}::uuid`, subgroupId: sql`${next.subgroupId}::uuid`, startsAt: sql`${updated!.startsAt.toISOString()}::timestamptz` }, player)}`;
+        await tx.execute(sql`delete from rsvps r where r.event_id = ${id} and ${notInvited(sql`r.player_id`)}`);
+        await tx.execute(sql`delete from carpool_riders cr where cr.carpool_id in (select id from carpools where event_id = ${id}) and ${notInvited(sql`cr.player_id`)}`);
+      }
       if (changes.length > 0) {
         // Empfänger richten sich nach dem neuen Beginn.
-        const recipients = await eventRecipients(tx, team.id, a.clubId, updated!.startsAt, new Date(), a.userId);
+        const recipients = await eventRecipients(tx, team.id, a.clubId, updated!.startsAt, new Date(), a.userId, { id: updated!.id, subgroupId: updated!.subgroupId });
         await enqueueEventNotifications(tx, a.clubId, "event_updated", recipients, this.payload(updated!, team.name, tz, { changes, oldStartsAt: event.startsAt.toISOString(), oldLocation: event.location }), { pushEnabled: pushEnabled(this.cfg) });
       }
       return updated!;
@@ -206,7 +220,7 @@ export class EventsController {
       const [updated] = await tx.update(s.events).set({ status: "cancelled", updatedAt: new Date() })
         .where(and(eq(s.events.id, id), eq(s.events.status, "planned"))).returning();
       if (!updated) return event; // parallel schon abgesagt
-      const recipients = await eventRecipients(tx, team.id, a.clubId, updated.startsAt, new Date(), a.userId);
+      const recipients = await eventRecipients(tx, team.id, a.clubId, updated.startsAt, new Date(), a.userId, { id: updated.id, subgroupId: updated.subgroupId });
       await enqueueEventNotifications(tx, a.clubId, "event_cancelled", recipients, this.payload(updated, team.name, tz), { pushEnabled: pushEnabled(this.cfg) });
       return updated;
     });
@@ -225,8 +239,7 @@ export class EventsController {
     const [player] = await this.db.select({ clubId: s.players.clubId }).from(s.players).where(eq(s.players.id, playerId));
     if (!player || player.clubId !== a.clubId) throw new NotFoundException();
     const now = new Date();
-    const teamIds = await playerTeamIdsAt(this.db, playerId, event.startsAt);
-    const res: Resource = { type: "rsvp", clubId: team.clubId, teamId: team.id, playerId, startsAt: event.startsAt, playerTeamIdsAtStart: teamIds };
+    const res = await rsvpResource(this.db, event, team, playerId);
     if (!can(a, "rsvp:answer", res, now)) throw new ForbiddenException();
     if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
     if (event.endsAt < now) throw new ConflictException("Termin liegt in der Vergangenheit");
@@ -245,8 +258,7 @@ export class EventsController {
     const [player] = await this.db.select({ clubId: s.players.clubId }).from(s.players).where(eq(s.players.id, playerId));
     if (!player || player.clubId !== a.clubId) throw new NotFoundException();
     const now = new Date();
-    const teamIds = await playerTeamIdsAt(this.db, playerId, event.startsAt);
-    const res: Resource = { type: "rsvp", clubId: team.clubId, teamId: team.id, playerId, startsAt: event.startsAt, playerTeamIdsAtStart: teamIds };
+    const res = await rsvpResource(this.db, event, team, playerId);
     if (!can(a, "rsvp:answer", res, now)) throw new ForbiddenException();
     if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
     if (event.endsAt < now) throw new ConflictException("Termin liegt in der Vergangenheit");
@@ -256,12 +268,88 @@ export class EventsController {
     return { eventId: id, playerId, status: "open" };
   }
 
+  /** M14: Teilgruppe muss zum Team des Termins gehören. */
+  private async subgroupOf(subgroupId: string, teamId: string) {
+    const [g] = await this.db.select({ id: s.teamSubgroups.id }).from(s.teamSubgroups).where(and(eq(s.teamSubgroups.id, subgroupId), eq(s.teamSubgroups.teamId, teamId)));
+    if (!g) throw invalidInput("Teilgruppe gehört nicht zu diesem Team");
+  }
+
+  /**
+   * M14: Nominierbare Spieler eines Termins: alle, die zum Beginn im Team sind und nicht ohnehin eingeladen wären
+   * (Zweitteam/Gast mit „nur nominiert“, Spieler außerhalb der Teilgruppe), mit Häkchen für schon Nominierte.
+   */
+  @Get("events/:id/nominations")
+  async nominations(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    if (!can(a, "event:update", { type: "event", clubId: team.clubId, teamId: team.id }, new Date())) throw new ForbiddenException();
+    const roster = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, kind: s.teamMemberships.kind, eventsScope: s.teamMemberships.eventsScope })
+      .from(s.teamMemberships).innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
+      .where(and(eq(s.teamMemberships.teamId, team.id), lte(s.teamMemberships.validFrom, event.startsAt),
+        or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, event.startsAt)), isNull(s.players.anonymizedAt)))
+      .orderBy(asc(s.players.lastName), asc(s.players.firstName));
+    const nominated = new Set((await this.db.select({ id: s.eventNominations.playerId }).from(s.eventNominations).where(eq(s.eventNominations.eventId, id))).map((x) => x.id));
+    const members = event.subgroupId
+      ? new Set((await this.db.select({ id: s.teamSubgroupMembers.playerId }).from(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.subgroupId, event.subgroupId))).map((x) => x.id))
+      : null;
+    return roster.map((p) => ({
+      playerId: p.id, firstName: p.firstName, lastName: p.lastName, kind: p.kind, eventsScope: p.eventsScope,
+      // Ohne Nominierung eingeladen? (alle Termine und, falls der Termin eine Teilgruppe hat, Mitglied)
+      invitedAnyway: p.eventsScope === "all" && (!members || members.has(p.id)),
+      nominated: nominated.has(p.id),
+    }));
+  }
+
+  /** M14: Nominierungen setzen (ganze Liste). Neu Nominierte bekommen eine Einladung; Zurücknehmen gibt Zusage und Mitfahrt frei. */
+  @Put("events/:id/nominations")
+  async setNominations(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    if (!can(a, "event:update", { type: "event", clubId: team.clubId, teamId: team.id }, new Date())) throw new ForbiddenException();
+    if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
+    const { playerIds } = parse(nominationsSchema, body);
+    const wanted = [...new Set(playerIds)];
+    if (wanted.length) {
+      // Nur Spieler, die zum Beginn im Team sind (Gäste und Zweitteams eingeschlossen).
+      const inTeam = await this.db.select({ id: s.teamMemberships.playerId }).from(s.teamMemberships).where(and(
+        eq(s.teamMemberships.teamId, team.id), inArray(s.teamMemberships.playerId, wanted), lte(s.teamMemberships.validFrom, event.startsAt),
+        or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, event.startsAt))));
+      if (new Set(inTeam.map((x) => x.id)).size !== wanted.length) throw invalidInput("Nominieren geht nur für Spieler, die zum Termin im Team sind");
+    }
+    const now = new Date();
+    const tz = await this.timezone(a.clubId);
+    return writeWithAudit(this.db, a, "event:update", { eventId: id, op: "nominations", count: wanted.length }, async (tx) => {
+      const before = new Set((await tx.select({ id: s.eventNominations.playerId }).from(s.eventNominations).where(eq(s.eventNominations.eventId, id))).map((x) => x.id));
+      const added = wanted.filter((p) => !before.has(p));
+      const removed = [...before].filter((p) => !wanted.includes(p));
+      if (removed.length) await tx.delete(s.eventNominations).where(and(eq(s.eventNominations.eventId, id), inArray(s.eventNominations.playerId, removed)));
+      if (added.length) await tx.insert(s.eventNominations).values(added.map((playerId) => ({ eventId: id, playerId, nominatedBy: a.userId })));
+      // Wer jetzt nicht mehr eingeladen ist: Zusage und Mitfahrt zu diesem Termin fallen weg.
+      const ev = { id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt };
+      const gone: string[] = [];
+      for (const p of removed) if (!(await isInvited(tx, ev, p))) gone.push(p);
+      if (gone.length) {
+        await tx.delete(s.rsvps).where(and(eq(s.rsvps.eventId, id), inArray(s.rsvps.playerId, gone)));
+        const pools = (await tx.select({ id: s.carpools.id }).from(s.carpools).where(eq(s.carpools.eventId, id))).map((c) => c.id);
+        if (pools.length) await tx.delete(s.carpoolRiders).where(and(inArray(s.carpoolRiders.carpoolId, pools), inArray(s.carpoolRiders.playerId, gone)));
+      }
+      if (event.status === "planned" && event.startsAt > now) {
+        for (const p of added) {
+          const recipients = await playerRecipients(tx, p, a.clubId, now);
+          await enqueueEventNotifications(tx, a.clubId, "event_created", recipients.filter((r) => r.userId !== a.userId), this.payload(event, team.name, tz, { count: 1 }), { pushEnabled: pushEnabled(this.cfg) });
+        }
+      }
+      return { nominated: wanted.length, added: added.length, removed: removed.length };
+    });
+  }
+
   @Get("events/:id/rsvps")
   async rsvps(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await this.loadEvent(id, a);
     const now = new Date();
-    const roster = await teamPlayersAt(this.db, team.id, event.startsAt);
+    // M14: nur Eingeladene (Teilgruppe, Nominierung, „nur nominiert“).
+    const roster = await invitedPlayersAt(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt });
     const answers = await this.db.select().from(s.rsvps).where(eq(s.rsvps.eventId, id));
     const byPlayer = new Map(answers.map((r) => [r.playerId, r]));
     const statusOf = (pid: string) => byPlayer.get(pid)?.status ?? "open";
@@ -309,19 +397,15 @@ export class EventsController {
     const kids = mine.length
       ? await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players).where(inArray(s.players.id, mine))
       : [];
-    // Teamzugehörigkeiten aller Kinder einmal laden statt pro Termin und Kind.
-    const ms = kids.length
-      ? await this.db.select().from(s.teamMemberships).where(inArray(s.teamMemberships.playerId, kids.map((k) => k.id)))
-      : [];
-    const inTeamAt = (playerId: string, teamId: string, at: Date) =>
-      ms.some((m) => m.playerId === playerId && m.teamId === teamId && m.validFrom <= at && (m.validTo === null || m.validTo > at));
+    // M14: je Termin die eingeladenen Kinder (Teilgruppe, Nominierung), in einer Abfrage statt pro Termin und Kind.
+    const invited = await invitedPairs(this.db, rows.map((r) => r.event.id), kids.map((k) => k.id));
     const teams = visibleTeamIds(a, now);
     const out = rows.map((r) => ({
       ...r.event,
       teamName: r.teamName,
       /** M12: nur über einen Dienst einer eigenen Gruppe sichtbar (keine Zusagen, nur Termin und Dienste). */
       access: teams === "all" || teams.has(r.event.teamId) ? "team" as const : "group_task" as const,
-      players: kids.filter((k) => inTeamAt(k.id, r.event.teamId, r.event.startsAt)).map((k) => ({
+      players: kids.filter((k) => invited.has(`${r.event.id}:${k.id}`)).map((k) => ({
         playerId: k.id, firstName: k.firstName,
         status: answers.find((x) => x.eventId === r.event.id && x.playerId === k.id)?.status ?? "open",
       })),

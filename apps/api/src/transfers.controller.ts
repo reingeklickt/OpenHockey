@@ -142,7 +142,9 @@ export class TransfersController {
           if (e instanceof ReleaseError) throw new ConflictException(e.reason === "not_member" ? "Das Kind ist zum Wirkungszeitpunkt nicht mehr im Ausgangsteam" : e.message);
           throw e;
         }
-        await tx.insert(s.teamMemberships).values({ playerId: req0.playerId, teamId: req0.toTeamId, roleInTeam: freed.memberships[0]!.roleInTeam, validFrom: effective });
+        await tx.insert(s.teamMemberships).values({ playerId: req0.playerId, teamId: req0.toTeamId, roleInTeam: freed.memberships[0]!.roleInTeam, validFrom: effective,
+          // M14: Teamwechsel nimmt Art und Termine der alten Zugehörigkeit mit (Antrag ändert in der Regel das Stammteam).
+          kind: freed.memberships[0]!.kind, eventsScope: freed.memberships[0]!.eventsScope });
         const { rsvps, helpers, rides } = freed;
 
         const [from] = await tx.select({ name: s.teams.name }).from(s.teams).where(eq(s.teams.id, req0.fromTeamId));

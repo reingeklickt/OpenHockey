@@ -22,6 +22,10 @@ export const shootsEnum = pgEnum("shoots", ["left", "right"]);
 /** M10: Leihe. `in`: Spieler eines anderen Vereins spielt bei uns; `out`: unser Spieler spielt bei einem anderen Verein. */
 export const loanDirectionEnum = pgEnum("loan_direction", ["in", "out"]);
 /** M10: Art der Halle bzw. Fläche. */
+/** M14: Art der Teamzugehörigkeit. Höchstens ein laufendes Stammteam je Spieler (Ausschlusszwang, Migration 0026). */
+export const membershipKindEnum = pgEnum("membership_kind", ["primary", "secondary", "guest"]);
+/** M14: Zu welchen Terminen des Teams der Spieler eingeladen ist: alle oder nur, wenn nominiert. */
+export const eventsScopeEnum = pgEnum("events_scope", ["all", "nominated"]);
 export const venueKindEnum = pgEnum("venue_kind", ["ice", "hall", "other"]);
 /** M11: Wer eine Gruppe im Organigramm sieht. `group`: nur Mitglieder und Admins (Standard); `team`: alle mit Bezug zum Team; `club`: alle im Verein. */
 export const groupVisibilityEnum = pgEnum("group_visibility", ["group", "team", "club"]);
@@ -251,8 +255,42 @@ export const teamMemberships = pgTable(
     roleInTeam: text("role_in_team").notNull().default("player"),
     validFrom: ts("valid_from").notNull(),
     validTo: ts("valid_to"),
+    /** M14: Stammteam, Zweitteam oder Gast. */
+    kind: membershipKindEnum("kind").notNull().default("primary"),
+    /** M14: Position in diesem Team; leer = Position am Spieler (M10). */
+    position: playerPositionEnum("position"),
+    /** M14: alle Termine oder nur nominierte (Regel „eingeladen“ in events.ts). */
+    eventsScope: eventsScopeEnum("events_scope").notNull().default("all"),
   },
   (t) => [index("team_memberships_player_idx").on(t.playerId), index("team_memberships_team_idx").on(t.teamId)],
+);
+
+/** M14: Benannte Teilgruppe eines Teams (z. B. Torhüter). Gehört zu einem Team einer Saison. */
+export const teamSubgroups = pgTable(
+  "team_subgroups",
+  {
+    id: id(),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    sort: integer("sort").notNull().default(0),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("team_subgroups_team_idx").on(t.teamId),
+    uniqueIndex("team_subgroups_id_team_uq").on(t.id, t.teamId),
+    uniqueIndex("team_subgroups_id_club_uq").on(t.id, t.clubId),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "team_subgroups_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+export const teamSubgroupMembers = pgTable(
+  "team_subgroup_members",
+  {
+    subgroupId: uuid("subgroup_id").notNull().references(() => teamSubgroups.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.subgroupId, t.playerId] }), index("team_subgroup_members_player_idx").on(t.playerId)],
 );
 
 /**
@@ -377,6 +415,8 @@ export const events = pgTable(
     note: text("note"),
     /** Gemeinsame Kennung aller Termine einer Serie (beim Anlegen aufgelöst, kein RRULE). */
     seriesId: uuid("series_id"),
+    /** M14: Termin nur für eine Teilgruppe des Teams (eingeladen sind deren Mitglieder plus Nominierte). */
+    subgroupId: uuid("subgroup_id"),
     /** M13: Zahlen der bestätigten Anwesenheit. Bleiben, wenn die Namen nach 24 Monaten gelöscht sind (D3, Nico 16.12.). */
     attendancePresent: integer("attendance_present"),
     attendanceTotal: integer("attendance_total"),
@@ -389,7 +429,20 @@ export const events = pgTable(
     index("events_team_start_idx").on(t.teamId, t.startsAt),
     index("events_start_status_idx").on(t.startsAt).where(sql`${t.status} = 'planned'`),
     index("events_venue_start_idx").on(t.venueId, t.startsAt).where(sql`${t.venueId} IS NOT NULL`),
+    foreignKey({ columns: [t.subgroupId, t.teamId], foreignColumns: [teamSubgroups.id, teamSubgroups.teamId], name: "events_subgroup_team_fk" }).onDelete("set null"),
   ],
+);
+
+/** M14: Nominierung eines Spielers zu einem Termin (lädt Zweitteam/Gast mit „nur nominiert“ ein). */
+export const eventNominations = pgTable(
+  "event_nominations",
+  {
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    nominatedBy: uuid("nominated_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.playerId] }), index("event_nominations_player_idx").on(t.playerId)],
 );
 
 /**
@@ -726,8 +779,12 @@ export const announcementTargets = pgTable(
     clubId: uuid("club_id").notNull(),
     teamId: uuid("team_id"),
     groupId: uuid("group_id"),
+    /** M14: Teilgruppe eines Teams als Ziel. */
+    subgroupId: uuid("subgroup_id"),
   },
   (t) => [
+    index("announcement_targets_subgroup_idx").on(t.subgroupId),
+    foreignKey({ columns: [t.subgroupId, t.clubId], foreignColumns: [teamSubgroups.id, teamSubgroups.clubId], name: "announcement_targets_subgroup_club_fk" }).onDelete("cascade"),
     index("announcement_targets_ann_idx").on(t.announcementId),
     index("announcement_targets_team_idx").on(t.teamId),
     index("announcement_targets_group_idx").on(t.groupId),

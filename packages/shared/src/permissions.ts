@@ -178,6 +178,8 @@ export interface ActorContext {
   groupGrants: GroupGrant[];
   /** M11: Laufende Gruppenmitgliedschaften (auch ohne Rechte), z. B. für Organigramm und Vereinsbezug. */
   groupIds: string[];
+  /** M14: Teilgruppen-Mitgliedschaften der eigenen Spieler und Kinder (wer davon zählt, prüft `subgroupsSeen`). */
+  playerSubgroups?: { playerId: string; subgroupId: string }[];
   /** M11: aktive Module des Vereins. Der Modul-Guard der API antwortet 404, wenn ein Endpunkt zu einem ausgeschalteten Modul gehört. */
   modules: ReadonlySet<ModuleId>;
 }
@@ -535,8 +537,34 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
   return selfOrParentMay(actor, action, resource, now);
 }
 
+/** M14: Teilgruppen, in denen der eigene Spieler oder ein Kind ist, dessen Plan die Person sehen darf (wie `visibleTeamIds`). */
+export function subgroupsSeen(actor: ActorContext, now: Date): Set<string> {
+  const players = schedulePlayerIds(actor, now);
+  return new Set((actor.playerSubgroups ?? []).filter((x) => players.has(x.playerId)).map((x) => x.subgroupId));
+}
+
+/** M14: Spieler, über die die Person Termine sieht (Kinder mit Sicht auf den Plan, eigener Spieler); gleiche Regel wie `visibleTeamIds`. */
+export function schedulePlayerIds(actor: ActorContext, now: Date): Set<string> {
+  const players = new Set<string>();
+  for (const c of actor.children) if (parentMayAct(actor, c, now) && c.canViewSchedule) players.add(c.playerId);
+  if (actor.ownPlayer) players.add(actor.ownPlayer.playerId);
+  return players;
+}
+
+/** M14: Teams, die die Person über ein Rechtebündel sieht; "all" bei Vereinsrecht. */
+export function bundleTeamIds(actor: ActorContext): Set<string> | "all" {
+  const bundles = grantsOf(actor).filter((b) => b.actions.has("team:view"));
+  if (bundles.some((b) => b.teamId === null)) return "all";
+  return new Set(bundles.map((b) => b.teamId!));
+}
+
+/** M14: Sieht die Person das Team über ein Rechtebündel (Trainerstab, Gruppe, Admin), nicht nur über Kind oder eigenen Spieler? */
+export function teamBundleSees(actor: ActorContext, teamId: string): boolean {
+  return grantsOf(actor).some((b) => b.actions.has("team:view") && (b.teamId === null || b.teamId === teamId));
+}
+
 /** M12: Ziel einer Mitteilung. `club`: ganzer Verein. */
-export type AnnouncementTarget = { teamId: string } | { groupId: string } | { club: true };
+export type AnnouncementTarget = { teamId: string } | { groupId: string } | { club: true } | { subgroupId: string; subgroupTeamId: string };
 
 /**
  * M12: Darf die Person eine Mitteilung mit diesen Zielen lesen? Eine Quelle der Regel; die SQL-Liste in der API
@@ -547,6 +575,8 @@ export function canReadAnnouncement(actor: ActorContext, targets: readonly Annou
   if (authorId !== null && authorId === actor.userId) return true;
   const teams = visibleTeamIds(actor, now);
   return targets.some((t) => {
+    // M14: Teilgruppe: Mitglieder (Spieler selbst, Eltern, die den Plan sehen) und wer im Team Termine sieht, ohne nur über ein Kind dabei zu sein.
+    if ("subgroupId" in t) return subgroupsSeen(actor, now).has(t.subgroupId) || teamBundleSees(actor, t.subgroupTeamId);
     if ("teamId" in t) return teams === "all" || teams.has(t.teamId);
     if ("groupId" in t) return actor.groupIds.includes(t.groupId);
     return hasClubRelation(actor);

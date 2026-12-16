@@ -2,9 +2,9 @@ import { BadRequestException, Controller, Get, Inject, NotFoundException, Param,
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { can, localDate, visibleTeamIds } from "@openhockey/shared";
-import { playerTeamIdsAt, schema as s, teamPlayersAt, type Db } from "@openhockey/db";
+import { invitedPairs, playerTeamIdsAt, schema as s, teamPlayersAt, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { clubTimezone, groupTaskEventIds } from "./event-access";
+import { clubTimezone, groupTaskEventIds, teamEventsCond } from "./event-access";
 import { requireActor, uuidPipe } from "./http";
 import { assertModule } from "./module-key";
 import { DB } from "./tokens";
@@ -66,9 +66,10 @@ export class ViewsController {
       .leftJoin(s.venues, eq(s.venues.id, s.events.venueId))
       .where(and(
         eq(s.teams.clubId, a.clubId),
+        // M14 (D1): über Kind/eigenen Spieler nur Termine, zu denen er eingeladen ist.
         teams === "all" ? undefined : groupTasks
-          ? or(teams.length ? inArray(s.teams.id, teams) : undefined, sql`${s.events.id} in (${groupTasks})`)
-          : inArray(s.teams.id, teams),
+          ? or(teams.length ? teamEventsCond(a, now, teams) : undefined, sql`${s.events.id} in (${groupTasks})`)
+          : teamEventsCond(a, now, teams),
         venueId ? eq(s.events.venueId, venueId) : undefined,
         gt(s.events.endsAt, start), lt(s.events.startsAt, end),
       ))
@@ -111,8 +112,12 @@ export class ViewsController {
       .where(and(eq(s.events.teamId, teamId), gte(s.events.endsAt, now), lte(s.events.startsAt, horizon))).orderBy(asc(s.events.startsAt));
     const evIds = [...past.map((e) => e.id), ...upcoming.map((e) => e.id)];
 
-    const ms: Ms[] = ids.length ? await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo })
+    const msFull = ids.length ? await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo,
+      kind: s.teamMemberships.kind, eventsScope: s.teamMemberships.eventsScope, position: s.teamMemberships.position })
       .from(s.teamMemberships).where(and(inArray(s.teamMemberships.playerId, ids), eq(s.teamMemberships.teamId, teamId))) : [];
+    // M14: Zahlen nur über Termine, zu denen der Spieler eingeladen war bzw. ist (Teilgruppe, Nominierung).
+    const invitedSet = await invitedPairs(this.db, evIds, ids);
+    const current = (p: string) => msFull.find((m) => m.playerId === p && m.validFrom <= now && (m.validTo === null || m.validTo > now));
     const answers = ids.length && evIds.length ? await this.db.select({ eventId: s.rsvps.eventId, playerId: s.rsvps.playerId, status: s.rsvps.status }).from(s.rsvps)
       .where(and(inArray(s.rsvps.eventId, evIds), inArray(s.rsvps.playerId, ids))) : [];
     const status = (e: string, p: string) => answers.find((r) => r.eventId === e && r.playerId === p)?.status ?? "open";
@@ -134,18 +139,21 @@ export class ViewsController {
       team: { id: team.id, name: team.name, ageGroup: team.ageGroup },
       iceSlots,
       players: players.map((p) => {
-        const mine = past.filter((e) => memberAt(ms, p.id, teamId, e.startsAt));
+        const mine = past.filter((e) => invitedSet.has(`${e.id}:${p.id}`));
+        const m = current(p.id);
         const yes = mine.filter((e) => status(e.id, p.id) === "yes").length;
         return {
           id: p.id, firstName: p.firstName, lastName: p.lastName,
-          number: numbers.find((n) => n.playerId === p.id)?.number ?? null, position: p.position,
+          number: numbers.find((n) => n.playerId === p.id)?.number ?? null,
+          // M14: Position im Team geht vor der allgemeinen Position des Spielers.
+          position: m?.position ?? p.position, kind: m?.kind ?? "primary", eventsScope: m?.eventsScope ?? "all",
           loan: loans.find((l) => l.playerId === p.id) ?? null,
           participation: { yes, total: mine.length },
           unavailableUntil: avail.find((x) => x.playerId === p.id)?.until ?? null,
         };
       }),
       upcoming: upcoming.map((e) => {
-        const invited = ids.filter((p) => memberAt(ms, p, teamId, e.startsAt));
+        const invited = ids.filter((p) => invitedSet.has(`${e.id}:${p}`));
         const count = (st: string) => invited.filter((p) => status(e.id, p) === st).length;
         return {
           id: e.id, type: e.type, startsAt: e.startsAt, endsAt: e.endsAt, location: e.location, status: e.status,
