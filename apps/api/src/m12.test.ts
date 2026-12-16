@@ -210,6 +210,21 @@ describe("M12 Teil B: Abstimmungen", () => {
     expect(petra.voters.map((v: any) => v.label)).toEqual(["Für Anna"]);
   });
 
+  it("Gruppen-Abstimmung: nur Mitglieder stimmen ab, nicht der Absender außerhalb der Gruppe (QA M12 ISSUE-003)", async () => {
+    const admin = await login("admin@dummy.test");
+    const g = (await send(admin, "post", "/groups", { name: "Elternrat QA", visibility: "group" }).expect(201)).body;
+    await send(admin, "post", `/groups/${g.id}/members`, { userId: u13Parent }).expect(201);
+    const r = (await send(admin, "post", "/announcements", ann([{ groupId: g.id }], {
+      title: "Termin Elternrat", poll: { question: "Wann?", options: ["Montag", "Dienstag"] },
+    })).expect(201)).body;
+    const seen = (await admin.get(`/announcements/${r.id}`).expect(200)).body.poll;
+    expect(seen.voters).toEqual([]);
+    await send(admin, "post", `/announcements/${r.id}/vote`, { optionIds: [seen.options[0].id] }).expect(403);
+    const member = await login("eltern-u13@dummy.test");
+    expect((await member.get(`/announcements/${r.id}`).expect(200)).body.poll.voters).toHaveLength(1);
+    await send(member, "post", `/announcements/${r.id}/vote`, { optionIds: [seen.options[0].id] }).expect(200);
+  });
+
   it("Abstimmung nicht an Teams und Gruppen zugleich; Frist in der Vergangenheit; doppelte Antworten", async () => {
     const admin = await login("admin@dummy.test");
     await send(admin, "post", "/announcements", ann([{ teamId: ids.u11 }, { club: true }], { poll: { question: "?", options: ["a", "b"] } })).expect(400);
