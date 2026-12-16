@@ -31,7 +31,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Erreichbarkeit im Team (Trainerstab, Eltern, Spieler), Funktion und Lizenzen des Trainerstabs.
 - **Betroffene:** Trainerstab, Eltern, Spieler mit eigenem Konto.
-- **Daten:** Funktion im Team (z. B. Torwarttrainer), Telefonnummer, Freigabe von Telefon und E-Mail für die Kontaktliste (je Angabe, Standard aus), Lizenzen des Trainerstabs (Bezeichnung, gültig bis).
+- **Daten:** Funktion im Team (z. B. Torwarttrainer) mit Beginn und Ende (M14, beendete Einträge bleiben als Teamgeschichte), Telefonnummer, Freigabe von Telefon und E-Mail für die Kontaktliste (je Angabe, Standard aus), Lizenzen des Trainerstabs (Bezeichnung, gültig bis).
 - **Rechtsgrundlage (Vorschlag):** Telefon und Freigaben Art. 6 Abs. 1 lit. a DSGVO (Einwilligung durch die Freigabe, jederzeit widerrufbar unter „Mein Konto“); Funktion und Lizenzen lit. b bzw. f.
 - **Empfänger:** Kontaktliste nur im eigenen Team (Trainerstab, Eltern mit Kind im Team, Spieler im Team), dort nur freigegebene Angaben; Eltern erscheinen nur, wenn sie etwas freigegeben haben; Kinder nur mit Vorname und Initial. Lizenzen sehen nur die Person selbst und Admins.
 - **Frist:** Bis die Person die Angaben löscht, den Verein verlässt (Entfernen löscht die Kontaktzeile dieses Vereins) oder ihr Konto löscht.

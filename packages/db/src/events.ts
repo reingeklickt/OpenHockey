@@ -3,6 +3,7 @@ import { ageOn, ROLE_PERMISSIONS, STAFF_ROLES } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
 import * as s from "./schema";
+import { staffActiveAt } from "./staff";
 
 type Q = Db | Tx;
 
@@ -198,7 +199,7 @@ const HELPER_MANAGING_ROLES = STAFF_ROLES.filter((r) => ROLE_PERMISSIONS[r].acti
 /** Trainerstab des Teams, der Dienste verwaltet; ohne ihn die Admins des Vereins, damit nichts unbemerkt offen bleibt. */
 export async function staffOrAdminIds(q: Q, teamId: string, clubId: string, exceptUserId?: string): Promise<string[]> {
   const staff = [...new Set((await q.select({ id: s.staffAssignments.userId }).from(s.staffAssignments)
-    .where(and(eq(s.staffAssignments.teamId, teamId), inArray(s.staffAssignments.role, HELPER_MANAGING_ROLES))))
+    .where(and(eq(s.staffAssignments.teamId, teamId), inArray(s.staffAssignments.role, HELPER_MANAGING_ROLES), staffActiveAt())))
     .map((x) => x.id))].filter((id) => id !== exceptUserId);
   if (staff.length) return staff;
   return [...new Set(await clubAdminIds(q, clubId))].filter((id) => id !== exceptUserId);

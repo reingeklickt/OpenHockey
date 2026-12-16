@@ -222,7 +222,7 @@ export class PrivacyController {
     const uid: string = req.user.id;
     const [u] = await this.db.select().from(s.users).where(eq(s.users.id, uid));
     const roles = await this.db.select({ club: s.clubs.name, role: s.clubRoles.role }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId)).where(eq(s.clubRoles.userId, uid));
-    const staff = await this.db.select({ team: s.teams.name, role: s.staffAssignments.role, title: s.staffAssignments.title }).from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, uid));
+    const staff = await this.db.select({ team: s.teams.name, role: s.staffAssignments.role, title: s.staffAssignments.title, validFrom: s.staffAssignments.validFrom, validTo: s.staffAssignments.validTo }).from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).where(eq(s.staffAssignments.userId, uid));
     const children = await this.db.select({ firstName: s.players.firstName, lastName: s.players.lastName, from: s.parentPlayerLinks.validFrom, to: s.parentPlayerLinks.validTo })
       .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId)).where(eq(s.parentPlayerLinks.parentUserId, uid));
     const helperSignups = await this.db.select({ date: s.events.startsAt, task: s.helperTasks.kind, createdAt: s.helperSignups.createdAt })

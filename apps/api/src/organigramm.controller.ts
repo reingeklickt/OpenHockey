@@ -1,8 +1,8 @@
 import { Controller, ForbiddenException, Get, Inject, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { can, visibleTeamIds, type ActorContext } from "@openhockey/shared";
-import { schema as s, type Db } from "@openhockey/db";
+import { schema as s, staffActiveAt, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { requireActor } from "./http";
 import { RequiresModule } from "./module-key";
@@ -35,16 +35,18 @@ export class OrganigrammController {
   /** Trainerstab der laufenden Teams, die die Person sieht (wie im Kader): Name, Rolle, Aufgabe. Kontakt nur mit Freigabe für „Wer ist wer“. */
   private async staffOf(clubId: string, teamsSeen: Set<string> | "all", now: Date) {
     const rows = await this.db
-      .select({ teamId: s.teams.id, teamName: s.teams.name, archivedAt: s.teams.archivedAt, userId: s.users.id, name: s.users.name, email: s.users.email, role: s.staffAssignments.role, title: s.staffAssignments.title,
+      .select({ teamId: s.teams.id, teamName: s.teams.name, areaName: s.areas.name, archivedAt: s.teams.archivedAt, userId: s.users.id, name: s.users.name, email: s.users.email, role: s.staffAssignments.role, title: s.staffAssignments.title,
         phone: s.personProfiles.phone, sharePhone: s.personProfiles.sharePhone, shareEmail: s.personProfiles.shareEmail, shareInOrg: s.personProfiles.shareInOrg })
       .from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId)).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId))
+      .leftJoin(s.areas, eq(s.areas.id, s.teams.areaId))
       .leftJoin(s.personProfiles, and(eq(s.personProfiles.userId, s.users.id), eq(s.personProfiles.clubId, clubId)))
-      .where(eq(s.teams.clubId, clubId)).orderBy(asc(s.teams.name), asc(s.users.name));
-    const byTeam = new Map<string, { teamId: string; teamName: string; staff: { userId: string; name: string; role: string; title: string | null; phone: string | null; email: string | null }[] }>();
+      // M14: Teams nach Bereich (Reihenfolge des Vereins, ohne Bereich zuletzt), dann nach Name.
+      .where(and(eq(s.teams.clubId, clubId), staffActiveAt(now))).orderBy(sql`${s.areas.sort} nulls last`, asc(s.areas.name), asc(s.teams.name), asc(s.users.name));
+    const byTeam = new Map<string, { teamId: string; teamName: string; areaName: string | null; staff: { userId: string; name: string; role: string; title: string | null; phone: string | null; email: string | null }[] }>();
     for (const r of rows) {
       if (r.archivedAt && r.archivedAt <= now) continue;
       if (teamsSeen !== "all" && !teamsSeen.has(r.teamId)) continue;
-      const t = byTeam.get(r.teamId) ?? { teamId: r.teamId, teamName: r.teamName, staff: [] };
+      const t = byTeam.get(r.teamId) ?? { teamId: r.teamId, teamName: r.teamName, areaName: r.areaName, staff: [] };
       t.staff.push({ userId: r.userId, name: r.name, role: r.role, title: r.title,
         phone: r.shareInOrg && r.sharePhone ? r.phone : null, email: r.shareInOrg && r.shareEmail ? r.email : null });
       byTeam.set(r.teamId, t);
@@ -59,8 +61,8 @@ export class OrganigrammController {
     if (!can(a, "org:view", { type: "club", clubId: a.clubId }, now)) throw new ForbiddenException();
     const manager = can(a, "group:manage", { type: "club", clubId: a.clubId }, now);
     const teamsSeen = visibleTeamIds(a, now);
-    const rows = await this.db.select({ g: s.groups, teamName: s.teams.name, archivedAt: s.teams.archivedAt })
-      .from(s.groups).leftJoin(s.teams, eq(s.teams.id, s.groups.teamId))
+    const rows = await this.db.select({ g: s.groups, teamName: s.teams.name, archivedAt: s.teams.archivedAt, areaName: s.areas.name })
+      .from(s.groups).leftJoin(s.teams, eq(s.teams.id, s.groups.teamId)).leftJoin(s.areas, eq(s.areas.id, s.groups.areaId))
       .where(eq(s.groups.clubId, a.clubId)).orderBy(asc(s.groups.sort), asc(s.groups.name));
     const visible = rows.filter(({ g, archivedAt }) => orgGroupVisible(a, g, archivedAt, teamsSeen, manager, now));
     const staff = await this.staffOf(a.clubId, teamsSeen, now);
@@ -81,11 +83,11 @@ export class OrganigrammController {
     });
     return {
       teams: staff,
-      groups: visible.map(({ g, teamName }) => {
+      groups: visible.map(({ g, teamName, areaName }) => {
         const own = members.filter((m) => m.groupId === g.id);
         const groupFns = fns.filter((f) => f.groupId === g.id);
         return {
-          id: g.id, name: g.name, description: g.description, teamId: g.teamId, teamName, visibility: g.visibility,
+          id: g.id, name: g.name, description: g.description, teamId: g.teamId, teamName, areaId: g.areaId, areaName, visibility: g.visibility,
           functions: [
             ...groupFns.map((f) => ({ id: f.id, name: f.name, people: own.filter((m) => m.functionId === f.id).map(person) })),
             // Mitglieder ohne Funktion zuletzt, ohne Überschrift.

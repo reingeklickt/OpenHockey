@@ -39,3 +39,10 @@
 /* M10: Funktion im Trainerstab direkt in der Zeile bearbeiten. */
 .titleForm { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); width: 100%; }
 .titleForm > div { flex: 1 1 220px; margin: 0; }
+/* M14: Teams nach Bereich, Bereich je Team wählbar, frühere Stab-Einträge eingeklappt. */
+.areaBlock + .areaBlock { margin-top: var(--space-lg); }
+.areaTitle { margin: 0 0 var(--space-sm); font-size: 15px; font-weight: 700; color: var(--c-muted); }
+.areaSelect { max-width: 180px; }
+.past { margin-top: var(--space-sm); }
+.past summary { cursor: pointer; color: var(--c-muted); font-size: 15px; min-height: 44px; display: flex; align-items: center; }
+.past ul { margin: 0; padding-left: var(--space-lg); }

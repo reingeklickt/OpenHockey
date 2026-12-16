@@ -37,6 +37,8 @@ Ergebnis: Umfang wie Issues, zwei Bau-PRs (Teil A+B, Teil C+D), weil C und D die
 
 ## Teil A: Bereiche (#89)
 
+> Begriff in der Oberfläche: **Abteilung** (z. B. Abteilung Nachwuchs). „Bereich“ steht in der App schon für Menüabschnitte und die Modul-Schalter unter Einstellungen. Im Code und in der Datenbank heißt es weiter `areas`.
+
 **Daten.** Neue Tabelle `areas (id, club_id, name, sort, archived_at)`, Name je Verein eindeutig (ohne Groß/Klein). Bereiche hängen am Verein, nicht an der Saison: „Nachwuchs“ bleibt über Jahre gleich. `teams.area_id` nullable, zusammengesetzter Fremdschlüssel `(area_id, club_id) → areas(id, club_id)` (Mandantentrennung in der Datenbank wie bei Gruppen). `groups.area_id` nullable, CHECK: höchstens eines von `team_id` und `area_id`.
 
 **Rechte.** Eine Bereichsgruppe gibt ihre Rechte für jedes Team, dessen `area_id` passt, auch für später angelegte. Umsetzung im Lader: `loadGroupGrants` liest zu Bereichsgruppen die Teams des Bereichs und erzeugt je Team ein `GroupGrant { teamId }`. `grantsOf`, `can()` und `visibleTeamIds` bleiben unverändert (eine Rechtequelle, keine zweite Prüfung). Archivierte Teams sind schon heute schreibgeschützt, die Rechte gelten dort nur lesend.

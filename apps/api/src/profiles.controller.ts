@@ -6,7 +6,7 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "
 import {
   can, contactSchema, formerReviewSchema, loanSchema, jerseyNumberSchema, licensesSchema, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
-import { playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { playerTeamIdsAt, staffActiveAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { personInClub } from "./club-leave";
 import { AuthGuard } from "./auth.guard";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
@@ -199,7 +199,7 @@ export class ProfilesController {
     if (!team || !can(a, "contacts:view", { type: "team", clubId: a.clubId, teamId }, now)) throw new NotFoundException();
 
     const staffRows = await this.db.select({ userId: s.users.id, name: s.users.name, email: s.users.email, role: s.staffAssignments.role, title: s.staffAssignments.title })
-      .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId)).where(eq(s.staffAssignments.teamId, teamId)).orderBy(asc(s.users.name));
+      .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId)).where(and(eq(s.staffAssignments.teamId, teamId), staffActiveAt(now))).orderBy(asc(s.users.name));
     const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.lastName.localeCompare(y.lastName, "de") || x.firstName.localeCompare(y.firstName, "de"));
     const pids = players.map((p) => p.id);
     const parents = pids.length ? await this.db.select({ playerId: s.parentPlayerLinks.playerId, userId: s.users.id, name: s.users.name, email: s.users.email })

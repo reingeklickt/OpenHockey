@@ -1,6 +1,6 @@
 import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, parentAccessSchema, visiblePlayerIds, type TintSet } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
@@ -70,14 +70,17 @@ export class MeController {
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
-    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; archived: boolean }[] = [];
-    let all: { id: string; name: string; archivedAt: Date | null }[] = [];
+    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; archived: boolean; areaName: string | null }[] = [];
+    let all: { id: string; name: string; archivedAt: Date | null; areaName: string | null }[] = [];
     if (a) {
       const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
         .from(s.clubs).leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.clubs.id)).where(eq(s.clubs.id, a.clubId));
       // M9: Vereinsfarbe samt berechneter Text-Varianten; die Oberfläche setzt sie nur als CSS-Variablen.
       club = c ? { id: c.id, name: c.name, timezone: c.timezone, tint: deriveTint(c.color) } : null;
-      all = await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt }).from(s.teams).where(eq(s.teams.clubId, a.clubId));
+      // M14: Bereich mitgeben, damit Teamauswahlen nach Bereich gruppieren (Reihenfolge des Vereins, ohne Bereich zuletzt).
+      all = await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt, areaName: s.areas.name }).from(s.teams)
+        .leftJoin(s.areas, eq(s.areas.id, s.teams.areaId)).where(eq(s.teams.clubId, a.clubId))
+        .orderBy(sql`${s.areas.sort} nulls last`, asc(s.areas.name), asc(s.teams.name));
       teams = all
         .filter((t) => can(a, "event:view", { type: "event", clubId: a.clubId, teamId: t.id }, now))
         .map(({ archivedAt, ...t }) => ({

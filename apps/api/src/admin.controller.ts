@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, type ActorContext, type InviteUserInput } from "@openhockey/shared";
-import { enqueueSystemMail, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { addStaffEntry, enqueueSystemMail, staffNotEndedAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
@@ -74,7 +74,7 @@ export async function linkPlayerAccount(tx: Tx, clubId: string, userId: string, 
 /** Überträgt Rollen, Teams und Kinder auf ein Konto. Idempotent. */
 export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Grants) {
   if (g.clubRole) await tx.insert(s.clubRoles).values({ userId, clubId, role: g.clubRole }).onConflictDoNothing();
-  for (const x of g.staff) await tx.insert(s.staffAssignments).values({ userId, teamId: x.teamId, role: x.role }).onConflictDoNothing();
+  for (const x of g.staff) await addStaffEntry(tx, { userId, teamId: x.teamId, role: x.role });
   if (g.playerSelfId) await linkPlayerAccount(tx, clubId, userId, g.playerSelfId);
   // M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent).
   for (const x of groupsOf(g)) {
@@ -215,7 +215,7 @@ export class AdminController {
     const roles = await this.db.select().from(s.clubRoles).where(and(eq(s.clubRoles.clubId, club), inArray(s.clubRoles.userId, ids)));
     const staff = await this.db.select({ userId: s.staffAssignments.userId, teamId: s.staffAssignments.teamId, role: s.staffAssignments.role })
       .from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId))
-      .where(and(eq(s.teams.clubId, club), inArray(s.staffAssignments.userId, ids)));
+      .where(and(eq(s.teams.clubId, club), inArray(s.staffAssignments.userId, ids), staffNotEndedAt()));
     const links = await this.db.select({ userId: s.parentPlayerLinks.parentUserId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
       .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId))
       // Beendete Verknüpfungen (z. B. nach dem Anonymisieren) gehören nicht mehr zur Person.

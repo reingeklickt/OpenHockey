@@ -8,6 +8,8 @@ import s from "./gruppen.module.css";
 export interface Member { id: string; userId: string; name: string; functionId: string | null; validFrom: string; validTo: string | null; active: boolean }
 export interface Group {
   id: string; name: string; description: string | null; teamId: string | null; teamName: string | null; teamArchived: boolean; visibility: string;
+  /** M14: Abteilungsgruppe (Rechte in allen Teams der Abteilung). */
+  areaId: string | null; areaName: string | null;
   functions: { id: string; name: string }[];
   grants: { functionId: string | null; actions: string[] }[];
   members: Member[];
@@ -219,7 +221,7 @@ function Rights({ g, grantable, run }: { g: Group; grantable: Grantable[]; run: 
   const cur = new Set(sel[target] ?? []);
   const toggle = (a: string) => setSel({ ...sel, [target]: cur.has(a) ? [...cur].filter((x) => x !== a) : [...cur, a] });
   const affected = g.members.filter((m) => m.active && (target === "" || m.functionId === target)).length;
-  const scope = g.teamId ? `im Team ${g.teamName}` : "in allen Teams des Vereins";
+  const scope = g.teamId ? `im Team ${g.teamName}` : g.areaId ? `in allen Teams der Abteilung ${g.areaName}` : "in allen Teams des Vereins";
 
   return (
     <div>

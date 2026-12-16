@@ -2,7 +2,7 @@ import { BadRequestException, Body, ConflictException, Controller, ForbiddenExce
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { can, rolloverSchema, type ActorContext, type RolloverInput } from "@openhockey/shared";
-import { releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { addStaffEntry, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { seasonStartUtc } from "./clubdata.controller";
 import { clubTimezone } from "./event-access";
@@ -94,10 +94,20 @@ export class RolloverController {
     const newTeams = new Map<string, typeof s.teams.$inferSelect>();
     const toCreate = [...plans.values()].filter((p) => !p.skip);
     if (toCreate.length) {
-      const rows = await tx.insert(s.teams).values(toCreate.map((p) => ({ clubId: a.clubId, seasonId: target.id, name: p.name, ageGroup: p.ageGroup, previousTeamId: p.fromTeamId }))).returning();
+      const rows = await tx.insert(s.teams).values(toCreate.map((p) => ({ clubId: a.clubId, seasonId: target.id, name: p.name, ageGroup: p.ageGroup, previousTeamId: p.fromTeamId,
+        // M14: Bereich geht mit (Bereichsrechte gelten so ohne Nacharbeit auch für die Nachfolger).
+        areaId: byId.get(p.fromTeamId)?.areaId ?? null }))).returning();
       for (const r of rows) newTeams.set(r.previousTeamId!, r);
-      const staff = await tx.select().from(s.staffAssignments).where(inArray(s.staffAssignments.teamId, toCreate.filter((p) => p.copyStaff).map((p) => p.fromTeamId).concat(["00000000-0000-0000-0000-000000000000"])));
-      if (staff.length) await tx.insert(s.staffAssignments).values(staff.map((x) => ({ userId: x.userId, teamId: newTeams.get(x.teamId)!.id, role: x.role }))).onConflictDoNothing();
+      // M14: nur laufender (oder zum Saisonstart noch laufender) Trainerstab; Titel geht mit. Beginn wie bisher sofort (höchstens
+      // Saisonstart), damit der Stab die neue Saison vorbereiten kann (Termine, Kader), bevor sie beginnt.
+      const staff = await tx.select().from(s.staffAssignments).where(and(inArray(s.staffAssignments.teamId, toCreate.filter((p) => p.copyStaff).map((p) => p.fromTeamId).concat(["00000000-0000-0000-0000-000000000000"])),
+        or(isNull(s.staffAssignments.validTo), gt(s.staffAssignments.validTo, effective))));
+      const start = effective < new Date() ? effective : new Date();
+      for (const x of staff) {
+        // Geplantes bleibt geplant, ein festes Ende geht mit (kein offenes Amt aus einer befristeten Funktion).
+        const validFrom = x.validFrom > start ? x.validFrom : start;
+        await addStaffEntry(tx, { userId: x.userId, teamId: newTeams.get(x.teamId)!.id, role: x.role, title: x.title, validFrom, validTo: x.validTo });
+      }
       // M11: Teamgruppen (z. B. Betreuer) wandern mit demselben Haken wie der Trainerstab: Gruppe, Funktionen, Rechte, laufende Mitglieder.
       await copyTeamGroups(tx, a.clubId, toCreate.filter((p) => p.copyStaff).map((p) => [p.fromTeamId, newTeams.get(p.fromTeamId)!.id] as const), effective);
     }

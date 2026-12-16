@@ -221,7 +221,10 @@ describe("Person aus dem Verein entfernen", () => {
     await send(admin, "post", `/admin/users/${parentId}/remove`).expect(201);
 
     expect(await db.select().from(s.clubRoles).where(eq(s.clubRoles.userId, parentId))).toEqual([{ userId: parentId, clubId: ids.otherClubId, role: "admin" }]);
-    expect(await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, parentId))).toEqual([]);
+    // M14: Trainerstab endet (Historie bleibt), statt gelöscht zu werden.
+    const staffLeft = await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, parentId));
+    expect(staffLeft.length).toBeGreaterThan(0);
+    expect(staffLeft.every((x) => x.validTo !== null && x.validTo <= new Date())).toBe(true);
     const [link] = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, parentId));
     expect(link!.validTo).not.toBeNull();
     expect(await db.select().from(s.helperSignups).where(eq(s.helperSignups.userId, parentId))).toEqual([]);

@@ -14,10 +14,14 @@ const actions = z.array(z.enum(GRANTABLE_ACTIONS as [Action, ...Action[]], { err
 export const groupCreateSchema = z.object({
   name,
   teamId: z.string().uuid().nullable().default(null),
+  /** M14: Bereichsgruppe. Ihre Rechte gelten für alle Teams des Bereichs (eine Ebene, kein Baum). Nie zugleich mit `teamId`. */
+  areaId: z.string().uuid().nullable().default(null),
   description: z.string().trim().max(300).nullable().default(null),
   visibility: z.enum(GROUP_VISIBILITIES).default("group"),
   template: z.string().max(40).optional(),
-}).strict().refine((g) => g.visibility !== "team" || g.teamId !== null, { message: "„Team“ als Sichtbarkeit gibt es nur bei Gruppen eines Teams", path: ["visibility"] });
+}).strict()
+  .refine((g) => g.teamId === null || g.areaId === null, { message: "Eine Gruppe gehört entweder zu einem Team oder zu einer Abteilung", path: ["areaId"] })
+  .refine((g) => g.visibility !== "team" || g.teamId !== null, { message: "„Team“ als Sichtbarkeit gibt es nur bei Gruppen eines Teams", path: ["visibility"] });
 
 export const groupUpdateSchema = z.object({
   name: name.optional(),
