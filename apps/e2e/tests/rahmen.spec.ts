@@ -22,7 +22,7 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await login(page, users.parent);
     await expect(page.getByRole("heading", { name: "Hallo Petra Elternteil" })).toBeVisible();
     const tabs = page.getByRole("navigation", { name: "Bereiche" });
-    await expect(tabs.getByRole("link")).toHaveText(["Termine", "Kalender", /^Mitteilungen/, "Mein Konto"]); // M12: Zahl ungelesener Mitteilungen am Tab möglich
+    await expect(tabs.getByRole("link")).toHaveText(["Termine", "Kalender", /Mitteilungen/, "Mein Konto"]); // M12: Zahl ungelesener Mitteilungen am Tab möglich
     await tabs.getByRole("link", { name: "Mein Konto" }).click();
     await expect(page.getByRole("heading", { name: "Mein Konto", level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "Menü" }).click();

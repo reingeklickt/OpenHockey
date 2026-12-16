@@ -116,8 +116,8 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
             const active = isActive(i, path);
             return (
               <a key={i.href} href={i.href} className={s.tab} aria-current={active ? "page" : undefined}>
-                <span className={s.tabIcon}><i.icon size={22} aria-hidden /><Badge item={i} me={me} /></span>
-                <span>{i.label}</span>
+                <span className={s.tabIcon}><i.icon size={22} aria-hidden /><Badge item={i} me={me} visualOnly /></span>
+                <span>{i.label}<UnreadText item={i} me={me} /></span>
               </a>
             );
           })}
@@ -127,11 +127,19 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
   );
 }
 
-/** M12: Zahl am Eintrag (ungelesene Mitteilungen). Für Screenreader mit Wort, damit „Mitteilungen 3“ nicht rätselhaft bleibt. */
-function Badge({ item, me }: { item: NavItem; me: Me | null }) {
-  const n = me && item.badge ? item.badge(me) : null;
+const badgeCount = (item: NavItem, me: Me | null) => (me && item.badge ? item.badge(me) ?? 0 : 0);
+
+/** M12: Zahl am Eintrag (ungelesene Mitteilungen). Für Screenreader nach dem Namen mit Wort („Mitteilungen, 3 ungelesen“). */
+function Badge({ item, me, visualOnly }: { item: NavItem; me: Me | null; visualOnly?: boolean }) {
+  const n = badgeCount(item, me);
   if (!n) return null;
-  return <span className={s.badge}><span aria-hidden>{n > 99 ? "99+" : n}</span><span className={s.srOnly}>, {n} ungelesen</span></span>;
+  return <span className={s.badge}><span aria-hidden>{n > 99 ? "99+" : n}</span>{!visualOnly && <UnreadText item={item} me={me} />}</span>;
+}
+
+/** Nur für Screenreader: die Zahl als Text hinter dem Namen (Tab-Leiste, dort steht die sichtbare Zahl am Symbol davor). */
+function UnreadText({ item, me }: { item: NavItem; me: Me | null }) {
+  const n = badgeCount(item, me);
+  return n ? <span className={s.srOnly}>, {n} ungelesen</span> : null;
 }
 
 function SideLink({ item, active, me }: { item: NavItem; active: boolean; me: Me | null }) {
