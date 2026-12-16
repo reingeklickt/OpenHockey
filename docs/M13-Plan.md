@@ -112,11 +112,12 @@ Lesen ohne neue Aktion:
 - Vorbelegung, solange nichts gespeichert ist: Zusage „ja“ → anwesend; „nein“ oder Ausfallmeldung bis nach dem Termin → entschuldigt; „vielleicht“ oder keine Antwort → offen (muss gewählt werden, sonst gilt beim Speichern „unentschuldigt“ mit Hinweis).
 - Speichern schickt die ganze Liste (`PUT events/:id/attendance`), in einer Transaktion: Zeilen ersetzen, `events.attendance_present/total` neu zählen. Gäste nur aus Spielern desselben Vereins.
 - Abgesagte Termine: keine Anwesenheit (409). Termin wird abgesagt, nachdem Anwesenheit da ist: Zeilen bleiben, zählen im Bericht nicht.
+- Nach Ablauf der Frist aus D3 (24 Monate nach dem Termin) ist die Anwesenheit nicht mehr änderbar (409). Sonst würde ein erneutes Speichern die Zahlen am Termin aus einer leeren oder neuen Liste überschreiben, obwohl die Namen schon gelöscht sind.
 - Gilt für alle Terminarten; der Bericht filtert nach Art.
 
 ### Berichte (Teil D)
 
-`GET teams/:id/training-report?from=&to=` (Zeitraum höchstens 366 Tage): Einheiten (Termine der Art `training`, nicht abgesagt), Summe der geplanten Minuten aus den Plänen, je Termin „x von y anwesend“, je Spieler anwesend/entschuldigt/unentschuldigt/offen und Quote. Eine SQL-Abfrage mit `GROUP BY`, keine Schleife über Termine. Termine ohne bestätigte Anwesenheit zählen als „nicht erfasst“, nicht als abwesend.
+`GET teams/:id/training-report?from=&to=` (Zeitraum höchstens 366 Tage): Einheiten (Termine der Art `training`, nicht abgesagt), Summe der geplanten Minuten aus den Plänen, je Termin „x von y anwesend“, je Spieler anwesend/entschuldigt/unentschuldigt/nicht erfasst und Quote. „Offen“ gibt es nur vor dem Speichern auf der Terminseite; gespeichert wird immer einer der drei Werte, „nicht erfasst“ heißt: Termin im Kader des Spielers ohne gespeicherte Anwesenheit. Eine SQL-Abfrage mit `GROUP BY`, keine Schleife über Termine. Termine ohne bestätigte Anwesenheit zählen als „nicht erfasst“, nicht als abwesend.
 
 ### PDF (D2)
 
@@ -140,7 +141,8 @@ Form B reicht für #20. Benannte Teilgruppen sind ein Kandidat für M14 (Reihen 
 ### Sicherheit
 
 - Jeder Zugriff prüft Verein (`club_id` im WHERE) und Team (`can()`), auch bei Bild-URLs: `GET exercises/:id/image` liefert nur, was der Katalog zeigen darf, mit `Cache-Control: private`.
-- Upload: Größe vor dem Lesen begrenzen (Express `limit`), Typ an den Bytes prüfen (sharp liest nur Bildformate), Ausgabe immer WebP. Kein SVG (Skript-Gefahr).
+- Upload: Größe vor dem Lesen begrenzen. Der globale Parser in `apps/api/src/setup.ts` liest nur JSON (100 KB, 2 MB nur für `/players/import`) und lässt andere Formate ungeprüft durch; der Bild-Pfad bekommt dort einen eigenen Parser (`express.raw` für `image/jpeg`, `image/png`, `image/webp`, `limit: "5mb"`), dessen Fehler über denselben 413-Zweig laufen.
+- Typ an den Bytes prüfen: sharp liest auch SVG, GIF, TIFF und AVIF. Deshalb `metadata().format` nur `jpeg`, `png` oder `webp` zulassen (sonst 400) und `limitInputPixels` auf etwa 40 Megapixel senken (Schutz vor Bildbomben). Ausgabe immer WebP. Kein SVG (Skript-Gefahr).
 - Plan an Termin hängen: Termin und Plan müssen im selben Team sein (409 sonst). Spielerliste nur aus dem Kader des Teams zum Terminbeginn bzw. heute.
 - Anwesenheit: Spieler-IDs gegen Kader plus Vereinsspieler (Gäste) prüfen; fremde Vereine 404.
 
@@ -171,11 +173,11 @@ Form B reicht für #20. Benannte Teilgruppen sind ein Kandidat für M14 (Reihen 
 | Rechte-Matrix (shared) | `training:plan`, `attendance:record` je Rolle; Betreuer darf Anwesenheit, nicht planen; Gruppenrechte vergebbar; Kaderverantwortliche sehen Berichte, schreiben nicht |
 | `prefillAttendance` | ja/nein/vielleicht/offen, Ausfallmeldung schlägt „ja“ nicht, gilt nur bis Datum |
 | Katalog (API) | privat vs. Verein, Autor/Admin ändert, anderer Trainer 403, archivieren, Suche Text + Schlagwort, fremder Verein 404 |
-| Bild (API) | JPG → WebP, EXIF weg, 413, kein Bild 400, Bild fremder privater Übung 404 |
+| Bild (API) | JPG → WebP, EXIF weg, 413, kein Bild 400, SVG/GIF 400, Bild über Pixelgrenze 400, Bild fremder privater Übung 404 |
 | Plan (API) | Vorlage kopieren, an Termin hängen, falsches Team 409, Spielerliste außerhalb Kader 400, sichtbar für Spieler nur mit Schalter und nur zugeordnete |
-| Anwesenheit (API) | vor Beginn 409, abgesagt 409, Gast aus Verein ok, aus fremdem Verein 404, Zähler stimmen, Eltern 403 |
+| Anwesenheit (API) | vor Beginn 409, abgesagt 409, nach Ablauf der Frist (D3) 409, Gast aus Verein ok, aus fremdem Verein 404, Zähler stimmen, Eltern 403 |
 | Bericht (API) | Zählung mit SQL gegen Hand-Rechnung, „nicht erfasst“, Zeitraum > 366 Tage 400 |
-| Datenschutz | Auskunft enthält Anwesenheit, Anonymisieren löscht Zeilen, Löschlauf nach D3, `docs-sync` kennt alle Tabellen |
+| Datenschutz | Auskunft enthält Anwesenheit und Plan-Zuordnungen, Anonymisieren löscht Zeilen in `attendance` und `training_plan_players`, Löschlauf nach D3, `docs-sync` kennt alle Tabellen |
 | Modul aus | alle Endpunkte 404, Terminseite ohne Abschnitt Training |
 | E2E | Trainer legt Übung an, baut Plan, hängt ihn an Training, bestätigt Anwesenheit, öffnet Bericht und Druckansicht |
 
@@ -248,7 +250,7 @@ Teil A muss zuerst kommen (Migration, Modul, Rechte). Danach sind B und C unabh�
 5. Seiten `/training`, `/training/uebung/[id]`, `/training/plan/[id]`, Abschnitt Training auf der Terminseite, Navigation.
 6. `prefillAttendance` (shared) + `attendance.controller.ts` + Abschnitt Anwesenheit auf der Terminseite.
 7. Bericht-API und Seite `/training/berichte`, Druckansichten (nach D2).
-8. Datenschutz: Löschlauf (D3), Auskunft, Anonymisieren, Konto löschen (`author_user_id`, `recorded_by_user_id` auf NULL), Löschkonzept, Verarbeitungsverzeichnis.
+8. Datenschutz: Löschlauf (D3), Auskunft (Anwesenheit, Plan-Zuordnungen), Anonymisieren (löscht `attendance` und `training_plan_players` des Spielers), Konto löschen (`author_user_id`, `recorded_by_user_id` auf NULL), Löschkonzept, Verarbeitungsverzeichnis.
 9. E2E: Übung → Plan → Termin → Anwesenheit → Bericht.
 
 ## GSTACK REVIEW REPORT
