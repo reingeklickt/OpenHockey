@@ -70,7 +70,7 @@ export class MeController {
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
-    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; archived: boolean }[] = [];
+    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; archived: boolean }[] = [];
     let all: { id: string; name: string; archivedAt: Date | null }[] = [];
     if (a) {
       const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
@@ -87,6 +87,10 @@ export class MeController {
           canViewNames: can(a, "rsvp:view_names", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           // M10: Kontaktliste des Teams (Trainerstab, Verein, Spieler und Eltern im Team).
           canViewContacts: a.modules.has("contacts") && can(a, "contacts:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          // M13: Training planen bzw. Anwesenheit bestätigen (Modul Training an).
+          canPlanTraining: a.modules.has("training") && can(a, "training:plan", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canRecordAttendance: a.modules.has("training") && can(a, "attendance:record", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canViewAttendance: a.modules.has("training") && can(a, "attendance:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }

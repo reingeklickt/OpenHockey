@@ -54,7 +54,8 @@ export const planItemSchema = z.object({
 }).strict().refine((i) => i.exerciseId !== null || i.title.length > 0, { message: "Titel oder Übung angeben", path: ["title"] });
 
 export const planSchema = z.object({
-  teamId: z.string().uuid(),
+  /** Leer = Vereinsvorlage für alle Teams (nur als Vorlage, ohne Spielerliste). */
+  teamId: z.string().uuid().nullable(),
   title: oneLine(120),
   note: z.string().trim().max(2000).default(""),
   /** Vorlage: ohne Termin, zum Wiederverwenden. */
@@ -64,7 +65,8 @@ export const planSchema = z.object({
   playerIds: z.array(z.string().uuid()).max(60).default([]),
   visibleToPlayers: z.boolean().default(false),
   items: z.array(planItemSchema).max(PLAN_ITEMS_MAX).default([]),
-}).strict().refine((p) => !(p.isTemplate && p.eventId), { message: "Eine Vorlage hängt an keinem Termin", path: ["eventId"] });
+}).strict().refine((p) => !(p.isTemplate && p.eventId), { message: "Eine Vorlage hängt an keinem Termin", path: ["eventId"] })
+  .refine((p) => p.teamId !== null || (p.isTemplate && p.playerIds.length === 0), { message: "Ohne Team nur als Vorlage für den ganzen Verein", path: ["teamId"] });
 
 export const ATTENDANCE_STATUSES = ["present", "excused", "unexcused"] as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];

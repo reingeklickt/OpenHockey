@@ -4,7 +4,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: blob:", // blob: für Übungsbilder (M13, mit Vereins-Header geladen)
   "connect-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",

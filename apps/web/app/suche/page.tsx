@@ -11,6 +11,8 @@ interface Results {
   players: { id: string; name: string; teamName: string | null }[];
   people: { userId: string; name: string; detail: string; href: string }[];
   announcements: { id: string; title: string; createdAt: string }[];
+  /** M13: Übungen aus dem Katalog (nur für den Trainerstab, wenn das Modul an ist). */
+  exercises?: { id: string; title: string; tags: string[] }[];
 }
 
 /**
@@ -41,13 +43,13 @@ export default function Suche() {
     return () => clearTimeout(t);
   }, [q]);
 
-  const empty = res && !res.teams.length && !res.events.length && !res.players.length && !res.people.length && !res.announcements.length;
+  const empty = res && !res.teams.length && !res.events.length && !res.players.length && !res.people.length && !res.announcements.length && !res.exercises?.length;
 
   return (
     <Shell title="Suche">
       <form role="search" onSubmit={(e) => e.preventDefault()}>
         <Field label="Suchbegriff" type="search" value={q} onChange={(e) => setQ(e.target.value)} autoFocus maxLength={80}
-          hint="Teams, Termine, Spieler, Personen und Mitteilungen. Mindestens 2 Zeichen." />
+          hint="Teams, Termine, Spieler, Personen, Mitteilungen und Übungen. Mindestens 2 Zeichen." />
       </form>
       {error && <Notice tone="error">{error}</Notice>}
       <div aria-live="polite">
@@ -62,6 +64,7 @@ export default function Suche() {
           ))}</GroupedList>}
           {res.players.length > 0 && <GroupedList title="Spieler">{res.players.map((p) => <Row key={p.id} href={`/spieler/${p.id}`} sub={p.teamName ?? "kein laufendes Team"}>{p.name}</Row>)}</GroupedList>}
           {res.people.length > 0 && <GroupedList title="Personen">{res.people.map((p) => <Row key={p.userId} href={p.href} sub={p.detail}>{p.name}</Row>)}</GroupedList>}
+          {!!res.exercises?.length && <GroupedList title="Übungen">{res.exercises.map((x) => <Row key={x.id} href={`/training/uebung/${x.id}`} sub={x.tags.join(", ") || undefined}>{x.title}</Row>)}</GroupedList>}
           {res.announcements.length > 0 && <GroupedList title="Mitteilungen">{res.announcements.map((a) => <Row key={a.id} href={`/mitteilungen/${a.id}`} sub={fmt(a.createdAt, tz)}>{a.title}</Row>)}</GroupedList>}
         </>
       )}

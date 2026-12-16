@@ -177,3 +177,16 @@ body:has(> main) .site-footer { max-width: 480px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* M13: Druckansicht (Trainingsplan, Bericht). Immer hell, ohne Fußzeile und Bedienelemente; data-no-print blendet Knöpfe aus. */
+@media print {
+  :root {
+    color-scheme: light;
+    --c-bg: #fff; --c-group: #fff; --c-fill: var(--fill); --c-text: #000; --c-muted: var(--text-muted);
+    --c-separator: var(--separator); --c-link: #000; --c-soft: var(--fill); --c-soft-text: #000;
+    --c-success: var(--success); --c-success-bg: var(--success-bg); --c-error: var(--error); --c-error-bg: var(--error-bg);
+    --c-warning: var(--warning); --c-warning-bg: var(--warning-bg); --c-info: var(--info); --c-info-bg: var(--info-bg);
+  }
+  .site-footer, [data-no-print] { display: none !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+}

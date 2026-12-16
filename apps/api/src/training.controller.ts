@@ -19,7 +19,7 @@ import { DB } from "./tokens";
 
 const LIST_LIMIT = 200;
 const archiveSchema = z.object({ archived: z.boolean() }).strict();
-const copySchema = z.object({ eventId: z.string().uuid().nullable().default(null), title: z.string().trim().min(1).max(120).regex(/^[^\r\n]*$/).optional() }).strict();
+const copySchema = z.object({ eventId: z.string().uuid().nullable().default(null), teamId: z.string().uuid().nullable().optional(), title: z.string().trim().min(1).max(120).regex(/^[^\r\n]*$/).optional() }).strict();
 
 /** Darf die Person den Katalog nutzen? Wer in irgendeinem Team Training plant (Trainerstab, Admin, Gruppenrecht). */
 export function mayUseCatalog(a: ActorContext): boolean {
@@ -205,10 +205,23 @@ export class TrainingController {
     return can(a, "training:plan", { type: "team", clubId: a.clubId, teamId }, new Date());
   }
 
+  /**
+   * Ändern und löschen: Plan eines Teams, wer dort plant (Team immer aus der Datenbank); Vereinsvorlage ohne Team nur,
+   * wer sie angelegt hat, oder ein Admin.
+   */
+  private mayEditPlan(a: ActorContext, plan: typeof s.trainingPlans.$inferSelect) {
+    return plan.teamId ? this.mayPlan(a, plan.teamId) : plan.createdBy === a.userId || isAdmin(a);
+  }
+
+  /** Lesen und kopieren durch den Trainerstab: Plan eines Teams mit `training:plan` dort, Vereinsvorlage mit `training:plan` irgendwo. */
+  private mayUsePlan(a: ActorContext, plan: typeof s.trainingPlans.$inferSelect) {
+    return plan.teamId ? this.mayPlan(a, plan.teamId) : mayUseCatalog(a);
+  }
+
   /** Spieler und Eltern: Plan am Termin, für Spieler sichtbar, und (bei Teilgruppe) für ein eigenes Kind bzw. einen selbst. */
   private async mayReadPlan(a: ActorContext, plan: typeof s.trainingPlans.$inferSelect): Promise<boolean> {
     if (plan.clubId !== a.clubId) return false;
-    if (this.mayPlan(a, plan.teamId)) return true;
+    if (this.mayUsePlan(a, plan)) return true;
     if (!plan.visibleToPlayers || !plan.eventId) return false;
     try {
       await loadEventFor(this.db, plan.eventId, a);
@@ -234,20 +247,21 @@ export class TrainingController {
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
       .from(s.trainingPlanPlayers).innerJoin(s.players, eq(s.players.id, s.trainingPlanPlayers.playerId))
       .where(eq(s.trainingPlanPlayers.planId, plan.id)).orderBy(asc(s.players.lastName), asc(s.players.firstName));
-    const [team] = await this.db.select({ name: s.teams.name }).from(s.teams).where(eq(s.teams.id, plan.teamId));
+    const [team] = plan.teamId ? await this.db.select({ name: s.teams.name }).from(s.teams).where(eq(s.teams.id, plan.teamId)) : [];
     const [event] = plan.eventId ? await this.db.select({ id: s.events.id, type: s.events.type, startsAt: s.events.startsAt, endsAt: s.events.endsAt, location: s.events.location, status: s.events.status })
       .from(s.events).where(eq(s.events.id, plan.eventId)) : [];
-    const canEdit = this.mayPlan(a, plan.teamId);
+    const canEdit = this.mayEditPlan(a, plan);
+    // Trainerstab sieht die Teilgruppe; Spieler und Eltern nicht, für wen außer ihnen ein Plan gilt.
+    const staff = this.mayUsePlan(a, plan);
     return {
-      id: plan.id, teamId: plan.teamId, teamName: team?.name ?? "", title: plan.title, note: plan.note, isTemplate: plan.isTemplate,
+      id: plan.id, teamId: plan.teamId, teamName: team?.name ?? null, title: plan.title, canCopy: staff, note: plan.note, isTemplate: plan.isTemplate,
       visibleToPlayers: plan.visibleToPlayers, event: event ?? null, canEdit,
       totalMinutes: items.reduce((n, r) => n + (r.item.durationMin ?? 0), 0),
       items: items.map((r) => ({
         id: r.item.id, exerciseId: r.item.exerciseId, title: r.item.titleSnapshot, durationMin: r.item.durationMin, note: r.item.note,
         description: r.description ?? "", hasImage: !!r.item.exerciseId && r.hasImage,
       })),
-      // Spieler und Eltern sehen nicht, für wen außer ihnen ein Plan gilt; der Trainerstab sieht die Teilgruppe.
-      players: canEdit ? players.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}` })) : [],
+      players: staff ? players.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}` })) : [],
       forWholeTeam: players.length === 0,
     };
   }
@@ -263,12 +277,12 @@ export class TrainingController {
       minutes: sql<number>`coalesce((select sum(duration_min) from training_plan_items i where i.plan_id = ${s.trainingPlans.id}), 0)::int`,
       players: sql<number>`(select count(*) from training_plan_players pp where pp.plan_id = ${s.trainingPlans.id})::int` })
       .from(s.trainingPlans).leftJoin(s.events, eq(s.events.id, s.trainingPlans.eventId))
-      .where(eq(s.trainingPlans.teamId, teamId))
+      .where(or(eq(s.trainingPlans.teamId, teamId), and(isNull(s.trainingPlans.teamId), eq(s.trainingPlans.clubId, a.clubId))))
       .orderBy(desc(s.trainingPlans.isTemplate), desc(s.events.startsAt), desc(s.trainingPlans.updatedAt)).limit(LIST_LIMIT);
     const roster = await teamPlayersAt(this.db, teamId, new Date());
     return {
       plans: plans.map((r) => ({
-        id: r.plan.id, title: r.plan.title, isTemplate: r.plan.isTemplate, eventId: r.plan.eventId, startsAt: r.startsAt, eventType: r.eventType,
+        id: r.plan.id, title: r.plan.title, isTemplate: r.plan.isTemplate, clubTemplate: r.plan.teamId === null, eventId: r.plan.eventId, startsAt: r.startsAt, eventType: r.eventType,
         eventStatus: r.eventStatus, totalMinutes: r.minutes, playerCount: r.players, visibleToPlayers: r.plan.visibleToPlayers,
       })),
       players: roster.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}`, position: p.position }))
@@ -295,20 +309,32 @@ export class TrainingController {
 
   /** Prüft Team, Termin, Spieler und Übungen; liefert die Planpunkte mit Titel-Kopie. */
   private async checkPlan(a: ActorContext, d: z.output<typeof planSchema>) {
-    const [team] = await this.db.select({ id: s.teams.id }).from(s.teams).where(and(eq(s.teams.id, d.teamId), eq(s.teams.clubId, a.clubId)));
+    if (d.teamId === null) {
+      // Vereinsvorlage: ohne Termin und Spielerliste (Schema), anlegen darf, wer irgendwo Training plant.
+      if (!mayUseCatalog(a)) throw new ForbiddenException("Vorlagen für den Verein legt an, wer Training plant.");
+      return this.checkItems(a, d.items);
+    }
+    const teamId = d.teamId;
+    const [team] = await this.db.select({ id: s.teams.id }).from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, a.clubId)));
     if (!team) throw invalidInput("Team unbekannt");
-    if (!this.mayPlan(a, d.teamId)) throw new ForbiddenException("Für dieses Team darfst du kein Training planen.");
+    if (!this.mayPlan(a, teamId)) throw new ForbiddenException("Für dieses Team darfst du kein Training planen.");
     let at = new Date();
     if (d.eventId) {
       const [ev] = await this.db.select({ teamId: s.events.teamId, startsAt: s.events.startsAt }).from(s.events).where(eq(s.events.id, d.eventId));
       if (!ev) throw invalidInput("Termin unbekannt");
-      if (ev.teamId !== d.teamId) throw new ConflictException("Der Termin gehört zu einem anderen Team.");
+      if (ev.teamId !== teamId) throw new ConflictException("Der Termin gehört zu einem anderen Team.");
       at = ev.startsAt;
     }
     if (d.playerIds.length) {
-      const roster = new Set((await teamPlayersAt(this.db, d.teamId, at)).map((p) => p.id));
+      const roster = new Set((await teamPlayersAt(this.db, teamId, at)).map((p) => p.id));
       if (d.playerIds.some((p) => !roster.has(p))) throw invalidInput("Spieler gehört nicht zum Team");
     }
+    return this.checkItems(a, d.items);
+  }
+
+  /** Übungen der Planpunkte müssen im Katalog der Person sichtbar sein; liefert die Punkte mit Titel-Kopie. */
+  private async checkItems(a: ActorContext, items: z.output<typeof planSchema>["items"]) {
+    const d = { items };
     const exIds = [...new Set(d.items.flatMap((i) => (i.exerciseId ? [i.exerciseId] : [])))];
     const exercises = exIds.length
       ? await this.db.select({ id: s.exercises.id, title: s.exercises.title, durationMin: s.exercises.durationMin }).from(s.exercises).where(and(inArray(s.exercises.id, exIds), exerciseScope(a)))
@@ -321,7 +347,7 @@ export class TrainingController {
     });
   }
 
-  private async writePlanChildren(tx: Tx, planId: string, items: Awaited<ReturnType<TrainingController["checkPlan"]>>, playerIds: string[]) {
+  private async writePlanChildren(tx: Tx, planId: string, items: Awaited<ReturnType<TrainingController["checkItems"]>>, playerIds: string[]) {
     await tx.delete(s.trainingPlanItems).where(eq(s.trainingPlanItems.planId, planId));
     await tx.delete(s.trainingPlanPlayers).where(eq(s.trainingPlanPlayers.planId, planId));
     if (items.length) await tx.insert(s.trainingPlanItems).values(items.map((i) => ({ ...i, planId })));
@@ -348,7 +374,7 @@ export class TrainingController {
   async updatePlan(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const plan = await this.loadPlan(a, id);
-    if (!this.mayPlan(a, plan.teamId)) throw new ForbiddenException();
+    if (!this.mayEditPlan(a, plan)) throw new ForbiddenException();
     const d = parse(planSchema, body);
     if (d.teamId !== plan.teamId) throw invalidInput("Das Team eines Plans lässt sich nicht ändern");
     const items = await this.checkPlan(a, d);
@@ -364,7 +390,7 @@ export class TrainingController {
   async deletePlan(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const plan = await this.loadPlan(a, id);
-    if (!this.mayPlan(a, plan.teamId)) throw new ForbiddenException();
+    if (!this.mayEditPlan(a, plan)) throw new ForbiddenException();
     await writeWithAudit(this.db, a, "training:plan", { planId: id, plan: "delete" }, (tx) => tx.delete(s.trainingPlans).where(eq(s.trainingPlans.id, id)));
     return { ok: true };
   }
@@ -374,11 +400,19 @@ export class TrainingController {
   async copyPlan(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const plan = await this.loadPlan(a, id);
-    if (!this.mayPlan(a, plan.teamId)) throw new ForbiddenException();
-    const { eventId, title } = parse(copySchema, body ?? {});
+    if (!this.mayUsePlan(a, plan)) throw new ForbiddenException();
+    const { eventId, teamId: wantedTeam, title } = parse(copySchema, body ?? {});
+    // Ziel: das Team des Termins (Vorlage wird an einen Termin gehängt), sonst das gewünschte Team oder das bisherige.
+    let teamId = wantedTeam === undefined ? plan.teamId : wantedTeam;
+    if (eventId) {
+      const [ev] = await this.db.select({ teamId: s.events.teamId }).from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+        .where(and(eq(s.events.id, eventId), eq(s.teams.clubId, a.clubId)));
+      if (!ev) throw invalidInput("Termin unbekannt");
+      teamId = ev.teamId;
+    }
     const items = await this.db.select().from(s.trainingPlanItems).where(eq(s.trainingPlanItems.planId, id)).orderBy(asc(s.trainingPlanItems.sort));
     const d = parse(planSchema, {
-      teamId: plan.teamId, title: title ?? plan.title, note: plan.note, isTemplate: !eventId, eventId, visibleToPlayers: plan.visibleToPlayers,
+      teamId, title: title ?? plan.title, note: plan.note, isTemplate: !eventId, eventId, visibleToPlayers: plan.visibleToPlayers,
       items: items.map((i) => ({ exerciseId: i.exerciseId, title: i.titleSnapshot, durationMin: i.durationMin, note: i.note })),
     });
     // Archivierte oder inzwischen private Übungen bleiben als freier Punkt mit dem alten Titel erhalten.

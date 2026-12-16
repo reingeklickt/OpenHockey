@@ -259,7 +259,7 @@ describe("M13 Teil D: Bericht und Datenschutz", () => {
     const r = (await coach.get(`/teams/${ids.u11}/training-report?from=2026-10-01&to=2026-10-31`).expect(200)).body;
     expect(r.summary).toMatchObject({ trainings: 2, recorded: 2, plannedMinutes: 60, cancelled: 1 });
     expect(r.events).toHaveLength(4);
-    expect(r.players.find((p: any) => p.playerId === anna)).toMatchObject({ present: 1, excused: 1, unexcused: 0, rate: 50 });
+    expect(r.players.find((p: any) => p.playerId === anna)).toMatchObject({ present: 1, excused: 1, unexcused: 0, notRecorded: 1, rate: 50 }); // Spiel ohne Anwesenheit = nicht erfasst
     await coach.get(`/teams/${ids.u11}/training-report?from=2026-01-01&to=2027-12-31`).expect(400);
     await coach.get(`/teams/${ids.u13}/training-report?from=2026-10-01&to=2026-10-31`).expect(403);
     await (await login("eltern@dummy.test")).get(`/teams/${ids.u11}/training-report?from=2026-10-01&to=2026-10-31`).expect(403);
@@ -309,5 +309,74 @@ describe("M13 Teil D: Bericht und Datenschutz", () => {
     await adminA.get(`/teams/${ids.u11}/training-report?from=2026-10-01&to=2026-10-31`).expect(404);
     expect((await adminA.get("/search?q=kreisel").expect(200)).body.exercises).toEqual([]);
     await db.update(s.clubModules).set({ enabled: true }).where(and(eq(s.clubModules.clubId, ids.clubId), eq(s.clubModules.moduleId, "training")));
+  });
+});
+
+describe("M13 nach /review und /security-review", () => {
+  it("Gruppe mit nur rsvp:view_names sieht keine Anwesenheit und keinen Bericht (eigenes Recht attendance:view)", async () => {
+    const e2 = await userId("eltern2@dummy.test");
+    const [g] = await db.insert(s.groups).values({ clubId: ids.clubId, teamId: ids.u11, name: "Elternrat U11" }).returning();
+    await db.insert(s.groupMembers).values({ groupId: g!.id, userId: e2 });
+    await db.insert(s.groupGrants).values({ groupId: g!.id, functionId: null, action: "rsvp:view_names" });
+    const ev = await event(ids.u11, new Date(Date.now() - 2 * 3600_000));
+    const rat = await login("eltern2@dummy.test");
+    await rat.get(`/events/${ev}/attendance`).expect(403);
+    await rat.get(`/teams/${ids.u11}/training-report?from=2026-10-01&to=2026-10-31`).expect(403);
+    // Ausdrücklich vergeben: dann ja
+    await db.insert(s.groupGrants).values({ groupId: g!.id, functionId: null, action: "attendance:view" });
+    await rat.get(`/events/${ev}/attendance`).expect(200);
+    await db.delete(s.groups).where(eq(s.groups.id, g!.id));
+  });
+
+  it("Anwesenheit nach Ablauf der 24 Monate nicht mehr änderbar (409)", async () => {
+    const coach = await login("trainer@dummy.test");
+    const old = await event(ids.u11, new Date(Date.now() - (ATTENDANCE_RETENTION_DAYS + 1) * DAY));
+    const a = (await coach.get(`/events/${old}/attendance`).expect(200)).body;
+    expect(a.canRecord).toBe(false);
+    await send(coach, "put", `/events/${old}/attendance`, { entries: [] }).expect(409);
+  });
+
+  it("Bild: SVG und GIF 400, falscher Content-Type 400, Bild über der Pixelgrenze 400", async () => {
+    const coach = await login("trainer@dummy.test");
+    const id = (await send(coach, "post", "/exercises", ex({ title: "Formate" })).expect(201)).body.id;
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>');
+    await coach.put(`/exercises/${id}/image`).set("Origin", ORIGIN).set("Content-Type", "image/svg+xml").send(svg).expect(400);
+    const gif = await sharp({ create: { width: 4, height: 4, channels: 3, background: "red" } }).gif().toBuffer();
+    await coach.put(`/exercises/${id}/image`).set("Origin", ORIGIN).set("Content-Type", "image/gif").send(gif).expect(400);
+    await send(coach, "put", `/exercises/${id}/image`, { not: "an image" }).expect(400);
+    const huge = await sharp({ create: { width: 8000, height: 6000, channels: 3, background: "white" } }).png({ compressionLevel: 9 }).toBuffer();
+    await coach.put(`/exercises/${id}/image`).set("Origin", ORIGIN).set("Content-Type", "image/png").send(huge).expect(400);
+    expect((await coach.get(`/exercises/${id}`).expect(200)).body.hasImage).toBe(false);
+  });
+
+  it("Private Übung eines anderen Trainers erscheint nicht in der Suche", async () => {
+    const coach = await login("trainer@dummy.test");
+    await send(coach, "post", "/exercises", ex({ title: "Zebrastreifen-Drill", visibility: "private" })).expect(201);
+    expect((await coach.get("/search?q=zebrastreifen").expect(200)).body.exercises).toHaveLength(1);
+    expect((await (await login("manager@dummy.test")).get("/search?q=zebrastreifen").expect(200)).body.exercises).toEqual([]);
+  });
+
+  it("Vereinsvorlage ohne Team: alle Planenden lesen und kopieren, ändern nur Ersteller oder Admin; Kopie landet im Team des Termins", async () => {
+    const [u] = await db.insert(s.users).values({ name: "Tim Trainer U13", email: "trainer13@dummy.test", emailVerified: true }).returning();
+    await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: await hashPassword("dummy-passwort") });
+    await db.insert(s.staffAssignments).values({ userId: u!.id, teamId: ids.u13, role: "head_coach" });
+    const coach = await login("trainer@dummy.test");
+    const coach13 = await login("trainer13@dummy.test");
+    const tpl = (await send(coach, "post", "/training-plans", { teamId: null, title: "Vereinsstandard", isTemplate: true, items: [{ title: "Aufwärmen", durationMin: 15 }] }).expect(201)).body.id;
+    await send(coach, "post", "/training-plans", { teamId: null, title: "Ohne Vorlage" }).expect(400);
+    await send(coach, "post", "/training-plans", { teamId: null, title: "Mit Spielern", isTemplate: true, playerIds: [await playerId("Ben")] }).expect(400);
+    expect((await coach13.get(`/teams/${ids.u13}/training-plans`).expect(200)).body.plans.find((p: any) => p.id === tpl)).toMatchObject({ clubTemplate: true });
+    const seen = (await coach13.get(`/training-plans/${tpl}`).expect(200)).body;
+    expect(seen).toMatchObject({ teamId: null, canEdit: false, canCopy: true });
+    await send(coach13, "put", `/training-plans/${tpl}`, { teamId: null, title: "Gekapert", isTemplate: true }).expect(403);
+    await send(coach13, "delete", `/training-plans/${tpl}`).expect(403);
+    const ev13 = await event(ids.u13, new Date(Date.now() + 4 * DAY));
+    const copy = (await send(coach13, "post", `/training-plans/${tpl}/copy`, { eventId: ev13 }).expect(201)).body.id;
+    expect((await coach13.get(`/training-plans/${copy}`).expect(200)).body).toMatchObject({ teamId: ids.u13, isTemplate: false, totalMinutes: 15 });
+    expect((await coach13.get(`/training-plans/${tpl}`).expect(200)).body.event).toBeNull();
+    // Trainer U11 darf nicht in einen U13-Termin kopieren; Eltern sehen Vereinsvorlagen nie
+    await send(coach, "post", `/training-plans/${tpl}/copy`, { eventId: ev13 }).expect(403);
+    await (await login("eltern@dummy.test")).get(`/training-plans/${tpl}`).expect(404);
+    await send(await login("admin@dummy.test"), "put", `/training-plans/${tpl}`, { teamId: null, title: "Vereinsstandard neu", isTemplate: true }).expect(200);
   });
 });

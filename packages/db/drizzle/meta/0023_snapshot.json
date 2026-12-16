@@ -1,5 +1,5 @@
 {
-  "id": "15339254-d741-43f6-a960-6e1ca8478032",
+  "id": "d43be6ed-8d45-48a0-85be-f6bcf38c3319",
   "prevId": "4356a3c6-4244-43a7-a74b-f8b686e175f3",
   "version": "7",
   "dialect": "postgresql",
@@ -4950,7 +4950,7 @@
           "name": "team_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "event_id": {
           "name": "event_id",
@@ -5045,6 +5045,19 @@
         }
       },
       "foreignKeys": {
+        "training_plans_club_id_clubs_id_fk": {
+          "name": "training_plans_club_id_clubs_id_fk",
+          "tableFrom": "training_plans",
+          "tableTo": "clubs",
+          "columnsFrom": [
+            "club_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "training_plans_event_id_events_id_fk": {
           "name": "training_plans_event_id_events_id_fk",
           "tableFrom": "training_plans",

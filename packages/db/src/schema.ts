@@ -808,8 +808,9 @@ export const trainingPlans = pgTable(
   "training_plans",
   {
     id: id(),
-    clubId: uuid("club_id").notNull(),
-    teamId: uuid("team_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    /** Leer = Vereinsvorlage (für alle Teams, nur als Vorlage, nie an einem Termin). */
+    teamId: uuid("team_id"),
     eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     note: text("note").notNull().default(""),

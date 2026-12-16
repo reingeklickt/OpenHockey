@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS "training_plan_players" (
 CREATE TABLE IF NOT EXISTS "training_plans" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"club_id" uuid NOT NULL,
-	"team_id" uuid NOT NULL,
+	"team_id" uuid,
 	"event_id" uuid,
 	"title" text NOT NULL,
 	"note" text DEFAULT '' NOT NULL,
@@ -124,6 +124,12 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
+ ALTER TABLE "training_plans" ADD CONSTRAINT "training_plans_club_id_clubs_id_fk" FOREIGN KEY ("club_id") REFERENCES "public"."clubs"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
  ALTER TABLE "training_plans" ADD CONSTRAINT "training_plans_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;
 EXCEPTION
  WHEN duplicate_object THEN null;
@@ -151,4 +157,5 @@ CREATE INDEX IF NOT EXISTS "training_plans_team_idx" ON "training_plans" USING b
 ALTER TABLE "exercises" ADD CONSTRAINT "exercises_visibility_ck" CHECK ("visibility" IN ('private', 'club'));--> statement-breakpoint
 ALTER TABLE "exercise_images" ADD CONSTRAINT "exercise_images_mime_ck" CHECK ("mime" = 'image/webp');--> statement-breakpoint
 ALTER TABLE "attendance" ADD CONSTRAINT "attendance_status_ck" CHECK ("status" IN ('present', 'excused', 'unexcused'));--> statement-breakpoint
-ALTER TABLE "training_plans" ADD CONSTRAINT "training_plans_template_ck" CHECK (NOT ("is_template" AND "event_id" IS NOT NULL));
+ALTER TABLE "training_plans" ADD CONSTRAINT "training_plans_template_ck" CHECK (NOT ("is_template" AND "event_id" IS NOT NULL));--> statement-breakpoint
+ALTER TABLE "training_plans" ADD CONSTRAINT "training_plans_club_template_ck" CHECK ("team_id" IS NOT NULL OR ("is_template" AND "event_id" IS NULL));

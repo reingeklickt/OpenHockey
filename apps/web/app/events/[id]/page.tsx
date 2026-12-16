@@ -8,10 +8,11 @@ import {
   Actions, Button, Field, Loading, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
 } from "../../../lib/ui";
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
+import { Attendance, TrainingPlans } from "./training";
 import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../lib/Venue";
 import s from "./event.module.css";
 
-interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task" }
+interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task" }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
@@ -198,6 +199,8 @@ export default function EventPage() {
         <WhoSees>{named ? "Die Liste mit Namen sehen nur Trainer und Verantwortliche des Teams. Eltern sehen nur ihr eigenes Kind." : "Namen anderer Kinder sehen nur Trainer und Verantwortliche."}</WhoSees>
       </Section>
 
+      <TrainingPlans eventId={ev.id} teamId={ev.teamId} cancelled={cancelled} />
+      <Attendance eventId={ev.id} />
       <Helpers eventId={ev.id} kids={kids} cancelled={cancelled} />
       <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={cancelled} />
       </>}

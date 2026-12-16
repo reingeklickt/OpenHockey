@@ -36,6 +36,9 @@ export interface Profile {
 /** Teams, deren Kader jemand sehen darf (Trainerstab, Admin, Kader); archivierte Teams bleiben draußen. */
 export const kaderTeams = (me: Me | null) => me?.teams.filter((t) => t.canViewNames && !t.archived) ?? [];
 
+/** M13: Teams, für die es unter „Training“ etwas gibt: Training planen oder Anwesenheit/Bericht sehen. */
+export const trainingTeams = (me: Me | null) => me?.teams.filter((t) => !t.archived && (t.canPlanTraining || t.canViewAttendance)) ?? [];
+
 /** „8 von 10 (80 %)“; ohne vergangene Termine „noch keine Termine“. */
 export function participationText(p: { yes: number; total: number } | null) {
   if (!p) return "";

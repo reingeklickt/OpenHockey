@@ -12,6 +12,7 @@ import { clubTimezone, loadEventFor } from "./event-access";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
+import { ATTENDANCE_RETENTION_DAYS } from "./retention";
 
 /**
  * M13 Teil C und D: Anwesenheit je Termin (getrennt von der Zusage) und Bericht je Team.
@@ -25,7 +26,7 @@ export class AttendanceController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   private mayView(a: ActorContext, teamId: string) {
-    return can(a, "rsvp:view_names", { type: "team", clubId: a.clubId, teamId }, new Date());
+    return can(a, "attendance:view", { type: "team", clubId: a.clubId, teamId }, new Date());
   }
 
   private mayRecord(a: ActorContext, teamId: string) {
@@ -72,7 +73,8 @@ export class AttendanceController {
     const recordedAt = saved.reduce<Date | null>((m, r) => (!m || r.row.recordedAt > m ? r.row.recordedAt : m), null);
     return {
       started: event.startsAt <= now, cancelled: event.status === "cancelled",
-      canRecord: this.mayRecord(a, team.id) && event.startsAt <= now && event.status !== "cancelled",
+      canRecord: this.mayRecord(a, team.id) && event.startsAt <= now && event.status !== "cancelled"
+        && event.startsAt.getTime() >= now.getTime() - ATTENDANCE_RETENTION_DAYS * 86_400_000,
       recorded: saved.length > 0, recordedAt,
       counts: { present: event.attendancePresent, total: event.attendanceTotal },
       players,
@@ -107,6 +109,8 @@ export class AttendanceController {
     const now = new Date();
     if (event.status === "cancelled") throw new ConflictException("Für abgesagte Termine gibt es keine Anwesenheit.");
     if (event.startsAt > now) throw new ConflictException("Anwesenheit erst ab Beginn des Termins.");
+    // D3: nach der Löschfrist sind die Namen weg; ein neues Speichern würde die Zahlen am Termin überschreiben.
+    if (event.startsAt.getTime() < now.getTime() - ATTENDANCE_RETENTION_DAYS * 86_400_000) throw new ConflictException("Diese Anwesenheit ist älter als 24 Monate und lässt sich nicht mehr ändern.");
     const { entries } = parse(attendanceSchema, body);
     const roster = new Set((await teamPlayersAt(this.db, team.id, event.startsAt)).map((p) => p.id));
     const sent = new Set(entries.map((e) => e.playerId));
@@ -168,6 +172,17 @@ export class AttendanceController {
       .where(inArray(s.attendance.eventId, ids))
       .groupBy(s.attendance.playerId, s.players.firstName, s.players.lastName, s.players.anonymizedAt)
       .orderBy(asc(s.players.lastName), asc(s.players.firstName)) : [];
+    // „Nicht erfasst“ je Spieler: vergangener Termin, Spieler zum Beginn im Kader, aber ohne gespeicherte Anwesenheit.
+    const pastIds = counted.filter((e) => e.startsAt <= new Date()).map((e) => e.id);
+    const missing = pastIds.length ? (await this.db.execute<{ player_id: string; first_name: string; last_name: string; n: number }>(sql`
+      select tm.player_id, p.first_name, p.last_name, count(*)::int as n
+      from events e
+      join team_memberships tm on tm.team_id = e.team_id and tm.valid_from <= e.starts_at and (tm.valid_to is null or tm.valid_to > e.starts_at)
+      join players p on p.id = tm.player_id and p.anonymized_at is null
+      where e.id in (${sql.join(pastIds.map((x) => sql`${x}`), sql`, `)})
+        and not exists (select 1 from attendance a where a.event_id = e.id and a.player_id = tm.player_id)
+      group by tm.player_id, p.first_name, p.last_name`)).rows : [];
+    const missingBy = new Map(missing.map((m) => [m.player_id, m]));
     const trainings = counted.filter((e) => e.type === "training");
     return {
       team: { id: team.id, name: team.name }, from: q.from, to: q.to, timezone: tz,
@@ -179,13 +194,18 @@ export class AttendanceController {
         cancelled: events.length - counted.length,
       },
       events: events.map((e) => ({ ...e, cancelled: e.status === "cancelled" })),
-      players: perPlayer.filter((p) => !p.anonymized).map((p) => {
-        const answered = p.present + p.excused + p.unexcused;
-        return {
-          playerId: p.playerId, name: `${p.firstName} ${p.lastName}`, present: p.present, excused: p.excused, unexcused: p.unexcused,
-          asGuest: p.asGuest, rate: answered ? Math.round((p.present / answered) * 100) : null,
-        };
-      }),
+      players: [
+        ...perPlayer.filter((p) => !p.anonymized).map((p) => {
+          const answered = p.present + p.excused + p.unexcused;
+          return {
+            playerId: p.playerId, name: `${p.firstName} ${p.lastName}`, present: p.present, excused: p.excused, unexcused: p.unexcused,
+            notRecorded: missingBy.get(p.playerId)?.n ?? 0, asGuest: p.asGuest, rate: answered ? Math.round((p.present / answered) * 100) : null,
+          };
+        }),
+        ...missing.filter((m) => !perPlayer.some((p) => p.playerId === m.player_id)).map((m) => ({
+          playerId: m.player_id, name: `${m.first_name} ${m.last_name}`, present: 0, excused: 0, unexcused: 0, notRecorded: m.n, asGuest: 0, rate: null,
+        })),
+      ].sort((x, y) => x.name.split(" ").reverse().join(" ").localeCompare(y.name.split(" ").reverse().join(" "), "de")),
     };
   }
 }
