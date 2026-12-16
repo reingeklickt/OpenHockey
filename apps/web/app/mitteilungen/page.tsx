@@ -7,11 +7,11 @@ import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, 
 import m from "./mitteilungen.module.css";
 
 interface Item { id: string; title: string; createdAt: string; authorName: string | null; mine: boolean; read: boolean; targetLabel: string; hasPoll: boolean; pollOpen: boolean }
-interface Targets { club: boolean; teams: { id: string; name: string }[]; groups: { id: string; name: string }[] }
-type Target = { teamId: string } | { groupId: string } | { club: true };
+interface Targets { club: boolean; teams: { id: string; name: string }[]; groups: { id: string; name: string }[]; subgroups?: { id: string; teamId: string; name: string }[] }
+type Target = { teamId: string } | { groupId: string } | { subgroupId: string } | { club: true };
 
-const keyOf = (t: Target) => ("teamId" in t ? `t:${t.teamId}` : "groupId" in t ? `g:${t.groupId}` : "club");
-const targetOf = (k: string): Target => (k === "club" ? { club: true } : k.startsWith("t:") ? { teamId: k.slice(2) } : { groupId: k.slice(2) });
+const keyOf = (t: Target) => ("teamId" in t ? `t:${t.teamId}` : "groupId" in t ? `g:${t.groupId}` : "subgroupId" in t ? `s:${t.subgroupId}` : "club");
+const targetOf = (k: string): Target => (k === "club" ? { club: true } : k.startsWith("t:") ? { teamId: k.slice(2) } : k.startsWith("s:") ? { subgroupId: k.slice(2) } : { groupId: k.slice(2) });
 
 /**
  * M12 Teil A/B: Mitteilungen an Teams, Gruppen oder den ganzen Verein, optional mit Abstimmung.
@@ -131,6 +131,8 @@ function Compose({ targets, tz, onDone }: { targets: Targets; tz: string; onDone
     ...(targets.club ? [{ key: keyOf({ club: true }), label: "Ganzer Verein" }] : []),
     ...targets.teams.map((t) => ({ key: keyOf({ teamId: t.id }), label: t.name })),
     ...targets.groups.map((g) => ({ key: keyOf({ groupId: g.id }), label: `Gruppe ${g.name}` })),
+    // M14: Teilgruppen der Teams, an die man senden darf (z. B. „U11: Torhüter“).
+    ...(targets.subgroups ?? []).map((g) => ({ key: keyOf({ subgroupId: g.id }), label: `Teilgruppe ${g.name}` })),
   ];
 
   return (

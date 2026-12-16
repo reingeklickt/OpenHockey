@@ -323,7 +323,8 @@ export class EventsController {
       const added = wanted.filter((p) => !before.has(p));
       const removed = [...before].filter((p) => !wanted.includes(p));
       if (removed.length) await tx.delete(s.eventNominations).where(and(eq(s.eventNominations.eventId, id), inArray(s.eventNominations.playerId, removed)));
-      if (added.length) await tx.insert(s.eventNominations).values(added.map((playerId) => ({ eventId: id, playerId, nominatedBy: a.userId })));
+      // Gleichzeitiges Speichern: doppelte Nominierung still übergehen statt 500.
+      if (added.length) await tx.insert(s.eventNominations).values(added.map((playerId) => ({ eventId: id, playerId, nominatedBy: a.userId }))).onConflictDoNothing();
       // Wer jetzt nicht mehr eingeladen ist: Zusage und Mitfahrt zu diesem Termin fallen weg.
       const ev = { id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt };
       const gone: string[] = [];

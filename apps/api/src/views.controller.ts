@@ -20,8 +20,6 @@ const CALENDAR_MAX_DAYS = 45;
 const OVERVIEW_DAYS = 14;
 
 type Ms = { playerId: string; teamId: string; validFrom: Date; validTo: Date | null };
-const memberAt = (ms: Ms[], playerId: string, teamId: string, at: Date) =>
-  ms.some((m) => m.playerId === playerId && m.teamId === teamId && m.validFrom <= at && (m.validTo === null || m.validTo > at));
 
 /**
  * M9 Teil D: drei reine Lese-Endpunkte für Start, Kalender, Kader und Spielerprofil.
@@ -189,7 +187,9 @@ export class ViewsController {
       const rows = await this.db.select({ event: s.events, teamName: s.teams.name }).from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
         .where(and(inArray(s.events.teamId, allTeams), dir === "next" ? gte(s.events.endsAt, now) : lt(s.events.endsAt, now)))
         .orderBy(dir === "next" ? asc(s.events.startsAt) : desc(s.events.startsAt)).limit(40);
-      return rows.filter((r) => memberAt(ms, id, r.event.teamId, r.event.startsAt)).slice(0, 5);
+      // M14: nur Termine, zu denen der Spieler eingeladen ist (Teilgruppe, Nominierung), wie „Meine Termine“.
+      const inv = await invitedPairs(this.db, rows.map((r) => r.event.id), [id]);
+      return rows.filter((r) => inv.has(`${r.event.id}:${id}`)).slice(0, 5);
     };
     const [next, last] = await Promise.all([evs("next"), evs("last")]);
     const evIds = [...next, ...last].map((r) => r.event.id);
@@ -205,7 +205,8 @@ export class ViewsController {
     if (allTeams.length) {
       const past = await this.db.select({ id: s.events.id, teamId: s.events.teamId, startsAt: s.events.startsAt }).from(s.events)
         .where(and(inArray(s.events.teamId, allTeams), ne(s.events.status, "cancelled"), lt(s.events.endsAt, now)));
-      const mine = past.filter((e) => memberAt(ms, id, e.teamId, e.startsAt));
+      const inv = await invitedPairs(this.db, past.map((e) => e.id), [id]);
+      const mine = past.filter((e) => inv.has(`${e.id}:${id}`));
       const yes = mine.length ? (await this.db.select({ eventId: s.rsvps.eventId }).from(s.rsvps)
         .where(and(eq(s.rsvps.playerId, id), eq(s.rsvps.status, "yes"), inArray(s.rsvps.eventId, mine.map((e) => e.id))))).length : 0;
       participation = { yes, total: mine.length };

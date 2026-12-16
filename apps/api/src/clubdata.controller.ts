@@ -328,7 +328,8 @@ export class ClubDataController {
       .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).orderBy(asc(s.players.lastName), asc(s.players.firstName));
     if (players.length === 0) return { players: [], consentRequired: false, formerReviewMonths: await formerReviewMonths(this.db, a.clubId) };
     const ids = players.map((p) => p.id);
-    const ms = await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo })
+    const ms = await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo,
+      kind: s.teamMemberships.kind, eventsScope: s.teamMemberships.eventsScope, position: s.teamMemberships.position })
       .from(s.teamMemberships).where(and(inArray(s.teamMemberships.playerId, ids), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
     const parents = await this.db.select({ playerId: s.parentPlayerLinks.playerId, n: count() }).from(s.parentPlayerLinks)
       .where(and(inArray(s.parentPlayerLinks.playerId, ids), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))))
@@ -371,7 +372,7 @@ export class ClubDataController {
         reviewDueOn: reviewDueOn(former.get(p.id), months),
         loan: loans.find((l) => l.playerId === p.id) ?? null,
         // aktuelle und künftige Mitgliedschaften (z. B. nach dem Saisonwechsel)
-        memberships: ms.filter((m) => m.playerId === p.id).map(({ teamId, validFrom, validTo }) => ({ teamId, validFrom, validTo, current: validFrom <= now })),
+        memberships: ms.filter((m) => m.playerId === p.id).map(({ teamId, validFrom, validTo, kind, eventsScope, position }) => ({ teamId, validFrom, validTo, current: validFrom <= now, kind, eventsScope, position })),
         parentCount: parents.find((x) => x.playerId === p.id)?.n ?? 0,
         consent: consentRequired ? consented.has(p.id) : null,
         erasureRequestedAt: erasure.find((x) => x.playerId === p.id)?.at ?? null,

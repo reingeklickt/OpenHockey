@@ -1,4 +1,5 @@
 "use client";
+import { useSubgroups } from "../../../../lib/Subgroups";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Copy, Pencil, Plus, Printer, Trash2 } from "lucide-react";
@@ -169,6 +170,8 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
   const teamId = initial ? initial.teamId : club ? null : fromTeam;
   const events = useTeamEvents(fromTeam ?? "");
   const [roster, setRoster] = useState<{ id: string; name: string; position: string | null }[] | null>(null);
+  // M14: Teilgruppen des Teams füllen die Spielerliste mit einem Tipp.
+  const { list: subgroups } = useSubgroups(club ? null : fromTeam);
   const [catalog, setCatalog] = useState<{ id: string; title: string; durationMin: number | null }[]>([]);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
@@ -237,6 +240,13 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
       {!club && <fieldset className={t.fieldset}>
         <legend className={t.legend}>Für wen</legend>
         <Toggle label="Nur für einzelne Spieler" hint="Zum Beispiel Torhüter oder eine Kleingruppe. Aus = ganzes Team." checked={subset} onChange={setSubset} />
+        {subset && roster && subgroups && subgroups.subgroups.some((g) => g.members?.length) && (
+          <Actions>
+            {subgroups.subgroups.filter((g) => g.members?.length).map((g) => (
+              <Button key={g.id} variant="plain" onPress={() => setPlayers(g.members!.map((m) => m.playerId).filter((id) => roster.some((r) => r.id === id)))}>Teilgruppe {g.name} übernehmen</Button>
+            ))}
+          </Actions>
+        )}
         {subset && (!roster ? <Loading lines={2} /> : roster.length === 0 ? <p className={t.hint}>Noch keine Spieler im Team.</p> : (
           <ul className={t.checkList}>
             {roster.map((p) => (

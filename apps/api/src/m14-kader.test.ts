@@ -105,6 +105,11 @@ describe("M14 Teil C: Teilgruppen", () => {
     expect((await myEvents(ben)).some((e) => e.id === goalieEvent.id)).toBe(false);
     await ben.get(`/events/${goalieEvent.id}`).expect(404);
     await send(ben, "put", `/events/${goalieEvent.id}/rsvp?player=${await playerId("Ben")}`, { status: "yes" }).expect(404);
+    // Spielerprofil zeigt nur Termine, zu denen das Kind eingeladen ist
+    const prof = (await ben.get(`/players/${await playerId("Ben")}/profile`).expect(200)).body;
+    expect(prof.next.some((e: any) => e.id === goalieEvent.id)).toBe(false);
+    const annaProf = (await petra.get(`/players/${await playerId("Anna")}/profile`).expect(200)).body;
+    expect(annaProf.next.some((e: any) => e.id === goalieEvent.id)).toBe(true);
     // Kalender und Suche ebenso
     const from = new Date().toISOString(), to = new Date(Date.now() + 10 * 86400_000).toISOString();
     expect((await ben.get(`/events?from=${from}&to=${to}`).expect(200)).body.events.some((e: any) => e.id === goalieEvent.id)).toBe(false);
