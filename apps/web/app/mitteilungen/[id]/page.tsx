@@ -98,7 +98,7 @@ function PollBox({ id, poll, tz, onVoted, onError }: { id: string; poll: Poll; t
           {poll.multi && " Mehrere Antworten möglich."}
           {poll.anonymous && " Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern."}
         </p>
-        {poll.voters.map((v) => <VoteForm key={v.key} id={id} poll={poll} voter={v} single={poll.voters.length === 1} onVoted={onVoted} onError={onError} />)}
+        {poll.voters.map((v) => <VoteForm key={v.key} id={id} poll={poll} voter={v} single={poll.voters.length === 1 && v.label === "Deine Stimme"} onVoted={onVoted} onError={onError} />)}
       </Surface>
 
       {poll.showResults ? (
