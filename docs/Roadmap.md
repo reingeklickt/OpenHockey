@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 16.12.2026, Version 0.4.0; M12 ist auf `main` und kommt mit der nächsten Version.
+Stand: 16.12.2026, Version 0.5.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -20,7 +20,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M9 Arbeitsplatz | Neue Oberfläche nach [DESIGN.md](../DESIGN.md), Vereinsfarbe, Start, Kalender, Kader, Spielerprofil, Rollenverwaltung für große Vereine | 0.3.0 | [M9-Plan](M9-Plan.md), [Rollen](Rollen-Plan.md), [Rollen-Skalierung](Rollen-Skalierung-Plan.md) |
 | M10 Kader und Profile | Sportliche Angaben im Spielerprofil, Trainerstab mit Funktion und Lizenzen, Kontakte mit Freigabe, Ehemalige und Leihe, Hallen und Eiszeit-Kontingente | 0.4.0 | [M10-Plan](M10-Plan.md) |
 | M11 Module und Gruppen | Bereiche je Verein ein- und ausschalten, Gruppen mit Funktionen, Amtszeiten und Rechten aus dem festen Katalog, „Wer ist wer“, Betreuer im Trainerstab | 0.4.0 | [M11-Plan](M11-Plan.md) |
-| M12 Mitteilungen und Abstimmungen | Mitteilungen an Teams, Gruppen oder den Verein mit Gelesen-Status, Abstimmungen mit Frist (auch anonym), Dienste für Gruppen, Suche; ein Chat kommt bewusst später | nächste | [M12-Plan](M12-Plan.md) |
+| M12 Mitteilungen und Abstimmungen | Mitteilungen an Teams, Gruppen oder den Verein mit Gelesen-Status, Abstimmungen mit Frist (auch anonym), Dienste für Gruppen, Suche; ein Chat kommt bewusst später | 0.5.0 | [M12-Plan](M12-Plan.md) |
 
 ## Als Nächstes: Pilotstart
 
