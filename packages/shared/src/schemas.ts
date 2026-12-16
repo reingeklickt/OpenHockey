@@ -346,7 +346,7 @@ export const ANONYMOUS_RESULT_MIN = 3;
 export const announcementTargetsSchema = z.object({ targets: z.array(announcementTargetSchema).min(1, "Mindestens ein Empfänger").max(30) }).strict();
 export const announcementCreateSchema = z.object({
   targets: z.array(announcementTargetSchema).min(1, "Mindestens ein Empfänger").max(30),
-  title: z.string().trim().min(1).max(ANNOUNCEMENT_TITLE_MAX),
+  title: z.string().trim().min(1).max(ANNOUNCEMENT_TITLE_MAX).regex(/^[^\r\n]*$/, "Titel nur in einer Zeile"),
   body: z.string().trim().min(1).max(ANNOUNCEMENT_BODY_MAX),
   /** Gegen doppeltes Senden (Doppelklick): gleiche Kennung vom selben Absender = dieselbe Mitteilung. */
   clientId: z.string().uuid(),

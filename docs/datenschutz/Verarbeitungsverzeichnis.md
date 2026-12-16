@@ -75,7 +75,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Betroffene:** Eltern, Spieler.
 - **Daten:** Eintragungen in Dienste, angebotene Fahrten (Abfahrtsort und -zeit, Plätze), Mitfahrer.
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b oder f DSGVO.
-- **Empfänger:** Trainerstab und Eltern des Teams (Namen der Mitfahrer nur für Fahrer und deren Eltern). Dienste für eine Gruppe (M12, z. B. Elternrat beim Turnier) sehen zusätzlich die Mitglieder dieser Gruppe: nur Datum, Ort und Team des Termins und die Dienste ihrer Gruppe, keine Zusagen und Fahrten.
+- **Empfänger:** Trainerstab und Eltern des Teams (Namen der Mitfahrer nur für Fahrer und deren Eltern). Dienste für eine Gruppe (M12, z. B. Elternrat beim Turnier) sehen zusätzlich die Mitglieder dieser Gruppe: Datum, Ort, Team und Hinweis des Termins und die Dienste ihrer Gruppe, keine Zusagen und Fahrten.
 - **Frist:** wie Termine; künftige Einträge entfallen beim Löschen.
 
 ## 5. Benachrichtigungen per E-Mail und Push

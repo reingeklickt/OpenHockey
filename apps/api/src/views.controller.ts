@@ -4,7 +4,7 @@ import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } fr
 import { can, localDate, visibleTeamIds } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, teamPlayersAt, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { clubTimezone } from "./event-access";
+import { clubTimezone, groupTaskEventIds } from "./event-access";
 import { requireActor, uuidPipe } from "./http";
 import { assertModule } from "./module-key";
 import { DB } from "./tokens";
@@ -57,20 +57,25 @@ export class ViewsController {
       if (!v || v.clubId !== a.clubId) throw new NotFoundException();
       if (!teamId && seesOccupancy(a)) teams = "all";
     }
-    if (teams !== "all" && teams.length === 0) return { events: [], truncated: false };
+    // M12: ohne Teamfilter auch Termine mit einem Dienst einer eigenen Gruppe (wie „Termine“ und Kalender-Abo).
+    const groupTasks = teams !== "all" && !teamId ? groupTaskEventIds(a) : null;
+    if (teams !== "all" && teams.length === 0 && !groupTasks) return { events: [], truncated: false };
     const rows = await this.db
       .select({ event: s.events, teamName: s.teams.name, venueName: s.venues.name })
       .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
       .leftJoin(s.venues, eq(s.venues.id, s.events.venueId))
       .where(and(
         eq(s.teams.clubId, a.clubId),
-        teams === "all" ? undefined : inArray(s.teams.id, teams),
+        teams === "all" ? undefined : groupTasks
+          ? or(teams.length ? inArray(s.teams.id, teams) : undefined, sql`${s.events.id} in (${groupTasks})`)
+          : inArray(s.teams.id, teams),
         venueId ? eq(s.events.venueId, venueId) : undefined,
         gt(s.events.endsAt, start), lt(s.events.startsAt, end),
       ))
       .orderBy(asc(s.events.startsAt)).limit(CALENDAR_LIMIT + 1);
     const list = rows.slice(0, CALENDAR_LIMIT);
-    const visible = (tid: string) => v === "all" || v.has(tid);
+    // Ohne Teambezug kann ein Termin nur über einen Gruppendienst in der Liste sein: dann darf die Person ihn öffnen.
+    const visible = (tid: string) => v === "all" || v.has(tid) || !!groupTasks;
     return {
       truncated: rows.length > CALENDAR_LIMIT,
       events: list.map((r) => ({

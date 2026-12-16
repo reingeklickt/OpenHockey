@@ -73,6 +73,7 @@ describe("M12 Teil A: Mitteilungen", () => {
     const parent = await login("eltern@dummy.test");
     expect((await parent.get("/announcements/targets").expect(200)).body).toMatchObject({ club: false, teams: [], groups: [] });
     await send(parent, "post", "/announcements", ann([{ teamId: ids.u11 }])).expect(403);
+    await send(coach, "post", "/announcements", ann([{ teamId: ids.u11 }], { title: "Zwei\nZeilen" })).expect(400);
     await send(coach, "post", "/announcements", ann([{ teamId: ids.u13 }])).expect(403);
     await send(coach, "post", "/announcements", ann([{ club: true }])).expect(403);
     const admin = await login("admin@dummy.test");
@@ -305,6 +306,9 @@ describe("M12 Teil C: Dienste für Gruppen", () => {
     const e = (await member.get(`/events/${ev!.id}`).expect(200)).body;
     expect(e.access).toBe("group_task");
     expect(e.canEdit).toBe(false);
+    const cal = (await member.get(`/events?from=${new Date(ev!.startsAt.getTime() - 86_400_000).toISOString()}&to=${new Date(ev!.startsAt.getTime() + 86_400_000).toISOString()}`).expect(200)).body;
+    expect(cal.events.find((x: any) => x.id === ev!.id)).toMatchObject({ visible: true });
+    expect((await member.get("/me/events").expect(200)).body.map((x: any) => x.id)).toContain(ev!.id);
     const h = (await member.get(`/events/${ev!.id}/helpers`).expect(200)).body;
     expect(h.tasks.map((t: any) => t.kind)).toEqual(["Zeitnehmer"]);
     expect(h.tasks[0]).toMatchObject({ groupName: "Kampfgericht", canSignup: true });
