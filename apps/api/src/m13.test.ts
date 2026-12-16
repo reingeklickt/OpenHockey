@@ -380,3 +380,14 @@ describe("M13 nach /review und /security-review", () => {
     await send(await login("admin@dummy.test"), "put", `/training-plans/${tpl}`, { teamId: null, title: "Vereinsstandard neu", isTemplate: true }).expect(200);
   });
 });
+
+describe("M13 /review PR 85", () => {
+  it("Co-Trainer kann einen Plan mit privater Übung des Trainers speichern, aber keine fremde private Übung neu einfügen", async () => {
+    const coach = await login("trainer@dummy.test");
+    const manager = await login("manager@dummy.test"); // Teammanager U11
+    const priv = (await send(coach, "post", "/exercises", ex({ title: "Privatsache", visibility: "private" })).expect(201)).body.id;
+    const plan = (await send(coach, "post", "/training-plans", { teamId: ids.u11, title: "Mit Privatem", items: [{ exerciseId: priv }] }).expect(201)).body.id;
+    await send(manager, "put", `/training-plans/${plan}`, { teamId: ids.u11, title: "Umbenannt", items: [{ exerciseId: priv }, { title: "Auslaufen" }] }).expect(200);
+    await send(manager, "post", "/training-plans", { teamId: ids.u11, title: "Neu", items: [{ exerciseId: priv }] }).expect(400);
+  });
+});

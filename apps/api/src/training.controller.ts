@@ -308,11 +308,12 @@ export class TrainingController {
   }
 
   /** Prüft Team, Termin, Spieler und Übungen; liefert die Planpunkte mit Titel-Kopie. */
-  private async checkPlan(a: ActorContext, d: z.output<typeof planSchema>) {
+  /** `keep`: Übungen, die schon im Plan stehen (z. B. private Übung des Co-Trainers); sie bleiben erlaubt, auch wenn die Person sie im Katalog nicht sieht. */
+  private async checkPlan(a: ActorContext, d: z.output<typeof planSchema>, keep: ReadonlySet<string> = new Set()) {
     if (d.teamId === null) {
       // Vereinsvorlage: ohne Termin und Spielerliste (Schema), anlegen darf, wer irgendwo Training plant.
       if (!mayUseCatalog(a)) throw new ForbiddenException("Vorlagen für den Verein legt an, wer Training plant.");
-      return this.checkItems(a, d.items);
+      return this.checkItems(a, d.items, keep);
     }
     const teamId = d.teamId;
     const [team] = await this.db.select({ id: s.teams.id }).from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, a.clubId)));
@@ -329,15 +330,16 @@ export class TrainingController {
       const roster = new Set((await teamPlayersAt(this.db, teamId, at)).map((p) => p.id));
       if (d.playerIds.some((p) => !roster.has(p))) throw invalidInput("Spieler gehört nicht zum Team");
     }
-    return this.checkItems(a, d.items);
+    return this.checkItems(a, d.items, keep);
   }
 
   /** Übungen der Planpunkte müssen im Katalog der Person sichtbar sein; liefert die Punkte mit Titel-Kopie. */
-  private async checkItems(a: ActorContext, items: z.output<typeof planSchema>["items"]) {
+  private async checkItems(a: ActorContext, items: z.output<typeof planSchema>["items"], keep: ReadonlySet<string> = new Set()) {
     const d = { items };
     const exIds = [...new Set(d.items.flatMap((i) => (i.exerciseId ? [i.exerciseId] : [])))];
     const exercises = exIds.length
-      ? await this.db.select({ id: s.exercises.id, title: s.exercises.title, durationMin: s.exercises.durationMin }).from(s.exercises).where(and(inArray(s.exercises.id, exIds), exerciseScope(a)))
+      ? await this.db.select({ id: s.exercises.id, title: s.exercises.title, durationMin: s.exercises.durationMin }).from(s.exercises)
+        .where(and(inArray(s.exercises.id, exIds), keep.size ? or(exerciseScope(a), and(eq(s.exercises.clubId, a.clubId), inArray(s.exercises.id, [...keep]))) : exerciseScope(a)))
       : [];
     const byId = new Map(exercises.map((e) => [e.id, e]));
     if (byId.size !== exIds.length) throw invalidInput("Übung unbekannt");
@@ -377,7 +379,8 @@ export class TrainingController {
     if (!this.mayEditPlan(a, plan)) throw new ForbiddenException();
     const d = parse(planSchema, body);
     if (d.teamId !== plan.teamId) throw invalidInput("Das Team eines Plans lässt sich nicht ändern");
-    const items = await this.checkPlan(a, d);
+    const current = await this.db.select({ id: s.trainingPlanItems.exerciseId }).from(s.trainingPlanItems).where(eq(s.trainingPlanItems.planId, id));
+    const items = await this.checkPlan(a, d, new Set(current.flatMap((r) => (r.id ? [r.id] : []))));
     await writeWithAudit(this.db, a, "training:plan", { planId: id, plan: "update" }, async (tx) => {
       await tx.update(s.trainingPlans).set({ title: d.title, note: d.note, isTemplate: d.isTemplate, eventId: d.eventId, visibleToPlayers: d.visibleToPlayers, updatedAt: new Date() })
         .where(eq(s.trainingPlans.id, id));
