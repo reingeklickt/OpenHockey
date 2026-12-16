@@ -2,7 +2,7 @@ import {
   Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Put, Query, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, inArray, isNull, lte, or, gt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, notInArray, or, gt, sql } from "drizzle-orm";
 import {
   attendanceSchema, can, localDate, prefillAttendance, reportQuerySchema, type ActorContext, type AttendanceStatus,
 } from "@openhockey/shared";
@@ -125,11 +125,16 @@ export class AttendanceController {
     await writeWithAudit(this.db, a, "attendance:record", { eventId: id, present, total: roster.size, guests: guestIds.length }, async (tx) => {
       // Sperre auf den Termin: zwei gleichzeitige Speichern laufen nacheinander, Zeilen und Zahlen passen zusammen.
       await tx.select({ id: s.events.id }).from(s.events).where(eq(s.events.id, id)).for("update");
-      await tx.delete(s.attendance).where(eq(s.attendance.eventId, id));
+      // Nur entfernte Spieler löschen, die übrigen Zeilen ändern: spätere Felder an der Zeile (z. B. Minuten, Belastung) bleiben erhalten.
+      const keep = entries.map((e) => e.playerId);
+      await tx.delete(s.attendance).where(and(eq(s.attendance.eventId, id), keep.length ? notInArray(s.attendance.playerId, keep) : undefined));
       if (entries.length) {
         await tx.insert(s.attendance).values(entries.map((e) => ({
           eventId: id, playerId: e.playerId, status: e.status, guest: !roster.has(e.playerId), recordedByUserId: a.userId, recordedAt: now,
-        })));
+        }))).onConflictDoUpdate({
+          target: [s.attendance.eventId, s.attendance.playerId],
+          set: { status: sql`excluded.status`, guest: sql`excluded.guest`, recordedByUserId: sql`excluded.recorded_by_user_id`, recordedAt: sql`excluded.recorded_at` },
+        });
       }
       await tx.update(s.events).set({ attendancePresent: present, attendanceTotal: roster.size }).where(eq(s.events.id, id));
     });

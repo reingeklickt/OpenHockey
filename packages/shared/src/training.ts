@@ -45,6 +45,8 @@ export const exerciseSchema = z.object({
 }).strict();
 
 export const planItemSchema = z.object({
+  /** Vorhandener Punkt beim Ändern: behält seine ID, damit spätere Daten am Punkt (z. B. Belastung, Video) nicht verloren gehen. */
+  id: z.string().uuid().optional(),
   /** Übung aus dem Katalog; ohne Übung = freier Punkt (z. B. „Aufwärmen“). */
   exerciseId: z.string().uuid().nullable().default(null),
   /** Ohne Übung Pflicht; mit Übung übernimmt die API deren Titel. */

@@ -345,14 +345,21 @@ export class TrainingController {
     if (byId.size !== exIds.length) throw invalidInput("Übung unbekannt");
     return d.items.map((i, sort) => {
       const ex = i.exerciseId ? byId.get(i.exerciseId)! : null;
-      return { sort, exerciseId: i.exerciseId, titleSnapshot: i.title || ex!.title, durationMin: i.durationMin ?? ex?.durationMin ?? null, note: i.note };
+      return { id: i.id, sort, exerciseId: i.exerciseId, titleSnapshot: i.title || ex!.title, durationMin: i.durationMin ?? ex?.durationMin ?? null, note: i.note };
     });
   }
 
   private async writePlanChildren(tx: Tx, planId: string, items: Awaited<ReturnType<TrainingController["checkItems"]>>, playerIds: string[]) {
-    await tx.delete(s.trainingPlanItems).where(eq(s.trainingPlanItems.planId, planId));
+    // Punkte mit bekannter ID werden geändert, nicht neu angelegt: IDs bleiben stabil für spätere Daten am Punkt.
+    const existing = new Set((await tx.select({ id: s.trainingPlanItems.id }).from(s.trainingPlanItems).where(eq(s.trainingPlanItems.planId, planId))).map((r) => r.id));
+    const kept = new Set(items.flatMap((i) => (i.id && existing.has(i.id) ? [i.id] : [])));
+    const gone = [...existing].filter((x) => !kept.has(x));
+    if (gone.length) await tx.delete(s.trainingPlanItems).where(inArray(s.trainingPlanItems.id, gone));
+    for (const { id: itemId, ...i } of items) {
+      if (itemId && kept.has(itemId)) await tx.update(s.trainingPlanItems).set(i).where(eq(s.trainingPlanItems.id, itemId));
+      else await tx.insert(s.trainingPlanItems).values({ ...i, planId });
+    }
     await tx.delete(s.trainingPlanPlayers).where(eq(s.trainingPlanPlayers.planId, planId));
-    if (items.length) await tx.insert(s.trainingPlanItems).values(items.map((i) => ({ ...i, planId })));
     if (playerIds.length) await tx.insert(s.trainingPlanPlayers).values([...new Set(playerIds)].map((playerId) => ({ planId, playerId })));
   }
 

@@ -169,6 +169,13 @@
       "when": 1797442925916,
       "tag": "0023_m13_training",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797444077526,
+      "tag": "0024_exercise_images_id",
+      "breakpoints": true
     }
   ]
 }
