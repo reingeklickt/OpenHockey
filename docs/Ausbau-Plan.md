@@ -117,3 +117,26 @@ Datenschutz und Betrieb:
 | M18 Belastung und Fitnessdaten | ACWR, Tracker über Adapter |
 | M19 Gesundheit | erst nach rechtlicher Prüfung |
 | später | Video II und III, Medienablage, Auswertungen und Export, Ernährung |
+
+## 7. Werte und Auswertungen variabel halten (Grundsatz ab M14)
+
+**Anlass (16.12.):** Statistik und Leistungsdiagnostik sollen nicht fest verdrahtet sein. Welche Werte ein Verein erfasst und wie er sie auswertet, muss er selbst festlegen und später erweitern können, ohne dass alte Daten verloren gehen.
+
+**Befund M13 (auf main):** M13 legt keine Leistungswerte fest. Fest sind nur die Anwesenheitsstatus (anwesend, entschuldigt, unentschuldigt) und die Dauer der Planpunkte. Beides bleibt als Rohdaten stehen; Anwesenheit kann später als ein Wert im gemeinsamen Modell gelesen werden (Quote je Spieler und Zeitraum). Kein Umbau von M13 nötig.
+
+**Gemeinsames Modell für M14, M15, M17 und M18:**
+
+| Baustein | Inhalt |
+| --- | --- |
+| Wertekatalog je Verein | Name, Einheit, Werttyp (Zahl, Zeit, Anzahl, Skala, Ja/Nein), besser ist höher oder niedriger, Kategorie (Spiel, Test, Körpermaße, Wellness, Belastung), Herkunft (erfasst, berechnet, Adapter), gilt für Positionen und Teams. Mitgelieferte Vorlagen, jeder Verein ändert, ergänzt oder blendet aus. Ein Wert wird nie gelöscht, nur archiviert, damit alte Messungen lesbar bleiben. |
+| Messungen | je Spieler: Wert aus dem Katalog, Zeitpunkt, Zahl, optional Bezug (Termin, Planpunkt, Testtag, Spielereignis), Quelle und wer erfasst hat. Eine Tabelle für alle Bereiche statt je Bereich eigener Spalten. |
+| Berechnete Werte | Formeln aus anderen Werten (z. B. Punkte = Tore + Vorlagen, Fangquote, ACWR) als Definition im Katalog, gerechnet vom Server. Neue Formel = neuer Katalogeintrag, kein neuer Code je Wert. |
+| Auswertungen | gespeicherte Ansichten statt fester Seiten: Werte, Zeitraum, Gruppierung (Spieler, Position, Team, Saison), Verdichtung (Summe, Mittel, bester, letzter, Trend), Darstellung (Tabelle, Verlauf). Vorlagen je Bereich, Verein und Trainer können eigene speichern. Export als CSV. |
+| Spieleransicht | eine Seite je Spieler mit allen freigegebenen Werten aus allen Bereichen im Verlauf (Training, Spiel, Tests, später Wellness und Belastung), sichtbar nach den bestehenden Rechten (Spieler und Eltern eigene, Trainerstab ihr Team). |
+
+**Was das für die Pläne heißt:**
+- M14: Die Tabelle in Abschnitt 4 wird Inhalt des Katalogs (Vorlage Eishockey), nicht Datenbankspalten. Spielereignisse bleiben Rohdaten, die Werte daraus sind berechnete Katalogeinträge.
+- M15: Testkatalog = Wertekatalog mit Kategorie Test; Größe und Gewicht als Messungen der Kategorie Körpermaße.
+- M17/M18: Wellness-Fragen und Belastungswerte (auch aus Trackern über Adapter) landen als Messungen im selben Modell; ACWR ist ein berechneter Wert.
+- Rechte: neue Aktionen zum Erfassen und Sehen von Werten je Kategorie, vergebbar wie bei M13. Gesundheitsnahe Kategorien (Wellness, Belastung, Gesundheit) nur mit eigener Einwilligung (DSGVO Art. 9) und eigener Löschfrist.
+- Das Modell wird vor M14 mit `/plan-eng-review` festgelegt und mit M14 gebaut, damit Statistik nicht erst fest und dann umgebaut wird.
