@@ -72,7 +72,8 @@ export class AnnouncementsController {
   /** Wofür darf die Person stimmen? Team-Abstimmung: je Spieler (selbst oder als Eltern); sonst: für sich selbst. */
   private async voterKeys(a: ActorContext, targets: TargetRow[], now: Date): Promise<{ key: string; label: string }[]> {
     const teamIds = targets.flatMap((t) => (t.teamId ? [t.teamId] : []));
-    if (teamIds.length === 0) return [{ key: `u:${a.userId}`, label: "Deine Stimme" }];
+    // Gruppe/Verein: nur wer zu den Empfängern gehört; der Absender allein über die Urheberschaft (z. B. nicht in der Gruppe) stimmt nicht ab.
+    if (teamIds.length === 0) return canReadAnnouncement(a, asTargets(targets), null, now) ? [{ key: `u:${a.userId}`, label: "Deine Stimme" }] : [];
     const ids = [...visiblePlayerIds(a, now)];
     if (!ids.length) return [];
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players)

@@ -210,6 +210,21 @@ describe("M12 Teil B: Abstimmungen", () => {
     expect(petra.voters.map((v: any) => v.label)).toEqual(["Für Anna"]);
   });
 
+  it("Gruppen-Abstimmung: nur Mitglieder stimmen ab, nicht der Absender außerhalb der Gruppe (QA M12 ISSUE-003)", async () => {
+    const admin = await login("admin@dummy.test");
+    const g = (await send(admin, "post", "/groups", { name: "Elternrat QA", visibility: "group" }).expect(201)).body;
+    await send(admin, "post", `/groups/${g.id}/members`, { userId: u13Parent }).expect(201);
+    const r = (await send(admin, "post", "/announcements", ann([{ groupId: g.id }], {
+      title: "Termin Elternrat", poll: { question: "Wann?", options: ["Montag", "Dienstag"] },
+    })).expect(201)).body;
+    const seen = (await admin.get(`/announcements/${r.id}`).expect(200)).body.poll;
+    expect(seen.voters).toEqual([]);
+    await send(admin, "post", `/announcements/${r.id}/vote`, { optionIds: [seen.options[0].id] }).expect(403);
+    const member = await login("eltern-u13@dummy.test");
+    expect((await member.get(`/announcements/${r.id}`).expect(200)).body.poll.voters).toHaveLength(1);
+    await send(member, "post", `/announcements/${r.id}/vote`, { optionIds: [seen.options[0].id] }).expect(200);
+  });
+
   it("Abstimmung nicht an Teams und Gruppen zugleich; Frist in der Vergangenheit; doppelte Antworten", async () => {
     const admin = await login("admin@dummy.test");
     await send(admin, "post", "/announcements", ann([{ teamId: ids.u11 }, { club: true }], { poll: { question: "?", options: ["a", "b"] } })).expect(400);
@@ -308,7 +323,9 @@ describe("M12 Teil C: Dienste für Gruppen", () => {
     expect(e.canEdit).toBe(false);
     const cal = (await member.get(`/events?from=${new Date(ev!.startsAt.getTime() - 86_400_000).toISOString()}&to=${new Date(ev!.startsAt.getTime() + 86_400_000).toISOString()}`).expect(200)).body;
     expect(cal.events.find((x: any) => x.id === ev!.id)).toMatchObject({ visible: true });
-    expect((await member.get("/me/events").expect(200)).body.map((x: any) => x.id)).toContain(ev!.id);
+    // QA M12 ISSUE-005: die Startseite weiß, dass der Termin nur über den Gruppendienst sichtbar ist (Link „Details und Dienste“).
+    expect((await member.get("/me/events").expect(200)).body.find((x: any) => x.id === ev!.id)).toMatchObject({ access: "group_task", players: [] });
+    expect((await (await login("eltern1@dummy.test")).get("/me/events").expect(200)).body.find((x: any) => x.id === ev!.id)).toMatchObject({ access: "team" });
     const h = (await member.get(`/events/${ev!.id}/helpers`).expect(200)).body;
     expect(h.tasks.map((t: any) => t.kind)).toEqual(["Zeitnehmer"]);
     expect(h.tasks[0]).toMatchObject({ groupName: "Kampfgericht", canSignup: true });

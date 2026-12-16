@@ -12,7 +12,7 @@ test.describe("M12: Mitteilungen, Abstimmungen, Suche", () => {
     await form.getByRole("checkbox", { name: "U11 A" }).check();
     await expect(form.getByText(/Geht an \d+ Personen/)).toBeVisible();
     await form.getByLabel("Titel").fill("Saisonabschluss U11");
-    await form.getByLabel("Text").fill("Wir feiern zum Saisonende gemeinsam. Bitte stimmt über den Tag ab.");
+    await form.getByLabel("Text").fill("Wir feiern zum Saisonende gemeinsam. Bitte stimmt über den Tag ab. Infos: https://example.org/fest");
     await form.getByRole("checkbox", { name: /Mit Abstimmung/ }).check();
     await form.getByLabel("Frage").fill("Welcher Tag passt?");
     await form.getByLabel("Antwort 1").fill("Samstag");
@@ -29,6 +29,9 @@ test.describe("M12: Mitteilungen, Abstimmungen, Suche", () => {
     await page.getByRole("link", { name: "Jetzt lesen" }).click();
     await page.getByRole("link", { name: /Saisonabschluss U11/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Saisonabschluss U11" })).toBeVisible();
+    // QA M12: Links im Text sind klickbar; bei einem Kind steht dabei, für wen abgestimmt wird.
+    await expect(page.getByRole("link", { name: "https://example.org/fest" })).toHaveAttribute("href", "https://example.org/fest");
+    await expect(page.getByRole("form", { name: "Für Ben" })).toBeVisible();
     await page.getByRole("radio", { name: "Sonntag" }).check();
     await page.getByRole("button", { name: "Abstimmen" }).click();
     await expect(page.getByText("Stimme gespeichert.")).toBeVisible();

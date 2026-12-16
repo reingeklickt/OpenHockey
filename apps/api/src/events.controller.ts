@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
-  addDaysKeepLocalTime, can, createEventSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds,
+  addDaysKeepLocalTime, can, createEventSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
@@ -315,9 +315,12 @@ export class EventsController {
       : [];
     const inTeamAt = (playerId: string, teamId: string, at: Date) =>
       ms.some((m) => m.playerId === playerId && m.teamId === teamId && m.validFrom <= at && (m.validTo === null || m.validTo > at));
+    const teams = visibleTeamIds(a, now);
     const out = rows.map((r) => ({
       ...r.event,
       teamName: r.teamName,
+      /** M12: nur über einen Dienst einer eigenen Gruppe sichtbar (keine Zusagen, nur Termin und Dienste). */
+      access: teams === "all" || teams.has(r.event.teamId) ? "team" as const : "group_task" as const,
       players: kids.filter((k) => inTeamAt(k.id, r.event.teamId, r.event.startsAt)).map((k) => ({
         playerId: k.id, firstName: k.firstName,
         status: answers.find((x) => x.eventId === r.event.id && x.playerId === k.id)?.status ?? "open",
