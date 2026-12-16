@@ -417,3 +417,24 @@ describe("M13 Ausbaufähigkeit", () => {
     expect(first).toBeDefined();
   });
 });
+
+describe("M13 /qa", () => {
+  it("Bericht: Tag, den es nicht gibt, ist 400 statt 500; Gast nur mit Fehlen erscheint nicht als Zeile mit lauter Nullen; doppelte Planpunkt-ID 400", async () => {
+    const coach = await login("trainer@dummy.test");
+    await coach.get(`/teams/${ids.u11}/training-report?from=2026-02-30&to=2026-03-01`).expect(400);
+    const ev = await event(ids.u11, new Date("2026-11-10T16:00:00Z"));
+    const roster = (await coach.get(`/events/${ev}/attendance`).expect(200)).body.players.map((p: any) => p.playerId) as string[];
+    const guests = (await coach.get(`/events/${ev}/attendance/guests`).expect(200)).body as { id: string }[];
+    const absent = guests[0]!.id;
+    const present = guests[1]!.id;
+    await send(coach, "put", `/events/${ev}/attendance`, { entries: [...roster.map((p) => ({ playerId: p, status: "present" })),
+      { playerId: absent, status: "unexcused" }, { playerId: present, status: "present" }] }).expect(200);
+    const r = (await coach.get(`/teams/${ids.u11}/training-report?from=2026-11-10&to=2026-11-10`).expect(200)).body;
+    expect(r.players.map((p: any) => p.playerId)).not.toContain(absent);
+    expect(r.players.find((p: any) => p.playerId === present)).toMatchObject({ present: 0, asGuest: 1 });
+    expect(r.players).toHaveLength(roster.length + 1);
+    const plan = (await send(coach, "post", "/training-plans", { teamId: ids.u11, title: "Dup", items: [{ title: "A" }] }).expect(201)).body.id;
+    const [a] = (await coach.get(`/training-plans/${plan}`).expect(200)).body.items;
+    await send(coach, "put", `/training-plans/${plan}`, { teamId: ids.u11, title: "Dup", items: [{ id: a.id, title: "A" }, { id: a.id, title: "B" }] }).expect(400);
+  });
+});

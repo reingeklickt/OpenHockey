@@ -55,6 +55,7 @@
 @media (max-width: 899px) { .people { border-radius: var(--radius-phone-section); } }
 .person { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--space-lg); min-height: 56px; }
 .person + .person::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.person > [role="radiogroup"] { flex: 1 1 100%; max-width: 420px; }
 .personName { min-width: 0; overflow-wrap: anywhere; }
 .personSub { display: block; font-size: 13px; color: var(--c-muted); }
 .counts { margin: 0 0 var(--space-md); font-variant-numeric: tabular-nums; }

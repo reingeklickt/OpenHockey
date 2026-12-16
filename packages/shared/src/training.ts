@@ -67,7 +67,8 @@ export const planSchema = z.object({
   playerIds: z.array(z.string().uuid()).max(60).default([]),
   visibleToPlayers: z.boolean().default(false),
   items: z.array(planItemSchema).max(PLAN_ITEMS_MAX).default([]),
-}).strict().refine((p) => !(p.isTemplate && p.eventId), { message: "Eine Vorlage hängt an keinem Termin", path: ["eventId"] })
+}).strict().refine((p) => { const ids = p.items.flatMap((i) => (i.id ? [i.id] : [])); return new Set(ids).size === ids.length; }, { message: "Jeder Planpunkt nur einmal", path: ["items"] })
+  .refine((p) => !(p.isTemplate && p.eventId), { message: "Eine Vorlage hängt an keinem Termin", path: ["eventId"] })
   .refine((p) => p.teamId !== null || (p.isTemplate && p.playerIds.length === 0), { message: "Ohne Team nur als Vorlage für den ganzen Verein", path: ["teamId"] });
 
 export const ATTENDANCE_STATUSES = ["present", "excused", "unexcused"] as const;
@@ -78,7 +79,9 @@ export const attendanceSchema = z.object({
   entries: z.array(z.object({ playerId: z.string().uuid(), status: z.enum(ATTENDANCE_STATUSES) }).strict()).max(80),
 }).strict().refine((a) => new Set(a.entries.map((e) => e.playerId)).size === a.entries.length, "Jeder Spieler nur einmal");
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT");
+/** Ein Tag, den es gibt (2026-02-30 nicht): sonst bricht die Abfrage in Postgres mit 500 ab. */
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT")
+  .refine((d) => { const t = new Date(`${d}T00:00:00Z`); return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; }, "Dieses Datum gibt es nicht");
 export const reportQuerySchema = z.object({ from: day, to: day })
   .refine((q) => q.from <= q.to, "Ende muss nach dem Beginn liegen")
   .refine((q) => (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000 < REPORT_MAX_DAYS, `Höchstens ${REPORT_MAX_DAYS} Tage`);

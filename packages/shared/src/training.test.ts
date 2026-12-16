@@ -56,4 +56,14 @@ describe("M13 Eingaben", () => {
     expect(reportQuerySchema.safeParse({ from: "2026-01-01", to: "2027-12-31" }).success).toBe(false);
     expect(reportQuerySchema.safeParse({ from: "2026-02-01", to: "2026-01-01" }).success).toBe(false);
   });
+
+  it("/qa M13: Bericht lehnt Tage ab, die es nicht gibt (sonst 500 aus Postgres); Planpunkt-ID nur einmal", () => {
+    expect(reportQuerySchema.safeParse({ from: "2026-02-30", to: "2026-03-01" }).success).toBe(false);
+    expect(reportQuerySchema.safeParse({ from: "2026-02-01", to: "2026-13-01" }).success).toBe(false);
+    expect(reportQuerySchema.safeParse({ from: "2028-02-29", to: "2028-03-01" }).success).toBe(true);
+    const id = "00000000-0000-4000-8000-000000000003";
+    const team = "00000000-0000-4000-8000-000000000004";
+    expect(planSchema.safeParse({ teamId: team, title: "P", items: [{ id, title: "A" }, { id, title: "B" }] }).success).toBe(false);
+    expect(planSchema.safeParse({ teamId: team, title: "P", items: [{ id, title: "A" }, { title: "B" }, { title: "C" }] }).success).toBe(true);
+  });
 });

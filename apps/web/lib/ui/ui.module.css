@@ -41,6 +41,8 @@
   background: transparent; color: var(--c-text); font-weight: 600; white-space: nowrap;
   transition: background-color 200ms var(--ease-in-out);
 }
+.segmentedFill { display: flex; width: 100%; overflow-x: visible; }
+.segmentedFill .segment { flex: 1 1 auto; min-width: 0; padding: var(--space-xs) 6px; white-space: normal; hyphens: auto; overflow-wrap: break-word; line-height: 1.2; }
 .segment[data-selected] { background: var(--c-segment-selected); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .segment[data-focus-visible] { outline: 3px solid var(--c-link); outline-offset: 1px; }
 

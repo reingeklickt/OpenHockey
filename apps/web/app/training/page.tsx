@@ -204,7 +204,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
           <p className={t.meta}>{data.team.name}, {deDay(data.from)} bis {deDay(data.to)}</p>
           <Stats label="Überblick">
             <Stat value={data.summary.trainings} label={data.summary.trainings === 1 ? "Training" : "Trainings"} sub={data.summary.cancelled ? `${data.summary.cancelled} abgesagt` : undefined} />
-            <Stat value={data.summary.recorded} label="mit Anwesenheit" sub={data.summary.notRecorded ? `${data.summary.notRecorded} noch nicht erfasst` : undefined} />
+            <Stat value={data.summary.recorded} label="Termine mit Anwesenheit" sub={data.summary.notRecorded ? `${data.summary.notRecorded} noch nicht erfasst` : undefined} />
             <Stat value={hours.toLocaleString("de-DE")} label="Stunden geplant" sub="laut Trainingsplänen" />
           </Stats>
           <Section title="Spieler">
