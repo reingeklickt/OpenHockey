@@ -118,7 +118,7 @@ export function Attendance({ eventId }: { eventId: string }) {
                   <span className={t.personName}>{p.name}
                     <span className={t.personSub}>{p.guest ? "Gast" : `Zusage: ${STATUS_DE[p.rsvp ?? "open"] ?? "Offen"}`}</span>
                   </span>
-                  <Segmented<AttendanceStatus | "">label={`Anwesenheit ${p.name}`} options={OPTIONS} value={marks[p.playerId] ?? ""}
+                  <Segmented<AttendanceStatus | ""> fill label={`Anwesenheit ${p.name}`} options={OPTIONS} value={marks[p.playerId] ?? ""}
                     onChange={(v) => setMarks((cur) => ({ ...cur, [p.playerId]: v }))} />
                 </li>
               ))}

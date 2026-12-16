@@ -200,7 +200,8 @@ export class AttendanceController {
       },
       events: events.map((e) => ({ ...e, cancelled: e.status === "cancelled" })),
       players: [
-        ...perPlayer.filter((p) => !p.anonymized).map((p) => {
+        // Gäste zählen nur mit „anwesend als Gast“; wer nur als Gast fehlte, bekommt keine Zeile mit lauter Nullen.
+        ...perPlayer.filter((p) => !p.anonymized && (p.present + p.excused + p.unexcused + p.asGuest > 0 || missingBy.has(p.playerId))).map((p) => {
           const answered = p.present + p.excused + p.unexcused;
           return {
             playerId: p.playerId, name: `${p.firstName} ${p.lastName}`, present: p.present, excused: p.excused, unexcused: p.unexcused,
