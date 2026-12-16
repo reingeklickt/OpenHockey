@@ -258,6 +258,18 @@ Teil A muss zuerst kommen (Migration, Modul, Rechte). Danach sind B und C unabh�
 8. Datenschutz: Löschlauf (D3), Auskunft (Anwesenheit, Plan-Zuordnungen), Anonymisieren (löscht `attendance` und `training_plan_players` des Spielers), Konto löschen (`author_user_id`, `recorded_by_user_id` auf NULL), Löschkonzept, Verarbeitungsverzeichnis.
 9. E2E: Übung → Plan → Termin → Anwesenheit → Bericht.
 
+## Umsetzung (16.12.)
+
+Gebaut in einem PR (Migration 0023, keine Abweichung im Umfang). Abweichungen und Ergänzungen gegenüber dem Plan:
+
+- **Berichte** liegen nicht unter `/training/berichte`, sondern als Ansicht „Bericht“ auf `/training` (Segmentschalter Pläne, Übungen, Bericht), weil Team und Zeitraum dieselben sind. Druck über `window.print()` mit eigenen Druckregeln in `tokens.css` (immer hell, ohne Navigation, Fußzeile und Knöpfe).
+- **Bilder** lädt die Seite per `fetch` mit Vereins-Header und zeigt sie als Objekt-URL (ein `<img src>` schickt den Header nicht mit, bei mehreren Vereinen gäbe es 400). Dafür erlaubt die CSP `img-src blob:`.
+- **Vereinsvorlagen**: `training_plans.team_id` ist nullable; CHECK `team_id IS NOT NULL OR (is_template AND event_id IS NULL)`, zusätzlich FK `club_id → clubs`. Kopieren mit `eventId` legt die Kopie im Team des Termins an (`can(training:plan)` dort), ohne Termin eine neue Vorlage im gewählten Team oder wieder als Vereinsvorlage.
+- **Anwesenheit am Termin**: „offen“ gibt es nur auf der Seite; Speichern verlangt für jeden Spieler im Kader eine Angabe (400 sonst), statt still „unentschuldigt“ zu setzen. So entsteht kein Fehlen aus Versehen.
+- **Bericht**: je Spieler zusätzlich „nicht erfasst“ (vergangener Termin, Spieler zum Beginn im Kader, keine gespeicherte Anwesenheit), Quote = anwesend von allen bestätigten.
+- **/me** liefert je Team `canPlanTraining`, `canRecordAttendance`, `canViewAttendance`; Navigation „Training“ ist ein echter Eintrag, wenn eines davon gilt.
+- Neue Abhängigkeit: `sharp` 0.35.6 (Apache-2.0; enthält libvips, LGPL-3.0-or-later), beides AGPL-3.0-kompatibel.
+
 ## GSTACK REVIEW REPORT
 
 | Prüfung | Ergebnis |

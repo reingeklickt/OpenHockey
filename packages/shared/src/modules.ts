@@ -61,7 +61,12 @@ export const MODULES = {
     default: true,
     tables: ["announcements", "announcement_targets", "announcement_reads", "poll_options", "poll_ballots", "poll_votes", "poll_reminder_runs"],
   },
-  training: { name: "Training", description: "Trainingsplanung und Übungen.", planned: true },
+  training: {
+    name: "Training",
+    description: "Übungskatalog, Trainingspläne für Team, Teilgruppe oder Einzelne, Anwesenheit aus den Zusagen und Berichte.",
+    default: true,
+    tables: ["exercises", "exercise_images", "training_plans", "training_plan_items", "training_plan_players", "attendance"],
+  },
   tests: { name: "Leistungstests", description: "Testkatalog, Testtage und Ergebnisse.", planned: true },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },

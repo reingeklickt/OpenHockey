@@ -23,6 +23,9 @@ export const ACCOUNT_ARCHIVE_DAYS = 365;
 /** Mitteilungen und Abstimmungen (M12, D2 Nico 16.12.): 12 Monate nach dem Senden, dann mit Lesebestätigungen und Stimmen gelöscht. */
 export const ANNOUNCEMENT_RETENTION_DAYS = 365;
 
+/** Anwesenheit mit Namen (M13, D3 Nico 16.12.): 24 Monate nach dem Termin, danach nur die Zahlen am Termin. */
+export const ATTENDANCE_RETENTION_DAYS = 730;
+
 /** Beginn des Jahres, vor dem Nachweise gelöscht werden (UTC): Ereignis 2023 bleibt bis Ende 2026. */
 export function proofCutoff(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear() - PROOF_RETENTION_YEARS, 0, 1));
@@ -36,7 +39,7 @@ const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE c
   OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
-export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; archived: number; unarchived: number; deactivated: number }
+export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; archived: number; unarchived: number; deactivated: number }
 
 export async function runRetention(db: Db, now = new Date()): Promise<RetentionResult> {
   const auditBefore = new Date(now.getTime() - AUDIT_RETENTION_DAYS * DAY);
@@ -60,6 +63,12 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
   const announcements = await db.delete(s.announcements)
     .where(lt(s.announcements.createdAt, new Date(now.getTime() - ANNOUNCEMENT_RETENTION_DAYS * DAY)))
     .returning({ id: s.announcements.id });
+
+  // M13: Zeilen je Spieler weg; `events.attendance_present/total` bleiben als anonyme Zahl.
+  const attendanceBefore = new Date(now.getTime() - ATTENDANCE_RETENTION_DAYS * DAY);
+  const attendance = await db.delete(s.attendance)
+    .where(inArray(s.attendance.eventId, db.select({ id: s.events.id }).from(s.events).where(lt(s.events.startsAt, attendanceBefore))))
+    .returning({ eventId: s.attendance.eventId });
 
   const unarchived = await db.update(s.users).set({ archivedAt: null })
     .where(and(isNotNull(s.users.archivedAt), hasClub(now))).returning({ id: s.users.id });
@@ -85,5 +94,5 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, archived: archived.length, unarchived: unarchived.length, deactivated };
 }

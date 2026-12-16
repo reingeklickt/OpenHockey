@@ -85,7 +85,7 @@ export interface Me {
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
   canTransfer: boolean;
-  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; archived: boolean }[];
+  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; archived: boolean }[];
   isAdmin: boolean;
   clubRoles: string[];
   children: string[];
@@ -99,6 +99,21 @@ export interface Me {
   canViewOrg: boolean;
   /** M12: ungelesene Mitteilungen; null, wenn das Modul aus ist. */
   unreadAnnouncements: number | null;
+}
+
+/** Schickt eine Datei roh an die API (M13: Bild einer Übung). Antwort wie bei `api`. */
+export async function upload<T = unknown>(path: string, file: Blob): Promise<T> {
+  const club = getClub();
+  const headers: Record<string, string> = { "content-type": file.type || "application/octet-stream" };
+  if (club) headers["x-club-id"] = club;
+  let res: Response;
+  try { res = await fetch(`/api${path}`, { method: "PUT", headers, body: file }); }
+  catch { throw new ApiError(0, OFFLINE_TEXT); }
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, errorText(res.status, j.message, null, j.details), j);
+  }
+  return res.json() as Promise<T>;
 }
 
 /** Lädt eine Datei von der API (z. B. DSGVO-Auskunft) und bietet sie zum Speichern an. */

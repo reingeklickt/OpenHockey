@@ -5,3 +5,4 @@ export * from "./color";
 export * from "./permission-labels";
 export * from "./modules";
 export * from "./groups";
+export * from "./training";

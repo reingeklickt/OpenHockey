@@ -60,6 +60,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** nur die Personen der Ziele (Sicht beim Öffnen wie bei Terminen), Absender und Admins; Benachrichtigung per E-Mail und Push (Abschnitt 5, Push ohne Inhalt der Mitteilung).
 - **Frist:** 12 Monate nach dem Senden (Löschkonzept `mitteilungen`).
 
+## 2e. Training: Übungen, Trainingspläne und Anwesenheit (M13)
+
+- **Zweck:** Training planen (Übungskatalog, Pläne für Team, Teilgruppe oder Einzelne) und festhalten, wer beim Termin war; Berichte je Team.
+- **Betroffene:** Trainerstab und Admins (als Autor von Übungen und Plänen, als Person, die Anwesenheit bestätigt), Spieler (Anwesenheit, Zuordnung zu einem Plan).
+- **Daten:** Übungen (Titel, Beschreibung, Dauer, Schlagworte, optional ein Bild als WebP ohne Metadaten), Pläne (Punkte, Dauer, Notiz, optional Spielerauswahl, Schalter „für Spieler sichtbar“), je Spieler und Termin anwesend/entschuldigt/unentschuldigt, Gast ja/nein, wer wann bestätigt hat; am Termin die Zahl „x von y anwesend“.
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Teilnahme am Trainingsbetrieb), für Eltern lit. f. Keine Gesundheitsdaten: „entschuldigt“ ohne Grund.
+- **Empfänger:** Trainerstab des Teams, Kaderverantwortliche und Admins (Anwesenheit und Berichte); Pläne für Spieler und Eltern nur, wenn freigegeben, und bei Teilgruppen nur für die Zugeordneten. Andere Eltern sehen keine Anwesenheit.
+- **Frist:** Anwesenheit mit Namen 24 Monate nach dem Termin (Löschkonzept `anwesenheit`), danach nur die Zahl am Termin; Übungen und Pläne bleiben, solange der Verein sie nutzt.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.
