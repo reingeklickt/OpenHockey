@@ -137,7 +137,7 @@ Empfehlung A: Upload von JPG, PNG oder WebP bis 5 MB. Die API verkleinert mit `s
 | Aufwand | +1 Tabelle, eigene Pflegeseite | keine Pflegeseite |
 | Risiko | Teilgruppe veraltet bei Teamwechsel | keins, Auswahl gilt je Plan |
 
-Form B reicht für #20. Benannte Teilgruppen sind ein Kandidat für M14 (Reihen und Aufstellung brauchen sie ohnehin) und stehen unter „NOT in scope“. Komfort für Form B: „Torhüter auswählen“ setzt alle Spieler mit `position = goalie` (aus M10).
+Form B reicht für #20. Benannte Teilgruppen sind ein Kandidat für M14 (jetzt „Teams und Kader“) (Reihen und Aufstellung brauchen sie ohnehin) und stehen unter „NOT in scope“. Komfort für Form B: „Torhüter auswählen“ setzt alle Spieler mit `position = goalie` (aus M10).
 
 ### Sicherheit
 
