@@ -138,4 +138,22 @@ describe("Löschfristen", () => {
     expect(r.unarchived).toBe(1);
     expect((await userBy("trainer@dummy.test")).archivedAt).toBeNull();
   });
+
+  // Regression: ISSUE-002 — eine abgelaufene, nie angenommene Einladung hielt das Konto für immer aus dem Archiv
+  // Found by /qa on 2026-12-16
+  // Report: openhockey/qa-16-12-pilotstart/QA-Pilotstart.md (Projektdateien)
+  it("abgelaufene Einladung hält das Archiv nicht auf, eine laufende schon", async () => {
+    const petra = await userBy("eltern@dummy.test");
+    const adminAgent = await login("admin@dummy.test");
+    await adminAgent.post(`/admin/users/${petra.id}/remove`).set("Origin", ORIGIN).expect(201);
+    expect((await runRetention(db)).archived).toBe(1);
+    const [inv] = await db.insert(s.clubInvitations).values({ clubId: ids.clubId, userId: petra.id, email: petra.email, name: petra.name,
+      grants: {}, tokenHash: `qa-${petra.id}`, expiresAt: new Date(Date.now() + 7 * DAY) }).returning();
+    expect((await runRetention(db)).unarchived).toBe(1);
+    await db.update(s.clubInvitations).set({ expiresAt: daysAgo(1) }).where(eq(s.clubInvitations.id, inv!.id));
+    expect((await runRetention(db)).archived).toBe(1);
+    await db.update(s.users).set({ archivedAt: daysAgo(ACCOUNT_ARCHIVE_DAYS + 1) }).where(eq(s.users.id, petra.id));
+    expect((await runRetention(db)).deactivated).toBe(1);
+    expect((await userBy(`deleted+${petra.id}@invalid`)).name).toBe("Gelöschtes Konto");
+  });
 });
