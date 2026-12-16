@@ -208,15 +208,17 @@ export class GroupsController {
     const input = parse(groupMemberEndSchema, body ?? {});
     await this.group(this.db, a, id);
     const validTo = input.validTo ? day(input.validTo) : new Date();
-    const [cur] = await this.db.select({ validFrom: s.groupMembers.validFrom }).from(s.groupMembers).where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id)));
-    if (!cur) throw new NotFoundException();
-    if (cur.validFrom >= validTo) {
-      // Noch nicht begonnen: es gibt keine Amtszeit zu beenden. Dafür ist „Löschen“ da.
-      if (cur.validFrom > new Date()) throw new ConflictException("Diese Amtszeit hat noch nicht begonnen. Den Eintrag bitte löschen statt beenden.");
-      // Läuft schon, aber das gewählte Ende liegt vor dem Beginn.
-      throw invalidInput("Das Ende muss nach dem Beginn der Amtszeit liegen.");
-    }
     return writeWithAudit(this.db, a, "group:manage", { op: "member:end", groupId: id, memberId: mid }, async (tx) => {
+      // Zeile sperren: Prüfung und Änderung sehen denselben Stand (kein gleichzeitiges Ändern dazwischen).
+      const [cur] = await tx.select({ validFrom: s.groupMembers.validFrom }).from(s.groupMembers)
+        .where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id))).for("update");
+      if (!cur) throw new NotFoundException();
+      if (cur.validFrom >= validTo) {
+        // Noch nicht begonnen: es gibt keine Amtszeit zu beenden. Dafür ist „Löschen“ da.
+        if (cur.validFrom > new Date()) throw new ConflictException("Diese Amtszeit hat noch nicht begonnen. Den Eintrag bitte löschen statt beenden.");
+        // Läuft schon, aber das gewählte Ende liegt vor dem Beginn.
+        throw invalidInput("Das Ende muss nach dem Beginn der Amtszeit liegen.");
+      }
       const [m] = await tx.update(s.groupMembers).set({ validTo })
         .where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, validTo))))
         .returning().catch((e) => this.duplicate(e));
