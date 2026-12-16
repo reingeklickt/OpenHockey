@@ -93,18 +93,19 @@ events
 
 ### Rechte
 
-Zwei neue Aktionen, beide Team-Ressource, beide vergebbar (`GRANTABLE_ACTIONS`), beide schreibend (`WRITE_ACTIONS`, Audit-Log):
+Drei neue Aktionen, alle Team-Ressource, alle vergebbar (`GRANTABLE_ACTIONS`); `training:plan` und `attendance:record` sind schreibend (`WRITE_ACTIONS`, Audit-Log), `attendance:view` nur lesend:
 
 | Aktion | Wer | Was |
 | --- | --- | --- |
 | `training:plan` | Cheftrainer, Co-Trainer, Teammanager, Admin | Pläne des Teams anlegen, ändern, an Termine hängen. Übungen anlegen darf, wer `training:plan` in irgendeinem Team hat. |
 | `attendance:record` | Trainerstab inkl. Betreuer, Admin | Anwesenheit eines Termins bestätigen und ändern. |
+| `attendance:view` (nur lesend, kein Audit) | Trainerstab inkl. Betreuer, Kaderverantwortliche, Admin | Anwesenheit eines Termins und Berichte lesen. |
 
 Lesen ohne neue Aktion:
 
 - **Katalog:** eigene Übungen plus alle mit `visibility = club`, für jeden mit `training:plan` irgendwo. Ändern und archivieren: Autor oder Admin.
 - **Pläne:** wer `training:plan` im Team hat. Mit `visible_to_players`: Spieler und Eltern (Stellvertretung, `canViewSchedule`) der zugeordneten Spieler, bei leerer Liste des ganzen Teams, und nur am Termin, nicht im Katalog.
-- **Anwesenheit und Berichte:** wer `rsvp:view_names` im Team hat (Trainerstab, Kaderverantwortliche, Admin). Eltern und Spieler sehen fremde Anwesenheit nie; die eigene steht in der Auskunft.
+- **Anwesenheit und Berichte:** eigene Leseaktion `attendance:view` (Team-Ressource, nur lesend) für Trainerstab inkl. Betreuer, Kaderverantwortliche und Admin. Nicht über `rsvp:view_names`: Diese Aktion ist seit M11 an Gruppen vergebbar (z. B. Elternrat für Fahrten), und wer sehen darf, wer zugesagt hat, soll nicht automatisch die Fehlzeiten („unentschuldigt“) und Quoten aller Spieler sehen. `attendance:view` ist vergebbar, aber nur, wenn ein Admin es ausdrücklich ankreuzt. Eltern und Spieler sehen fremde Anwesenheit nie; die eigene steht in der Auskunft.
 
 ### Anwesenheit (Teil C)
 
@@ -145,6 +146,10 @@ Form B reicht für #20. Benannte Teilgruppen sind ein Kandidat für M14 (Reihen 
 - Typ an den Bytes prüfen: sharp liest auch SVG, GIF, TIFF und AVIF. Deshalb `metadata().format` nur `jpeg`, `png` oder `webp` zulassen (sonst 400) und `limitInputPixels` auf etwa 40 Megapixel senken (Schutz vor Bildbomben). Ausgabe immer WebP. Kein SVG (Skript-Gefahr).
 - Plan an Termin hängen: Termin und Plan müssen im selben Team sein (409 sonst). Spielerliste nur aus dem Kader des Teams zum Terminbeginn bzw. heute.
 - Anwesenheit: Spieler-IDs gegen Kader plus Vereinsspieler (Gäste) prüfen; fremde Vereine 404.
+- Bild-Endpunkt (nach /security-review 16.12.): Der Controller prüft `Buffer.isBuffer(body)`; mit anderem `Content-Type` kommt kein Buffer an, dann 400 statt eines Aufrufs von sharp mit `{}`. Antwort immer `Content-Type: image/webp` aus der Datenbank, nie aus dem Upload übernommen. Hochladen und Löschen nur Autor oder Admin, wie Ändern.
+- Plan lesen und ändern: Pläne ohne Team (`team_id` null, Vereinsvorlage) darf nur lesen und kopieren, wer `training:plan` in irgendeinem Team hat; ändern nur Ersteller oder Admin. Ein Plan mit Team prüft `can(training:plan)` immer gegen das Team aus der Datenbank, nie gegen eine Team-ID aus der Anfrage. Aus einer Vorlage entsteht beim Anhängen eine Kopie im Team des Termins; die Vorlage selbst bekommt nie einen Termin.
+- Sicht für Spieler und Eltern (`visible_to_players`): Die Antwort enthält Titel, Übungen, Dauer und Notizen, aber nicht die Spielerliste des Plans (wer noch zur Teilgruppe gehört) und keine Anwesenheit. Notizen sind dann für Spieler lesbar; die Seite weist beim Einschalten darauf hin („Notizen sehen dann auch Spieler und Eltern“).
+- Suche (M12): Übungen nur für Personen mit `training:plan` irgendwo, Filter `club_id` und (`visibility = 'club'` oder eigene) in der SQL-Abfrage selbst, archivierte nicht. Private Übungen anderer Trainer erscheinen nie als Treffer.
 
 ### Ein realistischer Fehlerfall je neuem Weg
 
@@ -170,11 +175,11 @@ Form B reicht für #20. Benannte Teilgruppen sind ein Kandidat für M14 (Reihen 
 
 | Bereich | Fälle |
 | --- | --- |
-| Rechte-Matrix (shared) | `training:plan`, `attendance:record` je Rolle; Betreuer darf Anwesenheit, nicht planen; Gruppenrechte vergebbar; Kaderverantwortliche sehen Berichte, schreiben nicht |
+| Rechte-Matrix (shared) | `training:plan`, `attendance:record`, `attendance:view` je Rolle; Betreuer darf Anwesenheit, nicht planen; Gruppenrechte vergebbar; Kaderverantwortliche sehen Berichte, schreiben nicht; Gruppe mit nur `rsvp:view_names` sieht keine Anwesenheit (403) |
 | `prefillAttendance` | ja/nein/vielleicht/offen, Ausfallmeldung schlägt „ja“ nicht, gilt nur bis Datum |
-| Katalog (API) | privat vs. Verein, Autor/Admin ändert, anderer Trainer 403, archivieren, Suche Text + Schlagwort, fremder Verein 404 |
-| Bild (API) | JPG → WebP, EXIF weg, 413, kein Bild 400, SVG/GIF 400, Bild über Pixelgrenze 400, Bild fremder privater Übung 404 |
-| Plan (API) | Vorlage kopieren, an Termin hängen, falsches Team 409, Spielerliste außerhalb Kader 400, sichtbar für Spieler nur mit Schalter und nur zugeordnete |
+| Katalog (API) | privat vs. Verein, Autor/Admin ändert, anderer Trainer 403, archivieren, Suche Text + Schlagwort, fremder Verein 404, private Übung eines anderen Trainers nicht in der M12-Suche |
+| Bild (API) | JPG → WebP, EXIF weg, 413, kein Bild 400, SVG/GIF 400, Bild über Pixelgrenze 400, falscher Content-Type 400, Upload durch anderen Trainer 403, Bild fremder privater Übung 404, Antwort `image/webp` + `Cache-Control: private` |
+| Plan (API) | Vorlage kopieren, an Termin hängen, falsches Team 409, Spielerliste außerhalb Kader 400, sichtbar für Spieler nur mit Schalter und nur zugeordnete, Spieleransicht ohne Spielerliste, Trainer anderes Team 404 |
 | Anwesenheit (API) | vor Beginn 409, abgesagt 409, nach Ablauf der Frist (D3) 409, Gast aus Verein ok, aus fremdem Verein 404, Zähler stimmen, Eltern 403 |
 | Bericht (API) | Zählung mit SQL gegen Hand-Rechnung, „nicht erfasst“, Zeitraum > 366 Tage 400 |
 | Datenschutz | Auskunft enthält Anwesenheit und Plan-Zuordnungen, Anonymisieren löscht Zeilen in `attendance` und `training_plan_players`, Löschlauf nach D3, `docs-sync` kennt alle Tabellen |
@@ -243,7 +248,7 @@ Teil A muss zuerst kommen (Migration, Modul, Rechte). Danach sind B und C unabh�
 
 ## Implementation Tasks
 
-1. Migration 0023 (+ Snapshot), Schema, Modul `training` schaltbar, Aktionen `training:plan`, `attendance:record` (Katalog, vergebbar, Audit, Labels, Matrix).
+1. Migration 0023 (+ Snapshot), Schema, Modul `training` schaltbar, Aktionen `training:plan`, `attendance:record`, `attendance:view` (Katalog, vergebbar, Audit nur für schreibende, Labels, Matrix).
 2. Katalog-API (`training.controller.ts`): anlegen, ändern, archivieren, Liste mit Suche und Schlagworten; Suchfeld kennt Übungen.
 3. Bild (nach D1): `exercise-image.ts` mit sharp, Upload- und Lese-Endpunkt.
 4. Pläne: anlegen, aus Vorlage kopieren, an Termin hängen, Spielerliste, Sichtbarkeit für Spieler.
@@ -263,5 +268,6 @@ Teil A muss zuerst kommen (Migration, Modul, Rechte). Danach sind B und C unabh�
 | Tests | 10 Testgruppen, Regressionsregel für Zusagen |
 | Performance | unkritisch bei Vereinsgröße, Bericht als eine Abfrage |
 | Entscheidungen | D1 Bild-Upload, D2 Druckansicht, D3 24 Monate (alle Nico 16.12.) |
+| Security-Review (16.12.) | 1 mittlerer Fund (Anwesenheit hing an `rsvp:view_names`, an Gruppen vergebbar) → eigene Aktion `attendance:view`; 4 kleine Präzisierungen (Bild-Endpunkt, Pläne ohne Team, Spieleransicht ohne Spielerliste, Suche) |
 
 VERDICT: bereit zum Bau (D1 bis D3 entschieden).
