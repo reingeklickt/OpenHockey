@@ -39,6 +39,7 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "venue:manage": "Hallen und Eisflächen pflegen",
   "group:manage": "Gruppen, Funktionen und ihre Rechte pflegen",
   "org:view": "Organigramm „Wer ist wer“ sehen",
+  "announcement:send": "Mitteilungen und Abstimmungen senden",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

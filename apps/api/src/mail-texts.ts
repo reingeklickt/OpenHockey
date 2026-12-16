@@ -20,6 +20,8 @@ export interface MailPayload {
   departurePlace?: string; departsAt?: string; forDriver?: boolean;
   /** M7: Vorname des Spielers, wenn die Mail an sein eigenes Konto geht (Text sagt dann "du"/"dich"). */
   selfName?: string;
+  /** M12: Mitteilung (Titel und Text nur in der Mail, nie im Push), Absender, Ziel, Abstimmung. */
+  announcementId?: string; title?: string; body?: string; from?: string; targetLabel?: string; pollQuestion?: string | null; closesAt?: string | null;
 }
 
 interface Ctx { fmt: (iso: string) => string; what: string; webUrl: string; extra: string }
@@ -118,6 +120,15 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
       subject: `Fahrgemeinschaft entfällt: ${c.what}, ${c.fmt(p.startsAt)}`,
       body: `Die Fahrgemeinschaft für ${forWhom(p)} zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) wurde gestrichen.\nBitte die Fahrt neu organisieren.`,
     },
+  announcement: (p, c) => ({
+    subject: `Mitteilung: ${p.title ?? ""}`,
+    body: `${p.from ?? "Dein Verein"} an ${p.targetLabel ?? "den Verein"}:\n\n${p.title ?? ""}\n\n${p.body ?? ""}`
+      + (p.pollQuestion ? `\n\nAbstimmung: ${p.pollQuestion}${p.closesAt ? ` (bis ${c.fmt(p.closesAt)})` : ""}\nAbstimmen in der App.` : ""),
+  }),
+  poll_reminder: (p, c) => ({
+    subject: `Abstimmung endet bald: ${p.title ?? ""}`,
+    body: `Die Abstimmung „${p.pollQuestion ?? p.title ?? ""}“ an ${p.targetLabel ?? "den Verein"} endet${p.closesAt ? ` am ${c.fmt(p.closesAt)}` : " bald"}. ${p.children?.length ? `Es fehlt noch eine Stimme für ${list(p.children)}.` : "Es fehlt noch deine Stimme."}`,
+  }),
   carpool_rider_removed: (p, c) => ({
     subject: `Mitfahrt entfällt: ${c.what}, ${c.fmt(p.startsAt)}`,
     body: `${onlySelf(p) ? "Du wurdest" : `${list(p.children ?? []) || "Dein Kind"} wurde`} aus der Fahrgemeinschaft zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) ausgetragen.\nBitte die Fahrt neu organisieren.`,

@@ -213,7 +213,9 @@ export const REMINDER_KINDS: readonly ReminderKind[] = ["reminder_rsvp", "remind
  */
 export type UserNoticeKind = ReminderKind
   | "helper_removed" | "helper_task_deleted" | "helper_reopened" | "helper_taken" | "helper_takeover"
-  | "carpool_deleted" | "carpool_rider_removed";
+  | "carpool_deleted" | "carpool_rider_removed"
+  /** M12: neue Mitteilung (Titel im Payload, Text nur in der Mail) und Erinnerung vor Fristende einer Abstimmung. */
+  | "announcement" | "poll_reminder";
 export const isReminderKind = (kind: string): kind is ReminderKind => (REMINDER_KINDS as readonly string[]).includes(kind);
 
 /**

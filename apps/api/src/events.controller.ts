@@ -15,7 +15,7 @@ import {
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
 import { pushEnabled, type Config } from "./config";
-import { eventsForActor } from "./event-access";
+import { eventsForActor, loadEventFor } from "./event-access";
 import { assertModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
 
@@ -96,11 +96,13 @@ export class EventsController {
   @Get("events/:id")
   async one(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
-    const { event, team } = await this.loadEvent(id, a);
+    // M12: auch über einen Dienst einer eigenen Gruppe sichtbar (`access: "group_task"`); die Seite zeigt dann nur Termin und Dienste.
+    const { event, team, access } = await loadEventFor(this.db, id, a, { groupTasks: true });
     const now = new Date();
     const res: Resource = { type: "event", clubId: team.clubId, teamId: team.id };
     const [venue] = event.venueId ? await this.db.select({ name: s.venues.name }).from(s.venues).where(eq(s.venues.id, event.venueId)) : [];
-    return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: can(a, "event:update", res, now) };
+    if (access === "group_task") return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: false, access };
+    return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: can(a, "event:update", res, now), access };
   }
 
   @Post("teams/:id/events")

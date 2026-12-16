@@ -55,6 +55,12 @@ export const MODULES = {
     default: true,
     tables: ["groups", "group_functions", "group_members", "group_grants"],
   },
+  announcements: {
+    name: "Mitteilungen und Abstimmungen",
+    description: "Mitteilungen an Teams, Gruppen oder den ganzen Verein, mit Gelesen-Status und optionaler Abstimmung.",
+    default: true,
+    tables: ["announcements", "announcement_targets", "announcement_reads", "poll_options", "poll_ballots", "poll_votes", "poll_reminder_runs"],
+  },
   training: { name: "Training", description: "Trainingsplanung und Übungen.", planned: true },
   tests: { name: "Leistungstests", description: "Testkatalog, Testtage und Ergebnisse.", planned: true },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },

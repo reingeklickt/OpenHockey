@@ -20,6 +20,8 @@ export const PROOF_ACTIONS = ["privacy:erase", "privacy:request", "privacy:expor
 export const AVAILABILITY_RETENTION_DAYS = 30;
 /** Konto ohne Vereinsbezug: so lange archiviert, dann deaktiviert (anonymisiert wie „Konto löschen“). */
 export const ACCOUNT_ARCHIVE_DAYS = 365;
+/** Mitteilungen und Abstimmungen (M12, D2 Nico 16.12.): 12 Monate nach dem Senden, dann mit Lesebestätigungen und Stimmen gelöscht. */
+export const ANNOUNCEMENT_RETENTION_DAYS = 365;
 
 /** Beginn des Jahres, vor dem Nachweise gelöscht werden (UTC): Ereignis 2023 bleibt bis Ende 2026. */
 export function proofCutoff(now: Date): Date {
@@ -34,7 +36,7 @@ const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE c
   OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
-export interface RetentionResult { audit: number; consents: number; availability: number; archived: number; unarchived: number; deactivated: number }
+export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; archived: number; unarchived: number; deactivated: number }
 
 export async function runRetention(db: Db, now = new Date()): Promise<RetentionResult> {
   const auditBefore = new Date(now.getTime() - AUDIT_RETENTION_DAYS * DAY);
@@ -53,6 +55,11 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
     lt(s.availabilityNotices.clearedAt, availBefore),
     lt(s.availabilityNotices.untilDate, availBefore.toISOString().slice(0, 10)),
   )).returning({ id: s.availabilityNotices.id });
+
+  // Ziele, Lesebestätigungen, Optionen und Stimmen hängen per ON DELETE CASCADE daran.
+  const announcements = await db.delete(s.announcements)
+    .where(lt(s.announcements.createdAt, new Date(now.getTime() - ANNOUNCEMENT_RETENTION_DAYS * DAY)))
+    .returning({ id: s.announcements.id });
 
   const unarchived = await db.update(s.users).set({ archivedAt: null })
     .where(and(isNotNull(s.users.archivedAt), hasClub(now))).returning({ id: s.users.id });
@@ -78,5 +85,5 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, archived: archived.length, unarchived: unarchived.length, deactivated };
 }

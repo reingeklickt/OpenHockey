@@ -33,3 +33,9 @@ export async function groupMemberIds(q: Q, groupId: string, clubId: string, at =
     ));
   return rows.map((r) => r.id);
 }
+
+/** M12: Alle Konten mit Bezug zum Verein (Empfänger einer Vereinsmitteilung). Gleiche Quelle wie `personInClub`. */
+export async function clubPeopleIds(q: Q, clubId: string): Promise<string[]> {
+  const r = await q.execute(sql`select distinct user_id from club_people where club_id = ${clubId}`);
+  return (r.rows as { user_id: string }[]).map((x) => x.user_id);
+}
