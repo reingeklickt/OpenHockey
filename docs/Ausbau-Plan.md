@@ -122,7 +122,7 @@ Datenschutz und Betrieb:
 
 **Anlass (16.12.):** Statistik und Leistungsdiagnostik sollen nicht fest verdrahtet sein. Welche Werte ein Verein erfasst und wie er sie auswertet, muss er selbst festlegen und später erweitern können, ohne dass alte Daten verloren gehen.
 
-**Befund M13 (auf main):** M13 legt keine Leistungswerte fest. Fest sind nur die Anwesenheitsstatus (anwesend, entschuldigt, unentschuldigt, verletzt) und die Dauer der Planpunkte. Beides bleibt als Rohdaten stehen; Anwesenheit kann später als ein Wert im gemeinsamen Modell gelesen werden (Quote je Spieler und Zeitraum). Kein Umbau von M13 nötig.
+**Befund M13 (auf main):** M13 legt keine Leistungswerte fest. Fest sind nur die Anwesenheitsstatus (anwesend, entschuldigt, unentschuldigt) und die Dauer der Planpunkte. Beides bleibt als Rohdaten stehen; Anwesenheit kann später als ein Wert im gemeinsamen Modell gelesen werden (Quote je Spieler und Zeitraum). Kein Umbau von M13 nötig.
 
 **Gemeinsames Modell für M14, M15, M17 und M18:**
 
