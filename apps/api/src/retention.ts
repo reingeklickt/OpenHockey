@@ -26,9 +26,12 @@ export function proofCutoff(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear() - PROOF_RETENTION_YEARS, 0, 1));
 }
 
-/** Konto hat Bezug zu einem Verein (gleiche Quelle wie die Anmeldung, View `club_people`) oder eine offene Einladung. */
-const hasClub = sql`(EXISTS (SELECT 1 FROM club_people cp WHERE cp.user_id = ${s.users.id})
-  OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})))`;
+/**
+ * Konto hat Bezug zu einem Verein (gleiche Quelle wie die Anmeldung, View `club_people`) oder eine noch gültige Einladung.
+ * Abgelaufene Einladungen zählen nicht (QA 16.12., ISSUE-002): sie bleiben für die Verwaltung stehen und hielten das Konto sonst für immer aus dem Archiv.
+ */
+const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE cp.user_id = ${s.users.id})
+  OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
 export interface RetentionResult { audit: number; consents: number; availability: number; archived: number; unarchived: number; deactivated: number }
@@ -52,19 +55,19 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
   )).returning({ id: s.availabilityNotices.id });
 
   const unarchived = await db.update(s.users).set({ archivedAt: null })
-    .where(and(isNotNull(s.users.archivedAt), hasClub)).returning({ id: s.users.id });
+    .where(and(isNotNull(s.users.archivedAt), hasClub(now))).returning({ id: s.users.id });
   const archived = await db.update(s.users).set({ archivedAt: now })
-    .where(and(isNull(s.users.archivedAt), sql`NOT ${hasClub}`, sql`NOT ${isDeleted}`)).returning({ id: s.users.id });
+    .where(and(isNull(s.users.archivedAt), sql`NOT ${hasClub(now)}`, sql`NOT ${isDeleted}`)).returning({ id: s.users.id });
 
   const archiveBefore = new Date(now.getTime() - ACCOUNT_ARCHIVE_DAYS * DAY);
   const due = await db.select({ id: s.users.id }).from(s.users)
-    .where(and(lt(s.users.archivedAt, archiveBefore), sql`NOT ${hasClub}`, sql`NOT ${isDeleted}`));
+    .where(and(lt(s.users.archivedAt, archiveBefore), sql`NOT ${hasClub(now)}`, sql`NOT ${isDeleted}`));
   let deactivated = 0;
   for (const { id } of due) {
     await db.transaction(async (tx) => {
       // Erneut prüfen unter Sperre: zwischen Auswahl und Transaktion kann eine Einladung oder Rolle dazugekommen sein.
       const [still] = await tx.select({ id: s.users.id }).from(s.users)
-        .where(and(eq(s.users.id, id), lt(s.users.archivedAt, archiveBefore), sql`NOT ${hasClub}`)).for("update");
+        .where(and(eq(s.users.id, id), lt(s.users.archivedAt, archiveBefore), sql`NOT ${hasClub(now)}`)).for("update");
       if (!still) return;
       deactivated++;
       // Nachweis in jedem Verein, in dem das Konto Spuren hat (eigene Aktionen, Einladungen, beendete Eltern-Verknüpfungen).

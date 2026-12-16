@@ -20,6 +20,8 @@ export interface NavItem {
 }
 
 const always = () => true;
+/** Konto gehört zu mindestens einem Verein; ohne Verein (z. B. archiviert nach Austritt) gibt es keinen Kalender (QA 16.12., ISSUE-001). */
+const hasClub = (me: Me) => me.clubs.length > 0;
 /** Trainerstab und Verein: sehen die späteren Leistungs-Bereiche als „bald“. */
 const isStaff = (me: Me) => me.isAdmin || me.canManagePlayers || me.teams.some((t) => t.canCreateEvents);
 /** Sieht den Kader mindestens eines aktiven Teams (Trainerstab, Admin, Kader); der Server prüft trotzdem selbst. */
@@ -28,7 +30,7 @@ const hasKader = (me: Me) => me.teams.some((t) => t.canViewNames && !t.archived)
 export const NAV: NavItem[] = [
   { section: "Bereiche", href: "/start", label: "Start", icon: House, show: (m) => isStaff(m) && hasKader(m), tab: true },
   { section: "Bereiche", href: "/me", label: "Termine", icon: CalendarDays, show: always, match: /^\/(me|events|teams)(\/|$)/, tab: true },
-  { section: "Bereiche", href: "/kalender", label: "Kalender", icon: CalendarRange, show: always, tab: true },
+  { section: "Bereiche", href: "/kalender", label: "Kalender", icon: CalendarRange, show: hasClub, tab: true },
   { section: "Bereiche", href: "/kader", label: "Kader", icon: UsersRound, show: hasKader, match: /^\/(kader|spieler)(\/|$)/, tab: true },
   { section: "Bereiche", href: "/kontakte", label: "Kontakte", icon: Contact, show: (m) => m.modules.includes("contacts") && m.teams.some((t) => t.canViewContacts && !t.archived) },
   { section: "Verein", href: "/verein", label: "Wer ist wer", icon: Network, show: (m) => m.canViewOrg },
