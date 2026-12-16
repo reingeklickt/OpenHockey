@@ -30,7 +30,9 @@ export default function Spieler() {
 
   const name = p ? `${p.firstName} ${p.lastName}` : "Spieler";
   const tabs: { id: Tab; label: string }[] = [{ id: "overview", label: "Überblick" }, { id: "events", label: "Termine" }, ...(p?.manage ? [{ id: "family" as const, label: "Familie und Historie" }] : [])];
-  const back = p?.teams[0] && me?.teams.some((t) => t.id === p.teams[0]!.id && t.canViewNames) ? `/kader?team=${p.teams[0].id}` : null;
+  // Trainerstab: zurück zum Kader. Eltern und Spieler mit eigenem Konto kommen über „Mein Konto“ hierher und gehen dorthin zurück.
+  const back = p?.teams[0] && me?.teams.some((t) => t.id === p.teams[0]!.id && t.canViewNames) ? { href: `/kader?team=${p.teams[0].id}`, label: "Zum Kader" }
+    : me?.kids.some((k) => k.id === id) ? { href: "/konto", label: "Zu Mein Konto" } : null;
 
   const events = (list: ProfileEvent[], title: string, empty: string) => (
     <GroupedList title={title}>
@@ -49,7 +51,7 @@ export default function Spieler() {
 
   return (
     <Shell title={name}>
-      {back && <a href={back} className={s.back}><ChevronLeft size={18} aria-hidden />Zum Kader</a>}
+      {back && <a href={back.href} className={s.back}><ChevronLeft size={18} aria-hidden />{back.label}</a>}
       {error && <Notice tone="error">{error}</Notice>}
       {!p ? (!error && <Loading lines={4} />) : (
         <>

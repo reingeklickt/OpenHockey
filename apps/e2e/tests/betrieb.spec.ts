@@ -9,6 +9,8 @@ test.describe("Fußzeile Impressum und Datenschutz", () => {
       await page.goto(path);
       await expect(page.getByRole("link", { name: "Impressum" })).toHaveAttribute("href", "https://verein.example/impressum");
       await expect(page.getByRole("link", { name: "Datenschutz", exact: true })).toHaveAttribute("href", "https://verein.example/datenschutz");
+      // AGPL-3.0: Link zum Quellcode (ohne SOURCE_URL das offizielle Repo).
+      await expect(page.getByRole("link", { name: "Quellcode (AGPL-3.0)" })).toHaveAttribute("href", "https://github.com/reingeklickt/OpenHockey");
     });
   }
 

@@ -45,6 +45,12 @@ wait_for "$WEB/"
 health=$(curl -fsS "$WEB/api/health")
 echo "$health" | grep -q "\"status\":\"ok\",\"version\":\"$(tr -d '[:space:]' < VERSION)\"" || { echo "Health: $health"; exit 1; }
 
+# 0b. Lizenztexte liegen in beiden Images (eigene Lizenz und die der Bibliotheken)
+for svc in api web; do
+  docker compose exec -T "$svc" sh -c 'test -s /app/LICENSE && grep -q "Lizenz: MIT" /app/THIRD_PARTY_LICENSES.txt' \
+    || { echo "Lizenztexte fehlen im Image $svc"; exit 1; }
+done
+
 # 1. Anmeldung über den Web-Proxy (Origin muss zu WEB_URL passen)
 jar=$(mktemp)
 code=$(curl -sS -o /dev/null -w '%{http_code}' -D "$jar" -X POST "$WEB/api/auth/sign-in/email" \

@@ -134,6 +134,27 @@
       "when": 1797352240285,
       "tag": "0018_m11_betreuer",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797365315794,
+      "tag": "0019_saisonname_eindeutig",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797365599776,
+      "tag": "0020_gruppen_sortierung",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797370954349,
+      "tag": "0021_konto_archiv",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,8 @@ interface Preview { hash: string; ok: boolean; errors: { line: number; message: 
 
 const ROLE_DE: Record<string, string> = STAFF_ROLE_DE;
 const deDate = (d: string) => d.split("-").reverse().join(".");
+/** So viele Treffer zeigt die Personenauswahl im Trainerstab; darüber hilft die Suche. */
+const PEOPLE_LIMIT = 50;
 const ACCOUNT_DE = { active: "aktiv", invited: "eingeladen (Passwort noch nicht gesetzt)", pending: "eingeladen (Bestätigung offen)" } as const;
 
 /** Saisons, Teams, Spieler und Kader. Admin: alles. Kaderverantwortliche: Spieler, Kader, Import. Drei Bereiche per Segmentschalter statt einer langen Seite. */
@@ -44,12 +46,23 @@ export default function Stammdaten() {
   const [onlyFormer, setOnlyFormer] = useState(false);
   const allowed = me === null ? null : me.canManagePlayers;
   const isAdmin = !!me?.canManageTeams;
-  /** Personen des Vereins für „Trainerstab ergänzen“ (nur Admins, nur im Bereich Teams geladen). */
+  /**
+   * Personen des Vereins für „Trainerstab ergänzen“ (nur Admins, nur im Bereich Teams geladen). Große Vereine haben mehr
+   * Personen, als eine Auswahl sinnvoll zeigt: gesucht wird auf dem Server (Name oder E-Mail), die Auswahl zeigt die Treffer.
+   */
   const [people, setPeople] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [personQ, setPersonQ] = useState("");
+  const [morePeople, setMorePeople] = useState(false);
   useEffect(() => {
-    if (!isAdmin || tab !== "teams" || people.length) return;
-    api<{ users: { id: string; name: string; email: string }[] }>("/admin/users?limit=200").then((r) => setPeople(r.users)).catch(() => {});
-  }, [isAdmin, tab, people.length]);
+    if (!isAdmin || tab !== "teams") return;
+    let stop = false;
+    const t = setTimeout(() => {
+      const query = personQ.trim();
+      api<{ users: { id: string; name: string; email: string }[]; nextCursor: string | null }>(`/admin/users?limit=${PEOPLE_LIMIT}${query ? `&q=${encodeURIComponent(query)}` : ""}`)
+        .then((r) => { if (!stop) { setPeople(r.users); setMorePeople(!!r.nextCursor); } }).catch(() => {});
+    }, personQ ? 300 : 0);
+    return () => { stop = true; clearTimeout(t); };
+  }, [isAdmin, tab, personQ]);
 
   const load = useCallback(async () => {
     if (!allowed) { if (allowed === false) setError("Nur für Admins und Kaderverantwortliche."); return; }
@@ -160,7 +173,7 @@ export default function Stammdaten() {
               ))}
             </ul>
           )}
-          {isAdmin && openTeams.length > 0 && people.length > 0 && (
+          {isAdmin && openTeams.length > 0 && (
             <Surface as="form" className={`${s.form} ${st.gap}`} aria-label="Trainerstab ergänzen" onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
@@ -175,9 +188,13 @@ export default function Stammdaten() {
                 <SelectField label="Team" name="team">{openTeams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
                 <SelectField label="Aufgabe" name="staffRole">{Object.entries(ROLE_DE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
               </div>
-              <SelectField label="Person" name="person">{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.email})</option>)}</SelectField>
+              <Field label="Name oder E-Mail suchen" type="search" value={personQ} onChange={(e) => setPersonQ(e.target.value)} maxLength={100}
+                hint={morePeople ? `Es gibt mehr als ${PEOPLE_LIMIT} Treffer. Bitte genauer suchen.` : undefined} />
+              {people.length > 0
+                ? <SelectField label="Person" name="person" required>{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.email})</option>)}</SelectField>
+                : <p className={s.hint} role="status">{personQ.trim() ? "Niemand gefunden." : "Noch keine Personen im Verein."}</p>}
               <Field label="Funktion (optional)" name="title" maxLength={60} hint="z. B. Torwarttrainer, Athletiktrainer; sieht das ganze Team" />
-              <Actions><Button variant="primary" type="submit"><Plus size={18} aria-hidden />Zum Trainerstab</Button></Actions>
+              <Actions><Button variant="primary" type="submit" isDisabled={people.length === 0}><Plus size={18} aria-hidden />Zum Trainerstab</Button></Actions>
               <p className={s.hint}>Hier stehen Personen, die schon zum Verein gehören. Neue Trainer lädst du unter Verwaltung ein. Eine andere Aufgabe: neu zuordnen und die alte herausnehmen.</p>
             </Surface>
           )}

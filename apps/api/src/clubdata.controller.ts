@@ -35,7 +35,11 @@ export const seasonStartUtc = (startDate: string, tz: string) => localToUtc(`${s
 export function mapDbError(e: unknown): never {
   const code = pgCode(e);
   if (code === "23P01") throw new ConflictException("Überschneidung: Zeitraum ist schon belegt");
-  if (code === "23505") throw new ConflictException("Gibt es schon");
+  if (code === "23505") {
+    const err = e as { constraint?: string; cause?: { constraint?: string } };
+    if ((err?.constraint ?? err?.cause?.constraint) === "seasons_club_name_uq") throw new ConflictException("Eine Saison mit diesem Namen gibt es schon. Bitte einen anderen Namen wählen.");
+    throw new ConflictException("Gibt es schon");
+  }
   if (code === "23514") throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Ende muss nach dem Beginn liegen"] });
   throw e;
 }

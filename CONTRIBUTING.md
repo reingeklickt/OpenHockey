@@ -15,6 +15,7 @@ Danke für dein Interesse. Beiträge sind willkommen: Code, Dokumentation, Über
 - Fremddienste (zum Beispiel hockeydata) nur über austauschbare Adapter, Zugangsdaten gehören dem Verein und liegen in dessen Konfiguration. Siehe Abschnitt 5b im [Architektur-Konzept](docs/V1-Architektur-Konzept.md).
 - Keine echten personenbezogenen Daten in Issues, Tests oder Beispieldaten. Besonders Kinder und Jugendliche sind zu schützen.
 - Mit deinem Beitrag stimmst du zu, dass er unter der [AGPL-3.0](LICENSE) veröffentlicht wird.
+- Jeder Commit trägt eine Sign-off-Zeile (`git commit -s`, ergibt `Signed-off-by: Name <E-Mail>`). Damit bestätigst du das [Developer Certificate of Origin 1.1](https://developercertificate.org/): Du hast das Recht, den Beitrag unter der Projektlizenz einzureichen. So bleibt nachvollziehbar, wer welche Rechte am Code hat.
 
 ## Verhalten
 

@@ -9,6 +9,8 @@ function isHttpsUrl(v: string): boolean {
   try { return new URL(v).protocol === "https:" && !/\s/.test(v); } catch { return false; }
 }
 
+export const DEFAULT_SOURCE_URL = "https://github.com/reingeklickt/OpenHockey";
+
 const schema = z.object({
   DATABASE_URL: z.string().url(),
   APP_SECRET: z.string().min(16, "APP_SECRET fehlt oder ist kürzer als 16 Zeichen"),
@@ -35,6 +37,11 @@ const schema = z.object({
   /** M8: Impressum und Datenschutzerklärung des Betreibers (https). Erscheinen als Links in der Fußzeile jeder Seite. */
   IMPRINT_URL: optionalHttpsUrl("IMPRINT_URL"),
   PRIVACY_URL: optionalHttpsUrl("PRIVACY_URL"),
+  /**
+   * Link „Quellcode“ in der Fußzeile (AGPL-3.0, Abschnitt 13: wer eine geänderte Fassung als Dienst anbietet, muss den
+   * Quellcode anbieten). Standard: das offizielle Repo. Wer OpenHockey ändert, trägt hier sein eigenes Repo ein.
+   */
+  SOURCE_URL: optionalHttpsUrl("SOURCE_URL").transform((v) => v ?? DEFAULT_SOURCE_URL),
 });
 export type Config = z.infer<typeof schema>;
 

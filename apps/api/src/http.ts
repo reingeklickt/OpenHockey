@@ -27,7 +27,9 @@ export const germanErrorMap: ZodErrorMap = (issue, ctx) => {
     case ZodIssueCode.invalid_literal:
     case ZodIssueCode.invalid_union:
     case ZodIssueCode.invalid_union_discriminator:
-      return { message: "Ungültige Auswahl" };
+      // Ein eigener Text am Schema (z. B. bei der Positivliste der Gruppenrechte) kommt als defaultError an und hat Vorrang
+      // vor dem allgemeinen Text; nur Zods englische Standardtexte werden ersetzt (#68).
+      return { message: /^(Invalid|Expected)/.test(ctx.defaultError) ? "Ungültige Auswahl" : ctx.defaultError };
     case ZodIssueCode.invalid_date:
       return { message: "Ungültiges Datum" };
     case ZodIssueCode.unrecognized_keys:

@@ -49,13 +49,17 @@ test.describe("M10: Kader und Profile", () => {
     await page.getByLabel(/^Schusshand/).selectOption({ label: "links" });
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(sportList(page).getByText("links")).toBeVisible();
+    // Zurück, wie man gekommen ist (Eltern haben keinen Kader).
+    await expect(page.getByRole("link", { name: "Zum Kader" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Zu Mein Konto" }).click();
+    await expect(page).toHaveURL(/\/konto$/);
   });
 
   test("Elternteil gibt sein Telefon frei und erscheint in der Kontaktliste des Trainers", async ({ page }) => {
     await login(page, users.parent1);
     await page.goto("/konto");
     const form = page.getByRole("form", { name: "Kontaktdaten" });
-    await form.getByLabel("Telefon (optional)").fill("0170 1234567");
+    await form.getByLabel("Telefon (optional)").fill("0170 0000000");
     await form.getByLabel("Telefon in der Kontaktliste zeigen").check();
     await form.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText("Gespeichert.")).toBeVisible();
@@ -63,7 +67,7 @@ test.describe("M10: Kader und Profile", () => {
     await page.context().clearCookies();
     await login(page, users.coach);
     await page.goto("/kontakte");
-    await expect(page.getByRole("link", { name: /anrufen: 0170 1234567/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /anrufen: 0170 0000000/ })).toBeVisible();
     await expect(page.getByText("Ben B.")).toBeVisible();
     // E-Mail ist nicht freigegeben
     await expect(page.getByRole("link", { name: /eltern1@dummy\.test/ })).toHaveCount(0);

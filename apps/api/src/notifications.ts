@@ -9,6 +9,7 @@ import type { Mail, SendMail } from "./mailer";
 import { renderMail, type MailPayload } from "./mail-texts";
 import { buildPush, eventPath, type SendPush } from "./push";
 import { purgeIdleFeeds } from "./calendar-feed";
+import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
 
@@ -85,6 +86,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     const purge = () => {
       this.purgeOld().catch((e) => this.log.error(String(e)));
       purgeIdleFeeds(this.db).catch((e) => this.log.error(`Kalender-Abos: ${String(e)}`)); // M6: 180 Tage ohne Abruf
+      runRetention(this.db).catch((e) => this.log.error(`Löschfristen: ${String(e)}`)); // Audit-Log, Nachweise, Konten im Archiv
     };
     purge();
     this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);

@@ -31,7 +31,7 @@ async function login(email: string, password = "dummy-passwort") {
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000);
 const body = (over: object = {}) => ({ type: "game", startsAt: inHours(48).toISOString(), endsAt: inHours(50).toISOString(), location: "Dummy-Eishalle", ...over });
 const player = async (first: string) => (await db.select().from(s.players).where(eq(s.players.firstName, first)))[0]!;
-const mailsTo = (email: string) => outbox.filter((m) => m.to === email);
+const mailsTo = (email: string) => outbox.filter((m) => m.to.toLowerCase() === email.toLowerCase());
 
 beforeAll(async () => {
   const admin = createDb(URL.replace(/\/[^/]+$/, "/postgres"));
@@ -277,11 +277,11 @@ describe("Konten durch den Admin", () => {
     // Versand läuft über die Outbox: kein Token in der Datenbank
     expect(JSON.stringify(await db.select().from(s.notifications).where(eq(s.notifications.kind, "invite_new")))).not.toMatch(/reset-password/);
     await worker.runOnce();
-    expect(outbox).toHaveLength(1);
-    expect(outbox[0]!.text).not.toMatch(/passwort:/i);
+    expect(mailsTo("olivias.mama@dummy.test")).toHaveLength(1);
+    expect(mailsTo("olivias.mama@dummy.test")[0]!.text).not.toMatch(/passwort:/i);
     // vor dem Setzen des Passworts ist keine Anmeldung möglich
     expect((await post(anon(), "/api/auth/sign-in/email", { email: "olivias.mama@dummy.test", password: "irgendwas-langes" })).status).toBe(401);
-    const token = outbox[0]!.text.match(/reset-password\/([^?\s]+)/)![1]!;
+    const token = mailsTo("olivias.mama@dummy.test")[0]!.text.match(/reset-password\/([^?\s]+)/)![1]!;
     await post(anon(), "/api/auth/reset-password", { token, newPassword: "mein-eigenes-passwort" }).expect(200);
     const mama = await login("olivias.mama@dummy.test", "mein-eigenes-passwort");
     const me = await mama.get("/me").expect(200);
@@ -321,8 +321,8 @@ describe("Konten durch den Admin", () => {
     expect(await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, foreignUser!.id))).toHaveLength(0);
     expect(await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, foreignUser!.id))).toHaveLength(0);
     expect(await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"))).toHaveLength(1);
-    expect(outbox).toHaveLength(1);
-    expect(outbox[0]!.text).not.toContain("reset-password");
+    expect(mailsTo("admin@fremd.test")).toHaveLength(1);
+    expect(mailsTo("admin@fremd.test")[0]!.text).not.toContain("reset-password");
     // Admin sieht nur die Einladung mit seiner eigenen Eingabe, nichts aus dem Konto
     const list = (await admin.get("/admin/users").expect(200)).body;
     expect(list.users.find((u: any) => u.id === foreignUser!.id)).toBeUndefined();
@@ -339,7 +339,7 @@ describe("Konten durch den Admin", () => {
     const anna = await player("Anna");
     await post(admin, "/admin/users", { email: "eltern@dummy.test", name: "Egal", parentOfPlayerIds: [anna.id] }).expect(201);
     await worker.runOnce();
-    const token = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const token = mailsTo("eltern@dummy.test")[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
     const [eltern] = await db.select().from(s.users).where(eq(s.users.email, "eltern@dummy.test"));
     const before = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, eltern!.id));
     // Token im Klartext liegt nicht in der DB
@@ -364,11 +364,11 @@ describe("Konten durch den Admin", () => {
     const body2 = { email: "trainer@dummy.test", name: "T", staff: [{ teamId: ids.u13, role: "assistant_coach" }] };
     await post(admin, "/admin/users", body2).expect(201);
     await worker.runOnce();
-    const t1 = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const t1 = mailsTo("trainer@dummy.test")[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
     const inv = (await admin.get("/admin/users").expect(200)).body.invitations.find((i: any) => i.email === "trainer@dummy.test");
     await post(admin, "/admin/invitations/reinvite", { invitationId: inv.id }).expect(201);
     await worker.runOnce();
-    const t2 = outbox[1]!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const t2 = mailsTo("trainer@dummy.test")[1]!.text.match(/invite\?token=([^\s]+)/)![1]!;
     const trainer = await login("trainer@dummy.test");
     await post(trainer, "/invitations/accept", { token: t1 }).expect(404); // alter Link ungültig
     await post(trainer, "/invitations/decline", { token: t2 }).expect(201);
@@ -381,7 +381,7 @@ describe("Konten durch den Admin", () => {
     await post(admin, "/admin/invitations/revoke", { invitationId: inv2.id }).expect(404);
     await post(admin, "/admin/users", body2).expect(201);
     await worker.runOnce();
-    const t3 = outbox.at(-1)!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const t3 = mailsTo("trainer@dummy.test").at(-1)!.text.match(/invite\?token=([^\s]+)/)![1]!;
     await db.update(s.clubInvitations).set({ expiresAt: new Date(0) });
     await post(trainer, "/invitations/accept", { token: t3 }).expect(404);
     await db.delete(s.clubInvitations);
@@ -392,7 +392,7 @@ describe("Konten durch den Admin", () => {
     const admin = await login("admin@dummy.test");
     await post(admin, "/admin/users", { email: "admin@fremd.test", name: "A", clubRole: "squad_manager" }).expect(201);
     await worker.runOnce();
-    const token = outbox[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
+    const token = mailsTo("admin@fremd.test")[0]!.text.match(/invite\?token=([^\s]+)/)![1]!;
     const [u] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));
     const fremd = await login("admin@fremd.test");
     expect(await db.select().from(s.clubRoles).where(eq(s.clubRoles.userId, u!.id))).toHaveLength(1); // nur der eigene Verein, noch nichts neu
@@ -421,7 +421,7 @@ describe("Konten durch den Admin", () => {
     const admin = await login("admin@dummy.test");
     await post(admin, "/admin/users", { email: "co@dummy.test", name: "Co Trainer", staff: [{ teamId: ids.u13, role: "assistant_coach" }] }).expect(201);
     await worker.runOnce();
-    const token = outbox[0]!.text.match(/reset-password\/([^?\s]+)/)![1]!;
+    const token = mailsTo("co@dummy.test")[0]!.text.match(/reset-password\/([^?\s]+)/)![1]!;
     await post(anon(), "/api/auth/reset-password", { token, newPassword: "mein-eigenes-passwort" }).expect(200);
     const co = await login("co@dummy.test", "mein-eigenes-passwort");
     await post(co, `/teams/${ids.u13}/events`, body()).expect(201);
@@ -436,7 +436,8 @@ describe("Konten durch den Admin", () => {
     const [leer] = await db.select().from(s.users).where(eq(s.users.email, "co@dummy.test"));
     await post(admin, "/admin/users/reinvite", { userId: leer!.id }).expect(201);
     await worker.runOnce();
-    expect(outbox).toHaveLength(1);
+    // Nur die Mails an diese Person zählen: andere (z. B. Erinnerungen aus früheren Tests) dürfen den Test nicht kippen.
+    expect(mailsTo("co@dummy.test")).toHaveLength(1);
   });
 });
 

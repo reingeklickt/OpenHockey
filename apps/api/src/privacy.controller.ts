@@ -39,6 +39,38 @@ export async function lastErasureDecline(q: Db | Tx, clubId: string, playerId: s
   return r?.at ? new Date(r.at) : new Date(0);
 }
 
+/**
+ * Anonymisiert ein Konto (Konto löschen, Deaktivieren nach dem Archiv). Fremdschlüssel (Audit, Zusagen, Dienste) verbieten
+ * ein echtes DELETE: Name und E-Mail weg, keine Anmeldung mehr möglich, alle Verknüpfungen und Geräte entfernt,
+ * E-Mail im Audit geschwärzt. Läuft in der Transaktion des Aufrufers; die Prüfung „letzter Admin“ macht der Aufrufer.
+ */
+export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
+  const [u] = await tx.select().from(s.users).where(eq(s.users.id, uid)).for("update");
+  // Eigene künftige Helferdienste werden frei, künftige Fahrten entfallen (Mails an Trainerstab bzw. Eltern der Mitfahrer).
+  await releaseFutureDuties(tx, uid, now);
+  await tx.delete(s.clubRoles).where(eq(s.clubRoles.userId, uid));
+  await tx.delete(s.staffAssignments).where(eq(s.staffAssignments.userId, uid));
+  await tx.delete(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, uid));
+  await tx.update(s.players).set({ userId: null }).where(eq(s.players.userId, uid));
+  await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.userId, uid));
+  await tx.delete(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, uid));
+  // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
+  await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
+  await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
+  // M11: Amtszeiten zu einem anonymisierten Konto haben keinen Zweck mehr (auch beendete).
+  await tx.delete(s.groupMembers).where(eq(s.groupMembers.userId, uid));
+  await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
+  await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
+  await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
+  await tx.delete(s.accounts).where(eq(s.accounts.userId, uid));
+  // E-Mail steht im Audit der Einladung (und in Einladungen anderer Vereine an diese Adresse).
+  const email = u!.email.toLowerCase();
+  await tx.update(s.auditLog).set({ subject: sql`jsonb_build_object('redacted', true)` }).where(sql`lower(${s.auditLog.subject}->>'email') = ${email}`);
+  await tx.delete(s.clubInvitations).where(sql`lower(${s.clubInvitations.email}) = ${email}`);
+  await tx.update(s.users).set({ name: "Gelöschtes Konto", email: `deleted+${uid}@invalid`, emailVerified: false, image: null, notifyEmail: false, notifyPush: false, archivedAt: null, updatedAt: now })
+    .where(eq(s.users.id, uid));
+}
+
 /** Audit-Einträge, die einen Spieler betreffen (Spieler-ID im Subject oder in der Liste `players`). */
 const playerAudit = (playerId: string) => or(sql`${s.auditLog.subject}->>'playerId' = ${playerId}`, sql`${s.auditLog.subject}->'players' ? ${playerId}`);
 
@@ -283,31 +315,8 @@ export class PrivacyController {
       const adminOf = await tx.select({ clubId: s.clubRoles.clubId, name: s.clubs.name }).from(s.clubRoles).innerJoin(s.clubs, eq(s.clubs.id, s.clubRoles.clubId))
         .where(and(eq(s.clubRoles.userId, uid), eq(s.clubRoles.role, "admin")));
       await assertNotLastAdmin(tx, uid, adminOf);
-      const [u] = await tx.select().from(s.users).where(eq(s.users.id, uid)).for("update");
       const clubs = [...new Set((req.clubs as string[] | undefined) ?? [])];
-      // Eigene künftige Helferdienste werden frei, künftige Fahrten entfallen (Mails an Trainerstab bzw. Eltern der Mitfahrer).
-      await releaseFutureDuties(tx, uid, now);
-      await tx.delete(s.clubRoles).where(eq(s.clubRoles.userId, uid));
-      await tx.delete(s.staffAssignments).where(eq(s.staffAssignments.userId, uid));
-      await tx.delete(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, uid));
-      await tx.update(s.players).set({ userId: null }).where(eq(s.players.userId, uid));
-      await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.userId, uid));
-      await tx.delete(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, uid));
-      // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
-      await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
-      await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
-      // M11: Amtszeiten zu einem anonymisierten Konto haben keinen Zweck mehr (auch beendete).
-      await tx.delete(s.groupMembers).where(eq(s.groupMembers.userId, uid));
-      await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
-      await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
-      await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
-      await tx.delete(s.accounts).where(eq(s.accounts.userId, uid));
-      // E-Mail steht im Audit der Einladung (und in Einladungen anderer Vereine an diese Adresse).
-      const email = u!.email.toLowerCase();
-      await tx.update(s.auditLog).set({ subject: sql`jsonb_build_object('redacted', true)` }).where(sql`lower(${s.auditLog.subject}->>'email') = ${email}`);
-      await tx.delete(s.clubInvitations).where(sql`lower(${s.clubInvitations.email}) = ${email}`);
-      await tx.update(s.users).set({ name: "Gelöschtes Konto", email: `deleted+${uid}@invalid`, emailVerified: false, image: null, notifyEmail: false, notifyPush: false, updatedAt: now })
-        .where(eq(s.users.id, uid));
+      await anonymizeAccount(tx, uid, now);
       for (const clubId of clubs) await tx.insert(s.auditLog).values({ clubId, actorId: uid, action: "account:delete", subject: { userId: uid } });
     });
     return { ok: true };

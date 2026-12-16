@@ -226,7 +226,7 @@ export function normalizePhone(raw: string): string | null {
   return p && p.isValid() ? p.number : null;
 }
 
-/** Telefonnummer zum Anzeigen: deutsche Nummern national („0171 2345678“), andere international. */
+/** Telefonnummer zum Anzeigen: deutsche Nummern national („0171 0000000“), andere international. */
 export function formatPhone(e164: string): string {
   const p = parsePhoneNumberFromString(e164);
   if (!p) return e164;
@@ -241,7 +241,7 @@ export const contactSchema = z.object({
   phone: z.string().trim().max(40).nullable().transform((v, ctx) => {
     if (v === null || v === "") return null;
     const n = normalizePhone(v);
-    if (!n) { ctx.addIssue({ code: "custom", message: "Telefonnummer prüfen (z. B. 0171 2345678 oder +43 …)" }); return z.NEVER; }
+    if (!n) { ctx.addIssue({ code: "custom", message: "Telefonnummer prüfen (z. B. 0171 0000000 oder +43 …)" }); return z.NEVER; }
     return n;
   }),
   sharePhone: z.boolean(),

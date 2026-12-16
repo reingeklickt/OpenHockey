@@ -45,7 +45,7 @@ Ein PR, vier Commits: (1) Config + Compose + README, (2) Fehlertexte + 429, (3) 
 Push/PWA (M3), Mails zu Helfer- und Fahrtänderungen, Saison-Rollover. Offener Befund aus dem Review: Mail-Worker sendet innerhalb einer Transaktion (Duplikate bei Absturz) und N+1 in `myEvents`; eigener Fix-PR, falls Nico es will.
 
 ## Nächste Schritte
-Bauen → `/review` → `/qa` erneut auf DESKTOP-Q4PN6ST (Compose, Testkonten) → `/ship`.
+Bauen → `/review` → `/qa` erneut auf einem lokalen Rechner (Compose, Testkonten) → `/ship`.
 
 ## Umsetzungsstand
 Gebaut in PR 14. Abweichung: Das Navigationsmenü war schon nach Rechten gefiltert; die Lücke lag in den Direktaufrufen von `/admin` und `/teams/<id>/new`. Die Proxy-Zählung der Ratenbegrenzung hat keinen Integrationstest (in Tests ist sie aus), nur die Compose-Konfiguration und die Startwarnung.
