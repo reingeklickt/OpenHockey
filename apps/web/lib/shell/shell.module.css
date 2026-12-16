@@ -84,6 +84,8 @@ a.sideLink:hover { background: color-mix(in srgb, var(--c-text) 6%, transparent)
   color: var(--c-muted); text-decoration: none; font-size: 13px; font-weight: 600; line-height: 1.2; border-radius: var(--radius-sm);
 }
 .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Symbol mit Zahl: nicht abschneiden, sonst ist von der Zahl ungelesener Mitteilungen nur eine Ecke zu sehen. */
+.tab .tabIcon, .tab .tabIcon .badge { overflow: visible; }
 .tab[aria-current="page"] { color: var(--c-link); }
 @media (min-width: 900px) { .tabbar { display: none; } :global(body):has(.tabbar) { padding-bottom: 0; } }
 
