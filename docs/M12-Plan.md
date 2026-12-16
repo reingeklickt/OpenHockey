@@ -336,6 +336,18 @@ Teil D (Suche) ist unabhängig von A bis C, außer dem Bereich „Mitteilungen�
 10. Datenschutz: Löschfrist im Löschlauf, Auskunft, Austritt, Konto löschen, Löschkonzept, Verarbeitungsverzeichnis.
 11. E2E: Mitteilung mit Abstimmung, Suche, Dienst für Gruppe.
 
+## Umsetzung (Stand 16.12.2026)
+
+Gebaut wie geplant (D1 wirklich anonym, D2 12 Monate), mit diesen Abweichungen vom Entwurf oben:
+
+- **Zurückziehen löscht sofort** statt `deleted_at` und geleertem Inhalt: Mitteilung, Ziele, Lesebestätigungen, Antworten und noch nicht versandte Benachrichtigungen sind weg (kürzeste Speicherung; das Audit-Log hält `announcement:withdraw` fest). Es gibt kein Bearbeiten (`edited_at` entfällt).
+- **Anonyme Stimmen als Zähler:** statt `poll_votes` mit leerem `voter_key` zählt `poll_options.anonymous_count` hoch. So gibt es je Stimme weder Zeile noch ID noch Reihenfolge, die eine Zuordnung zu `poll_ballots` erlauben könnte. `poll_votes.voter_key` ist deshalb Pflicht (nur offene Abstimmungen).
+- **Gelesen:** Absender und Admins sehen „x von y geöffnet“ und auf Knopfdruck die Namen. Wer nur die E-Mail liest, zählt nicht.
+- **Ungelesen in der Navigation:** `/me` liefert `unreadAnnouncements`; Zahl am Eintrag „Mitteilungen“ und ein Hinweis auf der Seite „Termine“.
+- **Erinnerung „Abstimmung endet bald“:** 24 Stunden vor der Frist genau einmal (`poll_reminder_runs`), nur an Konten ohne Stimme (bei Teams: mit einem Kind ohne Stimme). Wurde die Abstimmung erst innerhalb dieser 24 Stunden gesendet, entfällt sie.
+- **„Offene Dienste“ an die Gruppe:** zusätzlich zum Trainerstab an die laufenden Mitglieder der Gruppe, nur mit deren Diensten.
+- **Löschen und Auskunft:** Konto löschen entfernt Lesebestätigungen und Stimmen (anonyme Zähler bleiben ohne Bezug im Ergebnis), Spieler anonymisieren die Stimmen für ihn, „Aus dem Verein entfernen“ die Lesebestätigungen im Verein. Die Auskunft nennt gesendete und geöffnete Mitteilungen und Abstimmungen (bei anonymen nur „teilgenommen“). Löschkonzept-Zeile `mitteilungen`, Verarbeitungsverzeichnis 2d.
+
 ## GSTACK REVIEW REPORT
 
 | Prüfung | Ergebnis |

@@ -59,6 +59,11 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
   // M11: Amtszeiten zu einem anonymisierten Konto haben keinen Zweck mehr (auch beendete).
   await tx.delete(s.groupMembers).where(eq(s.groupMembers.userId, uid));
+  // M12: Lesebestätigungen und eigene Stimmen. Anonyme Stimmen sind nur noch Zähler ohne Bezug und bleiben im Ergebnis.
+  await tx.delete(s.announcementReads).where(eq(s.announcementReads.userId, uid));
+  await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `u:${uid}`));
+  await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `u:${uid}`));
+  await tx.update(s.pollBallots).set({ answeredByUserId: null }).where(eq(s.pollBallots.answeredByUserId, uid));
   await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
   await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
   await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
@@ -69,6 +74,25 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   await tx.delete(s.clubInvitations).where(sql`lower(${s.clubInvitations.email}) = ${email}`);
   await tx.update(s.users).set({ name: "Gelöschtes Konto", email: `deleted+${uid}@invalid`, emailVerified: false, image: null, notifyEmail: false, notifyPush: false, archivedAt: null, updatedAt: now })
     .where(eq(s.users.id, uid));
+}
+
+/**
+ * M12: Abstimmungen, an denen `voterKey` teilgenommen hat. Offene mit gewählten Optionen, anonyme nur mit „teilgenommen“:
+ * die Stimme selbst ist dort nicht mehr der Person zuzuordnen (D1).
+ */
+async function pollAnswersOf(q: Db | Tx, voterKey: string, answeredBy?: string) {
+  const ballots = await q.select({ id: s.announcements.id, key: s.pollBallots.voterKey, question: s.announcements.pollQuestion, anonymous: s.announcements.pollAnonymous, answeredAt: s.pollBallots.answeredAt })
+    .from(s.pollBallots).innerJoin(s.announcements, eq(s.announcements.id, s.pollBallots.announcementId))
+    .where(answeredBy ? or(eq(s.pollBallots.voterKey, voterKey), eq(s.pollBallots.answeredByUserId, answeredBy)) : eq(s.pollBallots.voterKey, voterKey));
+  const keys = [...new Set(ballots.map((b) => b.key))];
+  const votes = keys.length ? await q.select({ announcementId: s.pollOptions.announcementId, key: s.pollVotes.voterKey, label: s.pollOptions.label })
+    .from(s.pollVotes).innerJoin(s.pollOptions, eq(s.pollOptions.id, s.pollVotes.optionId)).where(inArray(s.pollVotes.voterKey, keys)) : [];
+  return ballots.map((b) => ({
+    question: b.question, anonymous: b.anonymous, answeredAt: b.answeredAt,
+    /** Eigene Stimme oder stellvertretend für einen Spieler (Team-Abstimmung). */
+    forPlayer: b.key.startsWith("p:"),
+    choices: b.anonymous ? null : votes.filter((v) => v.announcementId === b.id && v.key === b.key).map((v) => v.label),
+  }));
 }
 
 /** Audit-Einträge, die einen Spieler betreffen (Spieler-ID im Subject oder in der Liste `players`). */
@@ -105,6 +129,9 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
   await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
   await tx.delete(s.playerLoans).where(eq(s.playerLoans.playerId, playerId));
+  // M12: Stimmen für den Spieler (Team-Abstimmungen). Anonyme bleiben als Zähler ohne Bezug.
+  await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `p:${playerId}`));
+  await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `p:${playerId}`));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -161,6 +188,7 @@ export class PrivacyController {
         .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
       const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
         .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
+      const pollAnswers = await pollAnswersOf(tx, `p:${id}`);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -171,7 +199,7 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit,
+        auditEvents: audit, pollAnswers,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);
@@ -213,11 +241,18 @@ export class PrivacyController {
     const groups = await this.db.select({ club: s.clubs.name, group: s.groups.name, function: s.groupFunctions.name, validFrom: s.groupMembers.validFrom, validTo: s.groupMembers.validTo })
       .from(s.groupMembers).innerJoin(s.groups, eq(s.groups.id, s.groupMembers.groupId)).innerJoin(s.clubs, eq(s.clubs.id, s.groups.clubId))
       .leftJoin(s.groupFunctions, eq(s.groupFunctions.id, s.groupMembers.functionId)).where(eq(s.groupMembers.userId, uid));
+    // M12: gesendete Mitteilungen, geöffnete Mitteilungen, eigene Stimmen (bei anonymen nur „teilgenommen“).
+    const announcementsSent = await this.db.select({ club: s.clubs.name, title: s.announcements.title, body: s.announcements.body, createdAt: s.announcements.createdAt, pollQuestion: s.announcements.pollQuestion })
+      .from(s.announcements).innerJoin(s.clubs, eq(s.clubs.id, s.announcements.clubId)).where(eq(s.announcements.authorUserId, uid));
+    const announcementsRead = await this.db.select({ title: s.announcements.title, readAt: s.announcementReads.readAt })
+      .from(s.announcementReads).innerJoin(s.announcements, eq(s.announcements.id, s.announcementReads.announcementId)).where(eq(s.announcementReads.userId, uid));
+    const pollAnswers = await pollAnswersOf(this.db, `u:${uid}`, uid);
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
       clubRoles: roles, staff, groups, children, contacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
+      announcementsSent, announcementsRead, pollAnswers,
     });
   }
 

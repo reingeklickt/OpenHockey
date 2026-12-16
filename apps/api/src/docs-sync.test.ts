@@ -5,7 +5,7 @@ import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S } from "./auth";
 import { FEED_IDLE_DAYS } from "./calendar-feed";
 import { OUTBOX_RETENTION_MS } from "./notifications";
 import { ERASURE_REQUEST_DEDUP_MS } from "./privacy.controller";
-import { ACCOUNT_ARCHIVE_DAYS, AUDIT_RETENTION_DAYS, AVAILABILITY_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
+import { ACCOUNT_ARCHIVE_DAYS, ANNOUNCEMENT_RETENTION_DAYS, AUDIT_RETENTION_DAYS, AVAILABILITY_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
 import { MODULE_IDS, MODULES, type ModuleDef } from "@openhockey/shared";
 
 /**
@@ -51,6 +51,9 @@ describe("Löschkonzept passt zum Code", () => {
     expect(frist("einwilligung_widerrufen")).toEqual({ n: PROOF_RETENTION_YEARS, unit: "Jahre" });
     expect(fristMs("ausfallmeldung")).toBe(AVAILABILITY_RETENTION_DAYS * DAY);
     expect(fristMs("konto_archiv")).toBe(ACCOUNT_ARCHIVE_DAYS * DAY);
+  });
+  it("Mitteilungen (M12, D2)", () => {
+    expect(fristMs("mitteilungen")).toBe(ANNOUNCEMENT_RETENTION_DAYS * DAY);
   });
   it("Sicherungen (Voreinstellungen in docker-compose.yml)", () => {
     expect(frist("sicherung_taeglich")).toEqual({ n: composeDefault("BACKUP_KEEP_DAYS"), unit: "Tage" });

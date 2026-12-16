@@ -7,10 +7,11 @@ import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
 import type { Mail, SendMail } from "./mailer";
 import { renderMail, type MailPayload } from "./mail-texts";
-import { buildPush, eventPath, type SendPush } from "./push";
+import { ANNOUNCEMENT_KINDS, buildPush, noticePath, type SendPush } from "./push";
 import { purgeIdleFeeds } from "./calendar-feed";
 import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
+import { sweepPollReminders } from "./poll-reminders";
 import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
 
 const MAX_ATTEMPTS = 5;
@@ -29,15 +30,15 @@ const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 export const WORKER_STALE_MS = 60_000;
 type Payload = MailPayload;
 /** Arten, deren Text die Kinder selbst nennt: dort keine zusätzliche Zeile "Für: ...". */
-const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed"]);
+const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder"]);
 
 /** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. Texte je Art in `mail-texts.ts`. */
 export function buildMail(kind: string, p: Payload, to: { name: string; email: string }, webUrl: string, clubId?: string): Mail {
   const who = p.children?.length && !NAMES_IN_BODY.has(kind) ? `Für: ${p.children.join(", ")}\n` : "";
   // Wie bei Push: Link direkt zum Termin, mit Verein (ohne Anmeldung führt die App über die Anmeldung dorthin zurück).
-  const path = eventPath(kind, p.eventId);
+  const path = noticePath(kind, p);
   const link = path ? `${webUrl}${path}${clubId ? `?club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
-  const footer = `\nZusagen und Details: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
+  const footer = `\n${ANNOUNCEMENT_KINDS.has(kind) ? "In der App öffnen" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
   const { subject, body } = renderMail(kind, p, webUrl);
   return { to: to.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${to.name},\n\n${who}${body}\n${footer}` };
 }
@@ -91,7 +92,10 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     purge();
     this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);
     // Fehler im Planer halten den Versand nicht auf: eigener Takt, nächster Versuch im nächsten Lauf.
-    this.reminderTimer = setInterval(() => this.reminders.sweep().catch((e) => this.log.error(`Erinnerungen: ${String(e)}`)), REMINDER_SWEEP_MS);
+    this.reminderTimer = setInterval(() => {
+      this.reminders.sweep().catch((e) => this.log.error(`Erinnerungen: ${String(e)}`));
+      sweepPollReminders(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Abstimmungs-Erinnerungen: ${String(e)}`)); // M12
+    }, REMINDER_SWEEP_MS);
   }
   onModuleDestroy() {
     for (const t of [this.timer, this.purgeTimer, this.reminderTimer]) if (t) clearInterval(t);

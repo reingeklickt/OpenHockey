@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Landmark, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Landmark, Megaphone, ScanSearch, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 
 /**
@@ -17,6 +17,8 @@ export interface NavItem {
   /** In der Tab-Leiste am Handy (höchstens 4), sonst im Menü. */
   tab?: boolean;
   soon?: boolean;
+  /** M12: kleine Zahl am Eintrag (z. B. ungelesene Mitteilungen); 0 oder null = keine. */
+  badge?: (me: Me) => number | null;
 }
 
 const always = () => true;
@@ -32,13 +34,16 @@ export const NAV: NavItem[] = [
   { section: "Bereiche", href: "/me", label: "Termine", icon: CalendarDays, show: always, match: /^\/(me|events|teams)(\/|$)/, tab: true },
   { section: "Bereiche", href: "/kalender", label: "Kalender", icon: CalendarRange, show: hasClub, tab: true },
   { section: "Bereiche", href: "/kader", label: "Kader", icon: UsersRound, show: hasKader, match: /^\/(kader|spieler)(\/|$)/, tab: true },
+  // M12: nach Kader, damit der Trainerstab seine vier Tabs behält; bei Eltern ist es der dritte Tab.
+  { section: "Bereiche", href: "/mitteilungen", label: "Mitteilungen", icon: Megaphone, show: (m) => hasClub(m) && m.modules.includes("announcements"), tab: true, badge: (m) => m.unreadAnnouncements },
+  { section: "Bereiche", href: "/suche", label: "Suche", icon: Search, show: hasClub },
   { section: "Bereiche", href: "/kontakte", label: "Kontakte", icon: Contact, show: (m) => m.modules.includes("contacts") && m.teams.some((t) => t.canViewContacts && !t.archived) },
   { section: "Verein", href: "/verein", label: "Wer ist wer", icon: Network, show: (m) => m.canViewOrg },
   { section: "Bereiche", href: "/transfers", label: "Teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },
   { section: "Leistung", href: "#", label: "Training", icon: Dumbbell, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Tests", icon: ClipboardList, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Gesundheit", icon: HeartPulse, show: isStaff, soon: true },
-  { section: "Leistung", href: "#", label: "Scouting", icon: Search, show: isStaff, soon: true },
+  { section: "Leistung", href: "#", label: "Scouting", icon: ScanSearch, show: isStaff, soon: true },
   { section: "Verein", href: "/stammdaten", label: "Stammdaten", icon: Users, show: (m) => m.canManagePlayers, tab: true },
   { section: "Verein", href: "/saisonwechsel", label: "Saisonwechsel", icon: RefreshCw, show: (m) => m.canManagePlayers },
   { section: "Verein", href: "/admin", label: "Verwaltung", icon: UserCog, show: (m) => m.isAdmin, tab: true },

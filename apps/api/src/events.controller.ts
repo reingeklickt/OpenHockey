@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
-  addDaysKeepLocalTime, can, createEventSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds,
+  addDaysKeepLocalTime, can, createEventSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
@@ -15,7 +15,7 @@ import {
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
 import { pushEnabled, type Config } from "./config";
-import { eventsForActor } from "./event-access";
+import { eventsForActor, loadEventFor } from "./event-access";
 import { assertModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
 
@@ -96,11 +96,13 @@ export class EventsController {
   @Get("events/:id")
   async one(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
-    const { event, team } = await this.loadEvent(id, a);
+    // M12: auch über einen Dienst einer eigenen Gruppe sichtbar (`access: "group_task"`); die Seite zeigt dann nur Termin und Dienste.
+    const { event, team, access } = await loadEventFor(this.db, id, a, { groupTasks: true });
     const now = new Date();
     const res: Resource = { type: "event", clubId: team.clubId, teamId: team.id };
     const [venue] = event.venueId ? await this.db.select({ name: s.venues.name }).from(s.venues).where(eq(s.venues.id, event.venueId)) : [];
-    return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: can(a, "event:update", res, now) };
+    if (access === "group_task") return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: false, access };
+    return { ...event, teamName: team.name, venueName: venue?.name ?? null, canEdit: can(a, "event:update", res, now), access };
   }
 
   @Post("teams/:id/events")
@@ -313,9 +315,12 @@ export class EventsController {
       : [];
     const inTeamAt = (playerId: string, teamId: string, at: Date) =>
       ms.some((m) => m.playerId === playerId && m.teamId === teamId && m.validFrom <= at && (m.validTo === null || m.validTo > at));
+    const teams = visibleTeamIds(a, now);
     const out = rows.map((r) => ({
       ...r.event,
       teamName: r.teamName,
+      /** M12: nur über einen Dienst einer eigenen Gruppe sichtbar (keine Zusagen, nur Termin und Dienste). */
+      access: teams === "all" || teams.has(r.event.teamId) ? "team" as const : "group_task" as const,
       players: kids.filter((k) => inTeamAt(k.id, r.event.teamId, r.event.startsAt)).map((k) => ({
         playerId: k.id, firstName: k.firstName,
         status: answers.find((x) => x.eventId === r.event.id && x.playerId === k.id)?.status ?? "open",

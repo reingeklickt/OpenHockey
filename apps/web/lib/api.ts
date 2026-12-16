@@ -97,6 +97,8 @@ export interface Me {
   groupIds: string[];
   canManageGroups: boolean;
   canViewOrg: boolean;
+  /** M12: ungelesene Mitteilungen; null, wenn das Modul aus ist. */
+  unreadAnnouncements: number | null;
 }
 
 /** Lädt eine Datei von der API (z. B. DSGVO-Auskunft) und bietet sie zum Speichern an. */

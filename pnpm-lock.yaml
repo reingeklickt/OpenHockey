@@ -146,6 +146,9 @@ importers:
       '@openhockey/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      linkify-it:
+        specifier: ^6.1.2
+        version: 6.1.2
       lucide-react:
         specifier: ^1.91.0
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
@@ -2258,6 +2261,9 @@ packages:
 
   linkify-it@6.1.0:
     resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
+
+  linkify-it@6.1.2:
+    resolution: {integrity: sha512-cSnsAHdN6l53Dnq8OWZhivjOtShE/c39QDt891RYmA8KLN9Wt8szHE63V8Z7b2tTADnFnp5/i/Y07DHRzEUnTQ==}
 
   load-tsconfig@0.2.5:
     resolution: {integrity: sha512-IXO6OCs9yg8tMKzfPZ1YmheJbZCiEsnBdcB03l0OcfK9prKnJb96siuHCr5Fl37/yo9DnKU+TLpxzTUspw9shg==}
@@ -4507,6 +4513,10 @@ snapshots:
   libqp@3.0.2: {}
 
   linkify-it@6.1.0:
+    dependencies:
+      uc.micro: 3.0.0
+
+  linkify-it@6.1.2:
     dependencies:
       uc.micro: 3.0.0
 

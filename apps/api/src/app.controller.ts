@@ -8,6 +8,7 @@ import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, requireActor, uuidPipe } from "./http";
 import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
+import { unreadCount } from "./announcement-access";
 import { NotificationWorker } from "./notifications";
 import { CONFIG, DB } from "./tokens";
 
@@ -115,6 +116,8 @@ export class MeController {
       groupIds: a?.groupIds ?? [],
       canManageGroups: !!a && a.modules.has("groups") && can(a, "group:manage", { type: "club", clubId: a.clubId }, now),
       canViewOrg: !!a && a.modules.has("groups") && can(a, "org:view", { type: "club", clubId: a.clubId }, now),
+      /** M12: ungelesene Mitteilungen (Zahl in der Navigation); null, wenn das Modul aus ist. */
+      unreadAnnouncements: a && a.modules.has("announcements") ? await unreadCount(this.db, a, now) : null,
       staff: a?.staff ?? [],
       children: kidIds,
       /** Vornamen der eigenen Kinder bzw. des eigenen Spielers (für Auskunft und Einwilligung). */

@@ -56,6 +56,8 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
   const metaRef = useRef(onMeta);
   metaRef.current = onMeta;
 
+  // M12: Treffer der Suche verlinken auf /admin?q=<E-Mail>; das Suchfeld übernimmt den Begriff einmal beim Öffnen.
+  useEffect(() => { const initial = new URLSearchParams(window.location.search).get("q"); if (initial) setQ(initial.slice(0, 200)); }, []);
   // Suche erst nach einer kurzen Pause, nicht bei jedem Buchstaben.
   useEffect(() => { const t = setTimeout(() => setQuery(q.trim()), 250); return () => clearTimeout(t); }, [q]);
 

@@ -1,7 +1,7 @@
 import { Controller, ForbiddenException, Get, Inject, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
-import { can, visibleTeamIds } from "@openhockey/shared";
+import { can, visibleTeamIds, type ActorContext } from "@openhockey/shared";
 import { schema as s, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { requireActor } from "./http";
@@ -13,6 +13,18 @@ import { DB } from "./tokens";
  * Sichtbarkeit je Gruppe: `club` alle im Verein, `team` alle mit Bezug zum Team, `group` nur Mitglieder (und wer Gruppen pflegt).
  * Kontaktwege nur, wenn die Person sie freigegeben UND „auch in Wer ist wer zeigen“ eingeschaltet hat (eigene Einwilligung, M11).
  */
+/** Sieht die Person diese Gruppe in „Wer ist wer“? Eine Stelle für Organigramm und Suche (M12). */
+export function orgGroupVisible(
+  a: ActorContext, g: { id: string; teamId: string | null; visibility: string }, teamArchivedAt: Date | null,
+  teamsSeen: Set<string> | "all", manager: boolean, now: Date,
+): boolean {
+  if (teamArchivedAt && teamArchivedAt <= now) return false; // Gruppen alter Saisons gehören nicht mehr ins aktuelle Organigramm
+  if (manager || a.groupIds.includes(g.id)) return true;
+  if (g.visibility === "club") return true;
+  if (g.visibility === "team") return g.teamId !== null && (teamsSeen === "all" || teamsSeen.has(g.teamId));
+  return false;
+}
+
 @ApiTags("groups")
 @Controller()
 @UseGuards(AuthGuard)
@@ -50,13 +62,7 @@ export class OrganigrammController {
     const rows = await this.db.select({ g: s.groups, teamName: s.teams.name, archivedAt: s.teams.archivedAt })
       .from(s.groups).leftJoin(s.teams, eq(s.teams.id, s.groups.teamId))
       .where(eq(s.groups.clubId, a.clubId)).orderBy(asc(s.groups.sort), asc(s.groups.name));
-    const visible = rows.filter(({ g, archivedAt }) => {
-      if (archivedAt && archivedAt <= now) return false; // Gruppen alter Saisons gehören nicht mehr ins aktuelle Organigramm
-      if (manager || a.groupIds.includes(g.id)) return true;
-      if (g.visibility === "club") return true;
-      if (g.visibility === "team") return g.teamId !== null && (teamsSeen === "all" || teamsSeen.has(g.teamId));
-      return false;
-    });
+    const visible = rows.filter(({ g, archivedAt }) => orgGroupVisible(a, g, archivedAt, teamsSeen, manager, now));
     const staff = await this.staffOf(a.clubId, teamsSeen, now);
     if (visible.length === 0) return { groups: [], teams: staff };
     const ids = visible.map((x) => x.g.id);

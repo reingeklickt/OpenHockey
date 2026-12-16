@@ -64,7 +64,11 @@ export function pushTopic(eventId: string): string {
 }
 
 const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
-interface PushPayload { eventId?: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; timezone: string; count?: number; toTeamName?: string }
+interface PushPayload {
+  eventId?: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; timezone: string; count?: number; toTeamName?: string;
+  /** M12: Mitteilung. Push nennt nur das Ziel (z. B. „U11“), nie Titel oder Text: der Absender kann dort Namen schreiben. */
+  announcementId?: string; targetLabel?: string;
+}
 export interface PushMessage { title: string; body: string; url: string; ttl: number; topic?: string }
 
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -73,6 +77,13 @@ const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…
 export function eventPath(kind: string, eventId?: string): string | null {
   return eventId && kind !== "player_transferred" && kind !== "player_left" ? `/events/${encodeURIComponent(eventId)}` : null;
 }
+
+/** M12: Klick-Ziel in Push und Mail für jede Art: Mitteilung oder Termin (eine Stelle für beide Kanäle). */
+export function noticePath(kind: string, p: { eventId?: string; announcementId?: string }): string | null {
+  if (ANNOUNCEMENT_KINDS.has(kind)) return p.announcementId ? `/mitteilungen/${encodeURIComponent(p.announcementId)}` : "/mitteilungen";
+  return eventPath(kind, p.eventId);
+}
+export const ANNOUNCEMENT_KINDS: ReadonlySet<string> = new Set(["announcement", "poll_reminder"]);
 
 /**
  * Text für den Sperrbildschirm. Bewusst knapp: Art, Team, Zeit, Ort-Kurzform. Keine Kindernamen, keine Gesundheitsnähe
@@ -83,8 +94,16 @@ export function buildPush(kind: string, p: PushPayload, clubId: string): PushMes
   const what = `${TYPE_DE[p.type] ?? "Termin"} ${p.teamName}`;
   const place = p.location ? `, ${short(p.location, 40)}` : "";
   const club = `club=${encodeURIComponent(clubId)}`;
-  const path = eventPath(kind, p.eventId);
+  const path = noticePath(kind, p);
   const url = path ? `${path}?${club}` : `/me?${club}`;
+  if (ANNOUNCEMENT_KINDS.has(kind)) {
+    // Eigenes Topic je Mitteilung: ersetzt keine Terminmeldung. Ohne Titel und Text (Sperrbildschirm).
+    const at = p.announcementId ? pushTopic(`a:${p.announcementId}:${kind}`) : undefined;
+    const to = p.targetLabel ? short(p.targetLabel, 60) : "dein Verein";
+    return kind === "announcement"
+      ? { title: "Neue Mitteilung", body: `An ${to}, Details in der App`, url, ttl: 3 * 24 * 3600, topic: at }
+      : { title: "Abstimmung endet bald", body: `An ${to}, du hast noch nicht abgestimmt`, url, ttl: 24 * 3600, topic: at };
+  }
   const topic = p.eventId && kind !== "player_transferred" ? pushTopic(p.eventId) : undefined;
   switch (kind) {
     case "event_created":

@@ -66,7 +66,9 @@ export type Action =
   /** M11: Gruppen, Funktionen, Mitglieder und Rechtebündel pflegen (nur Admin, nie an Gruppen vergebbar). */
   | "group:manage"
   /** M11: Organigramm „Wer ist wer“ öffnen (jede Person mit Bezug zum Verein; was sie sieht, regelt die Sichtbarkeit je Gruppe). */
-  | "org:view";
+  | "org:view"
+  /** M12: Mitteilung (mit Abstimmung) senden. Team-Ressource: an das Team; Vereins-Ressource: an den Verein und alle Gruppen. */
+  | "announcement:send";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -98,6 +100,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "profile:self",
   "venue:manage",
   "group:manage",
+  "announcement:send",
 ]);
 
 /**
@@ -116,6 +119,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "availability:create",
   "profile:sport", "player:manage", "squad:manage", "transfer:request", "transfer:decide",
   "season:manage", "team:manage", "venue:manage",
+  "announcement:send",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -198,6 +202,7 @@ const TEAM_STAFF: Action[] = [
   "carpool:offer", "carpool:join", "carpool:view_riders",
   "player:view", "availability:view", "availability:create",
   "transfer:view", "profile:sport", "contacts:view",
+  "announcement:send",
 ];
 
 /**
@@ -513,4 +518,44 @@ export function can(actor: ActorContext, action: Action, resource: Resource, now
   if (!resourceFits(action, resource)) return false;
   if (roleGrants(actor, action, resource)) return true;
   return selfOrParentMay(actor, action, resource, now);
+}
+
+/** M12: Ziel einer Mitteilung. `club`: ganzer Verein. */
+export type AnnouncementTarget = { teamId: string } | { groupId: string } | { club: true };
+
+/**
+ * M12: Darf die Person eine Mitteilung mit diesen Zielen lesen? Eine Quelle der Regel; die SQL-Liste in der API
+ * (`announcement-access.ts`) bildet sie nach, ein Test vergleicht beide. Sicht beim Öffnen, nicht beim Senden:
+ * Team wie Termine (`visibleTeamIds`), Gruppe = laufende Mitgliedschaft, Verein = irgendein Bezug. Absender sieht immer.
+ */
+export function canReadAnnouncement(actor: ActorContext, targets: readonly AnnouncementTarget[], authorId: string | null, now: Date): boolean {
+  if (authorId !== null && authorId === actor.userId) return true;
+  const teams = visibleTeamIds(actor, now);
+  return targets.some((t) => {
+    if ("teamId" in t) return teams === "all" || teams.has(t.teamId);
+    if ("groupId" in t) return actor.groupIds.includes(t.groupId);
+    return hasClubRelation(actor);
+  });
+}
+
+/**
+ * M12: Darf die Person an diese Gruppe senden? Admin bzw. Vereinsrecht `announcement:send` (an alle Gruppen),
+ * Teamrecht für eine Gruppe dieses Teams, oder Mitglied der Gruppe, wenn diese Gruppe selbst das Recht hat.
+ */
+export function canSendToGroup(actor: ActorContext, group: { id: string; teamId: string | null }, now: Date): boolean {
+  if (can(actor, "announcement:send", { type: "club", clubId: actor.clubId }, now)) return true;
+  if (group.teamId && can(actor, "announcement:send", { type: "team", clubId: actor.clubId, teamId: group.teamId }, now)) return true;
+  return actor.groupGrants.some((g) => g.groupId === group.id && g.actions.has("announcement:send"));
+}
+
+/**
+ * M12: Darf die Person bei einer Team-Abstimmung für diesen Spieler stimmen? Nur der Spieler selbst oder Eltern mit
+ * Stellvertretung und Zusagerecht (wie bei Zusagen), und der Spieler ist jetzt in einem der Ziel-Teams.
+ * Trainerstab stimmt bewusst nicht für Spieler ab (anders als bei Zusagen).
+ */
+export function mayVoteForPlayer(actor: ActorContext, playerId: string, playerTeamIdsNow: readonly string[], targetTeamIds: readonly string[], now: Date): boolean {
+  if (!playerTeamIdsNow.some((t) => targetTeamIds.includes(t))) return false;
+  if (actor.ownPlayer?.playerId === playerId) return true;
+  const link = actor.children.find((c) => c.playerId === playerId);
+  return !!link && parentMayAct(actor, link, now) && link.canRsvp;
 }

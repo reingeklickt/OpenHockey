@@ -85,6 +85,8 @@ export const helperTaskSchema = z.object({
   kind: z.string().trim().min(1).max(60),
   slots: z.number().int().min(1).max(50).default(1),
   note: z.string().trim().max(300).optional(),
+  /** M12: Dienst gehört einer Gruppe (z. B. Kampfgericht): nur deren Mitglieder tragen sich ein. null = alle im Team. */
+  groupId: z.string().uuid().nullable().optional(),
 });
 
 export const carpoolSchema = z.object({
@@ -329,3 +331,36 @@ export function inIceSlot(range: { startsAt: Date; endsAt: Date }, teamId: strin
   return slots.some((x) => x.teamId === teamId && x.weekday === wd && x.validFrom <= date && (!x.validTo || x.validTo >= date)
     && x.startsAt.slice(0, 5) <= from && x.endsAt.slice(0, 5) >= to);
 }
+
+/** M12: Ziel einer Mitteilung (genau eines der Felder). */
+const announcementTargetSchema = z.union([
+  z.object({ teamId: z.string().uuid() }).strict(),
+  z.object({ groupId: z.string().uuid() }).strict(),
+  z.object({ club: z.literal(true) }).strict(),
+]);
+export const ANNOUNCEMENT_TITLE_MAX = 120;
+export const ANNOUNCEMENT_BODY_MAX = 5000;
+export const POLL_OPTIONS_MAX = 10;
+/** M12: Ergebnis einer anonymen Abstimmung erst ab so vielen Stimmen (sonst ist eine Einzelstimme ablesbar). */
+export const ANONYMOUS_RESULT_MIN = 3;
+export const announcementTargetsSchema = z.object({ targets: z.array(announcementTargetSchema).min(1, "Mindestens ein Empfänger").max(30) }).strict();
+export const announcementCreateSchema = z.object({
+  targets: z.array(announcementTargetSchema).min(1, "Mindestens ein Empfänger").max(30),
+  title: z.string().trim().min(1).max(ANNOUNCEMENT_TITLE_MAX).regex(/^[^\r\n]*$/, "Titel nur in einer Zeile"),
+  body: z.string().trim().min(1).max(ANNOUNCEMENT_BODY_MAX),
+  /** Gegen doppeltes Senden (Doppelklick): gleiche Kennung vom selben Absender = dieselbe Mitteilung. */
+  clientId: z.string().uuid(),
+  poll: z.object({
+    question: z.string().trim().min(1).max(200),
+    options: z.array(z.string().trim().min(1).max(80)).min(2, "Mindestens zwei Antworten").max(POLL_OPTIONS_MAX),
+    multi: z.boolean().default(false),
+    anonymous: z.boolean().default(false),
+    closesAt: iso.nullable().optional(),
+  }).strict().optional(),
+}).strict();
+export const pollVoteSchema = z.object({
+  /** Bei Team-Abstimmungen: für welchen Spieler (Eltern stimmen stellvertretend). Sonst leer = für sich selbst. */
+  playerId: z.string().uuid().optional(),
+  optionIds: z.array(z.string().uuid()).min(1, "Bitte eine Antwort wählen").max(POLL_OPTIONS_MAX),
+}).strict();
+export const searchQuerySchema = z.object({ q: z.string().trim().min(2, "Mindestens 2 Zeichen").max(80) });

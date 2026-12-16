@@ -523,8 +523,10 @@ export const helperTasks = pgTable(
     createdBy: uuid("created_by").notNull().references(() => users.id),
     /** Für die Schonfrist von "Offene Dienste": frisch angelegte Dienste sind natürlich noch offen. */
     createdAt: ts("created_at").notNull().defaultNow(),
+    /** M12: Dienst gehört einer Gruppe (z. B. Kampfgericht). Gruppe gelöscht: Dienst ist wieder für alle im Team offen. */
+    groupId: uuid("group_id").references((): AnyPgColumn => groups.id, { onDelete: "set null" }),
   },
-  (t) => [index("helper_tasks_event_idx").on(t.eventId)],
+  (t) => [index("helper_tasks_event_idx").on(t.eventId), index("helper_tasks_group_idx").on(t.groupId).where(sql`${t.groupId} IS NOT NULL`)],
 );
 
 export const helperSignups = pgTable(
@@ -600,6 +602,8 @@ export const groups = pgTable(
   },
   (t) => [
     index("groups_club_idx").on(t.clubId),
+    /** M12: Ziel für zusammengesetzte Fremdschlüssel (Mitteilung an eine Gruppe desselben Vereins). */
+    uniqueIndex("groups_id_club_uq").on(t.id, t.clubId),
     index("groups_team_idx").on(t.teamId),
     foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "groups_team_club_fk" }).onDelete("cascade"),
   ],
@@ -648,3 +652,110 @@ export const groupGrants = pgTable(
   },
   (t) => [index("group_grants_group_idx").on(t.groupId)],
 );
+
+/**
+ * M12: Mitteilung an Teams, Gruppen oder den ganzen Verein. Wer sie sieht, entscheidet `canReadAnnouncement` beim Öffnen
+ * (Ziele, nicht Empfängerliste). Optional mit Abstimmung (`poll_question` gesetzt). Löschfrist 12 Monate (`retention.ts`).
+ */
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    authorUserId: uuid("author_user_id").references(() => users.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** Gegen Doppelsenden: gleiche Kennung vom selben Absender = dieselbe Mitteilung (Unique in Migration 0022). */
+    clientId: uuid("client_id").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    pollQuestion: text("poll_question"),
+    pollMulti: boolean("poll_multi").notNull().default(false),
+    pollAnonymous: boolean("poll_anonymous").notNull().default(false),
+    pollClosesAt: ts("poll_closes_at"),
+  },
+  (t) => [
+    index("announcements_club_created_idx").on(t.clubId, t.createdAt),
+    uniqueIndex("announcements_client_uq").on(t.authorUserId, t.clientId),
+    uniqueIndex("announcements_id_club_uq").on(t.id, t.clubId),
+  ],
+);
+
+/** M12: Ziel einer Mitteilung. Beide NULL = ganzer Verein. Team und Gruppe zeigen per zusammengesetztem Schlüssel nur in denselben Verein. */
+export const announcementTargets = pgTable(
+  "announcement_targets",
+  {
+    id: id(),
+    announcementId: uuid("announcement_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    teamId: uuid("team_id"),
+    groupId: uuid("group_id"),
+  },
+  (t) => [
+    index("announcement_targets_ann_idx").on(t.announcementId),
+    index("announcement_targets_team_idx").on(t.teamId),
+    index("announcement_targets_group_idx").on(t.groupId),
+    foreignKey({ columns: [t.announcementId, t.clubId], foreignColumns: [announcements.id, announcements.clubId], name: "announcement_targets_ann_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "announcement_targets_team_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.groupId, t.clubId], foreignColumns: [groups.id, groups.clubId], name: "announcement_targets_group_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** M12: Wer eine Mitteilung geöffnet hat (für den Absender). Zeilen entstehen erst beim Öffnen. */
+export const announcementReads = pgTable(
+  "announcement_reads",
+  {
+    announcementId: uuid("announcement_id").notNull().references(() => announcements.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    readAt: ts("read_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.announcementId, t.userId] }), index("announcement_reads_user_idx").on(t.userId)],
+);
+
+export const pollOptions = pgTable(
+  "poll_options",
+  {
+    id: id(),
+    announcementId: uuid("announcement_id").notNull().references(() => announcements.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    sort: integer("sort").notNull().default(0),
+    /** M12: Stimmen anonymer Abstimmungen nur als Zähler (keine Zeile je Stimme, also auch keine Reihenfolge, die etwas verrät). */
+    anonymousCount: integer("anonymous_count").notNull().default(0),
+  },
+  (t) => [index("poll_options_ann_idx").on(t.announcementId)],
+);
+
+/**
+ * M12: WER abgestimmt hat. `voter_key` = `p:<spieler>` (Team-Abstimmung, Eltern stellvertretend) oder `u:<konto>`.
+ * Bei anonymen Abstimmungen die einzige Spur der Person: die Stimme selbst (`poll_votes`) trägt dann keinen Schlüssel.
+ */
+export const pollBallots = pgTable(
+  "poll_ballots",
+  {
+    announcementId: uuid("announcement_id").notNull().references(() => announcements.id, { onDelete: "cascade" }),
+    voterKey: text("voter_key").notNull(),
+    answeredByUserId: uuid("answered_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    answeredAt: ts("answered_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.announcementId, t.voterKey] })],
+);
+
+/**
+ * M12: WAS gewählt wurde, nur bei offenen Abstimmungen (änderbar bis zur Frist). Anonyme Abstimmungen schreiben hier nie:
+ * sie zählen nur `poll_options.anonymous_count` hoch, damit weder Zeile, Zeit noch Reihenfolge eine Zuordnung zu
+ * `poll_ballots` erlauben (D1, Nico 16.12.: wirklich anonym).
+ */
+export const pollVotes = pgTable(
+  "poll_votes",
+  {
+    id: id(),
+    optionId: uuid("option_id").notNull().references(() => pollOptions.id, { onDelete: "cascade" }),
+    voterKey: text("voter_key").notNull(),
+  },
+  (t) => [index("poll_votes_option_idx").on(t.optionId)],
+);
+
+/** M12: Erinnerung vor Fristende genau einmal je Abstimmung (auch bei zwei API-Instanzen). Keine Personendaten. */
+export const pollReminderRuns = pgTable("poll_reminder_runs", {
+  announcementId: uuid("announcement_id").primaryKey().references(() => announcements.id, { onDelete: "cascade" }),
+  sentAt: ts("sent_at").notNull().defaultNow(),
+});

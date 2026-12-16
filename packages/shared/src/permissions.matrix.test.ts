@@ -19,7 +19,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "player:manage": true, "squad:manage": true, "privacy:export": true, "privacy:request": true, "privacy:erase": true,
   "consent:answer": true, "calendar:subscribe": true, "parent_access:decide": true, "role:manage": true,
   "profile:sport": true, "profile:self": true, "contacts:view": true, "venue:manage": true,
-  "group:manage": true, "org:view": true,
+  "group:manage": true, "org:view": true, "announcement:send": true,
 };
 const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
 

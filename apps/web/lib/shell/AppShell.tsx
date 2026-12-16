@@ -65,7 +65,7 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
             return (
               <div key={sec} className={s.sideSection}>
                 <h2 className={s.sideTitle}>{sec}</h2>
-                <ul>{items.map((i) => <li key={i.label}><SideLink item={i} active={isActive(i, path)} /></li>)}</ul>
+                <ul>{items.map((i) => <li key={i.label}><SideLink item={i} active={isActive(i, path)} me={me} /></li>)}</ul>
               </div>
             );
           })}
@@ -89,7 +89,7 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
             }}>
               {more.length > 0 && (
                 <MenuSection>
-                  {more.map((i) => <MenuItem key={i.href} id={i.href} className={s.menuItem} textValue={i.label}><i.icon size={18} aria-hidden />{i.label}</MenuItem>)}
+                  {more.map((i) => <MenuItem key={i.href} id={i.href} className={s.menuItem} textValue={i.label}><i.icon size={18} aria-hidden />{i.label}<Badge item={i} me={me} /></MenuItem>)}
                 </MenuSection>
               )}
               {me && me.clubs.length > 1 && (
@@ -116,8 +116,8 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
             const active = isActive(i, path);
             return (
               <a key={i.href} href={i.href} className={s.tab} aria-current={active ? "page" : undefined}>
-                <i.icon size={22} aria-hidden />
-                <span>{i.label}</span>
+                <span className={s.tabIcon}><i.icon size={22} aria-hidden /><Badge item={i} me={me} visualOnly /></span>
+                <span>{i.label}<UnreadText item={i} me={me} /></span>
               </a>
             );
           })}
@@ -127,7 +127,22 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
   );
 }
 
-function SideLink({ item, active }: { item: NavItem; active: boolean }) {
+const badgeCount = (item: NavItem, me: Me | null) => (me && item.badge ? item.badge(me) ?? 0 : 0);
+
+/** M12: Zahl am Eintrag (ungelesene Mitteilungen). Für Screenreader nach dem Namen mit Wort („Mitteilungen, 3 ungelesen“). */
+function Badge({ item, me, visualOnly }: { item: NavItem; me: Me | null; visualOnly?: boolean }) {
+  const n = badgeCount(item, me);
+  if (!n) return null;
+  return <span className={s.badge}><span aria-hidden>{n > 99 ? "99+" : n}</span>{!visualOnly && <UnreadText item={item} me={me} />}</span>;
+}
+
+/** Nur für Screenreader: die Zahl als Text hinter dem Namen (Tab-Leiste, dort steht die sichtbare Zahl am Symbol davor). */
+function UnreadText({ item, me }: { item: NavItem; me: Me | null }) {
+  const n = badgeCount(item, me);
+  return n ? <span className={s.srOnly}>, {n} ungelesen</span> : null;
+}
+
+function SideLink({ item, active, me }: { item: NavItem; active: boolean; me: Me | null }) {
   const Icon = item.icon;
   if (item.soon) {
     return (
@@ -138,7 +153,7 @@ function SideLink({ item, active }: { item: NavItem; active: boolean }) {
   }
   return (
     <a href={item.href} className={s.sideLink} aria-current={active ? "page" : undefined}>
-      <Icon size={18} aria-hidden />{item.label}
+      <Icon size={18} aria-hidden />{item.label}<Badge item={item} me={me} />
     </a>
   );
 }

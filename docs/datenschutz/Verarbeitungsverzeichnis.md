@@ -51,6 +51,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** je nach Sichtbarkeit der Gruppe nur ihre Mitglieder und Admins (Standard), alle mit Bezug zum Team oder alle im Verein.
 - **Frist:** beendete Amtszeiten bleiben als Verlauf, bis die Person aus dem Verein entfernt wird oder ihr Konto löscht.
 
+## 2d. Mitteilungen und Abstimmungen (M12)
+
+- **Zweck:** Informationen des Vereins, eines Teams oder einer Gruppe an die Betroffenen geben und einfache Entscheidungen abfragen (z. B. Termin für das Saisonfest).
+- **Betroffene:** Absender (Trainerstab, Teammanager, Admins, Gruppen mit dem Recht „Mitteilungen und Abstimmungen senden“), Empfänger mit Konto (Eltern, Spielerkonten, Trainerstab, Gruppenmitglieder, alle im Verein), bei Team-Abstimmungen die Spieler, für die abgestimmt wird.
+- **Daten:** Titel, Text, Ziele, Absender, Zeitpunkt; wer die Mitteilung geöffnet hat (sieht nur Absender und Admins); bei offenen Abstimmungen wer was gewählt hat, bei anonymen nur wer teilgenommen hat und die Zahl je Antwort.
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Mitgliedschaft, Teilnahme am Spielbetrieb), für Eltern lit. f.
+- **Empfänger:** nur die Personen der Ziele (Sicht beim Öffnen wie bei Terminen), Absender und Admins; Benachrichtigung per E-Mail und Push (Abschnitt 5, Push ohne Inhalt der Mitteilung).
+- **Frist:** 12 Monate nach dem Senden (Löschkonzept `mitteilungen`).
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.
@@ -66,7 +75,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Betroffene:** Eltern, Spieler.
 - **Daten:** Eintragungen in Dienste, angebotene Fahrten (Abfahrtsort und -zeit, Plätze), Mitfahrer.
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b oder f DSGVO.
-- **Empfänger:** Trainerstab und Eltern des Teams (Namen der Mitfahrer nur für Fahrer und deren Eltern).
+- **Empfänger:** Trainerstab und Eltern des Teams (Namen der Mitfahrer nur für Fahrer und deren Eltern). Dienste für eine Gruppe (M12, z. B. Elternrat beim Turnier) sehen zusätzlich die Mitglieder dieser Gruppe: Datum, Ort, Team und Hinweis des Termins und die Dienste ihrer Gruppe, keine Zusagen und Fahrten.
 - **Frist:** wie Termine; künftige Einträge entfallen beim Löschen.
 
 ## 5. Benachrichtigungen per E-Mail und Push
