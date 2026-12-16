@@ -14,6 +14,7 @@ import { loadConfig } from "./config";
 import { setupApp } from "./setup";
 import { asTargets, targetsOf } from "./announcement-access";
 import { sweepPollReminders } from "./poll-reminders";
+import { ReminderPlanner } from "./reminders";
 import { runRetention } from "./retention";
 import { anonymizeAccount, anonymizePlayer } from "./privacy.controller";
 import { buildPush } from "./push";
@@ -315,6 +316,17 @@ describe("M12 Teil C: Dienste für Gruppen", () => {
     await send(parent, "put", `/helpers/${task.id}/signup`, {}).expect(403);
     // Trainerstab darf trotzdem eintragen (Notbesetzung)
     expect(ph.tasks.find((t: any) => t.kind === "Kiosk").canSignup).toBe(true);
+  });
+
+  it("„Offene Dienste“ geht auch an die Gruppe, nur mit ihren Diensten", async () => {
+    const [ev] = await db.select().from(s.events).where(eq(s.events.teamId, ids.u11));
+    await new ReminderPlanner(db, { pushEnabled: false }).sweep(new Date(ev!.startsAt.getTime() - 71 * 3600_000));
+    const rows = await db.select().from(s.notifications).where(and(eq(s.notifications.kind, "reminder_open"), sql`${s.notifications.payload}->>'eventId' = ${ev!.id}`));
+    const member = rows.find((n) => n.userId === u13Parent);
+    expect((member!.payload as any).open).toEqual([{ kind: "Zeitnehmer", open: 1 }]);
+    const staff = rows.filter((n) => n.userId !== u13Parent);
+    expect(staff.map((n) => n.userId)).toContain(await userId("trainer@dummy.test"));
+    expect(staff.every((n) => (n.payload as any).open.length === 2)).toBe(true); // Zeitnehmer und Kiosk
   });
 
   it("ohne Gruppendienst bleibt ein fremder Termin unsichtbar", async () => {

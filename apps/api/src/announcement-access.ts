@@ -83,3 +83,13 @@ export async function recentClubWide(q: Q, clubId: string, authorId: string, sin
       isNull(s.announcementTargets.teamId), isNull(s.announcementTargets.groupId))).limit(1);
   return r.length > 0;
 }
+
+/** Zahl ungelesener Mitteilungen (Navigation, `/me`). Eigene zählen nicht. */
+export async function unreadCount(q: Q, actor: ActorContext, now: Date): Promise<number> {
+  const [r] = await q.select({ n: sql<number>`count(*)::int` }).from(s.announcements).where(and(
+    readableWhere(actor, now),
+    sql`${s.announcements.authorUserId} is distinct from ${actor.userId}`,
+    sql`not exists (select 1 from announcement_reads r where r.announcement_id = ${s.announcements.id} and r.user_id = ${actor.userId})`,
+  ));
+  return r?.n ?? 0;
+}

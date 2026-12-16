@@ -1,7 +1,7 @@
 import { Logger } from "@nestjs/common";
 import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { ageLimitDate, isSendableNow, localDate, reminderDueAt, REMINDER_SEND_WINDOW, utcToLocal } from "@openhockey/shared";
-import { enqueueSystemMail, enqueueUserNotices, eventRecipients, schema as s, staffOrAdminIds, type Db, type ReminderKind, type Tx } from "@openhockey/db";
+import { enqueueSystemMail, enqueueUserNotices, eventRecipients, groupMemberIds, loadModules, schema as s, staffOrAdminIds, type Db, type ReminderKind, type Tx } from "@openhockey/db";
 
 /** Takt des Planers. Genauigkeit von Minuten genügt; "genau einmal" sichert die Datenbank, nicht der Takt. */
 export const REMINDER_SWEEP_MS = 5 * 60_000;
@@ -199,19 +199,36 @@ export class ReminderPlanner {
     return [...byUser].map(([userId, u]) => ({ userId, payload: { ...base, taskKinds: u.kinds, offered: u.offered } }));
   }
 
-  /** "Offene Dienste": freie Plätze und noch nicht übernommene Tauschangebote, an den Trainerstab (sonst Admins). */
+  /**
+   * "Offene Dienste": freie Plätze und noch nicht übernommene Tauschangebote, an den Trainerstab (sonst Admins).
+   * M12: Dienste einer Gruppe gehen zusätzlich an deren laufende Mitglieder, nur mit den Diensten dieser Gruppe (Modul Gruppen an).
+   */
   private async openItems(tx: Tx, ev: Candidate, base: Record<string, unknown>) {
-    const tasks = await tx.select({ id: s.helperTasks.id, kind: s.helperTasks.kind, slots: s.helperTasks.slots }).from(s.helperTasks)
+    const tasks = await tx.select({ id: s.helperTasks.id, kind: s.helperTasks.kind, slots: s.helperTasks.slots, groupId: s.helperTasks.groupId }).from(s.helperTasks)
       .where(eq(s.helperTasks.eventId, ev.id)).orderBy(s.helperTasks.kind);
     if (tasks.length === 0) return [];
     const signups = await tx.select({ taskId: s.helperSignups.taskId, offered: isNotNull(s.helperSignups.offeredAt) }).from(s.helperSignups)
       .where(inArray(s.helperSignups.taskId, tasks.map((t) => t.id)));
     const open = tasks.map((t) => {
       const mine = signups.filter((x) => x.taskId === t.id);
-      return { kind: t.kind, open: Math.max(0, t.slots - mine.length) + mine.filter((x) => x.offered).length };
+      return { kind: t.kind, groupId: t.groupId, open: Math.max(0, t.slots - mine.length) + mine.filter((x) => x.offered).length };
     }).filter((o) => o.open > 0);
     if (open.length === 0) return [];
+    const strip = (list: typeof open) => list.map(({ kind, open: n }) => ({ kind, open: n }));
     const to = await staffOrAdminIds(tx, ev.teamId, ev.clubId);
-    return to.map((userId) => ({ userId, payload: { ...base, open } }));
+    const items = to.map((userId) => ({ userId, payload: { ...base, open: strip(open) } }));
+    const groupIds = [...new Set(open.map((o) => o.groupId).filter((g): g is string => !!g))];
+    if (groupIds.length && (await loadModules(tx as unknown as Db, ev.clubId)).has("groups")) {
+      const staff = new Set(to);
+      const perUser = new Map<string, typeof open>();
+      for (const g of groupIds) {
+        for (const userId of await groupMemberIds(tx, g, ev.clubId, new Date())) {
+          if (staff.has(userId)) continue; // Trainerstab bekommt schon alle offenen Dienste
+          perUser.set(userId, [...(perUser.get(userId) ?? []), ...open.filter((o) => o.groupId === g)]);
+        }
+      }
+      for (const [userId, list] of perUser) items.push({ userId, payload: { ...base, open: strip(list) } });
+    }
+    return items;
   }
 }

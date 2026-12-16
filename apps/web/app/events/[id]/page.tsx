@@ -11,7 +11,7 @@ import { AvailabilityControl, Carpools, Helpers } from "./extras";
 import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../lib/Venue";
 import s from "./event.module.css";
 
-interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean }
+interface Ev { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task" }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
@@ -38,6 +38,8 @@ export default function EventPage() {
     let evRes: Ev;
     try { evRes = await api<Ev>(`/events/${id}`); }
     catch (e: any) { setError(e.status === 404 || e.status === 400 ? "Termin nicht gefunden." : e.message); return; }
+    // M12: über einen Gruppendienst sichtbar: keine Zusagen und Fahrten, nur die Dienste der eigenen Gruppe.
+    if (evRes.access === "group_task") { setEv(evRes); setRs({ counts: {}, players: [] }); return; }
     try { setEv(evRes); setRs(await api<Rsvps>(`/events/${id}/rsvps`)); }
     catch (e: any) { setError(e.message); }
   }, [id]);
@@ -134,6 +136,13 @@ export default function EventPage() {
         </Surface>
       )}
 
+      {ev.access === "group_task" && (
+        <>
+          <Notice tone="info">Du siehst diesen Termin, weil deine Gruppe hier einen Dienst hat.</Notice>
+          <Helpers eventId={ev.id} kids={[]} cancelled={cancelled} />
+        </>
+      )}
+      {ev.access !== "group_task" && <>
       {!cancelled && kids.length > 0 && (
         <Section title={kids.length > 1 ? "Eure Antworten" : "Deine Antwort"}>
           <Surface>
@@ -191,6 +200,7 @@ export default function EventPage() {
 
       <Helpers eventId={ev.id} kids={kids} cancelled={cancelled} />
       <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={cancelled} />
+      </>}
     </Shell>
   );
 }

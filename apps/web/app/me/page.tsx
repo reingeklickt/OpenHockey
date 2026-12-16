@@ -61,6 +61,9 @@ export default function Home() {
       {missing.length > 0 && (
         <Notice tone="warning">Der Verein bittet um deine Einwilligung für {missing.join(" und ")}. <a href="/konto">Unter „Mein Konto“ einwilligen</a></Notice>
       )}
+      {!!me?.unreadAnnouncements && (
+        <Notice tone="info">{me.unreadAnnouncements === 1 ? "Eine neue Mitteilung" : `${me.unreadAnnouncements} neue Mitteilungen`} für dich. <a href="/mitteilungen">Jetzt lesen</a></Notice>
+      )}
       {!noClub && <h2 className={s.heading}>Nächste Termine</h2>}
       {noClub ? null : events === null ? (error ? null : <Loading />) : events.length === 0 ? (
         <EmptyState icon={CalendarX2} action={creatable[0] && <a href={`/teams/${creatable[0].id}/new`}>Termin anlegen</a>}>

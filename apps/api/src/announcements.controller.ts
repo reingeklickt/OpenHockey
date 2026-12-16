@@ -8,7 +8,7 @@ import {
   pollVoteSchema, visiblePlayerIds, type ActorContext, type AnnouncementTarget,
 } from "@openhockey/shared";
 import { enqueueUserNotices, playerTeamIdsAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
-import { asTargets, readableWhere, recentClubWide, recipientsOf, targetLabel, targetsOf, type TargetRow } from "./announcement-access";
+import { unreadCount, asTargets, readableWhere, recentClubWide, recipientsOf, targetLabel, targetsOf, type TargetRow } from "./announcement-access";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
@@ -199,13 +199,7 @@ export class AnnouncementsController {
   /** Zahl ungelesener Mitteilungen (Navigation). Eigene zählen nicht. */
   @Get("unread")
   async unread(@Req() req: any) {
-    const a = requireActor(req);
-    const [r] = await this.db.select({ n: sql<number>`count(*)::int` }).from(s.announcements).where(and(
-      readableWhere(a, new Date()),
-      sql`${s.announcements.authorUserId} is distinct from ${a.userId}`,
-      sql`not exists (select 1 from announcement_reads r where r.announcement_id = ${s.announcements.id} and r.user_id = ${a.userId})`,
-    ));
-    return { count: r?.n ?? 0 };
+    return { count: await unreadCount(this.db, requireActor(req), new Date()) };
   }
 
   /** Eine Mitteilung. Öffnen markiert sie als gelesen. Absender und Admin sehen „gelesen von x von y“. */

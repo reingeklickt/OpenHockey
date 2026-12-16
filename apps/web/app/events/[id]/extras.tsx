@@ -13,6 +13,8 @@ interface HelperList {
   tasks: {
     id: string; kind: string; slots: number; note: string | null; taken: number; open: number; signedUp: boolean;
     offeredByMe: boolean; offered: number; helpers: { userId: string; name: string; offered: boolean }[];
+    /** M12: Dienst einer Gruppe; nur deren Mitglieder (und der Trainerstab) tragen sich ein. */
+    groupId: string | null; groupName: string | null; canSignup: boolean;
   }[];
 }
 
@@ -31,6 +33,7 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
   const [loadError, setLoadError] = useState("");
   const [kid, setKid] = useState(kids[0]?.playerId ?? "");
   const [adding, setAdding] = useState(false);
+  const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
   const load = useCallback(async () => {
     try { setData(await api<HelperList>(`/events/${eventId}/helpers`)); }
     catch (e: any) { if (e.status === 403) setData("none"); else setLoadError(e.message); }
@@ -38,6 +41,10 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
   const { error, act } = useAct(load);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!kid && kids[0]) setKid(kids[0].playerId); }, [kids, kid]);
+  // M12: Gruppen als Ziel eines Dienstes erst laden, wenn jemand einen Dienst anlegt.
+  useEffect(() => {
+    if (adding) api<{ groups: { id: string; name: string }[] }>(`/events/${eventId}/helper-groups`).then((r) => setGroups(r.groups)).catch(() => setGroups([]));
+  }, [adding, eventId]);
   if (data === null || data === "none") return null;
   const q = kid ? `?player=${kid}` : "";
 
@@ -59,10 +66,11 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
                 <p className={s.itemTitle}><b>{t.kind}</b> · {t.taken} von {t.slots} Plätzen belegt</p>
                 {t.open > 0 ? <StatusPill tone="warning">{t.open === 1 ? "1 frei" : `${t.open} frei`}</StatusPill> : <StatusPill tone="success">Besetzt</StatusPill>}
               </div>
+              {t.groupName && <p className={s.sub}>Dienst für die Gruppe {t.groupName}</p>}
               {t.note && <p className={s.sub}>{t.note}</p>}
               {t.helpers.length > 0 && <p className={s.sub}>{t.helpers.map((h) => h.offered ? `${h.name} (sucht Ersatz)` : h.name).join(", ")}</p>}
               <Actions>
-                {data.canSignup && !cancelled && (t.signedUp
+                {t.canSignup && !cancelled && (t.signedUp
                   ? <>
                     <Button onPress={async () => {
                       if (await act(() => api(`/helpers/${t.id}/signup`, { method: "DELETE" })))
@@ -98,7 +106,7 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
           ))}
         </ul>
       )}
-      {data.tasks.length > 0 && <WhoSees>Wer sich einträgt, ist für alle sichtbar, die diesen Termin sehen.</WhoSees>}
+      {data.tasks.length > 0 && <WhoSees>Wer sich einträgt, ist für alle sichtbar, die diesen Termin sehen.{data.tasks.some((t) => t.groupName) && " Dienste einer Gruppe sehen zusätzlich deren Mitglieder, ohne Zusagen und Fahrten."}</WhoSees>}
       {data.canManage && !cancelled && !adding && (
         <div className={s.more}><Button onPress={() => setAdding(true)}><Plus size={18} aria-hidden />Dienst anlegen</Button></div>
       )}
@@ -106,12 +114,18 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
         <Surface as="form" className={s.form} aria-label="Dienst anlegen" onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          act(async () => { await api(`/events/${eventId}/helpers`, { method: "POST", body: { kind: f.get("kind"), slots: Number(f.get("slots")), note: String(f.get("note") || "") || undefined } }); setAdding(false); });
+          act(async () => { await api(`/events/${eventId}/helpers`, { method: "POST", body: { kind: f.get("kind"), slots: Number(f.get("slots")), note: String(f.get("note") || "") || undefined, groupId: String(f.get("group") || "") || null } }); setAdding(false); });
         }}>
           <h3>Dienst anlegen</h3>
           <Field label="Art" name="kind" required maxLength={60} hint="z. B. Zeitnahme, Strafbank, Kabine, Catering" />
           <Field label="Plätze" name="slots" type="number" min={1} max={50} defaultValue={1} required />
           <Field label="Hinweis (optional)" name="note" maxLength={300} />
+          {groups.length > 0 && (
+            <SelectField label="Wer trägt sich ein" name="group" defaultValue="" hint="Mit einer Gruppe (z. B. Kampfgericht) sehen nur deren Mitglieder den Dienst und tragen sich ein, auch aus anderen Teams.">
+              <option value="">Alle im Team</option>
+              {groups.map((g) => <option key={g.id} value={g.id}>Gruppe {g.name}</option>)}
+            </SelectField>
+          )}
           <Actions><Button variant="primary" type="submit"><Plus size={18} aria-hidden />Anlegen</Button><Button type="button" onPress={() => setAdding(false)}>Abbrechen</Button></Actions>
         </Surface>
       )}

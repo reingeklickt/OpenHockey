@@ -1,0 +1,38 @@
+/* M12: Mitteilungen und Abstimmungen. Tokens aus tokens.css, Aufbau wie die übrigen Ansichten (DESIGN.md). */
+
+.lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+.unread { font-weight: 700; }
+.more { margin: var(--space-md) 0 0; }
+
+.form { display: grid; margin: 0 0 var(--space-lg); }
+.targets { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }
+.legend { font-size: 14px; font-weight: 600; margin: 0 0 var(--space-xs); padding: 0; }
+.targetList { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; border: 1px solid var(--c-separator); border-radius: var(--radius-md); }
+.target { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-md) 0 var(--space-xs); cursor: pointer; overflow-wrap: anywhere; }
+.targetList li + li .target { border-top: 1px solid var(--c-separator); }
+.field { display: grid; align-content: start; gap: var(--space-xs); margin: 0 0 var(--space-md); }
+.label { font-size: 14px; font-weight: 600; }
+.text { width: 100%; min-height: 140px; resize: vertical; }
+.hint { font-size: 13px; line-height: 1.45; color: var(--c-muted); margin: var(--space-xs) 0 0; }
+.poll { display: grid; padding: var(--space-md) 0 0; }
+.option { display: flex; align-items: flex-end; gap: var(--space-sm); }
+.option > :first-child { flex: 1; min-width: 0; }
+.option > button { margin-bottom: var(--space-md); }
+
+/* Detailseite */
+.meta { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); font-size: 14px; line-height: 1.45; }
+.body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.question { margin: 0 0 var(--space-md); font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.choices { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; display: grid; }
+.choice { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.voter + .voter { border-top: 1px solid var(--c-separator); padding-top: var(--space-md); }
+.voterName { margin: 0 0 var(--space-xs); font-weight: 600; }
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-md); }
+.resultHead { display: flex; justify-content: space-between; gap: var(--space-sm); overflow-wrap: anywhere; }
+.resultCount { font-variant-numeric: tabular-nums; font-weight: 700; flex: none; }
+.bar { height: 8px; margin-top: var(--space-xs); border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }
+.barFill { display: block; height: 100%; width: var(--share); background: var(--tint); border-radius: var(--radius-full); }
+.names { margin: var(--space-xs) 0 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
+.readers { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--c-link); font-weight: 600; text-decoration: none; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
