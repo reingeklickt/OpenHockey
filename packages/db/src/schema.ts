@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, date, foreignKey, integer, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  boolean, customType, date, foreignKey, integer, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
+/** Binärdaten (M13: Bilder an Übungen). */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 export const clubRoleEnum = pgEnum("club_role", ["admin", "squad_manager", "team_manager"]);
 export const staffRoleEnum = pgEnum("staff_role", ["head_coach", "assistant_coach", "team_manager", "caretaker"]);
@@ -347,6 +349,9 @@ export const events = pgTable(
     note: text("note"),
     /** Gemeinsame Kennung aller Termine einer Serie (beim Anlegen aufgelöst, kein RRULE). */
     seriesId: uuid("series_id"),
+    /** M13: Zahlen der bestätigten Anwesenheit. Bleiben, wenn die Namen nach 24 Monaten gelöscht sind (D3, Nico 16.12.). */
+    attendancePresent: integer("attendance_present"),
+    attendanceTotal: integer("attendance_total"),
     createdBy: uuid("created_by").references(() => users.id),
     /** M5: Erinnerung "Zusage fehlt" entfällt bei frisch angelegten Terminen. Alte Zeilen: Zeitpunkt der Migration. */
     createdAt: ts("created_at").notNull().defaultNow(),
@@ -759,3 +764,107 @@ export const pollReminderRuns = pgTable("poll_reminder_runs", {
   announcementId: uuid("announcement_id").primaryKey().references(() => announcements.id, { onDelete: "cascade" }),
   sentAt: ts("sent_at").notNull().defaultNow(),
 });
+
+/**
+ * M13: Übung im Katalog des Vereins. `private`: nur die Person, die sie angelegt hat; `club`: alle, die im Verein Training planen.
+ * Archiviert = nicht mehr wählbar, alte Pläne zeigen sie weiter (Titel als Kopie im Planpunkt).
+ */
+export const exercises = pgTable(
+  "exercises",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    authorUserId: uuid("author_user_id").references(() => users.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    durationMin: integer("duration_min"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    visibility: text("visibility").notNull().default("club"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    archivedAt: ts("archived_at"),
+  },
+  (t) => [
+    index("exercises_club_idx").on(t.clubId, t.archivedAt),
+    index("exercises_tags_idx").using("gin", t.tags),
+  ],
+);
+
+/**
+ * M13 (D1, Nico 16.12.): Bild zu einer Übung, beim Hochladen verkleinert, als WebP ohne Metadaten (kein GPS).
+ * In Postgres, damit die vorhandene Sicherung es mitnimmt.
+ */
+export const exerciseImages = pgTable("exercise_images", {
+  exerciseId: uuid("exercise_id").primaryKey().references(() => exercises.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull(),
+  bytes: bytea("bytes").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+/** M13: Trainingsplan eines Teams. Mit Termin = Einheit; `is_template` = Vorlage ohne Termin. */
+export const trainingPlans = pgTable(
+  "training_plans",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull(),
+    teamId: uuid("team_id").notNull(),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    note: text("note").notNull().default(""),
+    isTemplate: boolean("is_template").notNull().default(false),
+    visibleToPlayers: boolean("visible_to_players").notNull().default(false),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("training_plans_event_idx").on(t.eventId),
+    index("training_plans_team_idx").on(t.teamId, t.isTemplate),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "training_plans_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** M13: Punkt eines Plans. `title_snapshot` hält den Plan lesbar, wenn die Übung später geändert oder gelöscht wird. */
+export const trainingPlanItems = pgTable(
+  "training_plan_items",
+  {
+    id: id(),
+    planId: uuid("plan_id").notNull().references(() => trainingPlans.id, { onDelete: "cascade" }),
+    sort: integer("sort").notNull(),
+    exerciseId: uuid("exercise_id").references(() => exercises.id, { onDelete: "set null" }),
+    titleSnapshot: text("title_snapshot").notNull(),
+    durationMin: integer("duration_min"),
+    note: text("note").notNull().default(""),
+  },
+  (t) => [index("training_plan_items_plan_idx").on(t.planId, t.sort)],
+);
+
+/** M13: Teilgruppe oder Einzelne eines Plans. Keine Zeile = ganzes Team. */
+export const trainingPlanPlayers = pgTable(
+  "training_plan_players",
+  {
+    planId: uuid("plan_id").notNull().references(() => trainingPlans.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.planId, t.playerId] }), index("training_plan_players_player_idx").on(t.playerId)],
+);
+
+/**
+ * M13: Bestätigte Anwesenheit je Termin und Spieler, getrennt von der Zusage (was geplant war ≠ was passiert ist).
+ * Mit Namen 24 Monate nach dem Termin, danach nur `events.attendance_present/total` (D3, Nico 16.12.; `retention.ts`).
+ */
+export const attendance = pgTable(
+  "attendance",
+  {
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id),
+    status: text("status").notNull(),
+    /** Nicht im Kader des Termins (Gast aus einem anderen Team des Vereins). */
+    guest: boolean("guest").notNull().default(false),
+    recordedByUserId: uuid("recorded_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    recordedAt: ts("recorded_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.playerId] }), index("attendance_player_idx").on(t.playerId)],
+);

@@ -68,7 +68,11 @@ export type Action =
   /** M11: Organigramm „Wer ist wer“ öffnen (jede Person mit Bezug zum Verein; was sie sieht, regelt die Sichtbarkeit je Gruppe). */
   | "org:view"
   /** M12: Mitteilung (mit Abstimmung) senden. Team-Ressource: an das Team; Vereins-Ressource: an den Verein und alle Gruppen. */
-  | "announcement:send";
+  | "announcement:send"
+  /** M13: Trainingspläne des Teams anlegen und ändern; Übungen anlegen darf, wer das in irgendeinem Team hat. Team-Ressource. */
+  | "training:plan"
+  /** M13: Anwesenheit eines Termins bestätigen und ändern (Trainerstab inkl. Betreuer). Team-Ressource. */
+  | "attendance:record";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -101,6 +105,8 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "venue:manage",
   "group:manage",
   "announcement:send",
+  "training:plan",
+  "attendance:record",
 ]);
 
 /**
@@ -120,6 +126,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "profile:sport", "player:manage", "squad:manage", "transfer:request", "transfer:decide",
   "season:manage", "team:manage", "venue:manage",
   "announcement:send",
+  "training:plan", "attendance:record",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -203,6 +210,7 @@ const TEAM_STAFF: Action[] = [
   "player:view", "availability:view", "availability:create",
   "transfer:view", "profile:sport", "contacts:view",
   "announcement:send",
+  "training:plan", "attendance:record",
 ];
 
 /**
@@ -258,6 +266,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
       "team:view", "event:view", "rsvp:answer", "rsvp:view_names",
       "helper:view", "helper:signup", "carpool:offer", "carpool:join", "carpool:view_riders",
       "player:view", "availability:view", "contacts:view",
+      "attendance:record",
     ]),
   },
 };
@@ -374,6 +383,8 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "venue:manage": "club",
   "group:manage": "club",
   "org:view": "club",
+  "training:plan": "with-team",
+  "attendance:record": "with-team",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {

@@ -8,6 +8,7 @@ import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
 import { orgGroupVisible } from "./organigramm.controller";
 import { likePattern } from "./person-list";
+import { exerciseScope, mayUseCatalog } from "./training.controller";
 import { DB } from "./tokens";
 
 /** Treffer je Bereich. */
@@ -35,10 +36,10 @@ export class SearchController {
     const { q } = parse(searchQuerySchema, { q: raw ?? "" });
     const p = likePattern(q);
     const now = new Date();
-    const [teams, events, players, people, announcements] = await Promise.all([
-      this.teams(a, p, now), this.events(a, q, p, now), this.players(a, p, now), this.people(a, p, now), this.announcements(a, p, now),
+    const [teams, events, players, people, announcements, exercises] = await Promise.all([
+      this.teams(a, p, now), this.events(a, q, p, now), this.players(a, p, now), this.people(a, p, now), this.announcements(a, p, now), this.exercises(a, p),
     ]);
-    return { teams, events, players, people, announcements };
+    return { teams, events, players, people, announcements, exercises };
   }
 
   private teamScope(a: ActorContext, now: Date): SQL {
@@ -114,6 +115,16 @@ export class SearchController {
       if (e) e.detail = `${e.detail}; ${label}`; else byUser.set(r.userId, { userId: r.userId, name: r.name, detail: label, href: "/verein" });
     }
     return [...byUser.values()].slice(0, SEARCH_LIMIT);
+  }
+
+  /** M13: Übungen aus dem Katalog (Titel oder Schlagwort), nur für wer Training plant und nur sichtbare. */
+  private async exercises(a: ActorContext, p: string) {
+    if (!a.modules.has("training") || !mayUseCatalog(a)) return [];
+    const rows = await this.db.select({ id: s.exercises.id, title: s.exercises.title, tags: s.exercises.tags }).from(s.exercises)
+      .where(and(exerciseScope(a), isNull(s.exercises.archivedAt),
+        or(ilike(s.exercises.title, p), sql`exists (select 1 from unnest(${s.exercises.tags}) tg where tg like ${p} escape '\\')`)))
+      .orderBy(asc(s.exercises.title)).limit(SEARCH_LIMIT);
+    return rows.map((r) => ({ id: r.id, title: r.title, tags: r.tags }));
   }
 
   private async announcements(a: ActorContext, p: string, now: Date) {

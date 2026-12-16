@@ -132,6 +132,9 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   // M12: Stimmen für den Spieler (Team-Abstimmungen). Anonyme bleiben als Zähler ohne Bezug.
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `p:${playerId}`));
   await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `p:${playerId}`));
+  // M13: Anwesenheit mit Namen und Zuordnung zu Trainingsplänen. Die Zahlen am Termin (`events.attendance_*`) bleiben anonym.
+  await tx.delete(s.attendance).where(eq(s.attendance.playerId, playerId));
+  await tx.delete(s.trainingPlanPlayers).where(eq(s.trainingPlanPlayers.playerId, playerId));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -189,6 +192,14 @@ export class PrivacyController {
       const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
         .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
       const pollAnswers = await pollAnswersOf(tx, `p:${id}`);
+      // M13: bestätigte Anwesenheit und Trainingspläne für diesen Spieler (Teilgruppe oder Einzelplan).
+      const attendance = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, status: s.attendance.status, guest: s.attendance.guest, recordedAt: s.attendance.recordedAt })
+        .from(s.attendance).innerJoin(s.events, eq(s.events.id, s.attendance.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+        .where(eq(s.attendance.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
+      const trainingPlans = await tx.select({ title: s.trainingPlans.title, team: s.teams.name, date: s.events.startsAt })
+        .from(s.trainingPlanPlayers).innerJoin(s.trainingPlans, eq(s.trainingPlans.id, s.trainingPlanPlayers.planId))
+        .innerJoin(s.teams, eq(s.teams.id, s.trainingPlans.teamId)).leftJoin(s.events, eq(s.events.id, s.trainingPlans.eventId))
+        .where(eq(s.trainingPlanPlayers.playerId, id)).limit(EXPORT_LIMIT);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -199,7 +210,7 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers,
+        auditEvents: audit, pollAnswers, attendance, trainingPlans,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);
@@ -247,12 +258,16 @@ export class PrivacyController {
     const announcementsRead = await this.db.select({ title: s.announcements.title, readAt: s.announcementReads.readAt })
       .from(s.announcementReads).innerJoin(s.announcements, eq(s.announcements.id, s.announcementReads.announcementId)).where(eq(s.announcementReads.userId, uid));
     const pollAnswers = await pollAnswersOf(this.db, `u:${uid}`, uid);
+    // M13: angelegte Übungen (Titel, Sichtbarkeit) und wie oft die Person Anwesenheit bestätigt hat.
+    const exercisesAuthored = await this.db.select({ club: s.clubs.name, title: s.exercises.title, visibility: s.exercises.visibility, createdAt: s.exercises.createdAt })
+      .from(s.exercises).innerJoin(s.clubs, eq(s.clubs.id, s.exercises.clubId)).where(eq(s.exercises.authorUserId, uid)).limit(EXPORT_LIMIT);
+    const [{ n: attendanceRecorded }] = await this.db.select({ n: sql<number>`count(*)::int` }).from(s.attendance).where(eq(s.attendance.recordedByUserId, uid)) as [{ n: number }];
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
       clubRoles: roles, staff, groups, children, contacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
-      announcementsSent, announcementsRead, pollAnswers,
+      announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });
   }
 

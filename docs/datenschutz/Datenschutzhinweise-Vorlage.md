@@ -18,6 +18,7 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 - **Ausfall:** Wenn dein Kind länger nicht kann, speichern wir nur „nicht verfügbar bis ungefähr [Datum]“. Wir fragen nie nach dem Grund und speichern keine Gesundheitsdaten.
 - **Gruppen und Ämter:** Wenn du im Verein ein Amt hast (zum Beispiel Kasse im Vorstand oder Elternrat), speichern wir die Gruppe, deine Funktion und deine Amtszeit. Wer das sieht, legt der Verein je Gruppe fest (Standard: nur die Gruppe und die Admins).
 - **Mitteilungen und Abstimmungen:** Wir speichern, ob du eine Mitteilung in der App geöffnet hast. Bei einer normalen Abstimmung speichern wir, was du gewählt hast (bei Team-Abstimmungen für dein Kind). Bei einer **anonymen** Abstimmung speichern wir nur, dass du teilgenommen hast; deine Antwort zählt nur in die Summe und ist mit dir nicht verbunden, auch für uns nicht.
+- **Training:** Nach dem Training hält der Trainerstab fest, ob dein Kind da war, entschuldigt oder unentschuldigt gefehlt hat (ohne Grund). Ein Trainingsplan kann für dein Kind allein oder eine kleine Gruppe gelten.
 - **Technisch:** Bei der Anmeldung die IP-Adresse und den Browser (für die Sitzung, 14 Tage).
 
 ## Warum dürfen wir das? (Rechtsgrundlagen)
@@ -33,6 +34,7 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 - Andere Eltern sehen nur, wie viele zugesagt haben. In der Kontaktliste des Teams stehst du nur, wenn du Telefon oder E-Mail freigibst; dein Kind steht dort dann mit Vorname und erstem Buchstaben des Nachnamens.
 - Admins des Vereins sehen alle Personen des Vereins.
 - Bei einer Mitteilung sehen nur der Absender und die Admins, wer sie geöffnet hat. Bei einer normalen Abstimmung sehen sie auch, wer was gewählt hat; alle anderen sehen nur die Summe. Bei einer anonymen Abstimmung sieht niemand, wer was gewählt hat, und die Summe erst ab 3 Stimmen.
+- Die Anwesenheit beim Training sehen nur der Trainerstab des Teams, die Kaderverantwortlichen und die Admins.
 - Ab [16] Jahren entscheidet dein Kind selbst, ob du weiter mitliest und antwortest.
 
 Wir geben keine Daten an Werbe- oder Analysedienste. Die Mails verschickt [Mailanbieter]. Der Server steht bei [Hoster] in [Land].
@@ -49,6 +51,7 @@ Nur so lange, wie wir die Daten brauchen. Für die Daten in OpenHockey gibt es k
 - **Daten deines Kindes nach dem Austritt:** Der Verein löscht sie, sobald er sie nicht mehr braucht, spätestens nach der Frist, die er unter „Einstellungen“ festlegt [12 Monate].
 - **Protokoll wichtiger Änderungen:** 12 Monate. Nachweise, dass wir eine Löschung, Auskunft oder Einwilligung erledigt haben, bis zum Ende des dritten Jahres danach (so lange können Ansprüche geltend gemacht werden).
 - **Mitteilungen und Abstimmungen:** 12 Monate nach dem Senden, dann löschen wir sie mit allen Stimmen automatisch. Zieht der Absender eine Mitteilung vorher zurück, ist sie sofort weg.
+- **Anwesenheit beim Training:** 24 Monate nach dem Termin, danach bleibt nur die Zahl, wie viele da waren.
 - **Ausfallmeldungen:** 30 Tage nach ihrem Ende. **Benachrichtigungen:** 30 Tage. **Sicherungskopien:** höchstens [3 Monate].
 
 Einzelheiten stehen im Löschkonzept des Vereins.
