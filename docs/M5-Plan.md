@@ -7,7 +7,7 @@ date: 2026-12-12
 # M5 Erinnerungen und Dienste: Engineering-Review und Plan
 
 Geprüft: `V1-Design-Dokument.md:28` ("Helfer- und Spieltagsdienste ... und Fahrgemeinschaften, mit Erinnerung und Tausch"), `V1-Architektur-Konzept.md:62` (`POST /helper-tasks/:id/swap`), `M4-Plan.md` Abschnitt 8 (schiebt Erinnerungen, Helfer-/Fahrt-Benachrichtigungen, Diensttausch und iCal nach M5), der Code auf `main` 3649be4 (nach PR 34/35).
-Ziel: Ein Team kommt an einem Spieltag ohne WhatsApp-Nachfassen aus. Wer noch nicht zugesagt hat, wird erinnert, eingetragene Helfer werden erinnert, offene Dienste fallen dem Trainerstab rechtzeitig auf, und wer einen Dienst nicht schafft, gibt ihn sauber ab.
+Ziel: Ein Team kommt an einem Spieltag ohne Nachfassen in der Chatgruppe aus. Wer noch nicht zugesagt hat, wird erinnert, eingetragene Helfer werden erinnert, offene Dienste fallen dem Trainerstab rechtzeitig auf, und wer einen Dienst nicht schafft, gibt ihn sauber ab.
 Durchgeführt mit GStack `/plan-eng-review` (im Cloud-Thread installiert). Fragen an Nico laufen über eine Entscheidungskarte statt über den interaktiven Fragedialog des Skills.
 
 ## 0. Wichtigste Befunde vorab

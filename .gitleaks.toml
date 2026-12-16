@@ -1,3 +1,15 @@
+# Geheimnis-Scan (gitleaks). Läuft in der CI über die ganze Historie und lokal mit `gitleaks git .`.
+# Wichtig: [extend] useDefault = true, sonst prüft gitleaks mit dieser Datei gar keine Regeln und meldet immer „keine Funde“.
+[extend]
+useDefault = true
+
 [allowlist]
-description = "Selbstsigniertes Testzertifikat für den Pseudo-Push-Dienst, schützt nichts"
-paths = ['''apps/api/test-fixtures/.*\.pem''']
+description = "Bekannte Testwerte, die nichts schützen"
+# Selbstsigniertes Testzertifikat für den Pseudo-Push-Dienst.
+paths = ['''apps/api/test-fixtures/loopback-key\.pem''']
+# Nur ausdrücklich bekannte Testwerte, keine ganzen Testdateien: ein echtes Geheimnis in einem Test fiele weiter auf.
+regexTarget = "match"
+regexes = [
+  '''test-secret-1234567890''',
+  '''(neues|zweites|drittes|langes|ein-neues)-passwort-1(23)?''',
+]

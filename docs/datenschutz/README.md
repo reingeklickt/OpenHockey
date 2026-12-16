@@ -11,6 +11,7 @@ Verantwortlich im Sinne der DSGVO ist der Verein (oder wer OpenHockey für ihn b
 | [Loeschkonzept.md](Loeschkonzept.md) | Alle Lösch- und Aufbewahrungsfristen; ein Test hält sie mit dem Code gleich |
 | [Dienstleister.md](Dienstleister.md) | Wer außer dem Verein Daten sieht oder transportiert (Hoster, Mailserver, Push-Dienste) |
 | [Datenschutzhinweise-Vorlage.md](Datenschutzhinweise-Vorlage.md) | Text für Eltern und Spieler in einfacher Sprache, zum Anpassen und Veröffentlichen |
+| [DSFA-Schwellwert.md](DSFA-Schwellwert.md) | Begründung, warum für die Teamorganisation (ohne Gesundheitsdaten) keine volle Datenschutz-Folgenabschätzung nötig ist, und wann doch |
 
 Die Links zu Impressum und Datenschutzerklärung zeigt die App in der Fußzeile jeder Seite, wenn `IMPRINT_URL` und `PRIVACY_URL` gesetzt sind (siehe [Betrieb](../Betrieb.md)).
 
@@ -20,3 +21,14 @@ Grundsätze, die im Code umgesetzt sind:
 - **Keine Analyse- oder Tracking-Dienste**, keine Werbung, keine Daten an das Projekt OpenHockey.
 - **Rollen und Rechte** werden bei jeder Anfrage auf dem Server geprüft. Eltern sehen nur ihre Kinder, Trainer nur ihre Teams, Vereine sind voneinander getrennt.
 - **Kinder und Jugendliche:** Eltern handeln bis zur Altersgrenze (Standard 16, je Verein 14 bis 18) für ihr Kind. Eigene Spielerkonten gibt es ab 14. Ab der Altersgrenze sehen Eltern nur mit Zustimmung des Spielers.
+
+## Vor dem Start im Verein (organisatorisch)
+
+OpenHockey kann vieles technisch absichern, aber einige Schritte liegen beim Verein. Vorlagen, keine Rechtsberatung:
+
+- **Beschluss:** Die Einführung per Vorstandsbeschluss festhalten (wer betreibt, wer ist Admin, welche Teams).
+- **Satzung und Datenschutzordnung:** prüfen, ob sie die Verarbeitung für die Teamorganisation abdecken; sonst ergänzen.
+- **Informieren:** Mitglieder und Eltern vor dem Start informieren und die Datenschutzhinweise (Vorlage oben) unter `PRIVACY_URL` veröffentlichen.
+- **Vertraulichkeit:** Admins und Trainerstab schriftlich auf die Vertraulichkeit verpflichten.
+- **Datenschutzbeauftragte Person:** prüfen, ob der Verein eine benennen muss (§ 38 BDSG, in der Regel ab 20 Personen, die ständig mit personenbezogenen Daten umgehen).
+- **Hosting durch Dritte:** Betreibt jemand anderes OpenHockey für den Verein, vorher einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) schließen. Das Projekt selbst betreibt keine Instanz für Vereine: Die Instanz des Maintainers enthält nur Testdaten. Jeder Verein betreibt OpenHockey selbst oder über einen eigenen Dienstleister.

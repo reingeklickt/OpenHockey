@@ -55,7 +55,8 @@ export default function Home() {
           {creatable.map((t) => <a key={t.id} href={`/teams/${t.id}/new`} className={s.createLink}><CalendarPlus size={18} aria-hidden />Neuer Termin {t.name}</a>)}
         </p>
       )}
-      {noClub ? <Notice>Dein Konto gehört zu keinem Verein (mehr), darum siehst du keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.</Notice>
+      {noClub ? <Notice>Dein Konto gehört zu keinem Verein (mehr), darum siehst du keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.
+        {me.user.deactivateAt && <> Dein Konto ist archiviert und wird am {new Date(me.user.deactivateAt).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" })} gelöscht, wenn dich bis dahin kein Verein wieder aufnimmt. Unter <a href="/konto">„Mein Konto“</a> kannst du vorher deine Daten herunterladen.</>}</Notice>
         : error && <Notice tone="error">{error}</Notice>}
       {missing.length > 0 && (
         <Notice tone="warning">Der Verein bittet um deine Einwilligung für {missing.join(" und ")}. <a href="/konto">Unter „Mein Konto“ einwilligen</a></Notice>

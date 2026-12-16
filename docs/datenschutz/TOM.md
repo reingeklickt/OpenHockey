@@ -38,7 +38,7 @@
 - Hinweis in der Verwaltung, wenn Mails nicht zugestellt werden konnten.
 
 **Entwicklung**
-- Automatische Tests für Rechte, Datenschutz und Abläufe bei jedem Pull Request; Abhängigkeiten nur mit AGPL-verträglichen Lizenzen; Geheimnis-Scan (`.gitleaks.toml`).
+- Automatische Tests für Rechte, Datenschutz und Abläufe bei jedem Pull Request; Abhängigkeiten nur mit AGPL-verträglichen Lizenzen; Geheimnis-Scan mit gitleaks über die ganze Git-Historie in der CI (Standardregeln, bekannte Testwerte in `.gitleaks.toml` ausgenommen).
 
 ## B. Maßnahmen des Betreibers (auszufüllen)
 

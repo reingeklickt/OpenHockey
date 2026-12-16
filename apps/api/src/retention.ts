@@ -1,0 +1,82 @@
+import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import { schema as s, type Db } from "@openhockey/db";
+import { anonymizeAccount } from "./privacy.controller";
+
+/**
+ * Löschfristen ohne gesetzliche Aufbewahrungspflicht (Nico 15.12.: immer die kürzeste Frist; Begründung je Frist in
+ * `docs/datenschutz/Loeschkonzept.md`, dort prüft `docs-sync.test.ts` die Werte). Läuft stündlich im Benachrichtigungs-Worker.
+ */
+const DAY = 24 * 3600_000;
+/** Audit-Log: Nachvollziehbarkeit für die laufende und die folgende Saison. */
+export const AUDIT_RETENTION_DAYS = 365;
+/**
+ * Nachweise (erledigte Löschungen, Auskünfte, Einwilligungen und ihr Widerruf) bis zum Ende des dritten Kalenderjahres
+ * nach dem Ereignis: Regelverjährung §§ 195, 199 BGB und Verfolgungsverjährung § 31 Abs. 2 Nr. 1 OWiG.
+ */
+export const PROOF_RETENTION_YEARS = 3;
+/** Audit-Aktionen, die als Nachweis länger bleiben. */
+export const PROOF_ACTIONS = ["privacy:erase", "privacy:request", "privacy:export", "account:delete", "account:deactivate", "consent:answer", "parent_access:decide"] as const;
+/** Beendete Ausfallmeldungen: kein Zweck mehr nach dem Ende. */
+export const AVAILABILITY_RETENTION_DAYS = 30;
+/** Konto ohne Vereinsbezug: so lange archiviert, dann deaktiviert (anonymisiert wie „Konto löschen“). */
+export const ACCOUNT_ARCHIVE_DAYS = 365;
+
+/** Beginn des Jahres, vor dem Nachweise gelöscht werden (UTC): Ereignis 2023 bleibt bis Ende 2026. */
+export function proofCutoff(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear() - PROOF_RETENTION_YEARS, 0, 1));
+}
+
+/**
+ * Konto hat Bezug zu einem Verein (gleiche Quelle wie die Anmeldung, View `club_people`) oder eine noch gültige Einladung.
+ * Abgelaufene Einladungen zählen nicht (QA 16.12., ISSUE-002): sie bleiben für die Verwaltung stehen und hielten das Konto sonst für immer aus dem Archiv.
+ */
+const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE cp.user_id = ${s.users.id})
+  OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
+const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
+
+export interface RetentionResult { audit: number; consents: number; availability: number; archived: number; unarchived: number; deactivated: number }
+
+export async function runRetention(db: Db, now = new Date()): Promise<RetentionResult> {
+  const auditBefore = new Date(now.getTime() - AUDIT_RETENTION_DAYS * DAY);
+  const proofBefore = proofCutoff(now);
+  const audit = await db.delete(s.auditLog).where(or(
+    and(lt(s.auditLog.at, auditBefore), notInArray(s.auditLog.action, [...PROOF_ACTIONS])),
+    and(lt(s.auditLog.at, proofBefore), inArray(s.auditLog.action, [...PROOF_ACTIONS])),
+  )).returning({ id: s.auditLog.id });
+
+  const consents = await db.delete(s.consents).where(and(isNotNull(s.consents.revokedAt), lt(s.consents.revokedAt, proofBefore)))
+    .returning({ id: s.consents.id });
+
+  // Ende einer Meldung: „aufgehoben“ oder das Datum „bis ca.“ (als Datum, Tagesgrenze UTC reicht bei 30 Tagen Puffer).
+  const availBefore = new Date(now.getTime() - AVAILABILITY_RETENTION_DAYS * DAY);
+  const availability = await db.delete(s.availabilityNotices).where(or(
+    lt(s.availabilityNotices.clearedAt, availBefore),
+    lt(s.availabilityNotices.untilDate, availBefore.toISOString().slice(0, 10)),
+  )).returning({ id: s.availabilityNotices.id });
+
+  const unarchived = await db.update(s.users).set({ archivedAt: null })
+    .where(and(isNotNull(s.users.archivedAt), hasClub(now))).returning({ id: s.users.id });
+  const archived = await db.update(s.users).set({ archivedAt: now })
+    .where(and(isNull(s.users.archivedAt), sql`NOT ${hasClub(now)}`, sql`NOT ${isDeleted}`)).returning({ id: s.users.id });
+
+  const archiveBefore = new Date(now.getTime() - ACCOUNT_ARCHIVE_DAYS * DAY);
+  const due = await db.select({ id: s.users.id }).from(s.users)
+    .where(and(lt(s.users.archivedAt, archiveBefore), sql`NOT ${hasClub(now)}`, sql`NOT ${isDeleted}`));
+  let deactivated = 0;
+  for (const { id } of due) {
+    await db.transaction(async (tx) => {
+      // Erneut prüfen unter Sperre: zwischen Auswahl und Transaktion kann eine Einladung oder Rolle dazugekommen sein.
+      const [still] = await tx.select({ id: s.users.id }).from(s.users)
+        .where(and(eq(s.users.id, id), lt(s.users.archivedAt, archiveBefore), sql`NOT ${hasClub(now)}`)).for("update");
+      if (!still) return;
+      deactivated++;
+      // Nachweis in jedem Verein, in dem das Konto Spuren hat (eigene Aktionen, Einladungen, beendete Eltern-Verknüpfungen).
+      const clubs = await tx.execute<{ club_id: string }>(sql`
+        SELECT DISTINCT club_id FROM ${s.auditLog} WHERE actor_id = ${id} OR subject->>'userId' = ${id}
+        UNION SELECT p.club_id FROM ${s.parentPlayerLinks} l JOIN ${s.players} p ON p.id = l.player_id WHERE l.parent_user_id = ${id}`);
+      await anonymizeAccount(tx, id, now);
+      for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
+    });
+  }
+  return { audit: audit.length, consents: consents.length, availability: availability.length, archived: archived.length, unarchived: unarchived.length, deactivated };
+}

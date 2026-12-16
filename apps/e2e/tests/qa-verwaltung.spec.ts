@@ -36,6 +36,9 @@ test.describe("QA Verwaltung", () => {
     const form = page.getByRole("form", { name: "Trainerstab ergänzen" });
     await form.getByLabel("Team").selectOption({ label: "U13 A" });
     await form.getByLabel("Aufgabe").selectOption({ label: "Co-Trainer" });
+    // #6: Die Auswahl zeigt Treffer der Suche auf dem Server (große Vereine), nicht eine feste Liste.
+    await form.getByLabel("Name oder E-Mail suchen").fill("eltern5@");
+    await expect(form.getByLabel("Person").locator("option")).toHaveCount(1);
     await form.getByLabel("Person").selectOption({ label: "Elternteil 5 (eltern5@dummy.test)" });
     await form.getByRole("button", { name: "Zum Trainerstab" }).click();
     await expect(page.getByText("Elternteil 5 ist jetzt Co-Trainer von U13 A.")).toBeVisible();

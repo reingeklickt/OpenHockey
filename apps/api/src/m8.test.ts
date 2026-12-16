@@ -10,7 +10,7 @@ import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db"
 import { appModule } from "./app.module";
 import { APP_COMMIT, APP_VERSION, gitCommit, HealthController } from "./app.controller";
 import { CliError, createClub, main, resendAdminInvite } from "./club-create";
-import { loadConfig } from "./config";
+import { DEFAULT_SOURCE_URL, loadConfig } from "./config";
 import { setupApp } from "./setup";
 import { outbox } from "./mailer";
 import { NotificationWorker, WORKER_STALE_MS } from "./notifications";
@@ -210,7 +210,14 @@ describe("M8 Health und Instanz", () => {
 
   it("/instance ohne Anmeldung: eingestellte Links, sonst null", async () => {
     const res = await request(app.getHttpServer()).get("/instance").expect(200);
-    expect(res.body).toEqual({ imprintUrl: "https://verein.example/impressum", privacyUrl: null, version: APP_VERSION, commit: APP_COMMIT });
+    expect(res.body).toEqual({ imprintUrl: "https://verein.example/impressum", privacyUrl: null, sourceUrl: DEFAULT_SOURCE_URL, version: APP_VERSION, commit: APP_COMMIT });
+  });
+
+  it("SOURCE_URL: Standard ist das offizielle Repo, eigenes Repo nur mit https", () => {
+    const base = { DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890" };
+    expect(loadConfig({ ...base, SOURCE_URL: "" } as any).SOURCE_URL).toBe(DEFAULT_SOURCE_URL);
+    expect(loadConfig({ ...base, SOURCE_URL: "https://git.verein.example/openhockey" } as any).SOURCE_URL).toBe("https://git.verein.example/openhockey");
+    expect(() => loadConfig({ ...base, SOURCE_URL: "http://git.verein.example" } as any)).toThrow(/SOURCE_URL/);
   });
 
   it("Commit: GIT_COMMIT wird auf 7 Zeichen gekürzt, Unsinn ergibt null", () => {

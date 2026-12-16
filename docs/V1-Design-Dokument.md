@@ -55,7 +55,7 @@ Open-Source-Plattform für Eishockey-Vereine (vor allem Nachwuchs). Eine Plattfo
 - ENTSCHIEDEN (Nico): Ausfallmeldung ans Team nur als 'nicht verfügbar bis ca. Datum', ohne Wort 'verletzt', Art oder Diagnose; sichtbar für Trainerstab und Teamverantwortliche, für Eltern nur beim eigenen Kind. Details nur freiwillig und mit Einwilligung. Gesundheitsdaten sind besondere Kategorien nach Art. 9 DSGVO; vor echtem Verein rechtlich prüfen lassen.
 
 ## Erfolgs- und Abbruchlinie (Vorschlag)
-- SUCCESS: Bis Datum X nutzt ein echtes Team einen Spieltag lang ausschließlich OpenHockey für Zusagen und Helferplan, und die Orga-Person bestätigt, dass die WhatsApp-Gruppe dafür nicht mehr nötig war.
+- SUCCESS: Bis Datum X nutzt ein echtes Team einen Spieltag lang ausschließlich OpenHockey für Zusagen und Helferplan, und die Orga-Person bestätigt, dass die Chatgruppe dafür nicht mehr nötig war.
 - KILL/CONTINUE: Wird die Zusage nach zwei Spieltagen weniger genutzt als vorher, prüfen wir, ob der Ansatz stimmt.
 
 ## Nächster Schritt

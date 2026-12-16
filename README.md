@@ -16,7 +16,11 @@ Stack: Next.js (PWA), NestJS, PostgreSQL, Drizzle, Docker Compose, REST mit Open
 
 ## Lizenz
 
-[GNU AGPL-3.0](LICENSE). Wer OpenHockey als Dienst anbietet, muss den Quellcode samt Änderungen ebenfalls offenlegen.
+[GNU AGPL-3.0](LICENSE). Wer OpenHockey als Dienst anbietet, muss den Quellcode samt Änderungen ebenfalls offenlegen. Die Fußzeile der App verlinkt den Quellcode; wer eine geänderte Fassung betreibt, trägt unter `SOURCE_URL` sein eigenes Repo ein (siehe [Betrieb](docs/Betrieb.md)). Die Lizenzen der mitgelieferten Bibliotheken liegen in den Docker-Images unter `/app/THIRD_PARTY_LICENSES.txt`.
+
+## Haftung
+
+OpenHockey ist eine Alpha-Version und wird ohne Gewähr bereitgestellt. Der Betrieb erfolgt in eigener Verantwortung des Vereins; der Verein ist für den Datenschutz verantwortlich. Es gelten die Haftungsregeln der AGPL-3.0 und des Gesetzes. Die Datenschutzunterlagen in [docs/datenschutz](docs/datenschutz/) sind Vorlagen, keine Rechtsberatung.
 
 ## Mitmachen
 
@@ -24,7 +28,7 @@ Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Es gilt der [Verhaltenskodex](CODE_OF_
 
 ## Unterstützen
 
-OpenHockey wird in der Freizeit entwickelt. Wenn es euch hilft, freue ich mich über eine Spende über [GitHub Sponsors](https://github.com/sponsors/reingeklickt). Spenden sind freiwillig und mit keinem Anspruch auf Funktionen verbunden.
+OpenHockey wird in der Freizeit entwickelt. Wenn es euch hilft, freue ich mich über eine Spende über [GitHub Sponsors](https://github.com/sponsors/reingeklickt). Spenden sind freiwillig und mit keinem Anspruch auf Funktionen, Support oder sonstige Gegenleistungen verbunden. OpenHockey ist kein gemeinnütziger Verein, eine Zuwendungsbestätigung (Spendenquittung) ist deshalb nicht möglich.
 
 ## Entwickeln
 

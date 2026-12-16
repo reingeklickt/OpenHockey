@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { linkIn, login, users, waitForMail } from "../helpers";
+import { linkIn, login, PASSWORD, users, waitForMail } from "../helpers";
 
 test.describe("Vereinsbetrieb (M4)", () => {
   test("Admin legt Team und Spieler an und importiert Spieler per CSV", async ({ page }) => {
@@ -99,5 +99,19 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await expect(page).toHaveURL(/\/konto/);
     await page.getByRole("button", { name: "Abbrechen" }).click();
     await expect(page.getByRole("button", { name: "Mein Konto löschen …" })).toBeVisible();
+  });
+
+  // #67: Nach dem Löschen keine Anfrage mehr mit der alten Sitzung (vorher 401 und Umweg über ?next=), sondern eine Bestätigung.
+  test("Konto löschen führt ohne Fehler zur Anmeldung mit Bestätigung", async ({ page }) => {
+    await login(page, "eltern8@dummy.test");
+    await page.goto("/konto");
+    const unauthorized: string[] = [];
+    page.on("response", (r) => { if (r.status() === 401) unauthorized.push(r.url()); });
+    await page.getByRole("button", { name: "Mein Konto löschen …" }).click();
+    await page.getByLabel("Passwort zur Bestätigung").fill(PASSWORD);
+    await page.getByRole("button", { name: "Endgültig löschen" }).click();
+    await expect(page.getByText("Dein Konto ist gelöscht.")).toBeVisible();
+    await expect(page).not.toHaveURL(/next=/);
+    expect(unauthorized).toEqual([]);
   });
 });

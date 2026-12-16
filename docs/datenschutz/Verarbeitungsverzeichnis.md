@@ -16,7 +16,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Daten:** Name, E-Mail, Passwort (nur als Hash), Sitzungen (IP-Adresse, Browserkennung), Rollen im Verein, Benachrichtigungseinstellungen.
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Mitgliedschaft), für Eltern lit. f bzw. b.
 - **Empfänger:** Admins des Vereins; Mailserver für Einladung und „Passwort vergessen“.
-- **Frist:** Sitzung 14 Tage, Einladungslink 7 Tage, Passwort-Link 1 Stunde; Rollen im Verein, bis der Admin sie entzieht oder die Person aus dem Verein entfernt; Konto bis zur Löschung durch die Person (Anonymisierung).
+- **Frist:** Sitzung 14 Tage, Einladungslink 7 Tage, Passwort-Link 1 Stunde; Rollen im Verein, bis der Admin sie entzieht oder die Person aus dem Verein entfernt; Konto bis zur Löschung durch die Person (Anonymisierung); ohne Bezug zu einem Verein archiviert und nach 12 Monaten automatisch anonymisiert.
 
 ## 2. Stammdaten von Spielern und Teams
 
@@ -25,7 +25,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze. Seit M10: Position, Schusshand, Rückennummer je Team, Leihen (anderer Verein, Zeitraum, Notiz); Größe und Gewicht nur, wenn der Verein den Schalter dafür einschaltet (Standard aus, Ausschalten löscht alle Werte).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** Admins, Kaderverantwortliche; Trainerstab nur für eigene Teams; Eltern nur für eigene Kinder.
-- **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin); dabei werden auch Profilangaben, Rückennummern und Leihen gelöscht. Keine automatische Löschung nach Austritt. Optional legt der Verein eine Frist fest, nach der Ehemalige unter „Stammdaten“ als „Löschung fällig“ erscheinen; der Admin prüft und anonymisiert gesammelt (offener Punkt im Löschkonzept).
+- **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin); dabei werden auch Profilangaben, Rückennummern und Leihen gelöscht. Keine automatische Löschung nach Austritt. Der Verein legt eine Frist fest (Empfehlung 12 Monate), nach der Ehemalige unter „Stammdaten“ als „Löschung fällig“ erscheinen; der Admin prüft und anonymisiert gesammelt.
 
 ## 2a. Trainerstab-Profile und Kontaktliste (M10)
 
@@ -42,6 +42,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Daten:** Name, Art und Adresse der Halle, Verweis am Termin, Eiszeit-Blöcke je Team (Wochentag, Uhrzeit, Gültigkeit). Keine personenbezogenen Daten.
 - **Empfänger:** Hallennamen sehen alle im Verein; die Belegung über alle Teams (Team, Art, Zeit, ohne Teilnehmer) nur Trainerstab, Admins und Kaderverantwortliche.
 
+## 2c. Gruppen, Ämter und „Wer ist wer“ (M11)
+
+- **Zweck:** Vorstand, Jugendleitung, Elternrat und ähnliche Gruppen mit Funktionen und Amtszeiten abbilden; Rechte im Verein über Gruppen vergeben; Übersicht „Wer ist wer“.
+- **Betroffene:** Personen mit Konto, die der Admin in eine Gruppe aufnimmt oder per Einladung mit Gruppe einlädt.
+- **Daten:** Gruppe, Funktion, Amtszeit (von, bis), Name der Person; keine zusätzlichen Kontaktdaten (Telefon und E-Mail nur mit der Freigabe aus 2a).
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Mitgliedschaft, Amt im Verein), für Eltern in Ämtern lit. f.
+- **Empfänger:** je nach Sichtbarkeit der Gruppe nur ihre Mitglieder und Admins (Standard), alle mit Bezug zum Team oder alle im Verein.
+- **Frist:** beendete Amtszeiten bleiben als Verlauf, bis die Person aus dem Verein entfernt wird oder ihr Konto löscht.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.
@@ -49,7 +58,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Daten:** Termine (Zeit, Ort, Notiz), Zu- und Absagen je Spieler, wer geantwortet hat; Ausfallmeldung nur „nicht verfügbar bis ca. Datum“ (kein Grund, kein Freitext, keine Gesundheitsdaten).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** Trainerstab des Teams sieht Namen; Eltern sehen nur Zahlen und das eigene Kind.
-- **Frist:** Vergangene Zusagen bleiben als Teamstatistik, beim Anonymisieren ohne Personenbezug.
+- **Frist:** Vergangene Zusagen bleiben als Teamstatistik, beim Anonymisieren ohne Personenbezug. Ausfallmeldungen 30 Tage nach ihrem Ende gelöscht.
 
 ## 4. Helferdienste und Fahrgemeinschaften
 
@@ -84,11 +93,11 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Betroffene:** Eltern, Spieler.
 - **Daten:** Auskunftsexport, Löschanträge, Einwilligungen mit Textversion und Zeitpunkt.
 - **Empfänger:** Admins.
-- **Frist:** Einwilligungen als Nachweis bis zur Anonymisierung; siehe Löschkonzept.
+- **Frist:** Erteilte Einwilligungen bis zur Anonymisierung; widerrufene als Nachweis bis zum Ende des dritten Jahres nach dem Widerruf (§§ 195, 199 BGB, § 31 OWiG); siehe Löschkonzept.
 
 ## 8. Audit-Log und Sicherungen
 
 - **Zweck:** Nachvollziehbarkeit von Änderungen (wer hat wann was geändert); Wiederherstellung nach Fehlern.
 - **Daten:** Konto-ID, Aktion, betroffene IDs (bei Einladungen die E-Mail, beim Konto löschen geschwärzt); Sicherungen enthalten die ganze Datenbank.
 - **Empfänger:** Betreiber des Servers.
-- **Frist:** Audit-Log unbegrenzt (offener Punkt); Sicherungen 7 Tage, 4 Wochen, 3 Monate.
+- **Frist:** Audit-Log 365 Tage; Nachweise (Löschung, Auskunft, Einwilligung, Konto gelöscht oder deaktiviert) bis zum Ende des dritten Jahres nach dem Ereignis; Sicherungen 7 Tage, 4 Wochen, 3 Monate.

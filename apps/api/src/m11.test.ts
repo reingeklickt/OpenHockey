@@ -130,7 +130,9 @@ describe("M11 Teil B: Gruppen und Rechte", () => {
   it("nicht vergebbare Rechte lehnt das Schema ab (400), Funktion aus anderer Gruppe auch", async () => {
     const admin = await login("admin@dummy.test");
     for (const action of ["user:invite", "role:manage", "club:settings", "privacy:erase", "privacy:export", "consent:answer", "group:manage"]) {
-      await send(admin, "put", `/groups/${board.id}/grants`, { grants: [{ functionId: null, actions: [action] }] }).expect(400);
+      const r = await send(admin, "put", `/groups/${board.id}/grants`, { grants: [{ functionId: null, actions: [action] }] }).expect(400);
+      // #68: die Meldung nennt das Recht statt nur „Ungültige Auswahl“.
+      expect(r.body.details.join(" ")).toContain(`„${action}“ ist kein Recht, das eine Gruppe bekommen kann`);
     }
     const yFn = (await admin.get("/groups").expect(200)).body.groups.find((g: any) => g.id === youth.id).functions[0].id;
     await send(admin, "put", `/groups/${board.id}/grants`, { grants: [{ functionId: yFn, actions: ["team:view"] }] }).expect(400);
@@ -307,14 +309,14 @@ describe("M11 Teil C: Organigramm", () => {
 
   it("Kontakt nur mit Freigabe UND „auch in Wer ist wer zeigen“", async () => {
     const e5 = await login("eltern5@dummy.test");
-    await send(e5, "put", "/me/contact", { phone: "0171 2345678", sharePhone: true, shareEmail: true }).expect(200);
+    await send(e5, "put", "/me/contact", { phone: "0171 0000000", sharePhone: true, shareEmail: true }).expect(200);
     const viewer = await login("eltern@dummy.test");
     const person = () => viewer.get("/organigramm").expect(200).then((r) => r.body.groups.find((g: any) => g.name === "Vorstand").functions[0].people[0]);
     expect(await person()).toMatchObject({ phone: null, email: null });
     const mine = (await e5.get("/me/contact").expect(200)).body;
     expect(mine.inGroups).toBe(true);
-    await send(e5, "put", "/me/contact", { phone: "0171 2345678", sharePhone: true, shareEmail: false, shareInOrg: true }).expect(200);
-    expect(await person()).toMatchObject({ phone: "+491712345678", email: null });
+    await send(e5, "put", "/me/contact", { phone: "0171 0000000", sharePhone: true, shareEmail: false, shareInOrg: true }).expect(200);
+    expect(await person()).toMatchObject({ phone: "+491710000000", email: null });
   });
 
   it("ohne Bezug zum Verein kein Organigramm", async () => {

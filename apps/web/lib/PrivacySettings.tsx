@@ -75,7 +75,10 @@ export function PrivacySettings({ me }: { me: Me }) {
             <form onSubmit={(e) => {
               e.preventDefault();
               const pw = String(new FormData(e.currentTarget).get("pw") ?? "");
-              run(async () => { await api("/me/delete", { method: "POST", body: { password: pw } }); window.location.href = "/"; });
+              // Nicht über run(): das lädt danach neu und stößt mit der beendeten Sitzung auf 401 (#67). Direkt zur Anmeldung mit Hinweis.
+              setError(""); setInfo("");
+              api("/me/delete", { method: "POST", body: { password: pw } })
+                .then(() => window.location.replace("/?konto=geloescht"), (err: any) => setError(err.message));
             }}>
               <p className={s.text}>Dein Name und deine E-Mail werden entfernt, du kannst dich danach nicht mehr anmelden. Die Daten deiner Kinder bzw. deine Spielerdaten bleiben beim Verein. Das lässt sich nicht rückgängig machen.</p>
               <Field label="Passwort zur Bestätigung" type="password" name="pw" autoComplete="current-password" required />

@@ -30,7 +30,7 @@ export default function Kalender() {
 
   // Startwerte aus dem Link, sobald die Zeitzone des Vereins bekannt ist.
   useEffect(() => {
-    if (!me || month) return;
+    if (!me || month || me.clubs.length === 0) return;
     const m = getParam("m");
     setMonth(m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : todayIn(tz).slice(0, 7));
     // Nur Teams, die man sieht; ein alter oder fremder Link fällt auf „Alle Teams“ zurück (QA M9 D, ISSUE-003).
@@ -74,6 +74,7 @@ export default function Kalender() {
 
   return (
     <Shell title="Kalender">
+      {me && me.clubs.length === 0 ? <Notice>Dein Konto gehört zu keinem Verein (mehr), darum gibt es hier keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.</Notice> : <>
       <div className={s.toolbar}>
         <div className={s.monthNav}>
           <Button variant="plain" aria-label="Voriger Monat" onPress={() => go(-1)}><ChevronLeft size={20} aria-hidden /></Button>
@@ -143,6 +144,7 @@ export default function Kalender() {
           </GroupedList>
         ))
       )}
+      </>}
     </Shell>
   );
 }

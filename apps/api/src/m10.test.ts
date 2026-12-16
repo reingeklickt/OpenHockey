@@ -163,8 +163,8 @@ describe("M10 Teil B: Trainerstab und Kontaktliste", () => {
     expect((await parent.get("/me/contact").expect(200)).body).toMatchObject({ phone: null, sharePhone: false, shareEmail: false, isStaff: false });
     await send(parent, "put", "/me/contact", { phone: "12", sharePhone: false, shareEmail: false }).expect(400);
     await send(parent, "put", "/me/contact", { phone: null, sharePhone: true, shareEmail: false }).expect(400);
-    const r = (await send(parent, "put", "/me/contact", { phone: "0171 2345678", sharePhone: false, shareEmail: false }).expect(200)).body;
-    expect(r.phone).toBe("+491712345678");
+    const r = (await send(parent, "put", "/me/contact", { phone: "0171 0000000", sharePhone: false, shareEmail: false }).expect(200)).body;
+    expect(r.phone).toBe("+491710000000");
     // Eltern haben keine Lizenzen
     await send(parent, "put", "/me/licenses", { licenses: [{ name: "C-Lizenz" }] }).expect(403);
   });
@@ -175,20 +175,20 @@ describe("M10 Teil B: Trainerstab und Kontaktliste", () => {
     const parent = await login("eltern@dummy.test");
     await send(admin, "patch", `/teams/${ids.u11}/staff/${await uid("trainer@dummy.test")}`, { title: "Cheftrainer und Torwarttrainer" }).expect(200);
     await send(coach, "patch", `/teams/${ids.u11}/staff/${await uid("trainer@dummy.test")}`, { title: "X" }).expect(403);
-    await send(coach, "put", "/me/contact", { phone: "+49 30 1234567", sharePhone: true, shareEmail: false }).expect(200);
+    await send(coach, "put", "/me/contact", { phone: "+49 30 0000000", sharePhone: true, shareEmail: false }).expect(200);
 
     let list = (await parent.get(`/teams/${ids.u11}/contacts`).expect(200)).body;
     const tom = list.staff.find((x: any) => x.name === "Tom Trainer");
-    expect(tom).toMatchObject({ title: "Cheftrainer und Torwarttrainer", phone: "+49301234567", email: null, roles: ["head_coach"] });
+    expect(tom).toMatchObject({ title: "Cheftrainer und Torwarttrainer", phone: "+49300000000", email: null, roles: ["head_coach"] });
     expect(list.staff.find((x: any) => x.name === "Maria Manager")).toMatchObject({ phone: null, email: null });
     // Petra hat eine Nummer, aber nichts freigegeben: nicht in der Liste
-    expect(JSON.stringify(list)).not.toContain("+491712345678");
+    expect(JSON.stringify(list)).not.toContain("+491710000000");
     expect(list.families.some((f: any) => f.parents.some((p: any) => p.name === "Petra Elternteil"))).toBe(false);
 
-    await send(parent, "put", "/me/contact", { phone: "0171 2345678", sharePhone: true, shareEmail: true }).expect(200);
+    await send(parent, "put", "/me/contact", { phone: "0171 0000000", sharePhone: true, shareEmail: true }).expect(200);
     list = (await coach.get(`/teams/${ids.u11}/contacts`).expect(200)).body;
     const fam = list.families.find((f: any) => f.playerId === anna);
-    expect(fam).toMatchObject({ player: "Anna M.", self: null, parents: [{ name: "Petra Elternteil", phone: "+491712345678", email: "eltern@dummy.test" }] });
+    expect(fam).toMatchObject({ player: "Anna M.", self: null, parents: [{ name: "Petra Elternteil", phone: "+491710000000", email: "eltern@dummy.test" }] });
     expect(list.families).toHaveLength(1);
     expect(list.mine).toEqual({ sharePhone: true, shareEmail: false });
   });
@@ -213,7 +213,7 @@ describe("M10 Teil B: Trainerstab und Kontaktliste", () => {
     await coach.get(`/users/${tomId}/licenses`).expect(404);
     expect(JSON.stringify((await (await login("eltern@dummy.test")).get(`/teams/${ids.u11}/contacts`).expect(200)).body)).not.toContain("Lizenz");
     const exp = JSON.parse((await coach.get("/me/export").expect(200)).text);
-    expect(exp.contacts[0]).toMatchObject({ phone: "+49301234567", sharePhone: true, licenses: [{ name: "C-Lizenz Leistungssport" }] });
+    expect(exp.contacts[0]).toMatchObject({ phone: "+49300000000", sharePhone: true, licenses: [{ name: "C-Lizenz Leistungssport" }] });
   });
 
   it("Austritt aus dem Verein löscht Kontaktdaten des Vereins", async () => {
