@@ -16,7 +16,13 @@
 .memberHint { margin-bottom: var(--space-md); }
 /* Rechte-Liste: am Rechner zweispaltig, damit der Katalog nicht endlos lang wird. */
 .rights { border: 1px solid var(--c-separator); border-radius: var(--radius-md); overflow: hidden; }
-@media (min-width: 900px) { .rights { display: grid; grid-template-columns: 1fr 1fr; } }
+@media (min-width: 900px) {
+  .rights { display: grid; grid-template-columns: 1fr 1fr; }
+  /* Zweispaltig steht das zweite Kästchen oben rechts: dort keine Trennlinie über der ersten Zeile. */
+  .rights > :nth-child(2) { border-top: 0; }
+}
+/* Funktionen: Name und „Löschen“ bleiben auch am Handy in einer Zeile (kurze Namen, ein kleiner Knopf). */
+.fnRow > :first-child { flex: 1 1 0; }
 
 /* Wer ist wer */
 .people { display: grid; gap: 2px; }

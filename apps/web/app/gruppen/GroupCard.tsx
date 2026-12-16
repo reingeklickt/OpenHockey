@@ -98,7 +98,7 @@ function Functions({ g, run }: { g: Group; run: Run }) {
       {g.functions.length > 0 && (
         <ul className={v.list}>
           {g.functions.map((f) => (
-            <li key={f.id} className={v.item}>
+            <li key={f.id} className={`${v.item} ${s.fnRow}`}>
               <span className={v.itemMain}>{f.name}</span>
               <Button variant="plain" onPress={async () => {
                 if (await confirm({ title: `Funktion „${f.name}“ löschen?`, message: "Mitglieder bleiben in der Gruppe, aber ohne diese Funktion. Rechte der Funktion entfallen.", confirm: "Funktion löschen", danger: true })) {
