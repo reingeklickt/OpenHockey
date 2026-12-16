@@ -102,7 +102,12 @@ export class RolloverController {
       // Saisonstart), damit der Stab die neue Saison vorbereiten kann (Termine, Kader), bevor sie beginnt.
       const staff = await tx.select().from(s.staffAssignments).where(and(inArray(s.staffAssignments.teamId, toCreate.filter((p) => p.copyStaff).map((p) => p.fromTeamId).concat(["00000000-0000-0000-0000-000000000000"])),
         or(isNull(s.staffAssignments.validTo), gt(s.staffAssignments.validTo, effective))));
-      for (const x of staff) await addStaffEntry(tx, { userId: x.userId, teamId: newTeams.get(x.teamId)!.id, role: x.role, title: x.title, validFrom: effective < new Date() ? effective : new Date() });
+      const start = effective < new Date() ? effective : new Date();
+      for (const x of staff) {
+        // Geplantes bleibt geplant, ein festes Ende geht mit (kein offenes Amt aus einer befristeten Funktion).
+        const validFrom = x.validFrom > start ? x.validFrom : start;
+        await addStaffEntry(tx, { userId: x.userId, teamId: newTeams.get(x.teamId)!.id, role: x.role, title: x.title, validFrom, validTo: x.validTo });
+      }
       // M11: Teamgruppen (z. B. Betreuer) wandern mit demselben Haken wie der Trainerstab: Gruppe, Funktionen, Rechte, laufende Mitglieder.
       await copyTeamGroups(tx, a.clubId, toCreate.filter((p) => p.copyStaff).map((p) => [p.fromTeamId, newTeams.get(p.fromTeamId)!.id] as const), effective);
     }
