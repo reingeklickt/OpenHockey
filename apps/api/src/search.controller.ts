@@ -75,7 +75,7 @@ export class SearchController {
     const rows = await this.db.select({
       id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName,
       teamName: sql<string | null>`(select string_agg(t.name, ', ' order by t.name) from team_memberships tm join teams t on t.id = tm.team_id
-        where tm.player_id = ${s.players.id} and tm.valid_from <= ${now} and (tm.valid_to is null or tm.valid_to > ${now}))`,
+        where tm.player_id = "players"."id" and tm.valid_from <= ${now} and (tm.valid_to is null or tm.valid_to > ${now}))`,
     }).from(s.players)
       .where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt), scope,
         or(ilike(s.players.firstName, p), ilike(s.players.lastName, p), ilike(sql`${s.players.firstName} || ' ' || ${s.players.lastName}`, p))))

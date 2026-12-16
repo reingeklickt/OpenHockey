@@ -80,14 +80,18 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
  * M12: Abstimmungen, an denen `voterKey` teilgenommen hat. Offene mit gewählten Optionen, anonyme nur mit „teilgenommen“:
  * die Stimme selbst ist dort nicht mehr der Person zuzuordnen (D1).
  */
-async function pollAnswersOf(q: Db | Tx, voterKey: string) {
-  const ballots = await q.select({ id: s.announcements.id, question: s.announcements.pollQuestion, anonymous: s.announcements.pollAnonymous, answeredAt: s.pollBallots.answeredAt })
-    .from(s.pollBallots).innerJoin(s.announcements, eq(s.announcements.id, s.pollBallots.announcementId)).where(eq(s.pollBallots.voterKey, voterKey));
-  const votes = await q.select({ announcementId: s.pollOptions.announcementId, label: s.pollOptions.label })
-    .from(s.pollVotes).innerJoin(s.pollOptions, eq(s.pollOptions.id, s.pollVotes.optionId)).where(eq(s.pollVotes.voterKey, voterKey));
+async function pollAnswersOf(q: Db | Tx, voterKey: string, answeredBy?: string) {
+  const ballots = await q.select({ id: s.announcements.id, key: s.pollBallots.voterKey, question: s.announcements.pollQuestion, anonymous: s.announcements.pollAnonymous, answeredAt: s.pollBallots.answeredAt })
+    .from(s.pollBallots).innerJoin(s.announcements, eq(s.announcements.id, s.pollBallots.announcementId))
+    .where(answeredBy ? or(eq(s.pollBallots.voterKey, voterKey), eq(s.pollBallots.answeredByUserId, answeredBy)) : eq(s.pollBallots.voterKey, voterKey));
+  const keys = [...new Set(ballots.map((b) => b.key))];
+  const votes = keys.length ? await q.select({ announcementId: s.pollOptions.announcementId, key: s.pollVotes.voterKey, label: s.pollOptions.label })
+    .from(s.pollVotes).innerJoin(s.pollOptions, eq(s.pollOptions.id, s.pollVotes.optionId)).where(inArray(s.pollVotes.voterKey, keys)) : [];
   return ballots.map((b) => ({
     question: b.question, anonymous: b.anonymous, answeredAt: b.answeredAt,
-    choices: b.anonymous ? null : votes.filter((v) => v.announcementId === b.id).map((v) => v.label),
+    /** Eigene Stimme oder stellvertretend für einen Spieler (Team-Abstimmung). */
+    forPlayer: b.key.startsWith("p:"),
+    choices: b.anonymous ? null : votes.filter((v) => v.announcementId === b.id && v.key === b.key).map((v) => v.label),
   }));
 }
 
@@ -242,7 +246,7 @@ export class PrivacyController {
       .from(s.announcements).innerJoin(s.clubs, eq(s.clubs.id, s.announcements.clubId)).where(eq(s.announcements.authorUserId, uid));
     const announcementsRead = await this.db.select({ title: s.announcements.title, readAt: s.announcementReads.readAt })
       .from(s.announcementReads).innerJoin(s.announcements, eq(s.announcements.id, s.announcementReads.announcementId)).where(eq(s.announcementReads.userId, uid));
-    const pollAnswers = await pollAnswersOf(this.db, `u:${uid}`);
+    const pollAnswers = await pollAnswersOf(this.db, `u:${uid}`, uid);
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),

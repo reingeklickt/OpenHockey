@@ -179,7 +179,8 @@ export class AnnouncementsController {
     const rows = await this.db.select({
       id: s.announcements.id, title: s.announcements.title, createdAt: s.announcements.createdAt, authorUserId: s.announcements.authorUserId,
       authorName: s.users.name, pollQuestion: s.announcements.pollQuestion, pollClosesAt: s.announcements.pollClosesAt,
-      read: sql<boolean>`exists (select 1 from announcement_reads r where r.announcement_id = ${s.announcements.id} and r.user_id = ${a.userId})`,
+      // Spalten im Select-Teil schreibt Drizzle ohne Tabellennamen: in Unterabfragen deshalb ausdrücklich qualifiziert.
+      read: sql<boolean>`exists (select 1 from announcement_reads r where r.announcement_id = "announcements"."id" and r.user_id = ${a.userId})`,
     }).from(s.announcements).leftJoin(s.users, eq(s.users.id, s.announcements.authorUserId))
       .where(and(readableWhere(a, now), cursor ? lt(s.announcements.createdAt, cursor) : undefined))
       .orderBy(desc(s.announcements.createdAt)).limit(PAGE + 1);

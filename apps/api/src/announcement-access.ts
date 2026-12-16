@@ -25,7 +25,7 @@ export async function targetsOf(q: Q, ids: string[]): Promise<Map<string, Target
   if (!ids.length) return out;
   const rows = await q.select({
     announcementId: s.announcementTargets.announcementId, teamId: s.announcementTargets.teamId, groupId: s.announcementTargets.groupId,
-    teamName: s.teams.name, groupName: s.groups.name, groupTeamName: sql<string | null>`(select tt.name from teams tt where tt.id = ${s.groups.teamId})`,
+    teamName: s.teams.name, groupName: s.groups.name, groupTeamName: sql<string | null>`(select tt.name from teams tt where tt.id = "groups"."team_id")`,
   }).from(s.announcementTargets)
     .leftJoin(s.teams, eq(s.teams.id, s.announcementTargets.teamId))
     .leftJoin(s.groups, eq(s.groups.id, s.announcementTargets.groupId))
