@@ -36,7 +36,7 @@ Abgedeckt:
 
 - **Mitteilungen, Abstimmungen, Suche (M12)** (`mitteilungen.spec.ts`): Trainer schreibt an die U11 mit Abstimmung (Empfängerzahl vor dem Senden), Elternteil bekommt die Mail, sieht den Hinweis auf „Termine“, liest und stimmt für sein Kind ab; der Trainer sieht „1 von … geöffnet“, die Namen und wer wofür gestimmt hat. Ein Elternteil aus einem anderen Team sieht die Mitteilung nicht. Die Suche findet die Mitteilung, aber kein fremdes Kind; der Trainer findet es. Anonyme Abstimmungen, Erinnerung vor der Frist, Dienste für Gruppen, Löschfrist und Datenschutz prüfen die API-Tests (`m12.test.ts`).
 
-- **QA-Funde Pilotstart** (`qa-pilotstart.spec.ts`): Ein Konto, das aus seinem letzten Verein entfernt wurde (Archiv), sieht keinen Kalender, sondern den Hinweis „Dein Konto gehört zu keinem Verein (mehr)“, und die Seite `/kalender` löst keine 403-Anfrage aus. Löschlauf und Archivfristen prüfen die API-Tests (`retention.test.ts`).
+- **QA-Funde Pilotstart** (`qa-pilotstart.spec.ts`): Ein Konto, das aus seinem letzten Verein entfernt wurde (Archiv), sieht keinen Kalender, sondern den Hinweis „Dein Konto gehört zu keinem Verein (mehr)“, und die Seite `/kalender` fragt keine Termine ab (keine 403-Antwort von `/events`). Löschlauf und Archivfristen prüfen die API-Tests (`retention.test.ts`).
 
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 
