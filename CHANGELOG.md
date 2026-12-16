@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.5.0] - 2026-12-16
+
+Fünfte Alpha-Version: Mitteilungen und Abstimmungen (M12) und alles, was vor dem ersten echten Verein noch offen war. Trainerstab und Verein schreiben ihren Teams, Gruppen oder dem ganzen Verein direkt in OpenHockey, hängen eine Abstimmung an (auch wirklich anonym) und sehen, wer die Nachricht geöffnet hat. Dienste wie das Kampfgericht gehören einer Gruppe und werden über Teamgrenzen besetzt, die Suche findet Teams, Termine, Spieler, Personen und Mitteilungen. Dazu kommen kürzeste Löschfristen mit einem automatischen Löschlauf, ein Archiv für Konten nach dem Vereinsaustritt und die Vorbereitung auf die Veröffentlichung des Quellcodes.
+
+### Neu
+- M12 Mitteilungen: Neue Seite **Mitteilungen**. Der Trainerstab (Cheftrainer, Co-Trainer, Teammanager) schreibt an seine Teams, Admins an Teams, Gruppen oder den ganzen Verein; andere bekommen das Recht „Mitteilungen und Abstimmungen senden“ über eine Gruppe. Vor dem Senden steht die Zahl der Empfänger. Empfänger bekommen eine E-Mail mit dem Text und, wenn eingeschaltet, eine Push-Meldung ohne Inhalt. Links im Text sind klickbar (nur `http`, `https`, `mailto`). Absender und Admins sehen „x von y geöffnet“ und auf Knopfdruck die Namen. Zurückziehen löscht die Mitteilung samt Abstimmung sofort. Ungelesene zeigt eine Zahl in der Navigation und ein Hinweis auf „Termine“. Neuer Bereich „Mitteilungen und Abstimmungen“ in den **Einstellungen** unter „Bereiche“ (Standard an).
+- M12 Abstimmungen: An eine Mitteilung lässt sich eine Abstimmung hängen, mit einer oder mehreren Antworten und optional einer Frist. Bei Teams stimmen Eltern je Kind ab („Für Ben“), Spieler mit eigenem Konto selbst; bei Gruppen und Verein stimmt jedes Konto unter den Empfängern einmal. Offene Abstimmungen lassen sich bis zur Frist ändern, Absender und Admins sehen, wer was gewählt hat. **Anonyme** Abstimmungen speichern nur, wer teilgenommen hat, und je Antwort eine Zahl; die Stimme ist endgültig, das Ergebnis erscheint erst ab 3 Stimmen, auch für den Absender. 24 Stunden vor der Frist erinnert die App einmal alle, die noch nicht abgestimmt haben.
+- M12 Dienste für Gruppen: Ein Helferdienst kann einer Vereins- oder Teamgruppe gehören (z. B. Kampfgericht oder Elternrat). Mitglieder sehen den Termin mit den Diensten ihrer Gruppe (ohne Zusagen und Fahrten) unter „Termine“, im Kalender und im Kalender-Abo, tragen sich ein, auch aus anderen Teams, und bekommen den Hinweis auf offene Dienste. Auf **Start** heißt der Link dann „Details und Dienste“.
+- M12 Suche: Neue Seite **Suche** über Teams, Termine (ab 30 Tagen zurück), Spieler, Personen und Mitteilungen, höchstens 8 Treffer je Bereich. Sie zeigt nur, was die Person auch sonst sehen darf; E-Mail-Adressen sehen nur Admins.
+- API: `GET|POST /announcements`, `POST /announcements/preview`, `GET /announcements/targets`, `GET /announcements/unread`, `GET|DELETE /announcements/:id`, `GET /announcements/:id/reads`, `POST /announcements/:id/vote`, `GET /events/:id/helper-groups`, `GET /search`; Helferdienste mit `groupId`, `/me` mit `unreadAnnouncements`, `/me/events` mit `access`. Neue Aktion `announcement:send` (über Gruppen vergebbar).
+- Löschfristen: Ein stündlicher Löschlauf löscht das Audit-Log nach 12 Monaten, Nachweise (Löschung, Löschantrag, Auskunft, Einwilligung, Eltern-Zugriff, Konto gelöscht oder deaktiviert) und widerrufene Einwilligungen am Ende des dritten Folgejahres, beendete Ausfallmeldungen nach 30 Tagen und Mitteilungen 12 Monate nach dem Senden.
+- Konto nach Vereinsaustritt: Ein Konto ohne Verein wird archiviert, die Startseite nennt das Datum. Nach 12 Monaten wird es deaktiviert, also anonymisiert wie bei „Konto löschen“. Wer vorher zurückkehrt, beendet das Archiv. Konten ohne Verein sehen keinen Kalender mehr.
+- Erneutes Einladen einer Person, die ihr Passwort noch nicht gesetzt hat, erneuert die Einladung (Rollen sofort, neuer Link, höchstens eine wartende Mail) statt eine zweite anzulegen; das gilt auch für zwei Kinder derselben Person im CSV-Import.
+- „Trainerstab ergänzen“ sucht Personen per Name oder E-Mail (50 Treffer, Hinweis bei mehr) statt in einer festen Liste mit 200.
+- Unten auf jeder Seite steht „Quellcode (AGPL-3.0)“ mit Link (`SOURCE_URL`, Standard: dieses Repository). Die Docker-Images enthalten `LICENSE` und `THIRD_PARTY_LICENSES.txt`.
+- Neue Abhängigkeit: `linkify-it` (MIT) für Links im Mitteilungstext.
+
+### Geändert
+- Saisonnamen sind je Verein eindeutig (ohne Groß- und Kleinschreibung); vorhandene Doppelte heißen nach dem Update „Name (2)“ (bzw. die nächste freie Zahl).
+- Einladung: Die Rolle heißt kurz „Trainerstab“, die Erklärung steht als Hinweis darunter. Funktionen tragen die Gruppe im Text („Kasse (Vorstand)“).
+- Ein nicht vergebbares Gruppenrecht nennt jetzt das Recht statt nur „Ungültige Auswahl“.
+- „Konto löschen“ führt direkt zur Anmeldung mit Bestätigung (keine Fehlermeldung mit der beendeten Sitzung mehr).
+- Spielerprofil: Eltern und Spieler kommen per „Zu Mein Konto“ zurück.
+- `scripts/restore.sh` nimmt die Bestätigung auch per Pipe an, nennt bei Abbruch den Grund und wartet am Ende, bis alle Dienste bereit sind.
+- Alle `package.json` tragen die Version aus `VERSION`, ein Test hält sie gleich.
+
+### Datenschutz
+- Konto löschen, Spieler anonymisieren und „Aus dem Verein entfernen“ räumen Lesebestätigungen und Stimmen ab (anonyme Zahlen bleiben ohne Bezug im Ergebnis). Die Auskunft nennt gesendete und geöffnete Mitteilungen und Abstimmungen, bei anonymen nur „teilgenommen“.
+- Vorlagen ergänzt: Datenschutzhinweise (Rechtsgrundlagen, Pflichtangaben, Widerspruch, Push und Drittland, Kalender-Abo, Gruppen, Mitteilungen und Abstimmungen, Teil für Jugendliche), Verarbeitungsverzeichnis (Gruppen, Mitteilungen), Löschkonzept mit den neuen Fristen, neu `DSFA-Schwellwert.md`. Kalender-Abo und Push ab 14 stützen sich auf die Mitgliedschaft bzw. das berechtigte Interesse.
+- Der Geheimnis-Scan prüft wieder alle Regeln, in der CI über die ganze Historie.
+- README mit Haftungs- und Alpha-Hinweis, CONTRIBUTING mit Sign-off.
+
+### Behoben
+- Die Migration für eindeutige Saisonnamen brach ab, wenn „Name (2)“ schon existierte.
+- Eine abgelaufene, nie angenommene Einladung hielt ein Konto für immer aus dem Archiv.
+- Am Handy war die Zahl ungelesener Mitteilungen am Tab abgeschnitten.
+- Wer eine Mitteilung an eine Gruppe schickte, ohne Mitglied zu sein, konnte in deren Abstimmung mitstimmen.
+- Der Kalender zeigte Termine mit Gruppendiensten nicht; ein mehrzeiliger Titel konnte in den Mail-Betreff gelangen.
+- „Amtszeit beenden“ prüft den Beginn jetzt innerhalb der Speicherung, damit eine gleichzeitige Änderung nicht übersehen wird.
+- Gruppe bearbeiten am Handy: Funktion und „Löschen“ stehen wieder in einer Zeile; am Rechner keine Trennlinie mehr über dem ersten Recht.
+- Das Spiel im Dummy-Verein liegt immer eine Woche in der Zukunft; ein Test schlug um Mitternacht fehl.
+
+### Bekannte Einschränkungen
+- Weiter wie bei 0.4.0: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+- „Jetzt lesen“ auf „Termine“ führt zur Liste der Mitteilungen, nicht zur ungelesenen Mitteilung. Die Zahl in der Navigation ist nach dem Öffnen kurz noch die alte.
+- Anonyme Abstimmungen: Wer das Ergebnis sieht und weiß, wer gerade abgestimmt hat, kann aus dem Zählerstand davor und danach auf dessen Stimme schließen. Die Grenze von 3 Stimmen schützt nur den Anfang.
+- Beim Update einer bestehenden Instanz löscht der erste Löschlauf sofort Audit-Einträge, die älter als 12 Monate sind, und archiviert Konten ohne Verein.
+- Vier Migrationen (`0019` bis `0022`), sie laufen beim Update von selbst. Update von 0.4.0 mit `sudo scripts/update.sh v0.5.0`.
+
 ## [0.4.0] - 2026-12-15
 
 Vierte Alpha-Version: Kader und Profile (M10) und Gruppen mit Ämtern (M11). Spielerprofile haben jetzt Position, Rückennummer und Historie, der Trainerstab Funktionen und Lizenzen, Familien geben ihre Kontaktdaten selbst frei. Vereine pflegen Hallen und Eiszeiten, schalten Bereiche ein und aus und tragen Vorstand, Jugendleitung oder Elternrat mit Funktionen, Amtszeiten und Rechten ein.

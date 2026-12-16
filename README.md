@@ -2,7 +2,7 @@
 
 Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Verwaltung und Spielberichte in einem System. Gedacht als offene, selbst hostbare Lösung für Vereine jeder Größe, damit sie nicht mehrere getrennte Programme brauchen.
 
-**Status:** Alpha, Version 0.4.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) und der Vereinsbetrieb für einen Pilotverein (Stammdaten, CSV-Import, Saisonwechsel, Datenschutz-Funktionen, Erinnerungen, Kalender-Abo, Spielerkonten ab 14, Sicherung und Update, siehe [Betrieb](docs/Betrieb.md)), die neue Oberfläche nach [DESIGN.md](DESIGN.md), die Rollen- und Personenverwaltung für große Vereine, Kader und Profile (Position, Rückennummer, Kontakte, Hallen und Eiszeiten) Gruppen mit Ämtern und abschaltbare Bereiche sowie Mitteilungen mit Abstimmungen, Dienste für Gruppen und eine Suche (M12, auf `main`, noch ohne eigene Version) sind umgesetzt und laufen mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein stehen die rechtliche Prüfung und die Checkliste in der Betriebsanleitung.
+**Status:** Alpha, Version 0.5.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) und der Vereinsbetrieb für einen Pilotverein (Stammdaten, CSV-Import, Saisonwechsel, Datenschutz-Funktionen, Erinnerungen, Kalender-Abo, Spielerkonten ab 14, Sicherung und Update, siehe [Betrieb](docs/Betrieb.md)), die neue Oberfläche nach [DESIGN.md](DESIGN.md), die Rollen- und Personenverwaltung für große Vereine, Kader und Profile (Position, Rückennummer, Kontakte, Hallen und Eiszeiten), Gruppen mit Ämtern und abschaltbare Bereiche sowie Mitteilungen mit Abstimmungen, Dienste für Gruppen und eine Suche sind umgesetzt und laufen mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein stehen die rechtliche Prüfung und die Checkliste in der Betriebsanleitung.
 
 ## Konzept
 
@@ -130,7 +130,7 @@ Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. N
 
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 
-Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.4.0 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst). Bei `pnpm dev` hängt `-dirty` an, wenn es ungesicherte Änderungen gibt; der Hash wird beim Start der API ermittelt und ist nach einem Commit ohne Neustart noch der alte.
+Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.5.0 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst). Bei `pnpm dev` hängt `-dirty` an, wenn es ungesicherte Änderungen gibt; der Hash wird beim Start der API ermittelt und ist nach einem Commit ohne Neustart noch der alte.
 
 ## Betrieb mit Docker Compose
 
