@@ -323,7 +323,9 @@ describe("M12 Teil C: Dienste für Gruppen", () => {
     expect(e.canEdit).toBe(false);
     const cal = (await member.get(`/events?from=${new Date(ev!.startsAt.getTime() - 86_400_000).toISOString()}&to=${new Date(ev!.startsAt.getTime() + 86_400_000).toISOString()}`).expect(200)).body;
     expect(cal.events.find((x: any) => x.id === ev!.id)).toMatchObject({ visible: true });
-    expect((await member.get("/me/events").expect(200)).body.map((x: any) => x.id)).toContain(ev!.id);
+    // QA M12 ISSUE-005: die Startseite weiß, dass der Termin nur über den Gruppendienst sichtbar ist (Link „Details und Dienste“).
+    expect((await member.get("/me/events").expect(200)).body.find((x: any) => x.id === ev!.id)).toMatchObject({ access: "group_task", players: [] });
+    expect((await (await login("eltern1@dummy.test")).get("/me/events").expect(200)).body.find((x: any) => x.id === ev!.id)).toMatchObject({ access: "team" });
     const h = (await member.get(`/events/${ev!.id}/helpers`).expect(200)).body;
     expect(h.tasks.map((t: any) => t.kind)).toEqual(["Zeitnehmer"]);
     expect(h.tasks[0]).toMatchObject({ groupName: "Kampfgericht", canSignup: true });

@@ -8,6 +8,8 @@ import s from "./me.module.css";
 interface Ev {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string;
   players: { playerId: string; firstName: string; status: string }[];
+  /** M12: "group_task" = nur über einen Dienst einer eigenen Gruppe sichtbar. */
+  access?: "team" | "group_task";
 }
 
 const SAVED: Record<RsvpStatus, string> = { yes: "Zusage gespeichert", maybe: "„Vielleicht“ gespeichert", no: "Absage gespeichert" };
@@ -90,7 +92,7 @@ export default function Home() {
                     <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(ev, p, st)} />
                   </div>
                 ))}
-                <a href={`/events/${ev.id}`} className={s.details}>Details und Zusagen<ChevronRight size={18} aria-hidden /></a>
+                <a href={`/events/${ev.id}`} className={s.details}>{ev.access === "group_task" ? "Details und Dienste" : "Details und Zusagen"}<ChevronRight size={18} aria-hidden /></a>
               </section>
             );
           })}
