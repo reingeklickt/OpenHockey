@@ -38,10 +38,11 @@ Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training,
 | Meilenstein | Inhalt |
 | --- | --- |
 | M13 Training | Übungskatalog, Trainingspläne für Team, Gruppe oder Einzelne, Anwesenheit aus den Zusagen, Berichte und PDF |
-| M14 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande, Statistik je Position (Feldspieler, Torhüter, Team), Verbandsdaten über einen austauschbaren Adapter |
-| M15 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf |
-| M16 Video I | Videos hochladen, umwandeln und abspielen, Markieren mit Knopfleiste, Clips und Playlists, Teilen mit Team und Spielern |
-| M17 Umfragen und Wellness | Geplante Umfragen, täglicher Wellness-Check-in, Auswertung für Spieler und Trainerstab |
-| M18 Belastung und Fitnessdaten | Belastungswert (ACWR), Fitnessdaten über Adapter mit Zustimmung je Spieler |
-| M19 Gesundheit | Verletzungen und Spielfähigkeit mit strikt getrennten Rechten und Protokoll der Lesezugriffe, erst nach rechtlicher Prüfung |
-| später | Video II (Zeichnen, Zeitlupe) und III (automatische Erkennung), Erweiterungen von außen, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
+| M14 Teams und Kader | Bereiche über den Teams mit Bereichsgruppen, Stammteam, Zweitteam und Gast mit Position je Team, Nominierung zu Terminen, Trainerstab mit Zeitraum, benannte Teilgruppen als Ziel für Training, Termine und Mitteilungen ([Plan](M14-Plan.md)) |
+| M15 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande, Statistik je Position (Feldspieler, Torhüter, Team), Verbandsdaten über einen austauschbaren Adapter |
+| M16 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf |
+| M17 Video I | Videos hochladen, umwandeln und abspielen, Markieren mit Knopfleiste, Clips und Playlists, Teilen mit Team und Spielern |
+| M18 Umfragen und Wellness | Geplante Umfragen, täglicher Wellness-Check-in, Auswertung für Spieler und Trainerstab |
+| M19 Belastung und Fitnessdaten | Belastungswert (ACWR), Fitnessdaten über Adapter mit Zustimmung je Spieler |
+| M20 Gesundheit | Verletzungen und Spielfähigkeit mit strikt getrennten Rechten und Protokoll der Lesezugriffe, erst nach rechtlicher Prüfung |
+| später | Maßnahmen über mehrere Teams, Kaderplanung für die nächste Saison, Kader-Export, Video II (Zeichnen, Zeitlupe) und III (automatische Erkennung), Erweiterungen von außen, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
