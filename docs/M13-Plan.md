@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026, Plan aus `/plan-eng-review` (GStack). Milestone „M13 Training“, Issues #19, #20, #21, #22.
 
-Status: **Entwurf.** D1 (Bild-Upload) und D2 (Druckansicht) entschieden (Nico 16.12.), D3 (Abschnitt 6) offen bei Nico. Bau ab Migration 0023.
+Status: **Entschieden.** D1 Bild-Upload, D2 Druckansicht, D3 24 Monate (alle Nico 16.12., Abschnitt 6). Bau ab Migration 0023.
 
 Ziel: Der Trainerstab plant Training mit wenig Aufwand. Er sammelt Übungen in einem Katalog, den der ganze Verein nutzen kann, stellt daraus eine Einheit für das Team, eine Teilgruppe (z. B. Torhüter) oder einzelne Spieler zusammen und hängt sie an einen Termin. Nach dem Training bestätigt er mit wenigen Tipps die Anwesenheit, vorbelegt aus den Zusagen. Berichte zeigen je Team und Zeitraum Einheiten und Anwesenheit; Plan und Bericht lassen sich drucken oder als PDF sichern.
 
@@ -191,7 +191,7 @@ Katalog: Index auf `(club_id, archived_at)` und GIN auf `tags`; ILIKE auf Titel 
 | --- | --- | --- | --- |
 | D1 | Bilder an Übungen in M13? | A: Upload, verkleinert, Metadaten weg, in Postgres (neue Abhängigkeit `sharp`) | **A** (Nico 16.12. 17:12 UTC) |
 | D2 | Wie entsteht das PDF? | A: Druckansicht im Browser, keine neue Abhängigkeit | **A** (Nico 16.12. 17:12 UTC) |
-| D3 | Wie lange bleibt die Anwesenheit mit Namen? | A: 24 Monate nach dem Termin, danach nur die Zahlen am Termin | offen |
+| D3 | Wie lange bleibt die Anwesenheit mit Namen? | A: 24 Monate nach dem Termin, danach nur die Zahlen am Termin | **A** (Nico 16.12. 17:13 UTC) |
 
 Alternativen: D1 B nur Text und Link, Bilder mit der Medienablage in M16; D1 C Zeichenfläche für Skizzen (eigener Meilenstein, passt zu Video II). D2 B echte PDF-Datei vom Server (`pdfkit`, MIT), mehr Code für Layout. D3 B wie Zusagen ohne eigene Frist (bleiben, bis der Spieler anonymisiert wird); D3 C 12 Monate (Vergleich mit der Vorsaison fällt weg).
 
@@ -260,6 +260,6 @@ Teil A muss zuerst kommen (Migration, Modul, Rechte). Danach sind B und C unabh�
 | Codequalität | Vorbelegung als reine Funktion, Bildverarbeitung in einer Datei für M16 |
 | Tests | 10 Testgruppen, Regressionsregel für Zusagen |
 | Performance | unkritisch bei Vereinsgröße, Bericht als eine Abfrage |
-| Entscheidungen | D1 Bild-Upload, D2 Druckansicht (Nico 16.12.); D3 Frist Anwesenheit offen bei Nico |
+| Entscheidungen | D1 Bild-Upload, D2 Druckansicht, D3 24 Monate (alle Nico 16.12.) |
 
-VERDICT: bereit zum Bau, sobald D1 bis D3 entschieden sind (Empfehlungen gelten als Arbeitsannahme).
+VERDICT: bereit zum Bau (D1 bis D3 entschieden).
