@@ -56,8 +56,8 @@ export class GroupsController {
   @Get()
   async list(@Req() req: any) {
     const a = this.manager(req);
-    const groups = await this.db.select({ g: s.groups, teamName: s.teams.name, teamArchivedAt: s.teams.archivedAt })
-      .from(s.groups).leftJoin(s.teams, eq(s.teams.id, s.groups.teamId))
+    const groups = await this.db.select({ g: s.groups, teamName: s.teams.name, teamArchivedAt: s.teams.archivedAt, areaName: s.areas.name })
+      .from(s.groups).leftJoin(s.teams, eq(s.teams.id, s.groups.teamId)).leftJoin(s.areas, eq(s.areas.id, s.groups.areaId))
       .where(eq(s.groups.clubId, a.clubId)).orderBy(asc(s.groups.sort), asc(s.groups.name));
     const ids = groups.map((x) => x.g.id);
     const [fns, grants, members] = ids.length ? await Promise.all([
@@ -68,8 +68,8 @@ export class GroupsController {
     ]) : [[], [], []];
     const now = new Date();
     return {
-      groups: groups.map(({ g, teamName, teamArchivedAt }) => ({
-        ...g, teamName, teamArchived: !!teamArchivedAt && teamArchivedAt <= now,
+      groups: groups.map(({ g, teamName, teamArchivedAt, areaName }) => ({
+        ...g, teamName, areaName, teamArchived: !!teamArchivedAt && teamArchivedAt <= now,
         functions: fns.filter((f) => f.groupId === g.id).map((f) => ({ id: f.id, name: f.name, sort: f.sort })),
         grants: [null, ...fns.filter((f) => f.groupId === g.id).map((f) => f.id)].map((functionId) => ({
           functionId, actions: grants.filter((x) => x.groupId === g.id && x.functionId === functionId).map((x) => x.action),
@@ -95,9 +95,14 @@ export class GroupsController {
       const [t] = await this.db.select().from(s.teams).where(and(eq(s.teams.id, input.teamId), eq(s.teams.clubId, a.clubId)));
       if (!t) throw invalidInput("Team unbekannt");
     }
-    return writeWithAudit(this.db, a, "group:manage", { op: "group:create", name: input.name, teamId: input.teamId, template: tpl?.id ?? null }, async (tx) => {
+    if (input.areaId) {
+      const [ar] = await this.db.select().from(s.areas).where(and(eq(s.areas.id, input.areaId), eq(s.areas.clubId, a.clubId)));
+      if (!ar) throw invalidInput("Abteilung unbekannt");
+      if (ar.archivedAt) throw invalidInput("Die Abteilung ist archiviert");
+    }
+    return writeWithAudit(this.db, a, "group:manage", { op: "group:create", name: input.name, teamId: input.teamId, areaId: input.areaId, template: tpl?.id ?? null }, async (tx) => {
       const [g] = await tx.insert(s.groups).values({
-        clubId: a.clubId, teamId: input.teamId, name: input.name, description: input.description ?? tpl?.description ?? null, visibility: input.visibility,
+        clubId: a.clubId, teamId: input.teamId, areaId: input.areaId, name: input.name, description: input.description ?? tpl?.description ?? null, visibility: input.visibility,
         // Reihenfolge in „Gruppen“ und „Wer ist wer“: Vorlagen in ihrer Katalog-Reihenfolge (Vorstand zuerst), eigene Gruppen danach.
         sort: tpl ? GROUP_TEMPLATES.indexOf(tpl) : CUSTOM_GROUP_SORT,
       }).returning().catch((e) => this.duplicate(e));

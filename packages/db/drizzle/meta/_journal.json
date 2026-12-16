@@ -176,6 +176,13 @@
       "when": 1797444077526,
       "tag": "0024_exercise_images_id",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797458499284,
+      "tag": "0025_m14_bereiche_stab",
+      "breakpoints": true
     }
   ]
 }

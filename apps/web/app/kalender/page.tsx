@@ -6,6 +6,7 @@ import { Button, EmptyState, GroupedList, Loading, Notice, Row, Segmented, Selec
 import { dayKey, getParam, monthGrid, monthLabel, monthRange, setParams, shiftMonth, todayIn, type CalEvent } from "../../lib/views";
 import { useVenues } from "../../lib/Venue";
 import s from "../ansichten.module.css";
+import { TeamOptions } from "../../lib/TeamOptions";
 
 type View = "list" | "month";
 const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -86,7 +87,7 @@ export default function Kalender() {
         {teams.length > 1 && (
           <SelectField label="Team" value={team} onChange={(e) => { setDay(null); setTeam(e.target.value); }}>
             <option value="">Alle Teams</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            <TeamOptions teams={teams} />
           </SelectField>
         )}
         {venues && venues.venues.length > 0 && (

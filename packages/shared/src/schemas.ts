@@ -118,11 +118,22 @@ export const seasonSchema = z.object({ name: name60, startDate: day, endDate: da
   .refine((v) => v.endDate > v.startDate, { message: "Ende muss nach dem Beginn liegen", path: ["endDate"] });
 export const seasonUpdateSchema = z.object({ name: name60.optional(), startDate: day.optional(), endDate: day.optional() });
 
-export const teamSchema = z.object({ seasonId: z.string().uuid(), name: name60, ageGroup: z.string().trim().min(1).max(20) });
-export const teamUpdateSchema = z.object({ name: name60.optional(), ageGroup: z.string().trim().min(1).max(20).optional(), archived: z.boolean().optional() });
+export const teamSchema = z.object({ seasonId: z.string().uuid(), name: name60, ageGroup: z.string().trim().min(1).max(20), areaId: z.string().uuid().nullable().optional() });
+export const teamUpdateSchema = z.object({ name: name60.optional(), ageGroup: z.string().trim().min(1).max(20).optional(), archived: z.boolean().optional(), areaId: z.string().uuid().nullable().optional() });
+
+/** M14: Bereich des Vereins (z. B. Nachwuchs). */
+export const areaSchema = z.object({ name: name60 }).strict();
+export const areaUpdateSchema = z.object({ name: name60.optional(), sort: z.number().int().min(0).max(1000).optional(), archived: z.boolean().optional() }).strict();
+/** M14: Kalendertag JJJJ-MM-TT (Beginn/Ende im Trainerstab, gilt ab 0 Uhr Vereinszeit). */
+const calendarDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum im Format JJJJ-MM-TT").refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Ungültiges Datum");
 /** M10: Funktion im Team (Freitext), z. B. „Torwarttrainer“. */
 const staffTitle = z.string().trim().min(1).max(60);
 export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(STAFF_ROLES), title: staffTitle.nullable().optional() });
+/** M14: Trainerstab mit Zeitraum. Ohne `from` ab jetzt, ohne `to` offen. */
+export const staffAddSchema = staffAssignSchema.extend({ from: calendarDay.optional(), to: calendarDay.nullable().optional() })
+  .refine((x) => !x.from || !x.to || x.to > x.from, { message: "Ende muss nach dem Beginn liegen", path: ["to"] });
+/** M14: Trainerstab herausnehmen: ohne `at` sofort, sonst zum Ende dieses Tages (Vereinszeit). */
+export const staffEndSchema = staffAssignSchema.pick({ userId: true, role: true }).extend({ at: calendarDay.optional() });
 export const staffTitleSchema = z.object({ title: staffTitle.nullable() }).strict();
 
 export const playerSchema = z.object({ firstName: name60, lastName: name60, birthDate: birthDay, teamId: z.string().uuid().optional() });

@@ -2,6 +2,7 @@ import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { activeModules, isGrantable, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
 import type { Db } from "./client";
 import * as s from "./schema";
+import { staffActiveAt } from "./staff";
 
 /** Lädt den Rechte-Kontext einmal pro Anfrage. Kein Cache. */
 export async function loadActorContext(db: Db, userId: string, clubId: string): Promise<ActorContext> {
@@ -11,7 +12,7 @@ export async function loadActorContext(db: Db, userId: string, clubId: string): 
     .select({ teamId: s.staffAssignments.teamId, role: s.staffAssignments.role })
     .from(s.staffAssignments)
     .innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId))
-    .where(and(eq(s.staffAssignments.userId, userId), eq(s.teams.clubId, clubId)));
+    .where(and(eq(s.staffAssignments.userId, userId), eq(s.teams.clubId, clubId), staffActiveAt()));
 
   const membershipsFor = async (playerIds: string[]) => {
     const map = new Map<string, Membership[]>();
@@ -75,7 +76,7 @@ export async function loadModules(db: Db, clubId: string): Promise<Set<ModuleId>
  */
 async function loadGroupGrants(db: Db, userId: string, clubId: string, groupsOn: boolean, now = new Date()) {
   const mems = await db
-    .select({ groupId: s.groupMembers.groupId, functionId: s.groupMembers.functionId, teamId: s.groups.teamId })
+    .select({ groupId: s.groupMembers.groupId, functionId: s.groupMembers.functionId, teamId: s.groups.teamId, areaId: s.groups.areaId })
     .from(s.groupMembers).innerJoin(s.groups, eq(s.groups.id, s.groupMembers.groupId))
     .where(and(eq(s.groupMembers.userId, userId), eq(s.groups.clubId, clubId), lte(s.groupMembers.validFrom, now),
       or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
@@ -91,5 +92,18 @@ async function loadGroupGrants(db: Db, userId: string, clubId: string, groupsOn:
     }
     byGroup.set(m.groupId, g);
   }
-  return { groupIds, groupGrants: [...byGroup.values()].filter((g) => g.actions.size > 0) };
+  // M14: Bereichsgruppe = dieselben Rechte in jedem Team des Bereichs (auch später angelegten). Aufgelöst hier, damit
+  // grantsOf/can()/visibleTeamIds unverändert nur Team- oder Vereinsbündel kennen. Ohne Teams im Bereich: keine Rechte.
+  const areaIds = [...new Set(mems.filter((m) => m.areaId).map((m) => m.areaId!))];
+  const out: GroupGrant[] = [];
+  const areaTeams = areaIds.length
+    ? await db.select({ id: s.teams.id, areaId: s.teams.areaId }).from(s.teams).where(and(eq(s.teams.clubId, clubId), inArray(s.teams.areaId, areaIds)))
+    : [];
+  for (const m of new Map(mems.map((x) => [x.groupId, x])).values()) {
+    const g = byGroup.get(m.groupId)!;
+    if (g.actions.size === 0) continue;
+    if (m.areaId) for (const t of areaTeams) { if (t.areaId === m.areaId) out.push({ groupId: g.groupId, teamId: t.id, actions: g.actions }); }
+    else out.push(g);
+  }
+  return { groupIds, groupGrants: out };
 }

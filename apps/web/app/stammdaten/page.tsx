@@ -10,7 +10,10 @@ import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
-interface Team { id: string; seasonId: string; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: { userId: string; name: string; role: string; title: string | null; licenses?: { name: string; validUntil?: string | null }[] }[] }
+interface Staff { id: string; userId: string; name: string; role: string; title: string | null; validFrom: string; validTo: string | null; licenses?: { name: string; validUntil?: string | null }[] }
+/** M14: `staff` läuft jetzt, `staffPlanned` beginnt später, `staffPast` ist beendet (Historie). */
+interface Team { id: string; seasonId: string; areaId: string | null; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: Staff[]; staffPlanned: Staff[]; staffPast: Staff[] }
+interface Area { id: string; name: string; sort: number; archived: boolean }
 interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null;
   /** M7: eigenes Spielerkonto. `pending`: Einladung an ein bestehendes Konto, noch nicht bestätigt. E-Mail nur für Admins. */
   account: { status: "active" | "invited" | "pending"; email: string | null } | null; canHaveAccount: boolean; ageLimitDate: string; ageLimitSoon: boolean; ageLimitReached: boolean;
@@ -20,6 +23,8 @@ interface Preview { hash: string; ok: boolean; errors: { line: number; message: 
 
 const ROLE_DE: Record<string, string> = STAFF_ROLE_DE;
 const deDate = (d: string) => d.split("-").reverse().join(".");
+/** Zeitpunkt (ISO) als Datum in deutscher Schreibweise. */
+const deDay = (iso: string) => new Date(iso).toLocaleDateString("de-DE");
 /** So viele Treffer zeigt die Personenauswahl im Trainerstab; darüber hilft die Suche. */
 const PEOPLE_LIMIT = 50;
 const ACCOUNT_DE = { active: "aktiv", invited: "eingeladen (Passwort noch nicht gesetzt)", pending: "eingeladen (Bestätigung offen)" } as const;
@@ -32,6 +37,7 @@ export default function Stammdaten() {
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [seasonId, setSeasonId] = useState("");
   const [teams, setTeams] = useState<Team[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [players, setPlayers] = useState<{ players: Player[]; consentRequired: boolean; formerReviewMonths: number | null } | null>(null);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -73,6 +79,7 @@ export default function Stammdaten() {
       const current = seasonId || (ss.find((x) => x.startDate <= today && today <= x.endDate) ?? ss.at(-1))?.id || "";
       setSeasonId(current);
       setTeams(current ? await api<Team[]>(`/teams?seasonId=${current}`) : []);
+      setAreas(await api<Area[]>("/areas"));
       setPlayers(await api("/players"));
     } catch (e: any) { setError(e.message); }
   }, [allowed, seasonId]);
@@ -84,6 +91,13 @@ export default function Stammdaten() {
   };
   const teamName = useMemo(() => new Map(teams.map((t) => [t.id, t.name])), [teams]);
   const openTeams = teams.filter((t) => !t.archived);
+  const openAreas = areas.filter((x) => !x.archived);
+  /** M14: Teams nach Abteilung (im Code `area`) gruppiert (Reihenfolge des Vereins), Teams ohne Abteilung zuletzt. */
+  const teamGroups = useMemo(() => {
+    const out = areas.map((ar) => ({ area: ar as Area | null, teams: teams.filter((t) => t.areaId === ar.id) })).filter((g) => g.teams.length > 0);
+    const rest = teams.filter((t) => !t.areaId || !areas.some((ar) => ar.id === t.areaId));
+    return rest.length ? [...out, { area: null, teams: rest }] : out;
+  }, [areas, teams]);
   const shown = (players?.players ?? []).filter((p) => (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!onlySoon || p.ageLimitSoon || p.ageLimitReached) && (!onlyFormer || p.formerSince));
   const todayIso = new Date().toISOString().slice(0, 10);
   const formerCount = (players?.players ?? []).filter((p) => p.formerSince).length;
@@ -130,9 +144,11 @@ export default function Stammdaten() {
 
       {tab === "teams" && (
         <Section title="Teams">
-          {teams.length === 0 ? <EmptyState icon={Users}>Keine Teams in dieser Saison.</EmptyState> : (
-            <ul className={s.list}>
-              {teams.map((t) => (
+          {teams.length === 0 ? <EmptyState icon={Users}>Keine Teams in dieser Saison.</EmptyState> : teamGroups.map(({ area, teams: list }) => (
+            <div key={area?.id ?? "none"} className={st.areaBlock}>
+              {areas.length > 0 && <h3 className={st.areaTitle}>{area ? area.name : "Ohne Abteilung"}{area?.archived ? " (archiviert)" : ""}</h3>}
+              <ul className={s.list}>
+              {list.map((t) => (
                 <li key={t.id} className={`${s.item} ${st.team}`}>
                   <div className={s.itemMain}>
                     <span className={s.itemTitle}>{t.name} <span className={s.sub}>({t.ageGroup}) · {t.playerCount} Spieler</span></span>
@@ -140,10 +156,10 @@ export default function Stammdaten() {
                     {t.staff.length > 0 && isAdmin && (
                       <ul className={st.staff} aria-label={`Trainerstab ${t.name}`}>
                         {t.staff.map((x) => (
-                          <li key={`${x.userId}-${x.role}`}>
+                          <li key={x.id}>
                             <span className={st.who}>
                               <span>{x.name}</span>
-                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""}{x.licenses?.length ? ` · Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
+                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""}{x.validTo ? ` · bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}{x.licenses?.length ? ` · Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
                             </span>
                             {titleEdit === `${t.id}:${x.userId}:${x.role}` ? (
                               <form className={st.titleForm} aria-label={`Funktion von ${x.name}`} onSubmit={(e) => {
@@ -159,20 +175,55 @@ export default function Stammdaten() {
                               <Button variant="plain" aria-label={`Funktion von ${x.name} in ${t.name} ändern`} onPress={() => setTitleEdit(`${t.id}:${x.userId}:${x.role}`)}>Funktion</Button>
                             )}
                             <Button variant="plain" aria-label={`${x.name} aus dem Trainerstab von ${t.name} nehmen`} onPress={async () => {
-                              if (!(await confirm({ title: `${x.name} aus dem Trainerstab nehmen?`, message: `${x.name} ist dann nicht mehr ${ROLE_DE[x.role]} von ${t.name}. Andere Rollen und das Konto bleiben.`, confirm: "Herausnehmen", danger: true }))) return;
+                              if (!(await confirm({ title: `${x.name} aus dem Trainerstab nehmen?`, message: `${x.name} ist ab sofort nicht mehr ${ROLE_DE[x.role]} von ${t.name}. Der Eintrag bleibt als „Früher“ sichtbar. Andere Rollen und das Konto bleiben.`, confirm: "Herausnehmen", danger: true }))) return;
                               act(() => api(`/teams/${t.id}/staff`, { method: "DELETE", body: { userId: x.userId, role: x.role } }), `${x.name} ist nicht mehr im Trainerstab von ${t.name}.`);
                             }}>Herausnehmen</Button>
                           </li>
                         ))}
                       </ul>
                     )}
+                    {isAdmin && t.staffPlanned.length > 0 && (
+                      <ul className={st.staff} aria-label={`Geplanter Trainerstab ${t.name}`}>
+                        {t.staffPlanned.map((x) => (
+                          <li key={x.id}>
+                            <span className={st.who}>
+                              <span>{x.name} <StatusPill tone="info">geplant</StatusPill></span>
+                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""} · ab {deDay(x.validFrom)}{x.validTo ? ` bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}</span>
+                            </span>
+                            <span />
+                            <Button variant="plain" aria-label={`Geplanten Eintrag von ${x.name} in ${t.name} löschen`} onPress={async () => {
+                              if (!(await confirm({ title: `Geplanten Eintrag von ${x.name} löschen?`, message: `${x.name} wird dann nicht ${ROLE_DE[x.role]} von ${t.name}.`, confirm: "Löschen", danger: true }))) return;
+                              act(() => api(`/teams/${t.id}/staff-entries/${x.id}`, { method: "DELETE" }), `Geplanter Eintrag von ${x.name} gelöscht.`);
+                            }}>Löschen</Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {isAdmin && t.staffPast.length > 0 && (
+                      <details className={st.past}>
+                        <summary>Früher im Trainerstab ({t.staffPast.length})</summary>
+                        <ul className={s.list}>
+                          {t.staffPast.map((x) => <li key={x.id} className={s.sub}>{x.name}: {ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""}, {deDay(x.validFrom)} bis {deDay(new Date(new Date(x.validTo!).getTime() - 1).toISOString())}</li>)}
+                        </ul>
+                      </details>
+                    )}
                   </div>
                   {t.archived && <StatusPill tone="neutral">archiviert</StatusPill>}
+                  {isAdmin && openAreas.length > 0 && (
+                    <select className={st.areaSelect} aria-label={`Abteilung von ${t.name}`} value={t.areaId ?? ""} onChange={(e) => {
+                      const areaId = e.target.value || null;
+                      act(() => api(`/teams/${t.id}`, { method: "PATCH", body: { areaId } }), areaId ? `${t.name} gehört jetzt zu ${areas.find((x) => x.id === areaId)?.name}.` : `${t.name} gehört zu keiner Abteilung mehr.`);
+                    }}>
+                      <option value="">Ohne Abteilung</option>
+                      {areas.filter((x) => !x.archived || x.id === t.areaId).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    </select>
+                  )}
                   {isAdmin && <Button variant="plain" onPress={() => act(() => api(`/teams/${t.id}`, { method: "PATCH", body: { archived: !t.archived } }), t.archived ? `${t.name} ist wieder aktiv.` : `${t.name} archiviert.`)}>{t.archived ? "Wieder aktivieren" : "Archivieren"}</Button>}
                 </li>
               ))}
-            </ul>
-          )}
+              </ul>
+            </div>
+          ))}
           {isAdmin && openTeams.length > 0 && (
             <Surface as="form" className={`${s.form} ${st.gap}`} aria-label="Trainerstab ergänzen" onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
               e.preventDefault();
@@ -180,8 +231,13 @@ export default function Stammdaten() {
               const who = people.find((p) => p.id === f.get("person"));
               const team = openTeams.find((x) => x.id === f.get("team"));
               const title = String(f.get("title") ?? "").trim();
-              act(() => api(`/teams/${f.get("team")}/staff`, { method: "PUT", body: { userId: f.get("person"), role: f.get("staffRole"), ...(title && { title }) } }),
-                `${who?.name ?? "Die Person"} ist jetzt ${ROLE_DE[String(f.get("staffRole"))]} von ${team?.name ?? "dem Team"}.`);
+              const from = String(f.get("from") ?? ""); const to = String(f.get("to") ?? "");
+              const later = !!from && from > new Date().toISOString().slice(0, 10);
+              const formEl = e.currentTarget;
+              // Nach dem Speichern Funktion und Zeitraum leeren, damit der nächste Eintrag nicht versehentlich dieselben Daten bekommt.
+              const clear = () => { for (const n of ["title", "from", "to"]) { const el = formEl.elements.namedItem(n) as HTMLInputElement | null; if (el) el.value = ""; } };
+              act(() => api(`/teams/${f.get("team")}/staff`, { method: "PUT", body: { userId: f.get("person"), role: f.get("staffRole"), ...(title && { title }), ...(from && { from }), ...(to && { to }) } }).then(clear),
+                `${who?.name ?? "Die Person"} ${later ? `wird ab ${deDate(from)}` : "ist jetzt"} ${ROLE_DE[String(f.get("staffRole"))]} von ${team?.name ?? "dem Team"}${to ? ` (bis ${deDate(to)})` : ""}.`);
             }}>
               <h3 className={st.formTitle}>Trainerstab ergänzen</h3>
               <div className={s.two}>
@@ -194,6 +250,10 @@ export default function Stammdaten() {
                 ? <SelectField label="Person" name="person" required>{people.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.email})</option>)}</SelectField>
                 : <p className={s.hint} role="status">{personQ.trim() ? "Niemand gefunden." : "Noch keine Personen im Verein."}</p>}
               <Field label="Funktion (optional)" name="title" maxLength={60} hint="z. B. Torwarttrainer, Athletiktrainer; sieht das ganze Team" />
+              <div className={s.two}>
+                <Field label="Beginn (optional)" type="date" name="from" hint="Leer = ab sofort. Später = geplant, Rechte erst ab dann." />
+                <Field label="Ende (optional)" type="date" name="to" hint="Letzter Tag. Leer = offen." />
+              </div>
               <Actions><Button variant="primary" type="submit" isDisabled={people.length === 0}><Plus size={18} aria-hidden />Zum Trainerstab</Button></Actions>
               <p className={s.hint}>Hier stehen Personen, die schon zum Verein gehören. Neue Trainer lädst du unter Verwaltung ein. Eine andere Aufgabe: neu zuordnen und die alte herausnehmen.</p>
             </Surface>
@@ -203,14 +263,44 @@ export default function Stammdaten() {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const form = e.currentTarget;
-              act(() => api("/teams", { method: "POST", body: { seasonId, name: f.get("name"), ageGroup: f.get("age") } }).then(() => form.reset()), "Team angelegt. Trainer lädst du unter Verwaltung ein.");
+              act(() => api("/teams", { method: "POST", body: { seasonId, name: f.get("name"), ageGroup: f.get("age"), ...(f.get("area") && { areaId: f.get("area") }) } }).then(() => form.reset()), "Team angelegt. Trainer lädst du unter Verwaltung ein.");
             }}>
               <h3 className={st.formTitle}>Neues Team</h3>
               <div className={s.two}>
                 <Field label="Teamname" name="name" required maxLength={60} hint="z. B. U11 A" />
                 <Field label="Altersklasse" name="age" required maxLength={20} hint="z. B. U11" />
               </div>
+              {openAreas.length > 0 && <SelectField label="Abteilung" name="area"><option value="">Ohne Abteilung</option>{openAreas.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>}
               <Actions><Button variant="primary" type="submit"><Plus size={18} aria-hidden />Team anlegen</Button></Actions>
+            </Surface>
+          )}
+          {isAdmin && (
+            <Surface className={`${s.form} ${st.gap}`} aria-label="Abteilungen">
+              <h3 className={st.formTitle}>Abteilungen</h3>
+              <p className={s.hint}>Abteilungen fassen Teams zusammen, zum Beispiel Nachwuchs, Leistung oder Breitensport. Eine Gruppe für eine Abteilung (unter Gruppen) bekommt Rechte in allen ihren Teams. Abteilungen gelten über alle Saisons.</p>
+              {areas.length > 0 && (
+                <ul className={st.staff} aria-label="Abteilungen des Vereins">
+                  {areas.map((x, i) => (
+                    <li key={x.id}>
+                      <span className={st.who}><span>{x.name}</span><span className={s.sub}>{teams.filter((t) => t.areaId === x.id).length} Teams in dieser Saison{x.archived ? " · archiviert" : ""}</span></span>
+                      <Button variant="plain" aria-label={`${x.name} nach oben`} isDisabled={i === 0} onPress={() => {
+                        const prev = areas[i - 1]!;
+                        act(async () => { await api(`/areas/${x.id}`, { method: "PATCH", body: { sort: prev.sort } }); await api(`/areas/${prev.id}`, { method: "PATCH", body: { sort: x.sort === prev.sort ? prev.sort + 1 : x.sort } }); });
+                      }}>Nach oben</Button>
+                      <Button variant="plain" onPress={() => act(() => api(`/areas/${x.id}`, { method: "PATCH", body: { archived: !x.archived } }), x.archived ? `${x.name} ist wieder aktiv.` : `${x.name} archiviert. Zugeordnete Teams bleiben in der Abteilung.`)}>{x.archived ? "Wieder aktivieren" : "Archivieren"}</Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form className={st.titleForm} aria-label="Neue Abteilung" onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const name = String(new FormData(form).get("name") ?? "").trim();
+                act(() => api("/areas", { method: "POST", body: { name } }).then(() => form.reset()), `Abteilung „${name}“ angelegt.`);
+              }}>
+                <Field label="Neue Abteilung" name="name" required maxLength={60} hint="z. B. Nachwuchs" />
+                <Button type="submit"><Plus size={18} aria-hidden />Anlegen</Button>
+              </form>
             </Surface>
           )}
         </Section>

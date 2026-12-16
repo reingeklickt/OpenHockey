@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { hasClubRelation, visibleTeamIds, type ActorContext, type AnnouncementTarget } from "@openhockey/shared";
-import { clubPeopleIds, eventRecipients, groupMemberIds, schema as s, type Db, type Tx } from "@openhockey/db";
+import { clubPeopleIds, eventRecipients, groupMemberIds, staffActiveAt, schema as s, type Db, type Tx } from "@openhockey/db";
 
 type Q = Db | Tx;
 
@@ -60,7 +60,7 @@ export async function recipientsOf(q: Q, clubId: string, targets: AnnouncementTa
         r.playerIds.forEach((id, i) => { if (!list.some((x) => x.id === id)) list.push({ id, name: r.children[i]! }); });
         playersByUser.set(r.userId, list);
       }
-      const staff = await q.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(eq(s.staffAssignments.teamId, t.teamId));
+      const staff = await q.select({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, t.teamId), staffActiveAt(now)));
       staff.forEach((x) => users.add(x.id));
     } else if ("groupId" in t) {
       (await groupMemberIds(q, t.groupId, clubId, now)).forEach((id) => users.add(id));

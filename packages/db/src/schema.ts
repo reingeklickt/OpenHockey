@@ -140,6 +140,23 @@ export const seasons = pgTable("seasons", {
   (t) => [uniqueIndex("seasons_club_name_uq").on(t.clubId, sql`lower(trim(${t.name}))`)],
 );
 
+/**
+ * M14: Bereich des Vereins (z. B. Nachwuchs, Erwachsene, Damen). Gilt über Saisons hinweg, Teams einer Saison hängen daran.
+ * Gruppen am Bereich geben ihre Rechte für alle Teams des Bereichs (Auflösung im Lader). Name je Verein eindeutig (Migration 0025).
+ */
+export const areas = pgTable(
+  "areas",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    sort: integer("sort").notNull().default(0),
+    /** Archivierte Bereiche bleiben an Teams und Gruppen stehen, neue Zuordnungen sind nicht mehr möglich. */
+    archivedAt: ts("archived_at"),
+  },
+  (t) => [index("areas_club_idx").on(t.clubId), uniqueIndex("areas_id_club_uq").on(t.id, t.clubId)],
+);
+
 /** Teams werden nie gelöscht (Termine hängen per Cascade daran), nur archiviert. */
 export const teams = pgTable(
   "teams",
@@ -153,9 +170,13 @@ export const teams = pgTable(
     archivedAt: ts("archived_at"),
     /** Vorgängerteam aus der letzten Saison (Saisonwechsel). Unique je Saison: kein doppelter Rollover. */
     previousTeamId: uuid("previous_team_id").references((): AnyPgColumn => teams.id),
+    /** M14: Bereich (optional). Zusammengesetzter Fremdschlüssel: Bereich desselben Vereins. */
+    areaId: uuid("area_id"),
   },
   (t) => [
     uniqueIndex("teams_season_previous_uq").on(t.seasonId, t.previousTeamId), index("teams_club_idx").on(t.clubId),
+    index("teams_area_idx").on(t.areaId),
+    foreignKey({ columns: [t.areaId, t.clubId], foreignColumns: [areas.id, areas.clubId], name: "teams_area_club_fk" }),
     // M11: Ziel des zusammengesetzten Fremdschlüssels groups(team_id, club_id): Teamgruppe nur im Verein des Teams.
     uniqueIndex("teams_id_club_uq").on(t.id, t.clubId),
   ],
@@ -234,16 +255,23 @@ export const teamMemberships = pgTable(
   (t) => [index("team_memberships_player_idx").on(t.playerId), index("team_memberships_team_idx").on(t.teamId)],
 );
 
+/**
+ * Trainerstab je Team. M14: mit Zeitraum; Rechte gibt nur ein laufender Eintrag (`activeStaff`). Beenden setzt `valid_to`,
+ * die Historie bleibt. Keine überlappenden Zeiträume derselben Person in derselben Funktion im selben Team (Ausschlusszwang, Migration 0025).
+ */
 export const staffAssignments = pgTable(
   "staff_assignments",
   {
+    id: id(),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
     role: staffRoleEnum("role").notNull(),
     /** M10: Funktion im Team als Freitext, z. B. „Torwarttrainer“. Sichtbar für das Team. */
     title: text("title"),
+    validFrom: ts("valid_from").notNull().defaultNow(),
+    validTo: ts("valid_to"),
   },
-  (t) => [uniqueIndex("staff_uq").on(t.userId, t.teamId, t.role)],
+  (t) => [index("staff_user_idx").on(t.userId), index("staff_team_idx").on(t.teamId)],
 );
 
 export const parentPlayerLinks = pgTable(
@@ -599,6 +627,8 @@ export const groups = pgTable(
     id: id(),
     clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
     teamId: uuid("team_id"),
+    /** M14: Gruppe eines Bereichs (z. B. Jugendleitung). Höchstens eines von team_id und area_id (CHECK in Migration 0025). */
+    areaId: uuid("area_id"),
     name: text("name").notNull(),
     description: text("description"),
     visibility: groupVisibilityEnum("visibility").notNull().default("group"),
@@ -611,6 +641,8 @@ export const groups = pgTable(
     uniqueIndex("groups_id_club_uq").on(t.id, t.clubId),
     index("groups_team_idx").on(t.teamId),
     foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "groups_team_club_fk" }).onDelete("cascade"),
+    index("groups_area_idx").on(t.areaId),
+    foreignKey({ columns: [t.areaId, t.clubId], foreignColumns: [areas.id, areas.clubId], name: "groups_area_club_fk" }).onDelete("cascade"),
   ],
 );
 

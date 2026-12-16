@@ -7,6 +7,7 @@ import { slotLabel } from "../../lib/Venue";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
 import { deDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import s from "../ansichten.module.css";
+import { TeamOptions } from "../../lib/TeamOptions";
 
 /**
  * Kader eines Teams (M9 Teil D, D2): Name, Beteiligung, Ausfall und die nächsten 14 Tage.
@@ -47,7 +48,7 @@ export default function Kader() {
           {teams.length > 1 && (
             <div className={s.toolbar}>
               <SelectField label="Team" value={team ?? ""} onChange={(e) => setTeam(e.target.value)}>
-                {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                <TeamOptions teams={teams} />
               </SelectField>
             </div>
           )}

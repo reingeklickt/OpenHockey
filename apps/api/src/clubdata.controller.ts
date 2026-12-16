@@ -6,10 +6,10 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import {
   ageLimitDate, ageOn, can, localDate, localToUtc, memberAddSchema, PLAYER_ACCOUNT_MIN_AGE, memberEndSchema, playerSchema, playerUpdateSchema, seasonSchema, seasonUpdateSchema,
-  staffAssignSchema, staffTitleSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext, type License,
+  areaSchema, areaUpdateSchema, hasClubRelation, staffAddSchema, staffEndSchema, staffTitleSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext, type License,
 } from "@openhockey/shared";
 import {
-  enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, writeWithAudit, type Db, type Tx,
+  addStaffEntry, enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, staffNotEndedAt, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
@@ -38,6 +38,7 @@ export function mapDbError(e: unknown): never {
   if (code === "23505") {
     const err = e as { constraint?: string; cause?: { constraint?: string } };
     if ((err?.constraint ?? err?.cause?.constraint) === "seasons_club_name_uq") throw new ConflictException("Eine Saison mit diesem Namen gibt es schon. Bitte einen anderen Namen wählen.");
+    if ((err?.constraint ?? err?.cause?.constraint) === "areas_club_name_uq") throw new ConflictException("Eine Abteilung mit diesem Namen gibt es schon.");
     throw new ConflictException("Gibt es schon");
   }
   if (code === "23514") throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Ende muss nach dem Beginn liegen"] });
@@ -111,7 +112,15 @@ export class ClubDataController {
 
   // ---------- Teams und Trainerstab ----------
 
-  /** Teams einer Saison (Standard: alle) mit Kadergröße und Trainerstab. */
+  /** M14: Bereich prüfen (gehört zum Verein, nicht archiviert). */
+  private async openArea(id: string | null | undefined, clubId: string) {
+    if (!id) return;
+    const [row] = await this.db.select().from(s.areas).where(and(eq(s.areas.id, id), eq(s.areas.clubId, clubId)));
+    if (!row) throw new NotFoundException("Abteilung nicht gefunden");
+    if (row.archivedAt) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Die Abteilung ist archiviert"] });
+  }
+
+  /** Teams einer Saison (Standard: alle) mit Kadergröße und Trainerstab (laufend, geplant, beendet). */
   @Get("teams")
   async teams(@Query("seasonId") seasonId: string | undefined, @Req() req: any) {
     const a = requireActor(req);
@@ -127,17 +136,28 @@ export class ClubDataController {
       .where(and(inArray(s.teamMemberships.teamId, ids), lte(s.teamMemberships.validFrom, now),
         or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now)), isNull(s.players.anonymizedAt)))
       .groupBy(s.teamMemberships.teamId);
-    const staff = await this.db.select({ teamId: s.staffAssignments.teamId, userId: s.users.id, name: s.users.name, role: s.staffAssignments.role, title: s.staffAssignments.title, licenses: s.personProfiles.licenses })
+    const staff = await this.db.select({
+      id: s.staffAssignments.id, teamId: s.staffAssignments.teamId, userId: s.users.id, name: s.users.name, role: s.staffAssignments.role,
+      title: s.staffAssignments.title, validFrom: s.staffAssignments.validFrom, validTo: s.staffAssignments.validTo, licenses: s.personProfiles.licenses,
+    })
       .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId))
       .leftJoin(s.personProfiles, and(eq(s.personProfiles.userId, s.staffAssignments.userId), eq(s.personProfiles.clubId, a.clubId)))
-      .where(inArray(s.staffAssignments.teamId, ids));
+      .where(inArray(s.staffAssignments.teamId, ids)).orderBy(asc(s.staffAssignments.validFrom));
     // M10: Lizenzen sehen nur Admins (team:manage), Kaderverantwortliche nicht.
     const seeLicenses = can(a, "team:manage", { type: "club", clubId: a.clubId }, now);
-    return teams.map((t) => ({
-      ...t, archived: !!t.archivedAt && t.archivedAt <= now,
-      playerCount: sizes.find((x) => x.teamId === t.id)?.n ?? 0,
-      staff: staff.filter((x) => x.teamId === t.id).map(({ userId, name, role, title, licenses }) => ({ userId, name, role, title, ...(seeLicenses && { licenses: (licenses ?? []) as License[] }) })),
-    }));
+    const entry = ({ id, userId, name, role, title, validFrom, validTo, licenses }: (typeof staff)[number]) =>
+      ({ id, userId, name, role, title, validFrom, validTo, ...(seeLicenses && { licenses: (licenses ?? []) as License[] }) });
+    return teams.map((t) => {
+      const mine = staff.filter((x) => x.teamId === t.id);
+      return {
+        ...t, archived: !!t.archivedAt && t.archivedAt <= now,
+        playerCount: sizes.find((x) => x.teamId === t.id)?.n ?? 0,
+        // M14: `staff` bleibt „läuft jetzt“ (wie bisher), geplante und beendete Einträge kommen getrennt dazu.
+        staff: mine.filter((x) => x.validFrom <= now && (!x.validTo || x.validTo > now)).map(entry),
+        staffPlanned: mine.filter((x) => x.validFrom > now).map(entry),
+        staffPast: mine.filter((x) => x.validTo && x.validTo <= now).map(entry).reverse(),
+      };
+    });
   }
 
   @Post("teams")
@@ -145,6 +165,7 @@ export class ClubDataController {
     const a = this.need(req, "team:manage");
     const input = parse(teamSchema, body);
     await this.season(input.seasonId, a.clubId);
+    await this.openArea(input.areaId, a.clubId);
     return writeWithAudit(this.db, a, "team:manage", { op: "create", ...input }, async (tx) =>
       (await tx.insert(s.teams).values({ clubId: a.clubId, ...input }).returning())[0]!);
   }
@@ -154,6 +175,7 @@ export class ClubDataController {
     const a = this.need(req, "team:manage");
     const team = await this.team(id, a.clubId);
     const input = parse(teamUpdateSchema, body);
+    if (input.areaId !== team.areaId) await this.openArea(input.areaId, a.clubId);
     const { archived, ...rest } = input;
     const set: Partial<typeof s.teams.$inferInsert> = { ...rest };
     // Archivieren gilt sofort (oder bleibt beim früheren Zeitpunkt), Reaktivieren hebt es auf.
@@ -164,44 +186,126 @@ export class ClubDataController {
       (await tx.update(s.teams).set(set).where(eq(s.teams.id, id)).returning())[0]!);
   }
 
+  /** Kalendertag (Vereinszeit, 0 Uhr) als Zeitpunkt; `next` = Beginn des Folgetags (für „bis einschließlich“). */
+  private async dayStart(day: string, clubId: string, next = false) {
+    const tz = await clubTimezone(this.db, clubId);
+    if (!next) return localToUtc(`${day}T00:00`, tz);
+    const d = new Date(`${day}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return localToUtc(`${d.toISOString().slice(0, 10)}T00:00`, tz);
+  }
+
+  /** M14: Person in den Trainerstab aufnehmen, auf Wunsch mit Beginn (auch künftig = geplant) und Ende. */
   @Put("teams/:id/staff")
   async addStaff(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = this.need(req, "team:manage");
     await this.team(id, a.clubId);
-    const input = parse(staffAssignSchema, body);
+    const input = parse(staffAddSchema, body);
     // Nur Personen, die der Verein schon kennt (sonst: einladen). Keine Existenzhinweise auf fremde Konten.
     if (!(await personInClub(this.db, input.userId, a.clubId))) throw new NotFoundException("Person nicht gefunden. Neue Personen bitte einladen.");
-    await writeWithAudit(this.db, a, "team:manage", { op: "staff:add", teamId: id, ...input }, (tx) =>
-      tx.insert(s.staffAssignments).values({ teamId: id, ...input }).onConflictDoNothing());
+    const validFrom = input.from ? await this.dayStart(input.from, a.clubId) : new Date();
+    const validTo = input.to ? await this.dayStart(input.to, a.clubId, true) : null;
+    if (validFrom.getTime() - Date.now() > MAX_AHEAD_MS) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Beginn liegt zu weit in der Zukunft"] });
+    if (validTo && validTo <= new Date()) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Ende liegt in der Vergangenheit"] });
+    const added = await writeWithAudit(this.db, a, "team:manage", { op: "staff:add", teamId: id, ...input }, (tx) =>
+      addStaffEntry(tx, { teamId: id, userId: input.userId, role: input.role, title: input.title, validFrom, validTo })).catch(mapDbError);
+    // Ohne Datum bleibt „schon da“ wie bisher ein stilles OK, mit Datum ist eine Überschneidung ein Konflikt.
+    if (!added && (input.from || input.to)) throw new ConflictException("Überschneidung: In diesem Zeitraum hat die Person die Funktion schon");
     return { ok: true };
   }
 
-  /** M10: Funktion im Team (Freitext) setzen oder entfernen. */
+  /** M10: Funktion im Team (Freitext) setzen oder entfernen. M14: gilt für laufende und geplante Einträge. */
   @Patch("teams/:id/staff/:userId")
   async staffTitle(@Param("id", uuidPipe()) id: string, @Param("userId", uuidPipe()) userId: string, @Body() body: unknown, @Req() req: any) {
     const a = this.need(req, "team:manage");
     await this.team(id, a.clubId);
     const { title } = parse(staffTitleSchema, body);
     return writeWithAudit(this.db, a, "team:manage", { op: "staff:title", teamId: id, userId, title }, async (tx) => {
-      const rows = await tx.update(s.staffAssignments).set({ title }).where(and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, userId))).returning();
+      const rows = await tx.update(s.staffAssignments).set({ title })
+        .where(and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, userId), staffNotEndedAt())).returning();
       if (rows.length === 0) throw new NotFoundException();
       return { ok: true, title };
     });
   }
 
+  /**
+   * M14: Aus dem Trainerstab herausnehmen = beenden statt löschen (Historie bleibt). Laufende Einträge enden sofort oder
+   * zum Ende des Tages `at`, geplante Einträge, die dann noch nicht begonnen haben, fallen weg.
+   */
   @Delete("teams/:id/staff")
   async removeStaff(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = this.need(req, "team:manage");
     await this.team(id, a.clubId);
-    const input = parse(staffAssignSchema, body);
+    const input = parse(staffEndSchema, body);
+    const now = new Date();
+    const end = input.at ? await this.dayStart(input.at, a.clubId, true) : now;
+    if (end < now) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Ende liegt in der Vergangenheit"] });
     // 404 in der Transaktion: ohne Treffer bleibt auch kein Audit-Eintrag.
     await writeWithAudit(this.db, a, "team:manage", { op: "staff:remove", teamId: id, ...input }, async (tx) => {
-      const gone = await tx.delete(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, input.userId), eq(s.staffAssignments.role, input.role))).returning();
-      if (gone.length === 0) throw new NotFoundException();
+      const mine = and(eq(s.staffAssignments.teamId, id), eq(s.staffAssignments.userId, input.userId), eq(s.staffAssignments.role, input.role));
+      const dropped = await tx.delete(s.staffAssignments).where(and(mine, gt(s.staffAssignments.validFrom, end))).returning();
+      const ended = await tx.update(s.staffAssignments).set({ validTo: end })
+        .where(and(mine, lte(s.staffAssignments.validFrom, end), or(isNull(s.staffAssignments.validTo), gt(s.staffAssignments.validTo, end)))).returning();
+      if (dropped.length + ended.length === 0) throw new NotFoundException();
       // War das der letzte Bezug zum Verein, endet alles Übrige wie beim Entfernen (Dienste, Fahrten, Kalender-Abo, Einladung).
-      if (!(await personInClub(tx, input.userId, a.clubId))) await removeFromClub(tx, input.userId, a.clubId, new Date());
+      if (end <= now && !(await personInClub(tx, input.userId, a.clubId))) await removeFromClub(tx, input.userId, a.clubId, now);
+    }).catch(mapDbError);
+    return { ok: true };
+  }
+
+  /** M14: Einzelnen Eintrag löschen (Tippfehler, geplanter Eintrag). Laufende Einträge werden beendet, nicht gelöscht. */
+  @Delete("teams/:id/staff-entries/:entryId")
+  async deleteStaffEntry(@Param("id", uuidPipe()) id: string, @Param("entryId", uuidPipe()) entryId: string, @Req() req: any) {
+    const a = this.need(req, "team:manage");
+    await this.team(id, a.clubId);
+    const now = new Date();
+    await writeWithAudit(this.db, a, "team:manage", { op: "staff:delete", teamId: id, entryId }, async (tx) => {
+      const [row] = await tx.select().from(s.staffAssignments).where(and(eq(s.staffAssignments.id, entryId), eq(s.staffAssignments.teamId, id)));
+      if (!row) throw new NotFoundException();
+      if (row.validFrom <= now && (!row.validTo || row.validTo > now)) throw new ConflictException("Läuft gerade. Bitte erst beenden.");
+      await tx.delete(s.staffAssignments).where(eq(s.staffAssignments.id, entryId));
     });
     return { ok: true };
+  }
+
+  // ---------- Bereiche (M14) ----------
+
+  /** Bereiche des Vereins (z. B. Nachwuchs, Leistung). Lesen darf jede Person mit Bezug zum Verein (für Gruppierung). */
+  @Get("areas")
+  async areas(@Req() req: any) {
+    const a = requireActor(req);
+    if (!hasClubRelation(a)) throw new ForbiddenException();
+    const now = new Date();
+    const rows = await this.db.select().from(s.areas).where(eq(s.areas.clubId, a.clubId)).orderBy(asc(s.areas.sort), asc(s.areas.name));
+    return rows.map((r) => ({ id: r.id, name: r.name, sort: r.sort, archived: !!r.archivedAt && r.archivedAt <= now }));
+  }
+
+  @Post("areas")
+  async createArea(@Body() body: unknown, @Req() req: any) {
+    const a = this.need(req, "team:manage");
+    const input = parse(areaSchema, body);
+    try {
+      return await writeWithAudit(this.db, a, "team:manage", { op: "area:create", ...input }, async (tx) => {
+        const [c] = await tx.select({ n: count() }).from(s.areas).where(eq(s.areas.clubId, a.clubId));
+        return (await tx.insert(s.areas).values({ clubId: a.clubId, name: input.name, sort: (Number(c?.n ?? 0) + 1) * 10 }).returning())[0]!;
+      });
+    } catch (e) { mapDbError(e); }
+  }
+
+  @Patch("areas/:id")
+  async updateArea(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = this.need(req, "team:manage");
+    const [area] = await this.db.select().from(s.areas).where(and(eq(s.areas.id, id), eq(s.areas.clubId, a.clubId)));
+    if (!area) throw new NotFoundException();
+    const { archived, ...rest } = parse(areaUpdateSchema, body);
+    const set: Partial<typeof s.areas.$inferInsert> = { ...rest };
+    if (archived === true) set.archivedAt = area.archivedAt ?? new Date();
+    if (archived === false) set.archivedAt = null;
+    if (Object.keys(set).length === 0) return area;
+    try {
+      return await writeWithAudit(this.db, a, "team:manage", { op: "area:update", areaId: id, ...rest, archived }, async (tx) =>
+        (await tx.update(s.areas).set(set).where(eq(s.areas.id, id)).returning())[0]!);
+    } catch (e) { mapDbError(e); }
   }
 
   // ---------- Spieler ----------

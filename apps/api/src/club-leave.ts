@@ -73,8 +73,11 @@ export async function releaseFutureDuties(tx: Tx, uid: string, now: Date, clubId
 export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: Date) {
   await releaseFutureDuties(tx, uid, now, clubId);
   await tx.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, uid), eq(s.clubRoles.clubId, clubId)));
-  await tx.delete(s.staffAssignments).where(and(eq(s.staffAssignments.userId, uid),
-    inArray(s.staffAssignments.teamId, tx.select({ id: s.teams.id }).from(s.teams).where(eq(s.teams.clubId, clubId)))));
+  // M14: laufender Trainerstab endet jetzt (Historie bleibt), geplanter fällt weg.
+  const clubTeams = tx.select({ id: s.teams.id }).from(s.teams).where(eq(s.teams.clubId, clubId));
+  await tx.delete(s.staffAssignments).where(and(eq(s.staffAssignments.userId, uid), inArray(s.staffAssignments.teamId, clubTeams), gt(s.staffAssignments.validFrom, now)));
+  await tx.update(s.staffAssignments).set({ validTo: now }).where(and(eq(s.staffAssignments.userId, uid), inArray(s.staffAssignments.teamId, clubTeams),
+    or(isNull(s.staffAssignments.validTo), gt(s.staffAssignments.validTo, now))));
   const clubPlayers = tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.clubId, clubId));
   await tx.update(s.parentPlayerLinks).set({ validTo: now }).where(and(eq(s.parentPlayerLinks.parentUserId, uid),
     inArray(s.parentPlayerLinks.playerId, clubPlayers), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));

@@ -11,7 +11,7 @@ function members(clubId: string): SQL {
   return sql`
     select cr.user_id, cr.role::text as kind, null::uuid as team_id from club_roles cr where cr.club_id = ${clubId}
     union all
-    select sa.user_id, 'staff', sa.team_id from staff_assignments sa join teams t on t.id = sa.team_id where t.club_id = ${clubId}
+    select sa.user_id, 'staff', sa.team_id from staff_assignments sa join teams t on t.id = sa.team_id where t.club_id = ${clubId} and (sa.valid_to is null or sa.valid_to > now())
     union all
     select l.parent_user_id, 'parent', tm.team_id from parent_player_links l
       join players p on p.id = l.player_id
