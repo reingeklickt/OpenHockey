@@ -2,7 +2,7 @@
 
 Stand: 15.12.2026, GStack `/plan-eng-review` gegen den Stand von M10 (Branch von PR 107, Head d1f2995, aufbauend auf `main` 543aeef, Version 0.3.0).
 Grundlage: Milestone „M11 Module und Gruppen“ mit den Issues #108 bis #112 und Abschnitt 1 und 2 im Ausbau-Plan (`docs/Ausbau-Plan.md`, PR 106).
-Status: **Gebaut (PR nach #129).** D1 entschieden (A, mit M12). D2 vorläufig nach Empfehlung gebaut (Trainerstab mit festen Funktionen plus neue Funktion Betreuer), Bestätigung durch Nico offen (Abschnitt 6).
+Status: **Gebaut (PR nach #129).** D1 entschieden (A, mit M12). D2 entschieden (Nico 15.12.): Trainerstab mit festen Funktionen plus neue Funktion Betreuer, wie gebaut (Abschnitt 6).
 Voraussetzung: PR 107 (M10) ist gemergt. Dieser Plan baut auf dessen Tabellen und Migrationen (bis 0016) auf.
 
 Ziel: Ein Verein schaltet Fachbereiche als Module ein und aus, und Admins bilden die echte Vereinsstruktur ab: Vorstand mit Ämtern, Jugendleitung, Betreuer eines Teams, Kampfgericht. Gruppen können Rechte aus dem festen Katalog bekommen, erscheinen im Organigramm „Wer ist wer“ und sind die Grundlage für Empfänger in M12 (Ankündigungen und Abstimmungen).
@@ -264,7 +264,7 @@ Technisch entschieden (selbstständig, nach Arbeitsweise vom 14.12.):
   - B) In M11: `helper_tasks.group_id`, Gruppenmitglieder sehen genau diesen Termin und können sich eintragen; Erinnerungen an sie. Etwa ein Drittel mehr Umfang in M11.
 - **D2 Teamverantwortliche: Trainerstab-Rolle oder Gruppe?** Heute ist „Teamverantwortlich“ eine Rolle im Trainerstab. Gruppen könnten das auch abbilden; zwei Wege für dieselbe Sache verwirren Admins.
   - A) **Bleibt Trainerstab (empfohlen):** keine Datenänderung, Benachrichtigungen bleiben wie sie sind. Vorlage „Betreuer eines Teams“ ist eine Teamgruppe mit kleinerem Bündel (sehen, Dienste, Fahrten). Das Organigramm zeigt Trainerstab und Gruppen zusammen.
-  - **Stand 15.12. (Nicos Wunsch: Eltern sollen Betreuer oder Teammanager in einem oder mehreren Teams sein können, auch Trainer, Vorstand oder sportliche Leitung):** gebaut wie A, aber statt einer Vorlage „Betreuer“ bekommt der Trainerstab je Team die feste Funktion **Betreuer** (sehen, Zusagen, Ausfälle, Kontakte, Dienste und Fahrten übernehmen, keine Termine planen). „Teamverantwortlich“ heißt jetzt **Teammanager**. Eine Person kann in verschiedenen Teams verschiedene Funktionen haben, dazu Elternteil sein und in Vereinsgruppen (Vorstand, Sportliche Leitung) stehen; die Rechte addieren sich, jede gilt in ihrem Bereich. Bestätigung durch Nico offen.
+  - **Stand 15.12. (Nicos Wunsch: Eltern sollen Betreuer oder Teammanager in einem oder mehreren Teams sein können, auch Trainer, Vorstand oder sportliche Leitung):** gebaut wie A, aber statt einer Vorlage „Betreuer“ bekommt der Trainerstab je Team die feste Funktion **Betreuer** (sehen, Zusagen, Ausfälle, Kontakte, Dienste und Fahrten übernehmen, keine Termine planen). „Teamverantwortlich“ heißt jetzt **Teammanager**. Eine Person kann in verschiedenen Teams verschiedene Funktionen haben, dazu Elternteil sein und in Vereinsgruppen (Vorstand, Sportliche Leitung) stehen; die Rechte addieren sich, jede gilt in ihrem Bereich. Von Nico am 15.12. bestätigt, keine Umstellung auf Gruppen.
   - B) Wandert in Gruppen: Migration macht aus jeder Rolle „Teamverantwortlich“ eine Teamgruppe, Trainerstab heißt dann nur noch Trainer. Mehr Umbau (Einladung, Verwaltung, Benachrichtigungen, Saisonwechsel), Risiko bei bestehenden Vereinen.
 
 ## 7. Reihenfolge (ein PR, vier Teile als Commits)

@@ -6,7 +6,7 @@ Eine Datenschutz-Folgenabschätzung (DSFA, Art. 35 DSGVO) ist nötig, wenn eine 
 
 ## Geltungsbereich
 
-OpenHockey für die Teamorganisation: Konten, Teams, Termine, Zusagen, Ausfallmeldungen („nicht verfügbar bis ca. Datum“, ohne Grund), Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Kalender-Abo, Kontaktliste mit Freigabe, sportliche Angaben (Position, Schusshand, Rückennummer, optional Größe und Gewicht), Gruppen und Ämter.
+OpenHockey für die Teamorganisation: Konten, Teams, Termine, Zusagen, Ausfallmeldungen („nicht verfügbar bis ca. Datum“, ohne Grund), Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Kalender-Abo, Kontaktliste mit Freigabe, sportliche Angaben (Position, Schusshand, Rückennummer, optional Größe und Gewicht), Gruppen und Ämter, Mitteilungen und Abstimmungen (auch anonym, ohne Zuordnung der Stimme).
 
 **Nicht enthalten:** Gesundheitsdaten, Leistungstests, Belastungswerte, Wellness-Abfragen, Videoanalyse. Für diese späteren Bereiche ist vor dem Bau eine eigene Prüfung und wahrscheinlich eine volle DSFA nötig (Art. 9 DSGVO, Kinder).
 

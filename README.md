@@ -2,7 +2,7 @@
 
 Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Verwaltung und Spielberichte in einem System. Gedacht als offene, selbst hostbare Lösung für Vereine jeder Größe, damit sie nicht mehrere getrennte Programme brauchen.
 
-**Status:** Alpha, Version 0.4.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) und der Vereinsbetrieb für einen Pilotverein (Stammdaten, CSV-Import, Saisonwechsel, Datenschutz-Funktionen, Erinnerungen, Kalender-Abo, Spielerkonten ab 14, Sicherung und Update, siehe [Betrieb](docs/Betrieb.md)), die neue Oberfläche nach [DESIGN.md](DESIGN.md), die Rollen- und Personenverwaltung für große Vereine, Kader und Profile (Position, Rückennummer, Kontakte, Hallen und Eiszeiten) sowie Gruppen mit Ämtern und abschaltbare Bereiche sind umgesetzt und laufen mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein stehen die rechtliche Prüfung und die Checkliste in der Betriebsanleitung.
+**Status:** Alpha, Version 0.4.0 (siehe [CHANGELOG](CHANGELOG.md)). V1 (Teamorganisation: Termine, Zusagen, Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Elternkonten, Teamwechsel, Push/PWA) und der Vereinsbetrieb für einen Pilotverein (Stammdaten, CSV-Import, Saisonwechsel, Datenschutz-Funktionen, Erinnerungen, Kalender-Abo, Spielerkonten ab 14, Sicherung und Update, siehe [Betrieb](docs/Betrieb.md)), die neue Oberfläche nach [DESIGN.md](DESIGN.md), die Rollen- und Personenverwaltung für große Vereine, Kader und Profile (Position, Rückennummer, Kontakte, Hallen und Eiszeiten) Gruppen mit Ämtern und abschaltbare Bereiche sowie Mitteilungen mit Abstimmungen, Dienste für Gruppen und eine Suche (M12, auf `main`, noch ohne eigene Version) sind umgesetzt und laufen mit einem Dummy-Verein. Vor dem Einsatz bei einem echten Verein stehen die rechtliche Prüfung und die Checkliste in der Betriebsanleitung.
 
 ## Konzept
 
@@ -95,11 +95,19 @@ Unter **Einstellungen** → „Hallen und Eisflächen“ pflegen Admins die Hall
 
 ### Bereiche, Gruppen und „Wer ist wer“ (M11)
 
-Unter **Einstellungen → Bereiche** schalten Admins Teile von OpenHockey für ihren Verein an oder aus (Kontaktliste, Hallen und Eiszeiten, Kalender-Abo, Gruppen und Organigramm). Ausschalten löscht nichts: Seiten und Menüpunkte verschwinden, die API antwortet dort mit 404, nach dem Einschalten ist alles wieder da.
+Unter **Einstellungen → Bereiche** schalten Admins Teile von OpenHockey für ihren Verein an oder aus (Kontaktliste, Hallen und Eiszeiten, Kalender-Abo, Gruppen und Organigramm, Mitteilungen und Abstimmungen). Ausschalten löscht nichts: Seiten und Menüpunkte verschwinden, die API antwortet dort mit 404, nach dem Einschalten ist alles wieder da.
 
 Unter **Gruppen** legen Admins Ämter und Gruppen an, zum Beispiel Vorstand, Jugendleitung, Sportliche Leitung, Kampfgericht oder Elternrat (Vorlagen bringen Funktionen und passende Rechte mit). Eine Gruppe gilt für den ganzen Verein oder für ein Team, Mitglieder haben Amtszeiten (ab, bis). Rechte kommen nur aus einer festen Liste; Rollen vergeben, Daten löschen und Einstellungen bleiben bei den Admins. Neue Personen bekommen ihre Gruppe gleich mit der Einladung. **Wer ist wer** zeigt Gruppen und Trainerstab; Telefon und E-Mail nur, wenn die Person sie dafür unter Mein Konto freigibt.
 
 Im Trainerstab eines Teams gibt es die Funktionen Cheftrainer, Co-Trainer, Teammanager und **Betreuer** (sieht Termine, Zusagen, Ausfälle und Kontakte, übernimmt Dienste und Fahrten, plant keine Termine). Eine Person kann in mehreren Teams verschiedene Funktionen haben und zugleich Elternteil oder im Vorstand sein; die Rechte addieren sich, jede gilt in ihrem Bereich.
+
+### Mitteilungen, Abstimmungen und Suche (M12)
+
+Unter **Mitteilungen** schreibt der Trainerstab (Cheftrainer, Co-Trainer, Teammanager) an seine Teams, Admins an Teams, Gruppen oder den ganzen Verein; andere bekommen das Recht „Mitteilungen und Abstimmungen senden“ über eine Gruppe (gilt es im ganzen Verein, auch an alle; dann höchstens eine Mitteilung an den ganzen Verein alle 10 Minuten). Betreuer und Kaderverantwortliche senden ohne dieses Gruppenrecht nicht. Empfänger bekommen eine E-Mail und, wenn eingeschaltet, eine Push-Meldung ohne den Text; wer eine Mitteilung sieht, prüft die App beim Öffnen. Ungelesene zeigt eine Zahl in der Navigation. Absender und Admins sehen „x von y geöffnet“ und auf Knopfdruck die Namen. Bearbeiten gibt es nicht; Zurückziehen (Absender oder Admin) löscht die Mitteilung samt Abstimmung sofort. Nach 12 Monaten löscht OpenHockey Mitteilungen automatisch.
+
+An eine Mitteilung lässt sich eine **Abstimmung** hängen (eine oder mehrere Antworten, optional mit Frist). Bei Teams stimmen Eltern je Kind ab (Spieler mit eigenem Konto selbst), bei Gruppen und Verein jedes Konto einmal. Eine Abstimmung geht entweder an Teams oder an Gruppen und den Verein, nicht an beides. Das Ergebnis sieht man nach der eigenen Stimme oder nach der Frist. Bei offenen Abstimmungen sehen Absender und Admins, wer was gewählt hat, und eine Stimme lässt sich bis zur Frist ändern. **Anonyme** Abstimmungen speichern nur, wer teilgenommen hat, und je Antwort eine Zahl; die Stimme ist endgültig, das Ergebnis erscheint erst ab 3 Stimmen. 24 Stunden vor der Frist erinnert die App einmal alle, die noch nicht abgestimmt haben.
+
+Helferdienste können einer **Gruppe** gehören (z. B. Kampfgericht oder Elternrat beim Turnier): Mitglieder sehen den Termin mit den Diensten ihrer Gruppe (ohne Zusagen und Fahrten) und bekommen den Hinweis auf offene Dienste; eintragen können sich nur sie und der Trainerstab. Die **Suche** findet Teams, Termine (ab 30 Tagen zurück), Spieler, Personen und Mitteilungen, aber nur, was die Person auch sonst sehen darf (höchstens 8 Treffer je Bereich).
 
 ### Rollen ändern und Personen entfernen
 

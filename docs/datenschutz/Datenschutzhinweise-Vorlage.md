@@ -8,7 +8,7 @@
 
 ## Wofür nutzen wir OpenHockey?
 
-Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdienste und Fahrgemeinschaften. Wir schicken dir dazu E-Mails und, wenn du es einschaltest, Push-Meldungen aufs Handy.
+Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdienste und Fahrgemeinschaften. Trainer und Verein schicken darüber Mitteilungen und stellen manchmal eine Frage zur Abstimmung. Wir schicken dir dazu E-Mails und, wenn du es einschaltest, Push-Meldungen aufs Handy.
 
 ## Welche Daten speichern wir?
 
@@ -17,11 +17,12 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 - **Kontaktliste:** Deine Telefonnummer speichern wir nur, wenn du sie unter „Mein Konto“ einträgst. Telefon und E-Mail sieht dein Team nur, wenn du sie einzeln freigibst. Die Freigabe kannst du jederzeit zurücknehmen.
 - **Ausfall:** Wenn dein Kind länger nicht kann, speichern wir nur „nicht verfügbar bis ungefähr [Datum]“. Wir fragen nie nach dem Grund und speichern keine Gesundheitsdaten.
 - **Gruppen und Ämter:** Wenn du im Verein ein Amt hast (zum Beispiel Kasse im Vorstand oder Elternrat), speichern wir die Gruppe, deine Funktion und deine Amtszeit. Wer das sieht, legt der Verein je Gruppe fest (Standard: nur die Gruppe und die Admins).
+- **Mitteilungen und Abstimmungen:** Wir speichern, ob du eine Mitteilung in der App geöffnet hast. Bei einer normalen Abstimmung speichern wir, was du gewählt hast (bei Team-Abstimmungen für dein Kind). Bei einer **anonymen** Abstimmung speichern wir nur, dass du teilgenommen hast; deine Antwort zählt nur in die Summe und ist mit dir nicht verbunden, auch für uns nicht.
 - **Technisch:** Bei der Anmeldung die IP-Adresse und den Browser (für die Sitzung, 14 Tage).
 
 ## Warum dürfen wir das? (Rechtsgrundlagen)
 
-- **Mitgliedschaft und Teilnahme am Sport** (Art. 6 Abs. 1 lit. b DSGVO): Konto, Teams, Termine, Zusagen, Dienste, Fahrgemeinschaften, Benachrichtigungen und Ämter. Ohne diese Angaben kann dein Kind am Training teilnehmen, aber wir können über OpenHockey nichts mit dir organisieren.
+- **Mitgliedschaft und Teilnahme am Sport** (Art. 6 Abs. 1 lit. b DSGVO): Konto, Teams, Termine, Zusagen, Dienste, Fahrgemeinschaften, Benachrichtigungen, Mitteilungen, Abstimmungen und Ämter. Ohne diese Angaben kann dein Kind am Training teilnehmen, aber wir können über OpenHockey nichts mit dir organisieren.
 - **Berechtigtes Interesse** (Art. 6 Abs. 1 lit. f DSGVO): Wir haben ein Interesse daran, den Trainings- und Spielbetrieb einfach und zuverlässig zu organisieren und Eltern einzubinden, die selbst nicht Mitglied sind. Dazu kommen das Protokoll wichtiger Änderungen (Nachweis, wer wann was geändert hat) und Sicherungskopien. Das Kalender-Abo und Push-Meldungen stützen wir bei Mitgliedern auf die Mitgliedschaft, sonst auf dieses Interesse; auch bei Jugendlichen ab 14 brauchen sie deshalb keine Einwilligung der Eltern.
 - **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO): Telefon und E-Mail in der Kontaktliste, Fotos. Freiwillig: Wer nicht einwilligt, hat keine Nachteile.
 - **Pflichtangaben:** Name und E-Mail brauchen wir für das Konto, Name und Geburtsdatum deines Kindes für Team und Altersklasse. Alles andere ist freiwillig.
@@ -31,6 +32,7 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 - Trainer sehen die Zu- und Absagen ihres Teams mit Namen.
 - Andere Eltern sehen nur, wie viele zugesagt haben. In der Kontaktliste des Teams stehst du nur, wenn du Telefon oder E-Mail freigibst; dein Kind steht dort dann mit Vorname und erstem Buchstaben des Nachnamens.
 - Admins des Vereins sehen alle Personen des Vereins.
+- Bei einer Mitteilung sehen nur der Absender und die Admins, wer sie geöffnet hat. Bei einer normalen Abstimmung sehen sie auch, wer was gewählt hat; alle anderen sehen nur die Summe. Bei einer anonymen Abstimmung sieht niemand, wer was gewählt hat, und die Summe erst ab 3 Stimmen.
 - Ab [16] Jahren entscheidet dein Kind selbst, ob du weiter mitliest und antwortest.
 
 Wir geben keine Daten an Werbe- oder Analysedienste. Die Mails verschickt [Mailanbieter]. Der Server steht bei [Hoster] in [Land].
@@ -46,6 +48,7 @@ Nur so lange, wie wir die Daten brauchen. Für die Daten in OpenHockey gibt es k
 - **Wenn du den Verein verlässt:** Der Verein entfernt dich aus OpenHockey. Gehört dein Konto danach zu keinem Verein mehr, ist es archiviert: Du siehst keine Vereinsdaten mehr, kannst aber deine Daten herunterladen. Nach [12 Monaten] löschen wir das Konto automatisch (Name und E-Mail weg). Nimmt dich vorher ein Verein wieder auf, bleibt es bestehen. Löschen kannst du es jederzeit selbst unter „Mein Konto“ → „Meine Daten“.
 - **Daten deines Kindes nach dem Austritt:** Der Verein löscht sie, sobald er sie nicht mehr braucht, spätestens nach der Frist, die er unter „Einstellungen“ festlegt [12 Monate].
 - **Protokoll wichtiger Änderungen:** 12 Monate. Nachweise, dass wir eine Löschung, Auskunft oder Einwilligung erledigt haben, bis zum Ende des dritten Jahres danach (so lange können Ansprüche geltend gemacht werden).
+- **Mitteilungen und Abstimmungen:** 12 Monate nach dem Senden, dann löschen wir sie mit allen Stimmen automatisch. Zieht der Absender eine Mitteilung vorher zurück, ist sie sofort weg.
 - **Ausfallmeldungen:** 30 Tage nach ihrem Ende. **Benachrichtigungen:** 30 Tage. **Sicherungskopien:** höchstens [3 Monate].
 
 Einzelheiten stehen im Löschkonzept des Vereins.
