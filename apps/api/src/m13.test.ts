@@ -391,3 +391,29 @@ describe("M13 /review PR 85", () => {
     await send(manager, "post", "/training-plans", { teamId: ids.u11, title: "Neu", items: [{ exerciseId: priv }] }).expect(400);
   });
 });
+
+describe("M13 Ausbaufähigkeit", () => {
+  it("Planpunkte behalten beim Ändern ihre ID; Anwesenheit wird geändert statt neu geschrieben", async () => {
+    const coach = await login("trainer@dummy.test");
+    const plan = (await send(coach, "post", "/training-plans", { teamId: ids.u11, title: "Stabil", items: [{ title: "A" }, { title: "B" }] }).expect(201)).body.id;
+    const [a, b] = (await coach.get(`/training-plans/${plan}`).expect(200)).body.items;
+    await send(coach, "put", `/training-plans/${plan}`, { teamId: ids.u11, title: "Stabil", items: [{ id: b.id, title: "B neu" }, { title: "C" }] }).expect(200);
+    const after = (await coach.get(`/training-plans/${plan}`).expect(200)).body.items;
+    expect(after.map((i: any) => i.title)).toEqual(["B neu", "C"]);
+    expect(after[0].id).toBe(b.id);
+    expect(after.map((i: any) => i.id)).not.toContain(a.id);
+    // Fremde ID wird nicht übernommen
+    await send(coach, "put", `/training-plans/${plan}`, { teamId: ids.u11, title: "Stabil", items: [{ id: a.id, title: "X" }] }).expect(200);
+    expect((await coach.get(`/training-plans/${plan}`).expect(200)).body.items[0].id).not.toBe(a.id);
+
+    const ev = await event(ids.u11, new Date(Date.now() - 3600_000));
+    const roster = (await coach.get(`/events/${ev}/attendance`).expect(200)).body.players.map((p: any) => p.playerId) as string[];
+    await send(coach, "put", `/events/${ev}/attendance`, { entries: roster.map((p) => ({ playerId: p, status: "present" })) }).expect(200);
+    const [first] = await db.select().from(s.attendance).where(and(eq(s.attendance.eventId, ev), eq(s.attendance.playerId, roster[0]!)));
+    await send(coach, "put", `/events/${ev}/attendance`, { entries: roster.map((p, i) => ({ playerId: p, status: i === 0 ? "excused" : "present" })) }).expect(200);
+    const rows = await db.select().from(s.attendance).where(eq(s.attendance.eventId, ev));
+    expect(rows).toHaveLength(roster.length);
+    expect(rows.find((r) => r.playerId === roster[0])!.status).toBe("excused");
+    expect(first).toBeDefined();
+  });
+});

@@ -794,14 +794,21 @@ export const exercises = pgTable(
  * M13 (D1, Nico 16.12.): Bild zu einer Übung, beim Hochladen verkleinert, als WebP ohne Metadaten (kein GPS).
  * In Postgres, damit die vorhandene Sicherung es mitnimmt.
  */
-export const exerciseImages = pgTable("exercise_images", {
-  exerciseId: uuid("exercise_id").primaryKey().references(() => exercises.id, { onDelete: "cascade" }),
-  mime: text("mime").notNull(),
-  bytes: bytea("bytes").notNull(),
-  width: integer("width").notNull(),
-  height: integer("height").notNull(),
-  updatedAt: ts("updated_at").notNull().defaultNow(),
-});
+export const exerciseImages = pgTable(
+  "exercise_images",
+  {
+    /** Eigene ID und Reihenfolge: mehrere Bilder je Übung brauchen später nur das Entfernen des Eindeutig-Index, keinen Umbau. */
+    id: id(),
+    exerciseId: uuid("exercise_id").notNull().references(() => exercises.id, { onDelete: "cascade" }),
+    sort: integer("sort").notNull().default(0),
+    mime: text("mime").notNull(),
+    bytes: bytea("bytes").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("exercise_images_exercise_uq").on(t.exerciseId)],
+);
 
 /** M13: Trainingsplan eines Teams. Mit Termin = Einheit; `is_template` = Vorlage ohne Termin. */
 export const trainingPlans = pgTable(

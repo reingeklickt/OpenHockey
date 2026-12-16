@@ -270,6 +270,27 @@ Gebaut in einem PR (Migration 0023, keine Abweichung im Umfang). Abweichungen un
 - **/me** liefert je Team `canPlanTraining`, `canRecordAttendance`, `canViewAttendance`; Navigation „Training“ ist ein echter Eintrag, wenn eines davon gilt.
 - Neue Abhängigkeit: `sharp` 0.35.6 (Apache-2.0; enthält libvips, LGPL-3.0-or-later), beides AGPL-3.0-kompatibel.
 
+## Ausbaufähigkeit (Nico 16.12.: später professioneller ausbauen, ohne Verlust)
+
+Geprüft, ob spätere Ausbaustufen (Belastungssteuerung M18, Video M16, Statistik M14) Daten aus M13 verlieren oder einen Umbau brauchen. Drei Stellen wurden vor dem Merge geändert:
+
+- **Planpunkte behalten ihre ID.** Speichern ändert vorhandene Punkte (ID im Body) und legt nur neue an; vorher wurden alle Punkte gelöscht und neu geschrieben. So können später Daten an einem Punkt hängen (Intensität, Belastung je Übung, Videoausschnitt, „erledigt“), ohne bei jedem Ändern verloren zu gehen.
+- **Anwesenheit wird geändert, nicht ersetzt.** Speichern aktualisiert die Zeile je Spieler (`ON CONFLICT … DO UPDATE`) und löscht nur Spieler, die nicht mehr in der Liste sind. Spätere Spalten an `attendance` (Minuten, verspätet, Belastung nach der Einheit) bleiben beim erneuten Bestätigen erhalten.
+- **Bilder haben eine eigene ID und Reihenfolge.** `exercise_images` hat `id` und `sort`; „ein Bild je Übung“ hält ein eindeutiger Index. Mehrere Bilder oder Skizzen später: Index entfernen, keine Datenübernahme.
+
+Ohne Änderung erweiterbar (nur neue Spalten oder Tabellen, nichts geht verloren):
+
+| Später | Weg |
+| --- | --- |
+| Phasen, Intensität, Gruppen/Stationen je Planpunkt | neue nullable Spalten an `training_plan_items` |
+| Belastung je Spieler und Einheit (sRPE, ACWR) | Spalten an `attendance` oder eigene Tabelle mit (event_id, player_id); Zahlen am Termin bleiben |
+| Weitere Anwesenheitsarten (verspätet, verletzt, Reha) | CHECK in `attendance` erweitern |
+| Kategorien, Altersstufen, Ziele für Übungen | eigene Tabelle; Schlagworte (`tags`) bleiben und lassen sich übernehmen |
+| Video zu Übungen | eigene Tabelle mit Verweis auf `exercises.id` (M16) |
+| Übungen zwischen Vereinen teilen | Export/Import über die API; `club_id` bleibt die Grenze |
+
+Titel und Dauer sind am Planpunkt als Kopie gespeichert (`title_snapshot`), damit alte Pläne und Berichte stimmen, auch wenn Übungen später geändert werden.
+
 ## GSTACK REVIEW REPORT
 
 | Prüfung | Ergebnis |

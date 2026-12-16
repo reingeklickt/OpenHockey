@@ -16,7 +16,7 @@ interface Plan {
   items: { id: string; exerciseId: string | null; title: string; durationMin: number | null; note: string; description: string; hasImage: boolean }[];
   players: { id: string; name: string }[];
 }
-interface Draft { key: string; exerciseId: string; title: string; duration: string; note: string }
+interface Draft { key: string; id?: string; exerciseId: string; title: string; duration: string; note: string }
 interface Ev { id: string; type: string; startsAt: string; status: string }
 
 let seq = 0;
@@ -177,7 +177,7 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
   const [visible, setVisible] = useState(initial?.visibleToPlayers ?? false);
   const [subset, setSubset] = useState(initial ? !initial.forWholeTeam : false);
   const [players, setPlayers] = useState<string[]>(initial?.players.map((p) => p.id) ?? []);
-  const [items, setItems] = useState<Draft[]>(initial?.items.map((i) => ({ key: newKey(), exerciseId: i.exerciseId ?? "", title: i.title, duration: i.durationMin ? String(i.durationMin) : "", note: i.note })) ?? []);
+  const [items, setItems] = useState<Draft[]>(initial?.items.map((i) => ({ key: newKey(), id: i.id, exerciseId: i.exerciseId ?? "", title: i.title, duration: i.durationMin ? String(i.durationMin) : "", note: i.note })) ?? []);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -207,7 +207,7 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
     const body = {
       teamId, title: title.trim(), note: note.trim(), isTemplate: isTemplate || club, eventId: isTemplate || club || !eventId ? null : eventId,
       playerIds: subset && !club ? players : [], visibleToPlayers: club ? false : visible,
-      items: items.map((i) => ({ exerciseId: i.exerciseId || null, title: i.title.trim(), durationMin: i.duration ? Number(i.duration) : null, note: i.note.trim() })),
+      items: items.map((i) => ({ ...(i.id ? { id: i.id } : {}), exerciseId: i.exerciseId || null, title: i.title.trim(), durationMin: i.duration ? Number(i.duration) : null, note: i.note.trim() })),
     };
     setSaving(true); setError("");
     try {
