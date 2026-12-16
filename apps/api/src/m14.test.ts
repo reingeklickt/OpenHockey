@@ -171,6 +171,17 @@ describe("M14 Teil B: Trainerstab mit Zeitraum", () => {
     await send(await login("kader@dummy.test"), "put", `/teams/${ids.u13}/staff`, { userId: maria, role: "caretaker" }).expect(403);
   });
 
+  it("Offene Einladung mit Trainerstab erscheint als „eingeladen“, nur für Admins", async () => {
+    const admin = await login("admin@dummy.test");
+    // Bestehendes Konto (anderer Verein, mit Passwort): wirkt erst nach Bestätigung, bis dahin „eingeladen“.
+    await send(admin, "post", "/admin/users", { email: "admin@fremd.test", name: "Fritz Fremd", staff: [{ teamId: ids.u13, role: "assistant_coach" }] }).expect(201);
+    const t = (await admin.get("/teams").expect(200)).body.find((x: any) => x.id === ids.u13);
+    expect(t.staffInvited).toEqual([{ name: "Fritz Fremd", role: "assistant_coach" }]);
+    expect(t.staff.some((x: any) => x.name === "Fritz Fremd")).toBe(false);
+    const kader = (await (await login("kader@dummy.test")).get("/teams").expect(200)).body.find((x: any) => x.id === ids.u13);
+    expect(kader.staffInvited).toEqual([]);
+  });
+
   it("Datenbank verhindert überlappende Einträge derselben Funktion", async () => {
     const maria = await userId("manager@dummy.test");
     const from = new Date(Date.now() + 100 * 86400_000);

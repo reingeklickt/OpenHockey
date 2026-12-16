@@ -12,7 +12,7 @@ import st from "./stammdaten.module.css";
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Staff { id: string; userId: string; name: string; role: string; title: string | null; validFrom: string; validTo: string | null; licenses?: { name: string; validUntil?: string | null }[] }
 /** M14: `staff` läuft jetzt, `staffPlanned` beginnt später, `staffPast` ist beendet (Historie). */
-interface Team { id: string; seasonId: string; areaId: string | null; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: Staff[]; staffPlanned: Staff[]; staffPast: Staff[] }
+interface Team { id: string; seasonId: string; areaId: string | null; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: Staff[]; staffPlanned: Staff[]; staffPast: Staff[]; staffInvited?: { name: string; role: string }[] }
 interface Area { id: string; name: string; sort: number; archived: boolean }
 interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null;
   /** M7: eigenes Spielerkonto. `pending`: Einladung an ein bestehendes Konto, noch nicht bestätigt. E-Mail nur für Admins. */
@@ -198,6 +198,9 @@ export default function Stammdaten() {
                           </li>
                         ))}
                       </ul>
+                    )}
+                    {isAdmin && !!t.staffInvited?.length && (
+                      <p className={s.sub}>Eingeladen: {t.staffInvited.map((x) => `${x.name} (${ROLE_DE[x.role]})`).join(", ")}. Kommt in den Stab, sobald die Einladung angenommen ist.</p>
                     )}
                     {isAdmin && t.staffPast.length > 0 && (
                       <details className={st.past}>

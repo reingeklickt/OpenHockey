@@ -38,7 +38,7 @@ CREATE INDEX IF NOT EXISTS "staff_team_idx" ON "staff_assignments" USING btree (
 CREATE INDEX IF NOT EXISTS "teams_area_idx" ON "teams" USING btree ("area_id");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "areas_club_name_uq" ON "areas" ("club_id", lower(trim("name")));--> statement-breakpoint
 ALTER TABLE "groups" ADD CONSTRAINT "groups_team_or_area" CHECK (num_nonnulls("team_id", "area_id") <= 1);--> statement-breakpoint
-UPDATE "staff_assignments" sa SET "valid_from" = s."start_date"::timestamptz FROM "teams" t JOIN "seasons" s ON s."id" = t."season_id" WHERE t."id" = sa."team_id";--> statement-breakpoint
+UPDATE "staff_assignments" sa SET "valid_from" = LEAST(s."start_date"::timestamptz, sa."valid_from") FROM "teams" t JOIN "seasons" s ON s."id" = t."season_id" WHERE t."id" = sa."team_id";--> statement-breakpoint
 ALTER TABLE "staff_assignments" ADD CONSTRAINT "staff_valid_range" CHECK ("valid_to" IS NULL OR "valid_to" > "valid_from");--> statement-breakpoint
 ALTER TABLE "staff_assignments" ADD CONSTRAINT "staff_no_overlap" EXCLUDE USING gist (
   "user_id" WITH =, "team_id" WITH =, "role" WITH =, tstzrange("valid_from", "valid_to", '[)') WITH &&

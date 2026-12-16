@@ -223,6 +223,7 @@ describe("Person aus dem Verein entfernen", () => {
     expect(await db.select().from(s.clubRoles).where(eq(s.clubRoles.userId, parentId))).toEqual([{ userId: parentId, clubId: ids.otherClubId, role: "admin" }]);
     // M14: Trainerstab endet (Historie bleibt), statt gelöscht zu werden.
     const staffLeft = await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, parentId));
+    expect(staffLeft.length).toBeGreaterThan(0);
     expect(staffLeft.every((x) => x.validTo !== null && x.validTo <= new Date())).toBe(true);
     const [link] = await db.select().from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.parentUserId, parentId));
     expect(link!.validTo).not.toBeNull();

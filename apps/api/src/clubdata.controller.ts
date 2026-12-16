@@ -147,6 +147,10 @@ export class ClubDataController {
     const seeLicenses = can(a, "team:manage", { type: "club", clubId: a.clubId }, now);
     const entry = ({ id, userId, name, role, title, validFrom, validTo, licenses }: (typeof staff)[number]) =>
       ({ id, userId, name, role, title, validFrom, validTo, ...(seeLicenses && { licenses: (licenses ?? []) as License[] }) });
+    // M14: offene Einladungen mit Trainerstab-Funktion erscheinen als „eingeladen“ (aus den Einladungen, keine zweite Speicherung).
+    const invites = seeLicenses ? await this.db.select({ name: s.clubInvitations.name, grants: s.clubInvitations.grants }).from(s.clubInvitations)
+      .where(and(eq(s.clubInvitations.clubId, a.clubId), gt(s.clubInvitations.expiresAt, now))) : [];
+    const invited = invites.flatMap((i) => ((i.grants as { staff?: { teamId: string; role: string }[] }).staff ?? []).map((x) => ({ name: i.name, teamId: x.teamId, role: x.role })));
     return teams.map((t) => {
       const mine = staff.filter((x) => x.teamId === t.id);
       return {
@@ -156,6 +160,7 @@ export class ClubDataController {
         staff: mine.filter((x) => x.validFrom <= now && (!x.validTo || x.validTo > now)).map(entry),
         staffPlanned: mine.filter((x) => x.validFrom > now).map(entry),
         staffPast: mine.filter((x) => x.validTo && x.validTo <= now).map(entry).reverse(),
+        staffInvited: invited.filter((x) => x.teamId === t.id).map(({ name, role }) => ({ name, role })),
       };
     });
   }

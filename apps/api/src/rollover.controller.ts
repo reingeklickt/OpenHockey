@@ -98,10 +98,11 @@ export class RolloverController {
         // M14: Bereich geht mit (Bereichsrechte gelten so ohne Nacharbeit auch für die Nachfolger).
         areaId: byId.get(p.fromTeamId)?.areaId ?? null }))).returning();
       for (const r of rows) newTeams.set(r.previousTeamId!, r);
-      // M14: nur laufender (oder zum Saisonstart noch laufender) Trainerstab, ab Saisonstart im neuen Team; Titel geht mit.
+      // M14: nur laufender (oder zum Saisonstart noch laufender) Trainerstab; Titel geht mit. Beginn wie bisher sofort (höchstens
+      // Saisonstart), damit der Stab die neue Saison vorbereiten kann (Termine, Kader), bevor sie beginnt.
       const staff = await tx.select().from(s.staffAssignments).where(and(inArray(s.staffAssignments.teamId, toCreate.filter((p) => p.copyStaff).map((p) => p.fromTeamId).concat(["00000000-0000-0000-0000-000000000000"])),
         or(isNull(s.staffAssignments.validTo), gt(s.staffAssignments.validTo, effective))));
-      for (const x of staff) await addStaffEntry(tx, { userId: x.userId, teamId: newTeams.get(x.teamId)!.id, role: x.role, title: x.title, validFrom: effective });
+      for (const x of staff) await addStaffEntry(tx, { userId: x.userId, teamId: newTeams.get(x.teamId)!.id, role: x.role, title: x.title, validFrom: effective < new Date() ? effective : new Date() });
       // M11: Teamgruppen (z. B. Betreuer) wandern mit demselben Haken wie der Trainerstab: Gruppe, Funktionen, Rechte, laufende Mitglieder.
       await copyTeamGroups(tx, a.clubId, toCreate.filter((p) => p.copyStaff).map((p) => [p.fromTeamId, newTeams.get(p.fromTeamId)!.id] as const), effective);
     }

@@ -34,6 +34,8 @@ export async function addStaffEntry(q: Db | Tx, x: StaffEntryInput): Promise<boo
     to ? lt(s.staffAssignments.validFrom, to) : undefined,
   )).limit(1);
   if (overlap.length) return false;
-  await q.insert(s.staffAssignments).values({ userId: x.userId, teamId: x.teamId, role: x.role, title: x.title ?? null, validFrom: from, validTo: to });
-  return true;
+  // ON CONFLICT DO NOTHING greift auch beim Ausschlusszwang staff_no_overlap: zwei gleichzeitige Anfragen ergeben keinen 500er.
+  const rows = await q.insert(s.staffAssignments).values({ userId: x.userId, teamId: x.teamId, role: x.role, title: x.title ?? null, validFrom: from, validTo: to })
+    .onConflictDoNothing().returning({ id: s.staffAssignments.id });
+  return rows.length > 0;
 }
