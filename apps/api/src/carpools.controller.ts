@@ -50,7 +50,8 @@ export class CarpoolsController {
       .innerJoin(s.events, eq(s.events.id, s.carpools.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
       .where(eq(s.carpools.id, id));
     if (!row || row.team.clubId !== a.clubId) throw new NotFoundException();
-    if (!can(a, "event:view", { type: "event", clubId: a.clubId, teamId: row.team.id }, new Date())) throw new NotFoundException();
+    // M14 (D1): gleiche Sicht wie der Termin (über Kind/eigenen Spieler nur, wenn eingeladen).
+    await loadEventFor(this.db, row.event.id, a);
     return row;
   }
 

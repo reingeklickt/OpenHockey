@@ -15,7 +15,7 @@ import {
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
 import { pushEnabled, type Config } from "./config";
-import { eventsForActor, loadEventFor } from "./event-access";
+import { eventsForActor, loadEventFor, teamEventsCond } from "./event-access";
 import { assertModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
 
@@ -92,7 +92,10 @@ export class EventsController {
     const a = requireActor(req);
     const team = await this.loadTeam(teamId, a);
     if (!can(a, "event:view", { type: "event", clubId: team.clubId, teamId }, new Date())) throw new NotFoundException();
-    return this.db.select().from(s.events).where(eq(s.events.teamId, teamId)).orderBy(asc(s.events.startsAt));
+    // M14 (D1): über Kind oder eigenen Spieler nur Termine, zu denen er eingeladen ist.
+    const rows = await this.db.select({ event: s.events }).from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+      .where(and(eq(s.events.teamId, teamId), teamEventsCond(a, new Date(), [teamId]))).orderBy(asc(s.events.startsAt));
+    return rows.map((r) => r.event);
   }
 
   @Get("events/:id")
