@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
+import { readFileSync } from "node:fs";
 import { can, visibleTeamIds } from "@openhockey/shared";
 import { createDb, loadActorContext, runMigrations, seedDummy, schema as s, encryptSecret, decryptSecret } from "./index";
 
@@ -68,5 +69,29 @@ describe("Schlüssel-Verschlüsselung", () => {
     expect(decryptSecret(boxed, "ein-langes-geheimnis-123")).toBe("abc-key-1234");
     expect(() => decryptSecret(boxed, "anderes-geheimnis-1234")).toThrow();
     expect(() => encryptSecret("x", "kurz")).toThrow(/APP_SECRET/);
+  });
+});
+
+// Regression: ISSUE-003 — Migration 0019 brach ab, wenn neben zwei gleichen Namen „X“ schon „X (2)“ existierte
+// Found by /qa on 2026-12-16
+// Report: openhockey/qa-16-12-pilotstart/QA-Pilotstart.md (Projektdateien)
+describe("Migration 0019 (Saisonnamen eindeutig)", () => {
+  it("benennt Doppelte um, ohne mit vorhandenen Namen wie „X (2)“ zu kollidieren", async () => {
+    const sql = readFileSync(new globalThis.URL("../drizzle/0019_saisonname_eindeutig.sql", import.meta.url), "utf8").split("--> statement-breakpoint");
+    const c = await pool.connect();
+    try {
+      await c.query("BEGIN");
+      await c.query("DROP INDEX seasons_club_name_uq");
+      const club = ids.clubId;
+      await c.query(`INSERT INTO seasons (club_id, name, start_date, end_date) VALUES
+        ($1, 'QA', '2001-08-01', '2002-07-31'), ($1, 'qa ', '2002-08-01', '2003-07-31'), ($1, 'QA (2)', '2003-08-01', '2004-07-31'),
+        ($1, 'QA', '2004-08-01', '2005-07-31')`, [club]);
+      for (const stmt of sql) await c.query(stmt);
+      const { rows } = await c.query("SELECT name FROM seasons WHERE club_id = $1 AND name ILIKE 'qa%' ORDER BY start_date", [club]);
+      expect(rows.map((r) => r.name)).toEqual(["QA", "qa (3)", "QA (2)", "QA (4)"]);
+    } finally {
+      await c.query("ROLLBACK");
+      c.release();
+    }
   });
 });
