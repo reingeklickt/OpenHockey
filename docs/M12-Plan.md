@@ -2,7 +2,7 @@
 
 Stand: 16.12.2026, Plan aus `/plan-eng-review` (GStack). Milestone „M12 Ankündigungen und Abstimmungen“, Issues #16, #17, #18, #40.
 
-Status: **Plan, D1 und D2 entschieden** (Abschnitt 6). Bau nach Merge von #71 und #63. Gebaut wird nach dem Merge von #63 und #71, weil diese die Migrationen 0019 bis 0021 belegen; M12 beginnt mit 0022.
+Status: **Gebaut** (PR #74 mit den QA-Fixes aus #76, gemergt am 16.12.2026; Migration 0022). D1 und D2 entschieden (Abschnitt 6), Abweichungen vom Entwurf im Abschnitt „Umsetzung“ am Ende.
 
 Ziel: Trainerstab und Verein erreichen Teams und Gruppen mit einer Mitteilung, sehen, wer sie gelesen hat, und stellen bei Bedarf eine Frage zur Abstimmung. Gruppen werden Empfänger und Ziel für Dienste (Kampfgericht, Elternrat). Eine Suche findet Personen, Teams, Termine und Mitteilungen, aber nur, was die Person sehen darf. Einen Chat gibt es bewusst nicht.
 
