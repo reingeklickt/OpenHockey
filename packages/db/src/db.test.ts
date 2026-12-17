@@ -23,9 +23,10 @@ describe("Datenbank", () => {
       db.insert(s.teamMemberships).values({ playerId: m!.playerId, teamId: m!.teamId, validFrom: new Date("2026-10-01") }),
     ).rejects.toThrow();
   });
-  it("erlaubt Doppelspielrecht in zweitem Team", async () => {
+  it("erlaubt Doppelspielrecht in zweitem Team (M14: als Zweitteam, ein zweites Stammteam nicht)", async () => {
     const [m] = await db.select().from(s.teamMemberships).where(eq(s.teamMemberships.teamId, ids.u11)).limit(1);
-    await db.insert(s.teamMemberships).values({ playerId: m!.playerId, teamId: ids.u13, validFrom: new Date("2026-10-01") });
+    await expect(db.insert(s.teamMemberships).values({ playerId: m!.playerId, teamId: ids.u13, validFrom: new Date("2026-10-01") })).rejects.toThrow();
+    await db.insert(s.teamMemberships).values({ playerId: m!.playerId, teamId: ids.u13, validFrom: new Date("2026-10-01"), kind: "secondary" });
   });
   it("Seed ist in Produktion gesperrt", async () => {
     const old = process.env.NODE_ENV;

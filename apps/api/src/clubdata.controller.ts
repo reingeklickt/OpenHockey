@@ -9,7 +9,7 @@ import {
   areaSchema, areaUpdateSchema, hasClubRelation, staffAddSchema, staffEndSchema, staffTitleSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext, type License,
 } from "@openhockey/shared";
 import {
-  addStaffEntry, defaultMembershipKind, enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, staffNotEndedAt, writeWithAudit, type Db, type Tx,
+  addStaffEntry, defaultMembershipKind, enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, releaseUninvited, schema as s, staffNotEndedAt, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
@@ -501,8 +501,12 @@ export class ClubDataController {
     if (input.position !== undefined) set.position = input.position;
     if (Object.keys(set).length === 0) return m;
     try {
-      return await writeWithAudit(this.db, a, "squad:manage", { op: "update", teamId: id, playerId, ...set }, async (tx) =>
-        (await tx.update(s.teamMemberships).set(set).where(eq(s.teamMemberships.id, m.id)).returning())[0]!);
+      return await writeWithAudit(this.db, a, "squad:manage", { op: "update", teamId: id, playerId, ...set }, async (tx) => {
+        const row = (await tx.update(s.teamMemberships).set(set).where(eq(s.teamMemberships.id, m.id)).returning())[0]!;
+        // Von „alle Termine“ auf „nur nominierte“: Zusagen und Mitfahrten zu kommenden Terminen ohne Nominierung fallen weg.
+        if (m.eventsScope === "all" && row.eventsScope === "nominated") await releaseUninvited(tx, id, [playerId], now);
+        return row;
+      });
     } catch (e) { mapDbError(e); }
   }
 

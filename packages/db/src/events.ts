@@ -70,6 +70,24 @@ export async function isInvited(q: Q, ev: InviteEvent, playerId: string): Promis
   return !!(r.rows[0] as { ok?: boolean } | undefined)?.ok;
 }
 
+/**
+ * M14: Zusagen und Mitfahrten zu kommenden, nicht abgesagten Terminen des Teams löschen, zu denen diese Spieler nicht mehr
+ * eingeladen sind. Nach Änderungen, die die Einladung wegnehmen: Mitglieder einer Teilgruppe ändern, „alle Termine“ auf
+ * „nur nominierte“. `subgroupId`: nur Termine dieser Teilgruppe. Läuft in der Transaktion des Aufrufers.
+ */
+export async function releaseUninvited(tx: Tx, teamId: string, playerIds: readonly string[], now: Date, subgroupId?: string): Promise<{ rsvps: number; rides: number }> {
+  const ids = [...new Set(playerIds)];
+  if (ids.length === 0) return { rsvps: 0, rides: 0 };
+  const ev = { id: sql`e.id`, teamId: sql`e.team_id`, subgroupId: sql`e.subgroup_id`, startsAt: sql`e.starts_at` };
+  const list = sql.join(ids.map((p) => sql`${p}::uuid`), sql`, `);
+  const upcoming = sql`e.team_id = ${teamId}::uuid and e.starts_at > ${now.toISOString()}::timestamptz and e.status <> 'cancelled'${subgroupId ? sql` and e.subgroup_id = ${subgroupId}::uuid` : sql``}`;
+  const r = await tx.execute(sql`delete from rsvps r using events e where r.event_id = e.id and ${upcoming}
+    and r.player_id in (${list}) and not ${invitedSql(ev, sql`r.player_id`)}`);
+  const c = await tx.execute(sql`delete from carpool_riders cr using carpools cp, events e where cr.carpool_id = cp.id and cp.event_id = e.id and ${upcoming}
+    and cr.player_id in (${list}) and not ${invitedSql(ev, sql`cr.player_id`)}`);
+  return { rsvps: r.rowCount ?? 0, rides: c.rowCount ?? 0 };
+}
+
 export async function playerTeamIdsAt(q: Q, playerId: string, at: Date): Promise<string[]> {
   const rows = await q.select({ teamId: s.teamMemberships.teamId }).from(s.teamMemberships).where(and(
     eq(s.teamMemberships.playerId, playerId),

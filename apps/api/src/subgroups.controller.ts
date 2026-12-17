@@ -2,11 +2,13 @@ import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, I
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 import { can, subgroupSchema, subgroupsSeen, subgroupUpdateSchema, teamBundleSees, type ActorContext } from "@openhockey/shared";
-import { schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { enqueueEventNotifications, invitedPairs, playerRecipients, releaseUninvited, schema as s, writeWithAudit, type Db, type Recipient, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { mapDbError } from "./clubdata.controller";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
-import { DB } from "./tokens";
+import { pushEnabled, type Config } from "./config";
+import { clubTimezone } from "./event-access";
+import { CONFIG, DB } from "./tokens";
 
 /**
  * M14: Teilgruppen im Team (z. B. Torhüter, Gruppe A). Ziel für Termine und Mitteilungen.
@@ -17,7 +19,7 @@ import { DB } from "./tokens";
 @Controller()
 @UseGuards(AuthGuard)
 export class SubgroupsController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 
   private mayManage(a: ActorContext, teamId: string, now = new Date()) {
     const r = { type: "team" as const, clubId: a.clubId, teamId };
@@ -108,6 +110,7 @@ export class SubgroupsController {
           await this.assertSquad(tx, g.teamId, playerIds.filter((p) => !before.has(p)));
           await tx.delete(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.subgroupId, id));
           if (playerIds.length) await tx.insert(s.teamSubgroupMembers).values(playerIds.map((p) => ({ subgroupId: id, playerId: p })));
+          await this.syncUpcoming(tx, a, g, [...before].filter((p) => !playerIds.includes(p)), playerIds.filter((p) => !before.has(p)));
         }
         return row!;
       });
@@ -127,6 +130,43 @@ export class SubgroupsController {
       await tx.delete(s.teamSubgroups).where(eq(s.teamSubgroups.id, id));
       return { deleted: true };
     });
+  }
+
+  /**
+   * Kommende Termine der Teilgruppe nach geänderten Mitgliedern: Wer herausfällt und nicht mehr eingeladen ist, verliert Zusage
+   * und Mitfahrt (wie beim Ändern der Teilgruppe am Termin). Wer neu dazukommt, bekommt wie bei einem neuen Termin Bescheid:
+   * eine Nachricht pro Konto zum ersten Termin mit Anzahl (wie bei einer Serie), Geschwister zusammengefasst.
+   */
+  private async syncUpcoming(tx: Tx, a: ActorContext, g: typeof s.teamSubgroups.$inferSelect, removed: string[], added: string[]) {
+    const now = new Date();
+    if (removed.length) await releaseUninvited(tx, g.teamId, removed, now, g.id);
+    if (added.length === 0) return;
+    const events = await tx.select().from(s.events).where(and(eq(s.events.subgroupId, g.id), eq(s.events.status, "planned"), gt(s.events.startsAt, now)))
+      .orderBy(asc(s.events.startsAt)).limit(50);
+    if (events.length === 0) return;
+    const invited = await invitedPairs(tx, events.map((e) => e.id), added);
+    // Pro Konto: erster Termin, Anzahl und Kinder; Kinder mit anderem ersten Termin bzw. anderer Anzahl getrennt.
+    const groups = new Map<string, { first: typeof events[number]; count: number; recipient: Recipient }>();
+    for (const p of added) {
+      const mine = events.filter((e) => invited.has(`${e.id}:${p}`));
+      if (mine.length === 0) continue;
+      for (const r of await playerRecipients(tx, p, a.clubId, now)) {
+        if (r.userId === a.userId) continue;
+        const key = `${r.userId}:${mine[0]!.id}:${mine.length}`;
+        const have = groups.get(key);
+        if (!have) { groups.set(key, { first: mine[0]!, count: mine.length, recipient: { ...r } }); continue; }
+        have.recipient = { ...have.recipient, children: [...have.recipient.children, ...r.children], playerIds: [...have.recipient.playerIds, ...r.playerIds],
+          selfPlayerId: have.recipient.selfPlayerId ?? r.selfPlayerId };
+      }
+    }
+    if (groups.size === 0) return;
+    const [team] = await tx.select({ name: s.teams.name }).from(s.teams).where(eq(s.teams.id, g.teamId));
+    const tz = await clubTimezone(tx, a.clubId);
+    for (const { first: e, count, recipient } of groups.values()) {
+      await enqueueEventNotifications(tx, a.clubId, "event_created", [recipient], {
+        eventId: e.id, teamName: team!.name, type: e.type, startsAt: e.startsAt.toISOString(), location: e.location, note: e.note, timezone: tz, count,
+      }, { pushEnabled: pushEnabled(this.cfg) });
+    }
   }
 
   private dbError(e: unknown): never {
