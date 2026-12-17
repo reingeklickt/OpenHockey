@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.6.0] - 2026-12-17
+
+Sechste Alpha-Version: Training (M13) und Teams und Kader (M14). Der Trainerstab pflegt einen Übungskatalog, plant Einheiten am Termin, bestätigt die Anwesenheit (vorbelegt aus den Zusagen) und druckt einen Bericht je Team und Zeitraum. Vereine fassen Teams in Abteilungen mit eigenen Zuständigen zusammen, der Trainerstab hat Beginn und Ende, Spieler sind in einem Stammteam und optional in Zweitteams oder als Gast, und Teilgruppen wie „Torhüter“ sind Ziel für Termine, Trainingspläne und Mitteilungen.
+
+### Neu
+- M13 Übungskatalog: Neue Seite **Training** mit Übungen (Ablauf, Dauer, Schlagworte, „nur für mich“ oder für alle Trainer im Verein, Archiv). Eine Skizze je Übung (JPG, PNG oder WebP bis 5 MB) wird als WebP ohne Metadaten gespeichert. Übungen erscheinen in der Suche, private nur für die eigene Person.
+- M13 Trainingspläne: Plan am Termin für das ganze Team, eine Teilgruppe oder einzelne Spieler, Vorlagen je Team oder für den ganzen Verein, Kopieren auf einen Termin, „für Spieler sichtbar“ (ohne die Liste der anderen Spieler). Titel und Dauer bleiben im Plan erhalten, auch wenn die Übung später geändert wird.
+- M13 Anwesenheit: Am Termin, ab Beginn und nicht bei Absage, vorbelegt aus Zusagen und Ausfallmeldungen; der Trainerstab inklusive Betreuer bestätigt (anwesend, entschuldigt, unentschuldigt), Gäste aus anderen Teams lassen sich ergänzen. Jeder Spieler braucht eine Angabe, nichts wird still als „unentschuldigt“ gespeichert.
+- M13 Bericht: Auf **Training** → „Bericht“ je Team und Zeitraum: Trainings, geplante Stunden, je Spieler anwesend, entschuldigt, unentschuldigt, nicht erfasst und Quote. „Drucken“ ergibt eine helle Druckansicht, auch als PDF über den Browser.
+- M13 Rechte: Neue Aktionen `training:plan`, `attendance:record` und `attendance:view`, alle über Gruppen vergebbar. Neuer Bereich „Training“ unter **Einstellungen** → „Bereiche“ (Standard an).
+- M14 Abteilungen: Unter **Stammdaten** → Teams legen Admins Abteilungen an (z. B. Nachwuchs, Leistung), ordnen Teams zu, sortieren und archivieren sie. Stammdaten, Kalender, Kader und alle Teamauswahlen sind danach gruppiert. Eine Gruppe kann für eine Abteilung gelten; ihre Rechte gelten dann in allen Teams der Abteilung, auch in später zugeordneten.
+- M14 Trainerstab mit Zeitraum: Beginn und optionales Ende je Eintrag. Ein späterer Beginn ist „geplant“ und gibt erst ab dann Rechte, offene Einladungen stehen als „eingeladen“ im Stab. Herausnehmen beendet den Eintrag, er bleibt unter „Früher im Trainerstab“ sichtbar. Der Saisonwechsel übernimmt Ende und geplanten Beginn.
+- M14 Teilgruppen: Im **Kader** legt der Trainerstab Teilgruppen an (z. B. Torhüter, Gruppe A). Termine und Mitteilungen gehen an eine Teilgruppe, der Trainingsplan übernimmt sie als Spielerliste. Spieler und Eltern sehen nur die eigene Teilgruppe, ohne fremde Namen. Neue Mitglieder bekommen eine Nachricht mit der Zahl der kommenden Termine der Teilgruppe.
+- M14 Stammteam, Zweitteam, Gast: Jede Teamzugehörigkeit hat unter **Stammdaten** eine Art, eine Position im Team und die Wahl „alle Termine“ oder „nur nominierte Termine“. Höchstens ein Stammteam gleichzeitig.
+- M14 Nominieren: Am Termin holt der Trainerstab weitere Spieler aus dem Team dazu, sie bekommen eine Einladung. Zurücknehmen gibt Zusage und Mitfahrt frei.
+- API: `GET|POST /exercises`, `GET|PUT /exercises/:id`, `POST /exercises/:id/archive`, `GET|PUT|DELETE /exercises/:id/image`, `GET /teams/:id/training-plans`, `GET /events/:id/training-plans`, `POST /training-plans`, `GET|PUT|DELETE /training-plans/:id`, `POST /training-plans/:id/copy`, `GET|PUT /events/:id/attendance`, `GET /events/:id/attendance/guests`, `GET /teams/:id/training-report`, `GET|POST /areas`, `PATCH /areas/:id`, `DELETE /teams/:id/staff-entries/:entryId`, `PATCH /teams/:id/members/:playerId`, `GET|PUT /events/:id/nominations`, `GET|POST /teams/:id/subgroups`, `PATCH|DELETE /subgroups/:id`. `/me` liefert je Team `canPlanTraining`, `canRecordAttendance`, `canViewAttendance` und den Namen der Abteilung.
+- Neue Abhängigkeit: `sharp` 0.35.6 (Apache-2.0, enthält libvips unter LGPL-3.0-or-later) für die Skizzen an Übungen.
+
+### Geändert
+- Spieler und Eltern sehen nur noch Termine, zu denen ihr Kind (bzw. sie selbst) eingeladen ist: auf der Terminseite, unter „Termine“, im Kalender, im Kalender-Abo, in der Suche, in Teamlisten, Fahrten und Diensten. Trainerstab, Gruppen mit Rechten und Admins sehen weiter alle. Eine Regel „eingeladen“ gilt für Zusagen, Mitfahrten, Mails und Push, Erinnerungen, Anwesenheit, Kaderzahlen und Spielerprofil.
+- Ändert der Trainerstab die Mitglieder einer Teilgruppe oder stellt eine Zugehörigkeit auf „nur nominierte Termine“, fallen Zusagen und Mitfahrten zu kommenden Terminen weg, zu denen der Spieler nicht mehr eingeladen ist.
+- Bestehende Daten nach dem Update: Überlappende Teamzugehörigkeiten werden Zweitteam mit „alle Termine“, der vorhandene Trainerstab beginnt höchstens am Saisonstart. Für Nutzer ändert sich dadurch nichts.
+- Die Terminseite fragt die Anwesenheit nur ab, wenn die Person sie sehen darf (vorher 403 in der Browser-Konsole bei Eltern und Spielern).
+
+### Datenschutz
+- Anwesenheit mit Namen bleibt 24 Monate, danach löscht der Löschlauf die Namen; die Zahlen am Termin bleiben. Nach Ablauf der Frist lässt sich die Anwesenheit nicht mehr ändern (409).
+- Auskunft und Anonymisieren umfassen Anwesenheit, Zuordnung zu Trainingsplänen, Teilgruppen und Nominierungen. Löschkonzept, Verarbeitungsverzeichnis, Datenschutzhinweise-Vorlage und DSFA-Schwellwert sind ergänzt. Auf Skizzen sollen keine Personen zu erkennen sein.
+- Anmelden und „Neues Passwort“ senden immer per POST. Vorher landeten E-Mail und Passwort in der Adresszeile, wenn jemand bei langsamem Netz vor dem Laden der Seite auf „Anmelden“ drückte.
+
+### Behoben
+- Anwesenheit am Handy: „Unentschuldigt“ war abgeschnitten und nur per seitlichem Wischen erreichbar.
+- Ein Bericht mit einem Datum, das es nicht gibt (z. B. 30. Februar), ergab einen Serverfehler statt einer Meldung.
+- Im Bericht stand ein Gast, der nur gefehlt hatte, als Zeile mit lauter Nullen.
+- Eine doppelte Planpunkt-ID fasste zwei Punkte still zusammen; jetzt kommt eine Fehlermeldung.
+- Der Überblick nennt „Termine mit Anwesenheit“ statt „Trainings“, weil Spiele mitzählen.
+- Ein Co-Trainer konnte einen Plan mit einer privaten Übung des Cheftrainers nicht speichern.
+- Neue Teilgruppenmitglieder bekamen je kommendem Termin eine eigene Mail und Push; jetzt eine Nachricht pro Konto mit der Zahl der Termine, Geschwister zusammengefasst.
+- Eltern konnten über `GET /teams/:id/events` alle Termine des Teams sehen; Fahrten und Dienste prüfen über ihre ID dieselbe Sicht wie der Termin.
+
+### Bekannte Einschränkungen
+- Weiter wie bei 0.5.0: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+- Der Saisonwechsel übernimmt Teilgruppen noch nicht; sie müssen in der neuen Saison neu angelegt werden.
+- Listen (Termine, Kalender, Kader, Start) zeigen nicht, dass ein Termin nur für eine Teilgruppe ist; das steht nur auf der Terminseite.
+- Wer von „nur nominierte“ auf „alle Termine“ wechselt, bekommt keine Nachricht über die nun sichtbaren Termine.
+- Wird eine Nominierung zurückgenommen, bleiben eingetragene Helferdienste des Spielers bestehen.
+- Im Trainingsbericht zählen Spiele bei der Quote mit, und Gäste zählen nur, wenn sie anwesend waren.
+- Vier Migrationen (`0023` bis `0026`), sie laufen beim Update von selbst. Update von 0.5.0 mit `sudo scripts/update.sh v0.6.0`.
+
 ## [0.5.0] - 2026-12-16
 
 Fünfte Alpha-Version: Mitteilungen und Abstimmungen (M12) und alles, was vor dem ersten echten Verein noch offen war. Trainerstab und Verein schreiben ihren Teams, Gruppen oder dem ganzen Verein direkt in OpenHockey, hängen eine Abstimmung an (auch wirklich anonym) und sehen, wer die Nachricht geöffnet hat. Dienste wie das Kampfgericht gehören einer Gruppe und werden über Teamgrenzen besetzt, die Suche findet Teams, Termine, Spieler, Personen und Mitteilungen. Dazu kommen kürzeste Löschfristen mit einem automatischen Löschlauf, ein Archiv für Konten nach dem Vereinsaustritt und die Vorbereitung auf die Veröffentlichung des Quellcodes.

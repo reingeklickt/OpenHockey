@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 16.12.2026, Version 0.5.0.
+Stand: 17.12.2026, Version 0.6.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -21,6 +21,8 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M10 Kader und Profile | Sportliche Angaben im Spielerprofil, Trainerstab mit Funktion und Lizenzen, Kontakte mit Freigabe, Ehemalige und Leihe, Hallen und Eiszeit-Kontingente | 0.4.0 | [M10-Plan](M10-Plan.md) |
 | M11 Module und Gruppen | Bereiche je Verein ein- und ausschalten, Gruppen mit Funktionen, Amtszeiten und Rechten aus dem festen Katalog, „Wer ist wer“, Betreuer im Trainerstab | 0.4.0 | [M11-Plan](M11-Plan.md) |
 | M12 Mitteilungen und Abstimmungen | Mitteilungen an Teams, Gruppen oder den Verein mit Gelesen-Status, Abstimmungen mit Frist (auch anonym), Dienste für Gruppen, Suche; ein Chat kommt bewusst später | 0.5.0 | [M12-Plan](M12-Plan.md) |
+| M13 Training | Übungskatalog mit Skizzen, Trainingspläne für Team, Teilgruppe oder Einzelne mit Vorlagen, Anwesenheit aus den Zusagen, Bericht mit Druckansicht | 0.6.0 | [M13-Plan](M13-Plan.md) |
+| M14 Teams und Kader | Abteilungen über den Teams mit eigenen Gruppen, Stammteam, Zweitteam und Gast mit Position je Team, Nominierung zu Terminen, Trainerstab mit Zeitraum, Teilgruppen als Ziel für Training, Termine und Mitteilungen | 0.6.0 | [M14-Plan](M14-Plan.md) |
 
 ## Als Nächstes: Pilotstart
 
@@ -37,8 +39,6 @@ Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training,
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| M13 Training | Übungskatalog, Trainingspläne für Team, Gruppe oder Einzelne, Anwesenheit aus den Zusagen, Berichte und PDF |
-| M14 Teams und Kader | Bereiche über den Teams mit Bereichsgruppen, Stammteam, Zweitteam und Gast mit Position je Team, Nominierung zu Terminen, Trainerstab mit Zeitraum, benannte Teilgruppen als Ziel für Training, Termine und Mitteilungen ([Plan](M14-Plan.md)) |
 | M15 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande, Statistik je Position (Feldspieler, Torhüter, Team), Verbandsdaten über einen austauschbaren Adapter |
 | M16 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf |
 | M17 Video I | Videos hochladen, umwandeln und abspielen, Markieren mit Knopfleiste, Clips und Playlists, Teilen mit Team und Spielern |
