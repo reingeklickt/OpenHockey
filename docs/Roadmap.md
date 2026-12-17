@@ -39,7 +39,7 @@ Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training,
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| M15 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande, Statistik je Position (Feldspieler, Torhüter, Team), Verbandsdaten über einen austauschbaren Adapter |
+| M15 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande, Statistik je Position (Feldspieler, Torhüter, Team), Verbandsdaten über einen austauschbaren Adapter, gemeinsamer Wertekatalog für alle Werte ([Plan](M15-Plan.md)) |
 | M16 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf |
 | M17 Video I | Videos hochladen, umwandeln und abspielen, Markieren mit Knopfleiste, Clips und Playlists, Teilen mit Team und Spielern |
 | M18 Umfragen und Wellness | Geplante Umfragen, täglicher Wellness-Check-in, Auswertung für Spieler und Trainerstab |
