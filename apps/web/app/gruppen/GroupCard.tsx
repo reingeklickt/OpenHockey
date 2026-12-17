@@ -192,7 +192,7 @@ function Members({ g, run }: { g: Group; run: Run }) {
             {hits.map((p) => (
               <li key={p.id} className={v.item}>
                 <span className={v.itemMain}><span className={v.itemTitle}>{p.name}</span><span className={v.sub}>{p.email}</span></span>
-                <Button variant="secondary" onPress={() => { setPick(p); setHits([]); }}>Auswählen</Button>
+                <Button variant="secondary" aria-label={`${p.name} auswählen`} onPress={() => { setPick(p); setHits([]); }}>Auswählen</Button>
               </li>
             ))}
           </ul>
