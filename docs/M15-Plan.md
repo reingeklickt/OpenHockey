@@ -2,7 +2,7 @@
 
 Stand: 17.12.2026, Plan aus `/plan-eng-review` (GStack). Milestone „M15 Spiel und Statistik“, Issues #23, #24, #25, #26, #41, #42, #43, #44.
 
-Status: **Entwurf.** D3 entschieden (Nico 17.12.: bis Austritt plus Archiv). D4 entschieden (Nico 17.12.: Schalter je Team, Standard nur eigene Werte). D1, D2 nach Empfehlung A (Abschnitt 6). Bau ab Migration 0027.
+Status: **Entwurf.** Vorgabe Nico 17.12.: Statistik nach den im Eishockey üblichen Werten und Definitionen (Abschnitt „Übliche Eishockey-Statistik“). D3 entschieden (Nico 17.12.: bis Austritt plus Archiv). D4 entschieden (Nico 17.12.: Schalter je Team, Standard nur eigene Werte). D1, D2 nach Empfehlung A (Abschnitt 6). Bau ab Migration 0027.
 
 Ziel: Ein Team führt seine Spiele in OpenHockey. Spiele hängen an Terminen (mit Zusagen wie bisher) und gehören zu einem Wettbewerb. Der Trainerstab stellt die Aufstellung mit Reihen aus den Zusagen zusammen. An der Bande erfasst eine Person am Handy mit großen Knöpfen Tore, Vorlagen, Schüsse, Bullys und Strafen, auch wenn das Netz in der Halle wegbricht. Aus diesen Rohdaten rechnet der Server alle Werte: Spielerstatistik je Position, Torhüter, Team. Welche Werte ein Verein erfasst und zeigt, legt er selbst fest (Grundsatz Nico 16.12., `docs/Ausbau-Plan.md` Abschnitt 7). Spielplan und Berichte vom Verband kommen später über einen austauschbaren Adapter.
 
@@ -75,6 +75,7 @@ game_lineups                                    -- Migration 0027
   game_id → games (cascade), club_id, player_id
   FK (player_id, club_id) → players(id, club_id)
   line int null (1..4), slot text check in ('LW','C','RW','LD','RD','G','X')  -- X = Ersatz ohne feste Reihe
+  dressed boolean default true                  -- im Spielbericht (zählt als Spiel); false = nur Kader
   goalie_order int null                         -- 1 = Starter, 2 = Ersatz
   PK (game_id, player_id)
 
@@ -114,6 +115,7 @@ game_events                                     -- Migration 0028 (Rohdaten)
   shot_kind text default 'regular' check in ('regular','penalty_shot','shootout')
   shot_result text null check in ('goal','saved','missed','blocked')
   penalty_minutes int null (2,4,5,10,20,25)
+  penalty_kind text null check in ('minor','double_minor','major','misconduct','game_misconduct','match')  -- Überzahl ja/nein
   opponent_number int null                      -- Gegner nur als Nummer
   source text check in ('live','report','import'), external_id text null
   recorded_by → users (set null), recorded_at, deleted_at null   -- Löschen = Markieren (Nachsenden überschreibt nicht)
@@ -149,7 +151,31 @@ Ein Katalogeintrag sagt, wie der Server rechnet. Fünf Arten reichen für alle W
 
 Tore im Penaltyschießen (`shot_kind = 'shootout'`) zählen nur für Sieg und Endstand, nie als Tor, Punkt oder Gegentor eines Spielers; Penaltys im Spiel (`penalty_shot`) zählen als Tor, aber nicht für Plus/Minus. Torhüterminuten rechnet der Server aus `goalie_change` und Drittellänge; ohne Spielzeit zählt ein Drittel ganz. Siegtreffer folgt aus Endstand und Reihenfolge (`seq`). Formeln dürfen nur auf andere Schlüssel desselben Vereins zeigen; Zyklen und fehlende Schlüssel lehnt das zod-Schema beim Speichern ab (Topologische Sortierung, Tiefe höchstens 3).
 
-**Vorlage Eishockey:** eine Datei `packages/shared/src/metric-templates.ts` mit allen Werten aus #42 bis #44, eingespielt über eine Funktion `seedMetricTemplate(clubId)` (idempotent: `on conflict (club_id, key) do nothing`). Aufrufe: beim Anlegen eines Vereins (`club-create.ts`), beim Einschalten des Moduls und für bestehende Vereine beim ersten Laden des Katalogs (wie Spiele beim ersten Öffnen eines Termins). Die SQL-Migration legt nur Tabellen an, damit die Vorlage eine Quelle hat (die TS-Datei). Der Verein kann umbenennen, ausblenden (archivieren), Positionen ändern und eigene Werte anlegen: einen eigenen Knopf (`tally`, z. B. „Check“) oder einen eigenen erfassten Wert (`recorded`). Vorlagenwerte mit `event_count` und `combine` ändert er nicht inhaltlich (sonst stimmen alte Zahlen nicht mehr); er legt stattdessen einen neuen Eintrag an.
+### Übliche Eishockey-Statistik (Vorgabe Nico 17.12.)
+
+Die Statistik folgt den im Eishockey üblichen Werten, Kürzeln und Definitionen. Die Vorlage ist deshalb kein Vorschlag zum Umbauen, sondern der feste Standard; „variabel“ heißt: Der Verein wählt je Team aus, welche Standardwerte er erfasst und zeigt (Nachwuchs weniger), und ergänzt eigene Werte. Standardwerte umdefinieren kann er nicht.
+
+| Für | Werte (Kürzel in der Tabelle) |
+| --- | --- |
+| Feldspieler | Spiele (Sp), Tore (T), Vorlagen (V), Punkte (P), Plus/Minus (+/−), Strafminuten (SM), Überzahltore (ÜT), Überzahlpunkte (ÜP), Unterzahltore (UT), Unterzahlpunkte (UP), Siegtore (ST), Schüsse aufs Tor (S), Schussquote (S%), Bullys gewonnen/verloren (BG/BV), Bullyquote (B%), geblockte Schüsse (GS), Eiszeit (EZ, nur wenn erfasst) |
+| Torhüter | Spiele (Sp), Spiele von Beginn (SvB), Siege (S), Niederlagen (N), Niederlagen nach Verlängerung oder Penaltyschießen (NV), Minuten (Min), Schüsse gegen (SG), Paraden (Par), Gegentore (GT), Fangquote (Fq%), Gegentorschnitt (GTS), Spiele ohne Gegentor (SoG) |
+| Team | Bilanz S-N-NV, Tore und Gegentore je Drittel und gesamt, Schüsse und Schüsse gegen, Überzahlgelegenheiten, Überzahlquote (ÜZ%), Unterzahlsituationen, Unterzahlquote (UZ%), Strafminuten, Bullyquote |
+
+Definitionen (so rechnet der Server, Tests je Zeile):
+
+- Höchstens zwei Vorlagen je Tor. Punkte = Tore + Vorlagen; Überzahl-/Unterzahlpunkte = Tore + Vorlagen in dieser Stärke.
+- Plus/Minus wie oben (`plus_minus`): +1 bei eigenem Tor in gleicher Stärke oder Unterzahl, −1 bei Gegentor in gleicher Stärke oder eigener Überzahl, nichts bei Überzahltoren für und gegen das Team, Penalty und Penaltyschießen.
+- Siegtor: das Tor, mit dem das Team ein Tor mehr hat als der Gegner am Ende insgesamt (bei 5:2 das dritte Tor). Im Penaltyschießen gibt es kein Siegtor eines Spielers.
+- Schussquote = Tore ÷ Schüsse aufs Tor; ein Tor ist immer auch ein Schuss aufs Tor. Geblockte und danebengegangene Schüsse zählen nicht als Schuss aufs Tor.
+- Fangquote = Paraden ÷ Schüsse gegen; Paraden = Schüsse gegen − Gegentore. Gegentorschnitt = Gegentore × 60 ÷ Minuten. Tore ins leere Tor zählen nicht gegen den Torhüter.
+- Sieg und Niederlage bekommt der Torhüter, der beim entscheidenden Tor im Tor stand; NV bei Niederlage nach Verlängerung oder Penaltyschießen. Spiel ohne Gegentor nur, wenn ein Torhüter das ganze Spiel gespielt hat.
+- Überzahlgelegenheit = jede kleine oder große Strafe des Gegners, die eine Überzahl auslöst (gleichzeitige Strafen beider Teams heben sich auf, Erfassung über `strength` am Strafereignis). Überzahlquote = Überzahltore ÷ Überzahlgelegenheiten; Unterzahlquote = 1 − Überzahlgegentore ÷ Unterzahlsituationen.
+- Strafminuten: 2, 2+2, 5, 10 (Disziplinarstrafe), 20/25 (Spieldauer) wie erfasst; Disziplinarstrafen lösen keine Überzahl aus.
+- Spiele (Sp) eines Spielers: in der Aufstellung des Spiels (nicht Ersatz ohne Einsatz, Feld `dressed`). Torhüter: Spiele mit Einsatzzeit, SvB = Starter.
+
+Folgen für das Datenmodell: `games.overtime` bleibt (`ot`, `so`) für NV; `game_lineups` bekommt `dressed boolean default true`; Strafereignisse tragen `penalty_kind` (`minor`, `double_minor`, `major`, `misconduct`, `game_misconduct`, `match`) statt nur Minuten, damit Überzahlgelegenheiten und Disziplinarstrafen sauber getrennt sind. Die deutschen Kürzel stehen in der Vorlage (`short`) und sind je Verein umbenennbar.
+
+**Vorlage Eishockey:** eine Datei `packages/shared/src/metric-templates.ts` mit allen Werten aus #42 bis #44, eingespielt über eine Funktion `seedMetricTemplate(clubId)` (idempotent: `on conflict (club_id, key) do nothing`). Aufrufe: beim Anlegen eines Vereins (`club-create.ts`), beim Einschalten des Moduls und für bestehende Vereine beim ersten Laden des Katalogs (wie Spiele beim ersten Öffnen eines Termins). Die SQL-Migration legt nur Tabellen an, damit die Vorlage eine Quelle hat (die TS-Datei). Der Verein kann umbenennen, ausblenden (archivieren), Positionen ändern und eigene Werte anlegen: einen eigenen Knopf (`tally`, z. B. „Check“) oder einen eigenen erfassten Wert (`recorded`). Standardwerte der Vorlage ändert er nicht inhaltlich (übliche Definitionen, sonst stimmen alte Zahlen nicht mehr); er kann sie umbenennen, ausblenden und je Team abwählen und für Eigenes neue Einträge anlegen.
 
 ### Zwei Formen (Design-twice) für die Statistik
 
