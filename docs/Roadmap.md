@@ -21,7 +21,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M10 Kader und Profile | Sportliche Angaben im Spielerprofil, Trainerstab mit Funktion und Lizenzen, Kontakte mit Freigabe, Ehemalige und Leihe, Hallen und Eiszeit-Kontingente | 0.4.0 | [M10-Plan](M10-Plan.md) |
 | M11 Module und Gruppen | Bereiche je Verein ein- und ausschalten, Gruppen mit Funktionen, Amtszeiten und Rechten aus dem festen Katalog, „Wer ist wer“, Betreuer im Trainerstab | 0.4.0 | [M11-Plan](M11-Plan.md) |
 | M12 Mitteilungen und Abstimmungen | Mitteilungen an Teams, Gruppen oder den Verein mit Gelesen-Status, Abstimmungen mit Frist (auch anonym), Dienste für Gruppen, Suche; ein Chat kommt bewusst später | 0.5.0 | [M12-Plan](M12-Plan.md) |
-| M13 Training | Übungskatalog mit Skizzen, Trainingspläne für Team, Teilgruppe oder Einzelne mit Vorlagen, Anwesenheit aus den Zusagen, Bericht mit Druckansicht | 0.6.0 | [M13-Plan](M13-Plan.md) |
+| M13 Training | Übungskatalog mit Skizzen, Trainingspläne für Team, Teilgruppe oder Einzelne mit Vorlagen, Anwesenheit aus den Zusagen, Bericht mit Druckansicht | 0.6.0, 0.6.1 | [M13-Plan](M13-Plan.md) |
 | M14 Teams und Kader | Abteilungen über den Teams mit eigenen Gruppen, Stammteam, Zweitteam und Gast mit Position je Team, Nominierung zu Terminen, Trainerstab mit Zeitraum, Teilgruppen als Ziel für Training, Termine und Mitteilungen | 0.6.0 | [M14-Plan](M14-Plan.md) |
 
 ## Als Nächstes: Pilotstart
