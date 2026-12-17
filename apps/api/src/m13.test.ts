@@ -438,3 +438,24 @@ describe("M13 /qa", () => {
     await send(coach, "put", `/training-plans/${plan}`, { teamId: ids.u11, title: "Dup", items: [{ id: a.id, title: "A" }, { id: a.id, title: "B" }] }).expect(400);
   });
 });
+
+// Regression: ISSUE-002 — Gruppe mit nur „Anwesenheit bestätigen“ konnte die Liste nicht laden und so nichts bestätigen
+// Found by /qa on 2026-12-17
+// Report: openhockey/qa-17-12-v060/QA-v0.6.0.md (Projektdateien)
+describe("M13 /qa 17.12.", () => {
+  it("Gruppe mit nur attendance:record lädt die Liste des Termins und bestätigt, sieht aber keinen Bericht", async () => {
+    const e3 = await userId("eltern3@dummy.test");
+    const [g] = await db.insert(s.groups).values({ clubId: ids.clubId, teamId: ids.u11, name: "Anwesenheit U11" }).returning();
+    await db.insert(s.groupMembers).values({ groupId: g!.id, userId: e3 });
+    await db.insert(s.groupGrants).values({ groupId: g!.id, functionId: null, action: "attendance:record" });
+    const ev = await event(ids.u11, new Date(Date.now() - 3600_000));
+    const helper = await login("eltern3@dummy.test");
+    const list = (await helper.get(`/events/${ev}/attendance`).expect(200)).body;
+    expect(list.canRecord).toBe(true);
+    await send(helper, "put", `/events/${ev}/attendance`, { entries: list.players.map((p: any) => ({ playerId: p.playerId, status: "present" })) }).expect(200);
+    await helper.get(`/teams/${ids.u11}/training-report?from=2026-12-01&to=2026-12-31`).expect(403);
+    // Ohne eines der beiden Rechte bleibt die Liste zu (Eltern)
+    await (await login("eltern4@dummy.test")).get(`/events/${ev}/attendance`).expect(403);
+    await db.delete(s.groups).where(eq(s.groups.id, g!.id));
+  });
+});

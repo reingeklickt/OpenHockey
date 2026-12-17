@@ -17,7 +17,7 @@ import { ATTENDANCE_RETENTION_DAYS } from "./retention";
 /**
  * M13 Teil C und D: Anwesenheit je Termin (getrennt von der Zusage) und Bericht je Team.
  * Sehen (Anwesenheit und Bericht): `attendance:view` im Team (Trainerstab, Kaderverantwortliche, Admin, Gruppen mit dem Recht).
- * Bestätigen und Gäste suchen: `attendance:record`.
+ * Bestätigen und Gäste suchen: `attendance:record`; dafür lädt es auch die Liste des Termins, aber keinen Bericht.
  */
 @ApiTags("training")
 @Controller()
@@ -49,7 +49,8 @@ export class AttendanceController {
   async get(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const { event, team } = await loadEventFor(this.db, id, a);
-    if (!this.mayView(a, team.id)) throw new ForbiddenException();
+    // Wer nur bestätigen darf, braucht die Liste dafür (sonst gäbe es das Recht nur auf dem Papier).
+    if (!this.mayView(a, team.id) && !this.mayRecord(a, team.id)) throw new ForbiddenException();
     const now = new Date();
     const roster = await invitedPlayersAt(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt });
     const saved = await this.db.select({ row: s.attendance, firstName: s.players.firstName, lastName: s.players.lastName })
