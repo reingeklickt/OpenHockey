@@ -2,7 +2,7 @@ import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, I
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 import { can, subgroupSchema, subgroupsSeen, subgroupUpdateSchema, teamBundleSees, type ActorContext } from "@openhockey/shared";
-import { enqueueEventNotifications, isInvited, playerRecipients, releaseUninvited, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { enqueueEventNotifications, invitedPairs, playerRecipients, releaseUninvited, schema as s, writeWithAudit, type Db, type Recipient, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { mapDbError } from "./clubdata.controller";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
@@ -134,7 +134,8 @@ export class SubgroupsController {
 
   /**
    * Kommende Termine der Teilgruppe nach geänderten Mitgliedern: Wer herausfällt und nicht mehr eingeladen ist, verliert Zusage
-   * und Mitfahrt (wie beim Ändern der Teilgruppe am Termin). Wer neu dazukommt, bekommt wie bei einem neuen Termin Bescheid.
+   * und Mitfahrt (wie beim Ändern der Teilgruppe am Termin). Wer neu dazukommt, bekommt wie bei einem neuen Termin Bescheid:
+   * eine Nachricht pro Konto zum ersten Termin mit Anzahl (wie bei einer Serie), Geschwister zusammengefasst.
    */
   private async syncUpcoming(tx: Tx, a: ActorContext, g: typeof s.teamSubgroups.$inferSelect, removed: string[], added: string[]) {
     const now = new Date();
@@ -143,17 +144,28 @@ export class SubgroupsController {
     const events = await tx.select().from(s.events).where(and(eq(s.events.subgroupId, g.id), eq(s.events.status, "planned"), gt(s.events.startsAt, now)))
       .orderBy(asc(s.events.startsAt)).limit(50);
     if (events.length === 0) return;
+    const invited = await invitedPairs(tx, events.map((e) => e.id), added);
+    // Pro Konto: erster Termin, Anzahl und Kinder; Kinder mit anderem ersten Termin bzw. anderer Anzahl getrennt.
+    const groups = new Map<string, { first: typeof events[number]; count: number; recipient: Recipient }>();
+    for (const p of added) {
+      const mine = events.filter((e) => invited.has(`${e.id}:${p}`));
+      if (mine.length === 0) continue;
+      for (const r of await playerRecipients(tx, p, a.clubId, now)) {
+        if (r.userId === a.userId) continue;
+        const key = `${r.userId}:${mine[0]!.id}:${mine.length}`;
+        const have = groups.get(key);
+        if (!have) { groups.set(key, { first: mine[0]!, count: mine.length, recipient: { ...r } }); continue; }
+        have.recipient = { ...have.recipient, children: [...have.recipient.children, ...r.children], playerIds: [...have.recipient.playerIds, ...r.playerIds],
+          selfPlayerId: have.recipient.selfPlayerId ?? r.selfPlayerId };
+      }
+    }
+    if (groups.size === 0) return;
     const [team] = await tx.select({ name: s.teams.name }).from(s.teams).where(eq(s.teams.id, g.teamId));
     const tz = await clubTimezone(tx, a.clubId);
-    for (const p of added) {
-      const recipients = (await playerRecipients(tx, p, a.clubId, now)).filter((r) => r.userId !== a.userId);
-      if (recipients.length === 0) continue;
-      for (const e of events) {
-        if (!(await isInvited(tx, { id: e.id, teamId: e.teamId, subgroupId: e.subgroupId, startsAt: e.startsAt }, p))) continue;
-        await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, {
-          eventId: e.id, teamName: team!.name, type: e.type, startsAt: e.startsAt.toISOString(), location: e.location, note: e.note, timezone: tz, count: 1,
-        }, { pushEnabled: pushEnabled(this.cfg) });
-      }
+    for (const { first: e, count, recipient } of groups.values()) {
+      await enqueueEventNotifications(tx, a.clubId, "event_created", [recipient], {
+        eventId: e.id, teamName: team!.name, type: e.type, startsAt: e.startsAt.toISOString(), location: e.location, note: e.note, timezone: tz, count,
+      }, { pushEnabled: pushEnabled(this.cfg) });
     }
   }
 

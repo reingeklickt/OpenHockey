@@ -101,4 +101,20 @@ describe("QA M14: Einladung fällt weg, Zusage auch", () => {
     expect(await rsvpOf(e2.id, finn)).toBeTruthy();
     await send(admin, "patch", `/teams/${ids.u11}/members/${finn}`, { eventsScope: "all" }).expect(200);
   });
+  it("Review: neues Teilgruppenmitglied bei einer Serie: eine Nachricht mit Anzahl statt einer pro Termin", async () => {
+    const coach = await login("trainer@dummy.test");
+    const ben = await playerId("Ben"), carla = await playerId("Carla");
+    const g = (await send(coach, "post", `/teams/${ids.u11}/subgroups`, { name: "QA-Serie", playerIds: [ben] }).expect(201)).body;
+    const created = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(2, { subgroupId: g.id, weeklyCount: 4 })).expect(201)).body as any[];
+    const carlaParent = await userId("eltern2@dummy.test");
+    const mine = async () => db.select().from(s.notifications).where(and(eq(s.notifications.userId, carlaParent), eq(s.notifications.kind, "event_created")));
+    const before = new Set((await mine()).map((n) => n.id));
+
+    await send(coach, "patch", `/subgroups/${g.id}`, { playerIds: [ben, carla] }).expect(200);
+
+    const fresh = (await mine()).filter((n) => !before.has(n.id) && n.channel === "email");
+    expect(fresh.length).toBe(1);
+    expect((fresh[0]!.payload as any).count).toBe(4);
+    expect((fresh[0]!.payload as any).eventId).toBe(created.sort((x, y) => x.startsAt.localeCompare(y.startsAt))[0].id);
+  });
 });
