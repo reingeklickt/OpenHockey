@@ -41,6 +41,8 @@ Abgedeckt:
 
 - **QA-Funde Pilotstart** (`qa-pilotstart.spec.ts`): Ein Konto, das aus seinem letzten Verein entfernt wurde (Archiv), sieht keinen Kalender, sondern den Hinweis „Dein Konto gehört zu keinem Verein (mehr)“, und die Seite `/kalender` fragt keine Termine ab (keine 403-Antwort von `/events`). Löschlauf und Archivfristen prüfen die API-Tests (`retention.test.ts`).
 
+- **QA-Funde M14** (`qa-m14.spec.ts`): Anmelden und „Neues Passwort“ senden nie per GET (kein Passwort in der Adresszeile, auch bevor das Skript geladen ist), die Terminseite fragt für Eltern keine Anwesenheit ab. Dass Zusagen wegfallen, wenn eine Teilgruppe oder „nur nominierte Termine“ die Einladung nimmt, prüfen die API-Tests (`qa-m14.test.ts`).
+
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
