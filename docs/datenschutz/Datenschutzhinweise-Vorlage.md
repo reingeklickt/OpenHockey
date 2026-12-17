@@ -13,7 +13,7 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 ## Welche Daten speichern wir?
 
 - **Von dir:** Name, E-Mail-Adresse, dein Passwort (nur verschlüsselt, wir können es nicht lesen), deine Rolle im Verein und deine Einstellungen.
-- **Von deinem Kind:** Vor- und Nachname, Geburtsdatum, Team, Zu- und Absagen, Eintragungen für Dienste und Fahrten, sportliche Angaben (Position, Schusshand, Rückennummer) und Leihen an andere Vereine. Größe und Gewicht nur, wenn der Verein das einschaltet.
+- **Von deinem Kind:** Vor- und Nachname, Geburtsdatum, Team (mit Art: Stammteam, Zweitteam oder Gast, und Position im Team), Teilgruppen im Team (zum Beispiel Torhüter), Nominierungen zu einzelnen Terminen, Zu- und Absagen, Eintragungen für Dienste und Fahrten, sportliche Angaben (Position, Schusshand, Rückennummer) und Leihen an andere Vereine. Größe und Gewicht nur, wenn der Verein das einschaltet.
 - **Kontaktliste:** Deine Telefonnummer speichern wir nur, wenn du sie unter „Mein Konto“ einträgst. Telefon und E-Mail sieht dein Team nur, wenn du sie einzeln freigibst. Die Freigabe kannst du jederzeit zurücknehmen.
 - **Ausfall:** Wenn dein Kind länger nicht kann, speichern wir nur „nicht verfügbar bis ungefähr [Datum]“. Wir fragen nie nach dem Grund und speichern keine Gesundheitsdaten.
 - **Gruppen und Ämter:** Wenn du im Verein ein Amt hast (zum Beispiel Kasse im Vorstand oder Elternrat), speichern wir die Gruppe, deine Funktion und deine Amtszeit. Wer das sieht, legt der Verein je Gruppe fest (Standard: nur die Gruppe und die Admins).
@@ -34,7 +34,7 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 - Andere Eltern sehen nur, wie viele zugesagt haben. In der Kontaktliste des Teams stehst du nur, wenn du Telefon oder E-Mail freigibst; dein Kind steht dort dann mit Vorname und erstem Buchstaben des Nachnamens.
 - Admins des Vereins sehen alle Personen des Vereins.
 - Bei einer Mitteilung sehen nur der Absender und die Admins, wer sie geöffnet hat. Bei einer normalen Abstimmung sehen sie auch, wer was gewählt hat; alle anderen sehen nur die Summe. Bei einer anonymen Abstimmung sieht niemand, wer was gewählt hat, und die Summe erst ab 3 Stimmen.
-- Die Anwesenheit beim Training sehen nur der Trainerstab des Teams, die Kaderverantwortlichen und die Admins.
+- Die Anwesenheit beim Training sehen nur der Trainerstab des Teams, die Kaderverantwortlichen, die Admins und Mitglieder einer Gruppe, der der Verein dieses Recht ausdrücklich gibt.
 - Ab [16] Jahren entscheidet dein Kind selbst, ob du weiter mitliest und antwortest.
 
 Wir geben keine Daten an Werbe- oder Analysedienste. Die Mails verschickt [Mailanbieter]. Der Server steht bei [Hoster] in [Land].

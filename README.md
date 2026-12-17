@@ -9,7 +9,7 @@ Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Ver
 - [Design-Dokument V1](docs/V1-Design-Dokument.md)
 - [Architektur-Konzept V1](docs/V1-Architektur-Konzept.md)
 - [Fahrplan](docs/Roadmap.md) mit Milestones auf GitHub
-- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [M4](docs/M4-Plan.md), [M5](docs/M5-Plan.md), [M6](docs/M6-Plan.md), [M7](docs/M7-Plan.md), [M8](docs/M8-Plan.md), [M9](docs/M9-Plan.md), [M10](docs/M10-Plan.md), [M11](docs/M11-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
+- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [M4](docs/M4-Plan.md), [M5](docs/M5-Plan.md), [M6](docs/M6-Plan.md), [M7](docs/M7-Plan.md), [M8](docs/M8-Plan.md), [M9](docs/M9-Plan.md), [M10](docs/M10-Plan.md), [M11](docs/M11-Plan.md), [M12](docs/M12-Plan.md), [M13](docs/M13-Plan.md), [M14](docs/M14-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
 - [E2E-Tests](docs/E2E-Tests.md)
 
 Stack: Next.js (PWA), NestJS, PostgreSQL, Drizzle, Docker Compose, REST mit OpenAPI.
@@ -99,7 +99,7 @@ Unter **Einstellungen → Bereiche** schalten Admins Teile von OpenHockey für i
 
 Unter **Gruppen** legen Admins Ämter und Gruppen an, zum Beispiel Vorstand, Jugendleitung, Sportliche Leitung, Kampfgericht oder Elternrat (Vorlagen bringen Funktionen und passende Rechte mit). Eine Gruppe gilt für den ganzen Verein, für eine **Abteilung** (dann in allen Teams der Abteilung) oder für ein Team, Mitglieder haben Amtszeiten (ab, bis). Rechte kommen nur aus einer festen Liste; Rollen vergeben, Daten löschen und Einstellungen bleiben bei den Admins. Neue Personen bekommen ihre Gruppe gleich mit der Einladung. **Wer ist wer** zeigt Gruppen und Trainerstab; Telefon und E-Mail nur, wenn die Person sie dafür unter Mein Konto freigibt.
 
-Im Trainerstab eines Teams gibt es die Funktionen Cheftrainer, Co-Trainer, Teammanager und **Betreuer** (sieht Termine, Zusagen, Ausfälle und Kontakte, übernimmt Dienste und Fahrten, plant keine Termine). Admins nehmen Personen mit Beginn und optionalem Ende in den Trainerstab auf; ein künftiger Beginn ist „geplant“ und gibt erst ab dann Rechte. Herausnehmen beendet den Eintrag, er bleibt unter „Früher im Trainerstab“ sichtbar. Unter **Stammdaten** → Teams fassen **Abteilungen** (z. B. Nachwuchs, Leistung) Teams zusammen; Teamauswahlen sind danach gruppiert. Im **Kader** legt der Trainerstab **Teilgruppen** an (z. B. Torhüter, Gruppe A); Termine und Mitteilungen lassen sich an eine Teilgruppe richten, Spieler und Eltern sehen dann nur, was ihr Kind betrifft. Unter Stammdaten hat jede Teamzugehörigkeit eine Art (**Stammteam**, **Zweitteam** oder **Gast**), eine Position im Team und die Wahl „alle Termine“ oder „nur nominierte Termine“; am Termin **nominiert** der Trainerstab weitere Spieler, die dann eingeladen sind. Eine Person kann in mehreren Teams verschiedene Funktionen haben und zugleich Elternteil oder im Vorstand sein; die Rechte addieren sich, jede gilt in ihrem Bereich.
+Im Trainerstab eines Teams gibt es die Funktionen Cheftrainer, Co-Trainer, Teammanager und **Betreuer** (sieht Termine, Zusagen, Ausfälle und Kontakte, übernimmt Dienste und Fahrten, plant keine Termine). Admins nehmen Personen mit Beginn und optionalem Ende in den Trainerstab auf; ein künftiger Beginn ist „geplant“ und gibt erst ab dann Rechte. Herausnehmen beendet den Eintrag, er bleibt unter „Früher im Trainerstab“ sichtbar. Eine Person kann in mehreren Teams verschiedene Funktionen haben und zugleich Elternteil oder im Vorstand sein; die Rechte addieren sich, jede gilt in ihrem Bereich.
 
 ### Mitteilungen, Abstimmungen und Suche (M12)
 
@@ -112,6 +112,10 @@ Helferdienste können einer **Gruppe** gehören (z. B. Kampfgericht oder Elternr
 ### Training (M13)
 
 Unter **Training** pflegt der Trainerstab einen **Übungskatalog** (Ablauf, Dauer, Schlagworte, eine Skizze als JPG, PNG oder WebP bis 5 MB; „nur für mich“ oder für alle Trainer im Verein) und plant Einheiten: Ein **Trainingsplan** hängt an einem Termin und gilt für das ganze Team, eine Teilgruppe oder einzelne Spieler; Vorlagen gibt es je Team oder für den ganzen Verein. Ist ein Plan „für Spieler sichtbar“, sehen Spieler und Eltern ihn ohne die Liste der anderen Spieler. Ab Beginn eines Termins bestätigt der Trainerstab (auch Betreuer) die **Anwesenheit**, vorbelegt aus Zusagen und Ausfallmeldungen; Gäste aus anderen Teams lassen sich ergänzen. Der **Bericht** je Team und Zeitraum zeigt Trainings, geplante Stunden und je Spieler anwesend, entschuldigt, unentschuldigt, nicht erfasst und Quote; „Drucken“ ergibt eine Druckansicht, auch als PDF. Namen in der Anwesenheit löscht OpenHockey nach 24 Monaten, die Zahlen am Termin bleiben. Wer außer dem Trainerstab planen, erfassen oder Berichte sehen darf, regeln die Gruppenrechte `training:plan`, `attendance:record` und `attendance:view`.
+
+### Abteilungen, Teilgruppen und Nominieren (M14)
+
+Unter **Stammdaten** → Teams fassen **Abteilungen** (z. B. Nachwuchs, Leistung) Teams zusammen; Teamauswahlen sind danach gruppiert. Im **Kader** legt der Trainerstab **Teilgruppen** an (z. B. Torhüter, Gruppe A); Termine und Mitteilungen lassen sich an eine Teilgruppe richten, Spieler und Eltern sehen dann nur, was ihr Kind betrifft. Unter Stammdaten hat jede Teamzugehörigkeit eine Art (**Stammteam**, **Zweitteam** oder **Gast**), eine Position im Team und die Wahl „alle Termine“ oder „nur nominierte Termine“; am Termin **nominiert** der Trainerstab weitere Spieler, die dann eingeladen sind.
 
 ### Rollen ändern und Personen entfernen
 
