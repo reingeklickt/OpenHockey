@@ -28,6 +28,7 @@ import { AnnouncementsController } from "./announcements.controller";
 import { SearchController } from "./search.controller";
 import { TrainingController } from "./training.controller";
 import { AttendanceController } from "./attendance.controller";
+import { GamesController } from "./games.controller";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
@@ -62,7 +63,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

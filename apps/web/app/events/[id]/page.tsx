@@ -12,6 +12,7 @@ import { Attendance, TrainingPlans } from "./training";
 import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../lib/Venue";
 import { useSubgroups } from "../../../lib/Subgroups";
 import { Nominations } from "./nominations";
+import { Games } from "./games";
 import s from "./event.module.css";
 
 interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null }
@@ -214,6 +215,8 @@ export default function EventPage() {
       </Section>
 
       {ev.canEdit && <Nominations key={nomKey} eventId={ev.id} cancelled={cancelled} onChange={load} />}
+      {/* M15: Spiele und Aufstellung (Modul „Spiele und Statistik“). */}
+      <Games eventId={ev.id} teamId={ev.teamId} eventType={ev.type} cancelled={cancelled} tz={tz} />
       <TrainingPlans eventId={ev.id} teamId={ev.teamId} cancelled={cancelled} />
       {/* Nur mit Sicht auf die Anwesenheit oder dem Recht, sie zu bestätigen: sonst fragt die Seite gar nicht erst (403 im Browser). */}
       {me?.teams.some((t) => t.id === ev.teamId && (t.canViewAttendance || t.canRecordAttendance)) && <Attendance eventId={ev.id} />}

@@ -14,6 +14,7 @@ import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
+import { lineupsOfPlayer } from "./games.controller";
 import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
 import { AUTH, DB } from "./tokens";
@@ -138,6 +139,9 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   // M14: Teilgruppen und Nominierungen mit Namen.
   await tx.delete(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.playerId, playerId));
   await tx.delete(s.eventNominations).where(eq(s.eventNominations.playerId, playerId));
+  // M15 (D3): Aufstellungen vergangener Spiele bleiben am anonymisierten Spieler (Teamzahlen stimmen weiter), künftige entfallen.
+  await tx.delete(s.gameLineups).where(and(eq(s.gameLineups.playerId, playerId),
+    inArray(s.gameLineups.gameId, tx.select({ id: s.games.id }).from(s.games).where(inArray(s.games.eventId, futureEvents)))));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -211,6 +215,8 @@ export class PrivacyController {
       const nominations = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, nominatedAt: s.eventNominations.createdAt })
         .from(s.eventNominations).innerJoin(s.events, eq(s.events.id, s.eventNominations.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
         .where(eq(s.eventNominations.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
+      // M15: Spiele, in deren Aufstellung der Spieler stand (ohne andere Namen).
+      const lineups = (await lineupsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -221,7 +227,7 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations,
+        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

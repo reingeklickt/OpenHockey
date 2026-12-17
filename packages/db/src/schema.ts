@@ -141,7 +141,11 @@ export const seasons = pgTable("seasons", {
   endDate: date("end_date").notNull(),
 },
   // Name je Verein eindeutig (ohne Groß-/Kleinschreibung und Leerzeichen am Rand), sonst verwechselt man Saisons im Saisonwechsel und in Filtern.
-  (t) => [uniqueIndex("seasons_club_name_uq").on(t.clubId, sql`lower(trim(${t.name}))`)],
+  (t) => [
+    uniqueIndex("seasons_club_name_uq").on(t.clubId, sql`lower(trim(${t.name}))`),
+    /** M15: Ziel für zusammengesetzte Fremdschlüssel (Wettbewerb nur in einer Saison desselben Vereins). */
+    uniqueIndex("seasons_id_club_uq").on(t.id, t.clubId),
+  ],
 );
 
 /**
@@ -203,7 +207,11 @@ export const players = pgTable(
     heightCm: integer("height_cm"),
     weightKg: integer("weight_kg"),
   },
-  (t) => [uniqueIndex("players_club_user_uq").on(t.clubId, t.userId).where(sql`${t.userId} is not null`)],
+  (t) => [
+    uniqueIndex("players_club_user_uq").on(t.clubId, t.userId).where(sql`${t.userId} is not null`),
+    /** M15: Ziel für zusammengesetzte Fremdschlüssel (Aufstellung, Ereignisse, Messungen nur mit Spielern desselben Vereins). */
+    uniqueIndex("players_id_club_uq").on(t.id, t.clubId),
+  ],
 );
 
 /** M10: Rückennummer je Team (Mitgliedschaften wechseln, die Nummer im Team bleibt). Eindeutig im Team. */
@@ -430,6 +438,8 @@ export const events = pgTable(
     index("events_start_status_idx").on(t.startsAt).where(sql`${t.status} = 'planned'`),
     index("events_venue_start_idx").on(t.venueId, t.startsAt).where(sql`${t.venueId} IS NOT NULL`),
     foreignKey({ columns: [t.subgroupId, t.teamId], foreignColumns: [teamSubgroups.id, teamSubgroups.teamId], name: "events_subgroup_team_fk" }).onDelete("set null"),
+    /** M15: Ziel für games(event_id, team_id): ein Spiel gehört zum Team seines Termins. */
+    uniqueIndex("events_id_team_uq").on(t.id, t.teamId),
   ],
 );
 
@@ -964,4 +974,97 @@ export const attendance = pgTable(
     recordedAt: ts("recorded_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.eventId, t.playerId] }), index("attendance_player_idx").on(t.playerId)],
+);
+
+/**
+ * M15 Teil A: Wettbewerb eines Teams (Liga, Pokal, Turnier, Freundschaftsspiele). `season_id` = Saison des Teams (vom Server gesetzt).
+ * Nie löschen, nur archivieren: Spiele behalten ihren Wettbewerb. Art per CHECK in Migration 0027.
+ */
+export const competitions = pgTable(
+  "competitions",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    seasonId: uuid("season_id").notNull(),
+    name: text("name").notNull(),
+    kind: text("kind").notNull(),
+    archivedAt: ts("archived_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("competitions_team_idx").on(t.teamId),
+    uniqueIndex("competitions_id_club_uq").on(t.id, t.clubId),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "competitions_team_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.seasonId, t.clubId], foreignColumns: [seasons.id, seasons.clubId], name: "competitions_season_club_fk" }),
+  ],
+);
+
+/**
+ * M15 Teil A: Spiel an einem Termin (Spiel: höchstens eines, Turnier: mehrere). Gegner nur als Name des Vereins/Teams, nie Personen.
+ * Endstand von Hand (`score_source = 'manual'`) oder ab Teil B aus den Ereignissen. Grenzen per CHECK in Migration 0027.
+ */
+export const games = pgTable(
+  "games",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id").notNull(),
+    teamId: uuid("team_id").notNull(),
+    competitionId: uuid("competition_id"),
+    opponent: text("opponent").notNull(),
+    /** true = Heimspiel, false = Auswärts, null = neutral (Turnier). */
+    home: boolean("home"),
+    /** Nur bei mehreren Spielen an einem Termin: Anwurf dieses Spiels. */
+    startsAt: ts("starts_at"),
+    periods: integer("periods").notNull().default(3),
+    periodMinutes: integer("period_minutes").notNull().default(20),
+    /** Länge einer Verlängerung in Minuten; null = keine Verlängerung vorgesehen. */
+    overtimeMinutes: integer("overtime_minutes"),
+    status: text("status").notNull().default("scheduled"),
+    goalsFor: integer("goals_for"),
+    goalsAgainst: integer("goals_against"),
+    scoreSource: text("score_source").notNull().default("events"),
+    /** Entschieden in der Verlängerung (`ot`) oder im Penaltyschießen (`so`). */
+    overtime: text("overtime"),
+    /** Teil D (Adapter): Herkunft und Kennung beim Anbieter, eindeutig je Verein. */
+    externalId: text("external_id"),
+    source: text("source").notNull().default("manual"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("games_event_idx").on(t.eventId),
+    index("games_team_status_idx").on(t.teamId, t.status),
+    index("games_competition_idx").on(t.competitionId),
+    uniqueIndex("games_id_club_uq").on(t.id, t.clubId),
+    uniqueIndex("games_external_uq").on(t.clubId, t.source, t.externalId).where(sql`${t.externalId} is not null`),
+    foreignKey({ columns: [t.eventId, t.teamId], foreignColumns: [events.id, events.teamId], name: "games_event_team_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "games_team_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.competitionId, t.clubId], foreignColumns: [competitions.id, competitions.clubId], name: "games_competition_club_fk" }),
+  ],
+);
+
+/**
+ * M15 Teil A: Aufstellung je Spiel. Reihe 1–4 mit Position (LW, C, RW, LD, RD), Torhüter (G, Reihenfolge 1 = Starter),
+ * X = ohne feste Reihe. `dressed`: im Spielbericht (zählt als Spiel); false = nur im Kader. Grenzen per CHECK in Migration 0027.
+ */
+export const gameLineups = pgTable(
+  "game_lineups",
+  {
+    gameId: uuid("game_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    line: integer("line"),
+    slot: text("slot").notNull(),
+    dressed: boolean("dressed").notNull().default(true),
+    goalieOrder: integer("goalie_order"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.playerId] }),
+    index("game_lineups_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.gameId, t.clubId], foreignColumns: [games.id, games.clubId], name: "game_lineups_game_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "game_lineups_player_club_fk" }),
+  ],
 );
