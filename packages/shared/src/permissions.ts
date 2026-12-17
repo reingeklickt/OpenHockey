@@ -74,7 +74,9 @@ export type Action =
   /** M13: Anwesenheit eines Termins bestätigen und ändern (Trainerstab inkl. Betreuer). Team-Ressource. */
   | "attendance:record"
   /** M13 (nach /security-review): Anwesenheit und Berichte lesen. Eigene Aktion, nicht `rsvp:view_names` (an Gruppen für Zusagen vergebbar). */
-  | "attendance:view";
+  | "attendance:view"
+  /** M15: Wettbewerbe, Spiele am Termin, Ergebnis und Aufstellung pflegen (Trainer, Co-Trainer, Teammanager, Admin). Team-Ressource. */
+  | "game:manage";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -109,6 +111,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "announcement:send",
   "training:plan",
   "attendance:record",
+  "game:manage",
 ]);
 
 /**
@@ -129,6 +132,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "season:manage", "team:manage", "venue:manage",
   "announcement:send",
   "training:plan", "attendance:record", "attendance:view",
+  "game:manage",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -215,6 +219,7 @@ const TEAM_STAFF: Action[] = [
   "transfer:view", "profile:sport", "contacts:view",
   "announcement:send",
   "training:plan", "attendance:record", "attendance:view",
+  "game:manage",
 ];
 
 /**
@@ -391,6 +396,7 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "training:plan": "with-team",
   "attendance:record": "with-team",
   "attendance:view": "with-team",
+  "game:manage": "with-team",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {

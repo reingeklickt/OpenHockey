@@ -67,6 +67,12 @@ export const MODULES = {
     default: true,
     tables: ["exercises", "exercise_images", "training_plans", "training_plan_items", "training_plan_players", "attendance"],
   },
+  games: {
+    name: "Spiele und Statistik",
+    description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Aufstellung mit Reihen. Live-Erfassung und Statistik folgen.",
+    default: true,
+    tables: ["competitions", "games", "game_lineups"],
+  },
   tests: { name: "Leistungstests", description: "Testkatalog, Testtage und Ergebnisse.", planned: true },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },

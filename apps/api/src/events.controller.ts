@@ -191,17 +191,34 @@ export class EventsController {
     const tz = await this.timezone(a.clubId);
     const audit: Record<string, unknown> = { eventId: id, changes, ...(venueChanged ? { venueId: next.venueId } : {}) };
     return writeWithAudit(this.db, a, "event:update", audit, async (tx) => {
+      // M15: Art ändern darf die Spiele nicht widersprüchlich machen (Training ohne Spiel, Spiel-Termin höchstens eines).
+      // Sperre wie beim Anlegen eines Spiels, damit beides nicht gleichzeitig durchrutscht.
+      if (next.type !== event.type && next.type !== "tournament") {
+        await tx.select({ id: s.events.id }).from(s.events).where(eq(s.events.id, id)).for("update");
+        const games = await tx.select({ id: s.games.id }).from(s.games).where(eq(s.games.eventId, id));
+        if (next.type === "training" && games.length) throw new ConflictException("Dieser Termin hat Spieldaten. Bitte erst die Spiele löschen.");
+        if (games.length > 1) throw new ConflictException("Dieser Termin hat mehrere Spiele. Ein Spiel-Termin hat höchstens eines.");
+        // Eigene Anwurfzeiten gibt es nur bei Turnieren.
+        if (games.length) await tx.update(s.games).set({ startsAt: null }).where(eq(s.games.eventId, id));
+      }
       if (next.venueId && (venueChanged || startChanged)) {
         const w = await this.checkVenue(tx, a.clubId, team.id, next.venueId, [next], input.allowConflict, tz, id);
         if (w.conflicts > 0) audit.venueConflicts = w.conflicts;
         if (w.outsideSlots > 0) audit.outsideIceSlots = w.outsideSlots;
       }
       const [updated] = await tx.update(s.events).set({ ...next, updatedAt: new Date() }).where(eq(s.events.id, id)).returning();
+      // M15 (/qa): Anwurfzeiten eines Turniers wandern mit dem Termin; was danach außerhalb liegt, ist wieder „noch offen“.
+      if (startChanged && next.type === "tournament") {
+        const shift = next.startsAt.getTime() - event.startsAt.getTime();
+        if (shift !== 0) await tx.execute(sql`update games set starts_at = starts_at + ${`${shift / 1000} seconds`}::interval where event_id = ${id} and starts_at is not null`);
+        await tx.execute(sql`update games set starts_at = null where event_id = ${id} and (starts_at < ${next.startsAt.toISOString()}::timestamptz or starts_at >= ${next.endsAt.toISOString()}::timestamptz)`);
+      }
       // M14: neue Teilgruppe: Zusagen und Mitfahrten von Spielern, die nicht mehr eingeladen sind, fallen weg (wie beim Zurücknehmen einer Nominierung).
       if (next.subgroupId !== event.subgroupId && next.subgroupId) {
         const notInvited = (player: ReturnType<typeof sql>) => sql`not ${invitedSql({ id: sql`${id}::uuid`, teamId: sql`${team.id}::uuid`, subgroupId: sql`${next.subgroupId}::uuid`, startsAt: sql`${updated!.startsAt.toISOString()}::timestamptz` }, player)}`;
         await tx.execute(sql`delete from rsvps r where r.event_id = ${id} and ${notInvited(sql`r.player_id`)}`);
         await tx.execute(sql`delete from carpool_riders cr where cr.carpool_id in (select id from carpools where event_id = ${id}) and ${notInvited(sql`cr.player_id`)}`);
+        await tx.execute(sql`delete from game_lineups gl where gl.game_id in (select id from games where event_id = ${id}) and ${notInvited(sql`gl.player_id`)}`);
       }
       if (changes.length > 0) {
         // Empfänger richten sich nach dem neuen Beginn.
@@ -336,6 +353,9 @@ export class EventsController {
         await tx.delete(s.rsvps).where(and(eq(s.rsvps.eventId, id), inArray(s.rsvps.playerId, gone)));
         const pools = (await tx.select({ id: s.carpools.id }).from(s.carpools).where(eq(s.carpools.eventId, id))).map((c) => c.id);
         if (pools.length) await tx.delete(s.carpoolRiders).where(and(inArray(s.carpoolRiders.carpoolId, pools), inArray(s.carpoolRiders.playerId, gone)));
+        // M15: auch der Platz in der Aufstellung.
+        await tx.delete(s.gameLineups).where(and(inArray(s.gameLineups.playerId, gone),
+          inArray(s.gameLineups.gameId, tx.select({ id: s.games.id }).from(s.games).where(eq(s.games.eventId, id)))));
       }
       if (event.status === "planned" && event.startsAt > now) {
         for (const p of added) {

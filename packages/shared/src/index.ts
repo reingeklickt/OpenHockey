@@ -7,3 +7,4 @@ export * from "./modules";
 export * from "./groups";
 export * from "./training";
 export * from "./squad";
+export * from "./games";

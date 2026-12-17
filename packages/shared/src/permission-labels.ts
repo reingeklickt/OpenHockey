@@ -43,6 +43,7 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "training:plan": "Trainingspläne und Übungen pflegen",
   "attendance:record": "Anwesenheit bestätigen",
   "attendance:view": "Anwesenheit und Trainingsberichte sehen",
+  "game:manage": "Spiele, Wettbewerbe und Aufstellung pflegen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

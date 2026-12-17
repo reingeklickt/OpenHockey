@@ -85,6 +85,9 @@ export async function releaseUninvited(tx: Tx, teamId: string, playerIds: readon
     and r.player_id in (${list}) and not ${invitedSql(ev, sql`r.player_id`)}`);
   const c = await tx.execute(sql`delete from carpool_riders cr using carpools cp, events e where cr.carpool_id = cp.id and cp.event_id = e.id and ${upcoming}
     and cr.player_id in (${list}) and not ${invitedSql(ev, sql`cr.player_id`)}`);
+  // M15: Plätze in der Aufstellung kommender Spiele fallen mit weg (sonst stünde ein nicht Eingeladener in der Aufstellung).
+  await tx.execute(sql`delete from game_lineups gl using games g, events e where gl.game_id = g.id and g.event_id = e.id and ${upcoming}
+    and gl.player_id in (${list}) and not ${invitedSql(ev, sql`gl.player_id`)}`);
   return { rsvps: r.rowCount ?? 0, rides: c.rowCount ?? 0 };
 }
 
@@ -228,6 +231,9 @@ export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: 
     rsvps = (await tx.delete(s.rsvps).where(and(inArray(s.rsvps.playerId, ids), inArray(s.rsvps.eventId, evs))).returning()).length;
     // M14: Nominierungen für Termine nach dem Wechsel enden mit.
     await tx.delete(s.eventNominations).where(and(inArray(s.eventNominations.playerId, ids), inArray(s.eventNominations.eventId, evs)));
+    // M15: Plätze in Aufstellungen kommender Spiele des Teams ebenso.
+    await tx.delete(s.gameLineups).where(and(inArray(s.gameLineups.playerId, ids),
+      inArray(s.gameLineups.gameId, tx.select({ id: s.games.id }).from(s.games).where(inArray(s.games.eventId, evs)))));
     const tasks = (await tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, evs))).map((t) => t.id);
     if (tasks.length) {
       helpers = (await tx.delete(s.helperSignups)
