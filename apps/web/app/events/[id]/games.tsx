@@ -248,7 +248,9 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
     try {
       const d = await api<LineupData>(`/games/${gameId}/lineup`);
       setData(d);
-      setSpots(Object.fromEntries(d.entries.map((e) => [e.playerId, spotOf(e)])));
+      // Nur Eingeladene: wer nicht mehr eingeladen ist, fiele beim Speichern sonst mit einer Fehlermeldung auf.
+      const invited = new Set(d.candidates.map((c) => c.playerId));
+      setSpots(Object.fromEntries(d.entries.filter((e) => invited.has(e.playerId)).map((e) => [e.playerId, spotOf(e)])));
       setEditing(true);
     } catch (e: any) { setError(e.message); }
   }

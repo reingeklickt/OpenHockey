@@ -192,6 +192,34 @@ describe("M15 Teil A: Aufstellung", () => {
     expect((await parent9.get(`/games/${g.id}/lineup`).expect(200)).body.entries).toEqual([]);
     const other = await login("admin@fremd.test");
     await other.get(`/games/${g.id}/lineup`).expect(404);
+
+    // /review: Wer nicht mehr eingeladen ist, verliert auch den Platz in der Aufstellung (Nominierung zurück, Teilgruppe am Termin).
+    await send(coach, "put", `/events/${ev}/nominations`, { playerIds: [] }).expect(200);
+    let left = (await coach.get(`/games/${g.id}/lineup`).expect(200)).body.entries.map((e: any) => e.playerId);
+    expect(left).not.toContain(paul);
+    expect(left).toContain(carla);
+    await send(coach, "patch", `/events/${ev}`, { subgroupId: sg!.id }).expect(200);
+    left = (await coach.get(`/games/${g.id}/lineup`).expect(200)).body.entries.map((e: any) => e.playerId);
+    expect(left).toEqual([carla]);
+  });
+
+  it("/review: Art des Termins und „Beendet“ bleiben stimmig", async () => {
+    const coach = await login("trainer@dummy.test");
+    const t = await event(ids.u11, new Date(Date.now() + 12 * DAY), "tournament");
+    const g1 = (await send(coach, "post", `/events/${t}/games`, { opponent: "Turnier A", startsAt: new Date(Date.now() + 12 * DAY).toISOString() }).expect(201)).body;
+    const g2 = (await send(coach, "post", `/events/${t}/games`, { opponent: "Turnier B" }).expect(201)).body;
+    await send(coach, "patch", `/events/${t}`, { type: "game" }).expect(409);
+    await send(coach, "patch", `/events/${t}`, { type: "training" }).expect(409);
+    await send(coach, "delete", `/games/${g2.id}`).expect(204);
+    await send(coach, "patch", `/events/${t}`, { type: "game" }).expect(200);
+    // Eigene Anwurfzeit gibt es nur beim Turnier.
+    expect((await coach.get(`/events/${t}/games`).expect(200)).body.games[0]).toMatchObject({ id: g1.id, startsAt: null });
+    await send(coach, "patch", `/events/${t}`, { type: "training" }).expect(409);
+    // Endstand im selben Aufruf löschen oder einem beendeten Spiel wegnehmen geht nicht.
+    await send(coach, "patch", `/games/${g1.id}`, { status: "final", score: null }).expect(400);
+    await send(coach, "patch", `/games/${g1.id}`, { status: "final", score: { goalsFor: 1, goalsAgainst: 0 } }).expect(200);
+    await send(coach, "patch", `/games/${g1.id}`, { score: null }).expect(400);
+    await send(coach, "patch", `/games/${g1.id}`, { status: "scheduled", score: null }).expect(200);
   });
 
   it("Datenbank hält Mandanten getrennt: Spieler eines fremden Vereins nicht in der Aufstellung", async () => {

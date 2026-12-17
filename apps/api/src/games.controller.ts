@@ -167,7 +167,10 @@ export class GamesController {
     if (!this.mayManage(a, game.teamId)) throw new ForbiddenException();
     const input = parse(gamePatchSchema, body);
     if (input.startsAt && event.type !== "tournament") throw invalidInput("Eigene Anwurfzeit nur bei Turnieren");
-    if (input.status === "final" && !input.score && game.goalsFor === null) throw invalidInput("Für „Beendet“ bitte den Endstand eintragen");
+    // „Beendet“ braucht danach einen Endstand, auch wenn derselbe Aufruf ihn löscht oder ein beendetes Spiel ihn verliert.
+    // (Teil B: dann zählt auch ein aus Ereignissen gerechneter Stand.)
+    const hasScore = input.score === undefined ? game.goalsFor !== null : input.score !== null;
+    if ((input.status ?? game.status) === "final" && !hasScore) throw invalidInput("Für „Beendet“ bitte den Endstand eintragen");
     return writeWithAudit(this.db, a, "game:manage", { op: "game_update", gameId: id, fields: Object.keys(input) }, async (tx) => {
       const comp = input.competitionId === undefined
         ? await this.competitionOf(tx, a, game.teamId, game.competitionId, false)
