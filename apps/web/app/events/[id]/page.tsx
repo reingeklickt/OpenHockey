@@ -215,8 +215,8 @@ export default function EventPage() {
 
       {ev.canEdit && <Nominations key={nomKey} eventId={ev.id} cancelled={cancelled} onChange={load} />}
       <TrainingPlans eventId={ev.id} teamId={ev.teamId} cancelled={cancelled} />
-      {/* Nur mit Sicht auf die Anwesenheit (Trainerstab, Verein): sonst fragt die Seite gar nicht erst (403 im Browser). */}
-      {me?.teams.some((t) => t.id === ev.teamId && t.canViewAttendance) && <Attendance eventId={ev.id} />}
+      {/* Nur mit Sicht auf die Anwesenheit oder dem Recht, sie zu bestätigen: sonst fragt die Seite gar nicht erst (403 im Browser). */}
+      {me?.teams.some((t) => t.id === ev.teamId && (t.canViewAttendance || t.canRecordAttendance)) && <Attendance eventId={ev.id} />}
       <Helpers eventId={ev.id} kids={kids} cancelled={cancelled} />
       <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={cancelled} />
       </>}

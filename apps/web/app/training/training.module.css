@@ -63,9 +63,9 @@
 /* Bericht */
 .table { width: 100%; border-collapse: collapse; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; font-variant-numeric: tabular-nums; }
 .table th, .table td { padding: var(--space-sm) var(--space-md); text-align: right; border-bottom: 1px solid var(--c-separator); }
-.table th:first-child, .table td:first-child { text-align: left; overflow-wrap: anywhere; }
+.table th:first-child, .table td:first-child { text-align: left; white-space: nowrap; }
 .table thead th { font-size: 13px; color: var(--c-muted); font-weight: 700; }
-.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:last-child td, .table tbody tr:last-child th { border-bottom: 0; }
 .tableWrap { overflow-x: auto; margin: 0 0 var(--space-lg); }
 .cancelled { text-decoration: line-through; text-decoration-color: var(--c-error); }
 
