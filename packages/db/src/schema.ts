@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, customType, date, foreignKey, integer, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  boolean, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -1030,6 +1030,8 @@ export const games = pgTable(
     /** Teil D (Adapter): Herkunft und Kennung beim Anbieter, eindeutig je Verein. */
     externalId: text("external_id"),
     source: text("source").notNull().default("manual"),
+    /** M15 Teil B: wann das Spiel auf „Beendet“ gesetzt wurde (Nachsenden von der Live-Seite noch 24 Stunden danach). */
+    finishedAt: ts("finished_at"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
@@ -1066,5 +1068,116 @@ export const gameLineups = pgTable(
     index("game_lineups_player_idx").on(t.playerId),
     foreignKey({ columns: [t.gameId, t.clubId], foreignColumns: [games.id, games.clubId], name: "game_lineups_game_club_fk" }).onDelete("cascade"),
     foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "game_lineups_player_club_fk" }),
+  ],
+);
+
+/**
+ * M15 Teil B: Wertekatalog je Verein (keine Personendaten). Standardwerte kommen aus der Vorlage Eishockey
+ * (`template_key`, Definition fest); eigene Werte legt der Verein an. Nie löschen, nur archivieren.
+ */
+export const metricDefinitions = pgTable(
+  "metric_definitions",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    short: text("short").notNull(),
+    unit: text("unit"),
+    valueType: text("value_type").notNull(),
+    better: text("better").notNull().default("higher"),
+    category: text("category").notNull().default("game"),
+    origin: text("origin").notNull(),
+    positions: text("positions").array().notNull().default(sql`'{}'::text[]`),
+    scope: text("scope").notNull().default("player"),
+    definition: jsonb("definition").notNull(),
+    templateKey: text("template_key"),
+    sort: integer("sort").notNull().default(0),
+    archivedAt: ts("archived_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("metric_definitions_club_key_uq").on(t.clubId, t.key),
+    uniqueIndex("metric_definitions_id_club_uq").on(t.id, t.clubId),
+  ],
+);
+
+/** M15 Teil B: Messwerte je Spieler (eine Tabelle für alle Bereiche, M16–M19 hängen sich an). */
+export const measurements = pgTable(
+  "measurements",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    metricId: uuid("metric_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    measuredAt: ts("measured_at").notNull(),
+    value: numeric("value").notNull(),
+    gameId: uuid("game_id"),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
+    source: text("source").notNull().default("manual"),
+    recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    recordedAt: ts("recorded_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("measurements_player_metric_idx").on(t.playerId, t.metricId, t.measuredAt),
+    uniqueIndex("measurements_game_uq").on(t.metricId, t.playerId, t.gameId).where(sql`${t.gameId} is not null`),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "measurements_metric_club_fk" }),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "measurements_player_club_fk" }),
+    foreignKey({ columns: [t.gameId, t.clubId], foreignColumns: [games.id, games.clubId], name: "measurements_game_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * M15 Teil B: Spielereignisse als Rohdaten. Die ID kommt vom Gerät (Nachsenden ohne Doppelte); Löschen = Markieren.
+ * `strength` immer aus Sicht des eigenen Teams. `revision` zählt Änderungen (Korrektur im Spielbericht gegen altes Handy).
+ */
+export const gameEvents = pgTable(
+  "game_events",
+  {
+    id: uuid("id").primaryKey(),
+    clubId: uuid("club_id").notNull(),
+    gameId: uuid("game_id").notNull(),
+    type: text("type").notNull(),
+    tallyKey: text("tally_key"),
+    side: text("side").notNull(),
+    period: integer("period").notNull(),
+    clockSec: integer("clock_sec"),
+    seq: integer("seq").notNull(),
+    strength: text("strength"),
+    emptyNet: boolean("empty_net").notNull().default(false),
+    shotKind: text("shot_kind").notNull().default("regular"),
+    shotResult: text("shot_result"),
+    penaltyMinutes: integer("penalty_minutes"),
+    penaltyKind: text("penalty_kind"),
+    coincidental: boolean("coincidental").notNull().default(false),
+    opponentNumber: integer("opponent_number"),
+    source: text("source").notNull().default("live"),
+    externalId: text("external_id"),
+    revision: integer("revision").notNull().default(1),
+    recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    recordedAt: ts("recorded_at").notNull().defaultNow(),
+    deletedAt: ts("deleted_at"),
+  },
+  (t) => [
+    index("game_events_game_idx").on(t.gameId, t.recordedAt),
+    uniqueIndex("game_events_id_club_uq").on(t.id, t.clubId),
+    foreignKey({ columns: [t.gameId, t.clubId], foreignColumns: [games.id, games.clubId], name: "game_events_game_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** M15 Teil B: Beteiligte eines Spielereignisses (nur eigene Spieler; Gegner nur als Nummer am Ereignis). */
+export const gameEventPlayers = pgTable(
+  "game_event_players",
+  {
+    eventId: uuid("event_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    role: text("role").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.playerId, t.role] }),
+    index("game_event_players_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.eventId, t.clubId], foreignColumns: [gameEvents.id, gameEvents.clubId], name: "game_event_players_event_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "game_event_players_player_club_fk" }),
   ],
 );

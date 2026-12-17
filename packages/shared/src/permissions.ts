@@ -76,7 +76,11 @@ export type Action =
   /** M13 (nach /security-review): Anwesenheit und Berichte lesen. Eigene Aktion, nicht `rsvp:view_names` (an Gruppen für Zusagen vergebbar). */
   | "attendance:view"
   /** M15: Wettbewerbe, Spiele am Termin, Ergebnis und Aufstellung pflegen (Trainer, Co-Trainer, Teammanager, Admin). Team-Ressource. */
-  | "game:manage";
+  | "game:manage"
+  /** M15 Teil B: Spielereignisse erfassen (Live) und im Spielbericht korrigieren, Spiel starten und beenden. Auch Betreuer. Team-Ressource. */
+  | "game:record"
+  /** M15 Teil B: Statistik und Spielbericht mit allen Namen sehen (Trainerstab, Kaderverantwortlich, Admin). Team-Ressource. */
+  | "stats:view";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -112,6 +116,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "training:plan",
   "attendance:record",
   "game:manage",
+  "game:record",
 ]);
 
 /**
@@ -132,7 +137,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "season:manage", "team:manage", "venue:manage",
   "announcement:send",
   "training:plan", "attendance:record", "attendance:view",
-  "game:manage",
+  "game:manage", "game:record", "stats:view",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -219,7 +224,7 @@ const TEAM_STAFF: Action[] = [
   "transfer:view", "profile:sport", "contacts:view",
   "announcement:send",
   "training:plan", "attendance:record", "attendance:view",
-  "game:manage",
+  "game:manage", "game:record", "stats:view",
 ];
 
 /**
@@ -247,7 +252,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
       "team:view", "event:view", "rsvp:view_names", "helper:view", "carpool:view_riders",
       "player:view", "availability:view", "transfer:view", "profile:sport", "contacts:view",
-      "attendance:view",
+      "attendance:view", "stats:view",
     ]),
   },
   head_coach: {
@@ -277,6 +282,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
       "helper:view", "helper:signup", "carpool:offer", "carpool:join", "carpool:view_riders",
       "player:view", "availability:view", "contacts:view",
       "attendance:record", "attendance:view",
+      "game:record", "stats:view",
     ]),
   },
 };
@@ -397,6 +403,8 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "attendance:record": "with-team",
   "attendance:view": "with-team",
   "game:manage": "with-team",
+  "game:record": "with-team",
+  "stats:view": "with-team",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {

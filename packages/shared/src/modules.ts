@@ -69,9 +69,9 @@ export const MODULES = {
   },
   games: {
     name: "Spiele und Statistik",
-    description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Aufstellung mit Reihen. Live-Erfassung und Statistik folgen.",
+    description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Aufstellung mit Reihen, Live-Erfassung an der Bande und Spielbericht. Statistik folgt.",
     default: true,
-    tables: ["competitions", "games", "game_lineups"],
+    tables: ["competitions", "games", "game_lineups", "game_events", "game_event_players", "metric_definitions", "measurements"],
   },
   tests: { name: "Leistungstests", description: "Testkatalog, Testtage und Ergebnisse.", planned: true },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },

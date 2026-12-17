@@ -67,6 +67,9 @@ export const gamePatchSchema = z.object({
   score: z.object({ goalsFor: goals, goalsAgainst: goals, overtime: z.enum(["ot", "so"]).nullable().default(null) }).strict().nullable().optional(),
 }).strict().refine((p) => !(p.score && p.score.overtime && p.score.goalsFor === p.score.goalsAgainst), {
   message: "Nach Verlängerung oder Penaltyschießen gibt es einen Sieger", path: ["score"],
+}).refine((p) => !(p.score && p.score.overtime && Math.abs(p.score.goalsFor - p.score.goalsAgainst) !== 1), {
+  // QA Teil A: Verlängerung endet mit dem ersten Tor, das Penaltyschießen zählt als ein Tor: Abstand immer genau eins.
+  message: "Nach Verlängerung oder Penaltyschießen steht es genau ein Tor auseinander", path: ["score"],
 });
 
 export const lineupEntrySchema = z.object({

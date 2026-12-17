@@ -8,3 +8,6 @@ export * from "./groups";
 export * from "./training";
 export * from "./squad";
 export * from "./games";
+export * from "./metrics";
+export * from "./metric-templates";
+export * from "./game-events";

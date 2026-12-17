@@ -2,9 +2,9 @@ import {
   Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
-  can, competitionPatchSchema, competitionSchema, gamePatchSchema, gameSchema, lineupSchema, schedulePlayerIds, suggestLineup,
+  can, competitionPatchSchema, scoreFromEvents, competitionSchema, gamePatchSchema, gameSchema, lineupSchema, schedulePlayerIds, suggestLineup,
   type ActorContext, type LineupCandidate,
 } from "@openhockey/shared";
 import { invitedPlayersAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -175,23 +175,33 @@ export class GamesController {
     if (!this.mayManage(a, game.teamId)) throw new ForbiddenException();
     const input = parse(gamePatchSchema, body);
     checkStart(input.startsAt, event);
+    // Teil B: Endstand aus Ereignissen, sobald welche erfasst sind (Zurücksetzen von Hand auf „aus Ereignissen“).
+    const evRows = await this.db.select({ type: s.gameEvents.type, side: s.gameEvents.side, period: s.gameEvents.period, shotKind: s.gameEvents.shotKind })
+      .from(s.gameEvents).where(and(eq(s.gameEvents.gameId, id), isNull(s.gameEvents.deletedAt)));
     // „Beendet“ braucht danach einen Endstand, auch wenn derselbe Aufruf ihn löscht oder ein beendetes Spiel ihn verliert.
-    // (Teil B: dann zählt auch ein aus Ereignissen gerechneter Stand.)
-    const hasScore = input.score === undefined ? game.goalsFor !== null : input.score !== null;
+    const hasScore = input.score === undefined ? game.goalsFor !== null : input.score !== null || evRows.length > 0;
     if ((input.status ?? game.status) === "final" && !hasScore) throw invalidInput("Für „Beendet“ bitte den Endstand eintragen");
+    // QA Teil A: ein Spiel in der Zukunft kann nicht beendet sein.
+    const start = input.startsAt ? new Date(input.startsAt) : input.startsAt === null ? event.startsAt : (game.startsAt ?? event.startsAt);
+    if (input.status === "final" && start.getTime() > Date.now()) throw invalidInput("Ein Spiel in der Zukunft kann nicht beendet sein.");
     return writeWithAudit(this.db, a, "game:manage", { op: "game_update", gameId: id, fields: Object.keys(input) }, async (tx) => {
       const comp = input.competitionId === undefined
         ? await this.competitionOf(tx, a, game.teamId, game.competitionId, false)
         // Ein archivierter Wettbewerb bleibt am Spiel stehen, neu zuordnen geht nur an aktive.
         : await this.competitionOf(tx, a, game.teamId, input.competitionId, input.competitionId !== game.competitionId);
-      const score = input.score === undefined ? {} : input.score === null
-        ? { goalsFor: null, goalsAgainst: null, overtime: null, scoreSource: "events" }
+      const fromEvents = evRows.length ? scoreFromEvents(evRows, input.periods ?? game.periods) : null;
+      const score = input.score === undefined
+        ? (game.scoreSource === "events" && fromEvents && input.periods !== undefined ? { ...fromEvents } : {})
+        : input.score === null
+        ? { goalsFor: fromEvents?.goalsFor ?? null, goalsAgainst: fromEvents?.goalsAgainst ?? null, overtime: fromEvents?.overtime ?? null, scoreSource: "events" }
         : { goalsFor: input.score.goalsFor, goalsAgainst: input.score.goalsAgainst, overtime: input.score.overtime, scoreSource: "manual" };
       const [g] = await tx.update(s.games).set({
         opponent: input.opponent, home: input.home, competitionId: input.competitionId,
         startsAt: input.startsAt === undefined ? undefined : input.startsAt ? new Date(input.startsAt) : null,
         periods: input.periods, periodMinutes: input.periodMinutes, overtimeMinutes: input.overtimeMinutes,
         status: input.status, ...score, updatedAt: new Date(),
+        // Teil B: Zeitpunkt „Beendet“ (Live-Seite darf danach noch 24 Stunden nachsenden).
+        finishedAt: input.status === undefined ? undefined : input.status === "final" ? (game.finishedAt ?? new Date()) : null,
       }).where(eq(s.games.id, id)).returning();
       return this.view(g!, comp);
     });
