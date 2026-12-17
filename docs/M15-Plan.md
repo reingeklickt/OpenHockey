@@ -63,6 +63,7 @@ games                                           -- Migration 0027
   opponent text (1..80), home boolean null      -- null = neutral (Turnier)
   starts_at null                                -- nur bei mehreren Spielen an einem Termin
   periods int default 3 (1..5), period_minutes int default 20 (5..30)
+  overtime_minutes int null (1..20)             -- Länge einer Verlängerung (z. B. 5); null = keine Verlängerung
   status text check in ('scheduled','live','final','cancelled') default 'scheduled'
   goals_for int null, goals_against int null    -- Endstand; aus Ereignissen gerechnet oder von Hand
   score_source text check in ('events','manual') default 'events'
@@ -108,7 +109,7 @@ game_events                                     -- Migration 0028 (Rohdaten)
   type text check in ('goal','shot','faceoff','penalty','block','goalie_change','tally')
   tally_key text null                           -- bei 'tally': Katalogschlüssel eines vereinseigenen Knopfs
   side text check in ('for','against')
-  period int (1..periods+1), clock_sec int null -- Spielzeit optional
+  period int (1..periods+5), clock_sec int null -- Spielzeit optional; period > periods = Verlängerung (Play-offs: mehrere)
   seq int                                       -- Reihenfolge im Spiel, vom Gerät, Server ordnet neu bei Gleichstand
   strength text null check in ('even','pp','sh')  -- immer aus Sicht des EIGENEN Teams, auch bei side = 'against'
   empty_net boolean default false               -- Tor ins leere Tor (eigenes Feld, kann mit pp/sh zusammenfallen)
@@ -116,6 +117,7 @@ game_events                                     -- Migration 0028 (Rohdaten)
   shot_result text null check in ('goal','saved','missed','blocked')
   penalty_minutes int null (2,4,5,10,20,25)
   penalty_kind text null check in ('minor','double_minor','major','misconduct','game_misconduct','match')  -- Überzahl ja/nein
+  coincidental boolean default false            -- gleichzeitige Strafe beider Teams, hebt sich auf (keine Über-/Unterzahl)
   opponent_number int null                      -- Gegner nur als Nummer
   source text check in ('live','report','import'), external_id text null
   recorded_by → users (set null), recorded_at, deleted_at null   -- Löschen = Markieren (Nachsenden überschreibt nicht)
@@ -149,7 +151,7 @@ Ein Katalogeintrag sagt, wie der Server rechnet. Fünf Arten reichen für alle W
 | `combine` | Punkte, Schussquote, Fangquote, Bullyquote, Gegentorschnitt | `{ op: "sum" | "ratio" | "diff" | "per60", terms: ["goals","assists"], scale?: 100 }` |
 | `recorded` | Eiszeit, vereinseigene Werte | Wert aus `measurements` je Spiel, Verdichtung `sum` oder `avg` |
 
-Tore im Penaltyschießen (`shot_kind = 'shootout'`) zählen nur für Sieg und Endstand, nie als Tor, Punkt oder Gegentor eines Spielers; Penaltys im Spiel (`penalty_shot`) zählen als Tor, aber nicht für Plus/Minus. Torhüterminuten rechnet der Server aus `goalie_change` und Drittellänge; ohne Spielzeit zählt ein Drittel ganz. Siegtreffer folgt aus Endstand und Reihenfolge (`seq`). Formeln dürfen nur auf andere Schlüssel desselben Vereins zeigen; Zyklen und fehlende Schlüssel lehnt das zod-Schema beim Speichern ab (Topologische Sortierung, Tiefe höchstens 3).
+Tore im Penaltyschießen (`shot_kind = 'shootout'`) zählen nur für Sieg und Endstand, nie als Tor, Punkt oder Gegentor eines Spielers; Penaltys im Spiel (`penalty_shot`) zählen als Tor, aber nicht für Plus/Minus. Torhüterminuten rechnet der Server aus `goalie_change`, Drittellänge und `overtime_minutes`; ohne Spielzeit zählt ein Drittel ganz. Eine Verlängerung endet mit dem entscheidenden Tor: mit `clock_sec` zählt die Zeit bis dahin, ohne Spielzeit die ganze Verlängerung. Das Penaltyschießen zählt nicht zur Spielzeit. Siegtreffer folgt aus Endstand und Reihenfolge (`seq`). Formeln dürfen nur auf andere Schlüssel desselben Vereins zeigen; Zyklen und fehlende Schlüssel lehnt das zod-Schema beim Speichern ab (Topologische Sortierung, Tiefe höchstens 3).
 
 ### Übliche Eishockey-Statistik (Vorgabe Nico 17.12.)
 
@@ -158,8 +160,8 @@ Die Statistik folgt den im Eishockey üblichen Werten, Kürzeln und Definitionen
 | Für | Werte (Kürzel in der Tabelle) |
 | --- | --- |
 | Feldspieler | Spiele (Sp), Tore (T), Vorlagen (V), Punkte (P), Plus/Minus (+/−), Strafminuten (SM), Überzahltore (ÜT), Überzahlpunkte (ÜP), Unterzahltore (UT), Unterzahlpunkte (UP), Siegtore (ST), Schüsse aufs Tor (S), Schussquote (S%), Bullys gewonnen/verloren (BG/BV), Bullyquote (B%), geblockte Schüsse (GS), Eiszeit (EZ, nur wenn erfasst) |
-| Torhüter | Spiele (Sp), Spiele von Beginn (SvB), Siege (S), Niederlagen (N), Niederlagen nach Verlängerung oder Penaltyschießen (NV), Minuten (Min), Schüsse gegen (SG), Paraden (Par), Gegentore (GT), Fangquote (Fq%), Gegentorschnitt (GTS), Spiele ohne Gegentor (SoG) |
-| Team | Bilanz S-N-NV, Tore und Gegentore je Drittel und gesamt, Schüsse und Schüsse gegen, Überzahlgelegenheiten, Überzahlquote (ÜZ%), Unterzahlsituationen, Unterzahlquote (UZ%), Strafminuten, Bullyquote |
+| Torhüter | Spiele (Sp), Spiele von Beginn (SvB), Siege (S), Unentschieden (U), Niederlagen (N), Niederlagen nach Verlängerung oder Penaltyschießen (NV), Minuten (Min), Schüsse gegen (SG), Paraden (Par), Gegentore (GT), Fangquote (Fq%), Gegentorschnitt (GTS), Spiele ohne Gegentor (SoG) |
+| Team | Bilanz S-U-N-NV (U nur bei Spielen ohne Verlängerung, z. B. Freundschaftsspiel, Nachwuchs), Tore und Gegentore je Drittel und gesamt, Schüsse und Schüsse gegen, Überzahlgelegenheiten, Überzahlquote (ÜZ%), Unterzahlsituationen, Unterzahlquote (UZ%), Strafminuten, Bullyquote |
 
 Definitionen (so rechnet der Server, Tests je Zeile):
 
@@ -168,12 +170,12 @@ Definitionen (so rechnet der Server, Tests je Zeile):
 - Siegtor: das Tor, mit dem das Team ein Tor mehr hat als der Gegner am Ende insgesamt (bei 5:2 das dritte Tor). Im Penaltyschießen gibt es kein Siegtor eines Spielers.
 - Schussquote = Tore ÷ Schüsse aufs Tor; ein Tor ist immer auch ein Schuss aufs Tor. Geblockte und danebengegangene Schüsse zählen nicht als Schuss aufs Tor.
 - Fangquote = Paraden ÷ Schüsse gegen; Paraden = Schüsse gegen − Gegentore. Gegentorschnitt = Gegentore × 60 ÷ Minuten. Tore ins leere Tor zählen nicht gegen den Torhüter.
-- Sieg und Niederlage bekommt der Torhüter, der beim entscheidenden Tor im Tor stand; NV bei Niederlage nach Verlängerung oder Penaltyschießen. Spiel ohne Gegentor nur, wenn ein Torhüter das ganze Spiel gespielt hat.
-- Überzahlgelegenheit = jede kleine oder große Strafe des Gegners, die eine Überzahl auslöst (gleichzeitige Strafen beider Teams heben sich auf, Erfassung über `strength` am Strafereignis). Überzahlquote = Überzahltore ÷ Überzahlgelegenheiten; Unterzahlquote = 1 − Überzahlgegentore ÷ Unterzahlsituationen.
-- Strafminuten: 2, 2+2, 5, 10 (Disziplinarstrafe), 20/25 (Spieldauer) wie erfasst; Disziplinarstrafen lösen keine Überzahl aus.
+- Sieg und Niederlage bekommt der Torhüter, der beim entscheidenden Tor im Tor stand; NV bei Niederlage nach Verlängerung oder Penaltyschießen. Endet ein Spiel unentschieden (Endstand gleich, `overtime` leer), gibt es kein Siegtor; U bekommt der Torhüter mit der meisten Einsatzzeit. Spiel ohne Gegentor nur, wenn ein Torhüter das ganze Spiel gespielt hat.
+- Überzahlgelegenheit = jede Strafe des Gegners mit `penalty_kind` `minor`, `double_minor`, `major` oder `match`, die nicht als gleichzeitig (`coincidental`) markiert ist; eine 2+2 zählt als eine Gelegenheit. Unterzahlsituation = dasselbe für eigene Strafen. `strength` am Strafereignis wird dafür nicht genutzt (es beschreibt nur bei Toren die Stärke im Moment des Tors). Überzahlquote = Überzahltore ÷ Überzahlgelegenheiten; Unterzahlquote = 1 − Überzahlgegentore ÷ Unterzahlsituationen.
+- Strafminuten: 2, 2+2, 5, 10 (Disziplinarstrafe), 20 (Spieldauer-Disziplinarstrafe), 25 (Matchstrafe) wie erfasst. Disziplinar- und Spieldauer-Disziplinarstrafen lösen keine Überzahl aus; die Matchstrafe schon (5 Minuten, verbüßt von einem Ersatzspieler).
 - Spiele (Sp) eines Spielers: in der Aufstellung des Spiels (nicht Ersatz ohne Einsatz, Feld `dressed`). Torhüter: Spiele mit Einsatzzeit, SvB = Starter.
 
-Folgen für das Datenmodell: `games.overtime` bleibt (`ot`, `so`) für NV; `game_lineups` bekommt `dressed boolean default true`; Strafereignisse tragen `penalty_kind` (`minor`, `double_minor`, `major`, `misconduct`, `game_misconduct`, `match`) statt nur Minuten, damit Überzahlgelegenheiten und Disziplinarstrafen sauber getrennt sind. Die deutschen Kürzel stehen in der Vorlage (`short`) und sind je Verein umbenennbar.
+Folgen für das Datenmodell: `games.overtime` bleibt (`ot`, `so`) für NV; `game_lineups` bekommt `dressed boolean default true`; Strafereignisse tragen `penalty_kind` (`minor`, `double_minor`, `major`, `misconduct`, `game_misconduct`, `match`) statt nur Minuten und `coincidental` für gleichzeitige Strafen, damit Überzahlgelegenheiten und Disziplinarstrafen sauber getrennt sind; `games.overtime_minutes` gibt die Länge der Verlängerung für Torhüterminuten und Gegentorschnitt. Die deutschen Kürzel stehen in der Vorlage (`short`) und sind je Verein umbenennbar.
 
 **Vorlage Eishockey:** eine Datei `packages/shared/src/metric-templates.ts` mit allen Werten aus #42 bis #44, eingespielt über eine Funktion `seedMetricTemplate(clubId)` (idempotent: `on conflict (club_id, key) do nothing`). Aufrufe: beim Anlegen eines Vereins (`club-create.ts`), beim Einschalten des Moduls und für bestehende Vereine beim ersten Laden des Katalogs (wie Spiele beim ersten Öffnen eines Termins). Die SQL-Migration legt nur Tabellen an, damit die Vorlage eine Quelle hat (die TS-Datei). Der Verein kann umbenennen, ausblenden (archivieren), Positionen ändern und eigene Werte anlegen: einen eigenen Knopf (`tally`, z. B. „Check“) oder einen eigenen erfassten Wert (`recorded`). Standardwerte der Vorlage ändert er nicht inhaltlich (übliche Definitionen, sonst stimmen alte Zahlen nicht mehr); er kann sie umbenennen, ausblenden und je Team abwählen und für Eigenes neue Einträge anlegen.
 
@@ -232,6 +234,7 @@ Schnittstelle `GameDataAdapter` in `apps/api/src/adapters/game-data.ts`: `listFi
 - `game_event_players.player_id` muss zum Spielzeitpunkt eingeladen oder in der Aufstellung sein; Server prüft beim Schreiben, nicht nur die Oberfläche.
 - Live-Endpunkt: Rate-Limit über den vorhandenen `@nestjs/throttler` (60 Schreibvorgänge je Minute und Konto).
 - Katalog-Definition: zod-Schema mit fester Liste von Arten, Feldern und Schlüsseln; kein `eval`, keine Formelsprache.
+- Standardwerte bleiben Standard: Bei Einträgen mit `template_key` lehnt die API Änderungen an `definition`, `value_type`, `scope`, `better` und `key` ab (400); erlaubt sind Name, Kürzel, Positionen, Reihenfolge und Archivieren.
 - CSV-Import nutzt den Parser aus M4 (`csv-import.ts`) mit denselben Grenzen.
 - Adapter-Schlüssel bleibt verschlüsselt und wird nie ausgegeben (heutiger Stand).
 
@@ -267,7 +270,7 @@ Schnittstelle `GameDataAdapter` in `apps/api/src/adapters/game-data.ts`: `listFi
 
 | Ebene | Was |
 | --- | --- |
-| shared (vitest) | `computeStats`: jede Art mit Grenzfällen (leere Spiele, Überzahltor ohne Plus/Minus, Unterzahl-Gegentor ohne Minus, Überzahl-Gegentor des Gegners mit Minus, Empty-Net, Penaltyschießen zählt nur für den Sieg, Torhüterwechsel im 2. Drittel, Penalty, Siegtreffer bei Verlängerung, Teilen durch null → leer statt 0). `suggestLineup`. Katalog-Schema: Zyklus, fehlender Schlüssel, Tiefe. Vorlage Eishockey vollständig für #42 bis #44 (Schnappschuss). |
+| shared (vitest) | `computeStats`: jede Art mit Grenzfällen (leere Spiele, Überzahltor ohne Plus/Minus, Unterzahl-Gegentor ohne Minus, Überzahl-Gegentor des Gegners mit Minus, Empty-Net, Penaltyschießen zählt nur für den Sieg, Torhüterwechsel im 2. Drittel, Penalty, Siegtreffer bei Verlängerung, kein Siegtor bei Unentschieden und im Penaltyschießen, Torhüterminuten mit Verlängerung bis zum entscheidenden Tor, Überzahlgelegenheiten mit Matchstrafe, 2+2 und gleichzeitigen Strafen, Spiel ohne Gegentor bei zwei Torhütern, Teilen durch null → leer statt 0). `suggestLineup`. Katalog-Schema: Zyklus, fehlender Schlüssel, Tiefe. Standardwert mit geänderter Definition abgelehnt. Vorlage Eishockey vollständig für #42 bis #44 (Schnappschuss). |
 | API | Rechte-Matrix für vier neue Aktionen; Mandantentrennung (fremdes Spiel 404, fremder Spieler per FK abgelehnt); idempotentes `PUT` (gleiche ID mit anderem Spiel 409); Torschützen im Bericht nach D4; 409 nach Löschen und nach 24 h; Spieler außerhalb der Einladung abgelehnt; Import doppelt = keine Doppelten; Auskunft enthält neue Daten; Anonymisieren lässt Teamzahlen gleich; Modul aus = 404. |
 | E2E | Spiel anlegen, Aufstellung aus Zusagen, Live: Tor mit zwei Vorlagen, Netz aus (Playwright `context.setOffline`), weiteres Tor, Netz an, beide da; Bericht korrigiert; Spielerprofil zeigt Werte passend zur Position; Eltern sehen nach D4. |
 | Regression | Bestehende Spieltermine ohne Spiel bleiben bedienbar; Zusagen, Erinnerungen, Kalender-Abo unverändert (vorhandene Tests). |
@@ -358,5 +361,6 @@ PR A und der Rechenkern aus PR C (`packages/shared/src/stats.ts`, nur reine Funk
 | Tests | shared, API, E2E mit Netz aus/an, Regression Spieltermine |
 | Performance | unkritisch, Rechnen beim Lesen, Grenze wie Kalender |
 | Entscheidungen | D3, D4 von Nico entschieden (17.12.), D1, D2 nach Empfehlung |
+| /review Eishockey-Statistik (17.12.) | 5 Funde behoben: Matchstrafe löst Überzahl aus, Länge der Verlängerung für Torhüterminuten, gleichzeitige Strafen eigenes Feld statt `strength`, Unentschieden in Bilanz, Standardwerte serverseitig gesperrt |
 
 VERDICT: bereit zum Bau (Teil A zuerst).
