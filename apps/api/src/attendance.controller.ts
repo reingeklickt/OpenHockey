@@ -16,7 +16,8 @@ import { ATTENDANCE_RETENTION_DAYS } from "./retention";
 
 /**
  * M13 Teil C und D: Anwesenheit je Termin (getrennt von der Zusage) und Bericht je Team.
- * Sehen: `rsvp:view_names` im Team (Trainerstab, Kaderverantwortliche, Admin). Bestätigen: `attendance:record`.
+ * Sehen (Anwesenheit und Bericht): `attendance:view` im Team (Trainerstab, Kaderverantwortliche, Admin, Gruppen mit dem Recht).
+ * Bestätigen und Gäste suchen: `attendance:record`.
  */
 @ApiTags("training")
 @Controller()
