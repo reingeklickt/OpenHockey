@@ -31,7 +31,7 @@ function scoreLabel(sc: Game["score"]) {
  * M15 Teil A: Spiele am Termin (Gegner, Heim/Auswärts, Wettbewerb, Endstand) und die Aufstellung mit Reihen.
  * Beim Spiel-Termin höchstens ein Spiel, beim Turnier mehrere, beim Training keines. Modul aus (404) oder keine Sicht: nichts zeigen.
  */
-export function Games({ eventId, teamId, eventType, cancelled, tz }: { eventId: string; teamId: string; eventType: string; cancelled: boolean; tz: string }) {
+export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, endsAt }: { eventId: string; teamId: string; eventType: string; cancelled: boolean; tz: string; startsAt: string; endsAt: string }) {
   const toast = useToast();
   const confirm = useConfirm();
   const [data, setData] = useState<GamesData | null>(null);
@@ -61,7 +61,7 @@ export function Games({ eventId, teamId, eventType, cancelled, tz }: { eventId: 
       {data.games.map((game) => (
         <div key={game.id} className={g.game}>
           {editing === game.id ? (
-            <GameForm teamId={teamId} eventId={eventId} tournament={tournament} tz={tz} game={game}
+            <GameForm teamId={teamId} eventId={eventId} tournament={tournament} tz={tz} window={[startsAt, endsAt]} game={game}
               onDone={(msg) => { setEditing(null); if (msg) toast.show(msg); load(); }} />
           ) : (
             <Surface>
@@ -90,7 +90,7 @@ export function Games({ eventId, teamId, eventType, cancelled, tz }: { eventId: 
         </div>
       ))}
       {editing === "new" && (
-        <GameForm teamId={teamId} eventId={eventId} tournament={tournament} tz={tz} game={null}
+        <GameForm teamId={teamId} eventId={eventId} tournament={tournament} tz={tz} window={[startsAt, endsAt]} game={null}
           onDone={(msg) => { setEditing(null); if (msg) toast.show(msg); load(); }} />
       )}
       {data.canAdd && !cancelled && editing !== "new" && (
@@ -106,8 +106,8 @@ export function Games({ eventId, teamId, eventType, cancelled, tz }: { eventId: 
 }
 
 /** Anlegen oder Bearbeiten. Beim Bearbeiten zusätzlich Stand und Endergebnis (von Hand, bis Teil B es aus der Live-Erfassung rechnet). */
-function GameForm({ teamId, eventId, tournament, tz, game, onDone }: {
-  teamId: string; eventId: string; tournament: boolean; tz: string; game: Game | null; onDone: (msg?: string) => void;
+function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], game, onDone }: {
+  teamId: string; eventId: string; tournament: boolean; tz: string; window: [string, string]; game: Game | null; onDone: (msg?: string) => void;
 }) {
   const [competitions, setCompetitions] = useState<Competition[] | null>(null);
   const [competitionId, setCompetitionId] = useState(game?.competition?.id ?? "");
@@ -129,6 +129,9 @@ function GameForm({ teamId, eventId, tournament, tz, game, onDone }: {
       if (competitionId === "new") {
         const c = await api<Competition>(`/teams/${teamId}/competitions`, { method: "POST", body: { name: String(f.get("compName")), kind: String(f.get("compKind")) } });
         compId = c.id;
+        // Schlägt das Spiel danach fehl, nutzt der nächste Versuch diesen Wettbewerb, statt einen zweiten gleichen anzulegen.
+        setCompetitions((cs) => [...(cs ?? []), c]);
+        setCompetitionId(c.id);
       }
       const place = String(f.get("place"));
       const start = tournament && f.get("startsAt") ? localToUtc(String(f.get("startsAt")), tz) : null;
@@ -174,7 +177,8 @@ function GameForm({ teamId, eventId, tournament, tz, game, onDone }: {
         </div>
       )}
       {tournament && (
-        <Field label="Anwurf" name="startsAt" type="datetime-local" defaultValue={game?.startsAt ? utcToLocal(new Date(game.startsAt), tz) : ""}
+        <Field label="Anwurf" name="startsAt" type="datetime-local" defaultValue={game ? (game.startsAt ? utcToLocal(new Date(game.startsAt), tz) : "") : utcToLocal(new Date(evStart), tz)}
+          min={utcToLocal(new Date(evStart), tz)} max={utcToLocal(new Date(new Date(evEnd).getTime() - 60_000), tz)}
           hint="Beim Turnier hat jedes Spiel seine eigene Zeit. Leer lassen, wenn sie noch nicht feststeht." />
       )}
       <div className={g.triple}>

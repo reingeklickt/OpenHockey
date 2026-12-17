@@ -207,6 +207,12 @@ export class EventsController {
         if (w.outsideSlots > 0) audit.outsideIceSlots = w.outsideSlots;
       }
       const [updated] = await tx.update(s.events).set({ ...next, updatedAt: new Date() }).where(eq(s.events.id, id)).returning();
+      // M15 (/qa): Anwurfzeiten eines Turniers wandern mit dem Termin; was danach außerhalb liegt, ist wieder „noch offen“.
+      if (startChanged && next.type === "tournament") {
+        const shift = next.startsAt.getTime() - event.startsAt.getTime();
+        if (shift !== 0) await tx.execute(sql`update games set starts_at = starts_at + ${`${shift / 1000} seconds`}::interval where event_id = ${id} and starts_at is not null`);
+        await tx.execute(sql`update games set starts_at = null where event_id = ${id} and (starts_at < ${next.startsAt.toISOString()}::timestamptz or starts_at >= ${next.endsAt.toISOString()}::timestamptz)`);
+      }
       // M14: neue Teilgruppe: Zusagen und Mitfahrten von Spielern, die nicht mehr eingeladen sind, fallen weg (wie beim Zurücknehmen einer Nominierung).
       if (next.subgroupId !== event.subgroupId && next.subgroupId) {
         const notInvited = (player: ReturnType<typeof sql>) => sql`not ${invitedSql({ id: sql`${id}::uuid`, teamId: sql`${team.id}::uuid`, subgroupId: sql`${next.subgroupId}::uuid`, startsAt: sql`${updated!.startsAt.toISOString()}::timestamptz` }, player)}`;

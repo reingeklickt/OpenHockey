@@ -216,7 +216,7 @@ export default function EventPage() {
 
       {ev.canEdit && <Nominations key={nomKey} eventId={ev.id} cancelled={cancelled} onChange={load} />}
       {/* M15: Spiele und Aufstellung (Modul „Spiele und Statistik“). */}
-      <Games eventId={ev.id} teamId={ev.teamId} eventType={ev.type} cancelled={cancelled} tz={tz} />
+      <Games eventId={ev.id} teamId={ev.teamId} eventType={ev.type} cancelled={cancelled} tz={tz} startsAt={ev.startsAt} endsAt={ev.endsAt} />
       <TrainingPlans eventId={ev.id} teamId={ev.teamId} cancelled={cancelled} />
       {/* Nur mit Sicht auf die Anwesenheit oder dem Recht, sie zu bestätigen: sonst fragt die Seite gar nicht erst (403 im Browser). */}
       {me?.teams.some((t) => t.id === ev.teamId && (t.canViewAttendance || t.canRecordAttendance)) && <Attendance eventId={ev.id} />}
