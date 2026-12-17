@@ -102,6 +102,24 @@ describe("M15 Teil A: Spiele am Termin", () => {
     await send(coach, "post", `/events/${gd2}/games`, { opponent: "X", competitionId: u13comp.id }).expect(400);
   });
 
+  it("/qa: Anwurf liegt im Zeitraum des Turniers und wandert mit dem Termin", async () => {
+    const coach = await login("trainer@dummy.test");
+    const start = new Date(Date.now() + 20 * DAY);
+    const tour = await event(ids.u11, start, "tournament"); // 2 Stunden
+    const at = (ms: number) => new Date(start.getTime() + ms).toISOString();
+    await send(coach, "post", `/events/${tour}/games`, { opponent: "Vorjahr", startsAt: at(-365 * DAY) }).expect(400);
+    await send(coach, "post", `/events/${tour}/games`, { opponent: "Danach", startsAt: at(2 * 3600_000) }).expect(400);
+    const g = (await send(coach, "post", `/events/${tour}/games`, { opponent: "Passt", startsAt: at(3600_000) }).expect(201)).body;
+    await send(coach, "patch", `/games/${g.id}`, { startsAt: at(-60_000) }).expect(400);
+    // Termin einen Tag später: der Anwurf geht mit. Kürzer, sodass er draußen liegt: Anwurf wieder offen.
+    await send(coach, "patch", `/events/${tour}`, { startsAt: at(DAY), endsAt: at(DAY + 2 * 3600_000) }).expect(200);
+    let list = (await coach.get(`/events/${tour}/games`).expect(200)).body;
+    expect(list.games[0].startsAt).toBe(at(DAY + 3600_000));
+    await send(coach, "patch", `/events/${tour}`, { endsAt: at(DAY + 1800_000) }).expect(200);
+    list = (await coach.get(`/events/${tour}/games`).expect(200)).body;
+    expect(list.games[0].startsAt).toBeNull();
+  });
+
   it("Ergebnis von Hand, Beendet braucht Endstand, Verlängerung braucht Sieger", async () => {
     const coach = await login("trainer@dummy.test");
     const ev = await event(ids.u11, new Date(Date.now() - 2 * DAY));

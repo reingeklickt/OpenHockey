@@ -17,6 +17,14 @@ import { DB } from "./tokens";
 type Game = typeof s.games.$inferSelect;
 type Ev = typeof s.events.$inferSelect;
 
+/** Anwurf eines Turnierspiels liegt im Zeitraum des Termins (sonst stünde z. B. ein Spiel vom Vorjahr am Turnier). */
+function checkStart(startsAt: string | null | undefined, event: Ev) {
+  if (!startsAt) return;
+  if (event.type !== "tournament") throw invalidInput("Eigene Anwurfzeit nur bei Turnieren");
+  const t = new Date(startsAt).getTime();
+  if (t < event.startsAt.getTime() || t >= event.endsAt.getTime()) throw invalidInput("Der Anwurf muss im Zeitraum des Turniers liegen");
+}
+
 /**
  * M15 Teil A: Wettbewerbe, Spiele am Termin und Aufstellung (Plan docs/M15-Plan.md).
  * Pflegen: `game:manage` im Team. Lesen: wer den Termin sieht (Spiel und Ergebnis); die Aufstellung mit allen Namen nur, wer
@@ -142,7 +150,7 @@ export class GamesController {
     if (access !== "team" || !this.mayManage(a, team.id)) throw new ForbiddenException();
     if (event.type === "training") throw new ConflictException("Ein Training hat kein Spiel.");
     const input = parse(gameSchema, body);
-    if (input.startsAt && event.type !== "tournament") throw invalidInput("Eigene Anwurfzeit nur bei Turnieren");
+    checkStart(input.startsAt, event);
     return writeWithAudit(this.db, a, "game:manage", { op: "game_create", eventId, opponent: input.opponent }, async (tx) => {
       // Sperre auf den Termin: zwei gleichzeitige Anlagen beim Spiel-Termin ergeben nicht zwei Spiele.
       await tx.select({ id: s.events.id }).from(s.events).where(eq(s.events.id, eventId)).for("update");
@@ -166,7 +174,7 @@ export class GamesController {
     const { game, event } = await this.game(a, id);
     if (!this.mayManage(a, game.teamId)) throw new ForbiddenException();
     const input = parse(gamePatchSchema, body);
-    if (input.startsAt && event.type !== "tournament") throw invalidInput("Eigene Anwurfzeit nur bei Turnieren");
+    checkStart(input.startsAt, event);
     // „Beendet“ braucht danach einen Endstand, auch wenn derselbe Aufruf ihn löscht oder ein beendetes Spiel ihn verliert.
     // (Teil B: dann zählt auch ein aus Ereignissen gerechneter Stand.)
     const hasScore = input.score === undefined ? game.goalsFor !== null : input.score !== null;
