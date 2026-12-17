@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.1] - 2026-12-17
+
+Korrekturversion zu 0.6.0 mit den Funden aus der Qualitätsprüfung von Training und Gruppenrechten. Keine Migrationen, keine neuen Abhängigkeiten.
+
+### Behoben
+- Trainingsbericht am Handy: Die Namensspalte brach nach jedem Buchstaben um und war kaum lesbar. Namen stehen jetzt in einer Zeile, die Tabelle lässt sich seitlich wischen.
+- Eine Gruppe, die nur das Recht „Anwesenheit bestätigen“ (`attendance:record`) hat, konnte die Anwesenheit nicht bestätigen, weil die Liste am Termin erst mit `attendance:view` erschien. Jetzt reicht eines der beiden Rechte für die Liste am Termin; den Bericht sieht weiter nur, wer `attendance:view` hat.
+- Gruppen → „Person aufnehmen“: Die Knöpfe in der Trefferliste nennen für Screenreader den Namen der Person („Anna Beispiel auswählen“ statt nur „Auswählen“).
+
+### Dokumentation
+- README mit eigenen Abschnitten zu Training (M13) und zu Abteilungen, Teilgruppen und Nominieren (M14), Links auf die Pläne M12 bis M14.
+- Datenschutzhinweise-Vorlage und Verarbeitungsverzeichnis nennen Teamart, Teilgruppen, Nominierungen und wer die Anwesenheit sieht oder bestätigt, präzise nach Recht.
+- E2E-Tests.md beschreibt den neuen Regressionstest für eine Gruppe nur mit `attendance:record`.
+
+### Update
+- Von 0.6.0 mit `sudo scripts/update.sh v0.6.1`, es läuft keine Migration. Von 0.5.0 direkt auf 0.6.1 gilt der Hinweis zu 0.6.0 (vier Migrationen `0023` bis `0026`).
+
 ## [0.6.0] - 2026-12-17
 
 Sechste Alpha-Version: Training (M13) und Teams und Kader (M14). Der Trainerstab pflegt einen Übungskatalog, plant Einheiten am Termin, bestätigt die Anwesenheit (vorbelegt aus den Zusagen) und druckt einen Bericht je Team und Zeitraum. Vereine fassen Teams in Abteilungen mit eigenen Zuständigen zusammen, der Trainerstab hat Beginn und Ende, Spieler sind in einem Stammteam und optional in Zweitteams oder als Gast, und Teilgruppen wie „Torhüter“ sind Ziel für Termine, Trainingspläne und Mitteilungen.
