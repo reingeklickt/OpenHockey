@@ -95,7 +95,7 @@ export class GameEventsController {
   @Get("games/:id/events")
   async list(@Param("id", uuidPipe()) id: string, @Query("since") sinceRaw: string | undefined, @Req() req: any) {
     const a = requireActor(req);
-    const { game } = await this.game(a, id);
+    const { game, event } = await this.game(a, id);
     const since = parse(sinceSchema, sinceRaw);
     const serverTime = new Date();
     const rows = await this.db.select().from(s.gameEvents).where(and(
@@ -119,9 +119,45 @@ export class GameEventsController {
       : [];
     return {
       serverTime, canRecord, complete: all, others,
-      game: { id: game.id, status: game.status, periods: game.periods, overtimeMinutes: game.overtimeMinutes, opponent: game.opponent, scoreSource: game.scoreSource,
+      game: { id: game.id, eventId: game.eventId, startsAt: (game.startsAt ?? event.startsAt), home: game.home, status: game.status, periods: game.periods,
+        periodMinutes: game.periodMinutes, overtimeMinutes: game.overtimeMinutes, opponent: game.opponent, scoreSource: game.scoreSource,
         score: game.goalsFor === null || game.goalsAgainst === null ? null : { goalsFor: game.goalsFor, goalsAgainst: game.goalsAgainst, overtime: game.overtime } },
       events: rows.map((r) => this.view(r, visible.filter((p) => p.eventId === r.id).map((p) => ({ playerId: p.playerId, role: p.role, name: names.get(p.playerId) })))),
+    };
+  }
+
+  /**
+   * Auswahl für die Erfassung: eingeladene und aufgestellte Spieler mit Nummer, Position und Platz in der Aufstellung.
+   * Nur mit `game:record` (sonst wäre der Kader mit Namen über diesen Weg lesbar).
+   */
+  @Get("games/:id/roster")
+  async roster(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { game, event } = await this.game(a, id);
+    if (!this.may(a, "game:record", game.teamId)) throw new ForbiddenException();
+    const invited = await invitedPlayersAt(this.db, { id: event.id, teamId: event.teamId, subgroupId: event.subgroupId, startsAt: event.startsAt });
+    const lineup = await this.db.select().from(s.gameLineups).where(eq(s.gameLineups.gameId, id));
+    const ids = [...new Set([...invited.map((p) => p.id), ...lineup.map((l) => l.playerId)])];
+    if (!ids.length) return { players: [] };
+    const [people, teamPos, numbers] = await Promise.all([
+      this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, position: s.players.position })
+        .from(s.players).where(and(eq(s.players.clubId, a.clubId), inArray(s.players.id, ids))),
+      this.db.select({ playerId: s.teamMemberships.playerId, position: s.teamMemberships.position }).from(s.teamMemberships)
+        .where(and(eq(s.teamMemberships.teamId, event.teamId), inArray(s.teamMemberships.playerId, ids),
+          sql`${s.teamMemberships.validFrom} <= ${event.startsAt}`, sql`(${s.teamMemberships.validTo} is null or ${s.teamMemberships.validTo} > ${event.startsAt})`)),
+      this.db.select().from(s.playerNumbers).where(and(eq(s.playerNumbers.teamId, event.teamId), inArray(s.playerNumbers.playerId, ids))),
+    ]);
+    const pos = new Map(teamPos.filter((r) => r.position).map((r) => [r.playerId, r.position!]));
+    const num = new Map(numbers.map((r) => [r.playerId, r.number]));
+    const spot = new Map(lineup.map((l) => [l.playerId, l]));
+    return {
+      players: people.map((p) => {
+        const l = spot.get(p.id);
+        return {
+          id: p.id, name: `${p.firstName} ${p.lastName}`.trim(), number: num.get(p.id) ?? null, position: pos.get(p.id) ?? p.position ?? null,
+          line: l?.line ?? null, slot: l?.slot ?? null, dressed: l ? l.dressed : null, goalieOrder: l?.goalieOrder ?? null,
+        };
+      }).sort((x, y) => (x.number ?? 999) - (y.number ?? 999) || x.name.localeCompare(y.name, "de")),
     };
   }
 

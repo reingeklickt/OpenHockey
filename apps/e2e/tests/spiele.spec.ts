@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { futureLocal, login, users } from "../helpers";
 
-/** M15 Teil A: Spiel am Termin mit Wettbewerb, Aufstellung mit Reihen, Endstand von Hand; Eltern sehen nur den eigenen Platz. */
+/** M15 Teil A: Spiel am Termin mit Wettbewerb, Aufstellung mit Reihen, Endstand von Hand (Beendet erst nach Spielbeginn); Eltern sehen nur den eigenen Platz. */
 
 const PLACE = "Eishalle Spiel M15";
 const OPPONENT = "EC Musterstadt";
@@ -58,9 +58,12 @@ test.describe.serial("M15: Spiele und Aufstellung", () => {
     await edit.getByLabel(`Tore ${OPPONENT}`).fill("3");
     await edit.getByLabel("Entschieden").selectOption("ot");
     await edit.getByRole("button", { name: "Speichern" }).click();
+    // Teil B: ein Spiel in der Zukunft kann nicht beendet sein
+    await expect(edit.getByText("Ein Spiel in der Zukunft kann nicht beendet sein.")).toBeVisible();
+    await edit.getByLabel("Stand").selectOption("scheduled");
+    await edit.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText("Spiel gespeichert.")).toBeVisible();
     await expect(section.getByLabel("Endstand 4:3 n. V.")).toBeVisible();
-    await expect(section.getByText("Beendet")).toBeVisible();
   });
 
   test("Eltern sehen das Spiel, aber in der Aufstellung nur das eigene Kind", async ({ page }) => {

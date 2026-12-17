@@ -104,6 +104,14 @@ describe("M15 Teil B: Live-Erfassung", () => {
     const c = (await coach.get(`/games/${g.id}/events`).expect(200)).body;
     expect(c.others).toEqual(["Bea"]);
     expect(c.events[0].players).toHaveLength(2);
+    // Auswahl für die Erfassung: Betreuer ja (eingeladene U11 mit Namen), Eltern nicht; Spielkarte zeigt, wer erfassen darf.
+    const roster = (await care.get(`/games/${g.id}/roster`).expect(200)).body.players;
+    expect(roster.map((p: any) => p.name)).toContain("Anna Muster");
+    expect(roster.map((p: any) => p.name)).not.toContain("Paul Probe");
+    await parent.get(`/games/${g.id}/roster`).expect(403);
+    expect(c.game.eventId).toBeTruthy();
+    expect((await care.get(`/events/${c.game.eventId}/games`).expect(200)).body.canRecord).toBe(true);
+    expect((await parent.get(`/events/${c.game.eventId}/games`).expect(200)).body.canRecord).toBe(false);
     const foreign = await login("admin@fremd.test");
     await foreign.get(`/games/${g.id}/events`).expect(404);
     await send(foreign, "put", `/games/${g.id}/events/${randomUUID()}`, { type: "shot", side: "for", period: 1, seq: 2, shotResult: "saved" }).expect(404);

@@ -137,6 +137,8 @@ export class GamesController {
     const canManage = this.mayManage(a, team.id);
     return {
       canManage,
+      // M15 Teil B: Live-Erfassung und Spielbericht (auch Betreuer und vergebene Gruppen).
+      canRecord: can(a, "game:record", { type: "team", clubId: a.clubId, teamId: team.id }, new Date()),
       // Training hat keine Spiele; beim Spiel-Termin höchstens eines, beim Turnier mehrere.
       canAdd: canManage && event.type !== "training" && (event.type === "tournament" || rows.length === 0),
       games: rows.map((r) => this.view(r.g, r.cName ? { name: r.cName, kind: r.cKind! } : null)),
