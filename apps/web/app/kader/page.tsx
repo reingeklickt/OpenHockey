@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, Users } from "lucide-react";
-import { POSITION_DE } from "@openhockey/shared";
+import { EVENTS_SCOPE_DE, MEMBERSHIP_KIND_DE, POSITION_DE } from "@openhockey/shared";
 import { api, dateLabel, timeRange, TYPE_DE, useMe } from "../../lib/api";
 import { slotLabel } from "../../lib/Venue";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
 import { deDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import s from "../ansichten.module.css";
 import { TeamOptions } from "../../lib/TeamOptions";
+import { Teilgruppen } from "./Teilgruppen";
 
 /**
  * Kader eines Teams (M9 Teil D, D2): Name, Beteiligung, Ausfall und die nächsten 14 Tage.
@@ -56,11 +57,14 @@ export default function Kader() {
           {!ov ? (!error && <Loading lines={5} />) : (
             <div className={s.columns}>
               <GroupedList title={`Spieler (${ov.players.length}${out ? `, ${out} nicht verfügbar` : ""})`}
-                footer={<WhoSees>Beteiligung = Zusagen bei vergangenen Terminen des Teams{ov.players.some((p) => p.participation.total) ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>}>
+                footer={<WhoSees>Beteiligung = Zusagen bei vergangenen Terminen des Teams, zu denen der Spieler eingeladen war{ov.players.some((p) => p.participation.total) ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>}>
                 {ov.players.length === 0 ? <Row>Noch keine Spieler im Team.</Row> : ov.players.map((p) => (
                   <Row key={p.id} href={`/spieler/${p.id}`}
                     leading={<span className={s.number} aria-hidden>{p.number ?? ""}</span>}
-                    sub={[p.position ? POSITION_DE[p.position] : null, p.participation.total ? `Beteiligung ${participationText(p.participation)}` : null].filter(Boolean).join(" · ") || undefined}
+                    sub={[p.position ? POSITION_DE[p.position] : null,
+                      // M14: Zweitteam und Gast kennzeichnen, „nur nominierte“ dazu.
+                      p.kind && p.kind !== "primary" ? `${MEMBERSHIP_KIND_DE[p.kind]}${p.eventsScope === "nominated" ? `, ${EVENTS_SCOPE_DE.nominated}` : ""}` : null,
+                      p.participation.total ? `Beteiligung ${participationText(p.participation)}` : null].filter(Boolean).join(" · ") || undefined}
                     value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill>
                       : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? "Leihe" : "verliehen"} bis {shortDay(p.loan.endsOn, today)}</StatusPill> : undefined}>
                     {p.number !== null && <SrOnly>Nummer {p.number}, </SrOnly>}{p.firstName} {p.lastName}
@@ -81,6 +85,7 @@ export default function Kader() {
                   );
                 })}
               </GroupedList>
+              <Teilgruppen teamId={ov.team.id} players={ov.players} />
               {ov.iceSlots.length > 0 && (
                 <GroupedList title="Eiszeiten" footer={<WhoSees>Feste Blöcke, die der Verein eurem Team zuteilt. Termine außerhalb davon bekommen beim Anlegen eine Warnung.</WhoSees>}>
                   {ov.iceSlots.map((x) => (

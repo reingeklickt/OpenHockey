@@ -10,9 +10,11 @@ import {
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
 import { Attendance, TrainingPlans } from "./training";
 import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../lib/Venue";
+import { useSubgroups } from "../../../lib/Subgroups";
+import { Nominations } from "./nominations";
 import s from "./event.module.css";
 
-interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task" }
+interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
@@ -34,6 +36,10 @@ export default function EventPage() {
   const [place, setPlace] = useState("");
   const [conflict, setConflict] = useState<VenueWarning | null>(null);
   const { list: venues } = useVenues();
+  // M14: Teilgruppe im Änderungsformular (nur Trainerstab).
+  const [subgroupId, setSubgroupId] = useState("");
+  const { list: subgroups } = useSubgroups(ev?.canEdit ? ev.teamId : null);
+  const [nomKey, setNomKey] = useState(0);
   const load = useCallback(async () => {
     // Nur die Termin-Abfrage selbst bedeutet bei 400/404 "nicht gefunden" (ungültige ID); andere Fehler zeigen ihren echten Text.
     let evRes: Ev;
@@ -72,10 +78,10 @@ export default function EventPage() {
       await api(`/events/${id}`, { method: "PATCH", body: {
         startsAt: start.toISOString(), endsAt: end.toISOString(),
         location: place.trim() || ev?.venueName || ev?.location, note: String(f.get("note")) || null,
-        venueId: venueId || null, allowConflict: conflict !== null,
+        venueId: venueId || null, allowConflict: conflict !== null, subgroupId: subgroupId || null,
       } });
       setEditing(false); setConflict(null);
-      await load();
+      await load(); setNomKey((k) => k + 1);
     } catch (err) {
       const c = venueConflictOf(err);
       if (c) setConflict(c); else setError(err instanceof Error ? err.message : "Fehler");
@@ -83,7 +89,7 @@ export default function EventPage() {
   }
 
   function startEdit() {
-    setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setConflict(null); setEditing(true);
+    setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setSubgroupId(ev?.subgroupId ?? ""); setConflict(null); setEditing(true);
   }
 
   async function cancel() {
@@ -107,6 +113,7 @@ export default function EventPage() {
       <dl className={s.facts}>
         <div><dt>Wann</dt><dd className={cancelled ? s.struck : undefined}>{dateLabel(ev.startsAt, tz)}, {timeRange(ev.startsAt, ev.endsAt, tz)}</dd></div>
         <div><dt>Wo</dt><dd className={cancelled ? s.struck : undefined}>{ev.location}</dd></div>
+        {ev.subgroupName && <div><dt>Für</dt><dd>Teilgruppe {ev.subgroupName}</dd></div>}
         {ev.note && <div><dt>Hinweis</dt><dd>{ev.note}</dd></div>}
       </dl>
       {ev.canEdit && !cancelled && !editing && (
@@ -131,6 +138,13 @@ export default function EventPage() {
             </SelectField>
           )}
           <Field label="Ort" name="location" required value={place} onChange={(e) => setPlace(e.target.value)} />
+          {subgroups && (subgroups.subgroups.length > 0 || ev.subgroupId) && (
+            <SelectField label="Für wen" name="subgroup" value={subgroupId} onChange={(e) => setSubgroupId(e.target.value)}
+              hint="Mit Teilgruppe sehen nur deren Spieler und Eltern (und Nominierte) den Termin. Wer dann nicht mehr eingeladen ist, verliert Zusage und Mitfahrt.">
+              <option value="">Ganzes Team</option>
+              {subgroups.subgroups.map((g) => <option key={g.id} value={g.id}>Teilgruppe {g.name}</option>)}
+            </SelectField>
+          )}
           <Field label="Hinweis" name="note" defaultValue={ev.note ?? ""} hint="Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern." />
           {conflict && <ConflictWarning data={conflict} tz={tz} action="Trotzdem speichern" />}
           <Actions><Button variant="primary" type="submit">{conflict ? "Trotzdem speichern" : "Speichern"}</Button><Button type="button" onPress={() => { setEditing(false); setConflict(null); }}>Abbrechen</Button></Actions>
@@ -199,6 +213,7 @@ export default function EventPage() {
         <WhoSees>{named ? "Die Liste mit Namen sehen nur Trainer und Verantwortliche des Teams. Eltern sehen nur ihr eigenes Kind." : "Namen anderer Kinder sehen nur Trainer und Verantwortliche."}</WhoSees>
       </Section>
 
+      {ev.canEdit && <Nominations key={nomKey} eventId={ev.id} cancelled={cancelled} onChange={load} />}
       <TrainingPlans eventId={ev.id} teamId={ev.teamId} cancelled={cancelled} />
       <Attendance eventId={ev.id} />
       <Helpers eventId={ev.id} kids={kids} cancelled={cancelled} />

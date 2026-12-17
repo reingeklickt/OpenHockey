@@ -4,6 +4,7 @@ import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql, type SQL } 
 import { can, searchQuerySchema, teamsWithAction, visiblePlayerIds, visibleTeamIds, type ActorContext } from "@openhockey/shared";
 import { schema as s, type Db } from "@openhockey/db";
 import { readableWhere } from "./announcement-access";
+import { teamEventsCond } from "./event-access";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
 import { orgGroupVisible } from "./organigramm.controller";
@@ -47,6 +48,12 @@ export class SearchController {
     return v === "all" ? sql`true` : inList(s.teams.id, [...v]);
   }
 
+  /** M14 (D1): Termine wie im Kalender, über Kind/eigenen Spieler nur eingeladene. */
+  private eventScope(a: ActorContext, now: Date): SQL {
+    const v = visibleTeamIds(a, now);
+    return v === "all" ? sql`true` : teamEventsCond(a, now, [...v]);
+  }
+
   private async teams(a: ActorContext, p: string, now: Date) {
     const rows = await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt }).from(s.teams)
       .where(and(eq(s.teams.clubId, a.clubId), this.teamScope(a, now), ilike(s.teams.name, p)))
@@ -58,7 +65,7 @@ export class SearchController {
     const type = Object.entries(TYPE_WORDS).find(([w]) => w.startsWith(q.toLowerCase()))?.[1];
     const rows = await this.db.select({ id: s.events.id, type: s.events.type, startsAt: s.events.startsAt, location: s.events.location, status: s.events.status, teamName: s.teams.name })
       .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
-      .where(and(eq(s.teams.clubId, a.clubId), this.teamScope(a, now), gte(s.events.endsAt, new Date(now.getTime() - SEARCH_EVENTS_PAST_DAYS * 86_400_000)),
+      .where(and(eq(s.teams.clubId, a.clubId), this.eventScope(a, now), gte(s.events.endsAt, new Date(now.getTime() - SEARCH_EVENTS_PAST_DAYS * 86_400_000)),
         or(ilike(s.teams.name, p), ilike(s.events.location, p), ilike(s.events.note, p), type ? eq(s.events.type, type) : undefined)))
       .orderBy(asc(s.events.startsAt)).limit(SEARCH_LIMIT);
     return rows;

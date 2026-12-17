@@ -183,6 +183,13 @@
       "when": 1797458499284,
       "tag": "0025_m14_bereiche_stab",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797460349620,
+      "tag": "0026_m14_teilgruppen_kader",
+      "breakpoints": true
     }
   ]
 }

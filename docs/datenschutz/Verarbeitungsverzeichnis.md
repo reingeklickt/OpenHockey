@@ -69,6 +69,14 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Trainerstab des Teams, Kaderverantwortliche und Admins (Anwesenheit und Berichte); Pläne für Spieler und Eltern nur, wenn freigegeben, und bei Teilgruppen nur für die Zugeordneten. Andere Eltern sehen keine Anwesenheit.
 - **Frist:** Anwesenheit mit Namen 24 Monate nach dem Termin (Löschkonzept `anwesenheit`), danach nur die Zahl am Termin; Übungen und Pläne bleiben, solange der Verein sie nutzt.
 
+
+## 2f. Teams und Kader: Teilgruppen und Nominierung (M14)
+
+- **Zweck:** Termine und Mitteilungen gezielt an einen Teil des Teams richten (z. B. Torhüter) und einzelne Spieler zu einem Termin einladen (Nominierung), etwa Spieler aus einem Zweitteam oder Gäste.
+- **Betroffene:** Spieler des Teams; deren Eltern sehen das Ergebnis (welche Termine ihr Kind betreffen).
+- **Daten:** Name der Teilgruppe und ihre Mitglieder; je Termin die nominierten Spieler mit Zeitpunkt und nominierender Person; je Teamzugehörigkeit Art (Stammteam, Zweitteam, Gast), Termine (alle oder nur nominierte) und Position im Team.
+- **Wer sieht was:** Trainerstab und wer das Team über Rechte sieht: alle Teilgruppen mit Mitgliedern und alle Nominierungen. Spieler und Eltern sehen nur die Teilgruppen ihres Kindes ohne die Namen der anderen und nur Termine, zu denen ihr Kind eingeladen ist.
+- **Frist:** siehe Löschkonzept (Teilgruppen, Nominierungen, Art der Teamzugehörigkeit).
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

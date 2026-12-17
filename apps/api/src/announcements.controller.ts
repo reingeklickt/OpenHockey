@@ -36,7 +36,15 @@ export class AnnouncementsController {
   }
 
   /** Prüft jedes Ziel (gehört zum Verein, Senderecht). Fehlt eines, wird nichts gesendet. */
-  private async assertTargets(a: ActorContext, targets: AnnouncementTarget[], now: Date) {
+  private async assertTargets(a: ActorContext, input: (AnnouncementTarget | { subgroupId: string })[], now: Date): Promise<AnnouncementTarget[]> {
+    // M14: Teilgruppe gehört zu einem Team des Vereins; senden darf, wer an dieses Team senden darf.
+    const subIds = input.flatMap((t) => ("subgroupId" in t ? [t.subgroupId] : []));
+    if (new Set(subIds).size !== subIds.length) throw invalidInput("Jeder Empfänger nur einmal");
+    const subs = subIds.length ? await this.db.select({ id: s.teamSubgroups.id, teamId: s.teamSubgroups.teamId }).from(s.teamSubgroups)
+      .where(and(eq(s.teamSubgroups.clubId, a.clubId), inArray(s.teamSubgroups.id, subIds))) : [];
+    if (subs.length !== subIds.length) throw invalidInput("Teilgruppe unbekannt");
+    for (const g of subs) if (!can(a, "announcement:send", { type: "team", clubId: a.clubId, teamId: g.teamId }, now)) throw new ForbiddenException("An diese Teilgruppe darfst du keine Mitteilung senden.");
+    const targets: AnnouncementTarget[] = input.map((t) => ("subgroupId" in t ? { subgroupId: t.subgroupId, subgroupTeamId: subs.find((x) => x.id === t.subgroupId)!.teamId } : t));
     const teamIds = targets.flatMap((t) => ("teamId" in t ? [t.teamId] : []));
     const groupIds = targets.flatMap((t) => ("groupId" in t ? [t.groupId] : []));
     if (new Set(teamIds).size !== teamIds.length || new Set(groupIds).size !== groupIds.length || targets.filter((t) => "club" in t).length > 1) {
@@ -56,6 +64,7 @@ export class AnnouncementsController {
     if (targets.some((t) => "club" in t) && !can(a, "announcement:send", { type: "club", clubId: a.clubId }, now)) {
       throw new ForbiddenException("An den ganzen Verein darfst du keine Mitteilung senden.");
     }
+    return targets;
   }
 
   /** Mitteilung laden, wenn die Person sie sehen darf (sonst 404, kein Hinweis auf Existenz). */
@@ -98,11 +107,16 @@ export class AnnouncementsController {
       ? await this.db.select({ id: s.groups.id, name: s.groups.name, teamId: s.groups.teamId }).from(s.groups).where(eq(s.groups.clubId, a.clubId)).orderBy(asc(s.groups.sort), asc(s.groups.name))
       : [];
     const teamName = new Map(teams.map((t) => [t.id, t.name]));
+    // M14: Teilgruppen der Teams, an die die Person senden darf.
+    const sendTeams = teams.filter((t) => !(t.archivedAt && t.archivedAt <= now) && can(a, "announcement:send", { type: "team", clubId: a.clubId, teamId: t.id }, now));
+    const subgroups = sendTeams.length ? await this.db.select({ id: s.teamSubgroups.id, name: s.teamSubgroups.name, teamId: s.teamSubgroups.teamId }).from(s.teamSubgroups)
+      .where(inArray(s.teamSubgroups.teamId, sendTeams.map((t) => t.id))).orderBy(asc(s.teamSubgroups.sort), asc(s.teamSubgroups.name)) : [];
     return {
       club: can(a, "announcement:send", { type: "club", clubId: a.clubId }, now),
       teams: teams.filter((t) => !(t.archivedAt && t.archivedAt <= now) && can(a, "announcement:send", { type: "team", clubId: a.clubId, teamId: t.id }, now))
         .map((t) => ({ id: t.id, name: t.name })),
       groups: groups.filter((g) => canSendToGroup(a, g, now)).map((g) => ({ id: g.id, name: g.teamId ? `${teamName.get(g.teamId) ?? "?"}: ${g.name}` : g.name })),
+      subgroups: subgroups.map((g) => ({ id: g.id, teamId: g.teamId, name: `${teamName.get(g.teamId) ?? "?"}: ${g.name}` })),
     };
   }
 
@@ -111,9 +125,8 @@ export class AnnouncementsController {
   @HttpCode(200)
   async preview(@Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
-    const { targets } = parse(announcementTargetsSchema, body);
     const now = new Date();
-    await this.assertTargets(a, targets, now);
+    const targets = await this.assertTargets(a, parse(announcementTargetsSchema, body).targets, now);
     return { recipients: (await recipientsOf(this.db, a.clubId, targets, now, a.userId)).userIds.length };
   }
 
@@ -122,7 +135,7 @@ export class AnnouncementsController {
     const a = requireActor(req);
     const input = parse(announcementCreateSchema, body);
     const now = new Date();
-    await this.assertTargets(a, input.targets, now);
+    const targets = await this.assertTargets(a, input.targets, now);
     const poll = input.poll;
     if (poll) {
       const kinds = new Set(input.targets.map((t) => ("teamId" in t ? "team" : "other")));
@@ -147,10 +160,11 @@ export class AnnouncementsController {
         }).returning();
         await tx.insert(s.announcementTargets).values(input.targets.map((t) => ({
           announcementId: ann!.id, clubId: a.clubId, teamId: "teamId" in t ? t.teamId : null, groupId: "groupId" in t ? t.groupId : null,
+          subgroupId: "subgroupId" in t ? t.subgroupId : null,
         })));
         if (poll) await tx.insert(s.pollOptions).values(poll.options.map((label, i) => ({ announcementId: ann!.id, label, sort: i })));
         const rows = (await targetsOf(tx, [ann!.id])).get(ann!.id) ?? [];
-        const { userIds } = await recipientsOf(tx, a.clubId, input.targets, now, a.userId);
+        const { userIds } = await recipientsOf(tx, a.clubId, targets, now, a.userId);
         const payload = {
           announcementId: ann!.id, title: input.title, body: input.body, from: author?.name ?? "Dein Verein", targetLabel: targetLabel(rows),
           pollQuestion: poll?.question ?? null, closesAt: poll?.closesAt?.toISOString() ?? null, timezone: tz,

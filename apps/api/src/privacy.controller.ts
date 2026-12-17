@@ -135,6 +135,9 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   // M13: Anwesenheit mit Namen und Zuordnung zu Trainingsplänen. Die Zahlen am Termin (`events.attendance_*`) bleiben anonym.
   await tx.delete(s.attendance).where(eq(s.attendance.playerId, playerId));
   await tx.delete(s.trainingPlanPlayers).where(eq(s.trainingPlanPlayers.playerId, playerId));
+  // M14: Teilgruppen und Nominierungen mit Namen.
+  await tx.delete(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.playerId, playerId));
+  await tx.delete(s.eventNominations).where(eq(s.eventNominations.playerId, playerId));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -166,7 +169,8 @@ export class PrivacyController {
     const p = await this.playerFor(a, id, "privacy:export");
     const data = await writeWithAudit(this.db, a, "privacy:export", { playerId: id }, async (tx) => {
       const [club] = await tx.select({ name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
-      const memberships = await tx.select({ team: s.teams.name, season: s.seasons.name, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo })
+      const memberships = await tx.select({ team: s.teams.name, season: s.seasons.name, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo,
+        kind: s.teamMemberships.kind, eventsScope: s.teamMemberships.eventsScope, position: s.teamMemberships.position })
         .from(s.teamMemberships).innerJoin(s.teams, eq(s.teams.id, s.teamMemberships.teamId)).innerJoin(s.seasons, eq(s.seasons.id, s.teams.seasonId))
         .where(eq(s.teamMemberships.playerId, id)).orderBy(asc(s.teamMemberships.validFrom)).limit(EXPORT_LIMIT);
       const rsvps = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, status: s.rsvps.status, answeredAt: s.rsvps.answeredAt })
@@ -200,6 +204,13 @@ export class PrivacyController {
         .from(s.trainingPlanPlayers).innerJoin(s.trainingPlans, eq(s.trainingPlans.id, s.trainingPlanPlayers.planId))
         .innerJoin(s.teams, eq(s.teams.id, s.trainingPlans.teamId)).leftJoin(s.events, eq(s.events.id, s.trainingPlans.eventId))
         .where(eq(s.trainingPlanPlayers.playerId, id)).limit(EXPORT_LIMIT);
+      // M14: Teilgruppen und Nominierungen.
+      const subgroups = await tx.select({ team: s.teams.name, name: s.teamSubgroups.name })
+        .from(s.teamSubgroupMembers).innerJoin(s.teamSubgroups, eq(s.teamSubgroups.id, s.teamSubgroupMembers.subgroupId))
+        .innerJoin(s.teams, eq(s.teams.id, s.teamSubgroups.teamId)).where(eq(s.teamSubgroupMembers.playerId, id)).limit(EXPORT_LIMIT);
+      const nominations = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, nominatedAt: s.eventNominations.createdAt })
+        .from(s.eventNominations).innerJoin(s.events, eq(s.events.id, s.eventNominations.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+        .where(eq(s.eventNominations.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -210,7 +221,7 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers, attendance, trainingPlans,
+        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

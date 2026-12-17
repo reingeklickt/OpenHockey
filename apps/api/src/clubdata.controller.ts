@@ -5,11 +5,11 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import {
-  ageLimitDate, ageOn, can, localDate, localToUtc, memberAddSchema, PLAYER_ACCOUNT_MIN_AGE, memberEndSchema, playerSchema, playerUpdateSchema, seasonSchema, seasonUpdateSchema,
+  ageLimitDate, ageOn, can, defaultEventsScope, localDate, localToUtc, memberAddSchema, memberUpdateSchema, PLAYER_ACCOUNT_MIN_AGE, memberEndSchema, playerSchema, playerUpdateSchema, seasonSchema, seasonUpdateSchema,
   areaSchema, areaUpdateSchema, hasClubRelation, staffAddSchema, staffEndSchema, staffTitleSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext, type License,
 } from "@openhockey/shared";
 import {
-  addStaffEntry, enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, staffNotEndedAt, writeWithAudit, type Db, type Tx,
+  addStaffEntry, defaultMembershipKind, enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, staffNotEndedAt, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
@@ -34,7 +34,11 @@ export const seasonStartUtc = (startDate: string, tz: string) => localToUtc(`${s
 /** Fachliche Datenbankfehler in klare Antworten übersetzen. */
 export function mapDbError(e: unknown): never {
   const code = pgCode(e);
-  if (code === "23P01") throw new ConflictException("Überschneidung: Zeitraum ist schon belegt");
+  if (code === "23P01") {
+    const err = e as { constraint?: string; cause?: { constraint?: string } };
+    if ((err?.constraint ?? err?.cause?.constraint) === "team_memberships_one_primary") throw new ConflictException("Das Kind hat in diesem Zeitraum schon ein Stammteam. Bitte als Zweitteam oder Gast eintragen.");
+    throw new ConflictException("Überschneidung: Zeitraum ist schon belegt");
+  }
   if (code === "23505") {
     const err = e as { constraint?: string; cause?: { constraint?: string } };
     if ((err?.constraint ?? err?.cause?.constraint) === "seasons_club_name_uq") throw new ConflictException("Eine Saison mit diesem Namen gibt es schon. Bitte einen anderen Namen wählen.");
@@ -324,7 +328,8 @@ export class ClubDataController {
       .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).orderBy(asc(s.players.lastName), asc(s.players.firstName));
     if (players.length === 0) return { players: [], consentRequired: false, formerReviewMonths: await formerReviewMonths(this.db, a.clubId) };
     const ids = players.map((p) => p.id);
-    const ms = await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo })
+    const ms = await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, validFrom: s.teamMemberships.validFrom, validTo: s.teamMemberships.validTo,
+      kind: s.teamMemberships.kind, eventsScope: s.teamMemberships.eventsScope, position: s.teamMemberships.position })
       .from(s.teamMemberships).where(and(inArray(s.teamMemberships.playerId, ids), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
     const parents = await this.db.select({ playerId: s.parentPlayerLinks.playerId, n: count() }).from(s.parentPlayerLinks)
       .where(and(inArray(s.parentPlayerLinks.playerId, ids), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))))
@@ -367,7 +372,7 @@ export class ClubDataController {
         reviewDueOn: reviewDueOn(former.get(p.id), months),
         loan: loans.find((l) => l.playerId === p.id) ?? null,
         // aktuelle und künftige Mitgliedschaften (z. B. nach dem Saisonwechsel)
-        memberships: ms.filter((m) => m.playerId === p.id).map(({ teamId, validFrom, validTo }) => ({ teamId, validFrom, validTo, current: validFrom <= now })),
+        memberships: ms.filter((m) => m.playerId === p.id).map(({ teamId, validFrom, validTo, kind, eventsScope, position }) => ({ teamId, validFrom, validTo, current: validFrom <= now, kind, eventsScope, position })),
         parentCount: parents.find((x) => x.playerId === p.id)?.n ?? 0,
         consent: consentRequired ? consented.has(p.id) : null,
         erasureRequestedAt: erasure.find((x) => x.playerId === p.id)?.at ?? null,
@@ -464,12 +469,41 @@ export class ClubDataController {
     if (team.archivedAt && from >= team.archivedAt) throw new ConflictException("Das Team ist ab diesem Zeitpunkt archiviert (Saison beendet)");
     try {
       // Doppelspielrecht: ein Spieler darf in mehreren Teams sein, im selben Team aber nicht überlappend (Ausschlusszwang).
-      return await writeWithAudit(this.db, a, "squad:manage", { op: "add", teamId: id, playerId: input.playerId, from }, async (tx) =>
-        (await tx.insert(s.teamMemberships).values({ playerId: input.playerId, teamId: id, validFrom: from }).returning())[0]!);
+      // M14: ohne Angabe Stammteam, wenn noch keins läuft, sonst Zweitteam mit allen Terminen (wie bisher sichtbar).
+      return await writeWithAudit(this.db, a, "squad:manage", { op: "add", teamId: id, playerId: input.playerId, from, kind: input.kind ?? null }, async (tx) => {
+        const def = await defaultMembershipKind(tx, input.playerId, from);
+        const kind = input.kind ?? def.kind;
+        const eventsScope = input.eventsScope ?? (input.kind ? defaultEventsScope(kind) : def.eventsScope);
+        return (await tx.insert(s.teamMemberships).values({ playerId: input.playerId, teamId: id, validFrom: from, kind, eventsScope, position: input.position ?? null }).returning())[0]!;
+      });
     } catch (e) {
-      if (pgCode(e) === "23P01") throw new ConflictException("Das Kind ist in diesem Zeitraum schon im Team");
+      const c = (e as { constraint?: string; cause?: { constraint?: string } });
+      if (pgCode(e) === "23P01" && (c?.constraint ?? c?.cause?.constraint) !== "team_memberships_one_primary") throw new ConflictException("Das Kind ist in diesem Zeitraum schon im Team");
       mapDbError(e);
     }
+  }
+
+  /** M14: Art (Stamm-/Zweitteam/Gast), Termine (alle/nur nominierte) oder Position der laufenden bzw. geplanten Zugehörigkeit ändern. */
+  @Patch("teams/:id/members/:playerId")
+  async updateMember(@Param("id", uuidPipe()) id: string, @Param("playerId", uuidPipe()) playerId: string, @Body() body: unknown, @Req() req: any) {
+    const a = this.need(req, "squad:manage");
+    await this.team(id, a.clubId);
+    await this.player(playerId, a.clubId);
+    const input = parse(memberUpdateSchema, body);
+    const now = new Date();
+    const [m] = await this.db.select().from(s.teamMemberships).where(and(eq(s.teamMemberships.teamId, id), eq(s.teamMemberships.playerId, playerId),
+      or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now)))).orderBy(asc(s.teamMemberships.validFrom)).limit(1);
+    if (!m) throw new NotFoundException("Das Kind ist nicht (mehr) im Team");
+    const set: Partial<typeof s.teamMemberships.$inferInsert> = {};
+    if (input.kind !== undefined) set.kind = input.kind;
+    if (input.eventsScope !== undefined) set.eventsScope = input.eventsScope;
+    else if (input.kind !== undefined && input.kind !== m.kind) set.eventsScope = defaultEventsScope(input.kind);
+    if (input.position !== undefined) set.position = input.position;
+    if (Object.keys(set).length === 0) return m;
+    try {
+      return await writeWithAudit(this.db, a, "squad:manage", { op: "update", teamId: id, playerId, ...set }, async (tx) =>
+        (await tx.update(s.teamMemberships).set(set).where(eq(s.teamMemberships.id, m.id)).returning())[0]!);
+    } catch (e) { mapDbError(e); }
   }
 
   /** Austritt aus einem Team: Mitgliedschaft endet, künftige Zusagen, Dienste und Mitfahrten werden frei, Eltern bekommen Bescheid. */

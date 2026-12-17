@@ -5,7 +5,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { can, carpoolSchema, visiblePlayerIds, type ActorContext, type Resource } from "@openhockey/shared";
-import { enqueueUserNotices, playerRecipients, playerTeamIdsAt, schema as s, selfNameOf, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { enqueueUserNotices, isInvited, playerRecipients, schema as s, selfNameOf, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone, loadEventFor, noticeBase, noticeWorthy } from "./event-access";
@@ -50,7 +50,8 @@ export class CarpoolsController {
       .innerJoin(s.events, eq(s.events.id, s.carpools.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
       .where(eq(s.carpools.id, id));
     if (!row || row.team.clubId !== a.clubId) throw new NotFoundException();
-    if (!can(a, "event:view", { type: "event", clubId: a.clubId, teamId: row.team.id }, new Date())) throw new NotFoundException();
+    // M14 (D1): gleiche Sicht wie der Termin (über Kind/eigenen Spieler nur, wenn eingeladen).
+    await loadEventFor(this.db, row.event.id, a);
     return row;
   }
 
@@ -127,12 +128,13 @@ export class CarpoolsController {
     return { deleted: true };
   }
 
-  private async riderResource(a: ActorContext, playerId: string, event: { startsAt: Date }, team: { clubId: string; id: string }): Promise<Resource> {
+  private async riderResource(a: ActorContext, playerId: string, event: { id: string; subgroupId: string | null; startsAt: Date }, team: { clubId: string; id: string }): Promise<Resource> {
     if (!isUuid(playerId)) throw invalidInput("Ungültige ID");
     const [p] = await this.db.select({ clubId: s.players.clubId }).from(s.players).where(eq(s.players.id, playerId));
     if (!p || p.clubId !== a.clubId) throw new NotFoundException();
-    const teamIds = await playerTeamIdsAt(this.db, playerId, event.startsAt);
-    return { type: "rsvp", clubId: team.clubId, teamId: team.id, playerId, startsAt: event.startsAt, playerTeamIdsAtStart: teamIds };
+    // M14: mitfahren nur, wer zum Termin eingeladen ist (Teilgruppe, Nominierung); gleiche Regel wie Zusagen.
+    const invited = await isInvited(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt }, playerId);
+    return { type: "rsvp", clubId: team.clubId, teamId: team.id, playerId, startsAt: event.startsAt, playerTeamIdsAtStart: invited ? [team.id] : [] };
   }
 
   @Put("carpools/:id/riders")

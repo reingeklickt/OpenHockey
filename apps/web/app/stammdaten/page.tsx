@@ -1,5 +1,5 @@
 "use client";
-import { STAFF_ROLE_DE } from "@openhockey/shared";
+import { EVENTS_SCOPE_DE, EVENTS_SCOPES, MEMBERSHIP_KIND_DE, MEMBERSHIP_KINDS, POSITION_DE, STAFF_ROLE_DE, type EventsScope, type MembershipKind, type PlayerPosition } from "@openhockey/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, download, useMe } from "../../lib/api";
 import { ArrowLeftRight, ChevronDown, FileUp, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
@@ -14,7 +14,7 @@ interface Staff { id: string; userId: string; name: string; role: string; title:
 /** M14: `staff` läuft jetzt, `staffPlanned` beginnt später, `staffPast` ist beendet (Historie). */
 interface Team { id: string; seasonId: string; areaId: string | null; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: Staff[]; staffPlanned: Staff[]; staffPast: Staff[]; staffInvited?: { name: string; role: string }[] }
 interface Area { id: string; name: string; sort: number; archived: boolean }
-interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null;
+interface Player { id: string; firstName: string; lastName: string; birthDate: string; memberships: { teamId: string; current: boolean; validFrom: string; kind: MembershipKind; eventsScope: EventsScope; position: PlayerPosition | null }[]; parentCount: number; consent: boolean | null; erasureRequestedAt: string | null;
   /** M7: eigenes Spielerkonto. `pending`: Einladung an ein bestehendes Konto, noch nicht bestätigt. E-Mail nur für Admins. */
   account: { status: "active" | "invited" | "pending"; email: string | null } | null; canHaveAccount: boolean; ageLimitDate: string; ageLimitSoon: boolean; ageLimitReached: boolean;
   /** M10: ehemalig seit (letztes Team beendet), Hinweis „zur Löschung fällig“ ab diesem Tag, laufende Leihe. */
@@ -365,7 +365,7 @@ export default function Stammdaten() {
             <ul className={`${s.list} ${st.gap}`}>
               {shown.map((p) => {
                 const expanded = open === p.id;
-                const teamsText = p.memberships.length === 0 ? (p.formerSince ? `ehemalig seit ${deDate(p.formerSince)}` : "ohne Team") : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.current ? "" : " (ab Saisonstart)"}`).join(", ");
+                const teamsText = p.memberships.length === 0 ? (p.formerSince ? `ehemalig seit ${deDate(p.formerSince)}` : "ohne Team") : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.kind !== "primary" ? ` (${MEMBERSHIP_KIND_DE[m.kind]})` : ""}${m.current ? "" : " (ab Saisonstart)"}`).join(", ");
                 return (
                   <li key={p.id} className={s.block}>
                     <button type="button" className={st.rowButton} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : p.id)}>
@@ -395,11 +395,30 @@ export default function Stammdaten() {
                         <Actions>
                           <select aria-label={`Team für ${p.firstName} hinzufügen`} defaultValue="" onChange={(e) => {
                             const teamId = e.target.value; e.target.value = "";
-                            if (teamId) act(() => api(`/teams/${teamId}/members`, { method: "POST", body: { playerId: p.id } }), `${p.firstName} aufgenommen.`, p.id);
+                            // M14: erstes Team = Stammteam, jedes weitere Zweitteam (nur nominierte Termine); änderbar unten.
+                            const kind = p.memberships.some((m) => m.kind === "primary") ? "secondary" : "primary";
+                            if (teamId) act(() => api(`/teams/${teamId}/members`, { method: "POST", body: { playerId: p.id, kind } }), `${p.firstName} aufgenommen${kind === "secondary" ? " (Zweitteam, nur nominierte Termine)" : ""}.`, p.id);
                           }}>
                             <option value="">In Team aufnehmen …</option>
                             {openTeams.filter((t) => !p.memberships.some((m) => m.teamId === t.id)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                           </select>
+                        </Actions>
+                        {p.memberships.filter((m) => teamName.has(m.teamId)).map((m) => (
+                          <div key={m.teamId} className={st.membership} role="group" aria-label={`${p.firstName} in ${teamName.get(m.teamId)}`}>
+                            <span className={st.membershipTeam}>{teamName.get(m.teamId)}</span>
+                            <select aria-label="Art" value={m.kind} onChange={(e) => act(() => api(`/teams/${m.teamId}/members/${p.id}`, { method: "PATCH", body: { kind: e.target.value } }), "Gespeichert.", p.id)}>
+                              {MEMBERSHIP_KINDS.map((k) => <option key={k} value={k}>{MEMBERSHIP_KIND_DE[k]}</option>)}
+                            </select>
+                            <select aria-label="Termine" value={m.eventsScope} onChange={(e) => act(() => api(`/teams/${m.teamId}/members/${p.id}`, { method: "PATCH", body: { eventsScope: e.target.value } }), "Gespeichert.", p.id)}>
+                              {EVENTS_SCOPES.map((k) => <option key={k} value={k}>{EVENTS_SCOPE_DE[k]}</option>)}
+                            </select>
+                            <select aria-label="Position im Team" value={m.position ?? ""} onChange={(e) => act(() => api(`/teams/${m.teamId}/members/${p.id}`, { method: "PATCH", body: { position: e.target.value || null } }), "Gespeichert.", p.id)}>
+                              <option value="">Position wie im Profil</option>
+                              {(Object.keys(POSITION_DE) as PlayerPosition[]).map((k) => <option key={k} value={k}>{POSITION_DE[k]}</option>)}
+                            </select>
+                          </div>
+                        ))}
+                        <Actions>
                           {p.memberships.filter((m) => m.current && teamName.has(m.teamId)).map((m) => (
                             <Button key={m.teamId} onPress={async () => {
                               if (await confirm({ title: `${p.firstName} aus ${teamName.get(m.teamId)} nehmen?`, confirm: "Aus Team nehmen", message: "Künftige Zusagen, Dienste und Mitfahrten werden frei, die Eltern bekommen eine Mail." }))

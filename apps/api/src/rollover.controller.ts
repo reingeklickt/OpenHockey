@@ -80,7 +80,8 @@ export class RolloverController {
     const continued = (teamId: string) => { const p = plans.get(teamId); return !!p && !p.skip; };
 
     // Kader zum Wirkungszeitpunkt (ohne anonymisierte Spieler).
-    const ms = sourceTeams.length ? await tx.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, roleInTeam: s.teamMemberships.roleInTeam, firstName: s.players.firstName, lastName: s.players.lastName })
+    const ms = sourceTeams.length ? await tx.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId, roleInTeam: s.teamMemberships.roleInTeam,
+      kind: s.teamMemberships.kind, eventsScope: s.teamMemberships.eventsScope, position: s.teamMemberships.position, firstName: s.players.firstName, lastName: s.players.lastName })
       .from(s.teamMemberships).innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
       .where(and(inArray(s.teamMemberships.teamId, sourceTeams.map((t) => t.id)), lt(s.teamMemberships.validFrom, effective),
         or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, effective)), isNull(s.players.anonymizedAt))) : [];
@@ -126,8 +127,16 @@ export class RolloverController {
     }
     const seen = new Set<string>();
     const inserts = assignments.filter((x) => x.toTeam).filter((x) => { const k = `${x.playerId}|${x.toTeam!.id}`; if (seen.has(k)) return false; seen.add(k); return true; })
-      .map((x) => ({ playerId: x.playerId, teamId: x.toTeam!.id, roleInTeam: x.roleInTeam, validFrom: effective }));
-    if (inserts.length) await tx.insert(s.teamMemberships).values(inserts);
+      // M14: Art, Termine und Position gehen mit. Wechselt ein Spieler per Abweichung in ein Team, in dem er schon als
+      // Zweitteam ist, zählt die Zugehörigkeit, die zuerst kommt (Stammteam vor Zweitteam); doppelte Stammteams werden Zweitteam.
+      .sort((x, y) => (x.kind === "primary" ? 0 : 1) - (y.kind === "primary" ? 0 : 1));
+    const primaries = new Set<string>();
+    const rows = inserts.map((x) => {
+      const kind = x.kind === "primary" && primaries.has(x.playerId) ? "secondary" as const : x.kind;
+      if (kind === "primary") primaries.add(x.playerId);
+      return { playerId: x.playerId, teamId: x.toTeam!.id, roleInTeam: x.roleInTeam, validFrom: effective, kind, eventsScope: kind === x.kind ? x.eventsScope : "all" as const, position: x.position };
+    });
+    if (rows.length) await tx.insert(s.teamMemberships).values(rows);
 
     // Alte Teams ab dem Wirkungszeitpunkt archivieren (früheres Archivdatum bleibt).
     if (sourceTeams.length) {

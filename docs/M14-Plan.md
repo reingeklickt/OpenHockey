@@ -106,6 +106,15 @@ Verbraucher, die umgestellt werden: Zusagen (Liste, Antworten, `rsvp:answer` mit
 
 **Terminseite.** Abschnitt „Nominieren“ für den Trainerstab: Spieler mit Zweitteam/Gast und „nur nominiert“ ankreuzen. Nominieren lädt ein (Mail/Push wie bei einem neuen Termin), Zurücknehmen gibt Zusage, Dienst und Fahrt frei wie beim Teamwechsel (`releasePlayersFromTeam`-Muster).
 
+### Umsetzung Teil C+D: Abweichungen und Präzisierungen
+
+- **Sicht (D1) genauer:** Über Kind oder eigenen Spieler sieht man einen Termin, wenn der Spieler eingeladen ist **oder** der Termin keine Teilgruppe hat und der Spieler gerade mit „alle Termine“ im Team ist. So bleiben vergangene Termine vor dem Eintritt wie bisher sichtbar. Eine Bedingung in `event-access.ts` (`teamEventsCond`) für Terminseite, „Meine Termine“, Kalender, Kalender-Abo und Suche.
+- **Lesen von Mitteilungen an Teilgruppen:** Mitglieder (Spieler, Eltern mit Plan-Sicht) und wer das Team über Rechte sieht (Trainerstab, Gruppen, Admin), wie Termine.
+- **API ohne Angabe der Art:** Aufnahme ohne `kind` wird Stammteam, wenn noch keins läuft, sonst Zweitteam mit „alle Termine“ (wie bisher). Die Oberfläche schickt die Art immer mit; dort startet ein Zweitteam mit „nur nominierte Termine“ (E2).
+- **Neue Teilgruppe am Termin:** Wer danach nicht mehr eingeladen ist, verliert Zusage und Mitfahrt (wie beim Zurücknehmen einer Nominierung).
+- **Löschen einer Teilgruppe:** 409, solange ein kommender, nicht abgesagter Termin sie nutzt.
+- **Noch nicht gebaut:** Teilgruppen beim Saisonwechsel übernehmen (Haken). Bis dahin legt der Trainerstab sie im neuen Team neu an.
+
 ## D1: Sicht von Spielern und Eltern (entschieden: A)
 
 Sehen Spieler und Eltern Termine, zu denen sie nicht eingeladen sind?

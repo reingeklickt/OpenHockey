@@ -33,7 +33,11 @@ export class HelpersController {
       .innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
       .where(eq(s.helperTasks.id, taskId));
     if (!row || row.team.clubId !== a.clubId) throw new NotFoundException();
-    if (can(a, "event:view", { type: "event", clubId: a.clubId, teamId: row.team.id }, new Date())) return row;
+    // M14 (D1): gleiche Sicht wie der Termin (über Kind/eigenen Spieler nur, wenn eingeladen).
+    if (can(a, "event:view", { type: "event", clubId: a.clubId, teamId: row.team.id }, new Date())) {
+      const seen = await loadEventFor(this.db, row.event.id, a).then(() => true, () => false);
+      if (seen) return row;
+    }
     // M12: Gruppenmitglied ohne Teambezug: nur Dienste der eigenen Gruppe.
     if (this.memberOfTaskGroup(a, row.task)) return row;
     throw new NotFoundException();

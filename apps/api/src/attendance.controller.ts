@@ -6,7 +6,7 @@ import { and, asc, eq, inArray, isNull, lte, notInArray, or, gt, sql } from "dri
 import {
   attendanceSchema, can, localDate, prefillAttendance, reportQuerySchema, type ActorContext, type AttendanceStatus,
 } from "@openhockey/shared";
-import { schema as s, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
+import { invitedPlayersAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone, loadEventFor } from "./event-access";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
@@ -50,7 +50,7 @@ export class AttendanceController {
     const { event, team } = await loadEventFor(this.db, id, a);
     if (!this.mayView(a, team.id)) throw new ForbiddenException();
     const now = new Date();
-    const roster = await teamPlayersAt(this.db, team.id, event.startsAt);
+    const roster = await invitedPlayersAt(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt });
     const saved = await this.db.select({ row: s.attendance, firstName: s.players.firstName, lastName: s.players.lastName })
       .from(s.attendance).innerJoin(s.players, eq(s.players.id, s.attendance.playerId)).where(eq(s.attendance.eventId, id));
     const savedBy = new Map(saved.map((r) => [r.row.playerId, r]));
@@ -87,7 +87,7 @@ export class AttendanceController {
     const a = requireActor(req);
     const { event, team } = await loadEventFor(this.db, id, a);
     if (!this.mayRecord(a, team.id)) throw new ForbiddenException();
-    const roster = new Set((await teamPlayersAt(this.db, team.id, event.startsAt)).map((p) => p.id));
+    const roster = new Set((await invitedPlayersAt(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt })).map((p) => p.id));
     const rows = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName,
       teamName: sql<string | null>`(select string_agg(t.name, ', ' order by t.name) from team_memberships tm join teams t on t.id = tm.team_id
         where tm.player_id = "players"."id" and tm.valid_from <= ${event.startsAt} and (tm.valid_to is null or tm.valid_to > ${event.startsAt}))` })
@@ -97,7 +97,7 @@ export class AttendanceController {
   }
 
   /**
-   * Anwesenheit speichern: die ganze Liste ersetzt die alte. Jeder Spieler im Kader zum Terminbeginn braucht eine Angabe;
+   * Anwesenheit speichern: die ganze Liste ersetzt die alte. Jeder zum Termin eingeladene Spieler (M14: Teilgruppe, Nominierung) braucht eine Angabe;
    * weitere Spieler des Vereins zählen als Gäste. Erst ab Beginn, nicht bei abgesagten Terminen.
    * `events.attendance_present/total` (ohne Gäste) in derselben Transaktion, damit die Zahlen nach der Löschfrist bleiben.
    */
@@ -112,7 +112,7 @@ export class AttendanceController {
     // D3: nach der Löschfrist sind die Namen weg; ein neues Speichern würde die Zahlen am Termin überschreiben.
     if (event.startsAt.getTime() < now.getTime() - ATTENDANCE_RETENTION_DAYS * 86_400_000) throw new ConflictException("Diese Anwesenheit ist älter als 24 Monate und lässt sich nicht mehr ändern.");
     const { entries } = parse(attendanceSchema, body);
-    const roster = new Set((await teamPlayersAt(this.db, team.id, event.startsAt)).map((p) => p.id));
+    const roster = new Set((await invitedPlayersAt(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt })).map((p) => p.id));
     const sent = new Set(entries.map((e) => e.playerId));
     if ([...roster].some((p) => !sent.has(p))) throw invalidInput("Für jeden Spieler im Kader eine Angabe");
     const guestIds = entries.filter((e) => !roster.has(e.playerId)).map((e) => e.playerId);

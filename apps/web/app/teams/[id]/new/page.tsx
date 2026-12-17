@@ -6,6 +6,7 @@ import { api, ApiError, useMe } from "../../../../lib/api";
 import { CalendarPlus } from "lucide-react";
 import { Actions, Button, Field, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../../lib/Venue";
+import { useSubgroups } from "../../../../lib/Subgroups";
 import s from "../../../verwaltung.module.css";
 
 export default function NewEvent() {
@@ -16,6 +17,8 @@ export default function NewEvent() {
   const [conflict, setConflict] = useState<VenueWarning | null>(null);
   const [venueId, setVenueId] = useState("");
   const { list: venues } = useVenues();
+  const { list: subgroups } = useSubgroups(id);
+  const [subgroupId, setSubgroupId] = useState("");
   const team = me?.teams.find((t) => t.id === id);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -33,7 +36,7 @@ export default function NewEvent() {
         type: f.get("type"), startsAt: start.toISOString(), endsAt: end.toISOString(),
         location: String(f.get("location") ?? "").trim() || undefined, venueId: venueId || undefined,
         note: String(f.get("note")) || undefined, weeklyCount: Number(f.get("weekly")) || 1,
-        allowConflict: conflict !== null,
+        allowConflict: conflict !== null, subgroupId: subgroupId || undefined,
       } });
       window.location.href = "/me";
     } catch (err) {
@@ -58,12 +61,18 @@ export default function NewEvent() {
             {venues.venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </SelectField>
         )}
+        {subgroups && subgroups.subgroups.length > 0 && (
+          <SelectField label="Für wen" name="subgroup" value={subgroupId} onChange={(e) => setSubgroupId(e.target.value)} hint="Mit Teilgruppe sehen nur deren Spieler und Eltern den Termin. Weitere Spieler kannst du danach am Termin nominieren.">
+            <option value="">Ganzes Team</option>
+            {subgroups.subgroups.map((g) => <option key={g.id} value={g.id}>Teilgruppe {g.name}</option>)}
+          </SelectField>
+        )}
         <Field label={venueId ? "Ort (optional, sonst Hallenname)" : "Ort"} name="location" required={!venueId} />
         <Field label="Hinweis (optional)" name="note" hint="Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern." />
         <Field label="Wöchentlich wiederholen" name="weekly" type="number" min={1} max={52} defaultValue={1} hint="Anzahl Termine insgesamt, 1 = einmalig." />
         {error && <Notice tone={pastOk ? "warning" : "error"}>{error}</Notice>}
         {conflict && <ConflictWarning data={conflict} tz={me?.club?.timezone ?? "Europe/Berlin"} action="Trotzdem anlegen" />}
-        <Actions><Button variant="primary" type="submit"><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? "Trotzdem anlegen" : `Anlegen und Eltern von ${team?.name ?? "Team"} benachrichtigen`}</Button><a href="/me">Abbrechen</a></Actions>
+        <Actions><Button variant="primary" type="submit"><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? "Trotzdem anlegen" : subgroupId ? `Anlegen und Eltern der Teilgruppe ${subgroups?.subgroups.find((g) => g.id === subgroupId)?.name ?? ""} benachrichtigen` : `Anlegen und Eltern von ${team?.name ?? "Team"} benachrichtigen`}</Button><a href="/me">Abbrechen</a></Actions>
       </Surface>
     </Shell>
   );

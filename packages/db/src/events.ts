@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { ageOn, ROLE_PERMISSIONS, STAFF_ROLES } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
@@ -19,6 +19,55 @@ export async function teamPlayersAt(q: Q, teamId: string, at: Date) {
       or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, at)),
       isNull(s.players.anonymizedAt),
     ));
+}
+
+/** M14: Was die Regel „eingeladen“ über einen Termin wissen muss. `id` null = noch nicht angelegt (keine Nominierungen). */
+export interface InviteEvent { id: string | null; teamId: string; subgroupId: string | null; startsAt: Date }
+
+/**
+ * M14: Regel „eingeladen“ als SQL-Bedingung (einzige Stelle; die reine Fassung `invitedBy` in packages/shared spiegelt sie,
+ * ein Test vergleicht beide). Ein Spieler ist eingeladen, wenn er zum Terminbeginn im Team ist und
+ * (a) „alle Termine“ gilt und der Termin keine Teilgruppe hat oder er in der Teilgruppe ist, oder (b) er nominiert ist.
+ * `ev` sind die Spalten des Termins als SQL (Tabelle `events` oder feste Werte), `player` die Spieler-ID als SQL.
+ */
+export function invitedSql(ev: { id: SQL; teamId: SQL; subgroupId: SQL; startsAt: SQL }, player: SQL): SQL {
+  return sql`exists (select 1 from team_memberships im where im.player_id = ${player} and im.team_id = ${ev.teamId}
+    and im.valid_from <= ${ev.startsAt} and (im.valid_to is null or im.valid_to > ${ev.startsAt})
+    and ((im.events_scope = 'all' and (${ev.subgroupId} is null or exists (select 1 from team_subgroup_members isg where isg.subgroup_id = ${ev.subgroupId} and isg.player_id = ${player})))
+      or exists (select 1 from event_nominations inom where inom.event_id = ${ev.id} and inom.player_id = ${player})))`;
+}
+
+/** Spalten eines festen Termins für `invitedSql`. */
+export function inviteEventValues(ev: InviteEvent) {
+  return { id: sql`${ev.id}::uuid`, teamId: sql`${ev.teamId}::uuid`, subgroupId: sql`${ev.subgroupId}::uuid`, startsAt: sql`${ev.startsAt.toISOString()}::timestamptz` };
+}
+
+/** Spalten der Tabelle `events` für `invitedSql` (in Abfragen über Termine). */
+export const EVENT_COLUMNS = { id: sql`${s.events.id}`, teamId: sql`${s.events.teamId}`, subgroupId: sql`${s.events.subgroupId}`, startsAt: sql`${s.events.startsAt}` };
+
+/** M14: Spieler, die zu diesem Termin eingeladen sind (gleiche Felder wie `teamPlayersAt`). */
+export async function invitedPlayersAt(q: Q, ev: InviteEvent) {
+  return q
+    .select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, userId: s.players.userId, position: s.players.position })
+    .from(s.players)
+    .where(and(eq(s.players.clubId, sql`(select club_id from teams where id = ${ev.teamId}::uuid)`), isNull(s.players.anonymizedAt),
+      invitedSql(inviteEventValues(ev), sql`${s.players.id}`)));
+}
+
+/** M14: Welche dieser Spieler zu welchen dieser Termine eingeladen sind, in einer Abfrage. Schlüssel `eventId:playerId`. */
+export async function invitedPairs(q: Q, eventIds: readonly string[], playerIds: readonly string[]): Promise<Set<string>> {
+  if (eventIds.length === 0 || playerIds.length === 0) return new Set();
+  const r = await q.execute(sql`select e.id as event_id, pp.id as player_id from events e
+    cross join unnest(array[${sql.join(playerIds.map((p) => sql`${p}::uuid`), sql`, `)}]) as pp(id)
+    where e.id in (${sql.join(eventIds.map((e) => sql`${e}::uuid`), sql`, `)})
+    and ${invitedSql({ id: sql`e.id`, teamId: sql`e.team_id`, subgroupId: sql`e.subgroup_id`, startsAt: sql`e.starts_at` }, sql`pp.id`)}`);
+  return new Set((r.rows as { event_id: string; player_id: string }[]).map((x) => `${x.event_id}:${x.player_id}`));
+}
+
+/** M14: Ist der Spieler zu diesem Termin eingeladen? */
+export async function isInvited(q: Q, ev: InviteEvent, playerId: string): Promise<boolean> {
+  const r = await q.execute(sql`select ${invitedSql(inviteEventValues(ev), sql`${playerId}::uuid`)} as ok`);
+  return !!(r.rows[0] as { ok?: boolean } | undefined)?.ok;
 }
 
 export async function playerTeamIdsAt(q: Q, playerId: string, at: Date): Promise<string[]> {
@@ -53,10 +102,12 @@ export function selfNameOf(r: Pick<Recipient, "children" | "playerIds" | "selfPl
  * Gleiche Regeln wie `visibleTeamIds()`; Trainer bekommen keine Mail zu Terminen ihres eigenen Teams.
  * Kinder werden je Konto über die Spieler-ID entdoppelt, nicht über den Vornamen (zwei Geschwister können gleich heißen).
  */
-export async function eventRecipients(q: Q, teamId: string, clubId: string, at: Date, now = new Date(), exceptUserId?: string): Promise<Recipient[]> {
+export async function eventRecipients(q: Q, teamId: string, clubId: string, at: Date, now = new Date(), exceptUserId?: string,
+  /** M14: Termin, zu dem informiert wird: dann nur Eingeladene (Teilgruppe, Nominierung). Ohne: alle im Team (z. B. Mitteilungen). */
+  event?: { id: string | null; subgroupId: string | null }): Promise<Recipient[]> {
   const [settings] = await q.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
   const limit = settings?.parentProxyAgeLimit ?? 16;
-  const players = await teamPlayersAt(q, teamId, at);
+  const players = event ? await invitedPlayersAt(q, { id: event.id, subgroupId: event.subgroupId, teamId, startsAt: at }) : await teamPlayersAt(q, teamId, at);
   if (players.length === 0) return [];
   const byUser = new Map<string, Map<string, string>>();
   const add = (u: string, p: { id: string; firstName: string }) => {
@@ -138,7 +189,7 @@ export interface Freed { rsvps: number; helpers: number; rides: number }
  * Ein Weg für Teamwechsel, Austritt, Saisonwechsel und Anonymisieren. Läuft in der Transaktion des Aufrufers.
  * Wirft `ReleaseError`, wenn ein Spieler zum Zeitpunkt nicht im Team ist oder die Mitgliedschaft erst später beginnt.
  */
-export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: string[], effective: Date): Promise<Freed & { memberships: { playerId: string; roleInTeam: string }[] }> {
+export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: string[], effective: Date): Promise<Freed & { memberships: { playerId: string; roleInTeam: string; kind: "primary" | "secondary" | "guest"; eventsScope: "all" | "nominated" }[] }> {
   const ids = [...new Set(playerIds)];
   if (ids.length === 0) return { rsvps: 0, helpers: 0, rides: 0, memberships: [] };
   const ms = await tx.select().from(s.teamMemberships).where(and(
@@ -157,6 +208,8 @@ export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: 
   let rsvps = 0, helpers = 0, rides = 0;
   if (evs.length) {
     rsvps = (await tx.delete(s.rsvps).where(and(inArray(s.rsvps.playerId, ids), inArray(s.rsvps.eventId, evs))).returning()).length;
+    // M14: Nominierungen für Termine nach dem Wechsel enden mit.
+    await tx.delete(s.eventNominations).where(and(inArray(s.eventNominations.playerId, ids), inArray(s.eventNominations.eventId, evs)));
     const tasks = (await tx.select({ id: s.helperTasks.id }).from(s.helperTasks).where(inArray(s.helperTasks.eventId, evs))).map((t) => t.id);
     if (tasks.length) {
       helpers = (await tx.delete(s.helperSignups)
@@ -168,7 +221,7 @@ export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: 
         .where(and(inArray(s.carpoolRiders.playerId, ids), inArray(s.carpoolRiders.carpoolId, pools))).returning()).length;
     }
   }
-  return { rsvps, helpers, rides, memberships: ms.map((m) => ({ playerId: m.playerId, roleInTeam: m.roleInTeam })) };
+  return { rsvps, helpers, rides, memberships: ms.map((m) => ({ playerId: m.playerId, roleInTeam: m.roleInTeam, kind: m.kind, eventsScope: m.eventsScope })) };
 }
 
 export class ReleaseError extends Error {
@@ -278,4 +331,16 @@ export async function venueConflicts(
                   where tstzrange(${s.events.startsAt}, ${s.events.endsAt}, '[)') && tstzrange(r.s, r.e, '[)'))`,
     ));
   return rows.sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
+}
+
+/**
+ * M14: Art einer neuen, offenen Zugehörigkeit ab `from`, wenn niemand sie angibt: Stammteam, solange kein Stammteam ab dann
+ * läuft, sonst Zweitteam mit allen Terminen (so verhält sich ein zweites Team wie vor M14).
+ */
+export async function defaultMembershipKind(q: Q, playerId: string, from: Date): Promise<{ kind: "primary" | "secondary"; eventsScope: "all" }> {
+  const [p] = await q.select({ id: s.teamMemberships.id }).from(s.teamMemberships).where(and(
+    eq(s.teamMemberships.playerId, playerId), eq(s.teamMemberships.kind, "primary"),
+    or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, from)),
+  )).limit(1);
+  return { kind: p ? "secondary" : "primary", eventsScope: "all" };
 }

@@ -1,0 +1,231 @@
+import "reflect-metadata";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { Test } from "@nestjs/testing";
+import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { and, eq } from "drizzle-orm";
+import { hashPassword } from "better-auth/crypto";
+import { randomUUID } from "node:crypto";
+import { createDb, isInvited, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { invitedBy } from "@openhockey/shared";
+import { appModule } from "./app.module";
+import { loadConfig } from "./config";
+import { setupApp } from "./setup";
+
+const DB = "openhockey_m14_kader_test";
+const URL = (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, `/${DB}`);
+const ORIGIN = "http://localhost:3000";
+let app: INestApplication;
+let ids: Awaited<ReturnType<typeof seedDummy>>;
+let db: ReturnType<typeof createDb>["db"];
+
+const send = (agent: any, method: "post" | "put" | "delete" | "patch", path: string, body?: object) => {
+  const r = agent[method](path).set("Origin", ORIGIN);
+  return body ? r.send(body) : r;
+};
+async function login(email: string, password = "dummy-passwort") {
+  const agent = request.agent(app.getHttpServer());
+  await send(agent, "post", "/api/auth/sign-in/email", { email, password }).expect(200);
+  return agent;
+}
+/** Konto ohne jeden Bezug zum Verein (z. B. neues Vorstandsmitglied). */
+async function loneUser(name: string, email: string) {
+  const [u] = await db.insert(s.users).values({ name, email, emailVerified: true }).returning();
+  await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: await hashPassword("dummy-passwort") });
+  return u!;
+}
+const userId = async (email: string) => (await db.select().from(s.users).where(eq(s.users.email, email)))[0]!.id;
+
+beforeAll(async () => {
+  const admin = createDb(URL.replace(/\/[^/]+$/, "/postgres"));
+  await admin.pool.query(`drop database if exists ${DB}`).catch(() => {});
+  await admin.pool.query(`create database ${DB}`);
+  await admin.pool.end();
+  await runMigrations(URL);
+  db = createDb(URL).db;
+  ids = await seedDummy(db);
+  const { module, auth } = appModule(loadConfig({ DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any));
+  const mod = await Test.createTestingModule({ imports: [module] }).compile();
+  app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
+  await app.init();
+});
+afterAll(() => app.close());
+
+
+
+const playerId = async (firstName: string) => (await db.select().from(s.players).where(and(eq(s.players.firstName, firstName), eq(s.players.clubId, ids.clubId))))[0]!.id;
+/** Termin in `days` Tagen, 17 Uhr UTC, 90 Minuten. */
+const ev = (days: number, extra: object = {}) => {
+  const start = new Date(Date.now() + days * 86400_000); start.setUTCHours(17, 0, 0, 0);
+  return { type: "training", startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 90 * 60_000).toISOString(), location: "Halle", ...extra };
+};
+const myEvents = async (agent: any) => (await agent.get("/me/events").expect(200)).body as any[];
+
+let torhueter: any;
+let goalieEvent: any;
+
+describe("M14 Teil C: Teilgruppen", () => {
+  it("Trainer legt Teilgruppen an, nur aus dem eigenen Kader; Eltern dürfen nicht", async () => {
+    const coach = await login("trainer@dummy.test");
+    const anna = await playerId("Anna"), paul = await playerId("Paul");
+    await send(coach, "post", `/teams/${ids.u11}/subgroups`, { name: "Torhüter", playerIds: [paul] }).expect(400);
+    torhueter = (await send(coach, "post", `/teams/${ids.u11}/subgroups`, { name: "Torhüter", playerIds: [anna] }).expect(201)).body;
+    await send(coach, "post", `/teams/${ids.u11}/subgroups`, { name: " torhüter " }).expect(409);
+    await send(coach, "post", `/teams/${ids.u13}/subgroups`, { name: "Gruppe A" }).expect(403);
+    await send(await login("eltern@dummy.test"), "post", `/teams/${ids.u11}/subgroups`, { name: "Eltern" }).expect(403);
+    await send(await login("admin@fremd.test"), "patch", `/subgroups/${torhueter.id}`, { name: "Gekapert" }).expect(404);
+  });
+
+  it("Trainer sieht Mitglieder; Eltern nur die Teilgruppen ihres Kindes und keine Namen", async () => {
+    const coach = (await (await login("trainer@dummy.test")).get(`/teams/${ids.u11}/subgroups`).expect(200)).body;
+    expect(coach.canManage).toBe(true);
+    expect(coach.subgroups[0]).toMatchObject({ name: "Torhüter", memberCount: 1, members: [expect.objectContaining({ firstName: "Anna" })] });
+    const petra = (await (await login("eltern@dummy.test")).get(`/teams/${ids.u11}/subgroups`).expect(200)).body;
+    expect(petra.canManage).toBe(false);
+    expect(petra.subgroups).toEqual([{ id: torhueter.id, name: "Torhüter", sort: 0, memberCount: 1 }]);
+    const other = (await (await login("eltern1@dummy.test")).get(`/teams/${ids.u11}/subgroups`).expect(200)).body;
+    expect(other.subgroups).toEqual([]);
+    await (await login("eltern1@dummy.test")).get(`/teams/${ids.u13}/subgroups`).expect(404);
+  });
+
+  it("Termin für eine Teilgruppe: nur deren Eltern sehen ihn und dürfen zusagen (D1)", async () => {
+    const coach = await login("trainer@dummy.test");
+    goalieEvent = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(3, { subgroupId: torhueter.id })).expect(201)).body;
+    goalieEvent = Array.isArray(goalieEvent) ? goalieEvent[0] : goalieEvent.events?.[0] ?? goalieEvent;
+    expect(goalieEvent.subgroupId).toBe(torhueter.id);
+    // Teilgruppe eines anderen Teams geht nicht
+    const u13coachless = await login("admin@dummy.test");
+    await send(u13coachless, "post", `/teams/${ids.u13}/events`, ev(3, { subgroupId: torhueter.id })).expect(400);
+
+    const petra = await login("eltern@dummy.test");
+    const mine = (await myEvents(petra)).find((e) => e.id === goalieEvent.id);
+    expect(mine.players.map((p: any) => p.firstName)).toEqual(["Anna"]);
+    const ben = await login("eltern1@dummy.test");
+    expect((await myEvents(ben)).some((e) => e.id === goalieEvent.id)).toBe(false);
+    await ben.get(`/events/${goalieEvent.id}`).expect(404);
+    await send(ben, "put", `/events/${goalieEvent.id}/rsvp?player=${await playerId("Ben")}`, { status: "yes" }).expect(404);
+    // Teamliste der Termine ebenso (Sicherheitsprüfung)
+    expect((await ben.get(`/teams/${ids.u11}/events`).expect(200)).body.some((e: any) => e.id === goalieEvent.id)).toBe(false);
+    expect((await petra.get(`/teams/${ids.u11}/events`).expect(200)).body.some((e: any) => e.id === goalieEvent.id)).toBe(true);
+    // Spielerprofil zeigt nur Termine, zu denen das Kind eingeladen ist
+    const prof = (await ben.get(`/players/${await playerId("Ben")}/profile`).expect(200)).body;
+    expect(prof.next.some((e: any) => e.id === goalieEvent.id)).toBe(false);
+    const annaProf = (await petra.get(`/players/${await playerId("Anna")}/profile`).expect(200)).body;
+    expect(annaProf.next.some((e: any) => e.id === goalieEvent.id)).toBe(true);
+    // Kalender und Suche ebenso
+    const from = new Date().toISOString(), to = new Date(Date.now() + 10 * 86400_000).toISOString();
+    expect((await ben.get(`/events?from=${from}&to=${to}`).expect(200)).body.events.some((e: any) => e.id === goalieEvent.id)).toBe(false);
+    expect((await petra.get(`/events?from=${from}&to=${to}`).expect(200)).body.events.some((e: any) => e.id === goalieEvent.id)).toBe(true);
+    // Trainer sieht nur Anna in der Liste der Zusagen
+    const rs = (await coach.get(`/events/${goalieEvent.id}/rsvps`).expect(200)).body;
+    expect(rs.players.map((p: any) => p.firstName)).toEqual(["Anna"]);
+    // Trainerstab sieht den Termin natürlich
+    expect((await myEvents(await login("manager@dummy.test"))).some((e) => e.id === goalieEvent.id)).toBe(true);
+  });
+
+  it("Nominieren lädt zusätzlich ein; Zurücknehmen gibt die Zusage frei", async () => {
+    const coach = await login("trainer@dummy.test");
+    const benId = await playerId("Ben");
+    await send(await login("eltern1@dummy.test"), "put", `/events/${goalieEvent.id}/nominations`, { playerIds: [benId] }).expect(404);
+    await send(coach, "put", `/events/${goalieEvent.id}/nominations`, { playerIds: [await playerId("Paul")] }).expect(400);
+    await send(coach, "put", `/events/${goalieEvent.id}/nominations`, { playerIds: [benId] }).expect(200);
+    const list = (await coach.get(`/events/${goalieEvent.id}/nominations`).expect(200)).body;
+    expect(list.find((p: any) => p.playerId === benId)).toMatchObject({ nominated: true, invitedAnyway: false });
+    expect(list.find((p: any) => p.firstName === "Anna")).toMatchObject({ nominated: false, invitedAnyway: true });
+    const ben = await login("eltern1@dummy.test");
+    await ben.get(`/events/${goalieEvent.id}`).expect(200);
+    await send(ben, "put", `/events/${goalieEvent.id}/rsvp?player=${benId}`, { status: "yes" }).expect(200);
+    // Neu Nominierte bekommen eine Einladung
+    const n = await db.select().from(s.notifications).where(eq(s.notifications.kind, "event_created"));
+    expect(n.some((x) => x.userId === undefined || (x as any).payload?.eventId === goalieEvent.id)).toBe(true);
+
+    await send(coach, "put", `/events/${goalieEvent.id}/nominations`, { playerIds: [] }).expect(200);
+    await ben.get(`/events/${goalieEvent.id}`).expect(404);
+    expect(await db.select().from(s.rsvps).where(and(eq(s.rsvps.eventId, goalieEvent.id), eq(s.rsvps.playerId, benId)))).toEqual([]);
+  });
+
+  it("Teilgruppe mit kommendem Termin lässt sich nicht löschen", async () => {
+    const coach = await login("trainer@dummy.test");
+    await send(coach, "delete", `/subgroups/${torhueter.id}`).expect(409);
+    await send(coach, "patch", `/events/${goalieEvent.id}`, { subgroupId: null }).expect(200);
+    // Ohne Teilgruppe sieht Ben den Termin wieder
+    await (await login("eltern1@dummy.test")).get(`/events/${goalieEvent.id}`).expect(200);
+    const tmp = (await send(coach, "post", `/teams/${ids.u11}/subgroups`, { name: "Weg damit" }).expect(201)).body;
+    await send(coach, "delete", `/subgroups/${tmp.id}`).expect(200);
+  });
+
+  it("Neue Teilgruppe am Termin entfernt Zusagen der nicht mehr Eingeladenen", async () => {
+    const coach = await login("trainer@dummy.test");
+    const benId = await playerId("Ben");
+    await send(await login("eltern1@dummy.test"), "put", `/events/${goalieEvent.id}/rsvp?player=${benId}`, { status: "yes" }).expect(200);
+    await send(coach, "patch", `/events/${goalieEvent.id}`, { subgroupId: torhueter.id }).expect(200);
+    expect(await db.select().from(s.rsvps).where(and(eq(s.rsvps.eventId, goalieEvent.id), eq(s.rsvps.playerId, benId)))).toEqual([]);
+  });
+
+  it("Mitteilung an eine Teilgruppe erreicht nur deren Eltern", async () => {
+    const coach = await login("trainer@dummy.test");
+    const t = (await coach.get("/announcements/targets").expect(200)).body;
+    expect(t.subgroups).toEqual([{ id: torhueter.id, teamId: ids.u11, name: "U11: Torhüter" }].map((x) => ({ ...x, name: expect.stringContaining("Torhüter") })));
+    await send(await login("eltern@dummy.test"), "post", "/announcements", { targets: [{ subgroupId: torhueter.id }], title: "x", body: "y", clientId: randomUUID() }).expect(403);
+    const a = (await send(coach, "post", "/announcements", { targets: [{ subgroupId: torhueter.id }], title: "Torwarttraining", body: "Bitte Schläger mitbringen.", clientId: randomUUID() }).expect(201)).body;
+    const petra = (await (await login("eltern@dummy.test")).get("/announcements").expect(200)).body;
+    expect(JSON.stringify(petra)).toContain(a.id);
+    const ben = (await (await login("eltern1@dummy.test")).get("/announcements").expect(200)).body;
+    expect(JSON.stringify(ben)).not.toContain(a.id);
+    await (await login("eltern1@dummy.test")).get(`/announcements/${a.id}`).expect(404);
+    expect(JSON.stringify((await (await login("manager@dummy.test")).get("/announcements").expect(200)).body)).toContain(a.id);
+  });
+});
+
+describe("M14 Teil D: Stammteam, Zweitteam, Gast", () => {
+  it("Ohne Angabe: Stammteam, wenn noch keins läuft, sonst Zweitteam mit allen Terminen; zweites Stammteam ist 409", async () => {
+    const admin = await login("admin@dummy.test");
+    const anna = await playerId("Anna");
+    await send(admin, "post", `/teams/${ids.u13}/members`, { playerId: anna, kind: "primary" }).expect(409);
+    const m = (await send(admin, "post", `/teams/${ids.u13}/members`, { playerId: anna }).expect(201)).body;
+    expect(m).toMatchObject({ kind: "secondary", eventsScope: "all" });
+    await send(admin, "patch", `/teams/${ids.u13}/members/${anna}`, { kind: "primary" }).expect(409);
+    await send(admin, "patch", `/teams/${ids.u13}/members/${anna}`, { position: "goalie" }).expect(200);
+    const ov = (await admin.get(`/teams/${ids.u13}/overview`).expect(200)).body;
+    expect(ov.players.find((p: any) => p.id === anna)).toMatchObject({ kind: "secondary", eventsScope: "all", position: "goalie" });
+  });
+
+  it("Gast sieht nur Termine, zu denen er nominiert ist", async () => {
+    const admin = await login("admin@dummy.test");
+    const benId = await playerId("Ben");
+    const m = (await send(admin, "post", `/teams/${ids.u13}/members`, { playerId: benId, kind: "guest" }).expect(201)).body;
+    expect(m).toMatchObject({ kind: "guest", eventsScope: "nominated" });
+    const game = (await send(admin, "post", `/teams/${ids.u13}/events`, ev(4, { type: "game" })).expect(201)).body;
+    const g = Array.isArray(game) ? game[0] : game.events?.[0] ?? game;
+    const ben = await login("eltern1@dummy.test");
+    await ben.get(`/events/${g.id}`).expect(404);
+    expect((await admin.get(`/events/${g.id}/rsvps`).expect(200)).body.players.some((p: any) => p.playerId === benId)).toBe(false);
+    await send(admin, "put", `/events/${g.id}/nominations`, { playerIds: [benId] }).expect(200);
+    await ben.get(`/events/${g.id}`).expect(200);
+    expect((await myEvents(ben)).find((e) => e.id === g.id).players.map((p: any) => p.firstName)).toEqual(["Ben"]);
+    // Auf „alle Termine“ umgestellt: auch ohne Nominierung eingeladen
+    await send(admin, "put", `/events/${g.id}/nominations`, { playerIds: [] }).expect(200);
+    await send(admin, "patch", `/teams/${ids.u13}/members/${benId}`, { eventsScope: "all" }).expect(200);
+    await ben.get(`/events/${g.id}`).expect(200);
+  });
+
+  it("SQL-Regel und reine Fassung stimmen überein", async () => {
+    const evs = await db.select().from(s.events);
+    const players = await db.select().from(s.players).where(eq(s.players.clubId, ids.clubId));
+    const ms = await db.select().from(s.teamMemberships);
+    const subs = await db.select().from(s.teamSubgroupMembers);
+    const noms = await db.select().from(s.eventNominations);
+    let checked = 0;
+    for (const e of evs) for (const p of players) {
+      const pure = invitedBy({ teamId: e.teamId, subgroupId: e.subgroupId, startsAt: e.startsAt }, {
+        memberships: ms.filter((m) => m.playerId === p.id),
+        subgroupIds: subs.filter((x) => x.playerId === p.id).map((x) => x.subgroupId),
+        nominated: noms.some((n) => n.eventId === e.id && n.playerId === p.id),
+      });
+      expect(await isInvited(db, { id: e.id, teamId: e.teamId, subgroupId: e.subgroupId, startsAt: e.startsAt }, p.id)).toBe(pure);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+});
