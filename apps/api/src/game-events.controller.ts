@@ -252,6 +252,7 @@ export class GameEventsController {
   /** Spiel starten oder beenden (Live-Seite). `game:record` reicht, alles andere am Spiel bleibt bei `game:manage`. */
   @Post("games/:id/status")
   @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
   async status(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const { game, event } = await this.game(a, id);

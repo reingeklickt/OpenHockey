@@ -14,6 +14,7 @@ import sp from "../../spiele.module.css";
 
 const POLL_MS = 5_000;
 const RETRY_MS = 10_000;
+const SINCE_OVERLAP_MS = 15_000;
 
 /** Aktueller Torhüter: Starter aus der Aufstellung, danach der letzte Wechsel (raus ohne rein = leeres Tor). */
 function currentGoalie(events: GameEventView[], roster: RosterPlayer[]): string | null {
@@ -66,7 +67,8 @@ export default function LivePage() {
 
   /** Antwort des Servers einarbeiten. Was noch in der Warteschlange steht, zeigt die eigene Fassung. */
   const merge = useCallback((r: EventsResponse, full: boolean) => {
-    since.current = r.serverTime;
+    // Überlappung: ein Schreibvorgang, der vor `serverTime` begann, aber erst danach fertig wurde, kommt beim nächsten Abruf noch mit.
+    since.current = new Date(Date.parse(r.serverTime) - SINCE_OVERLAP_MS).toISOString();
     setGame(r.game);
     setMeta({ canRecord: r.canRecord, others: r.others });
     setEvents((cur) => {
@@ -230,6 +232,7 @@ export default function LivePage() {
       </Surface>
 
       {game.status === "cancelled" ? <Notice tone="warning">Das Spiel ist ausgefallen.</Notice> : <>
+        {game.status === "final" && <Notice tone="info">Das Spiel ist beendet. Nachträge gehen hier noch 24 Stunden, danach im Spielbericht.</Notice>}
         {meta.others.length > 0 && <Notice tone="info">{meta.others.join(", ")} {meta.others.length === 1 ? "erfasst" : "erfassen"} gerade auch. Absprechen, wer was erfasst, sonst zählt ein Tor doppelt.</Notice>}
         {failed.map((f) => (
           <Notice key={f.id} tone="error">
