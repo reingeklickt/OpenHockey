@@ -2,7 +2,7 @@
 
 Stand: 17.12.2026, Plan aus `/plan-eng-review` (GStack). Milestone „M15 Spiel und Statistik“, Issues #23, #24, #25, #26, #41, #42, #43, #44.
 
-Status: **Entwurf.** D3 entschieden (Nico 17.12.: bis Austritt plus Archiv). D1, D2 nach Empfehlung A, D4 offen (Abschnitt 6). Bau ab Migration 0027.
+Status: **Entwurf.** D3 entschieden (Nico 17.12.: bis Austritt plus Archiv). D4 entschieden (Nico 17.12.: Schalter je Team, Standard nur eigene Werte). D1, D2 nach Empfehlung A (Abschnitt 6). Bau ab Migration 0027.
 
 Ziel: Ein Team führt seine Spiele in OpenHockey. Spiele hängen an Terminen (mit Zusagen wie bisher) und gehören zu einem Wettbewerb. Der Trainerstab stellt die Aufstellung mit Reihen aus den Zusagen zusammen. An der Bande erfasst eine Person am Handy mit großen Knöpfen Tore, Vorlagen, Schüsse, Bullys und Strafen, auch wenn das Netz in der Halle wegbricht. Aus diesen Rohdaten rechnet der Server alle Werte: Spielerstatistik je Position, Torhüter, Team. Welche Werte ein Verein erfasst und zeigt, legt er selbst fest (Grundsatz Nico 16.12., `docs/Ausbau-Plan.md` Abschnitt 7). Spielplan und Berichte vom Verband kommen später über einen austauschbaren Adapter.
 
@@ -118,7 +118,7 @@ team_stat_settings                              -- Migration 0029
   team_id PK → teams (cascade), club_id
   captured text[]                               -- Ereignistypen und Knöpfe, die die Live-Seite zeigt
   shown_metrics text[]                          -- Katalogschlüssel in der Teamstatistik, Reihenfolge
-  player_visibility text check in (…)           -- D4
+  player_visibility text check in ('own','team') default 'own'  -- D4: own = Spieler/Eltern nur eigene Werte
 ```
 
 **Warum nicht Spalten je Wert:** Tore, Vorlagen, Bullys als Spalten an einer Spielerzeile wären schnell gebaut, aber jeder neue Wert hieße Migration plus Code. Ein Ereignis mit Beteiligten ist die eine Wahrheit, aus der jede Zahl folgt, auch später neue.
@@ -247,7 +247,7 @@ Rechnen beim Lesen ist billig: Eine Saison eines Teams hat rund 30 Spiele mit je
 | D1 | Verbandsdaten-Adapter in M15? | **A:** Schnittstelle und CSV-Spielplan in M15, Anbieter-Adapter erst, wenn ein Verein einen Schlüssel hat und die Bedingungen geklärt sind (eigenes Issue unter „Später“). Ohne Schlüssel nicht testbar. | B: Anbieter-Adapter jetzt nach öffentlicher Doku bauen (ungetestet). C: Teil D ganz verschieben. |
 | D2 | Wie weit offline? | **A:** Warteschlange auf der Live-Seite (Seite einmal mit Netz öffnen), `idb-keyval` (Apache-2.0). | B: zusätzlich App-Hülle im Service Worker zwischenspeichern, damit die Seite ohne Netz startet (mehr Aufwand, Risiko alter Versionen nach Update). |
 | D3 | Wie lange bleiben Spielwerte mit Namen? | **Entschieden A (Nico 17.12.):** solange der Spieler im Verein ist; nach Austritt mit dem vorhandenen Archiv (12 Monate) anonymisiert, Teamzahlen bleiben. Saisonvergleich und Entwicklung über Jahre sind der Zweck. | B: 24 Monate wie Anwesenheit, danach nur Teamzahlen. |
-| D4 | Wer sieht die Teamstatistik mit Namen? | **B:** Schalter je Team, Standard „Spieler und Eltern sehen nur eigene Werte“; Trainerstab kann „ganzes Team sieht die Statistik“ einschalten (z. B. Erwachsene). | A: immer nur Trainerstab plus eigene Werte. C: immer ganzes Team. |
+| D4 | Wer sieht die Teamstatistik mit Namen? | **Entschieden B (Nico 17.12.):** Schalter je Team, Standard „Spieler und Eltern sehen nur eigene Werte“; Trainerstab kann „ganzes Team sieht die Statistik“ einschalten (z. B. Erwachsene). | A: immer nur Trainerstab plus eigene Werte. C: immer ganzes Team. |
 
 ## 7. Reihenfolge (drei PRs)
 
@@ -321,6 +321,6 @@ PR A und der Rechenkern aus PR C (`packages/shared/src/stats.ts`, nur reine Funk
 | Codequalität | ein Rechenkern als reine Funktion, eine Warteschlange, ein Ereignis-Formular |
 | Tests | shared, API, E2E mit Netz aus/an, Regression Spieltermine |
 | Performance | unkritisch, Rechnen beim Lesen, Grenze wie Kalender |
-| Entscheidungen | D1 bis D4 offen bei Nico |
+| Entscheidungen | D3, D4 von Nico entschieden (17.12.), D1, D2 nach Empfehlung |
 
-VERDICT: bereit zum Bau nach D1 bis D4.
+VERDICT: bereit zum Bau (Teil A zuerst).
