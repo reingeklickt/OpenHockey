@@ -46,8 +46,13 @@ Neues schaltbares Modul `games` („Spiele und Statistik“), `default: true`, `
 ### Datenmodell
 
 ```
+Migration 0027 ergänzt zuerst die Gegenstücke für zusammengesetzte Fremdschlüssel (heute fehlen sie):
+  unique events (id, team_id), unique players (id, club_id), unique seasons (id, club_id)
+  -- Muster wie teams_id_club_uq und team_subgroups_id_team_uq; ohne sie lehnt PostgreSQL die FKs unten ab
+
 competitions                                    -- Migration 0027
-  id, club_id → clubs (cascade), team_id, season_id → seasons
+  id, club_id → clubs (cascade), team_id, season_id
+  FK (season_id, club_id) → seasons(id, club_id)
   name text (1..80), kind text check in ('league','cup','tournament','friendly')
   archived_at null
   FK (team_id, club_id) → teams(id, club_id)    -- Mandantentrennung wie bei groups
@@ -67,7 +72,8 @@ games                                           -- Migration 0027
   index (team_id, status), (competition_id)
 
 game_lineups                                    -- Migration 0027
-  game_id → games (cascade), player_id → players
+  game_id → games (cascade), club_id, player_id
+  FK (player_id, club_id) → players(id, club_id)
   line int null (1..4), slot text check in ('LW','C','RW','LD','RD','G','X')  -- X = Ersatz ohne feste Reihe
   goalie_order int null                         -- 1 = Starter, 2 = Ersatz
   PK (game_id, player_id)
@@ -87,7 +93,8 @@ metric_definitions                              -- Migration 0028 (Wertekatalog,
   sort int, archived_at null                    -- nie löschen, nur archivieren
 
 measurements                                    -- Migration 0028 (eine Tabelle für alle Bereiche)
-  id, club_id, metric_id → metric_definitions, player_id → players
+  id, club_id, metric_id → metric_definitions, player_id
+  FK (player_id, club_id) → players(id, club_id); Katalogeintrag desselben Vereins prüft der Server
   measured_at timestamptz, value numeric
   game_id null → games (cascade), event_id null → events (cascade)   -- Bezug; M16 ergänzt test_day_id
   source text check in ('manual','adapter','device'), recorded_by → users (set null), recorded_at
@@ -102,7 +109,9 @@ game_events                                     -- Migration 0028 (Rohdaten)
   side text check in ('for','against')
   period int (1..periods+1), clock_sec int null -- Spielzeit optional
   seq int                                       -- Reihenfolge im Spiel, vom Gerät, Server ordnet neu bei Gleichstand
-  strength text null check in ('even','pp','sh','en','ps')
+  strength text null check in ('even','pp','sh')  -- immer aus Sicht des EIGENEN Teams, auch bei side = 'against'
+  empty_net boolean default false               -- Tor ins leere Tor (eigenes Feld, kann mit pp/sh zusammenfallen)
+  shot_kind text default 'regular' check in ('regular','penalty_shot','shootout')
   shot_result text null check in ('goal','saved','missed','blocked')
   penalty_minutes int null (2,4,5,10,20,25)
   opponent_number int null                      -- Gegner nur als Nummer
@@ -110,7 +119,8 @@ game_events                                     -- Migration 0028 (Rohdaten)
   recorded_by → users (set null), recorded_at, deleted_at null   -- Löschen = Markieren (Nachsenden überschreibt nicht)
 
 game_event_players                              -- Migration 0028
-  event_id → game_events (cascade), player_id → players
+  event_id → game_events (cascade), club_id, player_id
+  FK (player_id, club_id) → players(id, club_id)
   role text check in ('scorer','assist1','assist2','shooter','faceoff_win','faceoff_loss','penalized','blocker','goalie_in','goalie_out','on_ice','goalie_on_ice','actor')
   PK (event_id, player_id, role), index (player_id)
 
@@ -132,14 +142,14 @@ Ein Katalogeintrag sagt, wie der Server rechnet. Fünf Arten reichen für alle W
 | Art | Beispiel | Definition |
 | --- | --- | --- |
 | `event_count` | Tore, Vorlagen, Schüsse, Bullys gewonnen, Überzahltore, Strafminuten | `{ type: "goal", role: ["scorer"], side: "for", strength?: ["pp"], sum?: "penalty_minutes" }` |
-| `plus_minus` | Plus/Minus | eingebaut: Tore mit `on_ice`, gerade Stärke und Unterzahl, nicht Überzahl und Penalty |
+| `plus_minus` | Plus/Minus | eingebaut, `strength` aus Sicht des eigenen Teams: Tor `for` bei `even` oder `sh` gibt +1, Tor `against` bei `even` oder `pp` (Gegner in Unterzahl) gibt −1, jeweils für alle `on_ice`; `penalty_shot` und `shootout` zählen nie, `empty_net` ändert nichts |
 | `games` | Spiele, Einsätze, Siege, Spiele ohne Gegentor | `{ from: "lineup" | "goalie", filter?: "win" | "shutout" }` |
 | `combine` | Punkte, Schussquote, Fangquote, Bullyquote, Gegentorschnitt | `{ op: "sum" | "ratio" | "diff" | "per60", terms: ["goals","assists"], scale?: 100 }` |
 | `recorded` | Eiszeit, vereinseigene Werte | Wert aus `measurements` je Spiel, Verdichtung `sum` oder `avg` |
 
-Torhüterminuten rechnet der Server aus `goalie_change` und Drittellänge; ohne Spielzeit zählt ein Drittel ganz. Siegtreffer folgt aus Endstand und Reihenfolge (`seq`). Formeln dürfen nur auf andere Schlüssel desselben Vereins zeigen; Zyklen und fehlende Schlüssel lehnt das zod-Schema beim Speichern ab (Topologische Sortierung, Tiefe höchstens 3).
+Tore im Penaltyschießen (`shot_kind = 'shootout'`) zählen nur für Sieg und Endstand, nie als Tor, Punkt oder Gegentor eines Spielers; Penaltys im Spiel (`penalty_shot`) zählen als Tor, aber nicht für Plus/Minus. Torhüterminuten rechnet der Server aus `goalie_change` und Drittellänge; ohne Spielzeit zählt ein Drittel ganz. Siegtreffer folgt aus Endstand und Reihenfolge (`seq`). Formeln dürfen nur auf andere Schlüssel desselben Vereins zeigen; Zyklen und fehlende Schlüssel lehnt das zod-Schema beim Speichern ab (Topologische Sortierung, Tiefe höchstens 3).
 
-**Vorlage Eishockey:** eine Datei `packages/shared/src/metric-templates.ts` mit allen Werten aus #42 bis #44, eingespielt beim Einschalten des Moduls (und für bestehende Vereine in der Migration). Der Verein kann umbenennen, ausblenden (archivieren), Positionen ändern und eigene Werte anlegen: einen eigenen Knopf (`tally`, z. B. „Check“) oder einen eigenen erfassten Wert (`recorded`). Vorlagenwerte mit `event_count` und `combine` ändert er nicht inhaltlich (sonst stimmen alte Zahlen nicht mehr); er legt stattdessen einen neuen Eintrag an.
+**Vorlage Eishockey:** eine Datei `packages/shared/src/metric-templates.ts` mit allen Werten aus #42 bis #44, eingespielt über eine Funktion `seedMetricTemplate(clubId)` (idempotent: `on conflict (club_id, key) do nothing`). Aufrufe: beim Anlegen eines Vereins (`club-create.ts`), beim Einschalten des Moduls und für bestehende Vereine beim ersten Laden des Katalogs (wie Spiele beim ersten Öffnen eines Termins). Die SQL-Migration legt nur Tabellen an, damit die Vorlage eine Quelle hat (die TS-Datei). Der Verein kann umbenennen, ausblenden (archivieren), Positionen ändern und eigene Werte anlegen: einen eigenen Knopf (`tally`, z. B. „Check“) oder einen eigenen erfassten Wert (`recorded`). Vorlagenwerte mit `event_count` und `combine` ändert er nicht inhaltlich (sonst stimmen alte Zahlen nicht mehr); er legt stattdessen einen neuen Eintrag an.
 
 ### Zwei Formen (Design-twice) für die Statistik
 
@@ -168,7 +178,7 @@ Handy (Seite /spiele/[id]/live)                Server
 
 - Bibliothek `idb-keyval` (Apache-2.0, 6.3.0) für die Warteschlange statt eigener IndexedDB-Hülle (D2).
 - Die Seite muss einmal mit Netz geöffnet sein (vor dem Spiel in der Kabine). Kein Offline-Start der App, kein Seiten-Cache im Service Worker (D2).
-- `PUT` mit derselben ID überschreibt nur, wenn die Zeile vom selben Konto stammt und nicht gelöscht ist; sonst 409 (kein stilles Überschreiben fremder Korrekturen).
+- `PUT` mit derselben ID überschreibt nur, wenn die Zeile zum selben Spiel (`game_id` aus der URL) und Verein gehört, vom selben Konto stammt und nicht gelöscht ist; sonst 409 (kein stilles Überschreiben fremder Korrekturen, kein Umhängen einer Zeile in ein anderes Spiel).
 - Nach Spielende (`status = 'final'`) nimmt der Server Nachgesendetes noch 24 Stunden an, danach 409 mit Hinweis „im Spielbericht nachtragen“.
 
 ### Aufstellung (Teil A)
@@ -184,7 +194,7 @@ Vorbelegung als reine Funktion `suggestLineup(players, rsvps, subgroups, positio
 | `stats:view` (Teamstatistik mit Namen) | Team | Trainerstab, Kaderverantwortlich, Admin | ja |
 | `metric:manage` (Katalog) | Verein | Admin | ja |
 
-Spieler und Eltern: eigene Werte über die bestehende Regel `selfOrParentMay` (wie `availability:view`), Teamstatistik nach D4. Ergebnis und Torschützen eines Spiels sieht, wer den Termin sieht (das ist ohnehin öffentlich beim Verband).
+Spieler und Eltern: eigene Werte über die bestehende Regel `selfOrParentMay` (wie `availability:view`), Teamstatistik nach D4. Das Ergebnis eines Spiels sieht, wer den Termin sieht. Torschützen und Vorlagen mit Namen im Spielbericht folgen ebenfalls D4: bei `player_visibility = 'own'` sehen Spieler und Eltern nur die eigene Beteiligung (sonst ließe sich die Torschützenliste aus den Einzelspielen zusammenzählen), bei `'team'` alle Namen; Trainerstab (`stats:view`) und Erfassende (`game:record`) sehen immer alle.
 
 ### Verbandsdaten (Teil D)
 
@@ -192,7 +202,7 @@ Schnittstelle `GameDataAdapter` in `apps/api/src/adapters/game-data.ts`: `listFi
 
 ### Sicherheit
 
-- Alle neuen Tabellen tragen `club_id` und zusammengesetzte Fremdschlüssel auf (team, club) bzw. (event, team), damit ein Spiel nie an einem fremden Termin hängt.
+- Alle neuen Tabellen tragen `club_id` und zusammengesetzte Fremdschlüssel auf (team, club), (season, club), (player, club) bzw. (event, team), damit ein Spiel nie an einem fremden Termin und ein Wert nie an einem fremden Spieler hängt. Die dafür nötigen Unique-Indizes legt Migration 0027 an.
 - `game_event_players.player_id` muss zum Spielzeitpunkt eingeladen oder in der Aufstellung sein; Server prüft beim Schreiben, nicht nur die Oberfläche.
 - Live-Endpunkt: Rate-Limit über den vorhandenen `@nestjs/throttler` (60 Schreibvorgänge je Minute und Konto).
 - Katalog-Definition: zod-Schema mit fester Liste von Arten, Feldern und Schlüsseln; kein `eval`, keine Formelsprache.
@@ -231,8 +241,8 @@ Schnittstelle `GameDataAdapter` in `apps/api/src/adapters/game-data.ts`: `listFi
 
 | Ebene | Was |
 | --- | --- |
-| shared (vitest) | `computeStats`: jede Art mit Grenzfällen (leere Spiele, Überzahltor ohne Plus/Minus, Empty-Net, Torhüterwechsel im 2. Drittel, Penalty, Siegtreffer bei Verlängerung, Teilen durch null → leer statt 0). `suggestLineup`. Katalog-Schema: Zyklus, fehlender Schlüssel, Tiefe. Vorlage Eishockey vollständig für #42 bis #44 (Schnappschuss). |
-| API | Rechte-Matrix für vier neue Aktionen; Mandantentrennung (fremdes Spiel 404); idempotentes `PUT`; 409 nach Löschen und nach 24 h; Spieler außerhalb der Einladung abgelehnt; Import doppelt = keine Doppelten; Auskunft enthält neue Daten; Anonymisieren lässt Teamzahlen gleich; Modul aus = 404. |
+| shared (vitest) | `computeStats`: jede Art mit Grenzfällen (leere Spiele, Überzahltor ohne Plus/Minus, Unterzahl-Gegentor ohne Minus, Überzahl-Gegentor des Gegners mit Minus, Empty-Net, Penaltyschießen zählt nur für den Sieg, Torhüterwechsel im 2. Drittel, Penalty, Siegtreffer bei Verlängerung, Teilen durch null → leer statt 0). `suggestLineup`. Katalog-Schema: Zyklus, fehlender Schlüssel, Tiefe. Vorlage Eishockey vollständig für #42 bis #44 (Schnappschuss). |
+| API | Rechte-Matrix für vier neue Aktionen; Mandantentrennung (fremdes Spiel 404, fremder Spieler per FK abgelehnt); idempotentes `PUT` (gleiche ID mit anderem Spiel 409); Torschützen im Bericht nach D4; 409 nach Löschen und nach 24 h; Spieler außerhalb der Einladung abgelehnt; Import doppelt = keine Doppelten; Auskunft enthält neue Daten; Anonymisieren lässt Teamzahlen gleich; Modul aus = 404. |
 | E2E | Spiel anlegen, Aufstellung aus Zusagen, Live: Tor mit zwei Vorlagen, Netz aus (Playwright `context.setOffline`), weiteres Tor, Netz an, beide da; Bericht korrigiert; Spielerprofil zeigt Werte passend zur Position; Eltern sehen nach D4. |
 | Regression | Bestehende Spieltermine ohne Spiel bleiben bedienbar; Zusagen, Erinnerungen, Kalender-Abo unverändert (vorhandene Tests). |
 
@@ -290,10 +300,10 @@ PR A und der Rechenkern aus PR C (`packages/shared/src/stats.ts`, nur reine Funk
 
 ## Implementation Tasks
 
-1. Migration 0027: `competitions`, `games`, `game_lineups`, Fremdschlüssel, Modul `games`.
+1. Migration 0027: Unique-Indizes `events (id, team_id)`, `players (id, club_id)`, `seasons (id, club_id)`; `competitions`, `games`, `game_lineups`, Fremdschlüssel, Modul `games`.
 2. API Wettbewerbe und Spiele, Spiel am Termin, Aufstellung, Rechte `game:manage`.
 3. `suggestLineup` (shared) mit Tests, Oberfläche Spiel und Aufstellung auf der Terminseite.
-4. Migration 0028: `metric_definitions`, `measurements`, `game_events`, `game_event_players`; Vorlage Eishockey einspielen.
+4. Migration 0028: `metric_definitions`, `measurements`, `game_events`, `game_event_players`; `seedMetricTemplate` (Verein anlegen, Modul einschalten, erster Katalogaufruf).
 5. Katalog-Schema (zod) mit Zyklusprüfung; API Ereignisse (idempotentes `PUT`), Rechte `game:record`.
 6. Live-Seite mit `outbox.ts` (`idb-keyval`), Spielbericht, Ergebnis aus Ereignissen.
 7. Rechenkern `computeStats` mit Tests; Statistik-Endpunkt, Rechte `stats:view`.
