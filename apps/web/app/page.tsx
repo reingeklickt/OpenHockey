@@ -33,7 +33,7 @@ export default function Login() {
   return (
     <Plain title="Anmelden" intro="Termine, Zusagen und Dienste deines Vereins.">
       {deleted && <Notice tone="success">Dein Konto ist gelöscht. Danke, dass du OpenHockey genutzt hast.</Notice>}
-      <form onSubmit={submit}>
+      <form method="post" onSubmit={submit}>
         <Field label="E-Mail" name="email" type="email" autoComplete="username" required />
         <Field label="Passwort" name="password" type="password" autoComplete="current-password" required />
         {error && <Notice tone="error">{error}</Notice>}

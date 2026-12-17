@@ -43,7 +43,7 @@ export default function Reset() {
   return (
     <Plain title="Neues Passwort">
       {!ready ? null : dead ? <><Notice tone="error">{msg}</Notice><p className={s.links}><a href="/forgot">Neuen Link anfordern</a></p></> : (
-        <form onSubmit={submit}>
+        <form method="post" onSubmit={submit}>
           <Field label="Neues Passwort" name="password" type="password" minLength={10} autoComplete="new-password" required hint="Mindestens 10 Zeichen." />
           {msg && <Notice tone="error">{msg}</Notice>}
           <Button variant="primary" type="submit">Speichern</Button>
