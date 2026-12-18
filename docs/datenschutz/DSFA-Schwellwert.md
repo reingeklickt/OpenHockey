@@ -6,15 +6,15 @@ Eine Datenschutz-Folgenabschätzung (DSFA, Art. 35 DSGVO) ist nötig, wenn eine 
 
 ## Geltungsbereich
 
-OpenHockey für die Teamorganisation: Konten, Teams, Termine, Zusagen, Ausfallmeldungen („nicht verfügbar bis ca. Datum“, ohne Grund), Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Kalender-Abo, Kontaktliste mit Freigabe, sportliche Angaben (Position, Schusshand, Rückennummer, optional Größe und Gewicht), Gruppen und Ämter, Mitteilungen und Abstimmungen (auch anonym, ohne Zuordnung der Stimme), Training (Übungen, Pläne, Anwesenheit ohne Grund für das Fehlen).
+OpenHockey für die Teamorganisation: Konten, Teams, Termine, Zusagen, Ausfallmeldungen („nicht verfügbar bis ca. Datum“, ohne Grund), Helferdienste, Fahrgemeinschaften, Benachrichtigungen, Kalender-Abo, Kontaktliste mit Freigabe, sportliche Angaben (Position, Schusshand, Rückennummer, optional Größe und Gewicht), Gruppen und Ämter, Mitteilungen und Abstimmungen (auch anonym, ohne Zuordnung der Stimme), Training (Übungen, Pläne, Anwesenheit ohne Grund für das Fehlen), Spiele und Statistik (Aufstellung, Spielereignisse wie Tore, Vorlagen und Strafen, daraus gerechnete Werte je Spieler und Saison; Gegner nur als Rückennummer).
 
-**Nicht enthalten:** Gesundheitsdaten, Leistungstests, Belastungswerte, Wellness-Abfragen, Videoanalyse. Für diese späteren Bereiche ist vor dem Bau eine eigene Prüfung und wahrscheinlich eine volle DSFA nötig (Art. 9 DSGVO, Kinder).
+**Nicht enthalten:** Gesundheitsdaten, Leistungstests (Messungen außerhalb des Spiels), Belastungswerte, Wellness-Abfragen, Videoanalyse. Für diese späteren Bereiche ist vor dem Bau eine eigene Prüfung und wahrscheinlich eine volle DSFA nötig (Art. 9 DSGVO, Kinder).
 
 ## Kriterien
 
 | Kriterium (WP 248) | Erfüllt? | Begründung |
 |---|---|---|
-| Bewerten oder Einstufen (Scoring, Profiling) | nein | Keine Bewertung von Personen; sportliche Angaben sind Stammdaten, keine Leistungsbewertung |
+| Bewerten oder Einstufen (Scoring, Profiling) | **Grenzfall** | Sportliche Angaben sind Stammdaten. Die Spielstatistik (z. B. Plus/Minus, Fangquote, Strafminuten je Spieler und Saison) beschreibt aber die sportliche Leistung einzelner Kinder und Jugendlicher und kann als Bewertung persönlicher Aspekte gelten. Dafür spricht zusätzlich: Die Tabelle der Statistik ist standardmäßig nach Punkten sortiert (Torhüter nach Fangquote) und wirkt mit Namen wie eine Rangliste. Dagegen spricht: nur Zählen von Spielereignissen, keine Note oder Gesamtwertung, keine automatische Folge, nur im eigenen Team sichtbar, Eltern und Spieler sehen standardmäßig nur das eigene Kind (dann ohne Vergleich mit anderen Namen) |
 | Automatisierte Entscheidung mit Rechtswirkung | nein | Nichts wird automatisch entschieden; Erinnerungen sind reine Hinweise |
 | Systematische Überwachung | nein | Keine Ortung, kein Tracking, keine Analyse von Nutzungsverhalten |
 | Besondere Kategorien (Art. 9) oder höchst persönliche Daten | nein | Ausfall ohne Grund, keine Gesundheitsdaten; Größe und Gewicht nur auf Vereinsschalter, Standard aus |
@@ -26,13 +26,17 @@ OpenHockey für die Teamorganisation: Konten, Teams, Termine, Zusagen, Ausfallme
 
 ## Ergebnis
 
-Ein Kriterium ist erfüllt (schutzbedürftige Betroffene). Die Verarbeitung steht nicht auf der Muss-Liste der Aufsichtsbehörden für Vereinsverwaltung ohne besondere Kategorien. **Eine volle DSFA ist für den beschriebenen Umfang voraussichtlich nicht erforderlich.**
+Ein Kriterium ist erfüllt (schutzbedürftige Betroffene). Die Verarbeitung steht nicht auf der Muss-Liste der Aufsichtsbehörden für den nicht-öffentlichen Bereich (abgeglichen mit der Liste der DSK, Fassung 17.10.2018: Nr. 7 setzt eine umfangreiche Veröffentlichung oder Weitergabe an Dritte für Entscheidungen voraus, Nr. 17 besondere Kategorien nach Art. 9; beides liegt nicht vor). Die Liste der eigenen Landesbehörde vor dem Einsatz mit Abrufdatum prüfen.
 
-Ausgleichende Maßnahmen für Kinder und Jugendliche: Eltern handeln bis zur Altersgrenze, Kindernamen nicht auf Sperrbildschirmen und nicht im Kalender-Abo, Eltern sehen von anderen Kindern nur Zahlen, Kontaktdaten nur mit Freigabe, Rechte werden auf dem Server geprüft, Vereine sind getrennt (siehe [TOM.md](TOM.md)).
+- **Ohne den Bereich „Spiele und Statistik“:** Eine volle DSFA ist voraussichtlich nicht erforderlich.
+- **Mit dem Bereich „Spiele und Statistik“:** Wer die Spielstatistik als Bewertung einstuft, kommt auf zwei Kriterien; ab zwei ist eine DSFA meist erforderlich. **Empfehlung: Vor dem ersten Einsatz mit echten Spielern eine schlanke DSFA für diesen Bereich erstellen** (Zweck, Erforderlichkeit, Risiken wie Bloßstellen schwacher Spieler, Maßnahmen unten) oder den Bereich unter **Einstellungen** → „Bereiche“ bis dahin ausschalten. Wer die Statistik nicht als Bewertung einstuft, hält die Begründung hier schriftlich fest (Art. 5 Abs. 2 DSGVO).
+
+Ausgleichende Maßnahmen für Kinder und Jugendliche: Eltern handeln bis zur Altersgrenze, Kindernamen nicht auf Sperrbildschirmen und nicht im Kalender-Abo, Eltern sehen von anderen Kindern nur Zahlen (in Statistik und Spielbericht Namen nur, wenn der Trainerstab sie für das Team freigibt; in der Aufstellung nie), Kontaktdaten nur mit Freigabe, Rechte werden auf dem Server geprüft, Vereine sind getrennt (siehe [TOM.md](TOM.md)).
 
 ## Neu prüfen, wenn
 
-- Gesundheits-, Leistungs- oder Belastungsdaten, Wellness-Abfragen oder Videos dazukommen,
+- Gesundheits-, Leistungstest- oder Belastungsdaten, Wellness-Abfragen oder Videos dazukommen,
+- die Spielstatistik erweitert wird (z. B. Ranglisten, Noten, Weitergabe an Verband oder Scouting),
 - Daten mit anderen Stellen (Verband, Fitness-Tracker) ausgetauscht werden,
 - mehrere Vereine auf einer gemeinsamen Instanz betrieben werden,
 - sich Zweck oder Umfang wesentlich ändern.
