@@ -54,9 +54,12 @@ test.describe.serial("Termine und Zusagen", () => {
     const mail = await waitForMail(users.parent1, "Zusage fehlt", 40_000, where);
     expect(mail.text).toContain("Ben");
     expect((await mailsTo(users.parent)).some((m) => m.subject.includes("Zusage fehlt") && m.text.includes(where))).toBe(false);
-    await page.getByRole("button", { name: "Familien erinnern" }).click();
-    await page.getByRole("button", { name: "Erinnern", exact: true }).click();
-    await expect(page.getByText(/schon erinnert/)).toBeVisible();
+    // Während der Sperre steht statt des Knopfs, wann erinnert wurde und ab wann es wieder geht (auch nach dem Neuladen).
+    await expect(page.getByRole("button", { name: "Familien erinnern" })).toHaveCount(0);
+    await expect(page.getByText(/Familien heute um \d\d:\d\d Uhr erinnert\. Wieder möglich/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/Familien heute um \d\d:\d\d Uhr erinnert/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Familien erinnern" })).toHaveCount(0);
   });
 
   test("Eltern sehen nur Zahlen und das eigene Kind, keine fremden Namen", async ({ page }) => {
