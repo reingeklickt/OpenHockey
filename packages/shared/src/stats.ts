@@ -188,10 +188,13 @@ export function computeStats(input: {
             if (!d.filter || d.filter === r || (d.filter === "shutout" && realAgainst(g) === 0)) add(key, "", 1);
           } else if (d.from === "lineup") {
             if (d.filter && d.filter !== r) continue;
-            const lu = luByGame.get(g.id) ?? [];
-            // Ohne Aufstellung (Teams, die keine pflegen): wer in einem Ereignis des Spiels vorkommt, hat gespielt.
-            const played = lu.length ? lu.filter((l) => l.dressed).map((l) => l.playerId) : (evByGame.get(g.id) ?? []).flatMap((e) => e.players.map((x) => x.playerId));
-            for (const pid of new Set(played)) add(key, pid, 1);
+            // Gespielt hat, wer eingesetzt aufgestellt ist oder in einem Ereignis des Spiels vorkommt. So zählen auch Spiele ohne
+            // oder mit unvollständiger Aufstellung (z. B. nur Torhüter eingetragen); wer ein Ereignis hat, war im Einsatz.
+            const played = new Set([
+              ...(luByGame.get(g.id) ?? []).filter((l) => l.dressed).map((l) => l.playerId),
+              ...(evByGame.get(g.id) ?? []).flatMap((e) => e.players.map((x) => x.playerId)),
+            ]);
+            for (const pid of played) add(key, pid, 1);
           } else if (d.from === "goalie_start") {
             if (gg.starter && (gg.seconds.get(gg.starter) ?? 0) > 0) add(key, gg.starter, 1);
           } else {

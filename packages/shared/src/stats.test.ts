@@ -31,11 +31,21 @@ describe("M15 Teil C: Rechenkern", () => {
       ev({ type: "goal", side: "for", players: [p("a", "scorer"), p("b", "assist1"), p("c", "on_ice")] }),
       ev({ gameId: "g2", type: "goal", side: "for", players: [p("a", "scorer")] }),
     ], [lu("a", "C", { gameId: "g2" }), lu("d", "LW", { gameId: "g2" })]);
-    // g1 ohne Aufstellung: a, b, c aus den Ereignissen. g2 mit Aufstellung: nur die Aufstellung zählt (d ohne Ereignis spielt mit).
+    // g1 ohne Aufstellung: a, b, c aus den Ereignissen. g2 mit Aufstellung: Aufstellung (d ohne Ereignis spielt mit) plus Ereignisse.
     expect(r.players.get("a")!.gp).toBe(2);
     expect(r.players.get("b")!.gp).toBe(1);
     expect(r.players.get("c")!.gp).toBe(1);
     expect(r.players.get("d")!.gp).toBe(1);
+  });
+
+  it("Aufstellung nur mit Torhüter: Feldspieler mit Ereignis haben trotzdem gespielt (Review PR 119)", () => {
+    const r = run([game({ goalsFor: 1, goalsAgainst: 0 })], [
+      ev({ type: "goal", side: "for", players: [p("a", "scorer"), p("b", "assist1")] }),
+    ], [lu("g", "G"), lu("x", "C", { dressed: false })]);
+    expect(r.players.get("g")!.gp).toBe(1);
+    expect(r.players.get("a")!.gp).toBe(1);
+    expect(r.players.get("b")!.gp).toBe(1);
+    expect(r.players.get("x")!.gp).toBe(0);
   });
 
   it("Tore, Vorlagen, Punkte, Überzahl- und Unterzahlpunkte, Schussquote", () => {
