@@ -16,10 +16,12 @@ const deDate = (d: string) => d.split("-").reverse().join(".");
  */
 export function ParentAccess() {
   const [info, setInfo] = useState<Info | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const load = () => api<Info>("/me/parent-access").then(setInfo).catch(() => setInfo(null));
+  const load = () => api<Info>("/me/parent-access").then(setInfo).catch(() => setInfo(null)).finally(() => setLoaded(true));
   useEffect(() => { load(); }, []);
-  if (!info?.player) return null;
+  // QA 18.12. ISSUE-002: /konto/eltern direkt aufgerufen (Link, Lesezeichen) ohne eigenen Spieler war eine leere Seite.
+  if (!info?.player) return loaded ? <Notice>Den Eltern-Zugriff gibt es nur für Spieler mit eigenem Konto.</Notice> : null;
   const p = info.player;
 
   async function toggle(linkId: string, optIn: boolean) {
