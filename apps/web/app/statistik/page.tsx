@@ -90,7 +90,7 @@ export default function Statistik() {
             {!data ? (!error && <Loading lines={5} />) : shown === "einstellungen" ? <SettingsView teamId={team} onSaved={() => setReload((n) => n + 1)} />
               : data.games.length === 0 ? <EmptyState icon={BarChart3}>Noch keine beendeten Spiele{competition ? " in diesem Wettbewerb" : ""}. Die Statistik rechnet nur mit Spielen, die als beendet markiert sind.</EmptyState>
               : shown === "team" ? <TeamView data={data} tz={tz} />
-              : <PlayerTable data={data} scope={shown === "tor" ? "goalie" : "player"} />}
+              : <PlayerTable key={shown} data={data} scope={shown === "tor" ? "goalie" : "player"} />}
             {data && shown !== "einstellungen" && (
               <WhoSees>
                 {data.complete
