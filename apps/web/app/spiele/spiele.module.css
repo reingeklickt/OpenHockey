@@ -5,9 +5,14 @@
 
 /* Anzeigetafel */
 .board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-md); }
-.team { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.team { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: break-word; hyphens: auto; min-width: 0; }
 .team:last-child { text-align: right; }
-.bigScore { margin: 0; font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; text-align: center; }
+.bigScore { margin: 0; font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+/* Schmale Handys: Stand oben über die ganze Breite, die Teams darunter (sonst bricht der Gegnername Buchstabe für Buchstabe). */
+@media (max-width: 479px) {
+  .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: var(--space-xs); }
+  .bigScore { grid-column: 1 / -1; grid-row: 1; }
+}
 .boardMeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-sm); margin-top: var(--space-sm); font-size: 14px; color: var(--c-muted); }
 
 /* Knöpfe der Live-Seite */

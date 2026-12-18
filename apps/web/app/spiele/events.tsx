@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import {
-  GAME_EVENT_TYPE_DE, gameEventProblem, PENALTY_KIND_DE, PENALTY_KINDS, SHOT_RESULT_DE, STRENGTH_DE,
+  GAME_EVENT_TYPE_DE, gameClockProblem, gameEventProblem, PENALTY_KIND_DE, PENALTY_KINDS, SHOT_RESULT_DE, STRENGTH_DE,
   type GameEventInput, type GameEventRole, type GameEventType, type PenaltyKind,
 } from "@openhockey/shared";
 import { Actions, Button, Field, Notice, SelectField, Segmented, Surface, Toggle } from "../../lib/ui";
@@ -95,11 +95,12 @@ export interface EventDraft { type: GameEventType; side: "for" | "against"; peri
  * Formular für ein Ereignis, gleich für Live-Seite und Spielbericht. Prüft mit derselben Regel wie die API (`gameEventProblem`).
  * Leere Auswahl ist erlaubt: an der Bande zählt zuerst, dass das Tor drin ist; Namen lassen sich im Bericht nachtragen.
  */
-export function EventForm({ draft, periods, roster, report, onSubmit, onCancel }: {
-  draft: EventDraft; periods: number; roster: RosterPlayer[]; report: boolean;
+export function EventForm({ draft, game, roster, report, onSubmit, onCancel }: {
+  draft: EventDraft; game: Pick<GameInfo, "periods" | "periodMinutes" | "overtimeMinutes">; roster: RosterPlayer[]; report: boolean;
   onSubmit: (body: GameEventInput) => void | Promise<void>; onCancel: () => void;
 }) {
   const e = draft.event;
+  const periods = game.periods;
   const start = e?.players ?? draft.preset ?? [];
   const role = (r: GameEventRole | null) => (r ? start.find((p) => p.role === r)?.playerId ?? "" : "");
   const [type, setType] = useState<GameEventType>(draft.type);
@@ -121,7 +122,9 @@ export function EventForm({ draft, periods, roster, report, onSubmit, onCancel }
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const dressed = roster.filter((p) => p.dressed !== false);
+  // Mit Aufstellung: nur wer darin spielt (nicht „Nur im Kader“, keine Absagen). Wer schon im Ereignis steht, bleibt wählbar.
+  const hasLineup = roster.some((p) => p.dressed !== null);
+  const dressed = roster.filter((p) => (hasLineup ? p.dressed === true : true) || start.some((x) => x.playerId === p.id));
   const skaters = dressed.filter((p) => !isGoalie(p));
   const goalies = dressed.filter(isGoalie);
   const lines = useMemo(() => [...new Set(skaters.map((p) => p.line).filter((l): l is number => l !== null))].sort(), [skaters]);
@@ -157,7 +160,7 @@ export function EventForm({ draft, periods, roster, report, onSubmit, onCancel }
     const b = body();
     if (Number.isNaN(b.clockSec) || (b.clockSec ?? 0) > 1800) { setError("Spielzeit bitte als Minuten:Sekunden, z. B. 12:34."); return; }
     if (b.opponentNumber !== null && (!Number.isInteger(b.opponentNumber) || b.opponentNumber < 0 || b.opponentNumber > 99)) { setError("Rückennummer 0 bis 99."); return; }
-    const problem = gameEventProblem(b, periods);
+    const problem = gameEventProblem(b, periods) ?? (b.shotKind === "shootout" ? null : gameClockProblem(b.clockSec, b.period, game));
     if (problem) { setError(`${problem}.`); return; }
     setSaving(true); setError("");
     try { await onSubmit(b); } catch (err: any) { setError(err.message); } finally { setSaving(false); }
