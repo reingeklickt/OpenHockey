@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.7.0] - 2026-12-18
+
+Siebte Alpha-Version: Spiele und Statistik (M15) und die überarbeitete Oberfläche. Der Trainerstab legt Wettbewerbe und Spiele an, stellt die Reihen auf, erfasst das Spiel live an der Bande, auch ohne Netz, und bekommt Spielbericht und Statistik nach den im Eishockey üblichen Werten. Die Navigation ist auf sechs Kerneinträge mit einer neuen Startseite **Heute** reduziert, Kader, Spielerprofil, Mein Konto, Einstellungen und Verwaltung sind neu gestaltet, und der Trainerstab kann Familien ohne Antwort von Hand erinnern.
+
+### Neu
+- M15 Wettbewerbe und Spiele: Unter **Spiele** legt der Trainerstab Wettbewerbe an (Liga, Pokal, Turnier, Freundschaftsspiel) und an einem Spiel-Termin das Spiel mit Gegner, Heim oder Auswärts und Ergebnis; ein Turnier-Termin kann mehrere Spiele haben. Die Übersicht zeigt alle Spiele je Team und Wettbewerb.
+- M15 Aufstellung: Reihen und Torhüter, vorbelegt aus den Zusagen und aus Teilgruppen wie „1. Reihe“. Aufstellen lässt sich nur, wer zum Termin eingeladen ist.
+- M15 Live-Erfassung an der Bande: Tor mit Vorlagen, Schuss, geblockter Schuss, Bully, Strafe (auch gleichzeitige Strafen und Matchstrafe), Torhüterwechsel und eigene Zählwerte; der Gegner nur als Rückennummer. Ohne Netz bleiben die Einträge auf dem Gerät und gehen beim nächsten Netz raus, ein altes Handy überschreibt keine spätere Korrektur. Bis 24 Stunden nach Spielende nimmt die Live-Seite Nachgesendetes an, danach korrigiert der Trainerstab im **Spielbericht**.
+- M15 Statistik: Werte für Feldspieler, Torhüter und Team nach den im Eishockey üblichen Definitionen (u. a. Tore, Vorlagen, Plus/Minus, Strafminuten, Überzahl und Unterzahl, Gegentorschnitt, Fangquote, Siege, Unentschieden, Niederlagen nach Verlängerung oder Penaltyschießen). Je Team legt der Trainerstab fest, was erfasst und angezeigt wird und ob Spieler und Eltern alle Namen sehen oder nur das eigene Kind (Standard). Im Spielerprofil stehen die Werte des Spielers als Zahlenfelder.
+- M15 Wertekatalog: Admins legen eigene Werte an, benennen um oder blenden aus; die Standardwerte lassen sich nicht umdefinieren. Der Katalog ist die gemeinsame Grundlage für spätere Tests und Leistungsdaten.
+- M15 Spielplan per CSV: Wer Spiele pflegen und Termine anlegen darf, lädt einen Spielplan hoch (`datum`, `uhrzeit`, `gegner`, optional `heim`, `halle`, `ende`, `wettbewerb`, `spielnummer`), mit Vorschau vor dem Anlegen. Dieselbe Datei ein zweites Mal legt nichts doppelt an. Der Import läuft über einen austauschbaren Adapter, Verbandsdaten folgen, sobald ein Verein einen Zugang hat.
+- M15 Rechte: Neue Aktionen `game:manage`, `game:record` (auch Betreuer), `stats:view` und `metric:manage`, alle über Gruppen vergebbar. Neuer Bereich „Spiele und Statistik“ in den **Einstellungen** unter „Bereiche“ (Standard an).
+- Navigation und **Heute**: Sechs Kerneinträge statt einer langen Liste. Wer Termine plant oder den Kader verwaltet, startet auf **Heute** mit dem, was heute ansteht („x von y dabei“), und unter „Braucht dich“ offenen Antworten, freien Diensten und Ausfällen. Eltern, Spieler und Betreuer starten auf **Termine**.
+- **Familien erinnern**: Am Termin erinnert der Trainerstab von Hand alle Familien, die noch nicht geantwortet haben, einmal in 12 Stunden je Termin. Danach zeigt der Termin, wann erinnert wurde und ab wann es wieder geht; die Meldung nennt auch Kinder ohne Elternkonto.
+- **Mein Konto** als Übersicht mit eigenen Unterseiten für Benachrichtigungen, Kontaktdaten, Kalender-Abo, Eltern-Zugriff und Meine Daten.
+- Neue Abhängigkeit: `idb-keyval` 6.3.0 (Apache-2.0) für die Warteschlange der Live-Erfassung im Browser.
+- API: `GET|POST /teams/:id/competitions`, `PATCH /competitions/:id`, `GET /teams/:id/games`, `POST /teams/:id/games/import`, `GET|POST /events/:id/games`, `PATCH|DELETE /games/:id`, `GET|PUT /games/:id/lineup`, `GET /games/:id/lineup/suggestion`, `GET /games/:id/roster`, `GET /games/:id/events`, `PUT|DELETE /games/:gid/events/:id`, `POST /games/:id/status`, `GET|POST /metrics`, `PATCH /metrics/:key`, `GET /teams/:id/stats`, `GET /players/:id/stats`, `GET|PUT /teams/:id/stat-settings`, `POST /events/:id/remind`. `GET /events/:id` liefert für den Trainerstab `remindedAt` und `remindCooldownHours`.
+
+### Geändert
+- Kader als Spielerbogen mit Rückennummer, Spielerprofil mit Trikotzahl im Kopf.
+- Einstellungen und Verwaltung mit Seitenverzeichnis am Rechner; Aufzählungen mit Kommas statt Mittelpunkten.
+- Termine und Zusagen neu gestaltet: „Offen“ als hohler Ring, die Gruppe heißt wie die Zahl darüber, Seitentitel „Termine“ passend zum Tab.
+- Speichern ist in allen Einstellungen, bei Kontaktdaten, Lizenzen und Einwilligungstext erst nach einer Änderung aktiv.
+- Mein Konto nennt beim Kalender-Abo, wenn der Verein es nicht freigegeben hat.
+
+### Datenschutz
+- Spielwerte stehen mit Namen bis zum Austritt aus dem Verein und werden mit dem 12-Monats-Archiv anonymisiert. Die Auskunft nennt Aufstellungen, Spielereignisse mit Rolle und Messwerte; beim Anonymisieren bleiben vergangene Spiele am anonymisierten Spieler, damit Ergebnis und Teamzahlen stimmen, Aufstellungen künftiger Spiele werden gelöscht. Offline-Einträge der Live-Erfassung liegen bis zum Senden im Browser des Geräts, Spieler nur als ID. Löschkonzept, Verarbeitungsverzeichnis und Datenschutzhinweise-Vorlage nennen die Namensfreigabe für Statistik und Spielbericht.
+
+### Behoben
+- Ein unverändert gespeicherter Einwilligungstext erhöhte die Version, dadurch galten alle bisherigen Einwilligungen als fehlend. Die Version steigt jetzt nur bei einer echten Änderung.
+- „Familien erinnern“ meldete „alle haben geantwortet“, obwohl nur Kinder ohne Elternkonto offen waren.
+- Die Seite „Eltern-Zugriff“ unter Mein Konto war ohne eigenen Spieler eine leere Seite; jetzt steht dort ein Hinweis.
+- Spiele zählten für Spieler mit Ereignis nicht, wenn die Aufstellung fehlte oder nur Torhüter enthielt.
+- Die Anzahl der Spiele je Wettbewerb stand immer auf 0.
+- Teamtabellen und der Ansichtsumschalter waren am Handy schwer lesbar, „Aufstellung bearbeiten“ passte nicht auf 320-px-Handys.
+- Live-Erfassung: Auswahl nur aus der Aufstellung, Spielzeit höchstens bis zum Ende des Abschnitts, Warteschlange auch nach erneutem Öffnen, Anzeigetafel am Handy, Penaltyschießen im Bericht; das Nachsenden derselben Korrektur nach verlorener Antwort ist kein Konflikt mehr.
+- Kein doppelter Wettbewerb mit gleichem Namen, Turnierspiele nur im Zeitraum des Termins.
+- Name, Mein Konto und Abmelden bleiben unten in der Seitenleiste sichtbar.
+
+### Update
+- Von 0.6.1 mit `sudo scripts/update.sh v0.7.0`. Vier Migrationen (`0027` bis `0030`) laufen von selbst, bestehende Daten ändern sich nicht (Hinweise in `docs/Betrieb.md`).
+
+### Bekannte Einschränkungen
+- Weiter wie bei 0.6.0: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+
 ## [0.6.1] - 2026-12-17
 
 Korrekturversion zu 0.6.0 mit den Funden aus der Qualitätsprüfung von Training und Gruppenrechten. Keine Migrationen, keine neuen Abhängigkeiten.
