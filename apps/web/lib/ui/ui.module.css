@@ -149,7 +149,8 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 
 /* ---------- Datumsblock ---------- */
 .dateBlock { flex: none; display: grid; justify-items: center; width: 48px; line-height: 1.1; }
-.dateWd { font-size: 13px; font-weight: 700; color: var(--c-error); text-transform: uppercase; }
+/* Designkonzept 18.12.: Wochentag wie geschrieben („So.“), ruhige Farbe. Rot ist für Absagen da, nicht als Schmuck (Review PR 58, Punkt 7). */
+.dateWd { font-size: 13px; font-weight: 700; color: var(--c-muted); }
 .dateDay { font-size: 22px; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
 .dateMon { font-size: 13px; color: var(--c-muted); }
 

@@ -14,7 +14,20 @@
 .answerName { margin: 0 0 var(--space-sm); font-weight: 600; }
 .answerMore { margin-top: var(--space-sm); margin-left: calc(-1 * var(--space-sm)); } /* Textknopf bündig mit „Für …“ */
 
-.counts { margin: 0 0 var(--space-sm); color: var(--c-muted); font-size: 14px; padding-left: var(--space-lg); }
+/* Zusagen in Zahlen: vier Felder, Zahl in der Nummernstufe, Wort darunter. Status nie nur über Farbe: das Wort steht immer da. */
+.tally { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin: 0 0 var(--space-md); }
+.tally > div { display: flex; flex-direction: column-reverse; gap: 2px; padding: var(--space-md) var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); }
+.tally [data-status="yes"] { --mark: var(--success); }
+.tally [data-status="maybe"] { --mark: var(--warning); }
+.tally [data-status="no"] { --mark: var(--error); }
+.tally dt { font-size: 14px; color: var(--c-muted); white-space: nowrap; }
+.tally dd::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: var(--radius-full); background: var(--mark, var(--c-fill)); vertical-align: middle; }
+.tally dd { margin: 0; font-size: 32px; line-height: 1.1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .tally { gap: 6px; } .tally > div { padding: var(--space-sm) 10px; } .tally dd { font-size: 26px; } .tally dt { font-size: 13px; } }
+
+.statusGroup + .statusGroup { margin-top: var(--space-lg); }
+.groupTitle { margin: 0 0 var(--space-xs) var(--space-lg); font-size: 14px; font-weight: 700; color: var(--c-muted); }
+.groupCount { color: var(--c-text); font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
 .bar { display: flex; height: 8px; margin: 0 0 var(--space-md); border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }
 .bar-yes { background: var(--success); }
 .bar-maybe { background: var(--warning); }

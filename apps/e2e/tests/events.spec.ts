@@ -39,7 +39,7 @@ test.describe.serial("Termine und Zusagen", () => {
   test("Trainer sieht die Namensliste mit den Zusagen", async ({ page }) => {
     await login(page, users.coach);
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
-    await expect(page.getByText(/Ja 1 · Vielleicht 0 · Nein 0 · Offen 9/)).toBeVisible();
+    await expectTally(page, { Ja: 1, Vielleicht: 0, Nein: 0, Offen: 9 });
     await expect(page.getByRole("listitem").filter({ hasText: "Anna Muster: Zugesagt" })).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: "Ben Beispiel: Offen" })).toBeVisible();
   });
@@ -47,7 +47,7 @@ test.describe.serial("Termine und Zusagen", () => {
   test("Eltern sehen nur Zahlen und das eigene Kind, keine fremden Namen", async ({ page }) => {
     await login(page, users.parent);
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
-    await expect(page.getByText(/Ja 1 · Vielleicht 0 · Nein 0 · Offen 9/)).toBeVisible();
+    await expectTally(page, { Ja: 1, Vielleicht: 0, Nein: 0, Offen: 9 });
     // M9: das eigene Kind steht unter „Deine Antwort“ (nur Vorname), die Zusagen zeigen Eltern nur als Zahlen.
     const own = page.getByRole("region", { name: "Deine Antwort" });
     await expect(own).toContainText("Für Anna");
@@ -119,3 +119,11 @@ test("Ein Elternteil kann keine Termine anlegen", async ({ page }) => {
   await login(page, users.parent);
   await expect(page.getByRole("link", { name: /Neuer Termin/ })).toHaveCount(0);
 });
+
+/** Designkonzept 18.12.: die Zusagen als vier Zahlen (Begriff + Zahl in einer Beschreibungsliste). */
+async function expectTally(page: import("@playwright/test").Page, want: Record<string, number>) {
+  const tally = page.getByLabel("Zusagen in Zahlen");
+  for (const [word, n] of Object.entries(want)) {
+    await expect(tally.locator("div", { has: page.locator("dt", { hasText: new RegExp(`^${word}$`) }) }).locator("dd")).toHaveText(String(n));
+  }
+}

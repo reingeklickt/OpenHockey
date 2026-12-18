@@ -11,9 +11,13 @@
   .sidebar {
     position: fixed; inset: 0 auto 0 0; width: var(--sidebar-width); z-index: 20;
     display: flex; flex-direction: column; gap: var(--space-lg);
-    padding: var(--space-lg) var(--space-md); overflow-y: auto;
+    padding: var(--space-lg) var(--space-md); overflow: hidden;
     background: var(--c-sidebar); border-right: 1px solid var(--c-separator);
   }
+  /* Nur die Einträge scrollen; Name, „Mein Konto“ und „Abmelden“ bleiben unten sichtbar, auch bei vielen Einträgen
+     und niedrigen Fenstern (Design-Review 18.12.). Innenabstand, damit der Fokusrahmen nicht abgeschnitten wird. */
+  .sideNav { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: -4px; padding: 4px; }
+  .account { flex: none; }
   .content { padding: var(--space-2xl) var(--space-2xl) 0; }
   .toolbar { display: none !important; }
 }
@@ -129,7 +133,7 @@ a.menuButton[aria-current="page"] { background: var(--c-soft); color: var(--c-so
 /* Unterseiten eines Bereichs: sieht aus wie der Segmentschalter, sind aber Links. */
 .areaTabs { display: inline-flex; gap: 2px; padding: 2px; margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); background: var(--c-fill); border-radius: var(--radius-md); max-width: 100%; overflow-x: auto; }
 .areaTab {
-  display: inline-grid; place-items: center; min-height: 40px; padding: 0 var(--space-lg); border-radius: 7px;
+  display: inline-grid; place-items: center; min-height: 44px; padding: 0 var(--space-lg); border-radius: 7px;
   color: var(--c-text); font-weight: 600; text-decoration: none; white-space: nowrap;
 }
 .areaTab:hover { background: color-mix(in srgb, var(--c-text) 6%, transparent); }

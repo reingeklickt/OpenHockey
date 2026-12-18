@@ -41,3 +41,4 @@
 .links { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin-top: var(--space-sm); }
 .link { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--c-link); text-decoration: none; font-weight: 600; }
 .link:hover { text-decoration: underline; }
+.pickNumber { display: inline-block; min-width: 3ch; margin-right: var(--space-xs); font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }

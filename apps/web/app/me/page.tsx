@@ -51,7 +51,8 @@ export default function Home() {
   const creatable = me?.teams.filter((t) => t.canCreateEvents) ?? [];
   const noClub = me && me.clubs.length === 0;
   return (
-    <Shell title={me ? `Hallo ${me.user.name}` : "Termine"}>
+    <Shell title="Termine">
+      {me && <p className={s.lead}>Hallo {me.user.name}.</p>}
       {creatable.length > 0 && (
         <p className={s.create}>
           {creatable.map((t) => <a key={t.id} href={`/teams/${t.id}/new`} className={s.createLink}><CalendarPlus size={18} aria-hidden />Neuer Termin {t.name}</a>)}
@@ -66,7 +67,7 @@ export default function Home() {
       {!!me?.unreadAnnouncements && (
         <Notice tone="info">{me.unreadAnnouncements === 1 ? "Eine neue Mitteilung" : `${me.unreadAnnouncements} neue Mitteilungen`} für dich. <a href="/mitteilungen">Jetzt lesen</a></Notice>
       )}
-      {!noClub && <h2 className={s.heading}>Nächste Termine</h2>}
+      {!noClub && <h2 className={s.heading}>Als Nächstes</h2>}
       {noClub ? null : events === null ? (error ? null : <Loading />) : events.length === 0 ? (
         <EmptyState icon={CalendarX2} action={creatable[0] && <a href={`/teams/${creatable[0].id}/new`}>Termin anlegen</a>}>
           {creatable[0] ? "Keine kommenden Termine. Lege den nächsten Termin an, dann erscheint er hier." : "Keine kommenden Termine. Neue Termine erscheinen hier, sobald das Trainerteam sie anlegt."}
@@ -81,7 +82,7 @@ export default function Home() {
                   <DateBlock iso={ev.startsAt} tz={tz} />
                   <div className={s.headText}>
                     <h3 className={s.title}>{TYPE_DE[ev.type]} {ev.teamName}</h3>
-                    <p className={s.meta}>{dateLabel(ev.startsAt, tz)} · {timeRange(ev.startsAt, ev.endsAt, tz)} · {ev.location}</p>
+                    <p className={s.meta}><SrOnly>{dateLabel(ev.startsAt, tz)}, </SrOnly><span className={s.time}>{timeRange(ev.startsAt, ev.endsAt, tz)}</span>, {ev.location}</p>
                     {ev.note && <p className={s.note}>{ev.note}</p>}
                   </div>
                   {cancelled && <StatusPill tone="error">Fällt aus</StatusPill>}

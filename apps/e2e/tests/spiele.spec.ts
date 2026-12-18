@@ -32,7 +32,7 @@ test.describe.serial("M15: Spiele und Aufstellung", () => {
     await form.getByRole("button", { name: "Spiel anlegen" }).click();
     await expect(page.getByText("Spiel angelegt.")).toBeVisible();
     await expect(section.getByRole("heading", { name: `Gegen ${OPPONENT}`, exact: true })).toBeVisible();
-    await expect(section.getByText(/Heimspiel · Liga M15 · 3 × 20 Min\./)).toBeVisible();
+    await expect(section.getByText(/Heimspiel, Liga M15, 3 × 20 Min\./)).toBeVisible();
     // Beim Spiel-Termin höchstens ein Spiel
     await expect(section.getByRole("button", { name: /Spieldaten anlegen|Weiteres Spiel/ })).toHaveCount(0);
 

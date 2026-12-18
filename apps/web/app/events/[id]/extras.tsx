@@ -63,7 +63,7 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
           {data.tasks.map((t) => (
             <li key={t.id} className={s.item}>
               <div className={s.itemHead}>
-                <p className={s.itemTitle}><b>{t.kind}</b> · {t.taken} von {t.slots} Plätzen belegt</p>
+                <p className={s.itemTitle}><b>{t.kind}</b>: {t.taken} von {t.slots} Plätzen belegt</p>
                 {t.open > 0 ? <StatusPill tone="warning">{t.open === 1 ? "1 frei" : `${t.open} frei`}</StatusPill> : <StatusPill tone="success">Besetzt</StatusPill>}
               </div>
               {t.groupName && <p className={s.sub}>Dienst für die Gruppe {t.groupName}</p>}
@@ -170,10 +170,11 @@ export function Carpools({ eventId, kids, tz, canStaff, cancelled }: { eventId: 
             return (
               <li key={c.id} className={s.item}>
                 <div className={s.itemHead}>
-                  <p className={s.itemTitle}><b>{c.driverName}</b> · ab {c.departurePlace}, {fmt(c.departsAt, tz)} Uhr</p>
+                  <p className={s.itemTitle}><b>{c.driverName}</b>, ab {c.departurePlace}, {fmt(c.departsAt, tz)} Uhr</p>
                   {c.free > 0 ? <StatusPill tone="success">{c.free === 1 ? "1 Platz" : `${c.free} Plätze`}</StatusPill> : <StatusPill tone="neutral">Voll</StatusPill>}
                 </div>
-                <p className={s.sub}>{c.free} von {c.seats} Plätzen frei{c.note && <> · {c.note}</>}</p>
+                <p className={s.sub}>{c.free} von {c.seats} Plätzen frei</p>
+                {c.note && <p className={s.sub}>{c.note}</p>}
                 {c.riders.length > 0 && <p className={s.sub}>Mit: {c.riders.map((r) => r.firstName).join(", ")}</p>}
                 <Actions>
                   {!cancelled && kid && !c.riders.some((r) => r.playerId === kid) && (
