@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { LogOut, Menu as MenuIcon } from "lucide-react";
+import { CircleUserRound, LogOut, Menu as MenuIcon, Search } from "lucide-react";
 import { Button as AriaButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Header, Separator } from "react-aria-components";
 import { api, setClub, useMe, type Me } from "../api";
 import { removeOnLogout } from "../push";
-import { isActive, SECTIONS, visibleNav, type NavItem } from "./nav";
+import { AREAS, isActive, SECTIONS, visibleNav, type NavItem } from "./nav";
 import s from "./shell.module.css";
 
 const HEX = /^#[0-9A-F]{6}$/i;
@@ -32,7 +32,7 @@ function switchClub(id: string) { setClub(id); window.location.href = "/me"; }
  * Arbeitsplatz-Rahmen (M9, DESIGN.md „Layout“): Seitenleiste ab 900 px, darunter Werkzeugleiste oben und Tab-Leiste unten.
  * Der Seitentitel bleibt die eine <h1> der Seite. `wide` für spätere Arbeitsplatz-Seiten (bis 1240 px).
  */
-export function Shell({ title, wide, children }: { title: string; wide?: boolean; children: ReactNode }) {
+export function Shell({ title, wide, area, children }: { title: string; wide?: boolean; area?: keyof typeof AREAS; children: ReactNode }) {
   const me = useMe();
   const [path, setPath] = useState("");
   const [scrolled, setScrolled] = useState(false);
@@ -45,7 +45,10 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
   }, []);
   const nav = visibleNav(me);
   const tabs = nav.filter((i) => i.tab && !i.soon).slice(0, 4);
-  const more = nav.filter((i) => !i.soon && !tabs.includes(i));
+  const more = nav.filter((i) => !i.soon && !i.search && !tabs.includes(i));
+  const search = nav.find((i) => i.search);
+  const account = nav.find((i) => i.account);
+  const listed = nav.filter((i) => !i.search && !i.account);
 
   return (
     <div className={s.shell} data-shell style={{ ["--content-max" as string]: wide ? "1240px" : "760px" }}>
@@ -58,9 +61,15 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
             </select>
           )}
         </div>
+        {search && !isActive(search, path) && (
+          <form role="search" action={search.href} method="get" className={s.sideSearch}>
+            <Search size={18} aria-hidden />
+            <input type="search" name="q" placeholder="Suchen" aria-label="Im Verein suchen" enterKeyHint="search" />
+          </form>
+        )}
         <nav className={s.sideNav}>
           {SECTIONS.map((sec) => {
-            const items = nav.filter((i) => i.section === sec);
+            const items = listed.filter((i) => i.section === sec);
             if (!items.length) return null;
             return (
               <div key={sec} className={s.sideSection}>
@@ -71,13 +80,19 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
           })}
         </nav>
         <div className={s.account}>
-          {me && <span className={s.userName}>{me.user.name}</span>}
+          {me && account ? (
+            <a href={account.href} className={s.accountLink} aria-current={isActive(account, path) ? "page" : undefined}>
+              <CircleUserRound size={18} aria-hidden />
+              <span><span className={s.accountName}>{me.user.name}</span><span className={s.accountSub}>{account.label}</span></span>
+            </a>
+          ) : me && <span className={s.userName}>{me.user.name}</span>}
           <button type="button" className={s.logout} onClick={logout}><LogOut size={18} aria-hidden />Abmelden</button>
         </div>
       </aside>
 
       <header className={s.toolbar} data-scrolled={scrolled || undefined}>
         <span className={s.toolbarClub}>{me?.club?.name ?? "OpenHockey"}</span>
+        {search && <a href={search.href} className={s.menuButton} aria-label="Suchen" aria-current={isActive(search, path) ? "page" : undefined}><Search size={22} aria-hidden /></a>}
         <MenuTrigger>
           <AriaButton className={s.menuButton} aria-label="Menü"><MenuIcon size={22} aria-hidden /></AriaButton>
           <Popover className={s.popover} placement="bottom end">
@@ -107,6 +122,7 @@ export function Shell({ title, wide, children }: { title: string; wide?: boolean
 
       <main className={s.content}>
         <h1>{title}</h1>
+        {area && <AreaTabs area={area} me={me} path={path} />}
         {children}
       </main>
 
@@ -155,5 +171,27 @@ function SideLink({ item, active, me }: { item: NavItem; active: boolean; me: Me
     <a href={item.href} className={s.sideLink} aria-current={active ? "page" : undefined}>
       <Icon size={18} aria-hidden />{item.label}<Badge item={item} me={me} />
     </a>
+  );
+}
+
+/**
+ * Unterseiten eines Bereichs als Umschalter unter dem Titel (z. B. Team: Kader | Kontakte). Links, keine Knöpfe:
+ * jede Unterseite hat ihre eigene Adresse. Das gewählte Team (?team=) wird mitgenommen.
+ */
+function AreaTabs({ area, me, path }: { area: keyof typeof AREAS; me: Me | null; path: string }) {
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const team = new URLSearchParams(window.location.search).get("team");
+    setQuery(team ? `?team=${encodeURIComponent(team)}` : "");
+  }, []);
+  if (!me) return null;
+  const tabs = AREAS[area].filter((t) => t.show(me));
+  if (tabs.length < 2) return null;
+  return (
+    <nav className={s.areaTabs} aria-label="Unterseiten">
+      {tabs.map((t) => (
+        <a key={t.href} href={`${t.href}${query}`} className={s.areaTab} aria-current={path === t.href || path.startsWith(`${t.href}/`) ? "page" : undefined}>{t.label}</a>
+      ))}
+    </nav>
   );
 }

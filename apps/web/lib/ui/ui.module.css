@@ -150,7 +150,7 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 /* ---------- Datumsblock ---------- */
 .dateBlock { flex: none; display: grid; justify-items: center; width: 48px; line-height: 1.1; }
 .dateWd { font-size: 13px; font-weight: 700; color: var(--c-error); text-transform: uppercase; }
-.dateDay { font-size: 22px; font-weight: 750; }
+.dateDay { font-size: 22px; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
 .dateMon { font-size: 13px; color: var(--c-muted); }
 
 /* ---------- Rückfrage-Dialog ---------- */
@@ -176,7 +176,7 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 .stat { display: grid; gap: 2px; height: 100%; min-height: 44px; padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--c-group); color: var(--c-text); }
 .statLink { text-decoration: none; }
 .statLink:hover { background: color-mix(in srgb, var(--c-text) 4%, var(--c-group)); }
-.statValue { font-size: 32px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+.statValue { font-size: 32px; line-height: 1.15; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
 @media (max-width: 899px) { .statValue { font-size: 22px; line-height: 1.25; } }
 .statLabel { font-size: 14px; line-height: 1.45; font-weight: 600; overflow-wrap: break-word; hyphens: auto; } /* lange Wörter (z. B. „Unterzahlquote“) bei 320 px trennen statt überstehen */
 .statSub { font-size: 13px; line-height: 1.35; color: var(--c-muted); }

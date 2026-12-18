@@ -155,14 +155,16 @@ Eine einzige Schrift in mehreren Stärken: **Atkinson Hyperlegible Next** (Brail
 
 Zahlen immer mit gleich breiten Ziffern (`font-variant-numeric: tabular-nums`, Feature `tnum` ist in der Schrift vorhanden), damit Uhrzeiten und Quoten in Listen sauber untereinander stehen.
 
-Stufen: großer Titel 32 (Seitentitel), Titel 22 (Abschnitte), Text 16 (Standard, auch in Formularen; ab 16 px zoomen Handy-Browser beim Antippen nicht), Nebentext 14, Klein 13 (Hinweise, „Wer sieht das?“). Nichts unter 13 px. Gewichte nur 400, 600, 700, 750.
+Stufen: großer Titel 32 (Seitentitel), Titel 22 (Abschnitte), Text 16 (Standard, auch in Formularen; ab 16 px zoomen Handy-Browser beim Antippen nicht), Nebentext 14, Klein 13 (Hinweise, „Wer sieht das?“). Nichts unter 13 px. Gewichte nur 400, 600, 700, 750 und für Zahlen 800.
+
+**Nummernstufe:** Zahlen, die etwas über das Spiel oder das Team sagen (Spielstand, Rückennummer, Tag im Datum, Zähler wie „4 Antworten offen“, Uhrzeit des heutigen Termins), stehen in Gewicht 800 (`--weight-number`) mit gleich breiten Ziffern. Das ist der Charakter der Oberfläche, wie die Zahlen auf Trikot und Anzeigetafel. Für Wörter nie 800.
 
 ## Layout
 
-- **Rechner (ab 900 px):** Fenster mit Seitenleiste (232 px) links und Inhalt rechts. Seitenleiste gruppiert nach Bereichen: Bereiche (Start, Kalender, Teams, Spieler, Dienste & Fahrten), Leistung (Training, Tests, Gesundheit, Scouting, bis zur Umsetzung als „bald“ ausgegraut), Verein (Stammdaten, Saisonwechsel, Datenschutz). Oben eine Werkzeugleiste mit Teamwahl (Segmentschalter), Suche und Primäraktion. Inhalt max. ca. 1240 px.
-- **Startseite:** großer Titel mit Begrüßung, darunter eine Zeile, was heute Aufmerksamkeit braucht, dann vier Kennzahlen (erste breiter), dann zwei Spalten mit gruppierten Listen.
+- **Rechner (ab 900 px):** Fenster mit Seitenleiste (232 px) links und Inhalt rechts. Oben in der Seitenleiste das Suchfeld, darunter drei Gruppen: Bereiche (Heute bzw. Termine, Kalender, Team, Spiele, Training, Mitteilungen), Leistung (nur eingeschaltete Module, bis zur Umsetzung als „bald“ ausgegraut), Verein (Wer ist wer, Teamwechsel, Stammdaten, Saisonwechsel, Verwaltung, Gruppen, Einstellungen). Unten der eigene Name, der zu „Mein Konto“ führt, und „Abmelden“. Unterseiten eines Bereichs (Team: Kader und Kontakte, Spiele: Spiele und Statistik) stehen als Umschalter unter dem Seitentitel. Inhalt max. ca. 1240 px.
+- **Heute (Startseite für Trainerstab und Verein):** Titel „Heute“, eine Zeile Begrüßung, dann was heute ansteht (Uhrzeit groß in der Nummernstufe, „x von y dabei“), dann „Braucht dich“: je Aufgabe eine Zeile mit großer Zahl (offene Antworten je Termin, freie Dienste, wer nicht verfügbar ist), die ganze Zeile führt hin. Keine Kennzahl-Kacheln. Darunter zwei Spalten „Als Nächstes“ und „Teams“. Eltern und Spieler landen auf „Termine“.
 - **Spielerprofil (Objektseite):** Kopf mit Trikotnummer, Name, Fakten und Aktionen, Bereiche per Segmentschalter (Überblick, Termine, Familie, später Tests und Gesundheit mit eigener Freigabe).
-- **Handy (unter 900 px):** eine Spalte, großer Titel, Abschnittsüberschriften in Stufe Klein (13 px, fett), gruppierte Listen mit 12 px Ecken. Seitenleiste entfällt, Navigation über Tab-Leiste oder Startseite.
+- **Handy (unter 900 px):** eine Spalte, großer Titel, Abschnittsüberschriften in Stufe Klein (13 px, fett), gruppierte Listen mit 12 px Ecken. Seitenleiste entfällt. Unten die Tab-Leiste mit höchstens vier Einträgen (Trainerstab: Heute, Kalender, Team, Mitteilungen; Eltern: Termine, Kalender, Mitteilungen, Mein Konto), oben rechts Suche und Menü mit dem Rest.
 - **Abstände:** Raster 4 px, im Alltag 8 / 12 / 16 / 24 / 40.
 - **Tippflächen:** mindestens 44 px, Zusage-Knöpfe 54 px (Handschuhe in der Halle).
 
@@ -225,3 +227,4 @@ Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhal
 | 2026-12-14 | Rückgängig statt Rückfrage | Weniger Aufwand für Trainer und Eltern, Fehler bleiben folgenlos |
 | 2026-12-14 | Eigene Werte für Dunkelmodus, Schriftstufen, Werkzeugleiste und Toast; Kontrastregel für beide Modi | /review PR 58: Kontrast im Dunkelmodus zu niedrig, Werte zu nah an einer fremden Vorlage |
 | 2026-12-18 | Live-Erfassung als Bandenkonsole (Seite = Spalte), Zwischenstand in Ereignislisten | /frontend-design: an der Bande zählt der Platz, nicht das Lesen jedes Knopfs |
+| 2026-12-18 | Konzept „Eisfläche und Rückennummer“: Nummernstufe 800, Navigation mit sechs Kerneinträgen, „Heute“ mit Aufgaben statt Kennzahlen, Suche oben, Konto beim Namen | /frontend-design, von Nico freigegeben: weniger Einträge, Zahlen als Charakter, zuerst sehen, was zu tun ist |

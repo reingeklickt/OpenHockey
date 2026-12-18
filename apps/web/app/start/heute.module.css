@@ -1,0 +1,41 @@
+/* „Heute“ (Designkonzept 18.12.): Aufgaben statt Kennzahlen. Nur Tokens aus tokens.css (DESIGN.md). */
+
+.num { font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+
+/* Was heute ansteht: eine ruhige Fläche je Termin, Uhrzeit in der Nummernstufe. */
+.today { list-style: none; margin: 0 0 var(--space-xl); padding: 0; display: grid; gap: var(--space-sm); }
+.todayCard {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-lg);
+  min-height: 72px; padding: var(--space-md) var(--space-lg); border-radius: var(--radius-lg);
+  background: var(--c-soft); color: var(--c-text); text-decoration: none;
+}
+.todayCard:hover { filter: brightness(1.04); }
+.todayTime { font-size: 32px; line-height: 1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; color: var(--c-soft-text); }
+.todayMain { display: grid; min-width: 0; }
+.todayTitle { font-weight: 700; }
+.todaySub { font-size: 14px; color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todayCount { font-size: 14px; text-align: right; }
+@media (max-width: 520px) {
+  .todayCard { grid-template-columns: auto 1fr; }
+  .todayCount { grid-column: 2; text-align: left; }
+}
+
+/* „Braucht dich“: je Aufgabe eine Zeile mit großer Zahl. Der Streifen links zeigt „offen“, das Wort steht immer daneben. */
+.sectionTitle { margin-top: 0; }
+.tasks { list-style: none; margin: 0 0 var(--space-xl); padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+.tasks > li + li { border-top: 1px solid var(--c-separator); }
+.task {
+  display: flex; align-items: center; gap: var(--space-lg); min-height: 64px; padding: var(--space-sm) var(--space-lg);
+  color: var(--c-text); text-decoration: none; box-shadow: inset 4px 0 0 var(--mark, transparent);
+}
+.task[data-tone="warning"] { --mark: var(--c-warning); }
+.task:hover { background: color-mix(in srgb, var(--c-text) 4%, var(--c-group)); }
+.task:focus-visible { outline: 3px solid var(--c-link); outline-offset: -3px; }
+.taskNum { flex: none; min-width: 2ch; font-size: 34px; line-height: 1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; text-align: right; }
+.taskMain { display: grid; min-width: 0; }
+.taskLabel { font-weight: 700; }
+.taskSub { font-size: 14px; color: var(--c-muted); overflow-wrap: anywhere; }
+.done { padding: var(--space-lg); color: var(--c-muted); }
+
+.ratio { font-size: 14px; white-space: nowrap; }
+.more { margin: var(--space-lg) 0 0; }
