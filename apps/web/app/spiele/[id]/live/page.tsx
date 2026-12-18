@@ -113,7 +113,17 @@ export default function LivePage() {
 
   useEffect(() => {
     void (async () => {
-      await refreshQueue();
+      // Seite neu geöffnet, Warteschlange noch voll: die wartenden Einträge gleich zeigen (Stand und Liste), nicht erst nach dem nächsten Abruf.
+      const waiting = await refreshQueue();
+      setEvents((cur) => {
+        const next = new Map(cur);
+        for (const q of waiting) {
+          if (q.failed || q.request.method !== "PUT" || next.has(q.id)) continue;
+          const body = q.request.body as GameEventInput & { revision?: number };
+          next.set(q.id, viewOf(q.id, body, [], body.revision ?? 0));
+        }
+        return next;
+      });
       await poll(true);
       api<{ players: RosterPlayer[] }>(`/games/${id}/roster`).then((r) => setRoster(r.players)).catch(() => setRoster([]));
       await send();
@@ -245,7 +255,7 @@ export default function LivePage() {
         </p>
 
         {draft ? (
-          <EventForm key={`${draft.type}:${draft.side}:${draft.event?.id ?? "neu"}`} draft={draft} periods={game.periods} roster={roster} report={false}
+          <EventForm key={`${draft.type}:${draft.side}:${draft.event?.id ?? "neu"}`} draft={draft} game={game} roster={roster} report={false}
             onCancel={() => setDraft(null)}
             onSubmit={async (body) => {
               const ev = draft.event;

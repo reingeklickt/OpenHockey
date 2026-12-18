@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameEventProblem, gameEventSchema, gamePatchSchema, scoreFromEvents, type GameEventInput } from "./index";
+import { gameClockProblem, gameEventProblem, gameEventSchema, gamePatchSchema, scoreFromEvents, type GameEventInput } from "./index";
 
 const A = "00000000-0000-4000-8000-00000000000a", B = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-00000000000c";
 const ev = (e: Partial<GameEventInput> & Pick<GameEventInput, "type" | "side">): GameEventInput => gameEventSchema.parse({ period: 1, seq: 1, ...e });
@@ -46,5 +46,18 @@ describe("M15 Teil B: Spielereignisse", () => {
   it("QA Teil A: nach Verlängerung oder Penaltyschießen genau ein Tor Abstand", () => {
     expect(gamePatchSchema.safeParse({ score: { goalsFor: 5, goalsAgainst: 3, overtime: "ot" } }).success).toBe(false);
     expect(gamePatchSchema.safeParse({ score: { goalsFor: 4, goalsAgainst: 3, overtime: "so" } }).success).toBe(true);
+  });
+
+  // Regression: ISSUE-003 — Spielzeit nach dem Ende des Abschnitts (20:30 im 20-Minuten-Drittel) wurde angenommen
+  // Found by /qa on 2026-12-18
+  // Report: openhockey/qa-18-12-m15b/QA-M15-Teil-B.md
+  it("Spielzeit höchstens bis zum Ende des Abschnitts (Drittel, Verlängerung)", () => {
+    const g = { periods: 3, periodMinutes: 20, overtimeMinutes: 5 };
+    expect(gameClockProblem(1200, 3, g)).toBeNull();
+    expect(gameClockProblem(1230, 3, g)).toContain("20 Minuten");
+    expect(gameClockProblem(300, 4, g)).toBeNull();
+    expect(gameClockProblem(301, 4, g)).toContain("5 Minuten");
+    expect(gameClockProblem(1000, 4, { ...g, overtimeMinutes: null })).toBeNull();
+    expect(gameClockProblem(null, 3, g)).toBeNull();
   });
 });

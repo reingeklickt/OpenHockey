@@ -11,6 +11,8 @@ import {
 } from "../events";
 import sp from "../spiele.module.css";
 
+const SHOOTOUT = -1;
+
 /**
  * M15 Teil B: Spielbericht. Alle sehen den Ablauf des Spiels, Namen nach D4 (Spieler und Eltern nur die eigene Beteiligung).
  * Wer erfassen darf (`game:record`), trägt hier nach und korrigiert; jede Änderung nennt den Stand, den sie gesehen hat.
@@ -37,9 +39,12 @@ export default function ReportPage() {
   useEffect(() => { void load(); }, [load]);
 
   const byPeriod = useMemo(() => {
+    // Penaltyschießen als eigener Abschnitt am Ende (nicht unter „2. Verlängerung“).
+    const so = (e: GameEventView) => e.shotKind === "shootout";
     const m = new Map<number, GameEventView[]>();
-    for (const e of [...(data?.events ?? [])].sort((x, y) => x.period - y.period || (x.clockSec ?? 1e9) - (y.clockSec ?? 1e9) || x.seq - y.seq)) {
-      m.set(e.period, [...(m.get(e.period) ?? []), e]);
+    for (const e of [...(data?.events ?? [])].sort((x, y) => Number(so(x)) - Number(so(y)) || x.period - y.period || (x.clockSec ?? 1e9) - (y.clockSec ?? 1e9) || x.seq - y.seq)) {
+      const k = so(e) ? SHOOTOUT : e.period;
+      m.set(k, [...(m.get(k) ?? []), e]);
     }
     return [...m.entries()];
   }, [data]);
@@ -108,13 +113,13 @@ export default function ReportPage() {
         </Actions>
       )}
       {draft && (
-        <EventForm key={draft.event?.id ?? "neu"} draft={draft} periods={game.periods} roster={roster} report onSubmit={save} onCancel={() => setDraft(null)} />
+        <EventForm key={draft.event?.id ?? "neu"} draft={draft} game={game} roster={roster} report onSubmit={save} onCancel={() => setDraft(null)} />
       )}
 
       <Section title="Ablauf">
         {byPeriod.length === 0 ? <p className={sp.empty}>Noch keine Ereignisse erfasst.</p> : byPeriod.map(([period, evs]) => (
           <div key={period}>
-            <h3 className={sp.periodTitle}>{periodLabel(period, game.periods)}</h3>
+            <h3 className={sp.periodTitle}>{period === SHOOTOUT ? "Penaltyschießen" : periodLabel(period, game.periods)}</h3>
             <ul className={sp.events}>
               {evs.map((e) => {
                 const t = eventText(e, game.opponent);

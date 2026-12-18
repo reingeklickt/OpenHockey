@@ -6,7 +6,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, GAME_EVENTS_MAX, gameEventProblem, gameEventSchema, penaltyMinutesOf, schedulePlayerIds, scoreFromEvents,
+  can, GAME_EVENTS_MAX, gameClockProblem, gameEventProblem, gameEventSchema, penaltyMinutesOf, schedulePlayerIds, scoreFromEvents,
   type ActorContext, type GameEventInput,
 } from "@openhockey/shared";
 import { invitedPlayersAt, schema as s, seedMetricTemplate, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -180,6 +180,17 @@ export class GameEventsController {
     }
   }
 
+  /** Gleicher Inhalt vom selben Konto wie die letzte gespeicherte Fassung? (Wiederholung einer Korrektur, deren Antwort fehlte.) */
+  private async isRepeat(tx: Tx, a: ActorContext, existing: Row, values: Record<string, unknown>, input: GameEventInput) {
+    if (existing.recordedBy !== a.userId || existing.deletedAt) return false;
+    const keys = ["type", "side", "period", "clockSec", "seq", "strength", "emptyNet", "shotKind", "shotResult", "penaltyKind", "coincidental", "opponentNumber", "tallyKey", "source"] as const;
+    if (keys.some((k) => (existing as Record<string, unknown>)[k] !== values[k])) return false;
+    const stored = await tx.select({ playerId: s.gameEventPlayers.playerId, role: s.gameEventPlayers.role }).from(s.gameEventPlayers).where(eq(s.gameEventPlayers.eventId, existing.id));
+    const key = (p: { playerId: string; role: string }) => `${p.playerId}:${p.role}`;
+    const want = input.players.map(key).sort();
+    return stored.length === want.length && stored.map(key).sort().every((k, i) => k === want[i]);
+  }
+
   private assertOpen(game: Game, source: "live" | "report") {
     if (game.status === "cancelled") throw new ConflictException("Das Spiel ist ausgefallen.");
     if (source === "live" && game.status === "final" && game.finishedAt && Date.now() - game.finishedAt.getTime() > LIVE_GRACE_MS) {
@@ -194,7 +205,7 @@ export class GameEventsController {
     const { game, event } = await this.game(a, gid);
     if (!this.may(a, "game:record", game.teamId)) throw new ForbiddenException();
     const input = parse(gameEventSchema, body);
-    const problem = gameEventProblem(input, game.periods);
+    const problem = gameEventProblem(input, game.periods) ?? (input.shotKind === "shootout" ? null : gameClockProblem(input.clockSec, input.period, game));
     if (problem) throw invalidInput(problem);
     this.assertOpen(game, input.source);
     await this.assertPlayers(game, event, input);
@@ -211,6 +222,10 @@ export class GameEventsController {
       };
       let revision = 1;
       if (existing) {
+        // Dieselbe Korrektur noch einmal (Antwort unterwegs verloren, Warteschlange sendet nach): nichts tun, kein Konflikt.
+        if (input.revision !== undefined && input.revision + 1 === existing.revision && await this.isRepeat(tx, a, existing, values, input)) {
+          return { id, revision: existing.revision, created: false };
+        }
         this.assertOwnRow(a, existing, gid, input.revision);
         revision = existing.revision + 1;
         await tx.update(s.gameEvents).set({ ...values, revision }).where(eq(s.gameEvents.id, id));
