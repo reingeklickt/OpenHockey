@@ -6,7 +6,10 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await login(page, users.admin);
     const side = page.getByRole("complementary", { name: "Hauptnavigation" });
     await expect(side.getByRole("link", { name: "Verwaltung" })).toBeVisible();
-    await expect(side.getByRole("link", { name: "Termine" })).toHaveAttribute("aria-current", "page");
+    // Designkonzept 18.12.: Trainerstab und Verein starten bei „Heute“; „Meine Termine“ gehört dazu.
+    await expect(side.getByRole("link", { name: "Heute" })).toHaveAttribute("aria-current", "page");
+    await expect(side.getByRole("search")).toBeVisible();
+    await expect(side.getByRole("link", { name: /Mein Konto/ })).toBeVisible();
     // M13: Training ist gebaut und ein Link; spätere Module wie Tests stehen als „bald“ ohne Link da.
     await expect(side.getByRole("link", { name: "Training" })).toBeVisible();
     await expect(side.getByText(/^Tests/)).toBeVisible();

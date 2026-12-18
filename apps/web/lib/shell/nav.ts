@@ -19,6 +19,10 @@ export interface NavItem {
   soon?: boolean;
   /** M12: kleine Zahl am Eintrag (z. B. ungelesene Mitteilungen); 0 oder null = keine. */
   badge?: (me: Me) => number | null;
+  /** Steht in der Seitenleiste als Suchfeld oben statt als Eintrag. */
+  search?: boolean;
+  /** Steht in der Seitenleiste beim Namen unten statt in der Liste. */
+  account?: boolean;
 }
 
 const always = () => true;
@@ -29,32 +33,41 @@ const isStaff = (me: Me) => me.isAdmin || me.canManagePlayers || me.teams.some((
 /** Sieht den Kader mindestens eines aktiven Teams (Trainerstab, Admin, Kader); der Server prüft trotzdem selbst. */
 const hasKader = (me: Me) => me.teams.some((t) => t.canViewNames && !t.archived);
 
+/** Trainerstab und Verein mit Kaderzugriff bekommen „Heute“ und „Team“ statt „Termine“ und „Kontakte“ (Designkonzept 18.12.). */
+const isCoachDesk = (me: Me) => isStaff(me) && hasKader(me);
+const seesContacts = (me: Me) => me.modules.includes("contacts") && me.teams.some((t) => t.canViewContacts && !t.archived);
+const seesGames = (me: Me) => me.modules.includes("games") && me.teams.some((t) => t.canManageGames || t.canRecordGames);
+
+/**
+ * Designkonzept „Eisfläche und Rückennummer“ (18.12.): sechs Kerneinträge (Heute, Kalender, Team, Spiele, Training, Mitteilungen),
+ * darunter Leistung (nur Module) und Verein. Suche steht in der Seitenleiste oben bzw. in der Werkzeugleiste, „Mein Konto“ beim Namen.
+ */
 export const NAV: NavItem[] = [
-  { section: "Bereiche", href: "/start", label: "Start", icon: House, show: (m) => isStaff(m) && hasKader(m), tab: true },
-  { section: "Bereiche", href: "/me", label: "Termine", icon: CalendarDays, show: always, match: /^\/(me|events|teams)(\/|$)/, tab: true },
+  { section: "Bereiche", href: "/start", label: "Heute", icon: House, show: isCoachDesk, match: /^\/(start|me|events|teams)(\/|$)/, tab: true },
+  { section: "Bereiche", href: "/me", label: "Termine", icon: CalendarDays, show: (m) => !isCoachDesk(m), match: /^\/(me|events|teams)(\/|$)/, tab: true },
   { section: "Bereiche", href: "/kalender", label: "Kalender", icon: CalendarRange, show: hasClub, tab: true },
-  { section: "Bereiche", href: "/kader", label: "Kader", icon: UsersRound, show: hasKader, match: /^\/(kader|spieler)(\/|$)/, tab: true },
-  // M12: nach Kader, damit der Trainerstab seine vier Tabs behält; bei Eltern ist es der dritte Tab.
+  { section: "Bereiche", href: "/kader", label: "Team", icon: UsersRound, show: hasKader, match: /^\/(kader|spieler|kontakte)(\/|$)/, tab: true },
+  // Ohne Kaderzugriff (z. B. Eltern mit freigegebener Kontaktliste) bleibt „Kontakte“ ein eigener Eintrag.
+  { section: "Bereiche", href: "/kontakte", label: "Kontakte", icon: Contact, show: (m) => !hasKader(m) && seesContacts(m) },
+  { section: "Bereiche", href: "/spiele", label: "Spiele", icon: Trophy, show: seesGames, match: /^\/(spiele|statistik)(\/|$)/ },
+  // M15 Teil C: Statistik für alle im Team; wer „Spiele“ hat, erreicht sie dort über den Umschalter.
+  { section: "Bereiche", href: "/statistik", label: "Statistik", icon: BarChart3, show: (m) => !seesGames(m) && m.modules.includes("games") && m.teams.length > 0 },
+  { section: "Bereiche", href: "/training", label: "Training", icon: Dumbbell, show: (m) => m.modules.includes("training") && m.teams.some((t) => (t.canPlanTraining || t.canViewAttendance) && !t.archived) },
+  // M12: bei Eltern der dritte Tab, beim Trainerstab der vierte.
   { section: "Bereiche", href: "/mitteilungen", label: "Mitteilungen", icon: Megaphone, show: (m) => hasClub(m) && m.modules.includes("announcements"), tab: true, badge: (m) => m.unreadAnnouncements },
-  { section: "Bereiche", href: "/suche", label: "Suche", icon: Search, show: hasClub },
-  { section: "Bereiche", href: "/kontakte", label: "Kontakte", icon: Contact, show: (m) => m.modules.includes("contacts") && m.teams.some((t) => t.canViewContacts && !t.archived) },
-  { section: "Verein", href: "/verein", label: "Wer ist wer", icon: Network, show: (m) => m.canViewOrg },
-  { section: "Bereiche", href: "/transfers", label: "Teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },
-  // M13: Trainingsplanung und Berichte für alle, die in einem Team Training planen oder Anwesenheit sehen.
-  { section: "Leistung", href: "/training", label: "Training", icon: Dumbbell, show: (m) => m.modules.includes("training") && m.teams.some((t) => (t.canPlanTraining || t.canViewAttendance) && !t.archived) },
-  // M15 Teil C: Statistik aus den beendeten Spielen für alle im Team (Namen je nach Team-Schalter, prüft der Server).
-  { section: "Leistung", href: "/spiele", label: "Spiele", icon: Trophy, show: (m) => m.modules.includes("games") && m.teams.some((t) => t.canManageGames || t.canRecordGames), match: /^\/spiele(\/|$)/ },
-  { section: "Leistung", href: "/statistik", label: "Statistik", icon: BarChart3, show: (m) => m.modules.includes("games") && m.teams.length > 0 },
+  { section: "Bereiche", href: "/suche", label: "Suche", icon: Search, show: hasClub, search: true },
   { section: "Leistung", href: "#", label: "Tests", icon: ClipboardList, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Gesundheit", icon: HeartPulse, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Scouting", icon: ScanSearch, show: isStaff, soon: true },
+  { section: "Verein", href: "/verein", label: "Wer ist wer", icon: Network, show: (m) => m.canViewOrg },
+  { section: "Verein", href: "/transfers", label: "Teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },
   { section: "Verein", href: "/stammdaten", label: "Stammdaten", icon: Users, show: (m) => m.canManagePlayers, tab: true },
   { section: "Verein", href: "/saisonwechsel", label: "Saisonwechsel", icon: RefreshCw, show: (m) => m.canManagePlayers },
   { section: "Verein", href: "/admin", label: "Verwaltung", icon: UserCog, show: (m) => m.isAdmin, tab: true },
   { section: "Verein", href: "/gruppen", label: "Gruppen", icon: Landmark, show: (m) => m.canManageGroups },
   { section: "Verein", href: "/einstellungen", label: "Einstellungen", icon: SlidersHorizontal, show: (m) => m.isAdmin },
-  // Zuletzt, damit es beim Trainerstab (4 Tabs) ins Menü rutscht, bei Eltern aber als Tab erscheint.
-  { section: "Bereiche", href: "/konto", label: "Mein Konto", icon: CircleUserRound, show: always, tab: true },
+  // Am Rechner beim Namen unten in der Seitenleiste; am Handy Tab (Eltern) bzw. im Menü (Trainerstab).
+  { section: "Bereiche", href: "/konto", label: "Mein Konto", icon: CircleUserRound, show: always, tab: true, account: true },
 ];
 
 export const SECTIONS = ["Bereiche", "Leistung", "Verein"] as const;
@@ -68,3 +81,16 @@ export function visibleNav(me: Me | null): NavItem[] {
   // Vor dem Laden nur „Termine“, damit die Leiste nicht springt und nichts Unerlaubtes kurz aufblitzt.
   return me ? NAV.filter((i) => i.show(me)) : NAV.filter((i) => i.href === "/me");
 }
+
+/** Unterseiten eines Navigationseintrags (Umschalter unter dem Seitentitel, nur wenn mindestens zwei sichtbar sind). */
+export interface AreaTab { href: string; label: string; show: (me: Me) => boolean }
+export const AREAS: Record<"team" | "spiele", AreaTab[]> = {
+  team: [
+    { href: "/kader", label: "Kader", show: hasKader },
+    { href: "/kontakte", label: "Kontakte", show: seesContacts },
+  ],
+  spiele: [
+    { href: "/spiele", label: "Spiele", show: seesGames },
+    { href: "/statistik", label: "Statistik", show: (m) => m.modules.includes("games") && m.teams.length > 0 },
+  ],
+};

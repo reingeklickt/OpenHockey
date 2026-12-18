@@ -65,7 +65,7 @@ export default function Spiele() {
   );
 
   return (
-    <Shell title="Spiele">
+    <Shell title="Spiele" area="spiele">
       {me && teams.length === 0 ? <EmptyState icon={Trophy}>Du pflegst in keinem Team Spiele.</EmptyState>
         : !me || !team ? <Loading lines={4} /> : (
           <>

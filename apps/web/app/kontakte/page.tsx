@@ -51,7 +51,7 @@ export default function Kontakte() {
   }, [team]);
 
   return (
-    <Shell title={c ? `Kontakte ${c.team.name}` : "Kontakte"}>
+    <Shell title={c ? `Kontakte ${c.team.name}` : "Kontakte"} area="team">
       {me && teams.length === 0 ? (
         <EmptyState icon={Contact}>Du gehörst zu keinem Team, darum gibt es hier keine Kontaktliste.</EmptyState>
       ) : (

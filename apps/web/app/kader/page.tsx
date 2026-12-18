@@ -41,7 +41,7 @@ export default function Kader() {
   const out = ov?.players.filter((p) => stillUnavailable(p.unavailableUntil, today)).length ?? 0;
 
   return (
-    <Shell title={ov ? `Kader ${ov.team.name}` : "Kader"}>
+    <Shell title={ov ? `Kader ${ov.team.name}` : "Kader"} area="team">
       {me && teams.length === 0 ? (
         <EmptyState icon={Users}>Du bist in keinem Team Trainer oder Betreuer, darum gibt es hier keinen Kader.</EmptyState>
       ) : (

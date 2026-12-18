@@ -104,3 +104,34 @@ a.sideLink:hover { background: color-mix(in srgb, var(--c-text) 6%, transparent)
   .shell { display: block !important; padding: 0 !important; }
   .content { max-width: none; padding: 0; }
 }
+
+/* Designkonzept 18.12.: Suche oben in der Seitenleiste, „Mein Konto“ beim eigenen Namen. */
+.sideSearch {
+  display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm); background: var(--c-group); color: var(--c-muted);
+}
+.sideSearch:focus-within { outline: 3px solid var(--c-link); outline-offset: 2px; }
+.sideSearch svg { flex: none; }
+/* Gleiche Spezifität wie die allgemeine Feldregel plus Klasse, sonst gewinnt deren Rahmen. */
+.sideSearch input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]) { flex: 1; min-width: 0; min-height: 44px; width: auto; border: none; border-radius: 0; background: transparent; padding: 0; color: var(--c-text); font: inherit; outline: none; box-shadow: none; }
+.accountLink {
+  display: flex; align-items: center; gap: var(--space-sm); min-height: 52px; padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm); color: var(--c-text); text-decoration: none;
+}
+.accountLink:hover { background: color-mix(in srgb, var(--c-text) 6%, transparent); }
+.accountLink[aria-current="page"] { background: var(--tint); color: var(--on-tint); }
+.accountLink > span { display: grid; min-width: 0; }
+.accountName { font-weight: 700; overflow-wrap: anywhere; }
+.accountSub { font-size: 13px; color: inherit; opacity: .8; }
+a.menuButton { text-decoration: none; }
+a.menuButton[aria-current="page"] { background: var(--c-soft); color: var(--c-soft-text); }
+
+/* Unterseiten eines Bereichs: sieht aus wie der Segmentschalter, sind aber Links. */
+.areaTabs { display: inline-flex; gap: 2px; padding: 2px; margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); background: var(--c-fill); border-radius: var(--radius-md); max-width: 100%; overflow-x: auto; }
+.areaTab {
+  display: inline-grid; place-items: center; min-height: 40px; padding: 0 var(--space-lg); border-radius: 7px;
+  color: var(--c-text); font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.areaTab:hover { background: color-mix(in srgb, var(--c-text) 6%, transparent); }
+.areaTab[aria-current="page"] { background: var(--c-segment-selected); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.areaTab:focus-visible { outline: 3px solid var(--c-link); outline-offset: 1px; }

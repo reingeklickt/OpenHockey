@@ -68,7 +68,7 @@ export default function Statistik() {
   const shown = views.find((v) => v.id === view)?.id ?? "feld";
 
   return (
-    <Shell title="Statistik">
+    <Shell title="Statistik" area="spiele">
       {me && teams.length === 0 ? <EmptyState icon={BarChart3}>Du gehörst zu keinem Team, darum gibt es hier keine Statistik.</EmptyState>
         : !me || !team ? <Loading lines={4} /> : (
           <>

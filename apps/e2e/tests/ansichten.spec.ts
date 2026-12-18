@@ -3,13 +3,14 @@ import { login, users } from "../helpers";
 
 /** M9 Teil D: Startseite, Kalender, Kader und Spielerprofil je Rolle (D2: Trainer ohne Geburtsdatum, Eltern, Konto). */
 test.describe("M9 Teil D: neue Ansichten", () => {
-  test("Trainer: Start zeigt Kennzahlen und Teams, Kader führt zum Profil ohne Familiendaten", async ({ page }) => {
+  test("Trainer: Heute zeigt Aufgaben und Teams, Kader führt zum Profil ohne Familiendaten", async ({ page }) => {
     await login(page, users.coach);
-    await page.getByRole("link", { name: "Start" }).first().click();
+    await page.getByRole("link", { name: "Heute" }).first().click();
     await expect(page).toHaveURL(/\/start$/);
-    const stats = page.getByRole("list", { name: "Nächste 14 Tage" });
-    await expect(stats.getByText("Antworten offen")).toBeVisible();
-    await expect(stats.getByText("Dienste frei")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Heute");
+    const tasks = page.getByRole("list", { name: "Braucht dich" });
+    await expect(tasks.getByText(/Antworten? offen/).first()).toBeVisible();
+    await expect(page.getByText(/\d+ von \d+ dabei/).first()).toBeVisible();
     await page.getByRole("link", { name: /^U11 A/ }).click();
     await expect(page).toHaveURL(/\/kader\?team=/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kader U11 A");
@@ -35,10 +36,10 @@ test.describe("M9 Teil D: neue Ansichten", () => {
     await expect(page.getByText(/Nur Admins und Kaderverantwortliche/)).toBeVisible();
   });
 
-  test("Eltern: kein Start und kein Kader, Kalender zeigt die Termine der eigenen Kinder als Liste und Monat", async ({ page }) => {
+  test("Eltern: kein Heute und kein Team, Kalender zeigt die Termine der eigenen Kinder als Liste und Monat", async ({ page }) => {
     await login(page, users.parent1);
-    await expect(page.getByRole("link", { name: "Kader" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Start" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Team", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Heute" })).toHaveCount(0);
     await page.goto("/kader");
     await expect(page.getByText(/darum gibt es hier keinen Kader/)).toBeVisible();
 
