@@ -22,6 +22,8 @@
 .tally [data-status="no"] { --mark: var(--error); }
 .tally dt { font-size: 14px; color: var(--c-muted); white-space: nowrap; }
 .tally dd::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: var(--radius-full); background: var(--mark, var(--c-fill)); vertical-align: middle; }
+/* Offen = noch leer: hohler Ring statt grauem Punkt, der auf der Fläche (hell wie dunkel) kaum sichtbar war (Design-Review 18.12.). */
+.tally [data-status="open"] dd::after { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c-muted); }
 .tally dd { margin: 0; font-size: 32px; line-height: 1.1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .tally { gap: 6px; } .tally > div { padding: var(--space-sm) 10px; } .tally dd { font-size: 26px; } .tally dt { font-size: 13px; } }
 
