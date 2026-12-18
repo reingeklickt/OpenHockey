@@ -199,14 +199,18 @@ export class StatsController {
     const a = requireActor(req);
     const team = await this.team(a, teamId);
     if (!this.may(a, "game:manage", teamId)) throw new ForbiddenException();
-    const input = parse(statSettingsSchema, body);
+    const parsed = parse(statSettingsSchema, body);
     const cat = await this.catalog(a.clubId);
-    const keys = new Set(cat.filter((m) => m.archivedAt === null).map((m) => m.key));
-    const unknown = input.shownMetrics.find((k) => !keys.has(k));
+    const all = new Set(cat.map((m) => m.key));
+    const unknown = parsed.shownMetrics.find((k) => !all.has(k));
     if (unknown) throw invalidInput(`Unbekannter Wert „${unknown}“`);
+    // Inzwischen ausgeblendete Werte und Knöpfe fallen still weg (sonst ließe sich die Einstellung nach dem Ausblenden nicht mehr speichern).
+    const active = new Set(cat.filter((m) => m.archivedAt === null).map((m) => m.key));
     const tallies = new Set(talliesOf(cat).map((t) => `tally:${t.tallyKey}`));
-    const badButton = input.captured.find((c) => c.startsWith("tally:") && !tallies.has(c));
+    const anyTally = new Set(cat.map((m) => `tally:${m.key}`));
+    const badButton = parsed.captured.find((c) => c.startsWith("tally:") && !anyTally.has(c));
     if (badButton) throw invalidInput("Unbekannter eigener Knopf");
+    const input = { ...parsed, shownMetrics: parsed.shownMetrics.filter((k) => active.has(k)), captured: parsed.captured.filter((c) => !c.startsWith("tally:") || tallies.has(c)) };
     return writeWithAudit(this.db, a, "game:manage", { op: "stat_settings", teamId, playerVisibility: input.playerVisibility }, async (tx) => {
       await tx.insert(s.teamStatSettings).values({ teamId, clubId: team.clubId, ...input, updatedAt: new Date(), updatedBy: a.userId })
         .onConflictDoUpdate({ target: s.teamStatSettings.teamId, set: { ...input, updatedAt: new Date(), updatedBy: a.userId } });

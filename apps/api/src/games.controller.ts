@@ -171,7 +171,8 @@ export class GamesController {
 
     const todo = plan.filter((p) => p.status === "new");
     return writeWithAudit(this.db, a, "game:manage", { op: "fixtures_import", teamId, count: todo.length, source: adapter.prefix }, async (tx) => {
-      const comps = new Map((await tx.select().from(s.competitions).where(eq(s.competitions.teamId, teamId))).map((c) => [c.name.toLowerCase(), c]));
+      // Nur aktive Wettbewerbe (wie beim Anlegen am Termin); ein archivierter mit gleichem Namen bleibt archiviert, der Import legt einen neuen an.
+      const comps = new Map((await tx.select().from(s.competitions).where(and(eq(s.competitions.teamId, teamId), isNull(s.competitions.archivedAt)))).map((c) => [c.name.toLowerCase(), c]));
       let created = 0;
       const createdEvents: (typeof s.events.$inferSelect)[] = [];
       for (const f of todo) {

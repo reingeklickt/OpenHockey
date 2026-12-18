@@ -161,6 +161,10 @@ describe("M15 Teil C2: Katalog, Spieleübersicht, Spielplan per CSV", () => {
     await send(coach, "put", `/teams/${ids.u11}/stat-settings`, { playerVisibility: "own", captured: [], shownMetrics: [] }).expect(200);
     await send(admin, "patch", "/metrics/checks", { archived: true }).expect(200);
     expect((await coach.get(`/teams/${ids.u11}/stat-settings`).expect(200)).body.tallies).toHaveLength(0);
+    // ausgeblendete Werte und Knöpfe fallen beim Speichern still weg, statt das Speichern zu sperren
+    const saved = (await send(coach, "put", `/teams/${ids.u11}/stat-settings`, { playerVisibility: "own", captured: ["goal", "tally:checks"], shownMetrics: ["goals", "checks"] }).expect(200)).body;
+    expect(saved.settings).toMatchObject({ captured: ["goal"], shownMetrics: ["goals"] });
+    await send(coach, "put", `/teams/${ids.u11}/stat-settings`, { playerVisibility: "own", captured: [], shownMetrics: [] }).expect(200);
     const foreign = await login("admin@fremd.test");
     await send(foreign, "patch", "/metrics/checks", { name: "x" }).expect(404);
   });
