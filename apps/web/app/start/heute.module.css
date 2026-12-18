@@ -20,15 +20,16 @@
   .todayCount { grid-column: 2; text-align: left; }
 }
 
-/* „Braucht dich“: je Aufgabe eine Zeile mit großer Zahl. Der Streifen links zeigt „offen“, das Wort steht immer daneben. */
+/* „Braucht dich“: je Aufgabe eine Zeile mit großer Zahl. Offenes zeigt die Zahl in Warnfarbe, das Wort steht immer daneben
+   (kein farbiger Seitenstreifen, DESIGN.md). */
 .sectionTitle { margin-top: 0; }
 .tasks { list-style: none; margin: 0 0 var(--space-xl); padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
 .tasks > li + li { border-top: 1px solid var(--c-separator); }
 .task {
   display: flex; align-items: center; gap: var(--space-lg); min-height: 64px; padding: var(--space-sm) var(--space-lg);
-  color: var(--c-text); text-decoration: none; box-shadow: inset 4px 0 0 var(--mark, transparent);
+  color: var(--c-text); text-decoration: none;
 }
-.task[data-tone="warning"] { --mark: var(--c-warning); }
+.task[data-tone="warning"] .taskNum { color: var(--c-warning); }
 .task:hover { background: color-mix(in srgb, var(--c-text) 4%, var(--c-group)); }
 .task:focus-visible { outline: 3px solid var(--c-link); outline-offset: -3px; }
 .taskNum { flex: none; min-width: 2ch; font-size: 34px; line-height: 1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; text-align: right; }
