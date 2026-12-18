@@ -181,8 +181,9 @@ export class GameEventsController {
   }
 
   /** Gleicher Inhalt vom selben Konto wie die letzte gespeicherte Fassung? (Wiederholung einer Korrektur, deren Antwort fehlte.) */
-  private async isRepeat(tx: Tx, a: ActorContext, existing: Row, values: Record<string, unknown>, input: GameEventInput) {
-    if (existing.recordedBy !== a.userId || existing.deletedAt) return false;
+  private async isRepeat(tx: Tx, a: ActorContext, existing: Row, gameId: string, values: Record<string, unknown>, input: GameEventInput) {
+    // Nur dieselbe Zeile im selben Spiel und Verein (sonst entscheidet assertOwnRow: nie umhängen).
+    if (existing.clubId !== a.clubId || existing.gameId !== gameId || existing.recordedBy !== a.userId || existing.deletedAt) return false;
     const keys = ["type", "side", "period", "clockSec", "seq", "strength", "emptyNet", "shotKind", "shotResult", "penaltyKind", "coincidental", "opponentNumber", "tallyKey", "source"] as const;
     if (keys.some((k) => (existing as Record<string, unknown>)[k] !== values[k])) return false;
     const stored = await tx.select({ playerId: s.gameEventPlayers.playerId, role: s.gameEventPlayers.role }).from(s.gameEventPlayers).where(eq(s.gameEventPlayers.eventId, existing.id));
@@ -223,7 +224,7 @@ export class GameEventsController {
       let revision = 1;
       if (existing) {
         // Dieselbe Korrektur noch einmal (Antwort unterwegs verloren, Warteschlange sendet nach): nichts tun, kein Konflikt.
-        if (input.revision !== undefined && input.revision + 1 === existing.revision && await this.isRepeat(tx, a, existing, values, input)) {
+        if (input.revision !== undefined && input.revision + 1 === existing.revision && await this.isRepeat(tx, a, existing, gid, values, input)) {
           return { id, revision: existing.revision, created: false };
         }
         this.assertOwnRow(a, existing, gid, input.revision);
