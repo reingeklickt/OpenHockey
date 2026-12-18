@@ -51,6 +51,8 @@ Abgedeckt:
 
 - **QA-Funde M14** (`qa-m14.spec.ts`): Anmelden und „Neues Passwort“ senden nie per GET (kein Passwort in der Adresszeile, auch bevor das Skript geladen ist), die Terminseite fragt für Eltern keine Anwesenheit ab. Dass Zusagen wegfallen, wenn eine Teilgruppe oder „nur nominierte Termine“ die Einladung nimmt, prüfen die API-Tests (`qa-m14.test.ts`).
 
+- **QA-Funde Design Teil 3–5** (`qa-design.spec.ts`): `/konto/eltern` ohne eigenen Spieler zeigt einen Hinweis statt einer leeren Seite; Kontaktdaten, Lizenzen und Einwilligungstext lassen sich erst nach einer Änderung speichern. Dass ein unveränderter Einwilligungstext die Version nicht erhöht, prüft `m4.test.ts`, die Meldung bei offenen Kindern ohne Elternkonto `erinnern.test.ts`.
+
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
