@@ -203,6 +203,9 @@ describe("M15 Teil B: Live-Erfassung", () => {
     // Ein anderes Konto mit demselben alten Stand bleibt ein Konflikt.
     const care = await login("betreuer@dummy.test");
     await send(care, "put", `/games/${g.id}/events/${id}`, fix).expect(409);
+    // Dieselbe Korrektur mit derselben ID in einem anderen Spiel bleibt ein Konflikt (nie umhängen, auch nicht still).
+    const other = await setup();
+    await send(other.coach, "put", `/games/${other.g.id}/events/${id}`, fix).expect(409);
   });
 
   // Regression: ISSUE-003 — Spielzeit 20:30 im 20-Minuten-Drittel wurde gespeichert
