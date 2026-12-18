@@ -2,13 +2,13 @@
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CloudOff, FileText, Pencil, Trash2 } from "lucide-react";
-import { scoreFromEvents, type GameEventInput, type GameEventType } from "@openhockey/shared";
+import { scoreFromEvents, type GameEventInput, type GameEventType, type LiveButton } from "@openhockey/shared";
 import { api } from "../../../../lib/api";
 import { discard, enqueue, flush, list as outboxList, type OutboxEntry } from "../../../../lib/outbox";
 import { Actions, Button, Loading, Notice, Section, Segmented, Shell, StatusPill, Surface, useConfirm, useToast } from "../../../../lib/ui";
 import {
   EventForm, eventText, isGoalie, periodLabel, scoreText,
-  type EventDraft, type EventPlayer, type EventsResponse, type GameEventView, type GameInfo, type RosterPlayer,
+  type EventDraft, type EventPlayer, type EventsResponse, type GameEventView, type GameInfo, type RosterPlayer, type TallyButton,
 } from "../../events";
 import sp from "../../spiele.module.css";
 
@@ -54,6 +54,8 @@ export default function LivePage() {
   const [period, setPeriod] = useState(1);
   const [line, setLine] = useState<string>("0");
   const [draft, setDraft] = useState<EventDraft | null>(null);
+  // M15 Teil C: welche Knöpfe das Team erfasst (leer = alle Standardknöpfe) und eigene Werte.
+  const [live, setLive] = useState<{ captured: string[]; tallies: TallyButton[] }>({ captured: [], tallies: [] });
   const [error, setError] = useState("");
   const since = useRef<string | null>(null);
   const pendingIds = useRef<Set<string>>(new Set());
@@ -71,6 +73,7 @@ export default function LivePage() {
     since.current = new Date(Date.parse(r.serverTime) - SINCE_OVERLAP_MS).toISOString();
     setGame(r.game);
     setMeta({ canRecord: r.canRecord, others: r.others });
+    if (r.live) setLive(r.live);
     setEvents((cur) => {
       const next = full ? new Map([...cur].filter(([k]) => pendingIds.current.has(k))) : new Map(cur);
       for (const e of r.events) {
@@ -175,14 +178,17 @@ export default function LivePage() {
 
   const nextSeq = () => Math.max(0, ...[...events.values()].map((e) => e.seq)) + 1;
 
-  function open(type: GameEventType, side: "for" | "against") {
+  const shows = (b: LiveButton) => (live.captured.length ? live.captured.includes(b) : b !== "block");
+  const tallyButtons = live.tallies.filter((x) => live.captured.includes(`tally:${x.tallyKey}`));
+
+  function open(type: GameEventType, side: "for" | "against", tally?: TallyButton) {
     const preset: EventPlayer[] = [];
     if (goalie && side === "against" && (type === "goal" || type === "shot")) preset.push({ playerId: goalie, role: "goalie_on_ice" });
     if (type === "goal" && line !== "0") {
       for (const p of roster.filter((x) => x.line === Number(line) && !isGoalie(x) && x.dressed !== false)) preset.push({ playerId: p.id, role: "on_ice" });
     }
     if (type === "goalie_change" && goalie) preset.push({ playerId: goalie, role: "goalie_out" });
-    setDraft({ type, side, period, preset });
+    setDraft({ type, side, period, preset, tally });
   }
 
   /** Schüsse ohne Formular: ein Tipp, ein Eintrag (Torhüter im Tor wird übernommen). */
@@ -197,7 +203,7 @@ export default function LivePage() {
   }
 
   async function remove(e: GameEventView) {
-    const { title } = eventText(e, game!.opponent);
+    const { title } = eventText(e, game!.opponent, live.tallies);
     if (!(await confirm({ title: `${title} löschen?`, danger: true, confirm: "Löschen", message: "Der Eintrag fehlt danach im Spielbericht und in der Statistik." }))) return;
     // Noch nie gesendet (Stand 0): das Löschen ersetzt den Eintrag in der Warteschlange, der Server sieht nichts.
     await enqueue(scope, e.id, { method: "DELETE", path: `/games/${id}/events/${e.id}${e.revision ? `?revision=${e.revision}` : ""}` });
@@ -276,15 +282,25 @@ export default function LivePage() {
             </div>
           )}
           <div className={sp.pad}>
-            <Button variant="primary" className={sp.padButton} onPress={() => open("goal", "for")}>Tor für uns</Button>
-            <Button className={sp.padButton} onPress={() => open("goal", "against")}>Tor Gegner</Button>
-            <Button className={sp.padButton} onPress={() => quickShot("for")}>Schuss von uns</Button>
-            <Button className={sp.padButton} onPress={() => quickShot("against")}>Schuss Gegner</Button>
-            <Button className={sp.padButton} onPress={() => open("faceoff", "for")}>Bully gewonnen</Button>
-            <Button className={sp.padButton} onPress={() => open("faceoff", "against")}>Bully verloren</Button>
-            <Button className={sp.padButton} onPress={() => open("penalty", "for")}>Strafe uns</Button>
-            <Button className={sp.padButton} onPress={() => open("penalty", "against")}>Strafe Gegner</Button>
-            <Button className={`${sp.padButton} ${sp.wide}`} onPress={() => open("goalie_change", "for")}>Torhüterwechsel</Button>
+            {shows("goal") && <>
+              <Button variant="primary" className={sp.padButton} onPress={() => open("goal", "for")}>Tor für uns</Button>
+              <Button className={sp.padButton} onPress={() => open("goal", "against")}>Tor Gegner</Button>
+            </>}
+            {shows("shot") && <>
+              <Button className={sp.padButton} onPress={() => quickShot("for")}>Schuss von uns</Button>
+              <Button className={sp.padButton} onPress={() => quickShot("against")}>Schuss Gegner</Button>
+            </>}
+            {shows("faceoff") && <>
+              <Button className={sp.padButton} onPress={() => open("faceoff", "for")}>Bully gewonnen</Button>
+              <Button className={sp.padButton} onPress={() => open("faceoff", "against")}>Bully verloren</Button>
+            </>}
+            {shows("penalty") && <>
+              <Button className={sp.padButton} onPress={() => open("penalty", "for")}>Strafe uns</Button>
+              <Button className={sp.padButton} onPress={() => open("penalty", "against")}>Strafe Gegner</Button>
+            </>}
+            {shows("block") && <Button className={sp.padButton} onPress={() => open("block", "for")}>Schuss geblockt</Button>}
+            {tallyButtons.map((x) => <Button key={x.tallyKey} className={sp.padButton} onPress={() => open("tally", "for", x)}>{x.name}</Button>)}
+            {shows("goalie_change") && <Button className={`${sp.padButton} ${sp.wide}`} onPress={() => open("goalie_change", "for")}>Torhüterwechsel</Button>}
           </div>
           <Actions>
             {game.status === "scheduled" && <Button onPress={() => setStatus("live")}>Spiel starten</Button>}
@@ -297,7 +313,7 @@ export default function LivePage() {
           {list.length === 0 ? <p className={sp.empty}>Noch nichts erfasst.</p> : (
             <ul className={sp.events}>
               {list.slice(0, 30).map((e) => {
-                const t = eventText(e, game.opponent);
+                const t = eventText(e, game.opponent, live.tallies);
                 return (
                   <li key={e.id} className={sp.event}>
                     <span className={sp.eventMain}>
@@ -306,7 +322,7 @@ export default function LivePage() {
                       {t.detail && <span className={sp.eventDetail}>{t.detail}</span>}
                     </span>
                     <span className={sp.eventActions}>
-                      <Button variant="plain" aria-label={`${t.title} bearbeiten`} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e })}><Pencil size={18} aria-hidden /></Button>
+                      <Button variant="plain" aria-label={`${t.title} bearbeiten`} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e, tally: live.tallies.find((x) => x.tallyKey === e.tallyKey) })}><Pencil size={18} aria-hidden /></Button>
                       <Button variant="plain" aria-label={`${t.title} löschen`} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
                     </span>
                   </li>

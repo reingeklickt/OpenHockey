@@ -204,6 +204,13 @@
       "when": 1797522547714,
       "tag": "0028_m15_ereignisse",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797579350248,
+      "tag": "0029_m15_statistik",
+      "breakpoints": true
     }
   ]
 }

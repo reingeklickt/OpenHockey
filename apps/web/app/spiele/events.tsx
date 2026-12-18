@@ -21,8 +21,11 @@ export interface GameEventView {
   penaltyKind: PenaltyKind | null; penaltyMinutes: number | null; coincidental: boolean; opponentNumber: number | null; tallyKey: string | null;
   source: "live" | "report"; revision: number; recordedAt: string; deleted: boolean; players: EventPlayer[];
 }
+export interface TallyButton { key: string; name: string; short: string; tallyKey: string }
 export interface EventsResponse {
   serverTime: string; canRecord: boolean; complete: boolean; others: string[]; game: GameInfo; events: GameEventView[];
+  /** M15 Teil C: Einstellungen des Teams für die Live-Seite (nur für Erfassende, beim vollen Abruf). Leere Liste = alle Standardknöpfe. */
+  live?: { captured: string[]; tallies: TallyButton[] };
 }
 export interface RosterPlayer {
   id: string; name: string; number: number | null; position: "goalie" | "defense" | "forward" | null;
@@ -46,7 +49,7 @@ export function scoreText(sc: { goalsFor: number; goalsAgainst: number; overtime
 const byRole = (e: { players: EventPlayer[] }, role: GameEventRole) => e.players.filter((p) => p.role === role).map((p) => p.name ?? "").filter(Boolean);
 
 /** Eine Zeile Text je Ereignis, z. B. „Tor für uns · Anna Beispiel (Ben, Carl) · Überzahl“. Namen nur, soweit die API sie liefert. */
-export function eventText(e: GameEventView, opponent: string): { title: string; detail: string } {
+export function eventText(e: GameEventView, opponent: string, tallies: TallyButton[] = []): { title: string; detail: string } {
   const side = e.side === "for" ? "für uns" : `für ${opponent}`;
   const parts: string[] = [];
   switch (e.type) {
@@ -85,11 +88,11 @@ export function eventText(e: GameEventView, opponent: string): { title: string; 
     case "block":
       return { title: "Schuss geblockt", detail: byRole(e, "blocker")[0] ?? "" };
     default:
-      return { title: GAME_EVENT_TYPE_DE[e.type], detail: byRole(e, "actor")[0] ?? "" };
+      return { title: tallies.find((x) => x.tallyKey === e.tallyKey)?.name ?? GAME_EVENT_TYPE_DE[e.type], detail: byRole(e, "actor")[0] ?? "" };
   }
 }
 
-export interface EventDraft { type: GameEventType; side: "for" | "against"; period: number; event?: GameEventView; /** Vorbelegung (Live: Torhüter im Tor, Reihe auf dem Eis). */ preset?: EventPlayer[] }
+export interface EventDraft { type: GameEventType; side: "for" | "against"; period: number; event?: GameEventView; /** Eigener Wert (Typ `tally`): welcher Knopf. */ tally?: TallyButton; /** Vorbelegung (Live: Torhüter im Tor, Reihe auf dem Eis). */ preset?: EventPlayer[] }
 
 /**
  * Formular für ein Ereignis, gleich für Live-Seite und Spielbericht. Prüft mit derselben Regel wie die API (`gameEventProblem`).
@@ -151,7 +154,7 @@ export function EventForm({ draft, game, roster, report, onSubmit, onCancel }: {
       shotResult: type === "shot" ? shotResult : null,
       penaltyKind: type === "penalty" ? penaltyKind : null, coincidental: type === "penalty" && coincidental,
       opponentNumber: type === "penalty" && side === "against" && oppNo.trim() ? Number(oppNo) : null,
-      tallyKey: null, source: report ? "report" : "live", players,
+      tallyKey: type === "tally" ? (draft.tally?.tallyKey ?? draft.event?.tallyKey ?? null) : null, source: report ? "report" : "live", players,
     };
   }
 
@@ -175,9 +178,9 @@ export function EventForm({ draft, game, roster, report, onSubmit, onCancel }: {
   const periodOptions = Array.from({ length: periods + (report || p > periods ? 2 : 1) }, (_, i) => i + 1);
 
   return (
-    <Surface as="form" onSubmit={submit} aria-label={`${GAME_EVENT_TYPE_DE[type]} erfassen`} className={sp.form}>
+    <Surface as="form" onSubmit={submit} aria-label={`${draft.tally?.name ?? GAME_EVENT_TYPE_DE[type]} erfassen`} className={sp.form}>
       {error && <Notice tone="error">{error}</Notice>}
-      {!e && (
+      {!e && type !== "tally" && (
         <SelectField label="Ereignis" value={`${type}:${side}`} onChange={(x) => { const [t, s] = x.target.value.split(":"); setType(t as GameEventType); setSide(s as "for" | "against"); setMain(""); }}>
           {FORM_TYPES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </SelectField>
@@ -254,6 +257,7 @@ export function EventForm({ draft, game, roster, report, onSubmit, onCancel }: {
         </SelectField>
         <Toggle label="Gleichzeitige Strafen" hint="Hebt sich mit einer Strafe des anderen Teams auf (keine Überzahl)" checked={coincidental} onChange={setCoincidental} />
       </>}
+      {type === "tally" && select(draft.tally?.name ?? "Spieler", main, setMain, dressed)}
       {type === "goalie_change" && <div className={sp.pair}>
         {select("Torhüter rein", main, setMain, goalies.length ? goalies : dressed, [goalieOut])}
         {select("Torhüter raus", goalieOut, setGoalieOut, goalies.length ? goalies : dressed, [main])}

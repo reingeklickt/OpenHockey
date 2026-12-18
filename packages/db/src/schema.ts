@@ -1181,3 +1181,24 @@ export const gameEventPlayers = pgTable(
     foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "game_event_players_player_club_fk" }),
   ],
 );
+
+/**
+ * M15 Teil C: Statistik-Einstellungen je Team. `captured`: Knöpfe der Live-Seite (Ereignistypen und eigene Knöpfe `tally:<key>`),
+ * leer = alle Standardknöpfe. `shown_metrics`: Katalogschlüssel der Teamstatistik in Reihenfolge, leer = Vorlage.
+ * `player_visibility` (D4): own = Spieler und Eltern sehen nur eigene Werte und Beteiligungen, team = alle Namen im Team.
+ */
+export const teamStatSettings = pgTable(
+  "team_stat_settings",
+  {
+    teamId: uuid("team_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    captured: text("captured").array().notNull().default(sql`'{}'::text[]`),
+    shownMetrics: text("shown_metrics").array().notNull().default(sql`'{}'::text[]`),
+    playerVisibility: text("player_visibility").notNull().default("own"),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "team_stat_settings_team_club_fk" }).onDelete("cascade"),
+  ],
+);

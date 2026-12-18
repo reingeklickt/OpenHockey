@@ -8,6 +8,7 @@ import { deDay, participationText, type Profile, type ProfileEvent } from "../..
 import { AvailabilityControl } from "../../events/[id]/extras";
 import { SportProfile } from "../../../lib/SportProfile";
 import { Loans } from "../../../lib/Loans";
+import { PlayerStats } from "./stats";
 import s from "../../ansichten.module.css";
 
 type Tab = "overview" | "events" | "family";
@@ -68,6 +69,7 @@ export default function Spieler() {
                   : p.unavailableUntil && <Row value={`bis ca. ${deDay(p.unavailableUntil)}`}>Nicht verfügbar</Row>}
               </GroupedList>
               <SportProfile p={p} onChange={load} />
+              {me?.modules.includes("games") && <PlayerStats playerId={p.id} />}
               <Loans p={p} onChange={load} />
               {events(p.next.slice(0, 3), "Als Nächstes", "Keine kommenden Termine.")}
             </>
