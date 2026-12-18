@@ -119,8 +119,8 @@ function Competitions({ teamId, onChange }: { teamId: string; onChange: () => vo
               <div className={u.compRow}>
                 <div className={u.grow}><Field label={`Name von ${c.name}`} value={names[c.id] ?? ""} maxLength={80} onChange={(e) => setNames({ ...names, [c.id]: e.target.value })} /></div>
                 <Actions>
-                  <Button isDisabled={!names[c.id]?.trim() || names[c.id]!.trim() === c.name} onPress={() => patch(c, { name: names[c.id]!.trim() }, "Wettbewerb umbenannt.")}>Umbenennen</Button>
-                  <Button variant="plain" onPress={() => patch(c, { archived: !c.archived }, c.archived ? "Wettbewerb wieder aktiv." : "Wettbewerb archiviert.")}>{c.archived ? "Wieder aktiv" : "Archivieren"}</Button>
+                  <Button aria-label={`${c.name} umbenennen`} isDisabled={!names[c.id]?.trim() || names[c.id]!.trim() === c.name} onPress={() => patch(c, { name: names[c.id]!.trim() }, "Wettbewerb umbenannt.")}>Umbenennen</Button>
+                  <Button variant="plain" aria-label={`${c.name} ${c.archived ? "wieder aktivieren" : "archivieren"}`} onPress={() => patch(c, { archived: !c.archived }, c.archived ? "Wettbewerb wieder aktiv." : "Wettbewerb archiviert.")}>{c.archived ? "Wieder aktiv" : "Archivieren"}</Button>
                 </Actions>
               </div>
             </Row>

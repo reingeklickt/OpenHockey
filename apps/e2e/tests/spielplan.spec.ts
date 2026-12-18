@@ -30,7 +30,7 @@ test.describe.serial("M15: Spielplan und Katalog", () => {
 
     const comps = page.getByRole("region", { name: "Wettbewerbe" });
     await comps.getByLabel("Name von Liga Plan").fill("Liga Plan Nord");
-    await comps.getByRole("button", { name: "Umbenennen" }).first().click();
+    await comps.getByRole("button", { name: "Liga Plan umbenennen", exact: true }).click();
     await expect(page.getByText("Wettbewerb umbenannt.")).toBeVisible();
     await expect(page.getByLabel("Name von Liga Plan Nord")).toBeVisible();
   });
