@@ -113,7 +113,19 @@ export class EventsController {
     const [sub] = event.subgroupId ? await this.db.select({ name: s.teamSubgroups.name }).from(s.teamSubgroups).where(eq(s.teamSubgroups.id, event.subgroupId)) : [];
     const subgroupName = sub?.name ?? null;
     if (access === "group_task") return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit: false, access };
-    return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit: can(a, "event:update", res, now), access };
+    const canEdit = can(a, "event:update", res, now);
+    // „Familien erinnern“: letzte Erinnerung von Hand innerhalb der Sperrzeit, damit die Seite „Erinnert um …“ statt eines Knopfs zeigt, der nur 409 bringt.
+    const remindedAt = canEdit ? await this.lastRemind(this.db, team.clubId, id, now) : null;
+    return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit, access, remindedAt, remindCooldownHours: REMIND_COOLDOWN_H };
+  }
+
+  /** Zeitpunkt der letzten „Familien erinnern“-Aktion innerhalb von REMIND_COOLDOWN_H Stunden (aus dem Audit-Log), sonst null. */
+  private async lastRemind(db: Db | Tx, clubId: string, eventId: string, now: Date): Promise<Date | null> {
+    const r = await db.execute(sql`select at from ${s.auditLog} where club_id = ${clubId} and action = 'event:update'
+      and subject->>'eventId' = ${eventId} and subject->>'op' = 'remind' and at > ${new Date(now.getTime() - REMIND_COOLDOWN_H * 3600_000)}
+      order by at desc limit 1`);
+    const at = (r.rows[0] as { at?: Date | string } | undefined)?.at;
+    return at ? new Date(at) : null;
   }
 
   @Post("teams/:id/events")
@@ -309,10 +321,7 @@ export class EventsController {
     return writeWithAudit(this.db, a, "event:update", { eventId: id, op: "remind" }, async (tx) => {
       // Sperre auf den Termin, damit zwei gleichzeitige Klicks nicht beide durchgehen.
       await tx.execute(sql`select id from ${s.events} where id = ${id} for update`);
-      const recent = await tx.execute(sql`select at from ${s.auditLog} where club_id = ${a.clubId} and action = 'event:update'
-        and subject->>'eventId' = ${id} and subject->>'op' = 'remind' and at > ${new Date(now.getTime() - REMIND_COOLDOWN_H * 3600_000)}
-        order by at desc limit 1`);
-      if (recent.rows.length) {
+      if (await this.lastRemind(tx, a.clubId, id, now)) {
         throw new ConflictException(`Die Familien wurden vor kurzem schon erinnert. Wieder möglich ${REMIND_COOLDOWN_H} Stunden nach der letzten Erinnerung.`);
       }
       const base = { eventId: id, teamName: team.name, type: event.type, startsAt: event.startsAt.toISOString(), location: event.location, timezone: tz };
@@ -320,7 +329,7 @@ export class EventsController {
       if (items.length === 0) throw new ConflictException("Alle Familien haben schon geantwortet");
       await enqueueUserNotices(tx, team.clubId, "reminder_rsvp", items, { pushEnabled: pushEnabled(this.cfg) });
       const children = new Set(items.flatMap((i) => (i.payload as { children: string[] }).children)).size;
-      return { families: items.length, players: children };
+      return { families: items.length, players: children, remindedAt: now };
     });
   }
 

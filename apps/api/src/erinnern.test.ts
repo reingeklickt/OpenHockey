@@ -74,6 +74,11 @@ describe("Familien erinnern (Design Teil 2)", () => {
     expect((await reminders(eventId)).length).toBe(sent.length);
     const audit = await db.select().from(s.auditLog).where(and(eq(s.auditLog.action, "event:update"), sql`${s.auditLog.subject}->>'op' = 'remind'`, sql`${s.auditLog.subject}->>'eventId' = ${eventId}`));
     expect(audit.length).toBe(1);
+    // Die Terminseite kennt die Sperre und zeigt „erinnert um …“ statt des Knopfs; Eltern sehen den Zeitpunkt nicht.
+    const ev = await coach.get(`/events/${eventId}`).expect(200);
+    expect(ev.body.remindedAt).toBe(new Date(r.body.remindedAt).toISOString());
+    expect(ev.body.remindCooldownHours).toBe(12);
+    expect((await parent.get(`/events/${eventId}`).expect(200)).body.remindedAt).toBeNull();
   });
 
   it("Eltern dürfen nicht erinnern, abgesagte Termine nicht", async () => {
