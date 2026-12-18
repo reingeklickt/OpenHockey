@@ -1,7 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Ban, Pencil, SquarePen } from "lucide-react";
+import { Ban, BellRing, Pencil, SquarePen } from "lucide-react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
 import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "../../../lib/api";
 import {
@@ -104,6 +104,20 @@ export default function EventPage() {
       message: "Alle Eltern bekommen sofort eine E-Mail. Das lässt sich nicht rückgängig machen.",
     });
     if (ok) await act(() => api(`/events/${id}/cancel`, { method: "POST", body: {} }));
+  }
+
+  /** „Familien erinnern“: die Erinnerung „Zusage fehlt“ von Hand, an alle Familien ohne Antwort (Server sperrt 12 Stunden). */
+  async function remind(count: number) {
+    const ok = await confirm({
+      title: "Familien erinnern?", confirm: "Erinnern",
+      message: `Die Familien von ${count === 1 ? "einem Kind" : `${count} Kindern`} ohne Antwort bekommen jetzt eine E-Mail (und eine Push-Nachricht, wenn eingeschaltet). Das geht einmal in 12 Stunden.`,
+    });
+    if (!ok) return;
+    setError("");
+    try {
+      const r = await api<{ families: number }>(`/events/${id}/remind`, { method: "POST", body: {} });
+      toast.show(r.families === 1 ? "1 Familie erinnert" : `${r.families} Familien erinnert`);
+    } catch (e: any) { setError(e.message); }
   }
 
   if (error && !ev) return <Shell title="Termin"><Notice tone="error">{error}</Notice><p><a href="/me">Zu den Terminen</a></p></Shell>;
@@ -224,6 +238,11 @@ export default function EventPage() {
                   );
                 })}
               </ul>
+              {k === "open" && ev.canEdit && !cancelled && new Date(ev.startsAt) > new Date() && group.some((p) => !p.unavailableUntil) && (
+                <div className={s.remind}>
+                  <Button onPress={() => remind(group.filter((p) => !p.unavailableUntil).length)}><BellRing size={18} aria-hidden /> Familien erinnern</Button>
+                </div>
+              )}
             </div>
           );
         })}

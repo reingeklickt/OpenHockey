@@ -44,6 +44,21 @@ test.describe.serial("Termine und Zusagen", () => {
     await expect(page.getByRole("listitem").filter({ hasText: "Ben Beispiel: Offen" })).toBeVisible();
   });
 
+  test("Trainer erinnert die Familien ohne Antwort, ein zweites Mal ist gesperrt", async ({ page }) => {
+    await login(page, users.coach);
+    await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
+    await page.getByRole("button", { name: "Familien erinnern" }).click();
+    await page.getByRole("button", { name: "Erinnern", exact: true }).click();
+    await expect(page.getByText(/\d+ Familien erinnert/)).toBeVisible();
+    // Bens Eltern haben nicht geantwortet, Petra (Anna hat zugesagt) bekommt nichts.
+    const mail = await waitForMail(users.parent1, "Zusage fehlt", 40_000, where);
+    expect(mail.text).toContain("Ben");
+    expect((await mailsTo(users.parent)).some((m) => m.subject.includes("Zusage fehlt") && m.text.includes(where))).toBe(false);
+    await page.getByRole("button", { name: "Familien erinnern" }).click();
+    await page.getByRole("button", { name: "Erinnern", exact: true }).click();
+    await expect(page.getByText(/schon erinnert/)).toBeVisible();
+  });
+
   test("Eltern sehen nur Zahlen und das eigene Kind, keine fremden Namen", async ({ page }) => {
     await login(page, users.parent);
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();

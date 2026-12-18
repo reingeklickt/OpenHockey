@@ -156,7 +156,7 @@ export class ReminderPlanner {
       if (won.rows.length === 0) return "not-due" as const; // andere Instanz war schneller oder keine wesentliche Verschiebung
       if (skip) return "skipped" as const;
       const base = { eventId: ev.id, teamName: ev.teamName, type: ev.type, startsAt: ev.startsAt.toISOString(), location: ev.location, timezone: ev.timezone };
-      const items = kind === "reminder_rsvp" ? await this.rsvpItems(tx, ev, now, base)
+      const items = kind === "reminder_rsvp" ? await rsvpReminderItems(tx, ev, now, base)
         : kind === "reminder_helper" ? await this.helperItems(tx, ev, base)
           : await this.openItems(tx, ev, base);
       // Zwischen Suche und Sperre voll geworden: nicht als entschieden vermerken.
@@ -164,24 +164,6 @@ export class ReminderPlanner {
       return enqueueUserNotices(tx, ev.clubId, kind, items, { pushEnabled: this.opts.pushEnabled });
     });
     return run.catch((e) => { if (e instanceof NothingOpen) return "not-due" as const; throw e; });
-  }
-
-  /** "Zusage fehlt": gleiche Empfänger wie Terminmails, nur Kinder ohne Antwort und ohne Ausfallmeldung, die den Termin abdeckt. */
-  private async rsvpItems(tx: Tx, ev: Candidate, now: Date, base: Record<string, unknown>) {
-    const recipients = await eventRecipients(tx, ev.teamId, ev.clubId, ev.startsAt, now, undefined, { id: ev.id, subgroupId: ev.subgroupId });
-    if (recipients.length === 0) return [];
-    const all = [...new Set(recipients.flatMap((r) => r.playerIds))];
-    const answered = new Set((await tx.select({ id: s.rsvps.playerId }).from(s.rsvps)
-      .where(and(eq(s.rsvps.eventId, ev.id), inArray(s.rsvps.playerId, all)))).map((r) => r.id));
-    // Ausfallmeldung "nicht verfügbar bis ca. Datum": deckt den Termin ab, wenn sein Kalendertag (Vereinszeit) nicht danach liegt.
-    const absent = new Set((await tx.select({ id: s.availabilityNotices.playerId }).from(s.availabilityNotices)
-      .where(and(inArray(s.availabilityNotices.playerId, all), isNull(s.availabilityNotices.clearedAt),
-        gte(s.availabilityNotices.untilDate, localDate(ev.startsAt, ev.timezone))))).map((r) => r.id));
-    return recipients.flatMap((r) => {
-      const open = r.playerIds.map((id, i) => ({ id, name: r.children[i]! })).filter((k) => !answered.has(k.id) && !absent.has(k.id));
-      const selfName = open.find((k) => k.id === r.selfPlayerId)?.name;
-      return open.length ? [{ userId: r.userId, payload: { ...base, children: open.map((k) => k.name), selfName } }] : [];
-    });
   }
 
   /** "Dein Dienst": alle Eingetragenen, auch mit offenem Tauschangebot (bis zur Übernahme zuständig), je Konto eine Nachricht. */
@@ -231,4 +213,25 @@ export class ReminderPlanner {
     }
     return items;
   }
+}
+
+/**
+ * "Zusage fehlt": gleiche Empfänger wie Terminmails, nur Kinder ohne Antwort und ohne Ausfallmeldung, die den Termin abdeckt.
+ * Auch für „Familien erinnern“ am Termin (Trainerstab, von Hand).
+ */
+export async function rsvpReminderItems(tx: Tx, ev: Pick<Candidate, "id" | "teamId" | "clubId" | "startsAt" | "subgroupId" | "timezone">, now: Date, base: Record<string, unknown>) {
+  const recipients = await eventRecipients(tx, ev.teamId, ev.clubId, ev.startsAt, now, undefined, { id: ev.id, subgroupId: ev.subgroupId });
+  if (recipients.length === 0) return [];
+  const all = [...new Set(recipients.flatMap((r) => r.playerIds))];
+  const answered = new Set((await tx.select({ id: s.rsvps.playerId }).from(s.rsvps)
+    .where(and(eq(s.rsvps.eventId, ev.id), inArray(s.rsvps.playerId, all)))).map((r) => r.id));
+  // Ausfallmeldung "nicht verfügbar bis ca. Datum": deckt den Termin ab, wenn sein Kalendertag (Vereinszeit) nicht danach liegt.
+  const absent = new Set((await tx.select({ id: s.availabilityNotices.playerId }).from(s.availabilityNotices)
+    .where(and(inArray(s.availabilityNotices.playerId, all), isNull(s.availabilityNotices.clearedAt),
+      gte(s.availabilityNotices.untilDate, localDate(ev.startsAt, ev.timezone))))).map((r) => r.id));
+  return recipients.flatMap((r) => {
+    const open = r.playerIds.map((id, i) => ({ id, name: r.children[i]! })).filter((k) => !answered.has(k.id) && !absent.has(k.id));
+    const selfName = open.find((k) => k.id === r.selfPlayerId)?.name;
+    return open.length ? [{ userId: r.userId, payload: { ...base, children: open.map((k) => k.name), selfName } }] : [];
+  });
 }
