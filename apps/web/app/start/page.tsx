@@ -112,8 +112,12 @@ export default function Heute() {
                 const total = u.counts.yes + u.counts.maybe + u.counts.no + u.counts.open;
                 return (
                   <Row key={u.id} href={`/events/${u.id}`} leading={<DateBlock iso={u.startsAt} tz={tz} />}
-                    sub={<span className={cancelled ? a.cancelled : undefined}><SrOnly>{dateLabel(u.startsAt, tz)}, </SrOnly><span className={a.when}>{timeRange(u.startsAt, u.endsAt, tz)}</span></span>}
-                    value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : <span className={s.ratio}><span className={s.num}>{u.counts.yes}</span> von {total} dabei</span>}>
+                    sub={<>
+                      <span className={cancelled ? a.cancelled : undefined}><SrOnly>{dateLabel(u.startsAt, tz)}, </SrOnly><span className={a.when}>{timeRange(u.startsAt, u.endsAt, tz)}</span></span>
+                      {/* Unter der Uhrzeit statt als Wert rechts: in der halben Spalte rutschte der Wert sonst in eine eigene Zeile (Design-Review 18.12.). */}
+                      {!cancelled && <span className={s.ratioLine}><span className={s.num}>{u.counts.yes}</span> von {total} dabei</span>}
+                    </>}
+                    value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : undefined}>
                     <span className={cancelled ? a.cancelled : undefined}>{TYPE_DE[u.type]} {u.teamName}</span>
                   </Row>
                 );

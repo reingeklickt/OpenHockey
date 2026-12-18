@@ -38,5 +38,6 @@
 .taskSub { font-size: 14px; color: var(--c-muted); overflow-wrap: anywhere; }
 .done { padding: var(--space-lg); color: var(--c-muted); }
 
-.ratio { font-size: 14px; white-space: nowrap; }
+.ratioLine { display: block; }
+.ratioLine .num { color: var(--c-text); }
 .more { margin: var(--space-lg) 0 0; }
