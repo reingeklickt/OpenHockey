@@ -191,6 +191,9 @@ describe("M15 Teil C2: Katalog, Spieleübersicht, Spielplan per CSV", () => {
     expect(nord).toMatchObject({ home: true, location: "Eishalle", imported: true, competition: { name: "Liga" } });
     expect(list.games.find((x: any) => x.opponent === "ERC Süd")).toMatchObject({ home: false, location: "Auswärts bei ERC Süd" });
     expect(list).toMatchObject({ canManage: true, canImport: true });
+    // QA ISSUE-003: Anzahl der Spiele je Wettbewerb (zeigte immer 0)
+    const comps = (await coach.get(`/teams/${ids.u11}/competitions`).expect(200)).body.competitions;
+    expect(comps.find((c: any) => c.name === "Liga").games).toBe(2);
     // Termin ist ein Spiel-Termin mit genau diesem Spiel
     expect((await coach.get(`/events/${nord.eventId}/games`).expect(200)).body.games).toHaveLength(1);
     const foreign = await login("admin@fremd.test");

@@ -87,7 +87,8 @@ export class GamesController {
     if (!this.mayManage(a, teamId)) throw new ForbiddenException();
     const rows = await this.db.select({
       id: s.competitions.id, name: s.competitions.name, kind: s.competitions.kind, archivedAt: s.competitions.archivedAt,
-      games: sql<number>`(select count(*)::int from games g where g.competition_id = ${s.competitions.id})`,
+      // Spalte voll qualifiziert: Drizzle schreibt ${s.competitions.id} hier als bloßes "id", das in der Unterabfrage g.id träfe (immer 0).
+      games: sql<number>`(select count(*)::int from games g where g.competition_id = "competitions"."id")`,
     }).from(s.competitions).where(eq(s.competitions.teamId, teamId)).orderBy(asc(s.competitions.name));
     return { competitions: rows.map((r) => ({ ...r, archived: r.archivedAt !== null })) };
   }

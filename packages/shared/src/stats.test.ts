@@ -25,6 +25,19 @@ describe("M15 Teil C: Rechenkern", () => {
     expect(r.team).toMatchObject({ t_gp: 1, t_t: 1, t_pp_pct: null, t_pk_pct: null });
   });
 
+  it("Spiel ohne Aufstellung: wer in einem Ereignis vorkommt, hat gespielt (QA ISSUE-001)", () => {
+    const g2 = game({ id: "g2", goalsFor: 1, goalsAgainst: 0 });
+    const r = run([game({ goalsFor: 1, goalsAgainst: 0 }), g2], [
+      ev({ type: "goal", side: "for", players: [p("a", "scorer"), p("b", "assist1"), p("c", "on_ice")] }),
+      ev({ gameId: "g2", type: "goal", side: "for", players: [p("a", "scorer")] }),
+    ], [lu("a", "C", { gameId: "g2" }), lu("d", "LW", { gameId: "g2" })]);
+    // g1 ohne Aufstellung: a, b, c aus den Ereignissen. g2 mit Aufstellung: nur die Aufstellung zählt (d ohne Ereignis spielt mit).
+    expect(r.players.get("a")!.gp).toBe(2);
+    expect(r.players.get("b")!.gp).toBe(1);
+    expect(r.players.get("c")!.gp).toBe(1);
+    expect(r.players.get("d")!.gp).toBe(1);
+  });
+
   it("Tore, Vorlagen, Punkte, Überzahl- und Unterzahlpunkte, Schussquote", () => {
     const r = run([game({ goalsFor: 3, goalsAgainst: 0 })], [
       ev({ type: "goal", side: "for", strength: "pp", players: [p("a", "scorer"), p("b", "assist1"), p("c", "assist2")] }),

@@ -9,6 +9,10 @@
 .table { width: 100%; border-collapse: collapse; background: var(--c-group); font-variant-numeric: tabular-nums; }
 .table th, .table td { padding: var(--space-sm) var(--space-md); text-align: right; border-bottom: 1px solid var(--c-separator); white-space: nowrap; }
 .table th:first-child, .table td:first-child { text-align: left; position: sticky; left: 0; background: var(--c-group); }
+/* Teamtabellen mit langen Beschriftungen: erste Spalte darf umbrechen, sonst verdeckt die stehende Spalte am Handy die Werte (QA ISSUE-002). */
+.wrapFirst th:first-child, .wrapFirst td:first-child { white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+.wrapFirst th:first-child { min-width: 8rem; }
+.wrapFirst .number { display: block; }
 .table thead th { font-size: 13px; color: var(--c-muted); font-weight: 700; }
 .table tbody tr:last-child td, .table tbody tr:last-child th { border-bottom: 0; }
 .mine th:first-child, .mine td { font-weight: 700; }
