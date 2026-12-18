@@ -37,20 +37,21 @@ const Result = ({ msg }: { msg: Msg }) => (msg ? <div className={s.gapTop}><Noti
 function ConsentText() {
   const [cur, setCur] = useState<{ text: string | null; version: number } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  const [changed, setChanged] = useState(false);
   useEffect(() => { api<{ text: string | null; version: number }>("/club/consent-text").then(setCur).catch(() => {}); }, []);
   if (!cur) return null;
   return (
     <Section title="Einwilligung der Eltern" label="Einwilligungstext">
-      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+      <Surface as="form" className={s.form} onInput={(e: React.FormEvent<HTMLFormElement>) => setChanged((new FormData(e.currentTarget).get("text") ?? "").toString().trim() !== (cur.text ?? ""))} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const text = String(new FormData(e.currentTarget).get("text") ?? "").trim();
         setMsg(null);
-        try { setCur(await api("/club/consent-text", { method: "PUT", body: { text: text || null } })); setMsg({ ok: true, text: "Gespeichert." }); } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+        try { setCur(await api("/club/consent-text", { method: "PUT", body: { text: text || null } })); setChanged(false); setMsg({ ok: true, text: "Gespeichert." }); } catch (err: any) { setMsg({ ok: false, text: err.message }); }
       }}>
         <p className={s.lead}>Bitte nur einen rechtlich geprüften Text verwenden. Ohne Text wird keine Einwilligung abgefragt. Jede Änderung erhöht die Version (jetzt {cur.version}); Eltern sehen dann „noch nicht eingewilligt“.</p>
         <label htmlFor="consent-text" className={s.label}>Einwilligungstext</label>
         <textarea id="consent-text" name="text" defaultValue={cur.text ?? ""} rows={8} className={s.text} maxLength={10000} />
-        <Actions><Button variant="primary" type="submit">Text speichern</Button></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={!changed}>Text speichern</Button></Actions>
       </Surface>
       <Result msg={msg} />
     </Section>
