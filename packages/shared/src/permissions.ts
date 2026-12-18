@@ -279,7 +279,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
   caretaker: {
     scope: "team",
     label: "Betreuer",
-    description: "Begleitet das eigene Team: sieht Termine, Zusagen, Ausfälle und Kontakte, übernimmt Dienste und Fahrten. Plant keine Termine.",
+    description: "Begleitet das eigene Team: sieht Termine, Zusagen, Ausfälle und Kontakte, übernimmt Dienste und Fahrten, bestätigt die Anwesenheit, erfasst Spiele und sieht die Statistik. Plant keine Termine.",
     actions: new Set<Action>([
       "team:view", "event:view", "rsvp:answer", "rsvp:view_names",
       "helper:view", "helper:signup", "carpool:offer", "carpool:join", "carpool:view_riders",

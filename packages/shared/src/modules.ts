@@ -69,7 +69,7 @@ export const MODULES = {
   },
   games: {
     name: "Spiele und Statistik",
-    description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Aufstellung mit Reihen, Live-Erfassung an der Bande und Spielbericht. Statistik folgt.",
+    description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Aufstellung mit Reihen, Live-Erfassung an der Bande, Spielbericht und Statistik.",
     default: true,
     tables: ["competitions", "games", "game_lineups", "game_events", "game_event_players", "metric_definitions", "measurements", "team_stat_settings"],
   },
