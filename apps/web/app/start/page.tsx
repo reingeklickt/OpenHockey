@@ -44,6 +44,8 @@ export default function Heute() {
 
   // Aufgaben: je Termin offene Antworten und freie Dienste, dazu wer gerade ausfällt. Am wichtigsten ist, was am frühesten ist.
   const openAnswers = active.filter((u) => u.counts.open > 0);
+  // Eine Sammelzeile „weitere“ lohnt sich erst ab zwei weiteren Terminen; bei genau einem steht er selbst da (Design-Review 18.12.).
+  const shownOpen = openAnswers.length === 4 ? 4 : 3;
   const freeSlots = active.filter((u) => u.freeHelperSlots > 0);
   const out = (ovs ?? []).flatMap((o) => o.players.filter((p) => stillUnavailable(p.unavailableUntil, today)).map((p) => ({ ...p, teamName: o.team.name })));
   const outNames = [...new Map(out.map((p) => [p.id, `${p.firstName} ${p.lastName}`])).values()];
@@ -82,11 +84,11 @@ export default function Heute() {
 
           <h2 className={s.sectionTitle}>Braucht dich</h2>
           <ul className={s.tasks} aria-label="Braucht dich">
-            {openAnswers.slice(0, 3).map((u) => (
+            {openAnswers.slice(0, shownOpen).map((u) => (
               <Task key={`o${u.id}`} n={u.counts.open} label={plural(u.counts.open, "Antwort offen", "Antworten offen")} sub={when(u, tz)} href={`/events/${u.id}`} tone="warning" />
             ))}
-            {openAnswers.length > 3 && (
-              <Task n={openAnswers.slice(3).reduce((n, u) => n + u.counts.open, 0)} label="weitere Antworten offen" sub={`bei ${openAnswers.length - 3} ${plural(openAnswers.length - 3, "weiteren Termin", "weiteren Terminen")}`} href="/kalender" tone="warning" />
+            {openAnswers.length > shownOpen && (
+              <Task n={openAnswers.slice(shownOpen).reduce((n, u) => n + u.counts.open, 0)} label="weitere Antworten offen" sub={`bei ${openAnswers.length - shownOpen} weiteren Terminen`} href="/kalender" tone="warning" />
             )}
             {freeSlots.slice(0, 2).map((u) => (
               <Task key={`d${u.id}`} n={u.freeHelperSlots} label={plural(u.freeHelperSlots, "Dienst frei", "Dienste frei")} sub={when(u, tz)} href={`/events/${u.id}`} tone="warning" />
