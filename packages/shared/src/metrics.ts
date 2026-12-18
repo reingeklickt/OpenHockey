@@ -141,3 +141,22 @@ export const metricCreateSchema = z.object({
   positions: z.array(z.enum(POSITIONS)).max(3).default([]),
   definition: metricDefinitionSchema,
 }).strict();
+
+/**
+ * M15 Teil C: Eintrag ändern. Nur Anzeige und Ordnung, nie die Rechenregel: Standardwerte bleiben Standard,
+ * eigene Werte behalten ihre Definition, damit alte Zahlen nicht still etwas anderes bedeuten (neuer Wert statt Umbau).
+ */
+export const metricPatchSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  short: z.string().trim().min(1).max(8).optional(),
+  positions: z.array(z.enum(POSITIONS)).max(3).optional(),
+  sort: z.number().int().min(0).max(100_000).optional(),
+  archived: z.boolean().optional(),
+}).strict().refine((v) => Object.keys(v).length > 0, "Nichts zu ändern");
+
+/** Woher ein Wert kommt (für die Anzeige im Katalog), abgeleitet aus der Rechenart. */
+export function originOf(d: MetricDefinition): (typeof METRIC_ORIGINS)[number] {
+  if (d.kind === "event_count" || d.kind === "plus_minus" || d.kind === "games") return "event";
+  if (d.kind === "recorded") return "recorded";
+  return "computed";
+}

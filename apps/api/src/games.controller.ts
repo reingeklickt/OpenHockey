@@ -7,12 +7,18 @@ import {
   can, competitionPatchSchema, scoreFromEvents, competitionSchema, gamePatchSchema, gameSchema, lineupSchema, schedulePlayerIds, suggestLineup,
   type ActorContext, type LineupCandidate,
 } from "@openhockey/shared";
-import { invitedPlayersAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { enqueueEventNotifications, eventRecipients, invitedPlayersAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { z } from "zod";
+import { csvFixtureAdapter, type GameDataAdapter } from "./adapters/game-data";
+import { pushEnabled, type Config } from "./config";
+import { IMPORT_MAX_BYTES } from "./csv-import";
 import { AuthGuard } from "./auth.guard";
 import { loadEventFor } from "./event-access";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
-import { DB } from "./tokens";
+import { CONFIG, DB } from "./tokens";
+
+const fixtureImportSchema = z.object({ csv: z.string().max(IMPORT_MAX_BYTES + 1024), dryRun: z.boolean().default(true) }).strict();
 
 type Game = typeof s.games.$inferSelect;
 type Ev = typeof s.events.$inferSelect;
@@ -36,7 +42,7 @@ function checkStart(startsAt: string | null | undefined, event: Ev) {
 @UseGuards(AuthGuard)
 @RequiresModule("games")
 export class GamesController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 
   private mayManage(a: ActorContext, teamId: string) {
     return can(a, "game:manage", { type: "team", clubId: a.clubId, teamId }, new Date());
@@ -111,6 +117,89 @@ export class GamesController {
         archivedAt: input.archived === undefined ? undefined : input.archived ? (c.archivedAt ?? new Date()) : null,
       }).where(eq(s.competitions.id, id)).returning();
       return { id: r!.id, name: r!.name, kind: r!.kind, archived: r!.archivedAt !== null };
+    });
+  }
+
+  // ---------- Spieleübersicht und Spielplan (Teil C) ----------
+
+  /** Alle Spiele eines Teams mit Termin, Wettbewerb und Ergebnis. Für den Trainerstab (Spiele pflegen oder erfassen). */
+  @Get("teams/:id/games")
+  async teamGames(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
+    const a = requireActor(req);
+    await this.team(a, teamId);
+    const canRecord = can(a, "game:record", { type: "team", clubId: a.clubId, teamId }, new Date());
+    if (!this.mayManage(a, teamId) && !canRecord) throw new ForbiddenException();
+    const rows = await this.db.select({ g: s.games, startsAt: s.events.startsAt, location: s.events.location, eventStatus: s.events.status, cName: s.competitions.name, cKind: s.competitions.kind })
+      .from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId)).leftJoin(s.competitions, eq(s.competitions.id, s.games.competitionId))
+      .where(and(eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId))).orderBy(asc(s.events.startsAt), sql`${s.games.startsAt} nulls first`);
+    return {
+      canManage: this.mayManage(a, teamId),
+      canImport: this.mayManage(a, teamId) && can(a, "event:create", { type: "event", clubId: a.clubId, teamId }, new Date()),
+      games: rows.map((r) => ({
+        ...this.view(r.g, r.cName ? { name: r.cName, kind: r.cKind! } : null),
+        startsAt: r.g.startsAt ?? r.startsAt, location: r.location, eventCancelled: r.eventStatus === "cancelled", imported: r.g.source === "import",
+      })),
+    };
+  }
+
+  /**
+   * Spielplan per CSV (Adapter „csv“). Vorschau mit `dryRun` (Standard), danach Import: legt je Zeile einen Spiel-Termin mit Spiel an.
+   * Idempotent über (club_id, source, external_id): eine Zeile, die schon importiert ist, bleibt, wie sie ist (keine Doppel).
+   * Wettbewerbe nach Namen; fehlende legt der Import an. Benachrichtigt wie eine Terminserie einmal (erster kommender Termin, Anzahl).
+   */
+  @Post("teams/:id/games/import")
+  async importFixtures(@Param("id", uuidPipe()) teamId: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const team = await this.team(a, teamId);
+    if (!this.mayManage(a, teamId) || !can(a, "event:create", { type: "event", clubId: a.clubId, teamId }, new Date())) throw new ForbiddenException();
+    const now = new Date();
+    if (team.archivedAt && team.archivedAt <= now) throw new ConflictException("Das Team ist archiviert.");
+    const input = parse(fixtureImportSchema, body);
+    const [club] = await this.db.select({ tz: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
+    const tz = club?.tz ?? "Europe/Berlin";
+    const adapter: GameDataAdapter = csvFixtureAdapter(input.csv, tz);
+    const { fixtures, errors } = await adapter.listFixtures();
+    const ext = (f: { externalId: string }) => `${adapter.prefix}:${teamId}:${f.externalId}`.slice(0, 200);
+    const existing = fixtures.length ? new Set((await this.db.select({ e: s.games.externalId }).from(s.games)
+      .where(and(eq(s.games.clubId, a.clubId), eq(s.games.source, adapter.source), inArray(s.games.externalId, fixtures.map(ext))))).map((r) => r.e)) : new Set<string | null>();
+    for (const f of fixtures) if (team.archivedAt && f.startsAt >= team.archivedAt) errors.push({ line: f.line, message: "Liegt nach dem Ende der Saison des Teams" });
+    const bad = new Set(errors.map((e) => e.line));
+    const plan = fixtures.map((f) => ({ ...f, status: bad.has(f.line) ? "error" as const : existing.has(ext(f)) ? "exists" as const : "new" as const }));
+    const summary = { new: plan.filter((p) => p.status === "new").length, exists: plan.filter((p) => p.status === "exists").length, errors: errors.sort((x, y) => x.line - y.line) };
+    const preview = plan.map((p) => ({ line: p.line, startsAt: p.startsAt, opponent: p.opponent, home: p.home, location: p.location, competition: p.competition, status: p.status }));
+    if (input.dryRun || errors.length) return { dryRun: true, ...summary, rows: preview };
+
+    const todo = plan.filter((p) => p.status === "new");
+    return writeWithAudit(this.db, a, "game:manage", { op: "fixtures_import", teamId, count: todo.length, source: adapter.prefix }, async (tx) => {
+      // Nur aktive Wettbewerbe (wie beim Anlegen am Termin); ein archivierter mit gleichem Namen bleibt archiviert, der Import legt einen neuen an.
+      const comps = new Map((await tx.select().from(s.competitions).where(and(eq(s.competitions.teamId, teamId), isNull(s.competitions.archivedAt)))).map((c) => [c.name.toLowerCase(), c]));
+      let created = 0;
+      const createdEvents: (typeof s.events.$inferSelect)[] = [];
+      for (const f of todo) {
+        let comp = f.competition ? comps.get(f.competition.toLowerCase()) ?? null : null;
+        if (f.competition && !comp) {
+          const [c] = await tx.insert(s.competitions).values({ clubId: a.clubId, teamId, seasonId: team.seasonId, name: f.competition, kind: "league" }).returning();
+          comp = c!;
+          comps.set(f.competition.toLowerCase(), c!);
+        }
+        const [ev] = await tx.insert(s.events).values({ teamId, type: "game", startsAt: f.startsAt, endsAt: f.endsAt, location: f.location, createdBy: a.userId }).returning();
+        // Gleichzeitiger zweiter Import: der eindeutige Index lässt nur eine Zeile zu, die andere fällt samt Termin weg.
+        const [g] = await tx.insert(s.games).values({
+          clubId: a.clubId, eventId: ev!.id, teamId, competitionId: comp?.id ?? null, opponent: f.opponent, home: f.home, source: adapter.source, externalId: ext(f), createdBy: a.userId,
+        }).onConflictDoNothing().returning();
+        if (!g) { await tx.delete(s.events).where(eq(s.events.id, ev!.id)); continue; }
+        created++;
+        createdEvents.push(ev!);
+      }
+      const future = createdEvents.filter((e) => e.endsAt >= now).sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
+      const first = future[0];
+      if (first) {
+        const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt > now ? first.startsAt : now, now, a.userId, { id: first.id, subgroupId: null });
+        await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, {
+          eventId: first.id, teamName: team.name, type: first.type, startsAt: first.startsAt.toISOString(), location: first.location, note: null, timezone: tz, count: future.length,
+        }, { pushEnabled: pushEnabled(this.cfg) });
+      }
+      return { dryRun: false, created, exists: summary.exists, errors: [] as typeof summary.errors, rows: preview };
     });
   }
 

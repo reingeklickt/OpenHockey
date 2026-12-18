@@ -30,6 +30,8 @@ import { TrainingController } from "./training.controller";
 import { AttendanceController } from "./attendance.controller";
 import { GamesController } from "./games.controller";
 import { GameEventsController, LIVE_WRITE_LIMIT } from "./game-events.controller";
+import { StatsController } from "./stats.controller";
+import { MetricsController } from "./metrics.controller";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
@@ -66,7 +68,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GameEventsController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GameEventsController, StatsController, MetricsController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

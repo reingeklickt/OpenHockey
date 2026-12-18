@@ -77,7 +77,7 @@ export default function ReportPage() {
   }
 
   async function remove(e: GameEventView) {
-    const { title } = eventText(e, game.opponent);
+    const { title } = eventText(e, game.opponent, data?.live?.tallies);
     if (!(await confirm({ title: `${title} löschen?`, danger: true, confirm: "Löschen", message: "Der Eintrag fehlt danach im Spielbericht und in der Statistik." }))) return;
     setError("");
     try { await api(`/games/${id}/events/${e.id}?revision=${e.revision}`, { method: "DELETE" }); toast.show("Gelöscht."); }
@@ -117,7 +117,7 @@ export default function ReportPage() {
             </h3>
             <ul className={sp.events}>
               {evs.map((e) => {
-                const t = eventText(e, game.opponent);
+                const t = eventText(e, game.opponent, data?.live?.tallies);
                 const goal = scores.get(e.id);
                 return (
                   <li key={e.id} className={`${sp.event} ${e.type === "shot" ? sp.eventMinor : ""} ${goal ? sp.eventGoal : ""}`}>
@@ -128,7 +128,7 @@ export default function ReportPage() {
                     </span>
                     {canEdit && (
                       <span className={sp.eventActions}>
-                        <Button variant="plain" aria-label={`${t.title} bearbeiten`} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e })}><Pencil size={18} aria-hidden /></Button>
+                        <Button variant="plain" aria-label={`${t.title} bearbeiten`} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e, tally: data?.live?.tallies.find((x) => x.tallyKey === e.tallyKey) })}><Pencil size={18} aria-hidden /></Button>
                         <Button variant="plain" aria-label={`${t.title} löschen`} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
                       </span>
                     )}

@@ -2,13 +2,13 @@
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CloudOff, FileText, Pencil, Trash2 } from "lucide-react";
-import { scoreFromEvents, type GameEventInput, type GameEventType } from "@openhockey/shared";
+import { scoreFromEvents, type GameEventInput, type GameEventType, type LiveButton } from "@openhockey/shared";
 import { api } from "../../../../lib/api";
 import { discard, enqueue, flush, list as outboxList, type OutboxEntry } from "../../../../lib/outbox";
 import { Actions, Button, Loading, Notice, Section, Segmented, Shell, useConfirm, useToast } from "../../../../lib/ui";
 import {
   EventForm, eventText, GameBoard, isGoalie, periodLabel, runningScore, shotCounts,
-  type EventDraft, type EventPlayer, type EventsResponse, type GameEventView, type GameInfo, type RosterPlayer,
+  type EventDraft, type EventPlayer, type EventsResponse, type GameEventView, type GameInfo, type RosterPlayer, type TallyButton,
 } from "../../events";
 import sp from "../../spiele.module.css";
 
@@ -54,6 +54,8 @@ export default function LivePage() {
   const [period, setPeriod] = useState(1);
   const [line, setLine] = useState<string>("0");
   const [draft, setDraft] = useState<EventDraft | null>(null);
+  // M15 Teil C: welche Knöpfe das Team erfasst (leer = alle Standardknöpfe) und eigene Werte.
+  const [live, setLive] = useState<{ captured: string[]; tallies: TallyButton[] }>({ captured: [], tallies: [] });
   const [error, setError] = useState("");
   const since = useRef<string | null>(null);
   const eventsRef = useRef(events);
@@ -73,6 +75,7 @@ export default function LivePage() {
     since.current = new Date(Date.parse(r.serverTime) - SINCE_OVERLAP_MS).toISOString();
     setGame(r.game);
     setMeta({ canRecord: r.canRecord, others: r.others });
+    if (r.live) setLive(r.live);
     setEvents((cur) => {
       const next = full ? new Map([...cur].filter(([k]) => pendingIds.current.has(k))) : new Map(cur);
       for (const e of r.events) {
@@ -178,14 +181,17 @@ export default function LivePage() {
 
   const nextSeq = () => Math.max(0, ...[...events.values()].map((e) => e.seq)) + 1;
 
-  function open(type: GameEventType, side: "for" | "against") {
+  const shows = (b: LiveButton) => (live.captured.length ? live.captured.includes(b) : b !== "block");
+  const tallyButtons = live.tallies.filter((x) => live.captured.includes(`tally:${x.tallyKey}`));
+
+  function open(type: GameEventType, side: "for" | "against", tally?: TallyButton) {
     const preset: EventPlayer[] = [];
     if (goalie && side === "against" && (type === "goal" || type === "shot")) preset.push({ playerId: goalie, role: "goalie_on_ice" });
     if (type === "goal" && line !== "0") {
       for (const p of roster.filter((x) => x.line === Number(line) && !isGoalie(x) && x.dressed !== false)) preset.push({ playerId: p.id, role: "on_ice" });
     }
     if (type === "goalie_change" && goalie) preset.push({ playerId: goalie, role: "goalie_out" });
-    setDraft({ type, side, period, preset });
+    setDraft({ type, side, period, preset, tally });
   }
 
   /** Schüsse ohne Formular: ein Tipp, ein Eintrag (Torhüter im Tor wird übernommen). */
@@ -212,7 +218,7 @@ export default function LivePage() {
   }
 
   async function remove(e: GameEventView) {
-    const { title } = eventText(e, game!.opponent);
+    const { title } = eventText(e, game!.opponent, live.tallies);
     if (!(await confirm({ title: `${title} löschen?`, danger: true, confirm: "Löschen", message: "Der Eintrag fehlt danach im Spielbericht und in der Statistik." }))) return;
     // Noch nie gesendet (Stand 0): das Löschen ersetzt den Eintrag in der Warteschlange, der Server sieht nichts.
     await enqueue(scope, e.id, { method: "DELETE", path: `/games/${id}/events/${e.id}${e.revision ? `?revision=${e.revision}` : ""}` });
@@ -282,18 +288,20 @@ export default function LivePage() {
           )}
           <div className={sp.pad}>
             <div className={sp.padSide} role="group" aria-label="Für uns">
-              <Button variant="primary" className={`${sp.padButton} ${sp.padGoal}`} aria-label="Tor für uns" onPress={() => open("goal", "for")}>Tor</Button>
-              <Button className={sp.padButton} aria-label="Schuss von uns" onPress={() => quickShot("for")}>Schuss</Button>
-              <Button className={sp.padButton} aria-label="Bully gewonnen" onPress={() => open("faceoff", "for")}>Bully gewonnen</Button>
-              <Button className={sp.padButton} aria-label="Strafe uns" onPress={() => open("penalty", "for")}>Strafe</Button>
+              {shows("goal") && <Button variant="primary" className={`${sp.padButton} ${sp.padGoal}`} aria-label="Tor für uns" onPress={() => open("goal", "for")}>Tor</Button>}
+              {shows("shot") && <Button className={sp.padButton} aria-label="Schuss von uns" onPress={() => quickShot("for")}>Schuss</Button>}
+              {shows("faceoff") && <Button className={sp.padButton} aria-label="Bully gewonnen" onPress={() => open("faceoff", "for")}>Bully gewonnen</Button>}
+              {shows("penalty") && <Button className={sp.padButton} aria-label="Strafe uns" onPress={() => open("penalty", "for")}>Strafe</Button>}
+              {shows("block") && <Button className={sp.padButton} aria-label="Schuss geblockt" onPress={() => open("block", "for")}>Geblockt</Button>}
+              {tallyButtons.map((x) => <Button key={x.tallyKey} className={sp.padButton} onPress={() => open("tally", "for", x)}>{x.name}</Button>)}
             </div>
             <div className={sp.padSide} role="group" aria-label={`Für ${game.opponent}`}>
-              <Button className={`${sp.padButton} ${sp.padGoal}`} aria-label="Tor Gegner" onPress={() => open("goal", "against")}>Tor</Button>
-              <Button className={sp.padButton} aria-label="Schuss Gegner" onPress={() => quickShot("against")}>Schuss</Button>
-              <Button className={sp.padButton} aria-label="Bully verloren" onPress={() => open("faceoff", "against")}>Bully gewonnen</Button>
-              <Button className={sp.padButton} aria-label="Strafe Gegner" onPress={() => open("penalty", "against")}>Strafe</Button>
+              {shows("goal") && <Button className={`${sp.padButton} ${sp.padGoal}`} aria-label="Tor Gegner" onPress={() => open("goal", "against")}>Tor</Button>}
+              {shows("shot") && <Button className={sp.padButton} aria-label="Schuss Gegner" onPress={() => quickShot("against")}>Schuss</Button>}
+              {shows("faceoff") && <Button className={sp.padButton} aria-label="Bully verloren" onPress={() => open("faceoff", "against")}>Bully gewonnen</Button>}
+              {shows("penalty") && <Button className={sp.padButton} aria-label="Strafe Gegner" onPress={() => open("penalty", "against")}>Strafe</Button>}
             </div>
-            <Button variant="plain" className={sp.padGoalie} onPress={() => open("goalie_change", "for")}>Torhüterwechsel</Button>
+            {shows("goalie_change") && <Button variant="plain" className={sp.padGoalie} onPress={() => open("goalie_change", "for")}>Torhüterwechsel</Button>}
           </div>
           <Actions>
             {game.status === "scheduled" && <Button onPress={() => setStatus("live")}>Spiel starten</Button>}
@@ -306,7 +314,7 @@ export default function LivePage() {
           {list.length === 0 ? <p className={sp.empty}>Noch nichts erfasst.</p> : (
             <ul className={sp.events}>
               {list.slice(0, 30).map((e) => {
-                const t = eventText(e, game.opponent);
+                const t = eventText(e, game.opponent, live.tallies);
                 const goal = scores.get(e.id);
                 return (
                   <li key={e.id} className={`${sp.event} ${e.type === "shot" ? sp.eventMinor : ""} ${goal ? sp.eventGoal : ""}`}>
@@ -317,7 +325,7 @@ export default function LivePage() {
                       {t.detail && <span className={sp.eventDetail}>{t.detail}</span>}
                     </span>
                     <span className={sp.eventActions}>
-                      <Button variant="plain" aria-label={`${t.title} bearbeiten`} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e })}><Pencil size={18} aria-hidden /></Button>
+                      <Button variant="plain" aria-label={`${t.title} bearbeiten`} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e, tally: live.tallies.find((x) => x.tallyKey === e.tallyKey) })}><Pencil size={18} aria-hidden /></Button>
                       <Button variant="plain" aria-label={`${t.title} löschen`} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
                     </span>
                   </li>

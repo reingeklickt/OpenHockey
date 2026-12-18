@@ -70,7 +70,7 @@ export class MeController {
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
-    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; archived: boolean; areaName: string | null }[] = [];
+    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; archived: boolean; areaName: string | null }[] = [];
     let all: { id: string; name: string; archivedAt: Date | null; areaName: string | null }[] = [];
     if (a) {
       const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
@@ -94,6 +94,9 @@ export class MeController {
           canPlanTraining: a.modules.has("training") && can(a, "training:plan", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           canRecordAttendance: a.modules.has("training") && can(a, "attendance:record", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           canViewAttendance: a.modules.has("training") && can(a, "attendance:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          // M15 Teil C: Spieleübersicht und Spielplan (pflegen) bzw. erfassen.
+          canManageGames: a.modules.has("games") && can(a, "game:manage", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canRecordGames: a.modules.has("games") && can(a, "game:record", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }
@@ -122,6 +125,8 @@ export class MeController {
       /** M11: laufende Gruppen der Person (Organigramm, Herkunft von Rechten). */
       groupIds: a?.groupIds ?? [],
       canManageGroups: !!a && a.modules.has("groups") && can(a, "group:manage", { type: "club", clubId: a.clubId }, now),
+      // M15 Teil C: Wertekatalog der Statistik pflegen.
+      canManageMetrics: !!a && a.modules.has("games") && can(a, "metric:manage", { type: "club", clubId: a.clubId }, now),
       canViewOrg: !!a && a.modules.has("groups") && can(a, "org:view", { type: "club", clubId: a.clubId }, now),
       /** M12: ungelesene Mitteilungen (Zahl in der Navigation); null, wenn das Modul aus ist. */
       unreadAnnouncements: a && a.modules.has("announcements") ? await unreadCount(this.db, a, now) : null,

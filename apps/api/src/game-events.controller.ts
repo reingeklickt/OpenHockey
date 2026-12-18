@@ -14,6 +14,7 @@ import { AuthGuard } from "./auth.guard";
 import { loadEventFor } from "./event-access";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
+import { statSettingsOf, talliesOf } from "./stats.controller";
 import { DB } from "./tokens";
 
 /** Schreibvorgänge je Konto und Minute auf der Live-Seite (Plan M15, Sicherheit). */
@@ -102,7 +103,9 @@ export class GameEventsController {
       eq(s.gameEvents.gameId, id),
       since ? gt(s.gameEvents.recordedAt, new Date(since)) : isNull(s.gameEvents.deletedAt),
     )).orderBy(asc(s.gameEvents.period), asc(s.gameEvents.seq), asc(s.gameEvents.recordedAt));
-    const all = this.seesAll(a, game.teamId);
+    // D4: Spieler und Eltern sehen alle Namen nur, wenn das Team „ganzes Team“ eingestellt hat; sonst die eigene Beteiligung.
+    const settings = await statSettingsOf(this.db, game.teamId);
+    const all = this.seesAll(a, game.teamId) || settings.playerVisibility === "team";
     const mine = schedulePlayerIds(a, serverTime);
     const parts = await this.playersOf(this.db, rows.map((r) => r.id));
     const visible = parts.filter((p) => all || mine.has(p.playerId));
@@ -117,8 +120,10 @@ export class GameEventsController {
         .where(and(eq(s.gameEvents.gameId, id), ne(s.gameEvents.recordedBy, a.userId), gt(s.gameEvents.recordedAt, new Date(serverTime.getTime() - OTHERS_WINDOW_MS)))))
         .map((u) => u.name.split(" ")[0]!)
       : [];
+    // Live-Seite: Knöpfe des Teams (leer = alle) und eigene Knöpfe aus dem Katalog.
+    const live = canRecord && !since ? { captured: settings.captured, tallies: talliesOf(await this.catalogRows(a.clubId)) } : undefined;
     return {
-      serverTime, canRecord, complete: all, others,
+      serverTime, canRecord, complete: all, others, live,
       game: { id: game.id, eventId: game.eventId, startsAt: (game.startsAt ?? event.startsAt), home: game.home, status: game.status, periods: game.periods,
         periodMinutes: game.periodMinutes, overtimeMinutes: game.overtimeMinutes, opponent: game.opponent, scoreSource: game.scoreSource,
         score: game.goalsFor === null || game.goalsAgainst === null ? null : { goalsFor: game.goalsFor, goalsAgainst: game.goalsAgainst, overtime: game.overtime } },
@@ -159,6 +164,11 @@ export class GameEventsController {
         };
       }).sort((x, y) => (x.number ?? 999) - (y.number ?? 999) || x.name.localeCompare(y.name, "de")),
     };
+  }
+
+  private async catalogRows(clubId: string) {
+    await seedMetricTemplate(this.db, clubId);
+    return this.db.select().from(s.metricDefinitions).where(eq(s.metricDefinitions.clubId, clubId));
   }
 
   /** Endstand aus Ereignissen neu rechnen (nur wenn er nicht von Hand gesetzt ist). In der Transaktion des Schreibvorgangs. */

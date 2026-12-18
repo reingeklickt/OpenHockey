@@ -54,7 +54,7 @@ Fachbereiche lassen sich je Verein ein- und ausschalten (`packages/shared/src/mo
 | Kalender-Abo | `calendar_feeds` | ja (ohne Link) | gelöscht | gelöscht |
 | Gruppen und Organigramm | `groups`, `group_functions`, `group_members`, `group_grants` | ja (Gruppe, Funktion, Zeitraum) | laufende Amtszeiten enden | Amtszeiten gelöscht |
 | Training | `exercises`, `exercise_images`, `training_plans`, `training_plan_items`, `training_plan_players`, `attendance` | ja (Spieler: Anwesenheit, Pläne für ihn; Konto: angelegte Übungen, Zahl der bestätigten Anwesenheiten) | nicht betroffen (Übungen gehören dem Verein) | Name als Autor entfällt mit dem Konto; Übungen und Pläne bleiben für den Verein |
-| Spiele und Statistik | `competitions`, `games`, `game_lineups`, `game_events`, `game_event_players`, `metric_definitions`, `measurements` | ja (Spieler: Spiele mit Reihe und Position, Spielereignisse mit Rolle, Messwerte) | nicht betroffen (Spiele gehören dem Team) | Name als Anleger entfällt mit dem Konto |
+| Spiele und Statistik | `competitions`, `games`, `game_lineups`, `game_events`, `game_event_players`, `metric_definitions`, `measurements`, `team_stat_settings` | ja (Spieler: Spiele mit Reihe und Position, Spielereignisse mit Rolle, Messwerte) | nicht betroffen (Spiele gehören dem Team) | Name als Anleger entfällt mit dem Konto |
 | Mitteilungen und Abstimmungen | `announcements`, `announcement_targets`, `announcement_reads`, `poll_options`, `poll_ballots`, `poll_votes`, `poll_reminder_runs` | ja (gesendete, geöffnete, eigene Stimmen; bei anonymen nur „teilgenommen“) | Lesebestätigungen im Verein gelöscht | Lesebestätigungen und Stimmen gelöscht |
 
 ## Sicherungen

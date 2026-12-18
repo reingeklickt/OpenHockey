@@ -85,7 +85,7 @@ export interface Me {
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
   canTransfer: boolean;
-  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; archived: boolean; areaName: string | null }[];
+  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; archived: boolean; areaName: string | null }[];
   isAdmin: boolean;
   clubRoles: string[];
   children: string[];
@@ -96,6 +96,8 @@ export interface Me {
   modules: string[];
   groupIds: string[];
   canManageGroups: boolean;
+  /** M15 Teil C: Wertekatalog der Statistik pflegen. */
+  canManageMetrics: boolean;
   canViewOrg: boolean;
   /** M12: ungelesene Mitteilungen; null, wenn das Modul aus ist. */
   unreadAnnouncements: number | null;

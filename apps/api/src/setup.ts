@@ -20,11 +20,13 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   }
   app.getHttpAdapter().getInstance().all("/api/auth/*", toNodeHandler(auth));
   const json = express.json();
+  // M15 Teil C: Spielplan per CSV, gleiche Grenze wie der Spielerimport.
+  const FIXTURE_IMPORT_PATH = /^\/teams\/[0-9a-f-]{36}\/games\/import$/;
   // Nur der CSV-Import darf größere Bodys schicken (Datei bis 1 MB im JSON).
   const bigJson = express.json({ limit: "2mb" });
   // M13: Bild an einer Übung als rohe Bytes (Typ prüft sharp an den Bytes, nicht am Header).
   const image = express.raw({ type: () => true, limit: EXERCISE_IMAGE_UPLOAD_MAX });
-  const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : path.startsWith("/players/import") ? bigJson : json);
+  const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) ? bigJson : json);
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) =>
     parserFor(req.path)(req, res, (err?: any) => {
       if (!err) return next();
