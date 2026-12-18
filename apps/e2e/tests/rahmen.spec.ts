@@ -26,7 +26,7 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
   test("Handy: Menü oben mit Abmelden, Eltern haben die Tabs Termine, Kalender, Mitteilungen und Mein Konto", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await login(page, users.parent);
-    await expect(page.getByRole("heading", { name: "Hallo Petra Elternteil" })).toBeVisible();
+    await expect(page.getByText("Hallo Petra Elternteil.")).toBeVisible();
     const tabs = page.getByRole("navigation", { name: "Bereiche" });
     await expect(tabs.getByRole("link")).toHaveText(["Termine", "Kalender", /Mitteilungen/, "Mein Konto"]); // M12: Zahl ungelesener Mitteilungen am Tab möglich
     await tabs.getByRole("link", { name: "Mein Konto" }).click();

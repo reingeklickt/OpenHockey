@@ -11,7 +11,7 @@ test.describe("Anmeldung", () => {
     await expect(page).toHaveURL(/\/$/);
 
     await login(page, users.parent);
-    await expect(page.getByRole("heading", { name: "Hallo Petra Elternteil" })).toBeVisible();
+    await expect(page.getByText("Hallo Petra Elternteil.")).toBeVisible();
     // M9: Der Vereinsname steht einmal im Rahmen (Seitenleiste bzw. Werkzeugleiste), nicht noch einmal auf der Seite.
     await expect(page.getByRole("complementary", { name: "Hauptnavigation" }).getByText("EC Dummy Eisbären")).toBeVisible();
   });

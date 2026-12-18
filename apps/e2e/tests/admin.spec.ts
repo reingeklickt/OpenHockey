@@ -23,7 +23,7 @@ test.describe("Verwaltung", () => {
     await expect(page).toHaveURL(/\/$/);
 
     await login(page, email, "einladung-passwort-1");
-    await expect(page.getByRole("heading", { name: "Hallo Nora Neu" })).toBeVisible();
+    await expect(page.getByText("Hallo Nora Neu.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
   });
 
