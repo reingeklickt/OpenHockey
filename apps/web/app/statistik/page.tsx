@@ -191,7 +191,7 @@ function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
             <tbody>
               {data.games.map((g) => (
                 <tr key={g.id}>
-                  <th scope="row"><a href={`/spiele/${g.id}`}>{g.home === false ? "bei " : "gegen "}{g.opponent}</a> <span className={st.number}>{fmt(g.startsAt, tz)}{g.competition ? ` · ${g.competition}` : ""}</span></th>
+                  <th scope="row"><a href={`/spiele/${g.id}`}>{g.home === false ? "bei " : "gegen "}{g.opponent}</a> <span className={st.number}>{fmt(g.startsAt, tz)}{g.competition ? `, ${g.competition}` : ""}</span></th>
                   <td>{scoreText(g.score)}{g.result ? ` ${RESULT_DE[g.result] ?? ""}` : ""}</td>
                   <td>{g.values.t_sf ?? "–"}:{g.values.t_sa ?? "–"}</td>
                   <td>{g.values.t_pim ?? "–"}</td>

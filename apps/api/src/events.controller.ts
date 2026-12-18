@@ -10,7 +10,7 @@ import {
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
-  enqueueEventNotifications, eventRecipients, invitedPairs, invitedPlayersAt, invitedSql, isInvited, playerRecipients, schema as s, teamPlayersAt, venueConflicts, writeWithAudit, type Db, type Tx,
+  enqueueEventNotifications, enqueueUserNotices, eventRecipients, invitedPairs, invitedPlayersAt, invitedSql, isInvited, playerRecipients, schema as s, teamPlayersAt, venueConflicts, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
@@ -18,6 +18,7 @@ import { pushEnabled, type Config } from "./config";
 import { eventsForActor, loadEventFor, teamEventsCond } from "./event-access";
 import { assertModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
+import { rsvpReminderItems } from "./reminders";
 
 type EventRow = typeof s.events.$inferSelect;
 
@@ -26,6 +27,9 @@ async function rsvpResource(db: Db, event: EventRow, team: { id: string; clubId:
   const invited = await isInvited(db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt }, playerId);
   return { type: "rsvp", clubId: team.clubId, teamId: team.id, playerId, startsAt: event.startsAt, playerTeamIdsAtStart: invited ? [team.id] : [] };
 }
+
+/** „Familien erinnern“ je Termin höchstens einmal in so vielen Stunden. */
+export const REMIND_COOLDOWN_H = 12;
 
 @ApiTags("events")
 @Controller()
@@ -286,6 +290,38 @@ export class EventsController {
       await tx.delete(s.rsvps).where(and(eq(s.rsvps.eventId, id), eq(s.rsvps.playerId, playerId)));
     });
     return { eventId: id, playerId, status: "open" };
+  }
+
+  /**
+   * „Familien erinnern“: der Trainerstab schickt die Erinnerung „Zusage fehlt“ von Hand an alle Familien, deren Kind noch nicht
+   * geantwortet hat (gleiche Empfänger und Texte wie die automatische Erinnerung, Ausfallmeldungen zählen als Antwort).
+   * Höchstens einmal in REMIND_COOLDOWN_H Stunden je Termin, damit niemand mehrfach am Tag Post bekommt.
+   */
+  @Post("events/:id/remind")
+  async remindOpen(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    const now = new Date();
+    if (!can(a, "event:update", { type: "event", clubId: team.clubId, teamId: team.id }, now)) throw new ForbiddenException();
+    if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
+    if (event.startsAt <= now) throw new ConflictException("Termin hat schon begonnen");
+    const tz = await this.timezone(a.clubId);
+    return writeWithAudit(this.db, a, "event:update", { eventId: id, op: "remind" }, async (tx) => {
+      // Sperre auf den Termin, damit zwei gleichzeitige Klicks nicht beide durchgehen.
+      await tx.execute(sql`select id from ${s.events} where id = ${id} for update`);
+      const recent = await tx.execute(sql`select at from ${s.auditLog} where club_id = ${a.clubId} and action = 'event:update'
+        and subject->>'eventId' = ${id} and subject->>'op' = 'remind' and at > ${new Date(now.getTime() - REMIND_COOLDOWN_H * 3600_000)}
+        order by at desc limit 1`);
+      if (recent.rows.length) {
+        throw new ConflictException(`Die Familien wurden vor kurzem schon erinnert. Wieder möglich ${REMIND_COOLDOWN_H} Stunden nach der letzten Erinnerung.`);
+      }
+      const base = { eventId: id, teamName: team.name, type: event.type, startsAt: event.startsAt.toISOString(), location: event.location, timezone: tz };
+      const items = await rsvpReminderItems(tx, { id, teamId: team.id, clubId: team.clubId, startsAt: event.startsAt, subgroupId: event.subgroupId ?? null, timezone: tz }, now, base);
+      if (items.length === 0) throw new ConflictException("Alle Familien haben schon geantwortet");
+      await enqueueUserNotices(tx, team.clubId, "reminder_rsvp", items, { pushEnabled: pushEnabled(this.cfg) });
+      const children = new Set(items.flatMap((i) => (i.payload as { children: string[] }).children)).size;
+      return { families: items.length, players: children };
+    });
   }
 
   /** M14: Teilgruppe muss zum Team des Termins gehören. */

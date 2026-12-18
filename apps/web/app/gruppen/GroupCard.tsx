@@ -41,7 +41,7 @@ export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
           <h3 className={s.name}>{g.name}</h3>
           <span className={v.sub}>
             {[`${active.length} ${active.length === 1 ? "Mitglied" : "Mitglieder"}`, g.functions.length ? `${g.functions.length} ${g.functions.length === 1 ? "Funktion" : "Funktionen"}` : null,
-              rights ? `${rights} ${rights === 1 ? "Recht" : "Rechte"}` : "keine Rechte", `sichtbar: ${VISIBILITY_DE[g.visibility]}`].filter(Boolean).join(" · ")}
+              rights ? `${rights} ${rights === 1 ? "Recht" : "Rechte"}` : "keine Rechte", `sichtbar: ${VISIBILITY_DE[g.visibility]}`].filter(Boolean).join(", ")}
           </span>
           {g.description && !open && <p className={`${v.hint} ${s.desc}`}>{g.description}</p>}
         </div>
@@ -151,7 +151,7 @@ function Members({ g, run }: { g: Group; run: Run }) {
       <li key={m.id} className={v.item}>
         <span className={v.itemMain}>
           <span className={v.itemTitle}>{m.name}</span>
-          <span className={v.sub}>{[fnName(m.functionId), future ? `ab ${fmt(m.validFrom)}` : `seit ${fmt(m.validFrom)}`, m.validTo ? `bis ${fmt(m.validTo)}` : null].filter(Boolean).join(" · ")}</span>
+          <span className={v.sub}>{[fnName(m.functionId), future ? `ab ${fmt(m.validFrom)}` : `seit ${fmt(m.validFrom)}`, m.validTo ? `bis ${fmt(m.validTo)}` : null].filter(Boolean).join(", ")}</span>
         </span>
         {m.active && !m.validTo && (
           <Button variant="secondary" onPress={async () => {

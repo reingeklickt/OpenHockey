@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
 import { STAFF_ROLE_DE } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
-import { Actions, Button, Field, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
+import { Actions, Button, Field, Notice, Section, SelectField, Shell, StatusPill, Surface, TwoPane, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { PermissionOverview } from "./PermissionOverview";
 import { PersonList, type ListMeta } from "./PersonList";
@@ -66,7 +66,8 @@ export default function Admin() {
   if (me && !me.isAdmin) return <Shell title="Verwaltung"><Notice tone="error">Nur für Admins.</Notice></Shell>;
 
   return (
-    <Shell title="Verwaltung">
+    <Shell title="Verwaltung" wide>
+      <TwoPane index={["Person einladen", ...(users?.invitations.length ? ["Offene Einladungen"] : []), "Personen", "Wer darf was"]}>
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
       <Section title="Person einladen">
         <Surface as="form" onSubmit={invite} className={s.form} aria-label="Person einladen">
@@ -150,6 +151,7 @@ export default function Admin() {
         <PermissionOverview />
       </Section>
       <p className={s.hint}><a href="/einstellungen">Vereinseinstellungen</a> (Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo, Einwilligung)</p>
+      </TwoPane>
     </Shell>
   );
 }

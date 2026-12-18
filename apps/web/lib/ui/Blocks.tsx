@@ -6,9 +6,12 @@ import s from "./ui.module.css";
  * Abschnitt einer Seite: Überschrift (h2) plus Inhalt. `label` setzt den Namen der Region, falls er vom Titel abweicht.
  * Am Handy klein und fett (13 px), am Rechner Stufe Titel (22 px), DESIGN.md „Typography“/„Layout“.
  */
+/** Anker für einen Abschnitt aus dem Titel („Hallen und Eisflächen“ → „hallen-und-eisflaechen“), für die Seitenübersicht. */
+export const sectionId = (title: string) => title.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 export function Section({ title, label, action, children }: { title: string; label?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className={s.section} aria-label={label ?? title}>
+    <section className={s.section} aria-label={label ?? title} id={sectionId(title)}>
       <div className={s.sectionHead}><h2 className={s.sectionTitle}>{title}</h2>{action}</div>
       {children}
     </section>
@@ -99,4 +102,19 @@ export function Stats({ label, children }: { label: string; children: ReactNode 
 export function Stat({ value, label, sub, href }: { value: ReactNode; label: string; sub?: ReactNode; href?: string }) {
   const inner = <><span className={s.statValue}>{value}</span><span className={s.statLabel}>{label}</span>{sub && <span className={s.statSub}>{sub}</span>}</>;
   return <li className={s.statItem}>{href ? <a href={href} className={`${s.stat} ${s.statLink}`}>{inner}</a> : <span className={s.stat}>{inner}</span>}</li>;
+}
+
+/**
+ * Verwaltungsseiten am Rechner (Designkonzept 18.12.): links eine feste Übersicht der Abschnitte zum Springen,
+ * rechts der Inhalt. Am Handy und auf schmalen Fenstern nur der Inhalt.
+ */
+export function TwoPane({ index, children }: { index: string[]; children: ReactNode }) {
+  return (
+    <div className={s.twoPane}>
+      <nav className={s.paneIndex} aria-label="Auf dieser Seite">
+        <ul>{index.map((t) => <li key={t}><a href={`#${sectionId(t)}`}>{t}</a></li>)}</ul>
+      </nav>
+      <div className={s.paneMain}>{children}</div>
+    </div>
+  );
 }

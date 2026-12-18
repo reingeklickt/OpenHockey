@@ -51,7 +51,7 @@ export default function Mitteilung() {
 
   return (
     <Shell title={d.title}>
-      <p className={m.meta}>{d.mine ? "Von dir" : `Von ${d.authorName ?? "Gelöschtes Konto"}`} an {d.targetLabel} · {fmt(d.createdAt, tz)}</p>
+      <p className={m.meta}>{d.mine ? "Von dir" : `Von ${d.authorName ?? "Gelöschtes Konto"}`} an {d.targetLabel}, {fmt(d.createdAt, tz)}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Surface><p className={m.body}><LinkedText text={d.body} /></p></Surface>
 

@@ -30,6 +30,7 @@
 .statusGroup + .statusGroup { margin-top: var(--space-lg); }
 .groupTitle { margin: 0 0 var(--space-xs) var(--space-lg); font-size: 14px; font-weight: 700; color: var(--c-muted); }
 .groupCount { color: var(--c-text); font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+.remind { margin: var(--space-sm) 0 0 var(--space-lg); }
 .bar { display: flex; height: 8px; margin: 0 0 var(--space-md); border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }
 .bar-yes { background: var(--success); }
 .bar-maybe { background: var(--warning); }

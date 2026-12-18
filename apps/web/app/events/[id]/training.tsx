@@ -21,7 +21,7 @@ export function TrainingPlans({ eventId, teamId, cancelled }: { eventId: string;
     `${p.items.length === 1 ? "1 Punkt" : `${p.items.length} Punkte`}`,
     data.canPlan ? (p.forWholeTeam ? "ganzes Team" : `für ${p.players.map((x) => x.name).join(", ")}`) : null,
     data.canPlan && p.visibleToPlayers ? "für Spieler sichtbar" : null,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join("; ");
 
   return (
     <Section title="Trainingsplan">

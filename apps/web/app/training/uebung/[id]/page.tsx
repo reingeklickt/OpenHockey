@@ -65,7 +65,7 @@ export default function ExercisePage() {
       ) : !ex ? (!error && <Loading lines={4} />) : (
         <>
           <p className={t.meta}>
-            {[ex.durationMin ? `${ex.durationMin} Min.` : null, ex.mine ? "von dir" : `von ${ex.authorName}`, ex.visibility === "private" ? "nur für dich sichtbar" : "für den Verein"].filter(Boolean).join(" · ")}
+            {[ex.durationMin ? `${ex.durationMin} Min.` : null, ex.mine ? "von dir" : `von ${ex.authorName}`, ex.visibility === "private" ? "nur für dich sichtbar" : "für den Verein"].filter(Boolean).join(", ")}
             {ex.archived && <> <StatusPill tone="neutral">Archiviert</StatusPill></>}
           </p>
           {ex.hasImage && <ExerciseImage exerciseId={ex.id} version={ex.imageVersion} alt={`Skizze zu ${ex.title}`} />}

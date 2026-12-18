@@ -33,7 +33,7 @@ export function PermissionOverview() {
           <SelectField label="Rolle wählen" value={r.id} onChange={(e) => setRoleId(e.target.value)}>
             {data.roles.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.scope === "club" ? "ganzer Verein" : "eigenes Team"})</option>)}
           </SelectField>
-          <GroupedList title={`${r.label} · ${r.scope === "club" ? "ganzer Verein" : "eigenes Team"}`} footer={<p className={s.hint}>{r.description}</p>}>
+          <GroupedList title={`${r.label} (${r.scope === "club" ? "ganzer Verein" : "eigenes Team"})`} footer={<p className={s.hint}>{r.description}</p>}>
             {r.actions.map((a) => <Row key={a.action}>{a.label}</Row>)}
           </GroupedList>
         </>);

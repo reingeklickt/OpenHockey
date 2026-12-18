@@ -87,7 +87,7 @@ function Plans({ teamId, tz }: { teamId: string; tz: string }) {
     p.totalMinutes ? `${p.totalMinutes} Min.` : null,
     p.clubTemplate ? "für alle Teams im Verein" : p.playerCount ? (p.playerCount === 1 ? "für 1 Spieler" : `für ${p.playerCount} Spieler`) : "ganzes Team",
     p.visibleToPlayers ? "für Spieler sichtbar" : null,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(", ");
 
   return (
     <>
@@ -106,7 +106,7 @@ function Plans({ teamId, tz }: { teamId: string; tz: string }) {
             <GroupedList title="Pläne an Terminen">
               {plans.map((p) => (
                 <Row key={p.id} href={`/training/plan/${p.id}`}
-                  sub={<>{p.startsAt ? `${TYPE_DE[p.eventType ?? ""] ?? "Termin"} ${fmt(p.startsAt, tz)}` : "ohne Termin"}{sub(p) ? ` · ${sub(p)}` : ""}</>}
+                  sub={<>{p.startsAt ? `${TYPE_DE[p.eventType ?? ""] ?? "Termin"} ${fmt(p.startsAt, tz)}` : "ohne Termin"}{sub(p) ? `, ${sub(p)}` : ""}</>}
                   value={p.eventStatus === "cancelled" ? <StatusPill tone="error">Fällt aus</StatusPill> : undefined}>
                   {p.title}
                 </Row>
@@ -164,7 +164,7 @@ function Exercises() {
         <GroupedList title={archived ? "Archiv" : "Übungen"}>
           {data.items.map((x) => (
             <Row key={x.id} href={`/training/uebung/${x.id}`}
-              sub={[x.durationMin ? `${x.durationMin} Min.` : null, x.tags.join(", ") || null, x.mine ? "von dir" : `von ${x.authorName}`, x.visibility === "private" ? "nur für mich" : null].filter(Boolean).join(" · ")}
+              sub={[x.durationMin ? `${x.durationMin} Min.` : null, x.tags.join(", ") || null, x.mine ? "von dir" : `von ${x.authorName}`, x.visibility === "private" ? "nur für mich" : null].filter(Boolean).join("; ")}
               value={x.hasImage ? <ImageIcon size={18} aria-label="mit Bild" /> : undefined}>
               {x.title}
             </Row>

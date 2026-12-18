@@ -19,7 +19,7 @@ test.describe("M11: Module und Gruppen", () => {
     await page.getByRole("list", { name: "Treffer" }).getByRole("button", { name: "Auswählen" }).first().click();
     await page.getByLabel("Funktion", { exact: true }).selectOption({ label: "Kasse" });
     await page.getByRole("button", { name: "Aufnehmen" }).click();
-    await expect(page.getByText(/Kasse · seit/)).toBeVisible();
+    await expect(page.getByText(/Kasse, seit/)).toBeVisible();
 
     await page.context().clearCookies();
     await login(page, users.parent1);

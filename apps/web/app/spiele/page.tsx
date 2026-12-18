@@ -57,7 +57,7 @@ export default function Spiele() {
 
   const row = (g: GameRow) => (
     <Row key={g.id} href={g.status === "final" || Date.parse(g.startsAt) < now ? `/spiele/${g.id}` : `/events/${g.eventId}`}
-      sub={[fmt(g.startsAt, tz), g.location, g.competition?.name].filter(Boolean).join(" · ")}
+      sub={[fmt(g.startsAt, tz), g.location, g.competition?.name].filter(Boolean).join(", ")}
       value={g.eventCancelled || g.status === "cancelled" ? <StatusPill tone="error">Ausgefallen</StatusPill>
         : g.score ? <span>{scoreText(g.score)}</span> : <StatusPill tone={g.status === "live" ? "warning" : "neutral"}>{STATUS_DE[g.status]}</StatusPill>}>
       {g.home === false ? "bei " : g.home === true ? "gegen " : ""}{g.opponent}
@@ -115,7 +115,7 @@ function Competitions({ teamId, onChange }: { teamId: string; onChange: () => vo
       {list.length === 0 ? <p className={u.hint}>Noch keine Wettbewerbe. Du legst sie beim Spiel am Termin oder über den Spielplan an.</p> : (
         <GroupedList>
           {list.map((c) => (
-            <Row key={c.id} sub={`${KIND_DE[c.kind] ?? c.kind} · ${c.games === 1 ? "1 Spiel" : `${c.games} Spiele`}${c.archived ? " · archiviert" : ""}`}>
+            <Row key={c.id} sub={`${KIND_DE[c.kind] ?? c.kind}, ${c.games === 1 ? "1 Spiel" : `${c.games} Spiele`}${c.archived ? ", archiviert" : ""}`}>
               <div className={u.compRow}>
                 <div className={u.grow}><Field label={`Name von ${c.name}`} value={names[c.id] ?? ""} maxLength={80} onChange={(e) => setNames({ ...names, [c.id]: e.target.value })} /></div>
                 <Actions>

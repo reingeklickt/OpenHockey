@@ -122,7 +122,7 @@ test.describe("M10: Kader und Profile", () => {
     await form.getByLabel("Ende").fill("07:30");
     await form.getByRole("button", { name: "Eiszeit hinzufügen" }).click();
     await expect(page.getByText("Eiszeit angelegt.")).toBeVisible();
-    await expect(page.getByText(/06:00–07:30 · U11 A/)).toBeVisible();
+    await expect(page.getByText(/06:00–07:30, U11 A/)).toBeVisible();
 
     await page.context().clearCookies();
     await login(page, users.coach);
