@@ -132,3 +132,65 @@ describe("M15 Teil C: Statistik", () => {
     await foreign.get(`/players/${anna}/stats`).expect(404);
   });
 });
+
+describe("M15 Teil C2: Katalog, Spieleübersicht, Spielplan per CSV", () => {
+  it("Katalog: Admin legt eigenen Knopf an, Standardwerte nur umbenennen, Trainer darf nicht", async () => {
+    const admin = await login("admin@dummy.test");
+    const coach = await login("trainer@dummy.test");
+    expect((await coach.get("/metrics").expect(200)).body.metrics.length).toBeGreaterThan(50);
+    await send(coach, "post", "/metrics", { key: "checks", name: "Checks", short: "Ch", valueType: "count", definition: { kind: "event_count", type: "tally", role: ["actor"], tallyKey: "checks" } }).expect(403);
+    const tally = { key: "checks", name: "Checks", short: "Ch", valueType: "count", definition: { kind: "event_count", type: "tally", role: ["actor"], tallyKey: "checks" } };
+    await send(admin, "post", "/metrics", { ...tally, definition: { ...tally.definition, tallyKey: "andere" } }).expect(400);
+    await send(admin, "post", "/metrics", { ...tally, key: "goals2", definition: { kind: "event_count", type: "goal", role: ["scorer"] } }).expect(400);
+    expect((await send(admin, "post", "/metrics", tally).expect(201)).body).toMatchObject({ key: "checks", standard: false, origin: "event" });
+    await send(admin, "post", "/metrics", tally).expect(409);
+    await send(admin, "post", "/metrics", { key: "ratio_x", name: "Quote", short: "Q", valueType: "percent", definition: { kind: "combine", op: "ratio", terms: ["gibtsnicht", "goals"] } }).expect(400);
+    expect((await send(admin, "patch", "/metrics/goals", { name: "Treffer", short: "Tr" }).expect(200)).body).toMatchObject({ name: "Treffer", standard: true });
+    await send(admin, "patch", "/metrics/goals", { definition: { kind: "recorded", agg: "sum" } }).expect(400);
+    await send(admin, "patch", "/metrics/goals", { valueType: "time" }).expect(400);
+    await send(admin, "patch", "/metrics/gibtsnicht", { name: "x" }).expect(404);
+    await send(admin, "patch", "/metrics/goals", { name: "Tore", short: "T" }).expect(200);
+    // eigener Knopf: im Team auswählbar und auf der Live-Seite sichtbar, Ereignis zählt in der Statistik
+    const s1 = (await coach.get(`/teams/${ids.u11}/stat-settings`).expect(200)).body;
+    expect(s1.tallies.map((t: any) => t.tallyKey)).toContain("checks");
+    await send(coach, "put", `/teams/${ids.u11}/stat-settings`, { playerVisibility: "own", captured: ["goal", "tally:checks"], shownMetrics: [] }).expect(200);
+    const { g, anna } = await finishedGame();
+    await send(coach, "put", `/games/${g.id}/events/${randomUUID()}`, { type: "tally", side: "for", period: 1, seq: 9, tallyKey: "checks", players: [{ playerId: anna, role: "actor" }] }).expect(200);
+    const st = (await coach.get(`/teams/${ids.u11}/stats`).expect(200)).body;
+    expect(st.skaters.find((x: any) => x.playerId === anna).values.checks).toBe(1);
+    await send(coach, "put", `/teams/${ids.u11}/stat-settings`, { playerVisibility: "own", captured: [], shownMetrics: [] }).expect(200);
+    await send(admin, "patch", "/metrics/checks", { archived: true }).expect(200);
+    expect((await coach.get(`/teams/${ids.u11}/stat-settings`).expect(200)).body.tallies).toHaveLength(0);
+    const foreign = await login("admin@fremd.test");
+    await send(foreign, "patch", "/metrics/checks", { name: "x" }).expect(404);
+  });
+
+  it("Spielplan per CSV: Vorschau, Fehler, Import ohne Doppel, Übersicht", async () => {
+    const coach = await login("trainer@dummy.test");
+    const parent = await login("eltern@dummy.test");
+    const y = new Date().getUTCFullYear() + 1;
+    const csv = `datum;uhrzeit;gegner;heim;halle;wettbewerb\n01.10.${y};18:00;EV Nord;heim;Eishalle;Liga\n08.10.${y};17:30;ERC Süd;auswärts;;Liga\n`;
+    await send(parent, "post", `/teams/${ids.u11}/games/import`, { csv }).expect(403);
+    await parent.get(`/teams/${ids.u11}/games`).expect(403);
+    const bad = (await send(coach, "post", `/teams/${ids.u11}/games/import`, { csv: `${csv}31.02.${y};18:00;X;heim;;\n01.11.${y};18:00;=HYPERLINK();heim;;\n`, dryRun: false }).expect(201)).body;
+    expect(bad.dryRun).toBe(true);
+    expect(bad.errors.map((e: any) => e.line)).toEqual([4, 5]);
+    const preview = (await send(coach, "post", `/teams/${ids.u11}/games/import`, { csv }).expect(201)).body;
+    expect(preview).toMatchObject({ dryRun: true, new: 2, exists: 0 });
+    expect((await coach.get(`/teams/${ids.u11}/games`).expect(200)).body.games.some((x: any) => x.opponent === "EV Nord")).toBe(false);
+    const done = (await send(coach, "post", `/teams/${ids.u11}/games/import`, { csv, dryRun: false }).expect(201)).body;
+    expect(done).toMatchObject({ dryRun: false, created: 2 });
+    const again = (await send(coach, "post", `/teams/${ids.u11}/games/import`, { csv: csv.replace("18:00", "19:00"), dryRun: false }).expect(201)).body;
+    expect(again).toMatchObject({ created: 0, exists: 2 });
+    const list = (await coach.get(`/teams/${ids.u11}/games`).expect(200)).body;
+    const nord = list.games.find((x: any) => x.opponent === "EV Nord");
+    expect(nord).toMatchObject({ home: true, location: "Eishalle", imported: true, competition: { name: "Liga" } });
+    expect(list.games.find((x: any) => x.opponent === "ERC Süd")).toMatchObject({ home: false, location: "Auswärts bei ERC Süd" });
+    expect(list).toMatchObject({ canManage: true, canImport: true });
+    // Termin ist ein Spiel-Termin mit genau diesem Spiel
+    expect((await coach.get(`/events/${nord.eventId}/games`).expect(200)).body.games).toHaveLength(1);
+    const foreign = await login("admin@fremd.test");
+    await foreign.get(`/teams/${ids.u11}/games`).expect(404);
+    await send(foreign, "post", `/teams/${ids.u11}/games/import`, { csv }).expect(404);
+  });
+});

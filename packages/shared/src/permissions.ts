@@ -80,7 +80,9 @@ export type Action =
   /** M15 Teil B: Spielereignisse erfassen (Live) und im Spielbericht korrigieren, Spiel starten und beenden. Auch Betreuer. Team-Ressource. */
   | "game:record"
   /** M15 Teil B: Statistik und Spielbericht mit allen Namen sehen (Trainerstab, Kaderverantwortlich, Admin). Team-Ressource. */
-  | "stats:view";
+  | "stats:view"
+  /** M15 Teil C: Wertekatalog des Vereins pflegen (eigene Werte anlegen, umbenennen, ausblenden; Standardwerte nicht umdefinieren). Vereins-Ressource. */
+  | "metric:manage";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -117,6 +119,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "attendance:record",
   "game:manage",
   "game:record",
+  "metric:manage",
 ]);
 
 /**
@@ -137,7 +140,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "season:manage", "team:manage", "venue:manage",
   "announcement:send",
   "training:plan", "attendance:record", "attendance:view",
-  "game:manage", "game:record", "stats:view",
+  "game:manage", "game:record", "stats:view", "metric:manage",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -240,7 +243,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
-      "privacy:export", "privacy:erase", "venue:manage", "group:manage",
+      "privacy:export", "privacy:erase", "venue:manage", "group:manage", "metric:manage",
       ...TEAM_STAFF,
     ]),
   },
@@ -405,6 +408,7 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "game:manage": "with-team",
   "game:record": "with-team",
   "stats:view": "with-team",
+  "metric:manage": "club",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {

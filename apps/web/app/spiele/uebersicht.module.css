@@ -1,0 +1,18 @@
+/* M15 Teil C: Spieleübersicht je Team, Wettbewerbe, Spielplan per CSV. Tokens aus tokens.css (DESIGN.md). */
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md); margin: 0 0 var(--space-lg); }
+.toolbar > * { margin: 0; }
+.hint { font-size: 14px; line-height: 1.45; color: var(--c-muted); margin: 0 0 var(--space-md); }
+.csv { background: var(--c-group); border-radius: var(--radius-lg); padding: var(--space-lg); margin: 0 0 var(--space-lg); }
+.file { position: relative; display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-lg); border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font-weight: 600; cursor: pointer; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file:focus-within { outline: 3px solid var(--c-link); outline-offset: 2px; }
+.errors { color: var(--c-error); padding-left: var(--space-lg); }
+.tableWrap { overflow-x: auto; margin: var(--space-md) 0; }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: var(--space-xs) var(--space-sm); text-align: left; border-bottom: 1px solid var(--c-separator); white-space: nowrap; }
+.table thead th { font-size: 13px; color: var(--c-muted); font-weight: 700; }
+.compRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); }
+.compRow > * { margin: 0; }
+.grow { flex: 1; min-width: 180px; }
+.muted { color: var(--c-muted); }

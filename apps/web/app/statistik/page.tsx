@@ -87,7 +87,10 @@ export default function Statistik() {
             </div>
             <div className={st.toolbar}><Segmented label="Ansicht" options={views} value={shown} onChange={setView} /></div>
             {error && <Notice tone="error">{error}</Notice>}
-            {!data ? (!error && <Loading lines={5} />) : shown === "einstellungen" ? <SettingsView teamId={team} onSaved={() => setReload((n) => n + 1)} />
+            {!data ? (!error && <Loading lines={5} />) : shown === "einstellungen" ? <>
+                <SettingsView teamId={team} onSaved={() => setReload((n) => n + 1)} />
+                {me.canManageMetrics && <p className={st.hint}><a href="/statistik/katalog">Werte des Vereins pflegen</a> (umbenennen, ausblenden, eigene Knöpfe anlegen)</p>}
+              </>
               : data.games.length === 0 ? <EmptyState icon={BarChart3}>Noch keine beendeten Spiele{competition ? " in diesem Wettbewerb" : ""}. Die Statistik rechnet nur mit Spielen, die als beendet markiert sind.</EmptyState>
               : shown === "team" ? <TeamView data={data} tz={tz} />
               : <PlayerTable key={shown} data={data} scope={shown === "tor" ? "goalie" : "player"} />}
