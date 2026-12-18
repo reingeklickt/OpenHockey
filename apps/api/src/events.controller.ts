@@ -326,7 +326,8 @@ export class EventsController {
       }
       const base = { eventId: id, teamName: team.name, type: event.type, startsAt: event.startsAt.toISOString(), location: event.location, timezone: tz };
       const items = await rsvpReminderItems(tx, { id, teamId: team.id, clubId: team.clubId, startsAt: event.startsAt, subgroupId: event.subgroupId ?? null, timezone: tz }, now, base);
-      if (items.length === 0) throw new ConflictException("Alle Familien haben schon geantwortet");
+      // QA 18.12. ISSUE-001: offene Kinder ohne Elternkonto (z. B. per CSV ohne Eltern-E-Mail angelegt) bekommen keine Erinnerung.
+      if (items.length === 0) throw new ConflictException("Keine Familie zu erinnern: Entweder haben alle geantwortet, oder für die offenen Kinder gibt es kein Elternkonto.");
       await enqueueUserNotices(tx, team.clubId, "reminder_rsvp", items, { pushEnabled: pushEnabled(this.cfg) });
       const children = new Set(items.flatMap((i) => (i.payload as { children: string[] }).children)).size;
       // Zeitpunkt wie im Audit-Log (dort `at` = now() der Transaktion), damit Antwort und späteres GET /events/:id übereinstimmen.

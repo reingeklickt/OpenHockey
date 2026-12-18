@@ -18,12 +18,13 @@ export function ContactSettings({ email }: { email: string }) {
   const [shareEmail, setShareEmail] = useState(false);
   const [shareInOrg, setShareInOrg] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const reset = (c: Contact) => { setCur(c); setSharePhone(c.sharePhone); setShareEmail(c.shareEmail); setShareInOrg(c.shareInOrg); };
+  const [phoneChanged, setPhoneChanged] = useState(false);
+  const reset = (c: Contact) => { setCur(c); setPhoneChanged(false); setSharePhone(c.sharePhone); setShareEmail(c.shareEmail); setShareInOrg(c.shareInOrg); };
   useEffect(() => { api<Contact>("/me/contact").then(reset).catch(() => {}); }, []);
   if (!cur) return null;
   return (
     <Section title="Kontaktdaten">
-      <Surface as="form" aria-label="Kontaktdaten" onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+      <Surface as="form" aria-label="Kontaktdaten" onInput={(e: React.FormEvent<HTMLFormElement>) => setPhoneChanged(String(new FormData(e.currentTarget).get("phone") ?? "").trim() !== (cur.phone ? formatPhone(cur.phone) : ""))} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const phone = String(new FormData(e.currentTarget).get("phone") ?? "").trim();
         setMsg(null);
@@ -36,7 +37,8 @@ export function ContactSettings({ email }: { email: string }) {
         {cur.inGroups && (
           <Toggle label="Freigegebenes auch in „Wer ist wer“ zeigen" hint="Für alle, die deine Gruppe im Verein sehen (z. B. Vorstand)." checked={shareInOrg} onChange={setShareInOrg} />
         )}
-        <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
+        {/* QA 18.12. ISSUE-004: Speichern erst nach einer Änderung, wie in den Einstellungen des Vereins. */}
+        <Actions><Button variant="primary" type="submit" isDisabled={!phoneChanged && sharePhone === cur.sharePhone && shareEmail === cur.shareEmail && shareInOrg === cur.shareInOrg}>Speichern</Button></Actions>
         <p className={s.text}>Die Kontaktliste sehen der Trainerstab, die Eltern und die Spieler deiner Teams. Ohne Freigabe stehst du dort nicht{cur.isStaff ? " (Trainerstab nur mit Name und Aufgabe)" : ""}. Du kannst die Freigabe jederzeit zurücknehmen.</p>
       </Surface>
       {msg && <div className={s.gapTop}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div>}
@@ -48,6 +50,7 @@ export function ContactSettings({ email }: { email: string }) {
 /** Trainerlizenzen als Liste; gespeichert wird immer die ganze Liste. */
 function Licenses({ initial }: { initial: License[] }) {
   const [list, setList] = useState<License[]>(initial);
+  const [saved, setSaved] = useState<License[]>(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (i: number, patch: Partial<License>) => setList((l) => l.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
@@ -56,7 +59,7 @@ function Licenses({ initial }: { initial: License[] }) {
         e.preventDefault();
         setMsg(null);
         const licenses = list.filter((x) => x.name.trim()).map((x) => ({ name: x.name.trim(), validUntil: x.validUntil || null }));
-        try { const r = await api<Contact>("/me/licenses", { method: "PUT", body: { licenses } }); setList(r.licenses); setMsg({ ok: true, text: "Lizenzen gespeichert." }); }
+        try { const r = await api<Contact>("/me/licenses", { method: "PUT", body: { licenses } }); setList(r.licenses); setSaved(r.licenses); setMsg({ ok: true, text: "Lizenzen gespeichert." }); }
         catch (err: any) { setMsg({ ok: false, text: err.message }); }
       }}>
         <h3 className={s.subTitle}>Lizenzen</h3>
@@ -70,7 +73,7 @@ function Licenses({ initial }: { initial: License[] }) {
         ))}
         <Actions>
           {list.length < 10 && <Button onPress={() => setList((l) => [...l, { name: "", validUntil: null }])}><Plus size={18} aria-hidden />Lizenz hinzufügen</Button>}
-          <Button variant="primary" type="submit">Lizenzen speichern</Button>
+          <Button variant="primary" type="submit" isDisabled={JSON.stringify(list) === JSON.stringify(saved)}>Lizenzen speichern</Button>
         </Actions>
         <p className={s.text}>Sehen nur du und die Admins des Vereins.</p>
       </Surface>

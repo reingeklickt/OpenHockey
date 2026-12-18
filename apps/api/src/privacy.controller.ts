@@ -410,8 +410,11 @@ export class PrivacyController {
     const { text } = parse(consentTextSchema, body);
     return writeWithAudit(this.db, a, "club:settings", { op: "consent-text", set: text !== null }, async (tx) => {
       await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
-      const [cs] = await tx.update(s.clubSettings).set({ consentText: text, consentVersion: sql`${s.clubSettings.consentVersion} + 1` })
-        .where(eq(s.clubSettings.clubId, a.clubId)).returning();
+      // QA 18.12. ISSUE-003: unveränderter Text erhöht die Version nicht (sonst fallen alle Einwilligungen weg).
+      const [cs] = await tx.update(s.clubSettings).set({
+        consentText: text,
+        consentVersion: sql`case when ${s.clubSettings.consentText} is not distinct from ${text}::text then ${s.clubSettings.consentVersion} else ${s.clubSettings.consentVersion} + 1 end`,
+      }).where(eq(s.clubSettings.clubId, a.clubId)).returning();
       return { text: cs!.consentText, version: cs!.consentVersion };
     });
   }
