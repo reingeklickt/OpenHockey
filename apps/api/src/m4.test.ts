@@ -356,6 +356,12 @@ describe("Datenschutz", () => {
     expect(v2.version).toBe(v.version + 1);
     expect((await admin.get("/players").expect(200)).body.players.find((p: any) => p.id === anna.id).consent).toBe(false);
     await send(parent, "post", `/me/consents/${anna.id}`).expect(201);
+    // Regression: ISSUE-003 — derselbe Text noch einmal gespeichert erhöhte die Version, alle Einwilligungen fielen weg
+    // Found by /qa on 2026-12-18
+    // Report: openhockey/qa-18-12-design-teil3-5/QA-Design-Teil-3-5.md
+    const same = (await send(admin, "put", "/club/consent-text", { text: "  Geänderter Platzhalter für den Einwilligungstext. " }).expect(200)).body;
+    expect(same.version).toBe(v2.version);
+    expect((await admin.get("/players").expect(200)).body.players.find((p: any) => p.id === anna.id).consent).toBe(true);
     await worker.runOnce(); outbox.length = 0;
     await send(parent, "delete", `/me/consents/${anna.id}`).expect(200);
     await worker.runOnce();
