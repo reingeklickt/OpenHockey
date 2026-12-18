@@ -15,7 +15,7 @@ import { Nominations } from "./nominations";
 import { Games } from "./games";
 import s from "./event.module.css";
 
-interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null }
+interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
@@ -115,8 +115,9 @@ export default function EventPage() {
     if (!ok) return;
     setError("");
     try {
-      const r = await api<{ families: number }>(`/events/${id}/remind`, { method: "POST", body: {} });
+      const r = await api<{ families: number; remindedAt: string }>(`/events/${id}/remind`, { method: "POST", body: {} });
       toast.show(r.families === 1 ? "1 Familie erinnert" : `${r.families} Familien erinnert`);
+      setEv((cur) => (cur ? { ...cur, remindedAt: r.remindedAt } : cur));
     } catch (e: any) { setError(e.message); }
   }
 
@@ -240,7 +241,9 @@ export default function EventPage() {
               </ul>
               {k === "open" && ev.canEdit && !cancelled && new Date(ev.startsAt) > new Date() && group.some((p) => !p.unavailableUntil) && (
                 <div className={s.remind}>
-                  <Button onPress={() => remind(group.filter((p) => !p.unavailableUntil).length)}><BellRing size={18} aria-hidden /> Familien erinnern</Button>
+                  {ev.remindedAt
+                    ? <p className={s.reminded}><BellRing size={16} aria-hidden /> {remindedText(ev.remindedAt, ev.remindCooldownHours ?? 12, tz)}</p>
+                    : <Button onPress={() => remind(group.filter((p) => !p.unavailableUntil).length)}><BellRing size={18} aria-hidden /> Familien erinnern</Button>}
                 </div>
               )}
             </div>
@@ -260,4 +263,16 @@ export default function EventPage() {
       </>}
     </Shell>
   );
+}
+
+/** „Erinnert heute um 16:20 Uhr, wieder ab 04:20 Uhr“: statt eines Knopfs, der während der Sperre nur eine Fehlermeldung brächte. */
+function remindedText(at: string, hours: number, tz: string) {
+  const t = (d: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(d);
+  const day = (d: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const when = (d: Date) => {
+    const today = day(new Date()), tomorrow = day(new Date(Date.now() + 86_400_000));
+    return day(d) === today ? `heute um ${t(d)} Uhr` : day(d) === tomorrow ? `morgen um ${t(d)} Uhr` : `am ${dateLabel(d.toISOString(), tz)} um ${t(d)} Uhr`;
+  };
+  const sent = new Date(at);
+  return `Familien ${when(sent)} erinnert. Wieder möglich ${when(new Date(sent.getTime() + hours * 3_600_000))}.`;
 }

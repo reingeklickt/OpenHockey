@@ -38,7 +38,7 @@ export const BEREICHE: Bereich[] = [
   },
   {
     slug: "kalender", title: "Kalender-Abo", icon: CalendarSync, show: (me) => !!me.club,
-    summary: () => "Termine im eigenen Kalender",
+    summary: (me) => (me.modules.includes("calendar_feed") ? "Termine im eigenen Kalender" : "Vom Verein nicht freigegeben"),
     render: (me) => <CalendarFeed tz={me.club?.timezone ?? "Europe/Berlin"} />,
   },
   {
