@@ -62,7 +62,7 @@ export default function Mitteilungen() {
         <GroupedList title="Neueste zuerst">
           {items.map((i) => (
             <Row key={i.id} href={`/mitteilungen/${i.id}`}
-              sub={<>{i.mine ? "Von dir" : `Von ${i.authorName ?? "Gelöschtes Konto"}`} an {i.targetLabel} · {fmt(i.createdAt, tz)}</>}
+              sub={<>{i.mine ? "Von dir" : `Von ${i.authorName ?? "Gelöschtes Konto"}`} an {i.targetLabel}, {fmt(i.createdAt, tz)}</>}
               value={!i.read ? <StatusPill tone="info">Neu</StatusPill> : i.hasPoll && i.pollOpen ? <StatusPill tone="neutral" icon={Vote}>Abstimmung</StatusPill> : undefined}>
               <span className={i.read ? undefined : m.unread}>{i.title}</span>
             </Row>

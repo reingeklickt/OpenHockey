@@ -84,7 +84,7 @@ export default function PlanPage() {
               plan.isTemplate ? (plan.teamName ? "Vorlage" : null) : plan.event ? `${TYPE_DE[plan.event.type] ?? "Termin"} ${fmt(plan.event.startsAt, tz)}, ${plan.event.location}` : "ohne Termin",
               plan.totalMinutes ? `${plan.totalMinutes} Min.` : null,
               plan.canCopy && plan.teamId ? (plan.forWholeTeam ? "ganzes Team" : `für ${plan.players.map((p) => p.name).join(", ")}`) : null,
-            ].filter(Boolean).join(" · ")}
+            ].filter(Boolean).join("; ")}
             {plan.event?.status === "cancelled" && <> <StatusPill tone="error">Fällt aus</StatusPill></>}
           </p>
           {plan.note && <Surface><p className={t.body}>{plan.note}</p></Surface>}

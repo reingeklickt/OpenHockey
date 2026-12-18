@@ -62,7 +62,7 @@ export default function Verein() {
               <Fragment key={name}>
                 {t && (
                   <GroupedList title={`${name}: Trainerstab`}>
-                    {t.staff.map((p) => <Row key={`${p.userId}-${p.role}`} sub={<>{[ROLE_DE[p.role] ?? p.role, p.title].filter(Boolean).join(" · ")}<Reach p={p} /></>}>{p.name}</Row>)}
+                    {t.staff.map((p) => <Row key={`${p.userId}-${p.role}`} sub={<>{[ROLE_DE[p.role] ?? p.role, p.title].filter(Boolean).join(", ")}<Reach p={p} /></>}>{p.name}</Row>)}
                   </GroupedList>
                 )}
                 {teamGroups.filter((g) => g.teamName === name).map((g) => group({ ...g, name: `${name}: ${g.name}` }))}

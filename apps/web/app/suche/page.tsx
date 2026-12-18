@@ -60,7 +60,7 @@ export default function Suche() {
         <>
           {res.teams.length > 0 && <GroupedList title="Teams">{res.teams.map((t) => <Row key={t.id} href={`/teams/${t.id}`} sub={t.archived ? "alte Saison" : undefined}>{t.name}</Row>)}</GroupedList>}
           {res.events.length > 0 && <GroupedList title="Termine">{res.events.map((e) => (
-            <Row key={e.id} href={`/events/${e.id}`} sub={`${fmt(e.startsAt, tz)} · ${e.location}${e.status === "cancelled" ? " · fällt aus" : ""}`}>{TYPE_DE[e.type] ?? e.type} {e.teamName}</Row>
+            <Row key={e.id} href={`/events/${e.id}`} sub={`${fmt(e.startsAt, tz)}, ${e.location}${e.status === "cancelled" ? ", fällt aus" : ""}`}>{TYPE_DE[e.type] ?? e.type} {e.teamName}</Row>
           ))}</GroupedList>}
           {res.players.length > 0 && <GroupedList title="Spieler">{res.players.map((p) => <Row key={p.id} href={`/spieler/${p.id}`} sub={p.teamName ?? "kein laufendes Team"}>{p.name}</Row>)}</GroupedList>}
           {res.people.length > 0 && <GroupedList title="Personen">{res.people.map((p) => <Row key={p.userId} href={p.href} sub={p.detail}>{p.name}</Row>)}</GroupedList>}

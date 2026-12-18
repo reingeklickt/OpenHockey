@@ -80,7 +80,7 @@ test.describe("Verwaltung", () => {
     await login(page, users.admin);
     await page.goto("/admin");
     const filters = page.getByRole("search", { name: "Personen filtern" });
-    await expect(page.getByText(/\d+ Personen · \d+ eingeladen/)).toBeVisible();
+    await expect(page.getByText(/\d+ Personen, \d+ eingeladen/)).toBeVisible();
     await filters.getByLabel("Personen suchen").fill("trainer");
     await expect(page.getByRole("group", { name: "Tom Trainer", exact: true })).toBeVisible();
     await expect(page.getByRole("group", { name: "Alex Admin", exact: true })).toHaveCount(0);
@@ -129,10 +129,10 @@ test.describe("Verwaltung", () => {
     await login(page, users.admin);
     await page.goto("/admin");
     await page.getByRole("button", { name: "Rechte-Übersicht anzeigen" }).click();
-    await expect(page.getByRole("heading", { name: "Admin · ganzer Verein" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Admin (ganzer Verein)" })).toBeVisible();
     await expect(page.getByText("Über Teamwechsel entscheiden")).toBeVisible();
     await page.getByLabel("Rolle wählen").selectOption({ label: "Teammanager (eigenes Team)" });
-    await expect(page.getByRole("heading", { name: "Teammanager · eigenes Team" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Teammanager (eigenes Team)" })).toBeVisible();
     await expect(page.getByText("Über Teamwechsel entscheiden")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Ohne Rolle" })).toBeVisible();
   });

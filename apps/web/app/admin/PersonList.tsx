@@ -104,7 +104,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     ...u.staff.map((st) => `${ROLE_DE[st.role]} ${teamName(st.teamId)}`),
     ...(u.children.length ? [`Eltern von ${u.children.map((c) => c.firstName).join(", ")}`] : []),
     ...(u.player ? [`Spielerkonto von ${u.player.firstName} ${u.player.lastName}`] : []),
-  ].join(" · ");
+  ].join("; ");
 
   const toggle = (id: string, on: boolean) => setSelected((sel) => { const n = new Set(sel); if (on) n.add(id); else n.delete(id); return n; });
   const allShown = !!users?.length && users.every((u) => selected.has(u.id));
@@ -149,7 +149,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     <>
       {summary && (
         <p className={s.lead} aria-live="polite">
-          {plural(summary.total, "Person", "Personen")} · {summary.invited} eingeladen · {plural(summary.byRole.admin ?? 0, "Admin", "Admins")} · {summary.byRole.staff ?? 0} im Trainerstab · {summary.byRole.parent ?? 0} Eltern
+          {plural(summary.total, "Person", "Personen")}, {summary.invited} eingeladen, {plural(summary.byRole.admin ?? 0, "Admin", "Admins")}, {summary.byRole.staff ?? 0} im Trainerstab, {summary.byRole.parent ?? 0} Eltern
         </p>
       )}
       <div className={s.filters} role="search" aria-label="Personen filtern">

@@ -181,3 +181,16 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 @media (max-width: 899px) { .statValue { font-size: 22px; line-height: 1.25; } }
 .statLabel { font-size: 14px; line-height: 1.45; font-weight: 600; overflow-wrap: break-word; hyphens: auto; } /* lange Wörter (z. B. „Unterzahlquote“) bei 320 px trennen statt überstehen */
 .statSub { font-size: 13px; line-height: 1.35; color: var(--c-muted); }
+
+/* Verwaltungsseiten: Abschnittsübersicht links (ab 1100 px), Inhalt rechts. */
+.twoPane { display: block; }
+.paneIndex { display: none; }
+@media (min-width: 1100px) {
+  .twoPane { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
+  .paneIndex { display: block; position: sticky; top: var(--space-xl); }
+  .paneIndex ul { list-style: none; margin: var(--space-xl) 0 0; padding: 0; display: grid; gap: 2px; border-left: 2px solid var(--c-separator); }
+  .paneIndex a { display: block; padding: var(--space-xs) var(--space-md); min-height: 36px; color: var(--c-muted); text-decoration: none; font-size: 14px; font-weight: 600; margin-left: -2px; border-left: 2px solid transparent; }
+  .paneIndex a:hover { color: var(--c-text); border-left-color: var(--c-muted); }
+  .paneIndex a:focus-visible { outline: 3px solid var(--c-link); outline-offset: 0; }
+}
+.section { scroll-margin-top: var(--space-lg); }

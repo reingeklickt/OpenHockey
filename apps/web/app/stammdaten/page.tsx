@@ -151,15 +151,15 @@ export default function Stammdaten() {
               {list.map((t) => (
                 <li key={t.id} className={`${s.item} ${st.team}`}>
                   <div className={s.itemMain}>
-                    <span className={s.itemTitle}>{t.name} <span className={s.sub}>({t.ageGroup}) · {t.playerCount} Spieler</span></span>
-                    {t.staff.length > 0 && !isAdmin && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_DE[x.role]}${x.title ? ` · ${x.title}` : ""})`).join(", ")}</span>}
+                    <span className={s.itemTitle}>{t.name} <span className={s.sub}>({t.ageGroup}), {t.playerCount} Spieler</span></span>
+                    {t.staff.length > 0 && !isAdmin && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_DE[x.role]}${x.title ? `, ${x.title}` : ""})`).join(", ")}</span>}
                     {t.staff.length > 0 && isAdmin && (
                       <ul className={st.staff} aria-label={`Trainerstab ${t.name}`}>
                         {t.staff.map((x) => (
                           <li key={x.id}>
                             <span className={st.who}>
                               <span>{x.name}</span>
-                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""}{x.validTo ? ` · bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}{x.licenses?.length ? ` · Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
+                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? `, ${x.title}` : ""}{x.validTo ? `, bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}{x.licenses?.length ? `, Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
                             </span>
                             {titleEdit === `${t.id}:${x.userId}:${x.role}` ? (
                               <form className={st.titleForm} aria-label={`Funktion von ${x.name}`} onSubmit={(e) => {
@@ -188,7 +188,7 @@ export default function Stammdaten() {
                           <li key={x.id}>
                             <span className={st.who}>
                               <span>{x.name} <StatusPill tone="info">geplant</StatusPill></span>
-                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""} · ab {deDay(x.validFrom)}{x.validTo ? ` bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}</span>
+                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? `, ${x.title}` : ""}, ab {deDay(x.validFrom)}{x.validTo ? ` bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}</span>
                             </span>
                             <span />
                             <Button variant="plain" aria-label={`Geplanten Eintrag von ${x.name} in ${t.name} löschen`} onPress={async () => {
@@ -206,7 +206,7 @@ export default function Stammdaten() {
                       <details className={st.past}>
                         <summary>Früher im Trainerstab ({t.staffPast.length})</summary>
                         <ul className={s.list}>
-                          {t.staffPast.map((x) => <li key={x.id} className={s.sub}>{x.name}: {ROLE_DE[x.role]}{x.title ? ` · ${x.title}` : ""}, {deDay(x.validFrom)} bis {deDay(new Date(new Date(x.validTo!).getTime() - 1).toISOString())}</li>)}
+                          {t.staffPast.map((x) => <li key={x.id} className={s.sub}>{x.name}: {ROLE_DE[x.role]}{x.title ? `, ${x.title}` : ""}, {deDay(x.validFrom)} bis {deDay(new Date(new Date(x.validTo!).getTime() - 1).toISOString())}</li>)}
                         </ul>
                       </details>
                     )}
@@ -285,7 +285,7 @@ export default function Stammdaten() {
                 <ul className={st.staff} aria-label="Abteilungen des Vereins">
                   {areas.map((x, i) => (
                     <li key={x.id}>
-                      <span className={st.who}><span>{x.name}</span><span className={s.sub}>{teams.filter((t) => t.areaId === x.id).length} Teams in dieser Saison{x.archived ? " · archiviert" : ""}</span></span>
+                      <span className={st.who}><span>{x.name}</span><span className={s.sub}>{teams.filter((t) => t.areaId === x.id).length} Teams in dieser Saison{x.archived ? ", archiviert" : ""}</span></span>
                       <Button variant="plain" aria-label={`${x.name} nach oben`} isDisabled={i === 0} onPress={() => {
                         const prev = areas[i - 1]!;
                         act(async () => { await api(`/areas/${x.id}`, { method: "PATCH", body: { sort: prev.sort } }); await api(`/areas/${prev.id}`, { method: "PATCH", body: { sort: x.sort === prev.sort ? prev.sort + 1 : x.sort } }); });
@@ -371,7 +371,7 @@ export default function Stammdaten() {
                     <button type="button" className={st.rowButton} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : p.id)}>
                       <span className={s.itemMain}>
                         <span className={s.itemTitle}>{p.firstName} {p.lastName}</span>
-                        <span className={s.sub}>{deDate(p.birthDate)} · {teamsText} · {p.parentCount} {p.parentCount === 1 ? "Elternteil" : "Eltern"}</span>
+                        <span className={s.sub}>{deDate(p.birthDate)}, {teamsText}, {p.parentCount} {p.parentCount === 1 ? "Elternteil" : "Eltern"}</span>
                       </span>
                       <span className={st.pills}>
                         {p.erasureRequestedAt && <StatusPill tone="error">Löschantrag</StatusPill>}

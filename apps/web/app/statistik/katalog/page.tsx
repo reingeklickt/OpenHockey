@@ -50,7 +50,7 @@ export default function Katalog() {
           {shown.map((m) => {
             const e = edit[m.key];
             return (
-              <Row key={m.key} sub={`${m.short} · ${m.standard ? "Standard" : "eigener Wert"} · ${ORIGIN_DE[m.origin] ?? m.origin}${m.archived ? " · ausgeblendet" : ""}`}
+              <Row key={m.key} sub={`${m.short}, ${m.standard ? "Standard" : "eigener Wert"}, ${ORIGIN_DE[m.origin] ?? m.origin}${m.archived ? ", ausgeblendet" : ""}`}
                 value={!e ? (
                   <Actions>
                     <Button variant="plain" aria-label={`${m.name} umbenennen`} onPress={() => setEdit({ ...edit, [m.key]: { name: m.name, short: m.short } })}>Umbenennen</Button>

@@ -6,7 +6,7 @@ import { api, useMe } from "../../lib/api";
 import { SELF_EDIT_DE, SELF_EDIT_FIELDS, VENUE_KIND_DE, VENUE_KINDS, WEEKDAY_DE, type SelfEditField } from "@openhockey/shared";
 import { slotLabel, useVenues, type IceSlot, type Venue } from "../../lib/Venue";
 import { deDay } from "../../lib/views";
-import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
+import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, TwoPane, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 
 /** Vereinseinstellungen (nur Admins): Bereiche (Module), Erinnerungen, Altersgrenze, Spielerprofile, Hallen, Vereinsfarbe, Einwilligungstext. */
@@ -14,7 +14,8 @@ export default function Settings() {
   const me = useMe();
   if (me && !me.isAdmin) return <Shell title="Einstellungen"><Notice tone="error">Nur für Admins.</Notice></Shell>;
   return (
-    <Shell title="Einstellungen">
+    <Shell title="Einstellungen" wide>
+      <TwoPane index={["Bereiche", "Erinnerungen", "Altersgrenze für Eltern", "Spielerprofile", "Ehemalige", ...(me?.modules.includes("venues") ? ["Hallen und Eisflächen"] : []), "Vereinsfarbe", "Einwilligung der Eltern"]}>
       <p className={s.lead}>Gilt für alle im Verein. Personen und Rollen stehen in der <a href="/admin">Verwaltung</a>.</p>
       <ModuleSettings />
       <ReminderSettings />
@@ -24,6 +25,7 @@ export default function Settings() {
       {me?.modules.includes("venues") && <VenueSettings />}
       <ClubColorSetting />
       <ConsentText />
+      </TwoPane>
     </Shell>
   );
 }
@@ -225,7 +227,7 @@ function VenueSettings() {
             <li key={v.id} className={s.item}>
               <div className={s.itemMain}>
                 <span className={s.itemTitle}>{v.name}</span>
-                <span className={s.sub}>{VENUE_KIND_DE[v.kind]}{v.address ? `, ${v.address}` : ""}{v.archived ? " · archiviert" : ""}</span>
+                <span className={s.sub}>{VENUE_KIND_DE[v.kind]}{v.address ? `, ${v.address}` : ""}{v.archived ? ", archiviert" : ""}</span>
               </div>
               <Actions>
                 <Button variant="plain" onPress={() => { setMsg(null); setEditing(editing === v.id ? null : v.id); }}>Ändern</Button>
@@ -281,8 +283,8 @@ function IceSlots({ venue }: { venue: Venue }) {
           {slots.map((x) => (
             <li key={x.id} className={s.item}>
               <div className={s.itemMain}>
-                <span className={s.itemTitle}>{slotLabel(x)} · {x.teamName}</span>
-                <span className={s.sub}>ab {deDay(x.validFrom)}{x.validTo ? ` bis ${deDay(x.validTo)}` : ""}{x.note ? ` · ${x.note}` : ""}</span>
+                <span className={s.itemTitle}>{slotLabel(x)}, {x.teamName}</span>
+                <span className={s.sub}>ab {deDay(x.validFrom)}{x.validTo ? ` bis ${deDay(x.validTo)}` : ""}{x.note ? `, ${x.note}` : ""}</span>
               </div>
               <Button variant="plain" aria-label={`Eiszeit ${slotLabel(x)} ${x.teamName} entfernen`} onPress={async () => {
                 if (!(await confirm({ title: "Eiszeit entfernen?", confirm: "Entfernen", message: `${slotLabel(x)} für ${x.teamName}. Bestehende Termine bleiben.` }))) return;

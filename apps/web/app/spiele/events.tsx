@@ -96,7 +96,7 @@ export function GameBoard({ game, score, shots, live, children }: {
 
 const byRole = (e: { players: EventPlayer[] }, role: GameEventRole) => e.players.filter((p) => p.role === role).map((p) => p.name ?? "").filter(Boolean);
 
-/** Eine Zeile Text je Ereignis, z. B. „Tor für uns · Anna Beispiel (Ben, Carl) · Überzahl“. Namen nur, soweit die API sie liefert. */
+/** Eine Zeile Text je Ereignis, z. B. „Tor für uns, Anna Beispiel (Ben, Carl), Überzahl“. Namen nur, soweit die API sie liefert. */
 export function eventText(e: GameEventView, opponent: string, tallies: TallyButton[] = []): { title: string; detail: string } {
   const side = e.side === "for" ? "für uns" : `für ${opponent}`;
   const parts: string[] = [];
@@ -109,14 +109,14 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
       if (e.emptyNet) parts.push("leeres Tor");
       if (e.shotKind === "penalty_shot") parts.push("Penalty");
       if (e.shotKind === "shootout") parts.push("Penaltyschießen");
-      return { title: e.shotKind === "shootout" ? `Penalty verwandelt ${side}` : `Tor ${side}`, detail: parts.join(" · ") };
+      return { title: e.shotKind === "shootout" ? `Penalty verwandelt ${side}` : `Tor ${side}`, detail: parts.join(", ") };
     }
     case "shot": {
       const who = e.side === "for" ? byRole(e, "shooter")[0] : byRole(e, "goalie_on_ice")[0];
       if (who) parts.push(who);
       if (e.shotResult) parts.push(SHOT_RESULT_DE[e.shotResult]);
       if (e.shotKind === "shootout") parts.push("Penaltyschießen");
-      return { title: e.side === "for" ? "Schuss von uns" : `Schuss von ${opponent}`, detail: parts.join(" · ") };
+      return { title: e.side === "for" ? "Schuss von uns" : `Schuss von ${opponent}`, detail: parts.join(", ") };
     }
     case "faceoff": {
       const who = byRole(e, e.side === "for" ? "faceoff_win" : "faceoff_loss")[0];
@@ -127,11 +127,11 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
       if (who) parts.push(who);
       if (e.penaltyKind) parts.push(PENALTY_KIND_DE[e.penaltyKind]);
       if (e.coincidental) parts.push("gleichzeitig");
-      return { title: e.side === "for" ? "Strafe gegen uns" : `Strafe gegen ${opponent}`, detail: parts.join(" · ") };
+      return { title: e.side === "for" ? "Strafe gegen uns" : `Strafe gegen ${opponent}`, detail: parts.join(", ") };
     }
     case "goalie_change": {
       const inn = byRole(e, "goalie_in")[0]; const out = byRole(e, "goalie_out")[0];
-      return { title: "Torhüterwechsel", detail: [inn && `rein: ${inn}`, out && `raus: ${out}`].filter(Boolean).join(" · ") };
+      return { title: "Torhüterwechsel", detail: [inn && `rein: ${inn}`, out && `raus: ${out}`].filter(Boolean).join(", ") };
     }
     case "block":
       return { title: "Schuss geblockt", detail: byRole(e, "blocker")[0] ?? "" };
