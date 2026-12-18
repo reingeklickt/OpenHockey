@@ -85,7 +85,7 @@ export default function Statistik() {
                 </SelectField>
               )}
             </div>
-            <div className={st.toolbar}><Segmented label="Ansicht" options={views} value={shown} onChange={setView} /></div>
+            <div className={st.toolbar}><Segmented label="Ansicht" fill options={views} value={shown} onChange={setView} /></div>
             {error && <Notice tone="error">{error}</Notice>}
             {!data ? (!error && <Loading lines={5} />) : shown === "einstellungen" ? <>
                 <SettingsView teamId={team} onSaved={() => setReload((n) => n + 1)} />
@@ -168,7 +168,7 @@ function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
       </Stats>
       <Section title="Werte">
         <div className={st.tableWrap}>
-          <table className={st.table}>
+          <table className={`${st.table} ${st.wrapFirst}`}>
             <thead><tr><th scope="col">Wert</th><th scope="col">Gesamt</th></tr></thead>
             <tbody>{cols.map((c) => <tr key={c.key}><th scope="row">{c.name} ({c.short})</th><td>{show(c, v[c.key])}</td></tr>)}</tbody>
           </table>
@@ -186,7 +186,7 @@ function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
       )}
       <Section title="Spiele">
         <div className={st.tableWrap}>
-          <table className={st.table}>
+          <table className={`${st.table} ${st.wrapFirst}`}>
             <thead><tr><th scope="col">Spiel</th><th scope="col">Ergebnis</th><th scope="col">Schüsse</th><th scope="col">Strafminuten</th></tr></thead>
             <tbody>
               {data.games.map((g) => (

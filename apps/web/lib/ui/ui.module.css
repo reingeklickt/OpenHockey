@@ -42,7 +42,7 @@
   transition: background-color 200ms var(--ease-in-out);
 }
 .segmentedFill { display: flex; width: 100%; overflow-x: visible; }
-.segmentedFill .segment { flex: 1 1 auto; min-width: 0; padding: var(--space-xs) 6px; white-space: normal; hyphens: auto; overflow-wrap: break-word; line-height: 1.2; }
+.segmentedFill .segment { flex: 1 1 auto; min-width: min-content; padding: var(--space-xs) 6px; white-space: normal; hyphens: auto; overflow-wrap: break-word; line-height: 1.2; }
 .segment[data-selected] { background: var(--c-segment-selected); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .segment[data-focus-visible] { outline: 3px solid var(--c-link); outline-offset: 1px; }
 
@@ -178,5 +178,5 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 .statLink:hover { background: color-mix(in srgb, var(--c-text) 4%, var(--c-group)); }
 .statValue { font-size: 32px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 899px) { .statValue { font-size: 22px; line-height: 1.25; } }
-.statLabel { font-size: 14px; line-height: 1.45; font-weight: 600; }
+.statLabel { font-size: 14px; line-height: 1.45; font-weight: 600; overflow-wrap: break-word; hyphens: auto; } /* lange Wörter (z. B. „Unterzahlquote“) bei 320 px trennen statt überstehen */
 .statSub { font-size: 13px; line-height: 1.35; color: var(--c-muted); }
