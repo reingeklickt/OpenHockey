@@ -22,7 +22,7 @@ interface Rsvps { counts: Record<string, number>; players: Player[] }
 const ORDER_TALLY = ["yes", "maybe", "no", "open"] as const;
 const ORDER_GROUPS = ["open", "yes", "maybe", "no"] as const;
 const TALLY_DE = { yes: "Ja", maybe: "Vielleicht", no: "Nein", open: "Offen" } as const;
-const GROUP_DE = { open: "ohne Antwort", yes: "zugesagt", maybe: "vielleicht", no: "abgesagt" } as const;
+const GROUP_DE = { open: "offen", yes: "zugesagt", maybe: "vielleicht", no: "abgesagt" } as const;
 
 const SAVED: Record<RsvpStatus, string> = { yes: "Zusage gespeichert", maybe: "„Vielleicht“ gespeichert", no: "Absage gespeichert" };
 
