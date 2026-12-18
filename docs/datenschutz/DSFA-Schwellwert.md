@@ -14,7 +14,7 @@ OpenHockey für die Teamorganisation: Konten, Teams, Termine, Zusagen, Ausfallme
 
 | Kriterium (WP 248) | Erfüllt? | Begründung |
 |---|---|---|
-| Bewerten oder Einstufen (Scoring, Profiling) | **Grenzfall** | Sportliche Angaben sind Stammdaten. Die Spielstatistik (z. B. Plus/Minus, Fangquote, Strafminuten je Spieler und Saison) beschreibt aber die sportliche Leistung einzelner Kinder und Jugendlicher und kann als Bewertung persönlicher Aspekte gelten. Dagegen spricht: nur Zählen von Spielereignissen, kein Punktwert, keine Rangliste, keine automatische Folge, nur im eigenen Team sichtbar, Eltern und Spieler sehen standardmäßig nur das eigene Kind |
+| Bewerten oder Einstufen (Scoring, Profiling) | **Grenzfall** | Sportliche Angaben sind Stammdaten. Die Spielstatistik (z. B. Plus/Minus, Fangquote, Strafminuten je Spieler und Saison) beschreibt aber die sportliche Leistung einzelner Kinder und Jugendlicher und kann als Bewertung persönlicher Aspekte gelten. Dafür spricht zusätzlich: Die Tabelle der Statistik ist standardmäßig nach Punkten sortiert (Torhüter nach Fangquote) und wirkt mit Namen wie eine Rangliste. Dagegen spricht: nur Zählen von Spielereignissen, keine Note oder Gesamtwertung, keine automatische Folge, nur im eigenen Team sichtbar, Eltern und Spieler sehen standardmäßig nur das eigene Kind (dann ohne Vergleich mit anderen Namen) |
 | Automatisierte Entscheidung mit Rechtswirkung | nein | Nichts wird automatisch entschieden; Erinnerungen sind reine Hinweise |
 | Systematische Überwachung | nein | Keine Ortung, kein Tracking, keine Analyse von Nutzungsverhalten |
 | Besondere Kategorien (Art. 9) oder höchst persönliche Daten | nein | Ausfall ohne Grund, keine Gesundheitsdaten; Größe und Gewicht nur auf Vereinsschalter, Standard aus |
