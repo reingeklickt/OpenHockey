@@ -29,6 +29,8 @@
 
 .statusGroup + .statusGroup { margin-top: var(--space-lg); }
 .groupTitle { margin: 0 0 var(--space-xs) var(--space-lg); font-size: 14px; font-weight: 700; color: var(--c-muted); }
+/* Handy: Abschnittstitel sind dort 13 px; die Gruppen darunter dürfen nicht größer sein. */
+@media (max-width: 899px) { .groupTitle { font-size: 13px; line-height: 1.35; } }
 .groupCount { color: var(--c-text); font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
 .remind { margin: var(--space-sm) 0 0 var(--space-lg); }
 .reminded { display: flex; gap: var(--space-xs); align-items: flex-start; margin: 0; font-size: 14px; color: var(--c-muted); }
