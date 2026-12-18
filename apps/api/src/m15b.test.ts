@@ -186,4 +186,32 @@ describe("M15 Teil B: Live-Erfassung", () => {
     expect(after.game.score.goalsFor).toBe(1);
     expect(after.events[0].players[0]).toMatchObject({ playerId: hans, role: "scorer", name: "Gelöscht" });
   });
+
+  // Regression: ISSUE-001 — Korrektur kam an, Antwort ging verloren: das Nachsenden derselben Korrektur gab 409 „geändert“
+  // Found by /qa on 2026-12-18
+  // Report: openhockey/qa-18-12-m15b/QA-M15-Teil-B.md
+  it("Nachsenden derselben Korrektur nach verlorener Antwort ist kein Konflikt, eine andere schon", async () => {
+    const { coach, g } = await setup();
+    const ben = await playerId("Ben");
+    const id = randomUUID();
+    const goal = { type: "goal", side: "for", period: 1, seq: 1, players: [{ playerId: ben, role: "scorer" }] };
+    await send(coach, "put", `/games/${g.id}/events/${id}`, goal).expect(200);
+    const fix = { ...goal, period: 2, revision: 1 };
+    expect((await send(coach, "put", `/games/${g.id}/events/${id}`, fix).expect(200)).body.revision).toBe(2);
+    expect((await send(coach, "put", `/games/${g.id}/events/${id}`, fix).expect(200)).body).toMatchObject({ revision: 2, created: false });
+    await send(coach, "put", `/games/${g.id}/events/${id}`, { ...fix, period: 3 }).expect(409);
+    // Ein anderes Konto mit demselben alten Stand bleibt ein Konflikt.
+    const care = await login("betreuer@dummy.test");
+    await send(care, "put", `/games/${g.id}/events/${id}`, fix).expect(409);
+  });
+
+  // Regression: ISSUE-003 — Spielzeit 20:30 im 20-Minuten-Drittel wurde gespeichert
+  // Found by /qa on 2026-12-18
+  // Report: openhockey/qa-18-12-m15b/QA-M15-Teil-B.md
+  it("Spielzeit nach dem Ende des Drittels wird abgelehnt", async () => {
+    const { coach, g } = await setup();
+    const late = await send(coach, "put", `/games/${g.id}/events/${randomUUID()}`, { type: "goal", side: "against", period: 3, seq: 1, clockSec: 1230, source: "report" }).expect(400);
+    expect(JSON.stringify(late.body)).toContain("20 Minuten");
+    await send(coach, "put", `/games/${g.id}/events/${randomUUID()}`, { type: "goal", side: "against", period: 3, seq: 2, clockSec: 1200, source: "report" }).expect(200);
+  });
 });

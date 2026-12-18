@@ -122,6 +122,19 @@ export function gameEventProblem(e: GameEventInput, periods: number): string | n
   }
 }
 
+/**
+ * Spielzeit im Abschnitt: höchstens bis zu seinem Ende (Drittel = `periodMinutes`, Verlängerung = `overtimeMinutes`,
+ * ohne Angabe zur Verlängerung keine Grenze außer der des Schemas). Gleich in Oberfläche und API.
+ */
+export function gameClockProblem(clockSec: number | null, period: number, game: { periods: number; periodMinutes: number; overtimeMinutes: number | null }): string | null {
+  if (clockSec === null) return null;
+  const minutes = period <= game.periods ? game.periodMinutes : game.overtimeMinutes;
+  if (minutes !== null && clockSec > minutes * 60) {
+    return `Die Spielzeit liegt nach dem Ende des Abschnitts (${minutes} Minuten)`;
+  }
+  return null;
+}
+
 /** Minuten einer Strafe aus ihrer Art (gespeichert, damit Summen ohne Nachschlagen gehen). */
 export const penaltyMinutesOf = (kind: PenaltyKind | null) => (kind ? PENALTY_MINUTES[kind] : null);
 
