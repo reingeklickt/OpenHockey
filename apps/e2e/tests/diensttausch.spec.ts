@@ -41,7 +41,7 @@ test.describe.serial("Diensttausch und Erinnerungen (M5)", () => {
 
   test("Schalter „Erinnerungen“ unter „Mein Konto“, Vorlaufzeiten für Admins", async ({ page }) => {
     await login(page, users.parent);
-    await page.goto("/konto");
+    await page.goto("/konto/benachrichtigungen");
     const box = page.getByLabel(/Erinnerungen \(fehlende Zusage/);
     await expect(box).toBeChecked();
     // Der Schalter speichert und lädt die Seite neu, deshalb klicken statt uncheck()/check().

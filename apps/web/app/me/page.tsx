@@ -59,10 +59,10 @@ export default function Home() {
         </p>
       )}
       {noClub ? <Notice>Dein Konto gehört zu keinem Verein (mehr), darum siehst du keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.
-        {me.user.deactivateAt && <> Dein Konto ist archiviert und wird am {new Date(me.user.deactivateAt).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" })} gelöscht, wenn dich bis dahin kein Verein wieder aufnimmt. Unter <a href="/konto">„Mein Konto“</a> kannst du vorher deine Daten herunterladen.</>}</Notice>
+        {me.user.deactivateAt && <> Dein Konto ist archiviert und wird am {new Date(me.user.deactivateAt).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" })} gelöscht, wenn dich bis dahin kein Verein wieder aufnimmt. Unter <a href="/konto/daten">„Meine Daten“</a> kannst du vorher deine Daten herunterladen.</>}</Notice>
         : error && <Notice tone="error">{error}</Notice>}
       {missing.length > 0 && (
-        <Notice tone="warning">Der Verein bittet um deine Einwilligung für {missing.join(" und ")}. <a href="/konto">Unter „Mein Konto“ einwilligen</a></Notice>
+        <Notice tone="warning">Der Verein bittet um deine Einwilligung für {missing.join(" und ")}. <a href="/konto/daten">Unter „Meine Daten“ einwilligen</a></Notice>
       )}
       {!!me?.unreadAnnouncements && (
         <Notice tone="info">{me.unreadAnnouncements === 1 ? "Eine neue Mitteilung" : `${me.unreadAnnouncements} neue Mitteilungen`} für dich. <a href="/mitteilungen">Jetzt lesen</a></Notice>

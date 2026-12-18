@@ -59,7 +59,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
 
   test("Eltern sehen „Meine Daten“ und laden die Auskunft herunter, Trainer haben keine Stammdaten", async ({ page }) => {
     await login(page, users.parent);
-    await page.goto("/konto");
+    await page.goto("/konto/daten");
     const section = page.getByRole("region", { name: "Meine Daten" });
     await expect(section).toBeVisible();
     const download = page.waitForEvent("download");
@@ -91,7 +91,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
 
     await login(page, users.parent1);
-    await page.goto("/konto");
+    await page.goto("/konto/daten");
     await page.getByRole("button", { name: "Mein Konto löschen …" }).click();
     await page.getByLabel("Passwort zur Bestätigung").fill("falsch-falsch");
     await page.getByRole("button", { name: "Endgültig löschen" }).click();
@@ -104,7 +104,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
   // #67: Nach dem Löschen keine Anfrage mehr mit der alten Sitzung (vorher 401 und Umweg über ?next=), sondern eine Bestätigung.
   test("Konto löschen führt ohne Fehler zur Anmeldung mit Bestätigung", async ({ page }) => {
     await login(page, "eltern8@dummy.test");
-    await page.goto("/konto");
+    await page.goto("/konto/daten");
     const unauthorized: string[] = [];
     page.on("response", (r) => { if (r.status() === 401) unauthorized.push(r.url()); });
     await page.getByRole("button", { name: "Mein Konto löschen …" }).click();

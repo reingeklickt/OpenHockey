@@ -72,7 +72,7 @@ test.describe.serial("Termine und Zusagen", () => {
 
   test("Abbestellen: keine Mail mehr, die Einstellung bleibt gespeichert", async ({ page }) => {
     await login(page, users.parent);
-    await page.goto("/konto");
+    await page.goto("/konto/benachrichtigungen");
     const box = page.getByLabel("E-Mails bei neuen und geänderten Terminen");
     await expect(box).toBeChecked();
     await box.click(); // löst PATCH und Neuladen aus (kontrollierte Checkbox)

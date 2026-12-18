@@ -67,7 +67,7 @@ export default function Kontakte() {
           {!c ? (!error && <Loading lines={5} />) : (
             <>
               {!c.mine.sharePhone && !c.mine.shareEmail && (
-                <Notice tone="info">Deine eigenen Kontaktdaten stehen hier nicht. Freigeben kannst du sie unter <a href="/konto">Mein Konto</a>.</Notice>
+                <Notice tone="info">Deine eigenen Kontaktdaten stehen hier nicht. Freigeben kannst du sie unter <a href="/konto/kontakt">Kontaktdaten</a>.</Notice>
               )}
               <div className={s.columns}>
                 <GroupedList title="Trainerstab">

@@ -70,7 +70,7 @@ export default function Verein() {
             );
           })}
           </div>
-          <WhoSees>Jede Gruppe legt fest, wer sie hier sieht: nur die Gruppe selbst, alle im Team oder alle im Verein. Den Trainerstab siehst du für die Teams, zu denen du gehörst. Deine eigenen Kontaktdaten gibst du unter <a href="/konto">Mein Konto</a> frei.</WhoSees>
+          <WhoSees>Jede Gruppe legt fest, wer sie hier sieht: nur die Gruppe selbst, alle im Team oder alle im Verein. Den Trainerstab siehst du für die Teams, zu denen du gehörst. Deine eigenen Kontaktdaten gibst du unter <a href="/konto/kontakt">Kontaktdaten</a> frei.</WhoSees>
         </>
       )}
     </Shell>

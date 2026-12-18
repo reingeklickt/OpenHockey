@@ -57,7 +57,7 @@ test.describe("M10: Kader und Profile", () => {
 
   test("Elternteil gibt sein Telefon frei und erscheint in der Kontaktliste des Trainers", async ({ page }) => {
     await login(page, users.parent1);
-    await page.goto("/konto");
+    await page.goto("/konto/kontakt");
     const form = page.getByRole("form", { name: "Kontaktdaten" });
     await form.getByLabel("Telefon (optional)").fill("0170 0000000");
     await form.getByLabel("Telefon in der Kontaktliste zeigen").check();
