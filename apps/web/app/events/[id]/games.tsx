@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Pencil, Plus, Trash2, Users, Wand2 } from "lucide-react";
+import { FileText, Pencil, Plus, Radio, Trash2, Users, Wand2 } from "lucide-react";
 import {
   COMPETITION_KIND_DE, COMPETITION_KINDS, DEFENSE_SLOTS, FORWARD_SLOTS, GAME_STATUS_DE, GAME_STATUSES, LINEUP_LINES, LINEUP_SLOT_DE,
   lineupProblem, localToUtc, utcToLocal, type CompetitionKind, type GameStatus, type LineupEntry, type LineupSlot,
@@ -16,7 +16,7 @@ interface Game {
   periods: number; periodMinutes: number; overtimeMinutes: number | null; status: GameStatus;
   score: { goalsFor: number; goalsAgainst: number; overtime: "ot" | "so" | null; source: string } | null;
 }
-interface GamesData { canManage: boolean; canAdd: boolean; games: Game[] }
+interface GamesData { canManage: boolean; canRecord: boolean; canAdd: boolean; games: Game[] }
 
 const PLACE_DE = (home: boolean | null) => (home === null ? "Neutral" : home ? "Heimspiel" : "Auswärtsspiel");
 const OT_DE = { ot: "n. V.", so: "n. P." } as const;
@@ -78,6 +78,12 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
                   <StatusPill tone={STATUS_TONE[game.status]}>{GAME_STATUS_DE[game.status]}</StatusPill>
                 </div>
               </div>
+              {game.status !== "cancelled" && !cancelled && (
+                <div className={g.links}>
+                  {data.canRecord && game.status !== "final" && <a className={g.link} href={`/spiele/${game.id}/live`}><Radio size={18} aria-hidden />Live erfassen</a>}
+                  <a className={g.link} href={`/spiele/${game.id}`}><FileText size={18} aria-hidden />Spielbericht</a>
+                </div>
+              )}
               {data.canManage && !cancelled && (
                 <Actions>
                   <Button onPress={() => setEditing(game.id)}><Pencil size={18} aria-hidden />Spiel bearbeiten</Button>
@@ -105,7 +111,7 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
   );
 }
 
-/** Anlegen oder Bearbeiten. Beim Bearbeiten zusätzlich Stand und Endergebnis (von Hand, bis Teil B es aus der Live-Erfassung rechnet). */
+/** Anlegen oder Bearbeiten. Beim Bearbeiten zusätzlich Stand und Endergebnis (von Hand; sonst aus den erfassten Toren gerechnet). */
 function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], game, onDone }: {
   teamId: string; eventId: string; tournament: boolean; tz: string; window: [string, string]; game: Game | null; onDone: (msg?: string) => void;
 }) {
@@ -149,7 +155,11 @@ function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], g
       const gf = num("goalsFor"); const ga = num("goalsAgainst");
       if ((gf === null) !== (ga === null)) throw new Error("Bitte beide Tore eintragen oder beide leer lassen.");
       body.status = status;
-      body.score = gf === null || ga === null ? null : { goalsFor: gf, goalsAgainst: ga, overtime: String(f.get("overtime")) || null };
+      const score = gf === null || ga === null ? null : { goalsFor: gf, goalsAgainst: ga, overtime: (String(f.get("overtime")) || null) as "ot" | "so" | null };
+      const old = game.score;
+      const same = score === null ? old === null : !!old && old.goalsFor === score.goalsFor && old.goalsAgainst === score.goalsAgainst && old.overtime === score.overtime;
+      // Unverändert: nicht mitschicken, sonst würde ein aus den Ereignissen gerechneter Endstand zu einem „von Hand“ eingetragenen.
+      if (!same) body.score = score;
       await api(`/games/${game.id}`, { method: "PATCH", body });
       onDone("Spiel gespeichert.");
     } catch (err: any) { setError(err.message); } finally { setSaving(false); }
@@ -200,7 +210,7 @@ function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], g
                 <option value="">In der regulären Zeit</option><option value="ot">Nach Verlängerung</option><option value="so">Nach Penaltyschießen</option>
               </SelectField>
             </div>
-            <p className={g.hint}>Für „Beendet“ braucht das Spiel einen Endstand. Mit der Live-Erfassung (folgt) rechnet die App ihn selbst.</p>
+            <p className={g.hint}>Für „Beendet“ braucht das Spiel einen Endstand. Mit Live-Erfassung oder Spielbericht rechnet die App ihn aus den Toren; leer lassen setzt ihn darauf zurück.</p>
           </fieldset>
         </>
       )}

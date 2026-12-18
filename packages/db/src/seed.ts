@@ -1,6 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { createDb, type Db } from "./client";
 import * as s from "./schema";
+import { seedMetricTemplate } from "./metrics";
 
 /** Erfundene Personen. Verweigert den Start in Produktion. */
 export async function seedDummy(db: Db) {
@@ -17,6 +18,9 @@ export async function seedDummy(db: Db) {
   const [club] = await db.insert(s.clubs).values({ name: "EC Dummy Eisbären" }).returning();
   const [club2] = await db.insert(s.clubs).values({ name: "Fremdverein (nur für Trennungstests)" }).returning();
   await db.insert(s.clubSettings).values([{ clubId: club!.id }, { clubId: club2!.id }]);
+  // M15 Teil B: Wertekatalog mit der Vorlage Eishockey (wie beim Anlegen eines Vereins).
+  await seedMetricTemplate(db, club!.id);
+  await seedMetricTemplate(db, club2!.id);
   const [season] = await db.insert(s.seasons).values({ clubId: club!.id, name: "2026/27", startDate: "2026-08-01", endDate: "2027-07-31" }).returning();
   const [u11, u13] = await db.insert(s.teams).values([
     { clubId: club!.id, seasonId: season!.id, name: "U11 A", ageGroup: "U11" },

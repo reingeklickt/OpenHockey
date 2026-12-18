@@ -223,8 +223,8 @@ describe("M15 Teil A: Aufstellung", () => {
 
   it("/review: Art des Termins und „Beendet“ bleiben stimmig", async () => {
     const coach = await login("trainer@dummy.test");
-    const t = await event(ids.u11, new Date(Date.now() + 12 * DAY), "tournament");
-    const g1 = (await send(coach, "post", `/events/${t}/games`, { opponent: "Turnier A", startsAt: new Date(Date.now() + 12 * DAY).toISOString() }).expect(201)).body;
+    const t = await event(ids.u11, new Date(Date.now() - 12 * DAY), "tournament");
+    const g1 = (await send(coach, "post", `/events/${t}/games`, { opponent: "Turnier A", startsAt: new Date(Date.now() - 12 * DAY).toISOString() }).expect(201)).body;
     const g2 = (await send(coach, "post", `/events/${t}/games`, { opponent: "Turnier B" }).expect(201)).body;
     await send(coach, "patch", `/events/${t}`, { type: "game" }).expect(409);
     await send(coach, "patch", `/events/${t}`, { type: "training" }).expect(409);

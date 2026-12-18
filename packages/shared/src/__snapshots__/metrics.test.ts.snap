@@ -1,0 +1,692 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`M15 Teil B: Wertekatalog > Vorlage Eishockey ist gültig, vollständig und ohne Kreise 1`] = `
+[
+  {
+    "definition": {
+      "from": "lineup",
+      "kind": "games",
+    },
+    "key": "gp",
+    "short": "Sp",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "scorer",
+      ],
+      "shotKind": [
+        "regular",
+        "penalty_shot",
+      ],
+      "side": "for",
+      "type": "goal",
+    },
+    "key": "goals",
+    "short": "T",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "assist1",
+        "assist2",
+      ],
+      "shotKind": [
+        "regular",
+      ],
+      "side": "for",
+      "type": "goal",
+    },
+    "key": "assists",
+    "short": "V",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "goals",
+        "assists",
+      ],
+    },
+    "key": "points",
+    "short": "P",
+  },
+  {
+    "definition": {
+      "kind": "plus_minus",
+    },
+    "key": "plus_minus",
+    "short": "+/−",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "penalized",
+      ],
+      "side": "for",
+      "sum": "penalty_minutes",
+      "type": "penalty",
+    },
+    "key": "pim",
+    "short": "SM",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "scorer",
+      ],
+      "shotKind": [
+        "regular",
+        "penalty_shot",
+      ],
+      "side": "for",
+      "strength": [
+        "pp",
+      ],
+      "type": "goal",
+    },
+    "key": "ppg",
+    "short": "ÜT",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "assist1",
+        "assist2",
+      ],
+      "shotKind": [
+        "regular",
+      ],
+      "side": "for",
+      "strength": [
+        "pp",
+      ],
+      "type": "goal",
+    },
+    "key": "ppa",
+    "short": "ÜV",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "ppg",
+        "ppa",
+      ],
+    },
+    "key": "ppp",
+    "short": "ÜP",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "scorer",
+      ],
+      "shotKind": [
+        "regular",
+        "penalty_shot",
+      ],
+      "side": "for",
+      "strength": [
+        "sh",
+      ],
+      "type": "goal",
+    },
+    "key": "shg",
+    "short": "UT",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "assist1",
+        "assist2",
+      ],
+      "shotKind": [
+        "regular",
+      ],
+      "side": "for",
+      "strength": [
+        "sh",
+      ],
+      "type": "goal",
+    },
+    "key": "sha",
+    "short": "UV",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "shg",
+        "sha",
+      ],
+    },
+    "key": "shp",
+    "short": "UP",
+  },
+  {
+    "definition": {
+      "kind": "builtin",
+      "name": "game_winning_goals",
+    },
+    "key": "gwg",
+    "short": "ST",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "shooter",
+      ],
+      "shotResult": [
+        "saved",
+      ],
+      "side": "for",
+      "type": "shot",
+    },
+    "key": "shots_saved",
+    "short": "GhS",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "shots_saved",
+        "goals",
+      ],
+    },
+    "key": "shots",
+    "short": "S",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "ratio",
+      "scale": 100,
+      "terms": [
+        "goals",
+        "shots",
+      ],
+    },
+    "key": "shot_pct",
+    "short": "S%",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "faceoff_win",
+      ],
+      "type": "faceoff",
+    },
+    "key": "fo_won",
+    "short": "BG",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "faceoff_loss",
+      ],
+      "type": "faceoff",
+    },
+    "key": "fo_lost",
+    "short": "BV",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "fo_won",
+        "fo_lost",
+      ],
+    },
+    "key": "fo_total",
+    "short": "B",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "ratio",
+      "scale": 100,
+      "terms": [
+        "fo_won",
+        "fo_total",
+      ],
+    },
+    "key": "fo_pct",
+    "short": "B%",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "blocker",
+      ],
+      "side": "for",
+      "type": "block",
+    },
+    "key": "blocks",
+    "short": "GS",
+  },
+  {
+    "definition": {
+      "agg": "sum",
+      "kind": "recorded",
+    },
+    "key": "toi",
+    "short": "EZ",
+  },
+  {
+    "definition": {
+      "from": "goalie",
+      "kind": "games",
+    },
+    "key": "g_gp",
+    "short": "Sp",
+  },
+  {
+    "definition": {
+      "from": "goalie_start",
+      "kind": "games",
+    },
+    "key": "g_gs",
+    "short": "SvB",
+  },
+  {
+    "definition": {
+      "filter": "win",
+      "from": "goalie",
+      "kind": "games",
+    },
+    "key": "g_w",
+    "short": "S",
+  },
+  {
+    "definition": {
+      "filter": "tie",
+      "from": "goalie",
+      "kind": "games",
+    },
+    "key": "g_t",
+    "short": "U",
+  },
+  {
+    "definition": {
+      "filter": "loss",
+      "from": "goalie",
+      "kind": "games",
+    },
+    "key": "g_l",
+    "short": "N",
+  },
+  {
+    "definition": {
+      "filter": "otl",
+      "from": "goalie",
+      "kind": "games",
+    },
+    "key": "g_otl",
+    "short": "NV",
+  },
+  {
+    "definition": {
+      "kind": "builtin",
+      "name": "goalie_minutes",
+    },
+    "key": "g_min",
+    "short": "Min",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "role": [
+        "goalie_on_ice",
+      ],
+      "shotResult": [
+        "saved",
+      ],
+      "side": "against",
+      "type": "shot",
+    },
+    "key": "g_saves",
+    "short": "Par",
+  },
+  {
+    "definition": {
+      "emptyNet": false,
+      "kind": "event_count",
+      "role": [
+        "goalie_on_ice",
+      ],
+      "shotKind": [
+        "regular",
+        "penalty_shot",
+      ],
+      "side": "against",
+      "type": "goal",
+    },
+    "key": "g_ga",
+    "short": "GT",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "g_saves",
+        "g_ga",
+      ],
+    },
+    "key": "g_sa",
+    "short": "SG",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "ratio",
+      "scale": 100,
+      "terms": [
+        "g_saves",
+        "g_sa",
+      ],
+    },
+    "key": "g_sv_pct",
+    "short": "Fq%",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "per60",
+      "terms": [
+        "g_ga",
+        "g_min",
+      ],
+    },
+    "key": "g_gaa",
+    "short": "GTS",
+  },
+  {
+    "definition": {
+      "filter": "shutout",
+      "from": "goalie",
+      "kind": "games",
+    },
+    "key": "g_so",
+    "short": "SoG",
+  },
+  {
+    "definition": {
+      "from": "team",
+      "kind": "games",
+    },
+    "key": "t_gp",
+    "short": "Sp",
+  },
+  {
+    "definition": {
+      "filter": "win",
+      "from": "team",
+      "kind": "games",
+    },
+    "key": "t_w",
+    "short": "S",
+  },
+  {
+    "definition": {
+      "filter": "tie",
+      "from": "team",
+      "kind": "games",
+    },
+    "key": "t_t",
+    "short": "U",
+  },
+  {
+    "definition": {
+      "filter": "loss",
+      "from": "team",
+      "kind": "games",
+    },
+    "key": "t_l",
+    "short": "N",
+  },
+  {
+    "definition": {
+      "filter": "otl",
+      "from": "team",
+      "kind": "games",
+    },
+    "key": "t_otl",
+    "short": "NV",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "shotKind": [
+        "regular",
+        "penalty_shot",
+      ],
+      "side": "for",
+      "type": "goal",
+    },
+    "key": "t_gf",
+    "short": "T",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "shotKind": [
+        "regular",
+        "penalty_shot",
+      ],
+      "side": "against",
+      "type": "goal",
+    },
+    "key": "t_ga",
+    "short": "GT",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "shotResult": [
+        "saved",
+      ],
+      "side": "for",
+      "type": "shot",
+    },
+    "key": "t_sf_saved",
+    "short": "GhS",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "shotResult": [
+        "saved",
+      ],
+      "side": "against",
+      "type": "shot",
+    },
+    "key": "t_sa_saved",
+    "short": "GhG",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "t_sf_saved",
+        "t_gf",
+      ],
+    },
+    "key": "t_sf",
+    "short": "S",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "t_sa_saved",
+        "t_ga",
+      ],
+    },
+    "key": "t_sa",
+    "short": "SG",
+  },
+  {
+    "definition": {
+      "coincidental": false,
+      "kind": "event_count",
+      "penaltyKind": [
+        "minor",
+        "double_minor",
+        "major",
+        "match",
+      ],
+      "side": "against",
+      "type": "penalty",
+    },
+    "key": "t_ppo",
+    "short": "ÜG",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "shotKind": [
+        "regular",
+        "penalty_shot",
+      ],
+      "side": "for",
+      "strength": [
+        "pp",
+      ],
+      "type": "goal",
+    },
+    "key": "t_ppg",
+    "short": "ÜT",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "ratio",
+      "scale": 100,
+      "terms": [
+        "t_ppg",
+        "t_ppo",
+      ],
+    },
+    "key": "t_pp_pct",
+    "short": "ÜZ%",
+  },
+  {
+    "definition": {
+      "coincidental": false,
+      "kind": "event_count",
+      "penaltyKind": [
+        "minor",
+        "double_minor",
+        "major",
+        "match",
+      ],
+      "side": "for",
+      "type": "penalty",
+    },
+    "key": "t_shs",
+    "short": "US",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "shotKind": [
+        "regular",
+        "penalty_shot",
+      ],
+      "side": "against",
+      "strength": [
+        "sh",
+      ],
+      "type": "goal",
+    },
+    "key": "t_ppga",
+    "short": "ÜGT",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "inv_ratio",
+      "scale": 100,
+      "terms": [
+        "t_ppga",
+        "t_shs",
+      ],
+    },
+    "key": "t_pk_pct",
+    "short": "UZ%",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "side": "for",
+      "sum": "penalty_minutes",
+      "type": "penalty",
+    },
+    "key": "t_pim",
+    "short": "SM",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "side": "for",
+      "type": "faceoff",
+    },
+    "key": "t_fo_won",
+    "short": "BG",
+  },
+  {
+    "definition": {
+      "kind": "event_count",
+      "side": "against",
+      "type": "faceoff",
+    },
+    "key": "t_fo_lost",
+    "short": "BV",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "sum",
+      "terms": [
+        "t_fo_won",
+        "t_fo_lost",
+      ],
+    },
+    "key": "t_fo_total",
+    "short": "B",
+  },
+  {
+    "definition": {
+      "kind": "combine",
+      "op": "ratio",
+      "scale": 100,
+      "terms": [
+        "t_fo_won",
+        "t_fo_total",
+      ],
+    },
+    "key": "t_fo_pct",
+    "short": "B%",
+  },
+]
+`;

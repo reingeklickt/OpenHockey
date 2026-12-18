@@ -81,9 +81,9 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Spiele eines Teams führen (Wettbewerb, Gegner, Ergebnis) und die Aufstellung mit Reihen und Torhütern festlegen.
 - **Betroffene:** Spieler des Teams, Trainerstab (als Person, die Spiele anlegt).
-- **Daten:** je Spiel Wettbewerb, Gegner (Name des gegnerischen Teams, keine Personen), Heim/Auswärts, Drittel, Endstand; je Spieler Reihe, Position, Torhüter-Reihenfolge und ob er im Spielbericht steht.
+- **Daten:** je Spiel Wettbewerb, Gegner (Name des gegnerischen Teams, keine Personen), Heim/Auswärts, Drittel, Endstand; je Spieler Reihe, Position, Torhüter-Reihenfolge und ob er im Spielbericht steht. Ab Teil B: Spielereignisse (Tor, Vorlage, Schuss, Bully, Strafe, Torhüterwechsel) mit Drittel, Zeit und beteiligten eigenen Spielern, Gegner nur als Rückennummer; Messwerte je Spieler (z. B. Eiszeit); wer ein Ereignis erfasst hat.
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Teilnahme am Spielbetrieb), für Eltern lit. f.
-- **Empfänger:** Spiel und Ergebnis sieht, wer den Termin sieht. Die Aufstellung mit allen Namen sehen Trainerstab, Kaderverantwortliche, Admins und Gruppen mit `rsvp:view_names` oder `game:manage`; Spieler und Eltern nur die eigene Zeile.
+- **Empfänger:** Spiel und Ergebnis sieht, wer den Termin sieht. Die Aufstellung mit allen Namen sehen Trainerstab, Kaderverantwortliche, Admins und Gruppen mit `rsvp:view_names` oder `game:manage`; Spieler und Eltern nur die eigene Zeile. Spielereignisse mit allen Namen sehen Erfassende (`game:record`, auch Betreuer), `game:manage` und `stats:view`; Spieler und Eltern nur die eigene Beteiligung.
 - **Frist:** solange der Spieler im Verein ist; nach Austritt Anonymisierung mit dem Archiv (Löschkonzept, Spiele und Aufstellung).
 
 ## 3. Termine, Zusagen und Ausfallmeldungen

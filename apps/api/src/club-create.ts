@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { inviteUserSchema } from "@openhockey/shared";
-import { createDb, enqueueSystemMail, schema as s, type Db } from "@openhockey/db";
+import { createDb, enqueueSystemMail, schema as s, seedMetricTemplate, type Db } from "@openhockey/db";
 import { invitePerson } from "./admin.controller";
 
 export interface CreateClubInput { name: string; adminEmail: string; adminName: string; timezone?: string; force?: boolean }
@@ -46,6 +46,8 @@ export async function createClub(db: Db, input: CreateClubInput): Promise<Create
     }
     const [club] = await tx.insert(s.clubs).values({ name, timezone }).returning({ id: s.clubs.id });
     await tx.insert(s.clubSettings).values({ clubId: club!.id });
+    // M15 Teil B: Wertekatalog mit der Vorlage Eishockey.
+    await seedMetricTemplate(tx, club!.id);
     const { userId, created } = await invitePerson(tx, club!.id, null, { email: admin.email, name: admin.name, clubRole: "admin", staff: [], parentOfPlayerIds: [] });
     await tx.insert(s.auditLog).values({ clubId: club!.id, actorId: null, action: "club:create", subject: { name, timezone, adminUserId: userId, newAccount: created } });
     return { clubId: club!.id, adminUserId: userId, newAccount: created };

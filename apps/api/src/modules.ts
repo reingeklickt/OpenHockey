@@ -2,7 +2,7 @@ import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, N
 import { ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
 import { can, dependentsOf, isModuleId, isSwitchable, MODULE_IDS, MODULES, type ActorContext, type ModuleId } from "@openhockey/shared";
-import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
+import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor } from "./http";
 import { DB } from "./tokens";
@@ -54,6 +54,8 @@ export class ModulesController {
       const now = new Date();
       await tx.insert(s.clubModules).values({ clubId: a.clubId, moduleId: id, enabled, changedAt: now, changedBy: a.userId })
         .onConflictDoUpdate({ target: [s.clubModules.clubId, s.clubModules.moduleId], set: { enabled, changedAt: now, changedBy: a.userId } });
+      // M15 Teil B: Beim Einschalten von „Spiele und Statistik“ die Vorlage Eishockey einspielen (idempotent).
+      if (id === "games" && enabled) await seedMetricTemplate(tx, a.clubId);
       return { id, enabled };
     });
   }

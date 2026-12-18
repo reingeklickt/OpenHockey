@@ -15,6 +15,7 @@ import { AuthGuard } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
 import { lineupsOfPlayer } from "./games.controller";
+import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
 import { AUTH, DB } from "./tokens";
@@ -217,6 +218,9 @@ export class PrivacyController {
         .where(eq(s.eventNominations.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
       // M15: Spiele, in deren Aufstellung der Spieler stand (ohne andere Namen).
       const lineups = (await lineupsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
+      // M15 Teil B: Spielereignisse mit Beteiligung des Spielers (Rolle, ohne andere Namen) und Messwerte.
+      const gameEvents = (await gameEventsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
+      const measurements = (await measurementsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -227,7 +231,7 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups,
+        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

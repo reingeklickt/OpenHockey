@@ -44,6 +44,8 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "attendance:record": "Anwesenheit bestätigen",
   "attendance:view": "Anwesenheit und Trainingsberichte sehen",
   "game:manage": "Spiele, Wettbewerbe und Aufstellung pflegen",
+  "game:record": "Spielereignisse erfassen und im Spielbericht korrigieren",
+  "stats:view": "Statistik und Spielbericht mit allen Namen sehen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

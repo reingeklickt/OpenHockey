@@ -36,3 +36,8 @@
 .pickName { min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere; }
 .pickSub { display: block; font-size: 13px; color: var(--c-muted); }
 .pickSelect { flex: 1 1 220px; min-width: 0; max-width: 320px; min-height: 44px; }
+
+/* M15 Teil B: Wege zur Live-Erfassung und zum Spielbericht */
+.links { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin-top: var(--space-sm); }
+.link { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--c-link); text-decoration: none; font-weight: 600; }
+.link:hover { text-decoration: underline; }
