@@ -19,6 +19,11 @@ interface Ev { id: string; teamId: string; teamName: string; type: string; start
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
+const ORDER_TALLY = ["yes", "maybe", "no", "open"] as const;
+const ORDER_GROUPS = ["open", "yes", "maybe", "no"] as const;
+const TALLY_DE = { yes: "Ja", maybe: "Vielleicht", no: "Nein", open: "Offen" } as const;
+const GROUP_DE = { open: "ohne Antwort", yes: "zugesagt", maybe: "vielleicht", no: "abgesagt" } as const;
+
 const SAVED: Record<RsvpStatus, string> = { yes: "Zusage gespeichert", maybe: "„Vielleicht“ gespeichert", no: "Absage gespeichert" };
 
 export default function EventPage() {
@@ -174,43 +179,54 @@ export default function EventPage() {
       )}
 
       <Section title="Zusagen">
-        <p className={s.counts}>Ja {rs.counts.yes} · Vielleicht {rs.counts.maybe} · Nein {rs.counts.no} · Offen {rs.counts.open}</p>
+        {/* Designkonzept 18.12.: vier Zahlen in der Nummernstufe, darunter (nur Trainerstab) die Namen nach Antwort gruppiert, „Offen“ zuerst. */}
+        <dl className={s.tally} aria-label="Zusagen in Zahlen">
+          {ORDER_TALLY.map((k) => (
+            <div key={k} data-status={k}><dt>{TALLY_DE[k]}</dt><dd>{rs.counts[k] ?? 0}</dd></div>
+          ))}
+        </dl>
         {named && (
           <div className={s.bar} aria-hidden>
             {(["yes", "maybe", "no"] as const).map((k) => <span key={k} className={s[`bar-${k}`]} style={{ width: `${((rs.counts[k] ?? 0) / total) * 100}%` }} />)}
           </div>
         )}
         {/* Eltern sehen nur ihr eigenes Kind, und das steht schon unter „Deine Antwort“: hier nur die Zahlen. */}
-        {named && rs.players.length > 0 && (
-          <ul className={s.players}>
-            {rs.players.map((p) => {
-              const editable = named && ev.canEdit && !cancelled;
-              const expanded = open === p.playerId;
-              return (
-                <li key={p.playerId} className={s.player}>
-                  <div className={s.playerMain}>
-                    <span className={s.playerName}>{p.firstName}{named ? ` ${p.lastName}` : ""}</span><SrOnly>: </SrOnly>
-                    <StatusPill tone={toneOf(p.status)}>{STATUS_DE[p.status]}</StatusPill>
-                    {editable && (
-                      <button type="button" className={s.edit} aria-expanded={expanded} aria-label={`Antwort für ${p.firstName} bearbeiten`}
-                        onClick={() => setOpen(expanded ? null : p.playerId)}><SquarePen size={20} aria-hidden /></button>
-                    )}
-                  </div>
-                  {(!editable || expanded || p.unavailableUntil) && (
-                    <div className={s.playerMore}>
-                      <AvailabilityControl playerId={p.playerId} name={p.firstName} until={p.unavailableUntil ?? null} onChange={load} compact={editable && !expanded} />
-                    </div>
-                  )}
-                  {editable && expanded && (
-                    <div className={s.playerMore}>
-                      <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(p, st)} />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        {named && ORDER_GROUPS.map((k) => {
+          const group = rs.players.filter((p) => p.status === k);
+          if (group.length === 0) return null;
+          return (
+            <div key={k} className={s.statusGroup}>
+              <h3 className={s.groupTitle}><span className={s.groupCount}>{group.length}</span> {GROUP_DE[k]}</h3>
+              <ul className={s.players}>
+                {group.map((p) => {
+                  const editable = ev.canEdit && !cancelled;
+                  const expanded = open === p.playerId;
+                  return (
+                    <li key={p.playerId} className={s.player}>
+                      <div className={s.playerMain}>
+                        <span className={s.playerName}>{p.firstName} {p.lastName}<SrOnly>: {STATUS_DE[p.status]}</SrOnly></span>
+                        {editable && (
+                          <button type="button" className={s.edit} aria-expanded={expanded} aria-label={`Antwort für ${p.firstName} bearbeiten`}
+                            onClick={() => setOpen(expanded ? null : p.playerId)}><SquarePen size={20} aria-hidden /></button>
+                        )}
+                      </div>
+                      {(!editable || expanded || p.unavailableUntil) && (
+                        <div className={s.playerMore}>
+                          <AvailabilityControl playerId={p.playerId} name={p.firstName} until={p.unavailableUntil ?? null} onChange={load} compact={editable && !expanded} />
+                        </div>
+                      )}
+                      {editable && expanded && (
+                        <div className={s.playerMore}>
+                          <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(p, st)} />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
         <WhoSees>{named ? "Die Liste mit Namen sehen nur Trainer und Verantwortliche des Teams. Eltern sehen nur ihr eigenes Kind." : "Namen anderer Kinder sehen nur Trainer und Verantwortliche."}</WhoSees>
       </Section>
 

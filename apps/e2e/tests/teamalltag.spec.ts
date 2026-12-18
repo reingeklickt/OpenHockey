@@ -19,14 +19,14 @@ test.describe.serial("Teamalltag (M2)", () => {
     await page.getByLabel("Art", { exact: true }).fill("Zeitnahme");
     await page.getByLabel("Plätze", { exact: true }).fill("1");
     await page.getByRole("button", { name: "Anlegen", exact: true }).click();
-    await expect(page.getByText("Zeitnahme · 0 von 1 Plätzen belegt")).toBeVisible();
+    await expect(page.getByText("Zeitnahme: 0 von 1 Plätzen belegt")).toBeVisible();
   });
 
   test("Elternteil trägt sich ein, das Elternteil eines anderen Kindes sieht den vollen Dienst", async ({ page }) => {
     await login(page, users.parent);
     await openEvent(page);
     await page.getByRole("button", { name: "Eintragen" }).click();
-    await expect(page.getByText("Zeitnahme · 1 von 1 Plätzen belegt")).toBeVisible();
+    await expect(page.getByText("Zeitnahme: 1 von 1 Plätzen belegt")).toBeVisible();
     await expect(page.getByRole("button", { name: "Austragen" })).toBeVisible();
     await login(page, users.parent1);
     await openEvent(page);

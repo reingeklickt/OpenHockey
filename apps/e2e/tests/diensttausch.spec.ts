@@ -17,7 +17,7 @@ test.describe.serial("Diensttausch und Erinnerungen (M5)", () => {
     await page.getByLabel("Art", { exact: true }).fill("Kasse");
     await page.getByLabel("Plätze", { exact: true }).fill("1");
     await page.getByRole("button", { name: "Anlegen", exact: true }).click();
-    await expect(page.getByText("Kasse · 0 von 1 Plätzen belegt")).toBeVisible();
+    await expect(page.getByText("Kasse: 0 von 1 Plätzen belegt")).toBeVisible();
 
     await login(page, users.parent);
     await openEvent(page);
@@ -32,7 +32,7 @@ test.describe.serial("Diensttausch und Erinnerungen (M5)", () => {
     await openEvent(page);
     await expect(page.getByRole("button", { name: "Voll" })).toBeDisabled();
     await page.getByRole("button", { name: "Übernehmen von Petra Elternteil" }).click();
-    await expect(page.getByText("Kasse · 1 von 1 Plätzen belegt")).toBeVisible();
+    await expect(page.getByText("Kasse: 1 von 1 Plätzen belegt")).toBeVisible();
     await expect(page.getByText("Elternteil 1", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Austragen" })).toBeVisible();
     await waitForMail(users.parent, "Dienst übernommen", 40_000, "Elternteil 1");

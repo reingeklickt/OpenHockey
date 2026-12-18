@@ -45,3 +45,4 @@
 .account b { font-weight: 600; }
 .accountSub { font-size: 14px; color: var(--c-muted); }
 .account svg { color: var(--c-muted); flex: none; }
+.time { font-variant-numeric: tabular-nums; }

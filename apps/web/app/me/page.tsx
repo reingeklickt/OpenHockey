@@ -81,7 +81,7 @@ export default function Home() {
                   <DateBlock iso={ev.startsAt} tz={tz} />
                   <div className={s.headText}>
                     <h3 className={s.title}>{TYPE_DE[ev.type]} {ev.teamName}</h3>
-                    <p className={s.meta}>{dateLabel(ev.startsAt, tz)} · {timeRange(ev.startsAt, ev.endsAt, tz)} · {ev.location}</p>
+                    <p className={s.meta}><SrOnly>{dateLabel(ev.startsAt, tz)}, </SrOnly><span className={s.time}>{timeRange(ev.startsAt, ev.endsAt, tz)}</span>, {ev.location}</p>
                     {ev.note && <p className={s.note}>{ev.note}</p>}
                   </div>
                   {cancelled && <StatusPill tone="error">Fällt aus</StatusPill>}

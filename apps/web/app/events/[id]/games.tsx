@@ -70,7 +70,7 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
                   <h3 className={g.opponent}>{game.home === false ? `Auswärts bei ${game.opponent}` : `Gegen ${game.opponent}`}</h3>
                   <p className={g.meta}>
                     {[PLACE_DE(game.home), game.competition?.name, game.startsAt ? `Anwurf ${utcToLocal(new Date(game.startsAt), tz).slice(11)} Uhr` : null,
-                      `${game.periods} × ${game.periodMinutes} Min.`].filter(Boolean).join(" · ")}
+                      `${game.periods} × ${game.periodMinutes} Min.`].filter(Boolean).join(", ")}
                   </p>
                 </div>
                 <div className={g.result}>
@@ -297,8 +297,8 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
           {data.candidates.map((c) => (
             <li key={c.playerId} className={g.pickRow}>
               <span className={g.pickName}>
-                {c.number !== null ? `${c.number} · ` : ""}{c.name}
-                <span className={g.pickSub}>{[c.position ? POSITION_DE[c.position] : null, c.rsvp ? RSVP_DE[c.rsvp] : "keine Antwort"].filter(Boolean).join(" · ")}</span>
+                {c.number !== null && <span className={g.pickNumber}>{c.number}</span>}{c.name}
+                <span className={g.pickSub}>{[c.position ? POSITION_DE[c.position] : null, c.rsvp ? RSVP_DE[c.rsvp] : "keine Antwort"].filter(Boolean).join(", ")}</span>
               </span>
               <select aria-label={`Platz für ${c.name}`} className={g.pickSelect} value={spots[c.playerId] ?? ""}
                 onChange={(e) => setSpots((cur) => ({ ...cur, [c.playerId]: e.target.value }))}>
