@@ -174,8 +174,10 @@ export class GameEventsController {
   private assertOwnRow(a: ActorContext, existing: Row, gameId: string, revision: number | undefined) {
     if (existing.clubId !== a.clubId || existing.gameId !== gameId) throw new ConflictException("Diese Kennung ist schon vergeben.");
     if (existing.deletedAt) throw new ConflictException({ message: "Dieses Ereignis wurde im Spielbericht gelöscht.", code: "deleted" });
-    // Mit Stand: nur wenn niemand dazwischen geändert hat. Ohne Stand (Nachsenden vom Gerät): nur das erfassende Konto.
-    if (revision !== undefined ? revision !== existing.revision : existing.recordedBy !== a.userId) {
+    // Mit Stand: nur wenn niemand dazwischen geändert hat. Ohne Stand (Nachsenden vom Gerät, das die Antwort nie bekam): nur das
+    // erfassende Konto und nur die erste Fassung. Ist die Zeile schon korrigiert (auch vom selben Konto, z. B. im Spielbericht am
+    // Rechner), darf ein altes Handy sie nicht mit seinem Stand überschreiben oder löschen.
+    if (revision !== undefined ? revision !== existing.revision : existing.recordedBy !== a.userId || existing.revision !== 1) {
       throw new ConflictException({ message: "Inzwischen hat jemand dieses Ereignis geändert. Bitte neu laden.", code: "changed", revision: existing.revision });
     }
   }
@@ -223,8 +225,9 @@ export class GameEventsController {
       };
       let revision = 1;
       if (existing) {
-        // Dieselbe Korrektur noch einmal (Antwort unterwegs verloren, Warteschlange sendet nach): nichts tun, kein Konflikt.
-        if (input.revision !== undefined && input.revision + 1 === existing.revision && await this.isRepeat(tx, a, existing, gid, values, input)) {
+        // Dasselbe noch einmal (Antwort unterwegs verloren, Warteschlange sendet nach): nichts tun, kein Konflikt.
+        // Mit Stand: die Korrektur auf genau diesen Stand. Ohne Stand: der gleiche Inhalt, den die Zeile schon hat.
+        if ((input.revision === undefined || input.revision + 1 === existing.revision) && await this.isRepeat(tx, a, existing, gid, values, input)) {
           return { id, revision: existing.revision, created: false };
         }
         this.assertOwnRow(a, existing, gid, input.revision);

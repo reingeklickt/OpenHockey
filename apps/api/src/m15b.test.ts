@@ -120,6 +120,22 @@ describe("M15 Teil B: Live-Erfassung", () => {
     await db.delete(s.clubModules).where(and(eq(s.clubModules.clubId, ids.clubId), eq(s.clubModules.moduleId, "games")));
   });
 
+  it("/review: dasselbe Konto korrigiert im Bericht, altes Handy sendet ohne Stand nach: abgelehnt, Korrektur bleibt", async () => {
+    const { coach, g } = await setup();
+    const ben = await playerId("Ben");
+    const id = randomUUID();
+    const goal = { type: "goal", side: "for", period: 1, seq: 1, players: [{ playerId: ben, role: "scorer" }] };
+    await send(coach, "put", `/games/${g.id}/events/${id}`, goal).expect(200);
+    // Gleicher Inhalt ohne Stand noch einmal: nichts tun, Stand bleibt 1.
+    expect((await send(coach, "put", `/games/${g.id}/events/${id}`, goal).expect(200)).body).toMatchObject({ revision: 1, created: false });
+    await send(coach, "put", `/games/${g.id}/events/${id}`, { ...goal, source: "report", period: 2, revision: 1 }).expect(200);
+    // Das alte Handy (Antwort nie bekommen) sendet seine erste Fassung ohne Stand: 409, auch beim Löschen.
+    expect((await send(coach, "put", `/games/${g.id}/events/${id}`, goal).expect(409)).body.code).toBe("changed");
+    await send(coach, "delete", `/games/${g.id}/events/${id}`).expect(409);
+    const after = (await coach.get(`/games/${g.id}/events`).expect(200)).body;
+    expect(after.events[0]).toMatchObject({ period: 2, source: "report", revision: 2 });
+  });
+
   it("Korrektur im Spielbericht gegen altes Handy: Stand, Löschen markiert, Nachsenden nach Löschen 409", async () => {
     const { coach, g } = await setup();
     const ben = await playerId("Ben");
