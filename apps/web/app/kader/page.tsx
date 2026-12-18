@@ -7,6 +7,8 @@ import { slotLabel } from "../../lib/Venue";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
 import { deDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import s from "../ansichten.module.css";
+import k from "./kader.module.css";
+import { ChevronRight } from "lucide-react";
 import { TeamOptions } from "../../lib/TeamOptions";
 import { Teilgruppen } from "./Teilgruppen";
 
@@ -54,30 +56,16 @@ export default function Kader() {
             </div>
           )}
           {error && <Notice tone="error">{error}</Notice>}
-          {!ov ? (!error && <Loading lines={5} />) : (
+          {!ov ? (!error && <Loading lines={5} />) : (<>
+            <Spielerbogen players={ov.players} today={today} out={out} />
             <div className={s.columns}>
-              <GroupedList title={`Spieler (${ov.players.length}${out ? `, ${out} nicht verfügbar` : ""})`}
-                footer={<WhoSees>Beteiligung = Zusagen bei vergangenen Terminen des Teams, zu denen der Spieler eingeladen war{ov.players.some((p) => p.participation.total) ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>}>
-                {ov.players.length === 0 ? <Row>Noch keine Spieler im Team.</Row> : ov.players.map((p) => (
-                  <Row key={p.id} href={`/spieler/${p.id}`}
-                    leading={<span className={s.number} aria-hidden>{p.number ?? ""}</span>}
-                    sub={[p.position ? POSITION_DE[p.position] : null,
-                      // M14: Zweitteam und Gast kennzeichnen, „nur nominierte“ dazu.
-                      p.kind && p.kind !== "primary" ? `${MEMBERSHIP_KIND_DE[p.kind]}${p.eventsScope === "nominated" ? `, ${EVENTS_SCOPE_DE.nominated}` : ""}` : null,
-                      p.participation.total ? `Beteiligung ${participationText(p.participation)}` : null].filter(Boolean).join(" · ") || undefined}
-                    value={stillUnavailable(p.unavailableUntil, today) ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill>
-                      : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? "Leihe" : "verliehen"} bis {shortDay(p.loan.endsOn, today)}</StatusPill> : undefined}>
-                    {p.number !== null && <SrOnly>Nummer {p.number}, </SrOnly>}{p.firstName} {p.lastName}
-                  </Row>
-                ))}
-              </GroupedList>
               <GroupedList title="Nächste 14 Tage">
                 {ov.upcoming.length === 0 ? <Row>Keine Termine in den nächsten 14 Tagen.</Row> : ov.upcoming.map((e) => {
                   const cancelled = e.status === "cancelled";
                   return (
                     <Row key={e.id} href={`/events/${e.id}`} leading={<DateBlock iso={e.startsAt} tz={tz} />}
                       sub={cancelled ? <span className={s.cancelled}>{timeRange(e.startsAt, e.endsAt, tz)}</span> : (
-                        <><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span> · {e.counts.yes} zugesagt{e.counts.no ? ` · ${e.counts.no} abgesagt` : ""}{e.freeHelperSlots ? ` · ${e.freeHelperSlots === 1 ? "1 Dienst" : `${e.freeHelperSlots} Dienste`} frei` : ""}</>
+                        <><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>, {e.counts.yes} zugesagt{e.counts.no ? `, ${e.counts.no} abgesagt` : ""}{e.freeHelperSlots ? `, ${e.freeHelperSlots === 1 ? "1 Dienst" : `${e.freeHelperSlots} Dienste`} frei` : ""}</>
                       )}
                       value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : e.counts.open > 0 ? <StatusPill tone="warning">{e.counts.open} offen</StatusPill> : <StatusPill tone="success">alle geantwortet</StatusPill>}>
                       <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_DE[e.type]}</span>
@@ -89,14 +77,70 @@ export default function Kader() {
               {ov.iceSlots.length > 0 && (
                 <GroupedList title="Eiszeiten" footer={<WhoSees>Feste Blöcke, die der Verein eurem Team zuteilt. Termine außerhalb davon bekommen beim Anlegen eine Warnung.</WhoSees>}>
                   {ov.iceSlots.map((x) => (
-                    <Row key={x.id} sub={`${x.venueName}${x.validFrom > today ? `, ab ${deDay(x.validFrom)}` : ""}${x.validTo ? `, bis ${deDay(x.validTo)}` : ""}${x.note ? ` · ${x.note}` : ""}`}>{slotLabel(x)}</Row>
+                    <Row key={x.id} sub={`${x.venueName}${x.validFrom > today ? `, ab ${deDay(x.validFrom)}` : ""}${x.validTo ? `, bis ${deDay(x.validTo)}` : ""}${x.note ? `. ${x.note}` : ""}`}>{slotLabel(x)}</Row>
                   ))}
                 </GroupedList>
               )}
             </div>
-          )}
+          </>)}
         </>
       )}
     </Shell>
+  );
+}
+
+type P = Overview["players"][number];
+
+/**
+ * Spielerbogen (Designkonzept 18.12.): eine Zeile je Spieler mit Rückennummer in der Nummernstufe, Name, Position,
+ * Beteiligung als Balken mit Zahl und Ausfall. Am Rechner als Tabelle in einer Zeile, am Handy untereinander.
+ * Die ganze Zeile führt zum Profil; die Spaltenköpfe sind nur zum Sehen, der Link liest sich als ganzer Satz.
+ */
+function Spielerbogen({ players, today, out }: { players: P[]; today: string; out: number }) {
+  const anyPart = players.some((p) => p.participation.total);
+  return (
+    <section className={k.sheet} aria-labelledby="spielerbogen">
+      <h2 id="spielerbogen" className={k.title}>Spieler ({players.length}{out ? `, ${out} nicht verfügbar` : ""})</h2>
+      {players.length === 0 ? <p className={k.empty}>Noch keine Spieler im Team.</p> : (
+        <>
+          <div className={k.head} aria-hidden>
+            <span>Nr</span><span>Name</span><span>Position</span><span>Beteiligung</span><span />
+          </div>
+          <ul className={k.rows}>
+            {players.map((p) => {
+              const unavailable = stillUnavailable(p.unavailableUntil, today);
+              const kind = p.kind && p.kind !== "primary" ? `${MEMBERSHIP_KIND_DE[p.kind]}${p.eventsScope === "nominated" ? `, ${EVENTS_SCOPE_DE.nominated}` : ""}` : null;
+              const pct = p.participation.total ? Math.round((p.participation.yes / p.participation.total) * 100) : null;
+              return (
+                <li key={p.id}>
+                  <a href={`/spieler/${p.id}`} className={k.row} data-out={unavailable || undefined}>
+                    <span className={k.num} aria-hidden>{p.number ?? ""}</span>
+                    <span className={k.name}>{p.number !== null && <SrOnly>Nummer {p.number}, </SrOnly>}{p.firstName} {p.lastName}</span>
+                    <span className={k.pos}>
+                      {p.position ? <><SrOnly>, </SrOnly>{POSITION_DE[p.position]}</> : <span className={k.none} aria-hidden>–</span>}
+                      {kind && <span className={k.kind}><SrOnly>, </SrOnly>{kind}</span>}
+                    </span>
+                    <span className={k.part}>
+                      {pct !== null ? (
+                        <>
+                          <span className={k.bar} aria-hidden><span style={{ width: `${pct}%` }} /></span>
+                          <span className={k.partText}><SrOnly>, Beteiligung </SrOnly>{participationText(p.participation)}</span>
+                        </>
+                      ) : <span className={k.none} aria-hidden>–</span>}
+                    </span>
+                    <span className={k.status}>
+                      {unavailable ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill>
+                        : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? "Leihe" : "verliehen"} bis {shortDay(p.loan.endsOn, today)}</StatusPill> : null}
+                    </span>
+                    <ChevronRight className={k.chev} size={18} aria-hidden />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      <WhoSees>Beteiligung = Zusagen bei vergangenen Terminen des Teams, zu denen der Spieler eingeladen war{anyPart ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>
+    </section>
   );
 }
