@@ -63,6 +63,7 @@ interface Reminders { rsvpHours: number; helperHours: number; openHours: number;
 function ReminderSettings() {
   const [cur, setCur] = useState<Reminders | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  const [changed, setChanged] = useState(false);
   useEffect(() => { api<Reminders>("/club/reminders").then(setCur).catch(() => {}); }, []);
   if (!cur || !cur.canEdit) return null;
   const num = (name: keyof Omit<Reminders, "canEdit">, label: string, who: string) => (
@@ -70,19 +71,19 @@ function ReminderSettings() {
   );
   return (
     <Section title="Erinnerungen">
-      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+      <Surface as="form" className={s.form} onInput={() => setChanged(true)} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         const body = { rsvpHours: Number(f.get("rsvpHours")), helperHours: Number(f.get("helperHours")), openHours: Number(f.get("openHours")) };
         setMsg(null);
-        try { setCur(await api("/club/reminders", { method: "PUT", body })); setMsg({ ok: true, text: "Gespeichert." }); } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+        try { setCur(await api("/club/reminders", { method: "PUT", body })); setChanged(false); setMsg({ ok: true, text: "Gespeichert." }); } catch (err: any) { setMsg({ ok: false, text: err.message }); }
       }}>
         <div className={s.three}>
           {num("rsvpHours", "Zusage fehlt", "Eltern/Spieler")}
           {num("helperHours", "Dein Dienst", "Eingetragene")}
           {num("openHours", "Offene Dienste", "den Trainerstab")}
         </div>
-        <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={!changed}>Speichern</Button></Actions>
         <p className={s.hint}>Erinnerungen gehen nur zwischen 8 und 21 Uhr raus und nie später als 2 Stunden vor Beginn. Jede Person kann sie in den eigenen Benachrichtigungs-Einstellungen abbestellen.</p>
       </Surface>
       <Result msg={msg} />
@@ -175,22 +176,23 @@ function ProfileSettings() {
 function FormerReview() {
   const [cur, setCur] = useState<{ months: number | null; canEdit: boolean } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  const [changed, setChanged] = useState(false);
   useEffect(() => { api<{ months: number | null; canEdit: boolean }>("/club/former-review").then(setCur).catch(() => {}); }, []);
   if (!cur || !cur.canEdit) return null;
   return (
     <Section title="Ehemalige">
-      <Surface as="form" className={s.form} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+      <Surface as="form" className={s.form} onInput={() => setChanged(true)} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const v = String(new FormData(e.currentTarget).get("months"));
         setMsg(null);
-        try { setCur(await api("/club/former-review", { method: "PUT", body: { months: v === "" ? null : Number(v) } })); setMsg({ ok: true, text: "Gespeichert." }); }
+        try { setCur(await api("/club/former-review", { method: "PUT", body: { months: v === "" ? null : Number(v) } })); setChanged(false); setMsg({ ok: true, text: "Gespeichert." }); }
         catch (err: any) { setMsg({ ok: false, text: err.message }); }
       }}>
         <SelectField label="Zur Löschung vormerken nach" name="months" defaultValue={cur.months ?? ""}>
           <option value="">nie (aus)</option>
           {[12, 24, 36, 60, 120].map((m) => <option key={m} value={m}>{m} Monaten ohne Team</option>)}
         </SelectField>
-        <Actions><Button variant="primary" type="submit">Speichern</Button></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={!changed}>Speichern</Button></Actions>
         <p className={s.hint}>Ehemalige bleiben mit ihrer Historie sichtbar. Nach dieser Frist erscheinen sie unter Stammdaten als „Löschung fällig“; Admins prüfen und anonymisieren gesammelt. Die passende Frist legt der Verein mit seiner Datenschutzprüfung fest.</p>
       </Surface>
       <Result msg={msg} />
