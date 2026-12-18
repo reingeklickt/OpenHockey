@@ -591,7 +591,10 @@ export const auditLog = pgTable("audit_log", {
   action: text("action").notNull(),
   subject: jsonb("subject").notNull(),
   at: ts("at").notNull().defaultNow(),
-});
+}, (t) => [
+  // Abfragen „letzte Aktion X im Verein“ (Familien erinnern bei jedem Aufruf der Terminseite, Löschanträge, Ablehnungen).
+  index("audit_log_club_action_at_idx").on(t.clubId, t.action, t.at),
+]);
 
 /** Ausfallmeldung: nur "nicht verfügbar bis ca. Datum", bewusst kein Freitext und keine Art (DSGVO Art. 9). */
 export const availabilityNotices = pgTable(
