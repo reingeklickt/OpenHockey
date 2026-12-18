@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Pencil, Plus, Radio, Trash2 } from "lucide-react";
 import { scoreFromEvents } from "@openhockey/shared";
 import { api, fmt, useMe } from "../../../lib/api";
-import { Actions, Button, Loading, Notice, Section, Shell, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
+import { Actions, Button, Loading, Notice, Section, Shell, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import {
-  clockLabel, EventForm, eventText, periodLabel, scoreText,
+  clockLabel, EventForm, eventText, GameBoard, periodLabel, runningScore, scoreText, shotCounts,
   type EventDraft, type EventsResponse, type GameEventView, type RosterPlayer,
 } from "../events";
 import sp from "../spiele.module.css";
@@ -48,6 +48,7 @@ export default function ReportPage() {
     }
     return [...m.entries()];
   }, [data]);
+  const scores = useMemo(() => runningScore(byPeriod.flatMap(([, evs]) => evs)), [byPeriod]);
 
   if (me && !me.modules.includes("games")) return <Shell title="Spielbericht"><Notice tone="info">Das Modul Spiele ist im Verein ausgeschaltet.</Notice></Shell>;
   if (loadError) return <Shell title="Spielbericht"><Notice tone="error">{loadError}</Notice></Shell>;
@@ -87,19 +88,10 @@ export default function ReportPage() {
   return (
     <Shell title="Spielbericht">
       <a className={sp.back} href={`/events/${game.eventId}`}><ArrowLeft size={18} aria-hidden />Zum Termin</a>
-      <Surface aria-label="Spielstand">
-        <div className={sp.board}>
-          <p className={sp.team}>Wir</p>
-          <p className={sp.bigScore} aria-label={`Spielstand ${scoreText(game.score)}`}>{scoreText(game.score)}</p>
-          <p className={sp.team}>{game.opponent}</p>
-        </div>
-        <div className={sp.boardMeta}>
-          <StatusPill tone={game.status === "live" ? "warning" : game.status === "final" ? "success" : game.status === "cancelled" ? "error" : "neutral"}>
-            {game.status === "live" ? "Läuft" : game.status === "final" ? "Beendet" : game.status === "cancelled" ? "Ausgefallen" : "Geplant"}
-          </StatusPill>
-          <span>{fmt(game.startsAt, tz)}</span>
-        </div>
-      </Surface>
+      <div className={sp.console}>
+      <GameBoard game={game} score={game.score} shots={shotCounts(data.events)}>
+        <span>{fmt(game.startsAt, tz)}</span>
+      </GameBoard>
       {differs && (
         <Notice tone="warning">
           Der Endstand ist von Hand eingetragen ({scoreText(game.score)}), die erfassten Tore ergeben {scoreText(fromEvents)}. Die Statistik zählt die erfassten Tore.
@@ -119,12 +111,17 @@ export default function ReportPage() {
       <Section title="Ablauf">
         {byPeriod.length === 0 ? <p className={sp.empty}>Noch keine Ereignisse erfasst.</p> : byPeriod.map(([period, evs]) => (
           <div key={period}>
-            <h3 className={sp.periodTitle}>{period === SHOOTOUT ? "Penaltyschießen" : periodLabel(period, game.periods)}</h3>
+            <h3 className={sp.periodTitle}>
+              {period === SHOOTOUT ? "Penaltyschießen" : periodLabel(period, game.periods)}
+              {period !== SHOOTOUT && (() => { const n = shotCounts(evs); return <span className={sp.periodShots}>Schüsse {n.for}:{n.against}</span>; })()}
+            </h3>
             <ul className={sp.events}>
               {evs.map((e) => {
                 const t = eventText(e, game.opponent);
+                const goal = scores.get(e.id);
                 return (
-                  <li key={e.id} className={sp.event}>
+                  <li key={e.id} className={`${sp.event} ${e.type === "shot" ? sp.eventMinor : ""} ${goal ? sp.eventGoal : ""}`}>
+                    <span className={`${sp.mark} ${goal ? sp.markScore : ""}`}>{goal}</span>
                     <span className={sp.eventMain}>
                       <span className={sp.eventTitle}>{e.clockSec !== null && <span className={sp.clock}>{clockLabel(e.clockSec)}</span>}{t.title}</span>
                       {t.detail && <span className={sp.eventDetail}>{t.detail}</span>}
@@ -146,6 +143,7 @@ export default function ReportPage() {
             : "Namen siehst du nur bei deiner eigenen Beteiligung."}
         </WhoSees>
       </Section>
+      </div>
     </Shell>
   );
 }

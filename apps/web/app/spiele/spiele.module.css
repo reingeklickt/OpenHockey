@@ -3,38 +3,55 @@
 .back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--c-link); text-decoration: none; font-size: 15px; }
 .back:hover { text-decoration: underline; }
 
-/* Anzeigetafel */
+/* Bandenkonsole: Anzeigetafel und Knöpfe bilden eine Einheit. Links steht immer „wir“, rechts der Gegner,
+   von der Tafel bis zu den Knöpfen, damit an der Bande der Platz sagt, für wen erfasst wird. */
+.console { max-width: 760px; }
+
+.boardSurface { padding: var(--space-lg) var(--space-lg) var(--space-md); margin-bottom: var(--space-lg); }
 .board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-md); }
-.team { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: break-word; hyphens: auto; min-width: 0; }
-.team:last-child { text-align: right; }
-.bigScore { margin: 0; font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.team { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: break-word; hyphens: auto; min-width: 0; }
+.teamThem { text-align: right; }
+.bigScore { margin: 0; font-size: 56px; font-weight: 750; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 /* Schmale Handys: Stand oben über die ganze Breite, die Teams darunter (sonst bricht der Gegnername Buchstabe für Buchstabe). */
 @media (max-width: 479px) {
   .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: var(--space-xs); }
   .bigScore { grid-column: 1 / -1; grid-row: 1; }
 }
-.boardMeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-sm); margin-top: var(--space-sm); font-size: 14px; color: var(--c-muted); }
+/* Schüsse: gleiche drei Spalten wie die Tafel, Zahl unter dem jeweiligen Team. */
+.shots { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: var(--space-md); margin: var(--space-sm) 0 0; padding-top: var(--space-sm); border-top: 1px solid var(--c-separator); }
+.shots dt { font-size: 13px; font-weight: 700; color: var(--c-muted); text-align: center; }
+.shots dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.shots dd:last-child { text-align: right; }
+.boardMeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); font-size: 14px; color: var(--c-muted); }
+.offline { display: inline-flex; align-items: center; gap: var(--space-xs); font-weight: 700; color: var(--c-warning); }
 
-/* Knöpfe der Live-Seite */
+/* Knöpfe: zwei Spalten unter den Teams, Tor als größtes Ziel (Handschuhe, kalte Finger). */
 .pad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); margin: var(--space-md) 0; }
-@media (min-width: 720px) { .pad { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.padButton { min-height: 64px; width: 100%; justify-content: center; font-size: 17px; font-weight: 600; text-align: center; }
-.wide { grid-column: 1 / -1; }
+.padSide { display: grid; gap: var(--space-sm); align-content: start; }
+.padButton { min-height: 60px; width: 100%; padding: 0 var(--space-sm); justify-content: center; font-size: 17px; font-weight: 600; text-align: center; }
+.padGoal { min-height: 88px; font-size: 24px; font-weight: 750; }
+.padGoalie { grid-column: 1 / -1; min-height: 44px; justify-self: center; }
 
 /* Warteschlange */
-.queue { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); font-size: 14px; color: var(--c-muted); margin: var(--space-xs) 0 var(--space-md); }
-.pending { font-size: 13px; font-weight: 600; color: var(--c-warning); }
+.pending { font-size: 13px; font-weight: 700; color: var(--c-warning); }
 
-/* Ereignisliste */
-.periodTitle { margin: var(--space-lg) 0 var(--space-xs); font-size: 14px; font-weight: 700; color: var(--c-muted); }
-.events { list-style: none; margin: 0; padding: 0; border: 1px solid var(--c-separator); border-radius: var(--radius-md); background: var(--c-group); }
-.event { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--space-md); min-height: 56px; }
-.event + .event { border-top: 1px solid var(--c-separator); }
-.eventMain { min-width: 0; flex: 1 1 200px; }
+/* Ereignisliste als gruppierte Liste: links eine feste Spalte (Zwischenstand bei Toren, sonst Drittel bzw. Spielzeit). */
+.periodTitle { display: flex; justify-content: space-between; gap: var(--space-md); margin: var(--space-lg) var(--space-lg) var(--space-sm); font-size: 13px; font-weight: 700; color: var(--c-muted); }
+.periodShots { font-weight: 600; font-variant-numeric: tabular-nums; }
+.events { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .events { border-radius: var(--radius-phone-section); } }
+.event { position: relative; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg); min-height: 56px; }
+.event + .event::before { content: ""; position: absolute; top: 0; left: calc(var(--space-lg) + 44px + var(--space-md)); right: 0; border-top: 1px solid var(--c-separator); }
+.mark { flex: none; width: 44px; font-size: 14px; font-weight: 600; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.markScore { font-size: 20px; font-weight: 750; color: var(--c-text); }
+.eventMinor { min-height: 44px; }
+.eventMinor .eventTitle { font-weight: 400; color: var(--c-muted); }
+.eventMain { min-width: 0; flex: 1 1 auto; }
 .eventTitle { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); align-items: baseline; font-weight: 600; overflow-wrap: anywhere; }
+.eventGoal .eventTitle { font-weight: 700; }
 .clock { font-size: 13px; font-weight: 600; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .eventDetail { display: block; font-size: 14px; color: var(--c-muted); overflow-wrap: anywhere; }
-.eventActions { display: flex; gap: var(--space-xs); }
+.eventActions { display: flex; flex: none; gap: 0; }
 .empty { font-size: 14px; color: var(--c-muted); margin: var(--space-sm) 0 0; }
 
 /* Formular */

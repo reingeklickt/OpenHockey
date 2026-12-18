@@ -5,9 +5,9 @@ import { ArrowLeft, CloudOff, FileText, Pencil, Trash2 } from "lucide-react";
 import { scoreFromEvents, type GameEventInput, type GameEventType } from "@openhockey/shared";
 import { api } from "../../../../lib/api";
 import { discard, enqueue, flush, list as outboxList, type OutboxEntry } from "../../../../lib/outbox";
-import { Actions, Button, Loading, Notice, Section, Segmented, Shell, StatusPill, Surface, useConfirm, useToast } from "../../../../lib/ui";
+import { Actions, Button, Loading, Notice, Section, Segmented, Shell, useConfirm, useToast } from "../../../../lib/ui";
 import {
-  EventForm, eventText, isGoalie, periodLabel, scoreText,
+  EventForm, eventText, GameBoard, isGoalie, periodLabel, runningScore, shotCounts,
   type EventDraft, type EventPlayer, type EventsResponse, type GameEventView, type GameInfo, type RosterPlayer,
 } from "../../events";
 import sp from "../../spiele.module.css";
@@ -56,6 +56,8 @@ export default function LivePage() {
   const [draft, setDraft] = useState<EventDraft | null>(null);
   const [error, setError] = useState("");
   const since = useRef<string | null>(null);
+  const eventsRef = useRef(events);
+  eventsRef.current = events;
   const pendingIds = useRef<Set<string>>(new Set());
 
   const refreshQueue = useCallback(async () => {
@@ -147,6 +149,7 @@ export default function LivePage() {
   }, [game, events]);
 
   const list = useMemo(() => [...events.values()].sort((x, y) => y.period - x.period || y.seq - x.seq), [events]);
+  const scores = useMemo(() => runningScore([...list].reverse()), [list]);
   const lines = useMemo(() => [...new Set(roster.filter((p) => p.line !== null && !isGoalie(p)).map((p) => p.line!))].sort(), [roster]);
 
   if (error) return <Shell title="Live-Erfassung"><Notice tone="error">{error}</Notice></Shell>;
@@ -192,8 +195,20 @@ export default function LivePage() {
       penaltyKind: null, coincidental: false, opponentNumber: null, tallyKey: null, source: "live",
       players: side === "against" && goalie ? [{ playerId: goalie, role: "goalie_on_ice" }] : [],
     };
-    await save(crypto.randomUUID(), body, undefined);
-    toast.show(side === "for" ? "Schuss von uns erfasst." : "Schuss des Gegners erfasst.");
+    const shotId = crypto.randomUUID();
+    await save(shotId, body, undefined);
+    toast.show(side === "for" ? "Schuss von uns erfasst." : "Schuss des Gegners erfasst.", () => drop(shotId), `shot:${side}`);
+  }
+
+  /** Eintrag zurücknehmen (ohne Rückfrage, für „Rückgängig“ nach einem Schuss). */
+  async function drop(eventId: string) {
+    const e = eventsRef.current.get(eventId);
+    if (!e) return;
+    await enqueue(scope, e.id, { method: "DELETE", path: `/games/${id}/events/${e.id}${e.revision ? `?revision=${e.revision}` : ""}` });
+    pendingIds.current.add(e.id);
+    setEvents((cur) => { const n = new Map(cur); n.delete(e.id); return n; });
+    await refreshQueue();
+    void send();
   }
 
   async function remove(e: GameEventView) {
@@ -217,7 +232,7 @@ export default function LivePage() {
     } catch (e: any) { toast.show(e.message); }
   }
 
-  async function drop(entry: OutboxEntry) {
+  async function discardEntry(entry: OutboxEntry) {
     await discard(scope, entry.id);
     pendingIds.current.delete(entry.id);
     await refreshQueue();
@@ -227,19 +242,12 @@ export default function LivePage() {
   return (
     <Shell title="Live-Erfassung">
       {back}
-      <Surface aria-label="Spielstand">
-        <div className={sp.board}>
-          <p className={sp.team}>Wir</p>
-          <p className={sp.bigScore} aria-live="polite" aria-label={`Spielstand ${scoreText(score)}`}>{scoreText(score)}</p>
-          <p className={sp.team}>{game.opponent}</p>
-        </div>
-        <div className={sp.boardMeta}>
-          <StatusPill tone={game.status === "live" ? "warning" : game.status === "final" ? "success" : game.status === "cancelled" ? "error" : "neutral"}>
-            {game.status === "live" ? "Läuft" : game.status === "final" ? "Beendet" : game.status === "cancelled" ? "Ausgefallen" : "Geplant"}
-          </StatusPill>
-          {!online && <span><CloudOff size={16} aria-hidden /> Ohne Netz</span>}
-        </div>
-      </Surface>
+      <div className={sp.console}>
+      <GameBoard game={game} score={score} shots={shotCounts(list)} live>
+        {!online && <span className={sp.offline}><CloudOff size={16} aria-hidden />Ohne Netz</span>}
+        {pending.length > 0 ? <span className={sp.pending}>{pending.length === 1 ? "1 Eintrag wartet" : `${pending.length} Einträge warten`} aufs Senden</span>
+          : <span role="status">Alles gesendet.</span>}
+      </GameBoard>
 
       {game.status === "cancelled" ? <Notice tone="warning">Das Spiel ist ausgefallen.</Notice> : <>
         {game.status === "final" && <Notice tone="info">Das Spiel ist beendet. Nachträge gehen hier noch 24 Stunden, danach im Spielbericht.</Notice>}
@@ -247,12 +255,9 @@ export default function LivePage() {
         {failed.map((f) => (
           <Notice key={f.id} tone="error">
             Nicht gespeichert: {f.failed!.message}{" "}
-            <Button variant="plain" onPress={() => drop(f)}>Verwerfen</Button>
+            <Button variant="plain" onPress={() => discardEntry(f)}>Verwerfen</Button>
           </Notice>
         ))}
-        <p className={sp.queue} role="status">
-          {pending.length > 0 ? <span className={sp.pending}>{pending.length === 1 ? "1 Eintrag wartet" : `${pending.length} Einträge warten`} aufs Senden</span> : "Alles gesendet."}
-        </p>
 
         {draft ? (
           <EventForm key={`${draft.type}:${draft.side}:${draft.event?.id ?? "neu"}`} draft={draft} game={game} roster={roster} report={false}
@@ -276,15 +281,19 @@ export default function LivePage() {
             </div>
           )}
           <div className={sp.pad}>
-            <Button variant="primary" className={sp.padButton} onPress={() => open("goal", "for")}>Tor für uns</Button>
-            <Button className={sp.padButton} onPress={() => open("goal", "against")}>Tor Gegner</Button>
-            <Button className={sp.padButton} onPress={() => quickShot("for")}>Schuss von uns</Button>
-            <Button className={sp.padButton} onPress={() => quickShot("against")}>Schuss Gegner</Button>
-            <Button className={sp.padButton} onPress={() => open("faceoff", "for")}>Bully gewonnen</Button>
-            <Button className={sp.padButton} onPress={() => open("faceoff", "against")}>Bully verloren</Button>
-            <Button className={sp.padButton} onPress={() => open("penalty", "for")}>Strafe uns</Button>
-            <Button className={sp.padButton} onPress={() => open("penalty", "against")}>Strafe Gegner</Button>
-            <Button className={`${sp.padButton} ${sp.wide}`} onPress={() => open("goalie_change", "for")}>Torhüterwechsel</Button>
+            <div className={sp.padSide} role="group" aria-label="Für uns">
+              <Button variant="primary" className={`${sp.padButton} ${sp.padGoal}`} aria-label="Tor für uns" onPress={() => open("goal", "for")}>Tor</Button>
+              <Button className={sp.padButton} aria-label="Schuss von uns" onPress={() => quickShot("for")}>Schuss</Button>
+              <Button className={sp.padButton} aria-label="Bully gewonnen" onPress={() => open("faceoff", "for")}>Bully gewonnen</Button>
+              <Button className={sp.padButton} aria-label="Strafe uns" onPress={() => open("penalty", "for")}>Strafe</Button>
+            </div>
+            <div className={sp.padSide} role="group" aria-label={`Für ${game.opponent}`}>
+              <Button className={`${sp.padButton} ${sp.padGoal}`} aria-label="Tor Gegner" onPress={() => open("goal", "against")}>Tor</Button>
+              <Button className={sp.padButton} aria-label="Schuss Gegner" onPress={() => quickShot("against")}>Schuss</Button>
+              <Button className={sp.padButton} aria-label="Bully verloren" onPress={() => open("faceoff", "against")}>Bully gewonnen</Button>
+              <Button className={sp.padButton} aria-label="Strafe Gegner" onPress={() => open("penalty", "against")}>Strafe</Button>
+            </div>
+            <Button variant="plain" className={sp.padGoalie} onPress={() => open("goalie_change", "for")}>Torhüterwechsel</Button>
           </div>
           <Actions>
             {game.status === "scheduled" && <Button onPress={() => setStatus("live")}>Spiel starten</Button>}
@@ -298,8 +307,10 @@ export default function LivePage() {
             <ul className={sp.events}>
               {list.slice(0, 30).map((e) => {
                 const t = eventText(e, game.opponent);
+                const goal = scores.get(e.id);
                 return (
-                  <li key={e.id} className={sp.event}>
+                  <li key={e.id} className={`${sp.event} ${e.type === "shot" ? sp.eventMinor : ""} ${goal ? sp.eventGoal : ""}`}>
+                    <span className={`${sp.mark} ${goal ? sp.markScore : ""}`}>{goal}</span>
                     <span className={sp.eventMain}>
                       <span className={sp.eventTitle}>{t.title}<span className={sp.clock}>{periodLabel(e.period, game.periods)}</span>
                         {pendingIds.current.has(e.id) && <span className={sp.pending}>wartet</span>}</span>
@@ -316,6 +327,7 @@ export default function LivePage() {
           )}
         </Section>
       </>}
+      </div>
     </Shell>
   );
 }
