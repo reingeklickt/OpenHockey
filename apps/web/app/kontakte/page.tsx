@@ -72,7 +72,7 @@ export default function Kontakte() {
               <div className={s.columns}>
                 <GroupedList title="Trainerstab">
                   {c.staff.length === 0 ? <Row>Kein Trainerstab eingetragen.</Row> : c.staff.map((x) => (
-                    <Row key={x.userId} sub={<>{[...x.roles.map((r) => ROLE_DE[r] ?? r), x.title].filter(Boolean).join(" · ")}<ReachLinks r={x} who={x.name} /></>}>{x.name}</Row>
+                    <Row key={x.userId} sub={<>{[...x.roles.map((r) => ROLE_DE[r] ?? r), x.title].filter(Boolean).join(", ")}<ReachLinks r={x} who={x.name} /></>}>{x.name}</Row>
                   ))}
                 </GroupedList>
                 <GroupedList title={`Familien (${c.families.length})`} footer={<WhoSees>Hier steht nur, wer Telefon oder E-Mail selbst freigegeben hat. Sehen der Trainerstab, die Eltern und die Spieler des Teams.</WhoSees>}>

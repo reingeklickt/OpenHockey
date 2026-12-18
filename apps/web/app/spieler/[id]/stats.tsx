@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { formatStat } from "@openhockey/shared";
 import { api } from "../../../lib/api";
-import { GroupedList, Row, WhoSees } from "../../../lib/ui";
+import { WhoSees } from "../../../lib/ui";
+import pp from "./profil.module.css";
 
 interface Metric { key: string; name: string; short: string; valueType: string }
 interface TeamStats { teamId: string; teamName: string; season: string; goalie: boolean; values: Record<string, number | null> }
@@ -26,13 +27,21 @@ export function PlayerStats({ playerId }: { playerId: string }) {
     if (key === "plus_minus" && v) return v > 0 ? `+${v}` : `−${-v}`;
     return formatStat(v, m.valueType);
   };
+  // Kürzel lesen Screenreader als ganzes Wort (Name), sichtbar steht das Kürzel unter der Zahl.
   return (
-    <GroupedList title="Spielwerte" footer={<WhoSees>Aus den beendeten Spielen. Mehr unter <a href="/statistik">Statistik</a>.</WhoSees>}>
+    <section className={pp.stats} aria-labelledby="spielwerte">
+      <h2 id="spielwerte" className={pp.statsTitle}>Spielwerte</h2>
       {data.teams.map((t) => (
-        <Row key={t.teamId} sub={(t.goalie ? GOALIE : SKATER).filter((k) => byKey.has(k)).map((k) => `${byKey.get(k)!.short} ${value(k, t.values[k])}`).join(" · ")}>
-          {t.teamName} <span>({t.season})</span>
-        </Row>
+        <div key={t.teamId} className={pp.team}>
+          <h3 className={pp.teamName}>{t.teamName} <span>{t.season}</span></h3>
+          <dl className={pp.values}>
+            {(t.goalie ? GOALIE : SKATER).filter((k) => byKey.has(k)).map((k) => (
+              <div key={k}><dt><abbr title={byKey.get(k)!.name}>{byKey.get(k)!.short}</abbr></dt><dd>{value(k, t.values[k])}</dd></div>
+            ))}
+          </dl>
+        </div>
       ))}
-    </GroupedList>
+      <WhoSees>Aus den beendeten Spielen. Mehr unter <a href="/statistik">Statistik</a>.</WhoSees>
+    </section>
   );
 }

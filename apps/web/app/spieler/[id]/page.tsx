@@ -10,6 +10,8 @@ import { SportProfile } from "../../../lib/SportProfile";
 import { Loans } from "../../../lib/Loans";
 import { PlayerStats } from "./stats";
 import s from "../../ansichten.module.css";
+import pp from "./profil.module.css";
+import { POSITION_DE, SHOOTS_DE } from "@openhockey/shared";
 
 type Tab = "overview" | "events" | "family";
 const ACCOUNT_DE = { active: "Eigenes Konto aktiv", invited: "Eingeladen, noch nicht angemeldet" } as const;
@@ -41,7 +43,7 @@ export default function Spieler() {
         const cancelled = e.status === "cancelled";
         return (
           <Row key={e.id} href={`/events/${e.id}`} leading={<DateBlock iso={e.startsAt} tz={tz} />}
-            sub={<span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span> · {e.location}</span>}
+            sub={<span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>, {e.location}</span>}
             value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : <StatusPill tone={toneOf(e.answer)}>{STATUS_DE[e.answer]}</StatusPill>}>
             <span className={cancelled ? s.cancelled : undefined}>{TYPE_DE[e.type]} {e.teamName}</span>
           </Row>
@@ -56,6 +58,7 @@ export default function Spieler() {
       {error && <Notice tone="error">{error}</Notice>}
       {!p ? (!error && <Loading lines={4} />) : (
         <>
+          <ProfileHead p={p} />
           {tabs.length > 1 && <div className={s.toolbar}><Segmented label="Bereich" options={tabs} value={tab} onChange={setTab} /></div>}
 
           {tab === "overview" && (
@@ -86,7 +89,7 @@ export default function Spieler() {
             <GroupedList title="Familie und Konto" footer={<WhoSees>Nur Admins und Kaderverantwortliche sehen Geburtsdatum, Eltern und Konto. Ändern unter <a href="/stammdaten">Stammdaten</a>.</WhoSees>}>
               <Row value={p.manage.birthDate ? deDay(p.manage.birthDate) : "nicht erfasst"}>Geburtsdatum</Row>
               {p.manage.parents.length === 0 ? <Row value="keine verknüpft">Eltern</Row>
-                : p.manage.parents.map((x) => <Row key={x.email} sub={`Elternteil · ${x.email}`}>{x.name}</Row>)}
+                : p.manage.parents.map((x) => <Row key={x.email} sub={`Elternteil, ${x.email}`}>{x.name}</Row>)}
               <Row value={p.manage.account ? ACCOUNT_DE[p.manage.account] : "kein eigenes Konto"}>Spielerkonto</Row>
             </GroupedList>
           )}
@@ -100,5 +103,24 @@ export default function Spieler() {
         </>
       )}
     </Shell>
+  );
+}
+
+/**
+ * Kopf des Spielerprofils (Designkonzept 18.12.): Rückennummer als Trikotzahl in der Nummernstufe, daneben in einer Zeile
+ * Position, Schusshand und Teams. Ohne Nummer steht ein ruhiges Feld mit den Initialen.
+ */
+function ProfileHead({ p }: { p: Profile }) {
+  const nr = p.sport.numbers.find((n) => n.number !== null);
+  const facts = [
+    p.sport.position ? POSITION_DE[p.sport.position] : null,
+    p.sport.shoots ? `schießt ${SHOOTS_DE[p.sport.shoots]}` : null,
+    p.teams.length ? p.teams.map((t) => t.name).join(", ") : p.formerSince ? "ehemalig" : null,
+  ].filter(Boolean).join(", ");
+  return (
+    <div className={pp.head}>
+      <span className={pp.jersey} data-empty={!nr || undefined} aria-hidden>{nr ? nr.number : `${p.firstName[0] ?? ""}${p.lastName[0] ?? ""}`}</span>
+      <p className={pp.facts}>{nr && <SrOnly>Nummer {nr.number}{facts ? ", " : ""}</SrOnly>}{facts}</p>
+    </div>
   );
 }

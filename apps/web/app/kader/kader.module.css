@@ -1,0 +1,53 @@
+/* Spielerbogen (Designkonzept 18.12.): Rückennummer groß, Zeile = Link zum Profil. Nur Tokens aus tokens.css. */
+
+.sheet { margin: 0 0 var(--space-xl); }
+.title { font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--c-muted); margin: 0 0 var(--space-sm) var(--space-lg); }
+.empty { margin: 0; padding: var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); }
+.rows { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .rows, .empty { border-radius: var(--radius-phone-section); } }
+.rows > li + li { border-top: 1px solid var(--c-separator); }
+
+/* Handy: Nummer links über alle Zeilen, rechts untereinander Name, Position, Beteiligung, Ausfall. */
+.row {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) 18px; column-gap: var(--space-md); row-gap: 2px;
+  grid-template-areas: "num name chev" "num pos chev" "num part chev" "num status chev";
+  align-items: center; min-height: 56px; padding: var(--space-md) var(--space-md) var(--space-md) var(--space-sm);
+  color: var(--c-text); text-decoration: none;
+}
+.row:hover { background: color-mix(in srgb, var(--c-text) 4%, var(--c-group)); }
+.row:focus-visible { outline: 3px solid var(--c-link); outline-offset: -3px; }
+.num { grid-area: num; align-self: start; text-align: right; font-size: 26px; line-height: 1; padding-top: 2px; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+.name { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
+.pos { grid-area: pos; font-size: 14px; color: var(--c-muted); }
+.pos .none { display: none; }
+.kind::before { content: ", "; }
+.part { grid-area: part; display: flex; align-items: center; gap: var(--space-sm); font-size: 14px; color: var(--c-muted); }
+.part .none { display: none; }
+.bar { flex: none; width: 56px; height: 6px; border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--tint); }
+.partText { font-variant-numeric: tabular-nums; }
+.status { grid-area: status; }
+.status:empty { display: none; }
+.chev { grid-area: chev; color: var(--c-muted); }
+.row[data-out] .num, .row[data-out] .name { color: var(--c-muted); }
+
+.head { display: none; }
+
+/* Rechner: eine Zeile je Spieler wie ein Spielbogen, Spaltenköpfe darüber. */
+@media (min-width: 700px) {
+  .head, .row {
+    grid-template-columns: 48px minmax(10rem, 1.4fr) minmax(7rem, 1fr) minmax(12rem, 1.2fr) minmax(0, auto) 18px;
+    grid-template-areas: "num name pos part status chev";
+  }
+  .head {
+    display: grid; column-gap: var(--space-md); padding: 0 var(--space-md) var(--space-xs) var(--space-sm);
+    font-size: 13px; font-weight: 700; color: var(--c-muted);
+  }
+  .head > span:first-child { text-align: right; }
+  .row { min-height: 52px; padding-top: var(--space-sm); padding-bottom: var(--space-sm); }
+  .num { align-self: center; padding-top: 0; font-size: 22px; }
+  .pos .none, .part .none { display: inline; }
+  .kind { display: block; font-size: 13px; }
+  .kind::before { content: none; }
+  .status:empty { display: block; }
+}

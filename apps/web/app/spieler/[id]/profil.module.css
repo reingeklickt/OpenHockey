@@ -1,0 +1,21 @@
+/* Spielerprofil (Designkonzept 18.12.): Trikotzahl im Kopf, Spielwerte als Zahlenfelder. Nur Tokens. */
+
+.head { display: flex; align-items: center; gap: var(--space-lg); margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); }
+.jersey {
+  flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--radius-full);
+  background: var(--tint); color: var(--on-tint); font-size: 30px; line-height: 1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums;
+}
+.jersey[data-empty] { background: var(--c-fill); color: var(--c-muted); font-size: 20px; }
+.facts { margin: 0; color: var(--c-muted); }
+
+/* Spielwerte: je Team eine Reihe Zahlenfelder, Kürzel darunter. */
+.stats { margin: 0 0 var(--space-xl); }
+.statsTitle { font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--c-muted); margin: 0 0 var(--space-sm) var(--space-lg); }
+.team { margin: 0 0 var(--space-md); padding: var(--space-md) var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); }
+.teamName { margin: 0 0 var(--space-sm); font-size: 16px; font-weight: 700; }
+.teamName span { font-weight: 400; color: var(--c-muted); }
+.values { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-sm); margin: 0; }
+.values > div { display: flex; flex-direction: column-reverse; }
+.values dt { font-size: 13px; color: var(--c-muted); }
+.values dd { margin: 0; font-size: 26px; line-height: 1.1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+.values abbr { text-decoration: none; }
