@@ -133,7 +133,7 @@ a.menuButton[aria-current="page"] { background: var(--c-soft); color: var(--c-so
 /* Unterseiten eines Bereichs: sieht aus wie der Segmentschalter, sind aber Links. */
 .areaTabs { display: inline-flex; gap: 2px; padding: 2px; margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); background: var(--c-fill); border-radius: var(--radius-md); max-width: 100%; overflow-x: auto; }
 .areaTab {
-  display: inline-grid; place-items: center; min-height: 40px; padding: 0 var(--space-lg); border-radius: 7px;
+  display: inline-grid; place-items: center; min-height: 44px; padding: 0 var(--space-lg); border-radius: 7px;
   color: var(--c-text); font-weight: 600; text-decoration: none; white-space: nowrap;
 }
 .areaTab:hover { background: color-mix(in srgb, var(--c-text) 6%, transparent); }
