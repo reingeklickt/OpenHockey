@@ -81,6 +81,24 @@ describe("Familien erinnern (Design Teil 2)", () => {
     expect((await parent.get(`/events/${eventId}`).expect(200)).body.remindedAt).toBeNull();
   });
 
+  // Regression: ISSUE-001 — offene Kinder ohne Elternkonto meldeten „Alle Familien haben schon geantwortet“
+  // Found by /qa on 2026-12-18
+  // Report: openhockey/qa-18-12-design-teil3-5/QA-Design-Teil-3-5.md
+  it("Offene Kinder ohne Elternkonto: Meldung nennt den Grund statt „alle haben geantwortet“", async () => {
+    const coach = await login("trainer@dummy.test");
+    const eventId = await newEvent(coach, 5);
+    const [kid] = await db.insert(s.players).values({ clubId: ids.clubId, firstName: "Ohne", lastName: "Familie", birthDate: "2016-05-01" }).returning();
+    await db.insert(s.teamMemberships).values({ playerId: kid!.id, teamId: ids.u11, validFrom: new Date(Date.now() - 86400_000) });
+    const coachId = await userId("trainer@dummy.test");
+    const others = (await db.select({ id: s.teamMemberships.playerId }).from(s.teamMemberships).where(eq(s.teamMemberships.teamId, ids.u11)))
+      .map((r) => r.id).filter((id) => id !== kid!.id);
+    await db.insert(s.rsvps).values(others.map((playerId) => ({ eventId, playerId, status: "yes" as const, answeredByUserId: coachId })));
+    const r = await send(coach, "post", `/events/${eventId}/remind`).expect(409);
+    expect(r.body.message).not.toMatch(/schon geantwortet/);
+    expect(r.body.message).toMatch(/kein Elternkonto|kein Konto/);
+    expect((await reminders(eventId)).length).toBe(0);
+  });
+
   it("Eltern dürfen nicht erinnern, abgesagte Termine nicht", async () => {
     const coach = await login("trainer@dummy.test");
     const eventId = await newEvent(coach, 4);
