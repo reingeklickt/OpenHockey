@@ -1,0 +1,12 @@
+/* „Mein Konto“ als Übersicht (Designkonzept 18.12.). Nur Tokens. */
+.who { display: flex; align-items: center; gap: var(--space-lg); margin: calc(-1 * var(--space-sm)) 0 var(--space-xl); }
+.initials {
+  flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-full);
+  background: var(--c-fill); color: var(--c-text); font-size: 20px; font-weight: var(--weight-number);
+}
+.whoText { margin: 0; display: grid; min-width: 0; }
+.whoText span { font-size: 14px; color: var(--c-muted); overflow-wrap: anywhere; }
+.icon { flex: none; color: var(--c-link); }
+/* Unterseite: der Seitentitel nennt den Bereich schon; die gleiche Abschnittsüberschrift bleibt nur für Screenreader. */
+.sub > section:first-child > div:first-child > h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sub > section:first-child { margin-top: 0; }

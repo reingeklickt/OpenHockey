@@ -51,7 +51,7 @@ export default function Mitteilungen() {
 
   return (
     <Shell title="Mitteilungen">
-      <p className={m.lead}>Nachrichten des Vereins, deiner Teams und Gruppen. Neue Mitteilungen kommen auch per E-Mail oder Push, je nach deinen Einstellungen unter <a href="/konto">Mein Konto</a>.</p>
+      <p className={m.lead}>Nachrichten des Vereins, deiner Teams und Gruppen. Neue Mitteilungen kommen auch per E-Mail oder Push, je nach deinen Einstellungen unter <a href="/konto/benachrichtigungen">Benachrichtigungen</a>.</p>
       {error && <Notice tone="error">{error}</Notice>}
       {canSend && !writing && <Actions><Button variant="primary" onPress={() => setWriting(true)}><Plus size={18} aria-hidden />Neue Mitteilung</Button></Actions>}
       {canSend && writing && <Compose targets={targets!} tz={tz} onDone={async (sent) => { setWriting(false); if (sent) await load(); }} />}
