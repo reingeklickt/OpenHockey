@@ -4,7 +4,8 @@ import {
   GAME_EVENT_TYPE_DE, gameClockProblem, gameEventProblem, PENALTY_KIND_DE, PENALTY_KINDS, SHOT_RESULT_DE, STRENGTH_DE,
   type GameEventInput, type GameEventRole, type GameEventType, type PenaltyKind,
 } from "@openhockey/shared";
-import { Actions, Button, Field, Notice, SelectField, Segmented, Surface, Toggle } from "../../lib/ui";
+import type { ReactNode } from "react";
+import { Actions, Button, Field, Notice, SelectField, Segmented, StatusPill, Surface, Toggle } from "../../lib/ui";
 import sp from "./spiele.module.css";
 
 /** M15 Teil B: gemeinsame Teile der Live-Seite und des Spielberichts (ein Ereignis-Formular, Plan „Codequalität“). */
@@ -44,6 +45,53 @@ export const clockLabel = (sec: number | null) => (sec === null ? null : `${Math
 export const OT_DE = { ot: "n. V.", so: "n. P." } as const;
 export function scoreText(sc: { goalsFor: number; goalsAgainst: number; overtime: "ot" | "so" | null } | null) {
   return sc ? `${sc.goalsFor}:${sc.goalsAgainst}${sc.overtime ? ` ${OT_DE[sc.overtime]}` : ""}` : "–:–";
+}
+
+const STATUS_TONE = { scheduled: "neutral", live: "warning", final: "success", cancelled: "error" } as const;
+const STATUS_DE = { scheduled: "Geplant", live: "Läuft", final: "Beendet", cancelled: "Ausgefallen" } as const;
+
+/** Zählt Schüsse je Seite (Schüsse und Tore, ohne Penaltyschießen). */
+export function shotCounts(events: GameEventView[]) {
+  const n = { for: 0, against: 0 };
+  for (const e of events) if ((e.type === "shot" || e.type === "goal") && e.shotKind !== "shootout") n[e.side]++;
+  return n;
+}
+
+/** Zwischenstand nach jedem Tor (ohne Penaltyschießen), Ereignisse in zeitlicher Reihenfolge übergeben. */
+export function runningScore(chronological: GameEventView[]) {
+  const m = new Map<string, string>();
+  let f = 0; let a = 0;
+  for (const e of chronological) {
+    if (e.type !== "goal" || e.shotKind === "shootout") continue;
+    if (e.side === "for") f++; else a++;
+    m.set(e.id, `${f}:${a}`);
+  }
+  return m;
+}
+
+/**
+ * Anzeigetafel für Live-Seite und Spielbericht: links wir, rechts der Gegner, Stand in der Mitte, darunter die Schüsse.
+ * Die Spalten der Live-Knöpfe stehen genau darunter (gleiche Seite, gleiche Spalte).
+ */
+export function GameBoard({ game, score, shots, live, children }: {
+  game: Pick<GameInfo, "status" | "opponent">; score: GameInfo["score"]; shots: { for: number; against: number }; live?: boolean; children?: ReactNode;
+}) {
+  return (
+    <Surface aria-label="Spielstand" className={sp.boardSurface}>
+      <div className={sp.board}>
+        <p className={sp.team}>Wir</p>
+        <p className={sp.bigScore} aria-live={live ? "polite" : undefined} aria-label={`Spielstand ${scoreText(score)}`}>{scoreText(score)}</p>
+        <p className={`${sp.team} ${sp.teamThem}`}>{game.opponent}</p>
+      </div>
+      <dl className={sp.shots}>
+        <dd>{shots.for}</dd><dt>Schüsse</dt><dd>{shots.against}</dd>
+      </dl>
+      <div className={sp.boardMeta}>
+        <StatusPill tone={STATUS_TONE[game.status]}>{STATUS_DE[game.status]}</StatusPill>
+        {children}
+      </div>
+    </Surface>
+  );
 }
 
 const byRole = (e: { players: EventPlayer[] }, role: GameEventRole) => e.players.filter((p) => p.role === role).map((p) => p.name ?? "").filter(Boolean);

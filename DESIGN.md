@@ -187,6 +187,7 @@ Tiefe entsteht über Flächenhelligkeit (Grund, Gruppe, Füllung), nicht über R
 - **„Wer sieht das?“:** kleine Zeile mit Info-Symbol unter jeder Liste oder jedem Feld mit persönlichen Daten.
 - **Leerer Zustand:** Symbol, freundlicher Satz, nächster sinnvoller Schritt („Alles besetzt. Dienste im Januar ansehen“).
 - **Formularfehler:** am Feld, in normaler Sprache, sagt was zu tun ist („Dieses Datum gibt es nicht. Bitte TT.MM.JJJJ prüfen.“).
+- **Live-Erfassung an der Bande:** Anzeigetafel und Knöpfe bilden eine Einheit. Links steht immer das eigene Team, rechts der Gegner, von der Tafel über die Schüsse bis zu den Knöpfen; die Knöpfe heißen nur „Tor“, „Schuss“, „Bully gewonnen“, „Strafe“, die Spalte sagt, für wen. „Tor“ ist das größte Ziel (88 px), für uns als Primärknopf, für den Gegner als Sekundärknopf. Ein Schuss ist ein Tipp mit „Rückgängig“. In Ereignislisten steht links eine feste Spalte mit dem Zwischenstand nach jedem Tor, Schüsse sind leiser gesetzt.
 - **Kalender:** heute als roter Kreis, Spiele in Vereinsfarbe, Training in `info`, abgesagt durchgestrichen in `error`.
 
 Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhalt.
@@ -223,3 +224,4 @@ Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhal
 | 2026-12-14 | Keine Bezüge zu fremden Produkten oder Marken | Nico: es muss alles getan werden, um nicht abmahnfähig zu sein |
 | 2026-12-14 | Rückgängig statt Rückfrage | Weniger Aufwand für Trainer und Eltern, Fehler bleiben folgenlos |
 | 2026-12-14 | Eigene Werte für Dunkelmodus, Schriftstufen, Werkzeugleiste und Toast; Kontrastregel für beide Modi | /review PR 58: Kontrast im Dunkelmodus zu niedrig, Werte zu nah an einer fremden Vorlage |
+| 2026-12-18 | Live-Erfassung als Bandenkonsole (Seite = Spalte), Zwischenstand in Ereignislisten | /frontend-design: an der Bande zählt der Platz, nicht das Lesen jedes Knopfs |
