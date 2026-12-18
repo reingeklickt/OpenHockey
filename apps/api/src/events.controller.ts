@@ -329,7 +329,9 @@ export class EventsController {
       if (items.length === 0) throw new ConflictException("Alle Familien haben schon geantwortet");
       await enqueueUserNotices(tx, team.clubId, "reminder_rsvp", items, { pushEnabled: pushEnabled(this.cfg) });
       const children = new Set(items.flatMap((i) => (i.payload as { children: string[] }).children)).size;
-      return { families: items.length, players: children, remindedAt: now };
+      // Zeitpunkt wie im Audit-Log (dort `at` = now() der Transaktion), damit Antwort und späteres GET /events/:id übereinstimmen.
+      const { rows } = await tx.execute(sql`select now() as at`);
+      return { families: items.length, players: children, remindedAt: new Date((rows[0] as { at: Date | string }).at) };
     });
   }
 
