@@ -53,6 +53,8 @@ Abgedeckt:
 
 - **QA-Funde Design Teil 3–5** (`qa-design.spec.ts`): `/konto/eltern` ohne eigenen Spieler zeigt einen Hinweis statt einer leeren Seite; Kontaktdaten, Lizenzen und Einwilligungstext lassen sich erst nach einer Änderung speichern. Dass ein unveränderter Einwilligungstext die Version nicht erhöht, prüft `m4.test.ts`, die Meldung bei offenen Kindern ohne Elternkonto `erinnern.test.ts`.
 
+- **QA-Funde v0.7.0** (ohne eigene E2E-Spec): Eine nachträgliche Korrektur eines vergangenen Termins schickt keine „Geändert“-Mails, und die Statistik liefert `regularPeriods` für die Beschriftung „Verlängerung“ statt „4“ (`qa-v070.test.ts`); der Spielbericht nennt die eigene Vorlage auch ohne sichtbaren Torschützen (`apps/web/test/spielbericht.test.ts`).
+
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
