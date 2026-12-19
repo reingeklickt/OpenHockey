@@ -1,0 +1,105 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import { testChange } from "@openhockey/shared";
+import { api } from "../api";
+import { appLocale } from "../locale";
+import { SrOnly, WhoSees } from "../ui";
+import { TestChart } from "./TestChart";
+import s from "./tests.module.css";
+
+type Better = "higher" | "lower" | "none";
+interface Point {
+  dayId: string; dayName: string; heldOn: string; teamName: string; closed: boolean; attempts: number[]; value: number | null;
+  target: { value: number; label: string | null } | null; verdict: "reached" | "missed" | null;
+}
+interface TestRow { key: string; name: string; short: string; unit: string | null; valueType: string; better: Better; decimals: number; points: Point[] }
+
+export const fmtNumber = (v: number, decimals: number) => v.toLocaleString(appLocale(), { maximumFractionDigits: decimals, minimumFractionDigits: 0 });
+export const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Pfeil und Zahl der Veränderung, Farbe nach „besser ist“. */
+export function Change({ latest, previous, better, decimals, unit }: { latest: number | null; previous: number | null; better: Better; decimals: number; unit: string | null }) {
+  const t = useTranslations("leistungstests.verlauf");
+  const c = testChange(latest, previous, better);
+  if (!c) return null;
+  const Icon = c.diff > 0 ? ArrowUpRight : c.diff < 0 ? ArrowDownRight : ArrowRight;
+  const word = c.trend === "better" ? t("besser") : c.trend === "worse" ? t("schlechter") : c.trend === "same" ? t("gleich") : "";
+  const sign = c.diff > 0 ? "+" : c.diff < 0 ? "−" : "±";
+  return (
+    <span className={`${s.change} ${c.trend === "better" ? s.better : c.trend === "worse" ? s.worse : ""}`}>
+      <Icon size={16} aria-hidden />{sign}{fmtNumber(Math.abs(c.diff), decimals)}{unit ? ` ${unit}` : ""}{word ? ` (${word})` : ""}
+    </span>
+  );
+}
+
+export function Verdict({ verdict }: { verdict: "reached" | "missed" | null }) {
+  const t = useTranslations("leistungstests.verlauf");
+  if (!verdict) return null;
+  return <span className={`${s.pill} ${verdict === "reached" ? s.reached : s.missed}`}>{verdict === "reached" ? t("erreicht") : t("verfehlt")}</span>;
+}
+
+/**
+ * M16 Teil C: Abschnitt „Leistungstests“ im Spielerprofil (Plan docs/M16-Plan.md): je Test der gezählte Wert des letzten Testtags,
+ * Veränderung zum vorherigen, Richtwert (D2) und der Verlauf als Diagramm (uPlot) mit Tabelle. Was sichtbar ist, entscheidet der Server (D1).
+ */
+export function TestHistory({ playerId }: { playerId: string }) {
+  const t = useTranslations("leistungstests.verlauf");
+  const [tests, setTests] = useState<TestRow[] | null>(null);
+  useEffect(() => {
+    let stale = false;
+    api<{ tests: TestRow[] }>(`/players/${playerId}/tests`).then((d) => { if (!stale) setTests(d.tests); }).catch(() => { if (!stale) setTests(null); });
+    return () => { stale = true; };
+  }, [playerId]);
+  if (!tests?.length) return null;
+  return (
+    <section className={s.section} aria-labelledby="leistungstests">
+      <h2 id="leistungstests" className={s.title}>{t("titel")}</h2>
+      {tests.map((test) => {
+        const counted = test.points.filter((p): p is Point & { value: number } => p.value !== null);
+        const last = counted[counted.length - 1];
+        const prev = counted[counted.length - 2];
+        const unit = test.unit ? <span className={s.unit}> {test.unit}</span> : null;
+        return (
+          <div key={test.key} className={s.test}>
+            <h3 className={s.testName}>{test.name}</h3>
+            {last && (
+              <div className={s.latest}>
+                <span><span className={s.value}>{fmtNumber(last.value, test.decimals)}</span>{unit}</span>
+                <span className={s.muted}>{fmtDay(last.heldOn)}</span>
+                {prev && <Change latest={last.value} previous={prev.value} better={test.better} decimals={test.decimals} unit={test.unit} />}
+                <Verdict verdict={last.verdict} />
+                {last.target && (
+                  <span className={s.target}>
+                    {last.target.label
+                      ? t("richtwert", { label: last.target.label, wert: `${fmtNumber(last.target.value, test.decimals)}${test.unit ? ` ${test.unit}` : ""}` })
+                      : t("richtwertOhneLabel", { wert: `${fmtNumber(last.target.value, test.decimals)}${test.unit ? ` ${test.unit}` : ""}` })}
+                  </span>
+                )}
+              </div>
+            )}
+            <TestChart points={counted} target={last?.target?.value ?? null} decimals={test.decimals} label={t("diagramm", { test: test.name })} />
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <caption><SrOnly>{t("tabelle", { test: test.name })}</SrOnly></caption>
+                <thead><tr><th scope="col">{t("datum")}</th><th scope="col">{t("testtag")}</th><th scope="col">{t("wert")}</th><th scope="col">{t("versuche")}</th></tr></thead>
+                <tbody>
+                  {[...test.points].reverse().map((p) => (
+                    <tr key={p.dayId}>
+                      <td>{fmtDay(p.heldOn)}</td>
+                      <td>{p.dayName}<span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
+                      <td>{p.value === null ? "–" : fmtNumber(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : t("verfehlt")}</span>}</td>
+                      <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(" · ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })}
+      <WhoSees>{t("wer")}</WhoSees>
+    </section>
+  );
+}

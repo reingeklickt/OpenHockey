@@ -173,6 +173,9 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.3.1(react@19.3.1)
+      uplot:
+        specifier: 1.6.32
+        version: 1.6.32
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -3010,6 +3013,9 @@ packages:
       webpack:
         optional: true
 
+  uplot@1.6.32:
+    resolution: {integrity: sha512-KIMVnG68zvu5XXUbC4LQEPnhwOxBuLyW1AHtpm6IKTXImkbLgkMy+jabjLgSLMasNuGGzQm/ep3tOkyTxpiQIw==}
+
   use-intl@4.16.2:
     resolution: {integrity: sha512-PJ+qmpBkQvmDTzRVtZucwURQmezIAAkECKlU/2T14iKMFb5biPE91lRh1ArerM1WWubyyu42cFjA5AuUdWYWJQ==}
     peerDependencies:
@@ -5418,6 +5424,8 @@ snapshots:
       esbuild: 0.28.2
       rollup: 4.70.1
       vite: 5.4.21(@types/node@22.20.7)
+
+  uplot@1.6.32: {}
 
   use-intl@4.16.2(@types/react@19.3.3)(react@19.3.1):
     dependencies:
