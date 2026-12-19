@@ -103,3 +103,54 @@ export function testResult(values: readonly number[], pick: TestPick, better: "h
     case "avg_best2": return better === "none" ? mean(values.slice(-2)) : mean(sorted.slice(0, 2));
   }
 }
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT")
+  .refine((d) => { const x = new Date(`${d}T12:00:00Z`); return !Number.isNaN(x.getTime()) && x.toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
+const metricKeys = z.array(z.string().regex(METRIC_KEY)).min(1, "Mindestens einen Test wählen").max(30)
+  .refine((ks) => new Set(ks).size === ks.length, "Test doppelt gewählt");
+
+/** M16 Teil B: Testtag anlegen. Teilnehmer: Eingeladene des Termins, sonst Kader zum Datum (oder Teilgruppe). */
+export const testDayCreateSchema = z.object({
+  teamId: z.string().uuid(),
+  heldOn: day,
+  name: z.string().trim().min(1).max(80),
+  subgroupId: z.string().uuid().nullable().default(null),
+  eventId: z.string().uuid().nullable().default(null),
+  metricKeys,
+}).strict();
+export type TestDayCreateInput = z.infer<typeof testDayCreateSchema>;
+
+/** Testtag ändern. `closed`: abschließen (true) oder wieder öffnen (false). */
+export const testDayPatchSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  heldOn: day.optional(),
+  metricKeys: metricKeys.optional(),
+  closed: z.boolean().optional(),
+}).strict().refine((v) => Object.keys(v).length > 0, "Nichts zu ändern");
+export type TestDayPatchInput = z.infer<typeof testDayPatchSchema>;
+
+/** Ein Versuch. `baseRevision`: Stand, den das Gerät kannte (fehlt beim ersten Eintrag). */
+export const testAttemptSchema = z.object({
+  value: z.number().finite().min(-1_000_000).max(1_000_000),
+  baseRevision: z.number().int().min(1).optional(),
+}).strict();
+export type TestAttemptInput = z.infer<typeof testAttemptSchema>;
+
+/** CSV-Upload am Testtag: erst Vorschau (ohne `hash`), dann Übernehmen mit dem Hash der Vorschau. */
+export const testImportSchema = z.object({
+  csv: z.string().max(1024 * 1024 + 1024),
+  overwrite: z.boolean().default(false),
+  hash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+}).strict();
+export type TestImportInput = z.infer<typeof testImportSchema>;
+
+/** Passt ein Wert zu den Einstellungen eines Tests? Gibt eine Meldung zurück oder null. */
+export function testValueProblem(v: number, t: { valueType: string; min?: number | null; max?: number | null; decimals?: number | null; unit?: string | null }): string | null {
+  const unit = t.unit ? ` ${t.unit}` : "";
+  if (t.min !== undefined && t.min !== null && v < t.min) return `Wert unter ${t.min}${unit} (Tippfehler?)`;
+  if (t.max !== undefined && t.max !== null && v > t.max) return `Wert über ${t.max}${unit} (Tippfehler?)`;
+  const dec = t.valueType === "count" ? 0 : (t.decimals ?? 0);
+  if (!fitsDecimals(v, dec)) return dec === 0 ? "Bitte als ganze Zahl" : `Höchstens ${dec} Nachkommastellen`;
+  if (t.valueType === "count" && v < 0) return "Anzahl kann nicht negativ sein";
+  return null;
+}

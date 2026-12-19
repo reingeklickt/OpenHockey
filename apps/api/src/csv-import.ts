@@ -85,3 +85,80 @@ export function parsePlayerCsv(csv: string, today = new Date().toISOString().sli
   });
   return { rows, errors };
 }
+
+// ---------- M16 Teil B: Testwerte am Testtag ----------
+
+export interface CsvTestRow {
+  line: number;
+  playerId: string | null;
+  number: number | null;
+  name: string;
+  values: { key: string; attempt: number; value: number }[];
+}
+export interface CsvTestResult { rows: CsvTestRow[]; errors: { line: number; message: string }[] }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** „12,3“ oder „12.3“ -> 12.3; leer -> null; sonst NaN. Tausenderpunkte gibt es bei Testwerten nicht. */
+export function parseDecimal(v: string): number | null {
+  const t = v.trim();
+  if (t === "") return null;
+  if (!/^-?\d+([.,]\d+)?$/.test(t)) return Number.NaN;
+  return Number(t.replace(",", "."));
+}
+
+/**
+ * Liest die ausgefüllte Vorlage eines Testtags: `spieler_id;nummer;vorname;nachname` plus je Test und Versuch `<schlüssel>_<n>`.
+ * Unbekannte Spalten werden ignoriert, die Zuordnung zu Spielern und die Prüfung der Werte macht der Aufrufer.
+ * Zellen mit `=`, `+`, `@` am Anfang werden abgelehnt (CSV-Injection), Werte dürfen kein Vorzeichen haben.
+ */
+export function parseTestCsv(csv: string, tests: readonly { key: string; attempts: number }[]): CsvTestResult {
+  const errors: CsvTestResult["errors"] = [];
+  if (Buffer.byteLength(csv, "utf8") > IMPORT_MAX_BYTES) return { rows: [], errors: [{ line: 0, message: "Datei ist größer als 1 MB" }] };
+  const parsed = Papa.parse<string[]>(csv.replace(/^\uFEFF/, ""), { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"] });
+  for (const e of parsed.errors) if (e.code !== "UndetectableDelimiter") errors.push({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" });
+  const data = parsed.data;
+  if (data.length === 0) return { rows: [], errors: [{ line: 0, message: "Datei ist leer" }] };
+  if (data.length - 1 > IMPORT_MAX_ROWS) return { rows: [], errors: [{ line: 0, message: `Höchstens ${IMPORT_MAX_ROWS} Zeilen je Import` }] };
+  const valueCols = new Map<string, { key: string; attempt: number }>();
+  for (const t of tests) for (let n = 1; n <= t.attempts; n++) valueCols.set(`${t.key}_${n}`, { key: t.key, attempt: n });
+  const header = data[0]!.map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  if (!header.includes("spieler_id") && !header.includes("nummer")) return { rows: [], errors: [{ line: 1, message: "Kopfzeile braucht spieler_id oder nummer (bitte die Vorlage des Testtags verwenden)" }] };
+  if (!header.some((h) => valueCols.has(h))) return { rows: [], errors: [{ line: 1, message: "Keine Spalte passt zu einem Test dieses Testtags (bitte die Vorlage verwenden)" }] };
+
+  const rows: CsvTestRow[] = [];
+  data.slice(1).forEach((cells, i) => {
+    const line = i + 2;
+    const fail = (message: string) => errors.push({ line, message });
+    const rec: Record<string, string> = {};
+    header.forEach((h, j) => { rec[h] = (cells[j] ?? "").trim(); });
+    if (Object.values(rec).some((v) => /^[=+@\t\r]/.test(v))) return fail("Zelle beginnt mit =, +, @ (nicht erlaubt)");
+    const idRaw = rec.spieler_id ?? "";
+    if (idRaw && !UUID.test(idRaw)) return fail("spieler_id ist ungültig (bitte aus der Vorlage übernehmen)");
+    const numRaw = rec.nummer ?? "";
+    const number = numRaw === "" ? null : /^\d{1,3}$/.test(numRaw) ? Number(numRaw) : Number.NaN;
+    if (Number.isNaN(number)) return fail("Nummer ist ungültig");
+    const values: CsvTestRow["values"] = [];
+    for (const [col, target] of valueCols) {
+      const raw = rec[col];
+      if (raw === undefined) continue;
+      const v = parseDecimal(raw);
+      if (v === null) continue;
+      if (Number.isNaN(v) || v < 0) return fail(`Spalte ${col}: „${raw.slice(0, 20)}“ ist keine Zahl`);
+      values.push({ ...target, value: v });
+    }
+    if (values.length === 0) return; // Zeile ohne Werte: nichts zu tun (Spieler fehlte)
+    if (!idRaw && number === null) return fail("spieler_id oder Nummer fehlt");
+    const name = `${(rec.vorname ?? "").slice(0, 60)} ${(rec.nachname ?? "").slice(0, 60)}`.trim();
+    rows.push({ line, playerId: idRaw ? idRaw.toLowerCase() : null, number, name, values });
+  });
+  return { rows, errors };
+}
+
+/** Zelle für eine CSV, die in einer Tabellenkalkulation geöffnet wird: Formelzeichen entschärfen, `;` und Anführungszeichen quoten. */
+export function csvCell(v: string | number | null): string {
+  if (v === null) return "";
+  let s = String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
