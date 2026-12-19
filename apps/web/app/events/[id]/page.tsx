@@ -14,6 +14,7 @@ import { useSubgroups } from "../../../lib/Subgroups";
 import { Nominations } from "./nominations";
 import { Games } from "./games";
 import s from "./event.module.css";
+import { appLocale } from "../../../lib/locale";
 
 interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
@@ -267,8 +268,8 @@ export default function EventPage() {
 
 /** „Erinnert heute um 16:20 Uhr, wieder ab 04:20 Uhr“: statt eines Knopfs, der während der Sperre nur eine Fehlermeldung brächte. */
 function remindedText(at: string, hours: number, tz: string) {
-  const t = (d: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(d);
-  const day = (d: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const t = (d: Date) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(d);
+  const day = (d: Date) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const when = (d: Date) => {
     const today = day(new Date()), tomorrow = day(new Date(Date.now() + 86_400_000));
     return day(d) === today ? `heute um ${t(d)} Uhr` : day(d) === tomorrow ? `morgen um ${t(d)} Uhr` : `am ${dateLabel(d.toISOString(), tz)} um ${t(d)} Uhr`;

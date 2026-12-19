@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { api, useMe } from "../../lib/api";
 import { GroupedList, Loading, Row, Shell, WhoSees } from "../../lib/ui";
 import { BEREICHE } from "./bereiche";
@@ -11,6 +12,7 @@ import k from "./konto.module.css";
  */
 export default function Konto() {
   const me = useMe();
+  const t = useTranslations("konto");
   const [parentAccess, setParentAccess] = useState(false);
   useEffect(() => {
     if (!me?.club) return;
@@ -18,7 +20,7 @@ export default function Konto() {
   }, [me?.club]);
 
   return (
-    <Shell title="Mein Konto">
+    <Shell title={t("titel")}>
       {!me ? <Loading /> : <>
         <div className={k.who}>
           <span className={k.initials} aria-hidden>{me.user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("")}</span>
@@ -26,15 +28,15 @@ export default function Konto() {
         </div>
         {me.club && me.kids.length > 0 && (
           // QA M10 ISSUE-001: Eltern und Spieler mit eigenem Konto kommen hier zum Profil (sportliche Angaben selbst pflegen).
-          <section aria-label="Spielerprofil">
-            <GroupedList title="Spielerprofil" footer={<WhoSees>Teams, Beteiligung und sportliche Angaben. Was ihr selbst pflegen dürft, legt der Verein fest.</WhoSees>}>
+          <section aria-label={t("spielerprofil")}>
+            <GroupedList title={t("spielerprofil")} footer={<WhoSees>{t("spielerprofilWer")}</WhoSees>}>
               {me.kids.map((x) => <Row key={x.id} href={`/spieler/${x.id}`}>{x.firstName}</Row>)}
             </GroupedList>
           </section>
         )}
-        <GroupedList title="Einstellungen">
+        <GroupedList title={t("einstellungen")}>
           {BEREICHE.filter((b) => b.show(me, { parentAccess })).map((b) => (
-            <Row key={b.slug} href={`/konto/${b.slug}`} leading={<b.icon size={20} aria-hidden className={k.icon} />} sub={b.summary(me)}>{b.title}</Row>
+            <Row key={b.slug} href={`/konto/${b.slug}`} leading={<b.icon size={20} aria-hidden className={k.icon} />} sub={b.summary(me, t)}>{t(`bereich.${b.slug}.titel`)}</Row>
           ))}
         </GroupedList>
       </>}

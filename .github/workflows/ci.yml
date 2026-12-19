@@ -2,6 +2,9 @@ name: CI
 on:
   push: { branches: [main] }
   pull_request:
+# Der Token der Workflows darf nur lesen, auch bei PRs aus Forks.
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest

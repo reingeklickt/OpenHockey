@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 // M9: Schrift vom eigenen Server (OFL-1.1, keine Verbindung zu fremden Schriftdiensten), Tokens aus DESIGN.md.
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "./tokens.css";
@@ -14,14 +16,18 @@ export const metadata: Metadata = {
 // Standard-Vereinsfarbe; die Shell setzt nach dem Laden die Farbe des Vereins.
 export const viewport: Viewport = { themeColor: "#0B5CAD", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** Sprache aus Cookie bzw. Browser (i18n/request.ts); `lang` liest auch `appLocale()` für Datums- und Zahlenformate. */
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="de">
+    <html lang={locale}>
       <body>
-        <Providers>
-          {children}
-          <Footer />
-        </Providers>
+        <NextIntlClientProvider>
+          <Providers>
+            {children}
+            <Footer />
+          </Providers>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

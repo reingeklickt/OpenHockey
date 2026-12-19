@@ -5,6 +5,7 @@ import { api, fmt, TYPE_DE, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Segmented, Shell, Stat, Stats, StatusPill, WhoSees } from "../../lib/ui";
 import { deDay, getParam, setParams, todayIn, trainingTeams } from "../../lib/views";
 import t from "./training.module.css";
+import { appLocale } from "../../lib/locale";
 
 type Tab = "plaene" | "uebungen" | "bericht";
 
@@ -205,7 +206,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
           <Stats label="Überblick">
             <Stat value={data.summary.trainings} label={data.summary.trainings === 1 ? "Training" : "Trainings"} sub={data.summary.cancelled ? `${data.summary.cancelled} abgesagt` : undefined} />
             <Stat value={data.summary.recorded} label="Termine mit Anwesenheit" sub={data.summary.notRecorded ? `${data.summary.notRecorded} noch nicht erfasst` : undefined} />
-            <Stat value={hours.toLocaleString("de-DE")} label="Stunden geplant" sub="laut Trainingsplänen" />
+            <Stat value={hours.toLocaleString(appLocale())} label="Stunden geplant" sub="laut Trainingsplänen" />
           </Stats>
           <Section title="Spieler">
             {data.players.length === 0 ? <EmptyState icon={ClipboardList}>Im Zeitraum gibt es keine vergangenen Termine mit Spielern.</EmptyState> : (

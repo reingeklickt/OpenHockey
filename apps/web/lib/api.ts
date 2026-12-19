@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { registerServiceWorker, syncAfterLogin } from "./push";
+import { isLocale } from "@openhockey/shared";
+import { appLocale, currentLocale, setLocaleCookie, tx } from "./locale";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public body?: any) { super(message); }
@@ -12,12 +14,11 @@ export function setClub(id: string | null) {
   if (id) localStorage.setItem(CLUB_KEY, id); else localStorage.removeItem(CLUB_KEY);
 }
 
-/** Feldnamen der API auf Deutsch, für die Details eines 400ers ("endDate: …" wird zu "Ende: …"). */
-const FIELD_DE: Record<string, string> = {
-  name: "Name", startDate: "Beginn", endDate: "Ende", firstName: "Vorname", lastName: "Nachname", birthDate: "Geburtsdatum",
-  ageGroup: "Altersklasse", seasonId: "Saison", teamId: "Team", email: "E-Mail", password: "Passwort", csv: "Datei",
-  startsAt: "Beginn", endsAt: "Ende", location: "Ort", until: "Bis", validFrom: "Gültig ab", at: "Zeitpunkt",
-};
+/** Feldnamen der API in der Sprache der Person, für die Details eines 400ers ("endDate: …" wird zu "Ende: …"). */
+const FIELDS = ["name", "startDate", "endDate", "firstName", "lastName", "birthDate", "ageGroup", "seasonId", "teamId", "email", "password", "csv",
+  "startsAt", "endsAt", "location", "until", "validFrom", "at"] as const;
+const fieldLabel = (field: string): string | undefined =>
+  (FIELDS as readonly string[]).includes(field) ? tx()(`felder.${field as (typeof FIELDS)[number]}`) : undefined;
 
 /** Macht aus den Details eines 400ers einen lesbaren Satz. Unbekannte Feldnamen werden weggelassen, damit nichts Technisches erscheint. */
 export function detailText(details: unknown): string {
@@ -25,7 +26,7 @@ export function detailText(details: unknown): string {
   const parts = details.filter((d): d is string => typeof d === "string" && d.length > 0).slice(0, 5).map((d) => {
     const m = /^([A-Za-z0-9_.]+): (.+)$/.exec(d);
     if (!m) return d;
-    const label = FIELD_DE[m[1]!.split(".").at(-1)!];
+    const label = fieldLabel(m[1]!.split(".").at(-1)!);
     return label && !m[2]!.startsWith(label) ? `${label}: ${m[2]}` : m[2]!;
   });
   return [...new Set(parts)].join("; ");
@@ -33,26 +34,27 @@ export function detailText(details: unknown): string {
 
 const NEST_DEFAULTS = new Set(["Bad Request", "Unauthorized", "Forbidden", "Forbidden resource", "Not Found", "Conflict", "Internal Server Error"]);
 
-/** Deutscher Text zum Statuscode. Eigene, bewusst deutsche Servermeldungen (z. B. "Kein Platz mehr frei") bleiben erhalten; englische Standardtexte nie. */
+/** Text zum Statuscode in der Sprache der Person. Eigene Servermeldungen (z. B. "Kein Platz mehr frei") bleiben erhalten; englische Standardtexte von Nest nie. */
 export function errorText(status: number, serverMessage?: unknown, retryAfter?: string | null, details?: unknown): string {
+  const t = tx();
   if (status === 429) {
     const s = Number(retryAfter);
-    return Number.isFinite(s) && s > 0 ? `Zu viele Versuche. Bitte in ${Math.ceil(s / 60) <= 1 ? "einer Minute" : `${Math.ceil(s / 60)} Minuten`} erneut probieren.` : "Zu viele Versuche. Bitte gleich noch einmal probieren.";
+    return Number.isFinite(s) && s > 0 ? t("fehler.zuVieleMinuten", { minutes: Math.max(1, Math.ceil(s / 60)) }) : t("fehler.zuViele");
   }
-  if (status >= 500) return "Da ist etwas schiefgelaufen. Bitte später erneut versuchen.";
+  if (status >= 500) return t("fehler.server");
   const custom = typeof serverMessage === "string" && serverMessage && !NEST_DEFAULTS.has(serverMessage) ? serverMessage : null;
   const why = status === 400 ? detailText(details) : "";
   if (custom) return why ? `${custom.replace(/\.$/, "")}: ${why}` : custom;
-  if (status === 400) return why ? `Bitte Eingaben prüfen: ${why}` : "Bitte Eingaben prüfen.";
-  if (status === 401) return "Nicht angemeldet.";
-  if (status === 403) return "Dazu fehlt dir die Berechtigung.";
-  if (status === 404) return "Nicht gefunden.";
-  if (status === 409) return "Das wurde zwischenzeitlich geändert. Bitte Seite neu laden.";
-  return "Das hat nicht geklappt. Bitte erneut versuchen.";
+  if (status === 400) return why ? t("fehler.eingabenGrund", { why }) : t("fehler.eingaben");
+  if (status === 401) return t("fehler.nichtAngemeldet");
+  if (status === 403) return t("fehler.keinRecht");
+  if (status === 404) return t("fehler.nichtGefunden");
+  if (status === 409) return t("fehler.konflikt");
+  return t("fehler.allgemein");
 }
 
 /** Meldung, wenn der Server nicht erreichbar ist (Funkloch in der Halle). */
-export const OFFLINE_TEXT = "Keine Verbindung. Bitte prüfe das Internet und versuche es erneut.";
+export const offlineText = () => tx()("fehler.offline");
 
 export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const club = getClub();
@@ -68,9 +70,9 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
     });
   } catch {
     // Kein Netz oder Server weg: der Browser meldet nur „Failed to fetch“ (englisch, ohne Hinweis, was zu tun ist).
-    throw new ApiError(0, OFFLINE_TEXT);
+    throw new ApiError(0, offlineText());
   }
-  if (res.status === 401) { window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new ApiError(401, "Nicht angemeldet"); }
+  if (res.status === 401) { window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new ApiError(401, tx()("fehler.nichtAngemeldet")); }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
     throw new ApiError(res.status, errorText(res.status, j.message, res.headers.get("retry-after") ?? res.headers.get("x-retry-after"), j.details), j);
@@ -80,7 +82,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
 }
 
 export interface Me {
-  user: { id: string; name: string; email: string; notifyEmail: boolean; notifyPush: boolean; notifyReminders: boolean; deactivateAt: string | null };
+  user: { id: string; name: string; email: string; notifyEmail: boolean; notifyPush: boolean; notifyReminders: boolean; deactivateAt: string | null; locale: string };
   club: { id: string; name: string; timezone: string; tint?: { tint: string; onTint: string; tintText: string; tintTextDark: string } } | null;
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
@@ -110,7 +112,7 @@ export async function upload<T = unknown>(path: string, file: Blob): Promise<T> 
   if (club) headers["x-club-id"] = club;
   let res: Response;
   try { res = await fetch(`/api${path}`, { method: "PUT", headers, body: file }); }
-  catch { throw new ApiError(0, OFFLINE_TEXT); }
+  catch { throw new ApiError(0, offlineText()); }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
     throw new ApiError(res.status, errorText(res.status, j.message, null, j.details), j);
@@ -121,7 +123,7 @@ export async function upload<T = unknown>(path: string, file: Blob): Promise<T> 
 /** Lädt eine Datei von der API (z. B. DSGVO-Auskunft) und bietet sie zum Speichern an. */
 export async function download(path: string, filename: string) {
   const club = getClub();
-  const res = await fetch(`/api${path}`, { headers: club ? { "x-club-id": club } : {} }).catch(() => { throw new ApiError(0, OFFLINE_TEXT); });
+  const res = await fetch(`/api${path}`, { headers: club ? { "x-club-id": club } : {} }).catch(() => { throw new ApiError(0, offlineText()); });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
     throw new ApiError(res.status, errorText(res.status, j.message, null, j.details));
@@ -131,6 +133,8 @@ export async function download(path: string, filename: string) {
   a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+const LOCALE_SYNC = "oh-locale-sync";
 
 /** Eine /me-Anfrage pro Seitenaufruf, damit Shell und Seite denselben Stand zur selben Zeit bekommen (M9). */
 let meRequest: Promise<Me> | null = null;
@@ -153,6 +157,12 @@ export function useMe() {
         window.history.replaceState(null, "", window.location.pathname + (q ? `?${q}` : "") + window.location.hash);
       }
       void syncAfterLogin(m.user.id);
+      // Sprache des Kontos gilt nach der Anmeldung: Cookie angleichen und einmal neu laden (Schutz gegen Schleife, falls Cookies gesperrt sind).
+      if (isLocale(m.user.locale) && m.user.locale !== currentLocale()) {
+        if (sessionStorage.getItem(LOCALE_SYNC) !== m.user.locale) {
+          sessionStorage.setItem(LOCALE_SYNC, m.user.locale); setLocaleCookie(m.user.locale); window.location.reload(); return;
+        }
+      } else sessionStorage.removeItem(LOCALE_SYNC);
       // Gespeicherter Verein passt nicht mehr (Zugang entfallen): Wahl verwerfen und neu laden.
       if (getClub() && m.clubs.length > 0 && !m.clubs.some((c) => c.id === getClub())) { setClub(null); window.location.reload(); return; }
       // Genau ein Verein: keine Wahl nötig. Mehrere und keiner gewählt: erster Verein, Umschalter zeigt die anderen.
@@ -172,10 +182,10 @@ export const STATUS_DE: Record<string, string> = { yes: "Zugesagt", no: "Abgesag
 
 export function fmt(iso: string, tz: string) {
   const d = new Date(iso);
-  const year = (x: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, year: "numeric" }).format(x);
+  const year = (x: Date) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, year: "numeric" }).format(x);
   // Das Jahr erscheint nur, wenn der Termin nicht im laufenden Jahr liegt.
   const withYear = year(d) !== year(new Date());
-  return new Intl.DateTimeFormat("de-DE", { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", ...(withYear ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat(appLocale(), { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", ...(withYear ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit" }).format(d);
 }
 
 /** Status-Pille je Antwort (DESIGN.md „Status“): Zusage grün, Absage rot, Vielleicht/Offen gelb bzw. grau. */
@@ -184,13 +194,13 @@ export const toneOf = (status: string) => STATUS_TONE[status as keyof typeof STA
 
 /** Uhrzeit von–bis im Vereins-Zeitraum, z. B. „18:00–19:30 Uhr“. */
 export function timeRange(startIso: string, endIso: string, tz: string) {
-  const t = (iso: string) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const t = (iso: string) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   return `${t(startIso)}–${t(endIso)} Uhr`;
 }
 
 /** Datum ohne Uhrzeit, z. B. „Di., 22.12.“ (Jahr nur außerhalb des laufenden Jahres). */
 export function dateLabel(iso: string, tz: string) {
   const d = new Date(iso);
-  const year = (x: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, year: "numeric" }).format(x);
-  return new Intl.DateTimeFormat("de-DE", { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", ...(year(d) !== year(new Date()) ? { year: "numeric" } : {}) }).format(d);
+  const year = (x: Date) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, year: "numeric" }).format(x);
+  return new Intl.DateTimeFormat(appLocale(), { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit", ...(year(d) !== year(new Date()) ? { year: "numeric" } : {}) }).format(d);
 }

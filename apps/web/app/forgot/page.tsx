@@ -1,9 +1,12 @@
 "use client";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button, Field, Notice, Plain } from "../../lib/ui";
+import { offlineText } from "../../lib/api";
 import s from "../../lib/shell/plain.module.css";
 
 export default function Forgot() {
+  const t = useTranslations("vergessen");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
@@ -16,23 +19,23 @@ export default function Forgot() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, redirectTo: `${window.location.origin}/reset` }),
     }).catch(() => null);
-    if (!res) { setError("Keine Verbindung. Bitte prüfe das Internet und versuche es erneut."); return; }
-    if (res.status === 429) { setError("Zu viele Versuche. Bitte warte kurz und versuche es erneut."); return; }
+    if (!res) { setError(offlineText()); return; }
+    if (res.status === 429) { setError(t("zuViele")); return; }
     setSent(true); // sonst immer dieselbe Antwort, egal ob die Adresse existiert
   }
 
   return (
-    <Plain title="Passwort vergessen" intro={sent ? undefined : "Wir schicken dir einen Link, mit dem du ein neues Passwort setzt."}>
+    <Plain title={t("titel")} intro={sent ? undefined : t("intro")}>
       {sent ? (
-        <Notice tone="success">Wenn die Adresse bekannt ist, haben wir eine E-Mail mit einem Link geschickt. Schau auch im Spam-Ordner nach.</Notice>
+        <Notice tone="success">{t("gesendet")}</Notice>
       ) : (
         <form onSubmit={submit}>
-          <Field label="E-Mail" name="email" type="email" autoComplete="username" required />
+          <Field label={t("email")} name="email" type="email" autoComplete="username" required />
           {error && <Notice tone="error">{error}</Notice>}
-          <Button variant="primary" type="submit">Link senden</Button>
+          <Button variant="primary" type="submit">{t("senden")}</Button>
         </form>
       )}
-      <p className={s.links}><a href="/">Zur Anmeldung</a></p>
+      <p className={s.links}><a href="/">{t("zurAnmeldung")}</a></p>
     </Plain>
   );
 }

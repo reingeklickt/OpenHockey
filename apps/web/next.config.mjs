@@ -1,3 +1,8 @@
+import createNextIntlPlugin from "next-intl/plugin";
+
+// Mehrsprachigkeit: Sprache und Texte je Anfrage aus i18n/request.ts.
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
+
 const dev = process.env.NODE_ENV !== "production";
 // Next braucht inline-Skripte für die Hydration; eval nur im Dev-Modus.
 const csp = [
@@ -16,7 +21,7 @@ const csp = [
 const api = process.env.API_URL ?? "http://localhost:3001";
 
 /** @type {import('next').NextConfig} */
-export default {
+export default withNextIntl({
   output: "standalone",
   transpilePackages: ["@openhockey/shared"],
   // Browser spricht nur mit dem Web-Server, Cookies bleiben same-origin.
@@ -49,4 +54,4 @@ export default {
       { source: "/api/:path*", destination: `${api}/:path*` },
     ];
   },
-};
+});

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 interface Instance { imprintUrl: string | null; privacyUrl: string | null; sourceUrl?: string; version?: string; commit?: string | null }
 
@@ -9,14 +10,15 @@ interface Instance { imprintUrl: string | null; privacyUrl: string | null; sourc
  * und der Link zum Quellcode (AGPL-3.0), damit auch geänderte Fassungen ihren Quellcode leicht anbieten.
  */
 export function Footer() {
+  const t = useTranslations("fusszeile");
   const [inst, setInst] = useState<Instance | null>(null);
   useEffect(() => {
     fetch("/api/instance").then((r) => (r.ok ? r.json() : null)).then(setInst, () => setInst(null));
   }, []);
   const links = [
-    inst?.imprintUrl && { href: inst.imprintUrl, label: "Impressum" },
-    inst?.privacyUrl && { href: inst.privacyUrl, label: "Datenschutz" },
-    inst?.sourceUrl && { href: inst.sourceUrl, label: "Quellcode (AGPL-3.0)" },
+    inst?.imprintUrl && { href: inst.imprintUrl, label: t("impressum") },
+    inst?.privacyUrl && { href: inst.privacyUrl, label: t("datenschutz") },
+    inst?.sourceUrl && { href: inst.sourceUrl, label: t("quellcode") },
   ].filter((l): l is { href: string; label: string } => !!l && /^https:\/\//.test(l.href));
   const version = inst?.version && inst.version !== "unbekannt" ? `OpenHockey v${inst.version}${inst.commit ? ` (${inst.commit})` : ""}` : null;
   if (links.length === 0 && !version) return null;
