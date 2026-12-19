@@ -43,7 +43,7 @@ Ziel: Jede Person wählt in „Mein Konto“ ihre Sprache. Oberfläche, Fehlerme
 ```
 packages/shared/messages/
   de.json        Quelle, alle Schlüssel
-  en.json        gleiche Schlüssel (D1)
+  en.json        gleiche Schlüssel
 packages/shared/src/i18n.ts
   LOCALES = ["de", "en"] as const        # Sprachliste, einzige Stelle
   DEFAULT_LOCALE = "de"
@@ -144,7 +144,7 @@ Regression: der Umbau darf keinen bestehenden Test ändern müssen, außer Impor
 
 ## 6. Entscheidungen
 
-- **D1 (entschieden, Nico 19.12.): Deutsch und Englisch zum Start.** Begründung der Empfehlung: Deutsch und Englisch. Englisch deckt ausländische Spieler, Trainer und Eltern im Verein ab und ist die Grundlage für jede weitere Sprache. Weitere Sprachen (z. B. Tschechisch, Polnisch, Russisch, Französisch) kommen später als einzelne Datei dazu, sobald jemand sie pflegt; die Technik ist dafür fertig. Mehr Sprachen sofort hieße mehr Text ohne jemanden, der sie prüft.
+- **D1 (entschieden, Nico 19.12.): Deutsch und Englisch zum Start.** Begründung: Englisch deckt ausländische Spieler, Trainer und Eltern im Verein ab und ist die Grundlage für jede weitere Sprache. Weitere Sprachen (z. B. Tschechisch, Polnisch, Russisch, Französisch) kommen später als einzelne Datei dazu, sobald jemand sie pflegt; die Technik ist dafür fertig. Mehr Sprachen sofort hieße mehr Text ohne jemanden, der sie prüft.
 - Technisch entschieden in diesem Plan: Sprache je Konto (nicht je Verein), Deutsch als Standard und Quelle, keine Sprach-URLs, `next-intl` + `use-intl`, Fehler übersetzt ein Filter in der API, Vereinsdaten werden nicht übersetzt, Einladungen in der Sprache der einladenden Person.
 
 ## 7. Reihenfolge und Aufgaben
