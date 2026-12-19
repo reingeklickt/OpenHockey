@@ -25,7 +25,10 @@ export const METRIC_SCOPES = ["player", "goalie", "team"] as const;
 export const POSITIONS = ["goalie", "defense", "forward"] as const;
 
 export const METRIC_KEY = /^[a-z][a-z0-9_]{0,39}$/;
+/** M16: Präfixe der mitgelieferten Vorlagen für Tests und Körpermaße. Eigene Werte dürfen sie nicht nutzen (sonst Kollision beim Einspielen). */
+export const RESERVED_METRIC_PREFIX = /^(test|body)_/;
 const key = z.string().regex(METRIC_KEY, "Schlüssel: Kleinbuchstaben, Ziffern und _ (höchstens 40)");
+const ownKey = key.refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_ oder body_ sind für Vorlagen reserviert");
 const nonEmpty = <T extends readonly [string, ...string[]]>(vals: T) => z.array(z.enum(vals)).min(1).max(vals.length);
 
 /** Zählt Ereignisse (oder summiert Strafminuten), gefiltert nach Typ, Rolle, Seite und Umständen. */
@@ -68,8 +71,28 @@ const combine = z.object({
   if (d.op === "per60" && d.terms.length !== 2) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "„je 60 Minuten“ braucht Wert und Minuten", path: ["terms"] });
 });
 
-/** Von Hand oder vom Gerät erfasst (Tabelle measurements), je Spiel verdichtet. */
-const recorded = z.object({ kind: z.literal("recorded"), agg: z.enum(["sum", "avg", "last"]) }).strict();
+/** M16: welcher Versuch eines Tests zählt. `avg_best2` = Mittel der zwei besten. */
+export const TEST_PICKS = ["best", "avg", "last", "avg_best2"] as const;
+export type TestPick = (typeof TEST_PICKS)[number];
+/** M16: Untergruppen der Kategorie Test (Anzeige). Körpermaße sind eine eigene Kategorie (`body`). */
+export const TEST_GROUPS = ["ice", "athletic", "endurance"] as const;
+export type TestGroup = (typeof TEST_GROUPS)[number];
+export const TEST_MAX_ATTEMPTS = 10;
+
+/**
+ * Von Hand oder vom Gerät erfasst (Tabelle measurements), je Spiel verdichtet.
+ * M16: Tests und Körpermaße nutzen dieselbe Art mit Zusatzfeldern (Versuche, welcher zählt, Plausibilität, Nachkommastellen).
+ */
+const recorded = z.object({
+  kind: z.literal("recorded"),
+  agg: z.enum(["sum", "avg", "last"]),
+  attempts: z.number().int().min(1).max(TEST_MAX_ATTEMPTS).optional(),
+  pick: z.enum(TEST_PICKS).optional(),
+  min: z.number().finite().optional(),
+  max: z.number().finite().optional(),
+  decimals: z.number().int().min(0).max(3).optional(),
+  group: z.enum(TEST_GROUPS).optional(),
+}).strict().refine((d) => d.min === undefined || d.max === undefined || d.min < d.max, { message: "Kleinster Wert muss unter dem größten liegen", path: ["max"] });
 
 /**
  * Eingebaute Werte, die sich nicht als einfache Zählung schreiben lassen (Torhüterminuten aus Wechseln und Drittellänge,
@@ -131,7 +154,7 @@ export function catalogProblem(entries: readonly { key: string; definition: Metr
 
 /** Eigener Wert anlegen (Teil C pflegt den Katalog; die API prüft dasselbe Schema). */
 export const metricCreateSchema = z.object({
-  key,
+  key: ownKey,
   name: z.string().trim().min(1).max(80),
   short: z.string().trim().min(1).max(8),
   unit: z.string().trim().min(1).max(20).nullable().default(null),

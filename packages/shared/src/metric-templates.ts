@@ -94,3 +94,35 @@ export const ICE_HOCKEY_TEMPLATE: readonly MetricTemplateEntry[] = [
   ...build(goalie, "goalie", G),
   ...build(team, "team", []),
 ];
+
+/**
+ * M16: Vorlage Eishockey-Tests (Kategorie `test`, allgemein beschriebene Tests, keine Markennamen) und Körpermaße (`body`).
+ * Schlüssel mit festem Präfix `test_` bzw. `body_`; eigene Werte dürfen diese Präfixe nicht nutzen (RESERVED_METRIC_PREFIX).
+ * Eingespielt zusammen mit der Vorlage Eishockey (`seedMetricTemplate`); Körpermaße zusätzlich per Migration 0031.
+ */
+type TestRow = [key: string, name: string, short: string, unit: string, valueType: "time" | "number" | "count", better: "higher" | "lower",
+  attempts: number, decimals: number, group: "ice" | "athletic" | "endurance", min: number, max: number];
+const tests: TestRow[] = [
+  ["test_sprint_ice_fwd", "Sprint vorwärts auf dem Eis (30 m)", "SprV", "s", "time", "lower", 2, 2, "ice", 2, 20],
+  ["test_sprint_ice_bwd", "Sprint rückwärts auf dem Eis (30 m)", "SprR", "s", "time", "lower", 2, 2, "ice", 2, 25],
+  ["test_agility_ice", "Wendigkeitsparcours auf dem Eis", "Wend", "s", "time", "lower", 2, 2, "ice", 5, 60],
+  ["test_sprint_30", "Sprint 30 m (Halle oder Platz)", "S30", "s", "time", "lower", 2, 2, "athletic", 3, 15],
+  ["test_shuttle_5_10_5", "Pendelsprint 5-10-5", "5105", "s", "time", "lower", 2, 2, "athletic", 3, 15],
+  ["test_broad_jump", "Standweitsprung", "SWS", "cm", "number", "higher", 3, 0, "athletic", 50, 400],
+  ["test_pushups", "Liegestütze in 60 Sekunden", "LS", "Anzahl", "count", "higher", 1, 0, "athletic", 0, 150],
+  ["test_pullups", "Klimmzüge", "KZ", "Anzahl", "count", "higher", 1, 0, "athletic", 0, 60],
+  ["test_shuttle_run", "Pendellauf mit Stufen", "PL", "Stufe", "number", "higher", 1, 1, "endurance", 1, 25],
+];
+
+export const TEST_TEMPLATE: readonly MetricTemplateEntry[] = tests.map(([key, name, short, unit, valueType, better, attempts, decimals, group, min, max]) => ({
+  key, name, short, unit, valueType, better, category: "test", origin: "recorded", scope: "player", positions: [],
+  definition: { kind: "recorded", agg: "last", attempts, pick: "best", min, max, decimals, group },
+}));
+
+/** Körpermaße: ein Wert je Messung, das Profil zeigt den letzten. Grenzen wie die alten Spalten (M10). */
+export const BODY_TEMPLATE: readonly MetricTemplateEntry[] = [
+  { key: "body_height", name: "Größe", short: "Gr", unit: "cm", valueType: "number", better: "none", category: "body", origin: "recorded", scope: "player", positions: [],
+    definition: { kind: "recorded", agg: "last", min: 80, max: 230, decimals: 0 } },
+  { key: "body_weight", name: "Gewicht", short: "Gew", unit: "kg", valueType: "number", better: "none", category: "body", origin: "recorded", scope: "player", positions: [],
+    definition: { kind: "recorded", agg: "last", min: 15, max: 150, decimals: 1 } },
+];

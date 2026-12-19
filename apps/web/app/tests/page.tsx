@@ -1,0 +1,153 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import { TEST_GROUP_DE, TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICK_DE, TEST_PICKS, TEST_VALUE_TYPE_DE, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
+import { api } from "../../lib/api";
+import { Actions, Button, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, useToast, WhoSees } from "../../lib/ui";
+import st from "./tests.module.css";
+
+interface Test {
+  key: string; name: string; short: string; unit: string | null; valueType: string; better: "higher" | "lower";
+  attempts: number; pick: TestPick; min: number | null; max: number | null; decimals: number; group: TestGroup | null;
+  standard: boolean; archived: boolean;
+}
+interface Edit { name: string; short: string; attempts: number }
+
+/** Schlüssel aus dem Namen (wie im Wertekatalog der Statistik), ohne die reservierten Präfixe test_ und body_. */
+function keyFrom(name: string) {
+  const k = name.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return `eigen_${k}`.slice(0, 40).replace(/_+$/, "");
+}
+
+const describe = (t: Test) => [
+  t.short, t.unit ?? "", t.better === "lower" ? "weniger ist besser" : "mehr ist besser",
+  t.attempts > 1 ? `${t.attempts} Versuche, zählt: ${TEST_PICK_DE[t.pick]}` : "1 Versuch",
+  t.standard ? "Vorlage" : "eigener Test", t.archived ? "ausgeblendet" : "",
+].filter(Boolean).join(", ");
+
+/**
+ * M16 Teil A: Testkatalog (Plan docs/M16-Plan.md). Alle aus dem Trainerstab sehen die Tests; pflegen darf, wer den Wertekatalog
+ * pflegt (Admin oder Gruppe mit diesem Recht). Einheit, Richtung und Zählregel stehen nach dem Anlegen fest. Testtage folgen.
+ */
+export default function Tests() {
+  const toast = useToast();
+  const [data, setData] = useState<{ tests: Test[]; canManage: boolean } | null>(null);
+  const [edit, setEdit] = useState<Record<string, Edit>>({});
+  const [error, setError] = useState("");
+  const load = useCallback(() => api<{ tests: Test[]; canManage: boolean }>("/tests/catalog").then(setData).catch((e) => setError(e.message)), []);
+  useEffect(() => { void load(); }, [load]);
+
+  async function patch(t: Test, body: object, done: string) {
+    setError("");
+    try { await api(`/tests/catalog/${t.key}`, { method: "PATCH", body }); toast.show(done); setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; }); await load(); }
+    catch (e: any) { setError(e.message); }
+  }
+
+  return (
+    <Shell title="Leistungstests">
+      <p className={st.lead}>Der Testkatalog des Vereins: typische Eishockey-Tests als Vorlage, dazu eigene Tests. Testtage mit Erfassung am Handy kommen als Nächstes.</p>
+      {error && <Notice tone="error">{error}</Notice>}
+      {!data ? <Loading lines={6} /> : TEST_GROUPS.map((g) => {
+        const list = data.tests.filter((t) => t.group === g);
+        if (!list.length) return null;
+        return (
+          <GroupedList key={g} title={TEST_GROUP_DE[g]}>
+            {list.map((t) => {
+              const e = edit[t.key];
+              return (
+                <Row key={t.key} sub={describe(t)} value={data.canManage && !e ? (
+                  <Actions>
+                    <Button variant="plain" aria-label={`${t.name} bearbeiten`} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts } })}>Bearbeiten</Button>
+                    <Button variant="plain" aria-label={`${t.name} ${t.archived ? "einblenden" : "ausblenden"}`} onPress={() => patch(t, { archived: !t.archived }, t.archived ? "Test wieder eingeblendet." : "Test ausgeblendet.")}>{t.archived ? "Einblenden" : "Ausblenden"}</Button>
+                  </Actions>
+                ) : undefined}>
+                  {e ? (
+                    <div className={st.inlineForm}>
+                      <Field label="Name" value={e.name} maxLength={80} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, name: x.target.value } })} />
+                      <Field label="Kürzel" value={e.short} maxLength={8} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, short: x.target.value } })} />
+                      <SelectField label="Versuche" value={e.attempts} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, attempts: Number(x.target.value) } })}>
+                        {Array.from({ length: TEST_MAX_ATTEMPTS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+                      </SelectField>
+                      <Actions>
+                        <Button variant="primary" isDisabled={!e.name.trim() || !e.short.trim()} onPress={() => patch(t, { name: e.name.trim(), short: e.short.trim(), attempts: e.attempts }, "Gespeichert.")}>Speichern</Button>
+                        <Button variant="plain" onPress={() => setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; })}>Abbrechen</Button>
+                      </Actions>
+                    </div>
+                  ) : t.name}
+                </Row>
+              );
+            })}
+          </GroupedList>
+        );
+      })}
+      {data?.canManage && <NewTest onCreated={load} />}
+      <WhoSees>Den Katalog sieht der Trainerstab. Pflegen darf der Admin oder eine Gruppe mit dem Recht „Wertekatalog pflegen“. Ausgeblendete Tests behalten ihre Ergebnisse.</WhoSees>
+    </Shell>
+  );
+}
+
+function NewTest({ onCreated }: { onCreated: () => void }) {
+  const toast = useToast();
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [valueType, setValueType] = useState<(typeof TEST_VALUE_TYPES)[number]>("time");
+  const [attempts, setAttempts] = useState(1);
+
+  return (
+    <Section title="Eigenen Test anlegen">
+      <Surface as="form" aria-label="Eigenen Test anlegen" onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
+        ev.preventDefault();
+        const f = new FormData(ev.currentTarget);
+        const name = String(f.get("name") ?? "").trim();
+        const key = keyFrom(name);
+        if (key.length < 7) { setError("Bitte einen Namen mit Buchstaben angeben."); return; }
+        const num = (k: string) => { const v = String(f.get(k) ?? "").trim().replace(",", "."); return v === "" ? null : Number(v); };
+        setSaving(true); setError("");
+        try {
+          await api("/tests/catalog", { method: "POST", body: {
+            key, name, short: String(f.get("short") ?? "").trim(), unit: String(f.get("unit") ?? "").trim(), valueType, better: f.get("better"),
+            attempts, pick: attempts > 1 ? f.get("pick") : "best", decimals: valueType === "count" ? 0 : Number(f.get("decimals")),
+            min: num("min"), max: num("max"), group: f.get("group"),
+          } });
+          toast.show("Test angelegt.");
+          (ev.target as HTMLFormElement).reset();
+          setAttempts(1);
+          onCreated();
+        } catch (e: any) { setError(e.message); } finally { setSaving(false); }
+      }}>
+        {error && <Notice tone="error">{error}</Notice>}
+        <p className={st.hint}>Einheit, „besser ist“ und welcher Versuch zählt lassen sich später nicht mehr ändern, damit alte Ergebnisse dasselbe bedeuten.</p>
+        <div className={st.grid}>
+          <Field label="Name" name="name" maxLength={80} required />
+          <Field label="Kürzel" name="short" maxLength={8} hint="höchstens 8 Zeichen" required />
+          <SelectField label="Bereich" name="group" defaultValue="athletic">
+            {TEST_GROUPS.map((g) => <option key={g} value={g}>{TEST_GROUP_DE[g]}</option>)}
+          </SelectField>
+          <SelectField label="Art" value={valueType} onChange={(e) => setValueType(e.target.value as typeof valueType)}>
+            {TEST_VALUE_TYPES.map((v) => <option key={v} value={v}>{TEST_VALUE_TYPE_DE[v]}</option>)}
+          </SelectField>
+          <Field label="Einheit" name="unit" maxLength={20} required defaultValue={valueType === "time" ? "s" : valueType === "count" ? "Anzahl" : ""} key={valueType} />
+          <SelectField label="Besser ist" name="better" defaultValue={valueType === "time" ? "lower" : "higher"} key={`b-${valueType}`}>
+            <option value="lower">weniger (z. B. Zeit)</option><option value="higher">mehr (z. B. Weite)</option>
+          </SelectField>
+          <SelectField label="Versuche" value={attempts} onChange={(e) => setAttempts(Number(e.target.value))}>
+            {Array.from({ length: TEST_MAX_ATTEMPTS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+          </SelectField>
+          {attempts > 1 && (
+            <SelectField label="Es zählt" name="pick" defaultValue="best">
+              {TEST_PICKS.map((p) => <option key={p} value={p}>{TEST_PICK_DE[p]}</option>)}
+            </SelectField>
+          )}
+          {valueType !== "count" && (
+            <SelectField label="Nachkommastellen" name="decimals" defaultValue={valueType === "time" ? "2" : "0"} key={`d-${valueType}`}>
+              {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+            </SelectField>
+          )}
+          <Field label="Kleinster sinnvoller Wert" name="min" inputMode="decimal" hint="gegen Tippfehler, optional" />
+          <Field label="Größter sinnvoller Wert" name="max" inputMode="decimal" hint="optional" />
+        </div>
+        <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />Anlegen</Button></Actions>
+      </Surface>
+    </Section>
+  );
+}

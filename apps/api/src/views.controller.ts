@@ -4,6 +4,7 @@ import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } fr
 import { can, localDate, visibleTeamIds } from "@openhockey/shared";
 import { invitedPairs, playerTeamIdsAt, schema as s, teamPlayersAt, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { latestBody } from "./body-metrics";
 import { clubTimezone, groupTaskEventIds, teamEventsCond } from "./event-access";
 import { requireActor, uuidPipe } from "./http";
 import { assertModule } from "./module-key";
@@ -248,7 +249,8 @@ export class ViewsController {
     const canSport = can(a, "profile:sport", res, now);
     const sport = {
       position: p.position, shoots: p.shoots,
-      heightCm: settings.bodyMetricsEnabled ? p.heightCm : null, weightKg: settings.bodyMetricsEnabled ? p.weightKg : null,
+      // M16: letzter Wert aus dem Verlauf (Messungen), mit Datum.
+      ...(settings.bodyMetricsEnabled ? await latestBody(this.db, a.clubId, id) : { heightCm: null, weightKg: null, heightOn: null, weightOn: null }),
       numbers: teams.map((t) => ({ teamId: t.id, teamName: t.name, number: numbers.find((n) => n.teamId === t.id)?.number ?? null })),
     };
     // M10: Ehemalig seit (letzte Mitgliedschaft beendet) und Leihen (laufend und künftig) für alle Profil-Berechtigten.
