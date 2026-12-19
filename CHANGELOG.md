@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.8.0] - 2026-12-19
+
+Achte Alpha-Version: Leistungstests (erster Teil von M16) und Englisch als zweite Sprache. Der Trainerstab führt einen Testkatalog, legt Testtage an und erfasst die Ergebnisse am Handy oder per CSV; Größe und Gewicht stehen als Verlauf mit Datum im Spielerprofil. Anmeldung, Navigation und die Übersicht von „Mein Konto“ gibt es jetzt auch auf Englisch, jede Person wählt ihre Sprache selbst.
+
+### Neu
+- M16 Testkatalog: Unter **Tests** stehen typische Eishockey-Tests (Eis, Athletik, Ausdauer) als Vorlage. Wer den Wertekatalog pflegen darf, legt eigene Tests mit Einheit, Zahl der Versuche, Zählregel („bester Versuch“, „Mittel“ …) und einem Wertebereich gegen Tippfehler an, benennt um oder blendet aus.
+- M16 Testtage: Der Trainerstab legt je Team einen Testtag mit den gewünschten Tests an und erfasst die Versuche am Handy, ein Spieler nach dem anderen. Ohne Netz bleiben die Werte auf dem Gerät und gehen beim nächsten Netz raus. Ändern zwei Geräte denselben Versuch, gewinnt keines still: der ältere Stand wird abgelehnt und angezeigt. Ein abgeschlossener Testtag nimmt keine Eingaben mehr an, bis er wieder geöffnet wird.
+- M16 CSV: Zu jedem Testtag gibt es eine CSV-Vorlage zum Herunterladen, Ausfüllen und Hochladen mit Vorschau. Vorhandene Werte werden nur mit dem Haken „überschreiben“ ersetzt.
+- M16 Körpermaße: Größe und Gewicht stehen im Spielerprofil als Verlauf mit Datum statt als einzelner Wert (weiter nur mit dem Vereinsschalter). Die bisherigen Werte übernimmt das Update als ersten Eintrag.
+- M16 Rechte: Neue Aktionen `test:manage` (Testtage anlegen, ändern, abschließen), `test:record` (Ergebnisse erfassen, CSV) und `test:view` (Ergebnisse sehen). Trainerstab und Admin haben alle drei, Betreuer erfassen und sehen, Kaderverantwortliche sehen; alle über Gruppen vergebbar. Spieler und Eltern sehen Testergebnisse noch nicht. Neuer Bereich „Leistungstests“ in den **Einstellungen** unter „Bereiche“ (Standard an).
+- Mehrsprachigkeit: OpenHockey gibt es auf Deutsch und Englisch. Die Sprache gehört zum Konto und gilt auf allen Geräten (unter **Mein Konto** bei „Sprache“). Vor der Anmeldung gilt die Wahl auf der Anmeldeseite oder die Sprache des Browsers, und wer auf der Anmeldeseite wählt, nimmt die Sprache beim Anmelden ins Konto mit. Datum und Zahlen erscheinen im Format der gewählten Sprache. Einträge des Vereins (Teamnamen, Mitteilungen, Wertekatalog) werden nicht übersetzt.
+- Neue Abhängigkeiten: `next-intl` 4 und `use-intl` 4 (beide MIT) für die Übersetzungen, `@formatjs/icu-messageformat-parser` (MIT) zum Prüfen der Sprachdateien in den Tests.
+- API: `GET|POST /tests/catalog`, `PATCH /tests/catalog/:key`, `GET /teams/:teamId/test-days`, `POST /test-days`, `GET|PATCH|DELETE /test-days/:id`, `PUT|DELETE /test-days/:id/results/:playerId/:key/:attempt`, `GET /test-days/:id/template`, `POST /test-days/:id/import/preview`, `POST /test-days/:id/import`, `GET|POST /players/:id/body`, `DELETE /players/:id/body/:measurementId`. `PATCH /me/settings` nimmt `locale` an; `GET /me` liefert `locale` und je Team `canViewTests` und `canManageTests`.
+
+### Geändert
+- Die Seitenleiste zeigt **Tests** als eigenen Eintrag, sobald der Bereich eingeschaltet ist.
+- Wertekatalog der Spiele und Statistik zeigen nur Werte aus Spielen; Testwerte und Körpermaße lassen sich dort nicht als Spalte oder in Formeln wählen.
+- Neue Konten starten in der Sprache der Person, die eingeladen hat.
+
+### Datenschutz
+- Beim Anonymisieren eines Spielers (nach Austritt und 12 Monaten Archiv) werden Testergebnisse und Körpermaße gelöscht, nicht am anonymisierten Spieler behalten: anders als bei Spielen hängt kein Teamergebnis daran. Die Auskunft nennt sie mit Test oder Maß und Datum. Das Löschkonzept beschreibt Werte und Messungen als eigenen Kernbereich.
+
+### Für Entwickler
+- Sichtbare Texte gehören in `packages/shared/messages/de.json` und `en.json` (siehe `docs/Mehrsprachigkeit.md`); Datum und Zahlen über `appLocale()`. `apps/web/test/i18n-coverage.test.ts` meldet feste Texte in schon umgestellten Dateien.
+- Testumgebung auf vitest 4.1 und vite 8.4 angehoben.
+- Der Token der CI-Workflows darf nur noch lesen, auch bei Pull Requests aus Forks.
+
+### Update
+- Von 0.7.1 mit `sudo scripts/update.sh v0.8.0`. Migration `0031` läuft von selbst und übernimmt Größe und Gewicht als ersten Verlaufseintrag. Die Schlüssel `test_…` und `body_…` sind ab jetzt für Vorlagen reserviert; hat ein Verein schon einen eigenen Statistikwert mit so einem Schlüssel, bricht die Migration mit einer Meldung ab. Einzelheiten und Rollback in `docs/Betrieb.md` unter „Update von v0.7.1“.
+
+### Bekannte Einschränkungen
+- M16 ist noch nicht fertig: Verlauf und Vergleich der Testergebnisse, die Sicht für Spieler und Eltern (Schalter je Team), Richtwerte des Vereins sowie die Datenschutzhinweise-Vorlage und das Verarbeitungsverzeichnis für Leistungstests folgen in einer nächsten Version.
+- Englisch gilt bisher für Anmeldung, Passwort vergessen, Einladung, Navigation, die Übersicht von „Mein Konto“ mit der Sprachwahl und die allgemeinen Meldungen der Oberfläche. Die übrigen Seiten (auch die neuen Testseiten), Fehlermeldungen des Servers, Mails, Push-Meldungen und das Kalender-Abo sind noch deutsch und folgen schrittweise.
+- Weiter wie bei 0.7.1: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+
 ## [0.7.1] - 2026-12-19
 
 Korrekturversion zu 0.7.0 mit den Funden aus der Qualitätsprüfung von Spielen und Statistik und überarbeiteten Datenschutzunterlagen. Keine Migrationen, keine neuen Abhängigkeiten.

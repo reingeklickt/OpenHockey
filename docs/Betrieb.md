@@ -15,7 +15,7 @@ Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlag
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.7.1            # immer eine feste Version, nie main
+git checkout v0.8.0            # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -44,7 +44,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.7.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.8.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -137,7 +137,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.7.1
+sudo scripts/update.sh v0.8.0
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -151,7 +151,7 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
-**Update von v0.7.1 (Leistungstests, noch nicht veröffentlicht):** Migration `0031` läuft von selbst. Sie legt Testtage an, ergänzt die Messwerte um Testtag und Versuch und übernimmt Größe und Gewicht aus dem Spielerprofil als ersten Wert im neuen Verlauf (Datum = Tag des Updates). Die Schlüssel `test_…` und `body_…` sind ab jetzt für die Vorlagen reserviert. Hat ein Verein schon einen eigenen Wert der Statistik mit so einem Schlüssel angelegt, bricht die Migration mit einer Meldung ab, die Verein und Schlüssel nennt; dann bleibt v0.7.1 in Betrieb (Befehle oben), und der Schlüssel muss vorher in der Datenbank umbenannt werden, zusammen mit seinen Verwendungen in Formeln (`metric_definitions.definition`), Teameinstellungen (`team_stat_settings`) und Live-Knöpfen (`game_events.tally_key`). Ausblenden reicht nicht. Rollback auf v0.7.1 verliert nichts: Die alten Spalten für Größe und Gewicht werden bis zu einer späteren Version weiter mitgeschrieben (letzter Wert). Der neue Bereich „Leistungstests“ ist gleich eingeschaltet und lässt sich unter **Einstellungen** → „Bereiche“ ausschalten.
+**Update von v0.7.1:** Migration `0031` läuft von selbst. Sie legt Testtage an, ergänzt die Messwerte um Testtag und Versuch und übernimmt Größe und Gewicht aus dem Spielerprofil als ersten Wert im neuen Verlauf (Datum = Tag des Updates). Die Schlüssel `test_…` und `body_…` sind ab jetzt für die Vorlagen reserviert. Hat ein Verein schon einen eigenen Wert der Statistik mit so einem Schlüssel angelegt, bricht die Migration mit einer Meldung ab, die Verein und Schlüssel nennt; dann bleibt v0.7.1 in Betrieb (Befehle oben), und der Schlüssel muss vorher in der Datenbank umbenannt werden, zusammen mit seinen Verwendungen in Formeln (`metric_definitions.definition`), Teameinstellungen (`team_stat_settings`) und Live-Knöpfen (`game_events.tally_key`). Ausblenden reicht nicht. Rollback auf v0.7.1 verliert nichts: Die alten Spalten für Größe und Gewicht werden bis zu einer späteren Version weiter mitgeschrieben (letzter Wert). Der neue Bereich „Leistungstests“ ist gleich eingeschaltet und lässt sich unter **Einstellungen** → „Bereiche“ ausschalten.
 
 **Update von v0.7.0:** Keine Migration, nur Fehlerbehebungen (siehe CHANGELOG).
 

@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 19.12.2026, Version 0.7.1.
+Stand: 19.12.2026, Version 0.8.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -40,7 +40,8 @@ Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training,
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| M16 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf ([Plan](M16-Plan.md), Entwurf) |
+| Mehrsprachigkeit | Deutsch und Englisch, Sprache je Konto; Anmeldung, Navigation und Kontoübersicht seit 0.8.0, übrige Seiten, Mails und Server-Texte folgen ([Plan](Mehrsprachigkeit-Plan.md)) |
+| M16 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf; Testkatalog, Testtage, Erfassen am Handy, CSV und Körpermaße seit 0.8.0, Verlauf, Vergleich, Sicht für Spieler und Richtwerte folgen ([Plan](M16-Plan.md)) |
 | M17 Video I | Videos hochladen, umwandeln und abspielen, Markieren mit Knopfleiste, Clips und Playlists, Teilen mit Team und Spielern |
 | M18 Umfragen und Wellness | Geplante Umfragen, täglicher Wellness-Check-in, Auswertung für Spieler und Trainerstab |
 | M19 Belastung und Fitnessdaten | Belastungswert (ACWR), Fitnessdaten über Adapter mit Zustimmung je Spieler |
