@@ -6,7 +6,7 @@ import { ClipboardList, Plus } from "lucide-react";
 import { TEST_GROUP_DE, TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICK_DE, TEST_PICKS, TEST_VALUE_TYPE_DE, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
-import { getParam, setParams } from "../../lib/views";
+import { getParam, setParams, todayIn } from "../../lib/views";
 import { dayLabel } from "./testday";
 import { TargetsEditor, targetSummary, type Target } from "./Targets";
 import st from "./tests.module.css";
@@ -160,7 +160,7 @@ function TestDays({ tests }: { tests: Test[] }) {
           <h3 className={st.formTitle}>Neuer Testtag</h3>
           <div className={st.grid}>
             <Field label="Name" name="name" maxLength={80} required defaultValue="Leistungstest" />
-            <Field label="Datum" name="heldOn" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+            <Field label="Datum" name="heldOn" type="date" required defaultValue={todayIn(me.club?.timezone ?? "Europe/Berlin")} />
           </div>
           <p className={st.hint}>Teilnehmer sind alle Spieler im Kader an diesem Tag. Tests in der Reihenfolge, in der sie gewählt werden.</p>
           <div className={st.picker}>
