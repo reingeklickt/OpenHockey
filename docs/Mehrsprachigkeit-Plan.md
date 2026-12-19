@@ -2,7 +2,7 @@
 
 Stand: 19.12.2026, Plan aus `/plan-eng-review` (GStack), Basis Version 0.7.1 (main d360a0c). Zwischenschritt vor bzw. neben M16.
 
-Status: **Entwurf.** D1 (welche Sprachen) offen bei Nico, Abschnitt 6.
+Status: **Entwurf.** D1 entschieden (Nico 19.12.: Deutsch und Englisch). Plan vollständig, nächster Schritt PR A.
 
 Ziel: Jede Person wählt in „Mein Konto“ ihre Sprache. Oberfläche, Fehlermeldungen, E-Mails, Push-Nachrichten und das Kalender-Abo erscheinen in dieser Sprache, Datum, Uhrzeit und Zahlen im passenden Format. Deutsch bleibt Ausgangssprache und Standard. Eine weitere Sprache kommt später ohne Codeänderung dazu: eine Datei pro Sprache, ein Eintrag in der Sprachliste. Der Umbau soll einfach und mechanisch sein, damit er schnell fertig ist und neue Funktionen (M16 ff.) gleich mehrsprachig entstehen.
 
@@ -19,7 +19,7 @@ Ziel: Jede Person wählt in „Mein Konto“ ihre Sprache. Oberfläche, Fehlerme
 
 | Teil | Inhalt | Neu |
 | --- | --- | --- |
-| A Grundgerüst und Sprachwahl | Bibliothek einbinden, Sprache ermitteln, Sprachwahl in „Mein Konto“ und auf der Anmeldeseite, alle Datums- und Zahlenformate über die Sprache, `lang`-Attribut, React-Aria-Sprache, Rahmen (Navigation, Fußzeile, Anmelden, Passwort vergessen, Mein Konto) übersetzt, Prüftest für Sprachdateien | `messages/de.json`, `messages/en.json` (bzw. Sprachen nach D1), `PATCH me/settings` um `locale` erweitert |
+| A Grundgerüst und Sprachwahl | Bibliothek einbinden, Sprache ermitteln, Sprachwahl in „Mein Konto“ und auf der Anmeldeseite, alle Datums- und Zahlenformate über die Sprache, `lang`-Attribut, React-Aria-Sprache, Rahmen (Navigation, Fußzeile, Anmelden, Passwort vergessen, Mein Konto) übersetzt, Prüftest für Sprachdateien | `messages/de.json`, `messages/en.json`, `PATCH me/settings` um `locale` erweitert |
 | B Seiten übersetzen | Alle übrigen Seiten bereichsweise: Termine/Kalender/Zusagen, Team/Kader/Profil, Training, Spiele/Statistik, Verein/Verwaltung/Stammdaten/Einstellungen, Mitteilungen/Suche | nur Einträge in den Sprachdateien |
 | C Server-Texte | Fehlermeldungen der API in Empfängersprache, Zod-Fehlerkarte je Sprache, E-Mails, Push, Kalender-Abo, feste Bezeichnungen aus `packages/shared` | Fehler-Filter in der API |
 
@@ -144,7 +144,7 @@ Regression: der Umbau darf keinen bestehenden Test ändern müssen, außer Impor
 
 ## 6. Entscheidungen
 
-- **D1 (offen, Nico): Welche Sprachen zum Start?** Empfehlung: Deutsch und Englisch. Englisch deckt ausländische Spieler, Trainer und Eltern im Verein ab und ist die Grundlage für jede weitere Sprache. Weitere Sprachen (z. B. Tschechisch, Polnisch, Russisch, Französisch) kommen später als einzelne Datei dazu, sobald jemand sie pflegt; die Technik ist dafür fertig. Mehr Sprachen sofort hieße mehr Text ohne jemanden, der sie prüft.
+- **D1 (entschieden, Nico 19.12.): Deutsch und Englisch zum Start.** Begründung der Empfehlung: Deutsch und Englisch. Englisch deckt ausländische Spieler, Trainer und Eltern im Verein ab und ist die Grundlage für jede weitere Sprache. Weitere Sprachen (z. B. Tschechisch, Polnisch, Russisch, Französisch) kommen später als einzelne Datei dazu, sobald jemand sie pflegt; die Technik ist dafür fertig. Mehr Sprachen sofort hieße mehr Text ohne jemanden, der sie prüft.
 - Technisch entschieden in diesem Plan: Sprache je Konto (nicht je Verein), Deutsch als Standard und Quelle, keine Sprach-URLs, `next-intl` + `use-intl`, Fehler übersetzt ein Filter in der API, Vereinsdaten werden nicht übersetzt, Einladungen in der Sprache der einladenden Person.
 
 ## 7. Reihenfolge und Aufgaben
@@ -197,5 +197,5 @@ Danach: `/review` und `/qa` (ganze App einmal auf Englisch durchklicken, mobil u
 | Code-Qualität | mechanischer Umzug ohne Umformulieren, Formate nur über `format.ts`, Satzbau über ICU statt Zusammenkleben |
 | Tests | Prüftest Sprachdateien, Abdeckungstest, API- und E2E-Tests, bestehende Tests unverändert |
 | Leistung | Nachrichten 20–30 KB komprimiert, dynamisches Rendern ohne Nachteil |
-| Offene Entscheidungen | D1 Sprachen |
+| Offene Entscheidungen | keine (D1 Deutsch + Englisch entschieden) |
 | Outside Voice | übersprungen (Cloud-Thread, kein zweites Modell eingerichtet) |
