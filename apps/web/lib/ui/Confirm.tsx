@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
+import { useTranslations } from "next-intl";
 import { Button } from "./Button";
 import s from "./ui.module.css";
 
@@ -12,6 +13,7 @@ const ConfirmContext = createContext<(a: Ask) => Promise<boolean>>(async () => f
  * Ersetzt das Browser-confirm(): gleiche Schrift, Fokus bleibt im Dialog, Esc bricht ab.
  */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations("ui");
   const [ask, setAsk] = useState<Ask | null>(null);
   const resolve = useRef<(v: boolean) => void>(() => {});
   const confirm = useCallback((a: Ask) => new Promise<boolean>((res) => { resolve.current = res; setAsk(a); }), []);
@@ -27,7 +29,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               <div className={s.dialogText}>{ask.message}</div>
               <div className={s.dialogActions}>
                 {/* Bei Löschen o. ä. liegt der Fokus auf Abbrechen, damit ein versehentliches Enter nichts zerstört. */}
-                <Button variant="secondary" onPress={() => close(false)} autoFocus={!!ask.danger}>Abbrechen</Button>
+                <Button variant="secondary" onPress={() => close(false)} autoFocus={!!ask.danger}>{t("abbrechen")}</Button>
                 <Button variant={ask.danger ? "dangerSolid" : "primary"} onPress={() => close(true)} autoFocus={!ask.danger}>{ask.confirm}</Button>
               </div>
             </>}

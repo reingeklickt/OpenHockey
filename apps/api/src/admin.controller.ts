@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, type ActorContext, type InviteUserInput } from "@openhockey/shared";
+import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, toLocale, type ActorContext, type InviteUserInput } from "@openhockey/shared";
 import { addStaffEntry, enqueueSystemMail, staffNotEndedAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
@@ -107,7 +107,9 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | n
   let user = await find();
   let created = false;
   if (!user) {
-    const [row] = await tx.insert(s.users).values({ email: input.email, name: input.name }).onConflictDoNothing().returning();
+    // Mehrsprachigkeit: neues Konto startet in der Sprache der einladenden Person (änderbar in „Mein Konto“); ohne sie Deutsch.
+    const locale = invitedBy ? (await tx.select({ l: s.users.locale }).from(s.users).where(eq(s.users.id, invitedBy)))[0]?.l : undefined;
+    const [row] = await tx.insert(s.users).values({ email: input.email, name: input.name, ...(locale && { locale: toLocale(locale) }) }).onConflictDoNothing().returning();
     if (row) { user = row; created = true; } else user = await find(); // anderer Aufruf war schneller
   }
   // M7: Die Mail nennt den Spieler, damit eine falsch eingegebene E-Mail beim Empfänger auffällt.

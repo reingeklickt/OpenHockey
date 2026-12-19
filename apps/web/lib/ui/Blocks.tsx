@@ -1,6 +1,8 @@
 import { useId, type ReactNode, type SelectHTMLAttributes } from "react";
 import { CircleAlert, CircleCheck, Info } from "lucide-react";
+import { useTranslations } from "next-intl";
 import s from "./ui.module.css";
+import { appLocale } from "../locale";
 
 /**
  * Abschnitt einer Seite: Überschrift (h2) plus Inhalt. `label` setzt den Namen der Region, falls er vom Titel abweicht.
@@ -65,7 +67,7 @@ export function SelectField({ label, hint, children, ...select }: SelectHTMLAttr
   );
 }
 
-const part = (iso: string, tz: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("de-DE", { ...o, timeZone: tz }).format(new Date(iso)).replace(".", "");
+const part = (iso: string, tz: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(appLocale(), { ...o, timeZone: tz }).format(new Date(iso)).replace(".", "");
 
 /** Datumsblock für Termine: Wochentag klein in error-Farbe, Tag groß, Monat klein (DESIGN.md „Gruppierte Liste“). Nur Schmuck, das Datum steht auch im Text. */
 export function DateBlock({ iso, tz }: { iso: string; tz: string }) {
@@ -80,9 +82,10 @@ export function DateBlock({ iso, tz }: { iso: string; tz: string }) {
 
 /** Ladezustand: ruhige Platzhalterzeilen statt Spinner, für Screenreader „Lädt …“. */
 export function Loading({ lines = 3 }: { lines?: number }) {
+  const t = useTranslations("ui");
   return (
     <div className={s.loading} aria-busy="true">
-      <span className={s.srOnly}>Lädt …</span>
+      <span className={s.srOnly}>{t("laedt")}</span>
       {Array.from({ length: lines }, (_, i) => <span key={i} className={s.skeleton} aria-hidden />)}
     </div>
   );
@@ -109,9 +112,10 @@ export function Stat({ value, label, sub, href }: { value: ReactNode; label: str
  * rechts der Inhalt. Am Handy und auf schmalen Fenstern nur der Inhalt.
  */
 export function TwoPane({ index, children }: { index: string[]; children: ReactNode }) {
+  const t = useTranslations("ui");
   return (
     <div className={s.twoPane}>
-      <nav className={s.paneIndex} aria-label="Auf dieser Seite">
+      <nav className={s.paneIndex} aria-label={t("aufDieserSeite")}>
         <ul>{index.map((t) => <li key={t}><a href={`#${sectionId(t)}`}>{t}</a></li>)}</ul>
       </nav>
       <div className={s.paneMain}>{children}</div>

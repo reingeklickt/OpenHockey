@@ -1,0 +1,189 @@
+{
+  "app": {
+    "beschreibung": "Termine, Zusagen und Helferdienste für Eishockey-Teams"
+  },
+  "nav": {
+    "hauptnavigation": "Hauptnavigation",
+    "vereinWechseln": "Verein wechseln",
+    "suchen": "Suchen",
+    "imVereinSuchen": "Im Verein suchen",
+    "abmelden": "Abmelden",
+    "menue": "Menü",
+    "unterseiten": "Unterseiten",
+    "bald": "bald",
+    "ungelesen": ", {count} ungelesen",
+    "abschnitt": {
+      "bereiche": "Bereiche",
+      "leistung": "Leistung",
+      "verein": "Verein"
+    },
+    "eintrag": {
+      "heute": "Heute",
+      "termine": "Termine",
+      "kalender": "Kalender",
+      "team": "Team",
+      "kader": "Kader",
+      "kontakte": "Kontakte",
+      "spiele": "Spiele",
+      "statistik": "Statistik",
+      "training": "Training",
+      "mitteilungen": "Mitteilungen",
+      "suche": "Suche",
+      "tests": "Tests",
+      "gesundheit": "Gesundheit",
+      "scouting": "Scouting",
+      "werIstWer": "Wer ist wer",
+      "teamwechsel": "Teamwechsel",
+      "stammdaten": "Stammdaten",
+      "saisonwechsel": "Saisonwechsel",
+      "verwaltung": "Verwaltung",
+      "gruppen": "Gruppen",
+      "einstellungen": "Einstellungen",
+      "meinKonto": "Mein Konto"
+    }
+  },
+  "ui": {
+    "meldungen": "Meldungen",
+    "rueckgaengig": "Rückgängig",
+    "rueckgaengigFehler": "Rückgängig hat nicht geklappt. Bitte Seite neu laden.",
+    "meldungSchliessen": "Meldung schließen",
+    "abbrechen": "Abbrechen",
+    "laedt": "Lädt …",
+    "aufDieserSeite": "Auf dieser Seite",
+    "zusage": {
+      "yes": "Ja",
+      "maybe": "Vielleicht",
+      "no": "Nein"
+    }
+  },
+  "fusszeile": {
+    "impressum": "Impressum",
+    "datenschutz": "Datenschutz",
+    "quellcode": "Quellcode (AGPL-3.0)"
+  },
+  "fehler": {
+    "zuViele": "Zu viele Versuche. Bitte gleich noch einmal probieren.",
+    "zuVieleMinuten": "Zu viele Versuche. Bitte in {minutes, plural, one {einer Minute} other {# Minuten}} erneut probieren.",
+    "server": "Da ist etwas schiefgelaufen. Bitte später erneut versuchen.",
+    "eingaben": "Bitte Eingaben prüfen.",
+    "eingabenGrund": "Bitte Eingaben prüfen: {why}",
+    "nichtAngemeldet": "Nicht angemeldet.",
+    "keinRecht": "Dazu fehlt dir die Berechtigung.",
+    "nichtGefunden": "Nicht gefunden.",
+    "konflikt": "Das wurde zwischenzeitlich geändert. Bitte Seite neu laden.",
+    "allgemein": "Das hat nicht geklappt. Bitte erneut versuchen.",
+    "offline": "Keine Verbindung. Bitte prüfe das Internet und versuche es erneut."
+  },
+  "felder": {
+    "name": "Name",
+    "startDate": "Beginn",
+    "endDate": "Ende",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "birthDate": "Geburtsdatum",
+    "ageGroup": "Altersklasse",
+    "seasonId": "Saison",
+    "teamId": "Team",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "csv": "Datei",
+    "startsAt": "Beginn",
+    "endsAt": "Ende",
+    "location": "Ort",
+    "until": "Bis",
+    "validFrom": "Gültig ab",
+    "at": "Zeitpunkt"
+  },
+  "login": {
+    "titel": "Anmelden",
+    "intro": "Termine, Zusagen und Dienste deines Vereins.",
+    "geloescht": "Dein Konto ist gelöscht. Danke, dass du OpenHockey genutzt hast.",
+    "email": "E-Mail",
+    "passwort": "Passwort",
+    "laeuft": "Anmelden …",
+    "falsch": "E-Mail oder Passwort falsch",
+    "vergessen": "Passwort vergessen?"
+  },
+  "vergessen": {
+    "titel": "Passwort vergessen",
+    "intro": "Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.",
+    "gesendet": "Wenn die Adresse bekannt ist, haben wir eine E-Mail mit einem Link geschickt. Schau auch im Spam-Ordner nach.",
+    "email": "E-Mail",
+    "senden": "Link senden",
+    "zuViele": "Zu viele Versuche. Bitte warte kurz und versuche es erneut.",
+    "zurAnmeldung": "Zur Anmeldung"
+  },
+  "reset": {
+    "titel": "Neues Passwort",
+    "hinweis": "Mindestens 10 Zeichen.",
+    "speichern": "Speichern",
+    "neuerLink": "Neuen Link anfordern",
+    "linkTot": "Der Link ist abgelaufen, ungültig oder wurde schon benutzt. Fordere über „Passwort vergessen“ einen neuen an.",
+    "linkAbgelaufen": "Der Link ist abgelaufen oder ungültig. Fordere über „Passwort vergessen“ einen neuen an.",
+    "zuKurz": "Das Passwort ist zu kurz (mindestens 10 Zeichen).",
+    "zuLang": "Das Passwort ist zu lang.",
+    "zuViele": "Zu viele Versuche. Bitte warte kurz und versuche es erneut.",
+    "fehlgeschlagen": "Das Passwort konnte nicht gesetzt werden. Bitte versuche es erneut."
+  },
+  "einladung": {
+    "titel": "Einladung",
+    "ungueltig": "Die Einladung gilt für ein anderes Konto, ist abgelaufen oder wurde zurückgezogen.",
+    "bestaetigt": "Bestätigt. Der Verein ist jetzt in deinem Konto.",
+    "abgelehnt": "Abgelehnt. Es wurde nichts verknüpft.",
+    "fehler": "Das hat nicht geklappt. Die Einladung ist vielleicht abgelaufen.",
+    "frage": "<b>{club}</b> möchte dein Konto um diese Zugänge ergänzen:",
+    "rolleImTeam": "{role} im Team {team}",
+    "elternteil": "Elternteil von {children}",
+    "funktionIn": "{function} in {group}",
+    "mitgliedIn": "Mitglied in {group}",
+    "spielerkonto": "Dein eigenes Spielerkonto als {player}",
+    "bestaetigen": "Bestätigen",
+    "ablehnen": "Ablehnen",
+    "weiter": "Weiter zur Übersicht"
+  },
+  "nichtGefunden": {
+    "titel": "Seite nicht gefunden",
+    "text": "Diese Seite gibt es nicht oder du darfst sie nicht sehen. Vielleicht ist der Link alt oder der Termin wurde gelöscht.",
+    "link": "Zu den Terminen"
+  },
+  "konto": {
+    "titel": "Mein Konto",
+    "spielerprofil": "Spielerprofil",
+    "spielerprofilWer": "Teams, Beteiligung und sportliche Angaben. Was ihr selbst pflegen dürft, legt der Verein fest.",
+    "einstellungen": "Einstellungen",
+    "gibtEsNicht": "Diese Seite gibt es nicht.",
+    "an": "an",
+    "aus": "aus",
+    "bereich": {
+      "benachrichtigungen": {
+        "titel": "Benachrichtigungen",
+        "stand": "E-Mail {email}, Erinnerungen {reminders}"
+      },
+      "kontakt": {
+        "titel": "Kontaktdaten",
+        "stand": "Telefon und E-Mail für die Kontaktliste freigeben"
+      },
+      "kalender": {
+        "titel": "Kalender-Abo",
+        "stand": "Termine im eigenen Kalender",
+        "aus": "Vom Verein nicht freigegeben"
+      },
+      "eltern": {
+        "titel": "Eltern-Zugriff",
+        "stand": "Wer für dich zusagen darf"
+      },
+      "sprache": {
+        "titel": "Sprache"
+      },
+      "daten": {
+        "titel": "Meine Daten",
+        "stand": "Einwilligung, Daten herunterladen, Konto löschen"
+      }
+    }
+  },
+  "sprache": {
+    "titel": "Sprache",
+    "hinweis": "Gilt für die App auf allen deinen Geräten. Namen, Mitteilungen und andere Einträge des Vereins bleiben, wie der Verein sie schreibt.",
+    "fehler": "Das hat nicht geklappt."
+  }
+}

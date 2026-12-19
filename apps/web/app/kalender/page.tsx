@@ -7,10 +7,11 @@ import { dayKey, getParam, monthGrid, monthLabel, monthRange, setParams, shiftMo
 import { useVenues } from "../../lib/Venue";
 import s from "../ansichten.module.css";
 import { TeamOptions } from "../../lib/TeamOptions";
+import { appLocale } from "../../lib/locale";
 
 type View = "list" | "month";
 const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-const longDay = (d: string) => new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+const longDay = (d: string) => new Intl.DateTimeFormat(appLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
 
 /**
  * Vereinskalender (M9 Teil D): alle Termine der Teams, die man sehen darf, je Monat als Liste oder Raster.

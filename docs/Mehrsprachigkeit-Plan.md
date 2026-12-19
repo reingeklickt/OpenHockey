@@ -106,7 +106,7 @@ API ── Guard: req.user.locale ── I18nExceptionFilter ── {message (ü
 - **Mechanisch, Datei für Datei:** Text raus, Schlüssel rein, deutscher Text wortgleich nach `de.json`. Kein Umformulieren beim Umzug, sonst brechen E2E-Tests und Reviews werden schwer.
 - **Platzhalter statt Zusammenkleben:** `${count} neue Termine` wird `"{count, plural, one {# neuer Termin} other {# neue Termine}}"`. Satzteile nicht aus mehreren Schlüsseln zusammensetzen (Wortstellung ist je Sprache anders). `list()` in `mail-texts.ts` wird `Intl.ListFormat`.
 - **Links und Hervorhebungen im Satz** über `t.rich` (z. B. „Unter <link>Meine Daten</link> …“ in `apps/web/app/me/page.tsx:62`), nicht durch Zerlegen.
-- **Formate nur über Helfer:** neue Datei `apps/web/lib/format.ts` (`useFormat()` mit `dateShort`, `dateLong`, `time`, `eventWhen`, `number`), ersetzt die 28 `de-DE`-Stellen; die Funktionen in `apps/web/lib/api.ts` ziehen dorthin um. Ab Teil A ist `"de-DE"` im Web-Code ein Fund im `/review` (Ausnahme: `packages/shared/src/i18n.ts`).
+- **Formate nur über die Sprache der Seite:** `appLocale()` in `apps/web/lib/locale.ts` (liest `<html lang>`, das das Root-Layout setzt) ersetzt die 17 `de-DE`-Stellen der Web-App. Eine Funktion statt eines Hooks, weil die Formatfunktionen in `apps/web/lib/api.ts` außerhalb von Komponenten laufen und die Seite beim Sprachwechsel ohnehin neu lädt. Ab Teil A ist `"de-DE"` im Web-Code ein Fund (Test in `apps/web/test/i18n-coverage.test.ts`).
 - **Neue Funktionen ab Teil A** (M16 PR B/C, alles Folgende) schreiben Texte gleich in die Sprachdateien. Regel in `CLAUDE.md` und `CONTRIBUTING.md`: keine sichtbaren Texte direkt im JSX, beide Sprachdateien im selben PR pflegen.
 - **Englische Texte:** Duzen gibt es im Englischen nicht, der Ton bleibt freundlich und knapp wie im Deutschen. Kleines Glossar im Kopf von `en.json` bzw. in `docs/Mehrsprachigkeit.md` für Fachbegriffe (Kader → Roster, Trainerstab → Coaching staff, Zusage/Absage → Yes/No (attending), Helferdienst → Volunteer shift, Teilgruppe → Subgroup, Testtag → Testing day, Saisonwechsel → Season rollover).
 
@@ -115,7 +115,6 @@ API ── Guard: req.user.locale ── I18nExceptionFilter ── {message (ü
 | Test | Wo | Fängt |
 | --- | --- | --- |
 | Sprachdateien gleich: jede Sprache hat genau die Schlüssel von `de.json`, gleiche ICU-Platzhalter, jede Nachricht lässt sich parsen | `packages/shared/src/i18n.test.ts` (Vitest, Parser aus `use-intl`/`intl-messageformat`) | vergessene Übersetzung, Tippfehler im Platzhalter, kaputte Mehrzahl |
-| Keine verwaisten Schlüssel: jeder Schlüssel in `de.json` kommt im Code vor (einfacher Textsuchlauf, Ausnahmen für dynamische Präfixe) | gleicher Test | tote Texte nach Umbauten |
 | Kein fester deutscher Text in übersetzten Dateien: Liste der fertig umgestellten Dateien, darin kein JSX-Text mit Umlauten oder deutschen Wörtern | `apps/web/test/i18n-coverage.test.ts` | Rückfall, neue Texte ohne Schlüssel |
 | `pickLocale`: Reihenfolge Konto > Cookie > Browser > `de`, unbekannte Werte | `packages/shared` | falsche Sprache, Absturz bei alter Sprache |
 | `PATCH me/settings` nimmt nur Werte aus `LOCALES`, `/me` liefert `locale` | `apps/api/src/api.test.ts` | ungültige Sprache in der DB |
@@ -157,8 +156,8 @@ Zusammenspiel mit M16 (läuft parallel, Plan in PR #141): Teil A zuerst und klei
 2. `packages/shared/src/i18n.ts` (Sprachliste, `pickLocale`, `intlLocale`), `packages/shared/messages/de.json`, `en.json`.
 3. `apps/web/i18n/request.ts` (`getRequestConfig`: Cookie, `Accept-Language`), Plugin in `next.config.mjs`, `NextIntlClientProvider` in `layout.tsx`, `lang` dynamisch, `Providers.tsx` mit `intlLocale`, Manifest-Sprache.
 4. API: `PATCH me/settings` mit `locale`, `/me` liefert `locale`; Einladungsannahme speichert die Sprache.
-5. `apps/web/lib/format.ts`, alle 28 `de-DE`-Stellen umgestellt.
-6. Übersetzt: Navigation/AppShell, Fußzeile, Anmelden, Passwort vergessen/zurücksetzen, Einladung annehmen, Mein Konto (inkl. Sprachwahl), `errorText`/`FIELD_DE`/`OFFLINE_TEXT`.
+5. `apps/web/lib/locale.ts` (`appLocale()`, `tx()`), alle 17 `de-DE`-Stellen der Web-App umgestellt.
+6. Übersetzt: Navigation/AppShell, Fußzeile, Bausteine (Meldungen, Rückfrage, Zusage-Knöpfe, Laden), Anmelden, Passwort vergessen/zurücksetzen, Einladung annehmen, Seite nicht gefunden, Manifest, Übersicht „Mein Konto“ mit neuer Unterseite „Sprache“, `errorText`/Feldnamen/Offline-Meldung. Die übrigen Unterseiten von „Mein Konto“ (Benachrichtigungen, Kontakt, Kalender, Eltern, Meine Daten) kommen mit B1, Rollennamen (`ROLE_DE` aus `packages/shared`) mit C.
 7. Tests: Prüftest Sprachdateien, `pickLocale`, API `locale`, E2E `sprache.spec.ts`.
 8. Regel in `CLAUDE.md`/`CONTRIBUTING.md`, kurze Doku `docs/Mehrsprachigkeit.md` (neue Sprache hinzufügen, Glossar).
 

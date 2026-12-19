@@ -2,7 +2,7 @@ import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, P
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, parentAccessSchema, visiblePlayerIds, type TintSet } from "@openhockey/shared";
+import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, toLocale, parentAccessSchema, visiblePlayerIds, type TintSet } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
@@ -68,7 +68,7 @@ export class MeController {
   async me(@Req() req: any) {
     const a = req.actor;
     const now = new Date();
-    const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt }).from(s.users).where(eq(s.users.id, req.user.id));
+    const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt, locale: s.users.locale }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
     let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; archived: boolean; areaName: string | null }[] = [];
     let all: { id: string; name: string; archivedAt: Date | null; areaName: string | null }[] = [];
@@ -107,6 +107,8 @@ export class MeController {
       : [];
     return {
       user: { id: req.user.id, name: req.user.name, email: req.user.email, notifyEmail: row?.notifyEmail ?? true, notifyPush: row?.notifyPush ?? true, notifyReminders: row?.notifyReminders ?? true,
+        // Mehrsprachigkeit: Sprache des Kontos (unbekannte Werte als Deutsch), die Web-App richtet ihr Cookie danach aus.
+        locale: toLocale(row?.locale),
         // Austritt: ab wann das Konto ohne Verein deaktiviert (anonymisiert) wird; null, solange es zu einem Verein gehört.
         deactivateAt: row?.archivedAt ? new Date(row.archivedAt.getTime() + ACCOUNT_ARCHIVE_DAYS * 24 * 3600_000).toISOString() : null },
       clubIds: req.clubs,
@@ -175,15 +177,16 @@ export class MeController {
   /** Eigene Einstellung, kein Vereinsdatum: nur die eigene Zeile, kein Audit nötig. */
   @Patch("me/settings")
   async settings(@Body() body: unknown, @Req() req: any) {
-    const input = parse(z.object({ notifyEmail: z.boolean().optional(), notifyPush: z.boolean().optional(), notifyReminders: z.boolean().optional() })
-      .refine((v) => v.notifyEmail !== undefined || v.notifyPush !== undefined || v.notifyReminders !== undefined, "Mindestens ein Schalter"), body);
+    const input = parse(z.object({ notifyEmail: z.boolean().optional(), notifyPush: z.boolean().optional(), notifyReminders: z.boolean().optional(), locale: z.enum(LOCALES).optional() })
+      .refine((v) => v.notifyEmail !== undefined || v.notifyPush !== undefined || v.notifyReminders !== undefined || v.locale !== undefined, "Mindestens ein Schalter"), body);
     const set = {
       ...(input.notifyEmail !== undefined && { notifyEmail: input.notifyEmail }),
       ...(input.notifyPush !== undefined && { notifyPush: input.notifyPush }),
       ...(input.notifyReminders !== undefined && { notifyReminders: input.notifyReminders }),
+      ...(input.locale !== undefined && { locale: input.locale }),
     };
     const [row] = await this.db.update(s.users).set(set).where(eq(s.users.id, req.user.id))
-      .returning({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders });
+      .returning({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, locale: s.users.locale });
     return row;
   }
 }

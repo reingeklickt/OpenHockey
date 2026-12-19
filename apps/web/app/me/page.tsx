@@ -4,6 +4,7 @@ import { CalendarPlus, CalendarX2, ChevronRight } from "lucide-react";
 import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
 import s from "./me.module.css";
+import { appLocale } from "../../lib/locale";
 
 interface Ev {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string;
@@ -59,7 +60,7 @@ export default function Home() {
         </p>
       )}
       {noClub ? <Notice>Dein Konto gehört zu keinem Verein (mehr), darum siehst du keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.
-        {me.user.deactivateAt && <> Dein Konto ist archiviert und wird am {new Date(me.user.deactivateAt).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" })} gelöscht, wenn dich bis dahin kein Verein wieder aufnimmt. Unter <a href="/konto/daten">„Meine Daten“</a> kannst du vorher deine Daten herunterladen.</>}</Notice>
+        {me.user.deactivateAt && <> Dein Konto ist archiviert und wird am {new Date(me.user.deactivateAt).toLocaleDateString(appLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" })} gelöscht, wenn dich bis dahin kein Verein wieder aufnimmt. Unter <a href="/konto/daten">„Meine Daten“</a> kannst du vorher deine Daten herunterladen.</>}</Notice>
         : error && <Notice tone="error">{error}</Notice>}
       {missing.length > 0 && (
         <Notice tone="warning">Der Verein bittet um deine Einwilligung für {missing.join(" und ")}. <a href="/konto/daten">Unter „Meine Daten“ einwilligen</a></Notice>

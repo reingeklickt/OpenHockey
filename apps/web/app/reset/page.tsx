@@ -1,10 +1,12 @@
 "use client";
 import { Button, Field, Notice, Plain } from "../../lib/ui";
-import { OFFLINE_TEXT } from "../../lib/api";
+import { offlineText } from "../../lib/api";
+import { useTranslations } from "next-intl";
 import s from "../../lib/shell/plain.module.css";
 import { useEffect, useState } from "react";
 
 export default function Reset() {
+  const t = useTranslations("reset");
   const [msg, setMsg] = useState("");
   const [dead, setDead] = useState(false);
   const [ready, setReady] = useState(false);
@@ -13,7 +15,7 @@ export default function Reset() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("error") === "INVALID_TOKEN") {
       setDead(true);
-      setMsg("Der Link ist abgelaufen, ungültig oder wurde schon benutzt. Fordere über „Passwort vergessen“ einen neuen an.");
+      setMsg(t("linkTot"));
     }
     setReady(true);
   }, []);
@@ -27,26 +29,26 @@ export default function Reset() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ token, newPassword }),
     }).catch(() => null);
-    if (!res) { setMsg(OFFLINE_TEXT); return; }
+    if (!res) { setMsg(offlineText()); return; }
     if (res.ok) window.location.href = "/";
     else {
       const body = await res.json().catch(() => ({}));
       const code = String(body?.code ?? "");
-      if (code.includes("PASSWORD_TOO_SHORT")) setMsg("Das Passwort ist zu kurz (mindestens 10 Zeichen).");
-      else if (code.includes("PASSWORD_TOO_LONG")) setMsg("Das Passwort ist zu lang.");
-      else if (code.includes("INVALID_TOKEN")) setMsg("Der Link ist abgelaufen oder ungültig. Fordere über „Passwort vergessen“ einen neuen an.");
-      else if (res.status === 429) setMsg("Zu viele Versuche. Bitte warte kurz und versuche es erneut.");
-      else setMsg("Das Passwort konnte nicht gesetzt werden. Bitte versuche es erneut.");
+      if (code.includes("PASSWORD_TOO_SHORT")) setMsg(t("zuKurz"));
+      else if (code.includes("PASSWORD_TOO_LONG")) setMsg(t("zuLang"));
+      else if (code.includes("INVALID_TOKEN")) setMsg(t("linkAbgelaufen"));
+      else if (res.status === 429) setMsg(t("zuViele"));
+      else setMsg(t("fehlgeschlagen"));
     }
   }
 
   return (
-    <Plain title="Neues Passwort">
-      {!ready ? null : dead ? <><Notice tone="error">{msg}</Notice><p className={s.links}><a href="/forgot">Neuen Link anfordern</a></p></> : (
+    <Plain title={t("titel")}>
+      {!ready ? null : dead ? <><Notice tone="error">{msg}</Notice><p className={s.links}><a href="/forgot">{t("neuerLink")}</a></p></> : (
         <form method="post" onSubmit={submit}>
-          <Field label="Neues Passwort" name="password" type="password" minLength={10} autoComplete="new-password" required hint="Mindestens 10 Zeichen." />
+          <Field label={t("titel")} name="password" type="password" minLength={10} autoComplete="new-password" required hint={t("hinweis")} />
           {msg && <Notice tone="error">{msg}</Notice>}
-          <Button variant="primary" type="submit">Speichern</Button>
+          <Button variant="primary" type="submit">{t("speichern")}</Button>
         </form>
       )}
     </Plain>

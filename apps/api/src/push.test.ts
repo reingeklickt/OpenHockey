@@ -169,6 +169,29 @@ describe("Abo-Verwaltung", () => {
     await send(a, "patch", "/me/settings", { notifyEmail: true, notifyPush: true }).expect(200);
     expect((await a.get("/me")).body.user).toMatchObject({ notifyEmail: true, notifyPush: true });
   });
+
+  it("Mehrsprachigkeit: Sprache des Kontos ändern und aus /me lesen, nur bekannte Sprachen", async () => {
+    const a = await login("eltern@dummy.test");
+    expect((await a.get("/me")).body.user.locale).toBe("de");
+    expect((await send(a, "patch", "/me/settings", { locale: "en" }).expect(200)).body.locale).toBe("en");
+    expect((await a.get("/me")).body.user).toMatchObject({ locale: "en", notifyEmail: true });
+    await send(a, "patch", "/me/settings", { locale: "fr" }).expect(400);
+    await send(a, "patch", "/me/settings", { locale: "EN" }).expect(400);
+    // Ein alter Wert in der Datenbank (z. B. eine später entfernte Sprache) kommt als Deutsch an, nie als Fehler.
+    await db.update(s.users).set({ locale: "xx" }).where(eq(s.users.email, "eltern@dummy.test"));
+    expect((await a.get("/me")).body.user.locale).toBe("de");
+    await send(a, "patch", "/me/settings", { locale: "de" }).expect(200);
+  });
+
+  it("Mehrsprachigkeit: neues Konto startet in der Sprache der einladenden Person", async () => {
+    const admin = await login("admin@dummy.test");
+    await send(admin, "patch", "/me/settings", { locale: "en" }).expect(200);
+    await send(admin, "post", "/admin/users", { email: "new-en@dummy.test", name: "Nora New", clubRole: "squad_manager" }).expect(201);
+    expect((await db.select({ l: s.users.locale }).from(s.users).where(eq(s.users.email, "new-en@dummy.test")))[0]?.l).toBe("en");
+    await send(admin, "patch", "/me/settings", { locale: "de" }).expect(200);
+    await send(admin, "post", "/admin/users", { email: "neu-de@dummy.test", name: "Nele Neu", clubRole: "squad_manager" }).expect(201);
+    expect((await db.select({ l: s.users.locale }).from(s.users).where(eq(s.users.email, "neu-de@dummy.test")))[0]?.l).toBe("de");
+  });
 });
 
 describe("Outbox: eine Zeile je Kanal", () => {
