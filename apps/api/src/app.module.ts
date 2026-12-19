@@ -33,6 +33,7 @@ import { GameEventsController, LIVE_WRITE_LIMIT } from "./game-events.controller
 import { StatsController } from "./stats.controller";
 import { MetricsController } from "./metrics.controller";
 import { TestsController } from "./tests.controller";
+import { TestDaysController } from "./test-days.controller";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
@@ -53,9 +54,10 @@ export function appModule(config: Config = loadConfig()) {
     // für seine Routen, damit die Passwortgrenze nicht den Kalender trifft und umgekehrt.
     imports: [ThrottlerModule.forRoot({
       throttlers: [
-        { name: "default", ttl: PASSWORD_CHECK_WINDOW_MS, limit: PASSWORD_CHECK_LIMIT, skipIf: (ctx) => ctx.getClass() === CalendarFeedController || ctx.getClass() === GameEventsController },
-        // M15 Teil B: Live-Erfassung, je Konto LIVE_WRITE_LIMIT Schreibvorgänge pro Minute (Warteschlange sendet danach später weiter).
-        { name: "live", ttl: 60_000, limit: LIVE_WRITE_LIMIT, skipIf: (ctx) => ctx.getClass() !== GameEventsController },
+        { name: "default", ttl: PASSWORD_CHECK_WINDOW_MS, limit: PASSWORD_CHECK_LIMIT, skipIf: (ctx) => ctx.getClass() === CalendarFeedController || ctx.getClass() === GameEventsController || ctx.getClass() === TestDaysController },
+        // M15 Teil B: Live-Erfassung, je Konto LIVE_WRITE_LIMIT Schreibvorgänge pro Minute und Route (Warteschlange sendet danach später weiter).
+        // M16 Teil B: Erfassen am Testtag und CSV-Upload nutzen dieselbe Grenze.
+        { name: "live", ttl: 60_000, limit: LIVE_WRITE_LIMIT, skipIf: (ctx) => ctx.getClass() !== GameEventsController && ctx.getClass() !== TestDaysController },
         {
           name: "calendar", ttl: FEED_FETCH_WINDOW_MS, limit: FEED_FETCH_LIMIT, skipIf: (ctx) => ctx.getClass() !== CalendarFeedController,
           // Falsches Format teilt sich einen Zähler je IP, damit Zufallspfade den Speicher des Zählers nicht beliebig füllen.
@@ -69,7 +71,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GameEventsController, StatsController, MetricsController, TestsController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

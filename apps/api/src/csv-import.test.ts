@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IMPORT_MAX_ROWS, parseDay, parsePlayerCsv } from "./csv-import";
+import { csvCell, IMPORT_MAX_ROWS, parseDay, parseDecimal, parsePlayerCsv, parseTestCsv } from "./csv-import";
 
 const TODAY = "2026-12-11";
 
@@ -45,5 +45,32 @@ describe("CSV-Import: Datei lesen", () => {
     expect(parseDay("29.02.2016")).toBe("2016-02-29");
     expect(parseDay("29.02.2015")).toBeNull();
     expect(parseDay("2016/01/01")).toBeNull();
+  });
+});
+
+describe("M16 Teil B: Testwerte-CSV", () => {
+  const tests = [{ key: "test_sprint_30", attempts: 2 }, { key: "test_broad_jump", attempts: 1 }];
+  const head = "spieler_id;nummer;vorname;nachname;test_sprint_30_1;test_sprint_30_2;test_broad_jump_1;unbekannt";
+  it("Dezimalkomma und -punkt, leere Zellen, unbekannte Spalten", () => {
+    expect(parseDecimal("4,85")).toBe(4.85);
+    expect(parseDecimal("4.85")).toBe(4.85);
+    expect(parseDecimal("")).toBeNull();
+    expect(parseDecimal("4,8,5")).toBeNaN();
+    const r = parseTestCsv(`${head}\n;7;Anna;M;4,85;;150;x\n;8;Ben;B;;;;`, tests);
+    expect(r.errors).toEqual([]);
+    expect(r.rows).toEqual([{ line: 2, playerId: null, number: 7, name: "Anna M", values: [{ key: "test_sprint_30", attempt: 1, value: 4.85 }, { key: "test_broad_jump", attempt: 1, value: 150 }] }]);
+  });
+  it("Fehler je Zeile: keine Zahl, Formel, ungültige ID, fehlende Zuordnung, falsche Kopfzeile", () => {
+    const r = parseTestCsv(`${head}\n;7;A;;abc;;;\n;7;=1+1;;4;;;\nkaputt;;;;4;;;\n;;A;;4;;;`, tests);
+    expect(r.errors.map((e) => e.line)).toEqual([2, 3, 4, 5]);
+    expect(parseTestCsv("vorname;nachname\nA;B", tests).errors[0]!.line).toBe(1);
+    expect(parseTestCsv("nummer;foo\n1;2", tests).errors[0]!.message).toMatch(/Keine Spalte/);
+  });
+  it("csvCell entschärft Formeln und quotet", () => {
+    expect(csvCell("=SUMME(A1)")).toBe("'=SUMME(A1)");
+    expect(csvCell("a;b")).toBe('"a;b"');
+    expect(csvCell("x,=1")).toBe('"x,=1"');
+    expect(csvCell(null)).toBe("");
+    expect(csvCell(7)).toBe("7");
   });
 });

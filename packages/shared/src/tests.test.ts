@@ -84,3 +84,24 @@ describe("M16: Schemas", () => {
     expect(fitsDecimals(0.1 + 0.2, 1)).toBe(true);
   });
 });
+
+describe("M16 Teil B: Testtag und Werte", () => {
+  it("testValueProblem prüft Bereich, Nachkommastellen und Anzahlen", async () => {
+    const { testValueProblem } = await import("./tests");
+    const sprint = { valueType: "time", min: 3, max: 15, decimals: 2, unit: "s" };
+    expect(testValueProblem(4.85, sprint)).toBeNull();
+    expect(testValueProblem(48.5, sprint)).toMatch(/über 15 s/);
+    expect(testValueProblem(2, sprint)).toMatch(/unter 3 s/);
+    expect(testValueProblem(4.855, sprint)).toMatch(/2 Nachkommastellen/);
+    expect(testValueProblem(20.5, { valueType: "count", decimals: 2 })).toMatch(/ganze Zahl/);
+    expect(testValueProblem(12, { valueType: "number" })).toBeNull();
+  });
+  it("Testtag-Schemas: Datum gültig, Tests eindeutig", async () => {
+    const { testDayCreateSchema } = await import("./tests");
+    const base = { teamId: "00000000-0000-4000-8000-000000000000", heldOn: "2026-11-20", name: "Herbst", metricKeys: ["test_pushups"] };
+    expect(testDayCreateSchema.safeParse(base).success).toBe(true);
+    expect(testDayCreateSchema.safeParse({ ...base, heldOn: "2026-02-30" }).success).toBe(false);
+    expect(testDayCreateSchema.safeParse({ ...base, metricKeys: [] }).success).toBe(false);
+    expect(testDayCreateSchema.safeParse({ ...base, metricKeys: ["a", "a"] }).success).toBe(false);
+  });
+});

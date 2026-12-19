@@ -46,7 +46,10 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "game:manage": "Spiele, Wettbewerbe und Aufstellung pflegen",
   "game:record": "Spielereignisse erfassen und im Spielbericht korrigieren",
   "stats:view": "Statistik und Spielbericht mit allen Namen sehen",
-  "metric:manage": "Wertekatalog der Statistik pflegen",
+  "metric:manage": "Wertekatalog der Statistik und den Testkatalog pflegen",
+  "test:manage": "Testtage anlegen, abschließen und löschen",
+  "test:record": "Testergebnisse erfassen und hochladen",
+  "test:view": "Testergebnisse des Teams mit allen Namen sehen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

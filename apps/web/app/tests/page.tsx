@@ -1,9 +1,11 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ClipboardList, Plus } from "lucide-react";
 import { TEST_GROUP_DE, TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICK_DE, TEST_PICKS, TEST_VALUE_TYPE_DE, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
-import { api } from "../../lib/api";
-import { Actions, Button, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, useToast, WhoSees } from "../../lib/ui";
+import { api, useMe } from "../../lib/api";
+import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
+import { getParam, setParams } from "../../lib/views";
+import { dayLabel } from "./testday";
 import st from "./tests.module.css";
 
 interface Test {
@@ -26,8 +28,8 @@ const describe = (t: Test) => [
 ].filter(Boolean).join(", ");
 
 /**
- * M16 Teil A: Testkatalog (Plan docs/M16-Plan.md). Alle aus dem Trainerstab sehen die Tests; pflegen darf, wer den Wertekatalog
- * pflegt (Admin oder Gruppe mit diesem Recht). Einheit, Richtung und Zählregel stehen nach dem Anlegen fest. Testtage folgen.
+ * M16: Testtage je Team (Teil B) und Testkatalog (Teil A), Plan docs/M16-Plan.md. Testtage sieht der Trainerstab des Teams;
+ * den Katalog pflegt, wer den Wertekatalog pflegt (Admin oder Gruppe mit diesem Recht). Einheit, Richtung und Zählregel stehen fest.
  */
 export default function Tests() {
   const toast = useToast();
@@ -45,8 +47,10 @@ export default function Tests() {
 
   return (
     <Shell title="Leistungstests">
-      <p className={st.lead}>Der Testkatalog des Vereins: typische Eishockey-Tests als Vorlage, dazu eigene Tests. Testtage mit Erfassung am Handy kommen als Nächstes.</p>
+      <p className={st.lead}>Testtage je Team mit Erfassung am Handy oder per CSV, darunter der Testkatalog des Vereins.</p>
       {error && <Notice tone="error">{error}</Notice>}
+      <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} />
+      <h2 className={st.catalogTitle}>Testkatalog</h2>
       {!data ? <Loading lines={6} /> : TEST_GROUPS.map((g) => {
         const list = data.tests.filter((t) => t.group === g);
         if (!list.length) return null;
@@ -81,8 +85,85 @@ export default function Tests() {
         );
       })}
       {data?.canManage && <NewTest onCreated={load} />}
-      <WhoSees>Den Katalog sieht der Trainerstab. Pflegen darf der Admin oder eine Gruppe mit dem Recht „Wertekatalog pflegen“. Ausgeblendete Tests behalten ihre Ergebnisse.</WhoSees>
+      <WhoSees>Testtage sieht der Trainerstab des Teams, den Katalog der ganze Trainerstab. Pflegen darf der Admin oder eine Gruppe mit dem Recht „Wertekatalog pflegen“. Ausgeblendete Tests behalten ihre Ergebnisse.</WhoSees>
     </Shell>
+  );
+}
+
+interface DayRow { id: string; name: string; heldOn: string; closed: boolean; tests: number; values: number }
+
+/** Testtage des gewählten Teams und „Neuer Testtag“ (mit test:manage). */
+function TestDays({ tests }: { tests: Test[] }) {
+  const me = useMe();
+  const toast = useToast();
+  const teams = useMemo(() => (me?.teams ?? []).filter((t) => t.canViewTests), [me]);
+  const [team, setTeam] = useState<string | null>(null);
+  const [days, setDays] = useState<DayRow[] | null>(null);
+  const [error, setError] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!me || team !== null) return;
+    const wanted = getParam("team");
+    setTeam(teams.find((x) => x.id === wanted)?.id ?? teams.find((x) => !x.archived)?.id ?? teams[0]?.id ?? "");
+  }, [me, team, teams]);
+  const load = useCallback(() => {
+    if (!team) return;
+    setParams({ team });
+    api<{ days: DayRow[] }>(`/teams/${team}/test-days`).then((r) => setDays(r.days)).catch((e) => setError(e.message));
+  }, [team]);
+  useEffect(() => { setDays(null); load(); }, [load]);
+
+  if (!me || team === null) return <Loading lines={3} />;
+  if (!teams.length) return null;
+  const canManage = teams.find((t) => t.id === team)?.canManageTests ?? false;
+
+  return (
+    <Section title="Testtage">
+      {teams.length > 1 && (
+        <SelectField label="Team" value={team} onChange={(e) => setTeam(e.target.value)}>
+          {teams.map((t) => <option key={t.id} value={t.id}>{t.name}{t.archived ? " (archiviert)" : ""}</option>)}
+        </SelectField>
+      )}
+      {error && <Notice tone="error">{error}</Notice>}
+      {!days ? <Loading lines={3} /> : days.length === 0 ? (
+        <EmptyState icon={ClipboardList}>Noch kein Testtag für dieses Team.</EmptyState>
+      ) : (
+        <GroupedList>
+          {days.map((d) => (
+            <Row key={d.id} href={`/tests/${d.id}`} sub={`${dayLabel(d.heldOn)}, ${d.tests} ${d.tests === 1 ? "Test" : "Tests"}, ${d.values} Werte${d.closed ? ", abgeschlossen" : ""}`}>{d.name}</Row>
+          ))}
+        </GroupedList>
+      )}
+      {canManage && (
+        <Surface as="form" aria-label="Neuer Testtag" onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
+          ev.preventDefault();
+          const f = new FormData(ev.currentTarget);
+          if (!picked.length) { setError("Bitte mindestens einen Test wählen."); return; }
+          setSaving(true); setError("");
+          try {
+            const r = await api<{ id: string }>("/test-days", { method: "POST", body: { teamId: team, name: String(f.get("name") ?? "").trim(), heldOn: f.get("heldOn"), metricKeys: picked } });
+            toast.show("Testtag angelegt.");
+            window.location.href = `/tests/${r.id}`;
+          } catch (e: any) { setError(e.message); setSaving(false); }
+        }}>
+          <h3 className={st.formTitle}>Neuer Testtag</h3>
+          <div className={st.grid}>
+            <Field label="Name" name="name" maxLength={80} required defaultValue="Leistungstest" />
+            <Field label="Datum" name="heldOn" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+          </div>
+          <p className={st.hint}>Teilnehmer sind alle Spieler im Kader an diesem Tag. Tests in der Reihenfolge, in der sie gewählt werden.</p>
+          <div className={st.picker}>
+            {tests.map((t) => (
+              <Toggle key={t.key} label={t.name} hint={t.attempts > 1 ? `${t.attempts} Versuche` : undefined} checked={picked.includes(t.key)}
+                onChange={(on) => setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key)))} />
+            ))}
+          </div>
+          <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />Anlegen</Button></Actions>
+        </Surface>
+      )}
+    </Section>
   );
 }
 

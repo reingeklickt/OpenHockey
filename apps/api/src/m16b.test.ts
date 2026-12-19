@@ -1,0 +1,185 @@
+import "reflect-metadata";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { Test } from "@nestjs/testing";
+import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { and, eq } from "drizzle-orm";
+import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { appModule } from "./app.module";
+import { loadConfig } from "./config";
+import { setupApp } from "./setup";
+
+const DB = "openhockey_m16b_test";
+const URL = (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, `/${DB}`);
+const ORIGIN = "http://localhost:3000";
+let app: INestApplication;
+let ids: Awaited<ReturnType<typeof seedDummy>>;
+let db: ReturnType<typeof createDb>["db"];
+
+const send = (agent: any, method: "post" | "put" | "patch" | "delete", path: string, body?: object) => {
+  const r = agent[method](path).set("Origin", ORIGIN);
+  return body ? r.send(body) : r;
+};
+async function login(email: string) {
+  const agent = request.agent(app.getHttpServer());
+  await send(agent, "post", "/api/auth/sign-in/email", { email, password: "dummy-passwort" }).expect(200);
+  return agent;
+}
+const playerId = async (firstName: string) => (await db.select().from(s.players).where(and(eq(s.players.firstName, firstName), eq(s.players.clubId, ids.clubId))))[0]!.id;
+const metricId = async (key: string, clubId = ids.clubId) =>
+  (await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.key, key))))[0]!.id;
+
+beforeAll(async () => {
+  const admin = createDb(URL.replace(/\/[^/]+$/, "/postgres"));
+  await admin.pool.query(`drop database if exists ${DB}`).catch(() => {});
+  await admin.pool.query(`create database ${DB}`);
+  await admin.pool.end();
+  await runMigrations(URL);
+  db = createDb(URL).db;
+  ids = await seedDummy(db);
+  const { module, auth } = appModule(loadConfig({ DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any));
+  const mod = await Test.createTestingModule({ imports: [module] }).compile();
+  app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
+  await app.init();
+});
+afterAll(() => app.close());
+
+const DAY = "2026-11-20";
+const newDay = (agent: any, body: object = {}) =>
+  send(agent, "post", "/test-days", { teamId: ids.u11, heldOn: DAY, name: "Herbsttest", metricKeys: ["test_sprint_30", "test_broad_jump"], ...body });
+const result = (dayId: string, player: string, key: string, attempt: number) => `/test-days/${dayId}/results/${player}/${key}/${attempt}`;
+
+describe("M16 Teil B: Testtage", () => {
+  it("anlegen nur mit test:manage im Team, sehen nur Trainerstab; fremd 404", async () => {
+    const coach = await login("trainer@dummy.test");
+    const manager = await login("manager@dummy.test");
+    const parent = await login("eltern@dummy.test");
+    const squad = await login("kader@dummy.test");
+    const foreign = await login("admin@fremd.test");
+    await newDay(parent).expect(404);
+    await newDay(squad).expect(403); // sieht das Team (test:view), pflegt aber keine Testtage
+    await newDay(coach, { teamId: ids.u13 }).expect(404);
+    await newDay(coach, { metricKeys: ["goals"] }).expect(400);
+    await newDay(coach, { metricKeys: ["test_sprint_30", "test_sprint_30"] }).expect(400);
+    const { id } = (await newDay(manager).expect(201)).body;
+    const r = (await coach.get(`/test-days/${id}`).expect(200)).body;
+    expect(r.day).toMatchObject({ name: "Herbsttest", heldOn: DAY, closed: false, teamName: "U11 A" });
+    expect(r.tests.map((t: any) => [t.key, t.attempts])).toEqual([["test_sprint_30", 2], ["test_broad_jump", 3]]);
+    expect(r.players).toHaveLength(10);
+    expect(r.canManage && r.canRecord).toBe(true);
+    expect((await squad.get(`/test-days/${id}`).expect(200)).body.canRecord).toBe(false);
+    await parent.get(`/test-days/${id}`).expect(404);
+    await foreign.get(`/test-days/${id}`).expect(404);
+    const list = (await coach.get(`/teams/${ids.u11}/test-days`).expect(200)).body;
+    expect(list.days.find((d: any) => d.id === id)).toMatchObject({ tests: 2, values: 0 });
+    await parent.get(`/teams/${ids.u11}/test-days`).expect(404);
+  });
+
+  it("Teilgruppe und Termin müssen zum Team gehören", async () => {
+    const coach = await login("trainer@dummy.test");
+    const [sg] = await db.insert(s.teamSubgroups).values({ teamId: ids.u13, clubId: ids.clubId, name: "Fremde Gruppe" }).returning();
+    await newDay(coach, { subgroupId: sg!.id }).expect(400);
+    const [own] = await db.insert(s.teamSubgroups).values({ teamId: ids.u11, clubId: ids.clubId, name: "Torhüter" }).returning();
+    await db.insert(s.teamSubgroupMembers).values({ subgroupId: own!.id, playerId: await playerId("Anna") });
+    const { id } = (await newDay(coach, { subgroupId: own!.id, name: "Torhütertest" }).expect(201)).body;
+    expect((await coach.get(`/test-days/${id}`).expect(200)).body.players.map((p: any) => p.firstName)).toEqual(["Anna"]);
+  });
+
+  it("Versuch: idempotent, baseRevision gegen altes Handy, Plausibilität, Teilnehmer, Leeren", async () => {
+    const coach = await login("trainer@dummy.test");
+    const manager = await login("manager@dummy.test");
+    const { id } = (await newDay(coach).expect(201)).body;
+    const ben = await playerId("Ben");
+    const p = result(id, ben, "test_sprint_30", 1);
+    expect((await send(coach, "put", p, { value: 4.85 }).expect(200)).body).toMatchObject({ revision: 1, created: true });
+    expect((await send(coach, "put", p, { value: 4.85 }).expect(200)).body).toMatchObject({ revision: 1, created: false });
+    // Dasselbe Gerät ändert seinen ersten Wert, bevor es die Antwort kannte: erlaubt (eigene Zeile, Stand 1).
+    expect((await send(coach, "put", p, { value: 4.86 }).expect(200)).body.revision).toBe(2);
+    expect((await send(coach, "put", p, { value: 4.85, baseRevision: 2 }).expect(200)).body.revision).toBe(3);
+    // Zweites Gerät ohne Stand: Konflikt mit aktuellem Wert.
+    const c = (await send(manager, "put", p, { value: 4.9 }).expect(409)).body;
+    expect(c).toMatchObject({ code: "changed", value: 4.85, revision: 3 });
+    expect((await send(manager, "put", p, { value: 4.9, baseRevision: 3 }).expect(200)).body.revision).toBe(4);
+    // Altes Handy mit Stand 3 überschreibt die Korrektur nicht, auch nicht ohne Stand (fremde Zeile).
+    await send(coach, "put", p, { value: 4.7, baseRevision: 3 }).expect(409);
+    await send(coach, "put", p, { value: 4.7 }).expect(409);
+    await send(coach, "delete", p).expect(409);
+    await send(coach, "put", p, { value: 48.5 }).expect(400); // Tippfehler über max
+    await send(coach, "put", p, { value: 4.855 }).expect(400); // zu viele Nachkommastellen
+    await send(coach, "put", result(id, ben, "test_sprint_30", 3), { value: 4.8 }).expect(400); // nur 2 Versuche
+    await send(coach, "put", result(id, ben, "test_pushups", 1), { value: 20 }).expect(404); // nicht am Testtag
+    await send(coach, "put", result(id, await playerId("Paul"), "test_sprint_30", 1), { value: 4.8 }).expect(400); // U13
+    const [m] = await db.select().from(s.measurements).where(and(eq(s.measurements.testDayId, id), eq(s.measurements.playerId, ben)));
+    expect(m).toMatchObject({ attempt: 1, revision: 4, value: "4.9" });
+    expect(m!.measuredAt.toISOString()).toBe(`${DAY}T12:00:00.000Z`);
+    await send(coach, "delete", `${p}?revision=1`).expect(409);
+    await send(coach, "delete", `${p}?revision=4`).expect(200);
+    await send(coach, "delete", p).expect(404);
+    const parent = await login("eltern@dummy.test");
+    await send(parent, "put", result(id, await playerId("Anna"), "test_sprint_30", 1), { value: 4.8 }).expect(404);
+  });
+
+  it("abschließen sperrt Eingaben, wieder öffnen; Tests mit Werten nicht entfernen; Datum verschiebt Versuche; Löschen", async () => {
+    const coach = await login("trainer@dummy.test");
+    const { id } = (await newDay(coach).expect(201)).body;
+    const carla = await playerId("Carla");
+    await send(coach, "put", result(id, carla, "test_broad_jump", 2), { value: 182 }).expect(200);
+    await send(coach, "patch", `/test-days/${id}`, { metricKeys: ["test_sprint_30"] }).expect(400);
+    await send(coach, "patch", `/test-days/${id}`, { metricKeys: ["test_broad_jump", "test_pushups"] }).expect(200);
+    await send(coach, "patch", `/test-days/${id}`, { heldOn: "2026-11-21" }).expect(200);
+    const [m] = await db.select().from(s.measurements).where(eq(s.measurements.testDayId, id));
+    expect(m!.measuredAt.toISOString()).toBe("2026-11-21T12:00:00.000Z");
+    await send(coach, "patch", `/test-days/${id}`, { closed: true }).expect(200);
+    expect((await send(coach, "put", result(id, carla, "test_pushups", 1), { value: 20 }).expect(409)).body.code).toBe("closed");
+    await send(coach, "patch", `/test-days/${id}`, { metricKeys: ["test_broad_jump"] }).expect(409);
+    await send(coach, "patch", `/test-days/${id}`, { closed: false }).expect(200);
+    await send(coach, "put", result(id, carla, "test_pushups", 1), { value: 20 }).expect(200);
+    await send(coach, "delete", `/test-days/${id}`).expect(200);
+    expect(await db.select().from(s.measurements).where(eq(s.measurements.testDayId, id))).toHaveLength(0);
+  });
+
+  it("CSV: Vorlage, Vorschau mit Fehlern je Zeile, Übernehmen nur mit Hash, Überschreiben nur mit Haken", async () => {
+    const coach = await login("trainer@dummy.test");
+    const { id } = (await newDay(coach).expect(201)).body;
+    const anna = await playerId("Anna"), ben = await playerId("Ben");
+    await db.insert(s.playerNumbers).values([{ teamId: ids.u11, playerId: anna, number: 7 }]).onConflictDoNothing();
+    await send(coach, "put", result(id, ben, "test_broad_jump", 1), { value: 150 }).expect(200);
+    const tpl = (await coach.get(`/test-days/${id}/template`).expect(200)).body;
+    const lines = tpl.csv.replace(/^\uFEFF/, "").trim().split("\r\n");
+    expect(lines[0]).toBe("spieler_id;nummer;vorname;nachname;test_sprint_30_1;test_sprint_30_2;test_broad_jump_1;test_broad_jump_2;test_broad_jump_3");
+    expect(lines).toHaveLength(11);
+    expect(lines.find((l: string) => l.startsWith(ben))).toContain(";150;");
+    const head = lines[0];
+    const bad = `${head}\n;7;Anna;Muster;4,85;4,7;;;\n${ben};;Ben;;5;;160;;\n;99;X;Y;5;;;;\n${anna};;;;30;;;;`;
+    const pv = (await send(coach, "post", `/test-days/${id}/import/preview`, { csv: bad }).expect(201)).body;
+    expect(pv.ok).toBe(false);
+    expect(pv.errors.map((e: any) => e.line)).toEqual([4, 5]);
+    expect(pv.counts).toMatchObject({ new: 3, skip: 1 });
+    await send(coach, "post", `/test-days/${id}/import`, { csv: bad, hash: pv.hash }).expect(400);
+    const good = `${head}\n;7;Anna;Muster;4,85;4,7;;;\n${ben};;Ben;;5;;160;;`;
+    const pv2 = (await send(coach, "post", `/test-days/${id}/import/preview`, { csv: good }).expect(201)).body;
+    expect(pv2.ok).toBe(true);
+    await send(coach, "post", `/test-days/${id}/import`, { csv: good, hash: "0".repeat(64) }).expect(409);
+    expect((await send(coach, "post", `/test-days/${id}/import`, { csv: good, hash: pv2.hash }).expect(201)).body).toMatchObject({ written: 3, skipped: 1 });
+    const pv3 = (await send(coach, "post", `/test-days/${id}/import/preview`, { csv: good, overwrite: true }).expect(201)).body;
+    expect(pv3.counts).toMatchObject({ overwrite: 1, same: 3 });
+    await send(coach, "post", `/test-days/${id}/import`, { csv: good, overwrite: true, hash: pv3.hash }).expect(201);
+    const r = (await coach.get(`/test-days/${id}`).expect(200)).body.results;
+    expect(r.find((x: any) => x.playerId === ben && x.key === "test_broad_jump")).toMatchObject({ value: 160, revision: 2 });
+    expect(r.filter((x: any) => x.playerId === anna).map((x: any) => x.value).sort()).toEqual([4.7, 4.85]);
+    // Formelzeichen werden abgelehnt.
+    const evil = `${head}\n${anna};;=HYPERLINK("x");;4;;;;`;
+    expect((await send(coach, "post", `/test-days/${id}/import/preview`, { csv: evil }).expect(201)).body.errors[0].message).toMatch(/nicht erlaubt/);
+  });
+
+  it("Modul aus: 404", async () => {
+    const admin = await login("admin@dummy.test");
+    const coach = await login("trainer@dummy.test");
+    const { id } = (await newDay(coach).expect(201)).body;
+    await send(admin, "put", "/club/modules/tests", { enabled: false }).expect(200);
+    await coach.get(`/test-days/${id}`).expect(404);
+    await send(admin, "put", "/club/modules/tests", { enabled: true }).expect(200);
+    await coach.get(`/test-days/${id}`).expect(200);
+  });
+});
