@@ -10,6 +10,7 @@ import { SportProfile } from "../../../lib/SportProfile";
 import { BodyHistory } from "../../../lib/BodyHistory";
 import { Loans } from "../../../lib/Loans";
 import { PlayerStats } from "./stats";
+import { TestHistory } from "../../../lib/tests/TestHistory";
 import s from "../../ansichten.module.css";
 import pp from "./profil.module.css";
 import { POSITION_DE, SHOOTS_DE } from "@openhockey/shared";
@@ -75,6 +76,7 @@ export default function Spieler() {
               <SportProfile p={p} onChange={load} />
               {p.edit.bodyMetrics && <BodyHistory playerId={p.id} onChange={load} />}
               {me?.modules.includes("games") && <PlayerStats playerId={p.id} />}
+              {me?.modules.includes("tests") && <TestHistory playerId={p.id} />}
               <Loans p={p} onChange={load} />
               {events(p.next.slice(0, 3), "Als Nächstes", "Keine kommenden Termine.")}
             </>

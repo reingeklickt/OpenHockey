@@ -21,7 +21,7 @@ Ziel: Ein Team führt Leistungstests in OpenHockey. Der Verein hat einen Testkat
 | --- | --- | --- | --- |
 | A Testkatalog und Körpermaße | #45, #47 | Modul `tests`, Vorlage Eishockey-Tests, Katalog pflegen (Tests anlegen, umbenennen, ausblenden, Versuche), Größe und Gewicht als Messungen mit Datum, Profil zeigt letzten Wert und Verlauf | 2 Spalten `measurements`, Tabelle `test_days` + `test_day_metrics` |
 | B Testtage und Erfassung | #30, #46 | Testtag anlegen (Team oder Teilgruppe, optional am Termin), Erfassen am Handy Spieler für Spieler mit Warteschlange ohne Netz, CSV mit Vorlage zum Herunterladen und Vorschau | keine weiteren Tabellen |
-| C Verlauf, Vergleich, Sichtbarkeit | #48 | Verlauf je Spieler und Test im Profil, Teamvergleich für den Trainerstab, Schalter je Team für Spieler und Eltern (D1), Richtwerte (D2: Verein pflegt je Test und Altersspanne, Profil und Testtag zeigen „über / unter Richtwert“; `test:manage`) | `test_settings` je Team, nach D2 `metric_targets` |
+| C Verlauf, Vergleich, Sichtbarkeit | #48 | Verlauf je Spieler und Test im Profil, Teamvergleich für den Trainerstab, Schalter je Team für Spieler und Eltern (D1), Richtwerte (D2: Verein pflegt je Test und Altersspanne, Profil und Teamvergleich zeigen „erreicht / nicht erreicht“; `metric:manage`) | `test_settings` je Team, nach D2 `metric_targets` |
 
 **Was es schon gibt (wird genutzt, nicht neu gebaut):**
 
@@ -162,8 +162,8 @@ Vorlage einspielen: Verein anlegen, Modul einschalten, erster Aufruf des Testkat
 
 | Aktion | Bereich | Wer standardmäßig | Vergebbar an Gruppen |
 | --- | --- | --- | --- |
-| `metric:manage` (vorhanden) Testkatalog pflegen | `club` | Admin | ja |
-| `test:manage` Testtage anlegen, abschließen, löschen, Richtwerte pflegen | `with-team` | Admin, Trainerstab des Teams | ja |
+| `metric:manage` (vorhanden) Testkatalog und Richtwerte (D2) pflegen; Richtwerte gelten vereinsweit, darum nicht `test:manage` (je Team) | `club` | Admin | ja |
+| `test:manage` Testtage anlegen, abschließen, löschen, Schalter D1 je Team | `with-team` | Admin, Trainerstab des Teams | ja |
 | `test:record` Versuche erfassen, CSV hochladen | `with-team` | Admin, Trainerstab | ja (z. B. Athletiktrainer als Gruppe) |
 | `test:view` alle Ergebnisse eines Teams sehen | `with-team` | Admin, Trainerstab | ja |
 

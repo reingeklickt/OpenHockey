@@ -13,6 +13,7 @@ const DONE = [
   "app/konto/page.tsx", "app/konto/bereiche.tsx", "app/konto/[bereich]/page.tsx",
   "lib/Footer.tsx", "lib/Providers.tsx", "lib/LanguageSettings.tsx", "lib/shell/AppShell.tsx", "lib/shell/nav.ts", "lib/shell/Plain.tsx",
   "lib/ui/Toast.tsx", "lib/ui/Confirm.tsx", "lib/ui/Rsvp.tsx",
+  "lib/tests/TestHistory.tsx", "lib/tests/TestChart.tsx", "app/tests/vergleich/page.tsx", "app/tests/Targets.tsx",
 ];
 /** Eigennamen, die in jeder Sprache gleich bleiben. */
 const ALLOWED = new Set(["OpenHockey"]);

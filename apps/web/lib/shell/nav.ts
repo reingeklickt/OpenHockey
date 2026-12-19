@@ -64,6 +64,8 @@ export const NAV: NavItem[] = [
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
   // M16: Leistungstests, sobald das Modul an ist (Testkatalog; Testtage folgen); sonst wie bisher „bald“.
   { section: "leistung", href: "/tests", label: "tests", icon: ClipboardList, show: (m) => isStaff(m) && m.modules.includes("tests") },
+  // M16 Teil C: Spieler und Eltern sehen den Teamvergleich (eigene Werte; das ganze Team nur mit Freigabe des Trainerstabs).
+  { section: "bereiche", href: "/tests/vergleich", label: "tests", icon: ClipboardList, show: (m) => !isStaff(m) && m.modules.includes("tests") && m.teams.length > 0 },
   { section: "leistung", href: "#", label: "tests", icon: ClipboardList, show: (m) => isStaff(m) && !m.modules.includes("tests"), soon: true },
   { section: "leistung", href: "#", label: "gesundheit", icon: HeartPulse, show: isStaff, soon: true },
   { section: "leistung", href: "#", label: "scouting", icon: ScanSearch, show: isStaff, soon: true },

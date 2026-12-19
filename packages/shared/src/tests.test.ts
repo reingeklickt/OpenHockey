@@ -105,3 +105,27 @@ describe("M16 Teil B: Testtag und Werte", () => {
     expect(testDayCreateSchema.safeParse({ ...base, metricKeys: ["a", "a"] }).success).toBe(false);
   });
 });
+
+describe("M16 Teil C: Richtwerte und Veränderung", () => {
+  it("Überschneidung, passender Richtwert, Urteil nach Richtung", async () => {
+    const { targetOverlap, targetFor, targetVerdict, testChange, metricTargetsSchema } = await import("./tests");
+    expect(targetOverlap([{ ageFrom: 9, ageTo: 10 }, { ageFrom: 11, ageTo: 12 }])).toBeNull();
+    expect(targetOverlap([{ ageFrom: 9, ageTo: 11 }, { ageFrom: 11, ageTo: 12 }])).toEqual([0, 1]);
+    expect(metricTargetsSchema.safeParse({ targets: [{ ageFrom: 9, ageTo: 11, value: 5 }, { ageFrom: 10, ageTo: 12, value: 4 }] }).success).toBe(false);
+    expect(metricTargetsSchema.safeParse({ targets: [{ ageFrom: 3, ageTo: 11, value: 5 }] }).success).toBe(false);
+    const ts = [{ ageFrom: 9, ageTo: 10, value: 5 }, { ageFrom: 11, ageTo: 13, value: 4.6 }];
+    expect(targetFor(ts, 10)?.value).toBe(5);
+    expect(targetFor(ts, 14)).toBeNull();
+    expect(targetFor(ts, null)).toBeNull();
+    expect(targetVerdict(4.9, 5, "lower")).toBe("reached");
+    expect(targetVerdict(5, 5, "lower")).toBe("reached");
+    expect(targetVerdict(5.1, 5, "lower")).toBe("missed");
+    expect(targetVerdict(170, 180, "higher")).toBe("missed");
+    expect(targetVerdict(1, 1, "none")).toBeNull();
+    expect(testChange(4.9, 5, "lower")).toEqual({ diff: expect.closeTo(-0.1, 6), trend: "better" });
+    expect(testChange(170, 180, "higher")?.trend).toBe("worse");
+    expect(testChange(3, 3, "higher")?.trend).toBe("same");
+    expect(testChange(3, 2, "none")?.trend).toBe("neutral");
+    expect(testChange(null, 2, "higher")).toBeNull();
+  });
+});
