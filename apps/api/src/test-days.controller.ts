@@ -128,6 +128,14 @@ export class TestDaysController {
     return rows.map((r) => ({ ...r, attempt: r.attempt!, value: Number(r.value) }));
   }
 
+  /**
+   * Darf dieser Schreibvorgang die vorhandene Zeile ersetzen? Mit Stand: nur wenn er stimmt. Ohne Stand nur die eigene,
+   * noch nie geänderte Zeile (zweite Eingabe am selben Gerät, bevor die Antwort auf die erste da war), sonst nie.
+   */
+  private mayReplace(a: ActorContext, existing: typeof s.measurements.$inferSelect, base: number | undefined) {
+    return base !== undefined ? base === existing.revision : existing.recordedBy === a.userId && existing.revision === 1;
+  }
+
   private assertOpen(d: Day) {
     if (d.closedAt) throw new ConflictException({ message: "Der Testtag ist abgeschlossen.", code: "closed" });
   }
@@ -282,7 +290,7 @@ export class TestDaysController {
       const [existing] = await tx.select().from(s.measurements).where(where).for("update");
       if (existing) {
         if (sameValue(existing.value, v.value)) return { value: v.value, revision: existing.revision, created: false };
-        if (v.baseRevision !== existing.revision) {
+        if (!this.mayReplace(a, existing, v.baseRevision)) {
           throw new ConflictException({ message: "Inzwischen hat jemand diesen Versuch geändert.", code: "changed", value: Number(existing.value), revision: existing.revision });
         }
         const revision = existing.revision + 1;
@@ -297,7 +305,7 @@ export class TestDaysController {
     });
   }
 
-  /** Versuch leeren. Mit `revision` nur, wenn der Stand noch stimmt (409 sonst); fehlt er, ist es 404 (die Warteschlange räumt dann auf). */
+  /** Versuch leeren. Mit `revision` nur, wenn der Stand noch stimmt, ohne nur die eigene unveränderte Zeile (409 sonst); fehlt sie, 404 (die Warteschlange räumt dann auf). */
   @Delete("test-days/:id/results/:playerId/:key/:attempt")
   @HttpCode(200)
   @UseGuards(ThrottlerGuard)
@@ -312,7 +320,7 @@ export class TestDaysController {
       const [existing] = await tx.select().from(s.measurements).where(and(eq(s.measurements.testDayId, id), eq(s.measurements.playerId, playerId),
         eq(s.measurements.metricId, test.id), eq(s.measurements.attempt, attempt))).for("update");
       if (!existing) throw new NotFoundException();
-      if (revision !== undefined && revision !== existing.revision) {
+      if (!this.mayReplace(a, existing, revision)) {
         throw new ConflictException({ message: "Inzwischen hat jemand diesen Versuch geändert.", code: "changed", value: Number(existing.value), revision: existing.revision });
       }
       await tx.delete(s.measurements).where(eq(s.measurements.id, existing.id));

@@ -94,22 +94,27 @@ describe("M16 Teil B: Testtage", () => {
     const p = result(id, ben, "test_sprint_30", 1);
     expect((await send(coach, "put", p, { value: 4.85 }).expect(200)).body).toMatchObject({ revision: 1, created: true });
     expect((await send(coach, "put", p, { value: 4.85 }).expect(200)).body).toMatchObject({ revision: 1, created: false });
+    // Dasselbe Gerät ändert seinen ersten Wert, bevor es die Antwort kannte: erlaubt (eigene Zeile, Stand 1).
+    expect((await send(coach, "put", p, { value: 4.86 }).expect(200)).body.revision).toBe(2);
+    expect((await send(coach, "put", p, { value: 4.85, baseRevision: 2 }).expect(200)).body.revision).toBe(3);
     // Zweites Gerät ohne Stand: Konflikt mit aktuellem Wert.
     const c = (await send(manager, "put", p, { value: 4.9 }).expect(409)).body;
-    expect(c).toMatchObject({ code: "changed", value: 4.85, revision: 1 });
-    expect((await send(manager, "put", p, { value: 4.9, baseRevision: 1 }).expect(200)).body.revision).toBe(2);
-    // Altes Handy mit Stand 1 überschreibt die Korrektur nicht.
-    await send(coach, "put", p, { value: 4.7, baseRevision: 1 }).expect(409);
+    expect(c).toMatchObject({ code: "changed", value: 4.85, revision: 3 });
+    expect((await send(manager, "put", p, { value: 4.9, baseRevision: 3 }).expect(200)).body.revision).toBe(4);
+    // Altes Handy mit Stand 3 überschreibt die Korrektur nicht, auch nicht ohne Stand (fremde Zeile).
+    await send(coach, "put", p, { value: 4.7, baseRevision: 3 }).expect(409);
+    await send(coach, "put", p, { value: 4.7 }).expect(409);
+    await send(coach, "delete", p).expect(409);
     await send(coach, "put", p, { value: 48.5 }).expect(400); // Tippfehler über max
     await send(coach, "put", p, { value: 4.855 }).expect(400); // zu viele Nachkommastellen
     await send(coach, "put", result(id, ben, "test_sprint_30", 3), { value: 4.8 }).expect(400); // nur 2 Versuche
     await send(coach, "put", result(id, ben, "test_pushups", 1), { value: 20 }).expect(404); // nicht am Testtag
     await send(coach, "put", result(id, await playerId("Paul"), "test_sprint_30", 1), { value: 4.8 }).expect(400); // U13
     const [m] = await db.select().from(s.measurements).where(and(eq(s.measurements.testDayId, id), eq(s.measurements.playerId, ben)));
-    expect(m).toMatchObject({ attempt: 1, revision: 2, value: "4.9" });
+    expect(m).toMatchObject({ attempt: 1, revision: 4, value: "4.9" });
     expect(m!.measuredAt.toISOString()).toBe(`${DAY}T12:00:00.000Z`);
     await send(coach, "delete", `${p}?revision=1`).expect(409);
-    await send(coach, "delete", `${p}?revision=2`).expect(200);
+    await send(coach, "delete", `${p}?revision=4`).expect(200);
     await send(coach, "delete", p).expect(404);
     const parent = await login("eltern@dummy.test");
     await send(parent, "put", result(id, await playerId("Anna"), "test_sprint_30", 1), { value: 4.8 }).expect(404);
