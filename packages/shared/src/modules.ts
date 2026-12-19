@@ -26,6 +26,12 @@ export const MODULES = {
     description: "Kern von OpenHockey: Termine planen, zusagen, Helferdienste und Fahrgemeinschaften.",
     always: true,
   },
+  values: {
+    name: "Werte und Messungen",
+    description: "Gemeinsamer Wertekatalog und Messwerte für Spiele, Tests und Körpermaße (M16: Kern, damit Körpermaße und Tests ohne Spielmodul laufen).",
+    always: true,
+    tables: ["metric_definitions", "measurements"],
+  },
   transfers: {
     name: "Teamwechsel",
     description: "Teamwechsel beantragen und entscheiden.",
@@ -71,9 +77,14 @@ export const MODULES = {
     name: "Spiele und Statistik",
     description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Aufstellung mit Reihen, Live-Erfassung an der Bande, Spielbericht und Statistik.",
     default: true,
-    tables: ["competitions", "games", "game_lineups", "game_events", "game_event_players", "metric_definitions", "measurements", "team_stat_settings"],
+    tables: ["competitions", "games", "game_lineups", "game_events", "game_event_players", "team_stat_settings"],
   },
-  tests: { name: "Leistungstests", description: "Testkatalog, Testtage und Ergebnisse.", planned: true },
+  tests: {
+    name: "Leistungstests",
+    description: "Testkatalog mit Vorlagen für typische Eishockey-Tests, Testtage mit Erfassung am Handy und Ergebnisse im Verlauf.",
+    default: true,
+    tables: ["test_days", "test_day_metrics"],
+  },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;

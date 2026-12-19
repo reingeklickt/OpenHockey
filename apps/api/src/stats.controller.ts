@@ -46,7 +46,9 @@ export class StatsController {
 
   private async catalog(clubId: string) {
     await seedMetricTemplate(this.db, clubId);
-    return this.db.select().from(s.metricDefinitions).where(eq(s.metricDefinitions.clubId, clubId)).orderBy(asc(s.metricDefinitions.sort), asc(s.metricDefinitions.key));
+    // M16: nur Spielwerte (Tests und Körpermaße gehören nicht in die Statistik und nicht in `shownMetrics`).
+    return this.db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, "game")))
+      .orderBy(asc(s.metricDefinitions.sort), asc(s.metricDefinitions.key));
   }
 
   /** Rohdaten beendeter Spiele laden: Spiele, gültige Ereignisse mit Beteiligten, Aufstellungen, Messwerte. */

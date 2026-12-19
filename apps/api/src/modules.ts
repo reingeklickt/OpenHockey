@@ -55,7 +55,7 @@ export class ModulesController {
       await tx.insert(s.clubModules).values({ clubId: a.clubId, moduleId: id, enabled, changedAt: now, changedBy: a.userId })
         .onConflictDoUpdate({ target: [s.clubModules.clubId, s.clubModules.moduleId], set: { enabled, changedAt: now, changedBy: a.userId } });
       // M15 Teil B: Beim Einschalten von „Spiele und Statistik“ die Vorlage Eishockey einspielen (idempotent).
-      if (id === "games" && enabled) await seedMetricTemplate(tx, a.clubId);
+      if ((id === "games" || id === "tests") && enabled) await seedMetricTemplate(tx, a.clubId);
       return { id, enabled };
     });
   }

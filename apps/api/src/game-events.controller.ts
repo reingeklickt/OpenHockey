@@ -80,7 +80,9 @@ export class GameEventsController {
   async metrics(@Req() req: any) {
     const a = requireActor(req);
     await seedMetricTemplate(this.db, a.clubId);
-    const rows = await this.db.select().from(s.metricDefinitions).where(eq(s.metricDefinitions.clubId, a.clubId)).orderBy(asc(s.metricDefinitions.sort), asc(s.metricDefinitions.key));
+    // M16: nur Spielwerte; Tests und Körpermaße haben eigene Seiten (sonst wären sie als Statistikspalten wählbar).
+    const rows = await this.db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.category, "game")))
+      .orderBy(asc(s.metricDefinitions.sort), asc(s.metricDefinitions.key));
     return {
       metrics: rows.map((m) => ({
         id: m.id, key: m.key, name: m.name, short: m.short, unit: m.unit, valueType: m.valueType, better: m.better, category: m.category,
@@ -337,7 +339,12 @@ export async function gameEventsOfPlayer(db: Db | Tx, playerId: string) {
 
 /** Für Auskunft: Messwerte des Spielers mit Katalogname. */
 export async function measurementsOfPlayer(db: Db | Tx, playerId: string) {
-  return db.select({ metric: s.metricDefinitions.name, value: s.measurements.value, measuredAt: s.measurements.measuredAt, source: s.measurements.source })
+  // M16: mit Bereich (Spiel, Test, Körpermaß), Testtag und Versuch.
+  return db.select({
+    metric: s.metricDefinitions.name, category: s.metricDefinitions.category, unit: s.metricDefinitions.unit, value: s.measurements.value,
+    measuredAt: s.measurements.measuredAt, source: s.measurements.source, testDay: s.testDays.name, attempt: s.measurements.attempt,
+  })
     .from(s.measurements).innerJoin(s.metricDefinitions, eq(s.metricDefinitions.id, s.measurements.metricId))
+    .leftJoin(s.testDays, eq(s.testDays.id, s.measurements.testDayId))
     .where(eq(s.measurements.playerId, playerId)).orderBy(asc(s.measurements.measuredAt));
 }

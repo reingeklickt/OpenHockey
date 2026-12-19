@@ -56,7 +56,9 @@ export const NAV: NavItem[] = [
   // M12: bei Eltern der dritte Tab, beim Trainerstab der vierte.
   { section: "Bereiche", href: "/mitteilungen", label: "Mitteilungen", icon: Megaphone, show: (m) => hasClub(m) && m.modules.includes("announcements"), tab: true, badge: (m) => m.unreadAnnouncements },
   { section: "Bereiche", href: "/suche", label: "Suche", icon: Search, show: hasClub, search: true },
-  { section: "Leistung", href: "#", label: "Tests", icon: ClipboardList, show: isStaff, soon: true },
+  // M16: Leistungstests, sobald das Modul an ist (Testkatalog; Testtage folgen); sonst wie bisher „bald“.
+  { section: "Leistung", href: "/tests", label: "Tests", icon: ClipboardList, show: (m) => isStaff(m) && m.modules.includes("tests") },
+  { section: "Leistung", href: "#", label: "Tests", icon: ClipboardList, show: (m) => isStaff(m) && !m.modules.includes("tests"), soon: true },
   { section: "Leistung", href: "#", label: "Gesundheit", icon: HeartPulse, show: isStaff, soon: true },
   { section: "Leistung", href: "#", label: "Scouting", icon: ScanSearch, show: isStaff, soon: true },
   { section: "Verein", href: "/verein", label: "Wer ist wer", icon: Network, show: (m) => m.canViewOrg },

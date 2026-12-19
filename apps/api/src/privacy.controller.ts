@@ -15,6 +15,7 @@ import { AuthGuard } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
 import { lineupsOfPlayer } from "./games.controller";
+import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
@@ -143,6 +144,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   // M15 (D3): Aufstellungen vergangener Spiele bleiben am anonymisierten Spieler (Teamzahlen stimmen weiter), künftige entfallen.
   await tx.delete(s.gameLineups).where(and(eq(s.gameLineups.playerId, playerId),
     inArray(s.gameLineups.gameId, tx.select({ id: s.games.id }).from(s.games).where(inArray(s.games.eventId, futureEvents)))));
+  // M16: Testergebnisse und Körpermaße werden gelöscht (kein Teamergebnis hängt daran, kürzeste Frist).
+  await deleteTestAndBodyMeasurements(tx, playerId);
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,

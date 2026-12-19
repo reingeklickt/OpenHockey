@@ -29,7 +29,8 @@ export class MetricsController {
 
   private async rows(clubId: string) {
     await seedMetricTemplate(this.db, clubId);
-    return this.db.select().from(s.metricDefinitions).where(eq(s.metricDefinitions.clubId, clubId))
+    // M16: der Spielkatalog pflegt nur Spielwerte; Tests haben `tests/catalog`.
+    return this.db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, "game")))
       .orderBy(asc(s.metricDefinitions.sort), asc(s.metricDefinitions.key));
   }
 
@@ -53,6 +54,7 @@ export class MetricsController {
     if (d.kind === "builtin") throw invalidInput("Eingebaute Rechenarten gibt es nur in der Vorlage");
     const cat = await this.rows(a.clubId);
     if (cat.some((m) => m.key === input.key)) throw new ConflictException("Diesen Schlüssel gibt es schon");
+    // Formeln rechnen nur mit Spielwerten (Prüfung gegen `cat`); den Schlüssel prüft die Datenbank vereinsweit (unten, 409).
     const problem = catalogProblem([...cat.map((m) => ({ key: m.key, definition: m.definition as MetricDefinition })), { key: input.key, definition: d }]);
     if (problem) throw invalidInput(problem);
     const sort = Math.max(0, ...cat.map((m) => m.sort)) + 10;
@@ -72,7 +74,7 @@ export class MetricsController {
     this.manage(a);
     if (!METRIC_KEY.test(key)) throw new NotFoundException();
     const input = parse(metricPatchSchema, body);
-    const [m] = await this.db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.key, key)));
+    const [m] = await this.db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.key, key), eq(s.metricDefinitions.category, "game")));
     if (!m) throw new NotFoundException();
     return writeWithAudit(this.db, a, "metric:manage", { op: "metric_update", key, ...input }, async (tx) => {
       const [r] = await tx.update(s.metricDefinitions).set({
