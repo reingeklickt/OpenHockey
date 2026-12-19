@@ -1,6 +1,6 @@
 # Mehrsprachigkeit (i18n)
 
-Stand: 19.12.2026, Plan aus `/plan-eng-review` (GStack), Basis Version 0.7.1 (main d360a0c). Zwischenschritt vor bzw. neben M16.
+Stand: 19.12.2026, Plan aus `/plan-eng-review` (GStack), Basis Version 0.7.1 (main 6da1a8f). Zwischenschritt vor bzw. neben M16.
 
 Status: **Entwurf.** D1 entschieden (Nico 19.12.: Deutsch und Englisch). Plan vollständig, nächster Schritt PR A.
 
