@@ -19,7 +19,8 @@
     "next-intl": "^4.17.4",
     "react": "^19.0.0",
     "react-aria-components": "^1.23.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "uplot": "1.6.32"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

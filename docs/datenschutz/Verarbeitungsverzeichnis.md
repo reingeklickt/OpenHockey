@@ -86,6 +86,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Spiel und Ergebnis sieht, wer den Termin sieht. Die Aufstellung mit allen Namen sehen Trainerstab, Kaderverantwortliche, Admins und Gruppen mit `rsvp:view_names` oder `game:manage`; Spieler und Eltern nur die eigene Zeile. Spielereignisse mit allen Namen sehen Erfassende (`game:record`, auch Betreuer), `game:manage` und `stats:view`; Spieler und Eltern nur die eigene Beteiligung. Spielbericht, Ereignisse und Statistik sehen Spieler und Eltern nur für das eigene Kind, außer der Trainerstab (`game:manage`) gibt die Namen für das ganze Team frei; dann sehen alle Spieler und Eltern des Teams sie mit Namen. Die Werte eines Spielers im Spielerprofil sieht, wer das Profil sehen darf (`player:view`, auch über Gruppen).
 - **Frist:** solange der Spieler im Verein ist; nach Austritt Anonymisierung mit dem Archiv (Löschkonzept, Spiele und Aufstellung).
 
+## 2h. Leistungstests (M16)
+
+- **Zweck:** sportmotorische Tests (z. B. Sprint auf dem Eis, Sprung, Ausdauerlauf) an Testtagen erfassen, den Verlauf je Spieler zeigen und im Team vergleichen; Größe und Gewicht als Verlauf (nur mit Vereinsschalter).
+- **Betroffene:** Spieler der Teams, Trainerstab und Betreuer (als Erfassende).
+- **Daten:** Testtage (Team, Datum, Name, gewählte Tests); je Spieler, Test und Versuch der Wert mit Datum, wer ihn erfasst oder geändert hat; daraus der gezählte Wert. Richtwerte je Test und Altersspanne trägt der Verein selbst ein (ohne Personendaten); das Urteil „erreicht / nicht erreicht“ wird aus Geburtsdatum (Alter am Testtag) und Richtwert gerechnet, nicht gespeichert. Je Team ein Schalter, ob Spieler und Eltern die Werte des ganzen Teams sehen. Ohne Netz bleiben Eingaben im Browser des erfassenden Geräts (IndexedDB, Spieler nur als ID), bis sie gesendet sind. Keine Gesundheitsdaten.
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Training und Förderung im Verein), für Eltern lit. f.
+- **Empfänger:** Alle Werte eines Teams sehen Trainerstab und Admins (`test:view`, `test:record`, `test:manage`, auch über Gruppen, z. B. Athletiktrainer). Spieler und Eltern sehen eigene Werte bzw. die ihres Kindes mit Richtwert-Urteil; steht der Schalter des Teams auf „ganzes Team“, zusätzlich die Testergebnisse der anderen im Team, ohne Richtwert-Urteil und nie deren Körpermaße.
+- **Frist:** solange der Spieler im Verein ist; beim Anonymisieren nach Austritt und Archiv werden Testergebnisse und Körpermaße gelöscht (Löschkonzept).
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

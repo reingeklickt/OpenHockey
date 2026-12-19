@@ -1,0 +1,24 @@
+/* M16 Teil C: Verlauf im Profil und Teamvergleich. Nur Tokens aus tokens.css (DESIGN.md). */
+.section { margin: 0 0 var(--space-xl); }
+.title { font-size: 20px; font-weight: 700; margin: var(--space-xl) 0 var(--space-sm); }
+.test { background: var(--c-group); border-radius: var(--radius-lg); padding: var(--space-lg); margin: 0 0 var(--space-md); }
+.testName { font-size: 17px; font-weight: 700; margin: 0 0 var(--space-xs); }
+.latest { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm) var(--space-md); margin: 0 0 var(--space-sm); }
+.value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.unit { font-size: 15px; font-weight: 400; color: var(--c-muted); }
+.change { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--c-muted); display: inline-flex; align-items: center; gap: var(--space-xs); }
+.better { color: var(--c-success); }
+.worse { color: var(--c-error); }
+.pill { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: 13px; font-weight: 700; padding: 2px var(--space-sm); border-radius: var(--radius-full); }
+.reached { background: var(--c-success-bg); color: var(--c-success); }
+.missed { background: var(--c-warning-bg); color: var(--c-warning); }
+.target { font-size: 13px; color: var(--c-muted); }
+.chart { width: 100%; min-height: 180px; margin: var(--space-sm) 0; color: var(--c-muted); }
+.tableWrap { overflow-x: auto; border-radius: var(--radius-md); }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+.table th, .table td { padding: var(--space-xs) var(--space-sm); text-align: right; border-bottom: 1px solid var(--c-separator); white-space: nowrap; }
+.table th:first-child, .table td:first-child { text-align: left; }
+.table thead th { font-size: 13px; color: var(--c-muted); font-weight: 700; }
+.table tbody tr:last-child td, .table tbody tr:last-child th { border-bottom: 0; }
+.muted { color: var(--c-muted); }
+.small { display: block; font-size: 12px; color: var(--c-muted); }

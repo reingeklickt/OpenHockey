@@ -154,3 +154,57 @@ export function testValueProblem(v: number, t: { valueType: string; min?: number
   if (t.valueType === "count" && v < 0) return "Anzahl kann nicht negativ sein";
   return null;
 }
+
+// ---------- Teil C: Sichtbarkeit (D1) und Richtwerte (D2) ----------
+
+/** D1: Was Spieler und Eltern im Team sehen. Standard „own“: nur eigene Werte bzw. die der Kinder. Körpermaße anderer nie. */
+export const TEST_VISIBILITIES = ["own", "team"] as const;
+export type TestVisibility = (typeof TEST_VISIBILITIES)[number];
+export const testSettingsSchema = z.object({ playerVisibility: z.enum(TEST_VISIBILITIES) }).strict();
+export type TestSettingsInput = z.infer<typeof testSettingsSchema>;
+
+/** D2: Richtwert eines Tests für eine Altersspanne (Alter des Spielers am Testtag). Vom Verein eingetragen, keine Normwerte. */
+export const TARGET_AGE = { min: 4, max: 99 } as const;
+export const metricTargetSchema = z.object({
+  ageFrom: z.number().int().min(TARGET_AGE.min).max(TARGET_AGE.max),
+  ageTo: z.number().int().min(TARGET_AGE.min).max(TARGET_AGE.max),
+  value: z.number().finite().min(-1_000_000).max(1_000_000),
+  label: z.string().trim().min(1).max(40).nullable().default(null),
+}).strict().refine((t) => t.ageFrom <= t.ageTo, "Alter von muss kleiner oder gleich Alter bis sein");
+export type MetricTarget = z.infer<typeof metricTargetSchema>;
+
+/** Alle Richtwerte eines Tests auf einmal (ersetzt die bisherigen). Altersspannen dürfen sich nicht überschneiden. */
+export const metricTargetsSchema = z.object({ targets: z.array(metricTargetSchema).max(30) }).strict()
+  .refine((v) => targetOverlap(v.targets) === null, "Altersspannen überschneiden sich");
+
+/** Erstes Paar sich überschneidender Altersspannen (Indizes) oder null. */
+export function targetOverlap(targets: readonly { ageFrom: number; ageTo: number }[]): [number, number] | null {
+  for (let i = 0; i < targets.length; i++) {
+    for (let j = i + 1; j < targets.length; j++) {
+      if (targets[i]!.ageFrom <= targets[j]!.ageTo && targets[j]!.ageFrom <= targets[i]!.ageTo) return [i, j];
+    }
+  }
+  return null;
+}
+
+/** Richtwert für ein Alter (oder null). */
+export function targetFor<T extends { ageFrom: number; ageTo: number }>(targets: readonly T[], age: number | null): T | null {
+  if (age === null) return null;
+  return targets.find((t) => age >= t.ageFrom && age <= t.ageTo) ?? null;
+}
+
+/** „erreicht“ / „nicht erreicht“ nach „besser ist“; ohne Richtung kein Urteil. */
+export function targetVerdict(value: number, target: number, better: "higher" | "lower" | "none"): "reached" | "missed" | null {
+  if (better === "none") return null;
+  const ok = better === "higher" ? value >= target - 1e-9 : value <= target + 1e-9;
+  return ok ? "reached" : "missed";
+}
+
+/** Veränderung zum vorherigen Wert mit Richtung nach „besser ist“ (für Pfeil und Farbe). */
+export function testChange(latest: number | null, previous: number | null, better: "higher" | "lower" | "none"): { diff: number; trend: "better" | "worse" | "same" | "neutral" } | null {
+  if (latest === null || previous === null) return null;
+  const diff = latest - previous;
+  if (Math.abs(diff) < 1e-9) return { diff: 0, trend: "same" };
+  if (better === "none") return { diff, trend: "neutral" };
+  return { diff, trend: (better === "higher") === diff > 0 ? "better" : "worse" };
+}

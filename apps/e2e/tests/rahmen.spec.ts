@@ -20,7 +20,8 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await login(page, users.parent);
     await expect(side.getByRole("link", { name: "Termine" })).toBeVisible();
     await expect(side.getByText("Training")).toHaveCount(0);
-    await expect(side.getByText(/^Tests/)).toHaveCount(0);
+    // M16 Teil C: Eltern erreichen den Teamvergleich (nur eigenes Kind, außer der Trainerstab gibt das Team frei).
+    await expect(side.getByRole("link", { name: "Tests" })).toHaveAttribute("href", "/tests/vergleich");
     await expect(side.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
   });
 

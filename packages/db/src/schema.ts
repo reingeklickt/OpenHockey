@@ -1146,6 +1146,43 @@ export const testDayMetrics = pgTable(
   ],
 );
 
+/**
+ * M16 Teil C (D1, Nico 19.12.): wer im Team die Testergebnisse anderer sieht. own = Spieler und Eltern nur eigene Werte (Standard),
+ * team = alle Testergebnisse des Teams. Körpermaße anderer nie (stehen nicht in Testtagen).
+ */
+export const testSettings = pgTable(
+  "test_settings",
+  {
+    teamId: uuid("team_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerVisibility: text("player_visibility").notNull().default("own"),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "test_settings_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** M16 Teil C (D2, Nico 19.12.): Richtwerte des Vereins je Test und Altersspanne (keine mitgelieferten Normwerte, kein Geschlecht). */
+export const metricTargets = pgTable(
+  "metric_targets",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    metricId: uuid("metric_id").notNull(),
+    ageFrom: integer("age_from").notNull(),
+    ageTo: integer("age_to").notNull(),
+    value: numeric("value").notNull(),
+    label: text("label"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("metric_targets_metric_idx").on(t.metricId),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "metric_targets_metric_club_fk" }).onDelete("cascade"),
+  ],
+);
+
 /** M15 Teil B: Messwerte je Spieler (eine Tabelle für alle Bereiche, M16–M19 hängen sich an). */
 export const measurements = pgTable(
   "measurements",

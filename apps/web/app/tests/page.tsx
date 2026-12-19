@@ -1,17 +1,20 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ClipboardList, Plus } from "lucide-react";
 import { TEST_GROUP_DE, TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICK_DE, TEST_PICKS, TEST_VALUE_TYPE_DE, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams } from "../../lib/views";
 import { dayLabel } from "./testday";
+import { TargetsEditor, targetSummary, type Target } from "./Targets";
 import st from "./tests.module.css";
 
 interface Test {
   key: string; name: string; short: string; unit: string | null; valueType: string; better: "higher" | "lower";
   attempts: number; pick: TestPick; min: number | null; max: number | null; decimals: number; group: TestGroup | null;
-  standard: boolean; archived: boolean;
+  standard: boolean; archived: boolean; targets: Target[];
 }
 interface Edit { name: string; short: string; attempts: number }
 
@@ -33,6 +36,8 @@ const describe = (t: Test) => [
  */
 export default function Tests() {
   const toast = useToast();
+  const tl = useTranslations("leistungstests");
+  const [targetsOf, setTargetsOf] = useState<string | null>(null);
   const [data, setData] = useState<{ tests: Test[]; canManage: boolean } | null>(null);
   const [edit, setEdit] = useState<Record<string, Edit>>({});
   const [error, setError] = useState("");
@@ -48,6 +53,7 @@ export default function Tests() {
   return (
     <Shell title="Leistungstests">
       <p className={st.lead}>Testtage je Team mit Erfassung am Handy oder per CSV, darunter der Testkatalog des Vereins.</p>
+      <p><Link className={st.back} href="/tests/vergleich">{tl("vergleich.titel")}</Link></p>
       {error && <Notice tone="error">{error}</Notice>}
       <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} />
       <h2 className={st.catalogTitle}>Testkatalog</h2>
@@ -59,13 +65,16 @@ export default function Tests() {
             {list.map((t) => {
               const e = edit[t.key];
               return (
-                <Row key={t.key} sub={describe(t)} value={data.canManage && !e ? (
+                <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }))].filter(Boolean).join(" · ")} value={data.canManage && !e && targetsOf !== t.key ? (
                   <Actions>
+                    <Button variant="plain" aria-label={tl("richtwerte.knopfFuer", { test: t.name })} onPress={() => setTargetsOf(t.key)}>{tl("richtwerte.knopf")}</Button>
                     <Button variant="plain" aria-label={`${t.name} bearbeiten`} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts } })}>Bearbeiten</Button>
                     <Button variant="plain" aria-label={`${t.name} ${t.archived ? "einblenden" : "ausblenden"}`} onPress={() => patch(t, { archived: !t.archived }, t.archived ? "Test wieder eingeblendet." : "Test ausgeblendet.")}>{t.archived ? "Einblenden" : "Ausblenden"}</Button>
                   </Actions>
                 ) : undefined}>
-                  {e ? (
+                  {targetsOf === t.key ? (
+                    <TargetsEditor test={t} onCancel={() => setTargetsOf(null)} onDone={() => { setTargetsOf(null); void load(); }} />
+                  ) : e ? (
                     <div className={st.inlineForm}>
                       <Field label="Name" value={e.name} maxLength={80} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, name: x.target.value } })} />
                       <Field label="Kürzel" value={e.short} maxLength={8} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, short: x.target.value } })} />

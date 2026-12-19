@@ -125,15 +125,17 @@ An der Bande erfasst der Trainerstab (auch Betreuer) das Spiel **live**: Tor mit
 
 Rechte: `game:manage` (Spiele, Wettbewerbe, Aufstellung, Einstellungen der Statistik; für den CSV-Spielplan zusätzlich Termine anlegen), `game:record` (erfassen und korrigieren, auch Betreuer), `stats:view` (Statistik und Spielbericht mit allen Namen) und `metric:manage` (Wertekatalog, Admins), alle über Gruppen vergebbar. Der Bereich „Spiele und Statistik“ lässt sich unter **Einstellungen → Bereiche** abschalten (Standard an).
 
-### Leistungstests (M16, seit 0.8.0, im Bau)
+### Leistungstests (M16, seit 0.8.0)
 
 Unter **Tests** steht der Testkatalog des Vereins: typische Eishockey-Tests (Eis, Athletik, Ausdauer) als Vorlage, dazu eigene Tests mit Einheit, Versuchen, Zählregel („bester Versuch“, „Mittel“ …) und sinnvollem Wertebereich gegen Tippfehler. Der Trainerstab legt je Team **Testtage** an und erfasst die Versuche am Handy, ein Spieler nach dem anderen; ohne Netz bleiben die Werte auf dem Gerät und gehen beim nächsten Netz raus. Ändert ein zweites Gerät denselben Versuch, gewinnt keiner still: der ältere Stand wird abgelehnt und angezeigt. Alternativ eine **CSV-Vorlage** herunterladen, ausfüllen und mit Vorschau hochladen (vorhandene Werte nur mit Haken „überschreiben“). Abgeschlossene Testtage nehmen keine Eingaben mehr an, bis sie wieder geöffnet werden. Größe und Gewicht stehen im Spielerprofil als Verlauf mit Datum (nur mit Vereinsschalter).
 
-Rechte: `test:manage` (Testtage anlegen, ändern, abschließen), `test:record` (Ergebnisse erfassen, CSV, auch Betreuer) und `test:view` (alle Ergebnisse sehen, auch Kaderverantwortliche), alle über Gruppen vergebbar. Spieler und Eltern sehen Testergebnisse noch nicht; Verlauf, Vergleich und Richtwerte folgen. Der Bereich „Leistungstests“ lässt sich unter **Einstellungen → Bereiche** abschalten (Standard an).
+Im **Spielerprofil** zeigt der Abschnitt „Leistungstests“ je Test den letzten gezählten Wert, die Veränderung zum vorherigen Testtag und den Verlauf als Diagramm mit Tabelle. Der **Teamvergleich** (`/tests/vergleich`) zeigt den letzten Wert je Spieler und Test oder die Veränderung zwischen zwei Testtagen, mit Teammittel und Spannweite. Spieler und Eltern sehen standardmäßig nur eigene Werte; der Trainerstab kann je Team freigeben, dass sie die Testergebnisse des ganzen Teams sehen (Körpermaße anderer nie). **Richtwerte** trägt der Verein im Testkatalog je Test und Altersspanne selbst ein (keine mitgelieferten Normwerte); Profil und Teamvergleich zeigen dann „Richtwert erreicht / nicht erreicht“ nach dem Alter am Testtag, bei anderen Spielern ohne dieses Urteil. API: `GET /players/:id/tests`, `GET /teams/:id/tests?from=&to=&metric=`, `GET|PUT /teams/:id/test-settings`, `PUT /tests/catalog/:key/targets`.
+
+Rechte: `test:manage` (Testtage anlegen, ändern, abschließen, Schalter je Team), `test:record` (Ergebnisse erfassen, CSV, auch Betreuer) und `test:view` (alle Ergebnisse sehen, auch Kaderverantwortliche), alle über Gruppen vergebbar; Testkatalog und Richtwerte pflegt, wer `metric:manage` hat. Der Bereich „Leistungstests“ lässt sich unter **Einstellungen → Bereiche** abschalten (Standard an).
 
 ### Sprache (Deutsch und Englisch)
 
-Jede Person wählt ihre Sprache unter **Mein Konto** bei „Sprache“; sie gilt auf allen Geräten. Vor der Anmeldung gilt die Wahl auf der Anmeldeseite oder die Sprache des Browsers. Bisher sind Anmeldung, Navigation und die Übersicht von „Mein Konto“ übersetzt, die übrigen Seiten folgen. Texte schreiben und neue Sprachen anlegen: [docs/Mehrsprachigkeit.md](docs/Mehrsprachigkeit.md).
+Jede Person wählt ihre Sprache unter **Mein Konto** bei „Sprache“; sie gilt auf allen Geräten. Vor der Anmeldung gilt die Wahl auf der Anmeldeseite oder die Sprache des Browsers. Bisher sind Anmeldung, Navigation, die Übersicht von „Mein Konto“ sowie Verlauf, Teamvergleich und Richtwerte der Leistungstests übersetzt, die übrigen Seiten folgen. Texte schreiben und neue Sprachen anlegen: [docs/Mehrsprachigkeit.md](docs/Mehrsprachigkeit.md).
 
 ### Rollen ändern und Personen entfernen
 

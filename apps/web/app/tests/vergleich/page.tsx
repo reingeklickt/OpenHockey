@@ -1,0 +1,177 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { ClipboardList } from "lucide-react";
+import { testResult } from "@openhockey/shared";
+import { api, useMe } from "../../../lib/api";
+import { EmptyState, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
+import { getParam, setParams } from "../../../lib/views";
+import { Change, fmtDay, fmtNumber, Verdict } from "../../../lib/tests/TestHistory";
+import st from "../tests.module.css";
+import s from "../../../lib/tests/tests.module.css";
+
+type Better = "higher" | "lower" | "none";
+interface Test { key: string; name: string; short: string; unit: string | null; better: Better; decimals: number }
+interface Result { playerId: string; dayId: string; key: string; value: number | null; attempts: number[]; verdict: "reached" | "missed" | null }
+interface Data {
+  complete: boolean; canManage: boolean; settings: { playerVisibility: "own" | "team" };
+  tests: Test[]; days: { id: string; name: string; heldOn: string; closed: boolean }[];
+  players: { id: string; firstName: string; lastName: string; number: number | null; mine: boolean }[]; results: Result[];
+}
+type Mode = "latest" | "compare";
+
+/**
+ * M16 Teil C: Teamvergleich (Plan docs/M16-Plan.md): letzter Wert je Spieler und Test oder Veränderung zwischen zwei Testtagen,
+ * mit Teammittel und Spannweite. Für alle im Team; welche Zeilen kommen, entscheidet der Server (D1-Schalter, den hier der Trainerstab stellt).
+ */
+export default function TeamComparison() {
+  const t = useTranslations("leistungstests.vergleich");
+  const me = useMe();
+  const toast = useToast();
+  const teams = useMemo(() => me?.teams ?? [], [me]);
+  const [team, setTeam] = useState<string | null>(null);
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState("");
+  const [mode, setMode] = useState<Mode>("latest");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+
+  useEffect(() => {
+    if (!me || team !== null) return;
+    const wanted = getParam("team");
+    setTeam(teams.find((x) => x.id === wanted)?.id ?? teams.find((x) => !x.archived)?.id ?? teams[0]?.id ?? "");
+  }, [me, team, teams]);
+  const load = useCallback(() => {
+    if (!team) return;
+    setParams({ team });
+    setError("");
+    api<Data>(`/teams/${team}/tests`).then((d) => {
+      setData(d);
+      setFrom(d.days.length > 1 ? d.days[d.days.length - 2]!.id : "");
+      setTo(d.days[d.days.length - 1]?.id ?? "");
+    }).catch((e) => setError(e.message));
+  }, [team]);
+  useEffect(() => { setData(null); load(); }, [load]);
+
+  async function setVisibility(on: boolean) {
+    if (!team) return;
+    try {
+      await api(`/teams/${team}/test-settings`, { method: "PUT", body: { playerVisibility: on ? "team" : "own" } });
+      toast.show(t("gespeichert"));
+      load();
+    } catch (e: any) { setError(e.message); }
+  }
+
+  const order = useMemo(() => new Map((data?.days ?? []).map((d, i) => [d.id, i])), [data]);
+  const cell = useMemo(() => {
+    const m = new Map<string, Result>();
+    for (const r of data?.results ?? []) m.set(`${r.playerId}|${r.key}|${r.dayId}`, r);
+    return m;
+  }, [data]);
+  /** Letzter gezählter Wert eines Spielers in einem Test (nach Datum des Testtags). */
+  const latest = useCallback((playerId: string, key: string) => {
+    const rs = (data?.results ?? []).filter((r) => r.playerId === playerId && r.key === key && r.value !== null)
+      .sort((a, b) => (order.get(a.dayId) ?? 0) - (order.get(b.dayId) ?? 0));
+    return rs[rs.length - 1] ?? null;
+  }, [data, order]);
+
+  if (!me || team === null) return <Shell title={t("titel")}><Loading lines={4} /></Shell>;
+  const staffTeam = teams.find((x) => x.id === team)?.canViewTests ?? false;
+
+  const valueOf = (playerId: string, test: Test): number | null => {
+    if (mode === "latest") return latest(playerId, test.key)?.value ?? null;
+    const a = cell.get(`${playerId}|${test.key}|${from}`)?.value ?? null;
+    const b = cell.get(`${playerId}|${test.key}|${to}`)?.value ?? null;
+    return a === null || b === null ? null : b - a;
+  };
+  const summary = (test: Test) => {
+    const vs = (data?.players ?? []).map((p) => valueOf(p.id, test)).filter((v): v is number => v !== null);
+    if (vs.length < 2) return null;
+    return { mean: testResult(vs, "avg", "none")!, min: Math.min(...vs), max: Math.max(...vs) };
+  };
+  const tests = data?.tests ?? [];
+
+  return (
+    <Shell title={t("titel")}>
+      <p className={st.lead}>{t("lead")}</p>
+      {staffTeam && <p><Link className={st.back} href={`/tests?team=${team}`}>{t("zumKatalog")}</Link></p>}
+      {teams.length > 1 && (
+        <SelectField label={t("team")} value={team} onChange={(e) => setTeam(e.target.value)}>
+          {teams.map((x) => <option key={x.id} value={x.id}>{x.archived ? t("archiviert", { name: x.name }) : x.name}</option>)}
+        </SelectField>
+      )}
+      {error && <Notice tone="error">{error}</Notice>}
+      {data?.canManage && (
+        <Surface>
+          <Toggle label={t("schalter")} hint={t("schalterHinweis")} checked={data.settings.playerVisibility === "team"} onChange={setVisibility} />
+        </Surface>
+      )}
+      {!data ? <Loading lines={5} /> : data.results.length === 0 ? (
+        <EmptyState icon={ClipboardList}>{t("keineTage")}</EmptyState>
+      ) : (
+        <>
+          {!data.complete && <Notice tone="info">{t("nurEigene")}</Notice>}
+          {data.days.length > 1 && (
+            <Segmented label={t("ansicht")} value={mode} onChange={setMode} options={[{ id: "latest", label: t("letzte") }, { id: "compare", label: t("zweiTage") }]} />
+          )}
+          {mode === "compare" && (
+            <div className={st.grid}>
+              <SelectField label={t("von")} value={from} onChange={(e) => setFrom(e.target.value)}>
+                {data.days.map((d) => <option key={d.id} value={d.id}>{fmtDay(d.heldOn)}, {d.name}</option>)}
+              </SelectField>
+              <SelectField label={t("bis")} value={to} onChange={(e) => setTo(e.target.value)}>
+                {data.days.map((d) => <option key={d.id} value={d.id}>{fmtDay(d.heldOn)}, {d.name}</option>)}
+              </SelectField>
+            </div>
+          )}
+          <div className={st.tableWrap}>
+            <table className={st.table}>
+              <caption><SrOnly>{mode === "latest" ? t("letzte") : t("zweiTage")}</SrOnly></caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("spieler")}</th>
+                  {tests.map((x) => <th key={x.key} scope="col"><abbr title={x.name}>{x.short}</abbr>{x.unit && <span className={st.unit}> {x.unit}</span>}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {data.players.map((p) => (
+                  <tr key={p.id}>
+                    <th scope="row">{p.number !== null && <span className={st.number}>{p.number}</span>}{p.firstName} {p.lastName}</th>
+                    {tests.map((x) => {
+                      if (mode === "compare") {
+                        const a = cell.get(`${p.id}|${x.key}|${from}`)?.value ?? null;
+                        const b = cell.get(`${p.id}|${x.key}|${to}`)?.value ?? null;
+                        return <td key={x.key}>{a === null || b === null ? <span className={st.empty}>–</span> : <>
+                          {fmtNumber(b, x.decimals)}<span className={s.small}><Change latest={b} previous={a} better={x.better} decimals={x.decimals} unit={null} /></span>
+                        </>}</td>;
+                      }
+                      const r = latest(p.id, x.key);
+                      return <td key={x.key}>{r?.value == null ? <span className={st.empty}>–</span> : <>
+                        {fmtNumber(r.value, x.decimals)}
+                        {r.verdict && <span className={s.small}><Verdict verdict={r.verdict} /></span>}
+                      </>}</td>;
+                    })}
+                  </tr>
+                ))}
+                {data.complete && data.players.length > 1 && (
+                  <>
+                    <tr>
+                      <th scope="row">{t("mittel")}</th>
+                      {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? fmtNumber(m.mean, x.decimals + 1) : "–"}</td>; })}
+                    </tr>
+                    <tr>
+                      <th scope="row">{t("spanne")}</th>
+                      {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? `${fmtNumber(m.min, x.decimals)} – ${fmtNumber(m.max, x.decimals)}` : "–"}</td>; })}
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <WhoSees>{t("wer")}</WhoSees>
+    </Shell>
+  );
+}
