@@ -9,7 +9,7 @@ Freie Vereinssoftware für Hockey: Teamorganisation, später Leistungsdaten, Ver
 - [Design-Dokument V1](docs/V1-Design-Dokument.md)
 - [Architektur-Konzept V1](docs/V1-Architektur-Konzept.md)
 - [Fahrplan](docs/Roadmap.md) mit Milestones auf GitHub
-- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [M4](docs/M4-Plan.md), [M5](docs/M5-Plan.md), [M6](docs/M6-Plan.md), [M7](docs/M7-Plan.md), [M8](docs/M8-Plan.md), [M9](docs/M9-Plan.md), [M10](docs/M10-Plan.md), [M11](docs/M11-Plan.md), [M12](docs/M12-Plan.md), [M13](docs/M13-Plan.md), [M14](docs/M14-Plan.md), [M15](docs/M15-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
+- Umsetzungspläne: [M0](docs/M0-Plan.md), [M1](docs/M1-Plan.md), [M2](docs/M2-Plan.md), [M3](docs/M3-Plan.md), [M4](docs/M4-Plan.md), [M5](docs/M5-Plan.md), [M6](docs/M6-Plan.md), [M7](docs/M7-Plan.md), [M8](docs/M8-Plan.md), [M9](docs/M9-Plan.md), [M10](docs/M10-Plan.md), [M11](docs/M11-Plan.md), [M12](docs/M12-Plan.md), [M13](docs/M13-Plan.md), [M14](docs/M14-Plan.md), [M15](docs/M15-Plan.md), [M16](docs/M16-Plan.md), [Mehrsprachigkeit](docs/Mehrsprachigkeit-Plan.md), [QA-Fixes](docs/QA-Fixes-Plan.md)
 - [E2E-Tests](docs/E2E-Tests.md)
 
 Stack: Next.js (PWA), NestJS, PostgreSQL, Drizzle, Docker Compose, REST mit OpenAPI.
@@ -125,11 +125,17 @@ An der Bande erfasst der Trainerstab (auch Betreuer) das Spiel **live**: Tor mit
 
 Rechte: `game:manage` (Spiele, Wettbewerbe, Aufstellung, Einstellungen der Statistik; für den CSV-Spielplan zusätzlich Termine anlegen), `game:record` (erfassen und korrigieren, auch Betreuer), `stats:view` (Statistik und Spielbericht mit allen Namen) und `metric:manage` (Wertekatalog, Admins), alle über Gruppen vergebbar. Der Bereich „Spiele und Statistik“ lässt sich unter **Einstellungen → Bereiche** abschalten (Standard an).
 
-### Leistungstests (M16)
+### Leistungstests (M16, seit 0.8.0)
 
 Unter **Tests** steht der Testkatalog des Vereins: typische Eishockey-Tests (Eis, Athletik, Ausdauer) als Vorlage, dazu eigene Tests mit Einheit, Versuchen, Zählregel („bester Versuch“, „Mittel“ …) und sinnvollem Wertebereich gegen Tippfehler. Der Trainerstab legt je Team **Testtage** an und erfasst die Versuche am Handy, ein Spieler nach dem anderen; ohne Netz bleiben die Werte auf dem Gerät und gehen beim nächsten Netz raus. Ändert ein zweites Gerät denselben Versuch, gewinnt keiner still: der ältere Stand wird abgelehnt und angezeigt. Alternativ eine **CSV-Vorlage** herunterladen, ausfüllen und mit Vorschau hochladen (vorhandene Werte nur mit Haken „überschreiben“). Abgeschlossene Testtage nehmen keine Eingaben mehr an, bis sie wieder geöffnet werden. Größe und Gewicht stehen im Spielerprofil als Verlauf mit Datum (nur mit Vereinsschalter).
 
 Im **Spielerprofil** zeigt der Abschnitt „Leistungstests“ je Test den letzten gezählten Wert, die Veränderung zum vorherigen Testtag und den Verlauf als Diagramm mit Tabelle. Der **Teamvergleich** (`/tests/vergleich`) zeigt den letzten Wert je Spieler und Test oder die Veränderung zwischen zwei Testtagen, mit Teammittel und Spannweite. Spieler und Eltern sehen standardmäßig nur eigene Werte; der Trainerstab kann je Team freigeben, dass sie die Testergebnisse des ganzen Teams sehen (Körpermaße anderer nie). **Richtwerte** trägt der Verein im Testkatalog je Test und Altersspanne selbst ein (keine mitgelieferten Normwerte); Profil und Teamvergleich zeigen dann „Richtwert erreicht / nicht erreicht“ nach dem Alter am Testtag, bei anderen Spielern ohne dieses Urteil. API: `GET /players/:id/tests`, `GET /teams/:id/tests?from=&to=&metric=`, `GET|PUT /teams/:id/test-settings`, `PUT /tests/catalog/:key/targets`.
+
+Rechte: `test:manage` (Testtage anlegen, ändern, abschließen, Schalter je Team), `test:record` (Ergebnisse erfassen, CSV, auch Betreuer) und `test:view` (alle Ergebnisse sehen, auch Kaderverantwortliche), alle über Gruppen vergebbar; Testkatalog und Richtwerte pflegt, wer `metric:manage` hat. Der Bereich „Leistungstests“ lässt sich unter **Einstellungen → Bereiche** abschalten (Standard an).
+
+### Sprache (Deutsch und Englisch)
+
+Jede Person wählt ihre Sprache unter **Mein Konto** bei „Sprache“; sie gilt auf allen Geräten. Vor der Anmeldung gilt die Wahl auf der Anmeldeseite oder die Sprache des Browsers. Bisher sind Anmeldung, Navigation, die Übersicht von „Mein Konto“ sowie Verlauf, Teamvergleich und Richtwerte der Leistungstests übersetzt, die übrigen Seiten folgen. Texte schreiben und neue Sprachen anlegen: [docs/Mehrsprachigkeit.md](docs/Mehrsprachigkeit.md).
 
 ### Rollen ändern und Personen entfernen
 
@@ -152,7 +158,7 @@ Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. N
 
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 
-Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.7.1 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst). Bei `pnpm dev` hängt `-dirty` an, wenn es ungesicherte Änderungen gibt; der Hash wird beim Start der API ermittelt und ist nach einem Commit ohne Neustart noch der alte.
+Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.8.0 (1a9dd92)`. Den Commit in Klammern gibt es bei `pnpm dev` automatisch; mit Docker nur, wenn er beim Bauen mitgegeben wird: `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose --profile dev up --build` (`scripts/update.sh` macht das selbst). Bei `pnpm dev` hängt `-dirty` an, wenn es ungesicherte Änderungen gibt; der Hash wird beim Start der API ermittelt und ist nach einem Commit ohne Neustart noch der alte.
 
 ## Betrieb mit Docker Compose
 
