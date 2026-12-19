@@ -13,8 +13,9 @@
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@types/culori": "^4.0.1",
+    "@types/node": "^22.20.7",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "vitest": "^4.1.11"
   },
   "dependencies": {
     "culori": "^4.0.2",
