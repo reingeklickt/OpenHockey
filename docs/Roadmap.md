@@ -40,7 +40,7 @@ Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training,
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| M16 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf |
+| M16 Leistungstests | Testkatalog mit Vorlagen, Testtage, Ergebnisse je Spieler, Verlauf und Vergleich, Größe und Gewicht als Messverlauf ([Plan](M16-Plan.md), Entwurf) |
 | M17 Video I | Videos hochladen, umwandeln und abspielen, Markieren mit Knopfleiste, Clips und Playlists, Teilen mit Team und Spielern |
 | M18 Umfragen und Wellness | Geplante Umfragen, täglicher Wellness-Check-in, Auswertung für Spieler und Trainerstab |
 | M19 Belastung und Fitnessdaten | Belastungswert (ACWR), Fitnessdaten über Adapter mit Zustimmung je Spieler |
