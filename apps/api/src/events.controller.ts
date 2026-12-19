@@ -236,7 +236,10 @@ export class EventsController {
         await tx.execute(sql`delete from carpool_riders cr where cr.carpool_id in (select id from carpools where event_id = ${id}) and ${notInvited(sql`cr.player_id`)}`);
         await tx.execute(sql`delete from game_lineups gl where gl.game_id in (select id from games where event_id = ${id}) and ${notInvited(sql`gl.player_id`)}`);
       }
-      if (changes.length > 0) {
+      // Nachträgliche Korrektur (Termin war schon vorbei und bleibt es): wie beim Nachtragen keine Benachrichtigung (/qa v0.7.0).
+      const now = new Date();
+      const correction = event.endsAt < now && updated!.endsAt < now;
+      if (changes.length > 0 && !correction) {
         // Empfänger richten sich nach dem neuen Beginn.
         const recipients = await eventRecipients(tx, team.id, a.clubId, updated!.startsAt, new Date(), a.userId, { id: updated!.id, subgroupId: updated!.subgroupId });
         await enqueueEventNotifications(tx, a.clubId, "event_updated", recipients, this.payload(updated!, team.name, tz, { changes, oldStartsAt: event.startsAt.toISOString(), oldLocation: event.location }), { pushEnabled: pushEnabled(this.cfg) });
