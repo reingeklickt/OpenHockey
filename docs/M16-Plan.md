@@ -44,7 +44,7 @@ Ziel: Ein Team führt Leistungstests in OpenHockey. Der Verein hat einen Testkat
 
 - Neues schaltbares Modul `tests` („Leistungstests“), ersetzt den `planned`-Eintrag, `default: true`, `requires: []`. Tabellen: `test_days`, `test_day_metrics`, `test_settings` (nach D2 `metric_targets`). Aus: Seiten weg, API 404, Daten bleiben.
 - `metric_definitions` und `measurements` wandern aus `MODULES.games.tables` in einen neuen Kerneintrag `values` („Werte und Messungen“, `always: true`). Grund: Körpermaße (M10, Vereinsschalter) und Tests müssen auch ohne Spielmodul funktionieren. `docs-sync.test.ts` prüft danach weiter jede Tabelle genau einmal.
-- Lesen des Katalogs: `GET metrics?category=game|test|body` ohne Modulbindung (keine Personendaten); Spielseiten fragen `game`, Testseiten `test`. Pflegen bleibt getrennt: Spielwerte `metric:manage` (Modul `games`), Tests `test:manage` (Modul `tests`).
+- Lesen des Katalogs (keine Personendaten): `GET metrics` liefert nur Spielwerte (Modul `games`), `GET tests/catalog` nur Tests (Modul `tests`); Körpermaße liest das Profil über `players/:id/body` (ohne Modul, Vereinsschalter). Pflegen: Spielwerte über `metrics` (Modul `games`), Tests über `tests/catalog` (Modul `tests`), beide mit dem vorhandenen Recht `metric:manage` (Wertekatalog, eine Aktion braucht genau eine Ressourcenart; Katalog ist Vereinssache).
 
 ### Datenmodell
 
@@ -162,7 +162,8 @@ Vorlage einspielen: Verein anlegen, Modul einschalten, erster Aufruf des Testkat
 
 | Aktion | Bereich | Wer standardmäßig | Vergebbar an Gruppen |
 | --- | --- | --- | --- |
-| `test:manage` Testkatalog pflegen, Testtage anlegen, abschließen, löschen | `with-team` (Katalog: `club`) | Admin, Trainerstab des Teams | ja |
+| `metric:manage` (vorhanden) Testkatalog pflegen | `club` | Admin | ja |
+| `test:manage` Testtage anlegen, abschließen, löschen, Richtwerte pflegen | `with-team` | Admin, Trainerstab des Teams | ja |
 | `test:record` Versuche erfassen, CSV hochladen | `with-team` | Admin, Trainerstab | ja (z. B. Athletiktrainer als Gruppe) |
 | `test:view` alle Ergebnisse eines Teams sehen | `with-team` | Admin, Trainerstab | ja |
 

@@ -28,7 +28,7 @@ export interface Profile {
   loans: { id: string; direction: "in" | "out"; otherClub: string; startsOn: string; endsOn: string; note: string | null }[];
   canManage: boolean;
   /** M10: sportliche Angaben; Größe/Gewicht nur bei eingeschaltetem Vereinsschalter (sonst null). */
-  sport: { position: PlayerPosition | null; shoots: Shoots | null; heightCm: number | null; weightKg: number | null; numbers: { teamId: string; teamName: string; number: number | null }[] };
+  sport: { position: PlayerPosition | null; shoots: Shoots | null; heightCm: number | null; weightKg: number | null; heightOn: string | null; weightOn: string | null; numbers: { teamId: string; teamName: string; number: number | null }[] };
   edit: { sport: boolean; selfFields: SelfEditField[]; bodyMetrics: boolean };
   canEditAvailability: boolean;
 }

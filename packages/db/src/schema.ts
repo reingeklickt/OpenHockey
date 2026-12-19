@@ -1105,6 +1105,47 @@ export const metricDefinitions = pgTable(
   ],
 );
 
+/**
+ * M16 Teil A/B: Testtag eines Teams (optional nur eine Teilgruppe, optional am Termin). Teilnehmer: Eingeladene des Termins,
+ * sonst Kader bzw. Teilgruppe zum Datum. Abgeschlossen = keine Eingaben mehr ohne Wieder-Öffnen.
+ * Termin und Teilgruppe mit einfachem Fremdschlüssel (set null), das passende Team prüft der Server.
+ */
+export const testDays = pgTable(
+  "test_days",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    subgroupId: uuid("subgroup_id").references(() => teamSubgroups.id, { onDelete: "set null" }),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+    heldOn: date("held_on").notNull(),
+    name: text("name").notNull(),
+    closedAt: ts("closed_at"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("test_days_id_club_uq").on(t.id, t.clubId),
+    index("test_days_team_held_idx").on(t.teamId, t.heldOn),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "test_days_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** M16: Tests eines Testtags in Reihenfolge. */
+export const testDayMetrics = pgTable(
+  "test_day_metrics",
+  {
+    testDayId: uuid("test_day_id").notNull().references(() => testDays.id, { onDelete: "cascade" }),
+    metricId: uuid("metric_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    sort: integer("sort").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.testDayId, t.metricId] }),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "test_day_metrics_metric_club_fk" }),
+  ],
+);
+
 /** M15 Teil B: Messwerte je Spieler (eine Tabelle für alle Bereiche, M16–M19 hängen sich an). */
 export const measurements = pgTable(
   "measurements",
@@ -1120,10 +1161,18 @@ export const measurements = pgTable(
     source: text("source").notNull().default("manual"),
     recordedBy: uuid("recorded_by").references(() => users.id, { onDelete: "set null" }),
     recordedAt: ts("recorded_at").notNull().defaultNow(),
+    /** M16: Testtag und Versuchsnummer (beide gesetzt oder beide leer). */
+    testDayId: uuid("test_day_id"),
+    attempt: integer("attempt"),
+    /** M16: zählt Änderungen (Korrektur gegen altes Handy, Muster game_events). */
+    revision: integer("revision").notNull().default(1),
   },
   (t) => [
     index("measurements_player_metric_idx").on(t.playerId, t.metricId, t.measuredAt),
     uniqueIndex("measurements_game_uq").on(t.metricId, t.playerId, t.gameId).where(sql`${t.gameId} is not null`),
+    uniqueIndex("measurements_test_uq").on(t.metricId, t.playerId, t.testDayId, t.attempt).where(sql`${t.testDayId} is not null`),
+    index("measurements_test_day_idx").on(t.testDayId).where(sql`${t.testDayId} is not null`),
+    foreignKey({ columns: [t.testDayId, t.clubId], foreignColumns: [testDays.id, testDays.clubId], name: "measurements_test_day_club_fk" }).onDelete("cascade"),
     foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "measurements_metric_club_fk" }),
     foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "measurements_player_club_fk" }),
     foreignKey({ columns: [t.gameId, t.clubId], foreignColumns: [games.id, games.clubId], name: "measurements_game_club_fk" }).onDelete("cascade"),

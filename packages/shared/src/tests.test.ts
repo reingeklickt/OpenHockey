@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import {
+  BODY_RANGE, BODY_TEMPLATE, bodyEntrySchema, catalogProblem, fitsDecimals, ICE_HOCKEY_TEMPLATE, metricCreateSchema, metricDefinitionSchema,
+  RESERVED_METRIC_PREFIX, TEST_TEMPLATE, testCreateSchema, testPatchSchema, testResult,
+} from "./index";
+
+describe("M16: welcher Versuch zählt (testResult)", () => {
+  it("bester Versuch je nach Richtung", () => {
+    expect(testResult([5.2, 4.9, 5.0], "best", "lower")).toBe(4.9);
+    expect(testResult([210, 225, 218], "best", "higher")).toBe(225);
+  });
+  it("Mittel, letzter, Mittel der zwei besten", () => {
+    expect(testResult([4, 6], "avg", "lower")).toBe(5);
+    expect(testResult([4, 6, 5], "last", "higher")).toBe(5);
+    expect(testResult([5.2, 4.9, 5.0], "avg_best2", "lower")).toBeCloseTo(4.95);
+    expect(testResult([200, 230, 220], "avg_best2", "higher")).toBe(225);
+  });
+  it("ein Versuch, keiner, ohne Richtung", () => {
+    expect(testResult([7], "avg_best2", "higher")).toBe(7);
+    expect(testResult([], "best", "lower")).toBeNull();
+    expect(testResult([170, 172], "best", "none")).toBe(172);
+  });
+});
+
+describe("M16: Vorlagen Tests und Körpermaße", () => {
+  it("gültige Definitionen, reservierte Präfixe, eigene Kategorie", () => {
+    for (const e of [...TEST_TEMPLATE, ...BODY_TEMPLATE]) {
+      expect(metricDefinitionSchema.safeParse(e.definition).success, e.key).toBe(true);
+      expect(RESERVED_METRIC_PREFIX.test(e.key), e.key).toBe(true);
+      expect(e.definition.kind).toBe("recorded");
+    }
+    expect(TEST_TEMPLATE.every((e) => e.category === "test" && e.better !== "none")).toBe(true);
+    expect(BODY_TEMPLATE.map((e) => [e.key, e.category])).toEqual([["body_height", "body"], ["body_weight", "body"]]);
+    expect(catalogProblem([...ICE_HOCKEY_TEMPLATE, ...TEST_TEMPLATE, ...BODY_TEMPLATE])).toBeNull();
+  });
+  it("Grenzen der Körpermaße passen zu BODY_RANGE (eine Quelle für Schema und Migration)", () => {
+    for (const [kind, key] of [["height", "body_height"], ["weight", "body_weight"]] as const) {
+      const d = BODY_TEMPLATE.find((e) => e.key === key)!.definition as { min: number; max: number; decimals: number };
+      expect({ min: d.min, max: d.max, decimals: d.decimals }).toEqual(BODY_RANGE[kind]);
+    }
+  });
+  it("kein Schlüssel und kein Kürzel doppelt", () => {
+    const keys = TEST_TEMPLATE.map((e) => e.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    const shorts = TEST_TEMPLATE.map((e) => e.short);
+    expect(new Set(shorts).size).toBe(shorts.length);
+  });
+});
+
+describe("M16: Schemas", () => {
+  const base = { key: "sprint_20", name: "Sprint 20 m", short: "S20", unit: "s", valueType: "time", better: "lower", group: "athletic" };
+  it("eigener Test: Standardwerte, Präfix gesperrt, Grenzen", () => {
+    expect(testCreateSchema.parse(base)).toMatchObject({ attempts: 1, pick: "best", decimals: 0, min: null, max: null });
+    expect(testCreateSchema.safeParse({ ...base, key: "test_sprint" }).success).toBe(false);
+    expect(testCreateSchema.safeParse({ ...base, min: 5, max: 5 }).success).toBe(false);
+    expect(testCreateSchema.safeParse({ ...base, valueType: "count", decimals: 1 }).success).toBe(false);
+    expect(testCreateSchema.safeParse({ ...base, attempts: 11 }).success).toBe(false);
+    expect(testCreateSchema.safeParse({ ...base, better: "none" }).success).toBe(false);
+  });
+  it("Ändern: Einheit, Richtung und Zählregel nicht änderbar", () => {
+    expect(testPatchSchema.safeParse({ unit: "m" }).success).toBe(false);
+    expect(testPatchSchema.safeParse({ better: "higher" }).success).toBe(false);
+    expect(testPatchSchema.safeParse({ pick: "avg" }).success).toBe(false);
+    expect(testPatchSchema.safeParse({ attempts: 3, min: null }).success).toBe(true);
+    expect(testPatchSchema.safeParse({}).success).toBe(false);
+  });
+  it("eigener Spielwert: test_/body_ gesperrt (Befund 4)", () => {
+    const own = { name: "Eigen", short: "E", valueType: "count", definition: { kind: "event_count", type: "tally", tallyKey: "body_check" } };
+    expect(metricCreateSchema.safeParse({ ...own, key: "body_check" }).success).toBe(false);
+    expect(metricCreateSchema.safeParse({ ...own, key: "checks", definition: { kind: "event_count", type: "tally", tallyKey: "checks" } }).success).toBe(true);
+  });
+  it("Körpermaß: Bereich, Nachkommastellen, Datum", () => {
+    expect(bodyEntrySchema.safeParse({ kind: "weight", value: 54.5 }).success).toBe(true);
+    expect(bodyEntrySchema.safeParse({ kind: "weight", value: 54.55 }).success).toBe(false);
+    expect(bodyEntrySchema.safeParse({ kind: "height", value: 160.5 }).success).toBe(false);
+    expect(bodyEntrySchema.safeParse({ kind: "height", value: 79 }).success).toBe(false);
+    expect(bodyEntrySchema.safeParse({ kind: "height", value: 160, measuredOn: "2026-13-01" }).success).toBe(false);
+    expect(bodyEntrySchema.safeParse({ kind: "height", value: 160, measuredOn: "2026-02-30" }).success).toBe(false);
+    expect(bodyEntrySchema.safeParse({ kind: "height", value: 160, measuredOn: "2026-12-01" }).success).toBe(true);
+  });
+  it("fitsDecimals", () => {
+    expect(fitsDecimals(4.25, 2)).toBe(true);
+    expect(fitsDecimals(4.255, 2)).toBe(false);
+    expect(fitsDecimals(0.1 + 0.2, 1)).toBe(true);
+  });
+});

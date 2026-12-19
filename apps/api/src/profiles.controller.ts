@@ -4,10 +4,12 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
-  can, contactSchema, formerReviewSchema, loanSchema, jerseyNumberSchema, licensesSchema, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
+  bodyEntrySchema, can, contactSchema, formerReviewSchema, loanSchema, jerseyNumberSchema, licensesSchema, localDate, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, staffActiveAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { addBodyEntry, bodyHistory, clearClubBody, latestBody, removeBodyEntry } from "./body-metrics";
 import { personInClub } from "./club-leave";
+import { clubTimezone } from "./event-access";
 import { AuthGuard } from "./auth.guard";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
@@ -50,13 +52,72 @@ export class ProfilesController {
     const settings = await profileSettings(this.db, a.clubId);
     const groups = sportFieldGroups(input);
     if (groups.includes("body") && !settings.bodyMetricsEnabled) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Größe und Gewicht sind im Verein ausgeschaltet"] });
-    let action: "profile:sport" | "profile:self";
-    if (can(a, "profile:sport", res, now)) action = "profile:sport";
-    else if (can(a, "profile:self", res, now) && groups.every((g) => settings.selfEditFields.includes(g))) action = "profile:self";
-    else throw new ForbiddenException("Diese Angaben pflegt der Verein");
+    const action = this.sportAction(a, res, now, groups, settings.selfEditFields);
+    // M16: Größe und Gewicht sind Messungen mit Datum. Eine Zahl legt den Wert für heute an (ersetzt einen Wert von heute),
+    // `null` ändert den Verlauf nicht (Löschen einzelner Werte über DELETE players/:id/body/:measurementId).
+    const { heightCm, weightKg, ...rest } = input;
+    const today = localDate(now, await clubTimezone(this.db, a.clubId));
     return writeWithAudit(this.db, a, action, { playerId: id, fields: Object.keys(input) }, async (tx) => {
-      const [p] = await tx.update(s.players).set(input).where(eq(s.players.id, id)).returning();
-      return { position: p!.position, shoots: p!.shoots, heightCm: p!.heightCm, weightKg: p!.weightKg };
+      const [p] = Object.keys(rest).length ? await tx.update(s.players).set(rest).where(eq(s.players.id, id)).returning() : await tx.select().from(s.players).where(eq(s.players.id, id));
+      if (typeof heightCm === "number") await addBodyEntry(tx, a.clubId, id, "height", heightCm, today, a.userId);
+      if (typeof weightKg === "number") await addBodyEntry(tx, a.clubId, id, "weight", weightKg, today, a.userId);
+      const body = await latestBody(tx, a.clubId, id);
+      return { position: p!.position, shoots: p!.shoots, heightCm: body.heightCm, weightKg: body.weightKg };
+    });
+  }
+
+  /** Trainerstab, Admin, Kader: alles; Spieler/Eltern nur freigegebene Felder. */
+  private sportAction(a: ActorContext, res: { type: "player"; clubId: string; playerId: string; teamIds: string[] }, now: Date, groups: SelfEditField[], selfEditFields: SelfEditField[]): "profile:sport" | "profile:self" {
+    if (can(a, "profile:sport", res, now)) return "profile:sport";
+    if (can(a, "profile:self", res, now) && groups.every((g) => selfEditFields.includes(g))) return "profile:self";
+    throw new ForbiddenException("Diese Angaben pflegt der Verein");
+  }
+
+  /** Spieler, der für die Körpermaße sichtbar ist (wie das Profil), plus Ressource für die Rechteprüfung. */
+  private async bodyPlayer(a: ActorContext, id: string) {
+    await this.player(a, id);
+    const now = new Date();
+    const res = { type: "player" as const, clubId: a.clubId, playerId: id, teamIds: await playerTeamIdsAt(this.db, id, now) };
+    if (!can(a, "player:view", res, now) && !can(a, "profile:sport", res, now)) throw new NotFoundException();
+    const settings = await profileSettings(this.db, a.clubId);
+    return { res, now, settings };
+  }
+
+  /**
+   * M16 Teil A: Verlauf von Größe und Gewicht. Sehen wie das Profil, nur mit Vereinsschalter. `canEdit`: Trainerstab, Admin,
+   * Kader oder Spieler/Eltern, wenn der Verein `body` zur Selbstpflege freigegeben hat.
+   */
+  @Get("players/:id/body")
+  async body(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { res, now, settings } = await this.bodyPlayer(a, id);
+    if (!settings.bodyMetricsEnabled) return { enabled: false, canEdit: false, height: [], weight: [] };
+    const canEdit = can(a, "profile:sport", res, now) || (can(a, "profile:self", res, now) && settings.selfEditFields.includes("body"));
+    return { enabled: true, canEdit, ...(await bodyHistory(this.db, a.clubId, id)) };
+  }
+
+  @Post("players/:id/body")
+  async addBody(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const { res, now, settings } = await this.bodyPlayer(a, id);
+    const input = parse(bodyEntrySchema, body);
+    if (!settings.bodyMetricsEnabled) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Größe und Gewicht sind im Verein ausgeschaltet"] });
+    const action = this.sportAction(a, res, now, ["body"], settings.selfEditFields);
+    const today = localDate(now, await clubTimezone(this.db, a.clubId));
+    const day = input.measuredOn ?? today;
+    if (day > today) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Das Datum liegt in der Zukunft"] });
+    return writeWithAudit(this.db, a, action, { op: "body:add", playerId: id, kind: input.kind, day }, (tx) => addBodyEntry(tx, a.clubId, id, input.kind, input.value, day, a.userId));
+  }
+
+  @Delete("players/:id/body/:measurementId")
+  async removeBody(@Param("id", uuidPipe()) id: string, @Param("measurementId", uuidPipe()) measurementId: string, @Req() req: any) {
+    const a = requireActor(req);
+    const { res, now, settings } = await this.bodyPlayer(a, id);
+    if (!settings.bodyMetricsEnabled) throw new NotFoundException();
+    const action = this.sportAction(a, res, now, ["body"], settings.selfEditFields);
+    return writeWithAudit(this.db, a, action, { op: "body:remove", playerId: id, measurementId }, async (tx) => {
+      if (!(await removeBodyEntry(tx, a.clubId, id, measurementId))) throw new NotFoundException();
+      return { ok: true };
     });
   }
 
@@ -113,11 +174,8 @@ export class ProfilesController {
       await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
       await tx.update(s.clubSettings).set({ bodyMetricsEnabled: v.bodyMetricsEnabled, selfEditFields: v.selfEditFields }).where(eq(s.clubSettings.clubId, a.clubId));
       let cleared = 0;
-      if (!v.bodyMetricsEnabled) {
-        const rows = await tx.update(s.players).set({ heightCm: null, weightKg: null })
-          .where(and(eq(s.players.clubId, a.clubId), or(isNotNull(s.players.heightCm), isNotNull(s.players.weightKg)))).returning({ id: s.players.id });
-        cleared = rows.length;
-      }
+      // M16: Körpermaße sind Messungen; Ausschalten löscht den ganzen Verlauf (und die alten Spalten).
+      if (!v.bodyMetricsEnabled) cleared = await clearClubBody(tx, a.clubId);
       return { ...v, canEdit: true, cleared };
     });
   }

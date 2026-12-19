@@ -1,0 +1,5 @@
+/* M16 Leistungstests: gleiche Muster wie die Statistik (Einleitung, Inline-Formular, Hinweis). Nur Tokens aus tokens.css. */
+.lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+.hint { font-size: 13px; line-height: 1.45; color: var(--c-muted); margin: 0 0 var(--space-sm); }
+.inlineForm { display: grid; gap: 0 var(--space-md); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
+.grid { display: grid; gap: 0 var(--space-md); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
