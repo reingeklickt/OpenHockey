@@ -105,6 +105,8 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
       const scorer = byRole(e, "scorer")[0];
       const assists = [...byRole(e, "assist1"), ...byRole(e, "assist2")];
       if (scorer) parts.push(assists.length ? `${scorer} (${assists.join(", ")})` : scorer);
+      // Nur die eigene Beteiligung sichtbar (Eltern, Spieler): die Vorlage ohne Torschützen nennen (/qa v0.7.0).
+      else if (assists.length) parts.push(`Vorlage: ${assists.join(", ")}`);
       if (e.strength && e.strength !== "even") parts.push(STRENGTH_DE[e.strength]);
       if (e.emptyNet) parts.push("leeres Tor");
       if (e.shotKind === "penalty_shot") parts.push("Penalty");

@@ -5,7 +5,7 @@ import { formatStat, LIVE_BUTTON_DE, LIVE_BUTTONS, shownColumns, type StatSettin
 import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Loading, Notice, Section, SelectField, Segmented, Shell, Stat, Stats, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams } from "../../lib/views";
-import { scoreText } from "../spiele/events";
+import { periodLabel, scoreText } from "../spiele/events";
 import st from "./statistik.module.css";
 
 type View = "feld" | "tor" | "team" | "einstellungen";
@@ -15,7 +15,7 @@ interface PlayerRow { playerId: string; name: string; number: number | null; pos
 interface StatsResponse {
   team: { id: string; name: string }; complete: boolean; canManage: boolean; settings: StatSettings;
   competitions: { id: string; name: string; archived: boolean }[]; metrics: Metric[];
-  skaters: PlayerRow[]; goalies: PlayerRow[]; teamValues: Values; periods: { period: number; for: number; against: number }[];
+  skaters: PlayerRow[]; goalies: PlayerRow[]; teamValues: Values; periods: { period: number; for: number; against: number }[]; regularPeriods: number | null;
   games: { id: string; startsAt: string; opponent: string; home: boolean | null; competition: string | null; score: { goalsFor: number; goalsAgainst: number; overtime: "ot" | "so" | null } | null; result: string | null; values: Values }[];
 }
 interface SettingsResponse { canManage: boolean; settings: StatSettings; metrics: Metric[]; tallies: { key: string; name: string; short: string; tallyKey: string }[] }
@@ -179,7 +179,7 @@ function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
           <div className={st.tableWrap}>
             <table className={st.table}>
               <thead><tr><th scope="col">Abschnitt</th><th scope="col">Tore</th><th scope="col">Gegentore</th></tr></thead>
-              <tbody>{data.periods.map((p) => <tr key={p.period}><th scope="row">{p.period}</th><td>{p.for}</td><td>{p.against}</td></tr>)}</tbody>
+              <tbody>{data.periods.map((p) => <tr key={p.period}><th scope="row">{data.regularPeriods ? periodLabel(p.period, data.regularPeriods) : p.period}</th><td>{p.for}</td><td>{p.against}</td></tr>)}</tbody>
             </table>
           </div>
         </Section>
