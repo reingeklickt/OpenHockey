@@ -69,6 +69,7 @@ describe("M16 Teil B: Testwerte-CSV", () => {
   it("csvCell entschärft Formeln und quotet", () => {
     expect(csvCell("=SUMME(A1)")).toBe("'=SUMME(A1)");
     expect(csvCell("a;b")).toBe('"a;b"');
+    expect(csvCell("x,=1")).toBe('"x,=1"');
     expect(csvCell(null)).toBe("");
     expect(csvCell(7)).toBe("7");
   });

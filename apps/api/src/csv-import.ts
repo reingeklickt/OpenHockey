@@ -160,5 +160,5 @@ export function csvCell(v: string | number | null): string {
   if (v === null) return "";
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[;,"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
