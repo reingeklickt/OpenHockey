@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { BODY_DE, BODY_KINDS, BODY_RANGE, type BodyKind } from "@openhockey/shared";
 import { api } from "./api";
+import { appLocale } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, useConfirm, useToast, WhoSees } from "./ui";
 import { deDay } from "./views";
 import s from "../app/verwaltung.module.css";
@@ -10,7 +11,7 @@ import s from "../app/verwaltung.module.css";
 interface Entry { id: string; value: number; measuredOn: string }
 interface Body { enabled: boolean; canEdit: boolean; height: Entry[]; weight: Entry[] }
 
-const fmt = (kind: BodyKind, v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits: BODY_RANGE[kind].decimals })} ${BODY_DE[kind].unit}`;
+const fmt = (kind: BodyKind, v: number) => `${v.toLocaleString(appLocale(), { maximumFractionDigits: BODY_RANGE[kind].decimals })} ${BODY_DE[kind].unit}`;
 /** Heute als JJJJ-MM-TT in der Zeitzone des Geräts (Vorbelegung des Datumsfelds). */
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 

@@ -1,0 +1,189 @@
+{
+  "app": {
+    "beschreibung": "Events, replies and volunteer shifts for ice hockey teams"
+  },
+  "nav": {
+    "hauptnavigation": "Main navigation",
+    "vereinWechseln": "Switch club",
+    "suchen": "Search",
+    "imVereinSuchen": "Search the club",
+    "abmelden": "Sign out",
+    "menue": "Menu",
+    "unterseiten": "Subpages",
+    "bald": "soon",
+    "ungelesen": ", {count} unread",
+    "abschnitt": {
+      "bereiche": "Areas",
+      "leistung": "Performance",
+      "verein": "Club"
+    },
+    "eintrag": {
+      "heute": "Today",
+      "termine": "Events",
+      "kalender": "Calendar",
+      "team": "Team",
+      "kader": "Roster",
+      "kontakte": "Contacts",
+      "spiele": "Games",
+      "statistik": "Stats",
+      "training": "Practice",
+      "mitteilungen": "Announcements",
+      "suche": "Search",
+      "tests": "Tests",
+      "gesundheit": "Health",
+      "scouting": "Scouting",
+      "werIstWer": "Who's who",
+      "teamwechsel": "Team changes",
+      "stammdaten": "Club records",
+      "saisonwechsel": "Season rollover",
+      "verwaltung": "Administration",
+      "gruppen": "Groups",
+      "einstellungen": "Settings",
+      "meinKonto": "My account"
+    }
+  },
+  "ui": {
+    "meldungen": "Notifications",
+    "rueckgaengig": "Undo",
+    "rueckgaengigFehler": "Undo didn't work. Please reload the page.",
+    "meldungSchliessen": "Close notification",
+    "abbrechen": "Cancel",
+    "laedt": "Loading …",
+    "aufDieserSeite": "On this page",
+    "zusage": {
+      "yes": "Yes",
+      "maybe": "Maybe",
+      "no": "No"
+    }
+  },
+  "fusszeile": {
+    "impressum": "Legal notice",
+    "datenschutz": "Privacy",
+    "quellcode": "Source code (AGPL-3.0)"
+  },
+  "fehler": {
+    "zuViele": "Too many attempts. Please try again in a moment.",
+    "zuVieleMinuten": "Too many attempts. Please try again in {minutes, plural, one {a minute} other {# minutes}}.",
+    "server": "Something went wrong. Please try again later.",
+    "eingaben": "Please check your input.",
+    "eingabenGrund": "Please check your input: {why}",
+    "nichtAngemeldet": "Not signed in.",
+    "keinRecht": "You don't have permission to do that.",
+    "nichtGefunden": "Not found.",
+    "konflikt": "This was changed in the meantime. Please reload the page.",
+    "allgemein": "That didn't work. Please try again.",
+    "offline": "No connection. Please check your internet and try again."
+  },
+  "felder": {
+    "name": "Name",
+    "startDate": "Start",
+    "endDate": "End",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "birthDate": "Date of birth",
+    "ageGroup": "Age group",
+    "seasonId": "Season",
+    "teamId": "Team",
+    "email": "Email",
+    "password": "Password",
+    "csv": "File",
+    "startsAt": "Start",
+    "endsAt": "End",
+    "location": "Location",
+    "until": "Until",
+    "validFrom": "Valid from",
+    "at": "Time"
+  },
+  "login": {
+    "titel": "Sign in",
+    "intro": "Your club's events, replies and shifts.",
+    "geloescht": "Your account has been deleted. Thank you for using OpenHockey.",
+    "email": "Email",
+    "passwort": "Password",
+    "laeuft": "Signing in …",
+    "falsch": "Wrong email or password",
+    "vergessen": "Forgot your password?"
+  },
+  "vergessen": {
+    "titel": "Forgot password",
+    "intro": "We'll send you a link to set a new password.",
+    "gesendet": "If we know this address, we've sent an email with a link. Please also check your spam folder.",
+    "email": "Email",
+    "senden": "Send link",
+    "zuViele": "Too many attempts. Please wait a moment and try again.",
+    "zurAnmeldung": "Back to sign in"
+  },
+  "reset": {
+    "titel": "New password",
+    "hinweis": "At least 10 characters.",
+    "speichern": "Save",
+    "neuerLink": "Request a new link",
+    "linkTot": "This link has expired, is invalid or has already been used. Request a new one via “Forgot password”.",
+    "linkAbgelaufen": "This link has expired or is invalid. Request a new one via “Forgot password”.",
+    "zuKurz": "The password is too short (at least 10 characters).",
+    "zuLang": "The password is too long.",
+    "zuViele": "Too many attempts. Please wait a moment and try again.",
+    "fehlgeschlagen": "The password couldn't be set. Please try again."
+  },
+  "einladung": {
+    "titel": "Invitation",
+    "ungueltig": "This invitation is for a different account, has expired or was withdrawn.",
+    "bestaetigt": "Confirmed. The club is now part of your account.",
+    "abgelehnt": "Declined. Nothing was linked.",
+    "fehler": "That didn't work. The invitation may have expired.",
+    "frage": "<b>{club}</b> would like to add this access to your account:",
+    "rolleImTeam": "{role} on team {team}",
+    "elternteil": "Parent of {children}",
+    "funktionIn": "{function} in {group}",
+    "mitgliedIn": "Member of {group}",
+    "spielerkonto": "Your own player account as {player}",
+    "bestaetigen": "Confirm",
+    "ablehnen": "Decline",
+    "weiter": "Continue to overview"
+  },
+  "nichtGefunden": {
+    "titel": "Page not found",
+    "text": "This page doesn't exist or you're not allowed to see it. Maybe the link is old or the event was deleted.",
+    "link": "Go to events"
+  },
+  "konto": {
+    "titel": "My account",
+    "spielerprofil": "Player profile",
+    "spielerprofilWer": "Teams, participation and sports details. The club decides what you can edit yourselves.",
+    "einstellungen": "Settings",
+    "gibtEsNicht": "This page doesn't exist.",
+    "an": "on",
+    "aus": "off",
+    "bereich": {
+      "benachrichtigungen": {
+        "titel": "Notifications",
+        "stand": "Email {email}, reminders {reminders}"
+      },
+      "kontakt": {
+        "titel": "Contact details",
+        "stand": "Share phone and email in the contact list"
+      },
+      "kalender": {
+        "titel": "Calendar subscription",
+        "stand": "Events in your own calendar",
+        "aus": "Not enabled by the club"
+      },
+      "eltern": {
+        "titel": "Parent access",
+        "stand": "Who may reply for you"
+      },
+      "sprache": {
+        "titel": "Language"
+      },
+      "daten": {
+        "titel": "My data",
+        "stand": "Consent, download your data, delete account"
+      }
+    }
+  },
+  "sprache": {
+    "titel": "Language",
+    "hinweis": "Applies to the app on all your devices. Names, announcements and other club entries stay as the club writes them.",
+    "fehler": "That didn't work."
+  }
+}

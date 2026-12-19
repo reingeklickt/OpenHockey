@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { CircleUserRound, LogOut, Menu as MenuIcon, Search } from "lucide-react";
 import { Button as AriaButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Header, Separator } from "react-aria-components";
 import { api, setClub, useMe, type Me } from "../api";
@@ -34,6 +35,8 @@ function switchClub(id: string) { setClub(id); window.location.href = "/me"; }
  */
 export function Shell({ title, wide, area, children }: { title: string; wide?: boolean; area?: keyof typeof AREAS; children: ReactNode }) {
   const me = useMe();
+  const t = useTranslations("nav");
+  const label = (i: NavItem) => t(`eintrag.${i.label}`);
   const [path, setPath] = useState("");
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => { setPath(window.location.pathname); }, []);
@@ -52,11 +55,11 @@ export function Shell({ title, wide, area, children }: { title: string; wide?: b
 
   return (
     <div className={s.shell} data-shell style={{ ["--content-max" as string]: wide ? "1240px" : "760px" }}>
-      <aside className={s.sidebar} aria-label="Hauptnavigation">
+      <aside className={s.sidebar} aria-label={t("hauptnavigation")}>
         <div className={s.club}>
           {me?.club ? <span className={s.clubName}>{me.club.name}</span> : <span className={s.clubName}>OpenHockey</span>}
           {me && me.clubs.length > 1 && (
-            <select aria-label="Verein wechseln" value={me.activeClubId ?? ""} onChange={(e) => switchClub(e.target.value)}>
+            <select aria-label={t("vereinWechseln")} value={me.activeClubId ?? ""} onChange={(e) => switchClub(e.target.value)}>
               {me.clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
@@ -64,7 +67,7 @@ export function Shell({ title, wide, area, children }: { title: string; wide?: b
         {search && !isActive(search, path) && (
           <form role="search" action={search.href} method="get" className={s.sideSearch}>
             <Search size={18} aria-hidden />
-            <input type="search" name="q" placeholder="Suchen" aria-label="Im Verein suchen" enterKeyHint="search" />
+            <input type="search" name="q" placeholder={t("suchen")} aria-label={t("imVereinSuchen")} enterKeyHint="search" />
           </form>
         )}
         <nav className={s.sideNav}>
@@ -73,7 +76,7 @@ export function Shell({ title, wide, area, children }: { title: string; wide?: b
             if (!items.length) return null;
             return (
               <div key={sec} className={s.sideSection}>
-                <h2 className={s.sideTitle}>{sec}</h2>
+                <h2 className={s.sideTitle}>{t(`abschnitt.${sec}`)}</h2>
                 <ul>{items.map((i) => <li key={i.label}><SideLink item={i} active={isActive(i, path)} me={me} /></li>)}</ul>
               </div>
             );
@@ -83,20 +86,20 @@ export function Shell({ title, wide, area, children }: { title: string; wide?: b
           {me && account ? (
             <a href={account.href} className={s.accountLink} aria-current={isActive(account, path) ? "page" : undefined}>
               <CircleUserRound size={18} aria-hidden />
-              <span><span className={s.accountName}>{me.user.name}</span><span className={s.accountSub}>{account.label}</span></span>
+              <span><span className={s.accountName}>{me.user.name}</span><span className={s.accountSub}>{label(account)}</span></span>
             </a>
           ) : me && <span className={s.userName}>{me.user.name}</span>}
-          <button type="button" className={s.logout} onClick={logout}><LogOut size={18} aria-hidden />Abmelden</button>
+          <button type="button" className={s.logout} onClick={logout}><LogOut size={18} aria-hidden />{t("abmelden")}</button>
         </div>
       </aside>
 
       <header className={s.toolbar} data-scrolled={scrolled || undefined}>
         <span className={s.toolbarClub}>{me?.club?.name ?? "OpenHockey"}</span>
-        {search && <a href={search.href} className={s.menuButton} aria-label="Suchen" aria-current={isActive(search, path) ? "page" : undefined}><Search size={22} aria-hidden /></a>}
+        {search && <a href={search.href} className={s.menuButton} aria-label={t("suchen")} aria-current={isActive(search, path) ? "page" : undefined}><Search size={22} aria-hidden /></a>}
         <MenuTrigger>
-          <AriaButton className={s.menuButton} aria-label="Menü"><MenuIcon size={22} aria-hidden /></AriaButton>
+          <AriaButton className={s.menuButton} aria-label={t("menue")}><MenuIcon size={22} aria-hidden /></AriaButton>
           <Popover className={s.popover} placement="bottom end">
-            <Menu className={s.menu} aria-label="Menü" onAction={(key) => {
+            <Menu className={s.menu} aria-label={t("menue")} onAction={(key) => {
               const k = String(key);
               if (k === "logout") void logout();
               else if (k.startsWith("club:")) switchClub(k.slice(5));
@@ -104,17 +107,17 @@ export function Shell({ title, wide, area, children }: { title: string; wide?: b
             }}>
               {more.length > 0 && (
                 <MenuSection>
-                  {more.map((i) => <MenuItem key={i.href} id={i.href} className={s.menuItem} textValue={i.label}><i.icon size={18} aria-hidden />{i.label}<Badge item={i} me={me} /></MenuItem>)}
+                  {more.map((i) => <MenuItem key={i.href} id={i.href} className={s.menuItem} textValue={label(i)}><i.icon size={18} aria-hidden />{label(i)}<Badge item={i} me={me} /></MenuItem>)}
                 </MenuSection>
               )}
               {me && me.clubs.length > 1 && (
                 <MenuSection>
-                  <Header className={s.menuHeader}>Verein wechseln</Header>
+                  <Header className={s.menuHeader}>{t("vereinWechseln")}</Header>
                   {me.clubs.filter((c) => c.id !== me.activeClubId).map((c) => <MenuItem key={c.id} id={`club:${c.id}`} className={s.menuItem}>{c.name}</MenuItem>)}
                 </MenuSection>
               )}
               {(more.length > 0 || (me && me.clubs.length > 1)) && <Separator className={s.menuSeparator} />}
-              <MenuItem id="logout" className={s.menuItem} textValue="Abmelden"><LogOut size={18} aria-hidden />Abmelden{me && <span className={s.menuSub}>{me.user.name}</span>}</MenuItem>
+              <MenuItem id="logout" className={s.menuItem} textValue={t("abmelden")}><LogOut size={18} aria-hidden />{t("abmelden")}{me && <span className={s.menuSub}>{me.user.name}</span>}</MenuItem>
             </Menu>
           </Popover>
         </MenuTrigger>
@@ -127,13 +130,13 @@ export function Shell({ title, wide, area, children }: { title: string; wide?: b
       </main>
 
       {tabs.length > 1 && (
-        <nav className={s.tabbar} data-tabbar aria-label="Bereiche">
+        <nav className={s.tabbar} data-tabbar aria-label={t("abschnitt.bereiche")}>
           {tabs.map((i) => {
             const active = isActive(i, path);
             return (
               <a key={i.href} href={i.href} className={s.tab} aria-current={active ? "page" : undefined}>
                 <span className={s.tabIcon}><i.icon size={22} aria-hidden /><Badge item={i} me={me} visualOnly /></span>
-                <span>{i.label}<UnreadText item={i} me={me} /></span>
+                <span>{label(i)}<UnreadText item={i} me={me} /></span>
               </a>
             );
           })}
@@ -154,22 +157,24 @@ function Badge({ item, me, visualOnly }: { item: NavItem; me: Me | null; visualO
 
 /** Nur für Screenreader: die Zahl als Text hinter dem Namen (Tab-Leiste, dort steht die sichtbare Zahl am Symbol davor). */
 function UnreadText({ item, me }: { item: NavItem; me: Me | null }) {
+  const t = useTranslations("nav");
   const n = badgeCount(item, me);
-  return n ? <span className={s.srOnly}>, {n} ungelesen</span> : null;
+  return n ? <span className={s.srOnly}>{t("ungelesen", { count: n })}</span> : null;
 }
 
 function SideLink({ item, active, me }: { item: NavItem; active: boolean; me: Me | null }) {
+  const t = useTranslations("nav");
   const Icon = item.icon;
   if (item.soon) {
     return (
       <span className={`${s.sideLink} ${s.soon}`} aria-disabled="true">
-        <Icon size={18} aria-hidden />{item.label}<span className={s.soonTag}>bald</span>
+        <Icon size={18} aria-hidden />{t(`eintrag.${item.label}`)}<span className={s.soonTag}>{t("bald")}</span>
       </span>
     );
   }
   return (
     <a href={item.href} className={s.sideLink} aria-current={active ? "page" : undefined}>
-      <Icon size={18} aria-hidden />{item.label}<Badge item={item} me={me} />
+      <Icon size={18} aria-hidden />{t(`eintrag.${item.label}`)}<Badge item={item} me={me} />
     </a>
   );
 }
@@ -179,18 +184,19 @@ function SideLink({ item, active, me }: { item: NavItem; active: boolean; me: Me
  * jede Unterseite hat ihre eigene Adresse. Das gewählte Team (?team=) wird mitgenommen.
  */
 function AreaTabs({ area, me, path }: { area: keyof typeof AREAS; me: Me | null; path: string }) {
+  const t = useTranslations("nav");
   const [query, setQuery] = useState("");
   useEffect(() => {
     const team = new URLSearchParams(window.location.search).get("team");
     setQuery(team ? `?team=${encodeURIComponent(team)}` : "");
   }, []);
   if (!me) return null;
-  const tabs = AREAS[area].filter((t) => t.show(me));
+  const tabs = AREAS[area].filter((x) => x.show(me));
   if (tabs.length < 2) return null;
   return (
-    <nav className={s.areaTabs} aria-label="Unterseiten">
-      {tabs.map((t) => (
-        <a key={t.href} href={`${t.href}${query}`} className={s.areaTab} aria-current={path === t.href || path.startsWith(`${t.href}/`) ? "page" : undefined}>{t.label}</a>
+    <nav className={s.areaTabs} aria-label={t("unterseiten")}>
+      {tabs.map((x) => (
+        <a key={x.href} href={`${x.href}${query}`} className={s.areaTab} aria-current={path === x.href || path.startsWith(`${x.href}/`) ? "page" : undefined}>{t(`eintrag.${x.label}`)}</a>
       ))}
     </nav>
   );

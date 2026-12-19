@@ -1,5 +1,6 @@
 import { localToUtc, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
 import type { Me } from "./api";
+import { appLocale } from "./locale";
 
 /** Antworten der Lese-Endpunkte aus M9 Teil D (apps/api/src/views.controller.ts). */
 export interface CalEvent {
@@ -86,7 +87,7 @@ export function monthGrid(m: string) {
 }
 
 export const monthLabel = (m: string) =>
-  new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-01T12:00:00Z`));
+  new Intl.DateTimeFormat(appLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-01T12:00:00Z`));
 
 /** Suchparameter lesen und schreiben, ohne die Seite neu zu laden (Filter bleiben im Link teilbar). */
 export const getParam = (k: string) => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(k));

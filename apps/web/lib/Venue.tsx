@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError, fmt, TYPE_DE } from "./api";
 import { Notice } from "./ui";
+import { appLocale } from "./locale";
 
 export interface Venue { id: string; name: string; kind: "ice" | "hall" | "other"; address: string | null; archived: boolean }
 export interface VenueList { canManage: boolean; seesOccupancy: boolean; venues: Venue[] }
@@ -29,7 +30,7 @@ export function venueConflictOf(err: unknown): VenueWarning | null {
 /** Warnung bei Überschneidung oder außerhalb der Eiszeiten des Teams. Anlegen bleibt möglich („Trotzdem …“). */
 export function ConflictWarning({ data, tz, action }: { data: VenueWarning; tz: string; action: string }) {
   const more = data.total - data.conflicts.length;
-  const time = (iso: string) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const time = (iso: string) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   // Notice ist ein <p>: darum Zeilen mit <br /> statt Absätzen und Listen (sonst ungültiges HTML).
   const lines = [
     ...(data.outsideSlots > 0 ? [`${data.outsideSlots === 1 ? "Der Termin liegt" : `${data.outsideSlots} Termine liegen`} außerhalb der Eiszeiten, die eurem Team in dieser Halle zugeteilt sind.`] : []),

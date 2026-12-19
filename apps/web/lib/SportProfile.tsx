@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { PLAYER_POSITIONS, POSITION_DE, SHOOTS, SHOOTS_DE, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
 import { api } from "./api";
+import { appLocale } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, WhoSees } from "./ui";
 import { deDay, type Profile } from "./views";
 import s from "../app/verwaltung.module.css";
@@ -34,8 +35,8 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
         <Row value={p.sport.position ? POSITION_DE[p.sport.position] : "nicht angegeben"}>Position</Row>
         <Row value={p.sport.shoots ? SHOOTS_DE[p.sport.shoots] : "nicht angegeben"}>{p.sport.position === "goalie" ? "Fanghand" : "Schusshand"}</Row>
         {numbers.map((n) => <Row key={n.teamId} value={n.number === null ? "keine" : `#${n.number}`}>Rückennummer {numbers.length > 1 ? n.teamName : ""}</Row>)}
-        {body && <Row sub={p.sport.heightOn ? `gemessen am ${deDay(p.sport.heightOn)}` : undefined} value={p.sport.heightCm ? `${p.sport.heightCm.toLocaleString("de-DE")} cm` : "nicht angegeben"}>Größe</Row>}
-        {body && <Row sub={p.sport.weightOn ? `gemessen am ${deDay(p.sport.weightOn)}` : undefined} value={p.sport.weightKg ? `${p.sport.weightKg.toLocaleString("de-DE")} kg` : "nicht angegeben"}>Gewicht</Row>}
+        {body && <Row sub={p.sport.heightOn ? `gemessen am ${deDay(p.sport.heightOn)}` : undefined} value={p.sport.heightCm ? `${p.sport.heightCm.toLocaleString(appLocale())} cm` : "nicht angegeben"}>Größe</Row>}
+        {body && <Row sub={p.sport.weightOn ? `gemessen am ${deDay(p.sport.weightOn)}` : undefined} value={p.sport.weightKg ? `${p.sport.weightKg.toLocaleString(appLocale())} kg` : "nicht angegeben"}>Gewicht</Row>}
       </GroupedList>
       {canEdit && <Actions><Button onPress={() => { setError(""); setEditing(true); }}>Sportliche Angaben bearbeiten</Button></Actions>}
       </>

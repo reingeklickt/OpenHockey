@@ -19,3 +19,9 @@ aesthetic direction. Ask the user before departing from it. When reviewing or QA
 UI, flag new or changed UI code that doesn't match DESIGN.md. Since M9 (v0.3.0) all pages
 use CSS modules and the tokens in `apps/web/app/tokens.css`; inline styles are only for
 dynamic values (e.g. a bar width or a CSS variable), anything else is a finding.
+
+## Mehrsprachigkeit
+Visible UI text goes into `packages/shared/messages/de.json` and `en.json` (same key in both), never directly
+into JSX; dates and numbers use `appLocale()` from `apps/web/lib/locale.ts`, never a fixed `"de-DE"`. See
+docs/Mehrsprachigkeit.md. When reviewing, a hard-coded visible string or a missing English entry in a file
+listed in `apps/web/test/i18n-coverage.test.ts` is a finding.

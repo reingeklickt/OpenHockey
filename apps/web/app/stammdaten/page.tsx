@@ -8,6 +8,7 @@ import {
 } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
+import { appLocale } from "../../lib/locale";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Staff { id: string; userId: string; name: string; role: string; title: string | null; validFrom: string; validTo: string | null; licenses?: { name: string; validUntil?: string | null }[] }
@@ -24,7 +25,7 @@ interface Preview { hash: string; ok: boolean; errors: { line: number; message: 
 const ROLE_DE: Record<string, string> = STAFF_ROLE_DE;
 const deDate = (d: string) => d.split("-").reverse().join(".");
 /** Zeitpunkt (ISO) als Datum in deutscher Schreibweise. */
-const deDay = (iso: string) => new Date(iso).toLocaleDateString("de-DE");
+const deDay = (iso: string) => new Date(iso).toLocaleDateString(appLocale());
 /** So viele Treffer zeigt die Personenauswahl im Trainerstab; darüber hilft die Suche. */
 const PEOPLE_LIMIT = 50;
 const ACCOUNT_DE = { active: "aktiv", invited: "eingeladen (Passwort noch nicht gesetzt)", pending: "eingeladen (Bestätigung offen)" } as const;
@@ -386,7 +387,7 @@ export default function Stammdaten() {
                       <div className={st.panel}>
                         <p className={s.sub}><a href={`/spieler/${p.id}`}>Profil öffnen</a> (sportliche Angaben, Leihe, Historie)</p>
                         {p.consent !== null && <p className={s.sub}>Einwilligung: {p.consent ? "liegt vor" : "fehlt noch (für den aktuellen Text)"}</p>}
-                        {p.erasureRequestedAt && <Notice tone="error">Löschantrag vom {new Date(p.erasureRequestedAt).toLocaleDateString("de-DE")}{isAdmin ? ": prüfen und anonymisieren oder ablehnen und der Familie antworten." : " (entscheidet die Admin-Person)."}</Notice>}
+                        {p.erasureRequestedAt && <Notice tone="error">Löschantrag vom {new Date(p.erasureRequestedAt).toLocaleDateString(appLocale())}{isAdmin ? ": prüfen und anonymisieren oder ablehnen und der Familie antworten." : " (entscheidet die Admin-Person)."}</Notice>}
                         {p.ageLimitSoon && <Notice tone="warning">Erreicht am {deDate(p.ageLimitDate)} die Altersgrenze. Danach können die Eltern nur noch mit Zustimmung von {p.firstName} zusagen. Bitte ein eigenes Konto einladen.</Notice>}
                         {p.ageLimitReached && <Notice tone="warning">Hat am {deDate(p.ageLimitDate)} die Altersgrenze erreicht. Ohne eigenes Konto kann niemand für {p.firstName} zusagen, auch die Eltern nicht. Bitte ein eigenes Konto einladen.</Notice>}
                         {(p.account || p.canHaveAccount) && <p className={s.sub}>Spielerkonto: {p.account ? `${ACCOUNT_DE[p.account.status]}${p.account.email ? ` (${p.account.email})` : ""}` : "keins"}</p>}
