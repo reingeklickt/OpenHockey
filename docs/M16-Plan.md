@@ -2,7 +2,7 @@
 
 Stand: 19.12.2026, Plan aus `/plan-eng-review` (GStack), Basis Version 0.7.1 (main a2a7477). Milestone „M16 Leistungstests“, Issues #30, #45, #46, #47, #48.
 
-Status: **Entwurf.** D1 und D2 offen bei Nico (Abschnitt 6). Bau ab Migration 0031.
+Status: **Entwurf.** D1 entschieden (Nico 19.12.: Schalter je Team). D2 offen bei Nico (Abschnitt 6). Bau ab Migration 0031.
 
 Ziel: Ein Team führt Leistungstests in OpenHockey. Der Verein hat einen Testkatalog mit Vorlagen für typische Eishockey-Tests und passt ihn an. Der Trainerstab legt einen Testtag an (Team oder Teilgruppe, Datum, Tests), tippt am Handy an der Bande Spieler für Spieler die Versuche ein, auch wenn das Netz in der Halle wegbricht, oder lädt eine CSV-Datei hoch. Jeder Spieler sieht im Profil seinen Verlauf, der Trainerstab vergleicht im Team. Größe und Gewicht werden vom einzelnen Wert im Profil zu einem Verlauf mit Datum. Alles läuft über den gemeinsamen Wertekatalog und die eine Messungstabelle aus M15 (Grundsatz Nico 16.12.: Werte variabel, nicht fest verdrahtet).
 
@@ -211,7 +211,7 @@ Größenordnung je Team: 30 Spieler × 10 Tests × 3 Versuche × 4 Testtage im J
 
 | | Frage | Empfehlung | Alternativen |
 | --- | --- | --- | --- |
-| D1 | Wer sieht Testergebnisse anderer Spieler? | **A:** Schalter je Team wie bei der Statistik (M15 D4), Standard „Spieler und Eltern sehen nur eigene Werte“; Trainerstab sieht immer das Team. Körpermaße anderer nie. | B: wie A, aber in Teams mit Spielern unter 14 lässt sich der Schalter gar nicht einschalten. C: immer nur eigene Werte, kein Schalter. |
+| D1 | Wer sieht Testergebnisse anderer Spieler? | **Entschieden A (Nico 19.12.):** Schalter je Team wie bei der Statistik (M15 D4), Standard „Spieler und Eltern sehen nur eigene Werte“; Trainerstab sieht immer das Team. Körpermaße anderer nie. | B: wie A, aber in Teams mit Spielern unter 14 lässt sich der Schalter gar nicht einschalten. C: immer nur eigene Werte, kein Schalter. |
 | D2 | Richtwerte je Altersklasse? | **A:** Der Verein trägt selbst Richtwerte je Test und Altersspanne ein (z. B. U13: 5,2 s), das Profil zeigt „über / unter Richtwert“. Keine mitgelieferten Normwerte. | B: Richtwerte ganz später. C: mitgelieferte Normwerte aus der Literatur (braucht Geschlecht als neues Merkmal und geklärte Quellen). |
 
 Technisch entschieden (keine Rückfrage): Versuche in `measurements`, Katalog und Messungen als Kern, Präfixe, Körpermaße in zwei Schritten, Löschen beim Anonymisieren, `uPlot`.
@@ -289,4 +289,4 @@ Siehe Tabelle „Ein realistischer Fehlerfall je neuem Weg“. Kritische Lücke 
 | Tests | jeder neue Weg mit Fehlerfall und Test; Migrationstest mit Schlüsselkollision |
 | Performance | unkritisch, ein zusätzlicher partieller Index |
 | Funde im Bestand | 2 (Befund 3 Kategorienfilter Statistik, Befund 4 Schlüsselkollision Vorlage), beide in PR A |
-| Offene Entscheidungen | D1 Sichtbarkeit, D2 Richtwerte |
+| Entscheidungen | D1 Sichtbarkeit entschieden (Schalter je Team), D2 Richtwerte offen |
