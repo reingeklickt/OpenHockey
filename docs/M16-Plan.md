@@ -2,7 +2,7 @@
 
 Stand: 19.12.2026, Plan aus `/plan-eng-review` (GStack), Basis Version 0.7.1 (main a2a7477). Milestone „M16 Leistungstests“, Issues #30, #45, #46, #47, #48.
 
-Status: **Entwurf.** D1 entschieden (Nico 19.12.: Schalter je Team). D2 offen bei Nico (Abschnitt 6). Bau ab Migration 0031.
+Status: **Entwurf.** D1 entschieden (Nico 19.12.: Schalter je Team). D2 entschieden (Nico 19.12.: Verein trägt Richtwerte selbst ein). Abschnitt 6. Bau ab Migration 0031.
 
 Ziel: Ein Team führt Leistungstests in OpenHockey. Der Verein hat einen Testkatalog mit Vorlagen für typische Eishockey-Tests und passt ihn an. Der Trainerstab legt einen Testtag an (Team oder Teilgruppe, Datum, Tests), tippt am Handy an der Bande Spieler für Spieler die Versuche ein, auch wenn das Netz in der Halle wegbricht, oder lädt eine CSV-Datei hoch. Jeder Spieler sieht im Profil seinen Verlauf, der Trainerstab vergleicht im Team. Größe und Gewicht werden vom einzelnen Wert im Profil zu einem Verlauf mit Datum. Alles läuft über den gemeinsamen Wertekatalog und die eine Messungstabelle aus M15 (Grundsatz Nico 16.12.: Werte variabel, nicht fest verdrahtet).
 
@@ -21,7 +21,7 @@ Ziel: Ein Team führt Leistungstests in OpenHockey. Der Verein hat einen Testkat
 | --- | --- | --- | --- |
 | A Testkatalog und Körpermaße | #45, #47 | Modul `tests`, Vorlage Eishockey-Tests, Katalog pflegen (Tests anlegen, umbenennen, ausblenden, Versuche), Größe und Gewicht als Messungen mit Datum, Profil zeigt letzten Wert und Verlauf | 2 Spalten `measurements`, Tabelle `test_days` + `test_day_metrics` |
 | B Testtage und Erfassung | #30, #46 | Testtag anlegen (Team oder Teilgruppe, optional am Termin), Erfassen am Handy Spieler für Spieler mit Warteschlange ohne Netz, CSV mit Vorlage zum Herunterladen und Vorschau | keine weiteren Tabellen |
-| C Verlauf, Vergleich, Sichtbarkeit | #48 | Verlauf je Spieler und Test im Profil, Teamvergleich für den Trainerstab, Schalter je Team für Spieler und Eltern (D1), Richtwerte nach D2 | `test_settings` je Team, nach D2 `metric_targets` |
+| C Verlauf, Vergleich, Sichtbarkeit | #48 | Verlauf je Spieler und Test im Profil, Teamvergleich für den Trainerstab, Schalter je Team für Spieler und Eltern (D1), Richtwerte (D2: Verein pflegt je Test und Altersspanne, Profil und Testtag zeigen „über / unter Richtwert“; `test:manage`) | `test_settings` je Team, nach D2 `metric_targets` |
 
 **Was es schon gibt (wird genutzt, nicht neu gebaut):**
 
@@ -82,6 +82,14 @@ Migration 0032 (Teil C)
 test_settings
   team_id PK → teams (cascade), club_id
   player_visibility text check in ('own','team') default 'own'   -- D1
+
+metric_targets                                     -- D2: Richtwerte, vom Verein eingetragen, keine Personendaten
+  id, club_id, metric_id; FK (metric_id, club_id) → metric_definitions(id, club_id)
+  age_from int (4..99), age_to int (4..99), check (age_from <= age_to)
+  value numeric not null                           -- Richtung aus „besser ist“ des Tests
+  label text null (1..40)                          -- z. B. „U13“
+  exclusion constraint oder Prüfung im Server: Altersspannen je Test überlappen nicht
+  -- Alter = Alter des Spielers am Testtag aus players.birth_date
 ```
 
 Testeinstellungen eines Eintrags stehen im bestehenden `definition`-JSON (wird immer ganz gelesen und geschrieben):
@@ -212,7 +220,7 @@ Größenordnung je Team: 30 Spieler × 10 Tests × 3 Versuche × 4 Testtage im J
 | | Frage | Empfehlung | Alternativen |
 | --- | --- | --- | --- |
 | D1 | Wer sieht Testergebnisse anderer Spieler? | **Entschieden A (Nico 19.12.):** Schalter je Team wie bei der Statistik (M15 D4), Standard „Spieler und Eltern sehen nur eigene Werte“; Trainerstab sieht immer das Team. Körpermaße anderer nie. | B: wie A, aber in Teams mit Spielern unter 14 lässt sich der Schalter gar nicht einschalten. C: immer nur eigene Werte, kein Schalter. |
-| D2 | Richtwerte je Altersklasse? | **A:** Der Verein trägt selbst Richtwerte je Test und Altersspanne ein (z. B. U13: 5,2 s), das Profil zeigt „über / unter Richtwert“. Keine mitgelieferten Normwerte. | B: Richtwerte ganz später. C: mitgelieferte Normwerte aus der Literatur (braucht Geschlecht als neues Merkmal und geklärte Quellen). |
+| D2 | Richtwerte je Altersklasse? | **Entschieden A (Nico 19.12.):** Der Verein trägt selbst Richtwerte je Test und Altersspanne ein (z. B. U13: 5,2 s), das Profil zeigt „über / unter Richtwert“. Keine mitgelieferten Normwerte. | B: Richtwerte ganz später. C: mitgelieferte Normwerte aus der Literatur (braucht Geschlecht als neues Merkmal und geklärte Quellen). |
 
 Technisch entschieden (keine Rückfrage): Versuche in `measurements`, Katalog und Messungen als Kern, Präfixe, Körpermaße in zwei Schritten, Löschen beim Anonymisieren, `uPlot`.
 
@@ -289,4 +297,4 @@ Siehe Tabelle „Ein realistischer Fehlerfall je neuem Weg“. Kritische Lücke 
 | Tests | jeder neue Weg mit Fehlerfall und Test; Migrationstest mit Schlüsselkollision |
 | Performance | unkritisch, ein zusätzlicher partieller Index |
 | Funde im Bestand | 2 (Befund 3 Kategorienfilter Statistik, Befund 4 Schlüsselkollision Vorlage), beide in PR A |
-| Entscheidungen | D1 Sichtbarkeit entschieden (Schalter je Team), D2 Richtwerte offen |
+| Entscheidungen | D1 Schalter je Team, D2 eigene Richtwerte des Vereins (beide Nico 19.12.) |
