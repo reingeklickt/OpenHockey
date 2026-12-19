@@ -134,6 +134,8 @@ export class TestsController {
       if (problem) throw invalid(`Richtwert ${t.ageFrom}–${t.ageTo}: ${problem}`);
     }
     return writeWithAudit(this.db, a, "metric:manage", { op: "test_targets", key, count: v.targets.length }, async (tx) => {
+      // Sperre auf den Test: zwei gleichzeitige Speichervorgänge ersetzen nacheinander, statt sich überschneidende Spannen zu mischen.
+      await tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(eq(s.metricDefinitions.id, m.id)).for("update");
       await tx.delete(s.metricTargets).where(eq(s.metricTargets.metricId, m.id));
       if (v.targets.length) {
         await tx.insert(s.metricTargets).values(v.targets.map((t) => ({ clubId: a.clubId, metricId: m.id, ageFrom: t.ageFrom, ageTo: t.ageTo, value: String(t.value), label: t.label })));

@@ -15,6 +15,8 @@ export function TestChart({ points, target, decimals, label }: {
   points: { heldOn: string; value: number }[]; target: number | null; decimals: number; label: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // Neu zeichnen nur, wenn sich die Werte ändern (nicht bei jedem Rendern der Seite).
+  const sig = JSON.stringify(points);
   useEffect(() => {
     const el = box.current;
     if (!el || points.length < 2) return;
@@ -47,7 +49,7 @@ export function TestChart({ points, target, decimals, label }: {
     const resize = new ResizeObserver(() => plot?.setSize({ width: el.clientWidth, height: 180 }));
     resize.observe(el);
     return () => { gone = true; resize.disconnect(); plot?.destroy(); };
-  }, [points, target, decimals]);
+  }, [sig, target, decimals]);
   if (points.length < 2) return null;
   return <div ref={box} className={s.chart} role="img" aria-label={label} />;
 }
