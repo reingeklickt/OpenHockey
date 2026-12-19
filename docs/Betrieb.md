@@ -15,7 +15,7 @@ Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlag
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.7.0            # immer eine feste Version, nie main
+git checkout v0.7.1            # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -44,7 +44,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.7.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.7.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -137,7 +137,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.7.0
+sudo scripts/update.sh v0.7.1
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -150,6 +150,8 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 ```
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
+
+**Update von v0.7.0:** Keine Migration, nur Fehlerbehebungen (siehe CHANGELOG).
 
 **Update von v0.6.1:** Vier Migrationen (`0027` bis `0030`) laufen von selbst: neue Tabellen für Wettbewerbe, Spiele, Aufstellung, Spielereignisse, Messwerte und den Wertekatalog sowie ein Index auf dem Audit-Log. Bestehende Daten ändern sich nicht. Der neue Bereich „Spiele und Statistik“ ist im Verein gleich eingeschaltet und lässt sich unter **Einstellungen** → „Bereiche“ ausschalten; die Standardwerte des Wertekatalogs legt OpenHockey beim ersten Aufruf der Statistik oder der Live-Erfassung für den Verein an. Von v0.6.0 oder v0.5.0 direkt auf v0.7.0 gelten zusätzlich die Hinweise darunter.
 
