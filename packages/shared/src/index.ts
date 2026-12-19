@@ -13,3 +13,4 @@ export * from "./metric-templates";
 export * from "./game-events";
 export * from "./stats";
 export * from "./i18n";
+export * from "./tests";

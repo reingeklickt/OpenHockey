@@ -1,0 +1,105 @@
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import { and, asc, eq, max } from "drizzle-orm";
+import { can, METRIC_KEY, testCreateSchema, testPatchSchema, type ActorContext, type MetricDefinition } from "@openhockey/shared";
+import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
+import { AuthGuard } from "./auth.guard";
+import { parse, requireActor } from "./http";
+import { RequiresModule } from "./module-key";
+import { DB } from "./tokens";
+
+type Row = typeof s.metricDefinitions.$inferSelect;
+type Recorded = Extract<MetricDefinition, { kind: "recorded" }>;
+
+const invalid = (detail: string) => new BadRequestException({ message: "Bitte Eingaben prüfen.", details: [detail] });
+
+/**
+ * M16 Teil A: Testkatalog (Plan docs/M16-Plan.md). Tests sind Einträge im gemeinsamen Wertekatalog mit Kategorie `test` und Rechenart
+ * `recorded`. Lesen: alle im Verein (keine Personendaten). Pflegen: `metric:manage` (Wertekatalog, Admin, an Gruppen vergebbar).
+ * Einheit, „besser ist“ und welcher Versuch zählt bleiben nach dem Anlegen fest; ein anders gemessener Test ist ein neuer Eintrag.
+ */
+@ApiTags("tests")
+@Controller()
+@UseGuards(AuthGuard)
+@RequiresModule("tests")
+export class TestsController {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  private manage(a: ActorContext) {
+    if (!can(a, "metric:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+  }
+
+  private async rows(clubId: string) {
+    await seedMetricTemplate(this.db, clubId);
+    return this.db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, "test")))
+      .orderBy(asc(s.metricDefinitions.sort), asc(s.metricDefinitions.key));
+  }
+
+  private view(m: Row) {
+    const d = m.definition as Recorded;
+    return {
+      key: m.key, name: m.name, short: m.short, unit: m.unit, valueType: m.valueType, better: m.better,
+      attempts: d.attempts ?? 1, pick: d.pick ?? "best", min: d.min ?? null, max: d.max ?? null, decimals: d.decimals ?? 0, group: d.group ?? null,
+      sort: m.sort, standard: m.templateKey !== null, archived: m.archivedAt !== null,
+    };
+  }
+
+  @Get("tests/catalog")
+  async catalog(@Req() req: any) {
+    const a = requireActor(req);
+    return { tests: (await this.rows(a.clubId)).map((m) => this.view(m)), canManage: can(a, "metric:manage", { type: "club", clubId: a.clubId }, new Date()) };
+  }
+
+  @Post("tests/catalog")
+  async create(@Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    this.manage(a);
+    const v = parse(testCreateSchema, body);
+    const definition: Recorded = {
+      kind: "recorded", agg: "last", attempts: v.attempts, pick: v.pick, decimals: v.decimals, group: v.group,
+      ...(v.min === null ? {} : { min: v.min }), ...(v.max === null ? {} : { max: v.max }),
+    };
+    const [top] = await this.db.select({ sort: max(s.metricDefinitions.sort) }).from(s.metricDefinitions)
+      .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.category, "test")));
+    return writeWithAudit(this.db, a, "metric:manage", { op: "test_create", key: v.key }, async (tx) => {
+      const [m] = await tx.insert(s.metricDefinitions).values({
+        clubId: a.clubId, key: v.key, name: v.name, short: v.short, unit: v.unit, valueType: v.valueType, better: v.better,
+        category: "test", origin: "recorded", scope: "player", positions: [], definition, templateKey: null, sort: Math.max(10_000, top?.sort ?? 0) + 10,
+      }).onConflictDoNothing({ target: [s.metricDefinitions.clubId, s.metricDefinitions.key] }).returning();
+      if (!m) throw new ConflictException("Diesen Schlüssel gibt es schon");
+      return this.view(m);
+    });
+  }
+
+  @Patch("tests/catalog/:key")
+  async patch(@Param("key") key: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    this.manage(a);
+    if (!METRIC_KEY.test(key)) throw new NotFoundException();
+    const v = parse(testPatchSchema, body);
+    const [m] = await this.db.select().from(s.metricDefinitions)
+      .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.key, key), eq(s.metricDefinitions.category, "test")));
+    if (!m) throw new NotFoundException();
+    const d = m.definition as Recorded;
+    const next: Recorded = { ...d };
+    if (v.attempts !== undefined) next.attempts = v.attempts;
+    if (v.decimals !== undefined) next.decimals = v.decimals;
+    if (v.group !== undefined) next.group = v.group;
+    if (v.min !== undefined) { if (v.min === null) delete next.min; else next.min = v.min; }
+    if (v.max !== undefined) { if (v.max === null) delete next.max; else next.max = v.max; }
+    if (next.min !== undefined && next.max !== undefined && next.min >= next.max) throw invalid("Kleinster Wert muss unter dem größten liegen");
+    if (m.valueType === "count" && (next.decimals ?? 0) !== 0) throw invalid("Anzahlen haben keine Nachkommastellen");
+    if (v.attempts !== undefined && v.attempts < (d.attempts ?? 1)) {
+      // Weniger Versuche nur, wenn keiner der wegfallenden schon erfasst ist (sonst verschwänden Zahlen still aus der Wertung).
+      const [hi] = await this.db.select({ n: max(s.measurements.attempt) }).from(s.measurements).where(eq(s.measurements.metricId, m.id));
+      if ((hi?.n ?? 0) > v.attempts) throw invalid(`Versuch ${hi!.n} ist schon erfasst; weniger Versuche geht nicht mehr`);
+    }
+    return writeWithAudit(this.db, a, "metric:manage", { op: "test_update", key, ...v }, async (tx) => {
+      const [r] = await tx.update(s.metricDefinitions).set({
+        name: v.name, short: v.short, sort: v.sort, definition: next,
+        archivedAt: v.archived === undefined ? undefined : v.archived ? (m.archivedAt ?? new Date()) : null,
+      }).where(eq(s.metricDefinitions.id, m.id)).returning();
+      return this.view(r!);
+    });
+  }
+}

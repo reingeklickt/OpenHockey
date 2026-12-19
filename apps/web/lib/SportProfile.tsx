@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { HEIGHT_RANGE, PLAYER_POSITIONS, POSITION_DE, SHOOTS, SHOOTS_DE, WEIGHT_RANGE, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
+import { PLAYER_POSITIONS, POSITION_DE, SHOOTS, SHOOTS_DE, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
 import { api } from "./api";
+import { appLocale } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, WhoSees } from "./ui";
-import type { Profile } from "./views";
+import { deDay, type Profile } from "./views";
 import s from "../app/verwaltung.module.css";
 
 /** Ganze Zahl oder null aus einem Formularfeld. */
@@ -17,7 +18,8 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const may = (f: SelfEditField) => p.edit.sport || p.edit.selfFields.includes(f);
-  const canEdit = p.edit.sport || p.edit.selfFields.length > 0;
+  // M16: Größe und Gewicht pflegt der Verlauf darunter (BodyHistory); hier nur Position, Schusshand, Rückennummer.
+  const canEdit = p.edit.sport || p.edit.selfFields.some((f) => f !== "body");
   const body = p.edit.bodyMetrics;
   const numbers = p.sport.numbers;
 
@@ -33,8 +35,8 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
         <Row value={p.sport.position ? POSITION_DE[p.sport.position] : "nicht angegeben"}>Position</Row>
         <Row value={p.sport.shoots ? SHOOTS_DE[p.sport.shoots] : "nicht angegeben"}>{p.sport.position === "goalie" ? "Fanghand" : "Schusshand"}</Row>
         {numbers.map((n) => <Row key={n.teamId} value={n.number === null ? "keine" : `#${n.number}`}>Rückennummer {numbers.length > 1 ? n.teamName : ""}</Row>)}
-        {body && <Row value={p.sport.heightCm ? `${p.sport.heightCm} cm` : "nicht angegeben"}>Größe</Row>}
-        {body && <Row value={p.sport.weightKg ? `${p.sport.weightKg} kg` : "nicht angegeben"}>Gewicht</Row>}
+        {body && <Row sub={p.sport.heightOn ? `gemessen am ${deDay(p.sport.heightOn)}` : undefined} value={p.sport.heightCm ? `${p.sport.heightCm.toLocaleString(appLocale())} cm` : "nicht angegeben"}>Größe</Row>}
+        {body && <Row sub={p.sport.weightOn ? `gemessen am ${deDay(p.sport.weightOn)}` : undefined} value={p.sport.weightKg ? `${p.sport.weightKg.toLocaleString(appLocale())} kg` : "nicht angegeben"}>Gewicht</Row>}
       </GroupedList>
       {canEdit && <Actions><Button onPress={() => { setError(""); setEditing(true); }}>Sportliche Angaben bearbeiten</Button></Actions>}
       </>
@@ -48,7 +50,6 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
       const patch: Record<string, unknown> = {};
       if (may("position")) patch.position = (f.get("position") as PlayerPosition | "") || null;
       if (may("shoots")) patch.shoots = (f.get("shoots") as Shoots | "") || null;
-      if (body && may("body")) { patch.heightCm = num(f.get("heightCm")); patch.weightKg = num(f.get("weightKg")); }
       setError("");
       try {
         await api(`/players/${p.id}/sport`, { method: "PATCH", body: patch });
@@ -79,8 +80,6 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
         {p.edit.sport && numbers.map((n) => (
           <Field key={n.teamId} label={`Rückennummer ${n.teamName}`} name={`number-${n.teamId}`} type="number" inputMode="numeric" min={0} max={99} defaultValue={n.number ?? ""} hint="0 bis 99, eindeutig im Team" />
         ))}
-        {body && may("body") && <Field label="Größe in cm" name="heightCm" type="number" inputMode="numeric" min={HEIGHT_RANGE.min} max={HEIGHT_RANGE.max} defaultValue={p.sport.heightCm ?? ""} />}
-        {body && may("body") && <Field label="Gewicht in kg" name="weightKg" type="number" inputMode="numeric" min={WEIGHT_RANGE.min} max={WEIGHT_RANGE.max} defaultValue={p.sport.weightKg ?? ""} />}
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       <Actions>
