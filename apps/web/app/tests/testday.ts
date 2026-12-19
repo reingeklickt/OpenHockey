@@ -1,4 +1,5 @@
 import { testResult, type TestPick } from "@openhockey/shared";
+import { appLocale } from "../../lib/locale";
 
 /** M16 Teil B: Antwort von GET /test-days/:id (Plan docs/M16-Plan.md). */
 export interface DayTest {
@@ -19,7 +20,7 @@ export const playerName = (p: DayPlayer) => `${p.firstName} ${p.lastName}`.trim(
 export function fmtValue(v: number | null | undefined, t: Pick<DayTest, "decimals" | "valueType">): string {
   if (v === null || v === undefined) return "";
   const d = t.valueType === "count" ? 0 : t.decimals;
-  return v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: Math.max(d, 2), useGrouping: false });
+  return v.toLocaleString(appLocale(), { minimumFractionDigits: d, maximumFractionDigits: Math.max(d, 2), useGrouping: false });
 }
 
 /** Eingabe „12,3“ oder „12.3“ -> Zahl; leer -> null; sonst NaN. */
@@ -36,4 +37,4 @@ export function counted(values: Map<string, { value: number }>, playerId: string
   return testResult(vs, t.pick, t.better);
 }
 
-export const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
