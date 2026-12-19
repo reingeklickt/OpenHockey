@@ -10,10 +10,11 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await expect(side.getByRole("link", { name: "Heute" })).toHaveAttribute("aria-current", "page");
     await expect(side.getByRole("search")).toBeVisible();
     await expect(side.getByRole("link", { name: /Mein Konto/ })).toBeVisible();
-    // M13: Training ist gebaut und ein Link; spätere Module wie Tests stehen als „bald“ ohne Link da.
+    // M13/M16: Training und Tests sind gebaut und Links; spätere Module wie Gesundheit stehen als „bald“ ohne Link da.
     await expect(side.getByRole("link", { name: "Training" })).toBeVisible();
-    await expect(side.getByText(/^Tests/)).toBeVisible();
-    await expect(side.getByRole("link", { name: /Tests/ })).toHaveCount(0); // „bald“ ist kein Link
+    await expect(side.getByRole("link", { name: "Tests" })).toBeVisible();
+    await expect(side.getByText(/^Gesundheit/)).toBeVisible();
+    await expect(side.getByRole("link", { name: /Gesundheit/ })).toHaveCount(0); // „bald“ ist kein Link
 
     await page.getByRole("button", { name: "Abmelden" }).click();
     await login(page, users.parent);
