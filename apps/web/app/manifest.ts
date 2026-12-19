@@ -1,12 +1,14 @@
 import type { MetadataRoute } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 
 // Ein Manifest je Instanz, kein Vereinsbranding in V1.
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const t = await getTranslations("app");
   return {
     name: "OpenHockey",
     short_name: "OpenHockey",
-    description: "Termine, Zusagen und Helferdienste für Eishockey-Teams",
-    lang: "de",
+    description: t("beschreibung"),
+    lang: await getLocale(),
     start_url: "/",
     scope: "/",
     display: "standalone",

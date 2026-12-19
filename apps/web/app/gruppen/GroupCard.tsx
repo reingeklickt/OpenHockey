@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { Actions, Button, Field, Notice, SelectField, Surface, useConfirm, useToast } from "../../lib/ui";
 import v from "../verwaltung.module.css";
 import s from "./gruppen.module.css";
+import { appLocale } from "../../lib/locale";
 
 export interface Member { id: string; userId: string; name: string; functionId: string | null; validFrom: string; validTo: string | null; active: boolean }
 export interface Group {
@@ -18,7 +19,7 @@ export interface Grantable { action: string; label: string }
 
 export const VISIBILITY_DE: Record<string, string> = { group: "Nur die Gruppe", team: "Alle im Team", club: "Alle im Verein" };
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+const fmt = (iso: string) => new Date(iso).toLocaleDateString(appLocale(), { day: "2-digit", month: "2-digit", year: "numeric" });
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Eine Gruppe in der Verwaltung: zugeklappt eine Zeile mit Zählern, aufgeklappt Angaben, Funktionen, Mitglieder und Rechte. */
