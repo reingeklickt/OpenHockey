@@ -11,6 +11,13 @@ import { login, users } from "../helpers";
 
 const DAY = "E2E Herbsttest";
 
+/** Spieler im Erfassen wählen; die Option trägt davor die Rückennummer, falls eine vergeben ist (kader-profile.spec setzt eine). */
+async function pickPlayer(page: Page, name: string) {
+  const select = page.getByLabel("Spieler");
+  const value = await select.locator("option", { hasText: name }).getAttribute("value");
+  await select.selectOption(value!);
+}
+
 async function capture(page: Page, label: string, value: string) {
   const f = page.getByLabel(label, { exact: true });
   await f.fill(value);
@@ -36,13 +43,13 @@ test.describe.serial("M16: Leistungstests", () => {
     dayId = page.url().split("/").pop()!;
 
     await page.getByRole("link", { name: "Erfassen" }).click();
-    await page.getByLabel("Spieler").selectOption({ label: "Ben Beispiel" });
+    await pickPlayer(page, "Ben Beispiel");
     await capture(page, "Versuch 1", "180");
     await capture(page, "Versuch 2", "192");
     await capture(page, "Wert", "25");
     await expect(page.getByRole("status")).toContainText("Alles gesendet");
 
-    await page.getByLabel("Spieler").selectOption({ label: "Finn Beispiel" });
+    await pickPlayer(page, "Finn Beispiel");
     await context.setOffline(true);
     await capture(page, "Versuch 1", "170");
     await expect(page.getByRole("status")).toContainText("1 Wert wartet auf das Senden");
