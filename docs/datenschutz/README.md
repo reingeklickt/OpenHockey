@@ -11,7 +11,7 @@ Verantwortlich im Sinne der DSGVO ist der Verein (oder wer OpenHockey für ihn b
 | [Loeschkonzept.md](Loeschkonzept.md) | Alle Lösch- und Aufbewahrungsfristen; ein Test hält sie mit dem Code gleich |
 | [Dienstleister.md](Dienstleister.md) | Wer außer dem Verein Daten sieht oder transportiert (Hoster, Mailserver, Push-Dienste) |
 | [Datenschutzhinweise-Vorlage.md](Datenschutzhinweise-Vorlage.md) | Text für Eltern und Spieler in einfacher Sprache, zum Anpassen und Veröffentlichen |
-| [DSFA-Schwellwert.md](DSFA-Schwellwert.md) | Begründung, warum für die Teamorganisation (ohne Gesundheitsdaten) keine volle Datenschutz-Folgenabschätzung nötig ist, und wann doch |
+| [DSFA-Schwellwert.md](DSFA-Schwellwert.md) | Schwellwertprüfung zur Datenschutz-Folgenabschätzung: Für die Teamorganisation (ohne Gesundheitsdaten) voraussichtlich keine volle DSFA nötig; für „Spiele und Statistik“ (Grenzfall „Bewerten oder Einstufen“) Empfehlung einer schlanken DSFA vor dem ersten Einsatz mit echten Spielern, sonst den Bereich ausschalten; und wann neu zu prüfen ist |
 
 Die Links zu Impressum und Datenschutzerklärung zeigt die App in der Fußzeile jeder Seite, wenn `IMPRINT_URL` und `PRIVACY_URL` gesetzt sind (siehe [Betrieb](../Betrieb.md)).
 

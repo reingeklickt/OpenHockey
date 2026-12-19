@@ -23,7 +23,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M12 Mitteilungen und Abstimmungen | Mitteilungen an Teams, Gruppen oder den Verein mit Gelesen-Status, Abstimmungen mit Frist (auch anonym), Dienste für Gruppen, Suche; ein Chat kommt bewusst später | 0.5.0 | [M12-Plan](M12-Plan.md) |
 | M13 Training | Übungskatalog mit Skizzen, Trainingspläne für Team, Teilgruppe oder Einzelne mit Vorlagen, Anwesenheit aus den Zusagen, Bericht mit Druckansicht | 0.6.0, 0.6.1 | [M13-Plan](M13-Plan.md) |
 | M14 Teams und Kader | Abteilungen über den Teams mit eigenen Gruppen, Stammteam, Zweitteam und Gast mit Position je Team, Nominierung zu Terminen, Trainerstab mit Zeitraum, Teilgruppen als Ziel für Training, Termine und Mitteilungen | 0.6.0 | [M14-Plan](M14-Plan.md) |
-| M15 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande (auch ohne Netz), Spielbericht, Statistik nach den im Eishockey üblichen Werten (Feldspieler, Torhüter, Team), gemeinsamer Wertekatalog, Spielplan per CSV über einen austauschbaren Adapter; Anbieter-Adapter für Verbandsdaten folgen, sobald ein Verein einen Zugang hat | 0.7.0 | [M15-Plan](M15-Plan.md) |
+| M15 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande (auch ohne Netz), Spielbericht, Statistik nach den im Eishockey üblichen Werten (Feldspieler, Torhüter, Team), gemeinsamer Wertekatalog, Spielplan per CSV über einen austauschbaren Adapter; Anbieter-Adapter für Verbandsdaten folgen, sobald ein Verein einen Zugang hat | 0.7.0, 0.7.1 | [M15-Plan](M15-Plan.md) |
 
 ## Als Nächstes: Pilotstart
 
