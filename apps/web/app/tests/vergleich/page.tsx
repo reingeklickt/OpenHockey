@@ -27,6 +27,7 @@ type Mode = "latest" | "compare";
  */
 export default function TeamComparison() {
   const t = useTranslations("leistungstests.vergleich");
+  const tl = useTranslations("leistungstests");
   const me = useMe();
   const toast = useToast();
   const teams = useMemo(() => me?.teams ?? [], [me]);
@@ -76,6 +77,7 @@ export default function TeamComparison() {
     return rs[rs.length - 1] ?? null;
   }, [data, order]);
 
+  if (me && !me.modules.includes("tests")) return <Shell title={t("titel")}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
   if (!me || team === null) return <Shell title={t("titel")}><Loading lines={4} /></Shell>;
   const staffTeam = teams.find((x) => x.id === team)?.canViewTests ?? false;
 
@@ -91,6 +93,8 @@ export default function TeamComparison() {
     return { mean: testResult(vs, "avg", "none")!, min: Math.min(...vs), max: Math.max(...vs) };
   };
   const tests = data?.tests ?? [];
+  /** Zahl für die Zeilen Teammittel und Spannweite; im Vergleich mit Vorzeichen wie bei den Spielern (−0,36, +2). */
+  const num = (v: number, decimals: number) => (mode === "compare" ? `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmtNumber(Math.abs(v), decimals)}` : fmtNumber(v, decimals));
 
   return (
     <Shell title={t("titel")}>
@@ -107,7 +111,7 @@ export default function TeamComparison() {
           <Toggle label={t("schalter")} hint={t("schalterHinweis")} checked={data.settings.playerVisibility === "team"} onChange={setVisibility} />
         </Surface>
       )}
-      {!data ? <Loading lines={5} /> : data.results.length === 0 ? (
+      {!data ? (error ? null : <Loading lines={5} />) : data.results.length === 0 ? (
         <EmptyState icon={ClipboardList}>{t("keineTage")}</EmptyState>
       ) : (
         <>
@@ -149,20 +153,21 @@ export default function TeamComparison() {
                       const r = latest(p.id, x.key);
                       return <td key={x.key}>{r?.value == null ? <span className={st.empty}>–</span> : <>
                         {fmtNumber(r.value, x.decimals)}
-                        {r.verdict && <span className={s.small}><Verdict verdict={r.verdict} /></span>}
+                        {r.verdict && <span className={s.small}><Verdict verdict={r.verdict} compact /></span>}
                       </>}</td>;
                     })}
                   </tr>
                 ))}
                 {data.complete && data.players.length > 1 && (
                   <>
+                    {/* Im Vergleich zweier Testtage sind es Veränderungen (mit Vorzeichen), sonst Werte (QA M16 ISSUE-001). */}
                     <tr>
-                      <th scope="row">{t("mittel")}</th>
-                      {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? fmtNumber(m.mean, x.decimals + 1) : "–"}</td>; })}
+                      <th scope="row" className={st.wrapLabel}>{mode === "compare" ? t("mittelVeraenderung") : t("mittel")}</th>
+                      {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? num(m.mean, x.decimals + 1) : "–"}</td>; })}
                     </tr>
                     <tr>
-                      <th scope="row">{t("spanne")}</th>
-                      {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? `${fmtNumber(m.min, x.decimals)} – ${fmtNumber(m.max, x.decimals)}` : "–"}</td>; })}
+                      <th scope="row" className={st.wrapLabel}>{mode === "compare" ? t("spanneVeraenderung") : t("spanne")}</th>
+                      {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? `${num(m.min, x.decimals)} – ${num(m.max, x.decimals)}` : "–"}</td>; })}
                     </tr>
                   </>
                 )}

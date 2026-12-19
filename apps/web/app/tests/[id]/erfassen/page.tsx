@@ -3,7 +3,8 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CloudOff } from "lucide-react";
 import { testValueProblem } from "@openhockey/shared";
-import { api } from "../../../../lib/api";
+import { useTranslations } from "next-intl";
+import { api, useMe } from "../../../../lib/api";
 import { discard, enqueue, flush, list as outboxList, type OutboxEntry } from "../../../../lib/outbox";
 import { Actions, Button, Field, Loading, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { cellKey, fmtValue, parseInput, playerName, type DayResponse, type DayTest } from "../../testday";
@@ -20,6 +21,8 @@ type Cell = { value: number; revision: number };
 export default function Erfassen() {
   const { id } = useParams<{ id: string }>();
   const scope = `testday:${id}`;
+  const me = useMe();
+  const tl = useTranslations("leistungstests");
   const [data, setData] = useState<DayResponse | null>(null);
   const [cells, setCells] = useState<Map<string, Cell>>(new Map());
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -107,6 +110,8 @@ export default function Erfassen() {
     await load();
   }
 
+  // QA M16 ISSUE-003: Link aus alter Mail bei ausgeschaltetem Modul nennt den Grund statt „nicht gefunden“.
+  if (me && !me.modules.includes("tests")) return <Shell title={"Erfassen"}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
   if (!data) return <Shell title="Erfassen">{error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />}</Shell>;
   const { day, tests, players } = data;
   const p = players[Math.min(index, players.length - 1)];

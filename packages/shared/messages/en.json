@@ -187,6 +187,7 @@
     "fehler": "That didn't work."
   },
   "leistungstests": {
+    "modulAus": "Performance tests are switched off for this club.",
     "verlauf": {
       "titel": "Fitness tests",
       "letzter": "Latest value",
@@ -196,6 +197,8 @@
       "gleich": "unchanged",
       "erreicht": "Target reached",
       "verfehlt": "Target not reached",
+      "erreichtKurz": "reached",
+      "verfehltKurz": "not reached",
       "richtwert": "Target {label}: {wert}",
       "richtwertOhneLabel": "Target: {wert}",
       "tabelle": "History {test}",
@@ -221,6 +224,8 @@
       "spieler": "Player",
       "mittel": "Team average",
       "spanne": "Range",
+      "mittelVeraenderung": "Average change",
+      "spanneVeraenderung": "Range of change",
       "nurEigene": "You only see your own values or your child's. The coaching staff can share the values with the whole team.",
       "schalter": "Players and parents see the whole team",
       "schalterHinweis": "Off: own values only. On: everyone's test results in the team, without the target verdict. Nobody but the coaching staff ever sees other players' height and weight.",

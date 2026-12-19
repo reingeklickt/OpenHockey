@@ -2,7 +2,8 @@
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download, Lock, PencilLine, Trash2, Unlock, Upload, Users } from "lucide-react";
-import { api } from "../../../lib/api";
+import { useTranslations } from "next-intl";
+import { api, useMe } from "../../../lib/api";
 import { Actions, Button, EmptyState, Loading, Notice, Section, Shell, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import { cellKey, counted, dayLabel, fmtValue, playerName, type DayResponse } from "../testday";
 import st from "../tests.module.css";
@@ -20,6 +21,8 @@ export default function TestDay() {
   const { id } = useParams<{ id: string }>();
   const toast = useToast();
   const confirm = useConfirm();
+  const me = useMe();
+  const tl = useTranslations("leistungstests");
   const [data, setData] = useState<DayResponse | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(() => api<DayResponse>(`/test-days/${id}`).then(setData)
@@ -53,6 +56,8 @@ export default function TestDay() {
     } catch (e: any) { setError(e.message); }
   }
 
+  // QA M16 ISSUE-003: Link aus alter Mail bei ausgeschaltetem Modul nennt den Grund statt „nicht gefunden“.
+  if (me && !me.modules.includes("tests")) return <Shell title={"Testtag"}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
   if (!data) return <Shell title="Testtag">{error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />}</Shell>;
   const { day, tests, players } = data;
 

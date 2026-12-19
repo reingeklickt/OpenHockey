@@ -157,7 +157,8 @@ function ProfileSettings() {
         try {
           const r = await api<ProfileCfg & { cleared: number }>("/club/profile-settings", { method: "PUT", body: { bodyMetricsEnabled: body, selfEditFields: body ? fields : fields.filter((f) => f !== "body") } });
           reset(r);
-          setMsg({ ok: true, text: r.cleared ? `Gespeichert. ${r.cleared === 1 ? "Ein Eintrag" : `${r.cleared} Einträge`} zu Größe und Gewicht gelöscht.` : "Gespeichert." });
+          // `cleared` zählt Spieler, nicht einzelne Messungen (QA M16 ISSUE-006).
+          setMsg({ ok: true, text: r.cleared ? `Gespeichert. Größe und Gewicht ${r.cleared === 1 ? "eines Spielers" : `von ${r.cleared} Spielern`} gelöscht.` : "Gespeichert." });
         } catch (err: any) { setMsg({ ok: false, text: err.message }); }
       }}>
         <Toggle label="Größe und Gewicht erfassen" hint="Freiwillig und bei Kindern heikel. Sehen nur Trainerstab, Verein und die Familie." checked={body} onChange={setBody} />

@@ -34,10 +34,17 @@ export function Change({ latest, previous, better, decimals, unit }: { latest: n
   );
 }
 
-export function Verdict({ verdict }: { verdict: "reached" | "missed" | null }) {
+/**
+ * Richtwert-Urteil als Pille. `compact` für Tabellenzellen (Teamvergleich): kurzes Wort, das ganze Urteil für Bildschirmleser
+ * und als Tooltip, damit am Handy nicht eine Pille die Spalte auf doppelte Breite zieht (QA M16 ISSUE-002).
+ */
+export function Verdict({ verdict, compact = false }: { verdict: "reached" | "missed" | null; compact?: boolean }) {
   const t = useTranslations("leistungstests.verlauf");
   if (!verdict) return null;
-  return <span className={`${s.pill} ${verdict === "reached" ? s.reached : s.missed}`}>{verdict === "reached" ? t("erreicht") : t("verfehlt")}</span>;
+  const full = verdict === "reached" ? t("erreicht") : t("verfehlt");
+  const cls = `${s.pill} ${verdict === "reached" ? s.reached : s.missed}`;
+  if (!compact) return <span className={cls}>{full}</span>;
+  return <span className={`${cls} ${s.compact}`} title={full}><span aria-hidden>{verdict === "reached" ? t("erreichtKurz") : t("verfehltKurz")}</span><SrOnly>{full}</SrOnly></span>;
 }
 
 /**
