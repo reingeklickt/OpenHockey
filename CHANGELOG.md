@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.7.1] - 2026-12-19
+
+Korrekturversion zu 0.7.0 mit den Funden aus der Qualitätsprüfung von Spielen und Statistik und überarbeiteten Datenschutzunterlagen. Keine Migrationen, keine neuen Abhängigkeiten.
+
+### Behoben
+- Wer einen schon vergangenen Termin nachträglich korrigiert (z. B. Uhrzeit oder Ort nachgetragen), schickt keine „Geändert“-Mails mehr an Eltern und Spieler, wie schon beim Nachtragen vergangener Termine.
+- Spielbericht: Eltern und Spieler, die nur die Werte des eigenen Kindes sehen, lesen bei einem Tor jetzt „Vorlage: …“, wenn ihr Kind die Vorlage gegeben hat. Vorher stand dort nur der Spielstand, weil der Torschütze nicht angezeigt werden darf.
+- Statistik: Die Tabelle „Tore je Abschnitt“ beschriftet Drittel und Verlängerung wie der Spielbericht, statt die Verlängerung als „4“ zu zeigen. `GET /teams/:id/stats` liefert dafür `regularPeriods` (bei Spielen mit unterschiedlicher Drittelzahl bleibt es bei der Nummer).
+
+### Datenschutz
+- Die Schwellwertprüfung zur Datenschutz-Folgenabschätzung bewertet jetzt auch Spiele und Statistik: Die Spielstatistik einzelner Kinder und Jugendlicher ist ein Grenzfall „Bewerten oder Einstufen“. Vor dem ersten Einsatz mit echten Spielern empfiehlt sie eine schlanke Folgenabschätzung für diesen Bereich, oder der Verein schaltet „Spiele und Statistik“ in den **Einstellungen** unter „Bereiche“ aus.
+- Die technischen und organisatorischen Maßnahmen nennen für Spiele und Statistik, dass Gegner nur als Rückennummer erfasst werden, Namen nur nach Freigabe durch den Trainerstab sichtbar sind und Offline-Einträge bis zum Senden im Browser liegen. Verarbeitungsverzeichnis und Löschkonzept beschreiben die Spielereignisse ohne Verweis auf interne Bauabschnitte.
+
+### Update
+- Von 0.7.0 mit `sudo scripts/update.sh v0.7.1`. Keine Migration, bestehende Daten ändern sich nicht.
+
+### Bekannte Einschränkungen
+- Weiter wie bei 0.7.0: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+
 ## [0.7.0] - 2026-12-18
 
 Siebte Alpha-Version: Spiele und Statistik (M15) und die überarbeitete Oberfläche. Der Trainerstab legt Wettbewerbe und Spiele an, stellt die Reihen auf, erfasst das Spiel live an der Bande, auch ohne Netz, und bekommt Spielbericht und Statistik nach den im Eishockey üblichen Werten. Die Navigation ist auf sechs Kerneinträge mit einer neuen Startseite **Heute** reduziert, Kader, Spielerprofil, Mein Konto, Einstellungen und Verwaltung sind neu gestaltet, und der Trainerstab kann Familien ohne Antwort von Hand erinnern.
