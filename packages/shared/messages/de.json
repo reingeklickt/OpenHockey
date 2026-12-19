@@ -187,6 +187,7 @@
     "fehler": "Das hat nicht geklappt."
   },
   "leistungstests": {
+    "modulAus": "Das Modul Leistungstests ist im Verein ausgeschaltet.",
     "verlauf": {
       "titel": "Leistungstests",
       "letzter": "Letzter Wert",
@@ -196,6 +197,8 @@
       "gleich": "unverändert",
       "erreicht": "Richtwert erreicht",
       "verfehlt": "Richtwert nicht erreicht",
+      "erreichtKurz": "erreicht",
+      "verfehltKurz": "nicht erreicht",
       "richtwert": "Richtwert {label}: {wert}",
       "richtwertOhneLabel": "Richtwert: {wert}",
       "tabelle": "Verlauf {test}",
@@ -221,6 +224,8 @@
       "spieler": "Spieler",
       "mittel": "Teammittel",
       "spanne": "Spannweite",
+      "mittelVeraenderung": "Mittlere Veränderung",
+      "spanneVeraenderung": "Spannweite der Veränderung",
       "nurEigene": "Du siehst nur deine eigenen Werte bzw. die deines Kindes. Der Trainerstab kann die Werte für das ganze Team freigeben.",
       "schalter": "Spieler und Eltern sehen das ganze Team",
       "schalterHinweis": "Aus: nur eigene Werte. An: Testergebnisse aller im Team, ohne Richtwert-Urteil. Größe und Gewicht anderer sieht nie jemand außer dem Trainerstab.",

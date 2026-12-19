@@ -19,6 +19,8 @@
 .table th:first-child, .table td:first-child { text-align: left; position: sticky; left: 0; background: var(--c-group); }
 .table thead th { font-size: 13px; color: var(--c-muted); font-weight: 700; }
 .table tbody tr:last-child td, .table tbody tr:last-child th { border-bottom: 0; }
+/* Zeilen „Mittlere Veränderung“ und „Spannweite der Veränderung“ dürfen umbrechen, sonst schiebt die feste erste Spalte am Handy alles weg. */
+.table th.wrapLabel { white-space: normal; max-width: 9rem; }
 .unit { font-weight: 400; }
 .number { color: var(--c-muted); margin-right: var(--space-xs); }
 .empty { color: var(--c-muted); }
