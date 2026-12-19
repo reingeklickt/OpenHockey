@@ -257,6 +257,9 @@ describe("M16 Migration 0031", () => {
     }
     const ms = (await pool.query(`select md.key, m.value::float as value from measurements m join metric_definitions md on md.id = m.metric_id order by md.key`)).rows;
     expect(ms).toEqual([{ key: "body_height", value: 150 }, { key: "body_weight", value: 41 }]);
+    // Wie jeder Körpermaß-Wert auf Mittag UTC datiert, damit ein Eintrag am selben Tag ihn ersetzt statt einen zweiten anzulegen.
+    const at = (await pool.query(`select distinct to_char(measured_at at time zone 'UTC', 'HH24:MI:SS') as t from measurements`)).rows;
+    expect(at).toEqual([{ t: "12:00:00" }]);
     await pool.end();
   });
 });

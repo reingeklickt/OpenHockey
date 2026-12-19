@@ -97,12 +97,13 @@ ON CONFLICT ("club_id","key") DO NOTHING;--> statement-breakpoint
 INSERT INTO "metric_definitions" ("club_id","key","name","short","unit","value_type","better","category","origin","scope","positions","definition","template_key","sort")
 SELECT "id", 'body_weight', 'Gewicht', 'Gew', 'kg', 'number', 'none', 'body', 'recorded', 'player', '{}'::text[], '{"kind":"recorded","agg":"last","min":15,"max":150,"decimals":1}'::jsonb, 'body_weight', 20020 FROM "clubs"
 ON CONFLICT ("club_id","key") DO NOTHING;--> statement-breakpoint
--- Bisherige Einzelwerte (M10) werden die ersten Messungen. Die Spalten bleiben vorerst stehen (Rollback auf 0.7.1), Rückbau später.
+-- Bisherige Einzelwerte (M10) werden die ersten Messungen, datiert wie alle Körpermaße auf Mittag UTC (sonst gäbe es am Update-Tag zwei Werte).
+-- Die Spalten bleiben vorerst stehen (Rollback auf 0.7.1), Rückbau später.
 INSERT INTO "measurements" ("club_id","metric_id","player_id","measured_at","value","source")
-SELECT p."club_id", md."id", p."id", now(), p."height_cm", 'manual' FROM "players" p
+SELECT p."club_id", md."id", p."id", (date_trunc('day', now() AT TIME ZONE 'UTC') + interval '12 hours') AT TIME ZONE 'UTC', p."height_cm", 'manual' FROM "players" p
 JOIN "metric_definitions" md ON md."club_id" = p."club_id" AND md."template_key" = 'body_height'
 WHERE p."height_cm" IS NOT NULL AND p."anonymized_at" IS NULL;--> statement-breakpoint
 INSERT INTO "measurements" ("club_id","metric_id","player_id","measured_at","value","source")
-SELECT p."club_id", md."id", p."id", now(), p."weight_kg", 'manual' FROM "players" p
+SELECT p."club_id", md."id", p."id", (date_trunc('day', now() AT TIME ZONE 'UTC') + interval '12 hours') AT TIME ZONE 'UTC', p."weight_kg", 'manual' FROM "players" p
 JOIN "metric_definitions" md ON md."club_id" = p."club_id" AND md."template_key" = 'body_weight'
 WHERE p."weight_kg" IS NOT NULL AND p."anonymized_at" IS NULL;
