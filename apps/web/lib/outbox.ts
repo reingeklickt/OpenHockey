@@ -47,8 +47,13 @@ export function flush(scope: string): Promise<FlushResult> {
   if (busy) return busy;
   const run = (async () => {
     const result: FlushResult = { sent: [], offline: false };
-    for (const e of await list(scope)) {
-      if (e.failed) continue;
+    // Was während des Sendens dazukommt, geht im selben Lauf mit, statt bis zum nächsten Zeitgeber zu warten
+    // (QA M16 ISSUE-004: „2 Werte warten auf das Senden“ bis zu 10 s lang, obwohl das Netz da war).
+    const tried = new Set<string>();
+    const next = async () => (await list(scope)).filter((e) => !e.failed && !tried.has(`${e.id}\n${JSON.stringify(e.request)}`));
+    let stop = false;
+    for (let batch = await next(); batch.length && !stop; batch = await next()) for (const e of batch) {
+      tried.add(`${e.id}\n${JSON.stringify(e.request)}`);
       try {
         const response = await api(e.request.path, { method: e.request.method, body: e.request.body });
         const now = await get<OutboxEntry>(keyOf(scope, e.id), db());
@@ -57,7 +62,7 @@ export function flush(scope: string): Promise<FlushResult> {
         result.sent.push({ id: e.id, response });
       } catch (err) {
         const status = err instanceof ApiError ? err.status : 0;
-        if (status === 0 || status === 429 || status >= 500) { result.offline = status === 0; break; }
+        if (status === 0 || status === 429 || status >= 500) { result.offline = status === 0; stop = true; break; }
         // Löschen eines Ereignisses, das der Server nie bekam: erledigt.
         if (status === 404 && e.request.method === "DELETE") { await del(keyOf(scope, e.id), db()); continue; }
         await set(keyOf(scope, e.id), { ...e, failed: { status, message: (err as Error).message, code: (err as ApiError).body?.code } } satisfies OutboxEntry, db());
