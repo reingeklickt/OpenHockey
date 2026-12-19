@@ -58,6 +58,7 @@ Fachbereiche lassen sich je Verein ein- und ausschalten (`packages/shared/src/mo
 | Werte und Messungen (Kern, M16) | `metric_definitions`, `measurements` | ja (Spieler: Messwerte aus Spielen, Tests und Körpermaßen mit Datum); der Katalog enthält keine Personendaten | nicht betroffen | Name als Erfasser entfällt mit dem Konto |
 | Spiele und Statistik | `competitions`, `games`, `game_lineups`, `game_events`, `game_event_players`, `team_stat_settings` | ja (Spieler: Spiele mit Reihe und Position, Spielereignisse mit Rolle, Messwerte) | nicht betroffen (Spiele gehören dem Team) | Name als Anleger entfällt mit dem Konto |
 | Leistungstests (M16) | `test_days`, `test_day_metrics` | ja (über die Messwerte: Test, Versuch, Datum) | nicht betroffen (Testtage gehören dem Team) | Name als Anleger entfällt mit dem Konto |
+| Leistungstests: Einstellungen und Richtwerte (M16) | `test_settings`, `metric_targets` | nein (Teamschalter „wer sieht was“ und Richtwerte je Test und Altersspanne, keine Personendaten) | nicht betroffen | Name als Ändernder der Teameinstellung entfällt mit dem Konto |
 | Mitteilungen und Abstimmungen | `announcements`, `announcement_targets`, `announcement_reads`, `poll_options`, `poll_ballots`, `poll_votes`, `poll_reminder_runs` | ja (gesendete, geöffnete, eigene Stimmen; bei anonymen nur „teilgenommen“) | Lesebestätigungen im Verein gelöscht | Lesebestätigungen und Stimmen gelöscht |
 
 ## Sicherungen

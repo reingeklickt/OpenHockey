@@ -1,7 +1,7 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Put, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, max } from "drizzle-orm";
-import { can, METRIC_KEY, testCreateSchema, testPatchSchema, type ActorContext, type MetricDefinition } from "@openhockey/shared";
+import { and, asc, eq, inArray, max } from "drizzle-orm";
+import { can, METRIC_KEY, metricTargetsSchema, testCreateSchema, testPatchSchema, testValueProblem, type ActorContext, type MetricDefinition } from "@openhockey/shared";
 import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
@@ -35,19 +35,30 @@ export class TestsController {
       .orderBy(asc(s.metricDefinitions.sort), asc(s.metricDefinitions.key));
   }
 
-  private view(m: Row) {
+  /** D2: Richtwerte je Test (keine Personendaten), nach Alter sortiert. */
+  private async targetsOf(ids: string[]) {
+    const out = new Map<string, { ageFrom: number; ageTo: number; value: number; label: string | null }[]>();
+    if (!ids.length) return out;
+    const rows = await this.db.select().from(s.metricTargets).where(inArray(s.metricTargets.metricId, ids)).orderBy(asc(s.metricTargets.ageFrom));
+    for (const r of rows) out.set(r.metricId, [...(out.get(r.metricId) ?? []), { ageFrom: r.ageFrom, ageTo: r.ageTo, value: Number(r.value), label: r.label }]);
+    return out;
+  }
+
+  private view(m: Row, targets: { ageFrom: number; ageTo: number; value: number; label: string | null }[] = []) {
     const d = m.definition as Recorded;
     return {
       key: m.key, name: m.name, short: m.short, unit: m.unit, valueType: m.valueType, better: m.better,
       attempts: d.attempts ?? 1, pick: d.pick ?? "best", min: d.min ?? null, max: d.max ?? null, decimals: d.decimals ?? 0, group: d.group ?? null,
-      sort: m.sort, standard: m.templateKey !== null, archived: m.archivedAt !== null,
+      sort: m.sort, standard: m.templateKey !== null, archived: m.archivedAt !== null, targets,
     };
   }
 
   @Get("tests/catalog")
   async catalog(@Req() req: any) {
     const a = requireActor(req);
-    return { tests: (await this.rows(a.clubId)).map((m) => this.view(m)), canManage: can(a, "metric:manage", { type: "club", clubId: a.clubId }, new Date()) };
+    const rows = await this.rows(a.clubId);
+    const targets = await this.targetsOf(rows.map((m) => m.id));
+    return { tests: rows.map((m) => this.view(m, targets.get(m.id))), canManage: can(a, "metric:manage", { type: "club", clubId: a.clubId }, new Date()) };
   }
 
   @Post("tests/catalog")
@@ -99,7 +110,35 @@ export class TestsController {
         name: v.name, short: v.short, sort: v.sort, definition: next,
         archivedAt: v.archived === undefined ? undefined : v.archived ? (m.archivedAt ?? new Date()) : null,
       }).where(eq(s.metricDefinitions.id, m.id)).returning();
-      return this.view(r!);
+      return this.view(r!, (await this.targetsOf([m.id])).get(m.id));
+    });
+  }
+
+  /**
+   * D2: Richtwerte eines Tests je Altersspanne setzen (ersetzt alle bisherigen). Teil des Testkatalogs, darum `metric:manage`
+   * (vereinsweit; `test:manage` gilt je Team und passt nicht zu vereinsweiten Richtwerten).
+   */
+  @Put("tests/catalog/:key/targets")
+  async putTargets(@Param("key") key: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    this.manage(a);
+    if (!METRIC_KEY.test(key)) throw new NotFoundException();
+    const v = parse(metricTargetsSchema, body);
+    const [m] = await this.db.select().from(s.metricDefinitions)
+      .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.key, key), eq(s.metricDefinitions.category, "test")));
+    if (!m) throw new NotFoundException();
+    if (m.better === "none" && v.targets.length) throw invalid("Ohne „besser ist“ gibt es keinen Richtwert");
+    const d = m.definition as Recorded;
+    for (const t of v.targets) {
+      const problem = testValueProblem(t.value, { valueType: m.valueType, min: d.min, max: d.max, decimals: d.decimals, unit: m.unit });
+      if (problem) throw invalid(`Richtwert ${t.ageFrom}–${t.ageTo}: ${problem}`);
+    }
+    return writeWithAudit(this.db, a, "metric:manage", { op: "test_targets", key, count: v.targets.length }, async (tx) => {
+      await tx.delete(s.metricTargets).where(eq(s.metricTargets.metricId, m.id));
+      if (v.targets.length) {
+        await tx.insert(s.metricTargets).values(v.targets.map((t) => ({ clubId: a.clubId, metricId: m.id, ageFrom: t.ageFrom, ageTo: t.ageTo, value: String(t.value), label: t.label })));
+      }
+      return { targets: v.targets };
     });
   }
 }
