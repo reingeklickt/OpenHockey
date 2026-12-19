@@ -145,7 +145,9 @@ export class StatsController {
       team: { id: team.id, name: team.name }, complete: names, canManage: this.may(a, "game:manage", teamId), settings,
       competitions: competitions.map((c) => ({ id: c.id, name: c.name, archived: c.archived !== null })),
       metrics: this.metricsView(cat), skaters: rows.filter((r) => !r.goalie || (r.values.gp ?? 0) > (r.values.g_gp ?? 0)),
-      goalies: rows.filter((r) => r.goalie), teamValues: pick(result.team, cat), periods: result.periods, games: perGame,
+      goalies: rows.filter((r) => r.goalie), teamValues: pick(result.team, cat), periods: result.periods,
+      // Für die Beschriftung (Drittel/Verlängerung); bei gemischter Einteilung der Spiele nur die Nummer.
+      regularPeriods: new Set(data.games.map((g) => g.periods)).size === 1 ? data.games[0]!.periods : null, games: perGame,
     };
   }
 

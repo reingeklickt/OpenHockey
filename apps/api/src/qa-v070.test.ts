@@ -5,6 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -65,5 +66,22 @@ describe("ISSUE-001: Nachträgliche Korrektur eines vergangenen Termins", () => 
     const id = await event(new Date(Date.now() + 3 * DAY));
     await send(coach, "patch", `/events/${id}`, { location: "Andere Halle" }).expect(200);
     expect((await updates(id)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("ISSUE-003: Tore je Abschnitt kennen die Zahl der regulären Abschnitte", () => {
+  it("liefert regularPeriods, damit die Verlängerung nicht als „4“ erscheint", async () => {
+    const coach = await login("trainer@dummy.test");
+    const ev = await event(new Date(Date.now() - 2 * DAY));
+    const g = (await send(coach, "post", `/events/${ev}/games`, { opponent: "EV Verlängerung" }).expect(201)).body;
+    await send(coach, "put", `/games/${g.id}/events/${randomUUID()}`, { type: "goal", side: "against", period: 1, clockSec: 100, seq: 1, opponentNumber: 7 }).expect(200);
+    await send(coach, "put", `/games/${g.id}/events/${randomUUID()}`, { type: "goal", side: "for", period: 4, clockSec: 60, seq: 2, strength: "even",
+      players: [{ playerId: await playerId("Anna"), role: "scorer" }] }).expect(200);
+    await send(coach, "put", `/games/${g.id}/events/${randomUUID()}`, { type: "goal", side: "for", period: 3, clockSec: 60, seq: 3, strength: "even",
+      players: [{ playerId: await playerId("Ben"), role: "scorer" }] }).expect(200);
+    await send(coach, "post", `/games/${g.id}/status`, { status: "final" }).expect(200);
+    const r = (await coach.get(`/teams/${ids.u11}/stats`).expect(200)).body;
+    expect(r.periods.map((p: any) => p.period)).toEqual([1, 3, 4]);
+    expect(r.regularPeriods).toBe(3);
   });
 });
