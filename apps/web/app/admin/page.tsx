@@ -1,12 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
-import { STAFF_ROLE_DE } from "@openhockey/shared";
+
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, StatusPill, Surface, TwoPane, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { PermissionOverview } from "./PermissionOverview";
 import { PersonList, type ListMeta } from "./PersonList";
+import { STAFF_ROLE_L } from "../../lib/labels";
 interface GroupOpt { id: string; name: string; teamName: string | null; functions: { id: string; name: string }[] }
 interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string }[] }
 
@@ -92,7 +93,7 @@ export default function Admin() {
           {kind === "coach" && ov && (
             <div className={s.two}>
               <SelectField label="Team" name="team">{ov.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
-              <SelectField label="Aufgabe" name="staffRole">{Object.entries(STAFF_ROLE_DE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
+              <SelectField label="Aufgabe" name="staffRole">{Object.entries(STAFF_ROLE_L).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
             </div>
           )}
           {groups.length > 0 && (

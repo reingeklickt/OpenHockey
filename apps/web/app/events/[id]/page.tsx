@@ -1,9 +1,10 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Ban, BellRing, Pencil, SquarePen } from "lucide-react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
-import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "../../../lib/api";
+import { api, dateLabel, timeRange, toneOf, useMe } from "../../../lib/api";
 import {
   Actions, Button, Field, Loading, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
 } from "../../../lib/ui";
@@ -14,7 +15,8 @@ import { useSubgroups } from "../../../lib/Subgroups";
 import { Nominations } from "./nominations";
 import { Games } from "./games";
 import s from "./event.module.css";
-import { appLocale } from "../../../lib/locale";
+import { appLocale, tx } from "../../../lib/locale";
+import { STATUS_L, TYPE_L } from "../../../lib/labels";
 
 interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
@@ -22,13 +24,12 @@ interface Rsvps { counts: Record<string, number>; players: Player[] }
 
 const ORDER_TALLY = ["yes", "maybe", "no", "open"] as const;
 const ORDER_GROUPS = ["open", "yes", "maybe", "no"] as const;
-const TALLY_DE = { yes: "Ja", maybe: "Vielleicht", no: "Nein", open: "Offen" } as const;
-const GROUP_DE = { open: "offen", yes: "zugesagt", maybe: "vielleicht", no: "abgesagt" } as const;
-
-const SAVED: Record<RsvpStatus, string> = { yes: "Zusage gespeichert", maybe: "„Vielleicht“ gespeichert", no: "Absage gespeichert" };
 
 export default function EventPage() {
   const { id } = useParams<{ id: string }>();
+  const t = useTranslations("termin");
+  const tt = useTranslations("termine");
+  const ta = useTranslations("allgemein");
   const me = useMe();
   const toast = useToast();
   const confirm = useConfirm();
@@ -51,7 +52,7 @@ export default function EventPage() {
     // Nur die Termin-Abfrage selbst bedeutet bei 400/404 "nicht gefunden" (ungültige ID); andere Fehler zeigen ihren echten Text.
     let evRes: Ev;
     try { evRes = await api<Ev>(`/events/${id}`); }
-    catch (e: any) { setError(e.status === 404 || e.status === 400 ? "Termin nicht gefunden." : e.message); return; }
+    catch (e: any) { setError(e.status === 404 || e.status === 400 ? t("nichtGefunden") : e.message); return; }
     // M12: über einen Gruppendienst sichtbar: keine Zusagen und Fahrten, nur die Dienste der eigenen Gruppe.
     if (evRes.access === "group_task") { setEv(evRes); setRs({ counts: {}, players: [] }); return; }
     try { setEv(evRes); setRs(await api<Rsvps>(`/events/${id}/rsvps`)); }
@@ -66,7 +67,7 @@ export default function EventPage() {
     const prev = p.status;
     const path = `/events/${id}/rsvp?player=${p.playerId}`;
     if (await act(() => api(path, { method: "PUT", body: { status } }))) {
-      toast.show(`${p.firstName}: ${SAVED[status]}`, async () => {
+      toast.show(tt("gespeichert", { name: p.firstName, status }), async () => {
         await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
         await load();
       }, `rsvp:${id}:${p.playerId}`);
@@ -78,8 +79,8 @@ export default function EventPage() {
     const f = new FormData(e.currentTarget);
     const start = localToUtc(String(f.get("start")), tz);
     const end = localToUtc(String(f.get("end")), tz);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) { setError("Bitte Beginn und Ende vollständig angeben."); return; }
-    if (end <= start) { setError("Das Ende muss nach dem Beginn liegen."); return; }
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) { setError(t("zeitFehlt")); return; }
+    if (end <= start) { setError(t("endeVorBeginn")); return; }
     setError("");
     try {
       await api(`/events/${id}`, { method: "PATCH", body: {
@@ -91,7 +92,7 @@ export default function EventPage() {
       await load(); setNomKey((k) => k + 1);
     } catch (err) {
       const c = venueConflictOf(err);
-      if (c) setConflict(c); else setError(err instanceof Error ? err.message : "Fehler");
+      if (c) setConflict(c); else setError(err instanceof Error ? err.message : ta("fehler"));
     }
   }
 
@@ -101,8 +102,8 @@ export default function EventPage() {
 
   async function cancel() {
     const ok = await confirm({
-      title: "Termin absagen?", danger: true, confirm: "Absagen",
-      message: "Alle Eltern bekommen sofort eine E-Mail. Das lässt sich nicht rückgängig machen.",
+      title: t("absagenFrage"), danger: true, confirm: t("absagen"),
+      message: t("absagenText"),
     });
     if (ok) await act(() => api(`/events/${id}/cancel`, { method: "POST", body: {} }));
   }
@@ -110,83 +111,83 @@ export default function EventPage() {
   /** „Familien erinnern“: die Erinnerung „Zusage fehlt“ von Hand, an alle Familien ohne Antwort (Server sperrt 12 Stunden). */
   async function remind(count: number) {
     const ok = await confirm({
-      title: "Familien erinnern?", confirm: "Erinnern",
-      message: `Die Familien von ${count === 1 ? "einem Kind" : `${count} Kindern`} ohne Antwort bekommen jetzt eine E-Mail (und eine Push-Nachricht, wenn eingeschaltet). Das geht einmal in 12 Stunden.`,
+      title: t("erinnernFrage"), confirm: t("erinnern"),
+      message: t("erinnernText", { count }),
     });
     if (!ok) return;
     setError("");
     try {
       const r = await api<{ families: number; remindedAt: string }>(`/events/${id}/remind`, { method: "POST", body: {} });
-      toast.show(r.families === 1 ? "1 Familie erinnert" : `${r.families} Familien erinnert`);
+      toast.show(t("erinnert", { count: r.families }));
       setEv((cur) => (cur ? { ...cur, remindedAt: r.remindedAt } : cur));
     } catch (e: any) { setError(e.message); }
   }
 
-  if (error && !ev) return <Shell title="Termin"><Notice tone="error">{error}</Notice><p><a href="/me">Zu den Terminen</a></p></Shell>;
-  if (!ev || !rs) return <Shell title="Termin"><Loading lines={5} /></Shell>;
+  if (error && !ev) return <Shell title={t("titel")}><Notice tone="error">{error}</Notice><p><a href="/me">{t("zuTerminen")}</a></p></Shell>;
+  if (!ev || !rs) return <Shell title={t("titel")}><Loading lines={5} /></Shell>;
   const cancelled = ev.status === "cancelled";
   const named = rs.players.some((p) => p.lastName !== undefined);
   const kids = rs.players.filter((p) => me?.children.includes(p.playerId));
   const total = rs.players.length || 1;
   return (
-    <Shell title={`${TYPE_DE[ev.type]} ${ev.teamName}`}>
+    <Shell title={`${TYPE_L[ev.type]} ${ev.teamName}`}>
       {error && <Notice tone="error">{error}</Notice>}
-      {cancelled && <Notice tone="error">Dieser Termin fällt aus.</Notice>}
+      {cancelled && <Notice tone="error">{t("faelltAus")}</Notice>}
       <dl className={s.facts}>
-        <div><dt>Wann</dt><dd className={cancelled ? s.struck : undefined}>{dateLabel(ev.startsAt, tz)}, {timeRange(ev.startsAt, ev.endsAt, tz)}</dd></div>
-        <div><dt>Wo</dt><dd className={cancelled ? s.struck : undefined}>{ev.location}</dd></div>
-        {ev.subgroupName && <div><dt>Für</dt><dd>Teilgruppe {ev.subgroupName}</dd></div>}
-        {ev.note && <div><dt>Hinweis</dt><dd>{ev.note}</dd></div>}
+        <div><dt>{t("wann")}</dt><dd className={cancelled ? s.struck : undefined}>{dateLabel(ev.startsAt, tz)}, {timeRange(ev.startsAt, ev.endsAt, tz)}</dd></div>
+        <div><dt>{t("wo")}</dt><dd className={cancelled ? s.struck : undefined}>{ev.location}</dd></div>
+        {ev.subgroupName && <div><dt>{t("fuer")}</dt><dd>{t("teilgruppe", { name: ev.subgroupName })}</dd></div>}
+        {ev.note && <div><dt>{t("hinweis")}</dt><dd>{ev.note}</dd></div>}
       </dl>
       {ev.canEdit && !cancelled && !editing && (
         <Actions>
-          <Button onPress={startEdit}><Pencil size={18} aria-hidden />Termin ändern</Button>
-          <Button variant="danger" onPress={cancel}><Ban size={18} aria-hidden />Termin absagen</Button>
+          <Button onPress={startEdit}><Pencil size={18} aria-hidden />{t("aendern")}</Button>
+          <Button variant="danger" onPress={cancel}><Ban size={18} aria-hidden />{t("absagenKnopf")}</Button>
         </Actions>
       )}
       {editing && (
-        <Surface as="form" onSubmit={save} aria-label="Termin ändern" className={s.form} onChange={() => setConflict(null)}>
-          <Field label="Beginn" name="start" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.startsAt), tz)} />
-          <Field label="Ende" name="end" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.endsAt), tz)} />
+        <Surface as="form" onSubmit={save} aria-label={t("aendern")} className={s.form} onChange={() => setConflict(null)}>
+          <Field label={t("beginn")} name="start" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.startsAt), tz)} />
+          <Field label={t("ende")} name="end" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.endsAt), tz)} />
           {venues && (venues.venues.length > 0 || ev.venueId) && (
-            <SelectField label="Halle" name="venue" value={venueId} onChange={(e) => {
+            <SelectField label={t("halle")} name="venue" value={venueId} onChange={(e) => {
               const v = venues.venues.find((x) => x.id === e.target.value);
               setVenueId(e.target.value);
               if (v) setPlace(v.name);
             }}>
-              <option value="">Keine Halle</option>
-              {ev.venueId && !venues.venues.some((v) => v.id === ev.venueId) && <option value={ev.venueId}>{ev.venueName} (archiviert)</option>}
+              <option value="">{t("keineHalle")}</option>
+              {ev.venueId && !venues.venues.some((v) => v.id === ev.venueId) && <option value={ev.venueId}>{t("archiviert", { name: ev.venueName ?? "" })}</option>}
               {venues.venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </SelectField>
           )}
-          <Field label="Ort" name="location" required value={place} onChange={(e) => setPlace(e.target.value)} />
+          <Field label={t("ort")} name="location" required value={place} onChange={(e) => setPlace(e.target.value)} />
           {subgroups && (subgroups.subgroups.length > 0 || ev.subgroupId) && (
-            <SelectField label="Für wen" name="subgroup" value={subgroupId} onChange={(e) => setSubgroupId(e.target.value)}
-              hint="Mit Teilgruppe sehen nur deren Spieler und Eltern (und Nominierte) den Termin. Wer dann nicht mehr eingeladen ist, verliert Zusage und Mitfahrt.">
-              <option value="">Ganzes Team</option>
-              {subgroups.subgroups.map((g) => <option key={g.id} value={g.id}>Teilgruppe {g.name}</option>)}
+            <SelectField label={t("fuerWen")} name="subgroup" value={subgroupId} onChange={(e) => setSubgroupId(e.target.value)}
+              hint={t("fuerWenHinweis")}>
+              <option value="">{t("ganzesTeam")}</option>
+              {subgroups.subgroups.map((g) => <option key={g.id} value={g.id}>{t("teilgruppe", { name: g.name })}</option>)}
             </SelectField>
           )}
-          <Field label="Hinweis" name="note" defaultValue={ev.note ?? ""} hint="Der Hinweis steht auch im Kalender-Abo (falls der Verein es freigibt). Bitte keine Namen von Kindern." />
-          {conflict && <ConflictWarning data={conflict} tz={tz} action="Trotzdem speichern" />}
-          <Actions><Button variant="primary" type="submit">{conflict ? "Trotzdem speichern" : "Speichern"}</Button><Button type="button" onPress={() => { setEditing(false); setConflict(null); }}>Abbrechen</Button></Actions>
+          <Field label={t("hinweis")} name="note" defaultValue={ev.note ?? ""} hint={t("hinweisHinweis")} />
+          {conflict && <ConflictWarning data={conflict} tz={tz} action={t("trotzdem")} />}
+          <Actions><Button variant="primary" type="submit">{conflict ? t("trotzdem") : ta("speichern")}</Button><Button type="button" onPress={() => { setEditing(false); setConflict(null); }}>{ta("abbrechen")}</Button></Actions>
         </Surface>
       )}
 
       {ev.access === "group_task" && (
         <>
-          <Notice tone="info">Du siehst diesen Termin, weil deine Gruppe hier einen Dienst hat.</Notice>
+          <Notice tone="info">{t("gruppenDienst")}</Notice>
           <Helpers eventId={ev.id} kids={[]} cancelled={cancelled} />
         </>
       )}
       {ev.access !== "group_task" && <>
       {!cancelled && kids.length > 0 && (
-        <Section title={kids.length > 1 ? "Eure Antworten" : "Deine Antwort"}>
+        <Section title={kids.length > 1 ? t("eureAntworten") : t("deineAntwort")}>
           <Surface>
             {kids.map((p) => (
               <div key={p.playerId} className={s.answer}>
-                <p className={s.answerName}>Für {p.firstName}</p>
-                <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(p, st)} />
+                <p className={s.answerName}>{t("fuerName", { name: p.firstName })}</p>
+                <RsvpButtons label={tt("zusageFuer", { name: p.firstName })} status={p.status} onAnswer={(st) => answer(p, st)} />
                 {!named && <div className={s.answerMore}><AvailabilityControl playerId={p.playerId} name={p.firstName} until={p.unavailableUntil ?? null} onChange={load} /></div>}
               </div>
             ))}
@@ -194,11 +195,11 @@ export default function EventPage() {
         </Section>
       )}
 
-      <Section title="Zusagen">
+      <Section title={t("zusagen")}>
         {/* Designkonzept 18.12.: vier Zahlen in der Nummernstufe, darunter (nur Trainerstab) die Namen nach Antwort gruppiert, „Offen“ zuerst. */}
-        <dl className={s.tally} aria-label="Zusagen in Zahlen">
+        <dl className={s.tally} aria-label={t("zusagenZahlen")}>
           {ORDER_TALLY.map((k) => (
-            <div key={k} data-status={k}><dt>{TALLY_DE[k]}</dt><dd>{rs.counts[k] ?? 0}</dd></div>
+            <div key={k} data-status={k}><dt>{t(`tally.${k}`)}</dt><dd>{rs.counts[k] ?? 0}</dd></div>
           ))}
         </dl>
         {named && (
@@ -212,7 +213,7 @@ export default function EventPage() {
           if (group.length === 0) return null;
           return (
             <div key={k} className={s.statusGroup}>
-              <h3 className={s.groupTitle}><span className={s.groupCount}>{group.length}</span> {GROUP_DE[k]}</h3>
+              <h3 className={s.groupTitle}><span className={s.groupCount}>{group.length}</span> {t(`gruppe.${k}`)}</h3>
               <ul className={s.players}>
                 {group.map((p) => {
                   const editable = ev.canEdit && !cancelled;
@@ -220,9 +221,9 @@ export default function EventPage() {
                   return (
                     <li key={p.playerId} className={s.player}>
                       <div className={s.playerMain}>
-                        <span className={s.playerName}>{p.firstName} {p.lastName}<SrOnly>: {STATUS_DE[p.status]}</SrOnly></span>
+                        <span className={s.playerName}>{p.firstName} {p.lastName}<SrOnly>: {STATUS_L[p.status]}</SrOnly></span>
                         {editable && (
-                          <button type="button" className={s.edit} aria-expanded={expanded} aria-label={`Antwort für ${p.firstName} bearbeiten`}
+                          <button type="button" className={s.edit} aria-expanded={expanded} aria-label={t("bearbeiten", { name: p.firstName })}
                             onClick={() => setOpen(expanded ? null : p.playerId)}><SquarePen size={20} aria-hidden /></button>
                         )}
                       </div>
@@ -233,7 +234,7 @@ export default function EventPage() {
                       )}
                       {editable && expanded && (
                         <div className={s.playerMore}>
-                          <RsvpButtons label={`Zusage für ${p.firstName}`} status={p.status} onAnswer={(st) => answer(p, st)} />
+                          <RsvpButtons label={tt("zusageFuer", { name: p.firstName })} status={p.status} onAnswer={(st) => answer(p, st)} />
                         </div>
                       )}
                     </li>
@@ -244,13 +245,13 @@ export default function EventPage() {
                 <div className={s.remind}>
                   {ev.remindedAt
                     ? <p className={s.reminded}><BellRing size={16} aria-hidden /> {remindedText(ev.remindedAt, ev.remindCooldownHours ?? 12, tz)}</p>
-                    : <Button onPress={() => remind(group.filter((p) => !p.unavailableUntil).length)}><BellRing size={18} aria-hidden /> Familien erinnern</Button>}
+                    : <Button onPress={() => remind(group.filter((p) => !p.unavailableUntil).length)}><BellRing size={18} aria-hidden /> {t("familienErinnern")}</Button>}
                 </div>
               )}
             </div>
           );
         })}
-        <WhoSees>{named ? "Die Liste mit Namen sehen nur Trainer und Verantwortliche des Teams. Eltern sehen nur ihr eigenes Kind." : "Namen anderer Kinder sehen nur Trainer und Verantwortliche."}</WhoSees>
+        <WhoSees>{named ? t("werSiehtNamen") : t("werSiehtOhne")}</WhoSees>
       </Section>
 
       {ev.canEdit && <Nominations key={nomKey} eventId={ev.id} cancelled={cancelled} onChange={load} />}
@@ -268,12 +269,13 @@ export default function EventPage() {
 
 /** „Erinnert heute um 16:20 Uhr, wieder ab 04:20 Uhr“: statt eines Knopfs, der während der Sperre nur eine Fehlermeldung brächte. */
 function remindedText(at: string, hours: number, tz: string) {
+  const tr = tx();
   const t = (d: Date) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(d);
   const day = (d: Date) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const when = (d: Date) => {
     const today = day(new Date()), tomorrow = day(new Date(Date.now() + 86_400_000));
-    return day(d) === today ? `heute um ${t(d)} Uhr` : day(d) === tomorrow ? `morgen um ${t(d)} Uhr` : `am ${dateLabel(d.toISOString(), tz)} um ${t(d)} Uhr`;
+    return tr("termin.wannErinnert", { day: day(d) === today ? "today" : day(d) === tomorrow ? "tomorrow" : "other", date: dateLabel(d.toISOString(), tz), time: t(d) });
   };
   const sent = new Date(at);
-  return `Familien ${when(sent)} erinnert. Wieder möglich ${when(new Date(sent.getTime() + hours * 3_600_000))}.`;
+  return tr("termin.erinnertAm", { sent: when(sent), next: when(new Date(sent.getTime() + hours * 3_600_000)) });
 }

@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, Dumbbell, Image as ImageIcon, Plus, Printer } from "lucide-react";
-import { api, fmt, TYPE_DE, useMe } from "../../lib/api";
+import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Segmented, Shell, Stat, Stats, StatusPill, WhoSees } from "../../lib/ui";
 import { deDay, getParam, setParams, todayIn, trainingTeams } from "../../lib/views";
 import t from "./training.module.css";
 import { appLocale } from "../../lib/locale";
+import { TYPE_L } from "../../lib/labels";
 
 type Tab = "plaene" | "uebungen" | "bericht";
 
@@ -107,7 +108,7 @@ function Plans({ teamId, tz }: { teamId: string; tz: string }) {
             <GroupedList title="Pläne an Terminen">
               {plans.map((p) => (
                 <Row key={p.id} href={`/training/plan/${p.id}`}
-                  sub={<>{p.startsAt ? `${TYPE_DE[p.eventType ?? ""] ?? "Termin"} ${fmt(p.startsAt, tz)}` : "ohne Termin"}{sub(p) ? `, ${sub(p)}` : ""}</>}
+                  sub={<>{p.startsAt ? `${TYPE_L[p.eventType ?? ""] ?? "Termin"} ${fmt(p.startsAt, tz)}` : "ohne Termin"}{sub(p) ? `, ${sub(p)}` : ""}</>}
                   value={p.eventStatus === "cancelled" ? <StatusPill tone="error">Fällt aus</StatusPill> : undefined}>
                   {p.title}
                 </Row>
@@ -233,7 +234,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
                   <tbody>
                     {data.events.map((e) => (
                       <tr key={e.id}>
-                        <th scope="row" className={e.cancelled ? t.cancelled : undefined}><a href={`/events/${e.id}`}>{TYPE_DE[e.type] ?? e.type} {fmt(e.startsAt, tz)}</a>{e.cancelled ? " (abgesagt)" : ""}</th>
+                        <th scope="row" className={e.cancelled ? t.cancelled : undefined}><a href={`/events/${e.id}`}>{TYPE_L[e.type] ?? e.type} {fmt(e.startsAt, tz)}</a>{e.cancelled ? " (abgesagt)" : ""}</th>
                         <td>{e.cancelled ? "–" : e.total === null ? "nicht erfasst" : `${e.present} von ${e.total}`}</td>
                         <td>{e.plannedMinutes ? `${e.plannedMinutes} Min.` : "–"}</td>
                       </tr>

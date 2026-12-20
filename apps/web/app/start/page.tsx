@@ -1,17 +1,18 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { CalendarPlus, Users } from "lucide-react";
-import { api, dateLabel, timeRange, TYPE_DE, useMe } from "../../lib/api";
+import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, Shell, SrOnly, StatusPill } from "../../lib/ui";
 import { dayKey, kaderTeams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import me_s from "../me/me.module.css";
 import a from "../ansichten.module.css";
 import s from "./heute.module.css";
+import { TYPE_L } from "../../lib/labels";
 
 type Up = Overview["upcoming"][number] & { teamId: string; teamName: string };
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-const when = (u: Up, tz: string) => `${TYPE_DE[u.type]} ${u.teamName}, ${dateLabel(u.startsAt, tz)}`;
+const when = (u: Up, tz: string) => `${TYPE_L[u.type]} ${u.teamName}, ${dateLabel(u.startsAt, tz)}`;
 
 /**
  * „Heute“ für Trainerstab und Verein (Designkonzept 18.12., ersetzt die Kennzahlen aus M9 Teil D):
@@ -19,6 +20,8 @@ const when = (u: Up, tz: string) => `${TYPE_DE[u.type]} ${u.teamName}, ${dateLab
  * und die Teams. Eltern und Spieler bleiben auf „Termine“ (/me).
  */
 export default function Heute() {
+  const t = useTranslations("heute");
+  const ta = useTranslations("allgemein");
   const me = useMe();
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const teams = kaderTeams(me);
@@ -51,19 +54,19 @@ export default function Heute() {
   const outNames = [...new Map(out.map((p) => [p.id, `${p.firstName} ${p.lastName}`])).values()];
 
   return (
-    <Shell title="Heute">
+    <Shell title={t("titel")}>
       {me && teams.length === 0 ? (
-        <EmptyState icon={Users} action={<a href="/me">Zu deinen Terminen</a>}>Hier erscheint die Übersicht deiner Teams, sobald du in einem Team Trainer oder Betreuer bist.</EmptyState>
+        <EmptyState icon={Users} action={<a href="/me">{t("zuTerminen")}</a>}>{t("leer")}</EmptyState>
       ) : error ? <Notice tone="error">{error}</Notice> : !ovs ? <Loading lines={4} /> : (
         <>
           <p className={a.lead}>
-            {me && <>Hallo {me.user.name}. </>}
-            {todays.length ? `Heute ${plural(todays.length, "steht ein Termin", `stehen ${todays.length} Termine`)} an.`
-              : active.length ? "Heute steht nichts an." : "In den nächsten 14 Tagen stehen keine Termine an."}
+            {me && <>{t("hallo", { name: me.user.name })} </>}
+            {todays.length ? t("heuteTermine", { count: todays.length })
+              : active.length ? t("heuteNichts") : t("keine14")}
           </p>
 
           {todays.length > 0 && (
-            <ul className={s.today} aria-label="Heute">
+            <ul className={s.today} aria-label={t("titel")}>
               {todays.map((u) => {
                 const total = u.counts.yes + u.counts.maybe + u.counts.no + u.counts.open;
                 return (
@@ -71,10 +74,10 @@ export default function Heute() {
                     <a href={`/events/${u.id}`} className={s.todayCard}>
                       <span className={s.todayTime}>{timeRange(u.startsAt, u.endsAt, tz).slice(0, 5)}</span>
                       <span className={s.todayMain}>
-                        <span className={s.todayTitle}>{TYPE_DE[u.type]} {u.teamName}{u.subgroupName ? ` · ${u.subgroupName}` : null}</span>
+                        <span className={s.todayTitle}>{TYPE_L[u.type]} {u.teamName}{u.subgroupName ? ` · ${u.subgroupName}` : null}</span>
                         <span className={s.todaySub}>{u.location}</span>
                       </span>
-                      <span className={s.todayCount}><span className={s.num}>{u.counts.yes}</span> von {total} dabei</span>
+                      <span className={s.todayCount}>{t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>
                     </a>
                   </li>
                 );
@@ -82,34 +85,34 @@ export default function Heute() {
             </ul>
           )}
 
-          <h2 className={s.sectionTitle}>Braucht dich</h2>
-          <ul className={s.tasks} aria-label="Braucht dich">
+          <h2 className={s.sectionTitle}>{t("brauchtDich")}</h2>
+          <ul className={s.tasks} aria-label={t("brauchtDich")}>
             {openAnswers.slice(0, shownOpen).map((u) => (
-              <Task key={`o${u.id}`} n={u.counts.open} label={plural(u.counts.open, "Antwort offen", "Antworten offen")} sub={when(u, tz)} href={`/events/${u.id}`} tone="warning" />
+              <Task key={`o${u.id}`} n={u.counts.open} label={t("antwortenOffen", { count: u.counts.open })} sub={when(u, tz)} href={`/events/${u.id}`} tone="warning" />
             ))}
             {openAnswers.length > shownOpen && (
-              <Task n={openAnswers.slice(shownOpen).reduce((n, u) => n + u.counts.open, 0)} label="weitere Antworten offen" sub={`bei ${openAnswers.length - shownOpen} weiteren Terminen`} href="/kalender" tone="warning" />
+              <Task n={openAnswers.slice(shownOpen).reduce((n, u) => n + u.counts.open, 0)} label={t("weitereOffen")} sub={t("beiWeiteren", { count: openAnswers.length - shownOpen })} href="/kalender" tone="warning" />
             )}
             {freeSlots.slice(0, 2).map((u) => (
-              <Task key={`d${u.id}`} n={u.freeHelperSlots} label={plural(u.freeHelperSlots, "Dienst frei", "Dienste frei")} sub={when(u, tz)} href={`/events/${u.id}`} tone="warning" />
+              <Task key={`d${u.id}`} n={u.freeHelperSlots} label={t("diensteFrei", { count: u.freeHelperSlots })} sub={when(u, tz)} href={`/events/${u.id}`} tone="warning" />
             ))}
             {outNames.length > 0 && (
-              <Task n={outNames.length} label="nicht verfügbar" sub={outNames.slice(0, 4).join(", ") + (outNames.length > 4 ? ` und ${outNames.length - 4} weitere` : "")} href={`/kader?team=${(ovs ?? []).find((o) => o.players.some((p) => p.id === out[0]?.id))?.team.id ?? ""}`} tone="neutral" />
+              <Task n={outNames.length} label={t("nichtVerfuegbar")} sub={outNames.slice(0, 4).join(", ") + (outNames.length > 4 ? t("undWeitere", { count: outNames.length - 4 }) : "")} href={`/kader?team=${(ovs ?? []).find((o) => o.players.some((p) => p.id === out[0]?.id))?.team.id ?? ""}`} tone="neutral" />
             )}
             {openAnswers.length === 0 && freeSlots.length === 0 && outNames.length === 0 && (
-              <li className={s.done}>Alles erledigt. Alle haben geantwortet, alle Dienste sind besetzt.</li>
+              <li className={s.done}>{t("erledigt")}</li>
             )}
           </ul>
 
           {creatable.length > 0 && (
             <p className={me_s.create}>
-              {creatable.map((t) => <a key={t.id} href={`/teams/${t.id}/new`} className={me_s.createLink}><CalendarPlus size={18} aria-hidden />Neuer Termin {t.name}</a>)}
+              {creatable.map((x) => <a key={x.id} href={`/teams/${x.id}/new`} className={me_s.createLink}><CalendarPlus size={18} aria-hidden />{t("neuerTermin", { team: x.name })}</a>)}
             </p>
           )}
 
           <div className={a.columns}>
-            <GroupedList title="Als Nächstes">
-              {upcoming.length === 0 ? <Row>Keine Termine in den nächsten 14 Tagen.</Row> : upcoming.slice(0, 6).map((u) => {
+            <GroupedList title={t("alsNaechstes")}>
+              {upcoming.length === 0 ? <Row>{t("keine14Kurz")}</Row> : upcoming.slice(0, 6).map((u) => {
                 const cancelled = u.status === "cancelled";
                 const total = u.counts.yes + u.counts.maybe + u.counts.no + u.counts.open;
                 return (
@@ -117,28 +120,28 @@ export default function Heute() {
                     sub={<>
                       <span className={cancelled ? a.cancelled : undefined}><SrOnly>{dateLabel(u.startsAt, tz)}, </SrOnly><span className={a.when}>{timeRange(u.startsAt, u.endsAt, tz)}</span></span>
                       {/* Unter der Uhrzeit statt als Wert rechts: in der halben Spalte rutschte der Wert sonst in eine eigene Zeile (Design-Review 18.12.). */}
-                      {!cancelled && <span className={s.ratioLine}><span className={s.num}>{u.counts.yes}</span> von {total} dabei</span>}
+                      {!cancelled && <span className={s.ratioLine}>{t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>}
                     </>}
-                    value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : undefined}>
-                    <span className={cancelled ? a.cancelled : undefined}>{TYPE_DE[u.type]} {u.teamName}{u.subgroupName ? ` · ${u.subgroupName}` : null}</span>
+                    value={cancelled ? <StatusPill tone="error">{ta("faelltAus")}</StatusPill> : undefined}>
+                    <span className={cancelled ? a.cancelled : undefined}>{TYPE_L[u.type]} {u.teamName}{u.subgroupName ? ` · ${u.subgroupName}` : null}</span>
                   </Row>
                 );
               })}
             </GroupedList>
-            <GroupedList title="Teams">
+            <GroupedList title={t("teams")}>
               {(ovs ?? []).map((o) => {
                 const n = o.players.filter((p) => stillUnavailable(p.unavailableUntil, today)).length;
                 const ev = o.upcoming.filter((u) => u.status !== "cancelled").length;
                 return (
                   <Row key={o.team.id} href={`/kader?team=${o.team.id}`}
-                    sub={[`${o.players.length} Spieler`, n ? `${n} nicht verfügbar` : null, `${ev} ${plural(ev, "Termin", "Termine")} in 14 Tagen`].filter(Boolean).join(", ")}>
+                    sub={[t("spieler", { count: o.players.length }), n ? t("nNichtVerfuegbar", { count: n }) : null, t("termine14", { count: ev })].filter(Boolean).join(", ")}>
                     {o.team.name}
                   </Row>
                 );
               })}
             </GroupedList>
           </div>
-          <p className={s.more}><a href="/me">Meine Termine und Zusagen</a></p>
+          <p className={s.more}><a href="/me">{t("meineTermine")}</a></p>
         </>
       )}
     </Shell>

@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { UserCheck } from "lucide-react";
-import { MEMBERSHIP_KIND_DE } from "@openhockey/shared";
+
 import { api } from "../../../lib/api";
 import { Actions, Button, Notice, Section, useToast, WhoSees } from "../../../lib/ui";
 import t from "../../training/training.module.css";
+import { MEMBERSHIP_KIND_L } from "../../../lib/labels";
 
 interface Nominee { playerId: string; firstName: string; lastName: string; kind: "primary" | "secondary" | "guest"; eventsScope: "all" | "nominated"; invitedAnyway: boolean; nominated: boolean }
 
@@ -47,7 +48,7 @@ export function Nominations({ eventId, cancelled, onChange }: { eventId: string;
               <input type="checkbox" disabled={cancelled} checked={chosen.has(p.playerId)}
                 onChange={(e) => setChosen((cur) => { const n = new Set(cur); if (e.target.checked) n.add(p.playerId); else n.delete(p.playerId); return n; })} />
               {p.firstName} {p.lastName}
-              <span className={t.checkSub}>{p.kind !== "primary" ? MEMBERSHIP_KIND_DE[p.kind] : p.eventsScope === "nominated" ? "nur nominierte Termine" : "andere Teilgruppe"}</span>
+              <span className={t.checkSub}>{p.kind !== "primary" ? MEMBERSHIP_KIND_L[p.kind] : p.eventsScope === "nominated" ? "nur nominierte Termine" : "andere Teilgruppe"}</span>
             </label>
           </li>
         ))}

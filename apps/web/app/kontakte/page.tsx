@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Contact, Mail, Phone } from "lucide-react";
-import { formatPhone, STAFF_ROLE_DE } from "@openhockey/shared";
+import { formatPhone } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, WhoSees } from "../../lib/ui";
 import { getParam, setParams } from "../../lib/views";
 import s from "../ansichten.module.css";
+import { STAFF_ROLE_L } from "../../lib/labels";
 
 interface Reach { phone: string | null; email: string | null }
 interface Contacts {
@@ -14,7 +15,7 @@ interface Contacts {
   families: { playerId: string; player: string; self: Reach | null; parents: ({ name: string } & Reach)[] }[];
   mine: { sharePhone: boolean; shareEmail: boolean };
 }
-const ROLE_DE: Record<string, string> = STAFF_ROLE_DE;
+const ROLE_L: Record<string, string> = STAFF_ROLE_L;
 
 /** Telefon und E-Mail als Links (Anruf, Mail). Nur was die Person freigegeben hat, kommt überhaupt vom Server. */
 function ReachLinks({ r, who }: { r: Reach | null; who: string }) {
@@ -72,7 +73,7 @@ export default function Kontakte() {
               <div className={s.columns}>
                 <GroupedList title="Trainerstab">
                   {c.staff.length === 0 ? <Row>Kein Trainerstab eingetragen.</Row> : c.staff.map((x) => (
-                    <Row key={x.userId} sub={<>{[...x.roles.map((r) => ROLE_DE[r] ?? r), x.title].filter(Boolean).join(", ")}<ReachLinks r={x} who={x.name} /></>}>{x.name}</Row>
+                    <Row key={x.userId} sub={<>{[...x.roles.map((r) => ROLE_L[r] ?? r), x.title].filter(Boolean).join(", ")}<ReachLinks r={x} who={x.name} /></>}>{x.name}</Row>
                   ))}
                 </GroupedList>
                 <GroupedList title={`Familien (${c.families.length})`} footer={<WhoSees>Hier steht nur, wer Telefon oder E-Mail selbst freigegeben hat. Sehen der Trainerstab, die Eltern und die Spieler des Teams.</WhoSees>}>

@@ -2,7 +2,7 @@
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
-import { api, dateLabel, STATUS_DE, timeRange, toneOf, TYPE_DE, useMe } from "../../../lib/api";
+import { api, dateLabel, timeRange, toneOf, useMe } from "../../../lib/api";
 import { DateBlock, GroupedList, Loading, Notice, Row, Segmented, Shell, SrOnly, StatusPill, WhoSees } from "../../../lib/ui";
 import { deDay, participationText, type Profile, type ProfileEvent } from "../../../lib/views";
 import { AvailabilityControl } from "../../events/[id]/extras";
@@ -13,7 +13,8 @@ import { PlayerStats } from "./stats";
 import { TestHistory } from "../../../lib/tests/TestHistory";
 import s from "../../ansichten.module.css";
 import pp from "./profil.module.css";
-import { POSITION_DE, SHOOTS_DE } from "@openhockey/shared";
+import { POSITION_L, SHOOTS_L, STATUS_L, TYPE_L } from "../../../lib/labels";
+
 
 type Tab = "overview" | "events" | "family";
 const ACCOUNT_DE = { active: "Eigenes Konto aktiv", invited: "Eingeladen, noch nicht angemeldet" } as const;
@@ -46,8 +47,8 @@ export default function Spieler() {
         return (
           <Row key={e.id} href={`/events/${e.id}`} leading={<DateBlock iso={e.startsAt} tz={tz} />}
             sub={<span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>, {e.location}</span>}
-            value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : <StatusPill tone={toneOf(e.answer)}>{STATUS_DE[e.answer]}</StatusPill>}>
-            <span className={cancelled ? s.cancelled : undefined}>{TYPE_DE[e.type]} {e.teamName}</span>
+            value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : <StatusPill tone={toneOf(e.answer)}>{STATUS_L[e.answer]}</StatusPill>}>
+            <span className={cancelled ? s.cancelled : undefined}>{TYPE_L[e.type]} {e.teamName}</span>
           </Row>
         );
       })}
@@ -117,8 +118,8 @@ export default function Spieler() {
 function ProfileHead({ p }: { p: Profile }) {
   const nr = p.sport.numbers.find((n) => n.number !== null);
   const facts = [
-    p.sport.position ? POSITION_DE[p.sport.position] : null,
-    p.sport.shoots ? `schießt ${SHOOTS_DE[p.sport.shoots]}` : null,
+    p.sport.position ? POSITION_L[p.sport.position] : null,
+    p.sport.shoots ? `schießt ${SHOOTS_L[p.sport.shoots]}` : null,
     p.teams.length ? p.teams.map((t) => t.name).join(", ") : p.formerSince ? "ehemalig" : null,
   ].filter(Boolean).join(", ");
   return (

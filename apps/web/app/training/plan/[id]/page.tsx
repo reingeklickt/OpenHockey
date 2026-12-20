@@ -4,11 +4,12 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Copy, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { DURATION_MAX, EXERCISE_TITLE_MAX, PLAN_ITEMS_MAX } from "@openhockey/shared";
-import { api, fmt, TYPE_DE, useMe } from "../../../../lib/api";
+import { api, fmt, useMe } from "../../../../lib/api";
 import { ExerciseImage } from "../../../../lib/ExerciseImage";
 import { Actions, Button, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../../lib/ui";
 import { getParam } from "../../../../lib/views";
 import t from "../../training.module.css";
+import { TYPE_L } from "../../../../lib/labels";
 
 interface Plan {
   id: string; teamId: string | null; teamName: string | null; title: string; note: string; isTemplate: boolean; visibleToPlayers: boolean; canEdit: boolean; canCopy: boolean;
@@ -81,7 +82,7 @@ export default function PlanPage() {
         <>
           <p className={t.meta}>
             {[plan.teamName ?? "Vorlage für alle Teams im Verein",
-              plan.isTemplate ? (plan.teamName ? "Vorlage" : null) : plan.event ? `${TYPE_DE[plan.event.type] ?? "Termin"} ${fmt(plan.event.startsAt, tz)}, ${plan.event.location}` : "ohne Termin",
+              plan.isTemplate ? (plan.teamName ? "Vorlage" : null) : plan.event ? `${TYPE_L[plan.event.type] ?? "Termin"} ${fmt(plan.event.startsAt, tz)}, ${plan.event.location}` : "ohne Termin",
               plan.totalMinutes ? `${plan.totalMinutes} Min.` : null,
               plan.canCopy && plan.teamId ? (plan.forWholeTeam ? "ganzes Team" : `für ${plan.players.map((p) => p.name).join(", ")}`) : null,
             ].filter(Boolean).join("; ")}
@@ -155,7 +156,7 @@ function CopyEventPick({ teamId, tz, onPick }: { teamId: string; tz: string; onP
     <>
       <SelectField label="Termin" value={ev} onChange={(e) => setEv(e.target.value)}>
         <option value="">Bitte wählen</option>
-        {events.map((e) => <option key={e.id} value={e.id}>{TYPE_DE[e.type] ?? e.type} {fmt(e.startsAt, tz)}</option>)}
+        {events.map((e) => <option key={e.id} value={e.id}>{TYPE_L[e.type] ?? e.type} {fmt(e.startsAt, tz)}</option>)}
       </SelectField>
       <Actions><Button variant="primary" isDisabled={!ev} onPress={() => onPick(ev)}>Übernehmen</Button></Actions>
       <p className={t.hint}>Die Kopie gilt für das ganze Team; die Auswahl einzelner Spieler wird nicht übernommen.</p>
@@ -229,7 +230,7 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
       {!isTemplate && !club && (
         <SelectField label="Termin (optional)" value={eventId} onChange={(e) => setEventId(e.target.value)}>
           <option value="">Noch keinem Termin zugeordnet</option>
-          {eventOptions.map((e) => <option key={e.id} value={e.id}>{TYPE_DE[e.type] ?? e.type} {fmt(e.startsAt, tz)}</option>)}
+          {eventOptions.map((e) => <option key={e.id} value={e.id}>{TYPE_L[e.type] ?? e.type} {fmt(e.startsAt, tz)}</option>)}
         </SelectField>
       )}
       <div className={t.field}>

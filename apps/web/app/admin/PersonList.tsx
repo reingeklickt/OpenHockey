@@ -1,11 +1,12 @@
 "use client";
-import { ROLE_DE as SHARED_ROLE_DE } from "@openhockey/shared";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, Search } from "lucide-react";
 import { api } from "../../lib/api";
 import { Actions, Button, Loading, Notice, Segmented, SelectField, SrOnly, StatusPill, useConfirm, useToast, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { PersonActions } from "./PersonActions";
+import { ROLE_L } from "../../lib/labels";
 
 export interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null }
 export interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
@@ -13,7 +14,6 @@ export interface ListMeta { invitations: Inv[]; failedNotifications: number }
 interface Page extends ListMeta { users: U[]; nextCursor: string | null }
 interface Summary { total: number; active: number; invited: number; byRole: Record<string, number>; openInvitations: number }
 
-export const ROLE_DE: Record<string, string> = SHARED_ROLE_DE;
 const PAGE = 50;
 
 type Status = "all" | "active" | "invited";
@@ -100,8 +100,8 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
 
   const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
   const rolesOf = (u: U) => [
-    ...u.clubRoles.map((r) => ROLE_DE[r]).filter(Boolean),
-    ...u.staff.map((st) => `${ROLE_DE[st.role]} ${teamName(st.teamId)}`),
+    ...u.clubRoles.map((r) => (ROLE_L as Record<string, string>)[r]).filter(Boolean),
+    ...u.staff.map((st) => `${(ROLE_L as Record<string, string>)[st.role]} ${teamName(st.teamId)}`),
     ...(u.children.length ? [`Eltern von ${u.children.map((c) => c.firstName).join(", ")}`] : []),
     ...(u.player ? [`Spielerkonto von ${u.player.firstName} ${u.player.lastName}`] : []),
   ].join("; ");

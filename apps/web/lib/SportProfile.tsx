@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
-import { PLAYER_POSITIONS, POSITION_DE, SHOOTS, SHOOTS_DE, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
+import { PLAYER_POSITIONS, SHOOTS, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
 import { api } from "./api";
 import { appLocale } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, WhoSees } from "./ui";
 import { deDay, type Profile } from "./views";
 import s from "../app/verwaltung.module.css";
+import { POSITION_L, SHOOTS_L } from "./labels";
 
 /** Ganze Zahl oder null aus einem Formularfeld. */
 const num = (v: FormDataEntryValue | null) => (v === null || String(v).trim() === "" ? null : Number(v));
@@ -32,8 +33,8 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
           {p.edit.selfFields.length > 0 && " Einige Angaben könnt ihr selbst pflegen."}
         </WhoSees>
       }>
-        <Row value={p.sport.position ? POSITION_DE[p.sport.position] : "nicht angegeben"}>Position</Row>
-        <Row value={p.sport.shoots ? SHOOTS_DE[p.sport.shoots] : "nicht angegeben"}>{p.sport.position === "goalie" ? "Fanghand" : "Schusshand"}</Row>
+        <Row value={p.sport.position ? POSITION_L[p.sport.position] : "nicht angegeben"}>Position</Row>
+        <Row value={p.sport.shoots ? SHOOTS_L[p.sport.shoots] : "nicht angegeben"}>{p.sport.position === "goalie" ? "Fanghand" : "Schusshand"}</Row>
         {numbers.map((n) => <Row key={n.teamId} value={n.number === null ? "keine" : `#${n.number}`}>Rückennummer {numbers.length > 1 ? n.teamName : ""}</Row>)}
         {body && <Row sub={p.sport.heightOn ? `gemessen am ${deDay(p.sport.heightOn)}` : undefined} value={p.sport.heightCm ? `${p.sport.heightCm.toLocaleString(appLocale())} cm` : "nicht angegeben"}>Größe</Row>}
         {body && <Row sub={p.sport.weightOn ? `gemessen am ${deDay(p.sport.weightOn)}` : undefined} value={p.sport.weightKg ? `${p.sport.weightKg.toLocaleString(appLocale())} kg` : "nicht angegeben"}>Gewicht</Row>}
@@ -68,13 +69,13 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
         {may("position") && (
           <SelectField label="Position" name="position" defaultValue={p.sport.position ?? ""}>
             <option value="">nicht angegeben</option>
-            {PLAYER_POSITIONS.map((x) => <option key={x} value={x}>{POSITION_DE[x]}</option>)}
+            {PLAYER_POSITIONS.map((x) => <option key={x} value={x}>{POSITION_L[x]}</option>)}
           </SelectField>
         )}
         {may("shoots") && (
           <SelectField label="Schusshand (bei Torhütern Fanghand)" name="shoots" defaultValue={p.sport.shoots ?? ""}>
             <option value="">nicht angegeben</option>
-            {SHOOTS.map((x) => <option key={x} value={x}>{SHOOTS_DE[x]}</option>)}
+            {SHOOTS.map((x) => <option key={x} value={x}>{SHOOTS_L[x]}</option>)}
           </SelectField>
         )}
         {p.edit.sport && numbers.map((n) => (

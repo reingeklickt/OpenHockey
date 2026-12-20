@@ -1,17 +1,18 @@
 "use client";
 import { Fragment, useEffect, useState } from "react";
 import { Mail, Network, Phone } from "lucide-react";
-import { formatPhone, STAFF_ROLE_DE } from "@openhockey/shared";
+import { formatPhone } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { EmptyState, GroupedList, Loading, Notice, Row, Shell, WhoSees } from "../../lib/ui";
 import a from "../ansichten.module.css";
+import { STAFF_ROLE_L } from "../../lib/labels";
 
 interface Person { userId: string; name: string; phone: string | null; email: string | null }
 interface Org {
   groups: { id: string; name: string; description: string | null; teamId: string | null; teamName: string | null; functions: { id: string | null; name: string | null; people: Person[] }[] }[];
   teams: { teamId: string; teamName: string; staff: (Person & { role: string; title: string | null })[] }[];
 }
-const ROLE_DE: Record<string, string> = STAFF_ROLE_DE;
+const ROLE_L: Record<string, string> = STAFF_ROLE_L;
 
 function Reach({ p }: { p: Person }) {
   if (!p.phone && !p.email) return null;
@@ -62,7 +63,7 @@ export default function Verein() {
               <Fragment key={name}>
                 {t && (
                   <GroupedList title={`${name}: Trainerstab`}>
-                    {t.staff.map((p) => <Row key={`${p.userId}-${p.role}`} sub={<>{[ROLE_DE[p.role] ?? p.role, p.title].filter(Boolean).join(", ")}<Reach p={p} /></>}>{p.name}</Row>)}
+                    {t.staff.map((p) => <Row key={`${p.userId}-${p.role}`} sub={<>{[ROLE_L[p.role] ?? p.role, p.title].filter(Boolean).join(", ")}<Reach p={p} /></>}>{p.name}</Row>)}
                   </GroupedList>
                 )}
                 {teamGroups.filter((g) => g.teamName === name).map((g) => group({ ...g, name: `${name}: ${g.name}` }))}

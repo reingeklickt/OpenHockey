@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { LOAN_DE } from "@openhockey/shared";
+
 import { api } from "./api";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, useConfirm, WhoSees } from "./ui";
 import { deDay, type Profile } from "./views";
 import s from "../app/verwaltung.module.css";
+import { LOAN_L } from "./labels";
 
 /** M10 Teil C: Leihen eines Spielers (laufend und künftig). Eintragen und Entfernen nur für Kaderverantwortliche und Admins. */
 export function Loans({ p, onChange }: { p: Profile; onChange: () => void }) {
@@ -19,10 +20,10 @@ export function Loans({ p, onChange }: { p: Profile; onChange: () => void }) {
         {p.loans.length === 0 ? <Row>Keine laufende oder geplante Leihe.</Row> : p.loans.map((l) => (
           <Row key={l.id} sub={`${deDay(l.startsOn)} bis ${deDay(l.endsOn)}${l.note ? `. ${l.note}` : ""}`}
             value={p.canManage ? <Button variant="plain" aria-label={`Leihe ${l.otherClub} entfernen`} onPress={async () => {
-              if (!(await confirm({ title: "Leihe entfernen?", message: `${LOAN_DE[l.direction]} ${l.otherClub}, ${deDay(l.startsOn)} bis ${deDay(l.endsOn)}.`, confirm: "Entfernen", danger: true }))) return;
+              if (!(await confirm({ title: "Leihe entfernen?", message: `${LOAN_L[l.direction]} ${l.otherClub}, ${deDay(l.startsOn)} bis ${deDay(l.endsOn)}.`, confirm: "Entfernen", danger: true }))) return;
               try { await api(`/players/${p.id}/loans/${l.id}`, { method: "DELETE" }); onChange(); } catch (e: any) { setError(e.message); }
             }}>Entfernen</Button> : undefined}>
-            {LOAN_DE[l.direction]} {l.otherClub}
+            {LOAN_L[l.direction]} {l.otherClub}
           </Row>
         ))}
       </GroupedList>

@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { ModuleSettings } from "../../lib/ModuleSettings";
 import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
-import { SELF_EDIT_DE, SELF_EDIT_FIELDS, VENUE_KIND_DE, VENUE_KINDS, WEEKDAY_DE, type SelfEditField } from "@openhockey/shared";
+import { SELF_EDIT_FIELDS, VENUE_KINDS, type SelfEditField } from "@openhockey/shared";
 import { slotLabel, useVenues, type IceSlot, type Venue } from "../../lib/Venue";
 import { deDay } from "../../lib/views";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, TwoPane, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
+import { SELF_EDIT_L, VENUE_KIND_L, weekdayL } from "../../lib/labels";
 
 /** Vereinseinstellungen (nur Admins): Bereiche (Module), Erinnerungen, Altersgrenze, Spielerprofile, Hallen, Vereinsfarbe, Einwilligungstext. */
 export default function Settings() {
@@ -164,7 +165,7 @@ function ProfileSettings() {
         <Toggle label="Größe und Gewicht erfassen" hint="Freiwillig und bei Kindern heikel. Sehen nur Trainerstab, Verein und die Familie." checked={body} onChange={setBody} />
         <p className={s.label}>Selbst pflegen dürfen Spieler mit eigenem Konto und Eltern:</p>
         {SELF_EDIT_FIELDS.filter((f) => f !== "body" || body).map((f) => (
-          <Toggle key={f} label={SELF_EDIT_DE[f]} checked={fields.includes(f)} onChange={(on) => toggleField(f, on)} />
+          <Toggle key={f} label={SELF_EDIT_L[f]} checked={fields.includes(f)} onChange={(on) => toggleField(f, on)} />
         ))}
         <Actions><Button variant="primary" type="submit" isDisabled={!changed}>Speichern</Button></Actions>
         <p className={s.hint}>Rückennummern vergibt immer der Trainerstab. Eigene Kontaktdaten pflegt jede Person selbst unter „Mein Konto“.</p>
@@ -218,7 +219,7 @@ function VenueSettings() {
     <>
       <div className={s.two}>
         <Field label="Name" name="name" required maxLength={100} defaultValue={v?.name} />
-        <SelectField label="Art" name="kind" defaultValue={v?.kind ?? "ice"}>{VENUE_KINDS.map((k) => <option key={k} value={k}>{VENUE_KIND_DE[k]}</option>)}</SelectField>
+        <SelectField label="Art" name="kind" defaultValue={v?.kind ?? "ice"}>{VENUE_KINDS.map((k) => <option key={k} value={k}>{VENUE_KIND_L[k]}</option>)}</SelectField>
       </div>
       <Field label="Adresse (optional)" name="address" maxLength={200} defaultValue={v?.address ?? ""} />
     </>
@@ -231,7 +232,7 @@ function VenueSettings() {
             <li key={v.id} className={s.item}>
               <div className={s.itemMain}>
                 <span className={s.itemTitle}>{v.name}</span>
-                <span className={s.sub}>{VENUE_KIND_DE[v.kind]}{v.address ? `, ${v.address}` : ""}{v.archived ? ", archiviert" : ""}</span>
+                <span className={s.sub}>{VENUE_KIND_L[v.kind]}{v.address ? `, ${v.address}` : ""}{v.archived ? ", archiviert" : ""}</span>
               </div>
               <Actions>
                 <Button variant="plain" onPress={() => { setMsg(null); setEditing(editing === v.id ? null : v.id); }}>Ändern</Button>
@@ -315,7 +316,7 @@ function IceSlots({ venue }: { venue: Venue }) {
       }}>
         <div className={s.two}>
           <SelectField label="Team" name="team" required>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
-          <SelectField label="Wochentag" name="weekday" defaultValue="1">{WEEKDAY_DE.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</SelectField>
+          <SelectField label="Wochentag" name="weekday" defaultValue="1">{weekdayL().map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</SelectField>
         </div>
         <div className={s.two}>
           <Field label="Beginn" name="from" type="time" required />

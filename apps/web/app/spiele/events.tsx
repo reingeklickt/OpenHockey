@@ -1,12 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
-import {
-  GAME_EVENT_TYPE_DE, gameClockProblem, gameEventProblem, PENALTY_KIND_DE, PENALTY_KINDS, SHOT_RESULT_DE, STRENGTH_DE,
-  type GameEventInput, type GameEventRole, type GameEventType, type PenaltyKind,
-} from "@openhockey/shared";
+import { gameClockProblem, gameEventProblem, PENALTY_KINDS, type GameEventInput, type GameEventRole, type GameEventType, type PenaltyKind } from "@openhockey/shared";
 import type { ReactNode } from "react";
 import { Actions, Button, Field, Notice, SelectField, Segmented, StatusPill, Surface, Toggle } from "../../lib/ui";
 import sp from "./spiele.module.css";
+import { GAME_EVENT_TYPE_L, PENALTY_KIND_L, SHOT_RESULT_L, STRENGTH_L } from "../../lib/labels";
 
 /** M15 Teil B: gemeinsame Teile der Live-Seite und des Spielberichts (ein Ereignis-Formular, Plan „Codequalität“). */
 
@@ -48,7 +46,7 @@ export function scoreText(sc: { goalsFor: number; goalsAgainst: number; overtime
 }
 
 const STATUS_TONE = { scheduled: "neutral", live: "warning", final: "success", cancelled: "error" } as const;
-const STATUS_DE = { scheduled: "Geplant", live: "Läuft", final: "Beendet", cancelled: "Ausgefallen" } as const;
+const STATUS_L = { scheduled: "Geplant", live: "Läuft", final: "Beendet", cancelled: "Ausgefallen" } as const;
 
 /** Zählt Schüsse je Seite (Schüsse und Tore, ohne Penaltyschießen). */
 export function shotCounts(events: GameEventView[]) {
@@ -87,7 +85,7 @@ export function GameBoard({ game, score, shots, live, children }: {
         <dd>{shots.for}</dd><dt>Schüsse</dt><dd>{shots.against}</dd>
       </dl>
       <div className={sp.boardMeta}>
-        <StatusPill tone={STATUS_TONE[game.status]}>{STATUS_DE[game.status]}</StatusPill>
+        <StatusPill tone={STATUS_TONE[game.status]}>{STATUS_L[game.status]}</StatusPill>
         {children}
       </div>
     </Surface>
@@ -107,7 +105,7 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
       if (scorer) parts.push(assists.length ? `${scorer} (${assists.join(", ")})` : scorer);
       // Nur die eigene Beteiligung sichtbar (Eltern, Spieler): die Vorlage ohne Torschützen nennen (/qa v0.7.0).
       else if (assists.length) parts.push(`Vorlage: ${assists.join(", ")}`);
-      if (e.strength && e.strength !== "even") parts.push(STRENGTH_DE[e.strength]);
+      if (e.strength && e.strength !== "even") parts.push(STRENGTH_L[e.strength]);
       if (e.emptyNet) parts.push("leeres Tor");
       if (e.shotKind === "penalty_shot") parts.push("Penalty");
       if (e.shotKind === "shootout") parts.push("Penaltyschießen");
@@ -116,7 +114,7 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
     case "shot": {
       const who = e.side === "for" ? byRole(e, "shooter")[0] : byRole(e, "goalie_on_ice")[0];
       if (who) parts.push(who);
-      if (e.shotResult) parts.push(SHOT_RESULT_DE[e.shotResult]);
+      if (e.shotResult) parts.push(SHOT_RESULT_L[e.shotResult]);
       if (e.shotKind === "shootout") parts.push("Penaltyschießen");
       return { title: e.side === "for" ? "Schuss von uns" : `Schuss von ${opponent}`, detail: parts.join(", ") };
     }
@@ -127,7 +125,7 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
     case "penalty": {
       const who = e.side === "for" ? byRole(e, "penalized")[0] : e.opponentNumber !== null ? `Nr. ${e.opponentNumber}` : null;
       if (who) parts.push(who);
-      if (e.penaltyKind) parts.push(PENALTY_KIND_DE[e.penaltyKind]);
+      if (e.penaltyKind) parts.push(PENALTY_KIND_L[e.penaltyKind]);
       if (e.coincidental) parts.push("gleichzeitig");
       return { title: e.side === "for" ? "Strafe gegen uns" : `Strafe gegen ${opponent}`, detail: parts.join(", ") };
     }
@@ -138,7 +136,7 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
     case "block":
       return { title: "Schuss geblockt", detail: byRole(e, "blocker")[0] ?? "" };
     default:
-      return { title: tallies.find((x) => x.tallyKey === e.tallyKey)?.name ?? GAME_EVENT_TYPE_DE[e.type], detail: byRole(e, "actor")[0] ?? "" };
+      return { title: tallies.find((x) => x.tallyKey === e.tallyKey)?.name ?? GAME_EVENT_TYPE_L[e.type], detail: byRole(e, "actor")[0] ?? "" };
   }
 }
 
@@ -228,7 +226,7 @@ export function EventForm({ draft, game, roster, report, onSubmit, onCancel }: {
   const periodOptions = Array.from({ length: periods + (report || p > periods ? 2 : 1) }, (_, i) => i + 1);
 
   return (
-    <Surface as="form" onSubmit={submit} aria-label={`${draft.tally?.name ?? GAME_EVENT_TYPE_DE[type]} erfassen`} className={sp.form}>
+    <Surface as="form" onSubmit={submit} aria-label={`${draft.tally?.name ?? GAME_EVENT_TYPE_L[type]} erfassen`} className={sp.form}>
       {error && <Notice tone="error">{error}</Notice>}
       {!e && type !== "tally" && (
         <SelectField label="Ereignis" value={`${type}:${side}`} onChange={(x) => { const [t, s] = x.target.value.split(":"); setType(t as GameEventType); setSide(s as "for" | "against"); setMain(""); }}>
@@ -303,7 +301,7 @@ export function EventForm({ draft, game, roster, report, onSubmit, onCancel }: {
         {side === "for" ? select("Bestrafter Spieler", main, setMain, dressed)
           : <Field label="Rückennummer beim Gegner" inputMode="numeric" value={oppNo} onChange={(x) => setOppNo(x.target.value)} hint="Optional, der Gegner wird nur mit Nummer erfasst" />}
         <SelectField label="Strafe" value={penaltyKind} onChange={(x) => setPenaltyKind(x.target.value as PenaltyKind)}>
-          {PENALTY_KINDS.map((k) => <option key={k} value={k}>{PENALTY_KIND_DE[k]}</option>)}
+          {PENALTY_KINDS.map((k) => <option key={k} value={k}>{PENALTY_KIND_L[k]}</option>)}
         </SelectField>
         <Toggle label="Gleichzeitige Strafen" hint="Hebt sich mit einer Strafe des anderen Teams auf (keine Überzahl)" checked={coincidental} onChange={setCoincidental} />
       </>}

@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
-import { formatStat, LIVE_BUTTON_DE, LIVE_BUTTONS, shownColumns, type StatSettings } from "@openhockey/shared";
+import { formatStat, LIVE_BUTTONS, shownColumns, type StatSettings } from "@openhockey/shared";
 import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Loading, Notice, Section, SelectField, Segmented, Shell, Stat, Stats, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams } from "../../lib/views";
 import { periodLabel, scoreText } from "../spiele/events";
 import st from "./statistik.module.css";
+import { LIVE_BUTTON_L } from "../../lib/labels";
 
 type View = "feld" | "tor" | "team" | "einstellungen";
 type Values = Record<string, number | null>;
@@ -223,7 +224,7 @@ function SettingsView({ teamId, onSaved }: { teamId: string; onSaved: () => void
   const ownButtons = form.captured.length > 0;
   const defaultsOf = (scope: "player" | "goalie" | "team") => shownColumns(data.metrics, [], scope).map((m) => m.key);
   const flip = (list: string[], key: string, on: boolean) => (on ? [...list, key] : list.filter((k) => k !== key));
-  const buttons = [...LIVE_BUTTONS.map((b) => ({ id: b as string, label: LIVE_BUTTON_DE[b] })), ...data.tallies.map((t) => ({ id: `tally:${t.tallyKey}`, label: t.name }))];
+  const buttons = [...LIVE_BUTTONS.map((b) => ({ id: b as string, label: LIVE_BUTTON_L[b] })), ...data.tallies.map((t) => ({ id: `tally:${t.tallyKey}`, label: t.name }))];
 
   async function save() {
     setSaving(true); setError("");

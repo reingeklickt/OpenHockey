@@ -1,13 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { FileText, Pencil, Plus, Radio, Trash2, Users, Wand2 } from "lucide-react";
-import {
-  COMPETITION_KIND_DE, COMPETITION_KINDS, DEFENSE_SLOTS, FORWARD_SLOTS, GAME_STATUS_DE, GAME_STATUSES, LINEUP_LINES, LINEUP_SLOT_DE,
-  lineupProblem, localToUtc, utcToLocal, type CompetitionKind, type GameStatus, type LineupEntry, type LineupSlot,
-} from "@openhockey/shared";
+import { COMPETITION_KINDS, DEFENSE_SLOTS, FORWARD_SLOTS, GAME_STATUSES, LINEUP_LINES, lineupProblem, localToUtc, utcToLocal, type CompetitionKind, type GameStatus, type LineupEntry, type LineupSlot } from "@openhockey/shared";
 import { api } from "../../../lib/api";
 import { Actions, Button, Field, Notice, Section, SelectField, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import g from "./games.module.css";
+import { COMPETITION_KIND_L, GAME_STATUS_L, LINEUP_SLOT_L } from "../../../lib/labels";
 
 interface Competition { id: string; name: string; kind: CompetitionKind; archived: boolean }
 interface Game {
@@ -75,7 +73,7 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
                 </div>
                 <div className={g.result}>
                   {game.score && <span className={g.score} aria-label={`Endstand ${scoreLabel(game.score)}`}>{scoreLabel(game.score)}</span>}
-                  <StatusPill tone={STATUS_TONE[game.status]}>{GAME_STATUS_DE[game.status]}</StatusPill>
+                  <StatusPill tone={STATUS_TONE[game.status]}>{GAME_STATUS_L[game.status]}</StatusPill>
                 </div>
               </div>
               {game.status !== "cancelled" && !cancelled && (
@@ -174,7 +172,7 @@ function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], g
       {competitions && (
         <SelectField label="Wettbewerb" name="competition" value={competitionId} onChange={(e) => setCompetitionId(e.target.value)}>
           <option value="">Kein Wettbewerb</option>
-          {active.map((c) => <option key={c.id} value={c.id}>{c.name} ({COMPETITION_KIND_DE[c.kind]}){c.archived ? ", archiviert" : ""}</option>)}
+          {active.map((c) => <option key={c.id} value={c.id}>{c.name} ({COMPETITION_KIND_L[c.kind]}){c.archived ? ", archiviert" : ""}</option>)}
           <option value="new">Neuer Wettbewerb …</option>
         </SelectField>
       )}
@@ -182,7 +180,7 @@ function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], g
         <div className={g.pair}>
           <Field label="Name des Wettbewerbs" name="compName" required maxLength={80} hint="Zum Beispiel die Liga dieser Saison." />
           <SelectField label="Art" name="compKind" defaultValue="league">
-            {COMPETITION_KINDS.map((k) => <option key={k} value={k}>{COMPETITION_KIND_DE[k]}</option>)}
+            {COMPETITION_KINDS.map((k) => <option key={k} value={k}>{COMPETITION_KIND_L[k]}</option>)}
           </SelectField>
         </div>
       )}
@@ -199,7 +197,7 @@ function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], g
       {game && (
         <>
           <SelectField label="Stand" name="status" value={status} onChange={(e) => setStatus(e.target.value as GameStatus)}>
-            {GAME_STATUSES.map((st) => <option key={st} value={st}>{GAME_STATUS_DE[st]}</option>)}
+            {GAME_STATUSES.map((st) => <option key={st} value={st}>{GAME_STATUS_L[st]}</option>)}
           </SelectField>
           <fieldset className={g.fieldset}>
             <legend className={g.legend}>Endstand</legend>
@@ -241,7 +239,7 @@ function entryOf(playerId: string, spot: Spot): LineupEntry | null {
   return { playerId, line: Number(line), slot: slot as LineupSlot, dressed: true, goalieOrder: null };
 }
 const RSVP_DE: Record<string, string> = { yes: "Zusage", maybe: "Vielleicht", no: "Absage" };
-const POSITION_DE: Record<string, string> = { goalie: "Torhüter", defense: "Verteidigung", forward: "Sturm" };
+const POSITION_L: Record<string, string> = { goalie: "Torhüter", defense: "Verteidigung", forward: "Sturm" };
 
 function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: string; cancelled: boolean }) {
   const toast = useToast();
@@ -298,7 +296,7 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
             <li key={c.playerId} className={g.pickRow}>
               <span className={g.pickName}>
                 {c.number !== null && <span className={g.pickNumber}>{c.number}</span>}{c.name}
-                <span className={g.pickSub}>{[c.position ? POSITION_DE[c.position] : null, c.rsvp ? RSVP_DE[c.rsvp] : "keine Antwort"].filter(Boolean).join(", ")}</span>
+                <span className={g.pickSub}>{[c.position ? POSITION_L[c.position] : null, c.rsvp ? RSVP_DE[c.rsvp] : "keine Antwort"].filter(Boolean).join(", ")}</span>
               </span>
               <select aria-label={`Platz für ${c.name}`} className={g.pickSelect} value={spots[c.playerId] ?? ""}
                 onChange={(e) => setSpots((cur) => ({ ...cur, [c.playerId]: e.target.value }))}>
@@ -306,7 +304,7 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
                 <optgroup label="Torhüter"><option value="G1">Torhüter 1 (Start)</option><option value="G2">Torhüter 2</option></optgroup>
                 {LINEUP_LINES.map((l) => (
                   <optgroup key={l} label={`Reihe ${l}`}>
-                    {[...FORWARD_SLOTS, ...DEFENSE_SLOTS].map((sl) => <option key={sl} value={`${l}-${sl}`}>Reihe {l}: {LINEUP_SLOT_DE[sl]}</option>)}
+                    {[...FORWARD_SLOTS, ...DEFENSE_SLOTS].map((sl) => <option key={sl} value={`${l}-${sl}`}>Reihe {l}: {LINEUP_SLOT_L[sl]}</option>)}
                   </optgroup>
                 ))}
                 <optgroup label="Sonst"><option value="X">Ohne Reihe (im Spielbericht)</option><option value="R">Nur im Kader (nicht im Spielbericht)</option></optgroup>

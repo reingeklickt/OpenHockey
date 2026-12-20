@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { ClipboardList, Plus, UserPlus } from "lucide-react";
 import { ATTENDANCE_DE, type AttendanceStatus } from "@openhockey/shared";
-import { api, STATUS_DE } from "../../../lib/api";
+import { api } from "../../../lib/api";
 import { Actions, Button, GroupedList, Notice, Row, Section, SelectField, Segmented, StatusPill, Surface, useToast, WhoSees } from "../../../lib/ui";
 import t from "../../training/training.module.css";
+import { STATUS_L } from "../../../lib/labels";
 
 interface PlanBrief { id: string; title: string; totalMinutes: number; forWholeTeam: boolean; players: { id: string; name: string }[]; visibleToPlayers: boolean; items: unknown[] }
 
@@ -116,7 +117,7 @@ export function Attendance({ eventId }: { eventId: string }) {
               {list.map((p) => (
                 <li key={p.playerId} className={t.person}>
                   <span className={t.personName}>{p.name}
-                    <span className={t.personSub}>{p.guest ? "Gast" : `Zusage: ${STATUS_DE[p.rsvp ?? "open"] ?? "Offen"}`}</span>
+                    <span className={t.personSub}>{p.guest ? "Gast" : `Zusage: ${STATUS_L[p.rsvp ?? "open"] ?? "Offen"}`}</span>
                   </span>
                   <Segmented<AttendanceStatus | ""> fill label={`Anwesenheit ${p.name}`} options={OPTIONS} value={marks[p.playerId] ?? ""}
                     onChange={(v) => setMarks((cur) => ({ ...cur, [p.playerId]: v }))} />

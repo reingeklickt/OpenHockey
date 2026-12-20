@@ -1,5 +1,5 @@
 "use client";
-import { EVENTS_SCOPE_DE, EVENTS_SCOPES, MEMBERSHIP_KIND_DE, MEMBERSHIP_KINDS, POSITION_DE, STAFF_ROLE_DE, type EventsScope, type MembershipKind, type PlayerPosition } from "@openhockey/shared";
+import { EVENTS_SCOPES, MEMBERSHIP_KINDS, type EventsScope, type MembershipKind, type PlayerPosition } from "@openhockey/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, download, useMe } from "../../lib/api";
 import { ArrowLeftRight, ChevronDown, FileUp, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
@@ -9,6 +9,7 @@ import {
 import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
 import { appLocale } from "../../lib/locale";
+import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, STAFF_ROLE_L } from "../../lib/labels";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Staff { id: string; userId: string; name: string; role: string; title: string | null; validFrom: string; validTo: string | null; licenses?: { name: string; validUntil?: string | null }[] }
@@ -22,7 +23,7 @@ interface Player { id: string; firstName: string; lastName: string; birthDate: s
   formerSince: string | null; reviewDueOn: string | null; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null }
 interface Preview { hash: string; ok: boolean; errors: { line: number; message: string }[]; counts: { new: number; exists: number; invites: number }; rows: { line: number; firstName: string; lastName: string; team: string; status: string }[] }
 
-const ROLE_DE: Record<string, string> = STAFF_ROLE_DE;
+const ROLE_L: Record<string, string> = STAFF_ROLE_L;
 const deDate = (d: string) => d.split("-").reverse().join(".");
 /** Zeitpunkt (ISO) als Datum in deutscher Schreibweise. */
 const deDay = (iso: string) => new Date(iso).toLocaleDateString(appLocale());
@@ -153,14 +154,14 @@ export default function Stammdaten() {
                 <li key={t.id} className={`${s.item} ${st.team}`}>
                   <div className={s.itemMain}>
                     <span className={s.itemTitle}>{t.name} <span className={s.sub}>({t.ageGroup}), {t.playerCount} Spieler</span></span>
-                    {t.staff.length > 0 && !isAdmin && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_DE[x.role]}${x.title ? `, ${x.title}` : ""})`).join(", ")}</span>}
+                    {t.staff.length > 0 && !isAdmin && <span className={s.sub}>{t.staff.map((x) => `${x.name} (${ROLE_L[x.role]}${x.title ? `, ${x.title}` : ""})`).join(", ")}</span>}
                     {t.staff.length > 0 && isAdmin && (
                       <ul className={st.staff} aria-label={`Trainerstab ${t.name}`}>
                         {t.staff.map((x) => (
                           <li key={x.id}>
                             <span className={st.who}>
                               <span>{x.name}</span>
-                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? `, ${x.title}` : ""}{x.validTo ? `, bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}{x.licenses?.length ? `, Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
+                              <span className={s.sub}>{ROLE_L[x.role]}{x.title ? `, ${x.title}` : ""}{x.validTo ? `, bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}{x.licenses?.length ? `, Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
                             </span>
                             {titleEdit === `${t.id}:${x.userId}:${x.role}` ? (
                               <form className={st.titleForm} aria-label={`Funktion von ${x.name}`} onSubmit={(e) => {
@@ -176,7 +177,7 @@ export default function Stammdaten() {
                               <Button variant="plain" aria-label={`Funktion von ${x.name} in ${t.name} ändern`} onPress={() => setTitleEdit(`${t.id}:${x.userId}:${x.role}`)}>Funktion</Button>
                             )}
                             <Button variant="plain" aria-label={`${x.name} aus dem Trainerstab von ${t.name} nehmen`} onPress={async () => {
-                              if (!(await confirm({ title: `${x.name} aus dem Trainerstab nehmen?`, message: `${x.name} ist ab sofort nicht mehr ${ROLE_DE[x.role]} von ${t.name}. Der Eintrag bleibt als „Früher“ sichtbar. Andere Rollen und das Konto bleiben.`, confirm: "Herausnehmen", danger: true }))) return;
+                              if (!(await confirm({ title: `${x.name} aus dem Trainerstab nehmen?`, message: `${x.name} ist ab sofort nicht mehr ${ROLE_L[x.role]} von ${t.name}. Der Eintrag bleibt als „Früher“ sichtbar. Andere Rollen und das Konto bleiben.`, confirm: "Herausnehmen", danger: true }))) return;
                               act(() => api(`/teams/${t.id}/staff`, { method: "DELETE", body: { userId: x.userId, role: x.role } }), `${x.name} ist nicht mehr im Trainerstab von ${t.name}.`);
                             }}>Herausnehmen</Button>
                           </li>
@@ -189,11 +190,11 @@ export default function Stammdaten() {
                           <li key={x.id}>
                             <span className={st.who}>
                               <span>{x.name} <StatusPill tone="info">geplant</StatusPill></span>
-                              <span className={s.sub}>{ROLE_DE[x.role]}{x.title ? `, ${x.title}` : ""}, ab {deDay(x.validFrom)}{x.validTo ? ` bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}</span>
+                              <span className={s.sub}>{ROLE_L[x.role]}{x.title ? `, ${x.title}` : ""}, ab {deDay(x.validFrom)}{x.validTo ? ` bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}</span>
                             </span>
                             <span />
                             <Button variant="plain" aria-label={`Geplanten Eintrag von ${x.name} in ${t.name} löschen`} onPress={async () => {
-                              if (!(await confirm({ title: `Geplanten Eintrag von ${x.name} löschen?`, message: `${x.name} wird dann nicht ${ROLE_DE[x.role]} von ${t.name}.`, confirm: "Löschen", danger: true }))) return;
+                              if (!(await confirm({ title: `Geplanten Eintrag von ${x.name} löschen?`, message: `${x.name} wird dann nicht ${ROLE_L[x.role]} von ${t.name}.`, confirm: "Löschen", danger: true }))) return;
                               act(() => api(`/teams/${t.id}/staff-entries/${x.id}`, { method: "DELETE" }), `Geplanter Eintrag von ${x.name} gelöscht.`);
                             }}>Löschen</Button>
                           </li>
@@ -201,13 +202,13 @@ export default function Stammdaten() {
                       </ul>
                     )}
                     {isAdmin && !!t.staffInvited?.length && (
-                      <p className={s.sub}>Eingeladen: {t.staffInvited.map((x) => `${x.name} (${ROLE_DE[x.role]})`).join(", ")}. Kommt in den Stab, sobald die Einladung angenommen ist.</p>
+                      <p className={s.sub}>Eingeladen: {t.staffInvited.map((x) => `${x.name} (${ROLE_L[x.role]})`).join(", ")}. Kommt in den Stab, sobald die Einladung angenommen ist.</p>
                     )}
                     {isAdmin && t.staffPast.length > 0 && (
                       <details className={st.past}>
                         <summary>Früher im Trainerstab ({t.staffPast.length})</summary>
                         <ul className={s.list}>
-                          {t.staffPast.map((x) => <li key={x.id} className={s.sub}>{x.name}: {ROLE_DE[x.role]}{x.title ? `, ${x.title}` : ""}, {deDay(x.validFrom)} bis {deDay(new Date(new Date(x.validTo!).getTime() - 1).toISOString())}</li>)}
+                          {t.staffPast.map((x) => <li key={x.id} className={s.sub}>{x.name}: {ROLE_L[x.role]}{x.title ? `, ${x.title}` : ""}, {deDay(x.validFrom)} bis {deDay(new Date(new Date(x.validTo!).getTime() - 1).toISOString())}</li>)}
                         </ul>
                       </details>
                     )}
@@ -241,12 +242,12 @@ export default function Stammdaten() {
               // Nach dem Speichern Funktion und Zeitraum leeren, damit der nächste Eintrag nicht versehentlich dieselben Daten bekommt.
               const clear = () => { for (const n of ["title", "from", "to"]) { const el = formEl.elements.namedItem(n) as HTMLInputElement | null; if (el) el.value = ""; } };
               act(() => api(`/teams/${f.get("team")}/staff`, { method: "PUT", body: { userId: f.get("person"), role: f.get("staffRole"), ...(title && { title }), ...(from && { from }), ...(to && { to }) } }).then(clear),
-                `${who?.name ?? "Die Person"} ${later ? `wird ab ${deDate(from)}` : "ist jetzt"} ${ROLE_DE[String(f.get("staffRole"))]} von ${team?.name ?? "dem Team"}${to ? ` (bis ${deDate(to)})` : ""}.`);
+                `${who?.name ?? "Die Person"} ${later ? `wird ab ${deDate(from)}` : "ist jetzt"} ${ROLE_L[String(f.get("staffRole"))]} von ${team?.name ?? "dem Team"}${to ? ` (bis ${deDate(to)})` : ""}.`);
             }}>
               <h3 className={st.formTitle}>Trainerstab ergänzen</h3>
               <div className={s.two}>
                 <SelectField label="Team" name="team">{openTeams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
-                <SelectField label="Aufgabe" name="staffRole">{Object.entries(ROLE_DE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
+                <SelectField label="Aufgabe" name="staffRole">{Object.entries(ROLE_L).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
               </div>
               <Field label="Name oder E-Mail suchen" type="search" value={personQ} onChange={(e) => setPersonQ(e.target.value)} maxLength={100}
                 hint={morePeople ? `Es gibt mehr als ${PEOPLE_LIMIT} Treffer. Bitte genauer suchen.` : undefined} />
@@ -366,7 +367,7 @@ export default function Stammdaten() {
             <ul className={`${s.list} ${st.gap}`}>
               {shown.map((p) => {
                 const expanded = open === p.id;
-                const teamsText = p.memberships.length === 0 ? (p.formerSince ? `ehemalig seit ${deDate(p.formerSince)}` : "ohne Team") : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.kind !== "primary" ? ` (${MEMBERSHIP_KIND_DE[m.kind]})` : ""}${m.current ? "" : " (ab Saisonstart)"}`).join(", ");
+                const teamsText = p.memberships.length === 0 ? (p.formerSince ? `ehemalig seit ${deDate(p.formerSince)}` : "ohne Team") : p.memberships.map((m) => `${teamName.get(m.teamId) ?? "anderes Team/Saison"}${m.kind !== "primary" ? ` (${MEMBERSHIP_KIND_L[m.kind]})` : ""}${m.current ? "" : " (ab Saisonstart)"}`).join(", ");
                 return (
                   <li key={p.id} className={s.block}>
                     <button type="button" className={st.rowButton} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : p.id)}>
@@ -408,14 +409,14 @@ export default function Stammdaten() {
                           <div key={m.teamId} className={st.membership} role="group" aria-label={`${p.firstName} in ${teamName.get(m.teamId)}`}>
                             <span className={st.membershipTeam}>{teamName.get(m.teamId)}</span>
                             <select aria-label="Art" value={m.kind} onChange={(e) => act(() => api(`/teams/${m.teamId}/members/${p.id}`, { method: "PATCH", body: { kind: e.target.value } }), "Gespeichert.", p.id)}>
-                              {MEMBERSHIP_KINDS.map((k) => <option key={k} value={k}>{MEMBERSHIP_KIND_DE[k]}</option>)}
+                              {MEMBERSHIP_KINDS.map((k) => <option key={k} value={k}>{MEMBERSHIP_KIND_L[k]}</option>)}
                             </select>
                             <select aria-label="Termine" value={m.eventsScope} onChange={(e) => act(() => api(`/teams/${m.teamId}/members/${p.id}`, { method: "PATCH", body: { eventsScope: e.target.value } }), "Gespeichert.", p.id)}>
-                              {EVENTS_SCOPES.map((k) => <option key={k} value={k}>{EVENTS_SCOPE_DE[k]}</option>)}
+                              {EVENTS_SCOPES.map((k) => <option key={k} value={k}>{EVENTS_SCOPE_L[k]}</option>)}
                             </select>
                             <select aria-label="Position im Team" value={m.position ?? ""} onChange={(e) => act(() => api(`/teams/${m.teamId}/members/${p.id}`, { method: "PATCH", body: { position: e.target.value || null } }), "Gespeichert.", p.id)}>
                               <option value="">Position wie im Profil</option>
-                              {(Object.keys(POSITION_DE) as PlayerPosition[]).map((k) => <option key={k} value={k}>{POSITION_DE[k]}</option>)}
+                              {(Object.keys(POSITION_L) as PlayerPosition[]).map((k) => <option key={k} value={k}>{POSITION_L[k]}</option>)}
                             </select>
                           </div>
                         ))}

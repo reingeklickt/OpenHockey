@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, ApiError, fmt, TYPE_DE } from "./api";
+import { api, ApiError, fmt } from "./api";
 import { Notice } from "./ui";
 import { appLocale } from "./locale";
+import { TYPE_L } from "./labels";
 
 export interface Venue { id: string; name: string; kind: "ice" | "hall" | "other"; address: string | null; archived: boolean }
 export interface VenueList { canManage: boolean; seesOccupancy: boolean; venues: Venue[] }
@@ -35,7 +36,7 @@ export function ConflictWarning({ data, tz, action }: { data: VenueWarning; tz: 
   const lines = [
     ...(data.outsideSlots > 0 ? [`${data.outsideSlots === 1 ? "Der Termin liegt" : `${data.outsideSlots} Termine liegen`} außerhalb der Eiszeiten, die eurem Team in dieser Halle zugeteilt sind.`] : []),
     ...(data.total > 0 ? ["Die Halle ist zu dieser Zeit schon belegt:"] : []),
-    ...data.conflicts.map((c) => `– ${c.teamName}, ${TYPE_DE[c.type] ?? c.type}, ${fmt(c.startsAt, tz)} bis ${time(c.endsAt)}`),
+    ...data.conflicts.map((c) => `– ${c.teamName}, ${TYPE_L[c.type] ?? c.type}, ${fmt(c.startsAt, tz)} bis ${time(c.endsAt)}`),
     ...(more > 0 ? [`– und ${more} weitere`] : []),
     `Passt das (zum Beispiel geteiltes Eis oder getauschte Zeit), tippe auf „${action}“.`,
   ];

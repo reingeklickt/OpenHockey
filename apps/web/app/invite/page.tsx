@@ -1,14 +1,14 @@
 "use client";
-import { ROLE_DE as SHARED_ROLE_DE } from "@openhockey/shared";
+
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "../../lib/api";
 import { Check } from "lucide-react";
 import { Actions, Button, Loading, Notice, Plain } from "../../lib/ui";
 import s from "../../lib/shell/plain.module.css";
+import { ROLE_L } from "../../lib/labels";
 
 interface Preview { club: string; clubRole: string | null; staff: { role: string; team: string }[]; children: string[]; player: string | null; groups?: { group: string; function: string | null }[] }
-const ROLE_DE: Record<string, string> = SHARED_ROLE_DE;
 
 /** Hier bestätigt eine angemeldete Person, dass ein Verein ihr Konto ergänzen darf. */
 export default function Invite() {
@@ -37,8 +37,8 @@ export default function Invite() {
         <>
           <p>{t.rich("frage", { club: pv.club, b: (c) => <strong>{c}</strong> })}</p>
           <ul className={s.grants}>
-            {pv.clubRole && <li><Check size={18} aria-hidden />{ROLE_DE[pv.clubRole]}</li>}
-            {pv.staff.map((st, i) => <li key={i}><Check size={18} aria-hidden />{t("rolleImTeam", { role: ROLE_DE[st.role] ?? st.role, team: st.team })}</li>)}
+            {pv.clubRole && <li><Check size={18} aria-hidden />{(ROLE_L as Record<string, string>)[pv.clubRole]}</li>}
+            {pv.staff.map((st, i) => <li key={i}><Check size={18} aria-hidden />{t("rolleImTeam", { role: (ROLE_L as Record<string, string>)[st.role] ?? st.role, team: st.team })}</li>)}
             {pv.children.length > 0 && <li><Check size={18} aria-hidden />{t("elternteil", { children: pv.children.join(", ") })}</li>}
             {pv.groups?.map((g, i) => <li key={`g${i}`}><Check size={18} aria-hidden />{g.function ? t("funktionIn", { function: g.function, group: g.group }) : t("mitgliedIn", { group: g.group })}</li>)}
             {pv.player && <li><Check size={18} aria-hidden />{t("spielerkonto", { player: pv.player })}</li>}

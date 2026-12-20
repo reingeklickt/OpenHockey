@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, Users } from "lucide-react";
-import { EVENTS_SCOPE_DE, MEMBERSHIP_KIND_DE, POSITION_DE } from "@openhockey/shared";
-import { api, dateLabel, timeRange, TYPE_DE, useMe } from "../../lib/api";
+
+import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { slotLabel } from "../../lib/Venue";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
 import { deDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
@@ -11,6 +11,7 @@ import k from "./kader.module.css";
 import { ChevronRight } from "lucide-react";
 import { TeamOptions } from "../../lib/TeamOptions";
 import { Teilgruppen } from "./Teilgruppen";
+import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, TYPE_L } from "../../lib/labels";
 
 /**
  * Kader eines Teams (M9 Teil D, D2): Name, Beteiligung, Ausfall und die nächsten 14 Tage.
@@ -68,7 +69,7 @@ export default function Kader() {
                         <><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>, {e.counts.yes} zugesagt{e.counts.no ? `, ${e.counts.no} abgesagt` : ""}{e.freeHelperSlots ? `, ${e.freeHelperSlots === 1 ? "1 Dienst" : `${e.freeHelperSlots} Dienste`} frei` : ""}</>
                       )}
                       value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : e.counts.open > 0 ? <StatusPill tone="warning">{e.counts.open} offen</StatusPill> : <StatusPill tone="success">alle geantwortet</StatusPill>}>
-                      <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_DE[e.type]}{e.subgroupName ? ` · ${e.subgroupName}` : null}</span>
+                      <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_L[e.type]}{e.subgroupName ? ` · ${e.subgroupName}` : null}</span>
                     </Row>
                   );
                 })}
@@ -109,7 +110,7 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
           <ul className={k.rows}>
             {players.map((p) => {
               const unavailable = stillUnavailable(p.unavailableUntil, today);
-              const kind = p.kind && p.kind !== "primary" ? `${MEMBERSHIP_KIND_DE[p.kind]}${p.eventsScope === "nominated" ? `, ${EVENTS_SCOPE_DE.nominated}` : ""}` : null;
+              const kind = p.kind && p.kind !== "primary" ? `${MEMBERSHIP_KIND_L[p.kind]}${p.eventsScope === "nominated" ? `, ${EVENTS_SCOPE_L.nominated}` : ""}` : null;
               const pct = p.participation.total ? Math.round((p.participation.yes / p.participation.total) * 100) : null;
               return (
                 <li key={p.id}>
@@ -117,7 +118,7 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
                     <span className={k.num} aria-hidden>{p.number ?? ""}</span>
                     <span className={k.name}>{p.number !== null && <SrOnly>Nummer {p.number}, </SrOnly>}{p.firstName} {p.lastName}</span>
                     <span className={k.pos}>
-                      {p.position ? <><SrOnly>, </SrOnly>{POSITION_DE[p.position]}</> : <span className={k.none} aria-hidden>–</span>}
+                      {p.position ? <><SrOnly>, </SrOnly>{POSITION_L[p.position]}</> : <span className={k.none} aria-hidden>–</span>}
                       {kind && <span className={k.kind}><SrOnly>, </SrOnly>{kind}</span>}
                     </span>
                     <span className={k.part}>
