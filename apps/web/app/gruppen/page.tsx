@@ -6,6 +6,7 @@ import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees, useConfirm, useToast } from "../../lib/ui";
 import { GroupCard, VISIBILITY_DE, type Group, type Grantable } from "./GroupCard";
 import s from "../verwaltung.module.css";
+import { tx } from "../../lib/locale";
 
 interface Template { id: string; label: string; scope: "club" | "team"; visibility: string; description: string; functions: string[]; actions: string[] }
 interface Data { groups: Group[]; grantable: Grantable[]; templates: Template[] }
@@ -103,7 +104,7 @@ export default function Gruppen() {
           {byTeam.length > 0 && (
             <Section title={tq("teams")}>
               {byTeam.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)}
-                badge={<StatusPill tone={g.teamArchived ? "neutral" : "info"} icon={Users}>{g.teamName}{g.teamArchived ? " (alte Saison)" : ""}</StatusPill>} />)}
+                badge={<StatusPill tone={g.teamArchived ? "neutral" : "info"} icon={Users}>{g.teamName}{g.teamArchived ? tx()("allgemein.alteSaison") : ""}</StatusPill>} />)}
             </Section>
           )}
         </>

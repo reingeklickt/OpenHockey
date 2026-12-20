@@ -6,6 +6,7 @@ import { api } from "../../lib/api";
 import { Actions, Button, Notice, SelectField, useConfirm, useToast } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { localizedAt } from "../../lib/labels";
+import { tx } from "../../lib/locale";
 
 /**
  * Rollen einer Person ändern: Vereinsrolle geben oder entziehen, Kind trennen, Person aus dem Verein entfernen.
@@ -66,7 +67,7 @@ export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSe
             message: t("adminsSehenAllePersonen"),
             confirm: t("zumAdminMachen2"),
           }))) return;
-          await run(() => roleApi(role, "PUT"), `${u.name} ist jetzt ${CLUB_ROLES[role]}.`, () => roleApi(role, "DELETE"));
+          await run(() => roleApi(role, "PUT"), tx()("verwaltung.aktionen.istJetzt", { name: u.name, role: CLUB_ROLES[role] ?? role }), () => roleApi(role, "DELETE"));
         }}>
           <SelectField label={t("vereinsrolle")} name="role">{missing.map((r) => <option key={r} value={r}>{CLUB_ROLES[r]}</option>)}</SelectField>
           <Actions><Button type="submit">{t("rolleGeben")}</Button></Actions>
@@ -80,7 +81,7 @@ export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSe
               message: t("siehtDannSTermine", { name: u.name, firstName: c.firstName }),
               confirm: t("trennen"), danger: true,
             }))) return;
-            await run(() => api(`/admin/users/${u.id}/children/${c.playerId}/end`, { method: "POST" }), `${u.name} ist nicht mehr mit ${c.firstName} verbunden.`);
+            await run(() => api(`/admin/users/${u.id}/children/${c.playerId}/end`, { method: "POST" }), tx()("verwaltung.aktionen.nichtMehrVerbunden", { name: u.name, child: c.firstName }));
           }}>{t("vonTrennen", { firstName: c.firstName })}</Button>
         ))}
         {!isSelf && (
@@ -90,7 +91,7 @@ export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSe
               message: t("rollenTrainerstabUndKinder"),
               confirm: t("entfernen"), danger: true,
             }))) return;
-            await run(() => api(`/admin/users/${u.id}/remove`, { method: "POST" }), `${u.name} gehört nicht mehr zum Verein.`);
+            await run(() => api(`/admin/users/${u.id}/remove`, { method: "POST" }), tx()("verwaltung.aktionen.nichtMehrImVerein", { name: u.name }));
           }}><UserMinus size={18} aria-hidden />{t("ausDemVereinEntfernen")}</Button>
         )}
       </Actions>

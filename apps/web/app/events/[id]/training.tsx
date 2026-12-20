@@ -8,6 +8,7 @@ import { api } from "../../../lib/api";
 import { Actions, Button, GroupedList, Notice, Row, Section, SelectField, Segmented, StatusPill, Surface, useToast, WhoSees } from "../../../lib/ui";
 import t from "../../training/training.module.css";
 import { STATUS_L } from "../../../lib/labels";
+import { tx } from "../../../lib/locale";
 
 interface PlanBrief { id: string; title: string; totalMinutes: number; forWholeTeam: boolean; players: { id: string; name: string }[]; visibleToPlayers: boolean; items: unknown[] }
 
@@ -21,10 +22,10 @@ export function TrainingPlans({ eventId, teamId, cancelled }: { eventId: string;
   }, [eventId]);
   if (!data || (!data.canPlan && data.plans.length === 0)) return null;
   const sub = (p: PlanBrief) => [
-    p.totalMinutes ? `${p.totalMinutes} Min.` : null,
-    `${p.items.length === 1 ? "1 Punkt" : `${p.items.length} Punkte`}`,
-    data.canPlan ? (p.forWholeTeam ? "ganzes Team" : `für ${p.players.map((x) => x.name).join(", ")}`) : null,
-    data.canPlan && p.visibleToPlayers ? "für Spieler sichtbar" : null,
+    p.totalMinutes ? tx()("allgemein.minuten", { n: p.totalMinutes }) : null,
+    tx()("termin.training.punkte", { count: p.items.length }),
+    data.canPlan ? (p.forWholeTeam ? tx()("allgemein.ganzesTeam") : tx()("allgemein.fuerNamen", { names: p.players.map((x) => x.name).join(", ") })) : null,
+    data.canPlan && p.visibleToPlayers ? tx()("allgemein.fuerSpielerSichtbar") : null,
   ].filter(Boolean).join("; ");
 
   return (
@@ -119,7 +120,7 @@ export function Attendance({ eventId }: { eventId: string }) {
               {list.map((p) => (
                 <li key={p.playerId} className={t.person}>
                   <span className={t.personName}>{p.name}
-                    <span className={t.personSub}>{p.guest ? tr("gast") : `Zusage: ${STATUS_L[p.rsvp ?? "open"] ?? tr("offen")}`}</span>
+                    <span className={t.personSub}>{p.guest ? tr("gast") : tr("zusageStatus", { status: STATUS_L[p.rsvp ?? "open"] ?? tr("offen") })}</span>
                   </span>
                   <Segmented<AttendanceStatus | ""> fill label={tr("anwesenheit2", { name: p.name })} options={OPTION_IDS.map((id) => ({ id, label: ATTENDANCE_OPTION_L[id] }))} value={marks[p.playerId] ?? ""}
                     onChange={(v) => setMarks((cur) => ({ ...cur, [p.playerId]: v }))} />

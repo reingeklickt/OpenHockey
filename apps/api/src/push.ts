@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import * as webpush from "web-push";
-import { formatLocal } from "@openhockey/shared";
+import { formatLocal, intlLocale, translateServerText, type Locale } from "@openhockey/shared";
 import { pushEnabled, type Config } from "./config";
 
 /** Standard-Push-Dienste der Browser. Erweiterbar über PUSH_ENDPOINT_ALLOWLIST. Eintrag mit `*.` = beliebige Unterdomäne. */
@@ -64,6 +64,31 @@ export function pushTopic(eventId: string): string {
 }
 
 const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
+const TYPE_EN: Record<keyof typeof TYPE_DE, string> = { training: "Practice", game: "Game", tournament: "Tournament" };
+
+/** v0.9.0 Teil C: Push-Texte je Sprache (Konto-Sprache des Empfängers). */
+const PT = {
+  de: {
+    event: "Termin", yourClub: "dein Verein", newAnn: "Neue Mitteilung", annBody: (to: string) => `An ${to}, Details in der App`,
+    pollSoon: "Abstimmung endet bald", pollBody: (to: string) => `An ${to}, du hast noch nicht abgestimmt`,
+    newEvents: "Neue Termine", newEventsBody: (n: number, team: string, at: string) => `${n} neue Termine ${team}, ab ${at}`,
+    newEvent: "Neuer Termin", changed: "Termin geändert", transfer: "Teamwechsel", transferBody: "Teamwechsel, Details in der App",
+    squad: "Kader geändert", squadBody: "Kader geändert, Details in der App", cancelled: "Termin abgesagt", free: "du bist frei",
+    reminder_rsvp: "Zusage fehlt", reminder_helper: "Dein Dienst", reminder_open: "Offene Dienste", helper_removed: "Aus Dienst ausgetragen",
+    helper_task_deleted: "Dienst gestrichen", helper_reopened: "Dienst wieder offen", helper_taken: "Dienst übernommen", helper_takeover: "Dein Dienst",
+    carpool_deleted: "Fahrgemeinschaft gestrichen", carpool_rider_removed: "Mitfahrt entfällt",
+  },
+  en: {
+    event: "Event", yourClub: "your club", newAnn: "New announcement", annBody: (to: string) => `To ${to}, details in the app`,
+    pollSoon: "Poll closes soon", pollBody: (to: string) => `To ${to}, you have not voted yet`,
+    newEvents: "New events", newEventsBody: (n: number, team: string, at: string) => `${n} new events ${team}, from ${at}`,
+    newEvent: "New event", changed: "Event changed", transfer: "Team change", transferBody: "Team change, details in the app",
+    squad: "Squad changed", squadBody: "Squad changed, details in the app", cancelled: "Event cancelled", free: "you are free",
+    reminder_rsvp: "Reply missing", reminder_helper: "Your duty", reminder_open: "Open duties", helper_removed: "Removed from duty",
+    helper_task_deleted: "Duty removed", helper_reopened: "Duty open again", helper_taken: "Duty taken over", helper_takeover: "Your duty",
+    carpool_deleted: "Carpool removed", carpool_rider_removed: "Ride cancelled",
+  },
+} satisfies Record<Locale, unknown>;
 interface PushPayload {
   eventId?: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; timezone: string; count?: number; toTeamName?: string;
   /** M12: Mitteilung. Push nennt nur das Ziel (z. B. „U11“), nie Titel oder Text: der Absender kann dort Namen schreiben. */
@@ -89,9 +114,10 @@ export const ANNOUNCEMENT_KINDS: ReadonlySet<string> = new Set(["announcement", 
  * Text für den Sperrbildschirm. Bewusst knapp: Art, Team, Zeit, Ort-Kurzform. Keine Kindernamen, keine Gesundheitsnähe
  * (strenger als die Mail). Das Klick-Ziel enthält den Verein, damit die App im richtigen Verein öffnet.
  */
-export function buildPush(kind: string, p: PushPayload, clubId: string): PushMessage {
-  const fmt = (iso: string) => formatLocal(new Date(iso), p.timezone);
-  const what = `${TYPE_DE[p.type] ?? "Termin"} ${p.teamName}`;
+export function buildPush(kind: string, p: PushPayload, clubId: string, locale: Locale = "de"): PushMessage {
+  const T = PT[locale];
+  const fmt = (iso: string) => formatLocal(new Date(iso), p.timezone, intlLocale(locale));
+  const what = `${(locale === "en" ? TYPE_EN : TYPE_DE)[p.type] ?? T.event} ${p.teamName}`;
   const place = p.location ? `, ${short(p.location, 40)}` : "";
   const club = `club=${encodeURIComponent(clubId)}`;
   const path = noticePath(kind, p);
@@ -99,24 +125,24 @@ export function buildPush(kind: string, p: PushPayload, clubId: string): PushMes
   if (ANNOUNCEMENT_KINDS.has(kind)) {
     // Eigenes Topic je Mitteilung: ersetzt keine Terminmeldung. Ohne Titel und Text (Sperrbildschirm).
     const at = p.announcementId ? pushTopic(`a:${p.announcementId}:${kind}`) : undefined;
-    const to = p.targetLabel ? short(p.targetLabel, 60) : "dein Verein";
+    const to = p.targetLabel ? short(translateServerText(p.targetLabel, locale), 60) : T.yourClub;
     return kind === "announcement"
-      ? { title: "Neue Mitteilung", body: `An ${to}, Details in der App`, url, ttl: 3 * 24 * 3600, topic: at }
-      : { title: "Abstimmung endet bald", body: `An ${to}, du hast noch nicht abgestimmt`, url, ttl: 24 * 3600, topic: at };
+      ? { title: T.newAnn, body: T.annBody(to), url, ttl: 3 * 24 * 3600, topic: at }
+      : { title: T.pollSoon, body: T.pollBody(to), url, ttl: 24 * 3600, topic: at };
   }
   const topic = p.eventId && kind !== "player_transferred" ? pushTopic(p.eventId) : undefined;
   switch (kind) {
     case "event_created":
       return p.count && p.count > 1
-        ? { title: "Neue Termine", body: `${p.count} neue Termine ${p.teamName}, ab ${fmt(p.startsAt)}${place}`, url, ttl: 12 * 3600, topic }
-        : { title: "Neuer Termin", body: `${what}: ${fmt(p.startsAt)}${place}`, url, ttl: 12 * 3600, topic };
+        ? { title: T.newEvents, body: `${T.newEventsBody(p.count, p.teamName, fmt(p.startsAt))}${place}`, url, ttl: 12 * 3600, topic }
+        : { title: T.newEvent, body: `${what}: ${fmt(p.startsAt)}${place}`, url, ttl: 12 * 3600, topic };
     case "event_updated":
-      return { title: "Termin geändert", body: `${what}: ${fmt(p.startsAt)}${place}`, url, ttl: 12 * 3600, topic };
+      return { title: T.changed, body: `${what}: ${fmt(p.startsAt)}${place}`, url, ttl: 12 * 3600, topic };
     case "player_transferred":
-      return { title: "Teamwechsel", body: "Teamwechsel, Details in der App", url, ttl: 12 * 3600 };
+      return { title: T.transfer, body: T.transferBody, url, ttl: 12 * 3600 };
     case "player_left":
       // Sperrbildschirm: kein Kindername.
-      return { title: "Kader geändert", body: "Kader geändert, Details in der App", url, ttl: 12 * 3600 };
+      return { title: T.squad, body: T.squadBody, url, ttl: 12 * 3600 };
   }
   // M5: Erinnerungen und Hinweise zu Diensten/Fahrten. Eigenes Topic je Art: ersetzt keine Terminänderung und umgekehrt.
   // Ohne Kinder- und Personennamen (Sperrbildschirm).
@@ -124,17 +150,17 @@ export function buildPush(kind: string, p: PushPayload, clubId: string): PushMes
   const when = `${what}, ${fmt(p.startsAt)}`;
   const REMINDER_TTL = 6 * 3600; // nach dem Termin ist eine Erinnerung nutzlos
   switch (kind) {
-    case "reminder_rsvp": return { title: "Zusage fehlt", body: when, url, ttl: REMINDER_TTL, topic: t };
-    case "reminder_helper": return { title: "Dein Dienst", body: `${when}${place}`, url, ttl: REMINDER_TTL, topic: t };
-    case "reminder_open": return { title: "Offene Dienste", body: when, url, ttl: REMINDER_TTL, topic: t };
-    case "helper_removed": return { title: "Aus Dienst ausgetragen", body: when, url, ttl: 12 * 3600, topic: t };
-    case "helper_task_deleted": return { title: "Dienst gestrichen", body: when, url, ttl: 12 * 3600, topic: t };
-    case "helper_reopened": return { title: "Dienst wieder offen", body: when, url, ttl: 12 * 3600, topic: t };
-    case "helper_taken": return { title: "Dienst übernommen", body: `${when}, du bist frei`, url, ttl: 12 * 3600, topic: t };
-    case "helper_takeover": return { title: "Dein Dienst", body: `${when}${place}`, url, ttl: 12 * 3600, topic: t };
-    case "carpool_deleted": return { title: "Fahrgemeinschaft gestrichen", body: when, url, ttl: 12 * 3600, topic: t };
-    case "carpool_rider_removed": return { title: "Mitfahrt entfällt", body: when, url, ttl: 12 * 3600, topic: t };
+    case "reminder_rsvp": return { title: T.reminder_rsvp, body: when, url, ttl: REMINDER_TTL, topic: t };
+    case "reminder_helper": return { title: T.reminder_helper, body: `${when}${place}`, url, ttl: REMINDER_TTL, topic: t };
+    case "reminder_open": return { title: T.reminder_open, body: when, url, ttl: REMINDER_TTL, topic: t };
+    case "helper_removed": return { title: T.helper_removed, body: when, url, ttl: 12 * 3600, topic: t };
+    case "helper_task_deleted": return { title: T.helper_task_deleted, body: when, url, ttl: 12 * 3600, topic: t };
+    case "helper_reopened": return { title: T.helper_reopened, body: when, url, ttl: 12 * 3600, topic: t };
+    case "helper_taken": return { title: T.helper_taken, body: `${when}, ${T.free}`, url, ttl: 12 * 3600, topic: t };
+    case "helper_takeover": return { title: T.helper_takeover, body: `${when}${place}`, url, ttl: 12 * 3600, topic: t };
+    case "carpool_deleted": return { title: T.carpool_deleted, body: when, url, ttl: 12 * 3600, topic: t };
+    case "carpool_rider_removed": return { title: T.carpool_rider_removed, body: when, url, ttl: 12 * 3600, topic: t };
     default:
-      return { title: "Termin abgesagt", body: `${what}: ${fmt(p.startsAt)}`, url, ttl: 24 * 3600, topic };
+      return { title: T.cancelled, body: `${what}: ${fmt(p.startsAt)}`, url, ttl: 24 * 3600, topic };
   }
 }

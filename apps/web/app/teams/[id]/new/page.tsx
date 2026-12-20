@@ -50,7 +50,7 @@ export default function NewEvent() {
 
   if (me && !team?.canCreateEvents) return <Shell title={tr("neuerTermin")}><Notice tone="error">{tr("termineAnlegenDuerfenNur")}</Notice></Shell>;
   return (
-    <Shell title={`Neuer Termin${team ? ` ${team.name}` : ""}`}>
+    <Shell title={team ? tr("neuerTerminTeam", { team: team.name }) : tr("neuerTermin")}>
       <Surface as="form" className={s.form} onSubmit={submit} onChange={() => { if (pastOk) { setPastOk(false); setError(""); } setConflict(null); }}>
         <SelectField label={tr("art")} name="type"><option value="game">{tr("spiel")}</option><option value="training">{tr("training")}</option><option value="tournament">{tr("turnier")}</option></SelectField>
         <div className={s.two}>
@@ -74,7 +74,7 @@ export default function NewEvent() {
         <Field label={tr("woechentlichWiederholen")} name="weekly" type="number" min={1} max={52} defaultValue={1} hint={tr("anzahlTermineInsgesamt1")} />
         {error && <Notice tone={pastOk ? "warning" : "error"}>{error}</Notice>}
         {conflict && <ConflictWarning data={conflict} tz={me?.club?.timezone ?? "Europe/Berlin"} action={tr("trotzdemAnlegen")} />}
-        <Actions><Button variant="primary" type="submit"><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? tr("trotzdemAnlegen") : subgroupId ? `Anlegen und Eltern der Teilgruppe ${subgroups?.subgroups.find((g) => g.id === subgroupId)?.name ?? ""} benachrichtigen` : tr("anlegenUndElternVon", { v1: team?.name ?? tr("team") })}</Button><a href="/me">{tr("abbrechen")}</a></Actions>
+        <Actions><Button variant="primary" type="submit"><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? tr("trotzdemAnlegen") : subgroupId ? tr("anlegenTeilgruppe", { name: subgroups?.subgroups.find((g) => g.id === subgroupId)?.name ?? "" }) : tr("anlegenUndElternVon", { v1: team?.name ?? tr("team") })}</Button><a href="/me">{tr("abbrechen")}</a></Actions>
       </Surface>
     </Shell>
   );

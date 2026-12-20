@@ -98,8 +98,8 @@ function PollBox({ id, poll, tz, onVoted, onError }: { id: string; poll: Poll; t
         <p className={m.question}>{poll.question}</p>
         <p className={m.hint}>
           {poll.closed ? t("beendet") : poll.closesAt ? t("abstimmenBis", { v1: fmt(poll.closesAt, tz) }) : t("ohneFrist")}
-          {poll.multi && " Mehrere Antworten möglich."}
-          {poll.anonymous && " Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern."}
+          {poll.multi && ` ${t("mehrereAntworten")}`}
+          {poll.anonymous && ` ${t("anonymHinweis")}`}
         </p>
         {poll.voters.map((v) => <VoteForm key={v.key} id={id} poll={poll} voter={v} single={poll.voters.length === 1 && v.self === true} onVoted={onVoted} onError={onError} />)}
       </Surface>

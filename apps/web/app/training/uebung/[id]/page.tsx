@@ -8,6 +8,7 @@ import { api, upload, useMe } from "../../../../lib/api";
 import { ExerciseImage } from "../../../../lib/ExerciseImage";
 import { Actions, Button, Field, Loading, Notice, Section, Shell, StatusPill, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../../lib/ui";
 import t from "../../training.module.css";
+import { tx } from "../../../../lib/locale";
 
 interface Exercise {
   id: string; title: string; description: string; durationMin: number | null; tags: string[]; visibility: "private" | "club";
@@ -67,7 +68,7 @@ export default function ExercisePage() {
       ) : !ex ? (!error && <Loading lines={4} />) : (
         <>
           <p className={t.meta}>
-            {[ex.durationMin ? `${ex.durationMin} Min.` : null, ex.mine ? "von dir" : `von ${ex.authorName}`, ex.visibility === "private" ? "nur für dich sichtbar" : "für den Verein"].filter(Boolean).join(", ")}
+            {[ex.durationMin ? tx()("allgemein.minuten", { n: ex.durationMin }) : null, ex.mine ? tx()("allgemein.vonDir") : tx()("allgemein.vonPerson", { name: ex.authorName }), ex.visibility === "private" ? tx()("training.uebung.nurFuerDich") : tx()("training.uebung.fuerDenVerein")].filter(Boolean).join(", ")}
             {ex.archived && <> <StatusPill tone="neutral">{tr("archiviert")}</StatusPill></>}
           </p>
           {ex.hasImage && <ExerciseImage exerciseId={ex.id} version={ex.imageVersion} alt={tr("skizzeZu", { title: ex.title })} />}

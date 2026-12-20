@@ -6,7 +6,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import { and, eq } from "drizzle-orm";
 import type { Response } from "express";
 import { createHash } from "node:crypto";
-import { can, hasClubRelation } from "@openhockey/shared";
+import { can, hasClubRelation, toLocale } from "@openhockey/shared";
 import { loadActorContext, loadModules, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { FEED_FUTURE_DAYS, FEED_LIMIT, FEED_PAST_DAYS, buildFeed } from "./calendar-feed";
@@ -62,7 +62,8 @@ export class CalendarFeedController {
       now, endsFrom: new Date(now.getTime() - FEED_PAST_DAYS * DAY_MS), startsTo: new Date(now.getTime() + FEED_FUTURE_DAYS * DAY_MS), limit: FEED_LIMIT,
     });
     const [club] = await this.db.select({ id: s.clubs.id, name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, feed.clubId));
-    const body = buildFeed(rows.map((r) => ({ ...r.event, teamName: r.teamName })), club!, this.cfg.WEB_URL);
+    const [owner] = await this.db.select({ locale: s.users.locale }).from(s.users).where(eq(s.users.id, feed.userId));
+    const body = buildFeed(rows.map((r) => ({ ...r.event, teamName: r.teamName })), club!, this.cfg.WEB_URL, toLocale(owner?.locale));
     if (!feed.lastFetchedAt || now.getTime() - feed.lastFetchedAt.getTime() >= FETCH_STAMP_MS) {
       await this.db.update(s.calendarFeeds).set({ lastFetchedAt: now }).where(eq(s.calendarFeeds.id, feed.id));
     }

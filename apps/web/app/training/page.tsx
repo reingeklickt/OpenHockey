@@ -6,7 +6,7 @@ import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Segmented, Shell, Stat, Stats, StatusPill, WhoSees } from "../../lib/ui";
 import { deDay, getParam, setParams, todayIn, trainingTeams } from "../../lib/views";
 import t from "./training.module.css";
-import { appLocale } from "../../lib/locale";
+import { appLocale, tx } from "../../lib/locale";
 import { TYPE_L } from "../../lib/labels";
 
 type Tab = "plaene" | "uebungen" | "bericht";
@@ -89,9 +89,9 @@ function Plans({ teamId, tz }: { teamId: string; tz: string }) {
   const templates = data?.plans.filter((p) => p.isTemplate) ?? [];
   const plans = data?.plans.filter((p) => !p.isTemplate) ?? [];
   const sub = (p: PlanRow) => [
-    p.totalMinutes ? `${p.totalMinutes} Min.` : null,
-    p.clubTemplate ? "für alle Teams im Verein" : p.playerCount ? (p.playerCount === 1 ? "für 1 Spieler" : `für ${p.playerCount} Spieler`) : "ganzes Team",
-    p.visibleToPlayers ? "für Spieler sichtbar" : null,
+    p.totalMinutes ? tx()("allgemein.minuten", { n: p.totalMinutes }) : null,
+    p.clubTemplate ? tx()("training.fuerAlleTeams") : p.playerCount ? tx()("training.fuerSpielerAnzahl", { count: p.playerCount }) : tx()("allgemein.ganzesTeam"),
+    p.visibleToPlayers ? tx()("allgemein.fuerSpielerSichtbar") : null,
   ].filter(Boolean).join(", ");
 
   return (
@@ -170,7 +170,7 @@ function Exercises() {
         <GroupedList title={archived ? tq("archiv") : tq("uebungen")}>
           {data.items.map((x) => (
             <Row key={x.id} href={`/training/uebung/${x.id}`}
-              sub={[x.durationMin ? `${x.durationMin} Min.` : null, x.tags.join(", ") || null, x.mine ? "von dir" : `von ${x.authorName}`, x.visibility === "private" ? "nur für mich" : null].filter(Boolean).join("; ")}
+              sub={[x.durationMin ? tx()("allgemein.minuten", { n: x.durationMin }) : null, x.tags.join(", ") || null, x.mine ? tx()("allgemein.vonDir") : tx()("allgemein.vonPerson", { name: x.authorName }), x.visibility === "private" ? tx()("training.nurFuerMich") : null].filter(Boolean).join("; ")}
               value={x.hasImage ? <ImageIcon size={18} aria-label={tq("mitBild")} /> : undefined}>
               {x.title}
             </Row>
@@ -239,7 +239,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
                   <tbody>
                     {data.events.map((e) => (
                       <tr key={e.id}>
-                        <th scope="row" className={e.cancelled ? t.cancelled : undefined}><a href={`/events/${e.id}`}>{TYPE_L[e.type] ?? e.type} {fmt(e.startsAt, tz)}</a>{e.cancelled ? " (abgesagt)" : ""}</th>
+                        <th scope="row" className={e.cancelled ? t.cancelled : undefined}><a href={`/events/${e.id}`}>{TYPE_L[e.type] ?? e.type} {fmt(e.startsAt, tz)}</a>{e.cancelled ? tx()("allgemein.abgesagtSuffix") : ""}</th>
                         <td>{e.cancelled ? "–" : e.total === null ? tq("nichtErfasst2") : tq("von2", { present: e.present ?? 0, total: e.total })}</td>
                         <td>{e.plannedMinutes ? tq("min", { plannedMinutes: e.plannedMinutes }) : "–"}</td>
                       </tr>

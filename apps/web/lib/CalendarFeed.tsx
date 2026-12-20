@@ -31,7 +31,7 @@ export function CalendarFeed({ tz }: { tz: string }) {
       <Surface>
         {!info.enabled ? (
           <>
-            <p className={s.text}>{t("deinVereinHatDas")}{info.canEditClub && " Einschalten kannst du es unter Einstellungen."}</p>
+            <p className={s.text}>{t("deinVereinHatDas")}{info.canEditClub && ` ${t("einschaltenUnterEinstellungen")}`}</p>
             {/* Auch bei abgeschaltetem Abo muss man einen alten Link beenden können. */}
             {info.exists && <Button onPress={revoke}>{t("aboBeenden")}</Button>}
           </>

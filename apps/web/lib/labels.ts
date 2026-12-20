@@ -1,6 +1,6 @@
 import {
   ATTENDANCE_DE, COMPETITION_KIND_DE, EVENT_ROLE_DE, EVENTS_SCOPE_DE, GAME_EVENT_TYPE_DE, GAME_STATUS_DE, LINEUP_SLOT_DE, LIVE_BUTTON_DE, LOAN_DE,
-  MEMBERSHIP_KIND_DE, PENALTY_KIND_DE, POSITION_DE, ROLE_DE, SELF_EDIT_DE, SHOOTS_DE, SHOT_RESULT_DE, STAFF_ROLE_DE, STRENGTH_DE, VENUE_KIND_DE,
+  BODY_KINDS, MEMBERSHIP_KIND_DE, PENALTY_KIND_DE, TEST_GROUP_DE, TEST_PICK_DE, TEST_VALUE_TYPE_DE, POSITION_DE, ROLE_DE, SELF_EDIT_DE, SHOOTS_DE, SHOT_RESULT_DE, STAFF_ROLE_DE, STRENGTH_DE, VENUE_KIND_DE,
 } from "@openhockey/shared";
 import { tx } from "./locale";
 
@@ -36,6 +36,13 @@ export const EVENT_ROLE_L = localized("eventRole", keysOf(EVENT_ROLE_DE));
 export const COMPETITION_KIND_L = localized("competitionKind", keysOf(COMPETITION_KIND_DE));
 export const GAME_STATUS_L = localized("gameStatus", keysOf(GAME_STATUS_DE));
 export const LINEUP_SLOT_L = localized("lineupSlot", keysOf(LINEUP_SLOT_DE));
+/** Zusatz am Ergebnis: nach Verlängerung oder Penaltyschießen. */
+export const OVERTIME_L = localized("overtime", ["ot", "so"] as const);
+export const TEST_PICK_L = localized("testPick", keysOf(TEST_PICK_DE));
+export const TEST_GROUP_L = localized("testGroup", keysOf(TEST_GROUP_DE));
+export const TEST_VALUE_TYPE_L = localized("testValueType", keysOf(TEST_VALUE_TYPE_DE));
+/** Bezeichnung der Körpermaße (Einheit bleibt cm/kg). */
+export const BODY_KIND_L = localized("bodyKind", BODY_KINDS);
 export const ROLE_L = localized("role", keysOf(ROLE_DE));
 export const STAFF_ROLE_L = localized("role", keysOf(STAFF_ROLE_DE));
 export const POSITION_L = localized("position", keysOf(POSITION_DE));

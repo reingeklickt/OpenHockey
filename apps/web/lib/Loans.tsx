@@ -8,6 +8,7 @@ import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface,
 import { deDay, type Profile } from "./views";
 import s from "../app/verwaltung.module.css";
 import { LOAN_L } from "./labels";
+import { tx } from "./locale";
 
 /** M10 Teil C: Leihen eines Spielers (laufend und künftig). Eintragen und Entfernen nur für Kaderverantwortliche und Admins. */
 export function Loans({ p, onChange }: { p: Profile; onChange: () => void }) {
@@ -20,7 +21,7 @@ export function Loans({ p, onChange }: { p: Profile; onChange: () => void }) {
     <>
       <GroupedList title={t("leihe")} footer={<WhoSees>{t("sehenAlleDieDieses")}</WhoSees>}>
         {p.loans.length === 0 ? <Row>{t("keineLaufendeOderGeplante")}</Row> : p.loans.map((l) => (
-          <Row key={l.id} sub={`${deDay(l.startsOn)} bis ${deDay(l.endsOn)}${l.note ? `. ${l.note}` : ""}`}
+          <Row key={l.id} sub={`${tx()("allgemein.vonBis", { from: deDay(l.startsOn), to: deDay(l.endsOn) })}${l.note ? `. ${l.note}` : ""}`}
             value={p.canManage ? <Button variant="plain" aria-label={t("leiheEntfernen", { otherClub: l.otherClub })} onPress={async () => {
               if (!(await confirm({ title: t("leiheEntfernen2"), message: t("bis", { v1: LOAN_L[l.direction], otherClub: l.otherClub, v3: deDay(l.startsOn), v4: deDay(l.endsOn) }), confirm: t("entfernen"), danger: true }))) return;
               try { await api(`/players/${p.id}/loans/${l.id}`, { method: "DELETE" }); onChange(); } catch (e: any) { setError(e.message); }

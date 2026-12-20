@@ -5,7 +5,7 @@ import { api, useMe } from "../../lib/api";
 import { Eye, RefreshCw } from "lucide-react";
 import { Actions, Button, EmptyState, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
-import { appLocale } from "../../lib/locale";
+import { appLocale, tx } from "../../lib/locale";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Team { id: string; name: string; ageGroup: string; archived: boolean; playerCount: number }
@@ -33,7 +33,7 @@ export default function Saisonwechsel() {
   const [error, setError] = useState("");
   const allowed = me === null ? null : me.canManagePlayers;
   // Zeitpunkt in der Zeitzone des Vereins, nicht des Geräts (der Wechsel gilt ab Saisonstart im Verein).
-  const when = (iso: string) => new Date(iso).toLocaleString(appLocale(), { timeZone: me?.club?.timezone ?? "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }) + " Uhr";
+  const when = (iso: string) => tx()("allgemein.uhrSuffix", { time: new Date(iso).toLocaleString(appLocale(), { timeZone: me?.club?.timezone ?? "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }) });
 
   useEffect(() => {
     if (!allowed) { if (allowed === false) setError(tr("nurFuerAdminsUnd")); return; }

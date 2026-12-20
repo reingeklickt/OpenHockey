@@ -11,6 +11,7 @@ describe("feste Bezeichnungen", () => {
     ["eventRole", sh.EVENT_ROLE_DE], ["competitionKind", sh.COMPETITION_KIND_DE], ["gameStatus", sh.GAME_STATUS_DE], ["lineupSlot", sh.LINEUP_SLOT_DE],
     ["role", sh.ROLE_DE], ["position", sh.POSITION_DE], ["shoots", sh.SHOOTS_DE], ["selfEdit", sh.SELF_EDIT_DE], ["loan", sh.LOAN_DE],
     ["venueKind", sh.VENUE_KIND_DE], ["membershipKind", sh.MEMBERSHIP_KIND_DE], ["eventsScope", sh.EVENTS_SCOPE_DE], ["liveButton", sh.LIVE_BUTTON_DE],
+    ["testPick", sh.TEST_PICK_DE], ["testGroup", sh.TEST_GROUP_DE], ["testValueType", sh.TEST_VALUE_TYPE_DE],
   ];
   for (const [ns, map] of pairs) it(ns, () => expect(L[ns]).toEqual(map));
   it("Wochentage", () => expect(Object.values(L.weekday)).toEqual([...sh.WEEKDAY_DE]));

@@ -9,6 +9,7 @@ import { discard, enqueue, flush, list as outboxList, type OutboxEntry } from ".
 import { Actions, Button, Field, Loading, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { cellKey, fmtValue, parseInput, playerName, type DayResponse, type DayTest } from "../../testday";
 import st from "../../tests.module.css";
+import { tx } from "../../../../lib/locale";
 
 const RETRY_MS = 10_000;
 type Cell = { value: number; revision: number };
@@ -142,7 +143,7 @@ export default function Erfassen() {
           <h2 className={st.capturePlayer}>{p.number !== null && <span className={st.captureNumber}>{p.number}</span>}{playerName(p)}</h2>
           {tests.map((t) => (
             <div key={t.key} className={st.testBlock}>
-              <p className={st.testTitle}>{t.name} <span className={st.testSub}>{t.unit ?? ""}{t.min !== null || t.max !== null ? `, ${t.min ?? "…"} bis ${t.max ?? "…"}` : ""}</span></p>
+              <p className={st.testTitle}>{t.name} <span className={st.testSub}>{t.unit ?? ""}{t.min !== null || t.max !== null ? `, ${tx()("allgemein.vonBis", { from: t.min ?? "…", to: t.max ?? "…" })}` : ""}</span></p>
               <div className={st.attempts}>
                 {Array.from({ length: t.attempts }, (_, i) => i + 1).map((n) => {
                   const k = cellKey(p.id, t.key, n);

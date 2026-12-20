@@ -8,6 +8,7 @@ import { Actions, Button, Loading, Notice, Segmented, SelectField, SrOnly, Statu
 import s from "../verwaltung.module.css";
 import { PersonActions } from "./PersonActions";
 import { localizedAt, ROLE_L } from "../../lib/labels";
+import { tx } from "../../lib/locale";
 
 export interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null }
 export interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
@@ -100,8 +101,8 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
   const rolesOf = (u: U) => [
     ...u.clubRoles.map((r) => (ROLE_L as Record<string, string>)[r]).filter(Boolean),
     ...u.staff.map((st) => `${(ROLE_L as Record<string, string>)[st.role]} ${teamName(st.teamId)}`),
-    ...(u.children.length ? [`Eltern von ${u.children.map((c) => c.firstName).join(", ")}`] : []),
-    ...(u.player ? [`Spielerkonto von ${u.player.firstName} ${u.player.lastName}`] : []),
+    ...(u.children.length ? [tx()("personenliste.elternVon", { names: u.children.map((c) => c.firstName).join(", ") })] : []),
+    ...(u.player ? [tx()("personenliste.spielerkontoVon", { name: `${u.player.firstName} ${u.player.lastName}` })] : []),
   ].join("; ");
 
   const toggle = (id: string, on: boolean) => setSelected((sel) => { const n = new Set(sel); if (on) n.add(id); else n.delete(id); return n; });
@@ -117,7 +118,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     const [kind, roleId] = op.includes(":") ? op.split(":") as ["add" | "remove", string] : [op, undefined];
     if (op === "remove" && meId && ids.includes(meId)) { setErr(tr("dichSelbstKannstDu")); return; }
     // Rückfrage nur, wenn Mails rausgehen oder es sich nicht zurücknehmen lässt.
-    const ask = op === "reinvite" ? { title: tr("einladungAnErneutSenden", { n }), message: `${n} mit offener Einladung ${ids.length === 1 ? "bekommt" : "bekommen"} eine E-Mail.${active ? ` ${plural(active, tr("personHat"), tr("personenHaben"))} schon ein aktives Konto und ${active === 1 ? "bekommt" : "bekommen"} keine.` : ""}`, confirm: tr("senden") }
+    const ask = op === "reinvite" ? { title: tr("einladungAnErneutSenden", { n }), message: tr("reinviteFrage", { n, count: ids.length }) + (active ? ` ${tr("reinviteAktiv", { who: plural(active, tr("personHat"), tr("personenHaben")), count: active })}` : ""), confirm: tr("senden") }
       : op === "add:admin" ? { title: tr("zumAdminMachen", { n }), message: tr("adminsSehenAllePersonen"), confirm: tr("zumAdminMachen2") }
       : op === "remove" ? { title: tr("ausDemVereinEntfernen", { n }), message: tr("rollenTrainerstabUndKinder"), confirm: tr("entfernen"), danger: true }
       : null;
@@ -136,7 +137,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
         ? async () => { await api("/admin/users/bulk", { method: "POST", body: { op: `club-role:${kind === "add" ? "remove" : "add"}`, role: roleId, userIds: changed } }); refresh(); }
         : undefined;
       toast.show(op === "reinvite" ? tr("einladungErneutAnGeschickt2", { v1: plural(changed.length, tr("person"), tr("personen")) })
-        : `${label}: ${plural(changed.length, tr("person"), tr("personen"))} geändert${changed.length < ids.length ? tr("schonSo", { v1: ids.length - changed.length }) : ""}.`, undo);
+        : tr("geaendertToast", { label, who: plural(changed.length, tr("person"), tr("personen")), rest: changed.length < ids.length ? tr("schonSo", { v1: ids.length - changed.length }) : "" }), undo);
       setSelected(new Set());
       refresh();
     } catch (e: any) { setErr(e.message); }

@@ -9,6 +9,7 @@ import { getParam, setParams } from "../../lib/views";
 import { periodLabel, scoreText } from "../spiele/events";
 import st from "./statistik.module.css";
 import { LIVE_BUTTON_L, localizedAt } from "../../lib/labels";
+import { tx } from "../../lib/locale";
 
 type View = "feld" | "tor" | "team" | "einstellungen";
 type Values = Record<string, number | null>;
@@ -78,7 +79,7 @@ export default function Statistik() {
             <div className={st.toolbar}>
               {teams.length > 1 && (
                 <SelectField label={tq("team")} value={team} onChange={(e) => { setTeam(e.target.value); setCompetition(""); }}>
-                  {teams.map((x) => <option key={x.id} value={x.id}>{x.name}{x.archived ? " (frühere Saison)" : ""}</option>)}
+                  {teams.map((x) => <option key={x.id} value={x.id}>{x.name}{x.archived ? tx()("allgemein.fruehereSaison") : ""}</option>)}
                 </SelectField>
               )}
               {data && data.competitions.length > 0 && shown !== "einstellungen" && (
@@ -94,7 +95,7 @@ export default function Statistik() {
                 <SettingsView teamId={team} onSaved={() => setReload((n) => n + 1)} />
                 {me.canManageMetrics && <p className={st.hint}><a href="/statistik/katalog">{tq("werteDesVereinsPflegen")}</a>{" "}{tq("umbenennenAusblendenEigeneKnoepfe")}</p>}
               </>
-              : data.games.length === 0 ? <EmptyState icon={BarChart3}>{tq("nochKeineBeendetenSpiele")}{competition ? " in diesem Wettbewerb" : ""}. Die Statistik rechnet nur mit Spielen, die als beendet markiert sind.</EmptyState>
+              : data.games.length === 0 ? <EmptyState icon={BarChart3}>{tq("nochKeineBeendetenSpiele")}{competition ? tx()("statistik.inDiesemWettbewerb") : ""}. {tx()("statistik.nurBeendeteSpiele")}</EmptyState>
               : shown === "team" ? <TeamView data={data} tz={tz} />
               : <PlayerTable key={shown} data={data} scope={shown === "tor" ? "goalie" : "player"} />}
             {data && shown !== "einstellungen" && (

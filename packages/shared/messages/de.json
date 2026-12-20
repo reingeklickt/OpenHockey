@@ -358,7 +358,15 @@
       "kleinsterSinnvollerWert": "Kleinster sinnvoller Wert",
       "gegenTippfehlerOptional": "gegen Tippfehler, optional",
       "groessterSinnvollerWert": "Größter sinnvoller Wert",
-      "optional": "optional"
+      "optional": "optional",
+      "wenigerBesser": "weniger ist besser",
+      "mehrBesser": "mehr ist besser",
+      "versucheZaehlt": "{n} Versuche, zählt: {pick}",
+      "einVersuch": "1 Versuch",
+      "vorlage": "Vorlage",
+      "eigenerTest": "eigener Test",
+      "ausgeblendet": "ausgeblendet",
+      "werte": "{count, plural, one {# Wert} other {# Werte}}"
     }
   },
   "labels": {
@@ -508,6 +516,30 @@
       "present": "Anwesend",
       "excused": "Entschuldigt",
       "unexcused": "Unentschuldigt"
+    },
+    "overtime": {
+      "ot": "n. V.",
+      "so": "n. P."
+    },
+    "testPick": {
+      "best": "bester Versuch",
+      "avg": "Mittel aller Versuche",
+      "last": "letzter Versuch",
+      "avg_best2": "Mittel der zwei besten"
+    },
+    "testGroup": {
+      "ice": "Eis",
+      "athletic": "Athletik",
+      "endurance": "Ausdauer"
+    },
+    "testValueType": {
+      "time": "Zeit",
+      "number": "Zahl",
+      "count": "Anzahl"
+    },
+    "bodyKind": {
+      "height": "Größe",
+      "weight": "Gewicht"
     }
   },
   "kalender": {
@@ -539,7 +571,21 @@
     "speichern": "Speichern",
     "abbrechen": "Abbrechen",
     "fehler": "Fehler",
-    "loeschen": "Löschen"
+    "loeschen": "Löschen",
+    "minuten": "{n} Min.",
+    "vonBis": "{from} bis {to}",
+    "bisDatum": " bis {date}",
+    "archiviertSuffix": " (archiviert)",
+    "fruehereSaison": " (frühere Saison)",
+    "alteSaison": " (alte Saison)",
+    "abgesagtSuffix": " (abgesagt)",
+    "ganzesTeam": "ganzes Team",
+    "fuerNamen": "für {names}",
+    "fuerSpielerSichtbar": "für Spieler sichtbar",
+    "vonDir": "von dir",
+    "vonPerson": "von {name}",
+    "uhrSuffix": "{time} Uhr",
+    "geraet": "Gerät"
   },
   "heute": {
     "titel": "Heute",
@@ -722,7 +768,9 @@
       "keineAntwort": "keine Antwort",
       "torhueter": "Torhüter",
       "spielAngelegt": "Spiel angelegt.",
-      "spielGespeichert": "Spiel gespeichert."
+      "spielGespeichert": "Spiel gespeichert.",
+      "anwurfUm": "Anwurf {time} Uhr",
+      "dauer": "{periods} × {minutes} Min."
     },
     "training": {
       "trainingsplan": "Trainingsplan",
@@ -747,7 +795,9 @@
       "keineWeiterenSpielerIm": "Keine weiteren Spieler im Verein.",
       "aenderungenSpeichern": "Änderungen speichern",
       "anwesenheitSpeichern": "Anwesenheit speichern",
-      "anwesenheitMitNamenSehen": "Anwesenheit mit Namen sehen der Trainerstab des Teams und der Verein, nicht Eltern oder Spieler. Nach 24 Monaten werden die Namen gelöscht, die Zahlen am Termin bleiben."
+      "anwesenheitMitNamenSehen": "Anwesenheit mit Namen sehen der Trainerstab des Teams und der Verein, nicht Eltern oder Spieler. Nach 24 Monaten werden die Namen gelöscht, die Zahlen am Termin bleiben.",
+      "punkte": "{count, plural, one {# Punkt} other {# Punkte}}",
+      "zusageStatus": "Zusage: {status}"
     },
     "nominieren": {
       "spieler": "{count, plural, one {# Spieler} other {# Spieler}}",
@@ -842,7 +892,8 @@
     "nochNichtAbgerufen": "Noch nicht abgerufen.",
     "neuenLinkErzeugenAlter": "Neuen Link erzeugen (alter gilt nicht mehr)",
     "linkErzeugen": "Link erzeugen",
-    "werDenLinkHat": "Wer den Link hat, sieht Zeit, Ort und Hinweis der Termine (keine Namen von Kindern, keine Zusagen, Helfer oder Fahrer). Gib ihn nicht weiter."
+    "werDenLinkHat": "Wer den Link hat, sieht Zeit, Ort und Hinweis der Termine (keine Namen von Kindern, keine Zusagen, Helfer oder Fahrer). Gib ihn nicht weiter.",
+    "einschaltenUnterEinstellungen": "Einschalten kannst du es unter Einstellungen."
   },
   "kontakte": {
     "anrufen": "{who} anrufen: {v2}",
@@ -945,7 +996,9 @@
       "stimmeGeaendert": "Stimme geändert.",
       "stimmeGespeichert": "Stimme gespeichert.",
       "deineStimme": "Deine Stimme",
-      "fuer": "Für {name}"
+      "fuer": "Für {name}",
+      "mehrereAntworten": "Mehrere Antworten möglich.",
+      "anonymHinweis": "Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern."
     }
   },
   "push": {
@@ -1082,7 +1135,11 @@
       "nichtMehrImTeam": "nicht mehr im Team",
       "speichern": "Speichern",
       "abbrechen": "Abbrechen"
-    }
+    },
+    "nochKeineVergangenen": " (noch keine vergangenen Termine)",
+    "sehenTrainerstabUndVerein": "Sehen der Trainerstab des Teams und der Verein.",
+    "keineVergangenenTermine": "noch keine vergangenen Termine",
+    "beteiligungQuote": "{yes} von {total} ({pct} %)"
   },
   "koerpermasse": {
     "loeschen": "{label} löschen?",
@@ -1121,7 +1178,9 @@
     "lizenzEntfernen": "Lizenz {v1} entfernen",
     "lizenzHinzufuegen": "Lizenz hinzufügen",
     "lizenzenSpeichern": "Lizenzen speichern",
-    "sehenNurDuUnd": "Sehen nur du und die Admins des Vereins."
+    "sehenNurDuUnd": "Sehen nur du und die Admins des Vereins.",
+    "trainerstabNurName": " (Trainerstab nur mit Name und Aufgabe)",
+    "freigabeZuruecknehmen": "Du kannst die Freigabe jederzeit zurücknehmen."
   },
   "leihgaben": {
     "leihe": "Leihe",
@@ -1184,7 +1243,10 @@
       "statistik": "Statistik"
     },
     "kontoAktiv": "Eigenes Konto aktiv",
-    "kontoEingeladen": "Eingeladen, noch nicht angemeldet"
+    "kontoEingeladen": "Eingeladen, noch nicht angemeldet",
+    "keineVerknuepft": "keine verknüpft",
+    "heute": "heute",
+    "schiesst": "schießt {side}"
   },
   "sportprofil": {
     "sportlicheAngaben": "Sportliche Angaben",
@@ -1204,7 +1266,10 @@
     "rueckennummer2": "Rückennummer {teamName}",
     "n0Bis99Eindeutig": "0 bis 99, eindeutig im Team",
     "speichern": "Speichern",
-    "abbrechen": "Abbrechen"
+    "abbrechen": "Abbrechen",
+    "groesseGewichtFreiwillig": "Größe und Gewicht erfasst der Verein freiwillig.",
+    "selbstPflegen": "Einige Angaben könnt ihr selbst pflegen.",
+    "keineNummer": "keine"
   },
   "teamAuswahl": {
     "ohneAbteilung": "Ohne Abteilung"
@@ -1238,7 +1303,9 @@
     "trotzdemAnlegen": "Trotzdem anlegen",
     "team": "Team",
     "abbrechen": "Abbrechen",
-    "anlegenUndElternVon": "Anlegen und Eltern von {v1} benachrichtigen"
+    "anlegenUndElternVon": "Anlegen und Eltern von {v1} benachrichtigen",
+    "neuerTerminTeam": "Neuer Termin {team}",
+    "anlegenTeilgruppe": "Anlegen und Eltern der Teilgruppe {name} benachrichtigen"
   },
   "training": {
     "plaene": "Pläne",
@@ -1362,7 +1429,8 @@
       "punktHinzufuegen": "Punkt hinzufügen",
       "speichern": "Speichern",
       "abbrechen": "Abbrechen",
-      "vorlageFuerAlleTeams": "Vorlage für alle Teams im Verein"
+      "vorlageFuerAlleTeams": "Vorlage für alle Teams im Verein",
+      "ohneTermin": "ohne Termin"
     },
     "uebung": {
       "uebungNichtGefunden": "Übung nicht gefunden.",
@@ -1401,8 +1469,13 @@
       "nurFuerMich": "Nur für mich",
       "sonstSiehtDerTrainerstab": "Sonst sieht der Trainerstab aller Teams im Verein die Übung.",
       "speichern": "Speichern",
-      "abbrechen": "Abbrechen"
-    }
+      "abbrechen": "Abbrechen",
+      "nurFuerDich": "nur für dich sichtbar",
+      "fuerDenVerein": "für den Verein"
+    },
+    "fuerAlleTeams": "für alle Teams im Verein",
+    "fuerSpielerAnzahl": "{count, plural, one {für # Spieler} other {für # Spieler}}",
+    "nurFuerMich": "nur für mich"
   },
   "gruppen": {
     "gruppen": "Gruppen",
@@ -1497,7 +1570,17 @@
         "group": "Nur die Gruppe",
         "team": "Alle im Team",
         "club": "Alle im Verein"
-      }
+      },
+      "mitgliederAnzahl": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
+      "funktionenAnzahl": "{count, plural, one {# Funktion} other {# Funktionen}}",
+      "rechteAnzahl": "{count, plural, one {# Recht} other {# Rechte}}",
+      "keineRechte": "keine Rechte",
+      "sichtbar": "sichtbar: {v}",
+      "abDatum": "ab {date}",
+      "seitDatum": "seit {date}",
+      "bisDatum": "bis {date}",
+      "mitDieserFunktion": " mit dieser Funktion",
+      "jedeAenderungImProtokoll": "Jede Änderung steht im Protokoll."
     }
   },
   "saisonwechsel": {
@@ -1647,7 +1730,13 @@
       "bullyVerloren": "Bully verloren",
       "strafeGegenUns": "Strafe gegen uns",
       "torhueterwechsel": "Torhüterwechsel",
-      "schussGeblockt": "Schuss geblockt"
+      "schussGeblockt": "Schuss geblockt",
+      "nteVerlaengerung": "{n}. Verlängerung",
+      "vorlagen": "Vorlage: {names}",
+      "leeresTorKlein": "leeres Tor",
+      "rein": "rein: {name}",
+      "raus": "raus: {name}",
+      "nteReihe": "{n}. Reihe"
     },
     "spiele": "Spiele",
     "dasModulSpieleUnd": "Das Modul Spiele und Statistik ist im Verein ausgeschaltet.",
@@ -1873,7 +1962,9 @@
       "feldspieler": "Feldspieler",
       "torhueter": "Torhüter",
       "team": "Team"
-    }
+    },
+    "inDiesemWettbewerb": " in diesem Wettbewerb",
+    "nurBeendeteSpiele": "Die Statistik rechnet nur mit Spielen, die als beendet markiert sind."
   },
   "transfers": {
     "nurFuerTrainerUnd": "Nur für Trainer und Kaderverantwortliche.",
@@ -2189,7 +2280,30 @@
     "ehemaligeAnonymisiert": "{count, plural, one {Ein Ehemaliger} other {# Ehemalige}} anonymisiert.",
     "spielerkontoGetrennt": "Spielerkonto getrennt.",
     "loeschantragAbgelehnt": "Löschantrag abgelehnt.",
-    "spielerAnonymisiert": "Spieler anonymisiert."
+    "spielerAnonymisiert": "Spieler anonymisiert.",
+    "lizenzen": "Lizenzen: {list}",
+    "lizenzBis": "{name} (bis {date})",
+    "funktionGesetzt": "Funktion von {name}: {title}.",
+    "funktionEntfernt": "Funktion von {name} entfernt.",
+    "nichtMehrImStab": "{name} ist nicht mehr im Trainerstab von {team}.",
+    "geplanterEintragGeloescht": "Geplanter Eintrag von {name} gelöscht.",
+    "kommtInDenStab": "Kommt in den Stab, sobald die Einladung angenommen ist.",
+    "gehoertZuAbteilung": "{team} gehört jetzt zu {area}.",
+    "keineAbteilungMehr": "{team} gehört zu keiner Abteilung mehr.",
+    "teamAngelegt": "Team angelegt. Trainer lädst du unter Verwaltung ein.",
+    "abteilungAngelegt": "Abteilung „{name}“ angelegt.",
+    "spielerAngelegt": "{name} angelegt. Du kannst gleich den nächsten erfassen.",
+    "unterSaisonsAnlegen": " (unter „Saisons“ anlegen)",
+    "legtDerAdminAn": " (legt der Admin an)",
+    "anonymisierenFrage": "{names}. Namen, Geburtstag (bis auf das Jahr), Profilangaben und Verknüpfungen werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "abSaisonstart": " (ab Saisonstart)",
+    "entscheidetAdmin": " (entscheidet die Admin-Person).",
+    "keins": "keins",
+    "aufgenommen": "{name} aufgenommen.",
+    "aufgenommenZweitteam": "{name} aufgenommen (Zweitteam, nur nominierte Termine).",
+    "nichtMehrIn": "{name} ist nicht mehr in {team}.",
+    "einladungVerschickt": "Einladung an {email} verschickt.",
+    "importErgebnis": "{created} Spieler importiert, {invited, plural, one {# Einladung} other {# Einladungen}} verschickt."
   },
   "vereinsfarbe": {
     "vereinsfarbeGespeichert": "Vereinsfarbe gespeichert",
@@ -2229,7 +2343,10 @@
       "clubRoles": {
         "squad_manager": "Kaderverantwortlich",
         "admin": "Admin"
-      }
+      },
+      "istJetzt": "{name} ist jetzt {role}.",
+      "nichtMehrVerbunden": "{name} ist nicht mehr mit {child} verbunden.",
+      "nichtMehrImVerein": "{name} gehört nicht mehr zum Verein."
     },
     "nurFuerAdmins": "Nur für Admins.",
     "bitteMindestensEinKind": "Bitte mindestens ein Kind auswählen.",
@@ -2341,6 +2458,11 @@
       "addAdmin": "Admin geben",
       "removeAdmin": "Admin entziehen",
       "remove": "Aus dem Verein entfernen"
-    }
+    },
+    "elternVon": "Eltern von {names}",
+    "spielerkontoVon": "Spielerkonto von {name}",
+    "reinviteFrage": "{n} mit offener Einladung {count, plural, one {bekommt} other {bekommen}} eine E-Mail.",
+    "reinviteAktiv": "{who} schon ein aktives Konto und {count, plural, one {bekommt} other {bekommen}} keine.",
+    "geaendertToast": "{label}: {who} geändert{rest}."
   }
 }

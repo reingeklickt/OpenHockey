@@ -11,6 +11,7 @@ import { Actions, Button, Field, Loading, Notice, Section, SelectField, Shell, S
 import { getParam } from "../../../../lib/views";
 import t from "../../training.module.css";
 import { TYPE_L } from "../../../../lib/labels";
+import { tx } from "../../../../lib/locale";
 
 interface Plan {
   id: string; teamId: string | null; teamName: string | null; title: string; note: string; isTemplate: boolean; visibleToPlayers: boolean; canEdit: boolean; canCopy: boolean;
@@ -84,9 +85,9 @@ export default function PlanPage() {
         <>
           <p className={t.meta}>
             {[plan.teamName ?? tr("vorlageFuerAlleTeams"),
-              plan.isTemplate ? (plan.teamName ? "Vorlage" : null) : plan.event ? `${TYPE_L[plan.event.type] ?? "Termin"} ${fmt(plan.event.startsAt, tz)}, ${plan.event.location}` : "ohne Termin",
-              plan.totalMinutes ? `${plan.totalMinutes} Min.` : null,
-              plan.canCopy && plan.teamId ? (plan.forWholeTeam ? "ganzes Team" : `für ${plan.players.map((p) => p.name).join(", ")}`) : null,
+              plan.isTemplate ? (plan.teamName ? tx()("training.plan.vorlage") : null) : plan.event ? `${TYPE_L[plan.event.type] ?? tx()("training.plan.termin")} ${fmt(plan.event.startsAt, tz)}, ${plan.event.location}` : tx()("training.plan.ohneTermin"),
+              plan.totalMinutes ? tx()("allgemein.minuten", { n: plan.totalMinutes }) : null,
+              plan.canCopy && plan.teamId ? (plan.forWholeTeam ? tx()("allgemein.ganzesTeam") : tx()("allgemein.fuerNamen", { names: plan.players.map((p) => p.name).join(", ") })) : null,
             ].filter(Boolean).join("; ")}
             {plan.event?.status === "cancelled" && <> <StatusPill tone="error">{tr("faelltAus")}</StatusPill></>}
           </p>
@@ -269,7 +270,7 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
       {!club && <Toggle label={tr("fuerSpielerSichtbar")} hint={tr("amTerminSehenDann")} checked={visible} onChange={setVisible} />}
 
       <fieldset className={t.fieldset}>
-        <legend className={t.legend}>{tr("ablauf")}{total ? ` (${total} Min.)` : ""}</legend>
+        <legend className={t.legend}>{tr("ablauf")}{total ? ` (${tx()("allgemein.minuten", { n: total })})` : ""}</legend>
         {items.length > 0 && (
           <ol className={t.items}>
             {items.map((i, n) => (

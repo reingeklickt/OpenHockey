@@ -1,7 +1,9 @@
-import { formatLocal } from "@openhockey/shared";
+import { formatLocal, intlLocale, translateServerText, type Locale } from "@openhockey/shared";
 import type { UserNoticeKind } from "@openhockey/db";
 
 export const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turnier" } as const;
+/** v0.9.0 Teil C: Terminarten je Sprache (Mail, Push, Kalender-Abo). */
+export const TYPE_L: Record<Locale, Record<keyof typeof TYPE_DE, string>> = { de: TYPE_DE, en: { training: "Practice", game: "Game", tournament: "Tournament" } };
 
 /** Inhalt einer Outbox-Zeile für Termin-Mails und Hinweise. Nur Vornamen von Kindern, keine Gesundheitsdaten, kein Token. */
 export interface MailPayload {
@@ -135,14 +137,113 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
   }),
 };
 
-export function renderMail(kind: string, p: MailPayload, webUrl: string): Text {
+// ---- v0.9.0 Teil C: dieselben Texte auf Englisch (Konto-Sprache des Empfängers). Eine fehlende Art fällt im Typecheck auf. ----
+const listEn = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const forWhomEn = (p: MailPayload) => {
+  const kids = p.children ?? [];
+  if (!p.selfName || !kids.includes(p.selfName)) return listEn(kids) || "your child";
+  return listEn(["you", ...kids.filter((k, i) => i !== kids.indexOf(p.selfName!))]);
+};
+const rideEn = (p: MailPayload, c: Ctx) => `from ${p.departurePlace ?? "?"}${p.departsAt ? `, ${c.fmt(p.departsAt)}` : ""}`;
+const resetEn = (p: MailPayload, from?: string) => {
+  const f = p.freed;
+  return f && (f.rsvps || f.helpers || f.rides)
+    ? `\nFor upcoming events${from ? ` of ${from}` : ""}, ${f.rsvps} replies, ${f.helpers} helper duties and ${f.rides} rides were reset.` : "";
+};
+
+export const MAIL_TEXTS_EN: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
+  event_created: (p, c) => p.count && p.count > 1
+    ? { subject: `New events: ${c.what}`, body: `${p.count} new events, weekly from ${c.fmt(p.startsAt)}.\nWhere: ${p.location}${c.extra}` }
+    : { subject: `New event: ${c.what}, ${c.fmt(p.startsAt)}`, body: `${c.what}\nWhen: ${c.fmt(p.startsAt)}\nWhere: ${p.location}${c.extra}` },
+  event_updated: (p, c) => ({
+    subject: `Changed: ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: [`${c.what} was changed.`, `When: ${c.fmt(p.startsAt)}${p.changes?.includes("time") && p.oldStartsAt ? ` (before: ${c.fmt(p.oldStartsAt)})` : ""}`,
+      `Where: ${p.location}${p.changes?.includes("location") && p.oldLocation ? ` (before: ${p.oldLocation})` : ""}`].join("\n") + c.extra,
+  }),
+  event_cancelled: (p, c) => ({ subject: `Cancelled: ${c.what}, ${c.fmt(p.startsAt)}`, body: `${c.what} on ${c.fmt(p.startsAt)} (${p.location}) was cancelled.${c.extra}` }),
+  player_left: (p, c) => {
+    const kid = p.children?.[0] ?? "Your child";
+    if (onlySelf(p)) return { subject: `You are no longer on the team ${p.teamName}`, body: `From ${c.fmt(p.effectiveAt ?? p.startsAt)} you are no longer on the team ${p.teamName}.${resetEn(p)}` };
+    return { subject: `${kid} is no longer on the team ${p.teamName}`, body: `From ${c.fmt(p.effectiveAt ?? p.startsAt)}, ${kid} is no longer on the team ${p.teamName}.${resetEn(p)}` };
+  },
+  player_transferred: (p, c) => {
+    const kid = p.children?.[0] ?? "Your child";
+    const again = "\nPlease reply again to the events of the new team.";
+    if (onlySelf(p)) return {
+      subject: `Team change: you are moving to ${p.toTeamName}`,
+      body: `You are moving from ${p.fromTeamName} to ${p.toTeamName}, from ${c.fmt(p.effectiveAt ?? p.startsAt)}.${resetEn(p, p.fromTeamName)}${again}`,
+    };
+    return {
+      subject: `Team change: ${kid} is moving to ${p.toTeamName}`,
+      body: `${kid} is moving from ${p.fromTeamName} to ${p.toTeamName}, from ${c.fmt(p.effectiveAt ?? p.startsAt)}.${resetEn(p, p.fromTeamName)}${again}`,
+    };
+  },
+  reminder_rsvp: (p, c) => ({
+    subject: `Reply missing: ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `A reply for ${forWhomEn(p)} is still missing.\n${c.what}\nWhen: ${c.fmt(p.startsAt)}\nWhere: ${p.location}\nPlease reply in the app.`,
+  }),
+  reminder_helper: (p, c) => ({
+    subject: `Your duty: ${listEn(p.taskKinds ?? [])}, ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `Reminder of your helper duty (${listEn(p.taskKinds ?? [])}).\n${c.what}\nWhen: ${c.fmt(p.startsAt)}\nWhere: ${p.location}`
+      + (p.offered ? "\nYou offered the duty for swapping, but nobody has taken it yet. Until then you are still assigned." : ""),
+  }),
+  reminder_open: (p, c) => ({
+    subject: `Open duties: ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `Some duties for ${c.what} on ${c.fmt(p.startsAt)} are still open:\n${(p.open ?? []).map((o) => `- ${o.kind}: ${o.open} free`).join("\n")}\nPlease fill them.`,
+  }),
+  helper_removed: (p, c) => ({
+    subject: `Removed: ${p.taskKind ?? "Helper duty"}, ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `The coaching staff removed you from the helper duty “${p.taskKind ?? "?"}”.\n${c.what}\nWhen: ${c.fmt(p.startsAt)}\nYou do not need to do this duty.`,
+  }),
+  helper_task_deleted: (p, c) => ({
+    subject: `Duty removed: ${p.taskKind ?? "Helper duty"}, ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `The helper duty “${p.taskKind ?? "?"}” for ${c.what} on ${c.fmt(p.startsAt)} was removed. You are no longer assigned to it.`,
+  }),
+  helper_reopened: (p, c) => ({
+    subject: `Duty open again: ${p.taskKind ?? "Helper duty"}, ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `Someone left the helper duty “${p.taskKind ?? "?"}” for ${c.what} on ${c.fmt(p.startsAt)}. The spot is free again.\nPlease fill it.`,
+  }),
+  helper_taken: (p, c) => ({
+    subject: `Duty taken over: ${p.taskKind ?? "Helper duty"}, ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `Your helper duty “${p.taskKind ?? "?"}” for ${c.what} on ${c.fmt(p.startsAt)} was taken over by ${p.byName ?? "someone else"}. You are no longer assigned to it.`,
+  }),
+  helper_takeover: (p, c) => ({
+    subject: `Your duty: ${p.taskKind ?? "Helper duty"}, ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `You took over the helper duty “${p.taskKind ?? "?"}”.\n${c.what}\nWhen: ${c.fmt(p.startsAt)}\nWhere: ${p.location}`,
+  }),
+  carpool_deleted: (p, c) => p.forDriver
+    ? { subject: `Carpool removed: ${c.what}, ${c.fmt(p.startsAt)}`, body: `The coaching staff removed your carpool for ${c.what} on ${c.fmt(p.startsAt)} (${rideEn(p, c)}).` }
+    : {
+      subject: `Carpool cancelled: ${c.what}, ${c.fmt(p.startsAt)}`,
+      body: `The carpool for ${forWhomEn(p)} to ${c.what} on ${c.fmt(p.startsAt)} (${rideEn(p, c)}) was removed.\nPlease arrange the ride again.`,
+    },
+  announcement: (p, c) => ({
+    subject: `Announcement: ${p.title ?? ""}`,
+    body: `${p.from ? translateServerText(p.from, "en") : "Your club"} to ${p.targetLabel ? translateServerText(p.targetLabel, "en") : "the club"}:\n\n${p.title ?? ""}\n\n${p.body ?? ""}`
+      + (p.pollQuestion ? `\n\nPoll: ${p.pollQuestion}${p.closesAt ? ` (until ${c.fmt(p.closesAt)})` : ""}\nVote in the app.` : ""),
+  }),
+  poll_reminder: (p, c) => ({
+    subject: `Poll closes soon: ${p.title ?? ""}`,
+    body: `The poll “${p.pollQuestion ?? p.title ?? ""}” to ${p.targetLabel ? translateServerText(p.targetLabel, "en") : "the club"} closes${p.closesAt ? ` on ${c.fmt(p.closesAt)}` : " soon"}. ${p.children?.length ? `A vote for ${listEn(p.children)} is still missing.` : "Your vote is still missing."}`,
+  }),
+  carpool_rider_removed: (p, c) => ({
+    subject: `Ride cancelled: ${c.what}, ${c.fmt(p.startsAt)}`,
+    body: `${onlySelf(p) ? "You were" : `${listEn(p.children ?? []) || "Your child"} was`} removed from the carpool to ${c.what} on ${c.fmt(p.startsAt)} (${rideEn(p, c)}).\nPlease arrange the ride again.`,
+  }),
+};
+
+const TEXTS: Record<Locale, Record<MailKind, (p: MailPayload, c: Ctx) => Text>> = { de: MAIL_TEXTS, en: MAIL_TEXTS_EN };
+
+/** `locale`: Sprache im Konto des Empfängers (users.locale). Daten wie Teamnamen oder Dienstarten bleiben, wie der Verein sie schreibt. */
+export function renderMail(kind: string, p: MailPayload, webUrl: string, locale: Locale = "de"): Text {
+  const en = locale === "en";
   const ctx: Ctx = {
-    fmt: (iso) => formatLocal(new Date(iso), p.timezone),
-    what: `${TYPE_DE[p.type] ?? "Termin"} ${p.teamName}`,
+    fmt: (iso) => formatLocal(new Date(iso), p.timezone, intlLocale(locale)),
+    what: `${TYPE_L[locale][p.type] ?? (en ? "Event" : "Termin")} ${p.teamName}`,
     webUrl,
-    extra: p.note ? `\nHinweis: ${p.note}` : "",
+    extra: p.note ? `\n${en ? "Note" : "Hinweis"}: ${p.note}` : "",
   };
   // Unbekannte Art: wie bisher als Absage behandeln wäre irreführend, deshalb neutraler Text.
-  const f = MAIL_TEXTS[kind as MailKind];
-  return f ? f(p, ctx) : { subject: `Hinweis: ${ctx.what}`, body: `${ctx.what}\nWann: ${ctx.fmt(p.startsAt)}` };
+  const f = TEXTS[locale][kind as MailKind];
+  return f ? f(p, ctx) : { subject: `${en ? "Notice" : "Hinweis"}: ${ctx.what}`, body: `${ctx.what}\n${en ? "When" : "Wann"}: ${ctx.fmt(p.startsAt)}` };
 }

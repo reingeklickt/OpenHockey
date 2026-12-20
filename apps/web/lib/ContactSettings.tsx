@@ -41,7 +41,7 @@ export function ContactSettings({ email }: { email: string }) {
         )}
         {/* QA 18.12. ISSUE-004: Speichern erst nach einer Änderung, wie in den Einstellungen des Vereins. */}
         <Actions><Button variant="primary" type="submit" isDisabled={!phoneChanged && sharePhone === cur.sharePhone && shareEmail === cur.shareEmail && shareInOrg === cur.shareInOrg}>{t("speichern")}</Button></Actions>
-        <p className={s.text}>{t("dieKontaktlisteSehenDer")}{cur.isStaff ? " (Trainerstab nur mit Name und Aufgabe)" : ""}. Du kannst die Freigabe jederzeit zurücknehmen.</p>
+        <p className={s.text}>{t("dieKontaktlisteSehenDer")}{cur.isStaff ? t("trainerstabNurName") : ""}. {t("freigabeZuruecknehmen")}</p>
       </Surface>
       {msg && <div className={s.gapTop}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div>}
       {cur.isStaff && <Licenses initial={cur.licenses} />}

@@ -6,7 +6,7 @@ import { COMPETITION_KINDS, DEFENSE_SLOTS, FORWARD_SLOTS, GAME_STATUSES, LINEUP_
 import { api } from "../../../lib/api";
 import { Actions, Button, Field, Notice, Section, SelectField, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import g from "./games.module.css";
-import { COMPETITION_KIND_L, GAME_STATUS_L, LINEUP_SLOT_L, POSITION_L, RSVP_SHORT_L } from "../../../lib/labels";
+import { COMPETITION_KIND_L, GAME_STATUS_L, LINEUP_SLOT_L, OVERTIME_L, POSITION_L, RSVP_SHORT_L } from "../../../lib/labels";
 
 interface Competition { id: string; name: string; kind: CompetitionKind; archived: boolean }
 interface Game {
@@ -17,16 +17,13 @@ interface Game {
 }
 interface GamesData { canManage: boolean; canRecord: boolean; canAdd: boolean; games: Game[] }
 
-const PLACE_DE = (home: boolean | null) => {
-  const t = useTranslations("termin.spiel");
-  return (home === null ? t("neutral") : home ? t("heimspiel") : t("auswaertsspiel"));
-};
-const OT_DE = { ot: "n. V.", so: "n. P." } as const;
+const placeLabel = (t: ReturnType<typeof useTranslations<"termin.spiel">>, home: boolean | null) =>
+  (home === null ? t("neutral") : home ? t("heimspiel") : t("auswaertsspiel"));
 const STATUS_TONE: Record<GameStatus, "neutral" | "success" | "warning" | "error"> = { scheduled: "neutral", live: "warning", final: "success", cancelled: "error" };
 
 function scoreLabel(sc: Game["score"]) {
   if (!sc) return null;
-  return `${sc.goalsFor}:${sc.goalsAgainst}${sc.overtime ? ` ${OT_DE[sc.overtime]}` : ""}`;
+  return `${sc.goalsFor}:${sc.goalsAgainst}${sc.overtime ? ` ${OVERTIME_L[sc.overtime]}` : ""}`;
 }
 
 /**
@@ -72,8 +69,8 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
                 <div className={g.title}>
                   <h3 className={g.opponent}>{game.home === false ? t("auswaertsBei", { opponent: game.opponent }) : t("gegen", { opponent: game.opponent })}</h3>
                   <p className={g.meta}>
-                    {[PLACE_DE(game.home), game.competition?.name, game.startsAt ? `Anwurf ${utcToLocal(new Date(game.startsAt), tz).slice(11)} Uhr` : null,
-                      `${game.periods} × ${game.periodMinutes} Min.`].filter(Boolean).join(", ")}
+                    {[placeLabel(t, game.home), game.competition?.name, game.startsAt ? t("anwurfUm", { time: utcToLocal(new Date(game.startsAt), tz).slice(11) }) : null,
+                      t("dauer", { periods: game.periods, minutes: game.periodMinutes })].filter(Boolean).join(", ")}
                   </p>
                 </div>
                 <div className={g.result}>

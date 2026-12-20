@@ -8,6 +8,7 @@ import { getParam, setParams } from "../../lib/views";
 import { scoreText } from "./events";
 import u from "./uebersicht.module.css";
 import { localizedAt } from "../../lib/labels";
+import { tx } from "../../lib/locale";
 
 interface GameRow {
   id: string; eventId: string; opponent: string; home: boolean | null; startsAt: string; location: string; status: "scheduled" | "live" | "final" | "cancelled";
@@ -75,7 +76,7 @@ export default function Spiele() {
             {teams.length > 1 && (
               <div className={u.toolbar}>
                 <SelectField label={tq("team")} value={team} onChange={(e) => setTeam(e.target.value)}>
-                  {teams.map((x) => <option key={x.id} value={x.id}>{x.name}{x.archived ? " (frühere Saison)" : ""}</option>)}
+                  {teams.map((x) => <option key={x.id} value={x.id}>{x.name}{x.archived ? tx()("allgemein.fruehereSaison") : ""}</option>)}
                 </SelectField>
               </div>
             )}

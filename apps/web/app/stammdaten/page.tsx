@@ -9,7 +9,7 @@ import {
 } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
-import { appLocale } from "../../lib/locale";
+import { appLocale, tx } from "../../lib/locale";
 import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, STAFF_ROLE_L, localizedAt } from "../../lib/labels";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
@@ -150,7 +150,7 @@ export default function Stammdaten() {
         <Section title={tr("teams")}>
           {teams.length === 0 ? <EmptyState icon={Users}>{tr("keineTeamsInDieser")}</EmptyState> : teamGroups.map(({ area, teams: list }) => (
             <div key={area?.id ?? "none"} className={st.areaBlock}>
-              {areas.length > 0 && <h3 className={st.areaTitle}>{area ? area.name : tr("ohneAbteilung")}{area?.archived ? " (archiviert)" : ""}</h3>}
+              {areas.length > 0 && <h3 className={st.areaTitle}>{area ? area.name : tr("ohneAbteilung")}{area?.archived ? tx()("allgemein.archiviertSuffix") : ""}</h3>}
               <ul className={s.list}>
               {list.map((t) => (
                 <li key={t.id} className={`${s.item} ${st.team}`}>
@@ -163,14 +163,14 @@ export default function Stammdaten() {
                           <li key={x.id}>
                             <span className={st.who}>
                               <span>{x.name}</span>
-                              <span className={s.sub}>{ROLE_L[x.role]}{x.title ? `, ${x.title}` : ""}{x.validTo ? tr("bis3", { v1: deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString()) }) : ""}{x.licenses?.length ? `, Lizenzen: ${x.licenses.map((l) => l.validUntil ? `${l.name} (bis ${l.validUntil.split("-").reverse().join(".")})` : l.name).join(", ")}` : ""}</span>
+                              <span className={s.sub}>{ROLE_L[x.role]}{x.title ? `, ${x.title}` : ""}{x.validTo ? tr("bis3", { v1: deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString()) }) : ""}{x.licenses?.length ? `, ${tx()("stammdaten.lizenzen", { list: x.licenses.map((l) => l.validUntil ? tx()("stammdaten.lizenzBis", { name: l.name, date: deDay(l.validUntil) }) : l.name).join(", ") })}` : ""}</span>
                             </span>
                             {titleEdit === `${t.id}:${x.userId}:${x.role}` ? (
                               <form className={st.titleForm} aria-label={tr("funktionVon", { name: x.name })} onSubmit={(e) => {
                                 e.preventDefault();
                                 const title = String(new FormData(e.currentTarget).get("title") ?? "").trim();
                                 setTitleEdit(null);
-                                act(() => api(`/teams/${t.id}/staff/${x.userId}`, { method: "PATCH", body: { title: title || null } }), title ? `Funktion von ${x.name}: ${title}.` : `Funktion von ${x.name} entfernt.`);
+                                act(() => api(`/teams/${t.id}/staff/${x.userId}`, { method: "PATCH", body: { title: title || null } }), title ? tx()("stammdaten.funktionGesetzt", { name: x.name, title }) : tx()("stammdaten.funktionEntfernt", { name: x.name }));
                               }}>
                                 <Field label={tr("funktion")} name="title" defaultValue={x.title ?? ""} maxLength={60} hint={tr("zBTorwarttrainerLeer")} autoFocus />
                                 <Button variant="primary" type="submit">{tr("speichern")}</Button>
@@ -180,7 +180,7 @@ export default function Stammdaten() {
                             )}
                             <Button variant="plain" aria-label={tr("ausDemTrainerstabVon", { name: x.name, name2: t.name })} onPress={async () => {
                               if (!(await confirm({ title: tr("ausDemTrainerstabNehmen", { name: x.name }), message: tr("istAbSofortNicht", { name: x.name, v2: ROLE_L[x.role] ?? "", name3: t.name }), confirm: tr("herausnehmen"), danger: true }))) return;
-                              act(() => api(`/teams/${t.id}/staff`, { method: "DELETE", body: { userId: x.userId, role: x.role } }), `${x.name} ist nicht mehr im Trainerstab von ${t.name}.`);
+                              act(() => api(`/teams/${t.id}/staff`, { method: "DELETE", body: { userId: x.userId, role: x.role } }), tx()("stammdaten.nichtMehrImStab", { name: x.name, team: t.name }));
                             }}>{tr("herausnehmen")}</Button>
                           </li>
                         ))}
@@ -192,19 +192,19 @@ export default function Stammdaten() {
                           <li key={x.id}>
                             <span className={st.who}>
                               <span>{x.name} <StatusPill tone="info">{tr("geplant")}</StatusPill></span>
-                              <span className={s.sub}>{ROLE_L[x.role]}{x.title ? `, ${x.title}` : ""}{tr("ab", { v1: deDay(x.validFrom) })}{x.validTo ? ` bis ${deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString())}` : ""}</span>
+                              <span className={s.sub}>{ROLE_L[x.role]}{x.title ? `, ${x.title}` : ""}{tr("ab", { v1: deDay(x.validFrom) })}{x.validTo ? tx()("allgemein.bisDatum", { date: deDay(new Date(new Date(x.validTo).getTime() - 1).toISOString()) }) : ""}</span>
                             </span>
                             <span />
                             <Button variant="plain" aria-label={tr("geplantenEintragVonIn", { name: x.name, name2: t.name })} onPress={async () => {
                               if (!(await confirm({ title: tr("geplantenEintragVonLoeschen", { name: x.name }), message: tr("wirdDannNichtVon", { name: x.name, v2: ROLE_L[x.role] ?? "", name3: t.name }), confirm: tr("loeschen"), danger: true }))) return;
-                              act(() => api(`/teams/${t.id}/staff-entries/${x.id}`, { method: "DELETE" }), `Geplanter Eintrag von ${x.name} gelöscht.`);
+                              act(() => api(`/teams/${t.id}/staff-entries/${x.id}`, { method: "DELETE" }), tx()("stammdaten.geplanterEintragGeloescht", { name: x.name }));
                             }}>{tr("loeschen")}</Button>
                           </li>
                         ))}
                       </ul>
                     )}
                     {isAdmin && !!t.staffInvited?.length && (
-                      <p className={s.sub}>{tr("eingeladen")}{" "}{t.staffInvited.map((x) => `${x.name} (${ROLE_L[x.role]})`).join(", ")}. Kommt in den Stab, sobald die Einladung angenommen ist.</p>
+                      <p className={s.sub}>{tr("eingeladen")}{" "}{t.staffInvited.map((x) => `${x.name} (${ROLE_L[x.role]})`).join(", ")}. {tx()("stammdaten.kommtInDenStab")}</p>
                     )}
                     {isAdmin && t.staffPast.length > 0 && (
                       <details className={st.past}>
@@ -219,7 +219,7 @@ export default function Stammdaten() {
                   {isAdmin && openAreas.length > 0 && (
                     <select className={st.areaSelect} aria-label={tr("abteilungVon", { name: t.name })} value={t.areaId ?? ""} onChange={(e) => {
                       const areaId = e.target.value || null;
-                      act(() => api(`/teams/${t.id}`, { method: "PATCH", body: { areaId } }), areaId ? `${t.name} gehört jetzt zu ${areas.find((x) => x.id === areaId)?.name}.` : `${t.name} gehört zu keiner Abteilung mehr.`);
+                      act(() => api(`/teams/${t.id}`, { method: "PATCH", body: { areaId } }), areaId ? tx()("stammdaten.gehoertZuAbteilung", { team: t.name, area: areas.find((x) => x.id === areaId)?.name ?? "" }) : tx()("stammdaten.keineAbteilungMehr", { team: t.name }));
                     }}>
                       <option value="">{tr("ohneAbteilung")}</option>
                       {areas.filter((x) => !x.archived || x.id === t.areaId).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -270,7 +270,7 @@ export default function Stammdaten() {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const form = e.currentTarget;
-              act(() => api("/teams", { method: "POST", body: { seasonId, name: f.get("name"), ageGroup: f.get("age"), ...(f.get("area") && { areaId: f.get("area") }) } }).then(() => form.reset()), "Team angelegt. Trainer lädst du unter Verwaltung ein.");
+              act(() => api("/teams", { method: "POST", body: { seasonId, name: f.get("name"), ageGroup: f.get("age"), ...(f.get("area") && { areaId: f.get("area") }) } }).then(() => form.reset()), tx()("stammdaten.teamAngelegt"));
             }}>
               <h3 className={st.formTitle}>{tr("neuesTeam")}</h3>
               <div className={s.two}>
@@ -303,7 +303,7 @@ export default function Stammdaten() {
                 e.preventDefault();
                 const form = e.currentTarget;
                 const name = String(new FormData(form).get("name") ?? "").trim();
-                act(() => api("/areas", { method: "POST", body: { name } }).then(() => form.reset()), `Abteilung „${name}“ angelegt.`);
+                act(() => api("/areas", { method: "POST", body: { name } }).then(() => form.reset()), tx()("stammdaten.abteilungAngelegt", { name }));
               }}>
                 <Field label={tr("neueAbteilung")} name="name" required maxLength={60} hint={tr("zBNachwuchs")} />
                 <Button type="submit"><Plus size={18} aria-hidden />{tr("anlegen")}</Button>
@@ -324,7 +324,7 @@ export default function Stammdaten() {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const form = e.currentTarget;
-              act(() => api("/players", { method: "POST", body: { firstName: f.get("first"), lastName: f.get("last"), birthDate: f.get("birth"), teamId: f.get("team") || undefined } }).then(() => { form.reset(); (form.elements.namedItem("first") as HTMLInputElement | null)?.focus(); }), `${f.get("first")} ${f.get("last")} angelegt. Du kannst gleich den nächsten erfassen.`, "new");
+              act(() => api("/players", { method: "POST", body: { firstName: f.get("first"), lastName: f.get("last"), birthDate: f.get("birth"), teamId: f.get("team") || undefined } }).then(() => { form.reset(); (form.elements.namedItem("first") as HTMLInputElement | null)?.focus(); }), tx()("stammdaten.spielerAngelegt", { name: `${f.get("first")} ${f.get("last")}` }), "new");
             }}>
               <div className={s.two}>
                 <Field label={tr("vorname")} name="first" required maxLength={60} />
@@ -340,7 +340,7 @@ export default function Stammdaten() {
             </Surface>
           )}
           {adding === "csv" && seasonId && <CsvImport seasonId={seasonId} onDone={(m) => { setAdding(null); act(async () => {}, m); }} />}
-          {!seasonId && seasons.length === 0 && players && <Notice>{tr("fuerDenCsvImport")}{isAdmin ? " (unter „Saisons“ anlegen)" : " (legt der Admin an)"}.</Notice>}
+          {!seasonId && seasons.length === 0 && players && <Notice>{tr("fuerDenCsvImport")}{isAdmin ? tx()("stammdaten.unterSaisonsAnlegen") : tx()("stammdaten.legtDerAdminAn")}.</Notice>}
 
           <div className={st.filters}>
             <div className={st.search}>
@@ -358,7 +358,7 @@ export default function Stammdaten() {
               <Actions>
                 <Button variant="danger" onPress={async () => {
                   if (!(await confirm({ title: tr("anonymisieren3", { v1: due.length === 1 ? tr("einenEhemaligen") : tr("ehemalige", { length: due.length }) }), danger: true, confirm: tr("anonymisieren"),
-                    message: `${due.map((p) => `${p.firstName} ${p.lastName}`).join(", ")}. Namen, Geburtstag (bis auf das Jahr), Profilangaben und Verknüpfungen werden gelöscht. Das lässt sich nicht rückgängig machen.` }))) return;
+                    message: tx()("stammdaten.anonymisierenFrage", { names: due.map((p) => `${p.firstName} ${p.lastName}`).join(", ") }) }))) return;
                   act(() => api("/players/anonymize-bulk", { method: "POST", body: { playerIds: due.map((p) => p.id) } }), tr("ehemaligeAnonymisiert", { count: due.length }));
                 }}>{tr("faelligeAnonymisieren", { length: due.length })}</Button>
               </Actions>
@@ -369,7 +369,7 @@ export default function Stammdaten() {
             <ul className={`${s.list} ${st.gap}`}>
               {shown.map((p) => {
                 const expanded = open === p.id;
-                const teamsText = p.memberships.length === 0 ? (p.formerSince ? tr("ehemaligSeit", { v1: deDate(p.formerSince) }) : tr("ohneTeam")) : p.memberships.map((m) => `${teamName.get(m.teamId) ?? tr("anderesTeamSaison")}${m.kind !== "primary" ? ` (${MEMBERSHIP_KIND_L[m.kind]})` : ""}${m.current ? "" : " (ab Saisonstart)"}`).join(", ");
+                const teamsText = p.memberships.length === 0 ? (p.formerSince ? tr("ehemaligSeit", { v1: deDate(p.formerSince) }) : tr("ohneTeam")) : p.memberships.map((m) => `${teamName.get(m.teamId) ?? tr("anderesTeamSaison")}${m.kind !== "primary" ? ` (${MEMBERSHIP_KIND_L[m.kind]})` : ""}${m.current ? "" : tx()("stammdaten.abSaisonstart")}`).join(", ");
                 return (
                   <li key={p.id} className={s.block}>
                     <button type="button" className={st.rowButton} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : p.id)}>
@@ -390,10 +390,10 @@ export default function Stammdaten() {
                       <div className={st.panel}>
                         <p className={s.sub}><a href={`/spieler/${p.id}`}>{tr("profilOeffnen")}</a>{" "}{tr("sportlicheAngabenLeiheHistorie")}</p>
                         {p.consent !== null && <p className={s.sub}>{tr("einwilligung")}{" "}{p.consent ? tr("liegtVor") : tr("fehltNochFuerDen")}</p>}
-                        {p.erasureRequestedAt && <Notice tone="error">{tr("loeschantragVom", { v1: new Date(p.erasureRequestedAt).toLocaleDateString(appLocale()) })}{isAdmin ? tr("pruefenUndAnonymisierenOder") : " (entscheidet die Admin-Person)."}</Notice>}
+                        {p.erasureRequestedAt && <Notice tone="error">{tr("loeschantragVom", { v1: new Date(p.erasureRequestedAt).toLocaleDateString(appLocale()) })}{isAdmin ? tr("pruefenUndAnonymisierenOder") : tx()("stammdaten.entscheidetAdmin")}</Notice>}
                         {p.ageLimitSoon && <Notice tone="warning">{tr("erreichtAmDieAltersgrenze", { v1: deDate(p.ageLimitDate), firstName: p.firstName })}</Notice>}
                         {p.ageLimitReached && <Notice tone="warning">{tr("hatAmDieAltersgrenze", { v1: deDate(p.ageLimitDate), firstName: p.firstName })}</Notice>}
-                        {(p.account || p.canHaveAccount) && <p className={s.sub}>{tr("spielerkonto")}{" "}{p.account ? `${ACCOUNT_DE[p.account.status]}${p.account.email ? ` (${p.account.email})` : ""}` : "keins"}</p>}
+                        {(p.account || p.canHaveAccount) && <p className={s.sub}>{tr("spielerkonto")}{" "}{p.account ? `${ACCOUNT_DE[p.account.status]}${p.account.email ? ` (${p.account.email})` : ""}` : tx()("stammdaten.keins")}</p>}
 
                         <h4 className={st.panelTitle}>{tr("teams")}</h4>
                         <Actions>
@@ -401,7 +401,7 @@ export default function Stammdaten() {
                             const teamId = e.target.value; e.target.value = "";
                             // M14: erstes Team = Stammteam, jedes weitere Zweitteam (nur nominierte Termine); änderbar unten.
                             const kind = p.memberships.some((m) => m.kind === "primary") ? "secondary" : "primary";
-                            if (teamId) act(() => api(`/teams/${teamId}/members`, { method: "POST", body: { playerId: p.id, kind } }), `${p.firstName} aufgenommen${kind === "secondary" ? " (Zweitteam, nur nominierte Termine)" : ""}.`, p.id);
+                            if (teamId) act(() => api(`/teams/${teamId}/members`, { method: "POST", body: { playerId: p.id, kind } }), tx()(kind === "secondary" ? "stammdaten.aufgenommenZweitteam" : "stammdaten.aufgenommen", { name: p.firstName }), p.id);
                           }}>
                             <option value="">{tr("inTeamAufnehmen")}</option>
                             {openTeams.filter((t) => !p.memberships.some((m) => m.teamId === t.id)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -426,7 +426,7 @@ export default function Stammdaten() {
                           {p.memberships.filter((m) => m.current && teamName.has(m.teamId)).map((m) => (
                             <Button key={m.teamId} onPress={async () => {
                               if (await confirm({ title: tr("ausNehmen2", { firstName: p.firstName, v2: teamName.get(m.teamId) ?? "" }), confirm: tr("ausTeamNehmen"), message: tr("kuenftigeZusagenDiensteUnd") }))
-                                await act(() => api(`/teams/${m.teamId}/members/${p.id}/end`, { method: "POST", body: {} }), `${p.firstName} ist nicht mehr in ${teamName.get(m.teamId)}.`, p.id);
+                                await act(() => api(`/teams/${m.teamId}/members/${p.id}/end`, { method: "POST", body: {} }), tx()("stammdaten.nichtMehrIn", { name: p.firstName, team: teamName.get(m.teamId) ?? "" }), p.id);
                             }}>{tr("ausNehmen", { v1: teamName.get(m.teamId) ?? "" })}</Button>
                           ))}
                         </Actions>
@@ -435,7 +435,7 @@ export default function Stammdaten() {
                           <form className={st.invite} aria-label={tr("spielerkontoFuerEinladen", { firstName: p.firstName })} onSubmit={(e) => {
                             e.preventDefault();
                             const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
-                            act(() => api("/admin/users", { method: "POST", body: { email, name: `${p.firstName} ${p.lastName}`, playerSelfId: p.id } }), `Einladung an ${email} verschickt.`, p.id);
+                            act(() => api("/admin/users", { method: "POST", body: { email, name: `${p.firstName} ${p.lastName}`, playerSelfId: p.id } }), tx()("stammdaten.einladungVerschickt", { email }), p.id);
                           }}>
                             <Field label={tr("eMailVon", { firstName: p.firstName })} hint={tr("dieEigeneAdresseDes")} name="email" type="email" required maxLength={200} />
                             <Actions><Button type="submit">{tr("spielerkontoEinladen")}</Button></Actions>
@@ -505,7 +505,7 @@ function CsvImport({ seasonId, onDone }: { seasonId: string; onDone: (msg: strin
         {pv.ok && pv.counts.new > 0 && <Button variant="primary" onPress={() => run(async () => {
           const r = await api<{ created: number; invited: number }>("/players/import", { method: "POST", body: { seasonId, csv, hash: pv.hash } });
           setPv(null); setCsv("");
-          onDone(`${r.created} Spieler importiert, ${r.invited} Einladungen verschickt.`);
+          onDone(tx()("stammdaten.importErgebnis", { created: r.created, invited: r.invited }));
         })}>{tr("jetztImportieren")}</Button>}
       </>)}
     </section>

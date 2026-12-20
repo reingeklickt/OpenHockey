@@ -1,6 +1,6 @@
 import { localToUtc, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
 import type { Me } from "./api";
-import { appLocale } from "./locale";
+import { appLocale, tx } from "./locale";
 
 /** Antworten der Lese-Endpunkte aus M9 Teil D (apps/api/src/views.controller.ts). */
 export interface CalEvent {
@@ -45,8 +45,8 @@ export const trainingTeams = (me: Me | null) => me?.teams.filter((t) => !t.archi
 /** „8 von 10 (80 %)“; ohne vergangene Termine „noch keine Termine“. */
 export function participationText(p: { yes: number; total: number } | null) {
   if (!p) return "";
-  if (p.total === 0) return "noch keine vergangenen Termine";
-  return `${p.yes} von ${p.total} (${Math.round((p.yes / p.total) * 100)}\u00a0%)`; // geschütztes Leerzeichen: „(0“ und „%)“ nicht trennen
+  if (p.total === 0) return tx()("kader.keineVergangenenTermine");
+  return tx()("kader.beteiligungQuote", { yes: p.yes, total: p.total, pct: Math.round((p.yes / p.total) * 100) }); // geschütztes Leerzeichen: „(0“ und „%)“ nicht trennen
 }
 
 /** Ausfall zählt nur, solange das Datum nicht vorbei ist (Datum ohne Uhrzeit, YYYY-MM-DD). */

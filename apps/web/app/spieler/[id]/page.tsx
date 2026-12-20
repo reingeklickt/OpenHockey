@@ -15,6 +15,7 @@ import { TestHistory } from "../../../lib/tests/TestHistory";
 import s from "../../ansichten.module.css";
 import pp from "./profil.module.css";
 import { POSITION_L, SHOOTS_L, STATUS_L, TYPE_L } from "../../../lib/labels";
+import { tx } from "../../../lib/locale";
 
 
 type Tab = "overview" | "events" | "family";
@@ -94,7 +95,7 @@ export default function Spieler() {
           {tab === "family" && p.manage && (
             <GroupedList title={tr("familieUndKonto")} footer={<WhoSees>{tr("nurAdminsUndKaderverantwortliche")}{" "}<a href="/stammdaten">{tr("stammdaten")}</a>.</WhoSees>}>
               <Row value={p.manage.birthDate ? deDay(p.manage.birthDate) : tr("nichtErfasst")}>{tr("geburtsdatum")}</Row>
-              {p.manage.parents.length === 0 ? <Row value="keine verknüpft">{tr("eltern")}</Row>
+              {p.manage.parents.length === 0 ? <Row value={tx()("spieler.keineVerknuepft")}>{tr("eltern")}</Row>
                 : p.manage.parents.map((x) => <Row key={x.email} sub={tr("elternteil", { email: x.email })}>{x.name}</Row>)}
               <Row value={p.manage.account ? tr(p.manage.account === "active" ? "kontoAktiv" : "kontoEingeladen") : tr("keinEigenesKonto")}>{tr("spielerkonto")}</Row>
             </GroupedList>
@@ -102,7 +103,7 @@ export default function Spieler() {
           {tab === "family" && p.manage && (
             <GroupedList title={tr("historie")} footer={<WhoSees>{tr("alleTeamsSeitDer")}{" "}{p.manage.reviewDueOn ? tr("ohneTeamSeitNach", { v1: deDay(p.formerSince!), v2: deDay(p.manage.reviewDueOn) }) : ""}</WhoSees>}>
               {p.manage.history.length === 0 ? <Row>{tr("nochInKeinemTeam")}</Row> : p.manage.history.map((h, i) => (
-                <Row key={i} sub={h.season} value={`${deDay(h.from.slice(0, 10))} bis ${h.to ? deDay(h.to.slice(0, 10)) : "heute"}`}>{h.team}</Row>
+                <Row key={i} sub={h.season} value={tx()("allgemein.vonBis", { from: deDay(h.from.slice(0, 10)), to: h.to ? deDay(h.to.slice(0, 10)) : tx()("spieler.heute") })}>{h.team}</Row>
               ))}
             </GroupedList>
           )}
@@ -121,7 +122,7 @@ function ProfileHead({ p }: { p: Profile }) {
   const nr = p.sport.numbers.find((n) => n.number !== null);
   const facts = [
     p.sport.position ? POSITION_L[p.sport.position] : null,
-    p.sport.shoots ? `schießt ${SHOOTS_L[p.sport.shoots]}` : null,
+    p.sport.shoots ? tx()("spieler.schiesst", { side: SHOOTS_L[p.sport.shoots] }) : null,
     p.teams.length ? p.teams.map((t) => t.name).join(", ") : p.formerSince ? "ehemalig" : null,
   ].filter(Boolean).join(", ");
   return (

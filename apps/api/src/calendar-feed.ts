@@ -1,7 +1,8 @@
 import ical, { ICalEventStatus } from "ical-generator";
 import { and, isNull, lt, or } from "drizzle-orm";
 import { schema as s, type Db } from "@openhockey/db";
-import { TYPE_DE } from "./mail-texts";
+import { toLocale, type Locale } from "@openhockey/shared";
+import { TYPE_L } from "./mail-texts";
 import { eventPath } from "./push";
 
 /** Zeitfenster und Obergrenze des Kalender-Abos (M6-Plan Abschnitt 1). */
@@ -37,15 +38,17 @@ export interface FeedEvent {
  * Baut die iCal-Datei. Bewusst ohne Personendaten: keine Kindernamen, keine Zusagen, keine Helfer oder Fahrer.
  * Zeiten in UTC (`...Z`): Serien sind einzelne Termine ohne RRULE, die Kalender-App rechnet in die eigene Zeit um.
  */
-export function buildFeed(events: FeedEvent[], club: { id: string; name: string }, webUrl: string): string {
+/** `locale`: Sprache im Konto der Person, der das Abo gehört (v0.9.0 Teil C). */
+export function buildFeed(events: FeedEvent[], club: { id: string; name: string }, webUrl: string, locale: Locale = "de"): string {
+  const en = toLocale(locale) === "en";
   const cal = ical({
     name: `OpenHockey – ${club.name}`,
-    prodId: { company: "OpenHockey", product: "Kalender-Abo", language: "DE" },
+    prodId: { company: "OpenHockey", product: en ? "Calendar feed" : "Kalender-Abo", language: en ? "EN" : "DE" },
     ttl: 3600, // X-PUBLISHED-TTL/REFRESH-INTERVAL: Apple und Outlook beachten es, Google hat einen eigenen Takt.
   });
   const base = webUrl.replace(/\/+$/, "");
   for (const e of events) {
-    const label = `${TYPE_DE[e.type as keyof typeof TYPE_DE] ?? e.type} ${e.teamName}`;
+    const label = `${TYPE_L[en ? "en" : "de"][e.type as keyof (typeof TYPE_L)["de"]] ?? e.type} ${e.teamName}`;
     const cancelled = e.status === "cancelled";
     // Gleicher Link wie in Mail und Push (Terminseite im richtigen Verein).
     const url = `${base}${eventPath("calendar", e.id)}?club=${encodeURIComponent(club.id)}`;
@@ -55,9 +58,9 @@ export function buildFeed(events: FeedEvent[], club: { id: string; name: string 
       end: e.endsAt,
       stamp: e.updatedAt,
       lastModified: e.updatedAt,
-      summary: cancelled ? `Abgesagt: ${label}` : label,
+      summary: cancelled ? `${en ? "Cancelled" : "Abgesagt"}: ${label}` : label,
       location: e.location,
-      description: [e.note, `Zum Termin: ${url}`].filter(Boolean).join("\n\n"),
+      description: [e.note, `${en ? "Event" : "Zum Termin"}: ${url}`].filter(Boolean).join("\n\n"),
       url,
       status: cancelled ? ICalEventStatus.CANCELLED : ICalEventStatus.CONFIRMED,
     });

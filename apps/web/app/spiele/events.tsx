@@ -6,7 +6,7 @@ import { gameClockProblem, gameEventProblem, PENALTY_KINDS, type GameEventInput,
 import type { ReactNode } from "react";
 import { Actions, Button, Field, Notice, SelectField, Segmented, StatusPill, Surface, Toggle } from "../../lib/ui";
 import sp from "./spiele.module.css";
-import { GAME_EVENT_TYPE_L, PENALTY_KIND_L, SHOT_RESULT_L, STRENGTH_L, localizedAt } from "../../lib/labels";
+import { GAME_EVENT_TYPE_L, OVERTIME_L, PENALTY_KIND_L, SHOT_RESULT_L, STRENGTH_L, localizedAt } from "../../lib/labels";
 
 /** M15 Teil B: gemeinsame Teile der Live-Seite und des Spielberichts (ein Ereignis-Formular, Plan „Codequalität“). */
 
@@ -39,12 +39,11 @@ export const playerLabel = (p: RosterPlayer) => (p.number !== null ? `${p.number
 /** „1. Drittel“, bei anderer Einteilung „1. Abschnitt“; danach Verlängerung. */
 export function periodLabel(n: number, periods: number) {
   if (n <= periods) return `${n}. ${periods === 3 ? tx()("spiele.ereignisse.drittel") : tx()("spiele.ereignisse.abschnitt")}`;
-  return n === periods + 1 ? tx()("spiele.ereignisse.verlaengerung") : `${n - periods}. Verlängerung`;
+  return n === periods + 1 ? tx()("spiele.ereignisse.verlaengerung") : tx()("spiele.ereignisse.nteVerlaengerung", { n: n - periods });
 }
 export const clockLabel = (sec: number | null) => (sec === null ? null : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`);
-export const OT_DE = { ot: "n. V.", so: "n. P." } as const;
 export function scoreText(sc: { goalsFor: number; goalsAgainst: number; overtime: "ot" | "so" | null } | null) {
-  return sc ? `${sc.goalsFor}:${sc.goalsAgainst}${sc.overtime ? ` ${OT_DE[sc.overtime]}` : ""}` : "–:–";
+  return sc ? `${sc.goalsFor}:${sc.goalsAgainst}${sc.overtime ? ` ${OVERTIME_L[sc.overtime]}` : ""}` : "–:–";
 }
 
 const STATUS_TONE = { scheduled: "neutral", live: "warning", final: "success", cancelled: "error" } as const;
@@ -107,18 +106,18 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
       const assists = [...byRole(e, "assist1"), ...byRole(e, "assist2")];
       if (scorer) parts.push(assists.length ? `${scorer} (${assists.join(", ")})` : scorer);
       // Nur die eigene Beteiligung sichtbar (Eltern, Spieler): die Vorlage ohne Torschützen nennen (/qa v0.7.0).
-      else if (assists.length) parts.push(`Vorlage: ${assists.join(", ")}`);
+      else if (assists.length) parts.push(tx()("spiele.ereignisse.vorlagen", { names: assists.join(", ") }));
       if (e.strength && e.strength !== "even") parts.push(STRENGTH_L[e.strength]);
-      if (e.emptyNet) parts.push("leeres Tor");
+      if (e.emptyNet) parts.push(tx()("spiele.ereignisse.leeresTorKlein"));
       if (e.shotKind === "penalty_shot") parts.push("Penalty");
-      if (e.shotKind === "shootout") parts.push("Penaltyschießen");
+      if (e.shotKind === "shootout") parts.push(tx()("spiele.ereignisse.penaltyschiessen"));
       return { title: e.shotKind === "shootout" ? tx()("spiele.ereignisse.penaltyVerwandelt", { side }) : tx()("spiele.ereignisse.tor", { side }), detail: parts.join(", ") };
     }
     case "shot": {
       const who = e.side === "for" ? byRole(e, "shooter")[0] : byRole(e, "goalie_on_ice")[0];
       if (who) parts.push(who);
       if (e.shotResult) parts.push(SHOT_RESULT_L[e.shotResult]);
-      if (e.shotKind === "shootout") parts.push("Penaltyschießen");
+      if (e.shotKind === "shootout") parts.push(tx()("spiele.ereignisse.penaltyschiessen"));
       return { title: e.side === "for" ? tx()("spiele.ereignisse.schussVonUns") : tx()("spiele.ereignisse.schussVon", { opponent }), detail: parts.join(", ") };
     }
     case "faceoff": {
@@ -134,7 +133,7 @@ export function eventText(e: GameEventView, opponent: string, tallies: TallyButt
     }
     case "goalie_change": {
       const inn = byRole(e, "goalie_in")[0]; const out = byRole(e, "goalie_out")[0];
-      return { title: tx()("spiele.ereignisse.torhueterwechsel"), detail: [inn && `rein: ${inn}`, out && `raus: ${out}`].filter(Boolean).join(", ") };
+      return { title: tx()("spiele.ereignisse.torhueterwechsel"), detail: [inn && tx()("spiele.ereignisse.rein", { name: inn }), out && tx()("spiele.ereignisse.raus", { name: out })].filter(Boolean).join(", ") };
     }
     case "block":
       return { title: tx()("spiele.ereignisse.schussGeblockt"), detail: byRole(e, "blocker")[0] ?? "" };
@@ -272,7 +271,7 @@ export function EventForm({ draft, game, roster, report, onSubmit, onCancel }: {
             {lines.length > 0 && (
               <div className={sp.lineButtons}>
                 {lines.map((l) => (
-                  <Button key={l} variant="plain" onPress={() => setOnIce(skaters.filter((x) => x.line === l).map((x) => x.id))}>{l}. Reihe</Button>
+                  <Button key={l} variant="plain" onPress={() => setOnIce(skaters.filter((x) => x.line === l).map((x) => x.id))}>{tx()("spiele.ereignisse.nteReihe", { n: l })}</Button>
                 ))}
                 {onIce.length > 0 && <Button variant="plain" onPress={() => setOnIce([])}>{t("keine")}</Button>}
               </div>

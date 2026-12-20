@@ -30,13 +30,13 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
     return (
       <>
       <GroupedList title={t("sportlicheAngaben")} footer={
-        <WhoSees>{t("sehenAlleDieDieses")}{body ? " Größe und Gewicht erfasst der Verein freiwillig." : ""}
-          {p.edit.selfFields.length > 0 && " Einige Angaben könnt ihr selbst pflegen."}
+        <WhoSees>{t("sehenAlleDieDieses")}{body ? ` ${t("groesseGewichtFreiwillig")}` : ""}
+          {p.edit.selfFields.length > 0 && ` ${t("selbstPflegen")}`}
         </WhoSees>
       }>
         <Row value={p.sport.position ? POSITION_L[p.sport.position] : t("nichtAngegeben")}>{t("position")}</Row>
         <Row value={p.sport.shoots ? SHOOTS_L[p.sport.shoots] : t("nichtAngegeben")}>{p.sport.position === "goalie" ? t("fanghand") : t("schusshand")}</Row>
-        {numbers.map((n) => <Row key={n.teamId} value={n.number === null ? "keine" : `#${n.number}`}>{t("rueckennummer")}{" "}{numbers.length > 1 ? n.teamName : ""}</Row>)}
+        {numbers.map((n) => <Row key={n.teamId} value={n.number === null ? t("keineNummer") : `#${n.number}`}>{t("rueckennummer")}{" "}{numbers.length > 1 ? n.teamName : ""}</Row>)}
         {body && <Row sub={p.sport.heightOn ? t("gemessenAm", { v1: deDay(p.sport.heightOn) }) : undefined} value={p.sport.heightCm ? t("cm", { v1: p.sport.heightCm.toLocaleString(appLocale()) }) : t("nichtAngegeben")}>{t("groesse")}</Row>}
         {body && <Row sub={p.sport.weightOn ? t("gemessenAm", { v1: deDay(p.sport.weightOn) }) : undefined} value={p.sport.weightKg ? t("kg", { v1: p.sport.weightKg.toLocaleString(appLocale()) }) : t("nichtAngegeben")}>{t("gewicht")}</Row>}
       </GroupedList>

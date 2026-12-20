@@ -3,13 +3,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClipboardList, Plus } from "lucide-react";
-import { TEST_GROUP_DE, TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICK_DE, TEST_PICKS, TEST_VALUE_TYPE_DE, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
+import { TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICKS, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams, todayIn } from "../../lib/views";
 import { dayLabel } from "./testday";
 import { TargetsEditor, targetSummary, type Target } from "./Targets";
 import st from "./tests.module.css";
+import { tx } from "../../lib/locale";
+import { TEST_GROUP_L, TEST_PICK_L, TEST_VALUE_TYPE_L } from "../../lib/labels";
 
 interface Test {
   key: string; name: string; short: string; unit: string | null; valueType: string; better: "higher" | "lower";
@@ -25,9 +27,9 @@ function keyFrom(name: string) {
 }
 
 const describe = (t: Test) => [
-  t.short, t.unit ?? "", t.better === "lower" ? "weniger ist besser" : "mehr ist besser",
-  t.attempts > 1 ? `${t.attempts} Versuche, zählt: ${TEST_PICK_DE[t.pick]}` : "1 Versuch",
-  t.standard ? "Vorlage" : "eigener Test", t.archived ? "ausgeblendet" : "",
+  t.short, t.unit ?? "", t.better === "lower" ? tx()("leistungstests.uebersicht.wenigerBesser") : tx()("leistungstests.uebersicht.mehrBesser"),
+  t.attempts > 1 ? tx()("leistungstests.uebersicht.versucheZaehlt", { n: t.attempts, pick: TEST_PICK_L[t.pick] }) : tx()("leistungstests.uebersicht.einVersuch"),
+  t.standard ? tx()("leistungstests.uebersicht.vorlage") : tx()("leistungstests.uebersicht.eigenerTest"), t.archived ? tx()("leistungstests.uebersicht.ausgeblendet") : "",
 ].filter(Boolean).join(", ");
 
 /**
@@ -62,7 +64,7 @@ export default function Tests() {
         const list = data.tests.filter((t) => t.group === g);
         if (!list.length) return null;
         return (
-          <GroupedList key={g} title={TEST_GROUP_DE[g]}>
+          <GroupedList key={g} title={TEST_GROUP_L[g]}>
             {list.map((t) => {
               const e = edit[t.key];
               return (
@@ -134,7 +136,7 @@ function TestDays({ tests }: { tests: Test[] }) {
     <Section title={tr("testtage")}>
       {teams.length > 1 && (
         <SelectField label={tr("team")} value={team} onChange={(e) => setTeam(e.target.value)}>
-          {teams.map((t) => <option key={t.id} value={t.id}>{t.name}{t.archived ? " (archiviert)" : ""}</option>)}
+          {teams.map((t) => <option key={t.id} value={t.id}>{t.name}{t.archived ? tx()("allgemein.archiviertSuffix") : ""}</option>)}
         </SelectField>
       )}
       {error && <Notice tone="error">{error}</Notice>}
@@ -143,7 +145,7 @@ function TestDays({ tests }: { tests: Test[] }) {
       ) : (
         <GroupedList>
           {days.map((d) => (
-            <Row key={d.id} href={`/tests/${d.id}`} sub={`${dayLabel(d.heldOn)}, ${d.tests} ${d.tests === 1 ? tr("test") : tr("tests")}, ${d.values} Werte${d.closed ? tr("abgeschlossen") : ""}`}>{d.name}</Row>
+            <Row key={d.id} href={`/tests/${d.id}`} sub={`${dayLabel(d.heldOn)}, ${d.tests} ${d.tests === 1 ? tr("test") : tr("tests")}, ${tx()("leistungstests.uebersicht.werte", { count: d.values })}${d.closed ? tr("abgeschlossen") : ""}`}>{d.name}</Row>
           ))}
         </GroupedList>
       )}
@@ -214,10 +216,10 @@ function NewTest({ onCreated }: { onCreated: () => void }) {
           <Field label={tr("name")} name="name" maxLength={80} required />
           <Field label={tr("kuerzel")} name="short" maxLength={8} hint={tr("hoechstens8Zeichen")} required />
           <SelectField label={tr("bereich")} name="group" defaultValue="athletic">
-            {TEST_GROUPS.map((g) => <option key={g} value={g}>{TEST_GROUP_DE[g]}</option>)}
+            {TEST_GROUPS.map((g) => <option key={g} value={g}>{TEST_GROUP_L[g]}</option>)}
           </SelectField>
           <SelectField label={tr("art")} value={valueType} onChange={(e) => setValueType(e.target.value as typeof valueType)}>
-            {TEST_VALUE_TYPES.map((v) => <option key={v} value={v}>{TEST_VALUE_TYPE_DE[v]}</option>)}
+            {TEST_VALUE_TYPES.map((v) => <option key={v} value={v}>{TEST_VALUE_TYPE_L[v]}</option>)}
           </SelectField>
           <Field label={tr("einheit")} name="unit" maxLength={20} required defaultValue={valueType === "time" ? "s" : valueType === "count" ? tr("anzahl") : ""} key={valueType} />
           <SelectField label={tr("besserIst")} name="better" defaultValue={valueType === "time" ? "lower" : "higher"} key={`b-${valueType}`}>
@@ -228,7 +230,7 @@ function NewTest({ onCreated }: { onCreated: () => void }) {
           </SelectField>
           {attempts > 1 && (
             <SelectField label={tr("esZaehlt")} name="pick" defaultValue="best">
-              {TEST_PICKS.map((p) => <option key={p} value={p}>{TEST_PICK_DE[p]}</option>)}
+              {TEST_PICKS.map((p) => <option key={p} value={p}>{TEST_PICK_L[p]}</option>)}
             </SelectField>
           )}
           {valueType !== "count" && (

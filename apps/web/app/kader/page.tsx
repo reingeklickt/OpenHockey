@@ -144,7 +144,7 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
           </ul>
         </>
       )}
-      <WhoSees>{tr("beteiligungZusagenBeiVergangenen")}{anyPart ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>
+      <WhoSees>{tr("beteiligungZusagenBeiVergangenen")}{anyPart ? "" : tr("nochKeineVergangenen")}. {tr("sehenTrainerstabUndVerein")}</WhoSees>
     </section>
   );
 }
