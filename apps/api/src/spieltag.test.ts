@@ -172,6 +172,19 @@ describe("Dummy-Spieltag", () => {
     expect(r.body.details).toEqual(["Kein gültiges JSON"]);
   });
 
+  // Regression: ISSUE-001/003 — nach Zod 4 und Express 5: Zeit ohne Zeitzone gab 500, Anfrage ohne Body nannte keine Felder mehr
+  // Found by /qa on 2026-12-20
+  // Report: openhockey/qa-20-12-v081/QA-v0.8.1.md (Projektdateien)
+  it("QA v0.8.1: Zeit ohne Zeitzone und Anfrage ohne Body sind Eingabefehler mit Feldnamen", async () => {
+    const coach = await login("trainer@dummy.test");
+    const local = await post(coach, `/teams/${ids.u11}/events`, body({ startsAt: "2027-01-10T10:00:00", endsAt: "2027-01-10T11:00:00" })).expect(400);
+    expect(local.body.details).toEqual(["startsAt: Ungültiges Format", "endsAt: Ungültiges Format"]);
+    const empty = await coach.post(`/teams/${ids.u11}/events`).set("Origin", ORIGIN).expect(400);
+    expect(empty.body.details).toEqual(["type: Pflichtfeld fehlt", "startsAt: Pflichtfeld fehlt", "endsAt: Pflichtfeld fehlt"]);
+    const text = await coach.post(`/teams/${ids.u11}/events`).set("Origin", ORIGIN).set("Content-Type", "text/plain").send("hallo").expect(400);
+    expect(text.body.details).toEqual(["type: Pflichtfeld fehlt", "startsAt: Pflichtfeld fehlt", "endsAt: Pflichtfeld fehlt"]);
+  });
+
   it("Serie darf die 3-Jahres-Grenze nicht überschreiten, Fehlerformat und ungültige IDs sind deutsch und einheitlich", async () => {
     const coach = await login("trainer@dummy.test");
     const start = new Date(); start.setFullYear(start.getFullYear() + 3); start.setDate(start.getDate() - 7);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { groupGrantsSchema } from "@openhockey/shared";
+import { createEventSchema, gameSchema, groupGrantsSchema, rsvpStatusSchema } from "@openhockey/shared";
 import { parse } from "./http";
 
 /** Zod 4 (#153): deutsche Standardtexte über die Fehlerkarte, eigene Texte am Schema haben Vorrang. */
@@ -29,5 +29,33 @@ describe("deutsche Zod-Fehlertexte", () => {
     const [msg] = details(groupGrantsSchema, { grants: [{ functionId: null, actions: ["club:delete"] }] });
     expect(msg).toMatch(/„club:delete“ ist kein Recht/);
     expect(details(z.string().refine(() => false, "Eigener Text"), "x")).toEqual(["Eigener Text"]);
+  });
+});
+
+// Regression: ISSUE-001/002/004 — Zod 4 ließ Objekt-Prüfungen mit ungültigen Zeiten laufen (500) und meldete fehlende Auswahlfelder als „Ungültige Auswahl“
+// Found by /qa on 2026-12-20
+// Report: openhockey/qa-20-12-v081/QA-v0.8.1.md (Projektdateien)
+describe("QA v0.8.1: Zod 4 wie vorher", () => {
+  it("Termin mit Zeit ohne Zeitzone ist ein Eingabefehler, kein Absturz (ISSUE-001)", () => {
+    const body = { type: "training", startsAt: "2027-01-10T10:00:00", endsAt: "2027-01-10T11:00:00", location: "Halle" };
+    expect(details(createEventSchema, body)).toEqual(["startsAt: Ungültiges Format", "endsAt: Ungültiges Format"]);
+  });
+
+  it("Zeit mit Zeitzone wie in v0.8.0: Sekunden optional, Versatz auch ohne Doppelpunkt (ISSUE-004)", () => {
+    const ev = (startsAt: string, endsAt: string) => createEventSchema.safeParse({ type: "training", startsAt, endsAt, location: "Halle" });
+    expect(ev("2027-01-10T18:00+01:00", "2027-01-10T19:30+01:00").success).toBe(true);
+    expect(ev("2027-01-10T17:00Z", "2027-01-10T18:00:00.000Z").success).toBe(true);
+    expect(ev("2027-01-10T18:00+0100", "2027-01-10T19:00+0100").success).toBe(true);
+    const parsed = createEventSchema.parse({ type: "training", startsAt: "2027-01-10T18:00+01:00", endsAt: "2027-01-10T19:00+01:00", location: "Halle" });
+    expect(parsed.startsAt.toISOString()).toBe("2027-01-10T17:00:00.000Z");
+    expect(gameSchema.safeParse({ opponent: "Gegner", startsAt: "2027-01-10T18:00+01:00" }).success).toBe(true);
+    // Weiter abgelehnt: ohne Zeitzone, unmögliche Tage und Uhrzeiten.
+    for (const bad of ["2027-01-10T18:00", "2027-02-30T18:00Z", "2027-01-10T24:00Z", "2027-01-10T18:00:00+01"]) expect(ev(bad, "2027-01-10T19:00Z").success, bad).toBe(false);
+  });
+
+  it("fehlendes Auswahlfeld heißt „Pflichtfeld fehlt“ (ISSUE-002)", () => {
+    expect(details(z.object({ status: rsvpStatusSchema }), {})).toEqual(["status: Pflichtfeld fehlt"]);
+    expect(details(z.object({ status: rsvpStatusSchema }), { status: "vielleicht" })).toEqual(["status: Ungültige Auswahl"]);
+    expect(details(z.object({ ok: z.literal(true) }), {})).toEqual(["ok: Pflichtfeld fehlt"]);
   });
 });
