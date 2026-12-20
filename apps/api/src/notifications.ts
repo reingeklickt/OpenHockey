@@ -7,7 +7,8 @@ import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
 import type { Mail, SendMail } from "./mailer";
 import { renderMail, type MailPayload } from "./mail-texts";
-import { ANNOUNCEMENT_KINDS, buildPush, noticePath, type SendPush } from "./push";
+import { sweepSurveyRounds } from "./survey-rounds";
+import { APP_LINK_KINDS, buildPush, noticePath, type SendPush } from "./push";
 import { purgeIdleFeeds } from "./calendar-feed";
 import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
@@ -30,7 +31,7 @@ const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 export const WORKER_STALE_MS = 60_000;
 type Payload = MailPayload;
 /** Arten, deren Text die Kinder selbst nennt: dort keine zusätzliche Zeile "Für: ...". */
-const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder"]);
+const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder", "survey_open", "survey_reminder"]);
 
 /** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. Texte je Art in `mail-texts.ts`. */
 export function buildMail(kind: string, p: Payload, to: { name: string; email: string; locale?: string }, webUrl: string, clubId?: string): Mail {
@@ -41,8 +42,8 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
   const path = noticePath(kind, p);
   const link = path ? `${webUrl}${path}${clubId ? `?club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
   const footer = en
-    ? `\n${ANNOUNCEMENT_KINDS.has(kind) ? "Open in the app" : "Replies and details"}: ${link}\nYou can unsubscribe from these emails in the app under “Notifications”.`
-    : `\n${ANNOUNCEMENT_KINDS.has(kind) ? "In der App öffnen" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
+    ? `\n${APP_LINK_KINDS.has(kind) ? "Open in the app" : "Replies and details"}: ${link}\nYou can unsubscribe from these emails in the app under “Notifications”.`
+    : `\n${APP_LINK_KINDS.has(kind) ? "In der App öffnen" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
   const { subject, body } = renderMail(kind, p, webUrl, locale);
   return { to: to.email, subject: `OpenHockey: ${subject}`, text: `${en ? "Hello" : "Hallo"} ${to.name},\n\n${who}${body}\n${footer}` };
 }
@@ -99,6 +100,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     this.reminderTimer = setInterval(() => {
       this.reminders.sweep().catch((e) => this.log.error(`Erinnerungen: ${String(e)}`));
       sweepPollReminders(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Abstimmungs-Erinnerungen: ${String(e)}`)); // M12
+      sweepSurveyRounds(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Fragebögen: ${String(e)}`)); // v0.9.0 Teil D
     }, REMINDER_SWEEP_MS);
   }
   onModuleDestroy() {

@@ -95,6 +95,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Alle Werte eines Teams sehen Trainerstab und Admins (`test:view`, `test:record`, `test:manage`, auch über Gruppen, z. B. Athletiktrainer). Spieler und Eltern sehen eigene Werte bzw. die ihres Kindes mit Richtwert-Urteil; steht der Schalter des Teams auf „ganzes Team“, zusätzlich die Testergebnisse der anderen im Team, ohne Richtwert-Urteil und nie deren Körpermaße.
 - **Frist:** solange der Spieler im Verein ist; beim Anonymisieren nach Austritt und Archiv werden Testergebnisse und Körpermaße gelöscht (Löschkonzept).
 
+## 2i. Fragebögen (v0.9.0)
+
+- **Zweck:** Rückmeldungen aus dem Team einholen (z. B. Saisonfeedback, Zufriedenheit nach dem Training), einmalig, regelmäßig oder nach Training und Spiel.
+- **Betroffene:** Spieler der Teams (gefragt), Eltern (antworten stellvertretend), Trainerstab (legt an, wertet aus).
+- **Daten:** Fragebogen (Team, Teilgruppe, Titel, Fragen, Zeitplan), je Durchgang wer für welchen Spieler geantwortet hat und wann, die Antworten; Antworten auf Fragen mit Messwert als Messwert des Spielers. Bei anonymen Fragebögen stehen die Antworten ohne Bezug zur Person und ohne Zeit (nur „hat teilgenommen“ ist gespeichert). Keine Gesundheitsdaten in Teil D; Wellness und Belastung (Teile E und G) haben eigene Einträge.
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. f DSGVO (Verbesserung von Training und Vereinsleben); Antworten sind freiwillig.
+- **Empfänger:** Trainerstab und Admins des Teams (`survey:manage`, `survey:view`, auch über Gruppen): Zusammenfassung, bei nicht anonymen Fragebögen auch Einzelantworten mit Namen. Gibt der Trainerstab das Ergebnis für das Team frei, sehen Spieler und Eltern des Teams nach ihrer Antwort nur die Zusammenfassung ohne Freitexte. Anonyme Ergebnisse erst ab 3 Antworten.
+- **Frist:** 12 Monate nach Schluss des Durchgangs (Löschkonzept `frageboegen`); beim Anonymisieren eines Spielers werden seine Antworten mit Namen und Messwerte aus Fragebögen gelöscht.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

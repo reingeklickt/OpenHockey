@@ -5,7 +5,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { accountDeleteSchema, bulkAnonymizeSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
@@ -67,6 +67,8 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `u:${uid}`));
   await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `u:${uid}`));
   await tx.update(s.pollBallots).set({ answeredByUserId: null }).where(eq(s.pollBallots.answeredByUserId, uid));
+  // v0.9.0 Teil D: die Antwort gehört dem Spieler; wer sie abgegeben hat, entfällt mit dem Konto.
+  await tx.update(s.surveyResponses).set({ answeredByUserId: null }).where(eq(s.surveyResponses.answeredByUserId, uid));
   await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
   await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
   await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
@@ -95,6 +97,24 @@ async function pollAnswersOf(q: Db | Tx, voterKey: string, answeredBy?: string) 
     /** Eigene Stimme oder stellvertretend für einen Spieler (Team-Abstimmung). */
     forPlayer: b.key.startsWith("p:"),
     choices: b.anonymous ? null : votes.filter((v) => v.announcementId === b.id && v.key === b.key).map((v) => v.label),
+  }));
+}
+
+/** v0.9.0 Teil D: beantwortete Fragebögen eines Spielers (Auskunft). Werte mit Messwert stehen zusätzlich unter `measurements`. */
+async function surveyAnswersOf(q: Db | Tx, playerId: string) {
+  const rows = await q.select({ roundId: s.surveyResponses.roundId, answeredAt: s.surveyResponses.answeredAt, title: s.surveys.title, anonymous: s.surveys.anonymous })
+    .from(s.surveyResponses).innerJoin(s.surveyRounds, eq(s.surveyRounds.id, s.surveyResponses.roundId)).innerJoin(s.surveys, eq(s.surveys.id, s.surveyRounds.surveyId))
+    .where(eq(s.surveyResponses.playerId, playerId)).orderBy(asc(s.surveyResponses.answeredAt)).limit(EXPORT_LIMIT);
+  const answers = await q.select({ roundId: s.surveyAnswers.roundId, question: s.surveyQuestions.label, num: s.surveyAnswers.valueNum, text: s.surveyAnswers.valueText })
+    .from(s.surveyAnswers).innerJoin(s.surveyQuestions, eq(s.surveyQuestions.id, s.surveyAnswers.questionId)).where(eq(s.surveyAnswers.responsePlayerId, playerId));
+  const metric = await q.select({ roundId: s.measurements.surveyRoundId, question: s.surveyQuestions.label, num: s.measurements.value })
+    .from(s.measurements).innerJoin(s.surveyRounds, eq(s.surveyRounds.id, s.measurements.surveyRoundId))
+    .innerJoin(s.surveyQuestions, and(eq(s.surveyQuestions.surveyId, s.surveyRounds.surveyId), eq(s.surveyQuestions.metricId, s.measurements.metricId)))
+    .where(and(eq(s.measurements.playerId, playerId), isNotNull(s.measurements.surveyRoundId)));
+  return rows.map((r) => ({
+    title: r.title, anonymous: r.anonymous, answeredAt: r.answeredAt,
+    answers: r.anonymous ? null : [...answers, ...metric.map((m) => ({ ...m, text: null }))].filter((x) => x.roundId === r.roundId)
+      .map((x) => ({ question: x.question, value: x.text ?? (x.num === null ? null : Number(x.num)) })),
   }));
 }
 
@@ -146,6 +166,10 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
     inArray(s.gameLineups.gameId, tx.select({ id: s.games.id }).from(s.games).where(inArray(s.games.eventId, futureEvents)))));
   // M16: Testergebnisse und Körpermaße werden gelöscht (kein Teamergebnis hängt daran, kürzeste Frist).
   await deleteTestAndBodyMeasurements(tx, playerId);
+  // v0.9.0 Teil D: Antworten mit Namen und daraus entstandene Messwerte. Anonyme Antworten haben keinen Bezug und bleiben im Ergebnis.
+  await tx.delete(s.surveyAnswers).where(eq(s.surveyAnswers.responsePlayerId, playerId));
+  await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId), isNotNull(s.measurements.surveyRoundId)));
+  await tx.delete(s.surveyResponses).where(eq(s.surveyResponses.playerId, playerId));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -224,6 +248,8 @@ export class PrivacyController {
       // M15 Teil B: Spielereignisse mit Beteiligung des Spielers (Rolle, ohne andere Namen) und Messwerte.
       const gameEvents = (await gameEventsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
       const measurements = (await measurementsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
+      // v0.9.0 Teil D: Fragebögen. Anonyme nur mit „teilgenommen“ (die Antworten haben keinen Bezug mehr zur Person).
+      const surveyAnswers = await surveyAnswersOf(tx, id);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -234,7 +260,7 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements,
+        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

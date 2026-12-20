@@ -85,6 +85,12 @@ export const MODULES = {
     default: true,
     tables: ["test_days", "test_day_metrics"],
   },
+  surveys: {
+    name: "Fragebögen",
+    description: "Fragebögen an ein Team oder eine Teilgruppe, einmalig, täglich, wöchentlich oder nach Training und Spiel, auch anonym, mit Erinnerung und Auswertung.",
+    default: true,
+    tables: ["surveys", "survey_questions", "survey_rounds", "survey_responses", "survey_answers"],
+  },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;

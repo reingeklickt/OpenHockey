@@ -88,7 +88,11 @@ export type Action =
   /** M16 Teil B: Versuche am Testtag erfassen und per CSV hochladen (Trainerstab inkl. Betreuer, Admin). Team-Ressource. */
   | "test:record"
   /** M16 Teil B: alle Testergebnisse eines Teams mit Namen sehen (Trainerstab, Kaderverantwortlich, Admin). Team-Ressource. */
-  | "test:view";
+  | "test:view"
+  /** v0.9.0 Teil D: Fragebögen anlegen, ändern, löschen und alle Ergebnisse sehen (Trainerstab, Admin). Team-Ressource. */
+  | "survey:manage"
+  /** v0.9.0 Teil D: Ergebnisse der Fragebögen eines Teams sehen, ohne sie zu ändern. Team-Ressource. */
+  | "survey:view";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -128,6 +132,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "metric:manage",
   "test:manage",
   "test:record",
+  "survey:manage",
 ]);
 
 /**
@@ -150,6 +155,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "training:plan", "attendance:record", "attendance:view",
   "game:manage", "game:record", "stats:view", "metric:manage",
   "test:manage", "test:record", "test:view",
+  "survey:manage", "survey:view",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -238,6 +244,7 @@ const TEAM_STAFF: Action[] = [
   "training:plan", "attendance:record", "attendance:view",
   "game:manage", "game:record", "stats:view",
   "test:manage", "test:record", "test:view",
+  "survey:manage", "survey:view",
 ];
 
 /**
@@ -422,6 +429,8 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "test:manage": "with-team",
   "test:record": "with-team",
   "test:view": "with-team",
+  "survey:manage": "with-team",
+  "survey:view": "with-team",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {
@@ -631,6 +640,16 @@ export function canSendToGroup(actor: ActorContext, group: { id: string; teamId:
  */
 export function mayVoteForPlayer(actor: ActorContext, playerId: string, playerTeamIdsNow: readonly string[], targetTeamIds: readonly string[], now: Date): boolean {
   if (!playerTeamIdsNow.some((t) => targetTeamIds.includes(t))) return false;
+  if (actor.ownPlayer?.playerId === playerId) return true;
+  const link = actor.children.find((c) => c.playerId === playerId);
+  return !!link && parentMayAct(actor, link, now) && link.canRsvp;
+}
+
+/**
+ * v0.9.0 Teil D: Darf die Person für diesen Spieler einen Fragebogen beantworten? Der Spieler selbst oder Eltern mit
+ * Stellvertretung und Zusagerecht (Regel wie bei Zusagen und Abstimmungen). Ob der Spieler gefragt ist, prüft der Aufrufer.
+ */
+export function mayAnswerForPlayer(actor: ActorContext, playerId: string, now: Date): boolean {
   if (actor.ownPlayer?.playerId === playerId) return true;
   const link = actor.children.find((c) => c.playerId === playerId);
   return !!link && parentMayAct(actor, link, now) && link.canRsvp;

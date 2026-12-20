@@ -1183,6 +1183,128 @@ export const metricTargets = pgTable(
   ],
 );
 
+/**
+ * v0.9.0 Teil D: Fragebogen eines Teams (optional einer Teilgruppe). `kind`: survey, wellness (Teil E), session_load (Teil G).
+ * Zeitplan `schedule` mit `weekdays` (ISO 1–7), `time_local` in der Vereinszeitzone und `open_hours`; `after_event` öffnet zum Terminende.
+ */
+export const surveys = pgTable(
+  "surveys",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    subgroupId: uuid("subgroup_id"),
+    kind: text("kind").notNull().default("survey"),
+    title: text("title").notNull(),
+    anonymous: boolean("anonymous").notNull().default(false),
+    results: text("results").notNull().default("staff"),
+    schedule: text("schedule").notNull(),
+    weekdays: integer("weekdays").array().notNull().default(sql`'{}'::int[]`),
+    timeLocal: text("time_local"),
+    openHours: integer("open_hours").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on"),
+    eventTypes: text("event_types").array().notNull().default(sql`'{}'::text[]`),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    archivedAt: ts("archived_at"),
+  },
+  (t) => [
+    index("surveys_team_idx").on(t.teamId),
+    uniqueIndex("surveys_id_club_uq").on(t.id, t.clubId),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "surveys_team_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.subgroupId, t.clubId], foreignColumns: [teamSubgroups.id, teamSubgroups.clubId], name: "surveys_subgroup_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil D: Fragen eines Fragebogens in Reihenfolge. `metric_id`: die Antwort wird Messwert (nicht bei anonymen). */
+export const surveyQuestions = pgTable(
+  "survey_questions",
+  {
+    id: id(),
+    surveyId: uuid("survey_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    sort: integer("sort").notNull(),
+    type: text("type").notNull(),
+    label: text("label").notNull(),
+    min: integer("min"),
+    max: integer("max"),
+    minLabel: text("min_label"),
+    maxLabel: text("max_label"),
+    options: text("options").array().notNull().default(sql`'{}'::text[]`),
+    required: boolean("required").notNull().default(false),
+    metricId: uuid("metric_id"),
+  },
+  (t) => [
+    index("survey_questions_survey_idx").on(t.surveyId, t.sort),
+    foreignKey({ columns: [t.surveyId, t.clubId], foreignColumns: [surveys.id, surveys.clubId], name: "survey_questions_survey_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "survey_questions_metric_club_fk" }),
+  ],
+);
+
+/** v0.9.0 Teil D: ein Durchgang. Eindeutig je Fragebogen und Öffnung bzw. Termin: der Worker legt ihn genau einmal an. */
+export const surveyRounds = pgTable(
+  "survey_rounds",
+  {
+    id: id(),
+    surveyId: uuid("survey_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    opensAt: ts("opens_at").notNull(),
+    closesAt: ts("closes_at").notNull(),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
+    remindedAt: ts("reminded_at"),
+  },
+  (t) => [
+    // Nach Zeitplan genau ein Durchgang je Öffnung; nach Terminen je Termin (zwei Termine können gleichzeitig enden).
+    uniqueIndex("survey_rounds_open_uq").on(t.surveyId, t.opensAt).where(sql`${t.eventId} is null`),
+    uniqueIndex("survey_rounds_event_uq").on(t.surveyId, t.eventId).where(sql`${t.eventId} is not null`),
+    uniqueIndex("survey_rounds_id_club_uq").on(t.id, t.clubId),
+    index("survey_rounds_closes_idx").on(t.closesAt),
+    foreignKey({ columns: [t.surveyId, t.clubId], foreignColumns: [surveys.id, surveys.clubId], name: "survey_rounds_survey_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil D: WER geantwortet hat (Stimmzettel). Bei anonymen Fragebögen die einzige Spur der Person. */
+export const surveyResponses = pgTable(
+  "survey_responses",
+  {
+    roundId: uuid("round_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    answeredByUserId: uuid("answered_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    answeredAt: ts("answered_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.roundId, t.playerId] }),
+    index("survey_responses_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.roundId, t.clubId], foreignColumns: [surveyRounds.id, surveyRounds.clubId], name: "survey_responses_round_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "survey_responses_player_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * v0.9.0 Teil D: WAS geantwortet wurde (ohne Messwert-Fragen, die stehen in `measurements`). Anonym: `response_player_id` leer,
+ * keine Zeit, Ausgabe in zufälliger Reihenfolge.
+ */
+export const surveyAnswers = pgTable(
+  "survey_answers",
+  {
+    id: id(),
+    roundId: uuid("round_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    questionId: uuid("question_id").notNull().references(() => surveyQuestions.id, { onDelete: "cascade" }),
+    responsePlayerId: uuid("response_player_id"),
+    valueNum: numeric("value_num"),
+    valueText: text("value_text"),
+  },
+  (t) => [
+    index("survey_answers_round_idx").on(t.roundId),
+    index("survey_answers_player_idx").on(t.responsePlayerId).where(sql`${t.responsePlayerId} is not null`),
+    foreignKey({ columns: [t.roundId, t.clubId], foreignColumns: [surveyRounds.id, surveyRounds.clubId], name: "survey_answers_round_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.responsePlayerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "survey_answers_player_club_fk" }).onDelete("cascade"),
+  ],
+);
+
 /** M15 Teil B: Messwerte je Spieler (eine Tabelle für alle Bereiche, M16–M19 hängen sich an). */
 export const measurements = pgTable(
   "measurements",
@@ -1203,8 +1325,12 @@ export const measurements = pgTable(
     attempt: integer("attempt"),
     /** M16: zählt Änderungen (Korrektur gegen altes Handy, Muster game_events). */
     revision: integer("revision").notNull().default(1),
+    /** v0.9.0 Teil D: Antwort eines Fragebogens (eine je Messwert, Spieler und Durchgang). */
+    surveyRoundId: uuid("survey_round_id"),
   },
   (t) => [
+    uniqueIndex("measurements_survey_uq").on(t.metricId, t.playerId, t.surveyRoundId).where(sql`${t.surveyRoundId} is not null`),
+    foreignKey({ columns: [t.surveyRoundId, t.clubId], foreignColumns: [surveyRounds.id, surveyRounds.clubId], name: "measurements_survey_round_club_fk" }).onDelete("cascade"),
     index("measurements_player_metric_idx").on(t.playerId, t.metricId, t.measuredAt),
     uniqueIndex("measurements_game_uq").on(t.metricId, t.playerId, t.gameId).where(sql`${t.gameId} is not null`),
     uniqueIndex("measurements_test_uq").on(t.metricId, t.playerId, t.testDayId, t.attempt).where(sql`${t.testDayId} is not null`),

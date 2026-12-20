@@ -70,7 +70,7 @@ export class MeController {
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt, locale: s.users.locale }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
-    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; archived: boolean; areaName: string | null }[] = [];
+    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys: boolean; canManageSurveys: boolean; archived: boolean; areaName: string | null }[] = [];
     let all: { id: string; name: string; archivedAt: Date | null; areaName: string | null }[] = [];
     if (a) {
       const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
@@ -100,6 +100,9 @@ export class MeController {
           // M16 Teil B: Testtage sehen (Trainerstab, Kader, Admin) bzw. anlegen.
           canViewTests: a.modules.has("tests") && (["test:view", "test:record", "test:manage"] as const).some((x) => can(a, x, { type: "team", clubId: a.clubId, teamId: t.id }, now)),
           canManageTests: a.modules.has("tests") && can(a, "test:manage", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          // v0.9.0 Teil D: Fragebögen des Teams auswerten bzw. anlegen.
+          canViewSurveys: a.modules.has("surveys") && (["survey:view", "survey:manage"] as const).some((x) => can(a, x, { type: "team", clubId: a.clubId, teamId: t.id }, now)),
+          canManageSurveys: a.modules.has("surveys") && can(a, "survey:manage", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }

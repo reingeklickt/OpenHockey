@@ -71,6 +71,7 @@ const PT = {
   de: {
     event: "Termin", yourClub: "dein Verein", newAnn: "Neue Mitteilung", annBody: (to: string) => `An ${to}, Details in der App`,
     pollSoon: "Abstimmung endet bald", pollBody: (to: string) => `An ${to}, du hast noch nicht abgestimmt`,
+    survey: "Neuer Fragebogen", surveySoon: "Fragebogen noch offen", surveyBody: (team: string, at: string) => `An ${team}, offen bis ${at}`,
     newEvents: "Neue Termine", newEventsBody: (n: number, team: string, at: string) => `${n} neue Termine ${team}, ab ${at}`,
     newEvent: "Neuer Termin", changed: "Termin geändert", transfer: "Teamwechsel", transferBody: "Teamwechsel, Details in der App",
     squad: "Kader geändert", squadBody: "Kader geändert, Details in der App", cancelled: "Termin abgesagt", free: "du bist frei",
@@ -81,6 +82,7 @@ const PT = {
   en: {
     event: "Event", yourClub: "your club", newAnn: "New announcement", annBody: (to: string) => `To ${to}, details in the app`,
     pollSoon: "Poll closes soon", pollBody: (to: string) => `To ${to}, you have not voted yet`,
+    survey: "New survey", surveySoon: "Survey still open", surveyBody: (team: string, at: string) => `For ${team}, open until ${at}`,
     newEvents: "New events", newEventsBody: (n: number, team: string, at: string) => `${n} new events ${team}, from ${at}`,
     newEvent: "New event", changed: "Event changed", transfer: "Team change", transferBody: "Team change, details in the app",
     squad: "Squad changed", squadBody: "Squad changed, details in the app", cancelled: "Event cancelled", free: "you are free",
@@ -93,6 +95,8 @@ interface PushPayload {
   eventId?: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; timezone: string; count?: number; toTeamName?: string;
   /** M12: Mitteilung. Push nennt nur das Ziel (z. B. „U11“), nie Titel oder Text: der Absender kann dort Namen schreiben. */
   announcementId?: string; targetLabel?: string;
+  /** v0.9.0 Teil D: Durchgang eines Fragebogens. Push nennt nur Team und Schluss, nie den Titel. */
+  surveyRoundId?: string; closesAt?: string | null;
 }
 export interface PushMessage { title: string; body: string; url: string; ttl: number; topic?: string }
 
@@ -104,11 +108,15 @@ export function eventPath(kind: string, eventId?: string): string | null {
 }
 
 /** M12: Klick-Ziel in Push und Mail für jede Art: Mitteilung oder Termin (eine Stelle für beide Kanäle). */
-export function noticePath(kind: string, p: { eventId?: string; announcementId?: string }): string | null {
+export function noticePath(kind: string, p: { eventId?: string; announcementId?: string; surveyRoundId?: string }): string | null {
+  if (SURVEY_NOTICE_KINDS.has(kind)) return p.surveyRoundId ? `/umfragen/runde/${encodeURIComponent(p.surveyRoundId)}` : "/umfragen";
   if (ANNOUNCEMENT_KINDS.has(kind)) return p.announcementId ? `/mitteilungen/${encodeURIComponent(p.announcementId)}` : "/mitteilungen";
   return eventPath(kind, p.eventId);
 }
 export const ANNOUNCEMENT_KINDS: ReadonlySet<string> = new Set(["announcement", "poll_reminder"]);
+export const SURVEY_NOTICE_KINDS: ReadonlySet<string> = new Set(["survey_open", "survey_reminder"]);
+/** Arten, deren Link „In der App öffnen“ heißt (kein Termin). */
+export const APP_LINK_KINDS: ReadonlySet<string> = new Set([...ANNOUNCEMENT_KINDS, ...SURVEY_NOTICE_KINDS]);
 
 /**
  * Text für den Sperrbildschirm. Bewusst knapp: Art, Team, Zeit, Ort-Kurzform. Keine Kindernamen, keine Gesundheitsnähe
@@ -129,6 +137,11 @@ export function buildPush(kind: string, p: PushPayload, clubId: string, locale: 
     return kind === "announcement"
       ? { title: T.newAnn, body: T.annBody(to), url, ttl: 3 * 24 * 3600, topic: at }
       : { title: T.pollSoon, body: T.pollBody(to), url, ttl: 24 * 3600, topic: at };
+  }
+  if (SURVEY_NOTICE_KINDS.has(kind)) {
+    const st = p.surveyRoundId ? pushTopic(`s:${p.surveyRoundId}`) : undefined;
+    const body = T.surveyBody(p.teamName, p.closesAt ? fmt(p.closesAt) : "?");
+    return kind === "survey_open" ? { title: T.survey, body, url, ttl: 12 * 3600, topic: st } : { title: T.surveySoon, body, url, ttl: 12 * 3600, topic: st };
   }
   const topic = p.eventId && kind !== "player_transferred" ? pushTopic(p.eventId) : undefined;
   switch (kind) {

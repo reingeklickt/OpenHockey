@@ -87,7 +87,7 @@ export interface Me {
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
   canTransfer: boolean;
-  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; archived: boolean; areaName: string | null }[];
+  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys?: boolean; canManageSurveys?: boolean; archived: boolean; areaName: string | null }[];
   isAdmin: boolean;
   clubRoles: string[];
   children: string[];

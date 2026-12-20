@@ -50,6 +50,8 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "test:manage": "Testtage anlegen, abschließen und löschen",
   "test:record": "Testergebnisse erfassen und hochladen",
   "test:view": "Testergebnisse des Teams mit allen Namen sehen",
+  "survey:manage": "Fragebögen anlegen, ändern und auswerten",
+  "survey:view": "Ergebnisse der Fragebögen sehen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

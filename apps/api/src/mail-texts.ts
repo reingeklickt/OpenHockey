@@ -24,6 +24,8 @@ export interface MailPayload {
   selfName?: string;
   /** M12: Mitteilung (Titel und Text nur in der Mail, nie im Push), Absender, Ziel, Abstimmung. */
   announcementId?: string; title?: string; body?: string; from?: string; targetLabel?: string; pollQuestion?: string | null; closesAt?: string | null;
+  /** v0.9.0 Teil D: Durchgang eines Fragebogens (Titel steht in `title`, Schluss in `closesAt`). */
+  surveyRoundId?: string;
 }
 
 interface Ctx { fmt: (iso: string) => string; what: string; webUrl: string; extra: string }
@@ -131,6 +133,14 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
     subject: `Abstimmung endet bald: ${p.title ?? ""}`,
     body: `Die Abstimmung „${p.pollQuestion ?? p.title ?? ""}“ an ${p.targetLabel ?? "den Verein"} endet${p.closesAt ? ` am ${c.fmt(p.closesAt)}` : " bald"}. ${p.children?.length ? `Es fehlt noch eine Stimme für ${list(p.children)}.` : "Es fehlt noch deine Stimme."}`,
   }),
+  survey_open: (p, c) => ({
+    subject: `Fragebogen: ${p.title ?? ""}`,
+    body: `Neuer Fragebogen an ${p.teamName}: „${p.title ?? ""}“${p.children?.length ? ` für ${forWhom(p)}` : ""}.${p.closesAt ? `\nOffen bis ${c.fmt(p.closesAt)}.` : ""}\nAntworten in der App.`,
+  }),
+  survey_reminder: (p, c) => ({
+    subject: `Fragebogen offen: ${p.title ?? ""}`,
+    body: `Der Fragebogen „${p.title ?? ""}“ an ${p.teamName} ist noch offen${p.closesAt ? ` bis ${c.fmt(p.closesAt)}` : ""}. Es fehlt noch eine Antwort ${p.children?.length ? `für ${forWhom(p)}` : "von dir"}.`,
+  }),
   carpool_rider_removed: (p, c) => ({
     subject: `Mitfahrt entfällt: ${c.what}, ${c.fmt(p.startsAt)}`,
     body: `${onlySelf(p) ? "Du wurdest" : `${list(p.children ?? []) || "Dein Kind"} wurde`} aus der Fahrgemeinschaft zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) ausgetragen.\nBitte die Fahrt neu organisieren.`,
@@ -225,6 +235,14 @@ export const MAIL_TEXTS_EN: Record<MailKind, (p: MailPayload, c: Ctx) => Text> =
   poll_reminder: (p, c) => ({
     subject: `Poll closes soon: ${p.title ?? ""}`,
     body: `The poll “${p.pollQuestion ?? p.title ?? ""}” to ${p.targetLabel ? translateServerText(p.targetLabel, "en") : "the club"} closes${p.closesAt ? ` on ${c.fmt(p.closesAt)}` : " soon"}. ${p.children?.length ? `A vote for ${listEn(p.children)} is still missing.` : "Your vote is still missing."}`,
+  }),
+  survey_open: (p, c) => ({
+    subject: `Survey: ${p.title ?? ""}`,
+    body: `New survey for ${p.teamName}: “${p.title ?? ""}”${p.children?.length ? ` for ${forWhomEn(p)}` : ""}.${p.closesAt ? `\nOpen until ${c.fmt(p.closesAt)}.` : ""}\nAnswer in the app.`,
+  }),
+  survey_reminder: (p, c) => ({
+    subject: `Survey still open: ${p.title ?? ""}`,
+    body: `The survey “${p.title ?? ""}” for ${p.teamName} is still open${p.closesAt ? ` until ${c.fmt(p.closesAt)}` : ""}. An answer ${p.children?.length ? `for ${forWhomEn(p)}` : "from you"} is still missing.`,
   }),
   carpool_rider_removed: (p, c) => ({
     subject: `Ride cancelled: ${c.what}, ${c.fmt(p.startsAt)}`,

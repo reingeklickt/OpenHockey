@@ -1,0 +1,47 @@
+/* v0.9.0 Teil D: Fragebögen. Tokens aus tokens.css, Aufbau wie Mitteilungen (DESIGN.md). */
+
+.lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+.subtitle { margin: var(--space-xl) 0 var(--space-sm); font-size: 20px; font-weight: 700; }
+.form { display: grid; margin: 0 0 var(--space-lg); }
+.hint { font-size: 13px; line-height: 1.45; color: var(--c-muted); margin: var(--space-xs) 0 0; }
+.meta { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); font-size: 14px; line-height: 1.45; }
+
+.fieldset { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }
+.legend { font-size: 14px; font-weight: 600; margin: 0 0 var(--space-xs); padding: 0; }
+.checks { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
+.check { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; }
+.row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 var(--space-md); }
+
+.question { border-top: 1px solid var(--c-separator); padding: var(--space-md) 0 0; margin: var(--space-md) 0 0; display: grid; }
+.question:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.questionHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: 0 0 var(--space-xs); font-weight: 600; }
+.textarea { width: 100%; min-height: 96px; resize: vertical; }
+.label { font-size: 14px; font-weight: 600; }
+.field { display: grid; gap: var(--space-xs); margin: 0 0 var(--space-md); }
+
+/* Antworten */
+.ask { margin: 0 0 var(--space-xs); font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.scale { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-xs) 0; padding: 0; border: 0; }
+.scaleItem { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--c-separator);
+  border-radius: var(--radius-md); cursor: pointer; font-variant-numeric: tabular-nums; font-weight: 600; }
+.scaleItem:has(input:checked) { background: var(--tint); border-color: var(--tint); color: var(--on-tint); }
+.scaleItem:has(input:focus-visible) { outline: 3px solid var(--c-link); outline-offset: 2px; }
+.scaleItem input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ends { display: flex; justify-content: space-between; gap: var(--space-sm); font-size: 13px; color: var(--c-muted); margin: 0 0 var(--space-sm); }
+.player + .player { border-top: 1px solid var(--c-separator); padding-top: var(--space-md); margin-top: var(--space-md); }
+.playerName { margin: 0 0 var(--space-sm); font-weight: 600; }
+
+/* Ergebnis */
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-lg); }
+.resultHead { display: flex; justify-content: space-between; gap: var(--space-sm); overflow-wrap: anywhere; font-weight: 600; }
+.mean { font-variant-numeric: tabular-nums; font-weight: 700; flex: none; }
+.bars { list-style: none; margin: var(--space-xs) 0 0; padding: 0; display: grid; gap: var(--space-xs); }
+.barRow { display: grid; grid-template-columns: minmax(48px, auto) 1fr 32px; align-items: center; gap: var(--space-sm); font-size: 14px; font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }
+.barFill { display: block; height: 100%; width: var(--share); background: var(--tint); border-radius: var(--radius-full); }
+.texts { margin: var(--space-xs) 0 0; padding-left: var(--space-lg); display: grid; gap: var(--space-xs); overflow-wrap: anywhere; }
+.tableWrap { overflow-x: auto; }
+.table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.table th, .table td { text-align: left; padding: var(--space-xs) var(--space-sm); border-bottom: 1px solid var(--c-separator); vertical-align: top; }
+.table td { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--c-link); font-weight: 600; text-decoration: none; }
