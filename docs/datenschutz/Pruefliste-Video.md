@@ -20,5 +20,5 @@
 4. **Halle und Veranstalter:** Erlauben Hallenordnung oder Ligaregeln das Filmen? Gibt es Rechte des Veranstalters am Spielbild?
 5. **Aufbewahrung:** Sind 12 Monate angemessen, oder sollte die Voreinstellung kürzer sein (z. B. Saisonende)?
 6. **Kommentare:** Kommentare an Ausschnitten können Bewertungen von Kindern enthalten (Grenzfall „Bewerten oder Einstufen“). Reicht der Hinweis in der Oberfläche?
-8. **Freigabe an Gruppen:** Ausschnitte und Listen lassen sich auch an eine Gruppe des Vereins freigeben (z. B. Vorstand, Elternrat), also an Personen außerhalb des Teams. Ist das vom Zweck gedeckt, oder sollte die Freigabe auf Gruppen mit Teambezug beschränkt werden?
 7. **Sicherung:** Das Volume `videodata` ist nicht Teil der Datenbanksicherung. Muss es gesichert werden, und wenn ja, mit welcher Frist?
+8. **Freigabe an Gruppen:** Ausschnitte und Listen lassen sich auch an eine Gruppe des Vereins freigeben (z. B. Vorstand, Elternrat), also an Personen außerhalb des Teams. Ist das vom Zweck gedeckt, oder sollte die Freigabe auf Gruppen mit Teambezug beschränkt werden?
