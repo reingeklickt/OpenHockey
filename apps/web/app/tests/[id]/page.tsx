@@ -18,6 +18,7 @@ interface Preview {
  * -Upload mit Vorschau, abschließen und löschen. Sichtbar für den Trainerstab des Teams (Server prüft, Fremdes ist 404).
  */
 export default function TestDay() {
+  const tq = useTranslations("leistungstests.testtag");
   const { id } = useParams<{ id: string }>();
   const toast = useToast();
   const confirm = useConfirm();
@@ -26,21 +27,21 @@ export default function TestDay() {
   const [data, setData] = useState<DayResponse | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(() => api<DayResponse>(`/test-days/${id}`).then(setData)
-    .catch((e) => setError(e.status === 404 || e.status === 400 ? "Testtag nicht gefunden." : e.message)), [id]);
+    .catch((e) => setError(e.status === 404 || e.status === 400 ? tq("testtagNichtGefunden") : e.message)), [id]);
   useEffect(() => { void load(); }, [load]);
 
   const values = useMemo(() => new Map((data?.results ?? []).map((r) => [cellKey(r.playerId, r.key, r.attempt), r])), [data]);
 
   async function setClosed(closed: boolean) {
     setError("");
-    try { await api(`/test-days/${id}`, { method: "PATCH", body: { closed } }); toast.show(closed ? "Testtag abgeschlossen." : "Testtag wieder geöffnet."); await load(); }
+    try { await api(`/test-days/${id}`, { method: "PATCH", body: { closed } }); toast.show(closed ? tq("testtagAbgeschlossen") : tq("testtagWiederGeoeffnet")); await load(); }
     catch (e: any) { setError(e.message); }
   }
 
   async function remove() {
     if (!data) return;
     const n = data.results.length;
-    const ok = await confirm({ title: "Testtag löschen?", message: n ? `Alle ${n} erfassten Versuche werden mit gelöscht.` : "Es sind noch keine Werte erfasst.", confirm: "Löschen", danger: true });
+    const ok = await confirm({ title: tq("testtagLoeschen"), message: n ? tq("alleErfasstenVersucheWerden", { n }) : tq("esSindNochKeine"), confirm: tq("loeschen"), danger: true });
     if (!ok) return;
     try { await api(`/test-days/${id}`, { method: "DELETE" }); window.location.href = "/tests"; }
     catch (e: any) { setError(e.message); }
@@ -57,30 +58,30 @@ export default function TestDay() {
   }
 
   // QA M16 ISSUE-003: Link aus alter Mail bei ausgeschaltetem Modul nennt den Grund statt „nicht gefunden“.
-  if (me && !me.modules.includes("tests")) return <Shell title={"Testtag"}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
-  if (!data) return <Shell title="Testtag">{error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />}</Shell>;
+  if (me && !me.modules.includes("tests")) return <Shell title={tq("testtag")}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
+  if (!data) return <Shell title={tq("testtag")}>{error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />}</Shell>;
   const { day, tests, players } = data;
 
   return (
     <Shell title={day.name} wide>
-      <a className={st.back} href={`/tests?team=${day.teamId}`}><ArrowLeft size={18} aria-hidden />Alle Testtage</a>
-      <p className={st.lead}>{day.teamName}, {dayLabel(day.heldOn)}{day.closed ? ", abgeschlossen" : ""}</p>
+      <a className={st.back} href={`/tests?team=${day.teamId}`}><ArrowLeft size={18} aria-hidden />{tq("alleTesttage")}</a>
+      <p className={st.lead}>{day.teamName}, {dayLabel(day.heldOn)}{day.closed ? tq("abgeschlossen") : ""}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Actions>
-        {data.canRecord && !day.closed && <a className={st.primaryLink} href={`/tests/${id}/erfassen`}><PencilLine size={18} aria-hidden />Erfassen</a>}
-        {data.canRecord && <Button variant="secondary" onPress={download}><Download size={18} aria-hidden />CSV-Vorlage</Button>}
+        {data.canRecord && !day.closed && <a className={st.primaryLink} href={`/tests/${id}/erfassen`}><PencilLine size={18} aria-hidden />{tq("erfassen")}</a>}
+        {data.canRecord && <Button variant="secondary" onPress={download}><Download size={18} aria-hidden />{tq("csvVorlage")}</Button>}
         {data.canManage && (day.closed
-          ? <Button variant="secondary" onPress={() => setClosed(false)}><Unlock size={18} aria-hidden />Wieder öffnen</Button>
-          : <Button variant="secondary" onPress={() => setClosed(true)}><Lock size={18} aria-hidden />Abschließen</Button>)}
-        {data.canManage && <Button variant="plain" onPress={remove}><Trash2 size={18} aria-hidden />Löschen</Button>}
+          ? <Button variant="secondary" onPress={() => setClosed(false)}><Unlock size={18} aria-hidden />{tq("wiederOeffnen")}</Button>
+          : <Button variant="secondary" onPress={() => setClosed(true)}><Lock size={18} aria-hidden />{tq("abschliessen")}</Button>)}
+        {data.canManage && <Button variant="plain" onPress={remove}><Trash2 size={18} aria-hidden />{tq("loeschen")}</Button>}
       </Actions>
 
-      <Section title="Ergebnisse">
-        {players.length === 0 ? <EmptyState icon={Users}>Am Testtag ist niemand im Kader (bzw. in der Teilgruppe).</EmptyState> : (
+      <Section title={tq("ergebnisse")}>
+        {players.length === 0 ? <EmptyState icon={Users}>{tq("amTesttagIstNiemand")}</EmptyState> : (
           <div className={st.tableWrap}>
             <table className={st.table}>
               <thead>
-                <tr><th scope="col">Spieler</th>{tests.map((t) => <th key={t.key} scope="col" title={t.name}>{t.short}{t.unit ? <span className={st.unit}> {t.unit}</span> : null}</th>)}</tr>
+                <tr><th scope="col">{tq("spieler")}</th>{tests.map((t) => <th key={t.key} scope="col" title={t.name}>{t.short}{t.unit ? <span className={st.unit}> {t.unit}</span> : null}</th>)}</tr>
               </thead>
               <tbody>
                 {players.map((p) => (
@@ -91,7 +92,7 @@ export default function TestDay() {
                       const tries = Array.from({ length: t.attempts }, (_, i) => values.get(cellKey(p.id, t.key, i + 1))?.value);
                       return (
                         <td key={t.key}>
-                          {c === null ? <span className={st.empty} aria-label="kein Wert">–</span> : fmtValue(c, t)}
+                          {c === null ? <span className={st.empty} aria-label={tq("keinWert")}>–</span> : fmtValue(c, t)}
                           {t.attempts > 1 && tries.some((v) => v !== undefined) && <span className={st.tries}>{tries.map((v) => (v === undefined ? "–" : fmtValue(v, t))).join(" · ")}</span>}
                         </td>
                       );
@@ -105,12 +106,13 @@ export default function TestDay() {
       </Section>
 
       {data.canRecord && !day.closed && <CsvUpload id={id} onDone={load} />}
-      <WhoSees>Den Testtag sieht der Trainerstab des Teams. Spieler und Eltern sehen ihre eigenen Werte später im Profil.</WhoSees>
+      <WhoSees>{tq("denTesttagSiehtDer")}</WhoSees>
     </Shell>
   );
 }
 
 function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
+  const tq = useTranslations("leistungstests.testtag");
   const toast = useToast();
   const [csv, setCsv] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -131,7 +133,7 @@ function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
     setBusy(true); setError("");
     try {
       const r = await api<{ written: number }>(`/test-days/${id}/import`, { method: "POST", body: { csv, overwrite, hash: preview.hash } });
-      toast.show(`${r.written} Werte übernommen.`);
+      toast.show(tq("werteUebernommen", { written: r.written }));
       setCsv(null); setPreview(null); setName("");
       if (input.current) input.current.value = "";
       onDone();
@@ -139,38 +141,37 @@ function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
   }
 
   return (
-    <Section title="CSV hochladen">
+    <Section title={tq("csvHochladen")}>
       <Surface>
-        <p className={st.hint}>Vorlage herunterladen, in der Tabellenkalkulation ausfüllen (Komma oder Punkt), als CSV speichern und hier hochladen. Leere Zellen bleiben unverändert.</p>
+        <p className={st.hint}>{tq("vorlageHerunterladenInDer")}</p>
         <label className={st.fileLabel}>
-          <Upload size={18} aria-hidden />{name || "Datei wählen"}
+          <Upload size={18} aria-hidden />{name || tq("dateiWaehlen")}
           <input ref={input} className={st.file} type="file" accept=".csv,text/csv" onChange={async (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
-            if (f.size > 1024 * 1024) { setError("Datei ist größer als 1 MB."); return; }
+            if (f.size > 1024 * 1024) { setError(tq("dateiIstGroesserAls")); return; }
             const text = await f.text();
             setCsv(text); setName(f.name);
             await check(text, overwrite);
           }} />
         </label>
-        <Toggle label="Vorhandene Werte überschreiben" hint="Sonst bleiben schon erfasste Versuche, wie sie sind." checked={overwrite}
+        <Toggle label={tq("vorhandeneWerteUeberschreiben")} hint={tq("sonstBleibenSchonErfasste")} checked={overwrite}
           onChange={(v) => { setOverwrite(v); if (csv) void check(csv, v); }} />
         {error && <Notice tone="error">{error}</Notice>}
         {preview && (
           <>
             {preview.errors.length > 0 && (
               <Notice tone="error">
-                {preview.errors.length === 1 ? "Ein Fehler" : `${preview.errors.length} Fehler`}, nichts übernommen:
-                <ul className={st.errors}>{preview.errors.slice(0, 20).map((e) => <li key={`${e.line}-${e.message}`}>Zeile {e.line}: {e.message}</li>)}</ul>
+                {preview.errors.length === 1 ? tq("einFehler") : tq("fehler", { length: preview.errors.length })}{tq("nichtsUebernommen")}<ul className={st.errors}>{preview.errors.slice(0, 20).map((e) => <li key={`${e.line}-${e.message}`}>{tq("zeile", { line: e.line, message: e.message })}</li>)}</ul>
               </Notice>
             )}
             {preview.ok && (
               <Notice tone="info">
-                {preview.counts.new} neue Werte{preview.counts.overwrite ? `, ${preview.counts.overwrite} überschrieben` : ""}
-                {preview.counts.skip ? `, ${preview.counts.skip} schon erfasst (bleiben)` : ""}{preview.counts.same ? `, ${preview.counts.same} unverändert` : ""}.
+                {tq("neueWerte", { new: preview.counts.new })}{preview.counts.overwrite ? tq("ueberschrieben", { overwrite: preview.counts.overwrite }) : ""}
+                {preview.counts.skip ? tq("schonErfasstBleiben", { skip: preview.counts.skip }) : ""}{preview.counts.same ? tq("unveraendert", { same: preview.counts.same }) : ""}.
               </Notice>
             )}
-            <Actions><Button variant="primary" isDisabled={!preview.ok || busy || preview.counts.new + preview.counts.overwrite === 0} onPress={commit}>Übernehmen</Button></Actions>
+            <Actions><Button variant="primary" isDisabled={!preview.ok || busy || preview.counts.new + preview.counts.overwrite === 0} onPress={commit}>{tq("uebernehmen")}</Button></Actions>
           </>
         )}
       </Surface>

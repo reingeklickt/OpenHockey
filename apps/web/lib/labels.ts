@@ -10,7 +10,12 @@ import { tx } from "./locale";
  * Verhält sich wie ein Objekt: `POSITION_L[k]`, `Object.entries(POSITION_L)`.
  */
 function localized<K extends string>(ns: string, keys: readonly K[]): Readonly<Record<K, string>> {
-  const t = (k: string) => (tx() as unknown as (key: string) => string)(`labels.${ns}.${k}`);
+  return localizedAt(`labels.${ns}`, keys);
+}
+
+/** Wie `localized`, aber mit vollem Namensraum (für Listen, die nur eine Seite braucht). */
+export function localizedAt<K extends string>(ns: string, keys: readonly K[]): Readonly<Record<K, string>> {
+  const t = (k: string) => (tx() as unknown as (key: string) => string)(`${ns}.${k}`);
   return new Proxy({} as Record<K, string>, {
     get: (_, k) => (typeof k === "string" && (keys as readonly string[]).includes(k) ? t(k) : undefined),
     has: (_, k) => typeof k === "string" && (keys as readonly string[]).includes(k),

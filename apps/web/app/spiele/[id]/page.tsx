@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Pencil, Plus, Radio, Trash2 } from "lucide-react";
@@ -18,6 +19,7 @@ const SHOOTOUT = -1;
  * Wer erfassen darf (`game:record`), trägt hier nach und korrigiert; jede Änderung nennt den Stand, den sie gesehen hat.
  */
 export default function ReportPage() {
+  const tq = useTranslations("spiele.bericht");
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const tz = me?.club?.timezone ?? "Europe/Berlin";
@@ -34,7 +36,7 @@ export default function ReportPage() {
       const r = await api<EventsResponse>(`/games/${id}/events`);
       setData(r); setLoadError("");
       if (r.canRecord) api<{ players: RosterPlayer[] }>(`/games/${id}/roster`).then((x) => setRoster(x.players)).catch(() => setRoster([]));
-    } catch (e: any) { setLoadError(e.status === 404 || e.status === 400 ? "Spiel nicht gefunden." : e.message); }
+    } catch (e: any) { setLoadError(e.status === 404 || e.status === 400 ? tq("spielNichtGefunden") : e.message); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
 
@@ -50,9 +52,9 @@ export default function ReportPage() {
   }, [data]);
   const scores = useMemo(() => runningScore(byPeriod.flatMap(([, evs]) => evs)), [byPeriod]);
 
-  if (me && !me.modules.includes("games")) return <Shell title="Spielbericht"><Notice tone="info">Das Modul Spiele ist im Verein ausgeschaltet.</Notice></Shell>;
-  if (loadError) return <Shell title="Spielbericht"><Notice tone="error">{loadError}</Notice></Shell>;
-  if (!data) return <Shell title="Spielbericht"><Loading /></Shell>;
+  if (me && !me.modules.includes("games")) return <Shell title={tq("spielbericht")}><Notice tone="info">{tq("dasModulSpieleIst")}</Notice></Shell>;
+  if (loadError) return <Shell title={tq("spielbericht")}><Notice tone="error">{loadError}</Notice></Shell>;
+  if (!data) return <Shell title={tq("spielbericht")}><Loading /></Shell>;
   const { game } = data;
   const fromEvents = scoreFromEvents(data.events, game.periods);
   const differs = data.complete && game.scoreSource !== "events" && game.score
@@ -68,7 +70,7 @@ export default function ReportPage() {
         method: "PUT", body: { ...body, seq: ev?.seq ?? maxSeq + 1, source: ev ? ev.source === "live" ? "report" : ev.source : "report", ...(ev ? { revision: ev.revision } : {}) },
       });
       setDraft(null);
-      toast.show(ev ? "Änderung gespeichert." : "Nachgetragen.");
+      toast.show(ev ? tq("aenderungGespeichert") : tq("nachgetragen"));
       await load();
     } catch (e: any) {
       if (e.status === 409) { setDraft(null); setError(e.message); await load(); return; }
@@ -78,42 +80,40 @@ export default function ReportPage() {
 
   async function remove(e: GameEventView) {
     const { title } = eventText(e, game.opponent, data?.live?.tallies);
-    if (!(await confirm({ title: `${title} löschen?`, danger: true, confirm: "Löschen", message: "Der Eintrag fehlt danach im Spielbericht und in der Statistik." }))) return;
+    if (!(await confirm({ title: tq("loeschen", { title }), danger: true, confirm: tq("loeschen2"), message: tq("derEintragFehltDanach") }))) return;
     setError("");
-    try { await api(`/games/${id}/events/${e.id}?revision=${e.revision}`, { method: "DELETE" }); toast.show("Gelöscht."); }
+    try { await api(`/games/${id}/events/${e.id}?revision=${e.revision}`, { method: "DELETE" }); toast.show(tq("geloescht")); }
     catch (err: any) { setError(err.message); }
     await load();
   }
 
   return (
-    <Shell title="Spielbericht">
-      <a className={sp.back} href={`/events/${game.eventId}`}><ArrowLeft size={18} aria-hidden />Zum Termin</a>
+    <Shell title={tq("spielbericht")}>
+      <a className={sp.back} href={`/events/${game.eventId}`}><ArrowLeft size={18} aria-hidden />{tq("zumTermin")}</a>
       <div className={sp.console}>
       <GameBoard game={game} score={game.score} shots={shotCounts(data.events)}>
         <span>{fmt(game.startsAt, tz)}</span>
       </GameBoard>
       {differs && (
-        <Notice tone="warning">
-          Der Endstand ist von Hand eingetragen ({scoreText(game.score)}), die erfassten Tore ergeben {scoreText(fromEvents)}. Die Statistik zählt die erfassten Tore.
-        </Notice>
+        <Notice tone="warning">{tq("derEndstandIstVon", { v1: scoreText(game.score), v2: scoreText(fromEvents) })}</Notice>
       )}
       {error && <Notice tone="error">{error}</Notice>}
       {canEdit && !draft && (
         <Actions>
-          <Button variant="primary" onPress={() => setDraft({ type: "goal", side: "for", period: 1 })}><Plus size={18} aria-hidden />Ereignis nachtragen</Button>
-          {game.status !== "final" && <a className={sp.back} href={`/spiele/${id}/live`}><Radio size={18} aria-hidden />Live erfassen</a>}
+          <Button variant="primary" onPress={() => setDraft({ type: "goal", side: "for", period: 1 })}><Plus size={18} aria-hidden />{tq("ereignisNachtragen")}</Button>
+          {game.status !== "final" && <a className={sp.back} href={`/spiele/${id}/live`}><Radio size={18} aria-hidden />{tq("liveErfassen")}</a>}
         </Actions>
       )}
       {draft && (
         <EventForm key={draft.event?.id ?? "neu"} draft={draft} game={game} roster={roster} report onSubmit={save} onCancel={() => setDraft(null)} />
       )}
 
-      <Section title="Ablauf">
-        {byPeriod.length === 0 ? <p className={sp.empty}>Noch keine Ereignisse erfasst.</p> : byPeriod.map(([period, evs]) => (
+      <Section title={tq("ablauf")}>
+        {byPeriod.length === 0 ? <p className={sp.empty}>{tq("nochKeineEreignisseErfasst")}</p> : byPeriod.map(([period, evs]) => (
           <div key={period}>
             <h3 className={sp.periodTitle}>
-              {period === SHOOTOUT ? "Penaltyschießen" : periodLabel(period, game.periods)}
-              {period !== SHOOTOUT && (() => { const n = shotCounts(evs); return <span className={sp.periodShots}>Schüsse {n.for}:{n.against}</span>; })()}
+              {period === SHOOTOUT ? tq("penaltyschiessen") : periodLabel(period, game.periods)}
+              {period !== SHOOTOUT && (() => { const n = shotCounts(evs); return <span className={sp.periodShots}>{tq("schuesse", { for: n.for, against: n.against })}</span>; })()}
             </h3>
             <ul className={sp.events}>
               {evs.map((e) => {
@@ -128,8 +128,8 @@ export default function ReportPage() {
                     </span>
                     {canEdit && (
                       <span className={sp.eventActions}>
-                        <Button variant="plain" aria-label={`${t.title} bearbeiten`} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e, tally: data?.live?.tallies.find((x) => x.tallyKey === e.tallyKey) })}><Pencil size={18} aria-hidden /></Button>
-                        <Button variant="plain" aria-label={`${t.title} löschen`} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
+                        <Button variant="plain" aria-label={tq("bearbeiten", { title: t.title })} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e, tally: data?.live?.tallies.find((x) => x.tallyKey === e.tallyKey) })}><Pencil size={18} aria-hidden /></Button>
+                        <Button variant="plain" aria-label={tq("loeschen3", { title: t.title })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
                       </span>
                     )}
                   </li>
@@ -139,8 +139,8 @@ export default function ReportPage() {
           </div>
         ))}
         <WhoSees>
-          {data.complete ? "Alle, die den Termin sehen, sehen den Ablauf. Namen sehen Trainerstab und Erfassende; Spieler und Eltern nur die eigene Beteiligung."
-            : "Namen siehst du nur bei deiner eigenen Beteiligung."}
+          {data.complete ? tq("alleDieDenTermin")
+            : tq("namenSiehstDuNur")}
         </WhoSees>
       </Section>
       </div>

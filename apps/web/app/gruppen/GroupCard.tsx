@@ -1,10 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { Actions, Button, Field, Notice, SelectField, Surface, useConfirm, useToast } from "../../lib/ui";
 import v from "../verwaltung.module.css";
 import s from "./gruppen.module.css";
 import { appLocale } from "../../lib/locale";
+import { localizedAt } from "../../lib/labels";
 
 export interface Member { id: string; userId: string; name: string; functionId: string | null; validFrom: string; validTo: string | null; active: boolean }
 export interface Group {
@@ -17,7 +19,7 @@ export interface Group {
 }
 export interface Grantable { action: string; label: string }
 
-export const VISIBILITY_DE: Record<string, string> = { group: "Nur die Gruppe", team: "Alle im Team", club: "Alle im Verein" };
+export const VISIBILITY_DE = localizedAt("gruppen.karte.visibilityDe", ["group", "team", "club"] as const) as Readonly<Record<string, string>>;
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString(appLocale(), { day: "2-digit", month: "2-digit", year: "numeric" });
 const today = () => new Date().toISOString().slice(0, 10);
@@ -26,6 +28,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
   group: Group; grantable: Grantable[]; onChange: () => Promise<void>; onDelete: () => void; badge?: React.ReactNode;
 }) {
+  const tr = useTranslations("gruppen.karte");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const active = g.members.filter((m) => m.active);
@@ -47,7 +50,7 @@ export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
           {g.description && !open && <p className={`${v.hint} ${s.desc}`}>{g.description}</p>}
         </div>
         {badge}
-        <Button variant="secondary" onPress={() => setOpen(!open)} aria-expanded={open}>{open ? "Zuklappen" : "Bearbeiten"}</Button>
+        <Button variant="secondary" onPress={() => setOpen(!open)} aria-expanded={open}>{open ? tr("zuklappen") : tr("bearbeiten")}</Button>
       </div>
       {open && (
         <div className={s.body}>
@@ -56,7 +59,7 @@ export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
           <Functions g={g} run={run} />
           <Members g={g} run={run} />
           <Rights g={g} grantable={grantable} run={run} />
-          <Actions><Button variant="danger" onPress={onDelete}>Gruppe löschen</Button></Actions>
+          <Actions><Button variant="danger" onPress={onDelete}>{tr("gruppeLoeschen")}</Button></Actions>
         </div>
       )}
     </Surface>
@@ -66,6 +69,7 @@ export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
 type Run = (fn: () => Promise<unknown>) => Promise<boolean>;
 
 function Basics({ g, run }: { g: Group; run: Run }) {
+  const tr = useTranslations("gruppen.karte");
   const toast = useToast();
   return (
     <form className={v.form} onSubmit={async (e) => {
@@ -74,40 +78,41 @@ function Basics({ g, run }: { g: Group; run: Run }) {
       const ok = await run(() => api(`/groups/${g.id}`, { method: "PATCH", body: {
         name: String(f.get("name") ?? "").trim(), visibility: String(f.get("visibility")), description: String(f.get("description") ?? "").trim() || null,
       } }));
-      if (ok) toast.show("Gespeichert.");
+      if (ok) toast.show(tr("gespeichert"));
     }}>
-      <h4 className={s.part}>Angaben</h4>
+      <h4 className={s.part}>{tr("angaben")}</h4>
       <div className={v.two}>
-        <Field label="Name" name="name" defaultValue={g.name} required maxLength={80} />
-        <SelectField label="Wer sieht die Gruppe in „Wer ist wer“" name="visibility" defaultValue={g.visibility}>
+        <Field label={tr("name")} name="name" defaultValue={g.name} required maxLength={80} />
+        <SelectField label={tr("werSiehtDieGruppe")} name="visibility" defaultValue={g.visibility}>
           <option value="group">{VISIBILITY_DE.group}</option>
           {g.teamId && <option value="team">{VISIBILITY_DE.team}</option>}
           <option value="club">{VISIBILITY_DE.club}</option>
         </SelectField>
       </div>
-      <Field label="Beschreibung" name="description" defaultValue={g.description ?? ""} maxLength={300} />
-      <Actions><Button type="submit">Angaben speichern</Button></Actions>
+      <Field label={tr("beschreibung")} name="description" defaultValue={g.description ?? ""} maxLength={300} />
+      <Actions><Button type="submit">{tr("angabenSpeichern")}</Button></Actions>
     </form>
   );
 }
 
 function Functions({ g, run }: { g: Group; run: Run }) {
+  const tr = useTranslations("gruppen.karte");
   const confirm = useConfirm();
   const [name, setName] = useState("");
   return (
     <div>
-      <h4 className={s.part}>Funktionen</h4>
-      <p className={v.lead}>Zum Beispiel 1. Vorsitz oder Kasse. Eine Funktion kann eigene Rechte haben; Mitglieder ohne Funktion bekommen nur die Rechte der Gruppe.</p>
+      <h4 className={s.part}>{tr("funktionen")}</h4>
+      <p className={v.lead}>{tr("zumBeispiel1Vorsitz")}</p>
       {g.functions.length > 0 && (
         <ul className={v.list}>
           {g.functions.map((f) => (
             <li key={f.id} className={`${v.item} ${s.fnRow}`}>
               <span className={v.itemMain}>{f.name}</span>
               <Button variant="plain" onPress={async () => {
-                if (await confirm({ title: `Funktion „${f.name}“ löschen?`, message: "Mitglieder bleiben in der Gruppe, aber ohne diese Funktion. Rechte der Funktion entfallen.", confirm: "Funktion löschen", danger: true })) {
+                if (await confirm({ title: tr("funktionLoeschen", { name: f.name }), message: tr("mitgliederBleibenInDer"), confirm: tr("funktionLoeschen2"), danger: true })) {
                   await run(() => api(`/groups/${g.id}/functions/${f.id}`, { method: "DELETE" }));
                 }
-              }}>Löschen</Button>
+              }}>{tr("loeschen")}</Button>
             </li>
           ))}
         </ul>
@@ -116,8 +121,8 @@ function Functions({ g, run }: { g: Group; run: Run }) {
         e.preventDefault();
         if (await run(() => api(`/groups/${g.id}/functions`, { method: "POST", body: { name: name.trim(), sort: g.functions.length } }))) setName("");
       }}>
-        <Field label="Neue Funktion" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
-        <Button type="submit" isDisabled={!name.trim()}>Hinzufügen</Button>
+        <Field label={tr("neueFunktion")} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        <Button type="submit" isDisabled={!name.trim()}>{tr("hinzufuegen")}</Button>
       </form>
     </div>
   );
@@ -126,6 +131,7 @@ function Functions({ g, run }: { g: Group; run: Run }) {
 interface Person { id: string; name: string; email: string }
 
 function Members({ g, run }: { g: Group; run: Run }) {
+  const tr = useTranslations("gruppen.karte");
   const confirm = useConfirm();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Person[]>([]);
@@ -156,27 +162,27 @@ function Members({ g, run }: { g: Group; run: Run }) {
         </span>
         {m.active && !m.validTo && (
           <Button variant="secondary" onPress={async () => {
-            if (await confirm({ title: `Amtszeit von ${m.name} beenden?`, message: "Die Person verliert die Rechte der Gruppe ab sofort. Der Eintrag bleibt als frühere Amtszeit stehen.", confirm: "Beenden" })) {
+            if (await confirm({ title: tr("amtszeitVonBeenden", { name: m.name }), message: tr("diePersonVerliertDie"), confirm: tr("beenden") })) {
               await run(() => api(`/groups/${g.id}/members/${m.id}/end`, { method: "POST", body: {} }));
             }
-          }}>Beenden</Button>
+          }}>{tr("beenden")}</Button>
         )}
         <Button variant="plain" onPress={async () => {
-          if (await confirm({ title: `Eintrag von ${m.name} löschen?`, message: "Nur für versehentlich angelegte Einträge. Die Amtszeit verschwindet ganz, auch aus der Auskunft. Für das normale Ende gibt es „Beenden“.", confirm: "Eintrag löschen", danger: true })) {
+          if (await confirm({ title: tr("eintragVonLoeschen", { name: m.name }), message: tr("nurFuerVersehentlichAngelegte"), confirm: tr("eintragLoeschen"), danger: true })) {
             await run(() => api(`/groups/${g.id}/members/${m.id}`, { method: "DELETE" }));
           }
-        }}>Löschen</Button>
+        }}>{tr("loeschen")}</Button>
       </li>
     );
   };
 
   return (
     <div>
-      <h4 className={s.part}>Mitglieder</h4>
-      {active.length === 0 ? <p className={v.lead}>Noch niemand in der Gruppe.</p> : <ul className={v.list}>{active.map(row)}</ul>}
+      <h4 className={s.part}>{tr("mitglieder")}</h4>
+      {active.length === 0 ? <p className={v.lead}>{tr("nochNiemandInDer")}</p> : <ul className={v.list}>{active.map(row)}</ul>}
       {old.length > 0 && (
         <>
-          <Button variant="plain" onPress={() => setShowOld(!showOld)} aria-expanded={showOld}>{showOld ? "Frühere ausblenden" : `Frühere Amtszeiten (${old.length})`}</Button>
+          <Button variant="plain" onPress={() => setShowOld(!showOld)} aria-expanded={showOld}>{showOld ? tr("fruehereAusblenden") : tr("fruehereAmtszeiten", { length: old.length })}</Button>
           {showOld && <ul className={v.list}>{old.map(row)}</ul>}
         </>
       )}
@@ -186,33 +192,34 @@ function Members({ g, run }: { g: Group; run: Run }) {
         const ok = await run(() => api(`/groups/${g.id}/members`, { method: "POST", body: { userId: pick.id, functionId: fn || null, ...(from && from !== today() ? { validFrom: from } : {}) } }));
         if (ok) { setPick(null); setQ(""); setFn(""); setFrom(today()); }
       }}>
-        <Field label="Person aus dem Verein aufnehmen" type="search" value={pick ? pick.name : q} placeholder="Name oder E-Mail" autoComplete="off"
-          hint={pick ? `Ausgewählt: ${pick.email}` : undefined} onChange={(e) => { setPick(null); setQ(e.target.value); }} />
+        <Field label={tr("personAusDemVerein")} type="search" value={pick ? pick.name : q} placeholder={tr("nameOderEMail")} autoComplete="off"
+          hint={pick ? tr("ausgewaehlt", { email: pick.email }) : undefined} onChange={(e) => { setPick(null); setQ(e.target.value); }} />
         {hits.length > 0 && (
-          <ul className={v.list} aria-label="Treffer">
+          <ul className={v.list} aria-label={tr("treffer")}>
             {hits.map((p) => (
               <li key={p.id} className={v.item}>
                 <span className={v.itemMain}><span className={v.itemTitle}>{p.name}</span><span className={v.sub}>{p.email}</span></span>
-                <Button variant="secondary" aria-label={`${p.name} auswählen`} onPress={() => { setPick(p); setHits([]); }}>Auswählen</Button>
+                <Button variant="secondary" aria-label={tr("auswaehlen2", { name: p.name })} onPress={() => { setPick(p); setHits([]); }}>{tr("auswaehlen")}</Button>
               </li>
             ))}
           </ul>
         )}
-        <p className={`${v.hint} ${s.memberHint}`}>Neue Personen lädst du in der <a href="/admin">Verwaltung</a> ein und wählst dort gleich die Gruppe.</p>
+        <p className={`${v.hint} ${s.memberHint}`}>{tr("neuePersonenLaedstDu")}{" "}<a href="/admin">{tr("verwaltung")}</a>{" "}{tr("einUndWaehlstDort")}</p>
         <div className={v.two}>
-          <SelectField label="Funktion" value={fn} onChange={(e) => setFn(e.target.value)}>
-            <option value="">Ohne Funktion</option>
+          <SelectField label={tr("funktion")} value={fn} onChange={(e) => setFn(e.target.value)}>
+            <option value="">{tr("ohneFunktion")}</option>
             {g.functions.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </SelectField>
-          <Field label="Ab" type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
+          <Field label={tr("ab")} type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
         </div>
-        <Actions><Button variant="primary" type="submit" isDisabled={!pick}>Aufnehmen</Button></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={!pick}>{tr("aufnehmen")}</Button></Actions>
       </form>
     </div>
   );
 }
 
 function Rights({ g, grantable, run }: { g: Group; grantable: Grantable[]; run: Run }) {
+  const tr = useTranslations("gruppen.karte");
   const confirm = useConfirm();
   const toast = useToast();
   const [target, setTarget] = useState<string>("");
@@ -222,20 +229,20 @@ function Rights({ g, grantable, run }: { g: Group; grantable: Grantable[]; run: 
   const cur = new Set(sel[target] ?? []);
   const toggle = (a: string) => setSel({ ...sel, [target]: cur.has(a) ? [...cur].filter((x) => x !== a) : [...cur, a] });
   const affected = g.members.filter((m) => m.active && (target === "" || m.functionId === target)).length;
-  const scope = g.teamId ? `im Team ${g.teamName}` : g.areaId ? `in allen Teams der Abteilung ${g.areaName}` : "in allen Teams des Vereins";
+  const scope = g.teamId ? tr("imTeam", { teamName: g.teamName ?? "" }) : g.areaId ? tr("inAllenTeamsDer", { areaName: g.areaName ?? "" }) : tr("inAllenTeamsDes");
 
   return (
     <div>
-      <h4 className={s.part}>Rechte</h4>
-      <p className={v.lead}>Gelten {scope}, solange die Amtszeit läuft. Rechte der ganzen Gruppe haben alle Mitglieder, Rechte einer Funktion nur, wer sie innehat.</p>
+      <h4 className={s.part}>{tr("rechte")}</h4>
+      <p className={v.lead}>{tr("geltenSolangeDieAmtszeit", { scope })}</p>
       {g.functions.length > 0 && (
-        <SelectField label="Rechte für" value={target} onChange={(e) => setTarget(e.target.value)}>
-          <option value="">Ganze Gruppe</option>
-          {g.functions.map((f) => <option key={f.id} value={f.id}>Funktion {f.name}</option>)}
+        <SelectField label={tr("rechteFuer")} value={target} onChange={(e) => setTarget(e.target.value)}>
+          <option value="">{tr("ganzeGruppe")}</option>
+          {g.functions.map((f) => <option key={f.id} value={f.id}>{tr("funktion2", { name: f.name })}</option>)}
         </SelectField>
       )}
       <fieldset className={v.kids}>
-        <legend className={v.label}>Darf</legend>
+        <legend className={v.label}>{tr("darf")}</legend>
         <div className={s.rights}>
           {grantable.map((x) => (
             <label key={x.action} className={v.kid}>
@@ -248,14 +255,14 @@ function Rights({ g, grantable, run }: { g: Group; grantable: Grantable[]; run: 
       <Actions>
         <Button variant="primary" onPress={async () => {
           const ok = await confirm({
-            title: "Rechte speichern?",
-            message: <>Gilt sofort für {affected} {affected === 1 ? "Person" : "Personen"} {scope}{target ? ` mit dieser Funktion` : ""}. Jede Änderung steht im Protokoll.</>,
-            confirm: "Speichern",
+            title: tr("rechteSpeichern2"),
+            message: <>{tr("giltSofortFuer", { affected })} {affected === 1 ? tr("person") : tr("personen")} {scope}{target ? ` mit dieser Funktion` : ""}. Jede Änderung steht im Protokoll.</>,
+            confirm: tr("speichern"),
           });
           if (!ok) return;
           const grants = Object.entries(sel).filter(([, a]) => a.length > 0).map(([k, actions]) => ({ functionId: k || null, actions }));
-          if (await run(() => api(`/groups/${g.id}/grants`, { method: "PUT", body: { grants } }))) toast.show("Rechte gespeichert.");
-        }}>Rechte speichern</Button>
+          if (await run(() => api(`/groups/${g.id}/grants`, { method: "PUT", body: { grants } }))) toast.show(tr("rechteGespeichert"));
+        }}>{tr("rechteSpeichern")}</Button>
       </Actions>
     </div>
   );

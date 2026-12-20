@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { formatStat, LIVE_BUTTONS, shownColumns, type StatSettings } from "@openhockey/shared";
@@ -7,7 +8,7 @@ import { Actions, Button, EmptyState, Loading, Notice, Section, SelectField, Seg
 import { getParam, setParams } from "../../lib/views";
 import { periodLabel, scoreText } from "../spiele/events";
 import st from "./statistik.module.css";
-import { LIVE_BUTTON_L } from "../../lib/labels";
+import { LIVE_BUTTON_L, localizedAt } from "../../lib/labels";
 
 type View = "feld" | "tor" | "team" | "einstellungen";
 type Values = Record<string, number | null>;
@@ -21,7 +22,7 @@ interface StatsResponse {
 }
 interface SettingsResponse { canManage: boolean; settings: StatSettings; metrics: Metric[]; tallies: { key: string; name: string; short: string; tallyKey: string }[] }
 
-const RESULT_DE: Record<string, string> = { win: "Sieg", tie: "Unentschieden", loss: "Niederlage", otl: "Niederlage n. V./n. P." };
+const RESULT_DE = localizedAt("statistik.resultDe", ["win", "tie", "loss", "otl"] as const) as Readonly<Record<string, string>>;
 const show = (m: Metric, v: number | null | undefined) => (m.key.endsWith("plus_minus") && v ? (v > 0 ? `+${v}` : `−${-v}`) : formatStat(v, m.valueType));
 
 /**
@@ -29,6 +30,7 @@ const show = (m: Metric, v: number | null | undefined) => (m.key.endsWith("plus_
  * Was jemand sieht, entscheidet der Server (D4: Spieler und Eltern je nach Schalter nur die eigenen Zeilen).
  */
 export default function Statistik() {
+  const tq = useTranslations("statistik");
   const me = useMe();
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const teams = useMemo(() => me?.teams ?? [], [me]);
@@ -60,48 +62,47 @@ export default function Statistik() {
     return () => { stale = true; };
   }, [team, competition, reload]);
 
-  if (me && !me.modules.includes("games")) return <Shell title="Statistik"><Notice tone="info">Das Modul Spiele und Statistik ist im Verein ausgeschaltet.</Notice></Shell>;
+  if (me && !me.modules.includes("games")) return <Shell title={tq("statistik")}><Notice tone="info">{tq("dasModulSpieleUnd")}</Notice></Shell>;
 
   const views = [
-    { id: "feld" as const, label: "Feldspieler" }, { id: "tor" as const, label: "Torhüter" }, { id: "team" as const, label: "Team" },
-    ...(data?.canManage ? [{ id: "einstellungen" as const, label: "Einstellungen" }] : []),
+    { id: "feld" as const, label: tq("feldspieler") }, { id: "tor" as const, label: tq("torhueter") }, { id: "team" as const, label: tq("team") },
+    ...(data?.canManage ? [{ id: "einstellungen" as const, label: tq("einstellungen") }] : []),
   ];
   const shown = views.find((v) => v.id === view)?.id ?? "feld";
 
   return (
-    <Shell title="Statistik" area="spiele">
-      {me && teams.length === 0 ? <EmptyState icon={BarChart3}>Du gehörst zu keinem Team, darum gibt es hier keine Statistik.</EmptyState>
+    <Shell title={tq("statistik")} area="spiele">
+      {me && teams.length === 0 ? <EmptyState icon={BarChart3}>{tq("duGehoerstZuKeinem")}</EmptyState>
         : !me || !team ? <Loading lines={4} /> : (
           <>
             <div className={st.toolbar}>
               {teams.length > 1 && (
-                <SelectField label="Team" value={team} onChange={(e) => { setTeam(e.target.value); setCompetition(""); }}>
+                <SelectField label={tq("team")} value={team} onChange={(e) => { setTeam(e.target.value); setCompetition(""); }}>
                   {teams.map((x) => <option key={x.id} value={x.id}>{x.name}{x.archived ? " (frühere Saison)" : ""}</option>)}
                 </SelectField>
               )}
               {data && data.competitions.length > 0 && shown !== "einstellungen" && (
-                <SelectField label="Wettbewerb" value={competition} onChange={(e) => setCompetition(e.target.value)}>
-                  <option value="">Alle Spiele</option>
+                <SelectField label={tq("wettbewerb")} value={competition} onChange={(e) => setCompetition(e.target.value)}>
+                  <option value="">{tq("alleSpiele")}</option>
                   {data.competitions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </SelectField>
               )}
             </div>
-            <div className={st.toolbar}><Segmented label="Ansicht" fill options={views} value={shown} onChange={setView} /></div>
+            <div className={st.toolbar}><Segmented label={tq("ansicht")} fill options={views} value={shown} onChange={setView} /></div>
             {error && <Notice tone="error">{error}</Notice>}
             {!data ? (!error && <Loading lines={5} />) : shown === "einstellungen" ? <>
                 <SettingsView teamId={team} onSaved={() => setReload((n) => n + 1)} />
-                {me.canManageMetrics && <p className={st.hint}><a href="/statistik/katalog">Werte des Vereins pflegen</a> (umbenennen, ausblenden, eigene Knöpfe anlegen)</p>}
+                {me.canManageMetrics && <p className={st.hint}><a href="/statistik/katalog">{tq("werteDesVereinsPflegen")}</a>{" "}{tq("umbenennenAusblendenEigeneKnoepfe")}</p>}
               </>
-              : data.games.length === 0 ? <EmptyState icon={BarChart3}>Noch keine beendeten Spiele{competition ? " in diesem Wettbewerb" : ""}. Die Statistik rechnet nur mit Spielen, die als beendet markiert sind.</EmptyState>
+              : data.games.length === 0 ? <EmptyState icon={BarChart3}>{tq("nochKeineBeendetenSpiele")}{competition ? " in diesem Wettbewerb" : ""}. Die Statistik rechnet nur mit Spielen, die als beendet markiert sind.</EmptyState>
               : shown === "team" ? <TeamView data={data} tz={tz} />
               : <PlayerTable key={shown} data={data} scope={shown === "tor" ? "goalie" : "player"} />}
             {data && shown !== "einstellungen" && (
               <WhoSees>
                 {data.complete
-                  ? "Alle Namen sehen der Trainerstab, wer Spiele erfasst und, wenn das Team es freigibt, auch Spieler und Eltern im Team."
-                  : "Du siehst nur deine eigenen Werte bzw. die deines Kindes. Teamwerte ohne Namen sehen alle im Team."}
-                {" "}Gerechnet wird aus den erfassten Ereignissen der beendeten Spiele, nach den im Eishockey üblichen Regeln.
-              </WhoSees>
+                  ? tq("alleNamenSehenDer")
+                  : tq("duSiehstNurDeine")}
+                {" "}{tq("gerechnetWirdAusDen")}</WhoSees>
             )}
           </>
         )}
@@ -110,6 +111,7 @@ export default function Statistik() {
 }
 
 function PlayerTable({ data, scope }: { data: StatsResponse; scope: "player" | "goalie" }) {
+  const tq = useTranslations("statistik");
   const cols = shownColumns(data.metrics, data.settings.shownMetrics, scope);
   const rows = scope === "goalie" ? data.goalies : data.skaters;
   const [sort, setSort] = useState<string | null>(null);
@@ -122,18 +124,18 @@ function PlayerTable({ data, scope }: { data: StatsResponse; scope: "player" | "
     if (y === null) return -1;
     return (x - y) * dir;
   });
-  if (rows.length === 0) return <EmptyState icon={BarChart3}>{scope === "goalie" ? "Keine Torhüter in den Spielen." : "Keine Feldspieler in den Spielen."}</EmptyState>;
+  if (rows.length === 0) return <EmptyState icon={BarChart3}>{scope === "goalie" ? tq("keineTorhueterInDen") : tq("keineFeldspielerInDen")}</EmptyState>;
   return (
     <>
       <div className={st.tableWrap}>
         <table className={st.table}>
-          <caption className={st.srOnly}>{scope === "goalie" ? "Torhüter" : "Feldspieler"}, sortiert nach {cols.find((c) => c.key === key)?.name ?? "Name"}</caption>
+          <caption className={st.srOnly}>{scope === "goalie" ? tq("torhueter") : tq("feldspieler")}{tq("sortiertNach")}{" "}{cols.find((c) => c.key === key)?.name ?? tq("name")}</caption>
           <thead>
             <tr>
-              <th scope="col">Name</th>
+              <th scope="col">{tq("name")}</th>
               {cols.map((c) => (
                 <th key={c.key} scope="col" aria-sort={c.key === key ? (dir === -1 ? "descending" : "ascending") : undefined}>
-                  <button type="button" className={st.sort} title={c.name} aria-label={`Nach ${c.name} sortieren`} aria-pressed={c.key === key} onClick={() => setSort(c.key)}>{c.short}</button>
+                  <button type="button" className={st.sort} title={c.name} aria-label={tq("nachSortieren", { name: c.name })} aria-pressed={c.key === key} onClick={() => setSort(c.key)}>{c.short}</button>
                 </th>
               ))}
             </tr>
@@ -148,7 +150,7 @@ function PlayerTable({ data, scope }: { data: StatsResponse; scope: "player" | "
           </tbody>
         </table>
       </div>
-      <ul className={st.legend} aria-label="Abkürzungen">
+      <ul className={st.legend} aria-label={tq("abkuerzungen")}>
         {cols.map((c) => <li key={c.key}><b>{c.short}</b> {c.name}</li>)}
       </ul>
     </>
@@ -156,39 +158,40 @@ function PlayerTable({ data, scope }: { data: StatsResponse; scope: "player" | "
 }
 
 function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
+  const tq = useTranslations("statistik");
   const cols = shownColumns(data.metrics, data.settings.shownMetrics, "team");
   const v = data.teamValues;
   const record = [v.t_w, v.t_t, v.t_l, v.t_otl].map((x) => x ?? 0).join("-");
   return (
     <>
-      <Stats label="Überblick">
-        <Stat value={v.t_gp ?? 0} label={v.t_gp === 1 ? "Spiel" : "Spiele"} sub={`S-U-N-NV ${record}`} />
-        <Stat value={`${v.t_gf ?? 0}:${v.t_ga ?? 0}`} label="Tore" />
-        <Stat value={formatStat(v.t_pp_pct, "percent")} label="Überzahlquote" />
-        <Stat value={formatStat(v.t_pk_pct, "percent")} label="Unterzahlquote" />
+      <Stats label={tq("ueberblick")}>
+        <Stat value={v.t_gp ?? 0} label={v.t_gp === 1 ? tq("spiel") : tq("spiele")} sub={tq("sUNNv", { record })} />
+        <Stat value={`${v.t_gf ?? 0}:${v.t_ga ?? 0}`} label={tq("tore")} />
+        <Stat value={formatStat(v.t_pp_pct, "percent")} label={tq("ueberzahlquote")} />
+        <Stat value={formatStat(v.t_pk_pct, "percent")} label={tq("unterzahlquote")} />
       </Stats>
-      <Section title="Werte">
+      <Section title={tq("werte")}>
         <div className={st.tableWrap}>
           <table className={`${st.table} ${st.wrapFirst}`}>
-            <thead><tr><th scope="col">Wert</th><th scope="col">Gesamt</th></tr></thead>
+            <thead><tr><th scope="col">{tq("wert")}</th><th scope="col">{tq("gesamt")}</th></tr></thead>
             <tbody>{cols.map((c) => <tr key={c.key}><th scope="row">{c.name} ({c.short})</th><td>{show(c, v[c.key])}</td></tr>)}</tbody>
           </table>
         </div>
       </Section>
       {data.periods.length > 0 && (
-        <Section title="Tore je Abschnitt">
+        <Section title={tq("toreJeAbschnitt")}>
           <div className={st.tableWrap}>
             <table className={st.table}>
-              <thead><tr><th scope="col">Abschnitt</th><th scope="col">Tore</th><th scope="col">Gegentore</th></tr></thead>
+              <thead><tr><th scope="col">{tq("abschnitt")}</th><th scope="col">{tq("tore")}</th><th scope="col">{tq("gegentore")}</th></tr></thead>
               <tbody>{data.periods.map((p) => <tr key={p.period}><th scope="row">{data.regularPeriods ? periodLabel(p.period, data.regularPeriods) : p.period}</th><td>{p.for}</td><td>{p.against}</td></tr>)}</tbody>
             </table>
           </div>
         </Section>
       )}
-      <Section title="Spiele">
+      <Section title={tq("spiele")}>
         <div className={st.tableWrap}>
           <table className={`${st.table} ${st.wrapFirst}`}>
-            <thead><tr><th scope="col">Spiel</th><th scope="col">Ergebnis</th><th scope="col">Schüsse</th><th scope="col">Strafminuten</th></tr></thead>
+            <thead><tr><th scope="col">{tq("spiel")}</th><th scope="col">{tq("ergebnis")}</th><th scope="col">{tq("schuesse")}</th><th scope="col">{tq("strafminuten")}</th></tr></thead>
             <tbody>
               {data.games.map((g) => (
                 <tr key={g.id}>
@@ -207,6 +210,7 @@ function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
 }
 
 function SettingsView({ teamId, onSaved }: { teamId: string; onSaved: () => void }) {
+  const tq = useTranslations("statistik");
   const toast = useToast();
   const [data, setData] = useState<SettingsResponse | null>(null);
   const [form, setForm] = useState<StatSettings | null>(null);
@@ -230,24 +234,24 @@ function SettingsView({ teamId, onSaved }: { teamId: string; onSaved: () => void
     setSaving(true); setError("");
     try {
       await api(`/teams/${teamId}/stat-settings`, { method: "PUT", body: form });
-      toast.show("Einstellungen gespeichert.");
+      toast.show(tq("einstellungenGespeichert"));
       onSaved();
     } catch (e: any) { setError(e.message); } finally { setSaving(false); }
   }
 
   return (
     <>
-      <Section title="Wer sieht Namen">
-        <p className={st.hint}>Der Trainerstab sieht immer alle Werte. Spieler und Eltern sehen sonst nur die eigenen bzw. die ihres Kindes.</p>
-        <Segmented label="Wer sieht Namen" fill value={form.playerVisibility} onChange={(v) => setForm({ ...form, playerVisibility: v })}
-          options={[{ id: "own", label: "Nur eigene Werte" }, { id: "team", label: "Ganzes Team" }]} />
+      <Section title={tq("werSiehtNamen")}>
+        <p className={st.hint}>{tq("derTrainerstabSiehtImmer")}</p>
+        <Segmented label={tq("werSiehtNamen")} fill value={form.playerVisibility} onChange={(v) => setForm({ ...form, playerVisibility: v })}
+          options={[{ id: "own", label: tq("nurEigeneWerte") }, { id: "team", label: tq("ganzesTeam") }]} />
       </Section>
-      <Section title="Knöpfe bei der Live-Erfassung">
-        <Toggle label="Eigene Auswahl" hint="Aus: Tor, Schuss, Bully, Strafe und Torhüterwechsel. Weniger Knöpfe heißt weniger Arbeit an der Bande."
+      <Section title={tq("knoepfeBeiDerLive")}>
+        <Toggle label={tq("eigeneAuswahl")} hint={tq("ausTorSchussBully")}
           checked={ownButtons} onChange={(on) => setForm({ ...form, captured: on ? ["goal", "shot", "faceoff", "penalty", "goalie_change"] : [] })} />
         {ownButtons && (
           <fieldset className={st.fieldset}>
-            <legend className={st.legendTitle}>Erfasst werden</legend>
+            <legend className={st.legendTitle}>{tq("erfasstWerden")}</legend>
             <ul className={st.checks}>
               {buttons.map((b) => (
                 <li key={b.id}><label className={st.check}>
@@ -259,12 +263,12 @@ function SettingsView({ teamId, onSaved }: { teamId: string; onSaved: () => void
           </fieldset>
         )}
       </Section>
-      <Section title="Angezeigte Werte">
-        <Toggle label="Eigene Auswahl" hint="Aus: die üblichen Werte im Eishockey. Die Definitionen bleiben immer gleich."
+      <Section title={tq("angezeigteWerte")}>
+        <Toggle label={tq("eigeneAuswahl")} hint={tq("ausDieUeblichenWerte")}
           checked={ownMetrics} onChange={(on) => setForm({ ...form, shownMetrics: on ? [...defaultsOf("player"), ...defaultsOf("goalie"), ...defaultsOf("team")] : [] })} />
         {ownMetrics && (["player", "goalie", "team"] as const).map((scope) => (
           <fieldset key={scope} className={st.fieldset}>
-            <legend className={st.legendTitle}>{scope === "player" ? "Feldspieler" : scope === "goalie" ? "Torhüter" : "Team"}</legend>
+            <legend className={st.legendTitle}>{scope === "player" ? tq("feldspieler") : scope === "goalie" ? tq("torhueter") : tq("team")}</legend>
             <ul className={st.checks}>
               {data.metrics.filter((m) => m.scope === scope).map((m) => (
                 <li key={m.key}><label className={st.check}>
@@ -277,8 +281,8 @@ function SettingsView({ teamId, onSaved }: { teamId: string; onSaved: () => void
         ))}
       </Section>
       {error && <Notice tone="error">{error}</Notice>}
-      <Actions><Button variant="primary" isDisabled={saving} onPress={save}>Speichern</Button></Actions>
-      <WhoSees>Die Einstellungen gelten für dieses Team und ändern nur, was angezeigt und erfasst wird. Bereits erfasste Ereignisse bleiben erhalten.</WhoSees>
+      <Actions><Button variant="primary" isDisabled={saving} onPress={save}>{tq("speichern")}</Button></Actions>
+      <WhoSees>{tq("dieEinstellungenGeltenFuer")}</WhoSees>
     </>
   );
 }

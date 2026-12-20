@@ -1,26 +1,23 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const WEB = join(__dirname, "..");
 
 /**
- * Mehrsprachigkeit (docs/Mehrsprachigkeit-Plan.md): Dateien, die schon über die Sprachdateien laufen.
- * Jeder weitere Umbau-PR (Teil B) ergänzt hier seine Dateien; danach fällt jeder neue feste Text auf.
+ * Mehrsprachigkeit (docs/Mehrsprachigkeit-Plan.md): seit 0.9.0 laufen alle Seiten und Bausteine über die Sprachdateien.
+ * Jede Datei unter app/ und lib/ wird geprüft; neue feste Texte fallen sofort auf.
  */
-const DONE = [
-  "app/layout.tsx", "app/page.tsx", "app/not-found.tsx", "app/forgot/page.tsx", "app/reset/page.tsx", "app/invite/page.tsx",
-  "app/konto/page.tsx", "app/konto/bereiche.tsx", "app/konto/[bereich]/page.tsx",
-  "lib/Footer.tsx", "lib/Providers.tsx", "lib/LanguageSettings.tsx", "lib/shell/AppShell.tsx", "lib/shell/nav.ts", "lib/shell/Plain.tsx",
-  "lib/ui/Toast.tsx", "lib/ui/Confirm.tsx", "lib/ui/Rsvp.tsx",
-  "lib/tests/TestHistory.tsx", "lib/tests/TestChart.tsx", "app/tests/vergleich/page.tsx", "app/tests/Targets.tsx",
-  "app/kalender/page.tsx", "app/start/page.tsx", "app/me/page.tsx", "app/events/[id]/page.tsx", "app/events/[id]/extras.tsx",
-  "app/events/[id]/training.tsx", "app/events/[id]/games.tsx", "app/events/[id]/nominations.tsx", "app/mitteilungen/page.tsx", "app/mitteilungen/[id]/page.tsx",
-  "app/suche/page.tsx", "app/kontakte/page.tsx", "lib/PushSettings.tsx", "lib/CalendarFeed.tsx",
-  "app/kader/page.tsx", "app/kader/Teilgruppen.tsx", "app/spieler/[id]/page.tsx", "app/spieler/[id]/stats.tsx", "app/training/page.tsx",
-  "app/training/plan/[id]/page.tsx", "app/training/uebung/[id]/page.tsx", "lib/SportProfile.tsx", "lib/BodyHistory.tsx", "lib/Loans.tsx",
-  "lib/ParentAccess.tsx", "lib/ContactSettings.tsx", "lib/PrivacySettings.tsx", "app/teams/[id]/new/page.tsx", "lib/TeamOptions.tsx", "lib/Venue.tsx",
-];
+function walk(d: string): string[] {
+  return readdirSync(d).flatMap((x) => {
+    const p = join(d, x);
+    if (x === "node_modules" || x === ".next") return [];
+    return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(x) && !/\.test\.tsx?$/.test(x) ? [relative(WEB, p)] : [];
+  });
+}
+/** Ausnahmen: englische Standardtexte von Nest, die `api.ts` erkennt und ersetzt (nie sichtbar). */
+const EXCLUDED = new Set(["lib/api.ts"]);
+const DONE = [...walk(join(WEB, "app")), ...walk(join(WEB, "lib"))].filter((f) => !EXCLUDED.has(f)).sort();
 /** Eigennamen, die in jeder Sprache gleich bleiben. */
 const ALLOWED = new Set(["OpenHockey"]);
 
@@ -46,14 +43,8 @@ describe("Mehrsprachigkeit: keine festen Texte in umgestellten Dateien", () => {
 });
 
 describe("Formate richten sich nach der Sprache", () => {
-  it("kein fest verdrahtetes de-DE mehr in der Web-App", async () => {
-    const { readdirSync, statSync } = await import("node:fs");
-    const walk = (d: string): string[] => readdirSync(d).flatMap((x) => {
-      const p = join(d, x);
-      if (x === "node_modules" || x === ".next") return [];
-      return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(x) ? [p] : [];
-    });
-    const hits = [...walk(join(WEB, "app")), ...walk(join(WEB, "lib"))].filter((p) => readFileSync(p, "utf8").includes('"de-DE"'));
+  it("kein fest verdrahtetes de-DE mehr in der Web-App", () => {
+    const hits = [...walk(join(WEB, "app")), ...walk(join(WEB, "lib"))].filter((p) => readFileSync(join(WEB, p), "utf8").includes('"de-DE"'));
     expect(hits).toEqual([]);
   });
 });

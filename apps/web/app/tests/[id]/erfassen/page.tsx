@@ -19,6 +19,7 @@ type Cell = { value: number; revision: number };
  * geändert hat (`baseRevision`); der Eintrag bleibt dann sichtbar, bis jemand ihn verwirft.
  */
 export default function Erfassen() {
+  const tr = useTranslations("leistungstests.erfassen");
   const { id } = useParams<{ id: string }>();
   const scope = `testday:${id}`;
   const me = useMe();
@@ -49,7 +50,7 @@ export default function Erfassen() {
       setData(r); setCells(next); setDrafts({}); setOnline(true); setError("");
     } catch (e: any) {
       if (e.status === 0) setOnline(false);
-      else setError(e.status === 404 || e.status === 400 ? "Testtag nicht gefunden." : e.message);
+      else setError(e.status === 404 || e.status === 400 ? tr("testtagNichtGefunden") : e.message);
     }
   }, [id, refreshQueue]);
 
@@ -87,7 +88,7 @@ export default function Erfassen() {
     if (raw === undefined) return;
     const v = parseInput(raw);
     const old = cellsRef.current.get(k);
-    const problem = v === null ? null : Number.isNaN(v) ? "Bitte eine Zahl eingeben" : testValueProblem(v, t);
+    const problem = v === null ? null : Number.isNaN(v) ? tr("bitteEineZahlEingeben") : testValueProblem(v, t);
     setProblems((p) => ({ ...p, [k]: problem ?? "" }));
     if (problem) return;
     const path = `/test-days/${id}/results/${playerId}/${t.key}/${attempt}`;
@@ -111,8 +112,8 @@ export default function Erfassen() {
   }
 
   // QA M16 ISSUE-003: Link aus alter Mail bei ausgeschaltetem Modul nennt den Grund statt „nicht gefunden“.
-  if (me && !me.modules.includes("tests")) return <Shell title={"Erfassen"}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
-  if (!data) return <Shell title="Erfassen">{error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />}</Shell>;
+  if (me && !me.modules.includes("tests")) return <Shell title={tr("erfassen")}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
+  if (!data) return <Shell title={tr("erfassen")}>{error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />}</Shell>;
   const { day, tests, players } = data;
   const p = players[Math.min(index, players.length - 1)];
   const pending = queue.filter((e) => !e.failed);
@@ -120,23 +121,22 @@ export default function Erfassen() {
   const nameOf = (entryId: string) => { const [pid, key, n] = entryId.split("|"); const pl = players.find((x) => x.id === pid); const t = tests.find((x) => x.key === key); return `${pl ? playerName(pl) : "?"}, ${t?.short ?? key} ${n}`; };
 
   return (
-    <Shell title={`Erfassen: ${day.name}`}>
-      <a className={st.back} href={`/tests/${id}`}><ArrowLeft size={18} aria-hidden />Zum Testtag</a>
+    <Shell title={tr("erfassen2", { name: day.name })}>
+      <a className={st.back} href={`/tests/${id}`}><ArrowLeft size={18} aria-hidden />{tr("zumTesttag")}</a>
       <div className={st.status} role="status">
-        {!online && <span className={st.offline}><CloudOff size={16} aria-hidden />Ohne Netz</span>}
-        <span>{pending.length ? `${pending.length} ${pending.length === 1 ? "Wert wartet" : "Werte warten"} auf das Senden` : "Alles gesendet"}</span>
+        {!online && <span className={st.offline}><CloudOff size={16} aria-hidden />{tr("ohneNetz")}</span>}
+        <span>{pending.length ? tr("aufDasSenden", { length: pending.length, v2: pending.length === 1 ? tr("wertWartet") : tr("werteWarten") }) : tr("allesGesendet")}</span>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {day.closed && <Notice tone="warning">Der Testtag ist abgeschlossen. Eingaben nimmt der Server erst nach dem Wieder-Öffnen an.</Notice>}
+      {day.closed && <Notice tone="warning">{tr("derTesttagIstAbgeschlossen")}</Notice>}
       {failed.map((f) => (
-        <Notice key={f.id} tone="error">
-          Nicht gespeichert ({nameOf(f.id)}): {f.failed!.message}{" "}
-          <Button variant="plain" onPress={() => drop(f)}>Verwerfen und neu laden</Button>
+        <Notice key={f.id} tone="error">{tr("nichtGespeichert", { v1: nameOf(f.id), message: f.failed!.message })}{" "}
+          <Button variant="plain" onPress={() => drop(f)}>{tr("verwerfenUndNeuLaden")}</Button>
         </Notice>
       ))}
-      {!p ? <Notice tone="info">Am Testtag ist niemand im Kader.</Notice> : (
+      {!p ? <Notice tone="info">{tr("amTesttagIstNiemand")}</Notice> : (
         <Surface>
-          <SelectField label="Spieler" value={p.id} onChange={(e) => { setIndex(players.findIndex((x) => x.id === e.target.value)); setProblems({}); }}>
+          <SelectField label={tr("spieler")} value={p.id} onChange={(e) => { setIndex(players.findIndex((x) => x.id === e.target.value)); setProblems({}); }}>
             {players.map((x) => <option key={x.id} value={x.id}>{x.number !== null ? `${x.number} ` : ""}{playerName(x)}</option>)}
           </SelectField>
           <h2 className={st.capturePlayer}>{p.number !== null && <span className={st.captureNumber}>{p.number}</span>}{playerName(p)}</h2>
@@ -148,7 +148,7 @@ export default function Erfassen() {
                   const k = cellKey(p.id, t.key, n);
                   const c = cells.get(k);
                   return (
-                    <Field key={k} label={t.attempts > 1 ? `Versuch ${n}` : "Wert"} inputMode={t.valueType === "count" || t.decimals === 0 ? "numeric" : "decimal"}
+                    <Field key={k} label={t.attempts > 1 ? tr("versuch", { n }) : tr("wert")} inputMode={t.valueType === "count" || t.decimals === 0 ? "numeric" : "decimal"}
                       enterKeyHint="next" autoComplete="off" value={drafts[k] ?? (c ? fmtValue(c.value, t) : "")} error={problems[k] || undefined}
                       onChange={(e) => setDrafts((d) => ({ ...d, [k]: e.target.value }))} onBlur={() => commit(p.id, t, n)} />
                   );
@@ -158,8 +158,8 @@ export default function Erfassen() {
           ))}
           <Actions>
             <div className={st.nav}>
-              <Button variant="secondary" isDisabled={index === 0} onPress={() => { setIndex(index - 1); setProblems({}); }}><ArrowLeft size={18} aria-hidden />Zurück</Button>
-              <Button variant="primary" isDisabled={index >= players.length - 1} onPress={() => { setIndex(index + 1); setProblems({}); window.scrollTo({ top: 0 }); }}>Weiter<ArrowRight size={18} aria-hidden /></Button>
+              <Button variant="secondary" isDisabled={index === 0} onPress={() => { setIndex(index - 1); setProblems({}); }}><ArrowLeft size={18} aria-hidden />{tr("zurueck")}</Button>
+              <Button variant="primary" isDisabled={index >= players.length - 1} onPress={() => { setIndex(index + 1); setProblems({}); window.scrollTo({ top: 0 }); }}>{tr("weiter")}<ArrowRight size={18} aria-hidden /></Button>
             </div>
           </Actions>
         </Surface>
