@@ -152,7 +152,7 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
-**Update von v0.8.1:** Sechs Migrationen (`0033` bis `0038`) laufen von selbst und legen nur neue Tabellen und Spalten an (Fragebögen, Wellness, Belastung, Fitnessdaten, Gesundheit, Video); bestehende Daten ändern sich nicht. Eigene Werte im Wertekatalog mit den Schlüsseln `wellness_…` oder `load_…` benennt `0034` in `eigen_…` um, weil diese Präfixe jetzt für Vorlagen reserviert sind. Alle neuen Bereiche sind Standard aus. Wer „Video“ nutzen will, trägt `COMPOSE_PROFILES=video` in `.env` ein (siehe „Video“ oben). Vor dem Einschalten von Wellness, Belastung, Fitnessdaten, Gesundheit oder Video die Prüflisten in [docs/datenschutz](datenschutz/README.md) durchgehen.
+**Update von v0.8.1:** Sechs Migrationen (`0033` bis `0038`) laufen von selbst und legen nur neue Tabellen und Spalten an (Fragebögen, Wellness, Belastung, Fitnessdaten, Gesundheit, Video); bestehende Daten ändern sich nicht. Eigene Werte im Wertekatalog mit den Schlüsseln `wellness_…` oder `load_…` benennt `0034` in `eigen_…` um, weil diese Präfixe jetzt für Vorlagen reserviert sind. „Fragebögen“ ist gleich eingeschaltet (unter **Einstellungen** → „Bereiche“ abschaltbar), alle übrigen neuen Bereiche sind Standard aus. Wer „Video“ nutzen will, trägt `COMPOSE_PROFILES=video` in `.env` ein (siehe „Video“ oben). Vor dem Einschalten von Wellness, Belastung, Fitnessdaten, Gesundheit oder Video die Prüflisten in [docs/datenschutz](datenschutz/README.md) durchgehen.
 
 **Update von v0.8.0:** Keine Migration. Die API läuft jetzt auf NestJS 11 mit Express 5 und zod 4; Eingaben, die v0.8.0 angenommen hat, nimmt v0.8.1 genauso an (siehe CHANGELOG). Das Image wird wie bei jedem Update neu gebaut, `update.sh` reicht.
 
@@ -180,7 +180,7 @@ Der Bereich „Video“ ist im Verein Standard aus. Vor dem Einschalten die [Pr�
 - **Speicher:** Die Dateien liegen im Volume `videodata` (in API und Worker unter `/data/videos`). Platz einplanen: je Spiel in Full HD etwa 2 bis 4 GB beim Hochladen, nach der Umwandlung (720p und 360p, Original gelöscht) etwa 1 bis 2 GB. Die Obergrenze je Verein (Standard 50 GB) und die Aufbewahrung (Standard 12 Monate) stellt der Verein unter **Video → Einstellungen** ein.
 - **Sicherung:** `videodata` ist **nicht** Teil der nächtlichen Datenbanksicherung. Fällt der Server aus, sind die Videos weg, Markierungen und Ausschnitte stehen ohne Bild in der Datenbank. Wer die Videos sichern will, nimmt das Volume in die Kopie außer Haus auf (z. B. `restic backup /var/lib/docker/volumes/<projekt>_videodata`) und hält dort dieselbe Frist ein.
 - **TLS-Proxy:** Uploads kommen in Stücken zu 4 MB; der Proxy muss Anfragen dieser Größe durchlassen (nginx: `client_max_body_size 8m;` für `/api/video-uploads/`).
-- **Zustand:** `docker compose logs video-worker`; Videos, die zweimal scheitern, stehen in der App als „fehlgeschlagen“ mit Grund.
+- **Zustand:** `docker compose logs video-worker`; Videos, die zweimal scheitern, stehen in der App als „fehlgeschlagen“ mit Grund. Zum Prüfen von Hand arbeitet `docker compose run --rm video-worker ./node_modules/.bin/tsx src/video-worker-main.ts --once` die Warteschlange einmal ab und endet.
 
 ## Überwachung
 

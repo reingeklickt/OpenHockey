@@ -22,7 +22,7 @@ Grundsätze, die im Code umgesetzt sind:
 - **Datensparsam:** Ausfallmeldungen nur als „nicht verfügbar bis ca. Datum“, ohne Grund und ohne Freitext (keine Gesundheitsdaten). Mails und Push-Texte nennen nur Vornamen, Sperrbildschirme gar keine Kindernamen.
 - **Keine Analyse- oder Tracking-Dienste**, keine Werbung, keine Daten an das Projekt OpenHockey.
 - **Rollen und Rechte** werden bei jeder Anfrage auf dem Server geprüft. Eltern sehen nur ihre Kinder, Trainer nur ihre Teams, Vereine sind voneinander getrennt.
-- **Sensible Bereiche** (Wellness, Belastung, Fitnessdaten, Gesundheit, Video, seit v0.9.0): im Verein Standard aus, Daten zu einer Person nur mit Einwilligung je Zweck (für Minderjährige ein Elternteil; bei Video gilt das für Markieren und persönliches Teilen), Widerruf löscht die Daten des Zwecks; bei Wellness und Belastung für Minderjährige zusätzlich nur mit Vereinsschalter.
+- **Sensible Bereiche** (Wellness, Belastung, Fitnessdaten, Gesundheit, Video, seit v0.9.0): im Verein Standard aus, Daten zu einer Person nur mit Einwilligung je Zweck (für Minderjährige ein Elternteil, Jugendliche mit eigenem Konto zusätzlich selbst; bei Video gilt das für Markieren und persönliches Teilen, die Spielfähigkeit braucht keine), Widerruf löscht die Daten des Zwecks; bei Wellness, Belastung und Fitnessdaten für Minderjährige zusätzlich nur mit Vereinsschalter.
 - **Kinder und Jugendliche:** Eltern handeln bis zur Altersgrenze (Standard 16, je Verein 14 bis 18) für ihr Kind. Eigene Spielerkonten gibt es ab 14. Ab der Altersgrenze sehen Eltern nur mit Zustimmung des Spielers.
 
 ## Vor dem Start im Verein (organisatorisch)

@@ -27,13 +27,13 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M16 Leistungstests | Testkatalog mit Vorlagen, Testtage mit Erfassen am Handy (auch ohne Netz) und CSV, Verlauf im Profil, Teamvergleich, Sicht für Spieler und Eltern per Schalter je Team, eigene Richtwerte des Vereins, Größe und Gewicht als Messverlauf | 0.8.0 | [M16-Plan](M16-Plan.md) |
 | Mehrsprachigkeit | Deutsch und Englisch für alle Seiten, Fehlermeldungen der API, Mails, Push und das Kalender-Abo, Sprache je Konto | 0.8.0, 0.9.0 | [Mehrsprachigkeit-Plan](Mehrsprachigkeit-Plan.md), [Plan bis 0.9.0](v0.9.0-Plan.md) |
 | M17 Video I | Videos hochladen (fortsetzbar), umwandeln und abspielen, Markieren mit Knopfleiste, Ausschnitte und Wiedergabelisten, Kommentare, Teilen mit Team und Spielern; Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
-| M18 Umfragen und Wellness | Fragebögen mit Zeitplan (auch anonym), täglicher Wellness-Check-in mit Einwilligung, Auswertung für Spieler und Trainerstab; Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
+| M18 Umfragen und Wellness | Fragebögen mit Zeitplan (auch anonym), täglicher Wellness-Check-in mit Einwilligung, Auswertung für Spieler und Trainerstab; Wellness Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
 | M19 Belastung und Fitnessdaten | Belastung aus Anstrengung und Minuten, Verhältnis akut zu chronisch, Fitnessdaten per Datei mit Einwilligung je Quelle; Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
 | M20 Gesundheit | Verletzungen, Behandlungen und Spielfähigkeit mit getrennten Rechten und Protokoll der Lesezugriffe; Standard aus, vor dem Einschalten rechtlich prüfen | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
 
 ## Version 0.9.0
 
-Mit 0.9.0 ist der [Plan bis 0.9.0](v0.9.0-Plan.md) umgesetzt: Mehrsprachigkeit, M17 Video I, M18 Umfragen und Wellness, M19 Belastung und Fitnessdaten und M20 Gesundheit. Alle neuen Bereiche sind im Verein Standard aus. Wellness, Belastung, Fitnessdaten, Gesundheit und Video werden bei einem echten Verein erst nach ihrer rechtlichen Prüfung und einer Datenschutz-Folgenabschätzung eingeschaltet.
+Mit 0.9.0 ist der [Plan bis 0.9.0](v0.9.0-Plan.md) umgesetzt: Mehrsprachigkeit, M17 Video I, M18 Umfragen und Wellness, M19 Belastung und Fitnessdaten und M20 Gesundheit. Fragebögen sind im Verein gleich eingeschaltet, alle übrigen neuen Bereiche Standard aus. Wellness, Belastung, Fitnessdaten, Gesundheit und Video werden bei einem echten Verein erst nach ihrer rechtlichen Prüfung und einer Datenschutz-Folgenabschätzung eingeschaltet.
 
 ## Als Nächstes: Pilotstart
 
