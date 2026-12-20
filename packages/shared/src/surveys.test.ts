@@ -53,6 +53,9 @@ describe("v0.9.0 Teil D: Schemas", () => {
     expect(surveyQuestionSchema.safeParse({ type: "scale", label: "x" }).success).toBe(false);
     expect(surveyQuestionSchema.safeParse({ type: "scale", label: "x", min: 0, max: 10 }).success).toBe(true);
     expect(surveyQuestionSchema.safeParse({ type: "scale", label: "x", min: 0, max: 11 }).success).toBe(false);
+    // QA 0.9.0: Ende vor dem Anfang nennt genau das, nicht „2 bis 11 Stufen“.
+    const swapped = surveyQuestionSchema.safeParse({ type: "scale", label: "x", min: 5, max: 3 });
+    expect(swapped.success ? [] : swapped.error.issues.map((i) => i.message)).toEqual(["Ende muss größer als der Anfang sein"]);
     expect(surveyQuestionSchema.safeParse({ type: "choice", label: "x", options: ["a"] }).success).toBe(false);
     expect(surveyQuestionSchema.safeParse({ type: "text", label: "x", metricId: "6f0e4b4e-1d1a-4c55-9f7e-0c6a2b1d9e01" }).success).toBe(false);
   });

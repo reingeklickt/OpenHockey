@@ -42,7 +42,8 @@ export const surveyQuestionSchema = z.object({
 }).superRefine((q, ctx) => {
   if (q.type === "scale") {
     if (q.min == null || q.max == null) ctx.addIssue({ code: "custom", path: ["min"], message: "Skala braucht Anfang und Ende" });
-    else if (q.max <= q.min || q.max - q.min > 10) ctx.addIssue({ code: "custom", path: ["max"], message: "Skala mit 2 bis 11 Stufen" });
+    else if (q.max <= q.min) ctx.addIssue({ code: "custom", path: ["max"], message: "Ende muss größer als der Anfang sein" });
+    else if (q.max - q.min > 10) ctx.addIssue({ code: "custom", path: ["max"], message: "Skala mit 2 bis 11 Stufen" });
   }
   if (q.type === "number" && q.min != null && q.max != null && q.max < q.min) ctx.addIssue({ code: "custom", path: ["max"], message: "Ende muss größer als der Anfang sein" });
   if (q.type === "choice" && (q.options?.length ?? 0) < 2) ctx.addIssue({ code: "custom", path: ["options"], message: "Mindestens 2 Antworten zur Auswahl" });

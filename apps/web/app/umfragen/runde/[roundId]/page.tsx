@@ -175,7 +175,7 @@ function ResultView({ r }: { r: Results }) {
         <Surface>
           <div className={u.tableWrap}>
             <table className={u.table}>
-              <caption className={u.hint}>{t("einzelantworten")}</caption>
+              <caption className={`${u.hint} ${u.caption}`}>{t("einzelantworten")}</caption>
               <thead><tr><th scope="col">{t("spieler")}</th>{r.questions.map((q) => <th key={q.id} scope="col">{q.label}</th>)}</tr></thead>
               <tbody>
                 {r.perPlayer.map((p) => (

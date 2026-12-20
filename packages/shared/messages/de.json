@@ -2607,8 +2607,8 @@
       "einzelantworten": "Einzelantworten",
       "spieler": "Spieler",
       "fehlen": "Noch keine Antwort: {namen}",
-      "werSieht": "Wer was sieht: Deine Antworten sieht nur der Trainerstab des Teams.",
-      "werSiehtTeam": "Wer was sieht: Der Trainerstab sieht deine Antworten; das Team sieht nur die Zusammenfassung ohne Freitexte.",
+      "werSieht": "Wer was sieht: Die Antworten sieht nur der Trainerstab des Teams.",
+      "werSiehtTeam": "Wer was sieht: Der Trainerstab sieht die einzelnen Antworten; das Team sieht nur die Zusammenfassung ohne Freitexte.",
       "werSiehtAnonym": "Wer was sieht: Die Antworten werden ohne Namen gespeichert. Das Ergebnis erscheint erst ab 3 Antworten."
     }
   },
