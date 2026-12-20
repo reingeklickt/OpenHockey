@@ -3,7 +3,9 @@ import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import { utcToLocal } from "./time";
 import { STAFF_ROLES } from "./permissions";
 
-const iso = z.string().datetime({ offset: true }).transform((s) => new Date(s));
+// `abort`: Bei ungültiger Zeit laufen die Prüfungen am ganzen Objekt nicht mehr (Zod 4 ruft sie sonst mit dem rohen Text statt
+// eines Datums auf, etwa eventRangeError → 500, QA v0.8.1 ISSUE-001). Fehler der anderen Felder kommen weiterhin alle.
+const iso = z.string().datetime({ offset: true, abort: true }).transform((s) => new Date(s));
 
 export const eventTypeSchema = z.enum(["training", "game", "tournament"]);
 export const rsvpStatusSchema = z.enum(["yes", "no", "maybe"]);

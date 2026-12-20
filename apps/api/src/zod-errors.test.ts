@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { groupGrantsSchema } from "@openhockey/shared";
+import { createEventSchema, groupGrantsSchema, rsvpStatusSchema } from "@openhockey/shared";
 import { parse } from "./http";
 
 /** Zod 4 (#153): deutsche Standardtexte über die Fehlerkarte, eigene Texte am Schema haben Vorrang. */
@@ -29,5 +29,21 @@ describe("deutsche Zod-Fehlertexte", () => {
     const [msg] = details(groupGrantsSchema, { grants: [{ functionId: null, actions: ["club:delete"] }] });
     expect(msg).toMatch(/„club:delete“ ist kein Recht/);
     expect(details(z.string().refine(() => false, "Eigener Text"), "x")).toEqual(["Eigener Text"]);
+  });
+});
+
+// Regression: ISSUE-001/002 — Zod 4 ließ Objekt-Prüfungen mit ungültigen Zeiten laufen (500) und meldete fehlende Auswahlfelder als „Ungültige Auswahl“
+// Found by /qa on 2026-12-20
+// Report: openhockey/qa-20-12-v081/QA-v0.8.1.md (Projektdateien)
+describe("QA v0.8.1: Zod 4 wie vorher", () => {
+  it("Termin mit Zeit ohne Zeitzone ist ein Eingabefehler, kein Absturz (ISSUE-001)", () => {
+    const body = { type: "training", startsAt: "2027-01-10T10:00:00", endsAt: "2027-01-10T11:00:00", location: "Halle" };
+    expect(details(createEventSchema, body)).toEqual(["startsAt: Ungültiges Format", "endsAt: Ungültiges Format"]);
+  });
+
+  it("fehlendes Auswahlfeld heißt „Pflichtfeld fehlt“ (ISSUE-002)", () => {
+    expect(details(z.object({ status: rsvpStatusSchema }), {})).toEqual(["status: Pflichtfeld fehlt"]);
+    expect(details(z.object({ status: rsvpStatusSchema }), { status: "vielleicht" })).toEqual(["status: Ungültige Auswahl"]);
+    expect(details(z.object({ ok: z.literal(true) }), {})).toEqual(["ok: Pflichtfeld fehlt"]);
   });
 });

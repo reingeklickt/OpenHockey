@@ -29,7 +29,9 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) ? bigJson : json);
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) =>
     parserFor(req.path)(req, res, (err?: any) => {
-      if (!err) return next();
+      // Express 5 lässt den Body ohne Inhalt (oder bei fremdem Content-Type) undefined, Express 4 setzte {}. So nennen die
+      // Fehler wie vorher die fehlenden Felder statt nur „Pflichtfeld fehlt“ (QA v0.8.1 ISSUE-003).
+      if (!err) { if (req.body === undefined) req.body = {}; return next(); }
       const tooLarge = err.type === "entity.too.large";
       if (!tooLarge && err.type !== "entity.parse.failed") { const st = Number(err.status ?? err.statusCode); if (st === 415) return void res.status(415).json({ message: "Bitte Eingaben prüfen.", details: ["Nicht unterstütztes Anfrageformat"], statusCode: 415 }); if (!(st >= 400 && st < 500)) return next(err); }
       res.status(tooLarge ? 413 : 400).json({ message: tooLarge ? (IMAGE_PATH.test(req.path) ? "Das Bild ist zu groß (höchstens 5 MB)." : "Die Anfrage ist zu groß.") : "Bitte Eingaben prüfen.", details: tooLarge ? [] : ["Kein gültiges JSON"], statusCode: tooLarge ? 413 : 400 });

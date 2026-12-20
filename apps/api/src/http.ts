@@ -27,7 +27,8 @@ export const germanErrorMap: z.core.$ZodErrorMap = (issue) => {
       return "Ungültiges Format";
     case "invalid_value":
     case "invalid_union":
-      return "Ungültige Auswahl";
+      // Zod 4 meldet ein fehlendes Auswahlfeld (enum, literal) nicht mehr als invalid_type (QA v0.8.1 ISSUE-002).
+      return issue.input === undefined ? "Pflichtfeld fehlt" : "Ungültige Auswahl";
     case "unrecognized_keys":
       return "Unbekannte Felder";
     default:
