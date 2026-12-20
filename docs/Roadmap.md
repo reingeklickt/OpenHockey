@@ -28,7 +28,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 
 ## Version 0.9.0
 
-Der [Plan bis 0.9.0](v0.9.0-Plan.md) fasst die nächsten Schritte zusammen: Mehrsprachigkeit fertigstellen, M18 Umfragen und Wellness, Belastungswert aus M19 und bekannte Restfehler. Video (M17) und Gesundheit (M20) folgen nach ihrer rechtlichen Prüfung.
+Der [Plan bis 0.9.0](v0.9.0-Plan.md) fasst die nächsten Schritte zusammen: Mehrsprachigkeit fertigstellen, M17 Video I, M18 Umfragen und Wellness, M19 Belastung und Fitnessdaten, M20 Gesundheit und bekannte Restfehler. Video und Gesundheit sind Standard aus und werden erst nach ihrer rechtlichen Prüfung bei einem echten Verein eingeschaltet.
 
 ## Als Nächstes: Pilotstart
 
