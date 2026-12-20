@@ -104,7 +104,7 @@ export function testResult(values: readonly number[], pick: TestPick, better: "h
   }
 }
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT")
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum als JJJJ-MM-TT", abort: true })
   .refine((d) => { const x = new Date(`${d}T12:00:00Z`); return !Number.isNaN(x.getTime()) && x.toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
 const metricKeys = z.array(z.string().regex(METRIC_KEY)).min(1, "Mindestens einen Test wählen").max(30)
   .refine((ks) => new Set(ks).size === ks.length, "Test doppelt gewählt");

@@ -7,7 +7,7 @@ import s from "./me.module.css";
 import { appLocale } from "../../lib/locale";
 
 interface Ev {
-  id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string;
+  id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string; subgroupName?: string | null;
   players: { playerId: string; firstName: string; status: string }[];
   /** M12: "group_task" = nur über einen Dienst einer eigenen Gruppe sichtbar. */
   access?: "team" | "group_task";
@@ -82,7 +82,7 @@ export default function Home() {
                 <div className={s.head}>
                   <DateBlock iso={ev.startsAt} tz={tz} />
                   <div className={s.headText}>
-                    <h3 className={s.title}>{TYPE_DE[ev.type]} {ev.teamName}</h3>
+                    <h3 className={s.title}>{TYPE_DE[ev.type]} {ev.teamName}{ev.subgroupName ? ` · ${ev.subgroupName}` : null}</h3>
                     <p className={s.meta}><SrOnly>{dateLabel(ev.startsAt, tz)}, </SrOnly><span className={s.time}>{timeRange(ev.startsAt, ev.endsAt, tz)}</span>, {ev.location}</p>
                     {ev.note && <p className={s.note}>{ev.note}</p>}
                   </div>

@@ -71,7 +71,7 @@ export default function Heute() {
                     <a href={`/events/${u.id}`} className={s.todayCard}>
                       <span className={s.todayTime}>{timeRange(u.startsAt, u.endsAt, tz).slice(0, 5)}</span>
                       <span className={s.todayMain}>
-                        <span className={s.todayTitle}>{TYPE_DE[u.type]} {u.teamName}</span>
+                        <span className={s.todayTitle}>{TYPE_DE[u.type]} {u.teamName}{u.subgroupName ? ` · ${u.subgroupName}` : null}</span>
                         <span className={s.todaySub}>{u.location}</span>
                       </span>
                       <span className={s.todayCount}><span className={s.num}>{u.counts.yes}</span> von {total} dabei</span>
@@ -120,7 +120,7 @@ export default function Heute() {
                       {!cancelled && <span className={s.ratioLine}><span className={s.num}>{u.counts.yes}</span> von {total} dabei</span>}
                     </>}
                     value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : undefined}>
-                    <span className={cancelled ? a.cancelled : undefined}>{TYPE_DE[u.type]} {u.teamName}</span>
+                    <span className={cancelled ? a.cancelled : undefined}>{TYPE_DE[u.type]} {u.teamName}{u.subgroupName ? ` · ${u.subgroupName}` : null}</span>
                   </Row>
                 );
               })}

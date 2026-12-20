@@ -7,13 +7,15 @@ export interface CalEvent {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; canEdit: boolean;
   /** M10: Halle; `visible: false` = Belegung eines fremden Teams (nur bei Hallenfilter für den Stab), ohne Link. */
   venueId: string | null; venueName: string | null; visible: boolean;
+  /** 0.9.0: Termin nur für eine Teilgruppe. */
+  subgroupName?: string | null;
 }
 export interface Overview {
   team: { id: string; name: string; ageGroup: string | null };
   /** M10 Teil E: Eiszeiten des Teams (gültige und künftige Blöcke). */
   iceSlots: { id: string; venueName: string; weekday: number; startsAt: string; endsAt: string; validFrom: string; validTo: string | null; note: string | null }[];
   players: { id: string; firstName: string; lastName: string; number: number | null; position: PlayerPosition | null; kind?: "primary" | "secondary" | "guest"; eventsScope?: "all" | "nominated"; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null; participation: { yes: number; total: number }; unavailableUntil: string | null }[];
-  upcoming: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string; counts: { yes: number; maybe: number; no: number; open: number }; freeHelperSlots: number }[];
+  upcoming: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string; subgroupName?: string | null; counts: { yes: number; maybe: number; no: number; open: number }; freeHelperSlots: number }[];
 }
 export interface ProfileEvent { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; answer: string }
 export interface Profile {

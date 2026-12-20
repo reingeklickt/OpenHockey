@@ -38,7 +38,7 @@ export const groupGrantsSchema = z.object({
 }).strict();
 
 /** JJJJ-MM-TT und ein echtes Kalenderdatum (sonst wird aus dem 31.02. still der 03.03.). */
-const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => {
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { abort: true }).refine((d) => {
   const t = new Date(`${d}T00:00:00Z`);
   return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
 }, { message: "Kein gültiges Datum" });

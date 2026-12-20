@@ -36,9 +36,13 @@ export const germanErrorMap: z.core.$ZodErrorMap = (issue) => {
   }
 };
 
-export function parse<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
+/** `field`: Name für Einzelwerte aus Pfad oder Query (z. B. „attempt“), damit die Meldung sagt, welcher Wert falsch ist. */
+export function parse<T extends z.ZodType>(schema: T, body: unknown, field?: string): z.output<T> {
   const r = schema.safeParse(body, { error: germanErrorMap });
-  if (!r.success) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: r.error.issues.map((i) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message)) });
+  if (!r.success) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: r.error.issues.map((i) => {
+    const path = i.path.length ? i.path.join(".") : field;
+    return path ? `${path}: ${i.message}` : i.message;
+  }) });
   return r.data;
 }
 

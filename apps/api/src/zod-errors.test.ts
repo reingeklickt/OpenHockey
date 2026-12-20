@@ -59,3 +59,16 @@ describe("QA v0.8.1: Zod 4 wie vorher", () => {
     expect(details(z.object({ ok: z.literal(true) }), {})).toEqual(["ok: Pflichtfeld fehlt"]);
   });
 });
+
+describe("0.9.0 Teil A: zurückgestellte Meldungen aus /qa v0.8.1", () => {
+  it("falsches Datumsformat meldet nur einen Text", async () => {
+    const { seasonSchema } = await import("@openhockey/shared");
+    const d = details(seasonSchema, { name: "2027/28", startDate: "01.08.2027", endDate: "2028-07-31" });
+    expect(d).toEqual(["startDate: Datum als JJJJ-MM-TT"]);
+  });
+  it("Einzelwert aus dem Pfad nennt den Feldnamen", () => {
+    let d: string[] = [];
+    try { parse(z.coerce.number().int().min(1), "0", "attempt"); } catch (e) { d = (e as { response: { details: string[] } }).response.details; }
+    expect(d).toEqual(["attempt: Mindestens 1"]);
+  });
+});

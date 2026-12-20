@@ -137,6 +137,7 @@ export class RolloverController {
       return { playerId: x.playerId, teamId: x.toTeam!.id, roleInTeam: x.roleInTeam, validFrom: effective, kind, eventsScope: kind === x.kind ? x.eventsScope : "all" as const, position: x.position };
     });
     if (rows.length) await tx.insert(s.teamMemberships).values(rows);
+    const subgroups = await copySubgroups(tx, a.clubId, toCreate.filter((p) => p.copySubgroups).map((p) => [p.fromTeamId, newTeams.get(p.fromTeamId)!.id] as const), rows);
 
     // Alte Teams ab dem Wirkungszeitpunkt archivieren (früheres Archivdatum bleibt).
     if (sourceTeams.length) {
@@ -157,6 +158,7 @@ export class RolloverController {
       left: assignments.filter((x) => !x.toTeam).length,
       freed: { rsvps, helpers, rides },
       closedRequests: closed.length,
+      subgroups,
     };
   }
 }
@@ -185,4 +187,24 @@ async function copyTeamGroups(tx: Tx, clubId: string, pairs: (readonly [string, 
       })));
     }
   }
+}
+
+/**
+ * Teilgruppen in die neue Saison übernehmen (Name, Reihenfolge). Mitglied bleibt nur, wer ins Nachfolgeteam wechselt;
+ * wer austritt oder per Abweichung in ein anderes Team geht, fällt heraus. Die alten Teilgruppen bleiben am archivierten Team.
+ */
+async function copySubgroups(tx: Tx, clubId: string, pairs: (readonly [string, string])[], memberships: { playerId: string; teamId: string }[]): Promise<number> {
+  let n = 0;
+  for (const [fromTeamId, toTeamId] of pairs) {
+    const inNew = new Set(memberships.filter((m) => m.teamId === toTeamId).map((m) => m.playerId));
+    const subs = await tx.select().from(s.teamSubgroups).where(and(eq(s.teamSubgroups.clubId, clubId), eq(s.teamSubgroups.teamId, fromTeamId)));
+    for (const g of subs) {
+      const [ng] = await tx.insert(s.teamSubgroups).values({ clubId, teamId: toTeamId, name: g.name, sort: g.sort }).returning();
+      const members = (await tx.select({ playerId: s.teamSubgroupMembers.playerId }).from(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.subgroupId, g.id)))
+        .filter((m) => inNew.has(m.playerId));
+      if (members.length) await tx.insert(s.teamSubgroupMembers).values(members.map((m) => ({ subgroupId: ng!.id, playerId: m.playerId })));
+      n++;
+    }
+  }
+  return n;
 }

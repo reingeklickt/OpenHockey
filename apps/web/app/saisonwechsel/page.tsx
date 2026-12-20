@@ -8,7 +8,7 @@ import { appLocale } from "../../lib/locale";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Team { id: string; name: string; ageGroup: string; archived: boolean; playerCount: number }
-interface TeamPlan { fromTeamId: string; name: string; ageGroup: string; copyStaff: boolean; skip: boolean }
+interface TeamPlan { fromTeamId: string; name: string; ageGroup: string; copyStaff: boolean; copySubgroups: boolean; skip: boolean }
 interface Result {
   effectiveAt: string; moved: number; left: number; closedRequests: number; freed: { rsvps: number; helpers: number; rides: number };
   players: { playerId: string; firstName: string; lastName: string; fromTeamId: string; fromName: string; toName: string | null }[];
@@ -48,7 +48,7 @@ export default function Saisonwechsel() {
     if (!from) return;
     api<Team[]>(`/teams?seasonId=${from}`).then((ts) => {
       setTeams(ts);
-      setPlans(ts.filter((t) => !t.archived).map((t) => ({ fromTeamId: t.id, name: t.name, ageGroup: t.ageGroup, copyStaff: true, skip: false })));
+      setPlans(ts.filter((t) => !t.archived).map((t) => ({ fromTeamId: t.id, name: t.name, ageGroup: t.ageGroup, copyStaff: true, copySubgroups: true, skip: false })));
       setMoves({}); setPreview(null);
     }).catch((e) => setError(e.message));
   }, [from]);
@@ -109,6 +109,7 @@ export default function Saisonwechsel() {
                     </div>
                   )}
                   {!p.skip && <Toggle label="Trainerstab übernehmen" hint={me?.modules.includes("groups") ? "Gruppen des Teams (z. B. Betreuer) wandern mit. Ohne Haken bleiben sie bei der alten Saison." : undefined} checked={p.copyStaff} onChange={(v) => setPlan(i, { copyStaff: v })} />}
+                  {!p.skip && <Toggle label="Teilgruppen übernehmen" hint="Mit den Spielern, die ins neue Team wechseln." checked={p.copySubgroups} onChange={(v) => setPlan(i, { copySubgroups: v })} />}
                 </li>
               );
             })}

@@ -90,7 +90,7 @@ export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 /** Vereinsrolle direkt geben oder entziehen (nur Personen, die der Verein schon kennt). */
 export const clubRoleChangeSchema = z.object({ role: z.enum(["admin", "squad_manager"]) });
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT").refine((d) => { const t = Date.parse(d); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum als JJJJ-MM-TT", abort: true }).refine((d) => { const t = Date.parse(d); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
 
 /** Ausfallmeldung: nur ein Datum, bewusst kein Freitext (DSGVO Art. 9). */
 export const availabilitySchema = z.object({ until: day });
@@ -139,7 +139,7 @@ export const teamUpdateSchema = z.object({ name: name60.optional(), ageGroup: z.
 export const areaSchema = z.object({ name: name60 }).strict();
 export const areaUpdateSchema = z.object({ name: name60.optional(), sort: z.number().int().min(0).max(1000).optional(), archived: z.boolean().optional() }).strict();
 /** M14: Kalendertag JJJJ-MM-TT (Beginn/Ende im Trainerstab, gilt ab 0 Uhr Vereinszeit). */
-const calendarDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum im Format JJJJ-MM-TT").refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Ungültiges Datum");
+const calendarDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum im Format JJJJ-MM-TT", abort: true }).refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Ungültiges Datum");
 /** M10: Funktion im Team (Freitext), z. B. „Torwarttrainer“. */
 const staffTitle = z.string().trim().min(1).max(60);
 export const staffAssignSchema = z.object({ userId: z.string().uuid(), role: z.enum(STAFF_ROLES), title: staffTitle.nullable().optional() });
@@ -174,6 +174,8 @@ export const rolloverSchema = z.object({
     name: name60,
     ageGroup: z.string().trim().min(1).max(20),
     copyStaff: z.boolean().default(true),
+    /** Teilgruppen (z. B. „1. Reihe“) mit den Spielern übernehmen, die ins neue Team wechseln. */
+    copySubgroups: z.boolean().default(true),
     skip: z.boolean().default(false),
   })).max(100),
   /** `toFromTeamId`: altes Team, dessen Nachfolger der Spieler bekommt. `null`: Austritt. */
