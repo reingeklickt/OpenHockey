@@ -20,6 +20,8 @@ export type PenaltyKind = (typeof PENALTY_KINDS)[number];
 export const METRIC_VALUE_TYPES = ["count", "number", "time", "percent", "scale", "bool"] as const;
 export const METRIC_BETTER = ["higher", "lower", "none"] as const;
 export const METRIC_CATEGORIES = ["game", "test", "body", "wellness", "load"] as const;
+/** Gesundheitsdaten (v0.9.0): nur über Wellness-Check-in und Belastungsabfrage mit Einwilligung, nie über einen eigenen Fragebogen. */
+export const SENSITIVE_METRIC_CATEGORIES: readonly string[] = ["wellness", "load"];
 export const METRIC_ORIGINS = ["event", "computed", "recorded", "adapter"] as const;
 export const METRIC_SCOPES = ["player", "goalie", "team"] as const;
 export const POSITIONS = ["goalie", "defense", "forward"] as const;
