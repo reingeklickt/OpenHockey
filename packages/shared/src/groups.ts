@@ -9,7 +9,7 @@ export const GROUP_VISIBILITIES = ["group", "team", "club"] as const;
 export type GroupVisibility = (typeof GROUP_VISIBILITIES)[number];
 
 const name = z.string().trim().min(1).max(80);
-const actions = z.array(z.enum(GRANTABLE_ACTIONS as [Action, ...Action[]], { errorMap: (issue) => ({ message: `„${String((issue as { received?: unknown }).received ?? "")}“ ist kein Recht, das eine Gruppe bekommen kann. Möglich sind nur die Rechte aus der Liste.` }) })).max(GRANTABLE_ACTIONS.length);
+const actions = z.array(z.enum(GRANTABLE_ACTIONS as [Action, ...Action[]], { error: (issue) => `„${String(issue.input ?? "")}“ ist kein Recht, das eine Gruppe bekommen kann. Möglich sind nur die Rechte aus der Liste.` })).max(GRANTABLE_ACTIONS.length);
 
 export const groupCreateSchema = z.object({
   name,

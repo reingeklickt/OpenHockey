@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { groupGrantsSchema } from "@openhockey/shared";
+import { parse } from "./http";
+
+/** Zod 4 (#153): deutsche Standardtexte über die Fehlerkarte, eigene Texte am Schema haben Vorrang. */
+const details = (schema: z.ZodType, body: unknown): string[] => {
+  try { parse(schema, body); } catch (e) { return (e as { response: { details: string[] } }).response.details; }
+  throw new Error("kein Fehler");
+};
+
+describe("deutsche Zod-Fehlertexte", () => {
+  const s = z.object({ name: z.string().min(1).max(5), email: z.string().email().optional(), id: z.string().uuid().optional(), n: z.number().max(3).optional(), list: z.array(z.string()).max(1).optional(), art: z.enum(["a", "b"]).optional() }).strict();
+
+  it("Standardfehler kommen auf Deutsch", () => {
+    expect(details(s, {})).toEqual(["name: Pflichtfeld fehlt"]);
+    expect(details(s, { name: 3 })).toEqual(["name: Ungültiger Wert"]);
+    expect(details(s, { name: "" })).toEqual(["name: Darf nicht leer sein"]);
+    expect(details(s, { name: "zu lang" })).toEqual(["name: Höchstens 5 Zeichen"]);
+    expect(details(s, { name: "a", email: "x" })).toEqual(["email: Ungültige E-Mail-Adresse"]);
+    expect(details(s, { name: "a", id: "nein" })).toEqual(["id: Ungültige ID"]);
+    expect(details(s, { name: "a", n: 9 })).toEqual(["n: Höchstens 3"]);
+    expect(details(s, { name: "a", list: ["1", "2"] })).toEqual(["list: Höchstens 1 Einträge"]);
+    expect(details(s, { name: "a", art: "c" })).toEqual(["art: Ungültige Auswahl"]);
+    expect(details(s, { name: "a", extra: 1 })).toEqual(["Unbekannte Felder"]);
+  });
+
+  it("eigene Texte am Schema bleiben (Positivliste der Gruppenrechte)", () => {
+    const [msg] = details(groupGrantsSchema, { grants: [{ functionId: null, actions: ["club:delete"] }] });
+    expect(msg).toMatch(/„club:delete“ ist kein Recht/);
+    expect(details(z.string().refine(() => false, "Eigener Text"), "x")).toEqual(["Eigener Text"]);
+  });
+});
