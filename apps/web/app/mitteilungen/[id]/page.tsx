@@ -7,6 +7,7 @@ import { api, fmt, useMe } from "../../../lib/api";
 import { Actions, Button, Loading, Notice, Section, Shell, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import { splitLinks } from "../../../lib/links";
 import m from "../mitteilungen.module.css";
+import { serverText } from "../../../lib/locale";
 
 interface Voter { key: string; label: string; self?: boolean; firstName?: string | null; voted: boolean; optionIds: string[] | null; canChange: boolean }
 interface Poll {
@@ -53,7 +54,7 @@ export default function Mitteilung() {
 
   return (
     <Shell title={d.title}>
-      <p className={m.meta}>{d.mine ? t("vonDir") : t("von2", { v1: d.authorName ?? t("geloeschtesKonto") })}{" "}{t("an", { targetLabel: d.targetLabel, v2: fmt(d.createdAt, tz) })}</p>
+      <p className={m.meta}>{d.mine ? t("vonDir") : t("von2", { v1: d.authorName ?? t("geloeschtesKonto") })}{" "}{t("an", { targetLabel: serverText(d.targetLabel), v2: fmt(d.createdAt, tz) })}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Surface><p className={m.body}><LinkedText text={d.body} /></p></Surface>
 

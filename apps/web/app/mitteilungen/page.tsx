@@ -6,6 +6,7 @@ import { ANNOUNCEMENT_BODY_MAX, ANNOUNCEMENT_TITLE_MAX, localToUtc, POLL_OPTIONS
 import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, Shell, StatusPill, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import m from "./mitteilungen.module.css";
+import { serverText } from "../../lib/locale";
 
 interface Item { id: string; title: string; createdAt: string; authorName: string | null; mine: boolean; read: boolean; targetLabel: string; hasPoll: boolean; pollOpen: boolean }
 interface Targets { club: boolean; teams: { id: string; name: string }[]; groups: { id: string; name: string }[]; subgroups?: { id: string; teamId: string; name: string }[] }
@@ -64,7 +65,7 @@ export default function Mitteilungen() {
         <GroupedList title={tr("neuesteZuerst")}>
           {items.map((i) => (
             <Row key={i.id} href={`/mitteilungen/${i.id}`}
-              sub={<>{i.mine ? tr("vonDir") : tr("von", { v1: i.authorName ?? tr("geloeschtesKonto") })}{" "}{tr("an", { targetLabel: i.targetLabel, v2: fmt(i.createdAt, tz) })}</>}
+              sub={<>{i.mine ? tr("vonDir") : tr("von", { v1: i.authorName ?? tr("geloeschtesKonto") })}{" "}{tr("an", { targetLabel: serverText(i.targetLabel), v2: fmt(i.createdAt, tz) })}</>}
               value={!i.read ? <StatusPill tone="info">{tr("neu")}</StatusPill> : i.hasPoll && i.pollOpen ? <StatusPill tone="neutral" icon={Vote}>{tr("abstimmung")}</StatusPill> : undefined}>
               <span className={i.read ? undefined : m.unread}>{i.title}</span>
             </Row>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Notice, Section, Toggle, WhoSees } from "./ui";
 import s from "./settings.module.css";
+import { serverText } from "./locale";
 
 interface ModuleRow { id: string; name: string; description: string; state: "always" | "switchable" | "planned"; enabled: boolean }
 
@@ -27,13 +28,13 @@ export function ModuleSettings() {
     } catch (e: any) { setMsg({ ok: false, text: e?.message ?? t("dasHatNichtGeklappt") }); }
   };
   const switchable = rows.filter((r) => r.state === "switchable");
-  const always = rows.filter((r) => r.state === "always").map((r) => r.name).join(", ");
-  const planned = rows.filter((r) => r.state === "planned").map((r) => r.name).join(", ");
+  const always = rows.filter((r) => r.state === "always").map((r) => serverText(r.name)).join(", ");
+  const planned = rows.filter((r) => r.state === "planned").map((r) => serverText(r.name)).join(", ");
   return (
     <Section title={t("bereiche")} label={t("bereicheDesVereins")}>
       <div className={s.list}>
         {switchable.map((r) => (
-          <Toggle key={r.id} label={r.name} hint={r.description} checked={r.enabled} onChange={(v) => toggle(r.id, v)} />
+          <Toggle key={r.id} label={serverText(r.name)} hint={serverText(r.description)} checked={r.enabled} onChange={(v) => toggle(r.id, v)} />
         ))}
       </div>
       <p className={s.hint}>{t("immerAnKommtSpaeter", { always, planned })}</p>

@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import { Actions, Button, Field, Notice, SelectField, Surface, useConfirm, useToast } from "../../lib/ui";
 import v from "../verwaltung.module.css";
 import s from "./gruppen.module.css";
-import { appLocale, tx } from "../../lib/locale";
+import { appLocale, tx, serverText } from "../../lib/locale";
 import { localizedAt } from "../../lib/labels";
 
 export interface Member { id: string; userId: string; name: string; functionId: string | null; validFrom: string; validTo: string | null; active: boolean }
@@ -247,7 +247,7 @@ function Rights({ g, grantable, run }: { g: Group; grantable: Grantable[]; run: 
           {grantable.map((x) => (
             <label key={x.action} className={v.kid}>
               <input type="checkbox" checked={cur.has(x.action)} onChange={() => toggle(x.action)} />
-              {x.label}
+              {serverText(x.label)}
             </label>
           ))}
         </div>

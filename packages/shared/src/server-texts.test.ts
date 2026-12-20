@@ -25,3 +25,18 @@ describe("translateServerText", () => {
     }
   });
 });
+
+describe("Katalogtexte aus der API (Rechte, Rollen, Module, Gruppenvorlagen)", () => {
+  it("haben alle einen englischen Eintrag", async () => {
+    const { ACTION_LABELS, MODULES, ROLE_PERMISSIONS, GROUP_TEMPLATES, permissionOverview } = await import("./index");
+    const all = new Set<string>();
+    Object.values(ACTION_LABELS).forEach((x) => all.add(x));
+    Object.values(MODULES).forEach((m) => { all.add(m.name); all.add(m.description); });
+    Object.values(ROLE_PERMISSIONS).forEach((r) => { all.add(r.label); all.add(r.description); });
+    GROUP_TEMPLATES.forEach((g) => { all.add(g.label); all.add(g.description); });
+    permissionOverview(16).rules.forEach((r) => { all.add(r.label); all.add(r.description); });
+    const SAME = new Set(["Admin", "Scouting"]); // heißen auf Englisch gleich
+    const missing = [...all].filter((x) => !SAME.has(x) && translateServerText(x, "en") === x);
+    expect(missing).toEqual([]);
+  });
+});

@@ -6,7 +6,7 @@ import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees, useConfirm, useToast } from "../../lib/ui";
 import { GroupCard, VISIBILITY_DE, type Group, type Grantable } from "./GroupCard";
 import s from "../verwaltung.module.css";
-import { tx } from "../../lib/locale";
+import { tx, serverText } from "../../lib/locale";
 
 interface Template { id: string; label: string; scope: "club" | "team"; visibility: string; description: string; functions: string[]; actions: string[] }
 interface Data { groups: Group[]; grantable: Grantable[]; templates: Template[] }
@@ -48,7 +48,7 @@ export default function Gruppen() {
     setTemplate(id);
     const t = data?.templates.find((x) => x.id === id);
     // Vereinsvorlagen gehen auch für eine Abteilung (z. B. Jugendleitung Nachwuchs), nicht für ein Team.
-    if (t) { setName(t.label); setVisibility(t.visibility); if (t.scope === "club" && !teamId.startsWith("area:")) setTeamId(""); }
+    if (t) { setName(serverText(t.label)); setVisibility(t.visibility); if (t.scope === "club" && !teamId.startsWith("area:")) setTeamId(""); }
   };
 
   const create = async (e: React.FormEvent) => {
@@ -113,9 +113,9 @@ export default function Gruppen() {
       <Section title={tq("neueGruppe")} label={tq("neueGruppeAnlegen")}>
         <Surface as="form" className={s.form} onSubmit={create}>
           <div className={s.two}>
-            <SelectField label={tq("vorlage")} hint={tpl ? tpl.description : tq("vorlagenBringenFunktionenUnd")} value={template} onChange={(e) => pickTemplate(e.target.value)}>
+            <SelectField label={tq("vorlage")} hint={tpl ? serverText(tpl.description) : tq("vorlagenBringenFunktionenUnd")} value={template} onChange={(e) => pickTemplate(e.target.value)}>
               <option value="">{tq("ohneVorlage")}</option>
-              {data?.templates.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              {data?.templates.map((t) => <option key={t.id} value={t.id}>{serverText(t.label)}</option>)}
             </SelectField>
             <Field label={tq("name")} value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
           </div>
