@@ -5,17 +5,19 @@ import { ApiTags } from "@nestjs/swagger";
 import { randomInt } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
-  ANONYMOUS_MIN_RESPONSES, can, checkAnswer, mayAnswerForPlayer, summarize, surveyAnswerSchema, surveyCreateSchema, surveyPatchSchema, visiblePlayerIds,
+  ANONYMOUS_MIN_RESPONSES, can, checkAnswer, translateServerText, mayAnswerForPlayer, summarize, surveyAnswerSchema, surveyCreateSchema, surveyPatchSchema, visiblePlayerIds,
   type ActorContext, type SurveyQuestion,
 } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
-import { askedPlayers, openRoundsForPlayers, openTimedRounds } from "./survey-rounds";
+import { askedPlayers, openRoundsForPlayers, openTimedRounds, sensitiveOf } from "./survey-rounds";
+import { consentedIds } from "./sensitive-consent";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
 import { CONFIG, DB } from "./tokens";
+import { requestLocale } from "./i18n-filter";
 
 type Survey = typeof s.surveys.$inferSelect;
 type Round = typeof s.surveyRounds.$inferSelect;
@@ -47,6 +49,10 @@ export class SurveysController {
   private team(a: ActorContext, teamId: string) { return { type: "team" as const, clubId: a.clubId, teamId }; }
   private canManage(a: ActorContext, teamId: string, now: Date) { return can(a, "survey:manage", this.team(a, teamId), now); }
   private canView(a: ActorContext, teamId: string, now: Date) { return this.canManage(a, teamId, now) || can(a, "survey:view", this.team(a, teamId), now); }
+  /** Teil E: Werte eines Wellness-Fragebogens sieht nur, wer `wellness:view` hat (nicht `survey:*`, nicht der Admin ohne Teambezug). */
+  private canSeeValues(a: ActorContext, sv: Survey, now: Date) {
+    return sensitiveOf(sv.kind) ? can(a, "wellness:view", this.team(a, sv.teamId), now) : this.canView(a, sv.teamId, now);
+  }
 
   private async loadSurvey(a: ActorContext, id: string): Promise<Survey> {
     const [sv] = await this.db.select().from(s.surveys).where(and(eq(s.surveys.id, id), eq(s.surveys.clubId, a.clubId)));
@@ -57,6 +63,16 @@ export class SurveysController {
   private async questionsOf(surveyId: string) {
     return (await this.db.select().from(s.surveyQuestions).where(eq(s.surveyQuestions.surveyId, surveyId)).orderBy(asc(s.surveyQuestions.sort))).map(toQuestion);
   }
+
+  /** Teil E: Fragen der mitgelieferten Vorlagen (Wellness) in der Sprache der Person; eigene Fragebögen bleiben, wie sie geschrieben sind. */
+  private async shownQuestions(sv: Survey, req: any) {
+    const qs = await this.questionsOf(sv.id);
+    if (!sensitiveOf(sv.kind)) return qs;
+    const loc = requestLocale(req);
+    const tr = (x: string | null | undefined) => (x ? translateServerText(x, loc) : x ?? null);
+    return qs.map((q) => ({ ...q, label: tr(q.label)!, minLabel: tr(q.minLabel), maxLabel: tr(q.maxLabel) }));
+  }
+  private shownTitle(sv: Survey, req: any) { return sensitiveOf(sv.kind) ? translateServerText(sv.title, requestLocale(req)) : sv.title; }
 
   /** Spieler, für die die Person in diesem Durchgang antworten darf und die gefragt sind. */
   private async answerablePlayers(a: ActorContext, sv: Survey, round: Round, now: Date) {
@@ -196,7 +212,7 @@ export class SurveysController {
       const done = new Set((await this.db.select({ id: s.surveyResponses.playerId }).from(s.surveyResponses)
         .where(and(eq(s.surveyResponses.roundId, round.id), inArray(s.surveyResponses.playerId, players.map((p) => p.id))))).map((r) => r.id));
       out.push({
-        roundId: round.id, title: sv.title, kind: sv.kind, anonymous: sv.anonymous, closesAt: round.closesAt,
+        roundId: round.id, title: this.shownTitle(sv, req), kind: sv.kind, anonymous: sv.anonymous, closesAt: round.closesAt,
         players: players.map((p) => ({ id: p.id, firstName: p.firstName, self: a.ownPlayer?.playerId === p.id, answered: done.has(p.id) })),
       });
     }
@@ -210,14 +226,14 @@ export class SurveysController {
     const now = new Date();
     const { sv, round } = await this.loadRound(a, id);
     const players = await this.answerablePlayers(a, sv, round, now);
-    const staff = this.canView(a, sv.teamId, now);
+    const staff = this.canSeeValues(a, sv, now);
     if (!players.length && !staff) throw new NotFoundException();
     const done = players.length ? new Set((await this.db.select({ id: s.surveyResponses.playerId }).from(s.surveyResponses)
       .where(and(eq(s.surveyResponses.roundId, id), inArray(s.surveyResponses.playerId, players.map((p) => p.id))))).map((r) => r.id)) : new Set<string>();
     return {
-      id: round.id, surveyId: sv.id, title: sv.title, anonymous: sv.anonymous, results: sv.results, opensAt: round.opensAt, closesAt: round.closesAt,
-      open: round.opensAt <= now && now < round.closesAt, canSeeResults: staff || (sv.results === "staff_and_team" && players.length > 0),
-      questions: await this.questionsOf(sv.id),
+      id: round.id, surveyId: sv.id, title: this.shownTitle(sv, req), anonymous: sv.anonymous, results: sv.results, opensAt: round.opensAt, closesAt: round.closesAt,
+      kind: sv.kind, open: round.opensAt <= now && now < round.closesAt, canSeeResults: staff || (sv.results === "staff_and_team" && players.length > 0),
+      questions: await this.shownQuestions(sv, req),
       players: players.map((p) => ({ id: p.id, firstName: p.firstName, self: a.ownPlayer?.playerId === p.id, answered: done.has(p.id) })),
     };
   }
@@ -241,6 +257,12 @@ export class SurveysController {
     const now = new Date();
     const { sv, round } = await this.loadRound(a, id);
     if (!mayAnswerForPlayer(a, input.playerId, now) || !visiblePlayerIds(a, now).has(input.playerId)) throw new ForbiddenException("Für diesen Spieler darfst du nicht antworten.");
+    const sens = sensitiveOf(sv.kind);
+    if (sens) {
+      const [p] = await this.db.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players)
+        .where(and(eq(s.players.id, input.playerId), eq(s.players.clubId, a.clubId)));
+      if (!p || !(await consentedIds(this.db, a.clubId, [p], sens.purpose, now)).has(p.id)) throw new ForbiddenException("Ohne gültige Einwilligung werden keine Werte gespeichert.");
+    }
     if (!(await askedPlayers(this.db, sv, round)).some((p) => p.id === input.playerId)) throw new ForbiddenException("Dieser Spieler ist in diesem Fragebogen nicht gefragt.");
     if (now < round.opensAt || now >= round.closesAt) throw new ConflictException("Der Fragebogen ist nicht mehr offen.");
     const questions = await this.questionsOf(sv.id);
@@ -284,7 +306,7 @@ export class SurveysController {
     const a = requireActor(req);
     const now = new Date();
     const { sv, round } = await this.loadRound(a, id);
-    const staff = this.canView(a, sv.teamId, now);
+    const staff = this.canSeeValues(a, sv, now);
     if (!staff) {
       const players = sv.results === "staff_and_team" ? await this.answerablePlayers(a, sv, round, now) : [];
       if (!players.length) throw new NotFoundException();
@@ -292,12 +314,12 @@ export class SurveysController {
         .where(and(eq(s.surveyResponses.roundId, id), inArray(s.surveyResponses.playerId, players.map((p) => p.id))));
       if (!answered.length && now < round.closesAt) throw new ForbiddenException("Das Ergebnis siehst du nach deiner Antwort oder nach dem Schluss.");
     }
-    const questions = await this.questionsOf(sv.id);
+    const questions = await this.shownQuestions(sv, req);
     const responses = await this.db.select({ playerId: s.surveyResponses.playerId, answeredAt: s.surveyResponses.answeredAt, firstName: s.players.firstName, lastName: s.players.lastName })
       .from(s.surveyResponses).innerJoin(s.players, eq(s.players.id, s.surveyResponses.playerId)).where(eq(s.surveyResponses.roundId, id));
     const asked = await askedPlayers(this.db, sv, round);
     if (sv.anonymous && responses.length < ANONYMOUS_MIN_RESPONSES) {
-      return { roundId: id, title: sv.title, anonymous: true, responses: responses.length, asked: asked.length, hiddenUntil: ANONYMOUS_MIN_RESPONSES, questions, summary: null, perPlayer: null };
+      return { roundId: id, title: this.shownTitle(sv, req), anonymous: true, responses: responses.length, asked: asked.length, hiddenUntil: ANONYMOUS_MIN_RESPONSES, questions, summary: null, perPlayer: null };
     }
     const answers = await this.db.select({ questionId: s.surveyAnswers.questionId, playerId: s.surveyAnswers.responsePlayerId, num: s.surveyAnswers.valueNum, text: s.surveyAnswers.valueText })
       .from(s.surveyAnswers).where(eq(s.surveyAnswers.roundId, id));
@@ -316,7 +338,7 @@ export class SurveysController {
       }))
       : null;
     return {
-      roundId: id, title: sv.title, anonymous: sv.anonymous, responses: responses.length, asked: asked.length, hiddenUntil: null, questions,
+      roundId: id, title: this.shownTitle(sv, req), anonymous: sv.anonymous, responses: responses.length, asked: asked.length, hiddenUntil: null, questions,
       summary: staff ? summary : summary.map((x) => ({ ...x, texts: [] })), perPlayer,
       missing: staff && !sv.anonymous ? asked.filter((p) => !responses.some((r) => r.playerId === p.id)).map((p) => `${p.firstName} ${p.lastName}`.trim()) : null,
     };

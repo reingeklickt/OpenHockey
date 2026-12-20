@@ -6,6 +6,7 @@ import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, StatusPill, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import type { ListItem, MineItem } from "./types";
+import { WellnessTeam } from "./WellnessTeam";
 import u from "./umfragen.module.css";
 
 /**
@@ -75,6 +76,7 @@ export default function Umfragen() {
               ))}
             </GroupedList>
           )}
+          {me?.modules.includes("wellness") && teamId && <WellnessTeam teamId={teamId} tz={tz} />}
         </>
       )}
       <WhoSees>{t("werSieht")}</WhoSees>

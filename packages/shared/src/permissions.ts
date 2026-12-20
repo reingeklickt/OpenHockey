@@ -92,7 +92,9 @@ export type Action =
   /** v0.9.0 Teil D: Fragebögen anlegen, ändern, löschen und alle Ergebnisse sehen (Trainerstab, Admin). Team-Ressource. */
   | "survey:manage"
   /** v0.9.0 Teil D: Ergebnisse der Fragebögen eines Teams sehen, ohne sie zu ändern. Team-Ressource. */
-  | "survey:view";
+  | "survey:view"
+  /** v0.9.0 Teil E: Wellness-Werte der Spieler eines Teams sehen. Standard nur Cheftrainer und Co-Trainer (nicht Admin ohne Teambezug). Team-Ressource. */
+  | "wellness:view";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -155,7 +157,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "training:plan", "attendance:record", "attendance:view",
   "game:manage", "game:record", "stats:view", "metric:manage",
   "test:manage", "test:record", "test:view",
-  "survey:manage", "survey:view",
+  "survey:manage", "survey:view", "wellness:view",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -279,13 +281,13 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     scope: "team",
     label: "Cheftrainer",
     description: "Plant Termine des eigenen Teams, sieht Zusagen und Ausfälle, verwaltet Dienste und beantragt Teamwechsel.",
-    actions: new Set<Action>([...TEAM_STAFF, "transfer:request"]),
+    actions: new Set<Action>([...TEAM_STAFF, "transfer:request", "wellness:view"]),
   },
   assistant_coach: {
     scope: "team",
     label: "Co-Trainer",
     description: "Wie Cheftrainer, für das eigene Team.",
-    actions: new Set<Action>([...TEAM_STAFF, "transfer:request"]),
+    actions: new Set<Action>([...TEAM_STAFF, "transfer:request", "wellness:view"]),
   },
   team_manager: {
     scope: "team",
@@ -431,6 +433,7 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "test:view": "with-team",
   "survey:manage": "with-team",
   "survey:view": "with-team",
+  "wellness:view": "with-team",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {

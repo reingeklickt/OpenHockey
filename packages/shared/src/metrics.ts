@@ -26,9 +26,9 @@ export const POSITIONS = ["goalie", "defense", "forward"] as const;
 
 export const METRIC_KEY = /^[a-z][a-z0-9_]{0,39}$/;
 /** M16: Präfixe der mitgelieferten Vorlagen für Tests und Körpermaße. Eigene Werte dürfen sie nicht nutzen (sonst Kollision beim Einspielen). */
-export const RESERVED_METRIC_PREFIX = /^(test|body)_/;
+export const RESERVED_METRIC_PREFIX = /^(test|body|wellness|load)_/;
 const key = z.string().regex(METRIC_KEY, "Schlüssel: Kleinbuchstaben, Ziffern und _ (höchstens 40)");
-const ownKey = key.refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_ oder body_ sind für Vorlagen reserviert");
+const ownKey = key.refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_, body_, wellness_ oder load_ sind für Vorlagen reserviert");
 const nonEmpty = <T extends readonly [string, ...string[]]>(vals: T) => z.array(z.enum(vals)).min(1).max(vals.length);
 
 /** Zählt Ereignisse (oder summiert Strafminuten), gefiltert nach Typ, Rolle, Seite und Umständen. */

@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { activeModules, isGrantable, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
 import type { Db } from "./client";
+import type { Tx } from "./write";
 import * as s from "./schema";
 import { staffActiveAt } from "./staff";
 
@@ -71,7 +72,7 @@ export async function loadActorContext(db: Db, userId: string, clubId: string): 
 }
 
 /** M11: aktive Module des Vereins (gespeicherte Schalter plus Standard aus dem Katalog). */
-export async function loadModules(db: Db, clubId: string): Promise<Set<ModuleId>> {
+export async function loadModules(db: Db | Tx, clubId: string): Promise<Set<ModuleId>> {
   const rows = await db.select({ moduleId: s.clubModules.moduleId, enabled: s.clubModules.enabled }).from(s.clubModules).where(eq(s.clubModules.clubId, clubId));
   return activeModules(rows);
 }

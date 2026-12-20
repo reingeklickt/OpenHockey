@@ -1,0 +1,54 @@
+import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { consentState, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
+import { schema as s, type Db, type Tx } from "@openhockey/db";
+
+type Q = Db | Tx;
+type P = { id: string; birthDate: string | Date; userId: string | null };
+
+/** Kategorie im Wertekatalog, deren Werte ein Widerruf löscht. */
+export const PURPOSE_CATEGORY: Record<SensitivePurpose, string> = { wellness: "wellness" };
+
+export async function minorsAllowed(q: Q, clubId: string): Promise<boolean> {
+  const [cs] = await q.select({ v: s.clubSettings.wellnessMinors }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
+  return cs?.v ?? false;
+}
+
+/**
+ * v0.9.0 Teil E: Stand der Einwilligung je Spieler für einen Zweck (`consents.purpose`). Wer zugestimmt hat, steht in
+ * `guardian_user_id`: das Spielerkonto selbst oder ein Elternteil mit gültiger Verknüpfung. Grundlage für „wer wird gefragt“
+ * und „darf gespeichert werden“ (immer im Server geprüft).
+ */
+export async function consentStates(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose, now: Date): Promise<Map<string, ConsentState>> {
+  const out = new Map<string, ConsentState>();
+  if (!players.length) return out;
+  const ids = players.map((p) => p.id);
+  const minors = await minorsAllowed(q, clubId);
+  const rows = await q.select({ playerId: s.consents.playerId, by: s.consents.guardianUserId }).from(s.consents)
+    .where(and(inArray(s.consents.playerId, ids), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt)));
+  const links = await q.select({ playerId: s.parentPlayerLinks.playerId, parent: s.parentPlayerLinks.parentUserId }).from(s.parentPlayerLinks)
+    .where(and(inArray(s.parentPlayerLinks.playerId, ids), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+  for (const p of players) {
+    const by = rows.filter((r) => r.playerId === p.id).map((r) => r.by);
+    const parents = new Set(links.filter((l) => l.playerId === p.id).map((l) => l.parent));
+    out.set(p.id, consentState({
+      birthDate: new Date(p.birthDate), hasAccount: !!p.userId, own: !!p.userId && by.includes(p.userId), parent: by.some((u) => !!u && parents.has(u)),
+    }, minors, now));
+  }
+  return out;
+}
+
+export async function consentedIds(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose, now: Date): Promise<Set<string>> {
+  const st = await consentStates(q, clubId, players, purpose, now);
+  return new Set([...st].filter(([, v]) => v === "ok").map(([k]) => k));
+}
+
+/** Widerruf: alle Zustimmungen des Zwecks enden, die Werte der Kategorie (aus Fragebögen und Rechnung) werden gelöscht. */
+export async function revokeAndDelete(tx: Tx, clubId: string, playerId: string, purpose: SensitivePurpose, now: Date): Promise<number> {
+  await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt)));
+  const metricIds = (await tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions)
+    .where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, PURPOSE_CATEGORY[purpose])))).map((m) => m.id);
+  if (!metricIds.length) return 0;
+  const gone = await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId), inArray(s.measurements.metricId, metricIds),
+    inArray(s.measurements.source, ["survey", "derived", "manual"]))).returning({ id: s.measurements.id });
+  return gone.length;
+}

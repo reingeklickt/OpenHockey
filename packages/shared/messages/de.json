@@ -179,6 +179,10 @@
       "daten": {
         "titel": "Meine Daten",
         "stand": "Einwilligung, Daten herunterladen, Konto löschen"
+      },
+      "wellness": {
+        "titel": "Wellness",
+        "stand": "Einwilligung für den täglichen Check-in"
       }
     }
   },
@@ -2096,7 +2100,13 @@
     "zBHalbesEis": "z. B. halbes Eis",
     "eiszeitHinzufuegen": "Eiszeit hinzufügen",
     "gespeichertGroesseUndGewicht": "Gespeichert. Größe und Gewicht {v1} gelöscht.",
-    "halleAngelegt": "Halle angelegt."
+    "halleAngelegt": "Halle angelegt.",
+    "wellnessTitel": "Wellness",
+    "wellnessMinderjaehrige": "Wellness auch für Minderjährige",
+    "wellnessMinderjaehrigeHinweis": "Gesundheitsdaten: Nur mit Einwilligung eines Elternteils, Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Vor dem Einschalten bei einem echten Verein rechtlich prüfen lassen.",
+    "wellnessMinderjaehrigeAus": "Wellness für Minderjährige ausschalten?",
+    "wellnessMinderjaehrigeAusText": "Alle Einwilligungen für Minderjährige enden, und ihre Wellness-Werte werden sofort gelöscht.",
+    "wellnessGeloescht": "Gespeichert. {count, plural, one {# Wellness-Wert} other {# Wellness-Werte}} von Minderjährigen gelöscht."
   },
   "module": {
     "gespeichertDieNavigationPasst": "Gespeichert. Die Navigation passt sich beim nächsten Seitenaufruf an.",
@@ -2592,5 +2602,37 @@
       "werSiehtTeam": "Wer was sieht: Der Trainerstab sieht deine Antworten; das Team sieht nur die Zusammenfassung ohne Freitexte.",
       "werSiehtAnonym": "Wer was sieht: Die Antworten werden ohne Namen gespeichert. Das Ergebnis erscheint erst ab 3 Antworten."
     }
+  },
+  "wellness": {
+    "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness ist im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
+    "einwilligungTitel": "Einwilligung Wellness",
+    "einwilligungText": "Beim Wellness-Check-in beantworten Spieler morgens kurz Fragen zu Schlaf, Frische, Muskelkater, Stress und Stimmung. Das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Wellness-Werte sofort. Gespeichert wird höchstens 12 Monate.",
+    "einwilligenFuer": "Einwilligen für {name}",
+    "ich": "mich",
+    "stand": {
+      "ok": "Gilt. Wird beim Check-in gefragt.",
+      "minors_off": "Der Verein nutzt Wellness nicht für Minderjährige.",
+      "needs_own": "Fehlt noch: Zustimmung des Spielers selbst.",
+      "needs_parent": "Fehlt noch: Zustimmung eines Elternteils.",
+      "needs_account": "Volljährige willigen mit eigenem Spielerkonto selbst ein."
+    },
+    "widerrufenTitel": "Einwilligung für {name} widerrufen?",
+    "widerrufenText": "Alle Wellness-Werte werden sofort gelöscht. Danach wird nicht mehr gefragt.",
+    "widerrufen": "Widerrufen und löschen",
+    "widerrufenFertig": "Widerrufen. {count, plural, =0 {Es waren keine Werte gespeichert.} one {# Wert gelöscht.} other {# Werte gelöscht.}}",
+    "gespeichert": "Gespeichert.",
+    "fehler": "Das hat nicht geklappt.",
+    "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams. Der Admin sieht sie nicht.",
+    "teamTitel": "Wellness-Check-in",
+    "checkIn": "Täglicher Check-in",
+    "einrichtenText": "Ein kurzer Check-in jeden Morgen mit sechs Fragen. Gefragt werden nur Spieler mit Einwilligung, die Werte sehen nur Cheftrainer und Co-Trainer.",
+    "uhrzeit": "Uhrzeit",
+    "uhrzeitHinweis": "Der Check-in ist 12 Stunden offen.",
+    "einrichten": "Check-in einrichten",
+    "nochNicht": "Für dieses Team ist noch kein Check-in eingerichtet.",
+    "taeglichUm": "täglich um {zeit}",
+    "zuletzt": "zuletzt {zeit}",
+    "eingewilligt": "{n} von {gesamt} eingewilligt",
+    "minderjaehrigeAus": "Minderjährige werden nicht gefragt, solange der Verein Wellness für Minderjährige nicht eingeschaltet hat."
   }
 }

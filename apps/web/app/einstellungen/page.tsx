@@ -19,12 +19,13 @@ export default function Settings() {
   if (me && !me.isAdmin) return <Shell title={tr("einstellungen")}><Notice tone="error">{tr("nurFuerAdmins")}</Notice></Shell>;
   return (
     <Shell title={tr("einstellungen")} wide>
-      <TwoPane index={[tr("bereiche"), tr("erinnerungen"), tr("altersgrenzeFuerEltern"), tr("spielerprofile"), tr("ehemalige"), ...(me?.modules.includes("venues") ? [tr("hallenUndEisflaechen")] : []), tr("vereinsfarbe"), tr("einwilligungDerEltern")]}>
+      <TwoPane index={[tr("bereiche"), tr("erinnerungen"), tr("altersgrenzeFuerEltern"), tr("spielerprofile"), ...(me?.modules.includes("wellness") ? [tr("wellnessTitel")] : []), tr("ehemalige"), ...(me?.modules.includes("venues") ? [tr("hallenUndEisflaechen")] : []), tr("vereinsfarbe"), tr("einwilligungDerEltern")]}>
       <p className={s.lead}>{tr("giltFuerAlleIm")}{" "}<a href="/admin">{tr("verwaltung")}</a>.</p>
       <ModuleSettings />
       <ReminderSettings />
       <AgeLimitSetting />
       <ProfileSettings />
+      {me?.modules.includes("wellness") && <WellnessSettings />}
       <FormerReview />
       {me?.modules.includes("venues") && <VenueSettings />}
       <ClubColorSetting />
@@ -176,6 +177,33 @@ function ProfileSettings() {
         ))}
         <Actions><Button variant="primary" type="submit" isDisabled={!changed}>{tr("speichern")}</Button></Actions>
         <p className={s.hint}>{tr("rueckennummernVergibtImmerDer")}</p>
+      </Surface>
+      <Result msg={msg} />
+    </Section>
+  );
+}
+
+/** v0.9.0 Teil E: Wellness auch für Minderjährige (mit Einwilligung der Eltern). Ausschalten löscht ihre Werte. */
+function WellnessSettings() {
+  const tr = useTranslations("einstellungen");
+  const confirm = useConfirm();
+  const [cur, setCur] = useState<{ minors: boolean; canEdit: boolean } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  useEffect(() => { api<{ minors: boolean; canEdit: boolean }>("/club/wellness-settings").then(setCur).catch(() => {}); }, []);
+  if (!cur || !cur.canEdit) return null;
+  async function change(minors: boolean) {
+    if (!minors && !(await confirm({ title: tr("wellnessMinderjaehrigeAus"), danger: true, confirm: tr("ausschaltenUndLoeschen"), message: tr("wellnessMinderjaehrigeAusText") }))) return;
+    setMsg(null);
+    try {
+      const r = await api<{ minors: boolean; canEdit: boolean; cleared: number }>("/club/wellness-settings", { method: "PUT", body: { minors } });
+      setCur(r);
+      setMsg({ ok: true, text: r.cleared ? tr("wellnessGeloescht", { count: r.cleared }) : tr("gespeichert") });
+    } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+  }
+  return (
+    <Section title={tr("wellnessTitel")}>
+      <Surface className={s.form}>
+        <Toggle label={tr("wellnessMinderjaehrige")} hint={tr("wellnessMinderjaehrigeHinweis")} checked={cur.minors} onChange={change} />
       </Surface>
       <Result msg={msg} />
     </Section>

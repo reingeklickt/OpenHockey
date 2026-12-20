@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import type { useTranslations } from "next-intl";
-import { Bell, CalendarSync, Contact, Database, Languages, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bell, CalendarSync, Contact, Database, HeartPulse, Languages, ShieldCheck, type LucideIcon } from "lucide-react";
 import { LOCALE_NAMES, toLocale } from "@openhockey/shared";
 import type { Me } from "../../lib/api";
 import { NotificationSettings } from "../../lib/PushSettings";
@@ -10,9 +10,10 @@ import { CalendarFeed } from "../../lib/CalendarFeed";
 import { ParentAccess } from "../../lib/ParentAccess";
 import { ContactSettings } from "../../lib/ContactSettings";
 import { LanguageSettings } from "../../lib/LanguageSettings";
+import { WellnessConsent } from "../../lib/WellnessConsent";
 
 type T = ReturnType<typeof useTranslations<"konto">>;
-type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "sprache" | "daten";
+type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "sprache" | "daten";
 
 /**
  * Unterseiten von „Mein Konto“ (Designkonzept 18.12.): die Übersicht zeigt je Bereich eine Zeile mit dem aktuellen Stand,
@@ -51,6 +52,12 @@ export const BEREICHE: Bereich[] = [
     slug: "eltern", icon: ShieldCheck, show: (me, x) => !!me.club && x.parentAccess,
     summary: (_, t) => t("bereich.eltern.stand"),
     render: () => <ParentAccess />,
+  },
+  {
+    // v0.9.0 Teil E: Einwilligung in Wellness-Werte für mich und meine Kinder (nur wenn das Modul an ist).
+    slug: "wellness", icon: HeartPulse, show: (me) => !!me.club && me.modules.includes("wellness") && (me.kids.length > 0 || me.children.length > 0),
+    summary: (_, t) => t("bereich.wellness.stand"),
+    render: () => <WellnessConsent />,
   },
   {
     slug: "sprache", icon: Languages, show: () => true,

@@ -16,7 +16,7 @@ export interface ModuleDef {
   always?: true;
   planned?: true;
   default?: boolean;
-  requires?: readonly ModuleId[];
+  requires?: readonly string[];
   tables?: readonly string[];
 }
 
@@ -91,6 +91,13 @@ export const MODULES = {
     default: true,
     tables: ["surveys", "survey_questions", "survey_rounds", "survey_responses", "survey_answers"],
   },
+  wellness: {
+    name: "Wellness",
+    description: "Täglicher Check-in (Schlaf, Frische, Muskelkater, Stress, Stimmung) als Messwerte. Nur mit Einwilligung, lesen nur Cheftrainer und Co-Trainer.",
+    default: false,
+    requires: ["surveys"],
+    tables: [],
+  },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;
@@ -121,7 +128,7 @@ export function activeModules(stored: { moduleId: string; enabled: boolean }[]):
     if (d.planned) continue;
     if (d.always || (byId.get(id) ?? d.default ?? false)) on.add(id);
   }
-  for (const id of [...on]) if ((def(id).requires ?? []).some((r) => !on.has(r))) on.delete(id);
+  for (const id of [...on]) if ((def(id).requires ?? []).some((r) => !on.has(r as ModuleId))) on.delete(id);
   return on;
 }
 

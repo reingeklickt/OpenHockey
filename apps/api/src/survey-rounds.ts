@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { openRoundsAt, type SurveyPlan } from "@openhockey/shared";
+import { openRoundsAt, type SensitivePurpose, type SurveyPlan } from "@openhockey/shared";
 import { enqueueUserNotices, eventRecipients, loadModules, schema as s, teamPlayersAt, type Db, type Tx } from "@openhockey/db";
+import { consentedIds } from "./sensitive-consent";
 
 /** Höchstens so viele Fragebögen bzw. Durchgänge je Lauf und Schritt, der Rest folgt im nächsten (wie Abstimmungen). */
 const BATCH = 100;
@@ -17,7 +18,16 @@ export const planOf = (sv: Survey): SurveyPlan => ({
  * ihre Mitglieder). Nach einem Termin: wer da war (bestätigte Anwesenheit, wenn erfasst, sonst Zusage „ja“). Anonymisierte nie.
  * Teil E (Wellness) und G (Belastung) grenzen hier zusätzlich nach Einwilligung ein.
  */
-export async function askedPlayers(q: Q, sv: Pick<Survey, "teamId" | "subgroupId">, round: Pick<Round, "opensAt" | "eventId">) {
+/** Fragebögen eigener Art: Modul und Einwilligung (Gesundheitsdaten). `null` = gewöhnlicher Fragebogen. */
+export const SENSITIVE_KIND: Record<string, { module: "wellness"; purpose: SensitivePurpose } | null> = {
+  survey: null, wellness: { module: "wellness", purpose: "wellness" },
+};
+export const sensitiveOf = (kind: string) => SENSITIVE_KIND[kind] ?? null;
+
+export async function askedPlayers(q: Q, sv: Pick<Survey, "teamId" | "subgroupId" | "kind" | "clubId">, round: Pick<Round, "opensAt" | "eventId">, now = new Date()) {
+  const sens = sensitiveOf(sv.kind);
+  // Teil E: Wellness nur bei eingeschaltetem Modul und nur Spieler mit gültiger Einwilligung (Stand jetzt, nicht zur Öffnung).
+  if (sens && !(await loadModules(q, sv.clubId)).has(sens.module)) return [];
   let players = await teamPlayersAt(q, sv.teamId, round.opensAt);
   if (round.eventId) {
     const att = await q.select({ playerId: s.attendance.playerId, status: s.attendance.status }).from(s.attendance).where(eq(s.attendance.eventId, round.eventId));
@@ -30,6 +40,10 @@ export async function askedPlayers(q: Q, sv: Pick<Survey, "teamId" | "subgroupId
   if (sv.subgroupId) {
     const members = new Set((await q.select({ id: s.teamSubgroupMembers.playerId }).from(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.subgroupId, sv.subgroupId))).map((m) => m.id));
     players = players.filter((p) => members.has(p.id));
+  }
+  if (sens) {
+    const ok = await consentedIds(q, sv.clubId, players, sens.purpose, now);
+    players = players.filter((p) => ok.has(p.id));
   }
   return players;
 }
@@ -151,7 +165,7 @@ export async function openTimedRounds(db: Db, sv: Survey, tz: string, now: Date,
 const halfway = (w: { opensAt: Date; closesAt: Date }) => w.opensAt.getTime() + (w.closesAt.getTime() - w.opensAt.getTime()) / 2;
 
 /** Ist der Spieler in diesem Durchgang gefragt? (Antworten, Anzeige „offen für“.) */
-export async function isAsked(q: Q, sv: Pick<Survey, "teamId" | "subgroupId">, round: Pick<Round, "opensAt" | "eventId">, playerId: string): Promise<boolean> {
+export async function isAsked(q: Q, sv: Pick<Survey, "teamId" | "subgroupId" | "kind" | "clubId">, round: Pick<Round, "opensAt" | "eventId">, playerId: string): Promise<boolean> {
   return (await askedPlayers(q, sv, round)).some((p) => p.id === playerId);
 }
 

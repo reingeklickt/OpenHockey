@@ -104,6 +104,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Trainerstab und Admins des Teams (`survey:manage`, `survey:view`, auch über Gruppen): Zusammenfassung, bei nicht anonymen Fragebögen auch Einzelantworten mit Namen. Gibt der Trainerstab das Ergebnis für das Team frei, sehen Spieler und Eltern des Teams nach ihrer Antwort nur die Zusammenfassung ohne Freitexte. Anonyme Ergebnisse erst ab 3 Antworten.
 - **Frist:** 12 Monate nach Schluss des Durchgangs (Löschkonzept `frageboegen`); beim Anonymisieren eines Spielers werden seine Antworten mit Namen und Messwerte aus Fragebögen gelöscht.
 
+## 2j. Wellness (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Erholung und Verfassung der Spieler im Blick behalten, um Training und Belastung anzupassen (täglicher Check-in).
+- **Betroffene:** Spieler der Teams mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und antworten stellvertretend), Cheftrainer und Co-Trainer (lesen).
+- **Daten:** je Tag Schlafqualität, Schlafdauer, Frische, Muskelkater, Stress und Stimmung als Messwerte (Skala 1–5 bzw. Stunden), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf). **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a in Verbindung mit Art. 6 Abs. 1 lit. a DSGVO; Volljährige willigen selbst ein, für Minderjährige ein Elternteil, und nur wenn der Verein den Schalter „Wellness auch für Minderjährige“ eingeschaltet hat; Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Ohne gültige Einwilligung fragt OpenHockey nicht und speichert nichts (Prüfung im Server). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
+- **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `wellness:view` hat (Standard Cheftrainer und Co-Trainer, sonst nur ausdrücklich vom Admin vergeben). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
+- **Frist:** 12 Monate nach der Messung (Löschkonzept `wellness`); Widerruf löscht alle Wellness-Werte des Spielers sofort; Ausschalten des Schalters für Minderjährige löscht ihre Werte und beendet ihre Einwilligungen; Anonymisieren löscht alle Wellness-Werte. Die Einwilligung selbst bleibt als Nachweis (Frist wie andere Einwilligungen).
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

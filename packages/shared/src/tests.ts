@@ -43,7 +43,7 @@ export function fitsDecimals(v: number, decimals: number): boolean {
 }
 
 const key = z.string().regex(METRIC_KEY, "Schlüssel: Kleinbuchstaben, Ziffern und _ (höchstens 40)")
-  .refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_ oder body_ sind für Vorlagen reserviert");
+  .refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_, body_, wellness_ oder load_ sind für Vorlagen reserviert");
 const bound = z.number().finite().min(-1_000_000).max(1_000_000);
 
 /** Eigenen Test anlegen. Einheit, „besser ist“ und welcher Versuch zählt stehen danach fest (alte Zahlen sollen nichts anderes bedeuten). */

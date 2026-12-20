@@ -179,6 +179,10 @@
       "daten": {
         "titel": "My data",
         "stand": "Consent, download your data, delete account"
+      },
+      "wellness": {
+        "titel": "Wellness",
+        "stand": "Consent for the daily check-in"
       }
     }
   },
@@ -2096,7 +2100,13 @@
     "zBHalbesEis": "e.g. half ice",
     "eiszeitHinzufuegen": "Add ice time",
     "gespeichertGroesseUndGewicht": "Saved. Height and weight {v1} deleted.",
-    "halleAngelegt": "Rink added."
+    "halleAngelegt": "Rink added.",
+    "wellnessTitel": "Wellness",
+    "wellnessMinderjaehrige": "Wellness for minors too",
+    "wellnessMinderjaehrigeHinweis": "Health data: only with a parent's consent; young people with their own account also consent themselves. Have this checked legally before switching it on for a real club.",
+    "wellnessMinderjaehrigeAus": "Switch off wellness for minors?",
+    "wellnessMinderjaehrigeAusText": "All consents for minors end, and their wellness values are deleted immediately.",
+    "wellnessGeloescht": "Saved. {count, plural, one {# wellness value} other {# wellness values}} of minors deleted."
   },
   "module": {
     "gespeichertDieNavigationPasst": "Saved. The navigation adapts on the next page load.",
@@ -2592,5 +2602,37 @@
       "werSiehtTeam": "Who sees what: the coaching staff sees your answers; the team only sees the summary without free texts.",
       "werSiehtAnonym": "Who sees what: the answers are stored without names. The result appears from 3 answers."
     }
+  },
+  "wellness": {
+    "nichtsZuTun": "Nothing to do here for you: wellness is switched off in the club, or there is no player you can consent for.",
+    "einwilligungTitel": "Wellness consent",
+    "einwilligungText": "In the wellness check-in, players briefly answer questions about sleep, freshness, muscle soreness, stress and mood in the morning. This is health data. Without consent nobody is asked and nothing is stored. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all wellness values immediately. Values are kept for at most 12 months.",
+    "einwilligenFuer": "Consent for {name}",
+    "ich": "me",
+    "stand": {
+      "ok": "Valid. Will be asked in the check-in.",
+      "minors_off": "The club does not use wellness for minors.",
+      "needs_own": "Still missing: consent of the player themselves.",
+      "needs_parent": "Still missing: consent of a parent.",
+      "needs_account": "Adults consent themselves with their own player account."
+    },
+    "widerrufenTitel": "Withdraw consent for {name}?",
+    "widerrufenText": "All wellness values are deleted immediately. After that nobody asks any more.",
+    "widerrufen": "Withdraw and delete",
+    "widerrufenFertig": "Withdrawn. {count, plural, =0 {No values were stored.} one {# value deleted.} other {# values deleted.}}",
+    "gespeichert": "Saved.",
+    "fehler": "That did not work.",
+    "werSieht": "The values are seen by you, your parents (for minors) and the team's head coach and assistant coaches. The admin does not see them.",
+    "teamTitel": "Wellness check-in",
+    "checkIn": "Daily check-in",
+    "einrichtenText": "A short check-in every morning with six questions. Only players with consent are asked; only head coaches and assistant coaches see the values.",
+    "uhrzeit": "Time",
+    "uhrzeitHinweis": "The check-in stays open for 12 hours.",
+    "einrichten": "Set up check-in",
+    "nochNicht": "No check-in has been set up for this team yet.",
+    "taeglichUm": "daily at {zeit}",
+    "zuletzt": "last {zeit}",
+    "eingewilligt": "{n} of {gesamt} consented",
+    "minderjaehrigeAus": "Minors are not asked as long as the club has not switched on wellness for minors."
   }
 }

@@ -16,3 +16,4 @@ export * from "./i18n";
 export * from "./server-texts";
 export * from "./tests";
 export * from "./surveys";
+export * from "./wellness";

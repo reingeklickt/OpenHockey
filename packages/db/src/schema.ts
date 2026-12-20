@@ -120,6 +120,8 @@ export const clubSettings = pgTable("club_settings", {
   selfEditFields: text("self_edit_fields").array().notNull().default(sql`'{}'::text[]`),
   /** M10: Ehemalige gelten nach so vielen Monaten ohne Team als „zur Löschung fällig“ (nur Hinweis, nichts automatisch). NULL = aus. */
   formerReviewMonths: integer("former_review_months"),
+  /** v0.9.0 Teil E: Wellness und Belastung auch für Minderjährige (mit Einwilligung der Eltern). Standard aus. */
+  wellnessMinors: boolean("wellness_minors").notNull().default(false),
 });
 
 export const clubRoles = pgTable(

@@ -21,7 +21,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "profile:sport": true, "profile:self": true, "contacts:view": true, "venue:manage": true,
   "group:manage": true, "org:view": true, "announcement:send": true, "training:plan": true, "attendance:record": true, "attendance:view": true, "game:manage": true, "game:record": true, "stats:view": true, "metric:manage": true,
   "test:manage": true, "test:record": true, "test:view": true,
-  "survey:manage": true, "survey:view": true,
+  "survey:manage": true, "survey:view": true, "wellness:view": true,
 };
 const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
 
