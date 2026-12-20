@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api, type Me } from "./api";
 import { disableOnThisDevice, enableOnThisDevice, pushState, type PushState } from "./push";
@@ -10,6 +11,7 @@ type Flags = Pick<Me["user"], "notifyEmail" | "notifyPush" | "notifyReminders">;
 
 /** Einstellungen für Benachrichtigungen: E-Mail (verlässlicher Kanal) und Push (Zusatz, je Gerät). */
 export function NotificationSettings({ me }: { me: Me }) {
+  const t = useTranslations("push");
   const [state, setState] = useState<PushState>({ kind: "loading" });
   const [devices, setDevices] = useState<Device[]>([]);
   const [flags, setFlags] = useState<Flags>({ notifyEmail: me.user.notifyEmail, notifyPush: me.user.notifyPush, notifyReminders: me.user.notifyReminders });
@@ -26,39 +28,39 @@ export function NotificationSettings({ me }: { me: Me }) {
     const before = flags;
     setError(""); setFlags({ ...flags, ...patch });
     try { await api("/me/settings", { method: "PATCH", body: patch }); refresh(); }
-    catch (e: any) { setFlags(before); setError(e?.message ?? "Das hat nicht geklappt."); }
+    catch (e: any) { setFlags(before); setError(e?.message ?? t("dasHatNichtGeklappt")); }
   };
   const run = async (fn: () => Promise<void>) => {
     setError(""); setBusy(true);
-    try { await fn(); refresh(); } catch (e: any) { setError(e?.message ?? "Das hat nicht geklappt."); } finally { setBusy(false); }
+    try { await fn(); refresh(); } catch (e: any) { setError(e?.message ?? t("dasHatNichtGeklappt")); } finally { setBusy(false); }
   };
   const showPush = state.kind !== "hidden" && state.kind !== "loading";
 
   return (
-    <Section title="Benachrichtigungen">
+    <Section title={t("benachrichtigungen")}>
       {error && <Notice tone="error">{error}</Notice>}
       <div className={s.list}>
-        <Toggle label="E-Mails bei neuen und geänderten Terminen" checked={flags.notifyEmail} onChange={(v) => set({ notifyEmail: v })} />
-        <Toggle label="Erinnerungen (fehlende Zusage, eigener Helferdienst)" checked={flags.notifyReminders} onChange={(v) => set({ notifyReminders: v })} />
-        {showPush && <Toggle label="Push-Meldungen (gilt für alle meine Geräte)" checked={flags.notifyPush} onChange={(v) => set({ notifyPush: v })} />}
+        <Toggle label={t("eMailsBeiNeuen")} checked={flags.notifyEmail} onChange={(v) => set({ notifyEmail: v })} />
+        <Toggle label={t("erinnerungenFehlendeZusageEigener")} checked={flags.notifyReminders} onChange={(v) => set({ notifyReminders: v })} />
+        {showPush && <Toggle label={t("pushMeldungenGiltFuer")} checked={flags.notifyPush} onChange={(v) => set({ notifyPush: v })} />}
       </div>
       {showPush && (
         <div className={s.after}>
           {state.kind === "ios-install" && (
-            <p className={s.hint}>Auf dem iPhone geht Push nur mit installierter App: in Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“, die App von dort öffnen und hier den Knopf drücken.</p>
+            <p className={s.hint}>{t("aufDemIphoneGeht")}</p>
           )}
-          {state.kind === "denied" && <p className={s.hint}>Push ist in den Browser-Einstellungen für diese Seite blockiert. Dort erlauben, dann Seite neu laden.</p>}
+          {state.kind === "denied" && <p className={s.hint}>{t("pushIstInDen")}</p>}
           {(state.kind === "off" || state.kind === "on") && (
             <div className={s.row}>
-              <span>{state.kind === "off" ? "Push auf diesem Gerät ist aus." : "Push ist auf diesem Gerät an."}</span>
+              <span>{state.kind === "off" ? t("pushAufDiesemGeraet") : t("pushIstAufDiesem")}</span>
               <Button variant={state.kind === "off" ? "primary" : "secondary"} isDisabled={busy}
                 onPress={() => run(state.kind === "off" ? enableOnThisDevice : disableOnThisDevice)}>
-                {state.kind === "off" ? "Push auf diesem Gerät einschalten" : "Push auf diesem Gerät ausschalten"}
+                {state.kind === "off" ? t("pushAufDiesemGeraet2") : t("pushAufDiesemGeraet3")}
               </Button>
             </div>
           )}
-          {devices.length > 0 && <p className={s.hint}>Geräte mit Push: {devices.map((d) => d.deviceLabel || "Gerät").join(", ")}</p>}
-          <p className={s.hint}>Push ist ein Zusatz. Die E-Mail bleibt der verlässliche Weg, deshalb bitte nicht ganz abschalten.</p>
+          {devices.length > 0 && <p className={s.hint}>{t("geraeteMitPush")}{" "}{devices.map((d) => d.deviceLabel || t("geraet")).join(", ")}</p>}
+          <p className={s.hint}>{t("pushIstEinZusatz")}</p>
         </div>
       )}
     </Section>

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Trash2 } from "lucide-react";
@@ -7,7 +8,7 @@ import { Actions, Button, Loading, Notice, Section, Shell, StatusPill, Surface, 
 import { splitLinks } from "../../../lib/links";
 import m from "../mitteilungen.module.css";
 
-interface Voter { key: string; label: string; voted: boolean; optionIds: string[] | null; canChange: boolean }
+interface Voter { key: string; label: string; self?: boolean; firstName?: string | null; voted: boolean; optionIds: string[] | null; canChange: boolean }
 interface Poll {
   question: string; multi: boolean; anonymous: boolean; closesAt: string | null; closed: boolean; ballots: number; showResults: boolean;
   resultsHiddenUntil: number | null; options: { id: string; label: string; count: number | null; names: string[] | null }[]; voters: Voter[];
@@ -20,6 +21,7 @@ interface Readers { read: { userId: string; name: string }[]; unread: { userId: 
 
 /** M12: eine Mitteilung. Öffnen gilt als gelesen. Abstimmen je Spieler (Team) oder für sich selbst. */
 export default function Mitteilung() {
+  const t = useTranslations("mitteilungen.detail");
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const toast = useToast();
@@ -31,50 +33,50 @@ export default function Mitteilung() {
 
   const load = useCallback(async () => {
     try { setD(await api<Detail>(`/announcements/${id}`)); setError(""); }
-    catch (e: any) { setError(e.status === 404 || e.status === 400 ? "Mitteilung nicht gefunden. Vielleicht wurde sie zurückgezogen." : e.message); }
+    catch (e: any) { setError(e.status === 404 || e.status === 400 ? t("mitteilungNichtGefundenVielleicht") : e.message); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
 
   const withdraw = async () => {
     const ok = await confirm({
-      title: "Mitteilung zurückziehen?", danger: true, confirm: "Zurückziehen",
-      message: "Sie verschwindet für alle, mit Abstimmung und Lesebestätigungen. Schon versandte E-Mails lassen sich nicht zurückholen.",
+      title: t("mitteilungZurueckziehen"), danger: true, confirm: t("zurueckziehen"),
+      message: t("sieVerschwindetFuerAlle"),
     });
     if (!ok) return;
     try { await api(`/announcements/${id}`, { method: "DELETE" }); window.location.href = "/mitteilungen"; }
     catch (e: any) { setError(e.message); }
   };
 
-  const back = <a href="/mitteilungen" className={m.back}><ArrowLeft size={18} aria-hidden /> Alle Mitteilungen</a>;
-  if (error && !d) return <Shell title="Mitteilung"><Notice tone="error">{error}</Notice><p>{back}</p></Shell>;
-  if (!d) return <Shell title="Mitteilung"><Loading lines={5} /></Shell>;
+  const back = <a href="/mitteilungen" className={m.back}><ArrowLeft size={18} aria-hidden />{" "}{t("alleMitteilungen")}</a>;
+  if (error && !d) return <Shell title={t("mitteilung")}><Notice tone="error">{error}</Notice><p>{back}</p></Shell>;
+  if (!d) return <Shell title={t("mitteilung")}><Loading lines={5} /></Shell>;
 
   return (
     <Shell title={d.title}>
-      <p className={m.meta}>{d.mine ? "Von dir" : `Von ${d.authorName ?? "Gelöschtes Konto"}`} an {d.targetLabel}, {fmt(d.createdAt, tz)}</p>
+      <p className={m.meta}>{d.mine ? t("vonDir") : t("von2", { v1: d.authorName ?? t("geloeschtesKonto") })}{" "}{t("an", { targetLabel: d.targetLabel, v2: fmt(d.createdAt, tz) })}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Surface><p className={m.body}><LinkedText text={d.body} /></p></Surface>
 
       {d.poll && <PollBox id={d.id} poll={d.poll} tz={tz} onVoted={async (msg) => { toast.show(msg); await load(); }} onError={setError} />}
 
       {d.reads && (
-        <Section title="Gelesen">
+        <Section title={t("gelesen")}>
           <Surface>
-            <p className={m.readers}>{d.reads.read} von {d.reads.total} {d.reads.total === 1 ? "Person hat" : "Personen haben"} die Mitteilung in der App geöffnet.</p>
+            <p className={m.readers}>{t("von", { read: d.reads.read, total: d.reads.total })} {d.reads.total === 1 ? t("personHat") : t("personenHaben")}{" "}{t("dieMitteilungInDer")}</p>
             {!readers ? (
-              <Actions><Button onPress={() => api<Readers>(`/announcements/${id}/reads`).then(setReaders).catch((e) => setError(e.message))}>Namen zeigen</Button></Actions>
+              <Actions><Button onPress={() => api<Readers>(`/announcements/${id}/reads`).then(setReaders).catch((e) => setError(e.message))}>{t("namenZeigen")}</Button></Actions>
             ) : (
               <>
-                <p className={m.names}><b>Geöffnet:</b> {readers.read.map((r) => r.name).join(", ") || "noch niemand"}</p>
-                <p className={m.names}><b>Noch nicht:</b> {readers.unread.map((r) => r.name).join(", ") || "niemand"}</p>
+                <p className={m.names}><b>{t("geoeffnet")}</b> {readers.read.map((r) => r.name).join(", ") || t("nochNiemand")}</p>
+                <p className={m.names}><b>{t("nochNicht")}</b> {readers.unread.map((r) => r.name).join(", ") || "niemand"}</p>
               </>
             )}
           </Surface>
-          <WhoSees>Wer die Mitteilung geöffnet hat, sehen nur der Absender und die Admins. Wer nur die E-Mail liest, zählt nicht.</WhoSees>
+          <WhoSees>{t("werDieMitteilungGeoeffnet")}</WhoSees>
         </Section>
       )}
 
-      {d.canWithdraw && <Actions><Button variant="danger" onPress={withdraw}><Trash2 size={18} aria-hidden />Zurückziehen</Button></Actions>}
+      {d.canWithdraw && <Actions><Button variant="danger" onPress={withdraw}><Trash2 size={18} aria-hidden />{t("zurueckziehen")}</Button></Actions>}
       <p>{back}</p>
     </Shell>
   );
@@ -88,22 +90,23 @@ function LinkedText({ text }: { text: string }) {
 }
 
 function PollBox({ id, poll, tz, onVoted, onError }: { id: string; poll: Poll; tz: string; onVoted: (msg: string) => void; onError: (msg: string) => void }) {
+  const t = useTranslations("mitteilungen.detail");
   const total = poll.options.reduce((n, o) => n + (o.count ?? 0), 0);
   return (
-    <Section title={poll.anonymous ? "Anonyme Abstimmung" : "Abstimmung"}>
+    <Section title={poll.anonymous ? t("anonymeAbstimmung") : t("abstimmung")}>
       <Surface>
         <p className={m.question}>{poll.question}</p>
         <p className={m.hint}>
-          {poll.closed ? "Beendet." : poll.closesAt ? `Abstimmen bis ${fmt(poll.closesAt, tz)}.` : "Ohne Frist."}
+          {poll.closed ? t("beendet") : poll.closesAt ? t("abstimmenBis", { v1: fmt(poll.closesAt, tz) }) : t("ohneFrist")}
           {poll.multi && " Mehrere Antworten möglich."}
           {poll.anonymous && " Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern."}
         </p>
-        {poll.voters.map((v) => <VoteForm key={v.key} id={id} poll={poll} voter={v} single={poll.voters.length === 1 && v.label === "Deine Stimme"} onVoted={onVoted} onError={onError} />)}
+        {poll.voters.map((v) => <VoteForm key={v.key} id={id} poll={poll} voter={v} single={poll.voters.length === 1 && v.self === true} onVoted={onVoted} onError={onError} />)}
       </Surface>
 
       {poll.showResults ? (
         <Surface>
-          <ul className={m.results} aria-label="Ergebnis">
+          <ul className={m.results} aria-label={t("ergebnis")}>
             {poll.options.map((o) => (
               <li key={o.id}>
                 <div className={m.resultHead}><span>{o.label}</span><span className={m.resultCount}>{o.count ?? 0}</span></div>
@@ -112,12 +115,12 @@ function PollBox({ id, poll, tz, onVoted, onError }: { id: string; poll: Poll; t
               </li>
             ))}
           </ul>
-          <p className={m.hint}>{poll.ballots === 1 ? "1 Stimme" : `${poll.ballots} Stimmen`} abgegeben.</p>
+          <p className={m.hint}>{t("stimmen", { count: poll.ballots })} abgegeben.</p>
         </Surface>
       ) : (
         <p className={m.hint}>
-          {poll.resultsHiddenUntil ? `Das Ergebnis erscheint ab ${poll.resultsHiddenUntil} Stimmen, damit niemand eine einzelne Stimme ablesen kann (bisher ${poll.ballots}).`
-            : "Das Ergebnis siehst du nach deiner Stimme oder nach der Frist."}
+          {poll.resultsHiddenUntil ? t("dasErgebnisErscheintAb", { resultsHiddenUntil: poll.resultsHiddenUntil, ballots: poll.ballots })
+            : t("dasErgebnisSiehstDu")}
         </p>
       )}
     </Section>
@@ -125,30 +128,32 @@ function PollBox({ id, poll, tz, onVoted, onError }: { id: string; poll: Poll; t
 }
 
 function VoteForm({ id, poll, voter, single, onVoted, onError }: { id: string; poll: Poll; voter: Voter; single: boolean; onVoted: (msg: string) => void; onError: (msg: string) => void }) {
+  const t = useTranslations("mitteilungen.detail");
   const [picked, setPicked] = useState<string[]>(voter.optionIds ?? []);
   const [busy, setBusy] = useState(false);
   useEffect(() => { setPicked(voter.optionIds ?? []); }, [voter.optionIds]);
   const playerId = voter.key.startsWith("p:") ? voter.key.slice(2) : undefined;
   const name = `vote-${voter.key}`;
+  const voterLabel = voter.self ? t("deineStimme") : voter.firstName ? t("fuer", { name: voter.firstName }) : voter.label;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!picked.length) { onError("Bitte eine Antwort wählen."); return; }
+    if (!picked.length) { onError(t("bitteEineAntwortWaehlen")); return; }
     setBusy(true);
     try {
       await api(`/announcements/${id}/vote`, { method: "POST", body: { ...(playerId ? { playerId } : {}), optionIds: picked } });
-      onVoted(voter.voted ? "Stimme geändert." : "Stimme gespeichert.");
+      onVoted(voter.voted ? t("stimmeGeaendert") : t("stimmeGespeichert"));
     } catch (err: any) { onError(err.message); }
     setBusy(false);
   };
 
   return (
-    <form className={m.voter} onSubmit={submit} aria-label={single ? "Abstimmen" : voter.label}>
-      {!single && <p className={m.voterName}>{voter.label}</p>}
+    <form className={m.voter} onSubmit={submit} aria-label={single ? t("abstimmen") : voterLabel}>
+      {!single && <p className={m.voterName}>{voterLabel}</p>}
       {voter.voted && !voter.canChange ? (
-        <StatusPill tone="success">Abgestimmt</StatusPill>
+        <StatusPill tone="success">{t("abgestimmt")}</StatusPill>
       ) : !voter.canChange ? (
-        <StatusPill tone="neutral">Nicht abgestimmt</StatusPill>
+        <StatusPill tone="neutral">{t("nichtAbgestimmt")}</StatusPill>
       ) : (
         <>
           <fieldset className={m.choices}>
@@ -162,8 +167,8 @@ function VoteForm({ id, poll, voter, single, onVoted, onError }: { id: string; p
             ))}
           </fieldset>
           <Actions>
-            <Button variant="primary" type="submit" isDisabled={busy || !picked.length}>{voter.voted ? "Stimme ändern" : "Abstimmen"}</Button>
-            {voter.voted && <StatusPill tone="success">Abgestimmt</StatusPill>}
+            <Button variant="primary" type="submit" isDisabled={busy || !picked.length}>{voter.voted ? t("stimmeAendern") : t("abstimmen")}</Button>
+            {voter.voted && <StatusPill tone="success">{t("abgestimmt")}</StatusPill>}
           </Actions>
         </>
       )}

@@ -1,5 +1,5 @@
 import {
-  COMPETITION_KIND_DE, EVENT_ROLE_DE, EVENTS_SCOPE_DE, GAME_EVENT_TYPE_DE, GAME_STATUS_DE, LINEUP_SLOT_DE, LIVE_BUTTON_DE, LOAN_DE,
+  ATTENDANCE_DE, COMPETITION_KIND_DE, EVENT_ROLE_DE, EVENTS_SCOPE_DE, GAME_EVENT_TYPE_DE, GAME_STATUS_DE, LINEUP_SLOT_DE, LIVE_BUTTON_DE, LOAN_DE,
   MEMBERSHIP_KIND_DE, PENALTY_KIND_DE, POSITION_DE, ROLE_DE, SELF_EDIT_DE, SHOOTS_DE, SHOT_RESULT_DE, STAFF_ROLE_DE, STRENGTH_DE, VENUE_KIND_DE,
 } from "@openhockey/shared";
 import { tx } from "./locale";
@@ -43,3 +43,8 @@ export const EVENTS_SCOPE_L = localized("eventsScope", keysOf(EVENTS_SCOPE_DE));
 export const LIVE_BUTTON_L = localized("liveButton", keysOf(LIVE_BUTTON_DE));
 /** Wochentage Montag bis Sonntag (Index 0 = Montag, wie `WEEKDAY_DE`). */
 export const weekdayL = (): string[] => [1, 2, 3, 4, 5, 6, 7].map((d) => (tx() as unknown as (key: string) => string)(`labels.weekday.${d}`));
+export const ATTENDANCE_L = localized("attendance", keysOf(ATTENDANCE_DE));
+/** Kurzform der Antwort (Zusage, Vielleicht, Absage), z. B. in der Aufstellung. */
+export const RSVP_SHORT_L = localized("rsvpShort", ["yes", "maybe", "no"] as const) as Readonly<Record<string, string>>;
+/** Anwesenheit als Auswahl (Großschreibung), Reihenfolge wie angezeigt. */
+export const ATTENDANCE_OPTION_L = localized("attendanceOption", ["present", "excused", "unexcused"] as const);

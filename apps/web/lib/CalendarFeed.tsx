@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { CalendarSync, Copy } from "lucide-react";
 import { api, fmt } from "./api";
@@ -13,6 +14,7 @@ interface FeedInfo { enabled: boolean; canEditClub: boolean; exists: boolean; cr
  * (der Server kennt nur einen Hash). Wer ihn verliert, erzeugt einen neuen; der alte gilt dann nicht mehr.
  */
 export function CalendarFeed({ tz }: { tz: string }) {
+  const t = useTranslations("kalenderAbo");
   const [info, setInfo] = useState<FeedInfo | null>(null);
   const [link, setLink] = useState<{ url: string; webcalUrl: string } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -20,50 +22,47 @@ export function CalendarFeed({ tz }: { tz: string }) {
   useEffect(() => { load(); }, []);
   if (!info) return null;
 
-  const run = async (fn: () => Promise<void>) => { setMsg(null); try { await fn(); await load(); } catch (e: any) { setMsg({ ok: false, text: e?.message ?? "Das hat nicht geklappt." }); } };
+  const run = async (fn: () => Promise<void>) => { setMsg(null); try { await fn(); await load(); } catch (e: any) { setMsg({ ok: false, text: e?.message ?? t("dasHatNichtGeklappt") }); } };
   const create = () => run(async () => { setLink(await api("/me/calendar-feed", { method: "POST" })); });
-  const revoke = () => run(async () => { await api("/me/calendar-feed", { method: "DELETE" }); setLink(null); setMsg({ ok: true, text: "Der Link gilt nicht mehr. Entferne das Abo auch in deiner Kalender-App." }); });
+  const revoke = () => run(async () => { await api("/me/calendar-feed", { method: "DELETE" }); setLink(null); setMsg({ ok: true, text: t("derLinkGiltNicht") }); });
 
   return (
-    <Section title="Kalender-Abo">
+    <Section title={t("kalenderAbo")}>
       <Surface>
         {!info.enabled ? (
           <>
-            <p className={s.text}>Dein Verein hat das Kalender-Abo nicht freigegeben.{info.canEditClub && " Einschalten kannst du es unter Einstellungen."}</p>
+            <p className={s.text}>{t("deinVereinHatDas")}{info.canEditClub && " Einschalten kannst du es unter Einstellungen."}</p>
             {/* Auch bei abgeschaltetem Abo muss man einen alten Link beenden können. */}
-            {info.exists && <Button onPress={revoke}>Abo beenden</Button>}
+            {info.exists && <Button onPress={revoke}>{t("aboBeenden")}</Button>}
           </>
         ) : (
           <>
-            <p className={s.text}>
-              Die Termine deiner Teams in Google, Apple oder Outlook. Änderungen kommen je nach Kalender-App mit bis zu einem Tag Verzögerung an.
-            </p>
+            <p className={s.text}>{t("dieTermineDeinerTeams")}</p>
             {link && (
               <div className={s.part}>
                 <div className={ui.field}>
-                  <label htmlFor="abo-link" className={ui.fieldLabel}>Abo-Link</label>
+                  <label htmlFor="abo-link" className={ui.fieldLabel}>{t("aboLink")}</label>
                   <input id="abo-link" readOnly value={link.url} aria-describedby="abo-link-hint" onFocus={(e) => e.currentTarget.select()} />
-                  <span id="abo-link-hint" className={ui.fieldHint}>Wird nur jetzt angezeigt. Google Kalender: „Weitere Kalender“ → „Per URL“ und den Link einfügen. iPhone: „In Kalender-App öffnen“ antippen.</span>
+                  <span id="abo-link-hint" className={ui.fieldHint}>{t("wirdNurJetztAngezeigt")}</span>
                 </div>
                 <Actions>
-                  <Button onPress={() => { navigator.clipboard?.writeText(link.url).then(() => setMsg({ ok: true, text: "Link kopiert." }), () => setMsg({ ok: false, text: "Bitte den Link markieren und kopieren." })); }}><Copy size={18} aria-hidden />Link kopieren</Button>
-                  <a className={s.linkButton} href={link.webcalUrl}>In Kalender-App öffnen</a>
+                  <Button onPress={() => { navigator.clipboard?.writeText(link.url).then(() => setMsg({ ok: true, text: t("linkKopiert") }), () => setMsg({ ok: false, text: t("bitteDenLinkMarkieren") })); }}><Copy size={18} aria-hidden />{t("linkKopieren")}</Button>
+                  <a className={s.linkButton} href={link.webcalUrl}>{t("inKalenderAppOeffnen")}</a>
                 </Actions>
               </div>
             )}
             {info.exists && !link && (
-              <p className={s.text}>
-                Abo eingerichtet am {fmt(info.createdAt!, tz)} Uhr. {info.lastFetchedAt ? `Zuletzt abgerufen: ${fmt(info.lastFetchedAt, tz)} Uhr.` : "Noch nicht abgerufen."}
+              <p className={s.text}>{t("aboEingerichtetAmUhr", { v1: fmt(info.createdAt!, tz) })}{" "}{info.lastFetchedAt ? t("zuletztAbgerufenUhr", { v1: fmt(info.lastFetchedAt, tz) }) : t("nochNichtAbgerufen")}
               </p>
             )}
             <Actions>
-              <Button variant={info.exists ? "secondary" : "primary"} onPress={create}><CalendarSync size={18} aria-hidden />{info.exists ? "Neuen Link erzeugen (alter gilt nicht mehr)" : "Link erzeugen"}</Button>
-              {info.exists && <Button variant="danger" onPress={revoke}>Abo beenden</Button>}
+              <Button variant={info.exists ? "secondary" : "primary"} onPress={create}><CalendarSync size={18} aria-hidden />{info.exists ? t("neuenLinkErzeugenAlter") : t("linkErzeugen")}</Button>
+              {info.exists && <Button variant="danger" onPress={revoke}>{t("aboBeenden")}</Button>}
             </Actions>
           </>
         )}
       </Surface>
-      {info.enabled && <WhoSees>Wer den Link hat, sieht Zeit, Ort und Hinweis der Termine (keine Namen von Kindern, keine Zusagen, Helfer oder Fahrer). Gib ihn nicht weiter.</WhoSees>}
+      {info.enabled && <WhoSees>{t("werDenLinkHat")}</WhoSees>}
       {msg && <div className={s.after}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div>}
     </Section>
   );

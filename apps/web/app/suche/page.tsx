@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { api, fmt, useMe } from "../../lib/api";
@@ -21,6 +22,7 @@ interface Results {
  * (der Server filtert); Termine ab 30 Tagen zurück.
  */
 export default function Suche() {
+  const tr = useTranslations("suche");
   const me = useMe();
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const [q, setQ] = useState("");
@@ -47,30 +49,30 @@ export default function Suche() {
   const empty = res && !res.teams.length && !res.events.length && !res.players.length && !res.people.length && !res.announcements.length && !res.exercises?.length;
 
   return (
-    <Shell title="Suche">
+    <Shell title={tr("suche")}>
       <form role="search" onSubmit={(e) => e.preventDefault()}>
-        <Field label="Suchbegriff" type="search" value={q} onChange={(e) => setQ(e.target.value)} autoFocus maxLength={80}
-          hint="Teams, Termine, Spieler, Personen, Mitteilungen und Übungen. Mindestens 2 Zeichen." />
+        <Field label={tr("suchbegriff")} type="search" value={q} onChange={(e) => setQ(e.target.value)} autoFocus maxLength={80}
+          hint={tr("teamsTermineSpielerPersonen")} />
       </form>
       {error && <Notice tone="error">{error}</Notice>}
       <div aria-live="polite">
         {busy && !res && <Loading lines={3} />}
-        {empty && <EmptyState icon={Search}>Nichts gefunden zu „{q.trim()}“.</EmptyState>}
+        {empty && <EmptyState icon={Search}>{tr("nichtsGefundenZu", { v1: q.trim() })}</EmptyState>}
       </div>
       {res && (
         <>
-          {res.teams.length > 0 && <GroupedList title="Teams">{res.teams.map((t) => <Row key={t.id} href={`/teams/${t.id}`} sub={t.archived ? "alte Saison" : undefined}>{t.name}</Row>)}</GroupedList>}
-          {res.events.length > 0 && <GroupedList title="Termine">{res.events.map((e) => (
-            <Row key={e.id} href={`/events/${e.id}`} sub={`${fmt(e.startsAt, tz)}, ${e.location}${e.status === "cancelled" ? ", fällt aus" : ""}`}>{TYPE_L[e.type] ?? e.type} {e.teamName}</Row>
+          {res.teams.length > 0 && <GroupedList title={tr("teams")}>{res.teams.map((t) => <Row key={t.id} href={`/teams/${t.id}`} sub={t.archived ? tr("alteSaison") : undefined}>{t.name}</Row>)}</GroupedList>}
+          {res.events.length > 0 && <GroupedList title={tr("termine")}>{res.events.map((e) => (
+            <Row key={e.id} href={`/events/${e.id}`} sub={`${fmt(e.startsAt, tz)}, ${e.location}${e.status === "cancelled" ? tr("faelltAus") : ""}`}>{TYPE_L[e.type] ?? e.type} {e.teamName}</Row>
           ))}</GroupedList>}
-          {res.players.length > 0 && <GroupedList title="Spieler">{res.players.map((p) => <Row key={p.id} href={`/spieler/${p.id}`} sub={p.teamName ?? "kein laufendes Team"}>{p.name}</Row>)}</GroupedList>}
-          {res.people.length > 0 && <GroupedList title="Personen">{res.people.map((p) => <Row key={p.userId} href={p.href} sub={p.detail}>{p.name}</Row>)}</GroupedList>}
-          {!!res.exercises?.length && <GroupedList title="Übungen">{res.exercises.map((x) => <Row key={x.id} href={`/training/uebung/${x.id}`} sub={x.tags.join(", ") || undefined}>{x.title}</Row>)}</GroupedList>}
-          {res.announcements.length > 0 && <GroupedList title="Mitteilungen">{res.announcements.map((a) => <Row key={a.id} href={`/mitteilungen/${a.id}`} sub={fmt(a.createdAt, tz)}>{a.title}</Row>)}</GroupedList>}
+          {res.players.length > 0 && <GroupedList title={tr("spieler")}>{res.players.map((p) => <Row key={p.id} href={`/spieler/${p.id}`} sub={p.teamName ?? tr("keinLaufendesTeam")}>{p.name}</Row>)}</GroupedList>}
+          {res.people.length > 0 && <GroupedList title={tr("personen")}>{res.people.map((p) => <Row key={p.userId} href={p.href} sub={p.detail}>{p.name}</Row>)}</GroupedList>}
+          {!!res.exercises?.length && <GroupedList title={tr("uebungen")}>{res.exercises.map((x) => <Row key={x.id} href={`/training/uebung/${x.id}`} sub={x.tags.join(", ") || undefined}>{x.title}</Row>)}</GroupedList>}
+          {res.announcements.length > 0 && <GroupedList title={tr("mitteilungen")}>{res.announcements.map((a) => <Row key={a.id} href={`/mitteilungen/${a.id}`} sub={fmt(a.createdAt, tz)}>{a.title}</Row>)}</GroupedList>}
         </>
       )}
-      <WhoSees>Die Suche findet nur, was du auch sonst sehen darfst. Personen findest du über „Wer ist wer“; E-Mail-Adressen sehen nur Admins.</WhoSees>
-      <p className={m.hint}>Tipp: „Training“ oder „Spiel“ findet alle Termine dieser Art.</p>
+      <WhoSees>{tr("dieSucheFindetNur")}</WhoSees>
+      <p className={m.hint}>{tr("tippTrainingOderSpiel")}</p>
     </Shell>
   );
 }

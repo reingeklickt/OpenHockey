@@ -1,7 +1,9 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { ClipboardList, Plus, UserPlus } from "lucide-react";
-import { ATTENDANCE_DE, type AttendanceStatus } from "@openhockey/shared";
+import { type AttendanceStatus } from "@openhockey/shared";
+import { ATTENDANCE_L, ATTENDANCE_OPTION_L } from "../../../lib/labels";
 import { api } from "../../../lib/api";
 import { Actions, Button, GroupedList, Notice, Row, Section, SelectField, Segmented, StatusPill, Surface, useToast, WhoSees } from "../../../lib/ui";
 import t from "../../training/training.module.css";
@@ -11,6 +13,7 @@ interface PlanBrief { id: string; title: string; totalMinutes: number; forWholeT
 
 /** M13 Teil B: Trainingspläne am Termin. Trainerstab legt an; Spieler und Eltern sehen nur freigegebene Pläne, die für sie gelten. */
 export function TrainingPlans({ eventId, teamId, cancelled }: { eventId: string; teamId: string; cancelled: boolean }) {
+  const tr = useTranslations("termin.training");
   const [data, setData] = useState<{ canPlan: boolean; plans: PlanBrief[] } | null>(null);
   useEffect(() => {
     // 404 = Modul aus, 403 = keine Sicht: Abschnitt einfach weglassen.
@@ -25,7 +28,7 @@ export function TrainingPlans({ eventId, teamId, cancelled }: { eventId: string;
   ].filter(Boolean).join("; ");
 
   return (
-    <Section title="Trainingsplan">
+    <Section title={tr("trainingsplan")}>
       {data.plans.length > 0 && (
         <GroupedList>
           {data.plans.map((p) => <Row key={p.id} href={`/training/plan/${p.id}`} sub={sub(p)}>{p.title}</Row>)}
@@ -33,8 +36,8 @@ export function TrainingPlans({ eventId, teamId, cancelled }: { eventId: string;
       )}
       {data.canPlan && !cancelled && (
         <Actions>
-          <Button onPress={() => { window.location.href = `/training/plan/neu?team=${teamId}&event=${eventId}`; }}><Plus size={18} aria-hidden />{data.plans.length ? "Weiteren Plan anlegen" : "Plan anlegen"}</Button>
-          <Button variant="plain" onPress={() => { window.location.href = `/training?team=${teamId}&ansicht=plaene`; }}><ClipboardList size={18} aria-hidden />Aus Vorlage</Button>
+          <Button onPress={() => { window.location.href = `/training/plan/neu?team=${teamId}&event=${eventId}`; }}><Plus size={18} aria-hidden />{data.plans.length ? tr("weiterenPlanAnlegen") : tr("planAnlegen")}</Button>
+          <Button variant="plain" onPress={() => { window.location.href = `/training?team=${teamId}&ansicht=plaene`; }}><ClipboardList size={18} aria-hidden />{tr("ausVorlage")}</Button>
         </Actions>
       )}
     </Section>
@@ -47,15 +50,14 @@ interface AttendanceData {
   players: { playerId: string; name: string; guest: boolean; status: AttendanceStatus | null; rsvp: string | null; prefill: AttendanceStatus | null }[];
 }
 
-const OPTIONS: { id: AttendanceStatus; label: string }[] = [
-  { id: "present", label: "Anwesend" }, { id: "excused", label: "Entschuldigt" }, { id: "unexcused", label: "Unentschuldigt" },
-];
+const OPTION_IDS: AttendanceStatus[] = ["present", "excused", "unexcused"];
 
 /**
  * M13 Teil C: Anwesenheit bestätigen. Vorbelegt aus den Zusagen (Zusage = anwesend, Absage oder Ausfall = entschuldigt),
  * der Trainerstab prüft und speichert. Ab Beginn des Termins, nicht bei Absage. Gäste aus anderen Teams des Vereins.
  */
 export function Attendance({ eventId }: { eventId: string }) {
+  const tr = useTranslations("termin.training");
   const toast = useToast();
   const [data, setData] = useState<AttendanceData | null>(null);
   const [marks, setMarks] = useState<Record<string, AttendanceStatus | "">>({});
@@ -91,35 +93,35 @@ export function Attendance({ eventId }: { eventId: string }) {
     setGuestPick("");
   };
   const save = async () => {
-    if (missing) { setError(missing === 1 ? "Für einen Spieler fehlt noch die Angabe." : `Für ${missing} Spieler fehlt noch die Angabe.`); return; }
+    if (missing) { setError(missing === 1 ? tr("fuerEinenSpielerFehlt") : tr("fuerSpielerFehltNoch", { missing })); return; }
     setSaving(true); setError("");
     try {
       const r = await api<{ present: number; total: number }>(`/events/${eventId}/attendance`, { method: "PUT", body: {
         entries: list.map((p) => ({ playerId: p.playerId, status: marks[p.playerId] })),
       } });
-      toast.show(`Anwesenheit gespeichert: ${r.present} von ${r.total} da.`);
+      toast.show(tr("anwesenheitGespeichertVonDa", { present: r.present, total: r.total }));
       await load();
     } catch (e: any) { setError(e.message); }
     setSaving(false);
   };
 
   return (
-    <Section title="Anwesenheit">
+    <Section title={tr("anwesenheit")}>
       {!data.started ? (
-        <Notice tone="info">Die Anwesenheit bestätigst du ab Beginn des Termins. Vorbelegt wird sie aus den Zusagen.</Notice>
+        <Notice tone="info">{tr("dieAnwesenheitBestaetigstDu")}</Notice>
       ) : (
         <>
-          {data.counts.total !== null && <p className={t.counts}>{data.counts.present} von {data.counts.total} anwesend</p>}
-          {!data.recorded && data.canRecord && <p className={t.hint}>Noch nicht bestätigt. Vorbelegt aus den Zusagen: bitte prüfen und speichern.</p>}
+          {data.counts.total !== null && <p className={t.counts}>{tr("vonAnwesend", { present: data.counts.present ?? 0, total: data.counts.total })}</p>}
+          {!data.recorded && data.canRecord && <p className={t.hint}>{tr("nochNichtBestaetigtVorbelegt")}</p>}
           {error && <Notice tone="error">{error}</Notice>}
           {data.canRecord ? (
             <ul className={t.people}>
               {list.map((p) => (
                 <li key={p.playerId} className={t.person}>
                   <span className={t.personName}>{p.name}
-                    <span className={t.personSub}>{p.guest ? "Gast" : `Zusage: ${STATUS_L[p.rsvp ?? "open"] ?? "Offen"}`}</span>
+                    <span className={t.personSub}>{p.guest ? tr("gast") : `Zusage: ${STATUS_L[p.rsvp ?? "open"] ?? tr("offen")}`}</span>
                   </span>
-                  <Segmented<AttendanceStatus | ""> fill label={`Anwesenheit ${p.name}`} options={OPTIONS} value={marks[p.playerId] ?? ""}
+                  <Segmented<AttendanceStatus | ""> fill label={tr("anwesenheit2", { name: p.name })} options={OPTION_IDS.map((id) => ({ id, label: ATTENDANCE_OPTION_L[id] }))} value={marks[p.playerId] ?? ""}
                     onChange={(v) => setMarks((cur) => ({ ...cur, [p.playerId]: v }))} />
                 </li>
               ))}
@@ -128,31 +130,31 @@ export function Attendance({ eventId }: { eventId: string }) {
             <ul className={t.people}>
               {data.players.map((p) => (
                 <li key={p.playerId} className={t.person}>
-                  <span className={t.personName}>{p.name}{p.guest && <span className={t.personSub}>Gast</span>}</span>
-                  {p.status && <StatusPill tone={p.status === "present" ? "success" : p.status === "excused" ? "neutral" : "error"}>{ATTENDANCE_DE[p.status]}</StatusPill>}
+                  <span className={t.personName}>{p.name}{p.guest && <span className={t.personSub}>{tr("gast")}</span>}</span>
+                  {p.status && <StatusPill tone={p.status === "present" ? "success" : p.status === "excused" ? "neutral" : "error"}>{ATTENDANCE_L[p.status]}</StatusPill>}
                 </li>
               ))}
             </ul>
-          ) : <p className={t.hint}>Noch nicht bestätigt.</p>}
+          ) : <p className={t.hint}>{tr("nochNichtBestaetigt")}</p>}
           {data.canRecord && (
             <>
               {guests === null ? (
-                <Actions><Button variant="plain" onPress={loadGuests}><UserPlus size={18} aria-hidden />Gast hinzufügen</Button></Actions>
+                <Actions><Button variant="plain" onPress={loadGuests}><UserPlus size={18} aria-hidden />{tr("gastHinzufuegen")}</Button></Actions>
               ) : guests.length > 0 ? (
                 <Surface className={t.form}>
-                  <SelectField label="Gast aus einem anderen Team" value={guestPick} onChange={(e) => setGuestPick(e.target.value)}>
-                    <option value="">Bitte wählen</option>
+                  <SelectField label={tr("gastAusEinemAnderen")} value={guestPick} onChange={(e) => setGuestPick(e.target.value)}>
+                    <option value="">{tr("bitteWaehlen")}</option>
                     {guests.map((g) => <option key={g.id} value={g.id}>{g.name}{g.teamName ? ` (${g.teamName})` : ""}</option>)}
                   </SelectField>
-                  <Actions><Button isDisabled={!guestPick} onPress={addGuest}>Hinzufügen</Button></Actions>
+                  <Actions><Button isDisabled={!guestPick} onPress={addGuest}>{tr("hinzufuegen")}</Button></Actions>
                 </Surface>
-              ) : <p className={t.hint}>Keine weiteren Spieler im Verein.</p>}
-              <Actions><Button variant="primary" isDisabled={saving} onPress={save}>{data.recorded ? "Änderungen speichern" : "Anwesenheit speichern"}</Button></Actions>
+              ) : <p className={t.hint}>{tr("keineWeiterenSpielerIm")}</p>}
+              <Actions><Button variant="primary" isDisabled={saving} onPress={save}>{data.recorded ? tr("aenderungenSpeichern") : tr("anwesenheitSpeichern")}</Button></Actions>
             </>
           )}
         </>
       )}
-      <WhoSees>Anwesenheit mit Namen sehen der Trainerstab des Teams und der Verein, nicht Eltern oder Spieler. Nach 24 Monaten werden die Namen gelöscht, die Zahlen am Termin bleiben.</WhoSees>
+      <WhoSees>{tr("anwesenheitMitNamenSehen")}</WhoSees>
     </Section>
   );
 }

@@ -14,6 +14,9 @@ const DONE = [
   "lib/Footer.tsx", "lib/Providers.tsx", "lib/LanguageSettings.tsx", "lib/shell/AppShell.tsx", "lib/shell/nav.ts", "lib/shell/Plain.tsx",
   "lib/ui/Toast.tsx", "lib/ui/Confirm.tsx", "lib/ui/Rsvp.tsx",
   "lib/tests/TestHistory.tsx", "lib/tests/TestChart.tsx", "app/tests/vergleich/page.tsx", "app/tests/Targets.tsx",
+  "app/kalender/page.tsx", "app/start/page.tsx", "app/me/page.tsx", "app/events/[id]/page.tsx", "app/events/[id]/extras.tsx",
+  "app/events/[id]/training.tsx", "app/events/[id]/games.tsx", "app/events/[id]/nominations.tsx", "app/mitteilungen/page.tsx", "app/mitteilungen/[id]/page.tsx",
+  "app/suche/page.tsx", "app/kontakte/page.tsx", "lib/PushSettings.tsx", "lib/CalendarFeed.tsx",
 ];
 /** Eigennamen, die in jeder Sprache gleich bleiben. */
 const ALLOWED = new Set(["OpenHockey"]);
