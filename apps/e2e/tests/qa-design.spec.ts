@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, login, users } from "../helpers";
 
 // Regression: /qa Design Teil 3–5 (18.12.), Bericht openhockey/qa-18-12-design-teil3-5/ in den Projektdateien.
 test.describe("QA Design Teil 3–5", () => {
@@ -28,7 +28,7 @@ test.describe("QA Design Teil 3–5", () => {
     await expect(page.getByRole("button", { name: "Lizenzen speichern" })).toBeDisabled();
     await page.getByRole("button", { name: "Lizenz hinzufügen" }).click();
     await expect(page.getByRole("button", { name: "Lizenzen speichern" })).toBeEnabled();
-    await page.context().clearCookies();
+    await forgetSession(page);
 
     await login(page, users.admin);
     await page.goto("/einstellungen");

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, login, users } from "../helpers";
 import { E2E_VIDEO_DIR } from "../playwright.config";
 
 /**
@@ -26,7 +26,7 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await mod.click();
     await expect(mod).toBeChecked();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/video");
     await page.getByLabel("Titel").fill("Testspiel E2E");
@@ -48,7 +48,7 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await page.getByRole("group", { name: "Knopfleiste" }).getByRole("button", { name: "Tor" }).click();
     await expect(page.getByText("Marker „Tor“ gesetzt.")).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     await page.goto("/konto/video");
     await page.getByRole("checkbox", { name: /Video-Aufnahmen: Ben/ }).click();
@@ -56,7 +56,7 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await page.goto("/video");
     await expect(page.getByText("Mit dir wurde noch kein Video geteilt.")).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.admin);
     await page.goto("/einstellungen");
     await page.getByRole("checkbox", { name: /^Video Spielvideos/ }).click();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users, waitForMail } from "../helpers";
+import { forgetSession, login, users, waitForMail } from "../helpers";
 
 /** v0.9.0 Teil D: Trainer legt einen Fragebogen an, ein Elternteil antwortet für sein Kind, der Trainer sieht das Ergebnis. */
 
@@ -29,7 +29,7 @@ test.describe("v0.9.0 Teil D: Fragebögen", () => {
 
     await waitForMail(users.parent1, "Fragebogen: E2E-Feedback", 40_000, "Antworten in der App");
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     await page.goto("/umfragen");
     await page.getByRole("link", { name: /E2E-Feedback/ }).click();
@@ -41,7 +41,7 @@ test.describe("v0.9.0 Teil D: Fragebögen", () => {
     // Ergebnis nur für den Trainerstab (Standard): kein Ergebnis-Abschnitt für Eltern.
     await expect(page.getByRole("heading", { name: "Ergebnis" })).toHaveCount(0);
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/umfragen");
     await page.getByRole("link", { name: /E2E-Feedback/ }).click();

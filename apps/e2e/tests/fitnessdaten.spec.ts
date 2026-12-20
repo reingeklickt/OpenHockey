@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, login, users } from "../helpers";
 
 /**
  * v0.9.0 Teil I: Admin schaltet Belastung und Fitnessdaten ein, ein Elternteil willigt für Ben in „Fitnessdaten aus Dateien“ ein,
@@ -26,7 +26,7 @@ test.describe("v0.9.0 Teil I: Fitnessdaten", () => {
       await expect(page.getByText("Gespeichert.").first()).toBeVisible();
     }
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     await page.goto("/konto/wellness");
     const consent = page.getByRole("region", { name: "Einwilligung Fitnessdaten aus Dateien" });
@@ -42,7 +42,7 @@ test.describe("v0.9.0 Teil I: Fitnessdaten", () => {
     await expect(box.getByText("0 neue Tage, 2 schon da")).toBeVisible();
     await expect(box.getByRole("button", { name: "Übernehmen" })).toBeDisabled();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.admin);
     await page.goto("/einstellungen");
     for (const name of [/^Fitnessdaten Werte von Uhr/, /^Belastung Nach Training/]) {

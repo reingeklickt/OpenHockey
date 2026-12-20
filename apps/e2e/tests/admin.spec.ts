@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { linkIn, login, users, waitForMail } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail } from "../helpers";
 
 test.describe("Verwaltung", () => {
   test("Admin lädt ein Elternteil ein, die Person legt ein Passwort fest und sieht das Kind", async ({ page }) => {
@@ -15,7 +15,7 @@ test.describe("Verwaltung", () => {
     await expect(page.getByText(/eingeladen/).first()).toBeVisible();
 
     const mail = await waitForMail(email, "Einladung zu EC Dummy Eisbären");
-    await page.context().clearCookies();
+    await forgetSession(page);
     await page.goto(linkIn(mail, "reset-password"));
     await expect(page).toHaveURL(/\/reset\?token=/);
     await page.getByLabel("Neues Passwort").fill("einladung-passwort-1");

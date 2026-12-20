@@ -11,6 +11,16 @@ export const users = {
   foreignAdmin: "admin@fremd.test",
 };
 
+/**
+ * Sitzung im Browser vergessen (Cookies löschen), um als jemand anderes weiterzumachen. Erst die Seite verlassen: sonst
+ * merkt die offene Seite den Verlust der Sitzung (401), leitet selbst zur Anmeldung um und bricht damit das nächste
+ * page.goto ab (net::ERR_ABORTED, wackeliger Test in sprache.spec.ts, CI 20.12.).
+ */
+export async function forgetSession(page: Page) {
+  await page.goto("about:blank");
+  await page.context().clearCookies();
+}
+
 export async function login(page: Page, email: string, password = PASSWORD) {
   await page.goto("/");
   await page.getByLabel("E-Mail", { exact: true }).fill(email);

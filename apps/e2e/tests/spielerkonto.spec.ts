@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { linkIn, login, users, waitForMail } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail } from "../helpers";
 
 /** Passwort über den Link aus der Einladungsmail setzen (wie admin.spec.ts). */
 async function setPassword(page: Page, email: string, password: string) {
   const mail = await waitForMail(email, "Einladung zu EC Dummy Eisbären");
-  await page.context().clearCookies();
+  await forgetSession(page);
   await page.goto(linkIn(mail, "reset-password"));
   await page.getByLabel("Neues Passwort").fill(password);
   await page.getByRole("button", { name: "Speichern" }).click();
