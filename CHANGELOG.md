@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.8.1] - 2026-12-20
+
+Korrekturversion zu 0.8.0: die zwei vorgemerkten Hinweise aus dem Review der Leistungstests, ein größerer CSV-Import am Testtag und aktuelle Server-Bibliotheken. Keine Migrationen.
+
+### Behoben
+- Wer denselben Wert am Testtag oder in der Live-Erfassung ein zweites Mal korrigiert, während die erste Korrektur noch gesendet wird, bekommt keinen Konflikt mehr mit der eigenen Änderung. Die zweite Korrektur baut jetzt auf dem gerade gesendeten Stand auf.
+- Auf Englisch heißt der Hinweis bei ausgeschaltetem Bereich jetzt „Fitness tests“ wie der Seitentitel, nicht mehr „Performance tests“.
+- Der CSV-Import am Testtag nimmt wie die Web-App Dateien bis 1 MB an. Vorher lehnte der Server größere Dateien schon ab 100 kB ab.
+
+### Geändert
+- Die API läuft auf NestJS 11 mit Express 5, die Prüfung der Eingaben auf zod 4 (beides MIT). Damit ist der Sicherheitshinweis zu `@nestjs/core` 10 erledigt. Für Nutzer und Schnittstelle bleibt alles wie in 0.8.0: Die deutschen Fehlermeldungen nennen weiter das betroffene Feld, Zeiten ohne Sekunden (`2026-12-20T18:00+01:00`) und Zeitzonen ohne Doppelpunkt (`+0100`) werden weiter angenommen, eine Zeit ganz ohne Zeitzone gibt eine verständliche Meldung statt eines Serverfehlers, ein fehlendes Auswahlfeld heißt wieder „Pflichtfeld fehlt“, und eine Anfrage ganz ohne Inhalt nennt die fehlenden Felder.
+- `postcss` in der Web-App auf 8.5.35 angehoben (MIT), die mit Next.js gelieferte 8.4.31 hatte bekannte Sicherheitshinweise.
+
+### Für Entwickler
+- Zeitangaben in Schemas prüft die gemeinsame Regel `isoDateTime()` in `packages/shared/src/schemas.ts`, nicht `z.string().datetime()` (zod 4 verlangt dort Sekunden und `+01:00`).
+- Neuer Test `apps/api/src/zod-errors.test.ts` sichert die deutschen Fehlertexte ab.
+- Die Weiterleitung an Better Auth nutzt die Express-5-Schreibweise `/api/auth/{*splat}`.
+
+### Update
+- Von 0.8.0 mit `sudo scripts/update.sh v0.8.1`. Keine Migration, keine neuen Einstellungen.
+
+### Bekannte Einschränkungen
+- Wie bei 0.8.0: Englisch gilt erst für einen Teil der Oberfläche, Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft, und vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
+- `esbuild` über `drizzle-kit` meldet noch einen Sicherheitshinweis; das betrifft nur die Entwicklung, nicht den Betrieb.
+
 ## [0.8.0] - 2026-12-19
 
 Achte Alpha-Version: Leistungstests (M16) und Englisch als zweite Sprache. Der Trainerstab führt einen Testkatalog, legt Testtage an, erfasst die Ergebnisse am Handy oder per CSV und sieht Verlauf und Teamvergleich; der Verein trägt eigene Richtwerte ein. Größe und Gewicht stehen als Verlauf mit Datum im Spielerprofil. Anmeldung, Navigation und die Übersicht von „Mein Konto“ gibt es jetzt auch auf Englisch, jede Person wählt ihre Sprache selbst.
