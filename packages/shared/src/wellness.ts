@@ -8,8 +8,8 @@ import type { SurveyQuestionInput } from "./surveys";
  * Widerruf löscht die Werte, lesen nur Cheftrainer und Co-Trainer des Teams (`wellness:view`) und die betroffene Person.
  */
 
-/** Zwecke mit eigener Einwilligung je Spieler (`consents.purpose`). Teil G ergänzt `load`. */
-export const SENSITIVE_PURPOSES = ["wellness", "load"] as const;
+/** Zwecke mit eigener Einwilligung je Spieler (`consents.purpose`). Teil G ergänzt `load`, Teil I je Fitness-Adapter `fitness:<id>`. */
+export const SENSITIVE_PURPOSES = ["wellness", "load", "fitness:csv"] as const;
 export type SensitivePurpose = (typeof SENSITIVE_PURPOSES)[number];
 /** Wellness-Werte werden so lange nach der Messung aufbewahrt (Verlauf und Belastungswert brauchen keine älteren). */
 export const WELLNESS_RETENTION_DAYS = 365;

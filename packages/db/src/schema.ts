@@ -1348,8 +1348,11 @@ export const measurements = pgTable(
     revision: integer("revision").notNull().default(1),
     /** v0.9.0 Teil D: Antwort eines Fragebogens (eine je Messwert, Spieler und Durchgang). */
     surveyRoundId: uuid("survey_round_id"),
+    /** v0.9.0 Teil I: Kennung in der Quelle eines Adapters (Datei oder Anbieter); doppelte Übernahme fällt so heraus. */
+    externalId: text("external_id"),
   },
   (t) => [
+    uniqueIndex("measurements_external_uq").on(t.metricId, t.playerId, t.source, t.externalId).where(sql`${t.externalId} is not null`),
     uniqueIndex("measurements_survey_uq").on(t.metricId, t.playerId, t.surveyRoundId).where(sql`${t.surveyRoundId} is not null`),
     foreignKey({ columns: [t.surveyRoundId, t.clubId], foreignColumns: [surveyRounds.id, surveyRounds.clubId], name: "measurements_survey_round_club_fk" }).onDelete("cascade"),
     index("measurements_player_metric_idx").on(t.playerId, t.metricId, t.measuredAt),

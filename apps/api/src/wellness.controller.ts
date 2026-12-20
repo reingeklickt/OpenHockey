@@ -22,7 +22,7 @@ const setupSchema = z.object({
 }).strict();
 const settingsSchema = z.object({ minors: z.boolean() }).strict();
 const purposeSchema = z.enum(SENSITIVE_PURPOSES);
-const MODULE_OF: Record<SensitivePurpose, "wellness" | "load"> = { wellness: "wellness", load: "load" };
+const MODULE_OF: Record<SensitivePurpose, "wellness" | "load" | "fitness"> = { wellness: "wellness", load: "load", "fitness:csv": "fitness" };
 
 /**
  * v0.9.0 Teil E Wellness (Modul `wellness`). Check-in je Team einrichten (`survey:manage`), Vereinsschalter für Minderjährige

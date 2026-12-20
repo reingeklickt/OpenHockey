@@ -55,7 +55,7 @@ export const BEREICHE: Bereich[] = [
   },
   {
     // v0.9.0 Teil E: Einwilligung in Wellness-Werte für mich und meine Kinder (nur wenn das Modul an ist).
-    slug: "wellness", icon: HeartPulse, show: (me) => !!me.club && (me.modules.includes("wellness") || me.modules.includes("load")) && (me.kids.length > 0 || me.children.length > 0),
+    slug: "wellness", icon: HeartPulse, show: (me) => !!me.club && (me.modules.includes("wellness") || me.modules.includes("load") || me.modules.includes("fitness")) && (me.kids.length > 0 || me.children.length > 0),
     summary: (_, t) => t("bereich.wellness.stand"),
     render: () => <WellnessConsent />,
   },

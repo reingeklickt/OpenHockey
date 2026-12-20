@@ -12,6 +12,7 @@ import { BodyHistory } from "../../../lib/BodyHistory";
 import { Loans } from "../../../lib/Loans";
 import { PlayerStats } from "./stats";
 import { TestHistory } from "../../../lib/tests/TestHistory";
+import { FitnessImport } from "../../../lib/FitnessImport";
 import s from "../../ansichten.module.css";
 import pp from "./profil.module.css";
 import { POSITION_L, SHOOTS_L, STATUS_L, TYPE_L } from "../../../lib/labels";
@@ -80,6 +81,7 @@ export default function Spieler() {
               {p.edit.bodyMetrics && <BodyHistory playerId={p.id} onChange={load} />}
               {me?.modules.includes("games") && <PlayerStats playerId={p.id} />}
               {me?.modules.includes("tests") && <TestHistory playerId={p.id} />}
+              {me?.modules.includes("fitness") && <FitnessImport playerId={p.id} name={p.firstName} />}
               <Loans p={p} onChange={load} />
               {events(p.next.slice(0, 3), tr("alsNaechstes"), tr("keineKommendenTermine"))}
             </>

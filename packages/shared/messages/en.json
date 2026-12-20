@@ -2661,6 +2661,12 @@
         "text": "After training and games, OpenHockey briefly asks how hard it was and how long you took part. This gives the load of the session and a ratio of the last 7 to the last 28 days. This is health data too. Without consent nobody is asked and nothing is stored. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all load values immediately. Values are kept for at most 12 months.",
         "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coach of the team. The admin cannot see them.",
         "widerrufenText": "All load values are deleted immediately. You will not be asked again."
+      },
+      "fitness_csv": {
+        "titel": "Consent for fitness data from files",
+        "text": "You can import values from your watch or app as a file: training minutes, effort, load, resting heart rate and sleep. This is health data too. Without consent nothing can be imported. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all values from files immediately, values from questionnaires stay. Values are kept for at most 12 months.",
+        "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coach of the team, like wellness and training load. You, your parents and the head coach and assistant coach may import.",
+        "widerrufenText": "All values from files are deleted immediately."
       }
     }
   },
@@ -2704,5 +2710,22 @@
     "auWoche": "Load in 7 days",
     "verhaeltnis": "Ratio {wert}",
     "diagramm": "Load per day"
+  },
+  "fitness": {
+    "titel": "Fitness data of {name}",
+    "ohneEinwilligung": "Fitness data can be imported once the consent “Fitness data from files” is valid (under My account → Wellness and training load).",
+    "text": "Import values from a watch or app as a CSV file. You see a preview first, then you import. Days that are already there are skipped.",
+    "format": "Columns: datum; plus minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden",
+    "stand": "{n, plural, one {# value} other {# values}} from files, last on {datum}.",
+    "dateiWaehlen": "Choose file",
+    "zuGross": "The file is larger than 1 MB.",
+    "fehler": "{n, plural, one {One error} other {# errors}} in the file. Nothing imported.",
+    "zeile": "Row {line}: {message}",
+    "ausgeblendet": "Hidden in the value catalogue, not imported: {keys}",
+    "vorschau": "{neu} new days, {doppelt} already there",
+    "tag": "Day",
+    "schonDa": "already there",
+    "uebernehmen": "Import",
+    "uebernommen": "Imported: {inserted, plural, one {# value} other {# values}}{duplicates, plural, =0 {} other {, # already there}}."
   }
 }

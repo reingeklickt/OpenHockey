@@ -2661,6 +2661,12 @@
         "text": "Nach Training und Spiel fragt OpenHockey kurz, wie anstrengend es war und wie lange du dabei warst. Daraus entsteht die Belastung der Einheit und ein Verhältnis der letzten 7 zu den letzten 28 Tagen. Auch das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Belastungswerte sofort. Gespeichert wird höchstens 12 Monate.",
         "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams. Der Admin sieht sie nicht.",
         "widerrufenText": "Alle Belastungswerte werden sofort gelöscht. Danach wird nicht mehr gefragt."
+      },
+      "fitness_csv": {
+        "titel": "Einwilligung Fitnessdaten aus Dateien",
+        "text": "Du kannst Werte aus deiner Uhr oder App als Datei übernehmen: Trainingsminuten, Anstrengung, Belastung, Ruhepuls und Schlaf. Auch das sind Gesundheitsdaten. Ohne Einwilligung lässt sich nichts übernehmen. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Werte aus Dateien sofort, Werte aus Fragebögen bleiben. Gespeichert wird höchstens 12 Monate.",
+        "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams, wie Wellness und Belastung. Übernehmen dürfen du, deine Eltern und Cheftrainer und Co-Trainer.",
+        "widerrufenText": "Alle Werte aus Dateien werden sofort gelöscht."
       }
     }
   },
@@ -2704,5 +2710,22 @@
     "auWoche": "Belastung in 7 Tagen",
     "verhaeltnis": "Verhältnis {wert}",
     "diagramm": "Belastung je Tag"
+  },
+  "fitness": {
+    "titel": "Fitnessdaten von {name}",
+    "ohneEinwilligung": "Fitnessdaten lassen sich erst übernehmen, wenn die Einwilligung „Fitnessdaten aus Dateien“ gilt (unter Mein Konto → Wellness und Belastung).",
+    "text": "Werte aus Uhr oder App als CSV-Datei übernehmen. Erst kommt eine Vorschau, dann übernimmst du. Tage, die schon da sind, werden übersprungen.",
+    "format": "Spalten: datum; dazu minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden",
+    "stand": "{n, plural, one {# Wert} other {# Werte}} aus Dateien, zuletzt am {datum}.",
+    "dateiWaehlen": "Datei wählen",
+    "zuGross": "Die Datei ist größer als 1 MB.",
+    "fehler": "{n, plural, one {Ein Fehler} other {# Fehler}} in der Datei. Nichts übernommen.",
+    "zeile": "Zeile {line}: {message}",
+    "ausgeblendet": "Im Wertekatalog ausgeblendet, wird nicht übernommen: {keys}",
+    "vorschau": "{neu} neue Tage, {doppelt} schon da",
+    "tag": "Tag",
+    "schonDa": "schon da",
+    "uebernehmen": "Übernehmen",
+    "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}."
   }
 }

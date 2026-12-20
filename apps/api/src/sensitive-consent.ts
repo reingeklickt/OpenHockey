@@ -5,8 +5,15 @@ import { schema as s, type Db, type Tx } from "@openhockey/db";
 type Q = Db | Tx;
 type P = { id: string; birthDate: string | Date; userId: string | null };
 
-/** Kategorie im Wertekatalog, deren Werte ein Widerruf löscht. */
-export const PURPOSE_CATEGORY: Record<SensitivePurpose, string> = { wellness: "wellness", load: "load" };
+/**
+ * Was ein Widerruf löscht: bei Wellness und Belastung die Werte der Kategorie aus Fragebögen, Rechnung und Hand; bei einem
+ * Fitness-Adapter (Teil I) alle Werte genau dieser Quelle, egal in welcher Kategorie.
+ */
+export const PURPOSE_DELETES: Record<SensitivePurpose, { category: string; sources: string[] } | { source: string }> = {
+  wellness: { category: "wellness", sources: ["survey", "derived", "manual"] },
+  load: { category: "load", sources: ["survey", "derived", "manual"] },
+  "fitness:csv": { source: "adapter:csv" },
+};
 
 export async function minorsAllowed(q: Q, clubId: string): Promise<boolean> {
   const [cs] = await q.select({ v: s.clubSettings.wellnessMinors }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
@@ -42,13 +49,19 @@ export async function consentedIds(q: Q, clubId: string, players: readonly P[], 
   return new Set([...st].filter(([, v]) => v === "ok").map(([k]) => k));
 }
 
-/** Widerruf: alle Zustimmungen des Zwecks enden, die Werte der Kategorie (aus Fragebögen und Rechnung) werden gelöscht. */
+/** Widerruf: alle Zustimmungen des Zwecks enden, die Werte des Zwecks (siehe `PURPOSE_DELETES`) werden gelöscht. */
 export async function revokeAndDelete(tx: Tx, clubId: string, playerId: string, purpose: SensitivePurpose, now: Date): Promise<number> {
   await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt)));
+  const d = PURPOSE_DELETES[purpose];
+  if ("source" in d) {
+    const gone = await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId), eq(s.measurements.clubId, clubId), eq(s.measurements.source, d.source)))
+      .returning({ id: s.measurements.id });
+    return gone.length;
+  }
   const metricIds = (await tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions)
-    .where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, PURPOSE_CATEGORY[purpose])))).map((m) => m.id);
+    .where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, d.category)))).map((m) => m.id);
   if (!metricIds.length) return 0;
   const gone = await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId), inArray(s.measurements.metricId, metricIds),
-    inArray(s.measurements.source, ["survey", "derived", "manual"]))).returning({ id: s.measurements.id });
+    inArray(s.measurements.source, d.sources))).returning({ id: s.measurements.id });
   return gone.length;
 }

@@ -37,7 +37,7 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await page.goto("/umfragen");
     await expect(page.getByRole("link", { name: /Wellness-Check-in/ })).toHaveCount(0);
     await page.goto("/konto/wellness");
-    await page.getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
+    await page.getByRole("region", { name: "Einwilligung Wellness" }).getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
     await expect(page.getByText("Gilt. Ab jetzt wird gefragt.")).toBeVisible();
     await page.goto("/umfragen");
     await page.getByRole("link", { name: /Wellness-Check-in/ }).click();

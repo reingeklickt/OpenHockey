@@ -105,6 +105,12 @@ export const MODULES = {
     requires: ["surveys"],
     tables: ["load_settings"],
   },
+  fitness: {
+    name: "Fitnessdaten",
+    description: "Werte von Uhr oder App als Datei übernehmen (Minuten, Anstrengung, Belastung, Ruhepuls, Schlaf). Nur mit Einwilligung je Quelle; braucht Wellness oder Belastung.",
+    default: false,
+    tables: [],
+  },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;

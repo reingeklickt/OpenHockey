@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Notice, Section, Surface, Toggle, useConfirm, WhoSees } from "./ui";
 import { LoadHistory, WellnessHistory } from "./WellnessHistory";
+import { FitnessImport } from "./FitnessImport";
 import s from "./settings.module.css";
 
 type State = "ok" | "minors_off" | "needs_own" | "needs_parent" | "needs_account";
@@ -14,12 +15,16 @@ interface Info { purposes: string[]; minorsAllowed: boolean; players: ({ playerI
  * v0.9.0 Teile E und G: Einwilligung in Wellness- und Belastungswerte (Gesundheitsdaten) für mich und meine Kinder. Zustimmen ist freiwillig und
  * jederzeit widerrufbar; der Widerruf löscht die Werte sofort. Ob die Einwilligung gilt, entscheidet der Server.
  */
+/** Schlüssel in den Sprachdateien: `fitness:csv` → `fitness_csv` (der Punkt trennt dort Ebenen, der Doppelpunkt stört). */
+const key = (purpose: string) => purpose.replace(":", "_") as "wellness";
+
 export function WellnessConsent() {
   const t = useTranslations("wellness");
   const confirm = useConfirm();
   const [info, setInfo] = useState<Info | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [version, setVersion] = useState(0);
   const load = () => api<Info>("/me/wellness-consents").then(setInfo).catch(() => setInfo(null)).finally(() => setLoaded(true));
   useEffect(() => { load(); }, []);
   if (!loaded) return null;
@@ -27,20 +32,21 @@ export function WellnessConsent() {
 
   async function change(purpose: string, playerId: string, name: string, on: boolean) {
     setMsg(null);
-    if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: t(`zweck.${purpose as "wellness"}.widerrufenText`), confirm: t("widerrufen"), danger: true }))) return;
+    if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: t(`zweck.${key(purpose)}.widerrufenText`), confirm: t("widerrufen"), danger: true }))) return;
     try {
-      const r = await api<{ deleted?: number }>(`/me/wellness-consents/${playerId}/${purpose}`, { method: on ? "PUT" : "DELETE" });
+      const r = await api<{ deleted?: number }>(`/me/wellness-consents/${playerId}/${encodeURIComponent(purpose)}`, { method: on ? "PUT" : "DELETE" });
       setMsg({ ok: true, text: on ? t("gespeichert") : t("widerrufenFertig", { count: r.deleted ?? 0 }) });
     } catch (e: any) { setMsg({ ok: false, text: e?.message ?? t("fehler") }); }
     await load();
+    setVersion((v) => v + 1);
   }
 
   const ok = (purpose: string) => info!.players.filter((p) => (p[purpose] as Entry | undefined)?.state === "ok");
   return (
     <>
       {info.purposes.map((purpose) => (
-        <Section key={purpose} title={t(`zweck.${purpose as "wellness"}.titel`)}>
-          <Surface><p className={s.text}>{t(`zweck.${purpose as "wellness"}.text`)}</p></Surface>
+        <Section key={purpose} title={t(`zweck.${key(purpose)}.titel`)}>
+          <Surface><p className={s.text}>{t(`zweck.${key(purpose)}.text`)}</p></Surface>
           <div className={`${s.list} ${s.gapTop}`}>
             {info.players.map((p) => {
               const e = p[purpose] as Entry;
@@ -48,12 +54,13 @@ export function WellnessConsent() {
               return <Toggle key={p.playerId} label={t("einwilligenFuer", { name })} hint={t(`stand.${e.state}`)} checked={e.mine} disabled={!e.mine && !e.canGrant} onChange={(v) => change(purpose, p.playerId, name, v)} />;
             })}
           </div>
-          <WhoSees>{t(`zweck.${purpose as "wellness"}.werSieht`)}</WhoSees>
+          <WhoSees>{t(`zweck.${key(purpose)}.werSieht`)}</WhoSees>
         </Section>
       ))}
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
       {info.purposes.includes("wellness") && ok("wellness").map((p) => <WellnessHistory key={p.playerId} playerId={p.playerId} name={p.self ? t("ich") : p.firstName} />)}
       {info.purposes.includes("load") && ok("load").map((p) => <LoadHistory key={p.playerId} playerId={p.playerId} name={p.self ? t("ich") : p.firstName} />)}
+      {info.purposes.includes("fitness:csv") && ok("fitness:csv").map((p) => <FitnessImport key={`${p.playerId}-${version}`} playerId={p.playerId} name={p.self ? t("ich") : p.firstName} />)}
     </>
   );
 }

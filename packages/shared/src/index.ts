@@ -18,3 +18,4 @@ export * from "./tests";
 export * from "./surveys";
 export * from "./wellness";
 export * from "./load";
+export * from "./fitness";
