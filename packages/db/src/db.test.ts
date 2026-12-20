@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { can, visibleTeamIds } from "@openhockey/shared";
-import { createDb, loadActorContext, runMigrations, seedDummy, schema as s, encryptSecret, decryptSecret } from "./index";
+import { createDb, loadActorContext, runMigrations, seedDummy, seedTestverein, schema as s, encryptSecret, decryptSecret } from "./index";
 
 const URL = process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_test";
 const { db, pool } = createDb(URL);
@@ -60,6 +60,37 @@ describe("Rechte gegen echte Daten", () => {
     const [u] = await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
     const ctx = await loadActorContext(db, u!.id, ids.clubId);
     expect([...(visibleTeamIds(ctx, NOW) as Set<string>)]).toEqual([ids.u11]);
+  });
+});
+
+describe("Testverein (seed-testverein.ts)", () => {
+  // Echte Uhrzeit: der Testverein legt Termine ab morgen an, die Rechte gelten ab Saisonstart.
+  const at = new Date();
+  let tv: Awaited<ReturnType<typeof seedTestverein>>;
+  beforeAll(async () => { tv = await seedTestverein(db); });
+
+  it("legt zwölf Teams mit Kader, Terminen und Spielen neben dem Dummy-Verein an", () => {
+    expect(Object.keys(tv.teams)).toHaveLength(12);
+    expect(tv.counts.players).toBeGreaterThan(200);
+    expect(tv.counts.events).toBeGreaterThan(50);
+    expect(tv.counts.games).toBeGreaterThan(20);
+  });
+  it("bricht beim zweiten Lauf ab", async () => {
+    await expect(seedTestverein(db)).rejects.toThrow(/gibt es schon/);
+  });
+  it("feste Logins haben die erwarteten Rechte", async () => {
+    const ctxOf = async (email: string) => {
+      const [u] = await db.select().from(s.users).where(eq(s.users.email, email));
+      return loadActorContext(db, u!.id, tv.clubId);
+    };
+    expect([...(visibleTeamIds(await ctxOf("trainer@testverein.test"), at) as Set<string>)]).toEqual([tv.teams.u15]);
+    expect(visibleTeamIds(await ctxOf("admin@testverein.test"), at)).toBe("all");
+    const parent = await ctxOf("eltern@testverein.test");
+    expect(parent.children).toHaveLength(2);
+    const youth = await ctxOf("jugend@testverein.test");
+    expect(can(youth, "team:view", { type: "team", clubId: tv.clubId, teamId: tv.teams.u11! }, at)).toBe(true);
+    expect(can(youth, "rsvp:view_names", { type: "team", clubId: tv.clubId, teamId: tv.teams.u11! }, at)).toBe(true);
+    expect(can(youth, "team:view", { type: "team", clubId: tv.clubId, teamId: tv.teams.h1! }, at)).toBe(false);
   });
 });
 
