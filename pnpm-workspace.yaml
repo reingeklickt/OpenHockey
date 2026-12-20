@@ -1,3 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Next.js bringt eine alte postcss-Version mit (Sicherheitshinweise GHSA-qx2v-qp2m-jg93 u. a.), nur beim Bauen genutzt.
+overrides:
+  postcss@<8.5.23: ^8.5.35

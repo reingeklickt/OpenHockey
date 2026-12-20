@@ -171,6 +171,10 @@ describe("M16 Teil B: Testtage", () => {
     // Formelzeichen werden abgelehnt.
     const evil = `${head}\n${anna};;=HYPERLINK("x");;4;;;;`;
     expect((await send(coach, "post", `/test-days/${id}/import/preview`, { csv: evil }).expect(201)).body.errors[0].message).toMatch(/nicht erlaubt/);
+    // QA 20.12.: Die Web-App lässt Dateien bis 1 MB zu, also darf der Server nicht schon bei 100 kB (Standard von express.json) abbrechen.
+    const big = `${head}\n${`${ben};;Ben;;5;;160;;\n`.repeat(5000)}`;
+    expect(big.length).toBeGreaterThan(150_000);
+    expect((await send(coach, "post", `/test-days/${id}/import/preview`, { csv: big }).expect(201)).body.ok).toBe(false);
   });
 
   it("Modul aus: 404", async () => {
