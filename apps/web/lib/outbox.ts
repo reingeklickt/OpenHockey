@@ -34,6 +34,29 @@ export async function discard(scope: string, id: string): Promise<void> {
   await del(keyOf(scope, id), db());
 }
 
+/**
+ * Stand, auf den sich ein Eintrag bezieht: `baseRevision` (Testtag) oder `revision` (Live) im Body, bei DELETE `?revision=` in der Adresse.
+ * Fehlt er, ersetzt der Server nur die eigene unveränderte Zeile.
+ */
+function baseOf(r: OutboxRequest): number | undefined {
+  if (r.method === "DELETE") { const m = /[?&]revision=(\d+)/.exec(r.path); return m ? Number(m[1]) : undefined; }
+  const b = r.body as { baseRevision?: unknown; revision?: unknown } | undefined;
+  const v = b?.baseRevision ?? b?.revision;
+  return typeof v === "number" ? v : undefined;
+}
+
+function withBase(r: OutboxRequest, rev: number): OutboxRequest {
+  if (r.method === "DELETE") {
+    const path = /[?&]revision=\d+/.test(r.path) ? r.path.replace(/([?&]revision=)\d+/, `$1${rev}`) : `${r.path}${r.path.includes("?") ? "&" : "?"}revision=${rev}`;
+    return { ...r, path };
+  }
+  // Ohne Stand im Body bleibt er weg: Der Feldname hängt vom Ziel ab, und die eigene erste Zeile ersetzt der Server ohnehin.
+  const b = r.body as Record<string, unknown> | undefined;
+  if (b && "baseRevision" in b) return { ...r, body: { ...b, baseRevision: rev } };
+  if (b && "revision" in b) return { ...r, body: { ...b, revision: rev } };
+  return r;
+}
+
 /** Ein Senden zur Zeit je Scope (Online-Ereignis und Zeitgeber können gleichzeitig auslösen). */
 const running = new Map<string, Promise<FlushResult>>();
 export interface FlushResult { sent: { id: string; response: unknown }[]; offline: boolean }
@@ -51,11 +74,19 @@ export function flush(scope: string): Promise<FlushResult> {
     // (QA M16 ISSUE-004: „2 Werte warten auf das Senden“ bis zu 10 s lang, obwohl das Netz da war).
     const tried = new Set<string>();
     const next = async () => (await list(scope)).filter((e) => !e.failed && !tried.has(`${e.id}\n${JSON.stringify(e.request)}`));
+    // Eigene Schreibvorgänge dieses Laufs: Eine Korrektur, die noch auf demselben Stand aufbaut wie ein gerade
+    // gesendeter Eintrag, bezieht sich auf dessen Ergebnis. Sonst meldete der Server einen Konflikt gegen die
+    // eigene Änderung („Inzwischen hat jemand …“), wenn jemand schnell zweimal korrigiert (/review PR 152).
+    const written = new Map<string, { base: number | undefined; revision: number }>();
     let stop = false;
     for (let batch = await next(); batch.length && !stop; batch = await next()) for (const e of batch) {
       tried.add(`${e.id}\n${JSON.stringify(e.request)}`);
+      const own = written.get(e.id);
+      const request = own && baseOf(e.request) === own.base ? withBase(e.request, own.revision) : e.request;
       try {
-        const response = await api(e.request.path, { method: e.request.method, body: e.request.body });
+        const response = await api(request.path, { method: request.method, body: request.body });
+        const revision = (response as { revision?: unknown } | undefined)?.revision;
+        if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision });
         const now = await get<OutboxEntry>(keyOf(scope, e.id), db());
         // Wurde der Eintrag während des Sendens ersetzt, bleibt die neuere Fassung stehen.
         if (now && JSON.stringify(now.request) === JSON.stringify(e.request)) await del(keyOf(scope, e.id), db());
