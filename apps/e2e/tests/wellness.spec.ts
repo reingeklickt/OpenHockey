@@ -51,7 +51,9 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await page.context().clearCookies();
     await login(page, users.coach);
     await page.goto("/umfragen");
-    await expect(page.getByText(/^1 von \d+ eingewilligt$/)).toBeVisible();
+    // Der Zähler zählt die heutigen Teammitglieder. Im Gesamtlauf ist Ben dann schon in die U13 gewechselt
+    // (teamalltag.spec.ts), war bei Öffnung des Check-ins aber noch in der U11. Die Einwilligung prüft die Tagesübersicht.
+    await expect(page.getByText(/^\d+ von \d+ eingewilligt$/)).toBeVisible();
     await page.getByRole("link", { name: /Tagesübersicht/ }).click();
     await expect(page.getByText("1 von 1 haben an diesem Tag geantwortet.")).toBeVisible();
     await expect(page.getByRole("table")).toContainText("Ben Beispiel");
