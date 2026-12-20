@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
-import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { createDb, runMigrations, schema as s, seedDummy, seedMetricTemplate } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { runRetention } from "./retention";
@@ -163,14 +163,26 @@ describe("v0.9.0 Teil D: Fragebögen", () => {
     // Ein Elternteil ohne eigene Antwort sieht das Ergebnis erst nach dem Schluss.
     await (await login("eltern3@dummy.test")).get(`/survey-rounds/${round!.id}/results`).expect(403);
     // Anonym mit Messwert lehnt schon das Schema ab.
-    const [metric] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.valueType, "number")));
+    const [metric] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.valueType, "number"), eq(s.metricDefinitions.category, "game")));
     await send(coach, "post", "/surveys", { teamId: ids.u11, title: "x", anonymous: true, results: "staff", schedule: "once", timeLocal: "10:00", openHours: 1, startsOn: today(),
       questions: [{ type: "number", label: "x", metricId: metric!.id }] }).expect(400);
   });
 
+  it("Fragebogen darf keine Wellness- oder Belastungswerte schreiben (nur mit Einwilligung über Check-in und Abfrage)", async () => {
+    const coach = await login("trainer@dummy.test");
+    await seedMetricTemplate(db, ids.clubId);
+    const sensitive = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), inArray(s.metricDefinitions.category, ["wellness", "load"]), eq(s.metricDefinitions.valueType, "number")));
+    expect(sensitive.length).toBeGreaterThan(0);
+    for (const m of sensitive) {
+      const res = await send(coach, "post", "/surveys", { teamId: ids.u11, title: "Schlaf", anonymous: false, results: "staff", schedule: "once", timeLocal: "10:00", openHours: 1, startsOn: today(),
+        questions: [{ type: "number", label: "Wert", metricId: m.id }] }).expect(400);
+      expect(res.body.details.join(" ")).toContain("Wellness");
+    }
+  });
+
   it("Frage mit Messwert schreibt eine Zeile in measurements", async () => {
     const coach = await login("trainer@dummy.test");
-    const [metric] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.valueType, "number")));
+    const [metric] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.valueType, "number"), eq(s.metricDefinitions.category, "game")));
     const id = await onceSurvey(coach, { title: "Messwert", questions: [{ type: "number", label: "Wert", min: 0, max: 500, metricId: metric!.id, required: true }] });
     await sweepSurveyRounds(db, NO_PUSH);
     const [round] = await roundsOf(id);
@@ -236,7 +248,7 @@ describe("v0.9.0 Teil D: Fragebögen", () => {
 
   it("Anonymisieren löscht Antworten mit Namen und Messwerte aus Fragebögen", async () => {
     const coach = await login("trainer@dummy.test");
-    const [metric] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.valueType, "number")));
+    const [metric] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.valueType, "number"), eq(s.metricDefinitions.category, "game")));
     const id = await onceSurvey(coach, { title: "Löschen", questions: [{ type: "text", label: "Text" }, { type: "number", label: "Zahl", metricId: metric!.id }] });
     await sweepSurveyRounds(db, NO_PUSH);
     const [round] = await roundsOf(id);

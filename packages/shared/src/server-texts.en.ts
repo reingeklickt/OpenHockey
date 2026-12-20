@@ -329,6 +329,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Mehrere Vereine: bitte einen Verein wählen (Header X-Club-Id)": "Several clubs: please choose a club (header X-Club-Id)",
   "Messwert nur bei Skala oder Zahl": "Measurement only for scale or number",
   "Messwert unbekannt": "Unknown measurement",
+  "Wellness- und Belastungswerte lassen sich nicht über einen eigenen Fragebogen erfassen": "Wellness and load values cannot be recorded with a custom questionnaire",
   "Mindestens 2 Antworten zur Auswahl": "At least 2 answers to choose from",
   "Mindestens 2 Zeichen": "At least 2 characters",
   "Mindestens ein Empfänger": "At least one recipient",

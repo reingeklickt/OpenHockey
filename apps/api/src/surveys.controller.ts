@@ -5,7 +5,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { randomInt } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
-  ANONYMOUS_MIN_RESPONSES, can, checkAnswer, LOAD_KEYS, sessionLoad, translateServerText, mayAnswerForPlayer, summarize, surveyAnswerSchema, surveyCreateSchema, surveyPatchSchema, visiblePlayerIds,
+  ANONYMOUS_MIN_RESPONSES, can, checkAnswer, LOAD_KEYS, SENSITIVE_METRIC_CATEGORIES, sessionLoad, translateServerText, mayAnswerForPlayer, summarize, surveyAnswerSchema, surveyCreateSchema, surveyPatchSchema, visiblePlayerIds,
   type ActorContext, type SurveyQuestion,
 } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
@@ -118,9 +118,12 @@ export class SurveysController {
     const metricIds = [...new Set(input.questions.flatMap((q) => (q.metricId ? [q.metricId] : [])))];
     if (metricIds.length !== input.questions.filter((q) => q.metricId).length) throw invalidInput("Jeder Messwert nur einmal");
     if (metricIds.length) {
-      const ms = await this.db.select({ id: s.metricDefinitions.id, valueType: s.metricDefinitions.valueType }).from(s.metricDefinitions)
+      const ms = await this.db.select({ id: s.metricDefinitions.id, valueType: s.metricDefinitions.valueType, category: s.metricDefinitions.category }).from(s.metricDefinitions)
         .where(and(eq(s.metricDefinitions.clubId, a.clubId), inArray(s.metricDefinitions.id, metricIds), sql`${s.metricDefinitions.archivedAt} is null`));
       if (ms.length !== metricIds.length) throw invalidInput("Messwert unbekannt");
+      // Wellness und Belastung sind Gesundheitsdaten: sie entstehen nur im Check-in bzw. in der Abfrage nach dem Termin, wo
+      // Modul, Einwilligung und Sichtrecht (wellness:view/load:view) geprüft werden. Ein eigener Fragebogen umginge das.
+      if (ms.some((m) => SENSITIVE_METRIC_CATEGORIES.includes(m.category))) throw invalidInput("Wellness- und Belastungswerte lassen sich nicht über einen eigenen Fragebogen erfassen");
     }
     const created = await writeWithAudit(this.db, a, "survey:manage", { op: "survey:create", teamId: input.teamId }, async (tx) => {
       const [sv] = await tx.insert(s.surveys).values({
