@@ -48,7 +48,7 @@ export function WellnessTeam({ teamId, tz }: { teamId: string; tz: string }) {
         <GroupedList>
           {info.canView && <Row href={`/umfragen/wellness/${teamId}`} sub={t("tagesuebersichtSub")}>{t("tagesuebersicht")}</Row>}
           <Row href={info.canView && info.survey.lastRoundId ? `/umfragen/runde/${info.survey.lastRoundId}` : undefined}
-            sub={<>{t("taeglichUm", { zeit: info.survey.timeLocal })}{info.survey.lastOpensAt ? ` · ${t("zuletzt", { zeit: fmt(info.survey.lastOpensAt, tz) })}` : ""}</>}
+            sub={<>{t("taeglichUm", { zeit: info.survey.timeLocal })}{info.survey.lastOpensAt ? `, ${t("zuletzt", { zeit: fmt(info.survey.lastOpensAt, tz) })}` : ""}</>}
             value={<StatusPill tone={info.consented ? "success" : "neutral"}>{t("eingewilligt", { n: info.consented, gesamt: info.players })}</StatusPill>}>
             {t("checkIn")}
           </Row>

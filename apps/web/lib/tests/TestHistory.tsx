@@ -98,7 +98,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
                       <td>{fmtDay(p.heldOn)}</td>
                       <td>{p.dayName}<span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
                       <td>{p.value === null ? "–" : fmtNumber(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : t("verfehlt")}</span>}</td>
-                      <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(" · ")}</td>
+                      <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(", ")}</td>
                     </tr>
                   ))}
                 </tbody>

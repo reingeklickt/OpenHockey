@@ -30,7 +30,10 @@
 .now { position: absolute; top: -2px; bottom: -2px; width: 2px; left: var(--at); background: var(--c-text); pointer-events: none; }
 
 .upload { display: grid; margin: 0 0 var(--space-lg); }
-.file { min-height: 44px; }
+.fileLabel { position: relative; display: inline-flex; align-items: center; gap: var(--space-sm); justify-self: start; max-width: 100%; min-height: 44px; padding: 0 var(--space-lg); border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.fileLabel:focus-within { outline: 3px solid var(--c-link); outline-offset: 2px; }
+.fileLabel[data-disabled] { opacity: .45; cursor: not-allowed; }
+.file { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .progress { height: 8px; border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; margin: var(--space-xs) 0; }
 .progressBar { height: 100%; width: var(--pct); background: var(--tint); }
 .quota { font-size: 14px; color: var(--c-muted); margin: 0 0 var(--space-md); font-variant-numeric: tabular-nums; }
@@ -49,3 +52,20 @@
 .label { font-size: 14px; font-weight: 600; }
 .field { display: grid; gap: var(--space-xs); margin: 0 0 var(--space-md); }
 .swatch { width: 44px; height: 44px; padding: 2px; }
+
+/* Design-Review 0.9.0: Marker als Zeile, Spieler erst auf Wunsch (Aufklappen), nur mit Einwilligung wählbar. */
+.marker { position: relative; padding: var(--space-md) var(--space-lg); }
+.marker + .marker::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.markerHead { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.markerSeek { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: var(--c-text); cursor: pointer; text-align: left; }
+.markerSeek:hover .markerLabel { text-decoration: underline; }
+.markerSeek:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; border-radius: var(--radius-sm); }
+.markerTime { font-weight: var(--weight-number); font-variant-numeric: tabular-nums; min-width: 3.5em; }
+.markerLabel { font-weight: 600; }
+.markerNote { margin: 0 0 var(--space-xs); }
+.markerPlayers { margin: 0; font-size: 14px; color: var(--c-muted); }
+.assign { margin: var(--space-xs) 0 var(--space-sm); }
+.assignSummary { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-link); font-weight: 600; cursor: pointer; }
+.assignSummary:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; border-radius: var(--radius-sm); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.marker .players { border: 0; padding: 0; margin: 0; }

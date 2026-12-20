@@ -2718,7 +2718,8 @@
     "verlaufVon": "Belastung von {name}",
     "auWoche": "Belastung in 7 Tagen",
     "verhaeltnis": "Verhältnis {wert}",
-    "diagramm": "Belastung je Tag"
+    "diagramm": "Belastung je Tag",
+    "eigeneNochKeine": "Noch keine Belastungswerte. Nach Training und Spiel wird kurz gefragt, danach erscheint hier der Verlauf."
   },
   "fitness": {
     "titel": "Fitnessdaten von {name}",
@@ -2964,6 +2965,12 @@
     "zurueckgenommenAm": "zurückgenommen am {at}",
     "zuruecknehmen": "Zurücknehmen",
     "zuruecknehmenText": "{name} sieht den Inhalt danach nicht mehr. Ein schon geöffneter Abspiel-Link läuft nach spätestens vier Stunden ab.",
-    "zuruecknehmenTitel": "Freigabe zurücknehmen?"
+    "zuruecknehmenTitel": "Freigabe zurücknehmen?",
+    "markerAnspringen": "Zu {zeit} springen: {label}",
+    "keinSpielerZugeordnet": "Kein Spieler zugeordnet",
+    "spielerZuordnen": "Spieler zuordnen",
+    "niemandMitEinwilligung": "Noch hat niemand im Team in Video-Aufnahmen eingewilligt.",
+    "ohneEinwilligungAnzahl": "{count, plural, one {# Spieler ohne Einwilligung kann nicht zugeordnet werden.} other {# Spieler ohne Einwilligung können nicht zugeordnet werden.}}",
+    "dateiWaehlen": "Datei wählen"
   }
 }

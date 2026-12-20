@@ -48,3 +48,4 @@
 
 /* v0.9.0 Teil F: Wellness-Tagesübersicht, „ungewöhnlich“ ohne Richtung (z. B. Schlafdauer) */
 .unusual { color: var(--c-warning); }
+.caption { caption-side: top; text-align: left; padding: 0 0 var(--space-sm); }

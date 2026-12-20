@@ -59,7 +59,7 @@ export default function TeamLoadPage() {
       {!data ? (!error && <Loading lines={4} />) : data.players.length === 0 ? <Notice>{t("nochKeineWerte")}</Notice> : (
         <div className={t2.tableWrap}>
           <table className={t2.table}>
-            <caption className={u.hint}>{t("legende")}</caption>
+            <caption className={`${u.hint} ${u.caption}`}>{t("legende")}</caption>
             <thead><tr>
               <th scope="col">{t("spieler")}</th><th scope="col">{t("woche")}</th><th scope="col">{t("akut")}</th>
               <th scope="col">{t("chronisch")}</th><th scope="col">{t("verhaeltnisKurz")}</th>

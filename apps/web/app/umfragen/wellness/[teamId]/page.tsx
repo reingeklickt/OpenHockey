@@ -44,10 +44,10 @@ export default function WellnessDay() {
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={4} />) : data.players.length === 0 ? <Notice>{t("niemandEingewilligt")}</Notice> : (
         <>
-          <p className={u.hint}>{t("antwortenHeute", { n: data.players.filter((p) => p.answered).length, gesamt: data.players.length })}</p>
+          <p className={u.hint}>{new Date(`${data.date}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })}: {t("antwortenHeute", { n: data.players.filter((p) => p.answered).length, gesamt: data.players.length })}</p>
           <div className={t2.tableWrap}>
             <table className={t2.table}>
-              <caption className={u.hint}>{t("legende")}</caption>
+              <caption className={`${u.hint} ${u.caption}`}>{t("legende")}</caption>
               <thead><tr><th scope="col">{t("spieler")}</th>{data.metrics.map((m) => <th key={m.key} scope="col" title={m.name}>{m.short}</th>)}</tr></thead>
               <tbody>
                 {data.players.map((p) => (
@@ -65,7 +65,6 @@ export default function WellnessDay() {
               </tbody>
             </table>
           </div>
-          <p className={u.hint}>{new Date(`${data.date}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })}</p>
         </>
       )}
       <WhoSees>{t("werSiehtTeam")}</WhoSees>

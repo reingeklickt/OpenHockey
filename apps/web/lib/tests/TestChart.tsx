@@ -36,7 +36,7 @@ export function TestChart({ points, target, decimals, label }: {
         width: el.clientWidth, height: 180, legend: { show: false }, cursor: { show: false },
         scales: { x: { time: true }, y: { auto: true, range: (_u, min, max) => { const pad = (max - min) * 0.15 || Math.abs(max) * 0.05 || 1; return [min - pad, max + pad]; } } },
         axes: [
-          { stroke: muted, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid }, values: (_u, v) => v.map((t) => day.format(new Date(t * 1000))) },
+          { stroke: muted, space: 90, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid }, values: (_u, v) => v.map((t) => day.format(new Date(t * 1000))) },
           { stroke: muted, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid }, values: (_u, v) => v.map((n) => fmt.format(n)), size: 56 },
         ],
         series: [

@@ -71,7 +71,7 @@ export default function Kader() {
                         <><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>{tr("zugesagt", { yes: e.counts.yes })}{e.counts.no ? tr("abgesagt", { no: e.counts.no }) : ""}{e.freeHelperSlots ? tr("frei", { v1: tr("dienste", { count: e.freeHelperSlots }) }) : ""}</>
                       )}
                       value={cancelled ? <StatusPill tone="error">{tr("faelltAus")}</StatusPill> : e.counts.open > 0 ? <StatusPill tone="warning">{tr("offen", { open: e.counts.open })}</StatusPill> : <StatusPill tone="success">{tr("alleGeantwortet")}</StatusPill>}>
-                      <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_L[e.type]}{e.subgroupName ? ` · ${e.subgroupName}` : null}</span>
+                      <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_L[e.type]}{e.subgroupName ? `, ${e.subgroupName}` : null}</span>
                     </Row>
                   );
                 })}

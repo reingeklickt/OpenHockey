@@ -58,7 +58,7 @@ export default function PlaylistPage() {
       {item ? <VideoPlayer key={item.id} videoId={item.videoId} clipId={item.id} autoPlay={index > 0} onEnded={() => setIndex((x) => (x + 1 < ready.length ? x + 1 : x))} /> : <Notice>{t("playlistLeer")}</Notice>}
       <GroupedList title={t("clips")}>
         {data.items.map((c, i) => (
-          <Row key={c.id} sub={`${c.videoTitle} · ${clock(c.endMs - c.startMs)}`} value={item?.id === c.id ? <StatusPill tone="info">{t("laeuft")}</StatusPill> : undefined}>
+          <Row key={c.id} sub={`${c.videoTitle}, ${clock(c.endMs - c.startMs)}`} value={item?.id === c.id ? <StatusPill tone="info">{t("laeuft")}</StatusPill> : undefined}>
             <span className={s.inline}>
               <Button variant="plain" onPress={() => setIndex(ready.findIndex((x) => x.id === c.id))} isDisabled={c.status !== "ready"}>{`${i + 1}. ${c.title}`}</Button>
               {data.canAnnotate && <>

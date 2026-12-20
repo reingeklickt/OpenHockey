@@ -75,7 +75,7 @@ export default function VideoPage() {
             <GroupedList title={t("videosDesTeams")} footer={<WhoSees>{t("werSiehtTeam")}</WhoSees>}>
               {data.videos.map((v) => (
                 <Row key={v.id} href={v.status === "ready" ? `/video/${v.id}` : undefined}
-                  sub={[v.game ? t("gegen", { opponent: v.game.opponent }) : null, date(v.createdAt), v.durationMs ? clock(v.durationMs) : null, t("loeschtAm", { date: date(v.deleteAfter) }), v.error].filter(Boolean).join(" · ")}
+                  sub={[v.game ? t("gegen", { opponent: v.game.opponent }) : null, date(v.createdAt), v.durationMs ? clock(v.durationMs) : null, t("loeschtAm", { date: date(v.deleteAfter) }), v.error].filter(Boolean).join(", ")}
                   value={<StatusPill tone={TONE[v.status]}>{t(`status.${v.status}`)}</StatusPill>}>
                   {v.title}
                 </Row>
@@ -92,7 +92,7 @@ export default function VideoPage() {
       {mine && (shared ? (
         <GroupedList title={t("mitMirGeteilt")} footer={<WhoSees>{t("werSiehtGeteilt")}</WhoSees>}>
           {mine.videos.map((v) => <Row key={v.id} href={`/video/${v.id}`} sub={t("ganzesVideo")}>{v.title}</Row>)}
-          {mine.clips.map((c) => <Row key={c.id} href={`/video/${c.videoId}?clip=${c.id}`} sub={`${c.videoTitle} · ${clock(c.endMs - c.startMs)}`}>{c.title}</Row>)}
+          {mine.clips.map((c) => <Row key={c.id} href={`/video/${c.videoId}?clip=${c.id}`} sub={`${c.videoTitle}, ${clock(c.endMs - c.startMs)}`}>{c.title}</Row>)}
           {mine.playlists.map((p) => <Row key={p.id} href={`/video/playlist/${p.id}`} sub={t("playlist")}>{p.title}</Row>)}
         </GroupedList>
       ) : teams.length === 0 && <EmptyState icon={Film}>{t("nichtsGeteilt")}</EmptyState>)}

@@ -41,7 +41,7 @@ export default function Durchgang() {
   return (
     <Shell title={d.title}>
       {back}
-      <p className={u.meta}>{d.open ? tl("offenBis", { zeit: fmt(d.closesAt, tz) }) : t("geschlossenSeit", { zeit: fmt(d.closesAt, tz) })}{d.anonymous && ` · ${t("anonymHinweis")}`}</p>
+      <p className={u.meta}>{d.open ? tl("offenBis", { zeit: fmt(d.closesAt, tz) }) : t("geschlossenSeit", { zeit: fmt(d.closesAt, tz) })}{d.anonymous && `, ${t("anonymHinweis")}`}</p>
       {error && <Notice tone="error">{error}</Notice>}
       {d.players.length > 0 && (
         <Section title={t("antworten")}>

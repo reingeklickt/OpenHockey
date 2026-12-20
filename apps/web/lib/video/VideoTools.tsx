@@ -38,35 +38,51 @@ export function MarkerList({ markers, buttons, audience, onSeek, onChanged }: {
     try { await fn(); toast.show(ok); onChanged(); } catch (e: any) { toast.show(e?.message ?? t("fehler")); }
   }
   if (!markers.length) return <p className={s.hint}>{t("keineMarker")}</p>;
+  const withConsent = audience.players.filter((p) => p.consent);
+  const without = audience.players.length - withConsent.length;
   return (
     <GroupedList title={t("marker")}>
-      {markers.map((m) => (
-        <li key={m.id}>
-          <Surface>
-            <div className={s.inline}>
-              <Button variant="plain" onPress={() => onSeek(m.atMs)}>{`${clock(m.atMs)} · ${label(m.buttonId)}${m.note ? ` · ${m.note}` : ""}`}</Button>
+      {markers.map((m) => {
+        const btn = buttons.find((b) => b.id === m.buttonId);
+        const choices = audience.players.filter((p) => p.consent || m.players.some((x) => x.id === p.id));
+        return (
+          <li key={m.id} className={s.marker}>
+            <div className={s.markerHead}>
+              <button type="button" className={s.markerSeek} onClick={() => onSeek(m.atMs)} aria-label={t("markerAnspringen", { zeit: clock(m.atMs), label: label(m.buttonId) })}>
+                <span className={s.markerTime}>{clock(m.atMs)}</span>
+                <span className={s.dot} style={{ "--marker": btn?.color ?? "var(--c-muted)" } as CSSProperties} aria-hidden />
+                <span className={s.markerLabel}>{label(m.buttonId)}</span>
+              </button>
               {m.fromGame && <StatusPill tone="info">{t("ausSpielbericht")}</StatusPill>}
             </div>
-            <fieldset className={s.players}>
-              <legend className={s.label}>{t("spielerImMarker")}</legend>
-              {audience.players.map((p) => {
-                const on = m.players.some((x) => x.id === p.id);
-                return (
-                  <label key={p.id} className={s.check} aria-disabled={!p.consent && !on}>
-                    <input type="checkbox" checked={on} disabled={!p.consent && !on}
-                      onChange={() => act(() => api(`/video-markers/${m.id}`, { method: "PATCH", body: { playerIds: on ? m.players.filter((x) => x.id !== p.id).map((x) => x.id) : [...m.players.map((x) => x.id), p.id] } }), t("gespeichert"))} />
-                    {p.consent ? p.name : t("ohneEinwilligung", { name: p.name })}
-                  </label>
-                );
-              })}
-            </fieldset>
+            {m.note && <p className={s.markerNote}>{m.note}</p>}
+            <p className={s.markerPlayers}>{m.players.length ? m.players.map((x) => x.name).join(", ") : t("keinSpielerZugeordnet")}</p>
+            <details className={s.assign}>
+              <summary className={s.assignSummary}>{t("spielerZuordnen")}</summary>
+              {choices.length ? (
+                <fieldset className={s.players}>
+                  <legend className={s.srOnly}>{t("spielerImMarker")}</legend>
+                  {choices.map((p) => {
+                    const on = m.players.some((x) => x.id === p.id);
+                    return (
+                      <label key={p.id} className={s.check}>
+                        <input type="checkbox" checked={on}
+                          onChange={() => act(() => api(`/video-markers/${m.id}`, { method: "PATCH", body: { playerIds: on ? m.players.filter((x) => x.id !== p.id).map((x) => x.id) : [...m.players.map((x) => x.id), p.id] } }), t("gespeichert"))} />
+                        {p.name}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              ) : <p className={s.hint}>{t("niemandMitEinwilligung")}</p>}
+              {without > 0 && <p className={s.hint}>{t("ohneEinwilligungAnzahl", { count: without })}</p>}
+            </details>
             <div className={s.controls}>
               <Button variant="secondary" onPress={() => act(() => api(`/video-markers/${m.id}/clip`, { method: "POST" }), t("clipAngelegt"))}>{t("clipAusMarker")}</Button>
               <Button variant="danger" onPress={() => act(() => api(`/video-markers/${m.id}`, { method: "DELETE" }), t("markerGeloescht"))}>{t("loeschen")}</Button>
             </div>
-          </Surface>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </GroupedList>
   );
 }
@@ -167,7 +183,7 @@ export function SharePanel({ objectType, objectId, shares, audience, onChanged }
           {mine.map((x) => (
             <li key={x.id} className={s.comment}>
               <span>{x.targetType === "team" ? t("ganzesTeam") : x.targetName}</span>
-              <span className={s.commentMeta}>{t("geteiltVon", { by: x.sharedBy ?? "–", at: date(x.sharedAt) })}{x.revokedAt ? ` · ${t("zurueckgenommenAm", { at: date(x.revokedAt) })}` : ""}</span>
+              <span className={s.commentMeta}>{t("geteiltVon", { by: x.sharedBy ?? "–", at: date(x.sharedAt) })}{x.revokedAt ? `, ${t("zurueckgenommenAm", { at: date(x.revokedAt) })}` : ""}</span>
               {!x.revokedAt && <div><Button variant="secondary" onPress={() => revoke(x)}>{t("zuruecknehmen")}</Button></div>}
             </li>
           ))}
@@ -204,7 +220,7 @@ export function ClipComments({ clipId }: { clipId: string }) {
           <ul className={s.comments}>
             {data.comments.map((c) => (
               <li key={c.id} className={s.comment}>
-                <span className={s.commentMeta}>{`${c.author ?? "–"} · ${date(c.createdAt)}`}</span>
+                <span className={s.commentMeta}>{`${c.author ?? "–"}, ${date(c.createdAt)}`}</span>
                 <span>{c.body}</span>
                 {c.canDelete && <div><Button variant="plain" onPress={() => remove(c.id)}>{t("loeschen")}</Button></div>}
               </li>

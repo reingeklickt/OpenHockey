@@ -68,7 +68,7 @@ export default function Tests() {
             {list.map((t) => {
               const e = edit[t.key];
               return (
-                <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }))].filter(Boolean).join(" · ")} value={data.canManage && !e && targetsOf !== t.key ? (
+                <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }))].filter(Boolean).join(", ")} value={data.canManage && !e && targetsOf !== t.key ? (
                   <Actions>
                     <Button variant="plain" aria-label={tl("richtwerte.knopfFuer", { test: t.name })} onPress={() => setTargetsOf(t.key)}>{tl("richtwerte.knopf")}</Button>
                     <Button variant="plain" aria-label={tr("bearbeiten2", { name: t.name })} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts } })}>{tr("bearbeiten")}</Button>

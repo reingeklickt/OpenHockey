@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
+import { Upload } from "lucide-react";
 import { api, getClub } from "../api";
 import { Button, Field, Notice, SelectField } from "../ui";
 import s from "./video.module.css";
@@ -65,8 +66,12 @@ export function VideoUpload({ teamId, games, resumeFor, onDone }: {
         </SelectField>
       )}
       <div className={s.field}>
-        <label className={s.label} htmlFor={`file-${resumeFor?.id ?? teamId}`}>{resumeFor ? t("dateiFortsetzen", { title: resumeFor.title }) : t("dateiFeld")}</label>
-        <input id={`file-${resumeFor?.id ?? teamId}`} className={s.file} type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={pct !== null} />
+        <span className={s.label} id={`file-label-${resumeFor?.id ?? teamId}`}>{resumeFor ? t("dateiFortsetzen", { title: resumeFor.title }) : t("dateiFeld")}</span>
+        <label className={s.fileLabel} data-disabled={pct !== null || undefined}>
+          <Upload size={18} aria-hidden />{file ? file.name : t("dateiWaehlen")}
+          <input className={s.file} type="file" accept="video/*" aria-labelledby={`file-label-${resumeFor?.id ?? teamId}`}
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={pct !== null} />
+        </label>
       </div>
       {pct !== null && (
         <>

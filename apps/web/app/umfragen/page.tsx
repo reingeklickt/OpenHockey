@@ -50,7 +50,7 @@ export default function Umfragen() {
             const open = i.players.filter((p) => !p.answered);
             return (
               <Row key={i.roundId} href={`/umfragen/runde/${i.roundId}`}
-                sub={<>{t("offenBis", { zeit: fmt(i.closesAt, tz) })}{" · "}{i.players.map((p) => (p.self ? t("du") : p.firstName)).join(", ")}</>}
+                sub={<>{t("offenBis", { zeit: fmt(i.closesAt, tz) })}{", "}{i.players.map((p) => (p.self ? t("du") : p.firstName)).join(", ")}</>}
                 value={open.length ? <StatusPill tone="info">{t("offen")}</StatusPill> : <StatusPill tone="success">{t("beantwortet")}</StatusPill>}>
                 {i.title}
               </Row>
@@ -70,7 +70,7 @@ export default function Umfragen() {
             <GroupedList>
               {list.items.map((i) => (
                 <Row key={i.id} href={`/umfragen/${i.id}`}
-                  sub={<>{t(`zeitplan.${i.schedule as "once"}`)}{i.subgroupName ? ` · ${i.subgroupName}` : ""}{" · "}{t("durchgaenge", { count: i.rounds })}</>}
+                  sub={<>{t(`zeitplan.${i.schedule as "once"}`)}{i.subgroupName ? `, ${i.subgroupName}` : ""}{", "}{t("durchgaenge", { count: i.rounds })}</>}
                   value={i.archived ? <StatusPill tone="neutral">{t("archiviert")}</StatusPill> : i.anonymous ? <StatusPill tone="neutral">{t("anonym")}</StatusPill> : undefined}>
                   {i.title}
                 </Row>

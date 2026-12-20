@@ -98,7 +98,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
               <article key={r.id} className={h.record} aria-label={r.title}>
                 <div className={h.recordHead}>
                   <span className={h.recordTitle}>{r.title}</span>
-                  <span className={h.meta}>{t(`art.${r.kind}`)} · {day(r.occurredOn)}{r.bodyRegion ? ` · ${r.bodyRegion}` : ""}</span>
+                  <span className={h.meta}>{t(`art.${r.kind}`)}, {day(r.occurredOn)}{r.bodyRegion ? `, ${r.bodyRegion}` : ""}</span>
                   {r.closedOn ? <StatusPill tone="neutral">{t("abgeschlossenAm", { datum: day(r.closedOn) })}</StatusPill> : <StatusPill tone="info">{t("offen")}</StatusPill>}
                 </div>
                 {r.note && <p className={h.note}>{r.note}</p>}
@@ -141,7 +141,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
           <Surface>
             {d.log.length === 0 ? <p className={h.meta}>{t("keinZugriff")}</p> : (
               <ul className={h.log}>{d.log.map((l, i) => (
-                <li key={i}>{new Date(l.at).toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}: {t(`aktion.${l.action as "view_list"}`)} · {l.by ?? t("unbekannt")}</li>
+                <li key={i}>{new Date(l.at).toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}: {t(`aktion.${l.action as "view_list"}`)}, {l.by ?? t("unbekannt")}</li>
               ))}</ul>
             )}
           </Surface>

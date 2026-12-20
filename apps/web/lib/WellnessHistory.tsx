@@ -56,14 +56,16 @@ export function LoadHistory({ playerId, name }: { playerId: string; name: string
   return (
     <section className={s.section} aria-label={t("verlaufVon", { name })}>
       <h3 className={s.title}>{t("verlaufVon", { name })}</h3>
+      {d.days === 0 ? <p className={s.muted}>{t("eigeneNochKeine")}</p> : (
       <div className={s.test}>
         <div className={s.latest}>
           <span><span className={s.value}>{fmtNumber(d.week, 0)}</span><span className={s.unit}> {t("auWoche")}</span></span>
-          {d.enough && d.ratio !== null ? <span className={s.muted}>{t("verhaeltnis", { wert: fmtNumber(d.ratio, 2) })}{d.zone ? ` · ${t(`zone.${d.zone as "normal"}`)}` : ""}</span>
+          {d.enough && d.ratio !== null ? <span className={s.muted}>{t("verhaeltnis", { wert: fmtNumber(d.ratio, 2) })}{d.zone ? `, ${t(`zone.${d.zone as "normal"}`)}` : ""}</span>
             : <span className={s.muted}>{t("zuWenigDaten", { tage: d.days })}</span>}
         </div>
         <TestChart points={points} target={null} decimals={0} label={t("diagramm")} />
       </div>
+      )}
     </section>
   );
 }

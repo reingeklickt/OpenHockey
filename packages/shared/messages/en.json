@@ -2718,7 +2718,8 @@
     "verlaufVon": "Training load of {name}",
     "auWoche": "Load in 7 days",
     "verhaeltnis": "Ratio {wert}",
-    "diagramm": "Load per day"
+    "diagramm": "Load per day",
+    "eigeneNochKeine": "No load values yet. After training and games you are asked briefly; the history then appears here."
   },
   "fitness": {
     "titel": "Fitness data of {name}",
@@ -2964,6 +2965,12 @@
     "zurueckgenommenAm": "withdrawn on {at}",
     "zuruecknehmen": "Withdraw",
     "zuruecknehmenText": "{name} will no longer see the content. A playback link already opened expires after four hours at the latest.",
-    "zuruecknehmenTitel": "Withdraw share?"
+    "zuruecknehmenTitel": "Withdraw share?",
+    "markerAnspringen": "Jump to {zeit}: {label}",
+    "keinSpielerZugeordnet": "No player assigned",
+    "spielerZuordnen": "Assign players",
+    "niemandMitEinwilligung": "Nobody in the team has consented to video recordings yet.",
+    "ohneEinwilligungAnzahl": "{count, plural, one {# player without consent cannot be assigned.} other {# players without consent cannot be assigned.}}",
+    "dateiWaehlen": "Choose file"
   }
 }

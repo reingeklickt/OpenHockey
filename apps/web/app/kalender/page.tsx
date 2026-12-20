@@ -143,7 +143,7 @@ export default function Kalender() {
                 <Row key={e.id} href={e.visible === false ? undefined : `/events/${e.id}`}
                   sub={<span className={cancelled ? s.cancelled : undefined}><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>, {e.location}</span>}
                   value={cancelled ? <StatusPill tone="error">{ta("faelltAus")}</StatusPill> : undefined}>
-                  <span className={cancelled ? s.cancelled : undefined}>{TYPE_L[e.type]} {e.teamName}{e.subgroupName ? ` · ${e.subgroupName}` : null}</span>
+                  <span className={cancelled ? s.cancelled : undefined}>{TYPE_L[e.type]} {e.teamName}{e.subgroupName ? `, ${e.subgroupName}` : null}</span>
                 </Row>
               );
             })}

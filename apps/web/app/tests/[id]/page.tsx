@@ -93,7 +93,7 @@ export default function TestDay() {
                       return (
                         <td key={t.key}>
                           {c === null ? <span className={st.empty} aria-label={tq("keinWert")}>–</span> : fmtValue(c, t)}
-                          {t.attempts > 1 && tries.some((v) => v !== undefined) && <span className={st.tries}>{tries.map((v) => (v === undefined ? "–" : fmtValue(v, t))).join(" · ")}</span>}
+                          {t.attempts > 1 && tries.some((v) => v !== undefined) && <span className={st.tries}>{tries.map((v) => (v === undefined ? "–" : fmtValue(v, t))).join(", ")}</span>}
                         </td>
                       );
                     })}

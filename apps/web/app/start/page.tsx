@@ -74,7 +74,7 @@ export default function Heute() {
                     <a href={`/events/${u.id}`} className={s.todayCard}>
                       <span className={s.todayTime}>{timeRange(u.startsAt, u.endsAt, tz).slice(0, 5)}</span>
                       <span className={s.todayMain}>
-                        <span className={s.todayTitle}>{TYPE_L[u.type]} {u.teamName}{u.subgroupName ? ` · ${u.subgroupName}` : null}</span>
+                        <span className={s.todayTitle}>{TYPE_L[u.type]} {u.teamName}{u.subgroupName ? `, ${u.subgroupName}` : null}</span>
                         <span className={s.todaySub}>{u.location}</span>
                       </span>
                       <span className={s.todayCount}>{t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>
@@ -123,7 +123,7 @@ export default function Heute() {
                       {!cancelled && <span className={s.ratioLine}>{t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>}
                     </>}
                     value={cancelled ? <StatusPill tone="error">{ta("faelltAus")}</StatusPill> : undefined}>
-                    <span className={cancelled ? a.cancelled : undefined}>{TYPE_L[u.type]} {u.teamName}{u.subgroupName ? ` · ${u.subgroupName}` : null}</span>
+                    <span className={cancelled ? a.cancelled : undefined}>{TYPE_L[u.type]} {u.teamName}{u.subgroupName ? `, ${u.subgroupName}` : null}</span>
                   </Row>
                 );
               })}

@@ -48,8 +48,8 @@ export default function Fragebogen() {
     <Shell title={d.title}>
       {back}
       <p className={u.meta}>
-        {d.teamName}{d.subgroupName ? ` · ${d.subgroupName}` : ""}{" · "}{plan}
-        {d.anonymous && ` · ${tl("anonym")}`}{d.results === "staff_and_team" && ` · ${t("ergebnisAuchTeam")}`}
+        {d.teamName}{d.subgroupName ? `, ${d.subgroupName}` : ""}{", "}{plan}
+        {d.anonymous && `, ${tl("anonym")}`}{d.results === "staff_and_team" && `, ${t("ergebnisAuchTeam")}`}
       </p>
       {error && <Notice tone="error">{error}</Notice>}
 
