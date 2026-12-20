@@ -10,7 +10,7 @@ OpenHockey für die Teamorganisation: Konten, Teams, Termine, Zusagen, Ausfallme
 
 **Ab v0.9.0 abschaltbar dazu:** Wellness-Check-in (Modul „Wellness“), Belastung nach Training und Spiel (Modul „Belastung“), Fitnessdaten aus Dateien (Modul „Fitnessdaten“), Verletzungen, Behandlungen und Spielfähigkeit (Modul „Gesundheit“, siehe [Pruefliste-Gesundheit.md](Pruefliste-Gesundheit.md)) und Spielvideos mit Markierungen und Freigaben (Modul „Video“, siehe [Pruefliste-Video.md](Pruefliste-Video.md)), alle Standard aus; Gesundheitsdaten nach Art. 9 nur mit ausdrücklicher Einwilligung, Minderjährige nur mit Vereinsschalter. Schaltet ein Verein eines dieser Module ein, ist die Schwelle überschritten (Art. 9, Kinder, bei Video systematische Aufnahme von Kindern): dann vor dem Einschalten eine volle DSFA erstellen und rechtlich prüfen lassen.
 
-**Ohne diese Module nicht enthalten:** Gesundheitsdaten, Belastungswerte, Wellness-Abfragen, Videoanalyse. Für diese späteren Bereiche ist vor dem Bau eine eigene Prüfung und wahrscheinlich eine volle DSFA nötig (Art. 9 DSGVO, Kinder).
+**Ohne diese Module nicht enthalten:** Gesundheitsdaten, Belastungswerte, Wellness-Abfragen, Videoanalyse. Diese Bereiche gibt es seit v0.9.0 nur als Module (Standard aus); vor dem Einschalten ist eine volle DSFA nötig (Art. 9 DSGVO, Kinder, siehe oben).
 
 ## Kriterien
 

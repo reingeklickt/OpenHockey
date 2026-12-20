@@ -25,29 +25,29 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M14 Teams und Kader | Abteilungen über den Teams mit eigenen Gruppen, Stammteam, Zweitteam und Gast mit Position je Team, Nominierung zu Terminen, Trainerstab mit Zeitraum, Teilgruppen als Ziel für Training, Termine und Mitteilungen | 0.6.0 | [M14-Plan](M14-Plan.md) |
 | M15 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande (auch ohne Netz), Spielbericht, Statistik nach den im Eishockey üblichen Werten (Feldspieler, Torhüter, Team), gemeinsamer Wertekatalog, Spielplan per CSV über einen austauschbaren Adapter; Anbieter-Adapter für Verbandsdaten folgen, sobald ein Verein einen Zugang hat | 0.7.0, 0.7.1 | [M15-Plan](M15-Plan.md) |
 | M16 Leistungstests | Testkatalog mit Vorlagen, Testtage mit Erfassen am Handy (auch ohne Netz) und CSV, Verlauf im Profil, Teamvergleich, Sicht für Spieler und Eltern per Schalter je Team, eigene Richtwerte des Vereins, Größe und Gewicht als Messverlauf | 0.8.0 | [M16-Plan](M16-Plan.md) |
+| Mehrsprachigkeit | Deutsch und Englisch für alle Seiten, Fehlermeldungen der API, Mails, Push und das Kalender-Abo, Sprache je Konto | 0.8.0, 0.9.0 | [Mehrsprachigkeit-Plan](Mehrsprachigkeit-Plan.md), [Plan bis 0.9.0](v0.9.0-Plan.md) |
+| M17 Video I | Videos hochladen (fortsetzbar), umwandeln und abspielen, Markieren mit Knopfleiste, Ausschnitte und Wiedergabelisten, Kommentare, Teilen mit Team und Spielern; Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
+| M18 Umfragen und Wellness | Fragebögen mit Zeitplan (auch anonym), täglicher Wellness-Check-in mit Einwilligung, Auswertung für Spieler und Trainerstab; Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
+| M19 Belastung und Fitnessdaten | Belastung aus Anstrengung und Minuten, Verhältnis akut zu chronisch, Fitnessdaten per Datei mit Einwilligung je Quelle; Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
+| M20 Gesundheit | Verletzungen, Behandlungen und Spielfähigkeit mit getrennten Rechten und Protokoll der Lesezugriffe; Standard aus, vor dem Einschalten rechtlich prüfen | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
 
 ## Version 0.9.0
 
-Der [Plan bis 0.9.0](v0.9.0-Plan.md) fasst die nächsten Schritte zusammen: Mehrsprachigkeit fertigstellen, M17 Video I, M18 Umfragen und Wellness, M19 Belastung und Fitnessdaten, M20 Gesundheit und bekannte Restfehler. Video und Gesundheit sind Standard aus und werden erst nach ihrer rechtlichen Prüfung bei einem echten Verein eingeschaltet.
+Mit 0.9.0 ist der [Plan bis 0.9.0](v0.9.0-Plan.md) umgesetzt: Mehrsprachigkeit, M17 Video I, M18 Umfragen und Wellness, M19 Belastung und Fitnessdaten und M20 Gesundheit. Alle neuen Bereiche sind im Verein Standard aus. Wellness, Belastung, Fitnessdaten, Gesundheit und Video werden bei einem echten Verein erst nach ihrer rechtlichen Prüfung und einer Datenschutz-Folgenabschätzung eingeschaltet.
 
 ## Als Nächstes: Pilotstart
 
 Bevor der erste echte Verein OpenHockey nutzt:
 
-- rechtliche Prüfung der Unterlagen in [`datenschutz/`](datenschutz/)
+- rechtliche Prüfung der Unterlagen in [`datenschutz/`](datenschutz/), für die neuen Bereiche mit den Prüflisten zu Gesundheit (#33) und Video (#49) und einer vollen DSFA vor dem Einschalten
 - Checkliste in [Betrieb.md](Betrieb.md) auf einem echten Server
 - Push und Kalender-Abo auf echten Geräten testen
 - bekannte Restfehler aus dem [CHANGELOG](../CHANGELOG.md) beheben
 
 ## Geplant
 
-Die Reihenfolge folgt dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training, Wellness, Spielberichte; V3 Tests, Belastung, Gesundheit) und dem [Ausbau-Plan](Ausbau-Plan.md) (Module, Gruppen, Leistungstests, Statistik je Position, Video). Inhalte und Reihenfolge sind ein Vorschlag und werden je Meilenstein mit einem eigenen Plan festgelegt.
+Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V2 Training, Wellness, Spielberichte; V3 Tests, Belastung, Gesundheit) und dem [Ausbau-Plan](Ausbau-Plan.md) (Module, Gruppen, Leistungstests, Statistik je Position, Video). Inhalte und Reihenfolge sind ein Vorschlag und werden je Meilenstein mit einem eigenen Plan festgelegt.
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| Mehrsprachigkeit | Deutsch und Englisch, Sprache je Konto; Anmeldung, Navigation, Kontoübersicht und Teile der Leistungstests seit 0.8.0, übrige Seiten, Mails und Server-Texte folgen ([Plan](Mehrsprachigkeit-Plan.md)) |
-| M17 Video I | Videos hochladen, umwandeln und abspielen, Markieren mit Knopfleiste, Clips und Playlists, Teilen mit Team und Spielern |
-| M18 Umfragen und Wellness | Geplante Umfragen, täglicher Wellness-Check-in, Auswertung für Spieler und Trainerstab |
-| M19 Belastung und Fitnessdaten | Belastungswert (ACWR), Fitnessdaten über Adapter mit Zustimmung je Spieler |
-| M20 Gesundheit | Verletzungen und Spielfähigkeit mit strikt getrennten Rechten und Protokoll der Lesezugriffe, erst nach rechtlicher Prüfung |
 | später | Maßnahmen über mehrere Teams, Kaderplanung für die nächste Saison, Kader-Export, Video II (Zeichnen, Zeitlupe) und III (automatische Erkennung), Erweiterungen von außen, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
