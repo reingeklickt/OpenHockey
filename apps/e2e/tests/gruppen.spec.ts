@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { linkIn, login, users, waitForMail } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail } from "../helpers";
 
 /** M11 Module und Gruppen: Bereiche schalten, Gruppe aus Vorlage, Person aufnehmen, „Wer ist wer“, Betreuer im Trainerstab. */
 
@@ -21,7 +21,7 @@ test.describe("M11: Module und Gruppen", () => {
     await page.getByRole("button", { name: "Aufnehmen" }).click();
     await expect(page.getByText(/Kasse, seit/)).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     await page.getByRole("link", { name: "Wer ist wer" }).first().click();
     await expect(page).toHaveURL(/\/verein$/);
@@ -74,7 +74,7 @@ test.describe("M11: Module und Gruppen", () => {
 
     // Neues Konto: Passwort über den Link setzen, dann zeigt „Wer ist wer“ die Funktion.
     const mail = await waitForMail("schrift-e2e@dummy.test", "Einladung zu EC Dummy Eisbären");
-    await page.context().clearCookies();
+    await forgetSession(page);
     await page.goto(linkIn(mail, "reset-password"));
     await page.getByLabel("Neues Passwort").fill("schrift-passwort-123");
     await page.getByRole("button", { name: "Speichern" }).click();

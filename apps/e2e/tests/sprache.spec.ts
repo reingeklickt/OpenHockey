@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, PASSWORD, users } from "../helpers";
+import { forgetSession, login, PASSWORD, users } from "../helpers";
 
 /** Mehrsprachigkeit Teil A: Sprachwahl im Konto und auf der Anmeldeseite. Am Ende jedes Tests steht das Konto wieder auf Deutsch. */
 test.describe("Sprache (Mehrsprachigkeit)", () => {
@@ -14,7 +14,7 @@ test.describe("Sprache (Mehrsprachigkeit)", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
     // Neue Sitzung ohne Cookie: das Konto bringt die Sprache mit.
-    await page.context().clearCookies();
+    await forgetSession(page);
     await page.goto("/");
     await page.getByLabel("E-Mail", { exact: true }).fill(users.parent);
     await page.getByLabel("Passwort", { exact: true }).fill(PASSWORD);
@@ -41,7 +41,7 @@ test.describe("Sprache (Mehrsprachigkeit)", () => {
     await expect(page.getByRole("complementary", { name: "Main navigation" })).toBeVisible();
 
     // Andere Sitzung desselben Kontos: Englisch kommt aus dem Konto.
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1); // Anmeldeseite ist ohne Cookie deutsch (Browser de-DE)
     await expect(page.getByRole("complementary", { name: "Main navigation" })).toBeVisible();
     await page.goto("/konto/sprache");

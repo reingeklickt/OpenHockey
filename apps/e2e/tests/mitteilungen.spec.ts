@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users, waitForMail } from "../helpers";
+import { forgetSession, login, users, waitForMail } from "../helpers";
 
 /** M12: Mitteilung mit Abstimmung an ein Team, Eltern lesen und stimmen ab, Trainer sieht „gelesen“ und Ergebnis; Suche. */
 
@@ -23,7 +23,7 @@ test.describe("M12: Mitteilungen, Abstimmungen, Suche", () => {
 
     await waitForMail(users.parent1, "Mitteilung: Saisonabschluss U11", 40_000, "Welcher Tag passt?");
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     await expect(page.getByText("Eine neue Mitteilung für dich.")).toBeVisible();
     await page.getByRole("link", { name: "Jetzt lesen" }).click();
@@ -38,7 +38,7 @@ test.describe("M12: Mitteilungen, Abstimmungen, Suche", () => {
     await expect(page.getByRole("list", { name: "Ergebnis" })).toContainText("Sonntag");
     await expect(page.getByRole("button", { name: "Stimme ändern" })).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/mitteilungen");
     await page.getByRole("link", { name: /Saisonabschluss U11/ }).click();
@@ -57,7 +57,7 @@ test.describe("M12: Mitteilungen, Abstimmungen, Suche", () => {
     await page.getByLabel("Suchbegriff").fill("Carla");
     await expect(page.getByText(/Nichts gefunden zu „Carla“/)).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/suche?q=Carla");
     await expect(page.getByRole("link", { name: /Carla Test/ })).toBeVisible();

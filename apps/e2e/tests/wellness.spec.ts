@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, login, users } from "../helpers";
 
 /**
  * v0.9.0 Teil E: Admin schaltet Wellness (auch für Minderjährige) ein, der Trainer richtet den Check-in ein, ein Elternteil
@@ -24,7 +24,7 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     }
     await expect(minors).toBeChecked();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/umfragen");
     await expect(page.getByRole("heading", { name: "Wellness-Check-in" })).toBeVisible();
@@ -32,7 +32,7 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await page.getByRole("button", { name: "Check-in einrichten" }).click();
     await expect(page.getByText(/^0 von \d+ eingewilligt$/)).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     await page.goto("/umfragen");
     await expect(page.getByRole("link", { name: /Wellness-Check-in/ })).toHaveCount(0);
@@ -48,7 +48,7 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await page.getByRole("button", { name: "Absenden" }).click();
     await expect(page.getByText("Schon beantwortet. Danke!")).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/umfragen");
     // Der Zähler zählt die heutigen Teammitglieder. Im Gesamtlauf ist Ben dann schon in die U13 gewechselt
@@ -62,7 +62,7 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await expect(page.getByRole("table")).toContainText("Ben Beispiel");
 
     // Teil F: eigener Verlauf für die Eltern unter Mein Konto.
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     await page.goto("/konto/wellness");
     await expect(page.getByRole("heading", { name: "Verlauf von Ben" })).toBeVisible();

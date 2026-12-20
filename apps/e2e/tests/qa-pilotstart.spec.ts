@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, login, users } from "../helpers";
 
 // Regression: /qa Pilotstart (16.12.), Bericht openhockey/qa-16-12-pilotstart/ in den Projektdateien.
 test.describe("QA Pilotstart", () => {
@@ -13,7 +13,7 @@ test.describe("QA Pilotstart", () => {
     await person.getByRole("button", { name: "Aus dem Verein entfernen" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Entfernen", exact: true }).click();
     await expect(page.getByRole("group", { name: "Elternteil 7", exact: true })).toHaveCount(0);
-    await page.context().clearCookies();
+    await forgetSession(page);
 
     await login(page, "eltern7@dummy.test");
     await expect(page.getByText("Dein Konto gehört zu keinem Verein (mehr)")).toBeVisible();

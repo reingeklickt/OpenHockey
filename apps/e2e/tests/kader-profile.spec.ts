@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, login, users } from "../helpers";
 
 /** M10 Kader und Profile: sportliche Angaben, Selbstpflege, Kontaktliste mit Freigabe, Hallen mit Konfliktwarnung. */
 
@@ -37,7 +37,7 @@ test.describe("M10: Kader und Profile", () => {
     await section.getByRole("button", { name: "Speichern" }).click();
     await expect(section.getByText("Gespeichert.")).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     // QA M10 ISSUE-001: Eltern erreichen das Profil ihres Kinds über „Mein Konto“ (vorher nur per direkter Adresse).
     await page.goto("/konto");
@@ -64,7 +64,7 @@ test.describe("M10: Kader und Profile", () => {
     await form.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText("Gespeichert.")).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/kontakte");
     await expect(page.getByRole("link", { name: /anrufen: 0170 0000000/ })).toBeVisible();
@@ -81,7 +81,7 @@ test.describe("M10: Kader und Profile", () => {
     await add.getByRole("button", { name: "Halle hinzufügen" }).click();
     await expect(page.getByText("Halle angelegt.")).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     const me = await api<{ teams: { id: string; name: string }[] }>(page, "/me");
     const u11 = me.teams.find((t) => t.name === "U11 A")!.id;
@@ -124,7 +124,7 @@ test.describe("M10: Kader und Profile", () => {
     await expect(page.getByText("Eiszeit angelegt.")).toBeVisible();
     await expect(page.getByText(/06:00–07:30, U11 A/)).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     const me = await api<{ teams: { id: string; name: string }[] }>(page, "/me");
     const u11 = me.teams.find((t) => t.name === "U11 A")!.id;

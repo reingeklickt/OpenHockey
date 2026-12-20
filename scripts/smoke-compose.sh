@@ -23,18 +23,19 @@ ENV
 
 cleanup() {
   status=$?
-  if [ $status -ne 0 ]; then docker compose --profile dev logs --no-color | tail -n 200; fi
+  if [ $status -ne 0 ]; then docker compose --profile dev --profile video logs --no-color | tail -n 200; fi
   # Die Sicherungen gehören root (Container); über den Container löschen.
   docker compose run --rm --no-deps -T --entrypoint sh backup -c 'rm -rf /backups/*' >/dev/null 2>&1 || true
-  docker compose --profile dev down -v >/dev/null 2>&1 || true
+  docker compose --profile dev --profile video down -v >/dev/null 2>&1 || true
   rm -rf .env "$BACKUPS" 2>/dev/null || true
   exit $status
 }
 trap cleanup EXIT
 
 # --wait wartet auf die Health-Checks von db, api (Datenbank + Worker), web und backup.
-docker compose --profile dev up --build -d --wait --wait-timeout 300 api web backup mailpit
-docker compose --profile dev ps
+# v0.9.0: der Video-Dienst (Profil video) startet mit, sonst fällt eine fehlende Einstellung erst beim Betreiber auf.
+docker compose --profile dev --profile video up --build -d --wait --wait-timeout 300 api web backup mailpit video-worker
+docker compose --profile dev --profile video ps
 
 # Dummy-Verein anlegen (Seed ist in Produktion gesperrt, hier ausdrücklich erlaubt).
 docker compose run --rm -e ALLOW_SEED=1 migrate pnpm --filter @openhockey/db seed
@@ -44,6 +45,15 @@ wait_for "$WEB/"
 # 0. Health über den Web-Proxy: Datenbank und Worker ok, Version aus VERSION
 health=$(curl -fsS "$WEB/api/health")
 echo "$health" | grep -q "\"status\":\"ok\",\"version\":\"$(tr -d '[:space:]' < VERSION)\"" || { echo "Health: $health"; exit 1; }
+
+# 0a. Video-Dienst läuft und bleibt oben (bricht er beim Start ab, startet Docker ihn neu und das Log zeigt den Fehler)
+for _ in $(seq 1 30); do docker compose logs --no-color video-worker | grep -q 'Video-Dienst läuft' && break; sleep 1; done
+docker compose logs --no-color video-worker | grep -q 'Video-Dienst läuft' \
+  || { echo "Video-Dienst nicht gestartet:"; docker compose logs --no-color video-worker | tail -n 30; exit 1; }
+sleep 3
+vw=$(docker compose ps -q video-worker)
+[ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$vw")" = "true 0" ] \
+  || { echo "Video-Dienst läuft nicht stabil: $(docker inspect -f '{{.State.Status}}, Neustarts {{.RestartCount}}' "$vw")"; exit 1; }
 
 # 0b. Lizenztexte liegen in beiden Images (eigene Lizenz und die der Bibliotheken)
 for svc in api web; do

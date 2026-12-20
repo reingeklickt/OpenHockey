@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, login, users } from "../helpers";
 
 /**
  * v0.9.0 Teil G: Admin schaltet Belastung (und den gemeinsamen Schalter für Minderjährige) ein, der Trainer richtet die Abfrage
@@ -24,14 +24,14 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
     }
     await expect(minors).toBeChecked();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/umfragen");
     await expect(page.getByRole("heading", { name: "Belastung", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Abfrage einrichten" }).click();
     await expect(page.getByText(/^0 von \d+ eingewilligt$/)).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.parent1);
     await page.goto("/konto/wellness");
     await expect(page.getByRole("heading", { name: "Einwilligung Belastung" })).toBeVisible();
@@ -39,7 +39,7 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
     await expect(page.getByText("Gilt. Ab jetzt wird gefragt.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Belastung von Ben" })).toBeVisible();
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/umfragen");
     await expect(page.getByText(/^1 von \d+ eingewilligt$/)).toBeVisible();
@@ -52,7 +52,7 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
     await page.reload();
     await expect(page.getByLabel(/Über diesem Wert: mehr als sonst/)).toHaveValue("1.2");
 
-    await page.context().clearCookies();
+    await forgetSession(page);
     await login(page, users.admin);
     await page.goto("/einstellungen");
     await page.getByRole("checkbox", { name: /^Belastung Nach Training/ }).click();
