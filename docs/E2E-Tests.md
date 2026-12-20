@@ -58,6 +58,8 @@ Abgedeckt:
 
 - **QA-Funde v0.7.0** (ohne eigene E2E-Spec): Eine nachträgliche Korrektur eines vergangenen Termins schickt keine „Geändert“-Mails, und die Statistik liefert `regularPeriods` für die Beschriftung „Verlängerung“ statt „4“ (`qa-v070.test.ts`); der Spielbericht nennt die eigene Vorlage auch ohne sichtbaren Torschützen (`apps/web/test/spielbericht.test.ts`).
 
+- **QA-Funde v0.8.1** (ohne eigene E2E-Spec): Nach dem Wechsel auf NestJS 11, Express 5 und zod 4 bleibt die Schnittstelle wie in v0.8.0. Deutsche Fehlertexte, Zeiten ohne Sekunden oder mit Versatz ohne Doppelpunkt, eine Zeit ohne Zeitzone (Eingabefehler statt 500) und „Pflichtfeld fehlt“ bei fehlendem Auswahlfeld prüft `zod-errors.test.ts`; dass eine Anfrage ohne Inhalt die fehlenden Felder nennt, `spieltag.test.ts`; den CSV-Import am Testtag über 100 kB `m16b.test.ts`. Dass eine zweite Korrektur desselben Werts auf dem gerade gesendeten Stand aufbaut (Erfassen und Live), prüft `apps/web/test/outbox.test.ts`.
+
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
