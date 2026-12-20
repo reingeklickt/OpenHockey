@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, Users } from "lucide-react";
 
@@ -18,6 +19,7 @@ import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, TYPE_L } from "../../lib
  * Für Trainerstab, Admins und Kaderverantwortliche; Geburtsdatum, Eltern und Konto stehen nur im Profil für Admin/Kader.
  */
 export default function Kader() {
+  const tr = useTranslations("kader");
   const me = useMe();
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const teams = kaderTeams(me);
@@ -44,14 +46,14 @@ export default function Kader() {
   const out = ov?.players.filter((p) => stillUnavailable(p.unavailableUntil, today)).length ?? 0;
 
   return (
-    <Shell title={ov ? `Kader ${ov.team.name}` : "Kader"} area="team">
+    <Shell title={ov ? tr("kader", { name: ov.team.name }) : tr("kader2")} area="team">
       {me && teams.length === 0 ? (
-        <EmptyState icon={Users}>Du bist in keinem Team Trainer oder Betreuer, darum gibt es hier keinen Kader.</EmptyState>
+        <EmptyState icon={Users}>{tr("duBistInKeinem")}</EmptyState>
       ) : (
         <>
           {teams.length > 1 && (
             <div className={s.toolbar}>
-              <SelectField label="Team" value={team ?? ""} onChange={(e) => setTeam(e.target.value)}>
+              <SelectField label={tr("team")} value={team ?? ""} onChange={(e) => setTeam(e.target.value)}>
                 <TeamOptions teams={teams} />
               </SelectField>
             </div>
@@ -60,15 +62,15 @@ export default function Kader() {
           {!ov ? (!error && <Loading lines={5} />) : (<>
             <Spielerbogen players={ov.players} today={today} out={out} />
             <div className={s.columns}>
-              <GroupedList title="Nächste 14 Tage">
-                {ov.upcoming.length === 0 ? <Row>Keine Termine in den nächsten 14 Tagen.</Row> : ov.upcoming.map((e) => {
+              <GroupedList title={tr("naechste14Tage")}>
+                {ov.upcoming.length === 0 ? <Row>{tr("keineTermineInDen")}</Row> : ov.upcoming.map((e) => {
                   const cancelled = e.status === "cancelled";
                   return (
                     <Row key={e.id} href={`/events/${e.id}`} leading={<DateBlock iso={e.startsAt} tz={tz} />}
                       sub={cancelled ? <span className={s.cancelled}>{timeRange(e.startsAt, e.endsAt, tz)}</span> : (
-                        <><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>, {e.counts.yes} zugesagt{e.counts.no ? `, ${e.counts.no} abgesagt` : ""}{e.freeHelperSlots ? `, ${e.freeHelperSlots === 1 ? "1 Dienst" : `${e.freeHelperSlots} Dienste`} frei` : ""}</>
+                        <><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>{tr("zugesagt", { yes: e.counts.yes })}{e.counts.no ? tr("abgesagt", { no: e.counts.no }) : ""}{e.freeHelperSlots ? tr("frei", { v1: tr("dienste", { count: e.freeHelperSlots }) }) : ""}</>
                       )}
-                      value={cancelled ? <StatusPill tone="error">Fällt aus</StatusPill> : e.counts.open > 0 ? <StatusPill tone="warning">{e.counts.open} offen</StatusPill> : <StatusPill tone="success">alle geantwortet</StatusPill>}>
+                      value={cancelled ? <StatusPill tone="error">{tr("faelltAus")}</StatusPill> : e.counts.open > 0 ? <StatusPill tone="warning">{tr("offen", { open: e.counts.open })}</StatusPill> : <StatusPill tone="success">{tr("alleGeantwortet")}</StatusPill>}>
                       <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_L[e.type]}{e.subgroupName ? ` · ${e.subgroupName}` : null}</span>
                     </Row>
                   );
@@ -76,9 +78,9 @@ export default function Kader() {
               </GroupedList>
               <Teilgruppen teamId={ov.team.id} players={ov.players} />
               {ov.iceSlots.length > 0 && (
-                <GroupedList title="Eiszeiten" footer={<WhoSees>Feste Blöcke, die der Verein eurem Team zuteilt. Termine außerhalb davon bekommen beim Anlegen eine Warnung.</WhoSees>}>
+                <GroupedList title={tr("eiszeiten")} footer={<WhoSees>{tr("festeBloeckeDieDer")}</WhoSees>}>
                   {ov.iceSlots.map((x) => (
-                    <Row key={x.id} sub={`${x.venueName}${x.validFrom > today ? `, ab ${deDay(x.validFrom)}` : ""}${x.validTo ? `, bis ${deDay(x.validTo)}` : ""}${x.note ? `. ${x.note}` : ""}`}>{slotLabel(x)}</Row>
+                    <Row key={x.id} sub={`${x.venueName}${x.validFrom > today ? tr("ab", { v1: deDay(x.validFrom) }) : ""}${x.validTo ? tr("bis", { v1: deDay(x.validTo) }) : ""}${x.note ? `. ${x.note}` : ""}`}>{slotLabel(x)}</Row>
                   ))}
                 </GroupedList>
               )}
@@ -98,14 +100,15 @@ type P = Overview["players"][number];
  * Die ganze Zeile führt zum Profil; die Spaltenköpfe sind nur zum Sehen, der Link liest sich als ganzer Satz.
  */
 function Spielerbogen({ players, today, out }: { players: P[]; today: string; out: number }) {
+  const tr = useTranslations("kader");
   const anyPart = players.some((p) => p.participation.total);
   return (
     <section className={k.sheet} aria-labelledby="spielerbogen">
-      <h2 id="spielerbogen" className={k.title}>Spieler ({players.length}{out ? `, ${out} nicht verfügbar` : ""})</h2>
-      {players.length === 0 ? <p className={k.empty}>Noch keine Spieler im Team.</p> : (
+      <h2 id="spielerbogen" className={k.title}>{tr("spieler", { length: players.length })}{out ? tr("nichtVerfuegbar", { out }) : ""})</h2>
+      {players.length === 0 ? <p className={k.empty}>{tr("nochKeineSpielerIm")}</p> : (
         <>
           <div className={k.head} aria-hidden>
-            <span>Nr</span><span>Name</span><span>Position</span><span>Beteiligung</span><span />
+            <span>{tr("nr")}</span><span>{tr("name")}</span><span>{tr("position")}</span><span>{tr("beteiligung")}</span><span />
           </div>
           <ul className={k.rows}>
             {players.map((p) => {
@@ -116,7 +119,7 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
                 <li key={p.id}>
                   <a href={`/spieler/${p.id}`} className={k.row} data-out={unavailable || undefined}>
                     <span className={k.num} aria-hidden>{p.number ?? ""}</span>
-                    <span className={k.name}>{p.number !== null && <SrOnly>Nummer {p.number}, </SrOnly>}{p.firstName} {p.lastName}</span>
+                    <span className={k.name}>{p.number !== null && <SrOnly>{tr("nummer", { number: p.number })}{" "}</SrOnly>}{p.firstName} {p.lastName}</span>
                     <span className={k.pos}>
                       {p.position ? <><SrOnly>, </SrOnly>{POSITION_L[p.position]}</> : <span className={k.none} aria-hidden>–</span>}
                       {kind && <span className={k.kind}><SrOnly>, </SrOnly>{kind}</span>}
@@ -125,13 +128,13 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
                       {pct !== null ? (
                         <>
                           <span className={k.bar} aria-hidden><span style={{ width: `${pct}%` }} /></span>
-                          <span className={k.partText}><SrOnly>, Beteiligung </SrOnly>{participationText(p.participation)}</span>
+                          <span className={k.partText}><SrOnly>{tr("beteiligung2")}{" "}</SrOnly>{participationText(p.participation)}</span>
                         </>
                       ) : <span className={k.none} aria-hidden>–</span>}
                     </span>
                     <span className={k.status}>
-                      {unavailable ? <StatusPill tone="warning">nicht verfügbar bis {shortDay(p.unavailableUntil!, today)}</StatusPill>
-                        : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? "Leihe" : "verliehen"} bis {shortDay(p.loan.endsOn, today)}</StatusPill> : null}
+                      {unavailable ? <StatusPill tone="warning">{tr("nichtVerfuegbarBis", { v1: shortDay(p.unavailableUntil!, today) })}</StatusPill>
+                        : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? tr("leihe") : "verliehen"}{" "}{tr("bis2", { v1: shortDay(p.loan.endsOn, today) })}</StatusPill> : null}
                     </span>
                     <ChevronRight className={k.chev} size={18} aria-hidden />
                   </a>
@@ -141,7 +144,7 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
           </ul>
         </>
       )}
-      <WhoSees>Beteiligung = Zusagen bei vergangenen Terminen des Teams, zu denen der Spieler eingeladen war{anyPart ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>
+      <WhoSees>{tr("beteiligungZusagenBeiVergangenen")}{anyPart ? "" : " (noch keine vergangenen Termine)"}. Sehen der Trainerstab des Teams und der Verein.</WhoSees>
     </section>
   );
 }

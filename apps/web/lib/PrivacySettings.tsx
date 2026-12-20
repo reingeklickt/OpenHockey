@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { api, download, type Me } from "./api";
@@ -9,6 +10,7 @@ interface Consents { text: string | null; version: number; players: { playerId: 
 
 /** Meine Daten: Einwilligung, Auskunft (Export), Löschantrag für Kinder, eigenes Konto löschen. */
 export function PrivacySettings({ me }: { me: Me }) {
+  const t = useTranslations("datenschutz");
   const confirm = useConfirm();
   const [consents, setConsents] = useState<Consents | null>(null);
   const [error, setError] = useState("");
@@ -22,56 +24,56 @@ export function PrivacySettings({ me }: { me: Me }) {
   };
 
   return (
-    <Section title="Meine Daten">
+    <Section title={t("meineDaten")}>
       {error && <Notice tone="error">{error}</Notice>}
       {info && <Notice tone="success">{info}</Notice>}
       <Surface>
         {consents?.text && consents.players.length > 0 && (
           <div className={s.part}>
-            <h3>Einwilligung</h3>
-            <details className={s.details}><summary>Text des Vereins lesen</summary><p>{consents.text}</p></details>
+            <h3>{t("einwilligung")}</h3>
+            <details className={s.details}><summary>{t("textDesVereinsLesen")}</summary><p>{consents.text}</p></details>
             {consents.players.map((p) => (
               <div key={p.playerId} className={s.consent}>
-                <span>{p.firstName} <StatusPill tone={p.consented ? "success" : "warning"}>{p.consented ? "eingewilligt" : "noch nicht eingewilligt"}</StatusPill></span>
+                <span>{p.firstName} <StatusPill tone={p.consented ? "success" : "warning"}>{p.consented ? "eingewilligt" : t("nochNichtEingewilligt")}</StatusPill></span>
                 {p.consented
                   ? <Button onPress={async () => {
-                    if (await confirm({ title: `Einwilligung für ${p.firstName} widerrufen?`, message: "Der Verein wird darüber informiert.", confirm: "Widerrufen", danger: true }))
-                      await run(() => api(`/me/consents/${p.playerId}`, { method: "DELETE" }), "Einwilligung widerrufen.");
-                  }}>Widerrufen</Button>
-                  : <Button variant="primary" onPress={() => run(() => api(`/me/consents/${p.playerId}`, { method: "POST", body: {} }), "Danke, Einwilligung gespeichert.")}>Einwilligen</Button>}
+                    if (await confirm({ title: t("einwilligungFuerWiderrufen", { firstName: p.firstName }), message: t("derVereinWirdDarueber"), confirm: t("widerrufen"), danger: true }))
+                      await run(() => api(`/me/consents/${p.playerId}`, { method: "DELETE" }), t("einwilligungWiderrufen"));
+                  }}>{t("widerrufen")}</Button>
+                  : <Button variant="primary" onPress={() => run(() => api(`/me/consents/${p.playerId}`, { method: "POST", body: {} }), t("dankeEinwilligungGespeichert"))}>{t("einwilligen")}</Button>}
               </div>
             ))}
           </div>
         )}
 
         <div className={s.part}>
-          <h3>Auskunft</h3>
-          <p className={s.text}>Alles, was OpenHockey über dich oder dein Kind speichert, als Datei.</p>
+          <h3>{t("auskunft")}</h3>
+          <p className={s.text}>{t("allesWasOpenhockeyUeber")}</p>
           <Actions>
-            <Button onPress={() => run(() => download("/me/export", "openhockey-auskunft-konto.json"))}><Download size={18} aria-hidden />Meine Kontodaten herunterladen</Button>
-            {me.kids.map((k) => <Button key={k.id} onPress={() => run(() => download(`/players/${k.id}/export`, `openhockey-auskunft-${k.firstName}.json`))}><Download size={18} aria-hidden />Daten von {k.firstName}</Button>)}
+            <Button onPress={() => run(() => download("/me/export", "openhockey-auskunft-konto.json"))}><Download size={18} aria-hidden />{t("meineKontodatenHerunterladen")}</Button>
+            {me.kids.map((k) => <Button key={k.id} onPress={() => run(() => download(`/players/${k.id}/export`, `openhockey-auskunft-${k.firstName}.json`))}><Download size={18} aria-hidden />{t("datenVon", { firstName: k.firstName })}</Button>)}
           </Actions>
         </div>
 
         {me.kids.length > 0 && (
           <div className={s.part}>
-            <h3>Löschung beantragen</h3>
-            <p className={s.text}>Der Verein prüft den Antrag (z. B. wegen der Mitgliedschaft) und löscht dann die Daten.</p>
+            <h3>{t("loeschungBeantragen")}</h3>
+            <p className={s.text}>{t("derVereinPrueftDen")}</p>
             <Actions>
               {me.kids.map((k) => <Button key={k.id} onPress={async () => {
-                if (!(await confirm({ title: `Löschung für ${k.firstName} beantragen?`, message: "Der Verein bekommt den Antrag per E-Mail und meldet sich bei dir.", confirm: "Antrag senden" }))) return;
+                if (!(await confirm({ title: t("loeschungFuerBeantragen", { firstName: k.firstName }), message: t("derVereinBekommtDen"), confirm: t("antragSenden") }))) return;
                 await run(async () => {
                   const r = await api<{ alreadyRequested?: boolean }>(`/players/${k.id}/erasure-request`, { method: "POST", body: {} });
-                  setInfo(r.alreadyRequested ? `Für ${k.firstName} liegt dem Verein schon ein Antrag vor. Er meldet sich bei dir.` : "Antrag an den Verein geschickt.");
+                  setInfo(r.alreadyRequested ? t("fuerLiegtDemVerein", { firstName: k.firstName }) : t("antragAnDenVerein"));
                 });
-              }}>Für {k.firstName} beantragen</Button>)}
+              }}>{t("fuerBeantragen", { firstName: k.firstName })}</Button>)}
             </Actions>
           </div>
         )}
 
         <div className={s.part}>
-          <h3>Konto löschen</h3>
-          {!del ? <Button variant="danger" onPress={() => setDel(true)}>Mein Konto löschen …</Button> : (
+          <h3>{t("kontoLoeschen")}</h3>
+          {!del ? <Button variant="danger" onPress={() => setDel(true)}>{t("meinKontoLoeschen")}</Button> : (
             <form onSubmit={(e) => {
               e.preventDefault();
               const pw = String(new FormData(e.currentTarget).get("pw") ?? "");
@@ -80,11 +82,11 @@ export function PrivacySettings({ me }: { me: Me }) {
               api("/me/delete", { method: "POST", body: { password: pw } })
                 .then(() => window.location.replace("/?konto=geloescht"), (err: any) => setError(err.message));
             }}>
-              <p className={s.text}>Dein Name und deine E-Mail werden entfernt, du kannst dich danach nicht mehr anmelden. Die Daten deiner Kinder bzw. deine Spielerdaten bleiben beim Verein. Das lässt sich nicht rückgängig machen.</p>
-              <Field label="Passwort zur Bestätigung" type="password" name="pw" autoComplete="current-password" required />
+              <p className={s.text}>{t("deinNameUndDeine")}</p>
+              <Field label={t("passwortZurBestaetigung")} type="password" name="pw" autoComplete="current-password" required />
               <Actions>
-                <Button variant="dangerSolid" type="submit">Endgültig löschen</Button>
-                <Button type="button" onPress={() => setDel(false)}>Abbrechen</Button>
+                <Button variant="dangerSolid" type="submit">{t("endgueltigLoeschen")}</Button>
+                <Button type="button" onPress={() => setDel(false)}>{t("abbrechen")}</Button>
               </Actions>
             </form>
           )}

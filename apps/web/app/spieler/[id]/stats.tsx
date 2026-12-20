@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { formatStat } from "@openhockey/shared";
 import { api } from "../../../lib/api";
@@ -13,6 +14,7 @@ const GOALIE = ["g_gp", "g_sv_pct", "g_gaa", "g_so"];
 
 /** M15 Teil C: Spielwerte im Spielerprofil, je Team und Saison (gerechnet aus den beendeten Spielen, Rechte prüft der Server). */
 export function PlayerStats({ playerId }: { playerId: string }) {
+  const tr = useTranslations("spieler.statistik");
   const [data, setData] = useState<{ metrics?: Metric[]; teams: TeamStats[] } | null>(null);
   useEffect(() => {
     let stale = false;
@@ -30,7 +32,7 @@ export function PlayerStats({ playerId }: { playerId: string }) {
   // Kürzel lesen Screenreader als ganzes Wort (Name), sichtbar steht das Kürzel unter der Zahl.
   return (
     <section className={pp.stats} aria-labelledby="spielwerte">
-      <h2 id="spielwerte" className={pp.statsTitle}>Spielwerte</h2>
+      <h2 id="spielwerte" className={pp.statsTitle}>{tr("spielwerte")}</h2>
       {data.teams.map((t) => (
         <div key={t.teamId} className={pp.team}>
           <h3 className={pp.teamName}>{t.teamName} <span>{t.season}</span></h3>
@@ -41,7 +43,7 @@ export function PlayerStats({ playerId }: { playerId: string }) {
           </dl>
         </div>
       ))}
-      <WhoSees>Aus den beendeten Spielen. Mehr unter <a href="/statistik">Statistik</a>.</WhoSees>
+      <WhoSees>{tr("ausDenBeendetenSpielen")}{" "}<a href="/statistik">{tr("statistik")}</a>.</WhoSees>
     </section>
   );
 }

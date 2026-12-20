@@ -17,6 +17,9 @@ const DONE = [
   "app/kalender/page.tsx", "app/start/page.tsx", "app/me/page.tsx", "app/events/[id]/page.tsx", "app/events/[id]/extras.tsx",
   "app/events/[id]/training.tsx", "app/events/[id]/games.tsx", "app/events/[id]/nominations.tsx", "app/mitteilungen/page.tsx", "app/mitteilungen/[id]/page.tsx",
   "app/suche/page.tsx", "app/kontakte/page.tsx", "lib/PushSettings.tsx", "lib/CalendarFeed.tsx",
+  "app/kader/page.tsx", "app/kader/Teilgruppen.tsx", "app/spieler/[id]/page.tsx", "app/spieler/[id]/stats.tsx", "app/training/page.tsx",
+  "app/training/plan/[id]/page.tsx", "app/training/uebung/[id]/page.tsx", "lib/SportProfile.tsx", "lib/BodyHistory.tsx", "lib/Loans.tsx",
+  "lib/ParentAccess.tsx", "lib/ContactSettings.tsx", "lib/PrivacySettings.tsx", "app/teams/[id]/new/page.tsx", "lib/TeamOptions.tsx", "lib/Venue.tsx",
 ];
 /** Eigennamen, die in jeder Sprache gleich bleiben. */
 const ALLOWED = new Set(["OpenHockey"]);
