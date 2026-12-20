@@ -21,7 +21,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "profile:sport": true, "profile:self": true, "contacts:view": true, "venue:manage": true,
   "group:manage": true, "org:view": true, "announcement:send": true, "training:plan": true, "attendance:record": true, "attendance:view": true, "game:manage": true, "game:record": true, "stats:view": true, "metric:manage": true,
   "test:manage": true, "test:record": true, "test:view": true,
-  "survey:manage": true, "survey:view": true, "wellness:view": true, "load:view": true, "fitness:import": true,
+  "survey:manage": true, "survey:view": true, "wellness:view": true, "load:view": true, "fitness:import": true, "health:record": true, "health:status": true,
 };
 const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
 
@@ -125,7 +125,8 @@ describe("Rollenkatalog", () => {
   });
 
   it("jede schreibende Aktion gehört zu einer Rolle oder einer Sonderregel für Spieler/Eltern", () => {
-    const special = new Set<Action>(["privacy:request", "consent:answer", "calendar:subscribe", "parent_access:decide", "rsvp:answer", "helper:signup", "carpool:offer", "carpool:join", "availability:create", "privacy:export", "profile:self"]);
+    // v0.9.0 Teil J: `health:record` bekommt bewusst keine Standardrolle (nur über Gruppen, z. B. „Physio“).
+    const special = new Set<Action>(["privacy:request", "consent:answer", "calendar:subscribe", "parent_access:decide", "rsvp:answer", "helper:signup", "carpool:offer", "carpool:join", "availability:create", "privacy:export", "profile:self", "health:record"]);
     for (const a of WRITE_ACTIONS) {
       const byRole = Object.values(ROLE_PERMISSIONS).some((d) => d.actions.has(a));
       expect(byRole || special.has(a), a).toBe(true);
@@ -199,5 +200,14 @@ describe("Trainerstab je Team (M11, Betreuer)", () => {
   it("Betreuer-Bündel ist eine echte Teilmenge des Trainerstabs", () => {
     for (const x of ROLE_PERMISSIONS.caretaker.actions) expect(ROLE_PERMISSIONS.team_manager.actions.has(x)).toBe(true);
     expect(visibleTeamIds(a, f.NOW)).toEqual(new Set([f.U11, f.U13]));
+  });
+});
+
+describe("v0.9.0 Teil J: Gesundheit", () => {
+  it("keine Rolle hat health:record, auch Admin nicht; health:status nur Trainerstab und Teammanager", () => {
+    for (const [role, d] of Object.entries(ROLE_PERMISSIONS)) {
+      expect(d.actions.has("health:record"), role).toBe(false);
+      expect(d.actions.has("health:status"), role).toBe(["head_coach", "assistant_coach", "team_manager"].includes(role));
+    }
   });
 });

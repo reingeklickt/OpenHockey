@@ -5,7 +5,7 @@ import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S } from "./auth";
 import { FEED_IDLE_DAYS } from "./calendar-feed";
 import { OUTBOX_RETENTION_MS } from "./notifications";
 import { ERASURE_REQUEST_DEDUP_MS } from "./privacy.controller";
-import { ACCOUNT_ARCHIVE_DAYS, ANNOUNCEMENT_RETENTION_DAYS, ATTENDANCE_RETENTION_DAYS, AUDIT_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS, LOAD_RETENTION_DAYS, AVAILABILITY_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
+import { ACCOUNT_ARCHIVE_DAYS, ANNOUNCEMENT_RETENTION_DAYS, ATTENDANCE_RETENTION_DAYS, AUDIT_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS, LOAD_RETENTION_DAYS, HEALTH_RETENTION_DAYS, AVAILABILITY_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
 import { MODULE_IDS, MODULES, type ModuleDef } from "@openhockey/shared";
 
 /**
@@ -59,6 +59,7 @@ describe("Löschkonzept passt zum Code", () => {
     expect(fristMs("frageboegen")).toBe(SURVEY_RETENTION_DAYS * DAY);
     expect(fristMs("wellness")).toBe(WELLNESS_RETENTION_DAYS * DAY);
     expect(fristMs("belastung")).toBe(LOAD_RETENTION_DAYS * DAY);
+    expect(fristMs("gesundheit")).toBe(HEALTH_RETENTION_DAYS * DAY);
   });
   it("Anwesenheit (M13, D3)", () => {
     expect(fristMs("anwesenheit")).toBe(ATTENDANCE_RETENTION_DAYS * DAY);

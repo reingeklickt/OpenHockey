@@ -90,7 +90,8 @@ export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 /** Vereinsrolle direkt geben oder entziehen (nur Personen, die der Verein schon kennt). */
 export const clubRoleChangeSchema = z.object({ role: z.enum(["admin", "squad_manager"]) });
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum als JJJJ-MM-TT", abort: true }).refine((d) => { const t = Date.parse(d); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
+export const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum als JJJJ-MM-TT", abort: true }).refine((d) => { const t = Date.parse(d); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
+const day = daySchema;
 
 /** Ausfallmeldung: nur ein Datum, bewusst kein Freitext (DSGVO Art. 9). */
 export const availabilitySchema = z.object({ until: day });

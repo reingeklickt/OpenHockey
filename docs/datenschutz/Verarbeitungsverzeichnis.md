@@ -131,6 +131,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** wie Wellness (2j) und Belastung (2k). Keine Anbindung an Anbieter; spätere Anbieter-Adapter nur mit eigener Einwilligung und eigener Prüfung.
 - **Frist:** wie die Kategorie (12 Monate nach der Messung); Widerruf löscht sofort alle Werte dieser Quelle (andere Quellen bleiben); Anonymisieren löscht alle Wellness- und Belastungswerte.
 
+## 2m. Gesundheit (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Verletzungen und Erkrankungen begleiten, Behandlungen festhalten, die Spielfähigkeit für den Spielbetrieb kennen.
+- **Betroffene:** Spieler, bei Minderjährigen die Eltern (willigen ein, lesen), Personen mit `health:record` (z. B. Physio, erfassen und lesen), Trainerstab und Teammanager (nur Spielfähigkeit).
+- **Daten:** Art, Kurzbeschreibung, Körperregion, Datum, Notiz, Abschluss; Behandlungen (Datum, Notiz); Spielfähigkeit mit „bis“; Protokoll der Lesezugriffe (wer, wann, was); die Einwilligung. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO (Zweck `health`), für Minderjährige ein Elternteil; Spielfähigkeit ohne Diagnose für den Spielbetrieb (offen, siehe [Pruefliste-Gesundheit.md](Pruefliste-Gesundheit.md)). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#33).
+- **Empfänger:** die betroffene Person und ihre Eltern; Personen mit `health:record` im Team des Spielers (keine Standardrolle, auch nicht der Admin); Spielfähigkeit: Cheftrainer, Co-Trainer, Teammanager. Keine Weitergabe an Dritte.
+- **Frist:** Löschkonzept `gesundheit`: abgeschlossene Einträge 12 Monate nach Abschluss, offene nie automatisch; Widerruf löscht sofort; Protokoll 12 Monate nach dem Zugriff, sobald der Eintrag gelöscht ist; Anonymisieren löscht alles.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

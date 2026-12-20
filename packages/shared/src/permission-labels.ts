@@ -55,6 +55,8 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "wellness:view": "Wellness-Werte der Spieler sehen",
   "load:view": "Belastung der Spieler sehen",
   "fitness:import": "Fitnessdaten der Spieler übernehmen",
+  "health:record": "Verletzungen und Behandlungen erfassen und lesen",
+  "health:status": "Spielfähigkeit der Spieler sehen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

@@ -1,3 +1,4 @@
+import { healthRecordsOf, logHealthAccess } from "./player-health.controller";
 import {
   Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, Res, UseGuards,
 } from "@nestjs/common";
@@ -173,6 +174,10 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   // v0.9.0 Teil E: alle Wellness-Werte (Gesundheitsdaten), auch von Hand erfasste. Die Einwilligungen bleiben als Nachweis.
   await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId),
     inArray(s.measurements.metricId, tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(inArray(s.metricDefinitions.category, ["wellness", "load"])))));
+  // v0.9.0 Teil J: Gesundheit vollständig (Einträge mit Behandlungen, Spielfähigkeit, Protokoll): ohne Person kein Zweck.
+  await tx.delete(s.healthRecords).where(eq(s.healthRecords.playerId, playerId));
+  await tx.delete(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, playerId));
+  await tx.delete(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, playerId));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -253,6 +258,13 @@ export class PrivacyController {
       const measurements = (await measurementsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
       // v0.9.0 Teil D: Fragebögen. Anonyme nur mit „teilgenommen“ (die Antworten haben keinen Bezug mehr zur Person).
       const surveyAnswers = await surveyAnswersOf(tx, id);
+      // v0.9.0 Teil J: Gesundheit mit Protokoll; die Auskunft selbst wird als Lesezugriff protokolliert.
+      const health = await healthRecordsOf(tx, [id]);
+      const [fitnessStatus] = await tx.select({ status: s.playerFitnessStatus.status, until: s.playerFitnessStatus.untilDate, updatedAt: s.playerFitnessStatus.updatedAt })
+        .from(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, id));
+      if (health.length) await logHealthAccess(tx, a.clubId, a.userId, [id], "export");
+      const healthAccess = await tx.select({ at: s.healthAccessLog.at, action: s.healthAccessLog.action }).from(s.healthAccessLog)
+        .where(eq(s.healthAccessLog.playerId, id)).orderBy(asc(s.healthAccessLog.at)).limit(EXPORT_LIMIT);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -264,6 +276,7 @@ export class PrivacyController {
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
+        health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

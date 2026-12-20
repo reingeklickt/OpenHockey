@@ -56,14 +56,14 @@ describe("M11 Teil A: Module", () => {
     const list = (await parent.get("/club/modules").expect(200)).body;
     expect(list.canEdit).toBe(false);
     expect(list.modules.find((m: any) => m.id === "core")).toMatchObject({ state: "always", enabled: true });
-    expect(list.modules.find((m: any) => m.id === "health")).toMatchObject({ state: "planned", enabled: false });
+    expect(list.modules.find((m: any) => m.id === "scouting")).toMatchObject({ state: "planned", enabled: false }); // seit v0.9.0 ist „health“ schaltbar
     expect(list.modules.find((m: any) => m.id === "calendar_feed")).toMatchObject({ state: "switchable", enabled: false });
     await send(parent, "put", "/club/modules/venues", { enabled: false }).expect(403);
     const coach = await login("trainer@dummy.test");
     await send(coach, "put", "/club/modules/venues", { enabled: false }).expect(403);
     const admin = await login("admin@dummy.test");
     await send(admin, "put", "/club/modules/core", { enabled: false }).expect(400);
-    await send(admin, "put", "/club/modules/health", { enabled: true }).expect(400);
+    await send(admin, "put", "/club/modules/scouting", { enabled: true }).expect(400);
     await send(admin, "put", "/club/modules/gibtsnicht", { enabled: true }).expect(404);
     await send(admin, "put", "/club/modules/venues", { enabled: "nein" }).expect(400);
   });

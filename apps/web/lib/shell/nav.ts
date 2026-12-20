@@ -69,7 +69,9 @@ export const NAV: NavItem[] = [
   // M16 Teil C: Spieler und Eltern sehen den Teamvergleich (eigene Werte; das ganze Team nur mit Freigabe des Trainerstabs).
   { section: "bereiche", href: "/tests/vergleich", label: "tests", icon: ClipboardList, show: (m) => !isStaff(m) && m.modules.includes("tests") && m.teams.length > 0 },
   { section: "leistung", href: "#", label: "tests", icon: ClipboardList, show: (m) => isStaff(m) && !m.modules.includes("tests"), soon: true },
-  { section: "leistung", href: "#", label: "gesundheit", icon: HeartPulse, show: isStaff, soon: true },
+  // v0.9.0 Teil J: Gesundheit für alle mit Spielfähigkeit oder Details in einem Team; Betroffene finden ihre Daten unter Mein Konto.
+  { section: "leistung", href: "/gesundheit", label: "gesundheit", icon: HeartPulse, show: (m) => m.modules.includes("health") && m.teams.some((t) => t.canViewHealthStatus) },
+  { section: "leistung", href: "#", label: "gesundheit", icon: HeartPulse, show: (m) => isStaff(m) && !m.modules.includes("health"), soon: true },
   { section: "leistung", href: "#", label: "scouting", icon: ScanSearch, show: isStaff, soon: true },
   { section: "verein", href: "/verein", label: "werIstWer", icon: Network, show: (m) => m.canViewOrg },
   { section: "verein", href: "/transfers", label: "teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },

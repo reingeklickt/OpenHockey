@@ -25,11 +25,13 @@ export async function minorsAllowed(q: Q, clubId: string): Promise<boolean> {
  * `guardian_user_id`: das Spielerkonto selbst oder ein Elternteil mit gültiger Verknüpfung. Grundlage für „wer wird gefragt“
  * und „darf gespeichert werden“ (immer im Server geprüft).
  */
-export async function consentStates(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose, now: Date): Promise<Map<string, ConsentState>> {
+export async function consentStates(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose | "health", now: Date,
+  /** Gesundheit (Teil J): Minderjährige brauchen keinen Vereinsschalter, nur die Einwilligung eines Elternteils. */
+  minorsOverride?: boolean): Promise<Map<string, ConsentState>> {
   const out = new Map<string, ConsentState>();
   if (!players.length) return out;
   const ids = players.map((p) => p.id);
-  const minors = await minorsAllowed(q, clubId);
+  const minors = minorsOverride ?? await minorsAllowed(q, clubId);
   const rows = await q.select({ playerId: s.consents.playerId, by: s.consents.guardianUserId }).from(s.consents)
     .where(and(inArray(s.consents.playerId, ids), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt)));
   const links = await q.select({ playerId: s.parentPlayerLinks.playerId, parent: s.parentPlayerLinks.parentUserId }).from(s.parentPlayerLinks)

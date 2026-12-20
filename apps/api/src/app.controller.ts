@@ -106,6 +106,9 @@ export class MeController {
           // v0.9.0 Teil E: Wellness-Werte des Teams sehen (nur Cheftrainer und Co-Trainer oder ausdrücklich vergeben).
           canViewWellness: a.modules.has("wellness") && can(a, "wellness:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           canViewLoad: a.modules.has("load") && can(a, "load:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          // v0.9.0 Teil J: Gesundheit (Details nur mit health:record, Spielfähigkeit mit health:status).
+          canRecordHealth: a.modules.has("health") && can(a, "health:record", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canViewHealthStatus: a.modules.has("health") && (["health:record", "health:status"] as const).some((x) => can(a, x, { type: "team", clubId: a.clubId, teamId: t.id }, now)),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }

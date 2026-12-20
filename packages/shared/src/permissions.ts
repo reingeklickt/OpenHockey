@@ -98,12 +98,17 @@ export type Action =
   /** v0.9.0 Teil G: Belastung und Belastungsverhältnis der Spieler eines Teams sehen (Cheftrainer, Co-Trainer). Team-Ressource. */
   | "load:view"
   /** v0.9.0 Teil I: Fitnessdaten (Datei) für einen Spieler des Teams übernehmen, nur mit dessen Einwilligung. Cheftrainer, Co-Trainer. Team-Ressource. */
-  | "fitness:import";
+  | "fitness:import"
+  /** v0.9.0 Teil J: Verletzungen, Erkrankungen und Behandlungen der Spieler eines Teams anlegen, ändern, lesen und die Spielfähigkeit setzen. Keine Standardrolle, nur über Gruppen. Team-Ressource. */
+  | "health:record"
+  /** v0.9.0 Teil J: nur die Spielfähigkeit der Spieler eines Teams sehen, ohne Details (Trainerstab). Team-Ressource. */
+  | "health:status";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "club:settings",
   "fitness:import",
+  "health:record",
   "event:create",
   "event:update",
   "rsvp:answer",
@@ -162,7 +167,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "training:plan", "attendance:record", "attendance:view",
   "game:manage", "game:record", "stats:view", "metric:manage",
   "test:manage", "test:record", "test:view",
-  "survey:manage", "survey:view", "wellness:view", "load:view", "fitness:import",
+  "survey:manage", "survey:view", "wellness:view", "load:view", "fitness:import", "health:record", "health:status",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -286,19 +291,19 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     scope: "team",
     label: "Cheftrainer",
     description: "Plant Termine des eigenen Teams, sieht Zusagen und Ausfälle, verwaltet Dienste und beantragt Teamwechsel.",
-    actions: new Set<Action>([...TEAM_STAFF, "transfer:request", "wellness:view", "load:view", "fitness:import"]),
+    actions: new Set<Action>([...TEAM_STAFF, "transfer:request", "wellness:view", "load:view", "fitness:import", "health:status"]),
   },
   assistant_coach: {
     scope: "team",
     label: "Co-Trainer",
     description: "Wie Cheftrainer, für das eigene Team.",
-    actions: new Set<Action>([...TEAM_STAFF, "transfer:request", "wellness:view", "load:view", "fitness:import"]),
+    actions: new Set<Action>([...TEAM_STAFF, "transfer:request", "wellness:view", "load:view", "fitness:import", "health:status"]),
   },
   team_manager: {
     scope: "team",
     label: "Teammanager",
     description: "Organisiert das eigene Team: Termine, Zusagen, Dienste und Fahrten. Beantragt keine Teamwechsel.",
-    actions: new Set<Action>(TEAM_STAFF),
+    actions: new Set<Action>([...TEAM_STAFF, "health:status"]),
   },
   caretaker: {
     scope: "team",
@@ -441,6 +446,8 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "wellness:view": "with-team",
   "load:view": "with-team",
   "fitness:import": "with-team",
+  "health:record": "with-team",
+  "health:status": "with-team",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {

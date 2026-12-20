@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import { schema as s, type Db } from "@openhockey/db";
-import { LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
+import { HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
 import { anonymizeAccount } from "./privacy.controller";
 
 /**
@@ -28,7 +28,7 @@ export const ANNOUNCEMENT_RETENTION_DAYS = 365;
 export const ATTENDANCE_RETENTION_DAYS = 730;
 
 /** Fragebögen (v0.9.0 Teil D): Durchgänge 12 Monate nach ihrem Schluss, mit Antworten und daraus entstandenen Messwerten. */
-export { LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS };
+export { HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS };
 
 /** Beginn des Jahres, vor dem Nachweise gelöscht werden (UTC): Ereignis 2023 bleibt bis Ende 2026. */
 export function proofCutoff(now: Date): Date {
@@ -43,7 +43,7 @@ const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE c
   OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
-export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; archived: number; unarchived: number; deactivated: number }
+export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; health: number; healthLog: number; archived: number; unarchived: number; deactivated: number }
 
 export async function runRetention(db: Db, now = new Date()): Promise<RetentionResult> {
   const auditBefore = new Date(now.getTime() - AUDIT_RETENTION_DAYS * DAY);
@@ -90,6 +90,15 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
       inArray(s.measurements.metricId, db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(eq(s.metricDefinitions.category, "load")))))
     .returning({ id: s.measurements.id });
 
+  // v0.9.0 Teil J: abgeschlossene Einträge 12 Monate nach dem Abschluss (mit Behandlungen); offene nie automatisch.
+  const healthCut = new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY).toISOString().slice(0, 10);
+  const health = await db.delete(s.healthRecords).where(and(isNotNull(s.healthRecords.closedOn), lt(s.healthRecords.closedOn, healthCut)))
+    .returning({ id: s.healthRecords.id });
+  // Protokoll 12 Monate nach dem Zugriff, solange der gelesene Eintrag nicht mehr existiert (Zeilen zu bestehenden Einträgen bleiben).
+  const healthLog = await db.delete(s.healthAccessLog).where(and(lt(s.healthAccessLog.at, new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY)),
+    or(isNull(s.healthAccessLog.recordId), notInArray(s.healthAccessLog.recordId, db.select({ id: s.healthRecords.id }).from(s.healthRecords)))))
+    .returning({ id: s.healthAccessLog.id });
+
   const unarchived = await db.update(s.users).set({ archivedAt: null })
     .where(and(isNotNull(s.users.archivedAt), hasClub(now))).returning({ id: s.users.id });
   const archived = await db.update(s.users).set({ archivedAt: now })
@@ -114,5 +123,5 @@ export async function runRetention(db: Db, now = new Date()): Promise<RetentionR
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, health: health.length, healthLog: healthLog.length, archived: archived.length, unarchived: unarchived.length, deactivated };
 }

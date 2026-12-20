@@ -183,6 +183,10 @@
       "wellness": {
         "titel": "Wellness und Belastung",
         "stand": "Einwilligungen für Check-in und Belastung"
+      },
+      "gesundheit": {
+        "titel": "Gesundheit",
+        "stand": "Einwilligung, eigene Einträge und wer sie gelesen hat"
       }
     }
   },
@@ -2727,5 +2731,87 @@
     "schonDa": "schon da",
     "uebernehmen": "Übernehmen",
     "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}."
+  },
+  "gesundheit": {
+    "titel": "Gesundheit",
+    "team": "Team",
+    "keinTeam": "Für keines deiner Teams freigegeben.",
+    "spielfaehigkeitImTeam": "Spielfähigkeit im Team",
+    "werSiehtTeamStatus": "Wer was sieht: Du siehst nur die Spielfähigkeit, keine Diagnosen oder Behandlungen.",
+    "werSiehtTeamDetails": "Wer was sieht: Du siehst offene Einträge, weil du dafür berechtigt bist. Jeder Aufruf steht im Protokoll des Spielers.",
+    "keineOffenen": "keine offenen Einträge",
+    "ohneEinwilligungKurz": "ohne Einwilligung, nur Spielfähigkeit",
+    "zurueck": "Zurück zur Übersicht",
+    "status": {
+      "none": "nicht angegeben",
+      "fit": "spielfähig",
+      "limited": "eingeschränkt",
+      "unfit": "nicht spielfähig"
+    },
+    "bis": "bis {datum}",
+    "vonName": "Gesundheit von {name}",
+    "spielfaehigkeit": "Spielfähigkeit",
+    "spielfaehigkeitVon": "Spielfähigkeit von {name}",
+    "bisVoraussichtlich": "Voraussichtlich bis",
+    "statusSpeichern": "Spielfähigkeit speichern",
+    "eintraege": "Verletzungen und Erkrankungen",
+    "eintraegeVon": "Einträge von {name}",
+    "ohneEinwilligung": "Ohne Einwilligung lassen sich keine Einträge anlegen; nur die Spielfähigkeit kann gesetzt werden.",
+    "keineEintraege": "Keine Einträge.",
+    "art": {
+      "injury": "Verletzung",
+      "illness": "Erkrankung",
+      "other": "Sonstiges"
+    },
+    "artLabel": "Art",
+    "titelLabel": "Kurzbeschreibung",
+    "koerperregion": "Körperregion (optional)",
+    "seit": "Seit",
+    "notiz": "Notiz (optional)",
+    "abgeschlossenAm": "abgeschlossen am {datum}",
+    "offen": "offen",
+    "behandeltAm": "Datum",
+    "behandlung": "Behandlung oder Verlauf",
+    "behandlungHinzufuegen": "Behandlung hinzufügen",
+    "abschliessen": "Abschließen",
+    "wiederOeffnen": "Wieder öffnen",
+    "loeschen": "Löschen",
+    "loeschenTitel": "Eintrag löschen?",
+    "loeschenText": "Der Eintrag und alle Behandlungen werden gelöscht.",
+    "geloescht": "Gelöscht.",
+    "neuerEintrag": "Neuer Eintrag",
+    "eintragSpeichern": "Eintrag speichern",
+    "eintragAngelegt": "Eintrag angelegt.",
+    "speichern": "Speichern",
+    "abbrechen": "Abbrechen",
+    "gespeichert": "Gespeichert.",
+    "fehler": "Das hat nicht geklappt.",
+    "werSiehtEintraege": "Wer was sieht: Einträge und Behandlungen sehen nur du, deine Eltern (bei Minderjährigen) und Personen, denen der Verein dieses Recht ausdrücklich gegeben hat (z. B. Physio). Der Trainerstab sieht nur die Spielfähigkeit. Jeder Lesezugriff steht im Protokoll.",
+    "protokoll": "Wer hat gelesen",
+    "protokollVon": "Protokoll von {name}",
+    "keinZugriff": "Noch hat niemand außer dir gelesen.",
+    "aktion": {
+      "view_list": "Übersicht im Team",
+      "view_record": "Einträge geöffnet",
+      "export": "Auskunft erstellt"
+    },
+    "unbekannt": "gelöschtes Konto",
+    "protokollHinweis": "Das Protokoll lässt sich nicht ändern. Es wird 12 Monate nach dem Zugriff gelöscht, sobald der gelesene Eintrag nicht mehr existiert.",
+    "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Gesundheit ist im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
+    "einwilligungTitel": "Einwilligung Gesundheit",
+    "einwilligungText": "Verletzungen, Erkrankungen und Behandlungen dürfen nur mit Einwilligung gespeichert werden. Das sind Gesundheitsdaten. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Einträge und Behandlungen sofort. Die Spielfähigkeit (spielfähig, eingeschränkt, nicht spielfähig) braucht der Spielbetrieb und kann auch ohne Einwilligung gesetzt werden, ohne Diagnose. Abgeschlossene Einträge werden 12 Monate nach dem Abschluss gelöscht.",
+    "einwilligenFuer": "Einwilligen für {name}",
+    "ich": "mich",
+    "stand": {
+      "ok": "Gilt.",
+      "minors_off": "Nicht möglich.",
+      "needs_own": "Fehlt noch: Zustimmung des Spielers selbst.",
+      "needs_parent": "Fehlt noch: Zustimmung eines Elternteils.",
+      "needs_account": "Volljährige willigen mit eigenem Spielerkonto selbst ein."
+    },
+    "widerrufenTitel": "Einwilligung für {name} widerrufen?",
+    "widerrufenText": "Alle Einträge und Behandlungen werden sofort gelöscht. Spielfähigkeit und Protokoll bleiben.",
+    "widerrufen": "Widerrufen und löschen",
+    "widerrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Einträge.} one {# Eintrag gelöscht.} other {# Einträge gelöscht.}}"
   }
 }

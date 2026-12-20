@@ -1185,6 +1185,88 @@ export const loadSettings = pgTable(
   ],
 );
 
+/** v0.9.0 Teil J: Verletzung oder Erkrankung eines Spielers (Gesundheitsdaten, nur `health:record` und die betroffene Person). */
+export const healthRecords = pgTable(
+  "health_records",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    bodyRegion: text("body_region"),
+    occurredOn: date("occurred_on").notNull(),
+    note: text("note").notNull().default(""),
+    closedOn: date("closed_on"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("health_records_id_club_uq").on(t.id, t.clubId),
+    index("health_records_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "health_records_player_club_fk" }).onDelete("cascade"),
+    check("health_records_kind_chk", sql`${t.kind} in ('injury', 'illness', 'other')`),
+  ],
+);
+
+/** Behandlung oder Verlauf zu einem Eintrag; fällt mit dem Eintrag. */
+export const healthTreatments = pgTable(
+  "health_treatments",
+  {
+    id: id(),
+    recordId: uuid("record_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    treatedOn: date("treated_on").notNull(),
+    note: text("note").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("health_treatments_record_idx").on(t.recordId),
+    foreignKey({ columns: [t.recordId, t.clubId], foreignColumns: [healthRecords.id, healthRecords.clubId], name: "health_treatments_record_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** Spielfähigkeit ohne Details (für den Trainerstab), eine Zeile je Spieler. */
+export const playerFitnessStatus = pgTable(
+  "player_fitness_status",
+  {
+    playerId: uuid("player_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    status: text("status").notNull(),
+    untilDate: date("until_date"),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "player_fitness_status_player_club_fk" }).onDelete("cascade"),
+    check("player_fitness_status_chk", sql`${t.status} in ('fit', 'limited', 'unfit')`),
+  ],
+);
+
+/**
+ * Jeder Lesezugriff auf Einträge und Behandlungen durch andere als die betroffene Person (Liste, Eintrag, Auskunft). Nur
+ * Einfügen, kein Ändern oder Löschen über die API; `record_id` ohne Fremdschlüssel, damit die Zeile das Löschen überdauert.
+ */
+export const healthAccessLog = pgTable(
+  "health_access_log",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    recordId: uuid("record_id"),
+    at: ts("at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("health_access_log_player_idx").on(t.playerId, t.at),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "health_access_log_player_club_fk" }).onDelete("cascade"),
+    check("health_access_log_action_chk", sql`${t.action} in ('view_list', 'view_record', 'export')`),
+  ],
+);
+
 /** M16 Teil C (D2, Nico 19.12.): Richtwerte des Vereins je Test und Altersspanne (keine mitgelieferten Normwerte, kein Geschlecht). */
 export const metricTargets = pgTable(
   "metric_targets",

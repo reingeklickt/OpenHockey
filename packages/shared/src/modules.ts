@@ -111,7 +111,12 @@ export const MODULES = {
     default: false,
     tables: [],
   },
-  health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
+  health: {
+    name: "Gesundheit",
+    description: "Verletzungen, Behandlungen und Spielfähigkeit. Details nur für ausdrücklich Berechtigte (z. B. Physio) mit Einwilligung, jeder Lesezugriff im Protokoll; der Trainerstab sieht nur die Spielfähigkeit. Vor dem Einsatz rechtlich prüfen lassen.",
+    default: false,
+    tables: ["health_records", "health_treatments", "player_fitness_status", "health_access_log"],
+  },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;
 
