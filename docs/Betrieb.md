@@ -36,6 +36,7 @@ In `.env` setzen:
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
 | `BACKUP_TZ` | optional, Zeitzone für die nächtliche Sicherung um 3 Uhr, Voreinstellung `Europe/Berlin` |
+| `COMPOSE_PROFILES` | optional `video`, wenn der Verein den Bereich „Video“ nutzt (startet den Dienst `video-worker`, siehe unten) |
 
 Starten:
 
@@ -169,6 +170,16 @@ Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicher
 
 **Update von v0.1.0:** Diese Version hat weder `update.sh` noch den Dienst `backup`. Einmalig von Hand: `git fetch --tags && git checkout <neue Version> && mkdir -m 700 -p backups && GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait`, danach `scripts/backup-now.sh`. Ab dann geht jedes Update mit `scripts/update.sh`.
 
+## Video (optional, ab v0.9.0)
+
+Der Bereich „Video“ ist im Verein Standard aus. Vor dem Einschalten die [Prüfliste Video](datenschutz/Pruefliste-Video.md) durchgehen (Rechtsfragen, DSFA).
+
+- **Dienst:** Die Umwandlung in Streaming-Stücke macht `video-worker` mit FFmpeg (LGPL-Build aus Debian). Er startet nur mit dem Profil `video`: `COMPOSE_PROFILES=video` in `.env` eintragen, dann starten `docker compose up -d` und `scripts/update.sh` ihn mit.
+- **Speicher:** Die Dateien liegen im Volume `videodata` (in API und Worker unter `/data/videos`). Platz einplanen: je Spiel in Full HD etwa 2 bis 4 GB beim Hochladen, nach der Umwandlung (720p und 360p, Original gelöscht) etwa 1 bis 2 GB. Die Obergrenze je Verein (Standard 50 GB) und die Aufbewahrung (Standard 12 Monate) stellt der Verein unter **Video → Einstellungen** ein.
+- **Sicherung:** `videodata` ist **nicht** Teil der nächtlichen Datenbanksicherung. Fällt der Server aus, sind die Videos weg, Markierungen und Ausschnitte stehen ohne Bild in der Datenbank. Wer die Videos sichern will, nimmt das Volume in die Kopie außer Haus auf (z. B. `restic backup /var/lib/docker/volumes/<projekt>_videodata`) und hält dort dieselbe Frist ein.
+- **TLS-Proxy:** Uploads kommen in Stücken zu 4 MB; der Proxy muss Anfragen dieser Größe durchlassen (nginx: `client_max_body_size 8m;` für `/api/video-uploads/`).
+- **Zustand:** `docker compose logs video-worker`; Videos, die zweimal scheitern, stehen in der App als „fehlgeschlagen“ mit Grund.
+
 ## Überwachung
 
 - `https://<WEB_URL>/api/health` liefert `200 {"status":"ok","version":"…"}`, wenn Datenbank und Mail-Worker laufen, sonst `503` mit `{"checks":{"db":"ok|fail","worker":"ok|stale"}}`. Ohne Anmeldung erreichbar, ohne Fehlertexte.
@@ -198,4 +209,5 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] `/api/health` in der externen Überwachung, Testalarm kommt an
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
 - [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))
+- [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind ([Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
 - [ ] Bereich „Spiele und Statistik“: schlanke Datenschutz-Folgenabschätzung erstellt oder den Bereich unter **Einstellungen** → „Bereiche“ ausgeschaltet ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))

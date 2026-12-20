@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import type { useTranslations } from "next-intl";
-import { Bell, CalendarSync, Contact, Database, HeartPulse, Stethoscope, Languages, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bell, CalendarSync, Contact, Database, Film, HeartPulse, Stethoscope, Languages, ShieldCheck, type LucideIcon } from "lucide-react";
 import { LOCALE_NAMES, toLocale } from "@openhockey/shared";
 import type { Me } from "../../lib/api";
 import { NotificationSettings } from "../../lib/PushSettings";
@@ -12,9 +12,10 @@ import { ContactSettings } from "../../lib/ContactSettings";
 import { LanguageSettings } from "../../lib/LanguageSettings";
 import { WellnessConsent } from "../../lib/WellnessConsent";
 import { HealthConsent } from "../../lib/health/HealthConsent";
+import { VideoConsent } from "../../lib/video/VideoConsent";
 
 type T = ReturnType<typeof useTranslations<"konto">>;
-type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "sprache" | "daten";
+type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "sprache" | "daten";
 
 /**
  * Unterseiten von „Mein Konto“ (Designkonzept 18.12.): die Übersicht zeigt je Bereich eine Zeile mit dem aktuellen Stand,
@@ -65,6 +66,12 @@ export const BEREICHE: Bereich[] = [
     slug: "gesundheit", icon: Stethoscope, show: (me) => !!me.club && me.modules.includes("health") && (me.kids.length > 0 || me.children.length > 0),
     summary: (_, t) => t("bereich.gesundheit.stand"),
     render: () => <HealthConsent />,
+  },
+  {
+    // v0.9.0 Teil K–M: Einwilligung Video (Markierungen und persönliche Freigaben).
+    slug: "video", icon: Film, show: (me) => !!me.club && me.modules.includes("video") && (me.kids.length > 0 || me.children.length > 0),
+    summary: (_, t) => t("bereich.video.stand"),
+    render: () => <VideoConsent />,
   },
   {
     slug: "sprache", icon: Languages, show: () => true,

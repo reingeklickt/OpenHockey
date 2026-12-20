@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -122,6 +122,9 @@ export const clubSettings = pgTable("club_settings", {
   formerReviewMonths: integer("former_review_months"),
   /** v0.9.0 Teil E: Wellness und Belastung auch für Minderjährige (mit Einwilligung der Eltern). Standard aus. */
   wellnessMinors: boolean("wellness_minors").notNull().default(false),
+  /** v0.9.0 Teil K: Speicher für Videos in GB und Löschfrist in Monaten nach dem Hochladen. */
+  videoQuotaGb: integer("video_quota_gb").notNull().default(50),
+  videoRetentionMonths: integer("video_retention_months").notNull().default(12),
 });
 
 export const clubRoles = pgTable(
@@ -1521,5 +1524,201 @@ export const teamStatSettings = pgTable(
   },
   (t) => [
     foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "team_stat_settings_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * v0.9.0 Teil K: ein Video (meist ein Spiel). Dateien liegen im Video-Speicher unter `storage_key` (Original bis zur Umwandlung,
+ * danach nur HLS). `delete_after`: Löschlauf entfernt Dateien und alle Zeilen (Marker, Clips, Freigaben fallen mit).
+ */
+export const videos = pgTable(
+  "videos",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    /** Nur Verweis; das Spiel muss zum Verein gehören (prüft die API). Spiel gelöscht: Video bleibt ohne Spiel. */
+    gameId: uuid("game_id").references(() => games.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    status: text("status").notNull().default("uploading"),
+    bytes: bigint("bytes", { mode: "number" }).notNull(),
+    durationMs: integer("duration_ms"),
+    storageKey: text("storage_key").notNull(),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    processedAt: ts("processed_at"),
+    deleteAfter: date("delete_after").notNull(),
+  },
+  (t) => [
+    uniqueIndex("videos_id_club_uq").on(t.id, t.clubId),
+    index("videos_team_idx").on(t.teamId, t.createdAt),
+    index("videos_status_idx").on(t.status),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "videos_team_club_fk" }).onDelete("cascade"),
+    check("videos_status_chk", sql`${t.status} in ('uploading', 'queued', 'processing', 'ready', 'failed')`),
+  ],
+);
+
+/** v0.9.0 Teil L: Knopfleiste je Verein (Vorlage beim ersten Aufruf, danach frei änderbar; archiviert statt gelöscht). */
+export const videoButtons = pgTable(
+  "video_buttons",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    key: text("key"),
+    label: text("label").notNull(),
+    color: text("color").notNull(),
+    leadMs: integer("lead_ms").notNull().default(5000),
+    lagMs: integer("lag_ms").notNull().default(5000),
+    sort: integer("sort").notNull().default(0),
+    archivedAt: ts("archived_at"),
+  },
+  (t) => [
+    uniqueIndex("video_buttons_id_club_uq").on(t.id, t.clubId),
+    uniqueIndex("video_buttons_key_uq").on(t.clubId, t.key),
+  ],
+);
+
+/** v0.9.0 Teil L: Marker auf der Zeitleiste (Knopfdruck oder aus dem Spielbericht). */
+export const videoMarkers = pgTable(
+  "video_markers",
+  {
+    id: id(),
+    videoId: uuid("video_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    buttonId: uuid("button_id").notNull(),
+    atMs: integer("at_ms").notNull(),
+    note: text("note").notNull().default(""),
+    gameEventId: uuid("game_event_id"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("video_markers_id_club_uq").on(t.id, t.clubId),
+    index("video_markers_video_idx").on(t.videoId, t.atMs),
+    uniqueIndex("video_markers_event_uq").on(t.videoId, t.gameEventId),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_markers_video_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.buttonId, t.clubId], foreignColumns: [videoButtons.id, videoButtons.clubId], name: "video_markers_button_club_fk" }),
+  ],
+);
+
+/** Spieler zu einem Marker (nur mit Einwilligung `video`). */
+export const videoMarkerPlayers = pgTable(
+  "video_marker_players",
+  {
+    markerId: uuid("marker_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.markerId, t.playerId] }),
+    index("video_marker_players_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.markerId, t.clubId], foreignColumns: [videoMarkers.id, videoMarkers.clubId], name: "video_marker_players_marker_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "video_marker_players_player_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil M: Clip = Zeitbereich eines Videos (keine eigene Datei). */
+export const videoClips = pgTable(
+  "video_clips",
+  {
+    id: id(),
+    videoId: uuid("video_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    startMs: integer("start_ms").notNull(),
+    endMs: integer("end_ms").notNull(),
+    markerId: uuid("marker_id"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("video_clips_id_club_uq").on(t.id, t.clubId),
+    index("video_clips_video_idx").on(t.videoId, t.startMs),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_clips_video_club_fk" }).onDelete("cascade"),
+    check("video_clips_range_chk", sql`${t.endMs} > ${t.startMs}`),
+  ],
+);
+
+/** v0.9.0 Teil M: Playlist aus Clips eines Teams (Clips können aus verschiedenen Videos des Teams stammen). */
+export const videoPlaylists = pgTable(
+  "video_playlists",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    title: text("title").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("video_playlists_id_club_uq").on(t.id, t.clubId),
+    index("video_playlists_team_idx").on(t.teamId),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "video_playlists_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+export const videoPlaylistItems = pgTable(
+  "video_playlist_items",
+  {
+    playlistId: uuid("playlist_id").notNull(),
+    clipId: uuid("clip_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    sort: integer("sort").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playlistId, t.clipId] }),
+    foreignKey({ columns: [t.playlistId, t.clubId], foreignColumns: [videoPlaylists.id, videoPlaylists.clubId], name: "video_playlist_items_playlist_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.clipId, t.clubId], foreignColumns: [videoClips.id, videoClips.clubId], name: "video_playlist_items_clip_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil M: Kommentar zu einem Clip, optional mit Zeitpunkt im Clip. */
+export const videoComments = pgTable(
+  "video_comments",
+  {
+    id: id(),
+    clipId: uuid("clip_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    authorUserId: uuid("author_user_id").references(() => users.id, { onDelete: "set null" }),
+    atMs: integer("at_ms"),
+    body: text("body").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("video_comments_clip_idx").on(t.clipId, t.createdAt),
+    foreignKey({ columns: [t.clipId, t.clubId], foreignColumns: [videoClips.id, videoClips.clubId], name: "video_comments_clip_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * v0.9.0 Teil M: Freigabe eines Videos, Clips oder einer Playlist an ein Team, eine Gruppe oder einen Spieler. Zurücknehmen setzt
+ * `revoked_at` (Protokoll der Freigaben); Zeilen fallen erst mit dem Video bzw. Verein. `video_id` hält jede Freigabe am Video fest
+ * (bei Playlists null, sie fallen mit der Playlist).
+ */
+export const videoShares = pgTable(
+  "video_shares",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    objectType: text("object_type").notNull(),
+    objectId: uuid("object_id").notNull(),
+    videoId: uuid("video_id"),
+    playlistId: uuid("playlist_id"),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    sharedBy: uuid("shared_by").references(() => users.id, { onDelete: "set null" }),
+    sharedAt: ts("shared_at").notNull().defaultNow(),
+    revokedBy: uuid("revoked_by").references(() => users.id, { onDelete: "set null" }),
+    revokedAt: ts("revoked_at"),
+  },
+  (t) => [
+    index("video_shares_object_idx").on(t.objectType, t.objectId),
+    index("video_shares_target_idx").on(t.targetType, t.targetId),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_shares_video_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playlistId, t.clubId], foreignColumns: [videoPlaylists.id, videoPlaylists.clubId], name: "video_shares_playlist_club_fk" }).onDelete("cascade"),
+    check("video_shares_object_chk", sql`${t.objectType} in ('video', 'clip', 'playlist')`),
+    check("video_shares_target_chk", sql`${t.targetType} in ('team', 'group', 'player')`),
   ],
 );

@@ -6,6 +6,8 @@ import type { Auth } from "./auth";
 import { APP_VERSION } from "./version";
 import { EXERCISE_IMAGE_UPLOAD_MAX, translateServerText } from "@openhockey/shared";
 import { I18nExceptionFilter, requestLocale } from "./i18n-filter";
+import { DB, VIDEO_STORAGE } from "./tokens";
+import { mountVideoUploads, VIDEO_UPLOAD_PATH } from "./video-upload";
 
 const IMAGE_PATH = /^\/exercises\/[^/]+\/image$/;
 
@@ -23,6 +25,8 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
     });
   }
   app.getHttpAdapter().getInstance().all("/api/auth/{*splat}", toNodeHandler(auth));
+  // v0.9.0 Teil K: tus-Upload liest den Body selbst (Datenstrom), daher vor den Body-Parsern.
+  mountVideoUploads(app.getHttpAdapter().getInstance(), auth, app.get(DB), app.get(VIDEO_STORAGE));
   const json = express.json();
   // M15 Teil C: Spielplan per CSV, gleiche Grenze wie der Spielerimport.
   const FIXTURE_IMPORT_PATH = /^\/teams\/[0-9a-f-]{36}\/games\/import$/;
@@ -34,7 +38,7 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   const image = express.raw({ type: () => true, limit: EXERCISE_IMAGE_UPLOAD_MAX });
   const isCsvImport = (path: string) => path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) || TEST_DAY_IMPORT_PATH.test(path);
   const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : isCsvImport(path) ? bigJson : json);
-  app.use((req: express.Request, res: express.Response, next: express.NextFunction) =>
+  app.use((req: express.Request, res: express.Response, next: express.NextFunction) => req.path.startsWith(VIDEO_UPLOAD_PATH) ? next() :
     parserFor(req.path)(req, res, (err?: any) => {
       // Express 5 lässt den Body ohne Inhalt (oder bei fremdem Content-Type) undefined, Express 4 setzte {}. So nennen die
       // Fehler wie vorher die fehlenden Felder statt nur „Pflichtfeld fehlt“ (QA v0.8.1 ISSUE-003).

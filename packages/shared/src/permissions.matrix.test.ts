@@ -21,7 +21,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "profile:sport": true, "profile:self": true, "contacts:view": true, "venue:manage": true,
   "group:manage": true, "org:view": true, "announcement:send": true, "training:plan": true, "attendance:record": true, "attendance:view": true, "game:manage": true, "game:record": true, "stats:view": true, "metric:manage": true,
   "test:manage": true, "test:record": true, "test:view": true,
-  "survey:manage": true, "survey:view": true, "wellness:view": true, "load:view": true, "fitness:import": true, "health:record": true, "health:status": true,
+  "survey:manage": true, "survey:view": true, "wellness:view": true, "load:view": true, "fitness:import": true, "health:record": true, "health:status": true, "video:manage": true, "video:annotate": true, "video:view": true,
 };
 const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
 
@@ -208,6 +208,17 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     for (const [role, d] of Object.entries(ROLE_PERMISSIONS)) {
       expect(d.actions.has("health:record"), role).toBe(false);
       expect(d.actions.has("health:status"), role).toBe(["head_coach", "assistant_coach", "team_manager"].includes(role));
+    }
+  });
+});
+
+describe("v0.9.0 Teil K–M: Video", () => {
+  it("Video-Rechte nur Cheftrainer und Co-Trainer, Teammanager nur ansehen, Admin ohne Team nichts", () => {
+    for (const [role, d] of Object.entries(ROLE_PERMISSIONS)) {
+      const coach = ["head_coach", "assistant_coach"].includes(role);
+      expect(d.actions.has("video:manage"), role).toBe(coach);
+      expect(d.actions.has("video:annotate"), role).toBe(coach);
+      expect(d.actions.has("video:view"), role).toBe(coach || role === "team_manager");
     }
   });
 });

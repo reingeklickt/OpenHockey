@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { randomBytes, createHash } from "node:crypto";
 import { and, eq, gt, inArray, lt, lte } from "drizzle-orm";
 import { formatLocal, intlLocale, toLocale, type Locale } from "@openhockey/shared";
@@ -13,7 +13,8 @@ import { purgeIdleFeeds } from "./calendar-feed";
 import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { sweepPollReminders } from "./poll-reminders";
-import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
+import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import type { VideoStorage } from "./video-storage";
 
 const MAX_ATTEMPTS = 5;
 const LEASE_MS = 10 * 60_000; // so lange gilt eine Zeile als "in Arbeit", bevor sie erneut versucht wird
@@ -78,6 +79,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
     @Inject(MAILER) private readonly send: SendMail, @Inject(PUSH_SENDER) private readonly sendPush: SendPush,
     @Inject(AUTH) private readonly auth?: Auth,
+    @Optional() @Inject(VIDEO_STORAGE) private readonly storage?: VideoStorage,
   ) {
     this.reminders = new ReminderPlanner(db, { pushEnabled: pushEnabled(cfg) });
   }
@@ -92,7 +94,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     const purge = () => {
       this.purgeOld().catch((e) => this.log.error(String(e)));
       purgeIdleFeeds(this.db).catch((e) => this.log.error(`Kalender-Abos: ${String(e)}`)); // M6: 180 Tage ohne Abruf
-      runRetention(this.db).catch((e) => this.log.error(`Löschfristen: ${String(e)}`)); // Audit-Log, Nachweise, Konten im Archiv
+      runRetention(this.db, new Date(), this.storage).catch((e) => this.log.error(`Löschfristen: ${String(e)}`)); // Audit-Log, Nachweise, Konten im Archiv
     };
     purge();
     this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);

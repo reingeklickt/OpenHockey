@@ -140,6 +140,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** die betroffene Person und ihre Eltern; Personen mit `health:record` im Team des Spielers (keine Standardrolle, auch nicht der Admin); Spielfähigkeit: Cheftrainer, Co-Trainer, Teammanager. Keine Weitergabe an Dritte.
 - **Frist:** Löschkonzept `gesundheit`: abgeschlossene Einträge 12 Monate nach Abschluss, offene nie automatisch; Widerruf löscht sofort; Protokoll 12 Monate nach dem Zugriff, sobald der Eintrag gelöscht ist; Anonymisieren löscht alles.
 
+## 2n. Video (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Spiele im Video nachbereiten: Szenen markieren, Ausschnitte schneiden, an Spieler oder das Team freigeben, kommentieren.
+- **Betroffene:** Spieler (im Bild, markiert, mit Freigaben), bei Minderjährigen die Eltern (willigen ein, sehen Freigaben), Trainerstab und Teammanager; im Bild auch Gegner, Schiedsrichter, Zuschauer.
+- **Daten:** Videodatei (umgewandelt in Streaming-Stücke, Original wird gelöscht), Titel, Länge, Größe, verknüpftes Spiel; Markierungen (Zeit, Knopf, Notiz, Spieler); Ausschnitte, Wiedergabelisten, Kommentare, Freigaben; wer hochgeladen, markiert, kommentiert hat; die Einwilligung.
+- **Rechtsgrundlage (Vorschlag):** Aufnahme und Ansehen im Trainerstab berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO, offen); Markieren und persönliches Teilen nur mit Einwilligung (Zweck `video`, Art. 6 Abs. 1 lit. a), für Minderjährige ein Elternteil. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#49, siehe [Pruefliste-Video.md](Pruefliste-Video.md)).
+- **Empfänger:** Cheftrainer, Co-Trainer, Teammanager des Teams; Spieler und Eltern nur Freigegebenes. Dateien bleiben auf dem Server des Vereins, Wiedergabe nur über kurzlebige signierte Links. Keine Weitergabe an Dritte.
+- **Frist:** Aufbewahrungsfrist des Vereins (Standard 12 Monate ab Hochladen, höchstens 36), danach Video mit allem, was daran hängt, gelöscht; abgebrochene Uploads nach 2 Tagen; Widerruf entfernt Markierungen und persönliche Freigaben sofort.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

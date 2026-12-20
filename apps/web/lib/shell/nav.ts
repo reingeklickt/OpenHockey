@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BarChart3, Trophy, Landmark, Megaphone, ScanSearch, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, ClipboardCheck, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Trophy, Landmark, Megaphone, ScanSearch, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, ClipboardCheck, Dumbbell, Film, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Messages } from "next-intl";
 import type { Me } from "../api";
 
@@ -72,6 +72,9 @@ export const NAV: NavItem[] = [
   // v0.9.0 Teil J: Gesundheit für alle mit Spielfähigkeit oder Details in einem Team; Betroffene finden ihre Daten unter Mein Konto.
   { section: "leistung", href: "/gesundheit", label: "gesundheit", icon: HeartPulse, show: (m) => m.modules.includes("health") && m.teams.some((t) => t.canViewHealthStatus) },
   { section: "leistung", href: "#", label: "gesundheit", icon: HeartPulse, show: (m) => isStaff(m) && !m.modules.includes("health"), soon: true },
+  // v0.9.0 Teil K–M: Video für alle im Team (Trainerstab: Videos des Teams, Spieler und Eltern: was mit ihnen geteilt ist).
+  { section: "leistung", href: "/video", label: "video", icon: Film, show: (m) => m.modules.includes("video") && m.teams.length > 0 },
+  { section: "leistung", href: "#", label: "video", icon: Film, show: (m) => isStaff(m) && !m.modules.includes("video"), soon: true },
   { section: "leistung", href: "#", label: "scouting", icon: ScanSearch, show: isStaff, soon: true },
   { section: "verein", href: "/verein", label: "werIstWer", icon: Network, show: (m) => m.canViewOrg },
   { section: "verein", href: "/transfers", label: "teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },

@@ -109,6 +109,10 @@ export class MeController {
           // v0.9.0 Teil J: Gesundheit (Details nur mit health:record, Spielfähigkeit mit health:status).
           canRecordHealth: a.modules.has("health") && can(a, "health:record", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           canViewHealthStatus: a.modules.has("health") && (["health:record", "health:status"] as const).some((x) => can(a, x, { type: "team", clubId: a.clubId, teamId: t.id }, now)),
+          // v0.9.0 Teil K–M: Videos des Teams ansehen, markieren bzw. hochladen.
+          canViewVideo: a.modules.has("video") && can(a, "video:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canAnnotateVideo: a.modules.has("video") && can(a, "video:annotate", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canManageVideo: a.modules.has("video") && can(a, "video:manage", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }

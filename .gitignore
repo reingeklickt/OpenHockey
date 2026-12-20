@@ -6,3 +6,5 @@ dist
 *.log
 *.tsbuildinfo
 backups/
+# v0.9.0 Teil K: Videos in der Entwicklung (VIDEO_DIR)
+apps/api/data/

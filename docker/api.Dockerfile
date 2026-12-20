@@ -1,4 +1,4 @@
-FROM node:22-slim
+FROM node:22-slim AS api
 # pnpm gehört fest ins Image (Version aus "packageManager"), an einen Ort, den auch der Nutzer "node" lesen kann. Sonst lädt
 # Corepack es bei jedem `pnpm`-Aufruf (migrate, club:create, seed) aus dem Netz und fragt im Terminal nach (QA M8, ISSUE-001).
 ENV COREPACK_HOME=/opt/corepack
@@ -15,6 +15,8 @@ COPY scripts/third-party-licenses.mjs ./scripts/
 RUN node scripts/third-party-licenses.mjs "@openhockey/api..." THIRD_PARTY_LICENSES.txt
 WORKDIR /app/apps/api
 RUN chown -R node:node /app
+# v0.9.0 Teil K: Ort des Video-Volumes; Docker übernimmt beim ersten Anlegen Besitzer und Rechte von hier.
+RUN mkdir -p /data/videos && chown node:node /data/videos && chmod 700 /data/videos
 # Commit-Kurzhash für die Fußzeile (Entwicklungshilfe). .git liegt nicht im Build-Kontext, daher als Build-Argument.
 # Erst hier, damit ein neuer Commit die Schichten mit den Abhängigkeiten nicht ungültig macht.
 ARG GIT_COMMIT=
@@ -24,3 +26,11 @@ ENV COREPACK_ENABLE_NETWORK=0
 USER node
 EXPOSE 3001
 CMD ["./node_modules/.bin/tsx", "src/main.ts"]
+
+# v0.9.0 Teil K: Video-Dienst = gleiches Image plus FFmpeg (Debian-Paket, als eigenes Programm aufgerufen, nicht gelinkt).
+# Bauen und starten nur mit `docker compose --profile video up -d` (siehe docs/Betrieb.md).
+FROM api AS video-worker
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+USER node
+CMD ["./node_modules/.bin/tsx", "src/video-worker-main.ts"]

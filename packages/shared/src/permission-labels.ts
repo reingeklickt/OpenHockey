@@ -57,6 +57,9 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "fitness:import": "Fitnessdaten der Spieler übernehmen",
   "health:record": "Verletzungen und Behandlungen erfassen und lesen",
   "health:status": "Spielfähigkeit der Spieler sehen",
+  "video:manage": "Videos hochladen und löschen, Knopfleiste pflegen",
+  "video:annotate": "Videos markieren, Clips schneiden und teilen",
+  "video:view": "Videos des Teams ansehen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

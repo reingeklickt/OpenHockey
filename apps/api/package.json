@@ -9,6 +9,7 @@
     "test": "vitest run",
     "vapid:generate": "tsx src/vapid-generate.ts",
     "club:create": "tsx src/club-create.ts",
+    "video-worker": "tsx src/video-worker-main.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -19,6 +20,8 @@
     "@nestjs/throttler": "6.8.0",
     "@openhockey/db": "workspace:*",
     "@openhockey/shared": "workspace:*",
+    "@tus/file-store": "2.1.2",
+    "@tus/server": "2.4.7",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",

@@ -178,6 +178,9 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   await tx.delete(s.healthRecords).where(eq(s.healthRecords.playerId, playerId));
   await tx.delete(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, playerId));
   await tx.delete(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, playerId));
+  // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist.
+  await tx.delete(s.videoMarkerPlayers).where(eq(s.videoMarkerPlayers.playerId, playerId));
+  await tx.delete(s.videoShares).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId)));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -265,6 +268,12 @@ export class PrivacyController {
       if (health.length) await logHealthAccess(tx, a.clubId, a.userId, [id], "export");
       const healthAccess = await tx.select({ at: s.healthAccessLog.at, action: s.healthAccessLog.action }).from(s.healthAccessLog)
         .where(eq(s.healthAccessLog.playerId, id)).orderBy(asc(s.healthAccessLog.at)).limit(EXPORT_LIMIT);
+      // v0.9.0 Teil K–M: Markierungen in Videos (Video, Stelle, Knopf) und persönliche Freigaben (ohne Inhalt der Videos).
+      const videoMarkers = await tx.select({ video: s.videos.title, atMs: s.videoMarkers.atMs, button: s.videoButtons.label, note: s.videoMarkers.note })
+        .from(s.videoMarkerPlayers).innerJoin(s.videoMarkers, eq(s.videoMarkers.id, s.videoMarkerPlayers.markerId)).innerJoin(s.videos, eq(s.videos.id, s.videoMarkers.videoId))
+        .innerJoin(s.videoButtons, eq(s.videoButtons.id, s.videoMarkers.buttonId)).where(eq(s.videoMarkerPlayers.playerId, id)).orderBy(asc(s.videoMarkers.createdAt)).limit(EXPORT_LIMIT);
+      const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
+        .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -277,6 +286,7 @@ export class PrivacyController {
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess,
+        videoMarkers, videoShares,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

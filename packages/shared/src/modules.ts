@@ -117,6 +117,13 @@ export const MODULES = {
     default: false,
     tables: ["health_records", "health_treatments", "player_fitness_status", "health_access_log"],
   },
+  video: {
+    name: "Video",
+    description: "Spielvideos hochladen, abspielen, markieren, Clips schneiden und mit Team, Gruppe oder Spielern teilen. Braucht Speicherplatz und den Video-Dienst (siehe Betrieb). Vor dem Einsatz rechtlich prüfen lassen.",
+    default: false,
+    requires: ["games"],
+    tables: ["videos", "video_markers", "video_marker_players", "video_buttons", "video_clips", "video_playlists", "video_playlist_items", "video_comments", "video_shares"],
+  },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;
 

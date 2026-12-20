@@ -1,0 +1,86 @@
+"use client";
+import { useRef, useState, type CSSProperties } from "react";
+import { useTranslations } from "next-intl";
+import { api, getClub } from "../api";
+import { Button, Field, Notice, SelectField } from "../ui";
+import s from "./video.module.css";
+
+/** Teilgröße beim Hochladen: klein genug für langsame Leitungen und den Proxy der Web-App. */
+const CHUNK = 4 * 1024 * 1024;
+
+/**
+ * v0.9.0 Teil K: Video hochladen. Erst beim Server anmelden (Größe gegen das Kontingent geprüft), dann per tus in Teilen
+ * hochladen (tus-js-client, MIT). Bricht die Verbindung ab, geht es beim nächsten Versuch mit derselben Datei an der
+ * gleichen Stelle weiter (`resumeFor`: Video, das noch auf seine Datei wartet).
+ */
+export function VideoUpload({ teamId, games, resumeFor, onDone }: {
+  teamId: string; games: { id: string; opponent: string; startsAt: string | null }[]; resumeFor?: { id: string; title: string } | null; onDone: () => void;
+}) {
+  const t = useTranslations("video");
+  const [title, setTitle] = useState(resumeFor?.title ?? "");
+  const [gameId, setGameId] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [pct, setPct] = useState<number | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const running = useRef<{ abort: (b?: boolean) => Promise<void> } | null>(null);
+
+  async function start() {
+    if (!file) return;
+    setMsg(null);
+    try {
+      const id = resumeFor?.id ?? (await api<{ id: string }>(`/teams/${teamId}/videos`, { method: "POST", body: { title: title.trim() || file.name, bytes: file.size, gameId: gameId || null } })).id;
+      const { Upload } = await import("tus-js-client");
+      const club = getClub();
+      const up = new Upload(file, {
+        endpoint: "/api/video-uploads",
+        chunkSize: CHUNK,
+        retryDelays: [0, 2000, 5000, 10000, 20000],
+        metadata: { videoId: id, filename: file.name },
+        headers: club ? { "x-club-id": club } : {},
+        // Gleiches Video und gleiche Datei = Fortsetzen; der Server kennt die Id aus der Anmeldung.
+        fingerprint: async (f) => `oh-video-${id}-${(f as File).size}-${(f as File).lastModified}`,
+        removeFingerprintOnSuccess: true,
+        onProgress: (sent, total) => setPct(Math.floor((sent / total) * 100)),
+        onError: (e) => { setPct(null); setMsg({ ok: false, text: (e as any)?.originalResponse?.getBody?.() || t("uploadFehler") }); },
+        onSuccess: () => { setPct(null); setFile(null); setMsg({ ok: true, text: t("uploadFertig") }); onDone(); },
+      });
+      running.current = up;
+      const previous = await up.findPreviousUploads();
+      if (previous[0]) up.resumeFromPreviousUpload(previous[0]);
+      setPct(0);
+      up.start();
+    } catch (e: any) {
+      setPct(null);
+      setMsg({ ok: false, text: e?.message ?? t("uploadFehler") });
+    }
+  }
+
+  return (
+    <div className={s.upload}>
+      {!resumeFor && <Field label={t("titelFeld")} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />}
+      {!resumeFor && games.length > 0 && (
+        <SelectField label={t("spielFeld")} hint={t("spielHinweis")} value={gameId} onChange={(e) => setGameId(e.target.value)}>
+          <option value="">{t("keinSpiel")}</option>
+          {games.map((g) => <option key={g.id} value={g.id}>{g.opponent}</option>)}
+        </SelectField>
+      )}
+      <div className={s.field}>
+        <label className={s.label} htmlFor={`file-${resumeFor?.id ?? teamId}`}>{resumeFor ? t("dateiFortsetzen", { title: resumeFor.title }) : t("dateiFeld")}</label>
+        <input id={`file-${resumeFor?.id ?? teamId}`} className={s.file} type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={pct !== null} />
+      </div>
+      {pct !== null && (
+        <>
+          <div className={s.progress} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("fortschritt")}>
+            <div className={s.progressBar} style={{ "--pct": `${pct}%` } as CSSProperties} />
+          </div>
+          <p className={s.hint}>{t("hochladenProzent", { pct })}</p>
+        </>
+      )}
+      {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
+      <div className={s.controls}>
+        <Button variant="primary" onPress={start} isDisabled={!file || pct !== null}>{resumeFor ? t("fortsetzen") : t("hochladen")}</Button>
+        {pct !== null && <Button variant="secondary" onPress={() => { void running.current?.abort(); setPct(null); setMsg({ ok: true, text: t("pausiert") }); }}>{t("anhalten")}</Button>}
+      </div>
+    </div>
+  );
+}

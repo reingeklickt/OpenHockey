@@ -32,7 +32,7 @@ services:
     logging: *logging
 
   api:
-    build: { context: ., dockerfile: docker/api.Dockerfile, args: { GIT_COMMIT: "${GIT_COMMIT:-}" } }
+    build: { context: ., dockerfile: docker/api.Dockerfile, target: api, args: { GIT_COMMIT: "${GIT_COMMIT:-}" } }
     environment:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
       APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 16 Zeichen)}
@@ -48,6 +48,9 @@ services:
       IMPRINT_URL: ${IMPRINT_URL:-}
       PRIVACY_URL: ${PRIVACY_URL:-}
       SOURCE_URL: ${SOURCE_URL:-}
+      VIDEO_DIR: /data/videos
+    # v0.9.0 Teil K: Videos (Uploads und umgewandelte Dateien) liegen in einem eigenen Volume, das der Video-Dienst mitbenutzt.
+    volumes: [videodata:/data/videos]
     depends_on: { migrate: { condition: service_completed_successfully } }
     # Nur lokal erreichbar; die Web-App spricht die API intern an.
     ports: ["127.0.0.1:3001:3001"]
@@ -114,6 +117,22 @@ services:
       start_period: 30s
       start_interval: 2s
 
+  # v0.9.0 Teil K: wandelt hochgeladene Videos um (FFmpeg). Nur nötig, wenn das Modul „Video“ an ist:
+  # `docker compose --profile video up -d --build`. Mehrere Instanzen dürfen parallel laufen.
+  video-worker:
+    build: { context: ., dockerfile: docker/api.Dockerfile, target: video-worker, args: { GIT_COMMIT: "${GIT_COMMIT:-}" } }
+    profiles: [video]
+    environment:
+      DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
+      APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 16 Zeichen)}
+      NODE_ENV: production
+      VIDEO_DIR: /data/videos
+    volumes: [videodata:/data/videos]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+    init: true
+    logging: *logging
+
   # Nur für Entwicklung: fängt E-Mails ab (Oberfläche auf Port 8025).
   mailpit:
     image: axllent/mailpit
@@ -130,3 +149,4 @@ networks:
 
 volumes:
   dbdata:
+  videodata:

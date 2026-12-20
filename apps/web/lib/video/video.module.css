@@ -1,0 +1,51 @@
+/* v0.9.0 Teil K–M: Video. Tokens aus tokens.css (DESIGN.md); Farben der Marker kommen aus der Knopfleiste des Vereins (Variable). */
+
+.player { position: relative; background: #000; border-radius: var(--radius-lg); overflow: hidden; }
+.player video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+@media (max-width: 899px) { .player { border-radius: var(--radius-phone-section); } }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin: var(--space-sm) 0 0; }
+.time { font-variant-numeric: tabular-nums; color: var(--c-muted); font-size: 14px; min-width: 96px; }
+.speed { min-height: 44px; }
+.hint { font-size: 13px; line-height: 1.45; color: var(--c-muted); margin: var(--space-xs) 0 0; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-md) 0 0; }
+.mark {
+  display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-md);
+  border: 2px solid var(--marker, var(--tint)); border-radius: var(--radius-md); background: var(--c-group); color: var(--c-text);
+  font-weight: 600; cursor: pointer;
+}
+.mark:hover { background: var(--c-soft); }
+.mark:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; }
+.dot { width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--marker, var(--tint)); flex: none; }
+
+.timeline { display: grid; gap: var(--space-xs); margin: var(--space-md) 0 0; }
+.lane { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: var(--space-sm); font-size: 13px; color: var(--c-muted); }
+.track { position: relative; height: 20px; border-radius: var(--radius-full); background: var(--c-fill); }
+.tick {
+  position: absolute; top: 2px; width: 16px; height: 16px; margin-left: -8px; left: var(--at); border-radius: var(--radius-full);
+  background: var(--marker, var(--tint)); border: 2px solid var(--c-group); padding: 0; cursor: pointer;
+}
+.tick:focus-visible { outline: 3px solid var(--c-link); outline-offset: 1px; }
+.now { position: absolute; top: -2px; bottom: -2px; width: 2px; left: var(--at); background: var(--c-text); pointer-events: none; }
+
+.upload { display: grid; margin: 0 0 var(--space-lg); }
+.file { min-height: 44px; }
+.progress { height: 8px; border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; margin: var(--space-xs) 0; }
+.progressBar { height: 100%; width: var(--pct); background: var(--tint); }
+.quota { font-size: 14px; color: var(--c-muted); margin: 0 0 var(--space-md); font-variant-numeric: tabular-nums; }
+
+.players { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); margin: var(--space-xs) 0 var(--space-md); }
+.check { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; }
+.check[aria-disabled="true"] { color: var(--c-muted); cursor: not-allowed; }
+.form { display: grid; margin: var(--space-sm) 0 0; }
+.row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 var(--space-md); }
+.inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); }
+.inline > * { flex: 1 1 160px; }
+.comments { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
+.comment { display: grid; gap: var(--space-xs); padding: var(--space-sm) 0; border-bottom: 1px solid var(--c-separator); }
+.commentMeta { font-size: 13px; color: var(--c-muted); }
+.textarea { width: 100%; min-height: 72px; resize: vertical; }
+.label { font-size: 14px; font-weight: 600; }
+.field { display: grid; gap: var(--space-xs); margin: 0 0 var(--space-md); }
+.swatch { width: 44px; height: 44px; padding: 2px; }

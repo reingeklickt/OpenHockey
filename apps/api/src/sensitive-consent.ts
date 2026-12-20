@@ -25,7 +25,7 @@ export async function minorsAllowed(q: Q, clubId: string): Promise<boolean> {
  * `guardian_user_id`: das Spielerkonto selbst oder ein Elternteil mit gültiger Verknüpfung. Grundlage für „wer wird gefragt“
  * und „darf gespeichert werden“ (immer im Server geprüft).
  */
-export async function consentStates(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose | "health", now: Date,
+export async function consentStates(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose | "health" | "video", now: Date,
   /** Gesundheit (Teil J): Minderjährige brauchen keinen Vereinsschalter, nur die Einwilligung eines Elternteils. */
   minorsOverride?: boolean): Promise<Map<string, ConsentState>> {
   const out = new Map<string, ConsentState>();

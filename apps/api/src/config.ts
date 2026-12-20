@@ -42,6 +42,11 @@ const schema = z.object({
    * Quellcode anbieten). Standard: das offizielle Repo. Wer OpenHockey ändert, trägt hier sein eigenes Repo ein.
    */
   SOURCE_URL: optionalHttpsUrl("SOURCE_URL").transform((v) => v ?? DEFAULT_SOURCE_URL),
+  /** v0.9.0 Teil K: Ordner für Videos (Uploads und umgewandelte Dateien). Im Container ein eigenes Volume, siehe docs/Betrieb.md. */
+  VIDEO_DIR: z.string().default("./data/videos"),
+  /** Programme für den Video-Dienst (`pnpm --filter @openhockey/api video-worker`). */
+  FFMPEG_PATH: z.string().default("ffmpeg"),
+  FFPROBE_PATH: z.string().default("ffprobe"),
 });
 export type Config = z.infer<typeof schema>;
 

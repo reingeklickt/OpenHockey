@@ -35,7 +35,7 @@ describe("Katalogtexte aus der API (Rechte, Rollen, Module, Gruppenvorlagen)", (
     Object.values(ROLE_PERMISSIONS).forEach((r) => { all.add(r.label); all.add(r.description); });
     GROUP_TEMPLATES.forEach((g) => { all.add(g.label); all.add(g.description); });
     permissionOverview(16).rules.forEach((r) => { all.add(r.label); all.add(r.description); });
-    const SAME = new Set(["Admin", "Scouting", "Wellness"]); // heißen auf Englisch gleich
+    const SAME = new Set(["Admin", "Scouting", "Wellness", "Video"]); // heißen auf Englisch gleich
     const missing = [...all].filter((x) => !SAME.has(x) && translateServerText(x, "en") === x);
     expect(missing).toEqual([]);
   });
