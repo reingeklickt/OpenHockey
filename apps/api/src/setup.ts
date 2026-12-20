@@ -18,7 +18,7 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
       res.status(403).json({ message: "Anfrage von fremder Herkunft abgelehnt.", statusCode: 403 });
     });
   }
-  app.getHttpAdapter().getInstance().all("/api/auth/*", toNodeHandler(auth));
+  app.getHttpAdapter().getInstance().all("/api/auth/{*splat}", toNodeHandler(auth));
   const json = express.json();
   // M15 Teil C: Spielplan per CSV, gleiche Grenze wie der Spielerimport.
   const FIXTURE_IMPORT_PATH = /^\/teams\/[0-9a-f-]{36}\/games\/import$/;
