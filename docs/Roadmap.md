@@ -26,6 +26,10 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M15 Spiel und Statistik | Wettbewerbe und Spiele, Aufstellung mit Reihen, Live-Erfassung an der Bande (auch ohne Netz), Spielbericht, Statistik nach den im Eishockey üblichen Werten (Feldspieler, Torhüter, Team), gemeinsamer Wertekatalog, Spielplan per CSV über einen austauschbaren Adapter; Anbieter-Adapter für Verbandsdaten folgen, sobald ein Verein einen Zugang hat | 0.7.0, 0.7.1 | [M15-Plan](M15-Plan.md) |
 | M16 Leistungstests | Testkatalog mit Vorlagen, Testtage mit Erfassen am Handy (auch ohne Netz) und CSV, Verlauf im Profil, Teamvergleich, Sicht für Spieler und Eltern per Schalter je Team, eigene Richtwerte des Vereins, Größe und Gewicht als Messverlauf | 0.8.0 | [M16-Plan](M16-Plan.md) |
 
+## Version 0.9.0
+
+Der [Plan bis 0.9.0](v0.9.0-Plan.md) fasst die nächsten Schritte zusammen: Mehrsprachigkeit fertigstellen, M18 Umfragen und Wellness, Belastungswert aus M19 und bekannte Restfehler. Video (M17) und Gesundheit (M20) folgen nach ihrer rechtlichen Prüfung.
+
 ## Als Nächstes: Pilotstart
 
 Bevor der erste echte Verein OpenHockey nutzt:
