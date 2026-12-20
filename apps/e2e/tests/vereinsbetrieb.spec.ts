@@ -21,7 +21,8 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.getByLabel("Geburtsdatum").fill("2018-03-04");
     await page.getByRole("combobox", { name: "Team", exact: true }).selectOption({ label: "U9 E2E" });
     await page.getByRole("button", { name: "Anlegen", exact: true }).click();
-    await expect(page.getByText("Emil Formular")).toBeVisible();
+    // Meldung („Emil Formular angelegt …“) und Listeneintrag enthalten beide den Namen: den Eintrag in der Liste prüfen.
+    await expect(page.getByRole("button", { name: /^Emil Formular\b/ })).toBeVisible();
 
     await page.getByRole("button", { name: "Aus CSV importieren" }).click();
     const csv = "vorname;nachname;geburtsdatum;team;eltern_email_1\nIda;Import;05.06.2018;U9 E2E;import-eltern@dummy.test\nJon;Import;07.08.2018;U9 E2E;import-eltern@dummy.test\n";

@@ -19,6 +19,14 @@
 - Rechte enden sofort: Admins entziehen Vereinsrollen, trennen Eltern von Kindern oder entfernen Personen aus dem Verein; der Rechte-Kontext wird bei jeder Anfrage neu geladen. Kein Verein bleibt ohne Admin (Sperre in der Datenbank-Transaktion). Direkt vergeben lassen sich Rollen nur an Personen, die schon zum Verein gehören (`admin.controller.ts`, `club-leave.ts`, `rollen.test.ts`).
 - Rechte nachvollziehbar: Was jede Rolle darf, steht in einem Katalog (`ROLE_PERMISSIONS`), aus dem auch die Rechte-Übersicht für Admins entsteht. Eine Rechte-Matrix im Test (`rechte-matrix.txt`) macht jede Änderung an Rechten im Review sichtbar. Massenaktionen in der Verwaltung laufen in einer Transaktion mit denselben Regeln wie Einzelaktionen und stehen im Audit-Log nur mit IDs, ohne Namen.
 
+**Sensible Bereiche (ab v0.9.0)**
+- Wellness, Belastung, Fitnessdaten, Gesundheit und Video sind im Verein Standard aus und nur vom Admin einzuschalten (`packages/shared/src/modules.ts`).
+- Wellness-, Belastungs- und Fitnesswerte sowie Gesundheitseinträge speichert der Server nur mit gültiger Einwilligung für genau diesen Zweck (`consents.purpose`); Spieler markieren und persönlich teilen in Videos ebenso. Ausgenommen sind die Spielfähigkeit und das Video selbst. Für Minderjährige willigt ein Elternteil ein, Jugendliche mit eigenem Konto zusätzlich selbst; bei Wellness, Belastung und Fitnessdaten zusätzlich nur mit Vereinsschalter (`apps/api/src/sensitive-consent.ts`).
+- Ein Widerruf löscht sofort: bei Wellness, Belastung und Fitnessdaten die Werte des Zwecks (`sensitive-consent.ts`, `PURPOSE_DELETES`), bei Gesundheit alle Einträge und Behandlungen (Spielfähigkeit und Protokoll bleiben, `player-health.controller.ts`), bei Video die Markierungen des Spielers und seine persönlichen Freigaben (Team-Videos bleiben, `video.controller.ts`).
+- Wellness- und Belastungswerte lesen die betroffene Person, ihre Eltern und im Team nur, wer `wellness:view` bzw. `load:view` hat (Standard Cheftrainer und Co-Trainer, über Gruppen nur ausdrücklich); ein Admin ohne Teambezug sieht nichts.
+- Gesundheit: Einträge und Behandlungen lesen nur Personen, denen der Admin das Recht `health:record` ausdrücklich über eine Gruppe gibt (keine Standardrolle, auch nicht der Admin); der Trainerstab sieht nur die Spielfähigkeit. Jeder Lesezugriff anderer steht im Protokoll `health_access_log`, das Spieler und Eltern sehen (`apps/api/src/player-health.controller.ts`).
+- Video: Upload nur nach Prüfung von Sitzung, Verein, Modul, Recht und Größe (`apps/api/src/video-upload.ts`); das Original wird nach dem Umwandeln gelöscht (`apps/api/src/video-worker.ts`). Abspielen nur über signierte Links, die nach 4 Stunden ablaufen (HMAC, `apps/api/src/video-token.ts`); Ausschnitte liefern nur ihre eigenen Teile des Videos.
+
 **Nachvollziehbarkeit**
 - Jede schreibende Aktion steht mit Konto, Zeit und Gegenstand im Audit-Log, in derselben Transaktion wie die Änderung (`packages/db/src/write.ts`).
 
@@ -47,6 +55,7 @@
 - **Zugang zum Server:** [wer hat Shell-Zugriff, SSH nur mit Schlüssel, Updates des Betriebssystems]
 - **Geheimnisse:** `.env` nur für den Betreiber lesbar (`chmod 600 .env`); `APP_SECRET`, `POSTGRES_PASSWORD`, VAPID-Schlüssel nicht weitergeben.
 - **Sicherungen:** Ordner nur für den Betreiber (`chmod 700 backups`); [Kopie außer Haus, verschlüsselt, Ziel und Aufbewahrung]; Wiederherstellung [Datum] getestet.
+- **Video (falls eingeschaltet):** Das Volume `videodata` ist nicht Teil der Datenbanksicherung; [eigene Sicherung ja/nein, Speicherort, Zugriff].
 - **TLS-Proxy:** [Caddy/nginx, Zertifikate, Zugriffslog kurz aufbewahrt, Pfad `/api/calendar/` maskiert]
 - **Überwachung:** [externer Dienst für `/api/health`, wer wird benachrichtigt]
 - **Admins im Verein:** [wer ist Admin, Vertretung, Verpflichtung auf Vertraulichkeit, Schulung]
