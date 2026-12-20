@@ -101,7 +101,8 @@ export const ICE_HOCKEY_TEMPLATE: readonly MetricTemplateEntry[] = [
  * Eingespielt zusammen mit der Vorlage Eishockey (`seedMetricTemplate`); Körpermaße zusätzlich per Migration 0031.
  */
 type TestRow = [key: string, name: string, short: string, unit: string, valueType: "time" | "number" | "count", better: "higher" | "lower",
-  attempts: number, decimals: number, group: "ice" | "athletic" | "endurance", min: number, max: number];
+  attempts: number, decimals: number, group: "ice" | "athletic" | "endurance" | "technique", min: number, max: number,
+  extra?: { pick?: "best" | "avg" | "last" | "avg_best2"; distance?: number }];
 const tests: TestRow[] = [
   ["test_sprint_ice_fwd", "Sprint vorwärts auf dem Eis (30 m)", "SprV", "s", "time", "lower", 2, 2, "ice", 2, 20],
   ["test_sprint_ice_bwd", "Sprint rückwärts auf dem Eis (30 m)", "SprR", "s", "time", "lower", 2, 2, "ice", 2, 25],
@@ -112,11 +113,21 @@ const tests: TestRow[] = [
   ["test_pushups", "Liegestütze in 60 Sekunden", "LS", "Anzahl", "count", "higher", 1, 0, "athletic", 0, 150],
   ["test_pullups", "Klimmzüge", "KZ", "Anzahl", "count", "higher", 1, 0, "athletic", 0, 60],
   ["test_shuttle_run", "Pendellauf mit Stufen", "PL", "Stufe", "number", "higher", 1, 1, "endurance", 1, 25],
+  // v0.9.0 Teil N: Grundtests Nachwuchs (eigene Beschreibung, keine Normwerte; Richtwerte trägt der Verein selbst ein).
+  ["test_plank", "Unterarmstütz (halten)", "UAS", "s", "time", "higher", 1, 0, "athletic", 0, 900],
+  ["test_pushups_cadence", "Liegestütze im Takt (50 pro Minute)", "LST", "Anzahl", "count", "higher", 1, 0, "athletic", 0, 300],
+  ["test_shuttle_300_off", "Pendellauf 300 m neben dem Eis (Mittel aus 2 Läufen)", "P300", "s", "time", "lower", 2, 1, "endurance", 40, 200, { pick: "avg", distance: 300 }],
+  ["test_shuttle_300_ice", "Pendellauf 300 m auf dem Eis (Mittel aus 2 Läufen)", "P300E", "s", "time", "lower", 2, 1, "endurance", 30, 200, { pick: "avg", distance: 300 }],
+  ["test_tech_transition", "Technik U13: Übergang vorwärts und rückwärts (Bewertung 1–5)", "TÜb", "Punkte", "number", "higher", 2, 0, "technique", 1, 5],
+  ["test_tech_edges", "Technik U13: Gleichgewicht und Kanten (Bewertung 1–5)", "TKa", "Punkte", "number", "higher", 2, 0, "technique", 1, 5],
+  ["test_tech_puck", "Technik U13: Scheibenführung und Täuschen (Bewertung 1–5)", "TSch", "Punkte", "number", "higher", 2, 0, "technique", 1, 5],
+  ["test_tech_skater", "Technikparcours ab U15 Feldspieler (Bewertung 1–5)", "TFS", "Punkte", "number", "higher", 2, 0, "technique", 1, 5],
+  ["test_tech_goalie", "Technikparcours ab U15 Torhüter (Bewertung 1–5)", "TTH", "Punkte", "number", "higher", 2, 0, "technique", 1, 5],
 ];
 
-export const TEST_TEMPLATE: readonly MetricTemplateEntry[] = tests.map(([key, name, short, unit, valueType, better, attempts, decimals, group, min, max]) => ({
+export const TEST_TEMPLATE: readonly MetricTemplateEntry[] = tests.map(([key, name, short, unit, valueType, better, attempts, decimals, group, min, max, extra]) => ({
   key, name, short, unit, valueType, better, category: "test", origin: "recorded", scope: "player", positions: [],
-  definition: { kind: "recorded", agg: "last", attempts, pick: "best", min, max, decimals, group },
+  definition: { kind: "recorded", agg: "last", attempts, pick: extra?.pick ?? "best", min, max, decimals, group, ...(extra?.distance ? { distance: extra.distance } : {}) },
 }));
 
 /** Körpermaße: ein Wert je Messung, das Profil zeigt den letzten. Grenzen wie die alten Spalten (M10). */

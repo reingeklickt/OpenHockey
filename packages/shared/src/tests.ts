@@ -23,9 +23,18 @@ export const BODY_RANGE: Record<BodyKind, { min: number; max: number; decimals: 
 export const TEST_PICK_DE: Record<TestPick, string> = {
   best: "bester Versuch", avg: "Mittel aller Versuche", last: "letzter Versuch", avg_best2: "Mittel der zwei besten",
 };
-export const TEST_GROUP_DE: Record<(typeof TEST_GROUPS)[number], string> = { ice: "Eis", athletic: "Athletik", endurance: "Ausdauer" };
+export const TEST_GROUP_DE: Record<(typeof TEST_GROUPS)[number], string> = { ice: "Eis", athletic: "Athletik", endurance: "Ausdauer", technique: "Technik" };
 export const TEST_VALUE_TYPES = ["time", "number", "count"] as const;
 export const TEST_VALUE_TYPE_DE: Record<(typeof TEST_VALUE_TYPES)[number], string> = { time: "Zeit", number: "Zahl", count: "Anzahl" };
+
+/**
+ * v0.9.0 Teil N: mittlere Geschwindigkeit in m/s aus Strecke und Zeit (z. B. 300-m-Pendellauf).
+ * Beim Pendellauf über die volle Strecke gilt das als Schätzung der maximalen aeroben Geschwindigkeit.
+ */
+export function testSpeed(distanceM: number | null | undefined, seconds: number | null | undefined): number | null {
+  if (!distanceM || !seconds || !(seconds > 0) || !Number.isFinite(seconds)) return null;
+  return Math.round((distanceM / seconds) * 100) / 100;
+}
 
 /** Hat ein Wert höchstens `decimals` Nachkommastellen? (gegen Rundungsrauschen mit kleiner Toleranz) */
 export function fitsDecimals(v: number, decimals: number): boolean {

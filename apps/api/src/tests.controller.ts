@@ -48,7 +48,7 @@ export class TestsController {
     const d = m.definition as Recorded;
     return {
       key: m.key, name: m.name, short: m.short, unit: m.unit, valueType: m.valueType, better: m.better,
-      attempts: d.attempts ?? 1, pick: d.pick ?? "best", min: d.min ?? null, max: d.max ?? null, decimals: d.decimals ?? 0, group: d.group ?? null,
+      attempts: d.attempts ?? 1, pick: d.pick ?? "best", min: d.min ?? null, max: d.max ?? null, decimals: d.decimals ?? 0, group: d.group ?? null, distance: d.distance ?? null,
       sort: m.sort, standard: m.templateKey !== null, archived: m.archivedAt !== null, targets,
     };
   }

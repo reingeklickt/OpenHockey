@@ -209,7 +209,8 @@
       "versuche": "Attempts",
       "offen": "still open",
       "diagramm": "Chart {test}, the values are in the table below",
-      "wer": "For each test the configured attempt counts. Coaching staff see all values of a team; players and parents see their own values, and others' only if the coaching staff share them for the team. The club sets the target per age range."
+      "wer": "For each test the configured attempt counts. Coaching staff see all values of a team; players and parents see their own values, and others' only if the coaching staff share them for the team. The club sets the target per age range.",
+      "geschwindigkeit": "≙ {wert} m/s (average speed)"
     },
     "vergleich": {
       "titel": "Team comparison",
@@ -531,7 +532,8 @@
     "testGroup": {
       "ice": "Ice",
       "athletic": "Athletics",
-      "endurance": "Endurance"
+      "endurance": "Endurance",
+      "technique": "Technique"
     },
     "testValueType": {
       "time": "Time",

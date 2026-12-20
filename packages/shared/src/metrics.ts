@@ -75,7 +75,7 @@ const combine = z.object({
 export const TEST_PICKS = ["best", "avg", "last", "avg_best2"] as const;
 export type TestPick = (typeof TEST_PICKS)[number];
 /** M16: Untergruppen der Kategorie Test (Anzeige). Körpermaße sind eine eigene Kategorie (`body`). */
-export const TEST_GROUPS = ["ice", "athletic", "endurance"] as const;
+export const TEST_GROUPS = ["ice", "athletic", "endurance", "technique"] as const;
 export type TestGroup = (typeof TEST_GROUPS)[number];
 export const TEST_MAX_ATTEMPTS = 10;
 
@@ -92,6 +92,8 @@ const recorded = z.object({
   max: z.number().finite().optional(),
   decimals: z.number().int().min(0).max(3).optional(),
   group: z.enum(TEST_GROUPS).optional(),
+  /** v0.9.0 Teil N: Laufstrecke in m bei Zeittests; daraus zeigt die App die mittlere Geschwindigkeit (m/s). */
+  distance: z.number().int().min(1).max(10_000).optional(),
 }).strict().refine((d) => d.min === undefined || d.max === undefined || d.min < d.max, { message: "Kleinster Wert muss unter dem größten liegen", path: ["max"] });
 
 /**
