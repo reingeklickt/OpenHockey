@@ -45,3 +45,6 @@
 .table th, .table td { text-align: left; padding: var(--space-xs) var(--space-sm); border-bottom: 1px solid var(--c-separator); vertical-align: top; }
 .table td { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--c-link); font-weight: 600; text-decoration: none; }
+
+/* v0.9.0 Teil F: Wellness-Tagesübersicht, „ungewöhnlich“ ohne Richtung (z. B. Schlafdauer) */
+.unusual { color: var(--c-warning); }

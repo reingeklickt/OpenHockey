@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consentState, mayGrantAs, metricDefinitionSchema, RESERVED_METRIC_PREFIX, WELLNESS_TEMPLATE, wellnessQuestions, surveyQuestionSchema, MODULES } from "./index";
+import { consentState, mayGrantAs, wellnessDeviation, metricDefinitionSchema, RESERVED_METRIC_PREFIX, WELLNESS_TEMPLATE, wellnessQuestions, surveyQuestionSchema, MODULES } from "./index";
 
 const now = new Date("2026-12-20T12:00:00Z");
 const minor = new Date("2012-05-01");
@@ -47,5 +47,22 @@ describe("v0.9.0 Teil E: Vorlage", () => {
   it("Modul Wellness ist Standard aus und braucht Fragebögen", () => {
     expect(MODULES.wellness).toMatchObject({ default: false, requires: ["surveys"] });
     for (const m of Object.values(MODULES) as { requires?: readonly string[] }[]) for (const r of m.requires ?? []) expect(Object.keys(MODULES)).toContain(r);
+  });
+});
+
+describe("v0.9.0 Teil F: Abweichung vom eigenen Mittel", () => {
+  it("zu wenig Werte: kein Urteil", () => {
+    expect(wellnessDeviation([3, 3, 3, 3], 1, "higher")).toBeNull();
+  });
+  it("mindestens eine Stufe und eine Standardabweichung", () => {
+    const h = [4, 4, 4, 4, 4, 4];
+    expect(wellnessDeviation(h, 4, "higher")).toBeNull();
+    expect(wellnessDeviation(h, 3, "higher")).toBe("worse");
+    expect(wellnessDeviation(h, 5, "higher")).toBe("better");
+    expect(wellnessDeviation(h, 3, "lower")).toBe("better");
+    expect(wellnessDeviation(h, 3, "none")).toBe("unusual");
+    // Stark schwankende Werte: eine Stufe reicht nicht.
+    expect(wellnessDeviation([1, 5, 1, 5, 1, 5], 2, "higher")).toBeNull();
+    expect(wellnessDeviation([7, 8, 7, 8, 7, 8], 6, "none", 1)).toBe("unusual");
   });
 });

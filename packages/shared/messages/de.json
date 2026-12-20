@@ -2633,6 +2633,25 @@
     "taeglichUm": "täglich um {zeit}",
     "zuletzt": "zuletzt {zeit}",
     "eingewilligt": "{n} von {gesamt} eingewilligt",
-    "minderjaehrigeAus": "Minderjährige werden nicht gefragt, solange der Verein Wellness für Minderjährige nicht eingeschaltet hat."
+    "minderjaehrigeAus": "Minderjährige werden nicht gefragt, solange der Verein Wellness für Minderjährige nicht eingeschaltet hat.",
+    "verlaufVon": "Verlauf von {name}",
+    "zeitraum": "Zeitraum",
+    "wochen": "{n} Wochen",
+    "nochKeineWerte": "Noch keine Werte in diesem Zeitraum.",
+    "diagramm": "Verlauf {wert}",
+    "tag": "Tag",
+    "tagesuebersicht": "Tagesübersicht",
+    "tagesuebersichtSub": "Wer hat geantwortet, was weicht vom eigenen Mittel ab",
+    "zurueck": "Fragebögen",
+    "niemandEingewilligt": "Im Team hat noch niemand eingewilligt.",
+    "antwortenHeute": "{n} von {gesamt} haben an diesem Tag geantwortet.",
+    "legende": "Markiert ist nur, was deutlich vom eigenen Mittel der letzten 28 Tage abweicht (ab 5 Werten). Keine festen Grenzwerte, kein medizinisches Urteil.",
+    "spieler": "Spieler",
+    "abweichung": {
+      "worse": "schlechter als sonst",
+      "better": "besser als sonst",
+      "unusual": "anders als sonst"
+    },
+    "werSiehtTeam": "Diese Übersicht sehen nur Cheftrainer und Co-Trainer des Teams (oder wem der Admin das Recht ausdrücklich gegeben hat)."
   }
 }

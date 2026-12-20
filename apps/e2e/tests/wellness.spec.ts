@@ -49,7 +49,18 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await login(page, users.coach);
     await page.goto("/umfragen");
     await expect(page.getByText("1 von 10 eingewilligt")).toBeVisible();
+    await page.getByRole("link", { name: /Tagesübersicht/ }).click();
+    await expect(page.getByText("1 von 1 haben an diesem Tag geantwortet.")).toBeVisible();
+    await expect(page.getByRole("table")).toContainText("Ben Beispiel");
+    await page.goto("/umfragen");
     await page.getByRole("link", { name: /Täglicher Check-in/ }).click();
     await expect(page.getByRole("table")).toContainText("Ben Beispiel");
+
+    // Teil F: eigener Verlauf für die Eltern unter Mein Konto.
+    await page.context().clearCookies();
+    await login(page, users.parent1);
+    await page.goto("/konto/wellness");
+    await expect(page.getByRole("heading", { name: "Verlauf von Ben" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Stimmung" })).toBeVisible();
   });
 });

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Notice, Section, Surface, Toggle, useConfirm, WhoSees } from "./ui";
+import { WellnessHistory } from "./WellnessHistory";
 import s from "./settings.module.css";
 
 type State = "ok" | "minors_off" | "needs_own" | "needs_parent" | "needs_account";
@@ -47,6 +48,7 @@ export function WellnessConsent() {
       </div>
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
       <WhoSees>{t("werSieht")}</WhoSees>
+      {info.players.filter((p) => (p.wellness as Entry).state === "ok").map((p) => <WellnessHistory key={p.playerId} playerId={p.playerId} name={p.self ? t("ich") : p.firstName} />)}
     </Section>
   );
 }

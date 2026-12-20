@@ -1,13 +1,14 @@
-import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, localDate, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, wellnessQuestions, type ActorContext, type SensitivePurpose,
+  can, localDate, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, WELLNESS_BASELINE_DAYS, wellnessDeviation, wellnessQuestions,
+  type ActorContext, type SensitivePurpose,
 } from "@openhockey/shared";
-import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
+import { playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { parse, requireActor, uuidPipe } from "./http";
+import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { assertModule, RequiresModule } from "./module-key";
 import { openTimedRounds } from "./survey-rounds";
 import { consentStates, minorsAllowed, revokeAndDelete } from "./sensitive-consent";
@@ -196,5 +197,90 @@ export class WellnessController {
     // Kein Audit-Eintrag mit Werten: nur, dass widerrufen wurde und wie viele Werte gelöscht sind.
     const deleted = await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose }, (tx) => revokeAndDelete(tx, a.clubId, playerId, purpose, now));
     return { deleted };
+  }
+
+  // ---------- Teil F: Auswertung ----------
+
+  private async wellnessMetrics(clubId: string) {
+    return this.db.select({ id: s.metricDefinitions.id, key: s.metricDefinitions.key, name: s.metricDefinitions.name, short: s.metricDefinitions.short,
+      unit: s.metricDefinitions.unit, better: s.metricDefinitions.better, definition: s.metricDefinitions.definition })
+      .from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, "wellness"), isNull(s.metricDefinitions.archivedAt)))
+      .orderBy(s.metricDefinitions.sort);
+  }
+
+  /** Tageswerte (Mittel je Kalendertag in der Vereinszeitzone) je Spieler und Wert in einem Zeitraum. */
+  private async dailyValues(clubId: string, playerIds: string[], metricIds: string[], fromDay: string, toDay: string) {
+    if (!playerIds.length || !metricIds.length) return [];
+    const tz = await clubTimezone(this.db, clubId);
+    const day = sql<string>`to_char((${s.measurements.measuredAt} at time zone ${tz})::date, 'YYYY-MM-DD')`;
+    return this.db.select({ playerId: s.measurements.playerId, metricId: s.measurements.metricId, day, value: sql<string>`avg(${s.measurements.value})` })
+      .from(s.measurements)
+      .where(and(eq(s.measurements.clubId, clubId), inArray(s.measurements.playerId, playerIds), inArray(s.measurements.metricId, metricIds),
+        sql`(${s.measurements.measuredAt} at time zone ${tz})::date between ${fromDay}::date and ${toDay}::date`))
+      // Nach Spaltennummer gruppieren: derselbe Ausdruck mit neuem Parameter gälte sonst als anderer Ausdruck.
+      .groupBy(sql`1, 2, 3`).orderBy(sql`3`);
+  }
+
+  private view(m: Awaited<ReturnType<WellnessController["wellnessMetrics"]>>[number]) {
+    const d = m.definition as { min?: number; max?: number; decimals?: number };
+    return { key: m.key, name: m.name, short: m.short, unit: m.unit, better: m.better, min: d.min ?? null, max: d.max ?? null, decimals: d.decimals ?? 0 };
+  }
+
+  /** Eigener Verlauf (Spieler, Eltern) bzw. für `wellness:view` im Team des Spielers. Letzte 4 oder 12 Wochen. */
+  @Get("players/:id/wellness")
+  @RequiresModule("wellness")
+  async history(@Param("id", uuidPipe()) id: string, @Query("weeks") weeks: string | undefined, @Req() req: any) {
+    const a = requireActor(req);
+    const now = new Date();
+    const w = weeks === "12" ? 12 : 4;
+    const [p] = await this.db.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    if (!p) throw new NotFoundException();
+    const own = this.role(a, id, now) !== null;
+    const teamIds = own ? [] : await playerTeamIdsAt(this.db, id, now);
+    if (!own && !teamIds.some((t) => can(a, "wellness:view", { type: "team", clubId: a.clubId, teamId: t }, now))) throw new NotFoundException();
+    const metrics = await this.wellnessMetrics(a.clubId);
+    const tz = await clubTimezone(this.db, a.clubId);
+    const to = localDate(now, tz);
+    const from = localDate(new Date(now.getTime() - (w * 7 - 1) * 86400_000), tz);
+    const rows = await this.dailyValues(a.clubId, [id], metrics.map((m) => m.id), from, to);
+    return {
+      weeks: w, from, to,
+      metrics: metrics.map((m) => ({ ...this.view(m), points: rows.filter((r) => r.metricId === m.id).map((r) => ({ day: r.day, value: Number(r.value) })) })),
+    };
+  }
+
+  /**
+   * Tagesübersicht des Teams (nur `wellness:view`): wer hat am Tag geantwortet, Werte je Spieler und ob ein Wert deutlich vom
+   * eigenen Mittel der 28 Tage davor abweicht. Keine Rangliste, keine festen Normwerte.
+   */
+  @Get("teams/:teamId/wellness/day")
+  @RequiresModule("wellness")
+  async day(@Param("teamId", uuidPipe()) teamId: string, @Query("date") date: string | undefined, @Req() req: any) {
+    const a = requireActor(req);
+    const now = new Date();
+    if (!can(a, "wellness:view", { type: "team", clubId: a.clubId, teamId }, now)) throw new ForbiddenException();
+    const tz = await clubTimezone(this.db, a.clubId);
+    const day = date ?? localDate(now, tz);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T12:00:00Z`))) throw invalidInput("Datum als JJJJ-MM-TT");
+    const at = new Date(`${day}T12:00:00Z`);
+    const players = (await teamPlayersAt(this.db, teamId, at)).sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
+    const metrics = await this.wellnessMetrics(a.clubId);
+    const from = new Date(at.getTime() - WELLNESS_BASELINE_DAYS * 86400_000).toISOString().slice(0, 10);
+    const rows = await this.dailyValues(a.clubId, players.map((p) => p.id), metrics.map((m) => m.id), from, day);
+    const st = await consentStates(this.db, a.clubId, players, "wellness", now);
+    return {
+      date: day, metrics: metrics.map((m) => this.view(m)),
+      players: players.filter((p) => st.get(p.id) === "ok" || rows.some((r) => r.playerId === p.id)).map((p) => {
+        const mine = rows.filter((r) => r.playerId === p.id);
+        const values = Object.fromEntries(metrics.map((m) => {
+          const today = mine.find((r) => r.metricId === m.id && r.day === day);
+          if (!today) return [m.key, null];
+          const hist = mine.filter((r) => r.metricId === m.id && r.day < day).map((r) => Number(r.value));
+          const v = Number(today.value);
+          return [m.key, { value: v, deviation: wellnessDeviation(hist, v, m.better as "higher" | "lower" | "none", 1) }];
+        }));
+        return { playerId: p.id, name: `${p.firstName} ${p.lastName}`.trim(), answered: mine.some((r) => r.day === day), values };
+      }),
+    };
   }
 }

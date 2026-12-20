@@ -2633,6 +2633,25 @@
     "taeglichUm": "daily at {zeit}",
     "zuletzt": "last {zeit}",
     "eingewilligt": "{n} of {gesamt} consented",
-    "minderjaehrigeAus": "Minors are not asked as long as the club has not switched on wellness for minors."
+    "minderjaehrigeAus": "Minors are not asked as long as the club has not switched on wellness for minors.",
+    "verlaufVon": "History of {name}",
+    "zeitraum": "Period",
+    "wochen": "{n} weeks",
+    "nochKeineWerte": "No values in this period yet.",
+    "diagramm": "History {wert}",
+    "tag": "Day",
+    "tagesuebersicht": "Daily overview",
+    "tagesuebersichtSub": "Who answered, what differs from their own average",
+    "zurueck": "Surveys",
+    "niemandEingewilligt": "Nobody in the team has consented yet.",
+    "antwortenHeute": "{n} of {gesamt} answered on this day.",
+    "legende": "Only values that clearly differ from the player's own average of the last 28 days are marked (from 5 values on). No fixed limits, no medical judgement.",
+    "spieler": "Player",
+    "abweichung": {
+      "worse": "worse than usual",
+      "better": "better than usual",
+      "unusual": "different from usual"
+    },
+    "werSiehtTeam": "Only the team's head coach and assistant coaches see this overview (or whoever the admin explicitly gave the right)."
   }
 }

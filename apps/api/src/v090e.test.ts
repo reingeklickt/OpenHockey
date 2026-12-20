@@ -213,3 +213,34 @@ describe("v0.9.0 Teil E: Wellness", () => {
     expect(r.status).toBe(400);
   });
 });
+
+describe("v0.9.0 Teil F: Auswertung", () => {
+  it("eigener Verlauf für Eltern, Tagesübersicht nur mit wellness:view, Abweichung vom eigenen Mittel", async () => {
+    const parent = await login("eltern@dummy.test");
+    const admin = await login("admin@dummy.test");
+    // Anna ist oben anonymisiert, deshalb Ben (Elternteil 1).
+    const ben = await playerId("Ben");
+    const p1 = await login("eltern1@dummy.test");
+    await send(p1, "put", `/me/wellness-consents/${ben}/wellness`).expect(200);
+    const [m] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "wellness_mood")));
+    // 10 Tage Stimmung 4, heute 2 (schlechter als sonst).
+    const day = (d: number) => new Date(Date.now() - d * 86400_000);
+    await db.insert(s.measurements).values([...Array.from({ length: 10 }, (_, i) => ({ clubId: ids.clubId, metricId: m!.id, playerId: ben, measuredAt: day(i + 1), value: "4", source: "manual" })),
+      { clubId: ids.clubId, metricId: m!.id, playerId: ben, measuredAt: new Date(), value: "2", source: "manual" }]);
+
+    const h = (await p1.get(`/players/${ben}/wellness?weeks=4`).expect(200)).body;
+    expect(h.metrics.find((x: any) => x.key === "wellness_mood").points.length).toBeGreaterThanOrEqual(10);
+    // Eltern eines anderen Kindes sehen Bens Verlauf nicht.
+    await parent.get(`/players/${ben}/wellness`).expect(404);
+    await admin.get(`/players/${ben}/wellness`).expect(404);
+
+    const coach = await login("trainer@dummy.test");
+    const d = (await coach.get(`/teams/${ids.u11}/wellness/day`).expect(200)).body;
+    const row = d.players.find((p: any) => p.playerId === ben);
+    expect(row.answered).toBe(true);
+    expect(row.values.wellness_mood).toMatchObject({ value: 2, deviation: "worse" });
+    await admin.get(`/teams/${ids.u11}/wellness/day`).expect(403);
+    await (await login("manager@dummy.test")).get(`/teams/${ids.u11}/wellness/day`).expect(403);
+    await coach.get(`/teams/${ids.u11}/wellness/day?date=2026-13-40`).expect(400);
+  });
+});

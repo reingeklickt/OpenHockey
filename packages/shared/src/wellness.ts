@@ -61,3 +61,22 @@ export function consentState(p: { birthDate: Date; hasAccount: boolean; own: boo
 export function mayGrantAs(p: { birthDate: Date }, as: "own" | "parent", now: Date): boolean {
   return as === "own" || ageOn(p.birthDate, now) < ADULT_AGE;
 }
+
+/** v0.9.0 Teil F: Vergleich mit dem eigenen Mittel der letzten 28 Tage (keine festen Normwerte), erst ab 5 Werten. */
+export const WELLNESS_BASELINE_DAYS = 28;
+export const WELLNESS_MIN_BASELINE = 5;
+export type Deviation = "worse" | "better" | "unusual";
+
+/**
+ * Weicht der Wert deutlich vom eigenen Mittel ab? Deutlich = mindestens eine Stufe (`step`) und mindestens eine
+ * Standardabweichung. Bei „besser ist höher/niedriger“ als besser oder schlechter, sonst nur „ungewöhnlich“.
+ */
+export function wellnessDeviation(history: readonly number[], value: number, better: "higher" | "lower" | "none", step = 1): Deviation | null {
+  if (history.length < WELLNESS_MIN_BASELINE) return null;
+  const mean = history.reduce((a, b) => a + b, 0) / history.length;
+  const sd = Math.sqrt(history.reduce((a, b) => a + (b - mean) ** 2, 0) / history.length);
+  const diff = value - mean;
+  if (Math.abs(diff) < Math.max(step, sd) - 1e-9) return null;
+  if (better === "none") return "unusual";
+  return (diff > 0) === (better === "higher") ? "better" : "worse";
+}
