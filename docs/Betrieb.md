@@ -15,7 +15,7 @@ Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlag
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.8.1            # immer eine feste Version, nie main
+git checkout v0.9.0            # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -45,7 +45,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.8.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.9.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -138,7 +138,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.8.1
+sudo scripts/update.sh v0.9.0
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -151,6 +151,8 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 ```
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
+
+**Update von v0.8.1:** Sechs Migrationen (`0033` bis `0038`) laufen von selbst und legen nur neue Tabellen und Spalten an (Fragebögen, Wellness, Belastung, Fitnessdaten, Gesundheit, Video); bestehende Daten ändern sich nicht. Eigene Werte im Wertekatalog mit den Schlüsseln `wellness_…` oder `load_…` benennt `0034` in `eigen_…` um, weil diese Präfixe jetzt für Vorlagen reserviert sind. Alle neuen Bereiche sind Standard aus. Wer „Video“ nutzen will, trägt `COMPOSE_PROFILES=video` in `.env` ein (siehe „Video“ oben). Vor dem Einschalten von Wellness, Belastung, Fitnessdaten, Gesundheit oder Video die Prüflisten in [docs/datenschutz](datenschutz/README.md) durchgehen.
 
 **Update von v0.8.0:** Keine Migration. Die API läuft jetzt auf NestJS 11 mit Express 5 und zod 4; Eingaben, die v0.8.0 angenommen hat, nimmt v0.8.1 genauso an (siehe CHANGELOG). Das Image wird wie bei jedem Update neu gebaut, `update.sh` reicht.
 
