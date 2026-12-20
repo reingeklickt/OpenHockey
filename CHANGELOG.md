@@ -23,6 +23,15 @@ Achte Alpha-Version: Leistungstests (M16) und Englisch als zweite Sprache. Der T
 - Wertekatalog der Spiele und Statistik zeigen nur Werte aus Spielen; Testwerte und Körpermaße lassen sich dort nicht als Spalte oder in Formeln wählen.
 - Neue Konten starten in der Sprache der Person, die eingeladen hat.
 
+### Behoben
+Funde aus der Qualitätsprüfung (`/qa`) der Leistungstests, noch vor dem Release behoben:
+- Teamvergleich zweier Testtage: Unter der Tabelle stehen jetzt „Mittlere Veränderung“ und „Spannweite der Veränderung“ mit Vorzeichen statt Teammittel und Spannweite der Werte.
+- Am Handy steht in den Tabellen statt „Richtwert nicht erreicht“ ein kurzes Wort, das ganze Urteil bleibt für Bildschirmleser und als Tooltip; vorher wurde jede Spalte zu breit.
+- Ist der Bereich „Leistungstests“ ausgeschaltet, nennen Testtag, Erfassen und Vergleich den Grund wie bei Spielen und Training, statt „Testtag nicht gefunden“ oder endlos „Lädt …“.
+- Die Warteschlange für Werte ohne Netz nimmt Einträge, die während des Sendens dazukommen, im selben Lauf mit (auch bei der Live-Erfassung); vorher stand „2 Werte warten auf das Senden“ trotz Netz bis zu 10 Sekunden.
+- Ein neuer Testtag schlägt das heutige Datum in der Zeitzone des Vereins vor, nicht in UTC (vorher kurz nach Mitternacht der Vortag).
+- Beim Ausschalten von Größe und Gewicht zählt die Meldung die betroffenen Spieler, nicht die einzelnen Einträge.
+
 ### Datenschutz
 - Beim Anonymisieren eines Spielers (nach Austritt und 12 Monaten Archiv) werden Testergebnisse und Körpermaße gelöscht, nicht am anonymisierten Spieler behalten: anders als bei Spielen hängt kein Teamergebnis daran. Die Auskunft nennt sie mit Test oder Maß und Datum. Das Löschkonzept beschreibt Werte und Messungen als eigenen Kernbereich.
 - Verarbeitungsverzeichnis (neuer Abschnitt Leistungstests), Datenschutzhinweise-Vorlage und Löschkonzept nennen Testergebnisse, Teamschalter und Richtwerte. Die Schwellwertprüfung zur Datenschutz-Folgenabschätzung zählt die Leistungstests zum Grenzfall „Bewerten oder Einstufen“: Werte je Kind über Jahre und ein Richtwert-Urteil. Die Empfehlung einer schlanken Folgenabschätzung vor dem Einsatz mit echten Spielern gilt damit auch hier, sonst den Bereich „Leistungstests“ ausschalten.
@@ -30,13 +39,14 @@ Achte Alpha-Version: Leistungstests (M16) und Englisch als zweite Sprache. Der T
 ### Für Entwickler
 - Sichtbare Texte gehören in `packages/shared/messages/de.json` und `en.json` (siehe `docs/Mehrsprachigkeit.md`); Datum und Zahlen über `appLocale()`. `apps/web/test/i18n-coverage.test.ts` meldet feste Texte in schon umgestellten Dateien.
 - Testumgebung auf vitest 4.1 und vite 8.4 angehoben.
+- Neue E2E-Spec `leistungstests.spec.ts` (Testtag, Erfassen ohne Netz, Vergleich, Eltern, Bereich aus) und `apps/web/test/outbox.test.ts` für die Warteschlange.
 - Der Token der CI-Workflows darf nur noch lesen, auch bei Pull Requests aus Forks.
 
 ### Update
 - Von 0.7.1 mit `sudo scripts/update.sh v0.8.0`. Die Migrationen `0031` und `0032` laufen von selbst; `0031` übernimmt Größe und Gewicht als ersten Verlaufseintrag, `0032` legt Teamschalter und Richtwerte an. Die Schlüssel `test_…` und `body_…` sind ab jetzt für Vorlagen reserviert; hat ein Verein schon einen eigenen Statistikwert mit so einem Schlüssel, bricht die Migration mit einer Meldung ab. Einzelheiten und Rollback in `docs/Betrieb.md` unter „Update von v0.7.1“.
 
 ### Bekannte Einschränkungen
-- Die Leistungstests sind noch nicht als Ganzes in der Qualitätsprüfung (`/qa`) gelaufen; die Funde folgen in einer Korrekturversion.
+- Zwei kleine Hinweise aus dem Review der Qualitätsprüfung folgen in 0.8.1: Korrigiert man denselben Wert ein zweites Mal, während die erste Korrektur noch gesendet wird (Erfassen und Live), meldet OpenHockey fälschlich einen Konflikt mit der eigenen Änderung; auf Englisch heißt der Hinweis bei ausgeschaltetem Bereich noch „Performance tests“ statt „Fitness tests“.
 - Englisch gilt bisher für Anmeldung, Passwort vergessen, Einladung, Navigation, die Übersicht von „Mein Konto“ mit der Sprachwahl, die allgemeinen Meldungen der Oberfläche sowie Verlauf, Teamvergleich und Richtwerte der Leistungstests. Die übrigen Seiten (auch Testtage und Erfassen), Fehlermeldungen des Servers, Mails, Push-Meldungen und das Kalender-Abo sind noch deutsch und folgen schrittweise.
 - Weiter wie bei 0.7.1: Push-Benachrichtigungen und das Kalender-Abo sind noch nicht auf echten Geräten geprüft; vor dem ersten echten Verein sind die rechtliche Prüfung und die Checkliste in `docs/Betrieb.md` auf dem echten Server nötig.
 
