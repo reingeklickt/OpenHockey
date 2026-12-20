@@ -1,6 +1,6 @@
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
-import { addDaysKeepLocalTime, localDate, localToUtc } from "@openhockey/shared";
+import { addDaysKeepLocalTime, ageOn, localDate, localToUtc } from "@openhockey/shared";
 import { createDb, type Db } from "./client";
 import * as s from "./schema";
 import { seedMetricTemplate } from "./metrics";
@@ -17,6 +17,8 @@ import { seedMetricTemplate } from "./metrics";
 export const TESTVEREIN_NAME = "EC Talsee Falken";
 export const TESTVEREIN_DOMAIN = "testverein.test";
 const TZ = "Europe/Berlin";
+/** Wie der Standard von club_settings.parent_proxy_age_limit (der Seed setzt keinen eigenen Wert). */
+const PARENT_PROXY_AGE = 16;
 const SEASON = { name: "2026/27", startDate: "2026-08-01", endDate: "2027-07-31" } as const;
 
 type Position = "goalie" | "defense" | "forward";
@@ -228,12 +230,16 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
         });
       }
     }
-    // Geschwister: jedes neunte Nachwuchskind bekommt den Nachnamen eines Kindes aus einem anderen Team (gleiche Familie).
-    const minor = (p: P) => p.birth > "2008-12-31";
+    // Wer antwortet für wen: Eltern handeln nur bis zur Altersgrenze des Vereins (Standard 16, club_settings), ab dann
+    // braucht der Spieler ein eigenes Konto (QA 20.12.: sonst hatten die 16- und 17-Jährigen niemanden, der zusagen kann).
+    const now = new Date();
+    const withParent = (p: P) => ageOn(new Date(`${p.birth}T00:00:00Z`), now) < PARENT_PROXY_AGE;
+    // Geschwister: jedes neunte Nachwuchskind bekommt den Nachnamen eines Kindes aus einem anderen Team (gleiche Familie),
+    // beide noch im Elternalter und mit verschiedenen Vornamen.
     const siblingOf = new Map<number, number>();
     plan.forEach((p, i) => {
-      if (!minor(p) || i % 9 !== 8) return;
-      const j = plan.findIndex((q, k) => k < i && minor(q) && q.team !== p.team && !siblingOf.has(k) && ![...siblingOf.values()].includes(k));
+      if (!withParent(p) || i % 9 !== 8) return;
+      const j = plan.findIndex((q, k) => k < i && withParent(q) && q.team !== p.team && q.first !== p.first && !siblingOf.has(k) && ![...siblingOf.values()].includes(k));
       if (j >= 0) { p.last = plan[j]!.last; siblingOf.set(i, j); }
     });
 
@@ -282,7 +288,7 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
       await tx.insert(s.teamSubgroupMembers).values(goalies.map((i) => ({ subgroupId: sg!.id, playerId: playerRows[i]!.id })));
     }
 
-    // Spielerkonten für Erwachsene; Eltern für alle Minderjährigen (Geschwister teilen sich ein Elternteil).
+    // Spielerkonten ab der Altersgrenze; Eltern für alle darunter (Geschwister teilen sich ein Elternteil).
     // Feste Logins: spieler@ (Herren 1), spielerin@ (Frauen 1), eltern@ (zwei Kinder in zwei Teams).
     const answerer = new Map<string, string>(); // playerId -> userId, der zusagt
     const parentOfIndex = new Map<number, string>();
@@ -292,7 +298,7 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
     for (let i = 0; i < plan.length; i++) {
       const p = plan[i]!;
       const pl = playerRows[i]!;
-      if (!minor(p)) {
+      if (!withParent(p)) {
         let email: string | undefined;
         if (p.team === "h1" && !fixedH1) { email = `spieler@${TESTVEREIN_DOMAIN}`; fixedH1 = true; }
         if (p.team === "f1" && !fixedF1) { email = `spielerin@${TESTVEREIN_DOMAIN}`; fixedF1 = true; }

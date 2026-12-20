@@ -250,9 +250,29 @@ export class AdminController {
     // Archivierte Teams (vergangene Saisons) stehen nicht mehr zur Auswahl.
     const teams = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams)
       .where(and(eq(s.teams.clubId, a.clubId), or(isNull(s.teams.archivedAt), gt(s.teams.archivedAt, new Date()))));
-    const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
+    // QA 20.12.: Bei 240 Spielern brauchte die Kinder-Auswahl beim Einladen eine Ordnung und ein Unterscheidungsmerkmal
+    // (gleiche Namen kommen vor): sortiert nach Nachname, dazu Jahrgang und heutige Teams.
+    const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate })
       .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
-    return { teams, players };
+    // Sortierung hier statt in SQL: unabhängig von der Sortierfolge der Datenbank (Umlaute).
+    const byName = new Intl.Collator("de");
+    players.sort((x, y) => byName.compare(x.lastName, y.lastName) || byName.compare(x.firstName, y.firstName) || String(x.birthDate).localeCompare(String(y.birthDate)));
+    const now = new Date();
+    const memberships = players.length
+      ? await this.db.select({ playerId: s.teamMemberships.playerId, teamName: s.teams.name, kind: s.teamMemberships.kind })
+        .from(s.teamMemberships).innerJoin(s.teams, eq(s.teams.id, s.teamMemberships.teamId))
+        .where(and(eq(s.teams.clubId, a.clubId), sql`${s.teamMemberships.validFrom} <= ${now}`,
+          or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))))
+      : [];
+    const teamsOf = new Map<string, string[]>();
+    // Stammteam zuerst, dann Zweitteams.
+    for (const m of [...memberships].sort((x, y) => (x.kind === "primary" ? 0 : 1) - (y.kind === "primary" ? 0 : 1))) {
+      teamsOf.set(m.playerId, [...(teamsOf.get(m.playerId) ?? []), m.teamName]);
+    }
+    return {
+      teams,
+      players: players.map(({ birthDate, ...p }) => ({ ...p, birthYear: birthDate ? Number(String(birthDate).slice(0, 4)) : null, teamNames: teamsOf.get(p.id) ?? [] })),
+    };
   }
 
   /**
