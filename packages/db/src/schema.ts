@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -1163,6 +1163,25 @@ export const testSettings = pgTable(
   },
   (t) => [
     foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "test_settings_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil G: Belastung je Team: Rechenart und Bereiche für den Hinweis (keine Personendaten). */
+export const loadSettings = pgTable(
+  "load_settings",
+  {
+    teamId: uuid("team_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    method: text("method").notNull().default("ewma"),
+    low: numeric("low").notNull().default("0.8"),
+    high: numeric("high").notNull().default("1.3"),
+    veryHigh: numeric("very_high").notNull().default("1.5"),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "load_settings_team_club_fk" }).onDelete("cascade"),
+    check("load_settings_method_chk", sql`${t.method} in ('ewma', 'rolling')`),
   ],
 );
 

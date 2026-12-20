@@ -9,7 +9,7 @@ import {
 import { playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
-import { assertModule, RequiresModule } from "./module-key";
+import { assertModule, MODULE_OFF_TEXT, RequiresModule } from "./module-key";
 import { openTimedRounds } from "./survey-rounds";
 import { consentStates, minorsAllowed, revokeAndDelete } from "./sensitive-consent";
 import { pushEnabled, type Config } from "./config";
@@ -22,13 +22,18 @@ const setupSchema = z.object({
 }).strict();
 const settingsSchema = z.object({ minors: z.boolean() }).strict();
 const purposeSchema = z.enum(SENSITIVE_PURPOSES);
-const MODULE_OF: Record<SensitivePurpose, "wellness"> = { wellness: "wellness" };
+const MODULE_OF: Record<SensitivePurpose, "wellness" | "load"> = { wellness: "wellness", load: "load" };
 
 /**
  * v0.9.0 Teil E Wellness (Modul `wellness`). Check-in je Team einrichten (`survey:manage`), Vereinsschalter für Minderjährige
  * (`club:settings`) und die Einwilligung der betroffenen Person (Spieler selbst, für Minderjährige ein Elternteil).
  * Ohne gültige Einwilligung wird niemand gefragt und nichts gespeichert; der Widerruf löscht die Werte sofort.
  */
+/** Der Schalter für Minderjährige gilt für Wellness und Belastung; er ist da, sobald eines der beiden Module an ist. */
+function anySensitiveModule(a: ActorContext) {
+  if (!SENSITIVE_PURPOSES.some((p) => a.modules.has(MODULE_OF[p]))) throw new NotFoundException(MODULE_OFF_TEXT);
+}
+
 @ApiTags("wellness")
 @Controller()
 @UseGuards(AuthGuard)
@@ -98,17 +103,17 @@ export class WellnessController {
   }
 
   @Get("club/wellness-settings")
-  @RequiresModule("wellness")
   async settings(@Req() req: any) {
     const a = requireActor(req);
+    anySensitiveModule(a);
     return { minors: await minorsAllowed(this.db, a.clubId), canEdit: can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date()) };
   }
 
   /** Ausschalten nimmt Minderjährigen die Grundlage: ihre Zustimmungen enden und ihre Werte werden gelöscht. */
   @Put("club/wellness-settings")
-  @RequiresModule("wellness")
   async setSettings(@Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
+    anySensitiveModule(a);
     const now = new Date();
     if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, now)) throw new ForbiddenException();
     const v = parse(settingsSchema, body);

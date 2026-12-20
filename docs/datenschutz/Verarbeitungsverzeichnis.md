@@ -109,9 +109,18 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Zweck:** Erholung und Verfassung der Spieler im Blick behalten, um Training und Belastung anzupassen (täglicher Check-in).
 - **Betroffene:** Spieler der Teams mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und antworten stellvertretend), Cheftrainer und Co-Trainer (lesen).
 - **Daten:** je Tag Schlafqualität, Schlafdauer, Frische, Muskelkater, Stress und Stimmung als Messwerte (Skala 1–5 bzw. Stunden), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf). **Gesundheitsdaten nach Art. 9 DSGVO.**
-- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a in Verbindung mit Art. 6 Abs. 1 lit. a DSGVO; Volljährige willigen selbst ein, für Minderjährige ein Elternteil, und nur wenn der Verein den Schalter „Wellness auch für Minderjährige“ eingeschaltet hat; Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Ohne gültige Einwilligung fragt OpenHockey nicht und speichert nichts (Prüfung im Server). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a in Verbindung mit Art. 6 Abs. 1 lit. a DSGVO; Volljährige willigen selbst ein, für Minderjährige ein Elternteil, und nur wenn der Verein den Schalter „Wellness und Belastung auch für Minderjährige“ eingeschaltet hat; Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Ohne gültige Einwilligung fragt OpenHockey nicht und speichert nichts (Prüfung im Server). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
 - **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `wellness:view` hat (Standard Cheftrainer und Co-Trainer, sonst nur ausdrücklich vom Admin vergeben). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
 - **Frist:** 12 Monate nach der Messung (Löschkonzept `wellness`); Widerruf löscht alle Wellness-Werte des Spielers sofort; Ausschalten des Schalters für Minderjährige löscht ihre Werte und beendet ihre Einwilligungen; Anonymisieren löscht alle Wellness-Werte. Die Einwilligung selbst bleibt als Nachweis (Frist wie andere Einwilligungen).
+
+## 2k. Belastung (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Trainings- und Spielbelastung steuern, Überlastung früh erkennen (Verhältnis der letzten 7 zu den letzten 28 Tagen).
+- **Betroffene:** Spieler der Teams mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und antworten stellvertretend), Cheftrainer und Co-Trainer (lesen und einstellen).
+- **Daten:** je Training oder Spiel die empfundene Anstrengung (0–10) und die Minuten, daraus gerechnet die Belastung der Einheit (Anstrengung × Minuten), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf); je Team die Berechnungsmethode und die Bereichsgrenzen. Das Verhältnis wird beim Lesen gerechnet und nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** wie Wellness (2j): ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO, eigene Einwilligung (Zweck `load`) getrennt von Wellness; Minderjährige nur mit dem gemeinsamen Vereinsschalter „Wellness und Belastung auch für Minderjährige“. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
+- **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `load:view` hat (Standard Cheftrainer und Co-Trainer). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
+- **Frist:** 12 Monate nach der Messung (Löschkonzept `belastung`); Widerruf löscht alle Belastungswerte des Spielers sofort, auch die gerechneten; Ausschalten des Schalters für Minderjährige löscht ihre Werte; Anonymisieren löscht alle Belastungswerte.
 
 ## 3. Termine, Zusagen und Ausfallmeldungen
 

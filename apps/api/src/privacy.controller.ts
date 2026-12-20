@@ -172,7 +172,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   await tx.delete(s.surveyResponses).where(eq(s.surveyResponses.playerId, playerId));
   // v0.9.0 Teil E: alle Wellness-Werte (Gesundheitsdaten), auch von Hand erfasste. Die Einwilligungen bleiben als Nachweis.
   await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId),
-    inArray(s.measurements.metricId, tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(eq(s.metricDefinitions.category, "wellness")))));
+    inArray(s.measurements.metricId, tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(inArray(s.metricDefinitions.category, ["wellness", "load"])))));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,

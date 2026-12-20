@@ -6,7 +6,7 @@ type Q = Db | Tx;
 type P = { id: string; birthDate: string | Date; userId: string | null };
 
 /** Kategorie im Wertekatalog, deren Werte ein Widerruf löscht. */
-export const PURPOSE_CATEGORY: Record<SensitivePurpose, string> = { wellness: "wellness" };
+export const PURPOSE_CATEGORY: Record<SensitivePurpose, string> = { wellness: "wellness", load: "load" };
 
 export async function minorsAllowed(q: Q, clubId: string): Promise<boolean> {
   const [cs] = await q.select({ v: s.clubSettings.wellnessMinors }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));

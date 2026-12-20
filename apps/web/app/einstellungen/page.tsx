@@ -25,7 +25,7 @@ export default function Settings() {
       <ReminderSettings />
       <AgeLimitSetting />
       <ProfileSettings />
-      {me?.modules.includes("wellness") && <WellnessSettings />}
+      {(me?.modules.includes("wellness") || me?.modules.includes("load")) && <WellnessSettings />}
       <FormerReview />
       {me?.modules.includes("venues") && <VenueSettings />}
       <ClubColorSetting />

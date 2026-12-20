@@ -53,6 +53,7 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "survey:manage": "Fragebögen anlegen, ändern und auswerten",
   "survey:view": "Ergebnisse der Fragebögen sehen",
   "wellness:view": "Wellness-Werte der Spieler sehen",
+  "load:view": "Belastung der Spieler sehen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

@@ -181,8 +181,8 @@
         "stand": "Einwilligung, Daten herunterladen, Konto löschen"
       },
       "wellness": {
-        "titel": "Wellness",
-        "stand": "Einwilligung für den täglichen Check-in"
+        "titel": "Wellness und Belastung",
+        "stand": "Einwilligungen für Check-in und Belastung"
       }
     }
   },
@@ -2101,12 +2101,12 @@
     "eiszeitHinzufuegen": "Eiszeit hinzufügen",
     "gespeichertGroesseUndGewicht": "Gespeichert. Größe und Gewicht {v1} gelöscht.",
     "halleAngelegt": "Halle angelegt.",
-    "wellnessTitel": "Wellness",
-    "wellnessMinderjaehrige": "Wellness auch für Minderjährige",
+    "wellnessTitel": "Wellness und Belastung",
+    "wellnessMinderjaehrige": "Wellness und Belastung auch für Minderjährige",
     "wellnessMinderjaehrigeHinweis": "Gesundheitsdaten: Nur mit Einwilligung eines Elternteils, Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Vor dem Einschalten bei einem echten Verein rechtlich prüfen lassen.",
-    "wellnessMinderjaehrigeAus": "Wellness für Minderjährige ausschalten?",
-    "wellnessMinderjaehrigeAusText": "Alle Einwilligungen für Minderjährige enden, und ihre Wellness-Werte werden sofort gelöscht.",
-    "wellnessGeloescht": "Gespeichert. {count, plural, one {# Wellness-Wert} other {# Wellness-Werte}} von Minderjährigen gelöscht."
+    "wellnessMinderjaehrigeAus": "Wellness und Belastung für Minderjährige ausschalten?",
+    "wellnessMinderjaehrigeAusText": "Alle Einwilligungen für Minderjährige enden, und ihre Wellness- und Belastungswerte werden sofort gelöscht.",
+    "wellnessGeloescht": "Gespeichert. {count, plural, one {# Wert} other {# Werte}} von Minderjährigen gelöscht."
   },
   "module": {
     "gespeichertDieNavigationPasst": "Gespeichert. Die Navigation passt sich beim nächsten Seitenaufruf an.",
@@ -2604,25 +2604,21 @@
     }
   },
   "wellness": {
-    "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness ist im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
-    "einwilligungTitel": "Einwilligung Wellness",
-    "einwilligungText": "Beim Wellness-Check-in beantworten Spieler morgens kurz Fragen zu Schlaf, Frische, Muskelkater, Stress und Stimmung. Das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Wellness-Werte sofort. Gespeichert wird höchstens 12 Monate.",
+    "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness und Belastung sind im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
     "einwilligenFuer": "Einwilligen für {name}",
     "ich": "mich",
     "stand": {
-      "ok": "Gilt. Wird beim Check-in gefragt.",
-      "minors_off": "Der Verein nutzt Wellness nicht für Minderjährige.",
+      "ok": "Gilt. Ab jetzt wird gefragt.",
+      "minors_off": "Der Verein nutzt Wellness und Belastung nicht für Minderjährige.",
       "needs_own": "Fehlt noch: Zustimmung des Spielers selbst.",
       "needs_parent": "Fehlt noch: Zustimmung eines Elternteils.",
       "needs_account": "Volljährige willigen mit eigenem Spielerkonto selbst ein."
     },
     "widerrufenTitel": "Einwilligung für {name} widerrufen?",
-    "widerrufenText": "Alle Wellness-Werte werden sofort gelöscht. Danach wird nicht mehr gefragt.",
     "widerrufen": "Widerrufen und löschen",
     "widerrufenFertig": "Widerrufen. {count, plural, =0 {Es waren keine Werte gespeichert.} one {# Wert gelöscht.} other {# Werte gelöscht.}}",
     "gespeichert": "Gespeichert.",
     "fehler": "Das hat nicht geklappt.",
-    "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams. Der Admin sieht sie nicht.",
     "teamTitel": "Wellness-Check-in",
     "checkIn": "Täglicher Check-in",
     "einrichtenText": "Ein kurzer Check-in jeden Morgen mit sechs Fragen. Gefragt werden nur Spieler mit Einwilligung, die Werte sehen nur Cheftrainer und Co-Trainer.",
@@ -2652,6 +2648,61 @@
       "better": "besser als sonst",
       "unusual": "anders als sonst"
     },
-    "werSiehtTeam": "Diese Übersicht sehen nur Cheftrainer und Co-Trainer des Teams (oder wem der Admin das Recht ausdrücklich gegeben hat)."
+    "werSiehtTeam": "Diese Übersicht sehen nur Cheftrainer und Co-Trainer des Teams (oder wem der Admin das Recht ausdrücklich gegeben hat).",
+    "zweck": {
+      "wellness": {
+        "titel": "Einwilligung Wellness",
+        "text": "Beim Wellness-Check-in beantworten Spieler morgens kurz Fragen zu Schlaf, Frische, Muskelkater, Stress und Stimmung. Das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Wellness-Werte sofort. Gespeichert wird höchstens 12 Monate.",
+        "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams. Der Admin sieht sie nicht.",
+        "widerrufenText": "Alle Wellness-Werte werden sofort gelöscht. Danach wird nicht mehr gefragt."
+      },
+      "load": {
+        "titel": "Einwilligung Belastung",
+        "text": "Nach Training und Spiel fragt OpenHockey kurz, wie anstrengend es war und wie lange du dabei warst. Daraus entsteht die Belastung der Einheit und ein Verhältnis der letzten 7 zu den letzten 28 Tagen. Auch das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Belastungswerte sofort. Gespeichert wird höchstens 12 Monate.",
+        "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams. Der Admin sieht sie nicht.",
+        "widerrufenText": "Alle Belastungswerte werden sofort gelöscht. Danach wird nicht mehr gefragt."
+      }
+    }
+  },
+  "belastung": {
+    "teamTitel": "Belastung",
+    "einrichtenText": "Nach jedem Training und Spiel fragt ein kurzer Fragebogen: Wie anstrengend war es (0–10) und wie lange warst du dabei? Gefragt werden nur Spieler mit Einwilligung, die Werte sehen nur Cheftrainer und Co-Trainer.",
+    "einrichten": "Abfrage einrichten",
+    "nochNicht": "Für dieses Team wird die Belastung noch nicht abgefragt.",
+    "nachEinheit": "nach Training und Spiel",
+    "uebersicht": "Belastung im Team",
+    "eingewilligt": "{n} von {gesamt} eingewilligt",
+    "minderjaehrigeAus": "Minderjährige werden nicht gefragt, solange der Verein Wellness und Belastung für Minderjährige nicht eingeschaltet hat.",
+    "fehler": "Das hat nicht geklappt.",
+    "zurueck": "Zurück zu Fragebögen",
+    "nochKeineWerte": "Noch keine Werte. Sobald Spieler nach einer Einheit antworten, erscheinen sie hier.",
+    "legende": "Belastung = Anstrengung × Minuten. Das Verhältnis vergleicht die letzten 7 mit den letzten 28 Tagen. Hinweise zum Hinschauen, keine Diagnose.",
+    "spieler": "Spieler",
+    "woche": "7 Tage",
+    "akut": "Akut",
+    "chronisch": "Chronisch",
+    "verhaeltnisKurz": "Verhältnis",
+    "zone": {
+      "low": "weniger als sonst",
+      "normal": "im üblichen Bereich",
+      "high": "mehr als sonst",
+      "very_high": "deutlich mehr als sonst"
+    },
+    "zuWenigDaten": "Erst {tage} von 21 Tagen, noch kein Verhältnis.",
+    "einstellungen": "Berechnung",
+    "einstellungenText": "Gleitender Mittelwert gewichtet jüngere Tage stärker; einfacher Durchschnitt zählt alle Tage gleich. Die Grenzen legen fest, ab wann ein Verhältnis als „weniger“ oder „mehr als sonst“ gilt.",
+    "methode": "Methode",
+    "methodeEwma": "Gleitend gewichtet",
+    "methodeRolling": "Einfacher Durchschnitt",
+    "grenzeNiedrig": "Unter diesem Wert: weniger als sonst",
+    "grenzeHoch": "Über diesem Wert: mehr als sonst",
+    "grenzeSehrHoch": "Über diesem Wert: deutlich mehr als sonst",
+    "speichern": "Speichern",
+    "gespeichert": "Gespeichert.",
+    "werSiehtTeam": "Wer was sieht: Diese Übersicht sehen nur Cheftrainer und Co-Trainer des Teams, und nur für Spieler mit Einwilligung.",
+    "verlaufVon": "Belastung von {name}",
+    "auWoche": "Belastung in 7 Tagen",
+    "verhaeltnis": "Verhältnis {wert}",
+    "diagramm": "Belastung je Tag"
   }
 }

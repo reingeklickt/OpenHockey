@@ -42,3 +42,28 @@ export function WellnessHistory({ playerId, name }: { playerId: string; name: st
     </section>
   );
 }
+
+interface Load { daily: number[]; from: string; to: string; enough: boolean; days: number; week: number; acute: number | null; chronic: number | null; ratio: number | null; zone: string | null }
+
+/** v0.9.0 Teil G: eigene Belastung (Tagesbelastung der letzten 8 Wochen, Verhältnis akut zu chronisch, neutral formuliert). */
+export function LoadHistory({ playerId, name }: { playerId: string; name: string }) {
+  const t = useTranslations("belastung");
+  const [d, setD] = useState<Load | null>(null);
+  useEffect(() => { api<Load>(`/players/${playerId}/load`).then(setD).catch(() => setD(null)); }, [playerId]);
+  if (!d) return null;
+  const start = Date.parse(`${d.from}T12:00:00Z`);
+  const points = d.daily.map((v, i) => ({ heldOn: new Date(start + i * 86_400_000).toISOString().slice(0, 10), value: v }));
+  return (
+    <section className={s.section} aria-label={t("verlaufVon", { name })}>
+      <h3 className={s.title}>{t("verlaufVon", { name })}</h3>
+      <div className={s.test}>
+        <div className={s.latest}>
+          <span><span className={s.value}>{fmtNumber(d.week, 0)}</span><span className={s.unit}> {t("auWoche")}</span></span>
+          {d.enough && d.ratio !== null ? <span className={s.muted}>{t("verhaeltnis", { wert: fmtNumber(d.ratio, 2) })}{d.zone ? ` · ${t(`zone.${d.zone as "normal"}`)}` : ""}</span>
+            : <span className={s.muted}>{t("zuWenigDaten", { tage: d.days })}</span>}
+        </div>
+        <TestChart points={points} target={null} decimals={0} label={t("diagramm")} />
+      </div>
+    </section>
+  );
+}

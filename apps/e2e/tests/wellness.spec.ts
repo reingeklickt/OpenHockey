@@ -16,10 +16,13 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await expect(mod).toBeChecked();
     await expect(page.getByText(/Gespeichert/).first()).toBeVisible();
     await page.reload();
-    const minors = page.getByRole("checkbox", { name: /Wellness auch für Minderjährige/ });
-    await minors.click();
+    const minors = page.getByRole("checkbox", { name: /auch für Minderjährige/ });
+    await expect(minors).toBeVisible();
+    if (!(await minors.isChecked())) { // belastung.spec.ts kann den gemeinsamen Schalter schon eingeschaltet haben
+      await minors.click();
+      await expect(page.getByText("Gespeichert.").first()).toBeVisible();
+    }
     await expect(minors).toBeChecked();
-    await expect(page.getByText("Gespeichert.").first()).toBeVisible();
 
     await page.context().clearCookies();
     await login(page, users.coach);
@@ -35,7 +38,7 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await expect(page.getByRole("link", { name: /Wellness-Check-in/ })).toHaveCount(0);
     await page.goto("/konto/wellness");
     await page.getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
-    await expect(page.getByText("Gilt. Wird beim Check-in gefragt.")).toBeVisible();
+    await expect(page.getByText("Gilt. Ab jetzt wird gefragt.")).toBeVisible();
     await page.goto("/umfragen");
     await page.getByRole("link", { name: /Wellness-Check-in/ }).click();
     for (const q of ["Wie hast du geschlafen?", "Wie frisch fühlst du dich?", "Wie stark ist dein Muskelkater?", "Wie gestresst bist du?", "Wie ist deine Stimmung?"]) {

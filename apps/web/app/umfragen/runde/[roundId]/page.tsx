@@ -71,7 +71,7 @@ function AnswerForm({ round, playerId, onDone, onError }: { round: RoundDetail; 
   const t = useTranslations("umfragen.runde");
   const tl = useTranslations("umfragen");
   const toast = useToast();
-  const [values, setValues] = useState<Record<string, Value>>({});
+  const [values, setValues] = useState<Record<string, Value>>(() => ({ ...(round.defaults ?? {}) }));
   const [busy, setBusy] = useState(false);
   const set = (id: string, v: Value) => setValues((cur) => ({ ...cur, [id]: v }));
 

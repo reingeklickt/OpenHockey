@@ -5,7 +5,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { randomInt } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
-  ANONYMOUS_MIN_RESPONSES, can, checkAnswer, translateServerText, mayAnswerForPlayer, summarize, surveyAnswerSchema, surveyCreateSchema, surveyPatchSchema, visiblePlayerIds,
+  ANONYMOUS_MIN_RESPONSES, can, checkAnswer, LOAD_KEYS, sessionLoad, translateServerText, mayAnswerForPlayer, summarize, surveyAnswerSchema, surveyCreateSchema, surveyPatchSchema, visiblePlayerIds,
   type ActorContext, type SurveyQuestion,
 } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
@@ -230,7 +230,16 @@ export class SurveysController {
     if (!players.length && !staff) throw new NotFoundException();
     const done = players.length ? new Set((await this.db.select({ id: s.surveyResponses.playerId }).from(s.surveyResponses)
       .where(and(eq(s.surveyResponses.roundId, id), inArray(s.surveyResponses.playerId, players.map((p) => p.id))))).map((r) => r.id)) : new Set<string>();
+    // Teil G: Minuten mit der Termindauer vorbelegen.
+    let defaults: Record<string, number> = {};
+    if (sv.kind === "session_load" && round.eventId) {
+      const [ev] = await this.db.select({ startsAt: s.events.startsAt, endsAt: s.events.endsAt }).from(s.events).where(eq(s.events.id, round.eventId));
+      const [mm] = await this.db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.templateKey, LOAD_KEYS.minutes)));
+      const q = mm && (await this.questionsOf(sv.id)).find((x) => x.metricId === mm.id);
+      if (ev && q) defaults = { [q.id]: Math.max(0, Math.round((ev.endsAt.getTime() - ev.startsAt.getTime()) / 60_000)) };
+    }
     return {
+      defaults,
       id: round.id, surveyId: sv.id, title: this.shownTitle(sv, req), anonymous: sv.anonymous, results: sv.results, opensAt: round.opensAt, closesAt: round.closesAt,
       kind: sv.kind, open: round.opensAt <= now && now < round.closesAt, canSeeResults: staff || (sv.results === "staff_and_team" && players.length > 0),
       questions: await this.shownQuestions(sv, req),
@@ -289,10 +298,23 @@ export class SurveysController {
         valueNum: c.num !== undefined ? String(c.num) : null, valueText: c.text ?? null,
       })));
       const metric = checked.filter((c) => c.q.metricId && c.num !== undefined);
+      const measuredAt = round.eventId ? round.opensAt : now;
       if (metric.length) await tx.insert(s.measurements).values(metric.map((c) => ({
-        clubId: a.clubId, metricId: c.q.metricId!, playerId: input.playerId, measuredAt: round.eventId ? round.opensAt : now, value: String(c.num),
+        clubId: a.clubId, metricId: c.q.metricId!, playerId: input.playerId, measuredAt, value: String(c.num),
         eventId: round.eventId, source: "survey", recordedBy: a.userId, surveyRoundId: id,
       })));
+      // Teil G: Belastung der Einheit = Anstrengung × Minuten, als gerechneter Messwert (source derived) am selben Durchgang.
+      if (sv.kind === "session_load") {
+        const keyed = await tx.select({ id: s.metricDefinitions.id, key: s.metricDefinitions.templateKey }).from(s.metricDefinitions)
+          .where(and(eq(s.metricDefinitions.clubId, a.clubId), inArray(s.metricDefinitions.templateKey, [LOAD_KEYS.rpe, LOAD_KEYS.minutes, LOAD_KEYS.session])));
+        const idOf = (k: string) => keyed.find((m) => m.key === k)?.id;
+        const val = (k: string) => metric.find((c) => c.q.metricId === idOf(k))?.num;
+        const rpe = val(LOAD_KEYS.rpe), minutes = val(LOAD_KEYS.minutes), sessionId = idOf(LOAD_KEYS.session);
+        if (rpe !== undefined && minutes !== undefined && sessionId) await tx.insert(s.measurements).values({
+          clubId: a.clubId, metricId: sessionId, playerId: input.playerId, measuredAt, value: String(sessionLoad(rpe, minutes)),
+          eventId: round.eventId, source: "derived", recordedBy: a.userId, surveyRoundId: id,
+        });
+      }
     });
     return { ok: true };
   }

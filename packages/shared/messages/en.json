@@ -181,8 +181,8 @@
         "stand": "Consent, download your data, delete account"
       },
       "wellness": {
-        "titel": "Wellness",
-        "stand": "Consent for the daily check-in"
+        "titel": "Wellness and training load",
+        "stand": "Consents for check-in and training load"
       }
     }
   },
@@ -2101,12 +2101,12 @@
     "eiszeitHinzufuegen": "Add ice time",
     "gespeichertGroesseUndGewicht": "Saved. Height and weight {v1} deleted.",
     "halleAngelegt": "Rink added.",
-    "wellnessTitel": "Wellness",
-    "wellnessMinderjaehrige": "Wellness for minors too",
+    "wellnessTitel": "Wellness and training load",
+    "wellnessMinderjaehrige": "Wellness and training load for minors too",
     "wellnessMinderjaehrigeHinweis": "Health data: only with a parent's consent; young people with their own account also consent themselves. Have this checked legally before switching it on for a real club.",
-    "wellnessMinderjaehrigeAus": "Switch off wellness for minors?",
-    "wellnessMinderjaehrigeAusText": "All consents for minors end, and their wellness values are deleted immediately.",
-    "wellnessGeloescht": "Saved. {count, plural, one {# wellness value} other {# wellness values}} of minors deleted."
+    "wellnessMinderjaehrigeAus": "Turn off wellness and training load for minors?",
+    "wellnessMinderjaehrigeAusText": "All consents for minors end, and their wellness and load values are deleted immediately.",
+    "wellnessGeloescht": "Saved. {count, plural, one {# value} other {# values}} of minors deleted."
   },
   "module": {
     "gespeichertDieNavigationPasst": "Saved. The navigation adapts on the next page load.",
@@ -2604,25 +2604,21 @@
     }
   },
   "wellness": {
-    "nichtsZuTun": "Nothing to do here for you: wellness is switched off in the club, or there is no player you can consent for.",
-    "einwilligungTitel": "Wellness consent",
-    "einwilligungText": "In the wellness check-in, players briefly answer questions about sleep, freshness, muscle soreness, stress and mood in the morning. This is health data. Without consent nobody is asked and nothing is stored. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all wellness values immediately. Values are kept for at most 12 months.",
+    "nichtsZuTun": "Nothing to do for you here: wellness and training load are off in the club, or there is no player you can consent for.",
     "einwilligenFuer": "Consent for {name}",
     "ich": "me",
     "stand": {
-      "ok": "Valid. Will be asked in the check-in.",
-      "minors_off": "The club does not use wellness for minors.",
+      "ok": "Valid. Questions will be asked from now on.",
+      "minors_off": "The club does not use wellness and training load for minors.",
       "needs_own": "Still missing: consent of the player themselves.",
       "needs_parent": "Still missing: consent of a parent.",
       "needs_account": "Adults consent themselves with their own player account."
     },
     "widerrufenTitel": "Withdraw consent for {name}?",
-    "widerrufenText": "All wellness values are deleted immediately. After that nobody asks any more.",
     "widerrufen": "Withdraw and delete",
     "widerrufenFertig": "Withdrawn. {count, plural, =0 {No values were stored.} one {# value deleted.} other {# values deleted.}}",
     "gespeichert": "Saved.",
     "fehler": "That did not work.",
-    "werSieht": "The values are seen by you, your parents (for minors) and the team's head coach and assistant coaches. The admin does not see them.",
     "teamTitel": "Wellness check-in",
     "checkIn": "Daily check-in",
     "einrichtenText": "A short check-in every morning with six questions. Only players with consent are asked; only head coaches and assistant coaches see the values.",
@@ -2652,6 +2648,61 @@
       "better": "better than usual",
       "unusual": "different from usual"
     },
-    "werSiehtTeam": "Only the team's head coach and assistant coaches see this overview (or whoever the admin explicitly gave the right)."
+    "werSiehtTeam": "Only the team's head coach and assistant coaches see this overview (or whoever the admin explicitly gave the right).",
+    "zweck": {
+      "wellness": {
+        "titel": "Wellness consent",
+        "text": "In the wellness check-in, players briefly answer questions about sleep, freshness, muscle soreness, stress and mood in the morning. This is health data. Without consent nobody is asked and nothing is stored. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all wellness values immediately. Values are kept for at most 12 months.",
+        "werSieht": "The values are seen by you, your parents (for minors) and the team's head coach and assistant coaches. The admin does not see them.",
+        "widerrufenText": "All wellness values are deleted immediately. After that nobody asks any more."
+      },
+      "load": {
+        "titel": "Consent for training load",
+        "text": "After training and games, OpenHockey briefly asks how hard it was and how long you took part. This gives the load of the session and a ratio of the last 7 to the last 28 days. This is health data too. Without consent nobody is asked and nothing is stored. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all load values immediately. Values are kept for at most 12 months.",
+        "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coach of the team. The admin cannot see them.",
+        "widerrufenText": "All load values are deleted immediately. You will not be asked again."
+      }
+    }
+  },
+  "belastung": {
+    "teamTitel": "Training load",
+    "einrichtenText": "After each training and game, a short questionnaire asks: how hard was it (0–10) and how long did you take part? Only players with consent are asked; only the head coach and assistant coach see the values.",
+    "einrichten": "Set up questionnaire",
+    "nochNicht": "Training load is not being collected for this team yet.",
+    "nachEinheit": "after training and games",
+    "uebersicht": "Team training load",
+    "eingewilligt": "{n} of {gesamt} consented",
+    "minderjaehrigeAus": "Minors are not asked as long as the club has not enabled wellness and training load for minors.",
+    "fehler": "That did not work.",
+    "zurueck": "Back to questionnaires",
+    "nochKeineWerte": "No values yet. They appear here once players answer after a session.",
+    "legende": "Load = effort × minutes. The ratio compares the last 7 with the last 28 days. Hints to take a closer look, not a diagnosis.",
+    "spieler": "Player",
+    "woche": "7 days",
+    "akut": "Acute",
+    "chronisch": "Chronic",
+    "verhaeltnisKurz": "Ratio",
+    "zone": {
+      "low": "less than usual",
+      "normal": "in the usual range",
+      "high": "more than usual",
+      "very_high": "much more than usual"
+    },
+    "zuWenigDaten": "Only {tage} of 21 days, no ratio yet.",
+    "einstellungen": "Calculation",
+    "einstellungenText": "The weighted moving average counts recent days more; the simple average counts all days equally. The limits decide when a ratio counts as “less” or “more than usual”.",
+    "methode": "Method",
+    "methodeEwma": "Weighted moving",
+    "methodeRolling": "Simple average",
+    "grenzeNiedrig": "Below this value: less than usual",
+    "grenzeHoch": "Above this value: more than usual",
+    "grenzeSehrHoch": "Above this value: much more than usual",
+    "speichern": "Save",
+    "gespeichert": "Saved.",
+    "werSiehtTeam": "Who sees what: only the head coach and assistant coach of the team see this overview, and only for players with consent.",
+    "verlaufVon": "Training load of {name}",
+    "auWoche": "Load in 7 days",
+    "verhaeltnis": "Ratio {wert}",
+    "diagramm": "Load per day"
   }
 }

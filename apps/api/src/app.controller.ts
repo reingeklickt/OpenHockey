@@ -70,7 +70,7 @@ export class MeController {
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt, locale: s.users.locale }).from(s.users).where(eq(s.users.id, req.user.id));
     let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
-    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys: boolean; canManageSurveys: boolean; canViewWellness: boolean; archived: boolean; areaName: string | null }[] = [];
+    let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys: boolean; canManageSurveys: boolean; canViewWellness: boolean; canViewLoad: boolean; archived: boolean; areaName: string | null }[] = [];
     let all: { id: string; name: string; archivedAt: Date | null; areaName: string | null }[] = [];
     if (a) {
       const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
@@ -105,6 +105,7 @@ export class MeController {
           canManageSurveys: a.modules.has("surveys") && can(a, "survey:manage", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           // v0.9.0 Teil E: Wellness-Werte des Teams sehen (nur Cheftrainer und Co-Trainer oder ausdrücklich vergeben).
           canViewWellness: a.modules.has("wellness") && can(a, "wellness:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canViewLoad: a.modules.has("load") && can(a, "load:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }

@@ -20,6 +20,8 @@ export interface SurveyDetail {
 export interface RoundDetail {
   id: string; surveyId: string; title: string; anonymous: boolean; results: string; opensAt: string; closesAt: string; open: boolean; canSeeResults: boolean;
   questions: Question[]; players: { id: string; firstName: string; self: boolean; answered: boolean }[];
+  /** Teil G: Vorbelegung je Frage (Minuten = Termindauer). */
+  defaults?: Record<string, number>;
 }
 export interface Summary { questionId: string; count: number; mean: number | null; counts: Record<string, number>; texts: string[] }
 export interface Results {

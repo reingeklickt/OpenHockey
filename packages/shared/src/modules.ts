@@ -98,6 +98,13 @@ export const MODULES = {
     requires: ["surveys"],
     tables: [],
   },
+  load: {
+    name: "Belastung",
+    description: "Nach Training und Spiel Anstrengung und Minuten abfragen, daraus Belastung je Einheit und das Verhältnis akut zu chronisch. Nur mit Einwilligung.",
+    default: false,
+    requires: ["surveys"],
+    tables: ["load_settings"],
+  },
   health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;

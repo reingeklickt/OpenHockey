@@ -7,6 +7,7 @@ import { Actions, Button, EmptyState, GroupedList, Loading, Notice, Row, SelectF
 import { TeamOptions } from "../../lib/TeamOptions";
 import type { ListItem, MineItem } from "./types";
 import { WellnessTeam } from "./WellnessTeam";
+import { LoadTeam } from "./LoadTeam";
 import u from "./umfragen.module.css";
 
 /**
@@ -77,6 +78,7 @@ export default function Umfragen() {
             </GroupedList>
           )}
           {me?.modules.includes("wellness") && teamId && <WellnessTeam teamId={teamId} tz={tz} />}
+          {me?.modules.includes("load") && teamId && <LoadTeam teamId={teamId} />}
         </>
       )}
       <WhoSees>{t("werSieht")}</WhoSees>

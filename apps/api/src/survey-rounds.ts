@@ -19,8 +19,8 @@ export const planOf = (sv: Survey): SurveyPlan => ({
  * Teil E (Wellness) und G (Belastung) grenzen hier zusätzlich nach Einwilligung ein.
  */
 /** Fragebögen eigener Art: Modul und Einwilligung (Gesundheitsdaten). `null` = gewöhnlicher Fragebogen. */
-export const SENSITIVE_KIND: Record<string, { module: "wellness"; purpose: SensitivePurpose } | null> = {
-  survey: null, wellness: { module: "wellness", purpose: "wellness" },
+export const SENSITIVE_KIND: Record<string, { module: "wellness" | "load"; purpose: SensitivePurpose } | null> = {
+  survey: null, wellness: { module: "wellness", purpose: "wellness" }, session_load: { module: "load", purpose: "load" },
 };
 export const sensitiveOf = (kind: string) => SENSITIVE_KIND[kind] ?? null;
 

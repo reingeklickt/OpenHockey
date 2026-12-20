@@ -37,6 +37,7 @@ import { TestDaysController } from "./test-days.controller";
 import { TestResultsController } from "./test-results.controller";
 import { SurveysController } from "./surveys.controller";
 import { WellnessController } from "./wellness.controller";
+import { LoadController } from "./load.controller";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
@@ -74,7 +75,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, SurveysController, WellnessController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, SurveysController, WellnessController, LoadController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },
