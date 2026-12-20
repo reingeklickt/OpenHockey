@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isoDateTime } from "./schemas";
 
 /**
  * M15 Teil A: Wettbewerbe, Spiele und Aufstellung. Eingaben (zod) und die Vorbelegung der Aufstellung als reine Funktion.
@@ -48,7 +49,7 @@ export const gameSchema = z.object({
   opponent: oneLine(80),
   home: z.boolean().nullable().default(true),
   competitionId: z.string().uuid().nullable().default(null),
-  startsAt: z.string().datetime({ offset: true }).nullable().default(null),
+  startsAt: isoDateTime().nullable().default(null),
   periods: z.number().int().min(1).max(5).default(3),
   periodMinutes: z.number().int().min(5).max(30).default(20),
   overtimeMinutes: z.number().int().min(1).max(20).nullable().default(null),
@@ -59,7 +60,7 @@ export const gamePatchSchema = z.object({
   opponent: oneLine(80).optional(),
   home: z.boolean().nullable().optional(),
   competitionId: z.string().uuid().nullable().optional(),
-  startsAt: z.string().datetime({ offset: true }).nullable().optional(),
+  startsAt: isoDateTime().nullable().optional(),
   periods: z.number().int().min(1).max(5).optional(),
   periodMinutes: z.number().int().min(5).max(30).optional(),
   overtimeMinutes: z.number().int().min(1).max(20).nullable().optional(),

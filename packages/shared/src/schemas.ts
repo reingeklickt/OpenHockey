@@ -3,9 +3,17 @@ import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import { utcToLocal } from "./time";
 import { STAFF_ROLES } from "./permissions";
 
+/**
+ * Zeitpunkt mit Zeitzone (Z oder Versatz), wie ihn die API bis v0.8.0 mit Zod 3 annahm: Sekunden und Bruchteile optional,
+ * Versatz mit oder ohne Doppelpunkt (`2027-01-10T18:00+01:00`, `…T17:00Z`, `…T18:00:00.000+0100`), Schaltjahre geprüft.
+ * Zod 4 verlangt bei `datetime()` Sekunden und den Doppelpunkt (QA v0.8.1 ISSUE-004). Ein Fehler heißt „Ungültiges Format“.
+ */
+const DATE_PART = "((\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-((0[13578]|1[02])-(0[1-9]|[12]\\d|3[01])|(0[469]|11)-(0[1-9]|[12]\\d|30)|02-(0[1-9]|1\\d|2[0-8])))";
+export const ISO_DATETIME = new RegExp(`^${DATE_PART}T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$`);
 // `abort`: Bei ungültiger Zeit laufen die Prüfungen am ganzen Objekt nicht mehr (Zod 4 ruft sie sonst mit dem rohen Text statt
 // eines Datums auf, etwa eventRangeError → 500, QA v0.8.1 ISSUE-001). Fehler der anderen Felder kommen weiterhin alle.
-const iso = z.string().datetime({ offset: true, abort: true }).transform((s) => new Date(s));
+export const isoDateTime = () => z.string().regex(ISO_DATETIME, { abort: true });
+const iso = isoDateTime().transform((s) => new Date(s));
 
 export const eventTypeSchema = z.enum(["training", "game", "tournament"]);
 export const rsvpStatusSchema = z.enum(["yes", "no", "maybe"]);

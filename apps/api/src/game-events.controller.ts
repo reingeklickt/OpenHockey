@@ -6,7 +6,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, GAME_EVENTS_MAX, gameClockProblem, gameEventProblem, gameEventSchema, penaltyMinutesOf, schedulePlayerIds, scoreFromEvents,
+  can, GAME_EVENTS_MAX, gameClockProblem, gameEventProblem, gameEventSchema, isoDateTime, penaltyMinutesOf, schedulePlayerIds, scoreFromEvents,
   type ActorContext, type GameEventInput,
 } from "@openhockey/shared";
 import { invitedPlayersAt, schema as s, seedMetricTemplate, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -29,7 +29,7 @@ type Ev = typeof s.events.$inferSelect;
 type Row = typeof s.gameEvents.$inferSelect;
 
 const statusSchema = z.object({ status: z.enum(["live", "final"]) }).strict();
-const sinceSchema = z.string().datetime({ offset: true }).optional();
+const sinceSchema = isoDateTime().optional();
 const revisionSchema = z.coerce.number().int().min(1).optional();
 
 /**
