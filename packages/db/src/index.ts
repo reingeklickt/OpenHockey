@@ -3,6 +3,7 @@ export * from "./client";
 export * from "./secretbox";
 export * from "./actor-context";
 export * from "./seed";
+export * from "./seed-testverein";
 export * from "./migrate";
 export * from "./write";
 export * from "./events";

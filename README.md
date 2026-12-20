@@ -39,6 +39,7 @@ pnpm install
 export DATABASE_URL=postgres://oh:oh@localhost:5432/openhockey
 pnpm --filter @openhockey/db migrate
 pnpm --filter @openhockey/db seed     # Dummy-Verein, Passwort aller Nutzer: dummy-passwort
+pnpm --filter @openhockey/db seed:testverein   # optional: großer Testverein (siehe unten)
 APP_SECRET=mindestens-16-zeichen pnpm --filter @openhockey/api dev   # Mails erscheinen im Log
 pnpm --filter @openhockey/web dev
 psql -U oh -h localhost openhockey -c 'create database openhockey_test'   # einmalig, für pnpm test
@@ -183,6 +184,12 @@ Dummy-Verein zum Ausprobieren anlegen (einmalig; der Seed ist in Produktion gesp
 docker compose run --rm -e ALLOW_SEED=1 migrate pnpm --filter @openhockey/db seed
 ```
 Anmeldung danach mit den Dummy-Logins (siehe oben), Passwort `dummy-passwort`. Nicht für einen echten Verein verwenden.
+
+Für Tests mit vielen Daten gibt es zusätzlich einen großen Testverein „EC Talsee Falken“ (alle Namen, Orte und Gegner erfunden). Er kommt neben den Dummy-Verein und bricht ab, wenn es ihn schon gibt:
+```bash
+docker compose run --rm -e ALLOW_SEED=1 migrate pnpm --filter @openhockey/db seed:testverein
+```
+Inhalt: Abteilungen Herren, Frauen und Nachwuchs mit zwölf Teams (Herren 1 und 2, Frauen 1 und 1b, Mädchen, U20, U17, U15, U13, U11, U9, Laufschule), rund 240 Spieler mit Positionen und Rückennummern, Zweitteams, Trainerstab je Team, Vorstand mit Ämtern, Jugendleitung als Abteilungsgruppe, Eltern (auch mit Geschwistern in zwei Teams), drei Hallen mit Eiszeiten, Trainings der nächsten drei Wochen, Ligaspiele an den nächsten drei Wochenenden mit Helferdiensten, ein U9-Turnier und erste Zusagen. Logins mit Passwort `dummy-passwort`, alle `@testverein.test`: `admin@`, `vorsitz@`, `kader@` (Kaderverantwortliche), `jugend@` (Jugendleitung), `trainer@` (U15), `manager@` (Mannschaftsleitung U15), `eltern@` (zwei Kinder), `spieler@` (Herren 1), `spielerin@` (Frauen 1).
 
 Dann `http://localhost:3000` öffnen (`127.0.0.1` geht auch). `WEB_URL=http://localhost:3000` ist nur für diesen Zweck erlaubt.
 

@@ -9,6 +9,7 @@
     "generate": "drizzle-kit generate",
     "migrate": "tsx src/migrate.ts",
     "seed": "tsx src/seed.ts",
+    "seed:testverein": "tsx src/seed-testverein.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
