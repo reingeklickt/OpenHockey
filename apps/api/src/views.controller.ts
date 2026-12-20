@@ -60,9 +60,10 @@ export class ViewsController {
     const groupTasks = teams !== "all" && !teamId ? groupTaskEventIds(a) : null;
     if (teams !== "all" && teams.length === 0 && !groupTasks) return { events: [], truncated: false };
     const rows = await this.db
-      .select({ event: s.events, teamName: s.teams.name, venueName: s.venues.name })
+      .select({ event: s.events, teamName: s.teams.name, venueName: s.venues.name, subgroupName: s.teamSubgroups.name })
       .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
       .leftJoin(s.venues, eq(s.venues.id, s.events.venueId))
+      .leftJoin(s.teamSubgroups, eq(s.teamSubgroups.id, s.events.subgroupId))
       .where(and(
         eq(s.teams.clubId, a.clubId),
         // M14 (D1): über Kind/eigenen Spieler nur Termine, zu denen er eingeladen ist.
@@ -83,6 +84,8 @@ export class ViewsController {
         location: r.event.location, status: r.event.status, venueId: r.event.venueId, venueName: r.venueName,
         // Belegung fremder Teams: nur Team, Art und Zeit, ohne Link auf den Termin.
         visible: visible(r.event.teamId),
+        /** 0.9.0: Termin nur für eine Teilgruppe (Name nur, wenn der Termin geöffnet werden darf). */
+        subgroupName: visible(r.event.teamId) ? r.subgroupName : null,
         canEdit: can(a, "event:update", { type: "event", clubId: a.clubId, teamId: r.event.teamId }, now),
       })),
     };
@@ -127,6 +130,9 @@ export class ViewsController {
       .where(and(eq(s.playerNumbers.teamId, teamId), inArray(s.playerNumbers.playerId, ids))) : [];
     const loans = await currentLoans(this.db, ids, localDate(now, tz));
     const upIds = upcoming.map((e) => e.id);
+    const subIds = [...new Set(upcoming.map((e) => e.subgroupId).filter((x): x is string => !!x))];
+    const subNames = new Map(subIds.length ? (await this.db.select({ id: s.teamSubgroups.id, name: s.teamSubgroups.name }).from(s.teamSubgroups)
+      .where(inArray(s.teamSubgroups.id, subIds))).map((x) => [x.id, x.name] as const) : []);
     const slots = upIds.length ? (await this.db.execute<{ event_id: string; free: number }>(sql`
       select t.event_id, sum(greatest(t.slots - (select count(*) from ${s.helperSignups} h where h.task_id = t.id), 0))::int as free
       from ${s.helperTasks} t where t.event_id in (${sql.join(upIds.map((i) => sql`${i}`), sql`, `)}) group by t.event_id`)).rows : [];
@@ -156,6 +162,7 @@ export class ViewsController {
         const count = (st: string) => invited.filter((p) => status(e.id, p) === st).length;
         return {
           id: e.id, type: e.type, startsAt: e.startsAt, endsAt: e.endsAt, location: e.location, status: e.status,
+          subgroupName: e.subgroupId ? subNames.get(e.subgroupId) ?? null : null,
           counts: { yes: count("yes"), maybe: count("maybe"), no: count("no"), open: count("open") },
           freeHelperSlots: Number(slots.find((x) => x.event_id === e.id)?.free ?? 0),
         };

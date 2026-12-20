@@ -15,7 +15,7 @@ Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlag
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.8.1            # immer eine feste Version, nie main
+git checkout v0.9.0            # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -36,6 +36,7 @@ In `.env` setzen:
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
 | `BACKUP_TZ` | optional, Zeitzone für die nächtliche Sicherung um 3 Uhr, Voreinstellung `Europe/Berlin` |
+| `COMPOSE_PROFILES` | optional `video`, wenn der Verein den Bereich „Video“ nutzt (startet den Dienst `video-worker`, siehe unten) |
 
 Starten:
 
@@ -44,7 +45,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.8.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.9.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -137,7 +138,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.8.1
+sudo scripts/update.sh v0.9.0
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -150,6 +151,8 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 ```
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
+
+**Update von v0.8.1:** Sechs Migrationen (`0033` bis `0038`) laufen von selbst und legen nur neue Tabellen und Spalten an (Fragebögen, Wellness, Belastung, Fitnessdaten, Gesundheit, Video); bestehende Daten ändern sich nicht. Eigene Werte im Wertekatalog mit den Schlüsseln `wellness_…` oder `load_…` benennt `0034` in `eigen_…` um, weil diese Präfixe jetzt für Vorlagen reserviert sind. Alle neuen Bereiche sind Standard aus. Wer „Video“ nutzen will, trägt `COMPOSE_PROFILES=video` in `.env` ein (siehe „Video“ oben). Vor dem Einschalten von Wellness, Belastung, Fitnessdaten, Gesundheit oder Video die Prüflisten in [docs/datenschutz](datenschutz/README.md) durchgehen.
 
 **Update von v0.8.0:** Keine Migration. Die API läuft jetzt auf NestJS 11 mit Express 5 und zod 4; Eingaben, die v0.8.0 angenommen hat, nimmt v0.8.1 genauso an (siehe CHANGELOG). Das Image wird wie bei jedem Update neu gebaut, `update.sh` reicht.
 
@@ -168,6 +171,16 @@ Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicher
 **Update von v0.2.0:** Dabei läuft noch das alte `update.sh`, das den Commit nicht mitgibt; die Fußzeile zeigt danach nur die Version. Einmal `GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait` ausführen, ab dem nächsten Update geht es von selbst.
 
 **Update von v0.1.0:** Diese Version hat weder `update.sh` noch den Dienst `backup`. Einmalig von Hand: `git fetch --tags && git checkout <neue Version> && mkdir -m 700 -p backups && GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait`, danach `scripts/backup-now.sh`. Ab dann geht jedes Update mit `scripts/update.sh`.
+
+## Video (optional, ab v0.9.0)
+
+Der Bereich „Video“ ist im Verein Standard aus. Vor dem Einschalten die [Prüfliste Video](datenschutz/Pruefliste-Video.md) durchgehen (Rechtsfragen, DSFA).
+
+- **Dienst:** Die Umwandlung in Streaming-Stücke macht `video-worker` mit FFmpeg (LGPL-Build aus Debian). Er startet nur mit dem Profil `video`: `COMPOSE_PROFILES=video` in `.env` eintragen, dann starten `docker compose up -d` und `scripts/update.sh` ihn mit.
+- **Speicher:** Die Dateien liegen im Volume `videodata` (in API und Worker unter `/data/videos`). Platz einplanen: je Spiel in Full HD etwa 2 bis 4 GB beim Hochladen, nach der Umwandlung (720p und 360p, Original gelöscht) etwa 1 bis 2 GB. Die Obergrenze je Verein (Standard 50 GB) und die Aufbewahrung (Standard 12 Monate) stellt der Verein unter **Video → Einstellungen** ein.
+- **Sicherung:** `videodata` ist **nicht** Teil der nächtlichen Datenbanksicherung. Fällt der Server aus, sind die Videos weg, Markierungen und Ausschnitte stehen ohne Bild in der Datenbank. Wer die Videos sichern will, nimmt das Volume in die Kopie außer Haus auf (z. B. `restic backup /var/lib/docker/volumes/<projekt>_videodata`) und hält dort dieselbe Frist ein.
+- **TLS-Proxy:** Uploads kommen in Stücken zu 4 MB; der Proxy muss Anfragen dieser Größe durchlassen (nginx: `client_max_body_size 8m;` für `/api/video-uploads/`).
+- **Zustand:** `docker compose logs video-worker`; Videos, die zweimal scheitern, stehen in der App als „fehlgeschlagen“ mit Grund.
 
 ## Überwachung
 
@@ -198,4 +211,5 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] `/api/health` in der externen Überwachung, Testalarm kommt an
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
 - [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))
+- [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind ([Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
 - [ ] Bereich „Spiele und Statistik“: schlanke Datenschutz-Folgenabschätzung erstellt oder den Bereich unter **Einstellungen** → „Bereiche“ ausgeschaltet ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))

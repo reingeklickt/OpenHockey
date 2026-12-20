@@ -1,10 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { UserCheck } from "lucide-react";
-import { MEMBERSHIP_KIND_DE } from "@openhockey/shared";
+
 import { api } from "../../../lib/api";
 import { Actions, Button, Notice, Section, useToast, WhoSees } from "../../../lib/ui";
 import t from "../../training/training.module.css";
+import { MEMBERSHIP_KIND_L } from "../../../lib/labels";
 
 interface Nominee { playerId: string; firstName: string; lastName: string; kind: "primary" | "secondary" | "guest"; eventsScope: "all" | "nominated"; invitedAnyway: boolean; nominated: boolean }
 
@@ -13,6 +15,7 @@ interface Nominee { playerId: string; firstName: string; lastName: string; kind:
  * alle anderen im Team (Zweitteam, Gast, andere Teilgruppe) lassen sich dazuholen. Neu Nominierte bekommen eine Einladung.
  */
 export function Nominations({ eventId, cancelled, onChange }: { eventId: string; cancelled: boolean; onChange: () => void }) {
+  const tr = useTranslations("termin.nominieren");
   const toast = useToast();
   const [list, setList] = useState<Nominee[] | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
@@ -32,14 +35,14 @@ export function Nominations({ eventId, cancelled, onChange }: { eventId: string;
     setSaving(true); setError("");
     try {
       const r = await api<{ added: number; removed: number }>(`/events/${eventId}/nominations`, { method: "PUT", body: { playerIds: [...chosen] } });
-      toast.show(r.added && !r.removed ? `${r.added === 1 ? "1 Spieler" : `${r.added} Spieler`} nominiert, die Eltern bekommen eine Einladung.` : "Nominierung gespeichert.");
+      toast.show(r.added && !r.removed ? tr("nominiertDieElternBekommen", { v1: tr("spieler", { count: r.added }) }) : tr("nominierungGespeichert"));
       load(); onChange();
     } catch (e: any) { setError(e.message); } finally { setSaving(false); }
   }
 
   return (
-    <Section title="Nominieren">
-      <p className={t.hint}>{invited === 1 ? "1 Spieler ist" : `${invited} Spieler sind`} ohnehin eingeladen. Hier holst du weitere Spieler aus dem Team dazu.</p>
+    <Section title={tr("nominieren")}>
+      <p className={t.hint}>{tr("spielerSind", { count: invited })}{" "}{tr("ohnehinEingeladenHierHolst")}</p>
       <ul className={t.checkList}>
         {others.map((p) => (
           <li key={p.playerId}>
@@ -47,14 +50,14 @@ export function Nominations({ eventId, cancelled, onChange }: { eventId: string;
               <input type="checkbox" disabled={cancelled} checked={chosen.has(p.playerId)}
                 onChange={(e) => setChosen((cur) => { const n = new Set(cur); if (e.target.checked) n.add(p.playerId); else n.delete(p.playerId); return n; })} />
               {p.firstName} {p.lastName}
-              <span className={t.checkSub}>{p.kind !== "primary" ? MEMBERSHIP_KIND_DE[p.kind] : p.eventsScope === "nominated" ? "nur nominierte Termine" : "andere Teilgruppe"}</span>
+              <span className={t.checkSub}>{p.kind !== "primary" ? MEMBERSHIP_KIND_L[p.kind] : p.eventsScope === "nominated" ? tr("nurNominierteTermine") : tr("andereTeilgruppe")}</span>
             </label>
           </li>
         ))}
       </ul>
       {error && <Notice tone="error">{error}</Notice>}
-      {!cancelled && <Actions><Button variant="primary" onPress={save} isDisabled={!dirty || saving}><UserCheck size={18} aria-hidden />Nominierung speichern</Button></Actions>}
-      <WhoSees>Nominierte sehen den Termin und können zusagen. Nimmst du jemanden heraus, fallen seine Zusage und Mitfahrt weg.</WhoSees>
+      {!cancelled && <Actions><Button variant="primary" onPress={save} isDisabled={!dirty || saving}><UserCheck size={18} aria-hidden />{tr("nominierungSpeichern")}</Button></Actions>}
+      <WhoSees>{tr("nominierteSehenDenTermin")}</WhoSees>
     </Section>
   );
 }

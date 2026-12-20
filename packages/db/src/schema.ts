@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -120,6 +120,11 @@ export const clubSettings = pgTable("club_settings", {
   selfEditFields: text("self_edit_fields").array().notNull().default(sql`'{}'::text[]`),
   /** M10: Ehemalige gelten nach so vielen Monaten ohne Team als „zur Löschung fällig“ (nur Hinweis, nichts automatisch). NULL = aus. */
   formerReviewMonths: integer("former_review_months"),
+  /** v0.9.0 Teil E: Wellness und Belastung auch für Minderjährige (mit Einwilligung der Eltern). Standard aus. */
+  wellnessMinors: boolean("wellness_minors").notNull().default(false),
+  /** v0.9.0 Teil K: Speicher für Videos in GB und Löschfrist in Monaten nach dem Hochladen. */
+  videoQuotaGb: integer("video_quota_gb").notNull().default(50),
+  videoRetentionMonths: integer("video_retention_months").notNull().default(12),
 });
 
 export const clubRoles = pgTable(
@@ -1164,6 +1169,107 @@ export const testSettings = pgTable(
   ],
 );
 
+/** v0.9.0 Teil G: Belastung je Team: Rechenart und Bereiche für den Hinweis (keine Personendaten). */
+export const loadSettings = pgTable(
+  "load_settings",
+  {
+    teamId: uuid("team_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    method: text("method").notNull().default("ewma"),
+    low: numeric("low").notNull().default("0.8"),
+    high: numeric("high").notNull().default("1.3"),
+    veryHigh: numeric("very_high").notNull().default("1.5"),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "load_settings_team_club_fk" }).onDelete("cascade"),
+    check("load_settings_method_chk", sql`${t.method} in ('ewma', 'rolling')`),
+  ],
+);
+
+/** v0.9.0 Teil J: Verletzung oder Erkrankung eines Spielers (Gesundheitsdaten, nur `health:record` und die betroffene Person). */
+export const healthRecords = pgTable(
+  "health_records",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    bodyRegion: text("body_region"),
+    occurredOn: date("occurred_on").notNull(),
+    note: text("note").notNull().default(""),
+    closedOn: date("closed_on"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("health_records_id_club_uq").on(t.id, t.clubId),
+    index("health_records_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "health_records_player_club_fk" }).onDelete("cascade"),
+    check("health_records_kind_chk", sql`${t.kind} in ('injury', 'illness', 'other')`),
+  ],
+);
+
+/** Behandlung oder Verlauf zu einem Eintrag; fällt mit dem Eintrag. */
+export const healthTreatments = pgTable(
+  "health_treatments",
+  {
+    id: id(),
+    recordId: uuid("record_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    treatedOn: date("treated_on").notNull(),
+    note: text("note").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("health_treatments_record_idx").on(t.recordId),
+    foreignKey({ columns: [t.recordId, t.clubId], foreignColumns: [healthRecords.id, healthRecords.clubId], name: "health_treatments_record_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** Spielfähigkeit ohne Details (für den Trainerstab), eine Zeile je Spieler. */
+export const playerFitnessStatus = pgTable(
+  "player_fitness_status",
+  {
+    playerId: uuid("player_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    status: text("status").notNull(),
+    untilDate: date("until_date"),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "player_fitness_status_player_club_fk" }).onDelete("cascade"),
+    check("player_fitness_status_chk", sql`${t.status} in ('fit', 'limited', 'unfit')`),
+  ],
+);
+
+/**
+ * Jeder Lesezugriff auf Einträge und Behandlungen durch andere als die betroffene Person (Liste, Eintrag, Auskunft). Nur
+ * Einfügen, kein Ändern oder Löschen über die API; `record_id` ohne Fremdschlüssel, damit die Zeile das Löschen überdauert.
+ */
+export const healthAccessLog = pgTable(
+  "health_access_log",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    recordId: uuid("record_id"),
+    at: ts("at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("health_access_log_player_idx").on(t.playerId, t.at),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "health_access_log_player_club_fk" }).onDelete("cascade"),
+    check("health_access_log_action_chk", sql`${t.action} in ('view_list', 'view_record', 'export')`),
+  ],
+);
+
 /** M16 Teil C (D2, Nico 19.12.): Richtwerte des Vereins je Test und Altersspanne (keine mitgelieferten Normwerte, kein Geschlecht). */
 export const metricTargets = pgTable(
   "metric_targets",
@@ -1180,6 +1286,128 @@ export const metricTargets = pgTable(
   (t) => [
     index("metric_targets_metric_idx").on(t.metricId),
     foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "metric_targets_metric_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * v0.9.0 Teil D: Fragebogen eines Teams (optional einer Teilgruppe). `kind`: survey, wellness (Teil E), session_load (Teil G).
+ * Zeitplan `schedule` mit `weekdays` (ISO 1–7), `time_local` in der Vereinszeitzone und `open_hours`; `after_event` öffnet zum Terminende.
+ */
+export const surveys = pgTable(
+  "surveys",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    subgroupId: uuid("subgroup_id"),
+    kind: text("kind").notNull().default("survey"),
+    title: text("title").notNull(),
+    anonymous: boolean("anonymous").notNull().default(false),
+    results: text("results").notNull().default("staff"),
+    schedule: text("schedule").notNull(),
+    weekdays: integer("weekdays").array().notNull().default(sql`'{}'::int[]`),
+    timeLocal: text("time_local"),
+    openHours: integer("open_hours").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on"),
+    eventTypes: text("event_types").array().notNull().default(sql`'{}'::text[]`),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    archivedAt: ts("archived_at"),
+  },
+  (t) => [
+    index("surveys_team_idx").on(t.teamId),
+    uniqueIndex("surveys_id_club_uq").on(t.id, t.clubId),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "surveys_team_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.subgroupId, t.clubId], foreignColumns: [teamSubgroups.id, teamSubgroups.clubId], name: "surveys_subgroup_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil D: Fragen eines Fragebogens in Reihenfolge. `metric_id`: die Antwort wird Messwert (nicht bei anonymen). */
+export const surveyQuestions = pgTable(
+  "survey_questions",
+  {
+    id: id(),
+    surveyId: uuid("survey_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    sort: integer("sort").notNull(),
+    type: text("type").notNull(),
+    label: text("label").notNull(),
+    min: integer("min"),
+    max: integer("max"),
+    minLabel: text("min_label"),
+    maxLabel: text("max_label"),
+    options: text("options").array().notNull().default(sql`'{}'::text[]`),
+    required: boolean("required").notNull().default(false),
+    metricId: uuid("metric_id"),
+  },
+  (t) => [
+    index("survey_questions_survey_idx").on(t.surveyId, t.sort),
+    foreignKey({ columns: [t.surveyId, t.clubId], foreignColumns: [surveys.id, surveys.clubId], name: "survey_questions_survey_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "survey_questions_metric_club_fk" }),
+  ],
+);
+
+/** v0.9.0 Teil D: ein Durchgang. Eindeutig je Fragebogen und Öffnung bzw. Termin: der Worker legt ihn genau einmal an. */
+export const surveyRounds = pgTable(
+  "survey_rounds",
+  {
+    id: id(),
+    surveyId: uuid("survey_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    opensAt: ts("opens_at").notNull(),
+    closesAt: ts("closes_at").notNull(),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
+    remindedAt: ts("reminded_at"),
+  },
+  (t) => [
+    // Nach Zeitplan genau ein Durchgang je Öffnung; nach Terminen je Termin (zwei Termine können gleichzeitig enden).
+    uniqueIndex("survey_rounds_open_uq").on(t.surveyId, t.opensAt).where(sql`${t.eventId} is null`),
+    uniqueIndex("survey_rounds_event_uq").on(t.surveyId, t.eventId).where(sql`${t.eventId} is not null`),
+    uniqueIndex("survey_rounds_id_club_uq").on(t.id, t.clubId),
+    index("survey_rounds_closes_idx").on(t.closesAt),
+    foreignKey({ columns: [t.surveyId, t.clubId], foreignColumns: [surveys.id, surveys.clubId], name: "survey_rounds_survey_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil D: WER geantwortet hat (Stimmzettel). Bei anonymen Fragebögen die einzige Spur der Person. */
+export const surveyResponses = pgTable(
+  "survey_responses",
+  {
+    roundId: uuid("round_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    answeredByUserId: uuid("answered_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    answeredAt: ts("answered_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.roundId, t.playerId] }),
+    index("survey_responses_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.roundId, t.clubId], foreignColumns: [surveyRounds.id, surveyRounds.clubId], name: "survey_responses_round_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "survey_responses_player_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * v0.9.0 Teil D: WAS geantwortet wurde (ohne Messwert-Fragen, die stehen in `measurements`). Anonym: `response_player_id` leer,
+ * keine Zeit, Ausgabe in zufälliger Reihenfolge.
+ */
+export const surveyAnswers = pgTable(
+  "survey_answers",
+  {
+    id: id(),
+    roundId: uuid("round_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    questionId: uuid("question_id").notNull().references(() => surveyQuestions.id, { onDelete: "cascade" }),
+    responsePlayerId: uuid("response_player_id"),
+    valueNum: numeric("value_num"),
+    valueText: text("value_text"),
+  },
+  (t) => [
+    index("survey_answers_round_idx").on(t.roundId),
+    index("survey_answers_player_idx").on(t.responsePlayerId).where(sql`${t.responsePlayerId} is not null`),
+    foreignKey({ columns: [t.roundId, t.clubId], foreignColumns: [surveyRounds.id, surveyRounds.clubId], name: "survey_answers_round_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.responsePlayerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "survey_answers_player_club_fk" }).onDelete("cascade"),
   ],
 );
 
@@ -1203,8 +1431,15 @@ export const measurements = pgTable(
     attempt: integer("attempt"),
     /** M16: zählt Änderungen (Korrektur gegen altes Handy, Muster game_events). */
     revision: integer("revision").notNull().default(1),
+    /** v0.9.0 Teil D: Antwort eines Fragebogens (eine je Messwert, Spieler und Durchgang). */
+    surveyRoundId: uuid("survey_round_id"),
+    /** v0.9.0 Teil I: Kennung in der Quelle eines Adapters (Datei oder Anbieter); doppelte Übernahme fällt so heraus. */
+    externalId: text("external_id"),
   },
   (t) => [
+    uniqueIndex("measurements_external_uq").on(t.metricId, t.playerId, t.source, t.externalId).where(sql`${t.externalId} is not null`),
+    uniqueIndex("measurements_survey_uq").on(t.metricId, t.playerId, t.surveyRoundId).where(sql`${t.surveyRoundId} is not null`),
+    foreignKey({ columns: [t.surveyRoundId, t.clubId], foreignColumns: [surveyRounds.id, surveyRounds.clubId], name: "measurements_survey_round_club_fk" }).onDelete("cascade"),
     index("measurements_player_metric_idx").on(t.playerId, t.metricId, t.measuredAt),
     uniqueIndex("measurements_game_uq").on(t.metricId, t.playerId, t.gameId).where(sql`${t.gameId} is not null`),
     uniqueIndex("measurements_test_uq").on(t.metricId, t.playerId, t.testDayId, t.attempt).where(sql`${t.testDayId} is not null`),
@@ -1289,5 +1524,201 @@ export const teamStatSettings = pgTable(
   },
   (t) => [
     foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "team_stat_settings_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * v0.9.0 Teil K: ein Video (meist ein Spiel). Dateien liegen im Video-Speicher unter `storage_key` (Original bis zur Umwandlung,
+ * danach nur HLS). `delete_after`: Löschlauf entfernt Dateien und alle Zeilen (Marker, Clips, Freigaben fallen mit).
+ */
+export const videos = pgTable(
+  "videos",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    /** Nur Verweis; das Spiel muss zum Verein gehören (prüft die API). Spiel gelöscht: Video bleibt ohne Spiel. */
+    gameId: uuid("game_id").references(() => games.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    status: text("status").notNull().default("uploading"),
+    bytes: bigint("bytes", { mode: "number" }).notNull(),
+    durationMs: integer("duration_ms"),
+    storageKey: text("storage_key").notNull(),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    processedAt: ts("processed_at"),
+    deleteAfter: date("delete_after").notNull(),
+  },
+  (t) => [
+    uniqueIndex("videos_id_club_uq").on(t.id, t.clubId),
+    index("videos_team_idx").on(t.teamId, t.createdAt),
+    index("videos_status_idx").on(t.status),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "videos_team_club_fk" }).onDelete("cascade"),
+    check("videos_status_chk", sql`${t.status} in ('uploading', 'queued', 'processing', 'ready', 'failed')`),
+  ],
+);
+
+/** v0.9.0 Teil L: Knopfleiste je Verein (Vorlage beim ersten Aufruf, danach frei änderbar; archiviert statt gelöscht). */
+export const videoButtons = pgTable(
+  "video_buttons",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    key: text("key"),
+    label: text("label").notNull(),
+    color: text("color").notNull(),
+    leadMs: integer("lead_ms").notNull().default(5000),
+    lagMs: integer("lag_ms").notNull().default(5000),
+    sort: integer("sort").notNull().default(0),
+    archivedAt: ts("archived_at"),
+  },
+  (t) => [
+    uniqueIndex("video_buttons_id_club_uq").on(t.id, t.clubId),
+    uniqueIndex("video_buttons_key_uq").on(t.clubId, t.key),
+  ],
+);
+
+/** v0.9.0 Teil L: Marker auf der Zeitleiste (Knopfdruck oder aus dem Spielbericht). */
+export const videoMarkers = pgTable(
+  "video_markers",
+  {
+    id: id(),
+    videoId: uuid("video_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    buttonId: uuid("button_id").notNull(),
+    atMs: integer("at_ms").notNull(),
+    note: text("note").notNull().default(""),
+    gameEventId: uuid("game_event_id"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("video_markers_id_club_uq").on(t.id, t.clubId),
+    index("video_markers_video_idx").on(t.videoId, t.atMs),
+    uniqueIndex("video_markers_event_uq").on(t.videoId, t.gameEventId),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_markers_video_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.buttonId, t.clubId], foreignColumns: [videoButtons.id, videoButtons.clubId], name: "video_markers_button_club_fk" }),
+  ],
+);
+
+/** Spieler zu einem Marker (nur mit Einwilligung `video`). */
+export const videoMarkerPlayers = pgTable(
+  "video_marker_players",
+  {
+    markerId: uuid("marker_id").notNull(),
+    playerId: uuid("player_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.markerId, t.playerId] }),
+    index("video_marker_players_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.markerId, t.clubId], foreignColumns: [videoMarkers.id, videoMarkers.clubId], name: "video_marker_players_marker_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "video_marker_players_player_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil M: Clip = Zeitbereich eines Videos (keine eigene Datei). */
+export const videoClips = pgTable(
+  "video_clips",
+  {
+    id: id(),
+    videoId: uuid("video_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    startMs: integer("start_ms").notNull(),
+    endMs: integer("end_ms").notNull(),
+    markerId: uuid("marker_id"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("video_clips_id_club_uq").on(t.id, t.clubId),
+    index("video_clips_video_idx").on(t.videoId, t.startMs),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_clips_video_club_fk" }).onDelete("cascade"),
+    check("video_clips_range_chk", sql`${t.endMs} > ${t.startMs}`),
+  ],
+);
+
+/** v0.9.0 Teil M: Playlist aus Clips eines Teams (Clips können aus verschiedenen Videos des Teams stammen). */
+export const videoPlaylists = pgTable(
+  "video_playlists",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull(),
+    title: text("title").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("video_playlists_id_club_uq").on(t.id, t.clubId),
+    index("video_playlists_team_idx").on(t.teamId),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "video_playlists_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+export const videoPlaylistItems = pgTable(
+  "video_playlist_items",
+  {
+    playlistId: uuid("playlist_id").notNull(),
+    clipId: uuid("clip_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    sort: integer("sort").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playlistId, t.clipId] }),
+    foreignKey({ columns: [t.playlistId, t.clubId], foreignColumns: [videoPlaylists.id, videoPlaylists.clubId], name: "video_playlist_items_playlist_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.clipId, t.clubId], foreignColumns: [videoClips.id, videoClips.clubId], name: "video_playlist_items_clip_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** v0.9.0 Teil M: Kommentar zu einem Clip, optional mit Zeitpunkt im Clip. */
+export const videoComments = pgTable(
+  "video_comments",
+  {
+    id: id(),
+    clipId: uuid("clip_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    authorUserId: uuid("author_user_id").references(() => users.id, { onDelete: "set null" }),
+    atMs: integer("at_ms"),
+    body: text("body").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("video_comments_clip_idx").on(t.clipId, t.createdAt),
+    foreignKey({ columns: [t.clipId, t.clubId], foreignColumns: [videoClips.id, videoClips.clubId], name: "video_comments_clip_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * v0.9.0 Teil M: Freigabe eines Videos, Clips oder einer Playlist an ein Team, eine Gruppe oder einen Spieler. Zurücknehmen setzt
+ * `revoked_at` (Protokoll der Freigaben); Zeilen fallen erst mit dem Video bzw. Verein. `video_id` hält jede Freigabe am Video fest
+ * (bei Playlists null, sie fallen mit der Playlist).
+ */
+export const videoShares = pgTable(
+  "video_shares",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    objectType: text("object_type").notNull(),
+    objectId: uuid("object_id").notNull(),
+    videoId: uuid("video_id"),
+    playlistId: uuid("playlist_id"),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    sharedBy: uuid("shared_by").references(() => users.id, { onDelete: "set null" }),
+    sharedAt: ts("shared_at").notNull().defaultNow(),
+    revokedBy: uuid("revoked_by").references(() => users.id, { onDelete: "set null" }),
+    revokedAt: ts("revoked_at"),
+  },
+  (t) => [
+    index("video_shares_object_idx").on(t.objectType, t.objectId),
+    index("video_shares_target_idx").on(t.targetType, t.targetId),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_shares_video_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.playlistId, t.clubId], foreignColumns: [videoPlaylists.id, videoPlaylists.clubId], name: "video_shares_playlist_club_fk" }).onDelete("cascade"),
+    check("video_shares_object_chk", sql`${t.objectType} in ('video', 'clip', 'playlist')`),
+    check("video_shares_target_chk", sql`${t.targetType} in ('team', 'group', 'player')`),
   ],
 );

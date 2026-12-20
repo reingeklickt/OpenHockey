@@ -1,11 +1,13 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { PLAYER_POSITIONS, POSITION_DE, SHOOTS, SHOOTS_DE, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
+import { PLAYER_POSITIONS, SHOOTS, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
 import { api } from "./api";
 import { appLocale } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, WhoSees } from "./ui";
 import { deDay, type Profile } from "./views";
 import s from "../app/verwaltung.module.css";
+import { POSITION_L, SHOOTS_L } from "./labels";
 
 /** Ganze Zahl oder null aus einem Formularfeld. */
 const num = (v: FormDataEntryValue | null) => (v === null || String(v).trim() === "" ? null : Number(v));
@@ -15,6 +17,7 @@ const num = (v: FormDataEntryValue | null) => (v === null || String(v).trim() ==
  * Kader (alles inkl. Rückennummer) oder für Spieler/Eltern nur die vom Verein freigegebenen Felder (`edit.selfFields`).
  */
 export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void }) {
+  const t = useTranslations("sportprofil");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const may = (f: SelfEditField) => p.edit.sport || p.edit.selfFields.includes(f);
@@ -26,25 +29,24 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
   if (!editing) {
     return (
       <>
-      <GroupedList title="Sportliche Angaben" footer={
-        <WhoSees>
-          Sehen alle, die dieses Profil sehen dürfen.{body ? " Größe und Gewicht erfasst der Verein freiwillig." : ""}
-          {p.edit.selfFields.length > 0 && " Einige Angaben könnt ihr selbst pflegen."}
+      <GroupedList title={t("sportlicheAngaben")} footer={
+        <WhoSees>{t("sehenAlleDieDieses")}{body ? ` ${t("groesseGewichtFreiwillig")}` : ""}
+          {p.edit.selfFields.length > 0 && ` ${t("selbstPflegen")}`}
         </WhoSees>
       }>
-        <Row value={p.sport.position ? POSITION_DE[p.sport.position] : "nicht angegeben"}>Position</Row>
-        <Row value={p.sport.shoots ? SHOOTS_DE[p.sport.shoots] : "nicht angegeben"}>{p.sport.position === "goalie" ? "Fanghand" : "Schusshand"}</Row>
-        {numbers.map((n) => <Row key={n.teamId} value={n.number === null ? "keine" : `#${n.number}`}>Rückennummer {numbers.length > 1 ? n.teamName : ""}</Row>)}
-        {body && <Row sub={p.sport.heightOn ? `gemessen am ${deDay(p.sport.heightOn)}` : undefined} value={p.sport.heightCm ? `${p.sport.heightCm.toLocaleString(appLocale())} cm` : "nicht angegeben"}>Größe</Row>}
-        {body && <Row sub={p.sport.weightOn ? `gemessen am ${deDay(p.sport.weightOn)}` : undefined} value={p.sport.weightKg ? `${p.sport.weightKg.toLocaleString(appLocale())} kg` : "nicht angegeben"}>Gewicht</Row>}
+        <Row value={p.sport.position ? POSITION_L[p.sport.position] : t("nichtAngegeben")}>{t("position")}</Row>
+        <Row value={p.sport.shoots ? SHOOTS_L[p.sport.shoots] : t("nichtAngegeben")}>{p.sport.position === "goalie" ? t("fanghand") : t("schusshand")}</Row>
+        {numbers.map((n) => <Row key={n.teamId} value={n.number === null ? t("keineNummer") : `#${n.number}`}>{t("rueckennummer")}{" "}{numbers.length > 1 ? n.teamName : ""}</Row>)}
+        {body && <Row sub={p.sport.heightOn ? t("gemessenAm", { v1: deDay(p.sport.heightOn) }) : undefined} value={p.sport.heightCm ? t("cm", { v1: p.sport.heightCm.toLocaleString(appLocale()) }) : t("nichtAngegeben")}>{t("groesse")}</Row>}
+        {body && <Row sub={p.sport.weightOn ? t("gemessenAm", { v1: deDay(p.sport.weightOn) }) : undefined} value={p.sport.weightKg ? t("kg", { v1: p.sport.weightKg.toLocaleString(appLocale()) }) : t("nichtAngegeben")}>{t("gewicht")}</Row>}
       </GroupedList>
-      {canEdit && <Actions><Button onPress={() => { setError(""); setEditing(true); }}>Sportliche Angaben bearbeiten</Button></Actions>}
+      {canEdit && <Actions><Button onPress={() => { setError(""); setEditing(true); }}>{t("sportlicheAngabenBearbeiten")}</Button></Actions>}
       </>
     );
   }
 
   return (
-    <Surface as="form" className={s.form} aria-label="Sportliche Angaben bearbeiten" onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
+    <Surface as="form" className={s.form} aria-label={t("sportlicheAngabenBearbeiten")} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const f = new FormData(e.currentTarget);
       const patch: Record<string, unknown> = {};
@@ -63,28 +65,28 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
         onChange();
       } catch (err: any) { setError(err.message); }
     }}>
-      <h2 className={s.label}>Sportliche Angaben</h2>
+      <h2 className={s.label}>{t("sportlicheAngaben")}</h2>
       <div className={s.two}>
         {may("position") && (
-          <SelectField label="Position" name="position" defaultValue={p.sport.position ?? ""}>
-            <option value="">nicht angegeben</option>
-            {PLAYER_POSITIONS.map((x) => <option key={x} value={x}>{POSITION_DE[x]}</option>)}
+          <SelectField label={t("position")} name="position" defaultValue={p.sport.position ?? ""}>
+            <option value="">{t("nichtAngegeben")}</option>
+            {PLAYER_POSITIONS.map((x) => <option key={x} value={x}>{POSITION_L[x]}</option>)}
           </SelectField>
         )}
         {may("shoots") && (
-          <SelectField label="Schusshand (bei Torhütern Fanghand)" name="shoots" defaultValue={p.sport.shoots ?? ""}>
-            <option value="">nicht angegeben</option>
-            {SHOOTS.map((x) => <option key={x} value={x}>{SHOOTS_DE[x]}</option>)}
+          <SelectField label={t("schusshandBeiTorhueternFanghand")} name="shoots" defaultValue={p.sport.shoots ?? ""}>
+            <option value="">{t("nichtAngegeben")}</option>
+            {SHOOTS.map((x) => <option key={x} value={x}>{SHOOTS_L[x]}</option>)}
           </SelectField>
         )}
         {p.edit.sport && numbers.map((n) => (
-          <Field key={n.teamId} label={`Rückennummer ${n.teamName}`} name={`number-${n.teamId}`} type="number" inputMode="numeric" min={0} max={99} defaultValue={n.number ?? ""} hint="0 bis 99, eindeutig im Team" />
+          <Field key={n.teamId} label={t("rueckennummer2", { teamName: n.teamName })} name={`number-${n.teamId}`} type="number" inputMode="numeric" min={0} max={99} defaultValue={n.number ?? ""} hint={t("n0Bis99Eindeutig")} />
         ))}
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       <Actions>
-        <Button variant="primary" type="submit">Speichern</Button>
-        <Button onPress={() => setEditing(false)}>Abbrechen</Button>
+        <Button variant="primary" type="submit">{t("speichern")}</Button>
+        <Button onPress={() => setEditing(false)}>{t("abbrechen")}</Button>
       </Actions>
     </Surface>
   );

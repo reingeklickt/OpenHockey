@@ -261,7 +261,7 @@ export class TestDaysController {
   private async target(a: ActorContext, id: string, playerId: string, key: string, attemptRaw: string) {
     const d = await this.day(a, id, "test:record");
     if (!METRIC_KEY.test(key)) throw new NotFoundException();
-    const attempt = parse(attemptSchema, attemptRaw);
+    const attempt = parse(attemptSchema, attemptRaw, "attempt");
     const test = (await this.testsOf(this.db, d.id)).find((t) => t.key === key);
     if (!test) throw new NotFoundException();
     if (attempt > test.attempts) throw invalidInput(`${test.name} hat ${test.attempts === 1 ? "einen Versuch" : `${test.attempts} Versuche`}`);
@@ -312,7 +312,7 @@ export class TestDaysController {
   async clear(@Param("id", uuidPipe()) id: string, @Param("playerId", uuidPipe()) playerId: string, @Param("key") key: string, @Param("attempt") attemptRaw: string, @Query("revision") revRaw: string | undefined, @Req() req: any) {
     const a = requireActor(req);
     const { d, test, attempt } = await this.target(a, id, playerId, key, attemptRaw);
-    const revision = parse(revisionSchema, revRaw);
+    const revision = parse(revisionSchema, revRaw, "revision");
     this.assertOpen(d);
     return writeWithAudit(this.db, a, "test:record", { op: "test_result_clear", testDayId: id, playerId, key, attempt }, async (tx) => {
       const [locked] = await tx.select().from(s.testDays).where(eq(s.testDays.id, id)).for("update");

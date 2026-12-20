@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CloudOff, FileText, Pencil, Trash2 } from "lucide-react";
@@ -41,6 +42,7 @@ function viewOf(id: string, b: GameEventInput, roster: RosterPlayer[], revision:
  * (IndexedDB) an den Server; ohne Netz bleibt es dort, bis die Verbindung zurück ist (Plan D2: Seite einmal mit Netz öffnen).
  */
 export default function LivePage() {
+  const tr = useTranslations("spiele.live");
   const { id } = useParams<{ id: string }>();
   const scope = `game:${id}`;
   const toast = useToast();
@@ -112,7 +114,7 @@ export default function LivePage() {
       setError("");
     } catch (e: any) {
       if (e.status === 0) setOnline(false);
-      else if (!since.current) setError(e.status === 404 || e.status === 400 ? "Spiel nicht gefunden." : e.message);
+      else if (!since.current) setError(e.status === 404 || e.status === 400 ? tr("spielNichtGefunden") : e.message);
     }
   }, [id, merge]);
 
@@ -155,18 +157,18 @@ export default function LivePage() {
   const scores = useMemo(() => runningScore([...list].reverse()), [list]);
   const lines = useMemo(() => [...new Set(roster.filter((p) => p.line !== null && !isGoalie(p)).map((p) => p.line!))].sort(), [roster]);
 
-  if (error) return <Shell title="Live-Erfassung"><Notice tone="error">{error}</Notice></Shell>;
-  if (!game) return <Shell title="Live-Erfassung"><Loading /></Shell>;
+  if (error) return <Shell title={tr("liveErfassung")}><Notice tone="error">{error}</Notice></Shell>;
+  if (!game) return <Shell title={tr("liveErfassung")}><Loading /></Shell>;
 
   const score = game.scoreSource === "events" ? scoreFromEvents(list, game.periods) : game.score;
   const periodOptions = Array.from({ length: game.periods + 1 }, (_, i) => ({ id: String(i + 1), label: i < game.periods ? String(i + 1) : "V" }));
   const pending = queue.filter((e) => !e.failed);
   const failed = queue.filter((e) => e.failed);
   const goalie = currentGoalie(list, roster);
-  const back = <a className={sp.back} href={`/events/${game.eventId}`}><ArrowLeft size={18} aria-hidden />Zum Termin</a>;
+  const back = <a className={sp.back} href={`/events/${game.eventId}`}><ArrowLeft size={18} aria-hidden />{tr("zumTermin")}</a>;
 
   if (!meta.canRecord) {
-    return <Shell title="Live-Erfassung">{back}<Notice tone="info">Live erfassen darf der Trainerstab und wer dafür eingetragen ist.</Notice></Shell>;
+    return <Shell title={tr("liveErfassung")}>{back}<Notice tone="info">{tr("liveErfassenDarfDer")}</Notice></Shell>;
   }
 
   async function save(eventId: string, body: GameEventInput, revision: number | undefined) {
@@ -203,7 +205,7 @@ export default function LivePage() {
     };
     const shotId = crypto.randomUUID();
     await save(shotId, body, undefined);
-    toast.show(side === "for" ? "Schuss von uns erfasst." : "Schuss des Gegners erfasst.", () => drop(shotId), `shot:${side}`);
+    toast.show(side === "for" ? tr("schussVonUnsErfasst") : tr("schussDesGegnersErfasst"), () => drop(shotId), `shot:${side}`);
   }
 
   /** Eintrag zurücknehmen (ohne Rückfrage, für „Rückgängig“ nach einem Schuss). */
@@ -219,7 +221,7 @@ export default function LivePage() {
 
   async function remove(e: GameEventView) {
     const { title } = eventText(e, game!.opponent, live.tallies);
-    if (!(await confirm({ title: `${title} löschen?`, danger: true, confirm: "Löschen", message: "Der Eintrag fehlt danach im Spielbericht und in der Statistik." }))) return;
+    if (!(await confirm({ title: tr("loeschen", { title }), danger: true, confirm: tr("loeschen2"), message: tr("derEintragFehltDanach") }))) return;
     // Noch nie gesendet (Stand 0): das Löschen ersetzt den Eintrag in der Warteschlange, der Server sieht nichts.
     await enqueue(scope, e.id, { method: "DELETE", path: `/games/${id}/events/${e.id}${e.revision ? `?revision=${e.revision}` : ""}` });
     pendingIds.current.add(e.id);
@@ -229,12 +231,12 @@ export default function LivePage() {
   }
 
   async function setStatus(status: "live" | "final") {
-    if (status === "final" && !(await confirm({ title: "Spiel beenden?", confirm: "Beenden", message: "Nachträge sind danach noch 24 Stunden hier möglich, später im Spielbericht." }))) return;
+    if (status === "final" && !(await confirm({ title: tr("spielBeenden"), confirm: tr("beenden"), message: tr("nachtraegeSindDanachNoch") }))) return;
     try {
       await send();
       const r = await api<{ status: GameInfo["status"]; score: GameInfo["score"] }>(`/games/${id}/status`, { method: "POST", body: { status } });
       setGame((g) => (g ? { ...g, status: r.status, score: r.score } : g));
-      toast.show(status === "live" ? "Spiel läuft." : "Spiel beendet.");
+      toast.show(status === "live" ? tr("spielLaeuft") : tr("spielBeendet"));
     } catch (e: any) { toast.show(e.message); }
   }
 
@@ -246,22 +248,21 @@ export default function LivePage() {
   }
 
   return (
-    <Shell title="Live-Erfassung">
+    <Shell title={tr("liveErfassung")}>
       {back}
       <div className={sp.console}>
       <GameBoard game={game} score={score} shots={shotCounts(list)} live>
-        {!online && <span className={sp.offline}><CloudOff size={16} aria-hidden />Ohne Netz</span>}
-        {pending.length > 0 ? <span className={sp.pending}>{pending.length === 1 ? "1 Eintrag wartet" : `${pending.length} Einträge warten`} aufs Senden</span>
-          : <span role="status">Alles gesendet.</span>}
+        {!online && <span className={sp.offline}><CloudOff size={16} aria-hidden />{tr("ohneNetz")}</span>}
+        {pending.length > 0 ? <span className={sp.pending}>{tr("eintraegeWarten", { count: pending.length })}{" "}{tr("aufsSenden")}</span>
+          : <span role="status">{tr("allesGesendet")}</span>}
       </GameBoard>
 
-      {game.status === "cancelled" ? <Notice tone="warning">Das Spiel ist ausgefallen.</Notice> : <>
-        {game.status === "final" && <Notice tone="info">Das Spiel ist beendet. Nachträge gehen hier noch 24 Stunden, danach im Spielbericht.</Notice>}
-        {meta.others.length > 0 && <Notice tone="info">{meta.others.join(", ")} {meta.others.length === 1 ? "erfasst" : "erfassen"} gerade auch. Absprechen, wer was erfasst, sonst zählt ein Tor doppelt.</Notice>}
+      {game.status === "cancelled" ? <Notice tone="warning">{tr("dasSpielIstAusgefallen")}</Notice> : <>
+        {game.status === "final" && <Notice tone="info">{tr("dasSpielIstBeendet")}</Notice>}
+        {meta.others.length > 0 && <Notice tone="info">{meta.others.join(", ")} {meta.others.length === 1 ? "erfasst" : "erfassen"}{" "}{tr("geradeAuchAbsprechenWer")}</Notice>}
         {failed.map((f) => (
-          <Notice key={f.id} tone="error">
-            Nicht gespeichert: {f.failed!.message}{" "}
-            <Button variant="plain" onPress={() => discardEntry(f)}>Verwerfen</Button>
+          <Notice key={f.id} tone="error">{tr("nichtGespeichert", { message: f.failed!.message })}{" "}
+            <Button variant="plain" onPress={() => discardEntry(f)}>{tr("verwerfen")}</Button>
           </Notice>
         ))}
 
@@ -272,46 +273,46 @@ export default function LivePage() {
               const ev = draft.event;
               await save(ev?.id ?? crypto.randomUUID(), { ...body, seq: ev?.seq ?? nextSeq() }, ev?.revision);
               setDraft(null);
-              toast.show(ev ? "Änderung gespeichert." : "Erfasst.");
+              toast.show(ev ? tr("aenderungGespeichert") : tr("erfasst"));
             }} />
         ) : <>
           <div className={sp.field}>
-            <span className={sp.label}>Abschnitt</span>
-            <Segmented label="Abschnitt" fill value={String(period)} onChange={(v) => setPeriod(Number(v))} options={periodOptions} />
+            <span className={sp.label}>{tr("abschnitt")}</span>
+            <Segmented label={tr("abschnitt")} fill value={String(period)} onChange={(v) => setPeriod(Number(v))} options={periodOptions} />
           </div>
           {lines.length > 0 && (
             <div className={sp.field}>
-              <span className={sp.label}>Reihe auf dem Eis</span>
-              <Segmented label="Reihe auf dem Eis" fill value={line} onChange={setLine}
+              <span className={sp.label}>{tr("reiheAufDemEis")}</span>
+              <Segmented label={tr("reiheAufDemEis")} fill value={line} onChange={setLine}
                 options={[{ id: "0", label: "–" }, ...lines.map((l) => ({ id: String(l), label: `${l}.` }))]} />
             </div>
           )}
           <div className={sp.pad}>
-            <div className={sp.padSide} role="group" aria-label="Für uns">
-              {shows("goal") && <Button variant="primary" className={`${sp.padButton} ${sp.padGoal}`} aria-label="Tor für uns" onPress={() => open("goal", "for")}>Tor</Button>}
-              {shows("shot") && <Button className={sp.padButton} aria-label="Schuss von uns" onPress={() => quickShot("for")}>Schuss</Button>}
-              {shows("faceoff") && <Button className={sp.padButton} aria-label="Bully gewonnen" onPress={() => open("faceoff", "for")}>Bully gewonnen</Button>}
-              {shows("penalty") && <Button className={sp.padButton} aria-label="Strafe uns" onPress={() => open("penalty", "for")}>Strafe</Button>}
-              {shows("block") && <Button className={sp.padButton} aria-label="Schuss geblockt" onPress={() => open("block", "for")}>Geblockt</Button>}
+            <div className={sp.padSide} role="group" aria-label={tr("fuerUns")}>
+              {shows("goal") && <Button variant="primary" className={`${sp.padButton} ${sp.padGoal}`} aria-label={tr("torFuerUns")} onPress={() => open("goal", "for")}>{tr("tor")}</Button>}
+              {shows("shot") && <Button className={sp.padButton} aria-label={tr("schussVonUns")} onPress={() => quickShot("for")}>{tr("schuss")}</Button>}
+              {shows("faceoff") && <Button className={sp.padButton} aria-label={tr("bullyGewonnen")} onPress={() => open("faceoff", "for")}>{tr("bullyGewonnen")}</Button>}
+              {shows("penalty") && <Button className={sp.padButton} aria-label={tr("strafeUns")} onPress={() => open("penalty", "for")}>{tr("strafe")}</Button>}
+              {shows("block") && <Button className={sp.padButton} aria-label={tr("schussGeblockt")} onPress={() => open("block", "for")}>{tr("geblockt")}</Button>}
               {tallyButtons.map((x) => <Button key={x.tallyKey} className={sp.padButton} onPress={() => open("tally", "for", x)}>{x.name}</Button>)}
             </div>
-            <div className={sp.padSide} role="group" aria-label={`Für ${game.opponent}`}>
-              {shows("goal") && <Button className={`${sp.padButton} ${sp.padGoal}`} aria-label="Tor Gegner" onPress={() => open("goal", "against")}>Tor</Button>}
-              {shows("shot") && <Button className={sp.padButton} aria-label="Schuss Gegner" onPress={() => quickShot("against")}>Schuss</Button>}
-              {shows("faceoff") && <Button className={sp.padButton} aria-label="Bully verloren" onPress={() => open("faceoff", "against")}>Bully gewonnen</Button>}
-              {shows("penalty") && <Button className={sp.padButton} aria-label="Strafe Gegner" onPress={() => open("penalty", "against")}>Strafe</Button>}
+            <div className={sp.padSide} role="group" aria-label={tr("fuer", { opponent: game.opponent })}>
+              {shows("goal") && <Button className={`${sp.padButton} ${sp.padGoal}`} aria-label={tr("torGegner")} onPress={() => open("goal", "against")}>{tr("tor")}</Button>}
+              {shows("shot") && <Button className={sp.padButton} aria-label={tr("schussGegner")} onPress={() => quickShot("against")}>{tr("schuss")}</Button>}
+              {shows("faceoff") && <Button className={sp.padButton} aria-label={tr("bullyVerloren")} onPress={() => open("faceoff", "against")}>{tr("bullyGewonnen")}</Button>}
+              {shows("penalty") && <Button className={sp.padButton} aria-label={tr("strafeGegner")} onPress={() => open("penalty", "against")}>{tr("strafe")}</Button>}
             </div>
-            {shows("goalie_change") && <Button variant="plain" className={sp.padGoalie} onPress={() => open("goalie_change", "for")}>Torhüterwechsel</Button>}
+            {shows("goalie_change") && <Button variant="plain" className={sp.padGoalie} onPress={() => open("goalie_change", "for")}>{tr("torhueterwechsel")}</Button>}
           </div>
           <Actions>
-            {game.status === "scheduled" && <Button onPress={() => setStatus("live")}>Spiel starten</Button>}
-            {game.status === "live" && <Button onPress={() => setStatus("final")}>Spiel beenden</Button>}
-            <a className={sp.back} href={`/spiele/${id}`}><FileText size={18} aria-hidden />Spielbericht</a>
+            {game.status === "scheduled" && <Button onPress={() => setStatus("live")}>{tr("spielStarten")}</Button>}
+            {game.status === "live" && <Button onPress={() => setStatus("final")}>{tr("spielBeenden2")}</Button>}
+            <a className={sp.back} href={`/spiele/${id}`}><FileText size={18} aria-hidden />{tr("spielbericht")}</a>
           </Actions>
         </>}
 
-        <Section title="Erfasst">
-          {list.length === 0 ? <p className={sp.empty}>Noch nichts erfasst.</p> : (
+        <Section title={tr("erfasst2")}>
+          {list.length === 0 ? <p className={sp.empty}>{tr("nochNichtsErfasst")}</p> : (
             <ul className={sp.events}>
               {list.slice(0, 30).map((e) => {
                 const t = eventText(e, game.opponent, live.tallies);
@@ -321,12 +322,12 @@ export default function LivePage() {
                     <span className={`${sp.mark} ${goal ? sp.markScore : ""}`}>{goal}</span>
                     <span className={sp.eventMain}>
                       <span className={sp.eventTitle}>{t.title}<span className={sp.clock}>{periodLabel(e.period, game.periods)}</span>
-                        {pendingIds.current.has(e.id) && <span className={sp.pending}>wartet</span>}</span>
+                        {pendingIds.current.has(e.id) && <span className={sp.pending}>{tr("wartet")}</span>}</span>
                       {t.detail && <span className={sp.eventDetail}>{t.detail}</span>}
                     </span>
                     <span className={sp.eventActions}>
-                      <Button variant="plain" aria-label={`${t.title} bearbeiten`} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e, tally: live.tallies.find((x) => x.tallyKey === e.tallyKey) })}><Pencil size={18} aria-hidden /></Button>
-                      <Button variant="plain" aria-label={`${t.title} löschen`} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
+                      <Button variant="plain" aria-label={tr("bearbeiten", { title: t.title })} onPress={() => setDraft({ type: e.type, side: e.side, period: e.period, event: e, tally: live.tallies.find((x) => x.tallyKey === e.tallyKey) })}><Pencil size={18} aria-hidden /></Button>
+                      <Button variant="plain" aria-label={tr("loeschen3", { title: t.title })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
                     </span>
                   </li>
                 );

@@ -1,18 +1,21 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
-import { STAFF_ROLE_DE } from "@openhockey/shared";
+
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, StatusPill, Surface, TwoPane, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { PermissionOverview } from "./PermissionOverview";
 import { PersonList, type ListMeta } from "./PersonList";
+import { STAFF_ROLE_L } from "../../lib/labels";
 interface GroupOpt { id: string; name: string; teamName: string | null; functions: { id: string; name: string }[] }
 interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string }[] }
 
 
 /** Verwaltung: Personen einladen und sehen, wer welche Rolle hat. Vereinseinstellungen liegen unter /einstellungen. */
 export default function Admin() {
+  const tr = useTranslations("verwaltung");
   const me = useMe();
   // Einladungen und Mail-Hinweis kommen mit jeder Seite der Personenliste mit.
   const [users, setUsers] = useState<ListMeta | null>(null);
@@ -26,7 +29,7 @@ export default function Admin() {
   const load = useCallback(async () => {
     if (!allowed) return;
     setReloadKey((k) => k + 1);
-    try { setOv(await api("/admin/overview")); } catch (e: any) { setMsg({ ok: false, text: e.status === 403 ? "Nur für Admins." : e.message }); }
+    try { setOv(await api("/admin/overview")); } catch (e: any) { setMsg({ ok: false, text: e.status === 403 ? tr("nurFuerAdmins") : e.message }); }
   }, [allowed]);
   useEffect(() => { load(); }, [load]);
   // M11: Gruppen zum Auswählen beim Einladen (nur wenn das Modul an ist).
@@ -46,44 +49,44 @@ export default function Admin() {
     const body: Record<string, unknown> = { email: f.get("email"), name: f.get("name") };
     if (kind === "parent") {
       body.parentOfPlayerIds = f.getAll("players");
-      if (!f.getAll("players").length) { setInviteMsg({ ok: false, text: "Bitte mindestens ein Kind auswählen." }); return; }
+      if (!f.getAll("players").length) { setInviteMsg({ ok: false, text: tr("bitteMindestensEinKind") }); return; }
     }
     if (kind === "coach") body.staff = [{ teamId: f.get("team"), role: f.get("staffRole") }];
     if (kind === "admin") body.clubRole = "admin";
     if (kind === "squad") body.clubRole = "squad_manager";
     const group = String(f.get("group") ?? "");
     if (group) { const [groupId, functionId] = group.split("|"); body.groups = [{ groupId, functionId: functionId || null }]; }
-    if (kind === "group" && !group) { setInviteMsg({ ok: false, text: "Bitte eine Gruppe auswählen." }); return; }
+    if (kind === "group" && !group) { setInviteMsg({ ok: false, text: tr("bitteEineGruppeAuswaehlen") }); return; }
     // Meldung direkt am Knopf, nicht oben auf der Seite: am Handy ist man nach dem Ausfüllen weit unten.
     setInviteMsg(null);
     try {
       await api("/admin/users", { method: "POST", body }); form.reset(); setKind("parent");
-      setInviteMsg({ ok: true, text: "Einladung per E-Mail verschickt. Bei bestehenden Konten muss die Person sie erst bestätigen." });
+      setInviteMsg({ ok: true, text: tr("einladungPerEMail") });
       await load();
     } catch (err: any) { setInviteMsg({ ok: false, text: err.message }); }
   }
 
-  if (me && !me.isAdmin) return <Shell title="Verwaltung"><Notice tone="error">Nur für Admins.</Notice></Shell>;
+  if (me && !me.isAdmin) return <Shell title={tr("verwaltung")}><Notice tone="error">{tr("nurFuerAdmins")}</Notice></Shell>;
 
   return (
-    <Shell title="Verwaltung" wide>
-      <TwoPane index={["Person einladen", ...(users?.invitations.length ? ["Offene Einladungen"] : []), "Personen", "Wer darf was"]}>
+    <Shell title={tr("verwaltung")} wide>
+      <TwoPane index={[tr("personEinladen"), ...(users?.invitations.length ? [tr("offeneEinladungen")] : []), tr("personen"), tr("werDarfWas")]}>
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
-      <Section title="Person einladen">
-        <Surface as="form" onSubmit={invite} className={s.form} aria-label="Person einladen">
+      <Section title={tr("personEinladen")}>
+        <Surface as="form" onSubmit={invite} className={s.form} aria-label={tr("personEinladen")}>
           <div className={s.two}>
-            <Field label="Name" name="name" required autoComplete="off" />
-            <Field label="E-Mail" name="email" type="email" required autoComplete="off" />
+            <Field label={tr("name")} name="name" required autoComplete="off" />
+            <Field label={tr("eMail")} name="email" type="email" required autoComplete="off" />
           </div>
           {/* Kurze Optionstexte: am Handy schneidet die zugeklappte Auswahl lange Texte ab. Die Erklärung steht darunter. */}
-          <SelectField label="Rolle" value={kind} onChange={(e) => setKind(e.target.value)}
-            hint={kind === "coach" ? "Trainer, Co-Trainer, Teammanager oder Betreuer eines Teams." : undefined}>
-            <option value="parent">Elternteil</option><option value="coach">Trainerstab</option><option value="squad">Kaderverantwortlich</option><option value="admin">Admin</option>
-            {groups.length > 0 && <option value="group">Nur Gruppe oder Amt</option>}
+          <SelectField label={tr("rolle")} value={kind} onChange={(e) => setKind(e.target.value)}
+            hint={kind === "coach" ? tr("trainerCoTrainerTeammanager") : undefined}>
+            <option value="parent">{tr("elternteil")}</option><option value="coach">{tr("trainerstab")}</option><option value="squad">{tr("kaderverantwortlich")}</option><option value="admin">{tr("admin")}</option>
+            {groups.length > 0 && <option value="group">{tr("nurGruppeOderAmt")}</option>}
           </SelectField>
           {kind === "parent" && ov && (
             <fieldset className={s.kids}>
-              <legend className={s.label}>Kinder</legend>
+              <legend className={s.label}>{tr("kinder")}</legend>
               <div className={s.kidList}>
                 {ov.players.map((p) => <label key={p.id} className={s.kid}><input type="checkbox" name="players" value={p.id} />{p.firstName} {p.lastName}</label>)}
               </div>
@@ -91,23 +94,23 @@ export default function Admin() {
           )}
           {kind === "coach" && ov && (
             <div className={s.two}>
-              <SelectField label="Team" name="team">{ov.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
-              <SelectField label="Aufgabe" name="staffRole">{Object.entries(STAFF_ROLE_DE).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
+              <SelectField label={tr("team")} name="team">{ov.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
+              <SelectField label={tr("aufgabe")} name="staffRole">{Object.entries(STAFF_ROLE_L).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
             </div>
           )}
           {groups.length > 0 && (
-            <SelectField label={kind === "group" ? "Gruppe oder Amt" : "Gruppe (freiwillig)"} name="group"
+            <SelectField label={kind === "group" ? tr("gruppeOderAmt") : tr("gruppeFreiwillig")} name="group"
               hint={kind === "group"
-                ? "Für Personen ohne Kind und ohne Team, zum Beispiel Kasse im Vorstand. Die Gruppe gilt ab dem Annehmen der Einladung."
-                : "Zum Beispiel Elternteil und zugleich im Elternrat oder Vorstand. Die Gruppe gilt ab dem Annehmen der Einladung."}>
-              <option value="">{kind === "group" ? "Bitte wählen" : "Keine"}</option>
+                ? tr("fuerPersonenOhneKind")
+                : tr("zumBeispielElternteilUnd")}>
+              <option value="">{kind === "group" ? tr("bitteWaehlen") : tr("keine")}</option>
               {groups.map((g) => {
                 const label = g.teamName ? `${g.teamName}: ${g.name}` : g.name;
                 // Je Gruppe ein Block: erst die Gruppe ohne Funktion, dann die Funktionen (sonst stand „Jugendleitung, Jugendleitung“ da).
                 if (g.functions.length === 0) return <option key={g.id} value={g.id}>{label}</option>;
                 return (
                   <optgroup key={g.id} label={label}>
-                    <option value={g.id}>{label} (ohne Funktion)</option>
+                    <option value={g.id}>{tr("ohneFunktion", { label })}</option>
                     {/* Mit Gruppe im Text: zugeklappt zeigt die Auswahl nur die Option, nicht die Überschrift der Gruppe. */}
                     {g.functions.map((fn) => <option key={`${g.id}|${fn.id}`} value={`${g.id}|${fn.id}`}>{fn.name} ({label})</option>)}
                   </optgroup>
@@ -116,13 +119,13 @@ export default function Admin() {
             </SelectField>
           )}
           {inviteMsg && <Notice tone={inviteMsg.ok ? "success" : "error"}>{inviteMsg.text}</Notice>}
-          <Actions><Button variant="primary" type="submit"><UserPlus size={18} aria-hidden />Einladen</Button></Actions>
-          <p className={s.hint}>Die Person bekommt einen Link und legt ihr Passwort selbst fest (7 Tage gültig).</p>
+          <Actions><Button variant="primary" type="submit"><UserPlus size={18} aria-hidden />{tr("einladen")}</Button></Actions>
+          <p className={s.hint}>{tr("diePersonBekommtEinen")}</p>
         </Surface>
       </Section>
 
       {users && users.invitations.length > 0 && (
-        <Section title="Offene Einladungen">
+        <Section title={tr("offeneEinladungen")}>
           <ul className={s.list}>
             {users.invitations.map((i) => (
               <li key={i.id} className={s.item}>
@@ -130,27 +133,27 @@ export default function Admin() {
                   <span className={s.itemTitle}>{i.name}</span>
                   <span className={s.sub}>{i.email}</span>
                 </div>
-                {i.expired ? <StatusPill tone="warning">abgelaufen</StatusPill> : <StatusPill tone="info">wartet auf Bestätigung</StatusPill>}
+                {i.expired ? <StatusPill tone="warning">{tr("abgelaufen")}</StatusPill> : <StatusPill tone="info">{tr("wartetAufBestaetigung")}</StatusPill>}
                 <Actions>
-                  <Button onPress={() => run(() => api("/admin/invitations/reinvite", { method: "POST", body: { invitationId: i.id } }), `Einladung erneut an ${i.email} geschickt.`)}><Mail size={18} aria-hidden />Erneut senden</Button>
-                  <Button variant="plain" className={s.danger} onPress={() => run(() => api("/admin/invitations/revoke", { method: "POST", body: { invitationId: i.id } }), "Einladung zurückgezogen.")}>Zurückziehen</Button>
+                  <Button onPress={() => run(() => api("/admin/invitations/reinvite", { method: "POST", body: { invitationId: i.id } }), tr("einladungErneutAnGeschickt", { email: i.email }))}><Mail size={18} aria-hidden />{tr("erneutSenden")}</Button>
+                  <Button variant="plain" className={s.danger} onPress={() => run(() => api("/admin/invitations/revoke", { method: "POST", body: { invitationId: i.id } }), tr("einladungZurueckgezogen"))}>{tr("zurueckziehen")}</Button>
                 </Actions>
               </li>
             ))}
           </ul>
-          <WhoSees>Bestehende Konten werden erst nach Bestätigung durch die Person ergänzt.</WhoSees>
+          <WhoSees>{tr("bestehendeKontenWerdenErst")}</WhoSees>
         </Section>
       )}
 
-      <Section title="Personen">
-        {users && users.failedNotifications > 0 && <Notice tone="error">In den letzten 7 Tagen {users.failedNotifications === 1 ? "konnte 1 Mail" : `konnten ${users.failedNotifications} Mails`} nicht zugestellt werden. Bitte den Mailserver (SMTP_URL) prüfen.</Notice>}
+      <Section title={tr("personen")}>
+        {users && users.failedNotifications > 0 && <Notice tone="error">{tr("inDenLetzten7")}{" "}{users.failedNotifications === 1 ? tr("konnte1Mail") : tr("konntenMails", { failedNotifications: users.failedNotifications })}{" "}{tr("nichtZugestelltWerdenBitte")}</Notice>}
         {allowed && <PersonList teams={ov?.teams ?? []} meId={me?.user.id} reloadKey={reloadKey} onMeta={setUsers} />}
       </Section>
-      <Section title="Wer darf was">
-        <p className={s.lead}>Was jede Rolle im Verein darf. Die Übersicht kommt aus denselben Regeln, mit denen OpenHockey jede Anfrage prüft.</p>
+      <Section title={tr("werDarfWas")}>
+        <p className={s.lead}>{tr("wasJedeRolleIm")}</p>
         <PermissionOverview />
       </Section>
-      <p className={s.hint}><a href="/einstellungen">Vereinseinstellungen</a> (Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo, Einwilligung)</p>
+      <p className={s.hint}><a href="/einstellungen">{tr("vereinseinstellungen")}</a>{" "}{tr("erinnerungenAltersgrenzeVereinsfarbeKalender")}</p>
       </TwoPane>
     </Shell>
   );

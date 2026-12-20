@@ -150,3 +150,31 @@ describe("Origin-Prüfung bei schreibenden Aufrufen", () => {
     expect(get.status).toBe(200);
   });
 });
+
+describe("v0.9.0 Teil C: Fehlertexte in der Sprache der Anfrage", () => {
+  it("übersetzt Meldung und Details bei englischer Browsersprache, Feldnamen bleiben", async () => {
+    const agent = await login("admin@dummy.test");
+    const r = await agent.post("/events/not-a-uuid/cancel").set("Origin", ORIGIN).set("Accept-Language", "en-GB,en;q=0.9").send({});
+    expect(r.status).toBe(400);
+    expect(r.body.message).toBe("Please check your input.");
+    expect(r.body.details).toEqual(["Invalid ID"]);
+  });
+  it("gewählte Sprache (Cookie) geht vor der Browsersprache", async () => {
+    const agent = await login("admin@dummy.test");
+    const r = await agent.post("/events/not-a-uuid/cancel").set("Origin", ORIGIN).set("Accept-Language", "en").set("Cookie", "oh-locale=de").send({});
+    expect(r.body.message).toBe("Bitte Eingaben prüfen.");
+  });
+  it("gilt auch für Meldungen vor Nest (fremde Herkunft, kaputtes JSON)", async () => {
+    const o = await request(app.getHttpServer()).post("/api/auth/sign-out").set("Origin", "http://evil.test").set("Accept-Language", "en").send({});
+    expect(o.body.message).toBe("Request from a foreign origin rejected.");
+    const j = await request(app.getHttpServer()).post("/events").set("Accept-Language", "en").set("content-type", "application/json").send("{kaputt");
+    expect(j.status).toBe(400);
+    expect(j.body.details).toEqual(["Not valid JSON"]);
+  });
+  it("ohne Sprachangabe bleibt alles deutsch", async () => {
+    const agent = await login("admin@dummy.test");
+    const r = await agent.post("/events/not-a-uuid/cancel").set("Origin", ORIGIN).send({});
+    expect(r.body.message).toBe("Bitte Eingaben prüfen.");
+    expect(r.body.details).toEqual(["Ungültige ID"]);
+  });
+});

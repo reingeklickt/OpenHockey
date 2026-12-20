@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BODY_RANGE, BODY_TEMPLATE, bodyEntrySchema, catalogProblem, fitsDecimals, ICE_HOCKEY_TEMPLATE, metricCreateSchema, metricDefinitionSchema,
-  RESERVED_METRIC_PREFIX, TEST_TEMPLATE, testCreateSchema, testPatchSchema, testResult,
+  RESERVED_METRIC_PREFIX, TEST_TEMPLATE, testCreateSchema, testPatchSchema, testResult, testSpeed,
 } from "./index";
 
 describe("M16: welcher Versuch zählt (testResult)", () => {
@@ -127,5 +127,25 @@ describe("M16 Teil C: Richtwerte und Veränderung", () => {
     expect(testChange(3, 3, "higher")?.trend).toBe("same");
     expect(testChange(3, 2, "none")?.trend).toBe("neutral");
     expect(testChange(null, 2, "higher")).toBeNull();
+  });
+});
+
+describe("v0.9.0 Teil N: Grundtests Nachwuchs", () => {
+  const get = (k: string) => TEST_TEMPLATE.find((e) => e.key === k)!.definition as { attempts: number; pick: string; min: number; max: number; distance?: number; group: string };
+  it("Versuchsregeln und Gruppen", () => {
+    expect(get("test_broad_jump")).toMatchObject({ attempts: 3, pick: "best" });
+    expect(get("test_shuttle_300_off")).toMatchObject({ attempts: 2, pick: "avg", distance: 300, group: "endurance" });
+    expect(get("test_shuttle_300_ice")).toMatchObject({ attempts: 2, pick: "avg", distance: 300 });
+    for (const k of ["test_tech_transition", "test_tech_edges", "test_tech_puck", "test_tech_skater", "test_tech_goalie"]) {
+      expect(get(k), k).toMatchObject({ attempts: 2, min: 1, max: 5, group: "technique" });
+    }
+    expect(TEST_TEMPLATE.every((e) => e.name.length <= 80 && e.short.length <= 8)).toBe(true);
+  });
+  it("Geschwindigkeit aus Strecke und Zeit", () => {
+    expect(testSpeed(300, 60)).toBe(5);
+    expect(testSpeed(300, 57.3)).toBe(5.24);
+    expect(testSpeed(300, 0)).toBeNull();
+    expect(testSpeed(undefined, 60)).toBeNull();
+    expect(testResult([60, 62], "avg", "lower")).toBe(61);
   });
 });

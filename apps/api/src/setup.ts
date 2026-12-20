@@ -4,21 +4,29 @@ import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import type { Auth } from "./auth";
 import { APP_VERSION } from "./version";
-import { EXERCISE_IMAGE_UPLOAD_MAX } from "@openhockey/shared";
+import { EXERCISE_IMAGE_UPLOAD_MAX, translateServerText } from "@openhockey/shared";
+import { I18nExceptionFilter, requestLocale } from "./i18n-filter";
+import { DB, VIDEO_STORAGE } from "./tokens";
+import { mountVideoUploads, VIDEO_UPLOAD_PATH } from "./video-upload";
 
 const IMAGE_PATH = /^\/exercises\/[^/]+\/image$/;
 
 /** App muss mit `bodyParser: false` erzeugt werden: Better Auth liest den Body selbst. */
 export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, origins?: string[]) {
+  // v0.9.0 Teil C: Fehlertexte in der Sprache der Anfrage (Cookie oh-locale, sonst Accept-Language).
+  app.useGlobalFilters(new I18nExceptionFilter(app.getHttpAdapter()));
+  const say = (req: express.Request, text: string) => translateServerText(text, requestLocale(req));
   if (origins) {
     // Schreibende Aufrufe mit fremder Herkunft ablehnen (zusätzlich zu SameSite=Lax). Ohne Origin-Header (curl, Server-zu-Server) bleibt es erlaubt.
     app.getHttpAdapter().getInstance().use((req: express.Request, res: express.Response, next: express.NextFunction) => {
       const o = req.headers.origin;
       if (["GET", "HEAD", "OPTIONS"].includes(req.method) || !o || origins.includes(o)) return next();
-      res.status(403).json({ message: "Anfrage von fremder Herkunft abgelehnt.", statusCode: 403 });
+      res.status(403).json({ message: say(req, "Anfrage von fremder Herkunft abgelehnt."), statusCode: 403 });
     });
   }
   app.getHttpAdapter().getInstance().all("/api/auth/{*splat}", toNodeHandler(auth));
+  // v0.9.0 Teil K: tus-Upload liest den Body selbst (Datenstrom), daher vor den Body-Parsern.
+  mountVideoUploads(app.getHttpAdapter().getInstance(), auth, app.get(DB), app.get(VIDEO_STORAGE));
   const json = express.json();
   // M15 Teil C: Spielplan per CSV, gleiche Grenze wie der Spielerimport.
   const FIXTURE_IMPORT_PATH = /^\/teams\/[0-9a-f-]{36}\/games\/import$/;
@@ -30,14 +38,14 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   const image = express.raw({ type: () => true, limit: EXERCISE_IMAGE_UPLOAD_MAX });
   const isCsvImport = (path: string) => path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) || TEST_DAY_IMPORT_PATH.test(path);
   const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : isCsvImport(path) ? bigJson : json);
-  app.use((req: express.Request, res: express.Response, next: express.NextFunction) =>
+  app.use((req: express.Request, res: express.Response, next: express.NextFunction) => req.path.startsWith(VIDEO_UPLOAD_PATH) ? next() :
     parserFor(req.path)(req, res, (err?: any) => {
       // Express 5 lässt den Body ohne Inhalt (oder bei fremdem Content-Type) undefined, Express 4 setzte {}. So nennen die
       // Fehler wie vorher die fehlenden Felder statt nur „Pflichtfeld fehlt“ (QA v0.8.1 ISSUE-003).
       if (!err) { if (req.body === undefined) req.body = {}; return next(); }
       const tooLarge = err.type === "entity.too.large";
-      if (!tooLarge && err.type !== "entity.parse.failed") { const st = Number(err.status ?? err.statusCode); if (st === 415) return void res.status(415).json({ message: "Bitte Eingaben prüfen.", details: ["Nicht unterstütztes Anfrageformat"], statusCode: 415 }); if (!(st >= 400 && st < 500)) return next(err); }
-      res.status(tooLarge ? 413 : 400).json({ message: tooLarge ? (IMAGE_PATH.test(req.path) ? "Das Bild ist zu groß (höchstens 5 MB)." : "Die Anfrage ist zu groß.") : "Bitte Eingaben prüfen.", details: tooLarge ? [] : ["Kein gültiges JSON"], statusCode: tooLarge ? 413 : 400 });
+      if (!tooLarge && err.type !== "entity.parse.failed") { const st = Number(err.status ?? err.statusCode); if (st === 415) return void res.status(415).json({ message: say(req, "Bitte Eingaben prüfen."), details: [say(req, "Nicht unterstütztes Anfrageformat")], statusCode: 415 }); if (!(st >= 400 && st < 500)) return next(err); }
+      res.status(tooLarge ? 413 : 400).json({ message: say(req, tooLarge ? (IMAGE_PATH.test(req.path) ? "Das Bild ist zu groß (höchstens 5 MB)." : "Die Anfrage ist zu groß.") : "Bitte Eingaben prüfen."), details: tooLarge ? [] : [say(req, "Kein gültiges JSON")], statusCode: tooLarge ? 413 : 400 });
     }));
   app.disable("x-powered-by");
   if (!docs) return app;

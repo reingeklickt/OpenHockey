@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BarChart3, Trophy, Landmark, Megaphone, ScanSearch, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, Dumbbell, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Trophy, Landmark, Megaphone, ScanSearch, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, ClipboardCheck, Dumbbell, Film, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Messages } from "next-intl";
 import type { Me } from "../api";
 
@@ -61,13 +61,20 @@ export const NAV: NavItem[] = [
   { section: "bereiche", href: "/training", label: "training", icon: Dumbbell, show: (m) => m.modules.includes("training") && m.teams.some((t) => (t.canPlanTraining || t.canViewAttendance) && !t.archived) },
   // M12: bei Eltern der dritte Tab, beim Trainerstab der vierte.
   { section: "bereiche", href: "/mitteilungen", label: "mitteilungen", icon: Megaphone, show: (m) => hasClub(m) && m.modules.includes("announcements"), tab: true, badge: (m) => m.unreadAnnouncements },
+  // v0.9.0 Teil D: Fragebögen für alle im Team (Antworten) und den Trainerstab (Auswertung).
+  { section: "bereiche", href: "/umfragen", label: "umfragen", icon: ClipboardCheck, show: (m) => m.modules.includes("surveys") && m.teams.length > 0 },
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
   // M16: Leistungstests, sobald das Modul an ist (Testkatalog; Testtage folgen); sonst wie bisher „bald“.
   { section: "leistung", href: "/tests", label: "tests", icon: ClipboardList, show: (m) => isStaff(m) && m.modules.includes("tests") },
   // M16 Teil C: Spieler und Eltern sehen den Teamvergleich (eigene Werte; das ganze Team nur mit Freigabe des Trainerstabs).
   { section: "bereiche", href: "/tests/vergleich", label: "tests", icon: ClipboardList, show: (m) => !isStaff(m) && m.modules.includes("tests") && m.teams.length > 0 },
   { section: "leistung", href: "#", label: "tests", icon: ClipboardList, show: (m) => isStaff(m) && !m.modules.includes("tests"), soon: true },
-  { section: "leistung", href: "#", label: "gesundheit", icon: HeartPulse, show: isStaff, soon: true },
+  // v0.9.0 Teil J: Gesundheit für alle mit Spielfähigkeit oder Details in einem Team; Betroffene finden ihre Daten unter Mein Konto.
+  { section: "leistung", href: "/gesundheit", label: "gesundheit", icon: HeartPulse, show: (m) => m.modules.includes("health") && m.teams.some((t) => t.canViewHealthStatus) },
+  { section: "leistung", href: "#", label: "gesundheit", icon: HeartPulse, show: (m) => isStaff(m) && !m.modules.includes("health"), soon: true },
+  // v0.9.0 Teil K–M: Video für alle im Team (Trainerstab: Videos des Teams, Spieler und Eltern: was mit ihnen geteilt ist).
+  { section: "leistung", href: "/video", label: "video", icon: Film, show: (m) => m.modules.includes("video") && m.teams.length > 0 },
+  { section: "leistung", href: "#", label: "video", icon: Film, show: (m) => isStaff(m) && !m.modules.includes("video"), soon: true },
   { section: "leistung", href: "#", label: "scouting", icon: ScanSearch, show: isStaff, soon: true },
   { section: "verein", href: "/verein", label: "werIstWer", icon: Network, show: (m) => m.canViewOrg },
   { section: "verein", href: "/transfers", label: "teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },

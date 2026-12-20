@@ -1,5 +1,5 @@
 import { createTranslator, type Messages } from "next-intl";
-import { DEFAULT_LOCALE, LOCALE_COOKIE, intlLocale, toLocale, type Locale } from "@openhockey/shared";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, intlLocale, toLocale, translateServerText, type Locale } from "@openhockey/shared";
 import de from "@openhockey/shared/messages/de.json";
 
 /**
@@ -11,6 +11,9 @@ import de from "@openhockey/shared/messages/de.json";
 export function currentLocale(): Locale {
   return typeof document === "undefined" ? DEFAULT_LOCALE : toLocale(document.documentElement.lang);
 }
+
+/** Feste Katalogtexte, die die API auf Deutsch liefert (Rechte, Rollen, Module, Gruppenvorlagen), in der Sprache der Seite. */
+export const serverText = (text: string): string => translateServerText(text, currentLocale());
 
 /** Formatsprache für `Intl.DateTimeFormat` und `toLocale…String` (statt einer festen Sprache). */
 export const appLocale = (): string => intlLocale(currentLocale());

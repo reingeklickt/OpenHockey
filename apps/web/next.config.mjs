@@ -11,6 +11,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:", // blob: für Übungsbilder (M13, mit Vereins-Header geladen)
   "connect-src 'self'",
+  "media-src 'self' blob:", // v0.9.0 Teil L: Videos (hls.js spielt über Media Source mit blob:-Adressen)
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -48,6 +49,8 @@ export default withNextIntl({
   async redirects() {
     return [{ source: "/login", destination: "/", permanent: false }];
   },
+  // v0.9.0 Teil K: Video-Upload in Teilen über den Proxy; ein Teil darf bei langsamer Leitung länger als 30 s dauern.
+  experimental: { proxyTimeout: 300_000 },
   async rewrites() {
     return [
       { source: "/api/auth/:path*", destination: `${api}/api/auth/:path*` }, // Better Auth

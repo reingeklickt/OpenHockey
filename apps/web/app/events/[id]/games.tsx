@@ -1,13 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { FileText, Pencil, Plus, Radio, Trash2, Users, Wand2 } from "lucide-react";
-import {
-  COMPETITION_KIND_DE, COMPETITION_KINDS, DEFENSE_SLOTS, FORWARD_SLOTS, GAME_STATUS_DE, GAME_STATUSES, LINEUP_LINES, LINEUP_SLOT_DE,
-  lineupProblem, localToUtc, utcToLocal, type CompetitionKind, type GameStatus, type LineupEntry, type LineupSlot,
-} from "@openhockey/shared";
+import { COMPETITION_KINDS, DEFENSE_SLOTS, FORWARD_SLOTS, GAME_STATUSES, LINEUP_LINES, lineupProblem, localToUtc, utcToLocal, type CompetitionKind, type GameStatus, type LineupEntry, type LineupSlot } from "@openhockey/shared";
 import { api } from "../../../lib/api";
 import { Actions, Button, Field, Notice, Section, SelectField, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import g from "./games.module.css";
+import { COMPETITION_KIND_L, GAME_STATUS_L, LINEUP_SLOT_L, OVERTIME_L, POSITION_L, RSVP_SHORT_L } from "../../../lib/labels";
 
 interface Competition { id: string; name: string; kind: CompetitionKind; archived: boolean }
 interface Game {
@@ -18,13 +17,13 @@ interface Game {
 }
 interface GamesData { canManage: boolean; canRecord: boolean; canAdd: boolean; games: Game[] }
 
-const PLACE_DE = (home: boolean | null) => (home === null ? "Neutral" : home ? "Heimspiel" : "Auswärtsspiel");
-const OT_DE = { ot: "n. V.", so: "n. P." } as const;
+const placeLabel = (t: ReturnType<typeof useTranslations<"termin.spiel">>, home: boolean | null) =>
+  (home === null ? t("neutral") : home ? t("heimspiel") : t("auswaertsspiel"));
 const STATUS_TONE: Record<GameStatus, "neutral" | "success" | "warning" | "error"> = { scheduled: "neutral", live: "warning", final: "success", cancelled: "error" };
 
 function scoreLabel(sc: Game["score"]) {
   if (!sc) return null;
-  return `${sc.goalsFor}:${sc.goalsAgainst}${sc.overtime ? ` ${OT_DE[sc.overtime]}` : ""}`;
+  return `${sc.goalsFor}:${sc.goalsAgainst}${sc.overtime ? ` ${OVERTIME_L[sc.overtime]}` : ""}`;
 }
 
 /**
@@ -32,6 +31,7 @@ function scoreLabel(sc: Game["score"]) {
  * Beim Spiel-Termin höchstens ein Spiel, beim Turnier mehrere, beim Training keines. Modul aus (404) oder keine Sicht: nichts zeigen.
  */
 export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, endsAt }: { eventId: string; teamId: string; eventType: string; cancelled: boolean; tz: string; startsAt: string; endsAt: string }) {
+  const t = useTranslations("termin.spiel");
   const toast = useToast();
   const confirm = useConfirm();
   const [data, setData] = useState<GamesData | null>(null);
@@ -46,17 +46,17 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
 
   async function remove(game: Game) {
     const ok = await confirm({
-      title: `Spiel gegen ${game.opponent} löschen?`, danger: true, confirm: "Löschen",
-      message: "Aufstellung und Endstand dieses Spiels werden mit gelöscht. Der Termin selbst bleibt.",
+      title: t("spielGegenLoeschen", { opponent: game.opponent }), danger: true, confirm: t("loeschen"),
+      message: t("aufstellungUndEndstandDieses"),
     });
     if (!ok) return;
     setError("");
-    try { await api(`/games/${game.id}`, { method: "DELETE" }); toast.show("Spiel gelöscht."); load(); }
+    try { await api(`/games/${game.id}`, { method: "DELETE" }); toast.show(t("spielGeloescht")); load(); }
     catch (e: any) { setError(e.message); }
   }
 
   return (
-    <Section title={tournament ? "Spiele" : "Spiel"}>
+    <Section title={tournament ? t("spiele") : t("spiel")}>
       {error && <Notice tone="error">{error}</Notice>}
       {data.games.map((game) => (
         <div key={game.id} className={g.game}>
@@ -67,27 +67,27 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
             <Surface>
               <div className={g.head}>
                 <div className={g.title}>
-                  <h3 className={g.opponent}>{game.home === false ? `Auswärts bei ${game.opponent}` : `Gegen ${game.opponent}`}</h3>
+                  <h3 className={g.opponent}>{game.home === false ? t("auswaertsBei", { opponent: game.opponent }) : t("gegen", { opponent: game.opponent })}</h3>
                   <p className={g.meta}>
-                    {[PLACE_DE(game.home), game.competition?.name, game.startsAt ? `Anwurf ${utcToLocal(new Date(game.startsAt), tz).slice(11)} Uhr` : null,
-                      `${game.periods} × ${game.periodMinutes} Min.`].filter(Boolean).join(", ")}
+                    {[placeLabel(t, game.home), game.competition?.name, game.startsAt ? t("anwurfUm", { time: utcToLocal(new Date(game.startsAt), tz).slice(11) }) : null,
+                      t("dauer", { periods: game.periods, minutes: game.periodMinutes })].filter(Boolean).join(", ")}
                   </p>
                 </div>
                 <div className={g.result}>
-                  {game.score && <span className={g.score} aria-label={`Endstand ${scoreLabel(game.score)}`}>{scoreLabel(game.score)}</span>}
-                  <StatusPill tone={STATUS_TONE[game.status]}>{GAME_STATUS_DE[game.status]}</StatusPill>
+                  {game.score && <span className={g.score} aria-label={t("endstand", { v1: scoreLabel(game.score) ?? "" })}>{scoreLabel(game.score)}</span>}
+                  <StatusPill tone={STATUS_TONE[game.status]}>{GAME_STATUS_L[game.status]}</StatusPill>
                 </div>
               </div>
               {game.status !== "cancelled" && !cancelled && (
                 <div className={g.links}>
-                  {data.canRecord && game.status !== "final" && <a className={g.link} href={`/spiele/${game.id}/live`}><Radio size={18} aria-hidden />Live erfassen</a>}
-                  <a className={g.link} href={`/spiele/${game.id}`}><FileText size={18} aria-hidden />Spielbericht</a>
+                  {data.canRecord && game.status !== "final" && <a className={g.link} href={`/spiele/${game.id}/live`}><Radio size={18} aria-hidden />{t("liveErfassen")}</a>}
+                  <a className={g.link} href={`/spiele/${game.id}`}><FileText size={18} aria-hidden />{t("spielbericht")}</a>
                 </div>
               )}
               {data.canManage && !cancelled && (
                 <Actions>
-                  <Button onPress={() => setEditing(game.id)}><Pencil size={18} aria-hidden />Spiel bearbeiten</Button>
-                  <Button variant="danger" onPress={() => remove(game)}><Trash2 size={18} aria-hidden />Spiel löschen</Button>
+                  <Button onPress={() => setEditing(game.id)}><Pencil size={18} aria-hidden />{t("spielBearbeiten")}</Button>
+                  <Button variant="danger" onPress={() => remove(game)}><Trash2 size={18} aria-hidden />{t("spielLoeschen")}</Button>
                 </Actions>
               )}
             </Surface>
@@ -102,11 +102,11 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
       {data.canAdd && !cancelled && editing !== "new" && (
         <Actions>
           <Button variant={data.games.length ? "secondary" : "primary"} onPress={() => setEditing("new")}>
-            <Plus size={18} aria-hidden />{data.games.length ? "Weiteres Spiel anlegen" : "Spieldaten anlegen"}
+            <Plus size={18} aria-hidden />{data.games.length ? t("weiteresSpielAnlegen") : t("spieldatenAnlegen")}
           </Button>
         </Actions>
       )}
-      {data.games.length === 0 && <p className={g.hint}>Mit Gegner und Wettbewerb lässt sich später die Statistik zuordnen. Die Aufstellung planst du danach hier.</p>}
+      {data.games.length === 0 && <p className={g.hint}>{t("mitGegnerUndWettbewerb")}</p>}
     </Section>
   );
 }
@@ -115,6 +115,7 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
 function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], game, onDone }: {
   teamId: string; eventId: string; tournament: boolean; tz: string; window: [string, string]; game: Game | null; onDone: (msg?: string) => void;
 }) {
+  const t = useTranslations("termin.spiel");
   const [competitions, setCompetitions] = useState<Competition[] | null>(null);
   const [competitionId, setCompetitionId] = useState(game?.competition?.id ?? "");
   const [status, setStatus] = useState<GameStatus>(game?.status ?? "scheduled");
@@ -141,7 +142,7 @@ function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], g
       }
       const place = String(f.get("place"));
       const start = tournament && f.get("startsAt") ? localToUtc(String(f.get("startsAt")), tz) : null;
-      if (start && isNaN(start.getTime())) throw new Error("Bitte die Anwurfzeit vollständig angeben.");
+      if (start && isNaN(start.getTime())) throw new Error(t("bitteDieAnwurfzeitVollstaendig"));
       const body: Record<string, unknown> = {
         opponent: String(f.get("opponent")), home: place === "neutral" ? null : place === "home",
         competitionId: compId, periods: num("periods") ?? 3, periodMinutes: num("periodMinutes") ?? 20, overtimeMinutes: num("overtimeMinutes"),
@@ -149,11 +150,11 @@ function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], g
       if (tournament) body.startsAt = start ? start.toISOString() : null;
       if (!game) {
         await api(`/events/${eventId}/games`, { method: "POST", body });
-        onDone("Spiel angelegt.");
+        onDone(t("spielAngelegt"));
         return;
       }
       const gf = num("goalsFor"); const ga = num("goalsAgainst");
-      if ((gf === null) !== (ga === null)) throw new Error("Bitte beide Tore eintragen oder beide leer lassen.");
+      if ((gf === null) !== (ga === null)) throw new Error(t("bitteBeideToreEintragen"));
       body.status = status;
       const score = gf === null || ga === null ? null : { goalsFor: gf, goalsAgainst: ga, overtime: (String(f.get("overtime")) || null) as "ot" | "so" | null };
       const old = game.score;
@@ -161,63 +162,63 @@ function GameForm({ teamId, eventId, tournament, tz, window: [evStart, evEnd], g
       // Unverändert: nicht mitschicken, sonst würde ein aus den Ereignissen gerechneter Endstand zu einem „von Hand“ eingetragenen.
       if (!same) body.score = score;
       await api(`/games/${game.id}`, { method: "PATCH", body });
-      onDone("Spiel gespeichert.");
+      onDone(t("spielGespeichert"));
     } catch (err: any) { setError(err.message); } finally { setSaving(false); }
   }
 
   return (
-    <Surface as="form" onSubmit={submit} aria-label={game ? "Spiel bearbeiten" : "Spiel anlegen"} className={g.form}>
-      <Field label="Gegner" name="opponent" required maxLength={80} defaultValue={game?.opponent ?? ""} autoComplete="off" />
-      <SelectField label="Spielort" name="place" defaultValue={game ? (game.home === null ? "neutral" : game.home ? "home" : "away") : "home"}>
-        <option value="home">Heimspiel</option><option value="away">Auswärtsspiel</option><option value="neutral">Neutral</option>
+    <Surface as="form" onSubmit={submit} aria-label={game ? t("spielBearbeiten") : t("spielAnlegen")} className={g.form}>
+      <Field label={t("gegner")} name="opponent" required maxLength={80} defaultValue={game?.opponent ?? ""} autoComplete="off" />
+      <SelectField label={t("spielort")} name="place" defaultValue={game ? (game.home === null ? "neutral" : game.home ? "home" : "away") : "home"}>
+        <option value="home">{t("heimspiel")}</option><option value="away">{t("auswaertsspiel")}</option><option value="neutral">{t("neutral")}</option>
       </SelectField>
       {competitions && (
-        <SelectField label="Wettbewerb" name="competition" value={competitionId} onChange={(e) => setCompetitionId(e.target.value)}>
-          <option value="">Kein Wettbewerb</option>
-          {active.map((c) => <option key={c.id} value={c.id}>{c.name} ({COMPETITION_KIND_DE[c.kind]}){c.archived ? ", archiviert" : ""}</option>)}
-          <option value="new">Neuer Wettbewerb …</option>
+        <SelectField label={t("wettbewerb")} name="competition" value={competitionId} onChange={(e) => setCompetitionId(e.target.value)}>
+          <option value="">{t("keinWettbewerb")}</option>
+          {active.map((c) => <option key={c.id} value={c.id}>{c.name} ({COMPETITION_KIND_L[c.kind]}){c.archived ? t("archiviert") : ""}</option>)}
+          <option value="new">{t("neuerWettbewerb")}</option>
         </SelectField>
       )}
       {competitionId === "new" && (
         <div className={g.pair}>
-          <Field label="Name des Wettbewerbs" name="compName" required maxLength={80} hint="Zum Beispiel die Liga dieser Saison." />
-          <SelectField label="Art" name="compKind" defaultValue="league">
-            {COMPETITION_KINDS.map((k) => <option key={k} value={k}>{COMPETITION_KIND_DE[k]}</option>)}
+          <Field label={t("nameDesWettbewerbs")} name="compName" required maxLength={80} hint={t("zumBeispielDieLiga")} />
+          <SelectField label={t("art")} name="compKind" defaultValue="league">
+            {COMPETITION_KINDS.map((k) => <option key={k} value={k}>{COMPETITION_KIND_L[k]}</option>)}
           </SelectField>
         </div>
       )}
       {tournament && (
-        <Field label="Anwurf" name="startsAt" type="datetime-local" defaultValue={game ? (game.startsAt ? utcToLocal(new Date(game.startsAt), tz) : "") : utcToLocal(new Date(evStart), tz)}
+        <Field label={t("anwurf")} name="startsAt" type="datetime-local" defaultValue={game ? (game.startsAt ? utcToLocal(new Date(game.startsAt), tz) : "") : utcToLocal(new Date(evStart), tz)}
           min={utcToLocal(new Date(evStart), tz)} max={utcToLocal(new Date(new Date(evEnd).getTime() - 60_000), tz)}
-          hint="Beim Turnier hat jedes Spiel seine eigene Zeit. Leer lassen, wenn sie noch nicht feststeht." />
+          hint={t("beimTurnierHatJedes")} />
       )}
       <div className={g.triple}>
-        <Field label="Drittel" name="periods" type="number" min={1} max={5} required defaultValue={game?.periods ?? 3} />
-        <Field label="Minuten je Drittel" name="periodMinutes" type="number" min={5} max={30} required defaultValue={game?.periodMinutes ?? 20} />
-        <Field label="Verlängerung (Min.)" name="overtimeMinutes" type="number" min={1} max={20} defaultValue={game?.overtimeMinutes ?? ""} hint="Leer = keine" />
+        <Field label={t("drittel")} name="periods" type="number" min={1} max={5} required defaultValue={game?.periods ?? 3} />
+        <Field label={t("minutenJeDrittel")} name="periodMinutes" type="number" min={5} max={30} required defaultValue={game?.periodMinutes ?? 20} />
+        <Field label={t("verlaengerungMin")} name="overtimeMinutes" type="number" min={1} max={20} defaultValue={game?.overtimeMinutes ?? ""} hint={t("leerKeine")} />
       </div>
       {game && (
         <>
-          <SelectField label="Stand" name="status" value={status} onChange={(e) => setStatus(e.target.value as GameStatus)}>
-            {GAME_STATUSES.map((st) => <option key={st} value={st}>{GAME_STATUS_DE[st]}</option>)}
+          <SelectField label={t("stand")} name="status" value={status} onChange={(e) => setStatus(e.target.value as GameStatus)}>
+            {GAME_STATUSES.map((st) => <option key={st} value={st}>{GAME_STATUS_L[st]}</option>)}
           </SelectField>
           <fieldset className={g.fieldset}>
-            <legend className={g.legend}>Endstand</legend>
+            <legend className={g.legend}>{t("endstand2")}</legend>
             <div className={g.triple}>
-              <Field label="Tore eigenes Team" name="goalsFor" type="number" min={0} max={99} defaultValue={game.score?.goalsFor ?? ""} />
-              <Field label={`Tore ${game.opponent}`} name="goalsAgainst" type="number" min={0} max={99} defaultValue={game.score?.goalsAgainst ?? ""} />
-              <SelectField label="Entschieden" name="overtime" defaultValue={game.score?.overtime ?? ""}>
-                <option value="">In der regulären Zeit</option><option value="ot">Nach Verlängerung</option><option value="so">Nach Penaltyschießen</option>
+              <Field label={t("toreEigenesTeam")} name="goalsFor" type="number" min={0} max={99} defaultValue={game.score?.goalsFor ?? ""} />
+              <Field label={t("tore", { opponent: game.opponent })} name="goalsAgainst" type="number" min={0} max={99} defaultValue={game.score?.goalsAgainst ?? ""} />
+              <SelectField label={t("entschieden")} name="overtime" defaultValue={game.score?.overtime ?? ""}>
+                <option value="">{t("inDerRegulaerenZeit")}</option><option value="ot">{t("nachVerlaengerung")}</option><option value="so">{t("nachPenaltyschiessen")}</option>
               </SelectField>
             </div>
-            <p className={g.hint}>Für „Beendet“ braucht das Spiel einen Endstand. Mit Live-Erfassung oder Spielbericht rechnet die App ihn aus den Toren; leer lassen setzt ihn darauf zurück.</p>
+            <p className={g.hint}>{t("fuerBeendetBrauchtDas")}</p>
           </fieldset>
         </>
       )}
       {error && <Notice tone="error">{error}</Notice>}
       <Actions>
-        <Button variant="primary" type="submit" isDisabled={saving}>{game ? "Speichern" : "Spiel anlegen"}</Button>
-        <Button type="button" onPress={() => onDone()}>Abbrechen</Button>
+        <Button variant="primary" type="submit" isDisabled={saving}>{game ? t("speichern") : t("spielAnlegen")}</Button>
+        <Button type="button" onPress={() => onDone()}>{t("abbrechen")}</Button>
       </Actions>
     </Surface>
   );
@@ -240,10 +241,9 @@ function entryOf(playerId: string, spot: Spot): LineupEntry | null {
   const [line, slot] = spot.split("-");
   return { playerId, line: Number(line), slot: slot as LineupSlot, dressed: true, goalieOrder: null };
 }
-const RSVP_DE: Record<string, string> = { yes: "Zusage", maybe: "Vielleicht", no: "Absage" };
-const POSITION_DE: Record<string, string> = { goalie: "Torhüter", defense: "Verteidigung", forward: "Sturm" };
 
 function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: string; cancelled: boolean }) {
+  const t = useTranslations("termin.spiel");
   const toast = useToast();
   const [data, setData] = useState<LineupData | null>(null);
   const [editing, setEditing] = useState(false);
@@ -273,7 +273,7 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
     try {
       const r = await api<{ entries: LineupEntry[] }>(`/games/${gameId}/lineup/suggestion`);
       setSpots(Object.fromEntries(r.entries.map((e) => [e.playerId, spotOf(e)])));
-      toast.show(r.entries.length ? "Aus den Zusagen vorbelegt. Bitte prüfen und speichern." : "Noch keine Zusagen zum Vorbelegen.");
+      toast.show(r.entries.length ? t("ausDenZusagenVorbelegt") : t("nochKeineZusagenZum"));
     } catch (e: any) { setError(e.message); }
   }
   const entries = Object.entries(spots).map(([id, sp]) => entryOf(id, sp)).filter((e): e is LineupEntry => e !== null);
@@ -282,44 +282,44 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
     setSaving(true); setError("");
     try {
       await api(`/games/${gameId}/lineup`, { method: "PUT", body: { entries } });
-      toast.show("Aufstellung gespeichert."); setEditing(false); load();
+      toast.show(t("aufstellungGespeichert")); setEditing(false); load();
     } catch (e: any) { setError(e.message); } finally { setSaving(false); }
   }
 
-  const title = `Aufstellung gegen ${opponent}`;
+  const title = t("aufstellungGegen", { opponent });
   if (editing) {
     return (
       <Surface className={g.lineupEdit} aria-label={title}>
         <h3 className={g.subTitle}>{title}</h3>
-        <p className={g.hint}>Eingeladen sind {data.candidates.length} Spieler. Gäste kommen über „Nominieren“ dazu.</p>
-        <Actions><Button onPress={suggest}><Wand2 size={18} aria-hidden />Aus Zusagen vorbelegen</Button></Actions>
+        <p className={g.hint}>{t("eingeladenSindSpielerGaeste", { length: data.candidates.length })}</p>
+        <Actions><Button onPress={suggest}><Wand2 size={18} aria-hidden />{t("ausZusagenVorbelegen")}</Button></Actions>
         <ul className={g.pick}>
           {data.candidates.map((c) => (
             <li key={c.playerId} className={g.pickRow}>
               <span className={g.pickName}>
                 {c.number !== null && <span className={g.pickNumber}>{c.number}</span>}{c.name}
-                <span className={g.pickSub}>{[c.position ? POSITION_DE[c.position] : null, c.rsvp ? RSVP_DE[c.rsvp] : "keine Antwort"].filter(Boolean).join(", ")}</span>
+                <span className={g.pickSub}>{[c.position ? (POSITION_L as Record<string, string>)[c.position] : null, c.rsvp ? RSVP_SHORT_L[c.rsvp] : t("keineAntwort")].filter(Boolean).join(", ")}</span>
               </span>
-              <select aria-label={`Platz für ${c.name}`} className={g.pickSelect} value={spots[c.playerId] ?? ""}
+              <select aria-label={t("platzFuer", { name: c.name })} className={g.pickSelect} value={spots[c.playerId] ?? ""}
                 onChange={(e) => setSpots((cur) => ({ ...cur, [c.playerId]: e.target.value }))}>
-                <option value="">Nicht dabei</option>
-                <optgroup label="Torhüter"><option value="G1">Torhüter 1 (Start)</option><option value="G2">Torhüter 2</option></optgroup>
+                <option value="">{t("nichtDabei")}</option>
+                <optgroup label={t("torhueter")}><option value="G1">{t("torhueter1Start")}</option><option value="G2">{t("torhueter2")}</option></optgroup>
                 {LINEUP_LINES.map((l) => (
-                  <optgroup key={l} label={`Reihe ${l}`}>
-                    {[...FORWARD_SLOTS, ...DEFENSE_SLOTS].map((sl) => <option key={sl} value={`${l}-${sl}`}>Reihe {l}: {LINEUP_SLOT_DE[sl]}</option>)}
+                  <optgroup key={l} label={t("reihe", { l })}>
+                    {[...FORWARD_SLOTS, ...DEFENSE_SLOTS].map((sl) => <option key={sl} value={`${l}-${sl}`}>{t("reihe2", { l, v2: LINEUP_SLOT_L[sl] })}</option>)}
                   </optgroup>
                 ))}
-                <optgroup label="Sonst"><option value="X">Ohne Reihe (im Spielbericht)</option><option value="R">Nur im Kader (nicht im Spielbericht)</option></optgroup>
+                <optgroup label={t("sonst")}><option value="X">{t("ohneReiheImSpielbericht")}</option><option value="R">{t("nurImKaderNicht")}</option></optgroup>
               </select>
             </li>
           ))}
         </ul>
         {(problem || error) && <Notice tone="error">{problem ?? error}</Notice>}
         <Actions>
-          <Button variant="primary" onPress={save} isDisabled={saving || problem !== null}>Aufstellung speichern</Button>
-          <Button onPress={() => setEditing(false)}>Abbrechen</Button>
+          <Button variant="primary" onPress={save} isDisabled={saving || problem !== null}>{t("aufstellungSpeichern")}</Button>
+          <Button onPress={() => setEditing(false)}>{t("abbrechen")}</Button>
         </Actions>
-        <WhoSees>Die ganze Aufstellung sehen der Trainerstab und wer die Zusagen mit Namen sieht. Spieler und Eltern sehen nur den eigenen Platz.</WhoSees>
+        <WhoSees>{t("dieGanzeAufstellungSehen")}</WhoSees>
       </Surface>
     );
   }
@@ -333,18 +333,18 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
     <div className={g.lineup}>
       <h3 className={g.subTitle}>{title}</h3>
       {data.entries.length === 0 ? (
-        <p className={g.hint}>Noch keine Aufstellung.</p>
+        <p className={g.hint}>{t("nochKeineAufstellung")}</p>
       ) : (
         <div className={g.lines}>
           {goalies.length > 0 && (
             <Surface className={g.line}>
-              <h4 className={g.lineTitle}>Tor</h4>
-              <ul className={g.spots}>{goalies.map((e) => <li key={e.playerId}><span className={g.spotLabel}>{e.goalieOrder === 1 ? "Start" : "Ersatz"}</span>{e.name}</li>)}</ul>
+              <h4 className={g.lineTitle}>{t("tor")}</h4>
+              <ul className={g.spots}>{goalies.map((e) => <li key={e.playerId}><span className={g.spotLabel}>{e.goalieOrder === 1 ? t("start") : t("ersatz")}</span>{e.name}</li>)}</ul>
             </Surface>
           )}
           {lines.map(({ l, rows }) => (
             <Surface key={l} className={g.line}>
-              <h4 className={g.lineTitle}>Reihe {l}</h4>
+              <h4 className={g.lineTitle}>{t("reihe", { l })}</h4>
               <ul className={g.spots}>
                 {data.complete
                   ? [...FORWARD_SLOTS, ...DEFENSE_SLOTS].map((sl) => <li key={sl}><span className={g.spotLabel}>{sl}</span>{at(rows, sl)}</li>)
@@ -353,18 +353,18 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
             </Surface>
           ))}
           {loose.length > 0 && (
-            <Surface className={g.line}><h4 className={g.lineTitle}>Ohne Reihe</h4><ul className={g.spots}>{loose.map((e) => <li key={e.playerId}>{e.name}</li>)}</ul></Surface>
+            <Surface className={g.line}><h4 className={g.lineTitle}>{t("ohneReihe")}</h4><ul className={g.spots}>{loose.map((e) => <li key={e.playerId}>{e.name}</li>)}</ul></Surface>
           )}
           {reserve.length > 0 && (
-            <Surface className={g.line}><h4 className={g.lineTitle}>Nur im Kader</h4><ul className={g.spots}>{reserve.map((e) => <li key={e.playerId}>{e.name}</li>)}</ul></Surface>
+            <Surface className={g.line}><h4 className={g.lineTitle}>{t("nurImKader")}</h4><ul className={g.spots}>{reserve.map((e) => <li key={e.playerId}>{e.name}</li>)}</ul></Surface>
           )}
         </div>
       )}
       {error && <Notice tone="error">{error}</Notice>}
       {data.canManage && !cancelled && (
-        <Actions><Button onPress={startEdit}><Users size={18} aria-hidden />{data.saved ? "Aufstellung ändern" : "Aufstellung planen"}</Button></Actions>
+        <Actions><Button onPress={startEdit}><Users size={18} aria-hidden />{data.saved ? t("aufstellungAendern") : t("aufstellungPlanen")}</Button></Actions>
       )}
-      {!data.complete && <WhoSees>Du siehst nur den eigenen Platz. Die ganze Aufstellung sieht der Trainerstab.</WhoSees>}
+      {!data.complete && <WhoSees>{t("duSiehstNurDen")}</WhoSees>}
     </div>
   );
 }

@@ -99,7 +99,7 @@ export class GameEventsController {
   async list(@Param("id", uuidPipe()) id: string, @Query("since") sinceRaw: string | undefined, @Req() req: any) {
     const a = requireActor(req);
     const { game, event } = await this.game(a, id);
-    const since = parse(sinceSchema, sinceRaw);
+    const since = parse(sinceSchema, sinceRaw, "since");
     const serverTime = new Date();
     const rows = await this.db.select().from(s.gameEvents).where(and(
       eq(s.gameEvents.gameId, id),
@@ -267,7 +267,7 @@ export class GameEventsController {
     const a = requireActor(req);
     const { game } = await this.game(a, gid);
     if (!this.may(a, "game:record", game.teamId)) throw new ForbiddenException();
-    const revision = parse(revisionSchema, revRaw);
+    const revision = parse(revisionSchema, revRaw, "revision");
     if (game.status === "cancelled") throw new ConflictException("Das Spiel ist ausgefallen.");
     await writeWithAudit(this.db, a, "game:record", { op: "game_event_delete", gameId: gid, eventId: id }, async (tx) => {
       const [locked] = await tx.select().from(s.games).where(eq(s.games.id, gid)).for("update");

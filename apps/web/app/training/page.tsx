@@ -1,11 +1,13 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, Dumbbell, Image as ImageIcon, Plus, Printer } from "lucide-react";
-import { api, fmt, TYPE_DE, useMe } from "../../lib/api";
+import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Segmented, Shell, Stat, Stats, StatusPill, WhoSees } from "../../lib/ui";
 import { deDay, getParam, setParams, todayIn, trainingTeams } from "../../lib/views";
 import t from "./training.module.css";
-import { appLocale } from "../../lib/locale";
+import { appLocale, tx } from "../../lib/locale";
+import { TYPE_L } from "../../lib/labels";
 
 type Tab = "plaene" | "uebungen" | "bericht";
 
@@ -23,6 +25,7 @@ interface Report {
  * Rechte prüft der Server; die Seite blendet nur aus, was ohnehin nicht ginge.
  */
 export default function Training() {
+  const tq = useTranslations("training");
   const me = useMe();
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const teams = trainingTeams(me);
@@ -40,29 +43,29 @@ export default function Training() {
   }, [me, team, teams]);
 
   const tabs = useMemo(() => [
-    ...(current?.canPlanTraining ? [{ id: "plaene" as const, label: "Pläne" }] : []),
-    ...(anyPlan ? [{ id: "uebungen" as const, label: "Übungen" }] : []),
-    ...(current?.canViewAttendance ? [{ id: "bericht" as const, label: "Bericht" }] : []),
+    ...(current?.canPlanTraining ? [{ id: "plaene" as const, label: tq("plaene") }] : []),
+    ...(anyPlan ? [{ id: "uebungen" as const, label: tq("uebungen") }] : []),
+    ...(current?.canViewAttendance ? [{ id: "bericht" as const, label: tq("bericht") }] : []),
   ], [current, anyPlan]);
   const shown: Tab | undefined = tabs.find((x) => x.id === tab)?.id ?? tabs[0]?.id;
 
   useEffect(() => { if (team) setParams({ team, ansicht: shown ?? null }); }, [team, shown]);
 
-  if (me && !me.modules.includes("training")) return <Shell title="Training"><Notice tone="info">Das Modul Training ist im Verein ausgeschaltet.</Notice></Shell>;
+  if (me && !me.modules.includes("training")) return <Shell title={tq("training")}><Notice tone="info">{tq("dasModulTrainingIst")}</Notice></Shell>;
 
   return (
-    <Shell title="Training">
+    <Shell title={tq("training")}>
       {me && teams.length === 0 ? (
-        <EmptyState icon={Dumbbell}>Du bist in keinem Team Trainer oder Betreuer, darum gibt es hier nichts zu planen.</EmptyState>
+        <EmptyState icon={Dumbbell}>{tq("duBistInKeinem")}</EmptyState>
       ) : !me || !team ? <Loading lines={4} /> : (
         <>
           <div className={t.toolbar} data-no-print>
             {teams.length > 1 && (
-              <SelectField label="Team" value={team} onChange={(e) => setTeam(e.target.value)}>
+              <SelectField label={tq("team")} value={team} onChange={(e) => setTeam(e.target.value)}>
                 {teams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
               </SelectField>
             )}
-            {tabs.length > 1 && <Segmented label="Ansicht" options={tabs} value={shown!} onChange={setTab} />}
+            {tabs.length > 1 && <Segmented label={tq("ansicht")} options={tabs} value={shown!} onChange={setTab} />}
           </div>
           {shown === "plaene" && <Plans teamId={team} tz={tz} />}
           {shown === "uebungen" && <Exercises />}
@@ -74,6 +77,7 @@ export default function Training() {
 }
 
 function Plans({ teamId, tz }: { teamId: string; tz: string }) {
+  const tq = useTranslations("training");
   const [data, setData] = useState<{ plans: PlanRow[] } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -85,30 +89,30 @@ function Plans({ teamId, tz }: { teamId: string; tz: string }) {
   const templates = data?.plans.filter((p) => p.isTemplate) ?? [];
   const plans = data?.plans.filter((p) => !p.isTemplate) ?? [];
   const sub = (p: PlanRow) => [
-    p.totalMinutes ? `${p.totalMinutes} Min.` : null,
-    p.clubTemplate ? "für alle Teams im Verein" : p.playerCount ? (p.playerCount === 1 ? "für 1 Spieler" : `für ${p.playerCount} Spieler`) : "ganzes Team",
-    p.visibleToPlayers ? "für Spieler sichtbar" : null,
+    p.totalMinutes ? tx()("allgemein.minuten", { n: p.totalMinutes }) : null,
+    p.clubTemplate ? tx()("training.fuerAlleTeams") : p.playerCount ? tx()("training.fuerSpielerAnzahl", { count: p.playerCount }) : tx()("allgemein.ganzesTeam"),
+    p.visibleToPlayers ? tx()("allgemein.fuerSpielerSichtbar") : null,
   ].filter(Boolean).join(", ");
 
   return (
     <>
-      <p className={t.lead}>Pläne hängen an einem Termin; Vorlagen lassen sich für jeden Termin kopieren. Einen Plan legst du auch direkt am Termin an.</p>
+      <p className={t.lead}>{tq("plaeneHaengenAnEinem")}</p>
       <Actions>
-        <Button variant="primary" onPress={() => { window.location.href = `/training/plan/neu?team=${teamId}`; }}><Plus size={18} aria-hidden />Neuer Plan</Button>
-        <Button onPress={() => { window.location.href = `/training/plan/neu?team=${teamId}&vorlage=1`; }}><Plus size={18} aria-hidden />Neue Vorlage</Button>
+        <Button variant="primary" onPress={() => { window.location.href = `/training/plan/neu?team=${teamId}`; }}><Plus size={18} aria-hidden />{tq("neuerPlan")}</Button>
+        <Button onPress={() => { window.location.href = `/training/plan/neu?team=${teamId}&vorlage=1`; }}><Plus size={18} aria-hidden />{tq("neueVorlage")}</Button>
       </Actions>
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={4} />) : (
         <>
-          <GroupedList title="Vorlagen">
-            {templates.length === 0 ? <Row>Noch keine Vorlagen.</Row> : templates.map((p) => <Row key={p.id} href={`/training/plan/${p.id}`} sub={sub(p)}>{p.title}</Row>)}
+          <GroupedList title={tq("vorlagen")}>
+            {templates.length === 0 ? <Row>{tq("nochKeineVorlagen")}</Row> : templates.map((p) => <Row key={p.id} href={`/training/plan/${p.id}`} sub={sub(p)}>{p.title}</Row>)}
           </GroupedList>
-          {plans.length === 0 ? <EmptyState icon={ClipboardList}>Noch keine Pläne an Terminen.</EmptyState> : (
-            <GroupedList title="Pläne an Terminen">
+          {plans.length === 0 ? <EmptyState icon={ClipboardList}>{tq("nochKeinePlaeneAn")}</EmptyState> : (
+            <GroupedList title={tq("plaeneAnTerminen")}>
               {plans.map((p) => (
                 <Row key={p.id} href={`/training/plan/${p.id}`}
-                  sub={<>{p.startsAt ? `${TYPE_DE[p.eventType ?? ""] ?? "Termin"} ${fmt(p.startsAt, tz)}` : "ohne Termin"}{sub(p) ? `, ${sub(p)}` : ""}</>}
-                  value={p.eventStatus === "cancelled" ? <StatusPill tone="error">Fällt aus</StatusPill> : undefined}>
+                  sub={<>{p.startsAt ? `${TYPE_L[p.eventType ?? ""] ?? tq("termin")} ${fmt(p.startsAt, tz)}` : tq("ohneTermin")}{sub(p) ? `, ${sub(p)}` : ""}</>}
+                  value={p.eventStatus === "cancelled" ? <StatusPill tone="error">{tq("faelltAus")}</StatusPill> : undefined}>
                   {p.title}
                 </Row>
               ))}
@@ -116,12 +120,13 @@ function Plans({ teamId, tz }: { teamId: string; tz: string }) {
           )}
         </>
       )}
-      <WhoSees>Pläne sieht der Trainerstab des Teams. Spieler und Eltern sehen einen Plan nur am Termin, wenn „Für Spieler sichtbar“ an ist, und nur, wenn er für sie gilt.</WhoSees>
+      <WhoSees>{tq("plaeneSiehtDerTrainerstab")}</WhoSees>
     </>
   );
 }
 
 function Exercises() {
+  const tq = useTranslations("training");
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("");
   const [archived, setArchived] = useState(false);
@@ -141,14 +146,14 @@ function Exercises() {
 
   return (
     <>
-      <p className={t.lead}>Der Übungskatalog des Vereins. Übungen mit „nur für mich“ sieht nur, wer sie angelegt hat.</p>
-      <Actions><Button variant="primary" onPress={() => { window.location.href = "/training/uebung/neu"; }}><Plus size={18} aria-hidden />Neue Übung</Button></Actions>
+      <p className={t.lead}>{tq("derUebungskatalogDesVereins")}</p>
+      <Actions><Button variant="primary" onPress={() => { window.location.href = "/training/uebung/neu"; }}><Plus size={18} aria-hidden />{tq("neueUebung")}</Button></Actions>
       <div className={t.toolbar}>
-        <div className={t.grow}><Field label="Suchen" type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} /></div>
-        <Segmented label="Bestand" options={[{ id: "aktiv", label: "Aktuell" }, { id: "archiv", label: "Archiv" }]} value={archived ? "archiv" : "aktiv"} onChange={(v) => setArchived(v === "archiv")} />
+        <div className={t.grow}><Field label={tq("suchen")} type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} /></div>
+        <Segmented label={tq("bestand")} options={[{ id: "aktiv", label: tq("aktuell") }, { id: "archiv", label: tq("archiv") }]} value={archived ? "archiv" : "aktiv"} onChange={(v) => setArchived(v === "archiv")} />
       </div>
       {data && data.tags.length > 0 && (
-        <ul className={t.tags} aria-label="Nach Schlagwort filtern">
+        <ul className={t.tags} aria-label={tq("nachSchlagwortFiltern")}>
           {data.tags.map((x) => (
             <li key={x.tag}>
               <button type="button" className={t.tagButton} aria-pressed={tag === x.tag} onClick={() => setTag(tag === x.tag ? "" : x.tag)}>
@@ -160,13 +165,13 @@ function Exercises() {
       )}
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={4} />) : data.items.length === 0 ? (
-        <EmptyState icon={Dumbbell}>{q || tag ? "Keine passende Übung." : archived ? "Keine archivierten Übungen." : "Noch keine Übungen im Katalog."}</EmptyState>
+        <EmptyState icon={Dumbbell}>{q || tag ? tq("keinePassendeUebung") : archived ? tq("keineArchiviertenUebungen") : tq("nochKeineUebungenIm")}</EmptyState>
       ) : (
-        <GroupedList title={archived ? "Archiv" : "Übungen"}>
+        <GroupedList title={archived ? tq("archiv") : tq("uebungen")}>
           {data.items.map((x) => (
             <Row key={x.id} href={`/training/uebung/${x.id}`}
-              sub={[x.durationMin ? `${x.durationMin} Min.` : null, x.tags.join(", ") || null, x.mine ? "von dir" : `von ${x.authorName}`, x.visibility === "private" ? "nur für mich" : null].filter(Boolean).join("; ")}
-              value={x.hasImage ? <ImageIcon size={18} aria-label="mit Bild" /> : undefined}>
+              sub={[x.durationMin ? tx()("allgemein.minuten", { n: x.durationMin }) : null, x.tags.join(", ") || null, x.mine ? tx()("allgemein.vonDir") : tx()("allgemein.vonPerson", { name: x.authorName }), x.visibility === "private" ? tx()("training.nurFuerMich") : null].filter(Boolean).join("; ")}
+              value={x.hasImage ? <ImageIcon size={18} aria-label={tq("mitBild")} /> : undefined}>
               {x.title}
             </Row>
           ))}
@@ -177,6 +182,7 @@ function Exercises() {
 }
 
 function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
+  const tq = useTranslations("training");
   const today = todayIn(tz);
   const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
   const [to, setTo] = useState(today);
@@ -184,7 +190,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
   const [error, setError] = useState("");
   useEffect(() => {
     if (!from || !to) return;
-    if (from > to) { setError("„Von“ muss vor „Bis“ liegen."); setData(null); return; }
+    if (from > to) { setError(tq("vonMussVorBis")); setData(null); return; }
     let stale = false;
     setError("");
     api<Report>(`/teams/${teamId}/training-report?from=${from}&to=${to}`).then((d) => { if (!stale) setData(d); }).catch((e) => { if (!stale) { setError(e.message); setData(null); } });
@@ -195,24 +201,24 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
   return (
     <>
       <div className={t.toolbar} data-no-print>
-        <Field label="Von" type="date" value={from} onChange={(e) => setFrom(e.target.value)} max={to} />
-        <Field label="Bis" type="date" value={to} onChange={(e) => setTo(e.target.value)} min={from} />
-        <Button onPress={() => window.print()}><Printer size={18} aria-hidden />Drucken oder als PDF sichern</Button>
+        <Field label={tq("von")} type="date" value={from} onChange={(e) => setFrom(e.target.value)} max={to} />
+        <Field label={tq("bis")} type="date" value={to} onChange={(e) => setTo(e.target.value)} min={from} />
+        <Button onPress={() => window.print()}><Printer size={18} aria-hidden />{tq("druckenOderAlsPdf")}</Button>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={5} />) : (
         <>
-          <p className={t.meta}>{data.team.name}, {deDay(data.from)} bis {deDay(data.to)}</p>
-          <Stats label="Überblick">
-            <Stat value={data.summary.trainings} label={data.summary.trainings === 1 ? "Training" : "Trainings"} sub={data.summary.cancelled ? `${data.summary.cancelled} abgesagt` : undefined} />
-            <Stat value={data.summary.recorded} label="Termine mit Anwesenheit" sub={data.summary.notRecorded ? `${data.summary.notRecorded} noch nicht erfasst` : undefined} />
-            <Stat value={hours.toLocaleString(appLocale())} label="Stunden geplant" sub="laut Trainingsplänen" />
+          <p className={t.meta}>{tq("bis2", { name: data.team.name, v2: deDay(data.from), v3: deDay(data.to) })}</p>
+          <Stats label={tq("ueberblick")}>
+            <Stat value={data.summary.trainings} label={data.summary.trainings === 1 ? tq("training") : tq("trainings")} sub={data.summary.cancelled ? tq("abgesagt", { cancelled: data.summary.cancelled }) : undefined} />
+            <Stat value={data.summary.recorded} label={tq("termineMitAnwesenheit")} sub={data.summary.notRecorded ? tq("nochNichtErfasst", { notRecorded: data.summary.notRecorded }) : undefined} />
+            <Stat value={hours.toLocaleString(appLocale())} label={tq("stundenGeplant")} sub={tq("lautTrainingsplaenen")} />
           </Stats>
-          <Section title="Spieler">
-            {data.players.length === 0 ? <EmptyState icon={ClipboardList}>Im Zeitraum gibt es keine vergangenen Termine mit Spielern.</EmptyState> : (
+          <Section title={tq("spieler")}>
+            {data.players.length === 0 ? <EmptyState icon={ClipboardList}>{tq("imZeitraumGibtEs")}</EmptyState> : (
               <div className={t.tableWrap}>
                 <table className={t.table}>
-                  <thead><tr><th scope="col">Name</th><th scope="col">Anwesend</th><th scope="col">Entschuldigt</th><th scope="col">Unentschuldigt</th><th scope="col">Nicht erfasst</th><th scope="col">Quote</th><th scope="col">Als Gast</th></tr></thead>
+                  <thead><tr><th scope="col">{tq("name")}</th><th scope="col">{tq("anwesend")}</th><th scope="col">{tq("entschuldigt")}</th><th scope="col">{tq("unentschuldigt")}</th><th scope="col">{tq("nichtErfasst")}</th><th scope="col">{tq("quote")}</th><th scope="col">{tq("alsGast")}</th></tr></thead>
                   <tbody>
                     {data.players.map((p) => (
                       <tr key={p.playerId}>
@@ -225,17 +231,17 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
               </div>
             )}
           </Section>
-          <Section title="Termine">
-            {data.events.length === 0 ? <EmptyState icon={ClipboardList}>Keine Termine im Zeitraum.</EmptyState> : (
+          <Section title={tq("termine")}>
+            {data.events.length === 0 ? <EmptyState icon={ClipboardList}>{tq("keineTermineImZeitraum")}</EmptyState> : (
               <div className={t.tableWrap}>
                 <table className={t.table}>
-                  <thead><tr><th scope="col">Termin</th><th scope="col">Anwesend</th><th scope="col">Geplant</th></tr></thead>
+                  <thead><tr><th scope="col">{tq("termin")}</th><th scope="col">{tq("anwesend")}</th><th scope="col">{tq("geplant")}</th></tr></thead>
                   <tbody>
                     {data.events.map((e) => (
                       <tr key={e.id}>
-                        <th scope="row" className={e.cancelled ? t.cancelled : undefined}><a href={`/events/${e.id}`}>{TYPE_DE[e.type] ?? e.type} {fmt(e.startsAt, tz)}</a>{e.cancelled ? " (abgesagt)" : ""}</th>
-                        <td>{e.cancelled ? "–" : e.total === null ? "nicht erfasst" : `${e.present} von ${e.total}`}</td>
-                        <td>{e.plannedMinutes ? `${e.plannedMinutes} Min.` : "–"}</td>
+                        <th scope="row" className={e.cancelled ? t.cancelled : undefined}><a href={`/events/${e.id}`}>{TYPE_L[e.type] ?? e.type} {fmt(e.startsAt, tz)}</a>{e.cancelled ? tx()("allgemein.abgesagtSuffix") : ""}</th>
+                        <td>{e.cancelled ? "–" : e.total === null ? tq("nichtErfasst2") : tq("von2", { present: e.present ?? 0, total: e.total })}</td>
+                        <td>{e.plannedMinutes ? tq("min", { plannedMinutes: e.plannedMinutes }) : "–"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -243,7 +249,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
               </div>
             )}
           </Section>
-          <WhoSees>Den Bericht sehen der Trainerstab des Teams und der Verein. Anwesenheit mit Namen wird nach 24 Monaten gelöscht, danach bleiben nur die Zahlen am Termin. Quote = anwesend von allen bestätigten Terminen; „nicht erfasst“ = Termin im Kader ohne bestätigte Anwesenheit, zählt nicht als Fehlen. Gäste zählen nicht mit.</WhoSees>
+          <WhoSees>{tq("denBerichtSehenDer")}</WhoSees>
         </>
       )}
     </>

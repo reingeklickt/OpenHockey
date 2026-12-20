@@ -263,3 +263,17 @@ describe("M16 Migration 0031", () => {
     await pool.end();
   });
 });
+
+describe("v0.9.0 Teil N: Grundtests Nachwuchs im Katalog", () => {
+  it("neue Vorlagen kommen auch in bestehende Vereine, zweimal einspielen ändert nichts", async () => {
+    const coach = await login("trainer@dummy.test");
+    const a = (await coach.get("/tests/catalog").expect(200)).body;
+    const b = (await coach.get("/tests/catalog").expect(200)).body;
+    const list = (x: any) => (Array.isArray(x) ? x : x.tests) as any[];
+    expect(list(b).length).toBe(list(a).length);
+    const byKey = new Map(list(b).map((t: any) => [t.key, t]));
+    expect(byKey.get("test_shuttle_300_ice")).toMatchObject({ attempts: 2, pick: "avg", distance: 300, group: "endurance", standard: true });
+    expect(byKey.get("test_tech_goalie")).toMatchObject({ attempts: 2, min: 1, max: 5, group: "technique", distance: null });
+    expect(byKey.get("test_plank")).toMatchObject({ unit: "s", better: "higher" });
+  });
+});

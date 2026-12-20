@@ -95,6 +95,60 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Alle Werte eines Teams sehen Trainerstab und Admins (`test:view`, `test:record`, `test:manage`, auch über Gruppen, z. B. Athletiktrainer). Spieler und Eltern sehen eigene Werte bzw. die ihres Kindes mit Richtwert-Urteil; steht der Schalter des Teams auf „ganzes Team“, zusätzlich die Testergebnisse der anderen im Team, ohne Richtwert-Urteil und nie deren Körpermaße.
 - **Frist:** solange der Spieler im Verein ist; beim Anonymisieren nach Austritt und Archiv werden Testergebnisse und Körpermaße gelöscht (Löschkonzept).
 
+## 2i. Fragebögen (v0.9.0)
+
+- **Zweck:** Rückmeldungen aus dem Team einholen (z. B. Saisonfeedback, Zufriedenheit nach dem Training), einmalig, regelmäßig oder nach Training und Spiel.
+- **Betroffene:** Spieler der Teams (gefragt), Eltern (antworten stellvertretend), Trainerstab (legt an, wertet aus).
+- **Daten:** Fragebogen (Team, Teilgruppe, Titel, Fragen, Zeitplan), je Durchgang wer für welchen Spieler geantwortet hat und wann, die Antworten; Antworten auf Fragen mit Messwert als Messwert des Spielers. Bei anonymen Fragebögen stehen die Antworten ohne Bezug zur Person und ohne Zeit (nur „hat teilgenommen“ ist gespeichert). Keine Gesundheitsdaten in Teil D; Wellness und Belastung (Teile E und G) haben eigene Einträge.
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. f DSGVO (Verbesserung von Training und Vereinsleben); Antworten sind freiwillig.
+- **Empfänger:** Trainerstab und Admins des Teams (`survey:manage`, `survey:view`, auch über Gruppen): Zusammenfassung, bei nicht anonymen Fragebögen auch Einzelantworten mit Namen. Gibt der Trainerstab das Ergebnis für das Team frei, sehen Spieler und Eltern des Teams nach ihrer Antwort nur die Zusammenfassung ohne Freitexte. Anonyme Ergebnisse erst ab 3 Antworten.
+- **Frist:** 12 Monate nach Schluss des Durchgangs (Löschkonzept `frageboegen`); beim Anonymisieren eines Spielers werden seine Antworten mit Namen und Messwerte aus Fragebögen gelöscht.
+
+## 2j. Wellness (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Erholung und Verfassung der Spieler im Blick behalten, um Training und Belastung anzupassen (täglicher Check-in).
+- **Betroffene:** Spieler der Teams mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und antworten stellvertretend), Cheftrainer und Co-Trainer (lesen).
+- **Daten:** je Tag Schlafqualität, Schlafdauer, Frische, Muskelkater, Stress und Stimmung als Messwerte (Skala 1–5 bzw. Stunden), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf). **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a in Verbindung mit Art. 6 Abs. 1 lit. a DSGVO; Volljährige willigen selbst ein, für Minderjährige ein Elternteil, und nur wenn der Verein den Schalter „Wellness und Belastung auch für Minderjährige“ eingeschaltet hat; Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Ohne gültige Einwilligung fragt OpenHockey nicht und speichert nichts (Prüfung im Server). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
+- **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `wellness:view` hat (Standard Cheftrainer und Co-Trainer, sonst nur ausdrücklich vom Admin vergeben). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
+- **Frist:** 12 Monate nach der Messung (Löschkonzept `wellness`); Widerruf löscht alle Wellness-Werte des Spielers sofort; Ausschalten des Schalters für Minderjährige löscht ihre Werte und beendet ihre Einwilligungen; Anonymisieren löscht alle Wellness-Werte. Die Einwilligung selbst bleibt als Nachweis (Frist wie andere Einwilligungen).
+
+## 2k. Belastung (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Trainings- und Spielbelastung steuern, Überlastung früh erkennen (Verhältnis der letzten 7 zu den letzten 28 Tagen).
+- **Betroffene:** Spieler der Teams mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und antworten stellvertretend), Cheftrainer und Co-Trainer (lesen und einstellen).
+- **Daten:** je Training oder Spiel die empfundene Anstrengung (0–10) und die Minuten, daraus gerechnet die Belastung der Einheit (Anstrengung × Minuten), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf); je Team die Berechnungsmethode und die Bereichsgrenzen. Das Verhältnis wird beim Lesen gerechnet und nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** wie Wellness (2j): ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO, eigene Einwilligung (Zweck `load`) getrennt von Wellness; Minderjährige nur mit dem gemeinsamen Vereinsschalter „Wellness und Belastung auch für Minderjährige“. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
+- **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `load:view` hat (Standard Cheftrainer und Co-Trainer). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
+- **Frist:** 12 Monate nach der Messung (Löschkonzept `belastung`); Widerruf löscht alle Belastungswerte des Spielers sofort, auch die gerechneten; Ausschalten des Schalters für Minderjährige löscht ihre Werte; Anonymisieren löscht alle Belastungswerte.
+
+## 2l. Fitnessdaten aus Dateien (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Werte aus Uhr, Brustgurt oder App für Belastung und Wellness nutzen, ohne sie von Hand abzutippen.
+- **Betroffene:** Spieler mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und übernehmen), Cheftrainer und Co-Trainer (übernehmen mit `fitness:import`, lesen wie Wellness und Belastung).
+- **Daten:** je Tag Trainingsminuten, Anstrengung, Belastung, Ruhepuls, Schlafdauer als Messwerte mit Quelle (`adapter:csv`) und Kennung aus der Datei, wer übernommen hat und wann (Protokoll); die Einwilligung. Die Datei selbst wird nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung je Quelle (Zweck `fitness:csv`), Minderjährige nur mit dem gemeinsamen Vereinsschalter. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
+- **Empfänger:** wie Wellness (2j) und Belastung (2k). Keine Anbindung an Anbieter; spätere Anbieter-Adapter nur mit eigener Einwilligung und eigener Prüfung.
+- **Frist:** wie die Kategorie (12 Monate nach der Messung); Widerruf löscht sofort alle Werte dieser Quelle (andere Quellen bleiben); Anonymisieren löscht alle Wellness- und Belastungswerte.
+
+## 2m. Gesundheit (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Verletzungen und Erkrankungen begleiten, Behandlungen festhalten, die Spielfähigkeit für den Spielbetrieb kennen.
+- **Betroffene:** Spieler, bei Minderjährigen die Eltern (willigen ein, lesen), Personen mit `health:record` (z. B. Physio, erfassen und lesen), Trainerstab und Teammanager (nur Spielfähigkeit).
+- **Daten:** Art, Kurzbeschreibung, Körperregion, Datum, Notiz, Abschluss; Behandlungen (Datum, Notiz); Spielfähigkeit mit „bis“; Protokoll der Lesezugriffe (wer, wann, was); die Einwilligung. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO (Zweck `health`), für Minderjährige ein Elternteil; Spielfähigkeit ohne Diagnose für den Spielbetrieb (offen, siehe [Pruefliste-Gesundheit.md](Pruefliste-Gesundheit.md)). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#33).
+- **Empfänger:** die betroffene Person und ihre Eltern; Personen mit `health:record` im Team des Spielers (keine Standardrolle, auch nicht der Admin); Spielfähigkeit: Cheftrainer, Co-Trainer, Teammanager. Keine Weitergabe an Dritte.
+- **Frist:** Löschkonzept `gesundheit`: abgeschlossene Einträge 12 Monate nach Abschluss, offene nie automatisch; Widerruf löscht sofort; Protokoll 12 Monate nach dem Zugriff, sobald der Eintrag gelöscht ist; Anonymisieren löscht alles.
+
+## 2n. Video (v0.9.0, Modul Standard aus)
+
+- **Zweck:** Spiele im Video nachbereiten: Szenen markieren, Ausschnitte schneiden, an Spieler oder das Team freigeben, kommentieren.
+- **Betroffene:** Spieler (im Bild, markiert, mit Freigaben), bei Minderjährigen die Eltern (willigen ein, sehen Freigaben), Trainerstab und Teammanager; im Bild auch Gegner, Schiedsrichter, Zuschauer.
+- **Daten:** Videodatei (umgewandelt in Streaming-Stücke, Original wird gelöscht), Titel, Länge, Größe, verknüpftes Spiel; Markierungen (Zeit, Knopf, Notiz, Spieler); Ausschnitte, Wiedergabelisten, Kommentare, Freigaben; wer hochgeladen, markiert, kommentiert hat; die Einwilligung.
+- **Rechtsgrundlage (Vorschlag):** Aufnahme und Ansehen im Trainerstab berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO, offen); Markieren und persönliches Teilen nur mit Einwilligung (Zweck `video`, Art. 6 Abs. 1 lit. a), für Minderjährige ein Elternteil. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#49, siehe [Pruefliste-Video.md](Pruefliste-Video.md)).
+- **Empfänger:** Cheftrainer, Co-Trainer, Teammanager des Teams; Spieler und Eltern nur Freigegebenes. Dateien bleiben auf dem Server des Vereins, Wiedergabe nur über kurzlebige signierte Links. Keine Weitergabe an Dritte.
+- **Frist:** Aufbewahrungsfrist des Vereins (Standard 12 Monate ab Hochladen, höchstens 36), danach Video mit allem, was daran hängt, gelöscht; abgebrochene Uploads nach 2 Tagen; Widerruf entfernt Markierungen und persönliche Freigaben sofort.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

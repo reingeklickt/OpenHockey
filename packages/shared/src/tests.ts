@@ -23,9 +23,18 @@ export const BODY_RANGE: Record<BodyKind, { min: number; max: number; decimals: 
 export const TEST_PICK_DE: Record<TestPick, string> = {
   best: "bester Versuch", avg: "Mittel aller Versuche", last: "letzter Versuch", avg_best2: "Mittel der zwei besten",
 };
-export const TEST_GROUP_DE: Record<(typeof TEST_GROUPS)[number], string> = { ice: "Eis", athletic: "Athletik", endurance: "Ausdauer" };
+export const TEST_GROUP_DE: Record<(typeof TEST_GROUPS)[number], string> = { ice: "Eis", athletic: "Athletik", endurance: "Ausdauer", technique: "Technik" };
 export const TEST_VALUE_TYPES = ["time", "number", "count"] as const;
 export const TEST_VALUE_TYPE_DE: Record<(typeof TEST_VALUE_TYPES)[number], string> = { time: "Zeit", number: "Zahl", count: "Anzahl" };
+
+/**
+ * v0.9.0 Teil N: mittlere Geschwindigkeit in m/s aus Strecke und Zeit (z. B. 300-m-Pendellauf).
+ * Beim Pendellauf über die volle Strecke gilt das als Schätzung der maximalen aeroben Geschwindigkeit.
+ */
+export function testSpeed(distanceM: number | null | undefined, seconds: number | null | undefined): number | null {
+  if (!distanceM || !seconds || !(seconds > 0) || !Number.isFinite(seconds)) return null;
+  return Math.round((distanceM / seconds) * 100) / 100;
+}
 
 /** Hat ein Wert höchstens `decimals` Nachkommastellen? (gegen Rundungsrauschen mit kleiner Toleranz) */
 export function fitsDecimals(v: number, decimals: number): boolean {
@@ -34,7 +43,7 @@ export function fitsDecimals(v: number, decimals: number): boolean {
 }
 
 const key = z.string().regex(METRIC_KEY, "Schlüssel: Kleinbuchstaben, Ziffern und _ (höchstens 40)")
-  .refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_ oder body_ sind für Vorlagen reserviert");
+  .refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_, body_, wellness_ oder load_ sind für Vorlagen reserviert");
 const bound = z.number().finite().min(-1_000_000).max(1_000_000);
 
 /** Eigenen Test anlegen. Einheit, „besser ist“ und welcher Versuch zählt stehen danach fest (alte Zahlen sollen nichts anderes bedeuten). */
@@ -104,7 +113,7 @@ export function testResult(values: readonly number[], pick: TestPick, better: "h
   }
 }
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT")
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum als JJJJ-MM-TT", abort: true })
   .refine((d) => { const x = new Date(`${d}T12:00:00Z`); return !Number.isNaN(x.getTime()) && x.toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
 const metricKeys = z.array(z.string().regex(METRIC_KEY)).min(1, "Mindestens einen Test wählen").max(30)
   .refine((ks) => new Set(ks).size === ks.length, "Test doppelt gewählt");

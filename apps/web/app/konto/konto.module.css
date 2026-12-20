@@ -8,5 +8,5 @@
 .whoText span { font-size: 14px; color: var(--c-muted); overflow-wrap: anywhere; }
 .icon { flex: none; color: var(--c-link); }
 /* Unterseite: der Seitentitel nennt den Bereich schon; die gleiche Abschnittsüberschrift bleibt nur für Screenreader. */
-.sub > section:first-child > div:first-child > h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sub > section:first-child:not(:has(~ section)) > div:first-child > h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sub > section:first-child { margin-top: 0; }

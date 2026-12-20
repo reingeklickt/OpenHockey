@@ -475,9 +475,14 @@ export class EventsController {
     // M14: je Termin die eingeladenen Kinder (Teilgruppe, Nominierung), in einer Abfrage statt pro Termin und Kind.
     const invited = await invitedPairs(this.db, rows.map((r) => r.event.id), kids.map((k) => k.id));
     const teams = visibleTeamIds(a, now);
+    const subIds = [...new Set(rows.map((r) => r.event.subgroupId).filter((x): x is string => !!x))];
+    const subNames = new Map(subIds.length ? (await this.db.select({ id: s.teamSubgroups.id, name: s.teamSubgroups.name }).from(s.teamSubgroups)
+      .where(inArray(s.teamSubgroups.id, subIds))).map((x) => [x.id, x.name] as const) : []);
     const out = rows.map((r) => ({
       ...r.event,
       teamName: r.teamName,
+      /** 0.9.0: Termin nur für eine Teilgruppe. */
+      subgroupName: r.event.subgroupId ? subNames.get(r.event.subgroupId) ?? null : null,
       /** M12: nur über einen Dienst einer eigenen Gruppe sichtbar (keine Zusagen, nur Termin und Dienste). */
       access: teams === "all" || teams.has(r.event.teamId) ? "team" as const : "group_task" as const,
       players: kids.filter((k) => invited.has(`${r.event.id}:${k.id}`)).map((k) => ({

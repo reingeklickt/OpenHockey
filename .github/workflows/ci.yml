@@ -25,6 +25,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: PGPASSWORD=oh psql -h localhost -U oh openhockey -c 'create database openhockey_test'
+      # v0.9.0 Teil K: Video-Tests wandeln ein kurzes Testvideo um.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm test
       - run: pnpm --filter @openhockey/web build
 
@@ -46,6 +48,7 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @openhockey/e2e exec playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm --filter @openhockey/e2e e2e
       - uses: actions/upload-artifact@v4
         if: failure()

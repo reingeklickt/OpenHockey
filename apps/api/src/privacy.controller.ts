@@ -1,3 +1,4 @@
+import { healthRecordsOf, logHealthAccess } from "./player-health.controller";
 import {
   Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, Res, UseGuards,
 } from "@nestjs/common";
@@ -5,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { accountDeleteSchema, bulkAnonymizeSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
@@ -67,6 +68,8 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `u:${uid}`));
   await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `u:${uid}`));
   await tx.update(s.pollBallots).set({ answeredByUserId: null }).where(eq(s.pollBallots.answeredByUserId, uid));
+  // v0.9.0 Teil D: die Antwort gehört dem Spieler; wer sie abgegeben hat, entfällt mit dem Konto.
+  await tx.update(s.surveyResponses).set({ answeredByUserId: null }).where(eq(s.surveyResponses.answeredByUserId, uid));
   await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
   await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
   await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
@@ -95,6 +98,24 @@ async function pollAnswersOf(q: Db | Tx, voterKey: string, answeredBy?: string) 
     /** Eigene Stimme oder stellvertretend für einen Spieler (Team-Abstimmung). */
     forPlayer: b.key.startsWith("p:"),
     choices: b.anonymous ? null : votes.filter((v) => v.announcementId === b.id && v.key === b.key).map((v) => v.label),
+  }));
+}
+
+/** v0.9.0 Teil D: beantwortete Fragebögen eines Spielers (Auskunft). Werte mit Messwert stehen zusätzlich unter `measurements`. */
+async function surveyAnswersOf(q: Db | Tx, playerId: string) {
+  const rows = await q.select({ roundId: s.surveyResponses.roundId, answeredAt: s.surveyResponses.answeredAt, title: s.surveys.title, anonymous: s.surveys.anonymous })
+    .from(s.surveyResponses).innerJoin(s.surveyRounds, eq(s.surveyRounds.id, s.surveyResponses.roundId)).innerJoin(s.surveys, eq(s.surveys.id, s.surveyRounds.surveyId))
+    .where(eq(s.surveyResponses.playerId, playerId)).orderBy(asc(s.surveyResponses.answeredAt)).limit(EXPORT_LIMIT);
+  const answers = await q.select({ roundId: s.surveyAnswers.roundId, question: s.surveyQuestions.label, num: s.surveyAnswers.valueNum, text: s.surveyAnswers.valueText })
+    .from(s.surveyAnswers).innerJoin(s.surveyQuestions, eq(s.surveyQuestions.id, s.surveyAnswers.questionId)).where(eq(s.surveyAnswers.responsePlayerId, playerId));
+  const metric = await q.select({ roundId: s.measurements.surveyRoundId, question: s.surveyQuestions.label, num: s.measurements.value })
+    .from(s.measurements).innerJoin(s.surveyRounds, eq(s.surveyRounds.id, s.measurements.surveyRoundId))
+    .innerJoin(s.surveyQuestions, and(eq(s.surveyQuestions.surveyId, s.surveyRounds.surveyId), eq(s.surveyQuestions.metricId, s.measurements.metricId)))
+    .where(and(eq(s.measurements.playerId, playerId), isNotNull(s.measurements.surveyRoundId)));
+  return rows.map((r) => ({
+    title: r.title, anonymous: r.anonymous, answeredAt: r.answeredAt,
+    answers: r.anonymous ? null : [...answers, ...metric.map((m) => ({ ...m, text: null }))].filter((x) => x.roundId === r.roundId)
+      .map((x) => ({ question: x.question, value: x.text ?? (x.num === null ? null : Number(x.num)) })),
   }));
 }
 
@@ -146,6 +167,20 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
     inArray(s.gameLineups.gameId, tx.select({ id: s.games.id }).from(s.games).where(inArray(s.games.eventId, futureEvents)))));
   // M16: Testergebnisse und Körpermaße werden gelöscht (kein Teamergebnis hängt daran, kürzeste Frist).
   await deleteTestAndBodyMeasurements(tx, playerId);
+  // v0.9.0 Teil D: Antworten mit Namen und daraus entstandene Messwerte. Anonyme Antworten haben keinen Bezug und bleiben im Ergebnis.
+  await tx.delete(s.surveyAnswers).where(eq(s.surveyAnswers.responsePlayerId, playerId));
+  await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId), isNotNull(s.measurements.surveyRoundId)));
+  await tx.delete(s.surveyResponses).where(eq(s.surveyResponses.playerId, playerId));
+  // v0.9.0 Teil E: alle Wellness-Werte (Gesundheitsdaten), auch von Hand erfasste. Die Einwilligungen bleiben als Nachweis.
+  await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId),
+    inArray(s.measurements.metricId, tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(inArray(s.metricDefinitions.category, ["wellness", "load"])))));
+  // v0.9.0 Teil J: Gesundheit vollständig (Einträge mit Behandlungen, Spielfähigkeit, Protokoll): ohne Person kein Zweck.
+  await tx.delete(s.healthRecords).where(eq(s.healthRecords.playerId, playerId));
+  await tx.delete(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, playerId));
+  await tx.delete(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, playerId));
+  // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist.
+  await tx.delete(s.videoMarkerPlayers).where(eq(s.videoMarkerPlayers.playerId, playerId));
+  await tx.delete(s.videoShares).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId)));
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -224,6 +259,21 @@ export class PrivacyController {
       // M15 Teil B: Spielereignisse mit Beteiligung des Spielers (Rolle, ohne andere Namen) und Messwerte.
       const gameEvents = (await gameEventsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
       const measurements = (await measurementsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
+      // v0.9.0 Teil D: Fragebögen. Anonyme nur mit „teilgenommen“ (die Antworten haben keinen Bezug mehr zur Person).
+      const surveyAnswers = await surveyAnswersOf(tx, id);
+      // v0.9.0 Teil J: Gesundheit mit Protokoll; die Auskunft selbst wird als Lesezugriff protokolliert.
+      const health = await healthRecordsOf(tx, [id]);
+      const [fitnessStatus] = await tx.select({ status: s.playerFitnessStatus.status, until: s.playerFitnessStatus.untilDate, updatedAt: s.playerFitnessStatus.updatedAt })
+        .from(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, id));
+      if (health.length) await logHealthAccess(tx, a.clubId, a.userId, [id], "export");
+      const healthAccess = await tx.select({ at: s.healthAccessLog.at, action: s.healthAccessLog.action }).from(s.healthAccessLog)
+        .where(eq(s.healthAccessLog.playerId, id)).orderBy(asc(s.healthAccessLog.at)).limit(EXPORT_LIMIT);
+      // v0.9.0 Teil K–M: Markierungen in Videos (Video, Stelle, Knopf) und persönliche Freigaben (ohne Inhalt der Videos).
+      const videoMarkers = await tx.select({ video: s.videos.title, atMs: s.videoMarkers.atMs, button: s.videoButtons.label, note: s.videoMarkers.note })
+        .from(s.videoMarkerPlayers).innerJoin(s.videoMarkers, eq(s.videoMarkers.id, s.videoMarkerPlayers.markerId)).innerJoin(s.videos, eq(s.videos.id, s.videoMarkers.videoId))
+        .innerJoin(s.videoButtons, eq(s.videoButtons.id, s.videoMarkers.buttonId)).where(eq(s.videoMarkerPlayers.playerId, id)).orderBy(asc(s.videoMarkers.createdAt)).limit(EXPORT_LIMIT);
+      const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
+        .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
       return {
         exportedAt: new Date(), club: club!.name,
         player: {
@@ -234,7 +284,9 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements,
+        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
+        health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess,
+        videoMarkers, videoShares,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

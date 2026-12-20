@@ -1,9 +1,11 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { BODY_DE, BODY_KINDS, BODY_RANGE, type BodyKind } from "@openhockey/shared";
+import { BODY_KIND_L } from "./labels";
 import { api } from "./api";
-import { appLocale } from "./locale";
+import { appLocale, tx } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, useConfirm, useToast, WhoSees } from "./ui";
 import { deDay } from "./views";
 import s from "../app/verwaltung.module.css";
@@ -20,6 +22,7 @@ const today = () => { const d = new Date(); return new Date(d.getTime() - d.getT
  * dürfen Trainerstab, Admin und Kader oder Spieler/Eltern, wenn der Verein Größe und Gewicht zur Selbstpflege freigegeben hat.
  */
 export function BodyHistory({ playerId, onChange }: { playerId: string; onChange: () => void }) {
+  const t = useTranslations("koerpermasse");
   const toast = useToast();
   const confirm = useConfirm();
   const [data, setData] = useState<Body | null>(null);
@@ -34,53 +37,53 @@ export function BodyHistory({ playerId, onChange }: { playerId: string; onChange
   const r = BODY_RANGE[kind];
 
   async function remove(e: Entry & { kind: BodyKind }) {
-    if (!(await confirm({ title: `${BODY_DE[e.kind].label} löschen?`, danger: true, confirm: "Löschen", message: `${fmt(e.kind, e.value)} vom ${deDay(e.measuredOn)} wird gelöscht.` }))) return;
-    try { await api(`/players/${playerId}/body/${e.id}`, { method: "DELETE" }); toast.show("Wert gelöscht."); await load(); onChange(); }
+    if (!(await confirm({ title: t("loeschen", { label: BODY_KIND_L[e.kind] }), danger: true, confirm: t("loeschen2"), message: t("vomWirdGeloescht", { v1: fmt(e.kind, e.value), v2: deDay(e.measuredOn) }) }))) return;
+    try { await api(`/players/${playerId}/body/${e.id}`, { method: "DELETE" }); toast.show(t("wertGeloescht")); await load(); onChange(); }
     catch (err: any) { setError(err.message); }
   }
 
   return (
     <>
-      <GroupedList title="Größe und Gewicht im Verlauf" footer={
-        <WhoSees>Sehen alle, die dieses Profil sehen dürfen, nie andere Spieler oder Eltern im Team. Ein Wert je Tag; ein neuer Wert am selben Tag ersetzt den alten.</WhoSees>
+      <GroupedList title={t("groesseUndGewichtIm")} footer={
+        <WhoSees>{t("sehenAlleDieDieses")}</WhoSees>
       }>
-        {entries.length === 0 && <Row>Noch keine Werte eingetragen.</Row>}
+        {entries.length === 0 && <Row>{t("nochKeineWerteEingetragen")}</Row>}
         {entries.map((e) => (
           <Row key={e.id} sub={deDay(e.measuredOn)} value={data.canEdit ? (
-            <Button variant="plain" aria-label={`${BODY_DE[e.kind].label} vom ${deDay(e.measuredOn)} löschen`} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
+            <Button variant="plain" aria-label={t("vomLoeschen", { label: BODY_KIND_L[e.kind], v2: deDay(e.measuredOn) })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
           ) : undefined}>
-            {BODY_DE[e.kind].label}: {fmt(e.kind, e.value)}
+            {BODY_KIND_L[e.kind]}: {fmt(e.kind, e.value)}
           </Row>
         ))}
       </GroupedList>
       {error && !adding && <Notice tone="error">{error}</Notice>}
-      {data.canEdit && !adding && <Actions><Button onPress={() => { setError(""); setAdding(true); }}><Plus size={18} aria-hidden />Größe oder Gewicht eintragen</Button></Actions>}
+      {data.canEdit && !adding && <Actions><Button onPress={() => { setError(""); setAdding(true); }}><Plus size={18} aria-hidden />{t("groesseOderGewichtEintragen")}</Button></Actions>}
       {data.canEdit && adding && (
-        <Surface as="form" className={s.form} aria-label="Größe oder Gewicht eintragen" onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
+        <Surface as="form" className={s.form} aria-label={t("groesseOderGewichtEintragen")} onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
           ev.preventDefault();
           const f = new FormData(ev.currentTarget);
           setError("");
           try {
             await api(`/players/${playerId}/body`, { method: "POST", body: { kind, value: Number(String(f.get("value")).replace(",", ".")), measuredOn: String(f.get("measuredOn")) } });
-            toast.show("Wert eingetragen.");
+            toast.show(t("wertEingetragen"));
             setAdding(false);
             await load();
             onChange();
           } catch (err: any) { setError(err.message); }
         }}>
-          <h2 className={s.label}>Größe oder Gewicht eintragen</h2>
+          <h2 className={s.label}>{t("groesseOderGewichtEintragen")}</h2>
           <div className={s.two}>
-            <SelectField label="Was" value={kind} onChange={(e) => setKind(e.target.value as BodyKind)}>
-              {BODY_KINDS.map((k) => <option key={k} value={k}>{BODY_DE[k].label} in {BODY_DE[k].unit}</option>)}
+            <SelectField label={t("was")} value={kind} onChange={(e) => setKind(e.target.value as BodyKind)}>
+              {BODY_KINDS.map((k) => <option key={k} value={k}>{t("in", { label: BODY_KIND_L[k], unit: BODY_DE[k].unit })}</option>)}
             </SelectField>
-            <Field label={`${BODY_DE[kind].label} in ${BODY_DE[kind].unit}`} name="value" type="number" inputMode="decimal" required
-              min={r.min} max={r.max} step={r.decimals ? 1 / 10 ** r.decimals : 1} hint={`${r.min} bis ${r.max}${r.decimals ? ", eine Nachkommastelle" : ""}`} />
-            <Field label="Gemessen am" name="measuredOn" type="date" required defaultValue={today()} max={today()} />
+            <Field label={t("in", { label: BODY_KIND_L[kind], unit: BODY_DE[kind].unit })} name="value" type="number" inputMode="decimal" required
+              min={r.min} max={r.max} step={r.decimals ? 1 / 10 ** r.decimals : 1} hint={`${tx()("allgemein.vonBis", { from: r.min, to: r.max })}${r.decimals ? t("eineNachkommastelle") : ""}`} />
+            <Field label={t("gemessenAm")} name="measuredOn" type="date" required defaultValue={today()} max={today()} />
           </div>
           {error && <Notice tone="error">{error}</Notice>}
           <Actions>
-            <Button variant="primary" type="submit">Speichern</Button>
-            <Button onPress={() => setAdding(false)}>Abbrechen</Button>
+            <Button variant="primary" type="submit">{t("speichern")}</Button>
+            <Button onPress={() => setAdding(false)}>{t("abbrechen")}</Button>
           </Actions>
         </Surface>
       )}

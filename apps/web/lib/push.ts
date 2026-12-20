@@ -1,4 +1,5 @@
 "use client";
+import { tx } from "./locale";
 import { api, ApiError } from "./api";
 
 const PENDING_KEY = "oh-push-pending-delete"; // Endpunkt, dessen Löschen beim Abmelden nicht geklappt hat (z. B. ohne Netz)
@@ -37,7 +38,7 @@ async function registration() {
 
 function label() {
   const ua = navigator.userAgent;
-  const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "Gerät";
+  const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : tx()("allgemein.geraet");
   const br = /Firefox\//.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
   return `${os} ${br}`.trim();
 }
@@ -60,8 +61,8 @@ export async function pushState(): Promise<PushState> {
 /** Nur aus einem Tipp heraus aufrufen (iOS verlangt das). Wirft bei Ablehnung. */
 export async function enableOnThisDevice(): Promise<void> {
   const cfg = await api<PushConfig>("/push/config");
-  if (!cfg.enabled || !cfg.publicKey) throw new Error("Push ist auf diesem Server nicht eingerichtet.");
-  if ((await Notification.requestPermission()) !== "granted") throw new Error("Die Berechtigung wurde nicht erteilt.");
+  if (!cfg.enabled || !cfg.publicKey) throw new Error(tx()("push.nichtEingerichtet"));
+  if ((await Notification.requestPermission()) !== "granted") throw new Error(tx()("push.keineBerechtigung"));
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
   const key = toKey(cfg.publicKey);

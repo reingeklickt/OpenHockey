@@ -1,19 +1,21 @@
 import { localToUtc, type PlayerPosition, type SelfEditField, type Shoots } from "@openhockey/shared";
 import type { Me } from "./api";
-import { appLocale } from "./locale";
+import { appLocale, tx } from "./locale";
 
 /** Antworten der Lese-Endpunkte aus M9 Teil D (apps/api/src/views.controller.ts). */
 export interface CalEvent {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; canEdit: boolean;
   /** M10: Halle; `visible: false` = Belegung eines fremden Teams (nur bei Hallenfilter für den Stab), ohne Link. */
   venueId: string | null; venueName: string | null; visible: boolean;
+  /** 0.9.0: Termin nur für eine Teilgruppe. */
+  subgroupName?: string | null;
 }
 export interface Overview {
   team: { id: string; name: string; ageGroup: string | null };
   /** M10 Teil E: Eiszeiten des Teams (gültige und künftige Blöcke). */
   iceSlots: { id: string; venueName: string; weekday: number; startsAt: string; endsAt: string; validFrom: string; validTo: string | null; note: string | null }[];
   players: { id: string; firstName: string; lastName: string; number: number | null; position: PlayerPosition | null; kind?: "primary" | "secondary" | "guest"; eventsScope?: "all" | "nominated"; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null; participation: { yes: number; total: number }; unavailableUntil: string | null }[];
-  upcoming: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string; counts: { yes: number; maybe: number; no: number; open: number }; freeHelperSlots: number }[];
+  upcoming: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string; subgroupName?: string | null; counts: { yes: number; maybe: number; no: number; open: number }; freeHelperSlots: number }[];
 }
 export interface ProfileEvent { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; answer: string }
 export interface Profile {
@@ -43,8 +45,8 @@ export const trainingTeams = (me: Me | null) => me?.teams.filter((t) => !t.archi
 /** „8 von 10 (80 %)“; ohne vergangene Termine „noch keine Termine“. */
 export function participationText(p: { yes: number; total: number } | null) {
   if (!p) return "";
-  if (p.total === 0) return "noch keine vergangenen Termine";
-  return `${p.yes} von ${p.total} (${Math.round((p.yes / p.total) * 100)}\u00a0%)`; // geschütztes Leerzeichen: „(0“ und „%)“ nicht trennen
+  if (p.total === 0) return tx()("kader.keineVergangenenTermine");
+  return tx()("kader.beteiligungQuote", { yes: p.yes, total: p.total, pct: Math.round((p.yes / p.total) * 100) }); // geschütztes Leerzeichen: „(0“ und „%)“ nicht trennen
 }
 
 /** Ausfall zählt nur, solange das Datum nicht vorbei ist (Datum ohne Uhrzeit, YYYY-MM-DD). */

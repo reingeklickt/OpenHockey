@@ -1,10 +1,10 @@
-import { BODY_TEMPLATE, ICE_HOCKEY_TEMPLATE, TEST_TEMPLATE, type MetricTemplateEntry } from "@openhockey/shared";
+import { BODY_TEMPLATE, ICE_HOCKEY_TEMPLATE, TEST_TEMPLATE, WELLNESS_TEMPLATE, LOAD_TEMPLATE, FITNESS_TEMPLATE, type MetricTemplateEntry } from "@openhockey/shared";
 import * as s from "./schema";
 import type { Db } from "./client";
 import type { Tx } from "./write";
 
 /** Reihenfolge im Katalog: Spielwerte ab 10, Tests ab 10010, Körpermaße ab 20010 (Migration 0031 nutzt dieselben Zahlen). */
-export const TEMPLATE_SORT_BASE = { game: 0, test: 10_000, body: 20_000 } as const;
+export const TEMPLATE_SORT_BASE = { game: 0, test: 10_000, body: 20_000, wellness: 30_000, load: 40_000, fitness: 50_000 } as const;
 
 const rows = (clubId: string, entries: readonly MetricTemplateEntry[], base: number) => entries.map((e, i) => ({
   clubId, key: e.key, name: e.name, short: e.short, unit: e.unit ?? null, valueType: e.valueType, better: e.better,
@@ -24,5 +24,8 @@ export async function seedMetricTemplate(q: Db | Tx, clubId: string): Promise<vo
     ...rows(clubId, ICE_HOCKEY_TEMPLATE, TEMPLATE_SORT_BASE.game),
     ...rows(clubId, TEST_TEMPLATE, TEMPLATE_SORT_BASE.test),
     ...rows(clubId, BODY_TEMPLATE, TEMPLATE_SORT_BASE.body),
+    ...rows(clubId, WELLNESS_TEMPLATE, TEMPLATE_SORT_BASE.wellness),
+    ...rows(clubId, LOAD_TEMPLATE, TEMPLATE_SORT_BASE.load),
+    ...rows(clubId, FITNESS_TEMPLATE, TEMPLATE_SORT_BASE.fitness),
   ]).onConflictDoNothing({ target: [s.metricDefinitions.clubId, s.metricDefinitions.key] });
 }

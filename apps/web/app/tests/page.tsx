@@ -3,13 +3,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClipboardList, Plus } from "lucide-react";
-import { TEST_GROUP_DE, TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICK_DE, TEST_PICKS, TEST_VALUE_TYPE_DE, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
+import { TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICKS, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams, todayIn } from "../../lib/views";
 import { dayLabel } from "./testday";
 import { TargetsEditor, targetSummary, type Target } from "./Targets";
 import st from "./tests.module.css";
+import { tx } from "../../lib/locale";
+import { TEST_GROUP_L, TEST_PICK_L, TEST_VALUE_TYPE_L } from "../../lib/labels";
 
 interface Test {
   key: string; name: string; short: string; unit: string | null; valueType: string; better: "higher" | "lower";
@@ -25,9 +27,9 @@ function keyFrom(name: string) {
 }
 
 const describe = (t: Test) => [
-  t.short, t.unit ?? "", t.better === "lower" ? "weniger ist besser" : "mehr ist besser",
-  t.attempts > 1 ? `${t.attempts} Versuche, zählt: ${TEST_PICK_DE[t.pick]}` : "1 Versuch",
-  t.standard ? "Vorlage" : "eigener Test", t.archived ? "ausgeblendet" : "",
+  t.short, t.unit ?? "", t.better === "lower" ? tx()("leistungstests.uebersicht.wenigerBesser") : tx()("leistungstests.uebersicht.mehrBesser"),
+  t.attempts > 1 ? tx()("leistungstests.uebersicht.versucheZaehlt", { n: t.attempts, pick: TEST_PICK_L[t.pick] }) : tx()("leistungstests.uebersicht.einVersuch"),
+  t.standard ? tx()("leistungstests.uebersicht.vorlage") : tx()("leistungstests.uebersicht.eigenerTest"), t.archived ? tx()("leistungstests.uebersicht.ausgeblendet") : "",
 ].filter(Boolean).join(", ");
 
 /**
@@ -35,6 +37,7 @@ const describe = (t: Test) => [
  * den Katalog pflegt, wer den Wertekatalog pflegt (Admin oder Gruppe mit diesem Recht). Einheit, Richtung und Zählregel stehen fest.
  */
 export default function Tests() {
+  const tr = useTranslations("leistungstests.uebersicht");
   const toast = useToast();
   const tl = useTranslations("leistungstests");
   const [targetsOf, setTargetsOf] = useState<string | null>(null);
@@ -51,39 +54,39 @@ export default function Tests() {
   }
 
   return (
-    <Shell title="Leistungstests">
-      <p className={st.lead}>Testtage je Team mit Erfassung am Handy oder per CSV, darunter der Testkatalog des Vereins.</p>
+    <Shell title={tr("leistungstests")}>
+      <p className={st.lead}>{tr("testtageJeTeamMit")}</p>
       <p><Link className={st.back} href="/tests/vergleich">{tl("vergleich.titel")}</Link></p>
       {error && <Notice tone="error">{error}</Notice>}
       <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} />
-      <h2 className={st.catalogTitle}>Testkatalog</h2>
+      <h2 className={st.catalogTitle}>{tr("testkatalog")}</h2>
       {!data ? <Loading lines={6} /> : TEST_GROUPS.map((g) => {
         const list = data.tests.filter((t) => t.group === g);
         if (!list.length) return null;
         return (
-          <GroupedList key={g} title={TEST_GROUP_DE[g]}>
+          <GroupedList key={g} title={TEST_GROUP_L[g]}>
             {list.map((t) => {
               const e = edit[t.key];
               return (
-                <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }))].filter(Boolean).join(" · ")} value={data.canManage && !e && targetsOf !== t.key ? (
+                <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }))].filter(Boolean).join(", ")} value={data.canManage && !e && targetsOf !== t.key ? (
                   <Actions>
                     <Button variant="plain" aria-label={tl("richtwerte.knopfFuer", { test: t.name })} onPress={() => setTargetsOf(t.key)}>{tl("richtwerte.knopf")}</Button>
-                    <Button variant="plain" aria-label={`${t.name} bearbeiten`} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts } })}>Bearbeiten</Button>
-                    <Button variant="plain" aria-label={`${t.name} ${t.archived ? "einblenden" : "ausblenden"}`} onPress={() => patch(t, { archived: !t.archived }, t.archived ? "Test wieder eingeblendet." : "Test ausgeblendet.")}>{t.archived ? "Einblenden" : "Ausblenden"}</Button>
+                    <Button variant="plain" aria-label={tr("bearbeiten2", { name: t.name })} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts } })}>{tr("bearbeiten")}</Button>
+                    <Button variant="plain" aria-label={`${t.name} ${t.archived ? "einblenden" : "ausblenden"}`} onPress={() => patch(t, { archived: !t.archived }, t.archived ? tr("testWiederEingeblendet") : tr("testAusgeblendet"))}>{t.archived ? tr("einblenden") : tr("ausblenden")}</Button>
                   </Actions>
                 ) : undefined}>
                   {targetsOf === t.key ? (
                     <TargetsEditor test={t} onCancel={() => setTargetsOf(null)} onDone={() => { setTargetsOf(null); void load(); }} />
                   ) : e ? (
                     <div className={st.inlineForm}>
-                      <Field label="Name" value={e.name} maxLength={80} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, name: x.target.value } })} />
-                      <Field label="Kürzel" value={e.short} maxLength={8} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, short: x.target.value } })} />
-                      <SelectField label="Versuche" value={e.attempts} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, attempts: Number(x.target.value) } })}>
+                      <Field label={tr("name")} value={e.name} maxLength={80} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, name: x.target.value } })} />
+                      <Field label={tr("kuerzel")} value={e.short} maxLength={8} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, short: x.target.value } })} />
+                      <SelectField label={tr("versuche")} value={e.attempts} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, attempts: Number(x.target.value) } })}>
                         {Array.from({ length: TEST_MAX_ATTEMPTS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
                       </SelectField>
                       <Actions>
-                        <Button variant="primary" isDisabled={!e.name.trim() || !e.short.trim()} onPress={() => patch(t, { name: e.name.trim(), short: e.short.trim(), attempts: e.attempts }, "Gespeichert.")}>Speichern</Button>
-                        <Button variant="plain" onPress={() => setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; })}>Abbrechen</Button>
+                        <Button variant="primary" isDisabled={!e.name.trim() || !e.short.trim()} onPress={() => patch(t, { name: e.name.trim(), short: e.short.trim(), attempts: e.attempts }, tr("gespeichert"))}>{tr("speichern")}</Button>
+                        <Button variant="plain" onPress={() => setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; })}>{tr("abbrechen")}</Button>
                       </Actions>
                     </div>
                   ) : t.name}
@@ -94,7 +97,7 @@ export default function Tests() {
         );
       })}
       {data?.canManage && <NewTest onCreated={load} />}
-      <WhoSees>Testtage sieht der Trainerstab des Teams, den Katalog der ganze Trainerstab. Pflegen darf der Admin oder eine Gruppe mit dem Recht „Wertekatalog pflegen“. Ausgeblendete Tests behalten ihre Ergebnisse.</WhoSees>
+      <WhoSees>{tr("testtageSiehtDerTrainerstab")}</WhoSees>
     </Shell>
   );
 }
@@ -103,6 +106,7 @@ interface DayRow { id: string; name: string; heldOn: string; closed: boolean; te
 
 /** Testtage des gewählten Teams und „Neuer Testtag“ (mit test:manage). */
 function TestDays({ tests }: { tests: Test[] }) {
+  const tr = useTranslations("leistungstests.uebersicht");
   const me = useMe();
   const toast = useToast();
   const teams = useMemo(() => (me?.teams ?? []).filter((t) => t.canViewTests), [me]);
@@ -129,47 +133,47 @@ function TestDays({ tests }: { tests: Test[] }) {
   const canManage = teams.find((t) => t.id === team)?.canManageTests ?? false;
 
   return (
-    <Section title="Testtage">
+    <Section title={tr("testtage")}>
       {teams.length > 1 && (
-        <SelectField label="Team" value={team} onChange={(e) => setTeam(e.target.value)}>
-          {teams.map((t) => <option key={t.id} value={t.id}>{t.name}{t.archived ? " (archiviert)" : ""}</option>)}
+        <SelectField label={tr("team")} value={team} onChange={(e) => setTeam(e.target.value)}>
+          {teams.map((t) => <option key={t.id} value={t.id}>{t.name}{t.archived ? tx()("allgemein.archiviertSuffix") : ""}</option>)}
         </SelectField>
       )}
       {error && <Notice tone="error">{error}</Notice>}
       {!days ? <Loading lines={3} /> : days.length === 0 ? (
-        <EmptyState icon={ClipboardList}>Noch kein Testtag für dieses Team.</EmptyState>
+        <EmptyState icon={ClipboardList}>{tr("nochKeinTesttagFuer")}</EmptyState>
       ) : (
         <GroupedList>
           {days.map((d) => (
-            <Row key={d.id} href={`/tests/${d.id}`} sub={`${dayLabel(d.heldOn)}, ${d.tests} ${d.tests === 1 ? "Test" : "Tests"}, ${d.values} Werte${d.closed ? ", abgeschlossen" : ""}`}>{d.name}</Row>
+            <Row key={d.id} href={`/tests/${d.id}`} sub={`${dayLabel(d.heldOn)}, ${d.tests} ${d.tests === 1 ? tr("test") : tr("tests")}, ${tx()("leistungstests.uebersicht.werte", { count: d.values })}${d.closed ? tr("abgeschlossen") : ""}`}>{d.name}</Row>
           ))}
         </GroupedList>
       )}
       {canManage && (
-        <Surface as="form" aria-label="Neuer Testtag" onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
+        <Surface as="form" aria-label={tr("neuerTesttag")} onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
           ev.preventDefault();
           const f = new FormData(ev.currentTarget);
-          if (!picked.length) { setError("Bitte mindestens einen Test wählen."); return; }
+          if (!picked.length) { setError(tr("bitteMindestensEinenTest")); return; }
           setSaving(true); setError("");
           try {
             const r = await api<{ id: string }>("/test-days", { method: "POST", body: { teamId: team, name: String(f.get("name") ?? "").trim(), heldOn: f.get("heldOn"), metricKeys: picked } });
-            toast.show("Testtag angelegt.");
+            toast.show(tr("testtagAngelegt"));
             window.location.href = `/tests/${r.id}`;
           } catch (e: any) { setError(e.message); setSaving(false); }
         }}>
-          <h3 className={st.formTitle}>Neuer Testtag</h3>
+          <h3 className={st.formTitle}>{tr("neuerTesttag")}</h3>
           <div className={st.grid}>
-            <Field label="Name" name="name" maxLength={80} required defaultValue="Leistungstest" />
-            <Field label="Datum" name="heldOn" type="date" required defaultValue={todayIn(me.club?.timezone ?? "Europe/Berlin")} />
+            <Field label={tr("name")} name="name" maxLength={80} required defaultValue="Leistungstest" />
+            <Field label={tr("datum")} name="heldOn" type="date" required defaultValue={todayIn(me.club?.timezone ?? "Europe/Berlin")} />
           </div>
-          <p className={st.hint}>Teilnehmer sind alle Spieler im Kader an diesem Tag. Tests in der Reihenfolge, in der sie gewählt werden.</p>
+          <p className={st.hint}>{tr("teilnehmerSindAlleSpieler")}</p>
           <div className={st.picker}>
             {tests.map((t) => (
-              <Toggle key={t.key} label={t.name} hint={t.attempts > 1 ? `${t.attempts} Versuche` : undefined} checked={picked.includes(t.key)}
+              <Toggle key={t.key} label={t.name} hint={t.attempts > 1 ? tr("versuche2", { attempts: t.attempts }) : undefined} checked={picked.includes(t.key)}
                 onChange={(on) => setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key)))} />
             ))}
           </div>
-          <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />Anlegen</Button></Actions>
+          <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button></Actions>
         </Surface>
       )}
     </Section>
@@ -177,6 +181,7 @@ function TestDays({ tests }: { tests: Test[] }) {
 }
 
 function NewTest({ onCreated }: { onCreated: () => void }) {
+  const tr = useTranslations("leistungstests.uebersicht");
   const toast = useToast();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -184,13 +189,13 @@ function NewTest({ onCreated }: { onCreated: () => void }) {
   const [attempts, setAttempts] = useState(1);
 
   return (
-    <Section title="Eigenen Test anlegen">
-      <Surface as="form" aria-label="Eigenen Test anlegen" onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
+    <Section title={tr("eigenenTestAnlegen")}>
+      <Surface as="form" aria-label={tr("eigenenTestAnlegen")} onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
         ev.preventDefault();
         const f = new FormData(ev.currentTarget);
         const name = String(f.get("name") ?? "").trim();
         const key = keyFrom(name);
-        if (key.length < 7) { setError("Bitte einen Namen mit Buchstaben angeben."); return; }
+        if (key.length < 7) { setError(tr("bitteEinenNamenMit")); return; }
         const num = (k: string) => { const v = String(f.get(k) ?? "").trim().replace(",", "."); return v === "" ? null : Number(v); };
         setSaving(true); setError("");
         try {
@@ -199,44 +204,44 @@ function NewTest({ onCreated }: { onCreated: () => void }) {
             attempts, pick: attempts > 1 ? f.get("pick") : "best", decimals: valueType === "count" ? 0 : Number(f.get("decimals")),
             min: num("min"), max: num("max"), group: f.get("group"),
           } });
-          toast.show("Test angelegt.");
+          toast.show(tr("testAngelegt"));
           (ev.target as HTMLFormElement).reset();
           setAttempts(1);
           onCreated();
         } catch (e: any) { setError(e.message); } finally { setSaving(false); }
       }}>
         {error && <Notice tone="error">{error}</Notice>}
-        <p className={st.hint}>Einheit, „besser ist“ und welcher Versuch zählt lassen sich später nicht mehr ändern, damit alte Ergebnisse dasselbe bedeuten.</p>
+        <p className={st.hint}>{tr("einheitBesserIstUnd")}</p>
         <div className={st.grid}>
-          <Field label="Name" name="name" maxLength={80} required />
-          <Field label="Kürzel" name="short" maxLength={8} hint="höchstens 8 Zeichen" required />
-          <SelectField label="Bereich" name="group" defaultValue="athletic">
-            {TEST_GROUPS.map((g) => <option key={g} value={g}>{TEST_GROUP_DE[g]}</option>)}
+          <Field label={tr("name")} name="name" maxLength={80} required />
+          <Field label={tr("kuerzel")} name="short" maxLength={8} hint={tr("hoechstens8Zeichen")} required />
+          <SelectField label={tr("bereich")} name="group" defaultValue="athletic">
+            {TEST_GROUPS.map((g) => <option key={g} value={g}>{TEST_GROUP_L[g]}</option>)}
           </SelectField>
-          <SelectField label="Art" value={valueType} onChange={(e) => setValueType(e.target.value as typeof valueType)}>
-            {TEST_VALUE_TYPES.map((v) => <option key={v} value={v}>{TEST_VALUE_TYPE_DE[v]}</option>)}
+          <SelectField label={tr("art")} value={valueType} onChange={(e) => setValueType(e.target.value as typeof valueType)}>
+            {TEST_VALUE_TYPES.map((v) => <option key={v} value={v}>{TEST_VALUE_TYPE_L[v]}</option>)}
           </SelectField>
-          <Field label="Einheit" name="unit" maxLength={20} required defaultValue={valueType === "time" ? "s" : valueType === "count" ? "Anzahl" : ""} key={valueType} />
-          <SelectField label="Besser ist" name="better" defaultValue={valueType === "time" ? "lower" : "higher"} key={`b-${valueType}`}>
-            <option value="lower">weniger (z. B. Zeit)</option><option value="higher">mehr (z. B. Weite)</option>
+          <Field label={tr("einheit")} name="unit" maxLength={20} required defaultValue={valueType === "time" ? "s" : valueType === "count" ? tr("anzahl") : ""} key={valueType} />
+          <SelectField label={tr("besserIst")} name="better" defaultValue={valueType === "time" ? "lower" : "higher"} key={`b-${valueType}`}>
+            <option value="lower">{tr("wenigerZBZeit")}</option><option value="higher">{tr("mehrZBWeite")}</option>
           </SelectField>
-          <SelectField label="Versuche" value={attempts} onChange={(e) => setAttempts(Number(e.target.value))}>
+          <SelectField label={tr("versuche")} value={attempts} onChange={(e) => setAttempts(Number(e.target.value))}>
             {Array.from({ length: TEST_MAX_ATTEMPTS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
           </SelectField>
           {attempts > 1 && (
-            <SelectField label="Es zählt" name="pick" defaultValue="best">
-              {TEST_PICKS.map((p) => <option key={p} value={p}>{TEST_PICK_DE[p]}</option>)}
+            <SelectField label={tr("esZaehlt")} name="pick" defaultValue="best">
+              {TEST_PICKS.map((p) => <option key={p} value={p}>{TEST_PICK_L[p]}</option>)}
             </SelectField>
           )}
           {valueType !== "count" && (
-            <SelectField label="Nachkommastellen" name="decimals" defaultValue={valueType === "time" ? "2" : "0"} key={`d-${valueType}`}>
+            <SelectField label={tr("nachkommastellen")} name="decimals" defaultValue={valueType === "time" ? "2" : "0"} key={`d-${valueType}`}>
               {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
             </SelectField>
           )}
-          <Field label="Kleinster sinnvoller Wert" name="min" inputMode="decimal" hint="gegen Tippfehler, optional" />
-          <Field label="Größter sinnvoller Wert" name="max" inputMode="decimal" hint="optional" />
+          <Field label={tr("kleinsterSinnvollerWert")} name="min" inputMode="decimal" hint={tr("gegenTippfehlerOptional")} />
+          <Field label={tr("groessterSinnvollerWert")} name="max" inputMode="decimal" hint={tr("optional")} />
         </div>
-        <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />Anlegen</Button></Actions>
+        <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button></Actions>
       </Surface>
     </Section>
   );

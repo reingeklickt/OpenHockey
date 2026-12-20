@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
-import { testChange } from "@openhockey/shared";
+import { testChange, testSpeed } from "@openhockey/shared";
 import { api } from "../api";
 import { appLocale } from "../locale";
 import { SrOnly, WhoSees } from "../ui";
@@ -14,7 +14,7 @@ interface Point {
   dayId: string; dayName: string; heldOn: string; teamName: string; closed: boolean; attempts: number[]; value: number | null;
   target: { value: number; label: string | null } | null; verdict: "reached" | "missed" | null;
 }
-interface TestRow { key: string; name: string; short: string; unit: string | null; valueType: string; better: Better; decimals: number; points: Point[] }
+interface TestRow { key: string; name: string; short: string; unit: string | null; valueType: string; better: Better; decimals: number; distance?: number | null; points: Point[] }
 
 export const fmtNumber = (v: number, decimals: number) => v.toLocaleString(appLocale(), { maximumFractionDigits: decimals, minimumFractionDigits: 0 });
 export const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -74,6 +74,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
             {last && (
               <div className={s.latest}>
                 <span><span className={s.value}>{fmtNumber(last.value, test.decimals)}</span>{unit}</span>
+                {(() => { const v = test.valueType === "time" ? testSpeed(test.distance, last.value) : null; return v === null ? null : <span className={s.muted}>{t("geschwindigkeit", { wert: fmtNumber(v, 2) })}</span>; })()}
                 <span className={s.muted}>{fmtDay(last.heldOn)}</span>
                 {prev && <Change latest={last.value} previous={prev.value} better={test.better} decimals={test.decimals} unit={test.unit} />}
                 <Verdict verdict={last.verdict} />
@@ -97,7 +98,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
                       <td>{fmtDay(p.heldOn)}</td>
                       <td>{p.dayName}<span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
                       <td>{p.value === null ? "–" : fmtNumber(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : t("verfehlt")}</span>}</td>
-                      <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(" · ")}</td>
+                      <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(", ")}</td>
                     </tr>
                   ))}
                 </tbody>

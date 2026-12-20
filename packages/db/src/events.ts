@@ -293,7 +293,9 @@ export type UserNoticeKind = ReminderKind
   | "helper_removed" | "helper_task_deleted" | "helper_reopened" | "helper_taken" | "helper_takeover"
   | "carpool_deleted" | "carpool_rider_removed"
   /** M12: neue Mitteilung (Titel im Payload, Text nur in der Mail) und Erinnerung vor Fristende einer Abstimmung. */
-  | "announcement" | "poll_reminder";
+  | "announcement" | "poll_reminder"
+  /** v0.9.0 Teil D: Fragebogen offen und Erinnerung zur Hälfte der offenen Zeit (Titel nur in der Mail, nie im Push). */
+  | "survey_open" | "survey_reminder";
 export const isReminderKind = (kind: string): kind is ReminderKind => (REMINDER_KINDS as readonly string[]).includes(kind);
 
 /**

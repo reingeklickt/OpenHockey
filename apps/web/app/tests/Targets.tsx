@@ -15,7 +15,7 @@ const toDraft = (t: Target): Draft => ({ ageFrom: String(t.ageFrom), ageTo: Stri
 
 /** Kurzfassung für die Katalogzeile, z. B. „9–10 Jahre: 5,0“. */
 export function targetSummary(targets: Target[], decimals: number, spanne: (von: number, bis: number) => string) {
-  return targets.map((x) => `${x.label ?? spanne(x.ageFrom, x.ageTo)}: ${fmtNumber(x.value, decimals)}`).join(" · ");
+  return targets.map((x) => `${x.label ?? spanne(x.ageFrom, x.ageTo)}: ${fmtNumber(x.value, decimals)}`).join("; ");
 }
 
 /**

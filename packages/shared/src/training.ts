@@ -80,7 +80,7 @@ export const attendanceSchema = z.object({
 }).strict().refine((a) => new Set(a.entries.map((e) => e.playerId)).size === a.entries.length, "Jeder Spieler nur einmal");
 
 /** Ein Tag, den es gibt (2026-02-30 nicht): sonst bricht die Abfrage in Postgres mit 500 ab. */
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT")
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum als JJJJ-MM-TT", abort: true })
   .refine((d) => { const t = new Date(`${d}T00:00:00Z`); return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; }, "Dieses Datum gibt es nicht");
 export const reportQuerySchema = z.object({ from: day, to: day })
   .refine((q) => q.from <= q.to, "Ende muss nach dem Beginn liegen")

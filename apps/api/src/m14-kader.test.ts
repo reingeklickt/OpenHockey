@@ -101,6 +101,7 @@ describe("M14 Teil C: Teilgruppen", () => {
     const petra = await login("eltern@dummy.test");
     const mine = (await myEvents(petra)).find((e) => e.id === goalieEvent.id);
     expect(mine.players.map((p: any) => p.firstName)).toEqual(["Anna"]);
+    expect(mine.subgroupName).toBe("Torhüter");
     const ben = await login("eltern1@dummy.test");
     expect((await myEvents(ben)).some((e) => e.id === goalieEvent.id)).toBe(false);
     await ben.get(`/events/${goalieEvent.id}`).expect(404);
@@ -116,7 +117,8 @@ describe("M14 Teil C: Teilgruppen", () => {
     // Kalender und Suche ebenso
     const from = new Date().toISOString(), to = new Date(Date.now() + 10 * 86400_000).toISOString();
     expect((await ben.get(`/events?from=${from}&to=${to}`).expect(200)).body.events.some((e: any) => e.id === goalieEvent.id)).toBe(false);
-    expect((await petra.get(`/events?from=${from}&to=${to}`).expect(200)).body.events.some((e: any) => e.id === goalieEvent.id)).toBe(true);
+    expect((await petra.get(`/events?from=${from}&to=${to}`).expect(200)).body.events.find((e: any) => e.id === goalieEvent.id)?.subgroupName).toBe("Torhüter");
+    expect((await coach.get(`/teams/${ids.u11}/overview`).expect(200)).body.upcoming.find((e: any) => e.id === goalieEvent.id)?.subgroupName).toBe("Torhüter");
     // Trainer sieht nur Anna in der Liste der Zusagen
     const rs = (await coach.get(`/events/${goalieEvent.id}/rsvps`).expect(200)).body;
     expect(rs.players.map((p: any) => p.firstName)).toEqual(["Anna"]);
@@ -227,5 +229,37 @@ describe("M14 Teil D: Stammteam, Zweitteam, Gast", () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(50);
+  });
+});
+
+describe("0.9.0 Teil A: Saisonwechsel übernimmt Teilgruppen", () => {
+  it("Teilgruppen wandern mit, Mitglied bleibt nur, wer ins Nachfolgeteam wechselt", async () => {
+    const admin = await login("admin@dummy.test");
+    const now = new Date();
+    const u11 = (await db.select({ playerId: s.teamMemberships.playerId }).from(s.teamMemberships).where(eq(s.teamMemberships.teamId, ids.u11)))
+      .map((m) => m.playerId);
+    const members = [...new Set(u11)];
+    expect(members.length).toBeGreaterThan(1);
+    const [sub] = await db.insert(s.teamSubgroups).values({ clubId: ids.clubId, teamId: ids.u11, name: "Reihe Saisonwechsel", sort: 7 }).returning();
+    await db.insert(s.teamSubgroupMembers).values(members.map((playerId) => ({ subgroupId: sub!.id, playerId })));
+    const [season] = await db.select().from(s.seasons).where(eq(s.seasons.clubId, ids.clubId));
+    const next = (await send(admin, "post", "/seasons", { name: "2027/28", startDate: `${now.getUTCFullYear() + 1}-08-01`, endDate: `${now.getUTCFullYear() + 2}-07-31` }).expect(201)).body;
+    const leaver = members[0]!;
+    const r = (await send(admin, "post", `/seasons/${season!.id}/rollover`, {
+      targetSeasonId: next.id,
+      teams: [{ fromTeamId: ids.u11, name: "U11", ageGroup: "U11" }, { fromTeamId: ids.u13, name: "U13", ageGroup: "U13", copySubgroups: false }],
+      moves: [{ playerId: leaver, fromTeamId: ids.u11, toFromTeamId: null }],
+    }).expect(201)).body;
+    expect(r.subgroups).toBeGreaterThanOrEqual(1);
+    const [newU11] = await db.select().from(s.teams).where(eq(s.teams.previousTeamId, ids.u11));
+    const [ns] = await db.select().from(s.teamSubgroups).where(and(eq(s.teamSubgroups.teamId, newU11!.id), eq(s.teamSubgroups.name, "Reihe Saisonwechsel")));
+    expect(ns!.sort).toBe(7);
+    const nm = (await db.select().from(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.subgroupId, ns!.id))).map((m) => m.playerId);
+    expect(nm).not.toContain(leaver);
+    expect(nm.length).toBe(members.length - 1);
+    // Die alte Teilgruppe bleibt am alten Team.
+    expect((await db.select().from(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.subgroupId, sub!.id))).length).toBe(members.length);
+    const [newU13] = await db.select().from(s.teams).where(eq(s.teams.previousTeamId, ids.u13));
+    expect((await db.select().from(s.teamSubgroups).where(eq(s.teamSubgroups.teamId, newU13!.id))).length).toBe(0);
   });
 });

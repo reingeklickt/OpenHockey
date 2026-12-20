@@ -84,7 +84,7 @@ export class TestResultsController {
       const d = m.definition as Recorded;
       return {
         id: m.id, key: m.key, name: m.name, short: m.short, unit: m.unit, valueType: m.valueType, better: m.better as Better,
-        pick: (d.pick ?? "best") as TestPick, decimals: d.decimals ?? 0, group: d.group ?? null, archived: m.archivedAt !== null,
+        pick: (d.pick ?? "best") as TestPick, decimals: d.decimals ?? 0, group: d.group ?? null, distance: d.distance ?? null, archived: m.archivedAt !== null,
       };
     });
   }

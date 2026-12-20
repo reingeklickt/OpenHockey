@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.9.0] - 2026-12-20
+
+Neunte Alpha-Version: die ganze App auf Deutsch und Englisch, dazu sechs neue Bereiche für die Leistungsseite: Fragebögen, Wellness, Belastung, Fitnessdaten aus Dateien, Gesundheit und Video. Alle neuen Bereiche sind im Verein Standard aus. Wellness, Belastung, Fitnessdaten und Gesundheit verarbeiten Gesundheitsdaten, Video filmt Kinder: vor dem Einschalten bei einem echten Verein sind die Prüflisten in `docs/datenschutz/` und eine volle Datenschutz-Folgenabschätzung nötig (#33, #49).
+
+### Neu
+- Sprache: Alle Seiten, Fehlermeldungen der API, Mails, Push-Texte und das Kalender-Abo gibt es jetzt auf Deutsch und Englisch. Jede Person wählt ihre Sprache unter **Mein Konto → Sprache**; Mails und Push gehen in dieser Sprache raus.
+- Fragebögen: Der Trainerstab stellt dem Team Fragen (Skala, Zahl, Auswahl, Ja/Nein, Text), einmalig, täglich, wöchentlich oder nach Training und Spiel, auf Wunsch anonym (Ergebnis erst ab 3 Antworten). Eltern antworten für ihre Kinder, Spieler mit Konto selbst. Antworten mit Zahlen können als Messwert in den Wertekatalog gehen. Antworten werden 12 Monate nach dem Schluss des Durchgangs gelöscht.
+- Grundtests Nachwuchs: Der Testkatalog hat neue Vorlagen, u. a. Unterarmstütz, Liegestütze im Takt, 300-m-Pendellauf auf und neben dem Eis (mit Tempo in m/s) und Technikbewertungen 1 bis 5. Mitgeliefert werden wie bisher keine Richtwerte.
+- Wellness: täglicher Check-in mit sechs kurzen Fragen (Schlaf, Schlafdauer, Frische, Muskelkater, Stress, Stimmung). Nur mit Einwilligung, für Minderjährige ein Elternteil und nur mit Vereinsschalter; Widerruf löscht sofort. Spieler und Eltern sehen den eigenen Verlauf, der Trainerstab eine Tagesübersicht, die nur deutliche Abweichungen vom eigenen Mittel markiert.
+- Belastung: Nach Training und Spiel fragt OpenHockey nach Anstrengung (0–10) und Minuten; daraus entstehen die Belastung der Einheit und das Verhältnis der letzten 7 zu den letzten 28 Tagen. Einwilligung wie bei Wellness.
+- Fitnessdaten aus Dateien: Werte aus einer Uhr oder App (Trainingsminuten, Anstrengung, Belastung, Ruhepuls, Schlaf) lassen sich als CSV übernehmen, mit Vorschau und nur mit eigener Einwilligung. Die Datei selbst wird nicht gespeichert.
+- Gesundheit: Verletzungen, Erkrankungen und Behandlungen nur mit Einwilligung und nur für Personen, denen der Admin das Recht ausdrücklich über eine Gruppe gibt (z. B. „Physio“); keine Standardrolle hat es, auch der Admin nicht. Der Trainerstab sieht nur die Spielfähigkeit. Jeder Lesezugriff steht im Protokoll, das Spieler und Eltern sehen.
+- Video: Spielvideos auf den eigenen Server hochladen (fortsetzbar, bis 16 GB), umwandeln, abspielen, Szenen mit Knöpfen markieren (auch aus dem Spielbericht), Ausschnitte schneiden, Wiedergabelisten, Kommentare und Freigaben an Spieler oder das Team. Spieler markieren und persönlich teilen nur mit Einwilligung. Abspielen nur über kurzlebige signierte Links. Speicher je Verein (Standard 50 GB) und Löschfrist (Standard 12 Monate) stellt der Verein ein.
+
+### Geändert
+- Saisonwechsel übernimmt die Teilgruppen der Teams; Listen in Heute, Kalender und Kader nennen die Teilgruppe.
+- Gestaltung der neuen Seiten an das Designsystem angeglichen (Dateiauswahl, Markerliste, leere Diagramme, Kommas statt Mittelpunkte, Überschriften in „Mein Konto“).
+- Auf Englisch heißt „Mitteilungen“ jetzt „News“ (passt in die Leiste am Handy).
+
+### Behoben
+- Eine Skala mit Ende vor dem Anfang meldet jetzt genau das statt „2 bis 11 Stufen“.
+- Die Ergebnisseite eines Fragebogens sprach den Trainer mit „Deine Antworten“ an.
+
+### Für Entwickler
+- Neue Bibliotheken (alle AGPL-3.0-kompatibel): `@tus/server`, `@tus/file-store`, `tus-js-client` (MIT), `hls.js` (Apache-2.0); FFmpeg als Programm im neuen Container `video-worker` (LGPL-Build). CI installiert `ffmpeg`.
+- Sichtbare Texte stehen in `packages/shared/messages/de.json` und `en.json`; `apps/web/test/i18n-coverage.test.ts` prüft den Syntaxbaum, `apps/api/src/server-texts.test.ts` jede deutsche Servermeldung auf einen englischen Eintrag.
+- Einwilligungen für sensible Zwecke laufen über `apps/api/src/sensitive-consent.ts` (Zwecke `wellness`, `load`, `fitness:csv`, `health`, `video`).
+- Neue E2E-Specs: `frageboegen`, `wellness`, `belastung`, `fitnessdaten`, `gesundheit`, `video`.
+
+### Update
+- Von 0.8.1 mit `sudo scripts/update.sh v0.9.0`. Sechs Migrationen (`0033`–`0038`) legen nur Neues an; eigene Wertekatalog-Schlüssel `wellness_…`/`load_…` heißen danach `eigen_…`. Für Video `COMPOSE_PROFILES=video` in `.env` (siehe `docs/Betrieb.md`). Das Volume `videodata` gehört nicht zur Datenbanksicherung.
+
+### Bekannte Einschränkungen
+- Vor dem ersten echten Verein: rechtliche Prüfung (#33 Gesundheit, #49 Video, #1), volle DSFA für die neuen Bereiche und die Checkliste in `docs/Betrieb.md` auf dem echten Server. Push und Kalender-Abo sind noch nicht auf echten Geräten geprüft.
+- Fehlermeldungen beim Video-Upload selbst (tus) kommen nur auf Deutsch.
+- Video: noch keine Zeichnungen im Bild und kein Kamera-Abgleich (Video II/III, später). Fitnessdaten nur per Datei, keine Kontoanbindung an Anbieter.
+- `esbuild` über `drizzle-kit` meldet weiter einen Sicherheitshinweis (nur Entwicklung).
+
 ## [0.8.1] - 2026-12-20
 
 Korrekturversion zu 0.8.0: die zwei vorgemerkten Hinweise aus dem Review der Leistungstests, ein größerer CSV-Import am Testtag und aktuelle Server-Bibliotheken. Keine Migrationen.

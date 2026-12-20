@@ -1,18 +1,20 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { randomBytes, createHash } from "node:crypto";
 import { and, eq, gt, inArray, lt, lte } from "drizzle-orm";
-import { formatLocal } from "@openhockey/shared";
+import { formatLocal, intlLocale, toLocale, type Locale } from "@openhockey/shared";
 import { decryptSecret, isReminderKind, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
 import type { Mail, SendMail } from "./mailer";
 import { renderMail, type MailPayload } from "./mail-texts";
-import { ANNOUNCEMENT_KINDS, buildPush, noticePath, type SendPush } from "./push";
+import { sweepSurveyRounds } from "./survey-rounds";
+import { APP_LINK_KINDS, buildPush, noticePath, type SendPush } from "./push";
 import { purgeIdleFeeds } from "./calendar-feed";
 import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { sweepPollReminders } from "./poll-reminders";
-import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER } from "./tokens";
+import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import type { VideoStorage } from "./video-storage";
 
 const MAX_ATTEMPTS = 5;
 const LEASE_MS = 10 * 60_000; // so lange gilt eine Zeile als "in Arbeit", bevor sie erneut versucht wird
@@ -30,17 +32,21 @@ const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 export const WORKER_STALE_MS = 60_000;
 type Payload = MailPayload;
 /** Arten, deren Text die Kinder selbst nennt: dort keine zusätzliche Zeile "Für: ...". */
-const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder"]);
+const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder", "survey_open", "survey_reminder"]);
 
 /** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. Texte je Art in `mail-texts.ts`. */
-export function buildMail(kind: string, p: Payload, to: { name: string; email: string }, webUrl: string, clubId?: string): Mail {
-  const who = p.children?.length && !NAMES_IN_BODY.has(kind) ? `Für: ${p.children.join(", ")}\n` : "";
+export function buildMail(kind: string, p: Payload, to: { name: string; email: string; locale?: string }, webUrl: string, clubId?: string): Mail {
+  const locale = toLocale(to.locale);
+  const en = locale === "en";
+  const who = p.children?.length && !NAMES_IN_BODY.has(kind) ? `${en ? "For" : "Für"}: ${p.children.join(", ")}\n` : "";
   // Wie bei Push: Link direkt zum Termin, mit Verein (ohne Anmeldung führt die App über die Anmeldung dorthin zurück).
   const path = noticePath(kind, p);
   const link = path ? `${webUrl}${path}${clubId ? `?club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
-  const footer = `\n${ANNOUNCEMENT_KINDS.has(kind) ? "In der App öffnen" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
-  const { subject, body } = renderMail(kind, p, webUrl);
-  return { to: to.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${to.name},\n\n${who}${body}\n${footer}` };
+  const footer = en
+    ? `\n${APP_LINK_KINDS.has(kind) ? "Open in the app" : "Replies and details"}: ${link}\nYou can unsubscribe from these emails in the app under “Notifications”.`
+    : `\n${APP_LINK_KINDS.has(kind) ? "In der App öffnen" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
+  const { subject, body } = renderMail(kind, p, webUrl, locale);
+  return { to: to.email, subject: `OpenHockey: ${subject}`, text: `${en ? "Hello" : "Hallo"} ${to.name},\n\n${who}${body}\n${footer}` };
 }
 
 /**
@@ -73,6 +79,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
     @Inject(MAILER) private readonly send: SendMail, @Inject(PUSH_SENDER) private readonly sendPush: SendPush,
     @Inject(AUTH) private readonly auth?: Auth,
+    @Optional() @Inject(VIDEO_STORAGE) private readonly storage?: VideoStorage,
   ) {
     this.reminders = new ReminderPlanner(db, { pushEnabled: pushEnabled(cfg) });
   }
@@ -87,7 +94,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     const purge = () => {
       this.purgeOld().catch((e) => this.log.error(String(e)));
       purgeIdleFeeds(this.db).catch((e) => this.log.error(`Kalender-Abos: ${String(e)}`)); // M6: 180 Tage ohne Abruf
-      runRetention(this.db).catch((e) => this.log.error(`Löschfristen: ${String(e)}`)); // Audit-Log, Nachweise, Konten im Archiv
+      runRetention(this.db, new Date(), this.storage).catch((e) => this.log.error(`Löschfristen: ${String(e)}`)); // Audit-Log, Nachweise, Konten im Archiv
     };
     purge();
     this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);
@@ -95,6 +102,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     this.reminderTimer = setInterval(() => {
       this.reminders.sweep().catch((e) => this.log.error(`Erinnerungen: ${String(e)}`));
       sweepPollReminders(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Abstimmungs-Erinnerungen: ${String(e)}`)); // M12
+      sweepSurveyRounds(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Fragebögen: ${String(e)}`)); // v0.9.0 Teil D
     }, REMINDER_SWEEP_MS);
   }
   onModuleDestroy() {
@@ -121,12 +129,15 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Text für Mails, die unabhängig von `notify_email` rausgehen. `null`: nichts mehr zu senden (z. B. Einladung zurückgezogen). */
-  private async systemMail(n: typeof s.notifications.$inferSelect, user: { id: string; name: string; email: string }): Promise<Mail | null> {
+  private async systemMail(n: typeof s.notifications.$inferSelect, user: { id: string; name: string; email: string; locale?: string }): Promise<Mail | null> {
+    const locale: Locale = toLocale(user.locale);
+    const en = locale === "en";
     const [club] = await this.db.select({ name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, n.clubId));
-    const clubName = club?.name ?? "Dein Verein";
+    const clubName = club?.name ?? (en ? "Your club" : "Dein Verein");
     const p = n.payload as { invitationId?: string; playerName?: string };
     const web = this.cfg.WEB_URL;
-    const mail = (subject: string, text: string): Mail => ({ to: user.email, subject: `OpenHockey: ${subject}`, text: `Hallo ${user.name},\n\n${text}` });
+    const fmt = (iso: string, tz: string) => formatLocal(new Date(iso), tz, intlLocale(locale));
+    const mail = (subject: string, text: string): Mail => ({ to: user.email, subject: `OpenHockey: ${subject}`, text: `${en ? "Hello" : "Hallo"} ${user.name},\n\n${text}` });
     switch (n.kind) {
       case "invite_new": {
         // Link erst jetzt: kein Token liegt in der Outbox. Ein erneuter Versuch erzeugt einen neuen Link.
@@ -136,6 +147,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         await ctx.internalAdapter.createVerificationValue({ value: user.id, identifier: `reset-password:${token}`, expiresAt: new Date(Date.now() + INVITE_VALID_MS) });
         const url = `${ctx.baseURL}/reset-password/${token}?callbackURL=${encodeURIComponent(`${web}/reset`)}`;
         // M7: Spielerkonto nennt den Spieler, damit eine falsch eingegebene E-Mail beim Empfänger auffällt.
+        if (en) return mail(`Invitation to ${clubName}`, `${clubName} has invited you${p.playerName ? ` as the player ${p.playerName}` : ""} to OpenHockey. Use this link to set your password (valid for 7 days):\n${url}\n\nAfterwards, sign in at ${web}/ with your email address.${p.playerName ? `\n\nYou are not ${p.playerName}? Then ignore this email and let the club know.` : ""}`);
         const as = p.playerName ? ` als Spieler ${p.playerName}` : "";
         return mail(`Einladung zu ${clubName}`, `${clubName} hat dich${as} zu OpenHockey eingeladen. Mit diesem Link legst du dein Passwort fest (7 Tage gültig):\n${url}\n\nDanach meldest du dich unter ${web}/ mit deiner E-Mail an.${p.playerName ? `\n\nDu bist nicht ${p.playerName}? Dann ignoriere diese E-Mail und sag dem Verein Bescheid.` : ""}`);
       }
@@ -144,35 +156,52 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         const [inv] = await this.db.update(s.clubInvitations).set({ tokenHash: createHash("sha256").update(token).digest("hex") })
           .where(and(eq(s.clubInvitations.id, p.invitationId ?? "00000000-0000-0000-0000-000000000000"), gt(s.clubInvitations.expiresAt, new Date()))).returning({ id: s.clubInvitations.id });
         if (!inv) return null; // zurückgezogen, bestätigt oder abgelaufen
+        if (en) return mail(`Invitation to ${clubName}`, `${clubName} would like to add the club to your existing OpenHockey account${p.playerName ? ` (as the player account of ${p.playerName})` : ""}. Nothing happens until you confirm. Sign in and confirm or decline (valid for 7 days):\n${web}/invite?token=${token}\n\nIf you did not expect this invitation, ignore this email.`);
         return mail(`Einladung zu ${clubName}`, `${clubName} möchte dein bestehendes OpenHockey-Konto um den Verein ergänzen${p.playerName ? ` (als Spielerkonto von ${p.playerName})` : ""}. Bis du bestätigst, passiert nichts. Melde dich an und bestätige oder lehne ab (7 Tage gültig):\n${web}/invite?token=${token}\n\nWenn du die Einladung nicht erwartest, ignoriere diese E-Mail.`);
       }
       case "invite_notice":
-        return mail(clubName, `${clubName} nutzt OpenHockey mit deinem Konto. Anmelden: ${web}/`);
+        return mail(clubName, en ? `${clubName} uses OpenHockey with your account. Sign in: ${web}/` : `${clubName} nutzt OpenHockey mit deinem Konto. Anmelden: ${web}/`);
       case "erasure_request":
-        return mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
+        return en
+          ? mail(`Erasure request (${clubName})`, `Erasure of the data in OpenHockey was requested for ${p.playerName ?? "a player"}.\nPlease check (e.g. club membership) and anonymise under ${web}/stammdaten or reply to the person.`)
+          : mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
       case "carpool_cancelled": {
         const q = n.payload as { teamName?: string; startsAt?: string; departurePlace?: string; departsAt?: string; timezone?: string };
         const tz = q.timezone ?? "Europe/Berlin";
-        const when = q.startsAt ? formatLocal(new Date(q.startsAt), tz) : "";
-        const dep = q.departsAt ? `, ${formatLocal(new Date(q.departsAt), tz)}` : "";
+        const when = q.startsAt ? fmt(q.startsAt, tz) : "";
+        const dep = q.departsAt ? `, ${fmt(q.departsAt, tz)}` : "";
+        if (en) return mail(`Carpool cancelled: ${q.teamName ?? clubName}, ${when}`,
+          `The carpool for ${p.playerName ?? "your child"} to ${q.teamName ?? ""} on ${when} (from ${q.departurePlace ?? "?"}${dep}) is cancelled because the driver deleted their account.\nPlease arrange the ride again: ${web}/`);
         return mail(`Fahrgemeinschaft entfällt: ${q.teamName ?? clubName}, ${when}`,
           `Die Fahrgemeinschaft für ${p.playerName ?? "dein Kind"} zum Termin ${q.teamName ?? ""} am ${when} (ab ${q.departurePlace ?? "?"}${dep}) entfällt, weil die fahrende Person ihr Konto gelöscht hat.\nBitte die Fahrt neu organisieren: ${web}/`);
       }
       case "helper_freed": {
         const q = n.payload as { kind?: string; teamName?: string; startsAt?: string; timezone?: string };
-        const when = q.startsAt ? formatLocal(new Date(q.startsAt), q.timezone ?? "Europe/Berlin") : "";
+        const when = q.startsAt ? fmt(q.startsAt, q.timezone ?? "Europe/Berlin") : "";
+        if (en) return mail(`Helper duty open again: ${q.teamName ?? clubName}, ${when}`,
+          `The helper duty “${q.kind ?? "?"}” for ${q.teamName ?? ""} on ${when} is open again because the assigned person deleted their account.\nPlease fill it: ${web}/`);
         return mail(`Helferdienst wieder offen: ${q.teamName ?? clubName}, ${when}`,
           `Der Helferdienst „${q.kind ?? "?"}“ zum Termin ${q.teamName ?? ""} am ${when} ist wieder offen, weil die eingetragene Person ihr Konto gelöscht hat.\nBitte neu besetzen: ${web}/`);
       }
       case "age_limit_notice": {
         const q = n.payload as { limit?: number; limitDate?: string };
+        const limit = q.limit ?? 16;
+        if (en) {
+          const d = q.limitDate ? q.limitDate.split("-").reverse().join("/") : "soon";
+          const kid = p.playerName ?? "Your child", k = p.playerName ?? "your child";
+          return mail(`${kid} turns ${limit}`,
+            `${kid} turns ${limit} on ${d}. From then on, ${k} replies to events themselves and decides whether you keep seeing the events and may reply for ${k}.\n`
+            + `For this, ${k} needs their own account with their own email address. Please ask the club for it if not done yet.\n\nOpenHockey: ${web}/`);
+        }
         const d = q.limitDate ? q.limitDate.split("-").reverse().join(".") : "bald";
-        return mail(`${p.playerName ?? "Dein Kind"} wird ${q.limit ?? 16}`,
-          `${p.playerName ?? "Dein Kind"} wird am ${d} ${q.limit ?? 16} Jahre alt. Ab dann sagt ${p.playerName ?? "dein Kind"} selbst zu und entscheidet selbst, ob du die Termine weiter siehst und für ${p.playerName ?? "dein Kind"} antworten darfst.\n`
+        return mail(`${p.playerName ?? "Dein Kind"} wird ${limit}`,
+          `${p.playerName ?? "Dein Kind"} wird am ${d} ${limit} Jahre alt. Ab dann sagt ${p.playerName ?? "dein Kind"} selbst zu und entscheidet selbst, ob du die Termine weiter siehst und für ${p.playerName ?? "dein Kind"} antworten darfst.\n`
           + `Dafür braucht ${p.playerName ?? "dein Kind"} ein eigenes Konto mit eigener E-Mail. Bitte den Verein darum bitten, falls noch nicht geschehen.\n\nOpenHockey: ${web}/`);
       }
       case "consent_revoked":
-        return mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);
+        return en
+          ? mail(`Consent withdrawn (${clubName})`, `Consent to data processing in OpenHockey was withdrawn for ${p.playerName ?? "a player"}.\nPlease check under ${web}/stammdaten how to proceed.`)
+          : mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);
     }
     return null;
   }
@@ -277,7 +306,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     // Zum Sendezeitpunkt abgeschaltet oder alle Geräte weg: wie bei der Mail erledigt, nichts senden.
     const subs = user.notifyPush && (!isReminderKind(n.kind) || user.notifyReminders) ? await this.db.select().from(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, user.id)) : [];
     if (subs.length === 0) { await this.markSent(n.id); return "sent"; }
-    const msg = buildPush(n.kind, n.payload as any, n.clubId);
+    const msg = buildPush(n.kind, n.payload as any, n.clubId, toLocale(user.locale));
     const body = JSON.stringify({ title: msg.title, body: msg.body, url: msg.url });
     const results = await Promise.all(subs.map(async (sub) => {
       let status: number;

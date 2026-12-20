@@ -28,7 +28,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.getByLabel("CSV-Datei wählen").setInputFiles({ name: "spieler.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
     await expect(page.getByText("2 neu, 0 schon vorhanden")).toBeVisible();
     await page.getByRole("button", { name: "Jetzt importieren" }).click();
-    await expect(page.getByRole("status")).toContainText("2 Spieler importiert, 1 Einladungen verschickt.");
+    await expect(page.getByRole("status")).toContainText("2 Spieler importiert, 1 Einladung verschickt.");
     await expect(page.getByText("Ida Import")).toBeVisible();
 
     // Die Einladung kommt über die Outbox, mit einem Link zum Passwort-Setzen.

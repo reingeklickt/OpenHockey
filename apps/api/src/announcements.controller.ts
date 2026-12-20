@@ -79,18 +79,18 @@ export class AnnouncementsController {
   }
 
   /** Wofür darf die Person stimmen? Team-Abstimmung: je Spieler (selbst oder als Eltern); sonst: für sich selbst. */
-  private async voterKeys(a: ActorContext, targets: TargetRow[], now: Date): Promise<{ key: string; label: string }[]> {
+  private async voterKeys(a: ActorContext, targets: TargetRow[], now: Date): Promise<{ key: string; label: string; self: boolean; firstName: string | null }[]> {
     const teamIds = targets.flatMap((t) => (t.teamId ? [t.teamId] : []));
     // Gruppe/Verein: nur wer zu den Empfängern gehört; der Absender allein über die Urheberschaft (z. B. nicht in der Gruppe) stimmt nicht ab.
-    if (teamIds.length === 0) return canReadAnnouncement(a, asTargets(targets), null, now) ? [{ key: `u:${a.userId}`, label: "Deine Stimme" }] : [];
+    if (teamIds.length === 0) return canReadAnnouncement(a, asTargets(targets), null, now) ? [{ key: `u:${a.userId}`, label: "Deine Stimme", self: true, firstName: null }] : [];
     const ids = [...visiblePlayerIds(a, now)];
     if (!ids.length) return [];
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players)
       .where(and(inArray(s.players.id, ids), eq(s.players.clubId, a.clubId), sql`${s.players.anonymizedAt} is null`)).orderBy(asc(s.players.firstName));
-    const out: { key: string; label: string }[] = [];
+    const out: { key: string; label: string; self: boolean; firstName: string | null }[] = [];
     for (const p of players) {
       if (mayVoteForPlayer(a, p.id, await playerTeamIdsAt(this.db, p.id, now), teamIds, now)) {
-        out.push({ key: `p:${p.id}`, label: a.ownPlayer?.playerId === p.id ? "Deine Stimme" : `Für ${p.firstName}` });
+        out.push({ key: `p:${p.id}`, label: a.ownPlayer?.playerId === p.id ? "Deine Stimme" : `Für ${p.firstName}`, self: a.ownPlayer?.playerId === p.id, firstName: p.firstName });
       }
     }
     return out;

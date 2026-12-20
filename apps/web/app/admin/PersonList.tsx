@@ -1,11 +1,14 @@
 "use client";
-import { ROLE_DE as SHARED_ROLE_DE } from "@openhockey/shared";
+import { useTranslations } from "next-intl";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, Search } from "lucide-react";
 import { api } from "../../lib/api";
 import { Actions, Button, Loading, Notice, Segmented, SelectField, SrOnly, StatusPill, useConfirm, useToast, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { PersonActions } from "./PersonActions";
+import { localizedAt, ROLE_L } from "../../lib/labels";
+import { tx } from "../../lib/locale";
 
 export interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null }
 export interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
@@ -13,19 +16,14 @@ export interface ListMeta { invitations: Inv[]; failedNotifications: number }
 interface Page extends ListMeta { users: U[]; nextCursor: string | null }
 interface Summary { total: number; active: number; invited: number; byRole: Record<string, number>; openInvitations: number }
 
-export const ROLE_DE: Record<string, string> = SHARED_ROLE_DE;
 const PAGE = 50;
 
 type Status = "all" | "active" | "invited";
 type Op = "reinvite" | "add:squad_manager" | "remove:squad_manager" | "add:admin" | "remove:admin" | "remove";
-const OPS: { id: Op; label: string }[] = [
-  { id: "reinvite", label: "Einladung erneut senden" },
-  { id: "add:squad_manager", label: "Kaderverantwortlich geben" },
-  { id: "remove:squad_manager", label: "Kaderverantwortlich entziehen" },
-  { id: "add:admin", label: "Admin geben" },
-  { id: "remove:admin", label: "Admin entziehen" },
-  { id: "remove", label: "Aus dem Verein entfernen" },
-];
+const OPS_IDS = ["reinvite", "add:squad_manager", "remove:squad_manager", "add:admin", "remove:admin", "remove"] as const;
+const OPS_L = localizedAt("personenliste.aktionen", ["reinvite", "addSquadManager", "removeSquadManager", "addAdmin", "removeAdmin", "remove"] as const);
+const KEY_OF: Record<string, keyof typeof OPS_L> = { "reinvite": "reinvite", "add:squad_manager": "addSquadManager", "remove:squad_manager": "removeSquadManager", "add:admin": "addAdmin", "remove:admin": "removeAdmin", "remove": "remove" };
+const opsList = () => OPS_IDS.map((id) => ({ id, label: OPS_L[KEY_OF[id]!] }));
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -36,6 +34,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function PersonList({ teams, meId, reloadKey, onMeta }: {
   teams: { id: string; name: string }[]; meId?: string; reloadKey: number; onMeta: (m: ListMeta) => void;
 }) {
+  const tr = useTranslations("personenliste");
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status>("all");
@@ -100,10 +99,10 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
 
   const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
   const rolesOf = (u: U) => [
-    ...u.clubRoles.map((r) => ROLE_DE[r]).filter(Boolean),
-    ...u.staff.map((st) => `${ROLE_DE[st.role]} ${teamName(st.teamId)}`),
-    ...(u.children.length ? [`Eltern von ${u.children.map((c) => c.firstName).join(", ")}`] : []),
-    ...(u.player ? [`Spielerkonto von ${u.player.firstName} ${u.player.lastName}`] : []),
+    ...u.clubRoles.map((r) => (ROLE_L as Record<string, string>)[r]).filter(Boolean),
+    ...u.staff.map((st) => `${(ROLE_L as Record<string, string>)[st.role]} ${teamName(st.teamId)}`),
+    ...(u.children.length ? [tx()("personenliste.elternVon", { names: u.children.map((c) => c.firstName).join(", ") })] : []),
+    ...(u.player ? [tx()("personenliste.spielerkontoVon", { name: `${u.player.firstName} ${u.player.lastName}` })] : []),
   ].join("; ");
 
   const toggle = (id: string, on: boolean) => setSelected((sel) => { const n = new Set(sel); if (on) n.add(id); else n.delete(id); return n; });
@@ -114,14 +113,14 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     // Einladung erneut senden nur an Personen mit offener Einladung: aktive Konten brauchen keine (sonst bekommt bei „Alle auswählen“ der ganze Verein eine Mail).
     const active = op === "reinvite" ? [...selected].filter((id) => users?.find((u) => u.id === id)?.status !== "invited").length : 0;
     const ids = op === "reinvite" ? [...selected].filter((id) => users?.find((u) => u.id === id)?.status === "invited") : [...selected];
-    if (op === "reinvite" && ids.length === 0) { setErr("Keine der ausgewählten Personen hat eine offene Einladung. Aktive Konten brauchen keine neue Einladung."); return; }
-    const n = plural(ids.length, "Person", "Personen");
+    if (op === "reinvite" && ids.length === 0) { setErr(tr("keineDerAusgewaehltenPersonen")); return; }
+    const n = plural(ids.length, tr("person"), tr("personen"));
     const [kind, roleId] = op.includes(":") ? op.split(":") as ["add" | "remove", string] : [op, undefined];
-    if (op === "remove" && meId && ids.includes(meId)) { setErr("Dich selbst kannst du nicht entfernen. Bitte dich aus der Auswahl nehmen."); return; }
+    if (op === "remove" && meId && ids.includes(meId)) { setErr(tr("dichSelbstKannstDu")); return; }
     // Rückfrage nur, wenn Mails rausgehen oder es sich nicht zurücknehmen lässt.
-    const ask = op === "reinvite" ? { title: `Einladung an ${n} erneut senden?`, message: `${n} mit offener Einladung ${ids.length === 1 ? "bekommt" : "bekommen"} eine E-Mail.${active ? ` ${plural(active, "Person hat", "Personen haben")} schon ein aktives Konto und ${active === 1 ? "bekommt" : "bekommen"} keine.` : ""}`, confirm: "Senden" }
-      : op === "add:admin" ? { title: `${n} zum Admin machen?`, message: "Admins sehen alle Personen und Daten des Vereins und können alles ändern.", confirm: "Zum Admin machen" }
-      : op === "remove" ? { title: `${n} aus dem Verein entfernen?`, message: "Rollen, Trainerstab und Kinder werden getrennt, künftige Dienste und Fahrten frei (Trainerstab und Eltern bekommen eine Mail). Die Konten bleiben bestehen.", confirm: "Entfernen", danger: true }
+    const ask = op === "reinvite" ? { title: tr("einladungAnErneutSenden", { n }), message: tr("reinviteFrage", { n, count: ids.length }) + (active ? ` ${tr("reinviteAktiv", { who: plural(active, tr("personHat"), tr("personenHaben")), count: active })}` : ""), confirm: tr("senden") }
+      : op === "add:admin" ? { title: tr("zumAdminMachen", { n }), message: tr("adminsSehenAllePersonen"), confirm: tr("zumAdminMachen2") }
+      : op === "remove" ? { title: tr("ausDemVereinEntfernen", { n }), message: tr("rollenTrainerstabUndKinder"), confirm: tr("entfernen"), danger: true }
       : null;
     if (ask && !(await confirm(ask))) return;
     const body = kind === "add" || kind === "remove" && roleId
@@ -131,14 +130,14 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     try {
       const r = await api<{ changed: number; results: { userId: string; changed: boolean }[] }>("/admin/users/bulk", { method: "POST", body });
       const changed = r.results.filter((x) => x.changed).map((x) => x.userId);
-      const label = OPS.find((o) => o.id === op)!.label;
+      const label = opsList().find((o) => o.id === op)!.label;
       // Rückgängig nur, wo es sauber geht: Rolle geben, oder entziehen bei Personen, die danach noch zum Verein gehören.
       const stillIn = (id: string) => { const u = users?.find((x) => x.id === id); return !!u && u.clubRoles.filter((x) => x !== roleId).length + u.staff.length + u.children.length + (u.player ? 1 : 0) > 0; };
       const undo = changed.length && roleId && (kind === "add" || changed.every(stillIn))
         ? async () => { await api("/admin/users/bulk", { method: "POST", body: { op: `club-role:${kind === "add" ? "remove" : "add"}`, role: roleId, userIds: changed } }); refresh(); }
         : undefined;
-      toast.show(op === "reinvite" ? `Einladung erneut an ${plural(changed.length, "Person", "Personen")} geschickt.`
-        : `${label}: ${plural(changed.length, "Person", "Personen")} geändert${changed.length < ids.length ? `, ${ids.length - changed.length} schon so` : ""}.`, undo);
+      toast.show(op === "reinvite" ? tr("einladungErneutAnGeschickt2", { v1: plural(changed.length, tr("person"), tr("personen")) })
+        : tr("geaendertToast", { label, who: plural(changed.length, tr("person"), tr("personen")), rest: changed.length < ids.length ? tr("schonSo", { v1: ids.length - changed.length }) : "" }), undo);
       setSelected(new Set());
       refresh();
     } catch (e: any) { setErr(e.message); }
@@ -149,23 +148,22 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     <>
       {summary && (
         <p className={s.lead} aria-live="polite">
-          {plural(summary.total, "Person", "Personen")}, {summary.invited} eingeladen, {plural(summary.byRole.admin ?? 0, "Admin", "Admins")}, {summary.byRole.staff ?? 0} im Trainerstab, {summary.byRole.parent ?? 0} Eltern
-        </p>
+          {plural(summary.total, tr("person"), tr("personen"))}{tr("eingeladen", { invited: summary.invited })}{" "}{plural(summary.byRole.admin ?? 0, tr("admin"), tr("admins"))}, {summary.byRole.staff ?? 0}{" "}{tr("imTrainerstab")}{" "}{summary.byRole.parent ?? 0}{" "}{tr("eltern")}</p>
       )}
-      <div className={s.filters} role="search" aria-label="Personen filtern">
+      <div className={s.filters} role="search" aria-label={tr("personenFiltern")}>
         <div className={s.search}>
           <Search size={18} aria-hidden />
-          <input type="search" placeholder="Name oder E-Mail" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Personen suchen" />
+          <input type="search" placeholder={tr("nameOderEMail")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr("personenSuchen")} />
         </div>
-        <Segmented<Status> label="Kontostatus" value={status} onChange={setStatus}
-          options={[{ id: "all", label: "Alle" }, { id: "active", label: "Aktiv" }, { id: "invited", label: "Eingeladen" }]} />
+        <Segmented<Status> label={tr("kontostatus")} value={status} onChange={setStatus}
+          options={[{ id: "all", label: tr("alle") }, { id: "active", label: tr("aktiv") }, { id: "invited", label: tr("eingeladen2") }]} />
         <div className={s.two}>
-          <SelectField label="Rolle" value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="">Alle Rollen</option><option value="admin">Admin</option><option value="squad_manager">Kaderverantwortlich</option>
-            <option value="staff">Trainerstab</option><option value="parent">Eltern</option><option value="player">Spielerkonto</option>
+          <SelectField label={tr("rolle")} value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="">{tr("alleRollen")}</option><option value="admin">{tr("admin")}</option><option value="squad_manager">{tr("kaderverantwortlich")}</option>
+            <option value="staff">{tr("trainerstab")}</option><option value="parent">{tr("eltern")}</option><option value="player">{tr("spielerkonto")}</option>
           </SelectField>
-          <SelectField label="Team" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-            <option value="">Alle Teams</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          <SelectField label={tr("team")} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+            <option value="">{tr("alleTeams")}</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </SelectField>
         </div>
       </div>
@@ -174,14 +172,12 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
 
 
       {!users ? <Loading lines={6} /> : users.length === 0 ? (
-        <p className={s.hint}>Niemand passt zu dieser Suche. Andere Schreibweise oder weniger Filter probieren.</p>
+        <p className={s.hint}>{tr("niemandPasstZuDieser")}</p>
       ) : (
         <ul className={s.list}>
           <li className={`${s.item} ${s.pickAll}`}>
             <label className={s.pick}>
-              <input type="checkbox" checked={allShown} onChange={(e) => setSelected(e.target.checked ? new Set(users.map((u) => u.id)) : new Set())} />
-              Alle angezeigten auswählen
-            </label>
+              <input type="checkbox" checked={allShown} onChange={(e) => setSelected(e.target.checked ? new Set(users.map((u) => u.id)) : new Set())} />{tr("alleAngezeigtenAuswaehlen")}</label>
           </li>
           {users.map((u) => (
             <li key={u.id} className={s.item}>
@@ -189,19 +185,19 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
               <div className={s.contents} role="group" aria-label={u.name}>
               <label className={s.pick}>
                 <input type="checkbox" checked={selected.has(u.id)} onChange={(e) => toggle(u.id, e.target.checked)} />
-                <SrOnly>{u.name} auswählen</SrOnly>
+                <SrOnly>{tr("auswaehlen", { name: u.name })}</SrOnly>
               </label>
               <div className={s.itemMain}>
                 <span className={s.itemTitle}>{u.name}</span>
                 <span className={s.sub}>{u.email}</span>
                 {rolesOf(u) && <span className={s.sub}>{rolesOf(u)}</span>}
               </div>
-              {u.status === "active" ? <StatusPill tone="success">aktiv</StatusPill> : <StatusPill tone="warning">eingeladen</StatusPill>}
+              {u.status === "active" ? <StatusPill tone="success">{tr("aktiv2")}</StatusPill> : <StatusPill tone="warning">{tr("eingeladen3")}</StatusPill>}
               {u.status === "invited" && (
                 <Actions><Button onPress={async () => {
-                  try { await api("/admin/users/reinvite", { method: "POST", body: { userId: u.id } }); toast.show(`Einladung erneut an ${u.email} geschickt.`); }
+                  try { await api("/admin/users/reinvite", { method: "POST", body: { userId: u.id } }); toast.show(tr("einladungErneutAnGeschickt", { email: u.email })); }
                   catch (e: any) { setErr(e.message); }
-                }}><Mail size={18} aria-hidden />Einladung erneut senden</Button></Actions>
+                }}><Mail size={18} aria-hidden />{tr("einladungErneutSenden")}</Button></Actions>
               )}
               <PersonActions u={u} isSelf={u.id === meId} onDone={refresh} />
               </div>
@@ -209,22 +205,22 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
           ))}
         </ul>
       )}
-      {cursor && <Actions><Button onPress={more}>Mehr laden</Button></Actions>}
+      {cursor && <Actions><Button onPress={more}>{tr("mehrLaden")}</Button></Actions>}
       {/* Nach der Liste, damit „sticky; bottom“ greift: beim Scrollen durch lange Listen bleibt die Leiste unten im Bild. */}
       {selected.size > 0 && (
-        <div className={s.bulkBar} role="group" aria-label="Sammelaktion">
-          <span className={s.itemTitle}>{plural(selected.size, "Person", "Personen")} ausgewählt</span>
+        <div className={s.bulkBar} role="group" aria-label={tr("sammelaktion")}>
+          <span className={s.itemTitle}>{plural(selected.size, tr("person"), tr("personen"))}{" "}{tr("ausgewaehlt")}</span>
           {err && <Notice tone="error">{err}</Notice>}
-          <SelectField label="Aktion" value={op} onChange={(e) => setOp(e.target.value as Op)}>
-            {OPS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          <SelectField label={tr("aktion")} value={op} onChange={(e) => setOp(e.target.value as Op)}>
+            {opsList().map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </SelectField>
           <Actions>
-            <Button variant={op === "remove" ? "danger" : "primary"} onPress={bulk} isDisabled={busy}>Ausführen</Button>
-            <Button variant="plain" onPress={() => setSelected(new Set())}>Auswahl aufheben</Button>
+            <Button variant={op === "remove" ? "danger" : "primary"} onPress={bulk} isDisabled={busy}>{tr("ausfuehren")}</Button>
+            <Button variant="plain" onPress={() => setSelected(new Set())}>{tr("auswahlAufheben")}</Button>
           </Actions>
         </div>
       )}
-      <WhoSees>Namen, E-Mails und Rollen sehen nur Admins des Vereins.</WhoSees>
+      <WhoSees>{tr("namenEMailsUnd")}</WhoSees>
     </>
   );
 }

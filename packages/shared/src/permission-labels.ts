@@ -50,6 +50,16 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "test:manage": "Testtage anlegen, abschließen und löschen",
   "test:record": "Testergebnisse erfassen und hochladen",
   "test:view": "Testergebnisse des Teams mit allen Namen sehen",
+  "survey:manage": "Fragebögen anlegen, ändern und auswerten",
+  "survey:view": "Ergebnisse der Fragebögen sehen",
+  "wellness:view": "Wellness-Werte der Spieler sehen",
+  "load:view": "Belastung der Spieler sehen",
+  "fitness:import": "Fitnessdaten der Spieler übernehmen",
+  "health:record": "Verletzungen und Behandlungen erfassen und lesen",
+  "health:status": "Spielfähigkeit der Spieler sehen",
+  "video:manage": "Videos hochladen und löschen, Knopfleiste pflegen",
+  "video:annotate": "Videos markieren, Clips schneiden und teilen",
+  "video:view": "Videos des Teams ansehen",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

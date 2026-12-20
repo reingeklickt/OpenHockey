@@ -16,7 +16,7 @@ export interface ModuleDef {
   always?: true;
   planned?: true;
   default?: boolean;
-  requires?: readonly ModuleId[];
+  requires?: readonly string[];
   tables?: readonly string[];
 }
 
@@ -85,7 +85,45 @@ export const MODULES = {
     default: true,
     tables: ["test_days", "test_day_metrics"],
   },
-  health: { name: "Gesundheit", description: "Erst nach rechtlicher Prüfung.", planned: true },
+  surveys: {
+    name: "Fragebögen",
+    description: "Fragebögen an ein Team oder eine Teilgruppe, einmalig, täglich, wöchentlich oder nach Training und Spiel, auch anonym, mit Erinnerung und Auswertung.",
+    default: true,
+    tables: ["surveys", "survey_questions", "survey_rounds", "survey_responses", "survey_answers"],
+  },
+  wellness: {
+    name: "Wellness",
+    description: "Täglicher Check-in (Schlaf, Frische, Muskelkater, Stress, Stimmung) als Messwerte. Nur mit Einwilligung, lesen nur Cheftrainer und Co-Trainer.",
+    default: false,
+    requires: ["surveys"],
+    tables: [],
+  },
+  load: {
+    name: "Belastung",
+    description: "Nach Training und Spiel Anstrengung und Minuten abfragen, daraus Belastung je Einheit und das Verhältnis akut zu chronisch. Nur mit Einwilligung.",
+    default: false,
+    requires: ["surveys"],
+    tables: ["load_settings"],
+  },
+  fitness: {
+    name: "Fitnessdaten",
+    description: "Werte von Uhr oder App als Datei übernehmen (Minuten, Anstrengung, Belastung, Ruhepuls, Schlaf). Nur mit Einwilligung je Quelle; braucht Wellness oder Belastung.",
+    default: false,
+    tables: [],
+  },
+  health: {
+    name: "Gesundheit",
+    description: "Verletzungen, Behandlungen und Spielfähigkeit. Details nur für ausdrücklich Berechtigte (z. B. Physio) mit Einwilligung, jeder Lesezugriff im Protokoll; der Trainerstab sieht nur die Spielfähigkeit. Vor dem Einsatz rechtlich prüfen lassen.",
+    default: false,
+    tables: ["health_records", "health_treatments", "player_fitness_status", "health_access_log"],
+  },
+  video: {
+    name: "Video",
+    description: "Spielvideos hochladen, abspielen, markieren, Clips schneiden und mit Team, Gruppe oder Spielern teilen. Braucht Speicherplatz und den Video-Dienst (siehe Betrieb). Vor dem Einsatz rechtlich prüfen lassen.",
+    default: false,
+    requires: ["games"],
+    tables: ["videos", "video_markers", "video_marker_players", "video_buttons", "video_clips", "video_playlists", "video_playlist_items", "video_comments", "video_shares"],
+  },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;
 
@@ -115,7 +153,7 @@ export function activeModules(stored: { moduleId: string; enabled: boolean }[]):
     if (d.planned) continue;
     if (d.always || (byId.get(id) ?? d.default ?? false)) on.add(id);
   }
-  for (const id of [...on]) if ((def(id).requires ?? []).some((r) => !on.has(r))) on.delete(id);
+  for (const id of [...on]) if ((def(id).requires ?? []).some((r) => !on.has(r as ModuleId))) on.delete(id);
   return on;
 }
 

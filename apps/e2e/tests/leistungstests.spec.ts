@@ -37,7 +37,7 @@ test.describe.serial("M16: Leistungstests", () => {
     await form.getByLabel("Name").fill(DAY);
     await form.getByLabel("Datum").fill("2026-11-15");
     await form.getByRole("checkbox", { name: /^Standweitsprung/ }).check();
-    await form.getByRole("checkbox", { name: /^Liegestütze/ }).check();
+    await form.getByRole("checkbox", { name: /^Liegestütze in 60/ }).check();
     await form.getByRole("button", { name: "Anlegen" }).click();
     await expect(page).toHaveURL(/\/tests\/[0-9a-f-]{36}$/);
     dayId = page.url().split("/").pop()!;
@@ -59,7 +59,7 @@ test.describe.serial("M16: Leistungstests", () => {
     await page.getByRole("link", { name: "Zum Testtag" }).click();
     const ben = page.getByRole("row", { name: /Ben Beispiel/ });
     await expect(ben).toContainText("192");
-    await expect(ben).toContainText("180 · 192");
+    await expect(ben).toContainText("180, 192");
     await expect(page.getByRole("row", { name: /Finn Beispiel/ })).toContainText("170");
   });
 
