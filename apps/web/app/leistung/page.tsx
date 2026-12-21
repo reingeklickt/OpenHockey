@@ -9,7 +9,7 @@ import { isCoachDesk } from "../../lib/shell/nav";
 import { WellnessTeam } from "../umfragen/WellnessTeam";
 import { LoadTeam } from "../umfragen/LoadTeam";
 import a from "../ansichten.module.css";
-import u from "../umfragen/umfragen.module.css";
+import l from "./leistung.module.css";
 
 /**
  * „Leistung“ (Vereinfachung 21.12.2026): Wellness, Belastung, Tests, Gesundheit und Video an einer Stelle, je Team.
@@ -45,7 +45,7 @@ export default function Leistung() {
       {!team || rows.length === 0 ? <EmptyState icon={Activity}>{t("leer")}</EmptyState> : <GroupedList>{rows}</GroupedList>}
       {team && staff && (on("wellness") || on("load")) && (
         <>
-          <h2 className={u.subtitle}>{t("einrichten")}</h2>
+          <h2 className={l.setupTitle}>{t("einrichten")}</h2>
           {on("wellness") && <WellnessTeam teamId={team.id} tz={tz} />}
           {on("load") && <LoadTeam teamId={team.id} />}
         </>
