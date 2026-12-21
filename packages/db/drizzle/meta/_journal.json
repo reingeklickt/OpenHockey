@@ -274,6 +274,13 @@
       "when": 1797791389322,
       "tag": "0038_v090_video",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797861510767,
+      "tag": "0039_video_drawings",
+      "breakpoints": true
     }
   ]
 }

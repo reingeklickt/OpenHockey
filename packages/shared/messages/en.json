@@ -2992,7 +2992,7 @@
       "failed": "failed"
     },
     "stelleUebernehmen": "Current position",
-    "tastenHinweis": "Keys: space to play or pause, arrows 5 seconds back or forward, comma and full stop for the previous or next marker.",
+    "tastenHinweis": "Keys: space to play or pause, arrows 5 seconds back or forward, shift and arrow one frame, comma and full stop for the previous or next marker.",
     "teilen": "Share",
     "teilenMit": "Share with",
     "tempo": "Speed",
@@ -3026,6 +3026,65 @@
     "niemandMitEinwilligung": "Nobody in the team has consented to video recordings yet.",
     "ohneEinwilligungAnzahl": "{count, plural, one {# player without consent cannot be assigned.} other {# players without consent cannot be assigned.}}",
     "dateiWaehlen": "Choose file",
-    "clipGibtEsSchon": "This clip already exists."
+    "clipGibtEsSchon": "This clip already exists.",
+    "bildZurueck": "One frame back",
+    "bildVor": "One frame forward",
+    "zeichnen": {
+      "titel": "Drawings",
+      "anleitung": "The video is paused. Choose a tool and colour and draw on the picture: drag an arrow or line, draw a path freely, drag a circle from the centre outwards, tap to place text.",
+      "werkzeuge": "Tools",
+      "farbe": "Colour",
+      "beschriftung": "Text",
+      "beschriftungHinweis": "Then tap the spot in the picture.",
+      "titelFeld": "Title (optional)",
+      "speichern": "Save at {zeit}",
+      "rueckgaengig": "Undo",
+      "abbrechen": "Cancel",
+      "standbildZeichnen": "Draw on still frame",
+      "liste": "Saved drawings",
+      "ohneTitel": "Drawing",
+      "zeigenFuer": "Show {name}",
+      "loeschenFuer": "Delete {name}",
+      "loeschenTitel": "Delete drawing?",
+      "loeschenText": "The drawing disappears for everyone.",
+      "loeschen": "Delete",
+      "geloescht": "Drawing deleted.",
+      "gespeichert": "Drawing saved.",
+      "fehler": "That did not work.",
+      "werSieht": "Drawings are visible to everyone who may see that point in the video (for shared clips only within the clip). They appear when the video is paused at their point.",
+      "werkzeug": {
+        "arrow": "Arrow",
+        "path": "Path",
+        "line": "Line",
+        "circle": "Circle",
+        "text": "Text"
+      },
+      "farben": {
+        "0": "White",
+        "1": "Yellow",
+        "2": "Red",
+        "3": "Green",
+        "4": "Blue"
+      }
+    },
+    "vergleichen": "Compare with another video",
+    "vergleich": {
+      "titel": "Compare videos",
+      "keinVideo": "No video selected. Please open the comparison from a video.",
+      "zurueck": "Back to {name}",
+      "zweitesVideo": "Second video",
+      "bitteWaehlen": "Please choose",
+      "gleichesVideo": "{name} (same video, another point)",
+      "gemeinsam": "Both together",
+      "beideZurueck5": "Both 5 seconds back",
+      "beideVor5": "Both 5 seconds forward",
+      "beidePause": "Pause both",
+      "beideAbspielen": "Play both",
+      "beideBildZurueck": "Both one frame back",
+      "beideBildVor": "Both one frame forward",
+      "tempo": "Speed",
+      "hinweis": "First bring each video to the right point (below the picture), then both run on together.",
+      "werSieht": "Only team videos you may see in full are offered for comparison."
+    }
   }
 }

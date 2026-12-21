@@ -5,6 +5,8 @@
  * Eintrag hier, sonst schlägt apps/api/src/server-texts.test.ts fehl.
  */
 export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
+  "Die Zeichnung ist leer": "The drawing is empty",
+  "Text fehlt": "Text missing",
   "Genau ein Team oder eine Abteilung angeben": "Specify exactly one team or one department",
   "Mindestens ein Feld wählen": "Choose at least one field",
   "Unbekanntes Feld: {0}": "Unknown field: {0}",

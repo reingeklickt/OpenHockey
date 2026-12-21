@@ -196,7 +196,20 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     await send(coach, "post", "/video-shares", { objectType: "clip", objectId: clipId, targetType: "player", targetId: carla }).expect(403);
     const mine = (await parent.get("/me/videos").expect(200)).body;
     expect(mine.clips.map((c: any) => c.id)).toEqual([clipId]);
+    // #54: Zeichnungen. Nur mit video:annotate anlegen; Eltern mit Clip sehen nur die im Clip (7–11 s).
+    const arrow = { kind: "arrow", from: [0.1, 0.2], to: [0.5, 0.6], color: "#ffd60a" };
+    const inClip = (await send(coach, "post", `/videos/${videoId}/drawings`, { title: "Laufweg", atMs: 8000, shapes: [arrow, { kind: "path", points: [[0.1, 0.1], [0.2, 0.3], [0.4, 0.2]], color: "#ffffff" }] }).expect(201)).body.id;
+    await send(coach, "post", `/videos/${videoId}/drawings`, { atMs: 2000, shapes: [{ kind: "circle", center: [0.5, 0.5], edge: [0.6, 0.5], color: "#ff453a" }] }).expect(201);
+    await send(coach, "post", `/videos/${videoId}/drawings`, { atMs: 2000, shapes: [] }).expect(400);
+    await send(coach, "post", `/videos/${videoId}/drawings`, { atMs: 2000, shapes: [{ ...arrow, to: [1.5, 0] }] }).expect(400);
+    await send(coach, "post", `/videos/${videoId}/drawings`, { atMs: 2000, shapes: [{ ...arrow, color: "red" }] }).expect(400);
+    await send(coach, "post", `/videos/${videoId}/drawings`, { atMs: 99_000, shapes: [arrow] }).expect(400);
+    await send(parent, "post", `/videos/${videoId}/drawings`, { atMs: 8000, shapes: [arrow] }).expect(404);
+    expect((await coach.get(`/videos/${videoId}`).expect(200)).body.drawings.map((x: any) => x.atMs)).toEqual([2000, 8000]);
     const d = (await parent.get(`/videos/${videoId}`).expect(200)).body;
+    expect(d.drawings.map((x: any) => x.id)).toEqual([inClip]);
+    expect(d.drawings[0].shapes[0]).toEqual(arrow);
+    await send(parent, "delete", `/video-drawings/${inClip}`).expect(404);
     expect(d.full).toBe(false);
     expect(d.markers).toBeUndefined();
     expect(d.clips.map((c: any) => c.id)).toEqual([clipId]);

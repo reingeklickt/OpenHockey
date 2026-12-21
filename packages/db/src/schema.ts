@@ -1603,6 +1603,29 @@ export const videoMarkers = pgTable(
   ],
 );
 
+/**
+ * #54 Video II: Zeichnung im Standbild (Pfeile, Kreise, Laufwege, Text) an einer Stelle des Videos. Formen als JSON mit
+ * Koordinaten 0 bis 1 (packages/shared videoShapeSchema). Sieht, wer die Stelle im Video sehen darf; anlegen mit video:annotate.
+ * Fällt mit dem Video (Aufbewahrungsfrist, Löschen).
+ */
+export const videoDrawings = pgTable(
+  "video_drawings",
+  {
+    id: id(),
+    videoId: uuid("video_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    atMs: integer("at_ms").notNull(),
+    shapes: jsonb("shapes").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("video_drawings_video_idx").on(t.videoId, t.atMs),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_drawings_video_club_fk" }).onDelete("cascade"),
+  ],
+);
+
 /** Spieler zu einem Marker (nur mit Einwilligung `video`). */
 export const videoMarkerPlayers = pgTable(
   "video_marker_players",

@@ -69,3 +69,14 @@
 .assignSummary:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; border-radius: var(--radius-sm); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .marker .players { border: 0; padding: 0; margin: 0; }
+
+/* #54 Video II: Zeichnen im Standbild, Vergleich */
+.drawing { position: absolute; inset: 0; pointer-events: none; }
+.drawing[data-editing] { pointer-events: auto; cursor: crosshair; touch-action: none; outline: 3px solid var(--c-link); outline-offset: -3px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin: var(--space-sm) 0 0; }
+.swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--c-separator); background: var(--swatch); cursor: pointer; }
+.swatch[aria-pressed="true"] { outline: 3px solid var(--c-text); outline-offset: 2px; }
+.compare { display: grid; gap: var(--space-lg); }
+@media (min-width: 900px) { .compare { grid-template-columns: 1fr 1fr; align-items: start; } }
+.compareHead { margin: 0 0 var(--space-xs); font-size: 16px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-link); font-weight: 600; }

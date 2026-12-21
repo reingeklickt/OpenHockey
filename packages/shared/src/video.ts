@@ -82,6 +82,30 @@ export const videoClipSchema = z.object({
   markerId: uuid.nullable().optional(),
 }).strict().refine((v) => v.endMs > v.startMs, { message: "Das Ende muss nach dem Anfang liegen", path: ["endMs"] })
   .refine((v) => v.endMs - v.startMs <= 10 * 60_000, { message: "Ein Clip ist höchstens 10 Minuten lang", path: ["endMs"] });
+/**
+ * #54 Video II: Zeichnung im Standbild. Koordinaten relativ zum Bild (0 bis 1), damit sie auf jedem Bildschirm und in jeder
+ * Qualität passen. Formen: Pfeil und Linie (zwei Punkte), Kreis (Mitte und Rand), Laufweg (freie Linie, bis 200 Punkte), Text.
+ */
+export const VIDEO_DRAWING_COLORS = ["#ffffff", "#ffd60a", "#ff453a", "#30d158", "#0a84ff"] as const;
+export const VIDEO_SHAPE_KINDS = ["arrow", "line", "circle", "path", "text"] as const;
+const coord = z.number().min(0).max(1);
+const point = z.tuple([coord, coord]);
+const shapeBase = { color: z.enum(VIDEO_DRAWING_COLORS) };
+export const videoShapeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("arrow"), from: point, to: point, ...shapeBase }).strict(),
+  z.object({ kind: z.literal("line"), from: point, to: point, dashed: z.boolean().default(false), ...shapeBase }).strict(),
+  z.object({ kind: z.literal("circle"), center: point, edge: point, ...shapeBase }).strict(),
+  z.object({ kind: z.literal("path"), points: z.array(point).min(2).max(200), arrow: z.boolean().default(true), ...shapeBase }).strict(),
+  z.object({ kind: z.literal("text"), at: point, text: text(60).min(1, "Text fehlt"), ...shapeBase }).strict(),
+]);
+export type VideoShape = z.infer<typeof videoShapeSchema>;
+export const videoDrawingSchema = z.object({
+  title: text(120).default(""),
+  atMs: ms,
+  shapes: z.array(videoShapeSchema).min(1, "Die Zeichnung ist leer").max(50),
+}).strict();
+export type VideoDrawingInput = z.infer<typeof videoDrawingSchema>;
+
 export const videoPlaylistSchema = z.object({ title: text(120).min(1, "Titel fehlt"), clipIds: z.array(uuid).max(100).default([]) }).strict();
 export const videoCommentSchema = z.object({ body: text(2000).min(1, "Kommentar fehlt"), atMs: ms.nullable().optional() }).strict();
 export const videoShareSchema = z.object({

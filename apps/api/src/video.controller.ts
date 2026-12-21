@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type express from "express";
 import {
   can, clipWindow, cutHlsPlaylist, GAME_EVENT_BUTTON, gameEventVideoMs, mayGrantAs, teamIdsOf, VIDEO_BUTTON_LABELS, VIDEO_BUTTON_TEMPLATE, VIDEO_PURPOSE,
-  videoButtonPatchSchema, videoButtonSchema, videoClipSchema, videoCommentSchema, videoCreateSchema, videoGameImportSchema, videoMarkerPatchSchema,
+  videoButtonPatchSchema, videoButtonSchema, videoClipSchema, videoDrawingSchema, videoCommentSchema, videoCreateSchema, videoGameImportSchema, videoMarkerPatchSchema,
   videoMarkerSchema, videoPatchSchema, videoPlaylistSchema, videoSettingsSchema, videoShareSchema, visiblePlayerIds,
   type Action, type ActorContext,
 } from "@openhockey/shared";
@@ -184,10 +184,14 @@ export class VideoController {
     if (!acc.full && !acc.clipIds.size) throw new NotFoundException();
     const clips = await this.db.select().from(s.videoClips).where(eq(s.videoClips.videoId, id)).orderBy(asc(s.videoClips.startMs));
     const shownClips = acc.full ? clips : clips.filter((c) => acc.clipIds.has(c.id));
+    // #54: Zeichnungen an Stellen, die die Person sehen darf (ganzes Video oder innerhalb eines geteilten Clips).
+    const drawings = (await this.db.select().from(s.videoDrawings).where(eq(s.videoDrawings.videoId, id)).orderBy(asc(s.videoDrawings.atMs)))
+      .filter((d) => acc.full || shownClips.some((c) => d.atMs >= c.startMs && d.atMs <= c.endMs));
     const base = {
       id: v.id, teamId: v.teamId, title: v.title, status: v.status, durationMs: v.durationMs, createdAt: v.createdAt, deleteAfter: v.deleteAfter, gameId: v.gameId,
       full: acc.full, canManage: this.may(a, "video:manage", v.teamId, now), canAnnotate: this.may(a, "video:annotate", v.teamId, now),
       clips: shownClips.map((c) => ({ id: c.id, title: c.title, startMs: c.startMs, endMs: c.endMs, markerId: c.markerId })),
+      drawings: drawings.map((d) => ({ id: d.id, title: d.title, atMs: d.atMs, shapes: d.shapes, mine: d.createdBy === a.userId })),
     };
     if (!acc.staff) return base;
     const markers = await this.db.select().from(s.videoMarkers).where(eq(s.videoMarkers.videoId, id)).orderBy(asc(s.videoMarkers.atMs));
@@ -403,6 +407,32 @@ export class VideoController {
       }
     });
     return { markers: created, skipped };
+  }
+
+  // ---------- Zeichnungen im Standbild (#54 Video II) ----------
+
+  @Post("videos/:id/drawings")
+  async addDrawing(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    const v = await this.video(a, id);
+    this.must(a, "video:annotate", v.teamId);
+    const d = parse(videoDrawingSchema, body);
+    if (v.durationMs !== null && d.atMs > v.durationMs) throw invalidInput("Die Stelle liegt hinter dem Ende des Videos");
+    const [r] = await writeWithAudit(this.db, a, "video:annotate", { videoId: id, op: "drawing" }, (tx) => tx.insert(s.videoDrawings)
+      .values({ videoId: id, clubId: a.clubId, title: d.title, atMs: d.atMs, shapes: d.shapes, createdBy: a.userId }).returning());
+    return { id: r!.id };
+  }
+
+  @Delete("video-drawings/:id")
+  @HttpCode(200)
+  async deleteDrawing(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+    const a = requireActor(req);
+    const [d] = await this.db.select({ id: s.videoDrawings.id, teamId: s.videos.teamId }).from(s.videoDrawings).innerJoin(s.videos, eq(s.videos.id, s.videoDrawings.videoId))
+      .where(and(eq(s.videoDrawings.id, id), eq(s.videoDrawings.clubId, a.clubId)));
+    if (!d) throw new NotFoundException();
+    this.must(a, "video:annotate", d.teamId);
+    await writeWithAudit(this.db, a, "video:annotate", { drawingId: id, op: "drawing:delete" }, (tx) => tx.delete(s.videoDrawings).where(eq(s.videoDrawings.id, id)));
+    return { ok: true };
   }
 
   // ---------- Clips und Kommentare (Teil M) ----------

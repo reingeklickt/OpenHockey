@@ -2992,7 +2992,7 @@
       "failed": "fehlgeschlagen"
     },
     "stelleUebernehmen": "Aktuelle Stelle",
-    "tastenHinweis": "Tasten: Leertaste abspielen oder anhalten, Pfeile 5 Sekunden zurück oder vor, Komma und Punkt zum vorigen oder nächsten Marker.",
+    "tastenHinweis": "Tasten: Leertaste abspielen oder anhalten, Pfeile 5 Sekunden zurück oder vor, Umschalt und Pfeil ein Bild, Komma und Punkt zum vorigen oder nächsten Marker.",
     "teilen": "Teilen",
     "teilenMit": "Teilen mit",
     "tempo": "Tempo",
@@ -3026,6 +3026,65 @@
     "niemandMitEinwilligung": "Noch hat niemand im Team in Video-Aufnahmen eingewilligt.",
     "ohneEinwilligungAnzahl": "{count, plural, one {# Spieler ohne Einwilligung kann nicht zugeordnet werden.} other {# Spieler ohne Einwilligung können nicht zugeordnet werden.}}",
     "dateiWaehlen": "Datei wählen",
-    "clipGibtEsSchon": "Diesen Clip gibt es schon."
+    "clipGibtEsSchon": "Diesen Clip gibt es schon.",
+    "bildZurueck": "Ein Bild zurück",
+    "bildVor": "Ein Bild vor",
+    "zeichnen": {
+      "titel": "Zeichnungen",
+      "anleitung": "Das Video steht. Werkzeug und Farbe wählen und auf dem Bild zeichnen: Pfeil und Linie ziehen, Laufweg frei malen, Kreis von der Mitte nach außen ziehen, Text antippen.",
+      "werkzeuge": "Werkzeuge",
+      "farbe": "Farbe",
+      "beschriftung": "Text",
+      "beschriftungHinweis": "Dann auf die Stelle im Bild tippen.",
+      "titelFeld": "Titel (optional)",
+      "speichern": "Bei {zeit} speichern",
+      "rueckgaengig": "Rückgängig",
+      "abbrechen": "Abbrechen",
+      "standbildZeichnen": "Standbild zeichnen",
+      "liste": "Gespeicherte Zeichnungen",
+      "ohneTitel": "Zeichnung",
+      "zeigenFuer": "{name} zeigen",
+      "loeschenFuer": "{name} löschen",
+      "loeschenTitel": "Zeichnung löschen?",
+      "loeschenText": "Die Zeichnung verschwindet für alle.",
+      "loeschen": "Löschen",
+      "geloescht": "Zeichnung gelöscht.",
+      "gespeichert": "Zeichnung gespeichert.",
+      "fehler": "Das hat nicht geklappt.",
+      "werSieht": "Zeichnungen sehen alle, die die Stelle im Video sehen dürfen (bei geteilten Clips nur innerhalb des Clips). Sie erscheinen, wenn das Video an ihrer Stelle steht.",
+      "werkzeug": {
+        "arrow": "Pfeil",
+        "path": "Laufweg",
+        "line": "Linie",
+        "circle": "Kreis",
+        "text": "Text"
+      },
+      "farben": {
+        "0": "Weiß",
+        "1": "Gelb",
+        "2": "Rot",
+        "3": "Grün",
+        "4": "Blau"
+      }
+    },
+    "vergleichen": "Mit einem anderen Video vergleichen",
+    "vergleich": {
+      "titel": "Videos vergleichen",
+      "keinVideo": "Kein Video gewählt. Den Vergleich bitte von einem Video aus öffnen.",
+      "zurueck": "Zurück zu {name}",
+      "zweitesVideo": "Zweites Video",
+      "bitteWaehlen": "Bitte wählen",
+      "gleichesVideo": "{name} (gleiches Video, andere Stelle)",
+      "gemeinsam": "Beide zusammen",
+      "beideZurueck5": "Beide 5 Sekunden zurück",
+      "beideVor5": "Beide 5 Sekunden vor",
+      "beidePause": "Beide anhalten",
+      "beideAbspielen": "Beide abspielen",
+      "beideBildZurueck": "Beide ein Bild zurück",
+      "beideBildVor": "Beide ein Bild vor",
+      "tempo": "Tempo",
+      "hinweis": "Erst jedes Video an die passende Stelle bringen (unter dem Bild), dann laufen beide zusammen weiter.",
+      "werSieht": "Zum Vergleich stehen nur Videos des Teams, die du ganz sehen darfst."
+    }
   }
 }
