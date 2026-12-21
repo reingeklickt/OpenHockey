@@ -122,6 +122,10 @@ export const clubSettings = pgTable("club_settings", {
   formerReviewMonths: integer("former_review_months"),
   /** v0.9.0 Teil E: Wellness und Belastung auch für Minderjährige (mit Einwilligung der Eltern). Standard aus. */
   wellnessMinors: boolean("wellness_minors").notNull().default(false),
+  /** M21 Teil A: Alter für Richtwerte nach Jahrgang (`class`) oder am Testtag (`day`). */
+  testAgeBasis: text("test_age_basis").notNull().default("class"),
+  /** M21 Teil A: eigenes Raster der Altersklassen (Name, Alter von–bis); null = Standardraster. */
+  ageClasses: jsonb("age_classes").$type<{ name: string; ageFrom: number; ageTo: number }[] | null>(),
   /** v0.9.0 Teil K: Speicher für Videos in GB und Löschfrist in Monaten nach dem Hochladen. */
   videoQuotaGb: integer("video_quota_gb").notNull().default(50),
   videoRetentionMonths: integer("video_retention_months").notNull().default(6),
@@ -1279,12 +1283,21 @@ export const metricTargets = pgTable(
     metricId: uuid("metric_id").notNull(),
     ageFrom: integer("age_from").notNull(),
     ageTo: integer("age_to").notNull(),
+    /** Zielwert. */
     value: numeric("value").notNull(),
+    /** M21: Mindestwert (optional, auf der schlechteren Seite des Ziels). */
+    minValue: numeric("min_value"),
+    /** M21: nur für Feldspieler oder Torhüter (`all` = alle). */
+    position: text("position").notNull().default("all"),
+    /** M21 D1: nur für Teams dieses Bereichs (z. B. Damen); null = alle. */
+    areaId: uuid("area_id"),
     label: text("label"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [
     index("metric_targets_metric_idx").on(t.metricId),
+    foreignKey({ columns: [t.areaId, t.clubId], foreignColumns: [areas.id, areas.clubId], name: "metric_targets_area_club_fk" }).onDelete("cascade"),
+    check("metric_targets_position_chk", sql`${t.position} in ('all', 'skater', 'goalie')`),
     foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "metric_targets_metric_club_fk" }).onDelete("cascade"),
   ],
 );

@@ -7,13 +7,13 @@ import { testResult } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
 import { EmptyState, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
-import { Change, fmtDay, fmtNumber, Verdict } from "../../../lib/tests/TestHistory";
+import { Change, fmtDay, fmtNumber, Verdict, type TargetVerdict } from "../../../lib/tests/TestHistory";
 import st from "../tests.module.css";
 import s from "../../../lib/tests/tests.module.css";
 
 type Better = "higher" | "lower" | "none";
 interface Test { key: string; name: string; short: string; unit: string | null; better: Better; decimals: number }
-interface Result { playerId: string; dayId: string; key: string; value: number | null; attempts: number[]; verdict: "reached" | "missed" | null }
+interface Result { playerId: string; dayId: string; key: string; value: number | null; attempts: number[]; verdict: TargetVerdict | null }
 interface Data {
   complete: boolean; canManage: boolean; settings: { playerVisibility: "own" | "team" };
   tests: Test[]; days: { id: string; name: string; heldOn: string; closed: boolean }[];

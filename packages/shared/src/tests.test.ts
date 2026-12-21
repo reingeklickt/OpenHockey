@@ -149,3 +149,49 @@ describe("v0.9.0 Teil N: Grundtests Nachwuchs", () => {
     expect(testResult([60, 62], "avg", "lower")).toBe(61);
   });
 });
+
+describe("M21 Teil A: Mindest- und Zielwert, Altersklassen, Position und Bereich", () => {
+  const AREA = "00000000-0000-4000-8000-0000000000aa";
+  it("Einstufung in drei Stufen nach Richtung", async () => {
+    const { targetVerdict, targetGapPct, minValueProblem } = await import("./tests");
+    expect(targetVerdict(15, 15, "higher", 5)).toBe("reached");
+    expect(targetVerdict(8, 15, "higher", 5)).toBe("on_track");
+    expect(targetVerdict(4, 15, "higher", 5)).toBe("missed");
+    expect(targetVerdict(4.6, 4.5, "lower", 5)).toBe("on_track");
+    expect(targetVerdict(5.2, 4.5, "lower", 5)).toBe("missed");
+    expect(targetVerdict(8, 15, "higher", null)).toBe("missed");
+    expect(targetGapPct(12, 15, "higher")).toBe(-20);
+    expect(targetGapPct(4.05, 4.5, "lower")).toBe(10);
+    expect(targetGapPct(1, 0, "higher")).toBeNull();
+    expect(minValueProblem({ value: 15, minValue: 20 }, "higher")).toBe(true);
+    expect(minValueProblem({ value: 4.5, minValue: 4 }, "lower")).toBe(true);
+    expect(minValueProblem({ value: 4.5, minValue: 5 }, "lower")).toBe(false);
+  });
+  it("genauester Richtwert gewinnt, Überschneidung nur im selben Geltungsbereich", async () => {
+    const { targetFor, targetOverlap, metricTargetsSchema } = await import("./tests");
+    const ts = [
+      { ageFrom: 11, ageTo: 12, value: 10, position: "all", areaId: null },
+      { ageFrom: 11, ageTo: 12, value: 6, position: "goalie", areaId: null },
+      { ageFrom: 11, ageTo: 12, value: 8, position: "all", areaId: AREA },
+      { ageFrom: 11, ageTo: 12, value: 7, position: "skater", areaId: AREA },
+    ];
+    expect(targetOverlap(ts)).toBeNull();
+    expect(targetFor(ts, 12)?.value).toBe(10);
+    expect(targetFor(ts, 12, { position: "goalie" })?.value).toBe(6);
+    expect(targetFor(ts, 12, { position: "goalie", areaId: AREA })?.value).toBe(8);
+    expect(targetFor(ts, 12, { position: "skater", areaId: AREA })?.value).toBe(7);
+    expect(metricTargetsSchema.safeParse({ targets: [{ ageFrom: 11, ageTo: 12, value: 1 }, { ageFrom: 12, ageTo: 13, value: 2, position: "goalie" }] }).success).toBe(true);
+    expect(metricTargetsSchema.safeParse({ targets: [{ ageFrom: 11, ageTo: 12, value: 1, position: "goalie" }, { ageFrom: 12, ageTo: 13, value: 2, position: "goalie" }] }).success).toBe(false);
+  });
+  it("Alter nach Jahrgang oder am Testtag", async () => {
+    const { testAge, testClubSettingsSchema, DEFAULT_AGE_CLASSES } = await import("./tests");
+    // Saison 2026/27: Jahrgang 2014 ist im Kalenderjahr des Saisonbeginns 12, egal wann im Jahr getestet wird.
+    expect(testAge("2014-11-30", "2027-03-01", "class", "2026-08-01")).toBe(12);
+    expect(testAge("2014-11-30", "2027-03-01", "day", "2026-08-01")).toBe(12);
+    expect(testAge("2014-11-30", "2026-09-01", "day", "2026-08-01")).toBe(11);
+    expect(testAge("2014-11-30", "2026-09-01", "class", null)).toBe(12);
+    expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: null }).success).toBe(true);
+    expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: [...DEFAULT_AGE_CLASSES] }).success).toBe(true);
+    expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: [{ name: "A", ageFrom: 9, ageTo: 11 }, { name: "B", ageFrom: 11, ageTo: 12 }] }).success).toBe(false);
+  });
+});

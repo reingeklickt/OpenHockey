@@ -172,42 +172,127 @@ export type TestVisibility = (typeof TEST_VISIBILITIES)[number];
 export const testSettingsSchema = z.object({ playerVisibility: z.enum(TEST_VISIBILITIES) }).strict();
 export type TestSettingsInput = z.infer<typeof testSettingsSchema>;
 
-/** D2: Richtwert eines Tests für eine Altersspanne (Alter des Spielers am Testtag). Vom Verein eingetragen, keine Normwerte. */
+/**
+ * D2 (M16) und M21 Teil A: Richtwert eines Tests für eine Altersspanne, vom Verein eingetragen (keine mitgelieferten Normwerte, M21 D4).
+ * `value` ist der Zielwert, `minValue` optional der Mindestwert (auf der schlechteren Seite des Ziels). Optional nur für eine Position
+ * (Feldspieler oder Torhüter) oder einen Bereich (z. B. Damen, M21 D1). Das Alter zählt nach der Vereinseinstellung `test_age_basis`.
+ */
 export const TARGET_AGE = { min: 4, max: 99 } as const;
+export const TARGET_POSITIONS = ["all", "skater", "goalie"] as const;
+export type TargetPosition = (typeof TARGET_POSITIONS)[number];
 export const metricTargetSchema = z.object({
   ageFrom: z.number().int().min(TARGET_AGE.min).max(TARGET_AGE.max),
   ageTo: z.number().int().min(TARGET_AGE.min).max(TARGET_AGE.max),
   value: z.number().finite().min(-1_000_000).max(1_000_000),
+  minValue: z.number().finite().min(-1_000_000).max(1_000_000).nullable().default(null),
+  position: z.enum(TARGET_POSITIONS).default("all"),
+  areaId: z.string().uuid().nullable().default(null),
   label: z.string().trim().min(1).max(40).nullable().default(null),
 }).strict().refine((t) => t.ageFrom <= t.ageTo, "Alter von muss kleiner oder gleich Alter bis sein");
 export type MetricTarget = z.infer<typeof metricTargetSchema>;
+/** Gespeicherter Richtwert, wie API und Auswertung ihn nutzen. */
+export interface TargetRow { ageFrom: number; ageTo: number; value: number; minValue: number | null; position: TargetPosition; areaId: string | null; label: string | null }
 
-/** Alle Richtwerte eines Tests auf einmal (ersetzt die bisherigen). Altersspannen dürfen sich nicht überschneiden. */
-export const metricTargetsSchema = z.object({ targets: z.array(metricTargetSchema).max(30) }).strict()
+/**
+ * Alle Richtwerte eines Tests auf einmal (ersetzt die bisherigen). Altersspannen dürfen sich innerhalb derselben Position und desselben
+ * Bereichs nicht überschneiden.
+ */
+export const metricTargetsSchema = z.object({ targets: z.array(metricTargetSchema).max(120) }).strict()
   .refine((v) => targetOverlap(v.targets) === null, "Altersspannen überschneiden sich");
 
-/** Erstes Paar sich überschneidender Altersspannen (Indizes) oder null. */
-export function targetOverlap(targets: readonly { ageFrom: number; ageTo: number }[]): [number, number] | null {
+/** Liegt der Mindestwert auf der schlechteren Seite des Ziels? (sonst ergibt die Einstufung keinen Sinn) */
+export function minValueProblem(t: { value: number; minValue?: number | null }, better: "higher" | "lower" | "none"): boolean {
+  if (t.minValue === null || t.minValue === undefined || better === "none") return false;
+  return better === "higher" ? t.minValue > t.value : t.minValue < t.value;
+}
+
+/** Erstes Paar sich überschneidender Altersspannen (Indizes) oder null. Nur innerhalb derselben Position und desselben Bereichs. */
+export function targetOverlap(targets: readonly { ageFrom: number; ageTo: number; position?: string; areaId?: string | null }[]): [number, number] | null {
+  const scope = (t: { position?: string; areaId?: string | null }) => `${t.position ?? "all"}|${t.areaId ?? ""}`;
   for (let i = 0; i < targets.length; i++) {
     for (let j = i + 1; j < targets.length; j++) {
+      if (scope(targets[i]!) !== scope(targets[j]!)) continue;
       if (targets[i]!.ageFrom <= targets[j]!.ageTo && targets[j]!.ageFrom <= targets[i]!.ageTo) return [i, j];
     }
   }
   return null;
 }
 
-/** Richtwert für ein Alter (oder null). */
-export function targetFor<T extends { ageFrom: number; ageTo: number }>(targets: readonly T[], age: number | null): T | null {
+/** Position eines Spielers für die Richtwerte (Profilfeld; ohne Angabe Feldspieler). */
+export const targetPositionOf = (position: string | null | undefined): Exclude<TargetPosition, "all"> => (position === "goalie" ? "goalie" : "skater");
+
+/**
+ * Richtwert für ein Alter (oder null). Mit `ctx` gewinnt der genaueste Treffer: Bereich und Position, dann Bereich, dann Position,
+ * dann allgemein. Ohne `ctx` zählen nur allgemeine Richtwerte (wie in M16).
+ */
+export function targetFor<T extends { ageFrom: number; ageTo: number; position?: string; areaId?: string | null }>(
+  targets: readonly T[], age: number | null, ctx?: { position?: "skater" | "goalie" | null; areaId?: string | null },
+): T | null {
   if (age === null) return null;
-  return targets.find((t) => age >= t.ageFrom && age <= t.ageTo) ?? null;
+  const inAge = targets.filter((t) => age >= t.ageFrom && age <= t.ageTo);
+  const pos = (t: T) => t.position ?? "all";
+  const fits = (t: T) => (pos(t) === "all" || pos(t) === ctx?.position) && (!t.areaId || t.areaId === ctx?.areaId);
+  const rank = (t: T) => (t.areaId ? 2 : 0) + (pos(t) !== "all" ? 1 : 0);
+  return inAge.filter(fits).sort((a, b) => rank(b) - rank(a))[0] ?? null;
 }
 
-/** „erreicht“ / „nicht erreicht“ nach „besser ist“; ohne Richtung kein Urteil. */
-export function targetVerdict(value: number, target: number, better: "higher" | "lower" | "none"): "reached" | "missed" | null {
+/**
+ * Einstufung nach „besser ist“: `reached` (Ziel erreicht), `on_track` (Mindestwert erreicht, Ziel noch nicht), `missed` (darunter;
+ * ohne Mindestwert alles unter dem Ziel). Ohne Richtung kein Urteil.
+ */
+export type TargetVerdict = "reached" | "on_track" | "missed";
+export function targetVerdict(value: number, target: number, better: "higher" | "lower" | "none", minValue?: number | null): TargetVerdict | null {
   if (better === "none") return null;
-  const ok = better === "higher" ? value >= target - 1e-9 : value <= target + 1e-9;
-  return ok ? "reached" : "missed";
+  const atLeast = (v: number, x: number) => (better === "higher" ? v >= x - 1e-9 : v <= x + 1e-9);
+  if (atLeast(value, target)) return "reached";
+  if (minValue !== null && minValue !== undefined && atLeast(value, minValue)) return "on_track";
+  return "missed";
 }
+
+/** Abstand zum Ziel in Prozent des Ziels, positiv = besser als das Ziel (nach „besser ist“). Null bei Ziel 0 oder ohne Richtung. */
+export function targetGapPct(value: number, target: number, better: "higher" | "lower" | "none"): number | null {
+  if (better === "none" || Math.abs(target) < 1e-9) return null;
+  const raw = ((value - target) / Math.abs(target)) * 100;
+  return Math.round((better === "higher" ? raw : -raw) * 10) / 10;
+}
+
+/**
+ * M21 Teil A (D2): Welches Alter für Richtwerte zählt. `class`: Jahrgang, also das Alter, das der Spieler im Kalenderjahr des
+ * Saisonbeginns erreicht (alle eines Jahrgangs landen in derselben Altersklasse). `day`: Alter am Testtag (Verhalten aus M16).
+ */
+export const TEST_AGE_BASES = ["class", "day"] as const;
+export type TestAgeBasis = (typeof TEST_AGE_BASES)[number];
+export function testAge(birthDate: string, heldOn: string, basis: TestAgeBasis, seasonStart: string | null): number {
+  const birth = new Date(`${birthDate}T12:00:00Z`);
+  if (basis === "class") {
+    const year = Number((seasonStart ?? heldOn).slice(0, 4));
+    return year - birth.getUTCFullYear();
+  }
+  const on = new Date(`${heldOn}T12:00:00Z`);
+  let age = on.getUTCFullYear() - birth.getUTCFullYear();
+  if (on.getUTCMonth() < birth.getUTCMonth() || (on.getUTCMonth() === birth.getUTCMonth() && on.getUTCDate() < birth.getUTCDate())) age -= 1;
+  return age;
+}
+
+/** Altersklassen des Vereins für das Richtwert-Raster (Name, Jahrgangsalter von–bis). Standard nach üblicher Einteilung im Nachwuchs. */
+export const ageClassSchema = z.object({
+  name: z.string().trim().min(1).max(20),
+  ageFrom: z.number().int().min(TARGET_AGE.min).max(TARGET_AGE.max),
+  ageTo: z.number().int().min(TARGET_AGE.min).max(TARGET_AGE.max),
+}).strict().refine((c) => c.ageFrom <= c.ageTo, "Alter von muss kleiner oder gleich Alter bis sein");
+export type AgeClass = z.infer<typeof ageClassSchema>;
+export const DEFAULT_AGE_CLASSES: readonly AgeClass[] = [
+  { name: "U9", ageFrom: 4, ageTo: 8 }, { name: "U11", ageFrom: 9, ageTo: 10 }, { name: "U13", ageFrom: 11, ageTo: 12 },
+  { name: "U15", ageFrom: 13, ageTo: 14 }, { name: "U17", ageFrom: 15, ageTo: 16 }, { name: "U20", ageFrom: 17, ageTo: 19 },
+  { name: "Erwachsene", ageFrom: 20, ageTo: 99 },
+];
+/** Vereinseinstellungen der Leistungsdiagnostik. `ageClasses: null` = Standardraster. */
+export const testClubSettingsSchema = z.object({
+  ageBasis: z.enum(TEST_AGE_BASES),
+  ageClasses: z.array(ageClassSchema).min(1).max(15).nullable(),
+}).strict().refine((v) => !v.ageClasses || targetOverlap(v.ageClasses) === null, "Altersklassen überschneiden sich")
+  .refine((v) => !v.ageClasses || new Set(v.ageClasses.map((c) => c.name.toLowerCase())).size === v.ageClasses.length, "Name einer Altersklasse doppelt");
+export type TestClubSettings = z.infer<typeof testClubSettingsSchema>;
 
 /** Veränderung zum vorherigen Wert mit Richtung nach „besser ist“ (für Pfeil und Farbe). */
 export function testChange(latest: number | null, previous: number | null, better: "higher" | "lower" | "none"): { diff: number; trend: "better" | "worse" | "same" | "neutral" } | null {

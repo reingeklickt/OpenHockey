@@ -224,7 +224,10 @@
       "offen": "still open",
       "diagramm": "Chart {test}, the values are in the table below",
       "wer": "For each test the configured attempt counts. Coaching staff see all values of a team; players and parents see their own values, and others' only if the coaching staff share them for the team. The club sets the target per age range.",
-      "geschwindigkeit": "≙ {wert} m/s (average speed)"
+      "geschwindigkeit": "≙ {wert} m/s (average speed)",
+      "mindestErreicht": "Minimum reached, goal not yet",
+      "mindestKurz": "Minimum",
+      "richtwertMitMindest": "Target {label}: goal {ziel}, at least {mindest}"
     },
     "vergleich": {
       "titel": "Team comparison",
@@ -253,12 +256,9 @@
       "knopf": "Targets",
       "knopfFuer": "Targets for {test}",
       "titel": "Targets {test}",
-      "hinweis": "One value per age range; the age on the test day counts. Ranges must not overlap. No built-in norm values: the club decides what it expects.",
       "keine": "No targets yet.",
       "ab": "Age from",
       "bis": "Age to",
-      "wert": "Value in {einheit}",
-      "wertOhneEinheit": "Value",
       "label": "Label (optional)",
       "labelHinweis": "e.g. U13",
       "hinzu": "Add range",
@@ -267,7 +267,24 @@
       "abbrechen": "Cancel",
       "gespeichert": "Targets saved.",
       "spanne": "{von}–{bis} years",
-      "anzahl": "{n, plural, =0 {no targets} one {# target} other {# targets}}"
+      "anzahl": "{n, plural, =0 {no targets} one {# target} other {# targets}}",
+      "hinweisMehr": "Goal per age range, optionally a minimum below it (higher is better). Only pick a position or area if it needs its own value. The club sets the numbers.",
+      "hinweisWeniger": "Goal per age range, optionally a minimum above it (lower is better). Only pick a position or area if it needs its own value. The club sets the numbers.",
+      "neueZeile": "New row",
+      "ziel": "Goal",
+      "mindest": "Minimum",
+      "mindestHinweis": "optional",
+      "position": "Applies to",
+      "positionen": {
+        "all": "all positions",
+        "skater": "Skaters",
+        "goalie": "Goalies"
+      },
+      "bereich": "Area",
+      "alleBereiche": "all areas",
+      "leerHinweis": "Rows without a goal are left out when saving.",
+      "klassenEinfuegen": "Insert age classes",
+      "mindestKurz": "min. {wert}"
     },
     "erfassen": {
       "testtagNichtGefunden": "Test day not found.",
@@ -383,6 +400,35 @@
       "eigenerTest": "own test",
       "ausgeblendet": "hidden",
       "werte": "{count, plural, one {# value} other {# values}}"
+    },
+    "uebersichtRichtwerte": {
+      "titel": "Targets",
+      "lead": "Goal and minimum values per test and age class at a glance.",
+      "zurueck": "To test days and catalogue",
+      "einstellungen": "Age classes",
+      "altersbezug": "Age counts by",
+      "jahrgang": "Birth year",
+      "testtag": "Age on test day",
+      "jahrgangHinweis": "Counts the age the player reaches in the calendar year the season starts. Everyone born in the same year gets the same benchmark, as with team assignment.",
+      "testtagHinweis": "Counts the age on the day of the test. A birthday between two test days can move a player into another range.",
+      "klassenBearbeiten": "Edit age classes",
+      "klasseName": "Name",
+      "klasseVon": "Age from",
+      "klasseBis": "Age to",
+      "klasseEntfernen": "Remove age class {name}",
+      "klasseHinzu": "Add age class",
+      "standardRaster": "Restore default",
+      "klassenSpeichern": "Save age classes",
+      "abbrechen": "Cancel",
+      "gespeichert": "Saved.",
+      "tabelleTitel": "Targets per age class",
+      "test": "Test",
+      "spanne": "{von}–{bis} yrs",
+      "tabelleHinweis": "Bold is the target, below it the minimum. “+1” means there is an extra target for goalies, skaters or an area.",
+      "tabelleHinweisPflege": "Bold is the target, below it the minimum. “+1” means there is an extra target for goalies, skaters or an area. Tap a test name to edit.",
+      "keinWert": "no target",
+      "weitere": "+{n}",
+      "wer": "Targets contain no personal data and are visible to everyone in the club with access to fitness tests. Whether a player reaches them is visible only to the player, their parents and the coaching staff."
     }
   },
   "labels": {

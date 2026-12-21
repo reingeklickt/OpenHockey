@@ -8,6 +8,7 @@
 - Kaderliste als CSV (#95) mit Spaltenauswahl je Team oder Abteilung; heikle Spalten nur mit passendem Recht, jeder Export im Protokoll.
 - Video II (#54): Zeichnen auf dem Standbild, Zeitlupe 0,1× und 0,25×, Einzelbild vor und zurück, zwei Videos im Vergleich.
 - Video-Speicher S3 (#172): Videos wahlweise in einem S3-kompatiblen Speicher statt im Volume.
+- Richtwerte je Altersklasse (M21 Teil A): Ziel- und Mindestwert je Test, Einstufung in drei Stufen (Ziel erreicht, Mindestwert erreicht, darunter), optional getrennt nach Feldspieler/Torhüter oder Bereich (z. B. Damen). Neue Übersicht „Richtwerte“ (Test × Altersklasse) unter „Tests“, Raster der Altersklassen je Verein. Das Alter zählt jetzt standardmäßig nach Jahrgang (Alter im Kalenderjahr des Saisonbeginns); „Alter am Testtag“ wie bisher ist als Einstellung wählbar.
 
 ### Geändert
 - Rechtsprüfung Video und Gesundheit (#33, #49): Für ein Team mit Spielern unter 14 lässt sich ein Video nur anlegen, wenn für alle diese Spieler die Video-Einwilligung vorliegt. Freigaben nur noch an Gruppen des eigenen Teams (bestehende Freigaben an andere Gruppen werden zurückgenommen). Video-Löschfrist Standard 6 statt 12 Monate, höchstens 12 statt 36. Die Spielfähigkeit lässt sich nur noch mit Gesundheits-Einwilligung setzen und sehen, der Widerruf löscht sie, alte Werte ohne Einwilligung entfernt die Migration und der Löschlauf. Der Einwilligungstext Gesundheit enthält die Schweigepflichtentbindung gegenüber der Physio.

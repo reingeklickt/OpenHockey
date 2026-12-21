@@ -8,7 +8,7 @@ import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams, todayIn } from "../../lib/views";
 import { dayLabel } from "./testday";
-import { TargetsEditor, targetSummary, type Target } from "./Targets";
+import { TargetsEditor, targetSummary, type CatalogOf, type Target } from "./Targets";
 import st from "./tests.module.css";
 import { tx } from "../../lib/locale";
 import { TEST_GROUP_L, TEST_PICK_L, TEST_VALUE_TYPE_L } from "../../lib/labels";
@@ -19,6 +19,7 @@ interface Test {
   standard: boolean; archived: boolean; targets: Target[];
 }
 interface Edit { name: string; short: string; attempts: number }
+type Catalog = CatalogOf<Test>;
 
 /** Schlüssel aus dem Namen (wie im Wertekatalog der Statistik), ohne die reservierten Präfixe test_ und body_. */
 function keyFrom(name: string) {
@@ -41,10 +42,10 @@ export default function Tests() {
   const toast = useToast();
   const tl = useTranslations("leistungstests");
   const [targetsOf, setTargetsOf] = useState<string | null>(null);
-  const [data, setData] = useState<{ tests: Test[]; canManage: boolean } | null>(null);
+  const [data, setData] = useState<Catalog | null>(null);
   const [edit, setEdit] = useState<Record<string, Edit>>({});
   const [error, setError] = useState("");
-  const load = useCallback(() => api<{ tests: Test[]; canManage: boolean }>("/tests/catalog").then(setData).catch((e) => setError(e.message)), []);
+  const load = useCallback(() => api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
 
   async function patch(t: Test, body: object, done: string) {
@@ -56,7 +57,10 @@ export default function Tests() {
   return (
     <Shell title={tr("leistungstests")}>
       <p className={st.lead}>{tr("testtageJeTeamMit")}</p>
-      <p><Link className={st.back} href="/tests/vergleich">{tl("vergleich.titel")}</Link></p>
+      <p className={st.links}>
+        <Link className={st.back} href="/tests/vergleich">{tl("vergleich.titel")}</Link>
+        <Link className={st.back} href="/tests/richtwerte">{tl("uebersichtRichtwerte.titel")}</Link>
+      </p>
       {error && <Notice tone="error">{error}</Notice>}
       <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} />
       <h2 className={st.catalogTitle}>{tr("testkatalog")}</h2>
@@ -68,7 +72,7 @@ export default function Tests() {
             {list.map((t) => {
               const e = edit[t.key];
               return (
-                <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }))].filter(Boolean).join(", ")} value={data.canManage && !e && targetsOf !== t.key ? (
+                <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }), (wert) => tl("richtwerte.mindestKurz", { wert }))].filter(Boolean).join(", ")} value={data.canManage && !e && targetsOf !== t.key ? (
                   <Actions>
                     <Button variant="plain" aria-label={tl("richtwerte.knopfFuer", { test: t.name })} onPress={() => setTargetsOf(t.key)}>{tl("richtwerte.knopf")}</Button>
                     <Button variant="plain" aria-label={tr("bearbeiten2", { name: t.name })} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts } })}>{tr("bearbeiten")}</Button>
@@ -76,7 +80,7 @@ export default function Tests() {
                   </Actions>
                 ) : undefined}>
                   {targetsOf === t.key ? (
-                    <TargetsEditor test={t} onCancel={() => setTargetsOf(null)} onDone={() => { setTargetsOf(null); void load(); }} />
+                    <TargetsEditor test={t} ageClasses={data.settings.ageClasses} areas={data.areas} onCancel={() => setTargetsOf(null)} onDone={() => { setTargetsOf(null); void load(); }} />
                   ) : e ? (
                     <div className={st.inlineForm}>
                       <Field label={tr("name")} value={e.name} maxLength={80} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, name: x.target.value } })} />

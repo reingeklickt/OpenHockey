@@ -3,14 +3,15 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import {
-  ageOn, can, METRIC_KEY, schedulePlayerIds, targetFor, targetVerdict, testResult, testSettingsSchema, visibleTeamIds,
-  type ActorContext, type MetricDefinition, type TestPick, type TestVisibility,
+  can, METRIC_KEY, schedulePlayerIds, targetFor, targetGapPct, targetPositionOf, targetVerdict, testAge, testResult, testSettingsSchema, visibleTeamIds,
+  type ActorContext, type MetricDefinition, type TargetRow, type TestAgeBasis, type TestPick, type TestVisibility,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
+import { targetsOf, teamContext, testClubSettings } from "./test-targets";
 
 type Recorded = Extract<MetricDefinition, { kind: "recorded" }>;
 type Better = "higher" | "lower" | "none";
@@ -18,7 +19,21 @@ type TestAction = "test:manage" | "test:record" | "test:view";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const teamQuery = z.object({ from: day.optional(), to: day.optional(), metric: z.string().regex(METRIC_KEY).optional() }).strict();
-const noonOf = (d: string) => new Date(`${d}T12:00:00Z`);
+
+/**
+ * M21 Teil A: Richtwert und Einstufung für einen gezählten Wert. Alter nach Vereinseinstellung (Jahrgang zum Saisonbeginn des Teams oder
+ * Alter am Testtag), Richtwert je Position des Spielers und Bereich des Teams (genauester Treffer).
+ */
+function judge(value: number | null, better: Better, targets: readonly TargetRow[], p: { birthDate: string; position: string | null }, heldOn: string,
+  basis: TestAgeBasis, team: { seasonStart: string | null; areaId: string | null } | undefined) {
+  const target = targetFor(targets, testAge(p.birthDate, heldOn, basis, team?.seasonStart ?? null), { position: targetPositionOf(p.position), areaId: team?.areaId ?? null });
+  if (!target) return null;
+  return {
+    target: { value: target.value, minValue: target.minValue, label: target.label },
+    verdict: value !== null ? targetVerdict(value, target.value, better, target.minValue) : null,
+    gapPct: value !== null ? targetGapPct(value, target.value, better) : null,
+  };
+}
 
 /** Teameinstellung D1 (ohne Zeile: Standard „nur eigene“). */
 export async function testSettingsOf(db: Db, teamId: string): Promise<{ playerVisibility: TestVisibility }> {
@@ -89,14 +104,6 @@ export class TestResultsController {
     });
   }
 
-  private async targets(metricIds: string[]) {
-    if (!metricIds.length) return new Map<string, { ageFrom: number; ageTo: number; value: number; label: string | null }[]>();
-    const rows = await this.db.select().from(s.metricTargets).where(inArray(s.metricTargets.metricId, metricIds)).orderBy(asc(s.metricTargets.ageFrom));
-    const out = new Map<string, { ageFrom: number; ageTo: number; value: number; label: string | null }[]>();
-    for (const r of rows) out.set(r.metricId, [...(out.get(r.metricId) ?? []), { ageFrom: r.ageFrom, ageTo: r.ageTo, value: Number(r.value), label: r.label }]);
-    return out;
-  }
-
   /** Versuche je (Testtag, Spieler, Test) zum gezählten Wert zusammenfassen. */
   private static group(raw: Raw[]) {
     const out = new Map<string, { dayId: string; teamId: string; heldOn: string; dayName: string; closed: boolean; metricId: string; playerId: string; attempts: number[] }>();
@@ -131,18 +138,18 @@ export class TestResultsController {
     // Richtwerte nur für eigene Werte und den Trainerstab (sie verraten die Altersspanne).
     const withTargets = (g: { teamId: string }) => own || staffTeams.has(g.teamId);
     const metrics = await this.metrics(a.clubId, [...new Set(visible.map((g) => g.metricId))]);
-    const targets = await this.targets(metrics.map((m) => m.id));
+    const targets = await targetsOf(this.db, metrics.map((m) => m.id));
+    const { ageBasis } = await testClubSettings(this.db, a.clubId);
+    const teams = await teamContext(this.db, visible.map((g) => g.teamId));
     const teamNames = new Map((visible.length ? await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams)
       .where(inArray(s.teams.id, [...new Set(visible.map((g) => g.teamId))])) : []).map((t) => [t.id, t.name]));
-    const birth = noonOf(p.birthDate);
     const tests = metrics.map((m) => {
       const points = visible.filter((g) => g.metricId === m.id).map((g) => {
         const value = testResult(g.attempts, m.pick, m.better);
-        const target = withTargets(g) ? targetFor(targets.get(m.id) ?? [], ageOn(birth, noonOf(g.heldOn))) : null;
+        const j = withTargets(g) ? judge(value, m.better, targets.get(m.id) ?? [], p, g.heldOn, ageBasis, teams.get(g.teamId)) : null;
         return {
           dayId: g.dayId, dayName: g.dayName, heldOn: g.heldOn, teamName: teamNames.get(g.teamId) ?? "", closed: g.closed, attempts: g.attempts, value,
-          target: target ? { value: target.value, label: target.label } : null,
-          verdict: target && value !== null ? targetVerdict(value, target.value, m.better) : null,
+          target: j?.target ?? null, verdict: j?.verdict ?? null, gapPct: j?.gapPct ?? null,
         };
       });
       const { id: _id, ...info } = m;
@@ -180,20 +187,25 @@ export class TestResultsController {
       .orderBy(asc(s.testDays.heldOn), asc(s.testDays.createdAt));
     const metrics = await this.metrics(a.clubId, [...new Set(grouped.map((g) => g.metricId))]);
     const playerIds = [...new Set(grouped.map((g) => g.playerId))];
-    const people = playerIds.length ? await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate })
+    const people = playerIds.length ? await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, position: s.players.position })
       .from(s.players).where(and(eq(s.players.clubId, a.clubId), inArray(s.players.id, playerIds), isNull(s.players.anonymizedAt))) : [];
     const known = new Map(people.map((p) => [p.id, p]));
     const numbers = new Map((playerIds.length ? await this.db.select({ p: s.playerNumbers.playerId, n: s.playerNumbers.number }).from(s.playerNumbers)
       .where(and(eq(s.playerNumbers.teamId, teamId), inArray(s.playerNumbers.playerId, playerIds))) : []).map((r) => [r.p, r.n]));
-    const targets = await this.targets(metrics.map((m) => m.id));
+    const targets = await targetsOf(this.db, metrics.map((m) => m.id));
+    const { ageBasis } = await testClubSettings(this.db, a.clubId);
+    const ctx = (await teamContext(this.db, [teamId])).get(teamId);
     const byId = new Map(metrics.map((m) => [m.id, m]));
     const results = grouped.filter((g) => known.has(g.playerId) && byId.has(g.metricId)).map((g) => {
       const m = byId.get(g.metricId)!;
       const value = testResult(g.attempts, m.pick, m.better);
       const p = known.get(g.playerId)!;
       // Richtwert-Urteil nur für den Trainerstab und eigene Werte (verrät sonst die Altersspanne anderer).
-      const target = staff || mine.has(g.playerId) ? targetFor(targets.get(m.id) ?? [], ageOn(noonOf(p.birthDate), noonOf(g.heldOn))) : null;
-      return { playerId: g.playerId, dayId: g.dayId, key: m.key, value, attempts: g.attempts, verdict: target && value !== null ? targetVerdict(value, target.value, m.better) : null };
+      const j = staff || mine.has(g.playerId) ? judge(value, m.better, targets.get(m.id) ?? [], p, g.heldOn, ageBasis, ctx) : null;
+      return {
+        playerId: g.playerId, dayId: g.dayId, key: m.key, value, attempts: g.attempts,
+        verdict: j?.verdict ?? null, target: j?.target ?? null, gapPct: j?.gapPct ?? null,
+      };
     });
     return {
       team: { id: team.id, name: team.name }, complete: names, settings,

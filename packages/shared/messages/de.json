@@ -224,7 +224,10 @@
       "offen": "noch offen",
       "diagramm": "Diagramm {test}, die Werte stehen in der Tabelle darunter",
       "wer": "Gezählt wird je Test der festgelegte Versuch. Alle Werte eines Teams sieht der Trainerstab; Spieler und Eltern sehen eigene Werte, die anderer nur, wenn der Trainerstab das für das Team freigibt. Den Richtwert legt der Verein je Altersspanne fest.",
-      "geschwindigkeit": "≙ {wert} m/s (mittlere Geschwindigkeit)"
+      "geschwindigkeit": "≙ {wert} m/s (mittlere Geschwindigkeit)",
+      "mindestErreicht": "Mindestwert erreicht, Ziel noch nicht",
+      "mindestKurz": "Mindest",
+      "richtwertMitMindest": "Richtwert {label}: Ziel {ziel}, mindestens {mindest}"
     },
     "vergleich": {
       "titel": "Teamvergleich",
@@ -253,12 +256,9 @@
       "knopf": "Richtwerte",
       "knopfFuer": "Richtwerte für {test}",
       "titel": "Richtwerte {test}",
-      "hinweis": "Je Altersspanne ein Wert; gezählt wird das Alter am Testtag. Spannen dürfen sich nicht überschneiden. Keine mitgelieferten Normwerte: Der Verein legt fest, was er erwartet.",
       "keine": "Noch keine Richtwerte.",
       "ab": "Alter von",
       "bis": "Alter bis",
-      "wert": "Wert in {einheit}",
-      "wertOhneEinheit": "Wert",
       "label": "Bezeichnung (optional)",
       "labelHinweis": "z. B. U13",
       "hinzu": "Spanne hinzufügen",
@@ -267,7 +267,24 @@
       "abbrechen": "Abbrechen",
       "gespeichert": "Richtwerte gespeichert.",
       "spanne": "{von}–{bis} Jahre",
-      "anzahl": "{n, plural, =0 {keine Richtwerte} one {# Richtwert} other {# Richtwerte}}"
+      "anzahl": "{n, plural, =0 {keine Richtwerte} one {# Richtwert} other {# Richtwerte}}",
+      "hinweisMehr": "Zielwert je Altersspanne, optional ein Mindestwert darunter (mehr ist besser). Position und Bereich nur wählen, wenn sie einen eigenen Wert brauchen. Zahlen legt der Verein fest.",
+      "hinweisWeniger": "Zielwert je Altersspanne, optional ein Mindestwert darüber (weniger ist besser). Position und Bereich nur wählen, wenn sie einen eigenen Wert brauchen. Zahlen legt der Verein fest.",
+      "neueZeile": "Neue Zeile",
+      "ziel": "Zielwert",
+      "mindest": "Mindestwert",
+      "mindestHinweis": "optional",
+      "position": "Gilt für",
+      "positionen": {
+        "all": "alle Positionen",
+        "skater": "Feldspieler",
+        "goalie": "Torhüter"
+      },
+      "bereich": "Bereich",
+      "alleBereiche": "alle Bereiche",
+      "leerHinweis": "Zeilen ohne Zielwert werden beim Speichern weggelassen.",
+      "klassenEinfuegen": "Altersklassen einfügen",
+      "mindestKurz": "mind. {wert}"
     },
     "erfassen": {
       "testtagNichtGefunden": "Testtag nicht gefunden.",
@@ -383,6 +400,35 @@
       "eigenerTest": "eigener Test",
       "ausgeblendet": "ausgeblendet",
       "werte": "{count, plural, one {# Wert} other {# Werte}}"
+    },
+    "uebersichtRichtwerte": {
+      "titel": "Richtwerte",
+      "lead": "Ziel- und Mindestwerte je Test und Altersklasse auf einen Blick.",
+      "zurueck": "Zu Testtagen und Katalog",
+      "einstellungen": "Altersklassen",
+      "altersbezug": "Alter zählt nach",
+      "jahrgang": "Jahrgang",
+      "testtag": "Alter am Testtag",
+      "jahrgangHinweis": "Gezählt wird das Alter, das der Spieler im Kalenderjahr des Saisonbeginns erreicht. Alle eines Jahrgangs bekommen denselben Richtwert, wie bei der Teameinteilung.",
+      "testtagHinweis": "Gezählt wird das Alter am Tag des Tests. Wer zwischen zwei Testtagen Geburtstag hat, kann in eine andere Spanne rutschen.",
+      "klassenBearbeiten": "Altersklassen bearbeiten",
+      "klasseName": "Name",
+      "klasseVon": "Alter von",
+      "klasseBis": "Alter bis",
+      "klasseEntfernen": "Altersklasse {name} entfernen",
+      "klasseHinzu": "Altersklasse hinzufügen",
+      "standardRaster": "Standard wiederherstellen",
+      "klassenSpeichern": "Altersklassen speichern",
+      "abbrechen": "Abbrechen",
+      "gespeichert": "Gespeichert.",
+      "tabelleTitel": "Richtwerte je Altersklasse",
+      "test": "Test",
+      "spanne": "{von}–{bis} J.",
+      "tabelleHinweis": "Fett der Zielwert, darunter der Mindestwert. „+1“ heißt: Es gibt zusätzlich einen eigenen Richtwert für Torhüter, Feldspieler oder einen Bereich.",
+      "tabelleHinweisPflege": "Fett der Zielwert, darunter der Mindestwert. „+1“ heißt: Es gibt zusätzlich einen eigenen Richtwert für Torhüter, Feldspieler oder einen Bereich. Zum Bearbeiten auf den Namen des Tests tippen.",
+      "keinWert": "kein Richtwert",
+      "weitere": "+{n}",
+      "wer": "Richtwerte enthalten keine Personendaten und sind für alle im Verein mit Zugang zu Leistungstests sichtbar. Ob ein Spieler sie erreicht, sehen nur er selbst, seine Eltern und der Trainerstab."
     }
   },
   "labels": {

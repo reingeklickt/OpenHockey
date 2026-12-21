@@ -1,41 +1,59 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Trash2 } from "lucide-react";
-import { TARGET_AGE } from "@openhockey/shared";
+import { Plus, Rows3, Trash2 } from "lucide-react";
+import { TARGET_AGE, TARGET_POSITIONS, type AgeClass, type TargetPosition } from "@openhockey/shared";
 import { api } from "../../lib/api";
-import { Actions, Button, Field, Notice, useToast } from "../../lib/ui";
+import { Actions, Button, Field, Notice, SelectField, useToast } from "../../lib/ui";
 import { fmtNumber } from "../../lib/tests/TestHistory";
 import st from "./tests.module.css";
 
-export interface Target { ageFrom: number; ageTo: number; value: number; label: string | null }
-interface Draft { ageFrom: string; ageTo: string; value: string; label: string }
+export interface Target { ageFrom: number; ageTo: number; value: number; minValue: number | null; position: TargetPosition; areaId: string | null; label: string | null }
+export interface Area { id: string; name: string; archived: boolean }
+/** Antwort von GET /tests/catalog (M21: mit Altersklassen und Bereichen für die Richtwerte). */
+export interface CatalogOf<T> { tests: T[]; canManage: boolean; settings: { ageBasis: "class" | "day"; ageClasses: AgeClass[]; custom: boolean }; areas: Area[] }
+interface Draft { ageFrom: string; ageTo: string; value: string; minValue: string; position: TargetPosition; areaId: string; label: string }
 
-const toDraft = (t: Target): Draft => ({ ageFrom: String(t.ageFrom), ageTo: String(t.ageTo), value: String(t.value), label: t.label ?? "" });
+const toDraft = (t: Target): Draft => ({
+  ageFrom: String(t.ageFrom), ageTo: String(t.ageTo), value: String(t.value), minValue: t.minValue === null ? "" : String(t.minValue),
+  position: t.position, areaId: t.areaId ?? "", label: t.label ?? "",
+});
+const num = (v: string) => Number(v.replace(",", "."));
 
-/** Kurzfassung für die Katalogzeile, z. B. „9–10 Jahre: 5,0“. */
-export function targetSummary(targets: Target[], decimals: number, spanne: (von: number, bis: number) => string) {
-  return targets.map((x) => `${x.label ?? spanne(x.ageFrom, x.ageTo)}: ${fmtNumber(x.value, decimals)}`).join("; ");
+/** Kurzfassung für die Katalogzeile, z. B. „U11: 5,0“ oder „U11: 5 (mind. 3)“. Nur allgemeine Richtwerte, die anderen als Anzahl. */
+export function targetSummary(targets: Target[], decimals: number, spanne: (von: number, bis: number) => string, mindest: (wert: string) => string) {
+  return targets.filter((x) => x.position === "all" && !x.areaId)
+    .map((x) => `${x.label ?? spanne(x.ageFrom, x.ageTo)}: ${fmtNumber(x.value, decimals)}${x.minValue !== null ? ` (${mindest(fmtNumber(x.minValue, decimals))})` : ""}`).join("; ");
 }
 
 /**
- * M16 Teil C (D2): Richtwerte eines Tests je Altersspanne bearbeiten. Speichern ersetzt alle Richtwerte des Tests;
- * Überschneidungen und unpassende Werte meldet der Server. Pflegt, wer den Testkatalog pflegt.
+ * M16 Teil C (D2), erweitert in M21 Teil A: Richtwerte eines Tests bearbeiten. Je Zeile Altersspanne, Zielwert, optional Mindestwert,
+ * Position und Bereich. „Altersklassen einfügen“ legt für jede Altersklasse des Vereins eine leere Zeile an (keine mitgelieferten Zahlen, M21 D4).
+ * Speichern ersetzt alle Richtwerte des Tests; Überschneidungen und unpassende Werte meldet der Server.
  */
-export function TargetsEditor({ test, onDone, onCancel }: {
-  test: { key: string; name: string; unit: string | null; decimals: number; targets: Target[] }; onDone: () => void; onCancel: () => void;
+export function TargetsEditor({ test, ageClasses, areas, onDone, onCancel }: {
+  test: { key: string; name: string; unit: string | null; decimals: number; better: "higher" | "lower"; targets: Target[] };
+  ageClasses: AgeClass[]; areas: Area[]; onDone: () => void; onCancel: () => void;
 }) {
   const t = useTranslations("leistungstests.richtwerte");
   const toast = useToast();
   const [rows, setRows] = useState<Draft[]>(test.targets.map(toDraft));
   const [error, setError] = useState("");
   const set = (i: number, patch: Partial<Draft>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const empty = (c?: AgeClass): Draft => ({ ageFrom: c ? String(c.ageFrom) : "", ageTo: c ? String(c.ageTo) : "", value: "", minValue: "", position: "all", areaId: "", label: c?.name ?? "" });
+  const unit = test.unit ? ` (${test.unit})` : "";
+
+  function insertClasses() {
+    const has = (c: AgeClass) => rows.some((r) => r.position === "all" && !r.areaId && Number(r.ageFrom) <= c.ageTo && c.ageFrom <= Number(r.ageTo));
+    setRows([...rows, ...ageClasses.filter((c) => !has(c)).map(empty)]);
+  }
 
   async function save() {
     setError("");
     try {
-      const targets = rows.map((r) => ({
-        ageFrom: Number(r.ageFrom), ageTo: Number(r.ageTo), value: Number(r.value.replace(",", ".")), label: r.label.trim() || null,
+      const targets = rows.filter((r) => r.value.trim() !== "").map((r) => ({
+        ageFrom: Number(r.ageFrom), ageTo: Number(r.ageTo), value: num(r.value), minValue: r.minValue.trim() ? num(r.minValue) : null,
+        position: r.position, areaId: r.areaId || null, label: r.label.trim() || null,
       }));
       await api(`/tests/catalog/${test.key}/targets`, { method: "PUT", body: { targets } });
       toast.show(t("gespeichert"));
@@ -46,20 +64,35 @@ export function TargetsEditor({ test, onDone, onCancel }: {
   return (
     <div>
       <p className={st.formTitle}>{t("titel", { test: test.name })}</p>
-      <p className={st.hint}>{t("hinweis")}</p>
+      <p className={st.hint}>{test.better === "higher" ? t("hinweisMehr") : t("hinweisWeniger")}</p>
       {rows.length === 0 && <p className={st.hint}>{t("keine")}</p>}
       {rows.map((r, i) => (
-        <div key={i} className={st.inlineForm}>
-          <Field label={t("ab")} type="number" inputMode="numeric" min={TARGET_AGE.min} max={TARGET_AGE.max} required value={r.ageFrom} onChange={(e) => set(i, { ageFrom: e.target.value })} />
-          <Field label={t("bis")} type="number" inputMode="numeric" min={TARGET_AGE.min} max={TARGET_AGE.max} required value={r.ageTo} onChange={(e) => set(i, { ageTo: e.target.value })} />
-          <Field label={test.unit ? t("wert", { einheit: test.unit }) : t("wertOhneEinheit")} inputMode="decimal" required value={r.value} onChange={(e) => set(i, { value: e.target.value })} />
-          <Field label={t("label")} hint={t("labelHinweis")} maxLength={40} value={r.label} onChange={(e) => set(i, { label: e.target.value })} />
-          <Button variant="plain" aria-label={t("entfernen", { von: r.ageFrom, bis: r.ageTo })} onPress={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 size={18} aria-hidden /></Button>
-        </div>
+        <fieldset key={i} className={st.targetRow}>
+          <legend className={st.targetLegend}>{r.label || (r.ageFrom && r.ageTo ? t("spanne", { von: r.ageFrom, bis: r.ageTo }) : t("neueZeile"))}</legend>
+          <div className={st.targetGrid}>
+            <Field label={t("ab")} type="number" inputMode="numeric" min={TARGET_AGE.min} max={TARGET_AGE.max} required value={r.ageFrom} onChange={(e) => set(i, { ageFrom: e.target.value })} />
+            <Field label={t("bis")} type="number" inputMode="numeric" min={TARGET_AGE.min} max={TARGET_AGE.max} required value={r.ageTo} onChange={(e) => set(i, { ageTo: e.target.value })} />
+            <Field label={`${t("ziel")}${unit}`} inputMode="decimal" value={r.value} onChange={(e) => set(i, { value: e.target.value })} />
+            <Field label={`${t("mindest")}${unit}`} hint={t("mindestHinweis")} inputMode="decimal" value={r.minValue} onChange={(e) => set(i, { minValue: e.target.value })} />
+            <SelectField label={t("position")} value={r.position} onChange={(e) => set(i, { position: e.target.value as TargetPosition })}>
+              {TARGET_POSITIONS.map((p) => <option key={p} value={p}>{t(`positionen.${p}`)}</option>)}
+            </SelectField>
+            {areas.length > 0 && (
+              <SelectField label={t("bereich")} value={r.areaId} onChange={(e) => set(i, { areaId: e.target.value })}>
+                <option value="">{t("alleBereiche")}</option>
+                {areas.filter((x) => !x.archived || x.id === r.areaId).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </SelectField>
+            )}
+            <Field label={t("label")} hint={t("labelHinweis")} maxLength={40} value={r.label} onChange={(e) => set(i, { label: e.target.value })} />
+            <Button variant="plain" aria-label={t("entfernen", { von: r.ageFrom, bis: r.ageTo })} onPress={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 size={18} aria-hidden /></Button>
+          </div>
+        </fieldset>
       ))}
+      {rows.some((r) => r.value.trim() === "") && <p className={st.hint}>{t("leerHinweis")}</p>}
       {error && <Notice tone="error">{error}</Notice>}
       <Actions>
-        <Button onPress={() => setRows([...rows, { ageFrom: "", ageTo: "", value: "", label: "" }])}><Plus size={18} aria-hidden />{t("hinzu")}</Button>
+        <Button onPress={insertClasses}><Rows3 size={18} aria-hidden />{t("klassenEinfuegen")}</Button>
+        <Button onPress={() => setRows([...rows, empty()])}><Plus size={18} aria-hidden />{t("hinzu")}</Button>
         <Button variant="primary" onPress={save}>{t("speichern")}</Button>
         <Button variant="plain" onPress={onCancel}>{t("abbrechen")}</Button>
       </Actions>
