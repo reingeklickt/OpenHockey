@@ -16,6 +16,7 @@ import { requestLocale } from "./i18n-filter";
 import { RequiresModule } from "./module-key";
 import { consentStates } from "./sensitive-consent";
 import { CONFIG, DB, VIDEO_STORAGE } from "./tokens";
+import { sortTeams } from "./team-order";
 import { HLS_FILE, type VideoStorage } from "./video-storage";
 import { signVideoToken, verifyVideoToken } from "./video-token";
 import { VIDEO_UPLOAD_PATH } from "./video-upload";
@@ -682,7 +683,7 @@ export class VideoController {
     const clips = ids("clip").length ? await this.db.select({ id: s.videoClips.id, title: s.videoClips.title, videoId: s.videos.id, videoTitle: s.videos.title, startMs: s.videoClips.startMs, endMs: s.videoClips.endMs })
       .from(s.videoClips).innerJoin(s.videos, eq(s.videos.id, s.videoClips.videoId)).where(and(inArray(s.videoClips.id, ids("clip")), eq(s.videos.status, "ready"))) : [];
     const playlists = ids("playlist").length ? await this.db.select({ id: s.videoPlaylists.id, title: s.videoPlaylists.title }).from(s.videoPlaylists).where(inArray(s.videoPlaylists.id, ids("playlist"))) : [];
-    const teams = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(and(eq(s.teams.clubId, a.clubId), isNull(s.teams.archivedAt))).orderBy(asc(s.teams.name));
+    const teams = sortTeams(await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(and(eq(s.teams.clubId, a.clubId), isNull(s.teams.archivedAt))));
     return { teams: teams.filter((t) => this.may(a, "video:view", t.id, now)), videos, clips, playlists };
   }
 

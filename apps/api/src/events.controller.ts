@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
-  addDaysKeepLocalTime, can, createEventSchema, nominationsSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
+  addDaysKeepLocalTime, byPersonName, can, createEventSchema, nominationsSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
   type ActorContext, type Resource,
 } from "@openhockey/shared";
 import {
@@ -426,7 +426,8 @@ export class EventsController {
     const { event, team } = await this.loadEvent(id, a);
     const now = new Date();
     // M14: nur Eingeladene (Teilgruppe, Nominierung, „nur nominiert“).
-    const roster = await invitedPlayersAt(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt });
+    // QA 21.12.: Namen nach Nachname (bei 27 Spielern sonst schwer zu finden).
+    const roster = byPersonName(await invitedPlayersAt(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt }));
     const answers = await this.db.select().from(s.rsvps).where(eq(s.rsvps.eventId, id));
     const byPlayer = new Map(answers.map((r) => [r.playerId, r]));
     const statusOf = (pid: string) => byPlayer.get(pid)?.status ?? "open";

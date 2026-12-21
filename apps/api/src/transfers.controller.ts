@@ -4,13 +4,14 @@ import {
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gte, inArray, isNull, gt, lte, or, sql } from "drizzle-orm";
-import { can, teamsWithAction, transferDecisionSchema, transferRequestSchema, type ActorContext } from "@openhockey/shared";
+import { byPersonName, can, teamsWithAction, transferDecisionSchema, transferRequestSchema, type ActorContext } from "@openhockey/shared";
 import { enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { pushEnabled, type Config } from "./config";
 import { CONFIG, DB } from "./tokens";
+import { sortTeams } from "./team-order";
 
 /**
  * Teamwechsel: Trainer beantragen, Kaderverantwortliche (und Admin) entscheiden.
@@ -38,7 +39,11 @@ export class TransfersController {
   async options(@Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
-    const teams = await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(eq(s.teams.clubId, a.clubId));
+    // QA 21.12.: Teams vergangener Saisons (archiviert) sind kein Ziel und keine Quelle mehr; Reihenfolge wie in der Seitenleiste.
+    const teams = sortTeams(await this.db.select({ id: s.teams.id, name: s.teams.name, areaName: s.areas.name, areaSort: s.areas.sort })
+      .from(s.teams).leftJoin(s.areas, eq(s.areas.id, s.teams.areaId))
+      .where(and(eq(s.teams.clubId, a.clubId), or(isNull(s.teams.archivedAt), gt(s.teams.archivedAt, now)))))
+      .map((t) => ({ id: t.id, name: t.name }));
     const fromTeams = teams.filter((t) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId: t.id }, now));
     if (fromTeams.length === 0) throw new ForbiddenException();
     const players = await this.db
@@ -48,7 +53,7 @@ export class TransfersController {
         inArray(s.teamMemberships.teamId, fromTeams.map((t) => t.id)), lte(s.teamMemberships.validFrom, now),
         or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now)), isNull(s.players.anonymizedAt),
       ));
-    return { teams, fromTeams, players };
+    return { teams, fromTeams, players: byPersonName(players) };
   }
 
   @Post("transfer-requests")
@@ -64,6 +69,7 @@ export class TransfersController {
       throw new ForbiddenException();
     }
     if (from.id === to.id) throw new BadRequestException("Ausgangs- und Zielteam sind gleich");
+    if ([from, to].some((t) => t.archivedAt && t.archivedAt <= new Date())) throw new BadRequestException("Das Team gehört zu einer vergangenen Saison");
     const [member] = await this.db.select().from(s.teamMemberships).where(and(
       eq(s.teamMemberships.playerId, input.playerId), eq(s.teamMemberships.teamId, from.id),
       lte(s.teamMemberships.validFrom, now), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now)),

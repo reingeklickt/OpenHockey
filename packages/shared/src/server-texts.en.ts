@@ -74,6 +74,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Das Ende muss nach dem Anfang liegen": "The end must be after the start",
   "Das Ende muss nach dem Beginn der Amtszeit liegen.": "The end must be after the start of the term.",
   "Das Ergebnis siehst du nach deiner Antwort oder nach dem Schluss.": "You will see the result after your answer or after closing.",
+  "Das Team gehört zu einer vergangenen Saison": "The team belongs to a past season",
   "Das ist die einzige Admin-Person von {0}. Bitte zuerst eine andere Person zum Admin machen.": "This is the only admin of {0}. Please make another person an admin first.",
   "Das Kind fährt schon in einer anderen Fahrgemeinschaft mit": "The child already rides in another carpool",
   "Das Kind hat in diesem Zeitraum schon ein Stammteam. Bitte als Zweitteam oder Gast eintragen.": "The child already has a primary team in this period. Please add as second team or guest.",
