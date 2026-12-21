@@ -124,7 +124,7 @@ export const clubSettings = pgTable("club_settings", {
   wellnessMinors: boolean("wellness_minors").notNull().default(false),
   /** v0.9.0 Teil K: Speicher für Videos in GB und Löschfrist in Monaten nach dem Hochladen. */
   videoQuotaGb: integer("video_quota_gb").notNull().default(50),
-  videoRetentionMonths: integer("video_retention_months").notNull().default(12),
+  videoRetentionMonths: integer("video_retention_months").notNull().default(6),
 });
 
 export const clubRoles = pgTable(

@@ -2822,7 +2822,7 @@
     "werSiehtTeamStatus": "Who sees what: you only see availability to play, no diagnoses or treatments.",
     "werSiehtTeamDetails": "Who sees what: you see open entries because you are authorised to. Every view is recorded in the player's log.",
     "keineOffenen": "no open entries",
-    "ohneEinwilligungKurz": "no consent, availability only",
+    "ohneEinwilligungKurz": "no consent",
     "zurueck": "Back to overview",
     "status": {
       "none": "not set",
@@ -2838,7 +2838,7 @@
     "statusSpeichern": "Save availability",
     "eintraege": "Injuries and illnesses",
     "eintraegeVon": "Entries of {name}",
-    "ohneEinwilligung": "Without consent no entries can be created; only availability can be set.",
+    "ohneEinwilligung": "Without consent neither entries nor availability can be stored. The family then reports an absence as “not available until”, without a reason.",
     "keineEintraege": "No entries.",
     "art": {
       "injury": "Injury",
@@ -2882,7 +2882,7 @@
     "protokollHinweis": "The log cannot be changed. It is deleted 12 months after the view once the entry viewed no longer exists.",
     "nichtsZuTun": "Nothing to do for you here: health is off in the club, or there is no player you can consent for.",
     "einwilligungTitel": "Consent for health",
-    "einwilligungText": "Injuries, illnesses and treatments may only be stored with consent. This is health data. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all entries and treatments immediately. Availability to play (fit, limited, not fit) is needed for the team and can be set without consent, without any diagnosis. Closed entries are deleted 12 months after closing.",
+    "einwilligungText": "Injuries, illnesses, treatments and availability to play (fit, limited, not fit) may only be stored with consent. This is health data. The consent also releases from professional confidentiality: the physiotherapist or doctor the club has given this permission may enter here what training and games need and show availability to the coaching staff. The practice keeps its own treatment records. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all entries, treatments and availability immediately. Without consent you report an absence as before, only as “not available until”, without a reason. Closed entries are deleted 12 months after closing.",
     "einwilligenFuer": "Consent for {name}",
     "ich": "me",
     "stand": {
@@ -2893,7 +2893,7 @@
       "needs_account": "Adults consent themselves with their own player account."
     },
     "widerrufenTitel": "Withdraw consent for {name}?",
-    "widerrufenText": "All entries and treatments are deleted immediately. Availability and log remain.",
+    "widerrufenText": "All entries, treatments and availability are deleted immediately. The log remains.",
     "widerrufen": "Withdraw and delete",
     "widerrufenFertig": "Withdrawn. {count, plural, =0 {There were no entries.} one {# entry deleted.} other {# entries deleted.}}",
     "eigene": "Your health",
@@ -2930,7 +2930,7 @@
     "einstellungenTitel": "Video settings",
     "einwilligenFuer": "Video recordings: {name}",
     "einwilligungNichts": "There is nothing to set up here for you.",
-    "einwilligungText": "The club films games so the coaching staff can analyse them. With this consent the coaching staff may tag the player in scenes and share clips with them personally. Without consent neither happens. You can withdraw it at any time; tags are then deleted immediately and personal shares are withdrawn.",
+    "einwilligungText": "The club films games so the coaching staff can analyse them. With this consent the coaching staff may tag the player in scenes and share clips with them personally. For players under 14 it also covers the recording itself: a team with younger players is only filmed if all of them have consent. Without consent none of this happens. You can withdraw it at any time; tags are then deleted immediately and personal shares are withdrawn.",
     "einwilligungTitel": "Video consent",
     "einwilligungWiderrufen": "Withdraw",
     "einwilligungWiderrufenFertig": "Withdrawn. {count, plural, =0 {There were no tags.} one {# tag deleted.} other {# tags deleted.}}",
@@ -2944,7 +2944,7 @@
     "fortsetzen": "Resume",
     "freigaben": "Shares",
     "fristFeld": "Deletion period in months",
-    "fristHinweis": "Applies to new videos from upload (at most 36 months).",
+    "fristHinweis": "Applies to new videos from upload (default 6, at most 12 months).",
     "ganzesTeam": "Whole team",
     "ganzesVideo": "Whole video",
     "ganzesVideoZeigen": "Show whole video",
