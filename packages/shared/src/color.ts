@@ -10,6 +10,15 @@ export const DEFAULT_TINT = "#0B5CAD";
 /** Flächen und Text aus DESIGN.md, gegen die geprüft wird. */
 export const SURFACE = { group: "#FFFFFF", groupDark: "#1A1D21", text: "#111418", textDark: "#F5F5F7" } as const;
 export const MIN_TEXT_CONTRAST = 4.5;
+/**
+ * Flächen, auf denen Text und Links in Vereinsfarbe stehen (Werte aus tokens.css, per Test abgeglichen): Karten, Seite,
+ * Knöpfe (fill) und die Hinweis-, Warn-, Erfolgs- und Fehlerkästen. QA 21.12.: nur gegen `group` geprüft, kamen Links
+ * in Hinweiskästen im Dunkelmodus bei jeder eigenen Farbe unter 4.5:1.
+ */
+export const LINK_SURFACES = {
+  light: ["#FFFFFF", "#F2F4F6", "#E9ECEF", "#E6EFF8", "#FBF1DC", "#E6F4EB", "#FCE9E7"],
+  dark: ["#1A1D21", "#0E1012", "#2A2E33", "#15263A", "#3A2D10", "#16301F", "#3A1A17"],
+} as const;
 
 export const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Bitte eine Farbe im Format #RRGGBB angeben.");
 export const clubAppearanceSchema = z.object({ color: hexColorSchema.nullable() }).strict();
@@ -29,13 +38,14 @@ export function contrast(a: string, b: string): number {
   return wcagContrast(a, b);
 }
 
-/** Mischt `from` schrittweise in Richtung `to`, bis der Kontrast auf `bg` reicht (wie `color-mix(in srgb, …)`). */
-function mixUntil(from: string, to: string, bg: string): string {
-  if (contrast(from, bg) >= MIN_TEXT_CONTRAST) return from.toUpperCase();
+/** Mischt `from` schrittweise in Richtung `to`, bis der Kontrast auf allen Flächen `bgs` reicht (wie `color-mix(in srgb, …)`). */
+function mixUntil(from: string, to: string, bgs: readonly string[]): string {
+  const ok = (c: string) => bgs.every((bg) => contrast(c, bg) >= MIN_TEXT_CONTRAST);
+  if (ok(from)) return from.toUpperCase();
   const mix = interpolate([from, to], "rgb");
   for (let i = 1; i <= 100; i++) {
     const c = formatHex(mix(i / 100))!.toUpperCase();
-    if (contrast(c, bg) >= MIN_TEXT_CONTRAST) return c;
+    if (ok(c)) return c;
   }
   return to.toUpperCase();
 }
@@ -49,8 +59,8 @@ export function deriveTint(color: string | null | undefined): TintSet {
   return {
     tint,
     onTint,
-    tintText: mixUntil(tint, SURFACE.text, SURFACE.group),
-    tintTextDark: mixUntil(tint, SURFACE.textDark, SURFACE.groupDark),
+    tintText: mixUntil(tint, SURFACE.text, LINK_SURFACES.light),
+    tintTextDark: mixUntil(tint, SURFACE.textDark, LINK_SURFACES.dark),
   };
 }
 
