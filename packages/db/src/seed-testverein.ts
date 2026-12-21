@@ -1,6 +1,6 @@
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
-import { addDaysKeepLocalTime, ageOn, localDate, localToUtc } from "@openhockey/shared";
+import { addDaysKeepLocalTime, ADULT_AGE, ageOn, localDate, localToUtc } from "@openhockey/shared";
 import { createDb, type Db } from "./client";
 import * as s from "./schema";
 import { seedMetricTemplate } from "./metrics";
@@ -305,6 +305,12 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
         const u = await user(`${p.first} ${p.last}`, email);
         await tx.update(s.players).set({ userId: u.id }).where(sql`${s.players.id} = ${pl.id}`);
         answerer.set(pl.id, u.id);
+        // QA 21.12.: auch 16- und 17-Jährige haben Eltern. Die handeln nicht mehr stellvertretend (Altersgrenze), aber ohne
+        // ihre Zustimmung gilt keine Einwilligung für Gesundheit, Wellness oder Video (Minderjährige brauchen ein Elternteil).
+        if (ageOn(new Date(`${p.birth}T00:00:00Z`), now) < ADULT_AGE) {
+          const parent = await user(`${pick(rand() < 0.6 ? FEMALE : MALE)} ${p.last}`);
+          await tx.insert(s.parentPlayerLinks).values({ parentUserId: parent.id, playerId: pl.id, validFrom: since });
+        }
         continue;
       }
       const sib = siblingOf.get(i);
