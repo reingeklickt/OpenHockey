@@ -51,3 +51,20 @@ describe("Betrieb: QA 14.12. (Checkliste docs/Betrieb.md)", () => {
     expect(betrieb).not.toMatch(/override\.yml[^\n]*ports/);
   });
 });
+
+describe("Betrieb: QA 21.12. (Docker mit Testverein)", () => {
+  // ISSUE-001: Ohne `target` baut Docker die letzte Stufe des Dockerfiles. Seit v0.9.0 ist das der Video-Dienst mit FFmpeg,
+  // also lud jede Installation FFmpeg (rund 650 MB mehr) für den Dienst migrate, auch ganz ohne Video.
+  it("jeder Dienst aus docker/api.Dockerfile nennt seine Stufe, FFmpeg gibt es nur im Video-Dienst", () => {
+    const df = read("docker/api.Dockerfile");
+    const stages = [...df.matchAll(/^FROM \S+ AS (\S+)/gm)].map((m) => m[1]);
+    expect(stages.at(-1)).toBe("video-worker");
+    for (const name of ["migrate", "api", "video-worker"]) {
+      const block = service(name);
+      expect(block).toMatch(/dockerfile: docker\/api\.Dockerfile/);
+      expect(block, name).toMatch(/target: (\S+?)[,}]/);
+    }
+    expect(service("migrate")).toMatch(/target: api[,} ]/);
+    expect(service("api")).toMatch(/target: api[,} ]/);
+  });
+});
