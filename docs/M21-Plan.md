@@ -84,7 +84,7 @@ Neue Vorlagen in Kategorie `body` (Größe, Gewicht bleiben, Schalter wie heute)
 - Sehen: der Spieler selbst, verknüpfte Eltern und wer im Team `test:manage` hat. Nie andere Spieler, auch nicht mit Schalter „ganzes Team“.
   Lesezugriffe ins Protokoll (`health_access_log` hat das Muster, eigene Spalte `kind`).
 - Löschfrist: wie Körpermaße (Anonymisieren löscht); zusätzlich 12 Monate nach Austritt wie Wellness.
-- Altersgrenze siehe D3.
+- Altersgrenze (D3): Vitalwerte erst ab 14 Jahren am Messtag; Server lehnt jüngere ab.
 
 ### 4.5 Weitere Tests (Teil B)
 
@@ -151,9 +151,9 @@ Ein PR je Teil, nacheinander: **A** Richtwerte (4.1–4.3) → **B** Werte und P
 
 ## 8. Entscheidungen
 
-- **D1 Damen und Herren:** offen bei Nico. Empfehlung: Richtwerte optional je Bereich (z. B. Damen), ohne neues Geschlechtsfeld im Profil.
+- **D1 Damen und Herren:** ENTSCHIEDEN (Nico 21.12. 17:33 UTC): Richtwerte optional je Bereich (z. B. Damen), kein Geschlechtsfeld im Profil.
 - **D2 Altersbezug:** technisch entschieden: Jahrgang (Altersklasse) als Standard, Alter am Testtag als Vereinseinstellung.
-- **D3 Vitalwerte bei Kindern:** offen bei Nico. Empfehlung: nur mit Einwilligung, unter 14 Jahren gar nicht (Größe, Sitzhöhe, Gewicht bleiben).
+- **D3 Vitalwerte bei Kindern:** ENTSCHIEDEN (Nico 21.12. 17:34 UTC): ab 14 Jahren, nur mit Einwilligung (bis 18 durch die Eltern); unter 14 nur Größe, Sitzhöhe, Gewicht.
 - **D4 Mitgelieferte Sollwerte:** offen bei Nico. Empfehlung: keine Zahlen mitliefern (wie 19.12.), aber leeres Raster je Altersklasse.
 
 ## 9. Nicht im Umfang
