@@ -19,18 +19,18 @@ export type PenaltyKind = (typeof PENALTY_KINDS)[number];
 
 export const METRIC_VALUE_TYPES = ["count", "number", "time", "percent", "scale", "bool"] as const;
 export const METRIC_BETTER = ["higher", "lower", "none"] as const;
-export const METRIC_CATEGORIES = ["game", "test", "body", "wellness", "load"] as const;
+export const METRIC_CATEGORIES = ["game", "test", "body", "wellness", "load", "vital"] as const;
 /** Gesundheitsdaten (v0.9.0): nur über Wellness-Check-in und Belastungsabfrage mit Einwilligung, nie über einen eigenen Fragebogen. */
-export const SENSITIVE_METRIC_CATEGORIES: readonly string[] = ["wellness", "load"];
+export const SENSITIVE_METRIC_CATEGORIES: readonly string[] = ["wellness", "load", "vital"];
 export const METRIC_ORIGINS = ["event", "computed", "recorded", "adapter"] as const;
 export const METRIC_SCOPES = ["player", "goalie", "team"] as const;
 export const POSITIONS = ["goalie", "defense", "forward"] as const;
 
 export const METRIC_KEY = /^[a-z][a-z0-9_]{0,39}$/;
 /** M16: Präfixe der mitgelieferten Vorlagen für Tests und Körpermaße. Eigene Werte dürfen sie nicht nutzen (sonst Kollision beim Einspielen). */
-export const RESERVED_METRIC_PREFIX = /^(test|body|wellness|load)_/;
+export const RESERVED_METRIC_PREFIX = /^(test|body|wellness|load|vital)_/;
 const key = z.string().regex(METRIC_KEY, "Schlüssel: Kleinbuchstaben, Ziffern und _ (höchstens 40)");
-const ownKey = key.refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_, body_, wellness_ oder load_ sind für Vorlagen reserviert");
+const ownKey = key.refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_, body_, wellness_, load_ oder vital_ sind für Vorlagen reserviert");
 const nonEmpty = <T extends readonly [string, ...string[]]>(vals: T) => z.array(z.enum(vals)).min(1).max(vals.length);
 
 /** Zählt Ereignisse (oder summiert Strafminuten), gefiltert nach Typ, Rolle, Seite und Umständen. */
@@ -77,7 +77,7 @@ const combine = z.object({
 export const TEST_PICKS = ["best", "avg", "last", "avg_best2"] as const;
 export type TestPick = (typeof TEST_PICKS)[number];
 /** M16: Untergruppen der Kategorie Test (Anzeige). Körpermaße sind eine eigene Kategorie (`body`). */
-export const TEST_GROUPS = ["ice", "athletic", "endurance", "technique"] as const;
+export const TEST_GROUPS = ["ice", "athletic", "endurance", "strength", "balance", "technique"] as const;
 export type TestGroup = (typeof TEST_GROUPS)[number];
 export const TEST_MAX_ATTEMPTS = 10;
 

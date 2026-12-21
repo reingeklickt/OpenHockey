@@ -9,10 +9,10 @@ const token = (name: string, el: Element) => getComputedStyle(el).getPropertyVal
 
 /**
  * M16 Teil C: Verlauf eines Tests als Liniendiagramm mit uPlot (MIT). Nur Bild: die Werte stehen immer in der Tabelle daneben
- * (Bildschirmleser, Druck). x = Testtag (Mittag UTC), y = gezählter Wert; Richtwert als gestrichelte Linie, wenn es einen gibt.
+ * (Bildschirmleser, Druck). x = Testtag (Mittag UTC), y = gezählter Wert; Zielwert als gestrichelte Linie, Mindestwert (M21) als gepunktete Linie, wenn es sie gibt.
  */
-export function TestChart({ points, target, decimals, label }: {
-  points: { heldOn: string; value: number }[]; target: number | null; decimals: number; label: string;
+export function TestChart({ points, target, minTarget = null, decimals, label }: {
+  points: { heldOn: string; value: number }[]; target: number | null; minTarget?: number | null; decimals: number; label: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   // Neu zeichnen nur, wenn sich die Werte ändern (nicht bei jedem Rendern der Seite).
@@ -31,7 +31,8 @@ export function TestChart({ points, target, decimals, label }: {
       const line = token("--c-link", el);
       const muted = token("--c-muted", el);
       const grid = token("--c-separator", el);
-      const data = target === null ? [xs, ys] : [xs, ys, xs.map(() => target)];
+      const lines = [target, minTarget].filter((v): v is number => v !== null);
+      const data = [xs, ys, ...lines.map((v) => xs.map(() => v))];
       plot = new UPlot({
         width: el.clientWidth, height: 180, legend: { show: false }, cursor: { show: false },
         scales: { x: { time: true }, y: { auto: true, range: (_u, min, max) => { const pad = (max - min) * 0.15 || Math.abs(max) * 0.05 || 1; return [min - pad, max + pad]; } } },
@@ -43,13 +44,14 @@ export function TestChart({ points, target, decimals, label }: {
           {},
           { stroke: line, width: 2, points: { size: 7, fill: line, stroke: line } },
           ...(target === null ? [] : [{ stroke: muted, width: 1, dash: [6, 4], points: { show: false } }]),
+          ...(minTarget === null ? [] : [{ stroke: muted, width: 1, dash: [2, 4], points: { show: false } }]),
         ],
       }, data as any, el);
     });
     const resize = new ResizeObserver(() => plot?.setSize({ width: el.clientWidth, height: 180 }));
     resize.observe(el);
     return () => { gone = true; resize.disconnect(); plot?.destroy(); };
-  }, [sig, target, decimals]);
+  }, [sig, target, minTarget, decimals]);
   if (points.length < 2) return null;
   return <div ref={box} className={s.chart} role="img" aria-label={label} />;
 }

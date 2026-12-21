@@ -101,7 +101,7 @@ export const ICE_HOCKEY_TEMPLATE: readonly MetricTemplateEntry[] = [
  * Eingespielt zusammen mit der Vorlage Eishockey (`seedMetricTemplate`); Körpermaße zusätzlich per Migration 0031.
  */
 type TestRow = [key: string, name: string, short: string, unit: string, valueType: "time" | "number" | "count", better: "higher" | "lower",
-  attempts: number, decimals: number, group: "ice" | "athletic" | "endurance" | "technique", min: number, max: number,
+  attempts: number, decimals: number, group: "ice" | "athletic" | "endurance" | "strength" | "balance" | "technique", min: number, max: number,
   extra?: { pick?: "best" | "avg" | "last" | "avg_best2"; distance?: number }];
 const tests: TestRow[] = [
   ["test_sprint_ice_fwd", "Sprint vorwärts auf dem Eis (30 m)", "SprV", "s", "time", "lower", 2, 2, "ice", 2, 20],
@@ -123,6 +123,17 @@ const tests: TestRow[] = [
   ["test_tech_puck", "Technik U13: Scheibenführung und Täuschen (Bewertung 1–5)", "TSch", "Punkte", "number", "higher", 2, 0, "technique", 1, 5],
   ["test_tech_skater", "Technikparcours ab U15 Feldspieler (Bewertung 1–5)", "TFS", "Punkte", "number", "higher", 2, 0, "technique", 1, 5],
   ["test_tech_goalie", "Technikparcours ab U15 Torhüter (Bewertung 1–5)", "TTH", "Punkte", "number", "higher", 2, 0, "technique", 1, 5],
+  // M21 Teil B: weitere leistungsdiagnostische Tests, eigene allgemeine Beschreibungen (keine Markennamen, keine Normwerte).
+  ["test_jump_cmj", "Sprung aus dem Stand mit Ausholbewegung (Höhe)", "SprA", "cm", "number", "higher", 3, 1, "athletic", 5, 90],
+  ["test_jump_sj", "Sprung aus der Hocke ohne Ausholen (Höhe)", "SprH", "cm", "number", "higher", 3, 1, "athletic", 5, 90],
+  ["test_hop_single", "Weitsprung einbeinig", "WE", "cm", "number", "higher", 3, 0, "athletic", 30, 300],
+  ["test_intermittent_run", "Intervall-Laufstrecke mit Erholungspausen (Stufentest)", "IntL", "m", "number", "higher", 1, 0, "endurance", 40, 4000],
+  ["test_squat_3rm", "Kniebeuge, 3 Wiederholungen (Last)", "KB3", "kg", "number", "higher", 1, 1, "strength", 0, 300],
+  ["test_bench_3rm", "Bankdrücken, 3 Wiederholungen (Last)", "BD3", "kg", "number", "higher", 1, 1, "strength", 0, 250],
+  ["test_deadlift_3rm", "Kreuzheben, 3 Wiederholungen (Last)", "KH3", "kg", "number", "higher", 1, 1, "strength", 0, 350],
+  ["test_core_chain", "Rumpfstütz im Wechsel (Haltezeit)", "RSW", "s", "time", "higher", 1, 0, "strength", 0, 600],
+  ["test_balance_y", "Gleichgewicht einbeinig, Reichweite in drei Richtungen (% der Beinlänge)", "GlR", "%", "number", "higher", 1, 1, "balance", 30, 150],
+  ["test_ankle_wall", "Knie-zur-Wand-Abstand (Sprunggelenk)", "KzW", "cm", "number", "higher", 2, 1, "balance", 0, 25],
 ];
 
 export const TEST_TEMPLATE: readonly MetricTemplateEntry[] = tests.map(([key, name, short, unit, valueType, better, attempts, decimals, group, min, max, extra]) => ({
@@ -136,4 +147,7 @@ export const BODY_TEMPLATE: readonly MetricTemplateEntry[] = [
     definition: { kind: "recorded", agg: "last", min: 80, max: 230, decimals: 0 } },
   { key: "body_weight", name: "Gewicht", short: "Gew", unit: "kg", valueType: "number", better: "none", category: "body", origin: "recorded", scope: "player", positions: [],
     definition: { kind: "recorded", agg: "last", min: 15, max: 150, decimals: 1 } },
+  // M21 Teil B: Sitzhöhe, im Wachstum zusammen mit der Größe nützlich. BMI wird aus Größe und Gewicht angezeigt, nicht gespeichert.
+  { key: "body_sitting_height", name: "Sitzhöhe", short: "SitzH", unit: "cm", valueType: "number", better: "none", category: "body", origin: "recorded", scope: "player", positions: [],
+    definition: { kind: "recorded", agg: "last", min: 40, max: 130, decimals: 0 } },
 ];

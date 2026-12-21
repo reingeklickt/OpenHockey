@@ -81,16 +81,30 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     const physio = await login("physio@dummy.test");
     const me = (await physio.get("/me").expect(200)).body;
     expect(me.teams.find((t: any) => t.id === ids.u11)).toEqual(expect.objectContaining({ canRecordHealth: true, canViewHealthStatus: true }));
-    // Spielfähigkeit geht ohne Einwilligung, Einträge nicht.
-    await send(physio, "put", `/players/${ben}/health/status`, { status: "limited", until: "2027-01-10" }).expect(200);
+    // Rechtsprüfung 21.12.: Ohne Einwilligung weder Einträge noch Spielfähigkeit (auch „eingeschränkt“ ist ein Gesundheitsdatum).
+    const refused = (await send(physio, "put", `/players/${ben}/health/status`, { status: "limited", until: "2027-01-10" }).expect(403)).body;
+    expect(refused.message).toContain("Spielfähigkeit");
+    await send(physio, "put", `/players/${ben}/health/status`, { status: "unfit" }).expect(403);
+    expect(await db.select().from(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, ben))).toHaveLength(0);
     await send(physio, "post", `/players/${ben}/health/records`, { kind: "injury", title: "Knöchel", occurredOn: "2026-12-18" }).expect(403);
     await send(coach, "put", `/players/${ben}/health/status`, { status: "fit" }).expect(404);
+    // Ein alter Stand ohne Einwilligung (vor dieser Regel gespeichert) bleibt für Trainerstab und Physio unsichtbar.
+    await db.insert(s.playerFitnessStatus).values({ playerId: ben, clubId: ids.clubId, status: "limited", untilDate: "2027-01-10", updatedAt: new Date() });
     const ct = (await coach.get(`/teams/${ids.u11}/health`).expect(200)).body;
     expect(ct.canRecord).toBe(false);
-    expect(ct.players.find((p: any) => p.playerId === ben)).toEqual({ playerId: ben, name: "Ben Beispiel", status: "limited", until: "2027-01-10" });
+    expect(ct.players.find((p: any) => p.playerId === ben)).toEqual({ playerId: ben, name: "Ben Beispiel", status: null, until: null });
     const cp = (await coach.get(`/players/${ben}/health`).expect(200)).body;
     expect(cp.records).toBeUndefined();
-    expect(cp.status).toBe("limited");
+    expect(cp.status).toBeNull();
+    // Der Löschlauf entfernt ihn.
+    expect((await retention(db)).fitnessStatus).toBe(1);
+    // Eine Einwilligungszeile, die nicht (mehr) gilt (hier: von jemandem ohne Eltern-Verknüpfung), hält den Stand nicht.
+    const [stranger] = await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
+    const [stale] = await db.insert(s.consents).values({ playerId: ben, guardianUserId: stranger!.id, purpose: "health", grantedAt: new Date() }).returning();
+    await db.insert(s.playerFitnessStatus).values({ playerId: ben, clubId: ids.clubId, status: "unfit", updatedAt: new Date() });
+    expect((await coach.get(`/players/${ben}/health`).expect(200)).body.status).toBeNull();
+    expect((await retention(db)).fitnessStatus).toBe(1);
+    await db.delete(s.consents).where(eq(s.consents.id, stale!.id));
     await admin.get(`/teams/${ids.u11}/health`).expect(403);
     await admin.get(`/players/${ben}/health`).expect(404);
     await (await login("manager@dummy.test")).get(`/teams/${ids.u11}/health`).expect(200);
@@ -103,6 +117,9 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     expect(mine.players.find((p: any) => p.playerId === ben)).toEqual(expect.objectContaining({ state: "needs_parent", canGrant: true }));
     await send(p1, "put", `/me/health-consents/${ben}`).expect(200);
     const physio = await login("physio@dummy.test");
+    await send(physio, "put", `/players/${ben}/health/status`, { status: "limited", until: "2027-01-10" }).expect(200);
+    const coachView = (await (await login("trainer@dummy.test")).get(`/teams/${ids.u11}/health`).expect(200)).body;
+    expect(coachView.players.find((p: any) => p.playerId === ben)).toEqual({ playerId: ben, name: "Ben Beispiel", status: "limited", until: "2027-01-10" });
     recordId = (await send(physio, "post", `/players/${ben}/health/records`, { kind: "injury", title: "Knöchel umgeknickt", bodyRegion: "Sprunggelenk links", occurredOn: "2026-12-18", note: "Schwellung" }).expect(201)).body.id;
     await send(physio, "post", `/health/records/${recordId}/treatments`, { treatedOn: "2026-12-19", note: "Tape, Kühlen" }).expect(201);
     await send(physio, "patch", `/health/records/${recordId}`, { occurredOn: "31.12.2026" }).expect(400);
@@ -143,13 +160,13 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     expect(left.map((x) => x.title)).toEqual(["Erkältung"]);
   });
 
-  it("Widerruf löscht Einträge, Spielfähigkeit und Protokoll bleiben; Anonymisieren löscht alles", async () => {
+  it("Widerruf löscht Einträge und Spielfähigkeit, das Protokoll bleibt; Anonymisieren löscht alles", async () => {
     await (await login("physio@dummy.test")).get(`/players/${ben}/health`).expect(200); // neuer Protokolleintrag (der Löschlauf oben lief „ein Jahr später“)
     const p1 = await login("eltern1@dummy.test");
     const r = (await send(p1, "delete", `/me/health-consents/${ben}`).expect(200)).body;
     expect(r.deleted).toBe(1);
     expect(await db.select().from(s.healthRecords).where(eq(s.healthRecords.playerId, ben))).toHaveLength(0);
-    expect(await db.select().from(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, ben))).toHaveLength(1);
+    expect(await db.select().from(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, ben))).toHaveLength(0);
     expect((await db.select().from(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, ben))).length).toBeGreaterThan(0);
     const [adm] = await db.select().from(s.users).where(eq(s.users.email, "admin@dummy.test"));
     await db.transaction((tx) => anonymizePlayer(tx, ben, adm!.id, new Date()));

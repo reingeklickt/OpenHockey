@@ -10,9 +10,12 @@ import { TestChart } from "./TestChart";
 import s from "./tests.module.css";
 
 type Better = "higher" | "lower" | "none";
+/** M21: drei Stufen (Ziel erreicht, Mindestwert erreicht, darunter). */
+export type TargetVerdict = "reached" | "on_track" | "missed";
+const VERDICT_CLASS: Record<TargetVerdict, string> = { reached: s.reached!, on_track: s.onTrack!, missed: s.missed! };
 interface Point {
   dayId: string; dayName: string; heldOn: string; teamName: string; closed: boolean; attempts: number[]; value: number | null;
-  target: { value: number; label: string | null } | null; verdict: "reached" | "missed" | null;
+  target: { value: number; minValue: number | null; label: string | null } | null; verdict: TargetVerdict | null;
 }
 interface TestRow { key: string; name: string; short: string; unit: string | null; valueType: string; better: Better; decimals: number; distance?: number | null; points: Point[] }
 
@@ -38,13 +41,25 @@ export function Change({ latest, previous, better, decimals, unit }: { latest: n
  * Richtwert-Urteil als Pille. `compact` für Tabellenzellen (Teamvergleich): kurzes Wort, das ganze Urteil für Bildschirmleser
  * und als Tooltip, damit am Handy nicht eine Pille die Spalte auf doppelte Breite zieht (QA M16 ISSUE-002).
  */
-export function Verdict({ verdict, compact = false }: { verdict: "reached" | "missed" | null; compact?: boolean }) {
+export function Verdict({ verdict, compact = false }: { verdict: TargetVerdict | null; compact?: boolean }) {
   const t = useTranslations("leistungstests.verlauf");
   if (!verdict) return null;
-  const full = verdict === "reached" ? t("erreicht") : t("verfehlt");
-  const cls = `${s.pill} ${verdict === "reached" ? s.reached : s.missed}`;
+  const full = verdict === "reached" ? t("erreicht") : verdict === "on_track" ? t("mindestErreicht") : t("verfehlt");
+  const short = verdict === "reached" ? t("erreichtKurz") : verdict === "on_track" ? t("mindestKurz") : t("verfehltKurz");
+  const cls = `${s.pill} ${VERDICT_CLASS[verdict]}`;
   if (!compact) return <span className={cls}>{full}</span>;
-  return <span className={`${cls} ${s.compact}`} title={full}><span aria-hidden>{verdict === "reached" ? t("erreichtKurz") : t("verfehltKurz")}</span><SrOnly>{full}</SrOnly></span>;
+  return <span className={`${cls} ${s.compact}`} title={full}><span aria-hidden>{short}</span><SrOnly>{full}</SrOnly></span>;
+}
+
+/** Ziel- und Mindestwert als Text, z. B. „Richtwert U13: Ziel 10, mindestens 5 Anzahl“. */
+export function TargetText({ target, decimals, unit }: { target: { value: number; minValue: number | null; label: string | null }; decimals: number; unit: string | null }) {
+  const t = useTranslations("leistungstests.verlauf");
+  const u = unit ? ` ${unit}` : "";
+  const ziel = `${fmtNumber(target.value, decimals)}${u}`;
+  const text = target.minValue !== null
+    ? t("richtwertMitMindest", { label: target.label ?? "", ziel, mindest: `${fmtNumber(target.minValue, decimals)}${u}` })
+    : target.label ? t("richtwert", { label: target.label, wert: ziel }) : t("richtwertOhneLabel", { wert: ziel });
+  return <span className={s.target}>{text}</span>;
 }
 
 /**
@@ -78,16 +93,10 @@ export function TestHistory({ playerId }: { playerId: string }) {
                 <span className={s.muted}>{fmtDay(last.heldOn)}</span>
                 {prev && <Change latest={last.value} previous={prev.value} better={test.better} decimals={test.decimals} unit={test.unit} />}
                 <Verdict verdict={last.verdict} />
-                {last.target && (
-                  <span className={s.target}>
-                    {last.target.label
-                      ? t("richtwert", { label: last.target.label, wert: `${fmtNumber(last.target.value, test.decimals)}${test.unit ? ` ${test.unit}` : ""}` })
-                      : t("richtwertOhneLabel", { wert: `${fmtNumber(last.target.value, test.decimals)}${test.unit ? ` ${test.unit}` : ""}` })}
-                  </span>
-                )}
+                {last.target && <TargetText target={last.target} decimals={test.decimals} unit={test.unit} />}
               </div>
             )}
-            <TestChart points={counted} target={last?.target?.value ?? null} decimals={test.decimals} label={t("diagramm", { test: test.name })} />
+            <TestChart points={counted} target={last?.target?.value ?? null} minTarget={last?.target?.minValue ?? null} decimals={test.decimals} label={t("diagramm", { test: test.name })} />
             <div className={s.tableWrap}>
               <table className={s.table}>
                 <caption><SrOnly>{t("tabelle", { test: test.name })}</SrOnly></caption>
@@ -97,7 +106,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
                     <tr key={p.dayId}>
                       <td>{fmtDay(p.heldOn)}</td>
                       <td>{p.dayName}<span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
-                      <td>{p.value === null ? "–" : fmtNumber(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : t("verfehlt")}</span>}</td>
+                      <td>{p.value === null ? "–" : fmtNumber(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : p.verdict === "on_track" ? t("mindestErreicht") : t("verfehlt")}</span>}</td>
                       <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(", ")}</td>
                     </tr>
                   ))}

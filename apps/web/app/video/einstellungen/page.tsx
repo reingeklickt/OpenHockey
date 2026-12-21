@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../../lib/api";
 import { Button, Field, GroupedList, Loading, Notice, Section, Shell, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
-import { bytesToGb } from "@openhockey/shared";
+import { bytesToGb, VIDEO_MAX_RETENTION_MONTHS } from "@openhockey/shared";
 import type { VideoButton } from "../../../lib/video/VideoTools";
 import s from "../../../lib/video/video.module.css";
 
@@ -35,7 +35,7 @@ export default function VideoSettings() {
           <p className={s.quota}>{t("speicher", { used: bytesToGb(data.usedBytes), quota: data.quotaGb })}</p>
           <div className={s.row2}>
             <Field label={t("kontingentFeld")} type="number" min={1} max={10000} value={quota} disabled={!data.canEdit} onChange={(e) => setQuota(e.target.value)} />
-            <Field label={t("fristFeld")} hint={t("fristHinweis")} type="number" min={1} max={36} value={months} disabled={!data.canEdit} onChange={(e) => setMonths(e.target.value)} />
+            <Field label={t("fristFeld")} hint={t("fristHinweis")} type="number" min={1} max={VIDEO_MAX_RETENTION_MONTHS} value={months} disabled={!data.canEdit} onChange={(e) => setMonths(e.target.value)} />
           </div>
           {data.canEdit && <div className={s.controls}><Button variant="primary" onPress={() => run(() => api("/video-settings", { method: "PUT", body: { quotaGb: Number(quota), retentionMonths: Number(months) } }))}>{t("speichern")}</Button></div>}
           <WhoSees>{t("werAendertSpeicher")}</WhoSees>

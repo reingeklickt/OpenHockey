@@ -187,7 +187,7 @@
       },
       "wellness": {
         "titel": "Wellness and training load",
-        "stand": "Consents for check-in and training load"
+        "stand": "Consents for check-in, training load and vital values"
       },
       "gesundheit": {
         "titel": "Health",
@@ -227,7 +227,10 @@
       "offen": "still open",
       "diagramm": "Chart {test}, the values are in the table below",
       "wer": "For each test the configured attempt counts. Coaching staff see all values of a team; players and parents see their own values, and others' only if the coaching staff share them for the team. The club sets the target per age range.",
-      "geschwindigkeit": "≙ {wert} m/s (average speed)"
+      "geschwindigkeit": "≙ {wert} m/s (average speed)",
+      "mindestErreicht": "Minimum reached, goal not yet",
+      "mindestKurz": "Minimum",
+      "richtwertMitMindest": "Target {label}: goal {ziel}, at least {mindest}"
     },
     "vergleich": {
       "titel": "Team comparison",
@@ -250,18 +253,17 @@
       "schalterHinweis": "Off: own values only. On: everyone's test results in the team, without the target verdict. Nobody but the coaching staff ever sees other players' height and weight.",
       "gespeichert": "Saved.",
       "zumKatalog": "Test days and catalog",
-      "wer": "The team's coaching staff see all names; players and parents only when the switch is on."
+      "wer": "The team's coaching staff see all names; players and parents only when the switch is on.",
+      "zielErreicht": "Goal reached",
+      "vonN": "{x} of {n}"
     },
     "richtwerte": {
       "knopf": "Targets",
       "knopfFuer": "Targets for {test}",
       "titel": "Targets {test}",
-      "hinweis": "One value per age range; the age on the test day counts. Ranges must not overlap. No built-in norm values: the club decides what it expects.",
       "keine": "No targets yet.",
       "ab": "Age from",
       "bis": "Age to",
-      "wert": "Value in {einheit}",
-      "wertOhneEinheit": "Value",
       "label": "Label (optional)",
       "labelHinweis": "e.g. U13",
       "hinzu": "Add range",
@@ -270,7 +272,24 @@
       "abbrechen": "Cancel",
       "gespeichert": "Targets saved.",
       "spanne": "{von}–{bis} years",
-      "anzahl": "{n, plural, =0 {no targets} one {# target} other {# targets}}"
+      "anzahl": "{n, plural, =0 {no targets} one {# target} other {# targets}}",
+      "hinweisMehr": "Goal per age range, optionally a minimum below it (higher is better). Only pick a position or area if it needs its own value. The club sets the numbers.",
+      "hinweisWeniger": "Goal per age range, optionally a minimum above it (lower is better). Only pick a position or area if it needs its own value. The club sets the numbers.",
+      "neueZeile": "New row",
+      "ziel": "Goal",
+      "mindest": "Minimum",
+      "mindestHinweis": "optional",
+      "position": "Applies to",
+      "positionen": {
+        "all": "all positions",
+        "skater": "Skaters",
+        "goalie": "Goalies"
+      },
+      "bereich": "Area",
+      "alleBereiche": "all areas",
+      "leerHinweis": "Rows without a goal are left out when saving.",
+      "klassenEinfuegen": "Insert age classes",
+      "mindestKurz": "min. {wert}"
     },
     "erfassen": {
       "testtagNichtGefunden": "Test day not found.",
@@ -385,7 +404,96 @@
       "vorlage": "Template",
       "eigenerTest": "own test",
       "ausgeblendet": "hidden",
-      "werte": "{count, plural, one {# value} other {# values}}"
+      "werte": "{count, plural, one {# value} other {# values}}",
+      "programm": "Test programme",
+      "programmHinweis": "Preselected by the ages in the team. You can still change the selection below.",
+      "eigeneAuswahl": "Own selection",
+      "programmOption": "{name} ({von}–{bis} years)"
+    },
+    "uebersichtRichtwerte": {
+      "titel": "Targets",
+      "lead": "Goal and minimum values per test and age class at a glance.",
+      "zurueck": "To test days and catalogue",
+      "einstellungen": "Age classes",
+      "altersbezug": "Age counts by",
+      "jahrgang": "Birth year",
+      "testtag": "Age on test day",
+      "jahrgangHinweis": "Counts the age the player reaches in the calendar year the season starts. Everyone born in the same year gets the same benchmark, as with team assignment.",
+      "testtagHinweis": "Counts the age on the day of the test. A birthday between two test days can move a player into another range.",
+      "klassenBearbeiten": "Edit age classes",
+      "klasseName": "Name",
+      "klasseVon": "Age from",
+      "klasseBis": "Age to",
+      "klasseEntfernen": "Remove age class {name}",
+      "klasseHinzu": "Add age class",
+      "standardRaster": "Restore default",
+      "klassenSpeichern": "Save age classes",
+      "abbrechen": "Cancel",
+      "gespeichert": "Saved.",
+      "tabelleTitel": "Targets per age class",
+      "test": "Test",
+      "spanne": "{von}–{bis} yrs",
+      "tabelleHinweis": "Bold is the target, below it the minimum. “+1” means there is an extra target for goalies, skaters or an area.",
+      "tabelleHinweisPflege": "Bold is the target, below it the minimum. “+1” means there is an extra target for goalies, skaters or an area. Tap a test name to edit.",
+      "keinWert": "no target",
+      "weitere": "+{n}",
+      "wer": "Targets contain no personal data and are visible to everyone in the club with access to fitness tests. Whether a player reaches them is visible only to the player, their parents and the coaching staff."
+    },
+    "programme": {
+      "titel": "Test programmes by age class",
+      "hinweis": "Which tests suit which age. For a new test day, the programme matching most players in the team is suggested. The included programmes are suggestions and can be changed; strength with extra weight only from U17.",
+      "werSieht": "Programmes apply to the whole club and contain no personal data.",
+      "zeile": "{von}–{bis} years: {tests}",
+      "bearbeiten": "Edit",
+      "bearbeitenFuer": "Edit {name}",
+      "loeschen": "Delete",
+      "loeschenFuer": "Delete {name}",
+      "loeschenTitel": "Delete {name}?",
+      "loeschenText": "Test days that already exist stay unchanged.",
+      "geloescht": "Programme deleted.",
+      "gespeichert": "Programme saved.",
+      "neu": "New test programme",
+      "name": "Name",
+      "alterVon": "Age from",
+      "alterBis": "Age to",
+      "speichern": "Save",
+      "abbrechen": "Cancel"
+    },
+    "sollIst": {
+      "titel": "Target vs. actual",
+      "lead": "For each test, every player's latest value against their target (age class, position, department).",
+      "zurueck": "To the test days",
+      "team": "Team",
+      "nurTrainerstab": "Only a team's coaching staff can see target vs. actual.",
+      "keineWerte": "No test values in this team yet.",
+      "stand": "Current status",
+      "test": "Test",
+      "ziel": "Goal reached",
+      "mindest": "Minimum reached",
+      "darunter": "Below",
+      "ohne": "No target",
+      "median": "Median",
+      "abstand": "Average gap to goal",
+      "abstandHinweis": "Gap as a percentage of the goal; plus means better than the goal (for times, faster). Players without a target are not counted.",
+      "vonN": "{x} of {n}",
+      "entwicklung": "Development over the last test days",
+      "zielVonN": "Goal: {x} of {n}",
+      "export": "Download as CSV",
+      "exportFertig": "{count, plural, one {# row} other {# rows}} exported.",
+      "wer": "Visible only to the team's coaching staff. Every export is logged."
+    },
+    "verteilung": {
+      "titel": "Distribution in the club",
+      "hinweis": "Latest value per player from the last twelve months, across all teams and by age class. Helps you set your own targets. Only figures without names, and only from five players per age class.",
+      "test": "Test",
+      "caption": "Distribution of {test} by age class",
+      "klasse": "Age class",
+      "spieler": "Players",
+      "median": "Median",
+      "mitte": "Middle half",
+      "breite": "Middle 80%",
+      "spanne": "{von}–{bis} years",
+      "zuWenige": "Too few values (from {n} players)"
     }
   },
   "labels": {
@@ -550,6 +658,8 @@
       "ice": "Ice",
       "athletic": "Athletics",
       "endurance": "Endurance",
+      "strength": "Strength",
+      "balance": "Balance and mobility",
       "technique": "Technique"
     },
     "testValueType": {
@@ -559,7 +669,8 @@
     },
     "bodyKind": {
       "height": "Height",
-      "weight": "Weight"
+      "weight": "Weight",
+      "sittingHeight": "Sitting height"
     }
   },
   "kalender": {
@@ -1209,18 +1320,19 @@
     "loeschen2": "Delete",
     "vomWirdGeloescht": "{v1} from {v2} will be deleted.",
     "wertGeloescht": "Value deleted.",
-    "groesseUndGewichtIm": "Height and weight over time",
+    "groesseUndGewichtIm": "Body measurements over time",
     "sehenAlleDieDieses": "Visible to everyone allowed to see this profile, never to other players or parents in the team. One value per day; a new value on the same day replaces the old one.",
     "nochKeineWerteEingetragen": "No values entered yet.",
     "vomLoeschen": "Delete {label} from {v2}",
-    "groesseOderGewichtEintragen": "Enter height or weight",
+    "groesseOderGewichtEintragen": "Add body measurement",
     "wertEingetragen": "Value entered.",
     "was": "What",
     "in": "{label} in {unit}",
     "eineNachkommastelle": ", one decimal place",
     "gemessenAm": "Measured on",
     "speichern": "Save",
-    "abbrechen": "Cancel"
+    "abbrechen": "Cancel",
+    "bmi": "BMI from latest height and weight: {value}"
   },
   "kontaktfreigabe": {
     "kontaktdaten": "Contact details",
@@ -2694,7 +2806,7 @@
     "einrichtenUnterLeistung": "Set up the wellness check-in and load under <a>Performance</a>."
   },
   "wellness": {
-    "nichtsZuTun": "Nothing to do for you here: wellness and training load are off in the club, or there is no player you can consent for.",
+    "nichtsZuTun": "Nothing to do for you here: wellness, training load and vital values are off in the club, or there is no player you can consent for.",
     "einwilligenFuer": "Consent for {name}",
     "ich": "me",
     "stand": {
@@ -2702,7 +2814,8 @@
       "minors_off": "The club does not use wellness and training load for minors.",
       "needs_own": "Still missing: consent of the player themselves.",
       "needs_parent": "Still missing: consent of a parent.",
-      "needs_account": "Adults consent themselves with their own player account."
+      "needs_account": "Adults consent themselves with their own player account.",
+      "too_young": "Vital values are only available from age 14."
     },
     "widerrufenTitel": "Withdraw consent for {name}?",
     "widerrufen": "Withdraw and delete",
@@ -2757,6 +2870,12 @@
         "text": "You can import values from your watch or app as a file: training minutes, effort, load, resting heart rate and sleep. This is health data too. Without consent nothing can be imported. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all values from files immediately, values from questionnaires stay. Values are kept for at most 12 months.",
         "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coach of the team, like wellness and training load. You, your parents and the head coach and assistant coach may import.",
         "widerrufenText": "All values from files are deleted immediately."
+      },
+      "vital": {
+        "titel": "Consent for body and vital values",
+        "text": "On test day the coaching staff can enter body fat, muscle mass, resting heart rate, blood pressure and peak heart rate in the endurance test; you or your parents can also enter them. This is health data. Without consent nothing is stored, and nothing at all under 14. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all vital values immediately. Values are kept for at most two years.",
+        "werSieht": "The values are visible to you, your parents (for minors) and your team's coaching staff. Other players and an admin without a team role never see them. Every read by the coaching staff is logged.",
+        "widerrufenText": "All body and vital values are deleted immediately."
       }
     },
     "verlaufEigen": "Your history"
@@ -2831,7 +2950,7 @@
     "werSiehtTeamStatus": "Who sees what: you only see availability to play, no diagnoses or treatments.",
     "werSiehtTeamDetails": "Who sees what: you see open entries because you are authorised to. Every view is recorded in the player's log.",
     "keineOffenen": "no open entries",
-    "ohneEinwilligungKurz": "no consent, availability only",
+    "ohneEinwilligungKurz": "no consent",
     "zurueck": "Back to overview",
     "status": {
       "none": "not set",
@@ -2847,7 +2966,7 @@
     "statusSpeichern": "Save availability",
     "eintraege": "Injuries and illnesses",
     "eintraegeVon": "Entries of {name}",
-    "ohneEinwilligung": "Without consent no entries can be created; only availability can be set.",
+    "ohneEinwilligung": "Without consent neither entries nor availability can be stored. The family then reports an absence as “not available until”, without a reason.",
     "keineEintraege": "No entries.",
     "art": {
       "injury": "Injury",
@@ -2891,7 +3010,7 @@
     "protokollHinweis": "The log cannot be changed. It is deleted 12 months after the view once the entry viewed no longer exists.",
     "nichtsZuTun": "Nothing to do for you here: health is off in the club, or there is no player you can consent for.",
     "einwilligungTitel": "Consent for health",
-    "einwilligungText": "Injuries, illnesses and treatments may only be stored with consent. This is health data. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all entries and treatments immediately. Availability to play (fit, limited, not fit) is needed for the team and can be set without consent, without any diagnosis. Closed entries are deleted 12 months after closing.",
+    "einwilligungText": "Injuries, illnesses, treatments and availability to play (fit, limited, not fit) may only be stored with consent. This is health data. The consent also releases from professional confidentiality: the physiotherapist or doctor the club has given this permission may enter here what training and games need and show availability to the coaching staff. The practice keeps its own treatment records. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all entries, treatments and availability immediately. Without consent you report an absence as before, only as “not available until”, without a reason. Closed entries are deleted 12 months after closing.",
     "einwilligenFuer": "Consent for {name}",
     "ich": "me",
     "stand": {
@@ -2902,7 +3021,7 @@
       "needs_account": "Adults consent themselves with their own player account."
     },
     "widerrufenTitel": "Withdraw consent for {name}?",
-    "widerrufenText": "All entries and treatments are deleted immediately. Availability and log remain.",
+    "widerrufenText": "All entries, treatments and availability are deleted immediately. The log remains.",
     "widerrufen": "Withdraw and delete",
     "widerrufenFertig": "Withdrawn. {count, plural, =0 {There were no entries.} one {# entry deleted.} other {# entries deleted.}}",
     "eigene": "Your health",
@@ -2939,7 +3058,7 @@
     "einstellungenTitel": "Video settings",
     "einwilligenFuer": "Video recordings: {name}",
     "einwilligungNichts": "There is nothing to set up here for you.",
-    "einwilligungText": "The club films games so the coaching staff can analyse them. With this consent the coaching staff may tag the player in scenes and share clips with them personally. Without consent neither happens. You can withdraw it at any time; tags are then deleted immediately and personal shares are withdrawn.",
+    "einwilligungText": "The club films games so the coaching staff can analyse them. With this consent the coaching staff may tag the player in scenes and share clips with them personally. For players under 14 it also covers the recording itself: a team with younger players is only filmed if all of them have consent. Without consent none of this happens. You can withdraw it at any time; tags are then deleted immediately and personal shares are withdrawn.",
     "einwilligungTitel": "Video consent",
     "einwilligungWiderrufen": "Withdraw",
     "einwilligungWiderrufenFertig": "Withdrawn. {count, plural, =0 {There were no tags.} one {# tag deleted.} other {# tags deleted.}}",
@@ -2953,7 +3072,7 @@
     "fortsetzen": "Resume",
     "freigaben": "Shares",
     "fristFeld": "Deletion period in months",
-    "fristHinweis": "Applies to new videos from upload (at most 36 months).",
+    "fristHinweis": "Applies to new videos from upload (default 6, at most 12 months).",
     "ganzesTeam": "Whole team",
     "ganzesVideo": "Whole video",
     "ganzesVideoZeigen": "Show whole video",
@@ -3214,6 +3333,25 @@
       "faellig": "Due on"
     },
     "nochKeineAntwort": "No reply yet"
+  },
+  "vitalwerte": {
+    "titel": "Body and vital values",
+    "werSieht": "Health data: visible only to the player, their parents (for minors) and the team's coaching staff, never to other players. Every read by the coaching staff is logged.",
+    "zuJung": "Vital values are only available from age 14.",
+    "ohneEinwilligung": "No consent yet. The player or parents consent under “My account”; without consent nothing is stored.",
+    "nochKeine": "No values entered yet.",
+    "eintragen": "Enter vital values",
+    "formHinweis": "Only fill in what was measured. Always enter blood pressure with both values. A new value on the same day replaces the old one.",
+    "gemessenAm": "Measured on",
+    "feld": "{name} in {unit}",
+    "speichern": "Save",
+    "abbrechen": "Cancel",
+    "gespeichert": "Values saved.",
+    "geloescht": "Value deleted.",
+    "loeschen": "Delete",
+    "loeschenTitel": "Delete {name}?",
+    "loeschenText": "{value} from {day} will be deleted.",
+    "loeschenAria": "Delete {name} from {day}"
   },
   "teamBereich": {
     "titel": "Team",

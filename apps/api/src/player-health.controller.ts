@@ -34,7 +34,8 @@ export async function healthRecordsOf(q: Q, playerIds: readonly string[]) {
 /**
  * v0.9.0 Teil J Gesundheit (Modul `health`, Standard aus, #34/#35). Details (Einträge, Behandlungen) nur mit `health:record`
  * (keine Standardrolle) und für die betroffene Person; jeder Lesezugriff anderer steht im Protokoll. Spielfähigkeit ohne Details
- * mit `health:status` (Trainerstab). Einträge nur mit Einwilligung (`consents.purpose = 'health'`), die Spielfähigkeit auch ohne.
+ * mit `health:status` (Trainerstab). Einträge und Spielfähigkeit nur mit Einwilligung (`consents.purpose = 'health'`, Rechtsprüfung
+ * 21.12.: auch „eingeschränkt“ und „nicht spielfähig“ sind Gesundheitsdaten); ohne bleibt die Ausfallmeldung ohne Grund.
  */
 @ApiTags("health")
 @Controller()
@@ -83,8 +84,9 @@ export class PlayerHealthController {
     const canRecord = can(a, "health:record", this.team(a, teamId), now);
     if (!canRecord && !can(a, "health:status", this.team(a, teamId), now)) throw new ForbiddenException();
     const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.lastName.localeCompare(y.lastName, "de") || x.firstName.localeCompare(y.firstName, "de"));
-    const status = await this.statusOf(players.map((p) => p.id));
-    const consent = canRecord ? await consentStates(this.db, a.clubId, players, HEALTH_PURPOSE, now, true) : new Map();
+    const consent = await consentStates(this.db, a.clubId, players, HEALTH_PURPOSE, now, true);
+    // Spielfähigkeit nur bei gültiger Einwilligung zeigen (alte Werte ohne Einwilligung bleiben unsichtbar, bis der Löschlauf sie entfernt).
+    const status = await this.statusOf(players.filter((p) => consent.get(p.id) === "ok").map((p) => p.id));
     const open = canRecord ? await this.db.transaction(async (tx) => {
       const recs = (await healthRecordsOf(tx, players.map((p) => p.id))).filter((r) => !r.closedOn);
       await logHealthAccess(tx, a.clubId, a.userId, [...new Set(recs.map((r) => r.playerId))], "view_list");
@@ -107,8 +109,10 @@ export class PlayerHealthController {
     const p = await this.player(a, id);
     const acc = await this.access(a, id, now);
     if (!acc.status && !acc.own) throw new NotFoundException();
-    const st = (await this.statusOf([id])).get(id) ?? null;
-    const base = { playerId: id, name: `${p.firstName} ${p.lastName}`.trim(), canRecord: acc.record, status: st?.status ?? null, until: st?.until ?? null, consent: await this.consentOk(a.clubId, p, now) };
+    const consent = await this.consentOk(a.clubId, p, now);
+    // Ohne Einwilligung sieht nur die betroffene Person einen alten Stand (Auskunft), der Trainerstab und die Physio nicht.
+    const st = consent || acc.own ? (await this.statusOf([id])).get(id) ?? null : null;
+    const base = { playerId: id, name: `${p.firstName} ${p.lastName}`.trim(), canRecord: acc.record, status: st?.status ?? null, until: st?.until ?? null, consent };
     if (!acc.record && !acc.own) return base;
     const records = await this.db.transaction(async (tx) => {
       if (!acc.own) await logHealthAccess(tx, a.clubId, a.userId, [id], "view_record");
@@ -131,8 +135,9 @@ export class PlayerHealthController {
   async setStatus(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
-    await this.recorderFor(a, id, now);
+    const p = await this.recorderFor(a, id, now);
     const v = parse(fitnessStatusSchema, body);
+    if (!(await this.consentOk(a.clubId, p, now))) throw new ForbiddenException("Ohne Einwilligung lässt sich die Spielfähigkeit nicht speichern.");
     await writeWithAudit(this.db, a, "health:record", { playerId: id, op: "status", status: v.status }, async (tx) => {
       const row = { status: v.status, untilDate: v.until ?? null, updatedBy: a.userId, updatedAt: now };
       await tx.insert(s.playerFitnessStatus).values({ playerId: id, clubId: a.clubId, ...row }).onConflictDoUpdate({ target: s.playerFitnessStatus.playerId, set: row });
@@ -229,7 +234,7 @@ export class PlayerHealthController {
     return { state: (await consentStates(this.db, a.clubId, [p], HEALTH_PURPOSE, now, true)).get(p.id) };
   }
 
-  /** Widerruf: alle Zustimmungen enden, Einträge und Behandlungen werden gelöscht; Spielfähigkeit und Protokoll bleiben. */
+  /** Widerruf: alle Zustimmungen enden, Einträge, Behandlungen und Spielfähigkeit werden gelöscht; das Protokoll bleibt. */
   @Delete("me/health-consents/:playerId")
   @HttpCode(200)
   async revoke(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
@@ -239,6 +244,7 @@ export class PlayerHealthController {
     await this.player(a, playerId);
     const deleted = await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: HEALTH_PURPOSE }, async (tx) => {
       await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, HEALTH_PURPOSE), isNull(s.consents.revokedAt)));
+      await tx.delete(s.playerFitnessStatus).where(and(eq(s.playerFitnessStatus.playerId, playerId), eq(s.playerFitnessStatus.clubId, a.clubId)));
       return (await tx.delete(s.healthRecords).where(and(eq(s.healthRecords.playerId, playerId), eq(s.healthRecords.clubId, a.clubId))).returning({ id: s.healthRecords.id })).length;
     });
     return { deleted };
