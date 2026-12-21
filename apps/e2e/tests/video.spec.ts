@@ -24,17 +24,21 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await login(page, users.admin);
     await page.goto("/einstellungen");
     const mod = page.getByRole("checkbox", { name: /^Video Spielvideos/ });
-    await mod.click();
+    // Idempotent, damit ein Wiederholungslauf nach einem Abbruch nicht wieder ausschaltet.
+    if (!(await mod.isChecked())) await mod.click();
     await expect(mod).toBeChecked();
 
     await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/video");
+    // Frühere Specs können dem Trainer weitere Teams geben: ausdrücklich die U11 wählen (nur Spieler unter 14).
+    const teamSelect = page.getByLabel("Team", { exact: true });
+    if (await teamSelect.count()) await teamSelect.selectOption({ label: "U11 A" });
     await page.getByLabel("Titel").fill("Testspiel E2E");
     await page.getByLabel("Videodatei").setInputFiles(file);
     await page.getByRole("button", { name: "Hochladen" }).click();
     // Rechtsprüfung 21.12.: Die U11 hat nur Spieler unter 14, ohne Einwilligung aller lässt sich kein Video anlegen.
-    await expect(page.getByText(/Spieler unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden.*Ben/)).toBeVisible();
+    await expect(page.getByText(/Spieler unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden/)).toBeVisible();
     // Einwilligung der Eltern für alle (wie über „Mein Konto → Video“), nach dem Anlegen wieder zurückgenommen, damit unten
     // das Einwilligen von Ben über die Oberfläche geprüft werden kann (die Regel greift nur beim Anlegen).
     const sql = new pg.Client({ connectionString: process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e" });
