@@ -502,7 +502,7 @@ export class PrivacyController {
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players).where(and(inArray(s.players.id, ids), isNull(s.players.anonymizedAt)));
     const given = await this.db.select({ playerId: s.consents.playerId }).from(s.consents)
       .where(and(inArray(s.consents.playerId, ids), eq(s.consents.purpose, CONSENT_PURPOSE), eq(s.consents.textVersion, cs.consentVersion), isNull(s.consents.revokedAt)));
-    return { text: cs.consentText, version: cs.consentVersion, players: players.map((p) => ({ playerId: p.id, firstName: p.firstName, consented: given.some((g) => g.playerId === p.id) })) };
+    return { text: cs.consentText, version: cs.consentVersion, players: players.map((p) => ({ playerId: p.id, firstName: p.firstName, self: a.ownPlayer?.playerId === p.id, consented: given.some((g) => g.playerId === p.id) })) };
   }
 
   @Post("me/consents/:playerId")

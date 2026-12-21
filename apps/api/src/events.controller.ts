@@ -490,6 +490,8 @@ export class EventsController {
       access: teams === "all" || teams.has(r.event.teamId) ? "team" as const : "group_task" as const,
       players: kids.filter((k) => invited.has(`${r.event.id}:${k.id}`)).map((k) => ({
         playerId: k.id, firstName: k.firstName,
+        /** Vereinfachung 21.12. (U9): eigenes Spielerkonto, die Oberfläche sagt „Du“. */
+        self: a.ownPlayer?.playerId === k.id,
         status: answers.find((x) => x.eventId === r.event.id && x.playerId === k.id)?.status ?? "open",
       })),
     }));

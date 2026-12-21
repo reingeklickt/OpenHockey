@@ -7,32 +7,52 @@
 }
 .createLink:hover { filter: brightness(1.06); }
 
-.heading { margin: var(--space-lg) 0 var(--space-sm); }
-@media (max-width: 899px) {
-  .heading { font-size: 13px; line-height: 1.35; color: var(--c-muted); padding-left: var(--space-lg); }
-}
+/* Vereinfachung 21.12. (Teil B): Abschnitte mit kleinem Titel über einer Gruppe („Für dich zu tun“, Wochen). */
+.block { display: grid; gap: var(--space-sm); margin: 0 0 var(--space-xl); }
+.blockTitle { margin: 0; padding-left: var(--space-lg); font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--c-muted); }
 
-.events { display: grid; gap: var(--space-md); }
-.event { background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
-@media (max-width: 899px) { .event { border-radius: var(--radius-phone-section); } }
+.todos { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+.todos li + li .todo::before { content: ""; position: absolute; top: 0; left: 56px; right: 0; border-top: 1px solid var(--c-separator); }
+.todo { position: relative; display: flex; align-items: center; gap: var(--space-md); min-height: 56px; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-lg); color: var(--c-text); text-decoration: none; }
+.todo:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
+.todoIcon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--c-soft); color: var(--c-soft-text); }
+.todoIcon[data-tone="warning"] { background: var(--c-warning-bg); color: var(--c-warning); }
+.todoText { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.35; }
+.todoSub { font-size: 14px; color: var(--c-muted); }
+.chevron { flex: none; color: var(--c-muted); }
+
+/* Nächster Termin groß: Uhrzeit in der Nummernstufe, Fläche in Vereinsfarbe hell. */
+.hero { display: grid; gap: var(--space-sm); margin: 0 0 var(--space-xl); padding: var(--space-lg) 0 var(--space-sm); border-radius: var(--radius-lg); background: var(--c-soft); }
+.heroWhen { margin: 0; padding: 0 var(--space-lg); font-size: 13px; font-weight: 700; color: var(--c-soft-text); }
+.heroLink { display: flex; align-items: center; gap: var(--space-md); padding: 0 var(--space-md) 0 var(--space-lg); color: var(--c-text); text-decoration: none; }
+.heroTime { font-size: 34px; line-height: 1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+.heroText { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.heroTitle { font-size: 18px; font-weight: 700; line-height: 1.3; }
+.hero .note { padding: 0 var(--space-lg); }
+.hero .player { padding: 0 var(--space-lg) var(--space-sm); }
+
+.kids { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0 0 var(--space-lg); }
+.kid { min-height: 44px; padding: 0 var(--space-lg); border: 1px solid var(--c-separator); border-radius: var(--radius-full); background: transparent; color: var(--c-text); font: inherit; font-weight: 600; cursor: pointer; }
+.kid[aria-pressed="true"] { background: var(--c-text); border-color: var(--c-text); color: var(--c-bg); }
+.kid:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; }
+
+.events { display: grid; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .events { border-radius: var(--radius-phone-section); } }
+.event + .event { border-top: 1px solid var(--c-separator); }
 .event[data-cancelled] .title, .event[data-cancelled] .meta { text-decoration: line-through; text-decoration-color: var(--c-error); }
 
-.head { display: flex; align-items: flex-start; gap: var(--space-md); padding: var(--space-lg) var(--space-lg) var(--space-md); }
-.headText { flex: 1; min-width: 0; }
-.title { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 700; }
-.meta { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
-.note { margin: var(--space-xs) 0 0; font-size: 14px; line-height: 1.45; }
+.head { display: flex; align-items: flex-start; gap: var(--space-md); padding: var(--space-md) var(--space-lg) var(--space-sm); }
+.headText { flex: 1; min-width: 0; display: grid; gap: 2px; color: var(--c-text); text-decoration: none; border-radius: var(--radius-sm); }
+.headText:hover .title { text-decoration: underline; text-underline-offset: 3px; }
+.title { font-size: 16px; line-height: 1.4; font-weight: 700; }
+.meta { font-size: 14px; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
+.note { margin: 0; font-size: 14px; line-height: 1.45; }
 
-.player { padding: 0 var(--space-lg) var(--space-md); }
-.playerLine { display: flex; align-items: center; gap: var(--space-sm); margin: 0 0 var(--space-sm); }
-.playerName { font-weight: 600; }
-
-.details {
-  position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 48px;
-  padding: 0 var(--space-md) 0 var(--space-lg); color: var(--c-link); font-weight: 600; text-decoration: none;
-}
-.details::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
-.details:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
+/* Je Kind eine Zeile: Name links, Segmentschalter rechts; am Rechner höchstens 360 px breit. */
+.player { display: flex; align-items: center; gap: var(--space-md); padding: 0 var(--space-lg) var(--space-md) calc(var(--space-lg) + 48px + var(--space-md)); }
+.player > [role="group"] { flex: 1; max-width: 360px; }
+.playerName { flex: none; width: 64px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 420px) { .player { padding-left: var(--space-lg); } }
 
 /* Verweis auf „Mein Konto“ unter den Terminen: eine Zeile in einer Gruppe, Text in Textfarbe, Pfeil zeigt „weiter“. */
 .account {

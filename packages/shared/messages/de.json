@@ -768,7 +768,22 @@
     "meinKonto": "Mein Konto",
     "meinKontoSub": "Benachrichtigungen, Kalender-Abo und deine Daten",
     "neuerTerminKurz": "Neuer Termin",
-    "neuerTerminFuer": "Neuer Termin für welches Team?"
+    "neuerTerminFuer": "Neuer Termin für welches Team?",
+    "du": "Du",
+    "deineZusage": "Deine Zusage",
+    "einwilligungDu": "Der Verein bittet um deine Einwilligung.",
+    "offenBis": "offen bis {date}",
+    "fuerOffenBis": "für {names}, offen bis {date}",
+    "zuTun": "Für dich zu tun",
+    "dieseWoche": "Diese Woche",
+    "naechsteWoche": "Nächste Woche",
+    "wocheAb": "Woche ab {date}",
+    "heuteKurz": "heute",
+    "morgen": "morgen",
+    "alsNaechstesAm": "Als Nächstes, {when}",
+    "zeigenFuer": "Termine zeigen für",
+    "alle": "Alle",
+    "bis": "bis {time}"
   },
   "termin": {
     "nichtGefunden": "Termin nicht gefunden.",

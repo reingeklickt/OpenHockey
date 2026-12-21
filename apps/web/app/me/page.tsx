@@ -1,22 +1,31 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { CalendarX2, ChevronRight } from "lucide-react";
+import { CalendarX2, ChevronRight, ClipboardCheck, Megaphone, ShieldAlert } from "lucide-react";
 import { NewEventButton } from "../../lib/shell/NewEvent";
-import { api, dateLabel, timeRange, toneOf, useMe } from "../../lib/api";
+import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
+import { dayKey, mondayOf, todayIn, weekOffset } from "../../lib/views";
 import s from "./me.module.css";
 import { appLocale } from "../../lib/locale";
 import { STATUS_L, TYPE_L } from "../../lib/labels";
 
+interface Player { playerId: string; firstName: string; status: string; self?: boolean }
 interface Ev {
   id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string; subgroupName?: string | null;
-  players: { playerId: string; firstName: string; status: string }[];
+  players: Player[];
   /** M12: "group_task" = nur über einen Dienst einer eigenen Gruppe sichtbar. */
   access?: "team" | "group_task";
 }
+interface OpenSurvey { roundId: string; title: string; closesAt: string; players: { id: string; firstName: string; self: boolean; answered: boolean }[] }
+interface Todo { key: string; href: string; icon: typeof ShieldAlert; tone: "warning" | "info"; label: string; sub: string }
 
-
+/**
+ * „Termine“ (Vereinfachung 21.12., Teil B, Vorschau „Eltern: Termine am Handy“): oben „Für dich zu tun“ (Einwilligung,
+ * offene Fragebögen und Check-ins, neue Mitteilungen) als eine Liste statt einzelner Hinweiskästen, dann der nächste Termin
+ * groß, dann die übrigen Termine nach Wochen. Je Kind eine Zeile mit dem Segmentschalter Ja, Vielleicht, Nein; ein Tipp
+ * speichert, die Meldung bietet Rückgängig an. Ab zwei Kindern lässt sich die Liste auf ein Kind einschränken.
+ */
 export default function Home() {
   const t = useTranslations("termine");
   const ta = useTranslations("allgemein");
@@ -24,28 +33,36 @@ export default function Home() {
   const toast = useToast();
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [error, setError] = useState("");
+  const [kid, setKid] = useState<string | null>(null);
   const load = useCallback(() => api<Ev[]>("/me/events").then(setEvents).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
-  // Fehlende Einwilligung steht unter „Mein Konto“; hier nur ein Hinweis, damit sie nicht übersehen wird.
-  const [missing, setMissing] = useState<string[]>([]);
+  // Fehlende Einwilligung steht unter „Mein Konto“; hier nur eine Zeile in „Für dich zu tun“, damit sie nicht übersehen wird.
+  const [missing, setMissing] = useState<{ firstName: string; self?: boolean }[]>([]);
+  const [surveys, setSurveys] = useState<OpenSurvey[]>([]);
   useEffect(() => {
     if (!me?.activeClubId) return;
-    api<{ text: string | null; players: { firstName: string; consented: boolean }[] }>("/me/consents")
-      .then((c) => setMissing(c.text ? c.players.filter((p) => !p.consented).map((p) => p.firstName) : [])).catch(() => {});
-  }, [me?.activeClubId]);
+    api<{ text: string | null; players: { firstName: string; self?: boolean; consented: boolean }[] }>("/me/consents")
+      .then((c) => setMissing(c.text ? c.players.filter((p) => !p.consented) : [])).catch(() => {});
+    if (me.modules.includes("surveys") || me.modules.includes("wellness") || me.modules.includes("load")) {
+      api<{ items: OpenSurvey[] }>("/me/surveys").then((r) => setSurveys(r.items.filter((x) => x.players.some((p) => !p.answered)))).catch(() => {});
+    }
+  }, [me?.activeClubId, me?.modules]);
 
   const setStatus = (eventId: string, playerId: string, status: string) =>
     setEvents((l) => l && l.map((e) => (e.id !== eventId ? e : { ...e, players: e.players.map((p) => (p.playerId === playerId ? { ...p, status } : p)) })));
 
+  const nameOf = (p: { firstName: string; self?: boolean }) => (p.self ? t("du") : p.firstName);
+  const names = (l: { firstName: string; self?: boolean }[]) => new Intl.ListFormat(appLocale(), { type: "conjunction" }).format(l.map(nameOf));
+
   /** Ein Tipp speichert sofort; die Meldung bietet Rückgängig an (zurück zur vorherigen Antwort oder zu „Offen“). */
-  async function answer(ev: Ev, p: Ev["players"][number], status: RsvpStatus) {
+  async function answer(ev: Ev, p: Player, status: RsvpStatus) {
     const prev = p.status;
     setError("");
     setStatus(ev.id, p.playerId, status);
     const path = `/events/${ev.id}/rsvp?player=${p.playerId}`;
     try {
       await api(path, { method: "PUT", body: { status } });
-      toast.show(t("gespeichert", { name: p.firstName, status }), async () => {
+      toast.show(t("gespeichert", { name: nameOf(p), status }), async () => {
         await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
         setStatus(ev.id, p.playerId, prev);
       }, `rsvp:${ev.id}:${p.playerId}`);
@@ -53,8 +70,51 @@ export default function Home() {
   }
 
   const tz = me?.club?.timezone ?? "Europe/Berlin";
-  const creatable = me?.teams.filter((t) => t.canCreateEvents) ?? [];
+  const today = todayIn(tz);
+  const creatable = me?.teams.filter((t) => t.canCreateEvents && !t.archived) ?? [];
   const noClub = me && me.clubs.length === 0;
+  const dateFmt = (day: string) => new Intl.DateTimeFormat(appLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+
+  const todos: Todo[] = [];
+  if (missing.length) {
+    const onlySelf = missing.length === 1 && missing[0]!.self;
+    todos.push({ key: "consent", href: "/konto/daten", icon: ShieldAlert, tone: "warning", label: onlySelf ? t("einwilligungDu") : t("einwilligung", { names: names(missing) }), sub: t("einwilligen") });
+  }
+  for (const sv of surveys) {
+    const open = sv.players.filter((p) => !p.answered);
+    todos.push({ key: sv.roundId, href: `/umfragen/runde/${sv.roundId}`, icon: ClipboardCheck, tone: "info", label: sv.title,
+      sub: open.length === 1 && open[0]!.self ? t("offenBis", { date: dateFmt(dayKey(sv.closesAt, tz)) }) : t("fuerOffenBis", { names: names(open), date: dateFmt(dayKey(sv.closesAt, tz)) }) });
+  }
+  if (me?.unreadAnnouncements) todos.push({ key: "news", href: "/mitteilungen", icon: Megaphone, tone: "info", label: t("neueMitteilungen", { count: me.unreadAnnouncements }), sub: t("jetztLesen") });
+
+  // Kinder für den Filter: alle, für die in der Liste Zusagen stehen.
+  const kids = [...new Map((events ?? []).flatMap((e) => e.players).map((p) => [p.playerId, p])).values()];
+  const shown = (events ?? []).map((e) => (kid ? { ...e, players: e.players.filter((p) => p.playerId === kid) } : e))
+    .filter((e) => !kid || e.players.length > 0);
+  const hero = shown.find((e) => e.status !== "cancelled");
+  const rest = shown.filter((e) => e !== hero);
+  const weeks = new Map<number, Ev[]>();
+  for (const e of rest) {
+    const w = weekOffset(dayKey(e.startsAt, tz), today);
+    weeks.set(w, [...(weeks.get(w) ?? []), e]);
+  }
+  const weekTitle = (w: number, e: Ev) => (w <= 0 ? t("dieseWoche") : w === 1 ? t("naechsteWoche") : t("wocheAb", { date: dateFmt(mondayOf(dayKey(e.startsAt, tz))) }));
+  const heroWhen = (e: Ev) => {
+    const d = dayKey(e.startsAt, tz);
+    if (d === today) return t("heuteKurz");
+    if (d === todayIn(tz, new Date(Date.now() + 86_400_000))) return t("morgen");
+    return dateFmt(d);
+  };
+
+  const title = (ev: Ev) => `${TYPE_L[ev.type]} ${ev.teamName}${ev.subgroupName ? `, ${ev.subgroupName}` : ""}`;
+  const details = (ev: Ev) => (ev.access === "group_task" ? t("detailsDienste") : t("detailsZusagen"));
+  const players = (ev: Ev) => ev.status !== "cancelled" && ev.players.map((p) => (
+    <div key={p.playerId} className={s.player}>
+      <span className={s.playerName}>{nameOf(p)}<SrOnly>: {STATUS_L[p.status]}</SrOnly></span>
+      <RsvpButtons compact label={p.self ? t("deineZusage") : t("zusageFuer", { name: p.firstName })} status={p.status} onAnswer={(st) => answer(ev, p, st)} />
+    </div>
+  ));
+
   return (
     <Shell title={t("titel")}>
       {me && <p className={s.lead}>{t("hallo", { name: me.user.name })}</p>}
@@ -62,43 +122,80 @@ export default function Home() {
       {noClub ? <Notice>{ta("keinVereinTermine")}
         {me.user.deactivateAt && <> {t.rich("archiviert", { date: new Date(me.user.deactivateAt).toLocaleDateString(appLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" }), a: (c) => <a href="/konto/daten">{c}</a> })}</>}</Notice>
         : error && <Notice tone="error">{error}</Notice>}
-      {missing.length > 0 && (
-        <Notice tone="warning">{t("einwilligung", { names: missing.join(t("und")) })} <a href="/konto/daten">{t("einwilligen")}</a></Notice>
+
+      {todos.length > 0 && (
+        <div className={s.block}>
+          <h2 className={s.blockTitle}>{t("zuTun")}</h2>
+          <ul className={s.todos}>
+            {todos.map(({ key, href, icon: Icon, tone, label, sub }) => (
+              <li key={key}>
+                <a href={href} className={s.todo}>
+                  <span className={s.todoIcon} data-tone={tone}><Icon size={16} aria-hidden strokeWidth={2.2} /></span>
+                  <span className={s.todoText}><span>{label}</span><span className={s.todoSub}>{sub}</span></span>
+                  <ChevronRight size={18} aria-hidden className={s.chevron} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-      {!!me?.unreadAnnouncements && (
-        <Notice tone="info">{t("neueMitteilungen", { count: me.unreadAnnouncements })} <a href="/mitteilungen">{t("jetztLesen")}</a></Notice>
-      )}
-      {!noClub && <h2 className={s.heading}>{t("alsNaechstes")}</h2>}
+
       {noClub ? null : events === null ? (error ? null : <Loading />) : events.length === 0 ? (
         <EmptyState icon={CalendarX2} action={creatable[0] && <a href={`/teams/${creatable[0].id}/new`}>{t("anlegen")}</a>}>
           {creatable[0] ? t("leerStab") : t("leer")}
         </EmptyState>
       ) : (
-        <div className={s.events}>
-          {events.map((ev) => {
-            const cancelled = ev.status === "cancelled";
-            return (
-              <section key={ev.id} className={s.event} data-cancelled={cancelled || undefined} aria-label={`${TYPE_L[ev.type]} ${ev.teamName}, ${dateLabel(ev.startsAt, tz)}`}>
-                <div className={s.head}>
-                  <DateBlock iso={ev.startsAt} tz={tz} />
-                  <div className={s.headText}>
-                    <h3 className={s.title}>{TYPE_L[ev.type]} {ev.teamName}{ev.subgroupName ? `, ${ev.subgroupName}` : null}</h3>
-                    <p className={s.meta}><SrOnly>{dateLabel(ev.startsAt, tz)}, </SrOnly><span className={s.time}>{timeRange(ev.startsAt, ev.endsAt, tz)}</span>, {ev.location}</p>
-                    {ev.note && <p className={s.note}>{ev.note}</p>}
-                  </div>
-                  {cancelled && <StatusPill tone="error">{ta("faelltAus")}</StatusPill>}
-                </div>
-                {!cancelled && ev.players.map((p) => (
-                  <div key={p.playerId} className={s.player}>
-                    <p className={s.playerLine}><span className={s.playerName}>{p.firstName}</span><SrOnly>: </SrOnly><StatusPill tone={toneOf(p.status)}>{STATUS_L[p.status]}</StatusPill></p>
-                    <RsvpButtons label={t("zusageFuer", { name: p.firstName })} status={p.status} onAnswer={(st) => answer(ev, p, st)} />
-                  </div>
-                ))}
-                <a href={`/events/${ev.id}`} className={s.details}>{ev.access === "group_task" ? t("detailsDienste") : t("detailsZusagen")}<ChevronRight size={18} aria-hidden /></a>
-              </section>
-            );
-          })}
-        </div>
+        <>
+          {hero && (
+            <section className={s.hero} aria-label={`${title(hero)}, ${dateLabel(hero.startsAt, tz)}`}>
+              <p className={s.heroWhen}>{t("alsNaechstesAm", { when: heroWhen(hero) })}</p>
+              <a href={`/events/${hero.id}`} className={s.heroLink} aria-label={`${title(hero)}, ${details(hero)}`}>
+                <span className={s.heroTime}>{timeRange(hero.startsAt, hero.endsAt, tz).slice(0, 5)}</span>
+                <span className={s.heroText}>
+                  <span className={s.heroTitle}>{title(hero)}</span>
+                  <span className={s.meta}><SrOnly>{dateLabel(hero.startsAt, tz)}, {timeRange(hero.startsAt, hero.endsAt, tz)}, </SrOnly>{t("bis", { time: timeRange(hero.startsAt, hero.endsAt, tz).split(/[–-]/)[1]?.trim() ?? "" })}, {hero.location}</span>
+                </span>
+                <ChevronRight size={18} aria-hidden className={s.chevron} />
+              </a>
+              {hero.note && <p className={s.note}>{hero.note}</p>}
+              {players(hero)}
+            </section>
+          )}
+
+          {kids.length >= 2 && (
+            <div className={s.kids} role="group" aria-label={t("zeigenFuer")}>
+              {[{ playerId: null as string | null, label: t("alle") }, ...kids.map((p) => ({ playerId: p.playerId as string | null, label: nameOf(p) }))].map((k) => (
+                <button key={k.playerId ?? "alle"} type="button" className={s.kid} aria-pressed={kid === k.playerId} onClick={() => setKid(k.playerId)}>{k.label}</button>
+              ))}
+            </div>
+          )}
+
+          {/* Wochen als einfache Gruppe mit Überschrift, keine eigene Region: jeder Termin ist schon eine. */}
+          {[...weeks.entries()].map(([w, list]) => (
+            <div key={w} className={s.block}>
+              <h2 className={s.blockTitle}>{weekTitle(w, list[0]!)}</h2>
+              <div className={s.events}>
+                {list.map((ev) => {
+                  const cancelled = ev.status === "cancelled";
+                  return (
+                    <section key={ev.id} className={s.event} data-cancelled={cancelled || undefined} aria-label={`${title(ev)}, ${dateLabel(ev.startsAt, tz)}`}>
+                      <div className={s.head}>
+                        <DateBlock iso={ev.startsAt} tz={tz} />
+                        <a href={`/events/${ev.id}`} className={s.headText} aria-label={`${title(ev)}, ${details(ev)}`}>
+                          <span className={s.title}>{title(ev)}</span>
+                          <span className={s.meta}><SrOnly>{dateLabel(ev.startsAt, tz)}, </SrOnly><span className={s.time}>{timeRange(ev.startsAt, ev.endsAt, tz)}</span>, {ev.location}</span>
+                          {ev.note && <span className={s.note}>{ev.note}</span>}
+                        </a>
+                        {cancelled && <StatusPill tone="error">{ta("faelltAus")}</StatusPill>}
+                      </div>
+                      {players(ev)}
+                    </section>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </>
       )}
       {me && <a href="/konto" className={s.account}><span><b>{t("meinKonto")}</b><span className={s.accountSub}>{t("meinKontoSub")}</span></span><ChevronRight size={18} aria-hidden /></a>}
     </Shell>

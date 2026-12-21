@@ -768,7 +768,22 @@
     "meinKonto": "My account",
     "meinKontoSub": "Notifications, calendar subscription and your data",
     "neuerTerminKurz": "New event",
-    "neuerTerminFuer": "New event for which team?"
+    "neuerTerminFuer": "New event for which team?",
+    "du": "You",
+    "deineZusage": "Your reply",
+    "einwilligungDu": "The club asks for your consent.",
+    "offenBis": "open until {date}",
+    "fuerOffenBis": "for {names}, open until {date}",
+    "zuTun": "For you to do",
+    "dieseWoche": "This week",
+    "naechsteWoche": "Next week",
+    "wocheAb": "Week of {date}",
+    "heuteKurz": "today",
+    "morgen": "tomorrow",
+    "alsNaechstesAm": "Up next, {when}",
+    "zeigenFuer": "Show events for",
+    "alle": "All",
+    "bis": "until {time}"
   },
   "termin": {
     "nichtGefunden": "Event not found.",
