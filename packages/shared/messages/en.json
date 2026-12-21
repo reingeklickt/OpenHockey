@@ -2421,7 +2421,9 @@
       "eigenesTeam": "own team",
       "ohneRolle": "No role",
       "uebersichtSchliessen": "Close overview"
-    }
+    },
+    "kinderSuchen": "Search children",
+    "jahrgang": "Born {year}"
   },
   "personenliste": {
     "keineDerAusgewaehltenPersonen": "None of the selected people has an open invitation. Active accounts don't need a new invitation.",

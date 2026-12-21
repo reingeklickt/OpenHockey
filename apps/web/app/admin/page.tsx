@@ -10,7 +10,7 @@ import { PermissionOverview } from "./PermissionOverview";
 import { PersonList, type ListMeta } from "./PersonList";
 import { STAFF_ROLE_L } from "../../lib/labels";
 interface GroupOpt { id: string; name: string; teamName: string | null; functions: { id: string; name: string }[] }
-interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string }[] }
+interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string; birthYear: number | null; teamNames: string[] }[] }
 
 
 /** Verwaltung: Personen einladen und sehen, wer welche Rolle hat. Vereinseinstellungen liegen unter /einstellungen. */
@@ -25,6 +25,7 @@ export default function Admin() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [groups, setGroups] = useState<GroupOpt[]>([]);
+  const [kidFilter, setKidFilter] = useState("");
   const allowed = me === null ? null : me.isAdmin;
   const load = useCallback(async () => {
     if (!allowed) return;
@@ -87,8 +88,24 @@ export default function Admin() {
           {kind === "parent" && ov && (
             <fieldset className={s.kids}>
               <legend className={s.label}>{tr("kinder")}</legend>
+              {/* QA 20.12.: Bei vielen Spielern Suchfeld, Jahrgang und Team (gleiche Namen kommen vor). Ausgeblendete
+                  Kinder bleiben im Formular (nur versteckt), damit ein Haken beim Weitersuchen nicht verloren geht. */}
+              {ov.players.length > 12 && (
+                <Field label={tr("kinderSuchen")} value={kidFilter} onChange={(e) => setKidFilter(e.target.value)} type="search" autoComplete="off"
+                  onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
+              )}
               <div className={s.kidList}>
-                {ov.players.map((p) => <label key={p.id} className={s.kid}><input type="checkbox" name="players" value={p.id} />{p.firstName} {p.lastName}</label>)}
+                {ov.players.map((p) => {
+                  const detail = [p.teamNames.join(", "), p.birthYear ? tr("jahrgang", { year: p.birthYear }) : ""].filter(Boolean).join(" · ");
+                  const q = kidFilter.trim().toLowerCase();
+                  const hidden = q !== "" && !`${p.firstName} ${p.lastName} ${p.lastName} ${detail}`.toLowerCase().includes(q);
+                  return (
+                    <label key={p.id} className={s.kid} hidden={hidden}>
+                      <input type="checkbox" name="players" value={p.id} />
+                      <span>{p.firstName} {p.lastName}{detail && <span className={s.kidDetail}>{detail}</span>}</span>
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
           )}

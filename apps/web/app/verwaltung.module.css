@@ -11,6 +11,8 @@
 .kidList { max-height: 264px; overflow-y: auto; border: 1px solid var(--c-separator); border-radius: var(--radius-md); }
 .kid { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-md); cursor: pointer; }
 .kid input { margin: 0; }
+.kid[hidden] { display: none; }
+.kidDetail { display: block; font-size: 13px; color: var(--c-muted); }
 .kid + .kid { border-top: 1px solid var(--c-separator); }
 .kid:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
 .hint { font-size: 14px; line-height: 1.45; color: var(--c-muted); margin: var(--space-sm) 0 0; }

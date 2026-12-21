@@ -2421,7 +2421,9 @@
       "eigenesTeam": "eigenes Team",
       "ohneRolle": "Ohne Rolle",
       "uebersichtSchliessen": "Übersicht schließen"
-    }
+    },
+    "kinderSuchen": "Kinder suchen",
+    "jahrgang": "Jahrgang {year}"
   },
   "personenliste": {
     "keineDerAusgewaehltenPersonen": "Keine der ausgewählten Personen hat eine offene Einladung. Aktive Konten brauchen keine neue Einladung.",
