@@ -34,8 +34,8 @@ export function MarkerList({ markers, buttons, audience, onSeek, onChanged }: {
   const t = useTranslations("video");
   const toast = useToast();
   const label = (id: string) => buttons.find((b) => b.id === id)?.label ?? "";
-  async function act(fn: () => Promise<unknown>, ok: string) {
-    try { await fn(); toast.show(ok); onChanged(); } catch (e: any) { toast.show(e?.message ?? t("fehler")); }
+  async function act(fn: () => Promise<unknown>, ok: string | ((r: any) => string)) {
+    try { const r = await fn(); toast.show(typeof ok === "function" ? ok(r) : ok); onChanged(); } catch (e: any) { toast.show(e?.message ?? t("fehler")); }
   }
   if (!markers.length) return <p className={s.hint}>{t("keineMarker")}</p>;
   const withConsent = audience.players.filter((p) => p.consent);
@@ -77,7 +77,7 @@ export function MarkerList({ markers, buttons, audience, onSeek, onChanged }: {
               {without > 0 && <p className={s.hint}>{t("ohneEinwilligungAnzahl", { count: without })}</p>}
             </details>
             <div className={s.controls}>
-              <Button variant="secondary" onPress={() => act(() => api(`/video-markers/${m.id}/clip`, { method: "POST" }), t("clipAngelegt"))}>{t("clipAusMarker")}</Button>
+              <Button variant="secondary" onPress={() => act(() => api<{ existing?: boolean }>(`/video-markers/${m.id}/clip`, { method: "POST" }), (r) => (r?.existing ? t("clipGibtEsSchon") : t("clipAngelegt")))}>{t("clipAusMarker")}</Button>
               <Button variant="danger" onPress={() => act(() => api(`/video-markers/${m.id}`, { method: "DELETE" }), t("markerGeloescht"))}>{t("loeschen")}</Button>
             </div>
           </li>

@@ -180,6 +180,10 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     expect(d2.markers.map((x: any) => [x.atMs, x.fromGame, x.players.map((p: any) => p.name)])).toEqual([[6000, true, ["Ben Beispiel"]], [8000, false, ["Ben Beispiel"]]]);
     const clip = (await send(coach, "post", `/video-markers/${m}/clip`).expect(201)).body;
     expect([clip.startMs, clip.endMs]).toEqual([0, 13_000]);
+    // „Clip daraus“ ein zweites Mal: derselbe Clip, kein zweiter gleicher.
+    const again = (await send(coach, "post", `/video-markers/${m}/clip`).expect(201)).body;
+    expect(again).toMatchObject({ id: clip.id, existing: true });
+    expect((await db.select().from(s.videoClips).where(eq(s.videoClips.markerId, m))).length).toBe(1);
   });
 
   it("Clip persönlich geteilt: Eltern sehen nur diesen Clip und bekommen nur seine Abschnitte", async () => {

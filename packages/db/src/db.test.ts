@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { can, visibleTeamIds } from "@openhockey/shared";
+import { isTrainingFreeDay } from "./seed-testverein";
 import { createDb, loadActorContext, runMigrations, seedDummy, seedTestverein, schema as s, encryptSecret, decryptSecret } from "./index";
 
 const URL = process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_test";
@@ -74,6 +75,14 @@ describe("Testverein (seed-testverein.ts)", () => {
     expect(tv.counts.players).toBeGreaterThan(200);
     expect(tv.counts.events).toBeGreaterThan(50);
     expect(tv.counts.games).toBeGreaterThan(20);
+  });
+  it("legt kein Training an Heiligabend, Feiertagen und Silvester an", async () => {
+    expect(["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31", "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-06", "2027-05-17"].every(isTrainingFreeDay)).toBe(true);
+    expect(["2026-12-23", "2027-01-02", "2027-03-28"].some(isTrainingFreeDay)).toBe(false);
+    const trainings = await db.select({ startsAt: s.events.startsAt }).from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+      .where(and(eq(s.events.type, "training"), eq(s.teams.clubId, tv.clubId)));
+    const days = trainings.map((e) => e.startsAt.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }));
+    expect(days.filter(isTrainingFreeDay)).toEqual([]);
   });
   it("bricht beim zweiten Lauf ab", async () => {
     await expect(seedTestverein(db)).rejects.toThrow(/gibt es schon/);

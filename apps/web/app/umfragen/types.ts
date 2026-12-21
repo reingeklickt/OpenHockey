@@ -5,6 +5,8 @@ export interface Question {
 }
 export interface MineItem {
   roundId: string; title: string; kind: string; anonymous: boolean; closesAt: string;
+  /** Durchgang nach einem Termin: welcher Termin gemeint ist. */
+  event?: { type: string; startsAt: string } | null;
   players: { id: string; firstName: string; self: boolean; answered: boolean }[];
 }
 export interface ListItem {
@@ -22,6 +24,7 @@ export interface RoundDetail {
   questions: Question[]; players: { id: string; firstName: string; self: boolean; answered: boolean }[];
   /** Teil G: Vorbelegung je Frage (Minuten = Termindauer). */
   defaults?: Record<string, number>;
+  event?: { type: string; startsAt: string } | null;
 }
 export interface Summary { questionId: string; count: number; mean: number | null; counts: Record<string, number>; texts: string[] }
 export interface Results {

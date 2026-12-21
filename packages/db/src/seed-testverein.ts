@@ -344,6 +344,7 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
       for (let d = 1; d <= 21; d++) {
         const day = addDaysKeepLocalTime(startOfToday, d, TZ);
         const date = localDate(day, TZ);
+        if (isTrainingFreeDay(date)) continue; // QA 21.12.: kein Training an Heiligabend, Feiertagen und Silvester
         const wd = isoWeekday(day);
         t.ice.forEach(([weekday, from, to, v], k) => {
           if (weekday !== wd) return;
@@ -452,4 +453,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       return pool.end();
     })
     .catch((e: unknown) => { console.error(e instanceof Error ? e.message : e); process.exitCode = 1; return pool.end(); });
+}
+
+/** Ostersonntag (gregorianisch, Algorithmus nach Meeus/Jones/Butcher) als JJJJ-MM-TT. */
+function easterSunday(year: number): string {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Testverein: bundesweite Feiertage plus Heiligabend und Silvester sind trainingsfrei (nur Seed, kein Vereinskalender). */
+export function isTrainingFreeDay(date: string): boolean {
+  const year = Number(date.slice(0, 4));
+  if (["01-01", "05-01", "10-03", "12-24", "12-25", "12-26", "12-31"].includes(date.slice(5))) return true;
+  const easter = new Date(`${easterSunday(year)}T12:00:00Z`).getTime();
+  return [-2, 1, 39, 50].some((off) => new Date(easter + off * 86_400_000).toISOString().slice(0, 10) === date);
 }

@@ -1014,7 +1014,9 @@
       "deineStimme": "Your vote",
       "fuer": "For {name}",
       "mehrereAntworten": "Multiple answers possible.",
-      "anonymHinweis": "Nobody sees who chose what. The vote cannot be changed."
+      "anonymHinweis": "Nobody sees who chose what. The vote cannot be changed.",
+      "niemand": "nobody",
+      "anzahlPersonen": "{count, plural, one {# person} other {# people}}"
     }
   },
   "push": {
@@ -2011,7 +2013,8 @@
       "requested": "Open",
       "approved": "Approved",
       "rejected": "Rejected"
-    }
+    },
+    "eigenerAntragAnderePerson": "Your own request: another person has to approve it (four-eyes principle)."
   },
   "verein": {
     "anrufen": "Call {name}: {v2}",
@@ -2616,7 +2619,8 @@
       "zahlBereich": "Please enter a number from {min} to {max}.",
       "zahlMin": "Please enter a number of at least {min}.",
       "zahlMax": "Please enter a number of at most {max}."
-    }
+    },
+    "zumTermin": "For: {art} on {zeit}"
   },
   "wellness": {
     "nichtsZuTun": "Nothing to do for you here: wellness and training load are off in the club, or there is no player you can consent for.",
@@ -2830,7 +2834,9 @@
     "widerrufenText": "All entries and treatments are deleted immediately. Availability and log remain.",
     "widerrufen": "Withdraw and delete",
     "widerrufenFertig": "Withdrawn. {count, plural, =0 {There were no entries.} one {# entry deleted.} other {# entries deleted.}}",
-    "eigene": "Your health"
+    "eigene": "Your health",
+    "zeitraum": "{von} to {bis}",
+    "malZugriff": "({count} ×)"
   },
   "video": {
     "titel": "Video",
@@ -2983,6 +2989,7 @@
     "spielerZuordnen": "Assign players",
     "niemandMitEinwilligung": "Nobody in the team has consented to video recordings yet.",
     "ohneEinwilligungAnzahl": "{count, plural, one {# player without consent cannot be assigned.} other {# players without consent cannot be assigned.}}",
-    "dateiWaehlen": "Choose file"
+    "dateiWaehlen": "Choose file",
+    "clipGibtEsSchon": "This clip already exists."
   }
 }

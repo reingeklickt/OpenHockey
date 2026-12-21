@@ -18,7 +18,7 @@ import s from "./event.module.css";
 import { appLocale, tx } from "../../../lib/locale";
 import { STATUS_L, TYPE_L } from "../../../lib/labels";
 
-interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
+interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; canViewHelpers?: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
@@ -260,7 +260,7 @@ export default function EventPage() {
       <TrainingPlans eventId={ev.id} teamId={ev.teamId} cancelled={cancelled} />
       {/* Nur mit Sicht auf die Anwesenheit oder dem Recht, sie zu bestätigen: sonst fragt die Seite gar nicht erst (403 im Browser). */}
       {me?.teams.some((t) => t.id === ev.teamId && (t.canViewAttendance || t.canRecordAttendance)) && <Attendance eventId={ev.id} />}
-      <Helpers eventId={ev.id} kids={kids} cancelled={cancelled} />
+      {ev.canViewHelpers !== false && <Helpers eventId={ev.id} kids={kids} cancelled={cancelled} />}
       <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={cancelled} />
       </>}
     </Shell>

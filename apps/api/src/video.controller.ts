@@ -431,6 +431,10 @@ export class VideoController {
     const m = await this.marker(a, id);
     const [b] = await this.db.select().from(s.videoButtons).where(eq(s.videoButtons.id, m.m.buttonId));
     const w = clipWindow(m.m.atMs, b?.leadMs ?? 5000, b?.lagMs ?? 5000, m.durationMs);
+    // Zweimal „Clip daraus“ legt keinen zweiten gleichen Clip an: derselbe Marker mit demselben Fenster liefert den vorhandenen.
+    const [same] = await this.db.select({ id: s.videoClips.id }).from(s.videoClips)
+      .where(and(eq(s.videoClips.markerId, id), eq(s.videoClips.videoId, m.m.videoId), eq(s.videoClips.startMs, w.startMs), eq(s.videoClips.endMs, w.endMs))).limit(1);
+    if (same) return { id: same.id, ...w, existing: true };
     const title = [b?.label, m.m.note].filter(Boolean).join(": ") || "Clip";
     const [r] = await writeWithAudit(this.db, a, "video:annotate", { markerId: id, op: "clip" }, (tx) => tx.insert(s.videoClips)
       .values({ videoId: m.m.videoId, clubId: a.clubId, title: title.slice(0, 120), ...w, markerId: id, createdBy: a.userId }).returning());

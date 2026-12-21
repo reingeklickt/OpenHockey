@@ -75,6 +75,7 @@ export default function Transfers() {
                 <div className={s.itemMain}>
                   <span><b>{r.playerName}</b>: {r.fromTeamName} → {r.toTeamName}</span>
                   {r.note && <span className={s.sub}>{r.note}</span>}
+                  {list.canDecide && r.status === "requested" && r.requestedBy === me?.user.id && <span className={s.sub}>{tr("eigenerAntragAnderePerson")}</span>}
                 </div>
                 <StatusPill tone={TONE[r.status as keyof typeof TONE] ?? "neutral"}>{STATUS[r.status]}</StatusPill>
                 {list.canDecide && r.status === "requested" && (

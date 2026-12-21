@@ -1014,7 +1014,9 @@
       "deineStimme": "Deine Stimme",
       "fuer": "Für {name}",
       "mehrereAntworten": "Mehrere Antworten möglich.",
-      "anonymHinweis": "Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern."
+      "anonymHinweis": "Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern.",
+      "niemand": "niemand",
+      "anzahlPersonen": "{count, plural, one {# Person} other {# Personen}}"
     }
   },
   "push": {
@@ -2011,7 +2013,8 @@
       "requested": "Offen",
       "approved": "Genehmigt",
       "rejected": "Abgelehnt"
-    }
+    },
+    "eigenerAntragAnderePerson": "Dein eigener Antrag: genehmigen muss eine andere Person (Vier-Augen-Prinzip)."
   },
   "verein": {
     "anrufen": "{name} anrufen: {v2}",
@@ -2616,7 +2619,8 @@
       "zahlBereich": "Bitte eine Zahl von {min} bis {max} eingeben.",
       "zahlMin": "Bitte eine Zahl ab {min} eingeben.",
       "zahlMax": "Bitte eine Zahl bis {max} eingeben."
-    }
+    },
+    "zumTermin": "Zum Termin: {art} am {zeit}"
   },
   "wellness": {
     "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness und Belastung sind im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
@@ -2830,7 +2834,9 @@
     "widerrufenText": "Alle Einträge und Behandlungen werden sofort gelöscht. Spielfähigkeit und Protokoll bleiben.",
     "widerrufen": "Widerrufen und löschen",
     "widerrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Einträge.} one {# Eintrag gelöscht.} other {# Einträge gelöscht.}}",
-    "eigene": "Deine Gesundheit"
+    "eigene": "Deine Gesundheit",
+    "zeitraum": "{von} bis {bis}",
+    "malZugriff": "({count} ×)"
   },
   "video": {
     "titel": "Video",
@@ -2983,6 +2989,7 @@
     "spielerZuordnen": "Spieler zuordnen",
     "niemandMitEinwilligung": "Noch hat niemand im Team in Video-Aufnahmen eingewilligt.",
     "ohneEinwilligungAnzahl": "{count, plural, one {# Spieler ohne Einwilligung kann nicht zugeordnet werden.} other {# Spieler ohne Einwilligung können nicht zugeordnet werden.}}",
-    "dateiWaehlen": "Datei wählen"
+    "dateiWaehlen": "Datei wählen",
+    "clipGibtEsSchon": "Diesen Clip gibt es schon."
   }
 }
