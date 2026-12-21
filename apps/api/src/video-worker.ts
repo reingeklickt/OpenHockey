@@ -90,6 +90,7 @@ export async function processNextVideo(db: Db, storage: VideoStorage, tools: Vid
     const info = await probe(tools, input);
     if (!info) throw new Error("Kein unterstütztes Videoformat");
     await transcode(tools, input, storage.hlsDir(id), info);
+    await storage.publish(id);
     await db.update(s.videos).set({ status: "ready", durationMs: info.durationMs, error: null, processedAt: new Date() }).where(eq(s.videos.id, id));
     await storage.removeUpload(id);
   } catch (e) {

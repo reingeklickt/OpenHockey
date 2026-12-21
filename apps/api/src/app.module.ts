@@ -42,7 +42,7 @@ import { LoadController } from "./load.controller";
 import { FitnessController } from "./fitness.controller";
 import { PlayerHealthController } from "./player-health.controller";
 import { VideoController, VideoFilesController } from "./video.controller";
-import { fileVideoStorage } from "./video-storage";
+import { videoStorageFrom } from "./video-storage";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
@@ -87,7 +87,7 @@ export function appModule(config: Config = loadConfig()) {
       { provide: AUTH, useValue: auth },
       { provide: MAILER, useValue: mailer },
       { provide: PUSH_SENDER, useValue: createPushSender(config) },
-      { provide: VIDEO_STORAGE, useValue: fileVideoStorage(config.VIDEO_DIR) },
+      { provide: VIDEO_STORAGE, useValue: videoStorageFrom(config) },
       AuthGuard,
       NotificationWorker,
     ],
