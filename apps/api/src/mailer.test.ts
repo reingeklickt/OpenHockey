@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "./config";
-import { createMailer, mailConfigured, mailRatePerMinute, MS_GRAPH_SCOPE, MS_SMTP_SCOPE, smtpOAuthOptions, type TokenSource } from "./mailer";
+import { createMailer, mailConfigured, mailRatePerMinute, MS_GRAPH_SCOPE, MS_SMTP_SCOPE, smtpOAuthFrom, smtpOAuthOptions, type TokenSource } from "./mailer";
 
 const base = { DATABASE_URL: "postgres://x@localhost/x", APP_SECRET: "x".repeat(20), NODE_ENV: "production", WEB_URL: "https://verein.example" };
 const ms = { MS_TENANT_ID: "11111111-2222-3333-4444-555555555555", MS_CLIENT_ID: "app-id", MS_CLIENT_SECRET: "geheim", MS_SENDER: "openhockey@verein.example" };
@@ -62,6 +62,14 @@ describe("Mailanbindung: Versand", () => {
     const got = await new Promise<string | undefined>((res, rej) => o.auth.provisionCallback("x", false, (e, t) => (e ? rej(e) : res(t))));
     expect(got).toBe(`token-für-${MS_SMTP_SCOPE}`);
   });
+
+  it("SMTP mit App-Token: Absender ist immer MS_SENDER, aus MAIL_FROM nur der Name (sonst SendAsDenied)", () => {
+    const c = (MAIL_FROM?: string) => loadConfig({ ...base, SMTP_URL: "smtp://smtp.office365.com:587", SMTP_OAUTH: "microsoft", ...ms, ...(MAIL_FROM ? { MAIL_FROM } : {}) } as any);
+    expect(smtpOAuthFrom(c("EC Musterstadt <noreply@anders.example>"))).toEqual({ name: "EC Musterstadt", address: "openhockey@verein.example" });
+    expect(smtpOAuthFrom(c('"EC Musterstadt e. V." <openhockey@verein.example>'))).toEqual({ name: "EC Musterstadt e. V.", address: "openhockey@verein.example" });
+    expect(smtpOAuthFrom(c("noreply@anders.example"))).toBe("openhockey@verein.example");
+    expect(smtpOAuthFrom(c())).toEqual({ name: "OpenHockey", address: "openhockey@verein.example" });
+  });
 });
 
 describe("Mailanbindung: Grenze je Minute", () => {
@@ -71,6 +79,7 @@ describe("Mailanbindung: Grenze je Minute", () => {
     expect(mailRatePerMinute(loadConfig({ ...base, SMTP_URL: "smtp://smtp.office365.com:587", SMTP_OAUTH: "microsoft", ...ms } as any))).toBe(30);
     expect(mailRatePerMinute(loadConfig({ ...base, SMTP_URL: "smtp://m:25", MAIL_MAX_PER_MINUTE: "100" } as any))).toBe(100);
     expect(() => loadConfig({ ...base, SMTP_URL: "smtp://m:25", MAIL_MAX_PER_MINUTE: "0" } as any)).toThrow(/MAIL_MAX_PER_MINUTE/);
+    expect(() => loadConfig({ ...base, SMTP_URL: "smtp://m:25", MAIL_MAX_PER_MINUTE: "3" } as any)).toThrow(/von 4 bis/);
   });
 });
 

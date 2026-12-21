@@ -38,7 +38,7 @@ const schema = z.object({
    * 30 Nachrichten in der Minute zu und bremst darüber). Für Anbieter mit eigener Grenze hier eintragen.
    */
   MAIL_MAX_PER_MINUTE: z.string().optional().transform((v) => (v?.trim() ? Number(v.trim()) : undefined))
-    .refine((v) => v === undefined || (Number.isInteger(v) && v >= 1 && v <= 10_000), "MAIL_MAX_PER_MINUTE muss eine ganze Zahl von 1 bis 10000 sein"),
+    .refine((v) => v === undefined || (Number.isInteger(v) && v >= 4 && v <= 10_000), "MAIL_MAX_PER_MINUTE muss eine ganze Zahl von 4 bis 10000 sein (der Versand läuft alle 15 Sekunden, mindestens 1 Mail je Takt)"),
   /** Kommagetrennte IPs/CIDR-Bereiche der Reverse-Proxys (z. B. des Web-Containers), damit die Client-IP für die Ratenbegrenzung stimmt. */
   TRUSTED_PROXIES: z.string().optional(),
   /** Swagger-Doku unter /api/docs. In Produktion nur mit ENABLE_API_DOCS=1. */

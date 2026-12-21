@@ -57,10 +57,20 @@ export function createMailer(cfg: Config, deps: MailerDeps = {}): SendMail {
   if (cfg.SMTP_OAUTH === "microsoft") {
     const tokens = deps.tokens ?? microsoftTokenSource(cfg);
     const transport = nodemailer.createTransport(smtpOAuthOptions(cfg, tokens));
-    return async (m) => { await transport.sendMail({ from: cfg.MAIL_FROM, ...m }); };
+    const from = smtpOAuthFrom(cfg);
+    return async (m) => { await transport.sendMail({ from, ...m }); };
   }
   const transport = nodemailer.createTransport(cfg.SMTP_URL);
   return async (m) => { await transport.sendMail({ from: cfg.MAIL_FROM, ...m }); };
+}
+
+/**
+ * Absender beim SMTP-Weg mit App-Token: Exchange Online nimmt nur das angemeldete Postfach an (sonst `554 5.2.252 SendAsDenied`).
+ * Adresse daher immer MS_SENDER, aus MAIL_FROM nur der Anzeigename.
+ */
+export function smtpOAuthFrom(cfg: Pick<Config, "MAIL_FROM" | "MS_SENDER">): string | { name: string; address: string } {
+  const name = /^\s*"?([^"<]*?)"?\s*<[^>]*>\s*$/.exec(cfg.MAIL_FROM)?.[1]?.trim();
+  return name ? { name, address: cfg.MS_SENDER! } : cfg.MS_SENDER!;
 }
 
 /** SMTP mit XOAUTH2: Server und Port aus SMTP_URL, angemeldet wird das Postfach MS_SENDER mit einem App-Token. */

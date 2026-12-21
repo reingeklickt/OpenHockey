@@ -34,7 +34,7 @@ In `.env` setzen:
 | `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587`. Für Microsoft 365 siehe [Mail](#mail) |
 | `MAIL_FROM` | Absender, z. B. `EC Musterstadt <openhockey@verein.example>` |
 | `MAIL_TRANSPORT`, `SMTP_OAUTH`, `MS_*` | nur für Microsoft 365 ohne SMTP-Passwort, siehe [Mail](#mail) |
-| `MAIL_MAX_PER_MINUTE` | optional, höchstens so viele Mails je Minute (leer: ohne Grenze, bei Microsoft 365 automatisch 30) |
+| `MAIL_MAX_PER_MINUTE` | optional, höchstens so viele Mails je Minute, 4 bis 10000 (leer: ohne Grenze, bei Microsoft 365 automatisch 30) |
 | `IMPRINT_URL`, `PRIVACY_URL` | Links zu Impressum und Datenschutzerklärung des Vereins (`https://`). Erscheinen in der Fußzeile jeder Seite |
 | `SOURCE_URL` | Link „Quellcode (AGPL-3.0)“ in der Fußzeile, leer = offizielles Repo. Wer OpenHockey verändert betreibt, muss den geänderten Quellcode anbieten (AGPL-3.0, Abschnitt 13) und trägt hier sein Repo ein |
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
@@ -93,7 +93,7 @@ OpenHockey braucht einen Mailversand für Einladungen, „Passwort vergessen“,
 
 Für Microsoft 365 braucht es eine Person mit der Rolle Exchange-Administrator oder Globaler Administrator. Die Schritte sind für Business Basic und höhere Lizenzen gleich.
 
-1. **Absender-Postfach:** Im Exchange Admin Center ein **freigegebenes Postfach** anlegen, z. B. `openhockey@verein.example` (braucht keine Lizenz). Diese Adresse ist `MS_SENDER`; `MAIL_FROM` auf dieselbe Adresse setzen, z. B. `EC Musterstadt <openhockey@verein.example>` (bei Graph zeigt der Empfänger den Anzeigenamen des Postfachs).
+1. **Absender-Postfach:** Im Exchange Admin Center ein **freigegebenes Postfach** anlegen, z. B. `openhockey@verein.example` (braucht keine Lizenz). Diese Adresse ist `MS_SENDER`; `MAIL_FROM` auf dieselbe Adresse setzen, z. B. `EC Musterstadt <openhockey@verein.example>`. Microsoft nimmt nur Mails mit diesem Postfach als Absender an; OpenHockey sendet deshalb immer als `MS_SENDER` (beim SMTP-Weg mit dem Namen aus `MAIL_FROM`, bei Graph mit dem Anzeigenamen des Postfachs).
 2. **App registrieren:** Im Entra Admin Center unter **App-Registrierungen** → **Neue Registrierung**, Name z. B. „OpenHockey Mail“, nur dieses Verzeichnis. Notieren: **Verzeichnis-ID (Mandant)** → `MS_TENANT_ID`, **Anwendungs-ID (Client)** → `MS_CLIENT_ID`.
 3. **Geheimnis:** Unter **Zertifikate & Geheimnisse** einen geheimen Clientschlüssel anlegen, den **Wert** (nicht die ID) als `MS_CLIENT_SECRET` in `.env` eintragen. Er läuft ab (höchstens 24 Monate): Ablaufdatum in den Kalender eintragen und vorher einen neuen anlegen, sonst gehen keine Mails mehr raus (sichtbar in der Verwaltung).
 4. **Recht nur für dieses eine Postfach** (in der Exchange Online PowerShell, `Connect-ExchangeOnline`). Die Objekt-ID steht im Entra Admin Center unter **Unternehmensanwendungen** → „OpenHockey Mail“ (nicht unter App-Registrierungen):
