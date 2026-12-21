@@ -3,6 +3,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "dr
 import { schema as s, type Db } from "@openhockey/db";
 import { HEALTH_PURPOSE, HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
 import { anonymizeAccount } from "./privacy.controller";
+import { consentStates } from "./sensitive-consent";
 
 /**
  * Löschfristen ohne gesetzliche Aufbewahrungspflicht (Nico 15.12.: immer die kürzeste Frist; Begründung je Frist in
@@ -103,10 +104,19 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
   const healthCut = new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY).toISOString().slice(0, 10);
   const health = await db.delete(s.healthRecords).where(and(isNotNull(s.healthRecords.closedOn), lt(s.healthRecords.closedOn, healthCut)))
     .returning({ id: s.healthRecords.id });
-  // Rechtsprüfung 21.12.: Die Spielfähigkeit ist ein Gesundheitsdatum und bleibt nur, solange eine Einwilligung (Zweck health) läuft.
-  const fitnessStatus = await db.delete(s.playerFitnessStatus).where(notInArray(s.playerFitnessStatus.playerId,
-    db.select({ id: s.consents.playerId }).from(s.consents).where(and(eq(s.consents.purpose, HEALTH_PURPOSE), isNull(s.consents.revokedAt)))))
-    .returning({ id: s.playerFitnessStatus.playerId });
+  // Rechtsprüfung 21.12.: Die Spielfähigkeit ist ein Gesundheitsdatum und bleibt nur, solange die Einwilligung (Zweck health) gilt.
+  // Gleiche Regel wie in der Anzeige (`consentStates` = „ok“): Eine Zeile in `consents` reicht nicht, wenn z. B. der Spieler
+  // inzwischen 18 ist und selbst nicht zugestimmt hat oder die Eltern-Verknüpfung endete.
+  const withStatus = await db.select({ id: s.players.id, clubId: s.players.clubId, birthDate: s.players.birthDate, userId: s.players.userId })
+    .from(s.playerFitnessStatus).innerJoin(s.players, eq(s.players.id, s.playerFitnessStatus.playerId));
+  const noConsent: string[] = [];
+  for (const clubId of new Set(withStatus.map((p) => p.clubId))) {
+    const ps = withStatus.filter((p) => p.clubId === clubId);
+    const st = await consentStates(db, clubId, ps, HEALTH_PURPOSE, now, true);
+    noConsent.push(...ps.filter((p) => st.get(p.id) !== "ok").map((p) => p.id));
+  }
+  const fitnessStatus = noConsent.length ? await db.delete(s.playerFitnessStatus).where(inArray(s.playerFitnessStatus.playerId, noConsent))
+    .returning({ id: s.playerFitnessStatus.playerId }) : [];
   // Protokoll 12 Monate nach dem Zugriff, solange der gelesene Eintrag nicht mehr existiert (Zeilen zu bestehenden Einträgen bleiben).
   const healthLog = await db.delete(s.healthAccessLog).where(and(lt(s.healthAccessLog.at, new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY)),
     or(isNull(s.healthAccessLog.recordId), notInArray(s.healthAccessLog.recordId, db.select({ id: s.healthRecords.id }).from(s.healthRecords)))))
