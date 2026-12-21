@@ -9,6 +9,7 @@ import { deDay, participationText, type Profile, type ProfileEvent } from "../..
 import { AvailabilityControl } from "../../events/[id]/extras";
 import { SportProfile } from "../../../lib/SportProfile";
 import { BodyHistory } from "../../../lib/BodyHistory";
+import { VitalHistory } from "../../../lib/VitalHistory";
 import { Loans } from "../../../lib/Loans";
 import { PlayerStats } from "./stats";
 import { TestHistory } from "../../../lib/tests/TestHistory";
@@ -81,6 +82,7 @@ export default function Spieler() {
               {p.edit.bodyMetrics && <BodyHistory playerId={p.id} onChange={load} />}
               {me?.modules.includes("games") && <PlayerStats playerId={p.id} />}
               {me?.modules.includes("tests") && <TestHistory playerId={p.id} />}
+              {me?.modules.includes("vital") && <VitalHistory playerId={p.id} />}
               {me?.modules.includes("fitness") && <FitnessImport playerId={p.id} name={p.firstName} />}
               <Loans p={p} onChange={load} />
               {events(p.next.slice(0, 3), tr("alsNaechstes"), tr("keineKommendenTermine"))}

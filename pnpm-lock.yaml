@@ -262,6 +262,9 @@ importers:
       libphonenumber-js:
         specifier: 1.13.18
         version: 1.13.18
+      simple-statistics:
+        specifier: ^7.12.1
+        version: 7.12.1
       use-intl:
         specifier: ^4.16.2
         version: 4.16.2(@types/react@19.3.3)(react@19.3.1)
@@ -3077,6 +3080,9 @@ packages:
 
   signal-exit@3.0.7:
     resolution: {integrity: sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==}
+
+  simple-statistics@7.12.1:
+    resolution: {integrity: sha512-LYRvHhZceO9MTzDw6ptt3PBoOHuiTqNU5Ew5MLjjcLwuzgfATMf1oMFdgDW7elVDGwZvi98pGoUoFhwuXTHTRA==}
 
   smtp-server@3.21.9:
     resolution: {integrity: sha512-cbSG6HUC8SqRuhh8A9cbp0gsy5LE7CRiz+9iPyhw4pUokYRu/AkcKHPOgy5R/ZI/9dSGkXr0PP40URWOnUnJuQ==}
@@ -5903,6 +5909,8 @@ snapshots:
   siginfo@2.0.0: {}
 
   signal-exit@3.0.7: {}
+
+  simple-statistics@7.12.1: {}
 
   smtp-server@3.21.9:
     dependencies:

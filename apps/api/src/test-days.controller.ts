@@ -6,7 +6,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, METRIC_KEY, testAttemptSchema, testDayCreateSchema, testDayPatchSchema, testImportSchema, testValueProblem,
+  can, METRIC_KEY, suggestProgram, testAge, testAttemptSchema, testDayCreateSchema, testDayPatchSchema, testImportSchema, testValueProblem,
   type ActorContext, type MetricDefinition,
 } from "@openhockey/shared";
 import { invitedPlayersAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -15,6 +15,8 @@ import { csvCell, csvHash, parseTestCsv } from "./csv-import";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
+import { programsOf } from "./test-programs.controller";
+import { teamContext, testClubSettings } from "./test-targets";
 
 type Day = typeof s.testDays.$inferSelect;
 type Recorded = Extract<MetricDefinition, { kind: "recorded" }>;
@@ -157,10 +159,23 @@ export class TestDaysController {
       tests: sql<number>`(select count(*)::int from test_day_metrics tm where tm.test_day_id = ${s.testDays.id})`,
       values: sql<number>`(select count(*)::int from measurements m where m.test_day_id = ${s.testDays.id})`,
     }).from(s.testDays).where(and(eq(s.testDays.teamId, teamId), eq(s.testDays.clubId, a.clubId))).orderBy(desc(s.testDays.heldOn), desc(s.testDays.createdAt));
+    const canManage = this.may(a, "test:manage", teamId);
     return {
       days: days.map((r) => ({ id: r.d.id, name: r.d.name, heldOn: r.d.heldOn, closed: r.d.closedAt !== null, tests: r.tests, values: r.values })),
-      canManage: this.may(a, "test:manage", teamId),
+      canManage,
+      // M21 Teil B: Programme für den neuen Testtag, vorgeschlagen nach den Altern der heutigen Spieler (Altersbezug des Vereins).
+      ...(canManage ? await this.programsFor(a.clubId, teamId) : { programs: [], suggestedProgramId: null }),
     };
+  }
+
+  private async programsFor(clubId: string, teamId: string) {
+    const programs = await programsOf(this.db, clubId);
+    if (!programs.length) return { programs, suggestedProgramId: null };
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+    const [settings, ctx, players] = await Promise.all([testClubSettings(this.db, clubId), teamContext(this.db, [teamId]), teamPlayersAt(this.db, teamId, now)]);
+    const ages = players.map((p) => testAge(p.birthDate, today, settings.ageBasis, ctx.get(teamId)?.seasonStart ?? null));
+    return { programs, suggestedProgramId: suggestProgram(programs, ages)?.id ?? null };
   }
 
   @Get("test-days/:id")

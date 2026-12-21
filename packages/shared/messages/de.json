@@ -184,7 +184,7 @@
       },
       "wellness": {
         "titel": "Wellness und Belastung",
-        "stand": "Einwilligungen für Check-in und Belastung"
+        "stand": "Einwilligungen für Check-in, Belastung und Vitalwerte"
       },
       "gesundheit": {
         "titel": "Gesundheit",
@@ -224,7 +224,10 @@
       "offen": "noch offen",
       "diagramm": "Diagramm {test}, die Werte stehen in der Tabelle darunter",
       "wer": "Gezählt wird je Test der festgelegte Versuch. Alle Werte eines Teams sieht der Trainerstab; Spieler und Eltern sehen eigene Werte, die anderer nur, wenn der Trainerstab das für das Team freigibt. Den Richtwert legt der Verein je Altersspanne fest.",
-      "geschwindigkeit": "≙ {wert} m/s (mittlere Geschwindigkeit)"
+      "geschwindigkeit": "≙ {wert} m/s (mittlere Geschwindigkeit)",
+      "mindestErreicht": "Mindestwert erreicht, Ziel noch nicht",
+      "mindestKurz": "Mindest",
+      "richtwertMitMindest": "Richtwert {label}: Ziel {ziel}, mindestens {mindest}"
     },
     "vergleich": {
       "titel": "Teamvergleich",
@@ -247,18 +250,17 @@
       "schalterHinweis": "Aus: nur eigene Werte. An: Testergebnisse aller im Team, ohne Richtwert-Urteil. Größe und Gewicht anderer sieht nie jemand außer dem Trainerstab.",
       "gespeichert": "Gespeichert.",
       "zumKatalog": "Testtage und Katalog",
-      "wer": "Alle Namen sieht der Trainerstab des Teams; Spieler und Eltern nur, wenn der Schalter an ist."
+      "wer": "Alle Namen sieht der Trainerstab des Teams; Spieler und Eltern nur, wenn der Schalter an ist.",
+      "zielErreicht": "Ziel erreicht",
+      "vonN": "{x} von {n}"
     },
     "richtwerte": {
       "knopf": "Richtwerte",
       "knopfFuer": "Richtwerte für {test}",
       "titel": "Richtwerte {test}",
-      "hinweis": "Je Altersspanne ein Wert; gezählt wird das Alter am Testtag. Spannen dürfen sich nicht überschneiden. Keine mitgelieferten Normwerte: Der Verein legt fest, was er erwartet.",
       "keine": "Noch keine Richtwerte.",
       "ab": "Alter von",
       "bis": "Alter bis",
-      "wert": "Wert in {einheit}",
-      "wertOhneEinheit": "Wert",
       "label": "Bezeichnung (optional)",
       "labelHinweis": "z. B. U13",
       "hinzu": "Spanne hinzufügen",
@@ -267,7 +269,24 @@
       "abbrechen": "Abbrechen",
       "gespeichert": "Richtwerte gespeichert.",
       "spanne": "{von}–{bis} Jahre",
-      "anzahl": "{n, plural, =0 {keine Richtwerte} one {# Richtwert} other {# Richtwerte}}"
+      "anzahl": "{n, plural, =0 {keine Richtwerte} one {# Richtwert} other {# Richtwerte}}",
+      "hinweisMehr": "Zielwert je Altersspanne, optional ein Mindestwert darunter (mehr ist besser). Position und Bereich nur wählen, wenn sie einen eigenen Wert brauchen. Zahlen legt der Verein fest.",
+      "hinweisWeniger": "Zielwert je Altersspanne, optional ein Mindestwert darüber (weniger ist besser). Position und Bereich nur wählen, wenn sie einen eigenen Wert brauchen. Zahlen legt der Verein fest.",
+      "neueZeile": "Neue Zeile",
+      "ziel": "Zielwert",
+      "mindest": "Mindestwert",
+      "mindestHinweis": "optional",
+      "position": "Gilt für",
+      "positionen": {
+        "all": "alle Positionen",
+        "skater": "Feldspieler",
+        "goalie": "Torhüter"
+      },
+      "bereich": "Bereich",
+      "alleBereiche": "alle Bereiche",
+      "leerHinweis": "Zeilen ohne Zielwert werden beim Speichern weggelassen.",
+      "klassenEinfuegen": "Altersklassen einfügen",
+      "mindestKurz": "mind. {wert}"
     },
     "erfassen": {
       "testtagNichtGefunden": "Testtag nicht gefunden.",
@@ -382,7 +401,96 @@
       "vorlage": "Vorlage",
       "eigenerTest": "eigener Test",
       "ausgeblendet": "ausgeblendet",
-      "werte": "{count, plural, one {# Wert} other {# Werte}}"
+      "werte": "{count, plural, one {# Wert} other {# Werte}}",
+      "programm": "Testprogramm",
+      "programmHinweis": "Vorgewählt nach den Altern im Team. Die Auswahl darunter bleibt frei.",
+      "eigeneAuswahl": "Eigene Auswahl",
+      "programmOption": "{name} ({von}–{bis} Jahre)"
+    },
+    "uebersichtRichtwerte": {
+      "titel": "Richtwerte",
+      "lead": "Ziel- und Mindestwerte je Test und Altersklasse auf einen Blick.",
+      "zurueck": "Zu Testtagen und Katalog",
+      "einstellungen": "Altersklassen",
+      "altersbezug": "Alter zählt nach",
+      "jahrgang": "Jahrgang",
+      "testtag": "Alter am Testtag",
+      "jahrgangHinweis": "Gezählt wird das Alter, das der Spieler im Kalenderjahr des Saisonbeginns erreicht. Alle eines Jahrgangs bekommen denselben Richtwert, wie bei der Teameinteilung.",
+      "testtagHinweis": "Gezählt wird das Alter am Tag des Tests. Wer zwischen zwei Testtagen Geburtstag hat, kann in eine andere Spanne rutschen.",
+      "klassenBearbeiten": "Altersklassen bearbeiten",
+      "klasseName": "Name",
+      "klasseVon": "Alter von",
+      "klasseBis": "Alter bis",
+      "klasseEntfernen": "Altersklasse {name} entfernen",
+      "klasseHinzu": "Altersklasse hinzufügen",
+      "standardRaster": "Standard wiederherstellen",
+      "klassenSpeichern": "Altersklassen speichern",
+      "abbrechen": "Abbrechen",
+      "gespeichert": "Gespeichert.",
+      "tabelleTitel": "Richtwerte je Altersklasse",
+      "test": "Test",
+      "spanne": "{von}–{bis} J.",
+      "tabelleHinweis": "Fett der Zielwert, darunter der Mindestwert. „+1“ heißt: Es gibt zusätzlich einen eigenen Richtwert für Torhüter, Feldspieler oder einen Bereich.",
+      "tabelleHinweisPflege": "Fett der Zielwert, darunter der Mindestwert. „+1“ heißt: Es gibt zusätzlich einen eigenen Richtwert für Torhüter, Feldspieler oder einen Bereich. Zum Bearbeiten auf den Namen des Tests tippen.",
+      "keinWert": "kein Richtwert",
+      "weitere": "+{n}",
+      "wer": "Richtwerte enthalten keine Personendaten und sind für alle im Verein mit Zugang zu Leistungstests sichtbar. Ob ein Spieler sie erreicht, sehen nur er selbst, seine Eltern und der Trainerstab."
+    },
+    "programme": {
+      "titel": "Testprogramme je Altersklasse",
+      "hinweis": "Welche Tests zu welchem Alter passen. Beim neuen Testtag wird das Programm vorgeschlagen, das zu den meisten Spielern im Team passt. Die mitgelieferten Programme sind Vorschläge und änderbar; Kraft mit Zusatzgewicht erst ab U17.",
+      "werSieht": "Programme gelten im ganzen Verein und enthalten keine Personendaten.",
+      "zeile": "{von}–{bis} Jahre: {tests}",
+      "bearbeiten": "Bearbeiten",
+      "bearbeitenFuer": "{name} bearbeiten",
+      "loeschen": "Löschen",
+      "loeschenFuer": "{name} löschen",
+      "loeschenTitel": "{name} löschen?",
+      "loeschenText": "Testtage, die schon angelegt sind, bleiben unverändert.",
+      "geloescht": "Programm gelöscht.",
+      "gespeichert": "Programm gespeichert.",
+      "neu": "Neues Testprogramm",
+      "name": "Name",
+      "alterVon": "Alter von",
+      "alterBis": "Alter bis",
+      "speichern": "Speichern",
+      "abbrechen": "Abbrechen"
+    },
+    "sollIst": {
+      "titel": "Soll-Ist",
+      "lead": "Je Test der letzte Wert jedes Spielers gegen seinen Richtwert (Altersklasse, Position, Bereich).",
+      "zurueck": "Zu den Testtagen",
+      "team": "Team",
+      "nurTrainerstab": "Soll-Ist sieht nur der Trainerstab eines Teams.",
+      "keineWerte": "Noch keine Testwerte in diesem Team.",
+      "stand": "Aktueller Stand",
+      "test": "Test",
+      "ziel": "Ziel erreicht",
+      "mindest": "Mindestwert erreicht",
+      "darunter": "Darunter",
+      "ohne": "Ohne Richtwert",
+      "median": "Median",
+      "abstand": "Mittlerer Abstand zum Ziel",
+      "abstandHinweis": "Abstand in Prozent des Ziels, plus heißt besser als das Ziel (bei Zeiten also schneller). Spieler ohne Richtwert zählen dabei nicht mit.",
+      "vonN": "{x} von {n}",
+      "entwicklung": "Entwicklung über die letzten Testtage",
+      "zielVonN": "Ziel: {x} von {n}",
+      "export": "Als CSV herunterladen",
+      "exportFertig": "{count, plural, one {# Zeile} other {# Zeilen}} exportiert.",
+      "wer": "Sieht nur der Trainerstab des Teams. Jeder Export steht im Protokoll."
+    },
+    "verteilung": {
+      "titel": "Verteilung im Verein",
+      "hinweis": "Letzter Wert je Spieler aus den letzten zwölf Monaten, über alle Teams und nach Altersklasse. Hilft, eigene Richtwerte festzulegen. Nur Kennzahlen ohne Namen, erst ab fünf Spielern je Altersklasse.",
+      "test": "Test",
+      "caption": "Verteilung {test} je Altersklasse",
+      "klasse": "Altersklasse",
+      "spieler": "Spieler",
+      "median": "Median",
+      "mitte": "Mittlere Hälfte",
+      "breite": "Mittlere 80 %",
+      "spanne": "{von}–{bis} Jahre",
+      "zuWenige": "Zu wenige Werte (ab {n} Spielern)"
     }
   },
   "labels": {
@@ -547,6 +655,8 @@
       "ice": "Eis",
       "athletic": "Athletik",
       "endurance": "Ausdauer",
+      "strength": "Kraft",
+      "balance": "Gleichgewicht und Beweglichkeit",
       "technique": "Technik"
     },
     "testValueType": {
@@ -556,7 +666,8 @@
     },
     "bodyKind": {
       "height": "Größe",
-      "weight": "Gewicht"
+      "weight": "Gewicht",
+      "sittingHeight": "Sitzhöhe"
     }
   },
   "kalender": {
@@ -1201,18 +1312,19 @@
     "loeschen2": "Löschen",
     "vomWirdGeloescht": "{v1} vom {v2} wird gelöscht.",
     "wertGeloescht": "Wert gelöscht.",
-    "groesseUndGewichtIm": "Größe und Gewicht im Verlauf",
+    "groesseUndGewichtIm": "Körpermaße im Verlauf",
     "sehenAlleDieDieses": "Sehen alle, die dieses Profil sehen dürfen, nie andere Spieler oder Eltern im Team. Ein Wert je Tag; ein neuer Wert am selben Tag ersetzt den alten.",
     "nochKeineWerteEingetragen": "Noch keine Werte eingetragen.",
     "vomLoeschen": "{label} vom {v2} löschen",
-    "groesseOderGewichtEintragen": "Größe oder Gewicht eintragen",
+    "groesseOderGewichtEintragen": "Körpermaß eintragen",
     "wertEingetragen": "Wert eingetragen.",
     "was": "Was",
     "in": "{label} in {unit}",
     "eineNachkommastelle": ", eine Nachkommastelle",
     "gemessenAm": "Gemessen am",
     "speichern": "Speichern",
-    "abbrechen": "Abbrechen"
+    "abbrechen": "Abbrechen",
+    "bmi": "BMI aus letzter Größe und letztem Gewicht: {value}"
   },
   "kontaktfreigabe": {
     "kontaktdaten": "Kontaktdaten",
@@ -2685,7 +2797,7 @@
     "zumTermin": "Zum Termin: {art} am {zeit}"
   },
   "wellness": {
-    "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness und Belastung sind im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
+    "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness, Belastung und Vitalwerte sind im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
     "einwilligenFuer": "Einwilligen für {name}",
     "ich": "mich",
     "stand": {
@@ -2693,7 +2805,8 @@
       "minors_off": "Der Verein nutzt Wellness und Belastung nicht für Minderjährige.",
       "needs_own": "Fehlt noch: Zustimmung des Spielers selbst.",
       "needs_parent": "Fehlt noch: Zustimmung eines Elternteils.",
-      "needs_account": "Volljährige willigen mit eigenem Spielerkonto selbst ein."
+      "needs_account": "Volljährige willigen mit eigenem Spielerkonto selbst ein.",
+      "too_young": "Vitalwerte gibt es erst ab 14 Jahren."
     },
     "widerrufenTitel": "Einwilligung für {name} widerrufen?",
     "widerrufen": "Widerrufen und löschen",
@@ -2748,6 +2861,12 @@
         "text": "Du kannst Werte aus deiner Uhr oder App als Datei übernehmen: Trainingsminuten, Anstrengung, Belastung, Ruhepuls und Schlaf. Auch das sind Gesundheitsdaten. Ohne Einwilligung lässt sich nichts übernehmen. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Werte aus Dateien sofort, Werte aus Fragebögen bleiben. Gespeichert wird höchstens 12 Monate.",
         "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams, wie Wellness und Belastung. Übernehmen dürfen du, deine Eltern und Cheftrainer und Co-Trainer.",
         "widerrufenText": "Alle Werte aus Dateien werden sofort gelöscht."
+      },
+      "vital": {
+        "titel": "Einwilligung Körper- und Vitalwerte",
+        "text": "Am Testtag kann der Trainerstab Körperfett, Muskelmasse, Ruhepuls, Blutdruck und den höchsten Puls im Ausdauertest eintragen, du oder deine Eltern auch selbst. Das sind Gesundheitsdaten. Ohne Einwilligung wird nichts gespeichert, unter 14 Jahren gar nicht. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Vitalwerte sofort. Gespeichert wird höchstens zwei Jahre.",
+        "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und der Trainerstab deines Teams. Andere Spieler und der Admin ohne Teambezug sehen sie nie. Jeder Lesezugriff des Trainerstabs steht im Protokoll.",
+        "widerrufenText": "Alle Körper- und Vitalwerte werden sofort gelöscht."
       }
     },
     "verlaufEigen": "Dein Verlauf"
@@ -3205,5 +3324,24 @@
       "faellig": "Fällig am"
     },
     "nochKeineAntwort": "Noch keine Antwort"
+  },
+  "vitalwerte": {
+    "titel": "Körper- und Vitalwerte",
+    "werSieht": "Gesundheitsdaten: sehen nur der Spieler, seine Eltern (bei Minderjährigen) und der Trainerstab des Teams, nie andere Spieler. Jeder Lesezugriff des Trainerstabs steht im Protokoll.",
+    "zuJung": "Vitalwerte gibt es erst ab 14 Jahren.",
+    "ohneEinwilligung": "Noch keine Einwilligung. Spieler oder Eltern willigen unter „Mein Konto“ ein; ohne Einwilligung wird nichts gespeichert.",
+    "nochKeine": "Noch keine Werte eingetragen.",
+    "eintragen": "Vitalwerte eintragen",
+    "formHinweis": "Nur ausfüllen, was gemessen wurde. Blutdruck immer mit beiden Werten. Ein neuer Wert am selben Tag ersetzt den alten.",
+    "gemessenAm": "Gemessen am",
+    "feld": "{name} in {unit}",
+    "speichern": "Speichern",
+    "abbrechen": "Abbrechen",
+    "gespeichert": "Werte gespeichert.",
+    "geloescht": "Wert gelöscht.",
+    "loeschen": "Löschen",
+    "loeschenTitel": "{name} löschen?",
+    "loeschenText": "{value} vom {day} wird gelöscht.",
+    "loeschenAria": "{name} vom {day} löschen"
   }
 }

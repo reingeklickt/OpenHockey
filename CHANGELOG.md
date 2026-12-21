@@ -8,6 +8,11 @@
 - Kaderliste als CSV (#95) mit Spaltenauswahl je Team oder Abteilung; heikle Spalten nur mit passendem Recht, jeder Export im Protokoll.
 - Video II (#54): Zeichnen auf dem Standbild, Zeitlupe 0,1× und 0,25×, Einzelbild vor und zurück, zwei Videos im Vergleich.
 - Video-Speicher S3 (#172): Videos wahlweise in einem S3-kompatiblen Speicher statt im Volume.
+- Richtwerte je Altersklasse (M21 Teil A): Ziel- und Mindestwert je Test, Einstufung in drei Stufen (Ziel erreicht, Mindestwert erreicht, darunter), optional getrennt nach Feldspieler/Torhüter oder Bereich (z. B. Damen). Neue Übersicht „Richtwerte“ (Test × Altersklasse) unter „Tests“, Raster der Altersklassen je Verein. Das Alter zählt jetzt standardmäßig nach Jahrgang (Alter im Kalenderjahr des Saisonbeginns); „Alter am Testtag“ wie bisher ist als Einstellung wählbar.
+- Körper- und Vitalwerte (M21 Teil B, Modul Standard aus): Körperfett, Muskelmasse, Ruhepuls, Blutdruck und höchster Puls im Spielerprofil, erst ab 14 Jahren und nur mit Einwilligung (unter „Mein Konto → Wellness und Belastung“). Sehen nur Spieler, Eltern und Trainerstab des Teams, jeder Lesezugriff im Protokoll; Widerruf löscht sofort, sonst nach zwei Jahren.
+- Körpermaße: Sitzhöhe dazu, BMI als Anzeige ab 18. Zehn neue Testvorlagen (Sprünge, Einbeinsprung, Intervall-Ausdauerlauf, Kraft mit 3 Wiederholungen, Rumpfkette, Gleichgewicht, Sprunggelenk) und die Gruppen Kraft sowie Gleichgewicht und Beweglichkeit.
+- Testprogramme je Altersklasse: fünf mitgelieferte Vorschläge (änderbar, Kraft mit Zusatzgewicht erst ab U17); beim neuen Testtag ist das Programm vorgewählt, das zu den meisten Spielern im Team passt.
+- Soll-Ist je Team (M21 Teil C) unter „Tests“: je Test wie viele Spieler Ziel, Mindestwert oder keins erreichen, Median, mittlerer Abstand zum Ziel und die Entwicklung über die letzten Testtage; Export als CSV (im Protokoll). Der Teamvergleich zeigt „Ziel erreicht x von y“. Unter „Richtwerte“ die Verteilung je Altersklasse im Verein (Median, mittlere Hälfte, mittlere 80 %, erst ab fünf Spielern) als Hilfe für eigene Richtwerte.
 
 ### Geändert
 - Rechtsprüfung Video und Gesundheit (#33, #49): Für ein Team mit Spielern unter 14 lässt sich ein Video nur anlegen, wenn für alle diese Spieler die Video-Einwilligung vorliegt. Freigaben nur noch an Gruppen des eigenen Teams (bestehende Freigaben an andere Gruppen werden zurückgenommen). Video-Löschfrist Standard 6 statt 12 Monate, höchstens 12 statt 36. Die Spielfähigkeit lässt sich nur noch mit Gesundheits-Einwilligung setzen und sehen, der Widerruf löscht sie, alte Werte ohne Einwilligung entfernt die Migration und der Löschlauf. Der Einwilligungstext Gesundheit enthält die Schweigepflichtentbindung gegenüber der Physio.
@@ -21,9 +26,10 @@
 - Testverein: keine Trainings an Feiertagen.
 
 ### Für Entwickler
-- Neue Bibliotheken (AGPL-3.0-kompatibel): `@aws-sdk/client-s3` (Apache-2.0), `konva` und `react-konva` (MIT).
+- Neue Bibliotheken (AGPL-3.0-kompatibel): `@aws-sdk/client-s3` (Apache-2.0), `konva` und `react-konva` (MIT), `simple-statistics` (ISC, Median und Perzentile).
 - Migrationen 0039 (Zeichnungen), 0040 (Maßnahmen), 0041 (Kaderplanung), 0042 (Video-Frist, Gruppenfreigaben, Spielfähigkeit ohne Einwilligung); neues Recht `measure:manage`, neues Modul `measures`.
-- Neue E2E-Spec `massnahmen`.
+- Neue E2E-Specs `massnahmen`, `richtwerte`, `vitalwerte`.
+- Migrationen 0043 (Richtwerte mit Mindestwert, Position, Bereich; Altersbezug und Altersklassen je Verein) und 0044 (Kategorie `vital`, Präfix `vital_` reserviert, Tabellen `test_programs`, `test_program_metrics`, `vital_access_log`); neues Modul `vital`.
 
 ## [0.9.0] - 2026-12-20
 
