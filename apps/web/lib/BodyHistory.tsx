@@ -48,7 +48,7 @@ export function BodyHistory({ playerId, onChange }: { playerId: string; onChange
         <WhoSees>{t("sehenAlleDieDieses")}</WhoSees>
       }>
         {entries.length === 0 && <Row>{t("nochKeineWerteEingetragen")}</Row>}
-        {data.bmi !== null && <Row>{t("bmi", { value: data.bmi.toLocaleString(appLocale(), { maximumFractionDigits: 1 }) })}</Row>}
+        {data.bmi != null && <Row>{t("bmi", { value: data.bmi.toLocaleString(appLocale(), { maximumFractionDigits: 1 }) })}</Row>}
         {entries.map((e) => (
           <Row key={e.id} sub={deDay(e.measuredOn)} value={data.canEdit ? (
             <Button variant="plain" aria-label={t("vomLoeschen", { label: BODY_KIND_L[e.kind], v2: deDay(e.measuredOn) })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>

@@ -116,6 +116,21 @@ describe("M21 Teil B: Körper- und Vitalwerte", () => {
   });
 });
 
+describe("M21 Teil B: Löschlauf nach Einwilligungsstand", () => {
+  it("löscht Vitalwerte, sobald die Einwilligung nicht mehr gilt (eigenes Konto ohne eigene Zustimmung)", async () => {
+    const ben = await playerId("Ben");
+    const p1 = await login("eltern1@dummy.test");
+    await send(p1, "put", `/me/wellness-consents/${ben}/vital`).expect(200);
+    await send(p1, "post", `/players/${ben}/vitals`, { values: { vital_resting_hr: 60 } }).expect(201);
+    expect((await runRetention(db, new Date())).vital).toBe(0);
+    // Ben bekommt ein eigenes Spielerkonto: ab 14 muss er selbst zustimmen, die Zeile der Eltern bleibt aber unwiderrufen.
+    const [u] = await db.insert(s.users).values({ name: "Ben Beispiel", email: "ben-m21b@dummy.test", emailVerified: true }).returning();
+    await db.update(s.players).set({ userId: u!.id }).where(eq(s.players.id, ben));
+    expect((await runRetention(db, new Date())).vital).toBe(1);
+    await db.update(s.players).set({ userId: null }).where(eq(s.players.id, ben));
+  });
+});
+
 describe("M21 Teil B: Testprogramme je Altersklasse", () => {
   it("Vorschläge kommen einmal, Programm passend zur Altersklasse; pflegen nur mit metric:manage", async () => {
     const coach = await login("trainer@dummy.test");
