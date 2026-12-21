@@ -48,7 +48,7 @@ export function HealthConsent() {
         <WhoSees>{t("werSiehtEintraege")}</WhoSees>
       </Section>
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
-      {info.players.map((p) => <HealthDetail key={`${p.playerId}-${version}`} playerId={p.playerId} heading={t("vonName", { name: p.self ? t("ich") : p.firstName })} />)}
+      {info.players.map((p) => <HealthDetail key={`${p.playerId}-${version}`} playerId={p.playerId} heading={p.self ? t("eigene") : t("vonName", { name: p.firstName })} />)}
     </>
   );
 }

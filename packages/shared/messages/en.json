@@ -2611,7 +2611,11 @@
       "fehlen": "No answer yet: {namen}",
       "werSieht": "Who sees what: only the team’s coaching staff sees the answers.",
       "werSiehtTeam": "Who sees what: the coaching staff sees the individual answers; the team only sees the summary without free texts.",
-      "werSiehtAnonym": "Who sees what: the answers are stored without names. The result appears from 3 answers."
+      "werSiehtAnonym": "Who sees what: the answers are stored without names. The result appears from 3 answers.",
+      "zahlUngueltig": "Please enter a number, for example 7.5.",
+      "zahlBereich": "Please enter a number from {min} to {max}.",
+      "zahlMin": "Please enter a number of at least {min}.",
+      "zahlMax": "Please enter a number of at most {max}."
     }
   },
   "wellness": {
@@ -2679,7 +2683,8 @@
         "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coach of the team, like wellness and training load. You, your parents and the head coach and assistant coach may import.",
         "widerrufenText": "All values from files are deleted immediately."
       }
-    }
+    },
+    "verlaufEigen": "Your history"
   },
   "belastung": {
     "teamTitel": "Training load",
@@ -2721,7 +2726,8 @@
     "auWoche": "Load in 7 days",
     "verhaeltnis": "Ratio {wert}",
     "diagramm": "Load per day",
-    "eigeneNochKeine": "No load values yet. After training and games you are asked briefly; the history then appears here."
+    "eigeneNochKeine": "No load values yet. After training and games you are asked briefly; the history then appears here.",
+    "verlaufEigen": "Your training load"
   },
   "fitness": {
     "titel": "Fitness data of {name}",
@@ -2738,7 +2744,9 @@
     "tag": "Day",
     "schonDa": "already there",
     "uebernehmen": "Import",
-    "uebernommen": "Imported: {inserted, plural, one {# value} other {# values}}{duplicates, plural, =0 {} other {, # already there}}."
+    "uebernommen": "Imported: {inserted, plural, one {# value} other {# values}}{duplicates, plural, =0 {} other {, # already there}}.",
+    "nichtErkannt": "OpenHockey does not know these columns, they are skipped: {spalten}. Allowed are datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
+    "titelEigen": "Your fitness data"
   },
   "gesundheit": {
     "titel": "Health",
@@ -2795,6 +2803,7 @@
     "gespeichert": "Saved.",
     "fehler": "That did not work.",
     "werSiehtEintraege": "Who sees what: entries and treatments are visible only to you, your parents (for minors) and people the club has explicitly given this right (e.g. physio). Coaches only see availability to play. Every view is logged.",
+    "werSiehtEintraegeBerechtigte": "Who sees what: entries and treatments are visible only to the player, their parents (for minors) and people with this permission, like you. The coaching staff only sees fitness to play. Every time you read them is logged, and the player and their parents see that log.",
     "protokoll": "Who has viewed",
     "protokollVon": "Log of {name}",
     "keinZugriff": "Nobody except you has viewed so far.",
@@ -2820,7 +2829,8 @@
     "widerrufenTitel": "Withdraw consent for {name}?",
     "widerrufenText": "All entries and treatments are deleted immediately. Availability and log remain.",
     "widerrufen": "Withdraw and delete",
-    "widerrufenFertig": "Withdrawn. {count, plural, =0 {There were no entries.} one {# entry deleted.} other {# entries deleted.}}"
+    "widerrufenFertig": "Withdrawn. {count, plural, =0 {There were no entries.} one {# entry deleted.} other {# entries deleted.}}",
+    "eigene": "Your health"
   },
   "video": {
     "titel": "Video",

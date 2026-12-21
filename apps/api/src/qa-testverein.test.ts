@@ -51,6 +51,16 @@ describe("QA 20.12. Testverein", () => {
     expect(nobody).toEqual([]);
   });
 
+  it("QA 21.12. ISSUE-002: jeder Minderjährige hat ein Elternteil (sonst gilt keine Einwilligung für Gesundheit, Wellness, Video)", async () => {
+    const players = await db.select({ id: s.players.id, birthDate: s.players.birthDate })
+      .from(s.players).where(and(eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt)));
+    const linked = new Set((await db.select({ playerId: s.parentPlayerLinks.playerId }).from(s.parentPlayerLinks)).map((l) => l.playerId));
+    const now = new Date();
+    const minors = players.filter((p) => ageOn(new Date(`${p.birthDate}T00:00:00Z`), now) < 18);
+    expect(minors.some((p) => ageOn(new Date(`${p.birthDate}T00:00:00Z`), now) >= 16)).toBe(true);
+    expect(minors.filter((p) => !linked.has(p.id))).toEqual([]);
+  });
+
   it("ISSUE-001: eltern@ sieht zwei Kinder mit verschiedenen Vornamen", async () => {
     const me = (await (await login("eltern@testverein.test")).get("/me").expect(200)).body;
     expect(me.kids).toHaveLength(2);

@@ -140,8 +140,11 @@ export class VideoController {
       .where(and(eq(s.videos.teamId, teamId), eq(s.videos.clubId, a.clubId))).orderBy(desc(s.videos.createdAt));
     const st = await videoSettings(this.db, a.clubId);
     const used = await usedVideoBytes(this.db, a.clubId);
-    const games = this.may(a, "video:manage", teamId) ? await this.db.select({ id: s.games.id, opponent: s.games.opponent, startsAt: s.games.startsAt }).from(s.games)
-      .where(and(eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId))).orderBy(desc(s.games.startsAt)).limit(50) : [];
+    // QA 21.12.: games.starts_at ist meist leer (es gilt der Termin), also die Zeit des Termins nehmen, sonst fehlt das Datum.
+    const gameStart = sql<Date>`coalesce(${s.games.startsAt}, ${s.events.startsAt})`.mapWith(s.events.startsAt);
+    const games = this.may(a, "video:manage", teamId) ? await this.db.select({ id: s.games.id, opponent: s.games.opponent, startsAt: gameStart }).from(s.games)
+      .innerJoin(s.events, eq(s.events.id, s.games.eventId))
+      .where(and(eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId))).orderBy(desc(gameStart)).limit(50) : [];
     return {
       canManage: this.may(a, "video:manage", teamId), canAnnotate: this.may(a, "video:annotate", teamId),
       quotaBytes: st.quotaGb * GB, usedBytes: used, games,

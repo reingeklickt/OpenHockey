@@ -11,7 +11,8 @@ import s from "./tests/tests.module.css";
 interface Metric { key: string; name: string; unit: string | null; decimals: number; points: { day: string; value: number }[] }
 
 /** v0.9.0 Teil F: eigener Wellness-Verlauf eines Spielers (letzte 4 oder 12 Wochen), Diagramm mit Tabelle. */
-export function WellnessHistory({ playerId, name }: { playerId: string; name: string }) {
+/** `name` leer = eigenes Konto: „Dein Verlauf“ statt „Verlauf von mich“ (QA 21.12.). */
+export function WellnessHistory({ playerId, name }: { playerId: string; name?: string }) {
   const t = useTranslations("wellness");
   const [weeks, setWeeks] = useState<"4" | "12">("4");
   const [data, setData] = useState<Metric[] | null>(null);
@@ -23,8 +24,8 @@ export function WellnessHistory({ playerId, name }: { playerId: string; name: st
   if (!data) return null;
   const withValues = data.filter((m) => m.points.length);
   return (
-    <section className={s.section} aria-label={t("verlaufVon", { name })}>
-      <h3 className={s.title}>{t("verlaufVon", { name })}</h3>
+    <section className={s.section} aria-label={name ? t("verlaufVon", { name }) : t("verlaufEigen")}>
+      <h3 className={s.title}>{name ? t("verlaufVon", { name }) : t("verlaufEigen")}</h3>
       <Segmented label={t("zeitraum")} value={weeks} onChange={setWeeks}
         options={[{ id: "4", label: t("wochen", { n: 4 }) }, { id: "12", label: t("wochen", { n: 12 }) }]} />
       {withValues.length === 0 ? <p className={s.muted}>{t("nochKeineWerte")}</p> : withValues.map((m) => (
@@ -46,7 +47,7 @@ export function WellnessHistory({ playerId, name }: { playerId: string; name: st
 interface Load { daily: number[]; from: string; to: string; enough: boolean; days: number; week: number; acute: number | null; chronic: number | null; ratio: number | null; zone: string | null }
 
 /** v0.9.0 Teil G: eigene Belastung (Tagesbelastung der letzten 8 Wochen, Verhältnis akut zu chronisch, neutral formuliert). */
-export function LoadHistory({ playerId, name }: { playerId: string; name: string }) {
+export function LoadHistory({ playerId, name }: { playerId: string; name?: string }) {
   const t = useTranslations("belastung");
   const [d, setD] = useState<Load | null>(null);
   useEffect(() => { api<Load>(`/players/${playerId}/load`).then(setD).catch(() => setD(null)); }, [playerId]);
@@ -54,8 +55,8 @@ export function LoadHistory({ playerId, name }: { playerId: string; name: string
   const start = Date.parse(`${d.from}T12:00:00Z`);
   const points = d.daily.map((v, i) => ({ heldOn: new Date(start + i * 86_400_000).toISOString().slice(0, 10), value: v }));
   return (
-    <section className={s.section} aria-label={t("verlaufVon", { name })}>
-      <h3 className={s.title}>{t("verlaufVon", { name })}</h3>
+    <section className={s.section} aria-label={name ? t("verlaufVon", { name }) : t("verlaufEigen")}>
+      <h3 className={s.title}>{name ? t("verlaufVon", { name }) : t("verlaufEigen")}</h3>
       {d.days === 0 ? <p className={s.muted}>{t("eigeneNochKeine")}</p> : (
       <div className={s.test}>
         <div className={s.latest}>

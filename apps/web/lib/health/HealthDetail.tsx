@@ -133,7 +133,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
               </div>
             ) : <Actions><Button onPress={() => setForm({ kind: "injury", title: "", bodyRegion: "", occurredOn: today(), note: "" })}><Plus size={18} aria-hidden />{t("neuerEintrag")}</Button></Actions>)}
           </Surface>
-          <WhoSees>{t("werSiehtEintraege")}</WhoSees>
+          <WhoSees>{d.canRecord ? t("werSiehtEintraegeBerechtigte") : t("werSiehtEintraege")}</WhoSees>
         </Section>
       )}
       {d.log && (

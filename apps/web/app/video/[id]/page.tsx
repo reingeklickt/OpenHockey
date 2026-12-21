@@ -70,7 +70,7 @@ export default function VideoDetail() {
         <Timeline durationMs={data.durationMs} nowMs={now} onSeek={(ms) => player.current?.seek(ms)}
           lanes={buttons.map((b) => ({ id: b.id, label: b.label, color: b.color, marks: (data.markers ?? []).filter((m) => m.buttonId === b.id).map((m) => ({ id: m.id, atMs: m.atMs, title: b.label })) }))} />
       )}
-      <ClipList clips={data.clips} selected={activeClip} />
+      <ClipList clips={data.clips} selected={activeClip} full={!!data.full} />
       {clip && <ClipComments clipId={clip.id} />}
       {clip && data.canAnnotate && (
         <Section title={t("clipTeilen")}>
