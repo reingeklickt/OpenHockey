@@ -95,7 +95,8 @@ export default function Kalender() {
             <TeamOptions teams={teams} />
           </SelectField>
         )}
-        {venues && venues.venues.length > 0 && (
+        {/* Vereinfachung 21.12. (U11): Hallenfilter nur für wer die Belegung sieht, oder wenn der Link schon eine Halle setzt. */}
+        {venues && venues.venues.length > 0 && (venues.seesOccupancy || venue) && (
           <SelectField label={t("halle")} value={venue} onChange={(e) => { setDay(null); setVenue(e.target.value); }}>
             <option value="">{t("alleHallen")}</option>
             {venues.venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}

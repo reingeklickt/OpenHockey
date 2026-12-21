@@ -699,6 +699,8 @@
     "tagHeute": "{day} (heute)"
   },
   "allgemein": {
+    "mehr": "Mehr",
+    "weniger": "Weniger",
     "keinVereinTermine": "Dein Konto gehört zu keinem Verein (mehr), darum gibt es hier keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.",
     "team": "Team",
     "alleTeams": "Alle Teams",
@@ -1475,6 +1477,9 @@
     "ohneAbteilung": "Ohne Abteilung"
   },
   "terminNeu": {
+    "eiszeitUebernehmen": "Eiszeit übernehmen",
+    "eiszeitKnopf": "{zeit}, {halle}",
+    "endeVorschlag": "Vorschlag: {min} Minuten nach Beginn",
     "bitteBeginnUndEnde": "Bitte Beginn und Ende vollständig angeben.",
     "dasEndeMussNach": "Das Ende muss nach dem Beginn liegen.",
     "achtungDerTerminLiegt": "Achtung: Der Termin liegt in der Vergangenheit. Für vergangene Termine werden die Eltern nicht benachrichtigt (bei einer Serie nur für die noch bevorstehenden). Zum Nachtragen noch einmal auf „Trotzdem anlegen“ tippen.",

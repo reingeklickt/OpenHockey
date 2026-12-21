@@ -25,6 +25,7 @@ const DAYS = 4;
 export default function TargetActual() {
   const t = useTranslations("leistungstests.sollIst");
   const tl = useTranslations("leistungstests");
+  const tn = useTranslations("nav");
   const me = useMe();
   const toast = useToast();
   const teams = useMemo(() => (me?.teams ?? []).filter((x) => x.canViewTests), [me]);
@@ -80,7 +81,7 @@ export default function TargetActual() {
   const recent = (data?.days ?? []).slice(-DAYS);
 
   return (
-    <Shell title={t("titel")}>
+    <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
       <p className={st.lead}>{t("lead")}</p>
       <p className={st.links}>
         <Link className={st.back} href={`/tests?team=${team}`}>{t("zurueck")}</Link>

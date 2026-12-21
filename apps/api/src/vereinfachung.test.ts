@@ -85,4 +85,14 @@ describe("Vereinfachung 21.12.: Termin als Kalenderdatei, Positionen, eigenes Ko
     expect(players.length).toBeGreaterThan(0);
     expect(players.every((p: any) => p.self === false)).toBe(true);
   });
+
+  it("GET /teams/:id/ice-slots: Eiszeiten für das Terminformular, nur für wer Termine anlegen darf", async () => {
+    const admin = await login("admin@dummy.test");
+    const halle = (await send(admin, "post", "/venues", { name: "Eishalle Vereinfachung", kind: "ice" }).expect(201)).body.id;
+    await send(admin, "post", `/venues/${halle}/slots`, { teamId: ids.u11, weekday: 3, startsAt: "17:00", endsAt: "18:15", validFrom: "2020-01-01" }).expect(201);
+    await send(admin, "post", `/venues/${halle}/slots`, { teamId: ids.u11, weekday: 5, startsAt: "16:00", endsAt: "17:00", validFrom: "2020-01-01", validTo: "2020-12-31" }).expect(201);
+    const r = await (await login("trainer@dummy.test")).get(`/teams/${ids.u11}/ice-slots`).expect(200);
+    expect(r.body.slots).toEqual([expect.objectContaining({ venueId: halle, venueName: "Eishalle Vereinfachung", weekday: 3, startsAt: "17:00", endsAt: "18:15" })]);
+    await (await login("eltern1@dummy.test")).get(`/teams/${ids.u11}/ice-slots`).expect(403);
+  });
 });

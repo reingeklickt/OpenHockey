@@ -699,6 +699,8 @@
     "tagHeute": "{day} (today)"
   },
   "allgemein": {
+    "mehr": "More",
+    "weniger": "Less",
     "keinVereinTermine": "Your account no longer belongs to a club, so there are no events here. If that is wrong, please contact your club.",
     "team": "Team",
     "alleTeams": "All teams",
@@ -1475,6 +1477,9 @@
     "ohneAbteilung": "No department"
   },
   "terminNeu": {
+    "eiszeitUebernehmen": "Use an ice time",
+    "eiszeitKnopf": "{zeit}, {halle}",
+    "endeVorschlag": "Suggested: {min} minutes after the start",
     "bitteBeginnUndEnde": "Please enter the complete start and end.",
     "dasEndeMussNach": "The end must be after the start.",
     "achtungDerTerminLiegt": "Note: the event is in the past. Parents are not notified for past events (for a series only for the upcoming ones). To add it anyway, tap “Create anyway” again.",

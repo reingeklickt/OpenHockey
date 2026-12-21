@@ -1,15 +1,20 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { localToUtc } from "@openhockey/shared";
 import { api, ApiError, useMe } from "../../../../lib/api";
 import { homePath } from "../../../../lib/shell/nav";
 import { CalendarPlus } from "lucide-react";
 import { Actions, Button, Field, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
-import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../../lib/Venue";
+import { ConflictWarning, slotLabel, useVenues, venueConflictOf, type IceSlot, type VenueWarning } from "../../../../lib/Venue";
+import { nextWeekday, plusMinutes, todayIn } from "../../../../lib/views";
 import { useSubgroups } from "../../../../lib/Subgroups";
 import s from "../../../verwaltung.module.css";
+import n from "./new.module.css";
+
+/** Übliche Dauer, wenn keine Eiszeit gewählt ist (Usability-Review 21.12., U3). */
+const DEFAULT_MINUTES = 75;
 
 export default function NewEvent() {
   const tr = useTranslations("terminNeu");
@@ -23,20 +28,34 @@ export default function NewEvent() {
   const { list: subgroups } = useSubgroups(id);
   const [subgroupId, setSubgroupId] = useState("");
   const team = me?.teams.find((t) => t.id === id);
+  // Vereinfachung 21.12. (U3): Training vorbelegt, Ende folgt dem Beginn, Eiszeiten des Teams als Schnellauswahl.
+  const [type, setType] = useState("training");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [endTouched, setEndTouched] = useState(false);
+  const [slots, setSlots] = useState<IceSlot[]>([]);
+  useEffect(() => { api<{ slots: IceSlot[] }>(`/teams/${id}/ice-slots`).then((r) => setSlots(r.slots)).catch(() => setSlots([])); }, [id]);
+  const tz = me?.club?.timezone ?? "Europe/Berlin";
+  const slotsTitle = useId();
+  function pickSlot(x: IceSlot) {
+    const now = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+    const day = nextWeekday(todayIn(tz), now, x.weekday, x.startsAt);
+    setType("training"); setStart(`${day}T${x.startsAt}`); setEnd(`${day}T${x.endsAt}`); setEndTouched(true); setVenueId(x.venueId);
+    setConflict(null); setPastOk(false); setError("");
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const tz = me?.club?.timezone ?? "Europe/Berlin";
-    const start = localToUtc(String(f.get("start")), tz);
-    const end = localToUtc(String(f.get("end")), tz);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) { setError(tr("bitteBeginnUndEnde")); return; }
-    if (end <= start) { setError(tr("dasEndeMussNach")); return; }
+    const startAt = localToUtc(String(f.get("start")), tz);
+    const endAt = localToUtc(String(f.get("end")), tz);
+    if (isNaN(startAt.getTime()) || isNaN(endAt.getTime())) { setError(tr("bitteBeginnUndEnde")); return; }
+    if (endAt <= startAt) { setError(tr("dasEndeMussNach")); return; }
     // Nachtragen ist erlaubt, aber ein vertipptes Datum soll auffallen: erst warnen, beim zweiten Klick anlegen.
-    if (end < new Date() && !pastOk) { setPastOk(true); setError(tr("achtungDerTerminLiegt")); return; }
+    if (endAt < new Date() && !pastOk) { setPastOk(true); setError(tr("achtungDerTerminLiegt")); return; }
     try {
       await api(`/teams/${id}/events`, { method: "POST", body: {
-        type: f.get("type"), startsAt: start.toISOString(), endsAt: end.toISOString(),
+        type, startsAt: startAt.toISOString(), endsAt: endAt.toISOString(),
         location: String(f.get("location") ?? "").trim() || undefined, venueId: venueId || undefined,
         note: String(f.get("note")) || undefined, weeklyCount: Number(f.get("weekly")) || 1,
         allowConflict: conflict !== null, subgroupId: subgroupId || undefined,
@@ -53,10 +72,20 @@ export default function NewEvent() {
   return (
     <Shell title={team ? tr("neuerTerminTeam", { team: team.name }) : tr("neuerTermin")}>
       <Surface as="form" className={s.form} onSubmit={submit} onChange={() => { if (pastOk) { setPastOk(false); setError(""); } setConflict(null); }}>
-        <SelectField label={tr("art")} name="type"><option value="game">{tr("spiel")}</option><option value="training">{tr("training")}</option><option value="tournament">{tr("turnier")}</option></SelectField>
+        {slots.length > 0 && (
+          <div role="group" aria-labelledby={slotsTitle}>
+            <p id={slotsTitle} className={s.label}>{tr("eiszeitUebernehmen")}</p>
+            <div className={n.slots}>
+              {slots.map((x) => <Button key={x.id} onPress={() => pickSlot(x)}>{tr("eiszeitKnopf", { zeit: slotLabel(x), halle: x.venueName })}</Button>)}
+            </div>
+          </div>
+        )}
+        <SelectField label={tr("art")} name="type" value={type} onChange={(e) => setType(e.target.value)}><option value="training">{tr("training")}</option><option value="game">{tr("spiel")}</option><option value="tournament">{tr("turnier")}</option></SelectField>
         <div className={s.two}>
-          <Field label={tr("beginn")} name="start" type="datetime-local" required />
-          <Field label={tr("ende")} name="end" type="datetime-local" required />
+          <Field label={tr("beginn")} name="start" type="datetime-local" required value={start}
+            onChange={(e) => { setStart(e.target.value); if (!endTouched) setEnd(plusMinutes(e.target.value, DEFAULT_MINUTES)); }} />
+          <Field label={tr("ende")} name="end" type="datetime-local" required value={end} hint={endTouched ? undefined : tr("endeVorschlag", { min: DEFAULT_MINUTES })}
+            onChange={(e) => { setEnd(e.target.value); setEndTouched(true); }} />
         </div>
         {venues && venues.venues.length > 0 && (
           <SelectField label={tr("halle")} name="venue" value={venueId} onChange={(e) => setVenueId(e.target.value)} hint={tr("mitHallePrueftOpenhockey")}>
@@ -64,13 +93,13 @@ export default function NewEvent() {
             {venues.venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </SelectField>
         )}
+        <Field label={venueId ? tr("ortOptionalSonstHallenname") : tr("ort")} name="location" required={!venueId} />
         {subgroups && subgroups.subgroups.length > 0 && (
           <SelectField label={tr("fuerWen")} name="subgroup" value={subgroupId} onChange={(e) => setSubgroupId(e.target.value)} hint={tr("mitTeilgruppeSehenNur")}>
             <option value="">{tr("ganzesTeam")}</option>
             {subgroups.subgroups.map((g) => <option key={g.id} value={g.id}>{tr("teilgruppe", { name: g.name })}</option>)}
           </SelectField>
         )}
-        <Field label={venueId ? tr("ortOptionalSonstHallenname") : tr("ort")} name="location" required={!venueId} />
         <Field label={tr("hinweisOptional")} name="note" hint={tr("derHinweisStehtAuch")} />
         <Field label={tr("woechentlichWiederholen")} name="weekly" type="number" min={1} max={52} defaultValue={1} hint={tr("anzahlTermineInsgesamt1")} />
         {error && <Notice tone={pastOk ? "warning" : "error"}>{error}</Notice>}

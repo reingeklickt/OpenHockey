@@ -1,0 +1,2 @@
+/* Vereinfachung 21.12. (U3): Eiszeiten des Teams als Schnellauswahl über dem Formular. */
+.slots { display: flex; flex-wrap: wrap; gap: var(--space-sm); }

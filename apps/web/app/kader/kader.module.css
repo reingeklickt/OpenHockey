@@ -39,6 +39,10 @@
     grid-template-columns: 48px minmax(10rem, 1.4fr) minmax(7rem, 1fr) minmax(12rem, 1.2fr) minmax(0, auto) 18px;
     grid-template-areas: "num name pos part status chev";
   }
+  .sheet[data-nopart] .head, .sheet[data-nopart] .row {
+    grid-template-columns: 48px minmax(10rem, 1.4fr) minmax(7rem, 1fr) minmax(0, auto) 18px;
+    grid-template-areas: "num name pos status chev";
+  }
   .head {
     display: grid; column-gap: var(--space-md); padding: 0 var(--space-md) var(--space-xs) var(--space-sm);
     font-size: 13px; font-weight: 700; color: var(--c-muted);

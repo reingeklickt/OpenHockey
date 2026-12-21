@@ -28,6 +28,7 @@ type Mode = "latest" | "compare";
 export default function TeamComparison() {
   const t = useTranslations("leistungstests.vergleich");
   const tl = useTranslations("leistungstests");
+  const tn = useTranslations("nav");
   const me = useMe();
   const toast = useToast();
   const teams = useMemo(() => me?.teams ?? [], [me]);
@@ -97,7 +98,7 @@ export default function TeamComparison() {
   const num = (v: number, decimals: number) => (mode === "compare" ? `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmtNumber(Math.abs(v), decimals)}` : fmtNumber(v, decimals));
 
   return (
-    <Shell title={t("titel")}>
+    <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
       <p className={st.lead}>{t("lead")}</p>
       {staffTeam && <p><Link className={st.back} href={`/tests?team=${team}`}>{t("zumKatalog")}</Link></p>}
       {teams.length > 1 && (

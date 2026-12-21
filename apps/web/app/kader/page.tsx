@@ -105,12 +105,13 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
   const tr = useTranslations("kader");
   const anyPart = players.some((p) => p.participation.total);
   return (
-    <section className={k.sheet} aria-labelledby="spielerbogen">
+    // Vereinfachung 21.12. (U10): Spalte „Beteiligung“ erst, wenn ein Spieler Werte hat.
+    <section className={k.sheet} aria-labelledby="spielerbogen" data-nopart={!anyPart || undefined}>
       <h2 id="spielerbogen" className={k.title}>{tr("spieler", { length: players.length })}{out ? tr("nichtVerfuegbar", { out }) : ""})</h2>
       {players.length === 0 ? <p className={k.empty}>{tr("nochKeineSpielerIm")}</p> : (
         <>
           <div className={k.head} aria-hidden>
-            <span>{tr("nr")}</span><span>{tr("name")}</span><span>{tr("position")}</span><span>{tr("beteiligung")}</span><span />
+            <span>{tr("nr")}</span><span>{tr("name")}</span><span>{tr("position")}</span>{anyPart && <span>{tr("beteiligung")}</span>}<span />
           </div>
           <ul className={k.rows}>
             {players.map((p) => {
@@ -126,14 +127,14 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
                       {p.position ? <><SrOnly>, </SrOnly>{POSITION_L[p.position]}</> : <span className={k.none} aria-hidden>–</span>}
                       {kind && <span className={k.kind}><SrOnly>, </SrOnly>{kind}</span>}
                     </span>
-                    <span className={k.part}>
+                    {anyPart && <span className={k.part}>
                       {pct !== null ? (
                         <>
                           <span className={k.bar} aria-hidden><span style={{ width: `${pct}%` }} /></span>
                           <span className={k.partText}><SrOnly>{tr("beteiligung2")}{" "}</SrOnly>{participationText(p.participation)}</span>
                         </>
                       ) : <span className={k.none} aria-hidden>–</span>}
-                    </span>
+                    </span>}
                     <span className={k.status}>
                       {unavailable ? <StatusPill tone="warning">{tr("nichtVerfuegbarBis", { v1: shortDay(p.unavailableUntil!, today) })}</StatusPill>
                         : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? tr("leihe") : "verliehen"}{" "}{tr("bis2", { v1: shortDay(p.loan.endsOn, today) })}</StatusPill> : null}
