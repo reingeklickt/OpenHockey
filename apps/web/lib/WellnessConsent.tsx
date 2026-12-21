@@ -58,9 +58,9 @@ export function WellnessConsent() {
         </Section>
       ))}
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
-      {info.purposes.includes("wellness") && ok("wellness").map((p) => <WellnessHistory key={p.playerId} playerId={p.playerId} name={p.self ? t("ich") : p.firstName} />)}
-      {info.purposes.includes("load") && ok("load").map((p) => <LoadHistory key={p.playerId} playerId={p.playerId} name={p.self ? t("ich") : p.firstName} />)}
-      {info.purposes.includes("fitness:csv") && ok("fitness:csv").map((p) => <FitnessImport key={`${p.playerId}-${version}`} playerId={p.playerId} name={p.self ? t("ich") : p.firstName} />)}
+      {info.purposes.includes("wellness") && ok("wellness").map((p) => <WellnessHistory key={p.playerId} playerId={p.playerId} name={p.self ? undefined : p.firstName} />)}
+      {info.purposes.includes("load") && ok("load").map((p) => <LoadHistory key={p.playerId} playerId={p.playerId} name={p.self ? undefined : p.firstName} />)}
+      {info.purposes.includes("fitness:csv") && ok("fitness:csv").map((p) => <FitnessImport key={`${p.playerId}-${version}`} playerId={p.playerId} name={p.self ? undefined : p.firstName} />)}
     </>
   );
 }

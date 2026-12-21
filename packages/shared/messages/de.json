@@ -2683,7 +2683,8 @@
         "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams, wie Wellness und Belastung. Übernehmen dürfen du, deine Eltern und Cheftrainer und Co-Trainer.",
         "widerrufenText": "Alle Werte aus Dateien werden sofort gelöscht."
       }
-    }
+    },
+    "verlaufEigen": "Dein Verlauf"
   },
   "belastung": {
     "teamTitel": "Belastung",
@@ -2725,7 +2726,8 @@
     "auWoche": "Belastung in 7 Tagen",
     "verhaeltnis": "Verhältnis {wert}",
     "diagramm": "Belastung je Tag",
-    "eigeneNochKeine": "Noch keine Belastungswerte. Nach Training und Spiel wird kurz gefragt, danach erscheint hier der Verlauf."
+    "eigeneNochKeine": "Noch keine Belastungswerte. Nach Training und Spiel wird kurz gefragt, danach erscheint hier der Verlauf.",
+    "verlaufEigen": "Deine Belastung"
   },
   "fitness": {
     "titel": "Fitnessdaten von {name}",
@@ -2743,7 +2745,8 @@
     "schonDa": "schon da",
     "uebernehmen": "Übernehmen",
     "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}.",
-    "nichtErkannt": "Diese Spalten kennt OpenHockey nicht, sie werden übersprungen: {spalten}. Erlaubt sind datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden."
+    "nichtErkannt": "Diese Spalten kennt OpenHockey nicht, sie werden übersprungen: {spalten}. Erlaubt sind datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
+    "titelEigen": "Deine Fitnessdaten"
   },
   "gesundheit": {
     "titel": "Gesundheit",
@@ -2800,6 +2803,7 @@
     "gespeichert": "Gespeichert.",
     "fehler": "Das hat nicht geklappt.",
     "werSiehtEintraege": "Wer was sieht: Einträge und Behandlungen sehen nur du, deine Eltern (bei Minderjährigen) und Personen, denen der Verein dieses Recht ausdrücklich gegeben hat (z. B. Physio). Der Trainerstab sieht nur die Spielfähigkeit. Jeder Lesezugriff steht im Protokoll.",
+    "werSiehtEintraegeBerechtigte": "Wer was sieht: Einträge und Behandlungen sehen nur der Spieler, seine Eltern (bei Minderjährigen) und Personen mit diesem Recht, so wie du. Der Trainerstab sieht nur die Spielfähigkeit. Jeder deiner Lesezugriffe steht im Protokoll, das der Spieler und seine Eltern sehen.",
     "protokoll": "Wer hat gelesen",
     "protokollVon": "Protokoll von {name}",
     "keinZugriff": "Noch hat niemand außer dir gelesen.",
@@ -2825,7 +2829,8 @@
     "widerrufenTitel": "Einwilligung für {name} widerrufen?",
     "widerrufenText": "Alle Einträge und Behandlungen werden sofort gelöscht. Spielfähigkeit und Protokoll bleiben.",
     "widerrufen": "Widerrufen und löschen",
-    "widerrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Einträge.} one {# Eintrag gelöscht.} other {# Einträge gelöscht.}}"
+    "widerrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Einträge.} one {# Eintrag gelöscht.} other {# Einträge gelöscht.}}",
+    "eigene": "Deine Gesundheit"
   },
   "video": {
     "titel": "Video",

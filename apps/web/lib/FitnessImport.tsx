@@ -20,7 +20,7 @@ interface Preview {
  * v0.9.0 Teil I: Fitnessdaten als Datei übernehmen (Spieler, Eltern, Trainerstab mit `fitness:import`). Erst Vorschau, dann
  * Übernehmen; doppelte Tage fallen heraus. Ohne gültige Einwilligung zeigt die Karte nur den Hinweis (der Server prüft immer).
  */
-export function FitnessImport({ playerId, name }: { playerId: string; name: string }) {
+export function FitnessImport({ playerId, name }: { playerId: string; name?: string }) {
   const t = useTranslations("fitness");
   const [st, setSt] = useState<Status | null>(null);
   const [csv, setCsv] = useState<string | null>(null);
@@ -54,8 +54,8 @@ export function FitnessImport({ playerId, name }: { playerId: string; name: stri
 
   const fresh = preview ? preview.rows.filter((r) => !r.duplicate).length : 0;
   return (
-    <section className={t2.section} aria-label={t("titel", { name })}>
-      <h3 className={t2.title}>{t("titel", { name })}</h3>
+    <section className={t2.section} aria-label={name ? t("titel", { name }) : t("titelEigen")}>
+      <h3 className={t2.title}>{name ? t("titel", { name }) : t("titelEigen")}</h3>
       <Surface>
         {csvAdapter.state !== "ok" ? <p className={s.text}>{t("ohneEinwilligung")}</p> : (
           <>
