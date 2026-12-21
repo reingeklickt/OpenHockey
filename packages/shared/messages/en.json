@@ -2611,7 +2611,11 @@
       "fehlen": "No answer yet: {namen}",
       "werSieht": "Who sees what: only the team’s coaching staff sees the answers.",
       "werSiehtTeam": "Who sees what: the coaching staff sees the individual answers; the team only sees the summary without free texts.",
-      "werSiehtAnonym": "Who sees what: the answers are stored without names. The result appears from 3 answers."
+      "werSiehtAnonym": "Who sees what: the answers are stored without names. The result appears from 3 answers.",
+      "zahlUngueltig": "Please enter a number, for example 7.5.",
+      "zahlBereich": "Please enter a number from {min} to {max}.",
+      "zahlMin": "Please enter a number of at least {min}.",
+      "zahlMax": "Please enter a number of at most {max}."
     }
   },
   "wellness": {

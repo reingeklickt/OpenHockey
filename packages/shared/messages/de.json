@@ -2611,7 +2611,11 @@
       "fehlen": "Noch keine Antwort: {namen}",
       "werSieht": "Wer was sieht: Die Antworten sieht nur der Trainerstab des Teams.",
       "werSiehtTeam": "Wer was sieht: Der Trainerstab sieht die einzelnen Antworten; das Team sieht nur die Zusammenfassung ohne Freitexte.",
-      "werSiehtAnonym": "Wer was sieht: Die Antworten werden ohne Namen gespeichert. Das Ergebnis erscheint erst ab 3 Antworten."
+      "werSiehtAnonym": "Wer was sieht: Die Antworten werden ohne Namen gespeichert. Das Ergebnis erscheint erst ab 3 Antworten.",
+      "zahlUngueltig": "Bitte eine Zahl eingeben, zum Beispiel 7,5.",
+      "zahlBereich": "Bitte eine Zahl von {min} bis {max} eingeben.",
+      "zahlMin": "Bitte eine Zahl ab {min} eingeben.",
+      "zahlMax": "Bitte eine Zahl bis {max} eingeben."
     }
   },
   "wellness": {

@@ -1,9 +1,10 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { api, fmt, useMe } from "../../../../lib/api";
+import { parseDecimal } from "../../../../lib/decimal";
 import { appLocale } from "../../../../lib/locale";
 import { Actions, Button, Field, Loading, Notice, Section, Shell, Surface, useToast, WhoSees } from "../../../../lib/ui";
 import type { Question, Results, RoundDetail } from "../../types";
@@ -101,10 +102,7 @@ function AnswerForm({ round, playerId, onDone, onError }: { round: RoundDetail; 
 function QuestionInput({ q, name, value, onChange }: { q: Question; name: string; value: Value; onChange: (v: Value) => void }) {
   const tl = useTranslations("umfragen");
   const label = `${q.label}${q.required ? " *" : ""}`;
-  if (q.type === "number") {
-    return <Field label={label} type="number" inputMode="decimal" step="any" min={q.min ?? undefined} max={q.max ?? undefined} value={value === null ? "" : String(value)}
-      onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} required={q.required} />;
-  }
+  if (q.type === "number") return <NumberAnswer q={q} label={label} value={value} onChange={onChange} />;
   if (q.type === "text") {
     return (
       <div className={u.field}>
@@ -131,6 +129,26 @@ function QuestionInput({ q, name, value, onChange }: { q: Question; name: string
     </fieldset>
   );
 }
+
+/**
+ * Zahl-Antwort als Textfeld mit Zahlentastatur: nimmt „8,5“ wie „8.5“ (QA 21.12.: `type="number"` machte aus „8,5“ je nach
+ * Browser „85“). Ungültige Eingaben und Werte außerhalb von min/max hält der Browser mit einer eigenen Meldung auf.
+ */
+function NumberAnswer({ q, label, value, onChange }: { q: Question; label: string; value: Value; onChange: (v: Value) => void }) {
+  const t = useTranslations("umfragen.runde");
+  const [text, setText] = useState(() => (typeof value === "number" ? fmtNumber(value) : ""));
+  const ref = useRef<HTMLInputElement>(null);
+  const n = parseDecimal(text);
+  const error = n === null ? "" : Number.isNaN(n) ? t("zahlUngueltig")
+    : (q.min != null && n < q.min) || (q.max != null && n > q.max)
+      ? q.min != null && q.max != null ? t("zahlBereich", { min: q.min, max: q.max }) : q.min != null ? t("zahlMin", { min: q.min }) : t("zahlMax", { max: q.max! })
+      : "";
+  useEffect(() => { ref.current?.setCustomValidity(error); }, [error]);
+  return <Field ref={ref} label={label} inputMode="decimal" autoComplete="off" value={text} required={q.required}
+    onChange={(e) => { setText(e.target.value); const v = parseDecimal(e.target.value); onChange(v === null || Number.isNaN(v) ? null : v); }} />;
+}
+
+const fmtNumber = (n: number) => new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 3, useGrouping: false }).format(n);
 
 function ResultView({ r }: { r: Results }) {
   const t = useTranslations("umfragen.runde");
