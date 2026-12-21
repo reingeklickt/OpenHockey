@@ -316,7 +316,11 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
       const sib = siblingOf.get(i);
       let parentId = sib !== undefined ? parentOfIndex.get(sib) : undefined;
       if (!parentId) {
-        const u = await user(`${pick(rand() < 0.6 ? FEMALE : MALE)} ${p.last}`, i === fixedParentFor ? `eltern@${TESTVEREIN_DOMAIN}` : undefined);
+        // QA 21.12.: Elternteil heißt nie wie eines der eigenen Kinder (eltern@ hieß „Paula Ziegler“ wie die Tochter).
+        const kids = new Set([p.first, ...[...siblingOf].filter(([, older]) => older === i).map(([younger]) => plan[younger]!.first)]);
+        let first = pick(rand() < 0.6 ? FEMALE : MALE);
+        while (kids.has(first)) first = pick(rand() < 0.6 ? FEMALE : MALE);
+        const u = await user(`${first} ${p.last}`, i === fixedParentFor ? `eltern@${TESTVEREIN_DOMAIN}` : undefined);
         parentId = u.id;
       }
       parentOfIndex.set(i, parentId);
