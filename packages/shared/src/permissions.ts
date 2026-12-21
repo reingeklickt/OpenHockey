@@ -108,7 +108,9 @@ export type Action =
   /** v0.9.0 Teil L/M: Marker, Clips, Playlists und Kommentare anlegen, Videos teilen (Cheftrainer, Co-Trainer). Team-Ressource. */
   | "video:annotate"
   /** v0.9.0 Teil L: alle Videos eines Teams sehen und abspielen (Trainerstab inkl. Teammanager). Team-Ressource. */
-  | "video:view";
+  | "video:view"
+  /** #93: Maßnahmen über mehrere Teams (Lehrgang, Turnier, Fahrt) anlegen, Teilnehmer, Termine und Aufgaben pflegen (Admin, über Gruppen vergebbar). Vereins-Ressource. */
+  | "measure:manage";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -153,6 +155,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "test:manage",
   "test:record",
   "survey:manage",
+  "measure:manage",
 ]);
 
 /**
@@ -177,6 +180,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "test:manage", "test:record", "test:view",
   "survey:manage", "survey:view", "wellness:view", "load:view", "fitness:import", "health:record", "health:status",
   "video:manage", "video:annotate", "video:view",
+  "measure:manage",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -281,7 +285,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
-      "privacy:export", "privacy:erase", "venue:manage", "group:manage", "metric:manage",
+      "privacy:export", "privacy:erase", "venue:manage", "group:manage", "metric:manage", "measure:manage",
       ...TEAM_STAFF,
     ]),
   },
@@ -460,6 +464,7 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "video:manage": "with-team",
   "video:annotate": "with-team",
   "video:view": "with-team",
+  "measure:manage": "club",
 };
 
 function resourceFits(action: Action, r: Resource): boolean {

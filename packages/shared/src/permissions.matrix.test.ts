@@ -22,6 +22,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "group:manage": true, "org:view": true, "announcement:send": true, "training:plan": true, "attendance:record": true, "attendance:view": true, "game:manage": true, "game:record": true, "stats:view": true, "metric:manage": true,
   "test:manage": true, "test:record": true, "test:view": true,
   "survey:manage": true, "survey:view": true, "wellness:view": true, "load:view": true, "fitness:import": true, "health:record": true, "health:status": true, "video:manage": true, "video:annotate": true, "video:view": true,
+  "measure:manage": true,
 };
 const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
 

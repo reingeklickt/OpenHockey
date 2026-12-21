@@ -1,8 +1,8 @@
 import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, toLocale, parentAccessSchema, visiblePlayerIds, type TintSet } from "@openhockey/shared";
+import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, toLocale, parentAccessSchema, visiblePlayerIds, type ActorContext, type TintSet } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
@@ -145,6 +145,10 @@ export class MeController {
       canManageGroups: !!a && a.modules.has("groups") && can(a, "group:manage", { type: "club", clubId: a.clubId }, now),
       // M15 Teil C: Wertekatalog der Statistik pflegen.
       canManageMetrics: !!a && a.modules.has("games") && can(a, "metric:manage", { type: "club", clubId: a.clubId }, now),
+      // #93: Maßnahmen über mehrere Teams anlegen und pflegen.
+      canManageMeasures: !!a && a.modules.has("measures") && can(a, "measure:manage", { type: "club", clubId: a.clubId }, now),
+      /** #93: kommende Maßnahmen, an denen die Person selbst oder ein eigener Spieler teilnimmt (Navigation für Spieler und Eltern). */
+      upcomingMeasures: a && a.modules.has("measures") ? await upcomingMeasureCount(this.db, a, now) : 0,
       canViewOrg: !!a && a.modules.has("groups") && can(a, "org:view", { type: "club", clubId: a.clubId }, now),
       /** M12: ungelesene Mitteilungen (Zahl in der Navigation); null, wenn das Modul aus ist. */
       unreadAnnouncements: a && a.modules.has("announcements") ? await unreadCount(this.db, a, now) : null,
@@ -310,4 +314,14 @@ export class ClubRemindersController {
     const hit = new Set(rows.filter((r) => { const age = ageOn(new Date(r.birthDate), now); return age >= to && age < from; }).map((r) => r.playerId));
     return hit.size;
   }
+}
+
+/** #93: Zahl der kommenden Maßnahmen mit eigener Teilnahme (als Person oder über eigene Spieler und Kinder). */
+async function upcomingMeasureCount(db: Db, a: ActorContext, now: Date): Promise<number> {
+  const players = [...visiblePlayerIds(a, now)];
+  const [r] = await db.select({ n: sql<number>`count(distinct ${s.measures.id})::int` }).from(s.measureParticipants)
+    .innerJoin(s.measures, eq(s.measures.id, s.measureParticipants.measureId))
+    .where(and(eq(s.measures.clubId, a.clubId), gte(s.measures.endsOn, now.toISOString().slice(0, 10)),
+      or(eq(s.measureParticipants.userId, a.userId), players.length ? inArray(s.measureParticipants.playerId, players) : undefined)));
+  return r?.n ?? 0;
 }

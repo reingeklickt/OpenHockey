@@ -574,4 +574,15 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "„Spielfähig“ braucht kein Datum": "“Fit to play” needs no date",
   "„Team“ als Sichtbarkeit gibt es nur bei Gruppen eines Teams": "“Team” visibility only exists for groups of a team",
   "„{0}“ ist zu tief verschachtelt (höchstens 3 Stufen)": "“{0}” is nested too deeply (at most 3 levels)",
+  // #93 Maßnahmen
+  "Team nicht gefunden": "Team not found",
+  "Das Ende liegt vor dem Beginn": "The end is before the start",
+  "Spieler gehört zu keinem Team der Maßnahme": "Player is not in any team of this activity",
+  "Person nicht gefunden": "Person not found",
+  "Der Termin liegt außerhalb des Zeitraums der Maßnahme": "The event is outside the period of the activity",
+  "Eine Maßnahme darf höchstens {0} Tage dauern": "An activity may last at most {0} days",
+  "Das Ende muss nach dem Beginn liegen": "The end must be after the start",
+  "Maßnahmen über mehrere Teams planen (Lehrgang, Turnier, Fahrt)": "Plan activities across several teams (camp, tournament, trip)",
+  "Maßnahmen": "Activities",
+  "Lehrgänge, Turniere und Fahrten über mehrere Teams: Zeitraum, Teilnehmer aus Spielern und Trainerstab, eigene Termine und eine Aufgabenliste mit Verantwortlichen.": "Camps, tournaments and trips across several teams: period, participants from players and coaching staff, own schedule and a task list with owners.",
 };

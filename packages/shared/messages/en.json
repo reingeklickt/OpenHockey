@@ -41,7 +41,8 @@
       "einstellungen": "Settings",
       "meinKonto": "My account",
       "umfragen": "Surveys",
-      "video": "Video"
+      "video": "Video",
+      "massnahmen": "Activities"
     }
   },
   "ui": {
@@ -3085,6 +3086,98 @@
       "tempo": "Speed",
       "hinweis": "First bring each video to the right point (below the picture), then both run on together.",
       "werSieht": "Only team videos you may see in full are offered for comparison."
+    }
+  },
+  "massnahmen": {
+    "titel": "Activities",
+    "modulAus": "Activities are switched off for this club.",
+    "einleitung": "Camps, tournaments and trips across several teams: who takes part, own schedule and a task list.",
+    "neu": "New activity",
+    "zeitraum": "Period",
+    "kommende": "Upcoming",
+    "vergangene": "Past",
+    "keineKommenden": "No upcoming activities.",
+    "keineVergangenen": "No past activities.",
+    "antwortOffen": "Reply pending",
+    "zusagenAnzahl": "{n} confirmed",
+    "ueberfaelligAnzahl": "{n} overdue",
+    "ueberfaellig": "overdue",
+    "aufgabenStand": "{done} of {total} tasks done",
+    "anlegen": "Create",
+    "abbrechen": "Cancel",
+    "speichern": "Save",
+    "gespeichert": "Saved",
+    "bearbeiten": "Edit",
+    "loeschen": "Delete",
+    "loeschenFrage": "Delete activity?",
+    "loeschenText": "“{title}” will be deleted with its participants, events and tasks.",
+    "ausTeams": "Teams: {teams}",
+    "teamsHinweis": "Players who only took part through a removed team drop out of the participant list.",
+    "deineAntwort": "Your reply",
+    "fuerDich": "For you",
+    "fuer": "For {name}",
+    "teilnehmer": "Participants",
+    "teilnehmerWaehlen": "Choose participants",
+    "teilnehmerSpeichern": "Save {n} participants",
+    "nochNiemand": "No participants chosen yet.",
+    "personen": "Coaching staff and companions",
+    "spieler": "Players",
+    "antwortVon": "Reply of {name}",
+    "ganzerKader": "Whole squad ({n})",
+    "aufgabeBei": "Role of {name} in the activity",
+    "termine": "Schedule",
+    "keineTermine": "No events yet.",
+    "terminNeu": "Add event",
+    "terminAnlegen": "Create event",
+    "terminAngelegt": "Event created",
+    "terminBeispiel": "e.g. arrival, session, game",
+    "terminLoeschen": "Delete event “{title}”",
+    "aufgaben": "Tasks",
+    "keineAufgaben": "No tasks yet.",
+    "aufgabeNeu": "Add task",
+    "aufgabeAnlegen": "Create task",
+    "aufgabeAngelegt": "Task created",
+    "aufgabeBeispiel": "e.g. book accommodation, order the bus",
+    "aufgabeLoeschen": "Delete task “{title}”",
+    "verantwortlich": "Owner: {name}",
+    "niemandVerantwortlich": "No owner yet",
+    "verantwortlichHinweis": "Anyone taking part as staff or companion can own a task.",
+    "faellig": "due {day}",
+    "statusVon": "Status of “{title}”",
+    "art": {
+      "camp": "Camp",
+      "tournament": "Tournament",
+      "trip": "Trip",
+      "other": "Other"
+    },
+    "antwort": {
+      "invited": "Invited",
+      "confirmed": "Confirmed",
+      "declined": "Declined"
+    },
+    "anzahl": {
+      "invited": "{n} invited",
+      "confirmed": "{n} confirmed",
+      "declined": "{n} declined"
+    },
+    "aufgabeStatus": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "done": "Done"
+    },
+    "feld": {
+      "titel": "Title",
+      "art": "Type",
+      "von": "From",
+      "bis": "To",
+      "ort": "Location",
+      "notiz": "Note",
+      "teams": "Participants from these teams",
+      "beginn": "Start",
+      "ende": "End",
+      "aufgabe": "Task",
+      "verantwortlich": "Owner",
+      "faellig": "Due on"
     }
   }
 }

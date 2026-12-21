@@ -22,3 +22,4 @@ export * from "./fitness";
 export * from "./health";
 export * from "./video";
 export * from "./roster-export";
+export * from "./measures";

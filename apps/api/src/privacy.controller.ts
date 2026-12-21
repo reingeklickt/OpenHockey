@@ -70,6 +70,10 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   await tx.update(s.pollBallots).set({ answeredByUserId: null }).where(eq(s.pollBallots.answeredByUserId, uid));
   // v0.9.0 Teil D: die Antwort gehört dem Spieler; wer sie abgegeben hat, entfällt mit dem Konto.
   await tx.update(s.surveyResponses).set({ answeredByUserId: null }).where(eq(s.surveyResponses.answeredByUserId, uid));
+  // #93: Teilnahme an Maßnahmen als Person entfällt; Aufgaben und Antworten für Spieler verlieren nur den Namen.
+  await tx.delete(s.measureParticipants).where(eq(s.measureParticipants.userId, uid));
+  await tx.update(s.measureParticipants).set({ answeredByUserId: null }).where(eq(s.measureParticipants.answeredByUserId, uid));
+  await tx.update(s.measureTasks).set({ assigneeUserId: null }).where(eq(s.measureTasks.assigneeUserId, uid));
   await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
   await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
   await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
@@ -159,6 +163,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   // M13: Anwesenheit mit Namen und Zuordnung zu Trainingsplänen. Die Zahlen am Termin (`events.attendance_*`) bleiben anonym.
   await tx.delete(s.attendance).where(eq(s.attendance.playerId, playerId));
   await tx.delete(s.trainingPlanPlayers).where(eq(s.trainingPlanPlayers.playerId, playerId));
+  // #93: Teilnahme an Maßnahmen mit Namen.
+  await tx.delete(s.measureParticipants).where(eq(s.measureParticipants.playerId, playerId));
   // M14: Teilgruppen und Nominierungen mit Namen.
   await tx.delete(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.playerId, playerId));
   await tx.delete(s.eventNominations).where(eq(s.eventNominations.playerId, playerId));
@@ -247,6 +253,10 @@ export class PrivacyController {
         .from(s.trainingPlanPlayers).innerJoin(s.trainingPlans, eq(s.trainingPlans.id, s.trainingPlanPlayers.planId))
         .innerJoin(s.teams, eq(s.teams.id, s.trainingPlans.teamId)).leftJoin(s.events, eq(s.events.id, s.trainingPlans.eventId))
         .where(eq(s.trainingPlanPlayers.playerId, id)).limit(EXPORT_LIMIT);
+      // #93: Maßnahmen (Lehrgang, Turnier, Fahrt), an denen der Spieler teilnimmt, mit seiner Antwort.
+      const measures = await tx.select({ title: s.measures.title, kind: s.measures.kind, startsOn: s.measures.startsOn, endsOn: s.measures.endsOn, status: s.measureParticipants.status, answeredAt: s.measureParticipants.answeredAt })
+        .from(s.measureParticipants).innerJoin(s.measures, eq(s.measures.id, s.measureParticipants.measureId))
+        .where(eq(s.measureParticipants.playerId, id)).orderBy(asc(s.measures.startsOn)).limit(EXPORT_LIMIT);
       // M14: Teilgruppen und Nominierungen.
       const subgroups = await tx.select({ team: s.teams.name, name: s.teamSubgroups.name })
         .from(s.teamSubgroupMembers).innerJoin(s.teamSubgroups, eq(s.teamSubgroups.id, s.teamSubgroupMembers.subgroupId))
@@ -286,7 +296,7 @@ export class PrivacyController {
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess,
-        videoMarkers, videoShares,
+        videoMarkers, videoShares, measures,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

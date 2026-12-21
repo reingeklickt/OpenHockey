@@ -44,7 +44,7 @@ const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE c
   OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
-export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; health: number; healthLog: number; videos: number; archived: number; unarchived: number; deactivated: number }
+export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; health: number; healthLog: number; videos: number; measures: number; archived: number; unarchived: number; deactivated: number }
 
 /** v0.9.0 Teil K: abgebrochene Uploads (Status „uploading“) gelten nach so vielen Tagen als aufgegeben. */
 export const VIDEO_UPLOAD_ABANDON_DAYS = 2;
@@ -71,6 +71,11 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
   const announcements = await db.delete(s.announcements)
     .where(lt(s.announcements.createdAt, new Date(now.getTime() - ANNOUNCEMENT_RETENTION_DAYS * DAY)))
     .returning({ id: s.announcements.id });
+
+  // #93: Maßnahmen (Teilnehmer mit Antworten, Termine, Aufgaben) 24 Monate nach ihrem Ende, wie die Anwesenheit.
+  const measures = await db.delete(s.measures)
+    .where(lt(s.measures.endsOn, new Date(now.getTime() - ATTENDANCE_RETENTION_DAYS * DAY).toISOString().slice(0, 10)))
+    .returning({ id: s.measures.id });
 
   // M13: Zeilen je Spieler weg; `events.attendance_present/total` bleiben als anonyme Zahl.
   const attendanceBefore = new Date(now.getTime() - ATTENDANCE_RETENTION_DAYS * DAY);
@@ -136,5 +141,5 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, health: health.length, healthLog: healthLog.length, videos: videoRows.length, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, health: health.length, healthLog: healthLog.length, videos: videoRows.length, measures: measures.length, archived: archived.length, unarchived: unarchived.length, deactivated };
 }

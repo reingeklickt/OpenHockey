@@ -12,6 +12,7 @@ import { EventsController } from "./events.controller";
 import { SubgroupsController } from "./subgroups.controller";
 import { ViewsController } from "./views.controller";
 import { RosterExportController } from "./roster-export.controller";
+import { MeasuresController } from "./measures.controller";
 import { AvailabilityController } from "./availability.controller";
 import { HelpersController } from "./helpers.controller";
 import { CarpoolsController } from "./carpools.controller";
@@ -80,7 +81,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, SurveysController, WellnessController, LoadController, FitnessController, PlayerHealthController, VideoController, VideoFilesController, RosterExportController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, SurveysController, WellnessController, LoadController, FitnessController, PlayerHealthController, VideoController, VideoFilesController, RosterExportController, MeasuresController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },
