@@ -1836,3 +1836,22 @@ export const measureTasks = pgTable(
   },
   (t) => [index("measure_tasks_measure_idx").on(t.measureId), index("measure_tasks_assignee_idx").on(t.assigneeUserId)],
 );
+
+/**
+ * #94 Kaderplanung: Entwurf eines Saisonwechsels (Teams, Aufrücken, Austritte, Trainerstab) als Eingabe des Saisonwechsels
+ * (`rolloverSchema`). Einer je Saisonpaar; nach dem Ausführen bleibt er mit `applied_at` als Nachweis, bis er gelöscht wird.
+ */
+export const squadPlans = pgTable(
+  "squad_plans",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    sourceSeasonId: uuid("source_season_id").notNull().references(() => seasons.id, { onDelete: "cascade" }),
+    targetSeasonId: uuid("target_season_id").notNull().references(() => seasons.id, { onDelete: "cascade" }),
+    data: jsonb("data").notNull(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    appliedAt: ts("applied_at"),
+  },
+  (t) => [uniqueIndex("squad_plans_seasons_uq").on(t.sourceSeasonId, t.targetSeasonId), index("squad_plans_club_idx").on(t.clubId)],
+);

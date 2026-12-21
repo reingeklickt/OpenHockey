@@ -585,4 +585,8 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Maßnahmen über mehrere Teams planen (Lehrgang, Turnier, Fahrt)": "Plan activities across several teams (camp, tournament, trip)",
   "Maßnahmen": "Activities",
   "Lehrgänge, Turniere und Fahrten über mehrere Teams: Zeitraum, Teilnehmer aus Spielern und Trainerstab, eigene Termine und eine Aufgabenliste mit Verantwortlichen.": "Camps, tournaments and trips across several teams: period, participants from players and coaching staff, own schedule and a task list with owners.",
+  // #94 Kaderplanung
+  "Trainerstab für ein Team, das nicht fortgeführt wird": "Coaching staff for a team that is not continued",
+  "Eine geplante Person im Trainerstab gehört nicht mehr zum Verein": "A planned coaching staff member no longer belongs to the club",
+  "Neue Personen im Trainerstab plant der Admin": "New coaching staff members are planned by the admin",
 };

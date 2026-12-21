@@ -1677,7 +1677,32 @@
     "standard": "Standard:",
     "nach": "nach {name}",
     "vorschauAktualisieren": "Vorschau aktualisieren",
-    "saisonwechselAusfuehren": "Saisonwechsel ausführen"
+    "saisonwechselAusfuehren": "Saisonwechsel ausführen",
+    "plan": {
+      "hinweis": "Du kannst den Saisonwechsel über Wochen vorbereiten: Entwurf speichern, später weiter planen und am Stichtag ausführen.",
+      "speichern": "Entwurf speichern",
+      "gespeichert": "Entwurf gespeichert.",
+      "verwerfen": "Entwurf verwerfen",
+      "verwerfenFrage": "Entwurf verwerfen?",
+      "verwerfenText": "Der gespeicherte Entwurf für diese Saisons wird gelöscht. Im Verein ändert sich nichts.",
+      "geladen": "Entwurf vom {at} geladen (zuletzt geändert von {name}).",
+      "umgesetzt": "Dieser Entwurf wurde am {at} ausgeführt.",
+      "veraltet": "{n} Angaben passten nicht mehr (Spieler oder Personen nicht mehr im Team) und wurden entfernt.",
+      "stabVorschau": "Trainerstab danach:"
+    },
+    "stab": {
+      "titel": "Trainerstab in der neuen Saison",
+      "ohneUebernahme": "Der jetzige Trainerstab geht nicht mit. Neue Personen kannst du unten einplanen.",
+      "person": "Person",
+      "neuAls": "neu als {role}",
+      "entfernen": "{name} nicht mehr einplanen",
+      "suchen": "Person suchen (Name oder E-Mail)",
+      "bitteWaehlen": "Bitte wählen",
+      "funktion": "Funktion",
+      "bezeichnung": "Bezeichnung (optional)",
+      "einplanen": "Einplanen",
+      "personEinplanen": "Person einplanen"
+    }
   },
   "spiele": {
     "bericht": {

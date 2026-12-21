@@ -1677,7 +1677,32 @@
     "standard": "Default:",
     "nach": "to {name}",
     "vorschauAktualisieren": "Update preview",
-    "saisonwechselAusfuehren": "Run season change"
+    "saisonwechselAusfuehren": "Run season change",
+    "plan": {
+      "hinweis": "You can prepare the season change over weeks: save a draft, keep planning later and run it on the cut-off date.",
+      "speichern": "Save draft",
+      "gespeichert": "Draft saved.",
+      "verwerfen": "Discard draft",
+      "verwerfenFrage": "Discard draft?",
+      "verwerfenText": "The saved draft for these seasons will be deleted. Nothing changes in the club.",
+      "geladen": "Draft from {at} loaded (last changed by {name}).",
+      "umgesetzt": "This draft was run on {at}.",
+      "veraltet": "{n} entries no longer applied (players or people no longer in the team) and were removed.",
+      "stabVorschau": "Coaching staff afterwards:"
+    },
+    "stab": {
+      "titel": "Coaching staff in the new season",
+      "ohneUebernahme": "The current coaching staff does not move along. You can plan new people below.",
+      "person": "Person",
+      "neuAls": "new as {role}",
+      "entfernen": "Stop planning {name}",
+      "suchen": "Search person (name or email)",
+      "bitteWaehlen": "Please choose",
+      "funktion": "Role",
+      "bezeichnung": "Title (optional)",
+      "einplanen": "Add to plan",
+      "personEinplanen": "Plan a person"
+    }
   },
   "spiele": {
     "bericht": {

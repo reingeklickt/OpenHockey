@@ -288,6 +288,13 @@
       "when": 1797862032995,
       "tag": "0040_measures",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797862605016,
+      "tag": "0041_squad_plans",
+      "breakpoints": true
     }
   ]
 }
