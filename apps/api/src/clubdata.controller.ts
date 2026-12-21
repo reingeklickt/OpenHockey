@@ -16,6 +16,7 @@ import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
 import { isUuid, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { CONFIG, DB } from "./tokens";
+import { sortTeams } from "./team-order";
 import { csvHash, IMPORT_MAX_BYTES, parsePlayerCsv } from "./csv-import";
 import { invitePerson } from "./admin.controller";
 import { personInClub, removeFromClub } from "./club-leave";
@@ -131,8 +132,8 @@ export class ClubDataController {
     const now = new Date();
     if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, now) && !can(a, "team:manage", { type: "club", clubId: a.clubId }, now)) throw new ForbiddenException();
     if (seasonId !== undefined && !isUuid(seasonId)) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["Ungültige ID"] });
-    const teams = await this.db.select().from(s.teams)
-      .where(and(eq(s.teams.clubId, a.clubId), seasonId ? eq(s.teams.seasonId, seasonId) : undefined)).orderBy(asc(s.teams.name));
+    const teams = sortTeams(await this.db.select().from(s.teams)
+      .where(and(eq(s.teams.clubId, a.clubId), seasonId ? eq(s.teams.seasonId, seasonId) : undefined)));
     if (teams.length === 0) return [];
     const ids = teams.map((t) => t.id);
     const sizes = await this.db.select({ teamId: s.teamMemberships.teamId, n: count() }).from(s.teamMemberships)
