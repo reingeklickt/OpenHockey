@@ -2742,7 +2742,8 @@
     "tag": "Tag",
     "schonDa": "schon da",
     "uebernehmen": "Übernehmen",
-    "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}."
+    "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}.",
+    "nichtErkannt": "Diese Spalten kennt OpenHockey nicht, sie werden übersprungen: {spalten}. Erlaubt sind datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden."
   },
   "gesundheit": {
     "titel": "Gesundheit",

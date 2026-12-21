@@ -12,7 +12,7 @@ import s from "./settings.module.css";
 
 interface Status { adapters: { id: string; state: string; values: number; lastImport: string | null }[]; modules: string[] }
 interface Preview {
-  columns: { key: string; name: string }[]; hidden: string[]; errors: { line: number; message: string }[];
+  columns: { key: string; name: string }[]; hidden: string[]; errors: { line: number; message: string }[]; ignored?: string[];
   rows: { line: number; day: string; values: Record<string, number>; duplicate: boolean }[];
 }
 
@@ -86,6 +86,7 @@ export function FitnessImport({ playerId, name }: { playerId: string; name: stri
               </Notice>
             )}
             {preview.hidden.length > 0 && <Notice>{t("ausgeblendet", { keys: preview.hidden.join(", ") })}</Notice>}
+            {(preview.ignored?.length ?? 0) > 0 && <Notice>{t("nichtErkannt", { spalten: preview.ignored!.join(", ") })}</Notice>}
             {preview.rows.length > 0 && (
               <div className={t2.tableWrap}>
                 <table className={t2.table}>

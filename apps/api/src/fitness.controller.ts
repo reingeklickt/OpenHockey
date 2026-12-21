@@ -85,7 +85,7 @@ export class FitnessController {
     const { res, byKey, hidden } = await this.read(a, id, adapterId, body, new Date());
     const existing = await this.existing(a.clubId, id, adapterId, [...byKey.values()].map((m) => m.id));
     return {
-      columns: [...byKey.values()].map((m) => ({ key: m.key, name: m.name })), hidden, errors: res.errors,
+      columns: [...byKey.values()].map((m) => ({ key: m.key, name: m.name })), hidden, errors: res.errors, ignored: res.ignored,
       rows: res.rows.map((r) => ({ line: r.line, day: r.day, values: r.values, duplicate: Object.keys(r.values).every((k) => !byKey.has(k) || existing.has(`${byKey.get(k)!.id}|${r.externalId}`)) })),
     };
   }

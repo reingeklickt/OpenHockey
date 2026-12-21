@@ -7,7 +7,8 @@ import { IMPORT_MAX_BYTES, parseDay } from "../csv-import";
  * nur Tageswerte zu Schlüsseln des Wertekatalogs; der Aufrufer prüft Einwilligung, Module und schreibt die Messwerte mit
  * `source = 'adapter:<id>'` und `external_id` (doppelte Übernahme fällt heraus). Anbieter mit Kontozugang kommen später.
  */
-export interface FitnessResult { rows: FitnessRow[]; columns: string[]; errors: { line: number; message: string }[] }
+/** `ignored`: Spalten der Kopfzeile, die kein Wert sind (außer datum und id); die Vorschau nennt sie, damit nichts still wegfällt. */
+export interface FitnessResult { rows: FitnessRow[]; columns: string[]; errors: { line: number; message: string }[]; ignored: string[] }
 export interface FitnessAdapter {
   readonly id: FitnessAdapterId;
   /** Liest die Werte; `modules` = eingeschaltete Bereiche, Spalten anderer Bereiche werden abgelehnt. */
@@ -27,7 +28,7 @@ const num = (v: string) => (/^-?\d+([.,]\d+)?$/.test(v) ? Number(v.replace(",", 
  */
 export function parseFitnessCsv(csv: string, modules: ReadonlySet<string>): FitnessResult {
   const errors: FitnessResult["errors"] = [];
-  const none = (message: string, line = 0): FitnessResult => ({ rows: [], columns: [], errors: [{ line, message }] });
+  const none = (message: string, line = 0): FitnessResult => ({ rows: [], columns: [], errors: [{ line, message }], ignored: [] });
   if (Buffer.byteLength(csv, "utf8") > IMPORT_MAX_BYTES) return none("Datei ist größer als 1 MB");
   const parsed = Papa.parse<string[]>(csv.replace(/^\uFEFF/, ""), { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"] });
   for (const e of parsed.errors) if (e.code !== "UndetectableDelimiter") errors.push({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" });
@@ -37,6 +38,7 @@ export function parseFitnessCsv(csv: string, modules: ReadonlySet<string>): Fitn
   const dateCol = header.indexOf("datum");
   const idCol = header.indexOf("id");
   const valueCols = header.map((h, j) => ({ h, j, c: FITNESS_CSV_COLUMNS[h] })).filter((x) => x.c);
+  const ignored = [...new Set(header.filter((h) => h && h !== "datum" && h !== "id" && !FITNESS_CSV_COLUMNS[h]))];
   if (dateCol < 0 || !valueCols.length) return none("Kopfzeile braucht die Spalte datum und mindestens eine dieser Spalten: minuten, anstrengung, belastung, ruhepuls, schlaf_stunden", 1);
   const off = valueCols.filter((x) => !modules.has(x.c!.module));
   if (off.length) return none(`Diese Spalten gehören zu einem ausgeschalteten Bereich: ${off.map((x) => x.h).join(", ")}`, 1);
@@ -66,5 +68,5 @@ export function parseFitnessCsv(csv: string, modules: ReadonlySet<string>): Fitn
     seen.set(ext, line);
     rows.push({ line, day, externalId: ext, values: withSessionLoad(values) });
   });
-  return { rows, columns: valueCols.map((x) => x.c!.key), errors };
+  return { rows, columns: valueCols.map((x) => x.c!.key), errors, ignored };
 }

@@ -2742,7 +2742,8 @@
     "tag": "Day",
     "schonDa": "already there",
     "uebernehmen": "Import",
-    "uebernommen": "Imported: {inserted, plural, one {# value} other {# values}}{duplicates, plural, =0 {} other {, # already there}}."
+    "uebernommen": "Imported: {inserted, plural, one {# value} other {# values}}{duplicates, plural, =0 {} other {, # already there}}.",
+    "nichtErkannt": "OpenHockey does not know these columns, they are skipped: {spalten}. Allowed are datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden."
   },
   "gesundheit": {
     "titel": "Health",
