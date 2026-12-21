@@ -136,9 +136,9 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Zweck:** Verletzungen und Erkrankungen begleiten, Behandlungen festhalten, die Spielfähigkeit für den Spielbetrieb kennen.
 - **Betroffene:** Spieler, bei Minderjährigen die Eltern (willigen ein, lesen), Personen mit `health:record` (z. B. Physio, erfassen und lesen), Trainerstab und Teammanager (nur Spielfähigkeit).
 - **Daten:** Art, Kurzbeschreibung, Körperregion, Datum, Notiz, Abschluss; Behandlungen (Datum, Notiz); Spielfähigkeit mit „bis“; Protokoll der Lesezugriffe (wer, wann, was); die Einwilligung. **Gesundheitsdaten nach Art. 9 DSGVO.**
-- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO (Zweck `health`), für Minderjährige ein Elternteil; Spielfähigkeit ohne Diagnose für den Spielbetrieb (offen, siehe [Pruefliste-Gesundheit.md](Pruefliste-Gesundheit.md)). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#33).
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO (Zweck `health`), für Minderjährige ein Elternteil; auch für die Spielfähigkeit (alle Stufen sind Gesundheitsdaten); die Einwilligung enthält die Schweigepflichtentbindung gegenüber der Physio (siehe [Pruefliste-Gesundheit.md](Pruefliste-Gesundheit.md)). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#33).
 - **Empfänger:** die betroffene Person und ihre Eltern; Personen mit `health:record` im Team des Spielers (keine Standardrolle, auch nicht der Admin); Spielfähigkeit: Cheftrainer, Co-Trainer, Teammanager. Keine Weitergabe an Dritte.
-- **Frist:** Löschkonzept `gesundheit`: abgeschlossene Einträge 12 Monate nach Abschluss, offene nie automatisch; Widerruf löscht sofort; Protokoll 12 Monate nach dem Zugriff, sobald der Eintrag gelöscht ist; Anonymisieren löscht alles.
+- **Frist:** Löschkonzept `gesundheit`: abgeschlossene Einträge 12 Monate nach Abschluss, offene nie automatisch; Widerruf löscht Einträge und Spielfähigkeit sofort, Spielfähigkeit ohne laufende Einwilligung löscht der stündliche Lauf; Protokoll 12 Monate nach dem Zugriff, sobald der Eintrag gelöscht ist; Anonymisieren löscht alles.
 
 ## 2n. Video (v0.9.0, Modul Standard aus)
 
@@ -147,7 +147,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Daten:** Videodatei (umgewandelt in Streaming-Stücke, Original wird gelöscht), Titel, Länge, Größe, verknüpftes Spiel; Markierungen (Zeit, Knopf, Notiz, Spieler); Ausschnitte, Wiedergabelisten, Kommentare, Freigaben; wer hochgeladen, markiert, kommentiert hat; die Einwilligung.
 - **Rechtsgrundlage (Vorschlag):** Aufnahme und Ansehen im Trainerstab berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO, offen); Markieren und persönliches Teilen nur mit Einwilligung (Zweck `video`, Art. 6 Abs. 1 lit. a), für Minderjährige ein Elternteil. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#49, siehe [Pruefliste-Video.md](Pruefliste-Video.md)).
 - **Empfänger:** Cheftrainer, Co-Trainer, Teammanager des Teams; Spieler und Eltern nur Freigegebenes. Dateien bleiben auf dem Server des Vereins, Wiedergabe nur über kurzlebige signierte Links. Keine Weitergabe an Dritte.
-- **Frist:** Aufbewahrungsfrist des Vereins (Standard 12 Monate ab Hochladen, höchstens 36), danach Video mit allem, was daran hängt, gelöscht; abgebrochene Uploads nach 2 Tagen; Widerruf entfernt Markierungen und persönliche Freigaben sofort.
+- **Frist:** Aufbewahrungsfrist des Vereins (Standard 6 Monate ab Hochladen, höchstens 12), danach Video mit allem, was daran hängt, gelöscht; abgebrochene Uploads nach 2 Tagen; Widerruf entfernt Markierungen und persönliche Freigaben sofort.
 
 ## 2o. Maßnahmen über mehrere Teams (#93)
 

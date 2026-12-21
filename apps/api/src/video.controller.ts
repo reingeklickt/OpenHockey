@@ -1,11 +1,12 @@
-import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type express from "express";
 import {
-  can, clipWindow, cutHlsPlaylist, GAME_EVENT_BUTTON, gameEventVideoMs, mayGrantAs, teamIdsOf, VIDEO_BUTTON_LABELS, VIDEO_BUTTON_TEMPLATE, VIDEO_PURPOSE,
+  ageOn, can, clipWindow, cutHlsPlaylist, GAME_EVENT_BUTTON, gameEventVideoMs, mayGrantAs, teamIdsOf, VIDEO_BUTTON_LABELS, VIDEO_BUTTON_TEMPLATE, VIDEO_PURPOSE,
   videoButtonPatchSchema, videoButtonSchema, videoClipSchema, videoDrawingSchema, videoCommentSchema, videoCreateSchema, videoGameImportSchema, videoMarkerPatchSchema,
   videoMarkerSchema, videoPatchSchema, videoPlaylistSchema, videoSettingsSchema, videoShareSchema, visiblePlayerIds,
+  VIDEO_CONSENT_AGE, VIDEO_DEFAULT_QUOTA_GB, VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS,
   type Action, type ActorContext,
 } from "@openhockey/shared";
 import { schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -40,7 +41,7 @@ export async function usedVideoBytes(q: Q, clubId: string): Promise<number> {
 
 async function videoSettings(q: Q, clubId: string) {
   const [r] = await q.select({ quotaGb: s.clubSettings.videoQuotaGb, retentionMonths: s.clubSettings.videoRetentionMonths }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
-  return { quotaGb: r?.quotaGb ?? 50, retentionMonths: r?.retentionMonths ?? 12 };
+  return { quotaGb: r?.quotaGb ?? VIDEO_DEFAULT_QUOTA_GB, retentionMonths: Math.min(r?.retentionMonths ?? VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS) };
 }
 
 /** Wer was sieht: Teams des eigenen Spielers und der Kinder, laufende Gruppen, eigene Spieler und Kinder. */
@@ -164,6 +165,13 @@ export class VideoController {
       const [g] = await this.db.select({ id: s.games.id }).from(s.games).where(and(eq(s.games.id, v.gameId), eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId)));
       if (!g) throw invalidInput("Spiel gehört nicht zum Team");
     }
+    // Rechtsprüfung 21.12.: Bei Spielern unter 14 trägt das berechtigte Interesse die Aufnahme nicht, dann braucht jeder von ihnen die Einwilligung.
+    const young = (await teamPlayersAt(this.db, teamId, now)).filter((p) => ageOn(new Date(p.birthDate), now) < VIDEO_CONSENT_AGE);
+    if (young.length) {
+      const ok = await this.consentOk(a.clubId, young.map((p) => p.id), now);
+      const missing = young.filter((p) => !ok.has(p.id)).map((p) => `${p.firstName} ${p.lastName}`.trim()).sort((x, y) => x.localeCompare(y, "de"));
+      if (missing.length) throw new BadRequestException({ message: "Spieler unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden. Die Einwilligung fehlt bei", details: missing });
+    }
     const row = await writeWithAudit(this.db, a, "video:manage", { teamId, op: "create", bytes: v.bytes }, async (tx) => {
       // Sperre je Verein, damit zwei gleichzeitige Uploads das Kontingent nicht gemeinsam überschreiten.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`video-quota:${a.clubId}`}))`);
@@ -201,7 +209,7 @@ export class VideoController {
     const shares = await this.sharesOf(a.clubId, [{ type: "video", id }, ...clips.map((c) => ({ type: "clip" as const, id: c.id }))]);
     const players = (await teamPlayersAt(this.db, v.teamId, now)).sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
     const consent = await this.consentOk(a.clubId, players.map((p) => p.id), now);
-    const groups = await this.db.select({ id: s.groups.id, name: s.groups.name }).from(s.groups).where(eq(s.groups.clubId, a.clubId)).orderBy(asc(s.groups.name));
+    const groups = await this.db.select({ id: s.groups.id, name: s.groups.name }).from(s.groups).where(and(eq(s.groups.clubId, a.clubId), eq(s.groups.teamId, v.teamId))).orderBy(asc(s.groups.name));
     return {
       ...base,
       markers: markers.map((m) => ({ id: m.id, atMs: m.atMs, buttonId: m.buttonId, note: m.note, fromGame: !!m.gameEventId, players: mp.filter((x) => x.markerId === m.id).map((x) => ({ id: x.playerId, name: `${x.firstName} ${x.lastName}`.trim() })) })),
@@ -642,8 +650,9 @@ export class VideoController {
     this.must(a, "video:annotate", teamId);
     if (v.targetType === "team" && v.targetId !== teamId) throw invalidInput("Teilen nur mit dem eigenen Team");
     if (v.targetType === "group") {
-      const [g] = await this.db.select({ id: s.groups.id }).from(s.groups).where(and(eq(s.groups.id, v.targetId), eq(s.groups.clubId, a.clubId)));
-      if (!g) throw invalidInput("Unbekannte Gruppe");
+      // Rechtsprüfung 21.12.: Zweck ist die Analyse im Team, deshalb nur Gruppen dieses Teams (z. B. Teilgruppen, Trainerstab).
+      const [g] = await this.db.select({ id: s.groups.id }).from(s.groups).where(and(eq(s.groups.id, v.targetId), eq(s.groups.clubId, a.clubId), eq(s.groups.teamId, teamId)));
+      if (!g) throw invalidInput("Teilen nur mit Gruppen dieses Teams");
     }
     if (v.targetType === "player") {
       const team = new Set((await teamPlayersAt(this.db, teamId, now)).map((p) => p.id));

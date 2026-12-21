@@ -8,8 +8,8 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq } from "drizzle-orm";
-import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { and, eq, inArray } from "drizzle-orm";
+import { createDb, runMigrations, schema as s, seedDummy, teamPlayersAt } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { setupApp } from "./setup";
@@ -79,6 +79,15 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     await coach.get(`/teams/${ids.u11}/videos`).expect(404);
     const admin = await login("admin@dummy.test");
     await send(admin, "put", "/club/modules/video", { enabled: true }).expect(200);
+    // Rechtsprüfung 21.12.: Spieler unter 14 nur mit Einwilligung aller; die Meldung nennt, bei wem sie fehlt.
+    const young = await teamPlayersAt(db, ids.u11, new Date());
+    const refused = (await send(coach, "post", `/teams/${ids.u11}/videos`, { title: "Heimspiel", gameId, bytes: sample.length }).expect(400)).body;
+    expect(refused.message).toContain("unter 14 Jahren");
+    expect(refused.details).toEqual(expect.arrayContaining([expect.stringContaining("Ben")]));
+    expect(await db.select().from(s.videos)).toHaveLength(0);
+    // Für die übrigen Fälle sind die Spieler der U11 hier 15 (Einwilligung nur für Markieren und persönliches Teilen).
+    const fifteen = new Date(Date.UTC(new Date().getUTCFullYear() - 15, 0, 1)).toISOString().slice(0, 10);
+    await db.update(s.players).set({ birthDate: fifteen }).where(inArray(s.players.id, young.map((p) => p.id)));
     await send(admin, "put", "/video-settings", { quotaGb: 1, retentionMonths: 12 }).expect(200);
     await send(coach, "post", `/teams/${ids.u11}/videos`, { title: "Zu groß", bytes: 2 * 1024 ** 3 }).expect(409);
     await send(admin, "put", "/video-settings", { quotaGb: 50, retentionMonths: 12 }).expect(200);
@@ -245,6 +254,15 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     const d = (await coach.get(`/videos/${videoId}`).expect(200)).body;
     const plId = (await send(coach, "post", `/teams/${ids.u11}/video-playlists`, { title: "Abschlüsse", clipIds: d.clips.map((c: any) => c.id) }).expect(201)).body.id;
     await send(coach, "post", "/video-shares", { objectType: "playlist", objectId: plId, targetType: "team", targetId: ids.u13 }).expect(400);
+    // Rechtsprüfung 21.12.: Gruppen nur mit Bezug zu diesem Team; Vereinsgruppen ohne Team und Gruppen anderer Teams nicht.
+    const [clubGroup] = await db.insert(s.groups).values({ clubId: ids.clubId, name: "Vorstand Test" }).returning();
+    const [otherGroup] = await db.insert(s.groups).values({ clubId: ids.clubId, teamId: ids.u13, name: "U13 Torhüter" }).returning();
+    const [teamGroup] = await db.insert(s.groups).values({ clubId: ids.clubId, teamId: ids.u11, name: "U11 Sturm" }).returning();
+    await send(coach, "post", "/video-shares", { objectType: "playlist", objectId: plId, targetType: "group", targetId: clubGroup!.id }).expect(400);
+    await send(coach, "post", "/video-shares", { objectType: "playlist", objectId: plId, targetType: "group", targetId: otherGroup!.id }).expect(400);
+    const gs = (await send(coach, "post", "/video-shares", { objectType: "playlist", objectId: plId, targetType: "group", targetId: teamGroup!.id }).expect(201)).body.id;
+    await send(coach, "delete", `/video-shares/${gs}`).expect(200);
+    expect((await coach.get(`/videos/${videoId}`).expect(200)).body.groups.map((g: any) => g.id)).toEqual([teamGroup!.id]);
     const share = (await send(coach, "post", "/video-shares", { objectType: "playlist", objectId: plId, targetType: "team", targetId: ids.u11 }).expect(201)).body.id;
     const p2 = await login("eltern2@dummy.test");
     expect((await p2.get("/me/videos").expect(200)).body.playlists.map((x: any) => x.id)).toEqual([plId]);
@@ -272,7 +290,7 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     expect(existsSync(storage.hlsDir(videoId))).toBe(false);
     expect((await db.select().from(s.videoClips)).length).toBe(0);
     // Freigaben von Video und Clips sind weg; die Playlist gehört dem Team und bleibt (jetzt leer) mit ihrem Protokoll.
-    expect((await db.select().from(s.videoShares)).map((x) => x.objectType)).toEqual(["playlist"]);
+    expect((await db.select().from(s.videoShares)).map((x) => x.objectType)).toEqual(["playlist", "playlist"]); // Team und Teilgruppe, beide zurückgenommen
     expect((await db.select().from(s.videoPlaylistItems)).length).toBe(0);
   });
 });

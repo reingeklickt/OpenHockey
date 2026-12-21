@@ -295,6 +295,13 @@
       "when": 1797862605016,
       "tag": "0041_squad_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797872749675,
+      "tag": "0042_rechtspruefung_video_gesundheit",
+      "breakpoints": true
     }
   ]
 }
