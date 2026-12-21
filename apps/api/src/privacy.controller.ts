@@ -184,6 +184,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   await tx.delete(s.healthRecords).where(eq(s.healthRecords.playerId, playerId));
   await tx.delete(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, playerId));
   await tx.delete(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, playerId));
+  // M21 Teil B: Vitalwerte gehen mit `deleteTestAndBodyMeasurements`, hier das Protokoll der Lesezugriffe.
+  await tx.delete(s.vitalAccessLog).where(eq(s.vitalAccessLog.playerId, playerId));
   // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist.
   await tx.delete(s.videoMarkerPlayers).where(eq(s.videoMarkerPlayers.playerId, playerId));
   await tx.delete(s.videoShares).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId)));
@@ -278,6 +280,9 @@ export class PrivacyController {
       if (health.length) await logHealthAccess(tx, a.clubId, a.userId, [id], "export");
       const healthAccess = await tx.select({ at: s.healthAccessLog.at, action: s.healthAccessLog.action }).from(s.healthAccessLog)
         .where(eq(s.healthAccessLog.playerId, id)).orderBy(asc(s.healthAccessLog.at)).limit(EXPORT_LIMIT);
+      // M21 Teil B: Lesezugriffe auf Vitalwerte (die Werte selbst stehen in `measurements`).
+      const vitalAccess = await tx.select({ at: s.vitalAccessLog.at, action: s.vitalAccessLog.action }).from(s.vitalAccessLog)
+        .where(eq(s.vitalAccessLog.playerId, id)).orderBy(asc(s.vitalAccessLog.at)).limit(EXPORT_LIMIT);
       // v0.9.0 Teil K–M: Markierungen in Videos (Video, Stelle, Knopf) und persönliche Freigaben (ohne Inhalt der Videos).
       const videoMarkers = await tx.select({ video: s.videos.title, atMs: s.videoMarkers.atMs, button: s.videoButtons.label, note: s.videoMarkers.note })
         .from(s.videoMarkerPlayers).innerJoin(s.videoMarkers, eq(s.videoMarkers.id, s.videoMarkerPlayers.markerId)).innerJoin(s.videos, eq(s.videos.id, s.videoMarkers.videoId))
@@ -295,7 +300,7 @@ export class PrivacyController {
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
-        health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess,
+        health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
         videoMarkers, videoShares, measures,
       };
     });

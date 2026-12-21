@@ -12,6 +12,7 @@ Verantwortlich im Sinne der DSGVO ist der Verein (oder wer OpenHockey für ihn b
 | [Dienstleister.md](Dienstleister.md) | Wer außer dem Verein Daten sieht oder transportiert (Hoster, Mailserver, Push-Dienste) |
 | [Datenschutzhinweise-Vorlage.md](Datenschutzhinweise-Vorlage.md) | Text für Eltern und Spieler in einfacher Sprache, zum Anpassen und Veröffentlichen |
 | [Pruefliste-Gesundheit.md](Pruefliste-Gesundheit.md) | Was der Bereich „Gesundheit“ (v0.9.0, Standard aus) technisch tut und welche Rechtsfragen vor dem Einschalten zu klären sind (#33) |
+| [Pruefliste-Vitalwerte.md](Pruefliste-Vitalwerte.md) | Was der Bereich „Körper- und Vitalwerte“ (M21, Standard aus) technisch tut und welche Rechtsfragen vor dem Einschalten zu klären sind |
 | [Pruefliste-Video.md](Pruefliste-Video.md) | Was der Bereich „Video“ (v0.9.0, Standard aus) technisch tut und welche Rechtsfragen vor dem Einschalten zu klären sind (#49) |
 | [DSFA-Schwellwert.md](DSFA-Schwellwert.md) | Schwellwertprüfung zur Datenschutz-Folgenabschätzung: Für die Teamorganisation (ohne Gesundheitsdaten) voraussichtlich keine volle DSFA nötig; für „Spiele und Statistik“ (Grenzfall „Bewerten oder Einstufen“) Empfehlung einer schlanken DSFA vor dem ersten Einsatz mit echten Spielern, sonst den Bereich ausschalten; für Wellness, Belastung, Fitnessdaten, Gesundheit und Video (v0.9.0, Standard aus) eine volle DSFA vor dem Einschalten; und wann neu zu prüfen ist |
 
@@ -22,7 +23,7 @@ Grundsätze, die im Code umgesetzt sind:
 - **Datensparsam:** Ausfallmeldungen nur als „nicht verfügbar bis ca. Datum“, ohne Grund und ohne Freitext (keine Gesundheitsdaten). Mails und Push-Texte nennen nur Vornamen, Sperrbildschirme gar keine Kindernamen.
 - **Keine Analyse- oder Tracking-Dienste**, keine Werbung, keine Daten an das Projekt OpenHockey.
 - **Rollen und Rechte** werden bei jeder Anfrage auf dem Server geprüft. Eltern sehen nur ihre Kinder, Trainer nur ihre Teams, Vereine sind voneinander getrennt.
-- **Sensible Bereiche** (Wellness, Belastung, Fitnessdaten, Gesundheit, Video, seit v0.9.0): im Verein Standard aus, Daten zu einer Person nur mit Einwilligung je Zweck (für Minderjährige ein Elternteil, Jugendliche mit eigenem Konto zusätzlich selbst; bei Video gilt das für Markieren und persönliches Teilen, die Spielfähigkeit braucht keine), Widerruf löscht die Daten des Zwecks; bei Wellness, Belastung und Fitnessdaten für Minderjährige zusätzlich nur mit Vereinsschalter.
+- **Sensible Bereiche** (Wellness, Belastung, Fitnessdaten, Gesundheit, Video seit v0.9.0, Körper- und Vitalwerte seit M21): im Verein Standard aus, Daten zu einer Person nur mit Einwilligung je Zweck (für Minderjährige ein Elternteil, Jugendliche mit eigenem Konto zusätzlich selbst; bei Video gilt das für Markieren und persönliches Teilen, die Spielfähigkeit braucht keine), Widerruf löscht die Daten des Zwecks; bei Wellness, Belastung und Fitnessdaten für Minderjährige zusätzlich nur mit Vereinsschalter.
 - **Kinder und Jugendliche:** Eltern handeln bis zur Altersgrenze (Standard 16, je Verein 14 bis 18) für ihr Kind. Eigene Spielerkonten gibt es ab 14. Ab der Altersgrenze sehen Eltern nur mit Zustimmung des Spielers.
 
 ## Vor dem Start im Verein (organisatorisch)

@@ -13,7 +13,16 @@ export const PURPOSE_DELETES: Record<SensitivePurpose, { category: string; sourc
   wellness: { category: "wellness", sources: ["survey", "derived", "manual"] },
   load: { category: "load", sources: ["survey", "derived", "manual"] },
   "fitness:csv": { source: "adapter:csv" },
+  vital: { category: "vital", sources: ["manual"] },
 };
+
+/**
+ * M21 (D3): Vitalwerte brauchen keinen Vereinsschalter für Minderjährige, nur die Einwilligung eines Elternteils (wie Gesundheit),
+ * dafür erst ab 14 Jahren (`VITAL_MIN_AGE`). Für alle anderen Zwecke gilt der Wellness-Schalter des Vereins.
+ */
+export async function minorsAllowedFor(q: Q, clubId: string, purpose: SensitivePurpose): Promise<boolean> {
+  return purpose === "vital" ? true : minorsAllowed(q, clubId);
+}
 
 export async function minorsAllowed(q: Q, clubId: string): Promise<boolean> {
   const [cs] = await q.select({ v: s.clubSettings.wellnessMinors }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
@@ -31,7 +40,7 @@ export async function consentStates(q: Q, clubId: string, players: readonly P[],
   const out = new Map<string, ConsentState>();
   if (!players.length) return out;
   const ids = players.map((p) => p.id);
-  const minors = minorsOverride ?? await minorsAllowed(q, clubId);
+  const minors = minorsOverride ?? (purpose === "vital" ? true : await minorsAllowed(q, clubId));
   const rows = await q.select({ playerId: s.consents.playerId, by: s.consents.guardianUserId }).from(s.consents)
     .where(and(inArray(s.consents.playerId, ids), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt)));
   const links = await q.select({ playerId: s.parentPlayerLinks.playerId, parent: s.parentPlayerLinks.parentUserId }).from(s.parentPlayerLinks)

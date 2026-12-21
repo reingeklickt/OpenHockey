@@ -83,7 +83,14 @@ export const MODULES = {
     name: "Leistungstests",
     description: "Testkatalog mit Vorlagen für typische Eishockey-Tests, Testtage mit Erfassung am Handy und Ergebnisse im Verlauf.",
     default: true,
-    tables: ["test_days", "test_day_metrics"],
+    tables: ["test_days", "test_day_metrics", "test_programs", "test_program_metrics"],
+  },
+  vital: {
+    name: "Körper- und Vitalwerte",
+    description: "Körperfett, Muskelmasse, Ruhepuls, Blutdruck und höchster Puls am Testtag. Gesundheitsdaten: nur mit Einwilligung, erst ab 14 Jahren, sehen nur Spieler, Eltern und Trainerstab, jeder Lesezugriff im Protokoll. Vor dem Einsatz rechtlich prüfen lassen.",
+    default: false,
+    requires: ["tests"],
+    tables: ["vital_access_log"],
   },
   surveys: {
     name: "Fragebögen",

@@ -11,7 +11,9 @@
 .worse { color: var(--c-error); }
 .pill { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: 13px; font-weight: 700; padding: 2px var(--space-sm); border-radius: var(--radius-full); }
 .reached { background: var(--c-success-bg); color: var(--c-success); }
-.missed { background: var(--c-warning-bg); color: var(--c-warning); }
+/* M21: drei Stufen. Unter dem Mindestwert rot, zwischen Mindest und Ziel gelb (immer mit Text, nie nur Farbe). */
+.onTrack { background: var(--c-warning-bg); color: var(--c-warning); }
+.missed { background: var(--c-error-bg); color: var(--c-error); }
 /* Tabellenzelle: kurzes Wort, darf umbrechen statt die Spalte zu verbreitern (QA M16 ISSUE-002). */
 .compact { white-space: normal; font-size: 12px; }
 .target { font-size: 13px; color: var(--c-muted); }
