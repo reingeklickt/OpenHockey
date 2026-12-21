@@ -7,6 +7,7 @@ import { api } from "../api";
 import { appLocale } from "../locale";
 import { Actions, Button, Field, Notice, Section, Segmented, SelectField, StatusPill, Surface, useConfirm, WhoSees } from "../ui";
 import h from "./health.module.css";
+import { groupAccessLog } from "./log";
 
 interface Treatment { id: string; treatedOn: string; note: string }
 interface HealthRecord { id: string; kind: HealthKind; title: string; bodyRegion: string | null; occurredOn: string; note: string; closedOn: string | null; treatments: Treatment[] }
@@ -15,7 +16,11 @@ export interface PlayerHealth {
   records?: HealthRecord[]; log?: { at: string; action: string; by: string | null }[];
 }
 
-const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC" });
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+const dateTime = (iso: string) => new Date(iso).toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString(appLocale(), { timeStyle: "short" });
+/** Kalendertag in der Zeitzone des Geräts, nur als Vergleichsschlüssel (nicht angezeigt). */
+const localDay = (iso: string) => { const x = new Date(iso); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
 const today = () => new Date().toISOString().slice(0, 10);
 export const STATUS_TONE = { fit: "success", limited: "warning", unfit: "error" } as const;
 
@@ -140,8 +145,11 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
         <Section title={t("protokoll")} label={t("protokollVon", { name: d.name })}>
           <Surface>
             {d.log.length === 0 ? <p className={h.meta}>{t("keinZugriff")}</p> : (
-              <ul className={h.log}>{d.log.map((l, i) => (
-                <li key={i}>{new Date(l.at).toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}: {t(`aktion.${l.action as "view_list"}`)}, {l.by ?? t("unbekannt")}</li>
+              <ul className={h.log}>{groupAccessLog(d.log, localDay).map((l, i) => (
+                <li key={i}>
+                  {l.count === 1 ? dateTime(l.last) : t("zeitraum", { von: dateTime(l.first), bis: time(l.last) })}: {t(`aktion.${l.action as "view_list"}`)}, {l.by ?? t("unbekannt")}
+                  {l.count > 1 && ` ${t("malZugriff", { count: l.count })}`}
+                </li>
               ))}</ul>
             )}
           </Surface>

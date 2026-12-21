@@ -12,6 +12,7 @@ import k from "./kader.module.css";
 import { ChevronRight } from "lucide-react";
 import { TeamOptions } from "../../lib/TeamOptions";
 import { Teilgruppen } from "./Teilgruppen";
+import { KaderExport } from "./KaderExport";
 import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, TYPE_L } from "../../lib/labels";
 
 /**
@@ -85,6 +86,7 @@ export default function Kader() {
                 </GroupedList>
               )}
             </div>
+            <KaderExport teamId={ov.team.id} areaId={teams.find((t) => t.id === ov.team.id)?.areaId ?? null} areaName={teams.find((t) => t.id === ov.team.id)?.areaName ?? null} />
           </>)}
         </>
       )}

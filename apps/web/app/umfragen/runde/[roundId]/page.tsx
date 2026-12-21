@@ -42,6 +42,7 @@ export default function Durchgang() {
   return (
     <Shell title={d.title}>
       {back}
+      {d.event && <p className={u.meta}>{tl("zumTermin", { art: tl(`terminart.${d.event.type as "training"}`), zeit: fmt(d.event.startsAt, tz) })}</p>}
       <p className={u.meta}>{d.open ? tl("offenBis", { zeit: fmt(d.closesAt, tz) }) : t("geschlossenSeit", { zeit: fmt(d.closesAt, tz) })}{d.anonymous && `, ${t("anonymHinweis")}`}</p>
       {error && <Notice tone="error">{error}</Notice>}
       {d.players.length > 0 && (

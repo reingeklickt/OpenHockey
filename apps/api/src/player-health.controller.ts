@@ -82,7 +82,7 @@ export class PlayerHealthController {
     const now = new Date();
     const canRecord = can(a, "health:record", this.team(a, teamId), now);
     if (!canRecord && !can(a, "health:status", this.team(a, teamId), now)) throw new ForbiddenException();
-    const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
+    const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.lastName.localeCompare(y.lastName, "de") || x.firstName.localeCompare(y.firstName, "de"));
     const status = await this.statusOf(players.map((p) => p.id));
     const consent = canRecord ? await consentStates(this.db, a.clubId, players, HEALTH_PURPOSE, now, true) : new Map();
     const open = canRecord ? await this.db.transaction(async (tx) => {

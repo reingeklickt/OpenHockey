@@ -181,8 +181,15 @@ export const rolloverSchema = z.object({
   })).max(100),
   /** `toFromTeamId`: altes Team, dessen Nachfolger der Spieler bekommt. `null`: Austritt. */
   moves: z.array(z.object({ playerId: z.string().uuid(), fromTeamId: z.string().uuid(), toFromTeamId: z.string().uuid().nullable() })).max(2000).default([]),
+  /** #94: Personen des laufenden Trainerstabs, die beim Übernehmen nicht mitgehen (Team, Person, Funktion). */
+  staffDrop: z.array(z.object({ fromTeamId: z.string().uuid(), userId: z.string().uuid(), role: z.enum(STAFF_ROLES) })).max(500).default([]),
+  /** #94: neue Personen im Trainerstab des Nachfolgers von `fromTeamId` (auch ohne „Trainerstab übernehmen“). Braucht team:manage. */
+  staffAdd: z.array(z.object({ fromTeamId: z.string().uuid(), userId: z.string().uuid(), role: z.enum(STAFF_ROLES), title: z.string().trim().max(60).nullable().optional() })).max(500).default([]),
 });
 export type RolloverInput = z.infer<typeof rolloverSchema>;
+
+/** #94 Kaderplanung: Entwurf des Saisonwechsels, über Wochen gespeichert und am Stichtag ausgeführt. */
+export const rolloverPlanQuerySchema = z.object({ targetSeasonId: z.string().uuid() }).strict();
 
 export const consentTextSchema = z.object({ text: z.string().trim().min(20).max(10_000).nullable() });
 export const accountDeleteSchema = z.object({ password: z.string().min(1).max(200) });

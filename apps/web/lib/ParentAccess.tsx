@@ -20,10 +20,13 @@ export function ParentAccess() {
   const [info, setInfo] = useState<Info | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const load = () => api<Info>("/me/parent-access").then(setInfo).catch(() => setInfo(null)).finally(() => setLoaded(true));
+  const [loadError, setLoadError] = useState("");
+  // Netz- oder Serverfehler ist etwas anderes als „kein eigener Spieler“: dann die Fehlermeldung zeigen, nicht den Hinweis.
+  const load = () => api<Info>("/me/parent-access").then((x) => { setInfo(x); setLoadError(""); })
+    .catch((e: any) => { setInfo(null); setLoadError(e?.message || t("dasHatNichtGeklappt")); }).finally(() => setLoaded(true));
   useEffect(() => { load(); }, []);
   // QA 18.12. ISSUE-002: /konto/eltern direkt aufgerufen (Link, Lesezeichen) ohne eigenen Spieler war eine leere Seite.
-  if (!info?.player) return loaded ? <Notice>{t("denElternZugriffGibt")}</Notice> : null;
+  if (!info?.player) return loaded ? (loadError ? <Notice tone="error">{loadError}</Notice> : <Notice>{t("denElternZugriffGibt")}</Notice>) : null;
   const p = info.player;
 
   async function toggle(linkId: string, optIn: boolean) {

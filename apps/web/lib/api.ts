@@ -87,7 +87,7 @@ export interface Me {
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
   canTransfer: boolean;
-  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys?: boolean; canManageSurveys?: boolean; canViewWellness?: boolean; canViewLoad?: boolean; canRecordHealth?: boolean; canViewHealthStatus?: boolean; canViewVideo?: boolean; canAnnotateVideo?: boolean; canManageVideo?: boolean; archived: boolean; areaName: string | null }[];
+  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys?: boolean; canManageSurveys?: boolean; canViewWellness?: boolean; canViewLoad?: boolean; canRecordHealth?: boolean; canViewHealthStatus?: boolean; canViewVideo?: boolean; canAnnotateVideo?: boolean; canManageVideo?: boolean; archived: boolean; areaId?: string | null; areaName: string | null }[];
   isAdmin: boolean;
   clubRoles: string[];
   children: string[];
@@ -98,6 +98,9 @@ export interface Me {
   modules: string[];
   groupIds: string[];
   canManageGroups: boolean;
+  /** #93: Maßnahmen über mehrere Teams pflegen; Zahl kommender Maßnahmen mit eigener Teilnahme. */
+  canManageMeasures?: boolean;
+  upcomingMeasures?: number;
   /** M15 Teil C: Wertekatalog der Statistik pflegen. */
   canManageMetrics: boolean;
   canViewOrg: boolean;

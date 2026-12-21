@@ -6,11 +6,12 @@ import { api } from "../../../lib/api";
 import { Button, Field, Loading, Notice, Section, Shell, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import { Timeline, VideoPlayer, type PlayerHandle } from "../../../lib/video/VideoPlayer";
 import { AddToPlaylist, ClipComments, ClipList, FromGame, MarkButtons, MarkerList, NewClip, SharePanel, type Audience, type ClipRow, type Marker, type Share, type VideoButton } from "../../../lib/video/VideoTools";
+import { DrawingOverlay, DrawingPanel, drawingAt, useDrawingEditor, type Drawing } from "../../../lib/video/VideoDrawings";
 import s from "../../../lib/video/video.module.css";
 
 interface Detail {
   id: string; teamId: string; title: string; status: string; durationMs: number | null; gameId: string | null; full: boolean; canManage: boolean; canAnnotate: boolean;
-  clips: ClipRow[];
+  clips: ClipRow[]; drawings?: Drawing[];
   markers?: Marker[]; buttons?: VideoButton[]; shares?: Share[];
   players?: { id: string; name: string; consent: boolean }[]; groups?: { id: string; name: string }[];
 }
@@ -30,6 +31,9 @@ export default function VideoDetail() {
   const [clipId, setClipId] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [title, setTitle] = useState("");
+  const [paused, setPaused] = useState(true);
+  const [drawing, setDrawing] = useState(false);
+  const editor = useDrawingEditor();
   const load = useCallback(() => api<Detail>(`/videos/${id}`).then((d) => { setData(d); setTitle(d.title); }).catch((e) => setError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setClipId(new URLSearchParams(window.location.search).get("clip")); }, []);
@@ -60,16 +64,26 @@ export default function VideoDetail() {
   }
 
   const clip = data.clips.find((c) => c.id === activeClip) ?? null;
+  const drawings = data.drawings ?? [];
+  const shown = drawing ? null : drawingAt(drawings, now, paused);
+  const seekAndHold = (ms: number) => { player.current?.pause(); player.current?.seek(ms); };
   return (
     <Shell title={clip ? clip.title : data.title}>
       {data.status !== "ready" ? <Notice>{t("nochNichtFertig")}</Notice> : (
-        <VideoPlayer ref={player} videoId={id} clipId={activeClip} markers={(data.markers ?? []).map((m) => m.atMs)} onTime={setNow} />
+        <VideoPlayer ref={player} videoId={id} clipId={activeClip} markers={(data.markers ?? []).map((m) => m.atMs)} onTime={setNow}
+          onPlayingChange={(p) => { setPaused(!p); if (p) setDrawing(false); }}
+          overlay={<DrawingOverlay shapes={shown?.shapes ?? []} editor={drawing ? editor.state : null} />} />
       )}
       {staff && data.canAnnotate && !activeClip && <MarkButtons buttons={buttons} onMark={mark} />}
       {staff && !activeClip && data.durationMs && (
         <Timeline durationMs={data.durationMs} nowMs={now} onSeek={(ms) => player.current?.seek(ms)}
           lanes={buttons.map((b) => ({ id: b.id, label: b.label, color: b.color, marks: (data.markers ?? []).filter((m) => m.buttonId === b.id).map((m) => ({ id: m.id, atMs: m.atMs, title: b.label })) }))} />
       )}
+      {data.status === "ready" && (
+        <DrawingPanel videoId={id} drawings={drawings} canAnnotate={data.canAnnotate} editing={drawing} editor={editor}
+          onStart={() => { player.current?.pause(); setDrawing(true); }} onDone={() => setDrawing(false)} onSeek={seekAndHold} onChanged={load} atMs={current} />
+      )}
+      {data.full && data.status === "ready" && <p><a className={s.link} href={`/video/vergleich?a=${id}`}>{t("vergleichen")}</a></p>}
       <ClipList clips={data.clips} selected={activeClip} full={!!data.full} />
       {clip && <ClipComments clipId={clip.id} />}
       {clip && data.canAnnotate && (

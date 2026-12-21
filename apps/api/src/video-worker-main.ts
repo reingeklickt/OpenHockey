@@ -1,6 +1,6 @@
 import { createDb } from "@openhockey/db";
 import { loadConfig } from "./config";
-import { fileVideoStorage, ensureDirs } from "./video-storage";
+import { videoStorageFrom, ensureDirs } from "./video-storage";
 import { processNextVideo } from "./video-worker";
 
 /**
@@ -10,12 +10,12 @@ import { processNextVideo } from "./video-worker";
  */
 const cfg = loadConfig();
 const { db, pool } = createDb(cfg.DATABASE_URL);
-const storage = fileVideoStorage(cfg.VIDEO_DIR);
+const storage = videoStorageFrom(cfg);
 await ensureDirs(storage);
 const once = process.argv.includes("--once");
 let stop = false;
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.on(sig, () => { stop = true; void pool.end().finally(() => process.exit(0)); });
-console.log(`Video-Dienst läuft (Ordner ${cfg.VIDEO_DIR})`);
+console.log(`Video-Dienst läuft (Ordner ${cfg.VIDEO_DIR}${cfg.VIDEO_STORAGE === "s3" ? `, Speicher S3-Bucket ${cfg.S3_BUCKET}` : ""})`);
 while (!stop) {
   try {
     const id = await processNextVideo(db, storage, { ffmpeg: cfg.FFMPEG_PATH, ffprobe: cfg.FFPROBE_PATH });

@@ -10,6 +10,7 @@ OpenHockey läuft auf einem Server, den der Verein selbst betreibt oder betreibe
 | Mailserver (SMTP) [Name] | Einladungen, Passwort vergessen, Benachrichtigungen, Erinnerungen | E-Mail-Adresse, Name, Vornamen der Kinder im Text | Auftragsverarbeitungsvertrag nötig (z. B. Mailanbieter des Vereins) |
 | Push-Dienste der Browserhersteller: Google (FCM), Mozilla, Apple, Microsoft | Push-Meldungen aufs Handy (nur wenn eingeschaltet und VAPID gesetzt) | Geräte-Endpunkt, Zeitpunkt, IP des Servers; Inhalt Ende-zu-Ende verschlüsselt | Kein Vertrag möglich; in den Datenschutzhinweisen nennen. Ohne VAPID-Schlüssel ist Push aus |
 | Kalenderanbieter der Person (Google, Apple, Microsoft u. a.) | Kalender-Abo (nur wenn der Verein es einschaltet und die Person es anlegt) | Termine mit Ort und Notiz, keine Kindernamen | Entscheidung der Person; im Verein standardmäßig aus |
+| S3-kompatibler Video-Speicher [Name, optional] | umgewandelte Videos, wenn `VIDEO_STORAGE=s3` gesetzt ist | Videos (Bild und Ton von Spielern), keine Namen | Auftragsverarbeitungsvertrag nötig, wenn der Speicher bei einem Anbieter liegt; selbst gehostet entfällt der Eintrag |
 | Speicher für die Kopie außer Haus [Name, optional] | verschlüsselte Kopie der Sicherungen | ganze Datenbank, verschlüsselt (z. B. restic) | Auftragsverarbeitungsvertrag nötig, wenn nicht Ende-zu-Ende verschlüsselt |
 | Überwachung [Name, optional] | prüft `/api/health` von außen | keine personenbezogenen Daten (nur Status und Version) | — |
 

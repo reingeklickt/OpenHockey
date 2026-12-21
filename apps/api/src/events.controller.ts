@@ -112,11 +112,13 @@ export class EventsController {
     const [venue] = event.venueId ? await this.db.select({ name: s.venues.name }).from(s.venues).where(eq(s.venues.id, event.venueId)) : [];
     const [sub] = event.subgroupId ? await this.db.select({ name: s.teamSubgroups.name }).from(s.teamSubgroups).where(eq(s.teamSubgroups.id, event.subgroupId)) : [];
     const subgroupName = sub?.name ?? null;
-    if (access === "group_task") return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit: false, access };
+    if (access === "group_task") return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit: false, canViewHelpers: true, access };
     const canEdit = can(a, "event:update", res, now);
     // „Familien erinnern“: letzte Erinnerung von Hand innerhalb der Sperrzeit, damit die Seite „Erinnert um …“ statt eines Knopfs zeigt, der nur 409 bringt.
     const remindedAt = canEdit ? await this.lastRemind(this.db, team.clubId, id, now) : null;
-    return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit, access, remindedAt, remindCooldownHours: REMIND_COOLDOWN_H };
+    // Ohne helper:view lädt die Seite die Dienste gar nicht erst (sonst 403 in der Konsole, z. B. Gruppe ohne dieses Recht).
+    const canViewHelpers = can(a, "helper:view", res, now);
+    return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit, canViewHelpers, access, remindedAt, remindCooldownHours: REMIND_COOLDOWN_H };
   }
 
   /** Zeitpunkt der letzten „Familien erinnern“-Aktion innerhalb von REMIND_COOLDOWN_H Stunden (aus dem Audit-Log), sonst null. */

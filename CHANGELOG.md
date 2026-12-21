@@ -1,5 +1,29 @@
 # Changelog
 
+## [Unreleased]
+
+### Neu
+- Maßnahmen über mehrere Teams (#93): Lehrgang, Turnier oder Fahrt mit Zeitraum, Teilnehmern aus mehreren Teams, eigenen Terminen und Aufgabenliste (Verantwortliche, Fälligkeit, Status). Eltern sagen für ihr Kind zu.
+- Kaderplanung (#94): Saisonwechsel als Entwurf speichern und über Wochen planen, auch den Trainerstab der neuen Teams.
+- Kaderliste als CSV (#95) mit Spaltenauswahl je Team oder Abteilung; heikle Spalten nur mit passendem Recht, jeder Export im Protokoll.
+- Video II (#54): Zeichnen auf dem Standbild, Zeitlupe 0,1× und 0,25×, Einzelbild vor und zurück, zwei Videos im Vergleich.
+- Video-Speicher S3 (#172): Videos wahlweise in einem S3-kompatiblen Speicher statt im Volume.
+
+### Geändert
+- Gruppenvorlage „Physiotherapie“; „Sportliche Leitung“ sieht die Anwesenheit.
+- Lange Empfängerlisten bei Mitteilungen sind eingeklappt; das Gesundheitsprotokoll fasst wiederholte Lesezugriffe zusammen.
+- Fragebögen nach Training und Spiel nennen den Termin; der eigene Teamwechsel-Antrag weist darauf hin, dass eine andere Person entscheidet.
+
+### Behoben
+- Ausschnitt aus einem Marker legte bei zweitem Klick einen doppelten Ausschnitt an.
+- Helferdienste ohne Recht erzeugten einen Fehler in der Konsole; Upload-Fehler und Elternzugriff zeigen verständliche Meldungen.
+- Testverein: keine Trainings an Feiertagen.
+
+### Für Entwickler
+- Neue Bibliotheken (AGPL-3.0-kompatibel): `@aws-sdk/client-s3` (Apache-2.0), `konva` und `react-konva` (MIT).
+- Migrationen 0039 (Zeichnungen), 0040 (Maßnahmen), 0041 (Kaderplanung); neues Recht `measure:manage`, neues Modul `measures`.
+- Neue E2E-Spec `massnahmen`.
+
 ## [0.9.0] - 2026-12-20
 
 Neunte Alpha-Version: die ganze App auf Deutsch und Englisch, dazu sechs neue Bereiche für die Leistungsseite: Fragebögen, Wellness, Belastung, Fitnessdaten aus Dateien, Gesundheit und Video. Fragebögen sind im Verein gleich eingeschaltet, alle übrigen neuen Bereiche Standard aus. Wellness, Belastung, Fitnessdaten und Gesundheit verarbeiten Gesundheitsdaten, Video filmt Kinder: vor dem Einschalten bei einem echten Verein sind die Prüflisten in `docs/datenschutz/` und eine volle Datenschutz-Folgenabschätzung nötig (#33, #49).

@@ -72,7 +72,8 @@ const VIEW: Action[] = ["team:view", "event:view", "rsvp:view_names", "player:vi
 export const GROUP_TEMPLATES: readonly GroupTemplate[] = [
   { id: "board", label: "Vorstand", scope: "club", visibility: "club", description: "Gewählter Vorstand des Vereins.", functions: ["1. Vorsitz", "2. Vorsitz", "Kasse", "Schriftführung"], actions: [] },
   { id: "youth", label: "Jugendleitung", scope: "club", visibility: "club", description: "Sieht alle Teams, Termine, Zusagen und Spieler.", functions: ["Jugendleitung", "Stellvertretung"], actions: VIEW },
-  { id: "sport", label: "Sportliche Leitung", scope: "club", visibility: "club", description: "Plant Termine aller Teams, pflegt sportliche Angaben und beantragt Teamwechsel.", functions: ["Sportliche Leitung"], actions: [...VIEW, "event:create", "event:update", "profile:sport", "transfer:request"] },
+  { id: "sport", label: "Sportliche Leitung", scope: "club", visibility: "club", description: "Plant Termine aller Teams, pflegt sportliche Angaben, sieht Anwesenheit und Trainingsberichte und beantragt Teamwechsel.", functions: ["Sportliche Leitung"], actions: [...VIEW, "event:create", "event:update", "profile:sport", "transfer:request", "attendance:view"] },
   { id: "officials", label: "Kampfgericht", scope: "club", visibility: "club", description: "Zeitnahme, Strafbank, Anschreiber.", functions: ["Zeitnahme", "Strafbank", "Anschreiber"], actions: [] },
   { id: "parents", label: "Elternrat", scope: "club", visibility: "group", description: "Vertretung der Eltern.", functions: ["Sprecher"], actions: [] },
+  { id: "physio", label: "Physiotherapie", scope: "club", visibility: "club", description: "Erfasst Verletzungen, Behandlungen und Spielfähigkeit (Modul Gesundheit). Jeder Lesezugriff steht im Protokoll.", functions: ["Physiotherapie"], actions: ["team:view", "player:view", "health:record", "health:status"] },
 ];

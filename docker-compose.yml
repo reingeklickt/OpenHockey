@@ -50,6 +50,15 @@ services:
       PRIVACY_URL: ${PRIVACY_URL:-}
       SOURCE_URL: ${SOURCE_URL:-}
       VIDEO_DIR: /data/videos
+      # #172: optional S3-kompatibler Speicher für umgewandelte Videos (siehe docs/Betrieb.md, Abschnitt Video).
+      VIDEO_STORAGE: ${VIDEO_STORAGE:-file}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_PREFIX: ${S3_PREFIX:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
     # v0.9.0 Teil K: Videos (Uploads und umgewandelte Dateien) liegen in einem eigenen Volume, das der Video-Dienst mitbenutzt.
     volumes: [videodata:/data/videos]
     depends_on: { migrate: { condition: service_completed_successfully } }
@@ -131,6 +140,15 @@ services:
       SMTP_URL: ${SMTP_URL:?SMTP_URL in .env setzen, z. B. smtp://mailpit:1025 mit --profile dev}
       NODE_ENV: production
       VIDEO_DIR: /data/videos
+      # #172: optional S3-kompatibler Speicher für umgewandelte Videos (siehe docs/Betrieb.md, Abschnitt Video).
+      VIDEO_STORAGE: ${VIDEO_STORAGE:-file}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_PREFIX: ${S3_PREFIX:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
     volumes: [videodata:/data/videos]
     depends_on: { migrate: { condition: service_completed_successfully } }
     restart: unless-stopped

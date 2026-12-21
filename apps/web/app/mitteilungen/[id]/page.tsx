@@ -68,8 +68,8 @@ export default function Mitteilung() {
               <Actions><Button onPress={() => api<Readers>(`/announcements/${id}/reads`).then(setReaders).catch((e) => setError(e.message))}>{t("namenZeigen")}</Button></Actions>
             ) : (
               <>
-                <p className={m.names}><b>{t("geoeffnet")}</b> {readers.read.map((r) => r.name).join(", ") || t("nochNiemand")}</p>
-                <p className={m.names}><b>{t("nochNicht")}</b> {readers.unread.map((r) => r.name).join(", ") || "niemand"}</p>
+                <NameList label={t("geoeffnet")} names={readers.read.map((r) => r.name)} empty={t("nochNiemand")} />
+                <NameList label={t("nochNicht")} names={readers.unread.map((r) => r.name)} empty={t("niemand")} />
               </>
             )}
           </Surface>
@@ -80,6 +80,21 @@ export default function Mitteilung() {
       {d.canWithdraw && <Actions><Button variant="danger" onPress={withdraw}><Trash2 size={18} aria-hidden />{t("zurueckziehen")}</Button></Actions>}
       <p>{back}</p>
     </Shell>
+  );
+}
+
+/** Ab so vielen Namen ist die Liste eingeklappt (z. B. Mitteilung an den ganzen Verein). */
+const COLLAPSE_AT = 20;
+
+/** Namen als Fließtext; lange Listen eingeklappt mit Anzahl und als Liste, damit 300 Namen die Seite nicht füllen. */
+function NameList({ label, names, empty }: { label: string; names: string[]; empty: string }) {
+  const t = useTranslations("mitteilungen.detail");
+  if (names.length <= COLLAPSE_AT) return <p className={m.names}><b>{label}</b> {names.join(", ") || empty}</p>;
+  return (
+    <details className={m.nameDetails}>
+      <summary><b>{label}</b> {t("anzahlPersonen", { count: names.length })}</summary>
+      <ul className={m.nameList}>{names.map((n, i) => <li key={i}>{n}</li>)}</ul>
+    </details>
   );
 }
 

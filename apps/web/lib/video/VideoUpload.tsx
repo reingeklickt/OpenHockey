@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Upload } from "lucide-react";
 import { api, fmt, getClub } from "../api";
 import { Button, Field, Notice, SelectField } from "../ui";
+import { serverText } from "../locale";
 import s from "./video.module.css";
 
 /** Teilgröße beim Hochladen: klein genug für langsame Leitungen und den Proxy der Web-App. */
@@ -42,7 +43,7 @@ export function VideoUpload({ teamId, games, resumeFor, onDone, tz = "Europe/Ber
         fingerprint: async (f) => `oh-video-${id}-${(f as File).size}-${(f as File).lastModified}`,
         removeFingerprintOnSuccess: true,
         onProgress: (sent, total) => setPct(Math.floor((sent / total) * 100)),
-        onError: (e) => { setPct(null); setMsg({ ok: false, text: (e as any)?.originalResponse?.getBody?.() || t("uploadFehler") }); },
+        onError: (e) => { setPct(null); setMsg({ ok: false, text: uploadError(e) || t("uploadFehler") }); },
         onSuccess: () => { setPct(null); setFile(null); setMsg({ ok: true, text: t("uploadFertig") }); onDone(); },
       });
       running.current = up;
@@ -89,4 +90,10 @@ export function VideoUpload({ teamId, games, resumeFor, onDone, tz = "Europe/Ber
       </div>
     </div>
   );
+}
+
+/** Meldung des Upload-Servers (deutsch aus der API, z. B. falsche Dateigröße) in der App-Sprache; leer = allgemeine Meldung. */
+function uploadError(e: unknown): string {
+  const body = (e as any)?.originalResponse?.getBody?.();
+  return typeof body === "string" && body.trim() ? serverText(body.trim()) : "";
 }

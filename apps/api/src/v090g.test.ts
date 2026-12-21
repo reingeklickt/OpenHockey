@@ -106,6 +106,10 @@ describe("v0.9.0 Teil G: Belastung", () => {
     const round = (await p1.get(`/survey-rounds/${roundId}`).expect(200)).body;
     const minutesQ = round.questions.find((q: any) => q.type === "number");
     expect(round.defaults[minutesQ.id]).toBe(90);
+    // Der Durchgang nennt den Termin (auch in der Liste „Offen für dich“).
+    expect(round.event).toEqual({ type: "training", startsAt: ev!.startsAt.toISOString() });
+    const mine = (await p1.get("/me/surveys").expect(200)).body.items.find((x: any) => x.roundId === roundId);
+    expect(mine.event).toEqual({ type: "training", startsAt: ev!.startsAt.toISOString() });
     const rpeQ = round.questions.find((q: any) => q.type === "scale");
     await send(p1, "post", `/survey-rounds/${roundId}/answers`, { playerId: ben, answers: [{ questionId: rpeQ.id, value: 6 }, { questionId: minutesQ.id, value: 90 }] }).expect(200);
     const vals = await loadValues(ben);

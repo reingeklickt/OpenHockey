@@ -41,7 +41,8 @@
       "einstellungen": "Settings",
       "meinKonto": "My account",
       "umfragen": "Surveys",
-      "video": "Video"
+      "video": "Video",
+      "massnahmen": "Activities"
     }
   },
   "ui": {
@@ -1014,7 +1015,9 @@
       "deineStimme": "Your vote",
       "fuer": "For {name}",
       "mehrereAntworten": "Multiple answers possible.",
-      "anonymHinweis": "Nobody sees who chose what. The vote cannot be changed."
+      "anonymHinweis": "Nobody sees who chose what. The vote cannot be changed.",
+      "niemand": "nobody",
+      "anzahlPersonen": "{count, plural, one {# person} other {# people}}"
     }
   },
   "push": {
@@ -1155,7 +1158,43 @@
     "nochKeineVergangenen": " (no past events yet)",
     "sehenTrainerstabUndVerein": "Visible to the team’s coaching staff and the club.",
     "keineVergangenenTermine": "no past events yet",
-    "beteiligungQuote": "{yes} of {total} ({pct} %)"
+    "beteiligungQuote": "{yes} of {total} ({pct} %)",
+    "export": {
+      "oeffnen": "Export list as CSV",
+      "titel": "List as CSV",
+      "umfang": "Scope",
+      "diesesTeam": "This team",
+      "ganzeAbteilung": "Department {name}",
+      "teamsDerAbteilung": "Teams: {teams}",
+      "spieler": "Players",
+      "trainerstab": "Coaching staff",
+      "herunterladen": "Download",
+      "schliessen": "Close",
+      "fertig": "{count, plural, one {# row exported.} other {# rows exported.}}",
+      "werSieht": "Only fields you may see for every team in the list are offered. Date of birth, parents and email only for admins and squad managers, contacts only if the person shared them. Every export is logged.",
+      "feld": {
+        "team": "Team",
+        "last_name": "Last name",
+        "first_name": "First name",
+        "number": "Jersey number",
+        "position": "Position",
+        "kind": "Main team, second team or guest",
+        "subgroups": "Subgroups",
+        "birth_year": "Year of birth",
+        "birth_date": "Date of birth",
+        "player_email": "Player account email",
+        "parents": "Parents",
+        "parent_emails": "Parents' email",
+        "shared_contacts": "Shared contacts",
+        "staff_team": "Team",
+        "staff_name": "Name",
+        "staff_role": "Role",
+        "staff_title": "Title",
+        "staff_since": "Since",
+        "staff_email": "Email",
+        "staff_shared_contacts": "Shared contacts"
+      }
+    }
   },
   "koerpermasse": {
     "loeschen": "Delete {label}?",
@@ -1638,7 +1677,32 @@
     "standard": "Default:",
     "nach": "to {name}",
     "vorschauAktualisieren": "Update preview",
-    "saisonwechselAusfuehren": "Run season change"
+    "saisonwechselAusfuehren": "Run season change",
+    "plan": {
+      "hinweis": "You can prepare the season change over weeks: save a draft, keep planning later and run it on the cut-off date.",
+      "speichern": "Save draft",
+      "gespeichert": "Draft saved.",
+      "verwerfen": "Discard draft",
+      "verwerfenFrage": "Discard draft?",
+      "verwerfenText": "The saved draft for these seasons will be deleted. Nothing changes in the club.",
+      "geladen": "Draft from {at} loaded (last changed by {name}).",
+      "umgesetzt": "This draft was run on {at}.",
+      "veraltet": "{n} entries no longer applied (players or people no longer in the team) and were removed.",
+      "stabVorschau": "Coaching staff afterwards:"
+    },
+    "stab": {
+      "titel": "Coaching staff in the new season",
+      "ohneUebernahme": "The current coaching staff does not move along. You can plan new people below.",
+      "person": "Person",
+      "neuAls": "new as {role}",
+      "entfernen": "Stop planning {name}",
+      "suchen": "Search person (name or email)",
+      "bitteWaehlen": "Please choose",
+      "funktion": "Role",
+      "bezeichnung": "Title (optional)",
+      "einplanen": "Add to plan",
+      "personEinplanen": "Plan a person"
+    }
   },
   "spiele": {
     "bericht": {
@@ -2011,7 +2075,8 @@
       "requested": "Open",
       "approved": "Approved",
       "rejected": "Rejected"
-    }
+    },
+    "eigenerAntragAnderePerson": "Your own request: another person has to approve it (four-eyes principle)."
   },
   "verein": {
     "anrufen": "Call {name}: {v2}",
@@ -2616,7 +2681,8 @@
       "zahlBereich": "Please enter a number from {min} to {max}.",
       "zahlMin": "Please enter a number of at least {min}.",
       "zahlMax": "Please enter a number of at most {max}."
-    }
+    },
+    "zumTermin": "For: {art} on {zeit}"
   },
   "wellness": {
     "nichtsZuTun": "Nothing to do for you here: wellness and training load are off in the club, or there is no player you can consent for.",
@@ -2830,7 +2896,9 @@
     "widerrufenText": "All entries and treatments are deleted immediately. Availability and log remain.",
     "widerrufen": "Withdraw and delete",
     "widerrufenFertig": "Withdrawn. {count, plural, =0 {There were no entries.} one {# entry deleted.} other {# entries deleted.}}",
-    "eigene": "Your health"
+    "eigene": "Your health",
+    "zeitraum": "{von} to {bis}",
+    "malZugriff": "({count} ×)"
   },
   "video": {
     "titel": "Video",
@@ -2950,7 +3018,7 @@
       "failed": "failed"
     },
     "stelleUebernehmen": "Current position",
-    "tastenHinweis": "Keys: space to play or pause, arrows 5 seconds back or forward, comma and full stop for the previous or next marker.",
+    "tastenHinweis": "Keys: space to play or pause, arrows 5 seconds back or forward, shift and arrow one frame, comma and full stop for the previous or next marker.",
     "teilen": "Share",
     "teilenMit": "Share with",
     "tempo": "Speed",
@@ -2983,6 +3051,159 @@
     "spielerZuordnen": "Assign players",
     "niemandMitEinwilligung": "Nobody in the team has consented to video recordings yet.",
     "ohneEinwilligungAnzahl": "{count, plural, one {# player without consent cannot be assigned.} other {# players without consent cannot be assigned.}}",
-    "dateiWaehlen": "Choose file"
+    "dateiWaehlen": "Choose file",
+    "clipGibtEsSchon": "This clip already exists.",
+    "bildZurueck": "One frame back",
+    "bildVor": "One frame forward",
+    "zeichnen": {
+      "titel": "Drawings",
+      "anleitung": "The video is paused. Choose a tool and colour and draw on the picture: drag an arrow or line, draw a path freely, drag a circle from the centre outwards, tap to place text.",
+      "werkzeuge": "Tools",
+      "farbe": "Colour",
+      "beschriftung": "Text",
+      "beschriftungHinweis": "Then tap the spot in the picture.",
+      "titelFeld": "Title (optional)",
+      "speichern": "Save at {zeit}",
+      "rueckgaengig": "Undo",
+      "abbrechen": "Cancel",
+      "standbildZeichnen": "Draw on still frame",
+      "liste": "Saved drawings",
+      "ohneTitel": "Drawing",
+      "zeigenFuer": "Show {name}",
+      "loeschenFuer": "Delete {name}",
+      "loeschenTitel": "Delete drawing?",
+      "loeschenText": "The drawing disappears for everyone.",
+      "loeschen": "Delete",
+      "geloescht": "Drawing deleted.",
+      "gespeichert": "Drawing saved.",
+      "fehler": "That did not work.",
+      "werSieht": "Drawings are visible to everyone who may see that point in the video (for shared clips only within the clip). They appear when the video is paused at their point.",
+      "werkzeug": {
+        "arrow": "Arrow",
+        "path": "Path",
+        "line": "Line",
+        "circle": "Circle",
+        "text": "Text"
+      },
+      "farben": {
+        "0": "White",
+        "1": "Yellow",
+        "2": "Red",
+        "3": "Green",
+        "4": "Blue"
+      }
+    },
+    "vergleichen": "Compare with another video",
+    "vergleich": {
+      "titel": "Compare videos",
+      "keinVideo": "No video selected. Please open the comparison from a video.",
+      "zurueck": "Back to {name}",
+      "zweitesVideo": "Second video",
+      "bitteWaehlen": "Please choose",
+      "gleichesVideo": "{name} (same video, another point)",
+      "gemeinsam": "Both together",
+      "beideZurueck5": "Both 5 seconds back",
+      "beideVor5": "Both 5 seconds forward",
+      "beidePause": "Pause both",
+      "beideAbspielen": "Play both",
+      "beideBildZurueck": "Both one frame back",
+      "beideBildVor": "Both one frame forward",
+      "tempo": "Speed",
+      "hinweis": "First bring each video to the right point (below the picture), then both run on together.",
+      "werSieht": "Only team videos you may see in full are offered for comparison."
+    }
+  },
+  "massnahmen": {
+    "titel": "Activities",
+    "modulAus": "Activities are switched off for this club.",
+    "einleitung": "Camps, tournaments and trips across several teams: who takes part, own schedule and a task list.",
+    "neu": "New activity",
+    "zeitraum": "Period",
+    "kommende": "Upcoming",
+    "vergangene": "Past",
+    "keineKommenden": "No upcoming activities.",
+    "keineVergangenen": "No past activities.",
+    "antwortOffen": "Reply pending",
+    "zusagenAnzahl": "{n} confirmed",
+    "ueberfaelligAnzahl": "{n} overdue",
+    "ueberfaellig": "overdue",
+    "aufgabenStand": "{done} of {total} tasks done",
+    "anlegen": "Create",
+    "abbrechen": "Cancel",
+    "speichern": "Save",
+    "gespeichert": "Saved",
+    "bearbeiten": "Edit",
+    "loeschen": "Delete",
+    "loeschenFrage": "Delete activity?",
+    "loeschenText": "“{title}” will be deleted with its participants, events and tasks.",
+    "ausTeams": "Teams: {teams}",
+    "teamsHinweis": "Players who only took part through a removed team drop out of the participant list.",
+    "deineAntwort": "Your reply",
+    "fuerDich": "For you",
+    "fuer": "For {name}",
+    "teilnehmer": "Participants",
+    "teilnehmerWaehlen": "Choose participants",
+    "teilnehmerSpeichern": "Save {n} participants",
+    "nochNiemand": "No participants chosen yet.",
+    "personen": "Coaching staff and companions",
+    "spieler": "Players",
+    "antwortVon": "Reply of {name}",
+    "ganzerKader": "Whole squad ({n})",
+    "aufgabeBei": "Role of {name} in the activity",
+    "termine": "Schedule",
+    "keineTermine": "No events yet.",
+    "terminNeu": "Add event",
+    "terminAnlegen": "Create event",
+    "terminAngelegt": "Event created",
+    "terminBeispiel": "e.g. arrival, session, game",
+    "terminLoeschen": "Delete event “{title}”",
+    "aufgaben": "Tasks",
+    "keineAufgaben": "No tasks yet.",
+    "aufgabeNeu": "Add task",
+    "aufgabeAnlegen": "Create task",
+    "aufgabeAngelegt": "Task created",
+    "aufgabeBeispiel": "e.g. book accommodation, order the bus",
+    "aufgabeLoeschen": "Delete task “{title}”",
+    "verantwortlich": "Owner: {name}",
+    "niemandVerantwortlich": "No owner yet",
+    "verantwortlichHinweis": "Anyone taking part as staff or companion can own a task.",
+    "faellig": "due {day}",
+    "statusVon": "Status of “{title}”",
+    "art": {
+      "camp": "Camp",
+      "tournament": "Tournament",
+      "trip": "Trip",
+      "other": "Other"
+    },
+    "antwort": {
+      "invited": "Invited",
+      "confirmed": "Confirmed",
+      "declined": "Declined"
+    },
+    "anzahl": {
+      "invited": "{n} invited",
+      "confirmed": "{n} confirmed",
+      "declined": "{n} declined"
+    },
+    "aufgabeStatus": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "done": "Done"
+    },
+    "feld": {
+      "titel": "Title",
+      "art": "Type",
+      "von": "From",
+      "bis": "To",
+      "ort": "Location",
+      "notiz": "Note",
+      "teams": "Participants from these teams",
+      "beginn": "Start",
+      "ende": "End",
+      "aufgabe": "Task",
+      "verantwortlich": "Owner",
+      "faellig": "Due on"
+    },
+    "nochKeineAntwort": "No reply yet"
   }
 }

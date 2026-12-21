@@ -124,6 +124,12 @@ export const MODULES = {
     requires: ["games"],
     tables: ["videos", "video_markers", "video_marker_players", "video_buttons", "video_clips", "video_playlists", "video_playlist_items", "video_comments", "video_shares"],
   },
+  measures: {
+    name: "Maßnahmen",
+    description: "Lehrgänge, Turniere und Fahrten über mehrere Teams: Zeitraum, Teilnehmer aus Spielern und Trainerstab, eigene Termine und eine Aufgabenliste mit Verantwortlichen.",
+    default: true,
+    tables: ["measures", "measure_teams", "measure_participants", "measure_events", "measure_tasks"],
+  },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;
 

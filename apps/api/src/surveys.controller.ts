@@ -208,6 +208,9 @@ export class SurveysController {
     const now = new Date();
     const mine = [...visiblePlayerIds(a, now)].filter((id) => mayAnswerForPlayer(a, id, now));
     const rows = await openRoundsForPlayers(this.db, a.clubId, mine, now);
+    const eventIds = [...new Set(rows.map((r) => r.round.eventId).filter((x): x is string => !!x))];
+    const events = new Map((eventIds.length ? await this.db.select({ id: s.events.id, type: s.events.type, startsAt: s.events.startsAt }).from(s.events)
+      .where(inArray(s.events.id, eventIds)) : []).map((e) => [e.id, { type: e.type, startsAt: e.startsAt }]));
     const out = [];
     for (const { round, sv } of rows) {
       const players = (await askedPlayers(this.db, sv, round)).filter((p) => mine.includes(p.id));
@@ -216,6 +219,7 @@ export class SurveysController {
         .where(and(eq(s.surveyResponses.roundId, round.id), inArray(s.surveyResponses.playerId, players.map((p) => p.id))))).map((r) => r.id));
       out.push({
         roundId: round.id, title: this.shownTitle(sv, req), kind: sv.kind, anonymous: sv.anonymous, closesAt: round.closesAt,
+        event: round.eventId ? events.get(round.eventId) ?? null : null,
         players: players.map((p) => ({ id: p.id, firstName: p.firstName, self: a.ownPlayer?.playerId === p.id, answered: done.has(p.id) })),
       });
     }
@@ -235,14 +239,16 @@ export class SurveysController {
       .where(and(eq(s.surveyResponses.roundId, id), inArray(s.surveyResponses.playerId, players.map((p) => p.id))))).map((r) => r.id)) : new Set<string>();
     // Teil G: Minuten mit der Termindauer vorbelegen.
     let defaults: Record<string, number> = {};
+    // Durchgang nach einem Termin: der Termin steht dabei, damit klar ist, welches Training oder Spiel gemeint ist.
+    const [ev] = round.eventId ? await this.db.select({ type: s.events.type, startsAt: s.events.startsAt, endsAt: s.events.endsAt }).from(s.events).where(eq(s.events.id, round.eventId)) : [];
     if (sv.kind === "session_load" && round.eventId) {
-      const [ev] = await this.db.select({ startsAt: s.events.startsAt, endsAt: s.events.endsAt }).from(s.events).where(eq(s.events.id, round.eventId));
       const [mm] = await this.db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.templateKey, LOAD_KEYS.minutes)));
       const q = mm && (await this.questionsOf(sv.id)).find((x) => x.metricId === mm.id);
       if (ev && q) defaults = { [q.id]: Math.max(0, Math.round((ev.endsAt.getTime() - ev.startsAt.getTime()) / 60_000)) };
     }
     return {
       defaults,
+      event: ev ? { type: ev.type, startsAt: ev.startsAt } : null,
       id: round.id, surveyId: sv.id, title: this.shownTitle(sv, req), anonymous: sv.anonymous, results: sv.results, opensAt: round.opensAt, closesAt: round.closesAt,
       kind: sv.kind, open: round.opensAt <= now && now < round.closesAt, canSeeResults: staff || (sv.results === "staff_and_team" && players.length > 0),
       questions: await this.shownQuestions(sv, req),

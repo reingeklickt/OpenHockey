@@ -41,7 +41,8 @@
       "einstellungen": "Einstellungen",
       "meinKonto": "Mein Konto",
       "umfragen": "Fragebögen",
-      "video": "Video"
+      "video": "Video",
+      "massnahmen": "Maßnahmen"
     }
   },
   "ui": {
@@ -1014,7 +1015,9 @@
       "deineStimme": "Deine Stimme",
       "fuer": "Für {name}",
       "mehrereAntworten": "Mehrere Antworten möglich.",
-      "anonymHinweis": "Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern."
+      "anonymHinweis": "Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern.",
+      "niemand": "niemand",
+      "anzahlPersonen": "{count, plural, one {# Person} other {# Personen}}"
     }
   },
   "push": {
@@ -1155,7 +1158,43 @@
     "nochKeineVergangenen": " (noch keine vergangenen Termine)",
     "sehenTrainerstabUndVerein": "Sehen der Trainerstab des Teams und der Verein.",
     "keineVergangenenTermine": "noch keine vergangenen Termine",
-    "beteiligungQuote": "{yes} von {total} ({pct} %)"
+    "beteiligungQuote": "{yes} von {total} ({pct} %)",
+    "export": {
+      "oeffnen": "Liste als CSV exportieren",
+      "titel": "Liste als CSV",
+      "umfang": "Umfang",
+      "diesesTeam": "Dieses Team",
+      "ganzeAbteilung": "Abteilung {name}",
+      "teamsDerAbteilung": "Teams: {teams}",
+      "spieler": "Spieler",
+      "trainerstab": "Trainerstab",
+      "herunterladen": "Herunterladen",
+      "schliessen": "Schließen",
+      "fertig": "{count, plural, one {# Zeile exportiert.} other {# Zeilen exportiert.}}",
+      "werSieht": "Zur Auswahl stehen nur Felder, die du für alle Teams der Liste sehen darfst. Geburtsdatum, Eltern und E-Mail nur für Admins und Kaderverantwortliche, Kontakte nur mit Freigabe der Person. Jeder Export steht im Protokoll.",
+      "feld": {
+        "team": "Team",
+        "last_name": "Nachname",
+        "first_name": "Vorname",
+        "number": "Rückennummer",
+        "position": "Position",
+        "kind": "Stammteam, Zweitteam oder Gast",
+        "subgroups": "Teilgruppen",
+        "birth_year": "Jahrgang",
+        "birth_date": "Geburtsdatum",
+        "player_email": "E-Mail des Spielerkontos",
+        "parents": "Eltern",
+        "parent_emails": "E-Mail der Eltern",
+        "shared_contacts": "Freigegebene Kontakte",
+        "staff_team": "Team",
+        "staff_name": "Name",
+        "staff_role": "Rolle",
+        "staff_title": "Funktion",
+        "staff_since": "Seit",
+        "staff_email": "E-Mail",
+        "staff_shared_contacts": "Freigegebene Kontakte"
+      }
+    }
   },
   "koerpermasse": {
     "loeschen": "{label} löschen?",
@@ -1638,7 +1677,32 @@
     "standard": "Standard:",
     "nach": "nach {name}",
     "vorschauAktualisieren": "Vorschau aktualisieren",
-    "saisonwechselAusfuehren": "Saisonwechsel ausführen"
+    "saisonwechselAusfuehren": "Saisonwechsel ausführen",
+    "plan": {
+      "hinweis": "Du kannst den Saisonwechsel über Wochen vorbereiten: Entwurf speichern, später weiter planen und am Stichtag ausführen.",
+      "speichern": "Entwurf speichern",
+      "gespeichert": "Entwurf gespeichert.",
+      "verwerfen": "Entwurf verwerfen",
+      "verwerfenFrage": "Entwurf verwerfen?",
+      "verwerfenText": "Der gespeicherte Entwurf für diese Saisons wird gelöscht. Im Verein ändert sich nichts.",
+      "geladen": "Entwurf vom {at} geladen (zuletzt geändert von {name}).",
+      "umgesetzt": "Dieser Entwurf wurde am {at} ausgeführt.",
+      "veraltet": "{n} Angaben passten nicht mehr (Spieler oder Personen nicht mehr im Team) und wurden entfernt.",
+      "stabVorschau": "Trainerstab danach:"
+    },
+    "stab": {
+      "titel": "Trainerstab in der neuen Saison",
+      "ohneUebernahme": "Der jetzige Trainerstab geht nicht mit. Neue Personen kannst du unten einplanen.",
+      "person": "Person",
+      "neuAls": "neu als {role}",
+      "entfernen": "{name} nicht mehr einplanen",
+      "suchen": "Person suchen (Name oder E-Mail)",
+      "bitteWaehlen": "Bitte wählen",
+      "funktion": "Funktion",
+      "bezeichnung": "Bezeichnung (optional)",
+      "einplanen": "Einplanen",
+      "personEinplanen": "Person einplanen"
+    }
   },
   "spiele": {
     "bericht": {
@@ -2011,7 +2075,8 @@
       "requested": "Offen",
       "approved": "Genehmigt",
       "rejected": "Abgelehnt"
-    }
+    },
+    "eigenerAntragAnderePerson": "Dein eigener Antrag: genehmigen muss eine andere Person (Vier-Augen-Prinzip)."
   },
   "verein": {
     "anrufen": "{name} anrufen: {v2}",
@@ -2616,7 +2681,8 @@
       "zahlBereich": "Bitte eine Zahl von {min} bis {max} eingeben.",
       "zahlMin": "Bitte eine Zahl ab {min} eingeben.",
       "zahlMax": "Bitte eine Zahl bis {max} eingeben."
-    }
+    },
+    "zumTermin": "Zum Termin: {art} am {zeit}"
   },
   "wellness": {
     "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness und Belastung sind im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
@@ -2830,7 +2896,9 @@
     "widerrufenText": "Alle Einträge und Behandlungen werden sofort gelöscht. Spielfähigkeit und Protokoll bleiben.",
     "widerrufen": "Widerrufen und löschen",
     "widerrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Einträge.} one {# Eintrag gelöscht.} other {# Einträge gelöscht.}}",
-    "eigene": "Deine Gesundheit"
+    "eigene": "Deine Gesundheit",
+    "zeitraum": "{von} bis {bis}",
+    "malZugriff": "({count} ×)"
   },
   "video": {
     "titel": "Video",
@@ -2950,7 +3018,7 @@
       "failed": "fehlgeschlagen"
     },
     "stelleUebernehmen": "Aktuelle Stelle",
-    "tastenHinweis": "Tasten: Leertaste abspielen oder anhalten, Pfeile 5 Sekunden zurück oder vor, Komma und Punkt zum vorigen oder nächsten Marker.",
+    "tastenHinweis": "Tasten: Leertaste abspielen oder anhalten, Pfeile 5 Sekunden zurück oder vor, Umschalt und Pfeil ein Bild, Komma und Punkt zum vorigen oder nächsten Marker.",
     "teilen": "Teilen",
     "teilenMit": "Teilen mit",
     "tempo": "Tempo",
@@ -2983,6 +3051,159 @@
     "spielerZuordnen": "Spieler zuordnen",
     "niemandMitEinwilligung": "Noch hat niemand im Team in Video-Aufnahmen eingewilligt.",
     "ohneEinwilligungAnzahl": "{count, plural, one {# Spieler ohne Einwilligung kann nicht zugeordnet werden.} other {# Spieler ohne Einwilligung können nicht zugeordnet werden.}}",
-    "dateiWaehlen": "Datei wählen"
+    "dateiWaehlen": "Datei wählen",
+    "clipGibtEsSchon": "Diesen Clip gibt es schon.",
+    "bildZurueck": "Ein Bild zurück",
+    "bildVor": "Ein Bild vor",
+    "zeichnen": {
+      "titel": "Zeichnungen",
+      "anleitung": "Das Video steht. Werkzeug und Farbe wählen und auf dem Bild zeichnen: Pfeil und Linie ziehen, Laufweg frei malen, Kreis von der Mitte nach außen ziehen, Text antippen.",
+      "werkzeuge": "Werkzeuge",
+      "farbe": "Farbe",
+      "beschriftung": "Text",
+      "beschriftungHinweis": "Dann auf die Stelle im Bild tippen.",
+      "titelFeld": "Titel (optional)",
+      "speichern": "Bei {zeit} speichern",
+      "rueckgaengig": "Rückgängig",
+      "abbrechen": "Abbrechen",
+      "standbildZeichnen": "Standbild zeichnen",
+      "liste": "Gespeicherte Zeichnungen",
+      "ohneTitel": "Zeichnung",
+      "zeigenFuer": "{name} zeigen",
+      "loeschenFuer": "{name} löschen",
+      "loeschenTitel": "Zeichnung löschen?",
+      "loeschenText": "Die Zeichnung verschwindet für alle.",
+      "loeschen": "Löschen",
+      "geloescht": "Zeichnung gelöscht.",
+      "gespeichert": "Zeichnung gespeichert.",
+      "fehler": "Das hat nicht geklappt.",
+      "werSieht": "Zeichnungen sehen alle, die die Stelle im Video sehen dürfen (bei geteilten Clips nur innerhalb des Clips). Sie erscheinen, wenn das Video an ihrer Stelle steht.",
+      "werkzeug": {
+        "arrow": "Pfeil",
+        "path": "Laufweg",
+        "line": "Linie",
+        "circle": "Kreis",
+        "text": "Text"
+      },
+      "farben": {
+        "0": "Weiß",
+        "1": "Gelb",
+        "2": "Rot",
+        "3": "Grün",
+        "4": "Blau"
+      }
+    },
+    "vergleichen": "Mit einem anderen Video vergleichen",
+    "vergleich": {
+      "titel": "Videos vergleichen",
+      "keinVideo": "Kein Video gewählt. Den Vergleich bitte von einem Video aus öffnen.",
+      "zurueck": "Zurück zu {name}",
+      "zweitesVideo": "Zweites Video",
+      "bitteWaehlen": "Bitte wählen",
+      "gleichesVideo": "{name} (gleiches Video, andere Stelle)",
+      "gemeinsam": "Beide zusammen",
+      "beideZurueck5": "Beide 5 Sekunden zurück",
+      "beideVor5": "Beide 5 Sekunden vor",
+      "beidePause": "Beide anhalten",
+      "beideAbspielen": "Beide abspielen",
+      "beideBildZurueck": "Beide ein Bild zurück",
+      "beideBildVor": "Beide ein Bild vor",
+      "tempo": "Tempo",
+      "hinweis": "Erst jedes Video an die passende Stelle bringen (unter dem Bild), dann laufen beide zusammen weiter.",
+      "werSieht": "Zum Vergleich stehen nur Videos des Teams, die du ganz sehen darfst."
+    }
+  },
+  "massnahmen": {
+    "titel": "Maßnahmen",
+    "modulAus": "Maßnahmen sind im Verein ausgeschaltet.",
+    "einleitung": "Lehrgänge, Turniere und Fahrten über mehrere Teams: wer dabei ist, eigene Termine und eine Aufgabenliste.",
+    "neu": "Neue Maßnahme",
+    "zeitraum": "Zeitraum",
+    "kommende": "Kommende",
+    "vergangene": "Vergangene",
+    "keineKommenden": "Keine kommenden Maßnahmen.",
+    "keineVergangenen": "Keine vergangenen Maßnahmen.",
+    "antwortOffen": "Antwort offen",
+    "zusagenAnzahl": "{n} zugesagt",
+    "ueberfaelligAnzahl": "{n} überfällig",
+    "ueberfaellig": "überfällig",
+    "aufgabenStand": "{done} von {total} Aufgaben erledigt",
+    "anlegen": "Anlegen",
+    "abbrechen": "Abbrechen",
+    "speichern": "Speichern",
+    "gespeichert": "Gespeichert",
+    "bearbeiten": "Bearbeiten",
+    "loeschen": "Löschen",
+    "loeschenFrage": "Maßnahme löschen?",
+    "loeschenText": "„{title}“ wird mit Teilnehmern, Terminen und Aufgaben gelöscht.",
+    "ausTeams": "Teams: {teams}",
+    "teamsHinweis": "Wer nur über ein entferntes Team dabei war, fällt aus der Teilnehmerliste.",
+    "deineAntwort": "Deine Antwort",
+    "fuerDich": "Für dich",
+    "fuer": "Für {name}",
+    "teilnehmer": "Teilnehmer",
+    "teilnehmerWaehlen": "Teilnehmer wählen",
+    "teilnehmerSpeichern": "{n} Teilnehmer speichern",
+    "nochNiemand": "Noch keine Teilnehmer ausgewählt.",
+    "personen": "Trainerstab und Begleitung",
+    "spieler": "Spieler",
+    "antwortVon": "Antwort von {name}",
+    "ganzerKader": "Ganzer Kader ({n})",
+    "aufgabeBei": "Aufgabe von {name} bei der Maßnahme",
+    "termine": "Termine",
+    "keineTermine": "Noch keine Termine.",
+    "terminNeu": "Termin hinzufügen",
+    "terminAnlegen": "Termin anlegen",
+    "terminAngelegt": "Termin angelegt",
+    "terminBeispiel": "z. B. Anreise, Einheit, Spiel",
+    "terminLoeschen": "Termin „{title}“ löschen",
+    "aufgaben": "Aufgaben",
+    "keineAufgaben": "Noch keine Aufgaben.",
+    "aufgabeNeu": "Aufgabe hinzufügen",
+    "aufgabeAnlegen": "Aufgabe anlegen",
+    "aufgabeAngelegt": "Aufgabe angelegt",
+    "aufgabeBeispiel": "z. B. Unterkunft buchen, Bus bestellen",
+    "aufgabeLoeschen": "Aufgabe „{title}“ löschen",
+    "verantwortlich": "Verantwortlich: {name}",
+    "niemandVerantwortlich": "Noch niemand verantwortlich",
+    "verantwortlichHinweis": "Verantwortlich sein kann, wer als Trainerstab oder Begleitung teilnimmt.",
+    "faellig": "fällig {day}",
+    "statusVon": "Status von „{title}“",
+    "art": {
+      "camp": "Lehrgang",
+      "tournament": "Turnier",
+      "trip": "Fahrt",
+      "other": "Sonstiges"
+    },
+    "antwort": {
+      "invited": "Eingeladen",
+      "confirmed": "Zugesagt",
+      "declined": "Abgesagt"
+    },
+    "anzahl": {
+      "invited": "{n} eingeladen",
+      "confirmed": "{n} zugesagt",
+      "declined": "{n} abgesagt"
+    },
+    "aufgabeStatus": {
+      "open": "Offen",
+      "in_progress": "In Arbeit",
+      "done": "Erledigt"
+    },
+    "feld": {
+      "titel": "Titel",
+      "art": "Art",
+      "von": "Von",
+      "bis": "Bis",
+      "ort": "Ort",
+      "notiz": "Notiz",
+      "teams": "Teilnehmer aus diesen Teams",
+      "beginn": "Beginn",
+      "ende": "Ende",
+      "aufgabe": "Aufgabe",
+      "verantwortlich": "Verantwortlich",
+      "faellig": "Fällig am"
+    },
+    "nochKeineAntwort": "Noch keine Antwort"
   }
 }

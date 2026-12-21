@@ -33,6 +33,10 @@
 .bar { height: 8px; margin-top: var(--space-xs); border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }
 .barFill { display: block; height: 100%; width: var(--share); background: var(--tint); border-radius: var(--radius-full); }
 .names { margin: var(--space-xs) 0 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
+.nameDetails { margin: var(--space-xs) 0 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); }
+.nameDetails summary { min-height: 44px; display: flex; align-items: center; gap: var(--space-xs); cursor: pointer; }
+.nameList { margin: var(--space-xs) 0 0; padding: 0; list-style: none; columns: 14rem auto; column-gap: var(--space-md); }
+.nameList li { break-inside: avoid; padding: 2px 0; overflow-wrap: anywhere; }
 .readers { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--c-link); font-weight: 600; text-decoration: none; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

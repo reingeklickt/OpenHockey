@@ -1,8 +1,8 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Inject, NotFoundException, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
-import { can, rolloverSchema, type ActorContext, type RolloverInput } from "@openhockey/shared";
-import { addStaffEntry, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { can, rolloverPlanQuerySchema, rolloverSchema, type ActorContext, type RolloverInput } from "@openhockey/shared";
+import { addStaffEntry, personInClub, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { seasonStartUtc } from "./clubdata.controller";
 import { clubTimezone } from "./event-access";
@@ -35,6 +35,7 @@ export class RolloverController {
   async preview(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = this.actor(req);
     const input = parse(rolloverSchema, body);
+    // Die Vorschau schreibt nichts: auch Kaderverantwortliche sehen einen Entwurf mit neuen Trainern, den der Admin geplant hat.
     try {
       await this.db.transaction(async (tx) => { throw new PreviewDone(await this.run(tx, a, id, input)); });
     } catch (e) {
@@ -47,9 +48,94 @@ export class RolloverController {
   async commit(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = this.actor(req);
     const input = parse(rolloverSchema, body);
+    this.assertStaffPlan(a, input);
     try {
-      return await writeWithAudit(this.db, a, "squad:manage", { op: "rollover", seasonId: id, targetSeasonId: input.targetSeasonId }, (tx) => this.run(tx, a, id, input));
+      return await writeWithAudit(this.db, a, "squad:manage", { op: "rollover", seasonId: id, targetSeasonId: input.targetSeasonId }, async (tx) => {
+        const result = await this.run(tx, a, id, input);
+        // #94: ein gespeicherter Entwurf für dieses Saisonpaar ist damit umgesetzt.
+        await tx.update(s.squadPlans).set({ appliedAt: new Date() })
+          .where(and(eq(s.squadPlans.clubId, a.clubId), eq(s.squadPlans.sourceSeasonId, id), eq(s.squadPlans.targetSeasonId, input.targetSeasonId)));
+        return result;
+      });
     } catch (e) { this.mapError(e); }
+  }
+
+  /** #94: neue Personen in den Trainerstab setzen darf nur, wer Teams pflegt (wie beim Trainerstab in den Stammdaten). */
+  private assertStaffPlan(a: ActorContext, input: RolloverInput) {
+    if (input.staffAdd.length && !can(a, "team:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException("Neue Personen im Trainerstab plant der Admin");
+  }
+
+  private async seasonPair(id: string, targetSeasonId: string, a: ActorContext) {
+    const rows = await this.db.select().from(s.seasons).where(and(eq(s.seasons.clubId, a.clubId), inArray(s.seasons.id, [id, targetSeasonId])));
+    if (rows.length !== 2) throw new NotFoundException();
+    return rows;
+  }
+
+  /**
+   * #94 Kaderplanung: gespeicherten Entwurf laden. Was nicht mehr passt (Team archiviert oder weg, Spieler nicht mehr im Team,
+   * Person nicht mehr im Verein), wird beim Laden aussortiert und gezählt, damit niemand mit veralteten Angaben ausführt.
+   */
+  @Get("seasons/:id/rollover/plan")
+  async plan(@Param("id", uuidPipe()) id: string, @Query() query: unknown, @Req() req: any) {
+    const a = this.actor(req);
+    const { targetSeasonId } = parse(rolloverPlanQuerySchema, query);
+    await this.seasonPair(id, targetSeasonId, a);
+    const [row] = await this.db.select({ p: s.squadPlans, name: s.users.name }).from(s.squadPlans).leftJoin(s.users, eq(s.users.id, s.squadPlans.updatedBy))
+      .where(and(eq(s.squadPlans.clubId, a.clubId), eq(s.squadPlans.sourceSeasonId, id), eq(s.squadPlans.targetSeasonId, targetSeasonId)));
+    if (!row) return { plan: null };
+    const data = rolloverSchema.safeParse(row.p.data);
+    if (!data.success) return { plan: null };
+    const now = new Date();
+    const teams = await this.db.select({ id: s.teams.id }).from(s.teams).where(and(eq(s.teams.seasonId, id), eq(s.teams.clubId, a.clubId), or(isNull(s.teams.archivedAt), gt(s.teams.archivedAt, now))));
+    const open = new Set(teams.map((t) => t.id));
+    const ms = open.size ? await this.db.select({ playerId: s.teamMemberships.playerId, teamId: s.teamMemberships.teamId }).from(s.teamMemberships)
+      .innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
+      .where(and(inArray(s.teamMemberships.teamId, [...open]), isNull(s.players.anonymizedAt), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now)))) : [];
+    const inTeam = new Set(ms.map((m) => `${m.playerId}|${m.teamId}`));
+    const d = data.data;
+    const people = [...new Set([...d.staffAdd, ...d.staffDrop].map((x) => x.userId))];
+    const known = new Set<string>();
+    for (const u of people) if (await personInClub(this.db, u, a.clubId)) known.add(u);
+    const clean = {
+      ...d,
+      teams: d.teams.filter((x) => open.has(x.fromTeamId)),
+      moves: d.moves.filter((m) => inTeam.has(`${m.playerId}|${m.fromTeamId}`) && (m.toFromTeamId === null || open.has(m.toFromTeamId))),
+      staffAdd: d.staffAdd.filter((x) => open.has(x.fromTeamId) && known.has(x.userId)),
+      staffDrop: d.staffDrop.filter((x) => open.has(x.fromTeamId) && known.has(x.userId)),
+    };
+    const named = clean.staffAdd.length ? await this.db.select({ id: s.users.id, name: s.users.name }).from(s.users).where(inArray(s.users.id, clean.staffAdd.map((x) => x.userId))) : [];
+    return {
+      plan: {
+        data: clean, updatedAt: row.p.updatedAt, updatedByName: row.name, appliedAt: row.p.appliedAt,
+        /** Namen der neu eingeplanten Personen (der Entwurf speichert nur Kennungen). */
+        names: Object.fromEntries(named.map((u) => [u.id, u.name])),
+        dropped: { teams: d.teams.length - clean.teams.length, moves: d.moves.length - clean.moves.length, staff: d.staffAdd.length + d.staffDrop.length - clean.staffAdd.length - clean.staffDrop.length },
+      },
+    };
+  }
+
+  @Put("seasons/:id/rollover/plan")
+  async savePlan(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = this.actor(req);
+    const input = parse(rolloverSchema, body);
+    this.assertStaffPlan(a, input);
+    const [source, target] = (await this.seasonPair(id, input.targetSeasonId, a)).sort((x, y) => (x.id === id ? -1 : y.id === id ? 1 : 0));
+    if (target!.startDate <= source!.startDate) throw bad("Die Zielsaison muss nach der laufenden Saison beginnen");
+    const now = new Date();
+    await writeWithAudit(this.db, a, "squad:manage", { op: "plan:save", seasonId: id, targetSeasonId: input.targetSeasonId, teams: input.teams.length, moves: input.moves.length }, (tx) =>
+      tx.insert(s.squadPlans).values({ clubId: a.clubId, sourceSeasonId: id, targetSeasonId: input.targetSeasonId, data: input, updatedBy: a.userId, updatedAt: now })
+        .onConflictDoUpdate({ target: [s.squadPlans.sourceSeasonId, s.squadPlans.targetSeasonId], set: { data: input, updatedBy: a.userId, updatedAt: now, appliedAt: null } }));
+    return { updatedAt: now };
+  }
+
+  @Delete("seasons/:id/rollover/plan")
+  async deletePlan(@Param("id", uuidPipe()) id: string, @Query() query: unknown, @Req() req: any) {
+    const a = this.actor(req);
+    const { targetSeasonId } = parse(rolloverPlanQuerySchema, query);
+    await this.seasonPair(id, targetSeasonId, a);
+    await writeWithAudit(this.db, a, "squad:manage", { op: "plan:delete", seasonId: id, targetSeasonId }, (tx) =>
+      tx.delete(s.squadPlans).where(and(eq(s.squadPlans.clubId, a.clubId), eq(s.squadPlans.sourceSeasonId, id), eq(s.squadPlans.targetSeasonId, targetSeasonId))));
+    return { ok: true };
   }
 
   private mapError(e: unknown): never {
@@ -104,10 +190,19 @@ export class RolloverController {
       const staff = await tx.select().from(s.staffAssignments).where(and(inArray(s.staffAssignments.teamId, toCreate.filter((p) => p.copyStaff).map((p) => p.fromTeamId).concat(["00000000-0000-0000-0000-000000000000"])),
         or(isNull(s.staffAssignments.validTo), gt(s.staffAssignments.validTo, effective))));
       const start = effective < new Date() ? effective : new Date();
+      // #94: wer laut Kaderplanung nicht mitgeht, bleibt im alten Team stehen (Historie), kommt aber nicht ins neue.
+      const drop = new Set(input.staffDrop.map((x) => `${x.fromTeamId}|${x.userId}|${x.role}`));
       for (const x of staff) {
+        if (drop.has(`${x.teamId}|${x.userId}|${x.role}`)) continue;
         // Geplantes bleibt geplant, ein festes Ende geht mit (kein offenes Amt aus einer befristeten Funktion).
         const validFrom = x.validFrom > start ? x.validFrom : start;
         await addStaffEntry(tx, { userId: x.userId, teamId: newTeams.get(x.teamId)!.id, role: x.role, title: x.title, validFrom, validTo: x.validTo });
+      }
+      // #94: neue Personen im Trainerstab (nur Personen, die der Verein kennt; doppelte Einträge bleiben still ein Eintrag).
+      for (const x of input.staffAdd) {
+        if (!continued(x.fromTeamId)) throw bad("Trainerstab für ein Team, das nicht fortgeführt wird");
+        if (!(await personInClub(tx, x.userId, a.clubId))) throw bad("Eine geplante Person im Trainerstab gehört nicht mehr zum Verein");
+        await addStaffEntry(tx, { userId: x.userId, teamId: newTeams.get(x.fromTeamId)!.id, role: x.role, title: x.title ?? null, validFrom: start, validTo: null });
       }
       // M11: Teamgruppen (z. B. Betreuer) wandern mit demselben Haken wie der Trainerstab: Gruppe, Funktionen, Rechte, laufende Mitglieder.
       await copyTeamGroups(tx, a.clubId, toCreate.filter((p) => p.copyStaff).map((p) => [p.fromTeamId, newTeams.get(p.fromTeamId)!.id] as const), effective);
@@ -150,8 +245,14 @@ export class RolloverController {
       .where(and(eq(s.transferRequests.status, "requested"), or(inArray(s.transferRequests.fromTeamId, sourceTeams.map((t) => t.id)), inArray(s.transferRequests.toTeamId, sourceTeams.map((t) => t.id)))))
       .returning({ id: s.transferRequests.id }) : [];
 
+    // #94: Trainerstab der neuen Teams für die Vorschau (laufend und geplant).
+    const staffRows = newTeams.size ? await tx.select({ teamId: s.staffAssignments.teamId, userId: s.staffAssignments.userId, name: s.users.name, role: s.staffAssignments.role })
+      .from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId))
+      .where(inArray(s.staffAssignments.teamId, [...newTeams.values()].map((x) => x.id))) : [];
+    const fromOf = new Map([...newTeams].map(([from, team]) => [team.id, from]));
     return {
       effectiveAt: effective,
+      staff: staffRows.map((x) => ({ fromTeamId: fromOf.get(x.teamId)!, userId: x.userId, name: x.name, role: x.role })),
       teams: [...plans.values()].map((p) => ({ fromTeamId: p.fromTeamId, fromName: byId.get(p.fromTeamId)!.name, newTeamId: newTeams.get(p.fromTeamId)?.id ?? null, name: p.skip ? null : p.name })),
       players: assignments.map((x) => ({ playerId: x.playerId, firstName: x.firstName, lastName: x.lastName, fromTeamId: x.teamId, fromName: byId.get(x.teamId)!.name, toName: x.toTeam?.name ?? null })),
       moved: inserts.length,

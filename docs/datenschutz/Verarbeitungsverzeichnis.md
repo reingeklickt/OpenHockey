@@ -149,6 +149,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Cheftrainer, Co-Trainer, Teammanager des Teams; Spieler und Eltern nur Freigegebenes. Dateien bleiben auf dem Server des Vereins, Wiedergabe nur über kurzlebige signierte Links. Keine Weitergabe an Dritte.
 - **Frist:** Aufbewahrungsfrist des Vereins (Standard 12 Monate ab Hochladen, höchstens 36), danach Video mit allem, was daran hängt, gelöscht; abgebrochene Uploads nach 2 Tagen; Widerruf entfernt Markierungen und persönliche Freigaben sofort.
 
+## 2o. Maßnahmen über mehrere Teams (#93)
+
+- **Zweck:** Lehrgänge, Turniere und Fahrten über mehrere Teams planen: Zeitraum, Teilnehmer, eigene Termine und eine Aufgabenliste.
+- **Betroffene:** Spieler der gewählten Teams und Personen aus dem Verein (Trainerstab, Begleitung), die teilnehmen oder eine Aufgabe übernehmen.
+- **Daten:** Titel, Art, Zeitraum, Ort, Notiz; je Teilnehmer Antwort (eingeladen, zugesagt, abgesagt) mit Zeitpunkt und antwortender Person, bei Personen eine Aufgabe als Freitext; Termine der Maßnahme; Aufgaben mit verantwortlicher Person, Fälligkeit und Status.
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Teilnahme am Sportbetrieb), für Eltern lit. f.
+- **Empfänger:** Personen mit dem Recht `measure:manage` (Admin, über Gruppen vergebbar) sehen und pflegen alles; Trainerstab und wer Zusagen eines beteiligten Teams mit Namen sieht, und teilnehmende Personen lesen Teilnehmer und Aufgaben; Spieler und Eltern sehen nur Rahmen, Termine, die Zahl der Antworten und die eigene Antwort.
+- **Frist:** ganze Maßnahme 24 Monate nach ihrem Ende (Löschfrist wie Anwesenheit).
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

@@ -2,16 +2,21 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { api, useMe } from "../../lib/api";
-import { Eye, RefreshCw } from "lucide-react";
+import { Eye, RefreshCw, Save, Trash2 } from "lucide-react";
+import { StaffPlan, dropKey, type StaffAdd, type StaffNow } from "./StaffPlan";
 import { Actions, Button, EmptyState, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { appLocale, tx } from "../../lib/locale";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
-interface Team { id: string; name: string; ageGroup: string; archived: boolean; playerCount: number }
+interface Team { id: string; name: string; ageGroup: string; archived: boolean; playerCount: number; staff?: StaffNow[]; staffPlanned?: StaffNow[] }
 interface TeamPlan { fromTeamId: string; name: string; ageGroup: string; copyStaff: boolean; copySubgroups: boolean; skip: boolean }
+interface Plan {
+  data: { teams: TeamPlan[]; moves: { playerId: string; fromTeamId: string; toFromTeamId: string | null }[]; staffDrop: { fromTeamId: string; userId: string; role: string }[]; staffAdd: StaffAdd[] };
+  updatedAt: string; updatedByName: string | null; appliedAt: string | null; names: Record<string, string>; dropped: { teams: number; moves: number; staff: number };
+}
 interface Result {
-  effectiveAt: string; moved: number; left: number; closedRequests: number; freed: { rsvps: number; helpers: number; rides: number };
+  effectiveAt: string; staff?: { fromTeamId: string; userId: string; name: string; role: string }[]; moved: number; left: number; closedRequests: number; freed: { rsvps: number; helpers: number; rides: number };
   players: { playerId: string; firstName: string; lastName: string; fromTeamId: string; fromName: string; toName: string | null }[];
 }
 
@@ -29,6 +34,11 @@ export default function Saisonwechsel() {
   const [plans, setPlans] = useState<TeamPlan[]>([]);
   const [moves, setMoves] = useState<Record<string, string>>({}); // key playerId|fromTeamId -> fromTeamId des Ziels oder "leave"
   const [preview, setPreview] = useState<Result | null>(null);
+  // #94 Kaderplanung: Trainerstab planen und den ganzen Entwurf über Wochen speichern.
+  const [staffDrop, setStaffDrop] = useState<Set<string>>(new Set());
+  const [staffAdd, setStaffAdd] = useState<StaffAdd[]>([]);
+  const [saved, setSaved] = useState<Plan | null>(null);
+  const [savedNote, setSavedNote] = useState("");
   const [done, setDone] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const allowed = me === null ? null : me.canManagePlayers;
@@ -51,15 +61,55 @@ export default function Saisonwechsel() {
     api<Team[]>(`/teams?seasonId=${from}`).then((ts) => {
       setTeams(ts);
       setPlans(ts.filter((t) => !t.archived).map((t) => ({ fromTeamId: t.id, name: t.name, ageGroup: t.ageGroup, copyStaff: true, copySubgroups: true, skip: false })));
-      setMoves({}); setPreview(null);
+      setMoves({}); setPreview(null); setStaffDrop(new Set()); setStaffAdd([]); setSaved(null);
     }).catch((e) => setError(e.message));
   }, [from]);
+
+  // Gespeicherten Entwurf für das Saisonpaar laden und gleich die Vorschau zeigen (Spielerliste mit den geplanten Zielen).
+  useEffect(() => {
+    if (!from || !to || teams.length === 0) return;
+    let stop = false;
+    api<{ plan: Plan | null }>(`/seasons/${from}/rollover/plan?targetSeasonId=${to}`).then(async ({ plan }) => {
+      if (stop) return;
+      setSaved(plan); setSavedNote("");
+      if (!plan) return;
+      const byTeam = new Map(plan.data.teams.map((p) => [p.fromTeamId, p]));
+      const nextPlans = teams.filter((x) => !x.archived).map((x) => byTeam.get(x.id) ?? { fromTeamId: x.id, name: x.name, ageGroup: x.ageGroup, copyStaff: true, copySubgroups: true, skip: false });
+      const nextMoves = Object.fromEntries(plan.data.moves.map((m) => [`${m.playerId}|${m.fromTeamId}`, m.toFromTeamId ?? "leave"]));
+      const nextAdd = plan.data.staffAdd.map((x) => ({ ...x, name: plan.names[x.userId] }));
+      setPlans(nextPlans); setMoves(nextMoves);
+      setStaffDrop(new Set(plan.data.staffDrop.map((x) => dropKey(x.fromTeamId, x.userId, x.role)))); setStaffAdd(nextAdd);
+      try {
+        const pv = await api<Result>(`/seasons/${from}/rollover/preview`, { method: "POST", body: { targetSeasonId: to, teams: nextPlans, moves: plan.data.moves, staffDrop: plan.data.staffDrop, staffAdd: plan.data.staffAdd } });
+        if (!stop) setPreview(pv);
+      } catch (e: any) { if (!stop) setError(e.message); }
+    }).catch((e) => setError(e.message));
+    return () => { stop = true; };
+  }, [from, to, teams]);
 
   const body = useCallback(() => ({
     targetSeasonId: to,
     teams: plans,
     moves: Object.entries(moves).map(([k, v]) => { const [playerId, fromTeamId] = k.split("|"); return { playerId, fromTeamId, toFromTeamId: v === "leave" ? null : v }; }),
-  }), [to, plans, moves]);
+    staffDrop: [...staffDrop].map((k) => { const [fromTeamId, userId, role] = k.split("|"); return { fromTeamId, userId, role }; }),
+    staffAdd: staffAdd.map(({ name: _n, ...x }) => x),
+  }), [to, plans, moves, staffDrop, staffAdd]);
+
+  const savePlan = () => run(async () => {
+    await api(`/seasons/${from}/rollover/plan`, { method: "PUT", body: body() });
+    setSavedNote(tr("plan.gespeichert"));
+    const r = await api<{ plan: Plan | null }>(`/seasons/${from}/rollover/plan?targetSeasonId=${to}`);
+    setSaved(r.plan);
+  });
+  async function discardPlan() {
+    const ok = await confirm({ title: tr("plan.verwerfenFrage"), message: tr("plan.verwerfenText"), confirm: tr("plan.verwerfen"), danger: true });
+    if (!ok) return;
+    await run(async () => {
+      await api(`/seasons/${from}/rollover/plan?targetSeasonId=${to}`, { method: "DELETE" });
+      setSaved(null); setSavedNote(""); setMoves({}); setStaffDrop(new Set()); setStaffAdd([]); setPreview(null);
+      setPlans(teams.filter((x) => !x.archived).map((x) => ({ fromTeamId: x.id, name: x.name, ageGroup: x.ageGroup, copyStaff: true, copySubgroups: true, skip: false })));
+    });
+  }
 
   const run = async (fn: () => Promise<void>) => { setError(""); try { await fn(); } catch (e: any) { setError(e.message); } };
   const setPlan = (i: number, patch: Partial<TeamPlan>) => { setPlans((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p))); setPreview(null); };
@@ -94,6 +144,14 @@ export default function Saisonwechsel() {
         )}
       </Section>
 
+      {saved && (
+        <Notice tone={saved.appliedAt ? "success" : "info"}>
+          {saved.appliedAt ? tr("plan.umgesetzt", { at: when(saved.appliedAt) }) : tr("plan.geladen", { at: when(saved.updatedAt), name: saved.updatedByName ?? "" })}
+          {saved.dropped.teams + saved.dropped.moves + saved.dropped.staff > 0 && <> {tr("plan.veraltet", { n: saved.dropped.teams + saved.dropped.moves + saved.dropped.staff })}</>}
+        </Notice>
+      )}
+      {savedNote && <Notice tone="success">{savedNote}</Notice>}
+      <p className={s.lead}>{tr("plan.hinweis")}</p>
       <Section title={tr("n2TeamsFortfuehren")}>
         {plans.length === 0 ? <EmptyState icon={RefreshCw}>{tr("keineAktivenTeamsIn")}</EmptyState> : (
           <ul className={s.list}>
@@ -111,6 +169,13 @@ export default function Saisonwechsel() {
                     </div>
                   )}
                   {!p.skip && <Toggle label={tr("trainerstabUebernehmen")} hint={me?.modules.includes("groups") ? tr("gruppenDesTeamsZ") : undefined} checked={p.copyStaff} onChange={(v) => setPlan(i, { copyStaff: v })} />}
+                  {!p.skip && (
+                    <StaffPlan teamId={p.fromTeamId} copy={p.copyStaff} current={[...(teams.find((t) => t.id === p.fromTeamId)?.staff ?? []), ...(teams.find((t) => t.id === p.fromTeamId)?.staffPlanned ?? [])]}
+                      drop={staffDrop} add={staffAdd} canAdd={!!me?.canManageTeams}
+                      onDrop={(key, dropped) => { setStaffDrop((d) => { const n = new Set(d); if (dropped) n.add(key); else n.delete(key); return n; }); setPreview(null); }}
+                      onAdd={(x) => { setStaffAdd((xs) => [...xs.filter((y) => dropKey(y.fromTeamId, y.userId, y.role) !== dropKey(x.fromTeamId, x.userId, x.role)), x]); setPreview(null); }}
+                      onRemove={(x) => { setStaffAdd((xs) => xs.filter((y) => y !== x)); setPreview(null); }} />
+                  )}
                   {!p.skip && <Toggle label={tr("teilgruppenUebernehmen")} hint={tr("mitDenSpielernDie")} checked={p.copySubgroups} onChange={(v) => setPlan(i, { copySubgroups: v })} />}
                 </li>
               );
@@ -118,12 +183,20 @@ export default function Saisonwechsel() {
           </ul>
         )}
         <div className={s.gapTop}>
-          <Actions><Button variant="primary" isDisabled={!to} onPress={previewNow}><Eye size={18} aria-hidden />{tr("vorschau")}</Button>{!to && <span className={s.inlineHint}>{tr("erstEineZielsaisonWaehlen")}</span>}</Actions>
+          <Actions>
+            <Button variant="primary" isDisabled={!to} onPress={previewNow}><Eye size={18} aria-hidden />{tr("vorschau")}</Button>
+            <Button isDisabled={!to} onPress={savePlan}><Save size={18} aria-hidden />{tr("plan.speichern")}</Button>
+            {saved && <Button variant="danger" onPress={discardPlan}><Trash2 size={18} aria-hidden />{tr("plan.verwerfen")}</Button>}
+            {!to && <span className={s.inlineHint}>{tr("erstEineZielsaisonWaehlen")}</span>}
+          </Actions>
         </div>
       </Section>
 
       {preview && (
         <Section title={tr("spielerAufrueckenUndAustritte")}>
+          {preview.staff && preview.staff.length > 0 && (
+            <p className={s.lead}>{tr("plan.stabVorschau")}{" "}{plans.filter((p) => !p.skip).map((p) => `${p.name}: ${preview.staff!.filter((x) => x.fromTeamId === p.fromTeamId).map((x) => x.name).join(", ") || "–"}`).join(" · ")}</p>
+          )}
           <p className={s.lead}>{tr("gueltigAbFreiWerden", { v1: when(preview.effectiveAt), rsvps: preview.freed.rsvps, helpers: preview.freed.helpers, rides: preview.freed.rides, closedRequests: preview.closedRequests })}</p>
           <ul className={s.list}>
             {preview.players.map((x) => {
@@ -143,6 +216,7 @@ export default function Saisonwechsel() {
           <div className={s.gapTop}>
             <Actions>
               <Button onPress={previewNow}>{tr("vorschauAktualisieren")}</Button>
+              <Button onPress={savePlan}><Save size={18} aria-hidden />{tr("plan.speichern")}</Button>
               <Button variant="dangerSolid" onPress={execute}>{tr("saisonwechselAusfuehren")}</Button>
             </Actions>
           </div>

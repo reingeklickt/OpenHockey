@@ -44,6 +44,21 @@ const schema = z.object({
   SOURCE_URL: optionalHttpsUrl("SOURCE_URL").transform((v) => v ?? DEFAULT_SOURCE_URL),
   /** v0.9.0 Teil K: Ordner für Videos (Uploads und umgewandelte Dateien). Im Container ein eigenes Volume, siehe docs/Betrieb.md. */
   VIDEO_DIR: z.string().default("./data/videos"),
+  /**
+   * #172: Wo die umgewandelten Videos liegen. `file` (Standard): in VIDEO_DIR. `s3`: in einem S3-kompatiblen Bucket (auch selbst
+   * gehostet); VIDEO_DIR braucht es dann weiter für Uploads und die Umwandlung. Zugangsdaten gelten für die ganze Instanz.
+   */
+  VIDEO_STORAGE: z.enum(["file", "s3"]).default("file"),
+  /** z. B. https://s3.example.org (leer = Standard-Endpunkt der S3-Bibliothek für S3_REGION). */
+  S3_ENDPOINT: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
+  S3_REGION: z.string().default("us-east-1"),
+  S3_BUCKET: z.string().optional(),
+  /** Präfix der Schlüssel im Bucket, z. B. `openhockey/` (mehrere Instanzen in einem Bucket). */
+  S3_PREFIX: z.string().default("").refine((v) => v === "" || (/^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*\/$/.test(v) && !v.split("/").some((x) => /^\.+$/.test(x))), "S3_PREFIX nur aus Buchstaben, Ziffern, . _ - und mit / am Ende"),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  /** Für die meisten selbst gehosteten Speicher `1`: Bucket im Pfad statt im Hostnamen. */
+  S3_FORCE_PATH_STYLE: z.string().optional().transform((v) => v === "1" || v === "true"),
   /** Programme für den Video-Dienst (`pnpm --filter @openhockey/api video-worker`). */
   FFMPEG_PATH: z.string().default("ffmpeg"),
   FFPROBE_PATH: z.string().default("ffprobe"),
@@ -82,6 +97,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   if (r.data.NODE_ENV === "production" && r.data.DISABLE_RATE_LIMIT) {
     throw new Error("Ungültige Konfiguration: DISABLE_RATE_LIMIT ist in Produktion nicht erlaubt.");
+  }
+  if (r.data.VIDEO_STORAGE === "s3") {
+    if (!r.data.S3_BUCKET) throw new Error("Ungültige Konfiguration: VIDEO_STORAGE=s3 braucht S3_BUCKET.");
+    if (!!r.data.S3_ACCESS_KEY_ID !== !!r.data.S3_SECRET_ACCESS_KEY) throw new Error("Ungültige Konfiguration: S3_ACCESS_KEY_ID und S3_SECRET_ACCESS_KEY nur zusammen setzen.");
+    if (r.data.S3_ENDPOINT && !isSecureOrLoopback(r.data.S3_ENDPOINT) && !/^http:\/\/[a-z0-9-]+(:\d+)?\/?$/i.test(r.data.S3_ENDPOINT)) {
+      throw new Error("Ungültige Konfiguration: S3_ENDPOINT muss mit https:// beginnen (http nur für localhost oder einen Dienstnamen im Compose-Netz, z. B. http://speicher:9000).");
+    }
   }
   const { VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, VAPID_SUBJECT: subj } = r.data;
   if (!!pub !== !!priv) throw new Error("Ungültige Konfiguration: VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY nur zusammen setzen.");

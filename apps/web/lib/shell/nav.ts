@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BarChart3, Trophy, Landmark, Megaphone, ScanSearch, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, ClipboardCheck, Dumbbell, Film, HeartPulse, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Trophy, Landmark, Megaphone, ScanSearch, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, ClipboardCheck, Dumbbell, Film, HeartPulse, Tent, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { Messages } from "next-intl";
 import type { Me } from "../api";
 
@@ -63,6 +63,8 @@ export const NAV: NavItem[] = [
   { section: "bereiche", href: "/mitteilungen", label: "mitteilungen", icon: Megaphone, show: (m) => hasClub(m) && m.modules.includes("announcements"), tab: true, badge: (m) => m.unreadAnnouncements },
   // v0.9.0 Teil D: Fragebögen für alle im Team (Antworten) und den Trainerstab (Auswertung).
   { section: "bereiche", href: "/umfragen", label: "umfragen", icon: ClipboardCheck, show: (m) => m.modules.includes("surveys") && m.teams.length > 0 },
+  // #93: Maßnahmen über mehrere Teams für Verantwortliche und Trainerstab, für Spieler und Eltern nur mit eigener Teilnahme.
+  { section: "bereiche", href: "/massnahmen", label: "massnahmen", icon: Tent, show: (m) => m.modules.includes("measures") && (!!m.canManageMeasures || (isStaff(m) && hasKader(m)) || (m.upcomingMeasures ?? 0) > 0) },
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
   // M16: Leistungstests, sobald das Modul an ist (Testkatalog; Testtage folgen); sonst wie bisher „bald“.
   { section: "leistung", href: "/tests", label: "tests", icon: ClipboardList, show: (m) => isStaff(m) && m.modules.includes("tests") },

@@ -1603,6 +1603,29 @@ export const videoMarkers = pgTable(
   ],
 );
 
+/**
+ * #54 Video II: Zeichnung im Standbild (Pfeile, Kreise, Laufwege, Text) an einer Stelle des Videos. Formen als JSON mit
+ * Koordinaten 0 bis 1 (packages/shared videoShapeSchema). Sieht, wer die Stelle im Video sehen darf; anlegen mit video:annotate.
+ * Fällt mit dem Video (Aufbewahrungsfrist, Löschen).
+ */
+export const videoDrawings = pgTable(
+  "video_drawings",
+  {
+    id: id(),
+    videoId: uuid("video_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    atMs: integer("at_ms").notNull(),
+    shapes: jsonb("shapes").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("video_drawings_video_idx").on(t.videoId, t.atMs),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_drawings_video_club_fk" }).onDelete("cascade"),
+  ],
+);
+
 /** Spieler zu einem Marker (nur mit Einwilligung `video`). */
 export const videoMarkerPlayers = pgTable(
   "video_marker_players",
@@ -1721,4 +1744,114 @@ export const videoShares = pgTable(
     check("video_shares_object_chk", sql`${t.objectType} in ('video', 'clip', 'playlist')`),
     check("video_shares_target_chk", sql`${t.targetType} in ('team', 'group', 'player')`),
   ],
+);
+
+/**
+ * #93 Maßnahme über mehrere Teams (Lehrgang, Turnier, Fahrt). Zeitraum als Kalendertage des Vereins.
+ * Teilnehmer, Termine und Aufgaben hängen per Cascade daran; Teams werden nie gelöscht (nur archiviert).
+ */
+export const measureKindEnum = pgEnum("measure_kind", ["camp", "tournament", "trip", "other"]);
+export const measureParticipantStatusEnum = pgEnum("measure_participant_status", ["invited", "confirmed", "declined"]);
+export const measureTaskStatusEnum = pgEnum("measure_task_status", ["open", "in_progress", "done"]);
+
+export const measures = pgTable(
+  "measures",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    kind: measureKindEnum("kind").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on").notNull(),
+    location: text("location"),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("measures_club_start_idx").on(t.clubId, t.startsOn), uniqueIndex("measures_id_club_uq").on(t.id, t.clubId)],
+);
+
+/** Teams, aus denen die Teilnehmer kommen. */
+export const measureTeams = pgTable(
+  "measure_teams",
+  {
+    measureId: uuid("measure_id").notNull().references(() => measures.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull().references(() => teams.id),
+  },
+  (t) => [primaryKey({ columns: [t.measureId, t.teamId] }), index("measure_teams_team_idx").on(t.teamId)],
+);
+
+/** Teilnehmer: genau eines von Spieler oder Person (Trainerstab, Begleitung). Antwort: eingeladen, zugesagt, abgesagt. */
+export const measureParticipants = pgTable(
+  "measure_participants",
+  {
+    id: id(),
+    measureId: uuid("measure_id").notNull().references(() => measures.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").references(() => players.id),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    /** Aufgabe bei der Maßnahme als Freitext (z. B. „Torwarttrainer“), nur für Personen. */
+    function: text("function"),
+    status: measureParticipantStatusEnum("status").notNull().default("invited"),
+    answeredByUserId: uuid("answered_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    answeredAt: ts("answered_at"),
+  },
+  (t) => [
+    uniqueIndex("measure_participants_player_uq").on(t.measureId, t.playerId),
+    uniqueIndex("measure_participants_user_uq").on(t.measureId, t.userId),
+    index("measure_participants_player_idx").on(t.playerId),
+    index("measure_participants_user_idx").on(t.userId),
+    check("measure_participants_one_ck", sql`(${t.playerId} IS NULL) <> (${t.userId} IS NULL)`),
+  ],
+);
+
+/** Eigene Termine der Maßnahme (Anreise, Einheiten, Spiele, Abreise). Keine Teamtermine: keine Zusagen je Termin. */
+export const measureEvents = pgTable(
+  "measure_events",
+  {
+    id: id(),
+    measureId: uuid("measure_id").notNull().references(() => measures.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    startsAt: ts("starts_at").notNull(),
+    endsAt: ts("ends_at").notNull(),
+    location: text("location"),
+    note: text("note"),
+  },
+  (t) => [index("measure_events_measure_idx").on(t.measureId, t.startsAt)],
+);
+
+/** Aufgabenliste mit Verantwortlichen, Fälligkeit und Status. */
+export const measureTasks = pgTable(
+  "measure_tasks",
+  {
+    id: id(),
+    measureId: uuid("measure_id").notNull().references(() => measures.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    assigneeUserId: uuid("assignee_user_id").references(() => users.id, { onDelete: "set null" }),
+    dueOn: date("due_on"),
+    status: measureTaskStatusEnum("status").notNull().default("open"),
+    note: text("note"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    doneAt: ts("done_at"),
+  },
+  (t) => [index("measure_tasks_measure_idx").on(t.measureId), index("measure_tasks_assignee_idx").on(t.assigneeUserId)],
+);
+
+/**
+ * #94 Kaderplanung: Entwurf eines Saisonwechsels (Teams, Aufrücken, Austritte, Trainerstab) als Eingabe des Saisonwechsels
+ * (`rolloverSchema`). Einer je Saisonpaar; nach dem Ausführen bleibt er mit `applied_at` als Nachweis, bis er gelöscht wird.
+ */
+export const squadPlans = pgTable(
+  "squad_plans",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    sourceSeasonId: uuid("source_season_id").notNull().references(() => seasons.id, { onDelete: "cascade" }),
+    targetSeasonId: uuid("target_season_id").notNull().references(() => seasons.id, { onDelete: "cascade" }),
+    data: jsonb("data").notNull(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    appliedAt: ts("applied_at"),
+  },
+  (t) => [uniqueIndex("squad_plans_seasons_uq").on(t.sourceSeasonId, t.targetSeasonId), index("squad_plans_club_idx").on(t.clubId)],
 );

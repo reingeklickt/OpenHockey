@@ -50,7 +50,7 @@ export default function Umfragen() {
             const open = i.players.filter((p) => !p.answered);
             return (
               <Row key={i.roundId} href={`/umfragen/runde/${i.roundId}`}
-                sub={<>{t("offenBis", { zeit: fmt(i.closesAt, tz) })}{", "}{i.players.map((p) => (p.self ? t("du") : p.firstName)).join(", ")}</>}
+                sub={<>{i.event && <>{t("zumTermin", { art: t(`terminart.${i.event.type as "training"}`), zeit: fmt(i.event.startsAt, tz) })}{", "}</>}{t("offenBis", { zeit: fmt(i.closesAt, tz) })}{", "}{i.players.map((p) => (p.self ? t("du") : p.firstName)).join(", ")}</>}
                 value={open.length ? <StatusPill tone="info">{t("offen")}</StatusPill> : <StatusPill tone="success">{t("beantwortet")}</StatusPill>}>
                 {i.title}
               </Row>

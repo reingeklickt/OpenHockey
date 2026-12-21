@@ -97,4 +97,9 @@ export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: D
   // M12: Lesebestätigungen im Verein haben keinen Zweck mehr. Stimmen bleiben bis zur Löschfrist der Mitteilung (Ergebnis).
   await tx.delete(s.announcementReads).where(and(eq(s.announcementReads.userId, uid),
     inArray(s.announcementReads.announcementId, tx.select({ id: s.announcements.id }).from(s.announcements).where(eq(s.announcements.clubId, clubId)))));
+  // #93: Teilnahme an künftigen Maßnahmen des Vereins entfällt, Aufgaben sind wieder offen ohne Verantwortliche.
+  const clubMeasures = tx.select({ id: s.measures.id }).from(s.measures).where(eq(s.measures.clubId, clubId));
+  await tx.delete(s.measureParticipants).where(and(eq(s.measureParticipants.userId, uid), inArray(s.measureParticipants.measureId,
+    tx.select({ id: s.measures.id }).from(s.measures).where(and(eq(s.measures.clubId, clubId), gte(s.measures.endsOn, now.toISOString().slice(0, 10)))))));
+  await tx.update(s.measureTasks).set({ assigneeUserId: null }).where(and(eq(s.measureTasks.assigneeUserId, uid), inArray(s.measureTasks.measureId, clubMeasures)));
 }
