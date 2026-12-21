@@ -1,14 +1,16 @@
 import {
   BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException,
-  Delete, Param, Patch, Post, Put, Query, Req, UseGuards,
+  Delete, Param, Patch, Post, Put, Query, Req, Res, UseGuards,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
   addDaysKeepLocalTime, byPersonName, can, createEventSchema, nominationsSchema, inIceSlot, eventRangeError, localDate, rsvpSchema, updateEventSchema, visiblePlayerIds, visibleTeamIds,
-  type ActorContext, type Resource,
+  toLocale, type ActorContext, type Resource,
 } from "@openhockey/shared";
+import { buildFeed } from "./calendar-feed";
 import {
   enqueueEventNotifications, enqueueUserNotices, eventRecipients, invitedPairs, invitedPlayersAt, invitedSql, isInvited, playerRecipients, schema as s, teamPlayersAt, venueConflicts, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
@@ -100,6 +102,23 @@ export class EventsController {
     const rows = await this.db.select({ event: s.events }).from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
       .where(and(eq(s.events.teamId, teamId), teamEventsCond(a, new Date(), [teamId]))).orderBy(asc(s.events.startsAt));
     return rows.map((r) => r.event);
+  }
+
+  /**
+   * Usability-Review U8: ein Termin als .ics zum Übernehmen in den eigenen Kalender (ohne Abo). Gleiche Sicht wie die
+   * Terminseite; das Kalender-Abo-Modul ist dafür nicht nötig, weil kein dauerhafter Link entsteht.
+   */
+  @Get("events/:id/ics")
+  async ics(@Param("id", uuidPipe()) id: string, @Req() req: any, @Res() res: Response) {
+    const a = requireActor(req);
+    const { event, team } = await this.loadEvent(id, a);
+    const [club] = await this.db.select({ id: s.clubs.id, name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
+    const [user] = await this.db.select({ locale: s.users.locale }).from(s.users).where(eq(s.users.id, a.userId));
+    const body = buildFeed([{ ...event, teamName: team.name }], club!, this.cfg.WEB_URL, toLocale(user?.locale));
+    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="termin-${event.startsAt.toISOString().slice(0, 10)}.ics"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).send(body);
   }
 
   @Get("events/:id")
@@ -446,10 +465,17 @@ export class EventsController {
       return n.untilDate;
     };
     if (names) {
+      // Usability-Review U6: Position in der Zusagenliste (Position im Team, sonst die am Spieler), damit der Trainer sieht,
+      // ob genug Torhüter und Verteidiger dabei sind.
+      const pos = roster.length ? await this.db.select({ id: s.players.id, player: s.players.position, team: s.teamMemberships.position })
+        .from(s.players).leftJoin(s.teamMemberships, and(eq(s.teamMemberships.playerId, s.players.id), eq(s.teamMemberships.teamId, team.id),
+          lte(s.teamMemberships.validFrom, event.startsAt), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, event.startsAt))))
+        .where(inArray(s.players.id, roster.map((p) => p.id))) : [];
+      const positionOf = (pid: string) => { const r = pos.find((x) => x.id === pid); return r?.team ?? r?.player ?? null; };
       return {
         counts,
         players: roster.map((p) => ({
-          playerId: p.id, firstName: p.firstName, lastName: p.lastName, status: statusOf(p.id),
+          playerId: p.id, firstName: p.firstName, lastName: p.lastName, status: statusOf(p.id), position: positionOf(p.id),
           answeredAt: byPlayer.get(p.id)?.answeredAt ?? null, unavailableUntil: until(p.id),
         })),
       };

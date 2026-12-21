@@ -7,6 +7,11 @@
 .facts dt { flex: none; width: 72px; font-size: 14px; color: var(--c-muted); }
 .facts dd { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .struck { text-decoration: line-through; text-decoration-color: var(--c-error); }
+.place { display: inline-flex; align-items: baseline; gap: var(--space-xs); color: var(--c-link); }
+.place svg { flex: none; align-self: center; }
+.ics { margin: 0 0 var(--space-md); }
+.ics a { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; color: var(--c-link); font-weight: 600; }
+.position { font-weight: 400; color: var(--c-muted); }
 
 .form { display: grid; margin-top: var(--space-md); }
 

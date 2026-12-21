@@ -22,6 +22,7 @@ interface Detail {
  */
 export default function VideoDetail() {
   const t = useTranslations("video");
+  const tn = useTranslations("nav");
   const { id } = useParams<{ id: string }>();
   const toast = useToast();
   const confirm = useConfirm();
@@ -68,7 +69,7 @@ export default function VideoDetail() {
   const shown = drawing ? null : drawingAt(drawings, now, paused);
   const seekAndHold = (ms: number) => { player.current?.pause(); player.current?.seek(ms); };
   return (
-    <Shell title={clip ? clip.title : data.title}>
+    <Shell title={clip ? clip.title : data.title} back={{ href: `/video?team=${data.teamId}`, label: tn("eintrag.video") }}>
       {data.status !== "ready" ? <Notice>{t("nochNichtFertig")}</Notice> : (
         <VideoPlayer ref={player} videoId={id} clipId={activeClip} markers={(data.markers ?? []).map((m) => m.atMs)} onTime={setNow}
           onPlayingChange={(p) => { setPaused(!p); if (p) setDrawing(false); }}

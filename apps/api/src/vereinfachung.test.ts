@@ -1,0 +1,88 @@
+import "reflect-metadata";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { Test } from "@nestjs/testing";
+import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { and, eq } from "drizzle-orm";
+import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { appModule } from "./app.module";
+import { loadConfig } from "./config";
+import { setupApp } from "./setup";
+
+const DB = "openhockey_vereinfachung_test";
+const URL = (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, `/${DB}`);
+const ORIGIN = "http://localhost:3000";
+let app: INestApplication;
+let ids: Awaited<ReturnType<typeof seedDummy>>;
+let db: ReturnType<typeof createDb>["db"];
+
+const send = (agent: any, method: "post" | "put" | "delete" | "patch", path: string, body?: object) => {
+  const r = agent[method](path).set("Origin", ORIGIN);
+  return body ? r.send(body) : r;
+};
+async function login(email: string, password = "dummy-passwort") {
+  const agent = request.agent(app.getHttpServer());
+  await send(agent, "post", "/api/auth/sign-in/email", { email, password }).expect(200);
+  return agent;
+}
+const playerId = async (firstName: string) => (await db.select().from(s.players).where(and(eq(s.players.firstName, firstName), eq(s.players.clubId, ids.clubId))))[0]!.id;
+
+
+
+beforeAll(async () => {
+  const admin = createDb(URL.replace(/\/[^/]+$/, "/postgres"));
+  await admin.pool.query(`drop database if exists ${DB}`).catch(() => {});
+  await admin.pool.query(`create database ${DB}`);
+  await admin.pool.end();
+  await runMigrations(URL);
+  db = createDb(URL).db;
+  ids = await seedDummy(db);
+  const { module, auth } = appModule(loadConfig({ DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any));
+  const mod = await Test.createTestingModule({ imports: [module] }).compile();
+  app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
+  await app.init();
+});
+afterAll(() => app.close());
+
+async function newEvent(coach: any, days = 3) {
+  const start = new Date(Date.now() + days * 86400_000);
+  const r = await send(coach, "post", `/teams/${ids.u11}/events`, { type: "training", startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 5400_000).toISOString(), location: "Halle" }).expect(201);
+  return (Array.isArray(r.body) ? r.body[0] : r.body.events?.[0] ?? r.body).id as string;
+}
+
+describe("Vereinfachung 21.12.: Termin als Kalenderdatei, Positionen, eigenes Konto", () => {
+  it("GET /events/:id/ics: gleiche Sicht wie die Terminseite, ohne Namen", async () => {
+    const coach = await login("trainer@dummy.test");
+    const id = await newEvent(coach);
+    const parent = await login("eltern1@dummy.test");
+    const r = await parent.get(`/events/${id}/ics`).expect(200);
+    expect(r.headers["content-type"]).toMatch(/text\/calendar/);
+    expect(r.headers["content-disposition"]).toMatch(/attachment; filename="termin-/);
+    expect(r.text).toContain("BEGIN:VEVENT");
+    expect(r.text).toContain("Halle");
+    expect(r.text).not.toMatch(/Ben|Anna/);
+    const foreign = await login("admin@fremd.test");
+    await foreign.get(`/events/${id}/ics`).expect(404);
+  });
+
+  it("Zusagenliste des Trainers nennt die Position, Eltern sehen weiter nur ihr Kind", async () => {
+    const coach = await login("trainer@dummy.test");
+    const id = await newEvent(coach, 4);
+    const ben = await playerId("Ben");
+    await db.update(s.players).set({ position: "goalie" }).where(eq(s.players.id, ben));
+    const r = await coach.get(`/events/${id}/rsvps`).expect(200);
+    expect(r.body.players.find((p: any) => p.playerId === ben).position).toBe("goalie");
+    const parent = await login("eltern1@dummy.test");
+    const own = await parent.get(`/events/${id}/rsvps`).expect(200);
+    expect(own.body.players.every((p: any) => p.position === undefined)).toBe(true);
+  });
+
+  it("/me/events markiert das eigene Spielerkonto mit self", async () => {
+    const parent = await login("eltern1@dummy.test");
+    const r = await parent.get("/me/events").expect(200);
+    const players = r.body.flatMap((e: any) => e.players);
+    expect(players.length).toBeGreaterThan(0);
+    expect(players.every((p: any) => p.self === false)).toBe(true);
+  });
+});

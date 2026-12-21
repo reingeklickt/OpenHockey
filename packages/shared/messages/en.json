@@ -745,7 +745,8 @@
     "meineTermine": "My events and answers",
     "deineFamilie": "Your family",
     "zusagenFuer": "Replies for {names}",
-    "familieSub": "Events, replies and what you need to do"
+    "familieSub": "Events, replies and what you need to do",
+    "liveErfassen": "Record live"
   },
   "termine": {
     "titel": "Events",
@@ -962,7 +963,11 @@
       "nominierungSpeichern": "Save nomination",
       "nominierteSehenDenTermin": "Nominated players see the event and can respond. If you remove someone, their response and ride are dropped.",
       "nominiertDieElternBekommen": "{v1} nominated, the parents get an invitation."
-    }
+    },
+    "zurueckHeute": "Today",
+    "zurueckTermine": "Events",
+    "karteOeffnen": ", open map",
+    "inKalender": "Add to my calendar"
   },
   "extras": {
     "dienste": "Volunteer duties",

@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Users } from "lucide-react";
+import { Radio, Users } from "lucide-react";
 import { NewEventButton } from "../../lib/shell/NewEvent";
 import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, Shell, SrOnly, StatusPill } from "../../lib/ui";
@@ -40,6 +40,17 @@ export default function Heute() {
   }, [me, ids]);
 
   const today = todayIn(tz);
+  // Plan-Design-Review D3: Ist heute ein Spiel, steht „Live erfassen“ direkt beim Termin (an der Bande zählt jeder Tipp).
+  const [live, setLive] = useState<Record<string, string>>({});
+  const todayGames = (ovs ?? []).flatMap((o) => o.upcoming).filter((u) => (u.type === "game" || u.type === "tournament") && u.status !== "cancelled" && dayKey(u.startsAt, tz) === today).map((u) => u.id).join(",");
+  useEffect(() => {
+    if (!todayGames || !me?.modules.includes("games")) return;
+    let stale = false;
+    Promise.all(todayGames.split(",").map((id) => api<{ canRecord: boolean; games: { id: string; status: string }[] }>(`/events/${id}/games`)
+      .then((d) => [id, d.canRecord ? d.games.find((g) => g.status !== "final" && g.status !== "cancelled")?.id : undefined] as const).catch(() => [id, undefined] as const)))
+      .then((l) => { if (!stale) setLive(Object.fromEntries(l.filter((x): x is readonly [string, string] => !!x[1]))); });
+    return () => { stale = true; };
+  }, [todayGames, me?.modules]);
   const upcoming: Up[] = (ovs ?? []).flatMap((o) => o.upcoming.map((u) => ({ ...u, teamId: o.team.id, teamName: o.team.name })))
     .sort((x, y) => x.startsAt.localeCompare(y.startsAt));
   const active = upcoming.filter((u) => u.status !== "cancelled");
@@ -51,6 +62,8 @@ export default function Heute() {
   // Eine Sammelzeile „weitere“ lohnt sich erst ab zwei weiteren Terminen; bei genau einem steht er selbst da (Design-Review 18.12.).
   const shownOpen = openAnswers.length === 4 ? 4 : 3;
   const freeSlots = active.filter((u) => u.freeHelperSlots > 0);
+  // Usability-Review U5: Warnfarbe nur, wenn der Termin in weniger als 48 Stunden beginnt; sonst ruhig (zu tun, nicht dringend).
+  const soon = (u: Up) => new Date(u.startsAt).getTime() - Date.now() < 48 * 3_600_000 ? "warning" as const : "neutral" as const;
   const out = (ovs ?? []).flatMap((o) => o.players.filter((p) => stillUnavailable(p.unavailableUntil, today)).map((p) => ({ ...p, teamName: o.team.name })));
   const outNames = [...new Map(out.map((p) => [p.id, `${p.firstName} ${p.lastName}`])).values()];
 
@@ -80,6 +93,7 @@ export default function Heute() {
                       </span>
                       <span className={s.todayCount}>{t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>
                     </a>
+                    {live[u.id] && <a href={`/spiele/${live[u.id]}/live`} className={s.liveLink}><Radio size={18} aria-hidden />{t("liveErfassen")}</a>}
                   </li>
                 );
               })}
@@ -89,13 +103,13 @@ export default function Heute() {
           <h2 className={s.sectionTitle}>{t("brauchtDich")}</h2>
           <ul className={s.tasks} aria-label={t("brauchtDich")}>
             {openAnswers.slice(0, shownOpen).map((u) => (
-              <Task key={`o${u.id}`} n={u.counts.open} label={t("antwortenOffen", { count: u.counts.open })} sub={when(u, tz)} href={`/events/${u.id}`} tone="warning" />
+              <Task key={`o${u.id}`} n={u.counts.open} label={t("antwortenOffen", { count: u.counts.open })} sub={when(u, tz)} href={`/events/${u.id}`} tone={soon(u)} />
             ))}
             {openAnswers.length > shownOpen && (
-              <Task n={openAnswers.slice(shownOpen).reduce((n, u) => n + u.counts.open, 0)} label={t("weitereOffen")} sub={t("beiWeiteren", { count: openAnswers.length - shownOpen })} href="/kalender" tone="warning" />
+              <Task n={openAnswers.slice(shownOpen).reduce((n, u) => n + u.counts.open, 0)} label={t("weitereOffen")} sub={t("beiWeiteren", { count: openAnswers.length - shownOpen })} href="/kalender" tone="neutral" />
             )}
             {freeSlots.slice(0, 2).map((u) => (
-              <Task key={`d${u.id}`} n={u.freeHelperSlots} label={t("diensteFrei", { count: u.freeHelperSlots })} sub={when(u, tz)} href={`/events/${u.id}`} tone="warning" />
+              <Task key={`d${u.id}`} n={u.freeHelperSlots} label={t("diensteFrei", { count: u.freeHelperSlots })} sub={when(u, tz)} href={`/events/${u.id}`} tone={soon(u)} />
             ))}
             {outNames.length > 0 && (
               <Task n={outNames.length} label={t("nichtVerfuegbar")} sub={outNames.slice(0, 4).join(", ") + (outNames.length > 4 ? t("undWeitere", { count: outNames.length - 4 }) : "")} href={`/kader?team=${(ovs ?? []).find((o) => o.players.some((p) => p.id === out[0]?.id))?.team.id ?? ""}`} tone="neutral" />

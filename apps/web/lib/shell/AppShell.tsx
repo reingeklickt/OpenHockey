@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { CircleUserRound, LogOut, Menu as MenuIcon, Search } from "lucide-react";
+import { ChevronLeft, CircleUserRound, LogOut, Menu as MenuIcon, Search } from "lucide-react";
 import { Button as AriaButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Header, Separator } from "react-aria-components";
 import { api, setClub, useMe, type Me } from "../api";
 import { removeOnLogout } from "../push";
@@ -33,7 +33,7 @@ function switchClub(id: string) { setClub(id); window.location.href = "/me"; }
  * Arbeitsplatz-Rahmen (M9, DESIGN.md „Layout“): Seitenleiste ab 900 px, darunter Werkzeugleiste oben und Tab-Leiste unten.
  * Der Seitentitel bleibt die eine <h1> der Seite. `wide` für spätere Arbeitsplatz-Seiten (bis 1240 px).
  */
-export function Shell({ title, wide, area, children }: { title: string; wide?: boolean; area?: keyof typeof AREAS; children: ReactNode }) {
+export function Shell({ title, wide, area, back, children }: { title: string; wide?: boolean; area?: keyof typeof AREAS; back?: { href: string; label: string }; children: ReactNode }) {
   const me = useMe();
   const t = useTranslations("nav");
   const label = (i: NavItem) => t(`eintrag.${i.label}`);
@@ -124,6 +124,8 @@ export function Shell({ title, wide, area, children }: { title: string; wide?: b
       </header>
 
       <main className={s.content}>
+        {/* Usability-Review U7: Detailseiten zeigen über dem Titel, wohin es zurückgeht. */}
+        {back && <a href={back.href} className={s.back}><ChevronLeft size={18} aria-hidden />{back.label}</a>}
         <h1>{title}</h1>
         {area && <AreaTabs area={area} me={me} path={path} />}
         {children}

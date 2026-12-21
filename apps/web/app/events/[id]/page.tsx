@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Ban, BellRing, Pencil, SquarePen } from "lucide-react";
+import { Ban, BellRing, CalendarPlus, MapPin, Pencil, SquarePen } from "lucide-react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
 import { api, dateLabel, timeRange, toneOf, useMe } from "../../../lib/api";
 import {
@@ -16,10 +16,11 @@ import { Nominations } from "./nominations";
 import { Games } from "./games";
 import s from "./event.module.css";
 import { appLocale, tx } from "../../../lib/locale";
-import { STATUS_L, TYPE_L } from "../../../lib/labels";
+import { POSITION_L, STATUS_L, TYPE_L } from "../../../lib/labels";
+import { homePath } from "../../../lib/shell/nav";
 
 interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; canViewHelpers?: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
-type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null };
+type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null; position?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
 const ORDER_TALLY = ["yes", "maybe", "no", "open"] as const;
@@ -130,15 +131,18 @@ export default function EventPage() {
   const kids = rs.players.filter((p) => me?.children.includes(p.playerId));
   const total = rs.players.length || 1;
   return (
-    <Shell title={`${TYPE_L[ev.type]} ${ev.teamName}`}>
+    <Shell title={`${TYPE_L[ev.type]} ${ev.teamName}`} back={{ href: homePath(me), label: homePath(me) === "/start" ? t("zurueckHeute") : t("zurueckTermine") }}>
       {error && <Notice tone="error">{error}</Notice>}
       {cancelled && <Notice tone="error">{t("faelltAus")}</Notice>}
       <dl className={s.facts}>
         <div><dt>{t("wann")}</dt><dd className={cancelled ? s.struck : undefined}>{dateLabel(ev.startsAt, tz)}, {timeRange(ev.startsAt, ev.endsAt, tz)}</dd></div>
-        <div><dt>{t("wo")}</dt><dd className={cancelled ? s.struck : undefined}>{ev.location}</dd></div>
+        {/* Usability-Review U8: Ort öffnet die Kartensuche (freie Karte, kein Konto nötig); kein Anbietername in der Oberfläche. */}
+        <div><dt>{t("wo")}</dt><dd className={cancelled ? s.struck : undefined}>{cancelled ? ev.location
+          : <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(ev.location)}`} target="_blank" rel="noopener noreferrer" className={s.place}><MapPin size={16} aria-hidden />{ev.location}<SrOnly>{t("karteOeffnen")}</SrOnly></a>}</dd></div>
         {ev.subgroupName && <div><dt>{t("fuer")}</dt><dd>{t("teilgruppe", { name: ev.subgroupName })}</dd></div>}
         {ev.note && <div><dt>{t("hinweis")}</dt><dd>{ev.note}</dd></div>}
       </dl>
+      {!cancelled && <p className={s.ics}><a href={`/api/events/${ev.id}/ics`} download><CalendarPlus size={18} aria-hidden />{t("inKalender")}</a></p>}
       {ev.canEdit && !cancelled && !editing && (
         <Actions>
           <Button onPress={startEdit}><Pencil size={18} aria-hidden />{t("aendern")}</Button>
@@ -214,6 +218,14 @@ export default function EventPage() {
           return (
             <div key={k} className={s.statusGroup}>
               <h3 className={s.groupTitle}><span className={s.groupCount}>{group.length}</span> {t(`gruppe.${k}`)}</h3>
+              {/* Usability-Review U6: Erinnern direkt bei der Zahl „Offen“, nicht erst unter einer langen Liste. */}
+              {k === "open" && ev.canEdit && !cancelled && new Date(ev.startsAt) > new Date() && group.some((p) => !p.unavailableUntil) && (
+                <div className={s.remind}>
+                  {ev.remindedAt
+                    ? <p className={s.reminded}><BellRing size={16} aria-hidden /> {remindedText(ev.remindedAt, ev.remindCooldownHours ?? 12, tz)}</p>
+                    : <Button onPress={() => remind(group.filter((p) => !p.unavailableUntil).length)}><BellRing size={18} aria-hidden /> {t("familienErinnern")}</Button>}
+                </div>
+              )}
               <ul className={s.players}>
                 {group.map((p) => {
                   const editable = ev.canEdit && !cancelled;
@@ -221,7 +233,7 @@ export default function EventPage() {
                   return (
                     <li key={p.playerId} className={s.player}>
                       <div className={s.playerMain}>
-                        <span className={s.playerName}>{p.firstName} {p.lastName}<SrOnly>: {STATUS_L[p.status]}</SrOnly></span>
+                        <span className={s.playerName}>{p.firstName} {p.lastName}{p.position && <span className={s.position}>{`, ${POSITION_L[p.position as keyof typeof POSITION_L]}`}</span>}<SrOnly>: {STATUS_L[p.status]}</SrOnly></span>
                         {editable && (
                           <button type="button" className={s.edit} aria-expanded={expanded} aria-label={t("bearbeiten", { name: p.firstName })}
                             onClick={() => setOpen(expanded ? null : p.playerId)}><SquarePen size={20} aria-hidden /></button>
@@ -241,13 +253,6 @@ export default function EventPage() {
                   );
                 })}
               </ul>
-              {k === "open" && ev.canEdit && !cancelled && new Date(ev.startsAt) > new Date() && group.some((p) => !p.unavailableUntil) && (
-                <div className={s.remind}>
-                  {ev.remindedAt
-                    ? <p className={s.reminded}><BellRing size={16} aria-hidden /> {remindedText(ev.remindedAt, ev.remindCooldownHours ?? 12, tz)}</p>
-                    : <Button onPress={() => remind(group.filter((p) => !p.unavailableUntil).length)}><BellRing size={18} aria-hidden /> {t("familienErinnern")}</Button>}
-                </div>
-              )}
             </div>
           );
         })}

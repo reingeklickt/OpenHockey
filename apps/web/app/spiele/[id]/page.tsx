@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Pencil, Plus, Radio, Trash2 } from "lucide-react";
+import { Pencil, Plus, Radio, Trash2 } from "lucide-react";
 import { scoreFromEvents } from "@openhockey/shared";
 import { api, fmt, useMe } from "../../../lib/api";
 import { Actions, Button, Loading, Notice, Section, Shell, useConfirm, useToast, WhoSees } from "../../../lib/ui";
@@ -88,8 +88,7 @@ export default function ReportPage() {
   }
 
   return (
-    <Shell title={tq("spielbericht")}>
-      <a className={sp.back} href={`/events/${game.eventId}`}><ArrowLeft size={18} aria-hidden />{tq("zumTermin")}</a>
+    <Shell title={tq("spielbericht")} back={{ href: `/events/${game.eventId}`, label: tq("zumTermin") }}>
       <div className={sp.console}>
       <GameBoard game={game} score={game.score} shots={shotCounts(data.events)}>
         <span>{fmt(game.startsAt, tz)}</span>
