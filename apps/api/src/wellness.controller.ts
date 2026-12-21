@@ -3,10 +3,10 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, localDate, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, WELLNESS_BASELINE_DAYS, wellnessDeviation, wellnessQuestions,
+  can, localDate, localToUtc, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, WELLNESS_BASELINE_DAYS, wellnessDeviation, wellnessQuestions,
   type ActorContext, type SensitivePurpose,
 } from "@openhockey/shared";
-import { playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
+import { playerTeamIdsAt, schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { assertModule, MODULE_OFF_TEXT, RequiresModule } from "./module-key";
@@ -268,7 +268,17 @@ export class WellnessController {
     const day = date ?? localDate(now, tz);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T12:00:00Z`))) throw invalidInput("Datum als JJJJ-MM-TT");
     const at = new Date(`${day}T12:00:00Z`);
-    const players = (await teamPlayersAt(this.db, teamId, at)).sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
+    // Alle, die an diesem Tag (Vereinszeitzone) irgendwann im Team waren: Wer morgens antwortet und mittags wechselt,
+    // fehlt sonst je nach Uhrzeit des Wechsels (vorher galt der Kader um 12:00 UTC).
+    const nextDay = new Date(at.getTime() + 86400_000).toISOString().slice(0, 10);
+    const dayStart = localToUtc(`${day}T00:00`, tz);
+    const dayEnd = localToUtc(`${nextDay}T00:00`, tz);
+    const roster = await this.db
+      .select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, userId: s.players.userId })
+      .from(s.teamMemberships).innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
+      .where(and(eq(s.teamMemberships.teamId, teamId), sql`${s.teamMemberships.validFrom} < ${dayEnd}`,
+        sql`(${s.teamMemberships.validTo} is null or ${s.teamMemberships.validTo} > ${dayStart})`, isNull(s.players.anonymizedAt)));
+    const players = [...new Map(roster.map((p) => [p.id, p])).values()].sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
     const metrics = await this.wellnessMetrics(a.clubId);
     const from = new Date(at.getTime() - WELLNESS_BASELINE_DAYS * 86400_000).toISOString().slice(0, 10);
     const rows = await this.dailyValues(a.clubId, players.map((p) => p.id), metrics.map((m) => m.id), from, day);

@@ -242,5 +242,15 @@ describe("v0.9.0 Teil F: Auswertung", () => {
     await admin.get(`/teams/${ids.u11}/wellness/day`).expect(403);
     await (await login("manager@dummy.test")).get(`/teams/${ids.u11}/wellness/day`).expect(403);
     await coach.get(`/teams/${ids.u11}/wellness/day?date=2026-13-40`).expect(400);
+
+    // Wechselt Ben heute nach der Antwort ins andere Team, bleibt er in der Tagesübersicht der U11 (vorher hing das an der Uhrzeit).
+    const [ms] = await db.select().from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, ben), eq(s.teamMemberships.teamId, ids.u11)));
+    await db.update(s.teamMemberships).set({ validTo: new Date() }).where(eq(s.teamMemberships.id, ms!.id));
+    try {
+      const after = (await coach.get(`/teams/${ids.u11}/wellness/day`).expect(200)).body;
+      expect(after.players.find((p: any) => p.playerId === ben)?.answered).toBe(true);
+    } finally {
+      await db.update(s.teamMemberships).set({ validTo: ms!.validTo }).where(eq(s.teamMemberships.id, ms!.id));
+    }
   });
 });
