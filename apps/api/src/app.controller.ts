@@ -11,6 +11,7 @@ import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
 import { unreadCount } from "./announcement-access";
 import { NotificationWorker } from "./notifications";
 import { CONFIG, DB } from "./tokens";
+import { sortTeams } from "./team-order";
 
 export { APP_COMMIT, APP_VERSION, gitCommit } from "./version";
 import { APP_COMMIT, APP_VERSION } from "./version";
@@ -78,9 +79,8 @@ export class MeController {
       // M9: Vereinsfarbe samt berechneter Text-Varianten; die Oberfläche setzt sie nur als CSS-Variablen.
       club = c ? { id: c.id, name: c.name, timezone: c.timezone, tint: deriveTint(c.color) } : null;
       // M14: Bereich mitgeben, damit Teamauswahlen nach Bereich gruppieren (Reihenfolge des Vereins, ohne Bereich zuletzt).
-      all = await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt, areaName: s.areas.name }).from(s.teams)
-        .leftJoin(s.areas, eq(s.areas.id, s.teams.areaId)).where(eq(s.teams.clubId, a.clubId))
-        .orderBy(sql`${s.areas.sort} nulls last`, asc(s.areas.name), asc(s.teams.name));
+      all = sortTeams(await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt, areaName: s.areas.name, areaSort: s.areas.sort }).from(s.teams)
+        .leftJoin(s.areas, eq(s.areas.id, s.teams.areaId)).where(eq(s.teams.clubId, a.clubId))).map(({ areaSort: _sort, ...t }) => t);
       teams = all
         .filter((t) => can(a, "event:view", { type: "event", clubId: a.clubId, teamId: t.id }, now))
         .map(({ archivedAt, ...t }) => ({

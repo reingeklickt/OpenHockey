@@ -15,6 +15,7 @@ import { clubTimezone } from "./event-access";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
+import { sortTeams } from "./team-order";
 
 const PAGE = 20;
 /** Vereinsmitteilungen höchstens eine je 10 Minuten je Absender (Admins ausgenommen). */
@@ -101,8 +102,8 @@ export class AnnouncementsController {
   async targets(@Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
-    const teams = await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt }).from(s.teams)
-      .where(eq(s.teams.clubId, a.clubId)).orderBy(asc(s.teams.name));
+    const teams = sortTeams(await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt, areaName: s.areas.name, areaSort: s.areas.sort })
+      .from(s.teams).leftJoin(s.areas, eq(s.areas.id, s.teams.areaId)).where(eq(s.teams.clubId, a.clubId)));
     const groups = a.modules.has("groups")
       ? await this.db.select({ id: s.groups.id, name: s.groups.name, teamId: s.groups.teamId }).from(s.groups).where(eq(s.groups.clubId, a.clubId)).orderBy(asc(s.groups.sort), asc(s.groups.name))
       : [];
