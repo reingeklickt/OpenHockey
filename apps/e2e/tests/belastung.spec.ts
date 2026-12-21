@@ -26,7 +26,7 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
 
     await forgetSession(page);
     await login(page, users.coach);
-    await page.goto("/umfragen");
+    await page.goto("/leistung"); // Vereinfachung 21.12.: Einrichten unter „Leistung“
     await expect(page.getByRole("heading", { name: "Belastung", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Abfrage einrichten" }).click();
     await expect(page.getByText(/^0 von \d+ eingewilligt$/)).toBeVisible();
@@ -41,7 +41,7 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
 
     await forgetSession(page);
     await login(page, users.coach);
-    await page.goto("/umfragen");
+    await page.goto("/leistung");
     await expect(page.getByText(/^1 von \d+ eingewilligt$/)).toBeVisible();
     await page.getByRole("link", { name: /Belastung im Team/ }).click();
     await expect(page.getByText(/Noch keine Werte/)).toBeVisible();

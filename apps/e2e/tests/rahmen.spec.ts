@@ -2,36 +2,42 @@ import { expect, test } from "@playwright/test";
 import { login, users } from "../helpers";
 
 test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
-  test("Seitenleiste zeigt je Rolle nur erlaubte Bereiche, spätere Module als „bald“", async ({ page }) => {
+  test("Seitenleiste zeigt je Rolle nur, was sie braucht; Verwaltung liegt unter „Verein“", async ({ page }) => {
     await login(page, users.admin);
     const side = page.getByRole("complementary", { name: "Hauptnavigation" });
-    await expect(side.getByRole("link", { name: "Verwaltung" })).toBeVisible();
-    // Designkonzept 18.12.: Trainerstab und Verein starten bei „Heute“; „Meine Termine“ gehört dazu.
+    // Designkonzept 18.12. und Usability-Review 21.12. (U1): Trainerstab und Verein starten bei „Heute“.
+    await expect(page).toHaveURL(/\/start$/);
     await expect(side.getByRole("link", { name: "Heute" })).toHaveAttribute("aria-current", "page");
     await expect(side.getByRole("search")).toBeVisible();
     await expect(side.getByRole("link", { name: /Mein Konto/ })).toBeVisible();
-    // M13/M16: Training und Tests sind gebaut und Links; spätere Module wie Gesundheit stehen als „bald“ ohne Link da.
+    // Vereinfachung 21.12.: keine „bald“-Einträge, Leistungsmodule unter „Leistung“, Verwaltung auf der Sammelseite „Verein“.
     await expect(side.getByRole("link", { name: "Training" })).toBeVisible();
-    await expect(side.getByRole("link", { name: "Tests" })).toBeVisible();
-    await expect(side.getByText(/^Gesundheit/)).toBeVisible();
-    await expect(side.getByRole("link", { name: /Gesundheit/ })).toHaveCount(0); // „bald“ ist kein Link
+    await expect(side.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
+    await expect(side.getByText(/bald/)).toHaveCount(0);
+    await side.getByRole("link", { name: "Verein", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Verein" })).toBeVisible();
+    for (const entry of ["Verwaltung", "Stammdaten", "Wer ist wer", "Einstellungen"]) {
+      await expect(page.getByRole("main").getByRole("link", { name: new RegExp(`^${entry}`) })).toBeVisible();
+    }
 
     await page.getByRole("button", { name: "Abmelden" }).click();
     await login(page, users.parent);
-    await expect(side.getByRole("link", { name: "Termine" })).toBeVisible();
+    await expect(page).toHaveURL(/\/me$/);
+    await expect(side.getByRole("link")).toHaveText(["Termine", "Kalender", /Mitteilungen/, "Team", /Mein Konto/]);
     await expect(side.getByText("Training")).toHaveCount(0);
-    // M16 Teil C: Eltern erreichen den Teamvergleich (nur eigenes Kind, außer der Trainerstab gibt das Team frei).
-    await expect(side.getByRole("link", { name: "Tests" })).toHaveAttribute("href", "/tests/vergleich");
-    await expect(side.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
+    // M16 Teil C: Eltern erreichen den Teamvergleich über „Team“ (nur eigenes Kind, außer der Trainerstab gibt das Team frei).
+    await side.getByRole("link", { name: "Team", exact: true }).click();
+    await expect(page.getByRole("main").getByRole("link", { name: /^Tests/ })).toHaveAttribute("href", "/tests/vergleich");
   });
 
-  test("Handy: Menü oben mit Abmelden, Eltern haben die Tabs Termine, Kalender, Mitteilungen und Mein Konto", async ({ page }) => {
+  test("Handy: Menü oben mit Abmelden, Eltern haben die Tabs Termine, Kalender, Mitteilungen und Team", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await login(page, users.parent);
     await expect(page.getByText("Hallo Petra Elternteil.")).toBeVisible();
     const tabs = page.getByRole("navigation", { name: "Bereiche" });
-    await expect(tabs.getByRole("link")).toHaveText(["Termine", "Kalender", /Mitteilungen/, "Mein Konto"]); // M12: Zahl ungelesener Mitteilungen am Tab möglich
-    await tabs.getByRole("link", { name: "Mein Konto" }).click();
+    await expect(tabs.getByRole("link")).toHaveText(["Termine", "Kalender", /Mitteilungen/, "Team"]); // M12: Zahl ungelesener Mitteilungen am Tab möglich
+    await page.getByRole("button", { name: "Menü" }).click();
+    await page.getByRole("menuitem", { name: /Mein Konto/ }).click();
     await expect(page.getByRole("heading", { name: "Mein Konto", level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "Menü" }).click();
     await page.getByRole("menuitem", { name: /Abmelden/ }).click();

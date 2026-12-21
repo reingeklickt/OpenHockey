@@ -26,7 +26,8 @@ test.describe("v0.9.0 Teil J: Gesundheit", () => {
     await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/start");
-    await page.getByRole("link", { name: "Gesundheit" }).first().click();
+    await page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: "Leistung", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: /^Gesundheit/ }).first().click();
     await expect(page).toHaveURL(/\/gesundheit$/);
     const list = page.getByRole("list").filter({ hasText: "Ben Beispiel" });
     await expect(list).toContainText("nicht angegeben");

@@ -26,7 +26,7 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
 
     await forgetSession(page);
     await login(page, users.coach);
-    await page.goto("/umfragen");
+    await page.goto("/leistung");
     await expect(page.getByRole("heading", { name: "Wellness-Check-in" })).toBeVisible();
     await page.getByLabel("Uhrzeit").fill(berlinTime(new Date(Date.now() - 2 * 60_000)));
     await page.getByRole("button", { name: "Check-in einrichten" }).click();
@@ -50,14 +50,14 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
 
     await forgetSession(page);
     await login(page, users.coach);
-    await page.goto("/umfragen");
+    await page.goto("/leistung");
     // Der Zähler zählt die heutigen Teammitglieder. Im Gesamtlauf ist Ben dann schon in die U13 gewechselt
     // (teamalltag.spec.ts), war bei Öffnung des Check-ins aber noch in der U11. Die Einwilligung prüft die Tagesübersicht.
     await expect(page.getByText(/^\d+ von \d+ eingewilligt$/)).toBeVisible();
     await page.getByRole("link", { name: /Tagesübersicht/ }).click();
     await expect(page.getByText("1 von 1 haben an diesem Tag geantwortet.")).toBeVisible();
     await expect(page.getByRole("table")).toContainText("Ben Beispiel");
-    await page.goto("/umfragen");
+    await page.goto("/leistung");
     await page.getByRole("link", { name: /Täglicher Check-in/ }).click();
     await expect(page.getByRole("table")).toContainText("Ben Beispiel");
 

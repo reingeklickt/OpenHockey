@@ -1,14 +1,15 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { CalendarPlus, Users } from "lucide-react";
+import { Users } from "lucide-react";
+import { NewEventButton } from "../../lib/shell/NewEvent";
 import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, Shell, SrOnly, StatusPill } from "../../lib/ui";
 import { dayKey, kaderTeams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
-import me_s from "../me/me.module.css";
 import a from "../ansichten.module.css";
 import s from "./heute.module.css";
 import { TYPE_L } from "../../lib/labels";
+import { appLocale } from "../../lib/locale";
 
 type Up = Overview["upcoming"][number] & { teamId: string; teamName: string };
 
@@ -104,11 +105,14 @@ export default function Heute() {
             )}
           </ul>
 
-          {creatable.length > 0 && (
-            <p className={me_s.create}>
-              {creatable.map((x) => <a key={x.id} href={`/teams/${x.id}/new`} className={me_s.createLink}><CalendarPlus size={18} aria-hidden />{t("neuerTermin", { team: x.name })}</a>)}
-            </p>
+          {/* Plan-Design-Review 21.12. (D2): Wer im Trainerstab auch Kinder im Verein hat, findet die eigenen Zusagen hier, ohne Menü „Termine“. */}
+          {me && me.kids.length > 0 && (
+            <GroupedList title={t("deineFamilie")}>
+              <Row href="/me" sub={t("familieSub")}>{t("zusagenFuer", { names: new Intl.ListFormat(appLocale(), { type: "conjunction" }).format(me.kids.map((k) => k.firstName)) })}</Row>
+            </GroupedList>
           )}
+
+          <NewEventButton teams={creatable} />
 
           <div className={a.columns}>
             <GroupedList title={t("alsNaechstes")}>

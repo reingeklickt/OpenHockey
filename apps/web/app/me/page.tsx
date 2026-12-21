@@ -1,7 +1,8 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { CalendarPlus, CalendarX2, ChevronRight } from "lucide-react";
+import { CalendarX2, ChevronRight } from "lucide-react";
+import { NewEventButton } from "../../lib/shell/NewEvent";
 import { api, dateLabel, timeRange, toneOf, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
 import s from "./me.module.css";
@@ -57,11 +58,7 @@ export default function Home() {
   return (
     <Shell title={t("titel")}>
       {me && <p className={s.lead}>{t("hallo", { name: me.user.name })}</p>}
-      {creatable.length > 0 && (
-        <p className={s.create}>
-          {creatable.map((x) => <a key={x.id} href={`/teams/${x.id}/new`} className={s.createLink}><CalendarPlus size={18} aria-hidden />{t("neuerTermin", { team: x.name })}</a>)}
-        </p>
-      )}
+      <NewEventButton teams={creatable} />
       {noClub ? <Notice>{ta("keinVereinTermine")}
         {me.user.deactivateAt && <> {t.rich("archiviert", { date: new Date(me.user.deactivateAt).toLocaleDateString(appLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" }), a: (c) => <a href="/konto/daten">{c}</a> })}</>}</Notice>
         : error && <Notice tone="error">{error}</Notice>}

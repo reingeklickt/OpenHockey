@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureLocal, login, users } from "../helpers";
+import { futureLocal, login, users, openNewEvent, HOME } from "../helpers";
 
 /** M13: Übung mit Bild, Plan am Termin, Anwesenheit aus den Zusagen bestätigen, Bericht; Eltern sehen davon nichts. */
 
@@ -30,14 +30,14 @@ test.describe("M13: Training", () => {
 
     // Vergangener Termin (nachgetragen), damit die Anwesenheit schon geht
     await page.goto("/me");
-    await page.getByRole("link", { name: /Neuer Termin U11 A/ }).click();
+    await openNewEvent(page);
     await page.getByLabel("Art").selectOption("training");
     await page.getByLabel("Beginn").fill(futureLocal(-1, "17:00"));
     await page.getByLabel("Ende").fill(futureLocal(-1, "18:30"));
     await page.getByLabel("Ort", { exact: true }).fill(PLACE);
     await page.getByRole("button", { name: /Anlegen/ }).click();
     await page.getByRole("button", { name: /Trotzdem anlegen/ }).click();
-    await expect(page).toHaveURL(/\/me$/);
+    await expect(page).toHaveURL(HOME);
     await page.goto(`/suche?q=${encodeURIComponent(PLACE)}`);
     await page.getByRole("link", { name: /Training U11 A/ }).first().click();
     await expect(page).toHaveURL(/\/events\//);

@@ -9,7 +9,7 @@ test.describe("M12: Mitteilungen, Abstimmungen, Suche", () => {
     await page.goto("/mitteilungen");
     await page.getByRole("button", { name: "Neue Mitteilung" }).click();
     const form = page.getByRole("form", { name: "Neue Mitteilung" });
-    await form.getByRole("checkbox", { name: "U11 A" }).check();
+    await form.getByRole("checkbox", { name: "U11 A", exact: true }).check();
     await expect(form.getByText(/Geht an \d+ Personen/)).toBeVisible();
     await form.getByLabel("Titel").fill("Saisonabschluss U11");
     await form.getByLabel("Text").fill("Wir feiern zum Saisonende gemeinsam. Bitte stimmt über den Tag ab. Infos: https://example.org/fest");

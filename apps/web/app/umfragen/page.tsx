@@ -6,8 +6,6 @@ import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, StatusPill, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import type { ListItem, MineItem } from "./types";
-import { WellnessTeam } from "./WellnessTeam";
-import { LoadTeam } from "./LoadTeam";
 import u from "./umfragen.module.css";
 
 /**
@@ -36,10 +34,10 @@ export default function Umfragen() {
     api<{ canManage: boolean; items: ListItem[] }>(`/teams/${teamId}/surveys`).then(setList).catch((e) => setError(e.message));
   }, [teamId]);
 
-  if (me && !on) return <Shell title={t("titel")}><Notice tone="info">{t("modulAus")}</Notice></Shell>;
+  if (me && !on) return <Shell title={t("titel")} area="mitteilungen"><Notice tone="info">{t("modulAus")}</Notice></Shell>;
 
   return (
-    <Shell title={t("titel")}>
+    <Shell title={t("titel")} area="mitteilungen">
       <p className={u.lead}>{t("einleitung")}</p>
       {error && <Notice tone="error">{error}</Notice>}
       {!mine ? (!error && <Loading lines={2} />) : mine.length === 0 ? (
@@ -77,8 +75,9 @@ export default function Umfragen() {
               ))}
             </GroupedList>
           )}
-          {me?.modules.includes("wellness") && teamId && <WellnessTeam teamId={teamId} tz={tz} />}
-          {me?.modules.includes("load") && teamId && <LoadTeam teamId={teamId} />}
+          {(me?.modules.includes("wellness") || me?.modules.includes("load")) && teamId && (
+            <p className={u.hint}>{t.rich("einrichtenUnterLeistung", { a: (c) => <a href={`/leistung?team=${encodeURIComponent(teamId)}`}>{c}</a> })}</p>
+          )}
         </>
       )}
       <WhoSees>{t("werSieht")}</WhoSees>

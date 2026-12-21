@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BarChart3, Trophy, Landmark, Megaphone, ScanSearch, Network, Contact, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardList, ClipboardCheck, Dumbbell, Film, HeartPulse, Tent, RefreshCw, Search, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Trophy, Landmark, Megaphone, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardCheck, Dumbbell, Search, type LucideIcon } from "lucide-react";
 import type { Messages } from "next-intl";
 import type { Me } from "../api";
 
@@ -9,7 +9,7 @@ export type NavLabel = keyof Messages["nav"]["eintrag"];
 /**
  * Die eine Liste der Navigation (M9). Seitenleiste, Tab-Leiste und Menü lesen nur von hier.
  * `show` blendet nur aus; ob jemand eine Seite wirklich sehen darf, prüft immer der Server.
- * `soon`: Bereich kommt später, bleibt aber sichtbar (ausgegraut), damit sich der Aufbau nicht ändert.
+ * `soon`: Bereich kommt später (seit der Vereinfachung 21.12. nicht mehr benutzt; ausgeschaltete Module erscheinen nicht).
  */
 export interface NavItem {
   section: (typeof SECTIONS)[number];
@@ -44,51 +44,62 @@ const isCoachDesk = (me: Me) => isStaff(me) && hasKader(me);
 const seesContacts = (me: Me) => me.modules.includes("contacts") && me.teams.some((t) => t.canViewContacts && !t.archived);
 const seesGames = (me: Me) => me.modules.includes("games") && me.teams.some((t) => t.canManageGames || t.canRecordGames);
 
+/** Leistungsbereiche (Wellness, Belastung, Tests, Gesundheit, Video, Fitnessdaten), die der Verein eingeschaltet hat. */
+const PERFORMANCE = ["wellness", "load", "tests", "health", "video", "fitness"] as const;
+const hasPerformance = (me: Me) => PERFORMANCE.some((m) => me.modules.includes(m));
+/** Sieht „Leistung“: Trainerstab mit einem Leistungsbereich, oder wer Gesundheit im Team sehen darf (z. B. Physio-Gruppe). */
+const seesPerformance = (me: Me) => (isCoachDesk(me) && hasPerformance(me)) || (me.modules.includes("health") && me.teams.some((t) => t.canViewHealthStatus));
+const seesMeasures = (m: Me) => m.modules.includes("measures") && (!!m.canManageMeasures || isCoachDesk(m) || (m.upcomingMeasures ?? 0) > 0);
+const seesSurveys = (m: Me) => m.modules.includes("surveys") && m.teams.length > 0;
+/** Verwaltet etwas im Verein oder sieht das Organigramm; dann gibt es die Sammelseite „Verein“. */
+const seesClubArea = (m: Me) => isCoachDesk(m) && (m.isAdmin || m.canManagePlayers || m.canManageGroups || m.canTransfer || m.canViewOrg);
+
+/** Startseite nach der Anmeldung: „Heute“ für Trainerstab und Verein mit Kaderzugriff, sonst „Termine“ (Usability-Review 21.12., U1). */
+export function homePath(me: Me | null): string { return me && isCoachDesk(me) ? "/start" : "/me"; }
+
 /**
- * Designkonzept „Eisfläche und Rückennummer“ (18.12.): sechs Kerneinträge (Heute, Kalender, Team, Spiele, Training, Mitteilungen),
- * darunter Leistung (nur Module) und Verein. Suche steht in der Seitenleiste oben bzw. in der Werkzeugleiste, „Mein Konto“ beim Namen.
+ * Vereinfachung 21.12.2026 (Vorschlag openhockey/ux-vereinfachung-21-12): jede Rolle sieht nur, was sie braucht.
+ * - Eltern und Spieler: Termine, Kalender, Mitteilungen, Team (Kontakte, Statistik, Tests, Video, Wer ist wer auf /team).
+ * - Trainerstab: Heute, Kalender, Team, Training, Spiele, Leistung, Mitteilungen; dazu „Verein“ als eine Sammelseite (/vereinsbereich).
+ * Fragebögen stehen als Umschalter bei Mitteilungen, Maßnahmen beim Kalender. Keine „bald“-Einträge mehr.
+ * Suche steht in der Seitenleiste oben bzw. in der Werkzeugleiste, „Mein Konto“ beim Namen.
  */
 export const NAV: NavItem[] = [
   { section: "bereiche", href: "/start", label: "heute", icon: House, show: isCoachDesk, match: /^\/(start|me|events|teams)(\/|$)/, tab: true },
   { section: "bereiche", href: "/me", label: "termine", icon: CalendarDays, show: (m) => !isCoachDesk(m), match: /^\/(me|events|teams)(\/|$)/, tab: true },
-  { section: "bereiche", href: "/kalender", label: "kalender", icon: CalendarRange, show: hasClub, tab: true },
-  { section: "bereiche", href: "/kader", label: "team", icon: UsersRound, show: hasKader, match: /^\/(kader|spieler|kontakte)(\/|$)/, tab: true },
-  // Ohne Kaderzugriff (z. B. Eltern mit freigegebener Kontaktliste) bleibt „Kontakte“ ein eigener Eintrag.
-  { section: "bereiche", href: "/kontakte", label: "kontakte", icon: Contact, show: (m) => !hasKader(m) && seesContacts(m) },
-  { section: "bereiche", href: "/spiele", label: "spiele", icon: Trophy, show: seesGames, match: /^\/(spiele|statistik)(\/|$)/ },
-  // M15 Teil C: Statistik für alle im Team; wer „Spiele“ hat, erreicht sie dort über den Umschalter.
-  { section: "bereiche", href: "/statistik", label: "statistik", icon: BarChart3, show: (m) => !seesGames(m) && m.modules.includes("games") && m.teams.length > 0 },
+  { section: "bereiche", href: "/kalender", label: "kalender", icon: CalendarRange, show: hasClub, match: /^\/(kalender|massnahmen)(\/|$)/, tab: true },
+  { section: "bereiche", href: "/kader", label: "team", icon: UsersRound, show: isCoachDesk, match: /^\/(kader|spieler|kontakte)(\/|$)/, tab: true },
   { section: "bereiche", href: "/training", label: "training", icon: Dumbbell, show: (m) => m.modules.includes("training") && m.teams.some((t) => (t.canPlanTraining || t.canViewAttendance) && !t.archived) },
-  // M12: bei Eltern der dritte Tab, beim Trainerstab der vierte.
-  { section: "bereiche", href: "/mitteilungen", label: "mitteilungen", icon: Megaphone, show: (m) => hasClub(m) && m.modules.includes("announcements"), tab: true, badge: (m) => m.unreadAnnouncements },
-  // v0.9.0 Teil D: Fragebögen für alle im Team (Antworten) und den Trainerstab (Auswertung).
-  { section: "bereiche", href: "/umfragen", label: "umfragen", icon: ClipboardCheck, show: (m) => m.modules.includes("surveys") && m.teams.length > 0 },
-  // #93: Maßnahmen über mehrere Teams für Verantwortliche und Trainerstab, für Spieler und Eltern nur mit eigener Teilnahme.
-  { section: "bereiche", href: "/massnahmen", label: "massnahmen", icon: Tent, show: (m) => m.modules.includes("measures") && (!!m.canManageMeasures || (isStaff(m) && hasKader(m)) || (m.upcomingMeasures ?? 0) > 0) },
+  { section: "bereiche", href: "/spiele", label: "spiele", icon: Trophy, show: seesGames, match: /^\/(spiele|statistik)(\/|$)/ },
+  // Trainerstab ohne Spiel-Erfassung (z. B. Kader, Jugendleitung): Statistik direkt; Eltern und Spieler finden sie unter „Team“.
+  { section: "bereiche", href: "/statistik", label: "statistik", icon: BarChart3, show: (m) => isCoachDesk(m) && !seesGames(m) && m.modules.includes("games") },
+  { section: "bereiche", href: "/leistung", label: "leistung", icon: Activity, show: seesPerformance, match: /^\/(leistung|tests(?!\/vergleich)|gesundheit|umfragen\/(wellness|belastung))(\/|$)|^\/video(\/|$)/ },
+  // M12: bei Eltern der dritte Tab, beim Trainerstab der vierte. Fragebögen sind ein Umschalter auf dieser Seite.
+  { section: "bereiche", href: "/mitteilungen", label: "mitteilungen", icon: Megaphone, show: (m) => hasClub(m) && m.modules.includes("announcements"), match: /^\/(mitteilungen|umfragen(?!\/(wellness|belastung)))(\/|$)/, tab: true, badge: (m) => m.unreadAnnouncements },
+  // Ohne Mitteilungen-Modul bleiben Fragebögen ein eigener Eintrag.
+  { section: "bereiche", href: "/umfragen", label: "umfragen", icon: ClipboardCheck, show: (m) => seesSurveys(m) && !m.modules.includes("announcements"), match: /^\/umfragen(?!\/(wellness|belastung))(\/|$)/ },
+  // Eltern und Spieler: alles rund ums eigene Team auf einer Seite.
+  { section: "bereiche", href: "/team", label: "team", icon: UsersRound, show: (m) => !isCoachDesk(m) && hasClub(m), match: /^\/(team|kader|spieler|kontakte|statistik|tests\/vergleich|verein)(\/|$)|^\/video(\/|$)/, tab: true },
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
-  // M16: Leistungstests, sobald das Modul an ist (Testkatalog; Testtage folgen); sonst wie bisher „bald“.
-  { section: "leistung", href: "/tests", label: "tests", icon: ClipboardList, show: (m) => isStaff(m) && m.modules.includes("tests") },
-  // M16 Teil C: Spieler und Eltern sehen den Teamvergleich (eigene Werte; das ganze Team nur mit Freigabe des Trainerstabs).
-  { section: "bereiche", href: "/tests/vergleich", label: "tests", icon: ClipboardList, show: (m) => !isStaff(m) && m.modules.includes("tests") && m.teams.length > 0 },
-  { section: "leistung", href: "#", label: "tests", icon: ClipboardList, show: (m) => isStaff(m) && !m.modules.includes("tests"), soon: true },
-  // v0.9.0 Teil J: Gesundheit für alle mit Spielfähigkeit oder Details in einem Team; Betroffene finden ihre Daten unter Mein Konto.
-  { section: "leistung", href: "/gesundheit", label: "gesundheit", icon: HeartPulse, show: (m) => m.modules.includes("health") && m.teams.some((t) => t.canViewHealthStatus) },
-  { section: "leistung", href: "#", label: "gesundheit", icon: HeartPulse, show: (m) => isStaff(m) && !m.modules.includes("health"), soon: true },
-  // v0.9.0 Teil K–M: Video für alle im Team (Trainerstab: Videos des Teams, Spieler und Eltern: was mit ihnen geteilt ist).
-  { section: "leistung", href: "/video", label: "video", icon: Film, show: (m) => m.modules.includes("video") && m.teams.length > 0 },
-  { section: "leistung", href: "#", label: "video", icon: Film, show: (m) => isStaff(m) && !m.modules.includes("video"), soon: true },
-  { section: "leistung", href: "#", label: "scouting", icon: ScanSearch, show: isStaff, soon: true },
-  { section: "verein", href: "/verein", label: "werIstWer", icon: Network, show: (m) => m.canViewOrg },
-  { section: "verein", href: "/transfers", label: "teamwechsel", icon: ArrowLeftRight, show: (m) => m.canTransfer },
-  { section: "verein", href: "/stammdaten", label: "stammdaten", icon: Users, show: (m) => m.canManagePlayers, tab: true },
-  { section: "verein", href: "/saisonwechsel", label: "saisonwechsel", icon: RefreshCw, show: (m) => m.canManagePlayers },
-  { section: "verein", href: "/admin", label: "verwaltung", icon: UserCog, show: (m) => m.isAdmin, tab: true },
-  { section: "verein", href: "/gruppen", label: "gruppen", icon: Landmark, show: (m) => m.canManageGroups },
-  { section: "verein", href: "/einstellungen", label: "einstellungen", icon: SlidersHorizontal, show: (m) => m.isAdmin },
-  // Am Rechner beim Namen unten in der Seitenleiste; am Handy Tab (Eltern) bzw. im Menü (Trainerstab).
-  { section: "bereiche", href: "/konto", label: "meinKonto", icon: CircleUserRound, show: always, tab: true, account: true },
+  { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: seesClubArea, match: /^\/(vereinsbereich|verein|transfers|stammdaten|saisonwechsel|admin|gruppen|einstellungen)(\/|$)/ },
+  // Am Rechner beim Namen unten in der Seitenleiste; am Handy im Menü.
+  { section: "bereiche", href: "/konto", label: "meinKonto", icon: CircleUserRound, show: always, account: true },
 ];
 
+/** Kacheln der Sammelseite „Verein“: bestehende Seiten, Adressen bleiben gültig. */
+export interface ClubTile { href: string; label: NavLabel; show: (me: Me) => boolean }
+export const CLUB_TILES: ClubTile[] = [
+  { href: "/admin", label: "verwaltung", show: (m) => m.isAdmin },
+  { href: "/stammdaten", label: "stammdaten", show: (m) => m.canManagePlayers },
+  { href: "/transfers", label: "teamwechsel", show: (m) => m.canTransfer },
+  { href: "/saisonwechsel", label: "saisonwechsel", show: (m) => m.canManagePlayers },
+  { href: "/gruppen", label: "gruppen", show: (m) => m.canManageGroups },
+  { href: "/verein", label: "werIstWer", show: (m) => m.canViewOrg },
+  { href: "/einstellungen", label: "einstellungen", show: (m) => m.isAdmin },
+];
+
+/** Bereiche auf „Leistung“ und „Team“ (Eltern/Spieler); `href` kann vom Team abhängen. */
+export { PERFORMANCE, hasKader, seesContacts, seesGames, seesMeasures, seesSurveys, isCoachDesk };
 
 export function isActive(item: NavItem, path: string): boolean {
   if (item.soon) return false;
@@ -102,13 +113,27 @@ export function visibleNav(me: Me | null): NavItem[] {
 
 /** Unterseiten eines Navigationseintrags (Umschalter unter dem Seitentitel, nur wenn mindestens zwei sichtbar sind). */
 export interface AreaTab { href: string; label: NavLabel; show: (me: Me) => boolean }
-export const AREAS: Record<"team" | "spiele", AreaTab[]> = {
+export const AREAS: Record<"team" | "spiele" | "kalender" | "mitteilungen" | "leistung", AreaTab[]> = {
   team: [
-    { href: "/kader", label: "kader", show: hasKader },
+    { href: "/kader", label: "kader", show: isCoachDesk },
     { href: "/kontakte", label: "kontakte", show: seesContacts },
   ],
   spiele: [
     { href: "/spiele", label: "spiele", show: seesGames },
     { href: "/statistik", label: "statistik", show: (m) => m.modules.includes("games") && m.teams.length > 0 },
+  ],
+  kalender: [
+    { href: "/kalender", label: "kalender", show: hasClub },
+    { href: "/massnahmen", label: "massnahmen", show: seesMeasures },
+  ],
+  mitteilungen: [
+    { href: "/mitteilungen", label: "mitteilungen", show: (m) => m.modules.includes("announcements") },
+    { href: "/umfragen", label: "umfragen", show: seesSurveys },
+  ],
+  leistung: [
+    { href: "/leistung", label: "ueberblick", show: seesPerformance },
+    { href: "/tests", label: "tests", show: (m) => isCoachDesk(m) && m.modules.includes("tests") },
+    { href: "/gesundheit", label: "gesundheit", show: (m) => m.modules.includes("health") && m.teams.some((t) => t.canViewHealthStatus) },
+    { href: "/video", label: "video", show: (m) => isCoachDesk(m) && m.modules.includes("video") },
   ],
 };

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createEvent, login, users, waitForMail } from "../helpers";
+import { createEvent, login, users, waitForMail, openClubArea } from "../helpers";
 
 const squad = "kader@dummy.test";
 
@@ -7,6 +7,7 @@ const squad = "kader@dummy.test";
 test.describe.serial("Teamalltag (M2)", () => {
   const where = `Eishalle M2 ${Date.now()}`;
   const openEvent = async (page: import("@playwright/test").Page) => {
+    if (!page.url().endsWith("/me")) await page.goto("/me"); // Trainerstab landet auf „Heute“
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
     await expect(page.getByRole("heading", { name: "Helferdienste" })).toBeVisible();
   };
@@ -90,7 +91,7 @@ test.describe.serial("Teamalltag (M2)", () => {
     await expect(page.getByText("Nur für Trainer und Kaderverantwortliche.")).toBeVisible();
 
     await login(page, users.coach);
-    await page.getByRole("link", { name: "Teamwechsel" }).click();
+    await openClubArea(page, "Teamwechsel");
     await page.getByLabel("Spieler").selectOption({ label: "Ben Beispiel" });
     await page.getByLabel("In Team").selectOption({ label: "U13 A" });
     await page.getByRole("button", { name: "Beantragen" }).click();

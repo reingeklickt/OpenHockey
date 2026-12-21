@@ -41,7 +41,7 @@ export default function Mitteilungen() {
     api<Targets>("/announcements/targets").then(setTargets).catch(() => setTargets(null));
   }, [me, load]);
 
-  if (me && !me.modules.includes("announcements")) return <Shell title={tr("mitteilungen")}><Notice tone="info">{tr("mitteilungenSindImVerein")}</Notice></Shell>;
+  if (me && !me.modules.includes("announcements")) return <Shell title={tr("mitteilungen")} area="mitteilungen"><Notice tone="info">{tr("mitteilungenSindImVerein")}</Notice></Shell>;
 
   const more = async () => {
     if (!next) return;
@@ -53,7 +53,7 @@ export default function Mitteilungen() {
   const canSend = !!targets && (targets.club || targets.teams.length > 0 || targets.groups.length > 0);
 
   return (
-    <Shell title={tr("mitteilungen")}>
+    <Shell title={tr("mitteilungen")} area="mitteilungen">
       <p className={m.lead}>{tr("nachrichtenDesVereinsDeiner")}{" "}<a href="/konto/benachrichtigungen">{tr("benachrichtigungen")}</a>.</p>
       {error && <Notice tone="error">{error}</Notice>}
       {canSend && !writing && <Actions><Button variant="primary" onPress={() => setWriting(true)}><Plus size={18} aria-hidden />{tr("neueMitteilung")}</Button></Actions>}

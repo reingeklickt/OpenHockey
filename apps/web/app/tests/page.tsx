@@ -54,7 +54,7 @@ export default function Tests() {
   }
 
   return (
-    <Shell title={tr("leistungstests")}>
+    <Shell title={tr("leistungstests")} area="leistung">
       <p className={st.lead}>{tr("testtageJeTeamMit")}</p>
       <p><Link className={st.back} href="/tests/vergleich">{tl("vergleich.titel")}</Link></p>
       {error && <Notice tone="error">{error}</Notice>}

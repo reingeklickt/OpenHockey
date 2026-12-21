@@ -38,6 +38,7 @@ test.describe.serial("Termine und Zusagen", () => {
 
   test("Trainer sieht die Namensliste mit den Zusagen", async ({ page }) => {
     await login(page, users.coach);
+    await page.goto("/me"); // Trainerstab landet auf „Heute“
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
     await expectTally(page, { Ja: 1, Vielleicht: 0, Nein: 0, Offen: 9 });
     await expect(page.getByRole("listitem").filter({ hasText: "Anna Muster: Zugesagt" })).toBeVisible();
@@ -46,6 +47,7 @@ test.describe.serial("Termine und Zusagen", () => {
 
   test("Trainer erinnert die Familien ohne Antwort, ein zweites Mal ist gesperrt", async ({ page }) => {
     await login(page, users.coach);
+    await page.goto("/me"); // Trainerstab landet auf „Heute“
     await page.locator("section", { hasText: where }).getByRole("link", { name: "Details und Zusagen" }).click();
     await page.getByRole("button", { name: "Familien erinnern" }).click();
     await page.getByRole("button", { name: "Erinnern", exact: true }).click();
@@ -117,6 +119,7 @@ test.describe.serial("Termine und Zusagen", () => {
 
   test("Trainer ändert und sagt den Termin ab, Eltern sehen es", async ({ page }) => {
     await login(page, users.coach);
+    await page.goto("/me"); // Trainerstab landet auf „Heute“
     await page.locator("section", { hasText: where2 }).getByRole("link", { name: "Details und Zusagen" }).click();
     await page.getByRole("button", { name: "Ändern" }).click();
     await page.getByLabel("Ort", { exact: true }).fill(`${where2} (Halle 2)`);

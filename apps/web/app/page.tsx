@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { isLocale } from "@openhockey/shared";
 import { Button, Field, Notice, Plain } from "../lib/ui";
-import { errorText, offlineText } from "../lib/api";
+import { api, errorText, offlineText, type Me } from "../lib/api";
+import { homePath } from "../lib/shell/nav";
 import { CHOSEN_BEFORE_LOGIN, LanguageSwitch } from "../lib/LanguageSettings";
 import s from "../lib/shell/plain.module.css";
 
@@ -32,7 +33,10 @@ export default function Login() {
         await fetch("/api/me/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: chosen }) }).catch(() => null);
       }
       const next = new URLSearchParams(window.location.search).get("next");
-      window.location.href = next && /^\/(?![/\\])/.test(next) ? next : "/me"; // nur Pfade auf dieser Seite
+      if (next && /^\/(?![/\\])/.test(next)) { window.location.href = next; return; } // nur Pfade auf dieser Seite
+      // Trainerstab und Verein landen auf „Heute“, Eltern und Spieler auf „Termine“ (Usability-Review 21.12., U1).
+      const me = await api<Me>("/me").catch(() => null);
+      window.location.href = homePath(me);
       return;
     }
     setBusy(false);

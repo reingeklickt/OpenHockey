@@ -32,7 +32,7 @@ export default function Gesundheit() {
   }, [teamId]);
 
   return (
-    <Shell title={t("titel")}>
+    <Shell title={t("titel")} area="leistung">
       {me && teams.length === 0 && <EmptyState icon={HeartPulse}>{t("keinTeam")}</EmptyState>}
       {teams.length > 1 && <SelectField label={t("team")} value={teamId} onChange={(e) => setTeamId(e.target.value)}><TeamOptions teams={teams} /></SelectField>}
       {error && <Notice tone="error">{error}</Notice>}

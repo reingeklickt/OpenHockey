@@ -42,7 +42,10 @@
       "meinKonto": "My account",
       "umfragen": "Surveys",
       "video": "Video",
-      "massnahmen": "Activities"
+      "massnahmen": "Activities",
+      "leistung": "Performance",
+      "verein": "Club",
+      "ueberblick": "Overview"
     }
   },
   "ui": {
@@ -628,7 +631,10 @@
     "spieler": "{count, plural, one {# player} other {# players}}",
     "nNichtVerfuegbar": "{count} unavailable",
     "termine14": "{count, plural, one {# event} other {# events}} in 14 days",
-    "meineTermine": "My events and answers"
+    "meineTermine": "My events and answers",
+    "deineFamilie": "Your family",
+    "zusagenFuer": "Replies for {names}",
+    "familieSub": "Events, replies and what you need to do"
   },
   "termine": {
     "titel": "Events",
@@ -649,7 +655,9 @@
     "detailsDienste": "Details and duties",
     "detailsZusagen": "Details and answers",
     "meinKonto": "My account",
-    "meinKontoSub": "Notifications, calendar subscription and your data"
+    "meinKontoSub": "Notifications, calendar subscription and your data",
+    "neuerTerminKurz": "New event",
+    "neuerTerminFuer": "New event for which team?"
   },
   "termin": {
     "nichtGefunden": "Event not found.",
@@ -2682,7 +2690,8 @@
       "zahlMin": "Please enter a number of at least {min}.",
       "zahlMax": "Please enter a number of at most {max}."
     },
-    "zumTermin": "For: {art} on {zeit}"
+    "zumTermin": "For: {art} on {zeit}",
+    "einrichtenUnterLeistung": "Set up the wellness check-in and load under <a>Performance</a>."
   },
   "wellness": {
     "nichtsZuTun": "Nothing to do for you here: wellness and training load are off in the club, or there is no player you can consent for.",
@@ -3205,5 +3214,55 @@
       "faellig": "Due on"
     },
     "nochKeineAntwort": "No reply yet"
+  },
+  "teamBereich": {
+    "titel": "Team",
+    "leer": "This is where you will find what your club shares with your team: contacts, statistics, tests and videos.",
+    "werte": "Numbers",
+    "statistik": "Statistics",
+    "statistikSub": "Games, goals and assists",
+    "tests": "Tests",
+    "testsSub": "Results of test days, target and actual",
+    "geteilt": "Shared with you",
+    "video": "Videos",
+    "videoSub": "Videos and clips the coaching staff shares with you",
+    "leute": "People",
+    "kader": "Roster",
+    "kaderSub": "Players and coaching staff of the team",
+    "kontakte": "Contacts",
+    "kontakteSub": "Who has shared their contact details",
+    "werIstWer": "Who is who",
+    "werIstWerSub": "Board, youth management and contact persons",
+    "werSieht": "You only see your own values or those of your child. Each page says what others can see."
+  },
+  "vereinsbereich": {
+    "titel": "Club",
+    "leer": "There is nothing for you to manage in the club.",
+    "sub": {
+      "verwaltung": "Invite people, change roles, remove",
+      "stammdaten": "Players, teams, seasons, CSV import",
+      "teamwechsel": "Request and decide team changes",
+      "saisonwechsel": "Move rosters to the new season, roster planning",
+      "gruppen": "Board, youth management and other groups with permissions",
+      "werIstWer": "Org chart with offices and contact persons",
+      "einstellungen": "Areas, reminders, age limits, venues, club colour"
+    }
+  },
+  "leistung": {
+    "titel": "Performance",
+    "team": "Team",
+    "leer": "No performance area is switched on or shared for this team yet.",
+    "wellness": "Wellness",
+    "wellnessSub": "Today's check-ins: sleep, freshness, soreness, stress, mood",
+    "belastung": "Load",
+    "belastungSub": "Effort and minutes from practice and games, acute to chronic ratio",
+    "tests": "Tests",
+    "testsSub": "Test days, recording and test catalogue",
+    "gesundheit": "Health",
+    "gesundheitSub": "Fitness to play in the team",
+    "video": "Video",
+    "videoSub": "Team videos, clips and playlists",
+    "einrichten": "Set up for this team",
+    "werSieht": "Wellness and load values are only visible to head coach and assistant coaches, and only with consent; health details only to explicitly authorised people."
   }
 }

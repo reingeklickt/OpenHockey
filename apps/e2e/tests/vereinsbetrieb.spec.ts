@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { linkIn, login, PASSWORD, users, waitForMail } from "../helpers";
+import { linkIn, login, PASSWORD, users, waitForMail, openClubArea } from "../helpers";
 
 test.describe("Vereinsbetrieb (M4)", () => {
   test("Admin legt Team und Spieler an und importiert Spieler per CSV", async ({ page }) => {
     await login(page, users.admin);
-    await page.getByRole("link", { name: "Stammdaten" }).click();
+    await openClubArea(page, "Stammdaten");
     // M9: Spieler, Teams und Saisons per Segmentschalter
     await page.getByRole("radio", { name: "Teams" }).click();
     await expect(page.getByRole("heading", { name: "Teams" })).toBeVisible();
@@ -47,7 +47,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.getByRole("button", { name: "Saison anlegen" }).click();
     await expect(page.getByRole("option", { name: /^2027\/28/ })).toBeAttached();
 
-    await page.getByRole("link", { name: "Saisonwechsel" }).click();
+    await openClubArea(page, "Saisonwechsel");
     await page.getByRole("combobox", { name: "Von Saison" }).selectOption({ label: "2026/27" });
     await page.getByRole("combobox", { name: "In Saison" }).selectOption({ label: "2027/28 (ab 01.08.2027)" });
     await page.getByRole("button", { name: "Vorschau", exact: true }).click();
@@ -67,13 +67,14 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await section.getByRole("button", { name: "Daten von Anna" }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe("openhockey-auskunft-Anna.json");
-    await expect(page.getByRole("link", { name: "Stammdaten" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Verein", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Abmelden" }).click();
     // Abmelden leitet selbst auf die Anmeldung weiter; erst danach neu laden, sonst bricht page.goto die laufende Weiterleitung ab.
     await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
 
     await login(page, users.coach);
-    await expect(page.getByRole("link", { name: "Stammdaten" })).toHaveCount(0);
+    await page.goto("/vereinsbereich");
+    await expect(page.getByRole("main").getByRole("link", { name: /^Stammdaten/ })).toHaveCount(0);
     await page.goto("/stammdaten");
     await expect(page.getByText("Nur für Admins und Kaderverantwortliche.")).toBeVisible();
   });
