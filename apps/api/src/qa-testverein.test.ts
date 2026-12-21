@@ -65,4 +65,16 @@ describe("QA 20.12. Testverein", () => {
     expect(ov.players.map((p: any) => p.lastName)).toEqual(sorted.map((p: any) => p.lastName));
     expect(ov.players.every((p: any) => p.teamNames.length > 0 && typeof p.birthYear === "number")).toBe(true);
   });
+
+  it("/review PR 168: Teams aus vergangenen Saisons stehen nicht unter dem Namen", async () => {
+    // Der Saisonwechsel archiviert das alte Team, lässt die Kaderzeile aber offen.
+    const [season] = await db.select({ id: s.teams.seasonId }).from(s.teams).where(eq(s.teams.clubId, clubId)).limit(1);
+    const [old] = await db.insert(s.teams).values({ clubId, seasonId: season!.id, name: "Altes Team 2025/26", ageGroup: "U15", archivedAt: new Date(Date.now() - 86_400_000) }).returning();
+    const [pl] = await db.select({ id: s.players.id }).from(s.players).where(eq(s.players.clubId, clubId)).limit(1);
+    await db.insert(s.teamMemberships).values({ playerId: pl!.id, teamId: old!.id, kind: "secondary", validFrom: new Date(Date.now() - 2 * 86_400_000) });
+    const ov = (await (await login("admin@testverein.test")).get("/admin/overview").expect(200)).body;
+    const p = ov.players.find((x: any) => x.id === pl!.id);
+    expect(p.teamNames.length).toBeGreaterThan(0);
+    expect(p.teamNames).not.toContain("Altes Team 2025/26");
+  });
 });

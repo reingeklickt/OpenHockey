@@ -98,7 +98,7 @@ export default function Admin() {
                 {ov.players.map((p) => {
                   const detail = [p.teamNames.join(", "), p.birthYear ? tr("jahrgang", { year: p.birthYear }) : ""].filter(Boolean).join(" · ");
                   const q = kidFilter.trim().toLowerCase();
-                  const hidden = q !== "" && !`${p.firstName} ${p.lastName} ${p.lastName} ${detail}`.toLowerCase().includes(q);
+                  const hidden = q !== "" && !`${p.firstName} ${p.lastName} ${p.lastName} ${p.firstName} ${detail}`.toLowerCase().includes(q);
                   return (
                     <label key={p.id} className={s.kid} hidden={hidden}>
                       <input type="checkbox" name="players" value={p.id} />
