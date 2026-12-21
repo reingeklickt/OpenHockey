@@ -10,6 +10,7 @@
 - Video-Speicher S3 (#172): Videos wahlweise in einem S3-kompatiblen Speicher statt im Volume.
 
 ### Geändert
+- Rechtsprüfung Video und Gesundheit (#33, #49): Für ein Team mit Spielern unter 14 lässt sich ein Video nur anlegen, wenn für alle diese Spieler die Video-Einwilligung vorliegt. Freigaben nur noch an Gruppen des eigenen Teams (bestehende Freigaben an andere Gruppen werden zurückgenommen). Video-Löschfrist Standard 6 statt 12 Monate, höchstens 12 statt 36. Die Spielfähigkeit lässt sich nur noch mit Gesundheits-Einwilligung setzen und sehen, der Widerruf löscht sie, alte Werte ohne Einwilligung entfernt die Migration und der Löschlauf. Der Einwilligungstext Gesundheit enthält die Schweigepflichtentbindung gegenüber der Physio.
 - Gruppenvorlage „Physiotherapie“; „Sportliche Leitung“ sieht die Anwesenheit.
 - Lange Empfängerlisten bei Mitteilungen sind eingeklappt; das Gesundheitsprotokoll fasst wiederholte Lesezugriffe zusammen.
 - Fragebögen nach Training und Spiel nennen den Termin; der eigene Teamwechsel-Antrag weist darauf hin, dass eine andere Person entscheidet.
@@ -21,7 +22,7 @@
 
 ### Für Entwickler
 - Neue Bibliotheken (AGPL-3.0-kompatibel): `@aws-sdk/client-s3` (Apache-2.0), `konva` und `react-konva` (MIT).
-- Migrationen 0039 (Zeichnungen), 0040 (Maßnahmen), 0041 (Kaderplanung); neues Recht `measure:manage`, neues Modul `measures`.
+- Migrationen 0039 (Zeichnungen), 0040 (Maßnahmen), 0041 (Kaderplanung), 0042 (Video-Frist, Gruppenfreigaben, Spielfähigkeit ohne Einwilligung); neues Recht `measure:manage`, neues Modul `measures`.
 - Neue E2E-Spec `massnahmen`.
 
 ## [0.9.0] - 2026-12-20

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { forgetSession, login, users } from "../helpers";
+import pg from "pg";
 import { E2E_VIDEO_DIR } from "../playwright.config";
 
 /**
@@ -23,16 +24,33 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await login(page, users.admin);
     await page.goto("/einstellungen");
     const mod = page.getByRole("checkbox", { name: /^Video Spielvideos/ });
-    await mod.click();
+    // Idempotent, damit ein Wiederholungslauf nach einem Abbruch nicht wieder ausschaltet.
+    if (!(await mod.isChecked())) await mod.click();
     await expect(mod).toBeChecked();
 
     await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/video");
+    // Frühere Specs können dem Trainer weitere Teams geben: ausdrücklich die U11 wählen (nur Spieler unter 14).
+    const teamSelect = page.getByLabel("Team", { exact: true });
+    if (await teamSelect.count()) await teamSelect.selectOption({ label: "U11 A" });
     await page.getByLabel("Titel").fill("Testspiel E2E");
     await page.getByLabel("Videodatei").setInputFiles(file);
     await page.getByRole("button", { name: "Hochladen" }).click();
+    // Rechtsprüfung 21.12.: Die U11 hat nur Spieler unter 14, ohne Einwilligung aller lässt sich kein Video anlegen.
+    await expect(page.getByText(/Spieler unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden/)).toBeVisible();
+    // Einwilligung der Eltern für alle (wie über „Mein Konto → Video“), nach dem Anlegen wieder zurückgenommen, damit unten
+    // das Einwilligen von Ben über die Oberfläche geprüft werden kann (die Regel greift nur beim Anlegen).
+    const sql = new pg.Client({ connectionString: process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e" });
+    await sql.connect();
+    const granted = await sql.query(`insert into consents (player_id, guardian_user_id, purpose, granted_at)
+      select l.player_id, min(l.parent_user_id::text)::uuid, 'video', now() from parent_player_links l
+      join team_memberships m on m.player_id = l.player_id and (m.valid_to is null or m.valid_to > now()) join teams t on t.id = m.team_id and t.name = 'U11 A'
+      where l.valid_to is null or l.valid_to > now() group by l.player_id returning id`);
+    await page.getByRole("button", { name: "Hochladen" }).click();
     await expect(page.getByText(/Hochgeladen\. Das Video wird jetzt umgewandelt/)).toBeVisible({ timeout: 30_000 });
+    await sql.query("update consents set revoked_at = now() where id = any($1::uuid[])", [granted.rows.map((r) => r.id)]);
+    await sql.end();
     await expect(page.getByText("in der Warteschlange")).toBeVisible();
 
     execFileSync("pnpm", ["--filter", "@openhockey/api", "exec", "tsx", "src/video-worker-main.ts", "--once"], {

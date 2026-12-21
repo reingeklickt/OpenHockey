@@ -2822,7 +2822,7 @@
     "werSiehtTeamStatus": "Wer was sieht: Du siehst nur die Spielfähigkeit, keine Diagnosen oder Behandlungen.",
     "werSiehtTeamDetails": "Wer was sieht: Du siehst offene Einträge, weil du dafür berechtigt bist. Jeder Aufruf steht im Protokoll des Spielers.",
     "keineOffenen": "keine offenen Einträge",
-    "ohneEinwilligungKurz": "ohne Einwilligung, nur Spielfähigkeit",
+    "ohneEinwilligungKurz": "ohne Einwilligung",
     "zurueck": "Zurück zur Übersicht",
     "status": {
       "none": "nicht angegeben",
@@ -2838,7 +2838,7 @@
     "statusSpeichern": "Spielfähigkeit speichern",
     "eintraege": "Verletzungen und Erkrankungen",
     "eintraegeVon": "Einträge von {name}",
-    "ohneEinwilligung": "Ohne Einwilligung lassen sich keine Einträge anlegen; nur die Spielfähigkeit kann gesetzt werden.",
+    "ohneEinwilligung": "Ohne Einwilligung lassen sich weder Einträge noch die Spielfähigkeit speichern. Einen Ausfall meldet die Familie dann als „nicht verfügbar bis“, ohne Grund.",
     "keineEintraege": "Keine Einträge.",
     "art": {
       "injury": "Verletzung",
@@ -2882,7 +2882,7 @@
     "protokollHinweis": "Das Protokoll lässt sich nicht ändern. Es wird 12 Monate nach dem Zugriff gelöscht, sobald der gelesene Eintrag nicht mehr existiert.",
     "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Gesundheit ist im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
     "einwilligungTitel": "Einwilligung Gesundheit",
-    "einwilligungText": "Verletzungen, Erkrankungen und Behandlungen dürfen nur mit Einwilligung gespeichert werden. Das sind Gesundheitsdaten. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Einträge und Behandlungen sofort. Die Spielfähigkeit (spielfähig, eingeschränkt, nicht spielfähig) braucht der Spielbetrieb und kann auch ohne Einwilligung gesetzt werden, ohne Diagnose. Abgeschlossene Einträge werden 12 Monate nach dem Abschluss gelöscht.",
+    "einwilligungText": "Verletzungen, Erkrankungen, Behandlungen und die Spielfähigkeit (spielfähig, eingeschränkt, nicht spielfähig) dürfen nur mit Einwilligung gespeichert werden. Das sind Gesundheitsdaten. Die Einwilligung gilt auch als Entbindung von der Schweigepflicht: Die Physiotherapeutin, der Physiotherapeut oder die Ärztin bzw. der Arzt, denen der Verein dieses Recht gegeben hat, dürfen das für Training und Spielbetrieb Nötige hier eintragen und dem Trainerstab die Spielfähigkeit zeigen. Die eigene Behandlungsakte der Praxis bleibt bei der Praxis. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Einträge, Behandlungen und die Spielfähigkeit sofort. Ohne Einwilligung meldest du einen Ausfall wie bisher nur als „nicht verfügbar bis“, ohne Grund. Abgeschlossene Einträge werden 12 Monate nach dem Abschluss gelöscht.",
     "einwilligenFuer": "Einwilligen für {name}",
     "ich": "mich",
     "stand": {
@@ -2893,7 +2893,7 @@
       "needs_account": "Volljährige willigen mit eigenem Spielerkonto selbst ein."
     },
     "widerrufenTitel": "Einwilligung für {name} widerrufen?",
-    "widerrufenText": "Alle Einträge und Behandlungen werden sofort gelöscht. Spielfähigkeit und Protokoll bleiben.",
+    "widerrufenText": "Alle Einträge, Behandlungen und die Spielfähigkeit werden sofort gelöscht. Das Protokoll bleibt.",
     "widerrufen": "Widerrufen und löschen",
     "widerrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Einträge.} one {# Eintrag gelöscht.} other {# Einträge gelöscht.}}",
     "eigene": "Deine Gesundheit",
@@ -2930,7 +2930,7 @@
     "einstellungenTitel": "Video-Einstellungen",
     "einwilligenFuer": "Video-Aufnahmen: {name}",
     "einwilligungNichts": "Für dich gibt es hier nichts einzustellen.",
-    "einwilligungText": "Im Verein werden Spiele gefilmt, damit der Trainerstab sie auswerten kann. Mit dieser Einwilligung darf der Trainerstab den Spieler in Szenen markieren und Ausschnitte persönlich mit ihm teilen. Ohne Einwilligung passiert beides nicht. Du kannst sie jederzeit widerrufen; dann werden die Markierungen sofort gelöscht und persönliche Freigaben zurückgenommen.",
+    "einwilligungText": "Im Verein werden Spiele gefilmt, damit der Trainerstab sie auswerten kann. Mit dieser Einwilligung darf der Trainerstab den Spieler in Szenen markieren und Ausschnitte persönlich mit ihm teilen. Bei Spielern unter 14 Jahren gilt sie auch für die Aufnahme selbst: Ein Team mit jüngeren Spielern wird nur gefilmt, wenn für alle diese Spieler die Einwilligung vorliegt. Ohne Einwilligung passiert nichts davon. Du kannst sie jederzeit widerrufen; dann werden die Markierungen sofort gelöscht und persönliche Freigaben zurückgenommen.",
     "einwilligungTitel": "Einwilligung Video",
     "einwilligungWiderrufen": "Widerrufen",
     "einwilligungWiderrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Markierungen.} one {# Markierung gelöscht.} other {# Markierungen gelöscht.}}",
@@ -2944,7 +2944,7 @@
     "fortsetzen": "Fortsetzen",
     "freigaben": "Freigaben",
     "fristFeld": "Löschfrist in Monaten",
-    "fristHinweis": "Gilt für neue Videos ab dem Hochladen (höchstens 36 Monate).",
+    "fristHinweis": "Gilt für neue Videos ab dem Hochladen (Standard 6, höchstens 12 Monate).",
     "ganzesTeam": "Ganzes Team",
     "ganzesVideo": "Ganzes Video",
     "ganzesVideoZeigen": "Ganzes Video zeigen",

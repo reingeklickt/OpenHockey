@@ -13,8 +13,14 @@ export type VideoStatus = (typeof VIDEO_STATUSES)[number];
 export const VIDEO_MAX_BYTES = 16 * 1024 ** 3;
 /** Standard-Kontingent je Verein in GB und Löschfrist in Monaten nach dem Hochladen (je Verein einstellbar). */
 export const VIDEO_DEFAULT_QUOTA_GB = 50;
-export const VIDEO_DEFAULT_RETENTION_MONTHS = 12;
-export const VIDEO_MAX_RETENTION_MONTHS = 36;
+/** Rechtsprüfung 21.12.: kürzeste Frist als Standard (Speicherbegrenzung, Art. 5 Abs. 1 lit. e DSGVO), der Verein kann bis 12 verlängern. */
+export const VIDEO_DEFAULT_RETENTION_MONTHS = 6;
+export const VIDEO_MAX_RETENTION_MONTHS = 12;
+/**
+ * Rechtsprüfung 21.12.: Unter diesem Alter trägt das berechtigte Interesse die Aufnahme nicht. Ein Video für ein Team mit
+ * jüngeren Spielern lässt sich nur anlegen, wenn für jeden von ihnen die Video-Einwilligung gilt.
+ */
+export const VIDEO_CONSENT_AGE = 14;
 /** Abspiel-Link gilt so lange (ein Spiel mit Pausen ansehen). */
 export const VIDEO_TOKEN_TTL_MS = 4 * 60 * 60_000;
 /** Länge eines HLS-Abschnitts in Sekunden (gleich in allen Qualitäten, damit Clips überall gleich geschnitten sind). */

@@ -85,7 +85,8 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
       <Section title={t("spielfaehigkeit")} label={t("spielfaehigkeitVon", { name: d.name })}>
         <Surface>
           <p><StatusBadge status={d.status} until={d.until} /></p>
-          {d.canRecord && (
+          {d.canRecord && !d.consent && <p className={h.meta}>{t("ohneEinwilligung")}</p>}
+          {d.canRecord && d.consent && (
             <div className={h.form}>
               <Segmented label={t("spielfaehigkeit")} value={status} onChange={setStatus}
                 options={(["fit", "limited", "unfit"] as const).map((x) => ({ id: x, label: t(`status.${x}`) }))} />
@@ -98,7 +99,6 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
       {d.records && (
         <Section title={t("eintraege")} label={t("eintraegeVon", { name: d.name })}>
           <Surface>
-            {!d.consent && <p className={h.meta}>{t("ohneEinwilligung")}</p>}
             {d.records.length === 0 ? <p className={h.meta}>{t("keineEintraege")}</p> : d.records.map((r) => (
               <article key={r.id} className={h.record} aria-label={r.title}>
                 <div className={h.recordHead}>
