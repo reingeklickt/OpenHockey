@@ -154,9 +154,9 @@ Ein PR je Teil, nacheinander: **A** Richtwerte (4.1–4.3) → **B** Werte und P
 - **D1 Damen und Herren:** ENTSCHIEDEN (Nico 21.12. 17:33 UTC): Richtwerte optional je Bereich (z. B. Damen), kein Geschlechtsfeld im Profil.
 - **D2 Altersbezug:** technisch entschieden: Jahrgang (Altersklasse) als Standard, Alter am Testtag als Vereinseinstellung.
 - **D3 Vitalwerte bei Kindern:** ENTSCHIEDEN (Nico 21.12. 17:34 UTC): ab 14 Jahren, nur mit Einwilligung (bis 18 durch die Eltern); unter 14 nur Größe, Sitzhöhe, Gewicht.
-- **D4 Mitgelieferte Sollwerte:** offen bei Nico. Empfehlung: keine Zahlen mitliefern (wie 19.12.), aber leeres Raster je Altersklasse.
+- **D4 Mitgelieferte Sollwerte:** ENTSCHIEDEN (Nico 21.12. 17:34 UTC): keine Zahlen mitliefern, der Verein trägt selbst ein; leeres Raster je Altersklasse.
 
 ## 9. Nicht im Umfang
 
 Laktat- und Spiroergometrie-Werte, Reifestatus-Schätzung aus Sitzhöhe (später, braucht geprüfte Formel), Anbindung von Messgeräten,
-mitgelieferte Normwerte (falls D4 so entschieden).
+mitgelieferte Normwerte (D4).
