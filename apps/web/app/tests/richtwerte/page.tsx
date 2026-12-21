@@ -9,6 +9,7 @@ import { Actions, Button, Field, Loading, Notice, Section, Segmented, Shell, SrO
 import { fmtNumber } from "../../../lib/tests/TestHistory";
 import { TEST_GROUP_L } from "../../../lib/labels";
 import { TargetsEditor, type CatalogOf, type Target } from "../Targets";
+import { Distribution } from "../Distribution";
 import st from "../tests.module.css";
 
 interface Test { key: string; name: string; short: string; unit: string | null; better: "higher" | "lower"; decimals: number; group: TestGroup | null; archived: boolean; targets: Target[] }
@@ -145,6 +146,7 @@ export default function TargetOverview() {
               </Surface>
             </div>
           )}
+          {data.canManage && <Distribution tests={tests} />}
           <WhoSees>{t("wer")}</WhoSees>
         </>
       )}

@@ -42,6 +42,7 @@ export default function Tests() {
   const tr = useTranslations("leistungstests.uebersicht");
   const toast = useToast();
   const tl = useTranslations("leistungstests");
+  const me = useMe();
   const [targetsOf, setTargetsOf] = useState<string | null>(null);
   const [data, setData] = useState<Catalog | null>(null);
   const [edit, setEdit] = useState<Record<string, Edit>>({});
@@ -61,6 +62,7 @@ export default function Tests() {
       <p className={st.links}>
         <Link className={st.back} href="/tests/vergleich">{tl("vergleich.titel")}</Link>
         <Link className={st.back} href="/tests/richtwerte">{tl("uebersichtRichtwerte.titel")}</Link>
+        {(me?.teams ?? []).some((x) => x.canViewTests) && <Link className={st.back} href="/tests/soll-ist">{tl("sollIst.titel")}</Link>}
       </p>
       {error && <Notice tone="error">{error}</Notice>}
       <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} />

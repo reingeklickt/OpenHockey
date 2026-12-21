@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClipboardList } from "lucide-react";
-import { testResult } from "@openhockey/shared";
+import { testResult, verdictCounts } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
 import { EmptyState, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
@@ -165,6 +165,17 @@ export default function TeamComparison() {
                       <th scope="row" className={st.wrapLabel}>{mode === "compare" ? t("mittelVeraenderung") : t("mittel")}</th>
                       {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? num(m.mean, x.decimals + 1) : "–"}</td>; })}
                     </tr>
+                    {/* M21 Teil C: „Ziel erreicht x von y“ unter den letzten Werten, nur wo Richtwert-Urteile kommen (Trainerstab). */}
+                    {mode === "latest" && staffTeam && (
+                      <tr>
+                        <th scope="row" className={st.wrapLabel}>{t("zielErreicht")}</th>
+                        {tests.map((x) => {
+                          const rows = data.players.map((p) => latest(p.id, x.key)).filter((r): r is Result => r !== null);
+                          const c = verdictCounts(rows.map((r) => ({ verdict: r.verdict, gapPct: null })));
+                          return <td key={x.key}>{c.n - c.noTarget > 0 ? t("vonN", { x: c.reached, n: c.n - c.noTarget }) : "–"}</td>;
+                        })}
+                      </tr>
+                    )}
                     <tr>
                       <th scope="row" className={st.wrapLabel}>{mode === "compare" ? t("spanneVeraenderung") : t("spanne")}</th>
                       {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? `${num(m.min, x.decimals)} – ${num(m.max, x.decimals)}` : "–"}</td>; })}

@@ -250,7 +250,9 @@
       "schalterHinweis": "Off: own values only. On: everyone's test results in the team, without the target verdict. Nobody but the coaching staff ever sees other players' height and weight.",
       "gespeichert": "Saved.",
       "zumKatalog": "Test days and catalog",
-      "wer": "The team's coaching staff see all names; players and parents only when the switch is on."
+      "wer": "The team's coaching staff see all names; players and parents only when the switch is on.",
+      "zielErreicht": "Goal reached",
+      "vonN": "{x} of {n}"
     },
     "richtwerte": {
       "knopf": "Targets",
@@ -453,6 +455,42 @@
       "alterBis": "Age to",
       "speichern": "Save",
       "abbrechen": "Cancel"
+    },
+    "sollIst": {
+      "titel": "Target vs. actual",
+      "lead": "For each test, every player's latest value against their target (age class, position, department).",
+      "zurueck": "To the test days",
+      "team": "Team",
+      "nurTrainerstab": "Only a team's coaching staff can see target vs. actual.",
+      "keineWerte": "No test values in this team yet.",
+      "stand": "Current status",
+      "test": "Test",
+      "ziel": "Goal reached",
+      "mindest": "Minimum reached",
+      "darunter": "Below",
+      "ohne": "No target",
+      "median": "Median",
+      "abstand": "Average gap to goal",
+      "abstandHinweis": "Gap as a percentage of the goal; plus means better than the goal (for times, faster). Players without a target are not counted.",
+      "vonN": "{x} of {n}",
+      "entwicklung": "Development over the last test days",
+      "zielVonN": "Goal: {x} of {n}",
+      "export": "Download as CSV",
+      "exportFertig": "{count, plural, one {# row} other {# rows}} exported.",
+      "wer": "Visible only to the team's coaching staff. Every export is logged."
+    },
+    "verteilung": {
+      "titel": "Distribution in the club",
+      "hinweis": "Latest value per player from the last twelve months, across all teams and by age class. Helps you set your own targets. Only figures without names, and only from five players per age class.",
+      "test": "Test",
+      "caption": "Distribution of {test} by age class",
+      "klasse": "Age class",
+      "spieler": "Players",
+      "median": "Median",
+      "mitte": "Middle half",
+      "breite": "Middle 80%",
+      "spanne": "{von}–{bis} years",
+      "zuWenige": "Too few values (from {n} players)"
     }
   },
   "labels": {

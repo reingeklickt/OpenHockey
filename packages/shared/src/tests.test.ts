@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BODY_RANGE, BODY_TEMPLATE, bodyEntrySchema, catalogProblem, fitsDecimals, ICE_HOCKEY_TEMPLATE, metricCreateSchema, metricDefinitionSchema,
-  bodyBmi, RESERVED_METRIC_PREFIX, suggestProgram, TEST_PROGRAM_TEMPLATE, TEST_TEMPLATE, vitalEntrySchema, testCreateSchema, testPatchSchema, testResult, testSpeed,
+  bodyBmi, distribution, verdictCounts, RESERVED_METRIC_PREFIX, suggestProgram, TEST_PROGRAM_TEMPLATE, TEST_TEMPLATE, vitalEntrySchema, testCreateSchema, testPatchSchema, testResult, testSpeed,
 } from "./index";
 
 describe("M16: welcher Versuch zählt (testResult)", () => {
@@ -217,5 +217,16 @@ describe("M21 Teil B: Testprogramme und Vitalwerte", () => {
     expect(vitalEntrySchema.safeParse({ values: { vital_bp_sys: 80, vital_bp_dia: 90 } }).success).toBe(false);
     expect(vitalEntrySchema.safeParse({ values: {} }).success).toBe(false);
     expect(bodyBmi(180, 81)).toBe(25);
+  });
+});
+
+describe("M21 Teil C: Soll-Ist-Kennzahlen", () => {
+  it("Verteilung erst ab 5 Werten, Median und Quartile", () => {
+    expect(distribution([1, 2, 3, 4])).toBeNull();
+    expect(distribution([3, 8, 4, 5, 6])).toEqual(expect.objectContaining({ n: 5, median: 5, min: 3, max: 8 }));
+  });
+  it("Zählung der Stufen und mittlerer Abstand nur über Spieler mit Richtwert", () => {
+    const c = verdictCounts([{ verdict: "reached", gapPct: 10 }, { verdict: "missed", gapPct: -20 }, { verdict: null, gapPct: null }]);
+    expect(c).toEqual({ n: 3, reached: 1, onTrack: 0, missed: 1, noTarget: 1, meanGapPct: -5 });
   });
 });

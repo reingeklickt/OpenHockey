@@ -110,3 +110,35 @@ describe("M21 Teil A: Mindest- und Zielwert, Altersklasse, Position, Bereich", (
     await db.update(s.teams).set({ areaId: null }).where(eq(s.teams.id, ids.u11));
   });
 });
+
+describe("M21 Teil C: Soll-Ist", () => {
+  it("CSV nur für den Trainerstab, mit Stufe und Abstand; Export im Audit-Log", async () => {
+    const coach = await login("trainer@dummy.test");
+    const r = (await coach.get(`/teams/${ids.u11}/tests/target-export`).expect(200)).body;
+    expect(r.filename).toMatch(/^soll-ist-.*\.csv$/);
+    const lines = r.csv.replace(/^\uFEFF/, "").trim().split("\r\n");
+    expect(lines[0]).toBe("Nr.;Spieler;Test;Einheit;Testtag;Wert;Ziel;Mindestwert;Stufe;Abstand zum Ziel %");
+    expect(lines.some((l: string) => l.includes("Klimmzüge") && /Ziel erreicht|Mindestwert erreicht|unter Mindestwert/.test(l))).toBe(true);
+    await (await login("eltern1@dummy.test")).get(`/teams/${ids.u11}/tests/target-export`).expect(404);
+    const audit = await db.select().from(s.auditLog).where(and(eq(s.auditLog.clubId, ids.clubId), eq(s.auditLog.action, "tests:export")));
+    expect(audit).toHaveLength(1);
+  });
+
+  it("Verteilung je Altersklasse nur für metric:manage und erst ab 5 Spielern", async () => {
+    const coach = await login("trainer@dummy.test");
+    await coach.get("/tests/catalog/test_pullups/distribution").expect(403);
+    const admin = await login("admin@dummy.test");
+    const few = (await admin.get("/tests/catalog/test_pullups/distribution").expect(200)).body;
+    const cls = few.classes.find((c: any) => c.n > 0);
+    expect(cls.n).toBeLessThan(5);
+    expect(cls.stats).toBeNull();
+    // Drei weitere U11-Spieler bekommen Werte → ab 5 gibt es Median und Perzentile.
+    const d2 = await day(coach, "2027-03-02", "Nachtest", ["test_pullups"]);
+    const more = (await db.select().from(s.players).where(eq(s.players.clubId, ids.clubId))).filter((p) => !["Anna", "Ben"].includes(p.firstName)).slice(0, 3);
+    for (const [i, p] of more.entries()) await put(coach, d2, p.id, "test_pullups", 1, 4 + i);
+    const many = (await admin.get("/tests/catalog/test_pullups/distribution").expect(200)).body;
+    const c2 = many.classes.find((c: any) => c.n >= 5);
+    expect(c2.stats).toEqual(expect.objectContaining({ n: 5, median: 5 }));
+    await admin.get("/tests/catalog/gibt_es_nicht/distribution").expect(404);
+  });
+});

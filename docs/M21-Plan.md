@@ -123,6 +123,7 @@ Neue Vorlagen, eigene Beschreibungen, neutrale Namen:
 - **Altersklasse im Verein:** für `metric:manage` (Leistungsdiagnostik des Vereins): Median und Perzentile je Test und Altersklasse über
   alle Teams, Spieler-Rang innerhalb der Altersklasse. Nur wenn mindestens 5 Spieler Werte haben, sonst Hinweis. Vitalwerte nicht darin.
 - Statistik mit `simple-statistics` (ISC, AGPL-kompatibel) für Median und Perzentile.
+- Gebaut (Teil C): Seite „Soll-Ist“ je Team (Stand je Test, Entwicklung über die letzten vier Testtage, CSV mit Audit-Eintrag `tests:export`), Zeile „Ziel erreicht“ im Teamvergleich, „Verteilung im Verein“ auf der Seite Richtwerte (letzter Wert je Spieler aus zwölf Monaten, Median, mittlere Hälfte, mittlere 80 %). Noch offen aus 4.6/4.7: Rang des Spielers in der Altersklasse und das Einklappen der Tests außerhalb des Programms in Profil und Teamvergleich.
 
 ## 5. Datenmodell (Migration 0043 ff., nach PR #175 mit 0042)
 

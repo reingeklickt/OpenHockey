@@ -3,12 +3,14 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, METRIC_KEY, schedulePlayerIds, targetFor, targetGapPct, targetPositionOf, targetVerdict, testAge, testResult, testSettingsSchema, visibleTeamIds,
+  can, distribution, METRIC_KEY, TARGET_EXPORT_LABELS, MIN_GROUP, schedulePlayerIds, targetFor, targetGapPct, targetPositionOf, targetVerdict, testAge, testResult, testSettingsSchema, visibleTeamIds,
   type ActorContext, type MetricDefinition, type TargetRow, type TestAgeBasis, type TestPick, type TestVisibility,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe } from "./http";
+import { csvCell } from "./csv-import";
+import { requestLocale } from "./i18n-filter";
 import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
 import { targetsOf, teamContext, testClubSettings } from "./test-targets";
@@ -216,6 +218,76 @@ export class TestResultsController {
         .sort((x, y) => (x.number ?? 1000) - (y.number ?? 1000) || x.lastName.localeCompare(y.lastName, "de") || x.firstName.localeCompare(y.firstName, "de")),
       results,
     };
+  }
+
+  /**
+   * M21 Teil C (Plan 4.7): Verteilung eines Tests je Altersklasse über alle Teams des Vereins, als Hilfe beim Festlegen der Richtwerte.
+   * Je Spieler zählt sein letzter Wert im Zeitraum (Standard: zwölf Monate). Nur für `metric:manage` (wer die Richtwerte pflegt), nur
+   * Kennzahlen ohne Namen und erst ab fünf Spielern je Altersklasse. Vitalwerte sind keine Tests und kommen nie hinein.
+   */
+  @Get("tests/catalog/:key/distribution")
+  async distribution(@Param("key") key: string, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "metric:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    const metricKey = parse(z.string().regex(METRIC_KEY), key, "key");
+    const [m] = await this.metrics(a.clubId, (await this.db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions)
+      .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.key, metricKey), eq(s.metricDefinitions.category, "test")))).map((r) => r.id));
+    if (!m) throw new NotFoundException();
+    const from = new Date(Date.now() - 365 * 24 * 3600_000).toISOString().slice(0, 10);
+    const grouped = TestResultsController.group(await this.raw(a.clubId, { metricId: m.id, from }));
+    // Letzter Wert je Spieler (nach Testtag).
+    const last = new Map<string, (typeof grouped)[number]>();
+    for (const g of grouped) { const x = last.get(g.playerId); if (!x || x.heldOn < g.heldOn) last.set(g.playerId, g); }
+    const ids = [...last.keys()];
+    const people = ids.length ? await this.db.select({ id: s.players.id, birthDate: s.players.birthDate }).from(s.players)
+      .where(and(eq(s.players.clubId, a.clubId), inArray(s.players.id, ids), isNull(s.players.anonymizedAt))) : [];
+    const { ageBasis, ageClasses } = await testClubSettings(this.db, a.clubId);
+    const ctx = await teamContext(this.db, [...last.values()].map((g) => g.teamId));
+    const byClass = new Map<string, number[]>(ageClasses.map((c) => [c.name, []]));
+    for (const p of people) {
+      const g = last.get(p.id)!;
+      const age = testAge(p.birthDate, g.heldOn, ageBasis, ctx.get(g.teamId)?.seasonStart ?? null);
+      const c = ageClasses.find((x) => age >= x.ageFrom && age <= x.ageTo);
+      const v = testResult(g.attempts, m.pick, m.better);
+      if (c && v !== null) byClass.get(c.name)!.push(v);
+    }
+    return {
+      test: { key: m.key, name: m.name, unit: m.unit, better: m.better, decimals: m.decimals }, from, minGroup: MIN_GROUP,
+      classes: ageClasses.map((c) => ({ ...c, n: byClass.get(c.name)!.length, stats: distribution(byClass.get(c.name)!) })),
+    };
+  }
+
+  /**
+   * M21 Teil C: Soll-Ist als CSV, je Spieler und Test der letzte Wert mit Ziel, Mindestwert, Stufe und Abstand. Nur Trainerstab des Teams
+   * (sonst 404, wie die Richtwert-Urteile); jeder Export steht im Audit-Log (wer, Team, Zeilen), wie die Kaderliste.
+   */
+  @Get("teams/:id/tests/target-export")
+  async targetExport(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
+    const a = requireActor(req);
+    if (!this.staffSees(a, teamId)) throw new NotFoundException();
+    const data = await this.teamTests(teamId, {}, req);
+    const en = requestLocale(req) === "en";
+    const dayOf = new Map(data.days.map((d) => [d.id, d.heldOn]));
+    const latest = new Map<string, (typeof data.results)[number]>();
+    for (const r of data.results) {
+      if (r.value === null) continue;
+      const k = `${r.playerId}|${r.key}`;
+      const x = latest.get(k);
+      if (!x || (dayOf.get(x.dayId) ?? "") < (dayOf.get(r.dayId) ?? "")) latest.set(k, r);
+    }
+    const L = TARGET_EXPORT_LABELS[en ? "en" : "de"];
+    const rows: (string | number | null)[][] = [];
+    for (const p of data.players) for (const m of data.tests) {
+      const r = latest.get(`${p.id}|${m.key}`);
+      if (!r) continue;
+      rows.push([p.number, `${p.firstName} ${p.lastName}`, m.name, m.unit, dayOf.get(r.dayId) ?? null, r.value, r.target?.value ?? null, r.target?.minValue ?? null,
+        r.verdict ? L.verdict[r.verdict] : null, r.gapPct]);
+    }
+    // Zahlen direkt (sicher, auch negativ), Texte über csvCell gegen Formeln; Dezimalkomma auf Deutsch.
+    await this.db.insert(s.auditLog).values({ clubId: a.clubId, actorId: a.userId, action: "tests:export", subject: { teamId, rows: rows.length } });
+    const csv = `\uFEFF${[[...L.header], ...rows].map((r) => r.map((x) => (typeof x === "number" ? (en ? String(x) : String(x).replace(".", ",")) : csvCell(x))).join(";")).join("\r\n")}\r\n`;
+    const safe = data.team.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "team";
+    return { filename: `soll-ist-${safe}.csv`, csv, rows: rows.length };
   }
 
   @Get("teams/:id/test-settings")

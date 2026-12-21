@@ -250,7 +250,9 @@
       "schalterHinweis": "Aus: nur eigene Werte. An: Testergebnisse aller im Team, ohne Richtwert-Urteil. Größe und Gewicht anderer sieht nie jemand außer dem Trainerstab.",
       "gespeichert": "Gespeichert.",
       "zumKatalog": "Testtage und Katalog",
-      "wer": "Alle Namen sieht der Trainerstab des Teams; Spieler und Eltern nur, wenn der Schalter an ist."
+      "wer": "Alle Namen sieht der Trainerstab des Teams; Spieler und Eltern nur, wenn der Schalter an ist.",
+      "zielErreicht": "Ziel erreicht",
+      "vonN": "{x} von {n}"
     },
     "richtwerte": {
       "knopf": "Richtwerte",
@@ -453,6 +455,42 @@
       "alterBis": "Alter bis",
       "speichern": "Speichern",
       "abbrechen": "Abbrechen"
+    },
+    "sollIst": {
+      "titel": "Soll-Ist",
+      "lead": "Je Test der letzte Wert jedes Spielers gegen seinen Richtwert (Altersklasse, Position, Bereich).",
+      "zurueck": "Zu den Testtagen",
+      "team": "Team",
+      "nurTrainerstab": "Soll-Ist sieht nur der Trainerstab eines Teams.",
+      "keineWerte": "Noch keine Testwerte in diesem Team.",
+      "stand": "Aktueller Stand",
+      "test": "Test",
+      "ziel": "Ziel erreicht",
+      "mindest": "Mindestwert erreicht",
+      "darunter": "Darunter",
+      "ohne": "Ohne Richtwert",
+      "median": "Median",
+      "abstand": "Mittlerer Abstand zum Ziel",
+      "abstandHinweis": "Abstand in Prozent des Ziels, plus heißt besser als das Ziel (bei Zeiten also schneller). Spieler ohne Richtwert zählen dabei nicht mit.",
+      "vonN": "{x} von {n}",
+      "entwicklung": "Entwicklung über die letzten Testtage",
+      "zielVonN": "Ziel: {x} von {n}",
+      "export": "Als CSV herunterladen",
+      "exportFertig": "{count, plural, one {# Zeile} other {# Zeilen}} exportiert.",
+      "wer": "Sieht nur der Trainerstab des Teams. Jeder Export steht im Protokoll."
+    },
+    "verteilung": {
+      "titel": "Verteilung im Verein",
+      "hinweis": "Letzter Wert je Spieler aus den letzten zwölf Monaten, über alle Teams und nach Altersklasse. Hilft, eigene Richtwerte festzulegen. Nur Kennzahlen ohne Namen, erst ab fünf Spielern je Altersklasse.",
+      "test": "Test",
+      "caption": "Verteilung {test} je Altersklasse",
+      "klasse": "Altersklasse",
+      "spieler": "Spieler",
+      "median": "Median",
+      "mitte": "Mittlere Hälfte",
+      "breite": "Mittlere 80 %",
+      "spanne": "{von}–{bis} Jahre",
+      "zuWenige": "Zu wenige Werte (ab {n} Spielern)"
     }
   },
   "labels": {
