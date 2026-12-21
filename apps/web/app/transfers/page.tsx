@@ -15,11 +15,13 @@ const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many
 
 export default function Transfers() {
   const tr = useTranslations("transfers");
+  const ta = useTranslations("allgemein");
   const me = useMe();
   const confirm = useConfirm();
   const [list, setList] = useState<{ canDecide: boolean; requests: Req[] } | null>(null);
   const [opts, setOpts] = useState<Options | null>(null);
   const [from, setFrom] = useState("");
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const allowed = me === null ? null : me.canTransfer;
@@ -50,23 +52,6 @@ export default function Transfers() {
     <Shell title={tr("teamwechsel")}>
       {error && <Notice tone="error">{error}</Notice>}
       {info && <Notice tone="success">{info}</Notice>}
-      {opts && opts.fromTeams.length > 0 && (
-        <Section title={tr("wechselBeantragen")}>
-          <Surface as="form" className={s.form} onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            act(() => api("/transfer-requests", { method: "POST", body: { playerId: f.get("player"), fromTeamId: fromId, toTeamId: f.get("to"), note: String(f.get("note") || "") || undefined } }).then(() => setInfo(tr("antragGestelltDieKaderverantwortlichen"))));
-          }}>
-            <div className={s.three}>
-              <SelectField label={tr("ausTeam")} value={fromId} onChange={(e) => setFrom(e.target.value)}>{opts.fromTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
-              <SelectField label={tr("spieler")} name="player" required>{opts.players.filter((p) => p.teamId === fromId).map((p) => <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}</SelectField>
-              <SelectField label={tr("inTeam")} name="to" required>{opts.teams.filter((t) => t.id !== fromId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
-            </div>
-            <Field label={tr("begruendungOptional")} name="note" maxLength={300} hint={tr("bitteKeineGesundheitsdaten")} />
-            <Actions><Button variant="primary" type="submit"><ArrowLeftRight size={18} aria-hidden />{tr("beantragen")}</Button></Actions>
-          </Surface>
-        </Section>
-      )}
       <Section title={tr("antraege")}>
         {list === null ? (error ? null : <Loading />) : list.requests.length === 0 ? <EmptyState icon={ArrowLeftRight}>{tr("keineAntraege")}</EmptyState> : (
           <ul className={s.list}>
@@ -90,6 +75,24 @@ export default function Transfers() {
         )}
         <WhoSees>{tr("antraegeSehenTrainerDer")}</WhoSees>
       </Section>
+      {/* Vereinfachung 21.12. (N4): erst die Anträge, das Formular öffnet der Knopf. */}
+      {opts && opts.fromTeams.length > 0 && (
+        <Section title={tr("wechselBeantragen")}>
+          {!asking ? <Actions><Button variant="primary" onPress={() => setAsking(true)}><ArrowLeftRight size={18} aria-hidden />{tr("wechselBeantragen")}</Button></Actions> : <Surface as="form" className={s.form} onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            act(() => api("/transfer-requests", { method: "POST", body: { playerId: f.get("player"), fromTeamId: fromId, toTeamId: f.get("to"), note: String(f.get("note") || "") || undefined } }).then(() => { setInfo(tr("antragGestelltDieKaderverantwortlichen")); setAsking(false); }));
+          }}>
+            <div className={s.three}>
+              <SelectField label={tr("ausTeam")} value={fromId} onChange={(e) => setFrom(e.target.value)}>{opts.fromTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
+              <SelectField label={tr("spieler")} name="player" required>{opts.players.filter((p) => p.teamId === fromId).map((p) => <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}</SelectField>
+              <SelectField label={tr("inTeam")} name="to" required>{opts.teams.filter((t) => t.id !== fromId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
+            </div>
+            <Field label={tr("begruendungOptional")} name="note" maxLength={300} hint={tr("bitteKeineGesundheitsdaten")} />
+            <Actions><Button variant="primary" type="submit"><ArrowLeftRight size={18} aria-hidden />{tr("beantragen")}</Button><Button type="button" onPress={() => setAsking(false)}>{ta("abbrechen")}</Button></Actions>
+          </Surface>}
+        </Section>
+      )}
     </Shell>
   );
 }

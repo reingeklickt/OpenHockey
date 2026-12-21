@@ -33,6 +33,7 @@ test.describe.serial("M16: Leistungstests", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await login(page, users.coach);
     await page.goto("/tests");
+    await page.getByRole("button", { name: "Neuer Testtag" }).click();
     const form = page.getByRole("form", { name: "Neuer Testtag" });
     await form.getByLabel("Name").fill(DAY);
     await form.getByLabel("Datum").fill("2026-11-15");

@@ -144,6 +144,8 @@ export default function Saisonwechsel() {
         )}
       </Section>
 
+      {/* Vereinfachung 21.12. (N5): Schritt für Schritt, Teams und Spieler erst nach der Zielsaison. */}
+      {!to ? (seasons.some((x) => x.id !== from) && <p className={s.inlineHint}>{tr("erstEineZielsaisonWaehlen")}</p>) : <>
       {saved && (
         <Notice tone={saved.appliedAt ? "success" : "info"}>
           {saved.appliedAt ? tr("plan.umgesetzt", { at: when(saved.appliedAt) }) : tr("plan.geladen", { at: when(saved.updatedAt), name: saved.updatedByName ?? "" })}
@@ -184,10 +186,9 @@ export default function Saisonwechsel() {
         )}
         <div className={s.gapTop}>
           <Actions>
-            <Button variant="primary" isDisabled={!to} onPress={previewNow}><Eye size={18} aria-hidden />{tr("vorschau")}</Button>
-            <Button isDisabled={!to} onPress={savePlan}><Save size={18} aria-hidden />{tr("plan.speichern")}</Button>
+            <Button variant="primary" onPress={previewNow}><Eye size={18} aria-hidden />{tr("vorschau")}</Button>
+            <Button onPress={savePlan}><Save size={18} aria-hidden />{tr("plan.speichern")}</Button>
             {saved && <Button variant="danger" onPress={discardPlan}><Trash2 size={18} aria-hidden />{tr("plan.verwerfen")}</Button>}
-            {!to && <span className={s.inlineHint}>{tr("erstEineZielsaisonWaehlen")}</span>}
           </Actions>
         </div>
       </Section>
@@ -222,6 +223,7 @@ export default function Saisonwechsel() {
           </div>
         </Section>
       )}
+      </>}
     </Shell>
   );
 }

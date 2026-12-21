@@ -1,15 +1,16 @@
 import { expect, test } from "@playwright/test";
-import { forgetSession, linkIn, login, users, waitForMail, openClubArea } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail, openClubArea, openInvite } from "../helpers";
 
 test.describe("Verwaltung", () => {
   test("Admin lädt ein Elternteil ein, die Person legt ein Passwort fest und sieht das Kind", async ({ page }) => {
     const email = "neu-eltern@dummy.test";
     await login(page, users.admin);
     await openClubArea(page, "Verwaltung");
+    await openInvite(page);
     await page.getByLabel("Name", { exact: true }).fill("Nora Neu");
     await page.getByLabel("E-Mail", { exact: true }).fill(email);
     await page.getByRole("checkbox", { name: "Greta Test" }).check(); // U11
-    await page.getByRole("button", { name: "Einladen" }).click();
+    await page.getByRole("button", { name: "Einladen", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
     await expect(page.getByText("Nora Neu").first()).toBeVisible();
     await expect(page.getByText(/eingeladen/).first()).toBeVisible();
@@ -112,10 +113,11 @@ test.describe("Verwaltung", () => {
     await login(page, users.admin);
     await page.goto("/admin");
     // Nur Personen mit offener Einladung bekommen die Mail (/qa Verwaltung ISSUE-001): erst jemanden einladen.
+    await openInvite(page);
     await page.getByLabel("Name", { exact: true }).fill("Sammel Neu");
     await page.getByLabel("E-Mail", { exact: true }).fill("sammel-neu@dummy.test");
     await page.getByRole("checkbox", { name: "Hannes Probe" }).check();
-    await page.getByRole("button", { name: "Einladen" }).click();
+    await page.getByRole("button", { name: "Einladen", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
     await page.getByRole("group", { name: "Sammel Neu", exact: true }).getByRole("checkbox").check();
     const bar = page.getByRole("group", { name: "Sammelaktion" });

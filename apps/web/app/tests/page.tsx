@@ -125,6 +125,7 @@ function TestDays({ tests }: { tests: Test[] }) {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [programId, setProgramId] = useState("");
   const [saving, setSaving] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     if (!me || team !== null) return;
@@ -166,7 +167,11 @@ function TestDays({ tests }: { tests: Test[] }) {
           ))}
         </GroupedList>
       )}
-      {canManage && (
+      {/* Vereinfachung 21.12. (N4): das Formular öffnet erst der Knopf. */}
+      {canManage && !adding && (
+        <Actions><Button variant="primary" onPress={() => setAdding(true)}><Plus size={18} aria-hidden />{tr("neuerTesttag")}</Button></Actions>
+      )}
+      {canManage && adding && (
         <Surface as="form" aria-label={tr("neuerTesttag")} onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
           ev.preventDefault();
           const f = new FormData(ev.currentTarget);
@@ -201,7 +206,7 @@ function TestDays({ tests }: { tests: Test[] }) {
                 onChange={(on) => { setProgramId(""); setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key))); }} />
             ))}
           </div>
-          <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button></Actions>
+          <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button><Button type="button" onPress={() => setAdding(false)}>{tx()("allgemein.abbrechen")}</Button></Actions>
         </Surface>
       )}
     </Section>
