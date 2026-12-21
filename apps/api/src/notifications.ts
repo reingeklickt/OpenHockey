@@ -5,7 +5,7 @@ import { formatLocal, intlLocale, toLocale, type Locale } from "@openhockey/shar
 import { decryptSecret, isReminderKind, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
-import type { Mail, SendMail } from "./mailer";
+import { mailRatePerMinute, type Mail, type SendMail } from "./mailer";
 import { renderMail, type MailPayload } from "./mail-texts";
 import { sweepSurveyRounds } from "./survey-rounds";
 import { APP_LINK_KINDS, buildPush, noticePath, type SendPush } from "./push";
@@ -212,8 +212,14 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       this.busy[ch] = true;
       return run().finally(() => { this.busy[ch] = false; });
     };
-    const [m, p] = await Promise.all([guard("email", () => this.runEmail(limit)), guard("push", () => this.runPush(limit))]);
+    const [m, p] = await Promise.all([guard("email", () => this.runEmail(this.emailBatch(limit))), guard("push", () => this.runPush(limit))]);
     return { sent: m.sent + p.sent, failed: m.failed + p.failed };
+  }
+
+  /** Mails je Takt (15 s), damit eine Grenze des Mailanbieters je Minute eingehalten wird. */
+  private emailBatch(limit: number): number {
+    const perMinute = mailRatePerMinute(this.cfg);
+    return perMinute ? Math.max(1, Math.min(limit, Math.floor(perMinute / 4))) : limit;
   }
 
   /** Kurz beanspruchen: Zeilen für LEASE_MS "reservieren", Transaktion endet sofort. */

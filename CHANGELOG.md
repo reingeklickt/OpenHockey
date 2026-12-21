@@ -8,6 +8,8 @@
 - Kaderliste als CSV (#95) mit Spaltenauswahl je Team oder Abteilung; heikle Spalten nur mit passendem Recht, jeder Export im Protokoll.
 - Video II (#54): Zeichnen auf dem Standbild, Zeitlupe 0,1× und 0,25×, Einzelbild vor und zurück, zwei Videos im Vergleich.
 - Video-Speicher S3 (#172): Videos wahlweise in einem S3-kompatiblen Speicher statt im Volume.
+- Mailversand über Microsoft 365 ohne Passwort: über Microsoft Graph (`MAIL_TRANSPORT=microsoft-graph`) oder SMTP mit App-Token (`SMTP_OAUTH=microsoft`), angemeldet als App mit Recht nur für ein Postfach. Microsoft schaltet SMTP mit Passwort ab Ende Januar 2027 ab. Versand bei Microsoft 365 automatisch höchstens 30 Mails je Minute, sonst einstellbar mit `MAIL_MAX_PER_MINUTE`. Neue Abhängigkeit `@azure/msal-node` (MIT).
+- Anforderungen an den Server (docs/Server-Anforderungen.md): Größen mit und ohne Video, Netz, Mail, Sicherung, Pflichten.
 
 ### Geändert
 - Rechtsprüfung Video und Gesundheit (#33, #49): Für ein Team mit Spielern unter 14 lässt sich ein Video nur anlegen, wenn für alle diese Spieler die Video-Einwilligung vorliegt. Freigaben nur noch an Gruppen des eigenen Teams (bestehende Freigaben an andere Gruppen werden zurückgenommen). Video-Löschfrist Standard 6 statt 12 Monate, höchstens 12 statt 36. Die Spielfähigkeit lässt sich nur noch mit Gesundheits-Einwilligung setzen und sehen, der Widerruf löscht sie, alte Werte ohne Einwilligung entfernt die Migration und der Löschlauf. Der Einwilligungstext Gesundheit enthält die Schweigepflichtentbindung gegenüber der Physio.

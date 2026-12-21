@@ -270,6 +270,17 @@ describe("Worker: Push", () => {
     expect(outbox.filter((m) => m.to === "eltern@dummy.test")).toHaveLength(1); // Mail genau einmal
   });
 
+  it("Grenze je Minute: höchstens ein Viertel je Takt (15 s), Rest bleibt in der Warteschlange", async () => {
+    await create();
+    await create({ location: "Halle 2" });
+    const before = (await rows("email")).filter((r) => r.status === "pending").length;
+    expect(before).toBeGreaterThan(1);
+    const slow = new NotificationWorker(db as any, { ...baseEnv, MAIL_MAX_PER_MINUTE: 4 } as any, async () => {}, fake);
+    await slow.runOnce();
+    const left = (await rows("email")).filter((r) => r.status === "pending").length;
+    expect(before - left).toBe(1);
+  });
+
   it("Mail-Fehler wiederholt keinen Push", async () => {
     await addSub("eltern@dummy.test", "ok");
     await create();
