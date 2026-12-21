@@ -2,7 +2,7 @@ import { Body, Controller, Delete, ForbiddenException, Get, Inject, NotFoundExce
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import {
-  can, localDate, localToUtc, measureEventSchema, measureParticipantStatusSchema, measureParticipantsSchema, measureSchema,
+  can, localDate, localToUtc, MEASURE_MAX_DAYS, measureEventSchema, measureParticipantStatusSchema, measureParticipantsSchema, measureSchema,
   measureTaskSchema, measureTaskUpdateSchema, measureUpdateSchema, taskProgress, visiblePlayerIds, type ActorContext,
 } from "@openhockey/shared";
 import { personInClub, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -224,6 +224,8 @@ export class MeasuresController {
     const { teamIds, ...input } = parse(measureUpdateSchema, body);
     const next = { startsOn: input.startsOn ?? m.startsOn, endsOn: input.endsOn ?? m.endsOn };
     if (next.endsOn < next.startsOn) throw invalidInput("Das Ende liegt vor dem Beginn");
+    // Nur ein Datum geändert: die Höchstdauer gilt für den neuen Zeitraum (das Schema prüft sie nur mit beiden Daten).
+    if ((Date.parse(next.endsOn) - Date.parse(next.startsOn)) / 86_400_000 > MEASURE_MAX_DAYS) throw invalidInput(`Eine Maßnahme darf höchstens ${MEASURE_MAX_DAYS} Tage dauern`);
     const ids = teamIds ? await this.assertTeams(this.db, a, teamIds) : undefined;
     return writeWithAudit(this.db, a, "measure:manage", { op: "update", measureId: id, ...input, ...(ids && { teamIds: ids }) }, async (tx) => {
       await tx.update(s.measures).set({ ...input, updatedAt: new Date() }).where(eq(s.measures.id, id));
@@ -283,6 +285,8 @@ export class MeasuresController {
     // Personen: Trainerstab der Teams oder sonst jemand aus dem Verein (Begleitung, Fahrer, Physio).
     for (const x of staff) if (!(await personInClub(this.db, x.userId, a.clubId))) throw new NotFoundException("Person nicht gefunden");
     return writeWithAudit(this.db, a, "measure:manage", { op: "participants", measureId: id, players: playerIds.length, staff: staff.length }, async (tx) => {
+      // Gleichzeitiges Speichern zweier Personen: die zweite wartet und liest danach den neuen Stand.
+      await tx.select({ id: s.measures.id }).from(s.measures).where(eq(s.measures.id, id)).for("update");
       const existing = await tx.select().from(s.measureParticipants).where(eq(s.measureParticipants.measureId, id));
       const gone = existing.filter((e) => (e.playerId && !playerIds.includes(e.playerId)) || (e.userId && !staff.some((x) => x.userId === e.userId)));
       if (gone.length) await tx.delete(s.measureParticipants).where(inArray(s.measureParticipants.id, gone.map((g) => g.id)));

@@ -154,3 +154,12 @@ describe("#93 Maßnahmen", () => {
     expect(await db.select().from(s.measureTasks)).toEqual([]);
   });
 });
+
+describe("#93 Maßnahmen: Grenzen", () => {
+  it("Höchstdauer gilt auch, wenn nur ein Datum geändert wird", async () => {
+    const adm = await login("admin@dummy.test");
+    const r = (await adm.post("/measures").send({ title: "Kurz", kind: "trip", startsOn: day(10), endsOn: day(11), teamIds: [ids.u11] }).expect(201)).body;
+    await adm.patch(`/measures/${r.id}`).send({ endsOn: day(200) }).expect(400);
+    await adm.patch(`/measures/${r.id}`).send({ endsOn: day(30) }).expect(200);
+  });
+});

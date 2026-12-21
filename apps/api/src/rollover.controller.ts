@@ -35,7 +35,7 @@ export class RolloverController {
   async preview(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = this.actor(req);
     const input = parse(rolloverSchema, body);
-    this.assertStaffPlan(a, input);
+    // Die Vorschau schreibt nichts: auch Kaderverantwortliche sehen einen Entwurf mit neuen Trainern, den der Admin geplant hat.
     try {
       await this.db.transaction(async (tx) => { throw new PreviewDone(await this.run(tx, a, id, input)); });
     } catch (e) {

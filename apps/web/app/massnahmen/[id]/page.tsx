@@ -73,9 +73,10 @@ export default function Massnahme({ params }: { params: Promise<{ id: string }> 
           {answerable.map((x) => (
             <div key={x.id} className={m.answer}>
               <span className={m.answerName}>{x.self ? t("fuerDich") : t("fuer", { name: x.name ?? "" })}</span>
-              <Segmented label={x.self ? t("fuerDich") : t("fuer", { name: x.name ?? "" })} value={x.status}
+              <Segmented<MeasureParticipantStatus> label={x.self ? t("fuerDich") : t("fuer", { name: x.name ?? "" })} value={x.status}
                 onChange={(status) => act(() => api(`/measure-participants/${x.id}`, { method: "PATCH", body: { status } }), t("gespeichert"))}
-                options={MEASURE_PARTICIPANT_STATUSES.map((st) => ({ id: st, label: t(`antwort.${st}`) }))} />
+                options={(["confirmed", "declined"] as const).map((st) => ({ id: st, label: t(`antwort.${st}`) }))} />
+              {x.status === "invited" && <span className={m.meta}>{t("nochKeineAntwort")}</span>}
             </div>
           ))}
         </Section>

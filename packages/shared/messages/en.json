@@ -3203,6 +3203,7 @@
       "aufgabe": "Task",
       "verantwortlich": "Owner",
       "faellig": "Due on"
-    }
+    },
+    "nochKeineAntwort": "No reply yet"
   }
 }
