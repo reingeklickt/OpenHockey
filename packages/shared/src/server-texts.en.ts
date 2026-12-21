@@ -5,6 +5,10 @@
  * Eintrag hier, sonst schlägt apps/api/src/server-texts.test.ts fehl.
  */
 export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
+  "Genau ein Team oder eine Abteilung angeben": "Specify exactly one team or one department",
+  "Mindestens ein Feld wählen": "Choose at least one field",
+  "Unbekanntes Feld: {0}": "Unknown field: {0}",
+  "Dieses Feld darfst du für diese Liste nicht exportieren": "You may not export this field for this list",
   "Abfahrt muss vor dem Beginn des Termins liegen": "Departure must be before the start of the event",
   "Abteilung nicht gefunden": "Department not found",
   "Abteilung unbekannt": "Unknown department",

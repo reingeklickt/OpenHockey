@@ -51,3 +51,9 @@
   .kind::before { content: none; }
   .status:empty { display: block; }
 }
+
+/* #95: Export als CSV */
+.exportParts { display: grid; gap: var(--space-md); margin: var(--space-md) 0; }
+@media (min-width: 760px) { .exportParts { grid-template-columns: 1fr 1fr; align-items: start; } }
+.exportHead { margin: 0 0 var(--space-xs); }
+.exportHint { margin: var(--space-sm) 0 0; font-size: 14px; color: var(--c-muted); }

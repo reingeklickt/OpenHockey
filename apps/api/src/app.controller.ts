@@ -78,7 +78,7 @@ export class MeController {
       // M9: Vereinsfarbe samt berechneter Text-Varianten; die Oberfläche setzt sie nur als CSS-Variablen.
       club = c ? { id: c.id, name: c.name, timezone: c.timezone, tint: deriveTint(c.color) } : null;
       // M14: Bereich mitgeben, damit Teamauswahlen nach Bereich gruppieren (Reihenfolge des Vereins, ohne Bereich zuletzt).
-      all = await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt, areaName: s.areas.name }).from(s.teams)
+      all = await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt, areaId: s.teams.areaId, areaName: s.areas.name }).from(s.teams)
         .leftJoin(s.areas, eq(s.areas.id, s.teams.areaId)).where(eq(s.teams.clubId, a.clubId))
         .orderBy(sql`${s.areas.sort} nulls last`, asc(s.areas.name), asc(s.teams.name));
       teams = all

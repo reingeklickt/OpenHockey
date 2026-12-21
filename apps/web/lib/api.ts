@@ -87,7 +87,7 @@ export interface Me {
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
   canTransfer: boolean;
-  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys?: boolean; canManageSurveys?: boolean; canViewWellness?: boolean; canViewLoad?: boolean; canRecordHealth?: boolean; canViewHealthStatus?: boolean; canViewVideo?: boolean; canAnnotateVideo?: boolean; canManageVideo?: boolean; archived: boolean; areaName: string | null }[];
+  teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys?: boolean; canManageSurveys?: boolean; canViewWellness?: boolean; canViewLoad?: boolean; canRecordHealth?: boolean; canViewHealthStatus?: boolean; canViewVideo?: boolean; canAnnotateVideo?: boolean; canManageVideo?: boolean; archived: boolean; areaId?: string | null; areaName: string | null }[];
   isAdmin: boolean;
   clubRoles: string[];
   children: string[];
