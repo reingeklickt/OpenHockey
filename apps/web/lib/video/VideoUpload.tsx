@@ -2,7 +2,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Upload } from "lucide-react";
-import { api, getClub } from "../api";
+import { api, fmt, getClub } from "../api";
 import { Button, Field, Notice, SelectField } from "../ui";
 import s from "./video.module.css";
 
@@ -14,8 +14,8 @@ const CHUNK = 4 * 1024 * 1024;
  * hochladen (tus-js-client, MIT). Bricht die Verbindung ab, geht es beim nächsten Versuch mit derselben Datei an der
  * gleichen Stelle weiter (`resumeFor`: Video, das noch auf seine Datei wartet).
  */
-export function VideoUpload({ teamId, games, resumeFor, onDone }: {
-  teamId: string; games: { id: string; opponent: string; startsAt: string | null }[]; resumeFor?: { id: string; title: string } | null; onDone: () => void;
+export function VideoUpload({ teamId, games, resumeFor, onDone, tz = "Europe/Berlin" }: {
+  tz?: string; teamId: string; games: { id: string; opponent: string; startsAt: string | null }[]; resumeFor?: { id: string; title: string } | null; onDone: () => void;
 }) {
   const t = useTranslations("video");
   const [title, setTitle] = useState(resumeFor?.title ?? "");
@@ -62,7 +62,8 @@ export function VideoUpload({ teamId, games, resumeFor, onDone }: {
       {!resumeFor && games.length > 0 && (
         <SelectField label={t("spielFeld")} hint={t("spielHinweis")} value={gameId} onChange={(e) => setGameId(e.target.value)}>
           <option value="">{t("keinSpiel")}</option>
-          {games.map((g) => <option key={g.id} value={g.id}>{g.opponent}</option>)}
+          {/* QA 21.12.: mit Datum, sonst sind Hin- und Rückspiel gegen denselben Gegner nicht zu unterscheiden. */}
+          {games.map((g) => <option key={g.id} value={g.id}>{g.startsAt ? `${g.opponent}, ${fmt(g.startsAt, tz)}` : g.opponent}</option>)}
         </SelectField>
       )}
       <div className={s.field}>

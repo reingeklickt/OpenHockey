@@ -66,7 +66,7 @@ export default function VideoPage() {
             <Section title={t("hochladenTitel")} action={<a href="/video/einstellungen" className={s.hint}>{t("einstellungenLink")}</a>}>
               <Surface>
                 <p className={s.quota}>{t("speicher", { used: bytesToGb(data.usedBytes), quota: bytesToGb(data.quotaBytes) })}</p>
-                <VideoUpload teamId={teamId} games={data.games} onDone={() => setVersion((v) => v + 1)} />
+                <VideoUpload teamId={teamId} games={data.games} tz={me?.club?.timezone} onDone={() => setVersion((v) => v + 1)} />
                 {waiting && <VideoUpload key={waiting.id} teamId={teamId} games={[]} resumeFor={waiting} onDone={() => setVersion((v) => v + 1)} />}
               </Surface>
             </Section>
