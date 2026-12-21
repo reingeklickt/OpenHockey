@@ -11,14 +11,14 @@ import { deDay } from "./views";
 import s from "../app/verwaltung.module.css";
 
 interface Entry { id: string; value: number; measuredOn: string }
-interface Body { enabled: boolean; canEdit: boolean; height: Entry[]; weight: Entry[] }
+interface Body { enabled: boolean; canEdit: boolean; height: Entry[]; weight: Entry[]; sittingHeight: Entry[]; bmi: number | null }
 
 const fmt = (kind: BodyKind, v: number) => `${v.toLocaleString(appLocale(), { maximumFractionDigits: BODY_RANGE[kind].decimals })} ${BODY_DE[kind].unit}`;
 /** Heute als JJJJ-MM-TT in der Zeitzone des Geräts (Vorbelegung des Datumsfelds). */
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 
 /**
- * M16 Teil A: Größe und Gewicht als Verlauf mit Datum (Plan docs/M16-Plan.md). Nur mit Vereinsschalter; eintragen und löschen
+ * M16 Teil A: Größe und Gewicht als Verlauf mit Datum (Plan docs/M16-Plan.md), seit M21 auch Sitzhöhe und BMI (nur Anzeige, ab 18). Nur mit Vereinsschalter; eintragen und löschen
  * dürfen Trainerstab, Admin und Kader oder Spieler/Eltern, wenn der Verein Größe und Gewicht zur Selbstpflege freigegeben hat.
  */
 export function BodyHistory({ playerId, onChange }: { playerId: string; onChange: () => void }) {
@@ -48,6 +48,7 @@ export function BodyHistory({ playerId, onChange }: { playerId: string; onChange
         <WhoSees>{t("sehenAlleDieDieses")}</WhoSees>
       }>
         {entries.length === 0 && <Row>{t("nochKeineWerteEingetragen")}</Row>}
+        {data.bmi !== null && <Row>{t("bmi", { value: data.bmi.toLocaleString(appLocale(), { maximumFractionDigits: 1 }) })}</Row>}
         {entries.map((e) => (
           <Row key={e.id} sub={deDay(e.measuredOn)} value={data.canEdit ? (
             <Button variant="plain" aria-label={t("vomLoeschen", { label: BODY_KIND_L[e.kind], v2: deDay(e.measuredOn) })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>

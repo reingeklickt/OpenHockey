@@ -309,6 +309,13 @@
       "when": 1797874593668,
       "tag": "0043_m21_richtwerte",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797875456350,
+      "tag": "0044_m21_vitalwerte_programme",
+      "breakpoints": true
     }
   ]
 }

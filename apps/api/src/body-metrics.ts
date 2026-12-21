@@ -34,7 +34,7 @@ export async function bodyHistory(q: Db | Tx, clubId: string, playerId: string):
   const rows = await q.select({ id: s.measurements.id, metricId: s.measurements.metricId, value: s.measurements.value, measuredAt: s.measurements.measuredAt })
     .from(s.measurements).where(and(eq(s.measurements.playerId, playerId), inArray(s.measurements.metricId, Object.values(ids))))
     .orderBy(desc(s.measurements.measuredAt), desc(s.measurements.recordedAt));
-  const out = { height: [], weight: [] } as Record<BodyKind, BodyEntry[]>;
+  const out = Object.fromEntries(BODY_KINDS.map((k) => [k, []])) as unknown as Record<BodyKind, BodyEntry[]>;
   for (const k of BODY_KINDS) {
     out[k] = rows.filter((r) => r.metricId === ids[k]).map((r) => ({ id: r.id, value: Number(r.value), measuredOn: r.measuredAt.toISOString().slice(0, 10) }));
   }
@@ -87,8 +87,8 @@ export async function clearClubBody(tx: Tx, clubId: string): Promise<number> {
   return new Set([...deleted.map((r) => r.playerId), ...cleared.map((r) => r.id)]).size;
 }
 
-/** Anonymisieren (M16, Plan „Datenschutz“): Tests und Körpermaße werden gelöscht, nicht am anonymisierten Spieler behalten. */
+/** Anonymisieren (M16, Plan „Datenschutz“; M21 auch Vitalwerte): Tests, Körpermaße und Vitalwerte werden gelöscht, nicht am anonymisierten Spieler behalten. */
 export async function deleteTestAndBodyMeasurements(tx: Tx, playerId: string) {
   await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId),
-    inArray(s.measurements.metricId, tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(inArray(s.metricDefinitions.category, ["test", "body"])))));
+    inArray(s.measurements.metricId, tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(inArray(s.metricDefinitions.category, ["test", "body", "vital"])))));
 }

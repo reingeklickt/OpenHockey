@@ -4,7 +4,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
-  bodyEntrySchema, can, contactSchema, formerReviewSchema, loanSchema, jerseyNumberSchema, licensesSchema, localDate, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
+  ADULT_AGE, ageOn, bodyBmi, bodyEntrySchema, can, contactSchema, formerReviewSchema, loanSchema, jerseyNumberSchema, licensesSchema, localDate, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, staffActiveAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { addBodyEntry, bodyHistory, clearClubBody, latestBody, removeBodyEntry } from "./body-metrics";
@@ -44,7 +44,7 @@ export class ProfilesController {
   @Patch("players/:id/sport")
   async setSport(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
-    await this.player(a, id);
+    const p = await this.player(a, id);
     const now = new Date();
     const res = { type: "player" as const, clubId: a.clubId, playerId: id, teamIds: await playerTeamIdsAt(this.db, id, now) };
     if (!can(a, "player:view", res, now) && !can(a, "profile:sport", res, now)) throw new NotFoundException();
@@ -75,12 +75,12 @@ export class ProfilesController {
 
   /** Spieler, der für die Körpermaße sichtbar ist (wie das Profil), plus Ressource für die Rechteprüfung. */
   private async bodyPlayer(a: ActorContext, id: string) {
-    await this.player(a, id);
+    const p = await this.player(a, id);
     const now = new Date();
     const res = { type: "player" as const, clubId: a.clubId, playerId: id, teamIds: await playerTeamIdsAt(this.db, id, now) };
     if (!can(a, "player:view", res, now) && !can(a, "profile:sport", res, now)) throw new NotFoundException();
     const settings = await profileSettings(this.db, a.clubId);
-    return { res, now, settings };
+    return { p, res, now, settings };
   }
 
   /**
@@ -90,10 +90,13 @@ export class ProfilesController {
   @Get("players/:id/body")
   async body(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
-    const { res, now, settings } = await this.bodyPlayer(a, id);
-    if (!settings.bodyMetricsEnabled) return { enabled: false, canEdit: false, height: [], weight: [] };
+    const { p, res, now, settings } = await this.bodyPlayer(a, id);
+    if (!settings.bodyMetricsEnabled) return { enabled: false, canEdit: false, height: [], weight: [], sittingHeight: [], bmi: null };
     const canEdit = can(a, "profile:sport", res, now) || (can(a, "profile:self", res, now) && settings.selfEditFields.includes("body"));
-    return { enabled: true, canEdit, ...(await bodyHistory(this.db, a.clubId, id)) };
+    const history = await bodyHistory(this.db, a.clubId, id);
+    // M21 Teil B: BMI nur als Anzeige und erst ab 18; bei Kindern und Jugendlichen sagt er ohne Altersperzentile nichts.
+    const bmi = ageOn(new Date(p.birthDate), now) >= ADULT_AGE ? bodyBmi(history.height[0]?.value, history.weight[0]?.value) : null;
+    return { enabled: true, canEdit, ...history, bmi };
   }
 
   @Post("players/:id/body")

@@ -88,9 +88,9 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 ## 2h. Leistungstests (M16)
 
-- **Zweck:** sportmotorische Tests (z. B. Sprint auf dem Eis, Sprung, Ausdauerlauf) an Testtagen erfassen, den Verlauf je Spieler zeigen und im Team vergleichen; Größe und Gewicht als Verlauf (nur mit Vereinsschalter).
+- **Zweck:** sportmotorische Tests (z. B. Sprint auf dem Eis, Sprung, Ausdauerlauf) an Testtagen erfassen, den Verlauf je Spieler zeigen und im Team vergleichen; Größe, Sitzhöhe und Gewicht als Verlauf (nur mit Vereinsschalter; BMI nur als Anzeige ab 18, nicht gespeichert); Testprogramme je Altersklasse (ohne Personendaten).
 - **Betroffene:** Spieler der Teams, Trainerstab und Betreuer (als Erfassende).
-- **Daten:** Testtage (Team, Datum, Name, gewählte Tests); je Spieler, Test und Versuch der Wert mit Datum, wer ihn erfasst oder geändert hat; daraus der gezählte Wert. Richtwerte je Test und Altersspanne trägt der Verein selbst ein (ohne Personendaten); das Urteil „erreicht / nicht erreicht“ wird aus Geburtsdatum (Alter am Testtag) und Richtwert gerechnet, nicht gespeichert. Je Team ein Schalter, ob Spieler und Eltern die Werte des ganzen Teams sehen. Ohne Netz bleiben Eingaben im Browser des erfassenden Geräts (IndexedDB, Spieler nur als ID), bis sie gesendet sind. Keine Gesundheitsdaten.
+- **Daten:** Testtage (Team, Datum, Name, gewählte Tests); je Spieler, Test und Versuch der Wert mit Datum, wer ihn erfasst oder geändert hat; daraus der gezählte Wert. Richtwerte je Test und Altersspanne trägt der Verein selbst ein (ohne Personendaten); die Einstufung „Ziel erreicht / Mindestwert erreicht / darunter“ wird aus Geburtsdatum (Alter nach Jahrgang oder am Testtag, Vereinseinstellung), Position, Bereich des Teams und Richtwert gerechnet, nicht gespeichert. Je Team ein Schalter, ob Spieler und Eltern die Werte des ganzen Teams sehen. Ohne Netz bleiben Eingaben im Browser des erfassenden Geräts (IndexedDB, Spieler nur als ID), bis sie gesendet sind. Keine Gesundheitsdaten.
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Training und Förderung im Verein), für Eltern lit. f.
 - **Empfänger:** Alle Werte eines Teams sehen Trainerstab und Admins (`test:view`, `test:record`, `test:manage`, auch über Gruppen, z. B. Athletiktrainer). Spieler und Eltern sehen eigene Werte bzw. die ihres Kindes mit Richtwert-Urteil; steht der Schalter des Teams auf „ganzes Team“, zusätzlich die Testergebnisse der anderen im Team, ohne Richtwert-Urteil und nie deren Körpermaße.
 - **Frist:** solange der Spieler im Verein ist; beim Anonymisieren nach Austritt und Archiv werden Testergebnisse und Körpermaße gelöscht (Löschkonzept).
@@ -157,6 +157,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Teilnahme am Sportbetrieb), für Eltern lit. f.
 - **Empfänger:** Personen mit dem Recht `measure:manage` (Admin, über Gruppen vergebbar) sehen und pflegen alles; Trainerstab und wer Zusagen eines beteiligten Teams mit Namen sieht, und teilnehmende Personen lesen Teilnehmer und Aufgaben; Spieler und Eltern sehen nur Rahmen, Termine, die Zahl der Antworten und die eigene Antwort.
 - **Frist:** ganze Maßnahme 24 Monate nach ihrem Ende (Löschfrist wie Anwesenheit).
+
+## 2p. Körper- und Vitalwerte (M21, Modul Standard aus)
+
+- **Zweck:** körperliche Entwicklung und Belastbarkeit der Spieler am Testtag einordnen (Leistungsdiagnostik).
+- **Betroffene:** Spieler ab 14 Jahren mit Einwilligung, bei Minderjährigen die Eltern (willigen ein, können Werte eintragen), Trainerstab des Teams mit `test:manage` (trägt ein und liest).
+- **Daten:** je Messtag Körperfettanteil, Muskelmasse, Ruhepuls, Blutdruck (oberer und unterer Wert), höchster Puls im Ausdauertest; wer eingetragen hat; Protokoll, wer Werte gelesen, eingetragen oder gelöscht hat (ohne Werte); die Einwilligung (Zweck `vital`). Unter 14 Jahren nichts davon, nur die Körpermaße Größe, Sitzhöhe und Gewicht (2h). **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a in Verbindung mit Art. 6 Abs. 1 lit. a DSGVO; Volljährige selbst, für Minderjährige ein Elternteil, Jugendliche mit eigenem Konto zusätzlich selbst. Ohne gültige Einwilligung speichert der Server nichts. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1, Prüfliste Vitalwerte).
+- **Empfänger:** die betroffene Person und ihre Eltern; im Team nur der Trainerstab mit `test:manage` und Teambezug, jeder Lesezugriff steht im Protokoll. Andere Spieler und Eltern nie, auch nicht mit dem Teamschalter der Leistungstests; Admins ohne Teambezug sehen nichts. Keine Weitergabe an Dritte.
+- **Frist:** zwei Jahre nach der Messung (Löschkonzept `vitalwerte`), ohne laufende Einwilligung sofort; Widerruf und Anonymisieren löschen alle Vitalwerte; Protokoll 12 Monate (`vitalwerte_protokoll`).
 
 ## 3. Termine, Zusagen und Ausfallmeldungen
 

@@ -69,11 +69,10 @@ Neue Vorlagen in Kategorie `body` (Größe, Gewicht bleiben, Schalter wie heute)
 | Schlüssel | Wert | Einheit | Kategorie |
 |---|---|---|---|
 | `body_sitting_height` | Sitzhöhe | cm | body |
-| `body_bmi` | BMI (berechnet aus Größe und Gewicht am selben Tag, nicht eingebbar) | kg/m² | body |
 | `vital_body_fat` | Körperfettanteil | % | vital |
 | `vital_muscle_mass` | Muskelmasse | kg | vital |
 | `vital_resting_hr` | Ruhepuls (am Testtag gemessen) | 1/min | vital |
-| `vital_bp_sys` / `vital_bp_dia` | Blutdruck oben / unten (ein Eingabefeld „120/80“) | mmHg | vital |
+| `vital_bp_sys` / `vital_bp_dia` | Blutdruck oben / unten (zwei Felder, nur zusammen) | mmHg | vital |
 | `vital_max_hr` | Höchster Puls im Ausdauertest | 1/min | vital |
 
 - Kategorie `vital` ist eigenes Modul „Körper- und Vitalwerte“, Standard aus, Hinweis beim Einschalten (wie Gesundheit).
@@ -82,8 +81,10 @@ Neue Vorlagen in Kategorie `body` (Größe, Gewicht bleiben, Schalter wie heute)
   Minderjährige, wie bei Gesundheit ohne Vereinsschalter). Widerruf löscht alle `vital`-Werte des Spielers. Server prüft bei jedem Schreiben.
   Abgestimmt mit PR #175: eigener Zweck, nicht Teil der Gesundheits-Einwilligung, damit die Praxis-Logik dort unberührt bleibt.
 - Sehen: der Spieler selbst, verknüpfte Eltern und wer im Team `test:manage` hat. Nie andere Spieler, auch nicht mit Schalter „ganzes Team“.
-  Lesezugriffe ins Protokoll (`health_access_log` hat das Muster, eigene Spalte `kind`).
-- Löschfrist: wie Körpermaße (Anonymisieren löscht); zusätzlich 12 Monate nach Austritt wie Wellness.
+  Lesezugriffe des Trainerstabs sowie Eintragen und Löschen ins Protokoll (eigene Tabelle `vital_access_log`, ohne Werte, 12 Monate).
+  Nur mit Teambezug: ein Admin ohne Trainerstab- oder Gruppenrolle im Team sieht nichts (wie Wellness).
+- Löschfrist: zwei Jahre nach der Messung (Entwicklung über zwei Saisons), ohne laufende Einwilligung sofort; Anonymisieren und Widerruf löschen.
+- BMI (gebaut): nur Anzeige aus letzter Größe und letztem Gewicht, erst ab 18 (ohne Altersperzentile sagt er bei Jugendlichen nichts), nicht gespeichert.
 - Altersgrenze (D3): Vitalwerte erst ab 14 Jahren am Messtag; Server lehnt jüngere ab.
 
 ### 4.5 Weitere Tests (Teil B)
@@ -110,6 +111,7 @@ Neue Vorlagen, eigene Beschreibungen, neutrale Namen:
   Pendellauf 300 m, Klimmzüge, Liegestütze im Takt), U15–U17 (zusätzlich Sprünge, Gleichgewicht, Sitzhöhe), ab U20 (zusätzlich
   Kraft mit Gewicht, Vitalwerte). Kraft mit Zusatzgewicht erst ab U17 vorgeschlagen.
 - Darstellung je Altersklasse: Profil und Teamvergleich zeigen zuerst die Tests des Programms der Altersklasse, die übrigen eingeklappt.
+- Gebaut (Teil B): fünf Vorschläge „Grundlagen Kinder“ (4–10), „Grundlagen U13“, „Aufbau U15“, „Aufbau U17“ (ab hier Kniebeuge und Bankdrücken mit 3 Wiederholungen), „Leistung ab U20“ (Kreuzheben). Sitzhöhe und Vitalwerte sind keine Tests und stehen daher nicht im Programm. Vorschlag beim neuen Testtag: das Programm mit den meisten heutigen Spielern im Altersbereich, bei Gleichstand das engere. Hat ein Verein keine Programme (auch nach Löschen aller), kommen die Vorschläge wieder. Die eingeklappte Darstellung in Profil und Teamvergleich folgt mit Teil C.
 
 ### 4.7 Soll-Ist-Auswertung (Teil C)
 
@@ -130,7 +132,7 @@ club_settings    + test_age_basis text NOT NULL DEFAULT 'class', + age_classes j
 modules          + vital (Standard aus)
 metric_categories + vital   (METRIC_CATEGORIES, SENSITIVE_METRIC_CATEGORIES, RESERVED_METRIC_PREFIX um vital_ erweitert)
 test_programs, test_program_metrics (neu)
-health_access_log + kind text NOT NULL DEFAULT 'health'
+vital_access_log (neu: Verein, Spieler, wer, view|add|remove, Zeitpunkt)
 ```
 
 Migration bricht ab, wenn ein Verein schon eigene Schlüssel mit `vital_` hat (wie 0031). `test_age_basis` für vorhandene Vereine `class`

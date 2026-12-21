@@ -184,7 +184,7 @@
       },
       "wellness": {
         "titel": "Wellness and training load",
-        "stand": "Consents for check-in and training load"
+        "stand": "Consents for check-in, training load and vital values"
       },
       "gesundheit": {
         "titel": "Health",
@@ -399,7 +399,11 @@
       "vorlage": "Template",
       "eigenerTest": "own test",
       "ausgeblendet": "hidden",
-      "werte": "{count, plural, one {# value} other {# values}}"
+      "werte": "{count, plural, one {# value} other {# values}}",
+      "programm": "Test programme",
+      "programmHinweis": "Preselected by the ages in the team. You can still change the selection below.",
+      "eigeneAuswahl": "Own selection",
+      "programmOption": "{name} ({von}–{bis} years)"
     },
     "uebersichtRichtwerte": {
       "titel": "Targets",
@@ -429,6 +433,26 @@
       "keinWert": "no target",
       "weitere": "+{n}",
       "wer": "Targets contain no personal data and are visible to everyone in the club with access to fitness tests. Whether a player reaches them is visible only to the player, their parents and the coaching staff."
+    },
+    "programme": {
+      "titel": "Test programmes by age class",
+      "hinweis": "Which tests suit which age. For a new test day, the programme matching most players in the team is suggested. The included programmes are suggestions and can be changed; strength with extra weight only from U17.",
+      "werSieht": "Programmes apply to the whole club and contain no personal data.",
+      "zeile": "{von}–{bis} years: {tests}",
+      "bearbeiten": "Edit",
+      "bearbeitenFuer": "Edit {name}",
+      "loeschen": "Delete",
+      "loeschenFuer": "Delete {name}",
+      "loeschenTitel": "Delete {name}?",
+      "loeschenText": "Test days that already exist stay unchanged.",
+      "geloescht": "Programme deleted.",
+      "gespeichert": "Programme saved.",
+      "neu": "New test programme",
+      "name": "Name",
+      "alterVon": "Age from",
+      "alterBis": "Age to",
+      "speichern": "Save",
+      "abbrechen": "Cancel"
     }
   },
   "labels": {
@@ -593,6 +617,8 @@
       "ice": "Ice",
       "athletic": "Athletics",
       "endurance": "Endurance",
+      "strength": "Strength",
+      "balance": "Balance and mobility",
       "technique": "Technique"
     },
     "testValueType": {
@@ -602,7 +628,8 @@
     },
     "bodyKind": {
       "height": "Height",
-      "weight": "Weight"
+      "weight": "Weight",
+      "sittingHeight": "Sitting height"
     }
   },
   "kalender": {
@@ -1247,18 +1274,19 @@
     "loeschen2": "Delete",
     "vomWirdGeloescht": "{v1} from {v2} will be deleted.",
     "wertGeloescht": "Value deleted.",
-    "groesseUndGewichtIm": "Height and weight over time",
+    "groesseUndGewichtIm": "Body measurements over time",
     "sehenAlleDieDieses": "Visible to everyone allowed to see this profile, never to other players or parents in the team. One value per day; a new value on the same day replaces the old one.",
     "nochKeineWerteEingetragen": "No values entered yet.",
     "vomLoeschen": "Delete {label} from {v2}",
-    "groesseOderGewichtEintragen": "Enter height or weight",
+    "groesseOderGewichtEintragen": "Add body measurement",
     "wertEingetragen": "Value entered.",
     "was": "What",
     "in": "{label} in {unit}",
     "eineNachkommastelle": ", one decimal place",
     "gemessenAm": "Measured on",
     "speichern": "Save",
-    "abbrechen": "Cancel"
+    "abbrechen": "Cancel",
+    "bmi": "BMI from latest height and weight: {value}"
   },
   "kontaktfreigabe": {
     "kontaktdaten": "Contact details",
@@ -2731,7 +2759,7 @@
     "zumTermin": "For: {art} on {zeit}"
   },
   "wellness": {
-    "nichtsZuTun": "Nothing to do for you here: wellness and training load are off in the club, or there is no player you can consent for.",
+    "nichtsZuTun": "Nothing to do for you here: wellness, training load and vital values are off in the club, or there is no player you can consent for.",
     "einwilligenFuer": "Consent for {name}",
     "ich": "me",
     "stand": {
@@ -2739,7 +2767,8 @@
       "minors_off": "The club does not use wellness and training load for minors.",
       "needs_own": "Still missing: consent of the player themselves.",
       "needs_parent": "Still missing: consent of a parent.",
-      "needs_account": "Adults consent themselves with their own player account."
+      "needs_account": "Adults consent themselves with their own player account.",
+      "too_young": "Vital values are only available from age 14."
     },
     "widerrufenTitel": "Withdraw consent for {name}?",
     "widerrufen": "Withdraw and delete",
@@ -2794,6 +2823,12 @@
         "text": "You can import values from your watch or app as a file: training minutes, effort, load, resting heart rate and sleep. This is health data too. Without consent nothing can be imported. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all values from files immediately, values from questionnaires stay. Values are kept for at most 12 months.",
         "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coach of the team, like wellness and training load. You, your parents and the head coach and assistant coach may import.",
         "widerrufenText": "All values from files are deleted immediately."
+      },
+      "vital": {
+        "titel": "Consent for body and vital values",
+        "text": "On test day the coaching staff can enter body fat, muscle mass, resting heart rate, blood pressure and peak heart rate in the endurance test; you or your parents can also enter them. This is health data. Without consent nothing is stored, and nothing at all under 14. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all vital values immediately. Values are kept for at most two years.",
+        "werSieht": "The values are visible to you, your parents (for minors) and your team's coaching staff. Other players and an admin without a team role never see them. Every read by the coaching staff is logged.",
+        "widerrufenText": "All body and vital values are deleted immediately."
       }
     },
     "verlaufEigen": "Your history"
@@ -3251,5 +3286,24 @@
       "faellig": "Due on"
     },
     "nochKeineAntwort": "No reply yet"
+  },
+  "vitalwerte": {
+    "titel": "Body and vital values",
+    "werSieht": "Health data: visible only to the player, their parents (for minors) and the team's coaching staff, never to other players. Every read by the coaching staff is logged.",
+    "zuJung": "Vital values are only available from age 14.",
+    "ohneEinwilligung": "No consent yet. The player or parents consent under “My account”; without consent nothing is stored.",
+    "nochKeine": "No values entered yet.",
+    "eintragen": "Enter vital values",
+    "formHinweis": "Only fill in what was measured. Always enter blood pressure with both values. A new value on the same day replaces the old one.",
+    "gemessenAm": "Measured on",
+    "feld": "{name} in {unit}",
+    "speichern": "Save",
+    "abbrechen": "Cancel",
+    "gespeichert": "Values saved.",
+    "geloescht": "Value deleted.",
+    "loeschen": "Delete",
+    "loeschenTitel": "Delete {name}?",
+    "loeschenText": "{value} from {day} will be deleted.",
+    "loeschenAria": "Delete {name} from {day}"
   }
 }

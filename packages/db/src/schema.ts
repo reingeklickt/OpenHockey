@@ -1156,6 +1156,46 @@ export const testDayMetrics = pgTable(
 );
 
 /**
+ * M21 Teil B: Testprogramm je Altersklasse (Vorschlag beim Anlegen eines Testtags). Altersspanne wie bei den Richtwerten
+ * (Jahrgang oder Alter am Testtag nach Vereinseinstellung); vorgeschlagen wird das Programm, das das Alter der meisten im Team abdeckt.
+ */
+export const testPrograms = pgTable(
+  "test_programs",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    ageFrom: integer("age_from").notNull(),
+    ageTo: integer("age_to").notNull(),
+    sort: integer("sort").notNull().default(0),
+    /** Schlüssel der mitgelieferten Vorlage (null = eigenes Programm). Eindeutig je Verein, damit das Einspielen idempotent ist. */
+    templateKey: text("template_key"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("test_programs_id_club_uq").on(t.id, t.clubId),
+    uniqueIndex("test_programs_template_uq").on(t.clubId, t.templateKey),
+    check("test_programs_age_chk", sql`${t.ageFrom} <= ${t.ageTo}`),
+  ],
+);
+
+/** M21 Teil B: Tests eines Testprogramms in Reihenfolge. */
+export const testProgramMetrics = pgTable(
+  "test_program_metrics",
+  {
+    programId: uuid("program_id").notNull(),
+    metricId: uuid("metric_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    sort: integer("sort").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.programId, t.metricId] }),
+    foreignKey({ columns: [t.programId, t.clubId], foreignColumns: [testPrograms.id, testPrograms.clubId], name: "test_program_metrics_program_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.metricId, t.clubId], foreignColumns: [metricDefinitions.id, metricDefinitions.clubId], name: "test_program_metrics_metric_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
  * M16 Teil C (D1, Nico 19.12.): wer im Team die Testergebnisse anderer sieht. own = Spieler und Eltern nur eigene Werte (Standard),
  * team = alle Testergebnisse des Teams. Körpermaße anderer nie (stehen nicht in Testtagen).
  */
@@ -1256,6 +1296,27 @@ export const playerFitnessStatus = pgTable(
  * Jeder Lesezugriff auf Einträge und Behandlungen durch andere als die betroffene Person (Liste, Eintrag, Auskunft). Nur
  * Einfügen, kein Ändern oder Löschen über die API; `record_id` ohne Fremdschlüssel, damit die Zeile das Löschen überdauert.
  */
+/**
+ * M21 Teil B: Lesezugriffe auf Vitalwerte (wer, wann, welcher Spieler). Wie `health_access_log`, aber eigene Tabelle, damit das
+ * Modul Gesundheit unberührt bleibt. Gelöscht mit dem Spieler; Frist wie das Gesundheitsprotokoll (Löschkonzept).
+ */
+export const vitalAccessLog = pgTable(
+  "vital_access_log",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    at: ts("at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("vital_access_log_player_idx").on(t.playerId, t.at),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "vital_access_log_player_club_fk" }).onDelete("cascade"),
+    check("vital_access_log_action_chk", sql`${t.action} in ('view', 'add', 'remove')`),
+  ],
+);
+
 export const healthAccessLog = pgTable(
   "health_access_log",
   {

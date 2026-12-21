@@ -124,7 +124,7 @@ describe("M16 Teil A: Größe und Gewicht als Verlauf", () => {
   it("Vereinsschalter aus: nichts zu sehen, nichts zu schreiben", async () => {
     const coach = await login("trainer@dummy.test");
     const anna = await playerId("Anna");
-    expect((await coach.get(`/players/${anna}/body`).expect(200)).body).toEqual({ enabled: false, canEdit: false, height: [], weight: [] });
+    expect((await coach.get(`/players/${anna}/body`).expect(200)).body).toEqual({ enabled: false, canEdit: false, height: [], weight: [], sittingHeight: [], bmi: null });
     await send(coach, "post", `/players/${anna}/body`, { kind: "height", value: 140 }).expect(400);
   });
 
@@ -253,7 +253,8 @@ describe("M16 Migration 0031", () => {
     for (const club of [c, c2]) {
       const defs = (await pool.query(`select key, name, short, unit, value_type, better, category, origin, definition from metric_definitions where club_id = $1 and category = 'body' order by key`, [club])).rows;
       expect(defs.map((d: any) => ({ key: d.key, name: d.name, short: d.short, unit: d.unit, valueType: d.value_type, better: d.better, category: d.category, origin: d.origin, definition: d.definition })))
-        .toEqual(BODY_TEMPLATE.map((e) => ({ key: e.key, name: e.name, short: e.short, unit: e.unit, valueType: e.valueType, better: e.better, category: e.category, origin: e.origin, definition: e.definition })));
+        // Die Sitzhöhe (M21) kommt erst beim ersten Zugriff per seedMetricTemplate dazu, nicht durch die Migration.
+        .toEqual(BODY_TEMPLATE.filter((e) => e.key !== "body_sitting_height").map((e) => ({ key: e.key, name: e.name, short: e.short, unit: e.unit, valueType: e.valueType, better: e.better, category: e.category, origin: e.origin, definition: e.definition })));
     }
     const ms = (await pool.query(`select md.key, m.value::float as value from measurements m join metric_definitions md on md.id = m.metric_id order by md.key`)).rows;
     expect(ms).toEqual([{ key: "body_height", value: 150 }, { key: "body_weight", value: 41 }]);

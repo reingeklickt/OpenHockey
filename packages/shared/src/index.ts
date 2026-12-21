@@ -24,3 +24,4 @@ export * from "./video";
 export * from "./roster-export";
 export * from "./measures";
 export * from "./sort";
+export * from "./vitals";

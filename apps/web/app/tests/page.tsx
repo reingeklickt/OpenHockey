@@ -9,6 +9,7 @@ import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, 
 import { getParam, setParams, todayIn } from "../../lib/views";
 import { dayLabel } from "./testday";
 import { TargetsEditor, targetSummary, type CatalogOf, type Target } from "./Targets";
+import { Programs, type Program } from "./Programs";
 import st from "./tests.module.css";
 import { tx } from "../../lib/locale";
 import { TEST_GROUP_L, TEST_PICK_L, TEST_VALUE_TYPE_L } from "../../lib/labels";
@@ -101,6 +102,7 @@ export default function Tests() {
         );
       })}
       {data?.canManage && <NewTest onCreated={load} />}
+      {data?.canManage && <Programs tests={data.tests.filter((t) => !t.archived)} />}
       <WhoSees>{tr("testtageSiehtDerTrainerstab")}</WhoSees>
     </Shell>
   );
@@ -118,6 +120,8 @@ function TestDays({ tests }: { tests: Test[] }) {
   const [days, setDays] = useState<DayRow[] | null>(null);
   const [error, setError] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [programId, setProgramId] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -128,7 +132,14 @@ function TestDays({ tests }: { tests: Test[] }) {
   const load = useCallback(() => {
     if (!team) return;
     setParams({ team });
-    api<{ days: DayRow[] }>(`/teams/${team}/test-days`).then((r) => setDays(r.days)).catch((e) => setError(e.message));
+    api<{ days: DayRow[]; programs: Program[]; suggestedProgramId: string | null }>(`/teams/${team}/test-days`).then((r) => {
+      setDays(r.days);
+      setPrograms(r.programs);
+      // M21 Teil B: Programm der Altersklasse vorwählen; die freie Auswahl bleibt.
+      const p = r.programs.find((x) => x.id === r.suggestedProgramId);
+      setProgramId(p?.id ?? "");
+      setPicked(p?.keys ?? []);
+    }).catch((e) => setError(e.message));
   }, [team]);
   useEffect(() => { setDays(null); load(); }, [load]);
 
@@ -157,10 +168,11 @@ function TestDays({ tests }: { tests: Test[] }) {
         <Surface as="form" aria-label={tr("neuerTesttag")} onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
           ev.preventDefault();
           const f = new FormData(ev.currentTarget);
-          if (!picked.length) { setError(tr("bitteMindestensEinenTest")); return; }
+          const keys = picked.filter((k) => tests.some((x) => x.key === k));
+          if (!keys.length) { setError(tr("bitteMindestensEinenTest")); return; }
           setSaving(true); setError("");
           try {
-            const r = await api<{ id: string }>("/test-days", { method: "POST", body: { teamId: team, name: String(f.get("name") ?? "").trim(), heldOn: f.get("heldOn"), metricKeys: picked } });
+            const r = await api<{ id: string }>("/test-days", { method: "POST", body: { teamId: team, name: String(f.get("name") ?? "").trim(), heldOn: f.get("heldOn"), metricKeys: keys } });
             toast.show(tr("testtagAngelegt"));
             window.location.href = `/tests/${r.id}`;
           } catch (e: any) { setError(e.message); setSaving(false); }
@@ -171,10 +183,20 @@ function TestDays({ tests }: { tests: Test[] }) {
             <Field label={tr("datum")} name="heldOn" type="date" required defaultValue={todayIn(me.club?.timezone ?? "Europe/Berlin")} />
           </div>
           <p className={st.hint}>{tr("teilnehmerSindAlleSpieler")}</p>
+          {programs.length > 0 && (
+            <SelectField label={tr("programm")} value={programId} onChange={(e) => {
+              setProgramId(e.target.value);
+              // „Eigene Auswahl“ beginnt leer, ein Programm setzt seine Tests.
+              setPicked(programs.find((x) => x.id === e.target.value)?.keys ?? []);
+            }} hint={tr("programmHinweis")}>
+              <option value="">{tr("eigeneAuswahl")}</option>
+              {programs.map((p) => <option key={p.id} value={p.id}>{tr("programmOption", { name: p.name, von: p.ageFrom, bis: p.ageTo })}</option>)}
+            </SelectField>
+          )}
           <div className={st.picker}>
             {tests.map((t) => (
               <Toggle key={t.key} label={t.name} hint={t.attempts > 1 ? tr("versuche2", { attempts: t.attempts }) : undefined} checked={picked.includes(t.key)}
-                onChange={(on) => setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key)))} />
+                onChange={(on) => { setProgramId(""); setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key))); }} />
             ))}
           </div>
           <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button></Actions>

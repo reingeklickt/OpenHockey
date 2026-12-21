@@ -184,7 +184,7 @@
       },
       "wellness": {
         "titel": "Wellness und Belastung",
-        "stand": "Einwilligungen für Check-in und Belastung"
+        "stand": "Einwilligungen für Check-in, Belastung und Vitalwerte"
       },
       "gesundheit": {
         "titel": "Gesundheit",
@@ -399,7 +399,11 @@
       "vorlage": "Vorlage",
       "eigenerTest": "eigener Test",
       "ausgeblendet": "ausgeblendet",
-      "werte": "{count, plural, one {# Wert} other {# Werte}}"
+      "werte": "{count, plural, one {# Wert} other {# Werte}}",
+      "programm": "Testprogramm",
+      "programmHinweis": "Vorgewählt nach den Altern im Team. Die Auswahl darunter bleibt frei.",
+      "eigeneAuswahl": "Eigene Auswahl",
+      "programmOption": "{name} ({von}–{bis} Jahre)"
     },
     "uebersichtRichtwerte": {
       "titel": "Richtwerte",
@@ -429,6 +433,26 @@
       "keinWert": "kein Richtwert",
       "weitere": "+{n}",
       "wer": "Richtwerte enthalten keine Personendaten und sind für alle im Verein mit Zugang zu Leistungstests sichtbar. Ob ein Spieler sie erreicht, sehen nur er selbst, seine Eltern und der Trainerstab."
+    },
+    "programme": {
+      "titel": "Testprogramme je Altersklasse",
+      "hinweis": "Welche Tests zu welchem Alter passen. Beim neuen Testtag wird das Programm vorgeschlagen, das zu den meisten Spielern im Team passt. Die mitgelieferten Programme sind Vorschläge und änderbar; Kraft mit Zusatzgewicht erst ab U17.",
+      "werSieht": "Programme gelten im ganzen Verein und enthalten keine Personendaten.",
+      "zeile": "{von}–{bis} Jahre: {tests}",
+      "bearbeiten": "Bearbeiten",
+      "bearbeitenFuer": "{name} bearbeiten",
+      "loeschen": "Löschen",
+      "loeschenFuer": "{name} löschen",
+      "loeschenTitel": "{name} löschen?",
+      "loeschenText": "Testtage, die schon angelegt sind, bleiben unverändert.",
+      "geloescht": "Programm gelöscht.",
+      "gespeichert": "Programm gespeichert.",
+      "neu": "Neues Testprogramm",
+      "name": "Name",
+      "alterVon": "Alter von",
+      "alterBis": "Alter bis",
+      "speichern": "Speichern",
+      "abbrechen": "Abbrechen"
     }
   },
   "labels": {
@@ -593,6 +617,8 @@
       "ice": "Eis",
       "athletic": "Athletik",
       "endurance": "Ausdauer",
+      "strength": "Kraft",
+      "balance": "Gleichgewicht und Beweglichkeit",
       "technique": "Technik"
     },
     "testValueType": {
@@ -602,7 +628,8 @@
     },
     "bodyKind": {
       "height": "Größe",
-      "weight": "Gewicht"
+      "weight": "Gewicht",
+      "sittingHeight": "Sitzhöhe"
     }
   },
   "kalender": {
@@ -1247,18 +1274,19 @@
     "loeschen2": "Löschen",
     "vomWirdGeloescht": "{v1} vom {v2} wird gelöscht.",
     "wertGeloescht": "Wert gelöscht.",
-    "groesseUndGewichtIm": "Größe und Gewicht im Verlauf",
+    "groesseUndGewichtIm": "Körpermaße im Verlauf",
     "sehenAlleDieDieses": "Sehen alle, die dieses Profil sehen dürfen, nie andere Spieler oder Eltern im Team. Ein Wert je Tag; ein neuer Wert am selben Tag ersetzt den alten.",
     "nochKeineWerteEingetragen": "Noch keine Werte eingetragen.",
     "vomLoeschen": "{label} vom {v2} löschen",
-    "groesseOderGewichtEintragen": "Größe oder Gewicht eintragen",
+    "groesseOderGewichtEintragen": "Körpermaß eintragen",
     "wertEingetragen": "Wert eingetragen.",
     "was": "Was",
     "in": "{label} in {unit}",
     "eineNachkommastelle": ", eine Nachkommastelle",
     "gemessenAm": "Gemessen am",
     "speichern": "Speichern",
-    "abbrechen": "Abbrechen"
+    "abbrechen": "Abbrechen",
+    "bmi": "BMI aus letzter Größe und letztem Gewicht: {value}"
   },
   "kontaktfreigabe": {
     "kontaktdaten": "Kontaktdaten",
@@ -2731,7 +2759,7 @@
     "zumTermin": "Zum Termin: {art} am {zeit}"
   },
   "wellness": {
-    "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness und Belastung sind im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
+    "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness, Belastung und Vitalwerte sind im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
     "einwilligenFuer": "Einwilligen für {name}",
     "ich": "mich",
     "stand": {
@@ -2739,7 +2767,8 @@
       "minors_off": "Der Verein nutzt Wellness und Belastung nicht für Minderjährige.",
       "needs_own": "Fehlt noch: Zustimmung des Spielers selbst.",
       "needs_parent": "Fehlt noch: Zustimmung eines Elternteils.",
-      "needs_account": "Volljährige willigen mit eigenem Spielerkonto selbst ein."
+      "needs_account": "Volljährige willigen mit eigenem Spielerkonto selbst ein.",
+      "too_young": "Vitalwerte gibt es erst ab 14 Jahren."
     },
     "widerrufenTitel": "Einwilligung für {name} widerrufen?",
     "widerrufen": "Widerrufen und löschen",
@@ -2794,6 +2823,12 @@
         "text": "Du kannst Werte aus deiner Uhr oder App als Datei übernehmen: Trainingsminuten, Anstrengung, Belastung, Ruhepuls und Schlaf. Auch das sind Gesundheitsdaten. Ohne Einwilligung lässt sich nichts übernehmen. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Werte aus Dateien sofort, Werte aus Fragebögen bleiben. Gespeichert wird höchstens 12 Monate.",
         "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams, wie Wellness und Belastung. Übernehmen dürfen du, deine Eltern und Cheftrainer und Co-Trainer.",
         "widerrufenText": "Alle Werte aus Dateien werden sofort gelöscht."
+      },
+      "vital": {
+        "titel": "Einwilligung Körper- und Vitalwerte",
+        "text": "Am Testtag kann der Trainerstab Körperfett, Muskelmasse, Ruhepuls, Blutdruck und den höchsten Puls im Ausdauertest eintragen, du oder deine Eltern auch selbst. Das sind Gesundheitsdaten. Ohne Einwilligung wird nichts gespeichert, unter 14 Jahren gar nicht. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Vitalwerte sofort. Gespeichert wird höchstens zwei Jahre.",
+        "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und der Trainerstab deines Teams. Andere Spieler und der Admin ohne Teambezug sehen sie nie. Jeder Lesezugriff des Trainerstabs steht im Protokoll.",
+        "widerrufenText": "Alle Körper- und Vitalwerte werden sofort gelöscht."
       }
     },
     "verlaufEigen": "Dein Verlauf"
@@ -3251,5 +3286,24 @@
       "faellig": "Fällig am"
     },
     "nochKeineAntwort": "Noch keine Antwort"
+  },
+  "vitalwerte": {
+    "titel": "Körper- und Vitalwerte",
+    "werSieht": "Gesundheitsdaten: sehen nur der Spieler, seine Eltern (bei Minderjährigen) und der Trainerstab des Teams, nie andere Spieler. Jeder Lesezugriff des Trainerstabs steht im Protokoll.",
+    "zuJung": "Vitalwerte gibt es erst ab 14 Jahren.",
+    "ohneEinwilligung": "Noch keine Einwilligung. Spieler oder Eltern willigen unter „Mein Konto“ ein; ohne Einwilligung wird nichts gespeichert.",
+    "nochKeine": "Noch keine Werte eingetragen.",
+    "eintragen": "Vitalwerte eintragen",
+    "formHinweis": "Nur ausfüllen, was gemessen wurde. Blutdruck immer mit beiden Werten. Ein neuer Wert am selben Tag ersetzt den alten.",
+    "gemessenAm": "Gemessen am",
+    "feld": "{name} in {unit}",
+    "speichern": "Speichern",
+    "abbrechen": "Abbrechen",
+    "gespeichert": "Werte gespeichert.",
+    "geloescht": "Wert gelöscht.",
+    "loeschen": "Löschen",
+    "loeschenTitel": "{name} löschen?",
+    "loeschenText": "{value} vom {day} wird gelöscht.",
+    "loeschenAria": "{name} vom {day} löschen"
   }
 }

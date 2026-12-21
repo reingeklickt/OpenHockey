@@ -8,22 +8,31 @@ import { HEIGHT_RANGE, WEIGHT_RANGE } from "./schemas";
  */
 
 /** Vorlagenschlüssel der Körpermaße (template_key). */
-export const BODY_KEYS = { height: "body_height", weight: "body_weight" } as const;
+export const BODY_KEYS = { height: "body_height", weight: "body_weight", sittingHeight: "body_sitting_height" } as const;
 export type BodyKind = keyof typeof BODY_KEYS;
 export const BODY_KINDS = Object.keys(BODY_KEYS) as BodyKind[];
 export const BODY_DE: Record<BodyKind, { label: string; unit: string }> = {
   height: { label: "Größe", unit: "cm" },
   weight: { label: "Gewicht", unit: "kg" },
+  sittingHeight: { label: "Sitzhöhe", unit: "cm" },
 };
 export const BODY_RANGE: Record<BodyKind, { min: number; max: number; decimals: number }> = {
   height: { ...HEIGHT_RANGE, decimals: 0 },
   weight: { ...WEIGHT_RANGE, decimals: 1 },
+  // M21 Teil B: Sitzhöhe (Scheitel bis Sitzfläche), hilft im Wachstum; Grenzen grob wie bei der Größe.
+  sittingHeight: { min: 40, max: 130, decimals: 0 },
 };
+
+/** M21 Teil B: BMI aus Größe (cm) und Gewicht (kg), eine Nachkommastelle. Nur Anzeige, wird nicht gespeichert. */
+export function bodyBmi(heightCm: number | null | undefined, weightKg: number | null | undefined): number | null {
+  if (!heightCm || !weightKg || heightCm <= 0) return null;
+  return Math.round((weightKg / (heightCm / 100) ** 2) * 10) / 10;
+}
 
 export const TEST_PICK_DE: Record<TestPick, string> = {
   best: "bester Versuch", avg: "Mittel aller Versuche", last: "letzter Versuch", avg_best2: "Mittel der zwei besten",
 };
-export const TEST_GROUP_DE: Record<(typeof TEST_GROUPS)[number], string> = { ice: "Eis", athletic: "Athletik", endurance: "Ausdauer", technique: "Technik" };
+export const TEST_GROUP_DE: Record<(typeof TEST_GROUPS)[number], string> = { ice: "Eis", athletic: "Athletik", endurance: "Ausdauer", strength: "Kraft", balance: "Gleichgewicht und Beweglichkeit", technique: "Technik" };
 export const TEST_VALUE_TYPES = ["time", "number", "count"] as const;
 export const TEST_VALUE_TYPE_DE: Record<(typeof TEST_VALUE_TYPES)[number], string> = { time: "Zeit", number: "Zahl", count: "Anzahl" };
 
@@ -43,7 +52,7 @@ export function fitsDecimals(v: number, decimals: number): boolean {
 }
 
 const key = z.string().regex(METRIC_KEY, "Schlüssel: Kleinbuchstaben, Ziffern und _ (höchstens 40)")
-  .refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_, body_, wellness_ oder load_ sind für Vorlagen reserviert");
+  .refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_, body_, wellness_, load_ oder vital_ sind für Vorlagen reserviert");
 const bound = z.number().finite().min(-1_000_000).max(1_000_000);
 
 /** Eigenen Test anlegen. Einheit, „besser ist“ und welcher Versuch zählt stehen danach fest (alte Zahlen sollen nichts anderes bedeuten). */
@@ -82,7 +91,7 @@ export type TestPatchInput = z.infer<typeof testPatchSchema>;
 
 /** Neuer Körpermaß-Wert mit Datum (Standard heute). */
 export const bodyEntrySchema = z.object({
-  kind: z.enum(["height", "weight"]),
+  kind: z.enum(["height", "weight", "sittingHeight"]),
   value: z.number().finite(),
   measuredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT").optional(),
 }).strict().superRefine((v, ctx) => {
@@ -301,4 +310,40 @@ export function testChange(latest: number | null, previous: number | null, bette
   if (Math.abs(diff) < 1e-9) return { diff: 0, trend: "same" };
   if (better === "none") return { diff, trend: "neutral" };
   return { diff, trend: (better === "higher") === diff > 0 ? "better" : "worse" };
+}
+
+/**
+ * M21 Teil B (docs/M21-Plan.md, 4.6): Testprogramme je Altersklasse. Mitgelieferte Vorschläge mit neutralen Namen, im Verein änderbar.
+ * Kraft mit Zusatzgewicht erst ab U17, Kreuzheben erst ab 17 Jahren. Programme enthalten nur Tests, keine Personendaten.
+ */
+export interface TestProgramTemplate { templateKey: string; name: string; ageFrom: number; ageTo: number; keys: readonly string[] }
+const KIDS = ["test_sprint_30", "test_broad_jump", "test_plank", "test_sprint_ice_fwd", "test_tech_transition", "test_tech_edges", "test_tech_puck"];
+const U13 = [...KIDS, "test_shuttle_300_off", "test_pullups", "test_pushups_cadence"];
+const U15 = [...U13, "test_jump_cmj", "test_hop_single", "test_balance_y", "test_shuttle_300_ice", "test_tech_skater"];
+const U17 = [...U15, "test_squat_3rm", "test_bench_3rm", "test_intermittent_run"];
+const ADULT = [...U17, "test_deadlift_3rm", "test_jump_sj", "test_core_chain", "test_ankle_wall"];
+export const TEST_PROGRAM_TEMPLATE: readonly TestProgramTemplate[] = [
+  { templateKey: "program_kids", name: "Grundlagen Kinder", ageFrom: 4, ageTo: 10, keys: KIDS },
+  { templateKey: "program_u13", name: "Grundlagen U13", ageFrom: 11, ageTo: 12, keys: U13 },
+  { templateKey: "program_u15", name: "Aufbau U15", ageFrom: 13, ageTo: 14, keys: U15 },
+  { templateKey: "program_u17", name: "Aufbau U17", ageFrom: 15, ageTo: 16, keys: U17 },
+  { templateKey: "program_adult", name: "Leistung ab U20", ageFrom: 17, ageTo: 99, keys: ADULT },
+];
+
+export const testProgramSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  ageFrom: z.number().int().min(3).max(99),
+  ageTo: z.number().int().min(3).max(99),
+  keys: z.array(z.string().min(1).max(64)).min(1, "Mindestens einen Test wählen").max(40),
+}).strict().refine((v) => v.ageFrom <= v.ageTo, { message: "Alter von muss kleiner oder gleich Alter bis sein", path: ["ageTo"] });
+export type TestProgramInput = z.infer<typeof testProgramSchema>;
+
+/** Welches Programm passt zu den Altern im Team? Das mit den meisten Spielern im Altersbereich, bei Gleichstand das engere. */
+export function suggestProgram<T extends { id: string; ageFrom: number; ageTo: number }>(programs: readonly T[], ages: readonly number[]): T | null {
+  let best: T | null = null, bestN = 0;
+  for (const p of programs) {
+    const n = ages.filter((a) => a >= p.ageFrom && a <= p.ageTo).length;
+    if (n > bestN || (n === bestN && n > 0 && best && p.ageTo - p.ageFrom < best.ageTo - best.ageFrom)) { best = p; bestN = n; }
+  }
+  return best;
 }

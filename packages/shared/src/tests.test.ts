@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BODY_RANGE, BODY_TEMPLATE, bodyEntrySchema, catalogProblem, fitsDecimals, ICE_HOCKEY_TEMPLATE, metricCreateSchema, metricDefinitionSchema,
-  RESERVED_METRIC_PREFIX, TEST_TEMPLATE, testCreateSchema, testPatchSchema, testResult, testSpeed,
+  bodyBmi, RESERVED_METRIC_PREFIX, suggestProgram, TEST_PROGRAM_TEMPLATE, TEST_TEMPLATE, vitalEntrySchema, testCreateSchema, testPatchSchema, testResult, testSpeed,
 } from "./index";
 
 describe("M16: welcher Versuch zählt (testResult)", () => {
@@ -30,7 +30,7 @@ describe("M16: Vorlagen Tests und Körpermaße", () => {
       expect(e.definition.kind).toBe("recorded");
     }
     expect(TEST_TEMPLATE.every((e) => e.category === "test" && e.better !== "none")).toBe(true);
-    expect(BODY_TEMPLATE.map((e) => [e.key, e.category])).toEqual([["body_height", "body"], ["body_weight", "body"]]);
+    expect(BODY_TEMPLATE.map((e) => [e.key, e.category])).toEqual([["body_height", "body"], ["body_weight", "body"], ["body_sitting_height", "body"]]);
     expect(catalogProblem([...ICE_HOCKEY_TEMPLATE, ...TEST_TEMPLATE, ...BODY_TEMPLATE])).toBeNull();
   });
   it("Grenzen der Körpermaße passen zu BODY_RANGE (eine Quelle für Schema und Migration)", () => {
@@ -193,5 +193,29 @@ describe("M21 Teil A: Mindest- und Zielwert, Altersklassen, Position und Bereich
     expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: null }).success).toBe(true);
     expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: [...DEFAULT_AGE_CLASSES] }).success).toBe(true);
     expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: [{ name: "A", ageFrom: 9, ageTo: 11 }, { name: "B", ageFrom: 11, ageTo: 12 }] }).success).toBe(false);
+  });
+});
+
+describe("M21 Teil B: Testprogramme und Vitalwerte", () => {
+  it("Programme nutzen nur Vorlagen-Tests, Kraft mit Gewicht erst ab U17", () => {
+    const keys = new Set(TEST_TEMPLATE.map((e) => e.key));
+    for (const p of TEST_PROGRAM_TEMPLATE) {
+      expect(p.keys.every((k) => keys.has(k)), p.templateKey).toBe(true);
+      if (p.ageTo < 15) expect(p.keys.some((k) => k.endsWith("_3rm")), p.templateKey).toBe(false);
+    }
+  });
+  it("Vorschlag: meiste Spieler im Bereich, bei Gleichstand der engere, ohne Treffer keiner", () => {
+    const ps = [{ id: "a", ageFrom: 4, ageTo: 10 }, { id: "b", ageFrom: 9, ageTo: 10 }, { id: "c", ageFrom: 11, ageTo: 12 }];
+    expect(suggestProgram(ps, [9, 10, 10])?.id).toBe("b");
+    expect(suggestProgram(ps, [8, 9, 11])?.id).toBe("a");
+    expect(suggestProgram(ps, [30])).toBeNull();
+  });
+  it("Vitalwerte: Bereich, Nachkommastellen, Blutdruck nur paarweise", () => {
+    expect(vitalEntrySchema.safeParse({ values: { vital_resting_hr: 58 } }).success).toBe(true);
+    expect(vitalEntrySchema.safeParse({ values: { vital_resting_hr: 58.5 } }).success).toBe(false);
+    expect(vitalEntrySchema.safeParse({ values: { vital_bp_sys: 120 } }).success).toBe(false);
+    expect(vitalEntrySchema.safeParse({ values: { vital_bp_sys: 80, vital_bp_dia: 90 } }).success).toBe(false);
+    expect(vitalEntrySchema.safeParse({ values: {} }).success).toBe(false);
+    expect(bodyBmi(180, 81)).toBe(25);
   });
 });
