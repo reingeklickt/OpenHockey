@@ -151,6 +151,13 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     await send(await login("eltern1@dummy.test"), "post", `/videos/${videoId}/play`, {}).expect(404);
   });
 
+  it("QA 21.12. ISSUE-007: Spielauswahl beim Hochladen nennt das Datum des Termins", async () => {
+    const coach = await login("trainer@dummy.test");
+    const list = (await coach.get(`/teams/${ids.u11}/videos`).expect(200)).body;
+    const [ev] = await db.select({ startsAt: s.events.startsAt }).from(s.events).innerJoin(s.games, eq(s.games.eventId, s.events.id)).where(eq(s.games.id, gameId));
+    expect(list.games.find((g: any) => g.id === gameId).startsAt).toBe(ev!.startsAt.toISOString());
+  });
+
   it("Marker: Knopfleiste aus der Vorlage, Spieler nur mit Einwilligung, Marker aus dem Spielbericht", async () => {
     ben = await playerId("Ben");
     const coach = await login("trainer@dummy.test");
