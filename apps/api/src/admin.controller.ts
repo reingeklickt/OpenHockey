@@ -261,8 +261,9 @@ export class AdminController {
     const memberships = players.length
       ? await this.db.select({ playerId: s.teamMemberships.playerId, teamName: s.teams.name, kind: s.teamMemberships.kind })
         .from(s.teamMemberships).innerJoin(s.teams, eq(s.teams.id, s.teamMemberships.teamId))
-        .where(and(eq(s.teams.clubId, a.clubId), sql`${s.teamMemberships.validFrom} <= ${now}`,
-          or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))))
+        // Wie bei der Teamliste oben: archivierte Teams nicht nennen (der Saisonwechsel lässt die alten Kaderzeilen offen).
+        .where(and(eq(s.teams.clubId, a.clubId), or(isNull(s.teams.archivedAt), gt(s.teams.archivedAt, now)),
+          sql`${s.teamMemberships.validFrom} <= ${now}`, or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))))
       : [];
     const teamsOf = new Map<string, string[]>();
     // Stammteam zuerst, dann Zweitteams.
