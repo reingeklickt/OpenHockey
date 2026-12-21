@@ -269,7 +269,8 @@ export function AddToPlaylist({ teamId, clipId }: { teamId: string; clipId: stri
   );
 }
 
-export function ClipList({ clips, selected }: { clips: ClipRow[]; selected: string | null }) {
+/** `full`: darf das ganze Video sehen. Wer nur Clips geteilt bekam, bekommt keinen Link aufs ganze Video (QA 21.12.). */
+export function ClipList({ clips, selected, full = true }: { clips: ClipRow[]; selected: string | null; full?: boolean }) {
   const t = useTranslations("video");
   if (!clips.length) return null;
   return (
@@ -279,7 +280,7 @@ export function ClipList({ clips, selected }: { clips: ClipRow[]; selected: stri
           {c.title}
         </Row>
       ))}
-      {selected && <Row href="?">{t("ganzesVideoZeigen")}</Row>}
+      {selected && full && <Row href="?">{t("ganzesVideoZeigen")}</Row>}
     </GroupedList>
   );
 }
