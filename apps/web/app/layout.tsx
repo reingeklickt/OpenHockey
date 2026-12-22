@@ -7,20 +7,31 @@ import "@fontsource-variable/atkinson-hyperlegible-next";
 import "./tokens.css";
 import { Footer } from "../lib/Footer";
 import { Providers } from "../lib/Providers";
+import { BAR_COLOR, THEME_SCRIPT } from "../lib/theme";
 
 export const metadata: Metadata = {
   title: "OpenHockey",
   icons: { icon: "/icons/icon-192.png", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "OpenHockey", statusBarStyle: "default" },
 };
-// Standard-Vereinsfarbe; die Shell setzt nach dem Laden die Farbe des Vereins.
-export const viewport: Viewport = { themeColor: "#0B5CAD", width: "device-width", initialScale: 1, viewportFit: "cover" };
+// Theme 22.12.: Statusleiste in der Farbe der Grundfläche je Schema (ruhig, passt zur festen Werkzeugleiste); eigene Wahl setzt lib/theme.ts.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: BAR_COLOR.light },
+    { media: "(prefers-color-scheme: dark)", color: BAR_COLOR.dark },
+  ],
+  colorScheme: "light dark", width: "device-width", initialScale: 1, viewportFit: "cover",
+};
 
 /** Sprache aus Cookie bzw. Browser (i18n/request.ts); `lang` liest auch `appLocale()` für Datums- und Zahlenformate. */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale}>
+    // suppressHydrationWarning: THEME_SCRIPT setzt data-theme/data-contrast vor React (Wahl unter „Mein Konto“ → Darstellung).
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <NextIntlClientProvider>
           <Providers>

@@ -196,6 +196,10 @@
       "video": {
         "titel": "Video",
         "stand": "Consent to video recordings"
+      },
+      "darstellung": {
+        "titel": "Appearance",
+        "stand": "{schema, select, light {Light} dark {Dark} other {Same as device}}, contrast {kontrast, select, more {high} other {same as device}}"
       }
     }
   },
@@ -3418,5 +3422,16 @@
     "videoSub": "Team videos, clips and playlists",
     "einrichten": "Set up for this team",
     "werSieht": "Wellness and load values are only visible to head coach and assistant coaches, and only with consent; health details only to explicitly authorised people."
+  },
+  "darstellung": {
+    "schema": "Colour scheme",
+    "system": "Same as device",
+    "hell": "Light",
+    "dunkel": "Dark",
+    "schemaHinweis": "Light is easier to read in a bright rink and outdoors, dark is easier on the eyes in the evening.",
+    "kontrast": "Contrast",
+    "hoch": "High",
+    "kontrastHinweis": "High makes secondary text darker and separators stronger, useful in harsh light or if you have low vision.",
+    "geraet": "Applies to this device only and is not saved in your account."
   }
 }

@@ -17,8 +17,6 @@ export function applyTint(tint: NonNullable<Me["club"]>["tint"] | undefined) {
   for (const [k, v] of vars) {
     if (v && HEX.test(v)) root.style.setProperty(k, v); else root.style.removeProperty(k);
   }
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta && tint && HEX.test(tint.tint)) meta.setAttribute("content", tint.tint);
 }
 
 async function logout() {
