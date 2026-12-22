@@ -24,6 +24,11 @@ const settingsSchema = z.object({
 }).strict();
 
 const DAY = 86_400_000;
+/**
+ * Erster Tag des Auswertungszeitraums, vom Vereinstag `to` aus gerechnet. Nicht vom UTC-Datum: das liegt kurz nach Mitternacht
+ * noch auf dem Vortag, der Zeitraum wäre dann einen Tag zu lang.
+ */
+const windowStart = (to: string) => new Date(Date.parse(`${to}T12:00:00Z`) - LOAD_CHRONIC_DAYS * 2 * DAY).toISOString().slice(0, 10);
 
 /**
  * v0.9.0 Teil G Belastung (Modul `load`). Nach Training und Spiel fragt ein Fragebogen eigener Art (`session_load`) Anstrengung
@@ -131,7 +136,7 @@ export class LoadController {
     if (!can(a, "load:view", this.team(a, teamId), now)) throw new ForbiddenException();
     const tz = await clubTimezone(this.db, a.clubId);
     const to = localDate(now, tz);
-    const from = new Date(now.getTime() - (LOAD_CHRONIC_DAYS * 2) * DAY).toISOString().slice(0, 10);
+    const from = windowStart(to);
     const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
     const rows = await this.sessions(a.clubId, players.map((p) => p.id), from, to);
     const cfg = await this.settingsOf(teamId);
@@ -156,7 +161,7 @@ export class LoadController {
     if (!own && !teamIds.some((t) => can(a, "load:view", this.team(a, t), now))) throw new NotFoundException();
     const tz = await clubTimezone(this.db, a.clubId);
     const to = localDate(now, tz);
-    const from = new Date(now.getTime() - (LOAD_CHRONIC_DAYS * 2) * DAY).toISOString().slice(0, 10);
+    const from = windowStart(to);
     const rows = (await this.sessions(a.clubId, [id], from, to)).map((r) => ({ day: r.day, value: Number(r.value) }));
     const cfg = teamIds[0] ? await this.settingsOf(teamIds[0]) : { method: "ewma" as const, zones: { ...LOAD_DEFAULT_ZONES } };
     return { from, to, daily: dailySeries(rows, from, to), ...playerLoad(rows, to, cfg.method, cfg.zones) };

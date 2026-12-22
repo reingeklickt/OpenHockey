@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
@@ -93,8 +93,10 @@ describe("v0.9.0 Teil G: Belastung", () => {
     const [ev] = await db.insert(s.events).values({ teamId: ids.u11, type: "training", startsAt: new Date(end.getTime() - 90 * 60_000), endsAt: end, location: "Halle" }).returning();
     const [u] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, "eltern1@dummy.test"));
     await db.insert(s.rsvps).values({ eventId: ev!.id, playerId: ben, status: "yes", answeredByUserId: u!.id });
-    // Vor dem Anlegen beendete Termine zählen nicht: Abfrage gilt seit gestern.
-    await db.update(s.surveys).set({ createdAt: new Date(Date.now() - 86400_000) }).where(eq(s.surveys.kind, "session_load"));
+    // Vor dem Anlegen beendete Termine zählen nicht: Abfrage gilt seit gestern (auch startsOn, sonst fällt das Training
+    // kurz nach Mitternacht heraus, weil es am Vortag begonnen hat).
+    const yesterday = new Date(Date.now() - 86400_000);
+    await db.update(s.surveys).set({ createdAt: yesterday, startsOn: yesterday.toISOString().slice(0, 10) }).where(eq(s.surveys.kind, "session_load"));
     await sweepSurveyRounds(db, { pushEnabled: false });
     const [r] = await db.select().from(s.surveyRounds).where(eq(s.surveyRounds.eventId, ev!.id));
     roundId = r!.id;
@@ -133,6 +135,13 @@ describe("v0.9.0 Teil G: Belastung", () => {
     const p1 = await login("eltern1@dummy.test");
     const own = (await p1.get(`/players/${ben}/load`).expect(200)).body;
     expect(own.daily.length).toBe(57);
+    // Kurz nach Mitternacht (Vereinszeit) ist in UTC noch gestern: Der Zeitraum bleibt gleich lang.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${new Date().toISOString().slice(0, 10)}T23:30:00Z`) });
+    try {
+      expect((await p1.get(`/players/${ben}/load`).expect(200)).body.daily.length).toBe(57);
+    } finally {
+      vi.useRealTimers();
+    }
     await (await login("eltern2@dummy.test")).get(`/players/${ben}/load`).expect(404);
     await (await login("admin@dummy.test")).get(`/players/${ben}/load`).expect(404);
   });
