@@ -52,7 +52,8 @@ export default function Home() {
     setEvents((l) => l && l.map((e) => (e.id !== eventId ? e : { ...e, players: e.players.map((p) => (p.playerId === playerId ? { ...p, status } : p)) })));
 
   const nameOf = (p: { firstName: string; self?: boolean }) => (p.self ? t("du") : p.firstName);
-  const names = (l: { firstName: string; self?: boolean }[]) => new Intl.ListFormat(appLocale(), { type: "conjunction" }).format(l.map(nameOf));
+  /** Aufzählung nach „für“: „für dich und Anna“. */
+  const names = (l: { firstName: string; self?: boolean }[]) => new Intl.ListFormat(appLocale(), { type: "conjunction" }).format(l.map((p) => (p.self ? t("dich") : p.firstName)));
 
   /** Ein Tipp speichert sofort; die Meldung bietet Rückgängig an (zurück zur vorherigen Antwort oder zu „Offen“). */
   async function answer(ev: Ev, p: Player, status: RsvpStatus) {
@@ -149,11 +150,11 @@ export default function Home() {
           {hero && (
             <section className={s.hero} aria-label={`${title(hero)}, ${dateLabel(hero.startsAt, tz)}`}>
               <p className={s.heroWhen}>{t("alsNaechstesAm", { when: heroWhen(hero) })}</p>
-              <a href={`/events/${hero.id}`} className={s.heroLink} aria-label={`${title(hero)}, ${details(hero)}`}>
+              <a href={`/events/${hero.id}`} className={s.heroLink}>
                 <span className={s.heroTime}>{timeRange(hero.startsAt, hero.endsAt, tz).slice(0, 5)}</span>
                 <span className={s.heroText}>
                   <span className={s.heroTitle}>{title(hero)}</span>
-                  <span className={s.meta}><SrOnly>{dateLabel(hero.startsAt, tz)}, {timeRange(hero.startsAt, hero.endsAt, tz)}, </SrOnly>{t("bis", { time: timeRange(hero.startsAt, hero.endsAt, tz).split(/[–-]/)[1]?.trim() ?? "" })}, {hero.location}</span>
+                  <span className={s.meta}><SrOnly>{dateLabel(hero.startsAt, tz)}, </SrOnly>{t("bis", { time: timeRange(hero.startsAt, hero.endsAt, tz).split(/[–-]/)[1]?.trim() ?? "" })}, {hero.location}<SrOnly>, {details(hero)}</SrOnly></span>
                 </span>
                 <ChevronRight size={18} aria-hidden className={s.chevron} />
               </a>
@@ -181,10 +182,11 @@ export default function Home() {
                     <section key={ev.id} className={s.event} data-cancelled={cancelled || undefined} aria-label={`${title(ev)}, ${dateLabel(ev.startsAt, tz)}`}>
                       <div className={s.head}>
                         <DateBlock iso={ev.startsAt} tz={tz} />
-                        <a href={`/events/${ev.id}`} className={s.headText} aria-label={`${title(ev)}, ${details(ev)}`}>
+                        <a href={`/events/${ev.id}`} className={s.headText}>
                           <span className={s.title}>{title(ev)}</span>
                           <span className={s.meta}><SrOnly>{dateLabel(ev.startsAt, tz)}, </SrOnly><span className={s.time}>{timeRange(ev.startsAt, ev.endsAt, tz)}</span>, {ev.location}</span>
                           {ev.note && <span className={s.note}>{ev.note}</span>}
+                          <SrOnly>{details(ev)}</SrOnly>
                         </a>
                         {cancelled && <StatusPill tone="error">{ta("faelltAus")}</StatusPill>}
                       </div>

@@ -79,7 +79,22 @@ test.describe("Handy-Ansicht", () => {
     // Segment 44 px hoch (Tippfläche), Titel des Termins führt zur Terminseite
     const box = await page.getByRole("group", { name: "Zusage für Anna" }).first().getByRole("button", { name: "Ja" }).boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
+    // Der Link nennt Screenreadern auch Uhrzeit und Ort
+    await expect(page.getByRole("link", { name: /bis \d\d:\d\d Uhr, .+, Details und Zusagen/ }).first()).toBeVisible();
     await page.getByRole("link", { name: /Details und Zusagen/ }).first().click();
     await expect(page).toHaveURL(/\/events\//);
+  });
+
+  test("Termine: „Vielleicht“ behält auf schmalen Handys sein Symbol, nichts ragt heraus (Review PR 186)", async ({ page }) => {
+    await login(page, users.parent);
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/me");
+      const maybe = page.getByRole("group", { name: "Zusage für Anna" }).first().getByRole("button", { name: "Vielleicht" });
+      await maybe.click();
+      await expect(maybe).toHaveAttribute("aria-pressed", "true");
+      expect((await maybe.locator("svg").boundingBox())!.width, `${width} px`).toBeGreaterThanOrEqual(16);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBeLessThanOrEqual(width);
+    }
   });
 });
