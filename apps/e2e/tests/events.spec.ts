@@ -26,13 +26,13 @@ test.describe.serial("Termine und Zusagen", () => {
   test("Elternteil sagt für das eigene Kind zu und wieder ab", async ({ page }) => {
     await login(page, users.parent);
     const card = page.locator("section", { hasText: where });
-    await card.getByRole("button", { name: "Ja" }).click();
+    await card.getByRole("radio", { name: "Ja" }).click();
     await expect(card).toContainText("Anna: Zugesagt");
     await page.reload();
     await expect(page.locator("section", { hasText: where })).toContainText("Anna: Zugesagt");
-    await page.locator("section", { hasText: where }).getByRole("button", { name: "Nein" }).click();
+    await page.locator("section", { hasText: where }).getByRole("radio", { name: "Nein" }).click();
     await expect(page.locator("section", { hasText: where })).toContainText("Anna: Abgesagt");
-    await page.locator("section", { hasText: where }).getByRole("button", { name: "Ja" }).click();
+    await page.locator("section", { hasText: where }).getByRole("radio", { name: "Ja" }).click();
     await expect(page.locator("section", { hasText: where })).toContainText("Anna: Zugesagt");
   });
 

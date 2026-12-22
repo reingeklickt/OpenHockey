@@ -137,3 +137,29 @@ export const AREAS: Record<"team" | "spiele" | "kalender" | "mitteilungen" | "le
     { href: "/video", label: "video", show: (m) => isCoachDesk(m) && m.modules.includes("video") },
   ],
 };
+
+/**
+ * Plan-Design-Review D7: Die Suche findet auch Seiten über ihren (alten) Menünamen, z. B. „Stammdaten“ oder „Fragebögen“,
+ * und führt zur neuen Stelle. Nur Seiten, die die Navigation dieser Person zeigen würde; der Server prüft trotzdem selbst.
+ */
+const ALIASES: AreaTab[] = [
+  { href: "/leistung", label: "wellness", show: (m) => seesPerformance(m) && m.modules.includes("wellness") },
+  { href: "/leistung", label: "belastung", show: (m) => seesPerformance(m) && m.modules.includes("load") },
+];
+export function findPages(me: Me, term: string, label: (l: NavLabel) => string): { href: string; label: NavLabel }[] {
+  const q = term.trim().toLocaleLowerCase();
+  if (q.length < 2) return [];
+  const all = [
+    ...visibleNav(me).filter((i) => !i.search),
+    ...CLUB_TILES.filter((x) => x.show(me)),
+    ...Object.values(AREAS).flat().filter((x) => x.show(me)),
+    ...ALIASES.filter((x) => x.show(me)),
+  ];
+  const seen = new Set<string>();
+  return all.filter((x) => {
+    const key = `${x.href}|${x.label}`;
+    if (seen.has(key) || !label(x.label).toLocaleLowerCase().includes(q)) return false;
+    seen.add(key);
+    return true;
+  }).map(({ href, label: l }) => ({ href, label: l }));
+}

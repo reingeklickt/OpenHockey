@@ -71,13 +71,13 @@ test.describe("Handy-Ansicht", () => {
     await expect(page.getByText(/^Als Nächstes, /)).toBeVisible();
     const filter = page.getByRole("group", { name: "Termine zeigen für" });
     await expect(filter.getByRole("button")).toHaveText(["Alle", /Anna|Paul/, /Anna|Paul/]);
-    await expect(page.getByRole("group", { name: "Zusage für Paul" }).first()).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "Zusage für Paul" }).first()).toBeVisible();
     await filter.getByRole("button", { name: "Anna" }).click();
     await expect(filter.getByRole("button", { name: "Anna" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("group", { name: "Zusage für Paul" })).toHaveCount(0);
-    await expect(page.getByRole("group", { name: "Zusage für Anna" }).first()).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "Zusage für Paul" })).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "Zusage für Anna" }).first()).toBeVisible();
     // Segment 44 px hoch (Tippfläche), Titel des Termins führt zur Terminseite
-    const box = await page.getByRole("group", { name: "Zusage für Anna" }).first().getByRole("button", { name: "Ja" }).boundingBox();
+    const box = await page.getByRole("radiogroup", { name: "Zusage für Anna" }).first().getByRole("radio", { name: "Ja" }).boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
     // Der Link nennt Screenreadern auch Uhrzeit und Ort
     await expect(page.getByRole("link", { name: /bis \d\d:\d\d Uhr, .+, Details und Zusagen/ }).first()).toBeVisible();
@@ -90,11 +90,25 @@ test.describe("Handy-Ansicht", () => {
     for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/me");
-      const maybe = page.getByRole("group", { name: "Zusage für Anna" }).first().getByRole("button", { name: "Vielleicht" });
+      const maybe = page.getByRole("radiogroup", { name: "Zusage für Anna" }).first().getByRole("radio", { name: "Vielleicht" });
       await maybe.click();
-      await expect(maybe).toHaveAttribute("aria-pressed", "true");
+      await expect(maybe).toHaveAttribute("aria-checked", "true");
       expect((await maybe.locator("svg").boundingBox())!.width, `${width} px`).toBeGreaterThanOrEqual(16);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBeLessThanOrEqual(width);
     }
   });
+
+  test("Suche findet alte Menünamen (D7), Team zeigt „Mein Konto“ (D9)", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/suche?q=Stammdaten");
+    const pages = page.getByRole("region").or(page.locator("section")).filter({ has: page.getByRole("heading", { name: "Seiten" }) });
+    await pages.getByRole("link", { name: "Stammdaten" }).click();
+    await expect(page).toHaveURL(/\/stammdaten$/);
+    await forgetSession(page);
+    await login(page, users.parent);
+    await page.goto("/team");
+    await page.getByRole("main").getByRole("link", { name: /Mein Konto/ }).click();
+    await expect(page).toHaveURL(/\/konto$/);
+  });
 });
+

@@ -160,14 +160,14 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 }
 /* Review PR 186: Ohne das schrumpft das Symbol bei „Vielleicht“ auf schmalen Handys auf 0 px. */
 .rsvpSegment svg { flex: none; }
-.rsvpSegment:hover:not([aria-pressed="true"]):not(:disabled) { background: color-mix(in srgb, var(--c-text) 6%, transparent); }
+.rsvpSegment:hover:not([aria-checked="true"]):not(:disabled) { background: color-mix(in srgb, var(--c-text) 6%, transparent); }
 .rsvpSegment:focus-visible { outline: 3px solid var(--c-link); outline-offset: 1px; }
 .rsvpSegment:disabled { opacity: .5; cursor: not-allowed; }
-.rsvpSegment.rsvp-yes[aria-pressed="true"] { background: var(--success); color: #FFFFFF; font-weight: 700; }
-.rsvpSegment.rsvp-no[aria-pressed="true"] { background: var(--error); color: #FFFFFF; font-weight: 700; }
+.rsvpSegment.rsvp-yes[aria-checked="true"] { background: var(--success); color: #FFFFFF; font-weight: 700; }
+.rsvpSegment.rsvp-no[aria-checked="true"] { background: var(--error); color: #FFFFFF; font-weight: 700; }
 /* „Vielleicht“ gewählt: helle Fläche wie ein gewähltes Segment, Symbol in Warnfarbe (Gelb mit weißer Schrift wäre zu laut). */
-.rsvpSegment.rsvp-maybe[aria-pressed="true"] { background: var(--c-segment-selected); color: var(--c-text); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
-.rsvpSegment.rsvp-maybe[aria-pressed="true"] svg { color: var(--c-warning); }
+.rsvpSegment.rsvp-maybe[aria-checked="true"] { background: var(--c-segment-selected); color: var(--c-text); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.rsvpSegment.rsvp-maybe[aria-checked="true"] svg { color: var(--c-warning); }
 
 /* ---------- Datumsblock ---------- */
 .dateBlock { flex: none; display: grid; justify-items: center; width: 48px; line-height: 1.1; }

@@ -18,6 +18,8 @@
       "verein": "Verein"
     },
     "eintrag": {
+      "wellness": "Wellness",
+      "belastung": "Belastung",
       "heute": "Heute",
       "termine": "Termine",
       "kalender": "Kalender",
@@ -755,6 +757,9 @@
     "liveErfassen": "Live erfassen"
   },
   "termine": {
+    "ohneNetz": "Ohne Netz gespeichert, wird gesendet, sobald wieder Netz da ist.",
+    "wirdGesendet": "wird gesendet",
+    "dienstHinweis": "Du hast an diesem Termin den Dienst {kinds}. <a>Am Termin abgeben</a>, falls du nicht kommst.",
     "titel": "Termine",
     "hallo": "Hallo {name}.",
     "gespeichert": "{name}: {status, select, yes {Zusage gespeichert} maybe {„Vielleicht“ gespeichert} other {Absage gespeichert}}",
@@ -1185,6 +1190,7 @@
     "keineBerechtigung": "Die Berechtigung wurde nicht erteilt."
   },
   "suche": {
+    "seiten": "Seiten",
     "suche": "Suche",
     "suchbegriff": "Suchbegriff",
     "teamsTermineSpielerPersonen": "Teams, Termine, Spieler, Personen, Mitteilungen und Übungen. Mindestens 2 Zeichen.",
@@ -3386,6 +3392,9 @@
     "loeschenAria": "{name} vom {day} löschen"
   },
   "teamBereich": {
+    "deinKonto": "Für dich",
+    "konto": "Mein Konto",
+    "kontoSub": "Benachrichtigungen, Kontaktdaten, Kalender-Abo",
     "titel": "Team",
     "leer": "Hier erscheint, was dein Verein für dein Team freigibt: Kontakte, Statistik, Tests und Videos.",
     "werte": "Werte",

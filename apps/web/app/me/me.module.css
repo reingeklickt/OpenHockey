@@ -50,7 +50,10 @@
 
 /* Je Kind eine Zeile: Name links, Segmentschalter rechts; am Rechner höchstens 360 px breit. */
 .player { display: flex; align-items: center; gap: var(--space-md); padding: 0 var(--space-lg) var(--space-md) calc(var(--space-lg) + 48px + var(--space-md)); }
-.player > [role="group"] { flex: 1; max-width: 360px; }
+.player > [role="group"], .player > [role="radiogroup"] { flex: 1; max-width: 360px; }
+.player { flex-wrap: wrap; }
+/* D5/D6: „wird gesendet“ und Hinweis auf eigene Dienste unter dem Segment. */
+.pending, .duty { flex-basis: 100%; font-size: 13px; color: var(--c-muted); display: inline-flex; align-items: center; gap: 4px; }
 .playerName { flex: none; width: 64px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 420px) { .player { padding-left: var(--space-lg); } }
 /* Sehr schmal (320 px): Name über dem Segmentschalter, sonst scrollt die Seite seitlich. */

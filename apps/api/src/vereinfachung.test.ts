@@ -95,4 +95,16 @@ describe("Vereinfachung 21.12.: Termin als Kalenderdatei, Positionen, eigenes Ko
     expect(r.body.slots).toEqual([expect.objectContaining({ venueId: halle, venueName: "Eishalle Vereinfachung", weekday: 3, startsAt: "17:00", endsAt: "18:15" })]);
     await (await login("eltern1@dummy.test")).get(`/teams/${ids.u11}/ice-slots`).expect(403);
   });
+
+  it("PUT /events/:id/rsvp mit „Nein“ nennt eigene Dienste für das Kind (D6), sonst keine", async () => {
+    const coach = await login("trainer@dummy.test");
+    const id = await newEvent(coach, 6);
+    const task = (await send(coach, "post", `/events/${id}/helpers`, { kind: "Kasse", slots: 1 }).expect(201)).body.id;
+    const parent = await login("eltern1@dummy.test");
+    const ben = await playerId("Ben");
+    await send(parent, "put", `/helpers/${task}/signup?player=${ben}`).expect(200);
+    expect((await send(parent, "put", `/events/${id}/rsvp?player=${ben}`, { status: "no" }).expect(200)).body.duties).toEqual(["Kasse"]);
+    expect((await send(parent, "put", `/events/${id}/rsvp?player=${ben}`, { status: "yes" }).expect(200)).body.duties).toEqual([]);
+  });
 });
+
