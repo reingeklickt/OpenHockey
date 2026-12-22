@@ -56,7 +56,7 @@ export default function VideoPage() {
   const waiting = data?.videos.find((v) => v.status === "uploading") ?? null;
 
   return (
-    <Shell title={t("titel")}>
+    <Shell title={t("titel")} area="leistung">
       {teams.length > 1 && <SelectField label={t("team")} value={teamId} onChange={(e) => setTeamId(e.target.value)}><TeamOptions teams={teams} /></SelectField>}
       {error && <Notice tone="error">{error}</Notice>}
       {teamId && !data && !error && <Loading lines={4} />}

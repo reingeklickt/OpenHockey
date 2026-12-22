@@ -3,7 +3,7 @@
 .create { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0 0 var(--space-lg); }
 .createLink {
   display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-lg);
-  border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font-weight: 600; text-decoration: none;
+  border: 0; border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
 }
 .createLink:hover { filter: brightness(1.06); }
 

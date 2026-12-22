@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { forgetSession, login, users } from "../helpers";
+import { forgetSession, login, users, HOME } from "../helpers";
 
 /** M10 Kader und Profile: sportliche Angaben, Selbstpflege, Kontaktliste mit Freigabe, Hallen mit Konfliktwarnung. */
 
@@ -94,12 +94,12 @@ test.describe("M10: Kader und Profile", () => {
       await page.getByRole("button", { name: /^Anlegen/ }).click();
     };
     await create(16, 18);
-    await expect(page).toHaveURL(/\/me$/);
+    await expect(page).toHaveURL(HOME);
     await create(17, 19);
     await expect(page.getByText("Die Halle ist zu dieser Zeit schon belegt")).toBeVisible();
     await expect(page.getByText(/U11 A, Training/)).toBeVisible();
     await page.getByRole("button", { name: "Trotzdem anlegen" }).click();
-    await expect(page).toHaveURL(/\/me$/);
+    await expect(page).toHaveURL(HOME);
 
     // Kalender mit Hallenfilter zeigt beide Termine
     await page.goto("/kalender");

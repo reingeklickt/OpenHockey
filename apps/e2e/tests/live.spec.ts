@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureLocal, login, users } from "../helpers";
+import { futureLocal, login, users, openNewEvent, HOME } from "../helpers";
 
 /**
  * M15 Teil B: Live-Erfassung mit Warteschlange ohne Netz, Spielbericht zum Korrigieren,
@@ -14,13 +14,13 @@ test.describe.serial("M15: Live-Erfassung und Spielbericht", () => {
 
   test("Trainer erfasst live, auch ohne Netz, und korrigiert im Spielbericht", async ({ page, context }) => {
     await login(page, users.coach);
-    await page.getByRole("link", { name: /Neuer Termin U11 A/ }).click();
+    await openNewEvent(page);
     await page.getByLabel("Art").selectOption("game");
     await page.getByLabel("Beginn").fill(futureLocal(10, "11:00"));
     await page.getByLabel("Ende").fill(futureLocal(10, "13:00"));
     await page.getByLabel("Ort", { exact: true }).fill(PLACE);
     await page.getByRole("button", { name: /Anlegen/ }).click();
-    await expect(page).toHaveURL(/\/me$/);
+    await expect(page).toHaveURL(HOME);
     await page.goto(`/suche?q=${encodeURIComponent(PLACE)}`);
     await page.getByRole("link", { name: /Spiel U11 A/ }).first().click();
     const section = page.getByRole("region", { name: "Spiel", exact: true });

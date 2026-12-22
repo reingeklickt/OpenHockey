@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureLocal, login, users } from "../helpers";
+import { futureLocal, login, users, openNewEvent, HOME } from "../helpers";
 
 /**
  * M14 Teil C+D: Teilgruppe anlegen, Termin nur für die Teilgruppe (Eltern anderer Kinder sehen ihn nicht),
@@ -24,14 +24,15 @@ test.describe.serial("M14: Teilgruppen und Nominieren", () => {
   test("Termin für die Teilgruppe: Petra sieht ihn mit Anna, Bens Elternteil nicht", async ({ page, browser }) => {
     await login(page, users.coach);
     await page.goto("/me");
-    await page.getByRole("link", { name: /Neuer Termin U11 A/ }).click();
+    await openNewEvent(page);
     await page.getByLabel("Art").selectOption("training");
     await page.getByLabel("Beginn").fill(futureLocal(45, "18:00"));
     await page.getByLabel("Ende").fill(futureLocal(45, "19:30"));
     await page.getByLabel("Für wen").selectOption({ label: `Teilgruppe ${group}` });
     await page.getByLabel("Ort", { exact: true }).fill(where);
     await page.getByRole("button", { name: `Anlegen und Eltern der Teilgruppe ${group} benachrichtigen` }).click();
-    await expect(page).toHaveURL(/\/me$/);
+    await expect(page).toHaveURL(HOME);
+    await page.goto("/me");
     await expect(page.locator("section", { hasText: where })).toBeVisible();
 
     const petra = await browser.newPage();
@@ -48,6 +49,7 @@ test.describe.serial("M14: Teilgruppen und Nominieren", () => {
 
   test("Trainer nominiert Ben; danach sieht Bens Elternteil den Termin", async ({ page, browser }) => {
     await login(page, users.coach);
+    await page.goto("/me"); // Trainerstab landet auf „Heute“
     await page.locator("section", { hasText: where }).getByRole("link", { name: /Details/ }).click();
     await expect(page.getByText(`Teilgruppe ${group}`)).toBeVisible();
     const section = page.locator("section", { has: page.getByRole("heading", { name: "Nominieren" }) });
@@ -63,6 +65,7 @@ test.describe.serial("M14: Teilgruppen und Nominieren", () => {
 
   test("Aufräumen: Termin absagen, dann lässt sich die Teilgruppe löschen", async ({ page }) => {
     await login(page, users.coach);
+    await page.goto("/me"); // Trainerstab landet auf „Heute“
     await page.locator("section", { hasText: where }).getByRole("link", { name: /Details/ }).click();
     await page.getByRole("button", { name: "Termin absagen" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Absagen" }).click();

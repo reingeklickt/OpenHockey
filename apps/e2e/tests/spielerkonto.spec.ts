@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { forgetSession, linkIn, login, users, waitForMail } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail, openClubArea } from "../helpers";
 
 /** Passwort über den Link aus der Einladungsmail setzen (wie admin.spec.ts). */
 async function setPassword(page: Page, email: string, password: string) {
@@ -18,7 +18,7 @@ test.describe("Spielerkonten (M7)", () => {
     test.setTimeout(180_000);
     const born = `${new Date().getFullYear() - 17}-01-15`; // sicher über 16
     await login(page, users.admin);
-    await page.getByRole("link", { name: "Stammdaten" }).click();
+    await openClubArea(page, "Stammdaten");
     await page.getByRole("button", { name: "Neuer Spieler" }).click();
     await page.getByLabel("Vorname").fill("Lena");
     await page.getByLabel("Nachname").fill("Konto");
@@ -28,7 +28,7 @@ test.describe("Spielerkonten (M7)", () => {
     await expect(page.getByText("Lena Konto", { exact: true })).toBeVisible();
 
     // Elternteil für Lena (neue E-Mail) über die Verwaltung
-    await page.getByRole("link", { name: "Verwaltung" }).click();
+    await openClubArea(page, "Verwaltung");
     await page.getByLabel("Name", { exact: true }).fill("Lars Konto");
     await page.getByLabel("E-Mail", { exact: true }).fill("lars-konto@dummy.test");
     await page.getByRole("checkbox", { name: "Lena Konto" }).check();
@@ -36,7 +36,7 @@ test.describe("Spielerkonten (M7)", () => {
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
 
     // Spielerkonto aus den Stammdaten; die Eltern-E-Mail wird abgelehnt
-    await page.getByRole("link", { name: "Stammdaten" }).click();
+    await openClubArea(page, "Stammdaten");
     await page.getByRole("button", { name: /^Lena Konto/ }).click(); // M9: Zeile aufklappen
     const invite = page.getByRole("form", { name: "Spielerkonto für Lena einladen" });
     await invite.getByLabel("E-Mail von Lena").fill("lars-konto@dummy.test");

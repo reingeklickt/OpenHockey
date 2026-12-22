@@ -37,9 +37,9 @@ export default function Massnahmen() {
   }, [scope]);
   useEffect(() => { if (on) load(); }, [on, load]);
 
-  if (me && !on) return <Shell title={t("titel")}><Notice tone="info">{t("modulAus")}</Notice></Shell>;
+  if (me && !on) return <Shell title={t("titel")} area="kalender"><Notice tone="info">{t("modulAus")}</Notice></Shell>;
   return (
-    <Shell title={t("titel")}>
+    <Shell title={t("titel")} area="kalender">
       <p className={m.lead}>{t("einleitung")}</p>
       {data?.canManage && !creating && <Actions><Button variant="primary" onPress={() => setCreating(true)}><Plus size={18} aria-hidden />{t("neu")}</Button></Actions>}
       {error && <Notice tone="error">{error}</Notice>}

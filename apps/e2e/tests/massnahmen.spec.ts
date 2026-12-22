@@ -16,7 +16,7 @@ test.describe("#93 Maßnahmen über mehrere Teams", () => {
     await form.getByLabel("Von").fill(day(20));
     await form.getByLabel("Bis").fill(day(22));
     await form.getByLabel("Ort").fill("Sportschule");
-    await form.getByRole("checkbox", { name: "U11 A" }).check();
+    await form.getByRole("checkbox", { name: "U11 A", exact: true }).check();
     await form.getByRole("checkbox", { name: "U13 A" }).check();
     await form.getByRole("button", { name: "Anlegen" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "E2E-Lehrgang" })).toBeVisible();
@@ -47,7 +47,9 @@ test.describe("#93 Maßnahmen über mehrere Teams", () => {
     // Eltern von Ben (U11) finden die Maßnahme in der Navigation und sagen zu.
     await forgetSession(page);
     await login(page, users.parent1);
-    await page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: "Maßnahmen" }).click();
+    // Vereinfachung 21.12.: Maßnahmen stehen als Umschalter beim Kalender.
+    await page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: "Kalender", exact: true }).click();
+    await page.getByRole("navigation", { name: "Unterseiten" }).getByRole("link", { name: "Maßnahmen" }).click();
     await page.getByRole("link", { name: /E2E-Lehrgang/ }).click();
     await expect(page.getByText("Für Ben")).toBeVisible();
     await expect(page.getByText("Unterkunft buchen")).toHaveCount(0);

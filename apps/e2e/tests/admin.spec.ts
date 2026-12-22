@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { forgetSession, linkIn, login, users, waitForMail } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail, openClubArea } from "../helpers";
 
 test.describe("Verwaltung", () => {
   test("Admin lädt ein Elternteil ein, die Person legt ein Passwort fest und sieht das Kind", async ({ page }) => {
     const email = "neu-eltern@dummy.test";
     await login(page, users.admin);
-    await page.getByRole("link", { name: "Verwaltung" }).click();
+    await openClubArea(page, "Verwaltung");
     await page.getByLabel("Name", { exact: true }).fill("Nora Neu");
     await page.getByLabel("E-Mail", { exact: true }).fill(email);
     await page.getByRole("checkbox", { name: "Greta Test" }).check(); // U11
@@ -24,13 +24,14 @@ test.describe("Verwaltung", () => {
 
     await login(page, email, "einladung-passwort-1");
     await expect(page.getByText("Hallo Nora Neu.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Verein", exact: true })).toHaveCount(0);
   });
 
   test("Eltern und Trainer haben keinen Zugang zur Verwaltung", async ({ page }) => {
     for (const email of [users.parent, users.coach]) {
       await login(page, email);
-      await expect(page.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
+      await page.goto("/vereinsbereich");
+      await expect(page.getByRole("main").getByRole("link", { name: /^Verwaltung/ })).toHaveCount(0);
       await page.goto("/admin");
       await expect(page.getByText("Nur für Admins.")).toBeVisible();
       await page.getByRole("button", { name: "Abmelden" }).click();

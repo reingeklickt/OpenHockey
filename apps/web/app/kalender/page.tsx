@@ -79,7 +79,7 @@ export default function Kalender() {
   const days = view === "month" && day ? [day] : [...byDay.keys()];
 
   return (
-    <Shell title={t("titel")}>
+    <Shell title={t("titel")} area="kalender">
       {me && me.clubs.length === 0 ? <Notice>{ta("keinVereinTermine")}</Notice> : <>
       <div className={s.toolbar}>
         <div className={s.monthNav}>

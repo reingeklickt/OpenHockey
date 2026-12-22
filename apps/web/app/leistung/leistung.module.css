@@ -1,0 +1,3 @@
+/* Design-Review 21.12.: „Für dieses Team einrichten“ als Gruppentitel (wie bei gruppierten Listen), damit die Überschriften
+   „Wellness-Check-in“ und „Belastung“ darunter nicht gleich laut wie der Abschnitt selbst wirken. */
+.setupTitle { font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--c-muted); margin: var(--space-2xl) 0 0; }

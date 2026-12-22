@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { forgetSession, linkIn, login, users, waitForMail } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail, openTeamArea } from "../helpers";
 
 /** M11 Module und Gruppen: Bereiche schalten, Gruppe aus Vorlage, Person aufnehmen, „Wer ist wer“, Betreuer im Trainerstab. */
 
@@ -23,7 +23,7 @@ test.describe("M11: Module und Gruppen", () => {
 
     await forgetSession(page);
     await login(page, users.parent1);
-    await page.getByRole("link", { name: "Wer ist wer" }).first().click();
+    await openTeamArea(page, "Wer ist wer");
     await expect(page).toHaveURL(/\/verein$/);
     await expect(page.getByRole("heading", { name: "Vorstand" })).toBeVisible();
     await expect(page.getByText("Kasse")).toBeVisible();

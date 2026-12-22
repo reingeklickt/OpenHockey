@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { localToUtc } from "@openhockey/shared";
 import { api, ApiError, useMe } from "../../../../lib/api";
+import { homePath } from "../../../../lib/shell/nav";
 import { CalendarPlus } from "lucide-react";
 import { Actions, Button, Field, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../../lib/Venue";
@@ -40,7 +41,7 @@ export default function NewEvent() {
         note: String(f.get("note")) || undefined, weeklyCount: Number(f.get("weekly")) || 1,
         allowConflict: conflict !== null, subgroupId: subgroupId || undefined,
       } });
-      window.location.href = "/me";
+      window.location.href = homePath(me);
     } catch (err) {
       const c = venueConflictOf(err);
       if (c) { setConflict(c); setError(""); return; }
@@ -74,7 +75,7 @@ export default function NewEvent() {
         <Field label={tr("woechentlichWiederholen")} name="weekly" type="number" min={1} max={52} defaultValue={1} hint={tr("anzahlTermineInsgesamt1")} />
         {error && <Notice tone={pastOk ? "warning" : "error"}>{error}</Notice>}
         {conflict && <ConflictWarning data={conflict} tz={me?.club?.timezone ?? "Europe/Berlin"} action={tr("trotzdemAnlegen")} />}
-        <Actions><Button variant="primary" type="submit"><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? tr("trotzdemAnlegen") : subgroupId ? tr("anlegenTeilgruppe", { name: subgroups?.subgroups.find((g) => g.id === subgroupId)?.name ?? "" }) : tr("anlegenUndElternVon", { v1: team?.name ?? tr("team") })}</Button><a href="/me">{tr("abbrechen")}</a></Actions>
+        <Actions><Button variant="primary" type="submit"><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? tr("trotzdemAnlegen") : subgroupId ? tr("anlegenTeilgruppe", { name: subgroups?.subgroups.find((g) => g.id === subgroupId)?.name ?? "" }) : tr("anlegenUndElternVon", { v1: team?.name ?? tr("team") })}</Button><a href={homePath(me)}>{tr("abbrechen")}</a></Actions>
       </Surface>
     </Shell>
   );

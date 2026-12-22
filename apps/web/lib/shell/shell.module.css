@@ -139,3 +139,5 @@ a.menuButton[aria-current="page"] { background: var(--c-soft); color: var(--c-so
 .areaTab:hover { background: color-mix(in srgb, var(--c-text) 6%, transparent); }
 .areaTab[aria-current="page"] { background: var(--c-segment-selected); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .areaTab:focus-visible { outline: 3px solid var(--c-link); outline-offset: 1px; }
+/* Design-Review 21.12.: vier Unterseiten (Leistung) passen am Handy (390 px) in eine Zeile. */
+@media (max-width: 899px) { .areaTab { padding: 0 var(--space-md); } }

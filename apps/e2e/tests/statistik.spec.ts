@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { futureLocal, login, users } from "../helpers";
+import { futureLocal, login, users, openNewEvent, HOME } from "../helpers";
 
 /**
  * M15 Teil C: Statistik aus einem beendeten Spiel (Feldspieler, Team), Einstellungen je Team:
@@ -20,14 +20,14 @@ test.describe.serial("M15: Statistik", () => {
 
   test("Trainer erfasst ein vergangenes Spiel und sieht die Werte", async ({ page }) => {
     await login(page, users.coach);
-    await page.getByRole("link", { name: /Neuer Termin U11 A/ }).click();
+    await openNewEvent(page);
     await page.getByLabel("Art").selectOption("game");
     await page.getByLabel("Beginn").fill(futureLocal(-1, "10:00"));
     await page.getByLabel("Ende").fill(futureLocal(-1, "12:00"));
     await page.getByLabel("Ort", { exact: true }).fill(PLACE);
     await page.getByRole("button", { name: /Anlegen/ }).click();
     await page.getByRole("button", { name: /Trotzdem anlegen/ }).click();
-    await expect(page).toHaveURL(/\/me$/);
+    await expect(page).toHaveURL(HOME);
     await page.goto(`/suche?q=${encodeURIComponent(PLACE)}`);
     await page.getByRole("link", { name: /Spiel U11 A/ }).first().click();
     const section = page.getByRole("region", { name: "Spiel", exact: true });

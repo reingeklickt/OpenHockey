@@ -26,7 +26,25 @@ export async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("E-Mail", { exact: true }).fill(email);
   await page.getByLabel("Passwort", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Anmelden" }).click();
-  await expect(page).toHaveURL(/\/me$/);
+  // Usability-Review 21.12. (U1): Trainerstab und Verwaltung landen auf „Heute“ (/start), alle anderen auf „Termine“ (/me).
+  await expect(page).toHaveURL(/\/(start|me)$/);
+}
+
+/**
+ * Vereinfachung 21.12.: Verwaltung, Stammdaten, Teamwechsel, Saisonwechsel, Gruppen, Wer ist wer und Einstellungen stehen für
+ * den Trainerstab und die Verwaltung auf der Sammelseite „Verein“ (/vereinsbereich), nicht mehr einzeln in der Seitenleiste.
+ */
+export async function openClubArea(page: Page, entry: string) {
+  await page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: "Verein", exact: true }).click();
+  await expect(page).toHaveURL(/\/vereinsbereich$/);
+  await page.getByRole("main").getByRole("link", { name: new RegExp(`^${entry}`) }).click();
+}
+
+/** Eltern und Spieler: Statistik, Tests, Videos, Kontakte und Wer ist wer stehen auf der Seite „Team“ (/team). */
+export async function openTeamArea(page: Page, entry: string) {
+  await page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: "Team", exact: true }).click();
+  await expect(page).toHaveURL(/\/team$/);
+  await page.getByRole("main").getByRole("link", { name: new RegExp(`^${entry}`) }).click();
 }
 
 export interface TestMail { to: string; subject: string; text: string }
@@ -60,14 +78,33 @@ export function futureLocal(days: number, time: string): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${time}`;
 }
 
+/**
+ * Öffnet das Formular „Neuer Termin“ (Usability-Review 21.12., U4: ein Knopf statt eines Knopfs je Team). Bei einem Team ist es
+ * ein Link, bei mehreren ein Menü mit den Teams.
+ */
+export async function openNewEvent(page: Page, team = "U11 A") {
+  const one = page.getByRole("link", { name: "Neuer Termin", exact: true });
+  const menu = page.getByRole("button", { name: "Neuer Termin", exact: true });
+  await expect(one.or(menu)).toBeVisible();
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole("menuitem", { name: team, exact: true }).click();
+  } else await one.click();
+  await expect(page).toHaveURL(/\/teams\/[^/]+\/new$/);
+}
+
+/** Nach dem Anlegen eines Termins geht es zur Startseite der Person zurück: „Heute“ (/start) oder „Termine“ (/me). */
+export const HOME = /\/(start|me)$/;
+
 export async function createEvent(page: Page, opts: { location: string; days: number }) {
   await page.goto("/me");
-  await page.getByRole("link", { name: /Neuer Termin U11 A/ }).click();
+  await openNewEvent(page);
   await page.getByLabel("Art").selectOption("training");
   await page.getByLabel("Beginn").fill(futureLocal(opts.days, "18:00"));
   await page.getByLabel("Ende").fill(futureLocal(opts.days, "19:30"));
   await page.getByLabel("Ort", { exact: true }).fill(opts.location);
   await page.getByRole("button", { name: /Anlegen/ }).click();
-  await expect(page).toHaveURL(/\/me$/);
+  await expect(page).toHaveURL(HOME);
+  await page.goto("/me");
   await expect(page.locator("section", { hasText: opts.location })).toBeVisible();
 }

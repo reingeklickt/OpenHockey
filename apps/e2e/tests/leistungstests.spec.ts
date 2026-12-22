@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login, users } from "../helpers";
+import { login, users, openTeamArea } from "../helpers";
 
 /**
  * M16 Leistungstests (Plan docs/M16-Plan.md), ergänzt im /qa M16: Trainer legt einen Testtag an und erfasst am Handy,
@@ -93,7 +93,7 @@ test.describe.serial("M16: Leistungstests", () => {
 
   test("Eltern sehen nur das eigene Kind, bis der Trainerstab das Team freigibt", async ({ page, browser }) => {
     await login(page, users.parent1); // Eltern von Ben
-    await page.getByRole("link", { name: "Tests" }).first().click();
+    await openTeamArea(page, "Tests");
     await expect(page).toHaveURL(/\/tests\/vergleich/);
     await expect(page.getByRole("row", { name: /Ben Beispiel/ })).toContainText("192");
     await expect(page.getByRole("row", { name: /Finn Beispiel/ })).toHaveCount(0);

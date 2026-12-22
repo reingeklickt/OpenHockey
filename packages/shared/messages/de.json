@@ -42,7 +42,10 @@
       "meinKonto": "Mein Konto",
       "umfragen": "Fragebögen",
       "video": "Video",
-      "massnahmen": "Maßnahmen"
+      "massnahmen": "Maßnahmen",
+      "leistung": "Leistung",
+      "verein": "Verein",
+      "ueberblick": "Überblick"
     }
   },
   "ui": {
@@ -739,7 +742,10 @@
     "spieler": "{count} Spieler",
     "nNichtVerfuegbar": "{count} nicht verfügbar",
     "termine14": "{count, plural, one {# Termin} other {# Termine}} in 14 Tagen",
-    "meineTermine": "Meine Termine und Zusagen"
+    "meineTermine": "Meine Termine und Zusagen",
+    "deineFamilie": "Deine Familie",
+    "zusagenFuer": "Zusagen für {names}",
+    "familieSub": "Termine, Zusagen und was für dich zu tun ist"
   },
   "termine": {
     "titel": "Termine",
@@ -760,7 +766,9 @@
     "detailsDienste": "Details und Dienste",
     "detailsZusagen": "Details und Zusagen",
     "meinKonto": "Mein Konto",
-    "meinKontoSub": "Benachrichtigungen, Kalender-Abo und deine Daten"
+    "meinKontoSub": "Benachrichtigungen, Kalender-Abo und deine Daten",
+    "neuerTerminKurz": "Neuer Termin",
+    "neuerTerminFuer": "Neuer Termin für welches Team?"
   },
   "termin": {
     "nichtGefunden": "Termin nicht gefunden.",
@@ -2794,7 +2802,8 @@
       "zahlMin": "Bitte eine Zahl ab {min} eingeben.",
       "zahlMax": "Bitte eine Zahl bis {max} eingeben."
     },
-    "zumTermin": "Zum Termin: {art} am {zeit}"
+    "zumTermin": "Zum Termin: {art} am {zeit}",
+    "einrichtenUnterLeistung": "Wellness-Check-in und Belastung richtest du jetzt unter <a>Leistung</a> ein."
   },
   "wellness": {
     "nichtsZuTun": "Hier gibt es für dich nichts zu tun: Wellness, Belastung und Vitalwerte sind im Verein aus, oder es gibt keinen Spieler, für den du einwilligen kannst.",
@@ -3343,5 +3352,55 @@
     "loeschenTitel": "{name} löschen?",
     "loeschenText": "{value} vom {day} wird gelöscht.",
     "loeschenAria": "{name} vom {day} löschen"
+  },
+  "teamBereich": {
+    "titel": "Team",
+    "leer": "Hier erscheint, was dein Verein für dein Team freigibt: Kontakte, Statistik, Tests und Videos.",
+    "werte": "Werte",
+    "statistik": "Statistik",
+    "statistikSub": "Spiele, Tore und Vorlagen",
+    "tests": "Tests",
+    "testsSub": "Ergebnisse der Testtage, Soll und Ist",
+    "geteilt": "Mit dir geteilt",
+    "video": "Videos",
+    "videoSub": "Videos und Clips, die der Trainerstab mit dir teilt",
+    "leute": "Leute",
+    "kader": "Kader",
+    "kaderSub": "Spieler und Trainerstab des Teams",
+    "kontakte": "Kontakte",
+    "kontakteSub": "Wer seine Kontaktdaten freigegeben hat",
+    "werIstWer": "Wer ist wer",
+    "werIstWerSub": "Vorstand, Jugendleitung und Ansprechpersonen",
+    "werSieht": "Du siehst nur deine eigenen Werte bzw. die deines Kindes. Was andere sehen, steht auf der jeweiligen Seite."
+  },
+  "vereinsbereich": {
+    "titel": "Verein",
+    "leer": "Für dich gibt es im Verein nichts zu verwalten.",
+    "sub": {
+      "verwaltung": "Personen einladen, Rollen ändern, entfernen",
+      "stammdaten": "Spieler, Teams, Saisons, CSV-Import",
+      "teamwechsel": "Teamwechsel beantragen und entscheiden",
+      "saisonwechsel": "Kader in die neue Saison übernehmen, Kaderplanung",
+      "gruppen": "Vorstand, Jugendleitung und andere Gruppen mit Rechten",
+      "werIstWer": "Organigramm mit Ämtern und Ansprechpersonen",
+      "einstellungen": "Bereiche, Erinnerungen, Altersgrenzen, Hallen, Vereinsfarbe"
+    }
+  },
+  "leistung": {
+    "titel": "Leistung",
+    "team": "Team",
+    "leer": "Für dieses Team ist noch kein Leistungsbereich eingeschaltet oder freigegeben.",
+    "wellness": "Wellness",
+    "wellnessSub": "Check-ins des Tages: Schlaf, Frische, Muskelkater, Stress, Stimmung",
+    "belastung": "Belastung",
+    "belastungSub": "Anstrengung und Minuten aus Training und Spiel, Verhältnis akut zu chronisch",
+    "tests": "Tests",
+    "testsSub": "Testtage, Erfassung und Testkatalog",
+    "gesundheit": "Gesundheit",
+    "gesundheitSub": "Spielfähigkeit im Team",
+    "video": "Video",
+    "videoSub": "Videos des Teams, Clips und Wiedergabelisten",
+    "einrichten": "Für dieses Team einrichten",
+    "werSieht": "Werte zu Wellness und Belastung sehen nur Cheftrainer und Co-Trainer, und nur mit Einwilligung; Details zur Gesundheit nur ausdrücklich Berechtigte."
   }
 }
