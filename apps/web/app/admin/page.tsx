@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
 
 import { api, useMe } from "../../lib/api";
@@ -26,6 +26,9 @@ export default function Admin() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [inviting, setInviting] = useState(false);
+  const inviteButton = useRef<HTMLButtonElement>(null);
+  // Beim Schließen alles zurücksetzen: sonst öffnet das Formular später mit der abgebrochenen Rolle (z. B. Admin) oder Suche.
+  const closeInvite = () => { setInviting(false); setInviteMsg(null); setKind("parent"); setKidFilter(""); inviteButton.current?.focus(); };
   const [groups, setGroups] = useState<GroupOpt[]>([]);
   const [kidFilter, setKidFilter] = useState("");
   const allowed = me === null ? null : me.isAdmin;
@@ -77,7 +80,7 @@ export default function Admin() {
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
       {/* Vereinfachung 21.12. (N4): Die Liste steht vorn, das Formular öffnet erst der Knopf und bleibt zum Weitereinladen offen. */}
       <Actions>
-        <Button variant={inviting ? "secondary" : "primary"} onPress={() => { setInviting(!inviting); setInviteMsg(null); }} aria-expanded={inviting}><UserPlus size={18} aria-hidden />{tr("personEinladen")}</Button>
+        <Button variant={inviting ? "secondary" : "primary"} ref={inviteButton} onPress={() => (inviting ? closeInvite() : setInviting(true))} aria-expanded={inviting}><UserPlus size={18} aria-hidden />{tr("personEinladen")}</Button>
       </Actions>
       {inviting && (
         <Surface as="form" onSubmit={invite} className={s.form} aria-label={tr("personEinladen")}>
@@ -142,7 +145,7 @@ export default function Admin() {
             </SelectField>
           )}
           {inviteMsg && <Notice tone={inviteMsg.ok ? "success" : "error"}>{inviteMsg.text}</Notice>}
-          <Actions><Button variant="primary" type="submit"><UserPlus size={18} aria-hidden />{tr("einladen")}</Button><Button type="button" onPress={() => { setInviting(false); setInviteMsg(null); }}>{inviteMsg?.ok ? tr("fertig") : ta("abbrechen")}</Button></Actions>
+          <Actions><Button variant="primary" type="submit"><UserPlus size={18} aria-hidden />{tr("einladen")}</Button><Button type="button" onPress={closeInvite}>{inviteMsg?.ok ? tr("fertig") : ta("abbrechen")}</Button></Actions>
           <p className={s.hint}>{tr("diePersonBekommtEinen")}</p>
         </Surface>
       )}

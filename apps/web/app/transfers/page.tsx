@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, ArrowRight } from "lucide-react";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, useConfirm, WhoSees } from "../../lib/ui";
@@ -22,6 +22,9 @@ export default function Transfers() {
   const [opts, setOpts] = useState<Options | null>(null);
   const [from, setFrom] = useState("");
   const [asking, setAsking] = useState(false);
+  // Meldung am Formular: es steht unter den Anträgen, oben auf der Seite wäre sie am Handy nicht zu sehen.
+  const [askMsg, setAskMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const askButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const allowed = me === null ? null : me.canTransfer;
@@ -33,8 +36,21 @@ export default function Transfers() {
     } catch (e: any) { setError(e.status === 403 ? tr("nurFuerTrainerUnd") : e.message); }
   }, [allowed]);
   useEffect(() => { load(); }, [load]);
-  const act = async (fn: () => Promise<unknown>) => { setError(""); setInfo(""); try { await fn(); await load(); } catch (e: any) { setError(e.message); } };
+  const act = async (fn: () => Promise<unknown>) => { setError(""); setInfo(""); setAskMsg(null); try { await fn(); await load(); } catch (e: any) { setError(e.message); } };
   const fromId = from || opts?.fromTeams[0]?.id || "";
+
+  const closeAsk = () => { setAsking(false); setFrom(""); askButton.current?.focus(); };
+  async function ask(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setError(""); setInfo(""); setAskMsg(null);
+    try {
+      await api("/transfer-requests", { method: "POST", body: { playerId: f.get("player"), fromTeamId: fromId, toTeamId: f.get("to"), note: String(f.get("note") || "") || undefined } });
+    } catch (err: any) { setAskMsg({ ok: false, text: err.message }); return; }
+    setAskMsg({ ok: true, text: tr("antragGestelltDieKaderverantwortlichen") });
+    closeAsk();
+    await load();
+  }
 
   async function approve(r: Req) {
     const ok = await confirm({
@@ -78,18 +94,19 @@ export default function Transfers() {
       {/* Vereinfachung 21.12. (N4): erst die Anträge, das Formular öffnet der Knopf. */}
       {opts && opts.fromTeams.length > 0 && (
         <Section title={tr("wechselBeantragen")}>
-          {!asking ? <Actions><Button variant="primary" onPress={() => setAsking(true)}><ArrowLeftRight size={18} aria-hidden />{tr("wechselBeantragen")}</Button></Actions> : <Surface as="form" className={s.form} onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            act(() => api("/transfer-requests", { method: "POST", body: { playerId: f.get("player"), fromTeamId: fromId, toTeamId: f.get("to"), note: String(f.get("note") || "") || undefined } }).then(() => { setInfo(tr("antragGestelltDieKaderverantwortlichen")); setAsking(false); }));
-          }}>
+          <Actions>
+            <Button ref={askButton} variant={asking ? "secondary" : "primary"} aria-expanded={asking} onPress={() => { setAskMsg(null); if (asking) closeAsk(); else setAsking(true); }}><ArrowLeftRight size={18} aria-hidden />{tr("wechselBeantragen")}</Button>
+          </Actions>
+          {!asking && askMsg && <Notice tone={askMsg.ok ? "success" : "error"}>{askMsg.text}</Notice>}
+          {asking && <Surface as="form" className={s.form} aria-label={tr("wechselBeantragen")} onSubmit={ask}>
             <div className={s.three}>
               <SelectField label={tr("ausTeam")} value={fromId} onChange={(e) => setFrom(e.target.value)}>{opts.fromTeams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
               <SelectField label={tr("spieler")} name="player" required>{opts.players.filter((p) => p.teamId === fromId).map((p) => <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>)}</SelectField>
               <SelectField label={tr("inTeam")} name="to" required>{opts.teams.filter((t) => t.id !== fromId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</SelectField>
             </div>
             <Field label={tr("begruendungOptional")} name="note" maxLength={300} hint={tr("bitteKeineGesundheitsdaten")} />
-            <Actions><Button variant="primary" type="submit"><ArrowLeftRight size={18} aria-hidden />{tr("beantragen")}</Button><Button type="button" onPress={() => setAsking(false)}>{ta("abbrechen")}</Button></Actions>
+            {askMsg && <Notice tone={askMsg.ok ? "success" : "error"}>{askMsg.text}</Notice>}
+            <Actions><Button variant="primary" type="submit"><ArrowLeftRight size={18} aria-hidden />{tr("beantragen")}</Button><Button type="button" onPress={() => { setAskMsg(null); closeAsk(); }}>{ta("abbrechen")}</Button></Actions>
           </Surface>}
         </Section>
       )}

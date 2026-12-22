@@ -354,7 +354,8 @@ export default function Stammdaten() {
           <div className={s.list}>
             <Toggle label={tr("nurAltersgrenzeErreichtOder", { soonCount })} checked={onlySoon} onChange={setOnlySoon} />
             <Toggle label={tr("nurEhemaligeOhneTeam", { formerCount })} hint={players?.formerReviewMonths ? tr("nachMonatenOhneTeam", { formerReviewMonths: players.formerReviewMonths }) : undefined} checked={onlyFormer} onChange={setOnlyFormer} />
-            {noConsentCount > 0 && <Toggle label={tr("nurOhneEinwilligung", { count: noConsentCount })} checked={onlyNoConsent} onChange={setOnlyNoConsent} />}
+            {/* Solange der Filter an ist, bleibt der Schalter stehen, auch wenn niemand mehr fehlt. */}
+            {(noConsentCount > 0 || onlyNoConsent) && <Toggle label={tr("nurOhneEinwilligung", { count: noConsentCount })} checked={onlyNoConsent} onChange={setOnlyNoConsent} />}
           </div>
           {isAdmin && onlyFormer && due.length > 0 && (
             <div className={st.gap}>
