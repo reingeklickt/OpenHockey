@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClipboardList, Plus } from "lucide-react";
@@ -126,6 +126,11 @@ function TestDays({ tests }: { tests: Test[] }) {
   const [programId, setProgramId] = useState("");
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [formError, setFormError] = useState("");
+  /** Vom Server vorgeschlagenes Programm der Altersklasse: gilt beim Laden und nach „Abbrechen“ wieder. */
+  const [suggested, setSuggested] = useState<Program | null>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const closeForm = () => { setAdding(false); setFormError(""); setProgramId(suggested?.id ?? ""); setPicked(suggested?.keys ?? []); addButton.current?.focus(); };
 
   useEffect(() => {
     if (!me || team !== null) return;
@@ -140,6 +145,7 @@ function TestDays({ tests }: { tests: Test[] }) {
       setPrograms(r.programs);
       // M21 Teil B: Programm der Altersklasse vorwählen; die freie Auswahl bleibt.
       const p = r.programs.find((x) => x.id === r.suggestedProgramId);
+      setSuggested(p ?? null);
       setProgramId(p?.id ?? "");
       setPicked(p?.keys ?? []);
     }).catch((e) => setError(e.message));
@@ -168,21 +174,21 @@ function TestDays({ tests }: { tests: Test[] }) {
         </GroupedList>
       )}
       {/* Vereinfachung 21.12. (N4): das Formular öffnet erst der Knopf. */}
-      {canManage && !adding && (
-        <Actions><Button variant="primary" onPress={() => setAdding(true)}><Plus size={18} aria-hidden />{tr("neuerTesttag")}</Button></Actions>
+      {canManage && (
+        <Actions><Button ref={addButton} variant={adding ? "secondary" : "primary"} aria-expanded={adding} onPress={() => (adding ? closeForm() : setAdding(true))}><Plus size={18} aria-hidden />{tr("neuerTesttag")}</Button></Actions>
       )}
       {canManage && adding && (
         <Surface as="form" aria-label={tr("neuerTesttag")} onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
           ev.preventDefault();
           const f = new FormData(ev.currentTarget);
           const keys = picked.filter((k) => tests.some((x) => x.key === k));
-          if (!keys.length) { setError(tr("bitteMindestensEinenTest")); return; }
-          setSaving(true); setError("");
+          if (!keys.length) { setFormError(tr("bitteMindestensEinenTest")); return; }
+          setSaving(true); setFormError("");
           try {
             const r = await api<{ id: string }>("/test-days", { method: "POST", body: { teamId: team, name: String(f.get("name") ?? "").trim(), heldOn: f.get("heldOn"), metricKeys: keys } });
             toast.show(tr("testtagAngelegt"));
             window.location.href = `/tests/${r.id}`;
-          } catch (e: any) { setError(e.message); setSaving(false); }
+          } catch (e: any) { setFormError(e.message); setSaving(false); }
         }}>
           <h3 className={st.formTitle}>{tr("neuerTesttag")}</h3>
           <div className={st.grid}>
@@ -206,7 +212,8 @@ function TestDays({ tests }: { tests: Test[] }) {
                 onChange={(on) => { setProgramId(""); setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key))); }} />
             ))}
           </div>
-          <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button><Button type="button" onPress={() => setAdding(false)}>{tx()("allgemein.abbrechen")}</Button></Actions>
+          {formError && <Notice tone="error">{formError}</Notice>}
+          <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button><Button type="button" onPress={closeForm}>{tx()("allgemein.abbrechen")}</Button></Actions>
         </Surface>
       )}
     </Section>
