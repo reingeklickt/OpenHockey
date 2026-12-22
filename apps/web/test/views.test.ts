@@ -46,6 +46,23 @@ describe("Beginn und Ende im Terminformular", () => {
     expect(gone).toMatchObject({ start: "", end: "2026-12-28T18:15" });
     expect(withStart(gone, "2026-12-29T17:00").end).toBe("2026-12-29T18:15");
     const endFirst = withEnd(fresh, "2026-12-28T19:30");
-    expect(withStart(endFirst, "2026-12-28T18:00")).toEqual({ start: "2026-12-28T18:00", end: "2026-12-28T19:30", minutes: 90 });
+    expect(withStart(endFirst, "2026-12-28T18:00")).toMatchObject({ start: "2026-12-28T18:00", end: "2026-12-28T19:30", minutes: 90 });
+  });
+  // Regression: /review zu PR #201, beim Verschieben mit dem Ende zuerst entstand ein acht Tage langer Termin.
+  it("Verschieben mit dem Ende zuerst: das eingetragene Ende gilt, auch über Zwischenstände beim Tippen", () => {
+    const saved = spanOf("2027-03-05T17:00", "2027-03-05T18:15");
+    const later = withEnd(saved, "2027-03-12T18:15");
+    expect(withStart(later, "2027-03-12T17:00")).toMatchObject({ end: "2027-03-12T18:15", minutes: 75 });
+    // „12“ getippt: erst der 1., dann der 12.
+    expect(withStart(withStart(later, "2027-03-01T17:00"), "2027-03-12T17:00").end).toBe("2027-03-12T18:15");
+    const earlier = withEnd(saved, "2027-02-12T18:15");
+    expect(withStart(withStart(earlier, "2027-02-01T17:00"), "2027-02-12T17:00")).toMatchObject({ end: "2027-02-12T18:15", minutes: 75 });
+    // Neuer Termin, Ende zuerst, Minuten „15“ getippt: erst 18:01, dann 18:15
+    const fresh = withEnd({ start: "", end: "", minutes: 75 }, "2027-03-12T19:30");
+    expect(withStart(withStart(fresh, "2027-03-12T18:01"), "2027-03-12T18:15").end).toBe("2027-03-12T19:30");
+  });
+  it("mehrtägiges Turnier behält beim Verschieben seine Dauer", () => {
+    const cup = withEnd(spanOf("2027-03-05T17:00", "2027-03-05T18:15"), "2027-03-07T16:00");
+    expect(withStart(cup, "2027-03-19T17:00").end).toBe("2027-03-21T16:00");
   });
 });

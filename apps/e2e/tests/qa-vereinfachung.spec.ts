@@ -24,6 +24,10 @@ test.describe("QA-Funde Vereinfachung", () => {
     await form.getByLabel("Beginn").fill("2027-03-10T17:30");
     await expect(form.getByLabel("Ende")).toHaveValue(/^2027-03-10T/);
     expect(await minutes()).toBe(before);
+    // Ende zuerst verschoben: das eingetragene Ende gilt, der Termin wird nicht eine Woche lang (/review PR #201).
+    await form.getByLabel("Ende").fill("2027-03-17T19:00");
+    await form.getByLabel("Beginn").fill("2027-03-17T17:30");
+    await expect(form.getByLabel("Ende")).toHaveValue("2027-03-17T19:00");
   });
 
   test("Englisch: Uhrzeiten ohne „Uhr“, Gruppen ohne Fehler beim Laden (ISSUE-003, ISSUE-004)", async ({ page, context, baseURL }) => {
