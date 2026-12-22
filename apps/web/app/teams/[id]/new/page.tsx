@@ -8,7 +8,7 @@ import { homePath } from "../../../../lib/shell/nav";
 import { CalendarPlus } from "lucide-react";
 import { Actions, Button, Field, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { ConflictWarning, slotLabel, useVenues, venueConflictOf, type IceSlot, type VenueWarning } from "../../../../lib/Venue";
-import { nextWeekday, spanOf, todayIn, withEnd, withStart, type Span } from "../../../../lib/views";
+import { nextSlotDay, spanOf, todayIn, withEnd, withStart, type Span } from "../../../../lib/views";
 import { useSubgroups } from "../../../../lib/Subgroups";
 import s from "../../../verwaltung.module.css";
 import n from "./new.module.css";
@@ -36,9 +36,11 @@ export default function NewEvent() {
   useEffect(() => { api<{ slots: IceSlot[] }>(`/teams/${id}/ice-slots`).then((r) => setSlots(r.slots)).catch(() => setSlots([])); }, [id]);
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const slotsTitle = useId();
+  const dayOf = (x: IceSlot) => nextSlotDay(x, todayIn(tz), new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()));
+  const usable = slots.filter((x) => dayOf(x) !== null);
   function pickSlot(x: IceSlot) {
-    const now = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
-    const day = nextWeekday(todayIn(tz), now, x.weekday, x.startsAt);
+    const day = dayOf(x);
+    if (!day) return;
     setType("training"); setSpan(spanOf(`${day}T${x.startsAt}`, `${day}T${x.endsAt}`)); setEndTouched(true); setVenueId(x.venueId);
     setConflict(null); setPastOk(false); setError("");
   }
@@ -71,11 +73,11 @@ export default function NewEvent() {
   return (
     <Shell title={team ? tr("neuerTerminTeam", { team: team.name }) : tr("neuerTermin")}>
       <Surface as="form" className={s.form} onSubmit={submit} onChange={() => { if (pastOk) { setPastOk(false); setError(""); } setConflict(null); }}>
-        {slots.length > 0 && (
+        {usable.length > 0 && (
           <div role="group" aria-labelledby={slotsTitle}>
             <p id={slotsTitle} className={s.label}>{tr("eiszeitUebernehmen")}</p>
             <div className={n.slots}>
-              {slots.map((x) => <Button key={x.id} onPress={() => pickSlot(x)}>{tr("eiszeitKnopf", { zeit: slotLabel(x), halle: x.venueName })}</Button>)}
+              {usable.map((x) => <Button key={x.id} onPress={() => pickSlot(x)}>{tr("eiszeitKnopf", { zeit: slotLabel(x), halle: x.venueName })}</Button>)}
             </div>
           </div>
         )}

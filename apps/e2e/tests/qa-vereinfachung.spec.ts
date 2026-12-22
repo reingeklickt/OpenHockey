@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import pg from "pg";
 import { login, users } from "../helpers";
 
 // Regression: Funde aus /qa vom 22.12.2026 nach der Vereinfachung (Teile A bis F).
@@ -28,6 +29,26 @@ test.describe("QA-Funde Vereinfachung", () => {
     await form.getByLabel("Ende").fill("2027-03-17T19:00");
     await form.getByLabel("Beginn").fill("2027-03-17T17:30");
     await expect(form.getByLabel("Ende")).toHaveValue("2027-03-17T19:00");
+  });
+
+  // Regression: /review 22.12., der Knopf war ein einfacher Link ohne Verein; mit mehreren Vereinen kam statt der Datei ein Fehler.
+  test("„In meinen Kalender“ lädt die Datei auch bei einem Konto mit zwei Vereinen", async ({ page }) => {
+    await login(page, users.parent);
+    const me = await (await page.request.get("/api/me")).json();
+    const events = await (await page.request.get("/api/me/events")).json();
+    const own = events.find((e: { status: string }) => e.status !== "cancelled");
+    const sql = new pg.Client({ connectionString: process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e" });
+    await sql.connect();
+    try {
+      await sql.query("insert into club_roles (user_id, club_id, role) select $1, id, 'squad_manager' from clubs where id <> $2 limit 1", [me.user.id, me.activeClubId]);
+      await page.goto(`/events/${own.id}?club=${me.activeClubId}`);
+      const res = page.waitForResponse((r) => r.url().endsWith(`/api/events/${own.id}/ics`));
+      await page.getByText("In meinen Kalender übernehmen").click();
+      expect((await res).status()).toBe(200);
+    } finally {
+      await sql.query("delete from club_roles where user_id = $1", [me.user.id]);
+      await sql.end();
+    }
   });
 
   test("Englisch: Uhrzeiten ohne „Uhr“, Gruppen ohne Fehler beim Laden (ISSUE-003, ISSUE-004)", async ({ page, context, baseURL }) => {

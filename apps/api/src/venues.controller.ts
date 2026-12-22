@@ -124,7 +124,7 @@ export class VenuesController {
 
   /**
    * Vereinfachung 21.12. (U3): Eiszeiten eines Teams als Schnellauswahl im Terminformular. Sieht, wer für das Team Termine anlegen darf;
-   * nur Blöcke, die heute oder später noch gelten.
+   * nur Blöcke, die heute oder später noch gelten, ohne archivierte Hallen (dort lässt sich kein Termin anlegen).
    */
   @Get("teams/:id/ice-slots")
   async teamSlots(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
@@ -132,7 +132,7 @@ export class VenuesController {
     await this.slotTeam(a, teamId);
     if (!can(a, "event:create", { type: "event", clubId: a.clubId, teamId }, new Date())) throw new ForbiddenException();
     const today = localDate(new Date(), await clubTimezone(this.db, a.clubId));
-    return { slots: (await iceSlotsOf(this.db, { teamId })).filter((x) => !x.validTo || x.validTo >= today) };
+    return { slots: (await iceSlotsOf(this.db, { teamId, activeVenues: true })).filter((x) => !x.validTo || x.validTo >= today) };
   }
 
   private async slotTeam(a: ActorContext, teamId: string) {
@@ -180,12 +180,12 @@ export class VenuesController {
 }
 
 /** Eiszeit-Blöcke einer Halle oder eines Teams, mit Hallen- und Teamname, sortiert nach Wochentag und Beginn. Uhrzeit als HH:MM. */
-export async function iceSlotsOf(db: Db, by: { venueId?: string; teamId?: string }) {
+export async function iceSlotsOf(db: Db, by: { venueId?: string; teamId?: string; activeVenues?: boolean }) {
   const rows = await db.select({
     id: s.iceSlots.id, venueId: s.iceSlots.venueId, venueName: s.venues.name, teamId: s.iceSlots.teamId, teamName: s.teams.name,
     weekday: s.iceSlots.weekday, startsAt: s.iceSlots.startsAt, endsAt: s.iceSlots.endsAt, validFrom: s.iceSlots.validFrom, validTo: s.iceSlots.validTo, note: s.iceSlots.note,
   }).from(s.iceSlots).innerJoin(s.venues, eq(s.venues.id, s.iceSlots.venueId)).innerJoin(s.teams, eq(s.teams.id, s.iceSlots.teamId))
-    .where(and(by.venueId ? eq(s.iceSlots.venueId, by.venueId) : undefined, by.teamId ? eq(s.iceSlots.teamId, by.teamId) : undefined))
+    .where(and(by.venueId ? eq(s.iceSlots.venueId, by.venueId) : undefined, by.teamId ? eq(s.iceSlots.teamId, by.teamId) : undefined, by.activeVenues ? isNull(s.venues.archivedAt) : undefined))
     .orderBy(asc(s.iceSlots.weekday), asc(s.iceSlots.startsAt));
   return rows.map((r) => ({ ...r, startsAt: r.startsAt.slice(0, 5), endsAt: r.endsAt.slice(0, 5) }));
 }

@@ -94,6 +94,9 @@ describe("Vereinfachung 21.12.: Termin als Kalenderdatei, Positionen, eigenes Ko
     const r = await (await login("trainer@dummy.test")).get(`/teams/${ids.u11}/ice-slots`).expect(200);
     expect(r.body.slots).toEqual([expect.objectContaining({ venueId: halle, venueName: "Eishalle Vereinfachung", weekday: 3, startsAt: "17:00", endsAt: "18:15" })]);
     await (await login("eltern1@dummy.test")).get(`/teams/${ids.u11}/ice-slots`).expect(403);
+    // /review 22.12.: archivierte Halle nicht vorschlagen, dort lehnt der Server den Termin ab.
+    await send(admin, "patch", `/venues/${halle}`, { archived: true }).expect(200);
+    expect((await (await login("trainer@dummy.test")).get(`/teams/${ids.u11}/ice-slots`).expect(200)).body.slots).toEqual([]);
   });
 
   it("PUT /events/:id/rsvp mit „Nein“ nennt eigene Dienste für das Kind (D6), sonst keine", async () => {
