@@ -39,6 +39,8 @@ Im Umfang:
 1. Partner anlegen, bearbeiten, beenden, löschen (Name, Art, Beschreibung, Webseite, Adresse, Beginn, Ende, Sichtbarkeit).
 2. Ansprechpersonen je Partner (Name, Aufgabe, Telefon, E-Mail, Notiz), ohne Konto. Optional verknüpft mit einem Konto im Verein,
    wenn die Person auch in OpenHockey arbeitet (z. B. die Physiotherapeutin in der Gruppe „Physiotherapie“).
+   Knopf „Einladen“ an der Ansprechperson: vorhandene Einladung mit Name und E-Mail vorbelegt und einer Gruppe des Partners
+   vorgewählt; nach Annahme wird `user_id` gesetzt. Ansprechpersonen haben ein Ende (`ends_on`) und erscheinen danach als „früher“.
 3. Absprachen je Partner (Art, Titel, gültig von/bis, Inhalt als Text, Ablageort des Originals, Status), mit Hinweis
    „läuft in 30 Tagen aus“ in der Liste.
 4. Verknüpfungen: Gruppe gehört zu Partner (`groups.partner_id`), Halle hat Betreiber (`venues.partner_id`). Auf der Partnerseite
@@ -71,15 +73,19 @@ partners ─┬─< partner_contacts      (Ansprechpersonen, optional user_id)
   `visibility` (`managers` | `club`, Standard `managers`), `created_at`, `updated_at`.
 - Eindeutig `(id, club_id)` als Ziel für zusammengesetzte Fremdschlüssel (Muster `groups_id_club_uq`).
 - **`kind` als Text, nicht als Enum:** Grundsatz „variabel“. Die Oberfläche schlägt Arten vor (Physiotherapie und Medizin,
-  Halle und Eisfläche, Sponsor, Ausrüster, Verband und Liga, Schule und Kita, Medien und Aufnahmen, Fahrt und Unterkunft, Sonstiges)
+  Halle und Eisfläche, Kooperationsverein, Sponsor, Ausrüster, Verband und Liga, Schule und Kita, Medien und Aufnahmen, Fahrt und Unterkunft, Sonstiges)
   als Schlüssel `PARTNER_KINDS` mit Übersetzung; eigene Arten sind erlaubt und erscheinen dann wörtlich. Gefiltert wird nach `kind`,
   deshalb eigene Spalte mit Index `(club_id, kind)`.
 
 `partner_contacts`
 - `id`, `partner_id` (FK cascade), `club_id` (für Mandantentrennung, zusammengesetzter FK auf `partners(id, club_id)`),
-  `name` (Pflicht), `role` (Aufgabe, Freitext), `phone`, `email`, `note`, `user_id` (FK users, set null, nullable), `sort`.
+  `name` (Pflicht), `role` (Aufgabe, Freitext), `phone`, `email`, `note`, `user_id` (FK users, set null, nullable), `sort`,
+  `ends_on` (date, nullable: Person ist nicht mehr zuständig, bleibt als „früher“ sichtbar, wie beim Trainerstab mit Zeitraum).
 - `user_id` nur für Konten, die im selben Verein sind (prüft die API über `club_people`, wie bei Gruppenmitgliedern).
-  Kein Zwang: die meisten Ansprechpersonen haben kein Konto.
+  Kein Zwang: die meisten Ansprechpersonen haben kein Konto. Person und Konto bleiben getrennt: Eine Ansprechperson bekommt erst
+  dann ein Konto (Einladung aus der Partnerseite in eine Gruppe des Partners), wenn sie in OpenHockey arbeiten soll.
+- Ansprechpersonen mit Konto in einer Gruppe des Partners verlieren beim Beenden der Partnerschaft ihre Amtszeit (Abschnitt 6);
+  ihr Konto selbst bleibt und folgt den bestehenden Regeln (Archiv ohne Vereinsbezug, `ACCOUNT_ARCHIVE_DAYS`).
 
 `partner_agreements`
 - `id`, `partner_id`, `club_id` (wie oben), `kind` (Text, Vorschläge: Zusammenarbeit, Datenschutz-Absprache, Hallennutzung,
@@ -181,7 +187,10 @@ Oberfläche (CSS-Module und Tokens nach DESIGN.md, alle Texte in `de.json`/`en.j
 - **Beträge, Rechnungen, Sponsorenleistungen:** Kasse ist nicht OpenHockey; würde Aufbewahrungspflichten auslösen.
 - **Sponsorenlogos in der App oder im Spielbericht:** Markenrechte und Gestaltung, eigener Plan.
 - **Partner-Konten ohne Gruppe:** Zugang bleibt über Gruppe mit Rechten, eine einzige Rechte-Quelle.
-- **Video-Quelle, Maßnahmen-Unterkunft, Gegner als Partner:** je eine nullable Spalte später; jetzt kein Bedarf belegt.
+- **Video-Quelle, Maßnahmen-Unterkunft, Gegner als Partner:** je eine nullable Spalte später; jetzt kein Bedarf belegt. Gegner bleiben
+  Freitext bzw. Wettbewerbsdaten (M15); ein Kooperationsverein ist dagegen ein Partner.
+- **Frei anlegbare Verteilergruppen ohne Rechte:** Gruppen bleiben vom Admin angelegt und tragen Rechte; als Empfänger reichen
+  Teams, Teilgruppen (M14) und Gruppen (M12). Erst mit Freigaben einzelner Objekte (Ordner, Medien) wieder prüfen.
 - **Erinnerungsmails vor Ablauf einer Absprache:** zuerst nur Hinweis in der Liste.
 
 ## 10. Tests
@@ -197,6 +206,8 @@ API (`apps/api/src/m22.test.ts`, Muster `m11.test.ts`):
 - Löschlauf: Partner nach Frist gelöscht, Gruppe und Halle bleiben mit `partner_id` NULL; Partner innerhalb der Frist bleibt.
 - Suche findet Partner nur mit Recht bzw. Sichtbarkeit `club`.
 - Ansprechperson mit `user_id` eines Kontos außerhalb des Vereins → 400.
+- Einladen aus der Partnerseite: Einladung mit Gruppe des Partners; Annahme setzt `user_id`; fremde Gruppe → 400.
+- Ansprechperson mit `ends_on` in der Vergangenheit erscheint als „früher“, nicht in „Wer ist wer“.
 
 Shared (`packages/shared/src/partners.test.ts`): Schemas (Pflichtfelder, Datumsfolge, Längen, unbekannte Felder).
 `docs-sync.test.ts`: Frist im Löschkonzept = `PARTNER_RETENTION_DAYS`. `i18n-coverage.test.ts`: neue Seiten in die Liste.
