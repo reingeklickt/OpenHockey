@@ -7,12 +7,12 @@ import { LoadHistory, WellnessHistory } from "./WellnessHistory";
 import { FitnessImport } from "./FitnessImport";
 import s from "./settings.module.css";
 
-type State = "ok" | "minors_off" | "needs_own" | "needs_parent" | "needs_account";
+type State = "ok" | "minors_off" | "needs_own" | "needs_parent" | "needs_account" | "too_young";
 interface Entry { state: State; mine: boolean; canGrant: boolean }
 interface Info { purposes: string[]; minorsAllowed: boolean; players: ({ playerId: string; firstName: string; self: boolean } & Record<string, Entry | unknown>)[] }
 
 /**
- * v0.9.0 Teile E und G: Einwilligung in Wellness- und Belastungswerte (Gesundheitsdaten) für mich und meine Kinder. Zustimmen ist freiwillig und
+ * v0.9.0 Teile E und G, M21 Teil B: Einwilligung in Wellness-, Belastungs- und Vitalwerte (Gesundheitsdaten) für mich und meine Kinder. Zustimmen ist freiwillig und
  * jederzeit widerrufbar; der Widerruf löscht die Werte sofort. Ob die Einwilligung gilt, entscheidet der Server.
  */
 /** Schlüssel in den Sprachdateien: `fitness:csv` → `fitness_csv` (der Punkt trennt dort Ebenen, der Doppelpunkt stört). */

@@ -98,6 +98,13 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     expect(cp.status).toBeNull();
     // Der Löschlauf entfernt ihn.
     expect((await retention(db)).fitnessStatus).toBe(1);
+    // Eine Einwilligungszeile, die nicht (mehr) gilt (hier: von jemandem ohne Eltern-Verknüpfung), hält den Stand nicht.
+    const [stranger] = await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
+    const [stale] = await db.insert(s.consents).values({ playerId: ben, guardianUserId: stranger!.id, purpose: "health", grantedAt: new Date() }).returning();
+    await db.insert(s.playerFitnessStatus).values({ playerId: ben, clubId: ids.clubId, status: "unfit", updatedAt: new Date() });
+    expect((await coach.get(`/players/${ben}/health`).expect(200)).body.status).toBeNull();
+    expect((await retention(db)).fitnessStatus).toBe(1);
+    await db.delete(s.consents).where(eq(s.consents.id, stale!.id));
     await admin.get(`/teams/${ids.u11}/health`).expect(403);
     await admin.get(`/players/${ben}/health`).expect(404);
     await (await login("manager@dummy.test")).get(`/teams/${ids.u11}/health`).expect(200);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BODY_RANGE, BODY_TEMPLATE, bodyEntrySchema, catalogProblem, fitsDecimals, ICE_HOCKEY_TEMPLATE, metricCreateSchema, metricDefinitionSchema,
-  RESERVED_METRIC_PREFIX, TEST_TEMPLATE, testCreateSchema, testPatchSchema, testResult, testSpeed,
+  bodyBmi, distribution, verdictCounts, RESERVED_METRIC_PREFIX, suggestProgram, TEST_PROGRAM_TEMPLATE, TEST_TEMPLATE, vitalEntrySchema, testCreateSchema, testPatchSchema, testResult, testSpeed,
 } from "./index";
 
 describe("M16: welcher Versuch zählt (testResult)", () => {
@@ -30,7 +30,7 @@ describe("M16: Vorlagen Tests und Körpermaße", () => {
       expect(e.definition.kind).toBe("recorded");
     }
     expect(TEST_TEMPLATE.every((e) => e.category === "test" && e.better !== "none")).toBe(true);
-    expect(BODY_TEMPLATE.map((e) => [e.key, e.category])).toEqual([["body_height", "body"], ["body_weight", "body"]]);
+    expect(BODY_TEMPLATE.map((e) => [e.key, e.category])).toEqual([["body_height", "body"], ["body_weight", "body"], ["body_sitting_height", "body"]]);
     expect(catalogProblem([...ICE_HOCKEY_TEMPLATE, ...TEST_TEMPLATE, ...BODY_TEMPLATE])).toBeNull();
   });
   it("Grenzen der Körpermaße passen zu BODY_RANGE (eine Quelle für Schema und Migration)", () => {
@@ -147,5 +147,86 @@ describe("v0.9.0 Teil N: Grundtests Nachwuchs", () => {
     expect(testSpeed(300, 0)).toBeNull();
     expect(testSpeed(undefined, 60)).toBeNull();
     expect(testResult([60, 62], "avg", "lower")).toBe(61);
+  });
+});
+
+describe("M21 Teil A: Mindest- und Zielwert, Altersklassen, Position und Bereich", () => {
+  const AREA = "00000000-0000-4000-8000-0000000000aa";
+  it("Einstufung in drei Stufen nach Richtung", async () => {
+    const { targetVerdict, targetGapPct, minValueProblem } = await import("./tests");
+    expect(targetVerdict(15, 15, "higher", 5)).toBe("reached");
+    expect(targetVerdict(8, 15, "higher", 5)).toBe("on_track");
+    expect(targetVerdict(4, 15, "higher", 5)).toBe("missed");
+    expect(targetVerdict(4.6, 4.5, "lower", 5)).toBe("on_track");
+    expect(targetVerdict(5.2, 4.5, "lower", 5)).toBe("missed");
+    expect(targetVerdict(8, 15, "higher", null)).toBe("missed");
+    expect(targetGapPct(12, 15, "higher")).toBe(-20);
+    expect(targetGapPct(4.05, 4.5, "lower")).toBe(10);
+    expect(targetGapPct(1, 0, "higher")).toBeNull();
+    expect(minValueProblem({ value: 15, minValue: 20 }, "higher")).toBe(true);
+    expect(minValueProblem({ value: 4.5, minValue: 4 }, "lower")).toBe(true);
+    expect(minValueProblem({ value: 4.5, minValue: 5 }, "lower")).toBe(false);
+  });
+  it("genauester Richtwert gewinnt, Überschneidung nur im selben Geltungsbereich", async () => {
+    const { targetFor, targetOverlap, metricTargetsSchema } = await import("./tests");
+    const ts = [
+      { ageFrom: 11, ageTo: 12, value: 10, position: "all", areaId: null },
+      { ageFrom: 11, ageTo: 12, value: 6, position: "goalie", areaId: null },
+      { ageFrom: 11, ageTo: 12, value: 8, position: "all", areaId: AREA },
+      { ageFrom: 11, ageTo: 12, value: 7, position: "skater", areaId: AREA },
+    ];
+    expect(targetOverlap(ts)).toBeNull();
+    expect(targetFor(ts, 12)?.value).toBe(10);
+    expect(targetFor(ts, 12, { position: "goalie" })?.value).toBe(6);
+    expect(targetFor(ts, 12, { position: "goalie", areaId: AREA })?.value).toBe(8);
+    expect(targetFor(ts, 12, { position: "skater", areaId: AREA })?.value).toBe(7);
+    expect(metricTargetsSchema.safeParse({ targets: [{ ageFrom: 11, ageTo: 12, value: 1 }, { ageFrom: 12, ageTo: 13, value: 2, position: "goalie" }] }).success).toBe(true);
+    expect(metricTargetsSchema.safeParse({ targets: [{ ageFrom: 11, ageTo: 12, value: 1, position: "goalie" }, { ageFrom: 12, ageTo: 13, value: 2, position: "goalie" }] }).success).toBe(false);
+  });
+  it("Alter nach Jahrgang oder am Testtag", async () => {
+    const { testAge, testClubSettingsSchema, DEFAULT_AGE_CLASSES } = await import("./tests");
+    // Saison 2026/27: Jahrgang 2014 ist im Kalenderjahr des Saisonbeginns 12, egal wann im Jahr getestet wird.
+    expect(testAge("2014-11-30", "2027-03-01", "class", "2026-08-01")).toBe(12);
+    expect(testAge("2014-11-30", "2027-03-01", "day", "2026-08-01")).toBe(12);
+    expect(testAge("2014-11-30", "2026-09-01", "day", "2026-08-01")).toBe(11);
+    expect(testAge("2014-11-30", "2026-09-01", "class", null)).toBe(12);
+    expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: null }).success).toBe(true);
+    expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: [...DEFAULT_AGE_CLASSES] }).success).toBe(true);
+    expect(testClubSettingsSchema.safeParse({ ageBasis: "class", ageClasses: [{ name: "A", ageFrom: 9, ageTo: 11 }, { name: "B", ageFrom: 11, ageTo: 12 }] }).success).toBe(false);
+  });
+});
+
+describe("M21 Teil B: Testprogramme und Vitalwerte", () => {
+  it("Programme nutzen nur Vorlagen-Tests, Kraft mit Gewicht erst ab U17", () => {
+    const keys = new Set(TEST_TEMPLATE.map((e) => e.key));
+    for (const p of TEST_PROGRAM_TEMPLATE) {
+      expect(p.keys.every((k) => keys.has(k)), p.templateKey).toBe(true);
+      if (p.ageTo < 15) expect(p.keys.some((k) => k.endsWith("_3rm")), p.templateKey).toBe(false);
+    }
+  });
+  it("Vorschlag: meiste Spieler im Bereich, bei Gleichstand der engere, ohne Treffer keiner", () => {
+    const ps = [{ id: "a", ageFrom: 4, ageTo: 10 }, { id: "b", ageFrom: 9, ageTo: 10 }, { id: "c", ageFrom: 11, ageTo: 12 }];
+    expect(suggestProgram(ps, [9, 10, 10])?.id).toBe("b");
+    expect(suggestProgram(ps, [8, 9, 11])?.id).toBe("a");
+    expect(suggestProgram(ps, [30])).toBeNull();
+  });
+  it("Vitalwerte: Bereich, Nachkommastellen, Blutdruck nur paarweise", () => {
+    expect(vitalEntrySchema.safeParse({ values: { vital_resting_hr: 58 } }).success).toBe(true);
+    expect(vitalEntrySchema.safeParse({ values: { vital_resting_hr: 58.5 } }).success).toBe(false);
+    expect(vitalEntrySchema.safeParse({ values: { vital_bp_sys: 120 } }).success).toBe(false);
+    expect(vitalEntrySchema.safeParse({ values: { vital_bp_sys: 80, vital_bp_dia: 90 } }).success).toBe(false);
+    expect(vitalEntrySchema.safeParse({ values: {} }).success).toBe(false);
+    expect(bodyBmi(180, 81)).toBe(25);
+  });
+});
+
+describe("M21 Teil C: Soll-Ist-Kennzahlen", () => {
+  it("Verteilung erst ab 5 Werten, Median und Quartile", () => {
+    expect(distribution([1, 2, 3, 4])).toBeNull();
+    expect(distribution([3, 8, 4, 5, 6])).toEqual(expect.objectContaining({ n: 5, median: 5, min: 3, max: 8 }));
+  });
+  it("Zählung der Stufen und mittlerer Abstand nur über Spieler mit Richtwert", () => {
+    const c = verdictCounts([{ verdict: "reached", gapPct: 10 }, { verdict: "missed", gapPct: -20 }, { verdict: null, gapPct: null }]);
+    expect(c).toEqual({ n: 3, reached: 1, onTrack: 0, missed: 1, noTarget: 1, meanGapPct: -5 });
   });
 });

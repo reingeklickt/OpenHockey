@@ -1,8 +1,9 @@
 import type { VideoStorage } from "./video-storage";
 import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import { schema as s, type Db } from "@openhockey/db";
-import { HEALTH_PURPOSE, HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
+import { HEALTH_PURPOSE, HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
 import { anonymizeAccount } from "./privacy.controller";
+import { consentStates } from "./sensitive-consent";
 
 /**
  * Löschfristen ohne gesetzliche Aufbewahrungspflicht (Nico 15.12.: immer die kürzeste Frist; Begründung je Frist in
@@ -29,7 +30,7 @@ export const ANNOUNCEMENT_RETENTION_DAYS = 365;
 export const ATTENDANCE_RETENTION_DAYS = 730;
 
 /** Fragebögen (v0.9.0 Teil D): Durchgänge 12 Monate nach ihrem Schluss, mit Antworten und daraus entstandenen Messwerten. */
-export { HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS };
+export { HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS };
 
 /** Beginn des Jahres, vor dem Nachweise gelöscht werden (UTC): Ereignis 2023 bleibt bis Ende 2026. */
 export function proofCutoff(now: Date): Date {
@@ -44,7 +45,7 @@ const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE c
   OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
-export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; health: number; healthLog: number; fitnessStatus: number; videos: number; measures: number; archived: number; unarchived: number; deactivated: number }
+export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; vital: number; vitalLog: number; health: number; healthLog: number; fitnessStatus: number; videos: number; measures: number; archived: number; unarchived: number; deactivated: number }
 
 /** v0.9.0 Teil K: abgebrochene Uploads (Status „uploading“) gelten nach so vielen Tagen als aufgegeben. */
 export const VIDEO_UPLOAD_ABANDON_DAYS = 2;
@@ -103,14 +104,41 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
   const healthCut = new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY).toISOString().slice(0, 10);
   const health = await db.delete(s.healthRecords).where(and(isNotNull(s.healthRecords.closedOn), lt(s.healthRecords.closedOn, healthCut)))
     .returning({ id: s.healthRecords.id });
-  // Rechtsprüfung 21.12.: Die Spielfähigkeit ist ein Gesundheitsdatum und bleibt nur, solange eine Einwilligung (Zweck health) läuft.
-  const fitnessStatus = await db.delete(s.playerFitnessStatus).where(notInArray(s.playerFitnessStatus.playerId,
-    db.select({ id: s.consents.playerId }).from(s.consents).where(and(eq(s.consents.purpose, HEALTH_PURPOSE), isNull(s.consents.revokedAt)))))
-    .returning({ id: s.playerFitnessStatus.playerId });
+  // Rechtsprüfung 21.12.: Die Spielfähigkeit ist ein Gesundheitsdatum und bleibt nur, solange die Einwilligung (Zweck health) gilt.
+  // Gleiche Regel wie in der Anzeige (`consentStates` = „ok“): Eine Zeile in `consents` reicht nicht, wenn z. B. der Spieler
+  // inzwischen 18 ist und selbst nicht zugestimmt hat oder die Eltern-Verknüpfung endete.
+  const withStatus = await db.select({ id: s.players.id, clubId: s.players.clubId, birthDate: s.players.birthDate, userId: s.players.userId })
+    .from(s.playerFitnessStatus).innerJoin(s.players, eq(s.players.id, s.playerFitnessStatus.playerId));
+  const noConsent: string[] = [];
+  for (const clubId of new Set(withStatus.map((p) => p.clubId))) {
+    const ps = withStatus.filter((p) => p.clubId === clubId);
+    const st = await consentStates(db, clubId, ps, HEALTH_PURPOSE, now, true);
+    noConsent.push(...ps.filter((p) => st.get(p.id) !== "ok").map((p) => p.id));
+  }
+  const fitnessStatus = noConsent.length ? await db.delete(s.playerFitnessStatus).where(inArray(s.playerFitnessStatus.playerId, noConsent))
+    .returning({ id: s.playerFitnessStatus.playerId }) : [];
   // Protokoll 12 Monate nach dem Zugriff, solange der gelesene Eintrag nicht mehr existiert (Zeilen zu bestehenden Einträgen bleiben).
   const healthLog = await db.delete(s.healthAccessLog).where(and(lt(s.healthAccessLog.at, new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY)),
     or(isNull(s.healthAccessLog.recordId), notInArray(s.healthAccessLog.recordId, db.select({ id: s.healthRecords.id }).from(s.healthRecords)))))
     .returning({ id: s.healthAccessLog.id });
+
+  // M21 Teil B: Vitalwerte zwei Jahre nach der Messung, und sofort, wenn die Einwilligung (Zweck vital) nicht mehr gilt. Maßgeblich
+  // ist der Stand wie beim Speichern (`consentStates` = ok), nicht nur eine nicht widerrufene Zeile: z. B. fehlt nach einem eigenen
+  // Spielerkonto die Zustimmung des Jugendlichen selbst (Lehre aus der Spielfähigkeit, PR #179).
+  const vitalIds = db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(eq(s.metricDefinitions.category, "vital"));
+  let vital = (await db.delete(s.measurements).where(and(inArray(s.measurements.metricId, vitalIds),
+    lt(s.measurements.measuredAt, new Date(now.getTime() - VITAL_RETENTION_DAYS * DAY)))).returning({ id: s.measurements.id })).length;
+  const withVitals = await db.selectDistinct({ id: s.players.id, clubId: s.players.clubId, birthDate: s.players.birthDate, userId: s.players.userId })
+    .from(s.measurements).innerJoin(s.players, eq(s.players.id, s.measurements.playerId)).where(inArray(s.measurements.metricId, vitalIds));
+  for (const clubId of new Set(withVitals.map((p) => p.clubId))) {
+    const players = withVitals.filter((p) => p.clubId === clubId);
+    const states = await consentStates(db, clubId, players, "vital", now);
+    const gone = players.filter((p) => states.get(p.id) !== "ok").map((p) => p.id);
+    if (gone.length) vital += (await db.delete(s.measurements).where(and(inArray(s.measurements.metricId, vitalIds), inArray(s.measurements.playerId, gone)))
+      .returning({ id: s.measurements.id })).length;
+  }
+  const vitalLog = await db.delete(s.vitalAccessLog).where(lt(s.vitalAccessLog.at, new Date(now.getTime() - VITAL_LOG_RETENTION_DAYS * DAY)))
+    .returning({ id: s.vitalAccessLog.id });
 
   // v0.9.0 Teil K: Videos nach ihrer Löschfrist (je Verein, Standard 12 Monate) und aufgegebene Uploads; Marker, Clips,
   // Kommentare und Freigaben fallen per ON DELETE CASCADE mit, Freigaben einzelner Clips ausdrücklich. Dann die Dateien.
@@ -145,5 +173,5 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, health: health.length, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, health: health.length, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, archived: archived.length, unarchived: unarchived.length, deactivated };
 }

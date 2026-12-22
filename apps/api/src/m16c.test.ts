@@ -130,7 +130,8 @@ describe("M16 Teil C: Verlauf, Vergleich, Sichtbarkeit, Richtwerte", () => {
     await send(admin, "put", path, { targets: [{ ageFrom: 9, ageTo: 10, value: 4.95, label: "U11" }, { ageFrom: 11, ageTo: 13, value: 4.6 }] }).expect(200);
     const cat = (await coach.get("/tests/catalog").expect(200)).body;
     expect(cat.tests.find((t: any) => t.key === "test_sprint_30").targets).toEqual([
-      { ageFrom: 9, ageTo: 10, value: 4.95, label: "U11" }, { ageFrom: 11, ageTo: 13, value: 4.6, label: null },
+      { ageFrom: 9, ageTo: 10, value: 4.95, minValue: null, position: "all", areaId: null, label: "U11" },
+      { ageFrom: 11, ageTo: 13, value: 4.6, minValue: null, position: "all", areaId: null, label: null },
     ]);
     // Anna (10 J.): 5,0 verfehlt, 4,9 erreicht
     const r = (await parent.get(`/players/${anna}/tests`).expect(200)).body;
