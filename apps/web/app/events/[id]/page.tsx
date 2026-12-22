@@ -19,6 +19,7 @@ import { appLocale, tx } from "../../../lib/locale";
 import { POSITION_L, STATUS_L, TYPE_L } from "../../../lib/labels";
 import { dropQueuedRsvp, RSVP_SENT } from "../../../lib/rsvp-queue";
 import { homePath } from "../../../lib/shell/nav";
+import { spanOf, withEnd, withStart, type Span } from "../../../lib/views";
 
 interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; canViewHelpers?: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null; position?: string | null };
@@ -44,6 +45,7 @@ export default function EventPage() {
   // M10: Halle im Änderungsformular; bei Überschneidung erst Warnung, dann „Trotzdem speichern“.
   const [venueId, setVenueId] = useState("");
   const [place, setPlace] = useState("");
+  const [span, setSpan] = useState<Span>({ start: "", end: "", minutes: null });
   const [conflict, setConflict] = useState<VenueWarning | null>(null);
   const { list: venues } = useVenues();
   // M14: Teilgruppe im Änderungsformular (nur Trainerstab).
@@ -102,6 +104,7 @@ export default function EventPage() {
   }
 
   function startEdit() {
+    if (ev) setSpan(spanOf(utcToLocal(new Date(ev.startsAt), tz), utcToLocal(new Date(ev.endsAt), tz)));
     setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setSubgroupId(ev?.subgroupId ?? ""); setConflict(null); setEditing(true);
   }
 
@@ -155,8 +158,8 @@ export default function EventPage() {
       )}
       {editing && (
         <Surface as="form" onSubmit={save} aria-label={t("aendern")} className={s.form} onChange={() => setConflict(null)}>
-          <Field label={t("beginn")} name="start" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.startsAt), tz)} />
-          <Field label={t("ende")} name="end" type="datetime-local" required defaultValue={utcToLocal(new Date(ev.endsAt), tz)} />
+          <Field label={t("beginn")} name="start" type="datetime-local" required value={span.start} onChange={(e) => { const v = e.target.value; setSpan((x) => withStart(x, v)); }} />
+          <Field label={t("ende")} name="end" type="datetime-local" required value={span.end} onChange={(e) => { const v = e.target.value; setSpan((x) => withEnd(x, v)); }} />
           {venues && (venues.venues.length > 0 || ev.venueId) && (
             <SelectField label={t("halle")} name="venue" value={venueId} onChange={(e) => {
               const v = venues.venues.find((x) => x.id === e.target.value);

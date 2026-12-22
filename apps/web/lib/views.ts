@@ -136,3 +136,20 @@ export function plusMinutes(local: string, minutes: number) {
   const d = new Date(`${local}:00Z`);
   return new Date(d.getTime() + minutes * 60_000).toISOString().slice(0, 16);
 }
+
+/**
+ * Beginn und Ende eines Termins im Formular (QA 22.12., ISSUE-001): Das Ende wandert mit dem Beginn mit, die Dauer bleibt.
+ * Vorher blieb es nach „Eiszeit übernehmen“ und beim Verschieben eines Termins auf dem alten Tag stehen.
+ * `minutes` = bekannte Dauer; `null`, solange das Ende nicht nach dem Beginn liegt (z. B. Ende zuerst eingetragen).
+ */
+export interface Span { start: string; end: string; minutes: number | null }
+function minutesBetween(start: string, end: string): number | null {
+  if (!start || !end) return null;
+  const m = (Date.parse(`${end}:00Z`) - Date.parse(`${start}:00Z`)) / 60_000;
+  return m > 0 ? m : null;
+}
+export const spanOf = (start: string, end: string): Span => ({ start, end, minutes: minutesBetween(start, end) });
+export const withEnd = (x: Span, end: string): Span => spanOf(x.start, end);
+/** Halb getippte Daten (leerer Beginn) lassen Ende und Dauer stehen. */
+export const withStart = (x: Span, start: string): Span =>
+  x.minutes === null ? spanOf(start, x.end) : { ...x, start, end: plusMinutes(start, x.minutes) || x.end };
