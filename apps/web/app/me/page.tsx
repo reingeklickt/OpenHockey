@@ -71,13 +71,14 @@ export default function Home() {
     for (const e of failed) await discard(scope, e.id).catch(() => {});
     if (failed.length) setError(t("nichtUebernommen", { grund: failed.at(-1)!.failed!.message }));
     for (const x of r?.sent ?? []) {
-      const res = x.response as { eventId: string; playerId: string; status: string; duties?: string[] };
+      const res = x.response as { eventId: string; playerId: string; status: string; duties?: string[]; superseded?: boolean };
+      if (res.superseded) toast.show(t("neuereAntwort"), undefined, `rsvp:${x.id}`);
       setStatus(res.eventId, res.playerId, res.status);
       if (res.duties?.length) setDuty({ eventId: res.eventId, playerId: res.playerId, kinds: res.duties });
     }
     setQueued(new Map(left.filter((x) => !x.failed).map((x) => [x.id, (x.request.body as { status: string }).status])));
     if (r?.sent.length || failed.length) load();
-  }, [load, scope, t]);
+  }, [load, scope, t, toast.show]);
   useEffect(() => {
     sendQueued();
     const again = () => { sendQueued(); };
@@ -89,6 +90,7 @@ export default function Home() {
   /** Ein Tipp speichert sofort; die Meldung bietet Rückgängig an (zurück zur vorherigen Antwort oder zu „Offen“). */
   async function answer(ev: Ev, p: Player, status: RsvpStatus) {
     const prev = p.status;
+    const since = Date.now();
     setError(""); setDuty(null);
     setStatus(ev.id, p.playerId, status);
     const path = `/events/${ev.id}/rsvp?player=${p.playerId}`;
@@ -106,7 +108,7 @@ export default function Home() {
       // Ohne Netz: in die Warteschlange, die Zeile zeigt „wird gesendet“ (PUT je Termin und Spieler ist idempotent).
       // Lässt sich nichts speichern (z. B. IndexedDB gesperrt), gilt die Antwort als nicht gegeben und die Meldung sagt es.
       setStatus(ev.id, p.playerId, prev);
-      if (scope && e instanceof ApiError && e.status === 0 && await enqueue(scope, key, { method: "PUT", path, body: { status } }).then(() => true, () => false)) {
+      if (scope && e instanceof ApiError && e.status === 0 && await enqueue(scope, key, { method: "PUT", path, body: { status }, since }).then(() => true, () => false)) {
         setQueued((q) => new Map(q).set(key, status));
         // Gleicher Schlüssel: ersetzt die Meldung der vorigen Antwort samt ihrem veralteten „Rückgängig“.
         toast.show(t("ohneNetz"), undefined, `rsvp:${key}`);

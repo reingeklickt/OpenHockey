@@ -53,6 +53,15 @@ test.describe("Zusagen in der Warteschlange", () => {
     expect(await statusOf(page, t)).toBe("yes");
   });
 
+  test("eine neuere Antwort von einem anderen Gerät bleibt stehen", async ({ page }) => {
+    await offlineNo(page);
+    await put(page, t, "yes"); // wie von einem anderen Gerät: an der Warteschlange dieser Seite vorbei
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.getByText("Inzwischen gab es eine neuere Antwort")).toBeVisible();
+    await expect(firstCard(page).getByRole("radio", { name: "Ja", checked: true })).toBeVisible();
+    expect(await statusOf(page, t)).toBe("yes");
+  });
+
   test("lehnt der Server die wartende Antwort ab, steht wieder der echte Stand da", async ({ page }) => {
     await offlineNo(page);
     await page.route(RSVP, (r) => r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ message: "Termin ist abgesagt" }) }));

@@ -294,7 +294,7 @@ export class EventsController {
     @Req() req: any,
   ) {
     const a = requireActor(req);
-    const { status } = parse(rsvpSchema, body);
+    const { status, ageMs } = parse(rsvpSchema, body);
     const { event, team } = await this.loadEvent(id, a);
     const [player] = await this.db.select({ clubId: s.players.clubId }).from(s.players).where(eq(s.players.id, playerId));
     if (!player || player.clubId !== a.clubId) throw new NotFoundException();
@@ -303,9 +303,20 @@ export class EventsController {
     if (!can(a, "rsvp:answer", res, now)) throw new ForbiddenException();
     if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
     if (event.endsAt < now) throw new ConflictException("Termin liegt in der Vergangenheit");
+    // Ohne Netz gegebene Antwort: Es zählt, wann getippt wurde. Kam inzwischen (anderes Gerät, anderes Elternteil) eine neuere, bleibt diese.
+    const answeredAt = new Date(now.getTime() - (ageMs ?? 0));
+    if (ageMs !== undefined) {
+      const [newer] = await this.db.select({ status: s.rsvps.status }).from(s.rsvps)
+        .where(and(eq(s.rsvps.eventId, id), eq(s.rsvps.playerId, playerId), gt(s.rsvps.answeredAt, answeredAt)));
+      if (newer) return { eventId: id, playerId, status: newer.status, duties: [], superseded: true };
+    }
     await writeWithAudit(this.db, a, "rsvp:answer", { eventId: id, playerId, status }, async (tx) => {
-      await tx.insert(s.rsvps).values({ eventId: id, playerId, status, answeredByUserId: a.userId })
-        .onConflictDoUpdate({ target: [s.rsvps.eventId, s.rsvps.playerId], set: { status, answeredByUserId: a.userId, answeredAt: now } });
+      await tx.insert(s.rsvps).values({ eventId: id, playerId, status, answeredByUserId: a.userId, answeredAt })
+        .onConflictDoUpdate({
+          target: [s.rsvps.eventId, s.rsvps.playerId], set: { status, answeredByUserId: a.userId, answeredAt },
+          // Auch wenn die neuere Antwort genau zwischen Prüfung und Schreiben ankommt, gewinnt sie.
+          setWhere: ageMs === undefined ? undefined : lte(s.rsvps.answeredAt, answeredAt),
+        });
     });
     // Vereinfachung 21.12. (D6): Bei „Nein“ nennt die Antwort die Dienste, die diese Person für den Spieler übernommen hat,
     // damit die Terminliste auf das Abgeben hinweist. Der Dienst bleibt eingetragen, bis jemand ihn abgibt.

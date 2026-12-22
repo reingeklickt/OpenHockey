@@ -759,6 +759,7 @@
   "termine": {
     "ohneNetz": "Ohne Netz gespeichert, wird gesendet, sobald wieder Netz da ist.",
     "wirdGesendet": "wird gesendet",
+    "neuereAntwort": "Inzwischen gab es eine neuere Antwort, sie bleibt stehen.",
     "nichtUebernommen": "Eine ohne Netz gegebene Antwort wurde nicht übernommen: {grund}",
     "dienstHinweis": "Du hast an diesem Termin den Dienst {kinds}. <a>Am Termin abgeben</a>, falls du nicht kommst.",
     "titel": "Termine",

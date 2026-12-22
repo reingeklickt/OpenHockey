@@ -1,5 +1,6 @@
 "use client";
 import { createStore, del, entries, get, set, type UseStore } from "idb-keyval";
+import { RSVP_MAX_AGE_MS } from "@openhockey/shared";
 import { api, ApiError } from "./api";
 
 /**
@@ -8,7 +9,9 @@ import { api, ApiError } from "./api";
  * Gesendet wird über `api()`; die Ziele müssen idempotent sein (PUT/DELETE mit ID vom Gerät), denn eine Antwort kann verloren gehen.
  * Bewusst klein: IndexedDB über idb-keyval (Apache-2.0), kein Service Worker, keine Hintergrund-Synchronisation.
  */
-export interface OutboxRequest { method: "PUT" | "DELETE"; path: string; body?: unknown }
+export interface OutboxRequest { method: "PUT" | "DELETE"; path: string; body?: unknown;
+  /** Zeitpunkt der Eingabe (Geräteuhr). Gesetzt = beim Senden kommt `ageMs` in den Body, damit der Server eine neuere Eingabe von anderswo behält. */
+  since?: number }
 export interface OutboxEntry {
   scope: string; id: string; request: OutboxRequest; order: number;
   /** Gesetzt, wenn der Server den Eintrag abgelehnt hat (kein Netzproblem): bleibt stehen, bis jemand ihn verwirft. */
@@ -85,7 +88,9 @@ export function flush(scope: string): Promise<FlushResult> {
       const own = written.get(e.id);
       const request = own && baseOf(e.request) === own.base ? withBase(e.request, own.revision) : e.request;
       try {
-        const response = await api(request.path, { method: request.method, body: request.body });
+        const body = request.since === undefined ? request.body
+          : { ...(request.body as object), ageMs: Math.min(RSVP_MAX_AGE_MS, Math.max(0, Date.now() - request.since)) };
+        const response = await api(request.path, { method: request.method, body });
         const revision = (response as { revision?: unknown } | undefined)?.revision;
         if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision });
         const now = await get<OutboxEntry>(keyOf(scope, e.id), db());
