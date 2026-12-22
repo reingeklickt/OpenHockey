@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import type { useTranslations } from "next-intl";
-import { Bell, CalendarSync, Contact, Database, Film, HeartPulse, Stethoscope, Languages, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bell, CalendarSync, Contact, Database, Film, HeartPulse, Stethoscope, Languages, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
 import { LOCALE_NAMES, toLocale } from "@openhockey/shared";
 import type { Me } from "../../lib/api";
 import { NotificationSettings } from "../../lib/PushSettings";
@@ -10,12 +10,14 @@ import { CalendarFeed } from "../../lib/CalendarFeed";
 import { ParentAccess } from "../../lib/ParentAccess";
 import { ContactSettings } from "../../lib/ContactSettings";
 import { LanguageSettings } from "../../lib/LanguageSettings";
+import { ThemeSettings } from "../../lib/ThemeSettings";
+import { readContrast, readScheme } from "../../lib/theme";
 import { WellnessConsent } from "../../lib/WellnessConsent";
 import { HealthConsent } from "../../lib/health/HealthConsent";
 import { VideoConsent } from "../../lib/video/VideoConsent";
 
 type T = ReturnType<typeof useTranslations<"konto">>;
-type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "sprache" | "daten";
+type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "sprache" | "darstellung" | "daten";
 
 /**
  * Unterseiten von „Mein Konto“ (Designkonzept 18.12.): die Übersicht zeigt je Bereich eine Zeile mit dem aktuellen Stand,
@@ -77,6 +79,12 @@ export const BEREICHE: Bereich[] = [
     slug: "sprache", icon: Languages, show: () => true,
     summary: (me) => LOCALE_NAMES[toLocale(me.user.locale)],
     render: () => <LanguageSettings />,
+  },
+  {
+    // Theme 22.12.: Farbschema und Kontrast je Gerät (nichts wird im Konto gespeichert).
+    slug: "darstellung", icon: Palette, show: () => true,
+    summary: (_, t) => t("bereich.darstellung.stand", { schema: readScheme(), kontrast: readContrast() }),
+    render: () => <ThemeSettings />,
   },
   {
     slug: "daten", icon: Database, show: () => true,

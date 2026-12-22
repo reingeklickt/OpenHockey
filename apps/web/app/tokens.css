@@ -86,10 +86,17 @@
   --c-info: var(--info);
   --c-info-bg: var(--info-bg);
   --c-segment-selected: var(--group);
+  /* Rand um Flächen: normal keiner (Tiefe über Helligkeit), bei hohem Kontrast sichtbar. */
+  --c-edge: transparent;
 }
 
+/*
+ * Theme 22.12.: Farbschema und Kontrast wählt jede Person selbst („Mein Konto“ → Darstellung, gilt für das Gerät).
+ * <html data-theme="light|dark"> erzwingt ein Schema, ohne Attribut folgt die App dem System. Kein light-dark(),
+ * weil ältere iPhones (Safari 16) es nicht kennen; darum steht der dunkle Satz zweimal (Systemwahl und eigene Wahl).
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --c-bg: var(--background-dark);
     --c-group: var(--group-dark);
     --c-fill: var(--fill-dark);
@@ -110,6 +117,46 @@
     --c-info-bg: var(--info-bg-dark);
     --c-segment-selected: var(--segment-selected-dark);
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+    --c-bg: var(--background-dark);
+    --c-group: var(--group-dark);
+    --c-fill: var(--fill-dark);
+    --c-sidebar: var(--sidebar-dark);
+    --c-text: var(--text-dark);
+    --c-muted: var(--text-muted-dark);
+    --c-separator: var(--separator-dark);
+    --c-link: var(--tint-text-dark);
+    --c-soft: color-mix(in srgb, var(--tint) 18%, var(--group-dark));
+    --c-soft-text: var(--tint-text-dark);
+    --c-success: var(--success-dark);
+    --c-success-bg: var(--success-bg-dark);
+    --c-error: var(--error-dark);
+    --c-error-bg: var(--error-bg-dark);
+    --c-warning: var(--warning-dark);
+    --c-warning-bg: var(--warning-bg-dark);
+    --c-info: var(--info-dark);
+    --c-info-bg: var(--info-bg-dark);
+    --c-segment-selected: var(--segment-selected-dark);
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+/*
+ * Hoher Kontrast (System „Kontrast erhöhen“ oder eigene Wahl, z. B. für grelles Hallenlicht): Nebentext fast so dunkel
+ * wie Text, kräftige Trennlinien, Flächen mit Rand, Links immer unterstrichen. Aus --c-text gemischt, gilt also hell und dunkel.
+ */
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]) {
+    --c-muted: color-mix(in srgb, var(--c-text) 82%, var(--c-group));
+    --c-separator: color-mix(in srgb, var(--c-text) 55%, transparent);
+    --c-edge: var(--c-separator);
+  }
+}
+:root[data-contrast="more"] {
+  --c-muted: color-mix(in srgb, var(--c-text) 82%, var(--c-group));
+  --c-separator: color-mix(in srgb, var(--c-text) 55%, transparent);
+  --c-edge: var(--c-separator);
 }
 
 /* ---------- Grundlagen ---------- */
@@ -133,12 +180,14 @@ h1, h2, h3 { text-wrap: balance; }
 h1 { font-size: 32px; font-weight: 750; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 var(--space-lg); }
 h2 { font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -0.005em; margin: var(--space-xl) 0 var(--space-sm); }
 h3 { font-size: 16px; font-weight: 700; line-height: 1.5; margin: var(--space-lg) 0 var(--space-xs); }
-p { margin: 0 0 var(--space-md); }
+p { margin: 0 0 var(--space-md); text-wrap: pretty; }
 
 a { color: var(--c-link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 
 ::selection { background: color-mix(in srgb, var(--tint) 28%, transparent); }
+/* Theme 22.12.: auch Bildlaufleisten tragen die Gestaltung (Daumen mindestens 3:1 zur Spur). */
+html { scrollbar-color: color-mix(in srgb, var(--c-text) 50%, transparent) transparent; }
 
 :focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; border-radius: 4px; }
 
@@ -156,7 +205,8 @@ input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; margin:
 ::placeholder { color: var(--c-muted); opacity: 1; }
 
 button { cursor: pointer; transition: transform 120ms var(--ease-out), filter 120ms var(--ease-out), background-color 120ms var(--ease-out); }
-button:hover:not(:disabled) { filter: brightness(1.06); }
+/* Hover nur mit Maus: am Handy bliebe der Zustand nach dem Tippen hängen. */
+@media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.06); } }
 button:active:not(:disabled) { transform: scale(.97); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -175,6 +225,18 @@ body:has(> main) .site-footer { max-width: 480px; }
 .site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .site-footer [data-testid="app-version"] { margin-left: auto; font-size: 13px; }
 @media (min-width: 900px) { .site-footer { padding-left: var(--space-2xl); padding-right: var(--space-2xl); } }
+
+/*
+ * Erzwungene Farben (Windows-Kontrastdesigns): Das System ersetzt alle Farben. Gewähltes muss dann über Rand und
+ * Systemfarbe erkennbar bleiben, Fokus nutzt die Systemfarbe „Highlight“.
+ */
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  [aria-pressed="true"], [aria-checked="true"], [aria-current="page"], [aria-selected="true"], [data-selected] {
+    outline: 2px solid Highlight; outline-offset: -2px; forced-color-adjust: none; background: Highlight; color: HighlightText;
+  }
+  button:disabled { color: GrayText; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

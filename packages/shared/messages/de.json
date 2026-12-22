@@ -196,6 +196,10 @@
       "video": {
         "titel": "Video",
         "stand": "Einwilligung in Video-Aufnahmen"
+      },
+      "darstellung": {
+        "titel": "Darstellung",
+        "stand": "{schema, select, light {Hell} dark {Dunkel} other {Wie das Gerät}}, Kontrast {kontrast, select, more {hoch} other {wie das Gerät}}"
       }
     }
   },
@@ -3423,5 +3427,16 @@
     "videoSub": "Videos des Teams, Clips und Wiedergabelisten",
     "einrichten": "Für dieses Team einrichten",
     "werSieht": "Werte zu Wellness und Belastung sehen nur Cheftrainer und Co-Trainer, und nur mit Einwilligung; Details zur Gesundheit nur ausdrücklich Berechtigte."
+  },
+  "darstellung": {
+    "schema": "Farbschema",
+    "system": "Wie das Gerät",
+    "hell": "Hell",
+    "dunkel": "Dunkel",
+    "schemaHinweis": "Hell ist in heller Halle und draußen besser lesbar, dunkel schont abends die Augen.",
+    "kontrast": "Kontrast",
+    "hoch": "Hoch",
+    "kontrastHinweis": "Hoch macht Nebentexte dunkler und Trennlinien kräftiger, gut bei grellem Licht oder wenn du schlechter siehst.",
+    "geraet": "Gilt nur für dieses Gerät und wird nicht in deinem Konto gespeichert."
   }
 }
