@@ -1,0 +1,102 @@
+import { expect, test, type Page } from "@playwright/test";
+import { login, users, forgetSession } from "../helpers";
+
+/** /review PR 199 (22.12.): Zusagen ohne Netz dürfen nie eine neuere Antwort überschreiben und nie an ein anderes Konto geraten. */
+const RSVP = "**/api/events/*/rsvp?*";
+const firstCard = (page: Page) => page.locator("main section").filter({ has: page.getByRole("radiogroup") }).first();
+
+/** Erste Zusage auf „Termine“: Adresse und jetziger Stand, damit der Test am Ende aufräumt. */
+async function target(page: Page) {
+  return page.evaluate(async () => {
+    const evs = await (await fetch("/api/me/events")).json();
+    const ev = evs.find((e: any) => e.status !== "cancelled" && e.players.length > 0);
+    return { url: `/api/events/${ev.id}/rsvp?player=${ev.players[0].playerId}`, eventId: ev.id as string, playerId: ev.players[0].playerId as string, before: ev.players[0].status as string };
+  });
+}
+type Target = Awaited<ReturnType<typeof target>>;
+const statusOf = (page: Page, t: Target) => page.evaluate(async (x) => {
+  const evs = await (await fetch("/api/me/events")).json();
+  return evs.find((e: any) => e.id === x.eventId).players.find((p: any) => p.playerId === x.playerId).status as string;
+}, t);
+const put = (page: Page, t: Target, status: string) => page.evaluate(async ({ url, status }) => {
+  const r = await fetch(url, status === "open" ? { method: "DELETE" } : { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ status }) });
+  if (!r.ok) throw new Error(String(r.status));
+}, { url: t.url, status });
+
+test.describe("Zusagen in der Warteschlange", () => {
+  let t: Target;
+  test.beforeEach(async ({ page }) => {
+    await login(page, users.parent1);
+    await expect(firstCard(page)).toBeVisible();
+    t = await target(page);
+    await put(page, t, "maybe");
+    await page.reload();
+    await expect(firstCard(page).getByRole("radio", { name: "Vielleicht", checked: true })).toBeVisible();
+  });
+  test.afterEach(async ({ page }) => {
+    await page.unroute(RSVP);
+    await put(page, t, t.before);
+  });
+  const offlineNo = async (page: Page) => {
+    await page.route(RSVP, (r) => r.abort());
+    await firstCard(page).getByRole("radio", { name: "Nein" }).click();
+    await expect(firstCard(page).getByText("wird gesendet")).toBeVisible();
+    await page.unroute(RSVP);
+  };
+
+  test("eine neuere Antwort mit Netz ersetzt die wartende", async ({ page }) => {
+    await offlineNo(page);
+    await firstCard(page).getByRole("radio", { name: "Ja" }).click();
+    await expect.poll(() => statusOf(page, t)).toBe("yes");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(firstCard(page).getByText("wird gesendet")).toHaveCount(0);
+    expect(await statusOf(page, t)).toBe("yes");
+  });
+
+  test("lehnt der Server die wartende Antwort ab, steht wieder der echte Stand da", async ({ page }) => {
+    await offlineNo(page);
+    await page.route(RSVP, (r) => r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ message: "Termin ist abgesagt" }) }));
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.getByText("Termin ist abgesagt")).toBeVisible();
+    await expect(firstCard(page).getByRole("radio", { name: "Vielleicht", checked: true })).toBeVisible();
+  });
+
+  test("auch eine andere Seite sendet die wartende Antwort", async ({ page }) => {
+    await offlineNo(page);
+    await page.goto("/kalender");
+    await expect.poll(() => statusOf(page, t)).toBe("no");
+  });
+
+  test("ein anderes Konto am selben Gerät sendet und verwirft sie nicht", async ({ page }) => {
+    await offlineNo(page);
+    await forgetSession(page);
+    const foreign: string[] = [];
+    page.on("request", (r) => { if (r.method() === "PUT" && r.url().includes("/rsvp")) foreign.push(r.url()); });
+    await login(page, users.parent);
+    await page.goto("/me");
+    await expect(page.getByRole("radiogroup").first()).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.waitForTimeout(500);
+    expect(foreign).toEqual([]);
+    await forgetSession(page);
+    await login(page, users.parent1);
+    await page.goto("/me");
+    await expect.poll(() => statusOf(page, t)).toBe("no");
+  });
+
+  test("Dienst-Hinweis steht als ein Satz da und verschwindet nach „Rückgängig“", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.route(RSVP, async (r) => {
+      const res = await r.fetch();
+      const body = await res.json();
+      await r.fulfill({ response: res, json: { ...body, duties: body.status === "no" ? ["Kasse"] : [] } });
+    });
+    await firstCard(page).getByRole("radio", { name: "Nein" }).click();
+    const hint = firstCard(page).getByText("Du hast an diesem Termin den Dienst Kasse.", { exact: false });
+    await expect(hint).toBeVisible();
+    expect(await hint.evaluate((el) => getComputedStyle(el).display)).toBe("block");
+    await page.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(firstCard(page).getByRole("radio", { name: "Vielleicht", checked: true })).toBeVisible();
+    await expect(hint).toHaveCount(0);
+  });
+});

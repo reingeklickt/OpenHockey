@@ -82,3 +82,18 @@ describe("outbox.flush", () => {
     expect(bodies).toEqual([{ value: 5, baseRevision: 2 }, { value: 6, baseRevision: 7 }]);
   });
 });
+
+// /review PR 199: Nach abgelaufener Anmeldung galt der Eintrag als abgelehnt und ging verloren.
+describe("outbox.flush bei abgelaufener Anmeldung", () => {
+  it("behält den Eintrag und sendet ihn nach der Anmeldung", async () => {
+    store.clear(); sent.length = 0;
+    const { ApiError } = await import("../lib/api");
+    await enqueue("s", "a", { method: "PUT", path: "/a", body: { status: "no" } });
+    onSend = async () => { throw new ApiError(401, "Bitte anmelden"); };
+    await flush("s");
+    expect((await list("s")).map((e) => e.failed)).toEqual([undefined]);
+    onSend = null;
+    expect((await flush("s")).sent.map((x) => x.id)).toEqual(["a"]);
+    expect(await list("s")).toEqual([]);
+  });
+});

@@ -53,7 +53,10 @@
 .player > [role="group"], .player > [role="radiogroup"] { flex: 1; max-width: 360px; }
 .player { flex-wrap: wrap; }
 /* D5/D6: „wird gesendet“ und Hinweis auf eigene Dienste unter dem Segment. */
-.pending, .duty { flex-basis: 100%; font-size: 13px; color: var(--c-muted); display: inline-flex; align-items: center; gap: 4px; }
+.pending, .duty { flex-basis: 100%; font-size: 13px; color: var(--c-muted); }
+.pending { display: inline-flex; align-items: center; gap: 4px; }
+/* Fließtext mit Link: als Flex-Container stünden Satz, Link und Rest in drei Spalten. */
+.duty { display: block; }
 .playerName { flex: none; width: 64px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 420px) { .player { padding-left: var(--space-lg); } }
 /* Sehr schmal (320 px): Name über dem Segmentschalter, sonst scrollt die Seite seitlich. */

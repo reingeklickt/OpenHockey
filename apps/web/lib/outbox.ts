@@ -63,7 +63,8 @@ export interface FlushResult { sent: { id: string; response: unknown }[]; offlin
 
 /**
  * Sendet offene Einträge der Reihe nach. Ohne Netz (Status 0) wird abgebrochen und später erneut versucht;
- * lehnt der Server ab (4xx), bleibt der Eintrag als „failed“ stehen und blockiert die übrigen nicht.
+ * auch bei abgelaufener Anmeldung (401) bleibt alles offen, bis die Person wieder angemeldet ist;
+ * lehnt der Server ab (übrige 4xx), bleibt der Eintrag als „failed“ stehen und blockiert die übrigen nicht.
  */
 export function flush(scope: string): Promise<FlushResult> {
   const busy = running.get(scope);
@@ -93,7 +94,7 @@ export function flush(scope: string): Promise<FlushResult> {
         result.sent.push({ id: e.id, response });
       } catch (err) {
         const status = err instanceof ApiError ? err.status : 0;
-        if (status === 0 || status === 429 || status >= 500) { result.offline = status === 0; stop = true; break; }
+        if (status === 0 || status === 401 || status === 429 || status >= 500) { result.offline = status === 0; stop = true; break; }
         // Löschen eines Ereignisses, das der Server nie bekam: erledigt.
         if (status === 404 && e.request.method === "DELETE") { await del(keyOf(scope, e.id), db()); continue; }
         await set(keyOf(scope, e.id), { ...e, failed: { status, message: (err as Error).message, code: (err as ApiError).body?.code } } satisfies OutboxEntry, db());

@@ -759,6 +759,7 @@
   "termine": {
     "ohneNetz": "Saved without a connection, will be sent once you are back online.",
     "wirdGesendet": "sending",
+    "nichtUebernommen": "An answer given without a connection was not accepted: {grund}",
     "dienstHinweis": "You have the duty {kinds} at this event. <a>Hand it over at the event</a> if you are not coming.",
     "titel": "Events",
     "hallo": "Hello {name}.",
