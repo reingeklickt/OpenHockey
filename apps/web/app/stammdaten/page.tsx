@@ -53,6 +53,7 @@ export default function Stammdaten() {
   const [titleEdit, setTitleEdit] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [onlySoon, setOnlySoon] = useState(false);
+  const [onlyNoConsent, setOnlyNoConsent] = useState(false);
   const [onlyFormer, setOnlyFormer] = useState(false);
   const allowed = me === null ? null : me.canManagePlayers;
   const isAdmin = !!me?.canManageTeams;
@@ -102,10 +103,12 @@ export default function Stammdaten() {
     const rest = teams.filter((t) => !t.areaId || !areas.some((ar) => ar.id === t.areaId));
     return rest.length ? [...out, { area: null, teams: rest }] : out;
   }, [areas, teams]);
-  const shown = (players?.players ?? []).filter((p) => (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!onlySoon || p.ageLimitSoon || p.ageLimitReached) && (!onlyFormer || p.formerSince));
+  const shown = (players?.players ?? []).filter((p) => (!q || `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())) && (!onlySoon || p.ageLimitSoon || p.ageLimitReached) && (!onlyFormer || p.formerSince) && (!onlyNoConsent || p.consent === false));
   const todayIso = new Date().toISOString().slice(0, 10);
   const formerCount = (players?.players ?? []).filter((p) => p.formerSince).length;
   const due = (players?.players ?? []).filter((p) => p.reviewDueOn && p.reviewDueOn <= todayIso);
+  // Vereinfachung 21.12. (N6): fehlende Einwilligungen als eine Zahl mit Filter statt als Pille in jeder Zeile.
+  const noConsentCount = (players?.players ?? []).filter((p) => p.consent === false).length;
   const soonCount = (players?.players ?? []).filter((p) => p.ageLimitSoon || p.ageLimitReached).length;
   // Meldung beim Spieler nur, wenn seine Zeile offen und sichtbar ist (nach Einladung fällt er z. B. aus dem Filter "Nur: Altersgrenze").
   // „new“: Meldung im Formular „Neuer Spieler“, das zum Weitererfassen offen bleibt.
@@ -351,6 +354,7 @@ export default function Stammdaten() {
           <div className={s.list}>
             <Toggle label={tr("nurAltersgrenzeErreichtOder", { soonCount })} checked={onlySoon} onChange={setOnlySoon} />
             <Toggle label={tr("nurEhemaligeOhneTeam", { formerCount })} hint={players?.formerReviewMonths ? tr("nachMonatenOhneTeam", { formerReviewMonths: players.formerReviewMonths }) : undefined} checked={onlyFormer} onChange={setOnlyFormer} />
+            {noConsentCount > 0 && <Toggle label={tr("nurOhneEinwilligung", { count: noConsentCount })} checked={onlyNoConsent} onChange={setOnlyNoConsent} />}
           </div>
           {isAdmin && onlyFormer && due.length > 0 && (
             <div className={st.gap}>
@@ -365,7 +369,7 @@ export default function Stammdaten() {
             </div>
           )}
 
-          {players && shown.length === 0 ? <div className={st.gap}><EmptyState icon={Users}>{q || onlySoon || onlyFormer ? tr("niemandPasstZurSuche") : tr("nochKeineSpielerLege")}</EmptyState></div> : (
+          {players && shown.length === 0 ? <div className={st.gap}><EmptyState icon={Users}>{q || onlySoon || onlyFormer || onlyNoConsent ? tr("niemandPasstZurSuche") : tr("nochKeineSpielerLege")}</EmptyState></div> : (
             <ul className={`${s.list} ${st.gap}`}>
               {shown.map((p) => {
                 const expanded = open === p.id;
@@ -382,7 +386,6 @@ export default function Stammdaten() {
                         {p.reviewDueOn && p.reviewDueOn <= todayIso && <StatusPill tone="error">{tr("loeschungFaellig")}</StatusPill>}
                         {p.loan && <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? tr("leiheVon") : tr("verliehenAn")} {p.loan.otherClub}</StatusPill>}
                         {(p.ageLimitSoon || p.ageLimitReached) && <StatusPill tone="warning">{tr("altersgrenze")}</StatusPill>}
-                        {p.consent === false && <StatusPill tone="warning">{tr("einwilligungFehlt")}</StatusPill>}
                       </span>
                       <ChevronDown className={st.chevron} size={20} aria-hidden />
                     </button>

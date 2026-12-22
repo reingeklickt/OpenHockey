@@ -2426,6 +2426,7 @@
     "nameEingeben": "Name eingeben",
     "spielerSuchen": "Spieler suchen",
     "nurAltersgrenzeErreichtOder": "Nur Altersgrenze erreicht oder in 30 Tagen, ohne eigenes Konto ({soonCount})",
+    "nurOhneEinwilligung": "Nur ohne Einwilligung ({count})",
     "nurEhemaligeOhneTeam": "Nur Ehemalige ohne Team ({formerCount})",
     "nachMonatenOhneTeam": "Nach {formerReviewMonths} Monaten ohne Team als „Löschung fällig“ markiert (Einstellungen).",
     "seitMehrAlsMonaten": "seit mehr als {formerReviewMonths} Monaten ohne Team. Prüfen, ob es noch einen Grund zum Aufbewahren gibt, sonst anonymisieren.",
@@ -2446,7 +2447,6 @@
     "leiheVon": "Leihe von",
     "verliehenAn": "verliehen an",
     "altersgrenze": "Altersgrenze",
-    "einwilligungFehlt": "Einwilligung fehlt",
     "sportlicheAngabenLeiheHistorie": "(sportliche Angaben, Leihe, Historie)",
     "profilOeffnen": "Profil öffnen",
     "einwilligung": "Einwilligung:",
@@ -2633,7 +2633,8 @@
       "uebersichtSchliessen": "Übersicht schließen"
     },
     "kinderSuchen": "Kinder suchen",
-    "jahrgang": "Jahrgang {year}"
+    "jahrgang": "Jahrgang {year}",
+    "fertig": "Fertig"
   },
   "personenliste": {
     "keineDerAusgewaehltenPersonen": "Keine der ausgewählten Personen hat eine offene Einladung. Aktive Konten brauchen keine neue Einladung.",
@@ -2972,6 +2973,7 @@
     "team": "Team",
     "keinTeam": "Für keines deiner Teams freigegeben.",
     "spielfaehigkeitImTeam": "Spielfähigkeit im Team",
+    "spielfaehigkeitOhneAngabe": "Spielfähigkeit im Team ({count} ohne Angabe)",
     "werSiehtTeamStatus": "Wer was sieht: Du siehst nur die Spielfähigkeit, keine Diagnosen oder Behandlungen.",
     "werSiehtTeamDetails": "Wer was sieht: Du siehst offene Einträge, weil du dafür berechtigt bist. Jeder Aufruf steht im Protokoll des Spielers.",
     "keineOffenen": "keine offenen Einträge",

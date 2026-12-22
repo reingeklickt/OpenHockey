@@ -16,6 +16,7 @@ interface Overview { teams: { id: string; name: string }[]; players: { id: strin
 /** Verwaltung: Personen einladen und sehen, wer welche Rolle hat. Vereinseinstellungen liegen unter /einstellungen. */
 export default function Admin() {
   const tr = useTranslations("verwaltung");
+  const ta = useTranslations("allgemein");
   const me = useMe();
   // Einladungen und Mail-Hinweis kommen mit jeder Seite der Personenliste mit.
   const [users, setUsers] = useState<ListMeta | null>(null);
@@ -24,6 +25,7 @@ export default function Admin() {
   const [kind, setKind] = useState("parent");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [inviteMsg, setInviteMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [inviting, setInviting] = useState(false);
   const [groups, setGroups] = useState<GroupOpt[]>([]);
   const [kidFilter, setKidFilter] = useState("");
   const allowed = me === null ? null : me.isAdmin;
@@ -71,9 +73,13 @@ export default function Admin() {
 
   return (
     <Shell title={tr("verwaltung")} wide>
-      <TwoPane index={[tr("personEinladen"), ...(users?.invitations.length ? [tr("offeneEinladungen")] : []), tr("personen"), tr("werDarfWas")]}>
+      <TwoPane index={[...(users?.invitations.length ? [tr("offeneEinladungen")] : []), tr("personen"), tr("werDarfWas")]}>
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
-      <Section title={tr("personEinladen")}>
+      {/* Vereinfachung 21.12. (N4): Die Liste steht vorn, das Formular öffnet erst der Knopf und bleibt zum Weitereinladen offen. */}
+      <Actions>
+        <Button variant={inviting ? "secondary" : "primary"} onPress={() => { setInviting(!inviting); setInviteMsg(null); }} aria-expanded={inviting}><UserPlus size={18} aria-hidden />{tr("personEinladen")}</Button>
+      </Actions>
+      {inviting && (
         <Surface as="form" onSubmit={invite} className={s.form} aria-label={tr("personEinladen")}>
           <div className={s.two}>
             <Field label={tr("name")} name="name" required autoComplete="off" />
@@ -136,10 +142,10 @@ export default function Admin() {
             </SelectField>
           )}
           {inviteMsg && <Notice tone={inviteMsg.ok ? "success" : "error"}>{inviteMsg.text}</Notice>}
-          <Actions><Button variant="primary" type="submit"><UserPlus size={18} aria-hidden />{tr("einladen")}</Button></Actions>
+          <Actions><Button variant="primary" type="submit"><UserPlus size={18} aria-hidden />{tr("einladen")}</Button><Button type="button" onPress={() => { setInviting(false); setInviteMsg(null); }}>{inviteMsg?.ok ? tr("fertig") : ta("abbrechen")}</Button></Actions>
           <p className={s.hint}>{tr("diePersonBekommtEinen")}</p>
         </Surface>
-      </Section>
+      )}
 
       {users && users.invitations.length > 0 && (
         <Section title={tr("offeneEinladungen")}>

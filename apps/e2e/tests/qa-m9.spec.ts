@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { login, users, openInvite } from "../helpers";
 
 /** /qa M9 (14.12.): Meldungen stehen dort, wo man gerade ist, und sind deutsch. */
 test.describe("QA M9: Meldungen", () => {
@@ -16,10 +16,11 @@ test.describe("QA M9: Meldungen", () => {
   test("ISSUE-003: Einladen ohne Kind meldet den Fehler am Formular", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/admin");
+    await openInvite(page);
     const form = page.getByRole("form", { name: "Person einladen" });
     await form.getByLabel("Name", { exact: true }).fill("Ohne Kind");
     await form.getByLabel("E-Mail", { exact: true }).fill("ohne-kind@dummy.test");
-    await form.getByRole("button", { name: "Einladen" }).click();
+    await form.getByRole("button", { name: "Einladen", exact: true }).click();
     await expect(form.getByRole("alert")).toHaveText("Bitte mindestens ein Kind auswählen.");
   });
 

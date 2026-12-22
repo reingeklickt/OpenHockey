@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { login, users, openInvite } from "../helpers";
 
 // Regression: /qa Verwaltung (14.12.), Bericht openhockey/qa-14-12-verwaltung/ in den Projektdateien.
 test.describe("QA Verwaltung", () => {
@@ -13,10 +13,11 @@ test.describe("QA Verwaltung", () => {
     await expect(bar.getByRole("alert")).toHaveText("Keine der ausgewählten Personen hat eine offene Einladung. Aktive Konten brauchen keine neue Einladung.");
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     // Gemischt: nur die eingeladene Person bekommt eine Mail.
+    await openInvite(page);
     await page.getByLabel("Name", { exact: true }).fill("Offen Eingeladen");
     await page.getByLabel("E-Mail", { exact: true }).fill("offen-eingeladen@dummy.test");
     await page.getByRole("checkbox", { name: "Ida Muster" }).check();
-    await page.getByRole("button", { name: "Einladen" }).click();
+    await page.getByRole("button", { name: "Einladen", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
     await page.getByRole("group", { name: "Offen Eingeladen", exact: true }).getByRole("checkbox").check();
     await page.getByRole("group", { name: "Elternteil 4", exact: true }).getByRole("checkbox").check();

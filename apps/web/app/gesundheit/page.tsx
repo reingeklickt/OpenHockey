@@ -38,9 +38,10 @@ export default function Gesundheit() {
       {error && <Notice tone="error">{error}</Notice>}
       {teamId && !data && !error && <Loading lines={4} />}
       {data && (
-        <GroupedList title={t("spielfaehigkeitImTeam")} footer={<WhoSees>{data.canRecord ? t("werSiehtTeamDetails") : t("werSiehtTeamStatus")}</WhoSees>}>
+        // Vereinfachung 21.12. (N6): „nicht angegeben“ nur als Zahl im Titel, nicht in jeder Zeile.
+        <GroupedList title={data.players.some((p) => !p.status) ? t("spielfaehigkeitOhneAngabe", { count: data.players.filter((p) => !p.status).length }) : t("spielfaehigkeitImTeam")} footer={<WhoSees>{data.canRecord ? t("werSiehtTeamDetails") : t("werSiehtTeamStatus")}</WhoSees>}>
           {data.players.map((p) => (
-            <Row key={p.playerId} href={data.canRecord ? `/gesundheit/spieler/${p.playerId}` : undefined} value={<StatusBadge status={p.status} until={p.until} />}
+            <Row key={p.playerId} href={data.canRecord ? `/gesundheit/spieler/${p.playerId}` : undefined} value={p.status ? <StatusBadge status={p.status} until={p.until} /> : undefined}
               sub={data.canRecord ? (p.open?.length ? p.open.map((r) => r.title).join(", ") : p.consent ? t("keineOffenen") : t("ohneEinwilligungKurz")) : undefined}>
               {p.name}
             </Row>

@@ -57,6 +57,7 @@ test.describe("M21 Teil B: Vitalwerte und Testprogramme", () => {
     await expect(page.getByText("Ruhepuls: 58 1/min")).toBeVisible();
 
     await page.goto("/tests");
+    await page.getByRole("button", { name: "Neuer Testtag" }).click();
     await expect(page.getByLabel("Testprogramm")).toHaveValue(/.+/);
     await expect(page.getByLabel("Testprogramm").locator("option:checked")).toHaveText("Grundlagen Kinder (4–10 Jahre)");
     await expect(page.getByRole("checkbox", { name: /^Standweitsprung/ })).toBeChecked();

@@ -2426,6 +2426,7 @@
     "nameEingeben": "Enter name",
     "spielerSuchen": "Search players",
     "nurAltersgrenzeErreichtOder": "Only age limit reached or within 30 days, without own account ({soonCount})",
+    "nurOhneEinwilligung": "Only without consent ({count})",
     "nurEhemaligeOhneTeam": "Only former players without a team ({formerCount})",
     "nachMonatenOhneTeam": "Marked “due for deletion” after {formerReviewMonths} months without a team (settings).",
     "seitMehrAlsMonaten": "without a team for more than {formerReviewMonths} months. Check whether there is still a reason to keep them, otherwise anonymize.",
@@ -2446,7 +2447,6 @@
     "leiheVon": "On loan from",
     "verliehenAn": "loaned to",
     "altersgrenze": "Age limit",
-    "einwilligungFehlt": "Consent missing",
     "sportlicheAngabenLeiheHistorie": "(sports details, loan, history)",
     "profilOeffnen": "Open profile",
     "einwilligung": "Consent:",
@@ -2633,7 +2633,8 @@
       "uebersichtSchliessen": "Close overview"
     },
     "kinderSuchen": "Search children",
-    "jahrgang": "Born {year}"
+    "jahrgang": "Born {year}",
+    "fertig": "Done"
   },
   "personenliste": {
     "keineDerAusgewaehltenPersonen": "None of the selected people has an open invitation. Active accounts don't need a new invitation.",
@@ -2972,6 +2973,7 @@
     "team": "Team",
     "keinTeam": "Not enabled for any of your teams.",
     "spielfaehigkeitImTeam": "Availability to play in the team",
+    "spielfaehigkeitOhneAngabe": "Availability to play in the team ({count} not stated)",
     "werSiehtTeamStatus": "Who sees what: you only see availability to play, no diagnoses or treatments.",
     "werSiehtTeamDetails": "Who sees what: you see open entries because you are authorised to. Every view is recorded in the player's log.",
     "keineOffenen": "no open entries",

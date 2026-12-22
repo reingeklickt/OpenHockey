@@ -47,6 +47,13 @@ export async function openTeamArea(page: Page, entry: string) {
   await page.getByRole("main").getByRole("link", { name: new RegExp(`^${entry}`) }).click();
 }
 
+/** Vereinfachung 21.12. (N4): Das Formular „Person einladen“ öffnet erst der gleichnamige Knopf in der Verwaltung. */
+export async function openInvite(page: Page) {
+  const form = page.getByRole("form", { name: "Person einladen" });
+  if (!(await form.isVisible())) await page.getByRole("button", { name: "Person einladen" }).click();
+  await expect(form).toBeVisible();
+}
+
 export interface TestMail { to: string; subject: string; text: string }
 
 /** Wartet auf eine Mail an `to` (der Versand-Worker läuft alle 15 s). */

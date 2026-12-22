@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { forgetSession, linkIn, login, users, waitForMail, openClubArea } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail, openClubArea, openInvite } from "../helpers";
 
 /** Passwort über den Link aus der Einladungsmail setzen (wie admin.spec.ts). */
 async function setPassword(page: Page, email: string, password: string) {
@@ -29,10 +29,11 @@ test.describe("Spielerkonten (M7)", () => {
 
     // Elternteil für Lena (neue E-Mail) über die Verwaltung
     await openClubArea(page, "Verwaltung");
+    await openInvite(page);
     await page.getByLabel("Name", { exact: true }).fill("Lars Konto");
     await page.getByLabel("E-Mail", { exact: true }).fill("lars-konto@dummy.test");
     await page.getByRole("checkbox", { name: "Lena Konto" }).check();
-    await page.getByRole("button", { name: "Einladen" }).click();
+    await page.getByRole("button", { name: "Einladen", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Einladung per E-Mail verschickt.");
 
     // Spielerkonto aus den Stammdaten; die Eltern-E-Mail wird abgelehnt
