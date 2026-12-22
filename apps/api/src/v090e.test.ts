@@ -86,9 +86,12 @@ describe("v0.9.0 Teil E: Wellness", () => {
     const parent = await login("eltern@dummy.test");
     await send(parent, "post", `/teams/${ids.u11}/wellness`, {}).expect(403);
     const coach = await login("trainer@dummy.test");
-    // Uhrzeit eine Stunde zurück, damit der heutige Durchgang gleich offen ist.
+    // Uhrzeit eine Stunde zurück, damit der heutige Durchgang gleich offen ist. Kurz nach Mitternacht (Vereinszeit) höchstens
+    // bis 00:00, sonst läge der Durchgang am Vortag und damit vor dem Beginn des Check-ins.
     const [club] = await db.select({ tz: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, ids.clubId));
-    const hm = new Intl.DateTimeFormat("sv-SE", { timeZone: club!.tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(Date.now() - 3600_000));
+    const clock = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: club!.tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+    const now = new Date();
+    const hm = clock(now).startsWith("00:") ? "00:00" : clock(new Date(now.getTime() - 3600_000));
     const r = await send(coach, "post", `/teams/${ids.u11}/wellness`, { timeLocal: hm, openHours: 12 }).expect(201);
     surveyId = r.body.id;
     expect(r.body.opened).toBe(1);

@@ -26,6 +26,7 @@
 - Ausschnitt aus einem Marker legte bei zweitem Klick einen doppelten Ausschnitt an.
 - Helferdienste ohne Recht erzeugten einen Fehler in der Konsole; Upload-Fehler und Elternzugriff zeigen verständliche Meldungen.
 - Testverein: keine Trainings an Feiertagen.
+- Belastung: Kurz nach Mitternacht umfasste der Verlauf eines Spielers einen Tag zu viel.
 
 ### Für Entwickler
 - Neue Bibliotheken (AGPL-3.0-kompatibel): `@aws-sdk/client-s3` (Apache-2.0), `konva` und `react-konva` (MIT), `simple-statistics` (ISC, Median und Perzentile).
