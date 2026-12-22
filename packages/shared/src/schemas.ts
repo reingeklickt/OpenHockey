@@ -68,7 +68,9 @@ export const updateEventSchema = z.object({
 });
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
-export const rsvpSchema = z.object({ status: rsvpStatusSchema });
+/** `ageMs`: vor wie vielen Millisekunden die Person getippt hat (ohne Netz gegebene Antwort). Eine Dauer statt einer Uhrzeit, damit eine falsch gestellte Geräteuhr nichts verfälscht. */
+export const RSVP_MAX_AGE_MS = 365 * 86_400_000;
+export const rsvpSchema = z.object({ status: rsvpStatusSchema, ageMs: z.number().int().min(0).max(RSVP_MAX_AGE_MS).optional() });
 
 export const inviteUserSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(200),

@@ -145,6 +145,9 @@ export const AREAS: Record<"team" | "spiele" | "kalender" | "mitteilungen" | "le
 const ALIASES: AreaTab[] = [
   { href: "/leistung", label: "wellness", show: (m) => seesPerformance(m) && m.modules.includes("wellness") },
   { href: "/leistung", label: "belastung", show: (m) => seesPerformance(m) && m.modules.includes("load") },
+  // Eltern und Spieler: hatten bis zur Vereinfachung eigene Menüpunkte, heute Zeilen auf „Team“.
+  { href: "/tests/vergleich", label: "tests", show: (m) => !isCoachDesk(m) && m.modules.includes("tests") && m.teams.some((t) => !t.archived) },
+  { href: "/video", label: "video", show: (m) => !isCoachDesk(m) && m.modules.includes("video") && m.teams.some((t) => !t.archived) },
 ];
 export function findPages(me: Me, term: string, label: (l: NavLabel) => string): { href: string; label: NavLabel }[] {
   const q = term.trim().toLocaleLowerCase();

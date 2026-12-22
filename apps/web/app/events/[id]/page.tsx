@@ -17,6 +17,7 @@ import { Games } from "./games";
 import s from "./event.module.css";
 import { appLocale, tx } from "../../../lib/locale";
 import { POSITION_L, STATUS_L, TYPE_L } from "../../../lib/labels";
+import { dropQueuedRsvp, RSVP_SENT } from "../../../lib/rsvp-queue";
 import { homePath } from "../../../lib/shell/nav";
 
 interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; canViewHelpers?: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
@@ -60,6 +61,8 @@ export default function EventPage() {
     catch (e: any) { setError(e.message); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  // Eine auf „Termine“ ohne Netz gegebene Antwort ist gerade angekommen: Stand neu holen.
+  useEffect(() => { window.addEventListener(RSVP_SENT, load); return () => window.removeEventListener(RSVP_SENT, load); }, [load]);
 
   const act = async (fn: () => Promise<unknown>) => { setError(""); try { await fn(); await load(); return true; } catch (e: any) { setError(e.message); return false; } };
 
@@ -67,6 +70,7 @@ export default function EventPage() {
   async function answer(p: Player, status: RsvpStatus) {
     const prev = p.status;
     const path = `/events/${id}/rsvp?player=${p.playerId}`;
+    await dropQueuedRsvp(me, id, p.playerId);
     if (await act(() => api(path, { method: "PUT", body: { status } }))) {
       toast.show(tt("gespeichert", { name: p.firstName, status }), async () => {
         await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));

@@ -106,5 +106,25 @@ describe("Vereinfachung 21.12.: Termin als Kalenderdatei, Positionen, eigenes Ko
     expect((await send(parent, "put", `/events/${id}/rsvp?player=${ben}`, { status: "no" }).expect(200)).body.duties).toEqual(["Kasse"]);
     expect((await send(parent, "put", `/events/${id}/rsvp?player=${ben}`, { status: "yes" }).expect(200)).body.duties).toEqual([]);
   });
+
+  it("eine ohne Netz gegebene, ältere Antwort überschreibt keine neuere (/review PR 199)", async () => {
+    const coach = await login("trainer@dummy.test");
+    const id = await newEvent(coach, 7);
+    const parent = await login("eltern1@dummy.test");
+    const ben = await playerId("Ben");
+    const answer = (body: object) => send(parent, "put", `/events/${id}/rsvp?player=${ben}`, body);
+    const row = async () => (await db.select().from(s.rsvps).where(and(eq(s.rsvps.eventId, id), eq(s.rsvps.playerId, ben))))[0]!;
+    // Noch keine Antwort: die nachgereichte gilt, mit dem Zeitpunkt des Tippens
+    expect((await answer({ status: "maybe", ageMs: 3_600_000 }).expect(200)).body.status).toBe("maybe");
+    expect(Date.now() - (await row()).answeredAt.getTime()).toBeGreaterThanOrEqual(3_600_000);
+    await answer({ status: "yes" }).expect(200);
+    const late = (await answer({ status: "no", ageMs: 600_000 }).expect(200)).body;
+    expect(late).toMatchObject({ status: "yes", superseded: true, duties: [] });
+    expect((await row()).status).toBe("yes");
+    // Später getippt als die gespeicherte Antwort: gilt
+    await db.update(s.rsvps).set({ answeredAt: new Date(Date.now() - 3_600_000) }).where(and(eq(s.rsvps.eventId, id), eq(s.rsvps.playerId, ben)));
+    expect((await answer({ status: "no", ageMs: 600_000 }).expect(200)).body.status).toBe("no");
+    await answer({ status: "no", ageMs: -1 }).expect(400);
+  });
 });
 
