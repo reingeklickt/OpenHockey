@@ -307,7 +307,13 @@ export class EventsController {
       await tx.insert(s.rsvps).values({ eventId: id, playerId, status, answeredByUserId: a.userId })
         .onConflictDoUpdate({ target: [s.rsvps.eventId, s.rsvps.playerId], set: { status, answeredByUserId: a.userId, answeredAt: now } });
     });
-    return { eventId: id, playerId, status };
+    // Vereinfachung 21.12. (D6): Bei „Nein“ nennt die Antwort die Dienste, die diese Person für den Spieler übernommen hat,
+    // damit die Terminliste auf das Abgeben hinweist. Der Dienst bleibt eingetragen, bis jemand ihn abgibt.
+    const duties = status !== "no" ? [] : (await this.db.select({ kind: s.helperTasks.kind }).from(s.helperSignups)
+      .innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId))
+      .where(and(eq(s.helperTasks.eventId, id), eq(s.helperSignups.userId, a.userId), eq(s.helperSignups.forPlayerId, playerId), isNull(s.helperSignups.offeredAt))))
+      .map((d) => d.kind);
+    return { eventId: id, playerId, status, duties };
   }
 
   /** M9: Rückgängig nach der ersten Antwort. Löscht die Antwort, der Spieler steht wieder auf „Offen“ (gleiche Rechte wie Antworten). */

@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { BarChart3, ClipboardList, Contact, Film, Network, UsersRound } from "lucide-react";
+import { BarChart3, CircleUserRound, ClipboardList, Contact, Film, Network, UsersRound } from "lucide-react";
 import { useMe } from "../../lib/api";
 import { EmptyState, GroupedList, Loading, Row, Shell, WhoSees } from "../../lib/ui";
 import { hasKader, seesContacts } from "../../lib/shell/nav";
@@ -49,6 +49,10 @@ export default function TeamBereich() {
           <WhoSees>{t("werSieht")}</WhoSees>
         </>
       )}
+      {/* Plan-Design-Review D9: „Mein Konto“ auch hier, damit Eltern Benachrichtigungen und Kalender-Abo ohne Menü finden. */}
+      <GroupedList title={t("deinKonto")}>
+        <Row href="/konto" leading={<CircleUserRound size={20} aria-hidden />} sub={t("kontoSub")}>{t("konto")}</Row>
+      </GroupedList>
     </Shell>
   );
 }

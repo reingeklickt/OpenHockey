@@ -6,6 +6,7 @@ import { api, fmt, useMe } from "../../lib/api";
 import { EmptyState, Field, GroupedList, Loading, Notice, Row, Shell, WhoSees } from "../../lib/ui";
 import m from "../mitteilungen/mitteilungen.module.css";
 import { TYPE_L } from "../../lib/labels";
+import { findPages } from "../../lib/shell/nav";
 
 interface Results {
   teams: { id: string; name: string; archived: boolean }[];
@@ -46,7 +47,9 @@ export default function Suche() {
     return () => clearTimeout(t);
   }, [q]);
 
-  const empty = res && !res.teams.length && !res.events.length && !res.players.length && !res.people.length && !res.announcements.length && !res.exercises?.length;
+  const tn = useTranslations("nav.eintrag");
+  const pages = me ? findPages(me, q, (l) => tn(l)) : [];
+  const empty = !pages.length && res && !res.teams.length && !res.events.length && !res.players.length && !res.people.length && !res.announcements.length && !res.exercises?.length;
 
   return (
     <Shell title={tr("suche")}>
@@ -59,6 +62,7 @@ export default function Suche() {
         {busy && !res && <Loading lines={3} />}
         {empty && <EmptyState icon={Search}>{tr("nichtsGefundenZu", { v1: q.trim() })}</EmptyState>}
       </div>
+      {pages.length > 0 && <GroupedList title={tr("seiten")}>{pages.map((p) => <Row key={`${p.href}|${p.label}`} href={p.href}>{tn(p.label)}</Row>)}</GroupedList>}
       {res && (
         <>
           {res.teams.length > 0 && <GroupedList title={tr("teams")}>{res.teams.map((t) => <Row key={t.id} href={`/teams/${t.id}`} sub={t.archived ? tr("alteSaison") : undefined}>{t.name}</Row>)}</GroupedList>}

@@ -18,6 +18,8 @@
       "verein": "Club"
     },
     "eintrag": {
+      "wellness": "Wellness",
+      "belastung": "Training load",
       "heute": "Today",
       "termine": "Events",
       "kalender": "Calendar",
@@ -755,6 +757,9 @@
     "liveErfassen": "Record live"
   },
   "termine": {
+    "ohneNetz": "Saved without a connection, will be sent once you are back online.",
+    "wirdGesendet": "sending",
+    "dienstHinweis": "You have the duty {kinds} at this event. <a>Hand it over at the event</a> if you are not coming.",
     "titel": "Events",
     "hallo": "Hello {name}.",
     "gespeichert": "{name}: {status, select, yes {attending saved} maybe {“maybe” saved} other {not attending saved}}",
@@ -1185,6 +1190,7 @@
     "keineBerechtigung": "Permission was not granted."
   },
   "suche": {
+    "seiten": "Pages",
     "suche": "Search",
     "suchbegriff": "Search term",
     "teamsTermineSpielerPersonen": "Teams, events, players, people, messages and drills. At least 2 characters.",
@@ -3386,6 +3392,9 @@
     "loeschenAria": "Delete {name} from {day}"
   },
   "teamBereich": {
+    "deinKonto": "For you",
+    "konto": "My account",
+    "kontoSub": "Notifications, contact details, calendar subscription",
     "titel": "Team",
     "leer": "This is where you will find what your club shares with your team: contacts, statistics, tests and videos.",
     "werte": "Numbers",

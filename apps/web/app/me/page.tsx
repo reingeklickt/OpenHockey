@@ -1,10 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { CalendarX2, ChevronRight, ClipboardCheck, Megaphone, ShieldAlert } from "lucide-react";
+import { CalendarX2, ChevronRight, Clock, ClipboardCheck, Megaphone, ShieldAlert } from "lucide-react";
 import { NewEventButton } from "../../lib/shell/NewEvent";
-import { api, dateLabel, timeRange, useMe } from "../../lib/api";
-import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
+import { api, ApiError, dateLabel, timeRange, useMe } from "../../lib/api";
+import { discard, enqueue, flush, list as outboxList } from "../../lib/outbox";
+import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, SelectField, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
 import { dayKey, mondayOf, todayIn, weekOffset } from "../../lib/views";
 import s from "./me.module.css";
 import { appLocale } from "../../lib/locale";
@@ -18,6 +19,7 @@ interface Ev {
   access?: "team" | "group_task";
 }
 interface OpenSurvey { roundId: string; title: string; closesAt: string; players: { id: string; firstName: string; self: boolean; answered: boolean }[] }
+const RSVP_SCOPE = "rsvp";
 interface Todo { key: string; href: string; icon: typeof ShieldAlert; tone: "warning" | "info"; label: string; sub: string }
 
 /**
@@ -34,6 +36,10 @@ export default function Home() {
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [error, setError] = useState("");
   const [kid, setKid] = useState<string | null>(null);
+  // Plan-Design-Review D5: Zusagen ohne Netz gehen in die vorhandene Warteschlange und werden gesendet, sobald Netz da ist.
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  // D6: Nach „Nein“ der Hinweis auf eigene Dienste an dem Termin.
+  const [duty, setDuty] = useState<{ eventId: string; playerId: string; kinds: string[] } | null>(null);
   const load = useCallback(() => api<Ev[]>("/me/events").then(setEvents).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   // Fehlende Einwilligung steht unter „Mein Konto“; hier nur eine Zeile in „Für dich zu tun“, damit sie nicht übersehen wird.
@@ -55,19 +61,45 @@ export default function Home() {
   /** Aufzählung nach „für“: „für dich und Anna“. */
   const names = (l: { firstName: string; self?: boolean }[]) => new Intl.ListFormat(appLocale(), { type: "conjunction" }).format(l.map((p) => (p.self ? t("dich") : p.firstName)));
 
+  const sendQueued = useCallback(async () => {
+    const r = await flush(RSVP_SCOPE).catch(() => null);
+    const left = await outboxList(RSVP_SCOPE).catch(() => []);
+    for (const e of left.filter((x) => x.failed)) { setError(e.failed!.message); await discard(RSVP_SCOPE, e.id); }
+    setPending(new Set(left.filter((x) => !x.failed).map((x) => x.id)));
+    if (r?.sent.length) load();
+  }, [load]);
+  useEffect(() => {
+    sendQueued();
+    const again = () => { sendQueued(); };
+    window.addEventListener("online", again);
+    const timer = window.setInterval(again, 20_000);
+    return () => { window.removeEventListener("online", again); window.clearInterval(timer); };
+  }, [sendQueued]);
+
   /** Ein Tipp speichert sofort; die Meldung bietet Rückgängig an (zurück zur vorherigen Antwort oder zu „Offen“). */
   async function answer(ev: Ev, p: Player, status: RsvpStatus) {
     const prev = p.status;
-    setError("");
+    setError(""); setDuty(null);
     setStatus(ev.id, p.playerId, status);
     const path = `/events/${ev.id}/rsvp?player=${p.playerId}`;
+    const key = `${ev.id}:${p.playerId}`;
     try {
-      await api(path, { method: "PUT", body: { status } });
+      const res = await api<{ duties?: string[] }>(path, { method: "PUT", body: { status } });
+      if (status === "no" && res?.duties?.length) setDuty({ eventId: ev.id, playerId: p.playerId, kinds: res.duties });
       toast.show(t("gespeichert", { name: nameOf(p), status }), async () => {
         await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
         setStatus(ev.id, p.playerId, prev);
       }, `rsvp:${ev.id}:${p.playerId}`);
-    } catch (e: any) { setStatus(ev.id, p.playerId, prev); setError(e.message); }
+    } catch (e: any) {
+      // Ohne Netz: in die Warteschlange, die Zeile zeigt „wird gesendet“ (PUT je Termin und Spieler ist idempotent).
+      if (e instanceof ApiError && e.status === 0) {
+        await enqueue(RSVP_SCOPE, key, { method: "PUT", path, body: { status } });
+        setPending((s) => new Set(s).add(key));
+        toast.show(t("ohneNetz"));
+        return;
+      }
+      setStatus(ev.id, p.playerId, prev); setError(e.message);
+    }
   }
 
   const tz = me?.club?.timezone ?? "Europe/Berlin";
@@ -111,8 +143,12 @@ export default function Home() {
   const details = (ev: Ev) => (ev.access === "group_task" ? t("detailsDienste") : t("detailsZusagen"));
   const players = (ev: Ev) => ev.status !== "cancelled" && ev.players.map((p) => (
     <div key={p.playerId} className={s.player}>
-      <span className={s.playerName}>{nameOf(p)}<SrOnly>: {STATUS_L[p.status]}</SrOnly></span>
-      <RsvpButtons compact label={p.self ? t("deineZusage") : t("zusageFuer", { name: p.firstName })} status={p.status} onAnswer={(st) => answer(ev, p, st)} />
+      <span className={s.playerName} title={nameOf(p)}>{nameOf(p)}<SrOnly>: {STATUS_L[p.status]}</SrOnly></span>
+      <RsvpButtons compact label={`${p.self ? t("deineZusage") : t("zusageFuer", { name: p.firstName })}, ${title(ev)}, ${dateFmt(dayKey(ev.startsAt, tz))}`} status={p.status} onAnswer={(st) => answer(ev, p, st)} />
+      {pending.has(`${ev.id}:${p.playerId}`) && <span className={s.pending} role="status"><Clock size={14} aria-hidden />{t("wirdGesendet")}</span>}
+      {duty?.eventId === ev.id && duty.playerId === p.playerId && (
+        <span className={s.duty} role="status">{t.rich("dienstHinweis", { kinds: new Intl.ListFormat(appLocale()).format(duty.kinds), a: (c) => <a href={`/events/${ev.id}`}>{c}</a> })}</span>
+      )}
     </div>
   ));
 
@@ -163,7 +199,14 @@ export default function Home() {
             </section>
           )}
 
-          {kids.length >= 2 && (
+          {/* Plan-Design-Review D11: ab vier Kindern eine Auswahlliste statt Knöpfen. */}
+          {kids.length >= 4 && (
+            <SelectField label={t("zeigenFuer")} value={kid ?? ""} onChange={(e) => setKid(e.target.value || null)}>
+              <option value="">{t("alle")}</option>
+              {kids.map((p) => <option key={p.playerId} value={p.playerId}>{nameOf(p)}</option>)}
+            </SelectField>
+          )}
+          {kids.length >= 2 && kids.length < 4 && (
             <div className={s.kids} role="group" aria-label={t("zeigenFuer")}>
               {[{ playerId: null as string | null, label: t("alle") }, ...kids.map((p) => ({ playerId: p.playerId as string | null, label: nameOf(p) }))].map((k) => (
                 <button key={k.playerId ?? "alle"} type="button" className={s.kid} aria-pressed={kid === k.playerId} onClick={() => setKid(k.playerId)}>{k.label}</button>
