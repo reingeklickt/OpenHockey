@@ -176,7 +176,7 @@ Oberfläche (CSS-Module und Tokens nach DESIGN.md, alle Texte in `de.json`/`en.j
 
 ## 9. Nicht im Umfang
 
-- **Dateianhänge an Absprachen** (D1): neuer Speicherweg mit Virenprüfung, Größenlimit, Rechten je Datei und Löschung; Vertragsoriginale
+- **Dateianhänge an Absprachen** (D1, Nico 22.12.: nein): neuer Speicherweg mit Virenprüfung, Größenlimit, Rechten je Datei und Löschung; Vertragsoriginale
   gehören in die Ablage des Vereins. Später als eigene Tabelle ohne Verlust nachrüstbar.
 - **Beträge, Rechnungen, Sponsorenleistungen:** Kasse ist nicht OpenHockey; würde Aufbewahrungspflichten auslösen.
 - **Sponsorenlogos in der App oder im Spielbericht:** Markenrechte und Gestaltung, eigener Plan.
@@ -215,11 +215,11 @@ E2E (`apps/e2e/partner.spec.ts`): Admin schaltet Modul ein, legt Physiopraxis an
 
 Kein stiller Fehler ohne Test und ohne Fehlerbehandlung.
 
-## 12. Entscheidungen für Nico
+## 12. Entscheidungen
 
-- **D1 Dateianhänge an Absprachen:** (A) nein, nur Text und Ablageort (empfohlen, siehe Abschnitt 9) oder (B) PDF-Anhang je Absprache.
-- **D2 Löschfrist nach Ende der Partnerschaft:** (A) 12 Monate wie Archiv nach Vereinsaustritt (empfohlen) oder (B) 36 Monate bis
-  Ende der Regelverjährung.
+- **D1 Dateianhänge an Absprachen: ENTSCHIEDEN (Nico 22.12.)** keine Anhänge, Absprache als Text mit Ablageort des Originals (`filed_at`).
+- **D2 Löschfrist nach Ende der Partnerschaft: ENTSCHIEDEN (Nico 22.12.)** 12 Monate nach `ends_on`
+  (`PARTNER_RETENTION_DAYS = 365`, wie das Archiv nach Vereinsaustritt).
 
 Technisch entschieden (ohne Rückfrage, umkehrbar): `kind` als Text mit Vorschlägen; Beenden beendet Amtszeiten nur per Häkchen;
 keine Beträge; ein PR in zwei Teilen; Modul Standard aus.
