@@ -204,7 +204,7 @@ Unten auf jeder Seite steht die laufende Version, z. B. `OpenHockey v0.9.0 (1a9d
 
 ## Betrieb mit Docker Compose
 
-Für einen echten Verein: **[docs/Betrieb.md](docs/Betrieb.md)** (Installation mit TLS-Proxy, ersten Verein mit `club:create` anlegen, Sicherung und Wiederherstellung, Update, Überwachung, Checkliste). Kurz: wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver; mit dem Proxy auf demselben Server `WEB_PORT=127.0.0.1:3000`. Der Seed läuft nie automatisch und ist in Produktion gesperrt; einen echten Verein legt `docker compose run --rm api pnpm club:create …` an. Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu, die Vorlagen liegen in [docs/datenschutz/](docs/datenschutz/README.md).
+Für einen echten Verein: **[docs/Betrieb.md](docs/Betrieb.md)** (Installation mit TLS-Proxy, ersten Verein mit `club:create` anlegen, Sicherung und Wiederherstellung, Update, Überwachung, Checkliste). Kurz: wie oben, aber `WEB_URL` muss eine `https://`-Adresse sein (sichere Cookies; davor gehört ein TLS-Proxy), und `SMTP_URL` zeigt auf einen echten Mailserver (Microsoft 365 ohne Passwort über Graph oder SMTP mit App-Token, siehe [Betrieb, Mail](docs/Betrieb.md#mail)); was der Server können muss, steht in [docs/Server-Anforderungen.md](docs/Server-Anforderungen.md); mit dem Proxy auf demselben Server `WEB_PORT=127.0.0.1:3000`. Der Seed läuft nie automatisch und ist in Produktion gesperrt; einen echten Verein legt `docker compose run --rm api pnpm club:create …` an. Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu, die Vorlagen liegen in [docs/datenschutz/](docs/datenschutz/README.md).
 
 ### Push-Meldungen und App installieren (optional, M3)
 
@@ -224,4 +224,4 @@ Kalender-Apps holen `https://<WEB_URL>/api/calendar/<token>.ics` ohne Anmeldung 
 
 ## Anmeldung
 
-Better Auth (E-Mail und Passwort, mind. 10 Zeichen, Passwort-vergessen per Mail). Es gibt keine offene Registrierung: Konten legt ein Admin unter `/admin` an; die Person bekommt per E-Mail einen Link und setzt ihr Passwort selbst. In Produktion ist `SMTP_URL` Pflicht.
+Better Auth (E-Mail und Passwort, mind. 10 Zeichen, Passwort-vergessen per Mail). Es gibt keine offene Registrierung: Konten legt ein Admin unter `/admin` an; die Person bekommt per E-Mail einen Link und setzt ihr Passwort selbst. In Produktion ist ein Mailversand Pflicht (`SMTP_URL` oder Microsoft 365).

@@ -600,6 +600,9 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Trainerstab für ein Team, das nicht fortgeführt wird": "Coaching staff for a team that is not continued",
   "Eine geplante Person im Trainerstab gehört nicht mehr zum Verein": "A planned coaching staff member no longer belongs to the club",
   "Neue Personen im Trainerstab plant der Admin": "New coaching staff members are planned by the admin",
+  // Mailanbindung Microsoft 365 (nur Protokoll)
+  "Microsoft 365: kein Zugriffstoken erhalten (Mandant, App-ID und Geheimnis prüfen).": "Microsoft 365: no access token received (check tenant, app ID and secret).",
+  "Microsoft Graph sendMail: HTTP {0}{1}": "Microsoft Graph sendMail: HTTP {0}{1}",
   // M21 Teil B: Körper- und Vitalwerte
   "Für Vitalwerte fehlt die Einwilligung.": "Consent for vital values is missing.",
   "Vitalwerte gibt es erst ab 14 Jahren": "Vital values are only available from age 14",

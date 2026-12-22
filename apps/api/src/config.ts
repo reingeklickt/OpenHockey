@@ -19,7 +19,26 @@ const schema = z.object({
   /** Öffentliche Adresse der Web-App (für Links in E-Mails und erlaubte Herkunft). */
   WEB_URL: z.string().url().default("http://localhost:3000"),
   /** z. B. smtp://user:pass@host:587. Ohne Wert werden Mails in Entwicklung ins Log geschrieben. */
-  SMTP_URL: z.string().optional(),
+  SMTP_URL: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
+  /**
+   * Wie Mails rausgehen. `smtp` (Standard): über SMTP_URL. `microsoft-graph`: Microsoft 365 über die Graph-Schnittstelle
+   * (HTTPS, ohne SMTP), braucht MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET und MS_SENDER.
+   */
+  MAIL_TRANSPORT: z.enum(["smtp", "microsoft-graph"]).default("smtp"),
+  /** Leer: Anmeldung mit Benutzer und Passwort aus SMTP_URL. `microsoft`: SMTP bei Microsoft 365 mit App-Token (OAuth 2.0) statt Passwort. */
+  SMTP_OAUTH: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)).pipe(z.enum(["microsoft"]).optional()),
+  /** Microsoft 365: Verzeichnis-ID (Mandant), App-ID und geheimer Clientschlüssel der App-Registrierung in Entra ID. */
+  MS_TENANT_ID: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
+  MS_CLIENT_ID: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
+  MS_CLIENT_SECRET: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
+  /** Microsoft 365: Postfach, das sendet (z. B. ein freigegebenes Postfach openhockey@verein.example). */
+  MS_SENDER: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
+  /**
+   * Höchstens so viele Mails je Minute (leer = ohne Grenze, bei Microsoft 365 automatisch 30: Exchange Online lässt je Postfach
+   * 30 Nachrichten in der Minute zu und bremst darüber). Für Anbieter mit eigener Grenze hier eintragen.
+   */
+  MAIL_MAX_PER_MINUTE: z.string().optional().transform((v) => (v?.trim() ? Number(v.trim()) : undefined))
+    .refine((v) => v === undefined || (Number.isInteger(v) && v >= 4 && v <= 10_000), "MAIL_MAX_PER_MINUTE muss eine ganze Zahl von 4 bis 10000 sein (der Versand läuft alle 15 Sekunden, mindestens 1 Mail je Takt)"),
   /** Kommagetrennte IPs/CIDR-Bereiche der Reverse-Proxys (z. B. des Web-Containers), damit die Client-IP für die Ratenbegrenzung stimmt. */
   TRUSTED_PROXIES: z.string().optional(),
   /** Swagger-Doku unter /api/docs. In Produktion nur mit ENABLE_API_DOCS=1. */
@@ -89,8 +108,21 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     const msg = r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Ungültige Konfiguration: ${msg}`);
   }
-  if (r.data.NODE_ENV === "production" && !r.data.SMTP_URL) {
-    throw new Error("Ungültige Konfiguration: SMTP_URL fehlt (nötig für Passwort-vergessen).");
+  const d = r.data;
+  if (d.NODE_ENV === "production" && d.MAIL_TRANSPORT === "smtp" && !d.SMTP_URL) {
+    throw new Error("Ungültige Konfiguration: SMTP_URL fehlt (nötig für Passwort-vergessen). Für Microsoft 365 ohne SMTP: MAIL_TRANSPORT=microsoft-graph.");
+  }
+  if (d.MAIL_TRANSPORT === "microsoft-graph" || d.SMTP_OAUTH === "microsoft") {
+    const missing = (["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_SENDER"] as const).filter((k) => !d[k]);
+    const what = d.MAIL_TRANSPORT === "microsoft-graph" ? "MAIL_TRANSPORT=microsoft-graph" : "SMTP_OAUTH=microsoft";
+    if (missing.length) throw new Error(`Ungültige Konfiguration: ${what} braucht ${missing.join(", ")}.`);
+    if (!/^[^\s@]+@[^\s@]+$/.test(d.MS_SENDER!)) throw new Error("Ungültige Konfiguration: MS_SENDER muss eine E-Mail-Adresse sein.");
+  }
+  if (d.SMTP_OAUTH === "microsoft") {
+    let u: URL | undefined;
+    try { u = d.SMTP_URL ? new URL(d.SMTP_URL) : undefined; } catch { u = undefined; }
+    if (!u || !["smtp:", "smtps:"].includes(u.protocol)) throw new Error("Ungültige Konfiguration: SMTP_OAUTH=microsoft braucht SMTP_URL=smtp://smtp.office365.com:587 (ohne Passwort).");
+    if (u.username || u.password) throw new Error("Ungültige Konfiguration: Mit SMTP_OAUTH=microsoft gehören Benutzer und Passwort nicht in SMTP_URL (angemeldet wird MS_SENDER mit App-Token).");
   }
   if (r.data.NODE_ENV === "production" && !isSecureOrLoopback(r.data.WEB_URL)) {
     throw new Error("Ungültige Konfiguration: WEB_URL muss in Produktion mit https:// beginnen (sichere Cookies). Nur http://localhost und http://127.0.0.1 sind zum lokalen Ausprobieren erlaubt.");

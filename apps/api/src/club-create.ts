@@ -120,7 +120,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env,
   if (args.help) { out(HELP); return 0; }
   if (!env.DATABASE_URL) { out("Fehler: DATABASE_URL fehlt."); return 2; }
   if (!args["admin-email"] || (!args.resend && (!args.name || !args["admin-name"]))) { out(`Fehler: Angaben fehlen.\n\n${HELP}`); return 2; }
-  if (!env.SMTP_URL) out("Warnung: SMTP_URL ist nicht gesetzt. Die Einladung bleibt in der Warteschlange, bis die API mit Mailserver läuft.");
+  if (!env.SMTP_URL?.trim() && env.MAIL_TRANSPORT !== "microsoft-graph") out("Warnung: SMTP_URL ist nicht gesetzt. Die Einladung bleibt in der Warteschlange, bis die API mit Mailserver läuft.");
   const { db, pool } = createDb(env.DATABASE_URL);
   try {
     if (args.resend) {

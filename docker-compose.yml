@@ -38,8 +38,16 @@ services:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
       APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 16 Zeichen)}
       WEB_URL: ${WEB_URL:-http://localhost:3000}
-      SMTP_URL: ${SMTP_URL:?SMTP_URL in .env setzen, z. B. smtp://mailpit:1025 mit --profile dev}
+      # Mailversand (siehe docs/Betrieb.md, Abschnitt Mail): SMTP_URL oder Microsoft 365 (MAIL_TRANSPORT/SMTP_OAUTH + MS_*).
+      SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-OpenHockey <noreply@localhost>}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      SMTP_OAUTH: ${SMTP_OAUTH:-}
+      MS_TENANT_ID: ${MS_TENANT_ID:-}
+      MS_CLIENT_ID: ${MS_CLIENT_ID:-}
+      MS_CLIENT_SECRET: ${MS_CLIENT_SECRET:-}
+      MS_SENDER: ${MS_SENDER:-}
+      MAIL_MAX_PER_MINUTE: ${MAIL_MAX_PER_MINUTE:-}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
@@ -135,9 +143,16 @@ services:
     environment:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
       APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 16 Zeichen)}
-      # Der Dienst lädt dieselbe Konfiguration wie die API: in Produktion sind SMTP_URL und eine sichere WEB_URL Pflicht.
+      # Der Dienst lädt dieselbe Konfiguration wie die API: in Produktion sind Mailversand und eine sichere WEB_URL Pflicht.
       WEB_URL: ${WEB_URL:-http://localhost:3000}
-      SMTP_URL: ${SMTP_URL:?SMTP_URL in .env setzen, z. B. smtp://mailpit:1025 mit --profile dev}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      SMTP_OAUTH: ${SMTP_OAUTH:-}
+      MS_TENANT_ID: ${MS_TENANT_ID:-}
+      MS_CLIENT_ID: ${MS_CLIENT_ID:-}
+      MS_CLIENT_SECRET: ${MS_CLIENT_SECRET:-}
+      MS_SENDER: ${MS_SENDER:-}
+      MAIL_MAX_PER_MINUTE: ${MAIL_MAX_PER_MINUTE:-}
       NODE_ENV: production
       VIDEO_DIR: /data/videos
       # #172: optional S3-kompatibler Speicher für umgewandelte Videos (siehe docs/Betrieb.md, Abschnitt Video).

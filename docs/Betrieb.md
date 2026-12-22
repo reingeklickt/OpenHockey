@@ -6,9 +6,11 @@ Vor dem ersten echten Verein gehört eine Datenschutzprüfung dazu. Die Unterlag
 
 ## Voraussetzungen
 
-- Linux-Server (z. B. 2 CPU, 2 GB RAM, 20 GB Platte) mit Docker Engine 25 oder neuer und dem Compose-Plugin, Standort möglichst in der EU.
+Ausführlich mit Größen, Netz, Mail und Pflichten: **[Anforderungen an den Server](Server-Anforderungen.md)**. Kurz:
+
+- Linux-Server (2 vCPU, 4 GB RAM, 40 GB SSD; mit Video 4 vCPU, 8 GB, ab 120 GB) mit Docker Engine 25 oder neuer und dem Compose-Plugin, Standort möglichst in der EU.
 - Eine Domain (z. B. `openhockey.verein.example`), die auf den Server zeigt.
-- Ein Mailserver mit SMTP-Zugang (z. B. das Postfach des Vereins), sonst funktionieren Einladungen und „Passwort vergessen“ nicht.
+- Mailversand über SMTP oder Microsoft 365 (siehe [Mail](#mail)), sonst funktionieren Einladungen und „Passwort vergessen“ nicht.
 - `git`, `curl`.
 
 ## Installation
@@ -29,8 +31,10 @@ In `.env` setzen:
 | `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel verschlüsselt |
 | `WEB_PORT` | `127.0.0.1:3000`, wenn der TLS-Proxy auf demselben Server läuft (siehe unten). Voreinstellung `3000` (von außen erreichbar) |
 | `WEB_URL` | öffentliche Adresse mit `https://`, z. B. `https://openhockey.verein.example` |
-| `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587` |
+| `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587`. Für Microsoft 365 siehe [Mail](#mail) |
 | `MAIL_FROM` | Absender, z. B. `EC Musterstadt <openhockey@verein.example>` |
+| `MAIL_TRANSPORT`, `SMTP_OAUTH`, `MS_*` | nur für Microsoft 365 ohne SMTP-Passwort, siehe [Mail](#mail) |
+| `MAIL_MAX_PER_MINUTE` | optional, höchstens so viele Mails je Minute, 4 bis 10000 (leer: ohne Grenze, bei Microsoft 365 automatisch 30) |
 | `IMPRINT_URL`, `PRIVACY_URL` | Links zu Impressum und Datenschutzerklärung des Vereins (`https://`). Erscheinen in der Fußzeile jeder Seite |
 | `SOURCE_URL` | Link „Quellcode (AGPL-3.0)“ in der Fußzeile, leer = offizielles Repo. Wer OpenHockey verändert betreibt, muss den geänderten Quellcode anbieten (AGPL-3.0, Abschnitt 13) und trägt hier sein Repo ein |
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
@@ -72,6 +76,49 @@ openhockey.verein.example {
 ```
 
 Port 3000 sollte dann nicht mehr von außen erreichbar sein: in `.env` `WEB_PORT=127.0.0.1:3000` setzen und `docker compose up -d` ausführen. Eine Firewall wie `ufw` allein reicht nicht, Docker öffnet veröffentlichte Ports an ihr vorbei. Nicht über eine `docker-compose.override.yml` lösen: Compose hängt dort angegebene Ports an die vorhandenen an, Port 3000 wäre doppelt belegt und die Web-App startet nicht.
+
+## Mail
+
+OpenHockey braucht einen Mailversand für Einladungen, „Passwort vergessen“, Erinnerungen und Mitteilungen. Es gibt drei Wege:
+
+| Weg | Wann | Einstellungen in `.env` |
+|---|---|---|
+| SMTP mit Passwort | eigener Mailserver, Exchange im eigenen Haus, die meisten Mailanbieter | `SMTP_URL=smtp://benutzer:passwort@smtp.example.org:587` (Port 465: `smtps://…`), Sonderzeichen im Passwort URL-kodieren (`@` → `%40`) |
+| Microsoft 365 über Graph (empfohlen für Microsoft 365) | Exchange Online, auch Business Basic; geht über HTTPS, braucht keinen offenen SMTP-Port | `MAIL_TRANSPORT=microsoft-graph`, `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_SENDER` |
+| Microsoft 365 über SMTP mit App-Token | wenn Graph nicht gewünscht ist | `SMTP_URL=smtp://smtp.office365.com:587` (ohne Benutzer und Passwort), `SMTP_OAUTH=microsoft` und dieselben `MS_*` |
+
+**Warum nicht einfach SMTP mit Passwort bei Microsoft 365?** Microsoft schaltet die Anmeldung mit Benutzer und Passwort am SMTP-Server von Exchange Online ab (Standard aus ab Ende Januar 2027, schrittweise, endgültiges Ende wird 2027 angekündigt). Ein Postfach mit Mehrfaktor-Anmeldung kann sich ohnehin nicht mit Passwort anmelden. Beide Microsoft-Wege melden sich deshalb als App an (OAuth 2.0), ohne Passwort einer Person.
+
+### Microsoft 365 einrichten
+
+Für Microsoft 365 braucht es eine Person mit der Rolle Exchange-Administrator oder Globaler Administrator. Die Schritte sind für Business Basic und höhere Lizenzen gleich.
+
+1. **Absender-Postfach:** Im Exchange Admin Center ein **freigegebenes Postfach** anlegen, z. B. `openhockey@verein.example` (braucht keine Lizenz). Diese Adresse ist `MS_SENDER`; `MAIL_FROM` auf dieselbe Adresse setzen, z. B. `EC Musterstadt <openhockey@verein.example>`. Microsoft nimmt nur Mails mit diesem Postfach als Absender an; OpenHockey sendet deshalb immer als `MS_SENDER` (beim SMTP-Weg mit dem Namen aus `MAIL_FROM`, bei Graph mit dem Anzeigenamen des Postfachs).
+2. **App registrieren:** Im Entra Admin Center unter **App-Registrierungen** → **Neue Registrierung**, Name z. B. „OpenHockey Mail“, nur dieses Verzeichnis. Notieren: **Verzeichnis-ID (Mandant)** → `MS_TENANT_ID`, **Anwendungs-ID (Client)** → `MS_CLIENT_ID`.
+3. **Geheimnis:** Unter **Zertifikate & Geheimnisse** einen geheimen Clientschlüssel anlegen, den **Wert** (nicht die ID) als `MS_CLIENT_SECRET` in `.env` eintragen. Er läuft ab (höchstens 24 Monate): Ablaufdatum in den Kalender eintragen und vorher einen neuen anlegen, sonst gehen keine Mails mehr raus (sichtbar in der Verwaltung).
+4. **Recht nur für dieses eine Postfach** (in der Exchange Online PowerShell, `Connect-ExchangeOnline`). Die Objekt-ID steht im Entra Admin Center unter **Unternehmensanwendungen** → „OpenHockey Mail“ (nicht unter App-Registrierungen):
+
+   ```powershell
+   New-ServicePrincipal -AppId <MS_CLIENT_ID> -ObjectId <Objekt-ID der Unternehmensanwendung> -DisplayName "OpenHockey Mail"
+   New-ManagementScope -Name "OpenHockey Postfach" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'openhockey@verein.example'"
+   # Weg Graph:
+   New-ManagementRoleAssignment -App <MS_CLIENT_ID> -Role "Application Mail.Send" -CustomResourceScope "OpenHockey Postfach"
+   # Weg SMTP mit App-Token stattdessen:
+   New-ManagementRoleAssignment -App <MS_CLIENT_ID> -Role "Application SMTP.SendAsApp" -CustomResourceScope "OpenHockey Postfach"
+   Set-CASMailbox -Identity openhockey@verein.example -SmtpClientAuthenticationDisabled $false   # nur Weg SMTP
+   # Prüfen (InScope muss True sein, bei einem anderen Postfach False):
+   Test-ServicePrincipalAuthorization -Identity <MS_CLIENT_ID> -Resource openhockey@verein.example
+   ```
+
+   Greift die Rolle `Application SMTP.SendAsApp` im Mandanten nicht (Fehler `535 5.7.3` trotz `InScope True`), geht der SMTP-Weg auch nach Microsofts älterer Anleitung: `Add-MailboxPermission -Identity openhockey@verein.example -User <Objekt-ID der Unternehmensanwendung> -AccessRights FullAccess` und in Entra ID das API-Recht **Office 365 Exchange Online → SMTP.SendAsApp** (Anwendung) mit Administratorzustimmung.
+
+   **Kein** API-Recht `Mail.Send` (Anwendung) in Entra ID erteilen: Das gälte für alle Postfächer des Vereins, auch für die des Vorstands, und hebt die Beschränkung oben auf. Änderungen brauchen bei Microsoft bis zu zwei Stunden, bis sie wirken.
+5. **Eintragen und neu starten:** `MAIL_TRANSPORT=microsoft-graph` (oder `SMTP_URL=smtp://smtp.office365.com:587` und `SMTP_OAUTH=microsoft`), die vier `MS_*`-Werte, dann `docker compose up -d`. Fehlt ein Wert, startet die API nicht und nennt ihn.
+6. **Testen:** Unter der Anmeldung „Passwort vergessen“ mit der eigenen Adresse auslösen. Kommt nichts an: `docker compose logs --tail 50 api` zeigt den Fehler (z. B. `HTTP 403 (ErrorAccessDenied)`: Schritt 4 fehlt oder wirkt noch nicht; `535 5.7.3` beim SMTP-Weg: SMTP für das Postfach oder den Mandanten abgeschaltet oder `SMTP.SendAsApp` fehlt).
+
+**Mengen:** Exchange Online nimmt je Postfach höchstens 30 Mails in der Minute an. OpenHockey verteilt den Versand bei Microsoft 365 deshalb von selbst (7 Mails alle 15 Sekunden); eine Mitteilung an 300 Personen ist so nach gut 10 Minuten zugestellt. Für andere Anbieter mit Grenze `MAIL_MAX_PER_MINUTE` setzen.
+
+**Zustellung:** Damit Mails nicht im Spam landen, im Microsoft 365 Admin Center für die eigene Domain SPF und DKIM einschalten und einen DMARC-Eintrag setzen. Microsoft ist dabei Auftragsverarbeiter des Vereins (Eintrag in [Dienstleister](datenschutz/Dienstleister.md)).
 
 ## Ersten Verein anlegen
 
@@ -189,7 +236,7 @@ Der Bereich „Video“ ist im Verein Standard aus. Vor dem Einschalten die [Pr�
 - `https://<WEB_URL>/api/health` liefert `200 {"status":"ok","version":"…"}`, wenn Datenbank und Mail-Worker laufen, sonst `503` mit `{"checks":{"db":"ok|fail","worker":"ok|stale"}}`. Ohne Anmeldung erreichbar, ohne Fehlertexte.
 - Diese Adresse in einen externen Uptime-Dienst eintragen, z. B. [Uptime Kuma](https://github.com/louislam/uptime-kuma) (MIT) auf einem anderen Rechner, Prüfung alle 5 Minuten, Benachrichtigung an den Betreiber.
 - `docker compose ps` zeigt den Zustand aller Dienste, auch der Sicherung.
-- In der **Verwaltung** sehen Admins, wenn in den letzten 7 Tagen Mails nicht zugestellt werden konnten (meist falsches SMTP-Passwort).
+- In der **Verwaltung** sehen Admins, wenn in den letzten 7 Tagen Mails nicht zugestellt werden konnten (meist falsches SMTP-Passwort oder ein abgelaufener geheimer Clientschlüssel bei Microsoft 365).
 
 ## Protokolle
 
