@@ -122,7 +122,7 @@ describe("Dummy-Spieltag", () => {
   it("Eltern sehen im Plan beide Kinder in ihren Teams mit Status", async () => {
     const r = await (await login("eltern@dummy.test")).get("/me/events").expect(200);
     const mine = r.body.find((e: any) => e.id === eventId);
-    expect(mine.players).toEqual([{ playerId: expect.any(String), firstName: "Anna", status: "maybe" }]);
+    expect(mine.players).toEqual([{ playerId: expect.any(String), firstName: "Anna", status: "maybe", self: false }]);
     expect(r.body.every((e: any) => e.players.length >= 1)).toBe(true);
   });
 
