@@ -53,6 +53,8 @@
 .player > [role="group"] { flex: 1; max-width: 360px; }
 .playerName { flex: none; width: 64px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 420px) { .player { padding-left: var(--space-lg); } }
+/* Sehr schmal (320 px): Name über dem Segmentschalter, sonst scrollt die Seite seitlich. */
+@media (max-width: 359px) { .player { display: grid; gap: var(--space-xs); } .playerName { width: auto; } }
 
 /* Verweis auf „Mein Konto“ unter den Terminen: eine Zeile in einer Gruppe, Text in Textfarbe, Pfeil zeigt „weiter“. */
 .account {
