@@ -1,7 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Download, Lock, PencilLine, Trash2, Unlock, Upload, Users } from "lucide-react";
+import { Download, Lock, PencilLine, Trash2, Unlock, Upload, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api, useMe } from "../../../lib/api";
 import { Actions, Button, EmptyState, Loading, Notice, Section, Shell, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../lib/ui";
@@ -63,8 +63,7 @@ export default function TestDay() {
   const { day, tests, players } = data;
 
   return (
-    <Shell title={day.name} wide>
-      <a className={st.back} href={`/tests?team=${day.teamId}`}><ArrowLeft size={18} aria-hidden />{tq("alleTesttage")}</a>
+    <Shell title={day.name} wide back={{ href: `/tests?team=${day.teamId}`, label: tq("alleTesttage") }}>
       <p className={st.lead}>{day.teamName}, {dayLabel(day.heldOn)}{day.closed ? tq("abgeschlossen") : ""}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Actions>

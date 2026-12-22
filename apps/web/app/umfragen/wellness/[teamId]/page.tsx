@@ -24,6 +24,7 @@ interface Day {
  */
 export default function WellnessDay() {
   const t = useTranslations("wellness");
+  const tn = useTranslations("nav");
   const { teamId } = useParams<{ teamId: string }>();
   const me = useMe();
   const [date, setDate] = useState("");
@@ -37,7 +38,7 @@ export default function WellnessDay() {
   const team = me?.teams.find((x) => x.id === teamId);
   const cls = (d: Dev) => (d === "worse" ? t2.worse : d === "better" ? t2.better : d === "unusual" ? u.unusual : undefined);
   return (
-    <Shell title={t("tagesuebersicht")}>
+    <Shell title={t("tagesuebersicht")} back={{ href: `/leistung?team=${teamId}`, label: tn("eintrag.leistung") }}>
       <a href="/umfragen" className={a.back}><ChevronLeft size={18} aria-hidden />{t("zurueck")}</a>
       {team && <p className={u.meta}>{team.name}</p>}
       <Field label={t("tag")} type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />

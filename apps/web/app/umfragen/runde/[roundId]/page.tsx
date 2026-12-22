@@ -40,8 +40,7 @@ export default function Durchgang() {
   if (!d) return <Shell title={tl("titel")}><Loading lines={5} /></Shell>;
 
   return (
-    <Shell title={d.title}>
-      {back}
+    <Shell title={d.title} back={{ href: d.canSeeResults && !d.players.length ? `/umfragen/${d.surveyId}` : "/umfragen", label: tl("alle") }}>
       {d.event && <p className={u.meta}>{tl("zumTermin", { art: tl(`terminart.${d.event.type as "training"}`), zeit: fmt(d.event.startsAt, tz) })}</p>}
       <p className={u.meta}>{d.open ? tl("offenBis", { zeit: fmt(d.closesAt, tz) }) : t("geschlossenSeit", { zeit: fmt(d.closesAt, tz) })}{d.anonymous && `, ${t("anonymHinweis")}`}</p>
       {error && <Notice tone="error">{error}</Notice>}

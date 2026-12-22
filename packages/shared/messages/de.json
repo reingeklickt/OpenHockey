@@ -745,7 +745,8 @@
     "meineTermine": "Meine Termine und Zusagen",
     "deineFamilie": "Deine Familie",
     "zusagenFuer": "Zusagen für {names}",
-    "familieSub": "Termine, Zusagen und was für dich zu tun ist"
+    "familieSub": "Termine, Zusagen und was für dich zu tun ist",
+    "liveErfassen": "Live erfassen"
   },
   "termine": {
     "titel": "Termine",
@@ -962,7 +963,11 @@
       "nominierungSpeichern": "Nominierung speichern",
       "nominierteSehenDenTermin": "Nominierte sehen den Termin und können zusagen. Nimmst du jemanden heraus, fallen seine Zusage und Mitfahrt weg.",
       "nominiertDieElternBekommen": "{v1} nominiert, die Eltern bekommen eine Einladung."
-    }
+    },
+    "zurueckHeute": "Heute",
+    "zurueckTermine": "Termine",
+    "karteOeffnen": ", Karte öffnen",
+    "inKalender": "In meinen Kalender übernehmen"
   },
   "extras": {
     "dienste": "Helferdienste",

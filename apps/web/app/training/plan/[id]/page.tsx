@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useSubgroups } from "../../../../lib/Subgroups";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { DURATION_MAX, EXERCISE_TITLE_MAX, PLAN_ITEMS_MAX } from "@openhockey/shared";
 import { api, fmt, useMe } from "../../../../lib/api";
 import { ExerciseImage } from "../../../../lib/ExerciseImage";
@@ -70,12 +70,8 @@ export default function PlanPage() {
   };
 
   return (
-    <Shell title={isNew ? (getParam("vorlage") ? tr("neueVorlage") : tr("neuerTrainingsplan")) : plan?.title ?? tr("trainingsplan")}>
-      <div data-no-print>
-        {plan?.event && !plan.canEdit
-          ? <a href={`/events/${plan.event.id}`} className={t.back}><ArrowLeft size={18} aria-hidden />{tr("zumTermin")}</a>
-          : <a href={teamId ? `/training?team=${teamId}&ansicht=plaene` : "/training"} className={t.back}><ArrowLeft size={18} aria-hidden />{tr("training")}</a>}
-      </div>
+    <Shell title={isNew ? (getParam("vorlage") ? tr("neueVorlage") : tr("neuerTrainingsplan")) : plan?.title ?? tr("trainingsplan")}
+      back={plan?.event && !plan.canEdit ? { href: `/events/${plan.event.id}`, label: tr("zumTermin") } : { href: teamId ? `/training?team=${teamId}&ansicht=plaene` : "/training", label: tr("training") }}>
       {error && <Notice tone="error">{error}</Notice>}
       {editing ? (
         teamId || plan ? <PlanForm initial={plan} teamId={plan ? plan.teamId : teamId!} tz={tz} onCancel={() => (isNew ? window.history.back() : setEditing(false))}

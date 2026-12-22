@@ -29,6 +29,7 @@ const TASK_TONE: Record<MeasureTaskStatus, "success" | "info" | "neutral"> = { d
 export default function Massnahme({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations("massnahmen");
+  const tn = useTranslations("nav");
   const me = useMe();
   const router = useRouter();
   const confirm = useConfirm();
@@ -56,7 +57,7 @@ export default function Massnahme({ params }: { params: Promise<{ id: string }> 
   if (!d) return <Shell title={t("titel")}>{error ? <Notice tone="error">{error}</Notice> : <Loading />}</Shell>;
   const answerable = d.mine.filter((x) => x.canAnswer);
   return (
-    <Shell title={d.title}>
+    <Shell title={d.title} back={{ href: "/massnahmen", label: tn("eintrag.massnahmen") }}>
       {error && <Notice tone="error">{error}</Notice>}
       <p className={m.meta}>{t(`art.${d.kind}`)} · {dateRange(d.startsOn, d.endsOn)}{d.location ? ` · ${d.location}` : ""}<br />{t("ausTeams", { teams: d.teams.map((x) => x.name).join(", ") })}</p>
       {d.note && <p className={m.note}>{d.note}</p>}

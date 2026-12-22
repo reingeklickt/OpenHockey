@@ -10,6 +10,13 @@
   background: var(--c-soft); color: var(--c-text); text-decoration: none;
 }
 .todayCard:hover { filter: brightness(1.04); }
+/* Plan-Design-Review D3: Primärknopf „Live erfassen“ unter dem heutigen Spiel. */
+.liveLink {
+  display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; margin-top: var(--space-sm); padding: 0 var(--space-lg);
+  border-radius: var(--radius-md); background: var(--tint); color: var(--on-tint); font-weight: 600; text-decoration: none;
+}
+.liveLink:hover { filter: brightness(1.06); }
+.liveLink:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; }
 .todayTime { font-size: 32px; line-height: 1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; color: var(--c-soft-text); }
 .todayMain { display: grid; min-width: 0; }
 .todayTitle { font-weight: 700; }

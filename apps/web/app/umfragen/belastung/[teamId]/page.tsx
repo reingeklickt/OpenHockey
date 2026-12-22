@@ -24,6 +24,7 @@ interface TeamLoad {
  */
 export default function TeamLoadPage() {
   const t = useTranslations("belastung");
+  const tn = useTranslations("nav");
   const { teamId } = useParams<{ teamId: string }>();
   const me = useMe();
   const [data, setData] = useState<TeamLoad | null>(null);
@@ -52,7 +53,7 @@ export default function TeamLoadPage() {
 
   const zoneCls = (z: Zone | null) => (z === "high" || z === "very_high" ? u.unusual : undefined);
   return (
-    <Shell title={t("uebersicht")}>
+    <Shell title={t("uebersicht")} back={{ href: `/leistung?team=${teamId}`, label: tn("eintrag.leistung") }}>
       <a href="/umfragen" className={a.back}><ChevronLeft size={18} aria-hidden />{t("zurueck")}</a>
       {team && <p className={u.meta}>{team.name}</p>}
       {error && <Notice tone="error">{error}</Notice>}

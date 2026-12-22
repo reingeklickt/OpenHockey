@@ -53,7 +53,7 @@ export default function Mitteilung() {
   if (!d) return <Shell title={t("mitteilung")}><Loading lines={5} /></Shell>;
 
   return (
-    <Shell title={d.title}>
+    <Shell title={d.title} back={{ href: "/mitteilungen", label: t("alleMitteilungen") }}>
       <p className={m.meta}>{d.mine ? t("vonDir") : t("von2", { v1: d.authorName ?? t("geloeschtesKonto") })}{" "}{t("an", { targetLabel: serverText(d.targetLabel), v2: fmt(d.createdAt, tz) })}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Surface><p className={m.body}><LinkedText text={d.body} /></p></Surface>
@@ -78,7 +78,6 @@ export default function Mitteilung() {
       )}
 
       {d.canWithdraw && <Actions><Button variant="danger" onPress={withdraw}><Trash2 size={18} aria-hidden />{t("zurueckziehen")}</Button></Actions>}
-      <p>{back}</p>
     </Shell>
   );
 }

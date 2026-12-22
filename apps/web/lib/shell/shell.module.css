@@ -141,3 +141,7 @@ a.menuButton[aria-current="page"] { background: var(--c-soft); color: var(--c-so
 .areaTab:focus-visible { outline: 3px solid var(--c-link); outline-offset: 1px; }
 /* Design-Review 21.12.: vier Unterseiten (Leistung) passen am Handy (390 px) in eine Zeile. */
 @media (max-width: 899px) { .areaTab { padding: 0 var(--space-md); } }
+
+/* Usability-Review U7: Zurück-Link über dem Seitentitel (44 px Tippfläche, Vereinsfarbe nur als Link). */
+.back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: calc(-1 * var(--space-md)) 0 0 calc(-1 * var(--space-xs)); color: var(--c-link); font-weight: 600; text-decoration: none; }
+.back:hover { text-decoration: underline; text-underline-offset: 3px; }

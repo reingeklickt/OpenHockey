@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+
 import { api, dateLabel, timeRange, toneOf, useMe } from "../../../lib/api";
 import { DateBlock, GroupedList, Loading, Notice, Row, Segmented, Shell, SrOnly, StatusPill, WhoSees } from "../../../lib/ui";
 import { deDay, participationText, type Profile, type ProfileEvent } from "../../../lib/views";
@@ -60,8 +60,7 @@ export default function Spieler() {
   );
 
   return (
-    <Shell title={name}>
-      {back && <a href={back.href} className={s.back}><ChevronLeft size={18} aria-hidden />{back.label}</a>}
+    <Shell title={name} back={back ?? undefined}>
       {error && <Notice tone="error">{error}</Notice>}
       {!p ? (!error && <Loading lines={4} />) : (
         <>

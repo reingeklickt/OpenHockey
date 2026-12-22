@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, ArrowLeft, ImagePlus, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { DURATION_MAX, EXERCISE_DESCRIPTION_MAX, EXERCISE_IMAGE_UPLOAD_MAX, EXERCISE_TAGS_MAX, EXERCISE_TITLE_MAX } from "@openhockey/shared";
 import { api, upload, useMe } from "../../../../lib/api";
 import { ExerciseImage } from "../../../../lib/ExerciseImage";
@@ -59,8 +59,7 @@ export default function ExercisePage() {
   };
 
   return (
-    <Shell title={isNew ? tr("neueUebung") : ex?.title ?? tr("uebung")}>
-      <a href="/training?ansicht=uebungen" className={t.back}><ArrowLeft size={18} aria-hidden />{tr("uebungskatalog")}</a>
+    <Shell title={isNew ? tr("neueUebung") : ex?.title ?? tr("uebung")} back={{ href: "/training?ansicht=uebungen", label: tr("uebungskatalog") }}>
       {error && <Notice tone="error">{error}</Notice>}
       {editing ? (
         <ExerciseForm initial={ex} busy={busy} onCancel={() => (isNew ? window.history.back() : setEditing(false))}

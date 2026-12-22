@@ -45,8 +45,7 @@ export default function Fragebogen() {
     : t("planZeit", { art: tl(`zeitplan.${d.schedule as "once"}`), zeit: d.timeLocal ?? "", stunden: d.openHours });
 
   return (
-    <Shell title={d.title}>
-      {back}
+    <Shell title={d.title} back={{ href: "/umfragen", label: tl("alle") }}>
       <p className={u.meta}>
         {d.teamName}{d.subgroupName ? `, ${d.subgroupName}` : ""}{", "}{plan}
         {d.anonymous && `, ${tl("anonym")}`}{d.results === "staff_and_team" && `, ${t("ergebnisAuchTeam")}`}
