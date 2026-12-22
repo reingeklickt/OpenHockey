@@ -31,6 +31,9 @@ export default function Leistung() {
   const on = (m: string) => me.modules.includes(m);
   const staff = isCoachDesk(me);
   const q = teamId ? `?team=${encodeURIComponent(teamId)}` : "";
+  // Wie der Server: einrichten darf, wer Fragebögen verwaltet; den Stand sieht, wer die Werte sieht (QA 22.12., ISSUE-005).
+  const setupWellness = !!team && staff && on("wellness") && !!(team.canManageSurveys || team.canViewWellness);
+  const setupLoad = !!team && staff && on("load") && !!(team.canManageSurveys || team.canViewLoad);
   const rows = team ? [
     on("wellness") && team.canViewWellness && <Row key="w" href={`/umfragen/wellness/${team.id}`} leading={<Smile size={20} aria-hidden />} sub={t("wellnessSub")}>{t("wellness")}</Row>,
     on("load") && team.canViewLoad && <Row key="l" href={`/umfragen/belastung/${team.id}`} leading={<Gauge size={20} aria-hidden />} sub={t("belastungSub")}>{t("belastung")}</Row>,
@@ -43,11 +46,11 @@ export default function Leistung() {
       {teams.length > 1 && <SelectField label={t("team")} value={teamId} onChange={(e) => setTeamId(e.target.value)}><TeamOptions teams={teams} /></SelectField>}
       {teams.length === 1 && team && <p className={a.lead}>{team.name}</p>}
       {!team || rows.length === 0 ? <EmptyState icon={Activity}>{t("leer")}</EmptyState> : <GroupedList>{rows}</GroupedList>}
-      {team && staff && (on("wellness") || on("load")) && (
+      {team && (setupWellness || setupLoad) && (
         <>
           <h2 className={l.setupTitle}>{t("einrichten")}</h2>
-          {on("wellness") && <WellnessTeam teamId={team.id} tz={tz} />}
-          {on("load") && <LoadTeam teamId={team.id} />}
+          {setupWellness && <WellnessTeam teamId={team.id} tz={tz} />}
+          {setupLoad && <LoadTeam teamId={team.id} />}
         </>
       )}
       <WhoSees>{t("werSieht")}</WhoSees>

@@ -110,7 +110,8 @@ export default function Gruppen() {
         </>
       )}
 
-      <Section title={tq("neueGruppe")} label={tq("neueGruppeAnlegen")}>
+      {/* Erst mit den Daten: Beschriftungen aus lib/labels kennt der Server nur auf Deutsch (QA 22.12., ISSUE-004). */}
+      {data && <Section title={tq("neueGruppe")} label={tq("neueGruppeAnlegen")}>
         <Surface as="form" className={s.form} onSubmit={create}>
           <div className={s.two}>
             <SelectField label={tq("vorlage")} hint={tpl ? serverText(tpl.description) : tq("vorlagenBringenFunktionenUnd")} value={template} onChange={(e) => pickTemplate(e.target.value)}>
@@ -140,7 +141,7 @@ export default function Gruppen() {
           )}
           <Actions><Button variant="primary" type="submit" isDisabled={busy || !name.trim()}>{tq("gruppeAnlegen")}</Button></Actions>
         </Surface>
-      </Section>
+      </Section>}
       {data && data.groups.length > 0 && <WhoSees>{tq("gruppenPflegenNurAdmins")}</WhoSees>}
     </Shell>
   );

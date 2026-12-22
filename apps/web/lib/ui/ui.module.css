@@ -63,7 +63,7 @@
 .whoSeesBody { min-width: 0; }
 .whoSeesClamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 /* Größere Trefferfläche, ohne die Zeile höher zu machen. */
-.whoSeesMore { background: none; border: 0; padding: 12px 4px; margin: -12px -4px; font: inherit; font-weight: 600; color: var(--c-link); cursor: pointer; }
+.whoSeesMore { background: none; border: 0; padding: 14px 4px; margin: -14px -4px; font: inherit; font-weight: 600; color: var(--c-link); cursor: pointer; }
 
 .field { display: grid; align-content: start; gap: var(--space-xs); margin: 0 0 var(--space-md); }
 .fieldLabel { font-size: 14px; font-weight: 600; }
@@ -104,7 +104,7 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 .surface { background: var(--c-group); border-radius: var(--radius-lg); padding: var(--space-lg); box-shadow: inset 0 0 0 1px var(--c-edge); }
 @media (max-width: 899px) { .surface { border-radius: var(--radius-phone-section); } }
 .surface > :last-child { margin-bottom: 0; }
-.surface + .surface, .list + .surface, .surface + .list { margin-top: var(--space-md); }
+.surface + .surface, .surface + .notice, .actions + .surface, .empty + .actions, .list + .surface, .surface + .list { margin-top: var(--space-md); }
 .formGrid { display: grid; gap: 0; }
 
 .notice { display: flex; align-items: flex-start; gap: var(--space-sm); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-lg); margin: 0 0 var(--space-md); }

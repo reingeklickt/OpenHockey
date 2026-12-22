@@ -37,7 +37,7 @@
 /* Handy: Abschnittstitel sind dort 13 px; die Gruppen darunter dürfen nicht größer sein. */
 @media (max-width: 899px) { .groupTitle { font-size: 13px; line-height: 1.35; } }
 .groupCount { color: var(--c-text); font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
-.remind { margin: var(--space-sm) 0 0 var(--space-lg); }
+.remind { margin: var(--space-sm) 0 var(--space-sm) var(--space-lg); }
 .reminded { display: flex; gap: var(--space-xs); align-items: flex-start; margin: 0; font-size: 14px; color: var(--c-muted); }
 .reminded svg { flex: none; margin-top: 2px; }
 .bar { display: flex; height: 8px; margin: 0 0 var(--space-md); border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }

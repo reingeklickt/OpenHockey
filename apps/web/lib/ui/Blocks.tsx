@@ -11,9 +11,10 @@ import { appLocale } from "../locale";
 /** Anker für einen Abschnitt aus dem Titel („Hallen und Eisflächen“ → „hallen-und-eisflaechen“), für die Seitenübersicht. */
 export const sectionId = (title: string) => title.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export function Section({ title, label, action, children }: { title: string; label?: string; action?: ReactNode; children: ReactNode }) {
+/** `anchor`: eigener Anker, wenn derselbe Titel mehrfach auf der Seite steht (sonst doppelte IDs). */
+export function Section({ title, label, anchor, action, children }: { title: string; label?: string; anchor?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className={s.section} aria-label={label ?? title} id={sectionId(title)}>
+    <section className={s.section} aria-label={label ?? title} id={anchor ?? sectionId(title)}>
       <div className={s.sectionHead}><h2 className={s.sectionTitle}>{title}</h2>{action}</div>
       {children}
     </section>

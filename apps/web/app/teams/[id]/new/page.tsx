@@ -8,7 +8,7 @@ import { homePath } from "../../../../lib/shell/nav";
 import { CalendarPlus } from "lucide-react";
 import { Actions, Button, Field, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { ConflictWarning, slotLabel, useVenues, venueConflictOf, type IceSlot, type VenueWarning } from "../../../../lib/Venue";
-import { nextWeekday, plusMinutes, todayIn } from "../../../../lib/views";
+import { nextWeekday, spanOf, todayIn, withEnd, withStart, type Span } from "../../../../lib/views";
 import { useSubgroups } from "../../../../lib/Subgroups";
 import s from "../../../verwaltung.module.css";
 import n from "./new.module.css";
@@ -30,8 +30,7 @@ export default function NewEvent() {
   const team = me?.teams.find((t) => t.id === id);
   // Vereinfachung 21.12. (U3): Training vorbelegt, Ende folgt dem Beginn, Eiszeiten des Teams als Schnellauswahl.
   const [type, setType] = useState("training");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const [span, setSpan] = useState<Span>({ start: "", end: "", minutes: DEFAULT_MINUTES });
   const [endTouched, setEndTouched] = useState(false);
   const [slots, setSlots] = useState<IceSlot[]>([]);
   useEffect(() => { api<{ slots: IceSlot[] }>(`/teams/${id}/ice-slots`).then((r) => setSlots(r.slots)).catch(() => setSlots([])); }, [id]);
@@ -40,7 +39,7 @@ export default function NewEvent() {
   function pickSlot(x: IceSlot) {
     const now = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
     const day = nextWeekday(todayIn(tz), now, x.weekday, x.startsAt);
-    setType("training"); setStart(`${day}T${x.startsAt}`); setEnd(`${day}T${x.endsAt}`); setEndTouched(true); setVenueId(x.venueId);
+    setType("training"); setSpan(spanOf(`${day}T${x.startsAt}`, `${day}T${x.endsAt}`)); setEndTouched(true); setVenueId(x.venueId);
     setConflict(null); setPastOk(false); setError("");
   }
 
@@ -82,10 +81,10 @@ export default function NewEvent() {
         )}
         <SelectField label={tr("art")} name="type" value={type} onChange={(e) => setType(e.target.value)}><option value="training">{tr("training")}</option><option value="game">{tr("spiel")}</option><option value="tournament">{tr("turnier")}</option></SelectField>
         <div className={s.two}>
-          <Field label={tr("beginn")} name="start" type="datetime-local" required value={start}
-            onChange={(e) => { setStart(e.target.value); if (!endTouched) setEnd(plusMinutes(e.target.value, DEFAULT_MINUTES)); }} />
-          <Field label={tr("ende")} name="end" type="datetime-local" required value={end} hint={endTouched ? undefined : tr("endeVorschlag", { min: DEFAULT_MINUTES })}
-            onChange={(e) => { setEnd(e.target.value); setEndTouched(true); }} />
+          <Field label={tr("beginn")} name="start" type="datetime-local" required value={span.start}
+            onChange={(e) => { const v = e.target.value; setSpan((x) => withStart(x, v)); }} />
+          <Field label={tr("ende")} name="end" type="datetime-local" required value={span.end} hint={endTouched ? undefined : tr("endeVorschlag", { min: DEFAULT_MINUTES })}
+            onChange={(e) => { const v = e.target.value; setSpan((x) => withEnd(x, v)); setEndTouched(true); }} />
         </div>
         {venues && venues.venues.length > 0 && (
           <SelectField label={tr("halle")} name="venue" value={venueId} onChange={(e) => setVenueId(e.target.value)} hint={tr("mitHallePrueftOpenhockey")}>

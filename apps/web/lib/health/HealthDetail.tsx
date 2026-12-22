@@ -82,7 +82,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
       {heading !== "" && <h3 className={h.title}>{heading ?? t("vonName", { name: d.name })}</h3>}
       {error && <Notice tone="error">{error}</Notice>}
       {msg && <Notice tone="success">{msg}</Notice>}
-      <Section title={t("spielfaehigkeit")} label={t("spielfaehigkeitVon", { name: d.name })}>
+      <Section title={t("spielfaehigkeit")} anchor={`spielfaehigkeit-${playerId}`} label={t("spielfaehigkeitVon", { name: d.name })}>
         <Surface>
           <p><StatusBadge status={d.status} until={d.until} /></p>
           {d.canRecord && !d.consent && <p className={h.meta}>{t("ohneEinwilligung")}</p>}
@@ -97,7 +97,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
         </Surface>
       </Section>
       {d.records && (
-        <Section title={t("eintraege")} label={t("eintraegeVon", { name: d.name })}>
+        <Section title={t("eintraege")} anchor={`eintraege-${playerId}`} label={t("eintraegeVon", { name: d.name })}>
           <Surface>
             {d.records.length === 0 ? <p className={h.meta}>{t("keineEintraege")}</p> : d.records.map((r) => (
               <article key={r.id} className={h.record} aria-label={r.title}>
@@ -142,7 +142,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
         </Section>
       )}
       {d.log && (
-        <Section title={t("protokoll")} label={t("protokollVon", { name: d.name })}>
+        <Section title={t("protokoll")} anchor={`protokoll-${playerId}`} label={t("protokollVon", { name: d.name })}>
           <Surface>
             {d.log.length === 0 ? <p className={h.meta}>{t("keinZugriff")}</p> : (
               <ul className={h.log}>{groupAccessLog(d.log, localDay).map((l, i) => (

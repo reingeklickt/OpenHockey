@@ -198,7 +198,7 @@ export const toneOf = (status: string) => STATUS_TONE[status as keyof typeof STA
 /** Uhrzeit von–bis im Vereins-Zeitraum, z. B. „18:00–19:30 Uhr“. */
 export function timeRange(startIso: string, endIso: string, tz: string) {
   const t = (iso: string) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-  return `${t(startIso)}–${t(endIso)} Uhr`;
+  return tx()("allgemein.uhrSuffix", { time: `${t(startIso)}–${t(endIso)}` });
 }
 
 /** Datum ohne Uhrzeit, z. B. „Di., 22.12.“ (Jahr nur außerhalb des laufenden Jahres). */
