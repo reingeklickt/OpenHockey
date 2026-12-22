@@ -1,11 +1,12 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, isNull, lt } from "drizzle-orm";
-import { can, teamsWithAction, iceSlotSchema, OCCUPANCY_MAX_DAYS, venueSchema, venueUpdateSchema, type ActorContext } from "@openhockey/shared";
+import { can, localDate, teamsWithAction, iceSlotSchema, OCCUPANCY_MAX_DAYS, venueSchema, venueUpdateSchema, type ActorContext } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { DB } from "./tokens";
+import { clubTimezone } from "./event-access";
 import { RequiresModule } from "./module-key";
 
 /**
@@ -119,6 +120,19 @@ export class VenuesController {
     await this.venue(a, id);
     if (!seesOccupancy(a)) throw new ForbiddenException();
     return { slots: await iceSlotsOf(this.db, { venueId: id }) };
+  }
+
+  /**
+   * Vereinfachung 21.12. (U3): Eiszeiten eines Teams als Schnellauswahl im Terminformular. Sieht, wer für das Team Termine anlegen darf;
+   * nur Blöcke, die heute oder später noch gelten.
+   */
+  @Get("teams/:id/ice-slots")
+  async teamSlots(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
+    const a = requireActor(req);
+    await this.slotTeam(a, teamId);
+    if (!can(a, "event:create", { type: "event", clubId: a.clubId, teamId }, new Date())) throw new ForbiddenException();
+    const today = localDate(new Date(), await clubTimezone(this.db, a.clubId));
+    return { slots: (await iceSlotsOf(this.db, { teamId })).filter((x) => !x.validTo || x.validTo >= today) };
   }
 
   private async slotTeam(a: ActorContext, teamId: string) {

@@ -60,6 +60,10 @@
 
 .whoSees { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.35; color: var(--c-muted); margin: var(--space-sm) var(--space-lg) 0; }
 .whoSees svg { flex: none; margin-top: 1px; }
+.whoSeesBody { min-width: 0; }
+.whoSeesClamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* Größere Trefferfläche, ohne die Zeile höher zu machen. */
+.whoSeesMore { background: none; border: 0; padding: 12px 4px; margin: -12px -4px; font: inherit; font-weight: 600; color: var(--c-link); cursor: pointer; }
 
 .field { display: grid; align-content: start; gap: var(--space-xs); margin: 0 0 var(--space-md); }
 .fieldLabel { font-size: 14px; font-weight: 600; }

@@ -26,6 +26,7 @@ const overlaps = (t: { ageFrom: number; ageTo: number }, c: AgeClass) => t.ageFr
 export default function TargetOverview() {
   const t = useTranslations("leistungstests.uebersichtRichtwerte");
   const tl = useTranslations("leistungstests");
+  const tn = useTranslations("nav");
   const me = useMe();
   const toast = useToast();
   const [data, setData] = useState<Catalog | null>(null);
@@ -53,7 +54,7 @@ export default function TargetOverview() {
   const current = tests.find((x) => x.key === open);
 
   return (
-    <Shell title={t("titel")}>
+    <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
       <p className={st.lead}>{t("lead")}</p>
       <p className={st.links}><Link className={st.back} href="/tests">{t("zurueck")}</Link></p>
       {error && <Notice tone="error">{error}</Notice>}

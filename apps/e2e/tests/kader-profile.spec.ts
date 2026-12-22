@@ -134,6 +134,13 @@ test.describe("M10: Kader und Profile", () => {
     await page.getByLabel("Halle").selectOption({ label: "Eishalle Süd" });
     await page.getByRole("button", { name: /^Anlegen/ }).click();
     await expect(page.getByText(/außerhalb der Eiszeiten/)).toBeVisible();
+    // Vereinfachung 21.12. (U3): die Eiszeit füllt Art, Beginn, Ende und Halle mit einem Tipp.
+    await page.goto(`/teams/${u11}/new`);
+    await expect(page.getByLabel("Art")).toHaveValue("training");
+    await page.getByRole("group", { name: "Eiszeit übernehmen" }).getByRole("button", { name: /06:00–07:30, Eishalle Süd/ }).click();
+    await expect(page.getByLabel("Beginn")).toHaveValue(/T06:00$/);
+    await expect(page.getByLabel("Ende")).toHaveValue(/T07:30$/);
+    await expect(page.getByLabel("Halle", { exact: true })).toHaveValue(/.+/);
     await page.goto(`/kader?team=${u11}`);
     const slots = page.locator("section", { has: page.getByRole("heading", { name: "Eiszeiten" }) });
     await expect(slots.getByText(/06:00–07:30/)).toBeVisible();

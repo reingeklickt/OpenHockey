@@ -50,6 +50,8 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
     if (adding) api<{ groups: { id: string; name: string }[] }>(`/events/${eventId}/helper-groups`).then((r) => setGroups(r.groups)).catch(() => setGroups([]));
   }, [adding, eventId]);
   if (data === null || data === "none") return null;
+  // Vereinfachung 21.12. (U12): ohne Dienste sieht nur, wer welche anlegen darf, den leeren Bereich.
+  if (data.tasks.length === 0 && !data.canManage) return null;
   const q = kid ? `?player=${kid}` : "";
 
   return (

@@ -116,3 +116,23 @@ export function mondayOf(day: string): string {
   const t = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));
   return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
 }
+
+/**
+ * Vereinfachung 21.12. (U3): nächster Tag (YYYY-MM-DD) mit ISO-Wochentag `weekday` (1 = Montag) ab `today`. Heute zählt nur,
+ * wenn die Uhrzeit `start` (HH:MM) noch nicht vorbei ist (`now` als HH:MM).
+ */
+export function nextWeekday(today: string, now: string, weekday: number, start: string) {
+  const d = new Date(`${today}T12:00:00Z`);
+  const iso = ((d.getUTCDay() + 6) % 7) + 1;
+  let add = (weekday - iso + 7) % 7;
+  if (add === 0 && start <= now) add = 7;
+  d.setUTCDate(d.getUTCDate() + add);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Lokaler Zeitpunkt „YYYY-MM-DDTHH:MM“ plus Minuten, wieder als lokaler Zeitpunkt (ohne Zeitzone, wie `datetime-local`). */
+export function plusMinutes(local: string, minutes: number) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return "";
+  const d = new Date(`${local}:00Z`);
+  return new Date(d.getTime() + minutes * 60_000).toISOString().slice(0, 16);
+}
