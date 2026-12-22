@@ -147,6 +147,24 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 .rsvp-no[aria-pressed="true"] { background: var(--error); border-color: var(--error); color: #FFFFFF; }
 .rsvpButton[aria-pressed="true"] svg { color: #FFFFFF; }
 
+/* Vereinfachung 21.12. (Teil B): Segmentschalter in der Terminliste. 44 px (Untergrenze für Tippflächen), Abstand 2 px. */
+.rsvpCompact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--c-fill); }
+.rsvpSegment {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0 var(--space-xs);
+  border: 0; border-radius: 7px; background: transparent; color: var(--c-text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+/* Review PR 186: Ohne das schrumpft das Symbol bei „Vielleicht“ auf schmalen Handys auf 0 px. */
+.rsvpSegment svg { flex: none; }
+.rsvpSegment:hover:not([aria-pressed="true"]):not(:disabled) { background: color-mix(in srgb, var(--c-text) 6%, transparent); }
+.rsvpSegment:focus-visible { outline: 3px solid var(--c-link); outline-offset: 1px; }
+.rsvpSegment:disabled { opacity: .5; cursor: not-allowed; }
+.rsvpSegment.rsvp-yes[aria-pressed="true"] { background: var(--success); color: #FFFFFF; font-weight: 700; }
+.rsvpSegment.rsvp-no[aria-pressed="true"] { background: var(--error); color: #FFFFFF; font-weight: 700; }
+/* „Vielleicht“ gewählt: helle Fläche wie ein gewähltes Segment, Symbol in Warnfarbe (Gelb mit weißer Schrift wäre zu laut). */
+.rsvpSegment.rsvp-maybe[aria-pressed="true"] { background: var(--c-segment-selected); color: var(--c-text); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.rsvpSegment.rsvp-maybe[aria-pressed="true"] svg { color: var(--c-warning); }
+
 /* ---------- Datumsblock ---------- */
 .dateBlock { flex: none; display: grid; justify-items: center; width: 48px; line-height: 1.1; }
 /* Designkonzept 18.12.: Wochentag wie geschrieben („So.“), ruhige Farbe. Rot ist für Absagen da, nicht als Schmuck (Review PR 58, Punkt 7). */

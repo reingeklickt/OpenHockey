@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, login, users } from "../helpers";
 
 test.describe("Rechte in der Oberfläche und Fehlertexte", () => {
   test("Eltern sehen weder Verwaltung noch Termin-Formular, keine englischen Fehlertexte", async ({ page }) => {
@@ -52,5 +52,49 @@ test.describe("Handy-Ansicht", () => {
     }
     expect(await page.locator("nav a:visible").count()).toBeGreaterThan(1);
     expect(small).toEqual([]);
+  });
+
+  test("Termine: nächster Termin groß, nach Wochen, Filter je Kind (Vereinfachung Teil B)", async ({ page }) => {
+    // Ein Termin für Pauls Team (U13), damit Petra Termine für beide Kinder hat.
+    await login(page, users.admin);
+    const ok = await page.evaluate(async () => {
+      const me = await (await fetch("/api/me")).json();
+      const u13 = me.teams.find((t: { name: string }) => t.name === "U13 A");
+      const start = new Date(Date.now() + 3 * 86_400_000);
+      const res = await fetch(`/api/teams/${u13.id}/events`, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: "training", startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 90 * 60_000).toISOString(), location: "Halle Filtertest", weeklyCount: 1 }) });
+      return res.ok;
+    });
+    expect(ok).toBe(true);
+    await forgetSession(page);
+    await login(page, users.parent); // Petra: Anna (U11) und Paul (U13)
+    await expect(page.getByText(/^Als Nächstes, /)).toBeVisible();
+    const filter = page.getByRole("group", { name: "Termine zeigen für" });
+    await expect(filter.getByRole("button")).toHaveText(["Alle", /Anna|Paul/, /Anna|Paul/]);
+    await expect(page.getByRole("group", { name: "Zusage für Paul" }).first()).toBeVisible();
+    await filter.getByRole("button", { name: "Anna" }).click();
+    await expect(filter.getByRole("button", { name: "Anna" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("group", { name: "Zusage für Paul" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Zusage für Anna" }).first()).toBeVisible();
+    // Segment 44 px hoch (Tippfläche), Titel des Termins führt zur Terminseite
+    const box = await page.getByRole("group", { name: "Zusage für Anna" }).first().getByRole("button", { name: "Ja" }).boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    // Der Link nennt Screenreadern auch Uhrzeit und Ort
+    await expect(page.getByRole("link", { name: /bis \d\d:\d\d Uhr, .+, Details und Zusagen/ }).first()).toBeVisible();
+    await page.getByRole("link", { name: /Details und Zusagen/ }).first().click();
+    await expect(page).toHaveURL(/\/events\//);
+  });
+
+  test("Termine: „Vielleicht“ behält auf schmalen Handys sein Symbol, nichts ragt heraus (Review PR 186)", async ({ page }) => {
+    await login(page, users.parent);
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/me");
+      const maybe = page.getByRole("group", { name: "Zusage für Anna" }).first().getByRole("button", { name: "Vielleicht" });
+      await maybe.click();
+      await expect(maybe).toHaveAttribute("aria-pressed", "true");
+      expect((await maybe.locator("svg").boundingBox())!.width, `${width} px`).toBeGreaterThanOrEqual(16);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBeLessThanOrEqual(width);
+    }
   });
 });

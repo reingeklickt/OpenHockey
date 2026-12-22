@@ -98,3 +98,21 @@ export function setParams(p: Record<string, string | null>) {
   for (const [k, v] of Object.entries(p)) v ? u.searchParams.set(k, v) : u.searchParams.delete(k);
   window.history.replaceState(null, "", u);
 }
+
+/**
+ * Vereinfachung 21.12. (Teil B): wie viele Kalenderwochen (Montag bis Sonntag) ein Tag nach der Woche von `today` liegt.
+ * 0 = diese Woche, 1 = nächste Woche; beide Werte als YYYY-MM-DD in der Vereinszeitzone.
+ */
+export function weekOffset(day: string, today: string): number {
+  const monday = (d: string) => {
+    const t = Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+    return t - ((new Date(t).getUTCDay() + 6) % 7) * 86_400_000;
+  };
+  return Math.round((monday(day) - monday(today)) / (7 * 86_400_000));
+}
+
+/** Montag (YYYY-MM-DD) der Woche eines Tags. */
+export function mondayOf(day: string): string {
+  const t = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));
+  return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+}
