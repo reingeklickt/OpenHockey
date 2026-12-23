@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { TARGET_AGE, TEST_GROUPS, type AgeClass, type TestGroup } from "@openhockey/shared";
@@ -56,7 +55,6 @@ export default function TargetOverview() {
   return (
     <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
       <p className={st.lead}>{t("lead")}</p>
-      <p className={st.links}><Link className={st.back} href="/tests">{t("zurueck")}</Link></p>
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? <Loading lines={6} /> : (
         <>

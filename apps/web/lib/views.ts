@@ -161,3 +161,8 @@ export const withStart = (x: Span, start: string): Span => {
   if (x.fixedEnd && start < x.fixedEnd && sameDay(start, x.fixedEnd)) return { ...spanOf(start, x.fixedEnd), fixedEnd: x.fixedEnd };
   return x.minutes === null ? { ...x, start } : { ...x, start, end: plusMinutes(start, x.minutes) || x.end };
 };
+
+/** Spiel für „Live erfassen“ auf „Heute“: das laufende, sonst das nächste offene. Beim Turnier stehen Spiele ohne Anwurfzeit vorn. */
+export function gameToRecord<G extends { status: string }>(games: readonly G[]): G | undefined {
+  return games.find((g) => g.status === "live") ?? games.find((g) => g.status === "scheduled");
+}

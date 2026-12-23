@@ -5,7 +5,7 @@ import { Radio, Users } from "lucide-react";
 import { NewEventButton } from "../../lib/shell/NewEvent";
 import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, Shell, SrOnly, StatusPill } from "../../lib/ui";
-import { dayKey, kaderTeams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
+import { dayKey, gameToRecord, kaderTeams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import a from "../ansichten.module.css";
 import s from "./heute.module.css";
 import { TYPE_L } from "../../lib/labels";
@@ -47,7 +47,7 @@ export default function Heute() {
     if (!todayGames || !me?.modules.includes("games")) return;
     let stale = false;
     Promise.all(todayGames.split(",").map((id) => api<{ canRecord: boolean; games: { id: string; status: string }[] }>(`/events/${id}/games`)
-      .then((d) => [id, d.canRecord ? d.games.find((g) => g.status !== "final" && g.status !== "cancelled")?.id : undefined] as const).catch(() => [id, undefined] as const)))
+      .then((d) => [id, d.canRecord ? gameToRecord(d.games)?.id : undefined] as const).catch(() => [id, undefined] as const)))
       .then((l) => { if (!stale) setLive(Object.fromEntries(l.filter((x): x is readonly [string, string] => !!x[1]))); });
     return () => { stale = true; };
   }, [todayGames, me?.modules]);

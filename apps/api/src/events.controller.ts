@@ -308,7 +308,8 @@ export class EventsController {
     if (ageMs !== undefined) {
       const [newer] = await this.db.select({ status: s.rsvps.status }).from(s.rsvps)
         .where(and(eq(s.rsvps.eventId, id), eq(s.rsvps.playerId, playerId), gt(s.rsvps.answeredAt, answeredAt)));
-      if (newer) return { eventId: id, playerId, status: newer.status, duties: [], superseded: true };
+      // Gleiche Antwort: meist dieselbe, deren Bestätigung verloren ging und die noch einmal kommt. Das ist keine „neuere Antwort“.
+      if (newer && newer.status !== status) return { eventId: id, playerId, status: newer.status, duties: [], superseded: true };
     }
     await writeWithAudit(this.db, a, "rsvp:answer", { eventId: id, playerId, status }, async (tx) => {
       await tx.insert(s.rsvps).values({ eventId: id, playerId, status, answeredByUserId: a.userId, answeredAt })

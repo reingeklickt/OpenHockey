@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mondayOf, nextWeekday, plusMinutes, spanOf, weekOffset, withEnd, withStart } from "../lib/views";
+import { gameToRecord, mondayOf, nextWeekday, plusMinutes, spanOf, weekOffset, withEnd, withStart } from "../lib/views";
 
 describe("Wochen der Terminliste (Vereinfachung Teil B)", () => {
   it("zählt Kalenderwochen von Montag bis Sonntag", () => {
@@ -64,5 +64,14 @@ describe("Beginn und Ende im Terminformular", () => {
   it("mehrtägiges Turnier behält beim Verschieben seine Dauer", () => {
     const cup = withEnd(spanOf("2027-03-05T17:00", "2027-03-05T18:15"), "2027-03-07T16:00");
     expect(withStart(cup, "2027-03-19T17:00").end).toBe("2027-03-21T16:00");
+  });
+});
+
+describe("„Live erfassen“ auf „Heute“ (/review 23.12.)", () => {
+  it("nimmt beim Turnier das laufende Spiel, nicht das erste offene ohne Anwurfzeit", () => {
+    const g = (id: string, status: string) => ({ id, status });
+    expect(gameToRecord([g("a", "scheduled"), g("b", "final"), g("c", "live")])?.id).toBe("c");
+    expect(gameToRecord([g("a", "final"), g("b", "cancelled"), g("c", "scheduled")])?.id).toBe("c");
+    expect(gameToRecord([g("a", "final"), g("b", "cancelled")])).toBeUndefined();
   });
 });

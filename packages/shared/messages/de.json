@@ -419,7 +419,6 @@
     "uebersichtRichtwerte": {
       "titel": "Richtwerte",
       "lead": "Ziel- und Mindestwerte je Test und Altersklasse auf einen Blick.",
-      "zurueck": "Zu Testtagen und Katalog",
       "einstellungen": "Altersklassen",
       "altersbezug": "Alter zählt nach",
       "jahrgang": "Jahrgang",
@@ -468,7 +467,6 @@
     "sollIst": {
       "titel": "Soll-Ist",
       "lead": "Je Test der letzte Wert jedes Spielers gegen seinen Richtwert (Altersklasse, Position, Bereich).",
-      "zurueck": "Zu den Testtagen",
       "team": "Team",
       "nurTrainerstab": "Soll-Ist sieht nur der Trainerstab eines Teams.",
       "keineWerte": "Noch keine Testwerte in diesem Team.",
@@ -2880,7 +2878,6 @@
     "tag": "Tag",
     "tagesuebersicht": "Tagesübersicht",
     "tagesuebersichtSub": "Wer hat geantwortet, was weicht vom eigenen Mittel ab",
-    "zurueck": "Fragebögen",
     "niemandEingewilligt": "Im Team hat noch niemand eingewilligt.",
     "antwortenHeute": "{n} von {gesamt} haben an diesem Tag geantwortet.",
     "legende": "Markiert ist nur, was deutlich vom eigenen Mittel der letzten 28 Tage abweicht (ab 5 Werten). Keine festen Grenzwerte, kein medizinisches Urteil.",
@@ -2929,7 +2926,6 @@
     "eingewilligt": "{n} von {gesamt} eingewilligt",
     "minderjaehrigeAus": "Minderjährige werden nicht gefragt, solange der Verein Wellness und Belastung für Minderjährige nicht eingeschaltet hat.",
     "fehler": "Das hat nicht geklappt.",
-    "zurueck": "Zurück zu Fragebögen",
     "nochKeineWerte": "Noch keine Werte. Sobald Spieler nach einer Einheit antworten, erscheinen sie hier.",
     "legende": "Belastung = Anstrengung × Minuten. Das Verhältnis vergleicht die letzten 7 mit den letzten 28 Tagen. Hinweise zum Hinschauen, keine Diagnose.",
     "spieler": "Spieler",
@@ -2991,7 +2987,6 @@
     "werSiehtTeamDetails": "Wer was sieht: Du siehst offene Einträge, weil du dafür berechtigt bist. Jeder Aufruf steht im Protokoll des Spielers.",
     "keineOffenen": "keine offenen Einträge",
     "ohneEinwilligungKurz": "ohne Einwilligung",
-    "zurueck": "Zurück zur Übersicht",
     "status": {
       "none": "nicht angegeben",
       "fit": "spielfähig",

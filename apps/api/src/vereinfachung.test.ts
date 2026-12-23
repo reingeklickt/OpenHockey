@@ -121,6 +121,10 @@ describe("Vereinfachung 21.12.: Termin als Kalenderdatei, Positionen, eigenes Ko
     const late = (await answer({ status: "no", ageMs: 600_000 }).expect(200)).body;
     expect(late).toMatchObject({ status: "yes", superseded: true, duties: [] });
     expect((await row()).status).toBe("yes");
+    // /review 23.12.: dieselbe Antwort noch einmal (Bestätigung ging verloren) ist keine „neuere Antwort“; der Zeitpunkt bleibt der spätere.
+    const before = (await row()).answeredAt;
+    expect((await answer({ status: "yes", ageMs: 600_000 }).expect(200)).body).toEqual({ eventId: id, playerId: ben, status: "yes", duties: [] });
+    expect((await row()).answeredAt).toEqual(before);
     // Später getippt als die gespeicherte Antwort: gilt
     await db.update(s.rsvps).set({ answeredAt: new Date(Date.now() - 3_600_000) }).where(and(eq(s.rsvps.eventId, id), eq(s.rsvps.playerId, ben)));
     expect((await answer({ status: "no", ageMs: 600_000 }).expect(200)).body.status).toBe("no");

@@ -419,7 +419,6 @@
     "uebersichtRichtwerte": {
       "titel": "Targets",
       "lead": "Goal and minimum values per test and age class at a glance.",
-      "zurueck": "To test days and catalogue",
       "einstellungen": "Age classes",
       "altersbezug": "Age counts by",
       "jahrgang": "Birth year",
@@ -468,7 +467,6 @@
     "sollIst": {
       "titel": "Target vs. actual",
       "lead": "For each test, every player's latest value against their target (age class, position, department).",
-      "zurueck": "To the test days",
       "team": "Team",
       "nurTrainerstab": "Only a team's coaching staff can see target vs. actual.",
       "keineWerte": "No test values in this team yet.",
@@ -2880,7 +2878,6 @@
     "tag": "Day",
     "tagesuebersicht": "Daily overview",
     "tagesuebersichtSub": "Who answered, what differs from their own average",
-    "zurueck": "Surveys",
     "niemandEingewilligt": "Nobody in the team has consented yet.",
     "antwortenHeute": "{n} of {gesamt} answered on this day.",
     "legende": "Only values that clearly differ from the player's own average of the last 28 days are marked (from 5 values on). No fixed limits, no medical judgement.",
@@ -2929,7 +2926,6 @@
     "eingewilligt": "{n} of {gesamt} consented",
     "minderjaehrigeAus": "Minors are not asked as long as the club has not enabled wellness and training load for minors.",
     "fehler": "That did not work.",
-    "zurueck": "Back to questionnaires",
     "nochKeineWerte": "No values yet. They appear here once players answer after a session.",
     "legende": "Load = effort × minutes. The ratio compares the last 7 with the last 28 days. Hints to take a closer look, not a diagnosis.",
     "spieler": "Player",
@@ -2991,7 +2987,6 @@
     "werSiehtTeamDetails": "Who sees what: you see open entries because you are authorised to. Every view is recorded in the player's log.",
     "keineOffenen": "no open entries",
     "ohneEinwilligungKurz": "no consent",
-    "zurueck": "Back to overview",
     "status": {
       "none": "not set",
       "fit": "fit to play",

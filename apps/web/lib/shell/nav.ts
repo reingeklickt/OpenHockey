@@ -56,6 +56,8 @@ const seesClubArea = (m: Me) => isCoachDesk(m) && (m.isAdmin || m.canManagePlaye
 
 /** Startseite nach der Anmeldung: „Heute“ für Trainerstab und Verein mit Kaderzugriff, sonst „Termine“ (Usability-Review 21.12., U1). */
 export function homePath(me: Me | null): string { return me && isCoachDesk(me) ? "/start" : "/me"; }
+/** Zurück vom Teamvergleich: „Tests“ (Testtage, Katalog) gibt es nur im Menü des Trainerstabs; Eltern und Spieler kommen von „Team“. */
+export function homeOfTests(me: Me | null): "/tests" | "/team" { return me && isCoachDesk(me) ? "/tests" : "/team"; }
 
 /**
  * Vereinfachung 21.12.2026 (Vorschlag openhockey/ux-vereinfachung-21-12): jede Rolle sieht nur, was sie braucht.

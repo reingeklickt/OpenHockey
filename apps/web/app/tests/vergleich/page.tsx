@@ -1,12 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClipboardList } from "lucide-react";
 import { testResult, verdictCounts } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
 import { EmptyState, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
+import { homeOfTests } from "../../../lib/shell/nav";
 import { Change, fmtDay, fmtNumber, Verdict, type TargetVerdict } from "../../../lib/tests/TestHistory";
 import st from "../tests.module.css";
 import s from "../../../lib/tests/tests.module.css";
@@ -98,9 +98,8 @@ export default function TeamComparison() {
   const num = (v: number, decimals: number) => (mode === "compare" ? `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmtNumber(Math.abs(v), decimals)}` : fmtNumber(v, decimals));
 
   return (
-    <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
+    <Shell title={t("titel")} back={staffTeam ? { href: `/tests?team=${team}`, label: t("zumKatalog") } : me ? { href: homeOfTests(me), label: tn(homeOfTests(me) === "/team" ? "eintrag.team" : "eintrag.tests") } : undefined}>
       <p className={st.lead}>{t("lead")}</p>
-      {staffTeam && <p><Link className={st.back} href={`/tests?team=${team}`}>{t("zumKatalog")}</Link></p>}
       {teams.length > 1 && (
         <SelectField label={t("team")} value={team} onChange={(e) => setTeam(e.target.value)}>
           {teams.map((x) => <option key={x.id} value={x.id}>{x.archived ? t("archiviert", { name: x.name }) : x.name}</option>)}
