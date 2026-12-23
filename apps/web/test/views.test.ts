@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mondayOf, nextWeekday, plusMinutes, spanOf, weekOffset, withEnd, withStart } from "../lib/views";
+import { mondayOf, nextSlotDay, nextWeekday, plusMinutes, spanOf, weekOffset, withEnd, withStart } from "../lib/views";
 
 describe("Wochen der Terminliste (Vereinfachung Teil B)", () => {
   it("zählt Kalenderwochen von Montag bis Sonntag", () => {
@@ -23,6 +23,15 @@ describe("Terminformular: Eiszeit als Vorschlag (Vereinfachung Teil E)", () => {
     expect(nextWeekday("2026-12-21", "10:00", 1, "17:00")).toBe("2026-12-21");
     expect(nextWeekday("2026-12-21", "18:00", 1, "17:00")).toBe("2026-12-28");
     expect(nextWeekday("2026-12-27", "08:00", 1, "17:00")).toBe("2026-12-28");
+  });
+  it("nextSlotDay: nur Tage, an denen der Block gilt (/review 22.12.)", () => {
+    const wed = { weekday: 3, startsAt: "17:00", validFrom: "2026-09-01", validTo: null };
+    expect(nextSlotDay(wed, "2026-12-21", "10:00")).toBe("2026-12-23");
+    // Eiszeit der nächsten Saison: erster gültiger Mittwoch statt übermorgen (2027-09-01 ist ein Mittwoch)
+    expect(nextSlotDay({ ...wed, validFrom: "2027-09-01" }, "2026-12-21", "18:00")).toBe("2027-09-01");
+    // Endet am Dienstag davor: kein Vorschlag mehr; am letzten Tag selbst schon
+    expect(nextSlotDay({ ...wed, validTo: "2026-12-22" }, "2026-12-21", "10:00")).toBeNull();
+    expect(nextSlotDay({ ...wed, validTo: "2026-12-23" }, "2026-12-21", "10:00")).toBe("2026-12-23");
   });
   it("plusMinutes: über Mitternacht und Monatsende, leer bei ungültiger Eingabe", () => {
     expect(plusMinutes("2026-12-21T17:00", 75)).toBe("2026-12-21T18:15");

@@ -321,6 +321,8 @@ describe("M12 Teil C: Dienste für Gruppen", () => {
     const e = (await member.get(`/events/${ev!.id}`).expect(200)).body;
     expect(e.access).toBe("group_task");
     expect(e.canEdit).toBe(false);
+    // /review 22.12.: Die Seite bietet „In meinen Kalender“ an, also muss auch die Kalenderdatei kommen (war 404).
+    await member.get(`/events/${ev!.id}/ics`).expect(200);
     const cal = (await member.get(`/events?from=${new Date(ev!.startsAt.getTime() - 86_400_000).toISOString()}&to=${new Date(ev!.startsAt.getTime() + 86_400_000).toISOString()}`).expect(200)).body;
     expect(cal.events.find((x: any) => x.id === ev!.id)).toMatchObject({ visible: true });
     // QA M12 ISSUE-005: die Startseite weiß, dass der Termin nur über den Gruppendienst sichtbar ist (Link „Details und Dienste“).

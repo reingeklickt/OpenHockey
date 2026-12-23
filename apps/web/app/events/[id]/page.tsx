@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Ban, BellRing, CalendarPlus, MapPin, Pencil, SquarePen } from "lucide-react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
-import { api, dateLabel, timeRange, toneOf, useMe } from "../../../lib/api";
+import { api, dateLabel, download, timeRange, toneOf, useMe } from "../../../lib/api";
 import {
   Actions, Button, Field, Loading, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
 } from "../../../lib/ui";
@@ -103,6 +103,11 @@ export default function EventPage() {
     }
   }
 
+  async function saveIcs() {
+    setError("");
+    try { await download(`/events/${id}/ics`, `termin-${ev!.startsAt.slice(0, 10)}.ics`); } catch (e: any) { setError(e.message); }
+  }
+
   function startEdit() {
     if (ev) setSpan(spanOf(utcToLocal(new Date(ev.startsAt), tz), utcToLocal(new Date(ev.endsAt), tz)));
     setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setSubgroupId(ev?.subgroupId ?? ""); setConflict(null); setEditing(true);
@@ -149,7 +154,8 @@ export default function EventPage() {
         {ev.subgroupName && <div><dt>{t("fuer")}</dt><dd>{t("teilgruppe", { name: ev.subgroupName })}</dd></div>}
         {ev.note && <div><dt>{t("hinweis")}</dt><dd>{ev.note}</dd></div>}
       </dl>
-      {!cancelled && <p className={s.ics}><a href={`/api/events/${ev.id}/ics`} download><CalendarPlus size={18} aria-hidden />{t("inKalender")}</a></p>}
+      {/* Über download() statt Link: Nur so geht der gewählte Verein mit (Konten mit mehreren Vereinen bekämen sonst 400). */}
+      {!cancelled && <p className={s.ics}><button type="button" onClick={saveIcs}><CalendarPlus size={18} aria-hidden />{t("inKalender")}</button></p>}
       {ev.canEdit && !cancelled && !editing && (
         <Actions>
           <Button onPress={startEdit}><Pencil size={18} aria-hidden />{t("aendern")}</Button>

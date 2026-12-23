@@ -50,6 +50,9 @@ test.describe.serial("M16: Leistungstests", () => {
     await capture(page, "Versuch 1", "180");
     await capture(page, "Versuch 2", "192");
     await capture(page, "Wert", "25");
+    // „Alles gesendet“ steht schon vor dem ersten Wert da: erst warten, bis der Server alle drei hat, dann das Netz trennen
+    // (sonst warten mehrere Werte, CI 22.12.).
+    await expect.poll(async () => (await (await page.request.get(`/api/test-days/${dayId}`)).json()).results.length).toBe(3);
     await expect(page.getByRole("status")).toContainText("Alles gesendet");
 
     await pickPlayer(page, "Finn Beispiel");
@@ -84,7 +87,7 @@ test.describe.serial("M16: Leistungstests", () => {
     await expect(page.getByRole("row", { name: /Teammittel/ })).toBeVisible();
     await page.getByText("Zwei Testtage", { exact: true }).click();
     await page.getByLabel("Von Testtag").selectOption({ label: "1. Sept. 2026, E2E Sommertest" });
-    await page.getByLabel("Bis Testtag").selectOption({ label: `15. Nov. 2026, ${DAY}` });
+    await page.getByLabel("Bis Testtag").selectOption(dayId);
     await expect(page.getByRole("row", { name: /Ben Beispiel/ })).toContainText("+12");
     // Ben +12, Finn −5: Mittel +3,5, Spannweite −5 bis +12 (vorher: „Teammittel 3,5“ unter absoluten Werten)
     await expect(page.getByRole("row", { name: /Teammittel/ })).toHaveCount(0);
