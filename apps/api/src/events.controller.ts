@@ -111,7 +111,8 @@ export class EventsController {
   @Get("events/:id/ics")
   async ics(@Param("id", uuidPipe()) id: string, @Req() req: any, @Res() res: Response) {
     const a = requireActor(req);
-    const { event, team } = await this.loadEvent(id, a);
+    // Wie die Terminseite: auch über einen Dienst einer eigenen Gruppe (die Datei enthält nur, was die Seite dann zeigt).
+    const { event, team } = await loadEventFor(this.db, id, a, { groupTasks: true });
     const [club] = await this.db.select({ id: s.clubs.id, name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
     const [user] = await this.db.select({ locale: s.users.locale }).from(s.users).where(eq(s.users.id, a.userId));
     const body = buildFeed([{ ...event, teamName: team.name }], club!, this.cfg.WEB_URL, toLocale(user?.locale));

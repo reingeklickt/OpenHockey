@@ -130,6 +130,15 @@ export function nextWeekday(today: string, now: string, weekday: number, start: 
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Nächster Tag, an dem ein Eiszeit-Block wirklich gilt; `null`, wenn vor `validTo` keiner mehr kommt. Eiszeiten der nächsten
+ * Saison stehen oft schon im Plan: Sie schlagen ihren ersten Tag vor, nicht die kommende Woche.
+ */
+export function nextSlotDay(x: { weekday: number; startsAt: string; validFrom: string; validTo: string | null }, today: string, now: string): string | null {
+  const day = x.validFrom > today ? nextWeekday(x.validFrom, "", x.weekday, x.startsAt) : nextWeekday(today, now, x.weekday, x.startsAt);
+  return x.validTo && day > x.validTo ? null : day;
+}
+
 /** Lokaler Zeitpunkt „YYYY-MM-DDTHH:MM“ plus Minuten, wieder als lokaler Zeitpunkt (ohne Zeitzone, wie `datetime-local`). */
 export function plusMinutes(local: string, minutes: number) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return "";

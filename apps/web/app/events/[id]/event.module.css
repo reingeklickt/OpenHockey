@@ -10,7 +10,7 @@
 .place { display: inline-flex; align-items: baseline; gap: var(--space-xs); color: var(--c-link); }
 .place svg { flex: none; align-self: center; }
 .ics { margin: 0 0 var(--space-md); }
-.ics a { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; color: var(--c-link); font-weight: 600; }
+.ics button { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-link); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .position { font-weight: 400; color: var(--c-muted); }
 
 .form { display: grid; margin-top: var(--space-md); }
