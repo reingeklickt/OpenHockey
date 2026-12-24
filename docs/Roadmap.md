@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 20.12.2026, Version 0.9.0.
+Stand: 24.12.2026, Version 0.9.1.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -30,6 +30,9 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M18 Umfragen und Wellness | Fragebögen mit Zeitplan (auch anonym), täglicher Wellness-Check-in mit Einwilligung, Auswertung für Spieler und Trainerstab; Wellness Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
 | M19 Belastung und Fitnessdaten | Belastung aus Anstrengung und Minuten, Verhältnis akut zu chronisch, Fitnessdaten per Datei mit Einwilligung je Quelle; Standard aus | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
 | M20 Gesundheit | Verletzungen, Behandlungen und Spielfähigkeit mit getrennten Rechten und Protokoll der Lesezugriffe; Standard aus, vor dem Einschalten rechtlich prüfen | 0.9.0 | [Plan bis 0.9.0](v0.9.0-Plan.md) |
+| M21 Leistungsdiagnostik | Richtwerte mit Ziel- und Mindestwert je Altersklasse, Testprogramme, Soll-Ist je Team, Körper- und Vitalwerte mit Einwilligung (Standard aus) | 0.9.1 | [M21-Plan](M21-Plan.md) |
+| Vereinfachte Oberfläche | Navigation je Rolle, Terminliste mit „Für dich zu tun“, Zusagen ohne Netz, Darstellung hell, dunkel und mit hohem Kontrast | 0.9.1 | [DESIGN.md](../DESIGN.md) |
+| Einzelne Erweiterungen | Maßnahmen über mehrere Teams, Kaderplanung, Kaderliste als CSV, Video II (Zeichnen, Zeitlupe, Vergleich), S3-Speicher für Videos, Mailversand über Microsoft 365 ohne Passwort | 0.9.1 | |
 
 ## Version 0.9.0
 
@@ -39,7 +42,7 @@ Mit 0.9.0 ist der [Plan bis 0.9.0](v0.9.0-Plan.md) umgesetzt: Mehrsprachigkeit, 
 
 Bevor der erste echte Verein OpenHockey nutzt:
 
-- rechtliche Prüfung der Unterlagen in [`datenschutz/`](datenschutz/), für die neuen Bereiche mit den Prüflisten zu Gesundheit (#33) und Video (#49) und einer vollen DSFA vor dem Einschalten
+- rechtliche Prüfung der Unterlagen in [`datenschutz/`](datenschutz/), für die neuen Bereiche mit den Prüflisten zu Gesundheit (#33), Video (#49) und [Vitalwerten](datenschutz/Pruefliste-Vitalwerte.md) und einer vollen DSFA vor dem Einschalten
 - Checkliste in [Betrieb.md](Betrieb.md) auf einem echten Server
 - Push und Kalender-Abo auf echten Geräten testen
 - bekannte Restfehler aus dem [CHANGELOG](../CHANGELOG.md) beheben
@@ -50,4 +53,5 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| später | Maßnahmen über mehrere Teams, Kaderplanung für die nächste Saison, Kader-Export, Video II (Zeichnen, Zeitlupe) und III (automatische Erkennung), Erweiterungen von außen, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
+| M22 Partner | Externe Partner des Vereins (z. B. Physiopraxis, Hallenbetreiber, Kooperationsverein) mit Ansprechpersonen und Absprachen, siehe [M22-Plan](M22-Plan.md) |
+| später | Video III (automatische Erkennung), Erweiterungen von außen, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |

@@ -17,7 +17,7 @@ Ausführlich mit Größen, Netz, Mail und Pflichten: **[Anforderungen an den Ser
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.9.0            # immer eine feste Version, nie main
+git checkout v0.9.1            # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -41,7 +41,7 @@ In `.env` setzen:
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
 | `BACKUP_TZ` | optional, Zeitzone für die nächtliche Sicherung um 3 Uhr, Voreinstellung `Europe/Berlin` |
 | `COMPOSE_PROFILES` | optional `video`, wenn der Verein den Bereich „Video“ nutzt (startet den Dienst `video-worker`, siehe unten) |
-| `VIDEO_STORAGE`, `S3_*` | optional ab v0.10.0: umgewandelte Videos in einem S3-kompatiblen Speicher statt im Volume, siehe „Video“ unten |
+| `VIDEO_STORAGE`, `S3_*` | optional ab v0.9.1: umgewandelte Videos in einem S3-kompatiblen Speicher statt im Volume, siehe „Video“ unten |
 
 Starten:
 
@@ -50,7 +50,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.9.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.9.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -186,7 +186,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.9.0
+sudo scripts/update.sh v0.9.1
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -199,6 +199,14 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 ```
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
+
+**Update von v0.9.0:** Sechs Migrationen (`0039` bis `0044`) laufen von selbst.
+
+- `0042` ändert bestehende Daten: Angaben zur Spielfähigkeit ohne laufende Gesundheits-Einwilligung werden **gelöscht**, Video-Freigaben an Gruppen, die nicht zum Team des Videos gehören, zurückgenommen, und die Aufbewahrung von Videos wird auf höchstens 12 Monate gekürzt. Wer das vorher braucht, findet es in der Sicherung, die `update.sh` anlegt.
+- `0044` reserviert Schlüssel mit `vital_…` im Wertekatalog für Vorlagen. Hat ein Verein schon einen eigenen Wert mit so einem Schlüssel, bricht die Migration mit einer Meldung ab, die den Schlüssel nennt. Dann bleibt v0.9.0 in Betrieb (Befehle oben), und der Schlüssel muss zuerst umbenannt werden, wie bei „Update von v0.7.1“ beschrieben.
+- Richtwerte gelten danach nach dem Jahrgang (Alter im Kalenderjahr des Saisonbeginns) statt nach dem Alter am Testtag. Unter **Tests → Richtwerte** lässt sich das zurückstellen.
+- Der Bereich „Maßnahmen“ ist gleich eingeschaltet, „Körper- und Vitalwerte“ ist Standard aus (vor dem Einschalten die [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md) durchgehen).
+- In `.env` ist nichts Neues Pflicht. Wer über Microsoft 365 mit SMTP-Passwort sendet, stellt auf den neuen Versand ohne Passwort um (Abschnitt „Mail“), bevor Microsoft die Passwort-Anmeldung abschaltet.
 
 **Update von v0.8.1:** Sechs Migrationen (`0033` bis `0038`) laufen von selbst und legen nur neue Tabellen und Spalten an (Fragebögen, Wellness, Belastung, Fitnessdaten, Gesundheit, Video); bestehende Daten ändern sich nicht. Eigene Werte im Wertekatalog mit den Schlüsseln `wellness_…` oder `load_…` benennt `0034` in `eigen_…` um, weil diese Präfixe jetzt für Vorlagen reserviert sind. „Fragebögen“ ist gleich eingeschaltet (unter **Einstellungen** → „Bereiche“ abschaltbar), alle übrigen neuen Bereiche sind Standard aus. Wer „Video“ nutzen will, trägt `COMPOSE_PROFILES=video` in `.env` ein (siehe „Video“ oben). Vor dem Einschalten von Wellness, Belastung, Fitnessdaten, Gesundheit oder Video die Prüflisten in [docs/datenschutz](datenschutz/README.md) durchgehen.
 
@@ -226,7 +234,7 @@ Der Bereich „Video“ ist im Verein Standard aus. Vor dem Einschalten die [Pr�
 
 - **Dienst:** Die Umwandlung in Streaming-Stücke macht `video-worker` mit FFmpeg (LGPL-Build aus Debian). Er startet nur mit dem Profil `video`: `COMPOSE_PROFILES=video` in `.env` eintragen, dann starten `docker compose up -d` und `scripts/update.sh` ihn mit.
 - **Speicher:** Die Dateien liegen im Volume `videodata` (in API und Worker unter `/data/videos`). Platz einplanen: je Spiel in Full HD etwa 2 bis 4 GB beim Hochladen, nach der Umwandlung (720p und 360p, Original gelöscht) etwa 1 bis 2 GB. Die Obergrenze je Verein (Standard 50 GB) und die Aufbewahrung (Standard 6 Monate, höchstens 12) stellt der Verein unter **Video → Einstellungen** ein.
-- **S3-kompatibler Speicher (optional, ab v0.10.0):** Statt im Volume können die umgewandelten Videos in einem Bucket liegen, selbst gehostet oder bei einem Anbieter. In `.env`: `VIDEO_STORAGE=s3`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, bei eigenem Speicher `S3_ENDPOINT` (`https://…`; `http://` nur für `localhost` oder einen Dienstnamen im Compose-Netz, z. B. `http://speicher:9000`) und meist `S3_FORCE_PATH_STYLE=1`, optional `S3_REGION` und `S3_PREFIX` (z. B. `openhockey/`, mehrere Instanzen in einem Bucket). Die Zugangsdaten gelten für die ganze Instanz; der Schlüssel braucht nur Lesen, Schreiben, Auflisten und Löschen in diesem Bucket bzw. Präfix. Der Bucket bleibt privat: die App liefert jede Datei selbst aus und prüft dabei die Rechte, es gibt keine öffentlichen Links in den Bucket. Uploads und die Umwandlung laufen weiter im Volume `videodata` (Platz für die größten Originale einplanen); erst danach legt der Video-Dienst die Dateien in den Bucket und räumt das Volume auf. Löschen (von Hand, Aufbewahrungsfrist, Löschung eines Spielers oder Vereins) entfernt alle Schlüssel `hls/<Video-Id>/` im Bucket. Liegt der Speicher bei einem Anbieter, ist er Auftragsverarbeiter (Vertrag nach Art. 28 DSGVO, Eintrag in [Dienstleister](datenschutz/Dienstleister.md)). Wechsel von `file` auf `s3`: vorhandene Videos bleiben im Volume und sind danach nicht mehr abspielbar; vorher den Ordner `hls/` aus dem Volume (`/var/lib/docker/volumes/<projekt>_videodata/_data/hls`) mit einem S3-Werkzeug nach `<Präfix>hls/` in den Bucket kopieren.
+- **S3-kompatibler Speicher (optional, ab v0.9.1):** Statt im Volume können die umgewandelten Videos in einem Bucket liegen, selbst gehostet oder bei einem Anbieter. In `.env`: `VIDEO_STORAGE=s3`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, bei eigenem Speicher `S3_ENDPOINT` (`https://…`; `http://` nur für `localhost` oder einen Dienstnamen im Compose-Netz, z. B. `http://speicher:9000`) und meist `S3_FORCE_PATH_STYLE=1`, optional `S3_REGION` und `S3_PREFIX` (z. B. `openhockey/`, mehrere Instanzen in einem Bucket). Die Zugangsdaten gelten für die ganze Instanz; der Schlüssel braucht nur Lesen, Schreiben, Auflisten und Löschen in diesem Bucket bzw. Präfix. Der Bucket bleibt privat: die App liefert jede Datei selbst aus und prüft dabei die Rechte, es gibt keine öffentlichen Links in den Bucket. Uploads und die Umwandlung laufen weiter im Volume `videodata` (Platz für die größten Originale einplanen); erst danach legt der Video-Dienst die Dateien in den Bucket und räumt das Volume auf. Löschen (von Hand, Aufbewahrungsfrist, Löschung eines Spielers oder Vereins) entfernt alle Schlüssel `hls/<Video-Id>/` im Bucket. Liegt der Speicher bei einem Anbieter, ist er Auftragsverarbeiter (Vertrag nach Art. 28 DSGVO, Eintrag in [Dienstleister](datenschutz/Dienstleister.md)). Wechsel von `file` auf `s3`: vorhandene Videos bleiben im Volume und sind danach nicht mehr abspielbar; vorher den Ordner `hls/` aus dem Volume (`/var/lib/docker/volumes/<projekt>_videodata/_data/hls`) mit einem S3-Werkzeug nach `<Präfix>hls/` in den Bucket kopieren.
 - **Sicherung:** `videodata` ist **nicht** Teil der nächtlichen Datenbanksicherung. Fällt der Server aus, sind die Videos weg, Markierungen und Ausschnitte stehen ohne Bild in der Datenbank. Wer die Videos sichern will, nimmt das Volume in die Kopie außer Haus auf (z. B. `restic backup /var/lib/docker/volumes/<projekt>_videodata`) und hält dort dieselbe Frist ein. Beim S3-Speicher gilt dasselbe für den Bucket: Versionierung oder Replikation des Speichers nur mit einer Frist, die die Aufbewahrung des Vereins nicht verlängert (gelöschte Videos müssen auch aus alten Versionen verschwinden).
 - **TLS-Proxy:** Uploads kommen in Stücken zu 4 MB; der Proxy muss Anfragen dieser Größe durchlassen (nginx: `client_max_body_size 8m;` für `/api/video-uploads/`).
 - **Zustand:** `docker compose logs video-worker`; Videos, die zweimal scheitern, stehen in der App als „fehlgeschlagen“ mit Grund. Zum Prüfen von Hand arbeitet `docker compose run --rm video-worker ./node_modules/.bin/tsx src/video-worker-main.ts --once` die Warteschlange einmal ab und endet.
@@ -260,5 +268,5 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] `/api/health` in der externen Überwachung, Testalarm kommt an
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
 - [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))
-- [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind ([Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
+- [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“, „Körper- und Vitalwerte“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind ([Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
 - [ ] Bereich „Spiele und Statistik“: schlanke Datenschutz-Folgenabschätzung erstellt oder den Bereich unter **Einstellungen** → „Bereiche“ ausgeschaltet ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))

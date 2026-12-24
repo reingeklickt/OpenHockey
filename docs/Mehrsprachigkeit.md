@@ -60,3 +60,8 @@ Technisch: `users.locale` in der Datenbank, Cookie `oh-locale` in der Web-App (`
 | Verwaltung | Administration |
 | Testtag | Testing day |
 | Elternteil | Parent |
+| Maßnahme | Activity |
+| Leistung (Bereich) | Performance |
+| Richtwerte | Targets |
+| Soll-Ist | Target vs. actual |
+| Körper- und Vitalwerte | Body and vital values |
