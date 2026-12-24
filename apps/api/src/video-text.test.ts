@@ -1,27 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { otherNames, ownName, redact } from "./video-text";
+import { clubNames, redact } from "./video-text";
 
-const anna = { firstName: "Anna", lastName: "Kern" };
-const ben = { firstName: "Ben", lastName: "Müller" };
+const n = (firstName: string, lastName: string) => ({ firstName, lastName });
+const erase = (text: string, player: ReturnType<typeof n>, ...others: ReturnType<typeof n>[]) => redact(text, clubNames(player, others), "own");
+const exportFor = (text: string, player: ReturnType<typeof n>, ...others: ReturnType<typeof n>[]) => redact(text, clubNames(player, others), "other");
+const anna = n("Anna", "Kern"), ben = n("Ben", "Müller");
 
 describe("Namen im Freitext der Videos", () => {
-  it("entfernt Vor-, Nach- und vollen Namen als ganzes Wort, auch mit Genitiv-s und klein geschrieben", () => {
-    const re = ownName(ben, [anna]);
-    expect(redact("Ben Müller, Müller Ben, Bens Pass, ben zu spät, MÜLLER", re)).toBe("[entfernt], [entfernt], [entfernt] Pass, [entfernt] zu spät, [entfernt]");
-    expect(redact("Benjamin am Nebenplatz, Müllerstraße", re)).toBe("Benjamin am Nebenplatz, Müllerstraße");
-    expect(redact("Mu\u0308ller schießt", re)).toBe("[entfernt] schießt");
+  it("entfernt Vor-, Nach- und vollen Namen als ganzes Wort, auch mit Genitiv-s", () => {
+    expect(erase("Ben Müller, Müller Ben, Bens Pass, ben müller, MÜLLER", ben, anna)).toBe("[entfernt], [entfernt], [entfernt] Pass, [entfernt], [entfernt]");
+    expect(erase("Benjamin am Nebenplatz, Müllerstraße", ben, anna)).toBe("Benjamin am Nebenplatz, Müllerstraße");
+    expect(erase("Mu\u0308ller schießt", ben)).toBe("[entfernt] schießt");
   });
-  it("gemeinsamer Namensteil: nur der volle Name wird entfernt", () => {
-    const re = ownName(ben, [{ firstName: "Ben", lastName: "Wolf" }]);
-    expect(redact("Ben Müller passt zu Ben Wolf, Ben trifft, Müller jubelt", re)).toBe("[entfernt] passt zu Ben Wolf, Ben trifft, [entfernt] jubelt");
+  it("gewöhnliche Wörter bleiben stehen (klein geschrieben, „er“, „von der“)", () => {
+    expect(erase("Hier muss er früher passen. Er wartet.", n("Can", "Er"))).toBe("Hier muss er früher passen. Er wartet.");
+    expect(erase("Can Er wartet", n("Can", "Er"))).toBe("[entfernt] wartet");
+    expect(erase("zu lang gewartet, Lang trifft", n("Tim", "Lang"))).toBe("zu lang gewartet, [entfernt] trifft");
+    expect(erase("Anna von der Heide in der Ecke, Heide von links", n("Anna Lena", "von der Heide"))).toBe("[entfernt] in der Ecke, [entfernt] von links");
   });
-  it("mehrteilige Namen: „der“ und „von“ bleiben stehen", () => {
-    const re = ownName({ firstName: "Anna Lena", lastName: "von der Heide" }, []);
-    expect(redact("Anna von der Heide in der Ecke, Heide von links", re)).toBe("[entfernt] in der Ecke, [entfernt] von links");
+  it("Teile eines Doppelnamens werden erkannt", () => {
+    expect(erase("Anna steht falsch, Meyer verliert, Lena trifft", n("Anna-Lena", "Meyer-Schmidt"))).toBe("[entfernt] steht falsch, [entfernt] verliert, [entfernt] trifft");
+  });
+  it("Namen anderer Spieler bleiben ganz", () => {
+    expect(erase("Ben Müller passt zu Ben Wolf, Ben trifft, Müller jubelt", ben, n("Ben", "Wolf"))).toBe("[entfernt] passt zu Ben Wolf, Ben trifft, [entfernt] jubelt");
+    expect(erase("Anna Peters trifft, Peters jubelt, Peter wartet", n("Peter", "Müller"), n("Anna", "Peters"))).toBe("Anna Peters trifft, Peters jubelt, [entfernt] wartet");
+    expect(erase("Ben-Luca trifft", ben, n("Ben-Luca", "Wolf"))).toBe("Ben-Luca trifft");
+    expect(erase("Anna Lena Wolf trifft", n("Lena", "Kern"), n("Anna Lena", "Wolf"))).toBe("Anna Lena Wolf trifft");
+    expect(erase("Müller, Ben Wolf", ben, n("Ben", "Wolf"))).toBe("[entfernt], Ben Wolf");
+    expect(erase("Ben Müller trifft", ben, ben)).toBe("Ben Müller trifft"); // gleicher voller Name: nicht zuzuordnen
   });
   it("Auskunft: Namen anderer weg, der eigene bleibt", () => {
-    const re = otherNames(anna, [ben, { firstName: "Anna", lastName: "Wolf" }]);
-    expect(redact("Anna gewinnt, Ben verliert, Anna Wolf wartet", re)).toBe("Anna gewinnt, [entfernt] verliert, [entfernt] wartet");
-    expect(redact("Anna", otherNames(anna, []))).toBe("Anna");
+    expect(exportFor("Anna gewinnt, Ben verliert, Anna Wolf wartet", anna, ben, n("Anna", "Wolf"))).toBe("Anna gewinnt, [entfernt] verliert, [entfernt] wartet");
+    expect(exportFor("Anna Peters und Peter", n("Anna", "Peters"), n("Peter", "Müller"))).toBe("Anna Peters und [entfernt]");
+    expect(exportFor("Anna", anna)).toBe("Anna");
   });
 });

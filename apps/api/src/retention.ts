@@ -142,17 +142,24 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
 
   // v0.9.0 Teil K: Videos nach ihrer Löschfrist (je Verein, Standard 12 Monate) und aufgegebene Uploads; Marker, Clips,
   // Kommentare und Freigaben fallen per ON DELETE CASCADE mit, Freigaben einzelner Clips ausdrücklich.
-  // Erst die Dateien, dann die Zeile: Ist der Speicher gerade nicht erreichbar, bleibt die Zeile und der nächste Lauf versucht es
+  // Erst die Dateien, dann die Zeile: Ist der Speicher gerade nicht erreichbar, bleibt die Zeile (gesperrt für alle, `video.controller.ts`) und der nächste Lauf versucht es
   // erneut. Umgekehrt blieben die Aufnahmen für immer im Speicher, weil niemand mehr die Video-Id kennt (/review PR 224).
-  const dueVideos = await db.select({ id: s.videos.id }).from(s.videos).where(or(
+  // Jede Zeile wird gesperrt und erneut geprüft: Ein Upload kann inzwischen fertig geworden sein.
+  const isDue = or(
     lt(s.videos.deleteAfter, now.toISOString().slice(0, 10)),
     and(eq(s.videos.status, "uploading"), lt(s.videos.createdAt, new Date(now.getTime() - VIDEO_UPLOAD_ABANDON_DAYS * DAY))),
-  ));
+  );
   const videoRows: { id: string }[] = [];
-  for (const v of dueVideos) {
-    try { await storage?.remove(v.id); }
-    catch (e) { console.error(`Löschfristen: Dateien von Video ${v.id} nicht gelöscht, nächster Versuch beim nächsten Lauf: ${String(e)}`); continue; }
-    videoRows.push(...await db.delete(s.videos).where(eq(s.videos.id, v.id)).returning({ id: s.videos.id }));
+  for (const { id } of await db.select({ id: s.videos.id }).from(s.videos).where(isDue)) {
+    try {
+      await db.transaction(async (tx) => {
+        const [v] = await tx.select({ id: s.videos.id }).from(s.videos).where(and(eq(s.videos.id, id), isDue)).for("update");
+        if (!v) return;
+        await storage?.remove(id);
+        await tx.delete(s.videos).where(eq(s.videos.id, id));
+        videoRows.push(v);
+      });
+    } catch (e) { console.error(`Löschfristen: Video ${id} nicht gelöscht, nächster Versuch beim nächsten Lauf: ${String(e)}`); }
   }
   await db.delete(s.videoShares).where(and(eq(s.videoShares.objectType, "clip"), notInArray(s.videoShares.objectId, db.select({ id: s.videoClips.id }).from(s.videoClips))));
 

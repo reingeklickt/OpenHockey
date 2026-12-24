@@ -306,7 +306,7 @@ export class PrivacyController {
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
-        videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), note: videoTexts.redactOthers(m.note) })),
+        videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
         videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures,
       };
     });

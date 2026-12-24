@@ -1,6 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type express from "express";
 import {
   ageOn, can, clipWindow, cutHlsPlaylist, GAME_EVENT_BUTTON, gameEventVideoMs, mayGrantAs, teamIdsOf, VIDEO_BUTTON_LABELS, VIDEO_BUTTON_TEMPLATE, VIDEO_PURPOSE,
@@ -65,6 +65,10 @@ async function sharesFor(q: Q, a: ActorContext, now: Date) {
   return q.select().from(s.videoShares).where(and(eq(s.videoShares.clubId, a.clubId), isNull(s.videoShares.revokedAt), or(...conds)));
 }
 
+/** Nach der Löschfrist sieht niemand das Video mehr, auch wenn der Löschlauf (`retention.ts`) die Dateien noch nicht löschen konnte. */
+const today = (now: Date) => now.toISOString().slice(0, 10);
+const notExpired = (now: Date) => gte(s.videos.deleteAfter, today(now));
+
 /**
  * v0.9.0 Teil K–M Video I (Modul `video`, Standard aus, #50–#53). Trainerstab mit `video:view` sieht alle Videos seines Teams,
  * `video:annotate` markiert, schneidet und teilt, `video:manage` lädt hoch und löscht. Alle anderen sehen nur, was mit ihnen,
@@ -101,6 +105,7 @@ export class VideoController {
 
   /** Was die Person an einem Video sehen darf: alles (Trainerstab oder ganzes Video geteilt) oder nur bestimmte Clips. */
   private async watchAccess(a: ActorContext, v: Video, now: Date): Promise<{ full: boolean; staff: boolean; clipIds: Set<string> }> {
+    if (v.deleteAfter < today(now)) return { full: false, staff: false, clipIds: new Set() };
     if (this.may(a, "video:view", v.teamId, now)) return { full: true, staff: true, clipIds: new Set() };
     const shares = await sharesFor(this.db, a, now);
     if (shares.some((x) => x.objectType === "video" && x.objectId === v.id)) return { full: true, staff: false, clipIds: new Set() };
@@ -590,7 +595,7 @@ export class VideoController {
     if (!staff && !(await sharesFor(this.db, a, now)).some((x) => x.objectType === "playlist" && x.objectId === id)) throw new NotFoundException();
     const items = await this.db.select({ id: s.videoClips.id, title: s.videoClips.title, startMs: s.videoClips.startMs, endMs: s.videoClips.endMs, videoId: s.videos.id, videoTitle: s.videos.title, status: s.videos.status })
       .from(s.videoPlaylistItems).innerJoin(s.videoClips, eq(s.videoClips.id, s.videoPlaylistItems.clipId)).innerJoin(s.videos, eq(s.videos.id, s.videoClips.videoId))
-      .where(eq(s.videoPlaylistItems.playlistId, id)).orderBy(asc(s.videoPlaylistItems.sort));
+      .where(and(eq(s.videoPlaylistItems.playlistId, id), notExpired(now))).orderBy(asc(s.videoPlaylistItems.sort));
     const annotate = this.may(a, "video:annotate", p.teamId, now);
     return {
       id: p.id, teamId: p.teamId, title: p.title, canAnnotate: annotate, items,
@@ -689,9 +694,9 @@ export class VideoController {
     const shares = await sharesFor(this.db, a, now);
     const ids = (t: string) => [...new Set(shares.filter((x) => x.objectType === t).map((x) => x.objectId))];
     const videos = ids("video").length ? await this.db.select({ id: s.videos.id, title: s.videos.title, status: s.videos.status, createdAt: s.videos.createdAt }).from(s.videos)
-      .where(and(inArray(s.videos.id, ids("video")), eq(s.videos.status, "ready"))).orderBy(desc(s.videos.createdAt)) : [];
+      .where(and(inArray(s.videos.id, ids("video")), eq(s.videos.status, "ready"), notExpired(now))).orderBy(desc(s.videos.createdAt)) : [];
     const clips = ids("clip").length ? await this.db.select({ id: s.videoClips.id, title: s.videoClips.title, videoId: s.videos.id, videoTitle: s.videos.title, startMs: s.videoClips.startMs, endMs: s.videoClips.endMs })
-      .from(s.videoClips).innerJoin(s.videos, eq(s.videos.id, s.videoClips.videoId)).where(and(inArray(s.videoClips.id, ids("clip")), eq(s.videos.status, "ready"))) : [];
+      .from(s.videoClips).innerJoin(s.videos, eq(s.videos.id, s.videoClips.videoId)).where(and(inArray(s.videoClips.id, ids("clip")), eq(s.videos.status, "ready"), notExpired(now))) : [];
     const playlists = ids("playlist").length ? await this.db.select({ id: s.videoPlaylists.id, title: s.videoPlaylists.title }).from(s.videoPlaylists).where(inArray(s.videoPlaylists.id, ids("playlist"))) : [];
     const teams = sortTeams(await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(and(eq(s.teams.clubId, a.clubId), isNull(s.teams.archivedAt))));
     return { teams: teams.filter((t) => this.may(a, "video:view", t.id, now)), videos, clips, playlists };
@@ -774,7 +779,7 @@ export class VideoFilesController {
     const name = Array.isArray(file) ? file.join("/") : String(file ?? "");
     const p = verifyVideoToken(this.cfg.APP_SECRET, token);
     if (!p || !HLS_FILE.test(name)) throw new NotFoundException();
-    const [v] = await this.db.select({ status: s.videos.status, clubId: s.videos.clubId }).from(s.videos).where(eq(s.videos.id, p.v));
+    const [v] = await this.db.select({ status: s.videos.status, clubId: s.videos.clubId }).from(s.videos).where(and(eq(s.videos.id, p.v), notExpired(new Date())));
     if (!v || v.status !== "ready") throw new NotFoundException();
     const mod = await this.db.select({ enabled: s.clubModules.enabled }).from(s.clubModules).where(and(eq(s.clubModules.clubId, v.clubId), eq(s.clubModules.moduleId, "video")));
     if (!mod[0]?.enabled) throw new NotFoundException();

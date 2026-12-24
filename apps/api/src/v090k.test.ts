@@ -288,16 +288,17 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     const [m] = await db.insert(s.videoMarkers).values({ videoId, clubId: ids.clubId, buttonId: d.buttons[0].id, atMs: 3000, note: "David verliert gegen Carla" }).returning();
     await db.insert(s.videoMarkerPlayers).values({ markerId: m!.id, playerId: carla, clubId: ids.clubId });
     await db.insert(s.videoPlaylists).values({ clubId: ids.clubId, teamId: ids.u11, title: "Fehler von Carla Test" });
+    await db.insert(s.videoButtons).values({ clubId: ids.clubId, label: "Fehler Carla", color: "#ffffff" });
 
     const data = JSON.parse((await admin.get(`/players/${carla}/export`).expect(200)).text);
     expect(data.videoMarkers.map((x: any) => x.note)).toEqual(["[entfernt] verliert gegen Carla"]);
     expect(data.videoTexts.map((x: any) => [x.kind, x.text]).sort()).toEqual([
-      ["comment", "Carla steht gut, [entfernt] schläft"], ["drawing", "Freitext-Test · Carlas Weg"], ["playlist", "Fehler von Carla Test"]]);
+      ["button", "Fehler Carla"], ["comment", "Carla steht gut, [entfernt] schläft"], ["drawing", "Freitext-Test · Carlas Weg"], ["playlist", "Fehler von Carla Test"]]);
     expect(JSON.stringify([data.videoMarkers, data.videoTexts])).not.toContain("David");
 
     await send(admin, "post", `/players/${carla}/anonymize`).expect(201);
     const texts = JSON.stringify([await db.select().from(s.videos), await db.select().from(s.videoMarkers), await db.select().from(s.videoClips),
-      await db.select().from(s.videoPlaylists), await db.select().from(s.videoComments), await db.select().from(s.videoDrawings)]);
+      await db.select().from(s.videoPlaylists), await db.select().from(s.videoComments), await db.select().from(s.videoDrawings), await db.select().from(s.videoButtons)]);
     expect(texts).not.toMatch(/Carla/i);
     expect(texts).toContain("[entfernt] steht gut, David schläft");
     // Die übrigen Formen der Zeichnung bleiben unverändert.
@@ -319,6 +320,11 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     const broken = { ...storage, remove: async () => { throw new Error("Speicher nicht erreichbar"); } };
     expect((await retention(db, after, broken)).videos).toBe(0);
     expect((await db.select().from(s.videos).where(eq(s.videos.id, videoId))).length).toBe(1);
+    // Nach der Frist sieht es trotzdem niemand mehr, auch der Trainerstab nicht; löschen von Hand geht weiter.
+    await send(coach, "post", `/videos/${videoId}/play`, {}).expect(200);
+    await db.update(s.videos).set({ deleteAfter: "2020-01-01" }).where(eq(s.videos.id, videoId));
+    await send(coach, "post", `/videos/${videoId}/play`, {}).expect(404);
+    await coach.get(`/videos/${videoId}`).expect(404);
     expect((await retention(db, after, storage)).videos).toBe(1);
     expect(existsSync(storage.hlsDir(videoId))).toBe(false);
     expect((await db.select().from(s.videoClips)).length).toBe(0);
