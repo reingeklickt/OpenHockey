@@ -161,7 +161,7 @@ export default function LivePage() {
   if (!game) return <Shell title={tr("liveErfassung")}><Loading /></Shell>;
 
   const score = game.scoreSource === "events" ? scoreFromEvents(list, game.periods) : game.score;
-  const periodOptions = Array.from({ length: game.periods + 1 }, (_, i) => ({ id: String(i + 1), label: i < game.periods ? String(i + 1) : "V" }));
+  const periodOptions = Array.from({ length: game.periods + 1 }, (_, i) => ({ id: String(i + 1), label: i < game.periods ? String(i + 1) : tr("verlaengerungKurz") }));
   const pending = queue.filter((e) => !e.failed);
   const failed = queue.filter((e) => e.failed);
   const goalie = currentGoalie(list, roster);
@@ -253,13 +253,13 @@ export default function LivePage() {
       <div className={sp.console}>
       <GameBoard game={game} score={score} shots={shotCounts(list)} live>
         {!online && <span className={sp.offline}><CloudOff size={16} aria-hidden />{tr("ohneNetz")}</span>}
-        {pending.length > 0 ? <span className={sp.pending}>{tr("eintraegeWarten", { count: pending.length })}{" "}{tr("aufsSenden")}</span>
-          : <span role="status">{tr("allesGesendet")}</span>}
+        {pending.length > 0 && <span className={sp.pending}>{tr("eintraegeWarten", { count: pending.length })}{" "}{tr("aufsSenden")}</span>}
+        {pending.length === 0 || failed.length > 0 ? <span role="status">{failed.length > 0 ? tr("abgelehnt", { count: failed.length }) : tr("allesGesendet")}</span> : null}
       </GameBoard>
 
       {game.status === "cancelled" ? <Notice tone="warning">{tr("dasSpielIstAusgefallen")}</Notice> : <>
         {game.status === "final" && <Notice tone="info">{tr("dasSpielIstBeendet")}</Notice>}
-        {meta.others.length > 0 && <Notice tone="info">{meta.others.join(", ")} {meta.others.length === 1 ? "erfasst" : "erfassen"}{" "}{tr("geradeAuchAbsprechenWer")}</Notice>}
+        {meta.others.length > 0 && <Notice tone="info">{tr("geradeAuchAbsprechenWer", { names: meta.others.join(", "), count: meta.others.length })}</Notice>}
         {failed.map((f) => (
           <Notice key={f.id} tone="error">{tr("nichtGespeichert", { message: f.failed!.message })}{" "}
             <Button variant="plain" onPress={() => discardEntry(f)}>{tr("verwerfen")}</Button>

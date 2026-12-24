@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { api, dateLabel, timeRange, toneOf, useMe } from "../../../lib/api";
 import { DateBlock, GroupedList, Loading, Notice, Row, Segmented, Shell, SrOnly, StatusPill, WhoSees } from "../../../lib/ui";
-import { deDay, participationText, type Profile, type ProfileEvent } from "../../../lib/views";
+import { numericDay, participationText, type Profile, type ProfileEvent } from "../../../lib/views";
 import { AvailabilityControl } from "../../events/[id]/extras";
 import { SportProfile } from "../../../lib/SportProfile";
 import { BodyHistory } from "../../../lib/BodyHistory";
@@ -70,12 +70,12 @@ export default function Spieler() {
           {tab === "overview" && (
             <>
               <GroupedList title={tr("ueberblick")} footer={<WhoSees>{tr("beteiligungZusagenBeiVergangenen")}</WhoSees>}>
-                <Row value={p.teams.length ? p.teams.map((t) => t.name).join(", ") : p.formerSince ? tr("ehemaligSeit", { v1: deDay(p.formerSince) }) : tr("derzeitInKeinemTeam")}>{tr("teams")}</Row>
+                <Row value={p.teams.length ? p.teams.map((t) => t.name).join(", ") : p.formerSince ? tr("ehemaligSeit", { v1: numericDay(p.formerSince) }) : tr("derzeitInKeinemTeam")}>{tr("teams")}</Row>
                 {p.participation && <Row value={participationText(p.participation)}>{tr("beteiligung")}</Row>}
                 {/* QA M10 ISSUE-003: Ehemalige ohne Team brauchen keine Ausfallmeldung. */}
                 {p.canEditAvailability && !p.formerSince
                   ? <Row><AvailabilityControl playerId={p.id} name={p.firstName} until={p.unavailableUntil} onChange={load} /></Row>
-                  : p.unavailableUntil && <Row value={tr("bisCa", { v1: deDay(p.unavailableUntil) })}>{tr("nichtVerfuegbar")}</Row>}
+                  : p.unavailableUntil && <Row value={tr("bisCa", { v1: numericDay(p.unavailableUntil) })}>{tr("nichtVerfuegbar")}</Row>}
               </GroupedList>
               <SportProfile p={p} onChange={load} />
               {p.edit.bodyMetrics && <BodyHistory playerId={p.id} onChange={load} />}
@@ -97,16 +97,16 @@ export default function Spieler() {
 
           {tab === "family" && p.manage && (
             <GroupedList title={tr("familieUndKonto")} footer={<WhoSees>{tr("nurAdminsUndKaderverantwortliche")}{" "}<a href="/stammdaten">{tr("stammdaten")}</a>.</WhoSees>}>
-              <Row value={p.manage.birthDate ? deDay(p.manage.birthDate) : tr("nichtErfasst")}>{tr("geburtsdatum")}</Row>
+              <Row value={p.manage.birthDate ? numericDay(p.manage.birthDate) : tr("nichtErfasst")}>{tr("geburtsdatum")}</Row>
               {p.manage.parents.length === 0 ? <Row value={tx()("spieler.keineVerknuepft")}>{tr("eltern")}</Row>
                 : p.manage.parents.map((x) => <Row key={x.email} sub={tr("elternteil", { email: x.email })}>{x.name}</Row>)}
               <Row value={p.manage.account ? tr(p.manage.account === "active" ? "kontoAktiv" : "kontoEingeladen") : tr("keinEigenesKonto")}>{tr("spielerkonto")}</Row>
             </GroupedList>
           )}
           {tab === "family" && p.manage && (
-            <GroupedList title={tr("historie")} footer={<WhoSees>{tr("alleTeamsSeitDer")}{" "}{p.manage.reviewDueOn ? tr("ohneTeamSeitNach", { v1: deDay(p.formerSince!), v2: deDay(p.manage.reviewDueOn) }) : ""}</WhoSees>}>
+            <GroupedList title={tr("historie")} footer={<WhoSees>{tr("alleTeamsSeitDer")}{" "}{p.manage.reviewDueOn ? tr("ohneTeamSeitNach", { v1: numericDay(p.formerSince!), v2: numericDay(p.manage.reviewDueOn) }) : ""}</WhoSees>}>
               {p.manage.history.length === 0 ? <Row>{tr("nochInKeinemTeam")}</Row> : p.manage.history.map((h, i) => (
-                <Row key={i} sub={h.season} value={tx()("allgemein.vonBis", { from: deDay(h.from.slice(0, 10)), to: h.to ? deDay(h.to.slice(0, 10)) : tx()("spieler.heute") })}>{h.team}</Row>
+                <Row key={i} sub={h.season} value={tx()("allgemein.vonBis", { from: numericDay(h.from.slice(0, 10)), to: h.to ? numericDay(h.to.slice(0, 10)) : tx()("spieler.heute") })}>{h.team}</Row>
               ))}
             </GroupedList>
           )}

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { ClipboardList, Plus } from "lucide-react";
 import { TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICKS, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
-import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
+import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams, todayIn } from "../../lib/views";
 import { dayLabel } from "./testday";
 import { TargetsEditor, targetSummary, type CatalogOf, type Target } from "./Targets";
@@ -47,7 +47,7 @@ export default function Tests() {
   const [data, setData] = useState<Catalog | null>(null);
   const [edit, setEdit] = useState<Record<string, Edit>>({});
   const [error, setError] = useState("");
-  const load = useCallback(() => api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)), []);
+  const load = useCallback(() => { setError(""); return api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)); }, []);
   useEffect(() => { void load(); }, [load]);
 
   async function patch(t: Test, body: object, done: string) {
@@ -64,10 +64,10 @@ export default function Tests() {
         <Link className={st.back} href="/tests/richtwerte">{tl("uebersichtRichtwerte.titel")}</Link>
         {(me?.teams ?? []).some((x) => x.canViewTests) && <Link className={st.back} href="/tests/soll-ist">{tl("sollIst.titel")}</Link>}
       </p>
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && data && <Notice tone="error">{error}</Notice>}
       <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} />
       <h2 className={st.catalogTitle}>{tr("testkatalog")}</h2>
-      {!data ? <Loading lines={6} /> : TEST_GROUPS.map((g) => {
+      {!data ? (error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading lines={6} />) : TEST_GROUPS.map((g) => {
         const list = data.tests.filter((t) => t.group === g);
         if (!list.length) return null;
         return (
@@ -137,10 +137,14 @@ function TestDays({ tests }: { tests: Test[] }) {
     const wanted = getParam("team");
     setTeam(teams.find((x) => x.id === wanted)?.id ?? teams.find((x) => !x.archived)?.id ?? teams[0]?.id ?? "");
   }, [me, team, teams]);
+  const request = useRef(0);
   const load = useCallback(() => {
     if (!team) return;
     setParams({ team });
+    setDays(null); setError("");
+    const n = ++request.current; // Antwort eines vorher gewählten Teams nicht mehr zeigen
     api<{ days: DayRow[]; programs: Program[]; suggestedProgramId: string | null }>(`/teams/${team}/test-days`).then((r) => {
+      if (n !== request.current) return;
       setDays(r.days);
       setPrograms(r.programs);
       // M21 Teil B: Programm der Altersklasse vorwählen; die freie Auswahl bleibt.
@@ -148,9 +152,9 @@ function TestDays({ tests }: { tests: Test[] }) {
       setSuggested(p ?? null);
       setProgramId(p?.id ?? "");
       setPicked(p?.keys ?? []);
-    }).catch((e) => setError(e.message));
+    }).catch((e) => { if (n === request.current) setError(e.message); });
   }, [team]);
-  useEffect(() => { setDays(null); load(); }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   if (!me || team === null) return <Loading lines={3} />;
   if (!teams.length) return null;
@@ -163,8 +167,7 @@ function TestDays({ tests }: { tests: Test[] }) {
           {teams.map((t) => <option key={t.id} value={t.id}>{t.name}{t.archived ? tx()("allgemein.archiviertSuffix") : ""}</option>)}
         </SelectField>
       )}
-      {error && <Notice tone="error">{error}</Notice>}
-      {!days ? <Loading lines={3} /> : days.length === 0 ? (
+      {!days ? (error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading lines={3} />) : days.length === 0 ? (
         <EmptyState icon={ClipboardList}>{tr("nochKeinTesttagFuer")}</EmptyState>
       ) : (
         <GroupedList>
@@ -192,7 +195,7 @@ function TestDays({ tests }: { tests: Test[] }) {
         }}>
           <h3 className={st.formTitle}>{tr("neuerTesttag")}</h3>
           <div className={st.grid}>
-            <Field label={tr("name")} name="name" maxLength={80} required defaultValue="Leistungstest" />
+            <Field label={tr("name")} name="name" maxLength={80} required defaultValue={tr("nameVorschlag")} />
             <Field label={tr("datum")} name="heldOn" type="date" required defaultValue={todayIn(me.club?.timezone ?? "Europe/Berlin")} />
           </div>
           <p className={st.hint}>{tr("teilnehmerSindAlleSpieler")}</p>

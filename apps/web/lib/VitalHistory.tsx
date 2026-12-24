@@ -7,7 +7,7 @@ import { parseDecimal } from "./decimal";
 import { DecimalField } from "./DecimalField";
 import { appLocale, tx } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, Surface, useConfirm, useToast, WhoSees } from "./ui";
-import { deDay } from "./views";
+import { numericDay } from "./views";
 import s from "../app/verwaltung.module.css";
 
 interface Def { key: string; name: string; unit: string; min: number; max: number; decimals: number }
@@ -40,7 +40,7 @@ export function VitalHistory({ playerId }: { playerId: string }) {
 
   async function remove(e: Entry) {
     const name = def.get(e.key)?.name ?? e.key;
-    if (!(await confirm({ title: t("loeschenTitel", { name }), danger: true, confirm: t("loeschen"), message: e.key.startsWith("vital_bp_") ? t("loeschenBlutdruck", { day: deDay(e.measuredOn) }) : t("loeschenText", { value: fmt(e), day: deDay(e.measuredOn) }) }))) return;
+    if (!(await confirm({ title: t("loeschenTitel", { name }), danger: true, confirm: t("loeschen"), message: e.key.startsWith("vital_bp_") ? t("loeschenBlutdruck", { day: numericDay(e.measuredOn) }) : t("loeschenText", { value: fmt(e), day: numericDay(e.measuredOn) }) }))) return;
     try { await api(`/players/${playerId}/vitals/${e.id}`, { method: "DELETE" }); toast.show(t("geloescht")); await load(); }
     catch (err: any) { setError(err.message); }
   }
@@ -52,8 +52,8 @@ export function VitalHistory({ playerId }: { playerId: string }) {
         {hint && <Row>{hint}</Row>}
         {!hint && days.length === 0 && <Row>{t("nochKeine")}</Row>}
         {days.map((day) => data.entries.filter((e) => e.measuredOn === day).map((e) => (
-          <Row key={e.id} sub={deDay(day)} value={data.canEdit ? (
-            <Button variant="plain" aria-label={t("loeschenAria", { name: def.get(e.key)?.name ?? e.key, day: deDay(day) })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
+          <Row key={e.id} sub={numericDay(day)} value={data.canEdit ? (
+            <Button variant="plain" aria-label={t("loeschenAria", { name: def.get(e.key)?.name ?? e.key, day: numericDay(day) })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
           ) : undefined}>
             {def.get(e.key)?.name ?? e.key}: {fmt(e)}
           </Row>

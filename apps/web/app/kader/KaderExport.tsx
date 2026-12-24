@@ -1,9 +1,9 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { api } from "../../lib/api";
-import { Actions, Button, Notice, Section, Segmented, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
+import { Actions, Button, Loading, LoadError, Notice, Section, Segmented, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import k from "./kader.module.css";
 
 interface Options { teams: { id: string; name: string }[]; fields: { key: string; part: "player" | "staff"; allowed: boolean }[] }
@@ -26,11 +26,11 @@ export function KaderExport({ teamId, areaId, areaName }: { teamId: string; area
   const query = scope === "area" && areaId ? `areaId=${areaId}` : `teamId=${teamId}`;
 
   useEffect(() => { setScope("team"); }, [teamId]);
-  useEffect(() => {
-    if (!open) return;
+  const load = useCallback(() => {
     setOpts(null); setError("");
     api<Options>(`/roster-export/options?${query}`).then(setOpts).catch((e) => setError(e.message));
-  }, [open, query]);
+  }, [query]);
+  useEffect(() => { if (open) load(); }, [open, load]);
 
   const allowed = new Set(opts?.fields.filter((f) => f.allowed).map((f) => f.key) ?? []);
   const fields = chosen.filter((x) => allowed.has(x));
@@ -54,7 +54,8 @@ export function KaderExport({ teamId, areaId, areaName }: { teamId: string; area
   const part = (p: "player" | "staff") => (opts?.fields ?? []).filter((f) => f.part === p && f.allowed);
   return (
     <Section title={tr("titel")}>
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && (opts ? <Notice tone="error">{error}</Notice> : <LoadError onRetry={load}>{error}</LoadError>)}
+      {!opts && !error && <Loading />}
       {areaId && (
         <Segmented<"team" | "area"> label={tr("umfang")} value={scope} onChange={setScope}
           options={[{ id: "team", label: tr("diesesTeam") }, { id: "area", label: tr("ganzeAbteilung", { name: areaName ?? "" }) }]} />
@@ -70,12 +71,12 @@ export function KaderExport({ teamId, areaId, areaName }: { teamId: string; area
               </Surface>
             ))}
           </div>
-          <Actions>
-            <Button variant="primary" onPress={run} isDisabled={fields.length === 0}><Download size={18} aria-hidden />{tr("herunterladen")}</Button>
-            <Button onPress={() => setOpen(false)}>{tr("schliessen")}</Button>
-          </Actions>
         </>
       )}
+      <Actions>
+        {opts && <Button variant="primary" onPress={run} isDisabled={fields.length === 0}><Download size={18} aria-hidden />{tr("herunterladen")}</Button>}
+        <Button onPress={() => setOpen(false)}>{tr("schliessen")}</Button>
+      </Actions>
       <WhoSees>{tr("werSieht")}</WhoSees>
     </Section>
   );

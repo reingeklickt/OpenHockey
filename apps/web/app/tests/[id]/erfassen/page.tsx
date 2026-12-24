@@ -6,7 +6,7 @@ import { testValueProblem } from "@openhockey/shared";
 import { useTranslations } from "next-intl";
 import { api, useMe } from "../../../../lib/api";
 import { discard, enqueue, flush, list as outboxList, type OutboxEntry } from "../../../../lib/outbox";
-import { Actions, Button, Field, Loading, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
+import { Actions, Button, Field, Loading, LoadError, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { cellKey, fmtValue, parseInput, playerName, type DayResponse, type DayTest } from "../../testday";
 import st from "../../tests.module.css";
 import { tx } from "../../../../lib/locale";
@@ -33,6 +33,9 @@ export default function Erfassen() {
   const [online, setOnline] = useState(true);
   const [index, setIndex] = useState(0);
   const [error, setError] = useState("");
+  /** Erstes Laden gescheitert, ein neuer Versuch kann helfen (nicht bei „nicht gefunden“). */
+  const [canRetry, setCanRetry] = useState(false);
+  const loaded = useRef(false);
   const cellsRef = useRef(cells);
   cellsRef.current = cells;
 
@@ -48,10 +51,12 @@ export default function Erfassen() {
         if (q.request.method === "DELETE") next.delete(q.id);
         else next.set(q.id, { value: (q.request.body as { value: number }).value, revision: next.get(q.id)?.revision ?? 0 });
       }
+      loaded.current = true;
       setData(r); setCells(next); setDrafts({}); setOnline(true); setError("");
     } catch (e: any) {
+      setCanRetry(e.status !== 404 && e.status !== 400);
       if (e.status === 0) setOnline(false);
-      else setError(e.status === 404 || e.status === 400 ? tr("testtagNichtGefunden") : e.message);
+      if (e.status !== 0 || !loaded.current) setError(e.status === 404 || e.status === 400 ? tr("testtagNichtGefunden") : e.message);
     }
   }, [id, refreshQueue]);
 
@@ -76,7 +81,8 @@ export default function Erfassen() {
   useEffect(() => {
     void load().then(send);
     const t = setInterval(() => { void send(); }, RETRY_MS);
-    const on = () => { setOnline(true); void send(); };
+    // Ohne Daten vom ersten Abruf erst laden, sonst bliebe die Seite nach dem Funkloch leer.
+    const on = () => { setOnline(true); void (loaded.current ? send() : load().then(send)); };
     const off = () => setOnline(false);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
@@ -114,7 +120,7 @@ export default function Erfassen() {
 
   // QA M16 ISSUE-003: Link aus alter Mail bei ausgeschaltetem Modul nennt den Grund statt „nicht gefunden“.
   if (me && !me.modules.includes("tests")) return <Shell title={tr("erfassen")}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
-  if (!data) return <Shell title={tr("erfassen")}>{error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />}</Shell>;
+  if (!data) return <Shell title={tr("erfassen")}>{!error ? <Loading lines={6} /> : canRetry ? <LoadError onRetry={() => { setError(""); void load().then(send); }}>{error}</LoadError> : <Notice tone="error">{error}</Notice>}</Shell>;
   const { day, tests, players } = data;
   const p = players[Math.min(index, players.length - 1)];
   const pending = queue.filter((e) => !e.failed);
@@ -126,7 +132,9 @@ export default function Erfassen() {
       <a className={st.back} href={`/tests/${id}`}><ArrowLeft size={18} aria-hidden />{tr("zumTesttag")}</a>
       <div className={st.status} role="status">
         {!online && <span className={st.offline}><CloudOff size={16} aria-hidden />{tr("ohneNetz")}</span>}
-        <span>{pending.length ? tr("aufDasSenden", { length: pending.length, v2: pending.length === 1 ? tr("wertWartet") : tr("werteWarten") }) : tr("allesGesendet")}</span>
+        {pending.length > 0 && <span>{tr("aufDasSenden", { length: pending.length, v2: pending.length === 1 ? tr("wertWartet") : tr("werteWarten") })}</span>}
+        {failed.length > 0 && <span>{tr("abgelehnt", { count: failed.length })}</span>}
+        {queue.length === 0 && <span>{tr("allesGesendet")}</span>}
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {day.closed && <Notice tone="warning">{tr("derTesttagIstAbgeschlossen")}</Notice>}

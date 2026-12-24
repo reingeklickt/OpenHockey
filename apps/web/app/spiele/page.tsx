@@ -125,7 +125,7 @@ function Competitions({ teamId, onChange }: { teamId: string; onChange: () => vo
                 <div className={u.grow}><Field label={tq("nameVon", { name: c.name })} value={names[c.id] ?? ""} maxLength={80} onChange={(e) => setNames({ ...names, [c.id]: e.target.value })} /></div>
                 <Actions>
                   <Button aria-label={tq("umbenennen2", { name: c.name })} isDisabled={!names[c.id]?.trim() || names[c.id]!.trim() === c.name} onPress={() => patch(c, { name: names[c.id]!.trim() }, tq("wettbewerbUmbenannt"))}>{tq("umbenennen")}</Button>
-                  <Button variant="plain" aria-label={`${c.name} ${c.archived ? tq("wiederAktivieren") : "archivieren"}`} onPress={() => patch(c, { archived: !c.archived }, c.archived ? tq("wettbewerbWiederAktiv") : tq("wettbewerbArchiviert"))}>{c.archived ? tq("wiederAktiv") : tq("archivieren")}</Button>
+                  <Button variant="plain" aria-label={tq(c.archived ? "wiederAktivierenName" : "archivierenName", { name: c.name })} onPress={() => patch(c, { archived: !c.archived }, c.archived ? tq("wettbewerbWiederAktiv") : tq("wettbewerbArchiviert"))}>{c.archived ? tq("wiederAktiv") : tq("archivieren")}</Button>
                 </Actions>
               </div>
             </Row>

@@ -62,7 +62,8 @@
       "yes": "Yes",
       "maybe": "Maybe",
       "no": "No"
-    }
+    },
+    "erneutVersuchen": "Try again"
   },
   "fusszeile": {
     "impressum": "Legal notice",
@@ -318,7 +319,8 @@
       "wert": "Value",
       "zurueck": "Back",
       "weiter": "Next",
-      "aufDasSenden": "{length} {v2} to be sent"
+      "aufDasSenden": "{length} {v2} to be sent",
+      "abgelehnt": "{count, plural, one {# value} other {# values}} not saved, please check below"
     },
     "testtag": {
       "testtagNichtGefunden": "Test day not found.",
@@ -418,7 +420,8 @@
       "eigeneAuswahl": "Own selection",
       "programmOption": "{name} ({von}–{bis} years)",
       "testEinblenden": "Show {name}",
-      "testAusblenden": "Hide {name}"
+      "testAusblenden": "Hide {name}",
+      "nameVorschlag": "Performance test"
     },
     "uebersichtRichtwerte": {
       "titel": "Targets",
@@ -696,7 +699,7 @@
     "belegung": "Venue bookings: events of all teams. Events of other teams cannot be opened.",
     "zuViele": "This month has a lot of events. Only the first 500 are shown. Please pick a team above.",
     "monatLabel": "Month {month}",
-    "tagLabel": "{day}{today, select, true {, today} other {}}: {count, plural, =0 {no events} one {1 event} other {# events}}",
+    "tagLabel": "{day}{today, select, true {, today} other {}}: {count, plural, =0 {no events} one {1 event} other {# events}}{cancelled, plural, =0 {} other {, # cancelled}}",
     "weitere": "+{count} more",
     "leerMonat": "There are no events {team, select, true {for this team } other {}}{venue, select, true {at this venue } other {}}this month.",
     "leerTag": "There are no events on this day.",
@@ -1350,7 +1353,8 @@
         "staff_email": "Email",
         "staff_shared_contacts": "Shared contacts"
       }
-    }
+    },
+    "verliehen": "loaned out"
   },
   "koerpermasse": {
     "loeschen": "Delete {label}?",
@@ -1488,7 +1492,7 @@
   },
   "terminNeu": {
     "eiszeitUebernehmen": "Use an ice time",
-    "eiszeitKnopf": "{zeit}, {halle}",
+    "eiszeitKnopf": "{tag}, {zeit}, {halle}",
     "endeVorschlag": "Suggested: {min} minutes after the start",
     "bitteBeginnUndEnde": "Please enter the complete start and end.",
     "dasEndeMussNach": "The end must be after the start.",
@@ -1520,7 +1524,8 @@
     "abbrechen": "Cancel",
     "anlegenUndElternVon": "Create and notify parents of {v1}",
     "neuerTerminTeam": "New event {team}",
-    "anlegenTeilgruppe": "Create and notify parents of the subgroup {name}"
+    "anlegenTeilgruppe": "Create and notify parents of the subgroup {name}",
+    "eiszeitenFehler": "The team's ice times could not be loaded. You can still create the event without a suggestion."
   },
   "training": {
     "plaene": "Plans",
@@ -2057,7 +2062,8 @@
       "allesGesendet": "Everything sent.",
       "dasSpielIstAusgefallen": "The game was cancelled.",
       "dasSpielIstBeendet": "The game has ended. Additions are possible here for 24 more hours, afterwards in the game report.",
-      "geradeAuchAbsprechenWer": "too right now. Agree who records what, otherwise a goal counts twice.",
+      "verlaengerungKurz": "OT",
+      "geradeAuchAbsprechenWer": "{names} {count, plural, one {is} other {are}} recording right now too. Agree who records what, otherwise a goal counts twice.",
       "nichtGespeichert": "Not saved: {message}",
       "verwerfen": "Discard",
       "aenderungGespeichert": "Change saved.",
@@ -2087,9 +2093,12 @@
       "nochNichtsErfasst": "Nothing recorded yet.",
       "wartet": "waiting",
       "bearbeiten": "Edit {title}",
-      "loeschen3": "Delete {title}"
+      "loeschen3": "Delete {title}",
+      "abgelehnt": "{count, plural, one {# entry} other {# entries}} not saved, please check below."
     },
-    "ausgefallen": "Cancelled"
+    "ausgefallen": "Cancelled",
+    "archivierenName": "Archive {name}",
+    "wiederAktivierenName": "Reactivate {name}"
   },
   "statistik": {
     "statistik": "Statistics",
@@ -2201,7 +2210,9 @@
       },
       "feldspieler": "Skaters",
       "torhueter": "Goalies",
-      "team": "Team"
+      "team": "Team",
+      "einblendenName": "Show {name}",
+      "ausblendenName": "Hide {name}"
     },
     "inDiesemWettbewerb": " in this competition",
     "nurBeendeteSpiele": "The statistics only count games marked as finished."

@@ -19,7 +19,7 @@ import { appLocale, tx } from "../../../lib/locale";
 import { POSITION_L, STATUS_L, TYPE_L } from "../../../lib/labels";
 import { dropQueuedRsvp, RSVP_SENT } from "../../../lib/rsvp-queue";
 import { homePath } from "../../../lib/shell/nav";
-import { spanOf, withEnd, withStart, type Span } from "../../../lib/views";
+import { dayKey, spanOf, withEnd, withStart, type Span } from "../../../lib/views";
 
 interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; canViewHelpers?: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null; position?: string | null };
@@ -105,7 +105,7 @@ export default function EventPage() {
 
   async function saveIcs() {
     setError("");
-    try { await download(`/events/${id}/ics`, `termin-${ev!.startsAt.slice(0, 10)}.ics`); } catch (e: any) { setError(e.message); }
+    try { await download(`/events/${id}/ics`, `termin-${dayKey(ev!.startsAt, tz)}.ics`); } catch (e: any) { setError(e.message); }
   }
 
   function startEdit() {

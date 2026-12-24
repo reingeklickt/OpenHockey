@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Tent } from "lucide-react";
 import { MEASURE_KINDS, type MeasureKind } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
-import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Segmented, SelectField, Shell, StatusPill, Surface } from "../../lib/ui";
+import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Segmented, SelectField, Shell, StatusPill, Surface } from "../../lib/ui";
 import { dateRange } from "./format";
 import m from "./massnahmen.module.css";
 
@@ -32,7 +32,7 @@ export default function Massnahmen() {
   const on = !!me?.modules.includes("measures");
 
   const load = useCallback(() => {
-    setData(null);
+    setData(null); setError("");
     api<{ canManage: boolean; measures: Item[] }>(`/measures?scope=${scope}`).then(setData).catch((e) => setError(e.message));
   }, [scope]);
   useEffect(() => { if (on) load(); }, [on, load]);
@@ -42,10 +42,9 @@ export default function Massnahmen() {
     <Shell title={t("titel")} area="kalender">
       <p className={m.lead}>{t("einleitung")}</p>
       {data?.canManage && !creating && <Actions><Button variant="primary" onPress={() => setCreating(true)}><Plus size={18} aria-hidden />{t("neu")}</Button></Actions>}
-      {error && <Notice tone="error">{error}</Notice>}
       {creating && <NewMeasure onCancel={() => setCreating(false)} onCreated={(id) => router.push(`/massnahmen/${id}`)} />}
       <Segmented label={t("zeitraum")} value={scope} onChange={setScope} options={[{ id: "upcoming", label: t("kommende") }, { id: "past", label: t("vergangene") }]} />
-      {!data ? <Loading /> : data.measures.length === 0 ? (
+      {!data ? (error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading />) : data.measures.length === 0 ? (
         <EmptyState icon={Tent}>{scope === "upcoming" ? t("keineKommenden") : t("keineVergangenen")}</EmptyState>
       ) : (
         <GroupedList>
