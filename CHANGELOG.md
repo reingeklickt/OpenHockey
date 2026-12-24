@@ -16,6 +16,7 @@ Elfte Alpha-Version, nur Fehlerbehebungen: Zusagen gehen auch auf der Seite eine
 - „Video“ und „Fragebögen“ öffnen das Team aus dem Link, auch über „Zurück“.
 - Neue Mails gehen zuverlässig beim nächsten Versandlauf raus. Bisher konnte eine gerade eingereihte Mail eine Runde warten.
 - Wellness und Belastung: Der Trainerstab sieht Werte und Antworten nur noch, solange die Einwilligung gilt. Bisher blieben sie sichtbar, wenn ein Jugendlicher ein eigenes Konto bekam oder volljährig wurde und selbst noch nicht zugestimmt hatte. Spieler und Eltern sehen sie weiter.
+- Gesundheit: Verletzungen und Behandlungen sind für die Physio ausgeblendet, solange die Einwilligung nicht gilt. Gelöscht werden sie dabei nicht; nach neuer Zustimmung sind sie wieder da.
 - „Wellness und Belastung auch für Minderjährige“ ausschalten löscht keine Körper- und Vitalwerte mehr und beendet deren Einwilligung nicht.
 
 ### Für Entwickler

@@ -160,6 +160,30 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     expect(left.map((x) => x.title)).toEqual(["Erkältung"]);
   });
 
+  it("Einwilligung gilt nicht mehr (eigenes Konto ohne eigene Zustimmung): Physio sieht keine Einträge, gelöscht wird nichts", async () => {
+    const physio = await login("physio@dummy.test");
+    const p1 = await login("eltern1@dummy.test");
+    const openInTeam = async () => (await physio.get(`/teams/${ids.u11}/health`).expect(200)).body.players.find((p: any) => p.playerId === ben).open.map((r: any) => r.title);
+    const logs = async () => (await db.select().from(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, ben))).length;
+    expect(await openInTeam()).toEqual(["Erkältung"]);
+    const [u] = await db.insert(s.users).values({ name: "Ben Beispiel", email: "ben-v090j@dummy.test", emailVerified: true }).returning();
+    await db.update(s.players).set({ userId: u!.id }).where(eq(s.players.id, ben));
+    try {
+      const before = await logs();
+      expect(await openInTeam()).toEqual([]);
+      const d = (await physio.get(`/players/${ben}/health`).expect(200)).body;
+      expect(d).toEqual(expect.objectContaining({ canRecord: true, consent: false }));
+      expect(d.records).toBeUndefined();
+      expect(await logs()).toBe(before); // nichts gezeigt, also kein Lesezugriff im Protokoll
+      expect((await p1.get(`/players/${ben}/health`).expect(200)).body.records).toHaveLength(1);
+      await retention(db);
+      expect(await db.select().from(s.healthRecords).where(eq(s.healthRecords.playerId, ben))).toHaveLength(1);
+    } finally {
+      await db.update(s.players).set({ userId: null }).where(eq(s.players.id, ben));
+    }
+    expect(await openInTeam()).toEqual(["Erkältung"]);
+  });
+
   it("Widerruf löscht Einträge und Spielfähigkeit, das Protokoll bleibt; Anonymisieren löscht alles", async () => {
     await (await login("physio@dummy.test")).get(`/players/${ben}/health`).expect(200); // neuer Protokolleintrag (der Löschlauf oben lief „ein Jahr später“)
     const p1 = await login("eltern1@dummy.test");
