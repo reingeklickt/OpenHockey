@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Ban, BellRing, CalendarPlus, MapPin, Pencil, SquarePen } from "lucide-react";
+import { Ban, BellRing, CalendarPlus, Clock, MapPin, Pencil, SquarePen } from "lucide-react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
 import { api, dateLabel, download, timeRange, toneOf, useMe } from "../../../lib/api";
 import {
@@ -17,7 +17,7 @@ import { Games } from "./games";
 import s from "./event.module.css";
 import { appLocale, tx } from "../../../lib/locale";
 import { POSITION_L, STATUS_L, TYPE_L } from "../../../lib/labels";
-import { dropQueuedRsvp, RSVP_SENT } from "../../../lib/rsvp-queue";
+import { rsvpKey, useRsvpQueue } from "../../../lib/rsvp-queue";
 import { homePath } from "../../../lib/shell/nav";
 import { dayKey, spanOf, withEnd, withStart, type Span } from "../../../lib/views";
 
@@ -63,8 +63,16 @@ export default function EventPage() {
     catch (e: any) { setError(e.message); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
-  // Eine auf „Termine“ ohne Netz gegebene Antwort ist gerade angekommen: Stand neu holen.
-  useEffect(() => { window.addEventListener(RSVP_SENT, load); return () => window.removeEventListener(RSVP_SENT, load); }, [load]);
+  // Ohne Netz gegebene Antworten (hier oder auf „Termine“) warten und werden gesendet, sobald Netz da ist; danach den Stand neu holen.
+  const { queued, drop, keep } = useRsvpQueue(me, (sent, rejected) => {
+    if (rejected) setError(tt("nichtUebernommen", { grund: rejected }));
+    for (const res of sent) {
+      if (res.superseded) toast.show(tt("neuereAntwort"), undefined, `rsvp:${rsvpKey(res.eventId, res.playerId)}`);
+      // Sofort zeigen: Sonst stünde bis zum Laden (oder wenn es scheitert) wieder die alte Antwort da.
+      setRs((cur) => cur && { ...cur, players: cur.players.map((p) => (p.playerId === res.playerId ? { ...p, status: res.status } : p)) });
+    }
+    load();
+  }, id);
 
   const act = async (fn: () => Promise<unknown>) => { setError(""); try { await fn(); await load(); return true; } catch (e: any) { setError(e.message); return false; } };
 
@@ -72,13 +80,23 @@ export default function EventPage() {
   async function answer(p: Player, status: RsvpStatus) {
     const prev = p.status;
     const path = `/events/${id}/rsvp?player=${p.playerId}`;
-    await dropQueuedRsvp(me, id, p.playerId);
-    if (await act(() => api(path, { method: "PUT", body: { status } }))) {
-      toast.show(tt("gespeichert", { name: p.firstName, status }), async () => {
-        await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
-        await load();
-      }, `rsvp:${id}:${p.playerId}`);
+    const key = `rsvp:${rsvpKey(id, p.playerId)}`;
+    const since = Date.now();
+    setError("");
+    await drop(id, p.playerId);
+    try {
+      await api(path, { method: "PUT", body: { status } });
+    } catch (e: any) {
+      // Ohne Netz: in die Warteschlange, die Zeile zeigt „wird gesendet“. Sonst gilt die Antwort als nicht gegeben und die Meldung sagt es.
+      if (await keep(e, id, p.playerId, status, since)) toast.show(tt("ohneNetz"), undefined, key);
+      else setError(e.message);
+      return;
     }
+    await load();
+    toast.show(tt("gespeichert", { name: p.firstName, status }), async () => {
+      await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
+      await load();
+    }, key);
   }
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
@@ -142,6 +160,8 @@ export default function EventPage() {
   const named = rs.players.some((p) => p.lastName !== undefined);
   const kids = rs.players.filter((p) => me?.children.includes(p.playerId));
   const total = rs.players.length || 1;
+  const waiting = (p: Player) => queued.get(rsvpKey(id, p.playerId));
+  const pending = (p: Player) => waiting(p) && <p className={s.pending} role="status"><Clock size={14} aria-hidden />{tt("wirdGesendet")}</p>;
   return (
     <Shell title={`${TYPE_L[ev.type]} ${ev.teamName}`} back={{ href: homePath(me), label: homePath(me) === "/start" ? t("zurueckHeute") : t("zurueckTermine") }}>
       {error && <Notice tone="error">{error}</Notice>}
@@ -204,7 +224,8 @@ export default function EventPage() {
             {kids.map((p) => (
               <div key={p.playerId} className={s.answer}>
                 <p className={s.answerName}>{t("fuerName", { name: p.firstName })}</p>
-                <RsvpButtons label={tt("zusageFuer", { name: p.firstName })} status={p.status} onAnswer={(st) => answer(p, st)} />
+                <RsvpButtons label={tt("zusageFuer", { name: p.firstName })} status={waiting(p) ?? p.status} onAnswer={(st) => answer(p, st)} />
+                {pending(p)}
                 {!named && <div className={s.answerMore}><AvailabilityControl playerId={p.playerId} name={p.firstName} until={p.unavailableUntil ?? null} onChange={load} /></div>}
               </div>
             ))}
@@ -259,9 +280,11 @@ export default function EventPage() {
                       )}
                       {editable && expanded && (
                         <div className={s.playerMore}>
-                          <RsvpButtons label={tt("zusageFuer", { name: p.firstName })} status={p.status} onAnswer={(st) => answer(p, st)} />
+                          <RsvpButtons label={tt("zusageFuer", { name: p.firstName })} status={waiting(p) ?? p.status} onAnswer={(st) => answer(p, st)} />
                         </div>
                       )}
+                      {/* Auch zugeklappt: Die Gruppe zeigt noch den Stand des Servers. */}
+                      {pending(p)}
                     </li>
                   );
                 })}

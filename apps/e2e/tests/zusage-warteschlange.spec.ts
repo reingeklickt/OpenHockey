@@ -5,6 +5,10 @@ import { login, users, forgetSession } from "../helpers";
 const RSVP = "**/api/events/*/rsvp?*";
 const firstCard = (page: Page) => page.locator("main section").filter({ has: page.getByRole("radiogroup") }).first();
 
+/** Auf der Terminseite sind es große Knöpfe (aria-pressed) statt des Segmentschalters. */
+const answerButton = (page: Page) => (name: string, pressed?: boolean) =>
+  page.getByRole("group", { name: /^Zusage für/ }).first().getByRole("button", { name, exact: true, pressed });
+
 /** Erste Zusage auf „Termine“: Adresse und jetziger Stand, damit der Test am Ende aufräumt. */
 async function target(page: Page) {
   return page.evaluate(async () => {
@@ -74,6 +78,44 @@ test.describe("Zusagen in der Warteschlange", () => {
     await offlineNo(page);
     await page.goto("/kalender");
     await expect.poll(() => statusOf(page, t)).toBe("no");
+  });
+
+  // 24.12.: Die Terminseite verwarf eine wartende Antwort und merkte die neue ohne Netz nicht vor.
+  test("auf der Terminseite wartet eine Antwort ohne Netz und ersetzt die ältere", async ({ page }) => {
+    await offlineNo(page);
+    await page.route(RSVP, (r) => r.abort());
+    await page.goto(`/events/${t.eventId}`);
+    const main = page.locator("main");
+    const button = answerButton(page);
+    await expect(button("Nein", true)).toBeVisible();
+    await expect(main.getByText("wird gesendet").first()).toBeVisible();
+    await button("Ja").click();
+    await expect(page.getByText("Ohne Netz gespeichert", { exact: false })).toBeVisible();
+    await expect(button("Ja", true)).toBeVisible();
+    await expect(main.getByText("wird gesendet").first()).toBeVisible();
+    expect(await statusOf(page, t)).toBe("maybe");
+    await page.reload();
+    await expect(main.getByText("wird gesendet").first()).toBeVisible();
+    await page.unroute(RSVP);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(main.getByText("wird gesendet")).toHaveCount(0);
+    await expect(button("Ja", true)).toBeVisible();
+    expect(await statusOf(page, t)).toBe("yes");
+  });
+
+  test("lehnt der Server sie auf der Terminseite ab, nennt die Seite den Grund und den echten Stand", async ({ page }) => {
+    await page.goto(`/events/${t.eventId}`);
+    const main = page.locator("main");
+    const button = answerButton(page);
+    await page.route(RSVP, (r) => r.abort());
+    await button("Nein").click();
+    await expect(main.getByText("wird gesendet").first()).toBeVisible();
+    await page.unroute(RSVP);
+    await page.route(RSVP, (r) => r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ message: "Termin ist abgesagt" }) }));
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(main.getByText("Termin ist abgesagt")).toBeVisible();
+    await expect(main.getByText("wird gesendet")).toHaveCount(0);
+    await expect(button("Vielleicht", true)).toBeVisible();
   });
 
   test("ein anderes Konto am selben Gerät sendet und verwirft sie nicht", async ({ page }) => {
