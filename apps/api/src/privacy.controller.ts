@@ -21,6 +21,7 @@ import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controll
 import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
 import { AUTH, DB } from "./tokens";
+import { removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
 
 /** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
 const EXPORT_LIMIT = 10_000;
@@ -189,6 +190,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
   // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist.
   await tx.delete(s.videoMarkerPlayers).where(eq(s.videoMarkerPlayers.playerId, playerId));
   await tx.delete(s.videoShares).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId)));
+  // Sein Name in Titeln, Notizen, Kommentaren und Zeichnungen (solange er hier noch bekannt ist).
+  await removeNameFromVideoTexts(tx, p);
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -287,6 +290,8 @@ export class PrivacyController {
       const videoMarkers = await tx.select({ video: s.videos.title, atMs: s.videoMarkers.atMs, button: s.videoButtons.label, note: s.videoMarkers.note })
         .from(s.videoMarkerPlayers).innerJoin(s.videoMarkers, eq(s.videoMarkers.id, s.videoMarkerPlayers.markerId)).innerJoin(s.videos, eq(s.videos.id, s.videoMarkers.videoId))
         .innerJoin(s.videoButtons, eq(s.videoButtons.id, s.videoMarkers.buttonId)).where(eq(s.videoMarkerPlayers.playerId, id)).orderBy(asc(s.videoMarkers.createdAt)).limit(EXPORT_LIMIT);
+      // Freitexte, die den Spieler nennen (Titel, Notizen, Kommentare, Zeichnungen); Namen anderer Spieler geschwärzt.
+      const videoTexts = await videoTextsOfPlayer(tx, p);
       const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
         .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
       return {
@@ -301,7 +306,8 @@ export class PrivacyController {
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
-        videoMarkers, videoShares, measures,
+        videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
+        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);
