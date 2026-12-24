@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { ClipboardCheck, Plus } from "lucide-react";
 import { api, fmt, useMe } from "../../lib/api";
+import { getParam } from "../../lib/views";
 import { Actions, Button, EmptyState, GroupedList, Loading, LoadError, Notice, Row, SelectField, Shell, StatusPill, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import type { ListItem, MineItem } from "./types";
@@ -27,7 +28,7 @@ export default function Umfragen() {
     if (!on) return;
     api<{ items: MineItem[] }>("/me/surveys").then((r) => setMine(r.items)).catch((e) => setError(e.message));
   }, [on]);
-  useEffect(() => { if (!teamId && staffTeams[0]) setTeamId(staffTeams[0].id); }, [staffTeams, teamId]);
+  useEffect(() => { if (!teamId && staffTeams[0]) setTeamId((staffTeams.find((x) => x.id === getParam("team")) ?? staffTeams[0]).id); }, [staffTeams, teamId]);
   const [listError, setListError] = useState("");
   const loadList = useCallback(() => {
     if (!teamId) return;

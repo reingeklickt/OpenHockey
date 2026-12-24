@@ -26,6 +26,12 @@ export default function VideoSettings() {
   async function run(fn: () => Promise<unknown>) {
     try { await fn(); toast.show(t("gespeichert")); load(); } catch (e: any) { toast.show(e?.message ?? t("fehler")); }
   }
+  /** Vor- und Nachlauf beim Verlassen des Felds: nur eine echte Änderung speichern; leer oder unlesbar stellt den alten Wert wieder her (QA 24.12.). */
+  function saveSeconds(b: VideoButton, key: "leadMs" | "lagMs", input: { value: string }) {
+    const value = Math.round(Number(input.value) * 1000);
+    if (!input.value.trim() || !Number.isFinite(value)) input.value = String(b[key] / 1000);
+    else if (value !== b[key]) void patch(b, { [key]: value });
+  }
   const patch = (b: VideoButton, body: object) => run(() => api(`/video-buttons/${b.id}`, { method: "PATCH", body }));
 
   return (
@@ -53,8 +59,8 @@ export default function VideoSettings() {
                       <label className={s.label} htmlFor={`col-${b.id}`}>{t("farbe")}</label>
                       <input id={`col-${b.id}`} type="color" className={s.swatch} defaultValue={b.color} onBlur={(e) => { if (e.target.value !== b.color) void patch(b, { color: e.target.value }); }} />
                     </div>
-                    <Field label={t("vorlauf")} type="number" min={0} max={60} defaultValue={String(b.leadMs / 1000)} onBlur={(e) => void patch(b, { leadMs: Math.round(Number(e.target.value) * 1000) })} />
-                    <Field label={t("nachlauf")} type="number" min={0} max={60} defaultValue={String(b.lagMs / 1000)} onBlur={(e) => void patch(b, { lagMs: Math.round(Number(e.target.value) * 1000) })} />
+                    <Field label={t("vorlauf")} type="number" min={0} max={60} defaultValue={String(b.leadMs / 1000)} onBlur={(e) => saveSeconds(b, "leadMs", e.target)} />
+                    <Field label={t("nachlauf")} type="number" min={0} max={60} defaultValue={String(b.lagMs / 1000)} onBlur={(e) => saveSeconds(b, "lagMs", e.target)} />
                   </div>
                   <Toggle label={t("knopfAktiv")} checked={!b.archived} onChange={(on) => void patch(b, { archived: !on })} />
                 </Surface>
@@ -73,7 +79,7 @@ export default function VideoSettings() {
                 <Field label={t("nachlauf")} type="number" min={0} max={60} value={nb.lagS} onChange={(e) => setNb({ ...nb, lagS: e.target.value })} />
               </div>
               <div className={s.controls}>
-                <Button variant="primary" isDisabled={!nb.label.trim()} onPress={() => run(async () => {
+                <Button variant="primary" isDisabled={!nb.label.trim() || !nb.leadS.trim() || !nb.lagS.trim()} onPress={() => run(async () => {
                   await api("/video-buttons", { method: "POST", body: { label: nb.label.trim(), color: nb.color, leadMs: Math.round(Number(nb.leadS) * 1000), lagMs: Math.round(Number(nb.lagS) * 1000) } });
                   setNb({ ...nb, label: "" });
                 })}>{t("knopfAnlegen")}</Button>

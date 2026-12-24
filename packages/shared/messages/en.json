@@ -71,6 +71,7 @@
     "quellcode": "Source code (AGPL-3.0)"
   },
   "fehler": {
+    "weitere": "and {count} more",
     "zuViele": "Too many attempts. Please try again in a moment.",
     "zuVieleMinuten": "Too many attempts. Please try again in {minutes, plural, one {a minute} other {# minutes}}.",
     "server": "Something went wrong. Please try again later.",
@@ -3104,6 +3105,7 @@
     "clips": "Clips",
     "dateiFeld": "Video file",
     "dateiFortsetzen": "Resume upload of “{title}”: choose the same file",
+    "dauer": "length {zeit}",
     "einstellungenLink": "Storage and button bar",
     "einstellungenTitel": "Video settings",
     "einwilligenFuer": "Video recordings: {name}",
@@ -3121,6 +3123,7 @@
     "fortschritt": "Upload progress",
     "fortsetzen": "Resume",
     "freigaben": "Shares",
+    "fristAbgelaufen": "retention period over, will be deleted shortly",
     "fristFeld": "Deletion period in months",
     "fristHinweis": "Applies to new videos from upload (default 6, at most 12 months).",
     "ganzesTeam": "Whole team",
