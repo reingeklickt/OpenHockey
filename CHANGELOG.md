@@ -2,18 +2,24 @@
 
 ## [0.9.2] - 2026-12-24
 
-Elfte Alpha-Version, nur Fehlerbehebungen: Zusagen gehen auch auf der Seite eines Termins ohne Netz nicht mehr verloren, und Texte in Videos sind in Datenauskunft und Löschung vollständig berücksichtigt. Keine Migration.
+Elfte Alpha-Version, nur Fehlerbehebungen: Zusagen gehen auch auf der Seite eines Termins ohne Netz nicht mehr verloren, das Zeichnen im Video stürzt nicht mehr ab, und Texte in Videos sind in Datenauskunft und Löschung berücksichtigt. Keine Migration.
 
 ### Behoben
 - Terminseite: Eine Zu- oder Absage ohne Netz bleibt auf dem Gerät und wird gesendet, sobald wieder Netz da ist. Bisher ging sie verloren, zusammen mit einer schon wartenden Antwort. Lehnt der Server sie ab, nennt die Seite den Grund und zeigt wieder den echten Stand.
+- Video: „Standbild zeichnen“ brachte in v0.9.1 die ganze Videoseite zum Absturz.
 - Datenauskunft: Kommentare und Zeichnungen an Videos sind jetzt enthalten. Namen anderer Spieler in solchen Texten sind geschwärzt.
-- Löschen eines Spielers: Sein Name wird auch aus Titeln, Notizen, Kommentaren und Zeichnungen der Videos entfernt. Grenzen (Spitznamen, Tippfehler) stehen im [Löschkonzept](docs/datenschutz/Loeschkonzept.md).
+- Löschen eines Spielers: Sein Name wird auch aus Titeln, Notizen, Kommentaren und Zeichnungen der Videos entfernt, ebenso aus dem Protokoll, wenn ein Knopf der Knopfleiste nach ihm benannt war. Grenzen (Spitznamen, Tippfehler) stehen im [Löschkonzept](docs/datenschutz/Loeschkonzept.md).
 - Videos mit abgelaufener Löschfrist lassen sich nicht mehr abspielen und bleiben nach einem Speicherfehler nicht mehr liegen: Der nächste Löschlauf versucht es erneut.
+- Die Videoliste sagt, wenn die Löschfrist eines Videos abgelaufen ist, statt auf „Nicht gefunden“ zu führen. Die Dauer steht als „Länge 0:20“ da.
+- Video hochladen: Die Meldung zu fehlenden Einwilligungen nennt bis zu 30 Spieler und danach die Zahl der übrigen. Bisher hörte sie ohne Hinweis nach fünf auf.
+- Video-Einstellungen: Vor- und Nachlauf werden nur bei einer echten Änderung gespeichert, ein geleertes Feld wird nicht mehr zu 0.
+- „Video“ und „Fragebögen“ öffnen das Team aus dem Link, auch über „Zurück“.
 - Neue Mails gehen zuverlässig beim nächsten Versandlauf raus. Bisher konnte eine gerade eingereihte Mail eine Runde warten.
 
 ### Für Entwickler
 - CI ohne Dauermeldungen: Die Bereitschaftsprüfung der Datenbank nennt die Datenbank (#215), die Actions laufen mit Node.js 24 (#211).
 - „Termine“ und die Terminseite teilen sich `useRsvpQueue` (`apps/web/lib/rsvp-queue.ts`).
+- `react-konva` 19.2.7 (MIT) statt 19.3: Die neuere Fassung verlangt React 19.3, Next.js 15 bringt React 19.2 mit.
 - Zwei zufällig scheiternde Tests sind behoben. `.env.example` nennt die Einstellungen für den S3-Speicher.
 
 ## [0.9.1] - 2026-12-24
