@@ -34,4 +34,12 @@ describe("Namen im Freitext der Videos", () => {
     expect(exportFor("Anna Peters und Peter", n("Anna", "Peters"), n("Peter", "Müller"))).toBe("Anna Peters und [entfernt]");
     expect(exportFor("Anna", anna)).toBe("Anna");
   });
+  it("Auskunft: Namen anderer auch klein geschrieben und mit zwei Buchstaben", () => {
+    const carla = n("Carla", "Test"), others = [n("Ben", "Beispiel"), n("David", "Müller"), n("Jo", "von der Heide")];
+    expect(exportFor("Carla gut, ben verliert den Puck", carla, ...others)).toBe("Carla gut, [entfernt] verliert den Puck");
+    expect(exportFor("carla gut, david müller zu lang", carla, ...others)).toBe("carla gut, [entfernt] zu lang");
+    expect(exportFor("Carla frei, Jo passt nicht, david auch von der Ecke", carla, ...others)).toBe("Carla frei, [entfernt] passt nicht, [entfernt] auch von der Ecke");
+    // Der eigene kurze Name bleibt, auch wenn ein anderer ihn trägt.
+    expect(exportFor("Jo trifft", n("Jo", "Kern"), ...others)).toBe("Jo trifft");
+  });
 });

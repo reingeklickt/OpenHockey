@@ -6,7 +6,7 @@ import { schema as s, type Tx } from "@openhockey/db";
  * Namen im Freitext der Videos (Titel, Notizen, Kommentare, Zeichnungen, Knöpfe): für die Auskunft finden und die Namen anderer
  * Spieler schwärzen, beim Anonymisieren den eigenen Namen entfernen. Gesucht werden volle Namen (ohne Groß-/Kleinschreibung) und
  * einzelne Namensteile als ganzes Wort mit großem Anfang (auch „Bens“), damit „lang“ oder „stark“ stehen bleiben. An jeder Stelle
- * zählt der längste bekannte Name: „Ben-Luca“ ist nie „Ben“. Grenzen: docs/datenschutz/Loeschkonzept.md.
+ * zählt der längste bekannte Name: „Ben-Luca“ ist nie „Ben“. Namen anderer in der Auskunft: strenger, siehe `redact`. Grenzen: docs/datenschutz/Loeschkonzept.md.
  */
 export const NAME_REMOVED = "[entfernt]";
 
@@ -18,11 +18,11 @@ const words = (v: string) => v.normalize("NFC").trim().split(/\s+/).filter(Boole
 const key = (v: string) => v.toLocaleLowerCase("de").replace(/\s+/g, " ");
 const PARTICLES = new Set(["von", "van", "vom", "der", "den", "dem", "des", "del", "della", "zum", "zur", "und"]);
 
-/** Einzelne Namensteile: Vor- und Nachname ganz, jedes Wort und jede Hälfte eines Bindestrich-Namens, ohne „von“, „der“ und Kürzestes („Er“). */
+/** Einzelne Namensteile: Vor- und Nachname ganz, jedes Wort und jede Hälfte eines Bindestrich-Namens, ohne „von“, „der“ und einzelne Buchstaben. */
 function parts(n: Name): string[] {
   const f = words(n.firstName), l = words(n.lastName);
   return [...new Set([f.join(" "), l.join(" "), ...[...f, ...l].flatMap((w) => [w, ...w.split("-")])])]
-    .filter((x) => x.length > 2 && !PARTICLES.has(key(x)));
+    .filter((x) => x.length > 1 && !PARTICLES.has(key(x)));
 }
 function fullNames(n: Name): string[] {
   const f = words(n.firstName), last = words(n.lastName).join(" ");
@@ -46,12 +46,15 @@ export function clubNames(player: Name, others: Name[]): Names | null {
   return { owner, re: new RegExp(`(?<![\\p{L}\\p{N}])(${alt.join("|")})(?:['’]?s)?(?![\\p{L}\\p{N}])`, "giu") };
 }
 
-/** Ersetzt die Namen, die nur dem Spieler (`own`) bzw. nur anderen (`other`) gehören; was auf beide passt, bleibt stehen. */
+/** Ersetzt die Namen, die nur dem Spieler (`own`) bzw. nur anderen (`other`) gehören; was auf beide passt, bleibt stehen.
+ * `own` (Anonymisieren, dauerhaft): einzelne Teile nur ab drei Buchstaben mit großem Anfang, ein falscher Treffer zerstört Text.
+ * `other` (Auskunft, wird ohne Prüfung heruntergeladen): auch klein geschrieben und zwei Buchstaben, zu viel geschwärzt schadet nicht. */
 export function redact(text: string, names: Names | null, who: "own" | "other"): string {
   if (!names) return text;
   return text.normalize("NFC").replace(names.re, (match, name: string) => {
     const hit = names.owner.get(key(name));
-    if (hit?.who !== who || (!hit.full && !/^\p{Lu}/u.test(name))) return match;
+    if (hit?.who !== who) return match;
+    if (who === "own" && !hit.full && (name.length < 3 || !/^\p{Lu}/u.test(name))) return match;
     return NAME_REMOVED;
   });
 }
