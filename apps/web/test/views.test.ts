@@ -88,6 +88,7 @@ describe("„Live erfassen“ auf „Heute“ (/review 23.12.)", () => {
 describe("Datum ohne Uhrzeit in der Sprache der Seite (QA 24.12.)", () => {
   afterEach(() => { vi.unstubAllGlobals(); });
   it("leeres Datumsfeld bleibt leer (Trainerstab ohne Beginn)", () => { expect(numericDay("")).toBe(""); });
+  it("vertipptes Jahr mit fünf Stellen stürzt nicht ab (/review PR #221)", () => { expect(numericDay("20261-01-01")).toBe("20261-01-01"); });
   it("Deutsch mit Punkten, Englisch mit Schrägstrichen, Jahr nur außerhalb des laufenden", () => {
     expect([numericDay("2027-01-06"), shortDay("2026-12-24", "2026-12-01"), shortDay("2027-01-06", "2026-12-01")]).toEqual(["06.01.2027", "24.12.", "06.01.2027"]);
     vi.stubGlobal("document", { documentElement: { lang: "en" } });

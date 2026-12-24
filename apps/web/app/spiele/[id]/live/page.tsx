@@ -257,14 +257,15 @@ export default function LivePage() {
         {pending.length === 0 || failed.length > 0 ? <span role="status">{failed.length > 0 ? tr("abgelehnt", { count: failed.length }) : tr("allesGesendet")}</span> : null}
       </GameBoard>
 
+      {/* Auch beim ausgefallenen Spiel: Der Server lehnt dort alles ab, verwerfen muss trotzdem gehen. */}
+      {failed.map((f) => (
+        <Notice key={f.id} tone="error">{tr("nichtGespeichert", { message: f.failed!.message })}{" "}
+          <Button variant="plain" onPress={() => discardEntry(f)}>{tr("verwerfen")}</Button>
+        </Notice>
+      ))}
       {game.status === "cancelled" ? <Notice tone="warning">{tr("dasSpielIstAusgefallen")}</Notice> : <>
         {game.status === "final" && <Notice tone="info">{tr("dasSpielIstBeendet")}</Notice>}
         {meta.others.length > 0 && <Notice tone="info">{tr("geradeAuchAbsprechenWer", { names: meta.others.join(", "), count: meta.others.length })}</Notice>}
-        {failed.map((f) => (
-          <Notice key={f.id} tone="error">{tr("nichtGespeichert", { message: f.failed!.message })}{" "}
-            <Button variant="plain" onPress={() => discardEntry(f)}>{tr("verwerfen")}</Button>
-          </Notice>
-        ))}
 
         {draft ? (
           <EventForm key={`${draft.type}:${draft.side}:${draft.event?.id ?? "neu"}`} draft={draft} game={game} roster={roster} report={false}

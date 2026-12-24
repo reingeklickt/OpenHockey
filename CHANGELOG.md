@@ -32,6 +32,7 @@
 - Kalender: Absagen im Monatsraster sind auch ohne Farbe erkennbar, Tage auf schmalen Handys groß genug zum Antippen; Kalenderdateien tragen das Datum des Vereins (#190, #191, #216).
 - Neuer Termin: Eiszeit-Knöpfe nennen den Tag (#217). Die Verteilung im Verein zählt keine Testtage in der Zukunft (#213).
 - Englische Oberfläche: Datumsangaben, Vorschlagsnamen und einige Hinweise waren noch deutsch (#209, #210).
+- Abgelehnte Einträge lassen sich auch beim ausgefallenen Spiel ansehen und verwerfen. „Erneut versuchen“ behält die Testauswahl im offenen Formular, ein zweiter Abruf beim Erfassen löscht keine Eingabe, ein vertipptes Jahr im Trainerstab wird gemeldet statt verschluckt.
 
 ### Für Entwickler
 - Neue Bibliotheken (AGPL-3.0-kompatibel): `@aws-sdk/client-s3` (Apache-2.0), `konva` und `react-konva` (MIT), `simple-statistics` (ISC, Median und Perzentile).

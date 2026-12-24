@@ -138,6 +138,9 @@ function TestDays({ tests }: { tests: Test[] }) {
     setTeam(teams.find((x) => x.id === wanted)?.id ?? teams.find((x) => !x.archived)?.id ?? teams[0]?.id ?? "");
   }, [me, team, teams]);
   const request = useRef(0);
+  /** Im offenen Formular von Hand gewählte Tests: Ein neuer Ladeversuch darf sie nicht überschreiben. */
+  const handPicked = useRef(false);
+  handPicked.current = adding && !programId && picked.length > 0;
   const load = useCallback(() => {
     if (!team) return;
     setParams({ team });
@@ -150,11 +153,13 @@ function TestDays({ tests }: { tests: Test[] }) {
       // M21 Teil B: Programm der Altersklasse vorwählen; die freie Auswahl bleibt.
       const p = r.programs.find((x) => x.id === r.suggestedProgramId);
       setSuggested(p ?? null);
+      if (handPicked.current) return;
       setProgramId(p?.id ?? "");
       setPicked(p?.keys ?? []);
     }).catch((e) => { if (n === request.current) setError(e.message); });
   }, [team]);
-  useEffect(() => { load(); }, [load]);
+  // Anderes Team: Auswahl des vorigen Teams verwerfen, dann laden.
+  useEffect(() => { setProgramId(""); setPicked([]); load(); }, [load]);
 
   if (!me || team === null) return <Loading lines={3} />;
   if (!teams.length) return null;

@@ -43,6 +43,8 @@ export default function Erfassen() {
 
   /** Stand vom Server, darüber die eigenen noch nicht gesendeten Einträge. */
   const load = useCallback(async () => {
+    // Beim ersten Laden können zwei Abrufe laufen (Netz kommt zurück). Der erste Erfolg gilt, der andere darf Eingaben nicht mehr löschen.
+    const initial = !loaded.current;
     try {
       const r = await api<DayResponse>(`/test-days/${id}`);
       const next = new Map<string, Cell>(r.results.map((x) => [cellKey(x.playerId, x.key, x.attempt), { value: x.value, revision: x.revision }]));
@@ -51,9 +53,11 @@ export default function Erfassen() {
         if (q.request.method === "DELETE") next.delete(q.id);
         else next.set(q.id, { value: (q.request.body as { value: number }).value, revision: next.get(q.id)?.revision ?? 0 });
       }
+      if (initial && loaded.current) return;
       loaded.current = true;
       setData(r); setCells(next); setDrafts({}); setOnline(true); setError("");
     } catch (e: any) {
+      if (initial && loaded.current) return;
       setCanRetry(e.status !== 404 && e.status !== 400);
       if (e.status === 0) setOnline(false);
       if (e.status !== 0 || !loaded.current) setError(e.status === 404 || e.status === 400 ? tr("testtagNichtGefunden") : e.message);
