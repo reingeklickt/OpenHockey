@@ -237,11 +237,12 @@ export class VideoController {
     const a = requireActor(req);
     const v = await this.video(a, id);
     this.must(a, "video:manage", v.teamId);
+    // Erst die Dateien: Scheitert der Speicher, bleibt das Video in der Liste und lässt sich erneut löschen.
+    await this.storage.remove(id);
     await writeWithAudit(this.db, a, "video:manage", { videoId: id, op: "delete" }, async (tx) => {
       await tx.delete(s.videoShares).where(and(eq(s.videoShares.objectType, "clip"), inArray(s.videoShares.objectId, tx.select({ id: s.videoClips.id }).from(s.videoClips).where(eq(s.videoClips.videoId, id)))));
       await tx.delete(s.videos).where(eq(s.videos.id, id));
     });
-    await this.storage.remove(id);
     return { ok: true };
   }
 

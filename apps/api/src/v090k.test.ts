@@ -286,6 +286,10 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     expect(existsSync(storage.hlsDir(videoId))).toBe(true);
     const [v] = await db.select().from(s.videos).where(eq(s.videos.id, videoId));
     const after = new Date(Date.parse(`${v!.deleteAfter}T12:00:00Z`) + 86400_000);
+    // Speicher nicht erreichbar: Das Video bleibt stehen und der nächste Lauf holt das Löschen nach (/review PR 224).
+    const broken = { ...storage, remove: async () => { throw new Error("Speicher nicht erreichbar"); } };
+    expect((await retention(db, after, broken)).videos).toBe(0);
+    expect((await db.select().from(s.videos).where(eq(s.videos.id, videoId))).length).toBe(1);
     expect((await retention(db, after, storage)).videos).toBe(1);
     expect(existsSync(storage.hlsDir(videoId))).toBe(false);
     expect((await db.select().from(s.videoClips)).length).toBe(0);

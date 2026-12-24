@@ -139,7 +139,9 @@ export function s3VideoStorage(root: string, cfg: S3VideoConfig, client: S3Like)
         token = page.IsTruncated ? page.NextContinuationToken : undefined;
       } while (token);
       for (let i = 0; i < keys.length; i += 1000) {
-        await client.send(new DeleteObjectsCommand({ Bucket: cfg.bucket, Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }));
+        const r = await client.send(new DeleteObjectsCommand({ Bucket: cfg.bucket, Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }));
+        // S3 antwortet auch dann mit 200, wenn einzelne Schlüssel nicht gelöscht wurden (z. B. fehlendes Recht).
+        if (r?.Errors?.length) throw new Error(`S3: ${r.Errors.length} Dateien nicht gelöscht (${r.Errors[0].Code ?? "unbekannt"})`);
       }
     },
   };

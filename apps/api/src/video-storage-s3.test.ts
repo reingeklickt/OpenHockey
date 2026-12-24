@@ -85,6 +85,14 @@ describe("#172 S3-kompatibler Video-Speicher", () => {
     expect(m.objects.size).toBe(4);
   });
 
+  it("Löschen meldet einen Fehler, wenn S3 einzelne Schlüssel ablehnt (Antwort 200 mit Errors)", async () => {
+    const m = memoryS3();
+    const client: S3Like = { send: async (cmd) => cmd.constructor.name === "DeleteObjectsCommand" ? { Errors: [{ Key: "x", Code: "AccessDenied" }] } : m.client.send(cmd) };
+    const st = s3VideoStorage(root, { bucket: "videos", prefix: "" }, client);
+    await fakeHls(st.hlsDir(V)); await st.publish(V);
+    await expect(st.remove(V)).rejects.toThrow(/AccessDenied/);
+  });
+
   it("Konfiguration: s3 braucht Bucket, Schlüssel nur paarweise, Endpunkt mit https", () => {
     const base = { DATABASE_URL: "postgres://x/y", APP_SECRET: "test-secret-1234567890" };
     expect(() => loadConfig({ ...base, VIDEO_STORAGE: "s3" } as any)).toThrow(/S3_BUCKET/);
