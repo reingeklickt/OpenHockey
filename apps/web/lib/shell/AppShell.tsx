@@ -5,7 +5,7 @@ import { ChevronLeft, CircleUserRound, LogOut, Menu as MenuIcon, Search } from "
 import { Button as AriaButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Header, Separator } from "react-aria-components";
 import { api, setClub, useMe, type Me } from "../api";
 import { removeOnLogout } from "../push";
-import { rsvpScope, syncRsvps } from "../rsvp-queue";
+import { rsvpScope, showsRsvpQueue, syncRsvps } from "../rsvp-queue";
 import { AREAS, isActive, SECTIONS, visibleNav, type NavItem } from "./nav";
 import s from "./shell.module.css";
 
@@ -41,7 +41,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
   useEffect(() => { setPath(window.location.pathname); }, []);
   useEffect(() => { if (me) applyTint(me.club?.tint); }, [me]);
   const scope = rsvpScope(me);
-  useEffect(() => { if (scope && window.location.pathname !== "/me") return syncRsvps(scope); }, [scope]);
+  useEffect(() => { if (scope && !showsRsvpQueue(window.location.pathname)) return syncRsvps(scope); }, [scope]);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 4);
     on(); window.addEventListener("scroll", on, { passive: true });

@@ -3,9 +3,8 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarX2, ChevronRight, Clock, ClipboardCheck, Megaphone, ShieldAlert } from "lucide-react";
 import { NewEventButton } from "../../lib/shell/NewEvent";
-import { api, ApiError, dateLabel, timeRange, useMe } from "../../lib/api";
-import { discard, enqueue, flush, list as outboxList } from "../../lib/outbox";
-import { dropQueuedRsvp, rsvpKey, rsvpScope } from "../../lib/rsvp-queue";
+import { api, dateLabel, timeRange, useMe } from "../../lib/api";
+import { rsvpKey, useRsvpQueue } from "../../lib/rsvp-queue";
 import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, SelectField, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
 import { dayKey, mondayOf, todayIn, weekOffset } from "../../lib/views";
 import s from "./me.module.css";
@@ -36,10 +35,6 @@ export default function Home() {
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [error, setError] = useState("");
   const [kid, setKid] = useState<string | null>(null);
-  // Plan-Design-Review D5: Zusagen ohne Netz gehen in die vorhandene Warteschlange und werden gesendet, sobald Netz da ist.
-  // Je Termin und Spieler die wartende Antwort; `events` behält den Stand des Servers, damit nach einer Ablehnung wieder der echte dasteht.
-  const [queued, setQueued] = useState<Map<string, string>>(new Map());
-  const scope = rsvpScope(me);
   // D6: Nach „Nein“ der Hinweis auf eigene Dienste an dem Termin.
   const [duty, setDuty] = useState<{ eventId: string; playerId: string; kinds: string[] } | null>(null);
   const load = useCallback(() => api<Ev[]>("/me/events").then(setEvents).catch((e) => setError(e.message)), []);
@@ -63,29 +58,16 @@ export default function Home() {
   /** Aufzählung nach „für“: „für dich und Anna“. */
   const names = (l: { firstName: string; self?: boolean }[]) => new Intl.ListFormat(appLocale(), { type: "conjunction" }).format(l.map((p) => (p.self ? t("dich") : p.firstName)));
 
-  const sendQueued = useCallback(async () => {
-    if (!scope) return;
-    const r = await flush(scope).catch(() => null);
-    const left = await outboxList(scope).catch(() => []);
-    const failed = left.filter((x) => x.failed);
-    for (const e of failed) await discard(scope, e.id).catch(() => {});
-    if (failed.length) setError(t("nichtUebernommen", { grund: failed.at(-1)!.failed!.message }));
-    for (const x of r?.sent ?? []) {
-      const res = x.response as { eventId: string; playerId: string; status: string; duties?: string[]; superseded?: boolean };
-      if (res.superseded) toast.show(t("neuereAntwort"), undefined, `rsvp:${x.id}`);
+  // Plan-Design-Review D5: Zusagen ohne Netz gehen in die vorhandene Warteschlange und werden gesendet, sobald Netz da ist.
+  const { queued, drop, keep } = useRsvpQueue(me, (sent, rejected) => {
+    if (rejected) setError(t("nichtUebernommen", { grund: rejected }));
+    for (const res of sent) {
+      if (res.superseded) toast.show(t("neuereAntwort"), undefined, `rsvp:${rsvpKey(res.eventId, res.playerId)}`);
       setStatus(res.eventId, res.playerId, res.status);
       if (res.duties?.length) setDuty({ eventId: res.eventId, playerId: res.playerId, kinds: res.duties });
     }
-    setQueued(new Map(left.filter((x) => !x.failed).map((x) => [x.id, (x.request.body as { status: string }).status])));
-    if (r?.sent.length || failed.length) load();
-  }, [load, scope, t, toast.show]);
-  useEffect(() => {
-    sendQueued();
-    const again = () => { sendQueued(); };
-    window.addEventListener("online", again);
-    const timer = window.setInterval(again, 20_000);
-    return () => { window.removeEventListener("online", again); window.clearInterval(timer); };
-  }, [sendQueued]);
+    load();
+  });
 
   /** Ein Tipp speichert sofort; die Meldung bietet Rückgängig an (zurück zur vorherigen Antwort oder zu „Offen“). */
   async function answer(ev: Ev, p: Player, status: RsvpStatus) {
@@ -94,24 +76,21 @@ export default function Home() {
     setError(""); setDuty(null);
     setStatus(ev.id, p.playerId, status);
     const path = `/events/${ev.id}/rsvp?player=${p.playerId}`;
-    const key = rsvpKey(ev.id, p.playerId);
-    setQueued((q) => { const n = new Map(q); n.delete(key); return n; });
-    await dropQueuedRsvp(me, ev.id, p.playerId);
+    const key = `rsvp:${rsvpKey(ev.id, p.playerId)}`;
+    await drop(ev.id, p.playerId);
     try {
       const res = await api<{ duties?: string[] }>(path, { method: "PUT", body: { status } });
       if (status === "no" && res?.duties?.length) setDuty({ eventId: ev.id, playerId: p.playerId, kinds: res.duties });
       toast.show(t("gespeichert", { name: nameOf(p), status }), async () => {
         await (prev === "open" ? api(path, { method: "DELETE" }) : api(path, { method: "PUT", body: { status: prev } }));
         setStatus(ev.id, p.playerId, prev);
-      }, `rsvp:${ev.id}:${p.playerId}`);
+      }, key);
     } catch (e: any) {
-      // Ohne Netz: in die Warteschlange, die Zeile zeigt „wird gesendet“ (PUT je Termin und Spieler ist idempotent).
-      // Lässt sich nichts speichern (z. B. IndexedDB gesperrt), gilt die Antwort als nicht gegeben und die Meldung sagt es.
+      // Ohne Netz: in die Warteschlange, die Zeile zeigt „wird gesendet“. Sonst gilt die Antwort als nicht gegeben und die Meldung sagt es.
       setStatus(ev.id, p.playerId, prev);
-      if (scope && e instanceof ApiError && e.status === 0 && await enqueue(scope, key, { method: "PUT", path, body: { status }, since }).then(() => true, () => false)) {
-        setQueued((q) => new Map(q).set(key, status));
+      if (await keep(e, ev.id, p.playerId, status, since)) {
         // Gleicher Schlüssel: ersetzt die Meldung der vorigen Antwort samt ihrem veralteten „Rückgängig“.
-        toast.show(t("ohneNetz"), undefined, `rsvp:${key}`);
+        toast.show(t("ohneNetz"), undefined, key);
         return;
       }
       setError(e.message);
