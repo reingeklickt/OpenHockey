@@ -144,9 +144,9 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Spiele im Video nachbereiten: Szenen markieren, Ausschnitte schneiden, an Spieler oder das Team freigeben, kommentieren.
 - **Betroffene:** Spieler (im Bild, markiert, mit Freigaben), bei Minderjährigen die Eltern (willigen ein, sehen Freigaben), Trainerstab und Teammanager; im Bild auch Gegner, Schiedsrichter, Zuschauer.
-- **Daten:** Videodatei (umgewandelt in Streaming-Stücke, Original wird gelöscht), Titel, Länge, Größe, verknüpftes Spiel; Markierungen (Zeit, Knopf, Notiz, Spieler); Ausschnitte, Wiedergabelisten, Kommentare, Freigaben; wer hochgeladen, markiert, kommentiert hat; die Einwilligung.
+- **Daten:** Videodatei (umgewandelt in Streaming-Stücke, Original wird gelöscht), Titel, Länge, Größe, verknüpftes Spiel; Markierungen (Zeit, Knopf, Notiz, Spieler); Zeichnungen auf dem Standbild (Titel, Zeit, Formen, kurzer Text); Ausschnitte, Wiedergabelisten, Kommentare, Freigaben; wer hochgeladen, markiert, kommentiert hat; die Einwilligung.
 - **Rechtsgrundlage (Vorschlag):** Aufnahme und Ansehen im Trainerstab berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO, offen); Markieren und persönliches Teilen nur mit Einwilligung (Zweck `video`, Art. 6 Abs. 1 lit. a), für Minderjährige ein Elternteil. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#49, siehe [Pruefliste-Video.md](Pruefliste-Video.md)).
-- **Empfänger:** Cheftrainer, Co-Trainer, Teammanager des Teams; Spieler und Eltern nur Freigegebenes. Dateien bleiben auf dem Server des Vereins, Wiedergabe nur über kurzlebige signierte Links. Keine Weitergabe an Dritte.
+- **Empfänger:** Cheftrainer, Co-Trainer, Teammanager des Teams; Spieler und Eltern nur Freigegebenes. Dateien bleiben auf dem Server des Vereins oder, wenn der Betreiber es so einstellt, in einem S3-kompatiblen Speicher (bei einem Anbieter als Auftragsverarbeiter, siehe [Dienstleister.md](Dienstleister.md)); Wiedergabe nur über kurzlebige signierte Links. Sonst keine Weitergabe an Dritte.
 - **Frist:** Aufbewahrungsfrist des Vereins (Standard 6 Monate ab Hochladen, höchstens 12), danach Video mit allem, was daran hängt, gelöscht; abgebrochene Uploads nach 2 Tagen; Widerruf entfernt Markierungen und persönliche Freigaben sofort.
 
 ## 2o. Maßnahmen über mehrere Teams (#93)
