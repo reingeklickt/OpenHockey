@@ -15,6 +15,8 @@ Elfte Alpha-Version, nur Fehlerbehebungen: Zusagen gehen auch auf der Seite eine
 - Video-Einstellungen: Vor- und Nachlauf werden nur bei einer echten Änderung gespeichert, ein geleertes Feld wird nicht mehr zu 0.
 - „Video“ und „Fragebögen“ öffnen das Team aus dem Link, auch über „Zurück“.
 - Neue Mails gehen zuverlässig beim nächsten Versandlauf raus. Bisher konnte eine gerade eingereihte Mail eine Runde warten.
+- Wellness und Belastung: Der Trainerstab sieht Werte und Antworten nur noch, solange die Einwilligung gilt. Bisher blieben sie sichtbar, wenn ein Jugendlicher ein eigenes Konto bekam oder volljährig wurde und selbst noch nicht zugestimmt hatte. Spieler und Eltern sehen sie weiter.
+- „Wellness und Belastung auch für Minderjährige“ ausschalten löscht keine Körper- und Vitalwerte mehr und beendet deren Einwilligung nicht.
 
 ### Für Entwickler
 - CI ohne Dauermeldungen: Die Bereitschaftsprüfung der Datenbank nennt die Datenbank (#215), die Actions laufen mit Node.js 24 (#211).

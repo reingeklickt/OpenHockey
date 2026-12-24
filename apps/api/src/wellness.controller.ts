@@ -1,6 +1,6 @@
 import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   ageOn, can, localDate, localToUtc, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, WELLNESS_BASELINE_DAYS, wellnessDeviation, wellnessQuestions, VITAL_MIN_AGE,
@@ -11,7 +11,7 @@ import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { assertModule, MODULE_OFF_TEXT, RequiresModule } from "./module-key";
 import { openTimedRounds } from "./survey-rounds";
-import { consentStates, minorsAllowed, minorsAllowedFor, revokeAndDelete } from "./sensitive-consent";
+import { consentStates, minorsAllowed, minorsAllowedFor, revokeAndDelete, staffReadable } from "./sensitive-consent";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
 import { CONFIG, DB } from "./tokens";
@@ -125,7 +125,8 @@ export class WellnessController {
       if (before && !v.minors) {
         const minors = await tx.select({ id: s.players.id }).from(s.players)
           .where(and(eq(s.players.clubId, a.clubId), sql`${s.players.birthDate} > (current_date - interval '18 years')`));
-        for (const p of minors) for (const purpose of SENSITIVE_PURPOSES) cleared += await revokeAndDelete(tx, a.clubId, p.id, purpose, now);
+        // Vitalwerte hängen nicht am Vereinsschalter (`minorsAllowedFor`): ihre Einwilligungen und Werte bleiben.
+        for (const p of minors) for (const purpose of SENSITIVE_PURPOSES.filter((x) => x !== "vital")) cleared += await revokeAndDelete(tx, a.clubId, p.id, purpose, now);
       }
       return { minors: v.minors, canEdit: true, cleared };
     });
@@ -217,14 +218,14 @@ export class WellnessController {
   }
 
   /** Tageswerte (Mittel je Kalendertag in der Vereinszeitzone) je Spieler und Wert in einem Zeitraum. */
-  private async dailyValues(clubId: string, playerIds: string[], metricIds: string[], fromDay: string, toDay: string) {
+  private async dailyValues(clubId: string, playerIds: string[], metricIds: string[], fromDay: string, toDay: string, only?: SQL) {
     if (!playerIds.length || !metricIds.length) return [];
     const tz = await clubTimezone(this.db, clubId);
     const day = sql<string>`to_char((${s.measurements.measuredAt} at time zone ${tz})::date, 'YYYY-MM-DD')`;
     return this.db.select({ playerId: s.measurements.playerId, metricId: s.measurements.metricId, day, value: sql<string>`avg(${s.measurements.value})` })
       .from(s.measurements)
       .where(and(eq(s.measurements.clubId, clubId), inArray(s.measurements.playerId, playerIds), inArray(s.measurements.metricId, metricIds),
-        sql`(${s.measurements.measuredAt} at time zone ${tz})::date between ${fromDay}::date and ${toDay}::date`))
+        sql`(${s.measurements.measuredAt} at time zone ${tz})::date between ${fromDay}::date and ${toDay}::date`, only))
       // Nach Spaltennummer gruppieren: derselbe Ausdruck mit neuem Parameter gälte sonst als anderer Ausdruck.
       .groupBy(sql`1, 2, 3`).orderBy(sql`3`);
   }
@@ -241,7 +242,7 @@ export class WellnessController {
     const a = requireActor(req);
     const now = new Date();
     const w = weeks === "12" ? 12 : 4;
-    const [p] = await this.db.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    const [p] = await this.db.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     if (!p) throw new NotFoundException();
     const own = this.role(a, id, now) !== null;
     const teamIds = own ? [] : await playerTeamIdsAt(this.db, id, now);
@@ -250,7 +251,8 @@ export class WellnessController {
     const tz = await clubTimezone(this.db, a.clubId);
     const to = localDate(now, tz);
     const from = localDate(new Date(now.getTime() - (w * 7 - 1) * 86400_000), tz);
-    const rows = await this.dailyValues(a.clubId, [id], metrics.map((m) => m.id), from, to);
+    // Ohne gültige Einwilligung (z. B. neues eigenes Spielerkonto) sieht nur die betroffene Seite die Werte.
+    const rows = await this.dailyValues(a.clubId, [id], metrics.map((m) => m.id), from, to, own ? undefined : await staffReadable(this.db, a.clubId, [p], "wellness", now));
     return {
       weeks: w, from, to,
       metrics: metrics.map((m) => ({ ...this.view(m), points: rows.filter((r) => r.metricId === m.id).map((r) => ({ day: r.day, value: Number(r.value) })) })),
@@ -284,7 +286,7 @@ export class WellnessController {
     const players = [...new Map(roster.map((p) => [p.id, p])).values()].sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
     const metrics = await this.wellnessMetrics(a.clubId);
     const from = new Date(at.getTime() - WELLNESS_BASELINE_DAYS * 86400_000).toISOString().slice(0, 10);
-    const rows = await this.dailyValues(a.clubId, players.map((p) => p.id), metrics.map((m) => m.id), from, day);
+    const rows = await this.dailyValues(a.clubId, players.map((p) => p.id), metrics.map((m) => m.id), from, day, await staffReadable(this.db, a.clubId, players, "wellness", now));
     const st = await consentStates(this.db, a.clubId, players, "wellness", now);
     return {
       date: day, metrics: metrics.map((m) => this.view(m)),

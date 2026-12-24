@@ -256,4 +256,43 @@ describe("v0.9.0 Teil F: Auswertung", () => {
       await db.update(s.teamMemberships).set({ validTo: ms!.validTo }).where(eq(s.teamMemberships.id, ms!.id));
     }
   });
+
+  it("Einwilligung gilt nicht mehr (eigenes Konto ohne eigene Zustimmung): Trainerstab sieht nichts, Eltern weiter alles", async () => {
+    const ben = await playerId("Ben");
+    const p1 = await login("eltern1@dummy.test");
+    const coach = await login("trainer@dummy.test");
+    const [round] = await db.select().from(s.surveyRounds).innerJoin(s.surveys, eq(s.surveys.id, s.surveyRounds.surveyId)).where(eq(s.surveys.kind, "wellness"));
+    const rid = round!.survey_rounds.id;
+    await send(p1, "post", `/survey-rounds/${rid}/answers`, await answersFor(p1, rid, ben)).expect(200);
+    // Ein Wert aus einer Fitnessdatei hängt am eigenen Zweck `fitness:csv` und nicht an `wellness`.
+    const [hr] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "wellness_resting_hr")));
+    await db.insert(s.measurements).values({ clubId: ids.clubId, metricId: hr!.id, playerId: ben, measuredAt: new Date(), value: "52", source: "adapter:csv" });
+    const points = async (agent: any) => (await agent.get(`/players/${ben}/wellness`).expect(200)).body.metrics.flatMap((m: any) => m.points.map(() => m.key));
+    const dayRow = async () => (await coach.get(`/teams/${ids.u11}/wellness/day`).expect(200)).body.players.find((p: any) => p.playerId === ben);
+    const result = async () => (await coach.get(`/survey-rounds/${rid}/results`).expect(200)).body;
+    expect(await points(coach)).toContain("wellness_mood");
+    expect(await points(coach)).not.toContain("wellness_resting_hr");
+    expect(await dayRow()).toBeTruthy();
+    expect((await result()).perPlayer.some((p: any) => p.playerId === ben)).toBe(true);
+    const before = await result();
+
+    const [u] = await db.insert(s.users).values({ name: "Ben Beispiel", email: "ben-v090e@dummy.test", emailVerified: true }).returning();
+    await db.update(s.players).set({ userId: u!.id }).where(eq(s.players.id, ben));
+    try {
+      expect(await points(coach)).toEqual([]);
+      expect(await dayRow()).toBeUndefined();
+      const after = await result();
+      expect(after.perPlayer.some((p: any) => p.playerId === ben)).toBe(false);
+      expect(after.responses).toBe(before.responses - 1);
+      expect(await points(p1)).toEqual(expect.arrayContaining(["wellness_mood", "wellness_resting_hr"]));
+      // Eigene Zustimmung zu `fitness:csv` (Eltern und Ben): nur der Wert aus der Datei wird sichtbar.
+      const [parent] = await db.select().from(s.users).where(eq(s.users.email, "eltern1@dummy.test"));
+      const [old] = await db.select().from(s.consents).where(and(eq(s.consents.playerId, ben), eq(s.consents.purpose, "wellness")));
+      const { id: _id, ...row } = old!;
+      await db.insert(s.consents).values([parent!.id, u!.id].map((guardianUserId) => ({ ...row, guardianUserId, purpose: "fitness:csv", revokedAt: null })));
+      expect(await points(coach)).toEqual(["wellness_resting_hr"]);
+    } finally {
+      await db.update(s.players).set({ userId: null }).where(eq(s.players.id, ben));
+    }
+  });
 });

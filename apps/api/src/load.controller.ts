@@ -1,6 +1,6 @@
 import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   can, dailySeries, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, loadQuestions, loadZonesValid, localDate, playerLoad, SURVEY_EVENT_TYPES,
@@ -10,7 +10,7 @@ import { playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeW
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
-import { consentStates, minorsAllowed } from "./sensitive-consent";
+import { consentStates, minorsAllowed, staffReadable } from "./sensitive-consent";
 import { clubTimezone } from "./event-access";
 import { DB } from "./tokens";
 
@@ -55,7 +55,7 @@ export class LoadController {
   }
 
   /** Einheiten je Spieler (Tag in Vereinszeit, Wert = Belastung der Einheit), Zeitraum bis `to`. */
-  private async sessions(clubId: string, playerIds: string[], from: string, to: string) {
+  private async sessions(clubId: string, playerIds: string[], from: string, to: string, only?: SQL) {
     if (!playerIds.length) return [];
     const tz = await clubTimezone(this.db, clubId);
     const [m] = await this.db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.templateKey, LOAD_KEYS.session)));
@@ -63,7 +63,7 @@ export class LoadController {
     const day = sql<string>`to_char((${s.measurements.measuredAt} at time zone ${tz})::date, 'YYYY-MM-DD')`;
     return this.db.select({ playerId: s.measurements.playerId, day, value: s.measurements.value }).from(s.measurements)
       .where(and(eq(s.measurements.clubId, clubId), eq(s.measurements.metricId, m.id), inArray(s.measurements.playerId, playerIds),
-        sql`(${s.measurements.measuredAt} at time zone ${tz})::date between ${from}::date and ${to}::date`));
+        sql`(${s.measurements.measuredAt} at time zone ${tz})::date between ${from}::date and ${to}::date`, only));
   }
 
   @Get("teams/:teamId/load/setup")
@@ -138,7 +138,7 @@ export class LoadController {
     const to = localDate(now, tz);
     const from = windowStart(to);
     const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
-    const rows = await this.sessions(a.clubId, players.map((p) => p.id), from, to);
+    const rows = await this.sessions(a.clubId, players.map((p) => p.id), from, to, await staffReadable(this.db, a.clubId, players, "load", now));
     const cfg = await this.settingsOf(teamId);
     return {
       date: to, settings: cfg,
@@ -154,7 +154,7 @@ export class LoadController {
   async ofPlayer(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
-    const [p] = await this.db.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    const [p] = await this.db.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     if (!p) throw new NotFoundException();
     const own = a.ownPlayer?.playerId === id || can(a, "consent:answer", { type: "player", clubId: a.clubId, playerId: id, teamIds: [] }, now);
     const teamIds = await playerTeamIdsAt(this.db, id, now);
@@ -162,7 +162,8 @@ export class LoadController {
     const tz = await clubTimezone(this.db, a.clubId);
     const to = localDate(now, tz);
     const from = windowStart(to);
-    const rows = (await this.sessions(a.clubId, [id], from, to)).map((r) => ({ day: r.day, value: Number(r.value) }));
+    // Ohne gültige Einwilligung sieht nur die betroffene Seite die Werte (wie bei Wellness).
+    const rows = (await this.sessions(a.clubId, [id], from, to, own ? undefined : await staffReadable(this.db, a.clubId, [p], "load", now))).map((r) => ({ day: r.day, value: Number(r.value) }));
     const cfg = teamIds[0] ? await this.settingsOf(teamIds[0]) : { method: "ewma" as const, zones: { ...LOAD_DEFAULT_ZONES } };
     return { from, to, daily: dailySeries(rows, from, to), ...playerLoad(rows, to, cfg.method, cfg.zones) };
   }

@@ -346,8 +346,13 @@ export class SurveysController {
       if (!answered.length && now < round.closesAt) throw new ForbiddenException("Das Ergebnis siehst du nach deiner Antwort oder nach dem Schluss.");
     }
     const questions = await this.shownQuestions(sv, req);
-    const responses = await this.db.select({ playerId: s.surveyResponses.playerId, answeredAt: s.surveyResponses.answeredAt, firstName: s.players.firstName, lastName: s.players.lastName })
+    const allResponses = await this.db.select({ playerId: s.surveyResponses.playerId, answeredAt: s.surveyResponses.answeredAt, firstName: s.players.firstName, lastName: s.players.lastName,
+      birthDate: s.players.birthDate, userId: s.players.userId })
       .from(s.surveyResponses).innerJoin(s.players, eq(s.players.id, s.surveyResponses.playerId)).where(eq(s.surveyResponses.roundId, id));
+    // Wellness und Belastung: Antworten nur, solange die Einwilligung gilt (z. B. nicht mehr nach neuem eigenen Spielerkonto).
+    const sens = sensitiveOf(sv.kind);
+    const consented = sens ? await consentedIds(this.db, a.clubId, allResponses.map((r) => ({ id: r.playerId, birthDate: r.birthDate, userId: r.userId })), sens.purpose, now) : null;
+    const responses = consented ? allResponses.filter((r) => consented.has(r.playerId)) : allResponses;
     const asked = await askedPlayers(this.db, sv, round);
     if (sv.anonymous && responses.length < ANONYMOUS_MIN_RESPONSES) {
       return { roundId: id, title: this.shownTitle(sv, req), anonymous: true, responses: responses.length, asked: asked.length, hiddenUntil: ANONYMOUS_MIN_RESPONSES, questions, summary: null, perPlayer: null };
@@ -359,7 +364,7 @@ export class SurveysController {
     const all = [
       ...answers.map((x) => ({ questionId: x.questionId, playerId: x.playerId, num: x.num === null ? null : Number(x.num), text: x.text })),
       ...metricRows.flatMap((m) => questions.filter((q) => q.metricId === m.metricId).map((q) => ({ questionId: q.id, playerId: m.playerId, num: Number(m.value), text: null }))),
-    ];
+    ].filter((x) => !consented || (x.playerId !== null && consented.has(x.playerId)));
     const summary = summarize(questions, all).map((x) => ({ ...x, texts: sv.anonymous ? shuffle(x.texts) : x.texts }));
     // Einzelantworten nur für den Trainerstab und nur bei nicht anonymen Fragebögen.
     const perPlayer = staff && !sv.anonymous
