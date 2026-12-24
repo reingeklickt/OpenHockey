@@ -71,6 +71,7 @@
     "quellcode": "Quellcode (AGPL-3.0)"
   },
   "fehler": {
+    "weitere": "und {count} weitere",
     "zuViele": "Zu viele Versuche. Bitte gleich noch einmal probieren.",
     "zuVieleMinuten": "Zu viele Versuche. Bitte in {minutes, plural, one {einer Minute} other {# Minuten}} erneut probieren.",
     "server": "Da ist etwas schiefgelaufen. Bitte später erneut versuchen.",
@@ -3104,6 +3105,7 @@
     "clips": "Clips",
     "dateiFeld": "Videodatei",
     "dateiFortsetzen": "Upload von „{title}“ fortsetzen: gleiche Datei wählen",
+    "dauer": "Länge {zeit}",
     "einstellungenLink": "Speicher und Knopfleiste",
     "einstellungenTitel": "Video-Einstellungen",
     "einwilligenFuer": "Video-Aufnahmen: {name}",
@@ -3121,6 +3123,7 @@
     "fortschritt": "Fortschritt beim Hochladen",
     "fortsetzen": "Fortsetzen",
     "freigaben": "Freigaben",
+    "fristAbgelaufen": "Löschfrist abgelaufen, wird in Kürze gelöscht",
     "fristFeld": "Löschfrist in Monaten",
     "fristHinweis": "Gilt für neue Videos ab dem Hochladen (Standard 6, höchstens 12 Monate).",
     "ganzesTeam": "Ganzes Team",

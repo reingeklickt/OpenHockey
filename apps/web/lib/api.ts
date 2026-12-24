@@ -20,16 +20,21 @@ const FIELDS = ["name", "startDate", "endDate", "firstName", "lastName", "birthD
 const fieldLabel = (field: string): string | undefined =>
   (FIELDS as readonly string[]).includes(field) ? tx()(`felder.${field as (typeof FIELDS)[number]}`) : undefined;
 
+/** So viele Details zeigt eine Meldung höchstens: ein ganzer Kader (z. B. fehlende Video-Einwilligungen), darüber die Zahl der übrigen. */
+const MAX_DETAILS = 30;
+
 /** Macht aus den Details eines 400ers einen lesbaren Satz. Unbekannte Feldnamen werden weggelassen, damit nichts Technisches erscheint. */
 export function detailText(details: unknown): string {
   if (!Array.isArray(details)) return "";
-  const parts = details.filter((d): d is string => typeof d === "string" && d.length > 0).slice(0, 5).map((d) => {
+  const parts = details.filter((d): d is string => typeof d === "string" && d.length > 0).map((d) => {
     const m = /^([A-Za-z0-9_.]+): (.+)$/.exec(d);
     if (!m) return d;
     const label = fieldLabel(m[1]!.split(".").at(-1)!);
     return label && !m[2]!.startsWith(label) ? `${label}: ${m[2]}` : m[2]!;
   });
-  return [...new Set(parts)].join("; ");
+  const all = [...new Set(parts)];
+  const more = all.length - MAX_DETAILS;
+  return all.slice(0, MAX_DETAILS).join("; ") + (more > 0 ? ` ${tx()("fehler.weitere", { count: more })}` : "");
 }
 
 const NEST_DEFAULTS = new Set(["Bad Request", "Unauthorized", "Forbidden", "Forbidden resource", "Not Found", "Conflict", "Internal Server Error"]);

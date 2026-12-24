@@ -143,6 +143,7 @@ export class VideoController {
   async list(@Param("teamId", uuidPipe()) teamId: string, @Req() req: any) {
     const a = requireActor(req);
     this.must(a, "video:view", teamId);
+    const now = new Date();
     const rows = await this.db.select({ v: s.videos, game: { id: s.games.id, opponent: s.games.opponent } }).from(s.videos).leftJoin(s.games, eq(s.games.id, s.videos.gameId))
       .where(and(eq(s.videos.teamId, teamId), eq(s.videos.clubId, a.clubId))).orderBy(desc(s.videos.createdAt));
     const st = await videoSettings(this.db, a.clubId);
@@ -155,7 +156,7 @@ export class VideoController {
     return {
       canManage: this.may(a, "video:manage", teamId), canAnnotate: this.may(a, "video:annotate", teamId),
       quotaBytes: st.quotaGb * GB, usedBytes: used, games,
-      videos: rows.map(({ v, game }) => ({ id: v.id, title: v.title, status: v.status, bytes: v.bytes, durationMs: v.durationMs, createdAt: v.createdAt, deleteAfter: v.deleteAfter, game: game?.id ? game : null, error: v.status === "failed" ? v.error : null })),
+      videos: rows.map(({ v, game }) => ({ id: v.id, title: v.title, status: v.status, bytes: v.bytes, durationMs: v.durationMs, createdAt: v.createdAt, deleteAfter: v.deleteAfter, expired: v.deleteAfter < today(now), game: game?.id ? game : null, error: v.status === "failed" ? v.error : null })),
     };
   }
 
@@ -314,7 +315,7 @@ export class VideoController {
     const a = requireActor(req);
     if (!(await this.anyTeam(a, "video:manage"))) throw new ForbiddenException();
     const v = parse(videoButtonSchema, body);
-    const [r] = await writeWithAudit(this.db, a, "video:manage", { op: "button", label: v.label }, async (tx) => {
+    const [r] = await writeWithAudit(this.db, a, "video:manage", { op: "button" }, async (tx) => {
       const [m] = await tx.select({ n: sql<number>`coalesce(max(${s.videoButtons.sort}), -1)::int` }).from(s.videoButtons).where(eq(s.videoButtons.clubId, a.clubId));
       return tx.insert(s.videoButtons).values({ clubId: a.clubId, ...v, sort: (m?.n ?? -1) + 1 }).returning();
     });

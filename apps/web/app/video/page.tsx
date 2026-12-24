@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Film } from "lucide-react";
 import { api, useMe } from "../../lib/api";
 import { appLocale } from "../../lib/locale";
+import { getParam } from "../../lib/views";
 import { EmptyState, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import { VideoUpload } from "../../lib/video/VideoUpload";
@@ -14,7 +15,7 @@ import s from "../../lib/video/video.module.css";
 interface TeamVideos {
   canManage: boolean; canAnnotate: boolean; quotaBytes: number; usedBytes: number;
   games: { id: string; opponent: string; startsAt: string | null }[];
-  videos: { id: string; title: string; status: VideoStatus; bytes: number; durationMs: number | null; createdAt: string; deleteAfter: string; game: { id: string; opponent: string } | null; error: string | null }[];
+  videos: { id: string; title: string; status: VideoStatus; bytes: number; durationMs: number | null; createdAt: string; deleteAfter: string; expired: boolean; game: { id: string; opponent: string } | null; error: string | null }[];
 }
 interface Mine {
   videos: { id: string; title: string }[];
@@ -39,7 +40,7 @@ export default function VideoPage() {
   const [mine, setMine] = useState<Mine | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
-  useEffect(() => { if (!teamId && teams[0]) setTeamId(teams[0].id); }, [teams, teamId]);
+  useEffect(() => { if (!teamId && teams[0]) setTeamId((teams.find((x) => x.id === getParam("team")) ?? teams[0]).id); }, [teams, teamId]);
   useEffect(() => { if (me) api<Mine>("/me/videos").then(setMine).catch(() => setMine({ videos: [], clips: [], playlists: [] })); }, [me]);
   useEffect(() => {
     if (!teamId) return;
@@ -74,8 +75,8 @@ export default function VideoPage() {
           {data.videos.length === 0 ? <EmptyState icon={Film}>{t("keineVideos")}</EmptyState> : (
             <GroupedList title={t("videosDesTeams")} footer={<WhoSees>{t("werSiehtTeam")}</WhoSees>}>
               {data.videos.map((v) => (
-                <Row key={v.id} href={v.status === "ready" ? `/video/${v.id}` : undefined}
-                  sub={[v.game ? t("gegen", { opponent: v.game.opponent }) : null, date(v.createdAt), v.durationMs ? clock(v.durationMs) : null, t("loeschtAm", { date: date(v.deleteAfter) }), v.error].filter(Boolean).join(", ")}
+                <Row key={v.id} href={v.status === "ready" && !v.expired ? `/video/${v.id}` : undefined}
+                  sub={[v.game ? t("gegen", { opponent: v.game.opponent }) : null, date(v.createdAt), v.durationMs ? t("dauer", { zeit: clock(v.durationMs) }) : null, v.expired ? t("fristAbgelaufen") : t("loeschtAm", { date: date(v.deleteAfter) }), v.error].filter(Boolean).join(", ")}
                   value={<StatusPill tone={TONE[v.status]}>{t(`status.${v.status}`)}</StatusPill>}>
                   {v.title}
                 </Row>

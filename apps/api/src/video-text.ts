@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import type { VideoShape } from "@openhockey/shared";
 import { schema as s, type Tx } from "@openhockey/db";
 
@@ -123,6 +123,11 @@ export async function removeNameFromVideoTexts(tx: Tx, p: Name & { id: string; c
   for (const c of t.clips) if (mentions(c.title, names)) await tx.update(s.videoClips).set({ title: redact(c.title, names, "own") }).where(eq(s.videoClips.id, c.id));
   for (const l of t.playlists) if (mentions(l.title, names)) await tx.update(s.videoPlaylists).set({ title: redact(l.title, names, "own") }).where(eq(s.videoPlaylists.id, l.id));
   for (const b of t.buttons) if (mentions(b.label, names)) await tx.update(s.videoButtons).set({ label: redact(b.label, names, "own") }).where(eq(s.videoButtons.id, b.id));
+  // Bis v0.9.1 stand die Beschriftung neuer Knöpfe auch im Protokoll (12 Monate Frist).
+  const isButton = and(eq(s.auditLog.clubId, p.clubId), eq(s.auditLog.action, "video:manage"), sql`${s.auditLog.subject}->>'op' = 'button'`, sql`${s.auditLog.subject} ? 'label'`);
+  for (const a of await tx.select({ id: s.auditLog.id, label: sql<string>`${s.auditLog.subject}->>'label'` }).from(s.auditLog).where(isButton)) {
+    if (mentions(a.label, names)) await tx.update(s.auditLog).set({ subject: sql`${s.auditLog.subject} - 'label'` }).where(eq(s.auditLog.id, a.id));
+  }
   for (const k of t.comments) if (mentions(k.body, names)) await tx.update(s.videoComments).set({ body: redact(k.body, names, "own") }).where(eq(s.videoComments.id, k.id));
   for (const d of t.drawings) {
     const shapes = d.shapes as VideoShape[];
