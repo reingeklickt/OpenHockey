@@ -51,6 +51,12 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
     await expect(page.getByText("Gespeichert.")).toBeVisible();
     await page.reload();
     await expect(page.getByLabel(/Über diesem Wert: mehr als sonst/)).toHaveValue("1,2");
+    // /review PR 219: mehr als zwei Nachkommastellen standen gerundet im Feld, das nächste Speichern änderte die Grenze still.
+    await page.getByLabel(/Über diesem Wert: mehr als sonst/).fill("1,304");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Gespeichert.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel(/Über diesem Wert: mehr als sonst/)).toHaveValue("1,304");
 
     await forgetSession(page);
     await login(page, users.admin);
