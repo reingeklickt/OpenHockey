@@ -3,8 +3,8 @@ import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, useMe } from "../../../../lib/api";
-import { parseDecimal } from "../../../../lib/decimal";
-import { tx } from "../../../../lib/locale";
+import { decimalText, parseDecimal } from "../../../../lib/decimal";
+import { appLocale, tx } from "../../../../lib/locale";
 import { fmtNumber } from "../../../../lib/tests/TestHistory";
 import { Actions, Button, Field, Loading, Notice, Section, Segmented, Shell, WhoSees } from "../../../../lib/ui";
 import t2 from "../../../../lib/tests/tests.module.css";
@@ -35,7 +35,7 @@ export default function TeamLoadPage() {
   const [formError, setFormError] = useState("");
   const load = () => api<TeamLoad>(`/teams/${teamId}/load`).then((d) => {
     setData(d);
-    setForm({ method: d.settings.method, low: fmtNumber(d.settings.zones.low, 2), high: fmtNumber(d.settings.zones.high, 2), veryHigh: fmtNumber(d.settings.zones.veryHigh, 2) });
+    setForm({ method: d.settings.method, low: decimalText(d.settings.zones.low, appLocale()), high: decimalText(d.settings.zones.high, appLocale()), veryHigh: decimalText(d.settings.zones.veryHigh, appLocale()) });
   }).catch((e) => setError(e.message));
   useEffect(() => {
     setError(""); load();

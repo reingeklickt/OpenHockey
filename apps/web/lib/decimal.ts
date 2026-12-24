@@ -7,3 +7,6 @@ export function parseDecimal(v: string): number | null {
   if (t === "") return null;
   return /^-?\d+([.,]\d+)?$/.test(t) ? Number(t.replace(",", ".")) : Number.NaN;
 }
+
+/** Gespeicherte Zahl für ein Eingabefeld, ungerundet: `parseDecimal` liest daraus genau denselben Wert, sonst änderte Speichern ihn still. */
+export const decimalText = (v: number, locale: string) => v.toLocaleString(locale, { maximumFractionDigits: 20, useGrouping: false });
