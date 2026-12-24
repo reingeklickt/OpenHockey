@@ -39,6 +39,8 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await page.getByRole("button", { name: "Hochladen" }).click();
     // Rechtsprüfung 21.12.: Die U11 hat nur Spieler unter 14, ohne Einwilligung aller lässt sich kein Video anlegen.
     await expect(page.getByText(/Spieler unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden/)).toBeVisible();
+    // QA 24.12.: alle fehlenden Spieler der U11 stehen da, nicht nur die ersten fünf.
+    expect((await page.getByText(/Die Einwilligung fehlt bei/).innerText()).split(";").length).toBeGreaterThan(5);
     // Einwilligung der Eltern für alle (wie über „Mein Konto → Video“), nach dem Anlegen wieder zurückgenommen, damit unten
     // das Einwilligen von Ben über die Oberfläche geprüft werden kann (die Regel greift nur beim Anlegen).
     const sql = new pg.Client({ connectionString: process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e" });
@@ -50,7 +52,6 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await page.getByRole("button", { name: "Hochladen" }).click();
     await expect(page.getByText(/Hochgeladen\. Das Video wird jetzt umgewandelt/)).toBeVisible({ timeout: 30_000 });
     await sql.query("update consents set revoked_at = now() where id = any($1::uuid[])", [granted.rows.map((r) => r.id)]);
-    await sql.end();
     await expect(page.getByText("in der Warteschlange")).toBeVisible();
 
     execFileSync("pnpm", ["--filter", "@openhockey/api", "exec", "tsx", "src/video-worker-main.ts", "--once"], {
@@ -65,6 +66,52 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await expect(page).toHaveURL(/\/video\/[0-9a-f-]+$/);
     await page.getByRole("group", { name: "Knopfleiste" }).getByRole("button", { name: "Tor" }).click();
     await expect(page.getByText("Marker „Tor“ gesetzt.")).toBeVisible();
+
+    // QA 24.12.: Zeichnen ließ die ganze Seite abstürzen (react-konva passte nicht zum React von Next).
+    await page.getByRole("button", { name: "Standbild zeichnen" }).click();
+    const canvas = page.locator("canvas").first();
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + 60, box.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 160, box.y + 90, { steps: 5 });
+    await page.mouse.up();
+    await page.getByRole("button", { name: /^Bei .* speichern$/ }).click();
+    await expect(page.getByText("Zeichnung gespeichert.")).toBeVisible();
+    await expect(page.getByText("Gespeicherte Zeichnungen")).toBeVisible();
+
+    // QA 24.12.: Durchklicken der Knopfleiste speichert nichts, ein geleertes Feld wird nicht still zu 0 Sekunden.
+    await page.goto("/video/einstellungen");
+    const patches: string[] = [];
+    page.on("request", (r) => { if (r.method() === "PATCH") patches.push(r.url()); });
+    const lead = page.getByLabel("Vorlauf in Sekunden").first();
+    const before = await lead.inputValue();
+    await lead.focus();
+    await page.keyboard.press("Tab");
+    await lead.fill("");
+    await page.keyboard.press("Tab");
+    await expect(lead).toHaveValue(before);
+    expect(patches).toEqual([]);
+
+    // QA 24.12.: ?team= wählt das Team (Zurück-Link am Video), auch auf „Umfragen“.
+    const { rows: [other] } = await sql.query(`insert into staff_assignments (user_id, team_id, role, valid_from)
+      select u.id, t.id, 'head_coach', now() - interval '1 day' from users u, teams t, teams u11 where u.email = $1 and t.name like 'U13%' and u11.name = 'U11 A' and t.club_id = u11.club_id
+      limit 1 returning id, team_id`, [users.coach]);
+    const { rows: [u11] } = await sql.query("select team_id from videos where title = 'Testspiel E2E'");
+    for (const path of ["/video", "/umfragen"]) for (const id of [other.team_id, u11.team_id]) {
+      await page.goto(`${path}?team=${id}`);
+      await expect(page.getByLabel("Team", { exact: true })).toHaveValue(id);
+    }
+    await sql.query("delete from staff_assignments where id = $1", [other.id]);
+
+    // QA 24.12.: Nach der Löschfrist führt die Zeile nicht mehr zu „Nicht gefunden“, sondern sagt, was los ist.
+    const { rows: [due] } = await sql.query("select delete_after::text as d from videos where title = 'Testspiel E2E'");
+    await sql.query("update videos set delete_after = '2020-01-01' where title = 'Testspiel E2E'");
+    await page.goto(`/video?team=${u11.team_id}`);
+    await expect(page.getByText(/Löschfrist abgelaufen, wird in Kürze gelöscht/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Testspiel E2E/ })).toHaveCount(0);
+    await sql.query("update videos set delete_after = $1 where title = 'Testspiel E2E'", [due.d]);
+    await sql.end();
 
     await forgetSession(page);
     await login(page, users.parent1);
