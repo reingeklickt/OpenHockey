@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { randomBytes, createHash } from "node:crypto";
-import { and, eq, gt, inArray, lt, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, lte, sql } from "drizzle-orm";
 import { formatLocal, intlLocale, toLocale, type Locale } from "@openhockey/shared";
 import { decryptSecret, isReminderKind, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
@@ -222,11 +222,14 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     return perMinute ? Math.max(1, Math.min(limit, Math.floor(perMinute / 4))) : limit;
   }
 
-  /** Kurz beanspruchen: Zeilen für LEASE_MS "reservieren", Transaktion endet sofort. */
+  /**
+   * Kurz beanspruchen: Zeilen für LEASE_MS "reservieren", Transaktion endet sofort. Fällig nach der Uhr der Datenbank: `new Date()` ist auf
+   * Millisekunden abgeschnitten, eine gerade eingereihte Zeile (Mikrosekunden) galt sonst manchmal als noch nicht fällig.
+   */
   private claim(channel: "email" | "push", limit: number) {
     return this.db.transaction(async (tx) => {
       const ids = (await tx.select({ id: s.notifications.id }).from(s.notifications)
-        .where(and(eq(s.notifications.status, "pending"), eq(s.notifications.channel, channel), lte(s.notifications.nextAttemptAt, new Date())))
+        .where(and(eq(s.notifications.status, "pending"), eq(s.notifications.channel, channel), lte(s.notifications.nextAttemptAt, sql`now()`)))
         .orderBy(s.notifications.nextAttemptAt).limit(limit).for("update", { skipLocked: true })).map((r) => r.id);
       if (ids.length === 0) return [];
       return tx.update(s.notifications).set({ nextAttemptAt: new Date(Date.now() + LEASE_MS) })
