@@ -36,9 +36,10 @@ test.describe("M9 Teil D: neue Ansichten", () => {
     await expect(page.getByText(/Nur Admins und Kaderverantwortliche/)).toBeVisible();
   });
 
-  test("Eltern: kein Heute und kein Team, Kalender zeigt die Termine der eigenen Kinder als Liste und Monat", async ({ page }) => {
+  test("Eltern: kein Heute, „Team“ führt zum eigenen Team statt zum Kader, Kalender zeigt die Termine der eigenen Kinder als Liste und Monat", async ({ page }) => {
     await login(page, users.parent1);
-    await expect(page.getByRole("link", { name: "Team", exact: true })).toHaveCount(0);
+    // Erst auf die Navigation warten: `toHaveCount(0)` gilt sonst schon, bevor sie geladen ist (#214).
+    await expect(page.getByRole("link", { name: "Team", exact: true }).first()).toHaveAttribute("href", "/team");
     await expect(page.getByRole("link", { name: "Heute" })).toHaveCount(0);
     await page.goto("/kader");
     await expect(page.getByText(/darum gibt es hier keinen Kader/)).toBeVisible();
