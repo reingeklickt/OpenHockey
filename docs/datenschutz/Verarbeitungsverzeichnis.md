@@ -171,7 +171,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.
 - **Betroffene:** Spieler, Eltern, Trainerstab.
-- **Daten:** Termine (Zeit, Ort, Notiz), Zu- und Absagen je Spieler, wer geantwortet hat. Ohne Netz bleibt eine Antwort im Browser des Geräts (IndexedDB, Antwort mit Zeitpunkt, Termin, Spieler und Konto nur als ID, keine Namen), auch nach dem Abmelden, bis sie gesendet oder durch eine neuere ersetzt ist; eine vom Server abgelehnte entfernt die Seite „Termine“ beim nächsten Öffnen (seit v0.9.1). Ausfallmeldung nur „nicht verfügbar bis ca. Datum“ (kein Grund, kein Freitext, keine Gesundheitsdaten).
+- **Daten:** Termine (Zeit, Ort, Notiz), Zu- und Absagen je Spieler, wer geantwortet hat. Ohne Netz bleibt eine Antwort im Browser des Geräts (IndexedDB, Antwort mit Zeitpunkt, Termin, Spieler und Konto nur als ID, keine Namen), auch nach dem Abmelden, bis sie gesendet oder durch eine neuere ersetzt ist; eine vom Server abgelehnte entfernt die Seite „Termine“ oder die Seite dieses Termins beim nächsten Öffnen (seit v0.9.1, Terminseite seit v0.9.2). Ausfallmeldung nur „nicht verfügbar bis ca. Datum“ (kein Grund, kein Freitext, keine Gesundheitsdaten).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** Trainerstab des Teams sieht Namen; Eltern sehen nur Zahlen und das eigene Kind.
 - **Frist:** Vergangene Zusagen bleiben als Teamstatistik, beim Anonymisieren ohne Personenbezug. Ausfallmeldungen 30 Tage nach ihrem Ende gelöscht.

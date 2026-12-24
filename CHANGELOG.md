@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.2] - 2026-12-24
+
+Elfte Alpha-Version, nur Fehlerbehebungen: Zusagen gehen auch auf der Seite eines Termins ohne Netz nicht mehr verloren, und Texte in Videos sind in Datenauskunft und Löschung vollständig berücksichtigt. Keine Migration.
+
+### Behoben
+- Terminseite: Eine Zu- oder Absage ohne Netz bleibt auf dem Gerät und wird gesendet, sobald wieder Netz da ist. Bisher ging sie verloren, zusammen mit einer schon wartenden Antwort. Lehnt der Server sie ab, nennt die Seite den Grund und zeigt wieder den echten Stand.
+- Datenauskunft: Kommentare und Zeichnungen an Videos sind jetzt enthalten. Namen anderer Spieler in solchen Texten sind geschwärzt.
+- Löschen eines Spielers: Sein Name wird auch aus Titeln, Notizen, Kommentaren und Zeichnungen der Videos entfernt. Grenzen (Spitznamen, Tippfehler) stehen im [Löschkonzept](docs/datenschutz/Loeschkonzept.md).
+- Videos mit abgelaufener Löschfrist lassen sich nicht mehr abspielen und bleiben nach einem Speicherfehler nicht mehr liegen: Der nächste Löschlauf versucht es erneut.
+- Neue Mails gehen zuverlässig beim nächsten Versandlauf raus. Bisher konnte eine gerade eingereihte Mail eine Runde warten.
+
+### Für Entwickler
+- CI ohne Dauermeldungen: Die Bereitschaftsprüfung der Datenbank nennt die Datenbank (#215), die Actions laufen mit Node.js 24 (#211).
+- „Termine“ und die Terminseite teilen sich `useRsvpQueue` (`apps/web/lib/rsvp-queue.ts`).
+- Zwei zufällig scheiternde Tests sind behoben. `.env.example` nennt die Einstellungen für den S3-Speicher.
+
 ## [0.9.1] - 2026-12-24
 
 Zehnte Alpha-Version: Die Oberfläche ist einfacher, jede Rolle sieht nur noch, was sie braucht. Neu sind außerdem Maßnahmen über mehrere Teams, Kaderplanung, Leistungsdiagnostik nach Altersklassen und der Mailversand über Microsoft 365 ohne Passwort. **Vor dem Update** den Abschnitt „Update von v0.9.0“ in [docs/Betrieb.md](docs/Betrieb.md) lesen: Sechs Migrationen laufen, eine davon löscht Angaben zur Spielfähigkeit ohne Einwilligung.
