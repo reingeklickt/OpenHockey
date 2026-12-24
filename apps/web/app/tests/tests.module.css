@@ -13,7 +13,8 @@
 }
 .primaryLink:hover { filter: brightness(1.06); }
 .primaryLink:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; }
-.tableWrap { overflow-x: auto; margin: 0 0 var(--space-lg); border-radius: var(--radius-lg); }
+/* relative: sonst ragen unsichtbare Texte (SrOnly) aus der Tabelle und die ganze Seite scrollt am Handy seitlich. */
+.tableWrap { position: relative; overflow-x: auto; margin: 0 0 var(--space-lg); border-radius: var(--radius-lg); }
 .table { width: 100%; border-collapse: collapse; background: var(--c-group); font-variant-numeric: tabular-nums; }
 .table th, .table td { padding: var(--space-sm) var(--space-md); text-align: right; border-bottom: 1px solid var(--c-separator); white-space: nowrap; vertical-align: top; }
 .table th:first-child, .table td:first-child { text-align: left; position: sticky; left: 0; background: var(--c-group); }

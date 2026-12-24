@@ -3,6 +3,8 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api } from "./api";
+import { parseDecimal } from "./decimal";
+import { DecimalField } from "./DecimalField";
 import { appLocale, tx } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, Surface, useConfirm, useToast, WhoSees } from "./ui";
 import { deDay } from "./views";
@@ -38,7 +40,7 @@ export function VitalHistory({ playerId }: { playerId: string }) {
 
   async function remove(e: Entry) {
     const name = def.get(e.key)?.name ?? e.key;
-    if (!(await confirm({ title: t("loeschenTitel", { name }), danger: true, confirm: t("loeschen"), message: t("loeschenText", { value: fmt(e), day: deDay(e.measuredOn) }) }))) return;
+    if (!(await confirm({ title: t("loeschenTitel", { name }), danger: true, confirm: t("loeschen"), message: e.key.startsWith("vital_bp_") ? t("loeschenBlutdruck", { day: deDay(e.measuredOn) }) : t("loeschenText", { value: fmt(e), day: deDay(e.measuredOn) }) }))) return;
     try { await api(`/players/${playerId}/vitals/${e.id}`, { method: "DELETE" }); toast.show(t("geloescht")); await load(); }
     catch (err: any) { setError(err.message); }
   }
@@ -65,8 +67,8 @@ export function VitalHistory({ playerId }: { playerId: string }) {
           const f = new FormData(ev.currentTarget);
           const values: Record<string, number> = {};
           for (const d of data.definitions) {
-            const raw = String(f.get(d.key) ?? "").trim().replace(",", ".");
-            if (raw) values[d.key] = Number(raw);
+            const v = parseDecimal(String(f.get(d.key) ?? ""));
+            if (v !== null) values[d.key] = v;
           }
           setError("");
           try {
@@ -81,8 +83,7 @@ export function VitalHistory({ playerId }: { playerId: string }) {
           <div className={s.two}>
             <Field label={t("gemessenAm")} name="measuredOn" type="date" required defaultValue={today()} max={today()} />
             {data.definitions.map((d) => (
-              <Field key={d.key} label={t("feld", { name: d.name, unit: d.unit })} name={d.key} type="number" inputMode="decimal"
-                min={d.min} max={d.max} step={d.decimals ? 1 / 10 ** d.decimals : 1} hint={tx()("allgemein.vonBis", { from: d.min, to: d.max })} />
+              <DecimalField key={d.key} label={t("feld", { name: d.name, unit: d.unit })} name={d.key} min={d.min} max={d.max} hint={tx()("allgemein.vonBis", { from: d.min, to: d.max })} />
             ))}
           </div>
           {error && <Notice tone="error">{error}</Notice>}

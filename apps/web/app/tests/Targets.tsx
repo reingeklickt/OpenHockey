@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Plus, Rows3, Trash2 } from "lucide-react";
 import { TARGET_AGE, TARGET_POSITIONS, type AgeClass, type TargetPosition } from "@openhockey/shared";
 import { api } from "../../lib/api";
+import { parseDecimal } from "../../lib/decimal";
 import { Actions, Button, Field, Notice, SelectField, useToast } from "../../lib/ui";
 import { fmtNumber } from "../../lib/tests/TestHistory";
 import st from "./tests.module.css";
@@ -18,7 +19,6 @@ const toDraft = (t: Target): Draft => ({
   ageFrom: String(t.ageFrom), ageTo: String(t.ageTo), value: String(t.value), minValue: t.minValue === null ? "" : String(t.minValue),
   position: t.position, areaId: t.areaId ?? "", label: t.label ?? "",
 });
-const num = (v: string) => Number(v.replace(",", "."));
 
 /** Kurzfassung für die Katalogzeile, z. B. „U11: 5,0“ oder „U11: 5 (mind. 3)“. Nur allgemeine Richtwerte, die anderen als Anzahl. */
 export function targetSummary(targets: Target[], decimals: number, spanne: (von: number, bis: number) => string, mindest: (wert: string) => string) {
@@ -50,9 +50,12 @@ export function TargetsEditor({ test, ageClasses, areas, onDone, onCancel }: {
 
   async function save() {
     setError("");
+    // Unlesbare Zahlen hier melden: als JSON würden sie zu null, und ein Mindestwert fiele still weg.
+    const bad = rows.flatMap((r) => (r.value.trim() === "" ? [] : [r.value, r.minValue])).find((v) => Number.isNaN(parseDecimal(v)));
+    if (bad !== undefined) { setError(t("keineZahl", { wert: bad.trim() })); return; }
     try {
       const targets = rows.filter((r) => r.value.trim() !== "").map((r) => ({
-        ageFrom: Number(r.ageFrom), ageTo: Number(r.ageTo), value: num(r.value), minValue: r.minValue.trim() ? num(r.minValue) : null,
+        ageFrom: Number(r.ageFrom), ageTo: Number(r.ageTo), value: parseDecimal(r.value)!, minValue: parseDecimal(r.minValue),
         position: r.position, areaId: r.areaId || null, label: r.label.trim() || null,
       }));
       await api(`/tests/catalog/${test.key}/targets`, { method: "PUT", body: { targets } });

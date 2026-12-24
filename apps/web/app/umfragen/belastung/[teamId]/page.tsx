@@ -3,6 +3,8 @@ import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, useMe } from "../../../../lib/api";
+import { parseDecimal } from "../../../../lib/decimal";
+import { tx } from "../../../../lib/locale";
 import { fmtNumber } from "../../../../lib/tests/TestHistory";
 import { Actions, Button, Field, Loading, Notice, Section, Segmented, Shell, WhoSees } from "../../../../lib/ui";
 import t2 from "../../../../lib/tests/tests.module.css";
@@ -30,9 +32,10 @@ export default function TeamLoadPage() {
   const [form, setForm] = useState<{ method: Method; low: string; high: string; veryHigh: string } | null>(null);
   const [canManage, setCanManage] = useState(false);
   const [saved, setSaved] = useState("");
+  const [formError, setFormError] = useState("");
   const load = () => api<TeamLoad>(`/teams/${teamId}/load`).then((d) => {
     setData(d);
-    setForm({ method: d.settings.method, low: String(d.settings.zones.low), high: String(d.settings.zones.high), veryHigh: String(d.settings.zones.veryHigh) });
+    setForm({ method: d.settings.method, low: fmtNumber(d.settings.zones.low, 2), high: fmtNumber(d.settings.zones.high, 2), veryHigh: fmtNumber(d.settings.zones.veryHigh, 2) });
   }).catch((e) => setError(e.message));
   useEffect(() => {
     setError(""); load();
@@ -42,11 +45,12 @@ export default function TeamLoadPage() {
 
   async function save() {
     if (!form) return;
-    setError(""); setSaved("");
+    setFormError(""); setSaved("");
+    if ([form.low, form.high, form.veryHigh].some((v) => { const n = parseDecimal(v); return n === null || Number.isNaN(n); })) { setFormError(tx()("umfragen.runde.zahlUngueltig")); return; }
     try {
-      await api(`/teams/${teamId}/load/settings`, { method: "PUT", body: { method: form.method, low: Number(form.low), high: Number(form.high), veryHigh: Number(form.veryHigh) } });
+      await api(`/teams/${teamId}/load/settings`, { method: "PUT", body: { method: form.method, low: parseDecimal(form.low), high: parseDecimal(form.high), veryHigh: parseDecimal(form.veryHigh) } });
       setSaved(t("gespeichert")); await load();
-    } catch (e: any) { setError(e?.message ?? t("fehler")); }
+    } catch (e: any) { setFormError(e?.message ?? t("fehler")); }
   }
 
   const zoneCls = (z: Zone | null) => (z === "high" || z === "very_high" ? u.unusual : undefined);
@@ -84,9 +88,10 @@ export default function TeamLoadPage() {
           <p className={u.hint}>{t("einstellungenText")}</p>
           <Segmented label={t("methode")} value={form.method} onChange={(m) => setForm({ ...form, method: m })}
             options={[{ id: "ewma", label: t("methodeEwma") }, { id: "rolling", label: t("methodeRolling") }]} />
-          <Field label={t("grenzeNiedrig")} type="number" step="0.05" min="0.1" max="5" value={form.low} onChange={(e) => setForm({ ...form, low: e.target.value })} />
-          <Field label={t("grenzeHoch")} type="number" step="0.05" min="0.1" max="5" value={form.high} onChange={(e) => setForm({ ...form, high: e.target.value })} />
-          <Field label={t("grenzeSehrHoch")} type="number" step="0.05" min="0.1" max="5" value={form.veryHigh} onChange={(e) => setForm({ ...form, veryHigh: e.target.value })} />
+          <Field label={t("grenzeNiedrig")} inputMode="decimal" autoComplete="off" value={form.low} onChange={(e) => setForm({ ...form, low: e.target.value })} />
+          <Field label={t("grenzeHoch")} inputMode="decimal" autoComplete="off" value={form.high} onChange={(e) => setForm({ ...form, high: e.target.value })} />
+          <Field label={t("grenzeSehrHoch")} inputMode="decimal" autoComplete="off" value={form.veryHigh} onChange={(e) => setForm({ ...form, veryHigh: e.target.value })} />
+          {formError && <Notice tone="error">{formError}</Notice>}
           {saved && <Notice tone="success">{saved}</Notice>}
           <Actions><Button variant="primary" onPress={save}>{t("speichern")}</Button></Actions>
         </Section>

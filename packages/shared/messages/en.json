@@ -236,7 +236,8 @@
       "geschwindigkeit": "≙ {wert} m/s (average speed)",
       "mindestErreicht": "Minimum reached, goal not yet",
       "mindestKurz": "Minimum",
-      "richtwertMitMindest": "Target {label}: goal {ziel}, at least {mindest}"
+      "richtwertMitMindest": "Target {label}: goal {ziel}, at least {mindest}",
+      "richtwertMitMindestOhneLabel": "Target: goal {ziel}, at least {mindest}"
     },
     "vergleich": {
       "titel": "Team comparison",
@@ -295,7 +296,8 @@
       "alleBereiche": "all areas",
       "leerHinweis": "Rows without a goal are left out when saving.",
       "klassenEinfuegen": "Insert age classes",
-      "mindestKurz": "min. {wert}"
+      "mindestKurz": "min. {wert}",
+      "keineZahl": "Please enter a number: “{wert}”"
     },
     "erfassen": {
       "testtagNichtGefunden": "Test day not found.",
@@ -414,7 +416,9 @@
       "programm": "Test programme",
       "programmHinweis": "Preselected by the ages in the team. You can still change the selection below.",
       "eigeneAuswahl": "Own selection",
-      "programmOption": "{name} ({von}–{bis} years)"
+      "programmOption": "{name} ({von}–{bis} years)",
+      "testEinblenden": "Show {name}",
+      "testAusblenden": "Hide {name}"
     },
     "uebersichtRichtwerte": {
       "titel": "Targets",
@@ -473,7 +477,7 @@
       "stand": "Current status",
       "test": "Test",
       "ziel": "Goal reached",
-      "mindest": "Minimum reached",
+      "mindest": "Minimum only",
       "darunter": "Below",
       "ohne": "No target",
       "median": "Median",
@@ -3386,7 +3390,8 @@
     "loeschen": "Delete",
     "loeschenTitel": "Delete {name}?",
     "loeschenText": "{value} from {day} will be deleted.",
-    "loeschenAria": "Delete {name} from {day}"
+    "loeschenAria": "Delete {name} from {day}",
+    "loeschenBlutdruck": "The upper and the lower value from {day} will be deleted."
   },
   "teamBereich": {
     "deinKonto": "For you",

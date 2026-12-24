@@ -98,7 +98,7 @@ export default function TargetActual() {
         <>
           <Section title={t("stand")}>
             <div className={st.tableWrap}>
-              <table className={st.table}>
+              <table className={`${st.table} ${st.overview}`}>
                 <caption><SrOnly>{t("stand")}</SrOnly></caption>
                 <thead>
                   <tr>
@@ -136,7 +136,7 @@ export default function TargetActual() {
           {recent.length > 1 && (
             <Section title={t("entwicklung")}>
               <div className={st.tableWrap}>
-                <table className={st.table}>
+                <table className={`${st.table} ${st.overview}`}>
                   <caption><SrOnly>{t("entwicklung")}</SrOnly></caption>
                   <thead>
                     <tr>

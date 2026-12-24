@@ -236,7 +236,8 @@
       "geschwindigkeit": "≙ {wert} m/s (mittlere Geschwindigkeit)",
       "mindestErreicht": "Mindestwert erreicht, Ziel noch nicht",
       "mindestKurz": "Mindest",
-      "richtwertMitMindest": "Richtwert {label}: Ziel {ziel}, mindestens {mindest}"
+      "richtwertMitMindest": "Richtwert {label}: Ziel {ziel}, mindestens {mindest}",
+      "richtwertMitMindestOhneLabel": "Richtwert: Ziel {ziel}, mindestens {mindest}"
     },
     "vergleich": {
       "titel": "Teamvergleich",
@@ -295,7 +296,8 @@
       "alleBereiche": "alle Bereiche",
       "leerHinweis": "Zeilen ohne Zielwert werden beim Speichern weggelassen.",
       "klassenEinfuegen": "Altersklassen einfügen",
-      "mindestKurz": "mind. {wert}"
+      "mindestKurz": "mind. {wert}",
+      "keineZahl": "Bitte als Zahl eintragen: „{wert}“"
     },
     "erfassen": {
       "testtagNichtGefunden": "Testtag nicht gefunden.",
@@ -414,7 +416,9 @@
       "programm": "Testprogramm",
       "programmHinweis": "Vorgewählt nach den Altern im Team. Die Auswahl darunter bleibt frei.",
       "eigeneAuswahl": "Eigene Auswahl",
-      "programmOption": "{name} ({von}–{bis} Jahre)"
+      "programmOption": "{name} ({von}–{bis} Jahre)",
+      "testEinblenden": "{name} einblenden",
+      "testAusblenden": "{name} ausblenden"
     },
     "uebersichtRichtwerte": {
       "titel": "Richtwerte",
@@ -473,7 +477,7 @@
       "stand": "Aktueller Stand",
       "test": "Test",
       "ziel": "Ziel erreicht",
-      "mindest": "Mindestwert erreicht",
+      "mindest": "Nur Mindestwert",
       "darunter": "Darunter",
       "ohne": "Ohne Richtwert",
       "median": "Median",
@@ -3386,7 +3390,8 @@
     "loeschen": "Löschen",
     "loeschenTitel": "{name} löschen?",
     "loeschenText": "{value} vom {day} wird gelöscht.",
-    "loeschenAria": "{name} vom {day} löschen"
+    "loeschenAria": "{name} vom {day} löschen",
+    "loeschenBlutdruck": "Der obere und der untere Wert vom {day} werden gelöscht."
   },
   "teamBereich": {
     "deinKonto": "Für dich",

@@ -5,6 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { BODY_DE, BODY_KINDS, BODY_RANGE, type BodyKind } from "@openhockey/shared";
 import { BODY_KIND_L } from "./labels";
 import { api } from "./api";
+import { parseDecimal } from "./decimal";
+import { DecimalField } from "./DecimalField";
 import { appLocale, tx } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, useConfirm, useToast, WhoSees } from "./ui";
 import { deDay } from "./views";
@@ -65,7 +67,7 @@ export function BodyHistory({ playerId, onChange }: { playerId: string; onChange
           const f = new FormData(ev.currentTarget);
           setError("");
           try {
-            await api(`/players/${playerId}/body`, { method: "POST", body: { kind, value: Number(String(f.get("value")).replace(",", ".")), measuredOn: String(f.get("measuredOn")) } });
+            await api(`/players/${playerId}/body`, { method: "POST", body: { kind, value: parseDecimal(String(f.get("value"))), measuredOn: String(f.get("measuredOn")) } });
             toast.show(t("wertEingetragen"));
             setAdding(false);
             await load();
@@ -77,8 +79,8 @@ export function BodyHistory({ playerId, onChange }: { playerId: string; onChange
             <SelectField label={t("was")} value={kind} onChange={(e) => setKind(e.target.value as BodyKind)}>
               {BODY_KINDS.map((k) => <option key={k} value={k}>{t("in", { label: BODY_KIND_L[k], unit: BODY_DE[k].unit })}</option>)}
             </SelectField>
-            <Field label={t("in", { label: BODY_KIND_L[kind], unit: BODY_DE[kind].unit })} name="value" type="number" inputMode="decimal" required
-              min={r.min} max={r.max} step={r.decimals ? 1 / 10 ** r.decimals : 1} hint={`${tx()("allgemein.vonBis", { from: r.min, to: r.max })}${r.decimals ? t("eineNachkommastelle") : ""}`} />
+            <DecimalField label={t("in", { label: BODY_KIND_L[kind], unit: BODY_DE[kind].unit })} name="value" required min={r.min} max={r.max}
+              hint={`${tx()("allgemein.vonBis", { from: r.min, to: r.max })}${r.decimals ? t("eineNachkommastelle") : ""}`} />
             <Field label={t("gemessenAm")} name="measuredOn" type="date" required defaultValue={today()} max={today()} />
           </div>
           {error && <Notice tone="error">{error}</Notice>}

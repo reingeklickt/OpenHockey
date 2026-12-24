@@ -7,7 +7,7 @@ import { Actions, Button, Field, GroupedList, Notice, Row, Section, Surface, Tog
 import st from "./tests.module.css";
 
 export interface Program { id: string; name: string; ageFrom: number; ageTo: number; keys: string[]; template: boolean }
-interface Draft { id: string | null; name: string; ageFrom: number; ageTo: number; keys: string[] }
+interface Draft { id: string | null; name: string; ageFrom: string; ageTo: string; keys: string[] }
 
 /**
  * M21 Teil B (docs/M21-Plan.md, 4.6): Testprogramme je Altersklasse. Beim neuen Testtag schlägt OpenHockey das Programm
@@ -27,7 +27,7 @@ export function Programs({ tests }: { tests: { key: string; name: string }[] }) 
 
   async function save(d: Draft) {
     setError("");
-    const body = { name: d.name.trim(), ageFrom: d.ageFrom, ageTo: d.ageTo, keys: d.keys.filter((k) => nameOf.has(k)) };
+    const body = { name: d.name.trim(), ageFrom: Number(d.ageFrom), ageTo: Number(d.ageTo), keys: d.keys.filter((k) => nameOf.has(k)) };
     try {
       await api(d.id ? `/tests/programs/${d.id}` : "/tests/programs", { method: d.id ? "PUT" : "POST", body });
       toast.show(t("gespeichert"));
@@ -45,25 +45,25 @@ export function Programs({ tests }: { tests: { key: string; name: string }[] }) 
   return (
     <Section title={t("titel")}>
       <p className={st.hint}>{t("hinweis")}</p>
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && !draft && <Notice tone="error">{error}</Notice>}
       <GroupedList footer={<WhoSees>{t("werSieht")}</WhoSees>}>
         {programs.map((p) => (
           <Row key={p.id} sub={t("zeile", { von: p.ageFrom, bis: p.ageTo, tests: p.keys.map((k) => nameOf.get(k)).filter(Boolean).join(", ") })} value={!draft ? (
             <Actions>
-              <Button variant="plain" aria-label={t("bearbeitenFuer", { name: p.name })} onPress={() => setDraft({ id: p.id, name: p.name, ageFrom: p.ageFrom, ageTo: p.ageTo, keys: p.keys })}>{t("bearbeiten")}</Button>
+              <Button variant="plain" aria-label={t("bearbeitenFuer", { name: p.name })} onPress={() => { setError(""); setDraft({ id: p.id, name: p.name, ageFrom: String(p.ageFrom), ageTo: String(p.ageTo), keys: p.keys }); }}>{t("bearbeiten")}</Button>
               <Button variant="plain" aria-label={t("loeschenFuer", { name: p.name })} onPress={() => remove(p)}>{t("loeschen")}</Button>
             </Actions>
           ) : undefined}>{p.name}</Row>
         ))}
       </GroupedList>
-      {!draft && <Actions><Button onPress={() => setDraft({ id: null, name: "", ageFrom: 9, ageTo: 10, keys: [] })}><Plus size={18} aria-hidden />{t("neu")}</Button></Actions>}
+      {!draft && <Actions><Button onPress={() => { setError(""); setDraft({ id: null, name: "", ageFrom: "9", ageTo: "10", keys: [] }); }}><Plus size={18} aria-hidden />{t("neu")}</Button></Actions>}
       {draft && (
         <Surface as="form" aria-label={draft.id ? t("bearbeiten") : t("neu")} onSubmit={(ev: React.FormEvent<HTMLFormElement>) => { ev.preventDefault(); void save(draft); }}>
           <h3 className={st.formTitle}>{draft.id ? t("bearbeitenFuer", { name: draft.name }) : t("neu")}</h3>
           <div className={st.grid}>
             <Field label={t("name")} value={draft.name} maxLength={80} required onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            <Field label={t("alterVon")} type="number" inputMode="numeric" min={3} max={99} required value={draft.ageFrom} onChange={(e) => setDraft({ ...draft, ageFrom: Number(e.target.value) })} />
-            <Field label={t("alterBis")} type="number" inputMode="numeric" min={3} max={99} required value={draft.ageTo} onChange={(e) => setDraft({ ...draft, ageTo: Number(e.target.value) })} />
+            <Field label={t("alterVon")} type="number" inputMode="numeric" min={3} max={99} required value={draft.ageFrom} onChange={(e) => setDraft({ ...draft, ageFrom: e.target.value })} />
+            <Field label={t("alterBis")} type="number" inputMode="numeric" min={3} max={99} required value={draft.ageTo} onChange={(e) => setDraft({ ...draft, ageTo: e.target.value })} />
           </div>
           <div className={st.picker}>
             {tests.map((x) => (
@@ -71,9 +71,10 @@ export function Programs({ tests }: { tests: { key: string; name: string }[] }) 
                 onChange={(on) => setDraft({ ...draft, keys: on ? [...draft.keys, x.key] : draft.keys.filter((k) => k !== x.key) })} />
             ))}
           </div>
+          {error && <Notice tone="error">{error}</Notice>}
           <Actions>
             <Button type="submit" variant="primary" isDisabled={!draft.name.trim() || !draft.keys.length}>{t("speichern")}</Button>
-            <Button variant="plain" onPress={() => setDraft(null)}>{t("abbrechen")}</Button>
+            <Button variant="plain" onPress={() => { setError(""); setDraft(null); }}>{t("abbrechen")}</Button>
           </Actions>
         </Surface>
       )}

@@ -57,7 +57,9 @@ export function TargetText({ target, decimals, unit }: { target: { value: number
   const u = unit ? ` ${unit}` : "";
   const ziel = `${fmtNumber(target.value, decimals)}${u}`;
   const text = target.minValue !== null
-    ? t("richtwertMitMindest", { label: target.label ?? "", ziel, mindest: `${fmtNumber(target.minValue, decimals)}${u}` })
+    ? target.label
+      ? t("richtwertMitMindest", { label: target.label, ziel, mindest: `${fmtNumber(target.minValue, decimals)}${u}` })
+      : t("richtwertMitMindestOhneLabel", { ziel, mindest: `${fmtNumber(target.minValue, decimals)}${u}` })
     : target.label ? t("richtwert", { label: target.label, wert: ziel }) : t("richtwertOhneLabel", { wert: ziel });
   return <span className={s.target}>{text}</span>;
 }

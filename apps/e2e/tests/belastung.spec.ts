@@ -50,7 +50,7 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText("Gespeichert.")).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel(/Über diesem Wert: mehr als sonst/)).toHaveValue("1.2");
+    await expect(page.getByLabel(/Über diesem Wert: mehr als sonst/)).toHaveValue("1,2");
 
     await forgetSession(page);
     await login(page, users.admin);
