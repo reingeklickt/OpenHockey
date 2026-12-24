@@ -81,10 +81,9 @@ export default function TargetActual() {
   const recent = (data?.days ?? []).slice(-DAYS);
 
   return (
-    <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
+    <Shell title={t("titel")} back={{ href: `/tests?team=${team ?? ""}`, label: tn("eintrag.tests") }}>
       <p className={st.lead}>{t("lead")}</p>
       <p className={st.links}>
-        <Link className={st.back} href={`/tests?team=${team}`}>{t("zurueck")}</Link>
         <Link className={st.back} href="/tests/richtwerte">{tl("uebersichtRichtwerte.titel")}</Link>
       </p>
       {teams.length > 1 && (

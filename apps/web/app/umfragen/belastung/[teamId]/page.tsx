@@ -2,11 +2,9 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronLeft } from "lucide-react";
 import { api, useMe } from "../../../../lib/api";
 import { fmtNumber } from "../../../../lib/tests/TestHistory";
 import { Actions, Button, Field, Loading, Notice, Section, Segmented, Shell, WhoSees } from "../../../../lib/ui";
-import a from "../../../ansichten.module.css";
 import t2 from "../../../../lib/tests/tests.module.css";
 import u from "../../umfragen.module.css";
 
@@ -54,7 +52,6 @@ export default function TeamLoadPage() {
   const zoneCls = (z: Zone | null) => (z === "high" || z === "very_high" ? u.unusual : undefined);
   return (
     <Shell title={t("uebersicht")} back={{ href: `/leistung?team=${teamId}`, label: tn("eintrag.leistung") }}>
-      <a href="/umfragen" className={a.back}><ChevronLeft size={18} aria-hidden />{t("zurueck")}</a>
       {team && <p className={u.meta}>{team.name}</p>}
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={4} />) : data.players.length === 0 ? <Notice>{t("nochKeineWerte")}</Notice> : (

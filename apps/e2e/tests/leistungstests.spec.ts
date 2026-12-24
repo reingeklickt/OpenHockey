@@ -101,6 +101,8 @@ test.describe.serial("M16: Leistungstests", () => {
     await expect(page).toHaveURL(/\/tests\/vergleich/);
     await expect(page.getByRole("row", { name: /Ben Beispiel/ })).toContainText("192");
     await expect(page.getByRole("row", { name: /Finn Beispiel/ })).toHaveCount(0);
+    // /review 23.12.: zurück zu „Team“, nicht auf „Tests“ des Trainerstabs.
+    await expect(page.getByRole("main").getByRole("link", { name: "Team", exact: true })).toHaveAttribute("href", "/team");
     await page.goto(`/spieler/${benId}`);
     await expect(page.getByRole("region", { name: "Leistungstests" })).toContainText("192");
 
