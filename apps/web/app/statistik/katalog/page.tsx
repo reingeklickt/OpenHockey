@@ -3,13 +3,12 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, Plus } from "lucide-react";
 import { api, useMe } from "../../../lib/api";
-import { Actions, Button, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Segmented, Shell, Surface, useToast, WhoSees } from "../../../lib/ui";
+import { Actions, Button, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Segmented, Shell, Surface, useToast, WhoSees } from "../../../lib/ui";
 import st from "../statistik.module.css";
 import { localizedAt } from "../../../lib/labels";
 
 interface Metric { key: string; name: string; short: string; unit: string | null; valueType: string; scope: string; origin: string; standard: boolean; archived: boolean }
 type Scope = "player" | "goalie" | "team";
-const SCOPE_DE = localizedAt("statistik.katalog.scopeDe", ["player", "goalie", "team"] as const);
 const ORIGIN_DE = localizedAt("statistik.katalog.originDe", ["event", "computed", "recorded", "adapter"] as const) as Readonly<Record<string, string>>;
 
 /** Schlüssel aus dem Namen: Kleinbuchstaben, Umlaute ausgeschrieben, sonst _ (wie die API es verlangt). */
@@ -30,7 +29,7 @@ export default function Katalog() {
   const [scope, setScope] = useState<Scope>("player");
   const [edit, setEdit] = useState<Record<string, { name: string; short: string }>>({});
   const [error, setError] = useState("");
-  const load = useCallback(() => api<{ metrics: Metric[] }>("/metrics").then((d) => setList(d.metrics)).catch((e) => setError(e.message)), []);
+  const load = useCallback(() => { setError(""); return api<{ metrics: Metric[] }>("/metrics").then((d) => setList(d.metrics)).catch((e) => setError(e.message)); }, []);
   useEffect(() => { void load(); }, [load]);
 
   async function patch(m: Metric, body: object, done: string) {
@@ -46,10 +45,10 @@ export default function Katalog() {
     <Shell title={t("werteDerStatistik")}>
       {back}
       <p className={st.lead}>{t("dieUeblichenWerteIm")}</p>
-      {error && <Notice tone="error">{error}</Notice>}
-      <div className={st.toolbar}><Segmented label={t("bereich")} options={(["player", "goalie", "team"] as const).map((id) => ({ id, label: SCOPE_DE[id] }))} value={scope} onChange={setScope} /></div>
-      {!list ? <Loading lines={6} /> : (
-        <GroupedList title={SCOPE_DE[scope]}>
+      {error && list && <Notice tone="error">{error}</Notice>}
+      <div className={st.toolbar}><Segmented label={t("bereich")} options={(["player", "goalie", "team"] as const).map((id) => ({ id, label: t(`scopeDe.${id}`) }))} value={scope} onChange={setScope} /></div>
+      {!list ? (error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading lines={6} />) : (
+        <GroupedList title={t(`scopeDe.${scope}`)}>
           {shown.map((m) => {
             const e = edit[m.key];
             return (
@@ -57,7 +56,7 @@ export default function Katalog() {
                 value={!e ? (
                   <Actions>
                     <Button variant="plain" aria-label={t("umbenennen2", { name: m.name })} onPress={() => setEdit({ ...edit, [m.key]: { name: m.name, short: m.short } })}>{t("umbenennen")}</Button>
-                    <Button variant="plain" aria-label={`${m.name} ${m.archived ? "einblenden" : "ausblenden"}`} onPress={() => patch(m, { archived: !m.archived }, m.archived ? t("wertWiederEingeblendet") : t("wertAusgeblendet"))}>{m.archived ? t("einblenden") : t("ausblenden")}</Button>
+                    <Button variant="plain" aria-label={t(m.archived ? "einblendenName" : "ausblendenName", { name: m.name })} onPress={() => patch(m, { archived: !m.archived }, m.archived ? t("wertWiederEingeblendet") : t("wertAusgeblendet"))}>{m.archived ? t("einblenden") : t("ausblenden")}</Button>
                   </Actions>
                 ) : undefined}>
                 {e ? (

@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
@@ -44,6 +44,10 @@ beforeAll(async () => {
   await app.init();
 });
 afterAll(() => app.close());
+
+/** Uhr der API stellen (nur `Date`): Testtage liegen fest im März 2027, die Verteilung zählt nur bis zum heutigen Vereinstag. */
+const at = (iso: string) => vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
+afterEach(() => { vi.useRealTimers(); });
 
 const day = async (agent: any, heldOn: string, name: string, keys = ["test_sprint_30", "test_broad_jump"]) =>
   (await send(agent, "post", "/test-days", { teamId: ids.u11, heldOn, name, metricKeys: keys }).expect(201)).body.id as string;
@@ -125,6 +129,7 @@ describe("M21 Teil C: Soll-Ist", () => {
   });
 
   it("zwei Testtage am selben Tag: CSV und Verteilung nehmen den später angelegten, wie die Seite; ohne Mindestwert heißt es „Ziel nicht erreicht“", async () => {
+    at("2027-03-10T12:00:00Z");
     const anna = await playerId("Anna");
     const coach = await login("trainer@dummy.test");
     const admin = await login("admin@dummy.test");
@@ -144,6 +149,7 @@ describe("M21 Teil C: Soll-Ist", () => {
   });
 
   it("Verteilung je Altersklasse nur für metric:manage und erst ab 5 Spielern", async () => {
+    at("2027-03-10T12:00:00Z");
     const coach = await login("trainer@dummy.test");
     await coach.get("/tests/catalog/test_pullups/distribution").expect(403);
     const admin = await login("admin@dummy.test");
@@ -158,6 +164,15 @@ describe("M21 Teil C: Soll-Ist", () => {
     const many = (await admin.get("/tests/catalog/test_pullups/distribution").expect(200)).body;
     const c2 = many.classes.find((c: any) => c.n >= 5);
     expect(c2.stats).toEqual(expect.objectContaining({ n: 5, median: 5 }));
+    // #213: Ein Testtag von morgen zählt erst ab morgen, nach dem Kalendertag des Vereins (Europe/Berlin), nicht nach UTC.
+    const players = (await db.select().from(s.players).where(eq(s.players.clubId, ids.clubId)));
+    const d3 = await day(coach, "2027-03-11", "Morgen", ["test_pullups"]);
+    for (const p of [...more, ...players.filter((x) => ["Anna", "Ben"].includes(x.firstName))]) await put(coach, d3, p.id, "test_pullups", 1, 30);
+    const median = async () => (await admin.get("/tests/catalog/test_pullups/distribution").expect(200)).body.classes.find((c: any) => c.n >= 5).stats.median;
+    at("2027-03-10T22:30:00Z"); // 23:30 Uhr am 10.03.
+    expect(await median()).toBe(5);
+    at("2027-03-10T23:30:00Z"); // 00:30 Uhr am 11.03.
+    expect(await median()).toBe(30);
     await admin.get("/tests/catalog/gibt_es_nicht/distribution").expect(404);
   });
 });

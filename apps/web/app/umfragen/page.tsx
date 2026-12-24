@@ -1,9 +1,9 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ClipboardCheck, Plus } from "lucide-react";
 import { api, fmt, useMe } from "../../lib/api";
-import { Actions, Button, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, StatusPill, WhoSees } from "../../lib/ui";
+import { Actions, Button, EmptyState, GroupedList, Loading, LoadError, Notice, Row, SelectField, Shell, StatusPill, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import type { ListItem, MineItem } from "./types";
 import u from "./umfragen.module.css";
@@ -28,11 +28,13 @@ export default function Umfragen() {
     api<{ items: MineItem[] }>("/me/surveys").then((r) => setMine(r.items)).catch((e) => setError(e.message));
   }, [on]);
   useEffect(() => { if (!teamId && staffTeams[0]) setTeamId(staffTeams[0].id); }, [staffTeams, teamId]);
-  useEffect(() => {
+  const [listError, setListError] = useState("");
+  const loadList = useCallback(() => {
     if (!teamId) return;
-    setList(null);
-    api<{ canManage: boolean; items: ListItem[] }>(`/teams/${teamId}/surveys`).then(setList).catch((e) => setError(e.message));
+    setList(null); setListError("");
+    api<{ canManage: boolean; items: ListItem[] }>(`/teams/${teamId}/surveys`).then(setList).catch((e) => setListError(e.message));
   }, [teamId]);
+  useEffect(() => { loadList(); }, [loadList]);
 
   if (me && !on) return <Shell title={t("titel")} area="mitteilungen"><Notice tone="info">{t("modulAus")}</Notice></Shell>;
 
@@ -64,7 +66,7 @@ export default function Umfragen() {
             <SelectField label={t("team")} value={teamId} onChange={(e) => setTeamId(e.target.value)}><TeamOptions teams={staffTeams} /></SelectField>
           )}
           {list?.canManage && <Actions><Button variant="primary" onPress={() => { window.location.href = `/umfragen/neu?team=${encodeURIComponent(teamId)}`; }}><Plus size={18} aria-hidden />{t("neuerFragebogen")}</Button></Actions>}
-          {!list ? <Loading lines={3} /> : list.items.length === 0 ? <EmptyState icon={ClipboardCheck}>{t("nochKeine")}</EmptyState> : (
+          {!list ? (listError ? <LoadError onRetry={loadList}>{listError}</LoadError> : <Loading lines={3} />) : list.items.length === 0 ? <EmptyState icon={ClipboardCheck}>{t("nochKeine")}</EmptyState> : (
             <GroupedList>
               {list.items.map((i) => (
                 <Row key={i.id} href={`/umfragen/${i.id}`}

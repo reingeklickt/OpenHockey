@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { TARGET_AGE, TEST_GROUPS, type AgeClass, type TestGroup } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
-import { Actions, Button, Field, Loading, Notice, Section, Segmented, Shell, SrOnly, Surface, useToast, WhoSees } from "../../../lib/ui";
+import { Actions, Button, Field, Loading, LoadError, Notice, Section, Segmented, Shell, SrOnly, Surface, useToast, WhoSees } from "../../../lib/ui";
 import { fmtNumber } from "../../../lib/tests/TestHistory";
 import { TEST_GROUP_L } from "../../../lib/labels";
 import { TargetsEditor, type CatalogOf, type Target } from "../Targets";
@@ -34,7 +34,7 @@ export default function TargetOverview() {
   const [open, setOpen] = useState<string | null>(null);
   const [classes, setClasses] = useState<ClassDraft[] | null>(null);
   const editor = useRef<HTMLDivElement>(null);
-  const load = useCallback(() => api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)), []);
+  const load = useCallback(() => { setError(""); return api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)); }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (open) editor.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [open]);
 
@@ -56,8 +56,8 @@ export default function TargetOverview() {
   return (
     <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
       <p className={st.lead}>{t("lead")}</p>
-      {error && <Notice tone="error">{error}</Notice>}
-      {!data ? <Loading lines={6} /> : (
+      {error && data && <Notice tone="error">{error}</Notice>}
+      {!data ? (error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading lines={6} />) : (
         <>
           {data.canManage && (
             <Section title={t("einstellungen")}>

@@ -11,6 +11,7 @@ import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
 import { appLocale, tx } from "../../lib/locale";
 import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, STAFF_ROLE_L, localizedAt } from "../../lib/labels";
+import { numericDay } from "../../lib/views";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Staff { id: string; userId: string; name: string; role: string; title: string | null; validFrom: string; validTo: string | null; licenses?: { name: string; validUntil?: string | null }[] }
@@ -25,7 +26,6 @@ interface Player { id: string; firstName: string; lastName: string; birthDate: s
 interface Preview { hash: string; ok: boolean; errors: { line: number; message: string }[]; counts: { new: number; exists: number; invites: number }; rows: { line: number; firstName: string; lastName: string; team: string; status: string }[] }
 
 const ROLE_L: Record<string, string> = STAFF_ROLE_L;
-const deDate = (d: string) => d.split("-").reverse().join(".");
 /** Zeitpunkt (ISO) als Datum in deutscher Schreibweise. */
 const deDay = (iso: string) => new Date(iso).toLocaleDateString(appLocale());
 /** So viele Treffer zeigt die Personenauswahl im Trainerstab; darüber hilft die Suche. */
@@ -121,7 +121,7 @@ export default function Stammdaten() {
       <div className={st.bar}>
         <Segmented label={tr("bereich")} options={tabs} value={tab} onChange={(v) => { setTab(v); setError(""); setInfo(""); }} />
         <SelectField label={tr("saison")} value={seasonId} onChange={(e) => setSeasonId(e.target.value)}>
-          {seasons.map((x) => <option key={x.id} value={x.id}>{tr("bis", { name: x.name, v2: deDate(x.startDate), v3: deDate(x.endDate) })}</option>)}
+          {seasons.map((x) => <option key={x.id} value={x.id}>{tr("bis", { name: x.name, v2: numericDay(x.startDate), v3: numericDay(x.endDate) })}</option>)}
         </SelectField>
       </div>
       {!msgInCard && error && <Notice tone="error">{error}</Notice>}
@@ -130,7 +130,7 @@ export default function Stammdaten() {
       {tab === "saisons" && isAdmin && (
         <Section title={tr("saisons")}>
           <ul className={s.list}>
-            {seasons.map((x) => <li key={x.id} className={s.item}><div className={s.itemMain}><span className={s.itemTitle}>{x.name}</span><span className={s.sub}>{tr("bis2", { v1: deDate(x.startDate), v2: deDate(x.endDate) })}</span></div>{x.id === seasonId && <StatusPill tone="info">{tr("gewaehlt")}</StatusPill>}</li>)}
+            {seasons.map((x) => <li key={x.id} className={s.item}><div className={s.itemMain}><span className={s.itemTitle}>{x.name}</span><span className={s.sub}>{tr("bis2", { v1: numericDay(x.startDate), v2: numericDay(x.endDate) })}</span></div>{x.id === seasonId && <StatusPill tone="info">{tr("gewaehlt")}</StatusPill>}</li>)}
           </ul>
           <Surface as="form" className={`${s.form} ${st.gap}`} aria-label={tr("neueSaison")} onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
             e.preventDefault();
@@ -247,7 +247,7 @@ export default function Stammdaten() {
               // Nach dem Speichern Funktion und Zeitraum leeren, damit der nächste Eintrag nicht versehentlich dieselben Daten bekommt.
               const clear = () => { for (const n of ["title", "from", "to"]) { const el = formEl.elements.namedItem(n) as HTMLInputElement | null; if (el) el.value = ""; } };
               act(() => api(`/teams/${f.get("team")}/staff`, { method: "PUT", body: { userId: f.get("person"), role: f.get("staffRole"), ...(title && { title }), ...(from && { from }), ...(to && { to }) } }).then(clear),
-                tr(later ? "staffLater" : "staffNow", { who: who?.name ?? tr("diePerson"), from: deDate(from), role: (ROLE_L as Record<string, string>)[String(f.get("staffRole"))] ?? "", team: team?.name ?? tr("demTeam"), until: to ? tr("staffUntil", { to: deDate(to) }) : "" }));
+                tr(later ? "staffLater" : "staffNow", { who: who?.name ?? tr("diePerson"), from: numericDay(from), role: (ROLE_L as Record<string, string>)[String(f.get("staffRole"))] ?? "", team: team?.name ?? tr("demTeam"), until: to ? tr("staffUntil", { to: numericDay(to) }) : "" }));
             }}>
               <h3 className={st.formTitle}>{tr("trainerstabErgaenzen")}</h3>
               <div className={s.two}>
@@ -374,13 +374,13 @@ export default function Stammdaten() {
             <ul className={`${s.list} ${st.gap}`}>
               {shown.map((p) => {
                 const expanded = open === p.id;
-                const teamsText = p.memberships.length === 0 ? (p.formerSince ? tr("ehemaligSeit", { v1: deDate(p.formerSince) }) : tr("ohneTeam")) : p.memberships.map((m) => `${teamName.get(m.teamId) ?? tr("anderesTeamSaison")}${m.kind !== "primary" ? ` (${MEMBERSHIP_KIND_L[m.kind]})` : ""}${m.current ? "" : tx()("stammdaten.abSaisonstart")}`).join(", ");
+                const teamsText = p.memberships.length === 0 ? (p.formerSince ? tr("ehemaligSeit", { v1: numericDay(p.formerSince) }) : tr("ohneTeam")) : p.memberships.map((m) => `${teamName.get(m.teamId) ?? tr("anderesTeamSaison")}${m.kind !== "primary" ? ` (${MEMBERSHIP_KIND_L[m.kind]})` : ""}${m.current ? "" : tx()("stammdaten.abSaisonstart")}`).join(", ");
                 return (
                   <li key={p.id} className={s.block}>
                     <button type="button" className={st.rowButton} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : p.id)}>
                       <span className={s.itemMain}>
                         <span className={s.itemTitle}>{p.firstName} {p.lastName}</span>
-                        <span className={s.sub}>{deDate(p.birthDate)}, {teamsText}, {p.parentCount} {p.parentCount === 1 ? tr("elternteil") : tr("eltern")}</span>
+                        <span className={s.sub}>{numericDay(p.birthDate)}, {teamsText}, {p.parentCount} {p.parentCount === 1 ? tr("elternteil") : tr("eltern")}</span>
                       </span>
                       <span className={st.pills}>
                         {p.erasureRequestedAt && <StatusPill tone="error">{tr("loeschantrag")}</StatusPill>}
@@ -395,8 +395,8 @@ export default function Stammdaten() {
                         <p className={s.sub}><a href={`/spieler/${p.id}`}>{tr("profilOeffnen")}</a>{" "}{tr("sportlicheAngabenLeiheHistorie")}</p>
                         {p.consent !== null && <p className={s.sub}>{tr("einwilligung")}{" "}{p.consent ? tr("liegtVor") : tr("fehltNochFuerDen")}</p>}
                         {p.erasureRequestedAt && <Notice tone="error">{tr("loeschantragVom", { v1: new Date(p.erasureRequestedAt).toLocaleDateString(appLocale()) })}{isAdmin ? tr("pruefenUndAnonymisierenOder") : tx()("stammdaten.entscheidetAdmin")}</Notice>}
-                        {p.ageLimitSoon && <Notice tone="warning">{tr("erreichtAmDieAltersgrenze", { v1: deDate(p.ageLimitDate), firstName: p.firstName })}</Notice>}
-                        {p.ageLimitReached && <Notice tone="warning">{tr("hatAmDieAltersgrenze", { v1: deDate(p.ageLimitDate), firstName: p.firstName })}</Notice>}
+                        {p.ageLimitSoon && <Notice tone="warning">{tr("erreichtAmDieAltersgrenze", { v1: numericDay(p.ageLimitDate), firstName: p.firstName })}</Notice>}
+                        {p.ageLimitReached && <Notice tone="warning">{tr("hatAmDieAltersgrenze", { v1: numericDay(p.ageLimitDate), firstName: p.firstName })}</Notice>}
                         {(p.account || p.canHaveAccount) && <p className={s.sub}>{tr("spielerkonto")}{" "}{p.account ? `${ACCOUNT_DE[p.account.status]}${p.account.email ? ` (${p.account.email})` : ""}` : tx()("stammdaten.keins")}</p>}
 
                         <h4 className={st.panelTitle}>{tr("teams")}</h4>

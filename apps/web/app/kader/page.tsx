@@ -6,7 +6,7 @@ import { ArrowLeftRight, Users } from "lucide-react";
 import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { slotLabel } from "../../lib/Venue";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
-import { deDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
+import { numericDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import s from "../ansichten.module.css";
 import k from "./kader.module.css";
 import { ChevronRight } from "lucide-react";
@@ -81,7 +81,7 @@ export default function Kader() {
               {ov.iceSlots.length > 0 && (
                 <GroupedList title={tr("eiszeiten")} footer={<WhoSees>{tr("festeBloeckeDieDer")}</WhoSees>}>
                   {ov.iceSlots.map((x) => (
-                    <Row key={x.id} sub={`${x.venueName}${x.validFrom > today ? tr("ab", { v1: deDay(x.validFrom) }) : ""}${x.validTo ? tr("bis", { v1: deDay(x.validTo) }) : ""}${x.note ? `. ${x.note}` : ""}`}>{slotLabel(x)}</Row>
+                    <Row key={x.id} sub={`${x.venueName}${x.validFrom > today ? tr("ab", { v1: numericDay(x.validFrom) }) : ""}${x.validTo ? tr("bis", { v1: numericDay(x.validTo) }) : ""}${x.note ? `. ${x.note}` : ""}`}>{slotLabel(x)}</Row>
                   ))}
                 </GroupedList>
               )}
@@ -137,7 +137,7 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
                     </span>}
                     <span className={k.status}>
                       {unavailable ? <StatusPill tone="warning">{tr("nichtVerfuegbarBis", { v1: shortDay(p.unavailableUntil!, today) })}</StatusPill>
-                        : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? tr("leihe") : "verliehen"}{" "}{tr("bis2", { v1: shortDay(p.loan.endsOn, today) })}</StatusPill> : null}
+                        : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? tr("leihe") : tr("verliehen")}{" "}{tr("bis2", { v1: shortDay(p.loan.endsOn, today) })}</StatusPill> : null}
                     </span>
                     <ChevronRight className={k.chev} size={18} aria-hidden />
                   </a>

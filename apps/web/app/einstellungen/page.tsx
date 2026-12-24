@@ -6,7 +6,7 @@ import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
 import { SELF_EDIT_FIELDS, VENUE_KINDS, type SelfEditField } from "@openhockey/shared";
 import { slotLabel, useVenues, type IceSlot, type Venue } from "../../lib/Venue";
-import { deDay } from "../../lib/views";
+import { numericDay } from "../../lib/views";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, TwoPane, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { SELF_EDIT_L, VENUE_KIND_L, weekdayL } from "../../lib/labels";
@@ -327,7 +327,7 @@ function IceSlots({ venue }: { venue: Venue }) {
             <li key={x.id} className={s.item}>
               <div className={s.itemMain}>
                 <span className={s.itemTitle}>{slotLabel(x)}, {x.teamName}</span>
-                <span className={s.sub}>{tr("ab", { v1: deDay(x.validFrom) })}{x.validTo ? tx()("allgemein.bisDatum", { date: deDay(x.validTo) }) : ""}{x.note ? `, ${x.note}` : ""}</span>
+                <span className={s.sub}>{tr("ab", { v1: numericDay(x.validFrom) })}{x.validTo ? tx()("allgemein.bisDatum", { date: numericDay(x.validTo) }) : ""}{x.note ? `, ${x.note}` : ""}</span>
               </div>
               <Button variant="plain" aria-label={tr("eiszeitEntfernen", { v1: slotLabel(x), teamName: x.teamName })} onPress={async () => {
                 if (!(await confirm({ title: tr("eiszeitEntfernen2"), confirm: tr("entfernen"), message: tr("fuerBestehendeTermineBleiben", { v1: slotLabel(x), teamName: x.teamName }) }))) return;

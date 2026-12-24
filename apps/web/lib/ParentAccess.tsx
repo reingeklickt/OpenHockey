@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Notice, Section, Surface, Toggle } from "./ui";
 import s from "./settings.module.css";
+import { numericDay } from "./views";
 
 interface Info {
   player: { firstName: string; limit: number; limitDate: string; overLimit: boolean } | null;
   parents: { linkId: string; name: string; optIn: boolean }[];
 }
-const deDate = (d: string) => d.split("-").reverse().join(".");
 
 /**
  * M7: Eltern-Zugriff aus Sicht des Spielers. Ab der Altersgrenze sehen und antworten Eltern nur mit Zustimmung.
@@ -43,7 +43,7 @@ export function ParentAccess() {
         <p className={s.text}>
           {p.overLimit
             ? t("duBistOderAelter", { limit: p.limit })
-            : t("bisZumKoennenDeine", { v1: deDate(p.limitDate) })}
+            : t("bisZumKoennenDeine", { v1: numericDay(p.limitDate) })}
         </p>
         {info.parents.length === 0 && <p className={s.text}>{t("mitDeinemKontoIst")}</p>}
       </Surface>

@@ -1,13 +1,13 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { localToUtc } from "@openhockey/shared";
-import { api, ApiError, useMe } from "../../../../lib/api";
+import { api, ApiError, dateLabel, useMe } from "../../../../lib/api";
 import { homePath } from "../../../../lib/shell/nav";
 import { CalendarPlus } from "lucide-react";
-import { Actions, Button, Field, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
-import { ConflictWarning, slotLabel, useVenues, venueConflictOf, type IceSlot, type VenueWarning } from "../../../../lib/Venue";
+import { Actions, Button, Field, LoadError, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
+import { ConflictWarning, useVenues, venueConflictOf, type IceSlot, type VenueWarning } from "../../../../lib/Venue";
 import { nextSlotDay, spanOf, todayIn, withEnd, withStart, type Span } from "../../../../lib/views";
 import { useSubgroups } from "../../../../lib/Subgroups";
 import s from "../../../verwaltung.module.css";
@@ -33,11 +33,17 @@ export default function NewEvent() {
   const [span, setSpan] = useState<Span>({ start: "", end: "", minutes: DEFAULT_MINUTES });
   const [endTouched, setEndTouched] = useState(false);
   const [slots, setSlots] = useState<IceSlot[]>([]);
-  useEffect(() => { api<{ slots: IceSlot[] }>(`/teams/${id}/ice-slots`).then((r) => setSlots(r.slots)).catch(() => setSlots([])); }, [id]);
+  const [slotsFailed, setSlotsFailed] = useState(false);
+  const loadSlots = useCallback(() => {
+    setSlotsFailed(false);
+    // Kein Recht oder Bereich aus: es gibt keine Vorschläge. Alles andere ist ein Ladefehler und wird gesagt (#218).
+    api<{ slots: IceSlot[] }>(`/teams/${id}/ice-slots`).then((r) => setSlots(r.slots)).catch((e) => { setSlots([]); setSlotsFailed(e.status !== 403 && e.status !== 404); });
+  }, [id]);
+  useEffect(() => { loadSlots(); }, [loadSlots]);
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const slotsTitle = useId();
   const dayOf = (x: IceSlot) => nextSlotDay(x, todayIn(tz), new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()));
-  const usable = slots.filter((x) => dayOf(x) !== null);
+  const usable = slots.filter((x) => dayOf(x) !== null).sort((x, y) => `${dayOf(x)}${x.startsAt}`.localeCompare(`${dayOf(y)}${y.startsAt}`));
   function pickSlot(x: IceSlot) {
     const day = dayOf(x);
     if (!day) return;
@@ -73,11 +79,12 @@ export default function NewEvent() {
   return (
     <Shell title={team ? tr("neuerTerminTeam", { team: team.name }) : tr("neuerTermin")}>
       <Surface as="form" className={s.form} onSubmit={submit} onChange={() => { if (pastOk) { setPastOk(false); setError(""); } setConflict(null); }}>
+        {slotsFailed && <LoadError onRetry={loadSlots}>{tr("eiszeitenFehler")}</LoadError>}
         {usable.length > 0 && (
           <div role="group" aria-labelledby={slotsTitle}>
             <p id={slotsTitle} className={s.label}>{tr("eiszeitUebernehmen")}</p>
             <div className={n.slots}>
-              {usable.map((x) => <Button key={x.id} onPress={() => pickSlot(x)}>{tr("eiszeitKnopf", { zeit: slotLabel(x), halle: x.venueName })}</Button>)}
+              {usable.map((x) => <Button key={x.id} onPress={() => pickSlot(x)}>{tr("eiszeitKnopf", { tag: dateLabel(`${dayOf(x)!}T12:00:00Z`, "UTC"), zeit: `${x.startsAt}–${x.endsAt}`, halle: x.venueName })}</Button>)}
             </div>
           </div>
         )}

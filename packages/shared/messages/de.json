@@ -62,7 +62,8 @@
       "yes": "Ja",
       "maybe": "Vielleicht",
       "no": "Nein"
-    }
+    },
+    "erneutVersuchen": "Erneut versuchen"
   },
   "fusszeile": {
     "impressum": "Impressum",
@@ -318,7 +319,8 @@
       "wert": "Wert",
       "zurueck": "Zurück",
       "weiter": "Weiter",
-      "aufDasSenden": "{length} {v2} auf das Senden"
+      "aufDasSenden": "{length} {v2} auf das Senden",
+      "abgelehnt": "{count, plural, one {# Wert} other {# Werte}} nicht gespeichert, bitte unten prüfen"
     },
     "testtag": {
       "testtagNichtGefunden": "Testtag nicht gefunden.",
@@ -418,7 +420,8 @@
       "eigeneAuswahl": "Eigene Auswahl",
       "programmOption": "{name} ({von}–{bis} Jahre)",
       "testEinblenden": "{name} einblenden",
-      "testAusblenden": "{name} ausblenden"
+      "testAusblenden": "{name} ausblenden",
+      "nameVorschlag": "Leistungstest"
     },
     "uebersichtRichtwerte": {
       "titel": "Richtwerte",
@@ -696,7 +699,7 @@
     "belegung": "Belegung der Halle: Termine aller Teams. Termine fremder Teams lassen sich nicht öffnen.",
     "zuViele": "In diesem Monat sind sehr viele Termine. Es werden nur die ersten 500 gezeigt. Bitte wähle oben ein Team.",
     "monatLabel": "Monat {month}",
-    "tagLabel": "{day}{today, select, true {, heute} other {}}: {count, plural, =0 {keine Termine} one {1 Termin} other {# Termine}}",
+    "tagLabel": "{day}{today, select, true {, heute} other {}}: {count, plural, =0 {keine Termine} one {1 Termin} other {# Termine}}{cancelled, plural, =0 {} one {, # fällt aus} other {, # fallen aus}}",
     "weitere": "+{count} weitere",
     "leerMonat": "In diesem Monat gibt es {team, select, true {für dieses Team } other {}}{venue, select, true {in dieser Halle } other {}}keine Termine.",
     "leerTag": "An diesem Tag gibt es keine Termine.",
@@ -1350,7 +1353,8 @@
         "staff_email": "E-Mail",
         "staff_shared_contacts": "Freigegebene Kontakte"
       }
-    }
+    },
+    "verliehen": "verliehen"
   },
   "koerpermasse": {
     "loeschen": "{label} löschen?",
@@ -1488,7 +1492,7 @@
   },
   "terminNeu": {
     "eiszeitUebernehmen": "Eiszeit übernehmen",
-    "eiszeitKnopf": "{zeit}, {halle}",
+    "eiszeitKnopf": "{tag}, {zeit}, {halle}",
     "endeVorschlag": "Vorschlag: {min} Minuten nach Beginn",
     "bitteBeginnUndEnde": "Bitte Beginn und Ende vollständig angeben.",
     "dasEndeMussNach": "Das Ende muss nach dem Beginn liegen.",
@@ -1520,7 +1524,8 @@
     "abbrechen": "Abbrechen",
     "anlegenUndElternVon": "Anlegen und Eltern von {v1} benachrichtigen",
     "neuerTerminTeam": "Neuer Termin {team}",
-    "anlegenTeilgruppe": "Anlegen und Eltern der Teilgruppe {name} benachrichtigen"
+    "anlegenTeilgruppe": "Anlegen und Eltern der Teilgruppe {name} benachrichtigen",
+    "eiszeitenFehler": "Die Eiszeiten des Teams konnten nicht geladen werden. Du kannst den Termin auch ohne Vorschlag anlegen."
   },
   "training": {
     "plaene": "Pläne",
@@ -2057,7 +2062,8 @@
       "allesGesendet": "Alles gesendet.",
       "dasSpielIstAusgefallen": "Das Spiel ist ausgefallen.",
       "dasSpielIstBeendet": "Das Spiel ist beendet. Nachträge gehen hier noch 24 Stunden, danach im Spielbericht.",
-      "geradeAuchAbsprechenWer": "gerade auch. Absprechen, wer was erfasst, sonst zählt ein Tor doppelt.",
+      "verlaengerungKurz": "V",
+      "geradeAuchAbsprechenWer": "{names} {count, plural, one {erfasst} other {erfassen}} gerade auch. Absprechen, wer was erfasst, sonst zählt ein Tor doppelt.",
       "nichtGespeichert": "Nicht gespeichert: {message}",
       "verwerfen": "Verwerfen",
       "aenderungGespeichert": "Änderung gespeichert.",
@@ -2087,9 +2093,12 @@
       "nochNichtsErfasst": "Noch nichts erfasst.",
       "wartet": "wartet",
       "bearbeiten": "{title} bearbeiten",
-      "loeschen3": "{title} löschen"
+      "loeschen3": "{title} löschen",
+      "abgelehnt": "{count, plural, one {# Eintrag} other {# Einträge}} nicht gespeichert, bitte unten prüfen."
     },
-    "ausgefallen": "Ausgefallen"
+    "ausgefallen": "Ausgefallen",
+    "archivierenName": "{name} archivieren",
+    "wiederAktivierenName": "{name} wieder aktivieren"
   },
   "statistik": {
     "statistik": "Statistik",
@@ -2201,7 +2210,9 @@
       },
       "feldspieler": "Feldspieler",
       "torhueter": "Torhüter",
-      "team": "Team"
+      "team": "Team",
+      "einblendenName": "{name} einblenden",
+      "ausblendenName": "{name} ausblenden"
     },
     "inDiesemWettbewerb": " in diesem Wettbewerb",
     "nurBeendeteSpiele": "Die Statistik rechnet nur mit Spielen, die als beendet markiert sind."

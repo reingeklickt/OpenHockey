@@ -7,6 +7,7 @@ import { StaffPlan, dropKey, type StaffAdd, type StaffNow } from "./StaffPlan";
 import { Actions, Button, EmptyState, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useConfirm } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import { appLocale, tx } from "../../lib/locale";
+import { numericDay } from "../../lib/views";
 
 interface Season { id: string; name: string; startDate: string; endDate: string }
 interface Team { id: string; name: string; ageGroup: string; archived: boolean; playerCount: number; staff?: StaffNow[]; staffPlanned?: StaffNow[] }
@@ -20,7 +21,6 @@ interface Result {
   players: { playerId: string; firstName: string; lastName: string; fromTeamId: string; fromName: string; toName: string | null }[];
 }
 
-const deDate = (d: string) => d.split("-").reverse().join(".");
 
 /** Saisonwechsel als Assistent: Teams fortführen, Aufrücken und Austritte festlegen, Vorschau, dann ausführen. */
 export default function Saisonwechsel() {
@@ -136,7 +136,7 @@ export default function Saisonwechsel() {
           <SelectField label={tr("vonSaison")} value={from} onChange={(e) => setFrom(e.target.value)}>{seasons.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField>
           <SelectField label={tr("inSaison")} value={to} onChange={(e) => { setTo(e.target.value); setPreview(null); }}>
             <option value="">{tr("bitteWaehlen")}</option>
-            {seasons.filter((x) => x.id !== from).map((x) => <option key={x.id} value={x.id}>{tr("ab", { name: x.name, v2: deDate(x.startDate) })}</option>)}
+            {seasons.filter((x) => x.id !== from).map((x) => <option key={x.id} value={x.id}>{tr("ab", { name: x.name, v2: numericDay(x.startDate) })}</option>)}
           </SelectField>
         </Surface>
         {seasons.length > 0 && seasons.every((x) => x.id === from) && (

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, Dumbbell, Image as ImageIcon, Plus, Printer } from "lucide-react";
 import { api, fmt, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Segmented, Shell, Stat, Stats, StatusPill, WhoSees } from "../../lib/ui";
-import { deDay, getParam, setParams, todayIn, trainingTeams } from "../../lib/views";
+import { numericDay, getParam, setParams, todayIn, trainingTeams } from "../../lib/views";
 import t from "./training.module.css";
 import { appLocale, tx } from "../../lib/locale";
 import { TYPE_L } from "../../lib/labels";
@@ -208,7 +208,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={5} />) : (
         <>
-          <p className={t.meta}>{tq("bis2", { name: data.team.name, v2: deDay(data.from), v3: deDay(data.to) })}</p>
+          <p className={t.meta}>{tq("bis2", { name: data.team.name, v2: numericDay(data.from), v3: numericDay(data.to) })}</p>
           <Stats label={tq("ueberblick")}>
             <Stat value={data.summary.trainings} label={data.summary.trainings === 1 ? tq("training") : tq("trainings")} sub={data.summary.cancelled ? tq("abgesagt", { cancelled: data.summary.cancelled }) : undefined} />
             <Stat value={data.summary.recorded} label={tq("termineMitAnwesenheit")} sub={data.summary.notRecorded ? tq("nochNichtErfasst", { notRecorded: data.summary.notRecorded }) : undefined} />

@@ -9,7 +9,7 @@ import { parseDecimal } from "./decimal";
 import { DecimalField } from "./DecimalField";
 import { appLocale, tx } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, useConfirm, useToast, WhoSees } from "./ui";
-import { deDay } from "./views";
+import { numericDay } from "./views";
 import s from "../app/verwaltung.module.css";
 
 interface Entry { id: string; value: number; measuredOn: string }
@@ -39,7 +39,7 @@ export function BodyHistory({ playerId, onChange }: { playerId: string; onChange
   const r = BODY_RANGE[kind];
 
   async function remove(e: Entry & { kind: BodyKind }) {
-    if (!(await confirm({ title: t("loeschen", { label: BODY_KIND_L[e.kind] }), danger: true, confirm: t("loeschen2"), message: t("vomWirdGeloescht", { v1: fmt(e.kind, e.value), v2: deDay(e.measuredOn) }) }))) return;
+    if (!(await confirm({ title: t("loeschen", { label: BODY_KIND_L[e.kind] }), danger: true, confirm: t("loeschen2"), message: t("vomWirdGeloescht", { v1: fmt(e.kind, e.value), v2: numericDay(e.measuredOn) }) }))) return;
     try { await api(`/players/${playerId}/body/${e.id}`, { method: "DELETE" }); toast.show(t("wertGeloescht")); await load(); onChange(); }
     catch (err: any) { setError(err.message); }
   }
@@ -52,8 +52,8 @@ export function BodyHistory({ playerId, onChange }: { playerId: string; onChange
         {entries.length === 0 && <Row>{t("nochKeineWerteEingetragen")}</Row>}
         {data.bmi != null && <Row>{t("bmi", { value: data.bmi.toLocaleString(appLocale(), { maximumFractionDigits: 1 }) })}</Row>}
         {entries.map((e) => (
-          <Row key={e.id} sub={deDay(e.measuredOn)} value={data.canEdit ? (
-            <Button variant="plain" aria-label={t("vomLoeschen", { label: BODY_KIND_L[e.kind], v2: deDay(e.measuredOn) })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
+          <Row key={e.id} sub={numericDay(e.measuredOn)} value={data.canEdit ? (
+            <Button variant="plain" aria-label={t("vomLoeschen", { label: BODY_KIND_L[e.kind], v2: numericDay(e.measuredOn) })} onPress={() => remove(e)}><Trash2 size={18} aria-hidden /></Button>
           ) : undefined}>
             {BODY_KIND_L[e.kind]}: {fmt(e.kind, e.value)}
           </Row>

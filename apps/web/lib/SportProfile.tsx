@@ -5,7 +5,7 @@ import { PLAYER_POSITIONS, SHOOTS, type PlayerPosition, type SelfEditField, type
 import { api } from "./api";
 import { appLocale } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, WhoSees } from "./ui";
-import { deDay, type Profile } from "./views";
+import { numericDay, type Profile } from "./views";
 import s from "../app/verwaltung.module.css";
 import { POSITION_L, SHOOTS_L } from "./labels";
 
@@ -37,8 +37,8 @@ export function SportProfile({ p, onChange }: { p: Profile; onChange: () => void
         <Row value={p.sport.position ? POSITION_L[p.sport.position] : t("nichtAngegeben")}>{t("position")}</Row>
         <Row value={p.sport.shoots ? SHOOTS_L[p.sport.shoots] : t("nichtAngegeben")}>{p.sport.position === "goalie" ? t("fanghand") : t("schusshand")}</Row>
         {numbers.map((n) => <Row key={n.teamId} value={n.number === null ? t("keineNummer") : `#${n.number}`}>{t("rueckennummer")}{" "}{numbers.length > 1 ? n.teamName : ""}</Row>)}
-        {body && <Row sub={p.sport.heightOn ? t("gemessenAm", { v1: deDay(p.sport.heightOn) }) : undefined} value={p.sport.heightCm ? t("cm", { v1: p.sport.heightCm.toLocaleString(appLocale()) }) : t("nichtAngegeben")}>{t("groesse")}</Row>}
-        {body && <Row sub={p.sport.weightOn ? t("gemessenAm", { v1: deDay(p.sport.weightOn) }) : undefined} value={p.sport.weightKg ? t("kg", { v1: p.sport.weightKg.toLocaleString(appLocale()) }) : t("nichtAngegeben")}>{t("gewicht")}</Row>}
+        {body && <Row sub={p.sport.heightOn ? t("gemessenAm", { v1: numericDay(p.sport.heightOn) }) : undefined} value={p.sport.heightCm ? t("cm", { v1: p.sport.heightCm.toLocaleString(appLocale()) }) : t("nichtAngegeben")}>{t("groesse")}</Row>}
+        {body && <Row sub={p.sport.weightOn ? t("gemessenAm", { v1: numericDay(p.sport.weightOn) }) : undefined} value={p.sport.weightKg ? t("kg", { v1: p.sport.weightKg.toLocaleString(appLocale()) }) : t("nichtAngegeben")}>{t("gewicht")}</Row>}
       </GroupedList>
       {canEdit && <Actions><Button onPress={() => { setError(""); setEditing(true); }}>{t("sportlicheAngabenBearbeiten")}</Button></Actions>}
       </>

@@ -60,11 +60,13 @@ export function todayIn(tz: string, at = new Date()) {
 /** Tag (YYYY-MM-DD) eines Zeitpunkts in der Vereinszeitzone. */
 export const dayKey = (iso: string, tz: string) => todayIn(tz, new Date(iso));
 
-/** Deutsches Datum ohne Wochentag, z. B. „12.01.2027“, aus YYYY-MM-DD. */
-export const deDay = (d: string) => d.split("-").reverse().join(".");
+const dayFormat = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(appLocale(), { timeZone: "UTC", day: "2-digit", month: "2-digit", ...o }).format(new Date(`${d}T12:00:00Z`));
 
-/** Kurzes Datum „24.12.“, mit Jahr nur, wenn es nicht das laufende ist. */
-export const shortDay = (d: string, today: string) => (d.slice(0, 4) === today.slice(0, 4) ? `${d.slice(8)}.${d.slice(5, 7)}.` : deDay(d));
+/** Datum ohne Wochentag in der Sprache der Seite, z. B. „12.01.2027“ (Englisch „12/01/2027“), aus YYYY-MM-DD; ohne Datum leer. */
+export const numericDay = (d: string) => (d ? dayFormat(d, { year: "numeric" }) : "");
+
+/** Kurzes Datum „24.12.“ (Englisch „24/12“), mit Jahr nur, wenn es nicht das laufende ist. */
+export const shortDay = (d: string, today: string) => (d.slice(0, 4) === today.slice(0, 4) ? dayFormat(d, {}) : numericDay(d));
 
 /** Monat als „YYYY-MM“ verschieben. */
 export function shiftMonth(m: string, by: number) {

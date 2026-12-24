@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { gameToRecord, mondayOf, nextSlotDay, nextWeekday, plusMinutes, spanOf, weekOffset, withEnd, withStart } from "../lib/views";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { gameToRecord, mondayOf, nextSlotDay, nextWeekday, numericDay, plusMinutes, shortDay, spanOf, weekOffset, withEnd, withStart } from "../lib/views";
 
 describe("Wochen der Terminliste (Vereinfachung Teil B)", () => {
   it("zählt Kalenderwochen von Montag bis Sonntag", () => {
@@ -82,5 +82,15 @@ describe("„Live erfassen“ auf „Heute“ (/review 23.12.)", () => {
     expect(gameToRecord([g("a", "scheduled"), g("b", "final"), g("c", "live")])?.id).toBe("c");
     expect(gameToRecord([g("a", "final"), g("b", "cancelled"), g("c", "scheduled")])?.id).toBe("c");
     expect(gameToRecord([g("a", "final"), g("b", "cancelled")])).toBeUndefined();
+  });
+});
+
+describe("Datum ohne Uhrzeit in der Sprache der Seite (QA 24.12.)", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it("leeres Datumsfeld bleibt leer (Trainerstab ohne Beginn)", () => { expect(numericDay("")).toBe(""); });
+  it("Deutsch mit Punkten, Englisch mit Schrägstrichen, Jahr nur außerhalb des laufenden", () => {
+    expect([numericDay("2027-01-06"), shortDay("2026-12-24", "2026-12-01"), shortDay("2027-01-06", "2026-12-01")]).toEqual(["06.01.2027", "24.12.", "06.01.2027"]);
+    vi.stubGlobal("document", { documentElement: { lang: "en" } });
+    expect([numericDay("2027-01-06"), shortDay("2026-12-24", "2026-12-01"), shortDay("2027-01-06", "2026-12-01")]).toEqual(["06/01/2027", "24/12", "06/01/2027"]);
   });
 });

@@ -118,7 +118,7 @@ export default function Kalender() {
             if (!d.startsWith(month)) return <span key={d} className={s.cell} data-other aria-hidden><span className={s.day}>{Number(d.slice(8))}</span></span>;
             return (
               <button key={d} type="button" className={s.cell} data-today={d === today || undefined}
-                aria-pressed={day === d} aria-label={t("tagLabel", { day: longDay(d), today: String(d === today), count: evs.length })}
+                aria-pressed={day === d} aria-label={t("tagLabel", { day: longDay(d), today: String(d === today), count: evs.length, cancelled: evs.filter((e) => e.status === "cancelled").length })}
                 onClick={() => setDay(day === d ? null : d)}>
                 <span className={s.day} aria-hidden>{Number(d.slice(8))}</span>
                 <span className={s.dots} aria-hidden>

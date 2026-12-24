@@ -1,8 +1,9 @@
 import { useId, type ReactNode, type SelectHTMLAttributes } from "react";
-import { CircleAlert, CircleCheck, Info } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import s from "./ui.module.css";
 import { appLocale } from "../locale";
+import { Button } from "./Button";
 
 /**
  * Abschnitt einer Seite: Überschrift (h2) plus Inhalt. `label` setzt den Namen der Region, falls er vom Titel abweicht.
@@ -89,6 +90,17 @@ export function Loading({ lines = 3 }: { lines?: number }) {
       <span className={s.srOnly}>{t("laedt")}</span>
       {Array.from({ length: lines }, (_, i) => <span key={i} className={s.skeleton} aria-hidden />)}
     </div>
+  );
+}
+
+/** Laden fehlgeschlagen: sagt es statt der Ladeanzeige und bietet einen neuen Versuch an (Fehlerzustand nach DESIGN.md „Components“). */
+export function LoadError({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
+  const t = useTranslations("ui");
+  return (
+    <>
+      <Notice tone="error">{children}</Notice>
+      <Actions><Button onPress={onRetry}><RotateCcw size={18} aria-hidden />{t("erneutVersuchen")}</Button></Actions>
+    </>
   );
 }
 

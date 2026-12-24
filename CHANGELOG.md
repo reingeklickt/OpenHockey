@@ -27,6 +27,11 @@
 - Helferdienste ohne Recht erzeugten einen Fehler in der Konsole; Upload-Fehler und Elternzugriff zeigen verständliche Meldungen.
 - Testverein: keine Trainings an Feiertagen.
 - Belastung: Kurz nach Mitternacht umfasste der Verlauf eines Spielers einen Tag zu viel.
+- Ladefehler: Tests, Richtwerte, Erfassen, Maßnahmen, Fragebögen, Kader-Export und Eiszeiten zeigen eine Meldung mit „Erneut versuchen“ statt einer endlosen Ladeanzeige (#176, #177, #205–#207, #218).
+- Live-Erfassung und Testwerte melden abgelehnte Einträge, statt „Alles gesendet“ anzuzeigen (#208).
+- Kalender: Absagen im Monatsraster sind auch ohne Farbe erkennbar, Tage auf schmalen Handys groß genug zum Antippen; Kalenderdateien tragen das Datum des Vereins (#190, #191, #216).
+- Neuer Termin: Eiszeit-Knöpfe nennen den Tag (#217). Die Verteilung im Verein zählt keine Testtage in der Zukunft (#213).
+- Englische Oberfläche: Datumsangaben, Vorschlagsnamen und einige Hinweise waren noch deutsch (#209, #210).
 
 ### Für Entwickler
 - Neue Bibliotheken (AGPL-3.0-kompatibel): `@aws-sdk/client-s3` (Apache-2.0), `konva` und `react-konva` (MIT), `simple-statistics` (ISC, Median und Perzentile).
