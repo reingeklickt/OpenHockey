@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, distribution, METRIC_KEY, TARGET_EXPORT_LABELS, MIN_GROUP, schedulePlayerIds, targetFor, targetGapPct, targetPositionOf, targetVerdict, testAge, testResult, testSettingsSchema, visibleTeamIds,
+  can, distribution, localDate, METRIC_KEY, TARGET_EXPORT_LABELS, MIN_GROUP, schedulePlayerIds, targetFor, targetGapPct, targetPositionOf, targetVerdict, testAge, testResult, testSettingsSchema, visibleTeamIds,
   type ActorContext, type MetricDefinition, type TargetRow, type TestAgeBasis, type TestPick, type TestVisibility,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
@@ -233,8 +233,11 @@ export class TestResultsController {
     const [m] = await this.metrics(a.clubId, (await this.db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions)
       .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.key, metricKey), eq(s.metricDefinitions.category, "test")))).map((r) => r.id));
     if (!m) throw new NotFoundException();
-    const from = new Date(Date.now() - 365 * 24 * 3600_000).toISOString().slice(0, 10);
-    const grouped = TestResultsController.group(await this.raw(a.clubId, { metricId: m.id, from }));
+    // Bis heute (Kalendertag des Vereins): Ein im Voraus angelegter Testtag zählt erst ab seinem Tag (#213).
+    const [club] = await this.db.select({ timezone: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
+    const to = localDate(new Date(), club!.timezone);
+    const from = new Date(Date.parse(to) - 365 * 24 * 3600_000).toISOString().slice(0, 10);
+    const grouped = TestResultsController.group(await this.raw(a.clubId, { metricId: m.id, from, to }));
     // Letzter Wert je Spieler (nach Testtag; bei zwei am selben Tag der später angelegte, wie auf den Seiten).
     const last = new Map<string, (typeof grouped)[number]>();
     for (const g of grouped) { const x = last.get(g.playerId); if (!x || x.heldOn <= g.heldOn) last.set(g.playerId, g); }

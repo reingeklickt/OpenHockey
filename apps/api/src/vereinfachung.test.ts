@@ -64,6 +64,13 @@ describe("Vereinfachung 21.12.: Termin als Kalenderdatei, Positionen, eigenes Ko
     expect(r.text).not.toMatch(/Ben|Anna/);
     const foreign = await login("admin@fremd.test");
     await foreign.get(`/events/${id}/ics`).expect(404);
+    // #216: Dateiname nach dem Vereinstag (Berlin), auch kurz nach Mitternacht in Winter- und Sommerzeit.
+    for (const [startsAt, name] of [["2026-12-23T23:30:00Z", "2026-12-24"], ["2027-06-30T22:30:00Z", "2027-07-01"], ["2026-12-24T14:00:00Z", "2026-12-24"]] as const) {
+      await db.update(s.events).set({ startsAt: new Date(startsAt), endsAt: new Date(Date.parse(startsAt) + 3600_000) }).where(eq(s.events.id, id));
+      const f = await parent.get(`/events/${id}/ics`).expect(200);
+      expect(f.headers["content-disposition"]).toBe(`attachment; filename="termin-${name}.ics"`);
+      expect(f.text).toContain(`DTSTART:${startsAt.replace(/[-:]/g, "")}`);
+    }
   });
 
   it("Zusagenliste des Trainers nennt die Position, Eltern sehen weiter nur ihr Kind", async () => {

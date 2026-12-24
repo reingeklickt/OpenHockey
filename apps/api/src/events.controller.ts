@@ -113,11 +113,11 @@ export class EventsController {
     const a = requireActor(req);
     // Wie die Terminseite: auch über einen Dienst einer eigenen Gruppe (die Datei enthält nur, was die Seite dann zeigt).
     const { event, team } = await loadEventFor(this.db, id, a, { groupTasks: true });
-    const [club] = await this.db.select({ id: s.clubs.id, name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
+    const [club] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
     const [user] = await this.db.select({ locale: s.users.locale }).from(s.users).where(eq(s.users.id, a.userId));
     const body = buildFeed([{ ...event, teamName: team.name }], club!, this.cfg.WEB_URL, toLocale(user?.locale));
     res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="termin-${event.startsAt.toISOString().slice(0, 10)}.ics"`);
+    res.setHeader("Content-Disposition", `attachment; filename="termin-${localDate(event.startsAt, club!.timezone)}.ics"`);
     res.setHeader("Cache-Control", "no-store");
     res.status(200).send(body);
   }
