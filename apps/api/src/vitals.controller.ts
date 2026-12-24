@@ -108,8 +108,13 @@ export class VitalsController {
     const ids = await this.metricIds(this.db, a.clubId);
     return writeWithAudit(this.db, a, auditAction(staff), { op: "vital:remove", playerId: id, measurementId }, async (tx) => {
       const gone = await tx.delete(s.measurements).where(and(eq(s.measurements.id, measurementId), eq(s.measurements.playerId, id), inArray(s.measurements.metricId, [...ids.values()])))
-        .returning({ id: s.measurements.id });
+        .returning({ metricId: s.measurements.metricId, at: s.measurements.measuredAt });
       if (!gone.length) throw new NotFoundException();
+      // Blutdruck gibt es nur als Paar (wie beim Eintragen): der andere Wert derselben Messung geht mit.
+      const bp = ["vital_bp_sys", "vital_bp_dia"].map((k) => ids.get(k)!);
+      if (bp.includes(gone[0]!.metricId)) {
+        await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, id), eq(s.measurements.measuredAt, gone[0]!.at), inArray(s.measurements.metricId, bp)));
+      }
       await this.log(tx, a, id, "remove");
       return { ok: true };
     });

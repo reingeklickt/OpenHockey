@@ -235,9 +235,9 @@ export class TestResultsController {
     if (!m) throw new NotFoundException();
     const from = new Date(Date.now() - 365 * 24 * 3600_000).toISOString().slice(0, 10);
     const grouped = TestResultsController.group(await this.raw(a.clubId, { metricId: m.id, from }));
-    // Letzter Wert je Spieler (nach Testtag).
+    // Letzter Wert je Spieler (nach Testtag; bei zwei am selben Tag der später angelegte, wie auf den Seiten).
     const last = new Map<string, (typeof grouped)[number]>();
-    for (const g of grouped) { const x = last.get(g.playerId); if (!x || x.heldOn < g.heldOn) last.set(g.playerId, g); }
+    for (const g of grouped) { const x = last.get(g.playerId); if (!x || x.heldOn <= g.heldOn) last.set(g.playerId, g); }
     const ids = [...last.keys()];
     const people = ids.length ? await this.db.select({ id: s.players.id, birthDate: s.players.birthDate }).from(s.players)
       .where(and(eq(s.players.clubId, a.clubId), inArray(s.players.id, ids), isNull(s.players.anonymizedAt))) : [];
@@ -273,7 +273,7 @@ export class TestResultsController {
       if (r.value === null) continue;
       const k = `${r.playerId}|${r.key}`;
       const x = latest.get(k);
-      if (!x || (dayOf.get(x.dayId) ?? "") < (dayOf.get(r.dayId) ?? "")) latest.set(k, r);
+      if (!x || (dayOf.get(x.dayId) ?? "") <= (dayOf.get(r.dayId) ?? "")) latest.set(k, r);
     }
     const L = TARGET_EXPORT_LABELS[en ? "en" : "de"];
     const rows: (string | number | null)[][] = [];
@@ -281,7 +281,7 @@ export class TestResultsController {
       const r = latest.get(`${p.id}|${m.key}`);
       if (!r) continue;
       rows.push([p.number, `${p.firstName} ${p.lastName}`, m.name, m.unit, dayOf.get(r.dayId) ?? null, r.value, r.target?.value ?? null, r.target?.minValue ?? null,
-        r.verdict ? L.verdict[r.verdict] : null, r.gapPct]);
+        r.verdict ? (r.verdict === "missed" && r.target?.minValue == null ? L.missedGoal : L.verdict[r.verdict]) : null, r.gapPct]);
     }
     // Zahlen direkt (sicher, auch negativ), Texte über csvCell gegen Formeln; Dezimalkomma auf Deutsch.
     await this.db.insert(s.auditLog).values({ clubId: a.clubId, actorId: a.userId, action: "tests:export", subject: { teamId, rows: rows.length } });

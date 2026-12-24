@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { TARGET_AGE, TEST_GROUPS, type AgeClass, type TestGroup } from "@openhockey/shared";
@@ -30,6 +30,7 @@ export default function TargetOverview() {
   const toast = useToast();
   const [data, setData] = useState<Catalog | null>(null);
   const [error, setError] = useState("");
+  const [classError, setClassError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [classes, setClasses] = useState<ClassDraft[] | null>(null);
   const editor = useRef<HTMLDivElement>(null);
@@ -38,13 +39,13 @@ export default function TargetOverview() {
   useEffect(() => { if (open) editor.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [open]);
 
   async function saveSettings(body: { ageBasis: "class" | "day"; ageClasses: AgeClass[] | null }) {
-    setError("");
+    setError(""); setClassError("");
     try {
       await api("/tests/settings", { method: "PUT", body });
       toast.show(t("gespeichert"));
       setClasses(null);
       await load();
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) { (classes === null ? setError : setClassError)(e.message); }
   }
 
   if (me && !me.modules.includes("tests")) return <Shell title={t("titel")}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
@@ -79,6 +80,7 @@ export default function TargetOverview() {
                         <Button variant="plain" aria-label={t("klasseEntfernen", { name: c.name })} onPress={() => setClasses(classes.filter((_, j) => j !== i))}><Trash2 size={18} aria-hidden /></Button>
                       </div>
                     ))}
+                    {classError && <Notice tone="error">{classError}</Notice>}
                     <Actions>
                       <Button onPress={() => setClasses([...classes, { name: "", ageFrom: "", ageTo: "" }])}><Plus size={18} aria-hidden />{t("klasseHinzu")}</Button>
                       <Button onPress={() => saveSettings({ ageBasis: data.settings.ageBasis, ageClasses: null })}><RotateCcw size={18} aria-hidden />{t("standardRaster")}</Button>
@@ -86,7 +88,7 @@ export default function TargetOverview() {
                         ageBasis: data.settings.ageBasis,
                         ageClasses: classes.map((c) => ({ name: c.name.trim(), ageFrom: Number(c.ageFrom), ageTo: Number(c.ageTo) })),
                       })}>{t("klassenSpeichern")}</Button>
-                      <Button variant="plain" onPress={() => setClasses(null)}>{t("abbrechen")}</Button>
+                      <Button variant="plain" onPress={() => { setClasses(null); setClassError(""); }}>{t("abbrechen")}</Button>
                     </Actions>
                   </>
                 )}
@@ -116,16 +118,17 @@ export default function TargetOverview() {
                             : x.name}
                         </th>
                         {ageClasses.map((c) => {
-                          const general = x.targets.find((y) => y.position === "all" && !y.areaId && overlaps(y, c));
+                          const general = x.targets.filter((y) => y.position === "all" && !y.areaId && overlaps(y, c));
                           const extra = x.targets.filter((y) => (y.position !== "all" || y.areaId) && overlaps(y, c)).length;
                           return (
                             <td key={c.name}>
-                              {general ? (
-                                <>
-                                  <span className={st.cellTarget}>{fmtNumber(general.value, x.decimals)}{unit}</span>
-                                  {general.minValue !== null && <span className={st.cellMin}>{tl("richtwerte.mindestKurz", { wert: fmtNumber(general.minValue, x.decimals) })}</span>}
-                                </>
-                              ) : <span className={st.empty} aria-label={t("keinWert")}>–</span>}
+                              {general.length ? general.map((g) => (
+                                <Fragment key={g.ageFrom}>
+                                  {general.length > 1 && <span className={st.tries}>{t("spanne", { von: g.ageFrom, bis: g.ageTo })}</span>}
+                                  <span className={st.cellTarget}>{fmtNumber(g.value, x.decimals)}{unit}</span>
+                                  {g.minValue !== null && <span className={st.cellMin}>{tl("richtwerte.mindestKurz", { wert: fmtNumber(g.minValue, x.decimals) })}</span>}
+                                </Fragment>
+                              )) : <span className={st.empty} aria-label={t("keinWert")}>–</span>}
                               {extra > 0 && <span className={st.cellExtra}>{t("weitere", { n: extra })}</span>}
                             </td>
                           );
@@ -145,7 +148,7 @@ export default function TargetOverview() {
               </Surface>
             </div>
           )}
-          {data.canManage && <Distribution tests={tests} />}
+          {data.canManage && <Distribution tests={tests} settingsKey={JSON.stringify(data.settings)} />}
           <WhoSees>{t("wer")}</WhoSees>
         </>
       )}

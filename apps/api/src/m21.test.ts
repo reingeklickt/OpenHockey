@@ -124,6 +124,25 @@ describe("M21 Teil C: Soll-Ist", () => {
     expect(audit).toHaveLength(1);
   });
 
+  it("zwei Testtage am selben Tag: CSV und Verteilung nehmen den später angelegten, wie die Seite; ohne Mindestwert heißt es „Ziel nicht erreicht“", async () => {
+    const anna = await playerId("Anna");
+    const coach = await login("trainer@dummy.test");
+    const admin = await login("admin@dummy.test");
+    await send(admin, "put", "/tests/catalog/test_plank/targets", { targets: [{ ageFrom: 4, ageTo: 99, value: 90 }] }).expect(200);
+    const first = await day(coach, "2027-03-05", "Vormittag", ["test_plank"]);
+    const second = await day(coach, "2027-03-05", "Nachmittag", ["test_plank"]);
+    await put(coach, first, anna, "test_plank", 1, 50);
+    await put(coach, second, anna, "test_plank", 1, 70);
+    const csv = (await coach.get(`/teams/${ids.u11}/tests/target-export`).expect(200)).body.csv as string;
+    const line = csv.split("\r\n").find((l) => l.includes("Anna") && l.includes("2027-03-05"))!;
+    expect(line).toContain(";70;90;;Ziel nicht erreicht;");
+    // Verteilung: vier weitere Werte unter 60, Anna zählt mit 70 (größter Wert) statt 50.
+    const more = (await db.select().from(s.players).where(eq(s.players.clubId, ids.clubId))).filter((p) => p.firstName !== "Anna").slice(0, 4);
+    for (const p of more) await put(coach, second, p.id, "test_plank", 1, 40);
+    const dist = (await admin.get("/tests/catalog/test_plank/distribution").expect(200)).body.classes.find((c: any) => c.n >= 5);
+    expect(dist.stats.p90).toBeGreaterThan(50);
+  });
+
   it("Verteilung je Altersklasse nur für metric:manage und erst ab 5 Spielern", async () => {
     const coach = await login("trainer@dummy.test");
     await coach.get("/tests/catalog/test_pullups/distribution").expect(403);

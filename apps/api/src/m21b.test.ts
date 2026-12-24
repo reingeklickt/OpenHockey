@@ -96,6 +96,11 @@ describe("M21 Teil B: Körper- und Vitalwerte", () => {
     expect(logAfter).toHaveLength(1);
     await (await login("eltern2@dummy.test")).get(`/players/${ben}/vitals`).expect(404);
     await (await login("admin@dummy.test")).get(`/players/${ben}/vitals`).expect(404);
+    // Blutdruck auch beim Löschen nur als Paar: der untere Wert geht mit, der Puls bleibt.
+    const sys = own.entries.find((e: any) => e.key === "vital_bp_sys");
+    await send(p1, "delete", `/players/${ben}/vitals/${sys.id}`).expect(200);
+    expect((await p1.get(`/players/${ben}/vitals`).expect(200)).body.entries.map((e: any) => e.key)).toEqual(["vital_resting_hr"]);
+    await send(p1, "post", `/players/${ben}/vitals`, { measuredOn: "2026-12-01", values: { vital_bp_sys: 118, vital_bp_dia: 72 } }).expect(201);
     // Auskunft enthält das Protokoll.
     const audit = await db.select().from(s.auditLog).where(eq(s.auditLog.clubId, ids.clubId));
     expect(JSON.stringify(audit)).not.toContain("118"); // keine Werte im Audit-Log

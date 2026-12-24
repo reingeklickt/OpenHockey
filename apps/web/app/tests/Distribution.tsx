@@ -15,8 +15,9 @@ interface Data {
 /**
  * M21 Teil C (Plan 4.7): Verteilung eines Tests je Altersklasse über alle Teams, als Grundlage für die eigenen Richtwerte.
  * Nur Kennzahlen ohne Namen, erst ab fünf Spielern je Klasse (Server). Nur für `metric:manage`.
+ * `settingsKey` ändert sich mit Altersklassen und Altersbezug, dann lädt die Verteilung neu.
  */
-export function Distribution({ tests }: { tests: { key: string; name: string }[] }) {
+export function Distribution({ tests, settingsKey }: { tests: { key: string; name: string }[]; settingsKey: string }) {
   const t = useTranslations("leistungstests.verteilung");
   const [key, setKey] = useState(tests[0]?.key ?? "");
   const [data, setData] = useState<Data | null>(null);
@@ -25,7 +26,7 @@ export function Distribution({ tests }: { tests: { key: string; name: string }[]
     if (!key) return;
     setError("");
     api<Data>(`/tests/catalog/${key}/distribution`).then(setData).catch((e) => setError(e.message));
-  }, [key]);
+  }, [key, settingsKey]);
   if (!tests.length) return null;
   const num = (v: number) => fmtNumber(v, (data?.test.decimals ?? 0) + 1);
   return (

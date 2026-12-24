@@ -79,7 +79,7 @@ export default function Tests() {
                   <Actions>
                     <Button variant="plain" aria-label={tl("richtwerte.knopfFuer", { test: t.name })} onPress={() => setTargetsOf(t.key)}>{tl("richtwerte.knopf")}</Button>
                     <Button variant="plain" aria-label={tr("bearbeiten2", { name: t.name })} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts } })}>{tr("bearbeiten")}</Button>
-                    <Button variant="plain" aria-label={`${t.name} ${t.archived ? "einblenden" : "ausblenden"}`} onPress={() => patch(t, { archived: !t.archived }, t.archived ? tr("testWiederEingeblendet") : tr("testAusgeblendet"))}>{t.archived ? tr("einblenden") : tr("ausblenden")}</Button>
+                    <Button variant="plain" aria-label={t.archived ? tr("testEinblenden", { name: t.name }) : tr("testAusblenden", { name: t.name })} onPress={() => patch(t, { archived: !t.archived }, t.archived ? tr("testWiederEingeblendet") : tr("testAusgeblendet"))}>{t.archived ? tr("einblenden") : tr("ausblenden")}</Button>
                   </Actions>
                 ) : undefined}>
                   {targetsOf === t.key ? (
