@@ -105,6 +105,54 @@ test.describe.serial("QA Ladefehler (24.12.)", () => {
     await expect(page.getByText("Alles gesendet")).toBeVisible();
   });
 
+  test("Ausgefallenes Spiel: abgelehnter Eintrag ist zu sehen und lässt sich verwerfen (/review PR #221)", async ({ page }) => {
+    await login(page, users.coach);
+    await page.goto(`/spiele/${gameId}/live`);
+    await page.route("**/api/games/*/events/*", (r) => (r.request().method() === "PUT" ? r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ message: "Das Spiel ist ausgefallen." }) }) : r.continue()));
+    await page.getByRole("button", { name: "Schuss von uns", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "1 Eintrag nicht gespeichert" })).toBeVisible();
+    await sql("update games set status = 'cancelled' where id = $1", [gameId]);
+    try {
+      await page.reload();
+      await expect(page.getByText("Das Spiel ist ausgefallen.", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Verwerfen" }).click();
+      await expect(page.getByText("Alles gesendet")).toBeVisible();
+    } finally { await sql("update games set status = 'scheduled' where id = $1", [gameId]); }
+  });
+
+  test("Neuer Testtag: „Erneut versuchen“ behält die von Hand gewählten Tests (/review PR #221)", async ({ page }) => {
+    await login(page, users.coach);
+    await page.route("**/api/teams/*/test-days", (r) => r.fulfill(broken), { times: 1 });
+    await page.goto("/tests");
+    await expect(page.getByRole("main").getByText(failed)).toBeVisible();
+    await page.getByRole("button", { name: "Neuer Testtag" }).click();
+    const pick = page.getByRole("form", { name: "Neuer Testtag" }).getByRole("checkbox", { name: /^Standweitsprung/ });
+    await pick.click();
+    await expect(pick).toBeChecked();
+    await retry(page, failed);
+    await expect(page.getByRole("link", { name: new RegExp(DAY) })).toBeVisible();
+    await expect(pick).toBeChecked();
+    await expect(page.getByRole("form", { name: "Neuer Testtag" }).getByRole("checkbox", { checked: true })).toHaveCount(1);
+  });
+
+  test("Erfassen: ein zweiter Abruf beim Laden löscht keine Eingabe (/review PR #221)", async ({ page }) => {
+    await login(page, users.coach);
+    let release = () => {};
+    const gate = new Promise<void>((ok) => { release = ok; });
+    let n = 0;
+    await page.route(`**/api/test-days/${dayId}`, async (r) => { if (++n === 1) await gate; await r.continue(); });
+    await page.goto(`/tests/${dayId}/erfassen`);
+    await expect.poll(() => n).toBe(1);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    const field = page.getByLabel("Versuch 1");
+    await field.fill("181");
+    const late = page.waitForResponse((r) => r.url().endsWith(`/api/test-days/${dayId}`));
+    release();
+    await (await late).finished();
+    await page.waitForTimeout(300);
+    await expect(field).toHaveValue("181");
+  });
+
   test("Neuer Termin: Eiszeiten nennen den Tag, ein Ladefehler wird gesagt und verwirft nichts (#217, #218)", async ({ page }) => {
     await login(page, users.coach);
     const slot = (id: string, validFrom: string, validTo: string | null) => ({ id, weekday: 3, startsAt: "17:00", endsAt: "18:00", venueId: "00000000-0000-4000-8000-000000000001", venueName: "Eishalle Süd", validFrom, validTo });

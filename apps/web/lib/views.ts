@@ -60,7 +60,12 @@ export function todayIn(tz: string, at = new Date()) {
 /** Tag (YYYY-MM-DD) eines Zeitpunkts in der Vereinszeitzone. */
 export const dayKey = (iso: string, tz: string) => todayIn(tz, new Date(iso));
 
-const dayFormat = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(appLocale(), { timeZone: "UTC", day: "2-digit", month: "2-digit", ...o }).format(new Date(`${d}T12:00:00Z`));
+function dayFormat(d: string, o: Intl.DateTimeFormatOptions) {
+  const at = new Date(`${d}T12:00:00Z`);
+  // Vertipptes Jahr mit fünf Stellen: unverändert zeigen statt abzustürzen, die Meldung dazu kommt vom Server.
+  if (Number.isNaN(at.getTime())) return d;
+  return new Intl.DateTimeFormat(appLocale(), { timeZone: "UTC", day: "2-digit", month: "2-digit", ...o }).format(at);
+}
 
 /** Datum ohne Wochentag in der Sprache der Seite, z. B. „12.01.2027“ (Englisch „12/01/2027“), aus YYYY-MM-DD; ohne Datum leer. */
 export const numericDay = (d: string) => (d ? dayFormat(d, { year: "numeric" }) : "");
