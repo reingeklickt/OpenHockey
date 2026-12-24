@@ -276,6 +276,35 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     await p2.get(`/video-playlists/${plId}`).expect(404);
   });
 
+  it("Freitexte: Auskunft nennt Kommentare und Zeichnungen ohne Namen anderer, Anonymisieren entfernt den Namen", async () => {
+    const coach = await login("trainer@dummy.test"), admin = await login("admin@dummy.test");
+    const carla = await playerId("Carla");
+    const d = (await coach.get(`/videos/${videoId}`).expect(200)).body;
+    const clipId = d.clips[0].id;
+    await send(coach, "post", `/video-clips/${clipId}/comments`, { body: "Carla steht gut, David schläft" }).expect(201);
+    await send(coach, "post", `/video-clips/${clipId}/comments`, { body: "David allein" }).expect(201);
+    await send(coach, "post", `/videos/${videoId}/drawings`, { title: "Freitext-Test", atMs: 2000, shapes: [
+      { kind: "text", at: [0.1, 0.1], text: "Carlas Weg", color: "#ffffff" }, { kind: "line", from: [0, 0], to: [1, 1], color: "#ffffff" }] }).expect(201);
+    const [m] = await db.insert(s.videoMarkers).values({ videoId, clubId: ids.clubId, buttonId: d.buttons[0].id, atMs: 3000, note: "David verliert gegen Carla" }).returning();
+    await db.insert(s.videoMarkerPlayers).values({ markerId: m!.id, playerId: carla, clubId: ids.clubId });
+    await db.insert(s.videoPlaylists).values({ clubId: ids.clubId, teamId: ids.u11, title: "Fehler von Carla Test" });
+
+    const data = JSON.parse((await admin.get(`/players/${carla}/export`).expect(200)).text);
+    expect(data.videoMarkers.map((x: any) => x.note)).toEqual(["[entfernt] verliert gegen Carla"]);
+    expect(data.videoTexts.map((x: any) => [x.kind, x.text]).sort()).toEqual([
+      ["comment", "Carla steht gut, [entfernt] schläft"], ["drawing", "Freitext-Test · Carlas Weg"], ["playlist", "Fehler von Carla Test"]]);
+    expect(JSON.stringify([data.videoMarkers, data.videoTexts])).not.toContain("David");
+
+    await send(admin, "post", `/players/${carla}/anonymize`).expect(201);
+    const texts = JSON.stringify([await db.select().from(s.videos), await db.select().from(s.videoMarkers), await db.select().from(s.videoClips),
+      await db.select().from(s.videoPlaylists), await db.select().from(s.videoComments), await db.select().from(s.videoDrawings)]);
+    expect(texts).not.toMatch(/Carla/i);
+    expect(texts).toContain("[entfernt] steht gut, David schläft");
+    // Die übrigen Formen der Zeichnung bleiben unverändert.
+    const [drawing] = await db.select().from(s.videoDrawings).where(eq(s.videoDrawings.title, "Freitext-Test"));
+    expect(drawing!.shapes).toEqual([{ kind: "text", at: [0.1, 0.1], text: "[entfernt] Weg", color: "#ffffff" }, { kind: "line", from: [0, 0], to: [1, 1], dashed: false, color: "#ffffff" }]);
+  });
+
   it("Löschen und Löschfrist entfernen Zeilen und Dateien", async () => {
     const coach = await login("trainer@dummy.test");
     const id2 = (await send(coach, "post", `/teams/${ids.u11}/videos`, { title: "Abgebrochen", bytes: 100 }).expect(201)).body.id;
