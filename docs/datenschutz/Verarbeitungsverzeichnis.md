@@ -22,7 +22,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Kader, Saisons und Teams führen; Altersklassen und Altersgrenzen.
 - **Betroffene:** Spieler (Kinder und Jugendliche), Eltern.
-- **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze. Seit M10: Position, Schusshand, Rückennummer je Team, Leihen (anderer Verein, Zeitraum, Notiz); Größe und Gewicht nur, wenn der Verein den Schalter dafür einschaltet (Standard aus, Ausschalten löscht alle Werte).
+- **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze. Seit M10: Position, Schusshand, Rückennummer je Team, Leihen (anderer Verein, Zeitraum, Notiz); Größe, Sitzhöhe (seit v0.9.1) und Gewicht nur, wenn der Verein den Schalter dafür einschaltet (Standard aus, Ausschalten löscht alle Werte).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** Admins, Kaderverantwortliche; Trainerstab nur für eigene Teams; Eltern nur für eigene Kinder.
 - **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin); dabei werden auch Profilangaben, Rückennummern und Leihen gelöscht. Keine automatische Löschung nach Austritt. Der Verein legt eine Frist fest (Empfehlung 12 Monate), nach der Ehemalige unter „Stammdaten“ als „Löschung fällig“ erscheinen; der Admin prüft und anonymisiert gesammelt.
@@ -171,7 +171,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.
 - **Betroffene:** Spieler, Eltern, Trainerstab.
-- **Daten:** Termine (Zeit, Ort, Notiz), Zu- und Absagen je Spieler, wer geantwortet hat; Ausfallmeldung nur „nicht verfügbar bis ca. Datum“ (kein Grund, kein Freitext, keine Gesundheitsdaten).
+- **Daten:** Termine (Zeit, Ort, Notiz), Zu- und Absagen je Spieler, wer geantwortet hat. Ohne Netz bleibt eine Antwort im Browser des Geräts (IndexedDB, Antwort mit Zeitpunkt, Termin, Spieler und Konto nur als ID, keine Namen), auch nach dem Abmelden, bis sie gesendet oder durch eine neuere ersetzt ist; eine vom Server abgelehnte entfernt die Seite „Termine“ beim nächsten Öffnen (seit v0.9.1). Ausfallmeldung nur „nicht verfügbar bis ca. Datum“ (kein Grund, kein Freitext, keine Gesundheitsdaten).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** Trainerstab des Teams sieht Namen; Eltern sehen nur Zahlen und das eigene Kind.
 - **Frist:** Vergangene Zusagen bleiben als Teamstatistik, beim Anonymisieren ohne Personenbezug. Ausfallmeldungen 30 Tage nach ihrem Ende gelöscht.
