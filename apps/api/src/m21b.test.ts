@@ -103,7 +103,10 @@ describe("M21 Teil B: Körper- und Vitalwerte", () => {
     await send(p1, "post", `/players/${ben}/vitals`, { measuredOn: "2026-12-01", values: { vital_bp_sys: 118, vital_bp_dia: 72 } }).expect(201);
     // Auskunft enthält das Protokoll.
     const audit = await db.select().from(s.auditLog).where(eq(s.auditLog.clubId, ids.clubId));
-    expect(JSON.stringify(audit)).not.toContain("118"); // keine Werte im Audit-Log
+    // Keine Werte im Audit-Log. Ohne Zeitstempel und Ids: „…:04.118Z“ oder eine UUID mit „118“ ließ den Test zufällig scheitern.
+    const contents = JSON.stringify(audit.map((x) => ({ action: x.action, subject: x.subject }))).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "<id>");
+    expect(contents).toContain("vital_bp_sys");
+    expect(contents).not.toContain("118");
   });
 
   it("Widerruf löscht alle Vitalwerte, Löschlauf nach zwei Jahren und ohne Einwilligung", async () => {
