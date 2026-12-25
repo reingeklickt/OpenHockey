@@ -37,10 +37,22 @@ trap cleanup EXIT
 docker compose --profile dev --profile video up --build -d --wait --wait-timeout 300 api web backup mailpit video-worker
 docker compose --profile dev --profile video ps
 
+wait_for "$WEB/"
+
+# Frische Installation: leer, die Einrichtung ist offen, der Code steht im Protokoll und öffnet die Vorschau des Testvereins.
+# Danach weiter mit dem Dummy-Verein, den die Prüfungen unten erwarten.
+curl -fsS "$WEB/api/first-run" | grep -q '"needed":true' || { echo "Frische Installation ist nicht leer"; exit 1; }
+setup_code=$(docker compose logs --no-color api | sed -n 's/.*Einrichtungscode: \([0-9A-Z-]*\).*/\1/p' | tail -n 1)
+[ -n "$setup_code" ] || { echo "Kein Einrichtungscode im Protokoll"; exit 1; }
+first_run=$(mktemp)
+{ printf '{"code":"%s","apply":false,"file":' "$setup_code"; cat testdaten/testverein.json; printf '}'; } > "$first_run"
+curl -fsS -X POST "$WEB/api/first-run/test-club" -H 'content-type: application/json' -H 'Origin: https://localhost:3000' --data-binary "@$first_run" \
+  | grep -q '"name":"EC Talsee Falken"' || { echo "Vorschau des Testvereins fehlgeschlagen"; exit 1; }
+rm -f "$first_run"
+
 # Dummy-Verein anlegen (Seed ist in Produktion gesperrt, hier ausdrücklich erlaubt).
 docker compose run --rm -e ALLOW_SEED=1 migrate pnpm --filter @openhockey/db seed
-
-wait_for "$WEB/"
+curl -fsS "$WEB/api/first-run" | grep -q '"needed":false' || { echo "Einrichtung ist trotz Verein noch offen"; exit 1; }
 
 # 0. Health über den Web-Proxy: Datenbank und Worker ok, Version aus VERSION
 health=$(curl -fsS "$WEB/api/health")

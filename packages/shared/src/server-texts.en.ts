@@ -631,6 +631,8 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Nur erfundene Konten mit Adressen auf .test, .example oder .invalid ({0})": "Only made-up accounts with addresses ending in .test, .example or .invalid ({0})",
   "Vereinsname fehlt oder ist zu lang": "Club name is missing or too long",
   "Unbekannte Zeitzone": "Unknown time zone",
+  "Der Einrichtungscode stimmt nicht.": "The setup code is not correct.",
+  "OpenHockey ist schon eingerichtet. Bitte anmelden.": "OpenHockey is already set up. Please sign in.",
   "Ungültige Vereinseinstellung „{0}“": "Invalid club setting “{0}”",
   "Ungültiger Zeitplan einer Umfrage": "Invalid survey schedule",
   "Ungültiger Wert im Katalog ({0})": "Invalid catalogue value ({0})",

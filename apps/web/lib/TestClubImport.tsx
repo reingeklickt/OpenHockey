@@ -7,34 +7,33 @@ import { Actions, Button, Field, Notice, Section, Surface } from "./ui";
 import f from "./fitness.module.css";
 import v from "../app/verwaltung.module.css";
 
-interface Result {
+export interface TestClubResult {
   name: string; shiftedWeeks: number; admins: { name: string; email: string }[];
   counts: { users: number; teams: number; players: number; events: number; games: number; measurements: number };
 }
 
-/** Testverein aus einer Datei anlegen (docs/Testverein-Datei.md): erst Vorschau vom Server, dann Passwort und Anlegen. */
-export function TestClubImport() {
+/** Datei wählen, Vorschau vom Server, Passwort, Anlegen (docs/Testverein-Datei.md). Für Einstellungen und Ersteinrichtung. */
+export function TestClubForm({ path, extra, onStart, onDone }: { path: string; extra?: Record<string, unknown>; onStart?: () => void; onDone: (r: TestClubResult, password: string) => void }) {
   const t = useTranslations("einstellungen");
   const [file, setFile] = useState<unknown>(null);
-  const [preview, setPreview] = useState<Result | null>(null);
-  const [done, setDone] = useState<Result | null>(null);
+  const [preview, setPreview] = useState<TestClubResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const reset = () => { setFile(null); setPreview(null); setDone(null); setError(""); };
+  const reset = () => { setFile(null); setPreview(null); setError(""); };
 
   async function send(content: unknown, password?: string) {
     setBusy(true); setError("");
     try {
-      const r = await api<Result>("/club/test-club-import", { method: "POST", body: { file: content, apply: password !== undefined, password } });
+      const r = await api<TestClubResult>(path, { method: "POST", body: { ...extra, file: content, apply: password !== undefined, password } });
       if (password === undefined) setPreview(r);
-      else { reset(); setDone(r); }
+      else { reset(); onDone(r, password); }
     } catch (e: any) { setError(e.message); }
     finally { setBusy(false); }
   }
 
   async function pick(chosen: File | undefined) {
     if (!chosen) return;
-    reset();
+    reset(); onStart?.();
     let content: unknown;
     try { content = JSON.parse(await chosen.text()); } catch { setError(t("testvereinKeineDatei")); return; }
     setFile(content);
@@ -42,8 +41,7 @@ export function TestClubImport() {
   }
 
   return (
-    <Section title={t("testvereinTitel")} label={t("testverein")}>
-      <p className={v.lead}>{t("testvereinHinweis")}</p>
+    <>
       <label className={f.fileLabel}>
         <Upload size={18} aria-hidden />{t("testvereinDatei")}
         <input className={f.file} type="file" accept=".json,application/json" disabled={busy}
@@ -66,6 +64,18 @@ export function TestClubImport() {
           </Actions>
         </Surface>
       )}
+    </>
+  );
+}
+
+/** Abschnitt in den Einstellungen: Testverein neben dem eigenen anlegen. */
+export function TestClubImport() {
+  const t = useTranslations("einstellungen");
+  const [done, setDone] = useState<TestClubResult | null>(null);
+  return (
+    <Section title={t("testvereinTitel")} label={t("testverein")}>
+      <p className={v.lead}>{t("testvereinHinweis")}</p>
+      <TestClubForm path="/club/test-club-import" onStart={() => setDone(null)} onDone={(r) => setDone(r)} />
       {done && (
         <Notice tone="success">
           {t("testvereinFertig", { name: done.name })}

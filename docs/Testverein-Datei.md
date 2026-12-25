@@ -1,6 +1,10 @@
 # Testverein aus einer Datei
 
-Unter **Einstellungen → Testverein** legt ein Admin aus einer JSON-Datei einen kompletten Verein mit erfundenen Personen an: Teams, Spieler,
+OpenHockey wird ohne Testdaten installiert. Den Testverein liest man bei Bedarf aus einer Datei ein: beim ersten Öffnen einer leeren Installation
+(Einrichtung, siehe [Betrieb.md](Betrieb.md#ersten-verein-anlegen)) oder später als Admin unter **Einstellungen → Testverein**. Die fertige Datei liegt in
+[testdaten/testverein.json](../testdaten/testverein.json); sie steckt nicht in den Docker-Images.
+
+Aus der Datei entsteht ein kompletter Verein mit erfundenen Personen: Teams, Spieler,
 Eltern, Trainerstab, Termine, Zusagen, Anwesenheit, Spiele mit Statistik, Leistungstests, Mitteilungen und mehr. Gedacht zum Ausprobieren und
 Vorführen, ohne Zugriff auf den Server.
 
@@ -23,11 +27,11 @@ Vorführen, ohne Zugriff auf den Server.
 
 ## Datei erzeugen
 
-Aus einer Entwicklungsdatenbank mit dem großen Testverein „EC Talsee Falken“:
+Aus einer Entwicklungsdatenbank mit dem großen Testverein „EC Talsee Falken“ (danach nach `testdaten/` legen):
 
 ```bash
 pnpm --filter @openhockey/db seed:testverein
-pnpm --filter @openhockey/db export:testverein "$PWD/testverein.json"
+pnpm --filter @openhockey/db export:testverein "$PWD/testdaten/testverein.json"
 ```
 
 Der Export bricht ab, sobald ein Konto des Vereins eine echte Adresse hat.

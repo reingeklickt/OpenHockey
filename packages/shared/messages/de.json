@@ -114,6 +114,28 @@
     "falsch": "E-Mail oder Passwort falsch",
     "vergessen": "Passwort vergessen?"
   },
+  "einrichtung": {
+    "titel": "OpenHockey einrichten",
+    "intro": "Diese Installation ist noch leer: kein Verein, keine Konten.",
+    "code": "Einrichtungscode",
+    "codeHinweis": "Steht im Protokoll der API auf dem Server, zum Beispiel mit „docker compose logs api“.",
+    "weiter": "Weiter",
+    "wahl": "Womit anfangen?",
+    "wahlHinweis": "Zum Ausprobieren den Testverein einlesen oder gleich den eigenen Verein anlegen.",
+    "test": "Testverein",
+    "eigener": "Eigener Verein",
+    "testHinweis": "Legt einen kompletten Verein mit erfundenen Personen samt Benutzerkonten an. Die Datei „testverein.json“ liegt im Quellcode von OpenHockey im Ordner „testdaten“. Der Testverein lässt sich in der App nicht wieder löschen. Für den echten Betrieb besser eine eigene Installation nehmen.",
+    "eigenerHinweis": "Du wirst der erste Admin. Teams, Spieler und weitere Personen legst du danach an.",
+    "vereinsname": "Name des Vereins",
+    "name": "Dein Name",
+    "email": "Deine E-Mail",
+    "passwort": "Passwort",
+    "passwortHinweis": "Mindestens 10 Zeichen.",
+    "anlegen": "Verein anlegen",
+    "fertig": "„{name}“ ist angelegt",
+    "fertigHinweis": "Melde dich mit einem der Admin-Konten an. Das gewählte Passwort gilt für alle Testkonten.",
+    "anmeldenAls": "Als {name} anmelden ({email})"
+  },
   "vergessen": {
     "titel": "Passwort vergessen",
     "intro": "Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.",
