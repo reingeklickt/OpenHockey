@@ -1280,6 +1280,7 @@
     "meineDaten": "My data",
     "einwilligung": "Consent",
     "textDesVereinsLesen": "Read the club's text",
+    "eingewilligt": "consented",
     "nochNichtEingewilligt": "not consented yet",
     "widerrufen": "Withdraw",
     "einwilligungFuerWiderrufen": "Withdraw consent for {firstName}?",
@@ -3549,6 +3550,7 @@
     "nurWiderruf": "Your child now decides here themselves. Your consent stays valid until you withdraw it; you cannot give it again afterwards.",
     "widerrufenVerein": "You cannot give the consent again afterwards. The club will be informed.",
     "widerrufenText": "Your consent ends and you cannot give it again. If no valid consent is left, your child’s data in this area is deleted immediately.",
-    "widerrufen": "Your consent has been withdrawn."
+    "widerrufen": "Your consent has been withdrawn.",
+    "widerrufenKnopf": "Withdraw consent"
   }
 }

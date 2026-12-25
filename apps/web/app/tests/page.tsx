@@ -50,15 +50,17 @@ export default function Tests() {
   const [data, setData] = useState<Catalog | null>(null);
   const [edit, setEdit] = useState<Record<string, Edit>>({});
   const [error, setError] = useState("");
+  /** Fehler beim Ändern eines Tests: steht in seiner Zeile, der Seitenanfang ist im langen Katalog nicht zu sehen (QA 25.12.). */
+  const [rowError, setRowError] = useState<{ key: string; text: string } | null>(null);
   const [ageClass, setAgeClass] = useState("");
   const [onlyPrescribed, setOnlyPrescribed] = useState(false);
   const load = useCallback(() => { setError(""); return api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)); }, []);
   useEffect(() => { void load(); }, [load]);
 
   async function patch(t: Test, body: object, done: string) {
-    setError("");
+    setRowError(null);
     try { await api(`/tests/catalog/${t.key}`, { method: "PATCH", body }); toast.show(done); setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; }); await load(); }
-    catch (e: any) { setError(e.message); }
+    catch (e: any) { setRowError({ key: t.key, text: e.message }); }
   }
 
   const cls = data?.settings.ageClasses.find((c) => c.name === ageClass);
@@ -89,6 +91,7 @@ export default function Tests() {
           <GroupedList key={g} title={TEST_GROUP_L[g]}>
             {list.map((t) => {
               const e = edit[t.key];
+              const problem = rowError?.key === t.key && <Notice tone="error">{rowError.text}</Notice>;
               return (
                 <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }), (wert) => tl("richtwerte.mindestKurz", { wert }))].filter(Boolean).join(", ")} value={data.canManage && !e && targetsOf !== t.key ? (
                   <Actions>
@@ -100,6 +103,7 @@ export default function Tests() {
                   {targetsOf === t.key ? (
                     <TargetsEditor test={t} ageClasses={data.settings.ageClasses} areas={data.areas} onCancel={() => setTargetsOf(null)} onDone={() => { setTargetsOf(null); void load(); }} />
                   ) : e ? (
+                    <>
                     <div className={st.inlineForm}>
                       <Field label={tr("name")} value={e.name} maxLength={80} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, name: x.target.value } })} />
                       <Field label={tr("kuerzel")} value={e.short} maxLength={8} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, short: x.target.value } })} />
@@ -107,14 +111,16 @@ export default function Tests() {
                         {Array.from({ length: TEST_MAX_ATTEMPTS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
                       </SelectField>
                       <Field label={tl("programme.alterVon")} type="number" inputMode="numeric" min={4} max={99} hint={tl("verband.alterLeer")} value={e.ageFrom} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, ageFrom: x.target.value } })} />
-                      <Field label={tl("programme.alterBis")} type="number" inputMode="numeric" min={4} max={99} value={e.ageTo} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, ageTo: x.target.value } })} />
+                      <Field label={tl("programme.alterBis")} type="number" inputMode="numeric" min={4} max={99} hint={tl("verband.alterLeer")} value={e.ageTo} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, ageTo: x.target.value } })} />
                       <Toggle label={tl("verband.vorgegeben")} checked={e.prescribed} onChange={(on) => setEdit({ ...edit, [t.key]: { ...e, prescribed: on } })} />
-                      <Actions>
-                        <Button variant="primary" isDisabled={!e.name.trim() || !e.short.trim()} onPress={() => patch(t, { name: e.name.trim(), short: e.short.trim(), attempts: e.attempts, prescribed: e.prescribed, ageFrom: ageOrNull(e.ageFrom), ageTo: ageOrNull(e.ageTo) }, tr("gespeichert"))}>{tr("speichern")}</Button>
-                        <Button variant="plain" onPress={() => setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; })}>{tr("abbrechen")}</Button>
-                      </Actions>
                     </div>
-                  ) : t.name}
+                    {problem}
+                    <Actions>
+                        <Button variant="primary" isDisabled={!e.name.trim() || !e.short.trim()} onPress={() => patch(t, { name: e.name.trim(), short: e.short.trim(), attempts: e.attempts, prescribed: e.prescribed, ageFrom: ageOrNull(e.ageFrom), ageTo: ageOrNull(e.ageTo) }, tr("gespeichert"))}>{tr("speichern")}</Button>
+                        <Button variant="plain" onPress={() => { setRowError(null); setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; }); }}>{tr("abbrechen")}</Button>
+                    </Actions>
+                    </>
+                  ) : <>{t.name}{problem}</>}
                 </Row>
               );
             })}
@@ -292,7 +298,6 @@ function NewTest({ onCreated }: { onCreated: () => void }) {
           onCreated();
         } catch (e: any) { setError(e.message); } finally { setSaving(false); }
       }}>
-        {error && <Notice tone="error">{error}</Notice>}
         <p className={st.hint}>{tr("einheitBesserIstUnd")}</p>
         <div className={st.grid}>
           <Field label={tr("name")} name="name" maxLength={80} required />
@@ -323,9 +328,10 @@ function NewTest({ onCreated }: { onCreated: () => void }) {
           <Field label={tr("kleinsterSinnvollerWert")} name="min" inputMode="decimal" hint={tr("gegenTippfehlerOptional")} />
           <Field label={tr("groessterSinnvollerWert")} name="max" inputMode="decimal" hint={tr("optional")} />
           <Field label={tl("programme.alterVon")} name="ageFrom" type="number" inputMode="numeric" min={4} max={99} hint={tl("verband.alterLeer")} />
-          <Field label={tl("programme.alterBis")} name="ageTo" type="number" inputMode="numeric" min={4} max={99} />
+          <Field label={tl("programme.alterBis")} name="ageTo" type="number" inputMode="numeric" min={4} max={99} hint={tl("verband.alterLeer")} />
         </div>
         <Toggle label={tl("verband.vorgegeben")} hint={tl("verband.vorgegebenHinweis")} checked={prescribed} onChange={setPrescribed} />
+        {error && <Notice tone="error">{error}</Notice>}
         <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button></Actions>
       </Surface>
     </Section>

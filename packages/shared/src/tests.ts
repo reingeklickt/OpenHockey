@@ -147,7 +147,9 @@ export function testResult(values: readonly number[], pick: TestPick, better: "h
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum als JJJJ-MM-TT", abort: true })
   .refine((d) => { const x = new Date(`${d}T12:00:00Z`); return !Number.isNaN(x.getTime()) && x.toISOString().slice(0, 10) === d; }, "Ungültiges Datum");
-const metricKeys = z.array(z.string().regex(METRIC_KEY)).min(1, "Mindestens einen Test wählen").max(30)
+/** Höchstens so viele Tests je Testtag und Testset: dieselbe Grenze, sonst ließe sich ein großes Testset nie verwenden (QA 25.12.). */
+export const TEST_SET_MAX = 40;
+const metricKeys = z.array(z.string().regex(METRIC_KEY)).min(1, "Mindestens einen Test wählen").max(TEST_SET_MAX)
   .refine((ks) => new Set(ks).size === ks.length, "Test doppelt gewählt");
 
 /** M16 Teil B: Testtag anlegen. Teilnehmer: Eingeladene des Termins, sonst Kader zum Datum (oder Teilgruppe). */
@@ -357,7 +359,7 @@ const programShape = {
   name: z.string().trim().min(1).max(80),
   ageFrom: z.number().int().min(3).max(99),
   ageTo: z.number().int().min(3).max(99),
-  keys: z.array(z.string().min(1).max(64)).min(1, "Mindestens einen Test wählen").max(40),
+  keys: z.array(z.string().min(1).max(64)).min(1, "Mindestens einen Test wählen").max(TEST_SET_MAX),
   prescribed: z.boolean().default(false),
 };
 export const testProgramSchema = z.object(programShape).strict().refine((v) => v.ageFrom <= v.ageTo, { message: TEST_AGE_ORDER, path: ["ageTo"] });

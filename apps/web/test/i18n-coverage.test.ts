@@ -55,7 +55,7 @@ describe("Formate richten sich nach der Sprache", () => {
  * Dieser Test liest den Syntaxbaum: jede Zeichenkette oder Vorlage mit deutschem Wort, die nicht Schlüssel einer Übersetzung ist.
  * Außerdem: `useTranslations` nur in Komponenten und Hooks (sonst stürzt die Seite beim Rendern ab).
  */
-const GERMAN_WORD = /[äöüßÄÖÜ]|\b(nicht|bitte|kein|keine|nur|darf|ist|sind|oder|und|mit|für|ein|eine|der|die|das|von|bis|ab|am|im|zum|zur|Uhr|heute|ganzes|Termin|Spiel|Vorlage|ohne|Min|Neuer|Neue|Anlegen|gelöscht|entfernt|Spieler|Eltern|Funktion|Verein|Punkt|Punkte|Mitglied|Mitglieder|Recht|Rechte|Werte|Versuch|Versuche|Reihe|Zusage|einblenden|ausblenden|archivieren|verliehen|erfasst|erfassen|Leistungstest)\b/;
+const GERMAN_WORD = /[äöüßÄÖÜ]|\b(nicht|bitte|kein|keine|nur|darf|ist|sind|oder|und|mit|für|ein|eine|der|die|das|von|bis|ab|am|im|zum|zur|Uhr|heute|ganzes|Termin|Spiel|Vorlage|ohne|Min|Neuer|Neue|Anlegen|gelöscht|entfernt|Spieler|Eltern|Funktion|Verein|Punkt|Punkte|Mitglied|Mitglieder|Recht|Rechte|Werte|Versuch|Versuche|Reihe|Zusage|einblenden|ausblenden|archivieren|verliehen|erfasst|erfassen|Leistungstest|eingewilligt)\b/;
 const KEY_CALL = /^(t|tr|tq|tx\(\)|useTranslations|localizedAt|localized|[a-z]\w*\.(rich|raw|has))$/;
 const PLAIN_ATTR = /^(className|href|id|name|type|autoComplete|inputMode|key|role|lang|accept|rel|target|method|value|form|htmlFor)$/;
 function astFindings(file: string, src: string): string[] {

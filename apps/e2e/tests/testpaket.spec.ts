@@ -44,3 +44,22 @@ test("Admin liest ein Testpaket ein, Testtag wählt nach Altersklasse", async ({
   await expect(form.getByText("E2E Jugendlauf")).toBeVisible();
   await expect(form.getByText("E2E Kinderlauf")).toBeVisible(); // Gewähltes bleibt sichtbar
 });
+
+test("Fehler stehen dort, wo man arbeitet, und nennen den Eintrag (QA 25.12.)", async ({ page }) => {
+  await login(page, users.admin);
+  await page.goto("/tests/richtwerte");
+  const file = page.locator('input[type="file"]');
+  const upload = (x: unknown) => file.setInputFiles({ name: "datei.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(x)) });
+  await upload({ format: "etwas-anderes", version: 1 });
+  await expect(page.getByText("Diese Datei ist kein Testpaket.")).toBeVisible();
+  await upload({ ...paket, targets: [{ test: "verband_e2e_lauf", ageFrom: 9, ageTo: 10, value: 7.5, minValue: 6 }] });
+  await expect(page.getByText(/E2E Kinderlauf: Richtwert 9–10: Mindestwert muss über dem Zielwert liegen/)).toBeVisible();
+
+  // Ein Test weit unten im Katalog: Der Grund steht am Formular, nicht am Seitenanfang.
+  await page.goto("/tests");
+  await page.getByRole("button", { name: /Standweitsprung.*bearbeiten|bearbeiten.*Standweitsprung/i }).click();
+  await page.getByLabel("Alter von").first().fill("9");
+  await page.getByLabel("Alter bis").first().fill("");
+  await page.getByRole("button", { name: "Speichern", exact: true }).first().click();
+  await expect(page.getByText(/Alter von und Alter bis gehören zusammen/)).toBeInViewport();
+});

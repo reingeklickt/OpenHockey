@@ -2,7 +2,7 @@
 
 ## [Unveröffentlicht]
 
-Eine Migration (0046), sie ergänzt nur Spalten.
+Zwei Migrationen (0045 und 0046), sie ergänzen nur Spalten.
 
 ### Neu
 - Tests und Testsets lassen sich als „Vorgabe Verband“ kennzeichnen und einer Altersklasse zuordnen. Testkatalog und neuer Testtag filtern danach; beim Testtag ist die Altersklasse des Teams vorgewählt.
@@ -18,6 +18,15 @@ Eine Migration (0046), sie ergänzt nur Spalten.
 
 ### Geändert
 - „Testprogramme“ heißen in der Oberfläche jetzt „Testsets“.
+- Ein Testtag nimmt bis zu 40 Tests auf (bisher 30), so viele wie ein Testset.
+- Eltern können ihre eigene Einwilligung auch dann noch widerrufen, wenn das Kind ab der Altersgrenze selbst entscheidet. Neu erteilen oder Einträge lesen können sie nicht mehr.
+- Gesundheitseinträge ohne gültige Einwilligung sind für die Physio ausgeblendet und werden nach 12 Monaten gelöscht, auch offene.
+
+### Behoben
+- Testkatalog: Lässt sich ein Test nicht speichern, steht der Grund direkt am Formular statt unsichtbar am Seitenanfang.
+- Testpaket einlesen: Fehler nennen den Test und die Altersspanne; eine andere JSON-Datei wird als „kein Testpaket“ gemeldet.
+- „Meine Daten“ zeigte auf Englisch „eingewilligt“ auf Deutsch.
+- Eltern, die nur ihre eigene Einwilligung widerrufen, lesen auf dem Knopf nicht mehr „Widerrufen und löschen“: Gelöscht wird nur, wenn danach keine Einwilligung mehr gilt.
 
 ### Für Entwickler
 - Neue Abhängigkeit `drizzle-zod` (Apache-2.0): prüft die Zeilen der Datei gegen das Datenbankschema.

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Upload } from "lucide-react";
 import type { TestPackageResult } from "@openhockey/shared";
 import { api } from "../../lib/api";
+import { isTestPackage, packageErrorText } from "../../lib/tests/packageError";
 import { Actions, Button, Notice, Section, SelectField, Surface, useToast } from "../../lib/ui";
 import type { Area } from "./Targets";
 import st from "./tests.module.css";
@@ -28,7 +29,7 @@ export function Packages({ areas, onImported }: { areas: Area[]; onImported: () 
       const r = await api<TestPackageResult>("/tests/packages", { method: "POST", body: { package: content, womenAreaId: womenAreaId || null, apply } });
       if (apply) { toast.show(t("uebernommen")); reset(); onImported(); }
       else setPreview(r);
-    } catch (e: any) { setError(e.message); }
+    } catch (e) { setError(packageErrorText(e, content)); }
     finally { setBusy(false); }
   }
 
@@ -37,6 +38,7 @@ export function Packages({ areas, onImported }: { areas: Area[]; onImported: () 
     reset();
     let content: unknown;
     try { content = JSON.parse(await file.text()); } catch { setError(t("keinPaket")); return; }
+    if (!isTestPackage(content)) { setError(t("keinPaket")); return; }
     setPkg(content);
     await send(content, "", false);
   }

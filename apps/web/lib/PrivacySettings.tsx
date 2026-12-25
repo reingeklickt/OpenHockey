@@ -35,7 +35,7 @@ export function PrivacySettings({ me }: { me: Me }) {
             <details className={s.details}><summary>{t("textDesVereinsLesen")}</summary><p>{consents.text}</p></details>
             {consents.players.map((p) => (
               <div key={p.playerId} className={s.consent}>
-                <span>{p.firstName} <StatusPill tone={p.consented ? "success" : "warning"}>{p.consented ? "eingewilligt" : t("nochNichtEingewilligt")}</StatusPill></span>
+                <span>{p.firstName} <StatusPill tone={p.consented ? "success" : "warning"}>{p.consented ? t("eingewilligt") : t("nochNichtEingewilligt")}</StatusPill></span>
                 {p.consented
                   ? <Button onPress={async () => {
                     if (await confirm({ title: t("einwilligungFuerWiderrufen", { firstName: p.firstName }), message: p.revokeOnly ? te("widerrufenVerein") : t("derVereinWirdDarueber"), confirm: t("widerrufen"), danger: true }))
