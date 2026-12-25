@@ -9,6 +9,7 @@ import { SELF_EDIT_FIELDS, VENUE_KINDS, type SelfEditField } from "@openhockey/s
 import { slotLabel, useVenues, type IceSlot, type Venue } from "../../lib/Venue";
 import { numericDay } from "../../lib/views";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, TwoPane, useConfirm } from "../../lib/ui";
+import { SectionLoadError, useSectionLoad } from "../../lib/section-load";
 import s from "../verwaltung.module.css";
 import { SELF_EDIT_L, VENUE_KIND_L, weekdayL } from "../../lib/labels";
 import { tx } from "../../lib/locale";
@@ -46,7 +47,10 @@ function ConsentText() {
   const [cur, setCur] = useState<{ text: string | null; version: number } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [changed, setChanged] = useState(false);
-  useEffect(() => { api<{ text: string | null; version: number }>("/club/consent-text").then(setCur).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<{ text: string | null; version: number }>("/club/consent-text").then(setCur).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
+  if (loading.error) return <SectionLoadError title={tr("einwilligungDerEltern")} label={tr("einwilligungstext")} load={loading} retry={load} />;
   if (!cur) return null;
   return (
     <Section title={tr("einwilligungDerEltern")} label={tr("einwilligungstext")}>
@@ -74,7 +78,10 @@ function ReminderSettings() {
   const [cur, setCur] = useState<Reminders | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [changed, setChanged] = useState(false);
-  useEffect(() => { api<Reminders>("/club/reminders").then(setCur).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<Reminders>("/club/reminders").then(setCur).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
+  if (loading.error) return <SectionLoadError title={tr("erinnerungen")} load={loading} retry={load} />;
   if (!cur || !cur.canEdit) return null;
   const num = (name: keyof Omit<Reminders, "canEdit">, label: string, who: string) => (
     <Field label={label} name={name} type="number" min={0} max={336} defaultValue={cur[name]} required hint={tr("stundenVorherAn0", { who })} />
@@ -112,12 +119,15 @@ function AgeLimitSetting() {
   const [next, setNext] = useState<number | null>(null);
   const [losing, setLosing] = useState<number | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
-  useEffect(() => { api<{ limit: number; canEdit: boolean }>("/club/age-limit").then((c) => { setCur(c); setNext(c.limit); }).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<{ limit: number; canEdit: boolean }>("/club/age-limit").then((c) => { setCur(c); setNext(c.limit); }).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
   useEffect(() => {
     setLosing(null);
     if (!cur || next === null || next >= cur.limit) return;
     api<{ losing: number }>(`/club/age-limit/preview?limit=${next}`).then((r) => setLosing(r.losing)).catch(() => {});
   }, [cur, next]);
+  if (loading.error) return <SectionLoadError title={tr("altersgrenzeFuerEltern")} label={tr("altersgrenze")} load={loading} retry={load} />;
   if (!cur || !cur.canEdit || next === null) return null;
   const who = (n: number) => `${n} ${n === 1 ? tr("spieler") : tr("spielern")}`;
   return (
@@ -155,7 +165,10 @@ function ProfileSettings() {
   const [fields, setFields] = useState<SelfEditField[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const reset = (c: ProfileCfg) => { setCur(c); setBody(c.bodyMetricsEnabled); setFields(c.selfEditFields); };
-  useEffect(() => { api<ProfileCfg>("/club/profile-settings").then(reset).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<ProfileCfg>("/club/profile-settings").then(reset).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
+  if (loading.error) return <SectionLoadError title={tr("spielerprofile")} load={loading} retry={load} />;
   if (!cur || !cur.canEdit) return null;
   const toggleField = (f: SelfEditField, on: boolean) => setFields((x) => (on ? [...x, f] : x.filter((y) => y !== f)));
   const changed = body !== cur.bodyMetricsEnabled || fields.length !== cur.selfEditFields.length || fields.some((f) => !cur.selfEditFields.includes(f));
@@ -191,7 +204,10 @@ function WellnessSettings() {
   const confirm = useConfirm();
   const [cur, setCur] = useState<{ minors: boolean; canEdit: boolean } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
-  useEffect(() => { api<{ minors: boolean; canEdit: boolean }>("/club/wellness-settings").then(setCur).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<{ minors: boolean; canEdit: boolean }>("/club/wellness-settings").then(setCur).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
+  if (loading.error) return <SectionLoadError title={tr("wellnessTitel")} load={loading} retry={load} />;
   if (!cur || !cur.canEdit) return null;
   async function change(minors: boolean) {
     if (!minors && !(await confirm({ title: tr("wellnessMinderjaehrigeAus"), danger: true, confirm: tr("ausschaltenUndLoeschen"), message: tr("wellnessMinderjaehrigeAusText") }))) return;
@@ -218,7 +234,10 @@ function FormerReview() {
   const [cur, setCur] = useState<{ months: number | null; canEdit: boolean } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [changed, setChanged] = useState(false);
-  useEffect(() => { api<{ months: number | null; canEdit: boolean }>("/club/former-review").then(setCur).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<{ months: number | null; canEdit: boolean }>("/club/former-review").then(setCur).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
+  if (loading.error) return <SectionLoadError title={tr("ehemalige")} load={loading} retry={load} />;
   if (!cur || !cur.canEdit) return null;
   return (
     <Section title={tr("ehemalige")}>
@@ -244,10 +263,11 @@ function FormerReview() {
 /** M10: Hallen und Eisflächen. Termine können eine Halle wählen; bei Überschneidung warnt die App. Archivierte Hallen bleiben an alten Terminen. */
 function VenueSettings() {
   const tr = useTranslations("einstellungen");
-  const { list, reload } = useVenues(true);
+  const { list, reload, loading } = useVenues(true);
   const [msg, setMsg] = useState<Msg>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [slotsOf, setSlotsOf] = useState<string | null>(null);
+  if (loading.error) return <SectionLoadError title={tr("hallenUndEisflaechen")} load={loading} retry={reload} />;
   if (!list || !list.canManage) return null;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(null);

@@ -975,6 +975,7 @@
       "ausDenZusagenVorbelegt": "Prefilled from the responses. Please check and save.",
       "nochKeineZusagenZum": "No responses yet to prefill from.",
       "aufstellungGespeichert": "Lineup saved.",
+      "aufstellungFehler": "The lineup could not be loaded. {grund}",
       "aufstellungGegen": "Lineup against {opponent}",
       "eingeladenSindSpielerGaeste": "{length} players are invited. Guests are added via “Nominate”.",
       "ausZusagenVorbelegen": "Prefill from responses",
@@ -3548,6 +3549,7 @@
     "geraet": "Applies to this device only and is not saved in your account."
   },
   "einwilligung": {
+    "titel": "Consent",
     "nurWiderruf": "Your child now decides here themselves. Your consent stays valid until you withdraw it; you cannot give it again afterwards.",
     "widerrufenVerein": "You cannot give the consent again afterwards. The club will be informed.",
     "widerrufenText": "Your consent ends and you cannot give it again. If no valid consent is left, your child’s data in this area is deleted immediately.",

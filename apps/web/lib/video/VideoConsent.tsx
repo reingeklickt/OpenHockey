@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Notice, Section, Surface, Toggle, useConfirm, WhoSees } from "../ui";
+import { SectionLoadError, useSectionLoad } from "../section-load";
 import s from "../settings.module.css";
 
 type State = "ok" | "needs_own" | "needs_parent" | "needs_account" | "minors_off";
@@ -18,8 +19,10 @@ export function VideoConsent() {
   const confirm = useConfirm();
   const [info, setInfo] = useState<Info | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const load = () => api<Info>("/me/video-consents").then(setInfo).catch(() => setInfo({ players: [] }));
+  const loading = useSectionLoad();
+  const load = () => api<Info>("/me/video-consents").then(setInfo).catch((e) => { setInfo({ players: [] }); loading.fail(e); });
   useEffect(() => { load(); }, []);
+  if (loading.error) return <SectionLoadError title={t("einwilligungTitel")} load={loading} retry={load} />;
   if (!info) return null;
   if (!info.players.length) return <>{msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}<Notice>{t("einwilligungNichts")}</Notice></>;
 

@@ -18,6 +18,7 @@
 .answer + .answer { margin-top: var(--space-lg); }
 .answerName { margin: 0 0 var(--space-sm); font-weight: 600; }
 .pending { display: flex; align-items: center; gap: 4px; margin: var(--space-xs) 0 0; font-size: 13px; color: var(--c-muted); }
+.failed { margin-top: var(--space-sm); }
 .answerMore { margin-top: var(--space-sm); margin-left: calc(-1 * var(--space-sm)); } /* Textknopf bündig mit „Für …“ */
 
 /* Zusagen in Zahlen: vier Felder, Zahl in der Nummernstufe, Wort darunter. Status nie nur über Farbe: das Wort steht immer da. */

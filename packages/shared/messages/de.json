@@ -975,6 +975,7 @@
       "ausDenZusagenVorbelegt": "Aus den Zusagen vorbelegt. Bitte prüfen und speichern.",
       "nochKeineZusagenZum": "Noch keine Zusagen zum Vorbelegen.",
       "aufstellungGespeichert": "Aufstellung gespeichert.",
+      "aufstellungFehler": "Die Aufstellung konnte nicht geladen werden. {grund}",
       "aufstellungGegen": "Aufstellung gegen {opponent}",
       "eingeladenSindSpielerGaeste": "Eingeladen sind {length} Spieler. Gäste kommen über „Nominieren“ dazu.",
       "ausZusagenVorbelegen": "Aus Zusagen vorbelegen",
@@ -3548,6 +3549,7 @@
     "geraet": "Gilt nur für dieses Gerät und wird nicht in deinem Konto gespeichert."
   },
   "einwilligung": {
+    "titel": "Einwilligungen",
     "nurWiderruf": "Dein Kind entscheidet hier jetzt selbst. Deine Einwilligung gilt weiter, bis du sie widerrufst; neu erteilen kannst du sie danach nicht.",
     "widerrufenVerein": "Neu erteilen kannst du die Einwilligung danach nicht. Der Verein wird darüber informiert.",
     "widerrufenText": "Deine Einwilligung endet, neu erteilen kannst du sie nicht. Gilt danach keine Einwilligung mehr, werden die Daten deines Kindes in diesem Bereich sofort gelöscht.",

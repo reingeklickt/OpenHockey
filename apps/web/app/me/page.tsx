@@ -37,6 +37,8 @@ export default function Home() {
   const [kid, setKid] = useState<string | null>(null);
   // D6: Nach „Nein“ der Hinweis auf eigene Dienste an dem Termin.
   const [duty, setDuty] = useState<{ eventId: string; playerId: string; kinds: string[] } | null>(null);
+  // Abgelehnte Antwort: Meldung direkt unter dem Spieler, oben auf der Seite wäre sie am Handy nicht zu sehen (ISSUE-004).
+  const [failed, setFailed] = useState<{ eventId: string; playerId: string; text: string } | null>(null);
   const load = useCallback(() => api<Ev[]>("/me/events").then(setEvents).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   // Fehlende Einwilligung steht unter „Mein Konto“; hier nur eine Zeile in „Für dich zu tun“, damit sie nicht übersehen wird.
@@ -73,7 +75,7 @@ export default function Home() {
   async function answer(ev: Ev, p: Player, status: RsvpStatus) {
     const prev = p.status;
     const since = Date.now();
-    setError(""); setDuty(null);
+    setError(""); setFailed(null); setDuty(null);
     setStatus(ev.id, p.playerId, status);
     const path = `/events/${ev.id}/rsvp?player=${p.playerId}`;
     const key = `rsvp:${rsvpKey(ev.id, p.playerId)}`;
@@ -93,7 +95,7 @@ export default function Home() {
         toast.show(t("ohneNetz"), undefined, key);
         return;
       }
-      setError(e.message);
+      setFailed({ eventId: ev.id, playerId: p.playerId, text: e.message });
     }
   }
 
@@ -143,6 +145,7 @@ export default function Home() {
       <span className={s.playerName} title={nameOf(p)}>{nameOf(p)}<SrOnly>: {STATUS_L[status]}</SrOnly></span>
       <RsvpButtons compact label={`${p.self ? t("deineZusage") : t("zusageFuer", { name: p.firstName })}, ${title(ev)}, ${dateFmt(dayKey(ev.startsAt, tz))}`} status={status} onAnswer={(st) => answer(ev, p, st)} />
       {waiting && <span className={s.pending} role="status"><Clock size={14} aria-hidden />{t("wirdGesendet")}</span>}
+      {failed?.eventId === ev.id && failed.playerId === p.playerId && <div className={s.failed}><Notice tone="error">{failed.text}</Notice></div>}
       {status === "no" && duty?.eventId === ev.id && duty.playerId === p.playerId && (
         <span className={s.duty} role="status">{t.rich("dienstHinweis", { kinds: new Intl.ListFormat(appLocale()).format(duty.kinds), a: (c) => <a href={`/events/${ev.id}`}>{c}</a> })}</span>
       )}

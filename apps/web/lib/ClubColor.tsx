@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { applyTint } from "./shell/AppShell";
 import { Button, Notice, Section, Surface, useToast } from "./ui";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./ClubColor.module.css";
 
 interface Tint { tint: string; onTint: string; tintText: string; tintTextDark: string }
@@ -17,7 +18,10 @@ export function ClubColorSetting() {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const toast = useToast();
-  useEffect(() => { api<Appearance>("/club/appearance").then((a) => { setInfo(a); setDraft(a.tint.tint); }).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<Appearance>("/club/appearance").then((a) => { setInfo(a); setDraft(a.tint.tint); }).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
+  if (loading.error) return <SectionLoadError title={t("vereinsfarbe")} load={loading} retry={load} />;
   if (!info || !info.canEdit) return null;
 
   async function save(color: string | null, undoTo?: string | null) {

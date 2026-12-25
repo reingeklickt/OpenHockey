@@ -3,7 +3,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { api, download, type Me } from "./api";
-import { Actions, Button, Field, Notice, Section, StatusPill, Surface, useConfirm } from "./ui";
+import { Actions, Button, Field, LoadError, Notice, Section, StatusPill, Surface, useConfirm } from "./ui";
+import { useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 
 interface Consents { text: string | null; version: number; players: { playerId: string; firstName: string; consented: boolean; revokeOnly?: boolean }[] }
@@ -17,7 +18,8 @@ export function PrivacySettings({ me }: { me: Me }) {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [del, setDel] = useState(false);
-  const load = () => { if (me.activeClubId) api<Consents>("/me/consents").then(setConsents).catch(() => {}); };
+  const loading = useSectionLoad();
+  const load = () => { if (me.activeClubId) api<Consents>("/me/consents").then(setConsents).catch(loading.fail); };
   useEffect(load, [me.activeClubId]);
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setError(""); setInfo("");
@@ -29,7 +31,13 @@ export function PrivacySettings({ me }: { me: Me }) {
       {error && <Notice tone="error">{error}</Notice>}
       {info && <Notice tone="success">{info}</Notice>}
       <Surface>
-        {consents?.text && consents.players.length > 0 && (
+        {loading.error && (
+          <div className={s.part}>
+            <h3>{t("einwilligung")}</h3>
+            <LoadError onRetry={() => { loading.clear(); load(); }}>{loading.error}</LoadError>
+          </div>
+        )}
+        {!loading.error && consents?.text && consents.players.length > 0 && (
           <div className={s.part}>
             <h3>{t("einwilligung")}</h3>
             <details className={s.details}><summary>{t("textDesVereinsLesen")}</summary><p>{consents.text}</p></details>

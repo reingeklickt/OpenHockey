@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Notice, Section, Toggle, WhoSees } from "./ui";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 import { serverText } from "./locale";
 
@@ -17,7 +18,10 @@ export function ModuleSettings() {
   const [rows, setRows] = useState<ModuleRow[] | null>(null);
   const [canEdit, setCanEdit] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { api<{ canEdit: boolean; modules: ModuleRow[] }>("/club/modules").then((r) => { setRows(r.modules); setCanEdit(r.canEdit); }).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<{ canEdit: boolean; modules: ModuleRow[] }>("/club/modules").then((r) => { setRows(r.modules); setCanEdit(r.canEdit); }).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
+  if (loading.error) return <SectionLoadError title={t("bereiche")} label={t("bereicheDesVereins")} load={loading} retry={load} />;
   if (!rows || !canEdit) return null;
   const toggle = async (id: string, enabled: boolean) => {
     setMsg(null);

@@ -5,6 +5,7 @@ import { api } from "./api";
 import { Notice, Section, Surface, Toggle, useConfirm, WhoSees } from "./ui";
 import { LoadHistory, WellnessHistory } from "./WellnessHistory";
 import { FitnessImport } from "./FitnessImport";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 
 type State = "ok" | "minors_off" | "needs_own" | "needs_parent" | "needs_account" | "too_young";
@@ -26,8 +27,10 @@ export function WellnessConsent() {
   const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [version, setVersion] = useState(0);
-  const load = () => api<Info>("/me/wellness-consents").then(setInfo).catch(() => setInfo(null)).finally(() => setLoaded(true));
+  const loading = useSectionLoad();
+  const load = () => api<Info>("/me/wellness-consents").then(setInfo).catch((e) => { setInfo(null); loading.fail(e); }).finally(() => setLoaded(true));
   useEffect(() => { load(); }, []);
+  if (loading.error) return <SectionLoadError title={te("titel")} load={loading} retry={load} />;
   if (!loaded) return null;
   if (!info?.purposes.length || !info.players.length) return <>{msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}<Notice>{t("nichtsZuTun")}</Notice></>;
 

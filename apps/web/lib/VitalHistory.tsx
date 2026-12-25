@@ -8,6 +8,7 @@ import { DecimalField } from "./DecimalField";
 import { appLocale, tx } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, Surface, useConfirm, useToast, WhoSees } from "./ui";
 import { numericDay } from "./views";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "../app/verwaltung.module.css";
 
 interface Def { key: string; name: string; unit: string; min: number; max: number; decimals: number }
@@ -28,8 +29,10 @@ export function VitalHistory({ playerId }: { playerId: string }) {
   const [data, setData] = useState<Vitals | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
-  const load = useCallback(() => api<Vitals>(`/players/${playerId}/vitals`).then(setData).catch(() => setData(null)), [playerId]);
+  const loading = useSectionLoad();
+  const load = useCallback(() => api<Vitals>(`/players/${playerId}/vitals`).then(setData).catch((e) => { setData(null); loading.fail(e); }), [playerId]);
   useEffect(() => { void load(); }, [load]);
+  if (loading.error) return <SectionLoadError title={t("titel")} load={loading} retry={load} />;
   if (!data) return null;
   const def = new Map(data.definitions.map((d) => [d.key, d]));
   const fmt = (e: Entry) => {

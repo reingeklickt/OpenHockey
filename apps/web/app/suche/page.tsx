@@ -7,6 +7,7 @@ import { EmptyState, Field, GroupedList, Loading, Notice, Row, Shell, WhoSees } 
 import m from "../mitteilungen/mitteilungen.module.css";
 import { TYPE_L } from "../../lib/labels";
 import { findPages } from "../../lib/shell/nav";
+import { kaderTeams } from "../../lib/views";
 
 interface Results {
   teams: { id: string; name: string; archived: boolean }[];
@@ -51,6 +52,9 @@ export default function Suche() {
 
   const tn = useTranslations("nav.eintrag");
   const pages = me ? findPages(me, q, (l) => tn(l)) : [];
+  // Ziel eines Teams: sein Kader, sonst die Seite „Team“. Alte Saisons haben keine eigene Seite, der Treffer ist dann nur Auskunft.
+  const kader = kaderTeams(me);
+  const teamHref = (id: string, archived: boolean) => (archived ? undefined : kader.some((x) => x.id === id) ? `/kader?team=${id}` : "/team");
   const empty = !pages.length && res && !res.teams.length && !res.events.length && !res.players.length && !res.people.length && !res.announcements.length && !res.exercises?.length;
 
   return (
@@ -67,7 +71,7 @@ export default function Suche() {
       {pages.length > 0 && <GroupedList title={tr("seiten")}>{pages.map((p) => <Row key={`${p.href}|${p.label}`} href={p.href}>{tn(p.label)}</Row>)}</GroupedList>}
       {res && (
         <>
-          {res.teams.length > 0 && <GroupedList title={tr("teams")}>{res.teams.map((t) => <Row key={t.id} href={`/teams/${t.id}`} sub={t.archived ? tr("alteSaison") : undefined}>{t.name}</Row>)}</GroupedList>}
+          {res.teams.length > 0 && <GroupedList title={tr("teams")}>{res.teams.map((t) => <Row key={t.id} href={teamHref(t.id, t.archived)} sub={t.archived ? tr("alteSaison") : undefined}>{t.name}</Row>)}</GroupedList>}
           {res.events.length > 0 && <GroupedList title={tr("termine")}>{res.events.map((e) => (
             <Row key={e.id} href={`/events/${e.id}`} sub={`${fmt(e.startsAt, tz)}, ${e.location}${e.status === "cancelled" ? tr("faelltAus") : ""}`}>{TYPE_L[e.type] ?? e.type} {e.teamName}</Row>
           ))}</GroupedList>}

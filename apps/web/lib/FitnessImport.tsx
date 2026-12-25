@@ -6,6 +6,7 @@ import { api } from "./api";
 import { appLocale } from "./locale";
 import { fmtNumber } from "./tests/TestHistory";
 import { Actions, Button, Notice, Surface } from "./ui";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import t2 from "./tests/tests.module.css";
 import f from "./fitness.module.css";
 import s from "./settings.module.css";
@@ -30,9 +31,11 @@ export function FitnessImport({ playerId, name }: { playerId: string; name?: str
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const load = () => api<Status>(`/players/${playerId}/fitness`).then(setSt).catch(() => setSt(null));
+  const loading = useSectionLoad();
+  const load = () => api<Status>(`/players/${playerId}/fitness`).then(setSt).catch((e) => { setSt(null); loading.fail(e); });
   useEffect(() => { load(); }, [playerId]);
   const csvAdapter = st?.adapters.find((a) => a.id === "csv");
+  if (loading.error) return <SectionLoadError title={name ? t("titel", { name }) : t("titelEigen")} load={loading} retry={load} />;
   if (!st || !csvAdapter) return null;
 
   async function check(text: string) {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatStat } from "@openhockey/shared";
 import { api } from "../../../lib/api";
 import { WhoSees } from "../../../lib/ui";
+import { SectionLoadError, useSectionLoad } from "../../../lib/section-load";
 import pp from "./profil.module.css";
 
 interface Metric { key: string; name: string; short: string; valueType: string }
@@ -16,11 +17,14 @@ const GOALIE = ["g_gp", "g_sv_pct", "g_gaa", "g_so"];
 export function PlayerStats({ playerId }: { playerId: string }) {
   const tr = useTranslations("spieler.statistik");
   const [data, setData] = useState<{ metrics?: Metric[]; teams: TeamStats[] } | null>(null);
+  const [again, setAgain] = useState(0);
+  const loading = useSectionLoad();
   useEffect(() => {
     let stale = false;
-    api<{ metrics?: Metric[]; teams: TeamStats[] }>(`/players/${playerId}/stats`).then((d) => { if (!stale) setData(d); }).catch(() => { if (!stale) setData(null); });
+    api<{ metrics?: Metric[]; teams: TeamStats[] }>(`/players/${playerId}/stats`).then((d) => { if (!stale) setData(d); }).catch((e) => { if (!stale) { setData(null); loading.fail(e); } });
     return () => { stale = true; };
-  }, [playerId]);
+  }, [playerId, again]);
+  if (loading.error) return <SectionLoadError title={tr("spielwerte")} load={loading} retry={() => setAgain((n) => n + 1)} />;
   if (!data || data.teams.length === 0 || !data.metrics) return null;
   const byKey = new Map(data.metrics.map((m) => [m.key, m]));
   const value = (key: string, v: number | null | undefined) => {
