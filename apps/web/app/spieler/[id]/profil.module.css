@@ -14,8 +14,9 @@
 .team { margin: 0 0 var(--space-md); padding: var(--space-md) var(--space-lg); background: var(--c-group); border-radius: var(--radius-lg); }
 .teamName { margin: 0 0 var(--space-sm); font-size: 16px; font-weight: 700; }
 .teamName span { font-weight: 400; color: var(--c-muted); }
-.values { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-sm); margin: 0; }
-.values > div { display: flex; flex-direction: column-reverse; }
+/* Breite nach Inhalt: „80,6 %“ passt nicht in eine feste Spalte und lief in den nächsten Wert (QA 25.12.). */
+.values { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); margin: 0; }
+.values > div { display: flex; flex-direction: column-reverse; min-width: 56px; white-space: nowrap; }
 .values dt { font-size: 13px; color: var(--c-muted); }
 .values dd { margin: 0; font-size: 26px; line-height: 1.1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
 .values abbr { text-decoration: none; }
