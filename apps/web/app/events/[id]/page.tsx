@@ -47,6 +47,11 @@ export default function EventPage() {
   const [place, setPlace] = useState("");
   const [span, setSpan] = useState<Span>({ start: "", end: "", minutes: null });
   const [conflict, setConflict] = useState<VenueWarning | null>(null);
+  // Stand beim Öffnen des Formulars: gespeichert wird nur, was sich dagegen geändert hat (ISSUE-003).
+  const [base, setBase] = useState<Ev | null>(null);
+  // Fehler dort zeigen, wo getippt wurde: oben auf der Seite wäre er am Handy außerhalb des Bildschirms (ISSUE-004).
+  const [formError, setFormError] = useState("");
+  const [failed, setFailed] = useState<{ at: string; text: string } | null>(null);
   const { list: venues } = useVenues();
   // M14: Teilgruppe im Änderungsformular (nur Trainerstab).
   const [subgroupId, setSubgroupId] = useState("");
@@ -82,14 +87,14 @@ export default function EventPage() {
     const path = `/events/${id}/rsvp?player=${p.playerId}`;
     const key = `rsvp:${rsvpKey(id, p.playerId)}`;
     const since = Date.now();
-    setError("");
+    setFailed(null);
     await drop(id, p.playerId);
     try {
       await api(path, { method: "PUT", body: { status } });
     } catch (e: any) {
       // Ohne Netz: in die Warteschlange, die Zeile zeigt „wird gesendet“. Sonst gilt die Antwort als nicht gegeben und die Meldung sagt es.
       if (await keep(e, id, p.playerId, status, since)) toast.show(tt("ohneNetz"), undefined, key);
-      else setError(e.message);
+      else setFailed({ at: p.playerId, text: e.message });
       return;
     }
     await load();
@@ -104,20 +109,27 @@ export default function EventPage() {
     const f = new FormData(e.currentTarget);
     const start = localToUtc(String(f.get("start")), tz);
     const end = localToUtc(String(f.get("end")), tz);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) { setError(t("zeitFehlt")); return; }
-    if (end <= start) { setError(t("endeVorBeginn")); return; }
-    setError("");
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) { setFormError(t("zeitFehlt")); return; }
+    if (end <= start) { setFormError(t("endeVorBeginn")); return; }
+    setFormError("");
+    if (!base) return;
+    // Nur Geändertes senden: sonst setzt ein alter Stand zurück, was jemand anderes inzwischen gespeichert hat.
+    // Beginn und Ende gehören zusammen, ebenso Halle und Ort (ohne Ort trüge der Server den Namen der Halle ein).
+    const location = place.trim() || base.venueName || base.location;
+    const note = String(f.get("note")) || null;
+    const body: Record<string, unknown> = {};
+    if (start.getTime() !== new Date(base.startsAt).getTime() || end.getTime() !== new Date(base.endsAt).getTime()) Object.assign(body, { startsAt: start.toISOString(), endsAt: end.toISOString() });
+    if ((venueId || null) !== base.venueId) Object.assign(body, { venueId: venueId || null, location });
+    if (location !== base.location) body.location = location;
+    if (note !== (base.note || null)) body.note = note;
+    if ((subgroupId || null) !== (base.subgroupId ?? null)) body.subgroupId = subgroupId || null;
     try {
-      await api(`/events/${id}`, { method: "PATCH", body: {
-        startsAt: start.toISOString(), endsAt: end.toISOString(),
-        location: place.trim() || ev?.venueName || ev?.location, note: String(f.get("note")) || null,
-        venueId: venueId || null, allowConflict: conflict !== null, subgroupId: subgroupId || null,
-      } });
+      if (Object.keys(body).length) await api(`/events/${id}`, { method: "PATCH", body: { ...body, allowConflict: conflict !== null } });
       setEditing(false); setConflict(null);
       await load(); setNomKey((k) => k + 1);
     } catch (err) {
       const c = venueConflictOf(err);
-      if (c) setConflict(c); else setError(err instanceof Error ? err.message : ta("fehler"));
+      if (c) setConflict(c); else setFormError(err instanceof Error ? err.message : ta("fehler"));
     }
   }
 
@@ -128,7 +140,7 @@ export default function EventPage() {
 
   function startEdit() {
     if (ev) setSpan(spanOf(utcToLocal(new Date(ev.startsAt), tz), utcToLocal(new Date(ev.endsAt), tz)));
-    setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setSubgroupId(ev?.subgroupId ?? ""); setConflict(null); setEditing(true);
+    setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setSubgroupId(ev?.subgroupId ?? ""); setConflict(null); setFormError(""); setBase(ev); setEditing(true);
   }
 
   async function cancel() {
@@ -146,12 +158,12 @@ export default function EventPage() {
       message: t("erinnernText", { count }),
     });
     if (!ok) return;
-    setError("");
+    setFailed(null);
     try {
       const r = await api<{ families: number; remindedAt: string }>(`/events/${id}/remind`, { method: "POST", body: {} });
       toast.show(t("erinnert", { count: r.families }));
       setEv((cur) => (cur ? { ...cur, remindedAt: r.remindedAt } : cur));
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) { setFailed({ at: "remind", text: e.message }); }
   }
 
   if (error && !ev) return <Shell title={t("titel")}><Notice tone="error">{error}</Notice><p><a href="/me">{t("zuTerminen")}</a></p></Shell>;
@@ -163,7 +175,11 @@ export default function EventPage() {
   const kids = rs.players.filter((p) => me?.children.includes(p.playerId));
   const total = rs.players.length || 1;
   const waiting = (p: Player) => queued.get(rsvpKey(id, p.playerId));
-  const pending = (p: Player) => waiting(p) && <p className={s.pending} role="status"><Clock size={14} aria-hidden />{tt("wirdGesendet")}</p>;
+  const failure = (at: string) => failed?.at === at && <div className={s.failed}><Notice tone="error">{failed.text}</Notice></div>;
+  const pending = (p: Player) => <>
+    {waiting(p) && <p className={s.pending} role="status"><Clock size={14} aria-hidden />{tt("wirdGesendet")}</p>}
+    {failure(p.playerId)}
+  </>;
   return (
     <Shell title={`${TYPE_L[ev.type]} ${ev.teamName}`} back={{ href: homePath(me), label: homePath(me) === "/start" ? t("zurueckHeute") : t("zurueckTermine") }}>
       {error && <Notice tone="error">{error}</Notice>}
@@ -209,6 +225,7 @@ export default function EventPage() {
           )}
           <Field label={t("hinweis")} name="note" defaultValue={ev.note ?? ""} hint={t("hinweisHinweis")} />
           {conflict && <ConflictWarning data={conflict} tz={tz} action={t("trotzdem")} />}
+          {formError && <Notice tone="error">{formError}</Notice>}
           <Actions><Button variant="primary" type="submit">{conflict ? t("trotzdem") : ta("speichern")}</Button><Button type="button" onPress={() => { setEditing(false); setConflict(null); }}>{ta("abbrechen")}</Button></Actions>
         </Surface>
       )}
@@ -260,6 +277,7 @@ export default function EventPage() {
                   {ev.remindedAt
                     ? <p className={s.reminded}><BellRing size={16} aria-hidden /> {remindedText(ev.remindedAt, ev.remindCooldownHours ?? 12, tz)}</p>
                     : <Button onPress={() => remind(group.filter((p) => !p.unavailableUntil).length)}><BellRing size={18} aria-hidden /> {t("familienErinnern")}</Button>}
+                  {failure("remind")}
                 </div>
               )}
               <ul className={s.players}>

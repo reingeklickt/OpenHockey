@@ -44,9 +44,9 @@
 .head { display: flex; align-items: flex-start; gap: var(--space-md); padding: var(--space-md) var(--space-lg) var(--space-sm); }
 .headText { flex: 1; min-width: 0; display: grid; gap: 2px; color: var(--c-text); text-decoration: none; border-radius: var(--radius-sm); }
 .headText:hover .title { text-decoration: underline; text-underline-offset: 3px; }
-.title { font-size: 16px; line-height: 1.4; font-weight: 700; }
+.title { font-size: 16px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
 .meta { font-size: 14px; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
-.note { margin: 0; font-size: 14px; line-height: 1.45; }
+.note { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 
 /* Je Kind eine Zeile: Name links, Segmentschalter rechts; am Rechner höchstens 360 px breit. */
 .player { display: flex; align-items: center; gap: var(--space-md); padding: 0 var(--space-lg) var(--space-md) calc(var(--space-lg) + 48px + var(--space-md)); }
@@ -57,6 +57,7 @@
 .pending { display: inline-flex; align-items: center; gap: 4px; }
 /* Fließtext mit Link: als Flex-Container stünden Satz, Link und Rest in drei Spalten. */
 .duty { display: block; }
+.failed { flex-basis: 100%; }
 .playerName { flex: none; width: 64px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 420px) { .player { padding-left: var(--space-lg); } }
 /* Sehr schmal (320 px): Name über dem Segmentschalter, sonst scrollt die Seite seitlich. */
