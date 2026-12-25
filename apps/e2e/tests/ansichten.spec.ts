@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { futureLocal, login, users } from "../helpers";
 
 /** M9 Teil D: Startseite, Kalender, Kader und Spielerprofil je Rolle (D2: Trainer ohne Geburtsdatum, Eltern, Konto). */
 test.describe("M9 Teil D: neue Ansichten", () => {
@@ -46,6 +46,10 @@ test.describe("M9 Teil D: neue Ansichten", () => {
 
     await page.goto("/kalender");
     await expect(page).toHaveURL(/\/kalender\?m=\d{4}-\d{2}$/);
+    // Das Spiel des Dummy-Vereins liegt sieben Tage nach dem Anlegen, am Monatsende also erst im nächsten Monat.
+    const gameMonth = futureLocal(7, "12:00").slice(0, 7);
+    if (!page.url().includes(`m=${gameMonth}`)) await page.getByRole("button", { name: "Nächster Monat" }).click();
+    await expect(page).toHaveURL(new RegExp(`m=${gameMonth}`));
     const first = page.locator("main a[href^='/events/']").first();
     await expect(first).toBeVisible();
     await expect(page.locator("main").getByText("U13 A")).toHaveCount(0); // Ben spielt nur in der U11

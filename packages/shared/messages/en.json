@@ -2351,7 +2351,7 @@
     "wellnessMinderjaehrige": "Wellness and training load for minors too",
     "wellnessMinderjaehrigeHinweis": "Health data: only with a parent's consent; young people with their own account also consent themselves. Have this checked legally before switching it on for a real club.",
     "wellnessMinderjaehrigeAus": "Turn off wellness and training load for minors?",
-    "wellnessMinderjaehrigeAusText": "All consents for minors end, and their wellness and load values are deleted immediately.",
+    "wellnessMinderjaehrigeAusText": "The consents for minors to wellness, load and fitness data end, and these values are deleted immediately. Body and vital values stay.",
     "wellnessGeloescht": "Saved. {count, plural, one {# value} other {# values}} of minors deleted."
   },
   "module": {
@@ -3017,7 +3017,7 @@
     "statusSpeichern": "Save availability",
     "eintraege": "Injuries and illnesses",
     "eintraegeVon": "Entries of {name}",
-    "ohneEinwilligung": "Without consent neither entries nor availability can be stored. The family then reports an absence as “not available until”, without a reason.",
+    "ohneEinwilligung": "Without consent neither entries nor availability can be stored, and earlier entries are hidden. The family then reports an absence as “not available until”, without a reason.",
     "keineEintraege": "No entries.",
     "art": {
       "injury": "Injury",

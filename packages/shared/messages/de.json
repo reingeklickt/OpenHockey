@@ -2351,7 +2351,7 @@
     "wellnessMinderjaehrige": "Wellness und Belastung auch für Minderjährige",
     "wellnessMinderjaehrigeHinweis": "Gesundheitsdaten: Nur mit Einwilligung eines Elternteils, Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Vor dem Einschalten bei einem echten Verein rechtlich prüfen lassen.",
     "wellnessMinderjaehrigeAus": "Wellness und Belastung für Minderjährige ausschalten?",
-    "wellnessMinderjaehrigeAusText": "Alle Einwilligungen für Minderjährige enden, und ihre Wellness- und Belastungswerte werden sofort gelöscht.",
+    "wellnessMinderjaehrigeAusText": "Die Einwilligungen für Minderjährige zu Wellness, Belastung und Fitnessdaten enden, und diese Werte werden sofort gelöscht. Körper- und Vitalwerte bleiben.",
     "wellnessGeloescht": "Gespeichert. {count, plural, one {# Wert} other {# Werte}} von Minderjährigen gelöscht."
   },
   "module": {
@@ -3017,7 +3017,7 @@
     "statusSpeichern": "Spielfähigkeit speichern",
     "eintraege": "Verletzungen und Erkrankungen",
     "eintraegeVon": "Einträge von {name}",
-    "ohneEinwilligung": "Ohne Einwilligung lassen sich weder Einträge noch die Spielfähigkeit speichern. Einen Ausfall meldet die Familie dann als „nicht verfügbar bis“, ohne Grund.",
+    "ohneEinwilligung": "Ohne Einwilligung lassen sich weder Einträge noch die Spielfähigkeit speichern, und frühere Einträge sind ausgeblendet. Einen Ausfall meldet die Familie dann als „nicht verfügbar bis“, ohne Grund.",
     "keineEintraege": "Keine Einträge.",
     "art": {
       "injury": "Verletzung",
