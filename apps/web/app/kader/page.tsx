@@ -21,6 +21,7 @@ import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, TYPE_L } from "../../lib
  */
 export default function Kader() {
   const tr = useTranslations("kader");
+  const th = useTranslations("heute");
   const me = useMe();
   const tz = me?.club?.timezone ?? "Europe/Berlin";
   const teams = kaderTeams(me);
@@ -49,7 +50,7 @@ export default function Kader() {
   return (
     <Shell title={ov ? tr("kader", { name: ov.team.name }) : tr("kader2")} area="team">
       {me && teams.length === 0 ? (
-        <EmptyState icon={Users}>{tr("duBistInKeinem")}</EmptyState>
+        <EmptyState icon={Users} action={me.canManagePlayers ? <a href="/stammdaten">{th("zuStammdaten")}</a> : undefined}>{me.canManagePlayers ? th("leerVerein") : tr("duBistInKeinem")}</EmptyState>
       ) : (
         <>
           {teams.length > 1 && (

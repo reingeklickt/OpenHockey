@@ -102,7 +102,8 @@
     "location": "Location",
     "until": "Until",
     "validFrom": "Valid from",
-    "at": "Time"
+    "at": "Time",
+    "clubName": "Club name"
   },
   "login": {
     "titel": "Sign in",
@@ -792,6 +793,8 @@
   },
   "heute": {
     "titel": "Today",
+    "zuStammdaten": "Go to club records",
+    "leerVerein": "The club has no teams right now. Add the season, teams and players under “Club records”.",
     "zuTerminen": "Go to your events",
     "leer": "An overview of your teams appears here as soon as you are a coach or staff member of a team.",
     "hallo": "Hello {name}.",
