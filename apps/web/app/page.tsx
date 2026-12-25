@@ -3,23 +3,23 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { isLocale } from "@openhockey/shared";
 import { Button, Field, Notice, Plain } from "../lib/ui";
-import { api, errorText, getClub, offlineText, type Me } from "../lib/api";
+import { api, errorText, getClub, offlineText, setClub, type Me } from "../lib/api";
+import { safeNext } from "../lib/nextPath";
 import { homePath } from "../lib/shell/nav";
 import { CHOSEN_BEFORE_LOGIN, LanguageSwitch } from "../lib/LanguageSettings";
 import s from "../lib/shell/plain.module.css";
 
-/** Ziel aus `?next=`, nur Pfade auf dieser Seite. */
-function nextPath(): string | null {
-  const next = new URLSearchParams(window.location.search).get("next");
-  return next && /^\/(?![/\\])/.test(next) ? next : null;
-}
+/** Ziel aus `?next=`, nur Adressen auf dieser Seite. */
+const nextPath = () => safeNext(new URLSearchParams(window.location.search).get("next"), window.location.origin);
 
 /** Ziel bei gültiger Sitzung, sonst null. Ohne `api()`: Das leitet bei 401 selbst hierher, die Seite würde im Kreis laden. */
 async function signedInTarget(): Promise<string | null> {
   const session = await fetch("/api/auth/get-session").then((r) => (r.ok ? r.json() : null));
   if (!session) return null;
   const club = getClub();
-  const me = await fetch("/api/me", { headers: club ? { "x-club-id": club } : {} });
+  let me = await fetch("/api/me", { headers: club ? { "x-club-id": club } : {} });
+  // Gemerkter Verein passt nicht mehr (Zugang entfallen): Wahl verwerfen wie `useMe`, sonst stünde trotz Sitzung die Anmeldung da.
+  if (me.status === 400 && club) { setClub(null); me = await fetch("/api/me"); }
   return me.ok ? nextPath() ?? homePath(await me.json()) : null;
 }
 

@@ -12,10 +12,6 @@ Zwei Migrationen (0045 und 0046), sie ergänzen nur Spalten.
 - Testverein als Datei: Admins legen unter Einstellungen → Testverein einen kompletten Verein mit erfundenen Personen an, mit Vorschau und eigenem Passwort. Er steht als eigener Verein neben dem eigenen ([Anleitung](docs/Testverein-Datei.md)).
 - Der große Testverein bringt jetzt den bisherigen Saisonverlauf mit: Anwesenheit, Ergebnisse, Statistik, Leistungstests, Mitteilungen, Umfrage und Trainingslager.
 
-### Behoben
-- Wer angemeldet ist und die Adresse öffnet, landet auf seiner Startseite. Bisher kam jedes Mal die Anmeldung, auch beim Start der installierten App.
-- Admins und Kaderverantwortliche haben „Verein“ (Verwaltung, Stammdaten, Einstellungen) auch dann im Menü, wenn es noch keine oder nur archivierte Teams gibt. „Heute“ und „Team“ führen dann zu den Stammdaten.
-
 ### Geändert
 - „Testprogramme“ heißen in der Oberfläche jetzt „Testsets“.
 - Ein Testtag nimmt bis zu 40 Tests auf (bisher 30), so viele wie ein Testset.
@@ -23,6 +19,8 @@ Zwei Migrationen (0045 und 0046), sie ergänzen nur Spalten.
 - Gesundheitseinträge ohne gültige Einwilligung sind für die Physio ausgeblendet und werden nach 12 Monaten gelöscht, auch offene.
 
 ### Behoben
+- Wer angemeldet ist und die Adresse öffnet, landet auf seiner Startseite. Bisher kam jedes Mal die Anmeldung, auch beim Start der installierten App.
+- Admins und Kaderverantwortliche haben „Verein“ (Verwaltung, Stammdaten, Einstellungen) auch dann im Menü, wenn es noch keine oder nur archivierte Teams gibt. „Heute“ und „Team“ führen dann zu den Stammdaten.
 - Testkatalog: Lässt sich ein Test nicht speichern, steht der Grund direkt am Formular statt unsichtbar am Seitenanfang.
 - Testpaket einlesen: Fehler nennen den Test und die Altersspanne; eine andere JSON-Datei wird als „kein Testpaket“ gemeldet.
 - „Meine Daten“ zeigte auf Englisch „eingewilligt“ auf Deutsch.

@@ -25,6 +25,22 @@ test.describe("Anmeldung", () => {
     await expect(page).toHaveURL(/\/kalender/);
   });
 
+  // /review PR 242: Der Browser entfernt den Tab, „/<Tab>/fremd.example“ führte Angemeldete ohne Klick auf eine fremde Seite.
+  test("Ein präparierter Link führt Angemeldete nicht auf eine fremde Seite", async ({ page }) => {
+    await login(page, users.parent);
+    await page.route("**://fremd.example/**", (r) => r.fulfill({ body: "fremd" }));
+    await page.goto("/?next=%2F%09%2Ffremd.example%2F");
+    await expect(page).toHaveURL(/localhost:\d+\/me$/);
+  });
+
+  // /review PR 242: Zugang zum zuletzt gewählten Verein entfallen, die Sitzung gilt weiter.
+  test("Angemeldete landen auch mit einem nicht mehr gültigen gemerkten Verein auf ihrer Startseite", async ({ page }) => {
+    await login(page, users.parent);
+    await page.evaluate(() => localStorage.setItem("oh-club", "00000000-0000-4000-8000-000000000000"));
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/me$/);
+  });
+
   test("Abmelden schickt zurück zur Anmeldung", async ({ page }) => {
     await login(page, users.parent);
     await page.getByRole("button", { name: "Abmelden" }).click();
@@ -44,10 +60,16 @@ test.describe("Anmeldung", () => {
     const mail = await waitForMail(email, "Passwort zurücksetzen");
     // Gemeinsames Gerät: Jemand anderes ist noch angemeldet. Danach steht die Anmeldung da, nicht das fremde Konto.
     await login(page, users.parent);
+    // Hat diese Person hier Push eingeschaltet, endet das mit (/review PR 242): sonst kämen ihre Meldungen weiter auf das Gerät.
+    await page.addInitScript(() => {
+      PushManager.prototype.getSubscription = async () => ({ endpoint: "https://push.example/abo", unsubscribe: async () => true }) as unknown as PushSubscription;
+    });
+    const pushOff = page.waitForResponse((r) => r.url().endsWith("/api/push-subscriptions") && r.request().method() === "DELETE");
     await page.goto(linkIn(mail, "reset-password"));
     await expect(page).toHaveURL(/\/reset\?token=/);
     await page.getByLabel("Neues Passwort").fill("neues-passwort-123");
     await page.getByRole("button", { name: "Speichern" }).click();
+    expect((await pushOff).status()).toBe(204);
     await expect(page).toHaveURL(/\/$/);
 
     // Altes Passwort gilt nicht mehr, neues schon.
