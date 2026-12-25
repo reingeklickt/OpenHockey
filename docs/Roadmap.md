@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 24.12.2026, Version 0.9.2.
+Stand: 25.12.2026, Version 0.10.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -33,6 +33,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M21 Leistungsdiagnostik | Richtwerte mit Ziel- und Mindestwert je Altersklasse, Testprogramme, Soll-Ist je Team, Körper- und Vitalwerte mit Einwilligung (Standard aus) | 0.9.1 | [M21-Plan](M21-Plan.md) |
 | Vereinfachte Oberfläche | Navigation je Rolle, Terminliste mit „Für dich zu tun“, Zusagen ohne Netz, Darstellung hell, dunkel und mit hohem Kontrast | 0.9.1 | [DESIGN.md](../DESIGN.md) |
 | Einzelne Erweiterungen | Maßnahmen über mehrere Teams, Kaderplanung, Kaderliste als CSV, Video II (Zeichnen, Zeitlupe, Vergleich), S3-Speicher für Videos, Mailversand über Microsoft 365 ohne Passwort | 0.9.1 | |
+| Ersteinrichtung und Testpakete | Start ohne Testdaten mit Einrichtung im Browser, Testverein aus einer Datei, Tests und Testsets als Vorgabe des Verbands je Altersklasse, Testpakete mit Richtwerten einlesen, Widerruf der eigenen Einwilligung durch Eltern auch ab der Altersgrenze | 0.10.0 | [Testpakete](Testpakete.md), [Testverein](Testverein-Datei.md) |
 
 ## Version 0.9.0
 

@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.10.0] - 2026-12-25
 
-Zwei Migrationen (0045 und 0046), sie ergänzen nur Spalten.
+Zwölfte Alpha-Version: OpenHockey startet ohne Testdaten und wird im Browser eingerichtet, Tests und Richtwerte lassen sich als Paket aus einer Datei einlesen, und Eltern können ihre Einwilligung auch dann noch widerrufen, wenn das Kind schon selbst entscheidet. Zwei Migrationen (0045 und 0046), sie ergänzen nur Spalten; Hinweise zum Update in [docs/Betrieb.md](docs/Betrieb.md#update).
 
 ### Neu
 - Tests und Testsets lassen sich als „Vorgabe Verband“ kennzeichnen und einer Altersklasse zuordnen. Testkatalog und neuer Testtag filtern danach; beim Testtag ist die Altersklasse des Teams vorgewählt.
@@ -23,6 +23,9 @@ Zwei Migrationen (0045 und 0046), sie ergänzen nur Spalten.
 - Admins und Kaderverantwortliche haben „Verein“ (Verwaltung, Stammdaten, Einstellungen) auch dann im Menü, wenn es noch keine oder nur archivierte Teams gibt. „Heute“ und „Team“ führen dann zu den Stammdaten.
 - Testkatalog: Lässt sich ein Test nicht speichern, steht der Grund direkt am Formular statt unsichtbar am Seitenanfang.
 - Testpaket einlesen: Fehler nennen den Test und die Altersspanne; eine andere JSON-Datei wird als „kein Testpaket“ gemeldet.
+- Sicherheit: Nach der Anmeldung führt ein präparierter Link nicht mehr auf eine fremde Seite.
+- Passwort per Link gesetzt: Danach kommt immer die Anmeldung. War im selben Browser noch jemand anderes angemeldet, wird diese Person abgemeldet und bekommt dort keine Push-Meldungen mehr.
+- „Wellness und Belastung auch für Minderjährige“ ausschalten: Die Rückfrage nennt genau, welche Einwilligungen enden und dass Körper- und Vitalwerte bleiben.
 - „Meine Daten“ zeigte auf Englisch „eingewilligt“ auf Deutsch.
 - Eltern, die nur ihre eigene Einwilligung widerrufen, lesen auf dem Knopf nicht mehr „Widerrufen und löschen“: Gelöscht wird nur, wenn danach keine Einwilligung mehr gilt.
 
