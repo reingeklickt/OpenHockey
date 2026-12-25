@@ -70,7 +70,7 @@ export default function Heute() {
   return (
     <Shell title={t("titel")}>
       {me && teams.length === 0 ? (
-        <EmptyState icon={Users} action={<a href="/me">{t("zuTerminen")}</a>}>{t("leer")}</EmptyState>
+        <EmptyState icon={Users} action={me.canManagePlayers ? <a href="/stammdaten">{t("zuStammdaten")}</a> : <a href="/me">{t("zuTerminen")}</a>}>{me.canManagePlayers ? t("leerVerein") : t("leer")}</EmptyState>
       ) : error ? <Notice tone="error">{error}</Notice> : !ovs ? <Loading lines={4} /> : (
         <>
           <p className={a.lead}>

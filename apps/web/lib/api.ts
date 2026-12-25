@@ -16,7 +16,7 @@ export function setClub(id: string | null) {
 
 /** Feldnamen der API in der Sprache der Person, für die Details eines 400ers ("endDate: …" wird zu "Ende: …"). */
 const FIELDS = ["name", "startDate", "endDate", "firstName", "lastName", "birthDate", "ageGroup", "seasonId", "teamId", "email", "password", "csv",
-  "startsAt", "endsAt", "location", "until", "validFrom", "at"] as const;
+  "startsAt", "endsAt", "location", "until", "validFrom", "at", "clubName"] as const;
 const fieldLabel = (field: string): string | undefined =>
   (FIELDS as readonly string[]).includes(field) ? tx()(`felder.${field as (typeof FIELDS)[number]}`) : undefined;
 

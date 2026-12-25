@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Me } from "../lib/api";
-import { findPages, homeOfTests } from "../lib/shell/nav";
+import { findPages, homeOfTests, homePath, visibleNav } from "../lib/shell/nav";
 import de from "../../../packages/shared/messages/de.json";
 
 // /review PR 199: Eltern hatten „Tests“ und „Video“ im Menü; die Suche nach diesen Namen fand nichts.
@@ -18,4 +18,16 @@ it("Teamvergleich: Eltern gehen zurück zu „Team“, der Trainerstab zu „Tes
   expect(homeOfTests(parent(["tests"]))).toBe("/team");
   const coach = { ...parent(["tests"]), isAdmin: true, canManagePlayers: true, teams: [{ id: "t", name: "U11", archived: false, canViewNames: true, canCreateEvents: true }] } as unknown as Me;
   expect(homeOfTests(coach)).toBe("/tests");
+});
+
+// /qa 25.12.: In einem frisch angelegten Verein (noch kein Team) bekam der erste Admin das Menü für Eltern, ohne „Verein“.
+it("Admin und Kaderverantwortliche kommen auch ohne aktives Team zur Verwaltung, Trainer ohne Team nicht", () => {
+  const base = { ...parent([]), teams: [], isAdmin: false, canManagePlayers: false } as unknown as Me;
+  const hrefs = (me: Me) => visibleNav(me).map((i) => i.href);
+  for (const me of [{ ...base, isAdmin: true, canManagePlayers: true }, { ...base, canManagePlayers: true }]) {
+    expect(hrefs(me)).toContain("/vereinsbereich");
+    expect(homePath(me)).toBe("/start");
+  }
+  expect(hrefs(base)).not.toContain("/vereinsbereich");
+  expect(homePath(base)).toBe("/me");
 });

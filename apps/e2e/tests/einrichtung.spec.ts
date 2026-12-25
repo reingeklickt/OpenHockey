@@ -23,9 +23,14 @@ test.describe("Ersteinrichtung", () => {
     await page.getByRole("button", { name: "Weiter" }).click();
 
     await page.getByRole("radio", { name: "Eigener Verein" }).click();
-    await expect(page.getByLabel("Name des Vereins")).toBeVisible();
+    await page.getByLabel("Name des Vereins").fill("EC Eigen");
     await page.getByRole("radio", { name: "Testverein" }).click();
     await page.getByLabel("Datei auswählen").setInputFiles({ name: "testverein.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+    // /qa 25.12.: Umschalten verwirft weder die Eingaben noch die geprüfte Datei.
+    await page.getByRole("radio", { name: "Eigener Verein" }).click();
+    await expect(page.getByLabel("Name des Vereins")).toHaveValue("EC Eigen");
+    await expect(page.getByLabel("Passwort für alle Testkonten")).toBeHidden();
+    await page.getByRole("radio", { name: "Testverein" }).click();
     await page.getByLabel("Passwort für alle Testkonten").fill("nur-zum-testen-1");
     await page.getByRole("button", { name: "Testverein anlegen" }).click();
     await expect(page.getByRole("heading", { name: "„EC Datei“ ist angelegt" })).toBeVisible();

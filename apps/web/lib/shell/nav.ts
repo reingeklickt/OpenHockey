@@ -39,8 +39,11 @@ const isStaff = (me: Me) => me.isAdmin || me.canManagePlayers || me.teams.some((
 /** Sieht den Kader mindestens eines aktiven Teams (Trainerstab, Admin, Kader); der Server prüft trotzdem selbst. */
 const hasKader = (me: Me) => me.teams.some((t) => t.canViewNames && !t.archived);
 
-/** Trainerstab und Verein mit Kaderzugriff bekommen „Heute“ und „Team“ statt „Termine“ und „Kontakte“ (Designkonzept 18.12.). */
-const isCoachDesk = (me: Me) => isStaff(me) && hasKader(me);
+/**
+ * Trainerstab und Verein mit Kaderzugriff bekommen „Heute“ und „Team“ statt „Termine“ und „Kontakte“ (Designkonzept 18.12.).
+ * Wer den Verein verwaltet, braucht dafür kein Team: In einem neuen Verein fehlte sonst „Verein“ und damit der Weg zu Stammdaten.
+ */
+const isCoachDesk = (me: Me) => me.isAdmin || me.canManagePlayers || (isStaff(me) && hasKader(me));
 const seesContacts = (me: Me) => me.modules.includes("contacts") && me.teams.some((t) => t.canViewContacts && !t.archived);
 const seesGames = (me: Me) => me.modules.includes("games") && me.teams.some((t) => t.canManageGames || t.canRecordGames);
 

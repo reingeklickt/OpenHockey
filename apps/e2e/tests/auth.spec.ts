@@ -16,6 +16,15 @@ test.describe("Anmeldung", () => {
     await expect(page.getByRole("complementary", { name: "Hauptnavigation" }).getByText("EC Dummy Eisbären")).toBeVisible();
   });
 
+  // /qa 25.12.: Die installierte App startet auf „/“ und fragte jedes Mal wieder nach dem Passwort.
+  test("Wer schon angemeldet ist, landet beim Öffnen der Adresse auf seiner Startseite", async ({ page }) => {
+    await login(page, users.parent);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/me$/);
+    await page.goto("/?next=%2Fkalender");
+    await expect(page).toHaveURL(/\/kalender/);
+  });
+
   test("Abmelden schickt zurück zur Anmeldung", async ({ page }) => {
     await login(page, users.parent);
     await page.getByRole("button", { name: "Abmelden" }).click();
@@ -33,6 +42,8 @@ test.describe("Anmeldung", () => {
     await expect(page.getByText("Wenn die Adresse bekannt ist")).toBeVisible();
 
     const mail = await waitForMail(email, "Passwort zurücksetzen");
+    // Gemeinsames Gerät: Jemand anderes ist noch angemeldet. Danach steht die Anmeldung da, nicht das fremde Konto.
+    await login(page, users.parent);
     await page.goto(linkIn(mail, "reset-password"));
     await expect(page).toHaveURL(/\/reset\?token=/);
     await page.getByLabel("Neues Passwort").fill("neues-passwort-123");

@@ -30,8 +30,11 @@ export default function Reset() {
       body: JSON.stringify({ token, newPassword }),
     }).catch(() => null);
     if (!res) { setMsg(offlineText()); return; }
-    if (res.ok) window.location.href = "/";
-    else {
+    if (res.ok) {
+      // Ist hier noch jemand anderes angemeldet, ginge „/“ in dessen Konto statt zur Anmeldung.
+      await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+      window.location.href = "/";
+    } else {
       const body = await res.json().catch(() => ({}));
       const code = String(body?.code ?? "");
       if (code.includes("PASSWORD_TOO_SHORT")) setMsg(t("zuKurz"));

@@ -102,7 +102,8 @@
     "location": "Ort",
     "until": "Bis",
     "validFrom": "Gültig ab",
-    "at": "Zeitpunkt"
+    "at": "Zeitpunkt",
+    "clubName": "Vereinsname"
   },
   "login": {
     "titel": "Anmelden",
@@ -792,6 +793,8 @@
   },
   "heute": {
     "titel": "Heute",
+    "zuStammdaten": "Zu den Stammdaten",
+    "leerVerein": "Im Verein gibt es gerade keine Teams. Saison, Teams und Spieler legst du unter Stammdaten an.",
     "zuTerminen": "Zu deinen Terminen",
     "leer": "Hier erscheint die Übersicht deiner Teams, sobald du in einem Team Trainer oder Betreuer bist.",
     "hallo": "Hallo {name}.",
