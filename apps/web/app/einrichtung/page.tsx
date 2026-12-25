@@ -66,12 +66,12 @@ export default function FirstRun() {
   return (
     <Plain title={t("titel")} intro={t("wahlHinweis")}>
       <div className={s.choice}><Segmented label={t("wahl")} value={kind} onChange={(k) => { setKind(k); setError(""); }} options={[{ id: "test", label: t("test") }, { id: "own", label: t("eigener") }]} /></div>
-      {kind === "test" ? (
-        <>
-          <p>{t("testHinweis")}</p>
-          <TestClubForm path="/first-run/test-club" extra={{ code }} onDone={(club, password) => setDone({ club, password })} />
-        </>
-      ) : (
+      {/* Beide Wege bleiben im Dokument: Wer kurz umschaltet, verliert weder Eingaben noch die geprüfte Datei. */}
+      <div hidden={kind !== "test"}>
+        <p>{t("testHinweis")}</p>
+        <TestClubForm path="/first-run/test-club" extra={{ code }} onDone={(club, password) => setDone({ club, password })} />
+      </div>
+      <div hidden={kind !== "own"}>
         <form onSubmit={(e) => {
           const v = values(e);
           void run(async () => { await api("/first-run/club", { method: "POST", body: { ...v, code } }); await signIn(v.email!, v.password!, "/stammdaten"); });
@@ -84,7 +84,7 @@ export default function FirstRun() {
           {problem}
           <Button variant="primary" type="submit" isDisabled={busy}>{t("anlegen")}</Button>
         </form>
-      )}
+      </div>
     </Plain>
   );
 }

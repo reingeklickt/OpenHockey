@@ -12,6 +12,10 @@ Eine Migration (0046), sie ergänzt nur Spalten.
 - Testverein als Datei: Admins legen unter Einstellungen → Testverein einen kompletten Verein mit erfundenen Personen an, mit Vorschau und eigenem Passwort. Er steht als eigener Verein neben dem eigenen ([Anleitung](docs/Testverein-Datei.md)).
 - Der große Testverein bringt jetzt den bisherigen Saisonverlauf mit: Anwesenheit, Ergebnisse, Statistik, Leistungstests, Mitteilungen, Umfrage und Trainingslager.
 
+### Behoben
+- Wer angemeldet ist und die Adresse öffnet, landet auf seiner Startseite. Bisher kam jedes Mal die Anmeldung, auch beim Start der installierten App.
+- Admins und Kaderverantwortliche haben „Verein“ (Verwaltung, Stammdaten, Einstellungen) auch dann im Menü, wenn es noch keine oder nur archivierte Teams gibt. „Heute“ und „Team“ führen dann zu den Stammdaten.
+
 ### Geändert
 - „Testprogramme“ heißen in der Oberfläche jetzt „Testsets“.
 
