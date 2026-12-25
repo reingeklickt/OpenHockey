@@ -64,7 +64,7 @@ test.describe.serial("QA v0.10.1 (25.12.)", () => {
 
     await page.route(`**/api/events/${eventId}/helpers`, (r) => r.fulfill(broken), { times: 1 });
     await page.reload();
-    await sectionRetry(page, "Dienste");
+    await sectionRetry(page, "Helferdienste");
   });
 
   test("Einstellungen: ein Abschnitt verschwindet bei einem Ladefehler nicht, 403 und 404 blenden ihn weiter aus (ISSUE-002)", async ({ page }) => {
