@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+### Behoben
+- Teamvergleich: Wer die Sichtbarkeit umschaltet und gleich das Team wechselt, sieht nicht mehr die Werte des vorigen Teams.
+- Video: Während ein Video hochlädt, lässt sich das Team erst nach „Anhalten“ wechseln. Bisher verschwanden Fortschritt, „Anhalten“ und Fehlermeldung, obwohl das Hochladen weiterlief.
+
 ## [0.10.0] - 2026-12-25
 
 Zwölfte Alpha-Version: OpenHockey startet ohne Testdaten und wird im Browser eingerichtet, Tests und Richtwerte lassen sich als Paket aus einer Datei einlesen, und Eltern können ihre Einwilligung auch dann noch widerrufen, wenn das Kind schon selbst entscheidet. Zwei Migrationen (0045 und 0046), sie ergänzen nur Spalten; Hinweise zum Update in [docs/Betrieb.md](docs/Betrieb.md#update).
