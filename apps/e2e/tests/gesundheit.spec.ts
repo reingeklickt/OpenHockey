@@ -29,7 +29,7 @@ test.describe("v0.9.0 Teil J: Gesundheit", () => {
     await page.goto("/start");
     await page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: "Leistung", exact: true }).click();
     await page.getByRole("main").getByRole("link", { name: /^Gesundheit/ }).first().click();
-    await expect(page).toHaveURL(/\/gesundheit$/);
+    await expect(page).toHaveURL(/\/gesundheit(\?team=[^/]+)?$/);
     await expect(page.getByRole("heading", { name: /ohne Angabe/ })).toBeVisible();
     await expect(page.getByRole("list").filter({ hasText: "Ben Beispiel" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Ben Beispiel/ })).toHaveCount(0);
