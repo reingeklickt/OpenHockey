@@ -10,7 +10,7 @@ Vorführen, ohne Zugriff auf den Server.
 
 1. Datei auswählen. OpenHockey prüft sie und zeigt, was darin steckt. Angelegt ist noch nichts.
 2. Ein Passwort für alle Testkonten festlegen (mindestens 10 Zeichen) und „Testverein anlegen“ wählen.
-3. Abmelden und mit einem der angezeigten Konten anmelden.
+3. In den Einstellungen: abmelden und mit einem der angezeigten Konten anmelden. Bei der Ersteinrichtung direkt „Als … anmelden“ wählen.
 
 ## Regeln
 
@@ -18,12 +18,23 @@ Vorführen, ohne Zugriff auf den Server.
   der Konten schon, wird nichts angelegt.
 - **Nur erfundene Personen:** Alle Adressen müssen auf `.test`, `.example` oder `.invalid` enden. Diese Endungen gibt es im Netz nicht.
   E-Mail und Push sind bei den Testkonten aus, auch automatische Hinweise. Nur wer sie im Testverein selbst einlädt, löst eine Mail aus.
-- **Nicht enthalten** sind Passwörter, Einwilligungen, Gesundheitsdaten, Belastung, Kontaktfreigaben, Protokolle, Bilder und Videos.
+- **Nie enthalten** sind Passwörter, Einwilligungen, Verletzungen und Behandlungen, Spielfähigkeit, Kontaktfreigaben, Protokolle, Bilder und Videos.
+  Die mitgelieferte Datei enthält als Messwerte nur Testergebnisse. Ein eigener Export nimmt dagegen alle Messwerte des Testvereins mit, auch
+  Wellness, Belastung, Körper- und Vitalwerte, falls dort welche erfasst sind.
 - **Termine rücken nach:** Ist die Datei älter, verschieben sich alle Termine um ganze Wochen, damit wieder welche in der Zukunft liegen.
   Saison und Geburtsdaten bleiben. Nach dem Ende der Saison in der Datei braucht es eine neue Datei.
-- Übernommen wird ganz oder gar nicht. Höchstens 20 Versuche je Konto in 15 Minuten, Dateien bis 2 MB.
+- Übernommen wird ganz oder gar nicht. Dateien bis 2 MB. In den Einstellungen höchstens 20 Versuche je Konto in 15 Minuten.
+- Lehnt schon der TLS-Proxy die Datei ab (Fehler 413, bei nginx ohne Einstellung ab 1 MB), hilft [Betrieb.md](Betrieb.md#tls-proxy-davor).
 - **Löschen** lässt sich ein Verein in der Oberfläche nicht, das gilt auch für den Testverein. In einer Installation mit einem echten Verein also
   nur einlesen, wenn er dauerhaft daneben stehen darf; vorher sichern (siehe [Betrieb.md](Betrieb.md)).
+
+## Schnittstelle
+
+Beide Wege nehmen `file`, `apply` (`false` = nur Vorschau) und zum Anlegen `password`:
+
+- `POST /club/test-club-import`: angemeldet mit dem Recht `club:settings` (Admin).
+- `POST /first-run/test-club`: nur in einer leeren Installation, zusätzlich mit `code` (Einrichtungscode). Ob die Einrichtung offen ist, sagt
+  `GET /first-run`; `POST /first-run/code` prüft den Code, `POST /first-run/club` legt stattdessen den eigenen Verein an.
 
 ## Datei erzeugen
 
