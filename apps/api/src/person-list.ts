@@ -1,4 +1,4 @@
-import { sql, type SQL } from "drizzle-orm";
+import { sql, type AnyColumn, type SQL } from "drizzle-orm";
 import type { UserListQuery } from "@openhockey/shared";
 import type { Db, Tx } from "@openhockey/db";
 
@@ -28,6 +28,12 @@ export function likePattern(q: string): string {
   return `%${q.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
+/** Name passt, wenn jedes Wort der Suche darin vorkommt: „Brunner Robin“ und „Brunner, Robin“ finden Robin Brunner (QA 25.12.). */
+export function nameMatches(name: SQL | AnyColumn, q: string): SQL {
+  const words = q.split(/[\s,]+/).filter(Boolean);
+  return sql`(${sql.join((words.length ? words : [q]).map((w) => sql`lower(${name}) like ${likePattern(w)} escape '\\'`), sql` and `)})`;
+}
+
 interface Cursor { n: string; id: string }
 
 export function encodeCursor(c: Cursor): string {
@@ -54,7 +60,7 @@ export async function memberPage(q: Db | Tx, clubId: string, f: UserListQuery & 
   const where: SQL[] = [sql`u.id in (select m.user_id from (${members(clubId)}) m ${memberFilter})`];
   if (f.q) {
     const p = likePattern(f.q);
-    where.push(sql`(lower(u.name) like ${p} escape '\\' or lower(u.email) like ${p} escape '\\')`);
+    where.push(sql`(${nameMatches(sql`u.name`, f.q)} or lower(u.email) like ${p} escape '\\')`);
   }
   if (f.status === "active") where.push(hasPassword);
   if (f.status === "invited") where.push(sql`not ${hasPassword}`);

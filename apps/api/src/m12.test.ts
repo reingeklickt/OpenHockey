@@ -366,6 +366,8 @@ describe("M12 Teil C: Dienste für Gruppen", () => {
 describe("M12 Teil D: Suche", () => {
   it("findet Teams, Spieler und Mitteilungen nur im Rahmen der Rechte", async () => {
     const coach = await login("trainer@dummy.test");
+    // QA 25.12.: Nachname zuerst, mit oder ohne Komma
+    for (const q of ["Test Carla", "test, carla"]) expect((await coach.get(`/search?q=${encodeURIComponent(q)}`).expect(200)).body.players.map((p: any) => p.name)).toEqual(["Carla Test"]);
     const c = (await coach.get("/search?q=carla").expect(200)).body;
     expect(c.players.map((p: any) => p.name)).toEqual(["Carla Test"]);
     const parent = await login("eltern1@dummy.test");
@@ -382,6 +384,8 @@ describe("M12 Teil D: Suche", () => {
   it("Personen: Admin mit E-Mail, andere nur über sichtbare Gruppen ohne E-Mail", async () => {
     const admin = await login("admin@dummy.test");
     const a = (await admin.get("/search?q=quentin").expect(200)).body.people;
+    expect((await admin.get("/search?q=elternteil%20quentin").expect(200)).body.people).toEqual(a);
+    expect((await admin.get("/admin/users?q=elternteil%20quentin").expect(200)).body.users.map((p: any) => p.name)).toEqual(["Quentin Elternteil"]);
     expect(a).toEqual([expect.objectContaining({ name: "Quentin Elternteil", detail: "eltern-u13@dummy.test" })]);
     const parent = await login("eltern1@dummy.test");
     // Festausschuss und Kampfgericht sind nur für Mitglieder sichtbar
