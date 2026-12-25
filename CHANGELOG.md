@@ -27,6 +27,12 @@ Zwölfte Alpha-Version: OpenHockey startet ohne Testdaten und wird im Browser ei
 - Passwort per Link gesetzt: Danach kommt immer die Anmeldung. War im selben Browser noch jemand anderes angemeldet, wird diese Person abgemeldet und bekommt dort keine Push-Meldungen mehr.
 - „Wellness und Belastung auch für Minderjährige“ ausschalten: Die Rückfrage nennt genau, welche Einwilligungen enden und dass Körper- und Vitalwerte bleiben.
 - „Meine Daten“ zeigte auf Englisch „eingewilligt“ auf Deutsch.
+- Wer mehrere Teams betreut, behält das gewählte Team beim Wechsel zwischen den Reitern (Kader und Kontakte, Spiele und Statistik, Tests, Gesundheit, Video) und beim Neuladen. „Gesundheit“ öffnet das Team aus dem Link.
+- Schneller Teamwechsel: Soll-Ist, Teamvergleich, Gesundheit und Video zeigten bei langsamem Netz Daten des vorigen Teams unter dem neuen Namen.
+- Ein Doppelklick legt nichts mehr doppelt an. Bisher entstanden zum Beispiel zwei gleiche Termine, und die Familien bekamen zwei Mails.
+- Testtage nennen in der Übersicht die richtige Zahl der Werte, bisher stand dort immer „0 Werte“.
+- Die Suche findet Personen auch mit dem Nachnamen zuerst („Brunner Robin“, „Brunner, Robin“), ebenso die Suche in der Verwaltung.
+- Spielerprofil am Handy: Die Torhüterwerte überlappen sich nicht mehr.
 - Eltern, die nur ihre eigene Einwilligung widerrufen, lesen auf dem Knopf nicht mehr „Widerrufen und löschen“: Gelöscht wird nur, wenn danach keine Einwilligung mehr gilt.
 
 ### Für Entwickler
