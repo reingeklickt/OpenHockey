@@ -63,3 +63,5 @@
 /* Übersicht: Testname darf umbrechen, sonst schiebt die feste erste Spalte die Altersklassen aus dem Bild. */
 .overview th:first-child { white-space: normal; min-width: 9rem; max-width: 14rem; }
 .overview td { min-width: 4.5rem; }
+/* Filter nach Altersklasse und Vorgabe über Katalog und Richtwert-Tabelle. */
+.filter { display: grid; gap: 0 var(--space-lg); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: center; margin: 0 0 var(--space-md); }

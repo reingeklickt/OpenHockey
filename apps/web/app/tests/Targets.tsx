@@ -6,6 +6,7 @@ import { TARGET_AGE, TARGET_POSITIONS, type AgeClass, type TargetPosition } from
 import { api } from "../../lib/api";
 import { parseDecimal } from "../../lib/decimal";
 import { Actions, Button, Field, Notice, SelectField, useToast } from "../../lib/ui";
+import { tx } from "../../lib/locale";
 import { fmtNumber } from "../../lib/tests/TestHistory";
 import st from "./tests.module.css";
 
@@ -22,8 +23,10 @@ const toDraft = (t: Target): Draft => ({
 
 /** Kurzfassung für die Katalogzeile, z. B. „U11: 5,0“ oder „U11: 5 (mind. 3)“. Nur allgemeine Richtwerte, die anderen als Anzahl. */
 export function targetSummary(targets: Target[], decimals: number, spanne: (von: number, bis: number) => string, mindest: (wert: string) => string) {
-  return targets.filter((x) => x.position === "all" && !x.areaId)
-    .map((x) => `${x.label ?? spanne(x.ageFrom, x.ageTo)}: ${fmtNumber(x.value, decimals)}${x.minValue !== null ? ` (${mindest(fmtNumber(x.minValue, decimals))})` : ""}`).join("; ");
+  const general = targets.filter((x) => x.position === "all" && !x.areaId);
+  // Werte je Jahrgang (z. B. aus einem Testpaket) füllten sonst die ganze Katalogzeile; die Übersicht zeigt sie als Tabelle.
+  if (general.length > 7) return tx()("leistungstests.richtwerte.anzahl", { n: general.length });
+  return general.map((x) => `${x.label ?? spanne(x.ageFrom, x.ageTo)}: ${fmtNumber(x.value, decimals)}${x.minValue !== null ? ` (${mindest(fmtNumber(x.minValue, decimals))})` : ""}`).join("; ");
 }
 
 /**

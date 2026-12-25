@@ -38,7 +38,7 @@ test.describe.serial("M16: Leistungstests", () => {
     await form.getByLabel("Name").fill(DAY);
     await form.getByLabel("Datum").fill("2026-11-15");
     // M21: das Programm der Altersklasse ist vorgewählt; hier eine eigene Auswahl aus zwei Tests.
-    await form.getByLabel("Testprogramm").selectOption({ label: "Eigene Auswahl" });
+    await form.getByLabel("Testset").selectOption({ label: "Eigene Auswahl" });
     await form.getByRole("checkbox", { name: /^Standweitsprung/ }).check();
     await form.getByRole("checkbox", { name: /^Liegestütze in 60/ }).check();
     await form.getByRole("button", { name: "Anlegen" }).click();

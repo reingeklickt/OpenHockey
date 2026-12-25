@@ -3,9 +3,9 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, inArray, max } from "drizzle-orm";
 import {
   can, METRIC_KEY, metricTargetsSchema, minValueProblem, testClubSettingsSchema, testCreateSchema, testPatchSchema, testValueProblem,
-  type ActorContext, type MetricDefinition, type TargetRow,
+  type ActorContext, type MetricDefinition, type TargetRow, type TestCreateInput,
 } from "@openhockey/shared";
-import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
+import { schema as s, seedMetricTemplate, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
 import { RequiresModule } from "./module-key";
@@ -16,6 +16,42 @@ type Row = typeof s.metricDefinitions.$inferSelect;
 type Recorded = Extract<MetricDefinition, { kind: "recorded" }>;
 
 const invalid = (detail: string) => new BadRequestException({ message: "Bitte Eingaben prüfen.", details: [detail] });
+
+/** Neue Katalogzeile für einen eigenen Test (von Hand oder aus einem Testpaket). */
+export function testRow(clubId: string, v: TestCreateInput, sort: number): typeof s.metricDefinitions.$inferInsert {
+  const definition: Recorded = {
+    kind: "recorded", agg: "last", attempts: v.attempts, pick: v.pick, decimals: v.decimals, group: v.group,
+    ...(v.min === null ? {} : { min: v.min }), ...(v.max === null ? {} : { max: v.max }),
+  };
+  return {
+    clubId, key: v.key, name: v.name, short: v.short, unit: v.unit, valueType: v.valueType, better: v.better,
+    category: "test", origin: "recorded", scope: "player", positions: [], definition, templateKey: null, sort,
+    prescribed: v.prescribed, ageFrom: v.ageFrom, ageTo: v.ageTo,
+  };
+}
+
+/** Eigene Tests stehen hinter der Vorlage. */
+export async function nextTestSort(q: Db | Tx, clubId: string): Promise<number> {
+  const [top] = await q.select({ sort: max(s.metricDefinitions.sort) }).from(s.metricDefinitions)
+    .where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, "test")));
+  return Math.max(10_000, top?.sort ?? 0) + 10;
+}
+
+/** Passt ein Richtwert zum Test (Wertebereich, Nachkommastellen, Mindestwert auf der schlechteren Seite)? Meldung oder null. */
+export function targetProblem(
+  m: { valueType: string; unit?: string | null; better?: string | null; definition: unknown },
+  t: { ageFrom: number; ageTo: number; value: number; minValue: number | null },
+): string | null {
+  if (m.better === "none") return "Ohne „besser ist“ gibt es keinen Richtwert";
+  const d = m.definition as Recorded;
+  const check = { valueType: m.valueType, min: d.min, max: d.max, decimals: d.decimals, unit: m.unit };
+  const problem = testValueProblem(t.value, check) ?? (t.minValue !== null ? testValueProblem(t.minValue, check) : null);
+  if (problem) return `Richtwert ${t.ageFrom}–${t.ageTo}: ${problem}`;
+  if (!minValueProblem(t, m.better as "higher" | "lower")) return null;
+  return m.better === "higher"
+    ? `Richtwert ${t.ageFrom}–${t.ageTo}: Mindestwert muss unter dem Zielwert liegen`
+    : `Richtwert ${t.ageFrom}–${t.ageTo}: Mindestwert muss über dem Zielwert liegen`;
+}
 
 /**
  * M16 Teil A: Testkatalog (Plan docs/M16-Plan.md). Tests sind Einträge im gemeinsamen Wertekatalog mit Kategorie `test` und Rechenart
@@ -45,6 +81,7 @@ export class TestsController {
       key: m.key, name: m.name, short: m.short, unit: m.unit, valueType: m.valueType, better: m.better,
       attempts: d.attempts ?? 1, pick: d.pick ?? "best", min: d.min ?? null, max: d.max ?? null, decimals: d.decimals ?? 0, group: d.group ?? null, distance: d.distance ?? null,
       sort: m.sort, standard: m.templateKey !== null, archived: m.archivedAt !== null, targets,
+      prescribed: m.prescribed, ageFrom: m.ageFrom, ageTo: m.ageTo,
     };
   }
 
@@ -67,17 +104,10 @@ export class TestsController {
     const a = requireActor(req);
     this.manage(a);
     const v = parse(testCreateSchema, body);
-    const definition: Recorded = {
-      kind: "recorded", agg: "last", attempts: v.attempts, pick: v.pick, decimals: v.decimals, group: v.group,
-      ...(v.min === null ? {} : { min: v.min }), ...(v.max === null ? {} : { max: v.max }),
-    };
-    const [top] = await this.db.select({ sort: max(s.metricDefinitions.sort) }).from(s.metricDefinitions)
-      .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.category, "test")));
+    const sort = await nextTestSort(this.db, a.clubId);
     return writeWithAudit(this.db, a, "metric:manage", { op: "test_create", key: v.key }, async (tx) => {
-      const [m] = await tx.insert(s.metricDefinitions).values({
-        clubId: a.clubId, key: v.key, name: v.name, short: v.short, unit: v.unit, valueType: v.valueType, better: v.better,
-        category: "test", origin: "recorded", scope: "player", positions: [], definition, templateKey: null, sort: Math.max(10_000, top?.sort ?? 0) + 10,
-      }).onConflictDoNothing({ target: [s.metricDefinitions.clubId, s.metricDefinitions.key] }).returning();
+      const [m] = await tx.insert(s.metricDefinitions).values(testRow(a.clubId, v, sort))
+        .onConflictDoNothing({ target: [s.metricDefinitions.clubId, s.metricDefinitions.key] }).returning();
       if (!m) throw new ConflictException("Diesen Schlüssel gibt es schon");
       return this.view(m);
     });
@@ -108,7 +138,7 @@ export class TestsController {
     }
     return writeWithAudit(this.db, a, "metric:manage", { op: "test_update", key, ...v }, async (tx) => {
       const [r] = await tx.update(s.metricDefinitions).set({
-        name: v.name, short: v.short, sort: v.sort, definition: next,
+        name: v.name, short: v.short, sort: v.sort, definition: next, prescribed: v.prescribed, ageFrom: v.ageFrom, ageTo: v.ageTo,
         archivedAt: v.archived === undefined ? undefined : v.archived ? (m.archivedAt ?? new Date()) : null,
       }).where(eq(s.metricDefinitions.id, m.id)).returning();
       return this.view(r!, (await targetsOf(this.db, [m.id])).get(m.id));
@@ -128,22 +158,14 @@ export class TestsController {
     const [m] = await this.db.select().from(s.metricDefinitions)
       .where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.key, key), eq(s.metricDefinitions.category, "test")));
     if (!m) throw new NotFoundException();
-    if (m.better === "none" && v.targets.length) throw invalid("Ohne „besser ist“ gibt es keinen Richtwert");
-    const d = m.definition as Recorded;
     const areaIds = [...new Set(v.targets.map((t) => t.areaId).filter((x): x is string => !!x))];
     if (areaIds.length) {
       const found = await this.db.select({ id: s.areas.id }).from(s.areas).where(and(eq(s.areas.clubId, a.clubId), inArray(s.areas.id, areaIds)));
       if (found.length !== areaIds.length) throw invalid("Bereich nicht gefunden");
     }
     for (const t of v.targets) {
-      const check = { valueType: m.valueType, min: d.min, max: d.max, decimals: d.decimals, unit: m.unit };
-      const problem = testValueProblem(t.value, check) ?? (t.minValue !== null ? testValueProblem(t.minValue, check) : null);
-      if (problem) throw invalid(`Richtwert ${t.ageFrom}–${t.ageTo}: ${problem}`);
-      if (minValueProblem(t, m.better as "higher" | "lower" | "none")) {
-        throw invalid(m.better === "higher"
-          ? `Richtwert ${t.ageFrom}–${t.ageTo}: Mindestwert muss unter dem Zielwert liegen`
-          : `Richtwert ${t.ageFrom}–${t.ageTo}: Mindestwert muss über dem Zielwert liegen`);
-      }
+      const problem = targetProblem(m, t);
+      if (problem) throw invalid(problem);
     }
     return writeWithAudit(this.db, a, "metric:manage", { op: "test_targets", key, count: v.targets.length }, async (tx) => {
       // Sperre auf den Test: zwei gleichzeitige Speichervorgänge ersetzen nacheinander, statt sich überschneidende Spannen zu mischen.

@@ -58,8 +58,8 @@ test.describe("M21 Teil B: Vitalwerte und Testprogramme", () => {
 
     await page.goto("/tests");
     await page.getByRole("button", { name: "Neuer Testtag" }).click();
-    await expect(page.getByLabel("Testprogramm")).toHaveValue(/.+/);
-    await expect(page.getByLabel("Testprogramm").locator("option:checked")).toHaveText("Grundlagen Kinder (4–10 Jahre)");
+    await expect(page.getByLabel("Testset")).toHaveValue(/.+/);
+    await expect(page.getByLabel("Testset").locator("option:checked")).toHaveText("Grundlagen Kinder (4–10 Jahre)");
     await expect(page.getByRole("checkbox", { name: /^Standweitsprung/ })).toBeChecked();
 
     await forgetSession(page);

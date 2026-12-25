@@ -55,6 +55,21 @@ const key = z.string().regex(METRIC_KEY, "Schlüssel: Kleinbuchstaben, Ziffern u
   .refine((k) => !RESERVED_METRIC_PREFIX.test(k), "Schlüssel mit test_, body_, wellness_, load_ oder vital_ sind für Vorlagen reserviert");
 const bound = z.number().finite().min(-1_000_000).max(1_000_000);
 
+/** Altersklasse, für die ein Test gedacht ist (Jahrgangsalter von–bis). Beide leer = für jedes Alter. */
+const TEST_AGE_PAIR = "Alter von und Alter bis gehören zusammen";
+const TEST_AGE_ORDER = "Alter von muss kleiner oder gleich Alter bis sein";
+const testAgeField = z.number().int().min(4).max(99).nullable();
+type AgePair = { ageFrom?: number | null; ageTo?: number | null };
+function checkAges(v: AgePair, ctx: z.RefinementCtx) {
+  if ((v.ageFrom ?? null) === null !== ((v.ageTo ?? null) === null)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: TEST_AGE_PAIR, path: ["ageTo"] });
+  else if (typeof v.ageFrom === "number" && typeof v.ageTo === "number" && v.ageFrom > v.ageTo) ctx.addIssue({ code: z.ZodIssueCode.custom, message: TEST_AGE_ORDER, path: ["ageTo"] });
+}
+/** Passt ein Test oder Testset zu einer Altersklasse? Ohne Altersangabe immer. */
+export function fitsAgeClass(t: AgePair, c: { ageFrom: number; ageTo: number }): boolean {
+  if (typeof t.ageFrom !== "number" || typeof t.ageTo !== "number") return true;
+  return t.ageFrom <= c.ageTo && c.ageFrom <= t.ageTo;
+}
+
 /** Eigenen Test anlegen. Einheit, „besser ist“ und welcher Versuch zählt stehen danach fest (alte Zahlen sollen nichts anderes bedeuten). */
 export const testCreateSchema = z.object({
   key,
@@ -69,7 +84,12 @@ export const testCreateSchema = z.object({
   max: bound.nullable().default(null),
   decimals: z.number().int().min(0).max(3).default(0),
   group: z.enum(TEST_GROUPS),
+  /** Vom Verband vorgegeben: nur eine Kennzeichnung zum Finden und Filtern, vom Verein gesetzt. */
+  prescribed: z.boolean().default(false),
+  ageFrom: testAgeField.default(null),
+  ageTo: testAgeField.default(null),
 }).strict().superRefine((v, ctx) => {
+  checkAges(v, ctx);
   if (v.min !== null && v.max !== null && v.min >= v.max) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Kleinster Wert muss unter dem größten liegen", path: ["max"] });
   if (v.valueType === "count" && v.decimals !== 0) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Anzahlen haben keine Nachkommastellen", path: ["decimals"] });
 });
@@ -86,7 +106,10 @@ export const testPatchSchema = z.object({
   max: bound.nullable().optional(),
   decimals: z.number().int().min(0).max(3).optional(),
   group: z.enum(TEST_GROUPS).optional(),
-}).strict().refine((v) => Object.keys(v).length > 0, "Nichts zu ändern");
+  prescribed: z.boolean().optional(),
+  ageFrom: testAgeField.optional(),
+  ageTo: testAgeField.optional(),
+}).strict().superRefine(checkAges).refine((v) => Object.keys(v).length > 0, "Nichts zu ändern");
 export type TestPatchInput = z.infer<typeof testPatchSchema>;
 
 /** Neuer Körpermaß-Wert mit Datum (Standard heute). */
@@ -330,20 +353,82 @@ export const TEST_PROGRAM_TEMPLATE: readonly TestProgramTemplate[] = [
   { templateKey: "program_adult", name: "Leistung ab U20", ageFrom: 17, ageTo: 99, keys: ADULT },
 ];
 
-export const testProgramSchema = z.object({
+const programShape = {
   name: z.string().trim().min(1).max(80),
   ageFrom: z.number().int().min(3).max(99),
   ageTo: z.number().int().min(3).max(99),
   keys: z.array(z.string().min(1).max(64)).min(1, "Mindestens einen Test wählen").max(40),
-}).strict().refine((v) => v.ageFrom <= v.ageTo, { message: "Alter von muss kleiner oder gleich Alter bis sein", path: ["ageTo"] });
+  prescribed: z.boolean().default(false),
+};
+export const testProgramSchema = z.object(programShape).strict().refine((v) => v.ageFrom <= v.ageTo, { message: TEST_AGE_ORDER, path: ["ageTo"] });
 export type TestProgramInput = z.infer<typeof testProgramSchema>;
 
-/** Welches Programm passt zu den Altern im Team? Das mit den meisten Spielern im Altersbereich, bei Gleichstand das engere. */
-export function suggestProgram<T extends { id: string; ageFrom: number; ageTo: number }>(programs: readonly T[], ages: readonly number[]): T | null {
+/** Welches Programm passt zu den Altern im Team? Das mit den meisten Spielern im Altersbereich, bei Gleichstand das engere, dann das vom Verband. */
+export function suggestProgram<T extends { id: string; ageFrom: number; ageTo: number; prescribed?: boolean }>(programs: readonly T[], ages: readonly number[]): T | null {
   let best: T | null = null, bestN = 0;
   for (const p of programs) {
     const n = ages.filter((a) => a >= p.ageFrom && a <= p.ageTo).length;
-    if (n > bestN || (n === bestN && n > 0 && best && p.ageTo - p.ageFrom < best.ageTo - best.ageFrom)) { best = p; bestN = n; }
+    const width = (x: T) => x.ageTo - x.ageFrom;
+    const tie = n === bestN && n > 0 && best !== null
+      && (width(p) < width(best) || (width(p) === width(best) && !!p.prescribed && !best.prescribed));
+    if (n > bestN || tie) { best = p; bestN = n; }
   }
   return best;
+}
+
+/**
+ * Testpaket (docs/Testpakete.md): Tests, Testsets und Richtwerte aus einer Datei, z. B. Vorgaben eines Verbands. OpenHockey liefert
+ * selbst keine Verbandswerte mit; der Verein lädt die Datei hoch, sieht eine Vorschau und übernimmt sie. Keine Personendaten.
+ */
+export const TEST_PACKAGE_FORMAT = "openhockey-testpaket";
+/** Kennzeichnung eines vorhandenen Tests (z. B. aus der Vorlage), ohne neue Definition. */
+const packageMarkSchema = z.object({
+  key: z.string().regex(METRIC_KEY), existing: z.literal(true), prescribed: z.boolean().default(true),
+  ageFrom: testAgeField.default(null), ageTo: testAgeField.default(null),
+}).strict().superRefine(checkAges);
+const packageTargetSchema = z.object({
+  test: z.string().regex(METRIC_KEY),
+  /** `women`: gilt nur für den Bereich, den der Verein beim Übernehmen dafür wählt (es gibt kein Geschlechtsfeld im Profil). */
+  variant: z.enum(["general", "women"]).default("general"),
+  ageFrom: z.number().int().min(TARGET_AGE.min).max(TARGET_AGE.max),
+  ageTo: z.number().int().min(TARGET_AGE.min).max(TARGET_AGE.max),
+  value: bound,
+  minValue: bound.nullable().default(null),
+  position: z.enum(TARGET_POSITIONS).default("all"),
+}).strict().refine((t) => t.ageFrom <= t.ageTo, TEST_AGE_ORDER);
+export type PackageTarget = z.infer<typeof packageTargetSchema>;
+export const testPackageSchema = z.object({
+  format: z.literal(TEST_PACKAGE_FORMAT),
+  version: z.literal(1),
+  name: z.string().trim().min(1).max(80),
+  source: z.string().trim().max(300).default(""),
+  tests: z.array(z.union([packageMarkSchema, testCreateSchema])).max(60).default([]),
+  programs: z.array(z.object({ ...programShape, key: z.string().regex(METRIC_KEY) }).strict().refine((g) => g.ageFrom <= g.ageTo, { message: TEST_AGE_ORDER, path: ["ageTo"] })).max(30).default([]),
+  targets: z.array(packageTargetSchema).max(2000).default([]),
+}).strict().superRefine((v, ctx) => {
+  const twice = (xs: string[]) => xs.find((x, i) => xs.indexOf(x) !== i);
+  const t = twice(v.tests.map((x) => x.key));
+  if (t) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Test doppelt im Paket: ${t}`, path: ["tests"] });
+  const p = twice(v.programs.map((x) => x.key));
+  if (p) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Testset doppelt im Paket: ${p}`, path: ["programs"] });
+  for (const k of new Set(v.targets.map((x) => x.test))) {
+    const rows = v.targets.filter((x) => x.test === k).map((x) => ({ ...x, areaId: x.variant }));
+    if (targetOverlap(rows)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Altersspannen überschneiden sich: ${k}`, path: ["targets"] });
+  }
+});
+export type TestPackage = z.infer<typeof testPackageSchema>;
+/** `apply: false` = nur Vorschau. `womenAreaId`: Bereich für die Werte `women`; ohne Auswahl bleiben sie weg. */
+export const testPackageImportSchema = z.object({
+  package: testPackageSchema, womenAreaId: z.string().uuid().nullable().default(null), apply: z.boolean().default(false),
+}).strict();
+export interface TestPackageResult {
+  name: string; source: string; applied: boolean;
+  /** Namen: neu angelegt, vorhanden und gekennzeichnet, vorher ausgeblendet und wieder sichtbar. */
+  newTests: string[]; markedTests: string[]; shownTests: string[];
+  newPrograms: string[]; replacedPrograms: string[];
+  targets: number;
+  /** Tests, deren vorhandene Richtwerte ersetzt werden. */
+  replacedTargets: string[];
+  /** Werte für Frauen und Mädchen: im Paket vorhanden, ohne gewählten Bereich ausgelassen. */
+  womenTargets: number; womenSkipped: boolean;
 }
