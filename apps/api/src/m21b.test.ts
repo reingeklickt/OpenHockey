@@ -139,6 +139,12 @@ describe("M21 Teil B: Löschlauf nach Einwilligungsstand", () => {
     // Ben bekommt ein eigenes Spielerkonto: ab 14 muss er selbst zustimmen, die Zeile der Eltern bleibt aber unwiderrufen.
     const [u] = await db.insert(s.users).values({ name: "Ben Beispiel", email: "ben-m21b@dummy.test", emailVerified: true }).returning();
     await db.update(s.players).set({ userId: u!.id }).where(eq(s.players.id, ben));
+    // Schon vor dem Löschlauf sieht der Trainerstab nichts mehr, und es entsteht kein Protokolleintrag über einen Lesezugriff.
+    const coach = await login("trainer@dummy.test");
+    const views = () => db.select().from(s.vitalAccessLog).where(and(eq(s.vitalAccessLog.playerId, ben), eq(s.vitalAccessLog.action, "view")));
+    const before = (await views()).length;
+    expect((await coach.get(`/players/${ben}/vitals`).expect(200)).body).toEqual(expect.objectContaining({ canEdit: false, entries: [] }));
+    expect(await views()).toHaveLength(before);
     expect((await runRetention(db, new Date())).vital).toBe(1);
     await db.update(s.players).set({ userId: null }).where(eq(s.players.id, ben));
   });

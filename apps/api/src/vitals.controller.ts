@@ -64,7 +64,8 @@ export class VitalsController {
     const ids = await this.metricIds(this.db, a.clubId);
     const defs = await this.db.select({ id: s.metricDefinitions.id, key: s.metricDefinitions.key, name: s.metricDefinitions.name, unit: s.metricDefinitions.unit, sort: s.metricDefinitions.sort })
       .from(s.metricDefinitions).where(inArray(s.metricDefinitions.id, [...ids.values()])).orderBy(asc(s.metricDefinitions.sort));
-    const rows = await this.db.select({ id: s.measurements.id, metricId: s.measurements.metricId, value: s.measurements.value, measuredAt: s.measurements.measuredAt })
+    // Gilt die Einwilligung nicht mehr (z. B. neues eigenes Spielerkonto), sieht nur die betroffene Seite die Werte, bis der Löschlauf sie entfernt.
+    const rows = consent !== "ok" && !own ? [] : await this.db.select({ id: s.measurements.id, metricId: s.measurements.metricId, value: s.measurements.value, measuredAt: s.measurements.measuredAt })
       .from(s.measurements).where(and(eq(s.measurements.playerId, id), eq(s.measurements.clubId, a.clubId), inArray(s.measurements.metricId, [...ids.values()])))
       .orderBy(desc(s.measurements.measuredAt));
     if (staff && !own && rows.length) await this.log(this.db, a, id, "view");
