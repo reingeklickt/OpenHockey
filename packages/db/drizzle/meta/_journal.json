@@ -316,6 +316,13 @@
       "when": 1797875456350,
       "tag": "0044_m21_vitalwerte_programme",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798190046042,
+      "tag": "0045_health_consent_lapsed",
+      "breakpoints": true
     }
   ]
 }

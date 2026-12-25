@@ -36,6 +36,9 @@ export interface Bereich {
 
 const onOff = (on: boolean, t: T) => (on ? t("an") : t("aus"));
 
+/** Eltern ab der Altersgrenze: Bereich zeigen, solange eine eigene Einwilligung läuft, damit sie widerrufbar bleibt. */
+const mayRevoke = (me: Me, ...purposes: string[]) => !!me.revokeOnly?.some((c) => c.purposes.some((p) => purposes.includes(p)));
+
 export const BEREICHE: Bereich[] = [
   {
     slug: "benachrichtigungen", icon: Bell, show: () => true,
@@ -59,19 +62,19 @@ export const BEREICHE: Bereich[] = [
   },
   {
     // v0.9.0 Teil E: Einwilligung in Wellness-Werte für mich und meine Kinder (nur wenn das Modul an ist).
-    slug: "wellness", icon: HeartPulse, show: (me) => !!me.club && ["wellness", "load", "fitness", "vital"].some((m) => me.modules.includes(m)) && (me.kids.length > 0 || me.children.length > 0),
+    slug: "wellness", icon: HeartPulse, show: (me) => !!me.club && ["wellness", "load", "fitness", "vital"].some((m) => me.modules.includes(m)) && (me.kids.length > 0 || me.children.length > 0 || mayRevoke(me, "wellness", "load", "fitness:csv", "vital")),
     summary: (_, t) => t("bereich.wellness.stand"),
     render: () => <WellnessConsent />,
   },
   {
     // v0.9.0 Teil J: Einwilligung Gesundheit, eigene Einträge und Protokoll der Lesezugriffe.
-    slug: "gesundheit", icon: Stethoscope, show: (me) => !!me.club && me.modules.includes("health") && (me.kids.length > 0 || me.children.length > 0),
+    slug: "gesundheit", icon: Stethoscope, show: (me) => !!me.club && me.modules.includes("health") && (me.kids.length > 0 || me.children.length > 0 || mayRevoke(me, "health")),
     summary: (_, t) => t("bereich.gesundheit.stand"),
     render: () => <HealthConsent />,
   },
   {
     // v0.9.0 Teil K–M: Einwilligung Video (Markierungen und persönliche Freigaben).
-    slug: "video", icon: Film, show: (me) => !!me.club && me.modules.includes("video") && (me.kids.length > 0 || me.children.length > 0),
+    slug: "video", icon: Film, show: (me) => !!me.club && me.modules.includes("video") && (me.kids.length > 0 || me.children.length > 0 || mayRevoke(me, "video")),
     summary: (_, t) => t("bereich.video.stand"),
     render: () => <VideoConsent />,
   },

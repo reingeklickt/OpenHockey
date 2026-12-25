@@ -9,7 +9,7 @@ import { playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db, t
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
-import { consentStates } from "./sensitive-consent";
+import { consentStates, mayRevokeOwnConsent, revokeOnlyChildren, revokeOwnConsent } from "./sensitive-consent";
 import { DB } from "./tokens";
 
 type Q = Db | Tx;
@@ -211,11 +211,13 @@ export class PlayerHealthController {
     const given = players.length ? await this.db.select({ playerId: s.consents.playerId }).from(s.consents)
       .where(and(inArray(s.consents.playerId, players.map((p) => p.id)), eq(s.consents.purpose, HEALTH_PURPOSE), eq(s.consents.guardianUserId, a.userId), isNull(s.consents.revokedAt))) : [];
     const st = await consentStates(this.db, a.clubId, players, HEALTH_PURPOSE, now, true);
+    // Ab der Altersgrenze: eine früher gegebene Einwilligung bleibt widerrufbar, sonst nichts (keine Einträge).
+    const only = (await revokeOnlyChildren(this.db, a, now)).filter((p) => p.given.some((g) => g.purpose === HEALTH_PURPOSE));
     return {
-      players: players.map((p) => {
+      players: [...players.map((p) => {
         const role = this.role(a, p.id, now)!;
         return { playerId: p.id, firstName: p.firstName, self: role === "own", state: st.get(p.id), mine: given.some((g) => g.playerId === p.id), canGrant: mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now) };
-      }),
+      }), ...only.map((p) => ({ playerId: p.id, firstName: p.firstName, self: false, mine: true, canGrant: false, revokeOnly: true }))],
     };
   }
 
@@ -242,12 +244,21 @@ export class PlayerHealthController {
   async revoke(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
+    const erase = async (tx: Tx) => {
+      await tx.delete(s.playerFitnessStatus).where(and(eq(s.playerFitnessStatus.playerId, playerId), eq(s.playerFitnessStatus.clubId, a.clubId)));
+      return (await tx.delete(s.healthRecords).where(and(eq(s.healthRecords.playerId, playerId), eq(s.healthRecords.clubId, a.clubId))).returning({ id: s.healthRecords.id })).length;
+    };
+    if (await mayRevokeOwnConsent(this.db, a, playerId, HEALTH_PURPOSE, now)) {
+      await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: HEALTH_PURPOSE }, async (tx) => {
+        if (await revokeOwnConsent(tx, a, playerId, HEALTH_PURPOSE, now)) await erase(tx);
+      });
+      return { ok: true }; // keine Anzahl: das Elternteil darf die Einträge nicht mehr sehen
+    }
     if (!this.role(a, playerId, now)) throw new NotFoundException();
     await this.player(a, playerId);
     const deleted = await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: HEALTH_PURPOSE }, async (tx) => {
       await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, HEALTH_PURPOSE), isNull(s.consents.revokedAt)));
-      await tx.delete(s.playerFitnessStatus).where(and(eq(s.playerFitnessStatus.playerId, playerId), eq(s.playerFitnessStatus.clubId, a.clubId)));
-      return (await tx.delete(s.healthRecords).where(and(eq(s.healthRecords.playerId, playerId), eq(s.healthRecords.clubId, a.clubId))).returning({ id: s.healthRecords.id })).length;
+      return erase(tx);
     });
     return { deleted };
   }

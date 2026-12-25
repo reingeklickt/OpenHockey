@@ -102,8 +102,28 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
 
   // v0.9.0 Teil J: abgeschlossene Einträge 12 Monate nach dem Abschluss (mit Behandlungen); offene nie automatisch.
   const healthCut = new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY).toISOString().slice(0, 10);
-  const health = await db.delete(s.healthRecords).where(and(isNotNull(s.healthRecords.closedOn), lt(s.healthRecords.closedOn, healthCut)))
-    .returning({ id: s.healthRecords.id });
+  let health = (await db.delete(s.healthRecords).where(and(isNotNull(s.healthRecords.closedOn), lt(s.healthRecords.closedOn, healthCut)))
+    .returning({ id: s.healthRecords.id })).length;
+  // Einträge ohne gültige Einwilligung sieht die Physio nicht mehr und kann sie nicht abschließen (Nico 25.12.): Ab dem ersten Lauf
+  // ohne Einwilligung zählen 12 Monate, dann werden auch offene Einträge gelöscht. Gilt sie wieder, beginnt die Frist neu.
+  const withRecords = await db.selectDistinct({ id: s.players.id, clubId: s.players.clubId, birthDate: s.players.birthDate, userId: s.players.userId })
+    .from(s.healthRecords).innerJoin(s.players, eq(s.players.id, s.healthRecords.playerId));
+  for (const clubId of new Set(withRecords.map((p) => p.clubId))) {
+    const ps = withRecords.filter((p) => p.clubId === clubId);
+    const st = await consentStates(db, clubId, ps, HEALTH_PURPOSE, now, true);
+    const ok = ps.filter((p) => st.get(p.id) === "ok").map((p) => p.id), lapsed = ps.filter((p) => st.get(p.id) !== "ok").map((p) => p.id);
+    if (ok.length) await db.update(s.healthRecords).set({ consentLapsedAt: null }).where(and(inArray(s.healthRecords.playerId, ok), isNotNull(s.healthRecords.consentLapsedAt)));
+    if (!lapsed.length) continue;
+    await db.update(s.healthRecords).set({ consentLapsedAt: now }).where(and(inArray(s.healthRecords.playerId, lapsed), isNull(s.healthRecords.consentLapsedAt)));
+    const expired = lt(s.healthRecords.consentLapsedAt, new Date(now.getTime() - HEALTH_RETENTION_DAYS * DAY));
+    const due = await db.selectDistinct({ id: s.healthRecords.playerId }).from(s.healthRecords).where(and(inArray(s.healthRecords.playerId, lapsed), expired));
+    // Je Spieler gesperrt und erneut geprüft: Eine gerade erteilte Zustimmung darf die Einträge nicht mehr verlieren.
+    for (const { id } of due) health += await db.transaction(async (tx) => {
+      const [p] = await tx.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players).where(eq(s.players.id, id)).for("update");
+      if (!p || (await consentStates(tx, clubId, [p], HEALTH_PURPOSE, now, true)).get(id) === "ok") return 0;
+      return (await tx.delete(s.healthRecords).where(and(eq(s.healthRecords.playerId, id), expired)).returning({ id: s.healthRecords.id })).length;
+    });
+  }
   // Rechtsprüfung 21.12.: Die Spielfähigkeit ist ein Gesundheitsdatum und bleibt nur, solange die Einwilligung (Zweck health) gilt.
   // Gleiche Regel wie in der Anzeige (`consentStates` = „ok“): Eine Zeile in `consents` reicht nicht, wenn z. B. der Spieler
   // inzwischen 18 ist und selbst nicht zugestimmt hat oder die Eltern-Verknüpfung endete.
@@ -187,5 +207,5 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, health: health.length, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, health, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, archived: archived.length, unarchived: unarchived.length, deactivated };
 }

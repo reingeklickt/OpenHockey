@@ -15,7 +15,7 @@ import type { Config } from "./config";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { requestLocale } from "./i18n-filter";
 import { RequiresModule } from "./module-key";
-import { consentStates } from "./sensitive-consent";
+import { consentStates, mayRevokeOwnConsent, revokeOnlyChildren, revokeOwnConsent } from "./sensitive-consent";
 import { CONFIG, DB, VIDEO_STORAGE } from "./tokens";
 import { sortTeams } from "./team-order";
 import { HLS_FILE, type VideoStorage } from "./video-storage";
@@ -720,11 +720,13 @@ export class VideoController {
     const given = players.length ? await this.db.select({ playerId: s.consents.playerId }).from(s.consents)
       .where(and(inArray(s.consents.playerId, players.map((p) => p.id)), eq(s.consents.purpose, VIDEO_PURPOSE), eq(s.consents.guardianUserId, a.userId), isNull(s.consents.revokedAt))) : [];
     const st = await consentStates(this.db, a.clubId, players, VIDEO_PURPOSE, now, true);
+    // Ab der Altersgrenze: eine früher gegebene Einwilligung bleibt widerrufbar, sonst nichts.
+    const only = (await revokeOnlyChildren(this.db, a, now)).filter((p) => p.given.some((g) => g.purpose === VIDEO_PURPOSE));
     return {
-      players: players.map((p) => {
+      players: [...players.map((p) => {
         const role = this.role(a, p.id, now)!;
         return { playerId: p.id, firstName: p.firstName, self: role === "own", state: st.get(p.id), mine: given.some((g) => g.playerId === p.id), canGrant: mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now) };
-      }),
+      }), ...only.map((p) => ({ playerId: p.id, firstName: p.firstName, self: false, mine: true, canGrant: false, revokeOnly: true }))],
     };
   }
 
@@ -752,6 +754,12 @@ export class VideoController {
   async revoke(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
+    if (await mayRevokeOwnConsent(this.db, a, playerId, VIDEO_PURPOSE, now)) {
+      await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: VIDEO_PURPOSE }, async (tx) => {
+        if (await revokeOwnConsent(tx, a, playerId, VIDEO_PURPOSE, now)) await removeVideoMarks(tx, a.clubId, playerId, now);
+      });
+      return { ok: true }; // keine Anzahl: das Elternteil darf die Markierungen nicht mehr sehen
+    }
     if (!this.role(a, playerId, now)) throw new NotFoundException();
     const removed = await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: VIDEO_PURPOSE }, (tx) => revokeVideoConsent(tx, a.clubId, playerId, now));
     return removed;
@@ -761,6 +769,11 @@ export class VideoController {
 /** Widerruf (auch beim Anonymisieren genutzt): Einwilligungen enden, Markierungen weg, persönliche Freigaben zurückgenommen. */
 export async function revokeVideoConsent(tx: Tx, clubId: string, playerId: string, now: Date) {
   await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, VIDEO_PURPOSE), isNull(s.consents.revokedAt)));
+  return removeVideoMarks(tx, clubId, playerId, now);
+}
+
+/** Markierungen des Spielers löschen, persönliche Freigaben zurücknehmen; Einwilligungen bleiben unverändert. */
+async function removeVideoMarks(tx: Tx, clubId: string, playerId: string, now: Date) {
   const markers = (await tx.delete(s.videoMarkerPlayers).where(and(eq(s.videoMarkerPlayers.playerId, playerId), eq(s.videoMarkerPlayers.clubId, clubId))).returning({ m: s.videoMarkerPlayers.markerId })).length;
   const shares = (await tx.update(s.videoShares).set({ revokedAt: now }).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId), isNull(s.videoShares.revokedAt))).returning({ id: s.videoShares.id })).length;
   return { markers, shares };

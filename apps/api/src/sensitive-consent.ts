@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, isNull, lte, ne, or, type SQL } from "drizzle-orm";
-import { consentState, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
+import { consentState, parentMayOnlyRevoke, type ActorContext, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
 
 type Q = Db | Tx;
@@ -73,9 +73,49 @@ export async function staffReadable(q: Q, clubId: string, players: readonly P[],
   )!;
 }
 
+/**
+ * Kinder ab der Altersgrenze, für die das Elternteil nur noch die eigene, weiter laufende Einwilligung widerrufen darf
+ * (`parentMayOnlyRevoke`), mit den Zwecken, für die es zugestimmt hat.
+ */
+export async function revokeOnlyChildren(q: Q, a: ActorContext, now: Date) {
+  const ids = [...new Set(a.children.map((c) => c.playerId))].filter((id) => parentMayOnlyRevoke(a, id, now));
+  if (!ids.length) return [];
+  const rows = await q.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, userId: s.players.userId, purpose: s.consents.purpose, textVersion: s.consents.textVersion })
+    .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId))
+    .where(and(inArray(s.players.id, ids), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt), eq(s.consents.guardianUserId, a.userId), isNull(s.consents.revokedAt)));
+  return [...new Map(rows.map((r) => [r.id, r])).values()].map(({ purpose: _p, textVersion: _v, ...p }) => ({ ...p, given: rows.filter((r) => r.id === p.id).map((r) => ({ purpose: r.purpose, textVersion: r.textVersion })) }));
+}
+
+/** Darf die Person die Einwilligung für diesen Zweck nur noch widerrufen? */
+export async function mayRevokeOwnConsent(q: Q, a: ActorContext, playerId: string, purpose: string, now: Date): Promise<boolean> {
+  return parentMayOnlyRevoke(a, playerId, now) && (await revokeOnlyChildren(q, a, now)).some((c) => c.id === playerId && c.given.some((g) => g.purpose === purpose));
+}
+
+/**
+ * Widerruf durch ein Elternteil ab der Altersgrenze: Nur die eigene Zustimmung endet, die des Kindes und des anderen Elternteils
+ * bleiben. `true`, wenn die Daten zu löschen sind: Der Widerruf hat die gültige Einwilligung beendet, oder es gibt keine andere mehr.
+ */
+export async function revokeOwnConsent(tx: Tx, a: ActorContext, playerId: string, purpose: SensitivePurpose | "health" | "video", now: Date): Promise<boolean> {
+  // Sperre: Zwei Eltern, die gleichzeitig widerrufen, sähen sonst jeweils noch die Zustimmung des anderen.
+  const [p] = await tx.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players)
+    .where(and(eq(s.players.id, playerId), eq(s.players.clubId, a.clubId))).for("update");
+  if (!p) return false;
+  const state = async () => (await consentStates(tx, a.clubId, [p], purpose, now, purpose === "health" || purpose === "video" ? true : undefined)).get(playerId);
+  const before = await state();
+  const open = and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt));
+  await tx.update(s.consents).set({ revokedAt: now }).where(and(open, eq(s.consents.guardianUserId, a.userId)));
+  if ((await state()) === "ok") return false;
+  return before === "ok" || !(await tx.select({ id: s.consents.id }).from(s.consents).where(open).limit(1)).length;
+}
+
 /** Widerruf: alle Zustimmungen des Zwecks enden, die Werte des Zwecks (siehe `PURPOSE_DELETES`) werden gelöscht. */
 export async function revokeAndDelete(tx: Tx, clubId: string, playerId: string, purpose: SensitivePurpose, now: Date): Promise<number> {
   await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt)));
+  return deletePurposeValues(tx, clubId, playerId, purpose);
+}
+
+/** Löscht die Werte eines Zwecks (`PURPOSE_DELETES`), ohne Einwilligungen zu ändern. */
+export async function deletePurposeValues(tx: Tx, clubId: string, playerId: string, purpose: SensitivePurpose): Promise<number> {
   const d = PURPOSE_DELETES[purpose];
   if ("source" in d) {
     const gone = await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId), eq(s.measurements.clubId, clubId), eq(s.measurements.source, d.source)))

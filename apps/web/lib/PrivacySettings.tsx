@@ -6,11 +6,12 @@ import { api, download, type Me } from "./api";
 import { Actions, Button, Field, Notice, Section, StatusPill, Surface, useConfirm } from "./ui";
 import s from "./settings.module.css";
 
-interface Consents { text: string | null; version: number; players: { playerId: string; firstName: string; consented: boolean }[] }
+interface Consents { text: string | null; version: number; players: { playerId: string; firstName: string; consented: boolean; revokeOnly?: boolean }[] }
 
 /** Meine Daten: Einwilligung, Auskunft (Export), Löschantrag für Kinder, eigenes Konto löschen. */
 export function PrivacySettings({ me }: { me: Me }) {
   const t = useTranslations("datenschutz");
+  const te = useTranslations("einwilligung");
   const confirm = useConfirm();
   const [consents, setConsents] = useState<Consents | null>(null);
   const [error, setError] = useState("");
@@ -37,7 +38,7 @@ export function PrivacySettings({ me }: { me: Me }) {
                 <span>{p.firstName} <StatusPill tone={p.consented ? "success" : "warning"}>{p.consented ? "eingewilligt" : t("nochNichtEingewilligt")}</StatusPill></span>
                 {p.consented
                   ? <Button onPress={async () => {
-                    if (await confirm({ title: t("einwilligungFuerWiderrufen", { firstName: p.firstName }), message: t("derVereinWirdDarueber"), confirm: t("widerrufen"), danger: true }))
+                    if (await confirm({ title: t("einwilligungFuerWiderrufen", { firstName: p.firstName }), message: p.revokeOnly ? te("widerrufenVerein") : t("derVereinWirdDarueber"), confirm: t("widerrufen"), danger: true }))
                       await run(() => api(`/me/consents/${p.playerId}`, { method: "DELETE" }), t("einwilligungWiderrufen"));
                   }}>{t("widerrufen")}</Button>
                   : <Button variant="primary" onPress={() => run(() => api(`/me/consents/${p.playerId}`, { method: "POST", body: {} }), t("dankeEinwilligungGespeichert"))}>{t("einwilligen")}</Button>}

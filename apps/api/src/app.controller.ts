@@ -9,6 +9,7 @@ import type { Config } from "./config";
 import { parse, requireActor, uuidPipe } from "./http";
 import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
 import { unreadCount } from "./announcement-access";
+import { revokeOnlyChildren } from "./sensitive-consent";
 import { NotificationWorker } from "./notifications";
 import { CONFIG, DB } from "./tokens";
 import { sortTeams } from "./team-order";
@@ -154,6 +155,8 @@ export class MeController {
       unreadAnnouncements: a && a.modules.has("announcements") ? await unreadCount(this.db, a, now) : null,
       staff: a?.staff ?? [],
       children: kidIds,
+      /** Kinder ab der Altersgrenze, für die noch eine eigene Einwilligung läuft (nur Widerruf, Zugang unter „Mein Konto“). */
+      revokeOnly: a ? (await revokeOnlyChildren(this.db, a, now)).map((c) => ({ id: c.id, purposes: c.given.map((g) => g.purpose) })) : [],
       /** Vornamen der eigenen Kinder bzw. des eigenen Spielers (für Auskunft und Einwilligung). */
       kids,
     };
