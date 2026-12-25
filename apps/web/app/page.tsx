@@ -3,10 +3,25 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { isLocale } from "@openhockey/shared";
 import { Button, Field, Notice, Plain } from "../lib/ui";
-import { api, errorText, offlineText, type Me } from "../lib/api";
+import { api, errorText, getClub, offlineText, type Me } from "../lib/api";
 import { homePath } from "../lib/shell/nav";
 import { CHOSEN_BEFORE_LOGIN, LanguageSwitch } from "../lib/LanguageSettings";
 import s from "../lib/shell/plain.module.css";
+
+/** Ziel aus `?next=`, nur Pfade auf dieser Seite. */
+function nextPath(): string | null {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && /^\/(?![/\\])/.test(next) ? next : null;
+}
+
+/** Ziel bei gültiger Sitzung, sonst null. Ohne `api()`: Das leitet bei 401 selbst hierher, die Seite würde im Kreis laden. */
+async function signedInTarget(): Promise<string | null> {
+  const session = await fetch("/api/auth/get-session").then((r) => (r.ok ? r.json() : null));
+  if (!session) return null;
+  const club = getClub();
+  const me = await fetch("/api/me", { headers: club ? { "x-club-id": club } : {} });
+  return me.ok ? nextPath() ?? homePath(await me.json()) : null;
+}
 
 export default function Login() {
   const t = useTranslations("login");
@@ -18,6 +33,8 @@ export default function Login() {
   useEffect(() => {
     api<{ needed: boolean }>("/first-run").then((r) => { if (r.needed) window.location.replace("/einrichtung"); }, () => {});
   }, []);
+  // Schon angemeldet (installierte App startet hier, Lesezeichen): weiter statt noch einmal nach dem Passwort zu fragen.
+  useEffect(() => { signedInTarget().then((to) => { if (to) window.location.replace(to); }, () => {}); }, []);
   useEffect(() => { setDeleted(new URLSearchParams(window.location.search).get("konto") === "geloescht"); }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -36,8 +53,8 @@ export default function Login() {
       if (isLocale(chosen)) {
         await fetch("/api/me/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: chosen }) }).catch(() => null);
       }
-      const next = new URLSearchParams(window.location.search).get("next");
-      if (next && /^\/(?![/\\])/.test(next)) { window.location.href = next; return; } // nur Pfade auf dieser Seite
+      const next = nextPath();
+      if (next) { window.location.href = next; return; }
       // Trainerstab und Verein landen auf „Heute“, Eltern und Spieler auf „Termine“ (Usability-Review 21.12., U1).
       const me = await api<Me>("/me").catch(() => null);
       window.location.href = homePath(me);
