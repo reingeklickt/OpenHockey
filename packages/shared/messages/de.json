@@ -3260,6 +3260,7 @@
     "spielHinweis": "Mit Spiel lassen sich Marker aus dem Spielbericht übernehmen.",
     "spielerImMarker": "Spieler in dieser Szene",
     "stand": {
+    "teamGesperrt": "Das Team lässt sich wieder wechseln, wenn das Video hochgeladen oder angehalten ist.",
       "ok": "Gilt.",
       "minors_off": "Nicht möglich.",
       "needs_own": "Fehlt noch: Zustimmung des Spielers selbst.",

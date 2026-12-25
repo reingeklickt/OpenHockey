@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Upload } from "lucide-react";
 import { api, fmt, getClub } from "../api";
@@ -13,10 +13,11 @@ const CHUNK = 4 * 1024 * 1024;
 /**
  * v0.9.0 Teil K: Video hochladen. Erst beim Server anmelden (Größe gegen das Kontingent geprüft), dann per tus in Teilen
  * hochladen (tus-js-client, MIT). Bricht die Verbindung ab, geht es beim nächsten Versuch mit derselben Datei an der
- * gleichen Stelle weiter (`resumeFor`: Video, das noch auf seine Datei wartet).
+ * gleichen Stelle weiter (`resumeFor`: Video, das noch auf seine Datei wartet). `onActive` meldet +1/−1, solange etwas läuft:
+ * Die Seite darf das Feld dann nicht ausblenden, sonst liefe das Hochladen ohne Fortschritt, „Anhalten“ und Fehlermeldung weiter.
  */
-export function VideoUpload({ teamId, games, resumeFor, onDone, tz = "Europe/Berlin" }: {
-  tz?: string; teamId: string; games: { id: string; opponent: string; startsAt: string | null }[]; resumeFor?: { id: string; title: string } | null; onDone: () => void;
+export function VideoUpload({ teamId, games, resumeFor, onDone, onActive, tz = "Europe/Berlin" }: {
+  tz?: string; teamId: string; games: { id: string; opponent: string; startsAt: string | null }[]; resumeFor?: { id: string; title: string } | null; onDone: () => void; onActive: (by: 1 | -1) => void;
 }) {
   const t = useTranslations("video");
   const [title, setTitle] = useState(resumeFor?.title ?? "");
@@ -24,11 +25,19 @@ export function VideoUpload({ teamId, games, resumeFor, onDone, tz = "Europe/Ber
   const [file, setFile] = useState<File | null>(null);
   const [pct, setPct] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  /** Vom Klick bis zum ersten Teil: Ein zweiter Klick lüde sonst dieselbe Datei zweimal in dasselbe Video. */
+  const [preparing, setPreparing] = useState(false);
+  const active = preparing || pct !== null;
+  useEffect(() => {
+    if (!active) return;
+    onActive(1);
+    return () => onActive(-1);
+  }, [active, onActive]);
   const running = useRef<{ abort: (b?: boolean) => Promise<void> } | null>(null);
 
   async function start() {
-    if (!file) return;
-    setMsg(null);
+    if (!file || active) return;
+    setMsg(null); setPreparing(true);
     try {
       const id = resumeFor?.id ?? (await api<{ id: string }>(`/teams/${teamId}/videos`, { method: "POST", body: { title: title.trim() || file.name, bytes: file.size, gameId: gameId || null } })).id;
       const { Upload } = await import("tus-js-client");
@@ -54,7 +63,7 @@ export function VideoUpload({ teamId, games, resumeFor, onDone, tz = "Europe/Ber
     } catch (e: any) {
       setPct(null);
       setMsg({ ok: false, text: e?.message ?? t("uploadFehler") });
-    }
+    } finally { setPreparing(false); }
   }
 
   return (
@@ -69,10 +78,10 @@ export function VideoUpload({ teamId, games, resumeFor, onDone, tz = "Europe/Ber
       )}
       <div className={s.field}>
         <span className={s.label} id={`file-label-${resumeFor?.id ?? teamId}`}>{resumeFor ? t("dateiFortsetzen", { title: resumeFor.title }) : t("dateiFeld")}</span>
-        <label className={s.fileLabel} data-disabled={pct !== null || undefined}>
+        <label className={s.fileLabel} data-disabled={active || undefined}>
           <Upload size={18} aria-hidden />{file ? file.name : t("dateiWaehlen")}
           <input className={s.file} type="file" accept="video/*" aria-labelledby={`file-label-${resumeFor?.id ?? teamId}`}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={pct !== null} />
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={active} />
         </label>
       </div>
       {pct !== null && (
@@ -85,7 +94,7 @@ export function VideoUpload({ teamId, games, resumeFor, onDone, tz = "Europe/Ber
       )}
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
       <div className={s.controls}>
-        <Button variant="primary" onPress={start} isDisabled={!file || pct !== null}>{resumeFor ? t("fortsetzen") : t("hochladen")}</Button>
+        <Button variant="primary" onPress={start} isDisabled={!file || active}>{resumeFor ? t("fortsetzen") : t("hochladen")}</Button>
         {pct !== null && <Button variant="secondary" onPress={() => { void running.current?.abort(); setPct(null); setMsg({ ok: true, text: t("pausiert") }); }}>{t("anhalten")}</Button>}
       </div>
     </div>

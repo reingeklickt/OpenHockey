@@ -62,11 +62,12 @@ export default function TeamComparison() {
 
   async function setVisibility(on: boolean) {
     if (!team) return;
+    const n = latestLoad.current; // inzwischen anderes Team gewählt: nichts nachladen, sonst stünden dessen Werte wieder falsch da
     try {
       await api(`/teams/${team}/test-settings`, { method: "PUT", body: { playerVisibility: on ? "team" : "own" } });
       toast.show(t("gespeichert"));
-      load();
-    } catch (e: any) { setError(e.message); }
+      if (n === latestLoad.current) load();
+    } catch (e: any) { if (n === latestLoad.current) setError(e.message); else toast.show(e.message); }
   }
 
   const order = useMemo(() => new Map((data?.days ?? []).map((d, i) => [d.id, i])), [data]);
