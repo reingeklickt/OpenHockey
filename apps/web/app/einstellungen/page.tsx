@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { ModuleSettings } from "../../lib/ModuleSettings";
+import { TestClubImport } from "../../lib/TestClubImport";
 import { ClubColorSetting } from "../../lib/ClubColor";
 import { api, useMe } from "../../lib/api";
 import { SELF_EDIT_FIELDS, VENUE_KINDS, type SelfEditField } from "@openhockey/shared";
@@ -19,7 +20,7 @@ export default function Settings() {
   if (me && !me.isAdmin) return <Shell title={tr("einstellungen")}><Notice tone="error">{tr("nurFuerAdmins")}</Notice></Shell>;
   return (
     <Shell title={tr("einstellungen")} wide>
-      <TwoPane index={[tr("bereiche"), tr("erinnerungen"), tr("altersgrenzeFuerEltern"), tr("spielerprofile"), ...(me?.modules.includes("wellness") ? [tr("wellnessTitel")] : []), tr("ehemalige"), ...(me?.modules.includes("venues") ? [tr("hallenUndEisflaechen")] : []), tr("vereinsfarbe"), tr("einwilligungDerEltern")]}>
+      <TwoPane index={[tr("bereiche"), tr("erinnerungen"), tr("altersgrenzeFuerEltern"), tr("spielerprofile"), ...(me?.modules.includes("wellness") ? [tr("wellnessTitel")] : []), tr("ehemalige"), ...(me?.modules.includes("venues") ? [tr("hallenUndEisflaechen")] : []), tr("vereinsfarbe"), tr("einwilligungDerEltern"), tr("testverein")]}>
       <p className={s.lead}>{tr("giltFuerAlleIm")}{" "}<a href="/admin">{tr("verwaltung")}</a>.</p>
       <ModuleSettings />
       <ReminderSettings />
@@ -30,6 +31,7 @@ export default function Settings() {
       {me?.modules.includes("venues") && <VenueSettings />}
       <ClubColorSetting />
       <ConsentText />
+      <TestClubImport />
       </TwoPane>
     </Shell>
   );

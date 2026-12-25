@@ -4,11 +4,13 @@ import { addDaysKeepLocalTime, ADULT_AGE, ageOn, localDate, localToUtc } from "@
 import { createDb, type Db } from "./client";
 import * as s from "./schema";
 import { seedMetricTemplate } from "./metrics";
+import { seedTestvereinHistory, type HistoryCounts } from "./seed-testverein-history";
 
 /**
  * Großer Testverein mit erfundenen Personen: drei Abteilungen (Herren, Frauen, Nachwuchs), zwölf Teams von der Laufschule
  * bis zur ersten Mannschaft, Vorstand mit Ämtern, Jugendleitung, Trainerstab je Team, Eltern, Hallen, Eiszeiten,
- * Trainings der nächsten drei Wochen, Ligaspiele mit Helferdiensten und einige Zusagen.
+ * Trainings der nächsten drei Wochen, Ligaspiele mit Helferdiensten und einige Zusagen. Dazu der bisherige Saisonverlauf
+ * (`seed-testverein-history.ts`): Anwesenheit, Ergebnisse, Statistik, Leistungstests, Mitteilungen und mehr.
  *
  * Alle Namen, Orte, Adressen und Gegner sind erfunden. Die Daten sind bei jedem Lauf gleich (fester Zufallsstartwert),
  * nur die Termine hängen am Tag des Anlegens, damit sie in der Zukunft liegen. Verweigert den Start in Produktion.
@@ -88,7 +90,7 @@ const ascii = (x: string) =>
 export interface TestvereinResult {
   clubId: string;
   teams: Record<string, string>;
-  counts: { users: number; players: number; events: number; games: number };
+  counts: { users: number; players: number; events: number; games: number } & HistoryCounts;
 }
 
 export async function seedTestverein(db: Db): Promise<TestvereinResult> {
@@ -175,7 +177,7 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
       }
       return row!;
     };
-    await group(
+    const board = await group(
       { name: "Vorstand", description: "Geschäftsführender Vorstand des Vereins", visibility: "club", sort: 1 },
       ["Vorsitz", "Finanzen", "Spielbetrieb und Passwesen", "Verwaltung", "Jugend und Nachwuchs"],
       [[chair.id, 0], [finance.id, 1], [sport.id, 2], [admin.id, 3], [youth.id, 4]],
@@ -443,8 +445,20 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
     }
     if (rsvps.length) await tx.insert(s.rsvps).values(rsvps);
 
+    // ---------- Bisheriger Saisonverlauf (eigener Zufallsstart: ändert an den Daten oben nichts) ----------
+    const history = await seedTestvereinHistory(tx, {
+      clubId, timezone: TZ, seasonStart: SEASON.startDate, now, rand: rng(20270101), opponents: OPPONENTS, isFreeDay: isTrainingFreeDay,
+      homeVenue: venue.main, people: { chair: chair.id, squad: sport.id, youth: youth.id }, groups: { board: board.id },
+      teams: TEAMS.map((t) => ({
+        key: t.key, id: teamId[t.key]!, name: t.name, league: !!t.league, coaches: coachesByTeam[t.key]!,
+        lead: staffRows.find((r) => r.teamId === teamId[t.key] && r.role === "team_manager")?.userId ?? null,
+        ice: t.ice.map(([weekday, from, to, v]) => ({ weekday, from, to, venue: venue[v] })),
+        players: idxOf(t.key).map((i) => ({ id: playerRows[i]!.id, birthYear: Number(plan[i]!.birth.slice(0, 4)), position: plan[i]!.position, answeredBy: answerer.get(playerRows[i]!.id)! })),
+      })),
+    });
+
     await tx.insert(s.auditLog).values({ clubId, actorId: null, action: "club:create", subject: { name: TESTVEREIN_NAME, seed: "testverein" } });
-    return { clubId, teams: teamId, counts: { users: userCount, players: playerRows.length, events: eventRows.length, games: gameRows.length } };
+    return { clubId, teams: teamId, counts: { users: userCount, players: playerRows.length, events: eventRows.length, games: gameRows.length, ...history } };
   });
 }
 
@@ -452,7 +466,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { db, pool } = createDb();
   seedTestverein(db)
     .then((r) => {
-      console.log(`Testverein „${TESTVEREIN_NAME}“ angelegt: ${r.counts.players} Spieler, ${r.counts.users} Konten, ${r.counts.events} Termine, ${r.counts.games} Spiele.`);
+      console.log(`Testverein „${TESTVEREIN_NAME}“ angelegt: ${r.counts.players} Spieler, ${r.counts.users} Konten, ${r.counts.events} Termine, ${r.counts.games} Spiele, dazu ${r.counts.trainings} vergangene Trainings, ${r.counts.finishedGames} beendete Spiele und ${r.counts.measurements} Testwerte.`);
       console.log(`Logins (Passwort dummy-passwort): admin@, vorsitz@, kader@, jugend@, trainer@ (U15), manager@ (U15), eltern@, spieler@, spielerin@ … @${TESTVEREIN_DOMAIN}`);
       return pool.end();
     })

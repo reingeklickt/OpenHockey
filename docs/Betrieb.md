@@ -122,7 +122,14 @@ Für Microsoft 365 braucht es eine Person mit der Rolle Exchange-Administrator o
 
 ## Ersten Verein anlegen
 
-Der Seed (Dummy-Verein) ist in Produktion gesperrt. Einen echten Verein legt ein Befehl auf dem Server an:
+Eine frische Installation enthält keinen Verein, keine Konten und keine Testdaten. Wer die Adresse zum ersten Mal öffnet, landet in der **Einrichtung**:
+
+1. Einrichtungscode eingeben: `docker compose logs api | grep Einrichtungscode`. Er kommt aus `APP_SECRET` und schützt davor, dass Fremde die leere Installation übernehmen. Nicht weitergeben.
+2. **Eigener Verein** wählen, Vereinsname, eigenen Namen, E-Mail und Passwort eintragen. Du bist damit der erste Admin und gleich angemeldet, auch ohne eingerichteten Mailserver. Weiter geht es unter **Stammdaten** mit Saison und Teams.
+
+Zum Ausprobieren liest man dort stattdessen den **Testverein** samt Benutzern ein ([Testverein-Datei.md](Testverein-Datei.md)), am besten in einer eigenen Installation: Er lässt sich in der App nicht löschen. Sobald es einen Verein gibt, ist die Einrichtung zu.
+
+Weitere Vereine, eine andere Zeitzone, eine Einrichtung ohne Browser oder ein Admin, der sein Passwort per Mail setzt, gehen mit einem Befehl auf dem Server:
 
 ```bash
 docker compose run --rm api pnpm club:create \
@@ -262,7 +269,7 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 
 - [ ] `.env` vollständig, `chmod 600 .env`, `chmod 700 backups`
 - [ ] TLS-Proxy mit gültigem Zertifikat, Port 3000 nicht von außen erreichbar (`WEB_PORT=127.0.0.1:3000`)
-- [ ] `club:create`, Mail kommt an, Passwort setzen und Anmeldung gehen
+- [ ] Verein im Browser eingerichtet, Anmeldung geht, eine Einladung unter „Verwaltung“ kommt per Mail an
 - [ ] Impressum, Datenschutz und die installierte Version (mit Commit) erscheinen in der Fußzeile
 - [ ] `scripts/backup-now.sh`, dann `scripts/restore.sh` mit dieser Datei auf einer Testinstallation
 - [ ] Server neu starten: alle Dienste kommen von selbst wieder (`docker compose ps`)

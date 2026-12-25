@@ -12,3 +12,6 @@
 .grants li { display: flex; gap: var(--space-sm); align-items: flex-start; }
 .grants svg { flex: none; margin-top: 3px; color: var(--c-success); }
 .language { margin: var(--space-lg) 0 0; }
+.choice { margin-bottom: var(--space-md); }
+.choices { display: grid; gap: var(--space-sm); }
+.choices button { padding-block: var(--space-sm); }

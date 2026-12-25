@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } f
 import { randomBytes, createHash } from "node:crypto";
 import { and, eq, gt, inArray, lt, lte, sql } from "drizzle-orm";
 import { formatLocal, intlLocale, toLocale, type Locale } from "@openhockey/shared";
-import { decryptSecret, isReminderKind, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
+import { decryptSecret, isReminderKind, isTestEmail, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
 import { mailRatePerMinute, type Mail, type SendMail } from "./mailer";
@@ -255,7 +255,9 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       try {
         const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId));
         if (!user) throw new Error("Empfänger existiert nicht mehr");
-        if (SYSTEM_MAIL_KINDS.has(n.kind)) {
+        // Konten aus einer Testverein-Datei: Mail aus und eine Adresse, die es nicht gibt. Nur bewusst verschickte Einladungen gehen raus.
+        const unreachable = !user.notifyEmail && isTestEmail(user.email) && !n.kind.startsWith("invite_");
+        if (SYSTEM_MAIL_KINDS.has(n.kind) && !unreachable) {
           const m = await this.systemMail(n, user);
           if (m) await this.send(m);
         } else if (user.notifyEmail && (!isReminderKind(n.kind) || user.notifyReminders)) await this.send(buildMail(n.kind, n.payload as Payload, user, this.cfg.WEB_URL, n.clubId));

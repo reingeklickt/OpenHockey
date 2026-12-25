@@ -8,9 +8,16 @@ Eine Migration (0046), sie ergänzt nur Spalten.
 - Tests und Testsets lassen sich als „Vorgabe Verband“ kennzeichnen und einer Altersklasse zuordnen. Testkatalog und neuer Testtag filtern danach; beim Testtag ist die Altersklasse des Teams vorgewählt.
 - **Tests → Richtwerte → Testpaket einlesen**: Tests, Testsets und Richtwerte aus einer Datei übernehmen, mit Vorschau. Aufbau der Datei in [docs/Testpakete.md](docs/Testpakete.md). OpenHockey selbst liefert weiter keine Richtwerte eines Verbands mit.
 - Die Tabelle der Richtwerte zeigt auf Wunsch die Werte eines Bereichs (z. B. Mädchen und Damen) oder nur die Vorgaben des Verbands.
+- **Ersteinrichtung im Browser:** OpenHockey startet ohne Testdaten und ohne Konten. Beim ersten Öffnen liest man mit dem Einrichtungscode aus dem Protokoll den Testverein samt Benutzern ein oder legt den eigenen Verein mit dem ersten Admin an ([Betrieb](docs/Betrieb.md#ersten-verein-anlegen)). Bestehende Installationen merken davon nichts.
+- Testverein als Datei: Admins legen unter Einstellungen → Testverein einen kompletten Verein mit erfundenen Personen an, mit Vorschau und eigenem Passwort. Er steht als eigener Verein neben dem eigenen ([Anleitung](docs/Testverein-Datei.md)).
+- Der große Testverein bringt jetzt den bisherigen Saisonverlauf mit: Anwesenheit, Ergebnisse, Statistik, Leistungstests, Mitteilungen, Umfrage und Trainingslager.
 
 ### Geändert
 - „Testprogramme“ heißen in der Oberfläche jetzt „Testsets“.
+
+### Für Entwickler
+- Neue Abhängigkeit `drizzle-zod` (Apache-2.0): prüft die Zeilen der Datei gegen das Datenbankschema.
+- `pnpm --filter @openhockey/db export:testverein <datei.json>` gibt den Testverein als Datei aus.
 
 ## [0.9.2] - 2026-12-24
 

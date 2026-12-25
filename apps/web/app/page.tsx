@@ -14,6 +14,10 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   /** Nach „Konto löschen“ (#67): Bestätigung statt eines Fehlers der alten Sitzung. */
   const [deleted, setDeleted] = useState(false);
+  // Leere Installation: statt der Anmeldung die Ersteinrichtung. Schlägt die Abfrage fehl, bleibt die Anmeldung stehen.
+  useEffect(() => {
+    api<{ needed: boolean }>("/first-run").then((r) => { if (r.needed) window.location.replace("/einrichtung"); }, () => {});
+  }, []);
   useEffect(() => { setDeleted(new URLSearchParams(window.location.search).get("konto") === "geloescht"); }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
