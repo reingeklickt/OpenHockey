@@ -5,6 +5,7 @@ import { UserCheck } from "lucide-react";
 
 import { api } from "../../../lib/api";
 import { Actions, Button, Notice, Section, useToast, WhoSees } from "../../../lib/ui";
+import { SectionLoadError, useSectionLoad } from "../../../lib/section-load";
 import t from "../../training/training.module.css";
 import { MEMBERSHIP_KIND_L } from "../../../lib/labels";
 
@@ -21,10 +22,12 @@ export function Nominations({ eventId, cancelled, onChange }: { eventId: string;
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const loading = useSectionLoad();
   const load = useCallback(() => {
-    api<Nominee[]>(`/events/${eventId}/nominations`).then((l) => { setList(l); setChosen(new Set(l.filter((p) => p.nominated).map((p) => p.playerId))); }).catch(() => setList(null));
+    api<Nominee[]>(`/events/${eventId}/nominations`).then((l) => { setList(l); setChosen(new Set(l.filter((p) => p.nominated).map((p) => p.playerId))); }).catch((e) => { setList(null); loading.fail(e); });
   }, [eventId]);
   useEffect(() => { load(); }, [load]);
+  if (loading.error) return <SectionLoadError title={tr("nominieren")} load={loading} retry={load} />;
   // Nur zeigen, wenn es jemanden gibt, der erst durch eine Nominierung eingeladen wäre.
   if (!list || list.every((p) => p.invitedAnyway && !p.nominated)) return null;
   const others = list.filter((p) => !p.invitedAnyway || p.nominated);

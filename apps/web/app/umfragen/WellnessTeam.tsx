@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { HeartPulse } from "lucide-react";
 import { api, fmt } from "../../lib/api";
 import { Actions, Button, Field, GroupedList, Notice, Row, StatusPill } from "../../lib/ui";
+import { SectionLoadError, useSectionLoad } from "../../lib/section-load";
 import u from "./umfragen.module.css";
 
 interface Info {
@@ -21,8 +22,10 @@ export function WellnessTeam({ teamId, tz }: { teamId: string; tz: string }) {
   const [time, setTime] = useState("08:00");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const load = () => api<Info>(`/teams/${teamId}/wellness`).then(setInfo).catch(() => setInfo(null));
-  useEffect(() => { setInfo(null); load(); }, [teamId]);
+  const loading = useSectionLoad();
+  const load = () => api<Info>(`/teams/${teamId}/wellness`).then(setInfo).catch((e) => { setInfo(null); loading.fail(e); });
+  useEffect(() => { setInfo(null); loading.clear(); load(); }, [teamId]);
+  if (loading.error) return <SectionLoadError title={t("teamTitel")} load={loading} retry={load} />;
   if (!info) return null;
 
   async function setup() {

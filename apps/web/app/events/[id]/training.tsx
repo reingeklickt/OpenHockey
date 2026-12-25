@@ -7,6 +7,7 @@ import { ATTENDANCE_L, ATTENDANCE_OPTION_L } from "../../../lib/labels";
 import { api } from "../../../lib/api";
 import { Actions, Button, GroupedList, Notice, Row, Section, SelectField, Segmented, StatusPill, Surface, useToast, WhoSees } from "../../../lib/ui";
 import t from "../../training/training.module.css";
+import { SectionLoadError, useSectionLoad } from "../../../lib/section-load";
 import { STATUS_L } from "../../../lib/labels";
 import { tx } from "../../../lib/locale";
 
@@ -16,10 +17,10 @@ interface PlanBrief { id: string; title: string; totalMinutes: number; forWholeT
 export function TrainingPlans({ eventId, teamId, cancelled }: { eventId: string; teamId: string; cancelled: boolean }) {
   const tr = useTranslations("termin.training");
   const [data, setData] = useState<{ canPlan: boolean; plans: PlanBrief[] } | null>(null);
-  useEffect(() => {
-    // 404 = Modul aus, 403 = keine Sicht: Abschnitt einfach weglassen.
-    api<{ canPlan: boolean; plans: PlanBrief[] }>(`/events/${eventId}/training-plans`).then(setData).catch(() => setData(null));
-  }, [eventId]);
+  const loading = useSectionLoad();
+  const load = () => api<{ canPlan: boolean; plans: PlanBrief[] }>(`/events/${eventId}/training-plans`).then(setData).catch(loading.fail);
+  useEffect(() => { void load(); }, [eventId]);
+  if (loading.error) return <SectionLoadError title={tr("trainingsplan")} load={loading} retry={load} />;
   if (!data || (!data.canPlan && data.plans.length === 0)) return null;
   const sub = (p: PlanBrief) => [
     p.totalMinutes ? tx()("allgemein.minuten", { n: p.totalMinutes }) : null,
@@ -68,15 +69,17 @@ export function Attendance({ eventId }: { eventId: string }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const loading = useSectionLoad();
   const load = useCallback(async () => {
     try {
       const d = await api<AttendanceData>(`/events/${eventId}/attendance`);
       setData(d);
       setMarks(Object.fromEntries(d.players.map((p) => [p.playerId, p.status ?? p.prefill ?? ""])));
       setExtra([]);
-    } catch { setData(null); }
+    } catch (e) { setData(null); loading.fail(e); }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
+  if (loading.error) return <SectionLoadError title={tr("anwesenheit")} load={loading} retry={load} />;
   if (!data || data.cancelled) return null;
 
   const list = [...data.players, ...extra.map((g) => ({ ...g, guest: true, status: null, rsvp: null, prefill: null }))];

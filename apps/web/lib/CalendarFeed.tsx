@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CalendarSync, Copy } from "lucide-react";
 import { api, fmt } from "./api";
 import { Actions, Button, Notice, Section, Surface, Toggle, WhoSees } from "./ui";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import ui from "./ui/ui.module.css";
 import s from "./settings.module.css";
 
@@ -18,8 +19,10 @@ export function CalendarFeed({ tz }: { tz: string }) {
   const [info, setInfo] = useState<FeedInfo | null>(null);
   const [link, setLink] = useState<{ url: string; webcalUrl: string } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const load = () => api<FeedInfo>("/me/calendar-feed").then(setInfo).catch(() => setInfo(null));
+  const loading = useSectionLoad();
+  const load = () => api<FeedInfo>("/me/calendar-feed").then(setInfo).catch(loading.fail);
   useEffect(() => { load(); }, []);
+  if (loading.error) return <SectionLoadError title={t("kalenderAbo")} load={loading} retry={load} />;
   if (!info) return null;
 
   const run = async (fn: () => Promise<void>) => { setMsg(null); try { await fn(); await load(); } catch (e: any) { setMsg({ ok: false, text: e?.message ?? t("dasHatNichtGeklappt") }); } };

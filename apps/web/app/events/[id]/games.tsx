@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { FileText, Pencil, Plus, Radio, Trash2, Users, Wand2 } from "lucide-react";
 import { COMPETITION_KINDS, DEFENSE_SLOTS, FORWARD_SLOTS, GAME_STATUSES, LINEUP_LINES, lineupProblem, localToUtc, utcToLocal, type CompetitionKind, type GameStatus, type LineupEntry, type LineupSlot } from "@openhockey/shared";
 import { api } from "../../../lib/api";
-import { Actions, Button, Field, Notice, Section, SelectField, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
+import { Actions, Button, Field, LoadError, Notice, Section, SelectField, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
+import { SectionLoadError, useSectionLoad } from "../../../lib/section-load";
 import g from "./games.module.css";
 import { COMPETITION_KIND_L, GAME_STATUS_L, LINEUP_SLOT_L, OVERTIME_L, POSITION_L, RSVP_SHORT_L } from "../../../lib/labels";
 
@@ -37,10 +38,12 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
   const [data, setData] = useState<GamesData | null>(null);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [error, setError] = useState("");
+  const loading = useSectionLoad();
   const load = useCallback(() => {
-    api<GamesData>(`/events/${eventId}/games`).then(setData).catch(() => setData(null));
+    api<GamesData>(`/events/${eventId}/games`).then(setData).catch((e) => { setData(null); loading.fail(e); });
   }, [eventId]);
   useEffect(() => { if (eventType !== "training") load(); }, [load, eventType]);
+  if (loading.error) return <SectionLoadError title={eventType === "tournament" ? t("spiele") : t("spiel")} load={loading} retry={load} />;
   if (eventType === "training" || !data || (data.games.length === 0 && (!data.canAdd || cancelled))) return null;
   const tournament = eventType === "tournament";
 
@@ -250,10 +253,12 @@ function Lineup({ gameId, opponent, cancelled }: { gameId: string; opponent: str
   const [spots, setSpots] = useState<Record<string, Spot>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const loading = useSectionLoad();
   const load = useCallback(() => {
-    api<LineupData>(`/games/${gameId}/lineup`).then(setData).catch(() => setData(null));
+    api<LineupData>(`/games/${gameId}/lineup`).then(setData).catch((e) => { setData(null); loading.fail(e); });
   }, [gameId]);
   useEffect(() => { load(); }, [load]);
+  if (loading.error) return <LoadError onRetry={() => { loading.clear(); load(); }}>{t("aufstellungFehler", { grund: loading.error })}</LoadError>;
   if (!data || (!data.canManage && data.entries.length === 0)) return null;
 
   async function startEdit() {

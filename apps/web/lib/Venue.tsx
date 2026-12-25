@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api, ApiError, fmt } from "./api";
 import { Notice } from "./ui";
+import { useSectionLoad } from "./section-load";
 import { appLocale, tx } from "./locale";
 import { TYPE_L } from "./labels";
 
@@ -14,8 +15,9 @@ export interface VenueConflict { teamName: string; type: string; startsAt: strin
 export function useVenues(archived = false) {
   const [list, setList] = useState<VenueList | null>(null);
   const [n, setN] = useState(0);
-  useEffect(() => { api<VenueList>(`/venues${archived ? "?archived=1" : ""}`).then(setList).catch(() => setList({ canManage: false, seesOccupancy: false, venues: [] })); }, [archived, n]);
-  return { list, reload: () => setN((x) => x + 1) };
+  const loading = useSectionLoad();
+  useEffect(() => { api<VenueList>(`/venues${archived ? "?archived=1" : ""}`).then(setList).catch((e) => { setList({ canManage: false, seesOccupancy: false, venues: [] }); loading.fail(e); }); }, [archived, n]);
+  return { list, loading, reload: () => setN((x) => x + 1) };
 }
 
 export interface VenueWarning { conflicts: VenueConflict[]; total: number; outsideSlots: number }

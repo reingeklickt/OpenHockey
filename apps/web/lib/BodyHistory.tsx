@@ -10,6 +10,7 @@ import { DecimalField } from "./DecimalField";
 import { appLocale, tx } from "./locale";
 import { Actions, Button, Field, GroupedList, Notice, Row, SelectField, Surface, useConfirm, useToast, WhoSees } from "./ui";
 import { numericDay } from "./views";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "../app/verwaltung.module.css";
 
 interface Entry { id: string; value: number; measuredOn: string }
@@ -31,8 +32,10 @@ export function BodyHistory({ playerId, onChange }: { playerId: string; onChange
   const [adding, setAdding] = useState(false);
   const [kind, setKind] = useState<BodyKind>("height");
   const [error, setError] = useState("");
-  const load = useCallback(() => api<Body>(`/players/${playerId}/body`).then(setData).catch(() => setData(null)), [playerId]);
+  const loading = useSectionLoad();
+  const load = useCallback(() => api<Body>(`/players/${playerId}/body`).then(setData).catch((e) => { setData(null); loading.fail(e); }), [playerId]);
   useEffect(() => { void load(); }, [load]);
+  if (loading.error) return <SectionLoadError title={t("groesseUndGewichtIm")} load={loading} retry={load} />;
   if (!data?.enabled) return null;
   const entries = BODY_KINDS.flatMap((k) => data[k].map((e) => ({ ...e, kind: k })))
     .sort((a, b) => b.measuredOn.localeCompare(a.measuredOn) || a.kind.localeCompare(b.kind));

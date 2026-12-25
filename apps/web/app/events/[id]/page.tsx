@@ -6,7 +6,7 @@ import { Ban, BellRing, CalendarPlus, Clock, MapPin, Pencil, SquarePen } from "l
 import { localToUtc, utcToLocal } from "@openhockey/shared";
 import { api, dateLabel, download, timeRange, toneOf, useMe } from "../../../lib/api";
 import {
-  Actions, Button, Field, Loading, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
+  Actions, Button, Field, Loading, LoadError, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
 } from "../../../lib/ui";
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
 import { Attendance, TrainingPlans } from "./training";
@@ -155,6 +155,8 @@ export default function EventPage() {
   }
 
   if (error && !ev) return <Shell title={t("titel")}><Notice tone="error">{error}</Notice><p><a href="/me">{t("zuTerminen")}</a></p></Shell>;
+  // Ohne Zusagen bliebe die Seite sonst für immer bei der Ladeanzeige.
+  if (error && !rs) return <Shell title={t("titel")}><LoadError onRetry={() => { setError(""); void load(); }}>{error}</LoadError></Shell>;
   if (!ev || !rs) return <Shell title={t("titel")}><Loading lines={5} /></Shell>;
   const cancelled = ev.status === "cancelled";
   const named = rs.players.some((p) => p.lastName !== undefined);

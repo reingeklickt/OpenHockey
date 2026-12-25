@@ -5,6 +5,7 @@ import { Car, Clock, HandHelping, Plus, Trash2 } from "lucide-react";
 import { localToUtc } from "@openhockey/shared";
 import { api, fmt } from "../../../lib/api";
 import { Actions, Button, EmptyState, Field, Notice, Section, SelectField, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
+import { SectionLoadError, useSectionLoad } from "../../../lib/section-load";
 import s from "./extras.module.css";
 import { appLocale } from "../../../lib/locale";
 
@@ -33,14 +34,14 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
   const ta = useTranslations("allgemein");
   const toast = useToast();
   const confirm = useConfirm();
-  const [data, setData] = useState<HelperList | null | "none">(null);
-  const [loadError, setLoadError] = useState("");
+  const [data, setData] = useState<HelperList | null>(null);
+  const loading = useSectionLoad();
   const [kid, setKid] = useState(kids[0]?.playerId ?? "");
   const [adding, setAdding] = useState(false);
   const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
   const load = useCallback(async () => {
     try { setData(await api<HelperList>(`/events/${eventId}/helpers`)); }
-    catch (e: any) { if (e.status === 403) setData("none"); else setLoadError(e.message); }
+    catch (e) { setData(null); loading.fail(e); }
   }, [eventId]);
   const { error, act } = useAct(load);
   useEffect(() => { load(); }, [load]);
@@ -49,14 +50,15 @@ export function Helpers({ eventId, kids, cancelled }: { eventId: string; kids: K
   useEffect(() => {
     if (adding) api<{ groups: { id: string; name: string }[] }>(`/events/${eventId}/helper-groups`).then((r) => setGroups(r.groups)).catch(() => setGroups([]));
   }, [adding, eventId]);
-  if (data === null || data === "none") return null;
+  if (loading.error) return <SectionLoadError title={tr("dienste")} load={loading} retry={load} />;
+  if (data === null) return null;
   // Vereinfachung 21.12. (U12): ohne Dienste sieht nur, wer welche anlegen darf, den leeren Bereich.
   if (data.tasks.length === 0 && !data.canManage) return null;
   const q = kid ? `?player=${kid}` : "";
 
   return (
     <Section title={tr("dienste")}>
-      {(error || loadError) && <Notice tone="error">{error || loadError}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
       {kids.length > 1 && data.canSignup && (
         <SelectField label={tr("eintragenFuer")} value={kid} onChange={(e) => setKid(e.target.value)}>
           {kids.map((k) => <option key={k.playerId} value={k.playerId}>{k.firstName}</option>)}

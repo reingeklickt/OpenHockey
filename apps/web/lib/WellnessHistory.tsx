@@ -6,6 +6,7 @@ import { appLocale } from "./locale";
 import { Segmented } from "./ui";
 import { TestChart } from "./tests/TestChart";
 import { fmtNumber } from "./tests/TestHistory";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./tests/tests.module.css";
 
 interface Metric { key: string; name: string; unit: string | null; decimals: number; points: { day: string; value: number }[] }
@@ -16,11 +17,14 @@ export function WellnessHistory({ playerId, name }: { playerId: string; name?: s
   const t = useTranslations("wellness");
   const [weeks, setWeeks] = useState<"4" | "12">("4");
   const [data, setData] = useState<Metric[] | null>(null);
+  const [again, setAgain] = useState(0);
+  const loading = useSectionLoad();
   useEffect(() => {
     let stale = false;
-    api<{ metrics: Metric[] }>(`/players/${playerId}/wellness?weeks=${weeks}`).then((r) => { if (!stale) setData(r.metrics); }).catch(() => setData([]));
+    api<{ metrics: Metric[] }>(`/players/${playerId}/wellness?weeks=${weeks}`).then((r) => { if (!stale) setData(r.metrics); }).catch((e) => { if (!stale) { setData([]); loading.fail(e); } });
     return () => { stale = true; };
-  }, [playerId, weeks]);
+  }, [playerId, weeks, again]);
+  if (loading.error) return <SectionLoadError title={name ? t("verlaufVon", { name }) : t("verlaufEigen")} load={loading} retry={() => setAgain((n) => n + 1)} />;
   if (!data) return null;
   const withValues = data.filter((m) => m.points.length);
   return (
@@ -50,7 +54,10 @@ interface Load { daily: number[]; from: string; to: string; enough: boolean; day
 export function LoadHistory({ playerId, name }: { playerId: string; name?: string }) {
   const t = useTranslations("belastung");
   const [d, setD] = useState<Load | null>(null);
-  useEffect(() => { api<Load>(`/players/${playerId}/load`).then(setD).catch(() => setD(null)); }, [playerId]);
+  const loading = useSectionLoad();
+  const load = () => api<Load>(`/players/${playerId}/load`).then(setD).catch((e) => { setD(null); loading.fail(e); });
+  useEffect(() => { void load(); }, [playerId]);
+  if (loading.error) return <SectionLoadError title={name ? t("verlaufVon", { name }) : t("verlaufEigen")} load={loading} retry={load} />;
   if (!d) return null;
   const start = Date.parse(`${d.from}T12:00:00Z`);
   const points = d.daily.map((v, i) => ({ heldOn: new Date(start + i * 86_400_000).toISOString().slice(0, 10), value: v }));

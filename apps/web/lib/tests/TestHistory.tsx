@@ -7,6 +7,7 @@ import { api } from "../api";
 import { appLocale } from "../locale";
 import { SrOnly, WhoSees } from "../ui";
 import { TestChart } from "./TestChart";
+import { SectionLoadError, useSectionLoad } from "../section-load";
 import s from "./tests.module.css";
 
 type Better = "higher" | "lower" | "none";
@@ -71,11 +72,14 @@ export function TargetText({ target, decimals, unit }: { target: { value: number
 export function TestHistory({ playerId }: { playerId: string }) {
   const t = useTranslations("leistungstests.verlauf");
   const [tests, setTests] = useState<TestRow[] | null>(null);
+  const [again, setAgain] = useState(0);
+  const loading = useSectionLoad();
   useEffect(() => {
     let stale = false;
-    api<{ tests: TestRow[] }>(`/players/${playerId}/tests`).then((d) => { if (!stale) setTests(d.tests); }).catch(() => { if (!stale) setTests(null); });
+    api<{ tests: TestRow[] }>(`/players/${playerId}/tests`).then((d) => { if (!stale) setTests(d.tests); }).catch((e) => { if (!stale) { setTests(null); loading.fail(e); } });
     return () => { stale = true; };
-  }, [playerId]);
+  }, [playerId, again]);
+  if (loading.error) return <SectionLoadError title={t("titel")} load={loading} retry={() => setAgain((n) => n + 1)} />;
   if (!tests?.length) return null;
   return (
     <section className={s.section} aria-labelledby="leistungstests">

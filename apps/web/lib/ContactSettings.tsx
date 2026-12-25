@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { formatPhone, type License } from "@openhockey/shared";
 import { api } from "./api";
 import { Actions, Button, Field, Notice, Section, Surface, Toggle } from "./ui";
+import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 
 interface Contact { phone: string | null; sharePhone: boolean; shareEmail: boolean; shareInOrg: boolean; inGroups: boolean; licenses: License[]; isStaff: boolean }
@@ -22,7 +23,10 @@ export function ContactSettings({ email }: { email: string }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [phoneChanged, setPhoneChanged] = useState(false);
   const reset = (c: Contact) => { setCur(c); setPhoneChanged(false); setSharePhone(c.sharePhone); setShareEmail(c.shareEmail); setShareInOrg(c.shareInOrg); };
-  useEffect(() => { api<Contact>("/me/contact").then(reset).catch(() => {}); }, []);
+  const loading = useSectionLoad();
+  const load = () => api<Contact>("/me/contact").then(reset).catch(loading.fail);
+  useEffect(() => { void load(); }, []);
+  if (loading.error) return <SectionLoadError title={t("kontaktdaten")} load={loading} retry={load} />;
   if (!cur) return null;
   return (
     <Section title={t("kontaktdaten")}>
