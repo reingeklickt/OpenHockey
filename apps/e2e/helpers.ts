@@ -22,6 +22,9 @@ export async function forgetSession(page: Page) {
 }
 
 export async function login(page: Page, email: string, password = PASSWORD) {
+  // Mit gültiger Sitzung leitet „/“ weiter. Nur die Sitzung vergessen: die gewählte Sprache (Cookie) bleibt.
+  await page.goto("about:blank");
+  await page.context().clearCookies({ name: /session/ });
   await page.goto("/");
   await page.getByLabel("E-Mail", { exact: true }).fill(email);
   await page.getByLabel("Passwort", { exact: true }).fill(password);

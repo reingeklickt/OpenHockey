@@ -42,6 +42,8 @@ test.describe("Anmeldung", () => {
     await expect(page.getByText("Wenn die Adresse bekannt ist")).toBeVisible();
 
     const mail = await waitForMail(email, "Passwort zurücksetzen");
+    // Gemeinsames Gerät: Jemand anderes ist noch angemeldet. Danach steht die Anmeldung da, nicht das fremde Konto.
+    await login(page, users.parent);
     await page.goto(linkIn(mail, "reset-password"));
     await expect(page).toHaveURL(/\/reset\?token=/);
     await page.getByLabel("Neues Passwort").fill("neues-passwort-123");
