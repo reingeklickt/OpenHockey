@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClipboardList, Download } from "lucide-react";
@@ -38,11 +38,14 @@ export default function TargetActual() {
     const wanted = getParam("team");
     setTeam(teams.find((x) => x.id === wanted)?.id ?? teams.find((x) => !x.archived)?.id ?? teams[0]?.id ?? "");
   }, [me, team, teams]);
+  /** Nur die Antwort auf die letzte Anfrage zählt: Beim schnellen Wechsel stünden sonst Werte des vorigen Teams da (QA 25.12.). */
+  const latestLoad = useRef(0);
   const load = useCallback(() => {
     if (!team) return;
+    const n = ++latestLoad.current;
     setParams({ team });
     setError("");
-    api<Data>(`/teams/${team}/tests`).then(setData).catch((e) => setError(e.message));
+    api<Data>(`/teams/${team}/tests`).then((d) => { if (n === latestLoad.current) setData(d); }).catch((e) => { if (n === latestLoad.current) setError(e.message); });
   }, [team]);
   useEffect(() => { setData(null); load(); }, [load]);
 

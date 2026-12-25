@@ -125,6 +125,8 @@ describe("M16 Teil B: Testtage", () => {
     const { id } = (await newDay(coach).expect(201)).body;
     const carla = await playerId("Carla");
     await send(coach, "put", result(id, carla, "test_broad_jump", 2), { value: 182 }).expect(200);
+    // QA 25.12.: Die Liste nannte immer „0 Werte“.
+    expect((await coach.get(`/teams/${ids.u11}/test-days`).expect(200)).body.days.find((d: any) => d.id === id)).toMatchObject({ tests: 2, values: 1 });
     await send(coach, "patch", `/test-days/${id}`, { metricKeys: ["test_sprint_30"] }).expect(400);
     await send(coach, "patch", `/test-days/${id}`, { metricKeys: ["test_broad_jump", "test_pushups"] }).expect(200);
     await send(coach, "patch", `/test-days/${id}`, { heldOn: "2026-11-21" }).expect(200);

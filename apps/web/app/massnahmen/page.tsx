@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Tent } from "lucide-react";
 import { MEASURE_KINDS, type MeasureKind } from "@openhockey/shared";
@@ -31,9 +31,13 @@ export default function Massnahmen() {
   const [creating, setCreating] = useState(false);
   const on = !!me?.modules.includes("measures");
 
+  /** Nur die Antwort auf die letzte Anfrage zählt (schneller Wechsel kommend/vergangen). */
+  const latestLoad = useRef(0);
   const load = useCallback(() => {
+    const n = ++latestLoad.current;
     setData(null); setError("");
-    api<{ canManage: boolean; measures: Item[] }>(`/measures?scope=${scope}`).then(setData).catch((e) => setError(e.message));
+    api<{ canManage: boolean; measures: Item[] }>(`/measures?scope=${scope}`)
+      .then((d) => { if (n === latestLoad.current) setData(d); }).catch((e) => { if (n === latestLoad.current) setError(e.message); });
   }, [scope]);
   useEffect(() => { if (on) load(); }, [on, load]);
 

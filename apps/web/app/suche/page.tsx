@@ -38,13 +38,15 @@ export default function Suche() {
   useEffect(() => {
     const term = q.trim();
     setError("");
-    if (term.length < 2) { setRes(null); return; }
+    if (term.length < 2) { setRes(null); setBusy(false); return; }
+    let stale = false; // eine langsame Antwort auf einen älteren Suchbegriff darf die neuere nicht überschreiben
     setBusy(true);
     const t = setTimeout(() => {
       window.history.replaceState(null, "", `/suche?q=${encodeURIComponent(term)}`);
-      api<Results>(`/search?q=${encodeURIComponent(term)}`).then(setRes).catch((e) => setError(e.message)).finally(() => setBusy(false));
+      api<Results>(`/search?q=${encodeURIComponent(term)}`)
+        .then((r) => { if (!stale) setRes(r); }).catch((e) => { if (!stale) setError(e.message); }).finally(() => { if (!stale) setBusy(false); });
     }, 300);
-    return () => clearTimeout(t);
+    return () => { stale = true; clearTimeout(t); };
   }, [q]);
 
   const tn = useTranslations("nav.eintrag");

@@ -36,6 +36,7 @@ test.describe("Anmeldung", () => {
   // /review PR 242: Zugang zum zuletzt gewählten Verein entfallen, die Sitzung gilt weiter.
   test("Angemeldete landen auch mit einem nicht mehr gültigen gemerkten Verein auf ihrer Startseite", async ({ page }) => {
     await login(page, users.parent);
+    await expect(page.getByRole("heading", { level: 1, name: "Termine" })).toBeVisible(); // erst fertig laden, sonst bricht die Seite das nächste goto ab
     await page.evaluate(() => localStorage.setItem("oh-club", "00000000-0000-4000-8000-000000000000"));
     await page.goto("/");
     await expect(page).toHaveURL(/\/me$/);

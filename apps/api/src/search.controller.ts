@@ -8,7 +8,7 @@ import { teamEventsCond } from "./event-access";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
 import { orgGroupVisible } from "./organigramm.controller";
-import { likePattern } from "./person-list";
+import { likePattern, nameMatches } from "./person-list";
 import { exerciseScope, mayUseCatalog } from "./training.controller";
 import { DB } from "./tokens";
 
@@ -38,7 +38,7 @@ export class SearchController {
     const p = likePattern(q);
     const now = new Date();
     const [teams, events, players, people, announcements, exercises] = await Promise.all([
-      this.teams(a, p, now), this.events(a, q, p, now), this.players(a, p, now), this.people(a, p, now), this.announcements(a, p, now), this.exercises(a, p),
+      this.teams(a, p, now), this.events(a, q, p, now), this.players(a, q, now), this.people(a, q, p, now), this.announcements(a, p, now), this.exercises(a, p),
     ]);
     return { teams, events, players, people, announcements, exercises };
   }
@@ -72,7 +72,7 @@ export class SearchController {
   }
 
   /** Spieler: wer `player:view` für ein Team hat (Trainerstab, Kader, Admin) und die eigenen Kinder bzw. man selbst. Ehemalige nur mit `squad:manage`. */
-  private async players(a: ActorContext, p: string, now: Date) {
+  private async players(a: ActorContext, q: string, now: Date) {
     const teams = teamsWithAction(a, "player:view");
     const own = [...visiblePlayerIds(a, now)];
     const squad = can(a, "squad:manage", { type: "club", clubId: a.clubId }, now);
@@ -86,7 +86,7 @@ export class SearchController {
         where tm.player_id = "players"."id" and tm.valid_from <= ${now} and (tm.valid_to is null or tm.valid_to > ${now}))`,
     }).from(s.players)
       .where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt), scope,
-        or(ilike(s.players.firstName, p), ilike(s.players.lastName, p), ilike(sql`${s.players.firstName} || ' ' || ${s.players.lastName}`, p))))
+        nameMatches(sql`${s.players.firstName} || ' ' || ${s.players.lastName}`, q)))
       .orderBy(asc(s.players.lastName), asc(s.players.firstName)).limit(SEARCH_LIMIT);
     return rows.map((r) => ({ id: r.id, name: `${r.firstName} ${r.lastName}`, teamName: r.teamName }));
   }
@@ -95,10 +95,10 @@ export class SearchController {
    * Personen (Konten): Admins finden alle im Verein (mit E-Mail, wie in der Verwaltung). Alle anderen nur Personen aus
    * „Wer ist wer“, deren Gruppe sie sehen dürfen (Modul Gruppen an), ohne E-Mail.
    */
-  private async people(a: ActorContext, p: string, now: Date) {
+  private async people(a: ActorContext, q: string, p: string, now: Date) {
     if (can(a, "role:manage", { type: "club", clubId: a.clubId }, now)) {
       const rows = await this.db.select({ id: s.users.id, name: s.users.name, email: s.users.email }).from(s.users)
-        .where(and(sql`${s.users.id} in (select user_id from club_people where club_id = ${a.clubId})`, or(ilike(s.users.name, p), ilike(s.users.email, p))))
+        .where(and(sql`${s.users.id} in (select user_id from club_people where club_id = ${a.clubId})`, or(nameMatches(s.users.name, q), ilike(s.users.email, p))))
         .orderBy(asc(s.users.name)).limit(SEARCH_LIMIT);
       return rows.map((r) => ({ userId: r.id, name: r.name, detail: r.email, href: `/admin?q=${encodeURIComponent(r.email)}` }));
     }
@@ -112,7 +112,7 @@ export class SearchController {
       .from(s.groupMembers).innerJoin(s.users, eq(s.users.id, s.groupMembers.userId))
       .leftJoin(s.groupFunctions, eq(s.groupFunctions.id, s.groupMembers.functionId))
       .where(and(inArray(s.groupMembers.groupId, visible.map((x) => x.g.id)), lte(s.groupMembers.validFrom, now),
-        or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now)), ilike(s.users.name, p)))
+        or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now)), nameMatches(s.users.name, q)))
       .orderBy(asc(s.users.name)).limit(SEARCH_LIMIT * 3);
     const byUser = new Map<string, { userId: string; name: string; detail: string; href: string }>();
     for (const r of rows) {

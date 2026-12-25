@@ -66,7 +66,24 @@ export function errorText(status: number, serverMessage?: unknown, retryAfter?: 
 /** Meldung, wenn der Server nicht erreichbar ist (Funkloch in der Halle). */
 export const offlineText = () => tx()("fehler.offline");
 
-export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+/** Laufende POST-Anfragen je Verein, Adresse und Inhalt. */
+const pending = new Map<string, Promise<unknown>>();
+
+/**
+ * Anfrage an die API. Ein zweites gleiches POST, während das erste noch läuft (Doppelklick, langsames Netz), wartet auf dessen
+ * Antwort, statt alles doppelt anzulegen oder „gibt es schon“ zu melden (QA 25.12.: zwei Termine, zwei Mails an alle Familien).
+ */
+export function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  if (init?.method !== "POST") return request<T>(path, init);
+  const key = JSON.stringify([getClub(), path, init.body ?? null]);
+  const running = pending.get(key);
+  if (running) return running as Promise<T>;
+  const p = request<T>(path, init).finally(() => pending.delete(key));
+  pending.set(key, p);
+  return p;
+}
+
+async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const club = getClub();
   const headers: Record<string, string> = {};
   if (init?.body) headers["content-type"] = "application/json";

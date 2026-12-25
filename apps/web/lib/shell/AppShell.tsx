@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, CircleUserRound, LogOut, Menu as MenuIcon, Search } from "lucide-react";
 import { Button as AriaButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Header, Separator } from "react-aria-components";
@@ -128,7 +129,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
         {/* Usability-Review U7: Detailseiten zeigen über dem Titel, wohin es zurückgeht. */}
         {back && <a href={back.href} className={s.back}><ChevronLeft size={18} aria-hidden />{back.label}</a>}
         <h1>{title}</h1>
-        {area && <AreaTabs area={area} me={me} path={path} />}
+        {area && <Suspense><AreaTabs area={area} me={me} path={path} /></Suspense>}
         {children}
       </main>
 
@@ -188,11 +189,9 @@ function SideLink({ item, active, me }: { item: NavItem; active: boolean; me: Me
  */
 function AreaTabs({ area, me, path }: { area: keyof typeof AREAS; me: Me | null; path: string }) {
   const t = useTranslations("nav");
-  const [query, setQuery] = useState("");
-  useEffect(() => {
-    const team = new URLSearchParams(window.location.search).get("team");
-    setQuery(team ? `?team=${encodeURIComponent(team)}` : "");
-  }, []);
+  // Folgt auch `setParams` (history.replaceState): Wer oben ein anderes Team wählt, behält es im nächsten Reiter (QA 25.12.).
+  const team = useSearchParams().get("team");
+  const query = team ? `?team=${encodeURIComponent(team)}` : "";
   if (!me) return null;
   const tabs = AREAS[area].filter((x) => x.show(me));
   if (tabs.length < 2) return null;

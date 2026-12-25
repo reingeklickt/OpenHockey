@@ -1,9 +1,9 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ClipboardCheck, Plus } from "lucide-react";
 import { api, fmt, useMe } from "../../lib/api";
-import { getParam } from "../../lib/views";
+import { getParam, setParams } from "../../lib/views";
 import { Actions, Button, EmptyState, GroupedList, Loading, LoadError, Notice, Row, SelectField, Shell, StatusPill, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import type { ListItem, MineItem } from "./types";
@@ -30,10 +30,15 @@ export default function Umfragen() {
   }, [on]);
   useEffect(() => { if (!teamId && staffTeams[0]) setTeamId((staffTeams.find((x) => x.id === getParam("team")) ?? staffTeams[0]).id); }, [staffTeams, teamId]);
   const [listError, setListError] = useState("");
+  /** Nur die Antwort auf die letzte Anfrage zählt (schneller Teamwechsel). */
+  const latestList = useRef(0);
   const loadList = useCallback(() => {
     if (!teamId) return;
+    const n = ++latestList.current;
+    setParams({ team: teamId });
     setList(null); setListError("");
-    api<{ canManage: boolean; items: ListItem[] }>(`/teams/${teamId}/surveys`).then(setList).catch((e) => setListError(e.message));
+    api<{ canManage: boolean; items: ListItem[] }>(`/teams/${teamId}/surveys`)
+      .then((d) => { if (n === latestList.current) setList(d); }).catch((e) => { if (n === latestList.current) setListError(e.message); });
   }, [teamId]);
   useEffect(() => { loadList(); }, [loadList]);
 
