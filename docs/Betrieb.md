@@ -17,7 +17,7 @@ Ausführlich mit Größen, Netz, Mail und Pflichten: **[Anforderungen an den Ser
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.9.2            # immer eine feste Version, nie main
+git checkout v0.10.0           # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -50,7 +50,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.9.2 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.10.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -125,7 +125,7 @@ Für Microsoft 365 braucht es eine Person mit der Rolle Exchange-Administrator o
 Eine frische Installation enthält keinen Verein, keine Konten und keine Testdaten. Wer die Adresse zum ersten Mal öffnet, landet in der **Einrichtung**:
 
 1. Einrichtungscode eingeben: `docker compose logs api | grep Einrichtungscode`. Er kommt aus `APP_SECRET` und schützt davor, dass Fremde die leere Installation übernehmen. Nicht weitergeben.
-2. **Eigener Verein** wählen, Vereinsname, eigenen Namen, E-Mail und Passwort eintragen. Du bist damit der erste Admin und gleich angemeldet, auch ohne eingerichteten Mailserver. Weiter geht es unter **Stammdaten** mit Saison und Teams.
+2. **Eigener Verein** wählen, Vereinsname, eigenen Namen, E-Mail und Passwort eintragen. Du bist damit der erste Admin und gleich angemeldet, auch wenn der Mailversand noch nicht funktioniert (gesetzt sein muss er in `.env` trotzdem, sonst startet die API nicht). Weiter geht es unter **Stammdaten** mit Saison und Teams.
 
 Zum Ausprobieren liest man dort stattdessen den **Testverein** samt Benutzern ein ([Testverein-Datei.md](Testverein-Datei.md)), am besten in einer eigenen Installation: Er lässt sich in der App nicht löschen. Sobald es einen Verein gibt, ist die Einrichtung zu.
 
@@ -193,7 +193,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.9.2
+sudo scripts/update.sh v0.10.0
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -206,6 +206,8 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 ```
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
+
+**Update von v0.9.2:** Zwei Migrationen (`0045` und `0046`) laufen von selbst und ergänzen nur Spalten. In `.env` ist nichts Neues nötig, und die Ersteinrichtung erscheint nicht, solange es einen Verein oder ein Konto gibt. Neu ist eine Löschfrist, falls der Verein „Gesundheit“ nutzt: Einträge ohne gültige Einwilligung, auch offene, werden nach 12 Monaten gelöscht. Die Frist beginnt frühestens mit dem ersten Löschlauf nach dem Update; beim Update selbst wird deshalb nichts gelöscht.
 
 **Update von v0.9.1:** Keine Migration, in `.env` ist nichts Neues nötig.
 

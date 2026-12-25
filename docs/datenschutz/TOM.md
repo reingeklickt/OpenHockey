@@ -5,7 +5,7 @@
 ## A. Maßnahmen in der Software
 
 **Zugang und Anmeldung**
-- Keine offene Registrierung, Konten nur per Einladung durch Admins (`apps/api/src/auth.ts`, `disableSignUp`).
+- Keine offene Registrierung (`apps/api/src/auth.ts`, `disableSignUp`). Konten entstehen per Einladung durch Admins. Ausnahmen: der erste Admin über die Ersteinrichtung, nur solange es weder Verein noch Konto gibt und nur mit dem Einrichtungscode aus dem Protokoll der API (`first-run.controller.ts`), oder per Befehl auf dem Server (`club:create`); Testkonten aus einer Testverein-Datei, nur mit Adressen auf `.test`, `.example` oder `.invalid` (`packages/db/src/club-file.ts`).
 - Passwörter mindestens 10 Zeichen, gespeichert nur als Hash (Better Auth, scrypt).
 - Begrenzung der Anmeldeversuche je IP (20 pro Minute), „Passwort vergessen“ 3 pro 5 Minuten, Passwortabfrage beim Konto löschen 5 pro 15 Minuten je Konto (`auth.ts`, `app.module.ts`).
 - Sitzungen laufen nach 14 Tagen ab; Cookies nur über HTTPS in Produktion (`WEB_URL` muss `https://` sein, `config.ts`).

@@ -6,7 +6,7 @@ OpenHockey gibt es auf Deutsch und Englisch. Deutsch ist die Ausgangssprache und
 
 - Angemeldet: die Sprache des Kontos („Mein Konto“ → „Sprache“). Sie gilt auf allen Geräten der Person.
 - Vor der Anmeldung: die Auswahl auf der Anmeldeseite, sonst die Sprache des Browsers, sonst Deutsch. Wer auf der Anmeldeseite eine Sprache wählt, nimmt sie beim Anmelden ins Konto mit.
-- Neue Konten starten in der Sprache der Person, die sie eingeladen hat.
+- Neue Konten starten in der Sprache der Person, die sie eingeladen hat, der erste Admin aus der Ersteinrichtung in der Sprache, die dort angezeigt wird (Auswahl, sonst Browser).
 - Einträge des Vereins (Teamnamen, Mitteilungen, Gruppen, Wertekatalog) werden nicht übersetzt.
 
 Technisch: `users.locale` in der Datenbank, Cookie `oh-locale` in der Web-App (`apps/web/i18n/request.ts`), Bibliotheken `next-intl` und `use-intl` (MIT).
@@ -59,6 +59,9 @@ Technisch: `users.locale` in der Datenbank, Cookie `oh-locale` in der Web-App (`
 | Stammdaten | Club records |
 | Verwaltung | Administration |
 | Testtag | Testing day |
+| Testset | Test set |
+| Testpaket | Test package |
+| Testverein | Test club |
 | Elternteil | Parent |
 | Maßnahme | Activity |
 | Leistung (Bereich) | Performance |
