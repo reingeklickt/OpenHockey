@@ -87,7 +87,7 @@ export default function EventPage() {
     const path = `/events/${id}/rsvp?player=${p.playerId}`;
     const key = `rsvp:${rsvpKey(id, p.playerId)}`;
     const since = Date.now();
-    setFailed(null);
+    setError(""); setFailed(null);
     await drop(id, p.playerId);
     try {
       await api(path, { method: "PUT", body: { status } });
@@ -111,16 +111,15 @@ export default function EventPage() {
     const end = localToUtc(String(f.get("end")), tz);
     if (isNaN(start.getTime()) || isNaN(end.getTime())) { setFormError(t("zeitFehlt")); return; }
     if (end <= start) { setFormError(t("endeVorBeginn")); return; }
-    setFormError("");
+    setError(""); setFormError("");
     if (!base) return;
     // Nur Geändertes senden: sonst setzt ein alter Stand zurück, was jemand anderes inzwischen gespeichert hat.
-    // Beginn und Ende gehören zusammen, ebenso Halle und Ort (ohne Ort trüge der Server den Namen der Halle ein).
+    // Beginn und Ende gehören zusammen, ebenso Halle und Ort (sonst stünde der Text der einen Halle an der anderen).
     const location = place.trim() || base.venueName || base.location;
     const note = String(f.get("note")) || null;
     const body: Record<string, unknown> = {};
     if (start.getTime() !== new Date(base.startsAt).getTime() || end.getTime() !== new Date(base.endsAt).getTime()) Object.assign(body, { startsAt: start.toISOString(), endsAt: end.toISOString() });
-    if ((venueId || null) !== base.venueId) Object.assign(body, { venueId: venueId || null, location });
-    if (location !== base.location) body.location = location;
+    if ((venueId || null) !== base.venueId || location !== base.location) Object.assign(body, { venueId: venueId || null, location });
     if (note !== (base.note || null)) body.note = note;
     if ((subgroupId || null) !== (base.subgroupId ?? null)) body.subgroupId = subgroupId || null;
     try {
@@ -158,7 +157,7 @@ export default function EventPage() {
       message: t("erinnernText", { count }),
     });
     if (!ok) return;
-    setFailed(null);
+    setError(""); setFailed(null);
     try {
       const r = await api<{ families: number; remindedAt: string }>(`/events/${id}/remind`, { method: "POST", body: {} });
       toast.show(t("erinnert", { count: r.families }));
