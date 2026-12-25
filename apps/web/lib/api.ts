@@ -32,6 +32,11 @@ export function detailText(details: unknown): string {
     const label = fieldLabel(m[1]!.split(".").at(-1)!);
     return label && !m[2]!.startsWith(label) ? `${label}: ${m[2]}` : m[2]!;
   });
+  return joinDetails(parts);
+}
+
+/** Einzelne Meldungen zu einem Satz: ohne Doppelte, höchstens `MAX_DETAILS`, dahinter die Zahl der übrigen. */
+export function joinDetails(parts: string[]): string {
   const all = [...new Set(parts)];
   const more = all.length - MAX_DETAILS;
   return all.slice(0, MAX_DETAILS).join("; ") + (more > 0 ? ` ${tx()("fehler.weitere", { count: more })}` : "");
