@@ -26,7 +26,7 @@ services:
     command: ["pnpm", "--filter", "@openhockey/db", "migrate"]
     environment:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
-      # Sperrt den Seed (Dummy-Konten mit bekanntem Passwort). Lokal ausprobieren: `-e ALLOW_SEED=1`, siehe README.
+      # Sperrt den Seed (Dummy-Konten mit bekanntem Passwort). Nur für Tests: `-e ALLOW_SEED=1` (scripts/smoke-compose.sh). Zum Ausprobieren: Einrichtung im Browser, siehe README.
       NODE_ENV: production
     depends_on: { db: { condition: service_healthy } }
     restart: "no"

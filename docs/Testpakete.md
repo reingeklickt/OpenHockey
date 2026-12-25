@@ -11,11 +11,13 @@ OpenHockey liefert keine Richtwerte eines Verbands mit. Wer ein Paket weitergibt
 - **Tests:** Ein neuer Schlüssel legt einen Test an. Gibt es den Schlüssel schon, setzt das Paket nur Kennzeichnung und Alter; Einheit,
   Richtung und Zählregel müssen übereinstimmen, sonst wird das ganze Paket abgelehnt. Schlüssel mit `test_`, `body_`,
   `wellness_`, `load_` oder `vital_` sind für Vorlagen reserviert und gehen nicht für neue Tests. Ausgeblendete Tests werden wieder eingeblendet.
-- **Testsets:** Dasselbe Paket noch einmal einlesen ersetzt seine Testsets (über `key`), eigene Testsets bleiben.
+- **Testsets:** Dasselbe Paket noch einmal einlesen ersetzt seine Testsets (über `key`), eigene Testsets bleiben. Auch ein anderes
+  Paket mit demselben `key` ersetzt das Testset, deshalb eindeutige Schlüssel wählen.
 - **Richtwerte:** Ersetzt werden je Test nur Werte derselben Position und desselben Bereichs. Alles andere bleibt.
 - **Mädchen und Frauen:** Werte mit `"variant": "women"` gelten für den Bereich, den der Verein beim Einlesen wählt (z. B. „Mädchen und
   Damen“). Ohne Auswahl bleiben sie weg. Ein Geschlechtsfeld im Profil gibt es nicht.
 - Übernommen wird ganz oder gar nicht.
+- **Grenzen:** je Paket höchstens 60 Tests, 30 Testsets (je bis 40 Tests) und 2.000 Richtwerte, je Test im Verein höchstens 120 Richtwerte. Dateien bis 2 MB.
 
 ## Aufbau (alle Zahlen erfunden)
 
@@ -46,3 +48,6 @@ OpenHockey liefert keine Richtwerte eines Verbands mit. Wer ein Paket weitergibt
 - `"existing": true` kennzeichnet einen Test, den der Verein schon hat (auch aus der Vorlage), ohne ihn neu zu beschreiben.
 - `prescribed`: vom Verband vorgegeben. `ageFrom` und `ageTo` gehören zusammen; ohne sie passt ein Test zu jedem Alter.
 - `value` ist der Zielwert, `minValue` der Mindestwert (optional), `position` optional `all`, `skater` oder `goalie`.
+
+Schnittstelle: `POST /tests/packages` mit `package` (Inhalt der Datei), `womenAreaId` (Bereich für die Werte `women`, optional) und `apply`
+(`false` = nur Vorschau, Standard).
