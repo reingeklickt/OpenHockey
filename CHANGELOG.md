@@ -1,10 +1,13 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.10.1] - 2026-12-25
+
+Dreizehnte Alpha-Version, nur Fehlerbehebungen: zwei Fehler beim Teamwechsel im Teamvergleich und während eines Video-Uploads, dazu eine Ergänzung der Betriebsanleitung. Keine Migration, keine neue Abhängigkeit.
 
 ### Behoben
 - Teamvergleich: Wer die Sichtbarkeit umschaltet und gleich das Team wechselt, sieht nicht mehr die Werte des vorigen Teams.
 - Video: Während ein Video hochlädt, lässt sich das Team erst nach „Anhalten“ wechseln. Bisher verschwanden Fortschritt, „Anhalten“ und Fehlermeldung, obwohl das Hochladen weiterlief.
+- Betriebsanleitung: Hinter nginx braucht der TLS-Proxy `client_max_body_size 8m;`, sonst scheitern das Einlesen des mitgelieferten Testvereins und größere Bilder zu Übungen ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
 
 ## [0.10.0] - 2026-12-25
 
