@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Film } from "lucide-react";
 import { api, useMe } from "../../lib/api";
 import { appLocale } from "../../lib/locale";
-import { getParam } from "../../lib/views";
+import { getParam, setParams } from "../../lib/views";
 import { EmptyState, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import { VideoUpload } from "../../lib/video/VideoUpload";
@@ -44,9 +44,12 @@ export default function VideoPage() {
   useEffect(() => { if (me) api<Mine>("/me/videos").then(setMine).catch(() => setMine({ videos: [], clips: [], playlists: [] })); }, [me]);
   useEffect(() => {
     if (!teamId) return;
+    setParams({ team: teamId });
+    let stale = false;
     setError("");
-    api<TeamVideos>(`/teams/${teamId}/videos`).then(setData).catch((e) => setError(e.message));
-    api<Playlists>(`/teams/${teamId}/video-playlists`).then(setLists).catch(() => setLists(null));
+    api<TeamVideos>(`/teams/${teamId}/videos`).then((d) => { if (!stale) setData(d); }).catch((e) => { if (!stale) setError(e.message); });
+    api<Playlists>(`/teams/${teamId}/video-playlists`).then((d) => { if (!stale) setLists(d); }).catch(() => { if (!stale) setLists(null); });
+    return () => { stale = true; };
   }, [teamId, version]);
   // Solange etwas umgewandelt wird, alle 15 Sekunden nachsehen.
   const busy = !!data?.videos.some((v) => v.status === "queued" || v.status === "processing");
@@ -58,7 +61,7 @@ export default function VideoPage() {
 
   return (
     <Shell title={t("titel")} area="leistung">
-      {teams.length > 1 && <SelectField label={t("team")} value={teamId} onChange={(e) => setTeamId(e.target.value)}><TeamOptions teams={teams} /></SelectField>}
+      {teams.length > 1 && <SelectField label={t("team")} value={teamId} onChange={(e) => { setData(null); setLists(null); setTeamId(e.target.value); }}><TeamOptions teams={teams} /></SelectField>}
       {error && <Notice tone="error">{error}</Notice>}
       {teamId && !data && !error && <Loading lines={4} />}
       {data && (

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Activity, ClipboardList, Film, Gauge, HeartPulse, Smile } from "lucide-react";
 import { useMe } from "../../lib/api";
+import { setParams } from "../../lib/views";
 import { EmptyState, GroupedList, Loading, Row, SelectField, Shell, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import { isCoachDesk } from "../../lib/shell/nav";
@@ -26,6 +27,7 @@ export default function Leistung() {
     const q = new URLSearchParams(window.location.search).get("team");
     if (!teamId && teams[0]) setTeamId(q && teams.some((x) => x.id === q) ? q : teams[0].id);
   }, [teams, teamId]);
+  useEffect(() => { if (teamId) setParams({ team: teamId }); }, [teamId]);
   if (!me) return <Shell title={t("titel")} area="leistung"><Loading lines={5} /></Shell>;
   const team = teams.find((x) => x.id === teamId);
   const on = (m: string) => me.modules.includes(m);
@@ -49,8 +51,8 @@ export default function Leistung() {
       {team && (setupWellness || setupLoad) && (
         <>
           <h2 className={l.setupTitle}>{t("einrichten")}</h2>
-          {setupWellness && <WellnessTeam teamId={team.id} tz={tz} />}
-          {setupLoad && <LoadTeam teamId={team.id} />}
+          {setupWellness && <WellnessTeam key={`w-${team.id}`} teamId={team.id} tz={tz} />}
+          {setupLoad && <LoadTeam key={`l-${team.id}`} teamId={team.id} />}
         </>
       )}
       <WhoSees>{t("werSieht")}</WhoSees>

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { HeartPulse } from "lucide-react";
 import { api, useMe } from "../../lib/api";
+import { getParam, setParams } from "../../lib/views";
 import { EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
 import { StatusBadge } from "../../lib/health/HealthDetail";
@@ -24,11 +25,14 @@ export default function Gesundheit() {
   const [teamId, setTeamId] = useState("");
   const [data, setData] = useState<TeamHealth | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { if (!teamId && teams[0]) setTeamId(teams[0].id); }, [teams, teamId]);
+  useEffect(() => { if (!teamId && teams[0]) setTeamId((teams.find((x) => x.id === getParam("team")) ?? teams[0]).id); }, [teams, teamId]);
   useEffect(() => {
     if (!teamId) return;
+    setParams({ team: teamId });
+    let stale = false;
     setData(null); setError("");
-    api<TeamHealth>(`/teams/${teamId}/health`).then(setData).catch((e) => setError(e.message));
+    api<TeamHealth>(`/teams/${teamId}/health`).then((d) => { if (!stale) setData(d); }).catch((e) => { if (!stale) setError(e.message); });
+    return () => { stale = true; };
   }, [teamId]);
 
   return (
