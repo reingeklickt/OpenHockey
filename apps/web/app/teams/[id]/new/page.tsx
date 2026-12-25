@@ -24,6 +24,8 @@ export default function NewEvent() {
   const [pastOk, setPastOk] = useState(false);
   const [conflict, setConflict] = useState<VenueWarning | null>(null);
   const [venueId, setVenueId] = useState("");
+  /** Bleibt nach Erfolg gesetzt, bis die nächste Seite da ist: sonst legt ein später zweiter Klick den Termin noch einmal an. */
+  const [busy, setBusy] = useState(false);
   const { list: venues } = useVenues();
   const { list: subgroups } = useSubgroups(id);
   const [subgroupId, setSubgroupId] = useState("");
@@ -60,6 +62,7 @@ export default function NewEvent() {
     if (endAt <= startAt) { setError(tr("dasEndeMussNach")); return; }
     // Nachtragen ist erlaubt, aber ein vertipptes Datum soll auffallen: erst warnen, beim zweiten Klick anlegen.
     if (endAt < new Date() && !pastOk) { setPastOk(true); setError(tr("achtungDerTerminLiegt")); return; }
+    setBusy(true);
     try {
       await api(`/teams/${id}/events`, { method: "POST", body: {
         type, startsAt: startAt.toISOString(), endsAt: endAt.toISOString(),
@@ -69,6 +72,7 @@ export default function NewEvent() {
       } });
       window.location.href = homePath(me);
     } catch (err) {
+      setBusy(false);
       const c = venueConflictOf(err);
       if (c) { setConflict(c); setError(""); return; }
       setError(err instanceof ApiError ? err.message : tr("fehler"));
@@ -112,7 +116,7 @@ export default function NewEvent() {
         <Field label={tr("woechentlichWiederholen")} name="weekly" type="number" min={1} max={52} defaultValue={1} hint={tr("anzahlTermineInsgesamt1")} />
         {error && <Notice tone={pastOk ? "warning" : "error"}>{error}</Notice>}
         {conflict && <ConflictWarning data={conflict} tz={me?.club?.timezone ?? "Europe/Berlin"} action={tr("trotzdemAnlegen")} />}
-        <Actions><Button variant="primary" type="submit"><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? tr("trotzdemAnlegen") : subgroupId ? tr("anlegenTeilgruppe", { name: subgroups?.subgroups.find((g) => g.id === subgroupId)?.name ?? "" }) : tr("anlegenUndElternVon", { v1: team?.name ?? tr("team") })}</Button><a href={homePath(me)}>{tr("abbrechen")}</a></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={busy}><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? tr("trotzdemAnlegen") : subgroupId ? tr("anlegenTeilgruppe", { name: subgroups?.subgroups.find((g) => g.id === subgroupId)?.name ?? "" }) : tr("anlegenUndElternVon", { v1: team?.name ?? tr("team") })}</Button><a href={homePath(me)}>{tr("abbrechen")}</a></Actions>
       </Surface>
     </Shell>
   );
