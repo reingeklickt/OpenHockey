@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+Eine Migration (0046), sie ergänzt nur Spalten.
+
+### Neu
+- Tests und Testsets lassen sich als „Vorgabe Verband“ kennzeichnen und einer Altersklasse zuordnen. Testkatalog und neuer Testtag filtern danach; beim Testtag ist die Altersklasse des Teams vorgewählt.
+- **Tests → Richtwerte → Testpaket einlesen**: Tests, Testsets und Richtwerte aus einer Datei übernehmen, mit Vorschau. Aufbau der Datei in [docs/Testpakete.md](docs/Testpakete.md). OpenHockey selbst liefert weiter keine Richtwerte eines Verbands mit.
+- Die Tabelle der Richtwerte zeigt auf Wunsch die Werte eines Bereichs (z. B. Mädchen und Damen) oder nur die Vorgaben des Verbands.
+
+### Geändert
+- „Testprogramme“ heißen in der Oberfläche jetzt „Testsets“.
+
 ## [0.9.2] - 2026-12-24
 
 Elfte Alpha-Version, nur Fehlerbehebungen: Zusagen gehen auch auf der Seite eines Termins ohne Netz nicht mehr verloren, das Zeichnen im Video stürzt nicht mehr ab, und Texte in Videos sind in Datenauskunft und Löschung berücksichtigt. Keine Migration.

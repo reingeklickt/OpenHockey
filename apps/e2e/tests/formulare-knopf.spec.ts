@@ -44,7 +44,7 @@ test.describe("Formulare hinter Knöpfen", () => {
     const form = page.getByRole("form", { name: "Neuer Testtag" });
     await expect(form.getByRole("checkbox", { checked: true }).first()).toBeVisible();
     const before = await form.getByRole("checkbox", { checked: true }).count();
-    await form.getByLabel("Testprogramm").selectOption({ label: "Eigene Auswahl" });
+    await form.getByLabel("Testset").selectOption({ label: "Eigene Auswahl" });
     await expect(form.getByRole("checkbox", { checked: true })).toHaveCount(0);
     await form.getByRole("button", { name: "Anlegen" }).click();
     await expect(form.getByRole("alert")).toHaveText(/mindestens einen Test/);

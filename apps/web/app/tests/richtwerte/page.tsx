@@ -4,14 +4,15 @@ import { useTranslations } from "next-intl";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { TARGET_AGE, TEST_GROUPS, type AgeClass, type TestGroup } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
-import { Actions, Button, Field, Loading, LoadError, Notice, Section, Segmented, Shell, SrOnly, Surface, useToast, WhoSees } from "../../../lib/ui";
+import { Actions, Button, Field, Loading, LoadError, Notice, Section, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
 import { fmtNumber } from "../../../lib/tests/TestHistory";
 import { TEST_GROUP_L } from "../../../lib/labels";
 import { TargetsEditor, type CatalogOf, type Target } from "../Targets";
 import { Distribution } from "../Distribution";
+import { Packages } from "../Packages";
 import st from "../tests.module.css";
 
-interface Test { key: string; name: string; short: string; unit: string | null; better: "higher" | "lower"; decimals: number; group: TestGroup | null; archived: boolean; targets: Target[] }
+interface Test { prescribed: boolean; key: string; name: string; short: string; unit: string | null; better: "higher" | "lower"; decimals: number; group: TestGroup | null; archived: boolean; targets: Target[] }
 type Catalog = CatalogOf<Test>;
 interface ClassDraft { name: string; ageFrom: string; ageTo: string }
 
@@ -33,6 +34,9 @@ export default function TargetOverview() {
   const [classError, setClassError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [classes, setClasses] = useState<ClassDraft[] | null>(null);
+  /** Bereich, dessen Richtwerte die Tabelle zeigt (leer = allgemeine). */
+  const [area, setArea] = useState("");
+  const [onlyPrescribed, setOnlyPrescribed] = useState(false);
   const editor = useRef<HTMLDivElement>(null);
   const load = useCallback(() => { setError(""); return api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)); }, []);
   useEffect(() => { void load(); }, [load]);
@@ -52,6 +56,8 @@ export default function TargetOverview() {
   const tests = (data?.tests ?? []).filter((x) => !x.archived);
   const ageClasses = data?.settings.ageClasses ?? [];
   const current = tests.find((x) => x.key === open);
+  const areas = (data?.areas ?? []).filter((x) => tests.some((y) => y.targets.some((z) => z.areaId === x.id)));
+  const shown = tests.filter((x) => !onlyPrescribed || x.prescribed);
 
   return (
     <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
@@ -97,6 +103,17 @@ export default function TargetOverview() {
           )}
           <Section title={t("tabelleTitel")}>
             <p className={st.hint}>{data.canManage ? t("tabelleHinweisPflege") : t("tabelleHinweis")}</p>
+            {(areas.length > 0 || tests.some((x) => x.prescribed)) && (
+              <div className={st.filter}>
+                {areas.length > 0 && (
+                  <SelectField label={t("bereich")} value={area} onChange={(e) => setArea(e.target.value)}>
+                    <option value="">{t("allgemein")}</option>
+                    {areas.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </SelectField>
+                )}
+                {tests.some((x) => x.prescribed) && <Toggle label={tl("verband.nurVorgaben")} checked={onlyPrescribed} onChange={setOnlyPrescribed} />}
+              </div>
+            )}
             <div className={st.tableWrap}>
               <table className={`${st.table} ${st.overview}`}>
                 <caption><SrOnly>{t("tabelleTitel")}</SrOnly></caption>
@@ -107,7 +124,7 @@ export default function TargetOverview() {
                   </tr>
                 </thead>
                 <tbody>
-                  {TEST_GROUPS.flatMap((g) => tests.filter((x) => x.group === g).map((x, i) => {
+                  {TEST_GROUPS.flatMap((g) => shown.filter((x) => x.group === g).map((x, i) => {
                     const unit = x.unit ? ` ${x.unit}` : "";
                     return (
                       <tr key={x.key}>
@@ -116,15 +133,16 @@ export default function TargetOverview() {
                           {data.canManage
                             ? <button type="button" className={st.cellButton} aria-label={tl("richtwerte.knopfFuer", { test: x.name })} onClick={() => setOpen(x.key)}>{x.name}</button>
                             : x.name}
+                          {x.prescribed && <span className={st.tries}>{tl("verband.kennzeichen")}</span>}
                         </th>
                         {ageClasses.map((c) => {
-                          const general = x.targets.filter((y) => y.position === "all" && !y.areaId && overlaps(y, c));
-                          const extra = x.targets.filter((y) => (y.position !== "all" || y.areaId) && overlaps(y, c)).length;
+                          const general = x.targets.filter((y) => y.position === "all" && (y.areaId ?? "") === area && overlaps(y, c));
+                          const extra = x.targets.filter((y) => (y.position !== "all" || (y.areaId ?? "") !== area) && overlaps(y, c)).length;
                           return (
                             <td key={c.name}>
                               {general.length ? general.map((g) => (
                                 <Fragment key={g.ageFrom}>
-                                  {general.length > 1 && <span className={st.tries}>{t("spanne", { von: g.ageFrom, bis: g.ageTo })}</span>}
+                                  {general.length > 1 && <span className={st.tries}>{g.ageFrom === g.ageTo ? t("einJahr", { alter: g.ageFrom }) : t("spanne", { von: g.ageFrom, bis: g.ageTo })}</span>}
                                   <span className={st.cellTarget}>{fmtNumber(g.value, x.decimals)}{unit}</span>
                                   {g.minValue !== null && <span className={st.cellMin}>{tl("richtwerte.mindestKurz", { wert: fmtNumber(g.minValue, x.decimals) })}</span>}
                                 </Fragment>
@@ -148,6 +166,7 @@ export default function TargetOverview() {
               </Surface>
             </div>
           )}
+          {data.canManage && <Packages areas={data.areas.filter((x) => !x.archived)} onImported={load} />}
           {data.canManage && <Distribution tests={tests} settingsKey={JSON.stringify(data.settings)} />}
           <WhoSees>{t("wer")}</WhoSees>
         </>

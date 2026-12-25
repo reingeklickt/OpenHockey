@@ -102,8 +102,8 @@ test.describe("QA Leistungsdiagnostik (24.12.)", () => {
   test("Testprogramm: Altersfeld lässt sich leeren und neu eintippen", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/tests");
-    await page.getByRole("button", { name: "Neues Testprogramm" }).click();
-    const age = page.getByRole("form", { name: "Neues Testprogramm" }).getByLabel("Alter von");
+    await page.getByRole("button", { name: "Neues Testset" }).click();
+    const age = page.getByRole("form", { name: "Neues Testset" }).getByLabel("Alter von");
     await age.clear();
     await expect(age).toHaveValue("");
     await age.pressSequentially("12");

@@ -8,7 +8,7 @@ import { parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
 
-export interface ProgramView { id: string; name: string; ageFrom: number; ageTo: number; keys: string[]; template: boolean }
+export interface ProgramView { id: string; name: string; ageFrom: number; ageTo: number; keys: string[]; template: boolean; prescribed: boolean }
 
 /**
  * M21 Teil B: Programme je Altersklasse laden. Hat der Verein noch keine, kommen die mitgelieferten Vorschläge dazu
@@ -34,7 +34,7 @@ export async function programsOf(q: Db | Tx, clubId: string): Promise<ProgramVie
     .where(and(inArray(s.testProgramMetrics.programId, rows.map((r) => r.id)), eq(s.metricDefinitions.category, "test")))
     .orderBy(asc(s.testProgramMetrics.sort));
   return rows.map((r) => ({
-    id: r.id, name: r.name, ageFrom: r.ageFrom, ageTo: r.ageTo, template: r.templateKey !== null,
+    id: r.id, name: r.name, ageFrom: r.ageFrom, ageTo: r.ageTo, template: r.templateKey !== null, prescribed: r.prescribed,
     keys: metrics.filter((m) => m.programId === r.id).map((m) => m.key),
   }));
 }
@@ -79,7 +79,7 @@ export class TestProgramsController {
     await programsOf(this.db, a.clubId); // Vorschläge zuerst, sonst kämen sie nach dem ersten eigenen Programm nie
     return writeWithAudit(this.db, a, "metric:manage", { op: "test_program_create", name: v.name }, async (tx) => {
       const rows = await this.metricRows(tx, a.clubId, v);
-      const [p] = await tx.insert(s.testPrograms).values({ clubId: a.clubId, name: v.name, ageFrom: v.ageFrom, ageTo: v.ageTo, sort: 1000 }).returning({ id: s.testPrograms.id });
+      const [p] = await tx.insert(s.testPrograms).values({ clubId: a.clubId, name: v.name, ageFrom: v.ageFrom, ageTo: v.ageTo, prescribed: v.prescribed, sort: 1000 }).returning({ id: s.testPrograms.id });
       await tx.insert(s.testProgramMetrics).values(rows.map((r) => ({ ...r, programId: p!.id })));
       return { id: p!.id };
     });
@@ -91,7 +91,7 @@ export class TestProgramsController {
     this.manage(a);
     const v = parse(testProgramSchema, body);
     return writeWithAudit(this.db, a, "metric:manage", { op: "test_program_update", programId: id }, async (tx) => {
-      const [p] = await tx.update(s.testPrograms).set({ name: v.name, ageFrom: v.ageFrom, ageTo: v.ageTo })
+      const [p] = await tx.update(s.testPrograms).set({ name: v.name, ageFrom: v.ageFrom, ageTo: v.ageTo, prescribed: v.prescribed })
         .where(and(eq(s.testPrograms.id, id), eq(s.testPrograms.clubId, a.clubId))).returning({ id: s.testPrograms.id });
       if (!p) throw new NotFoundException();
       const rows = await this.metricRows(tx, a.clubId, v);
