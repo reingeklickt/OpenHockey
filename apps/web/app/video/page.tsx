@@ -61,7 +61,7 @@ export default function VideoPage() {
 
   return (
     <Shell title={t("titel")} area="leistung">
-      {teams.length > 1 && <SelectField label={t("team")} value={teamId} onChange={(e) => { setData(null); setLists(null); setTeamId(e.target.value); }}><TeamOptions teams={teams} /></SelectField>}
+      {teams.length > 1 && <SelectField label={t("team")} value={teamId} onChange={(e) => { if (e.target.value === teamId) return; setData(null); setLists(null); setTeamId(e.target.value); }}><TeamOptions teams={teams} /></SelectField>}
       {error && <Notice tone="error">{error}</Notice>}
       {teamId && !data && !error && <Loading lines={4} />}
       {data && (
