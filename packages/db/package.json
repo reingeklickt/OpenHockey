@@ -10,6 +10,7 @@
     "migrate": "tsx src/migrate.ts",
     "seed": "tsx src/seed.ts",
     "seed:testverein": "tsx src/seed-testverein.ts",
+    "export:testverein": "tsx src/export-testverein.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
@@ -17,7 +18,9 @@
     "@openhockey/shared": "workspace:*",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
-    "pg": "^8.13.0"
+    "drizzle-zod": "^0.8.3",
+    "pg": "^8.13.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

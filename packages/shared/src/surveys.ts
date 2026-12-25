@@ -74,6 +74,9 @@ function checkSurvey(v: { anonymous: boolean; schedule: SurveySchedule; weekdays
   if (v.anonymous && v.questions?.some((q) => q.metricId)) ctx.addIssue({ code: "custom", path: ["questions"], message: "Anonyme Fragebögen schreiben keine Messwerte" });
 }
 
+/** Regeln eines Fragebogens ohne Bezüge und Fragen, wie sie auch für eine eingelesene Datei gelten. */
+export const surveyRulesSchema = z.object({ ...surveyBase, kind: z.enum(SURVEY_KINDS).optional() }).superRefine(checkSurvey);
+
 export const surveyCreateSchema = z.object({
   ...surveyBase,
   teamId: z.string().uuid(),

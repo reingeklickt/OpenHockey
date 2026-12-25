@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+### Neu
+- Testverein als Datei: Admins legen unter Einstellungen → Testverein einen kompletten Verein mit erfundenen Personen an, mit Vorschau und eigenem Passwort. Er steht als eigener Verein neben dem eigenen ([Anleitung](docs/Testverein-Datei.md)). Keine Migration.
+- Der große Testverein bringt jetzt den bisherigen Saisonverlauf mit: Anwesenheit, Ergebnisse, Statistik, Leistungstests, Mitteilungen, Umfrage und Trainingslager.
+
+### Für Entwickler
+- Neue Abhängigkeit `drizzle-zod` (Apache-2.0): prüft die Zeilen der Datei gegen das Datenbankschema.
+- `pnpm --filter @openhockey/db export:testverein <datei.json>` gibt den Testverein als Datei aus.
+
 ## [0.9.2] - 2026-12-24
 
 Elfte Alpha-Version, nur Fehlerbehebungen: Zusagen gehen auch auf der Seite eines Termins ohne Netz nicht mehr verloren, das Zeichnen im Video stürzt nicht mehr ab, und Texte in Videos sind in Datenauskunft und Löschung berücksichtigt. Keine Migration.

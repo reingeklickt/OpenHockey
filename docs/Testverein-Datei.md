@@ -1,0 +1,54 @@
+# Testverein aus einer Datei
+
+Unter **Einstellungen → Testverein** legt ein Admin aus einer JSON-Datei einen kompletten Verein mit erfundenen Personen an: Teams, Spieler,
+Eltern, Trainerstab, Termine, Zusagen, Anwesenheit, Spiele mit Statistik, Leistungstests, Mitteilungen und mehr. Gedacht zum Ausprobieren und
+Vorführen, ohne Zugriff auf den Server.
+
+1. Datei auswählen. OpenHockey prüft sie und zeigt, was darin steckt. Angelegt ist noch nichts.
+2. Ein Passwort für alle Testkonten festlegen (mindestens 10 Zeichen) und „Testverein anlegen“ wählen.
+3. Abmelden und mit einem der angezeigten Konten anmelden.
+
+## Regeln
+
+- Der Testverein ist immer ein **neuer, eigener Verein**. Der eigene Verein und seine Personen bleiben unberührt. Gibt es den Namen oder eines
+  der Konten schon, wird nichts angelegt.
+- **Nur erfundene Personen:** Alle Adressen müssen auf `.test`, `.example` oder `.invalid` enden. Diese Endungen gibt es im Netz nicht.
+  E-Mail und Push sind bei den Testkonten aus, auch automatische Hinweise. Nur wer sie im Testverein selbst einlädt, löst eine Mail aus.
+- **Nicht enthalten** sind Passwörter, Einwilligungen, Gesundheitsdaten, Belastung, Kontaktfreigaben, Protokolle, Bilder und Videos.
+- **Termine rücken nach:** Ist die Datei älter, verschieben sich alle Termine um ganze Wochen, damit wieder welche in der Zukunft liegen.
+  Saison und Geburtsdaten bleiben. Nach dem Ende der Saison in der Datei braucht es eine neue Datei.
+- Übernommen wird ganz oder gar nicht. Höchstens 20 Versuche je Konto in 15 Minuten, Dateien bis 2 MB.
+- **Löschen** lässt sich ein Verein in der Oberfläche nicht, das gilt auch für den Testverein. In einer Installation mit einem echten Verein also
+  nur einlesen, wenn er dauerhaft daneben stehen darf; vorher sichern (siehe [Betrieb.md](Betrieb.md)).
+
+## Datei erzeugen
+
+Aus einer Entwicklungsdatenbank mit dem großen Testverein „EC Talsee Falken“:
+
+```bash
+pnpm --filter @openhockey/db seed:testverein
+pnpm --filter @openhockey/db export:testverein "$PWD/testverein.json"
+```
+
+Der Export bricht ab, sobald ein Konto des Vereins eine echte Adresse hat.
+
+## Aufbau
+
+Je Tabelle Spaltennamen und Zeilen, Namen wie in `packages/db/src/schema.ts`. Kennungen sind laufende Nummern, eindeutig in der ganzen Datei;
+beim Einlesen bekommt jede eine neue UUID. Eine Nummer, die es in der Datei nicht gibt, führt zur Ablehnung.
+
+```json
+{
+  "format": "openhockey-testverein",
+  "version": 1,
+  "referenceDate": "2026-12-01",
+  "tables": {
+    "users": { "columns": ["id", "email", "name"], "rows": [[1, "admin@beispiel.test", "Greta Beispiel"]] },
+    "clubs": { "columns": ["id", "name"], "rows": [[2, "EC Beispiel"]] },
+    "club_roles": { "columns": ["userId", "clubId", "role"], "rows": [[1, 2, "admin"]] }
+  }
+}
+```
+
+Neue Tabellen im Schema gehören in `packages/db/src/club-file.ts` entweder in die Liste der Datei oder mit Grund in `NOT_IN_FILE`; ein Test
+(`apps/api/src/club-file.test.ts`) verlangt das. Eine ältere Datei bleibt lesbar, solange neue Spalten einen Standardwert haben.

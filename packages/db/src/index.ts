@@ -10,3 +10,4 @@ export * from "./events";
 export * from "./club-people";
 export * from "./staff";
 export * from "./metrics";
+export * from "./club-file";

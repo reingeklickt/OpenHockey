@@ -15,13 +15,15 @@ const ROOTS = ["apps/api/src", "packages/shared/src"].map((r) => join(root, r));
 const SKIP_FILE = /\.test\.ts$|mail-texts\.ts$|notifications\.ts$|push\.ts$|calendar-feed\.ts$|club-create\.ts$|vapid-generate\.ts$|reminders\.ts$|poll-reminders\.ts$|i18n\.ts$|labels|permission-labels|server-texts|metric-templates\.ts$|config\.ts$/;
 /** Texte, die keine Fehlermeldungen sind (Namen in Daten, Kopfzeilen, Swagger-Titel) oder nur intern im Log landen. */
 const NOT_MESSAGES = new Set(["diesem Verein", "ganzer Verein", "Deine Stimme", "Für {0}", "Dein Verein", "Katalogeintrag {0} fehlt im Verein {1}",
-  "private, max-age=900", "private, max-age=3600", "private, max-age=14400", "OpenHockey API", "Ehemalige Person", "einen Versuch", "Gelöschtes Konto", "Sportliche Leitung"]);
+  "private, max-age=900", "private, max-age=3600", "private, max-age=14400", "OpenHockey API", "Ehemalige Person", "einen Versuch", "Gelöschtes Konto", "Sportliche Leitung",
+  // Nur auf der Kommandozeile (Testverein ausgeben)
+  "Verein nicht gefunden.", "Tabelle {0} hat keinen Bezug zum Verein", "Der Verein hat Konten mit echten Adressen. Nur Testvereine lassen sich ausgeben."]);
 const GERMAN = /[äöüßÄÖÜ]|^[A-ZÄÖÜ][a-zäöüß]+[ ,:]|\b(nicht|bitte|kein|keine|nur|darf|ist|sind|oder|und|mit|für|ein|eine|der|die|das)\b/i;
 
 function walk(d: string): string[] {
   return readdirSync(d).flatMap((x) => { const p = join(d, x); return statSync(p).isDirectory() ? walk(p) : /\.ts$/.test(x) && !SKIP_FILE.test(x) ? [p] : []; });
 }
-const files = ROOTS.flatMap(walk);
+const files = [...ROOTS.flatMap(walk), join(root, "packages/db/src/club-file.ts")];
 function template(n: ts.Node): string | null {
   if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text;
   if (ts.isTemplateExpression(n)) return n.head.text + n.templateSpans.map((sp, i) => `{${i}}${sp.literal.text}`).join("");
