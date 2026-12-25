@@ -3,23 +3,25 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ClipboardList, Plus } from "lucide-react";
-import { TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICKS, TEST_VALUE_TYPES, type TestGroup, type TestPick } from "@openhockey/shared";
+import { TEST_GROUPS, TEST_MAX_ATTEMPTS, TEST_PICKS, TEST_VALUE_TYPES, fitsAgeClass, type AgeClass, type TestGroup, type TestPick } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams, todayIn } from "../../lib/views";
 import { dayLabel } from "./testday";
 import { TargetsEditor, targetSummary, type CatalogOf, type Target } from "./Targets";
 import { Programs, type Program } from "./Programs";
+import { AgeClassSelect, ageRangeLabel, type AgeRange } from "./age";
 import st from "./tests.module.css";
 import { tx } from "../../lib/locale";
 import { TEST_GROUP_L, TEST_PICK_L, TEST_VALUE_TYPE_L } from "../../lib/labels";
 
-interface Test {
+interface Test extends AgeRange {
   key: string; name: string; short: string; unit: string | null; valueType: string; better: "higher" | "lower";
   attempts: number; pick: TestPick; min: number | null; max: number | null; decimals: number; group: TestGroup | null;
-  standard: boolean; archived: boolean; targets: Target[];
+  standard: boolean; archived: boolean; prescribed: boolean; targets: Target[];
 }
-interface Edit { name: string; short: string; attempts: number }
+interface Edit { name: string; short: string; attempts: number; prescribed: boolean; ageFrom: string; ageTo: string }
+const ageOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
 type Catalog = CatalogOf<Test>;
 
 /** Schlüssel aus dem Namen (wie im Wertekatalog der Statistik), ohne die reservierten Präfixe test_ und body_. */
@@ -29,6 +31,7 @@ function keyFrom(name: string) {
 }
 
 const describe = (t: Test) => [
+  t.prescribed ? tx()("leistungstests.verband.kennzeichen") : "", ageRangeLabel(t),
   t.short, t.unit ?? "", t.better === "lower" ? tx()("leistungstests.uebersicht.wenigerBesser") : tx()("leistungstests.uebersicht.mehrBesser"),
   t.attempts > 1 ? tx()("leistungstests.uebersicht.versucheZaehlt", { n: t.attempts, pick: TEST_PICK_L[t.pick] }) : tx()("leistungstests.uebersicht.einVersuch"),
   t.standard ? tx()("leistungstests.uebersicht.vorlage") : tx()("leistungstests.uebersicht.eigenerTest"), t.archived ? tx()("leistungstests.uebersicht.ausgeblendet") : "",
@@ -47,6 +50,8 @@ export default function Tests() {
   const [data, setData] = useState<Catalog | null>(null);
   const [edit, setEdit] = useState<Record<string, Edit>>({});
   const [error, setError] = useState("");
+  const [ageClass, setAgeClass] = useState("");
+  const [onlyPrescribed, setOnlyPrescribed] = useState(false);
   const load = useCallback(() => { setError(""); return api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)); }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -55,6 +60,9 @@ export default function Tests() {
     try { await api(`/tests/catalog/${t.key}`, { method: "PATCH", body }); toast.show(done); setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; }); await load(); }
     catch (e: any) { setError(e.message); }
   }
+
+  const cls = data?.settings.ageClasses.find((c) => c.name === ageClass);
+  const shown = (data?.tests ?? []).filter((t) => (!cls || fitsAgeClass(t, cls)) && (!onlyPrescribed || t.prescribed));
 
   return (
     <Shell title={tr("leistungstests")} area="leistung">
@@ -65,10 +73,17 @@ export default function Tests() {
         {(me?.teams ?? []).some((x) => x.canViewTests) && <Link className={st.back} href="/tests/soll-ist">{tl("sollIst.titel")}</Link>}
       </p>
       {error && data && <Notice tone="error">{error}</Notice>}
-      <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} />
+      <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} ageClasses={data?.settings.ageClasses ?? []} />
       <h2 className={st.catalogTitle}>{tr("testkatalog")}</h2>
+      {data && (
+        <div className={st.filter}>
+          <AgeClassSelect classes={data.settings.ageClasses} value={ageClass} onChange={setAgeClass} />
+          <Toggle label={tl("verband.nurVorgaben")} checked={onlyPrescribed} onChange={setOnlyPrescribed} />
+        </div>
+      )}
+      {data && !shown.length && <p className={st.hint}>{tl("verband.keineTests")}</p>}
       {!data ? (error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading lines={6} />) : TEST_GROUPS.map((g) => {
-        const list = data.tests.filter((t) => t.group === g);
+        const list = shown.filter((t) => t.group === g);
         if (!list.length) return null;
         return (
           <GroupedList key={g} title={TEST_GROUP_L[g]}>
@@ -78,7 +93,7 @@ export default function Tests() {
                 <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }), (wert) => tl("richtwerte.mindestKurz", { wert }))].filter(Boolean).join(", ")} value={data.canManage && !e && targetsOf !== t.key ? (
                   <Actions>
                     <Button variant="plain" aria-label={tl("richtwerte.knopfFuer", { test: t.name })} onPress={() => setTargetsOf(t.key)}>{tl("richtwerte.knopf")}</Button>
-                    <Button variant="plain" aria-label={tr("bearbeiten2", { name: t.name })} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts } })}>{tr("bearbeiten")}</Button>
+                    <Button variant="plain" aria-label={tr("bearbeiten2", { name: t.name })} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts, prescribed: t.prescribed, ageFrom: String(t.ageFrom ?? ""), ageTo: String(t.ageTo ?? "") } })}>{tr("bearbeiten")}</Button>
                     <Button variant="plain" aria-label={t.archived ? tr("testEinblenden", { name: t.name }) : tr("testAusblenden", { name: t.name })} onPress={() => patch(t, { archived: !t.archived }, t.archived ? tr("testWiederEingeblendet") : tr("testAusgeblendet"))}>{t.archived ? tr("einblenden") : tr("ausblenden")}</Button>
                   </Actions>
                 ) : undefined}>
@@ -91,8 +106,11 @@ export default function Tests() {
                       <SelectField label={tr("versuche")} value={e.attempts} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, attempts: Number(x.target.value) } })}>
                         {Array.from({ length: TEST_MAX_ATTEMPTS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
                       </SelectField>
+                      <Field label={tl("programme.alterVon")} type="number" inputMode="numeric" min={4} max={99} hint={tl("verband.alterLeer")} value={e.ageFrom} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, ageFrom: x.target.value } })} />
+                      <Field label={tl("programme.alterBis")} type="number" inputMode="numeric" min={4} max={99} value={e.ageTo} onChange={(x) => setEdit({ ...edit, [t.key]: { ...e, ageTo: x.target.value } })} />
+                      <Toggle label={tl("verband.vorgegeben")} checked={e.prescribed} onChange={(on) => setEdit({ ...edit, [t.key]: { ...e, prescribed: on } })} />
                       <Actions>
-                        <Button variant="primary" isDisabled={!e.name.trim() || !e.short.trim()} onPress={() => patch(t, { name: e.name.trim(), short: e.short.trim(), attempts: e.attempts }, tr("gespeichert"))}>{tr("speichern")}</Button>
+                        <Button variant="primary" isDisabled={!e.name.trim() || !e.short.trim()} onPress={() => patch(t, { name: e.name.trim(), short: e.short.trim(), attempts: e.attempts, prescribed: e.prescribed, ageFrom: ageOrNull(e.ageFrom), ageTo: ageOrNull(e.ageTo) }, tr("gespeichert"))}>{tr("speichern")}</Button>
                         <Button variant="plain" onPress={() => setEdit((x) => { const n = { ...x }; delete n[t.key]; return n; })}>{tr("abbrechen")}</Button>
                       </Actions>
                     </div>
@@ -113,7 +131,8 @@ export default function Tests() {
 interface DayRow { id: string; name: string; heldOn: string; closed: boolean; tests: number; values: number }
 
 /** Testtage des gewählten Teams und „Neuer Testtag“ (mit test:manage). */
-function TestDays({ tests }: { tests: Test[] }) {
+function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[] }) {
+  const tl = useTranslations("leistungstests");
   const tr = useTranslations("leistungstests.uebersicht");
   const me = useMe();
   const toast = useToast();
@@ -124,13 +143,16 @@ function TestDays({ tests }: { tests: Test[] }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [programId, setProgramId] = useState("");
+  /** Altersklasse, nach der Testsets und Tests gefiltert sind. null = noch nicht gewählt, dann gilt die des Teams. */
+  const [ageClass, setAgeClass] = useState<string | null>(null);
+  const [teamClass, setTeamClass] = useState("");
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [formError, setFormError] = useState("");
   /** Vom Server vorgeschlagenes Programm der Altersklasse: gilt beim Laden und nach „Abbrechen“ wieder. */
   const [suggested, setSuggested] = useState<Program | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const closeForm = () => { setAdding(false); setFormError(""); setProgramId(suggested?.id ?? ""); setPicked(suggested?.keys ?? []); addButton.current?.focus(); };
+  const closeForm = () => { setAdding(false); setFormError(""); setAgeClass(null); setProgramId(suggested?.id ?? ""); setPicked(suggested?.keys ?? []); addButton.current?.focus(); };
 
   useEffect(() => {
     if (!me || team !== null) return;
@@ -146,10 +168,11 @@ function TestDays({ tests }: { tests: Test[] }) {
     setParams({ team });
     setDays(null); setError("");
     const n = ++request.current; // Antwort eines vorher gewählten Teams nicht mehr zeigen
-    api<{ days: DayRow[]; programs: Program[]; suggestedProgramId: string | null }>(`/teams/${team}/test-days`).then((r) => {
+    api<{ days: DayRow[]; programs: Program[]; suggestedProgramId: string | null; ageGroup: string }>(`/teams/${team}/test-days`).then((r) => {
       if (n !== request.current) return;
       setDays(r.days);
       setPrograms(r.programs);
+      setTeamClass(r.ageGroup);
       // M21 Teil B: Programm der Altersklasse vorwählen; die freie Auswahl bleibt.
       const p = r.programs.find((x) => x.id === r.suggestedProgramId);
       setSuggested(p ?? null);
@@ -159,11 +182,16 @@ function TestDays({ tests }: { tests: Test[] }) {
     }).catch((e) => { if (n === request.current) setError(e.message); });
   }, [team]);
   // Anderes Team: Auswahl des vorigen Teams verwerfen, dann laden.
-  useEffect(() => { setProgramId(""); setPicked([]); load(); }, [load]);
+  useEffect(() => { setProgramId(""); setPicked([]); setAgeClass(null); load(); }, [load]);
 
   if (!me || team === null) return <Loading lines={3} />;
   if (!teams.length) return null;
   const canManage = teams.find((t) => t.id === team)?.canManageTests ?? false;
+  const cls = ageClasses.find((c) => c.name.toLowerCase() === (ageClass ?? teamClass).toLowerCase());
+  // Gewähltes bleibt sichtbar, auch wenn es nicht zur Altersklasse passt: sonst liefe ein Test unbemerkt mit.
+  const fitting = programs.filter((p) => !cls || fitsAgeClass(p, cls) || p.id === programId);
+  const visible = tests.filter((t) => !cls || fitsAgeClass(t, cls) || picked.includes(t.key));
+  const option = (p: Program) => <option key={p.id} value={p.id}>{tr("programmOption", { name: p.name, von: p.ageFrom, bis: p.ageTo })}</option>;
 
   return (
     <Section title={tr("testtage")}>
@@ -204,6 +232,7 @@ function TestDays({ tests }: { tests: Test[] }) {
             <Field label={tr("datum")} name="heldOn" type="date" required defaultValue={todayIn(me.club?.timezone ?? "Europe/Berlin")} />
           </div>
           <p className={st.hint}>{tr("teilnehmerSindAlleSpieler")}</p>
+          <AgeClassSelect classes={ageClasses} value={cls?.name ?? ""} onChange={setAgeClass} />
           {programs.length > 0 && (
             <SelectField label={tr("programm")} value={programId} onChange={(e) => {
               setProgramId(e.target.value);
@@ -211,12 +240,13 @@ function TestDays({ tests }: { tests: Test[] }) {
               setPicked(programs.find((x) => x.id === e.target.value)?.keys ?? []);
             }} hint={tr("programmHinweis")}>
               <option value="">{tr("eigeneAuswahl")}</option>
-              {programs.map((p) => <option key={p.id} value={p.id}>{tr("programmOption", { name: p.name, von: p.ageFrom, bis: p.ageTo })}</option>)}
+              {fitting.some((p) => p.prescribed) && <optgroup label={tl("verband.vorgegeben")}>{fitting.filter((p) => p.prescribed).map(option)}</optgroup>}
+              {fitting.some((p) => !p.prescribed) && <optgroup label={tl("verband.vomVerein")}>{fitting.filter((p) => !p.prescribed).map(option)}</optgroup>}
             </SelectField>
           )}
           <div className={st.picker}>
-            {tests.map((t) => (
-              <Toggle key={t.key} label={t.name} hint={t.attempts > 1 ? tr("versuche2", { attempts: t.attempts }) : undefined} checked={picked.includes(t.key)}
+            {visible.map((t) => (
+              <Toggle key={t.key} label={t.name} hint={[t.prescribed ? tl("verband.kennzeichen") : "", t.attempts > 1 ? tr("versuche2", { attempts: t.attempts }) : ""].filter(Boolean).join(", ") || undefined} checked={picked.includes(t.key)}
                 onChange={(on) => { setProgramId(""); setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key))); }} />
             ))}
           </div>
@@ -229,6 +259,8 @@ function TestDays({ tests }: { tests: Test[] }) {
 }
 
 function NewTest({ onCreated }: { onCreated: () => void }) {
+  const tl = useTranslations("leistungstests");
+  const [prescribed, setPrescribed] = useState(false);
   const tr = useTranslations("leistungstests.uebersicht");
   const toast = useToast();
   const [error, setError] = useState("");
@@ -251,10 +283,12 @@ function NewTest({ onCreated }: { onCreated: () => void }) {
             key, name, short: String(f.get("short") ?? "").trim(), unit: String(f.get("unit") ?? "").trim(), valueType, better: f.get("better"),
             attempts, pick: attempts > 1 ? f.get("pick") : "best", decimals: valueType === "count" ? 0 : Number(f.get("decimals")),
             min: num("min"), max: num("max"), group: f.get("group"),
+            prescribed, ageFrom: num("ageFrom"), ageTo: num("ageTo"),
           } });
           toast.show(tr("testAngelegt"));
           (ev.target as HTMLFormElement).reset();
           setAttempts(1);
+          setPrescribed(false);
           onCreated();
         } catch (e: any) { setError(e.message); } finally { setSaving(false); }
       }}>
@@ -288,7 +322,10 @@ function NewTest({ onCreated }: { onCreated: () => void }) {
           )}
           <Field label={tr("kleinsterSinnvollerWert")} name="min" inputMode="decimal" hint={tr("gegenTippfehlerOptional")} />
           <Field label={tr("groessterSinnvollerWert")} name="max" inputMode="decimal" hint={tr("optional")} />
+          <Field label={tl("programme.alterVon")} name="ageFrom" type="number" inputMode="numeric" min={4} max={99} hint={tl("verband.alterLeer")} />
+          <Field label={tl("programme.alterBis")} name="ageTo" type="number" inputMode="numeric" min={4} max={99} />
         </div>
+        <Toggle label={tl("verband.vorgegeben")} hint={tl("verband.vorgegebenHinweis")} checked={prescribed} onChange={setPrescribed} />
         <Actions><Button type="submit" variant="primary" isDisabled={saving}><Plus size={18} aria-hidden />{tr("anlegen")}</Button></Actions>
       </Surface>
     </Section>

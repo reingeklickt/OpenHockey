@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BODY_RANGE, BODY_TEMPLATE, bodyEntrySchema, catalogProblem, fitsDecimals, ICE_HOCKEY_TEMPLATE, metricCreateSchema, metricDefinitionSchema,
-  bodyBmi, distribution, verdictCounts, RESERVED_METRIC_PREFIX, suggestProgram, TEST_PROGRAM_TEMPLATE, TEST_TEMPLATE, vitalEntrySchema, testCreateSchema, testPatchSchema, testResult, testSpeed,
+  bodyBmi, distribution, fitsAgeClass, verdictCounts, RESERVED_METRIC_PREFIX, suggestProgram, TEST_PROGRAM_TEMPLATE, TEST_TEMPLATE, vitalEntrySchema, testCreateSchema, testPatchSchema, testResult, testSpeed,
 } from "./index";
 
 describe("M16: welcher Versuch zählt (testResult)", () => {
@@ -209,6 +209,14 @@ describe("M21 Teil B: Testprogramme und Vitalwerte", () => {
     expect(suggestProgram(ps, [9, 10, 10])?.id).toBe("b");
     expect(suggestProgram(ps, [8, 9, 11])?.id).toBe("a");
     expect(suggestProgram(ps, [30])).toBeNull();
+    // Gleich viele Spieler und gleich breit: das vom Verband vorgegebene.
+    expect(suggestProgram([ps[1]!, { ...ps[1]!, id: "v", prescribed: true }], [9])?.id).toBe("v");
+  });
+  it("Altersklasse: Überschneidung reicht, ohne Altersangabe passt ein Test immer", () => {
+    const u13 = { ageFrom: 11, ageTo: 12 };
+    expect(fitsAgeClass({ ageFrom: 6, ageTo: 11 }, u13)).toBe(true);
+    expect(fitsAgeClass({ ageFrom: 13, ageTo: 19 }, u13)).toBe(false);
+    expect(fitsAgeClass({ ageFrom: null, ageTo: null }, u13)).toBe(true);
   });
   it("Vitalwerte: Bereich, Nachkommastellen, Blutdruck nur paarweise", () => {
     expect(vitalEntrySchema.safeParse({ values: { vital_resting_hr: 58 } }).success).toBe(true);

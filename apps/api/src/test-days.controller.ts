@@ -160,11 +160,13 @@ export class TestDaysController {
       values: sql<number>`(select count(*)::int from measurements m where m.test_day_id = ${s.testDays.id})`,
     }).from(s.testDays).where(and(eq(s.testDays.teamId, teamId), eq(s.testDays.clubId, a.clubId))).orderBy(desc(s.testDays.heldOn), desc(s.testDays.createdAt));
     const canManage = this.may(a, "test:manage", teamId);
+    const [team] = await this.db.select({ ageGroup: s.teams.ageGroup }).from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, a.clubId)));
     return {
       days: days.map((r) => ({ id: r.d.id, name: r.d.name, heldOn: r.d.heldOn, closed: r.d.closedAt !== null, tests: r.tests, values: r.values })),
       canManage,
       // M21 Teil B: Programme für den neuen Testtag, vorgeschlagen nach den Altern der heutigen Spieler (Altersbezug des Vereins).
       ...(canManage ? await this.programsFor(a.clubId, teamId) : { programs: [], suggestedProgramId: null }),
+      ageGroup: team?.ageGroup ?? "",
     };
   }
 

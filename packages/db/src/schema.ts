@@ -1104,6 +1104,11 @@ export const metricDefinitions = pgTable(
     scope: text("scope").notNull().default("player"),
     definition: jsonb("definition").notNull(),
     templateKey: text("template_key"),
+    /** Vom Verband vorgegeben (nur Tests): Kennzeichnung des Vereins zum Finden und Filtern. */
+    prescribed: boolean("prescribed").notNull().default(false),
+    /** Für welches Alter ein Test gedacht ist (nur Tests; beide null = jedes Alter). */
+    ageFrom: integer("age_from"),
+    ageTo: integer("age_to"),
     sort: integer("sort").notNull().default(0),
     archivedAt: ts("archived_at"),
     createdAt: ts("created_at").notNull().defaultNow(),
@@ -1111,6 +1116,7 @@ export const metricDefinitions = pgTable(
   (t) => [
     uniqueIndex("metric_definitions_club_key_uq").on(t.clubId, t.key),
     uniqueIndex("metric_definitions_id_club_uq").on(t.id, t.clubId),
+    check("metric_definitions_age_chk", sql`(${t.ageFrom} IS NULL) = (${t.ageTo} IS NULL) AND (${t.ageFrom} IS NULL OR ${t.ageFrom} <= ${t.ageTo})`),
   ],
 );
 
@@ -1170,6 +1176,7 @@ export const testPrograms = pgTable(
     sort: integer("sort").notNull().default(0),
     /** Schlüssel der mitgelieferten Vorlage (null = eigenes Programm). Eindeutig je Verein, damit das Einspielen idempotent ist. */
     templateKey: text("template_key"),
+    prescribed: boolean("prescribed").notNull().default(false),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [
