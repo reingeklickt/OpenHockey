@@ -1,6 +1,7 @@
 "use client";
 import { Button, Field, Notice, Plain } from "../../lib/ui";
 import { offlineText } from "../../lib/api";
+import { removeOnLogout } from "../../lib/push";
 import { useTranslations } from "next-intl";
 import s from "../../lib/shell/plain.module.css";
 import { useEffect, useState } from "react";
@@ -32,6 +33,10 @@ export default function Reset() {
     if (!res) { setMsg(offlineText()); return; }
     if (res.ok) {
       // Ist hier noch jemand anderes angemeldet, ginge „/“ in dessen Konto statt zur Anmeldung.
+      // Vorher das Push-Abo dieser Person entfernen, sonst kämen ihre Meldungen weiter auf dieses Gerät. Nur mit gültiger Sitzung:
+      // Die eigenen Sitzungen hat das neue Passwort schon beendet, `api()` würde dann mitten hinein zur Anmeldung umleiten.
+      const session = await fetch("/api/auth/get-session").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (session) await removeOnLogout();
       await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
       window.location.href = "/";
     } else {
