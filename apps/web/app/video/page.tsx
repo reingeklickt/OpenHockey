@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Film } from "lucide-react";
 import { api, useMe } from "../../lib/api";
 import { appLocale } from "../../lib/locale";
@@ -40,6 +40,9 @@ export default function VideoPage() {
   const [mine, setMine] = useState<Mine | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  /** Laufende Uploads: So lange bleibt das Team stehen, ein Wechsel nähme Fortschritt, „Anhalten“ und Fehlermeldung weg. */
+  const [uploads, setUploads] = useState(0);
+  const trackUpload = useCallback((by: 1 | -1) => setUploads((n) => n + by), []);
   useEffect(() => { if (!teamId && teams[0]) setTeamId((teams.find((x) => x.id === getParam("team")) ?? teams[0]).id); }, [teams, teamId]);
   useEffect(() => { if (me) api<Mine>("/me/videos").then(setMine).catch(() => setMine({ videos: [], clips: [], playlists: [] })); }, [me]);
   useEffect(() => {
@@ -61,7 +64,7 @@ export default function VideoPage() {
 
   return (
     <Shell title={t("titel")} area="leistung">
-      {teams.length > 1 && <SelectField label={t("team")} value={teamId} onChange={(e) => { if (e.target.value === teamId) return; setData(null); setLists(null); setTeamId(e.target.value); }}><TeamOptions teams={teams} /></SelectField>}
+      {teams.length > 1 && <SelectField label={t("team")} value={teamId} disabled={uploads > 0} hint={uploads > 0 ? t("teamGesperrt") : undefined} onChange={(e) => { if (e.target.value === teamId) return; setData(null); setLists(null); setTeamId(e.target.value); }}><TeamOptions teams={teams} /></SelectField>}
       {error && <Notice tone="error">{error}</Notice>}
       {teamId && !data && !error && <Loading lines={4} />}
       {data && (
@@ -70,8 +73,8 @@ export default function VideoPage() {
             <Section title={t("hochladenTitel")} action={<a href="/video/einstellungen" className={s.hint}>{t("einstellungenLink")}</a>}>
               <Surface>
                 <p className={s.quota}>{t("speicher", { used: bytesToGb(data.usedBytes), quota: bytesToGb(data.quotaBytes) })}</p>
-                <VideoUpload teamId={teamId} games={data.games} tz={me?.club?.timezone} onDone={() => setVersion((v) => v + 1)} />
-                {waiting && <VideoUpload key={waiting.id} teamId={teamId} games={[]} resumeFor={waiting} onDone={() => setVersion((v) => v + 1)} />}
+                <VideoUpload teamId={teamId} games={data.games} tz={me?.club?.timezone} onDone={() => setVersion((v) => v + 1)} onActive={trackUpload} />
+                {waiting && <VideoUpload key={waiting.id} teamId={teamId} games={[]} resumeFor={waiting} onDone={() => setVersion((v) => v + 1)} onActive={trackUpload} />}
               </Surface>
             </Section>
           )}
