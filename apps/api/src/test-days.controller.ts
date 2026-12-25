@@ -157,7 +157,8 @@ export class TestDaysController {
     const days = await this.db.select({
       d: s.testDays,
       tests: sql<number>`(select count(*)::int from test_day_metrics tm where tm.test_day_id = ${s.testDays.id})`,
-      values: sql<number>`(select count(*)::int from measurements m where m.test_day_id = ${s.testDays.id})`,
+      // Spalte voll qualifiziert: Drizzle schreibt ${s.testDays.id} hier als bloßes "id", das träfe m.id (immer 0, QA 25.12.).
+      values: sql<number>`(select count(*)::int from measurements m where m.test_day_id = "test_days"."id")`,
     }).from(s.testDays).where(and(eq(s.testDays.teamId, teamId), eq(s.testDays.clubId, a.clubId))).orderBy(desc(s.testDays.heldOn), desc(s.testDays.createdAt));
     const canManage = this.may(a, "test:manage", teamId);
     const [team] = await this.db.select({ ageGroup: s.teams.ageGroup }).from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, a.clubId)));
