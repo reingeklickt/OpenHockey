@@ -125,7 +125,7 @@ Für Microsoft 365 braucht es eine Person mit der Rolle Exchange-Administrator o
 Eine frische Installation enthält keinen Verein, keine Konten und keine Testdaten. Wer die Adresse zum ersten Mal öffnet, landet in der **Einrichtung**:
 
 1. Einrichtungscode eingeben: `docker compose logs api | grep Einrichtungscode`. Er kommt aus `APP_SECRET` und schützt davor, dass Fremde die leere Installation übernehmen. Nicht weitergeben.
-2. **Eigener Verein** wählen, Vereinsname, eigenen Namen, E-Mail und Passwort eintragen. Du bist damit der erste Admin und gleich angemeldet, auch ohne eingerichteten Mailserver. Weiter geht es unter **Stammdaten** mit Saison und Teams.
+2. **Eigener Verein** wählen, Vereinsname, eigenen Namen, E-Mail und Passwort eintragen. Du bist damit der erste Admin und gleich angemeldet, auch wenn der Mailversand noch nicht funktioniert (gesetzt sein muss er in `.env` trotzdem, sonst startet die API nicht). Weiter geht es unter **Stammdaten** mit Saison und Teams.
 
 Zum Ausprobieren liest man dort stattdessen den **Testverein** samt Benutzern ein ([Testverein-Datei.md](Testverein-Datei.md)), am besten in einer eigenen Installation: Er lässt sich in der App nicht löschen. Sobald es einen Verein gibt, ist die Einrichtung zu.
 

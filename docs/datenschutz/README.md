@@ -24,7 +24,7 @@ Grundsätze, die im Code umgesetzt sind:
 - **Keine Analyse- oder Tracking-Dienste**, keine Werbung, keine Daten an das Projekt OpenHockey.
 - **Rollen und Rechte** werden bei jeder Anfrage auf dem Server geprüft. Eltern sehen nur ihre Kinder, Trainer nur ihre Teams, Vereine sind voneinander getrennt.
 - **Sensible Bereiche** (Wellness, Belastung, Fitnessdaten, Gesundheit, Video seit v0.9.0, Körper- und Vitalwerte seit M21): im Verein Standard aus, Daten zu einer Person nur mit Einwilligung je Zweck (für Minderjährige ein Elternteil, Jugendliche mit eigenem Konto zusätzlich selbst; auch für die Spielfähigkeit; bei Video für Markieren und persönliches Teilen und, wenn Spieler unter 14 im Team sind, für neue Videos des Teams), Widerruf löscht die Daten des Zwecks; bei Wellness, Belastung und Fitnessdaten für Minderjährige zusätzlich nur mit Vereinsschalter.
-- **Kinder und Jugendliche:** Eltern handeln bis zur Altersgrenze (Standard 16, je Verein 14 bis 18) für ihr Kind. Eigene Spielerkonten gibt es ab 14. Ab der Altersgrenze sehen Eltern nur mit Zustimmung des Spielers.
+- **Kinder und Jugendliche:** Eltern handeln bis zur Altersgrenze (Standard 16, je Verein 14 bis 18) für ihr Kind. Eigene Spielerkonten gibt es ab 14. Ab der Altersgrenze sehen Eltern nur mit Zustimmung des Spielers; ihre eigene Einwilligung können sie bis zum 18. Geburtstag weiter widerrufen.
 
 ## Vor dem Start im Verein (organisatorisch)
 

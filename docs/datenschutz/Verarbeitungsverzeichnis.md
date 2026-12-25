@@ -11,7 +11,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 ## 1. Benutzerkonten und Anmeldung
 
-- **Zweck:** Zugang zur Teamorganisation; nur eingeladene Personen, keine offene Registrierung.
+- **Zweck:** Zugang zur Teamorganisation; nur eingeladene Personen (den ersten Admin legt die Ersteinrichtung oder ein Befehl auf dem Server an), keine offene Registrierung.
 - **Betroffene:** Eltern, Spieler ab 14, Trainerstab, Admins, Kaderverantwortliche.
 - **Daten:** Name, E-Mail, Passwort (nur als Hash), Sitzungen (IP-Adresse, Browserkennung), Rollen im Verein, Benachrichtigungseinstellungen.
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Mitgliedschaft), für Eltern lit. f bzw. b.
@@ -88,9 +88,9 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 ## 2h. Leistungstests (M16)
 
-- **Zweck:** sportmotorische Tests (z. B. Sprint auf dem Eis, Sprung, Ausdauerlauf) an Testtagen erfassen, den Verlauf je Spieler zeigen und im Team vergleichen; Größe, Sitzhöhe und Gewicht als Verlauf (nur mit Vereinsschalter; BMI nur als Anzeige ab 18, nicht gespeichert); Testprogramme je Altersklasse (ohne Personendaten).
+- **Zweck:** sportmotorische Tests (z. B. Sprint auf dem Eis, Sprung, Ausdauerlauf) an Testtagen erfassen, den Verlauf je Spieler zeigen und im Team vergleichen; Größe, Sitzhöhe und Gewicht als Verlauf (nur mit Vereinsschalter; BMI nur als Anzeige ab 18, nicht gespeichert); Testsets je Altersklasse (ohne Personendaten).
 - **Betroffene:** Spieler der Teams, Trainerstab und Betreuer (als Erfassende).
-- **Daten:** Testtage (Team, Datum, Name, gewählte Tests); je Spieler, Test und Versuch der Wert mit Datum, wer ihn erfasst oder geändert hat; daraus der gezählte Wert. Richtwerte je Test und Altersspanne trägt der Verein selbst ein (ohne Personendaten); die Einstufung „Ziel erreicht / Mindestwert erreicht / darunter“ wird aus Geburtsdatum (Alter nach Jahrgang oder am Testtag, Vereinseinstellung), Position, Bereich des Teams und Richtwert gerechnet, nicht gespeichert. Je Team ein Schalter, ob Spieler und Eltern die Werte des ganzen Teams sehen. Ohne Netz bleiben Eingaben im Browser des erfassenden Geräts (IndexedDB, Spieler nur als ID), bis sie gesendet sind. Keine Gesundheitsdaten.
+- **Daten:** Testtage (Team, Datum, Name, gewählte Tests); je Spieler, Test und Versuch der Wert mit Datum, wer ihn erfasst oder geändert hat; daraus der gezählte Wert. Richtwerte je Test und Altersspanne trägt der Verein selbst ein oder liest sie aus einem Testpaket ein (ohne Personendaten); die Einstufung „Ziel erreicht / Mindestwert erreicht / darunter“ wird aus Geburtsdatum (Alter nach Jahrgang oder am Testtag, Vereinseinstellung), Position, Bereich des Teams und Richtwert gerechnet, nicht gespeichert. Je Team ein Schalter, ob Spieler und Eltern die Werte des ganzen Teams sehen. Ohne Netz bleiben Eingaben im Browser des erfassenden Geräts (IndexedDB, Spieler nur als ID), bis sie gesendet sind. Keine Gesundheitsdaten.
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Training und Förderung im Verein), für Eltern lit. f.
 - **Empfänger:** Alle Werte eines Teams sehen Trainerstab und Admins (`test:view`, `test:record`, `test:manage`, auch über Gruppen, z. B. Athletiktrainer). Spieler und Eltern sehen eigene Werte bzw. die ihres Kindes mit Richtwert-Urteil; steht der Schalter des Teams auf „ganzes Team“, zusätzlich die Testergebnisse der anderen im Team, ohne Richtwert-Urteil und nie deren Körpermaße. Soll-Ist mit Export als CSV nur für den Trainerstab des Teams, jeder Export im Audit-Log (`tests:export`). Die Verteilung je Altersklasse im Verein (für `metric:manage`) zeigt nur Kennzahlen ohne Namen und erst ab fünf Spielern je Altersklasse.
 - **Frist:** solange der Spieler im Verein ist; beim Anonymisieren nach Austritt und Archiv werden Testergebnisse und Körpermaße gelöscht (Löschkonzept).
@@ -138,7 +138,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Daten:** Art, Kurzbeschreibung, Körperregion, Datum, Notiz, Abschluss; Behandlungen (Datum, Notiz); Spielfähigkeit mit „bis“; Protokoll der Lesezugriffe (wer, wann, was); die Einwilligung. **Gesundheitsdaten nach Art. 9 DSGVO.**
 - **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO (Zweck `health`), für Minderjährige ein Elternteil; auch für die Spielfähigkeit (alle Stufen sind Gesundheitsdaten); die Einwilligung enthält die Schweigepflichtentbindung gegenüber der Physio (siehe [Pruefliste-Gesundheit.md](Pruefliste-Gesundheit.md)). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#33).
 - **Empfänger:** die betroffene Person und ihre Eltern; Personen mit `health:record` im Team des Spielers (keine Standardrolle, auch nicht der Admin); Spielfähigkeit: Cheftrainer, Co-Trainer, Teammanager. Keine Weitergabe an Dritte.
-- **Frist:** Löschkonzept `gesundheit`: abgeschlossene Einträge 12 Monate nach Abschluss, offene nie automatisch; Widerruf löscht Einträge und Spielfähigkeit sofort, Spielfähigkeit ohne laufende Einwilligung löscht der stündliche Lauf; Protokoll 12 Monate nach dem Zugriff, sobald der Eintrag gelöscht ist; Anonymisieren löscht alles.
+- **Frist:** Löschkonzept `gesundheit`: abgeschlossene Einträge 12 Monate nach Abschluss; ohne gültige Einwilligung auch offene Einträge, 12 Monate nachdem der stündliche Lauf das Fehlen bemerkt hat, sonst offene nie automatisch; Widerruf löscht Einträge und Spielfähigkeit sofort, Spielfähigkeit ohne laufende Einwilligung löscht der stündliche Lauf; Protokoll 12 Monate nach dem Zugriff, sobald der Eintrag gelöscht ist; Anonymisieren löscht alles.
 
 ## 2n. Video (v0.9.0, Modul Standard aus)
 
@@ -208,6 +208,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Zweck:** Betroffenenrechte (Art. 15, 17 DSGVO) und Einwilligungen des Vereins (z. B. Fotos) verwalten.
 - **Betroffene:** Eltern, Spieler.
 - **Daten:** Auskunftsexport, Löschanträge, Einwilligungen mit Textversion und Zeitpunkt.
+- **Widerruf durch Eltern:** bis zum 18. Geburtstag des Kindes, auch wenn das Kind ab der Altersgrenze selbst entscheidet; dann endet nur die eigene Einwilligung des Elternteils (Folgen für die Daten siehe [Löschkonzept](Loeschkonzept.md#löschen-auf-anfrage)).
 - **Empfänger:** Admins.
 - **Frist:** Erteilte Einwilligungen bis zur Anonymisierung; widerrufene als Nachweis bis zum Ende des dritten Jahres nach dem Widerruf (§§ 195, 199 BGB, § 31 OWiG); siehe Löschkonzept.
 

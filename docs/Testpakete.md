@@ -9,7 +9,8 @@ OpenHockey liefert keine Richtwerte eines Verbands mit. Wer ein Paket weitergibt
 ## Regeln
 
 - **Tests:** Ein neuer Schlüssel legt einen Test an. Gibt es den Schlüssel schon, setzt das Paket nur Kennzeichnung und Alter; Einheit,
-  Richtung und Zählregel müssen übereinstimmen, sonst wird das ganze Paket abgelehnt. Ausgeblendete Tests werden wieder eingeblendet.
+  Richtung und Zählregel müssen übereinstimmen, sonst wird das ganze Paket abgelehnt. Schlüssel mit `test_`, `body_`,
+  `wellness_`, `load_` oder `vital_` sind für Vorlagen reserviert und gehen nicht für neue Tests. Ausgeblendete Tests werden wieder eingeblendet.
 - **Testsets:** Dasselbe Paket noch einmal einlesen ersetzt seine Testsets (über `key`), eigene Testsets bleiben.
 - **Richtwerte:** Ersetzt werden je Test nur Werte derselben Position und desselben Bereichs. Alles andere bleibt.
 - **Mädchen und Frauen:** Werte mit `"variant": "women"` gelten für den Bereich, den der Verein beim Einlesen wählt (z. B. „Mädchen und
