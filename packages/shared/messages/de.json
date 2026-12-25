@@ -2351,7 +2351,7 @@
     "wellnessMinderjaehrige": "Wellness und Belastung auch für Minderjährige",
     "wellnessMinderjaehrigeHinweis": "Gesundheitsdaten: Nur mit Einwilligung eines Elternteils, Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Vor dem Einschalten bei einem echten Verein rechtlich prüfen lassen.",
     "wellnessMinderjaehrigeAus": "Wellness und Belastung für Minderjährige ausschalten?",
-    "wellnessMinderjaehrigeAusText": "Alle Einwilligungen für Minderjährige enden, und ihre Wellness- und Belastungswerte werden sofort gelöscht.",
+    "wellnessMinderjaehrigeAusText": "Die Einwilligungen für Minderjährige zu Wellness, Belastung und Fitnessdaten enden, und diese Werte werden sofort gelöscht. Körper- und Vitalwerte bleiben.",
     "wellnessGeloescht": "Gespeichert. {count, plural, one {# Wert} other {# Werte}} von Minderjährigen gelöscht."
   },
   "module": {
@@ -3017,7 +3017,7 @@
     "statusSpeichern": "Spielfähigkeit speichern",
     "eintraege": "Verletzungen und Erkrankungen",
     "eintraegeVon": "Einträge von {name}",
-    "ohneEinwilligung": "Ohne Einwilligung lassen sich weder Einträge noch die Spielfähigkeit speichern. Einen Ausfall meldet die Familie dann als „nicht verfügbar bis“, ohne Grund.",
+    "ohneEinwilligung": "Ohne Einwilligung lassen sich weder Einträge noch die Spielfähigkeit speichern, und frühere Einträge sind ausgeblendet. Einen Ausfall meldet die Familie dann als „nicht verfügbar bis“, ohne Grund.",
     "keineEintraege": "Keine Einträge.",
     "art": {
       "injury": "Verletzung",
@@ -3470,5 +3470,11 @@
     "hoch": "Hoch",
     "kontrastHinweis": "Hoch macht Nebentexte dunkler und Trennlinien kräftiger, gut bei grellem Licht oder wenn du schlechter siehst.",
     "geraet": "Gilt nur für dieses Gerät und wird nicht in deinem Konto gespeichert."
+  },
+  "einwilligung": {
+    "nurWiderruf": "Dein Kind entscheidet hier jetzt selbst. Deine Einwilligung gilt weiter, bis du sie widerrufst; neu erteilen kannst du sie danach nicht.",
+    "widerrufenVerein": "Neu erteilen kannst du die Einwilligung danach nicht. Der Verein wird darüber informiert.",
+    "widerrufenText": "Deine Einwilligung endet, neu erteilen kannst du sie nicht. Gilt danach keine Einwilligung mehr, werden die Daten deines Kindes in diesem Bereich sofort gelöscht.",
+    "widerrufen": "Deine Einwilligung ist widerrufen."
   }
 }

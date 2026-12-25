@@ -9,7 +9,7 @@ import s from "./settings.module.css";
 
 type State = "ok" | "minors_off" | "needs_own" | "needs_parent" | "needs_account" | "too_young";
 interface Entry { state: State; mine: boolean; canGrant: boolean }
-interface Info { purposes: string[]; minorsAllowed: boolean; players: ({ playerId: string; firstName: string; self: boolean } & Record<string, Entry | unknown>)[] }
+interface Info { purposes: string[]; minorsAllowed: boolean; players: ({ playerId: string; firstName: string; self: boolean; revokeOnly?: boolean } & Record<string, Entry | unknown>)[] }
 
 /**
  * v0.9.0 Teile E und G, M21 Teil B: Einwilligung in Wellness-, Belastungs- und Vitalwerte (Gesundheitsdaten) für mich und meine Kinder. Zustimmen ist freiwillig und
@@ -20,6 +20,7 @@ const key = (purpose: string) => purpose.replace(":", "_") as "wellness";
 
 export function WellnessConsent() {
   const t = useTranslations("wellness");
+  const te = useTranslations("einwilligung");
   const confirm = useConfirm();
   const [info, setInfo] = useState<Info | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -28,30 +29,30 @@ export function WellnessConsent() {
   const load = () => api<Info>("/me/wellness-consents").then(setInfo).catch(() => setInfo(null)).finally(() => setLoaded(true));
   useEffect(() => { load(); }, []);
   if (!loaded) return null;
-  if (!info?.purposes.length || !info.players.length) return <Notice>{t("nichtsZuTun")}</Notice>;
+  if (!info?.purposes.length || !info.players.length) return <>{msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}<Notice>{t("nichtsZuTun")}</Notice></>;
 
-  async function change(purpose: string, playerId: string, name: string, on: boolean) {
+  async function change(purpose: string, playerId: string, name: string, on: boolean, only = false) {
     setMsg(null);
-    if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: t(`zweck.${key(purpose)}.widerrufenText`), confirm: t("widerrufen"), danger: true }))) return;
+    if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: only ? te("widerrufenText") : t(`zweck.${key(purpose)}.widerrufenText`), confirm: t("widerrufen"), danger: true }))) return;
     try {
       const r = await api<{ deleted?: number }>(`/me/wellness-consents/${playerId}/${encodeURIComponent(purpose)}`, { method: on ? "PUT" : "DELETE" });
-      setMsg({ ok: true, text: on ? t("gespeichert") : t("widerrufenFertig", { count: r.deleted ?? 0 }) });
+      setMsg({ ok: true, text: on ? t("gespeichert") : only ? te("widerrufen") : t("widerrufenFertig", { count: r.deleted ?? 0 }) });
     } catch (e: any) { setMsg({ ok: false, text: e?.message ?? t("fehler") }); }
     await load();
     setVersion((v) => v + 1);
   }
 
-  const ok = (purpose: string) => info!.players.filter((p) => (p[purpose] as Entry | undefined)?.state === "ok");
+  const ok = (purpose: string) => info!.players.filter((p) => !p.revokeOnly && (p[purpose] as Entry | undefined)?.state === "ok");
   return (
     <>
-      {info.purposes.map((purpose) => (
+      {info.purposes.filter((purpose) => info.players.some((p) => p[purpose])).map((purpose) => (
         <Section key={purpose} title={t(`zweck.${key(purpose)}.titel`)}>
           <Surface><p className={s.text}>{t(`zweck.${key(purpose)}.text`)}</p></Surface>
           <div className={`${s.list} ${s.gapTop}`}>
-            {info.players.map((p) => {
+            {info.players.filter((p) => p[purpose]).map((p) => {
               const e = p[purpose] as Entry;
               const name = p.self ? t("ich") : p.firstName;
-              return <Toggle key={p.playerId} label={t("einwilligenFuer", { name })} hint={t(`stand.${e.state}`)} checked={e.mine} disabled={!e.mine && !e.canGrant} onChange={(v) => change(purpose, p.playerId, name, v)} />;
+              return <Toggle key={p.playerId} label={t("einwilligenFuer", { name })} hint={p.revokeOnly ? te("nurWiderruf") : t(`stand.${e.state}`)} checked={e.mine} disabled={!e.mine && !e.canGrant} onChange={(v) => change(purpose, p.playerId, name, v, p.revokeOnly)} />;
             })}
           </div>
           <WhoSees>{t(`zweck.${key(purpose)}.werSieht`)}</WhoSees>

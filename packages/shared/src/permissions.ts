@@ -1,4 +1,5 @@
 import type { ModuleId } from "./modules";
+import { ADULT_AGE } from "./wellness";
 /**
  * Rechtekern. Reine Funktionen: kein Datenbankzugriff.
  * Der ActorContext wird pro Anfrage einmal geladen; `now` ist Parameter.
@@ -374,6 +375,17 @@ function parentMayAct(actor: ActorContext, link: ChildLink, now: Date): boolean 
   if (!active(link.validFrom, link.validTo, now)) return false;
   const underLimit = ageOn(link.birthDate, now) < actor.parentProxyAgeLimit;
   return underLimit || link.playerOptIn;
+}
+
+/**
+ * Elternteil, das wegen der Altersgrenze nicht mehr für das minderjährige Kind handelt. Seine früher gegebene Einwilligung zählt
+ * aber bis 18 weiter (`consentState`), also muss es sie noch zurücknehmen können (Art. 7 Abs. 3 DSGVO). Nur Widerruf, kein Lesen.
+ */
+export function parentMayOnlyRevoke(actor: ActorContext, playerId: string, now: Date): boolean {
+  if (actor.ownPlayer?.playerId === playerId) return false;
+  // Beendete Verknüpfungen bleiben als Verlauf stehen: Nach erneuter Einladung zählt die laufende.
+  const links = actor.children.filter((c) => c.playerId === playerId && active(c.validFrom, c.validTo, now));
+  return links.some((l) => ageOn(l.birthDate, now) < ADULT_AGE) && !links.some((l) => parentMayAct(actor, l, now));
 }
 
 export function teamIdsOf(memberships: Membership[], now: Date): string[] {

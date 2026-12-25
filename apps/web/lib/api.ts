@@ -97,6 +97,8 @@ export interface Me {
   clubRoles: string[];
   children: string[];
   kids: { id: string; firstName: string }[];
+  /** Kinder ab der Altersgrenze, für die noch eine eigene Einwilligung läuft (nur Widerruf), mit den Zwecken. */
+  revokeOnly?: { id: string; purposes: string[] }[];
   canManagePlayers: boolean;
   canManageTeams: boolean;
   /** M11: aktive Module (Ids aus dem Modulkatalog). */

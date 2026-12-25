@@ -11,7 +11,7 @@ import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { assertModule, MODULE_OFF_TEXT, RequiresModule } from "./module-key";
 import { openTimedRounds } from "./survey-rounds";
-import { consentStates, minorsAllowed, minorsAllowedFor, revokeAndDelete, staffReadable } from "./sensitive-consent";
+import { consentStates, deletePurposeValues, minorsAllowed, mayRevokeOwnConsent, minorsAllowedFor, revokeAndDelete, revokeOnlyChildren, revokeOwnConsent, staffReadable } from "./sensitive-consent";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
 import { CONFIG, DB } from "./tokens";
@@ -159,6 +159,14 @@ export class WellnessController {
       }
       out.push(entry);
     }
+    // Ab der Altersgrenze: eine früher gegebene Einwilligung bleibt widerrufbar, sonst nichts.
+    for (const p of await revokeOnlyChildren(this.db, a, now)) {
+      if (!p.given.some((g) => (purposes as string[]).includes(g.purpose))) continue;
+      const entry: Record<string, unknown> = { playerId: p.id, firstName: p.firstName, self: false, revokeOnly: true };
+      // Nur die eigenen Zustimmungen, ohne Stand: der verriete, ob das Kind oder das andere Elternteil zugestimmt hat.
+      for (const purpose of purposes) if (p.given.some((g) => g.purpose === purpose)) entry[purpose] = { mine: true, canGrant: false };
+      out.push(entry);
+    }
     return { purposes, minorsAllowed: await minorsAllowed(this.db, a.clubId), players: out };
   }
 
@@ -202,6 +210,12 @@ export class WellnessController {
     const a = requireActor(req);
     const purpose = parse(purposeSchema, rawPurpose, "purpose");
     const now = new Date();
+    if (await mayRevokeOwnConsent(this.db, a, playerId, purpose, now)) {
+      await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose }, async (tx) => {
+        if (await revokeOwnConsent(tx, a, playerId, purpose, now)) await deletePurposeValues(tx, a.clubId, playerId, purpose);
+      });
+      return { ok: true }; // keine Anzahl: das Elternteil darf die Werte nicht mehr sehen
+    }
     await this.playerFor(a, playerId, now);
     // Kein Audit-Eintrag mit Werten: nur, dass widerrufen wurde und wie viele Werte gelöscht sind.
     const deleted = await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose }, (tx) => revokeAndDelete(tx, a.clubId, playerId, purpose, now));

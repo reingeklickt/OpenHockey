@@ -20,6 +20,7 @@ import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
+import { revokeOnlyChildren } from "./sensitive-consent";
 import { AUTH, DB } from "./tokens";
 import { removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
 
@@ -504,11 +505,14 @@ export class PrivacyController {
     if (!cs?.consentText) return { text: null, version: 0, players: [] };
     const ids = [...a.children.map((c) => c.playerId), ...(a.ownPlayer ? [a.ownPlayer.playerId] : [])]
       .filter((pid) => can(a, "consent:answer", { type: "player", clubId: a.clubId, playerId: pid, teamIds: [] }, now));
-    if (ids.length === 0) return { text: cs.consentText, version: cs.consentVersion, players: [] };
+    // Ab der Altersgrenze: eine früher gegebene Einwilligung bleibt widerrufbar, sonst nichts.
+    const only = (await revokeOnlyChildren(this.db, a, now)).filter((c) => c.given.some((g) => g.purpose === CONSENT_PURPOSE && g.textVersion === cs.consentVersion))
+      .map((c) => ({ playerId: c.id, firstName: c.firstName, self: false, consented: true, revokeOnly: true }));
+    if (ids.length === 0) return { text: cs.consentText, version: cs.consentVersion, players: only };
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players).where(and(inArray(s.players.id, ids), isNull(s.players.anonymizedAt)));
     const given = await this.db.select({ playerId: s.consents.playerId }).from(s.consents)
       .where(and(inArray(s.consents.playerId, ids), eq(s.consents.purpose, CONSENT_PURPOSE), eq(s.consents.textVersion, cs.consentVersion), isNull(s.consents.revokedAt)));
-    return { text: cs.consentText, version: cs.consentVersion, players: players.map((p) => ({ playerId: p.id, firstName: p.firstName, self: a.ownPlayer?.playerId === p.id, consented: given.some((g) => g.playerId === p.id) })) };
+    return { text: cs.consentText, version: cs.consentVersion, players: players.map((p) => ({ playerId: p.id, firstName: p.firstName, self: a.ownPlayer?.playerId === p.id, consented: given.some((g) => g.playerId === p.id) })).concat(only) };
   }
 
   @Post("me/consents/:playerId")
@@ -528,10 +532,12 @@ export class PrivacyController {
   @Delete("me/consents/:playerId")
   async revoke(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
     const a = requireActor(req);
-    const p = await this.playerFor(a, playerId, "consent:answer");
+    // Ab der Altersgrenze endet nur die eigene Zustimmung, nicht die des Kindes.
+    const only = (await revokeOnlyChildren(this.db, a, new Date())).find((c) => c.id === playerId && c.given.some((g) => g.purpose === CONSENT_PURPOSE));
+    const p = only ?? await this.playerFor(a, playerId, "consent:answer");
     await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke" }, async (tx) => {
       const gone = await tx.update(s.consents).set({ revokedAt: new Date() })
-        .where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, CONSENT_PURPOSE), isNull(s.consents.revokedAt))).returning({ id: s.consents.id });
+        .where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, CONSENT_PURPOSE), isNull(s.consents.revokedAt), only ? eq(s.consents.guardianUserId, a.userId) : undefined)).returning({ id: s.consents.id });
       if (gone.length) await enqueueSystemMail(tx, a.clubId, await clubAdminIds(tx, a.clubId), "consent_revoked", { playerName: `${p.firstName} ${p.lastName}` });
     });
     return { ok: true };

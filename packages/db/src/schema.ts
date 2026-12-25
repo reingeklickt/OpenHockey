@@ -1245,6 +1245,8 @@ export const healthRecords = pgTable(
     occurredOn: date("occurred_on").notNull(),
     note: text("note").notNull().default(""),
     closedOn: date("closed_on"),
+    /** Seit wann keine gültige Einwilligung mehr vorliegt (setzt der stündliche Löschlauf); nach 12 Monaten wird der Eintrag gelöscht. */
+    consentLapsedAt: ts("consent_lapsed_at"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),

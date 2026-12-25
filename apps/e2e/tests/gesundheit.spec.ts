@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import pg from "pg";
 import { forgetSession, login, users } from "../helpers";
 
 /**
@@ -33,6 +34,26 @@ test.describe("v0.9.0 Teil J: Gesundheit", () => {
     await expect(page.getByRole("list").filter({ hasText: "Ben Beispiel" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Ben Beispiel/ })).toHaveCount(0);
     await expect(page.getByText(/nur die Spielfähigkeit/)).toBeVisible();
+
+    // Ab der Altersgrenze (Ben kurz 17 Jahre alt): Das Elternteil sieht keine Einträge mehr, kann aber noch widerrufen.
+    const sql = new pg.Client({ connectionString: process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e" });
+    await sql.connect();
+    const ben = (await sql.query("select id, to_char(birth_date, 'YYYY-MM-DD') as birth from players where first_name = 'Ben' and last_name = 'Beispiel'")).rows[0];
+    try {
+      await sql.query("update players set birth_date = current_date - interval '17 years 1 month' where id = $1", [ben.id]);
+      await forgetSession(page);
+      await login(page, users.parent1);
+      await page.goto("/konto/gesundheit");
+      await expect(page.getByText(/Dein Kind entscheidet hier jetzt selbst/)).toBeVisible();
+      await expect(page.getByRole("region", { name: "Einträge von Ben Beispiel" })).toHaveCount(0);
+      await page.getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Widerrufen" }).click();
+      await expect(page.getByText(/Dein Kind entscheidet hier jetzt selbst/)).toHaveCount(0);
+      await expect(page.getByText("Deine Einwilligung ist widerrufen.")).toBeVisible();
+    } finally {
+      await sql.query("update players set birth_date = $2 where id = $1", [ben.id, ben.birth]);
+      await sql.end();
+    }
 
     await forgetSession(page);
     await login(page, users.admin);

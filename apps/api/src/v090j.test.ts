@@ -184,6 +184,82 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     expect(await openInTeam()).toEqual(["Erkältung"]);
   });
 
+  it("Ohne gültige Einwilligung werden auch offene Einträge nach 12 Monaten gelöscht; gilt sie wieder, beginnt die Frist neu", async () => {
+    const DAY = 86400_000;
+    const t0 = new Date();
+    const at = (d: number) => new Date(t0.getTime() + d * DAY);
+    const rows = () => db.select().from(s.healthRecords).where(eq(s.healthRecords.playerId, adultId));
+    await db.insert(s.healthRecords).values({ clubId: ids.clubId, playerId: adultId, kind: "injury", title: "Schulter", occurredOn: "2026-12-01" });
+    const [vera] = await db.select().from(s.users).where(eq(s.users.email, "vera@dummy.test"));
+    await db.delete(s.consents).where(eq(s.consents.playerId, adultId));
+    await retention(db, t0);
+    expect((await rows())[0]!.consentLapsedAt).toEqual(t0);
+    await retention(db, at(300));
+    expect((await rows())[0]!.consentLapsedAt).toEqual(t0); // der Beginn wandert nicht mit
+    const [c] = await db.insert(s.consents).values({ playerId: adultId, guardianUserId: vera!.id, purpose: "health", grantedAt: at(301) }).returning();
+    await retention(db, at(400));
+    expect((await rows())[0]!.consentLapsedAt).toBeNull();
+    await db.delete(s.consents).where(eq(s.consents.id, c!.id));
+    await retention(db, at(401));
+    await retention(db, at(401 + 365));
+    expect(await rows()).toHaveLength(1);
+    expect((await retention(db, at(401 + 366))).health).toBeGreaterThanOrEqual(1);
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it("Ab der Altersgrenze: Eltern sehen nichts mehr, können ihre laufende Einwilligung aber für jeden Zweck widerrufen", async () => {
+    const [pa] = await db.insert(s.users).values({ name: "Rita Grenze", email: "rita@dummy.test", emailVerified: true }).returning();
+    await db.insert(s.accounts).values({ userId: pa!.id, accountId: pa!.id, providerId: "credential", password: await hashPassword("dummy-passwort") });
+    const y = new Date().getUTCFullYear();
+    const [kid] = await db.insert(s.players).values({ clubId: ids.clubId, firstName: "Kim", lastName: "Grenze", birthDate: `${y - 17}-01-01` }).returning();
+    await db.insert(s.teamMemberships).values({ playerId: kid!.id, teamId: ids.u11, validFrom: new Date("2026-08-01T00:00:00Z") });
+    // Eine früher beendete Verknüpfung steht als Verlauf davor und darf den Widerruf nicht verhindern.
+    await db.insert(s.parentPlayerLinks).values({ playerId: kid!.id, parentUserId: pa!.id, validFrom: new Date("2026-05-01T00:00:00Z"), validTo: new Date("2026-06-01T00:00:00Z") });
+    await db.insert(s.parentPlayerLinks).values({ playerId: kid!.id, parentUserId: pa!.id, validFrom: new Date("2026-08-01T00:00:00Z") });
+    await db.insert(s.clubModules).values(["wellness", "video"].map((moduleId) => ({ clubId: ids.clubId, moduleId, enabled: true }))).onConflictDoNothing();
+    await db.insert(s.consents).values(["health", "wellness", "video"].map((purpose) => ({ playerId: kid!.id, guardianUserId: pa!.id, purpose, grantedAt: new Date() })));
+    await db.insert(s.healthRecords).values({ clubId: ids.clubId, playerId: kid!.id, kind: "injury", title: "Knie", occurredOn: "2026-12-01" });
+    const rita = await login("rita@dummy.test");
+    expect((await rita.get("/me").expect(200)).body).toEqual(expect.objectContaining({ children: [], revokeOnly: [{ id: kid!.id, purposes: expect.arrayContaining(["health", "wellness", "video"]) }] }));
+    await rita.get(`/players/${kid!.id}/health`).expect(404);
+    const only = expect.objectContaining({ playerId: kid!.id, revokeOnly: true, mine: true, canGrant: false });
+    expect((await rita.get("/me/health").expect(200)).body.players).toEqual([only]);
+    expect((await rita.get("/me/video-consents").expect(200)).body.players).toEqual([only]);
+    expect((await rita.get("/me/wellness-consents").expect(200)).body.players).toEqual([expect.objectContaining({ playerId: kid!.id, revokeOnly: true, wellness: { mine: true, canGrant: false } })]);
+    expect(JSON.stringify((await rita.get("/me/health").expect(200)).body)).not.toContain("state");
+    // Fremde und Zwecke ohne eigene Zustimmung bleiben 404, neu erteilen geht nicht.
+    await send(await login("eltern1@dummy.test"), "delete", `/me/health-consents/${kid!.id}`).expect(404);
+    await send(rita, "delete", `/me/wellness-consents/${kid!.id}/load`).expect(404);
+    await send(rita, "put", `/me/health-consents/${kid!.id}`).expect(404);
+    // Hat auch das andere Elternteil zugestimmt, endet nur die eigene Einwilligung: die Einträge bleiben, bis keine mehr gilt.
+    const [other] = await db.insert(s.users).values({ name: "Otto Grenze", email: "otto@dummy.test", emailVerified: true }).returning();
+    await db.insert(s.parentPlayerLinks).values({ playerId: kid!.id, parentUserId: other!.id, validFrom: new Date("2026-08-01T00:00:00Z") });
+    const [oc] = await db.insert(s.consents).values({ playerId: kid!.id, guardianUserId: other!.id, purpose: "health", grantedAt: new Date() }).returning();
+    const records = () => db.select().from(s.healthRecords).where(eq(s.healthRecords.playerId, kid!.id));
+    expect((await send(rita, "delete", `/me/health-consents/${kid!.id}`).expect(200)).body).toEqual({ ok: true }); // ohne Anzahl
+    expect(await records()).toHaveLength(1);
+    expect((await db.select().from(s.consents).where(eq(s.consents.id, oc!.id)))[0]!.revokedAt).toBeNull();
+    await db.update(s.consents).set({ revokedAt: new Date() }).where(eq(s.consents.id, oc!.id));
+    await db.insert(s.consents).values({ playerId: kid!.id, guardianUserId: pa!.id, purpose: "health", grantedAt: new Date() });
+    await send(rita, "delete", `/me/health-consents/${kid!.id}`).expect(200);
+    expect(await records()).toHaveLength(0);
+    await send(rita, "delete", `/me/wellness-consents/${kid!.id}/wellness`).expect(200);
+    await send(rita, "delete", `/me/video-consents/${kid!.id}`).expect(200);
+    await send(rita, "delete", `/me/health-consents/${kid!.id}`).expect(404);
+    expect((await rita.get("/me").expect(200)).body.revokeOnly).toEqual([]);
+    // Allgemeine Einwilligung des Vereins: ebenso nur widerrufbar.
+    await send(await login("admin@dummy.test"), "put", "/club/consent-text", { text: "Wir speichern Name und Termine deines Kindes für die Teamorganisation." }).expect(200);
+    const { version } = (await rita.get("/me/consents").expect(200)).body;
+    await db.insert(s.consents).values({ playerId: kid!.id, guardianUserId: pa!.id, purpose: "teamorga", textVersion: version, grantedAt: new Date() });
+    expect((await rita.get("/me/consents").expect(200)).body.players).toEqual([expect.objectContaining({ playerId: kid!.id, consented: true, revokeOnly: true })]);
+    await send(rita, "delete", `/me/consents/${kid!.id}`).expect(200);
+    expect((await rita.get("/me/consents").expect(200)).body.players).toEqual([]);
+    // Ab 18 zählt die Einwilligung der Eltern nicht mehr: kein Widerruf, der Werte des Erwachsenen löschen würde.
+    await db.insert(s.consents).values({ playerId: kid!.id, guardianUserId: pa!.id, purpose: "health", grantedAt: new Date() });
+    await db.update(s.players).set({ birthDate: `${y - 19}-01-01` }).where(eq(s.players.id, kid!.id));
+    await send(rita, "delete", `/me/health-consents/${kid!.id}`).expect(404);
+  });
+
   it("Widerruf löscht Einträge und Spielfähigkeit, das Protokoll bleibt; Anonymisieren löscht alles", async () => {
     await (await login("physio@dummy.test")).get(`/players/${ben}/health`).expect(200); // neuer Protokolleintrag (der Löschlauf oben lief „ein Jahr später“)
     const p1 = await login("eltern1@dummy.test");
