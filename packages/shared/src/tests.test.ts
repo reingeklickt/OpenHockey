@@ -103,6 +103,13 @@ describe("M16 Teil B: Testtag und Werte", () => {
     expect(testDayCreateSchema.safeParse({ ...base, heldOn: "2026-02-30" }).success).toBe(false);
     expect(testDayCreateSchema.safeParse({ ...base, metricKeys: [] }).success).toBe(false);
     expect(testDayCreateSchema.safeParse({ ...base, metricKeys: ["a", "a"] }).success).toBe(false);
+    // Jedes Testset passt auch an einen Testtag (QA 25.12.): beide haben dieselbe Grenze.
+    const { testProgramSchema } = await import("./tests");
+    const keys = (n: number) => Array.from({ length: n }, (_, i) => `probe_${i}`);
+    for (const [n, ok] of [[40, true], [41, false]] as const) {
+      expect(testProgramSchema.safeParse({ name: "Groß", ageFrom: 9, ageTo: 12, keys: keys(n) }).success).toBe(ok);
+      expect(testDayCreateSchema.safeParse({ ...base, metricKeys: keys(n) }).success).toBe(ok);
+    }
   });
 });
 
