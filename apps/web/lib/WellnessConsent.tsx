@@ -33,7 +33,7 @@ export function WellnessConsent() {
 
   async function change(purpose: string, playerId: string, name: string, on: boolean, only = false) {
     setMsg(null);
-    if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: only ? te("widerrufenText") : t(`zweck.${key(purpose)}.widerrufenText`), confirm: t("widerrufen"), danger: true }))) return;
+    if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: only ? te("widerrufenText") : t(`zweck.${key(purpose)}.widerrufenText`), confirm: only ? te("widerrufenKnopf") : t("widerrufen"), danger: true }))) return;
     try {
       const r = await api<{ deleted?: number }>(`/me/wellness-consents/${playerId}/${encodeURIComponent(purpose)}`, { method: on ? "PUT" : "DELETE" });
       setMsg({ ok: true, text: on ? t("gespeichert") : only ? te("widerrufen") : t("widerrufenFertig", { count: r.deleted ?? 0 }) });

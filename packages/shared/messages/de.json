@@ -1277,6 +1277,7 @@
     "meineDaten": "Meine Daten",
     "einwilligung": "Einwilligung",
     "textDesVereinsLesen": "Text des Vereins lesen",
+    "eingewilligt": "eingewilligt",
     "nochNichtEingewilligt": "noch nicht eingewilligt",
     "widerrufen": "Widerrufen",
     "einwilligungFuerWiderrufen": "Einwilligung für {firstName} widerrufen?",
@@ -3546,6 +3547,7 @@
     "nurWiderruf": "Dein Kind entscheidet hier jetzt selbst. Deine Einwilligung gilt weiter, bis du sie widerrufst; neu erteilen kannst du sie danach nicht.",
     "widerrufenVerein": "Neu erteilen kannst du die Einwilligung danach nicht. Der Verein wird darüber informiert.",
     "widerrufenText": "Deine Einwilligung endet, neu erteilen kannst du sie nicht. Gilt danach keine Einwilligung mehr, werden die Daten deines Kindes in diesem Bereich sofort gelöscht.",
-    "widerrufen": "Deine Einwilligung ist widerrufen."
+    "widerrufen": "Deine Einwilligung ist widerrufen.",
+    "widerrufenKnopf": "Einwilligung widerrufen"
   }
 }

@@ -27,7 +27,7 @@ export function HealthConsent() {
 
   async function change(playerId: string, name: string, on: boolean, only = false) {
     setMsg(null);
-    if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: only ? te("widerrufenText") : t("widerrufenText"), confirm: t("widerrufen"), danger: true }))) return;
+    if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: only ? te("widerrufenText") : t("widerrufenText"), confirm: only ? te("widerrufenKnopf") : t("widerrufen"), danger: true }))) return;
     try {
       const r = await api<{ deleted?: number }>(`/me/health-consents/${playerId}`, { method: on ? "PUT" : "DELETE" });
       setMsg({ ok: true, text: on ? t("gespeichert") : only ? te("widerrufen") : t("widerrufenFertig", { count: r.deleted ?? 0 }) });
