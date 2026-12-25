@@ -85,10 +85,11 @@ export class PlayerHealthController {
     if (!canRecord && !can(a, "health:status", this.team(a, teamId), now)) throw new ForbiddenException();
     const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.lastName.localeCompare(y.lastName, "de") || x.firstName.localeCompare(y.firstName, "de"));
     const consent = await consentStates(this.db, a.clubId, players, HEALTH_PURPOSE, now, true);
-    // Spielfähigkeit nur bei gültiger Einwilligung zeigen (alte Werte ohne Einwilligung bleiben unsichtbar, bis der Löschlauf sie entfernt).
-    const status = await this.statusOf(players.filter((p) => consent.get(p.id) === "ok").map((p) => p.id));
+    // Spielfähigkeit und Einträge nur bei gültiger Einwilligung zeigen (alte Werte ohne Einwilligung bleiben unsichtbar).
+    const allowed = players.filter((p) => consent.get(p.id) === "ok").map((p) => p.id);
+    const status = await this.statusOf(allowed);
     const open = canRecord ? await this.db.transaction(async (tx) => {
-      const recs = (await healthRecordsOf(tx, players.map((p) => p.id))).filter((r) => !r.closedOn);
+      const recs = (await healthRecordsOf(tx, allowed)).filter((r) => !r.closedOn);
       await logHealthAccess(tx, a.clubId, a.userId, [...new Set(recs.map((r) => r.playerId))], "view_list");
       return recs;
     }) : [];
@@ -113,7 +114,8 @@ export class PlayerHealthController {
     // Ohne Einwilligung sieht nur die betroffene Person einen alten Stand (Auskunft), der Trainerstab und die Physio nicht.
     const st = consent || acc.own ? (await this.statusOf([id])).get(id) ?? null : null;
     const base = { playerId: id, name: `${p.firstName} ${p.lastName}`.trim(), canRecord: acc.record, status: st?.status ?? null, until: st?.until ?? null, consent };
-    if (!acc.record && !acc.own) return base;
+    // Auch Einträge und Behandlungen: ausgeblendet, nicht gelöscht; nach neuer Zustimmung sind sie wieder da.
+    if (!acc.own && (!acc.record || !consent)) return base;
     const records = await this.db.transaction(async (tx) => {
       if (!acc.own) await logHealthAccess(tx, a.clubId, a.userId, [id], "view_record");
       return healthRecordsOf(tx, [id]);

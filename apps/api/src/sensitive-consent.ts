@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, ne, or, type SQL } from "drizzle-orm";
 import { consentState, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
 
@@ -58,6 +58,19 @@ export async function consentStates(q: Q, clubId: string, players: readonly P[],
 export async function consentedIds(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose, now: Date): Promise<Set<string>> {
   const st = await consentStates(q, clubId, players, purpose, now);
   return new Set([...st].filter(([, v]) => v === "ok").map(([k]) => k));
+}
+
+/**
+ * Welche Wellness- bzw. Belastungswerte der Trainerstab lesen darf: nur solche mit gültiger Einwilligung (Stand jetzt), je Quelle
+ * der eigene Zweck: Werte aus Fitnessdateien brauchen `fitness:csv`, alle anderen `wellness` bzw. `load` (wie `PURPOSE_DELETES`).
+ */
+export async function staffReadable(q: Q, clubId: string, players: readonly P[], purpose: "wellness" | "load", now: Date): Promise<SQL> {
+  const [own, csv] = await Promise.all([consentedIds(q, clubId, players, purpose, now), consentedIds(q, clubId, players, "fitness:csv", now)]);
+  const fromCsv = PURPOSE_DELETES["fitness:csv"] as { source: string };
+  return or(
+    and(ne(s.measurements.source, fromCsv.source), inArray(s.measurements.playerId, [...own])),
+    and(eq(s.measurements.source, fromCsv.source), inArray(s.measurements.playerId, [...csv])),
+  )!;
 }
 
 /** Widerruf: alle Zustimmungen des Zwecks enden, die Werte des Zwecks (siehe `PURPOSE_DELETES`) werden gelöscht. */

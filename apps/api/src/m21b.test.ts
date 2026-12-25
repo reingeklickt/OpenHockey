@@ -131,6 +131,11 @@ describe("M21 Teil B: Löschlauf nach Einwilligungsstand", () => {
     await send(p1, "put", `/me/wellness-consents/${ben}/vital`).expect(200);
     await send(p1, "post", `/players/${ben}/vitals`, { values: { vital_resting_hr: 60 } }).expect(201);
     expect((await runRetention(db, new Date())).vital).toBe(0);
+    // Der Vereinsschalter „Wellness auch für Minderjährige“ betrifft Vitalwerte nicht: Ausschalten lässt sie stehen.
+    const admin = await login("admin@dummy.test");
+    await send(admin, "put", "/club/wellness-settings", { minors: true }).expect(200);
+    expect((await send(admin, "put", "/club/wellness-settings", { minors: false }).expect(200)).body.cleared).toBe(0);
+    expect((await p1.get(`/players/${ben}/vitals`).expect(200)).body).toEqual(expect.objectContaining({ consent: "ok", entries: [expect.objectContaining({ value: 60 })] }));
     // Ben bekommt ein eigenes Spielerkonto: ab 14 muss er selbst zustimmen, die Zeile der Eltern bleibt aber unwiderrufen.
     const [u] = await db.insert(s.users).values({ name: "Ben Beispiel", email: "ben-m21b@dummy.test", emailVerified: true }).returning();
     await db.update(s.players).set({ userId: u!.id }).where(eq(s.players.id, ben));

@@ -154,6 +154,24 @@ describe("v0.9.0 Teil G: Belastung", () => {
     await send(await login("eltern1@dummy.test"), "put", `/teams/${ids.u11}/load/settings`, { method: "ewma", low: 0.8, high: 1.3, veryHigh: 1.5 }).expect(403);
   });
 
+  it("Einwilligung gilt nicht mehr (eigenes Konto ohne eigene Zustimmung): Trainerstab sieht keine Belastung, Eltern weiter", async () => {
+    const coach = await login("trainer@dummy.test");
+    const p1 = await login("eltern1@dummy.test");
+    const inTeam = async () => (await coach.get(`/teams/${ids.u11}/load`).expect(200)).body.players.some((p: any) => p.playerId === ben);
+    const sum = async (agent: any) => (await agent.get(`/players/${ben}/load`).expect(200)).body.daily.reduce((n: number, v: number) => n + v, 0);
+    expect(await inTeam()).toBe(true);
+    expect(await sum(coach)).toBeGreaterThan(0);
+    const [u] = await db.insert(s.users).values({ name: "Ben Beispiel", email: "ben-v090g@dummy.test", emailVerified: true }).returning();
+    await db.update(s.players).set({ userId: u!.id }).where(eq(s.players.id, ben));
+    try {
+      expect(await inTeam()).toBe(false);
+      expect(await sum(coach)).toBe(0);
+      expect(await sum(p1)).toBeGreaterThan(0);
+    } finally {
+      await db.update(s.players).set({ userId: null }).where(eq(s.players.id, ben));
+    }
+  });
+
   it("Widerruf löscht Belastungswerte (auch gerechnete); Löschfrist", async () => {
     const [m] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "load_session")));
     const carla = await playerId("Carla");
