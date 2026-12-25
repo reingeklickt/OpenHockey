@@ -3212,6 +3212,7 @@
     "hochladen": "Hochladen",
     "hochladenProzent": "{pct} % hochgeladen. Du kannst die Seite offen lassen; bricht die Verbindung ab, geht es mit derselben Datei an der gleichen Stelle weiter.",
     "hochladenTitel": "Video hochladen",
+    "teamGesperrt": "Das Team lässt sich wieder wechseln, wenn das Video hochgeladen oder angehalten ist.",
     "ich": "ich",
     "keinSpiel": "Kein Spiel",
     "keineKommentare": "Noch keine Kommentare.",
@@ -3260,7 +3261,6 @@
     "spielHinweis": "Mit Spiel lassen sich Marker aus dem Spielbericht übernehmen.",
     "spielerImMarker": "Spieler in dieser Szene",
     "stand": {
-    "teamGesperrt": "Das Team lässt sich wieder wechseln, wenn das Video hochgeladen oder angehalten ist.",
       "ok": "Gilt.",
       "minors_off": "Nicht möglich.",
       "needs_own": "Fehlt noch: Zustimmung des Spielers selbst.",

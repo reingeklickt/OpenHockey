@@ -3212,6 +3212,7 @@
     "hochladen": "Upload",
     "hochladenProzent": "{pct} % uploaded. You can keep the page open; if the connection drops, it continues from the same point with the same file.",
     "hochladenTitel": "Upload video",
+    "teamGesperrt": "You can switch teams again once the video is uploaded or paused.",
     "ich": "me",
     "keinSpiel": "No game",
     "keineKommentare": "No comments yet.",
@@ -3260,7 +3261,6 @@
     "spielHinweis": "With a game you can import markers from the game report.",
     "spielerImMarker": "Players in this scene",
     "stand": {
-    "teamGesperrt": "You can switch teams again once the video is uploaded or paused.",
       "ok": "Valid.",
       "minors_off": "Not possible.",
       "needs_own": "Still missing: the player's own consent.",
