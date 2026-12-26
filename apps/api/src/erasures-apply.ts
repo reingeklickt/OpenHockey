@@ -98,9 +98,10 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
   }
 }
 
-export async function applyErasures(db: Db, text: string): Promise<ErasureResult> {
+/** `text` null: Es gibt keine Löschliste (neuer Server). Aufgeräumt wird trotzdem. */
+export async function applyErasures(db: Db, text: string | null): Promise<ErasureResult> {
   const done: ErasureResult = { players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0 };
-  for (const e of parseErasures(text)) await db.transaction((tx) => applyEntry(tx, e, done));
+  for (const e of text === null ? [] : parseErasures(text)) await db.transaction((tx) => applyEntry(tx, e, done));
 
   // Zustand der Sicherung, der nicht wieder aufleben darf: Anmeldungen, Links zum Passwort-Setzen, ungesendete Mails und Pushs.
   await db.transaction(async (tx) => {
@@ -111,8 +112,8 @@ export async function applyErasures(db: Db, text: string): Promise<ErasureResult
   return done;
 }
 
-/** Einstieg für die Kommandozeile: Liste über stdin. Gibt den Exit-Code zurück. */
-export async function main(text: string, env: NodeJS.ProcessEnv = process.env, out: (l: string) => void = console.log): Promise<number> {
+/** Einstieg für die Kommandozeile: Liste über stdin, mit `--ohne-liste` (null) nur aufräumen. Gibt den Exit-Code zurück. */
+export async function main(text: string | null, env: NodeJS.ProcessEnv = process.env, out: (l: string) => void = console.log): Promise<number> {
   if (!env.DATABASE_URL) { out("Fehler: DATABASE_URL fehlt."); return 2; }
   const { db, pool } = createDb(env.DATABASE_URL);
   try {
@@ -129,6 +130,7 @@ export async function main(text: string, env: NodeJS.ProcessEnv = process.env, o
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const chunks: Buffer[] = [];
-  for await (const c of process.stdin) chunks.push(c as Buffer);
-  main(Buffer.concat(chunks).toString("utf8")).then((code) => process.exit(code), (e) => { console.error(e); process.exit(1); });
+  const withoutList = process.argv.includes("--ohne-liste");
+  if (!withoutList) for await (const c of process.stdin) chunks.push(c as Buffer);
+  main(withoutList ? null : Buffer.concat(chunks).toString("utf8")).then((code) => process.exit(code), (e) => { console.error(e); process.exit(1); });
 }

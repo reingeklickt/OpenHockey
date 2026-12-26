@@ -131,6 +131,12 @@ curl -sSk -o /dev/null "$PROXY/api/calendar/geheim-abo.ics"; curl -sSk -o /dev/n
 access=$(docker compose --profile tls exec -T caddy cat /data/access/openhockey.log)
 { grep -q '/api/calendar/\*\*\*' <<<"$access" && grep -q 'token=\*\*\*' <<<"$access" && ! grep -q geheim <<<"$access"; } \
   || { echo "Zugriffsprotokoll nicht geschwärzt:"; echo "$access" | tail -n 3; exit 1; }
+# Auch nicht in Fehlermeldungen des Proxys, wenn die Web-App gerade nicht läuft
+docker compose stop web
+[ "$(curl -sSk -o /dev/null -w '%{http_code}' "$PROXY/reset?token=geheim-token")" = "502" ] || { echo "Ohne Web-App kein 502 vom TLS-Proxy"; exit 1; }
+proxylog=$(docker compose --profile tls logs caddy)
+{ grep -q 'token=\*\*\*' <<<"$proxylog" && ! grep -q geheim <<<"$proxylog"; } || { echo "Fehlerprotokoll des Proxys nicht geschwärzt"; exit 1; }
+docker compose up -d --wait --wait-timeout 180 web
 
 # 6. Verein anlegen per Befehl im Produktionscontainer (NODE_ENV=production), Einladung kommt per SMTP an
 docker compose run --rm -T api pnpm club:create --name "Smoke Verein" --admin-email smoke-admin@example.org --admin-name "Smoke Admin"
@@ -174,6 +180,13 @@ scripts/restore.sh "$file" --yes
 [ "$(psql_q "select count(*) from clubs where name = 'Nach der Sicherung'")" = "0" ] || { echo "Wiederherstellung: Änderung nach der Sicherung ist noch da"; exit 1; }
 [ "$(psql_q "select count(*) from clubs where name = 'Smoke Verein'")" = "1" ] || { echo "Wiederherstellung: Verein aus der Sicherung fehlt"; exit 1; }
 [ "$(psql_q "select count(*) from drizzle.__drizzle_migrations")" = "$migrations" ] || { echo "Wiederherstellung: Migrationen doppelt oder fehlend"; exit 1; }
+# Neuer Server: leere Datenbank, keine Löschliste. Anmeldungen aus der Sicherung gelten trotzdem nicht wieder
+docker compose stop api web
+docker compose run --rm --no-deps -T --entrypoint sh backup -c 'rm -rf /backups/pending'
+docker compose exec -T db dropdb -U openhockey --force openhockey
+docker compose exec -T db createdb -U openhockey -O openhockey openhockey
+scripts/restore.sh "$file" --yes --ohne-loeschliste
+[ "$(psql_q "select count(*) from sessions")" = "0" ] || { echo "Wiederherstellung ohne Löschliste: alte Sitzungen gelten wieder"; exit 1; }
 docker compose --profile dev up -d --wait --wait-timeout 180 api web backup
 code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEB/api/auth/sign-in/email" \
   -H 'content-type: application/json' -H 'Origin: https://localhost' \

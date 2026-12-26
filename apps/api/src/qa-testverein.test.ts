@@ -70,6 +70,18 @@ describe("QA 20.12. Testverein", () => {
     expect(new Set(me.kids.map((k: any) => k.firstName)).size).toBe(2);
   });
 
+  it("/codex 26.12.: jede Einheit der Woche beginnt mit dem Aufwärmen, danach vier weitere Übungen", async () => {
+    const rows = await db.select({ plan: s.trainingPlanItems.planId, sort: s.trainingPlanItems.sort, title: s.trainingPlanItems.titleSnapshot }).from(s.trainingPlanItems)
+      .innerJoin(s.trainingPlans, eq(s.trainingPlans.id, s.trainingPlanItems.planId)).where(eq(s.trainingPlans.title, "Einheit der Woche")).orderBy(s.trainingPlanItems.planId, s.trainingPlanItems.sort);
+    const plans = [...new Set(rows.map((r) => r.plan))];
+    expect(plans.length).toBeGreaterThan(0);
+    for (const plan of plans) {
+      const items = rows.filter((r) => r.plan === plan);
+      expect(items).toHaveLength(5);
+      expect(items.filter((i) => i.title === "Einlaufen mit Scheibe").map((i) => i.sort)).toEqual([0]);
+    }
+  });
+
   it("ISSUE-002: Kinder-Auswahl beim Einladen ist sortiert und nennt Team und Jahrgang", async () => {
     const ov = (await (await login("admin@testverein.test")).get("/admin/overview").expect(200)).body;
     expect(ov.players.length).toBeGreaterThan(200);

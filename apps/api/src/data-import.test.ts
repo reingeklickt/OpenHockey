@@ -6,7 +6,7 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ThrottlerGuard } from "@nestjs/throttler";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedTestverein } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -315,6 +315,59 @@ describe("Daten importieren", () => {
     expect(await db.select({ a: s.games.goalsFor, b: s.games.goalsAgainst }).from(s.games).where(and(eq(s.games.clubId, clubId), eq(s.games.opponent, "Testgegner")))).toEqual([{ a: 3, b: 1 }]);
     expect(await problems("games", `${head}2025/26;U15;01.12.2026;18:00;Testgegner;heim;;`)).toEqual(["2 Der 01.12.2026 liegt nicht in der Saison 2025/26"]);
     expect(await problems("games", `${head}2026/27;U15;01.07.2027;18:00;Testgegner;heim;3;1`)).toEqual(["2 Ein Ergebnis gibt es erst nach dem Spiel"]);
+  });
+
+  it("zwei Spiele am selben Tag gegen denselben Gegner bleiben über die Spielnummer getrennt", async () => {
+    const head = "team;datum;uhrzeit;gegner;heim;tore;gegentore;spielnummer\n";
+    const a = "U15;05.12.2026;10:00;Doppelgegner;heim;;;A1", b = "U15;05.12.2026;15:00;Doppelgegner;heim;4;2;B2";
+    const list = () => db.select({ id: s.games.externalId, goals: s.games.goalsFor }).from(s.games).where(eq(s.games.opponent, "Doppelgegner")).orderBy(s.games.externalId);
+    expect((await put("games", head + a)).counts.new).toBe(1);
+    expect((await put("games", head + b)).counts).toMatchObject({ new: 1, updated: 0 });
+    expect((await list()).map((g) => g.goals)).toEqual([null, 4]);
+    expect((await put("games", `${head}${a}\n${b}`)).counts).toMatchObject({ new: 0, exists: 2 });
+    // Ohne Nummer entscheidet die Uhrzeit; passt keine, wird nicht geraten.
+    expect((await put("games", `${head}U15;05.12.2026;10:00;Doppelgegner;heim;1;0;`)).counts).toMatchObject({ new: 0, updated: 1 });
+    expect((await list()).map((g) => g.goals)).toEqual([1, 4]);
+    expect(await problems("games", `${head}U15;05.12.2026;12:00;Doppelgegner;heim;;;`)).toEqual(["2 An dem Tag gibt es mehrere Spiele gegen diesen Gegner, bitte Uhrzeit und Spielnummer prüfen"]);
+    // Ein von Hand angelegtes Spiel ohne Nummer gehört nur zu einer Zeile, und zwar zu der mit derselben Uhrzeit.
+    await put("games", `${head}U15;06.12.2026;15:00;Handgegner;heim;;;`);
+    expect((await put("games", `${head}U15;06.12.2026;10:00;Handgegner;heim;;;A3\nU15;06.12.2026;15:00;Handgegner;heim;;;B4`)).counts).toMatchObject({ new: 1, exists: 1 });
+  });
+
+  it("Ergebnis aus der Datei wartet auf eine laufende Erfassung und überschreibt sie nicht", async () => {
+    const csv = (goals: string) => `team;datum;uhrzeit;gegner;heim;tore;gegentore\nU15;07.12.2026;18:00;Livegegner;heim;${goals}`;
+    await put("games", csv(";"));
+    const [game] = await db.select().from(s.games).where(eq(s.games.opponent, "Livegegner"));
+    let running!: ReturnType<typeof put>;
+    await db.transaction(async (tx) => {
+      await tx.update(s.games).set({ status: "final", goalsFor: 2, goalsAgainst: 2 }).where(eq(s.games.id, game!.id));
+      running = put("games", csv("9;9"));
+      // Erst abschließen, wenn der Import wirklich an der Sperre steht.
+      await expect.poll(async () => Number((await db.execute(sql`select count(*) n from pg_stat_activity where datname = ${TARGET} and wait_event_type = 'Lock'`)).rows[0]!.n), { timeout: 10_000 }).toBeGreaterThan(0);
+    });
+    expect((await running).counts).toMatchObject({ updated: 0, exists: 1 });
+    expect((await db.select().from(s.games).where(eq(s.games.id, game!.id)))[0]).toMatchObject({ goalsFor: 2, goalsAgainst: 2 });
+  });
+
+  it("private Übungen anderer werden weder verknüpft noch als vorhanden gemeldet", async () => {
+    const [other] = await db.select().from(s.users).where(eq(s.users.email, "kader@import.test"));
+    await db.insert(s.exercises).values({ clubId, authorUserId: other!.id, title: "Geheime Übung", description: "nur für mich", visibility: "private" });
+    await put("plans", "plan;uebung\nPlan mit fremder Übung;Geheime Übung");
+    const [item] = await db.select().from(s.trainingPlanItems).where(eq(s.trainingPlanItems.titleSnapshot, "Geheime Übung"));
+    expect(item!.exerciseId).toBeNull();
+    expect((await put("exercises", "uebung\nGeheime Übung")).counts).toMatchObject({ new: 1, exists: 0 });
+  });
+
+  it("überzählige Einträge sind ein Zeilenfehler, leere am Zeilenende nicht", async () => {
+    expect(await problems("exercises", "uebung;beschreibung\nPassen;Teil eins;Teil zwei")).toEqual(["2 Mehr Einträge als Spalten in der Kopfzeile. Texte mit Trennzeichen in Anführungszeichen setzen."]);
+    expect(await problems("exercises", "uebung;beschreibung\nPassen neu;Teil eins;;")).toEqual([]);
+  });
+
+  it("Export als CSV bricht ab, wenn nur eine ehemalige Person eine echte Adresse hat", async () => {
+    const [udo] = await db.select().from(s.users).where(eq(s.users.email, "udo@import.test"));
+    await db.update(s.users).set({ email: "udo@example.org" }).where(eq(s.users.id, udo!.id));
+    await expect(testClubCsv(db, clubId)).rejects.toThrow("echten Adressen");
+    await db.update(s.users).set({ email: "udo@import.test" }).where(eq(s.users.id, udo!.id));
   });
 
   it("Dienste nur für Personen aus dem Verein und höchstens so viele wie Plätze", async () => {

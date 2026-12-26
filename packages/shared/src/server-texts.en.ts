@@ -223,6 +223,8 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Eingebaute Rechenarten gibt es nur in der Vorlage": "Built-in calculations only exist in the template",
   "Einladung nicht gefunden oder abgelaufen": "Invitation not found or expired",
   "Eintrag zu lang": "Entry too long",
+  "Mehr Einträge als Spalten in der Kopfzeile. Texte mit Trennzeichen in Anführungszeichen setzen.": "More entries than columns in the header row. Put texts containing the separator in quotation marks.",
+  "An dem Tag gibt es mehrere Spiele gegen diesen Gegner, bitte Uhrzeit und Spielnummer prüfen": "There are several games against this opponent on that day, please check the time and game number",
   "Einwilligungen geben oder widerrufen": "Give or withdraw consents",
   "Eltern": "Parents",
   "Elternrat": "Parents’ council",

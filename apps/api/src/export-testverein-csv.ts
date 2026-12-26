@@ -58,7 +58,13 @@ const QUERIES: Record<string, string> = {
 
 /** Dateiname (in Einlesereihenfolge nummeriert) und Inhalt. Nur für Testvereine, wie der Export als JSON-Datei. */
 export async function testClubCsv(db: Db, clubId: string): Promise<{ kind: string; file: string; csv: string }[]> {
-  const people = (await db.execute(sql`select u.email from users u join club_people cp on cp.user_id = u.id where cp.club_id = ${clubId}`)).rows as { email: string }[];
+  // Alle Konten, die in den Dateien vorkommen können, auch beendete Aufgaben im Trainerstab und Eltern ehemaliger Spieler.
+  const people = (await db.execute(sql`select u.email from users u where u.id in (
+    select cp.user_id from club_people cp where cp.club_id = ${clubId}
+    union select sa.user_id from staff_assignments sa join teams t on t.id = sa.team_id where t.club_id = ${clubId}
+    union select p.user_id from players p where p.club_id = ${clubId}
+    union select l.parent_user_id from parent_player_links l join players p on p.id = l.player_id where p.club_id = ${clubId}
+    union select hs.user_id from helper_signups hs join helper_tasks h on h.id = hs.task_id join events e on e.id = h.event_id join teams t on t.id = e.team_id where t.club_id = ${clubId})`)).rows as { email: string }[];
   if (people.some((u) => !isTestEmail(u.email))) throw new Error("Der Verein hat Konten mit echten Adressen. Nur Testvereine lassen sich ausgeben.");
   const out: { kind: string; file: string; csv: string }[] = [];
   for (const [i, kind] of IMPORT_KINDS.entries()) {

@@ -184,8 +184,9 @@ export async function seedTestvereinHistory(tx: Tx, h: HistoryInput): Promise<Hi
 
   // ---------- Kommende Termine: Trainingspläne, Dienste, Fahrgemeinschaften ----------
   const exerciseRows = await tx.insert(s.exercises).values(EXERCISES.map((e) => ({ clubId, authorUserId: coach(byKey.get("h1")!), ...e }))).returning();
-  const planItems = (planId: string) => shuffled(exerciseRows.filter((e) => !e.tags.includes("Aufwärmen"))).slice(0, 4)
-    .reduce((xs, e) => [...xs, e], exerciseRows.filter((e) => e.tags.includes("Aufwärmen")))
+  // Immer zuerst das Aufwärmen, dann vier Übungen. Gemischt werden alle, damit die übrigen Zufallsdaten gleich bleiben.
+  const warmUp = (e: { tags: string[] }) => e.tags.includes("aufwärmen");
+  const planItems = (planId: string) => [...exerciseRows.filter(warmUp), ...shuffled(exerciseRows).filter((e) => !warmUp(e)).slice(0, 4)]
     .map((e, sort) => ({ planId, sort, exerciseId: e.id, titleSnapshot: e.title, durationMin: e.durationMin }));
   const [template] = await tx.insert(s.trainingPlans).values({ clubId, title: "Grundlagen-Einheit", note: "Vorlage für alle Teams.", isTemplate: true, createdBy: h.people.youth }).returning();
   await tx.insert(s.trainingPlanItems).values(planItems(template!.id));
