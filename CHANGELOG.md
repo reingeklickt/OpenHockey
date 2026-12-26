@@ -2,7 +2,17 @@
 
 ## [Unveröffentlicht]
 
+### Neu
+- Betrieb: HTTPS mit automatischem Zertifikat als Zusatzdienst, einzuschalten mit `COMPOSE_PROFILES=tls` ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
+
+### Geändert
+- Betrieb: Die Web-App ist auf Port 3000 ohne weitere Angabe nur noch auf dem Server selbst erreichbar. Wer den TLS-Proxy auf einem anderen Rechner betreibt und `WEB_PORT` nicht gesetzt hat, muss das vor dem Update eintragen ([Betrieb](docs/Betrieb.md#update)).
+- Mails gehen im Betrieb nur noch verschlüsselt an den Mailserver. Bietet er das nicht an, scheitert der Versand sichtbar, statt Einladungslinks offen zu verschicken.
+- Einwilligungen zu Wellness, Belastung, Fitnessdaten, Vitalwerten, Gesundheit und Video speichern, welche Fassung des Textes angezeigt wurde.
+
 ### Behoben
+- Wiederherstellen einer Sicherung: Seitdem gelöschte Spieler und Konten, widerrufene Einwilligungen und gelöschte Gesundheitseinträge kommen nicht mehr zurück. Alte Anmeldungen und Links zum Passwort-Setzen gelten danach nicht mehr.
+- Das Audit-Log nennt bei der Spielfähigkeit nicht mehr den Wert. Alte Einträge bereinigt die Migration 0047.
 - Suche: Ein Treffer unter „Teams“ öffnet wieder etwas, nämlich den Kader des Teams (Eltern und Spieler: die Seite „Team“). Bisher kam „Seite nicht gefunden“.
 - Termin ändern: Gespeichert wird nur, was geändert wurde. Bisher setzte ein länger offenes Formular still zurück, was jemand anderes inzwischen gespeichert hatte, zum Beispiel den Ort, und die Familien bekamen dazu eine Mail. Halle und Ort werden immer zusammen gespeichert.
 - Ladefehler: Lässt sich ein Teil einer Seite nicht laden (Termin, Spielerprofil, Umfragen, Einstellungen, Mein Konto), steht dort jetzt eine Meldung mit „Erneut versuchen“. Bisher fehlte der Teil einfach, die Terminseite blieb bei „Lädt …“ stehen, und die Einwilligungen behaupteten, es gebe nichts zu tun.

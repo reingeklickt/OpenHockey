@@ -80,7 +80,9 @@ Fachbereiche lassen sich je Verein ein- und ausschalten (`packages/shared/src/mo
 
 ## Sicherungen
 
-Eine gelöschte oder anonymisierte Person steht bis zum Ablauf der Rotation noch in alten Sicherungen, also höchstens etwa 3 Monate (D1, Nico 13.12.: 7 Tage, 4 Wochen, 3 Monate als Voreinstellung). Sicherungen werden nicht nachträglich bearbeitet. Wird eine Sicherung eingespielt, müssen seitdem erledigte Löschungen erneut ausgeführt werden (das Audit-Log zeigt sie: Aktionen `privacy:erase`, Konto löschen).
+Eine gelöschte oder anonymisierte Person steht bis zum Ablauf der Rotation noch in alten Sicherungen, also höchstens etwa 3 Monate (D1, Nico 13.12.: 7 Tage, 4 Wochen, 3 Monate als Voreinstellung). Sicherungen werden nicht nachträglich bearbeitet. Wird eine Sicherung eingespielt, holt `scripts/restore.sh` seitdem erledigte Löschungen nach, bevor die App wieder startet: anonymisierte Spieler, gelöschte und deaktivierte Konten, Widerrufe von Einwilligungen samt Daten und einzeln gelöschte Gesundheitseinträge (`apps/api/src/erasures-apply.ts`, geprüft in `erasures.test.ts` und `scripts/smoke-compose.sh`). Die Liste dafür enthält nur IDs und Zeitpunkte, liegt nur für die Dauer der Wiederherstellung unter `backups/pending/` und wird danach gelöscht.
+
+**Rest-Risiko:** Ist der Server ganz verloren, gibt es diese Liste nicht. Dann fehlen die Löschungen seit der letzten Kopie außer Haus, bei täglicher Kopie höchstens die eines Tages. Sie müssen von Hand wiederholt werden.
 
 ## Warum diese Fristen (Stand 15.12.2026)
 

@@ -241,13 +241,9 @@ export class PlayerHealthController {
   async revoke(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
-    const erase = async (tx: Tx) => {
-      await tx.delete(s.playerFitnessStatus).where(and(eq(s.playerFitnessStatus.playerId, playerId), eq(s.playerFitnessStatus.clubId, a.clubId)));
-      return (await tx.delete(s.healthRecords).where(and(eq(s.healthRecords.playerId, playerId), eq(s.healthRecords.clubId, a.clubId))).returning({ id: s.healthRecords.id })).length;
-    };
     if (await mayRevokeOwnConsent(this.db, a, playerId, HEALTH_PURPOSE, now)) {
       await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: HEALTH_PURPOSE }, async (tx) => {
-        if (await revokeOwnConsent(tx, a, playerId, HEALTH_PURPOSE, now)) await erase(tx);
+        if (await revokeOwnConsent(tx, a, playerId, HEALTH_PURPOSE, now)) await eraseHealth(tx, a.clubId, playerId);
       });
       return { ok: true }; // keine Anzahl: das Elternteil darf die Einträge nicht mehr sehen
     }
@@ -255,8 +251,14 @@ export class PlayerHealthController {
     await this.player(a, playerId);
     const deleted = await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: HEALTH_PURPOSE }, async (tx) => {
       await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, HEALTH_PURPOSE), isNull(s.consents.revokedAt)));
-      return erase(tx);
+      return eraseHealth(tx, a.clubId, playerId);
     });
     return { deleted };
   }
+}
+
+/** Einträge mit Behandlungen und Spielfähigkeit eines Spielers löschen (Widerruf der Einwilligung). */
+export async function eraseHealth(tx: Tx, clubId: string, playerId: string): Promise<number> {
+  await tx.delete(s.playerFitnessStatus).where(and(eq(s.playerFitnessStatus.playerId, playerId), eq(s.playerFitnessStatus.clubId, clubId)));
+  return (await tx.delete(s.healthRecords).where(and(eq(s.healthRecords.playerId, playerId), eq(s.healthRecords.clubId, clubId))).returning({ id: s.healthRecords.id })).length;
 }

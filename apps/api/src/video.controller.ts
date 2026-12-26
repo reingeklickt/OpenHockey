@@ -770,7 +770,7 @@ export async function revokeVideoConsent(tx: Tx, clubId: string, playerId: strin
 }
 
 /** Markierungen des Spielers löschen, persönliche Freigaben zurücknehmen; Einwilligungen bleiben unverändert. */
-async function removeVideoMarks(tx: Tx, clubId: string, playerId: string, now: Date) {
+export async function removeVideoMarks(tx: Tx, clubId: string, playerId: string, now: Date) {
   const markers = (await tx.delete(s.videoMarkerPlayers).where(and(eq(s.videoMarkerPlayers.playerId, playerId), eq(s.videoMarkerPlayers.clubId, clubId))).returning({ m: s.videoMarkerPlayers.markerId })).length;
   const shares = (await tx.update(s.videoShares).set({ revokedAt: now }).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId), isNull(s.videoShares.revokedAt))).returning({ id: s.videoShares.id })).length;
   return { markers, shares };

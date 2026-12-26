@@ -84,7 +84,7 @@ restore.sh
         │
         ▼
   läuft die alte Datenbank noch?
-     ├─ ja ──► Löschliste schreiben (nur IDs) ─► backups/pending/erasures-<zeit>.json (600)
+     ├─ ja ──► Löschliste schreiben (nur IDs) ─► backups/pending/erasures-<zeit>.jsonl (600)
      └─ nein ► liegt schon eine Liste in backups/pending?
                  ├─ ja ──► diese verwenden
                  └─ nein ► deutlich warnen, zweite Rückfrage OHNE-LOESCHLISTE

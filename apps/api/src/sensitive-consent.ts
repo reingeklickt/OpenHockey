@@ -114,15 +114,20 @@ export async function mayRevokeOwnConsent(q: Q, a: ActorContext, playerId: strin
  * Widerruf durch ein Elternteil ab der Altersgrenze: Nur die eigene Zustimmung endet, die des Kindes und des anderen Elternteils
  * bleiben. `true`, wenn die Daten zu löschen sind: Der Widerruf hat die gültige Einwilligung beendet, oder es gibt keine andere mehr.
  */
-export async function revokeOwnConsent(tx: Tx, a: ActorContext, playerId: string, purpose: SensitivePurpose | "health" | "video", now: Date): Promise<boolean> {
+export async function revokeOwnConsent(tx: Tx, a: ActorContext, playerId: string, purpose: ConsentPurpose, now: Date): Promise<boolean> {
+  return endConsents(tx, a.clubId, playerId, purpose, eq(s.consents.guardianUserId, a.userId), now);
+}
+
+/** Beendet die mit `which` ausgewählten laufenden Zustimmungen. `true`, wenn danach die Daten des Zwecks zu löschen sind. */
+export async function endConsents(tx: Tx, clubId: string, playerId: string, purpose: ConsentPurpose, which: SQL, now: Date): Promise<boolean> {
   // Sperre: Zwei Eltern, die gleichzeitig widerrufen, sähen sonst jeweils noch die Zustimmung des anderen.
   const [p] = await tx.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players)
-    .where(and(eq(s.players.id, playerId), eq(s.players.clubId, a.clubId))).for("update");
+    .where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId))).for("update");
   if (!p) return false;
-  const state = async () => (await consentStates(tx, a.clubId, [p], purpose, now, purpose === "health" || purpose === "video" ? true : undefined)).get(playerId);
+  const state = async () => (await consentStates(tx, clubId, [p], purpose, now, purpose === "health" || purpose === "video" ? true : undefined)).get(playerId);
   const before = await state();
   const open = and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt));
-  await tx.update(s.consents).set({ revokedAt: now }).where(and(open, eq(s.consents.guardianUserId, a.userId)));
+  await tx.update(s.consents).set({ revokedAt: now }).where(and(open, which));
   if ((await state()) === "ok") return false;
   return before === "ok" || !(await tx.select({ id: s.consents.id }).from(s.consents).where(open).limit(1)).length;
 }
