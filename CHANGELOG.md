@@ -18,6 +18,8 @@ Sechs Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabell
 - Betrieb: HTTPS mit automatischem Zertifikat als Zusatzdienst, einzuschalten mit `COMPOSE_PROFILES=tls` ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
 
 ### Geändert
+- Video: Für die Sperre bei Spielern unter 14 zählen Alter und Kader am Spieltag statt am Tag des Hochladens.
+- Datenschutzunterlagen: neue ausfüllbare [Folgenabschätzung](docs/datenschutz/DSFA-Vorlage.md) und ein [Muster für die Absprache mit einer Physiopraxis](docs/datenschutz/Muster-Absprache-Physiopraxis.md); die Datenschutzhinweise nennen jetzt die ausdrückliche Einwilligung für Gesundheitsdaten. Neu ist auch der Hinweis, dass die Pflicht zur Folgenabschätzung eine datenschutzbeauftragte Person nötig macht.
 - Betrieb: Die Web-App ist auf Port 3000 ohne weitere Angabe nur noch auf dem Server selbst erreichbar. Wer den TLS-Proxy auf einem anderen Rechner betreibt und `WEB_PORT` nicht gesetzt hat, muss das vor dem Update eintragen ([Betrieb](docs/Betrieb.md#update)).
 - Mails gehen im Betrieb nur noch verschlüsselt an den Mailserver. Bietet er das nicht an, scheitert der Versand sichtbar, statt Einladungslinks offen zu verschicken.
 - Einwilligungen zu Wellness, Belastung, Fitnessdaten, Vitalwerten, Gesundheit und Video speichern, welche Fassung des Textes angezeigt wurde.

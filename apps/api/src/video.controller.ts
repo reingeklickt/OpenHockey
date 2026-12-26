@@ -168,12 +168,18 @@ export class VideoController {
     this.must(a, "video:manage", teamId);
     const v = parse(videoCreateSchema, body);
     const now = new Date();
+    let filmedAt = now;
     if (v.gameId) {
-      const [g] = await this.db.select({ id: s.games.id }).from(s.games).where(and(eq(s.games.id, v.gameId), eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId)));
+      const [g] = await this.db.select({ startsAt: s.games.startsAt, eventStartsAt: s.events.startsAt }).from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId))
+        .where(and(eq(s.games.id, v.gameId), eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId)));
       if (!g) throw invalidInput("Spiel gehört nicht zum Team");
+      const played = g.startsAt ?? g.eventStartsAt;
+      if (played < now) filmedAt = played;
     }
     // Rechtsprüfung 21.12.: Bei Spielern unter 14 trägt das berechtigte Interesse die Aufnahme nicht, dann braucht jeder von ihnen die Einwilligung.
-    const young = (await teamPlayersAt(this.db, teamId, now)).filter((p) => ageOn(new Date(p.birthDate), now) < VIDEO_CONSENT_AGE);
+    // Es zählt das Alter am Spieltag. Wer das Team seitdem verlassen hat, ist trotzdem im Bild.
+    const filmed = new Map([...await teamPlayersAt(this.db, teamId, now), ...await teamPlayersAt(this.db, teamId, filmedAt)].map((p) => [p.id, p]));
+    const young = [...filmed.values()].filter((p) => ageOn(new Date(p.birthDate), filmedAt) < VIDEO_CONSENT_AGE);
     if (young.length) {
       const ok = await this.consentOk(a.clubId, young.map((p) => p.id), now);
       const missing = young.filter((p) => !ok.has(p.id)).map((p) => `${p.firstName} ${p.lastName}`.trim()).sort((x, y) => x.localeCompare(y, "de"));

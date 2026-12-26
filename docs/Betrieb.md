@@ -305,5 +305,5 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] `/api/health` in der externen Überwachung, Testalarm kommt an
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
 - [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))
-- [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“, „Körper- und Vitalwerte“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind ([Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
+- [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“, „Körper- und Vitalwerte“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind und eine datenschutzbeauftragte Person benannt ist ([DSFA-Vorlage](datenschutz/DSFA-Vorlage.md), [Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
 - [ ] Bereich „Spiele und Statistik“: schlanke Datenschutz-Folgenabschätzung erstellt oder den Bereich unter **Einstellungen** → „Bereiche“ ausgeschaltet ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))

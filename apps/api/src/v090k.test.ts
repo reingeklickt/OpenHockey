@@ -85,6 +85,20 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     expect(refused.message).toContain("unter 14 Jahren");
     expect(refused.details).toEqual(expect.arrayContaining([expect.stringContaining("Ben")]));
     expect(await db.select().from(s.videos)).toHaveLength(0);
+    // Rechtsprüfung 26.12.: Es zählt das Alter am Spieltag, auch wenn der Spieler beim Hochladen 14 ist oder das Team verlassen hat.
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 3600_000);
+    const birthday = new Date(); birthday.setUTCFullYear(birthday.getUTCFullYear() - 14); birthday.setUTCDate(birthday.getUTCDate() - 3);
+    const old = new Date(Date.UTC(new Date().getUTCFullYear() - 15, 0, 1));
+    const benId = await playerId("Ben");
+    await db.update(s.players).set({ birthDate: iso(old) }).where(inArray(s.players.id, young.map((p) => p.id)));
+    await db.update(s.players).set({ birthDate: iso(birthday) }).where(eq(s.players.id, benId));
+    await db.update(s.teamMemberships).set({ validFrom: daysAgo(60), validTo: daysAgo(1) }).where(and(eq(s.teamMemberships.playerId, benId), eq(s.teamMemberships.teamId, ids.u11)));
+    await db.update(s.games).set({ startsAt: daysAgo(10) }).where(eq(s.games.id, gameId));
+    const late = (await send(coach, "post", `/teams/${ids.u11}/videos`, { title: "Heimspiel", gameId, bytes: sample.length }).expect(400)).body;
+    expect(late.details).toEqual([expect.stringContaining("Ben")]);
+    await db.update(s.teamMemberships).set({ validTo: null }).where(and(eq(s.teamMemberships.playerId, benId), eq(s.teamMemberships.teamId, ids.u11)));
+    await db.update(s.games).set({ startsAt: null }).where(eq(s.games.id, gameId));
     // Für die übrigen Fälle sind die Spieler der U11 hier 15 (Einwilligung nur für Markieren und persönliches Teilen).
     const fifteen = new Date(Date.UTC(new Date().getUTCFullYear() - 15, 0, 1)).toISOString().slice(0, 10);
     await db.update(s.players).set({ birthDate: fifteen }).where(inArray(s.players.id, young.map((p) => p.id)));
