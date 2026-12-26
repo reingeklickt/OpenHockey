@@ -44,7 +44,7 @@ export default function Einschaetzungen() {
       {data && data.players.length > 0 && (
         <GroupedList title={without ? t("teamOhne", { team: team?.name ?? "", anzahl: without }) : team?.name} footer={<WhoSees>{t("werSiehtTeam")}</WhoSees>}>
           {data.players.map((p) => (
-            <Row key={p.id} href={`/einschaetzungen/spieler/${p.id}`} sub={p.last ? t("zuletzt", { datum: numericDay(p.last.heldOn), anzahl: p.count }) : undefined}
+            <Row key={p.id} href={`/einschaetzungen/spieler/${p.id}?team=${teamId}`} sub={p.last ? t("zuletzt", { datum: numericDay(p.last.heldOn), anzahl: p.count }) : undefined}
               value={p.last ? <StatusPill tone={p.last.shared ? "success" : "neutral"}>{p.last.shared ? t("freigegeben") : t("nurTrainerstab")}</StatusPill> : undefined}>
               {p.name}
             </Row>

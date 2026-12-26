@@ -56,5 +56,5 @@ System: Die Adressen sind dieselben.
 - `GET /imports/<bereich>/template`: Vorlage als CSV
 - `POST /imports/<bereich>` mit `csv` und `apply` (`false` = nur Vorschau)
 
-Alle brauchen das Recht `club:settings` (Admin). Höchstens 60 Aufrufe je Konto in 15 Minuten. Ein weiterer Bereich ist ein weiterer Eintrag in
+Alle brauchen das Recht `club:settings` (Admin). Das Einlesen (auch als Vorschau) ist auf 60 Aufrufe je Konto in 15 Minuten begrenzt, Vorlagen nicht. Ein weiterer Bereich ist ein weiterer Eintrag in
 `apps/api/src/data-import/kinds.ts` mit Beispielzeilen in `samples.ts` und Texten unter `datenimport.arten`.

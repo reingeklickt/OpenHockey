@@ -8,11 +8,11 @@ import type { Assessment, Criterion } from "./types";
 import s from "./assessments.module.css";
 
 /** Neue Einschätzung oder eine bestehende ändern. Jedes Kriterium darf offen bleiben. */
-export function AssessmentForm({ playerId, today, teams, criteria, item, onDone }: {
-  playerId: string; today: string; teams: { id: string; name: string }[]; criteria: Criterion[]; item: Assessment | null; onDone: (saved: boolean) => void;
+export function AssessmentForm({ playerId, today, teams, initialTeam, criteria, item, onDone }: {
+  playerId: string; today: string; teams: { id: string; name: string }[]; initialTeam?: string; criteria: Criterion[]; item: Assessment | null; onDone: (saved: boolean) => void;
 }) {
   const t = useTranslations("einschaetzungen");
-  const [teamId, setTeamId] = useState(teams[0]?.id ?? "");
+  const [teamId, setTeamId] = useState(initialTeam ?? teams[0]?.id ?? "");
   const [heldOn, setHeldOn] = useState(item?.heldOn ?? today);
   const [scores, setScores] = useState<Record<string, number>>(Object.fromEntries((item?.scores ?? []).map((x) => [x.criterionId, x.value])));
   const [strengths, setStrengths] = useState(item?.strengths ?? "");

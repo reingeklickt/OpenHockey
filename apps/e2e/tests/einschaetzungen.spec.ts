@@ -60,6 +60,16 @@ test.describe("Einschätzungen und Spielvorbereitung", () => {
     await expect(page.getByRole("checkbox", { name: /^Einschätzungen/ })).not.toBeChecked();
   });
 
+  test("Spieler in zwei Teams: das Team aus der Liste ist vorgewählt, und der Rückweg führt dorthin", async ({ page }) => {
+    const [a, b] = ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"];
+    await page.route("**/api/players/*/assessments", (r) => r.fulfill({ json: { canManage: true, name: "Kim Muster", teams: [{ id: a, name: "U15" }, { id: b, name: "U17" }], criteria: [], items: [] } }));
+    await login(page, users.coach);
+    await page.goto(`/einschaetzungen/spieler/00000000-0000-4000-8000-000000000001?team=${b}`);
+    await expect(page.getByRole("main").getByRole("link", { name: "Einschätzungen", exact: true })).toHaveAttribute("href", `/einschaetzungen?team=${b}`);
+    await page.getByRole("button", { name: "Neue Einschätzung" }).click();
+    await expect(page.getByLabel("Team", { exact: true })).toHaveValue(b);
+  });
+
   test("Spielvorbereitung: Hinweise erst nach der Freigabe am Termin", async ({ page }) => {
     await login(page, users.coach);
     await openNewEvent(page);

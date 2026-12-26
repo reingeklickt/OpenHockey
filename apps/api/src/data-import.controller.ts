@@ -36,7 +36,7 @@ class Rollback extends Error {
  */
 @ApiTags("admin")
 @Controller()
-@UseGuards(AuthGuard, ThrottlerGuard)
+@UseGuards(AuthGuard)
 export class DataImportController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
@@ -69,6 +69,7 @@ export class DataImportController {
 
   @Post("imports/:kind")
   @HttpCode(200)
+  @UseGuards(ThrottlerGuard) // nur das Einlesen; auf der ganzen Klasse sperrte die knappe Passwortgrenze die Vorlagen nach wenigen Klicks
   @Throttle({ default: { limit: 60, ttl: 15 * 60_000 } })
   async import(@Param("kind") id: string, @Body() body: unknown, @Req() req: any): Promise<DataImportResult> {
     const a = this.admin(req);
