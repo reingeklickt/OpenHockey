@@ -1,6 +1,6 @@
 import Papa from "papaparse";
-import { localToUtc } from "@openhockey/shared";
-import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, parseDay } from "../csv-import";
+import { addDaysKeepLocalTime, localToUtc } from "@openhockey/shared";
+import { extraCells, IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, parseDay } from "../csv-import";
 
 /**
  * M15 Teil C (Plan Abschnitt „Verbandsdaten“): austauschbare Schnittstelle für Spielplan und Spielberichte von außen.
@@ -71,6 +71,8 @@ export function parseFixtureCsv(csv: string, tz: string): FixtureResult {
     const r = { date: "", time: "", end: "", opponent: "", home: "", location: "", competition: "", id: "" } as Row;
     header.forEach((k, j) => { if (k) r[k] = (cells[j] ?? "").trim(); });
     const fail = (message: string) => errors.push({ line, message });
+    const extra = extraCells(data[0]!, cells);
+    if (extra) return fail(extra);
     if (Object.values(r).some((v) => /^[=+\-@\t\r]/.test(v))) return fail("Zelle beginnt mit =, +, -, @ (nicht erlaubt)");
     if (/\uFFFD/.test(Object.values(r).join(""))) return fail("Umlaute kaputt: Datei bitte als \"CSV UTF-8\" speichern");
     const day = parseDay(r.date);
@@ -87,7 +89,7 @@ export function parseFixtureCsv(csv: string, tz: string): FixtureResult {
       const end = time(r.end);
       if (!end) return fail("Ende als HH:MM angeben");
       endsAt = localToUtc(`${day}T${end}`, tz);
-      if (endsAt <= startsAt) endsAt = new Date(endsAt.getTime() + 24 * 3600_000);
+      if (endsAt <= startsAt) endsAt = addDaysKeepLocalTime(endsAt, 1, tz);
     }
     const externalId = r.id ? `id:${r.id}` : `${day}|${r.opponent.toLowerCase()}`;
     if (seen.has(externalId)) return fail(`Doppelt in der Datei (wie Zeile ${seen.get(externalId)})`);

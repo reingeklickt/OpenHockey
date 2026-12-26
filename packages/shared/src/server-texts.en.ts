@@ -183,6 +183,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Dieses Datum gibt es nicht": "This date does not exist",
   "Dieses Ereignis wurde im Spielbericht gelöscht.": "This event was deleted in the game report.",
   "Dieses Konto ist schon das Spielerkonto eines anderen Spielers.": "This account is already the player account of another player.",
+  "Mehr Einträge als Spalten in der Kopfzeile ({0}). Text mit Trennzeichen bitte in Anführungszeichen setzen.": "More entries than columns in the header row ({0}). Please put text containing separators in quotation marks.",
   "Doppelt in der Datei (wie Zeile {0})": "Duplicate in the file (like row {0})",
   "Drittel außerhalb des Spiels": "Period outside the game",
   "Du bist die einzige Admin-Person von {0}. Bitte zuerst eine andere Person zum Admin machen.": "You are the only admin of {0}. Please make another person an admin first.",

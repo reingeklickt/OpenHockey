@@ -1,9 +1,9 @@
 import { HttpException } from "@nestjs/common";
 import { and, eq, isNull } from "drizzle-orm";
 import Papa from "papaparse";
-import { localDate, localToUtc, type Action, type ActorContext, type ModuleId } from "@openhockey/shared";
+import { addDaysKeepLocalTime, localDate, localToUtc, type Action, type ActorContext, type ModuleId } from "@openhockey/shared";
 import { ReleaseError, schema as s, type Tx } from "@openhockey/db";
-import { IMPORT_MAX_BYTES, parseDay } from "../csv-import";
+import { extraCells, IMPORT_MAX_BYTES, parseDay } from "../csv-import";
 import { pgCode } from "../http";
 
 /**
@@ -136,7 +136,7 @@ export class ImportContext {
     const startsAt = this.at(date, from);
     if (!to) return { startsAt, endsAt: new Date(startsAt.getTime() + minutes * 60_000) };
     const endsAt = this.at(date, to);
-    return { startsAt, endsAt: endsAt > startsAt ? endsAt : new Date(endsAt.getTime() + 86_400_000) };
+    return { startsAt, endsAt: endsAt > startsAt ? endsAt : addDaysKeepLocalTime(endsAt, 1, this.tz) };
   }
 
   // ---------- Bezüge ----------
@@ -230,7 +230,9 @@ export function parseImportCsv(csv: string, kind: Pick<ImportKind, "columns">): 
     if (cells.every((c) => !c.trim())) return;
     const values = new Map(header.map((h, j) => [h, (cells[j] ?? "").trim()]));
     const all = [...values.values()];
-    if (all.some((v) => /^[=+\-@]/.test(v))) errors.push({ line, message: "Zelle beginnt mit =, +, -, @ (nicht erlaubt)" });
+    const extra = extraCells(head, cells);
+    if (extra) errors.push({ line, message: extra });
+    else if (all.some((v) => /^[=+\-@]/.test(v))) errors.push({ line, message: "Zelle beginnt mit =, +, -, @ (nicht erlaubt)" });
     else if (all.some((v) => v.includes("\uFFFD"))) errors.push({ line, message: "Umlaute kaputt: Datei bitte als \"CSV UTF-8\" speichern" });
     else if (all.some((v) => v.length > CELL_MAX)) errors.push({ line, message: "Eintrag zu lang" });
     else rows.push({ line, get: (column) => values.get(column) ?? "" });

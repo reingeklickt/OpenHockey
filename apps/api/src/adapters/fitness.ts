@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 import { FITNESS_CSV_COLUMNS, FITNESS_MAX_ROWS, withSessionLoad, type FitnessAdapterId, type FitnessRow } from "@openhockey/shared";
-import { IMPORT_MAX_BYTES, parseDay } from "../csv-import";
+import { extraCells, IMPORT_MAX_BYTES, parseDay } from "../csv-import";
 
 /**
  * v0.9.0 Teil I: austauschbare Schnittstelle für Fitnessdaten (Muster wie der Spielplan-Adapter aus M15). Jeder Adapter liefert
@@ -50,6 +50,8 @@ export function parseFitnessCsv(csv: string, modules: ReadonlySet<string>): Fitn
     const line = i + 2;
     const fail = (message: string) => errors.push({ line, message });
     const cell = (j: number) => (cells[j] ?? "").trim();
+    const extra = extraCells(data[0]!, cells);
+    if (extra) return fail(extra);
     if (cells.some((v) => /^[=+\-@\t\r]/.test(v.trim()) && num(v.trim()) === null)) return fail("Zelle beginnt mit =, +, -, @ (nicht erlaubt)");
     const day = parseDay(cell(dateCol));
     if (!day) return fail("Datum als TT.MM.JJJJ angeben");

@@ -10,7 +10,7 @@ import { and, count, eq, isNull } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedTestverein } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
-import { parseImportCsv } from "./data-import/framework";
+import { ImportContext, parseImportCsv } from "./data-import/framework";
 import { IMPORT_KINDS } from "./data-import/kinds";
 import { testClubCsv } from "./export-testverein-csv";
 import { hashToken } from "./secret-token";
@@ -166,6 +166,24 @@ describe("Daten importieren", () => {
     expect(await problems("venues", "")).toEqual(["0 Datei ist leer"]);
     const en = await admin.post("/imports/venues").set("Origin", ORIGIN).set("Accept-Language", "en").send({ csv: "halle;art\nOsthalle;schwimmbad", apply: true }).expect(400);
     expect(en.body.details).toEqual(["Row 2: Column art: “schwimmbad” does not exist"]);
+  });
+
+  it("mehr Einträge als Spalten: Fehler mit Zeile statt stillem Wegfall, leere Zellen und Text in Anführungszeichen gehen (#264)", async () => {
+    const before = await n(s.venues);
+    const r = await send("venues", "halle;adresse;art\nZusatzhalle;Weg 1;eis;Hinweis", true).expect(400);
+    expect(r.body.details).toEqual(["Zeile 2: Mehr Einträge als Spalten in der Kopfzeile (3). Text mit Trennzeichen bitte in Anführungszeichen setzen."]);
+    expect(await n(s.venues)).toBe(before);
+    expect(await problems("venues", "halle;adresse;art\nZusatzhalle;\"Weg 1; Hof\";eis;;")).toEqual([]);
+    const en = await admin.post("/imports/venues").set("Origin", ORIGIN).set("Accept-Language", "en").send({ csv: "halle;art\nA;eis;B", apply: true }).expect(400);
+    expect(en.body.details).toEqual(["Row 2: More entries than columns in the header row (2). Please put text containing separators in quotation marks."]);
+  });
+
+  it("Ende nach Mitternacht gilt am nächsten Kalendertag, auch bei der Zeitumstellung (#263)", () => {
+    const ctx = new ImportContext(db as never, { clubId } as never);
+    const end = (day: string) => ctx.range(day, "23:30", "04:00", 60).endsAt.toISOString();
+    expect(end("2026-03-28")).toBe("2026-03-29T02:00:00.000Z");
+    expect(end("2026-10-24")).toBe("2026-10-25T03:00:00.000Z");
+    expect(end("2026-11-27")).toBe("2026-11-28T03:00:00.000Z");
   });
 
   it("Saisons: überlappende Zeiten und halbe Wechselfristen werden erklärt", async () => {
