@@ -13,6 +13,7 @@ import { loadConfig } from "./config";
 import { parseImportCsv } from "./data-import/framework";
 import { IMPORT_KINDS } from "./data-import/kinds";
 import { testClubCsv } from "./export-testverein-csv";
+import { hashToken } from "./secret-token";
 import { setupApp } from "./setup";
 
 /**
@@ -74,6 +75,7 @@ beforeAll(async () => {
     { clubId, userId: await person("chef@import.test", "Alex Chef"), role: "admin" },
     { clubId, userId: await person("kader@import.test", "Kim Kader"), role: "squad_manager" },
     { clubId: other!.id, userId: await person("fremd@import.test", "Robin Fremd"), role: "admin" },
+    { clubId: other!.id, userId: await person("woanders@import.test", "Wiebke Woanders"), role: "squad_manager" },
   ]);
   const { module, auth } = appModule(loadConfig({ DATABASE_URL: url(TARGET), APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any));
   const mod = await Test.createTestingModule({ imports: [module] }).overrideGuard(ThrottlerGuard).useValue({ canActivate: () => true }).compile();
@@ -187,7 +189,7 @@ describe("Daten importieren", () => {
     const csv = "name;email;team;aufgabe;lizenz_1;lizenz_1_bis\nRobin Fremd;fremd@import.test;U15;Betreuung;Trainerlizenz C;31.12.2027";
     const r = await put("staff", csv);
     expect(r.counts).toMatchObject({ new: 1, invites: 1 });
-    expect(r.warningCount).toBe(1);
+    expect(r.warningCount).toBe(0);
     const [u] = await db.select().from(s.users).where(eq(s.users.email, "fremd@import.test"));
     expect(await n(s.staffAssignments, eq(s.staffAssignments.userId, u!.id))).toBe(0);
     expect(await n(s.personProfiles, eq(s.personProfiles.userId, u!.id))).toBe(0);
@@ -247,7 +249,48 @@ describe("Daten importieren", () => {
     expect((await put("staff", csv)).counts).toEqual({ new: 0, updated: 0, exists: 1, invites: 0 });
     const [kai] = await db.select().from(s.users).where(eq(s.users.email, "kai@import.test"));
     expect(await n(s.clubInvitations, eq(s.clubInvitations.userId, kai!.id))).toBe(0);
-    expect(await problems("staff", `${head}Robin Fremd;fremd@import.test;U13;Betreuung;30.11.2026`)).toEqual([expect.stringMatching(/^2 Diese Person hat schon ein Konto/)]);
+  });
+
+  /** Sicherheit: Sonst findet ein Admin über die Vorschau heraus, welche E-Mails anderswo auf dem Server ein Konto haben. */
+  it("Vorschau: E-Mail mit Konto in einem anderen Verein sieht genauso aus wie eine unbekannte", async () => {
+    const staffHead = "name;email;team;aufgabe;von;bis;lizenz_1;lizenz_1_bis\n", playerHead = "vorname;nachname;geburtsdatum;team;email;eltern_name_1;eltern_email_1\n";
+    const cases: [string, (mail: string) => string][] = [
+      ["staff", (m) => `${staffHead}Pia Probe;${m};U15;Betreuung;;;;`],
+      ["staff", (m) => `${staffHead}Pia Probe;${m};;;;;Trainerlizenz C;31.12.2027`],
+      ["staff", (m) => `${staffHead}Pia Probe;${m};;;;;;`],
+      ["staff", (m) => `${staffHead}Pia Probe;${m};U15;Betreuung;;30.11.2026;;`],
+      ["staff", (m) => `${staffHead}Pia Probe;${m};U15;Betreuung;;30.11.2026;C;\nPia Probe;${m};U15;Betreuung;01.12.2026;;C;\nPia Probe;${m};U15;Betreuung;15.12.2026;;C;31.12.2027\nPia Probe;${m};U13;Co-Trainer;;;;\nPia Probe;${m};U13;Co-Trainer;;;;`],
+      ["staff", (m) => `${staffHead}${Array.from({ length: 11 }, (_, i) => `Pia Probe;${m};;;;;Lizenz ${i};`).join("\n")}`],
+      ["players", (m) => `${playerHead}Lia;Probe;01.02.2009;;${m};;\nMia;Probe;01.02.2008;;${m};;`],
+      ["players", (m) => `${playerHead}Lia;Probe;01.02.2009;;${m};;\nLia;Probe;01.02.2009;;zweite@import.test;;`],
+      ["players", (m) => `${playerHead}Lia;Probe;01.02.2009;;${m};Lia Probe;${m}`],
+      ["players", (m) => `${playerHead}Lia;Probe;01.02.2009;;${m};;\nMia;Probe;01.02.2016;;;Lia Probe;${m}\nLia;Probe;01.02.2009;;${m};;`],
+    ];
+    for (const [i, [kind, csv]] of cases.entries()) {
+      const unknown = (await send(kind, csv("unbekannt@import.test")).expect(200)).body;
+      expect((await send(kind, csv("woanders@import.test")).expect(200)).body, `Fall ${i + 1}`).toEqual(unknown);
+    }
+  });
+
+  it("Trainerstab: Zeitraum, Funktion und Lizenzen gelten nach der Bestätigung", async () => {
+    const csv = "name;email;team;aufgabe;funktion;von;bis;lizenz_1;lizenz_1_bis\nWiebke Woanders;woanders@import.test;U15;Betreuung;Material;01.10.2026;30.11.2026;Trainerlizenz C;31.12.2027\nWiebke Woanders;woanders@import.test;U15;Betreuung;;01.12.2026;;;";
+    expect((await put("staff", csv)).counts).toEqual({ new: 1, updated: 1, exists: 0, invites: 1 });
+    expect((await put("staff", csv)).counts).toEqual({ new: 0, updated: 0, exists: 2, invites: 0 });
+    const [u] = await db.select().from(s.users).where(eq(s.users.email, "woanders@import.test"));
+    expect(await n(s.staffAssignments, eq(s.staffAssignments.userId, u!.id))).toBe(0);
+    const token = "test-token-woanders";
+    await db.update(s.clubInvitations).set({ tokenHash: hashToken(token) }).where(eq(s.clubInvitations.userId, u!.id));
+    const own = await login("woanders@import.test");
+    const seen = await own.post("/invitations/preview").set("Origin", ORIGIN).send({ token });
+    expect(seen.body.licenses).toEqual(["Trainerlizenz C"]);
+    expect((await own.post("/invitations/accept").set("Origin", ORIGIN).send({ token })).body).toEqual({ ok: true });
+    const staff = await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, u!.id)).orderBy(s.staffAssignments.validFrom);
+    expect(staff.map((x) => [x.title, x.validFrom.toISOString(), x.validTo?.toISOString()])).toEqual([
+      ["Material", "2026-09-30T22:00:00.000Z", "2026-11-30T23:00:00.000Z"], [null, "2026-11-30T23:00:00.000Z", undefined]]);
+    const [profile] = await db.select().from(s.personProfiles).where(eq(s.personProfiles.userId, u!.id));
+    expect(profile!.licenses).toEqual([{ name: "Trainerlizenz C", validUntil: "2027-12-31" }]);
+    const [log] = await db.select().from(s.auditLog).where(eq(s.auditLog.action, "invitation:accept"));
+    expect(log!.subject).not.toHaveProperty("licenses");
   });
 
   it("zwei gleichzeitige Läufe derselben Datei legen nichts doppelt an", async () => {

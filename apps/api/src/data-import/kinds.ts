@@ -6,7 +6,7 @@ import {
 import { addStaffEntry, personInClub, releasePlayersFromTeam, schema as s, seedMetricTemplate, type Tx } from "@openhockey/db";
 import { z } from "zod";
 import { DEFAULT_GAME_MINUTES } from "../adapters/game-data";
-import { invitePerson, type Grants } from "../admin.controller";
+import { addLicenses, invitePerson, mergeLicenses, type Grants } from "../admin.controller";
 import { parseDecimal } from "../csv-import";
 import { parse } from "../http";
 import { dotted, nameKey, nextDay, pickPlayer, RowError, sameName, type ImportContext, type ImportKind, type ImportRow, type Team } from "./framework";
@@ -151,6 +151,8 @@ const players: ImportKind = {
     const all = await ctx.allPlayers();
     /** Eltern je E-Mail bündeln (Geschwister): eine Einladung mit allen Kindern. */
     const invites = new Map<string, { name: string; players: Set<string>; row: ImportRow }>();
+    /** Eigene Spielerkonten dieser Datei. Vor der Suche nach Konten geprüft, damit neue und bekannte E-Mails gleich behandelt sind. */
+    const ownMail = new Map<string, string>(), mailOwner = new Map<string, string>();
     await ctx.each(rows, async (row, tx) => {
       const firstName = ctx.needText(row, "vorname", 60), lastName = ctx.needText(row, "nachname", 60), birthDate = ctx.needDay(row, "geburtsdatum");
       if (birthDate > localDate(ctx.now, ctx.tz)) throw new RowError("Geburtsdatum liegt in der Zukunft");
@@ -179,6 +181,12 @@ const players: ImportKind = {
         }
       }
       const own = row.get("email") ? cleanEmail(row, "email") : null;
+      if (own) {
+        if ((mailOwner.get(own) ?? player.id) !== player.id) throw new RowError("Dieses Konto ist schon das Spielerkonto eines anderen Spielers.");
+        if ((ownMail.get(player.id) ?? own) !== own) throw new RowError("Für diesen Spieler steht schon eine andere E-Mail in der Datei");
+        mailOwner.set(own, player.id);
+        ownMail.set(player.id, own);
+      }
       if (own && !player.userId) {
         if (ageOn(new Date(birthDate), ctx.now) < PLAYER_ACCOUNT_MIN_AGE) throw new RowError(`Ein eigenes Spielerkonto gibt es erst ab ${PLAYER_ACCOUNT_MIN_AGE} Jahren.`);
         const known = await findUser(tx, own);
@@ -227,6 +235,8 @@ const staff: ImportKind = {
     const { clubId, userId: by } = ctx.actor;
     /** Konten, die diese Datei angelegt hat: gehören zum Verein, auch wenn erst eine spätere Zeile das Team bringt. */
     const created = new Set<string>();
+    /** Konten mit offener Einladung aus dieser Datei: je Person zählt eine. */
+    const invited = new Set<string>();
     await ctx.each(rows, async (row, tx) => {
       const name = ctx.needText(row, "name", 120), mail = cleanEmail(row, "email");
       const team = row.get("team") ? ctx.team(row) : null;
@@ -242,14 +252,19 @@ const staff: ImportKind = {
       const over = !period || (!!period.validTo && period.validTo <= ctx.now);
       const former = !!user && !member && over && await hasStaffHistory(tx, user.id, clubId);
       if (user && !member && !former) {
-        // Konto aus einem anderen Verein: Rollen gelten erst, wenn die Person die Einladung bestätigt.
-        if (!team || over) throw new RowError("Diese Person hat schon ein Konto, gehört aber nicht zum Verein. Bitte zuerst mit einer laufenden Aufgabe in einem Team einlesen.");
-        const waiting = await tx.select({ grants: s.clubInvitations.grants }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user.id)));
-        if (waiting.some((w) => (w.grants as Grants).staff.some((x) => x.teamId === team.id && x.role === role))) return "exists";
-        await invitePerson(tx, clubId, by, { email: mail, name, staff: [{ teamId: team.id, role: role! }], parentOfPlayerIds: [] });
-        ctx.counts.invites++;
-        ctx.warn(row, "Die Person hat schon ein Konto. Team und Lizenzen gelten erst, wenn sie die Einladung bestätigt, das Team dann ohne Enddatum; Lizenzen danach noch einmal einlesen.");
-        return "new";
+        // Konto aus einem anderen Verein: Alles gilt erst, wenn die Person die Einladung bestätigt. Zahlen und Meldungen müssen genau
+        // die einer neuen E-Mail sein, sonst verrät schon die Vorschau, wer anderswo ein Konto hat.
+        const [waiting] = await tx.select({ grants: s.clubInvitations.grants }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user.id)));
+        const open = waiting?.grants as Grants | undefined;
+        const task = team && role && period && !open?.staff.some((x) => x.teamId === team.id && x.role === role
+          && (!x.validTo || new Date(x.validTo) > period.validFrom) && (!period.validTo || (x.validFrom ? new Date(x.validFrom) : ctx.now) < period.validTo))
+          ? [{ teamId: team.id, role, title: ctx.text(row, "funktion", 60) || null, validFrom: period.validFrom.toISOString(), validTo: period.validTo?.toISOString() ?? null }] : [];
+        const merged = mergeLicenses(open?.licenses ?? [], licences);
+        if (merged) parse(licensesSchema, { licenses: merged });
+        if (open && !task.length && !merged) return "exists";
+        await invitePerson(tx, clubId, by, { email: mail, name, staff: task, parentOfPlayerIds: [], licenses: merged ? licences : [] });
+        if (!invited.has(user.id)) { invited.add(user.id); ctx.counts.invites++; }
+        return open ? "updated" : "new";
       }
       if (!user) {
         const r = await invitePerson(tx, clubId, by, { email: mail, name, staff: [], parentOfPlayerIds: [] });
@@ -261,17 +276,7 @@ const staff: ImportKind = {
         const { validFrom, validTo } = period;
         if (await addStaffEntry(tx, { userId: user.id, teamId: team.id, role, title: ctx.text(row, "funktion", 60) || null, validFrom, validTo }) && result === "exists") result = "updated";
       }
-      if (licences.length) {
-        const [profile] = await tx.select({ l: s.personProfiles.licenses }).from(s.personProfiles).where(and(eq(s.personProfiles.userId, user.id), eq(s.personProfiles.clubId, clubId)));
-        const old = (profile?.l ?? []) as License[];
-        const merged = [...old.filter((o) => !licences.some((l) => sameName(l.name, o.name))), ...licences.map((l) => (l.validUntil ? l : { name: l.name }))];
-        const fresh = licences.some((l) => !old.some((o) => sameName(o.name, l.name) && (o.validUntil ?? null) === (l.validUntil ?? null)));
-        if (fresh) {
-          const { licenses } = parse(licensesSchema, { licenses: merged });
-          await tx.insert(s.personProfiles).values({ userId: user.id, clubId, licenses }).onConflictDoUpdate({ target: [s.personProfiles.userId, s.personProfiles.clubId], set: { licenses, updatedAt: new Date() } });
-          if (result === "exists") result = "updated";
-        }
-      }
+      if (await addLicenses(tx, user.id, clubId, licences) && result === "exists") result = "updated";
       if (result === "new") created.add(user.id);
       return result;
     });

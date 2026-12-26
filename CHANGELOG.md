@@ -20,6 +20,7 @@ Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Einwilligungen zu Wellness, Belastung, Fitnessdaten, Vitalwerten, Gesundheit und Video speichern, welche Fassung des Textes angezeigt wurde.
 
 ### Behoben
+- Daten importieren: Die Vorschau verrät nicht mehr, ob eine E-Mail schon ein Konto in einem anderen Verein hat. Neue und bekannte Personen ergeben dieselben Zahlen und Meldungen. Bestätigt eine Person mit Konto die Einladung, gelten jetzt auch Zeitraum, Funktion und Lizenzen aus der Datei. Dieselbe E-Mail bei zwei Spielern oder zwei eigene E-Mails bei einem Spieler sind ein Zeilenfehler.
 - Auskunft: In den Texten der Einschätzungen sind Namen anderer Spieler geschwärzt, wie schon bei den Videos. Beim Anonymisieren verschwindet der Name eines Spielers auch aus Einschätzungen anderer Spieler und aus Spielvorbereitungen.
 - Einschätzungen: Wer das Recht über eine Gruppe hat, ohne Trainer zu sein, findet sie jetzt im Menü unter „Leistung“.
 - Daten importieren: Die Vorlagen lassen sich beliebig oft herunterladen. Bisher kam nach fünf Vorlagen für 15 Minuten „Zu viele Versuche“, obwohl es zwölf Bereiche gibt.

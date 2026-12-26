@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, toLocale, type ActorContext, type InviteUserInput } from "@openhockey/shared";
+import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, licensesSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, toLocale, type ActorContext, type InviteUserInput, type License } from "@openhockey/shared";
 import { addStaffEntry, enqueueSystemMail, staffNotEndedAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard } from "./auth.guard";
@@ -20,7 +20,29 @@ export const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 export const FAILED_MAIL_WINDOW_MS = 7 * 24 * 3600_000;
 
 /** `groups` fehlt in Einladungen von vor M11 (JSON in club_invitations): immer über `groupsOf` lesen. */
-export type Grants = Pick<InviteUserInput, "clubRole" | "staff" | "parentOfPlayerIds" | "playerSelfId"> & { groups?: InviteUserInput["groups"] };
+export type Grants = Pick<InviteUserInput, "clubRole" | "parentOfPlayerIds" | "playerSelfId"> & {
+  /** Zeitraum und freie Funktion gibt nur der Datenimport mit, sonst gilt die Aufgabe ab der Bestätigung ohne Ende. */
+  staff: (InviteUserInput["staff"][number] & { title?: string | null; validFrom?: string; validTo?: string | null })[];
+  groups?: InviteUserInput["groups"];
+  /** Nur aus dem Datenimport. */
+  licenses?: License[];
+};
+/** Ergänzt Lizenzen; dieselbe Lizenz bekommt das neue Ablaufdatum. `null`: nichts Neues. */
+export function mergeLicenses(old: License[], add: License[]): License[] | null {
+  const same = (a: License, b: License) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+  if (add.every((l) => old.some((o) => same(o, l) && (o.validUntil ?? null) === (l.validUntil ?? null)))) return null;
+  return [...old.filter((o) => !add.some((l) => same(l, o))), ...add.map((l) => (l.validUntil ? l : { name: l.name }))];
+}
+/** Speichert Lizenzen einer Person im Verein, vorhandene bleiben. `false`: war alles schon da. */
+export async function addLicenses(tx: Tx, userId: string, clubId: string, add: License[]): Promise<boolean> {
+  if (!add.length) return false;
+  const [profile] = await tx.select({ l: s.personProfiles.licenses }).from(s.personProfiles).where(and(eq(s.personProfiles.userId, userId), eq(s.personProfiles.clubId, clubId)));
+  const merged = mergeLicenses((profile?.l ?? []) as License[], add);
+  if (!merged) return false;
+  const { licenses } = parse(licensesSchema, { licenses: merged });
+  await tx.insert(s.personProfiles).values({ userId, clubId, licenses }).onConflictDoUpdate({ target: [s.personProfiles.userId, s.personProfiles.clubId], set: { licenses, updatedAt: new Date() } });
+  return true;
+}
 const groupsOf = (g: Grants) => g.groups ?? [];
 
 /** Prüft, dass alle Teams und Spieler zum Verein gehören. Wirft 400 sonst. */
@@ -74,7 +96,10 @@ export async function linkPlayerAccount(tx: Tx, clubId: string, userId: string, 
 /** Überträgt Rollen, Teams und Kinder auf ein Konto. Idempotent. */
 export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Grants) {
   if (g.clubRole) await tx.insert(s.clubRoles).values({ userId, clubId, role: g.clubRole }).onConflictDoNothing();
-  for (const x of g.staff) await addStaffEntry(tx, { userId, teamId: x.teamId, role: x.role });
+  for (const x of g.staff) {
+    await addStaffEntry(tx, { userId, teamId: x.teamId, role: x.role, title: x.title, validFrom: x.validFrom ? new Date(x.validFrom) : undefined, validTo: x.validTo ? new Date(x.validTo) : null });
+  }
+  await addLicenses(tx, userId, clubId, g.licenses ?? []);
   if (g.playerSelfId) await linkPlayerAccount(tx, clubId, userId, g.playerSelfId);
   // M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent).
   for (const x of groupsOf(g)) {
@@ -138,7 +163,7 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | n
   }
   const prev = (await tx.select().from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id))))[0];
   const g = prev ? mergeGrants(prev.grants as Grants, input)
-    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId, groups: groupsOf(input) };
+    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId, groups: groupsOf(input), licenses: input.licenses };
   if (g.playerSelfId && g.parentOfPlayerIds.includes(g.playerSelfId)) throw new BadRequestException("Ein Spieler kann nicht sein eigener Elternteil sein.");
   await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id)));
   const [inv] = await tx.insert(s.clubInvitations).values({
@@ -158,10 +183,11 @@ async function hasPassword(tx: Tx, userId: string) {
 function mergeGrants(a: Grants, b: Grants): Grants {
   return {
     clubRole: b.clubRole ?? a.clubRole,
-    staff: [...a.staff, ...b.staff.filter((x) => !a.staff.some((y) => y.teamId === x.teamId && y.role === x.role))],
+    staff: [...a.staff, ...b.staff.filter((x) => !a.staff.some((y) => y.teamId === x.teamId && y.role === x.role && y.validFrom === x.validFrom))],
     parentOfPlayerIds: [...new Set([...a.parentOfPlayerIds, ...b.parentOfPlayerIds])],
     playerSelfId: b.playerSelfId ?? a.playerSelfId,
     groups: [...groupsOf(a), ...groupsOf(b).filter((x) => !groupsOf(a).some((y) => y.groupId === x.groupId && y.functionId === x.functionId))],
+    licenses: mergeLicenses(a.licenses ?? [], b.licenses ?? []) ?? a.licenses,
   };
 }
 
@@ -508,6 +534,7 @@ export class InvitationsController {
       player: self ? `${self.firstName} ${self.lastName}` : null,
       /** M11: Gruppen (mit Funktion), in die die Person aufgenommen wird. */
       groups: await this.groupNames(groupsOf(g)),
+      licenses: (g.licenses ?? []).map((l) => l.name),
     };
   }
 
@@ -515,12 +542,13 @@ export class InvitationsController {
   async accept(@Body() body: unknown, @Req() req: any) {
     const inv = await this.find(req, body);
     const g = inv.grants as Grants;
+    const { licenses: _, ...logged } = g; // Lizenzen gehören nicht ins Protokoll
     await this.db.transaction(async (tx) => {
       const gone = await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.id, inv.id)).returning({ id: s.clubInvitations.id });
       if (gone.length === 0) throw new NotFoundException(); // gleichzeitig schon bestätigt
       await assertGrantsInClub(tx, inv.clubId, g);
       await applyGrants(tx, req.user.id, inv.clubId, g);
-      await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:accept", subject: { invitationId: inv.id, ...g } });
+      await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:accept", subject: { invitationId: inv.id, ...logged } });
     });
     return { ok: true };
   }
