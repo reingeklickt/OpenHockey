@@ -47,7 +47,7 @@ Bewertet wird aus Sicht der Kinder, Jugendlichen und Eltern, nicht aus Sicht des
 | Gegner, Schiedsrichter und Zuschauer wissen nichts von der Aufnahme | mittel | Kein Markieren von Personen, die nicht zum Team gehören | Aushang oder Ansage; Absprache mit dem anderen Verein (Abschnitt 4) | gering |
 | Die automatische Erkennung wird zur Überwachung einzelner Kinder | mittel | Nur Personen je Sekunde und Rahmen im Bild; keine Namen, Gesichter, Rückennummern und keine Verfolgung | Kein Modell einsetzen, das einzelne Personen erkennt, ohne diese Prüfung zu wiederholen | gering |
 | Server oder Sicherung geraten in fremde Hände | hoch | Rechte auf dem Server geprüft, Zugangsschlüssel verschlüsselt, Sicherungen nur für den Betreiber lesbar | Platten verschlüsseln, Updates einspielen, Kopie außer Haus verschlüsseln | mittel |
-| Daten bleiben nach Widerruf oder Austritt liegen | mittel | Widerruf löscht Gesundheitsdaten sofort; stündlicher Löschlauf | Widerruf per Brief oder Mail am selben Tag eintragen; Teamvideos nach Prüfliste Video, Frage 9, behandeln | mittel |
+| Daten bleiben nach Widerruf oder Austritt liegen | mittel | Widerruf löscht Gesundheitsdaten sofort; Teamvideos mit einem Kind unter 14 sind ohne Entscheidung nach 14 Tagen gesperrt; stündlicher Löschlauf | Widerruf per Brief oder Mail am selben Tag eintragen; Hinweis „Videos prüfen“ zeitnah abarbeiten (Prüfliste Video, Frage 9) | mittel |
 
 ## 4. Regeln, die der Verein vor dem Start beschließt
 

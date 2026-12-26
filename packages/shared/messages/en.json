@@ -3275,7 +3275,7 @@
     "einwilligungTitel": "Video consent",
     "einwilligungWiderrufen": "Withdraw",
     "einwilligungWiderrufenFertig": "Withdrawn. {count, plural, =0 {There were no tags.} one {# tag deleted.} other {# tags deleted.}}",
-    "einwilligungWiderrufenText": "Tags in videos are deleted and personal shares are withdrawn. Team videos stay with the coaching staff until their deletion date.",
+    "einwilligungWiderrufenText": "Markers in videos are deleted and personal shares withdrawn. Team videos stay with the coaching staff until their deletion date. If the player was under 14 when filmed, the staff review each of these videos within 14 days, otherwise it is locked.",
     "einwilligungWiderrufenTitel": "Withdraw consent for {name}?",
     "endeSetzen": "End here",
     "entfernen": "Remove",
@@ -3489,7 +3489,17 @@
         "goaltender": "Goaltender",
         "referee": "Referee"
       }
-    }
+    },
+    "pruefen": "Review by {date}",
+    "gesperrt": "locked",
+    "pruefungTitel": "Consent missing",
+    "pruefungText": "There is no longer consent to video recordings for these children. Watch the video and decide for each child. Without a decision the video will be locked on {date}.",
+    "pruefungGesperrt": "The video has been locked since {date}. Only people who manage videos can still watch it. Decide for each child to make it available to everyone again.",
+    "pruefungNichtZuErkennen": "Not recognisable",
+    "pruefungBestaetigen": "{name} is not recognisable?",
+    "pruefungBestaetigenText": "This covers the whole video: no face, no name, no readable jersey number. Your decision is recorded with the time.",
+    "pruefungFertig": "Decided.",
+    "pruefungErsetzen": "Is the child recognisable? Cut the scenes in a video editor and upload the new version here. Game and deletion date carry over, markers and clips do not. Then delete this video."
   },
   "massnahmen": {
     "titel": "Activities",

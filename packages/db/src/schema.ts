@@ -1861,6 +1861,30 @@ export const videoAnalyses = pgTable(
   ],
 );
 
+/**
+ * #49 (Entscheidung 26.12.): Die Einwilligung für ein Kind, das beim Dreh unter 14 war, ist weggefallen. Der Trainerstab entscheidet
+ * je Video bis `due_at`, danach ist das Video gesperrt, solange `decided_at` leer ist (apps/api video-reviews.ts).
+ * Fällt mit dem Video.
+ */
+export const videoReviews = pgTable(
+  "video_reviews",
+  {
+    videoId: uuid("video_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    dueAt: ts("due_at").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    /** Entschieden: Das Kind ist in diesem Video nicht zu erkennen (geprüft oder herausgeschnitten). */
+    decidedAt: ts("decided_at"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.videoId, t.playerId] }),
+    index("video_reviews_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_reviews_video_club_fk" }).onDelete("cascade"),
+  ],
+);
+
 /** Spieler zu einem Marker (nur mit Einwilligung `video`). */
 export const videoMarkerPlayers = pgTable(
   "video_marker_players",

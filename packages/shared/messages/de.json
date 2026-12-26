@@ -3275,7 +3275,7 @@
     "einwilligungTitel": "Einwilligung Video",
     "einwilligungWiderrufen": "Widerrufen",
     "einwilligungWiderrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Markierungen.} one {# Markierung gelöscht.} other {# Markierungen gelöscht.}}",
-    "einwilligungWiderrufenText": "Markierungen in Videos werden gelöscht und persönliche Freigaben zurückgenommen. Teamvideos bleiben für den Trainerstab bis zu ihrer Löschfrist.",
+    "einwilligungWiderrufenText": "Markierungen in Videos werden gelöscht und persönliche Freigaben zurückgenommen. Teamvideos bleiben für den Trainerstab bis zu ihrer Löschfrist. War der Spieler bei der Aufnahme unter 14, prüft der Trainerstab jedes dieser Videos innerhalb von 14 Tagen, sonst wird es gesperrt.",
     "einwilligungWiderrufenTitel": "Einwilligung für {name} widerrufen?",
     "endeSetzen": "Ende hier",
     "entfernen": "Entfernen",
@@ -3489,7 +3489,17 @@
         "goaltender": "Torhüter",
         "referee": "Schiedsrichter"
       }
-    }
+    },
+    "pruefen": "Prüfen bis {date}",
+    "gesperrt": "gesperrt",
+    "pruefungTitel": "Einwilligung fehlt",
+    "pruefungText": "Für diese Kinder liegt keine Einwilligung zu Video-Aufnahmen mehr vor. Sieh dir das Video an und entscheide je Kind. Ohne Entscheidung wird das Video am {date} gesperrt.",
+    "pruefungGesperrt": "Das Video ist seit dem {date} gesperrt. Nur wer Videos verwaltet, kann es noch ansehen. Entscheide je Kind, dann ist es wieder für alle da.",
+    "pruefungNichtZuErkennen": "Nicht zu erkennen",
+    "pruefungBestaetigen": "{name} ist nicht zu erkennen?",
+    "pruefungBestaetigenText": "Gemeint ist das ganze Video: weder Gesicht noch Name oder lesbare Rückennummer. Deine Entscheidung wird mit Zeitpunkt festgehalten.",
+    "pruefungFertig": "Entschieden.",
+    "pruefungErsetzen": "Das Kind ist zu erkennen? Schneide die Szenen in einem Schnittprogramm heraus und lade die neue Fassung hier hoch. Spiel und Löschfrist werden übernommen, Marker und Clips nicht. Lösche danach dieses Video."
   },
   "massnahmen": {
     "titel": "Maßnahmen",

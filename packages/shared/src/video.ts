@@ -21,6 +21,8 @@ export const VIDEO_MAX_RETENTION_MONTHS = 12;
  * jüngeren Spielern lässt sich nur anlegen, wenn für jeden von ihnen die Video-Einwilligung gilt.
  */
 export const VIDEO_CONSENT_AGE = 14;
+/** So viele Tage hat der Trainerstab nach einem Widerruf unter 14 je Video, danach ist es gesperrt. */
+export const VIDEO_REVIEW_DAYS = 14;
 /** Abspiel-Link gilt so lange (ein Spiel mit Pausen ansehen). */
 export const VIDEO_TOKEN_TTL_MS = 4 * 60 * 60_000;
 /** Länge eines HLS-Abschnitts in Sekunden (gleich in allen Qualitäten, damit Clips überall gleich geschnitten sind). */
@@ -61,6 +63,8 @@ export const videoCreateSchema = z.object({
   title: text(120).min(1, "Titel fehlt"),
   gameId: uuid.nullable().optional(),
   bytes: z.number().int().min(1).max(VIDEO_MAX_BYTES, "Die Datei ist zu groß"),
+  /** Geschnittene Fassung dieses Videos: Kinder, deren Einwilligung dort weggefallen ist, sind darin nicht mehr zu erkennen. */
+  replaces: uuid.optional(),
 }).strict();
 export const videoPatchSchema = z.object({ title: text(120).min(1, "Titel fehlt") }).strict();
 export const videoButtonSchema = z.object({

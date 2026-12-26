@@ -26,6 +26,8 @@ export interface MailPayload {
   announcementId?: string; title?: string; body?: string; from?: string; targetLabel?: string; pollQuestion?: string | null; closesAt?: string | null;
   /** v0.9.0 Teil D: Durchgang eines Fragebogens (Titel steht in `title`, Schluss in `closesAt`). */
   surveyRoundId?: string;
+  /** #49: Team, dessen Videos zu prüfen sind (Zahl in `count`, Frist in `closesAt`, Vorname in `children`). */
+  teamId?: string;
 }
 
 interface Ctx { fmt: (iso: string) => string; what: string; webUrl: string; extra: string }
@@ -141,6 +143,10 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
     subject: `Fragebogen offen: ${p.title ?? ""}`,
     body: `Der Fragebogen „${p.title ?? ""}“ an ${p.teamName} ist noch offen${p.closesAt ? ` bis ${c.fmt(p.closesAt)}` : ""}. Es fehlt noch eine Antwort ${p.children?.length ? `für ${forWhom(p)}` : "von dir"}.`,
   }),
+  video_review: (p, c) => ({
+    subject: `Videos prüfen: ${p.teamName}`,
+    body: `Die Einwilligung zu Video-Aufnahmen für ${list(p.children ?? []) || "ein Kind"} liegt nicht mehr vor. Bitte ${p.count === 1 ? "ein Video" : `${p.count ?? 0} Videos`} von ${p.teamName} prüfen: Ist das Kind nicht zu erkennen, durch eine geschnittene Fassung ersetzen oder löschen?${p.closesAt ? `\nOhne Entscheidung wird ein Video am ${c.fmt(p.closesAt)} gesperrt.` : ""}`,
+  }),
   carpool_rider_removed: (p, c) => ({
     subject: `Mitfahrt entfällt: ${c.what}, ${c.fmt(p.startsAt)}`,
     body: `${onlySelf(p) ? "Du wurdest" : `${list(p.children ?? []) || "Dein Kind"} wurde`} aus der Fahrgemeinschaft zum Termin ${c.what} am ${c.fmt(p.startsAt)} (${ride(p, c)}) ausgetragen.\nBitte die Fahrt neu organisieren.`,
@@ -243,6 +249,10 @@ export const MAIL_TEXTS_EN: Record<MailKind, (p: MailPayload, c: Ctx) => Text> =
   survey_reminder: (p, c) => ({
     subject: `Survey still open: ${p.title ?? ""}`,
     body: `The survey “${p.title ?? ""}” for ${p.teamName} is still open${p.closesAt ? ` until ${c.fmt(p.closesAt)}` : ""}. An answer ${p.children?.length ? `for ${forWhomEn(p)}` : "from you"} is still missing.`,
+  }),
+  video_review: (p, c) => ({
+    subject: `Review videos: ${p.teamName}`,
+    body: `There is no longer consent to video recordings for ${listEn(p.children ?? []) || "a child"}. Please review ${p.count === 1 ? "one video" : `${p.count ?? 0} videos`} of ${p.teamName}: is the child not recognisable, replace it with an edited version, or delete it?${p.closesAt ? `\nWithout a decision a video will be locked on ${c.fmt(p.closesAt)}.` : ""}`,
   }),
   carpool_rider_removed: (p, c) => ({
     subject: `Ride cancelled: ${c.what}, ${c.fmt(p.startsAt)}`,

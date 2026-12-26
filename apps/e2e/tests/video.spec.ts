@@ -138,7 +138,6 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await expect(page.getByText(/Löschfrist abgelaufen, wird in Kürze gelöscht/)).toBeVisible();
     await expect(page.getByRole("link", { name: /Testspiel E2E/ })).toHaveCount(0);
     await sql.query("update videos set delete_after = $1 where title = 'Testspiel E2E'", [due.d]);
-    await sql.end();
 
     await forgetSession(page);
     await login(page, users.parent1);
@@ -147,6 +146,29 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await expect(page.getByText("Gespeichert.")).toBeVisible();
     await page.goto("/video");
     await expect(page.getByText("Mit dir wurde noch kein Video geteilt.")).toBeVisible();
+
+    // #49: Widerruf für ein Kind unter 14. Der Trainer sieht die Frist, danach die Sperre, und entscheidet je Kind.
+    await page.goto("/konto/video");
+    await page.getByRole("checkbox", { name: /Video-Aufnahmen: Ben/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Widerrufen" }).click();
+    await expect(page.getByText(/^Widerrufen\./)).toBeVisible();
+    await forgetSession(page);
+    await login(page, users.coach);
+    await page.goto(`/video?team=${u11.team_id}`);
+    const line = page.getByRole("link", { name: /Testspiel E2E/ });
+    await expect(line).toContainText("Prüfen bis");
+    await sql.query("update video_reviews set due_at = now() - interval '1 hour'");
+    await page.reload();
+    await expect(line).toContainText("gesperrt");
+    await line.click();
+    await expect(page.getByText(/^Das Video ist seit dem .* gesperrt\./)).toBeVisible();
+    await expect(page.getByLabel("Videodatei")).toBeAttached();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/video-pruefung.png`, fullPage: true });
+    await page.getByRole("button", { name: /^Ben .*Nicht zu erkennen/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Nicht zu erkennen" }).click();
+    await expect(page.getByText("Entschieden.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Einwilligung fehlt" })).toHaveCount(0);
+    await sql.end();
 
     await forgetSession(page);
     await login(page, users.admin);

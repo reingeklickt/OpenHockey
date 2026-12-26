@@ -8,10 +8,12 @@ import { Timeline, VideoPlayer, type PlayerHandle } from "../../../lib/video/Vid
 import { AddToPlaylist, ClipComments, ClipList, FromGame, MarkButtons, MarkerList, NewClip, SharePanel, type Audience, type ClipRow, type Marker, type Share, type VideoButton } from "../../../lib/video/VideoTools";
 import { AnalysisOverlay, VideoAnalysis, type Found } from "../../../lib/video/VideoAnalysis";
 import { DrawingOverlay, DrawingPanel, drawingAt, useDrawingEditor, type Drawing } from "../../../lib/video/VideoDrawings";
+import { VideoReview, type Review } from "../../../lib/video/VideoReview";
 import s from "../../../lib/video/video.module.css";
 
 interface Detail {
   id: string; teamId: string; title: string; status: string; durationMs: number | null; gameId: string | null; full: boolean; canManage: boolean; canAnnotate: boolean;
+  locked: boolean; reviews?: Review[];
   clips: ClipRow[]; drawings?: Drawing[];
   markers?: Marker[]; buttons?: VideoButton[]; shares?: Share[];
   players?: { id: string; name: string; consent: boolean }[]; groups?: { id: string; name: string }[];
@@ -72,6 +74,7 @@ export default function VideoDetail() {
   const seekAndHold = (ms: number) => { player.current?.pause(); player.current?.seek(ms); };
   return (
     <Shell title={clip ? clip.title : data.title} back={{ href: `/video?team=${data.teamId}`, label: tn("eintrag.video") }}>
+      {!!data.reviews?.length && <VideoReview video={data} teamId={data.teamId} reviews={data.reviews} locked={data.locked} onChanged={load} />}
       {data.status !== "ready" ? <Notice>{t("nochNichtFertig")}</Notice> : (
         <VideoPlayer ref={player} videoId={id} clipId={activeClip} markers={(data.markers ?? []).map((m) => m.atMs)} onTime={setNow}
           onPlayingChange={(p) => { setPaused(!p); if (p) setDrawing(false); }}

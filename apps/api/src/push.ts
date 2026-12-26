@@ -72,6 +72,7 @@ const PT = {
     event: "Termin", yourClub: "dein Verein", newAnn: "Neue Mitteilung", annBody: (to: string) => `An ${to}, Details in der App`,
     pollSoon: "Abstimmung endet bald", pollBody: (to: string) => `An ${to}, du hast noch nicht abgestimmt`,
     survey: "Neuer Fragebogen", surveySoon: "Fragebogen noch offen", surveyBody: (team: string, at: string) => `An ${team}, offen bis ${at}`,
+    videoReview: "Videos prüfen", videoReviewBody: (team: string, at: string) => `${team}, bis ${at}`,
     newEvents: "Neue Termine", newEventsBody: (n: number, team: string, at: string) => `${n} neue Termine ${team}, ab ${at}`,
     newEvent: "Neuer Termin", changed: "Termin geändert", transfer: "Teamwechsel", transferBody: "Teamwechsel, Details in der App",
     squad: "Kader geändert", squadBody: "Kader geändert, Details in der App", cancelled: "Termin abgesagt", free: "du bist frei",
@@ -83,6 +84,7 @@ const PT = {
     event: "Event", yourClub: "your club", newAnn: "New announcement", annBody: (to: string) => `To ${to}, details in the app`,
     pollSoon: "Poll closes soon", pollBody: (to: string) => `To ${to}, you have not voted yet`,
     survey: "New survey", surveySoon: "Survey still open", surveyBody: (team: string, at: string) => `For ${team}, open until ${at}`,
+    videoReview: "Review videos", videoReviewBody: (team: string, at: string) => `${team}, by ${at}`,
     newEvents: "New events", newEventsBody: (n: number, team: string, at: string) => `${n} new events ${team}, from ${at}`,
     newEvent: "New event", changed: "Event changed", transfer: "Team change", transferBody: "Team change, details in the app",
     squad: "Squad changed", squadBody: "Squad changed, details in the app", cancelled: "Event cancelled", free: "you are free",
@@ -97,6 +99,8 @@ interface PushPayload {
   announcementId?: string; targetLabel?: string;
   /** v0.9.0 Teil D: Durchgang eines Fragebogens. Push nennt nur Team und Schluss, nie den Titel. */
   surveyRoundId?: string; closesAt?: string | null;
+  /** #49: Videos eines Teams prüfen. Push nennt Team und Frist, nie das Kind. */
+  teamId?: string;
 }
 export interface PushMessage { title: string; body: string; url: string; ttl: number; topic?: string }
 
@@ -108,7 +112,8 @@ export function eventPath(kind: string, eventId?: string): string | null {
 }
 
 /** M12: Klick-Ziel in Push und Mail für jede Art: Mitteilung oder Termin (eine Stelle für beide Kanäle). */
-export function noticePath(kind: string, p: { eventId?: string; announcementId?: string; surveyRoundId?: string }): string | null {
+export function noticePath(kind: string, p: { eventId?: string; announcementId?: string; surveyRoundId?: string; teamId?: string }): string | null {
+  if (kind === "video_review") return p.teamId ? `/video?team=${encodeURIComponent(p.teamId)}` : "/video";
   if (SURVEY_NOTICE_KINDS.has(kind)) return p.surveyRoundId ? `/umfragen/runde/${encodeURIComponent(p.surveyRoundId)}` : "/umfragen";
   if (ANNOUNCEMENT_KINDS.has(kind)) return p.announcementId ? `/mitteilungen/${encodeURIComponent(p.announcementId)}` : "/mitteilungen";
   return eventPath(kind, p.eventId);
@@ -116,7 +121,7 @@ export function noticePath(kind: string, p: { eventId?: string; announcementId?:
 export const ANNOUNCEMENT_KINDS: ReadonlySet<string> = new Set(["announcement", "poll_reminder"]);
 export const SURVEY_NOTICE_KINDS: ReadonlySet<string> = new Set(["survey_open", "survey_reminder"]);
 /** Arten, deren Link „In der App öffnen“ heißt (kein Termin). */
-export const APP_LINK_KINDS: ReadonlySet<string> = new Set([...ANNOUNCEMENT_KINDS, ...SURVEY_NOTICE_KINDS]);
+export const APP_LINK_KINDS: ReadonlySet<string> = new Set([...ANNOUNCEMENT_KINDS, ...SURVEY_NOTICE_KINDS, "video_review"]);
 
 /**
  * Text für den Sperrbildschirm. Bewusst knapp: Art, Team, Zeit, Ort-Kurzform. Keine Kindernamen, keine Gesundheitsnähe
@@ -129,7 +134,7 @@ export function buildPush(kind: string, p: PushPayload, clubId: string, locale: 
   const place = p.location ? `, ${short(p.location, 40)}` : "";
   const club = `club=${encodeURIComponent(clubId)}`;
   const path = noticePath(kind, p);
-  const url = path ? `${path}?${club}` : `/me?${club}`;
+  const url = path ? `${path}${path.includes("?") ? "&" : "?"}${club}` : `/me?${club}`;
   if (ANNOUNCEMENT_KINDS.has(kind)) {
     // Eigenes Topic je Mitteilung: ersetzt keine Terminmeldung. Ohne Titel und Text (Sperrbildschirm).
     const at = p.announcementId ? pushTopic(`a:${p.announcementId}:${kind}`) : undefined;
@@ -143,6 +148,7 @@ export function buildPush(kind: string, p: PushPayload, clubId: string, locale: 
     const body = T.surveyBody(p.teamName, p.closesAt ? fmt(p.closesAt) : "?");
     return kind === "survey_open" ? { title: T.survey, body, url, ttl: 12 * 3600, topic: st } : { title: T.surveySoon, body, url, ttl: 12 * 3600, topic: st };
   }
+  if (kind === "video_review") return { title: T.videoReview, body: T.videoReviewBody(p.teamName, p.closesAt ? fmt(p.closesAt) : "?"), url, ttl: 3 * 24 * 3600, topic: p.teamId ? pushTopic(`v:${p.teamId}`) : undefined };
   const topic = p.eventId && kind !== "player_transferred" ? pushTopic(p.eventId) : undefined;
   switch (kind) {
     case "event_created":

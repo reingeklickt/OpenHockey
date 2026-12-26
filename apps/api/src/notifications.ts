@@ -34,7 +34,7 @@ const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 export const WORKER_STALE_MS = 60_000;
 type Payload = MailPayload;
 /** Arten, deren Text die Kinder selbst nennt: dort keine zusätzliche Zeile "Für: ...". */
-const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder", "survey_open", "survey_reminder"]);
+const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder", "survey_open", "survey_reminder", "video_review"]);
 
 /** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. Texte je Art in `mail-texts.ts`. */
 export function buildMail(kind: string, p: Payload, to: { name: string; email: string; locale?: string }, webUrl: string, clubId?: string): Mail {
@@ -43,7 +43,7 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
   const who = p.children?.length && !NAMES_IN_BODY.has(kind) ? `${en ? "For" : "Für"}: ${p.children.join(", ")}\n` : "";
   // Wie bei Push: Link direkt zum Termin, mit Verein (ohne Anmeldung führt die App über die Anmeldung dorthin zurück).
   const path = noticePath(kind, p);
-  const link = path ? `${webUrl}${path}${clubId ? `?club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
+  const link = path ? `${webUrl}${path}${clubId ? `${path.includes("?") ? "&" : "?"}club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
   const footer = en
     ? `\n${APP_LINK_KINDS.has(kind) ? "Open in the app" : "Replies and details"}: ${link}\nYou can unsubscribe from these emails in the app under “Notifications”.`
     : `\n${APP_LINK_KINDS.has(kind) ? "In der App öffnen" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;

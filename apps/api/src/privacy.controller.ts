@@ -321,6 +321,8 @@ export class PrivacyController {
         .innerJoin(s.videoButtons, eq(s.videoButtons.id, s.videoMarkers.buttonId)).where(eq(s.videoMarkerPlayers.playerId, id)).orderBy(asc(s.videoMarkers.createdAt)).limit(EXPORT_LIMIT);
       // Freitexte, die den Spieler nennen (Titel, Notizen, Kommentare, Zeichnungen); Namen anderer Spieler geschwärzt.
       const videoTexts = await videoTextsOfPlayer(tx, p);
+      const videoReviews = await tx.select({ video: s.videos.title, openedAt: s.videoReviews.createdAt, dueAt: s.videoReviews.dueAt, decidedAt: s.videoReviews.decidedAt }).from(s.videoReviews)
+        .innerJoin(s.videos, eq(s.videos.id, s.videoReviews.videoId)).where(eq(s.videoReviews.playerId, id)).orderBy(asc(s.videoReviews.createdAt)).limit(EXPORT_LIMIT);
       const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
         .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
       return {
@@ -336,7 +338,7 @@ export class PrivacyController {
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, fitnessConnections, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
         videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
-        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures,
+        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, videoReviews: videoReviews.map((r) => ({ ...r, video: videoTexts.redactOthers(r.video) })), measures,
         // Der Trainerstab nennt im Freitext auch Mitspieler; die Familie lädt die Auskunft selbst herunter.
         assessments: assessments.map((x) => ({ ...x, strengths: videoTexts.redactOthers(x.strengths), goals: videoTexts.redactOthers(x.goals), staffNote: videoTexts.redactOthers(x.staffNote) })),
       };

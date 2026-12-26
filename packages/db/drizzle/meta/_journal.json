@@ -372,6 +372,13 @@
       "when": 1798318431830,
       "tag": "0052_video_erkennung",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798319965608,
+      "tag": "0053_video_pruefung",
+      "breakpoints": true
     }
   ]
 }
