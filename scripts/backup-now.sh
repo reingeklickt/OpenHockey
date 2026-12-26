@@ -11,5 +11,8 @@ docker compose exec -T backup bash -c 'umask 077 && exec /backup.sh' >&2 || die 
 name=$(docker compose exec -T backup sh -c 'ls -t /backups/last/openhockey-[0-9]*.sql.gz 2>/dev/null | head -n 1' | tr -d '\r')
 [ -n "$name" ] || die "Keine Sicherungsdatei gefunden."
 docker compose exec -T backup sh -c "test -s '$name' && gzip -t '$name'" || die "Sicherungsdatei $name ist leer oder beschädigt."
+# Löschlisten früherer Wiederherstellungen (scripts/restore.sh) sind überflüssig, sobald keine Sicherung mehr so alt sein kann.
+docker compose exec -T backup sh -c '[ ! -d /backups/pending/erledigt ] || find /backups/pending/erledigt -name "erasures-*.jsonl" -mtime "+$(( (BACKUP_KEEP_MONTHS + 1) * 31 ))" -delete' >&2 \
+  || echo "Warnung: Alte Löschlisten unter pending/erledigt konnten nicht aufgeräumt werden." >&2
 echo "Sicherung erstellt:" >&2
 echo "$(backup_dir)/last/$(basename "$name")"

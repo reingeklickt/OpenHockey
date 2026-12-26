@@ -154,7 +154,13 @@ scripts/restore.sh "$file" --yes
 [ "$(psql_q "select first_name from players where id = '$erased'")" = "Gelöscht" ] || { echo "Wiederherstellung: gelöschter Spieler ist wieder da"; exit 1; }
 [ "$(psql_q "select count(*) from audit_log where action = 'privacy:erase' and subject->>'playerId' = '$erased'")" = "1" ] || { echo "Wiederherstellung: Nachweis der Löschung fehlt"; exit 1; }
 [ "$(psql_q "select count(*) from sessions")" = "0" ] || { echo "Wiederherstellung: alte Sitzungen gelten wieder"; exit 1; }
-[ -z "$(docker compose exec -T backup sh -c 'ls /backups/pending')" ] || { echo "Wiederherstellung: Löschliste liegt noch da"; exit 1; }
+[ -z "$(docker compose exec -T backup sh -c 'ls /backups/pending | grep erasures')" ] || { echo "Wiederherstellung: Löschliste liegt noch da"; exit 1; }
+[ "$(docker compose exec -T backup sh -c 'ls /backups/pending/erledigt | wc -l' | tr -d ' ')" = "1" ] || { echo "Wiederherstellung: Löschliste fehlt für weitere Wiederherstellungen"; exit 1; }
+# Eine zweite Wiederherstellung wendet auch die frühere Liste an; aufräumen lässt eine frische Liste liegen
+psql_q "delete from audit_log where action = 'privacy:erase'; update players set first_name = 'Ben', anonymized_at = null where id = '$erased'" >/dev/null
+scripts/backup-now.sh >/dev/null
+scripts/restore.sh "$file" --yes
+[ "$(psql_q "select first_name from players where id = '$erased'")" = "Gelöscht" ] || { echo "Zweite Wiederherstellung: gelöschter Spieler ist wieder da"; exit 1; }
 [ "$(psql_q "select count(*) from clubs where name = 'Nach der Sicherung'")" = "0" ] || { echo "Wiederherstellung: Änderung nach der Sicherung ist noch da"; exit 1; }
 [ "$(psql_q "select count(*) from clubs where name = 'Smoke Verein'")" = "1" ] || { echo "Wiederherstellung: Verein aus der Sicherung fehlt"; exit 1; }
 [ "$(psql_q "select count(*) from drizzle.__drizzle_migrations")" = "$migrations" ] || { echo "Wiederherstellung: Migrationen doppelt oder fehlend"; exit 1; }

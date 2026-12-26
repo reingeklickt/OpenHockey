@@ -102,7 +102,7 @@ restore.sh
         │
         ├─ Fehler ► API startet NICHT, Liste bleibt liegen, erneuter Aufruf setzt fort
         ▼
-  Liste löschen ─► starten
+  Liste nach pending/erledigt ─► starten
 ```
 
 Entscheidungen dazu:

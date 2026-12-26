@@ -12,7 +12,7 @@ import { serverTextKeys } from "@openhockey/shared";
 const root = new URL("../../../", import.meta.url).pathname;
 const ROOTS = ["apps/api/src", "packages/shared/src"].map((r) => join(root, r));
 /** Dateien ohne Fehlertexte an die Person: Mails, Push und Kalender haben eigene Übersetzungen, Konfiguration nur im Log. */
-const SKIP_FILE = /\.test\.ts$|mail-texts\.ts$|notifications\.ts$|push\.ts$|calendar-feed\.ts$|club-create\.ts$|vapid-generate\.ts$|reminders\.ts$|poll-reminders\.ts$|i18n\.ts$|labels|permission-labels|server-texts|metric-templates\.ts$|config\.ts$/;
+const SKIP_FILE = /\.test\.ts$|mail-texts\.ts$|notifications\.ts$|push\.ts$|calendar-feed\.ts$|club-create\.ts$|erasures-apply\.ts$|vapid-generate\.ts$|reminders\.ts$|poll-reminders\.ts$|i18n\.ts$|labels|permission-labels|server-texts|metric-templates\.ts$|config\.ts$/;
 /** Texte, die keine Fehlermeldungen sind (Namen in Daten, Kopfzeilen, Swagger-Titel) oder nur intern im Log landen. */
 const NOT_MESSAGES = new Set(["diesem Verein", "ganzer Verein", "Deine Stimme", "Für {0}", "Dein Verein", "Katalogeintrag {0} fehlt im Verein {1}",
   "private, max-age=900", "private, max-age=3600", "private, max-age=14400", "OpenHockey API", "Ehemalige Person", "einen Versuch", "Gelöschtes Konto", "Sportliche Leitung",

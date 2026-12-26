@@ -7,7 +7,8 @@
 # Ablauf: Datei prüfen (bevor irgendetwas gelöscht wird), api/web/backup stoppen, Löschliste aus der laufenden Datenbank schreiben
 # (<Sicherungsordner>/pending, nur IDs), Datenbank leer neu anlegen, einspielen (Abbruch beim ersten Fehler), Migrationen auf den
 # Stand des Codes bringen, Löschungen nachholen, alles wieder starten. Bricht es unterwegs ab: einfach erneut aufrufen, die
-# Löschliste bleibt bis zum Erfolg liegen.
+# Löschliste bleibt liegen. Nach dem Erfolg kommt sie nach pending/erledigt und gilt für weitere Wiederherstellungen mit, bis die
+# Rotation der Sicherungen durch ist (aufgeräumt von scripts/backup-now.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
@@ -87,12 +88,13 @@ in_backup sh -c 'gunzip -c "$RESTORE_FILE"' | docker compose exec -T db psql -U 
   || die "Einspielen fehlgeschlagen. Die Datenbank ist unvollständig. Nicht starten; Ursache prüfen und erneut wiederherstellen."
 echo "Bringe das Datenbankschema auf den Stand des Codes ..."
 docker compose run --rm migrate < /dev/null
-if [ -n "$lists" ]; then
+if [ -n "$lists" ] || [ -n "$(in_pending 'ls erledigt/erasures-*.jsonl 2>/dev/null || true' < /dev/null)" ]; then
   echo "Hole Löschungen und Widerrufe nach ..."
   # Vor dem Start der API: sonst wären gelöschte Daten kurz wieder sichtbar.
-  in_pending 'cat erasures-*.jsonl' < /dev/null | docker compose run --rm --no-deps -T api pnpm --silent erasures:apply \
+  # Auch die Listen früherer Wiederherstellungen: Diese Sicherung kann etwas enthalten, das in der damals eingespielten noch fehlte.
+  in_pending 'for f in erasures-*.jsonl erledigt/erasures-*.jsonl; do [ ! -e "$f" ] || cat "$f" || exit 1; done' < /dev/null | docker compose run --rm --no-deps -T api pnpm --silent erasures:apply \
     || die "Löschungen konnten nicht nachgeholt werden. OpenHockey bleibt gestoppt, bitte NICHT von Hand starten: gelöschte Daten wären wieder sichtbar. Ursache beheben und scripts/restore.sh erneut aufrufen, die Löschliste liegt in $(backup_dir)/pending."
-  in_pending 'rm -f erasures-*.jsonl erasures-*.jsonl.tmp' < /dev/null
+  in_pending 'rm -f erasures-*.jsonl.tmp && mkdir -p erledigt && for f in erasures-*.jsonl; do [ ! -e "$f" ] || mv "$f" erledigt/; done' < /dev/null
 fi
 echo "Starte OpenHockey und warte, bis alle Dienste bereit sind ..."
 # Dienste ausdrücklich nennen (wie im Smoke-Test): "migrate" ist einmalig und beendet sich, das soll --wait nicht als Fehler werten.
