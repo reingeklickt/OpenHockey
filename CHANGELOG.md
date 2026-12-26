@@ -13,6 +13,7 @@ Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Wechselfrist je Saison (freiwillig, unter Stammdaten → Saisons). Der Import weist auf Wechsel außerhalb der Frist hin.
 - Der große Testverein umfasst jetzt zwei Saisons mit allen Ergebnissen, zwei Eisflächen, Zugänge und Abgänge, Lizenzen, Dienste bei allen Heimspielen sowie allgemeine und individuelle Trainingspläne. Logins sind unverändert. Zum Ausprobieren der Importe liegen dieselben Daten als CSV in `testdaten/csv`.
 - Betrieb: HTTPS mit automatischem Zertifikat als Zusatzdienst, einzuschalten mit `COMPOSE_PROFILES=tls` ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
+- Betrieb: Fertige Docker-Images in der GitHub-Registry und eine Vorlage für ein Testsystem mit Portainer und Traefik ([Anleitung](docs/Teststack-Portainer.md)).
 
 ### Geändert
 - Betrieb: Die Web-App ist auf Port 3000 ohne weitere Angabe nur noch auf dem Server selbst erreichbar. Wer den TLS-Proxy auf einem anderen Rechner betreibt und `WEB_PORT` nicht gesetzt hat, muss das vor dem Update eintragen ([Betrieb](docs/Betrieb.md#update)).

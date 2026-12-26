@@ -1,0 +1,38 @@
+# Testsystem mit Portainer und Traefik
+
+Ein Testsystem zum Ausprobieren, neben anderen Diensten auf einem Server, auf dem Portainer und Traefik schon laufen. **Nur für erfundene Daten:** Es gibt keine Sicherung, und alle Mails bleiben im Testpostfach. Für einen echten Verein gilt [Betrieb.md](Betrieb.md).
+
+Die Vorlage ist [docker/portainer-stack.yml](../docker/portainer-stack.yml). Auf dem Server wird nichts gebaut, die Images kommen fertig aus der GitHub-Registry (`ghcr.io/reingeklickt/openhockey-api` und `-web`). Mit dem Testverein braucht der Stack rund 400 MB Arbeitsspeicher und 5 GB Platz.
+
+## Anlegen
+
+1. DNS-Eintrag für die Adresse anlegen, z. B. `openhockey-test.example.org`, auf die IP des Servers.
+2. In Portainer: **Stacks → Add stack → Repository**.
+   - Name `openhockey-test`
+   - Repository URL `https://github.com/reingeklickt/OpenHockey`, Reference `refs/heads/main`
+   - Compose path `docker/portainer-stack.yml`
+3. Unter **Environment variables**:
+
+   | Variable | Wert |
+   |---|---|
+   | `OPENHOCKEY_HOST` | Adresse ohne `https://`, z. B. `openhockey-test.example.org` (Pflicht) |
+   | `OPENHOCKEY_TAG` | optional, `main` (Voreinstellung, aktueller Stand) oder eine Version, die es als Image gibt |
+   | `TRAEFIK_NETWORK` | optional, Docker-Netz von Traefik, Voreinstellung `traefik-net` |
+   | `TRAEFIK_ENTRYPOINT` | optional, HTTPS-Eingang von Traefik, Voreinstellung `websecure` |
+   | `TRAEFIK_CERTRESOLVER` | optional, Zertifikatsdienst in Traefik, Voreinstellung `letsencrypt` |
+
+4. **Deploy the stack**. Passwörter muss niemand eintragen: Der Dienst `secrets` erzeugt sie beim ersten Start in einem eigenen Volume und beendet sich dann, ebenso `migrate`. „Exited (0)“ ist bei beiden richtig.
+
+## Einrichten
+
+1. Den Einrichtungscode im Protokoll des Containers `api` ablesen (Zeile „Einrichtungscode“).
+2. Die Adresse öffnen, den Code eingeben, **Testverein** wählen, [testdaten/testverein.json](../testdaten/testverein.json) hochladen und ein Passwort für die Testkonten festlegen. Das System ist aus dem Internet erreichbar, also kein einfaches Passwort. Mehr dazu: [Testverein-Datei.md](Testverein-Datei.md).
+
+**Mails ansehen:** `https://<Adresse>/mailpit/`, Benutzer `test`, das Passwort steht im Protokoll des Containers `secrets`.
+
+**Bereich Video:** nicht einschalten. Der Dienst zum Umwandeln fehlt in diesem Stack, und hochgeladene Dateien gingen beim nächsten Aktualisieren verloren.
+
+## Aktualisieren und neu anfangen
+
+- **Aktualisieren:** im Stack **Pull and redeploy** mit eingeschaltetem **Re-pull image**. Daten und Passwörter bleiben.
+- **Neu anfangen:** Stack löschen und dabei die Volumes `dbdata` und `secrets` dieses Stacks **zusammen** mitlöschen. Nur eins davon zu löschen geht nicht, dann passt das Datenbankpasswort nicht mehr.
