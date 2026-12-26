@@ -15,7 +15,8 @@ von Tabellen, beim Nachtragen vergangener Saisons und beim Ausprobieren.
   Zwei Ausnahmen, bei denen die Datei gilt: das Ablaufdatum einer Lizenz und die Wechselfrist einer Saison.
 - **Saison:** Spalte `saison`, sonst die Saison zum Datum, sonst die laufende. Teams einer abgelaufenen Saison sind gleich archiviert.
 - **Einladungen:** Nur neue Personen mit E-Mail bekommen Post, je Person eine Mail mit dem Link zum Passwort. Die Vorschau nennt die Zahl.
-  Wer schon ein Konto in einem anderen Verein hat, muss die Einladung erst bestätigen. Zu Terminen verschickt der Import nichts.
+  Wer schon ein Konto in einem anderen Verein hat, muss die Einladung erst bestätigen; Aufgaben (mit Zeitraum) und Lizenzen gelten ab dann.
+  Vorschau und Ergebnis unterscheiden das bewusst nicht, damit niemand über den Import herausfindet, wer anderswo ein Konto hat. Zu Terminen verschickt der Import nichts.
 - **Datei:** CSV in UTF-8 mit Kopfzeile, Trennzeichen Semikolon, Komma oder Tab, höchstens 1 MB und 5000 Zeilen. Datum `05.10.2026`, Uhrzeit
   `17:30` in der Zeitzone des Vereins. Zellen dürfen nicht mit `=`, `+`, `-` oder `@` beginnen.
 - Im Protokoll steht, wer wann welchen Bereich mit wie vielen Zeilen eingelesen hat, nicht der Inhalt.

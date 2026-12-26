@@ -155,7 +155,7 @@ export class ClubDataController {
     // M14: offene Einladungen mit Trainerstab-Funktion erscheinen als „eingeladen“ (aus den Einladungen, keine zweite Speicherung).
     const invites = seeLicenses ? await this.db.select({ name: s.clubInvitations.name, grants: s.clubInvitations.grants }).from(s.clubInvitations)
       .where(and(eq(s.clubInvitations.clubId, a.clubId), gt(s.clubInvitations.expiresAt, now))) : [];
-    const invited = invites.flatMap((i) => ((i.grants as { staff?: { teamId: string; role: string }[] }).staff ?? []).map((x) => ({ name: i.name, teamId: x.teamId, role: x.role })));
+    const invited = invites.flatMap((i) => ((i.grants as { staff?: { teamId: string; role: string; validTo?: string | null }[] }).staff ?? []).filter((x) => !x.validTo || new Date(x.validTo) > now).map((x) => ({ name: i.name, teamId: x.teamId, role: x.role })));
     return teams.map((t) => {
       const mine = staff.filter((x) => x.teamId === t.id);
       return {

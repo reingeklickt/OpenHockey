@@ -173,6 +173,7 @@
     "funktionIn": "{function} in {group}",
     "mitgliedIn": "Member of {group}",
     "spielerkonto": "Your own player account as {player}",
+    "lizenz": "Licence in the club profile: {name}",
     "bestaetigen": "Confirm",
     "ablehnen": "Decline",
     "weiter": "Continue to overview"
@@ -3663,7 +3664,7 @@
       },
       "staff": {
         "name": "Coaching staff and licences",
-        "text": "Coaches, caretakers and team managers per team, with up to three licences and their expiry dates. New people receive an invitation."
+        "text": "Coaches, caretakers and team managers per team, with up to three licences and their expiry dates. New people receive an invitation. Anyone who already has an account in another club has to confirm it first; roles and licences apply from then on."
       },
       "transfers": {
         "name": "Club transfers",

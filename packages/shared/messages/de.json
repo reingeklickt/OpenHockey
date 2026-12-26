@@ -173,6 +173,7 @@
     "funktionIn": "{function} in {group}",
     "mitgliedIn": "Mitglied in {group}",
     "spielerkonto": "Dein eigenes Spielerkonto als {player}",
+    "lizenz": "Lizenz im Vereinsprofil: {name}",
     "bestaetigen": "Bestätigen",
     "ablehnen": "Ablehnen",
     "weiter": "Weiter zur Übersicht"
@@ -3663,7 +3664,7 @@
       },
       "staff": {
         "name": "Trainerstab und Lizenzen",
-        "text": "Trainer, Betreuer und Teammanager je Team, mit bis zu drei Lizenzen samt Ablaufdatum. Neue Personen bekommen eine Einladung."
+        "text": "Trainer, Betreuer und Teammanager je Team, mit bis zu drei Lizenzen samt Ablaufdatum. Neue Personen bekommen eine Einladung. Wer schon ein Konto in einem anderen Verein hat, muss sie erst bestätigen; Aufgaben und Lizenzen gelten ab dann."
       },
       "transfers": {
         "name": "Vereinswechsel",
