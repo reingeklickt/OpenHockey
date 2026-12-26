@@ -19,6 +19,7 @@ von Tabellen, beim Nachtragen vergangener Saisons und beim Ausprobieren.
   Vorschau und Ergebnis unterscheiden das bewusst nicht, damit niemand über den Import herausfindet, wer anderswo ein Konto hat. Zu Terminen verschickt der Import nichts.
 - **Datei:** CSV in UTF-8 mit Kopfzeile, Trennzeichen Semikolon, Komma oder Tab, höchstens 1 MB und 5000 Zeilen. Datum `05.10.2026`, Uhrzeit
   `17:30` in der Zeitzone des Vereins. Zellen dürfen nicht mit `=`, `+`, `-` oder `@` beginnen.
+  Hat eine Zeile mehr Einträge als die Kopfzeile Spalten, ist das ein Fehler. Text mit dem Trennzeichen gehört in Anführungszeichen: `"Weg 1; Hof"`.
 - Im Protokoll steht, wer wann welchen Bereich mit wie vielen Zeilen eingelesen hat, nicht der Inhalt.
 
 ## Bereiche

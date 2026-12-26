@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { parseFixtureCsv } from "./adapters/game-data";
+import { parseFitnessCsv } from "./adapters/fitness";
 import { csvCell, IMPORT_MAX_ROWS, parseDay, parseDecimal, parsePlayerCsv, parseTestCsv } from "./csv-import";
 
 const TODAY = "2026-12-11";
@@ -72,5 +74,29 @@ describe("M16 Teil B: Testwerte-CSV", () => {
     expect(csvCell("x,=1")).toBe('"x,=1"');
     expect(csvCell(null)).toBe("");
     expect(csvCell(7)).toBe("7");
+  });
+});
+
+/** QA 26.12. (#263, #264): Endzeit nach Mitternacht am Tag der Zeitumstellung, Einträge ohne Spalte fielen still weg. */
+describe("Alle CSV-Dateien: Einträge neben der Kopfzeile", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const read: Record<string, (extra: string) => { errors: { line: number; message: string }[] }> = {
+    Spieler: (x) => parsePlayerCsv(`vorname;nachname;geburtsdatum\nMia;Muster;03.04.2016${x}`, TODAY),
+    Testwerte: (x) => parseTestCsv(`spieler_id;nummer;sprint_1\n${id};7;5,1${x}`, [{ key: "sprint", attempts: 1 }]),
+    Spielplan: (x) => parseFixtureCsv(`datum;uhrzeit;gegner\n05.10.2026;18:00;Gast${x}`, "Europe/Berlin"),
+    Fitness: (x) => parseFitnessCsv(`datum;minuten;id\n18.12.2026;60;a1${x}`, new Set(["wellness", "load"])),
+  };
+  for (const [name, parse] of Object.entries(read)) {
+    it(`${name}: ein Eintrag zu viel ist ein Fehler mit Zeile, leere Zellen am Ende nicht`, () => {
+      expect(parse(";;").errors).toEqual([]);
+      expect(parse(";;verloren").errors).toEqual([{ line: 2, message: "Mehr Einträge als Spalten in der Kopfzeile (3). Text mit Trennzeichen bitte in Anführungszeichen setzen." }]);
+    });
+  }
+});
+
+describe("Spielplan: Ende nach Mitternacht", () => {
+  it.each([["28.03.2026", "2026-03-29T02:00:00.000Z"], ["24.10.2026", "2026-10-25T03:00:00.000Z"], ["27.11.2026", "2026-11-28T03:00:00.000Z"]])("%s bis 04:00 Uhr am nächsten Tag", (day, end) => {
+    const r = parseFixtureCsv(`datum;uhrzeit;gegner;ende\n${day};23:30;Gast;04:00`, "Europe/Berlin");
+    expect(r.fixtures[0]!.endsAt.toISOString()).toBe(end);
   });
 });

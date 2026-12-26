@@ -9,3 +9,6 @@ export function safeNext(next: string | null, origin: string): string | null {
     return u.origin === origin ? u.href : null;
   } catch { return null; }
 }
+
+/** Merker für die Anmeldeseite (sessionStorage): Das Passwort wurde gerade neu gesetzt, sie bestätigt es einmal. */
+export const PASSWORD_SET = "oh-password-set";

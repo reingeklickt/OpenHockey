@@ -1,8 +1,9 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { EVENTS_SCOPES, MEMBERSHIP_KINDS, type EventsScope, type MembershipKind, type PlayerPosition } from "@openhockey/shared";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, download, useMe } from "../../lib/api";
+import { readText } from "../../lib/readFile";
 import { ArrowLeftRight, ChevronDown, FileUp, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
 import {
   Actions, Button, EmptyState, Field, Notice, Section, Segmented, SelectField, Shell, StatusPill, Surface, Toggle, useConfirm, WhoSees,
@@ -489,21 +490,26 @@ function CsvImport({ seasonId, onDone }: { seasonId: string; onDone: (msg: strin
   const [pv, setPv] = useState<Preview | null>(null);
   const [err, setErr] = useState("");
   const run = async (fn: () => Promise<void>) => { setErr(""); try { await fn(); } catch (e: any) { setErr(e.message); } };
+  /** Nur die zuletzt gewählte Datei zählt, eine späte Antwort zur vorigen nicht mehr. */
+  const latest = useRef(0);
+  async function pick(file: File | undefined) {
+    const mine = ++latest.current;
+    setPv(null); setErr("");
+    if (!file) return;
+    if (file.size > 1024 * 1024) { setErr(tr("dieDateiIstGroesser")); return; }
+    try {
+      const text = await readText(file);
+      const r = await api<Preview>("/players/import/preview", { method: "POST", body: { seasonId, csv: text } });
+      if (mine === latest.current) { setCsv(text); setPv(r); }
+    } catch (e) { if (mine === latest.current) setErr((e as Error).message); }
+  }
   return (
     <section className={`${st.csv} ${st.gap}`} aria-label={tr("csvImport")}>
       <h3 className={st.formTitle}>{tr("spielerAusCsvImportieren")}</h3>
       <p className={s.sub}>{tr("spaltenVornameNachnameGeburtsdatum")}</p>
       <label className={st.file}>
         <FileUp size={18} aria-hidden /><span>{tr("csvDateiWaehlen")}</span>
-        <input type="file" accept=".csv,text/csv" aria-label={tr("csvDateiWaehlen")} onClick={(e) => { e.currentTarget.value = ""; }} onChange={async (e) => {
-          const file = e.target.files?.[0];
-          setPv(null);
-          if (!file) return;
-          if (file.size > 1024 * 1024) { setErr(tr("dieDateiIstGroesser")); return; }
-          const text = await file.text();
-          setCsv(text);
-          run(async () => setPv(await api<Preview>("/players/import/preview", { method: "POST", body: { seasonId, csv: text } })));
-        }} />
+        <input type="file" accept=".csv,text/csv" aria-label={tr("csvDateiWaehlen")} onClick={(e) => { e.currentTarget.value = ""; }} onChange={(e) => void pick(e.target.files?.[0])} />
       </label>
       {err && <Notice tone="error">{err}</Notice>}
       {pv && (<>

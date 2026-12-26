@@ -74,6 +74,7 @@ test.describe("Anmeldung", () => {
     await page.getByRole("button", { name: "Speichern" }).click();
     expect((await pushOff).status()).toBe(204);
     await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText("Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden.")).toBeVisible();
 
     // Altes Passwort gilt nicht mehr, neues schon.
     await page.getByLabel("E-Mail", { exact: true }).fill(email);

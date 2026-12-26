@@ -50,6 +50,13 @@ Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Englische Oberfläche: Fehler in einzelnen Zeilen einer CSV-Datei (Fitnessdaten, Spieler, Spielplan, Leistungstests) erscheinen auf Englisch statt auf Deutsch.
 - CSV-Vorschau von Spielern, Spielplan und Leistungstests: Bei vielen Fehlern steht dabei, wie viele zu sehen sind, „Mehr anzeigen“ holt die nächsten. Bisher fehlte der Rest ohne Hinweis.
 - CSV-Dateien: Eine korrigierte Datei mit demselben Namen lässt sich direkt noch einmal wählen. Bei Fitnessdaten und Leistungstests gilt immer die Vorschau zur zuletzt gewählten Datei.
+- CSV-Dateien: Hat eine Zeile mehr Einträge als die Kopfzeile Spalten, meldet jeder Import die Zeile. Bisher fiel der Rest still weg.
+- CSV-Dateien: Lässt sich eine Datei nicht lesen, steht das da, und die nächste geht. Bei Spielern und Spielplan gilt immer die Vorschau der zuletzt gewählten Datei.
+- Trainings und Spiele aus CSV-Dateien, die über Mitternacht gehen, enden auch in der Nacht der Zeitumstellung zur angegebenen Uhrzeit.
+- Testpaket: Übernehmen geht nur, wenn die Vorschau zum gewählten Bereich gelungen ist. Nach „Abbrechen“ geht die Vorschau nicht mehr von selbst wieder auf.
+- Richtwerte: Wer den Altersbezug umstellt, verliert offene Änderungen an den Altersklassen nicht mehr. Die Verteilung im Verein zeigt immer den zuletzt gewählten Test und lässt sich nach einem Ladefehler neu laden.
+- Teamvergleich: Ein Team mit nur einem Testtag zeigt den letzten Wert, auch wenn vorher „Zwei Testtage“ gewählt war. Wer zu keinem Team gehört, sieht einen Hinweis statt „Lädt …“.
+- Nach dem Setzen eines neuen Passworts bestätigt die Anmeldeseite, dass es gespeichert ist.
 
 ## [0.10.1] - 2026-12-25
 

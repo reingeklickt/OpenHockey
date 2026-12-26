@@ -39,6 +39,16 @@ export function parseDay(v: string): string | null {
 }
 
 /**
+ * Einträge rechts neben der letzten benannten Spalte gehören zu nichts und fielen sonst still weg, etwa bei „Weg 1; Hof“ ohne
+ * Anführungszeichen (#264). Leere Zellen am Ende sind erlaubt. Liefert die Meldung für die Zeile oder `null`.
+ */
+export function extraCells(head: readonly string[], cells: readonly string[]): string | null {
+  const width = head.reduce((n, h, i) => (h.trim() ? i + 1 : n), 0);
+  return cells.slice(width).some((c) => c.trim())
+    ? `Mehr Einträge als Spalten in der Kopfzeile (${width}). Text mit Trennzeichen bitte in Anführungszeichen setzen.` : null;
+}
+
+/**
  * Liest eine Spielerliste (CSV, Trennzeichen `;` oder `,`, Kopfzeile Pflicht). Prüft nur die Datei selbst;
  * Teams und vorhandene Spieler prüft der Aufrufer gegen die Datenbank.
  * Zellen mit `=`, `+`, `-`, `@` am Anfang werden abgelehnt (CSV-Injection beim späteren Öffnen in Excel).
@@ -62,6 +72,8 @@ export function parsePlayerCsv(csv: string, today = new Date().toISOString().sli
     const rec: Record<string, string> = {};
     header.forEach((key, j) => { if (key) rec[key] = (cells[j] ?? "").trim(); });
     const fail = (message: string) => errors.push({ line, message });
+    const extra = extraCells(data[0]!, cells);
+    if (extra) return fail(extra);
     if (Object.values(rec).some((v) => /^[=+\-@\t\r]/.test(v))) return fail("Zelle beginnt mit =, +, -, @ (nicht erlaubt)");
     if (!rec.firstName || !rec.lastName) return fail("Vor- und Nachname fehlen");
     if (rec.firstName.length > 60 || rec.lastName.length > 60 || (rec.team ?? "").length > 60) return fail("Name zu lang (höchstens 60 Zeichen)");
@@ -132,6 +144,8 @@ export function parseTestCsv(csv: string, tests: readonly { key: string; attempt
     const fail = (message: string) => errors.push({ line, message });
     const rec: Record<string, string> = {};
     header.forEach((h, j) => { rec[h] = (cells[j] ?? "").trim(); });
+    const extra = extraCells(data[0]!, cells);
+    if (extra) return fail(extra);
     if (Object.values(rec).some((v) => /^[=+@\t\r]/.test(v))) return fail("Zelle beginnt mit =, +, @ (nicht erlaubt)");
     const idRaw = rec.spieler_id ?? "";
     if (idRaw && !UUID.test(idRaw)) return fail("spieler_id ist ungültig (bitte aus der Vorlage übernehmen)");

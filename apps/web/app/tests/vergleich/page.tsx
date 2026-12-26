@@ -35,7 +35,7 @@ export default function TeamComparison() {
   const [team, setTeam] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
-  const [mode, setMode] = useState<Mode>("latest");
+  const [chosen, setMode] = useState<Mode>("latest");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
@@ -70,6 +70,8 @@ export default function TeamComparison() {
     } catch (e: any) { if (n === latestLoad.current) setError(e.message); else toast.show(e.message); }
   }
 
+  /** Mit nur einem Testtag gibt es nichts zu vergleichen und keinen Umschalter; die Wahl gilt wieder, sobald ein Team zwei hat (#256). */
+  const mode: Mode = (data?.days.length ?? 0) > 1 ? chosen : "latest";
   const order = useMemo(() => new Map((data?.days ?? []).map((d, i) => [d.id, i])), [data]);
   const cell = useMemo(() => {
     const m = new Map<string, Result>();
@@ -85,6 +87,8 @@ export default function TeamComparison() {
 
   if (me && !me.modules.includes("tests")) return <Shell title={t("titel")}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
   if (!me || team === null) return <Shell title={t("titel")}><Loading lines={4} /></Shell>;
+  const home = { href: homeOfTests(me), label: tn(homeOfTests(me) === "/team" ? "eintrag.team" : "eintrag.tests") };
+  if (!teams.length) return <Shell title={t("titel")} wide back={home}><EmptyState icon={ClipboardList}>{t("keinTeam")}</EmptyState></Shell>;
   const staffTeam = teams.find((x) => x.id === team)?.canViewTests ?? false;
 
   const valueOf = (playerId: string, test: Test): number | null => {
@@ -103,7 +107,7 @@ export default function TeamComparison() {
   const num = (v: number, decimals: number) => (mode === "compare" ? `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmtNumber(Math.abs(v), decimals)}` : fmtNumber(v, decimals));
 
   return (
-    <Shell title={t("titel")} wide back={staffTeam ? { href: `/tests?team=${team}`, label: t("zumKatalog") } : me ? { href: homeOfTests(me), label: tn(homeOfTests(me) === "/team" ? "eintrag.team" : "eintrag.tests") } : undefined}>
+    <Shell title={t("titel")} wide back={staffTeam ? { href: `/tests?team=${team}`, label: t("zumKatalog") } : home}>
       <p className={st.lead}>{t("lead")}</p>
       {teams.length > 1 && (
         <SelectField label={t("team")} value={team} onChange={(e) => setTeam(e.target.value)}>

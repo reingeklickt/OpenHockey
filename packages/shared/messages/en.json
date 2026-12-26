@@ -85,7 +85,8 @@
     "nichtGefunden": "Not found.",
     "konflikt": "This was changed in the meantime. Please reload the page.",
     "allgemein": "That didn't work. Please try again.",
-    "offline": "No connection. Please check your internet and try again."
+    "offline": "No connection. Please check your internet and try again.",
+    "dateiLesen": "The file cannot be read. Please choose it again."
   },
   "felder": {
     "name": "Name",
@@ -116,7 +117,8 @@
     "passwort": "Password",
     "laeuft": "Signing in …",
     "falsch": "Wrong email or password",
-    "vergessen": "Forgot your password?"
+    "vergessen": "Forgot your password?",
+    "passwortGesetzt": "Your new password is saved. You can sign in now."
   },
   "einrichtung": {
     "titel": "Set up OpenHockey",
@@ -291,7 +293,8 @@
       "zumKatalog": "Test days and catalog",
       "wer": "The team's coaching staff see all names; players and parents only when the switch is on.",
       "zielErreicht": "Goal reached",
-      "vonN": "{x} of {n}"
+      "vonN": "{x} of {n}",
+      "keinTeam": "You are not in any team, so there is no comparison here."
     },
     "richtwerte": {
       "knopf": "Targets",
@@ -567,7 +570,9 @@
       "frauenOhne": "Do not apply",
       "uebernehmen": "Apply",
       "uebernommen": "Test package applied.",
-      "abbrechen": "Cancel"
+      "abbrechen": "Cancel",
+      "wirdGeprueft": "Checking the test package …",
+      "wirdUebernommen": "Applying the test package …"
     }
   },
   "labels": {

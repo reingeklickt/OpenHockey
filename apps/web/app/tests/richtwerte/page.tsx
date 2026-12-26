@@ -34,6 +34,7 @@ export default function TargetOverview() {
   const [classError, setClassError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [classes, setClasses] = useState<ClassDraft[] | null>(null);
+  const [saving, setSaving] = useState(false);
   /** Bereich, dessen Richtwerte die Tabelle zeigt (leer = allgemeine). */
   const [area, setArea] = useState("");
   const [onlyPrescribed, setOnlyPrescribed] = useState(false);
@@ -42,14 +43,19 @@ export default function TargetOverview() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (open) editor.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [open]);
 
-  async function saveSettings(body: { ageBasis: "class" | "day"; ageClasses: AgeClass[] | null }) {
-    setError(""); setClassError("");
+  /** `keepDraft`: Der Altersbezug speichert für sich, offene Änderungen an den Altersklassen bleiben stehen (#260). */
+  async function saveSettings(body: { ageBasis: "class" | "day"; ageClasses: AgeClass[] | null }, keepDraft = false) {
+    if (saving) return;
+    setSaving(true); setError(""); setClassError("");
     try {
       await api("/tests/settings", { method: "PUT", body });
       toast.show(t("gespeichert"));
-      setClasses(null);
+      if (!keepDraft) setClasses(null);
+      // Gleich merken: Scheitert das Nachladen, dürfte „Altersklassen speichern“ sonst den alten Altersbezug zurückschreiben.
+      setData((d) => d && { ...d, settings: { ...d.settings, ageBasis: body.ageBasis } });
       await load();
     } catch (e: any) { (classes === null ? setError : setClassError)(e.message); }
+    finally { setSaving(false); }
   }
 
   if (me && !me.modules.includes("tests")) return <Shell title={t("titel")}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
@@ -70,7 +76,7 @@ export default function TargetOverview() {
               <Surface>
                 <Segmented label={t("altersbezug")} value={data.settings.ageBasis}
                   options={[{ id: "class", label: t("jahrgang") }, { id: "day", label: t("testtag") }]}
-                  onChange={(v) => saveSettings({ ageBasis: v, ageClasses: data.settings.custom ? data.settings.ageClasses : null })} />
+                  onChange={(v) => saveSettings({ ageBasis: v, ageClasses: data.settings.custom ? data.settings.ageClasses : null }, true)} />
                 <p className={st.hint}>{data.settings.ageBasis === "class" ? t("jahrgangHinweis") : t("testtagHinweis")}</p>
                 {classes === null ? (
                   <Actions>
@@ -80,21 +86,21 @@ export default function TargetOverview() {
                   <>
                     {classes.map((c, i) => (
                       <div key={i} className={st.inlineForm}>
-                        <Field label={t("klasseName")} maxLength={20} value={c.name} onChange={(e) => setClasses(classes.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                        <Field label={t("klasseVon")} type="number" inputMode="numeric" min={TARGET_AGE.min} max={TARGET_AGE.max} value={c.ageFrom} onChange={(e) => setClasses(classes.map((x, j) => (j === i ? { ...x, ageFrom: e.target.value } : x)))} />
-                        <Field label={t("klasseBis")} type="number" inputMode="numeric" min={TARGET_AGE.min} max={TARGET_AGE.max} value={c.ageTo} onChange={(e) => setClasses(classes.map((x, j) => (j === i ? { ...x, ageTo: e.target.value } : x)))} />
-                        <Button variant="plain" aria-label={t("klasseEntfernen", { name: c.name })} onPress={() => setClasses(classes.filter((_, j) => j !== i))}><Trash2 size={18} aria-hidden /></Button>
+                        <Field label={t("klasseName")} disabled={saving} maxLength={20} value={c.name} onChange={(e) => setClasses(classes.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                        <Field label={t("klasseVon")} disabled={saving} type="number" inputMode="numeric" min={TARGET_AGE.min} max={TARGET_AGE.max} value={c.ageFrom} onChange={(e) => setClasses(classes.map((x, j) => (j === i ? { ...x, ageFrom: e.target.value } : x)))} />
+                        <Field label={t("klasseBis")} disabled={saving} type="number" inputMode="numeric" min={TARGET_AGE.min} max={TARGET_AGE.max} value={c.ageTo} onChange={(e) => setClasses(classes.map((x, j) => (j === i ? { ...x, ageTo: e.target.value } : x)))} />
+                        <Button variant="plain" isDisabled={saving} aria-label={t("klasseEntfernen", { name: c.name })} onPress={() => setClasses(classes.filter((_, j) => j !== i))}><Trash2 size={18} aria-hidden /></Button>
                       </div>
                     ))}
                     {classError && <Notice tone="error">{classError}</Notice>}
                     <Actions>
-                      <Button onPress={() => setClasses([...classes, { name: "", ageFrom: "", ageTo: "" }])}><Plus size={18} aria-hidden />{t("klasseHinzu")}</Button>
-                      <Button onPress={() => saveSettings({ ageBasis: data.settings.ageBasis, ageClasses: null })}><RotateCcw size={18} aria-hidden />{t("standardRaster")}</Button>
-                      <Button variant="primary" onPress={() => saveSettings({
+                      <Button isDisabled={saving} onPress={() => setClasses([...classes, { name: "", ageFrom: "", ageTo: "" }])}><Plus size={18} aria-hidden />{t("klasseHinzu")}</Button>
+                      <Button isDisabled={saving} onPress={() => saveSettings({ ageBasis: data.settings.ageBasis, ageClasses: null })}><RotateCcw size={18} aria-hidden />{t("standardRaster")}</Button>
+                      <Button variant="primary" isDisabled={saving} onPress={() => saveSettings({
                         ageBasis: data.settings.ageBasis,
                         ageClasses: classes.map((c) => ({ name: c.name.trim(), ageFrom: Number(c.ageFrom), ageTo: Number(c.ageTo) })),
                       })}>{t("klassenSpeichern")}</Button>
-                      <Button variant="plain" onPress={() => { setClasses(null); setClassError(""); }}>{t("abbrechen")}</Button>
+                      <Button variant="plain" isDisabled={saving} onPress={() => { setClasses(null); setClassError(""); }}>{t("abbrechen")}</Button>
                     </Actions>
                   </>
                 )}
