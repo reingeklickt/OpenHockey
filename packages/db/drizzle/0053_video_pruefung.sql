@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS "video_reviews" (
 );
 --> statement-breakpoint
 ALTER TABLE "videos" ADD COLUMN "filmed_at" timestamp with time zone;--> statement-breakpoint
+-- Von Hand: Tag der Aufnahme aus dem Spiel übernehmen, solange der Verweis noch besteht (#49).
+UPDATE "videos" v SET "filmed_at" = LEAST(COALESCE(g."starts_at", e."starts_at"), v."created_at") FROM "games" g JOIN "events" e ON e."id" = g."event_id" WHERE g."id" = v."game_id";--> statement-breakpoint
 ALTER TABLE "videos" ADD COLUMN "original_created_at" timestamp with time zone;--> statement-breakpoint
 DO $$ BEGIN
  ALTER TABLE "video_reviews" ADD CONSTRAINT "video_reviews_club_id_clubs_id_fk" FOREIGN KEY ("club_id") REFERENCES "public"."clubs"("id") ON DELETE cascade ON UPDATE no action;

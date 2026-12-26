@@ -2,7 +2,7 @@
 
 ## [Unveröffentlicht]
 
-Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 (Einschätzungen und Spielvorbereitung), 0050 (Fitness-Anbieter), 0051 (Erweiterungen), 0052 (Erkennung im Video) und 0053 (Prüfung von Videos) ergänzen nur.
+Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 (Einschätzungen und Spielvorbereitung), 0050 (Fitness-Anbieter), 0051 (Erweiterungen), 0052 (Erkennung im Video) und 0053 (Prüfung von Videos, übernimmt den Spieltag in vorhandene Videos) ergänzen nur.
 
 ### Neu
 - **Einschätzungen** (Bereich, Standard aus): Cheftrainer und Co-Trainer halten Punkte zu eigenen Kriterien des Vereins, Stärken und nächste Ziele je Spieler fest und geben sie für Spieler und Eltern frei. Ohne Gesamtwert und Rangliste, Löschung nach 24 Monaten, enthalten in der Auskunft; neues Recht `assessment:manage`.
