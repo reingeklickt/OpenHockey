@@ -1,4 +1,19 @@
 # TLS-Proxy für OpenHockey (Compose-Profil „tls“). Die Adresse kommt aus WEB_URL in .env, das Zertifikat holt Caddy selbst.
+{
+	# Fehlermeldungen (docker compose logs caddy) enthalten die aufgerufene Adresse: dieselben Schlüssel schwärzen wie unten.
+	log default {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "(/calendar/|/video-files/|/reset-password/|[?&]token=)[^/?&]+" "${1}***"
+				request>headers>Referer delete
+				resp_headers>Location delete
+			}
+		}
+	}
+}
+
 {$WEB_URL} {
 	reverse_proxy web:3000
 

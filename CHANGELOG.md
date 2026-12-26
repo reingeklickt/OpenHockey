@@ -25,8 +25,12 @@ Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Der Anzeigename lässt sich nicht mehr an der App vorbei ändern: Von der Anmeldung sind nur noch die Endpunkte erreichbar, die die App nutzt.
 - „Passwort vergessen“ wartet nicht mehr auf den Mailserver. Bisher ließ sich an der Dauer erkennen, ob es zu einer E-Mail ein Konto gibt.
 - Betrieb: Die Web-App läuft im Container ohne root.
+- Betrieb: Nach dem Einspielen einer Sicherung ohne Löschliste (neuer Server) gelten alte Anmeldungen und Links zum Passwort-Setzen nicht mehr, wie schon bisher mit Löschliste.
+- Betrieb: Der mitgelieferte TLS-Proxy schwärzt geheime Schlüssel in Adressen auch in Fehlermeldungen, zum Beispiel während eines Neustarts der Web-App.
+- Daten importieren: Trainingspläne werden nicht mehr mit privaten Übungen anderer Personen verknüpft.
 
 ### Behoben
+- Daten importieren: Zwei Spiele gegen denselben Gegner am selben Tag bleiben getrennt, ein Ergebnis überschreibt kein Spiel, das gerade erfasst wird, und Zeilen mit mehr Einträgen als Spalten sind ein Zeilenfehler.
 - Daten importieren: Die Vorschau verrät nicht mehr, ob eine E-Mail schon ein Konto in einem anderen Verein hat. Neue und bekannte Personen ergeben dieselben Zahlen und Meldungen. Bestätigt eine Person mit Konto die Einladung, gelten jetzt auch Zeitraum, Funktion und Lizenzen aus der Datei. Dieselbe E-Mail bei zwei Spielern oder zwei eigene E-Mails bei einem Spieler sind ein Zeilenfehler.
 - Auskunft: In den Texten der Einschätzungen sind Namen anderer Spieler geschwärzt, wie schon bei den Videos. Beim Anonymisieren verschwindet der Name eines Spielers auch aus Einschätzungen anderer Spieler und aus Spielvorbereitungen.
 - Einschätzungen: Wer das Recht über eine Gruppe hat, ohne Trainer zu sein, findet sie jetzt im Menü unter „Leistung“.

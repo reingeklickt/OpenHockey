@@ -97,6 +97,10 @@ if [ -n "$lists" ] || [ -n "$(in_pending 'ls erledigt/erasures-*.jsonl 2>/dev/nu
     || die "Löschungen konnten nicht nachgeholt werden. OpenHockey bleibt gestoppt, bitte NICHT von Hand starten: gelöschte Daten wären wieder sichtbar. Ursache beheben und scripts/restore.sh erneut aufrufen, die Löschliste liegt in $(backup_dir)/pending."
   # shellcheck disable=SC2016 # $f gehört der Shell im Container
   in_pending 'rm -f erasures-*.jsonl.tmp && mkdir -p erledigt && for f in erasures-*.jsonl; do [ ! -e "$f" ] || mv "$f" erledigt/; done' < /dev/null
+else
+  # Auch ohne Löschliste: Anmeldungen, Links zum Passwort-Setzen und ungesendete Mails aus der Sicherung dürfen nicht wieder gelten.
+  docker compose run --rm --no-deps -T api pnpm --silent erasures:apply --ohne-liste < /dev/null \
+    || die "Alte Anmeldungen und Links konnten nicht entfernt werden. OpenHockey bleibt gestoppt, bitte NICHT von Hand starten. Ursache beheben und scripts/restore.sh erneut aufrufen."
 fi
 echo "Starte OpenHockey und warte, bis alle Dienste bereit sind ..."
 # Dienste ausdrücklich nennen (wie im Smoke-Test): "migrate" ist einmalig und beendet sich, das soll --wait nicht als Fehler werten.

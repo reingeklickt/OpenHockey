@@ -9,6 +9,7 @@ import { DEFAULT_GAME_MINUTES } from "../adapters/game-data";
 import { addLicenses, invitePerson, mergeLicenses, type Grants } from "../admin.controller";
 import { parseDecimal } from "../csv-import";
 import { parse } from "../http";
+import { exerciseScope } from "../training.controller";
 import { dotted, nameKey, nextDay, pickPlayer, RowError, sameName, type ImportContext, type ImportKind, type ImportRow, type Team } from "./framework";
 import { SAMPLES } from "./samples";
 
@@ -390,8 +391,11 @@ const games: ImportKind = {
     const existing = await ctx.tx.select({ g: s.games, startsAt: s.events.startsAt }).from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId)).where(eq(s.games.clubId, clubId));
     const byId = new Map(existing.filter((x) => x.g.externalId).map((x) => [x.g.externalId!, x.g]));
     const matchKey = (teamId: string, day: string, opponent: string) => `${teamId}|${day}|${opponent.trim().toLowerCase()}`;
-    const byMatch = new Map(existing.map((x) => [matchKey(x.g.teamId, localDate(x.g.startsAt ?? x.startsAt, ctx.tz), x.g.opponent), x.g]));
-    const recorded = new Set((await ctx.tx.selectDistinct({ id: s.gameEvents.gameId }).from(s.gameEvents).where(eq(s.gameEvents.clubId, clubId))).map((x) => x.id));
+    const byMatch = new Map<string, { g: typeof s.games.$inferSelect; at: number }[]>();
+    for (const x of existing) {
+      const at = x.g.startsAt ?? x.startsAt, key = matchKey(x.g.teamId, localDate(at, ctx.tz), x.g.opponent);
+      byMatch.set(key, [...(byMatch.get(key) ?? []), { g: x.g, at: at.getTime() }]);
+    }
     const comps = new Map((await ctx.tx.select().from(s.competitions).where(eq(s.competitions.clubId, clubId))).filter((c) => !c.archivedAt).map((c) => [`${c.teamId}|${c.name.toLowerCase()}`, c.id]));
     const unique = once();
     const plan = ctx.check(rows, (row) => {
@@ -413,13 +417,24 @@ const games: ImportKind = {
       const externalId = `csv:${team.id}:${number ? `id:${number}` : `${day}|${opponent.toLowerCase()}`}`.slice(0, 200);
       unique(row, externalId);
       const place = ctx.text(row, "halle", 200);
-      const old = byId.get(externalId) ?? byMatch.get(matchKey(team.id, day, opponent));
       return {
-        old, team, startsAt, endsAt, externalId, opponent, home, competition: ctx.text(row, "wettbewerb", 80), kind: ctx.choice(row, "art", COMPETITION) ?? "league",
+        row, old: byId.get(externalId), numbered: !!number, match: matchKey(team.id, day, opponent), team, startsAt, endsAt, externalId, opponent, home, competition: ctx.text(row, "wettbewerb", 80), kind: ctx.choice(row, "art", COMPETITION) ?? "league",
         location: (place && (ctx.venue(place)?.name ?? place)) || (home === false ? `Auswärts bei ${opponent}` : "Heimspiel"), venueId: (place && home !== false && ctx.venue(place)?.id) || null,
         result: goalsFor === null ? {} : { status: "final", goalsFor, goalsAgainst, overtime, scoreSource: "manual", finishedAt: endsAt },
       };
     });
+    // Ohne Treffer über die Kennung: dasselbe Team, derselbe Tag, derselbe Gegner. Zwei verschiedene Spielnummern sind nie dasselbe
+    // Spiel, und jedes vorhandene Spiel gehört zu höchstens einer Zeile. Zuerst zählt die gleiche Anfangszeit.
+    const taken = new Set(plan.flatMap((p) => (p.old ? [p.old.id] : [])));
+    for (const sameTime of [true, false]) {
+      for (const p of plan) {
+        if (p.old) continue;
+        const found = (byMatch.get(p.match) ?? []).filter((x) => !taken.has(x.g.id) && (!sameTime || x.at === p.startsAt.getTime())
+          && !(p.numbered && x.g.externalId?.startsWith(`csv:${p.team.id}:id:`)));
+        if (found.length > 1) { if (!sameTime) ctx.errors.push({ line: p.row.line, message: "An dem Tag gibt es mehrere Spiele gegen diesen Gegner, bitte Uhrzeit und Spielnummer prüfen" }); continue; }
+        if (found[0]) { p.old = found[0].g; taken.add(found[0].g.id); }
+      }
+    }
     if (ctx.errors.length) return;
     const fresh = plan.filter((p) => !p.old);
     for (const p of fresh) {
@@ -434,10 +449,14 @@ const games: ImportKind = {
       clubId, eventId: p.eventId, teamId: p.team.id, competitionId: comps.get(`${p.team.id}|${p.competition.toLowerCase()}`) ?? null, opponent: p.opponent, home: p.home, source: "import", externalId: p.externalId, createdBy: userId, ...p.result,
     })), (part) => ctx.tx.insert(s.games).values(part));
     ctx.counts.new += fresh.length;
+    // Spiele mit Ergebnis sperren und erst danach prüfen: Währenddessen kann jemand live erfassen oder das Spiel beenden.
+    const ids = plan.flatMap((p) => (p.old && "status" in p.result ? [p.old.id] : []));
+    const open = new Set(ids.length ? (await ctx.tx.select({ id: s.games.id, status: s.games.status }).from(s.games).where(inArray(s.games.id, ids)).orderBy(s.games.id).for("update")).filter((g) => g.status === "scheduled").map((g) => g.id) : []);
+    const recorded = new Set(ids.length ? (await ctx.tx.selectDistinct({ id: s.gameEvents.gameId }).from(s.gameEvents).where(inArray(s.gameEvents.gameId, ids))).map((x) => x.id) : []);
     for (const p of plan) {
       if (!p.old) continue;
       // Ergebnis nachtragen. Ein live erfasstes oder schon beendetes Spiel bleibt, wie es ist.
-      if (!("status" in p.result) || p.old.status !== "scheduled" || recorded.has(p.old.id)) { ctx.counts.exists++; continue; }
+      if (!("status" in p.result) || !open.has(p.old.id) || recorded.has(p.old.id)) { ctx.counts.exists++; continue; }
       await ctx.tx.update(s.games).set({ ...p.result, updatedAt: new Date() }).where(eq(s.games.id, p.old.id));
       ctx.counts.updated++;
     }
@@ -558,7 +577,8 @@ const exercises: ImportKind = {
   columns: [{ key: "uebung", required: true }, { key: "beschreibung" }, { key: "dauer" }, { key: "schlagworte" }],
   async run(ctx, rows) {
     const { clubId, userId } = ctx.actor;
-    const have = new Set((await ctx.tx.select({ t: s.exercises.title }).from(s.exercises).where(eq(s.exercises.clubId, clubId))).map((e) => e.t.trim().toLowerCase()));
+    // Nur, was die Person sieht: Die private Übung einer anderen Person zählt nicht als vorhanden.
+    const have = new Set((await ctx.tx.select({ t: s.exercises.title }).from(s.exercises).where(exerciseScope(ctx.actor))).map((e) => e.t.trim().toLowerCase()));
     const unique = once();
     const plan = ctx.check(rows, (row) => {
       const v = parse(exerciseSchema, { title: ctx.needText(row, "uebung", 120), description: row.get("beschreibung"), durationMin: ctx.int(row, "dauer", 1, 240), tags: row.get("schlagworte").split(/[|,]/) });
@@ -580,7 +600,8 @@ const plans: ImportKind = {
     const players = await ctx.allPlayers();
     const members = new Set((ctx.teams.length ? await ctx.tx.select({ p: s.teamMemberships.playerId, t: s.teamMemberships.teamId }).from(s.teamMemberships).where(inArray(s.teamMemberships.teamId, ctx.teams.map((t) => t.id))) : []).map((m) => `${m.p}|${m.t}`));
     const events = (await teamEvents(ctx)).filter((e) => e.type === "training");
-    const exerciseByTitle = new Map((await ctx.tx.select().from(s.exercises).where(eq(s.exercises.clubId, clubId))).filter((e) => !e.archivedAt).map((e) => [e.title.trim().toLowerCase(), e]));
+    // Private Übungen anderer nie verknüpfen: Über den Plan wäre ihre Beschreibung für alle Leser des Plans sichtbar.
+    const exerciseByTitle = new Map((await ctx.tx.select().from(s.exercises).where(exerciseScope(ctx.actor))).filter((e) => !e.archivedAt).map((e) => [e.title.trim().toLowerCase(), e]));
     const planPlayers = new Map<string, string[]>();
     for (const x of await ctx.tx.select({ plan: s.trainingPlanPlayers.planId, player: s.trainingPlanPlayers.playerId }).from(s.trainingPlanPlayers).innerJoin(s.trainingPlans, eq(s.trainingPlans.id, s.trainingPlanPlayers.planId)).where(eq(s.trainingPlans.clubId, clubId))) {
       planPlayers.set(x.plan, [...(planPlayers.get(x.plan) ?? []), x.player]);

@@ -134,4 +134,14 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
     expect(await main("", { DATABASE_URL: url(BACKUP) }, (l) => lines.push(l))).toBe(1);
     expect(lines.join()).toMatch(/unvollständig/);
   });
+
+  it("ohne Löschliste: Anmeldungen, Passwort-Links und wartende Mails der Sicherung gelten trotzdem nicht mehr", async () => {
+    const [u] = await backup.db.select().from(s.users).limit(1);
+    const expiresAt = new Date(Date.now() + 86_400_000);
+    await backup.db.insert(s.sessions).values({ userId: u!.id, token: "alt", expiresAt });
+    await backup.db.insert(s.verifications).values({ identifier: "reset-password:alt", value: u!.id, expiresAt });
+    expect(await main(null, { DATABASE_URL: url(BACKUP) }, () => {})).toBe(0);
+    expect(await backup.db.select().from(s.sessions)).toEqual([]);
+    expect(await backup.db.select().from(s.verifications)).toEqual([]);
+  });
 });
