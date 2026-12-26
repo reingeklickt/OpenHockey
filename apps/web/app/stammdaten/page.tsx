@@ -9,7 +9,7 @@ import {
 } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
-import { appLocale, tx } from "../../lib/locale";
+import { appLocale, serverText, tx } from "../../lib/locale";
 import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, STAFF_ROLE_L, localizedAt } from "../../lib/labels";
 import { numericDay } from "../../lib/views";
 
@@ -505,7 +505,7 @@ function CsvImport({ seasonId, onDone }: { seasonId: string; onDone: (msg: strin
       {err && <Notice tone="error">{err}</Notice>}
       {pv && (<>
         <p>{tr("neuSchonVorhandenWerden", { new: pv.counts.new, exists: pv.counts.exists, invites: pv.counts.invites })}</p>
-        {pv.errors.length > 0 && <ul className={st.errors}>{pv.errors.slice(0, 30).map((x, i) => <li key={i}>{tr("zeile", { line: x.line, message: x.message })}</li>)}</ul>}
+        {pv.errors.length > 0 && <ul className={st.errors}>{pv.errors.slice(0, 30).map((x, i) => <li key={i}>{tr("zeile", { line: x.line, message: serverText(x.message) })}</li>)}</ul>}
         {pv.ok && pv.counts.new > 0 && <Button variant="primary" onPress={() => run(async () => {
           const r = await api<{ created: number; invited: number }>("/players/import", { method: "POST", body: { seasonId, csv, hash: pv.hash } });
           setPv(null); setCsv("");
