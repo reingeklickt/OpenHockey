@@ -133,6 +133,8 @@ export interface Me {
   /** M15 Teil C: Wertekatalog der Statistik pflegen. */
   canManageMetrics: boolean;
   canViewOrg: boolean;
+  /** #56: Erweiterungen mit einer Seite für diese Person. */
+  hasExtensions?: boolean;
   /** M12: ungelesene Mitteilungen; null, wenn das Modul aus ist. */
   unreadAnnouncements: number | null;
 }

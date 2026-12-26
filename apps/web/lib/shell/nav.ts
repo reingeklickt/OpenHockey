@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Trophy, Landmark, Megaphone, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardCheck, Dumbbell, Search, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Trophy, Landmark, Megaphone, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardCheck, Dumbbell, Blocks, Search, type LucideIcon } from "lucide-react";
 import type { Messages } from "next-intl";
 import type { Me } from "../api";
 
@@ -86,6 +86,8 @@ export const NAV: NavItem[] = [
   { section: "bereiche", href: "/umfragen", label: "umfragen", icon: ClipboardCheck, show: (m) => seesSurveys(m) && !m.modules.includes("announcements"), match: /^\/umfragen(?!\/(wellness|belastung))(\/|$)/ },
   // Eltern und Spieler: alles rund ums eigene Team auf einer Seite.
   { section: "bereiche", href: "/team", label: "team", icon: UsersRound, show: (m) => !isCoachDesk(m) && hasClub(m), match: /^\/(team|kader|spieler|kontakte|statistik|einschaetzungen|tests\/vergleich|verein)(\/|$)|^\/video(\/|$)/, tab: true },
+  // #56: Seiten von Erweiterungen, die der Verein eingeschaltet hat.
+  { section: "bereiche", href: "/erweiterungen", label: "erweiterungen", icon: Blocks, show: (m) => !!m.hasExtensions },
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
   { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: seesClubArea, match: /^\/(vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|einstellungen)(\/|$)/ },
   // Am Rechner beim Namen unten in der Seitenleiste; am Handy im Menü.

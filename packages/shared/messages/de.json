@@ -49,7 +49,8 @@
       "verein": "Verein",
       "ueberblick": "Überblick",
       "datenimport": "Daten importieren",
-      "einschaetzungen": "Einschätzungen"
+      "einschaetzungen": "Einschätzungen",
+      "erweiterungen": "Erweiterungen"
     }
   },
   "ui": {
@@ -3843,5 +3844,42 @@
       "abbrechen": "Abbrechen"
     },
     "teamOhne": "{team} ({anzahl} ohne Einschätzung)"
+  },
+  "erweiterungen": {
+    "titel": "Erweiterungen",
+    "lead": "Zusätzliche Dienste, die dein Verein eingeschaltet hat. Sie gehören nicht zu OpenHockey und öffnen sich in einem neuen Tab.",
+    "oeffnen": "{name} öffnen",
+    "leer": "Für dich gibt es keine Erweiterungen.",
+    "weitergabe": "Beim Öffnen erfährt die Erweiterung deinen Verein, deine Rolle, deine Teams als Trainerstab, deine Sprache und eine Kennung, die nur dort gilt. Name und E-Mail erfährt sie nicht.",
+    "einstellungenText": "Der Betreiber hat diese Erweiterungen auf dem Server installiert. Sie sind eigene Programme anderer Anbieter. Jede liest nur, was hier steht, und erst nach deiner Zustimmung.",
+    "stand": "Version {version}, Lizenz {lizenz}",
+    "quellcode": "Quellcode",
+    "liest": "Liest: {liste}",
+    "liestNichts": "Liest keine Daten des Vereins.",
+    "recht": {
+      "teams_read": "Teams (Name, Altersklasse, Saison)",
+      "events_read": "Termine (Art, Zeit, Ort, Team, ohne Notizen und Zusagen)",
+      "players_read": "Spieler (Name, Position, Rückennummer, Team)"
+    },
+    "wer": {
+      "admins": "Öffnen dürfen: Admins",
+      "staff": "Öffnen dürfen: Trainerstab und Verein",
+      "members": "Öffnen dürfen: alle im Verein",
+      "none": "Arbeitet nur im Hintergrund, ohne eigene Seite"
+    },
+    "speichert": "Speichert selbst: {text}",
+    "frist": "{tage, plural, =0 {Speichert nach eigener Angabe nichts dauerhaft.} one {Löscht nach eigener Angabe spätestens nach # Tag.} other {Löscht nach eigener Angabe spätestens nach # Tagen.}}",
+    "neueRechte": "Die neue Version möchte mehr lesen: {liste}. Bis du zustimmst, bekommt sie das nicht.",
+    "zustimmen": "Zustimmen",
+    "einTitel": "{name} einschalten?",
+    "einText": "{liest} Die Angaben zu Speicherung und Löschung stammen vom Anbieter der Erweiterung. Läuft sie nicht auf eurem Server, braucht der Verein vorher einen Vertrag zur Auftragsverarbeitung.",
+    "einKnopf": "Einschalten",
+    "ausTitel": "{name} ausschalten?",
+    "ausText": "Die Erweiterung verliert sofort jeden Zugriff und bekommt die Aufforderung, alle Daten des Vereins zu löschen. Ob sie das tut, kann OpenHockey nicht prüfen.",
+    "ausKnopf": "Ausschalten",
+    "fehlt": "{key}: nicht mehr installiert",
+    "fehltText": "Der Betreiber hat diese Erweiterung entfernt. Zum Aufräumen ausschalten.",
+    "unzugestellt": "{n, plural, one {Eine Meldung} other {# Meldungen}} (zum Beispiel eine Löschung) konnte die Erweiterung noch nicht annehmen. OpenHockey versucht es bis zu 30 Tage weiter. Bitte den Betreiber fragen.",
+    "gespeichert": "Gespeichert."
   }
 }

@@ -49,6 +49,8 @@ import { SurveysController } from "./surveys.controller";
 import { WellnessController } from "./wellness.controller";
 import { LoadController } from "./load.controller";
 import { FitnessController } from "./fitness.controller";
+import { ExtensionApiController, ExtensionGuard, ExtensionsController } from "./extensions.controller";
+import { ExtensionEvents, loadExtensions } from "./extensions";
 import { FitnessCloudController } from "./fitness-cloud.controller";
 import { FitnessSync, type FitnessClouds } from "./fitness-sync";
 import { polarCloud } from "./adapters/fitness-polar";
@@ -58,7 +60,7 @@ import { videoStorageFrom } from "./video-storage";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
-import { AUTH, CONFIG, DB, FITNESS_CLOUDS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import { AUTH, CONFIG, DB, EXTENSION_EVENTS, EXTENSIONS, FITNESS_CLOUDS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 
 /** Passwortabfrage in der Sitzung (Konto löschen): höchstens 5 Versuche je Konto in 15 Minuten. */
 export const PASSWORD_CHECK_LIMIT = 5;
@@ -69,6 +71,7 @@ export function appModule(config: Config = loadConfig()) {
   const mailer = createMailer(config);
   const auth = createAuth(db, config, mailer);
   const clouds: FitnessClouds = { polar: polarCloud(config.FITNESS_TEST_CLOUD_URL) };
+  const extensions = loadExtensions(config.EXTENSIONS_DIR);
   @Module({
     // Nur für Routen mit @UseGuards(ThrottlerGuard), z. B. die Passwortabfrage beim Konto löschen. Die Anmeldung begrenzt Better Auth selbst.
     // Gezählt wird pro Konto (req.user kommt aus dem AuthGuard davor), damit eine fremde Sitzung nicht beliebig Passwörter raten kann.
@@ -93,7 +96,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GamePrepController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, TestProgramsController, TestPackagesController, VitalsController, SurveysController, WellnessController, LoadController, FitnessController, FitnessCloudController, PlayerHealthController, VideoController, VideoFilesController, RosterExportController, MeasuresController, AssessmentsController, ClubFileController, DataImportController, FirstRunController],
+    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GamePrepController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, TestProgramsController, TestPackagesController, VitalsController, SurveysController, WellnessController, LoadController, FitnessController, FitnessCloudController, PlayerHealthController, VideoController, VideoFilesController, RosterExportController, MeasuresController, AssessmentsController, ClubFileController, DataImportController, FirstRunController, ExtensionsController, ExtensionApiController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },
@@ -103,7 +106,10 @@ export function appModule(config: Config = loadConfig()) {
       { provide: VIDEO_STORAGE, useValue: videoStorageFrom(config) },
       { provide: FITNESS_CLOUDS, useValue: clouds },
       { provide: FITNESS_SYNC, useValue: new FitnessSync(db, clouds, config.APP_SECRET) },
+      { provide: EXTENSIONS, useValue: extensions },
+      { provide: EXTENSION_EVENTS, useValue: new ExtensionEvents(db, extensions) },
       AuthGuard,
+      ExtensionGuard,
       NotificationWorker,
     ],
   })

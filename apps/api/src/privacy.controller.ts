@@ -21,6 +21,7 @@ import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
+import { queuePersonErased, queuePlayerErased } from "./extensions";
 import { endConnections, revokeOnlyChildren } from "./sensitive-consent";
 import { AUTH, DB } from "./tokens";
 import { removeNameFromStaffTexts, removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
@@ -64,6 +65,10 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
   await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
   await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
+  await tx.update(s.fitnessConnections).set({ connectedBy: null }).where(eq(s.fitnessConnections.connectedBy, uid));
+  await tx.update(s.clubExtensions).set({ enabledBy: null }).where(eq(s.clubExtensions.enabledBy, uid));
+  await tx.delete(s.extensionLaunches).where(eq(s.extensionLaunches.userId, uid));
+  await queuePersonErased(tx, uid);
   // M11: Amtszeiten zu einem anonymisierten Konto haben keinen Zweck mehr (auch beendete).
   await tx.delete(s.groupMembers).where(eq(s.groupMembers.userId, uid));
   // M12: Lesebestätigungen und eigene Stimmen. Anonyme Stimmen sind nur noch Zähler ohne Bezug und bleiben im Ergebnis.
@@ -158,6 +163,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   // #171: Verbindung zum Fitness-Anbieter; die Freigabe dort löscht der nächste Lauf (`fitness-sync.ts`).
   await endConnections(tx, eq(s.fitnessConnections.playerId, playerId), now);
   await tx.delete(s.fitnessOauthStates).where(eq(s.fitnessOauthStates.playerId, playerId));
+  // #56: Erweiterungen, die Spieler lesen dürfen, löschen ihre Kopie ebenfalls.
+  await queuePlayerErased(tx, p.clubId, playerId);
   await tx.update(s.parentPlayerLinks).set({ validTo: now }).where(and(eq(s.parentPlayerLinks.playerId, playerId), lte(s.parentPlayerLinks.validFrom, now),
     or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
   await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));

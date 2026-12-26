@@ -14,7 +14,8 @@ import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { sweepPollReminders } from "./poll-reminders";
 import type { FitnessSync } from "./fitness-sync";
-import { AUTH, CONFIG, DB, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import type { ExtensionEvents } from "./extensions";
+import { AUTH, CONFIG, DB, EXTENSION_EVENTS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 import type { VideoStorage } from "./video-storage";
 
 const MAX_ATTEMPTS = 5;
@@ -82,6 +83,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(AUTH) private readonly auth?: Auth,
     @Optional() @Inject(VIDEO_STORAGE) private readonly storage?: VideoStorage,
     @Optional() @Inject(FITNESS_SYNC) private readonly fitness?: FitnessSync,
+    @Optional() @Inject(EXTENSION_EVENTS) private readonly extensions?: ExtensionEvents,
   ) {
     this.reminders = new ReminderPlanner(db, { pushEnabled: pushEnabled(cfg) });
   }
@@ -92,6 +94,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     this.timer = setInterval(() => {
       this.lastTickAt = Date.now();
       this.runOnce().catch((e) => this.log.error(String(e)));
+      this.extensions?.sweep().catch((e) => this.log.error(`Erweiterungen: ${String(e)}`)); // #56
     }, 15_000);
     const purge = () => {
       this.purgeOld().catch((e) => this.log.error(String(e)));

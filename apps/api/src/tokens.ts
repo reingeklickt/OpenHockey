@@ -5,4 +5,6 @@ export const MAILER = Symbol("MAILER");
 export const PUSH_SENDER = Symbol("PUSH_SENDER");
 export const VIDEO_STORAGE = Symbol("VIDEO_STORAGE");
 export const FITNESS_CLOUDS = Symbol("FITNESS_CLOUDS");
+export const EXTENSIONS = Symbol("EXTENSIONS");
+export const EXTENSION_EVENTS = Symbol("EXTENSION_EVENTS");
 export const FITNESS_SYNC = Symbol("FITNESS_SYNC");

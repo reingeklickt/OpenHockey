@@ -49,7 +49,8 @@
       "verein": "Club",
       "ueberblick": "Overview",
       "datenimport": "Import data",
-      "einschaetzungen": "Assessments"
+      "einschaetzungen": "Assessments",
+      "erweiterungen": "Extensions"
     }
   },
   "ui": {
@@ -3843,5 +3844,42 @@
       "abbrechen": "Cancel"
     },
     "teamOhne": "{team} ({anzahl} without assessment)"
+  },
+  "erweiterungen": {
+    "titel": "Extensions",
+    "lead": "Additional services your club has switched on. They are not part of OpenHockey and open in a new tab.",
+    "oeffnen": "Open {name}",
+    "leer": "There are no extensions for you.",
+    "weitergabe": "When you open an extension, it learns your club, your role, your teams as staff, your language and an identifier that is only valid there. It does not learn your name or email.",
+    "einstellungenText": "The operator has installed these extensions on the server. They are separate programs by other providers. Each one reads only what is listed here, and only after you agree.",
+    "stand": "Version {version}, licence {lizenz}",
+    "quellcode": "Source code",
+    "liest": "Reads: {liste}",
+    "liestNichts": "Reads no club data.",
+    "recht": {
+      "teams_read": "teams (name, age group, season)",
+      "events_read": "events (type, time, place, team, without notes and replies)",
+      "players_read": "players (name, position, jersey number, team)"
+    },
+    "wer": {
+      "admins": "Can be opened by: admins",
+      "staff": "Can be opened by: staff and club",
+      "members": "Can be opened by: everyone in the club",
+      "none": "Works in the background only, without its own page"
+    },
+    "speichert": "Stores itself: {text}",
+    "frist": "{tage, plural, =0 {States that it stores nothing permanently.} one {States that it deletes after # day at the latest.} other {States that it deletes after # days at the latest.}}",
+    "neueRechte": "The new version wants to read more: {liste}. Until you agree, it does not get that.",
+    "zustimmen": "Agree",
+    "einTitel": "Switch on {name}?",
+    "einText": "{liest} The details on storage and deletion come from the provider of the extension. If it does not run on your own server, the club first needs a data processing agreement.",
+    "einKnopf": "Switch on",
+    "ausTitel": "Switch off {name}?",
+    "ausText": "The extension loses all access immediately and is asked to delete all data of the club. OpenHockey cannot check whether it does.",
+    "ausKnopf": "Switch off",
+    "fehlt": "{key}: no longer installed",
+    "fehltText": "The operator has removed this extension. Switch it off to tidy up.",
+    "unzugestellt": "{n, plural, one {One message} other {# messages}} (for example a deletion) could not be accepted by the extension yet. OpenHockey keeps trying for up to 30 days. Please ask the operator.",
+    "gespeichert": "Saved."
   }
 }

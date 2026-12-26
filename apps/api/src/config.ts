@@ -63,6 +63,8 @@ const schema = z.object({
    * Quellcode anbieten). Standard: das offizielle Repo. Wer OpenHockey ändert, trägt hier sein eigenes Repo ein.
    */
   SOURCE_URL: optionalHttpsUrl("SOURCE_URL").transform((v) => v ?? DEFAULT_SOURCE_URL),
+  /** #56: Ordner mit Erweiterungen (`<key>/extension.json` und `<key>/secret`), leer = keine. Gelesen beim Start, siehe docs/Erweiterungen.md. */
+  EXTENSIONS_DIR: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
   /** v0.9.0 Teil K: Ordner für Videos (Uploads und umgewandelte Dateien). Im Container ein eigenes Volume, siehe docs/Betrieb.md. */
   VIDEO_DIR: z.string().default("./data/videos"),
   /**

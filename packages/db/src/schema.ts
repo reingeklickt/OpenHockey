@@ -1381,6 +1381,44 @@ export const fitnessOauthStates = pgTable(
   },
 );
 
+/** #56: Erweiterung im Verein eingeschaltet. `scopes`: vom Admin bestätigt; mehr als das liest sie nie, auch wenn eine neue Version mehr will. */
+export const clubExtensions = pgTable(
+  "club_extensions",
+  {
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    scopes: text("scopes").array().notNull(),
+    enabledAt: ts("enabled_at").notNull().defaultNow(),
+    enabledBy: uuid("enabled_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.clubId, t.key] })],
+);
+
+/** #56: Öffnen der Seite einer Erweiterung (eine Minute, einmal gültig). Gespeichert ist nur der Hash. */
+export const extensionLaunches = pgTable("extension_launches", {
+  tokenHash: text("token_hash").primaryKey(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: ts("expires_at").notNull(),
+});
+
+/** #56: Meldungen an Erweiterungen (eingeschaltet, ausgeschaltet, Spieler oder Person gelöscht). Bleiben, bis sie zugestellt sind, höchstens 30 Tage. */
+export const extensionEvents = pgTable(
+  "extension_events",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    type: text("type").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    attempts: integer("attempts").notNull().default(0),
+    nextTryAt: ts("next_try_at").notNull().defaultNow(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("extension_events_due_idx").on(t.nextTryAt), check("extension_events_type_chk", sql`${t.type} in ('club.enabled', 'club.disabled', 'player.erased', 'person.erased')`)],
+);
+
 /**
  * Jeder Lesezugriff auf Einträge und Behandlungen durch andere als die betroffene Person (Liste, Eintrag, Auskunft). Nur
  * Einfügen, kein Ändern oder Löschen über die API; `record_id` ohne Fremdschlüssel, damit die Zeile das Löschen überdauert.

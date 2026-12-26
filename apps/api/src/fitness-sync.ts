@@ -73,7 +73,7 @@ export class FitnessSync {
 
   /** Nicht mehr lesbar (anderes APP_SECRET): Da hilft nur neu verbinden. */
   private token(c: Connection): string {
-    try { return decryptSecret(c.accessTokenEnc, this.secret); } catch { throw new CloudAuthError("Zugang nicht lesbar"); }
+    try { return decryptSecret(c.accessTokenEnc, this.secret); } catch { throw new CloudAuthError("access_token"); }
   }
 
   /** Eingeschaltete Zielbereiche, `null` wenn für die Verbindung gerade nichts geholt werden darf. */

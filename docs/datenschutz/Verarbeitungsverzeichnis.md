@@ -219,6 +219,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Kalenderanbieter der Person (z. B. Google ruft von eigenen Servern ab).
 - **Frist:** Link ohne Abruf nach 180 Tagen gelöscht; sofort beim Widerruf oder Konto löschen.
 
+## 6a. Erweiterungen (Standard aus, je Erweiterung ein eigener Eintrag)
+
+- **Zweck:** [Zweck der Erweiterung].
+- **Betroffene:** je nach Zugriff niemand (nur Teams und Termine) oder Spieler; dazu Personen, die ihre Seite öffnen.
+- **Daten:** nur, was der Admin bestätigt: Teams, Termine ohne Notizen und Zusagen, Spieler mit Name, Position und Rückennummer. Von öffnenden Personen Rolle, Teams als Trainerstab, Sprache und eine Kennung ohne Namen. Keine Gesundheitsdaten.
+- **Rechtsgrundlage (Vorschlag):** je nach Zweck Art. 6 Abs. 1 lit. b oder f DSGVO; vor dem Einschalten prüfen.
+- **Empfänger:** Betreiber der Erweiterung (siehe Dienstleister.md).
+- **Frist:** in OpenHockey Meldungen höchstens 30 Tage; in der Erweiterung nach deren Angabe [Tage].
+
 ## 7. Auskunft, Löschung und Einwilligung
 
 - **Zweck:** Betroffenenrechte (Art. 15, 17 DSGVO) und Einwilligungen des Vereins (z. B. Fotos) verwalten.

@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { ModuleSettings } from "../../lib/ModuleSettings";
+import { ExtensionSettings } from "../../lib/ExtensionSettings";
 import { FitnessProviders } from "../../lib/FitnessProviders";
 import { TestClubImport } from "../../lib/TestClubImport";
 import { ClubColorSetting } from "../../lib/ClubColor";
@@ -35,6 +36,7 @@ export default function Settings() {
       {me?.modules.includes("venues") && <VenueSettings />}
       <ClubColorSetting />
       <ConsentText />
+      <ExtensionSettings />
       <TestClubImport />
       </TwoPane>
     </Shell>

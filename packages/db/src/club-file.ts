@@ -49,6 +49,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   reminder_runs: "Planer", poll_reminder_runs: "Planer", age_limit_notices: "Planer",
   consents: "Einwilligungen gibt nur die Person selbst", health_records: "Gesundheit", health_treatments: "Gesundheit", player_fitness_status: "Gesundheit",
   fitness_providers: "geheime Zugangsdaten", fitness_connections: "geheime Zugangsdaten", fitness_oauth_states: "Anmeldung beim Anbieter",
+  club_extensions: "Erweiterungen bestätigt der Verein selbst", extension_launches: "Anmeldung", extension_events: "Postausgang",
   load_settings: "Belastung (nur mit Einwilligung)",
   exercise_images: "Dateien", videos: "Dateien", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
   video_clips: "Video", video_playlists: "Video", video_playlist_items: "Video", video_comments: "Video", video_shares: "Video",

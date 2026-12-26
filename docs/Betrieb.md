@@ -209,7 +209,7 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
-**Update von v0.10.1:** Vier Migrationen (`0047` bis `0050`) laufen von selbst. `0047`, `0049` und `0050` ergänzen nur (Wechselfrist und Vereinswechsel, Einschätzungen und Spielvorbereitung, Fitness-Anbieter). `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
+**Update von v0.10.1:** Fünf Migrationen (`0047` bis `0051`) laufen von selbst. `0047` und `0049` bis `0051` ergänzen nur (Wechselfrist und Vereinswechsel, Einschätzungen und Spielvorbereitung, Fitness-Anbieter, Erweiterungen). `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
 
 - **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. Ab dieser Version warnt `update.sh` davor.
 - **Mail** geht nur noch verschlüsselt raus. Mit `smtp://` muss der Mailserver STARTTLS mit gültigem Zertifikat anbieten, sonst scheitert der Versand und die Verwaltung zeigt einen Hinweis. Ausgenommen sind Mailserver auf demselben Rechner (`localhost`) oder im Compose-Netz. Angaben wie `?ignoreTLS=true` oder `?tls.rejectUnauthorized=false` in `SMTP_URL` lehnt der Start ab.
@@ -270,6 +270,10 @@ Spieler und Eltern können ihr Konto bei Polar Flow verbinden, wenn der Verein e
 5. Mit einem eigenen Testkonto verbinden und prüfen, ob Werte ankommen. OpenHockey ist bisher nur gegen einen Nachbau der veröffentlichten Schnittstelle getestet, nicht gegen ein echtes Konto.
 
 Die Zugangsschlüssel sind mit `APP_SECRET` verschlüsselt. Ändert sich `APP_SECRET`, den Anbieter neu eintragen; Spieler verbinden dann neu.
+
+## Erweiterungen (optional)
+
+Eigene Dienste neben OpenHockey, die ausgewählte Daten lesen dürfen. Ohne Ordner in `extensions/` ist nichts davon aktiv. Installieren, prüfen und entfernen: [Erweiterungen](Erweiterungen.md). Die Dateien `extensions/<key>/secret` gehören in die Kopie außer Haus oder werden nach einer Wiederherstellung neu erzeugt.
 
 ## Überwachung
 
