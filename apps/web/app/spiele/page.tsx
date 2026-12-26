@@ -8,7 +8,7 @@ import { getParam, setParams } from "../../lib/views";
 import { scoreText } from "./events";
 import u from "./uebersicht.module.css";
 import { localizedAt } from "../../lib/labels";
-import { tx } from "../../lib/locale";
+import { serverText, tx } from "../../lib/locale";
 
 interface GameRow {
   id: string; eventId: string; opponent: string; home: boolean | null; startsAt: string; location: string; status: "scheduled" | "live" | "final" | "cancelled";
@@ -164,7 +164,7 @@ function FixtureImport({ teamId, tz, onDone }: { teamId: string; tz: string; onD
       {err && <Notice tone="error">{err}</Notice>}
       {pv && (<>
         <p role="status">{pv.new ?? 0}{" "}{tq("neuSchonVorhandenBleiben", { exists: pv.exists })}{pv.errors.length ? tq("fehler", { length: pv.errors.length }) : ""}.</p>
-        {pv.errors.length > 0 && <ul className={u.errors}>{pv.errors.slice(0, 30).map((x, i) => <li key={i}>{tq("zeile", { line: x.line, message: x.message })}</li>)}</ul>}
+        {pv.errors.length > 0 && <ul className={u.errors}>{pv.errors.slice(0, 30).map((x, i) => <li key={i}>{tq("zeile", { line: x.line, message: serverText(x.message) })}</li>)}</ul>}
         {pv.rows.length > 0 && (
           <div className={u.tableWrap}>
             <table className={u.table}>

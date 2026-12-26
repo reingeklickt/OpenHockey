@@ -3057,7 +3057,7 @@
   "fitness": {
     "titel": "Fitness data of {name}",
     "ohneEinwilligung": "Fitness data can be imported once the consent “Fitness data from files” is valid (under My account → Wellness and training load).",
-    "text": "Import values from a watch or app as a CSV file. You see a preview first, then you import. Days that are already there are skipped.",
+    "text": "Import values from a watch or app as a CSV file. You see a preview first, then you import. Rows that are already there are skipped.",
     "format": "Columns: datum; plus minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden",
     "stand": "{n, plural, one {# value} other {# values}} from files, last on {datum}.",
     "dateiWaehlen": "Choose file",
@@ -3065,13 +3065,16 @@
     "fehler": "{n, plural, one {One error} other {# errors}} in the file. Nothing imported.",
     "zeile": "Row {line}: {message}",
     "ausgeblendet": "Hidden in the value catalogue, not imported: {keys}",
-    "vorschau": "{neu} new days, {doppelt} already there",
+    "vorschau": "{neu, plural, one {# new row} other {# new rows}}, {doppelt} already there",
     "tag": "Day",
     "schonDa": "already there",
     "uebernehmen": "Import",
     "uebernommen": "Imported: {inserted, plural, one {# value} other {# values}}{duplicates, plural, =0 {} other {, # already there}}.",
     "nichtErkannt": "OpenHockey does not know these columns, they are skipped: {spalten}. Allowed are datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
-    "titelEigen": "Your fitness data"
+    "titelEigen": "Your fitness data",
+    "mehrAnzeigen": "Show more",
+    "zeilenSichtbar": "Showing {sichtbar} of {gesamt} rows.",
+    "fehlerSichtbar": "Showing {sichtbar} of {gesamt} errors."
   },
   "gesundheit": {
     "titel": "Health",

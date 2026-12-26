@@ -2,16 +2,18 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundEx
 import { ApiTags } from "@nestjs/swagger";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { can, fitnessPurpose, fitnessSource, FITNESS_ADAPTERS, type ActorContext, type FitnessAdapterId } from "@openhockey/shared";
+import { can, fitnessPurpose, fitnessSource, FITNESS_ADAPTERS, type ActorContext, translateServerText, type FitnessAdapterId } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { IMPORT_MAX_BYTES } from "./csv-import";
+import { requestLocale } from "./i18n-filter";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { consentStates } from "./sensitive-consent";
 import { csvFitnessAdapter, type FitnessAdapter } from "./adapters/fitness";
 import { DB } from "./tokens";
 
-const csvBody = z.object({ csv: z.string().min(1).max(1024 * 1024) }).strict();
+const csvBody = z.object({ csv: z.string().min(1).max(IMPORT_MAX_BYTES, "Datei ist größer als 1 MB") }).strict();
 const adapterSchema = z.enum(FITNESS_ADAPTERS);
 
 /**
@@ -84,8 +86,10 @@ export class FitnessController {
     const adapterId = parse(adapterSchema, rawAdapter, "adapter");
     const { res, byKey, hidden } = await this.read(a, id, adapterId, body, new Date());
     const existing = await this.existing(a.clubId, id, adapterId, [...byKey.values()].map((m) => m.id));
+    // Die Zeilenfehler stehen in einer erfolgreichen Antwort, der Ausnahmefilter übersetzt sie also nicht (#234).
+    const locale = requestLocale(req);
     return {
-      columns: [...byKey.values()].map((m) => ({ key: m.key, name: m.name })), hidden, errors: res.errors, ignored: res.ignored,
+      columns: [...byKey.values()].map((m) => ({ key: m.key, name: m.name })), hidden, errors: res.errors.map((e) => ({ ...e, message: translateServerText(e.message, locale) })), ignored: res.ignored,
       rows: res.rows.map((r) => ({ line: r.line, day: r.day, values: r.values, duplicate: Object.keys(r.values).every((k) => !byKey.has(k) || existing.has(`${byKey.get(k)!.id}|${r.externalId}`)) })),
     };
   }

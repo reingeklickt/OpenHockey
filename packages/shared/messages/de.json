@@ -3057,7 +3057,7 @@
   "fitness": {
     "titel": "Fitnessdaten von {name}",
     "ohneEinwilligung": "Fitnessdaten lassen sich erst übernehmen, wenn die Einwilligung „Fitnessdaten aus Dateien“ gilt (unter Mein Konto → Wellness und Belastung).",
-    "text": "Werte aus Uhr oder App als CSV-Datei übernehmen. Erst kommt eine Vorschau, dann übernimmst du. Tage, die schon da sind, werden übersprungen.",
+    "text": "Werte aus Uhr oder App als CSV-Datei übernehmen. Erst kommt eine Vorschau, dann übernimmst du. Zeilen, die schon da sind, werden übersprungen.",
     "format": "Spalten: datum; dazu minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden",
     "stand": "{n, plural, one {# Wert} other {# Werte}} aus Dateien, zuletzt am {datum}.",
     "dateiWaehlen": "Datei wählen",
@@ -3065,13 +3065,16 @@
     "fehler": "{n, plural, one {Ein Fehler} other {# Fehler}} in der Datei. Nichts übernommen.",
     "zeile": "Zeile {line}: {message}",
     "ausgeblendet": "Im Wertekatalog ausgeblendet, wird nicht übernommen: {keys}",
-    "vorschau": "{neu} neue Tage, {doppelt} schon da",
+    "vorschau": "{neu, plural, one {# neue Zeile} other {# neue Zeilen}}, {doppelt} schon da",
     "tag": "Tag",
     "schonDa": "schon da",
     "uebernehmen": "Übernehmen",
     "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}.",
     "nichtErkannt": "Diese Spalten kennt OpenHockey nicht, sie werden übersprungen: {spalten}. Erlaubt sind datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
-    "titelEigen": "Deine Fitnessdaten"
+    "titelEigen": "Deine Fitnessdaten",
+    "mehrAnzeigen": "Mehr anzeigen",
+    "zeilenSichtbar": "{sichtbar} von {gesamt} Zeilen angezeigt.",
+    "fehlerSichtbar": "{sichtbar} von {gesamt} Fehlern angezeigt."
   },
   "gesundheit": {
     "titel": "Gesundheit",

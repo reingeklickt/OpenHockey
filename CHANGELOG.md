@@ -24,6 +24,9 @@ Zwei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Ladefehler: Lässt sich ein Teil einer Seite nicht laden (Termin, Spielerprofil, Umfragen, Einstellungen, Mein Konto), steht dort jetzt eine Meldung mit „Erneut versuchen“. Bisher fehlte der Teil einfach, die Terminseite blieb bei „Lädt …“ stehen, und die Einwilligungen behaupteten, es gebe nichts zu tun.
 - Handy: Fehler beim Ändern eines Termins, bei einer Zusage und bei „Familien erinnern“ stehen dort, wo getippt wurde, statt außerhalb des Bildschirms am Seitenanfang.
 - „Termine“: Sehr lange Wörter in Hinweisen brechen um, statt abgeschnitten zu werden.
+- Fitnessdaten aus Dateien: CSV-Dateien bis 1 MB lassen sich jetzt wirklich prüfen und übernehmen. Bisher war schon bei gut 100 kB Schluss („Die Anfrage ist zu groß“).
+- Fitnessdaten aus Dateien: Die Vorschau zählt Zeilen statt „Tage“ und sagt bei langen Dateien, wie viele Zeilen oder Fehler gerade zu sehen sind; „Mehr anzeigen“ holt den Rest. Während des Ladens steht dort eine Ladeanzeige statt nichts.
+- Englische Oberfläche: Fehler in einzelnen Zeilen einer CSV-Datei (Fitnessdaten, Spieler, Spielplan) erscheinen auf Englisch statt auf Deutsch.
 
 ## [0.10.1] - 2026-12-25
 
