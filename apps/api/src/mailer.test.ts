@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "./config";
-import { createMailer, mailConfigured, mailRatePerMinute, MS_GRAPH_SCOPE, MS_SMTP_SCOPE, smtpOAuthFrom, smtpOAuthOptions, type TokenSource } from "./mailer";
+import { isInternalHost, loadConfig } from "./config";
+import { createMailer, mailConfigured, mailRatePerMinute, MS_GRAPH_SCOPE, MS_SMTP_SCOPE, smtpOAuthFrom, smtpOAuthOptions, smtpOptions, type TokenSource } from "./mailer";
 
 const base = { DATABASE_URL: "postgres://x@localhost/x", APP_SECRET: "x".repeat(20), NODE_ENV: "production", WEB_URL: "https://verein.example" };
 const ms = { MS_TENANT_ID: "11111111-2222-3333-4444-555555555555", MS_CLIENT_ID: "app-id", MS_CLIENT_SECRET: "geheim", MS_SENDER: "openhockey@verein.example" };
@@ -83,3 +83,25 @@ describe("Mailanbindung: Grenze je Minute", () => {
   });
 });
 
+describe("SMTP mit Passwort: im Betrieb nur verschlüsselt", () => {
+  const cfg = (SMTP_URL: string, NODE_ENV = "production") => loadConfig({ ...base, SMTP_URL, NODE_ENV } as any);
+  it("smtp:// zu einem Mailserver im Internet verlangt STARTTLS", () => {
+    expect(smtpOptions(cfg("smtp://u:p@smtp.example.org:587"))).toMatchObject({ requireTLS: true });
+    expect(smtpOptions(cfg("smtp://u:p@203.0.113.5:25"))).toMatchObject({ requireTLS: true });
+  });
+  it("ohne Pflicht: smtps, dieser Rechner, Dienst im Compose-Netz und Entwicklung", () => {
+    for (const u of ["smtps://u:p@smtp.example.org", "smtp://localhost:25", "smtp://127.0.0.1:25", "smtp://mailpit:1025"]) expect(smtpOptions(cfg(u))).toEqual({ url: u });
+    expect(smtpOptions(cfg("smtp://smtp.example.org:587", "development"))).not.toHaveProperty("requireTLS");
+  });
+  it("Angaben in der Adresse können die Verschlüsselung nicht aufheben", () => {
+    for (const q of ["ignoreTLS=true", "requireTLS=false", "opportunisticTLS=true", "tls.rejectUnauthorized=false", "tls.rejectUnauthorized=0", "secure=false", "host=andere.example"]) {
+      expect(() => cfg(`smtp://u:p@smtp.example.org:587/?${q}`), q).toThrow(/SMTP_URL enthält/);
+    }
+    expect(() => cfg("smtp://u:p@smtp.example.org:587/?requireTLS=true&name=verein.example")).not.toThrow();
+    expect(() => cfg("http://smtp.example.org")).toThrow(/smtp:\/\/ oder smtps/);
+  });
+  it("IP-Adresse als Zahl gilt nicht als Dienstname", () => {
+    expect(isInternalHost("mailpit")).toBe(true);
+    for (const h of ["2130706433", "0x7f000001", "smtp.example.org", "[::1]", ""]) expect(isInternalHost(h), h).toBe(false);
+  });
+});

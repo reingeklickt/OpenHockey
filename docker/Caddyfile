@@ -1,0 +1,20 @@
+# TLS-Proxy für OpenHockey (Compose-Profil „tls“). Die Adresse kommt aus WEB_URL in .env, das Zertifikat holt Caddy selbst.
+{$WEB_URL} {
+	reverse_proxy web:3000
+
+	# Zugriffsprotokoll: jeden Tag eine neue Datei, nach 7 Tagen gelöscht (IP-Adressen).
+	log {
+		output file /data/access/openhockey.log {
+			roll_interval 24h
+			roll_keep_for 168h
+		}
+		format filter {
+			fields {
+				# Geheime Schlüssel in Adressen schwärzen: Kalender-Abo, Abspiel-Links, Links zum Passwort-Setzen.
+				request>uri regexp "(/calendar/|/video-files/|/reset-password/|[?&]token=)[^/?&]+" "${1}***"
+				request>headers>Referer delete
+				resp_headers>Location delete
+			}
+		}
+	}
+}

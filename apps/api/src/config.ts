@@ -90,6 +90,38 @@ export function isSecureOrLoopback(raw: string): boolean {
   return u.protocol === "https:" || (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1"));
 }
 
+/**
+ * Rechner, zu dem unverschlüsselt verbunden werden darf: dieser Rechner oder ein Dienstname im Compose-Netz (ein Name ohne Punkt,
+ * z. B. `mailpit`). Beginnt mit einem Buchstaben, damit eine IP-Adresse als Zahl nicht als Name durchgeht.
+ */
+export function isInternalHost(hostname: string): boolean {
+  return hostname === "127.0.0.1" || /^[a-z][a-z0-9_-]*$/i.test(hostname);
+}
+
+/** https überall; http nur zu `isInternalHost`. */
+function plainAllowed(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" || (u.protocol === "http:" && isInternalHost(u.hostname));
+  } catch { return false; }
+}
+
+/** Fehler in SMTP_URL, die die Verschlüsselung aufheben würden (nur Produktion), sonst `null`. */
+function smtpUrlProblem(raw: string): string | null {
+  let u: URL;
+  try { u = new URL(raw); } catch { return "SMTP_URL ist keine gültige Adresse (smtp://… oder smtps://…)."; }
+  if (!["smtp:", "smtps:"].includes(u.protocol) || !u.hostname) return "SMTP_URL muss mit smtp:// oder smtps:// beginnen.";
+  if (isInternalHost(u.hostname)) return null;
+  for (const [key, value] of u.searchParams) {
+    const k = key.toLowerCase();
+    const mustBeTrue = ["requiretls", "secure", "tls.rejectunauthorized"].includes(k);
+    if (["ignoretls", "opportunistictls", "host", "port", "service"].includes(k) || (mustBeTrue && value !== "true")) {
+      return `SMTP_URL enthält „${key}“. Mails gehen im Betrieb nur verschlüsselt und mit geprüftem Zertifikat raus, bitte die Angabe entfernen.`;
+    }
+  }
+  return null;
+}
+
 /** Erlaubte Herkünfte: WEB_URL, bei Loopback zusätzlich die andere Schreibweise (localhost <-> 127.0.0.1). */
 export function allowedOrigins(webUrl: string): string[] {
   const u = new URL(webUrl);
@@ -112,6 +144,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (d.NODE_ENV === "production" && d.MAIL_TRANSPORT === "smtp" && !d.SMTP_URL) {
     throw new Error("Ungültige Konfiguration: SMTP_URL fehlt (nötig für Passwort-vergessen). Für Microsoft 365 ohne SMTP: MAIL_TRANSPORT=microsoft-graph.");
   }
+  if (d.NODE_ENV === "production" && d.MAIL_TRANSPORT === "smtp" && d.SMTP_URL) {
+    const problem = smtpUrlProblem(d.SMTP_URL);
+    if (problem) throw new Error(`Ungültige Konfiguration: ${problem}`);
+  }
   if (d.MAIL_TRANSPORT === "microsoft-graph" || d.SMTP_OAUTH === "microsoft") {
     const missing = (["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_SENDER"] as const).filter((k) => !d[k]);
     const what = d.MAIL_TRANSPORT === "microsoft-graph" ? "MAIL_TRANSPORT=microsoft-graph" : "SMTP_OAUTH=microsoft";
@@ -133,7 +169,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (r.data.VIDEO_STORAGE === "s3") {
     if (!r.data.S3_BUCKET) throw new Error("Ungültige Konfiguration: VIDEO_STORAGE=s3 braucht S3_BUCKET.");
     if (!!r.data.S3_ACCESS_KEY_ID !== !!r.data.S3_SECRET_ACCESS_KEY) throw new Error("Ungültige Konfiguration: S3_ACCESS_KEY_ID und S3_SECRET_ACCESS_KEY nur zusammen setzen.");
-    if (r.data.S3_ENDPOINT && !isSecureOrLoopback(r.data.S3_ENDPOINT) && !/^http:\/\/[a-z0-9-]+(:\d+)?\/?$/i.test(r.data.S3_ENDPOINT)) {
+    if (r.data.S3_ENDPOINT && !plainAllowed(r.data.S3_ENDPOINT)) {
       throw new Error("Ungültige Konfiguration: S3_ENDPOINT muss mit https:// beginnen (http nur für localhost oder einen Dienstnamen im Compose-Netz, z. B. http://speicher:9000).");
     }
   }

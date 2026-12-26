@@ -13,6 +13,7 @@ tag=${1:-}
 [ -n "$tag" ] || die "Aufruf: scripts/update.sh <tag>  (vorhandene Versionen: git tag --list)"
 git diff --quiet && git diff --cached --quiet || die "Es gibt lokale Änderungen im Arbeitsverzeichnis. Bitte erst sichern oder zurücksetzen (git status)."
 old=$(git describe --tags --always)
+warn_open_port
 
 echo "Sichere die Datenbank vor dem Update ..."
 backup=$(scripts/backup-now.sh | tail -n 1)
