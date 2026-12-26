@@ -2,8 +2,8 @@ import { spawn } from "node:child_process";
 import { Readable } from "node:stream";
 import { and, eq, exists, lt, sql } from "drizzle-orm";
 import { VIDEO_ANALYSIS_MAX_FOUND, VIDEO_ANALYSIS_STEP_MS, type VideoAnalysisFrame } from "@openhockey/shared";
-import { schema as s, type Db } from "@openhockey/db";
-import type { VideoAnalyzer } from "./adapters/video-analysis";
+import { loadModules, schema as s, type Db } from "@openhockey/db";
+import type { AnalysisModel, VideoAnalyzer } from "./adapters/video-analysis";
 import type { VideoStorage } from "./video-storage";
 
 const MAX_ATTEMPTS = 2;
@@ -72,19 +72,26 @@ function pack(found: Awaited<ReturnType<VideoAnalyzer["detect"]>>, labels: reado
 
 /**
  * Nächste angeforderte Erkennung bearbeiten (im Video-Dienst, neben der Umwandlung). Löscht jemand den Auftrag oder das Video, schaltet
- * der Verein die Erkennung aus oder läuft die Löschfrist ab, endet der Lauf beim nächsten Lebenszeichen ohne Ergebnis.
+ * der Verein die Erkennung oder den Bereich aus oder läuft die Löschfrist ab, endet der Lauf beim nächsten Lebenszeichen ohne Ergebnis.
  * Gibt die Id des Videos zurück oder null, wenn nichts ansteht.
  */
 export async function processNextAnalysis(db: Db, storage: VideoStorage, ffmpeg: string, analyzer: VideoAnalyzer, now = new Date()): Promise<string | null> {
   const a = s.videoAnalyses;
   await db.update(a).set({ status: sql`case when ${a.attempts} >= ${MAX_ATTEMPTS} then 'failed' else 'queued' end` })
     .where(and(eq(a.status, "processing"), lt(a.updatedAt, new Date(now.getTime() - STALE_MS))));
-  const claimed = await db.execute<{ video_id: string; attempts: number }>(sql`
+  // Nur Vereine, in denen der Bereich „Video“ gerade an ist.
+  const clubs: string[] = [];
+  for (const { clubId } of await db.selectDistinct({ clubId: a.clubId }).from(a).where(eq(a.status, "queued"))) {
+    if ((await loadModules(db, clubId)).has("video")) clubs.push(clubId);
+  }
+  if (!clubs.length) return null;
+  const claimed = await db.execute<{ video_id: string; club_id: string; attempts: number }>(sql`
     update video_analyses set status = 'processing', attempts = attempts + 1, done = 0, updated_at = now()
     where video_id = (select a.video_id from video_analyses a join videos v on v.id = a.video_id join club_settings c on c.club_id = a.club_id
       where a.status = 'queued' and v.status = 'ready' and v.delete_after >= ${now.toISOString().slice(0, 10)} and c.video_analysis
+        and a.club_id in (${sql.join(clubs.map((c) => sql`${c}::uuid`), sql`, `)})
       order by a.created_at for update of a skip locked limit 1)
-    returning video_id, attempts`);
+    returning video_id, club_id, attempts`);
   const row = claimed.rows[0];
   if (!row) return null;
   const id = row.video_id;
@@ -92,8 +99,17 @@ export async function processNextAnalysis(db: Db, storage: VideoStorage, ffmpeg:
     .where(and(eq(s.videos.id, id), eq(s.clubSettings.videoAnalysis, true), sql`${s.videos.deleteAfter} >= ${now.toISOString().slice(0, 10)}`));
   /** Nur der Lauf, der den Auftrag gerade hält, darf schreiben (ein zweiter Anlauf hat einen höheren Zähler). */
   const mine = and(eq(a.videoId, id), eq(a.status, "processing"), eq(a.attempts, row.attempts), exists(allowed));
+  const moduleOn = async () => (await loadModules(db, row.club_id)).has("video");
+  const release = (status: "queued" | "failed", attempts = row.attempts) => db.update(a).set({ status, attempts, updatedAt: new Date() }).where(mine);
+  let model: AnalysisModel;
+  try { model = await analyzer.model(); }
+  catch (e) {
+    // Der Dienst ist weg oder lädt noch: Der Auftrag kann nichts dafür. Er wartet ohne verbrauchten Versuch, `null` lässt den Aufrufer pausieren.
+    console.error("Analyse-Dienst nicht erreichbar:", e instanceof Error ? e.message : e);
+    await release("queued", row.attempts - 1);
+    return null;
+  }
   try {
-    const model = await analyzer.model();
     const frames: VideoAnalysisFrame[] = [];
     let size = { width: 0, height: 0 }, beat = Date.now();
     for await (const f of videoFrames(storage, id, ffmpeg, model)) {
@@ -102,13 +118,15 @@ export async function processNextAnalysis(db: Db, storage: VideoStorage, ffmpeg:
       if (Date.now() - beat > BEAT_MS) {
         beat = Date.now();
         if (!(await db.update(a).set({ done: frames.length, updatedAt: new Date() }).where(mine).returning({ id: a.videoId })).length) return id;
+        if (!(await moduleOn())) break;
       }
     }
+    if (!(await moduleOn())) { await release("queued", row.attempts - 1); return id; }
     if (!frames.length) throw new Error("ffmpeg/0");
     await db.update(a).set({ status: "ready", model: model.name, labels: model.labels, ...size, done: frames.length, frames, updatedAt: new Date() }).where(mine);
   } catch (e) {
     console.error(`Erkennung ${id}:`, e instanceof Error ? e.message : e);
-    await db.update(a).set({ status: row.attempts >= MAX_ATTEMPTS ? "failed" : "queued", updatedAt: new Date() }).where(mine);
+    await release(row.attempts >= MAX_ATTEMPTS ? "failed" : "queued");
   }
   return id;
 }

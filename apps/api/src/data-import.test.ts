@@ -377,7 +377,7 @@ describe("Daten importieren", () => {
   });
 
   it("überzählige Einträge sind ein Zeilenfehler, leere am Zeilenende nicht", async () => {
-    expect(await problems("exercises", "uebung;beschreibung\nPassen;Teil eins;Teil zwei")).toEqual(["2 Mehr Einträge als Spalten in der Kopfzeile. Texte mit Trennzeichen in Anführungszeichen setzen."]);
+    expect(await problems("exercises", "uebung;beschreibung\nPassen;Teil eins;Teil zwei")).toEqual(["2 Mehr Einträge als Spalten in der Kopfzeile (2). Text mit Trennzeichen bitte in Anführungszeichen setzen."]);
     expect(await problems("exercises", "uebung;beschreibung\nPassen neu;Teil eins;;")).toEqual([]);
   });
 

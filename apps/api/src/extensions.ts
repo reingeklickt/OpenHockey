@@ -2,7 +2,7 @@ import { Logger } from "@nestjs/common";
 import { createHash, createHmac } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { asc, eq, lt } from "drizzle-orm";
+import { asc, eq, inArray, lt } from "drizzle-orm";
 import { Webhook } from "standardwebhooks";
 import { extensionManifestSchema, type ExtensionManifest } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
@@ -76,6 +76,9 @@ export async function queuePersonErased(tx: Tx, userId: string): Promise<void> {
   for (const e of await tx.select().from(s.clubExtensions)) await queueExtensionEvent(tx, e.clubId, e.key, "person.erased", { userId });
 }
 
+/** So viele Zustellungen je Lauf, der Rest folgt beim nächsten. */
+const MAX_PER_SWEEP = 500;
+
 /** Stellt Meldungen zu, je Verein und Erweiterung in der Reihenfolge ihres Entstehens, signiert nach „Standard Webhooks“. */
 export class ExtensionEvents {
   private readonly log = new Logger("Extensions");
@@ -92,15 +95,21 @@ export class ExtensionEvents {
       if (!this.installed.size) return 0;
       let sent = 0;
       const blocked = new Set<string>();
-      for (const e of await this.db.select().from(s.extensionEvents).orderBy(asc(s.extensionEvents.createdAt)).limit(200)) {
-        const line = `${e.clubId}|${e.key}`, ext = this.installed.get(e.key);
-        if (blocked.has(line)) continue;
-        if (!ext || e.nextTryAt > now) { blocked.add(line); continue; }
-        const error = await this.deliver(ext, e, now);
-        if (!error) { await this.db.delete(s.extensionEvents).where(eq(s.extensionEvents.id, e.id)); sent++; continue; }
-        blocked.add(line);
-        this.log.warn(`${e.key}: Meldung ${e.type} nicht angenommen (${error})`);
-        await this.db.update(s.extensionEvents).set({ attempts: e.attempts + 1, nextTryAt: new Date(now.getTime() + retryMs(e.attempts)) }).where(eq(s.extensionEvents.id, e.id));
+      const ev = s.extensionEvents;
+      // Je Reihe (Verein und Erweiterung) nur die älteste Meldung holen, damit ein Rückstau die anderen nicht verdeckt.
+      for (let progress = true; progress && sent < MAX_PER_SWEEP;) {
+        progress = false;
+        const heads = await this.db.selectDistinctOn([ev.clubId, ev.key]).from(ev).where(inArray(ev.key, [...this.installed.keys()])).orderBy(ev.clubId, ev.key, asc(ev.createdAt), asc(ev.id));
+        for (const e of heads) {
+          const line = `${e.clubId}|${e.key}`;
+          if (blocked.has(line)) continue;
+          if (e.nextTryAt > now) { blocked.add(line); continue; }
+          const error = await this.deliver(this.installed.get(e.key)!, e, now);
+          if (!error) { await this.db.delete(ev).where(eq(ev.id, e.id)); sent++; progress = true; continue; }
+          blocked.add(line);
+          this.log.warn(`${e.key}: Meldung ${e.type} nicht angenommen (${error})`);
+          await this.db.update(ev).set({ attempts: e.attempts + 1, nextTryAt: new Date(now.getTime() + retryMs(e.attempts)) }).where(eq(ev.id, e.id));
+        }
       }
       return sent;
     } finally { this.running = false; }

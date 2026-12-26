@@ -131,11 +131,26 @@ describe("#55 Rechte und Ablauf", () => {
     expect(await rows()).toEqual([]);
   });
 
-  it("Dienst weg: zweiter Versuch, dann fehlgeschlagen; hängender Lauf wird neu versucht; nach der Löschfrist nichts mehr", async () => {
+  it("Bereich „Video“ aus: nichts wird geholt, ein laufender Auftrag endet ohne Ergebnis und wartet", async () => {
+    await settings(true);
+    await send(await login("trainer@dummy.test"), "post", `/videos/${videoId}/analysis`).expect(200);
+    const video = async (enabled: boolean) => send(await login("admin@dummy.test"), "put", "/club/modules/video", { enabled }).expect(200);
+    let off = false;
+    await processNextAnalysis(db, storage, "ffmpeg", { ...brightness, detect: async (i) => { if (!off) { off = true; await video(false); } return brightness.detect(i); } });
+    expect((await rows())[0]).toMatchObject({ status: "queued", attempts: 0, frames: null });
+    expect(await processNextAnalysis(db, storage, "ffmpeg", { ...brightness, model: async () => { throw new Error("darf nicht gefragt werden"); } })).toBeNull();
+    await video(true);
+    await settings(false);
+  });
+
+  it("Dienst weg: Auftrag wartet; Fehler im Lauf: zweiter Versuch, dann fehlgeschlagen; hängender Lauf wird neu versucht; nach der Löschfrist nichts mehr", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const coach = await login("trainer@dummy.test");
     await send(coach, "post", `/videos/${videoId}/analysis`).expect(200);
-    const broken = { ...brightness, model: async () => { throw new Error("weg"); } };
+    // Dienst nicht erreichbar oder lädt noch: Der Auftrag wartet und verbraucht keinen Versuch.
+    for (let i = 0; i < 3; i++) expect(await processNextAnalysis(db, storage, "ffmpeg", { ...brightness, model: async () => { throw new Error("weg"); } })).toBeNull();
+    expect((await rows())[0]).toMatchObject({ status: "queued", attempts: 0 });
+    const broken = { ...brightness, detect: async () => { throw new Error("kaputt"); } };
     await processNextAnalysis(db, storage, "ffmpeg", broken);
     expect((await rows())[0]!.status).toBe("queued");
     await processNextAnalysis(db, storage, "ffmpeg", broken);

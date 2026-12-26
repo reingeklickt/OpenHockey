@@ -205,6 +205,14 @@ describe("#56 Meldungen", () => {
     expect(JSON.stringify(received)).not.toContain(user!.id);
   });
 
+  it("Rückstau einer entfernten Erweiterung hält andere nicht auf", async () => {
+    const early = new Date(Date.now() - DAY);
+    await db.insert(s.extensionEvents).values(Array.from({ length: 250 }, () => ({ clubId: ids.clubId, key: "weg", type: "player.erased", data: { playerId: "x" }, createdAt: early })));
+    await enable();
+    expect(await sweeper.sweep()).toBe(1);
+    await db.delete(s.extensionEvents);
+  });
+
   it("nach 30 Tagen fallen Meldungen weg, auch für entfernte Erweiterungen", async () => {
     await db.insert(s.extensionEvents).values({ clubId: ids.clubId, key: "weg", type: "player.erased", data: { playerId: "x" }, createdAt: new Date(Date.now() - (EXTENSION_EVENT_RETENTION_DAYS + 1) * DAY) });
     await new ExtensionEvents(db, new Map()).sweep();
