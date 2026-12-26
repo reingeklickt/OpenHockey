@@ -10,6 +10,7 @@ import { renderMail, type MailPayload } from "./mail-texts";
 import { sweepSurveyRounds } from "./survey-rounds";
 import { APP_LINK_KINDS, buildPush, noticePath, type SendPush } from "./push";
 import { purgeIdleFeeds } from "./calendar-feed";
+import { reviewEndedConsents } from "./video-reviews";
 import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { sweepPollReminders } from "./poll-reminders";
@@ -100,6 +101,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       this.purgeOld().catch((e) => this.log.error(String(e)));
       purgeIdleFeeds(this.db).catch((e) => this.log.error(`Kalender-Abos: ${String(e)}`)); // M6: 180 Tage ohne Abruf
       runRetention(this.db, new Date(), this.storage).catch((e) => this.log.error(`Löschfristen: ${String(e)}`)); // Audit-Log, Nachweise, Konten im Archiv
+      reviewEndedConsents(this.db, new Date(), { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Videos prüfen: ${String(e)}`)); // #49
     };
     purge();
     this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);

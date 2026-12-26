@@ -63,8 +63,8 @@ export const videoCreateSchema = z.object({
   title: text(120).min(1, "Titel fehlt"),
   gameId: uuid.nullable().optional(),
   bytes: z.number().int().min(1).max(VIDEO_MAX_BYTES, "Die Datei ist zu groß"),
-  /** Geschnittene Fassung dieses Videos: Kinder, deren Einwilligung dort weggefallen ist, sind darin nicht mehr zu erkennen. */
-  replaces: uuid.optional(),
+  /** Geschnittene Fassung von `videoId`: Die Kinder in `cutOut` (alle mit offener Prüfung) sind darin nicht mehr zu erkennen. */
+  replaces: z.object({ videoId: uuid, cutOut: z.array(uuid).min(1).max(100) }).strict().optional(),
 }).strict();
 export const videoPatchSchema = z.object({ title: text(120).min(1, "Titel fehlt") }).strict();
 export const videoButtonSchema = z.object({

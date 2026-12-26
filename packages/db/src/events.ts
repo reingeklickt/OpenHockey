@@ -1,5 +1,5 @@
 import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
-import { ageOn, ROLE_PERMISSIONS, STAFF_ROLES, type Action } from "@openhockey/shared";
+import { ageOn, ROLE_PERMISSIONS, STAFF_ROLES } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
 import * as s from "./schema";
@@ -270,11 +270,13 @@ export async function clubAdminIds(q: Q, clubId: string): Promise<string[]> {
   return (await q.select({ id: s.clubRoles.userId }).from(s.clubRoles).where(and(eq(s.clubRoles.clubId, clubId), eq(s.clubRoles.role, "admin")))).map((r) => r.id);
 }
 
-/** Trainerstab des Teams mit dem Recht `action` (M11: sonst Dienste verwalten, also nicht die Betreuer); ohne ihn die Admins des Vereins, damit nichts unbemerkt offen bleibt. */
-export async function staffOrAdminIds(q: Q, teamId: string, clubId: string, exceptUserId?: string, action: Action = "helper:manage"): Promise<string[]> {
-  const roles = STAFF_ROLES.filter((r) => ROLE_PERMISSIONS[r].actions.has(action));
+/** M11: Nur wer Dienste verwalten darf, bekommt Hinweise zu offenen oder frei gewordenen Diensten (Betreuer nicht). */
+const HELPER_MANAGING_ROLES = STAFF_ROLES.filter((r) => ROLE_PERMISSIONS[r].actions.has("helper:manage"));
+
+/** Trainerstab des Teams, der Dienste verwaltet; ohne ihn die Admins des Vereins, damit nichts unbemerkt offen bleibt. */
+export async function staffOrAdminIds(q: Q, teamId: string, clubId: string, exceptUserId?: string): Promise<string[]> {
   const staff = [...new Set((await q.select({ id: s.staffAssignments.userId }).from(s.staffAssignments)
-    .where(and(eq(s.staffAssignments.teamId, teamId), inArray(s.staffAssignments.role, roles), staffActiveAt())))
+    .where(and(eq(s.staffAssignments.teamId, teamId), inArray(s.staffAssignments.role, HELPER_MANAGING_ROLES), staffActiveAt())))
     .map((x) => x.id))].filter((id) => id !== exceptUserId);
   if (staff.length) return staff;
   return [...new Set(await clubAdminIds(q, clubId))].filter((id) => id !== exceptUserId);

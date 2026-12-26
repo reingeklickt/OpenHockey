@@ -24,6 +24,7 @@ import { clubTimezone } from "./event-access";
 import { queuePersonErased, queuePlayerErased } from "./extensions";
 import { endConnections, revokeOnlyChildren } from "./sensitive-consent";
 import { AUTH, DB } from "./tokens";
+import { openVideoReviewsWithNotice } from "./video-reviews";
 import { removeNameFromStaffTexts, removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
 
 /** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
@@ -143,6 +144,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   if (!p || p.anonymizedAt) return;
   // Je Verein nacheinander: Unten sperren zwei Läufe sonst gegenseitig ihre Texte (Deadlock). Erst nach der Spielerzeile, wie beim gesammelten Anonymisieren.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`anonymize:${p.clubId}`}))`);
+  // #49: Ohne Person auch keine Einwilligung. Solange Geburtsdatum und Team noch bekannt sind, prüfen lassen, wo das Kind unter 14 im Bild sein kann.
+  await openVideoReviewsWithNotice(tx, p.clubId, playerId, now, { pushEnabled: false, nameless: true });
   // Laufende Mitgliedschaften enden jetzt (gibt künftige Zusagen, Dienste, Mitfahrten frei), künftige entfallen.
   const active = await tx.select().from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, playerId), lte(s.teamMemberships.validFrom, now),
     or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
@@ -204,7 +207,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.delete(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, playerId));
   // M21 Teil B: Vitalwerte gehen mit `deleteTestAndBodyMeasurements`, hier das Protokoll der Lesezugriffe.
   await tx.delete(s.vitalAccessLog).where(eq(s.vitalAccessLog.playerId, playerId));
-  // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist.
+  // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist (Prüfung siehe oben).
   await tx.delete(s.videoMarkerPlayers).where(eq(s.videoMarkerPlayers.playerId, playerId));
   await tx.delete(s.videoShares).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId)));
   // Sein Name in Titeln, Notizen, Kommentaren und Zeichnungen (solange er hier noch bekannt ist).

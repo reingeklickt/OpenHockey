@@ -7,16 +7,17 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, TransactionRollbackError } from "drizzle-orm";
 import { CONSENT_TEXT_VERSIONS } from "@openhockey/shared";
-import { createDb, runMigrations, schema as s, seedDummy, teamPlayersAt } from "@openhockey/db";
+import { actionHolderIds, createDb, runMigrations, schema as s, seedDummy, teamPlayersAt } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { applyErasures } from "./erasures-apply";
 import { buildMail } from "./notifications";
+import { anonymizePlayer } from "./privacy.controller";
 import { buildPush } from "./push";
 import { setupApp } from "./setup";
-import { openVideoReviews } from "./video-reviews";
+import { openVideoReviews, reviewEndedConsents } from "./video-reviews";
 
 /** #49 (Entscheidung 26.12.): Widerruf für ein Kind, das beim Dreh unter 14 war. Der Trainerstab entscheidet je Video, mit Frist. */
 const DB = "openhockey_video_reviews_test";
@@ -174,11 +175,16 @@ describe("Widerruf unter 14: Trainerstab entscheidet je Video", () => {
   it("geschnittene Fassung: ohne die Einwilligung dieses Kindes, mit Spiel und Löschfrist des alten Videos", async () => {
     const deleteAfter = iso(daysAgo(-40));
     const id = await addVideo("Heimspiel", { deleteAfter });
-    const cut = { title: "Heimspiel, geschnitten", bytes: 5, replaces: id };
-    await send(coach, "post", `/teams/${ids.u11}/videos`, cut).expect(400); // nichts zu prüfen
+    const cut = { title: "Heimspiel, geschnitten", bytes: 5, replaces: { videoId: id, cutOut: [ben] } };
+    await send(coach, "post", `/teams/${ids.u11}/videos`, cut).expect(409); // nichts zu prüfen
     await revoke();
     await send(coach, "post", `/teams/${ids.u11}/videos`, { title: "Neues Spiel", bytes: 5 }).expect(400);
     await send(coach, "post", `/teams/${ids.u13}/videos`, cut).expect(404);
+    // Kam ein weiterer Widerruf dazu, den die Person nicht gesehen hat, gilt ihre Bestätigung nicht für dieses Kind.
+    const late = (await teamPlayersAt(db, ids.u11, new Date())).find((p) => p.id !== ben)!;
+    await db.insert(s.videoReviews).values({ videoId: id, clubId: ids.clubId, playerId: late.id, dueAt: daysAgo(-14) });
+    await send(coach, "post", `/teams/${ids.u11}/videos`, cut).expect(409);
+    await db.delete(s.videoReviews).where(eq(s.videoReviews.playerId, late.id));
     // Fehlt sie bei einem weiteren Kind, um das es hier nicht ging, bleibt es beim Nein.
     const mia = (await teamPlayersAt(db, ids.u11, new Date())).find((p) => p.id !== ben)!;
     await db.update(s.players).set({ birthDate: iso(daysAgo(11 * 365)) }).where(eq(s.players.id, mia.id));
@@ -195,6 +201,54 @@ describe("Widerruf unter 14: Trainerstab entscheidet je Video", () => {
     await expire();
     expect(await row(coach, made.id)).toMatchObject({ locked: false, reviews: [] });
     expect(await row(coach, id)).toMatchObject({ locked: true });
+  });
+
+  it("stündlicher Lauf: beendete Verknüpfung und ältere Widerrufe öffnen dieselbe Prüfung, genau einmal", async () => {
+    const id = await addVideo("Heimspiel");
+    const run = () => reviewEndedConsents(db, new Date(), { pushEnabled: false });
+    const mails = () => db.select().from(s.notifications).where(eq(s.notifications.kind, "video_review"));
+    await run();
+    expect(await db.select().from(s.videoReviews)).toHaveLength(0);
+    const link = and(eq(s.parentPlayerLinks.playerId, ben), eq(s.parentPlayerLinks.parentUserId, parentId));
+    await db.update(s.parentPlayerLinks).set({ validTo: daysAgo(1) }).where(link);
+    await run();
+    await db.update(s.parentPlayerLinks).set({ validTo: null }).where(link);
+    expect((await db.select().from(s.videoReviews)).map((r) => r.videoId)).toEqual([id]);
+    const n = (await mails()).length;
+    expect(n).toBeGreaterThan(0);
+    await db.delete(s.videoReviews);
+    await db.update(s.consents).set({ revokedAt: daysAgo(3) }).where(eq(s.consents.purpose, "video")); // Widerruf vor dem Update
+    await run(); await run();
+    expect(await db.select().from(s.videoReviews)).toHaveLength(1);
+    expect(await mails()).toHaveLength(2 * n);
+  });
+
+  it("Hinweis auch an eine Gruppe mit dem Recht; ohne jemanden, der Videos verwaltet, an die Admins", async () => {
+    await addVideo("Heimspiel");
+    const [g] = await db.insert(s.groups).values({ clubId: ids.clubId, teamId: ids.u11, name: "Videogruppe" }).returning();
+    const user = async (email: string) => (await db.select().from(s.users).where(eq(s.users.email, email)))[0]!.id;
+    await db.insert(s.groupGrants).values({ groupId: g!.id, action: "video:manage" });
+    await db.insert(s.groupMembers).values({ groupId: g!.id, userId: await user("manager@dummy.test") });
+    expect((await actionHolderIds(db, ids.clubId, ids.u11, "video:manage")).sort()).toEqual([await user("trainer@dummy.test"), await user("manager@dummy.test")].sort());
+    await db.delete(s.groups).where(eq(s.groups.id, g!.id));
+    const staff = await db.delete(s.staffAssignments).where(eq(s.staffAssignments.teamId, ids.u11)).returning();
+    await revoke();
+    await db.insert(s.staffAssignments).values(staff);
+    const [n] = await db.select({ email: s.users.email, payload: s.notifications.payload }).from(s.notifications).innerJoin(s.users, eq(s.users.id, s.notifications.userId)).where(eq(s.notifications.kind, "video_review"));
+    expect(n!.email).toBe("admin@dummy.test");
+    expect(buildMail("video_review", n!.payload as Parameters<typeof buildMail>[1], { name: "A", email: n!.email }, "https://verein.test").text).toContain("Bitte dort einen Trainer eintragen");
+  });
+
+  it("Anonymisieren öffnet die Prüfung ebenfalls, ohne den Namen des Kindes", async () => {
+    const id = await addVideo("Heimspiel");
+    await db.transaction(async (tx) => {
+      await anonymizePlayer(tx, ben, null);
+      expect(await tx.select().from(s.videoReviews)).toMatchObject([{ videoId: id, playerId: ben, decidedAt: null }]);
+      const notes = await tx.select().from(s.notifications).where(eq(s.notifications.kind, "video_review"));
+      expect(notes.length).toBeGreaterThan(0);
+      expect(JSON.stringify(notes)).not.toContain("Ben");
+      tx.rollback();
+    }).catch((e) => { if (!(e instanceof TransactionRollbackError)) throw e; });
   });
 
   it("nach dem Einspielen einer Sicherung läuft die Frist ab dem Widerruf", async () => {

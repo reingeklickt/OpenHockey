@@ -15,7 +15,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Höchstens {0} aktive Kriterien.": "At most {0} active criteria.",
   "Die Kriterien haben sich geändert. Bitte neu laden.": "The criteria have changed. Please reload.",
   "Zu diesem Kriterium gibt es schon Punkte, die Skala bleibt. Lege für eine andere Skala ein neues Kriterium an.": "This criterion already has points, so its scale stays. Create a new criterion for a different scale.",
-  "Zu diesem Video gibt es nichts zu prüfen": "There is nothing to review for this video",
+  "Bei diesem Video hat sich geändert, für wen die Einwilligung fehlt. Bitte die Seite neu laden.": "For this video, the children without consent have changed. Please reload the page.",
   "Das Datum darf höchstens 24 Monate zurückliegen und nicht in der Zukunft sein.": "The date can be at most 24 months ago and not in the future.",
   "Ein Kriterium gibt es nicht mehr. Bitte neu laden.": "One criterion no longer exists. Please reload.",
   "{0}: höchstens {1} Punkte": "{0}: at most {1} points",

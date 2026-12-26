@@ -70,7 +70,7 @@ async function sharesFor(q: Q, a: ActorContext, now: Date) {
 /** Offene Prüfungen eines Videos: Namen nur für die, die entscheiden; alle anderen erfahren nur, ob es gesperrt ist. */
 function reviewState(open: Awaited<ReturnType<typeof openReviewsOf>>, manage: boolean, now: Date) {
   const locked = open.some((r) => r.dueAt <= now);
-  return manage ? { locked, reviews: open.map((r) => ({ playerId: r.playerId, name: `${r.firstName} ${r.lastName}`.trim(), dueAt: r.dueAt })) } : { locked };
+  return manage ? { locked, reviews: open.map((r) => ({ playerId: r.playerId, name: r.anonymizedAt ? null : `${r.firstName} ${r.lastName}`.trim(), dueAt: r.dueAt })) } : { locked };
 }
 
 /** Nach der Löschfrist sieht niemand das Video mehr, auch wenn der Löschlauf (`retention.ts`) die Dateien noch nicht löschen konnte. */
@@ -184,12 +184,15 @@ export class VideoController {
     /** Kinder, um die es bei der geschnittenen Fassung geht: Sie sind darin nicht mehr zu erkennen. */
     let cutOut: string[] = [];
     if (v.replaces) {
-      old = await this.video(a, v.replaces);
+      old = await this.video(a, v.replaces.videoId);
       if (old.teamId !== teamId || old.deleteAfter < today(now)) throw new NotFoundException();
       const [g] = old.gameId ? await this.db.select({ game: s.games.startsAt, event: s.events.startsAt }).from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId)).where(eq(s.games.id, old.gameId)) : [];
       filmedAt = filmedAtOf(old, g?.game ?? null, g?.event ?? null);
-      cutOut = (await this.db.select({ id: s.videoReviews.playerId }).from(s.videoReviews).where(eq(s.videoReviews.videoId, old.id))).map((r) => r.id);
-      if (!cutOut.length) throw invalidInput("Zu diesem Video gibt es nichts zu prüfen");
+      const known = await this.db.select({ id: s.videoReviews.playerId, decidedAt: s.videoReviews.decidedAt }).from(s.videoReviews).where(eq(s.videoReviews.videoId, old.id));
+      const open = known.filter((r) => !r.decidedAt).map((r) => r.id);
+      // Nur für die Kinder, die die Person gesehen und bestätigt hat: Kam inzwischen ein Widerruf dazu, muss sie auch dieses Kind prüfen.
+      if (!open.length || open.length !== new Set(v.replaces.cutOut).size || open.some((x) => !v.replaces!.cutOut.includes(x))) throw new ConflictException("Bei diesem Video hat sich geändert, für wen die Einwilligung fehlt. Bitte die Seite neu laden.");
+      cutOut = known.map((r) => r.id);
     } else if (v.gameId) {
       const [g] = await this.db.select({ startsAt: s.games.startsAt, eventStartsAt: s.events.startsAt }).from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId))
         .where(and(eq(s.games.id, v.gameId), eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId)));

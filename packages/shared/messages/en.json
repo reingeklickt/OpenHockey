@@ -3499,7 +3499,8 @@
     "pruefungBestaetigen": "{name} is not recognisable?",
     "pruefungBestaetigenText": "This covers the whole video: no face, no name, no readable jersey number. Your decision is recorded with the time.",
     "pruefungFertig": "Decided.",
-    "pruefungErsetzen": "Is the child recognisable? Cut the scenes in a video editor and upload the new version here. Game and deletion date carry over, markers and clips do not. Then delete this video."
+    "pruefungErsetzen": "Is a child recognisable? Cut the scenes in a video editor and upload the new version here. By doing so you confirm that these children are no longer recognisable in it: {names}. Game and deletion date carry over, markers and clips do not. Then delete this video.",
+    "pruefungGeloescht": "Child with deleted data"
   },
   "massnahmen": {
     "titel": "Activities",

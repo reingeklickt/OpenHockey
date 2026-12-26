@@ -28,6 +28,8 @@ export interface MailPayload {
   surveyRoundId?: string;
   /** #49: Team, dessen Videos zu prüfen sind (Zahl in `count`, Frist in `closesAt`, Vorname in `children`). */
   teamId?: string;
+  /** #49: Im Team verwaltet niemand Videos, der Hinweis geht an die Admins. */
+  unassigned?: boolean;
 }
 
 interface Ctx { fmt: (iso: string) => string; what: string; webUrl: string; extra: string }
@@ -145,7 +147,7 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
   }),
   video_review: (p, c) => ({
     subject: `Videos prüfen: ${p.teamName}`,
-    body: `Die Einwilligung zu Video-Aufnahmen für ${list(p.children ?? []) || "ein Kind"} liegt nicht mehr vor. Bitte ${p.count === 1 ? "ein Video" : `${p.count ?? 0} Videos`} von ${p.teamName} prüfen: Ist das Kind nicht zu erkennen, durch eine geschnittene Fassung ersetzen oder löschen?${p.closesAt ? `\nOhne Entscheidung wird ein Video am ${c.fmt(p.closesAt)} gesperrt.` : ""}`,
+    body: `Die Einwilligung zu Video-Aufnahmen für ${list(p.children ?? []) || "ein Kind"} liegt nicht mehr vor. Bitte ${p.count === 1 ? "ein Video" : `${p.count ?? 0} Videos`} von ${p.teamName} prüfen: Ist das Kind nicht zu erkennen, durch eine geschnittene Fassung ersetzen oder löschen?${p.closesAt ? `\nOhne Entscheidung wird ein Video am ${c.fmt(p.closesAt)} gesperrt.` : ""}${p.unassigned ? "\nIm Team verwaltet gerade niemand Videos. Bitte dort einen Trainer eintragen, der entscheidet." : ""}`,
   }),
   carpool_rider_removed: (p, c) => ({
     subject: `Mitfahrt entfällt: ${c.what}, ${c.fmt(p.startsAt)}`,
@@ -252,7 +254,7 @@ export const MAIL_TEXTS_EN: Record<MailKind, (p: MailPayload, c: Ctx) => Text> =
   }),
   video_review: (p, c) => ({
     subject: `Review videos: ${p.teamName}`,
-    body: `There is no longer consent to video recordings for ${listEn(p.children ?? []) || "a child"}. Please review ${p.count === 1 ? "one video" : `${p.count ?? 0} videos`} of ${p.teamName}: is the child not recognisable, replace it with an edited version, or delete it?${p.closesAt ? `\nWithout a decision a video will be locked on ${c.fmt(p.closesAt)}.` : ""}`,
+    body: `There is no longer consent to video recordings for ${listEn(p.children ?? []) || "a child"}. Please review ${p.count === 1 ? "one video" : `${p.count ?? 0} videos`} of ${p.teamName}: is the child not recognisable, replace it with an edited version, or delete it?${p.closesAt ? `\nWithout a decision a video will be locked on ${c.fmt(p.closesAt)}.` : ""}${p.unassigned ? "\nNobody currently manages videos in this team. Please assign a coach there who decides." : ""}`,
   }),
   carpool_rider_removed: (p, c) => ({
     subject: `Ride cancelled: ${c.what}, ${c.fmt(p.startsAt)}`,

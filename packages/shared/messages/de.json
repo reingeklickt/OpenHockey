@@ -3499,7 +3499,8 @@
     "pruefungBestaetigen": "{name} ist nicht zu erkennen?",
     "pruefungBestaetigenText": "Gemeint ist das ganze Video: weder Gesicht noch Name oder lesbare Rückennummer. Deine Entscheidung wird mit Zeitpunkt festgehalten.",
     "pruefungFertig": "Entschieden.",
-    "pruefungErsetzen": "Das Kind ist zu erkennen? Schneide die Szenen in einem Schnittprogramm heraus und lade die neue Fassung hier hoch. Spiel und Löschfrist werden übernommen, Marker und Clips nicht. Lösche danach dieses Video."
+    "pruefungErsetzen": "Ist ein Kind zu erkennen? Schneide die Szenen in einem Schnittprogramm heraus und lade die neue Fassung hier hoch. Damit bestätigst du, dass darin nicht mehr zu erkennen sind: {names}. Spiel und Löschfrist werden übernommen, Marker und Clips nicht. Lösche danach dieses Video.",
+    "pruefungGeloescht": "Kind mit gelöschten Daten"
   },
   "massnahmen": {
     "titel": "Maßnahmen",

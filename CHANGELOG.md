@@ -19,7 +19,7 @@ Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabel
 - Betrieb: Fertige Docker-Images in der GitHub-Registry und eine Vorlage für ein Testsystem mit Portainer und Traefik ([Anleitung](docs/Teststack-Portainer.md)).
 
 ### Geändert
-- Video: Fällt die Einwilligung für ein Kind weg, das beim Dreh unter 14 war, bekommt der Trainerstab einen Hinweis und entscheidet je Video innerhalb von 14 Tagen: nicht zu erkennen, durch eine geschnittene Fassung ersetzen oder löschen. Ohne Entscheidung ist das Video gesperrt.
+- Video: Fällt die Einwilligung für ein Kind weg, das beim Dreh unter 14 war, bekommt der Trainerstab einen Hinweis und entscheidet je Video innerhalb von 14 Tagen: nicht zu erkennen, durch eine geschnittene Fassung ersetzen oder löschen. Ohne Entscheidung ist das Video gesperrt. Das gilt auch, wenn die Daten des Kindes gelöscht werden, und einmalig nach dem Update für ältere Widerrufe.
 - Video: Für die Sperre bei Spielern unter 14 zählen Alter und Kader am Spieltag statt am Tag des Hochladens.
 - Datenschutzunterlagen: neue ausfüllbare [Folgenabschätzung](docs/datenschutz/DSFA-Vorlage.md) und ein [Muster für die Absprache mit einer Physiopraxis](docs/datenschutz/Muster-Absprache-Physiopraxis.md); die Datenschutzhinweise nennen jetzt die ausdrückliche Einwilligung für Gesundheitsdaten. Neu ist auch der Hinweis, dass die Pflicht zur Folgenabschätzung eine datenschutzbeauftragte Person nötig macht.
 - Betrieb: Die Web-App ist auf Port 3000 ohne weitere Angabe nur noch auf dem Server selbst erreichbar. Wer den TLS-Proxy auf einem anderen Rechner betreibt und `WEB_PORT` nicht gesetzt hat, muss das vor dem Update eintragen ([Betrieb](docs/Betrieb.md#update)).

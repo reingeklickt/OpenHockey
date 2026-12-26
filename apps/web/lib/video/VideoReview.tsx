@@ -7,7 +7,7 @@ import { Button, GroupedList, Notice, Row, Section, Surface, useConfirm, useToas
 import { VideoUpload } from "./VideoUpload";
 import s from "./video.module.css";
 
-export interface Review { playerId: string; name: string; dueAt: string }
+export interface Review { playerId: string; /** null: Daten des Kindes sind gelöscht. */ name: string | null; dueAt: string }
 
 /**
  * #49: Die Einwilligung für ein Kind, das beim Dreh unter 14 war, ist weggefallen. Wer Videos verwaltet, entscheidet je Kind:
@@ -20,8 +20,11 @@ export function VideoReview({ video, teamId, reviews, locked, onChanged }: { vid
   const nothing = useCallback(() => {}, []);
   const date = new Date(reviews[0]!.dueAt).toLocaleDateString(appLocale(), { day: "numeric", month: "long", year: "numeric" });
 
+  const nameOf = (r: Review) => r.name ?? t("pruefungGeloescht");
+  const names = new Intl.ListFormat(appLocale(), { type: "conjunction" }).format(reviews.map(nameOf));
+
   async function notVisible(r: Review) {
-    if (!(await confirm({ title: t("pruefungBestaetigen", { name: r.name }), message: t("pruefungBestaetigenText"), confirm: t("pruefungNichtZuErkennen") }))) return;
+    if (!(await confirm({ title: t("pruefungBestaetigen", { name: nameOf(r) }), message: t("pruefungBestaetigenText"), confirm: t("pruefungNichtZuErkennen") }))) return;
     try { await api(`/videos/${video.id}/reviews/${r.playerId}`, { method: "PUT" }); toast.show(t("pruefungFertig")); onChanged(); }
     catch (e) { toast.show(e instanceof Error ? e.message : t("fehler")); }
   }
@@ -30,11 +33,11 @@ export function VideoReview({ video, teamId, reviews, locked, onChanged }: { vid
     <Section title={t("pruefungTitel")}>
       <Notice tone={locked ? "error" : "warning"}>{t(locked ? "pruefungGesperrt" : "pruefungText", { date })}</Notice>
       <GroupedList>
-        {reviews.map((r) => <Row key={r.playerId} value={<Button variant="secondary" aria-label={`${r.name}: ${t("pruefungNichtZuErkennen")}`} onPress={() => notVisible(r)}>{t("pruefungNichtZuErkennen")}</Button>}>{r.name}</Row>)}
+        {reviews.map((r) => <Row key={r.playerId} value={<Button variant="secondary" aria-label={`${nameOf(r)}: ${t("pruefungNichtZuErkennen")}`} onPress={() => notVisible(r)}>{t("pruefungNichtZuErkennen")}</Button>}>{nameOf(r)}</Row>)}
       </GroupedList>
       <Surface>
-        <p className={s.hint}>{t("pruefungErsetzen")}</p>
-        <VideoUpload teamId={teamId} games={[]} replaces={video} onDone={nothing} onActive={nothing} />
+        <p className={s.hint}>{t("pruefungErsetzen", { names })}</p>
+        <VideoUpload teamId={teamId} games={[]} replaces={{ ...video, cutOut: reviews.map((r) => r.playerId) }} onDone={nothing} onActive={nothing} />
       </Surface>
     </Section>
   );
