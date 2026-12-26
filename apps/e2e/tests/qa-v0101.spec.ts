@@ -65,6 +65,22 @@ test.describe.serial("QA v0.10.1 (25.12.)", () => {
     await page.route(`**/api/events/${eventId}/helpers`, (r) => r.fulfill(broken), { times: 1 });
     await page.reload();
     await sectionRetry(page, "Helferdienste");
+
+    await page.route(`**/api/events/${eventId}/carpools`, (r) => r.fulfill(broken), { times: 1 });
+    await page.reload();
+    await sectionRetry(page, "Fahrgemeinschaften");
+  });
+
+  test("Terminseite: eine alte Fehlermeldung verschwindet, sobald die nächste Antwort klappt (/review PR 251)", async ({ page }) => {
+    await login(page, users.parent);
+    await page.goto(`/events/${eventId}`);
+    const answers = page.getByRole("group", { name: /^Zusage für/ }).first();
+    await expect(answers).toBeVisible();
+    await page.route(`**/api/events/${eventId}/rsvps`, (r) => r.fulfill(broken), { times: 1 });
+    await answers.getByRole("button", { name: "Vielleicht", exact: true }).click();
+    await expect(page.getByText(failed)).toBeVisible();
+    await answers.getByRole("button", { name: "Ja", exact: true }).click();
+    await expect(page.getByText(failed)).toHaveCount(0);
   });
 
   test("Einstellungen: ein Abschnitt verschwindet bei einem Ladefehler nicht, 403 und 404 blenden ihn weiter aus (ISSUE-002)", async ({ page }) => {
@@ -90,6 +106,26 @@ test.describe.serial("QA v0.10.1 (25.12.)", () => {
     await expect(form).toHaveCount(0);
     expect(await sql("select location, note from events where id = $1", [eventId])).toEqual([{ location: "Ausweichhalle", note: "Bitte Trinkflasche mitbringen" }]);
     await expect(page.getByRole("main").getByText("Ausweichhalle").first()).toBeVisible();
+  });
+
+  test("Termin ändern: Ort und Halle bleiben zusammen, auch wenn jemand anderes die Halle gewechselt hat (/review PR 251)", async ({ page }) => {
+    const hall = async (name: string) => (await sql("insert into venues (club_id, name, kind) values ($1, $2, 'ice') returning id", [clubId, name]))[0].id as string;
+    const [a, b] = [await hall("E2E Halle A"), await hall("E2E Halle B")];
+    try {
+      await sql("update events set venue_id = $2, location = 'E2E Halle A' where id = $1", [eventId, a]);
+      await login(page, users.coach);
+      await page.goto(`/events/${eventId}`);
+      await page.getByRole("button", { name: "Ändern" }).click();
+      const form = page.getByRole("form", { name: "Ändern" });
+      await sql("update events set venue_id = $2, location = 'E2E Halle B' where id = $1", [eventId, b]);
+      await form.getByLabel("Ort").fill("E2E Halle A, Kabine 3");
+      await form.getByRole("button", { name: "Speichern" }).click();
+      await expect(form).toHaveCount(0);
+      expect(await sql("select venue_id, location from events where id = $1", [eventId])).toEqual([{ venue_id: a, location: "E2E Halle A, Kabine 3" }]);
+    } finally {
+      await sql("update events set venue_id = null where id = $1", [eventId]);
+      await sql("delete from venues where id = any($1)", [[a, b]]);
+    }
   });
 
   test("Handy: Fehlermeldungen stehen dort, wo getippt wurde (ISSUE-004)", async ({ page }) => {

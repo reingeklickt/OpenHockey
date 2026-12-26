@@ -153,14 +153,15 @@ export function Carpools({ eventId, kids, tz, canStaff, cancelled }: { eventId: 
   const toast = useToast();
   const confirm = useConfirm();
   const [data, setData] = useState<CarpoolList | null>(null);
-  const [loadError, setLoadError] = useState("");
+  const loading = useSectionLoad();
   const [kid, setKid] = useState(kids[0]?.playerId ?? "");
   const [offering, setOffering] = useState(false);
-  const load = useCallback(() => api<CarpoolList>(`/events/${eventId}/carpools`).then(setData).catch((e) => setLoadError(e.message)), [eventId]);
+  const load = useCallback(() => api<CarpoolList>(`/events/${eventId}/carpools`).then(setData).catch(loading.fail), [eventId]);
   const { error, act } = useAct(load);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!kid && kids[0]) setKid(kids[0].playerId); }, [kids, kid]);
-  if (!data) return loadError ? <Section title={tr("fahrten")}><Notice tone="error">{loadError}</Notice></Section> : null;
+  if (loading.error) return <SectionLoadError title={tr("fahrten")} load={loading} retry={load} />;
+  if (!data) return null;
   const name = (id: string) => kids.find((k) => k.playerId === id)?.firstName ?? "";
 
   return (

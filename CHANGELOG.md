@@ -4,7 +4,7 @@
 
 ### Behoben
 - Suche: Ein Treffer unter „Teams“ öffnet wieder etwas, nämlich den Kader des Teams (Eltern und Spieler: die Seite „Team“). Bisher kam „Seite nicht gefunden“.
-- Termin ändern: Gespeichert wird nur, was geändert wurde. Bisher setzte ein länger offenes Formular still zurück, was jemand anderes inzwischen gespeichert hatte, zum Beispiel den Ort, und die Familien bekamen dazu eine Mail.
+- Termin ändern: Gespeichert wird nur, was geändert wurde. Bisher setzte ein länger offenes Formular still zurück, was jemand anderes inzwischen gespeichert hatte, zum Beispiel den Ort, und die Familien bekamen dazu eine Mail. Halle und Ort werden immer zusammen gespeichert.
 - Ladefehler: Lässt sich ein Teil einer Seite nicht laden (Termin, Spielerprofil, Umfragen, Einstellungen, Mein Konto), steht dort jetzt eine Meldung mit „Erneut versuchen“. Bisher fehlte der Teil einfach, die Terminseite blieb bei „Lädt …“ stehen, und die Einwilligungen behaupteten, es gebe nichts zu tun.
 - Handy: Fehler beim Ändern eines Termins, bei einer Zusage und bei „Familien erinnern“ stehen dort, wo getippt wurde, statt außerhalb des Bildschirms am Seitenanfang.
 - „Termine“: Sehr lange Wörter in Hinweisen brechen um, statt abgeschnitten zu werden.
