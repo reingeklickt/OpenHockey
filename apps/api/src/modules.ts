@@ -1,12 +1,11 @@
 import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Put, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
-import { can, dependentsOf, isModuleId, isSwitchable, MODULE_IDS, MODULES, type ActorContext, type ModuleId } from "@openhockey/shared";
+import { can, dependentsOf, isModuleId, isSwitchable, MODULE_IDS, MODULES, type ModuleId } from "@openhockey/shared";
 import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor } from "./http";
 import { DB } from "./tokens";
-export { assertModule, RequiresModule, MODULE_OFF_TEXT } from "./module-key";
 
 const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 

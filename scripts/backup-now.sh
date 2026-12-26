@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
 
-docker compose ps --status running --services | grep -qx backup || die "Der Dienst \"backup\" läuft nicht. Erst: docker compose up -d"
+# Here-String statt Pipe: mit pipefail zählt sonst auch der Abbruch von docker, wenn grep -q nach dem ersten Treffer aufhört.
+grep -qx backup <<<"$(docker compose ps --status running --services)" || die "Der Dienst \"backup\" läuft nicht. Erst: docker compose up -d"
 # umask ausdrücklich: `docker compose exec` läuft mit umask 0000, die Datei wäre sonst für alle lesbar und schreibbar.
 docker compose exec -T backup bash -c 'umask 077 && exec /backup.sh' >&2 || die "Sicherung fehlgeschlagen (Ausgabe oben)."
 name=$(docker compose exec -T backup sh -c 'ls -t /backups/last/openhockey-[0-9]*.sql.gz 2>/dev/null | head -n 1' | tr -d '\r')

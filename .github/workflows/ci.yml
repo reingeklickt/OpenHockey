@@ -30,6 +30,21 @@ jobs:
       - run: pnpm test
       - run: pnpm --filter @openhockey/web build
 
+  quality:
+    name: Lint, toter Code, Shell-Skripte
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm deadcode
+      # ShellCheck (GPL-3.0) nur als Prüfwerkzeug, fest versioniert, nicht ausgeliefert.
+      - run: docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:v0.12.0 -x scripts/*.sh
+
   e2e:
     name: Oberflächentests (Playwright)
     runs-on: ubuntu-latest

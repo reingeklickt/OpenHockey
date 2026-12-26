@@ -1,12 +1,11 @@
 import "reflect-metadata";
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { createDb, loadActorContext, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { and, eq, sql } from "drizzle-orm";
+import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { setupApp } from "./setup";

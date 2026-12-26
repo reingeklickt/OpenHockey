@@ -33,6 +33,3 @@ export function tx() {
 export function setLocaleCookie(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=${365 * 24 * 3600}; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
 }
-export function localeCookie(): string | null {
-  return document.cookie.split("; ").find((c) => c.startsWith(`${LOCALE_COOKIE}=`))?.slice(LOCALE_COOKIE.length + 1) ?? null;
-}

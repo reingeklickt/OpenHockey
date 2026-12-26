@@ -24,6 +24,8 @@ const api = process.env.API_URL ?? "http://localhost:3001";
 /** @type {import('next').NextConfig} */
 export default withNextIntl({
   output: "standalone",
+  // Lint läuft für das ganze Repo mit `pnpm lint` (eigener CI-Schritt); der Build kennt eslint-suppressions.json nicht.
+  eslint: { ignoreDuringBuilds: true },
   transpilePackages: ["@openhockey/shared"],
   // Browser spricht nur mit dem Web-Server, Cookies bleiben same-origin.
   poweredByHeader: false,

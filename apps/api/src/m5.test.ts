@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { localToUtc } from "@openhockey/shared";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";

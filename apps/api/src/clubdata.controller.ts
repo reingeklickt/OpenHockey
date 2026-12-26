@@ -9,7 +9,7 @@ import {
   areaSchema, areaUpdateSchema, hasClubRelation, staffAddSchema, staffEndSchema, staffTitleSchema, teamSchema, teamUpdateSchema, type Action, type ActorContext, type License,
 } from "@openhockey/shared";
 import {
-  addStaffEntry, defaultMembershipKind, enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, releaseUninvited, schema as s, staffNotEndedAt, writeWithAudit, type Db, type Tx,
+  addStaffEntry, defaultMembershipKind, enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, releaseUninvited, schema as s, staffNotEndedAt, writeWithAudit, type Db,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";

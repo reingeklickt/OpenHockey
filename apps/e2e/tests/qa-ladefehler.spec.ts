@@ -34,8 +34,9 @@ test.describe.serial("QA Ladefehler (24.12.)", () => {
   test.beforeAll(async ({ browser }) => {
     const page = await browser.newPage();
     await login(page, users.coach);
-    let clubId = "";
-    ({ clubId, teamId } = await coachTeam(page));
+    const team = await coachTeam(page);
+    const clubId = team.clubId;
+    teamId = team.teamId;
     const headers = { origin: new URL(page.url()).origin, "x-club-id": clubId };
     const post = async (path: string, data: object) => {
       const r = await page.request.post(`/api${path}`, { headers, data });

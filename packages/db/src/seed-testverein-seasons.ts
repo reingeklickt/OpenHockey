@@ -102,7 +102,6 @@ export async function seedTestvereinSeasons(tx: Tx, h: SeasonsInput): Promise<Se
   const insertAll = async <T extends PgTable>(table: T, rows: T["$inferInsert"][]) => {
     for (let i = 0; i < rows.length; i += 1000) await tx.insert(table).values(rows.slice(i, i + 1000) as never);
   };
-  const today = localDate(now, tz);
   const midnight = (date: string) => new Date(`${date}T00:00:00Z`);
   const coach = (t: HistoryTeam) => t.coaches[0]!;
   const byKey = new Map(teams.map((t) => [t.key, t]));

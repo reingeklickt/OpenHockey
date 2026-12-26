@@ -1,6 +1,6 @@
 import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import {
   ACTION_LABELS, can, GRANTABLE_ACTIONS, GROUP_TEMPLATES, groupCreateSchema, groupFunctionSchema, groupGrantsSchema,
   groupMemberEndSchema, groupMemberSchema, groupUpdateSchema, type ActorContext,
@@ -244,6 +244,3 @@ export class GroupsController {
     });
   }
 }
-
-/** Laufende Mitgliedschaften zu einem Zeitpunkt (für Austritt, Saisonwechsel). */
-export const activeMemberAt = (at: Date) => and(lte(s.groupMembers.validFrom, at), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, at)));

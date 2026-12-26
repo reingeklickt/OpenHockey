@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { forgetSession, login, users } from "../helpers";
+import { login, users } from "../helpers";
 
 /**
  * v0.9.0 Teil I: Admin schaltet Belastung und Fitnessdaten ein, ein Elternteil willigt für Ben in „Fitnessdaten aus Dateien“ ein,

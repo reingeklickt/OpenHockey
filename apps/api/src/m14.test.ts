@@ -5,7 +5,6 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq } from "drizzle-orm";
-import { hashPassword } from "better-auth/crypto";
 import { createDb, loadActorContext, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { can } from "@openhockey/shared";
 import { appModule } from "./app.module";
@@ -29,11 +28,6 @@ async function login(email: string, password = "dummy-passwort") {
   return agent;
 }
 /** Konto ohne jeden Bezug zum Verein (z. B. neues Vorstandsmitglied). */
-async function loneUser(name: string, email: string) {
-  const [u] = await db.insert(s.users).values({ name, email, emailVerified: true }).returning();
-  await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: await hashPassword("dummy-passwort") });
-  return u!;
-}
 const userId = async (email: string) => (await db.select().from(s.users).where(eq(s.users.email, email)))[0]!.id;
 
 beforeAll(async () => {

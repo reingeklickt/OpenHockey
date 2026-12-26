@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException,
+  Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException,
   Delete, Param, Patch, Post, Put, Query, Req, Res, UseGuards,
 } from "@nestjs/common";
 import type { Response } from "express";
@@ -12,7 +12,7 @@ import {
 } from "@openhockey/shared";
 import { buildFeed } from "./calendar-feed";
 import {
-  enqueueEventNotifications, enqueueUserNotices, eventRecipients, invitedPairs, invitedPlayersAt, invitedSql, isInvited, playerRecipients, schema as s, teamPlayersAt, venueConflicts, writeWithAudit, type Db, type Tx,
+  enqueueEventNotifications, enqueueUserNotices, eventRecipients, invitedPairs, invitedPlayersAt, invitedSql, isInvited, playerRecipients, schema as s, venueConflicts, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";

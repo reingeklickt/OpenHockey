@@ -5,8 +5,6 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq } from "drizzle-orm";
-import { hashPassword } from "better-auth/crypto";
-import { randomUUID } from "node:crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -29,11 +27,6 @@ async function login(email: string, password = "dummy-passwort") {
   return agent;
 }
 /** Konto ohne jeden Bezug zum Verein (z. B. neues Vorstandsmitglied). */
-async function loneUser(name: string, email: string) {
-  const [u] = await db.insert(s.users).values({ name, email, emailVerified: true }).returning();
-  await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: await hashPassword("dummy-passwort") });
-  return u!;
-}
 const userId = async (email: string) => (await db.select().from(s.users).where(eq(s.users.email, email)))[0]!.id;
 
 beforeAll(async () => {
@@ -59,7 +52,6 @@ const ev = (days: number, extra: object = {}) => {
   const start = new Date(Date.now() + days * 86400_000); start.setUTCHours(17, 0, 0, 0);
   return { type: "training", startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 90 * 60_000).toISOString(), location: "Halle", ...extra };
 };
-const myEvents = async (agent: any) => (await agent.get("/me/events").expect(200)).body as any[];
 
 const rsvpOf = async (eventId: string, player: string) =>
   (await db.select().from(s.rsvps).where(and(eq(s.rsvps.eventId, eventId), eq(s.rsvps.playerId, player))))[0];

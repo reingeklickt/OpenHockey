@@ -15,7 +15,6 @@ import { setupApp } from "./setup";
 const DB = "openhockey_rollen_skalierung_test";
 const URL = (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, `/${DB}`);
 const ORIGIN = "http://localhost:3000";
-const DAY = 86400_000;
 let app: INestApplication;
 let ids: Awaited<ReturnType<typeof seedDummy>>;
 let db: ReturnType<typeof createDb>["db"];
@@ -30,7 +29,6 @@ async function login(email: string, password = "dummy-passwort") {
   return agent;
 }
 const userId = async (email: string) => (await db.select().from(s.users).where(eq(s.users.email, email)))[0]!.id;
-const player = async (first: string) => (await db.select().from(s.players).where(eq(s.players.firstName, first)))[0]!;
 async function account(email: string, name = "Jemand") {
   const [u] = await db.insert(s.users).values({ email, name, emailVerified: true }).returning();
   await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: await hashPassword("dummy-passwort") });

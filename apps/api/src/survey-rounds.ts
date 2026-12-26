@@ -164,11 +164,6 @@ export async function openTimedRounds(db: Db, sv: Survey, tz: string, now: Date,
 
 const halfway = (w: { opensAt: Date; closesAt: Date }) => w.opensAt.getTime() + (w.closesAt.getTime() - w.opensAt.getTime()) / 2;
 
-/** Ist der Spieler in diesem Durchgang gefragt? (Antworten, Anzeige „offen für“.) */
-export async function isAsked(q: Q, sv: Pick<Survey, "teamId" | "subgroupId" | "kind" | "clubId">, round: Pick<Round, "opensAt" | "eventId">, playerId: string): Promise<boolean> {
-  return (await askedPlayers(q, sv, round)).some((p) => p.id === playerId);
-}
-
 /** Offene Durchgänge in Teams, in denen diese Spieler gerade sind (für „Meine Fragebögen“). */
 export async function openRoundsForPlayers(q: Q, clubId: string, playerIds: string[], now: Date) {
   if (!playerIds.length) return [];
