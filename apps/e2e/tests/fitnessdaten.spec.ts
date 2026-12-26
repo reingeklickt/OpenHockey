@@ -145,6 +145,14 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     await expect(page.getByText("Polar Flow ist verbunden. 3 Werte übernommen.")).toBeVisible();
     expect(new URL(page.url()).search).toBe("");
     await page.getByRole("link", { name: "Zu Wellness und Belastung" }).click();
+
+    // QA ISSUE-003: Ein Fehler beim Anbieter ist kein Abbruch durch die Person.
+    await setup(admin, "stoerung");
+    await page.getByRole("link", { name: "Zu Wellness und Belastung" }).click();
+    await cloud.getByRole("button", { name: "Mit Polar Flow verbinden" }).click();
+    await expect(page.getByText("Der Anbieter hat die Verbindung mit einem Fehler abgelehnt. Es ist nichts verbunden.")).toBeVisible();
+    await expect(page.getByText(/abgebrochen/)).toHaveCount(0);
+
     await expect(cloud.getByText(/^3 Werte aus Polar Flow/)).toBeVisible();
     await cloud.getByRole("button", { name: "Jetzt abrufen" }).click();
     await expect(cloud.getByText("Eben erst abgerufen. Bitte in ein paar Minuten erneut versuchen.")).toBeVisible();

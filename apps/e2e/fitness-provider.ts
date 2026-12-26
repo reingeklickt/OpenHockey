@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 
 /**
  * #171: Nachbau des Fitness-Anbieters für die Oberflächentests (`FITNESS_TEST_CLOUD_URL`). Die Anmeldeseite stimmt sofort zu; mit
- * `client_id=ablehnen` bricht sie ab wie eine Person, die dort auf „Abbrechen“ tippt.
+ * `client_id=ablehnen` bricht sie ab wie eine Person, die dort auf „Abbrechen“ tippt, mit `client_id=stoerung` meldet sie einen Fehler des Anbieters.
  */
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
@@ -15,6 +15,7 @@ createServer((req, res) => {
       const back = new URL(url.searchParams.get("redirect_uri")!);
       back.searchParams.set("state", url.searchParams.get("state")!);
       if (url.searchParams.get("client_id") === "ablehnen") back.searchParams.set("error", "access_denied");
+      else if (url.searchParams.get("client_id") === "stoerung") back.searchParams.set("error", "server_error");
       else back.searchParams.set("code", "test-code");
       res.writeHead(302, { location: back.toString() }).end();
       return;

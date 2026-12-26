@@ -3136,6 +3136,7 @@
       "verbunden": "{anbieter} is connected. {n, plural, =0 {There are no values yet.} one {# value imported.} other {# values imported.}}",
       "abgebrochen": "Signing in with the provider was cancelled. Nothing is connected.",
       "ungueltig": "This link is incomplete. Please connect again under My account.",
+      "abgelehnt": "The provider rejected the connection with an error. Nothing is connected. Please try again later. If that does not help, the club should check its credentials with the provider.",
       "zurueck": "To wellness and training load",
       "einstellungenTitel": "Fitness providers",
       "einstellungenText": "Players and parents can connect their account with the provider once the club has entered its own credentials here. The club creates the credentials free of charge with the provider and enters this redirect address there:",
