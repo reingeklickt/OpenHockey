@@ -4,8 +4,10 @@ import { z } from "zod";
 import { can, dependentsOf, isModuleId, isSwitchable, MODULE_IDS, MODULES, type ModuleId } from "@openhockey/shared";
 import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { pushEnabled, type Config } from "./config";
 import { invalidInput, parse, requireActor } from "./http";
-import { DB } from "./tokens";
+import { CONFIG, DB } from "./tokens";
+import { restartVideoReviews } from "./video-reviews";
 
 const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 
@@ -14,7 +16,7 @@ const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 @Controller()
 @UseGuards(AuthGuard)
 export class ModulesController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 
   @Get("club/modules")
   list(@Req() req: any) {
@@ -55,6 +57,7 @@ export class ModulesController {
         .onConflictDoUpdate({ target: [s.clubModules.clubId, s.clubModules.moduleId], set: { enabled, changedAt: now, changedBy: a.userId } });
       // M15 Teil B: Beim Einschalten von „Spiele und Statistik“ die Vorlage Eishockey einspielen (idempotent).
       if ((id === "games" || id === "tests") && enabled) await seedMetricTemplate(tx, a.clubId);
+      if (id === "video" && enabled && !a.modules.has(id)) await restartVideoReviews(tx, a.clubId, now, { pushEnabled: pushEnabled(this.cfg) }); // #49
       return { id, enabled };
     });
   }

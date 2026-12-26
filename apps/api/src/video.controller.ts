@@ -846,6 +846,8 @@ export class VideoController {
     if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
     const textVersion = shownConsentText(body, VIDEO_PURPOSE);
     await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: VIDEO_PURPOSE }, async (tx) => {
+      // Dieselbe Sperre wie beim Widerruf und im stündlichen Lauf (`reviewEndedConsents`).
+      await tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.id, playerId)).for("update");
       await insertConsent(tx, a.userId, playerId, VIDEO_PURPOSE, textVersion, now);
       if ((await consentStates(tx, a.clubId, [p], VIDEO_PURPOSE, now, true)).get(p.id) === "ok") await closeVideoReviews(tx, a.clubId, playerId);
     });

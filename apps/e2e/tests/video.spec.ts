@@ -148,6 +148,8 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await expect(page.getByText("Mit dir wurde noch kein Video geteilt.")).toBeVisible();
 
     // #49: Widerruf für ein Kind unter 14. Der Trainer sieht die Frist, danach die Sperre, und entscheidet je Kind.
+    // Vor zwei Tagen gefilmt: Frühere Specs melden Ben am selben Tag in ein anderes Team um.
+    await sql.query("update videos set created_at = created_at - interval '2 days' where title = 'Testspiel E2E'");
     await page.goto("/konto/video");
     await page.getByRole("checkbox", { name: /Video-Aufnahmen: Ben/ }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Widerrufen" }).click();

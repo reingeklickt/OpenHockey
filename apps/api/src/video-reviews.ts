@@ -4,6 +4,9 @@ import { actionHolderIds, clubAdminIds, enqueueUserNotices, loadModules, schema 
 
 type Q = Db | Tx;
 
+const dueAfter = (now: Date) => new Date(now.getTime() + VIDEO_REVIEW_DAYS * 24 * 3600_000);
+const add = (m: OpenedReviews, teamId: string, videoId: string) => m.set(teamId, (m.get(teamId) ?? new Set()).add(videoId));
+
 /** Tag der Aufnahme: bei einer geschnittenen Fassung der des ersetzten Videos, sonst Spielbeginn (Spiel, sonst Termin), höchstens der Tag des Hochladens. */
 export function filmedAtOf(v: { createdAt: Date; filmedAt: Date | null }, game: Date | null, event: Date | null): Date {
   if (v.filmedAt) return v.filmedAt;
@@ -15,64 +18,103 @@ export function filmedAtOf(v: { createdAt: Date; filmedAt: Date | null }, game: 
  * Entscheidung 26.12. (#49): Fällt die Einwilligung für ein Kind weg, das beim Dreh unter 14 war, bleiben die Teamvideos zunächst
  * nutzbar. Der Trainerstab entscheidet je Video: Das Kind ist nicht zu erkennen, eine geschnittene Fassung ersetzt es oder es wird
  * gelöscht. Ohne Entscheidung ist das Video nach `VIDEO_REVIEW_DAYS` Tagen gesperrt (`notLocked`).
- * Liefert die Zahl der neuen Prüfungen je Team.
+ * Liefert die neu zu prüfenden Videos je Team.
  */
-export async function openVideoReviews(tx: Tx, clubId: string, playerId: string, now: Date): Promise<Map<string, number>> {
-  const perTeam = new Map<string, number>();
+export async function openVideoReviews(tx: Tx, clubId: string, playerId: string, now: Date): Promise<OpenedReviews> {
+  const opened: OpenedReviews = new Map();
   const [p] = await tx.select({ birthDate: s.players.birthDate }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId)));
-  if (!p) return perTeam;
+  if (!p) return opened;
   const memberships = await tx.select({ teamId: s.teamMemberships.teamId, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo }).from(s.teamMemberships).where(eq(s.teamMemberships.playerId, playerId));
   const videos = await tx.select({ id: s.videos.id, teamId: s.videos.teamId, createdAt: s.videos.createdAt, filmedAt: s.videos.filmedAt, game: s.games.startsAt, event: s.events.startsAt }).from(s.videos)
     .leftJoin(s.games, eq(s.games.id, s.videos.gameId)).leftJoin(s.events, eq(s.events.id, s.games.eventId))
     .where(and(eq(s.videos.clubId, clubId), gte(s.videos.deleteAfter, now.toISOString().slice(0, 10))));
   const affected = videos.filter((v) => {
     const filmedAt = filmedAtOf(v, v.game, v.event);
-    // Wie beim Hochladen: Kader am Spieltag und am Tag des Hochladens.
+    // Wie beim Hochladen: Kader am Spieltag und am Tag des Hochladens, bei einer geschnittenen Fassung nur am Tag der Aufnahme.
     return ageOn(new Date(p.birthDate), filmedAt) < VIDEO_CONSENT_AGE
-      && memberships.some((m) => m.teamId === v.teamId && [filmedAt, v.createdAt].some((at) => m.from <= at && (!m.to || m.to > at)));
+      && memberships.some((m) => m.teamId === v.teamId && (v.filmedAt ? [filmedAt] : [filmedAt, v.createdAt]).some((at) => m.from <= at && (!m.to || m.to > at)));
   });
-  if (!affected.length) return perTeam;
-  const dueAt = new Date(now.getTime() + VIDEO_REVIEW_DAYS * 24 * 3600_000);
+  if (!affected.length) return opened;
+  const dueAt = dueAfter(now);
   const made = await tx.insert(s.videoReviews).values(affected.map((v) => ({ videoId: v.id, clubId, playerId, dueAt, createdAt: now }))).onConflictDoNothing().returning({ videoId: s.videoReviews.videoId });
   const teamOf = new Map(affected.map((v) => [v.id, v.teamId]));
-  for (const { videoId } of made) { const t = teamOf.get(videoId)!; perTeam.set(t, (perTeam.get(t) ?? 0) + 1); }
-  return perTeam;
+  for (const { videoId } of made) add(opened, teamOf.get(videoId)!, videoId);
+  return opened;
 }
 
+/** Neu zu prüfende Videos je Team. */
+export type OpenedReviews = Map<string, Set<string>>;
+
 /**
- * Wie `openVideoReviews`, dazu ein Hinweis je Team an alle, die dort Videos verwalten (sonst an die Admins, damit sie jemanden
- * bestimmen). `nameless`: beim Anonymisieren steht kein Name in Mail und Postausgang.
+ * Hinweis je Team an alle, die dort Videos verwalten, sonst an die Admins, damit sie jemanden bestimmen. Ohne `firstName` steht kein
+ * Name in Mail und Postausgang (Anonymisieren). Bei ausgeschaltetem Video-Modul kommt der Hinweis erst mit dem Einschalten.
  */
-export async function openVideoReviewsWithNotice(tx: Tx, clubId: string, playerId: string, now: Date, opts: { pushEnabled: boolean; nameless?: boolean }) {
-  const perTeam = await openVideoReviews(tx, clubId, playerId, now);
-  if (!perTeam.size || !(await loadModules(tx, clubId)).has("video")) return;
-  const [p] = await tx.select({ firstName: s.players.firstName, timezone: s.clubs.timezone }).from(s.players).innerJoin(s.clubs, eq(s.clubs.id, s.players.clubId)).where(eq(s.players.id, playerId));
-  const closesAt = new Date(now.getTime() + VIDEO_REVIEW_DAYS * 24 * 3600_000).toISOString();
-  for (const [teamId, count] of perTeam) {
+export async function noticeVideoReviews(tx: Tx, clubId: string, opened: OpenedReviews, firstName: string | null, now: Date, opts: { pushEnabled: boolean }) {
+  if (!opened.size || !(await loadModules(tx, clubId)).has("video")) return;
+  const [club] = await tx.select({ timezone: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, clubId));
+  const closesAt = dueAfter(now).toISOString();
+  for (const [teamId, videos] of opened) {
     const [team] = await tx.select({ name: s.teams.name }).from(s.teams).where(eq(s.teams.id, teamId));
     const managers = await actionHolderIds(tx, clubId, teamId, "video:manage", now);
     const to = managers.length ? managers : await clubAdminIds(tx, clubId);
-    const payload = { teamId, teamName: team!.name, type: "game", startsAt: closesAt, location: "", timezone: p!.timezone, closesAt, count, children: opts.nameless ? [] : [p!.firstName], unassigned: !managers.length };
+    const payload = { teamId, teamName: team!.name, type: "game", startsAt: closesAt, location: "", timezone: club!.timezone, closesAt, count: videos.size, children: firstName ? [firstName] : [], unassigned: !managers.length };
     await enqueueUserNotices(tx, clubId, "video_review", to.map((userId) => ({ userId, payload })), opts);
   }
 }
 
+/** `openVideoReviews` mit Hinweis, der den Vornamen des Kindes nennt. */
+export async function openVideoReviewsWithNotice(tx: Tx, clubId: string, playerId: string, now: Date, opts: { pushEnabled: boolean }) {
+  const opened = await openVideoReviews(tx, clubId, playerId, now);
+  if (!opened.size) return;
+  const [p] = await tx.select({ firstName: s.players.firstName }).from(s.players).where(eq(s.players.id, playerId));
+  await noticeVideoReviews(tx, clubId, opened, p!.firstName, now, opts);
+}
+
+/** Video-Modul wieder eingeschaltet: Solange es aus war, konnte niemand entscheiden. Die Frist beginnt neu, mit Hinweis. */
+export async function restartVideoReviews(tx: Tx, clubId: string, now: Date, opts: { pushEnabled: boolean }) {
+  const rows = await tx.update(s.videoReviews).set({ dueAt: dueAfter(now) }).from(s.videos)
+    .where(and(eq(s.videos.id, s.videoReviews.videoId), eq(s.videoReviews.clubId, clubId), isNull(s.videoReviews.decidedAt), gte(s.videos.deleteAfter, now.toISOString().slice(0, 10))))
+    .returning({ videoId: s.videoReviews.videoId, teamId: s.videos.teamId });
+  const opened: OpenedReviews = new Map();
+  for (const r of rows) add(opened, r.teamId, r.videoId);
+  await noticeVideoReviews(tx, clubId, opened, null, now, opts);
+}
+
 /**
- * Stündlich: Einwilligungen, die es gab und die nicht mehr gelten, ohne dass jemand hier widerrufen hat (Verknüpfung des Elternteils
- * beendet, Konto gelöscht, Widerruf aus einer älteren Version). Schon geöffnete und entschiedene Prüfungen bleiben, wie sie sind.
+ * Bedingung an `players`: Es gab eine Einwilligung zu Video, und keine gilt mehr. Bei Minderjährigen zählt die eines verknüpften
+ * Elternteils; hat das Kind selbst zugestimmt und widerrufen, reicht sie nicht. Ein neues Konto allein ist kein Widerruf.
+ */
+function consentEnded(q: Q, now: Date): SQL {
+  const given = and(eq(s.consents.playerId, s.players.id), eq(s.consents.purpose, VIDEO_PURPOSE));
+  const own = eq(s.consents.guardianUserId, s.players.userId);
+  const any = (...which: (SQL | undefined)[]) => q.select({ x: sql`1` }).from(s.consents).where(and(given, ...which));
+  const linked = q.select({ x: sql`1` }).from(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, s.players.id), eq(s.parentPlayerLinks.parentUserId, s.consents.guardianUserId),
+    lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
+  const live = isNull(s.consents.revokedAt);
+  return and(isNull(s.players.anonymizedAt), exists(any()), or(notExists(any(live, exists(linked))), and(exists(any(own)), notExists(any(own, live)))))!;
+}
+
+/**
+ * Stündlich: Einwilligungen, die nicht mehr gelten, ohne dass jemand hier widerrufen hat (Verknüpfung des Elternteils beendet,
+ * Konto gelöscht, Widerruf aus einer älteren Version). Schon geöffnete und entschiedene Prüfungen bleiben, wie sie sind.
  */
 export async function reviewEndedConsents(db: Db, now: Date, opts: { pushEnabled: boolean }): Promise<void> {
-  const linked = db.select({ x: sql`1` }).from(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, s.players.id), eq(s.parentPlayerLinks.parentUserId, s.consents.guardianUserId),
-    lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
-  const given = and(eq(s.consents.playerId, s.players.id), eq(s.consents.purpose, VIDEO_PURPOSE));
+  // Wer beim ältesten noch vorhandenen Video unter 14 war, ist jetzt höchstens so alt.
   const oldest = new Date(Date.UTC(now.getUTCFullYear() - VIDEO_CONSENT_AGE - Math.ceil(VIDEO_MAX_RETENTION_MONTHS / 12) - 1, now.getUTCMonth(), now.getUTCDate())).toISOString().slice(0, 10);
-  const players = await db.select({ id: s.players.id, clubId: s.players.clubId }).from(s.players).where(and(
-    isNull(s.players.anonymizedAt), gte(s.players.birthDate, oldest),
-    exists(db.select({ x: sql`1` }).from(s.videos).where(eq(s.videos.clubId, s.players.clubId))),
-    exists(db.select({ x: sql`1` }).from(s.consents).where(given)),
-    notExists(db.select({ x: sql`1` }).from(s.consents).where(and(given, isNull(s.consents.revokedAt), or(eq(s.consents.guardianUserId, s.players.userId), exists(linked))))),
-  ));
-  for (const p of players) await db.transaction((tx) => openVideoReviewsWithNotice(tx, p.clubId, p.id, now, opts));
+  const failed: unknown[] = [];
+  for (const { clubId } of await db.selectDistinct({ clubId: s.videos.clubId }).from(s.videos)) {
+    if (!(await loadModules(db, clubId)).has("video")) continue;
+    const players = await db.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.clubId, clubId), gte(s.players.birthDate, oldest), consentEnded(db, now)));
+    for (const { id } of players) {
+      await db.transaction(async (tx) => {
+        // Sperre und noch einmal prüfen: Inzwischen kann jemand neu zugestimmt haben oder das Kind anonymisiert sein.
+        await tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.id, id)).for("update");
+        const [still] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), consentEnded(tx, now)));
+        if (still) await openVideoReviewsWithNotice(tx, clubId, id, now, opts);
+      }).catch((e) => { failed.push(e); });
+    }
+  }
+  if (failed.length) throw new AggregateError(failed, `${failed.length}x: ${String(failed[0])}`);
 }
 
 /** Neue Einwilligung: Was noch nicht entschieden ist, entfällt, und eine Sperre endet. */

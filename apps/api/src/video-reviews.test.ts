@@ -17,7 +17,7 @@ import { buildMail } from "./notifications";
 import { anonymizePlayer } from "./privacy.controller";
 import { buildPush } from "./push";
 import { setupApp } from "./setup";
-import { openVideoReviews, reviewEndedConsents } from "./video-reviews";
+import { openVideoReviews, reviewEndedConsents, type OpenedReviews } from "./video-reviews";
 
 /** #49 (Entscheidung 26.12.): Widerruf für ein Kind, das beim Dreh unter 14 war. Der Trainerstab entscheidet je Video, mit Frist. */
 const DB = "openhockey_video_reviews_test";
@@ -221,6 +221,61 @@ describe("Widerruf unter 14: Trainerstab entscheidet je Video", () => {
     await run(); await run();
     expect(await db.select().from(s.videoReviews)).toHaveLength(1);
     expect(await mails()).toHaveLength(2 * n);
+  });
+
+  it("stündlicher Lauf: die Zustimmung des Kindes ersetzt die der Eltern nicht; ein neues Konto allein öffnet nichts", async () => {
+    await addVideo("Heimspiel");
+    const childUser = (await db.select().from(s.users).where(eq(s.users.email, "manager@dummy.test")))[0]!.id;
+    await db.update(s.players).set({ userId: childUser }).where(eq(s.players.id, ben));
+    const run = () => reviewEndedConsents(db, new Date(), { pushEnabled: false });
+    await run();
+    expect(await db.select().from(s.videoReviews)).toHaveLength(0);
+    await db.insert(s.consents).values({ playerId: ben, guardianUserId: childUser, purpose: "video", textVersion: 1, grantedAt: new Date() });
+    await db.update(s.consents).set({ revokedAt: new Date() }).where(and(eq(s.consents.purpose, "video"), eq(s.consents.guardianUserId, parentId)));
+    await run();
+    expect(await db.select().from(s.videoReviews)).toHaveLength(1);
+    await db.update(s.players).set({ userId: null }).where(eq(s.players.id, ben));
+  });
+
+  it("stündlicher Lauf: eine geschnittene Fassung betrifft nur, wer bei der Aufnahme im Team war", async () => {
+    await addVideo("Geschnitten", { filmedAt: daysAgo(70), createdAt: daysAgo(1) }); // Ben ist seit 60 Tagen im Team
+    await revoke();
+    await reviewEndedConsents(db, new Date(), { pushEnabled: false });
+    expect(await db.select().from(s.videoReviews)).toHaveLength(0);
+  });
+
+  it("Video-Modul aus: keine Prüfung im stündlichen Lauf; beim Einschalten beginnt die Frist neu, mit Hinweis", async () => {
+    await addVideo("Heimspiel");
+    const admin = await login("admin@dummy.test");
+    const mails = async () => (await db.select().from(s.notifications).where(eq(s.notifications.kind, "video_review"))).length;
+    await revoke();
+    await expire();
+    await db.delete(s.notifications);
+    await send(admin, "put", "/club/modules/video", { enabled: false }).expect(200);
+    const second = await addVideo("Zweites Spiel");
+    await reviewEndedConsents(db, new Date(), { pushEnabled: false });
+    expect(await db.select().from(s.videoReviews).where(eq(s.videoReviews.videoId, second))).toHaveLength(0);
+    expect(await mails()).toBe(0);
+    await send(admin, "put", "/club/modules/video", { enabled: true }).expect(200);
+    expect((await db.select().from(s.videoReviews))[0]!.dueAt.getTime()).toBeGreaterThan(Date.now() + 13 * DAY);
+    const n = await mails();
+    expect(n).toBeGreaterThan(0);
+    await send(admin, "put", "/club/modules/video", { enabled: true }).expect(200); // schon an: kein zweiter Hinweis
+    expect(await mails()).toBe(n);
+  });
+
+  it("gesammelt anonymisieren: ein Hinweis je Team, nicht je Kind", async () => {
+    await addVideo("Heimspiel");
+    const other = (await teamPlayersAt(db, ids.u11, new Date())).find((p) => p.id !== ben)!;
+    await db.transaction(async (tx) => {
+      await tx.update(s.players).set({ birthDate: iso(daysAgo(11 * 365)) }).where(eq(s.players.id, other.id));
+      const all: OpenedReviews = new Map();
+      for (const id of [ben, other.id]) await anonymizePlayer(tx, id, null, new Date(), all);
+      expect(await tx.select().from(s.videoReviews)).toHaveLength(2);
+      expect(await tx.select().from(s.notifications).where(eq(s.notifications.kind, "video_review"))).toHaveLength(0);
+      expect([...all].map(([team, videos]) => [team, videos.size])).toEqual([[ids.u11, 1]]);
+      tx.rollback();
+    }).catch((e) => { if (!(e instanceof TransactionRollbackError)) throw e; });
   });
 
   it("Hinweis auch an eine Gruppe mit dem Recht; ohne jemanden, der Videos verwaltet, an die Admins", async () => {

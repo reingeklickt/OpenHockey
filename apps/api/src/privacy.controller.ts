@@ -24,7 +24,7 @@ import { clubTimezone } from "./event-access";
 import { queuePersonErased, queuePlayerErased } from "./extensions";
 import { endConnections, revokeOnlyChildren } from "./sensitive-consent";
 import { AUTH, DB } from "./tokens";
-import { openVideoReviewsWithNotice } from "./video-reviews";
+import { noticeVideoReviews, openVideoReviews, type OpenedReviews } from "./video-reviews";
 import { removeNameFromStaffTexts, removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
 
 /** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
@@ -139,13 +139,15 @@ const playerAudit = (playerId: string) => or(sql`${s.auditLog.subject}->>'player
  * Anonymisiert einen Spieler (DSGVO-Löschung). Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik.
  * Läuft in der Transaktion des Aufrufers.
  */
-export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string | null, now = new Date()) {
+export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string | null, now = new Date(), /** Gesammelt: Der Aufrufer schickt am Ende einen Hinweis für alle. */ reviews?: OpenedReviews) {
   const [p] = await tx.select().from(s.players).where(eq(s.players.id, playerId)).for("update");
   if (!p || p.anonymizedAt) return;
   // Je Verein nacheinander: Unten sperren zwei Läufe sonst gegenseitig ihre Texte (Deadlock). Erst nach der Spielerzeile, wie beim gesammelten Anonymisieren.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`anonymize:${p.clubId}`}))`);
   // #49: Ohne Person auch keine Einwilligung. Solange Geburtsdatum und Team noch bekannt sind, prüfen lassen, wo das Kind unter 14 im Bild sein kann.
-  await openVideoReviewsWithNotice(tx, p.clubId, playerId, now, { pushEnabled: false, nameless: true });
+  const opened = await openVideoReviews(tx, p.clubId, playerId, now);
+  if (reviews) for (const [team, videos] of opened) reviews.set(team, new Set([...reviews.get(team) ?? [], ...videos]));
+  else await noticeVideoReviews(tx, p.clubId, opened, null, now, { pushEnabled: false });
   // Laufende Mitgliedschaften enden jetzt (gibt künftige Zusagen, Dienste, Mitfahrten frei), künftige entfallen.
   const active = await tx.select().from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, playerId), lte(s.teamMemberships.validFrom, now),
     or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
@@ -465,7 +467,9 @@ export class PrivacyController {
       await tx.select({ id: s.players.id }).from(s.players).where(inArray(s.players.id, ids)).for("update");
       const former = await formerSince(tx, ids, now, tz);
       if (ids.some((id) => !former.has(id))) throw new ConflictException("Nur Ehemalige ohne laufendes oder künftiges Team können gesammelt anonymisiert werden");
-      for (const id of ids) await anonymizePlayer(tx, id, a.userId, now);
+      const reviews: OpenedReviews = new Map();
+      for (const id of ids) await anonymizePlayer(tx, id, a.userId, now, reviews);
+      await noticeVideoReviews(tx, a.clubId, reviews, null, now, { pushEnabled: false });
     });
     return { anonymized: ids.length };
   }
