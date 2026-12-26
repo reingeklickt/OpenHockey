@@ -1,0 +1,17 @@
+﻿vorname;nachname;geburtsdatum;richtung;verein;datum;hinweis
+Robin;Koch;28.10.2009;Zugang;EV Talbrunn;08.07.2025;
+Simon;Weiß;22.12.1999;Zugang;EV Talbrunn;08.07.2025;
+Jens;Meyer;10.01.1998;Abgang;SC Wolkenstadt;05.06.2026;
+Tim;Walter;03.11.1991;Zugang;EHC Musterberg;12.06.2026;Freigabe liegt vor (Testdaten)
+Philipp;Sauer;11.02.1995;Abgang;ERC Sternhain;18.06.2026;
+Andrea;Winkler;04.08.2001;Zugang;EC Nebelfeld;20.06.2026;Freigabe liegt vor (Testdaten)
+Robin;Otto;13.04.2006;Abgang;EHC Mondsee-Nord;25.06.2026;
+Katharina;Beck;12.03.2001;Abgang;EV Talbrunn;01.07.2026;
+Niklas;Ludwig;16.03.1996;Zugang;ESV Beispielhausen;03.07.2026;Freigabe liegt vor (Testdaten)
+Matthias;Krause;14.05.2009;Abgang;ESC Kieselbach;10.07.2026;
+Julian;Ullrich;08.07.2009;Zugang;SC Wolkenstadt;15.07.2026;Freigabe liegt vor (Testdaten)
+Nico;Winkler;15.06.2011;Abgang;EHC Musterberg;22.07.2026;
+Nora;Lindner;27.11.2011;Zugang;EV Talbrunn;28.07.2026;Freigabe liegt vor (Testdaten)
+Emil;Kuhn;09.10.2012;Zugang;EHC Mondsee-Nord;07.08.2026;Freigabe liegt vor (Testdaten)
+Sebastian;Walter;18.06.2009;Zugang;ERC Sternhain;14.08.2026;Freigabe liegt vor (Testdaten)
+Niklas;Bauer;24.06.2015;Zugang;ESC Kieselbach;21.08.2026;Freigabe liegt vor (Testdaten)

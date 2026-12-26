@@ -210,7 +210,7 @@ export interface Freed { rsvps: number; helpers: number; rides: number }
  * Ein Weg für Teamwechsel, Austritt, Saisonwechsel und Anonymisieren. Läuft in der Transaktion des Aufrufers.
  * Wirft `ReleaseError`, wenn ein Spieler zum Zeitpunkt nicht im Team ist oder die Mitgliedschaft erst später beginnt.
  */
-export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: string[], effective: Date): Promise<Freed & { memberships: { playerId: string; roleInTeam: string; kind: "primary" | "secondary" | "guest"; eventsScope: "all" | "nominated" }[] }> {
+export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: string[], effective: Date, freeFrom = effective): Promise<Freed & { memberships: { playerId: string; roleInTeam: string; kind: "primary" | "secondary" | "guest"; eventsScope: "all" | "nominated" }[] }> {
   const ids = [...new Set(playerIds)];
   if (ids.length === 0) return { rsvps: 0, helpers: 0, rides: 0, memberships: [] };
   const ms = await tx.select().from(s.teamMemberships).where(and(
@@ -225,7 +225,7 @@ export async function releasePlayersFromTeam(tx: Tx, teamId: string, playerIds: 
   await tx.update(s.teamMemberships).set({ validTo: effective }).where(inArray(s.teamMemberships.id, ms.map((m) => m.id)));
 
   const evs = (await tx.select({ id: s.events.id }).from(s.events)
-    .where(and(eq(s.events.teamId, teamId), gte(s.events.startsAt, effective)))).map((e) => e.id);
+    .where(and(eq(s.events.teamId, teamId), gte(s.events.startsAt, freeFrom)))).map((e) => e.id);
   let rsvps = 0, helpers = 0, rides = 0;
   if (evs.length) {
     rsvps = (await tx.delete(s.rsvps).where(and(inArray(s.rsvps.playerId, ids), inArray(s.rsvps.eventId, evs))).returning()).length;

@@ -128,9 +128,9 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     // Das Audit-Log nennt die Änderung, nie den Wert (er überlebte dort den Widerruf).
     const logged = () => db.select({ subject: s.auditLog.subject }).from(s.auditLog).where(and(eq(s.auditLog.action, "health:record"), sql`${s.auditLog.subject}->>'op' = 'status'`));
     expect(await logged()).toEqual([{ subject: { playerId: ben, op: "status" } }]);
-    // Migration 0047 bereinigt alte Zeilen und lässt andere Aktionen in Ruhe.
+    // Migration 0048 bereinigt alte Zeilen und lässt andere Aktionen in Ruhe.
     await db.insert(s.auditLog).values([{ clubId: ids.clubId, action: "health:record", subject: { playerId: ben, op: "status", status: "unfit" } }, { clubId: ids.clubId, action: "game:manage", subject: { op: "status", status: "final" } }]);
-    await db.execute(sql.raw(readFileSync(new globalThis.URL("../../../packages/db/drizzle/0047_audit_fitness_status.sql", import.meta.url), "utf8")));
+    await db.execute(sql.raw(readFileSync(new globalThis.URL("../../../packages/db/drizzle/0048_audit_fitness_status.sql", import.meta.url), "utf8")));
     expect(await logged()).toEqual([{ subject: { playerId: ben, op: "status" } }, { subject: { playerId: ben, op: "status" } }]);
     expect((await db.select({ subject: s.auditLog.subject }).from(s.auditLog).where(eq(s.auditLog.action, "game:manage")))[0]!.subject).toEqual({ op: "status", status: "final" });
     const coachView = (await (await login("trainer@dummy.test")).get(`/teams/${ids.u11}/health`).expect(200)).body;

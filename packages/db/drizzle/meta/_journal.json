@@ -334,8 +334,15 @@
     {
       "idx": 47,
       "version": "7",
-      "when": 1798245005706,
-      "tag": "0047_audit_fitness_status",
+      "when": 1798243893552,
+      "tag": "0047_vereinswechsel",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798247658607,
+      "tag": "0048_audit_fitness_status",
       "breakpoints": true
     }
   ]

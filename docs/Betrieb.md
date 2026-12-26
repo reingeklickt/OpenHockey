@@ -73,7 +73,7 @@ Der Dienst `caddy` ([Caddy](https://caddyserver.com), Apache-2.0) nimmt die Adre
 - Nie nur `WEB_PORT=3000`: Dann ist die App ohne TLS von überall erreichbar. Eine Firewall wie `ufw` hilft nicht, Docker öffnet veröffentlichte Ports an ihr vorbei.
 - Nicht über eine `docker-compose.override.yml` lösen: Compose hängt dort angegebene Ports an die vorhandenen an, Port 3000 wäre doppelt belegt und die Web-App startet nicht.
 
-**Größe der Anfragen:** Caddy begrenzt sie nicht. nginx lässt ohne Einstellung nur 1 MB durch und lehnt dann größere Dateien ab, zum Beispiel den mitgelieferten Testverein (gut 1 MB) oder Bilder zu Übungen (bis 5 MB). Deshalb im `server`-Block `client_max_body_size 8m;` setzen, das reicht auch für Videos.
+**Größe der Anfragen:** Caddy begrenzt sie nicht. nginx lässt ohne Einstellung nur 1 MB durch und lehnt dann größere Dateien ab, zum Beispiel den mitgelieferten Testverein (knapp 2 MB) oder Bilder zu Übungen (bis 5 MB). Deshalb im `server`-Block `client_max_body_size 8m;` setzen, das reicht auch für Videos.
 
 ## Mail
 
@@ -209,7 +209,7 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
-**Update von v0.10.1:** Eine Migration (`0047`) läuft von selbst. Sie entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
+**Update von v0.10.1:** Zwei Migrationen (`0047`, `0048`) laufen von selbst. `0047` ergänzt nur (Wechselfrist und Vereinswechsel). `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
 
 - **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. Ab dieser Version warnt `update.sh` davor.
 - **Mail** geht nur noch verschlüsselt raus. Mit `smtp://` muss der Mailserver STARTTLS mit gültigem Zertifikat anbieten, sonst scheitert der Versand und die Verwaltung zeigt einen Hinweis. Ausgenommen sind Mailserver auf demselben Rechner (`localhost`) oder im Compose-Netz. Angaben wie `?ignoreTLS=true` oder `?tls.rejectUnauthorized=false` in `SMTP_URL` lehnt der Start ab.

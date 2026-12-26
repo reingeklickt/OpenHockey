@@ -13,7 +13,7 @@ import { appLocale, tx } from "../../lib/locale";
 import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, STAFF_ROLE_L, localizedAt } from "../../lib/labels";
 import { numericDay } from "../../lib/views";
 
-interface Season { id: string; name: string; startDate: string; endDate: string }
+interface Season { id: string; name: string; startDate: string; endDate: string; transferFrom: string | null; transferTo: string | null }
 interface Staff { id: string; userId: string; name: string; role: string; title: string | null; validFrom: string; validTo: string | null; licenses?: { name: string; validUntil?: string | null }[] }
 /** M14: `staff` läuft jetzt, `staffPlanned` beginnt später, `staffPast` ist beendet (Historie). */
 interface Team { id: string; seasonId: string; areaId: string | null; name: string; ageGroup: string; archived: boolean; playerCount: number; staff: Staff[]; staffPlanned: Staff[]; staffPast: Staff[]; staffInvited?: { name: string; role: string }[] }
@@ -130,19 +130,21 @@ export default function Stammdaten() {
       {tab === "saisons" && isAdmin && (
         <Section title={tr("saisons")}>
           <ul className={s.list}>
-            {seasons.map((x) => <li key={x.id} className={s.item}><div className={s.itemMain}><span className={s.itemTitle}>{x.name}</span><span className={s.sub}>{tr("bis2", { v1: numericDay(x.startDate), v2: numericDay(x.endDate) })}</span></div>{x.id === seasonId && <StatusPill tone="info">{tr("gewaehlt")}</StatusPill>}</li>)}
+            {seasons.map((x) => <li key={x.id} className={s.item}><div className={s.itemMain}><span className={s.itemTitle}>{x.name}</span><span className={s.sub}>{tr("bis2", { v1: numericDay(x.startDate), v2: numericDay(x.endDate) })}{x.transferFrom && x.transferTo ? tr("wechselfristVonBis", { von: numericDay(x.transferFrom), bis: numericDay(x.transferTo) }) : ""}</span></div>{x.id === seasonId && <StatusPill tone="info">{tr("gewaehlt")}</StatusPill>}</li>)}
           </ul>
           <Surface as="form" className={`${s.form} ${st.gap}`} aria-label={tr("neueSaison")} onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
             const form = e.currentTarget;
-            act(() => api("/seasons", { method: "POST", body: { name: f.get("name"), startDate: f.get("start"), endDate: f.get("end") } }).then(() => form.reset()), tr("saisonAngelegt"));
+            act(() => api("/seasons", { method: "POST", body: { name: f.get("name"), startDate: f.get("start"), endDate: f.get("end"), transferFrom: f.get("transferFrom") || null, transferTo: f.get("transferTo") || null } }).then(() => form.reset()), tr("saisonAngelegt"));
           }}>
             <h3 className={st.formTitle}>{tr("neueSaison")}</h3>
             <Field label={tr("name")} name="name" required maxLength={60} hint={tr("zBSaison")} />
             <div className={s.two}>
               <Field label={tr("beginn")} type="date" name="start" required />
               <Field label={tr("ende")} type="date" name="end" required />
+              <Field label={tr("wechselfristVon")} type="date" name="transferFrom" />
+              <Field label={tr("wechselfristBis")} type="date" name="transferTo" />
             </div>
             <Actions><Button variant="primary" type="submit"><Plus size={18} aria-hidden />{tr("saisonAnlegen")}</Button></Actions>
           </Surface>
