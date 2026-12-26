@@ -1,11 +1,12 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, like } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
+import { LOAD_CHRONIC_DAYS, localDate } from "@openhockey/shared";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -63,31 +64,58 @@ afterAll(() => app.close());
 async function sourceValues(pid: string, source = "adapter:csv") {
   return db.select().from(s.measurements).where(and(eq(s.measurements.playerId, pid), eq(s.measurements.source, source)));
 }
-const CSV = "datum;minuten;anstrengung;ruhepuls\n01.12.2026;60;5;52\n02.12.2026;45;;50\n03.12.2026;;;49\n";
+
+/** Vereinstag (Verein des Testbestands: Europe/Berlin), um `offset` Tage verschoben, als JJJJ-MM-TT. */
+const day = (offset = 0) => new Date(Date.parse(`${localDate(new Date(), "Europe/Berlin")}T12:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+/** Drei Tage vor kurzem, relativ zum Vereinstag: sonst fallen die Werte irgendwann aus dem Auswertungszeitraum (#231). */
+const csv = () => `datum;minuten;anstrengung;ruhepuls\n${day(-5)};60;5;52\n${day(-4)};45;;50\n${day(-3)};;;49\n`;
+const CONSENT = encodeURIComponent("fitness:csv");
+const MODULES = ["wellness", "load", "fitness"];
+
+/** Bereiche einschalten, auch für Minderjährige. */
+async function enable() {
+  const admin = await login("admin@dummy.test");
+  for (const m of MODULES) await send(admin, "put", `/club/modules/${m}`, { enabled: true }).expect(200);
+  await send(admin, "put", "/club/wellness-settings", { minors: true }).expect(200);
+  return admin;
+}
+/** Bereiche an und Einwilligung für Ben erteilt; angemeldet ist sein Elternteil. */
+async function ready(ben: string) {
+  await enable();
+  const p1 = await login("eltern1@dummy.test");
+  await send(p1, "put", `/me/wellness-consents/${ben}/${CONSENT}`).expect(200);
+  return p1;
+}
 
 describe("v0.9.0 Teil I: Fitnessdaten (Datei-Import)", () => {
   let ben: string;
 
+  beforeEach(async () => { ben = await playerId("Ben"); });
+  // Jeder Fall stellt her, was er braucht, und hinterlässt den Ausgangszustand (#232).
+  afterEach(async () => {
+    vi.useRealTimers();
+    await db.delete(s.measurements).where(eq(s.measurements.playerId, ben));
+    await db.delete(s.consents).where(and(eq(s.consents.playerId, ben), like(s.consents.purpose, "fitness:%")));
+    await db.delete(s.clubModules).where(and(eq(s.clubModules.clubId, ids.clubId), inArray(s.clubModules.moduleId, MODULES)));
+    await db.delete(s.auditLog).where(eq(s.auditLog.action, "fitness:import"));
+  });
+
   it("Modul aus = 404; ohne Einwilligung 403; Spalten eines ausgeschalteten Bereichs abgelehnt", async () => {
-    ben = await playerId("Ben");
     const p1 = await login("eltern1@dummy.test");
     await p1.get(`/players/${ben}/fitness`).expect(404);
-    const admin = await login("admin@dummy.test");
-    for (const m of ["wellness", "load", "fitness"]) await send(admin, "put", `/club/modules/${m}`, { enabled: true }).expect(200);
-    await send(admin, "put", "/club/wellness-settings", { minors: true }).expect(200);
+    const admin = await enable();
     const st = (await p1.get(`/players/${ben}/fitness`).expect(200)).body;
     expect(st.adapters).toEqual([expect.objectContaining({ id: "csv", state: "needs_parent", values: 0 })]);
-    await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: CSV }).expect(403);
-    await send(p1, "put", `/me/wellness-consents/${ben}/${encodeURIComponent("fitness:csv")}`).expect(200);
+    await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: csv() }).expect(403);
+    await send(p1, "put", `/me/wellness-consents/${ben}/${CONSENT}`).expect(200);
     await send(admin, "put", "/club/modules/load", { enabled: false }).expect(200);
-    const r = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: CSV }).expect(200)).body;
+    const r = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: csv() }).expect(200)).body;
     expect(r.errors[0].message).toMatch(/ausgeschalteten Bereich: minuten, anstrengung/);
-    await send(admin, "put", "/club/modules/load", { enabled: true }).expect(200);
   });
 
   it("Vorschau, Übernehmen, doppelte fallen heraus, Belastung wird gerechnet", async () => {
-    const p1 = await login("eltern1@dummy.test");
-    const pv = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: CSV }).expect(200)).body;
+    const p1 = await ready(ben);
+    const pv = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: csv() }).expect(200)).body;
     expect(pv.errors).toEqual([]);
     expect(pv.rows).toHaveLength(3);
     expect(pv.rows[0].values).toEqual({ load_minutes: 60, load_rpe: 5, wellness_resting_hr: 52, load_session: 300 });
@@ -95,21 +123,75 @@ describe("v0.9.0 Teil I: Fitnessdaten (Datei-Import)", () => {
     const bad = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: "datum;ruhepuls\n31.02.2026;50\n04.12.2026;500\n05.12.2026;=1+1\n" }).expect(200)).body;
     expect(bad.errors.map((e: any) => e.line)).toEqual([2, 3, 4]);
     await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: "datum;ruhepuls\n04.12.2026;500\n" }).expect(400);
-    const im = (await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: CSV }).expect(200)).body;
+    const im = (await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: csv() }).expect(200)).body;
     expect(im).toEqual({ inserted: 7, duplicates: 0 });
-    const again = (await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: CSV }).expect(200)).body;
+    const again = (await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: csv() }).expect(200)).body;
     expect(again).toEqual({ inserted: 0, duplicates: 7 });
-    const pv2 = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: CSV }).expect(200)).body;
+    const pv2 = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: csv() }).expect(200)).body;
     expect(pv2.rows.every((r: any) => r.duplicate)).toBe(true);
     expect(await sourceValues(ben)).toHaveLength(7);
     const st = (await p1.get(`/players/${ben}/fitness`).expect(200)).body;
     expect(st.adapters[0]).toEqual(expect.objectContaining({ state: "ok", values: 7 }));
-    // Belastung aus Teil G nimmt die Adapterwerte mit (1.12.: 300, 2.12.: keine Anstrengung → keine Belastung).
+  });
+
+  // 27.01.2027: ab diesem Tag lag der früher feste Beispielwert vom 01.12.2026 außerhalb des Zeitraums.
+  it.each(["2027-01-26", "2027-01-27"])("Belastung nimmt die Adapterwerte mit, Vereinstag %s", async (today) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${today}T11:00:00Z`) });
+    const p1 = await ready(ben);
+    expect(day()).toBe(today);
+    await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: csv() }).expect(200);
+    // Nur der erste Tag hat eine Belastung (300); am zweiten fehlt die Anstrengung.
     const load = (await p1.get(`/players/${ben}/load`).expect(200)).body;
+    expect(load.to).toBe(today);
     expect(load.daily.reduce((x: number, y: number) => x + y, 0)).toBe(300);
   });
 
+  it("Belastung zählt ab dem ersten Tag des Zeitraums, der Tag davor fällt heraus", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-27T11:00:00Z") });
+    const p1 = await ready(ben);
+    const first = day(-2 * LOAD_CHRONIC_DAYS), before = day(-2 * LOAD_CHRONIC_DAYS - 1);
+    await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: `datum;belastung\n${before};700\n${first};200\n` }).expect(200);
+    const load = (await p1.get(`/players/${ben}/load`).expect(200)).body;
+    expect(load.from).toBe(first);
+    expect(load.daily[0]).toBe(200);
+    expect(load.daily.reduce((x: number, y: number) => x + y, 0)).toBe(200);
+  });
+
+  it("Zeilenfehler der Vorschau in der Sprache der Person (#234)", async () => {
+    const p1 = await ready(ben);
+    const body = { csv: "datum;minuten\n31.02.2026;20\n01.02.2026;999\n02.02.2026;10\n02.02.2026;20\n" };
+    const errors = async (locale: string) => (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, body).set("Accept-Language", locale).expect(200)).body.errors;
+    expect(await errors("de")).toEqual([
+      { line: 2, message: "Datum als TT.MM.JJJJ angeben" },
+      { line: 3, message: "minuten: Wert zwischen 0 und 600 angeben" },
+      { line: 5, message: "Doppelt in der Datei (wie Zeile 4)" },
+    ]);
+    expect(await errors("en")).toEqual([
+      { line: 2, message: "Enter date as DD.MM.YYYY" },
+      { line: 3, message: "minuten: enter a value between 0 and 600" },
+      { line: 5, message: "Duplicate in the file (like row 4)" },
+    ]);
+  });
+
+  it("Dateien bis 1 MB gehen durch, größere werden verständlich abgelehnt (#236)", async () => {
+    const p1 = await ready(ben);
+    const file = (rows: number, filler: number) => "datum;minuten;notiz\n" + Array.from({ length: rows }, (_, i) => `${day(-i - 1)};15;${"x".repeat(filler)}\n`).join("");
+    const big = file(300, 400);
+    expect(big.length).toBeGreaterThan(100 * 1024); // Standardgrenze von express.json
+    const pv = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: big }).expect(200)).body;
+    expect(pv).toMatchObject({ errors: [], ignored: ["notiz"] });
+    expect(pv.rows).toHaveLength(300);
+    expect((await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: big }).expect(200)).body).toEqual({ inserted: 300, duplicates: 0 });
+    for (const op of ["preview", "import"]) {
+      const r = await send(p1, "post", `/players/${ben}/fitness/csv/${op}`, { csv: file(300, 3600) }).expect(400);
+      expect(JSON.stringify(r.body)).toContain("Datei ist größer als 1 MB");
+    }
+    // Andere Formulare behalten ihre Grenze.
+    await send(p1, "put", `/me/wellness-consents/${ben}/${CONSENT}`, { x: big }).expect(413);
+  });
+
   it("Trainerstab mit fitness:import darf, andere nicht; Admin ohne Teambezug sieht den Spieler nicht", async () => {
+    await ready(ben);
     const coach = await login("trainer@dummy.test");
     const r = (await send(coach, "post", `/players/${ben}/fitness/csv/import`, { csv: "datum;schlaf_stunden\n06.12.2026;8,5\n" }).expect(200)).body;
     expect(r.inserted).toBe(1);
@@ -121,13 +203,15 @@ describe("v0.9.0 Teil I: Fitnessdaten (Datei-Import)", () => {
   });
 
   it("Widerruf löscht nur Werte dieser Quelle", async () => {
+    const p1 = await ready(ben);
+    await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: `datum;schlaf_stunden\n${day(-2)};8,5\n` }).expect(200);
+    await send(p1, "post", `/players/${ben}/fitness/csv/import`, { csv: csv() }).expect(200);
     const [m] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "wellness_mood")));
     await db.insert(s.measurements).values({ clubId: ids.clubId, metricId: m!.id, playerId: ben, measuredAt: new Date(), value: "4", source: "survey" });
-    const p1 = await login("eltern1@dummy.test");
-    const r = (await send(p1, "delete", `/me/wellness-consents/${ben}/${encodeURIComponent("fitness:csv")}`).expect(200)).body;
+    const r = (await send(p1, "delete", `/me/wellness-consents/${ben}/${CONSENT}`).expect(200)).body;
     expect(r.deleted).toBe(8);
     expect(await sourceValues(ben)).toHaveLength(0);
     expect(await sourceValues(ben, "survey")).toHaveLength(1);
-    await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: CSV }).expect(403);
+    await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: csv() }).expect(403);
   });
 });

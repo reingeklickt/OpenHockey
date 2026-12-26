@@ -31,6 +31,14 @@ async function login(email: string, password = "dummy-passwort") {
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000);
 const body = (over: object = {}) => ({ type: "game", startsAt: inHours(48).toISOString(), endsAt: inHours(50).toISOString(), location: "Dummy-Eishalle", ...over });
 const player = async (first: string) => (await db.select().from(s.players).where(eq(s.players.firstName, first)))[0]!;
+/** Neues Konto mit Trainerrolle in der U13: einladen, Passwort über den Link setzen. */
+async function invitedCoach(email: string, password: string) {
+  await worker.runOnce(); outbox.length = 0;
+  await post(await login("admin@dummy.test"), "/admin/users", { email, name: "Co Trainer", staff: [{ teamId: ids.u13, role: "assistant_coach" }] }).expect(201);
+  await worker.runOnce();
+  const token = mailsTo(email)[0]!.text.match(/reset-password\/([^?\s]+)/)![1]!;
+  await post(anon(), "/api/auth/reset-password", { token, newPassword: password }).expect(200);
+}
 const mailsTo = (email: string) => outbox.filter((m) => m.to.toLowerCase() === email.toLowerCase());
 
 beforeAll(async () => {
@@ -430,27 +438,24 @@ describe("Konten durch den Admin", () => {
   });
 
   it("Trainer per Einladung: bekommt Rechte nur im eigenen Team", async () => {
-    await worker.runOnce(); outbox.length = 0;
-    const admin = await login("admin@dummy.test");
-    await post(admin, "/admin/users", { email: "co@dummy.test", name: "Co Trainer", staff: [{ teamId: ids.u13, role: "assistant_coach" }] }).expect(201);
-    await worker.runOnce();
-    const token = mailsTo("co@dummy.test")[0]!.text.match(/reset-password\/([^?\s]+)/)![1]!;
-    await post(anon(), "/api/auth/reset-password", { token, newPassword: "mein-eigenes-passwort" }).expect(200);
+    await invitedCoach("co@dummy.test", "mein-eigenes-passwort");
     const co = await login("co@dummy.test", "mein-eigenes-passwort");
     await post(co, `/teams/${ids.u13}/events`, body()).expect(201);
     await post(co, `/teams/${ids.u11}/events`, body()).expect(404);
   });
 
   it("erneut einladen funktioniert nur für Personen des eigenen Vereins", async () => {
+    const email = "wieder-eingeladen@dummy.test"; // eigenes Konto, unabhängig vom vorherigen Fall (#238)
+    await invitedCoach(email, "mein-eigenes-passwort");
     const admin = await login("admin@dummy.test");
     const [foreign] = await db.select().from(s.users).where(eq(s.users.email, "admin@fremd.test"));
     await post(admin, "/admin/users/reinvite", { userId: foreign!.id }).expect(404);
     await worker.runOnce(); outbox.length = 0;
-    const [leer] = await db.select().from(s.users).where(eq(s.users.email, "co@dummy.test"));
+    const [leer] = await db.select().from(s.users).where(eq(s.users.email, email));
     await post(admin, "/admin/users/reinvite", { userId: leer!.id }).expect(201);
     await worker.runOnce();
     // Nur die Mails an diese Person zählen: andere (z. B. Erinnerungen aus früheren Tests) dürfen den Test nicht kippen.
-    expect(mailsTo("co@dummy.test")).toHaveLength(1);
+    expect(mailsTo(email)).toHaveLength(1);
   });
 });
 
