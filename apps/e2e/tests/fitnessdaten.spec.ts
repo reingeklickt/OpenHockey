@@ -112,4 +112,55 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
       expect(page.url()).toBe(url);
     });
   }
+
+  test("Konto beim Anbieter: einrichten, verbinden, abrufen, widerrufen, entfernen (#171)", async ({ page, browser }) => {
+    const setup = async (admin: Page, clientId: string) => {
+      const form = admin.getByRole("form", { name: "Polar Flow" });
+      await form.getByLabel("Client-ID").fill(clientId);
+      await form.getByLabel("Client-Geheimnis").fill("nur-fuer-den-test");
+      await form.getByRole("button", { name: "Speichern" }).click();
+      await expect(form.getByText(/^Eingerichtet am/)).toBeVisible();
+      await expect(form.getByLabel("Client-Geheimnis")).toHaveValue("");
+    };
+    const admin = await browser.newPage();
+    await login(admin, users.admin);
+    await admin.goto("/einstellungen");
+    await expect(admin.getByLabel("Rücksprungadresse")).toHaveValue(/\/konto\/verbinden$/);
+    await setup(admin, "ablehnen");
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await login(page, users.parent1);
+    await page.goto("/konto/wellness");
+    const consent = page.getByRole("region", { name: "Einwilligung Fitnessdaten von Polar Flow" });
+    await consent.getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
+    const cloud = page.getByRole("region", { name: "Polar Flow: Werte von Ben" });
+    await expect(cloud.getByText(/^Noch nicht verbunden/)).toBeVisible();
+
+    // Beim Anbieter abgebrochen: nichts verbunden, und die Adresse enthält keine Schlüssel mehr.
+    await cloud.getByRole("button", { name: "Mit Polar Flow verbinden" }).click();
+    await expect(page.getByText("Die Anmeldung beim Anbieter wurde abgebrochen. Es ist nichts verbunden.")).toBeVisible();
+    await setup(admin, "verein");
+    await page.getByRole("link", { name: "Zu Wellness und Belastung" }).click();
+    await cloud.getByRole("button", { name: "Mit Polar Flow verbinden" }).click();
+    await expect(page.getByText("Polar Flow ist verbunden. 3 Werte übernommen.")).toBeVisible();
+    expect(new URL(page.url()).search).toBe("");
+    await page.getByRole("link", { name: "Zu Wellness und Belastung" }).click();
+    await expect(cloud.getByText(/^3 Werte aus Polar Flow/)).toBeVisible();
+    await cloud.getByRole("button", { name: "Jetzt abrufen" }).click();
+    await expect(cloud.getByText("Eben erst abgerufen. Bitte in ein paar Minuten erneut versuchen.")).toBeVisible();
+    if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/konto.png`, fullPage: true }); await admin.screenshot({ path: `${process.env.SHOTS}/einstellungen.png`, fullPage: true }); }
+
+    await consent.getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Widerrufen" }).click();
+    await expect(page.getByText(/3 Werte gelöscht/)).toBeVisible();
+    await expect(cloud).toHaveCount(0);
+
+    await admin.getByRole("button", { name: "Anbieter entfernen" }).click();
+    await admin.getByRole("alertdialog").getByRole("button", { name: "Anbieter entfernen" }).click();
+    await expect(admin.getByRole("form", { name: "Polar Flow" }).getByText("Nicht eingerichtet.")).toBeVisible();
+    await admin.close();
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Einwilligung Fitnessdaten aus Dateien" })).toBeVisible();
+    await expect(consent).toHaveCount(0);
+  });
 });

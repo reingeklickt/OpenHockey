@@ -9,7 +9,7 @@ import type { SurveyQuestionInput } from "./surveys";
  */
 
 /** Zwecke mit eigener Einwilligung je Spieler (`consents.purpose`). Teil G ergänzt `load`, Teil I je Fitness-Adapter `fitness:<id>`, M21 `vital`. */
-export const SENSITIVE_PURPOSES = ["wellness", "load", "fitness:csv", "vital"] as const;
+export const SENSITIVE_PURPOSES = ["wellness", "load", "fitness:csv", "fitness:polar", "vital"] as const;
 export type SensitivePurpose = (typeof SENSITIVE_PURPOSES)[number];
 /** Wellness-Werte werden so lange nach der Messung aufbewahrt (Verlauf und Belastungswert brauchen keine älteren). */
 export const WELLNESS_RETENTION_DAYS = 365;

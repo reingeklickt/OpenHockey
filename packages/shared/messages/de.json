@@ -3040,6 +3040,12 @@
         "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams, wie Wellness und Belastung. Übernehmen dürfen du, deine Eltern und Cheftrainer und Co-Trainer.",
         "widerrufenText": "Alle Werte aus Dateien werden sofort gelöscht."
       },
+      "fitness_polar": {
+        "titel": "Einwilligung Fitnessdaten von Polar Flow",
+        "text": "Du kannst dein Konto bei Polar Flow verbinden. OpenHockey holt dann mehrmals am Tag Trainingsminuten, Anstrengung und Schlafdauer von dort und rechnet daraus die Belastung. Das sind Gesundheitsdaten. Andere Angaben, die der Anbieter mitschickt, speichert OpenHockey nicht. An den Anbieter gehen keine Daten aus dem Verein, er erfährt aber, dass dein Konto mit der Anwendung deines Vereins verbunden ist. Ohne Einwilligung wird nichts verbunden und nichts geholt. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Werte aus dieser Quelle sofort und beendet die Verbindung, Werte aus Fragebögen und Dateien bleiben. Gespeichert wird höchstens 12 Monate.",
+        "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams, wie Wellness und Belastung. Verbinden dürfen nur du und deine Eltern.",
+        "widerrufenText": "Alle Werte aus Polar Flow werden sofort gelöscht und die Verbindung endet."
+      },
       "vital": {
         "titel": "Einwilligung Körper- und Vitalwerte",
         "text": "Am Testtag kann der Trainerstab Körperfett, Muskelmasse, Ruhepuls, Blutdruck und den höchsten Puls im Ausdauertest eintragen, du oder deine Eltern auch selbst. Das sind Gesundheitsdaten. Ohne Einwilligung wird nichts gespeichert, unter 14 Jahren gar nicht. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Vitalwerte sofort. Gespeichert wird höchstens zwei Jahre.",
@@ -3108,7 +3114,44 @@
     "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}.",
     "nichtErkannt": "Diese Spalten kennt OpenHockey nicht, sie werden übersprungen: {spalten}. Erlaubt sind datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
     "titelEigen": "Deine Fitnessdaten",
-    "zeilenSichtbar": "{sichtbar} von {gesamt} Zeilen angezeigt."
+    "zeilenSichtbar": "{sichtbar} von {gesamt} Zeilen angezeigt.",
+    "cloud": {
+      "titel": "{anbieter}: Werte von {name}",
+      "titelEigen": "{anbieter}: deine Werte",
+      "nichtVerbunden": "Noch nicht verbunden. Du meldest dich beim Anbieter an und stimmst dort zu. Danach holt OpenHockey neue Werte von selbst.",
+      "verbinden": "Mit {anbieter} verbinden",
+      "neuVerbinden": "Neu verbinden",
+      "verbundenSeit": "Verbunden seit {datum}. OpenHockey holt neue Werte alle sechs Stunden.",
+      "stand": "{n, plural, =0 {Noch keine Werte} one {# Wert} other {# Werte}} aus {anbieter}, zuletzt abgerufen am {datum}.",
+      "nochNichtAbgerufen": "Noch nicht abgerufen.",
+      "jetzt": "Jetzt abrufen",
+      "fertig": "{n, plural, =0 {Keine neuen Werte.} one {# Wert neu oder geändert.} other {# Werte neu oder geändert.}}",
+      "reauth": "Die Freigabe beim Anbieter gilt nicht mehr. Bitte neu verbinden.",
+      "unavailable": "Der Anbieter war beim letzten Abruf nicht erreichbar. OpenHockey versucht es in etwa einer Stunde erneut.",
+      "beenden": "Zum Beenden die Einwilligung oben ausschalten. Dann werden auch die Werte gelöscht.",
+      "nurFamilie": "Verbinden und abrufen dürfen nur der Spieler selbst und die Eltern.",
+      "rueckkehrTitel": "Konto verbinden",
+      "laeuft": "Verbindung wird hergestellt …",
+      "verbunden": "{anbieter} ist verbunden. {n, plural, =0 {Es sind noch keine Werte da.} one {# Wert übernommen.} other {# Werte übernommen.}}",
+      "abgebrochen": "Die Anmeldung beim Anbieter wurde abgebrochen. Es ist nichts verbunden.",
+      "ungueltig": "Dieser Link ist unvollständig. Bitte unter Mein Konto neu verbinden.",
+      "zurueck": "Zu Wellness und Belastung",
+      "einstellungenTitel": "Fitness-Anbieter",
+      "einstellungenText": "Spieler und Eltern können ihr Konto beim Anbieter verbinden, sobald der Verein hier eigene Zugangsdaten hinterlegt hat. Die Zugangsdaten legt der Verein kostenlos beim Anbieter an und trägt dort diese Rücksprungadresse ein:",
+      "adresse": "Rücksprungadresse",
+      "clientId": "Client-ID",
+      "clientSecret": "Client-Geheimnis",
+      "geheimHinweis": "Wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "geheimAendern": "Zum Ändern beide Felder neu eintragen.",
+      "eingerichtet": "Eingerichtet am {datum}.",
+      "nichtEingerichtet": "Nicht eingerichtet.",
+      "speichern": "Speichern",
+      "gespeichert": "Gespeichert.",
+      "entfernen": "Anbieter entfernen",
+      "entfernt": "Entfernt.",
+      "entfernenTitel": "{anbieter} entfernen?",
+      "entfernenText": "Alle Verbindungen und Einwilligungen für diesen Anbieter enden, und alle Werte aus dieser Quelle werden gelöscht. Das lässt sich nicht rückgängig machen."
+    }
   },
   "gesundheit": {
     "titel": "Gesundheit",

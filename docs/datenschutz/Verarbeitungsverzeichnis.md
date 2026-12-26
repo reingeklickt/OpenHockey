@@ -122,14 +122,14 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `load:view` hat (Standard Cheftrainer und Co-Trainer). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
 - **Frist:** 12 Monate nach der Messung (Löschkonzept `belastung`); Widerruf löscht alle Belastungswerte des Spielers sofort, auch die gerechneten; Ausschalten des Schalters für Minderjährige löscht ihre Werte; Anonymisieren löscht alle Belastungswerte.
 
-## 2l. Fitnessdaten aus Dateien (v0.9.0, Modul Standard aus)
+## 2l. Fitnessdaten aus Dateien und vom Anbieterkonto (v0.9.0, Modul Standard aus)
 
 - **Zweck:** Werte aus Uhr, Brustgurt oder App für Belastung und Wellness nutzen, ohne sie von Hand abzutippen.
 - **Betroffene:** Spieler mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und übernehmen), Cheftrainer und Co-Trainer (übernehmen mit `fitness:import`, lesen wie Wellness und Belastung).
-- **Daten:** je Tag Trainingsminuten, Anstrengung, Belastung, Ruhepuls, Schlafdauer als Messwerte mit Quelle (`adapter:csv`) und Kennung aus der Datei, wer übernommen hat und wann (Protokoll); die Einwilligung. Die Datei selbst wird nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.**
-- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung je Quelle (Zweck `fitness:csv`), Minderjährige nur mit dem gemeinsamen Vereinsschalter. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
-- **Empfänger:** wie Wellness (2j) und Belastung (2k). Keine Anbindung an Anbieter; spätere Anbieter-Adapter nur mit eigener Einwilligung und eigener Prüfung.
-- **Frist:** wie die Kategorie (12 Monate nach der Messung); Widerruf löscht sofort alle Werte dieser Quelle (andere Quellen bleiben); Anonymisieren löscht alle Wellness- und Belastungswerte.
+- **Daten:** je Tag Trainingsminuten, Anstrengung, Belastung, Ruhepuls, Schlafdauer als Messwerte mit Quelle (`adapter:csv`) und Kennung aus der Datei, wer übernommen hat und wann (Protokoll); die Einwilligung. Die Datei selbst wird nicht gespeichert. Beim Anbieterkonto (nur wenn der Verein Zugangsdaten hinterlegt hat) dazu Kontokennung beim Anbieter, Zugangsschlüssel (verschlüsselt), wer wann verbunden hat und der letzte Abruf; geholt werden nur Trainingsminuten, Anstrengung und Schlafdauer. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung je Quelle (Zweck `fitness:csv` bzw. `fitness:<anbieter>`), Minderjährige nur mit dem gemeinsamen Vereinsschalter. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
+- **Empfänger:** wie Wellness (2j) und Belastung (2k). Beim Anbieterkonto ist der Anbieter Quelle der Daten (eigener Verantwortlicher). Er erfährt, dass das Konto mit der Anwendung des Vereins verbunden ist, und bekommt eine zufällige Kennung, aber keine Daten aus OpenHockey.
+- **Frist:** wie die Kategorie (12 Monate nach der Messung); Widerruf löscht sofort alle Werte dieser Quelle (andere Quellen bleiben) und beendet eine Verbindung zum Anbieter; Anonymisieren löscht alle Wellness- und Belastungswerte.
 
 ## 2m. Gesundheit (v0.9.0, Modul Standard aus)
 

@@ -21,7 +21,7 @@ import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
-import { revokeOnlyChildren } from "./sensitive-consent";
+import { endConnections, revokeOnlyChildren } from "./sensitive-consent";
 import { AUTH, DB } from "./tokens";
 import { removeNameFromStaffTexts, removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
 
@@ -155,6 +155,9 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
     inArray(s.carpoolRiders.carpoolId, tx.select({ id: s.carpools.id }).from(s.carpools).where(inArray(s.carpools.eventId, futureEvents)))));
   await tx.delete(s.availabilityNotices).where(eq(s.availabilityNotices.playerId, playerId));
   await tx.delete(s.consents).where(eq(s.consents.playerId, playerId));
+  // #171: Verbindung zum Fitness-Anbieter; die Freigabe dort löscht der nächste Lauf (`fitness-sync.ts`).
+  await endConnections(tx, eq(s.fitnessConnections.playerId, playerId), now);
+  await tx.delete(s.fitnessOauthStates).where(eq(s.fitnessOauthStates.playerId, playerId));
   await tx.update(s.parentPlayerLinks).set({ validTo: now }).where(and(eq(s.parentPlayerLinks.playerId, playerId), lte(s.parentPlayerLinks.validFrom, now),
     or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
   await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));
@@ -290,6 +293,9 @@ export class PrivacyController {
       // M15 Teil B: Spielereignisse mit Beteiligung des Spielers (Rolle, ohne andere Namen) und Messwerte.
       const gameEvents = (await gameEventsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
       const measurements = (await measurementsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
+      // #171: Verbindung mit dem Konto beim Fitness-Anbieter, ohne Zugangsschlüssel.
+      const fitnessConnections = await tx.select({ provider: s.fitnessConnections.adapter, accountId: s.fitnessConnections.remoteUserId, connectedAt: s.fitnessConnections.connectedAt, lastSyncAt: s.fitnessConnections.lastSyncAt })
+        .from(s.fitnessConnections).where(eq(s.fitnessConnections.playerId, id));
       // v0.9.0 Teil D: Fragebögen. Anonyme nur mit „teilgenommen“ (die Antworten haben keinen Bezug mehr zur Person).
       const surveyAnswers = await surveyAnswersOf(tx, id);
       // v0.9.0 Teil J: Gesundheit mit Protokoll; die Auskunft selbst wird als Lesezugriff protokolliert.
@@ -320,7 +326,7 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
+        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, fitnessConnections, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
         videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
         videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures,

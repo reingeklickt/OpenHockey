@@ -2,7 +2,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const WEB = 3100, API = 3101, SMTP = 1025, MAIL_HTTP = 8026;
+const WEB = 3100, API = 3101, SMTP = 1025, MAIL_HTTP = 8026, FITNESS = 8027;
 const DB = process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e";
 /** v0.9.0 Teil K: Videos der Oberflächentests (der Test ruft den Video-Dienst mit `--once` selbst auf). */
 export const E2E_VIDEO_DIR = join(tmpdir(), "openhockey-e2e-videos");
@@ -33,6 +33,13 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
+      // #171: Nachbau des Fitness-Anbieters.
+      command: "pnpm exec tsx fitness-provider.ts",
+      url: `http://127.0.0.1:${FITNESS}/`,
+      env: { FITNESS_PORT: String(FITNESS) },
+      reuseExistingServer: !process.env.CI,
+    },
+    {
       // Datenbank neu aufsetzen, dann die echte API starten (Mail-Worker läuft alle 15 s, Ratenbegrenzung aus).
       command: "pnpm exec tsx db-setup.ts && pnpm --filter @openhockey/api exec tsx src/main.ts",
       // M8: /health statt /api/docs, damit der Start mit tsx (ohne Typ-Metadaten) den Health-Check wirklich aufruft.
@@ -43,7 +50,7 @@ export default defineConfig({
         DATABASE_URL: DB, PORT: String(API), NODE_ENV: "development", APP_SECRET: "e2e-secret-e2e-secret-e2e-secret",
         WEB_URL: `http://localhost:${WEB}`, SMTP_URL: `smtp://127.0.0.1:${SMTP}`, DISABLE_RATE_LIMIT: "1",
         IMPRINT_URL: "https://verein.example/impressum", PRIVACY_URL: "https://verein.example/datenschutz",
-        VIDEO_DIR: E2E_VIDEO_DIR,
+        VIDEO_DIR: E2E_VIDEO_DIR, FITNESS_TEST_CLOUD_URL: `http://127.0.0.1:${FITNESS}`,
       },
       stdout: "pipe",
     },

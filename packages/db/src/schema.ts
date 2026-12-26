@@ -1323,6 +1323,64 @@ export const playerFitnessStatus = pgTable(
   ],
 );
 
+/** #171: Zugangsdaten des Vereins zur Schnittstelle eines Fitness-Anbieters. Geheimnis per secretbox verschlüsselt, nie ausgeben. */
+export const fitnessProviders = pgTable(
+  "fitness_providers",
+  {
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    adapter: text("adapter").notNull(),
+    clientId: text("client_id").notNull(),
+    clientSecretEnc: text("client_secret_enc").notNull(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.clubId, t.adapter] })],
+);
+
+/**
+ * #171: Verbindung eines Spielers mit seinem Konto beim Anbieter. Beendet (`ended_at`): ohne Spieler, die Zeile bleibt nur, bis die
+ * Freigabe auch beim Anbieter gelöscht ist (`fitness-sync.ts`).
+ */
+export const fitnessConnections = pgTable(
+  "fitness_connections",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id"),
+    adapter: text("adapter").notNull(),
+    remoteUserId: text("remote_user_id").notNull(),
+    accessTokenEnc: text("access_token_enc").notNull(),
+    connectedBy: uuid("connected_by").references(() => users.id, { onDelete: "set null" }),
+    connectedAt: ts("connected_at").notNull().defaultNow(),
+    lastSyncAt: ts("last_sync_at"),
+    nextSyncAt: ts("next_sync_at").notNull().defaultNow(),
+    /** `reauth`: Freigabe beim Anbieter erloschen, neu verbinden. `unavailable`: Anbieter nicht erreichbar, nächster Versuch läuft von selbst. */
+    lastError: text("last_error"),
+    endedAt: ts("ended_at"),
+  },
+  (t) => [
+    uniqueIndex("fitness_connections_player_uq").on(t.playerId, t.adapter),
+    uniqueIndex("fitness_connections_remote_uq").on(t.clubId, t.adapter, t.remoteUserId).where(sql`${t.endedAt} is null`),
+    index("fitness_connections_due_idx").on(t.nextSyncAt),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "fitness_connections_player_club_fk" }).onDelete("cascade"),
+    check("fitness_connections_error_chk", sql`${t.lastError} in ('reauth', 'unavailable')`),
+    check("fitness_connections_ended_chk", sql`(${t.playerId} is null) = (${t.endedAt} is not null)`),
+  ],
+);
+
+/** #171: begonnene Anmeldung beim Anbieter (10 Minuten, einmal gültig). Gespeichert ist nur der Hash des `state`. */
+export const fitnessOauthStates = pgTable(
+  "fitness_oauth_states",
+  {
+    stateHash: text("state_hash").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    adapter: text("adapter").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+  },
+);
+
 /**
  * Jeder Lesezugriff auf Einträge und Behandlungen durch andere als die betroffene Person (Liste, Eintrag, Auskunft). Nur
  * Einfügen, kein Ändern oder Löschen über die API; `record_id` ohne Fremdschlüssel, damit die Zeile das Löschen überdauert.

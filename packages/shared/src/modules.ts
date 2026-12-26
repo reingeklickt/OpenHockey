@@ -114,9 +114,9 @@ export const MODULES = {
   },
   fitness: {
     name: "Fitnessdaten",
-    description: "Werte von Uhr oder App als Datei übernehmen (Minuten, Anstrengung, Belastung, Ruhepuls, Schlaf). Nur mit Einwilligung je Quelle; braucht Wellness oder Belastung.",
+    description: "Werte von Uhr oder App als Datei oder vom Konto beim Anbieter übernehmen (Minuten, Anstrengung, Belastung, Ruhepuls, Schlaf). Nur mit Einwilligung je Quelle; braucht Wellness oder Belastung.",
     default: false,
-    tables: [],
+    tables: ["fitness_providers", "fitness_connections", "fitness_oauth_states"],
   },
   health: {
     name: "Gesundheit",

@@ -64,7 +64,7 @@ Ein Test legt für alle Schreibwege der Aktion `health:record` fest, welche Schl
 
 **Fassung der Einwilligungstexte.** Die Texte stehen in den Sprachdateien. Damit später belegbar ist, welcher Text galt, liegt jede Fassung zusätzlich als Datei vor: `packages/shared/consent-texts/<zweck>/v1.de.txt` und `v1.en.txt`. Eine Konstante nennt die aktuelle Nummer je Zweck. Ein Test vergleicht die Sprachdateien mit der aktuellen Fassung: Wer den Text ändert, muss eine neue Fassung anlegen, alte Dateien bleiben liegen.
 
-- Zwecke: `wellness`, `load`, `fitness:csv`, `vital`, `health`, `video`.
+- Zwecke: `wellness`, `load`, `fitness:csv`, `fitness:polar` (seit #171), `vital`, `health`, `video`.
 - Die Oberfläche schickt die Nummer mit, die sie anzeigt. Stimmt sie nicht mit der aktuellen überein (alter Tab), antwortet die API mit 409 und bittet um Neuladen. Fehlt sie, ist es eine ungültige Eingabe. Sonst stünde ein Text im Nachweis, den niemand gesehen hat.
 - Alte Einwilligungen behalten `NULL` und stehen in der Auskunft ohne Nummer (`textVersion: null`). Sie gelten weiter; eine neue Fassung macht bestehende Einwilligungen nicht ungültig.
 

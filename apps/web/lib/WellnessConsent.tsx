@@ -1,10 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { CONSENT_TEXT_VERSIONS, type ConsentPurpose } from "@openhockey/shared";
+import { cloudOfPurpose, CONSENT_TEXT_VERSIONS, type ConsentPurpose } from "@openhockey/shared";
 import { api } from "./api";
 import { Notice, Section, Surface, Toggle, useConfirm, WhoSees } from "./ui";
 import { LoadHistory, WellnessHistory } from "./WellnessHistory";
+import { FitnessCloud } from "./FitnessCloud";
 import { FitnessImport } from "./FitnessImport";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
@@ -66,6 +67,7 @@ export function WellnessConsent() {
       {info.purposes.includes("wellness") && ok("wellness").map((p) => <WellnessHistory key={p.playerId} playerId={p.playerId} name={p.self ? undefined : p.firstName} />)}
       {info.purposes.includes("load") && ok("load").map((p) => <LoadHistory key={p.playerId} playerId={p.playerId} name={p.self ? undefined : p.firstName} />)}
       {info.purposes.includes("fitness:csv") && ok("fitness:csv").map((p) => <FitnessImport key={`${p.playerId}-${version}`} playerId={p.playerId} name={p.self ? undefined : p.firstName} />)}
+      {info.purposes.filter(cloudOfPurpose).flatMap((purpose) => ok(purpose).map((p) => <FitnessCloud key={`${purpose}-${p.playerId}-${version}`} cloud={cloudOfPurpose(purpose)!} playerId={p.playerId} name={p.self ? undefined : p.firstName} />))}
     </>
   );
 }

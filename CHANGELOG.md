@@ -2,10 +2,11 @@
 
 ## [Unveröffentlicht]
 
-Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 ergänzt nur (Einschätzungen und Spielvorbereitung).
+Vier Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 (Einschätzungen und Spielvorbereitung) und 0050 (Fitness-Anbieter) ergänzen nur.
 
 ### Neu
 - **Einschätzungen** (Bereich, Standard aus): Cheftrainer und Co-Trainer halten Punkte zu eigenen Kriterien des Vereins, Stärken und nächste Ziele je Spieler fest und geben sie für Spieler und Eltern frei. Ohne Gesamtwert und Rangliste, Löschung nach 24 Monaten, enthalten in der Auskunft; neues Recht `assessment:manage`.
+- **Fitnessdaten vom Konto beim Anbieter** (#171, zuerst Polar Flow): Der Verein hinterlegt eigene Zugangsdaten, Spieler oder Eltern willigen ein und verbinden ihr Konto. Danach kommen Trainingsminuten, Anstrengung und Schlafdauer von selbst. Steht eine Einheit auch im Fragebogen, zählt sie für die Belastung nur einmal. Der Widerruf löscht die Werte und beendet die Verbindung. Geprüft gegen einen Nachbau der Schnittstelle, noch nicht mit einem echten Konto.
 - **Spielvorbereitung** am Spiel: Notizen zum Gegner und eigener Plan für den Trainerstab, freigegebene Hinweise fürs Team direkt beim Termin, dazu frühere Spiele gegen denselben Gegner.
 - **Leistung → Heute im Team**: Verfügbarkeit, Spielfähigkeit, Wellness und Belastung je Spieler auf einen Blick, nur mit den Spalten, die man ohnehin sehen darf.
 - **Verein → Daten importieren** (nur Admins): Saisons und Teams, Hallen, Eiszeiten, Spieler mit Eltern, Trainerstab mit Lizenzen, Vereinswechsel, Trainings, Spielplan mit Ergebnissen, Dienste, Übungen, Trainingspläne und Leistungstests aus je einer CSV-Datei, auch für vergangene Saisons. Mit Vorlage und Vorschau; dieselbe Datei zweimal legt nichts doppelt an ([Anleitung](docs/Datenimport.md)).

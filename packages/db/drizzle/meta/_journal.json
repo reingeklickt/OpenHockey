@@ -351,6 +351,13 @@
       "when": 1798283566920,
       "tag": "0049_einschaetzungen_spielvorbereitung",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798316751482,
+      "tag": "0050_fitness_anbieter",
+      "breakpoints": true
     }
   ]
 }

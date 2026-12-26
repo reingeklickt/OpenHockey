@@ -13,7 +13,8 @@ import { purgeIdleFeeds } from "./calendar-feed";
 import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { sweepPollReminders } from "./poll-reminders";
-import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import type { FitnessSync } from "./fitness-sync";
+import { AUTH, CONFIG, DB, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 import type { VideoStorage } from "./video-storage";
 
 const MAX_ATTEMPTS = 5;
@@ -80,6 +81,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(MAILER) private readonly send: SendMail, @Inject(PUSH_SENDER) private readonly sendPush: SendPush,
     @Inject(AUTH) private readonly auth?: Auth,
     @Optional() @Inject(VIDEO_STORAGE) private readonly storage?: VideoStorage,
+    @Optional() @Inject(FITNESS_SYNC) private readonly fitness?: FitnessSync,
   ) {
     this.reminders = new ReminderPlanner(db, { pushEnabled: pushEnabled(cfg) });
   }
@@ -103,6 +105,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       this.reminders.sweep().catch((e) => this.log.error(`Erinnerungen: ${String(e)}`));
       sweepPollReminders(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Abstimmungs-Erinnerungen: ${String(e)}`)); // M12
       sweepSurveyRounds(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Fragebögen: ${String(e)}`)); // v0.9.0 Teil D
+      this.fitness?.sweep().catch((e) => this.log.error(`Fitnessdaten: ${String(e)}`)); // #171
     }, REMINDER_SWEEP_MS);
   }
   onModuleDestroy() {

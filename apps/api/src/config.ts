@@ -45,6 +45,8 @@ const schema = z.object({
   ENABLE_API_DOCS: z.string().optional(),
   /** Nur für automatische Oberflächentests (E2E): schaltet die Ratenbegrenzung der Anmeldung aus. In Produktion verboten. */
   DISABLE_RATE_LIMIT: z.string().optional().transform((v) => v === "1"),
+  /** #171: Nur für automatische Tests: Adresse eines Nachbaus statt des echten Fitness-Anbieters. In Produktion verboten. */
+  FITNESS_TEST_CLOUD_URL: z.string().url().optional(),
   /** Web Push (VAPID). Beides leer = Push aus. Erzeugen: `pnpm --filter @openhockey/api vapid:generate`. Nicht ohne Not wechseln: ein Wechsel macht alle Abos ungültig. */
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
@@ -165,6 +167,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   if (r.data.NODE_ENV === "production" && r.data.DISABLE_RATE_LIMIT) {
     throw new Error("Ungültige Konfiguration: DISABLE_RATE_LIMIT ist in Produktion nicht erlaubt.");
+  }
+  if (r.data.NODE_ENV === "production" && r.data.FITNESS_TEST_CLOUD_URL) {
+    throw new Error("Ungültige Konfiguration: FITNESS_TEST_CLOUD_URL ist in Produktion nicht erlaubt.");
   }
   if (r.data.VIDEO_STORAGE === "s3") {
     if (!r.data.S3_BUCKET) throw new Error("Ungültige Konfiguration: VIDEO_STORAGE=s3 braucht S3_BUCKET.");

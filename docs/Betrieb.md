@@ -209,7 +209,7 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
-**Update von v0.10.1:** Zwei Migrationen (`0047`, `0048`) laufen von selbst. `0047` ergänzt nur (Wechselfrist und Vereinswechsel). `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
+**Update von v0.10.1:** Vier Migrationen (`0047` bis `0050`) laufen von selbst. `0047`, `0049` und `0050` ergänzen nur (Wechselfrist und Vereinswechsel, Einschätzungen und Spielvorbereitung, Fitness-Anbieter). `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
 
 - **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. Ab dieser Version warnt `update.sh` davor.
 - **Mail** geht nur noch verschlüsselt raus. Mit `smtp://` muss der Mailserver STARTTLS mit gültigem Zertifikat anbieten, sonst scheitert der Versand und die Verwaltung zeigt einen Hinweis. Ausgenommen sind Mailserver auf demselben Rechner (`localhost`) oder im Compose-Netz. Angaben wie `?ignoreTLS=true` oder `?tls.rejectUnauthorized=false` in `SMTP_URL` lehnt der Start ab.
@@ -258,6 +258,18 @@ Der Bereich „Video“ ist im Verein Standard aus. Vor dem Einschalten die [Pr�
 - **Sicherung:** `videodata` ist **nicht** Teil der nächtlichen Datenbanksicherung. Fällt der Server aus, sind die Videos weg, Markierungen und Ausschnitte stehen ohne Bild in der Datenbank. Wer die Videos sichern will, nimmt das Volume in die Kopie außer Haus auf (z. B. `restic backup /var/lib/docker/volumes/<projekt>_videodata`) und hält dort dieselbe Frist ein. Beim S3-Speicher gilt dasselbe für den Bucket: Versionierung oder Replikation des Speichers nur mit einer Frist, die die Aufbewahrung des Vereins nicht verlängert (gelöschte Videos müssen auch aus alten Versionen verschwinden).
 - **TLS-Proxy:** Uploads kommen in Stücken zu 4 MB; der Proxy muss Anfragen dieser Größe durchlassen (nginx: `client_max_body_size 8m;`, siehe [TLS-Proxy davor](#tls-proxy-davor)).
 - **Zustand:** `docker compose logs video-worker`; Videos, die zweimal scheitern, stehen in der App als „fehlgeschlagen“ mit Grund. Zum Prüfen von Hand arbeitet `docker compose run --rm video-worker ./node_modules/.bin/tsx src/video-worker-main.ts --once` die Warteschlange einmal ab und endet.
+
+## Fitness-Anbieter (optional)
+
+Spieler und Eltern können ihr Konto bei Polar Flow verbinden, wenn der Verein eigene Zugangsdaten hinterlegt. Der Server braucht dafür ausgehendes HTTPS zu `polarremote.com` und `www.polaraccesslink.com`, in `.env` ist nichts nötig.
+
+1. Vorher rechtlich prüfen lassen und die Vorlagen ergänzen ([Dienstleister](datenschutz/Dienstleister.md), [Datenschutzhinweise](datenschutz/Datenschutzhinweise-Vorlage.md)).
+2. In OpenHockey unter **Einstellungen → Bereiche** „Fitnessdaten“ und „Wellness“ oder „Belastung“ einschalten. Unter **Fitness-Anbieter** steht danach die Rücksprungadresse (`WEB_URL` mit `/konto/verbinden`).
+3. Mit einem Konto des Vereins unter <https://admin.polaraccesslink.com> eine Anwendung anlegen, die Nutzungsbedingungen lesen und annehmen und die Rücksprungadresse genau so eintragen.
+4. Client-ID und Client-Geheimnis in OpenHockey unter **Fitness-Anbieter** eintragen.
+5. Mit einem eigenen Testkonto verbinden und prüfen, ob Werte ankommen. OpenHockey ist bisher nur gegen einen Nachbau der veröffentlichten Schnittstelle getestet, nicht gegen ein echtes Konto.
+
+Die Zugangsschlüssel sind mit `APP_SECRET` verschlüsselt. Ändert sich `APP_SECRET`, den Anbieter neu eintragen; Spieler verbinden dann neu.
 
 ## Überwachung
 
