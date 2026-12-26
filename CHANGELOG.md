@@ -16,6 +16,7 @@ Sechs Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabell
 - Wechselfrist je Saison (freiwillig, unter Stammdaten → Saisons). Der Import weist auf Wechsel außerhalb der Frist hin.
 - Der große Testverein umfasst jetzt zwei Saisons mit allen Ergebnissen, zwei Eisflächen, Zugänge und Abgänge, Lizenzen, Dienste bei allen Heimspielen sowie allgemeine und individuelle Trainingspläne. Logins sind unverändert. Zum Ausprobieren der Importe liegen dieselben Daten als CSV in `testdaten/csv`.
 - Betrieb: HTTPS mit automatischem Zertifikat als Zusatzdienst, einzuschalten mit `COMPOSE_PROFILES=tls` ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
+- Betrieb: Fertige Docker-Images in der GitHub-Registry und eine Vorlage für ein Testsystem mit Portainer und Traefik ([Anleitung](docs/Teststack-Portainer.md)).
 
 ### Geändert
 - Video: Für die Sperre bei Spielern unter 14 zählen Alter und Kader am Spieltag statt am Tag des Hochladens.

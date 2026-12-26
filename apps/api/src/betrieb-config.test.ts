@@ -68,3 +68,26 @@ describe("Betrieb: QA 21.12. (Docker mit Testverein)", () => {
     expect(service("api")).toMatch(/target: api[,} ]/);
   });
 });
+
+describe("Betrieb: Teststack für Portainer", () => {
+  const stack = read("docker/portainer-stack.yml");
+
+  it("veröffentlicht keinen Port und baut nichts auf dem Server", () => {
+    expect(stack).not.toMatch(/^\s+ports:/m);
+    expect(stack).not.toMatch(/^\s+build:/m);
+  });
+
+  it("enthält keine festen Geheimnisse und startet migrate und api als Produktion (Seed gesperrt)", () => {
+    expect(stack).not.toMatch(/^\s+(POSTGRES_PASSWORD|APP_SECRET|DATABASE_URL):/m);
+    expect(stack.match(/NODE_ENV: production/g)).toHaveLength(2);
+  });
+
+  it("nutzt die Images, die der Workflow veröffentlicht, und der läuft nie bei Pull Requests", () => {
+    const workflow = read(".github/workflows/images.yml");
+    for (const name of ["openhockey-api", "openhockey-web"]) {
+      expect(stack).toContain(`ghcr.io/reingeklickt/${name}:\${OPENHOCKEY_TAG:-main}`);
+      expect(workflow).toContain(`name: ${name},`);
+    }
+    expect(workflow).not.toMatch(/^\s+pull_request/m);
+  });
+});
