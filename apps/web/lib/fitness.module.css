@@ -8,3 +8,4 @@
 .errors { margin: var(--space-xs) 0 0; padding-left: var(--space-lg); }
 .duplicate { color: var(--c-muted); }
 .format { font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; }
+.lineErrors { margin: 0 0 var(--space-md); padding-left: var(--space-lg); color: var(--c-error); }

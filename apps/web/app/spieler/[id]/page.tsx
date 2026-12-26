@@ -83,7 +83,7 @@ export default function Spieler() {
               {me?.modules.includes("games") && <PlayerStats playerId={p.id} />}
               {me?.modules.includes("tests") && <TestHistory playerId={p.id} />}
               {me?.modules.includes("vital") && <VitalHistory playerId={p.id} />}
-              {me?.modules.includes("fitness") && <FitnessImport playerId={p.id} name={p.firstName} />}
+              {me?.modules.includes("fitness") && <FitnessImport playerId={p.id} name={p.firstName} accessUnknown />}
               <Loans p={p} onChange={load} />
               <ClubTransfers p={p} onChange={load} />
               {events(p.next.slice(0, 3), tr("alsNaechstes"), tr("keineKommendenTermine"))}

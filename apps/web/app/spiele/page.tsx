@@ -7,8 +7,9 @@ import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, 
 import { getParam, setParams } from "../../lib/views";
 import { scoreText } from "./events";
 import u from "./uebersicht.module.css";
+import { CsvErrors } from "../../lib/CsvErrors";
 import { localizedAt } from "../../lib/labels";
-import { serverText, tx } from "../../lib/locale";
+import { tx } from "../../lib/locale";
 
 interface GameRow {
   id: string; eventId: string; opponent: string; home: boolean | null; startsAt: string; location: string; status: "scheduled" | "live" | "final" | "cancelled";
@@ -151,7 +152,7 @@ function FixtureImport({ teamId, tz, onDone }: { teamId: string; tz: string; onD
       <p className={u.hint}>{tq("spaltenDatumTtMm")}</p>
       <label className={u.file}>
         <FileUp size={18} aria-hidden /><span>{tq("csvDateiWaehlen")}</span>
-        <input type="file" accept=".csv,text/csv" aria-label={tq("spielplanAlsCsvWaehlen")} onChange={async (e) => {
+        <input type="file" accept=".csv,text/csv" aria-label={tq("spielplanAlsCsvWaehlen")} onClick={(e) => { e.currentTarget.value = ""; }} onChange={async (e) => {
           const file = e.target.files?.[0];
           setPv(null);
           if (!file) return;
@@ -164,14 +165,14 @@ function FixtureImport({ teamId, tz, onDone }: { teamId: string; tz: string; onD
       {err && <Notice tone="error">{err}</Notice>}
       {pv && (<>
         <p role="status">{pv.new ?? 0}{" "}{tq("neuSchonVorhandenBleiben", { exists: pv.exists })}{pv.errors.length ? tq("fehler", { length: pv.errors.length }) : ""}.</p>
-        {pv.errors.length > 0 && <ul className={u.errors}>{pv.errors.slice(0, 30).map((x, i) => <li key={i}>{tq("zeile", { line: x.line, message: serverText(x.message) })}</li>)}</ul>}
+        <CsvErrors errors={pv.errors} />
         {pv.rows.length > 0 && (
           <div className={u.tableWrap}>
             <table className={u.table}>
               <thead><tr><th scope="col">{tq("zeile2")}</th><th scope="col">{tq("anwurf")}</th><th scope="col">{tq("gegner")}</th><th scope="col">{tq("ort")}</th><th scope="col">{tq("wettbewerb")}</th><th scope="col">{tq("stand")}</th></tr></thead>
               <tbody>
                 {pv.rows.slice(0, 100).map((r) => (
-                  <tr key={r.line}><td>{r.line}</td><td>{fmt(r.startsAt, tz)}</td><td>{r.home === false ? "bei " : ""}{r.opponent}</td><td>{r.location}</td><td>{r.competition ?? <span className={u.muted}>–</span>}</td><td>{ROW_DE[r.status]}</td></tr>
+                  <tr key={r.line}><td>{r.line}</td><td>{fmt(r.startsAt, tz)}</td><td>{r.home === false ? tq("beiGegner", { gegner: r.opponent }) : r.opponent}</td><td>{r.location}</td><td>{r.competition ?? <span className={u.muted}>–</span>}</td><td>{ROW_DE[r.status]}</td></tr>
                 ))}
               </tbody>
             </table>

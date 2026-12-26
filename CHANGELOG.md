@@ -26,7 +26,9 @@ Zwei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - „Termine“: Sehr lange Wörter in Hinweisen brechen um, statt abgeschnitten zu werden.
 - Fitnessdaten aus Dateien: CSV-Dateien bis 1 MB lassen sich jetzt wirklich prüfen und übernehmen. Bisher war schon bei gut 100 kB Schluss („Die Anfrage ist zu groß“).
 - Fitnessdaten aus Dateien: Die Vorschau zählt Zeilen statt „Tage“ und sagt bei langen Dateien, wie viele Zeilen oder Fehler gerade zu sehen sind; „Mehr anzeigen“ holt den Rest. Während des Ladens steht dort eine Ladeanzeige statt nichts.
-- Englische Oberfläche: Fehler in einzelnen Zeilen einer CSV-Datei (Fitnessdaten, Spieler, Spielplan) erscheinen auf Englisch statt auf Deutsch.
+- Englische Oberfläche: Fehler in einzelnen Zeilen einer CSV-Datei (Fitnessdaten, Spieler, Spielplan, Leistungstests) erscheinen auf Englisch statt auf Deutsch.
+- CSV-Vorschau von Spielern, Spielplan und Leistungstests: Bei vielen Fehlern steht dabei, wie viele zu sehen sind, „Mehr anzeigen“ holt die nächsten. Bisher fehlte der Rest ohne Hinweis.
+- CSV-Dateien: Eine korrigierte Datei mit demselben Namen lässt sich direkt noch einmal wählen. Bei Fitnessdaten und Leistungstests gilt immer die Vorschau zur zuletzt gewählten Datei.
 
 ## [0.10.1] - 2026-12-25
 

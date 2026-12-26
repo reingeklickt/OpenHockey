@@ -377,7 +377,6 @@
       "nichtsUebernommen": ", nichts übernommen:",
       "einFehler": "Ein Fehler",
       "fehler": "{length} Fehler",
-      "zeile": "Zeile {line}: {message}",
       "neueWerte": "{new} neue Werte",
       "ueberschrieben": ", {overwrite} überschrieben",
       "schonErfasstBleiben": ", {skip} schon erfasst (bleiben)",
@@ -2079,7 +2078,6 @@
     "dieDateiIstGroesser": "Die Datei ist größer als 1 MB. Bitte in mehrere Dateien aufteilen.",
     "neuSchonVorhandenBleiben": "neu, {exists} schon vorhanden (bleiben unverändert)",
     "fehler": ", {length} Fehler",
-    "zeile": "Zeile {line}: {message}",
     "zeile2": "Zeile",
     "anwurf": "Anwurf",
     "gegner": "Gegner",
@@ -2163,7 +2161,8 @@
     },
     "ausgefallen": "Ausgefallen",
     "archivierenName": "{name} archivieren",
-    "wiederAktivierenName": "{name} wieder aktivieren"
+    "wiederAktivierenName": "{name} wieder aktivieren",
+    "beiGegner": "bei {gegner}"
   },
   "statistik": {
     "statistik": "Statistik",
@@ -2596,7 +2595,6 @@
     "csvDateiWaehlen": "CSV-Datei wählen",
     "dieDateiIstGroesser": "Die Datei ist größer als 1 MB. Bitte in mehrere Dateien aufteilen.",
     "neuSchonVorhandenWerden": "{new} neu, {exists} schon vorhanden (werden übersprungen), {invites} Einladungen an Eltern.",
-    "zeile": "Zeile {line}: {message}",
     "jetztImportieren": "Jetzt importieren",
     "anonymisieren3": "{v1} anonymisieren?",
     "accountDe": {
@@ -3063,7 +3061,6 @@
     "dateiWaehlen": "Datei wählen",
     "zuGross": "Die Datei ist größer als 1 MB.",
     "fehler": "{n, plural, one {Ein Fehler} other {# Fehler}} in der Datei. Nichts übernommen.",
-    "zeile": "Zeile {line}: {message}",
     "ausgeblendet": "Im Wertekatalog ausgeblendet, wird nicht übernommen: {keys}",
     "vorschau": "{neu, plural, one {# neue Zeile} other {# neue Zeilen}}, {doppelt} schon da",
     "tag": "Tag",
@@ -3072,9 +3069,7 @@
     "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}.",
     "nichtErkannt": "Diese Spalten kennt OpenHockey nicht, sie werden übersprungen: {spalten}. Erlaubt sind datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
     "titelEigen": "Deine Fitnessdaten",
-    "mehrAnzeigen": "Mehr anzeigen",
-    "zeilenSichtbar": "{sichtbar} von {gesamt} Zeilen angezeigt.",
-    "fehlerSichtbar": "{sichtbar} von {gesamt} Fehlern angezeigt."
+    "zeilenSichtbar": "{sichtbar} von {gesamt} Zeilen angezeigt."
   },
   "gesundheit": {
     "titel": "Gesundheit",
@@ -3660,5 +3655,10 @@
         "text": "Testwerte je Spieler und Versuch. Den Testtag legt der Import an."
       }
     }
+  },
+  "csvVorschau": {
+    "zeile": "Zeile {line}: {message}",
+    "mehrAnzeigen": "Mehr anzeigen",
+    "fehlerSichtbar": "{sichtbar} von {gesamt} Fehlern angezeigt."
   }
 }

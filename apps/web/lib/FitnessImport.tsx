@@ -1,8 +1,9 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { api } from "./api";
+import { CsvErrors, More, useMore } from "./CsvErrors";
 import { appLocale } from "./locale";
 import { fmtNumber } from "./tests/TestHistory";
 import { Actions, Button, Loading, Notice, Section, Surface } from "./ui";
@@ -17,46 +18,21 @@ interface Preview {
   rows: { line: number; day: string; values: Record<string, number>; duplicate: boolean }[];
 }
 
-/** So viele Zeilen bzw. Fehler zeigt die Vorschau zuerst; „Mehr anzeigen“ legt jeweils ebenso viele nach. */
+/** So viele Zeilen zeigt die Vorschau zuerst; „Mehr anzeigen“ legt jeweils ebenso viele nach. */
 export const PREVIEW_ROWS = 50;
-export const PREVIEW_ERRORS = 20;
-
-/**
- * Ausschnitt einer langen Liste. Nach „Mehr anzeigen“ springt der Fokus auf den ersten neuen Eintrag, weil der Knopf am Ende
- * der Liste verschwindet und Tastatur und Screenreader sonst ihre Stelle verlieren.
- */
-function useMore(step: number) {
-  const [count, setCount] = useState(step);
-  const first = useRef<HTMLElement>(null);
-  useEffect(() => { if (count > step) first.current?.focus(); }, [count]);
-  return {
-    count, more: () => setCount((n) => n + step),
-    /** Für den Eintrag `i`: der erste neue Eintrag nimmt den Fokus an. */
-    entry: <E extends HTMLElement>(i: number) => (count > step && i === count - step ? { ref: first as unknown as RefObject<E>, tabIndex: -1 } : {}),
-  };
-}
-
-function More({ shown, total, text, onMore }: { shown: number; total: number; text: string; onMore: () => void }) {
-  const t = useTranslations("fitness");
-  if (total <= shown) return null;
-  return <><p className={s.text}>{text}</p><Actions><Button onPress={onMore}>{t("mehrAnzeigen")}</Button></Actions></>;
-}
 
 /** Fehlerliste und Tabelle der Vorschau. Für jede Datei neu eingehängt (`key`), damit der Ausschnitt wieder vorn beginnt. */
 export function FitnessPreview({ preview }: { preview: Preview }) {
   const t = useTranslations("fitness");
-  const errors = useMore(PREVIEW_ERRORS), rows = useMore(PREVIEW_ROWS);
+  const rows = useMore(PREVIEW_ROWS);
   const fresh = preview.rows.filter((r) => !r.duplicate).length;
   return (
     <>
       {preview.errors.length > 0 && (
-        <Notice tone="error">
-          {t("fehler", { n: preview.errors.length })}
-          <ul className={f.errors}>
-            {preview.errors.slice(0, errors.count).map((e, i) => <li key={i} {...errors.entry<HTMLLIElement>(i)}>{t("zeile", { line: e.line, message: e.message })}</li>)}
-          </ul>
-          <More shown={errors.count} total={preview.errors.length} text={t("fehlerSichtbar", { sichtbar: errors.count, gesamt: preview.errors.length })} onMore={errors.more} />
-        </Notice>
+        <>
+          <Notice tone="error">{t("fehler", { n: preview.errors.length })}</Notice>
+          <CsvErrors errors={preview.errors} />
+        </>
       )}
       {preview.hidden.length > 0 && <Notice>{t("ausgeblendet", { keys: preview.hidden.join(", ") })}</Notice>}
       {(preview.ignored?.length ?? 0) > 0 && <Notice>{t("nichtErkannt", { spalten: preview.ignored!.join(", ") })}</Notice>}
@@ -86,8 +62,10 @@ export function FitnessPreview({ preview }: { preview: Preview }) {
 /**
  * v0.9.0 Teil I: Fitnessdaten als Datei übernehmen (Spieler, Eltern, Trainerstab mit `fitness:import`). Erst Vorschau, dann
  * Übernehmen; doppelte Zeilen fallen heraus. Ohne gültige Einwilligung zeigt die Karte nur den Hinweis (der Server prüft immer).
+ * `accessUnknown`: Die Seite weiß nicht, ob die Person hier übernehmen darf (Spielerprofil). Dann erst zeigen, wenn der Server
+ * antwortet, sonst blitzt die Überschrift bei allen anderen kurz auf.
  */
-export function FitnessImport({ playerId, name }: { playerId: string; name?: string }) {
+export function FitnessImport({ playerId, name, accessUnknown }: { playerId: string; name?: string; accessUnknown?: boolean }) {
   const t = useTranslations("fitness");
   const [st, setSt] = useState<Status | null>(null);
   const [csv, setCsv] = useState<string | null>(null);
@@ -97,7 +75,8 @@ export function FitnessImport({ playerId, name }: { playerId: string; name?: str
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  /** Zählt die gewählten Dateien: Eine späte Antwort zur vorigen Datei gilt nicht mehr. */
+  const run = useRef(0);
   const loading = useSectionLoad();
   const [settled, setSettled] = useState(false);
   const load = () => {
@@ -108,13 +87,19 @@ export function FitnessImport({ playerId, name }: { playerId: string; name?: str
   const csvAdapter = st?.adapters.find((a) => a.id === "csv");
   const title = name ? t("titel", { name }) : t("titelEigen");
   if (loading.error) return <SectionLoadError title={title} load={loading} retry={load} />;
-  if (!st && !settled) return <Section title={title}><Loading /></Section>;
+  if (!st && !settled && !accessUnknown) return <Section title={title}><Loading /></Section>;
   if (!st || !csvAdapter) return null;
 
-  async function check(text: string) {
-    setError(""); setPreview(null); setDone("");
-    try { setPreview(await api<Preview>(`/players/${playerId}/fitness/csv/preview`, { method: "POST", body: { csv: text } })); setVersion((n) => n + 1); }
-    catch (e: any) { setError(e.message); }
+  async function pick(chosen: File) {
+    const mine = ++run.current;
+    setError(""); setPreview(null); setDone(""); setCsv(null); setFile(chosen.name);
+    if (chosen.size > 1024 * 1024) { setError(t("zuGross")); return; }
+    try {
+      const text = await chosen.text();
+      const r = await api<Preview>(`/players/${playerId}/fitness/csv/preview`, { method: "POST", body: { csv: text } });
+      if (mine !== run.current) return;
+      setCsv(text); setPreview(r); setVersion((n) => n + 1);
+    } catch (e: any) { if (mine === run.current) setError(e.message); }
   }
   async function commit() {
     if (!csv) return;
@@ -123,7 +108,6 @@ export function FitnessImport({ playerId, name }: { playerId: string; name?: str
       const r = await api<{ inserted: number; duplicates: number }>(`/players/${playerId}/fitness/csv/import`, { method: "POST", body: { csv } });
       setDone(t("uebernommen", { inserted: r.inserted, duplicates: r.duplicates }));
       setCsv(null); setPreview(null); setFile("");
-      if (input.current) input.current.value = "";
       await load();
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
@@ -140,14 +124,9 @@ export function FitnessImport({ playerId, name }: { playerId: string; name?: str
             {csvAdapter.values > 0 && <p className={s.text}>{t("stand", { n: csvAdapter.values, datum: csvAdapter.lastImport ? new Date(csvAdapter.lastImport).toLocaleDateString(appLocale()) : "" })}</p>}
             <label className={f.fileLabel}>
               <Upload size={18} aria-hidden />{file || t("dateiWaehlen")}
-              <input ref={input} className={f.file} type="file" accept=".csv,text/csv" onChange={async (e) => {
-                const x = e.target.files?.[0];
-                if (!x) return;
-                if (x.size > 1024 * 1024) { setError(t("zuGross")); return; }
-                const text = await x.text();
-                setCsv(text); setFile(x.name);
-                await check(text);
-              }} />
+              {/* Vor der Auswahl leeren: Sonst meldet der Browser dieselbe, inzwischen korrigierte Datei nicht noch einmal. */}
+              <input className={f.file} type="file" accept=".csv,text/csv" disabled={busy} onClick={(e) => { e.currentTarget.value = ""; }}
+                onChange={(e) => { const x = e.target.files?.[0]; if (x) void pick(x); }} />
             </label>
           </>
         )}

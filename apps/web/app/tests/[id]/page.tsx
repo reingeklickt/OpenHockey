@@ -5,6 +5,7 @@ import { Download, Lock, PencilLine, Trash2, Unlock, Upload, Users } from "lucid
 import { useTranslations } from "next-intl";
 import { api, useMe } from "../../../lib/api";
 import { Actions, Button, EmptyState, Loading, Notice, Section, Shell, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../lib/ui";
+import { CsvErrors } from "../../../lib/CsvErrors";
 import { cellKey, counted, dayLabel, fmtValue, playerName, type DayResponse } from "../testday";
 import st from "../tests.module.css";
 
@@ -119,12 +120,16 @@ function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  /** Zählt die Prüfungen: Eine späte Antwort (vorige Datei, anderer Schalter) gilt nicht mehr. */
+  const run = useRef(0);
 
   const check = useCallback(async (text: string, ow: boolean) => {
+    const mine = ++run.current;
     setError(""); setPreview(null);
-    try { setPreview(await api<Preview>(`/test-days/${id}/import/preview`, { method: "POST", body: { csv: text, overwrite: ow } })); }
-    catch (e: any) { setError(e.message); }
+    try {
+      const r = await api<Preview>(`/test-days/${id}/import/preview`, { method: "POST", body: { csv: text, overwrite: ow } });
+      if (mine === run.current) setPreview(r);
+    } catch (e: any) { if (mine === run.current) setError(e.message); }
   }, [id]);
 
   async function commit() {
@@ -134,7 +139,6 @@ function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
       const r = await api<{ written: number }>(`/test-days/${id}/import`, { method: "POST", body: { csv, overwrite, hash: preview.hash } });
       toast.show(tq("werteUebernommen", { written: r.written }));
       setCsv(null); setPreview(null); setName("");
-      if (input.current) input.current.value = "";
       onDone();
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
@@ -145,12 +149,13 @@ function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
         <p className={st.hint}>{tq("vorlageHerunterladenInDer")}</p>
         <label className={st.fileLabel}>
           <Upload size={18} aria-hidden />{name || tq("dateiWaehlen")}
-          <input ref={input} className={st.file} type="file" accept=".csv,text/csv" onChange={async (e) => {
+          <input className={st.file} type="file" accept=".csv,text/csv" onClick={(e) => { e.currentTarget.value = ""; }} onChange={async (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
-            if (f.size > 1024 * 1024) { setError(tq("dateiIstGroesserAls")); return; }
+            setName(f.name);
+            if (f.size > 1024 * 1024) { run.current++; setCsv(null); setPreview(null); setError(tq("dateiIstGroesserAls")); return; }
             const text = await f.text();
-            setCsv(text); setName(f.name);
+            setCsv(text);
             await check(text, overwrite);
           }} />
         </label>
@@ -159,11 +164,12 @@ function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
         {error && <Notice tone="error">{error}</Notice>}
         {preview && (
           <>
-            {preview.errors.length > 0 && (
+            {preview.errors.length > 0 && (<>
               <Notice tone="error">
-                {preview.errors.length === 1 ? tq("einFehler") : tq("fehler", { length: preview.errors.length })}{tq("nichtsUebernommen")}<ul className={st.errors}>{preview.errors.slice(0, 20).map((e) => <li key={`${e.line}-${e.message}`}>{tq("zeile", { line: e.line, message: e.message })}</li>)}</ul>
+                {preview.errors.length === 1 ? tq("einFehler") : tq("fehler", { length: preview.errors.length })}{tq("nichtsUebernommen")}
               </Notice>
-            )}
+              <CsvErrors errors={preview.errors} />
+            </>)}
             {preview.ok && (
               <Notice tone="info">
                 {tq("neueWerte", { new: preview.counts.new })}{preview.counts.overwrite ? tq("ueberschrieben", { overwrite: preview.counts.overwrite }) : ""}
