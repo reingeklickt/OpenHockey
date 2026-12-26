@@ -19,7 +19,7 @@ import { consentStates, insertConsent, mayRevokeOwnConsent, revokeOnlyChildren, 
 import { CONFIG, DB, VIDEO_STORAGE } from "./tokens";
 import { sortTeams } from "./team-order";
 import { HLS_FILE, type VideoStorage } from "./video-storage";
-import { closeVideoReviews, filmedAtOf, isLocked, notLocked, openReviewsOf, openVideoReviewsWithNotice } from "./video-reviews";
+import { closeVideoReviews, filmedAtOf, isLocked, notLocked, openReviewsOf, openVideoReviewsWithNotice, uploadedAtOf } from "./video-reviews";
 import { signVideoToken, verifyVideoToken } from "./video-token";
 import { VIDEO_UPLOAD_PATH } from "./video-upload";
 
@@ -202,7 +202,7 @@ export class VideoController {
     }
     // Rechtsprüfung 21.12.: Bei Spielern unter 14 trägt das berechtigte Interesse die Aufnahme nicht, dann braucht jeder von ihnen die Einwilligung.
     // Es zählt das Alter am Spieltag. Wer das Team seitdem verlassen hat, ist trotzdem im Bild.
-    const filmed = new Map([...await teamPlayersAt(this.db, teamId, old?.createdAt ?? now), ...await teamPlayersAt(this.db, teamId, filmedAt)].map((p) => [p.id, p]));
+    const filmed = new Map([...await teamPlayersAt(this.db, teamId, old ? uploadedAtOf(old) : now), ...await teamPlayersAt(this.db, teamId, filmedAt)].map((p) => [p.id, p]));
     const young = [...filmed.values()].filter((p) => !cutOut.includes(p.id) && ageOn(new Date(p.birthDate), filmedAt) < VIDEO_CONSENT_AGE);
     if (young.length) {
       const ok = await this.consentOk(a.clubId, young.map((p) => p.id), now);
@@ -215,7 +215,7 @@ export class VideoController {
       const st = await videoSettings(tx, a.clubId);
       if ((await usedVideoBytes(tx, a.clubId)) + v.bytes > st.quotaGb * GB) throw new ConflictException("Der Video-Speicher des Vereins ist voll. Bitte alte Videos löschen oder das Kontingent erhöhen.");
       const id = crypto.randomUUID();
-      const [r] = await tx.insert(s.videos).values({ id, clubId: a.clubId, teamId, gameId: old ? old.gameId : v.gameId ?? null, title: v.title, bytes: v.bytes, storageKey: id, createdBy: a.userId, filmedAt: old ? filmedAt : null,
+      const [r] = await tx.insert(s.videos).values({ id, clubId: a.clubId, teamId, gameId: old ? old.gameId : v.gameId ?? null, title: v.title, bytes: v.bytes, storageKey: id, createdBy: a.userId, originalCreatedAt: old && uploadedAtOf(old),
         // Die Frist läuft ab der ursprünglichen Aufnahme weiter.
         deleteAfter: old?.deleteAfter ?? videoDeleteAfter(now, st.retentionMonths) }).returning();
       if (cutOut.length) await tx.insert(s.videoReviews).values(cutOut.map((playerId) => ({ videoId: id, clubId: a.clubId, playerId, dueAt: now, decidedAt: now, decidedBy: a.userId })));

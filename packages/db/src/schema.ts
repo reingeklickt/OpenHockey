@@ -1751,8 +1751,8 @@ export const videos = pgTable(
     attempts: integer("attempts").notNull().default(0),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: ts("created_at").notNull().defaultNow(),
-    /** Tag der Aufnahme bei einer geschnittenen Fassung (vom ersetzten Video); sonst Spielbeginn bzw. Hochladen (apps/api video-reviews.ts). */
-    filmedAt: ts("filmed_at"),
+    /** Geschnittene Fassung: wann das ursprüngliche Video hochgeladen wurde (zählt für Alter und Kader, apps/api video-reviews.ts). */
+    originalCreatedAt: ts("original_created_at"),
     processedAt: ts("processed_at"),
     deleteAfter: date("delete_after").notNull(),
   },

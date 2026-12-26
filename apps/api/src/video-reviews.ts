@@ -7,11 +7,14 @@ type Q = Db | Tx;
 const dueAfter = (now: Date) => new Date(now.getTime() + VIDEO_REVIEW_DAYS * 24 * 3600_000);
 const add = (m: OpenedReviews, teamId: string, videoId: string) => m.set(teamId, (m.get(teamId) ?? new Set()).add(videoId));
 
-/** Tag der Aufnahme: bei einer geschnittenen Fassung der des ersetzten Videos, sonst Spielbeginn (Spiel, sonst Termin), höchstens der Tag des Hochladens. */
-export function filmedAtOf(v: { createdAt: Date; filmedAt: Date | null }, game: Date | null, event: Date | null): Date {
-  if (v.filmedAt) return v.filmedAt;
+/** Wann die Aufnahme zuerst hochgeladen wurde; bei einer geschnittenen Fassung zählt das ursprüngliche Video. */
+export const uploadedAtOf = (v: { createdAt: Date; originalCreatedAt: Date | null }): Date => v.originalCreatedAt ?? v.createdAt;
+
+/** Tag der Aufnahme: Spielbeginn (Spiel, sonst Termin), höchstens der Tag des Hochladens. */
+export function filmedAtOf(v: { createdAt: Date; originalCreatedAt: Date | null }, game: Date | null, event: Date | null): Date {
   const played = game ?? event;
-  return played && played < v.createdAt ? played : v.createdAt;
+  const uploaded = uploadedAtOf(v);
+  return played && played < uploaded ? played : uploaded;
 }
 
 /**
@@ -25,14 +28,14 @@ export async function openVideoReviews(tx: Tx, clubId: string, playerId: string,
   const [p] = await tx.select({ birthDate: s.players.birthDate }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId)));
   if (!p) return opened;
   const memberships = await tx.select({ teamId: s.teamMemberships.teamId, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo }).from(s.teamMemberships).where(eq(s.teamMemberships.playerId, playerId));
-  const videos = await tx.select({ id: s.videos.id, teamId: s.videos.teamId, createdAt: s.videos.createdAt, filmedAt: s.videos.filmedAt, game: s.games.startsAt, event: s.events.startsAt }).from(s.videos)
+  const videos = await tx.select({ id: s.videos.id, teamId: s.videos.teamId, createdAt: s.videos.createdAt, originalCreatedAt: s.videos.originalCreatedAt, game: s.games.startsAt, event: s.events.startsAt }).from(s.videos)
     .leftJoin(s.games, eq(s.games.id, s.videos.gameId)).leftJoin(s.events, eq(s.events.id, s.games.eventId))
     .where(and(eq(s.videos.clubId, clubId), gte(s.videos.deleteAfter, now.toISOString().slice(0, 10))));
   const affected = videos.filter((v) => {
     const filmedAt = filmedAtOf(v, v.game, v.event);
-    // Wie beim Hochladen: Kader am Spieltag und am Tag des Hochladens, bei einer geschnittenen Fassung nur am Tag der Aufnahme.
+    // Wie beim Hochladen: Kader am Spieltag und am Tag des Hochladens.
     return ageOn(new Date(p.birthDate), filmedAt) < VIDEO_CONSENT_AGE
-      && memberships.some((m) => m.teamId === v.teamId && (v.filmedAt ? [filmedAt] : [filmedAt, v.createdAt]).some((at) => m.from <= at && (!m.to || m.to > at)));
+      && memberships.some((m) => m.teamId === v.teamId && [filmedAt, uploadedAtOf(v)].some((at) => m.from <= at && (!m.to || m.to > at)));
   });
   if (!affected.length) return opened;
   const dueAt = dueAfter(now);
@@ -70,10 +73,13 @@ export async function openVideoReviewsWithNotice(tx: Tx, clubId: string, playerI
   await noticeVideoReviews(tx, clubId, opened, p!.firstName, now, opts);
 }
 
-/** Video-Modul wieder eingeschaltet: Solange es aus war, konnte niemand entscheiden. Die Frist beginnt neu, mit Hinweis. */
-export async function restartVideoReviews(tx: Tx, clubId: string, now: Date, opts: { pushEnabled: boolean }) {
+/**
+ * Video-Modul wieder eingeschaltet: Seit `offSince` konnte niemand entscheiden. Für alles, was da noch nicht gesperrt war, beginnt die
+ * Frist neu, mit Hinweis. Was schon gesperrt war, bleibt es.
+ */
+export async function restartVideoReviews(tx: Tx, clubId: string, offSince: Date, now: Date, opts: { pushEnabled: boolean }) {
   const rows = await tx.update(s.videoReviews).set({ dueAt: dueAfter(now) }).from(s.videos)
-    .where(and(eq(s.videos.id, s.videoReviews.videoId), eq(s.videoReviews.clubId, clubId), isNull(s.videoReviews.decidedAt), gte(s.videos.deleteAfter, now.toISOString().slice(0, 10))))
+    .where(and(eq(s.videos.id, s.videoReviews.videoId), eq(s.videoReviews.clubId, clubId), isNull(s.videoReviews.decidedAt), gt(s.videoReviews.dueAt, offSince), gte(s.videos.deleteAfter, now.toISOString().slice(0, 10))))
     .returning({ videoId: s.videoReviews.videoId, teamId: s.videos.teamId });
   const opened: OpenedReviews = new Map();
   for (const r of rows) add(opened, r.teamId, r.videoId);

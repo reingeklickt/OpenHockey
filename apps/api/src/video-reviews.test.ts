@@ -238,26 +238,32 @@ describe("Widerruf unter 14: Trainerstab entscheidet je Video", () => {
   });
 
   it("stündlicher Lauf: eine geschnittene Fassung betrifft nur, wer bei der Aufnahme im Team war", async () => {
-    await addVideo("Geschnitten", { filmedAt: daysAgo(70), createdAt: daysAgo(1) }); // Ben ist seit 60 Tagen im Team
+    await addVideo("Geschnitten", { originalCreatedAt: daysAgo(70), createdAt: daysAgo(1) }); // Ben ist seit 60 Tagen im Team
     await revoke();
     await reviewEndedConsents(db, new Date(), { pushEnabled: false });
     expect(await db.select().from(s.videoReviews)).toHaveLength(0);
   });
 
   it("Video-Modul aus: keine Prüfung im stündlichen Lauf; beim Einschalten beginnt die Frist neu, mit Hinweis", async () => {
-    await addVideo("Heimspiel");
+    const first = await addVideo("Heimspiel");
     const admin = await login("admin@dummy.test");
     const mails = async () => (await db.select().from(s.notifications).where(eq(s.notifications.kind, "video_review"))).length;
+    const locked = await addVideo("Schon gesperrt");
     await revoke();
-    await expire();
     await db.delete(s.notifications);
     await send(admin, "put", "/club/modules/video", { enabled: false }).expect(200);
     const second = await addVideo("Zweites Spiel");
     await reviewEndedConsents(db, new Date(), { pushEnabled: false });
     expect(await db.select().from(s.videoReviews).where(eq(s.videoReviews.videoId, second))).toHaveLength(0);
     expect(await mails()).toBe(0);
+    // Während der Pause abgelaufen: Die Frist beginnt neu. Vorher schon gesperrt: Aus- und Einschalten hebt die Sperre nicht auf.
+    await db.update(s.clubModules).set({ changedAt: daysAgo(20) }).where(and(eq(s.clubModules.clubId, ids.clubId), eq(s.clubModules.moduleId, "video")));
+    await db.update(s.videoReviews).set({ dueAt: daysAgo(6) }).where(eq(s.videoReviews.videoId, first));
+    await db.update(s.videoReviews).set({ dueAt: daysAgo(21) }).where(eq(s.videoReviews.videoId, locked));
     await send(admin, "put", "/club/modules/video", { enabled: true }).expect(200);
-    expect((await db.select().from(s.videoReviews))[0]!.dueAt.getTime()).toBeGreaterThan(Date.now() + 13 * DAY);
+    const due = new Map((await db.select().from(s.videoReviews)).map((r) => [r.videoId, r.dueAt.getTime()]));
+    expect(due.get(first)).toBeGreaterThan(Date.now() + 13 * DAY);
+    expect(due.get(locked)).toBeLessThan(Date.now());
     const n = await mails();
     expect(n).toBeGreaterThan(0);
     await send(admin, "put", "/club/modules/video", { enabled: true }).expect(200); // schon an: kein zweiter Hinweis
