@@ -54,5 +54,6 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 
 | Meilenstein | Inhalt |
 | --- | --- |
+| Schutz sensibler Daten | Zweiter Faktor, Leseprotokoll für Wellness und Belastung, verschlüsselte Sicherung, Löschungen überstehen eine Wiederherstellung, HTTPS als Zusatzdienst; Paket 2 ist nötig, bevor ein echter Verein sensible Bereiche einschaltet, siehe [Plan](Sensible-Daten-Plan.md) |
 | M22 Partner | Externe Partner des Vereins (z. B. Physiopraxis, Hallenbetreiber, Kooperationsverein) mit Ansprechpersonen und Absprachen, siehe [M22-Plan](M22-Plan.md) |
 | später | Video III (automatische Erkennung), Erweiterungen von außen, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
