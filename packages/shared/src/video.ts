@@ -112,6 +112,21 @@ export const videoDrawingSchema = z.object({
 }).strict();
 export type VideoDrawingInput = z.infer<typeof videoDrawingSchema>;
 
+/**
+ * #55 Video III: automatische Erkennung (docs/Video-Analyse.md). Was der Analyse-Dienst melden darf; `person` ist jede Person im Bild,
+ * auch Schiedsrichter und Zuschauer. Es gibt bewusst keine Rückennummern, Gesichter oder Namen.
+ */
+export const VIDEO_ANALYSIS_LABELS = ["person", "player", "goaltender", "referee", "puck"] as const;
+export type VideoAnalysisLabel = (typeof VIDEO_ANALYSIS_LABELS)[number];
+/** Abstand der untersuchten Bilder. */
+export const VIDEO_ANALYSIS_STEP_MS = 1000;
+/** Funde je Bild höchstens (die sichersten). */
+export const VIDEO_ANALYSIS_MAX_FOUND = 60;
+/** Ein Bild: je Fund [Nummer in `labels`, Sicherheit in Prozent, links, oben, Breite, Höhe], die Box in Tausendsteln des Bildes. */
+export type VideoAnalysisFrame = number[][];
+/** Personen im Bild (alles außer dem Puck). */
+export const peopleIn = (frame: VideoAnalysisFrame, labels: readonly string[]) => frame.filter((f) => labels[f[0]!] !== "puck").length;
+
 export const videoPlaylistSchema = z.object({ title: text(120).min(1, "Titel fehlt"), clipIds: z.array(uuid).max(100).default([]) }).strict();
 export const videoCommentSchema = z.object({ body: text(2000).min(1, "Kommentar fehlt"), atMs: ms.nullable().optional() }).strict();
 export const videoShareSchema = z.object({
@@ -123,6 +138,8 @@ export const videoShareSchema = z.object({
 export const videoSettingsSchema = z.object({
   quotaGb: z.number().int().min(1).max(10_000),
   retentionMonths: z.number().int().min(1).max(VIDEO_MAX_RETENTION_MONTHS),
+  /** #55: automatische Erkennung; fehlt die Angabe, bleibt sie, wie sie ist. */
+  analysis: z.boolean().optional(),
 }).strict();
 /** Marker aus dem Spielbericht: Stelle im Video, an der jeder Abschnitt beginnt (Spieluhr läuft ab Abschnittsbeginn hoch). */
 export const videoGameImportSchema = z.object({ periodStartsMs: z.array(ms.nullable()).min(1).max(5) }).strict();

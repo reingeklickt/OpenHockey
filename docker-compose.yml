@@ -59,6 +59,9 @@ services:
       SOURCE_URL: ${SOURCE_URL:-}
       # #56: Erweiterungen, siehe docs/Erweiterungen.md.
       EXTENSIONS_DIR: /data/extensions
+      # #55: Analyse-Dienst für die automatische Erkennung (optional, docs/Video-Analyse.md).
+      VIDEO_ANALYSIS_URL: ${VIDEO_ANALYSIS_URL:-}
+      VIDEO_ANALYSIS_SECRET: ${VIDEO_ANALYSIS_SECRET:-}
       VIDEO_DIR: /data/videos
       # #172: optional S3-kompatibler Speicher für umgewandelte Videos (siehe docs/Betrieb.md, Abschnitt Video).
       VIDEO_STORAGE: ${VIDEO_STORAGE:-file}
@@ -157,6 +160,9 @@ services:
       MS_SENDER: ${MS_SENDER:-}
       MAIL_MAX_PER_MINUTE: ${MAIL_MAX_PER_MINUTE:-}
       NODE_ENV: production
+      # #55: Analyse-Dienst für die automatische Erkennung (optional, docs/Video-Analyse.md).
+      VIDEO_ANALYSIS_URL: ${VIDEO_ANALYSIS_URL:-}
+      VIDEO_ANALYSIS_SECRET: ${VIDEO_ANALYSIS_SECRET:-}
       VIDEO_DIR: /data/videos
       # #172: optional S3-kompatibler Speicher für umgewandelte Videos (siehe docs/Betrieb.md, Abschnitt Video).
       VIDEO_STORAGE: ${VIDEO_STORAGE:-file}
@@ -169,6 +175,18 @@ services:
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
     volumes: [videodata:/data/videos]
     depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+    init: true
+    logging: *logging
+
+  # #55: Analyse-Dienst (Erkennung von Personen im Videobild). Nur mit COMPOSE_PROFILES=video,video-analysis; er kann auch auf einem
+  # anderen Rechner laufen. Sieht einzelne Bilder, speichert nichts, braucht kein Netz nach außen. Siehe docs/Video-Analyse.md.
+  video-analysis:
+    build: { context: ./services/video-analysis }
+    profiles: [video-analysis]
+    environment:
+      VIDEO_ANALYSIS_SECRET: ${VIDEO_ANALYSIS_SECRET:-}
+      THREADS: ${VIDEO_ANALYSIS_THREADS:-2}
     restart: unless-stopped
     init: true
     logging: *logging

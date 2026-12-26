@@ -82,6 +82,9 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   /** Für die meisten selbst gehosteten Speicher `1`: Bucket im Pfad statt im Hostnamen. */
   S3_FORCE_PATH_STYLE: z.string().optional().transform((v) => v === "1" || v === "true"),
+  /** #55: Adresse und Geheimnis des Analyse-Dienstes für die automatische Erkennung, leer = gibt es nicht. Siehe docs/Video-Analyse.md. */
+  VIDEO_ANALYSIS_URL: z.string().optional().transform((v) => (v?.trim() ? v.trim().replace(/\/+$/, "") : undefined)),
+  VIDEO_ANALYSIS_SECRET: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
   /** Programme für den Video-Dienst (`pnpm --filter @openhockey/api video-worker`). */
   FFMPEG_PATH: z.string().default("ffmpeg"),
   FFPROBE_PATH: z.string().default("ffprobe"),
@@ -179,6 +182,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     if (r.data.S3_ENDPOINT && !plainAllowed(r.data.S3_ENDPOINT)) {
       throw new Error("Ungültige Konfiguration: S3_ENDPOINT muss mit https:// beginnen (http nur für localhost oder einen Dienstnamen im Compose-Netz, z. B. http://speicher:9000).");
     }
+  }
+  if (d.VIDEO_ANALYSIS_URL) {
+    if (!plainAllowed(d.VIDEO_ANALYSIS_URL)) throw new Error("Ungültige Konfiguration: VIDEO_ANALYSIS_URL muss mit https:// beginnen (http nur für diesen Rechner oder einen Dienstnamen im Compose-Netz).");
+    if ((d.VIDEO_ANALYSIS_SECRET?.length ?? 0) < 32) throw new Error("Ungültige Konfiguration: VIDEO_ANALYSIS_SECRET braucht mindestens 32 Zeichen (openssl rand -hex 32).");
   }
   const { VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, VAPID_SUBJECT: subj } = r.data;
   if (!!pub !== !!priv) throw new Error("Ungültige Konfiguration: VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY nur zusammen setzen.");

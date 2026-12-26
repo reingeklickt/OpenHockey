@@ -256,6 +256,8 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "key „{0}“ passt nicht zum Ordnernamen": "key \"{0}\" does not match the folder name",
   "secret hat weniger als {0} Zeichen": "secret has fewer than {0} characters",
   "secret gehört schon zu einer anderen Erweiterung": "secret already belongs to another extension",
+  "Auf diesem Server ist kein Analyse-Dienst eingerichtet.": "No analysis service is set up on this server.",
+  "Die Erkennung läuft schon.": "Detection is already running.",
   "Die Erweiterung wurde inzwischen geändert. Bitte neu laden.": "The extension has changed in the meantime. Please reload.",
   "Header X-Club-Id fehlt oder ist ungültig": "Header X-Club-Id is missing or invalid",
   "Der Verein hat diese Daten nicht freigegeben.": "The club has not released this data.",

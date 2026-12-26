@@ -51,7 +51,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   fitness_providers: "geheime Zugangsdaten", fitness_connections: "geheime Zugangsdaten", fitness_oauth_states: "Anmeldung beim Anbieter",
   club_extensions: "Erweiterungen bestätigt der Verein selbst", extension_launches: "Anmeldung", extension_events: "Postausgang",
   load_settings: "Belastung (nur mit Einwilligung)",
-  exercise_images: "Dateien", videos: "Dateien", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
+  exercise_images: "Dateien", videos: "Dateien", video_analyses: "Video", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
   video_clips: "Video", video_playlists: "Video", video_playlist_items: "Video", video_comments: "Video", video_shares: "Video",
   game_preps: "interne Notizen des Trainerstabs", assessment_criteria: "Einschätzungen", assessments: "Einschätzungen zu Personen", assessment_scores: "Einschätzungen zu Personen",
   squad_plans: "Entwurf mit Kennungen im Text",
@@ -184,6 +184,7 @@ const clubSettingsRules = z.object({
   ageClasses: testClubSettingsSchema.shape.ageClasses.optional(),
   videoQuotaGb: videoSettingsSchema.shape.quotaGb.optional(),
   videoRetentionMonths: videoSettingsSchema.shape.retentionMonths.optional(),
+  videoAnalysis: videoSettingsSchema.shape.analysis,
 });
 const isoDate = z.iso.date();
 const plausibleYear = (year: number) => year >= 1900 && year <= 2100;

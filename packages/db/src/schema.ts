@@ -129,6 +129,8 @@ export const clubSettings = pgTable("club_settings", {
   /** v0.9.0 Teil K: Speicher für Videos in GB und Löschfrist in Monaten nach dem Hochladen. */
   videoQuotaGb: integer("video_quota_gb").notNull().default(50),
   videoRetentionMonths: integer("video_retention_months").notNull().default(6),
+  /** #55: automatische Erkennung erlaubt (nur wirksam, wenn der Betreiber einen Analyse-Dienst eingerichtet hat). */
+  videoAnalysis: boolean("video_analysis").notNull().default(false),
 });
 
 export const clubRoles = pgTable(
@@ -1824,6 +1826,38 @@ export const videoDrawings = pgTable(
   (t) => [
     index("video_drawings_video_idx").on(t.videoId, t.atMs),
     foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_drawings_video_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * #55 Video III: Ergebnis der automatischen Erkennung, höchstens eines je Video. `frames[i]` sind die Funde bei `i * step_ms`
+ * (packages/shared VideoAnalysisFrame): nur Boxen je Bild, keine Zuordnung zu Spielern und keine Verfolgung über Bilder hinweg.
+ * Fällt mit dem Video.
+ */
+export const videoAnalyses = pgTable(
+  "video_analyses",
+  {
+    videoId: uuid("video_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    model: text("model"),
+    labels: jsonb("labels").$type<string[]>().notNull().default([]),
+    stepMs: integer("step_ms").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    /** Bearbeitete Bilder (Fortschritt). */
+    done: integer("done").notNull().default(0),
+    frames: jsonb("frames").$type<number[][][]>(),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    /** Lebenszeichen des Dienstes; bleibt es aus, wird der Lauf neu versucht. */
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("video_analyses_status_idx").on(t.status, t.createdAt),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_analyses_video_club_fk" }).onDelete("cascade"),
+    check("video_analyses_status_chk", sql`${t.status} in ('queued', 'processing', 'ready', 'failed')`),
   ],
 );
 

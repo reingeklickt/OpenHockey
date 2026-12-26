@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const WEB = 3100, API = 3101, SMTP = 1025, MAIL_HTTP = 8026, FITNESS = 8027, EXTENSION = 8090;
+/** #55: Analyse-Dienst; video.spec.ts startet dort einen Ersatz. */
+export const E2E_ANALYSIS = { port: 8095, secret: "e2e-analyse-e2e-analyse-e2e-analyse" };
 const DB = process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e";
 /** v0.9.0 Teil K: Videos der Oberflächentests (der Test ruft den Video-Dienst mit `--once` selbst auf). */
 export const E2E_VIDEO_DIR = join(tmpdir(), "openhockey-e2e-videos");
@@ -69,7 +71,7 @@ export default defineConfig({
         DATABASE_URL: DB, PORT: String(API), NODE_ENV: "development", APP_SECRET: "e2e-secret-e2e-secret-e2e-secret",
         WEB_URL: `http://localhost:${WEB}`, SMTP_URL: `smtp://127.0.0.1:${SMTP}`, DISABLE_RATE_LIMIT: "1",
         IMPRINT_URL: "https://verein.example/impressum", PRIVACY_URL: "https://verein.example/datenschutz",
-        VIDEO_DIR: E2E_VIDEO_DIR, EXTENSIONS_DIR, FITNESS_TEST_CLOUD_URL: `http://127.0.0.1:${FITNESS}`,
+        VIDEO_DIR: E2E_VIDEO_DIR, EXTENSIONS_DIR, VIDEO_ANALYSIS_URL: `http://127.0.0.1:${E2E_ANALYSIS.port}`, VIDEO_ANALYSIS_SECRET: E2E_ANALYSIS.secret, FITNESS_TEST_CLOUD_URL: `http://127.0.0.1:${FITNESS}`,
       },
       stdout: "pipe",
     },

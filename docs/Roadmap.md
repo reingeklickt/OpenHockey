@@ -35,6 +35,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | Einzelne Erweiterungen | Maßnahmen über mehrere Teams, Kaderplanung, Kaderliste als CSV, Video II (Zeichnen, Zeitlupe, Vergleich), S3-Speicher für Videos, Mailversand über Microsoft 365 ohne Passwort | 0.9.1 | |
 | Ersteinrichtung und Testpakete | Start ohne Testdaten mit Einrichtung im Browser, Testverein aus einer Datei, Tests und Testsets als Vorgabe des Verbands je Altersklasse, Testpakete mit Richtwerten einlesen, Widerruf der eigenen Einwilligung durch Eltern auch ab der Altersgrenze | 0.10.0 | [Testpakete](Testpakete.md), [Testverein](Testverein-Datei.md) |
 | Anbindungen | Fitnessdaten vom Konto beim Anbieter (zuerst Polar Flow), Erweiterungen von außen als eigene Dienste | nächste Version | [Erweiterungen](Erweiterungen.md) |
+| Video III | Personen im Bild automatisch erkennen, eigener Dienst über einen Adapter, Standard aus | nächste Version | [Erkennung](Video-Analyse.md) |
 | Trainerstab | Einschätzungen mit eigenen Kriterien (Standard aus), Spielvorbereitung mit früheren Spielen gegen den Gegner, „Heute im Team“ | nächste Version | |
 
 ## Version 0.9.0
@@ -58,4 +59,4 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 | --- | --- |
 | Schutz sensibler Daten | Zweiter Faktor, Leseprotokoll für Wellness und Belastung, verschlüsselte Sicherung, Löschungen überstehen eine Wiederherstellung, HTTPS als Zusatzdienst; Paket 2 ist nötig, bevor ein echter Verein sensible Bereiche einschaltet, siehe [Plan](Sensible-Daten-Plan.md) |
 | M22 Partner | Externe Partner des Vereins (z. B. Physiopraxis, Hallenbetreiber, Kooperationsverein) mit Ansprechpersonen und Absprachen, siehe [M22-Plan](M22-Plan.md) |
-| später | Video III (automatische Erkennung), Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
+| später | Puck-Erkennung mit eigenem Modell, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |

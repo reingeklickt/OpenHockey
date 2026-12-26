@@ -96,7 +96,7 @@ Bausteine (Lizenzen geprüft, alle AGPL-3.0-kompatibel):
 - Umwandlung: FFmpeg (LGPL-2.1 oder später) in einem eigenen Worker-Container, Ausgabe HLS
 - Abspielen: hls.js (Apache-2.0) oder Video.js (Apache-2.0)
 - Zeichnen: Konva (MIT)
-- Erkennung (nur Stufe III): Ultralytics YOLO (AGPL-3.0) als getrennter Dienst; Lizenz eines Trainingsdatensatzes vorher klären
+- Erkennung (nur Stufe III): YOLOX (Apache-2.0) als getrennter Dienst, siehe [Video-Analyse.md](Video-Analyse.md) mit Lizenzprüfung
 
 Datenschutz und Betrieb:
 - Videos zeigen oft Minderjährige: eigene Einwilligung für Bild und Video, sichtbar nur für Team, Stab und freigegebene Gruppen, keine öffentlichen Links, Löschfrist je Verein, Protokoll der Freigaben. Rechtliche Prüfung vor Video I.

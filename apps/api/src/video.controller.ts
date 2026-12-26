@@ -6,7 +6,7 @@ import {
   ageOn, can, clipWindow, cutHlsPlaylist, GAME_EVENT_BUTTON, gameEventVideoMs, mayGrantAs, teamIdsOf, VIDEO_BUTTON_LABELS, VIDEO_BUTTON_TEMPLATE, VIDEO_PURPOSE,
   videoButtonPatchSchema, videoButtonSchema, videoClipSchema, videoDrawingSchema, videoCommentSchema, videoCreateSchema, videoGameImportSchema, videoMarkerPatchSchema,
   videoMarkerSchema, videoPatchSchema, videoPlaylistSchema, videoSettingsSchema, videoShareSchema, visiblePlayerIds,
-  VIDEO_CONSENT_AGE, VIDEO_DEFAULT_QUOTA_GB, VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS,
+  VIDEO_ANALYSIS_STEP_MS, VIDEO_CONSENT_AGE, VIDEO_DEFAULT_QUOTA_GB, VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS,
   type Action, type ActorContext,
 } from "@openhockey/shared";
 import { schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -25,6 +25,7 @@ import { VIDEO_UPLOAD_PATH } from "./video-upload";
 type Q = Db | Tx;
 type Video = typeof s.videos.$inferSelect;
 type Clip = typeof s.videoClips.$inferSelect;
+type ActorRequest = Parameters<typeof requireActor>[0];
 const GB = 1024 ** 3;
 
 /** Ab wann ein Video gelöscht wird: Monate nach dem Hochladen (Tag in UTC). */
@@ -40,8 +41,8 @@ export async function usedVideoBytes(q: Q, clubId: string): Promise<number> {
 }
 
 async function videoSettings(q: Q, clubId: string) {
-  const [r] = await q.select({ quotaGb: s.clubSettings.videoQuotaGb, retentionMonths: s.clubSettings.videoRetentionMonths }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
-  return { quotaGb: r?.quotaGb ?? VIDEO_DEFAULT_QUOTA_GB, retentionMonths: Math.min(r?.retentionMonths ?? VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS) };
+  const [r] = await q.select({ quotaGb: s.clubSettings.videoQuotaGb, retentionMonths: s.clubSettings.videoRetentionMonths, analysis: s.clubSettings.videoAnalysis }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
+  return { quotaGb: r?.quotaGb ?? VIDEO_DEFAULT_QUOTA_GB, retentionMonths: Math.min(r?.retentionMonths ?? VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS), analysis: r?.analysis ?? false };
 }
 
 /** Wer was sieht: Teams des eigenen Spielers und der Kinder, laufende Gruppen, eigene Spieler und Kinder. */
@@ -277,6 +278,54 @@ export class VideoController {
     return { src: `/api/video-files/${token}/master.m3u8`, poster: `/api/video-files/${token}/poster.jpg`, offsetMs, startMs: range?.s ?? 0, endMs: range?.t ?? v.durationMs };
   }
 
+  // ---------- Automatische Erkennung (#55 Video III, docs/Video-Analyse.md) ----------
+
+  /** Nur Trainerstab mit `video:view`, auch wenn das Video geteilt ist; ohne Analyse-Dienst oder Schalter des Vereins gibt es sie nicht. */
+  private async analysisVideo(a: ActorContext, id: string, action: "video:view" | "video:annotate") {
+    const v = await this.video(a, id);
+    this.must(a, action, v.teamId);
+    if (v.deleteAfter < today(new Date())) throw new NotFoundException();
+    return { v, enabled: !!this.cfg.VIDEO_ANALYSIS_URL && (await videoSettings(this.db, a.clubId)).analysis };
+  }
+
+  @Get("videos/:id/analysis")
+  async analysis(@Param("id", uuidPipe()) id: string, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    const { v, enabled } = await this.analysisVideo(a, id, "video:view");
+    if (!enabled) return { enabled, canStart: false, analysis: null };
+    const [r] = await this.db.select().from(s.videoAnalyses).where(eq(s.videoAnalyses.videoId, id));
+    return {
+      enabled, canStart: v.status === "ready" && this.may(a, "video:annotate", v.teamId),
+      analysis: r ? { status: r.status, model: r.model, labels: r.labels, stepMs: r.stepMs, width: r.width, height: r.height, done: r.done, total: Math.ceil((v.durationMs ?? 0) / r.stepMs), frames: r.frames } : null,
+    };
+  }
+
+  /** Erkennung anfordern; nach einem Fehlschlag oder einem fertigen Ergebnis beginnt sie neu. */
+  @Post("videos/:id/analysis")
+  @HttpCode(200)
+  async startAnalysis(@Param("id", uuidPipe()) id: string, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    const { v, enabled } = await this.analysisVideo(a, id, "video:annotate");
+    if (!enabled) throw new NotFoundException();
+    if (v.status !== "ready") throw new ConflictException("Das Video ist noch nicht fertig umgewandelt.");
+    await writeWithAudit(this.db, a, "video:annotate", { videoId: id, op: "analysis" }, async (tx) => {
+      const gone = await tx.delete(s.videoAnalyses).where(and(eq(s.videoAnalyses.videoId, id), inArray(s.videoAnalyses.status, ["ready", "failed"]))).returning({ id: s.videoAnalyses.videoId });
+      const made = await tx.insert(s.videoAnalyses).values({ videoId: id, clubId: a.clubId, stepMs: VIDEO_ANALYSIS_STEP_MS, requestedBy: a.userId }).onConflictDoNothing().returning({ id: s.videoAnalyses.videoId });
+      if (!gone.length && !made.length) throw new ConflictException("Die Erkennung läuft schon.");
+    });
+    return { ok: true };
+  }
+
+  /** Abbrechen oder Ergebnis löschen. */
+  @Delete("videos/:id/analysis")
+  @HttpCode(200)
+  async removeAnalysis(@Param("id", uuidPipe()) id: string, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    await this.analysisVideo(a, id, "video:annotate");
+    await writeWithAudit(this.db, a, "video:annotate", { videoId: id, op: "analysis-delete" }, (tx) => tx.delete(s.videoAnalyses).where(eq(s.videoAnalyses.videoId, id)));
+    return { ok: true };
+  }
+
   // ---------- Knopfleiste und Einstellungen ----------
 
   /** Knopfleiste des Vereins; fehlt sie, kommt die Vorlage in der Sprache der Person dazu. */
@@ -297,7 +346,7 @@ export class VideoController {
     const canButtons = await this.anyTeam(a, "video:manage");
     if (!canEdit && !canButtons) throw new NotFoundException();
     const st = await videoSettings(this.db, a.clubId);
-    return { ...st, usedBytes: await usedVideoBytes(this.db, a.clubId), canEdit, canButtons, buttons: canButtons ? await this.buttons(a.clubId, requestLocale(req), true) : [] };
+    return { ...st, analysisAvailable: !!this.cfg.VIDEO_ANALYSIS_URL, usedBytes: await usedVideoBytes(this.db, a.clubId), canEdit, canButtons, buttons: canButtons ? await this.buttons(a.clubId, requestLocale(req), true) : [] };
   }
 
   @Put("video-settings")
@@ -305,8 +354,13 @@ export class VideoController {
     const a = requireActor(req);
     if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
     const v = parse(videoSettingsSchema, body);
-    await writeWithAudit(this.db, a, "club:settings", { op: "video-settings", ...v }, (tx) => tx.insert(s.clubSettings).values({ clubId: a.clubId, videoQuotaGb: v.quotaGb, videoRetentionMonths: v.retentionMonths })
-      .onConflictDoUpdate({ target: s.clubSettings.clubId, set: { videoQuotaGb: v.quotaGb, videoRetentionMonths: v.retentionMonths } }));
+    if (v.analysis && !this.cfg.VIDEO_ANALYSIS_URL) throw new ConflictException("Auf diesem Server ist kein Analyse-Dienst eingerichtet.");
+    const set = { videoQuotaGb: v.quotaGb, videoRetentionMonths: v.retentionMonths, ...(v.analysis === undefined ? {} : { videoAnalysis: v.analysis }) };
+    await writeWithAudit(this.db, a, "club:settings", { op: "video-settings", ...v }, async (tx) => {
+      await tx.insert(s.clubSettings).values({ clubId: a.clubId, ...set }).onConflictDoUpdate({ target: s.clubSettings.clubId, set });
+      // #55: Ausschalten löscht Aufträge und Ergebnisse; sie lassen sich jederzeit neu berechnen.
+      if (v.analysis === false) await tx.delete(s.videoAnalyses).where(eq(s.videoAnalyses.clubId, a.clubId));
+    });
     return v;
   }
 

@@ -3454,6 +3454,41 @@
       "tempo": "Speed",
       "hinweis": "First bring each video to the right point (below the picture), then both run on together.",
       "werSieht": "Only team videos you may see in full are offered for comparison."
+    },
+    "erkennung": {
+      "titel": "Automatic detection",
+      "start": "A program looks for the people in the picture in every second of the video. Depending on the computer this takes from a few minutes up to the length of the video.",
+      "starten": "Start detection",
+      "wartet": "Waiting in the queue.",
+      "laeuft": "Running: {fertig} of {gesamt} frames.",
+      "fehlgeschlagen": "Detection did not work. Please start it again. If it fails again, the server operator can help.",
+      "zeigen": "Draw on the still frame",
+      "zeigenHinweis": "Pauses the video. The boxes are hidden while it plays.",
+      "stelle": "{n, plural, =0 {No one} one {One person} other {# people}} in the picture at {zeit}.",
+      "puckJa": "Puck detected.",
+      "puckNein": "Puck not detected.",
+      "verlauf": "People in the picture over time, at most {max}",
+      "vorheriges": "Back one second",
+      "naechstes": "Forward one second",
+      "grenzen": "Model: {modell}. Everyone in the picture counts, including referees and spectators. People who are hidden or very small are often missed.",
+      "ohnePuck": "This model does not detect the puck.",
+      "neu": "Run again",
+      "abbrechen": "Cancel",
+      "ergebnisLoeschen": "Delete result",
+      "loeschen": "Delete",
+      "loeschenTitel": "Delete the result?",
+      "loeschenText": "You can start detection again at any time.",
+      "werSieht": "Only team staff who may see the team's videos can see the result, even if the video is shared. Nobody is identified by name.",
+      "erlauben": "Allow detection",
+      "erlaubenHinweis": "Coaches can then have individual videos analysed. Update the privacy notice and the checklist first.",
+      "ausTitel": "Turn detection off?",
+      "ausText": "All results of the club are deleted. The videos stay.",
+      "ausKnopf": "Turn off",
+      "art": {
+        "puck": "Puck",
+        "goaltender": "Goaltender",
+        "referee": "Referee"
+      }
     }
   },
   "massnahmen": {

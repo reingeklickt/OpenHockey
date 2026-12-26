@@ -7,8 +7,9 @@
   "ignoreBinaries": ["ffmpeg"],
   "workspaces": {
     ".": {
-      // Aufgerufen in docker/*.Dockerfile.
-      "entry": ["scripts/third-party-licenses.mjs"]
+      // Aufgerufen in docker/*.Dockerfile; Analyse-Dienst (#55) mit eigenem package.json außerhalb des Workspace.
+      "entry": ["scripts/third-party-licenses.mjs", "services/video-analysis/server.mjs"],
+      "ignoreDependencies": ["onnxruntime-node"]
     },
     "apps/web": {
       // Service Worker, von der App per URL angemeldet.

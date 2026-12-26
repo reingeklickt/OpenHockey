@@ -82,3 +82,14 @@
 .link { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-link); font-weight: 600; }
 
 .actionLink { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--c-link); }
+
+/* #55 Video III: Funde über dem Bild (hell auf dunklem Rand, auf Eis und Bande lesbar) und Verlauf der Personen im Bild */
+.found { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.foundBack, .foundBox { fill: none; vector-effect: non-scaling-stroke; }
+.foundBack { stroke: #000; stroke-width: 4px; }
+.foundBox { stroke: #fff; stroke-width: 2px; }
+.foundBox[data-label="puck"] { stroke: #ffd60a; }
+.foundText { font-size: 14px; font-weight: 600; fill: #fff; stroke: #000; stroke-width: 3px; paint-order: stroke; }
+.strip { display: block; width: 100%; height: 56px; border-radius: var(--radius-sm); background: var(--c-fill); cursor: pointer; }
+.stripBar { fill: var(--tint); }
+.stripNow { stroke: var(--c-text); stroke-width: 2px; vector-effect: non-scaling-stroke; }

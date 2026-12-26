@@ -3454,6 +3454,41 @@
       "tempo": "Tempo",
       "hinweis": "Erst jedes Video an die passende Stelle bringen (unter dem Bild), dann laufen beide zusammen weiter.",
       "werSieht": "Zum Vergleich stehen nur Videos des Teams, die du ganz sehen darfst."
+    },
+    "erkennung": {
+      "titel": "Automatische Erkennung",
+      "start": "Ein Programm sucht in jeder Sekunde des Videos die Personen im Bild. Das dauert je nach Rechner einige Minuten bis zur Länge des Videos.",
+      "starten": "Erkennung starten",
+      "wartet": "In der Warteschlange.",
+      "laeuft": "Läuft: {fertig} von {gesamt} Bildern.",
+      "fehlgeschlagen": "Die Erkennung hat nicht geklappt. Bitte neu starten. Klappt es wieder nicht, hilft der Betreiber des Servers.",
+      "zeigen": "Im Standbild einzeichnen",
+      "zeigenHinweis": "Hält das Video an. Beim Abspielen sind die Rahmen ausgeblendet.",
+      "stelle": "{n, plural, =0 {Bei {zeit} keine Person} one {Bei {zeit} eine Person} other {Bei {zeit} # Personen}} im Bild.",
+      "puckJa": "Puck erkannt.",
+      "puckNein": "Puck nicht erkannt.",
+      "verlauf": "Personen im Bild über die Zeit, höchstens {max}",
+      "vorheriges": "Eine Sekunde zurück",
+      "naechstes": "Eine Sekunde vor",
+      "grenzen": "Modell: {modell}. Mitgezählt werden alle Personen im Bild, auch Schiedsrichter und Zuschauer. Verdeckte und sehr kleine fehlen oft.",
+      "ohnePuck": "Den Puck erkennt dieses Modell nicht.",
+      "neu": "Neu berechnen",
+      "abbrechen": "Abbrechen",
+      "ergebnisLoeschen": "Ergebnis löschen",
+      "loeschen": "Löschen",
+      "loeschenTitel": "Ergebnis löschen?",
+      "loeschenText": "Die Erkennung lässt sich jederzeit neu starten.",
+      "werSieht": "Das Ergebnis sieht nur der Trainerstab, der die Videos des Teams sehen darf, auch wenn das Video geteilt ist. Niemand wird mit Namen erkannt.",
+      "erlauben": "Erkennung erlauben",
+      "erlaubenHinweis": "Trainer können dann einzelne Videos auswerten lassen. Vorher Datenschutzhinweise und Prüfliste ergänzen.",
+      "ausTitel": "Erkennung ausschalten?",
+      "ausText": "Alle Ergebnisse des Vereins werden gelöscht. Die Videos bleiben.",
+      "ausKnopf": "Ausschalten",
+      "art": {
+        "puck": "Puck",
+        "goaltender": "Torhüter",
+        "referee": "Schiedsrichter"
+      }
     }
   },
   "massnahmen": {
