@@ -211,7 +211,7 @@ Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicher
 
 **Update von v0.10.1:** Eine Migration (`0047`) läuft von selbst. Sie entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
 
-- **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `127.0.0.1:3000` ändern. Ab dieser Version warnt `update.sh` davor.
+- **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. Ab dieser Version warnt `update.sh` davor.
 - **Mail** geht nur noch verschlüsselt raus. Mit `smtp://` muss der Mailserver STARTTLS mit gültigem Zertifikat anbieten, sonst scheitert der Versand und die Verwaltung zeigt einen Hinweis. Ausgenommen sind Mailserver auf demselben Rechner (`localhost`) oder im Compose-Netz. Angaben wie `?ignoreTLS=true` oder `?tls.rejectUnauthorized=false` in `SMTP_URL` lehnt der Start ab.
 
 **Update von v0.10.0:** Keine Migration, in `.env` ist nichts Neues nötig, nur Fehlerbehebungen (siehe CHANGELOG).

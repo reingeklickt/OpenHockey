@@ -1,5 +1,7 @@
 # Schutz sensibler Daten (Paket 1 und 2)
 
+**Baustand:** Paket 1 (Teile A, B, C) ist gebaut, zusammen mit diesem Plan in einem PR. Paket 2 (D, E, F) steht noch aus. Beim Bau geändert: Personen erkennt die Löschliste am Zustand statt am Audit-Log (ein Konto ohne Verein hinterlässt dort keine Zeile), und Listen bleiben liegen, bis keine Sicherung mehr so alt sein kann (sonst brächte eine zweite Wiederherstellung Widerrufenes zurück).
+
 Stand: 26.12.2026, Plan aus `/plan-eng-review`, geprüft gegen main 39ec341 (v0.10.1). Der Code wurde gelesen, nicht im laufenden Betrieb angegriffen.
 Alle heutigen Funktionen bleiben erhalten. Ohne eingeschaltete sensible Bereiche ändert sich für Vereine nur der Betrieb (Port, Mail, Wiederherstellung).
 
