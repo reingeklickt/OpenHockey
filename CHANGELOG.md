@@ -19,6 +19,13 @@ Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Mails gehen im Betrieb nur noch verschlüsselt an den Mailserver. Bietet er das nicht an, scheitert der Versand sichtbar, statt Einladungslinks offen zu verschicken.
 - Einwilligungen zu Wellness, Belastung, Fitnessdaten, Vitalwerten, Gesundheit und Video speichern, welche Fassung des Textes angezeigt wurde.
 
+### Sicherheit
+- Vereinsweite Rechte gelten nur noch für Teams des eigenen Vereins. Laufen mehrere Vereine auf einer Installation, konnte jemand mit einem vereinsweiten Recht und der ID eines fremden Teams bei Gesundheit, Wellness und Video die Namen der Spieler sehen, bei Gesundheit auch die Spielfähigkeit. Verletzungseinträge waren nicht betroffen.
+- Antworten zur Belastung sieht nur, wer das Recht dafür hat. Bisher reichte über eine Gruppe das Recht für Wellness. Ist der Bereich ausgeschaltet, sind auch alte Antworten nicht mehr abrufbar.
+- Der Anzeigename lässt sich nicht mehr an der App vorbei ändern: Von der Anmeldung sind nur noch die Endpunkte erreichbar, die die App nutzt.
+- „Passwort vergessen“ wartet nicht mehr auf den Mailserver. Bisher ließ sich an der Dauer erkennen, ob es zu einer E-Mail ein Konto gibt.
+- Betrieb: Die Web-App läuft im Container ohne root.
+
 ### Behoben
 - Daten importieren: Die Vorschau verrät nicht mehr, ob eine E-Mail schon ein Konto in einem anderen Verein hat. Neue und bekannte Personen ergeben dieselben Zahlen und Meldungen. Bestätigt eine Person mit Konto die Einladung, gelten jetzt auch Zeitraum, Funktion und Lizenzen aus der Datei. Dieselbe E-Mail bei zwei Spielern oder zwei eigene E-Mails bei einem Spieler sind ein Zeilenfehler.
 - Auskunft: In den Texten der Einschätzungen sind Namen anderer Spieler geschwärzt, wie schon bei den Videos. Beim Anonymisieren verschwindet der Name eines Spielers auch aus Einschätzungen anderer Spieler und aus Spielvorbereitungen.

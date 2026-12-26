@@ -23,5 +23,8 @@ COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public
 # Lizenz von OpenHockey und die Lizenztexte der mitgelieferten Bibliotheken (MIT, BSD, Apache verlangen das).
 COPY --from=build /app/LICENSE /app/THIRD_PARTY_LICENSES.txt ./
+# Wie die API ohne root. Next.js legt zur Laufzeit nur unter .next/cache etwas ab.
+RUN mkdir -p apps/web/.next/cache && chown node:node apps/web/.next/cache
+USER node
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
