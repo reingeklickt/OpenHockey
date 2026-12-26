@@ -162,5 +162,19 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     await page.reload();
     await expect(page.getByRole("region", { name: "Einwilligung Fitnessdaten aus Dateien" })).toBeVisible();
     await expect(consent).toHaveCount(0);
+
+    // QA ISSUE-002: Ist die Freigabe erloschen, steht der Hinweis einmal da und nicht neben einer zweiten Meldung.
+    const reauth = "Die Freigabe beim Anbieter gilt nicht mehr. Bitte neu verbinden.";
+    await page.route(/\/fitness\/polar\/sync$/, (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ message: reauth }) }));
+    await page.route(/\/api\/players\/[^/]+\/fitness$/, async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      for (const a of body.adapters) if (a.cloud) a.cloud.error = "reauth";
+      await route.fulfill({ response: res, json: body });
+    });
+    await cloud.getByRole("button", { name: "Jetzt abrufen" }).click();
+    await expect(cloud.getByRole("button", { name: "Neu verbinden" })).toBeEnabled();
+    await expect(cloud.getByText(reauth)).toHaveCount(1);
+    await page.unrouteAll({ behavior: "wait" });
   });
 });
