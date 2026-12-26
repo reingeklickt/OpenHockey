@@ -4,9 +4,9 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Ban, BellRing, CalendarPlus, Clock, MapPin, Pencil, SquarePen } from "lucide-react";
 import { localToUtc, utcToLocal } from "@openhockey/shared";
-import { api, dateLabel, download, timeRange, toneOf, useMe } from "../../../lib/api";
+import { api, dateLabel, download, timeRange, useMe } from "../../../lib/api";
 import {
-  Actions, Button, Field, Loading, LoadError, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, StatusPill, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
+  Actions, Button, Field, Loading, LoadError, SelectField, Notice, RsvpButtons, Section, Shell, SrOnly, Surface, useConfirm, useToast, WhoSees, type RsvpStatus,
 } from "../../../lib/ui";
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
 import { Attendance, TrainingPlans } from "./training";

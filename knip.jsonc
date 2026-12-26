@@ -1,0 +1,18 @@
+{
+  // `pnpm deadcode`: ungenutzte Dateien, Abhängigkeiten und Exporte.
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // Exporte, die nur in der eigenen Datei gebraucht werden, sind kein toter Code.
+  "ignoreExportsUsedInFile": true,
+  // Systemprogramme, kein npm-Paket.
+  "ignoreBinaries": ["ffmpeg"],
+  "workspaces": {
+    ".": {
+      // Aufgerufen in docker/*.Dockerfile.
+      "entry": ["scripts/third-party-licenses.mjs"]
+    },
+    "apps/web": {
+      // Service Worker, von der App per URL angemeldet.
+      "entry": ["public/sw.js"]
+    }
+  }
+}

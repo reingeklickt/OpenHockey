@@ -238,11 +238,10 @@ describe("M12 Teil B: Abstimmungen", () => {
       title: "Anonym", poll: { question: "Neuer Trikotsatz?", options: ["Ja", "Nein"], anonymous: true },
     })).expect(201)).body;
     const voters = ["eltern1@dummy.test", "eltern2@dummy.test", "eltern3@dummy.test"];
-    let yes = "";
     for (const [i, email] of voters.entries()) {
       const agent = await login(email);
       const p = (await agent.get(`/announcements/${r.id}`).expect(200)).body.poll;
-      yes = p.options[0].id;
+      const yes = p.options[0].id;
       await send(agent, "post", `/announcements/${r.id}/vote`, { optionIds: [i === 2 ? p.options[1].id : yes] }).expect(200);
       await send(agent, "post", `/announcements/${r.id}/vote`, { optionIds: [yes] }).expect(409);
       const seen = (await agent.get(`/announcements/${r.id}`).expect(200)).body.poll;

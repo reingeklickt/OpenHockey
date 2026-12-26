@@ -223,7 +223,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
                     {data.players.map((p) => (
                       <tr key={p.playerId}>
                         <th scope="row">{p.name}</th><td>{p.present}</td><td>{p.excused}</td><td>{p.unexcused}</td><td>{p.notRecorded || "–"}</td>
-                        <td>{p.rate === null ? "–" : `${p.rate} %`}</td><td>{p.asGuest || "–"}</td>
+                        <td>{p.rate === null ? "–" : `${p.rate}\u00a0%`}</td><td>{p.asGuest || "–"}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -51,26 +51,26 @@ wait_for "$WEB/"
 
 # Frische Installation: leer, die Einrichtung ist offen, der Code steht im Protokoll und öffnet die Vorschau des Testvereins.
 # Danach weiter mit dem Dummy-Verein, den die Prüfungen unten erwarten.
-curl -fsS "$WEB/api/first-run" | grep -q '"needed":true' || { echo "Frische Installation ist nicht leer"; exit 1; }
+grep -q '"needed":true' <<<"$(curl -fsS "$WEB/api/first-run")" || { echo "Frische Installation ist nicht leer"; exit 1; }
 setup_code=$(docker compose logs --no-color api | sed -n 's/.*Einrichtungscode: \([0-9A-Z-]*\).*/\1/p' | tail -n 1)
 [ -n "$setup_code" ] || { echo "Kein Einrichtungscode im Protokoll"; exit 1; }
 first_run=$(mktemp)
 { printf '{"code":"%s","apply":false,"file":' "$setup_code"; cat testdaten/testverein.json; printf '}'; } > "$first_run"
-curl -fsS -X POST "$WEB/api/first-run/test-club" -H 'content-type: application/json' -H 'Origin: https://localhost' --data-binary "@$first_run" \
-  | grep -q '"name":"EC Talsee Falken"' || { echo "Vorschau des Testvereins fehlgeschlagen"; exit 1; }
+preview=$(curl -fsS -X POST "$WEB/api/first-run/test-club" -H 'content-type: application/json' -H 'Origin: https://localhost' --data-binary "@$first_run")
+grep -q '"name":"EC Talsee Falken"' <<<"$preview" || { echo "Vorschau des Testvereins fehlgeschlagen"; exit 1; }
 rm -f "$first_run"
 
 # Dummy-Verein anlegen (Seed ist in Produktion gesperrt, hier ausdrücklich erlaubt).
 docker compose run --rm -e ALLOW_SEED=1 migrate pnpm --filter @openhockey/db seed
-curl -fsS "$WEB/api/first-run" | grep -q '"needed":false' || { echo "Einrichtung ist trotz Verein noch offen"; exit 1; }
+grep -q '"needed":false' <<<"$(curl -fsS "$WEB/api/first-run")" || { echo "Einrichtung ist trotz Verein noch offen"; exit 1; }
 
 # 0. Health über den Web-Proxy: Datenbank und Worker ok, Version aus VERSION
 health=$(curl -fsS "$WEB/api/health")
-echo "$health" | grep -q "\"status\":\"ok\",\"version\":\"$(tr -d '[:space:]' < VERSION)\"" || { echo "Health: $health"; exit 1; }
+grep -q "\"status\":\"ok\",\"version\":\"$(tr -d '[:space:]' < VERSION)\"" <<<"$health" || { echo "Health: $health"; exit 1; }
 
 # 0a. Video-Dienst läuft und bleibt oben (bricht er beim Start ab, startet Docker ihn neu und das Log zeigt den Fehler)
-for _ in $(seq 1 30); do docker compose logs --no-color video-worker | grep -q 'Video-Dienst läuft' && break; sleep 1; done
-docker compose logs --no-color video-worker | grep -q 'Video-Dienst läuft' \
+for _ in $(seq 1 30); do grep -q 'Video-Dienst läuft' <<<"$(docker compose logs --no-color video-worker)" && break; sleep 1; done
+grep -q 'Video-Dienst läuft' <<<"$(docker compose logs --no-color video-worker)" \
   || { echo "Video-Dienst nicht gestartet:"; docker compose logs --no-color video-worker | tail -n 30; exit 1; }
 sleep 3
 vw=$(docker compose ps -q video-worker)
@@ -94,7 +94,7 @@ cookie=$(grep -i '^set-cookie:' "$jar" | sed -E 's/^[^:]+: *([^;]+);.*/\1/' | pa
 
 # 2. Geschützte Daten über Proxy → API → Datenbank
 me=$(curl -fsS "$WEB/api/me" -H "Cookie: $cookie")
-echo "$me" | grep -q '"Petra Elternteil"' || { echo "/me ohne erwarteten Nutzer: $me"; exit 1; }
+grep -q '"Petra Elternteil"' <<<"$me" || { echo "/me ohne erwarteten Nutzer: $me"; exit 1; }
 curl -fsS "$WEB/api/me/events" -H "Cookie: $cookie" >/dev/null
 
 # 3. Falsches Passwort wird abgelehnt
@@ -111,7 +111,7 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' "$WEB/api/me")
 curl -fsS -X POST "$WEB/api/auth/request-password-reset" -H 'content-type: application/json' -H 'Origin: https://localhost' \
   -d '{"email":"eltern1@dummy.test","redirectTo":"https://localhost/reset"}' >/dev/null
 wait_mail() { # text
-  for _ in $(seq 1 45); do curl -fsS "$MAILPIT/api/v1/messages" | grep -q "$1" && return 0; sleep 1; done
+  for _ in $(seq 1 45); do grep -q "$1" <<<"$(curl -fsS "$MAILPIT/api/v1/messages")" && return 0; sleep 1; done
   echo "Keine Mail mit \"$1\" bei Mailpit angekommen" >&2; return 1
 }
 wait_mail 'Passwort zur'
@@ -119,8 +119,8 @@ wait_mail 'Passwort zur'
 psql_q() { docker compose exec -T db psql -U openhockey -d openhockey -tAc "$1"; }
 
 # 5a. Port der Web-App ohne Angabe nur lokal; TLS-Proxy (Profil tls) liefert die App unter WEB_URL, http leitet um
-docker compose port web 3000 | grep -qx '127.0.0.1:3000' || { echo "Web-App nicht nur lokal erreichbar: $(docker compose port web 3000)"; exit 1; }
-curl -fsSk "$PROXY/api/health" | grep -q '"status":"ok"' || { echo "TLS-Proxy liefert die App nicht"; exit 1; }
+grep -qx '127.0.0.1:3000' <<<"$(docker compose port web 3000)" || { echo "Web-App nicht nur lokal erreichbar: $(docker compose port web 3000)"; exit 1; }
+grep -q '"status":"ok"' <<<"$(curl -fsSk "$PROXY/api/health")" || { echo "TLS-Proxy liefert die App nicht"; exit 1; }
 [ "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:18080/)" = "308 https://localhost/" ] || { echo "http wird nicht auf https umgeleitet"; exit 1; }
 # Eine vorgetäuschte Client-Adresse kommt nicht durch (Ratenbegrenzung der Anmeldung zählt pro Adresse)
 curl -fsSk -o /dev/null -X POST "$PROXY/api/auth/sign-in/email" -H 'content-type: application/json' -H 'Origin: https://localhost' \
@@ -129,7 +129,7 @@ curl -fsSk -o /dev/null -X POST "$PROXY/api/auth/sign-in/email" -H 'content-type
 # Geheime Schlüssel stehen nicht im Zugriffsprotokoll
 curl -sSk -o /dev/null "$PROXY/api/calendar/geheim-abo.ics"; curl -sSk -o /dev/null "$PROXY/reset?token=geheim-token"
 access=$(docker compose --profile tls exec -T caddy cat /data/access/openhockey.log)
-echo "$access" | grep -q '/api/calendar/\*\*\*' && echo "$access" | grep -q 'token=\*\*\*' && ! echo "$access" | grep -q geheim \
+{ grep -q '/api/calendar/\*\*\*' <<<"$access" && grep -q 'token=\*\*\*' <<<"$access" && ! grep -q geheim <<<"$access"; } \
   || { echo "Zugriffsprotokoll nicht geschwärzt:"; echo "$access" | tail -n 3; exit 1; }
 
 # 6. Verein anlegen per Befehl im Produktionscontainer (NODE_ENV=production), Einladung kommt per SMTP an

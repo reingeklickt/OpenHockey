@@ -15,7 +15,7 @@ import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { setupApp } from "./setup";
 import { outbox } from "./mailer";
-import { PUSH_RUN_BUDGET_MS, NotificationWorker } from "./notifications";
+import { NotificationWorker } from "./notifications";
 import { buildPush, createPushSender, isAllowedPushEndpoint, pushTopic, setPushTestAgent, type SendPush } from "./push";
 import { PUSH_SENDER } from "./tokens";
 

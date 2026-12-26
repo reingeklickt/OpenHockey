@@ -141,7 +141,6 @@ describe("Einschätzungen", () => {
   });
 
   it("Anonymisieren entfernt den Namen auch bei Mitspielern und in der Spielvorbereitung", async () => {
-    const coach = await login("trainer@dummy.test");
     const ben = await player("Ben");
     const mate = await player("Anna");
     const full = `${mate.firstName} ${mate.lastName}`;

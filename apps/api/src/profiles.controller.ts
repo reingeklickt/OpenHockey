@@ -2,7 +2,7 @@ import {
   BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Post, Inject, NotFoundException, Param, Patch, Put, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
   ADULT_AGE, ageOn, bodyBmi, bodyEntrySchema, can, contactSchema, formerReviewSchema, clubTransferSchema, loanSchema, jerseyNumberSchema, licensesSchema, localDate, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
@@ -44,7 +44,7 @@ export class ProfilesController {
   @Patch("players/:id/sport")
   async setSport(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
-    const p = await this.player(a, id);
+    await this.player(a, id);
     const now = new Date();
     const res = { type: "player" as const, clubId: a.clubId, playerId: id, teamIds: await playerTeamIdsAt(this.db, id, now) };
     if (!can(a, "player:view", res, now) && !can(a, "profile:sport", res, now)) throw new NotFoundException();

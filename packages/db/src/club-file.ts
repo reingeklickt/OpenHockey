@@ -118,7 +118,6 @@ const mapVoterKey = (key: unknown, map: (id: string) => string) => {
   if (!m) throw new ClubFileError("Ungültige Stimme in einer Abstimmung");
   return `${m[1]}:${map(m[2]!)}`;
 };
-const hasVoterKey = (name: string) => name === "poll_ballots" || name === "poll_votes";
 
 /** Verein als Datei ausgeben. Nur für Testvereine: bricht ab, sobald ein Konto eine echte Adresse hat. */
 export async function exportClubFile(db: Db, clubId: string, now = new Date()): Promise<ClubFile> {

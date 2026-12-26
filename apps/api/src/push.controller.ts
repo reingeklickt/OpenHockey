@@ -46,6 +46,7 @@ export class PushController {
     }), body);
     if (!pushEnabled(this.cfg)) throw new ConflictException("Push ist auf diesem Server nicht eingerichtet");
     if (!isAllowedPushEndpoint(input.endpoint, this.cfg)) throw new BadRequestException("Dieser Push-Dienst wird nicht unterstützt.");
+    // eslint-disable-next-line no-control-regex -- Steuerzeichen sollen gerade weg
     const label = (input.deviceLabel ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 60);
     const values = { userId: req.user.id, p256dh: input.keys.p256dh, authEnc: encryptSecret(input.keys.auth, this.cfg.APP_SECRET), deviceLabel: label, createdAt: new Date(), lastError: null };
     await this.db.transaction(async (tx) => {

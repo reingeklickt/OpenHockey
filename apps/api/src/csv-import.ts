@@ -46,7 +46,7 @@ export function parseDay(v: string): string | null {
 export function parsePlayerCsv(csv: string, today = new Date().toISOString().slice(0, 10)): CsvResult {
   const errors: CsvResult["errors"] = [];
   if (Buffer.byteLength(csv, "utf8") > IMPORT_MAX_BYTES) return { rows: [], errors: [{ line: 0, message: "Datei ist größer als 1 MB" }] };
-  const parsed = Papa.parse<string[]>(csv.replace(/^﻿/, ""), { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"] });
+  const parsed = Papa.parse<string[]>(csv.replace(/^\uFEFF/, ""), { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"] });
   const data = parsed.data;
   for (const e of parsed.errors) if (e.code !== "UndetectableDelimiter") errors.push({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" });
   if (data.length === 0) return { rows: [], errors: [{ line: 0, message: "Datei ist leer" }] };

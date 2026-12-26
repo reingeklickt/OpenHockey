@@ -207,7 +207,7 @@ describe("M16 Datenschutz", () => {
     const exp = (await admin.get(`/players/${carla}/export`).expect(200)).body;
     const metrics = (exp.measurements ?? exp.data?.measurements ?? []).map((m: any) => m.metric);
     expect(metrics).toEqual(expect.arrayContaining(["Größe", "Sprint vorwärts auf dem Eis (30 m)"]));
-    expect((exp.measurements ?? exp.data?.measurements).find((m: any) => m.testDay === "Eistest")).toMatchObject({ category: "test", attempt: 1, unit: "s" });
+    expect((exp.measurements ?? exp.data.measurements).find((m: any) => m.testDay === "Eistest")).toMatchObject({ category: "test", attempt: 1, unit: "s" });
 
     await db.transaction((tx) => anonymizePlayer(tx as any, carla, "00000000-0000-0000-0000-000000000000"));
     const left = await db.select({ metricId: s.measurements.metricId }).from(s.measurements).where(eq(s.measurements.playerId, carla));

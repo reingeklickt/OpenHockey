@@ -1,5 +1,5 @@
 import {
-  Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, Param, Post, Put, Req, Res, UseGuards,
+  ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, Param, Post, Req, Res, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";

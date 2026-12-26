@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { readFileSync } from "node:fs";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
@@ -34,12 +34,6 @@ async function login(email: string) {
 const playerId = async (firstName: string) => (await db.select().from(s.players).where(and(eq(s.players.firstName, firstName), eq(s.players.clubId, ids.clubId))))[0]!.id;
 
 /** Werte eines Spielers in der Kategorie Wellness. */
-async function wellnessValues(pid: string) {
-  const ms = await db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.category, "wellness")));
-  if (!ms.length) return [];
-  return db.select().from(s.measurements).where(and(eq(s.measurements.playerId, pid), inArray(s.measurements.metricId, ms.map((m) => m.id))));
-}
-
 beforeAll(async () => {
   const admin = createDb(URL.replace(/\/[^/]+$/, "/postgres"));
   await admin.pool.query(`drop database if exists ${DB}`).catch(() => {});

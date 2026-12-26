@@ -103,7 +103,7 @@ export const monthLabel = (m: string) =>
 export const getParam = (k: string) => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(k));
 export function setParams(p: Record<string, string | null>) {
   const u = new URL(window.location.href);
-  for (const [k, v] of Object.entries(p)) v ? u.searchParams.set(k, v) : u.searchParams.delete(k);
+  for (const [k, v] of Object.entries(p)) { if (v) u.searchParams.set(k, v); else u.searchParams.delete(k); }
   window.history.replaceState(null, "", u);
 }
 

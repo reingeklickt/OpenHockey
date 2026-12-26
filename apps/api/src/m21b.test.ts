@@ -28,8 +28,6 @@ async function login(email: string) {
   return agent;
 }
 const playerId = async (firstName: string) => (await db.select().from(s.players).where(and(eq(s.players.firstName, firstName), eq(s.players.clubId, ids.clubId))))[0]!.id;
-const metricId = async (key: string, clubId = ids.clubId) =>
-  (await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.key, key))))[0]!.id;
 
 beforeAll(async () => {
   const admin = createDb(URL.replace(/\/[^/]+$/, "/postgres"));

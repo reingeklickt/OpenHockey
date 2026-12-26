@@ -92,8 +92,10 @@ if [ -n "$lists" ] || [ -n "$(in_pending 'ls erledigt/erasures-*.jsonl 2>/dev/nu
   echo "Hole Löschungen und Widerrufe nach ..."
   # Vor dem Start der API: sonst wären gelöschte Daten kurz wieder sichtbar.
   # Auch die Listen früherer Wiederherstellungen: Diese Sicherung kann etwas enthalten, das in der damals eingespielten noch fehlte.
+  # shellcheck disable=SC2016 # $f gehört der Shell im Container
   in_pending 'for f in erasures-*.jsonl erledigt/erasures-*.jsonl; do [ ! -e "$f" ] || cat "$f" || exit 1; done' < /dev/null | docker compose run --rm --no-deps -T api pnpm --silent erasures:apply \
     || die "Löschungen konnten nicht nachgeholt werden. OpenHockey bleibt gestoppt, bitte NICHT von Hand starten: gelöschte Daten wären wieder sichtbar. Ursache beheben und scripts/restore.sh erneut aufrufen, die Löschliste liegt in $(backup_dir)/pending."
+  # shellcheck disable=SC2016 # $f gehört der Shell im Container
   in_pending 'rm -f erasures-*.jsonl.tmp && mkdir -p erledigt && for f in erasures-*.jsonl; do [ ! -e "$f" ] || mv "$f" erledigt/; done' < /dev/null
 fi
 echo "Starte OpenHockey und warte, bis alle Dienste bereit sind ..."

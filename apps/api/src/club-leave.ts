@@ -1,6 +1,6 @@
 import { ConflictException } from "@nestjs/common";
-import { and, asc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { enqueueSystemMail, staffOrAdminIds, schema as s, type Db, type Tx } from "@openhockey/db";
+import { and, asc, eq, gt, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { enqueueSystemMail, staffOrAdminIds, schema as s, type Tx } from "@openhockey/db";
 
 /** Ist das Konto im Verein bekannt (Rolle, Trainerstab, Elternteil, eigener Spieler oder laufende Gruppe)? Quelle: View club_people. */
 export { personInClub } from "@openhockey/db";

@@ -11,10 +11,8 @@
   "devDependencies": {
     "@openhockey/db": "workspace:*",
     "@playwright/test": "1.63.0",
-    "@types/mailparser": "^3.4.5",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
-    "@types/smtp-server": "^3.5.10",
     "mailparser": "^3.7.1",
     "pg": "^8.13.0",
     "smtp-server": "^3.13.6",

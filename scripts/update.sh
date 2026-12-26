@@ -11,7 +11,7 @@ source scripts/lib.sh
 main() {
 tag=${1:-}
 [ -n "$tag" ] || die "Aufruf: scripts/update.sh <tag>  (vorhandene Versionen: git tag --list)"
-git diff --quiet && git diff --cached --quiet || die "Es gibt lokale Änderungen im Arbeitsverzeichnis. Bitte erst sichern oder zurücksetzen (git status)."
+{ git diff --quiet && git diff --cached --quiet; } || die "Es gibt lokale Änderungen im Arbeitsverzeichnis. Bitte erst sichern oder zurücksetzen (git status)."
 old=$(git describe --tags --always)
 warn_open_port
 
@@ -38,7 +38,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose build
 docker compose up -d
 echo "Warte auf die neue Version (höchstens 3 Minuten) ..."
 for _ in $(seq 1 90); do
-  if curl -fsS http://127.0.0.1:3001/health 2>/dev/null | grep -q "\"version\":\"$want\""; then
+  if grep -q "\"version\":\"$want\"" <<<"$(curl -fsS http://127.0.0.1:3001/health 2>/dev/null)"; then
     trap - ERR
     echo "Update auf $tag abgeschlossen (Version $want läuft)."
     exit 0

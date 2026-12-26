@@ -1,5 +1,5 @@
 import {
-  ATTENDANCE_DE, COMPETITION_KIND_DE, EVENT_ROLE_DE, EVENTS_SCOPE_DE, GAME_EVENT_TYPE_DE, GAME_STATUS_DE, LINEUP_SLOT_DE, LIVE_BUTTON_DE, LOAN_DE,
+  ATTENDANCE_DE, COMPETITION_KIND_DE, EVENTS_SCOPE_DE, GAME_EVENT_TYPE_DE, GAME_STATUS_DE, LINEUP_SLOT_DE, LIVE_BUTTON_DE, LOAN_DE,
   BODY_KINDS, MEMBERSHIP_KIND_DE, PENALTY_KIND_DE, TEST_GROUP_DE, TEST_PICK_DE, TEST_VALUE_TYPE_DE, POSITION_DE, ROLE_DE, SELF_EDIT_DE, SHOOTS_DE, SHOT_RESULT_DE, STAFF_ROLE_DE, STRENGTH_DE, VENUE_KIND_DE,
 } from "@openhockey/shared";
 import { tx } from "./locale";
@@ -32,7 +32,6 @@ export const GAME_EVENT_TYPE_L = localized("gameEventType", keysOf(GAME_EVENT_TY
 export const PENALTY_KIND_L = localized("penaltyKind", keysOf(PENALTY_KIND_DE));
 export const STRENGTH_L = localized("strength", keysOf(STRENGTH_DE));
 export const SHOT_RESULT_L = localized("shotResult", keysOf(SHOT_RESULT_DE));
-export const EVENT_ROLE_L = localized("eventRole", keysOf(EVENT_ROLE_DE));
 export const COMPETITION_KIND_L = localized("competitionKind", keysOf(COMPETITION_KIND_DE));
 export const GAME_STATUS_L = localized("gameStatus", keysOf(GAME_STATUS_DE));
 export const LINEUP_SLOT_L = localized("lineupSlot", keysOf(LINEUP_SLOT_DE));

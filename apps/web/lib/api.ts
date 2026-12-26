@@ -209,9 +209,6 @@ export function useMe() {
   return me;
 }
 
-export const TYPE_DE: Record<string, string> = { training: "Training", game: "Spiel", tournament: "Turnier" };
-export const STATUS_DE: Record<string, string> = { yes: "Zugesagt", no: "Abgesagt", maybe: "Vielleicht", open: "Offen" };
-
 export function fmt(iso: string, tz: string) {
   const d = new Date(iso);
   const year = (x: Date) => new Intl.DateTimeFormat(appLocale(), { timeZone: tz, year: "numeric" }).format(x);

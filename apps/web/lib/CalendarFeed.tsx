@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { CalendarSync, Copy } from "lucide-react";
 import { api, fmt } from "./api";
-import { Actions, Button, Notice, Section, Surface, Toggle, WhoSees } from "./ui";
+import { Actions, Button, Notice, Section, Surface, WhoSees } from "./ui";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import ui from "./ui/ui.module.css";
 import s from "./settings.module.css";

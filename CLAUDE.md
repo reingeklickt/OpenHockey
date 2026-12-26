@@ -20,6 +20,18 @@ UI, flag new or changed UI code that doesn't match DESIGN.md. Since M9 (v0.3.0) 
 use CSS modules and the tokens in `apps/web/app/tokens.css`; inline styles are only for
 dynamic values (e.g. a bar width or a CSS variable), anything else is a finding.
 
+## Health Stack
+
+- typecheck: pnpm typecheck
+- lint: pnpm lint
+- test: pnpm test
+- deadcode: pnpm deadcode
+- shell: shellcheck -x scripts/*.sh
+
+`pnpm test` needs Postgres and `TEST_DATABASE_URL` (see README). Existing lint findings (mostly `any`) are counted per file
+in `eslint-suppressions.json`; never raise those numbers, fix the new finding instead. After cleaning up, run
+`pnpm lint --prune-suppressions`.
+
 ## Mehrsprachigkeit
 Visible UI text goes into `packages/shared/messages/de.json` and `en.json` (same key in both), never directly
 into JSX; dates and numbers use `appLocale()` from `apps/web/lib/locale.ts`, never a fixed `"de-DE"`. See
