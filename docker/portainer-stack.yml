@@ -1,0 +1,147 @@
+# Testsystem auf einem Server mit Portainer und Traefik. Nur für erfundene Daten (Testverein), nie für einen echten Verein:
+# keine Sicherung, Mails bleiben im Postfach von Mailpit. Anleitung: docs/Teststack-Portainer.md. Echter Betrieb: docker-compose.yml.
+#
+# Die Images kommen fertig aus der Registry (.github/workflows/images.yml), auf dem Server wird nichts gebaut.
+# Kein Dienst veröffentlicht einen Port; von außen führt nur Traefik zur Web-App und zu Mailpit.
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  # Erzeugt beim ersten Start zufällige Geheimnisse in einem eigenen Volume. So steht keins in Portainer oder im Repo.
+  # Vorhandene bleiben, auch beim Aktualisieren. Das Mailpit-Passwort steht im Protokoll dieses Dienstes.
+  secrets:
+    image: postgres:16
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        cd /run/stack
+        for name in postgres app mailpit; do
+          [ -s "$$name" ] || { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$$name.tmp"; mv "$$name.tmp" "$$name"; }
+        done
+        printf 'test:%s\n' "$$(cat mailpit)" > mailpit-auth
+        # Lesbar für die Nutzer der anderen Container (postgres, node); das Volume hängt nur an diesem Stack.
+        chmod 444 postgres app mailpit mailpit-auth
+        echo "Mailpit: Benutzer test, Passwort $$(cat mailpit)"
+    network_mode: none
+    volumes: [secrets:/run/stack]
+    restart: "no"
+    logging: *logging
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: openhockey
+      POSTGRES_PASSWORD_FILE: /run/stack/postgres
+      POSTGRES_DB: openhockey
+    volumes: [dbdata:/var/lib/postgresql/data, secrets:/run/stack:ro]
+    depends_on: { secrets: { condition: service_completed_successfully } }
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openhockey"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    image: ghcr.io/reingeklickt/openhockey-api:${OPENHOCKEY_TAG:-main}
+    command:
+      - sh
+      - -ec
+      - |
+        export DATABASE_URL="postgres://openhockey:$$(cat /run/stack/postgres)@db:5432/openhockey"
+        exec pnpm --filter @openhockey/db migrate
+    environment:
+      NODE_ENV: production
+    volumes: [secrets:/run/stack:ro]
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+    logging: *logging
+
+  api:
+    image: ghcr.io/reingeklickt/openhockey-api:${OPENHOCKEY_TAG:-main}
+    command:
+      - sh
+      - -ec
+      - |
+        export DATABASE_URL="postgres://openhockey:$$(cat /run/stack/postgres)@db:5432/openhockey"
+        export APP_SECRET="$$(cat /run/stack/app)"
+        exec ./node_modules/.bin/tsx src/main.ts
+    environment:
+      NODE_ENV: production
+      WEB_URL: https://${OPENHOCKEY_HOST:?OPENHOCKEY_HOST setzen, z. B. openhockey-test.example.org}
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: OpenHockey Test <noreply@openhockey.invalid>
+      # Private Bereiche: Die Web-App und Traefik sprechen über Docker-Netze, deren Adressen je Server anders sind.
+      TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    volumes: [secrets:/run/stack:ro]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+      retries: 3
+
+  web:
+    image: ghcr.io/reingeklickt/openhockey-web:${OPENHOCKEY_TAG:-main}
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+    init: true
+    mem_limit: 384m
+    logging: *logging
+    networks: [default, traefik]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-traefik-net}
+      traefik.http.routers.openhockey-test.rule: Host(`${OPENHOCKEY_HOST}`)
+      traefik.http.routers.openhockey-test.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.openhockey-test.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.openhockey-test.middlewares: openhockey-test-noindex
+      traefik.http.middlewares.openhockey-test-noindex.headers.customresponseheaders.X-Robots-Tag: noindex, nofollow
+      traefik.http.services.openhockey-test.loadbalancer.server.port: "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+      retries: 3
+
+  # Fängt alle Mails ab, nichts geht nach draußen. Oberfläche mit Passwort unter https://<OPENHOCKEY_HOST>/mailpit/.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: mailpit
+      MP_UI_AUTH_FILE: /run/stack/mailpit-auth
+      MP_MAX_MESSAGES: "500"
+    volumes: [secrets:/run/stack:ro]
+    depends_on: { secrets: { condition: service_completed_successfully } }
+    mem_limit: 64m
+    logging: *logging
+    networks: [default, traefik]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-traefik-net}
+      traefik.http.routers.openhockey-test-mail.rule: Host(`${OPENHOCKEY_HOST}`) && PathPrefix(`/mailpit`)
+      traefik.http.routers.openhockey-test-mail.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.openhockey-test-mail.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.services.openhockey-test-mail.loadbalancer.server.port: "8025"
+
+networks:
+  default:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik-net}
+
+volumes:
+  dbdata:
+  secrets:
