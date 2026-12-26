@@ -159,6 +159,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string,
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
   await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
   await tx.delete(s.playerLoans).where(eq(s.playerLoans.playerId, playerId));
+  await tx.delete(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, playerId));
   // M12: Stimmen für den Spieler (Team-Abstimmungen). Anonyme bleiben als Zähler ohne Bezug.
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `p:${playerId}`));
   await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `p:${playerId}`));
@@ -248,6 +249,8 @@ export class PrivacyController {
         .where(and(eq(s.auditLog.clubId, a.clubId), playerAudit(id))).orderBy(asc(s.auditLog.at)).limit(EXPORT_LIMIT);
       const loans = await tx.select({ direction: s.playerLoans.direction, otherClub: s.playerLoans.otherClub, startsOn: s.playerLoans.startsOn, endsOn: s.playerLoans.endsOn, note: s.playerLoans.note })
         .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
+      const clubTransfers = await tx.select({ direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
+        .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id));
       const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
         .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
       const pollAnswers = await pollAnswersOf(tx, `p:${id}`);
@@ -301,7 +304,7 @@ export class PrivacyController {
           firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
           position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
         },
-        jerseyNumbers: numbers, loans,
+        jerseyNumbers: numbers, loans, clubTransfers,
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),

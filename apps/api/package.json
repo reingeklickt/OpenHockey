@@ -9,6 +9,7 @@
     "test": "vitest run",
     "vapid:generate": "tsx src/vapid-generate.ts",
     "club:create": "tsx src/club-create.ts",
+    "export:testverein-csv": "tsx src/export-testverein-csv.ts",
     "video-worker": "tsx src/video-worker-main.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

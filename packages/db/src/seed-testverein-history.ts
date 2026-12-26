@@ -2,6 +2,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import { eq } from "drizzle-orm";
 import { addDaysKeepLocalTime, localDate, localToUtc, PENALTY_MINUTES } from "@openhockey/shared";
 import * as s from "./schema";
+import { fixtureOn, periodMinutesOf } from "./seed-testverein-seasons";
 import type { Tx } from "./write";
 
 /**
@@ -32,7 +33,7 @@ export interface HistoryInput {
   rand: () => number;
   teams: HistoryTeam[];
   opponents: readonly string[];
-  homeVenue: { id: string; name: string };
+  venues: Record<"main" | "small", { id: string; name: string }>;
   people: { chair: string; squad: string; youth: string };
   groups: { board: string };
   isFreeDay: (date: string) => boolean;
@@ -41,24 +42,24 @@ export interface HistoryCounts { trainings: number; finishedGames: number; measu
 
 const WEEKS = 6;
 /** Teams mit Testtagen: Tests und plausible Werte für 12- und 20-Jährige (dazwischen linear). */
-const TEST_TEAMS = ["h1", "f1", "u20", "u17", "u15"];
-const TESTS: { key: string; at12: number; at20: number; attempts: number; decimals: number }[] = [
+export const TEST_TEAMS = ["h1", "f1", "u20", "u17", "u15"];
+export const TESTS: { key: string; at12: number; at20: number; attempts: number; decimals: number }[] = [
   { key: "test_sprint_ice_fwd", at12: 5.4, at20: 4.3, attempts: 2, decimals: 2 },
   { key: "test_sprint_30", at12: 5.5, at20: 4.4, attempts: 2, decimals: 2 },
   { key: "test_broad_jump", at12: 165, at20: 235, attempts: 3, decimals: 0 },
   { key: "test_pushups", at12: 22, at20: 46, attempts: 1, decimals: 0 },
 ];
 const EXERCISES: { title: string; description: string; durationMin: number; tags: string[] }[] = [
-  { title: "Einlaufen mit Scheibe", description: "Zwei Kreise in Gegenrichtung, Scheibe eng führen, auf Pfiff Tempo wechseln.", durationMin: 8, tags: ["Aufwärmen", "Technik"] },
-  { title: "Achterlauf um die Bullykreise", description: "Übersetzen vorwärts, zweite Runde rückwärts. Auf tiefe Knie achten.", durationMin: 8, tags: ["Schlittschuhlaufen"] },
-  { title: "Passen im Dreieck", description: "Drei Spieler, feste Abstände, Pass und nachlaufen. Nach zwei Minuten die Richtung wechseln.", durationMin: 10, tags: ["Passen"] },
-  { title: "Schuss aus dem Lauf", description: "Anlaufen über außen, Abschluss vor dem Bullykreis, danach vors Tor zum Abpraller.", durationMin: 12, tags: ["Schuss"] },
-  { title: "Eins gegen eins aus der Ecke", description: "Trainer spielt die Scheibe in die Ecke, zwei Spieler kämpfen darum, Abschluss erlaubt.", durationMin: 10, tags: ["Zweikampf"] },
-  { title: "Zwei gegen eins", description: "Angriff ab der roten Linie. Verteidiger nimmt den Pass weg, Torhüter den Schützen.", durationMin: 12, tags: ["Angriff", "Verteidigung"] },
-  { title: "Aufbau aus der eigenen Zone", description: "Fünf gegen null, dann mit zwei Störern. Erster Pass über die Außen.", durationMin: 12, tags: ["Taktik"] },
-  { title: "Überzahl in der Aufstellung", description: "Fünf gegen vier, zuerst ohne Druck, dann im Spieltempo.", durationMin: 15, tags: ["Taktik", "Überzahl"] },
-  { title: "Torhüter: Seitwärtsbewegung", description: "Schieben von Pfosten zu Pfosten mit Schuss nach jedem Stopp.", durationMin: 10, tags: ["Torhüter"] },
-  { title: "Kleinfeldspiel drei gegen drei", description: "Quer zum Eis, Wechsel alle 40 Sekunden.", durationMin: 15, tags: ["Spielform"] },
+  { title: "Einlaufen mit Scheibe", description: "Zwei Kreise in Gegenrichtung, Scheibe eng führen, auf Pfiff Tempo wechseln.", durationMin: 8, tags: ["aufwärmen", "technik"] },
+  { title: "Achterlauf um die Bullykreise", description: "Übersetzen vorwärts, zweite Runde rückwärts. Auf tiefe Knie achten.", durationMin: 8, tags: ["schlittschuhlaufen"] },
+  { title: "Passen im Dreieck", description: "Drei Spieler, feste Abstände, Pass und nachlaufen. Nach zwei Minuten die Richtung wechseln.", durationMin: 10, tags: ["passen"] },
+  { title: "Schuss aus dem Lauf", description: "Anlaufen über außen, Abschluss vor dem Bullykreis, danach vors Tor zum Abpraller.", durationMin: 12, tags: ["schuss"] },
+  { title: "Eins gegen eins aus der Ecke", description: "Trainer spielt die Scheibe in die Ecke, zwei Spieler kämpfen darum, Abschluss erlaubt.", durationMin: 10, tags: ["zweikampf"] },
+  { title: "Zwei gegen eins", description: "Angriff ab der roten Linie. Verteidiger nimmt den Pass weg, Torhüter den Schützen.", durationMin: 12, tags: ["angriff", "verteidigung"] },
+  { title: "Aufbau aus der eigenen Zone", description: "Fünf gegen null, dann mit zwei Störern. Erster Pass über die Außen.", durationMin: 12, tags: ["taktik"] },
+  { title: "Überzahl in der Aufstellung", description: "Fünf gegen vier, zuerst ohne Druck, dann im Spieltempo.", durationMin: 15, tags: ["taktik", "überzahl"] },
+  { title: "Torhüter: Seitwärtsbewegung", description: "Schieben von Pfosten zu Pfosten mit Schuss nach jedem Stopp.", durationMin: 10, tags: ["torhüter"] },
+  { title: "Kleinfeldspiel drei gegen drei", description: "Quer zum Eis, Wechsel alle 40 Sekunden.", durationMin: 15, tags: ["spielform"] },
 ];
 
 export async function seedTestvereinHistory(tx: Tx, h: HistoryInput): Promise<HistoryCounts> {
@@ -120,15 +121,14 @@ export async function seedTestvereinHistory(tx: Tx, h: HistoryInput): Promise<Hi
   const gameEvents: (typeof s.gameEvents.$inferInsert)[] = [];
   const gamePlayers: (typeof s.gameEventPlayers.$inferInsert)[] = [];
   teams.filter((t) => t.league).forEach((t, ti) => {
-    saturdays.forEach((date, w) => {
-      if (h.isFreeDay(date)) return;
+    saturdays.forEach((saturday) => {
+      const { date, time, home, opponent, venue } = fixtureOn({ startDate: h.seasonStart }, t.key, ti, saturday, h.opponents);
+      if (h.isFreeDay(date) || date >= dateAt(0)) return;
       const eventId = crypto.randomUUID();
       const gameId = crypto.randomUUID();
-      const home = (ti + w) % 2 === 1;
-      const opponent = h.opponents[(ti * 3 + w) % h.opponents.length]!;
-      const startsAt = localToUtc(`${date}T14:00`, tz);
+      const startsAt = localToUtc(`${date}T${time}`, tz);
       const endsAt = new Date(startsAt.getTime() + 150 * 60_000);
-      const periodMinutes = ["u13", "u11", "girls"].includes(t.key) ? 15 : 20;
+      const periodMinutes = periodMinutesOf(t.key);
       const goalies = shuffled(t.players.filter((p) => p.position === "goalie")).slice(0, 2);
       const defense = shuffled(t.players.filter((p) => p.position === "defense")).slice(0, 6);
       const forwards = shuffled(t.players.filter((p) => p.position === "forward")).slice(0, 12);
@@ -167,7 +167,7 @@ export async function seedTestvereinHistory(tx: Tx, h: HistoryInput): Promise<Hi
       });
 
       events.push({
-        id: eventId, teamId: t.id, type: "game", startsAt, endsAt, location: home ? h.homeVenue.name : `Auswärts bei ${opponent}`, venueId: home ? h.homeVenue.id : null,
+        id: eventId, teamId: t.id, type: "game", startsAt, endsAt, location: home ? h.venues[venue].name : `Auswärts bei ${opponent}`, venueId: home ? h.venues[venue].id : null,
         createdBy: coach(t), createdAt: localToUtc(`${h.seasonStart}T12:00`, tz),
       });
       games.push({ id: gameId, clubId, eventId, teamId: t.id, competitionId: competitions.get(t.id) ?? null, opponent, home, periodMinutes, status: "final", goalsFor, goalsAgainst, finishedAt: endsAt, createdBy: coach(t) });
@@ -211,7 +211,7 @@ export async function seedTestvereinHistory(tx: Tx, h: HistoryInput): Promise<Hi
     if (awayGame && t.players.length > 6) {
       const [driver, ...riders] = shuffled(t.players);
       const [car] = await tx.insert(s.carpools).values({
-        eventId: awayGame.id, driverUserId: driver!.answeredBy, seats: 4, departurePlace: "Parkplatz am Eisstadion", departsAt: new Date(awayGame.startsAt.getTime() - 2 * 3600_000), note: "Platz für Taschen ist da.",
+        eventId: awayGame.id, driverUserId: driver!.answeredBy, seats: 4, departurePlace: "Parkplatz an der Nordhalle", departsAt: new Date(awayGame.startsAt.getTime() - 2 * 3600_000), note: "Platz für Taschen ist da.",
       }).returning();
       await tx.insert(s.carpoolRiders).values([driver!, ...riders.slice(0, 2)].map((p) => ({ carpoolId: car!.id, playerId: p.id, requestedBy: p.answeredBy })));
     }
@@ -301,7 +301,7 @@ export async function seedTestvereinHistory(tx: Tx, h: HistoryInput): Promise<Hi
     { measureId: measure!.id, userId: coach(u17), function: "Training", status: "confirmed" as const, answeredByUserId: coach(u17), answeredAt: ago(4) },
   ]);
   await tx.insert(s.measureEvents).values([
-    { measureId: measure!.id, title: "Anreise", startsAt: localToUtc(`${camp}T10:00`, tz), endsAt: localToUtc(`${camp}T13:00`, tz), location: "Abfahrt am Eisstadion" },
+    { measureId: measure!.id, title: "Anreise", startsAt: localToUtc(`${camp}T10:00`, tz), endsAt: localToUtc(`${camp}T13:00`, tz), location: "Abfahrt an der Nordhalle" },
     { measureId: measure!.id, title: "Eistraining", startsAt: localToUtc(`${dateAt(41)}T09:00`, tz), endsAt: localToUtc(`${dateAt(41)}T11:00`, tz) },
   ]);
   await tx.insert(s.measureTasks).values([

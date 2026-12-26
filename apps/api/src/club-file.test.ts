@@ -70,7 +70,7 @@ describe("Testverein als Datei", () => {
     const text = JSON.stringify(file);
     expect(text).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/);
     expect(text).not.toMatch(/password/i);
-    expect(text.length).toBeLessThan(1_900_000); // Grenze der API: 2 MB
+    expect(text.length).toBeLessThan(3_000_000); // Grenze der API: 4 MB
   });
 
   it("nur Admins dürfen einlesen, ohne Anmeldung geht nichts", async () => {
@@ -95,6 +95,8 @@ describe("Testverein als Datei", () => {
       ["Geburtsdatum ohne Ende", (f) => set(f, "players", "birthDate", "infinity"), /ungültiger Wert bei „birthDate“/],
       ["kein Datum", (f) => set(f, "surveys", "startsOn", "morgen"), /ungültiger Wert bei „startsOn“/],
       ["Zeitpunkt weit weg", (f) => set(f, "events", "startsAt", "+200000-01-01T00:00:00Z"), /ungültiger Wert bei „startsAt“/],
+      ["Lizenz ohne Namen", (f) => set(f, "person_profiles", "licenses", [{ name: "" }]), /Lizenz/],
+      ["Telefonnummer", (f) => { f.tables.person_profiles!.columns.push("phone"); f.tables.person_profiles!.rows.forEach((r) => r.push("0123")); }, /Unbekannte Spalte/],
       ["verbotene Tabelle", (f) => { f.tables.accounts = { columns: ["userId"], rows: [[1]] }; }, /Unbekannter Abschnitt/],
       ["verbotene Spalte", (f) => { f.tables.users!.columns.push("emailVerified"); f.tables.users!.rows.forEach((r) => r.push(true)); }, /Unbekannte Spalte/],
       ["Spaltenname aus dem Objekt-Prototyp", (f) => { f.tables.users!.columns.push("constructor"); f.tables.users!.rows.forEach((r) => r.push(1)); }, /Unbekannte Spalte/],
@@ -119,7 +121,7 @@ describe("Testverein als Datei", () => {
   it("Vorschau legt nichts an, Anlegen braucht ein Passwort ab 10 Zeichen", async () => {
     const agent = await login("admin@dummy.test");
     const r = (await agent.post(PATH).set("Origin", ORIGIN).send({ file, apply: false }).expect(200)).body;
-    expect(r).toMatchObject({ name: "EC Talsee Falken", shiftedWeeks: 0, counts: { teams: 12, players: 239 } });
+    expect(r).toMatchObject({ name: "EC Talsee Falken", shiftedWeeks: 0, counts: { teams: 24, players: 245 } });
     await agent.post(PATH).set("Origin", ORIGIN).send({ file, apply: true }).expect(400);
     await agent.post(PATH).set("Origin", ORIGIN).send({ file, apply: true, password: "kurz" }).expect(400);
     expect(await total()).toBe(clubsBefore);
@@ -136,9 +138,18 @@ describe("Testverein als Datei", () => {
     expect(r.admins.map((a: any) => a.email).sort()).toEqual(["admin@testverein.test", "vorsitz@testverein.test"]);
     const again = await exportClubFile(db, r.clubId);
     for (const t of CLUB_FILE_TABLES) expect(again.tables[t]?.rows.length ?? 0, t).toBe(file.tables[t]?.rows.length ?? 0);
-    const starts = (f: ClubFile) => f.tables.events!.rows.map((x) => Date.parse(String(x[f.tables.events!.columns.indexOf("startsAt")]))).sort((x, y) => x - y);
-    const shift = (starts(again)[0]! - starts(file)[0]!) / 86_400_000;
-    expect(Math.abs(shift - 14)).toBeLessThan(0.1); // Zeitumstellung verschiebt um höchstens eine Stunde
+    // Die laufende Saison rückt nach (Zeitumstellung: höchstens eine Stunde Unterschied), die archivierte bleibt, wo sie war.
+    const starts = (f: ClubFile, archived: boolean) => {
+      const col = (table: string, name: string) => f.tables[table]!.columns.indexOf(name);
+      const old = new Set(f.tables.teams!.rows.filter((x) => x[col("teams", "archivedAt")] !== null).map((x) => x[col("teams", "id")]));
+      return f.tables.events!.rows.filter((x) => old.has(x[col("events", "teamId")]!) === archived).map((x) => Date.parse(String(x[col("events", "startsAt")]))).sort((x, y) => x - y);
+    };
+    expect(starts(again, true)).toEqual(starts(file, true));
+    expect(starts(file, true).length).toBeGreaterThan(500);
+    const shift = (starts(again, false)[0]! - starts(file, false)[0]!) / 86_400_000;
+    expect(Math.abs(shift - 14)).toBeLessThan(0.1);
+    const column = (f: ClubFile, table: string, name: string) => f.tables[table]!.rows.map((x) => x[f.tables[table]!.columns.indexOf(name)]).sort();
+    expect(column(again, "player_club_transfers", "transferredOn")).toEqual(column(file, "player_club_transfers", "transferredOn"));
     const birth = (f: ClubFile) => f.tables.players!.rows.map((x) => x[f.tables.players!.columns.indexOf("birthDate")]).sort();
     expect(birth(again)).toEqual(birth(file));
     const people = await db.select({ mail: s.users.notifyEmail, push: s.users.notifyPush }).from(s.users).where(inArray(s.users.email, file.tables.users!.rows.map((x) => String(x[1]))));

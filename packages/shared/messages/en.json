@@ -47,7 +47,8 @@
       "massnahmen": "Activities",
       "leistung": "Performance",
       "verein": "Club",
-      "ueberblick": "Overview"
+      "ueberblick": "Overview",
+      "datenimport": "Import data"
     }
   },
   "ui": {
@@ -2638,7 +2639,10 @@
     "aufgenommenZweitteam": "{name} added (second team, only nominated events).",
     "nichtMehrIn": "{name} is no longer in {team}.",
     "einladungVerschickt": "Invitation sent to {email}.",
-    "importErgebnis": "{created, plural, one {# player} other {# players}} imported, {invited, plural, one {# invitation} other {# invitations}} sent."
+    "importErgebnis": "{created, plural, one {# player} other {# players}} imported, {invited, plural, one {# invitation} other {# invitations}} sent.",
+    "wechselfristVon": "Transfer window from (optional)",
+    "wechselfristBis": "Transfer window to (optional)",
+    "wechselfristVonBis": ", transfer window {von} to {bis}"
   },
   "vereinsfarbe": {
     "vereinsfarbeGespeichert": "Club colour saved",
@@ -3517,7 +3521,8 @@
       "saisonwechsel": "Move rosters to the new season, roster planning",
       "gruppen": "Board, youth management and other groups with permissions",
       "werIstWer": "Org chart with offices and contact persons",
-      "einstellungen": "Areas, reminders, age limits, venues, club colour"
+      "einstellungen": "Areas, reminders, age limits, venues, club colour",
+      "datenimport": "Read teams, rosters, schedule, practices, duties and tests from CSV files"
     }
   },
   "leistung": {
@@ -3555,5 +3560,102 @@
     "widerrufenText": "Your consent ends and you cannot give it again. If no valid consent is left, your child’s data in this area is deleted immediately.",
     "widerrufen": "Your consent has been withdrawn.",
     "widerrufenKnopf": "Withdraw consent"
+  },
+  "vereinswechsel": {
+    "titel": "Club transfers",
+    "sichtbar": "Arrivals and departures are visible to everyone allowed to see this profile. The note is visible only to roster managers and admins, who also maintain the entries.",
+    "keine": "No club transfer recorded.",
+    "zugang": "Joined from {verein}",
+    "abgang": "Left for {verein}",
+    "entfernen": "Remove",
+    "entfernenName": "Remove club transfer {verein}",
+    "entfernenFrage": "Remove club transfer?",
+    "eintragenTitel": "Add club transfer",
+    "richtung": "Direction",
+    "kommt": "Joins us",
+    "geht": "Leaves us",
+    "andererVerein": "Other club",
+    "datum": "Date",
+    "notiz": "Note (optional)",
+    "kaderHinweis": "This entry does not change the roster. Remove the player from the team under “Club records”.",
+    "eintragen": "Add",
+    "abbrechen": "Cancel"
+  },
+  "datenimport": {
+    "titel": "Import data",
+    "einleitung": "One CSV file per area, ideally in the order of the list. You see what will happen before anything is saved. Existing entries stay unchanged.",
+    "nurAdmins": "Admins only.",
+    "erneut": "Try again",
+    "bereich": "Area and file",
+    "waehlen": "What would you like to import?",
+    "nummer": "{n}. {name}",
+    "spalten": "Columns of the file",
+    "pflicht": "Columns marked * are required, the others may be missing. The order does not matter.",
+    "vorlage": "Download template",
+    "vorlageDatei": "template",
+    "datei": "Choose file",
+    "laeuft": "Processing the file …",
+    "zuGross": "The file is larger than 1 MB. Please split it.",
+    "zeile": "Row {line}: {message}",
+    "weitere": "and {n} more",
+    "fehler": "{n, plural, one {One error} other {# errors}} in the file. Nothing will be imported.",
+    "hinweise": "{n, plural, one {One note} other {# notes}}",
+    "vorschau": "Preview of {datei}:",
+    "fertig": "Imported:",
+    "zahlen": "{neu} new, {ergaenzt} completed, {da} already there.",
+    "einladungen": "{n, plural, one {One person} other {# people}} will receive an invitation by email.",
+    "eingeladen": "{n, plural, one {One person} other {# people}} will now receive an invitation by email.",
+    "uebernehmen": "Import",
+    "abbrechen": "Cancel",
+    "arten": {
+      "teams": {
+        "name": "Seasons and teams",
+        "text": "Creates seasons with their transfer window, departments and teams. Teams of a past season are archived right away."
+      },
+      "venues": {
+        "name": "Venues",
+        "text": "Ice rinks, sports halls and other places of the club."
+      },
+      "ice-times": {
+        "name": "Ice times",
+        "text": "Fixed times per venue, team and weekday."
+      },
+      "players": {
+        "name": "Players, rosters and parents",
+        "text": "One row per player and team. Parents, and players aged 14 or over, receive an invitation if an email is given."
+      },
+      "staff": {
+        "name": "Coaching staff and licences",
+        "text": "Coaches, caretakers and team managers per team, with up to three licences and their expiry dates. New people receive an invitation."
+      },
+      "transfers": {
+        "name": "Club transfers",
+        "text": "Arrivals and departures. A departure ends the roster entry on that date. Transfers outside the transfer window are reported."
+      },
+      "trainings": {
+        "name": "Practices",
+        "text": "Practices with venue, and the number of attendees for past ones. Families are not notified."
+      },
+      "games": {
+        "name": "Schedule and results",
+        "text": "Games of all teams, including past seasons. Importing the same file again later with results adds them."
+      },
+      "duties": {
+        "name": "Duties at games",
+        "text": "Volunteer duties for existing events, optionally with the people who took them."
+      },
+      "exercises": {
+        "name": "Exercises",
+        "text": "Exercises for the club's collection."
+      },
+      "plans": {
+        "name": "Practice plans",
+        "text": "One row per exercise. Without a team it becomes a template, with a date it belongs to that practice, with players it is individual."
+      },
+      "tests": {
+        "name": "Performance tests",
+        "text": "Test values per player and attempt. The import creates the test day."
+      }
+    }
   }
 }

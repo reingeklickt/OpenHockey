@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedTestverein } from "@openhockey/db";
 import { ageOn } from "@openhockey/shared";
 import { appModule } from "./app.module";
@@ -40,10 +40,13 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(() => app?.close());
 
+/** Mit laufendem Team, also ohne die Abgänge zu anderen Vereinen (die haben weder Konto noch Eltern im Verein). */
+const currentPlayer = () => and(eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt), sql`exists (select 1 from team_memberships m where m.player_id = ${s.players.id} and m.valid_to is null)`);
+
 describe("QA 20.12. Testverein", () => {
   it("ISSUE-001: jeder Spieler hat jemanden, der zusagen kann (eigenes Konto ab 16, sonst Eltern)", async () => {
     const players = await db.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId })
-      .from(s.players).where(and(eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt)));
+      .from(s.players).where(currentPlayer());
     const links = await db.select({ playerId: s.parentPlayerLinks.playerId }).from(s.parentPlayerLinks);
     const linked = new Set(links.map((l) => l.playerId));
     const now = new Date();
@@ -53,7 +56,7 @@ describe("QA 20.12. Testverein", () => {
 
   it("QA 21.12. ISSUE-002: jeder Minderjährige hat ein Elternteil (sonst gilt keine Einwilligung für Gesundheit, Wellness, Video)", async () => {
     const players = await db.select({ id: s.players.id, birthDate: s.players.birthDate })
-      .from(s.players).where(and(eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt)));
+      .from(s.players).where(currentPlayer());
     const linked = new Set((await db.select({ playerId: s.parentPlayerLinks.playerId }).from(s.parentPlayerLinks)).map((l) => l.playerId));
     const now = new Date();
     const minors = players.filter((p) => ageOn(new Date(`${p.birthDate}T00:00:00Z`), now) < 18);
@@ -73,7 +76,8 @@ describe("QA 20.12. Testverein", () => {
     const c = new Intl.Collator("de");
     const sorted = [...ov.players].sort((x: any, y: any) => c.compare(x.lastName, y.lastName) || c.compare(x.firstName, y.firstName));
     expect(ov.players.map((p: any) => p.lastName)).toEqual(sorted.map((p: any) => p.lastName));
-    expect(ov.players.every((p: any) => p.teamNames.length > 0 && typeof p.birthYear === "number")).toBe(true);
+    expect(ov.players.every((p: any) => typeof p.birthYear === "number")).toBe(true);
+    expect(ov.players.filter((p: any) => p.teamNames.length === 0)).toHaveLength(6); // Abgänge der Wechselfrist
   });
 
   it("/review PR 168: Teams aus vergangenen Saisons stehen nicht unter dem Namen", async () => {

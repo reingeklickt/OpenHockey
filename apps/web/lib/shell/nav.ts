@@ -86,7 +86,7 @@ export const NAV: NavItem[] = [
   // Eltern und Spieler: alles rund ums eigene Team auf einer Seite.
   { section: "bereiche", href: "/team", label: "team", icon: UsersRound, show: (m) => !isCoachDesk(m) && hasClub(m), match: /^\/(team|kader|spieler|kontakte|statistik|tests\/vergleich|verein)(\/|$)|^\/video(\/|$)/, tab: true },
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
-  { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: seesClubArea, match: /^\/(vereinsbereich|verein|transfers|stammdaten|saisonwechsel|admin|gruppen|einstellungen)(\/|$)/ },
+  { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: seesClubArea, match: /^\/(vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|einstellungen)(\/|$)/ },
   // Am Rechner beim Namen unten in der Seitenleiste; am Handy im Menü.
   { section: "bereiche", href: "/konto", label: "meinKonto", icon: CircleUserRound, show: always, account: true },
 ];
@@ -96,6 +96,7 @@ export interface ClubTile { href: string; label: NavLabel; show: (me: Me) => boo
 export const CLUB_TILES: ClubTile[] = [
   { href: "/admin", label: "verwaltung", show: (m) => m.isAdmin },
   { href: "/stammdaten", label: "stammdaten", show: (m) => m.canManagePlayers },
+  { href: "/import", label: "datenimport", show: (m) => m.isAdmin },
   { href: "/transfers", label: "teamwechsel", show: (m) => m.canTransfer },
   { href: "/saisonwechsel", label: "saisonwechsel", show: (m) => m.canManagePlayers },
   { href: "/gruppen", label: "gruppen", show: (m) => m.canManageGroups },

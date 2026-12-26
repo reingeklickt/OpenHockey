@@ -1,0 +1,814 @@
+﻿saison;team;datum;uhrzeit;dienst;plaetze;hinweis;uebernommen_von
+2025/26;U13;13.09.2025;13:45;Kampfgericht;2;;carla.nowak@testverein.test|sophie.kraft@testverein.test
+2025/26;U13;13.09.2025;13:45;Kasse;1;;jan.lindner@testverein.test
+2025/26;U13;13.09.2025;13:45;Kiosk;2;;leon.frank@testverein.test|oliver.ullrich@testverein.test
+2025/26;Mädchen;13.09.2025;16:15;Kampfgericht;2;;emilia.graf@testverein.test|julia.lindner@testverein.test
+2025/26;Mädchen;13.09.2025;16:15;Kasse;1;;jonas.fuchs@testverein.test
+2025/26;Mädchen;13.09.2025;16:15;Kiosk;2;;andrea.kuhn@testverein.test|carsten.schmid@testverein.test
+2025/26;U17;14.09.2025;09:30;Kampfgericht;2;;ben.dietrich@testverein.test|philipp.roth@testverein.test
+2025/26;U17;14.09.2025;09:30;Kasse;1;;emil.schroeder@testverein.test
+2025/26;U17;14.09.2025;09:30;Kiosk;2;;elias.kaiser@testverein.test|theo.ullrich@testverein.test
+2025/26;Frauen 1;14.09.2025;15:00;Kampfgericht;2;;ida.graf@testverein.test|luisa.boehm@testverein.test
+2025/26;Frauen 1;14.09.2025;15:00;Kasse;1;;ronja.pohl@testverein.test
+2025/26;Frauen 1;14.09.2025;15:00;Kiosk;2;;petra.stein@testverein.test|spielerin@testverein.test
+2025/26;Herren 1;14.09.2025;18:00;Kampfgericht;2;;moritz.winkler@testverein.test|raphael.schroeder@testverein.test
+2025/26;Herren 1;14.09.2025;18:00;Kasse;1;;oliver.nowak@testverein.test
+2025/26;Herren 1;14.09.2025;18:00;Kiosk;2;;alexander.frank@testverein.test|sebastian.pfeiffer@testverein.test
+2025/26;U11;20.09.2025;11:15;Kampfgericht;2;;johanna.maier@testverein.test|katharina.vogel@testverein.test
+2025/26;U11;20.09.2025;11:15;Kasse;1;;nele.sauer@testverein.test
+2025/26;U11;20.09.2025;11:15;Kiosk;2;;elias.sommer@testverein.test|nicole.herrmann@testverein.test
+2025/26;U15;20.09.2025;14:00;Kampfgericht;2;;eltern@testverein.test|jonas.fuchs@testverein.test
+2025/26;U15;20.09.2025;14:00;Kasse;1;;isabel.neumann@testverein.test
+2025/26;U15;20.09.2025;14:00;Kiosk;2;;noah.schulz@testverein.test|svenja.winkler@testverein.test
+2025/26;U20;21.09.2025;12:15;Kampfgericht;2;;christian.martin@testverein.test|thomas.weiss@testverein.test
+2025/26;U20;21.09.2025;12:15;Kasse;1;;carsten.nowak@testverein.test
+2025/26;U20;21.09.2025;12:15;Kiosk;2;;florian.wendt@testverein.test|linus.thiel@testverein.test
+2025/26;Frauen 1b;21.09.2025;14:15;Kampfgericht;2;;jule.koch@testverein.test|vanessa.krause@testverein.test
+2025/26;Frauen 1b;21.09.2025;14:15;Kasse;1;;zoe.pfeiffer@testverein.test
+2025/26;Frauen 1b;21.09.2025;14:15;Kiosk;2;;lena.meyer@testverein.test|svenja.richter@testverein.test
+2025/26;Herren 2;21.09.2025;17:00;Kampfgericht;2;;malte.koenig@testverein.test|yannik.pfeiffer@testverein.test
+2025/26;Herren 2;21.09.2025;17:00;Kasse;1;;valentin.ullrich@testverein.test
+2025/26;Herren 2;21.09.2025;17:00;Kiosk;2;;ole.jung@testverein.test|tobias.ludwig@testverein.test
+2025/26;U13;27.09.2025;13:45;Kampfgericht;2;;jakob.keller@testverein.test|tilda.vogel@testverein.test
+2025/26;U13;27.09.2025;13:45;Kasse;1;;frieda.lehmann@testverein.test
+2025/26;U13;27.09.2025;13:45;Kiosk;2;;felix.otto@testverein.test|pia.schmid@testverein.test
+2025/26;Mädchen;27.09.2025;16:15;Kampfgericht;2;;jonas.fuchs@testverein.test|julia.lindner@testverein.test
+2025/26;Mädchen;27.09.2025;16:15;Kasse;1;;andrea.kuhn@testverein.test
+2025/26;Mädchen;27.09.2025;16:15;Kiosk;2;;eltern@testverein.test|leon.frank@testverein.test
+2025/26;U17;28.09.2025;09:30;Kampfgericht;2;;jule.peters@testverein.test|theo.ullrich@testverein.test
+2025/26;U17;28.09.2025;09:30;Kasse;1;;sebastian.hahn@testverein.test
+2025/26;U17;28.09.2025;09:30;Kiosk;2;;felix.vogel@testverein.test|lukas.lorenz@testverein.test
+2025/26;Frauen 1;28.09.2025;15:00;Kampfgericht;2;;hanna.berger@testverein.test|ronja.thiel@testverein.test
+2025/26;Frauen 1;28.09.2025;15:00;Kasse;1;;petra.stein@testverein.test
+2025/26;Frauen 1;28.09.2025;15:00;Kiosk;2;;sandra.hofmann@testverein.test|spielerin@testverein.test
+2025/26;Herren 1;28.09.2025;18:00;Kampfgericht;2;;felix.hofmann@testverein.test|raphael.schroeder@testverein.test
+2025/26;Herren 1;28.09.2025;18:00;Kasse;1;;markus.arnold@testverein.test
+2025/26;Herren 1;28.09.2025;18:00;Kiosk;2;;leon.richter@testverein.test|sebastian.pfeiffer@testverein.test
+2025/26;U11;04.10.2025;11:15;Kampfgericht;2;;dirk.schroeder@testverein.test|katharina.vogel@testverein.test
+2025/26;U11;04.10.2025;11:15;Kasse;1;;simon.nowak@testverein.test
+2025/26;U11;04.10.2025;11:15;Kiosk;2;;lina.seidel@testverein.test|stefanie.heinrich@testverein.test
+2025/26;U15;04.10.2025;14:00;Kampfgericht;2;;isabel.neumann@testverein.test|lara.hartmann@testverein.test
+2025/26;U15;04.10.2025;14:00;Kasse;1;;nora.vogel@testverein.test
+2025/26;U15;04.10.2025;14:00;Kiosk;2;;alexander.engel@testverein.test|andreas.ritter@testverein.test
+2025/26;U20;05.10.2025;12:15;Kampfgericht;2;;frank.voigt@testverein.test|michael.vogel@testverein.test
+2025/26;U20;05.10.2025;12:15;Kasse;1;;vanessa.sauer@testverein.test
+2025/26;U20;05.10.2025;12:15;Kiosk;2;;felix.sommer@testverein.test|nico.hartmann@testverein.test
+2025/26;Frauen 1b;05.10.2025;14:15;Kampfgericht;2;;anna.klein@testverein.test|vanessa.krause@testverein.test
+2025/26;Frauen 1b;05.10.2025;14:15;Kasse;1;;tilda.jaeger@testverein.test
+2025/26;Frauen 1b;05.10.2025;14:15;Kiosk;2;;paula.roth@testverein.test|svenja.schuster@testverein.test
+2025/26;Herren 2;05.10.2025;17:00;Kampfgericht;2;;stefan.voigt@testverein.test|vincent.lehmann@testverein.test
+2025/26;Herren 2;05.10.2025;17:00;Kasse;1;;raphael.winkler@testverein.test
+2025/26;Herren 2;05.10.2025;17:00;Kiosk;2;;henry.jaeger@testverein.test|samuel.berger@testverein.test
+2025/26;U13;11.10.2025;13:45;Kampfgericht;2;;frieda.lehmann@testverein.test|lena.bauer@testverein.test
+2025/26;U13;11.10.2025;13:45;Kasse;1;;julia.krause@testverein.test
+2025/26;U13;11.10.2025;13:45;Kiosk;2;;anna.sommer@testverein.test|sophie.kraft@testverein.test
+2025/26;Mädchen;11.10.2025;16:15;Kampfgericht;2;;carsten.schmid@testverein.test|eltern@testverein.test
+2025/26;Mädchen;11.10.2025;16:15;Kasse;1;;samuel.sauer@testverein.test
+2025/26;Mädchen;11.10.2025;16:15;Kiosk;2;;emma.kraft@testverein.test|leon.frank@testverein.test
+2025/26;U17;12.10.2025;09:30;Kampfgericht;2;;felix.vogel@testverein.test|jule.peters@testverein.test
+2025/26;U17;12.10.2025;09:30;Kasse;1;;florian.koch@testverein.test
+2025/26;U17;12.10.2025;09:30;Kiosk;2;;elias.kaiser@testverein.test|mia.sauer@testverein.test
+2025/26;Frauen 1;12.10.2025;15:00;Kampfgericht;2;;ronja.thiel@testverein.test|sara.pohl@testverein.test
+2025/26;Frauen 1;12.10.2025;15:00;Kasse;1;;clara.maier@testverein.test
+2025/26;Frauen 1;12.10.2025;15:00;Kiosk;2;;luisa.boehm@testverein.test|tilda.werner@testverein.test
+2025/26;Herren 1;12.10.2025;18:00;Kampfgericht;2;;alexander.frank@testverein.test|simon.weiss@testverein.test
+2025/26;Herren 1;12.10.2025;18:00;Kasse;1;;markus.seidel@testverein.test
+2025/26;Herren 1;12.10.2025;18:00;Kiosk;2;;felix.schaefer@testverein.test|raphael.schroeder@testverein.test
+2025/26;U11;18.10.2025;11:15;Kampfgericht;2;;ole.kuhn@testverein.test|samuel.sauer@testverein.test
+2025/26;U11;18.10.2025;11:15;Kasse;1;;till.weiss@testverein.test
+2025/26;U11;18.10.2025;11:15;Kiosk;2;;ella.seidel@testverein.test|stefanie.heinrich@testverein.test
+2025/26;U15;18.10.2025;14:00;Kampfgericht;2;;lara.hartmann@testverein.test|sophie.dietrich@testverein.test
+2025/26;U15;18.10.2025;14:00;Kasse;1;;johanna.krueger@testverein.test
+2025/26;U15;18.10.2025;14:00;Kiosk;2;;andreas.ritter@testverein.test|yannik.lang@testverein.test
+2025/26;U20;19.10.2025;12:15;Kampfgericht;2;;frieda.kuhn@testverein.test|linus.thiel@testverein.test
+2025/26;U20;19.10.2025;12:15;Kasse;1;;jens.maier@testverein.test
+2025/26;U20;19.10.2025;12:15;Kiosk;2;;carsten.schmid2@testverein.test|finn.brandt@testverein.test
+2025/26;Frauen 1b;19.10.2025;14:15;Kampfgericht;2;;alina.berger@testverein.test|jule.koch@testverein.test
+2025/26;Frauen 1b;19.10.2025;14:15;Kasse;1;;vanessa.krause@testverein.test
+2025/26;Frauen 1b;19.10.2025;14:15;Kiosk;2;;emma.berger@testverein.test|ronja.vogel@testverein.test
+2025/26;Herren 2;19.10.2025;17:00;Kampfgericht;2;;malte.seidel@testverein.test|samuel.friedrich@testverein.test
+2025/26;Herren 2;19.10.2025;17:00;Kasse;1;;samuel.berger@testverein.test
+2025/26;Herren 2;19.10.2025;17:00;Kiosk;2;;niklas.kraft@testverein.test|valentin.pfeiffer@testverein.test
+2025/26;U13;25.10.2025;13:45;Kampfgericht;2;;christian.pfeiffer@testverein.test|tilda.vogel@testverein.test
+2025/26;U13;25.10.2025;13:45;Kasse;1;;pia.schmid@testverein.test
+2025/26;U13;25.10.2025;13:45;Kiosk;2;;lena.bauer@testverein.test|sophie.kraft@testverein.test
+2025/26;Mädchen;25.10.2025;16:15;Kampfgericht;2;;julia.lindner@testverein.test|nele.maier@testverein.test
+2025/26;Mädchen;25.10.2025;16:15;Kasse;1;;eltern@testverein.test
+2025/26;Mädchen;25.10.2025;16:15;Kiosk;2;;andrea.kuhn@testverein.test|leon.frank@testverein.test
+2025/26;U17;26.10.2025;09:30;Kampfgericht;2;;christian.bauer@testverein.test|sebastian.hahn@testverein.test
+2025/26;U17;26.10.2025;09:30;Kasse;1;;lukas.hahn@testverein.test
+2025/26;U17;26.10.2025;09:30;Kiosk;2;;lukas.lorenz@testverein.test|philipp.roth@testverein.test
+2025/26;Frauen 1;26.10.2025;15:00;Kampfgericht;2;;hanna.schreiber@testverein.test|katrin.ritter@testverein.test
+2025/26;Frauen 1;26.10.2025;15:00;Kasse;1;;hanna.kuhn@testverein.test
+2025/26;Frauen 1;26.10.2025;15:00;Kiosk;2;;carla.walter@testverein.test|pia.moeller@testverein.test
+2025/26;Herren 1;26.10.2025;18:00;Kampfgericht;2;;felix.hofmann@testverein.test|thomas.friedrich@testverein.test
+2025/26;Herren 1;26.10.2025;18:00;Kasse;1;;robin.keller@testverein.test
+2025/26;Herren 1;26.10.2025;18:00;Kiosk;2;;markus.seidel@testverein.test|noah.winkler@testverein.test
+2025/26;U11;01.11.2025;11:15;Kampfgericht;2;;dirk.schroeder@testverein.test|silke.engel@testverein.test
+2025/26;U11;01.11.2025;11:15;Kasse;1;;katharina.vogel@testverein.test
+2025/26;U11;01.11.2025;11:15;Kiosk;2;;anton.thiel@testverein.test|ella.seidel@testverein.test
+2025/26;U15;01.11.2025;14:00;Kampfgericht;2;;andreas.ritter@testverein.test|lukas.klein@testverein.test
+2025/26;U15;01.11.2025;14:00;Kasse;1;;svenja.winkler@testverein.test
+2025/26;U15;01.11.2025;14:00;Kiosk;2;;isabel.neumann@testverein.test|johanna.krueger@testverein.test
+2025/26;U20;02.11.2025;12:15;Kampfgericht;2;;finn.brandt@testverein.test|frieda.kuhn@testverein.test
+2025/26;U20;02.11.2025;12:15;Kasse;1;;carsten.dietrich@testverein.test
+2025/26;U20;02.11.2025;12:15;Kiosk;2;;felix.sommer@testverein.test|jens.maier@testverein.test
+2025/26;Frauen 1b;02.11.2025;14:15;Kampfgericht;2;;ida.ebert@testverein.test|paula.roth@testverein.test
+2025/26;Frauen 1b;02.11.2025;14:15;Kasse;1;;svenja.richter@testverein.test
+2025/26;Frauen 1b;02.11.2025;14:15;Kiosk;2;;anna.klein@testverein.test|tilda.jaeger@testverein.test
+2025/26;Herren 2;02.11.2025;17:00;Kampfgericht;2;;raphael.winkler@testverein.test|tobias.ludwig@testverein.test
+2025/26;Herren 2;02.11.2025;17:00;Kasse;1;;florian.lang@testverein.test
+2025/26;Herren 2;02.11.2025;17:00;Kiosk;2;;malte.seidel@testverein.test|sebastian.richter@testverein.test
+2025/26;U11;08.11.2025;11:15;Kampfgericht;2;;simon.nowak@testverein.test|stefanie.heinrich@testverein.test
+2025/26;U11;08.11.2025;11:15;Kasse;1;;johanna.maier@testverein.test
+2025/26;U11;08.11.2025;11:15;Kiosk;2;;ben.hofmann@testverein.test|katharina.vogel@testverein.test
+2025/26;U15;08.11.2025;14:00;Kampfgericht;2;;lara.hartmann@testverein.test|noah.schulz@testverein.test
+2025/26;U15;08.11.2025;14:00;Kasse;1;;alexander.engel@testverein.test
+2025/26;U15;08.11.2025;14:00;Kiosk;2;;johanna.krueger@testverein.test|sophie.dietrich@testverein.test
+2025/26;U20;09.11.2025;12:15;Kampfgericht;2;;linus.thiel@testverein.test|vanessa.sauer@testverein.test
+2025/26;U20;09.11.2025;12:15;Kasse;1;;florian.wendt@testverein.test
+2025/26;U20;09.11.2025;12:15;Kiosk;2;;christian.martin@testverein.test|jens.maier@testverein.test
+2025/26;Frauen 1b;09.11.2025;14:15;Kampfgericht;2;;emma.berger@testverein.test|svenja.schuster@testverein.test
+2025/26;Frauen 1b;09.11.2025;14:15;Kasse;1;;jule.koch@testverein.test
+2025/26;Frauen 1b;09.11.2025;14:15;Kiosk;2;;greta.simon@testverein.test|lina.pfeiffer@testverein.test
+2025/26;Herren 2;09.11.2025;17:00;Kampfgericht;2;;samuel.berger@testverein.test|vincent.lehmann@testverein.test
+2025/26;Herren 2;09.11.2025;17:00;Kasse;1;;samuel.friedrich@testverein.test
+2025/26;Herren 2;09.11.2025;17:00;Kiosk;2;;henry.jaeger@testverein.test|malte.seidel@testverein.test
+2025/26;U13;15.11.2025;13:45;Kampfgericht;2;;julia.krause@testverein.test|svenja.brandt@testverein.test
+2025/26;U13;15.11.2025;13:45;Kasse;1;;lara.ziegler@testverein.test
+2025/26;U13;15.11.2025;13:45;Kiosk;2;;lea.krueger@testverein.test|oliver.ullrich@testverein.test
+2025/26;Mädchen;15.11.2025;16:15;Kampfgericht;2;;carsten.schmid@testverein.test|felix.voigt@testverein.test
+2025/26;Mädchen;15.11.2025;16:15;Kasse;1;;emma.kraft@testverein.test
+2025/26;Mädchen;15.11.2025;16:15;Kiosk;2;;andrea.kuhn@testverein.test|eltern@testverein.test
+2025/26;U17;16.11.2025;09:30;Kampfgericht;2;;carsten.stein@testverein.test|emil.schroeder@testverein.test
+2025/26;U17;16.11.2025;09:30;Kasse;1;;robin.koch@testverein.test
+2025/26;U17;16.11.2025;09:30;Kiosk;2;;lukas.lorenz@testverein.test|sebastian.hahn@testverein.test
+2025/26;Frauen 1;16.11.2025;15:00;Kampfgericht;2;;pia.wendt@testverein.test|vanessa.seidel@testverein.test
+2025/26;Frauen 1;16.11.2025;15:00;Kasse;1;;hanna.schreiber@testverein.test
+2025/26;Frauen 1;16.11.2025;15:00;Kiosk;2;;nicole.kaiser@testverein.test|ronja.pohl@testverein.test
+2025/26;Herren 1;16.11.2025;18:00;Kampfgericht;2;;sebastian.haas@testverein.test|till.pfeiffer@testverein.test
+2025/26;Herren 1;16.11.2025;18:00;Kasse;1;;alexander.frank@testverein.test
+2025/26;Herren 1;16.11.2025;18:00;Kiosk;2;;simon.weiss@testverein.test|yannik.sommer@testverein.test
+2025/26;U11;22.11.2025;11:15;Kampfgericht;2;;kai.stein@testverein.test|lina.seidel@testverein.test
+2025/26;U11;22.11.2025;11:15;Kasse;1;;katharina.vogel@testverein.test
+2025/26;U11;22.11.2025;11:15;Kiosk;2;;ben.hofmann@testverein.test|stefanie.heinrich@testverein.test
+2025/26;U15;22.11.2025;14:00;Kampfgericht;2;;lara.hartmann@testverein.test|svenja.winkler@testverein.test
+2025/26;U15;22.11.2025;14:00;Kasse;1;;alexander.engel@testverein.test
+2025/26;U15;22.11.2025;14:00;Kiosk;2;;julia.kraft@testverein.test|lukas.klein@testverein.test
+2025/26;U20;23.11.2025;12:15;Kampfgericht;2;;christian.martin@testverein.test|felix.sommer@testverein.test
+2025/26;U20;23.11.2025;12:15;Kasse;1;;frank.voigt@testverein.test
+2025/26;U20;23.11.2025;12:15;Kiosk;2;;carsten.nowak@testverein.test|frieda.kuhn@testverein.test
+2025/26;Frauen 1b;23.11.2025;14:15;Kampfgericht;2;;emma.berger@testverein.test|ida.ebert@testverein.test
+2025/26;Frauen 1b;23.11.2025;14:15;Kasse;1;;jule.koch@testverein.test
+2025/26;Frauen 1b;23.11.2025;14:15;Kiosk;2;;anna.klein@testverein.test|svenja.schuster@testverein.test
+2025/26;Herren 2;23.11.2025;17:00;Kampfgericht;2;;leon.schulz@testverein.test|yannik.pfeiffer@testverein.test
+2025/26;Herren 2;23.11.2025;17:00;Kasse;1;;vincent.lehmann@testverein.test
+2025/26;Herren 2;23.11.2025;17:00;Kiosk;2;;ole.jung@testverein.test|ralf.pfeiffer@testverein.test
+2025/26;U13;29.11.2025;13:45;Kampfgericht;2;;lea.krueger@testverein.test|silke.roth@testverein.test
+2025/26;U13;29.11.2025;13:45;Kasse;1;;anna.sommer@testverein.test
+2025/26;U13;29.11.2025;13:45;Kiosk;2;;christian.pfeiffer@testverein.test|sophie.kraft@testverein.test
+2025/26;Mädchen;29.11.2025;16:15;Kampfgericht;2;;carsten.schmid@testverein.test|eltern@testverein.test
+2025/26;Mädchen;29.11.2025;16:15;Kasse;1;;till.brandt@testverein.test
+2025/26;Mädchen;29.11.2025;16:15;Kiosk;2;;jonas.fuchs@testverein.test|samuel.sauer@testverein.test
+2025/26;U17;30.11.2025;09:30;Kampfgericht;2;;robin.koch@testverein.test|theo.ullrich@testverein.test
+2025/26;U17;30.11.2025;09:30;Kasse;1;;philipp.roth@testverein.test
+2025/26;U17;30.11.2025;09:30;Kiosk;2;;carsten.stein@testverein.test|maximilian.kaiser@testverein.test
+2025/26;Frauen 1;30.11.2025;15:00;Kampfgericht;2;;hanna.kuhn@testverein.test|pia.sommer@testverein.test
+2025/26;Frauen 1;30.11.2025;15:00;Kasse;1;;pia.moeller@testverein.test
+2025/26;Frauen 1;30.11.2025;15:00;Kiosk;2;;ronja.pohl@testverein.test|sara.pohl@testverein.test
+2025/26;Herren 1;30.11.2025;18:00;Kampfgericht;2;;alexander.frank@testverein.test|felix.schaefer@testverein.test
+2025/26;Herren 1;30.11.2025;18:00;Kasse;1;;oliver.nowak@testverein.test
+2025/26;Herren 1;30.11.2025;18:00;Kiosk;2;;markus.arnold@testverein.test|raphael.schroeder@testverein.test
+2025/26;U11;06.12.2025;11:15;Kampfgericht;2;;ben.hofmann@testverein.test|nele.sauer@testverein.test
+2025/26;U11;06.12.2025;11:15;Kasse;1;;katharina.vogel@testverein.test
+2025/26;U11;06.12.2025;11:15;Kiosk;2;;anton.thiel@testverein.test|kai.stein@testverein.test
+2025/26;U15;06.12.2025;14:00;Kampfgericht;2;;eltern@testverein.test|nora.vogel@testverein.test
+2025/26;U15;06.12.2025;14:00;Kasse;1;;andreas.ritter@testverein.test
+2025/26;U15;06.12.2025;14:00;Kiosk;2;;marie.sommer@testverein.test|svenja.winkler@testverein.test
+2025/26;U20;07.12.2025;12:15;Kampfgericht;2;;carsten.dietrich@testverein.test|florian.wendt@testverein.test
+2025/26;U20;07.12.2025;12:15;Kasse;1;;carsten.schmid2@testverein.test
+2025/26;U20;07.12.2025;12:15;Kiosk;2;;finn.brandt@testverein.test|nico.hartmann@testverein.test
+2025/26;Frauen 1b;07.12.2025;14:15;Kampfgericht;2;;paula.roth@testverein.test|zoe.pfeiffer@testverein.test
+2025/26;Frauen 1b;07.12.2025;14:15;Kasse;1;;svenja.richter@testverein.test
+2025/26;Frauen 1b;07.12.2025;14:15;Kiosk;2;;greta.simon@testverein.test|ronja.vogel@testverein.test
+2025/26;Herren 2;07.12.2025;17:00;Kampfgericht;2;;henry.jaeger@testverein.test|niklas.kraft@testverein.test
+2025/26;Herren 2;07.12.2025;17:00;Kasse;1;;ole.jung@testverein.test
+2025/26;Herren 2;07.12.2025;17:00;Kiosk;2;;florian.lang@testverein.test|malte.seidel@testverein.test
+2025/26;U13;13.12.2025;13:45;Kampfgericht;2;;julia.krause@testverein.test|lara.ziegler@testverein.test
+2025/26;U13;13.12.2025;13:45;Kasse;1;;silke.roth@testverein.test
+2025/26;U13;13.12.2025;13:45;Kiosk;2;;carla.nowak@testverein.test|malte.wolf@testverein.test
+2025/26;Mädchen;13.12.2025;16:15;Kampfgericht;2;;carsten.schmid@testverein.test|emilia.graf@testverein.test
+2025/26;Mädchen;13.12.2025;16:15;Kasse;1;;felix.voigt@testverein.test
+2025/26;Mädchen;13.12.2025;16:15;Kiosk;2;;julia.lindner@testverein.test|samuel.sauer@testverein.test
+2025/26;U17;14.12.2025;09:30;Kampfgericht;2;;emil.schroeder@testverein.test|felix.jung@testverein.test
+2025/26;U17;14.12.2025;09:30;Kasse;1;;lukas.lorenz@testverein.test
+2025/26;U17;14.12.2025;09:30;Kiosk;2;;elias.kaiser@testverein.test|sebastian.hahn@testverein.test
+2025/26;Frauen 1;14.12.2025;15:00;Kampfgericht;2;;petra.stein@testverein.test|pia.sommer@testverein.test
+2025/26;Frauen 1;14.12.2025;15:00;Kasse;1;;ida.graf@testverein.test
+2025/26;Frauen 1;14.12.2025;15:00;Kiosk;2;;carla.walter@testverein.test|spielerin@testverein.test
+2025/26;Herren 1;14.12.2025;18:00;Kampfgericht;2;;oliver.nowak@testverein.test|sebastian.pfeiffer@testverein.test
+2025/26;Herren 1;14.12.2025;18:00;Kasse;1;;thomas.friedrich@testverein.test
+2025/26;Herren 1;14.12.2025;18:00;Kiosk;2;;raphael.schroeder@testverein.test|yannik.sommer@testverein.test
+2025/26;U11;20.12.2025;11:15;Kampfgericht;2;;johanna.maier@testverein.test|ole.kuhn@testverein.test
+2025/26;U11;20.12.2025;11:15;Kasse;1;;lukas.klein2@testverein.test
+2025/26;U11;20.12.2025;11:15;Kiosk;2;;ben.hofmann@testverein.test|lina.seidel@testverein.test
+2025/26;U15;20.12.2025;14:00;Kampfgericht;2;;isabel.neumann@testverein.test|noah.schulz@testverein.test
+2025/26;U15;20.12.2025;14:00;Kasse;1;;marie.sommer@testverein.test
+2025/26;U15;20.12.2025;14:00;Kiosk;2;;alexander.engel@testverein.test|nora.vogel@testverein.test
+2025/26;U20;21.12.2025;12:15;Kampfgericht;2;;daniel.jung@testverein.test|tobias.albrecht@testverein.test
+2025/26;U20;21.12.2025;12:15;Kasse;1;;frieda.kuhn@testverein.test
+2025/26;U20;21.12.2025;12:15;Kiosk;2;;carsten.dietrich@testverein.test|nico.hartmann@testverein.test
+2025/26;Frauen 1b;21.12.2025;14:15;Kampfgericht;2;;emma.berger@testverein.test|paula.roth@testverein.test
+2025/26;Frauen 1b;21.12.2025;14:15;Kasse;1;;ronja.vogel@testverein.test
+2025/26;Frauen 1b;21.12.2025;14:15;Kiosk;2;;ida.ebert@testverein.test|zoe.pfeiffer@testverein.test
+2025/26;Herren 2;21.12.2025;17:00;Kampfgericht;2;;raphael.winkler@testverein.test|yannik.pfeiffer@testverein.test
+2025/26;Herren 2;21.12.2025;17:00;Kasse;1;;stefan.voigt@testverein.test
+2025/26;Herren 2;21.12.2025;17:00;Kiosk;2;;thomas.sauer@testverein.test|vincent.lehmann@testverein.test
+2025/26;U13;27.12.2025;13:45;Kampfgericht;2;;jakob.keller@testverein.test|sophie.kraft@testverein.test
+2025/26;U13;27.12.2025;13:45;Kasse;1;;leon.frank@testverein.test
+2025/26;U13;27.12.2025;13:45;Kiosk;2;;julia.krause@testverein.test|svenja.brandt@testverein.test
+2025/26;Mädchen;27.12.2025;16:15;Kampfgericht;2;;felix.voigt@testverein.test|leon.frank@testverein.test
+2025/26;Mädchen;27.12.2025;16:15;Kasse;1;;emilia.graf@testverein.test
+2025/26;Mädchen;27.12.2025;16:15;Kiosk;2;;julia.kraft@testverein.test|nele.maier@testverein.test
+2025/26;U17;28.12.2025;09:30;Kampfgericht;2;;jule.peters@testverein.test|lukas.hahn@testverein.test
+2025/26;U17;28.12.2025;09:30;Kasse;1;;florian.koch@testverein.test
+2025/26;U17;28.12.2025;09:30;Kiosk;2;;ben.dietrich@testverein.test|felix.vogel@testverein.test
+2025/26;Frauen 1;28.12.2025;15:00;Kampfgericht;2;;carla.walter@testverein.test|ronja.pohl@testverein.test
+2025/26;Frauen 1;28.12.2025;15:00;Kasse;1;;pia.moeller@testverein.test
+2025/26;Frauen 1;28.12.2025;15:00;Kiosk;2;;pia.sommer@testverein.test|vanessa.seidel@testverein.test
+2025/26;Herren 1;28.12.2025;18:00;Kampfgericht;2;;julian.koch@testverein.test|thomas.friedrich@testverein.test
+2025/26;Herren 1;28.12.2025;18:00;Kasse;1;;markus.arnold@testverein.test
+2025/26;Herren 1;28.12.2025;18:00;Kiosk;2;;felix.schaefer@testverein.test|till.pfeiffer@testverein.test
+2025/26;U13;03.01.2026;13:45;Kampfgericht;2;;carla.nowak@testverein.test|jakob.keller@testverein.test
+2025/26;U13;03.01.2026;13:45;Kasse;1;;stefanie.pohl@testverein.test
+2025/26;U13;03.01.2026;13:45;Kiosk;2;;leon.frank@testverein.test|pia.schmid@testverein.test
+2025/26;Mädchen;03.01.2026;16:15;Kampfgericht;2;;felix.voigt@testverein.test|till.brandt@testverein.test
+2025/26;Mädchen;03.01.2026;16:15;Kasse;1;;emma.kraft@testverein.test
+2025/26;Mädchen;03.01.2026;16:15;Kiosk;2;;emilia.graf@testverein.test|jonas.fuchs@testverein.test
+2025/26;U17;04.01.2026;09:30;Kampfgericht;2;;jule.peters@testverein.test|theo.ullrich@testverein.test
+2025/26;U17;04.01.2026;09:30;Kasse;1;;christian.bauer@testverein.test
+2025/26;U17;04.01.2026;09:30;Kiosk;2;;florian.koch@testverein.test|lukas.lorenz@testverein.test
+2025/26;Frauen 1;04.01.2026;15:00;Kampfgericht;2;;pia.moeller@testverein.test|sandra.hofmann@testverein.test
+2025/26;Frauen 1;04.01.2026;15:00;Kasse;1;;ida.graf@testverein.test
+2025/26;Frauen 1;04.01.2026;15:00;Kiosk;2;;pia.sommer@testverein.test|tilda.werner@testverein.test
+2025/26;Herren 1;04.01.2026;18:00;Kampfgericht;2;;moritz.winkler@testverein.test|raphael.schroeder@testverein.test
+2025/26;Herren 1;04.01.2026;18:00;Kasse;1;;markus.seidel@testverein.test
+2025/26;Herren 1;04.01.2026;18:00;Kiosk;2;;leon.richter@testverein.test|thomas.friedrich@testverein.test
+2025/26;U11;10.01.2026;11:15;Kampfgericht;2;;stefanie.heinrich@testverein.test|till.weiss@testverein.test
+2025/26;U11;10.01.2026;11:15;Kasse;1;;ben.hofmann@testverein.test
+2025/26;U11;10.01.2026;11:15;Kiosk;2;;ida.pfeiffer@testverein.test|lina.seidel@testverein.test
+2025/26;U15;10.01.2026;14:00;Kampfgericht;2;;alexander.engel@testverein.test|lukas.klein@testverein.test
+2025/26;U15;10.01.2026;14:00;Kasse;1;;ben.brunner@testverein.test
+2025/26;U15;10.01.2026;14:00;Kiosk;2;;johanna.krueger@testverein.test|yannik.lang@testverein.test
+2025/26;U20;11.01.2026;12:15;Kampfgericht;2;;christian.martin@testverein.test|thomas.weiss@testverein.test
+2025/26;U20;11.01.2026;12:15;Kasse;1;;jens.maier@testverein.test
+2025/26;U20;11.01.2026;12:15;Kiosk;2;;carsten.nowak@testverein.test|frank.voigt@testverein.test
+2025/26;Frauen 1b;11.01.2026;14:15;Kampfgericht;2;;greta.simon@testverein.test|petra.moeller@testverein.test
+2025/26;Frauen 1b;11.01.2026;14:15;Kasse;1;;anna.klein@testverein.test
+2025/26;Frauen 1b;11.01.2026;14:15;Kiosk;2;;ida.ebert@testverein.test|lena.meyer@testverein.test
+2025/26;Herren 2;11.01.2026;17:00;Kampfgericht;2;;sebastian.richter@testverein.test|stefan.voigt@testverein.test
+2025/26;Herren 2;11.01.2026;17:00;Kasse;1;;ralf.pfeiffer@testverein.test
+2025/26;Herren 2;11.01.2026;17:00;Kiosk;2;;malte.koenig@testverein.test|valentin.pfeiffer@testverein.test
+2025/26;U13;17.01.2026;13:45;Kampfgericht;2;;tilda.vogel@testverein.test|tim.lorenz@testverein.test
+2025/26;U13;17.01.2026;13:45;Kasse;1;;carla.nowak@testverein.test
+2025/26;U13;17.01.2026;13:45;Kiosk;2;;julian.frank@testverein.test|stefanie.pohl@testverein.test
+2025/26;Mädchen;17.01.2026;16:15;Kampfgericht;2;;jonas.fuchs@testverein.test|julia.lindner@testverein.test
+2025/26;Mädchen;17.01.2026;16:15;Kasse;1;;samuel.sauer@testverein.test
+2025/26;Mädchen;17.01.2026;16:15;Kiosk;2;;andrea.kuhn@testverein.test|carsten.schmid@testverein.test
+2025/26;U17;18.01.2026;09:30;Kampfgericht;2;;maximilian.kaiser@testverein.test|sebastian.hahn@testverein.test
+2025/26;U17;18.01.2026;09:30;Kasse;1;;felix.jung@testverein.test
+2025/26;U17;18.01.2026;09:30;Kiosk;2;;emil.schroeder@testverein.test|zoe.haas@testverein.test
+2025/26;Frauen 1;18.01.2026;15:00;Kampfgericht;2;;hanna.schreiber@testverein.test|nicole.kaiser@testverein.test
+2025/26;Frauen 1;18.01.2026;15:00;Kasse;1;;ronja.pohl@testverein.test
+2025/26;Frauen 1;18.01.2026;15:00;Kiosk;2;;ronja.thiel@testverein.test|stefanie.huber@testverein.test
+2025/26;Herren 1;18.01.2026;18:00;Kampfgericht;2;;leon.richter@testverein.test|moritz.winkler@testverein.test
+2025/26;Herren 1;18.01.2026;18:00;Kasse;1;;yannik.sommer@testverein.test
+2025/26;Herren 1;18.01.2026;18:00;Kiosk;2;;robin.keller@testverein.test|simon.weiss@testverein.test
+2025/26;U11;24.01.2026;11:15;Kampfgericht;2;;lukas.klein2@testverein.test|ole.kuhn@testverein.test
+2025/26;U11;24.01.2026;11:15;Kasse;1;;dirk.schroeder@testverein.test
+2025/26;U11;24.01.2026;11:15;Kiosk;2;;elias.sommer@testverein.test|nele.sauer@testverein.test
+2025/26;U15;24.01.2026;14:00;Kampfgericht;2;;nora.vogel@testverein.test|sophie.dietrich@testverein.test
+2025/26;U15;24.01.2026;14:00;Kasse;1;;lara.hartmann@testverein.test
+2025/26;U15;24.01.2026;14:00;Kiosk;2;;isabel.neumann@testverein.test|julia.kraft@testverein.test
+2025/26;U20;25.01.2026;12:15;Kampfgericht;2;;frank.voigt@testverein.test|thomas.weiss@testverein.test
+2025/26;U20;25.01.2026;12:15;Kasse;1;;jens.maier@testverein.test
+2025/26;U20;25.01.2026;12:15;Kiosk;2;;daniel.jung@testverein.test|vanessa.sauer@testverein.test
+2025/26;Frauen 1b;25.01.2026;14:15;Kampfgericht;2;;paula.roth@testverein.test|svenja.richter@testverein.test
+2025/26;Frauen 1b;25.01.2026;14:15;Kasse;1;;alina.berger@testverein.test
+2025/26;Frauen 1b;25.01.2026;14:15;Kiosk;2;;lina.pfeiffer@testverein.test|petra.moeller@testverein.test
+2025/26;Herren 2;25.01.2026;17:00;Kampfgericht;2;;malte.koenig@testverein.test|yannik.pfeiffer@testverein.test
+2025/26;Herren 2;25.01.2026;17:00;Kasse;1;;florian.lang@testverein.test
+2025/26;Herren 2;25.01.2026;17:00;Kiosk;2;;niklas.kraft@testverein.test|samuel.berger@testverein.test
+2025/26;U13;31.01.2026;13:45;Kampfgericht;2;;frieda.lehmann@testverein.test|stefanie.pohl@testverein.test
+2025/26;U13;31.01.2026;13:45;Kasse;1;;martin.lehmann@testverein.test
+2025/26;U13;31.01.2026;13:45;Kiosk;2;;jakob.keller@testverein.test|julian.frank@testverein.test
+2025/26;Mädchen;31.01.2026;16:15;Kampfgericht;2;;ben.hofmann@testverein.test|emma.kraft@testverein.test
+2025/26;Mädchen;31.01.2026;16:15;Kasse;1;;till.brandt@testverein.test
+2025/26;Mädchen;31.01.2026;16:15;Kiosk;2;;julia.lindner@testverein.test|samuel.sauer@testverein.test
+2025/26;U17;01.02.2026;09:30;Kampfgericht;2;;felix.jung@testverein.test|lukas.hahn@testverein.test
+2025/26;U17;01.02.2026;09:30;Kasse;1;;emil.schroeder@testverein.test
+2025/26;U17;01.02.2026;09:30;Kiosk;2;;maximilian.kaiser@testverein.test|sebastian.hahn@testverein.test
+2025/26;Frauen 1;01.02.2026;15:00;Kampfgericht;2;;pia.moeller@testverein.test|stefanie.huber@testverein.test
+2025/26;Frauen 1;01.02.2026;15:00;Kasse;1;;ronja.thiel@testverein.test
+2025/26;Frauen 1;01.02.2026;15:00;Kiosk;2;;luisa.boehm@testverein.test|petra.stein@testverein.test
+2025/26;Herren 1;01.02.2026;18:00;Kampfgericht;2;;markus.arnold@testverein.test|paul.ebert@testverein.test
+2025/26;Herren 1;01.02.2026;18:00;Kasse;1;;noah.winkler@testverein.test
+2025/26;Herren 1;01.02.2026;18:00;Kiosk;2;;leon.krause@testverein.test|till.pfeiffer@testverein.test
+2025/26;U11;07.02.2026;11:15;Kampfgericht;2;;emma.albrecht@testverein.test|nele.sauer@testverein.test
+2025/26;U11;07.02.2026;11:15;Kasse;1;;samuel.sauer@testverein.test
+2025/26;U11;07.02.2026;11:15;Kiosk;2;;katharina.vogel@testverein.test|nicole.herrmann@testverein.test
+2025/26;U15;07.02.2026;14:00;Kampfgericht;2;;julia.kraft@testverein.test|yannik.lang@testverein.test
+2025/26;U15;07.02.2026;14:00;Kasse;1;;ben.brunner@testverein.test
+2025/26;U15;07.02.2026;14:00;Kiosk;2;;lukas.klein@testverein.test|nora.vogel@testverein.test
+2025/26;U20;08.02.2026;12:15;Kampfgericht;2;;carsten.dietrich@testverein.test|thomas.weiss@testverein.test
+2025/26;U20;08.02.2026;12:15;Kasse;1;;frieda.kuhn@testverein.test
+2025/26;U20;08.02.2026;12:15;Kiosk;2;;daniel.jung@testverein.test|finn.brandt@testverein.test
+2025/26;Frauen 1b;08.02.2026;14:15;Kampfgericht;2;;claudia.ebert@testverein.test|emma.berger@testverein.test
+2025/26;Frauen 1b;08.02.2026;14:15;Kasse;1;;svenja.richter@testverein.test
+2025/26;Frauen 1b;08.02.2026;14:15;Kiosk;2;;nora.nowak@testverein.test|tilda.jaeger@testverein.test
+2025/26;Herren 2;08.02.2026;17:00;Kampfgericht;2;;malte.koenig@testverein.test|samuel.berger@testverein.test
+2025/26;Herren 2;08.02.2026;17:00;Kasse;1;;valentin.pfeiffer@testverein.test
+2025/26;Herren 2;08.02.2026;17:00;Kiosk;2;;sebastian.richter@testverein.test|vincent.lehmann@testverein.test
+2025/26;U13;14.02.2026;13:45;Kampfgericht;2;;silke.roth@testverein.test|stefanie.pohl@testverein.test
+2025/26;U13;14.02.2026;13:45;Kasse;1;;frieda.lehmann@testverein.test
+2025/26;U13;14.02.2026;13:45;Kiosk;2;;lara.ziegler@testverein.test|leon.frank@testverein.test
+2025/26;Mädchen;14.02.2026;16:15;Kampfgericht;2;;eltern@testverein.test|till.brandt@testverein.test
+2025/26;Mädchen;14.02.2026;16:15;Kasse;1;;nele.maier@testverein.test
+2025/26;Mädchen;14.02.2026;16:15;Kiosk;2;;jonas.fuchs@testverein.test|samuel.sauer@testverein.test
+2025/26;U17;15.02.2026;09:30;Kampfgericht;2;;maximilian.kaiser@testverein.test|mia.sauer@testverein.test
+2025/26;U17;15.02.2026;09:30;Kasse;1;;jule.peters@testverein.test
+2025/26;U17;15.02.2026;09:30;Kiosk;2;;elias.kaiser@testverein.test|lukas.lorenz@testverein.test
+2025/26;Frauen 1;15.02.2026;15:00;Kampfgericht;2;;clara.maier@testverein.test|stefanie.huber@testverein.test
+2025/26;Frauen 1;15.02.2026;15:00;Kasse;1;;ida.graf@testverein.test
+2025/26;Frauen 1;15.02.2026;15:00;Kiosk;2;;katrin.ritter@testverein.test|ronja.pohl@testverein.test
+2025/26;Herren 1;15.02.2026;18:00;Kampfgericht;2;;oliver.nowak@testverein.test|thomas.friedrich@testverein.test
+2025/26;Herren 1;15.02.2026;18:00;Kasse;1;;felix.hofmann@testverein.test
+2025/26;Herren 1;15.02.2026;18:00;Kiosk;2;;markus.seidel@testverein.test|robin.keller@testverein.test
+2025/26;U11;21.02.2026;11:15;Kampfgericht;2;;ben.hofmann@testverein.test|johanna.maier@testverein.test
+2025/26;U11;21.02.2026;11:15;Kasse;1;;till.weiss@testverein.test
+2025/26;U11;21.02.2026;11:15;Kiosk;2;;kai.stein@testverein.test|ole.kuhn@testverein.test
+2025/26;U15;21.02.2026;14:00;Kampfgericht;2;;eltern@testverein.test|marie.sommer@testverein.test
+2025/26;U15;21.02.2026;14:00;Kasse;1;;sophie.dietrich@testverein.test
+2025/26;U15;21.02.2026;14:00;Kiosk;2;;andreas.ritter@testverein.test|johanna.krueger@testverein.test
+2025/26;U20;22.02.2026;12:15;Kampfgericht;2;;carsten.nowak@testverein.test|linus.thiel@testverein.test
+2025/26;U20;22.02.2026;12:15;Kasse;1;;michael.vogel@testverein.test
+2025/26;U20;22.02.2026;12:15;Kiosk;2;;christian.martin@testverein.test|frank.voigt@testverein.test
+2025/26;Frauen 1b;22.02.2026;14:15;Kampfgericht;2;;greta.simon@testverein.test|lena.meyer@testverein.test
+2025/26;Frauen 1b;22.02.2026;14:15;Kasse;1;;tilda.jaeger@testverein.test
+2025/26;Frauen 1b;22.02.2026;14:15;Kiosk;2;;lina.pfeiffer@testverein.test|petra.moeller@testverein.test
+2025/26;Herren 2;22.02.2026;17:00;Kampfgericht;2;;henry.jaeger@testverein.test|vincent.lehmann@testverein.test
+2025/26;Herren 2;22.02.2026;17:00;Kasse;1;;niklas.kraft@testverein.test
+2025/26;Herren 2;22.02.2026;17:00;Kiosk;2;;ralf.pfeiffer@testverein.test|raphael.winkler@testverein.test
+2025/26;U11;28.02.2026;11:15;Kampfgericht;2;;stefanie.heinrich@testverein.test|till.weiss@testverein.test
+2025/26;U11;28.02.2026;11:15;Kasse;1;;dirk.schroeder@testverein.test
+2025/26;U11;28.02.2026;11:15;Kiosk;2;;ida.pfeiffer@testverein.test|nele.sauer@testverein.test
+2025/26;U15;28.02.2026;14:00;Kampfgericht;2;;isabel.neumann@testverein.test|sophie.dietrich@testverein.test
+2025/26;U15;28.02.2026;14:00;Kasse;1;;yannik.lang@testverein.test
+2025/26;U15;28.02.2026;14:00;Kiosk;2;;andreas.ritter@testverein.test|lukas.klein@testverein.test
+2025/26;U20;01.03.2026;12:15;Kampfgericht;2;;nico.hartmann@testverein.test|tobias.albrecht@testverein.test
+2025/26;U20;01.03.2026;12:15;Kasse;1;;christian.brunner@testverein.test
+2025/26;U20;01.03.2026;12:15;Kiosk;2;;daniel.jung@testverein.test|frieda.kuhn@testverein.test
+2025/26;Frauen 1b;01.03.2026;14:15;Kampfgericht;2;;anna.klein@testverein.test|petra.moeller@testverein.test
+2025/26;Frauen 1b;01.03.2026;14:15;Kasse;1;;claudia.ebert@testverein.test
+2025/26;Frauen 1b;01.03.2026;14:15;Kiosk;2;;lina.pfeiffer@testverein.test|svenja.richter@testverein.test
+2025/26;Herren 2;01.03.2026;17:00;Kampfgericht;2;;florian.lang@testverein.test|ralf.pfeiffer@testverein.test
+2025/26;Herren 2;01.03.2026;17:00;Kasse;1;;thomas.sauer@testverein.test
+2025/26;Herren 2;01.03.2026;17:00;Kiosk;2;;malte.koenig@testverein.test|samuel.berger@testverein.test
+2025/26;U13;07.03.2026;13:45;Kampfgericht;2;;claudia.ebert2@testverein.test|tilda.vogel@testverein.test
+2025/26;U13;07.03.2026;13:45;Kasse;1;;carla.nowak@testverein.test
+2025/26;U13;07.03.2026;13:45;Kiosk;2;;anna.sommer@testverein.test|lara.ziegler@testverein.test
+2025/26;Mädchen;07.03.2026;16:15;Kampfgericht;2;;andrea.kuhn@testverein.test|nele.maier@testverein.test
+2025/26;Mädchen;07.03.2026;16:15;Kasse;1;;julia.kraft@testverein.test
+2025/26;Mädchen;07.03.2026;16:15;Kiosk;2;;emilia.graf@testverein.test|emma.kraft@testverein.test
+2025/26;U17;08.03.2026;09:30;Kampfgericht;2;;lukas.hahn@testverein.test|mia.sauer@testverein.test
+2025/26;U17;08.03.2026;09:30;Kasse;1;;zoe.haas@testverein.test
+2025/26;U17;08.03.2026;09:30;Kiosk;2;;florian.koch@testverein.test|robin.koch@testverein.test
+2025/26;Frauen 1;08.03.2026;15:00;Kampfgericht;2;;luisa.boehm@testverein.test|spielerin@testverein.test
+2025/26;Frauen 1;08.03.2026;15:00;Kasse;1;;hanna.schreiber@testverein.test
+2025/26;Frauen 1;08.03.2026;15:00;Kiosk;2;;nicole.kaiser@testverein.test|sara.pohl@testverein.test
+2025/26;Herren 1;08.03.2026;18:00;Kampfgericht;2;;sebastian.pfeiffer@testverein.test|till.pfeiffer@testverein.test
+2025/26;Herren 1;08.03.2026;18:00;Kasse;1;;sebastian.haas@testverein.test
+2025/26;Herren 1;08.03.2026;18:00;Kiosk;2;;moritz.winkler@testverein.test|spieler@testverein.test
+2025/26;U11;14.03.2026;11:15;Kampfgericht;2;;anton.thiel@testverein.test|silke.engel@testverein.test
+2025/26;U11;14.03.2026;11:15;Kasse;1;;dirk.schroeder@testverein.test
+2025/26;U11;14.03.2026;11:15;Kiosk;2;;johanna.maier@testverein.test|stefanie.heinrich@testverein.test
+2025/26;U15;14.03.2026;14:00;Kampfgericht;2;;alexander.engel@testverein.test|noah.schulz@testverein.test
+2025/26;U15;14.03.2026;14:00;Kasse;1;;ben.brunner@testverein.test
+2025/26;U15;14.03.2026;14:00;Kiosk;2;;jonas.fuchs@testverein.test|julia.kraft@testverein.test
+2025/26;U20;15.03.2026;12:15;Kampfgericht;2;;daniel.jung@testverein.test|finn.brandt@testverein.test
+2025/26;U20;15.03.2026;12:15;Kasse;1;;frank.voigt@testverein.test
+2025/26;U20;15.03.2026;12:15;Kiosk;2;;florian.wendt@testverein.test|lukas.herrmann@testverein.test
+2025/26;Frauen 1b;15.03.2026;14:15;Kampfgericht;2;;alina.berger@testverein.test|ida.ebert@testverein.test
+2025/26;Frauen 1b;15.03.2026;14:15;Kasse;1;;svenja.richter@testverein.test
+2025/26;Frauen 1b;15.03.2026;14:15;Kiosk;2;;claudia.ebert@testverein.test|ronja.vogel@testverein.test
+2025/26;Herren 2;15.03.2026;17:00;Kampfgericht;2;;florian.lang@testverein.test|leon.schulz@testverein.test
+2025/26;Herren 2;15.03.2026;17:00;Kasse;1;;thomas.sauer@testverein.test
+2025/26;Herren 2;15.03.2026;17:00;Kiosk;2;;paul.herrmann2@testverein.test|yannik.pfeiffer@testverein.test
+2026/27;U13;12.09.2026;13:45;Kampfgericht;2;;dirk.schroeder@testverein.test|julian.frank@testverein.test
+2026/27;U13;12.09.2026;13:45;Kasse;1;;mia.bauer@testverein.test
+2026/27;U13;12.09.2026;13:45;Kiosk;2;;johanna.maier@testverein.test|tim.lorenz@testverein.test
+2026/27;Mädchen;12.09.2026;16:15;Kampfgericht;2;;carsten.schmid@testverein.test|emilia.graf@testverein.test
+2026/27;Mädchen;12.09.2026;16:15;Kasse;1;;jonas.fuchs@testverein.test
+2026/27;Mädchen;12.09.2026;16:15;Kiosk;2;;emma.kraft@testverein.test|julia.kraft@testverein.test
+2026/27;U17;13.09.2026;09:30;Kampfgericht;2;;felix.jung@testverein.test|mia.sauer@testverein.test
+2026/27;U17;13.09.2026;09:30;Kasse;1;;emil.schroeder@testverein.test
+2026/27;U17;13.09.2026;09:30;Kiosk;2;;elias.kaiser@testverein.test|maximilian.kaiser@testverein.test
+2026/27;Frauen 1;13.09.2026;15:00;Kampfgericht;2;;hanna.kuhn@testverein.test|petra.stein@testverein.test
+2026/27;Frauen 1;13.09.2026;15:00;Kasse;1;;ida.graf@testverein.test
+2026/27;Frauen 1;13.09.2026;15:00;Kiosk;2;;carla.walter@testverein.test|hanna.berger@testverein.test
+2026/27;Herren 1;13.09.2026;18:00;Kampfgericht;2;;markus.arnold@testverein.test|till.pfeiffer@testverein.test
+2026/27;Herren 1;13.09.2026;18:00;Kasse;1;;felix.schaefer@testverein.test
+2026/27;Herren 1;13.09.2026;18:00;Kiosk;2;;raphael.schroeder@testverein.test|sebastian.pfeiffer@testverein.test
+2026/27;U11;19.09.2026;11:15;Kampfgericht;2;;ella.seidel@testverein.test|jakob.boehm@testverein.test
+2026/27;U11;19.09.2026;11:15;Kasse;1;;simon.nowak@testverein.test
+2026/27;U11;19.09.2026;11:15;Kiosk;2;;silke.engel@testverein.test|vanessa.wendt@testverein.test
+2026/27;U15;19.09.2026;14:00;Kampfgericht;2;;frieda.lehmann@testverein.test|lara.hartmann@testverein.test
+2026/27;U15;19.09.2026;14:00;Kasse;1;;silke.roth@testverein.test
+2026/27;U15;19.09.2026;14:00;Kiosk;2;;anna.sommer@testverein.test|pia.schmid@testverein.test
+2026/27;U20;20.09.2026;12:15;Kampfgericht;2;;frank.voigt@testverein.test|philipp.roth@testverein.test
+2026/27;U20;20.09.2026;12:15;Kasse;1;;carsten.nowak@testverein.test
+2026/27;U20;20.09.2026;12:15;Kiosk;2;;finn.brandt@testverein.test|sebastian.walter@testverein.test
+2026/27;Frauen 1b;20.09.2026;14:15;Kampfgericht;2;;ida.ebert@testverein.test|tilda.jaeger@testverein.test
+2026/27;Frauen 1b;20.09.2026;14:15;Kasse;1;;anna.klein@testverein.test
+2026/27;Frauen 1b;20.09.2026;14:15;Kiosk;2;;svenja.richter@testverein.test|svenja.schuster@testverein.test
+2026/27;Herren 2;20.09.2026;17:00;Kampfgericht;2;;samuel.friedrich@testverein.test|tobias.ludwig@testverein.test
+2026/27;Herren 2;20.09.2026;17:00;Kasse;1;;henry.jaeger@testverein.test
+2026/27;Herren 2;20.09.2026;17:00;Kiosk;2;;raphael.winkler@testverein.test|yannik.pfeiffer@testverein.test
+2026/27;U13;26.09.2026;13:45;Kampfgericht;2;;julian.frank@testverein.test|lena.bauer@testverein.test
+2026/27;U13;26.09.2026;13:45;Kasse;1;;elias.sommer@testverein.test
+2026/27;U13;26.09.2026;13:45;Kiosk;2;;ben.hofmann@testverein.test|mia.bauer@testverein.test
+2026/27;Mädchen;26.09.2026;16:15;Kampfgericht;2;;ben.hofmann@testverein.test|eltern@testverein.test
+2026/27;Mädchen;26.09.2026;16:15;Kasse;1;;carsten.schmid@testverein.test
+2026/27;Mädchen;26.09.2026;16:15;Kiosk;2;;julia.lindner@testverein.test|leon.frank@testverein.test
+2026/27;U17;27.09.2026;09:30;Kampfgericht;2;;jule.peters@testverein.test|zoe.haas@testverein.test
+2026/27;U17;27.09.2026;09:30;Kasse;1;;theo.ullrich@testverein.test
+2026/27;U17;27.09.2026;09:30;Kiosk;2;;emil.schroeder@testverein.test|mia.sauer@testverein.test
+2026/27;Frauen 1;27.09.2026;15:00;Kampfgericht;2;;ida.graf@testverein.test|luisa.boehm@testverein.test
+2026/27;Frauen 1;27.09.2026;15:00;Kasse;1;;nicole.kaiser@testverein.test
+2026/27;Frauen 1;27.09.2026;15:00;Kiosk;2;;hanna.kuhn@testverein.test|ronja.thiel@testverein.test
+2026/27;Herren 1;27.09.2026;18:00;Kampfgericht;2;;nico.hartmann@testverein.test|robin.keller@testverein.test
+2026/27;Herren 1;27.09.2026;18:00;Kasse;1;;tim.walter@testverein.test
+2026/27;Herren 1;27.09.2026;18:00;Kiosk;2;;markus.seidel@testverein.test|sebastian.pfeiffer@testverein.test
+2026/27;U20;04.10.2026;12:15;Kampfgericht;2;;jens.maier@testverein.test|sebastian.walter@testverein.test
+2026/27;U20;04.10.2026;12:15;Kasse;1;;philipp.roth@testverein.test
+2026/27;U20;04.10.2026;12:15;Kiosk;2;;daniel.jung@testverein.test|florian.wendt@testverein.test
+2026/27;Frauen 1b;04.10.2026;14:15;Kampfgericht;2;;ida.ebert@testverein.test|zoe.pfeiffer@testverein.test
+2026/27;Frauen 1b;04.10.2026;14:15;Kasse;1;;anna.klein@testverein.test
+2026/27;Frauen 1b;04.10.2026;14:15;Kiosk;2;;emma.berger@testverein.test|nora.nowak@testverein.test
+2026/27;Herren 2;04.10.2026;17:00;Kampfgericht;2;;malte.koenig@testverein.test|samuel.friedrich@testverein.test
+2026/27;Herren 2;04.10.2026;17:00;Kasse;1;;valentin.pfeiffer@testverein.test
+2026/27;Herren 2;04.10.2026;17:00;Kiosk;2;;florian.lang@testverein.test|ole.jung@testverein.test
+2026/27;U13;10.10.2026;13:45;Kampfgericht;2;;julian.frank@testverein.test|martin.lehmann@testverein.test
+2026/27;U13;10.10.2026;13:45;Kasse;1;;johanna.maier@testverein.test
+2026/27;U13;10.10.2026;13:45;Kiosk;2;;leon.frank@testverein.test|tim.lorenz@testverein.test
+2026/27;Mädchen;10.10.2026;16:15;Kampfgericht;2;;eltern@testverein.test|julia.kraft@testverein.test
+2026/27;Mädchen;10.10.2026;16:15;Kasse;1;;samuel.sauer@testverein.test
+2026/27;Mädchen;10.10.2026;16:15;Kiosk;2;;carsten.schmid@testverein.test|leon.frank@testverein.test
+2026/27;U17;11.10.2026;09:30;Kampfgericht;2;;felix.jung@testverein.test|nora.vogel@testverein.test
+2026/27;U17;11.10.2026;09:30;Kasse;1;;carsten.stein@testverein.test
+2026/27;U17;11.10.2026;09:30;Kiosk;2;;felix.vogel@testverein.test|mia.sauer@testverein.test
+2026/27;Frauen 1;11.10.2026;15:00;Kampfgericht;2;;andrea.winkler@testverein.test|pia.sommer@testverein.test
+2026/27;Frauen 1;11.10.2026;15:00;Kasse;1;;tilda.werner@testverein.test
+2026/27;Frauen 1;11.10.2026;15:00;Kiosk;2;;pia.wendt@testverein.test|sandra.hofmann@testverein.test
+2026/27;Herren 1;11.10.2026;18:00;Kampfgericht;2;;paul.ebert@testverein.test|raphael.schroeder@testverein.test
+2026/27;Herren 1;11.10.2026;18:00;Kasse;1;;thomas.friedrich@testverein.test
+2026/27;Herren 1;11.10.2026;18:00;Kiosk;2;;simon.weiss@testverein.test|till.pfeiffer@testverein.test
+2026/27;U11;17.10.2026;11:15;Kampfgericht;2;;alina.richter@testverein.test|jakob.boehm@testverein.test
+2026/27;U11;17.10.2026;11:15;Kasse;1;;simon.nowak@testverein.test
+2026/27;U11;17.10.2026;11:15;Kiosk;2;;ella.seidel@testverein.test|silke.engel@testverein.test
+2026/27;U15;17.10.2026;14:00;Kampfgericht;2;;felix.otto@testverein.test|moritz.moeller@testverein.test
+2026/27;U15;17.10.2026;14:00;Kasse;1;;stefanie.pohl@testverein.test
+2026/27;U15;17.10.2026;14:00;Kiosk;2;;christian.pfeiffer@testverein.test|lukas.klein@testverein.test
+2026/27;U20;18.10.2026;12:15;Kampfgericht;2;;florian.wendt@testverein.test|linus.thiel@testverein.test
+2026/27;U20;18.10.2026;12:15;Kasse;1;;lukas.herrmann@testverein.test
+2026/27;U20;18.10.2026;12:15;Kiosk;2;;carsten.nowak@testverein.test|tobias.albrecht@testverein.test
+2026/27;Frauen 1b;18.10.2026;14:15;Kampfgericht;2;;lena.meyer@testverein.test|vanessa.krause@testverein.test
+2026/27;Frauen 1b;18.10.2026;14:15;Kasse;1;;svenja.richter@testverein.test
+2026/27;Frauen 1b;18.10.2026;14:15;Kiosk;2;;claudia.ebert@testverein.test|svenja.schuster@testverein.test
+2026/27;Herren 2;18.10.2026;17:00;Kampfgericht;2;;florian.lang@testverein.test|malte.seidel@testverein.test
+2026/27;Herren 2;18.10.2026;17:00;Kasse;1;;paul.herrmann2@testverein.test
+2026/27;Herren 2;18.10.2026;17:00;Kiosk;2;;leon.schulz@testverein.test|tobias.ludwig@testverein.test
+2026/27;U13;24.10.2026;13:45;Kampfgericht;2;;lara.ziegler@testverein.test|leon.frank@testverein.test
+2026/27;U13;24.10.2026;13:45;Kasse;1;;julian.frank@testverein.test
+2026/27;U13;24.10.2026;13:45;Kiosk;2;;jakob.keller@testverein.test|johanna.maier@testverein.test
+2026/27;Mädchen;24.10.2026;16:15;Kampfgericht;2;;emma.kraft@testverein.test|felix.voigt@testverein.test
+2026/27;Mädchen;24.10.2026;16:15;Kasse;1;;julia.lindner@testverein.test
+2026/27;Mädchen;24.10.2026;16:15;Kiosk;2;;emilia.graf@testverein.test|jonas.fuchs@testverein.test
+2026/27;U17;25.10.2026;09:30;Kampfgericht;2;;johanna.krueger@testverein.test|zoe.haas@testverein.test
+2026/27;U17;25.10.2026;09:30;Kasse;1;;julia.lindner@testverein.test
+2026/27;U17;25.10.2026;09:30;Kiosk;2;;ben.dietrich@testverein.test|carsten.stein@testverein.test
+2026/27;Frauen 1;25.10.2026;15:00;Kampfgericht;2;;ida.graf@testverein.test|pia.moeller@testverein.test
+2026/27;Frauen 1;25.10.2026;15:00;Kasse;1;;stefanie.huber@testverein.test
+2026/27;Frauen 1;25.10.2026;15:00;Kiosk;2;;sandra.hofmann@testverein.test|sara.pohl@testverein.test
+2026/27;Herren 1;25.10.2026;18:00;Kampfgericht;2;;felix.hofmann@testverein.test|yannik.sommer@testverein.test
+2026/27;Herren 1;25.10.2026;18:00;Kasse;1;;sebastian.pfeiffer@testverein.test
+2026/27;Herren 1;25.10.2026;18:00;Kiosk;2;;oliver.nowak@testverein.test|paul.ebert@testverein.test
+2026/27;U11;31.10.2026;11:15;Kampfgericht;2;;ella.seidel@testverein.test|isabel.thiel@testverein.test
+2026/27;U11;31.10.2026;11:15;Kasse;1;;sara.ziegler@testverein.test
+2026/27;U11;31.10.2026;11:15;Kiosk;2;;alina.richter@testverein.test|felix.voigt@testverein.test
+2026/27;U15;31.10.2026;14:00;Kampfgericht;2;;alexander.engel@testverein.test|silke.roth@testverein.test
+2026/27;U15;31.10.2026;14:00;Kasse;1;;felix.otto@testverein.test
+2026/27;U15;31.10.2026;14:00;Kiosk;2;;jan.lindner@testverein.test|sophie.kraft@testverein.test
+2026/27;U20;01.11.2026;12:15;Kampfgericht;2;;daniel.jung@testverein.test|frank.voigt@testverein.test
+2026/27;U20;01.11.2026;12:15;Kasse;1;;thomas.weiss@testverein.test
+2026/27;U20;01.11.2026;12:15;Kiosk;2;;christian.bauer@testverein.test|florian.koch@testverein.test
+2026/27;Frauen 1b;01.11.2026;14:15;Kampfgericht;2;;jule.koch@testverein.test|ronja.vogel@testverein.test
+2026/27;Frauen 1b;01.11.2026;14:15;Kasse;1;;petra.moeller@testverein.test
+2026/27;Frauen 1b;01.11.2026;14:15;Kiosk;2;;anna.klein@testverein.test|vanessa.krause@testverein.test
+2026/27;Herren 2;01.11.2026;17:00;Kampfgericht;2;;henry.jaeger@testverein.test|sebastian.richter@testverein.test
+2026/27;Herren 2;01.11.2026;17:00;Kasse;1;;vincent.lehmann@testverein.test
+2026/27;Herren 2;01.11.2026;17:00;Kiosk;2;;malte.koenig@testverein.test|malte.seidel@testverein.test
+2026/27;U11;07.11.2026;11:15;Kampfgericht;2;;samuel.sauer@testverein.test|vanessa.wendt@testverein.test
+2026/27;U11;07.11.2026;11:15;Kasse;1;;kai.stein@testverein.test
+2026/27;U11;07.11.2026;11:15;Kiosk;2;;alina.richter@testverein.test|lina.koenig@testverein.test
+2026/27;U15;07.11.2026;14:00;Kampfgericht;2;;anna.sommer@testverein.test|julia.kraft@testverein.test
+2026/27;U15;07.11.2026;14:00;Kasse;1;;yannik.lang@testverein.test
+2026/27;U15;07.11.2026;14:00;Kiosk;2;;lea.krueger@testverein.test|tilda.vogel@testverein.test
+2026/27;U20;08.11.2026;12:15;Kampfgericht;2;;florian.koch@testverein.test|linus.thiel@testverein.test
+2026/27;U20;08.11.2026;12:15;Kasse;1;;florian.wendt@testverein.test
+2026/27;U20;08.11.2026;12:15;Kiosk;2;;christian.brunner@testverein.test|tobias.albrecht@testverein.test
+2026/27;Frauen 1b;08.11.2026;14:15;Kampfgericht;2;;alina.berger@testverein.test|emma.berger@testverein.test
+2026/27;Frauen 1b;08.11.2026;14:15;Kasse;1;;vanessa.krause@testverein.test
+2026/27;Frauen 1b;08.11.2026;14:15;Kiosk;2;;svenja.schuster@testverein.test|zoe.pfeiffer@testverein.test
+2026/27;Herren 2;08.11.2026;17:00;Kampfgericht;2;;henry.jaeger@testverein.test|stefan.voigt@testverein.test
+2026/27;Herren 2;08.11.2026;17:00;Kasse;1;;samuel.berger@testverein.test
+2026/27;Herren 2;08.11.2026;17:00;Kiosk;2;;florian.lang@testverein.test|raphael.winkler@testverein.test
+2026/27;U13;14.11.2026;13:45;Kampfgericht;2;;elias.sommer@testverein.test|leon.frank@testverein.test
+2026/27;U13;14.11.2026;13:45;Kasse;1;;tim.lorenz@testverein.test
+2026/27;U13;14.11.2026;13:45;Kiosk;2;;ben.hofmann@testverein.test|mia.bauer@testverein.test
+2026/27;Mädchen;14.11.2026;16:15;Kampfgericht;2;;felix.voigt@testverein.test|julia.kraft@testverein.test
+2026/27;Mädchen;14.11.2026;16:15;Kasse;1;;carsten.schmid@testverein.test
+2026/27;Mädchen;14.11.2026;16:15;Kiosk;2;;emma.kraft@testverein.test|julia.lindner@testverein.test
+2026/27;U17;15.11.2026;09:30;Kampfgericht;2;;sophie.dietrich@testverein.test|theo.ullrich@testverein.test
+2026/27;U17;15.11.2026;09:30;Kasse;1;;andreas.ritter@testverein.test
+2026/27;U17;15.11.2026;09:30;Kiosk;2;;eltern@testverein.test|sebastian.hahn@testverein.test
+2026/27;Frauen 1;15.11.2026;15:00;Kampfgericht;2;;hanna.berger@testverein.test|pia.moeller@testverein.test
+2026/27;Frauen 1;15.11.2026;15:00;Kasse;1;;clara.maier@testverein.test
+2026/27;Frauen 1;15.11.2026;15:00;Kiosk;2;;hanna.schreiber@testverein.test|petra.stein@testverein.test
+2026/27;Herren 1;15.11.2026;18:00;Kampfgericht;2;;markus.seidel@testverein.test|spieler@testverein.test
+2026/27;Herren 1;15.11.2026;18:00;Kasse;1;;moritz.winkler@testverein.test
+2026/27;Herren 1;15.11.2026;18:00;Kiosk;2;;felix.schaefer@testverein.test|markus.arnold@testverein.test
+2026/27;U11;21.11.2026;11:15;Kampfgericht;2;;ida.pfeiffer@testverein.test|kai.stein@testverein.test
+2026/27;U11;21.11.2026;11:15;Kasse;1;;ella.seidel@testverein.test
+2026/27;U11;21.11.2026;11:15;Kiosk;2;;felix.voigt@testverein.test|isabel.thiel@testverein.test
+2026/27;U15;21.11.2026;14:00;Kampfgericht;2;;frieda.lehmann@testverein.test|yannik.lang@testverein.test
+2026/27;U15;21.11.2026;14:00;Kasse;1;;carla.nowak@testverein.test
+2026/27;U15;21.11.2026;14:00;Kiosk;2;;julia.krause@testverein.test|noah.schulz@testverein.test
+2026/27;U20;22.11.2026;12:15;Kampfgericht;2;;daniel.jung@testverein.test|florian.koch@testverein.test
+2026/27;U20;22.11.2026;12:15;Kasse;1;;finn.brandt@testverein.test
+2026/27;U20;22.11.2026;12:15;Kiosk;2;;carsten.nowak@testverein.test|frieda.kuhn@testverein.test
+2026/27;Frauen 1b;22.11.2026;14:15;Kampfgericht;2;;lena.meyer@testverein.test|svenja.richter@testverein.test
+2026/27;Frauen 1b;22.11.2026;14:15;Kasse;1;;svenja.schuster@testverein.test
+2026/27;Frauen 1b;22.11.2026;14:15;Kiosk;2;;lina.pfeiffer@testverein.test|vanessa.krause@testverein.test
+2026/27;Herren 2;22.11.2026;17:00;Kampfgericht;2;;malte.koenig@testverein.test|vincent.lehmann@testverein.test
+2026/27;Herren 2;22.11.2026;17:00;Kasse;1;;valentin.pfeiffer@testverein.test
+2026/27;Herren 2;22.11.2026;17:00;Kiosk;2;;malte.seidel@testverein.test|sebastian.richter@testverein.test
+2026/27;U13;28.11.2026;13:45;Kampfgericht;2;;elias.sommer@testverein.test|stefanie.heinrich@testverein.test
+2026/27;U13;28.11.2026;13:45;Kasse;1;;ben.hofmann@testverein.test
+2026/27;U13;28.11.2026;13:45;Kiosk;2;;dirk.schroeder@testverein.test|johanna.maier@testverein.test
+2026/27;Mädchen;28.11.2026;16:15;Kampfgericht;2;;felix.voigt@testverein.test|julia.kraft@testverein.test
+2026/27;Mädchen;28.11.2026;16:15;Kasse;1;;jonas.fuchs@testverein.test
+2026/27;Mädchen;28.11.2026;16:15;Kiosk;2;;carsten.schmid@testverein.test|emma.kraft@testverein.test
+2026/27;U17;29.11.2026;09:30;Kampfgericht;2;;andreas.ritter@testverein.test|elias.kaiser@testverein.test
+2026/27;U17;29.11.2026;09:30;Kasse;1;;marie.sommer@testverein.test
+2026/27;U17;29.11.2026;09:30;Kiosk;2;;ben.dietrich@testverein.test|jule.peters@testverein.test
+2026/27;Frauen 1;29.11.2026;15:00;Kampfgericht;2;;clara.maier@testverein.test|ronja.pohl@testverein.test
+2026/27;Frauen 1;29.11.2026;15:00;Kasse;1;;pia.wendt@testverein.test
+2026/27;Frauen 1;29.11.2026;15:00;Kiosk;2;;luisa.boehm@testverein.test|pia.moeller@testverein.test
+2026/27;Herren 1;29.11.2026;18:00;Kampfgericht;2;;niklas.ludwig@testverein.test|sebastian.pfeiffer@testverein.test
+2026/27;Herren 1;29.11.2026;18:00;Kasse;1;;till.pfeiffer@testverein.test
+2026/27;Herren 1;29.11.2026;18:00;Kiosk;2;;alexander.frank@testverein.test|robin.keller@testverein.test
+2026/27;U11;05.12.2026;11:15;Kampfgericht;2;;ida.pfeiffer@testverein.test|isabel.thiel@testverein.test
+2026/27;U11;05.12.2026;11:15;Kasse;1;;felix.voigt@testverein.test
+2026/27;U11;05.12.2026;11:15;Kiosk;2;;jakob.boehm@testverein.test|silke.engel@testverein.test
+2026/27;U15;05.12.2026;14:00;Kampfgericht;2;;jonas.fuchs@testverein.test|oliver.ullrich@testverein.test
+2026/27;U15;05.12.2026;14:00;Kasse;1;;frieda.lehmann@testverein.test
+2026/27;U15;05.12.2026;14:00;Kiosk;2;;noah.schulz@testverein.test|stefanie.pohl@testverein.test
+2026/27;U20;06.12.2026;12:15;Kampfgericht;2;;jens.maier@testverein.test|thomas.weiss@testverein.test
+2026/27;U20;06.12.2026;12:15;Kasse;1;;carsten.nowak@testverein.test
+2026/27;U20;06.12.2026;12:15;Kiosk;2;;christian.bauer@testverein.test|michael.vogel@testverein.test
+2026/27;Frauen 1b;06.12.2026;14:15;Kampfgericht;2;;greta.simon@testverein.test|zoe.pfeiffer@testverein.test
+2026/27;Frauen 1b;06.12.2026;14:15;Kasse;1;;svenja.schuster@testverein.test
+2026/27;Frauen 1b;06.12.2026;14:15;Kiosk;2;;ronja.vogel@testverein.test|vanessa.krause@testverein.test
+2026/27;Herren 2;06.12.2026;17:00;Kampfgericht;2;;niklas.kraft@testverein.test|tobias.ludwig@testverein.test
+2026/27;Herren 2;06.12.2026;17:00;Kasse;1;;valentin.pfeiffer@testverein.test
+2026/27;Herren 2;06.12.2026;17:00;Kiosk;2;;florian.lang@testverein.test|malte.seidel@testverein.test
+2026/27;U13;12.12.2026;13:45;Kampfgericht;2;;anton.thiel@testverein.test|tim.lorenz@testverein.test
+2026/27;U13;12.12.2026;13:45;Kasse;1;;stefanie.heinrich@testverein.test
+2026/27;U13;12.12.2026;13:45;Kiosk;2;;dirk.schroeder@testverein.test|julian.frank@testverein.test
+2026/27;Mädchen;12.12.2026;16:15;Kampfgericht;2;;ben.hofmann@testverein.test|samuel.sauer@testverein.test
+2026/27;Mädchen;12.12.2026;16:15;Kasse;1;;julia.kraft@testverein.test
+2026/27;Mädchen;12.12.2026;16:15;Kiosk;2;;carsten.schmid@testverein.test|julia.lindner@testverein.test
+2026/27;U17;13.12.2026;09:30;Kampfgericht;2;;felix.jung@testverein.test|jule.peters@testverein.test
+2026/27;U17;13.12.2026;09:30;Kasse;1;;carsten.stein@testverein.test
+2026/27;U17;13.12.2026;09:30;Kiosk;2;;maximilian.kaiser@testverein.test|nora.vogel@testverein.test
+2026/27;Frauen 1;13.12.2026;15:00;Kampfgericht;2;;pia.sommer@testverein.test|sara.pohl@testverein.test
+2026/27;Frauen 1;13.12.2026;15:00;Kasse;1;;pia.wendt@testverein.test
+2026/27;Frauen 1;13.12.2026;15:00;Kiosk;2;;hanna.kuhn@testverein.test|ronja.thiel@testverein.test
+2026/27;Herren 1;13.12.2026;18:00;Kampfgericht;2;;felix.schaefer@testverein.test|till.pfeiffer@testverein.test
+2026/27;Herren 1;13.12.2026;18:00;Kasse;1;;oliver.nowak@testverein.test
+2026/27;Herren 1;13.12.2026;18:00;Kiosk;2;;markus.arnold@testverein.test|paul.ebert@testverein.test
+2026/27;U11;19.12.2026;11:15;Kampfgericht;2;;samuel.sauer@testverein.test|simon.nowak@testverein.test
+2026/27;U11;19.12.2026;11:15;Kasse;1;;jakob.boehm@testverein.test
+2026/27;U11;19.12.2026;11:15;Kiosk;2;;felix.voigt@testverein.test|vanessa.wendt@testverein.test
+2026/27;U15;19.12.2026;14:00;Kampfgericht;2;;jonas.fuchs@testverein.test|moritz.moeller@testverein.test
+2026/27;U15;19.12.2026;14:00;Kasse;1;;tilda.vogel@testverein.test
+2026/27;U15;19.12.2026;14:00;Kiosk;2;;oliver.ullrich@testverein.test|pia.schmid@testverein.test
+2026/27;U20;20.12.2026;12:15;Kampfgericht;2;;daniel.jung@testverein.test|felix.sommer@testverein.test
+2026/27;U20;20.12.2026;12:15;Kasse;1;;jens.maier@testverein.test
+2026/27;U20;20.12.2026;12:15;Kiosk;2;;thomas.weiss@testverein.test|vanessa.sauer@testverein.test
+2026/27;Frauen 1b;20.12.2026;14:15;Kampfgericht;2;;claudia.ebert@testverein.test|nora.nowak@testverein.test
+2026/27;Frauen 1b;20.12.2026;14:15;Kasse;1;;anna.klein@testverein.test
+2026/27;Frauen 1b;20.12.2026;14:15;Kiosk;2;;ronja.vogel@testverein.test|svenja.richter@testverein.test
+2026/27;Herren 2;20.12.2026;17:00;Kampfgericht;2;;florian.lang@testverein.test|valentin.ullrich@testverein.test
+2026/27;Herren 2;20.12.2026;17:00;Kasse;1;;tobias.ludwig@testverein.test
+2026/27;Herren 2;20.12.2026;17:00;Kiosk;2;;ole.jung@testverein.test|sebastian.richter@testverein.test
+2026/27;U17;27.12.2026;09:30;Kampfgericht;2;;
+2026/27;U17;27.12.2026;09:30;Kasse;1;;
+2026/27;U17;27.12.2026;09:30;Kiosk;2;;
+2026/27;Frauen 1;27.12.2026;15:00;Kampfgericht;2;;
+2026/27;Frauen 1;27.12.2026;15:00;Kasse;1;;
+2026/27;Frauen 1;27.12.2026;15:00;Kiosk;2;;
+2026/27;Herren 1;27.12.2026;18:00;Kampfgericht;2;;
+2026/27;Herren 1;27.12.2026;18:00;Kasse;1;;
+2026/27;Herren 1;27.12.2026;18:00;Kiosk;2;;
+2026/27;U13;02.01.2027;13:45;Kampfgericht;2;;martin.lehmann@testverein.test
+2026/27;U13;02.01.2027;13:45;Kasse;1;;mia.fischer@testverein.test
+2026/27;U13;02.01.2027;13:45;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;Mädchen;02.01.2027;16:15;Kampfgericht;2;;julia.lindner@testverein.test
+2026/27;Mädchen;02.01.2027;16:15;Kasse;1;;felix.voigt@testverein.test
+2026/27;Mädchen;02.01.2027;16:15;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;U17;03.01.2027;09:30;Kampfgericht;2;;lukas.hahn@testverein.test
+2026/27;U17;03.01.2027;09:30;Kasse;1;;felix.jung@testverein.test
+2026/27;U17;03.01.2027;09:30;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;Frauen 1;03.01.2027;15:00;Kampfgericht;2;;hanna.berger@testverein.test
+2026/27;Frauen 1;03.01.2027;15:00;Kasse;1;;hanna.schreiber@testverein.test
+2026/27;Frauen 1;03.01.2027;15:00;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;Herren 1;03.01.2027;18:00;Kampfgericht;2;;thomas.friedrich@testverein.test
+2026/27;Herren 1;03.01.2027;18:00;Kasse;1;;sebastian.haas@testverein.test
+2026/27;Herren 1;03.01.2027;18:00;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;U11;09.01.2027;11:15;Kampfgericht;2;;katrin.wolf@testverein.test
+2026/27;U11;09.01.2027;11:15;Kasse;1;;till.weiss@testverein.test
+2026/27;U11;09.01.2027;11:15;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;U15;09.01.2027;14:00;Kampfgericht;2;;moritz.moeller@testverein.test
+2026/27;U15;09.01.2027;14:00;Kasse;1;;alexander.engel@testverein.test
+2026/27;U15;09.01.2027;14:00;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;U20;10.01.2027;12:15;Kampfgericht;2;;daniel.jung@testverein.test
+2026/27;U20;10.01.2027;12:15;Kasse;1;;christian.brunner@testverein.test
+2026/27;U20;10.01.2027;12:15;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;Frauen 1b;10.01.2027;14:15;Kampfgericht;2;;tilda.jaeger@testverein.test
+2026/27;Frauen 1b;10.01.2027;14:15;Kasse;1;;svenja.schuster@testverein.test
+2026/27;Frauen 1b;10.01.2027;14:15;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;Herren 2;10.01.2027;17:00;Kampfgericht;2;;henry.jaeger@testverein.test
+2026/27;Herren 2;10.01.2027;17:00;Kasse;1;;malte.koenig@testverein.test
+2026/27;Herren 2;10.01.2027;17:00;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;U13;16.01.2027;13:45;Kampfgericht;2;;
+2026/27;U13;16.01.2027;13:45;Kasse;1;;
+2026/27;U13;16.01.2027;13:45;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;Mädchen;16.01.2027;16:15;Kampfgericht;2;;
+2026/27;Mädchen;16.01.2027;16:15;Kasse;1;;
+2026/27;Mädchen;16.01.2027;16:15;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;U17;17.01.2027;09:30;Kampfgericht;2;;
+2026/27;U17;17.01.2027;09:30;Kasse;1;;
+2026/27;U17;17.01.2027;09:30;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;Frauen 1;17.01.2027;15:00;Kampfgericht;2;;
+2026/27;Frauen 1;17.01.2027;15:00;Kasse;1;;
+2026/27;Frauen 1;17.01.2027;15:00;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;Herren 1;17.01.2027;18:00;Kampfgericht;2;;
+2026/27;Herren 1;17.01.2027;18:00;Kasse;1;;
+2026/27;Herren 1;17.01.2027;18:00;Kiosk;2;Kuchenspenden gern gesehen;
+2026/27;U11;23.01.2027;11:15;Kampfgericht;2;;
+2026/27;U11;23.01.2027;11:15;Kasse;1;;
+2026/27;U11;23.01.2027;11:15;Kiosk;2;;
+2026/27;U15;23.01.2027;14:00;Kampfgericht;2;;
+2026/27;U15;23.01.2027;14:00;Kasse;1;;
+2026/27;U15;23.01.2027;14:00;Kiosk;2;;
+2026/27;U20;24.01.2027;12:15;Kampfgericht;2;;
+2026/27;U20;24.01.2027;12:15;Kasse;1;;
+2026/27;U20;24.01.2027;12:15;Kiosk;2;;
+2026/27;Frauen 1b;24.01.2027;14:15;Kampfgericht;2;;
+2026/27;Frauen 1b;24.01.2027;14:15;Kasse;1;;
+2026/27;Frauen 1b;24.01.2027;14:15;Kiosk;2;;
+2026/27;Herren 2;24.01.2027;17:00;Kampfgericht;2;;
+2026/27;Herren 2;24.01.2027;17:00;Kasse;1;;
+2026/27;Herren 2;24.01.2027;17:00;Kiosk;2;;
+2026/27;U13;30.01.2027;13:45;Kampfgericht;2;;
+2026/27;U13;30.01.2027;13:45;Kasse;1;;
+2026/27;U13;30.01.2027;13:45;Kiosk;2;;
+2026/27;Mädchen;30.01.2027;16:15;Kampfgericht;2;;
+2026/27;Mädchen;30.01.2027;16:15;Kasse;1;;
+2026/27;Mädchen;30.01.2027;16:15;Kiosk;2;;
+2026/27;U17;31.01.2027;09:30;Kampfgericht;2;;
+2026/27;U17;31.01.2027;09:30;Kasse;1;;
+2026/27;U17;31.01.2027;09:30;Kiosk;2;;
+2026/27;Frauen 1;31.01.2027;15:00;Kampfgericht;2;;
+2026/27;Frauen 1;31.01.2027;15:00;Kasse;1;;
+2026/27;Frauen 1;31.01.2027;15:00;Kiosk;2;;
+2026/27;Herren 1;31.01.2027;18:00;Kampfgericht;2;;
+2026/27;Herren 1;31.01.2027;18:00;Kasse;1;;
+2026/27;Herren 1;31.01.2027;18:00;Kiosk;2;;
+2026/27;U11;06.02.2027;11:15;Kampfgericht;2;;
+2026/27;U11;06.02.2027;11:15;Kasse;1;;
+2026/27;U11;06.02.2027;11:15;Kiosk;2;;
+2026/27;U15;06.02.2027;14:00;Kampfgericht;2;;
+2026/27;U15;06.02.2027;14:00;Kasse;1;;
+2026/27;U15;06.02.2027;14:00;Kiosk;2;;
+2026/27;U20;07.02.2027;12:15;Kampfgericht;2;;
+2026/27;U20;07.02.2027;12:15;Kasse;1;;
+2026/27;U20;07.02.2027;12:15;Kiosk;2;;
+2026/27;Frauen 1b;07.02.2027;14:15;Kampfgericht;2;;
+2026/27;Frauen 1b;07.02.2027;14:15;Kasse;1;;
+2026/27;Frauen 1b;07.02.2027;14:15;Kiosk;2;;
+2026/27;Herren 2;07.02.2027;17:00;Kampfgericht;2;;
+2026/27;Herren 2;07.02.2027;17:00;Kasse;1;;
+2026/27;Herren 2;07.02.2027;17:00;Kiosk;2;;
+2026/27;U13;13.02.2027;13:45;Kampfgericht;2;;
+2026/27;U13;13.02.2027;13:45;Kasse;1;;
+2026/27;U13;13.02.2027;13:45;Kiosk;2;;
+2026/27;Mädchen;13.02.2027;16:15;Kampfgericht;2;;
+2026/27;Mädchen;13.02.2027;16:15;Kasse;1;;
+2026/27;Mädchen;13.02.2027;16:15;Kiosk;2;;
+2026/27;U17;14.02.2027;09:30;Kampfgericht;2;;
+2026/27;U17;14.02.2027;09:30;Kasse;1;;
+2026/27;U17;14.02.2027;09:30;Kiosk;2;;
+2026/27;Frauen 1;14.02.2027;15:00;Kampfgericht;2;;
+2026/27;Frauen 1;14.02.2027;15:00;Kasse;1;;
+2026/27;Frauen 1;14.02.2027;15:00;Kiosk;2;;
+2026/27;Herren 1;14.02.2027;18:00;Kampfgericht;2;;
+2026/27;Herren 1;14.02.2027;18:00;Kasse;1;;
+2026/27;Herren 1;14.02.2027;18:00;Kiosk;2;;
+2026/27;U11;20.02.2027;11:15;Kampfgericht;2;;
+2026/27;U11;20.02.2027;11:15;Kasse;1;;
+2026/27;U11;20.02.2027;11:15;Kiosk;2;;
+2026/27;U15;20.02.2027;14:00;Kampfgericht;2;;
+2026/27;U15;20.02.2027;14:00;Kasse;1;;
+2026/27;U15;20.02.2027;14:00;Kiosk;2;;
+2026/27;U20;21.02.2027;12:15;Kampfgericht;2;;
+2026/27;U20;21.02.2027;12:15;Kasse;1;;
+2026/27;U20;21.02.2027;12:15;Kiosk;2;;
+2026/27;Frauen 1b;21.02.2027;14:15;Kampfgericht;2;;
+2026/27;Frauen 1b;21.02.2027;14:15;Kasse;1;;
+2026/27;Frauen 1b;21.02.2027;14:15;Kiosk;2;;
+2026/27;Herren 2;21.02.2027;17:00;Kampfgericht;2;;
+2026/27;Herren 2;21.02.2027;17:00;Kasse;1;;
+2026/27;Herren 2;21.02.2027;17:00;Kiosk;2;;
+2026/27;U11;27.02.2027;11:15;Kampfgericht;2;;
+2026/27;U11;27.02.2027;11:15;Kasse;1;;
+2026/27;U11;27.02.2027;11:15;Kiosk;2;;
+2026/27;U15;27.02.2027;14:00;Kampfgericht;2;;
+2026/27;U15;27.02.2027;14:00;Kasse;1;;
+2026/27;U15;27.02.2027;14:00;Kiosk;2;;
+2026/27;U20;28.02.2027;12:15;Kampfgericht;2;;
+2026/27;U20;28.02.2027;12:15;Kasse;1;;
+2026/27;U20;28.02.2027;12:15;Kiosk;2;;
+2026/27;Frauen 1b;28.02.2027;14:15;Kampfgericht;2;;
+2026/27;Frauen 1b;28.02.2027;14:15;Kasse;1;;
+2026/27;Frauen 1b;28.02.2027;14:15;Kiosk;2;;
+2026/27;Herren 2;28.02.2027;17:00;Kampfgericht;2;;
+2026/27;Herren 2;28.02.2027;17:00;Kasse;1;;
+2026/27;Herren 2;28.02.2027;17:00;Kiosk;2;;
+2026/27;U13;06.03.2027;13:45;Kampfgericht;2;;
+2026/27;U13;06.03.2027;13:45;Kasse;1;;
+2026/27;U13;06.03.2027;13:45;Kiosk;2;;
+2026/27;Mädchen;06.03.2027;16:15;Kampfgericht;2;;
+2026/27;Mädchen;06.03.2027;16:15;Kasse;1;;
+2026/27;Mädchen;06.03.2027;16:15;Kiosk;2;;
+2026/27;U17;07.03.2027;09:30;Kampfgericht;2;;
+2026/27;U17;07.03.2027;09:30;Kasse;1;;
+2026/27;U17;07.03.2027;09:30;Kiosk;2;;
+2026/27;Frauen 1;07.03.2027;15:00;Kampfgericht;2;;
+2026/27;Frauen 1;07.03.2027;15:00;Kasse;1;;
+2026/27;Frauen 1;07.03.2027;15:00;Kiosk;2;;
+2026/27;Herren 1;07.03.2027;18:00;Kampfgericht;2;;
+2026/27;Herren 1;07.03.2027;18:00;Kasse;1;;
+2026/27;Herren 1;07.03.2027;18:00;Kiosk;2;;
+2026/27;U11;13.03.2027;11:15;Kampfgericht;2;;
+2026/27;U11;13.03.2027;11:15;Kasse;1;;
+2026/27;U11;13.03.2027;11:15;Kiosk;2;;
+2026/27;U15;13.03.2027;14:00;Kampfgericht;2;;
+2026/27;U15;13.03.2027;14:00;Kasse;1;;
+2026/27;U15;13.03.2027;14:00;Kiosk;2;;
+2026/27;U20;14.03.2027;12:15;Kampfgericht;2;;
+2026/27;U20;14.03.2027;12:15;Kasse;1;;
+2026/27;U20;14.03.2027;12:15;Kiosk;2;;
+2026/27;Frauen 1b;14.03.2027;14:15;Kampfgericht;2;;
+2026/27;Frauen 1b;14.03.2027;14:15;Kasse;1;;
+2026/27;Frauen 1b;14.03.2027;14:15;Kiosk;2;;
+2026/27;Herren 2;14.03.2027;17:00;Kampfgericht;2;;
+2026/27;Herren 2;14.03.2027;17:00;Kasse;1;;
+2026/27;Herren 2;14.03.2027;17:00;Kiosk;2;;
+2026/27;U13;20.03.2027;13:45;Kampfgericht;2;;
+2026/27;U13;20.03.2027;13:45;Kasse;1;;
+2026/27;U13;20.03.2027;13:45;Kiosk;2;;
+2026/27;Mädchen;20.03.2027;16:15;Kampfgericht;2;;
+2026/27;Mädchen;20.03.2027;16:15;Kasse;1;;
+2026/27;Mädchen;20.03.2027;16:15;Kiosk;2;;
+2026/27;U17;21.03.2027;09:30;Kampfgericht;2;;
+2026/27;U17;21.03.2027;09:30;Kasse;1;;
+2026/27;U17;21.03.2027;09:30;Kiosk;2;;
+2026/27;Frauen 1;21.03.2027;15:00;Kampfgericht;2;;
+2026/27;Frauen 1;21.03.2027;15:00;Kasse;1;;
+2026/27;Frauen 1;21.03.2027;15:00;Kiosk;2;;
+2026/27;Herren 1;21.03.2027;18:00;Kampfgericht;2;;
+2026/27;Herren 1;21.03.2027;18:00;Kasse;1;;
+2026/27;Herren 1;21.03.2027;18:00;Kiosk;2;;

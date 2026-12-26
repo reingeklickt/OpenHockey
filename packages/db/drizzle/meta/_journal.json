@@ -330,6 +330,13 @@
       "when": 1798194870542,
       "tag": "0046_testpakete",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798243893552,
+      "tag": "0047_vereinswechsel",
+      "breakpoints": true
     }
   ]
 }

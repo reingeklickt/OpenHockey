@@ -3,7 +3,7 @@ import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { createSchemaFactory } from "drizzle-zod";
 import { z } from "zod";
 import {
-  addDaysKeepLocalTime, AGE_LIMIT_MAX, AGE_LIMIT_MIN, formerReviewSchema, localDate, metricDefinitionSchema, SELF_EDIT_FIELDS, surveyRulesSchema, testClubSettingsSchema,
+  addDaysKeepLocalTime, AGE_LIMIT_MAX, AGE_LIMIT_MIN, formerReviewSchema, licensesSchema, localDate, metricDefinitionSchema, SELF_EDIT_FIELDS, surveyRulesSchema, testClubSettingsSchema,
   videoSettingsSchema,
 } from "@openhockey/shared";
 import type { Db } from "./client";
@@ -28,7 +28,8 @@ const MAX_TEXT = 5_000;
 
 /** Tabellen der Datei in Einfügereihenfolge: Bezüge zeigen nur auf Tabellen weiter vorn. */
 const TABLES: readonly PgTable[] = [
-  s.users, s.clubs, s.clubSettings, s.clubRoles, s.clubModules, s.seasons, s.areas, s.venues, s.teams, s.players, s.playerNumbers, s.playerLoans,
+  s.users, s.clubs, s.clubSettings, s.clubRoles, s.clubModules, s.seasons, s.areas, s.venues, s.teams, s.players, s.playerNumbers, s.playerLoans, s.playerClubTransfers,
+  s.personProfiles,
   s.teamMemberships, s.teamSubgroups, s.teamSubgroupMembers, s.staffAssignments, s.parentPlayerLinks,
   s.groups, s.groupFunctions, s.groupMembers, s.groupGrants, s.iceSlots,
   s.events, s.eventNominations, s.rsvps, s.availabilityNotices, s.helperTasks, s.helperSignups, s.carpools, s.carpoolRiders, s.transferRequests,
@@ -47,7 +48,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   club_invitations: "geheime Einladungen", notifications: "Postausgang", audit_log: "Protokoll", health_access_log: "Protokoll", vital_access_log: "Protokoll",
   reminder_runs: "Planer", poll_reminder_runs: "Planer", age_limit_notices: "Planer",
   consents: "Einwilligungen gibt nur die Person selbst", health_records: "Gesundheit", health_treatments: "Gesundheit", player_fitness_status: "Gesundheit",
-  load_settings: "Belastung (nur mit Einwilligung)", person_profiles: "Kontaktdaten gibt nur die Person selbst frei",
+  load_settings: "Belastung (nur mit Einwilligung)",
   exercise_images: "Dateien", videos: "Dateien", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
   video_clips: "Video", video_playlists: "Video", video_playlist_items: "Video", video_comments: "Video", video_shares: "Video",
   squad_plans: "Entwurf mit Kennungen im Text",
@@ -56,9 +57,11 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
 const HIDDEN: Readonly<Record<string, readonly string[]>> = {
   users: ["emailVerified", "image", "notifyEmail", "notifyPush", "notifyReminders", "archivedAt", "createdAt", "updatedAt"],
   club_settings: ["hockeydataApiKeyEncrypted", "hockeydataEnabled"],
+  // Lizenzen des Trainerstabs ja, Kontaktdaten und Freigaben nie: die gibt nur die Person selbst frei.
+  person_profiles: ["phone", "sharePhone", "shareEmail", "shareInOrg", "updatedAt"],
 };
 /** Zeitangaben, die beim Verschieben stehen bleiben: Geburtsdatum, Saison und Zeiträume, die mit der Saison beginnen. */
-const FIXED_DATES = new Set(["birthDate", "startDate", "endDate", "validFrom", "validTo"]);
+const FIXED_DATES = new Set(["birthDate", "startDate", "endDate", "validFrom", "validTo", "transferFrom", "transferTo", "transferredOn"]);
 
 /** Adressen, die nach RFC 2606 niemandem gehören können. */
 export const isTestEmail = (email: string) => /^[^\s@]+@([a-z0-9-]+\.)*[a-z0-9-]+\.(test|example|invalid)$/i.test(email);
@@ -92,7 +95,7 @@ export interface ClubFileResult {
 const { createInsertSchema } = createSchemaFactory({ coerce: { date: true } });
 
 interface TableInfo {
-  table: PgTable; name: string; columns: Record<string, Column>; ids: Map<string, "own" | "ref" | "free">; calendar: string[]; dates: string[]; times: string[]; schema: z.ZodType;
+  table: PgTable; name: string; columns: Record<string, Column>; ids: Map<string, "own" | "ref" | "free">; follows: string[]; calendar: string[]; dates: string[]; times: string[]; schema: z.ZodType;
 }
 const isKind = (c: Column, kind: string) => c.columnType === kind;
 const INFO: readonly TableInfo[] = TABLES.map((table) => {
@@ -104,7 +107,8 @@ const INFO: readonly TableInfo[] = TABLES.map((table) => {
   for (const [k, c] of Object.entries(columns)) if (isKind(c, "PgUUID")) ids.set(k, k === "id" ? "own" : refs.has(c.name) ? "ref" : "free");
   const movable = (kind: string) => Object.entries(columns).filter(([k, c]) => isKind(c, kind) && !FIXED_DATES.has(k)).map(([k]) => k);
   const calendar = Object.keys(columns).filter((k) => isKind(columns[k]!, "PgDateString") || isKind(columns[k]!, "PgTimestamp"));
-  return { table, name, columns, ids, calendar, dates: movable("PgDateString"), times: movable("PgTimestamp"), schema: createInsertSchema(table) as z.ZodType };
+  const follows = [...ids].filter(([, kind]) => kind === "ref").map(([k]) => k);
+  return { table, name, columns, ids, follows, calendar, dates: movable("PgDateString"), times: movable("PgTimestamp"), schema: createInsertSchema(table) as z.ZodType };
 });
 
 /** `p:<Kennung>` bzw. `u:<Kennung>`: wer abgestimmt hat (einziger Bezug, der als Text gespeichert ist). */
@@ -195,6 +199,7 @@ function rowProblem(table: string, r: Record<string, any>): string | null {
     }
     case "surveys": return surveyRulesSchema.safeParse(r).success ? null : "Ungültiger Zeitplan einer Umfrage";
     case "metric_definitions": return metricDefinitionSchema.safeParse(r.definition).success ? null : `Ungültiger Wert im Katalog (${r.key})`;
+    case "person_profiles": return licensesSchema.safeParse({ licenses: r.licenses ?? [] }).success ? null : "Ungültige Lizenz im Trainerstab";
     default: return null;
   }
 }
@@ -238,6 +243,8 @@ export async function importClubFile(tx: Tx, file: ClubFile, passwordHash: strin
     return moved.get(d.getTime())!;
   };
   const parsed = new Map<string, Record<string, any>[]>();
+  // Abgeschlossene Saisons bleiben, wo sie waren: archivierte Teams und alles, was an ihnen hängt, rücken nicht nach.
+  const settled = new Set<string>();
   for (const t of INFO) {
     const src = file.tables[t.name];
     if (!src) continue;
@@ -261,6 +268,8 @@ export async function importClubFile(tx: Tx, file: ClubFile, passwordHash: strin
       if (badDate) throw new ClubFileError(`${t.name}, Zeile ${i + 1}: ungültiger Wert bei „${badDate}“`);
       const problem = rowProblem(t.name, out);
       if (problem) throw new ClubFileError(problem);
+      const isSettled = t.name === "teams" ? out.archivedAt != null : t.follows.some((k) => settled.has(out[k]));
+      if (isSettled) { if (out.id) settled.add(out.id); return out; }
       for (const k of t.times) if (out[k]) out[k] = move(out[k]);
       for (const k of t.dates) if (out[k]) out[k] = new Date(Date.parse(out[k]) + days * 86_400_000).toISOString().slice(0, 10);
       return out;

@@ -47,7 +47,8 @@
       "massnahmen": "Maßnahmen",
       "leistung": "Leistung",
       "verein": "Verein",
-      "ueberblick": "Überblick"
+      "ueberblick": "Überblick",
+      "datenimport": "Daten importieren"
     }
   },
   "ui": {
@@ -2638,7 +2639,10 @@
     "aufgenommenZweitteam": "{name} aufgenommen (Zweitteam, nur nominierte Termine).",
     "nichtMehrIn": "{name} ist nicht mehr in {team}.",
     "einladungVerschickt": "Einladung an {email} verschickt.",
-    "importErgebnis": "{created} Spieler importiert, {invited, plural, one {# Einladung} other {# Einladungen}} verschickt."
+    "importErgebnis": "{created} Spieler importiert, {invited, plural, one {# Einladung} other {# Einladungen}} verschickt.",
+    "wechselfristVon": "Wechselfrist von (optional)",
+    "wechselfristBis": "Wechselfrist bis (optional)",
+    "wechselfristVonBis": ", Wechselfrist {von} bis {bis}"
   },
   "vereinsfarbe": {
     "vereinsfarbeGespeichert": "Vereinsfarbe gespeichert",
@@ -3517,7 +3521,8 @@
       "saisonwechsel": "Kader in die neue Saison übernehmen, Kaderplanung",
       "gruppen": "Vorstand, Jugendleitung und andere Gruppen mit Rechten",
       "werIstWer": "Organigramm mit Ämtern und Ansprechpersonen",
-      "einstellungen": "Bereiche, Erinnerungen, Altersgrenzen, Hallen, Vereinsfarbe"
+      "einstellungen": "Bereiche, Erinnerungen, Altersgrenzen, Hallen, Vereinsfarbe",
+      "datenimport": "Teams, Kader, Spielplan, Trainings, Dienste und Tests als CSV einlesen"
     }
   },
   "leistung": {
@@ -3555,5 +3560,102 @@
     "widerrufenText": "Deine Einwilligung endet, neu erteilen kannst du sie nicht. Gilt danach keine Einwilligung mehr, werden die Daten deines Kindes in diesem Bereich sofort gelöscht.",
     "widerrufen": "Deine Einwilligung ist widerrufen.",
     "widerrufenKnopf": "Einwilligung widerrufen"
+  },
+  "vereinswechsel": {
+    "titel": "Vereinswechsel",
+    "sichtbar": "Zugänge und Abgänge sehen alle, die dieses Profil sehen dürfen. Die Notiz sehen nur Kaderverantwortliche und Admins, sie pflegen auch die Einträge.",
+    "keine": "Kein Vereinswechsel eingetragen.",
+    "zugang": "Zugang von {verein}",
+    "abgang": "Abgang zu {verein}",
+    "entfernen": "Entfernen",
+    "entfernenName": "Vereinswechsel {verein} entfernen",
+    "entfernenFrage": "Vereinswechsel entfernen?",
+    "eintragenTitel": "Vereinswechsel eintragen",
+    "richtung": "Richtung",
+    "kommt": "Kommt zu uns",
+    "geht": "Verlässt uns",
+    "andererVerein": "Anderer Verein",
+    "datum": "Datum",
+    "notiz": "Notiz (optional)",
+    "kaderHinweis": "Der Eintrag ändert den Kader nicht. Aus dem Team nimmst du den Spieler unter „Stammdaten“.",
+    "eintragen": "Eintragen",
+    "abbrechen": "Abbrechen"
+  },
+  "datenimport": {
+    "titel": "Daten importieren",
+    "einleitung": "Eine CSV-Datei je Bereich, am besten in der Reihenfolge der Liste. Vor dem Übernehmen siehst du, was passiert. Was es schon gibt, bleibt unverändert.",
+    "nurAdmins": "Nur für Admins.",
+    "erneut": "Erneut versuchen",
+    "bereich": "Bereich und Datei",
+    "waehlen": "Was möchtest du einlesen?",
+    "nummer": "{n}. {name}",
+    "spalten": "Spalten der Datei",
+    "pflicht": "Spalten mit * sind Pflicht, die übrigen dürfen fehlen. Die Reihenfolge ist egal.",
+    "vorlage": "Vorlage herunterladen",
+    "vorlageDatei": "vorlage",
+    "datei": "Datei auswählen",
+    "laeuft": "Die Datei wird verarbeitet …",
+    "zuGross": "Die Datei ist größer als 1 MB. Bitte aufteilen.",
+    "zeile": "Zeile {line}: {message}",
+    "weitere": "und {n} weitere",
+    "fehler": "{n, plural, one {Ein Fehler} other {# Fehler}} in der Datei. Es wird nichts übernommen.",
+    "hinweise": "{n, plural, one {Ein Hinweis} other {# Hinweise}}",
+    "vorschau": "Vorschau für {datei}:",
+    "fertig": "Übernommen:",
+    "zahlen": "{neu} neu, {ergaenzt} ergänzt, {da} schon vorhanden.",
+    "einladungen": "{n, plural, one {Eine Person bekommt} other {# Personen bekommen}} eine Einladung per E-Mail.",
+    "eingeladen": "{n, plural, one {Eine Person bekommt} other {# Personen bekommen}} jetzt eine Einladung per E-Mail.",
+    "uebernehmen": "Übernehmen",
+    "abbrechen": "Abbrechen",
+    "arten": {
+      "teams": {
+        "name": "Saisons und Teams",
+        "text": "Legt Saisons mit Wechselfrist, Abteilungen und Teams an. Teams einer abgelaufenen Saison werden gleich archiviert."
+      },
+      "venues": {
+        "name": "Hallen",
+        "text": "Eishallen, Sporthallen und andere Orte des Vereins."
+      },
+      "ice-times": {
+        "name": "Eiszeiten",
+        "text": "Feste Zeiten je Halle, Team und Wochentag."
+      },
+      "players": {
+        "name": "Spieler, Kader und Eltern",
+        "text": "Eine Zeile je Spieler und Team. Eltern und Spieler ab 14 Jahren mit E-Mail bekommen eine Einladung."
+      },
+      "staff": {
+        "name": "Trainerstab und Lizenzen",
+        "text": "Trainer, Betreuer und Teammanager je Team, mit bis zu drei Lizenzen samt Ablaufdatum. Neue Personen bekommen eine Einladung."
+      },
+      "transfers": {
+        "name": "Vereinswechsel",
+        "text": "Zugänge und Abgänge. Ein Abgang beendet den Kader zum Datum. Wechsel außerhalb der Wechselfrist werden gemeldet."
+      },
+      "trainings": {
+        "name": "Trainings",
+        "text": "Einheiten mit Halle, für vergangene auch die Zahl der Anwesenden. Familien bekommen dazu keine Nachricht."
+      },
+      "games": {
+        "name": "Spielplan und Ergebnisse",
+        "text": "Spiele aller Teams, auch vergangener Saisons. Dieselbe Datei später noch einmal mit Ergebnissen trägt diese nach."
+      },
+      "duties": {
+        "name": "Dienste bei Spielen",
+        "text": "Helferdienste zu vorhandenen Terminen, auf Wunsch mit den Personen, die sie übernommen haben."
+      },
+      "exercises": {
+        "name": "Übungen",
+        "text": "Übungen für die Sammlung des Vereins."
+      },
+      "plans": {
+        "name": "Trainingspläne",
+        "text": "Eine Zeile je Übung. Ohne Team wird es eine Vorlage, mit Datum hängt der Plan am Training, mit Spielern ist er individuell."
+      },
+      "tests": {
+        "name": "Leistungstests",
+        "text": "Testwerte je Spieler und Versuch. Den Testtag legt der Import an."
+      }
+    }
   }
 }

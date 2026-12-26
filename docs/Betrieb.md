@@ -77,7 +77,7 @@ openhockey.verein.example {
 
 Port 3000 sollte dann nicht mehr von außen erreichbar sein: in `.env` `WEB_PORT=127.0.0.1:3000` setzen und `docker compose up -d` ausführen. Eine Firewall wie `ufw` allein reicht nicht, Docker öffnet veröffentlichte Ports an ihr vorbei. Nicht über eine `docker-compose.override.yml` lösen: Compose hängt dort angegebene Ports an die vorhandenen an, Port 3000 wäre doppelt belegt und die Web-App startet nicht.
 
-**Größe der Anfragen:** Caddy begrenzt sie nicht. nginx lässt ohne Einstellung nur 1 MB durch und lehnt dann größere Dateien ab, zum Beispiel den mitgelieferten Testverein (gut 1 MB) oder Bilder zu Übungen (bis 5 MB). Deshalb im `server`-Block `client_max_body_size 8m;` setzen, das reicht auch für Videos.
+**Größe der Anfragen:** Caddy begrenzt sie nicht. nginx lässt ohne Einstellung nur 1 MB durch und lehnt dann größere Dateien ab, zum Beispiel den mitgelieferten Testverein (knapp 2 MB) oder Bilder zu Übungen (bis 5 MB). Deshalb im `server`-Block `client_max_body_size 8m;` setzen, das reicht auch für Videos.
 
 ## Mail
 

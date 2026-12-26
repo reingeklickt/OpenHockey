@@ -1,0 +1,278 @@
+import "reflect-metadata";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { hashPassword } from "better-auth/crypto";
+import { Test } from "@nestjs/testing";
+import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { ThrottlerGuard } from "@nestjs/throttler";
+import { and, count, eq, isNull } from "drizzle-orm";
+import { createDb, runMigrations, schema as s, seedTestverein } from "@openhockey/db";
+import { appModule } from "./app.module";
+import { loadConfig } from "./config";
+import { parseImportCsv } from "./data-import/framework";
+import { IMPORT_KINDS } from "./data-import/kinds";
+import { testClubCsv } from "./export-testverein-csv";
+import { setupApp } from "./setup";
+
+/**
+ * „Daten importieren“ (docs/Datenimport.md): Der große Testverein wird als CSV-Dateien ausgegeben und in einen leeren Verein
+ * eingelesen. Danach muss dort dasselbe stehen, und ein zweiter Lauf darf nichts mehr anlegen.
+ */
+const url = (name: string) => (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, `/${name}`);
+const SOURCE = "openhockey_data_import_source_test";
+const TARGET = "openhockey_data_import_test";
+const ORIGIN = "http://localhost:3000";
+let app: INestApplication;
+let db: ReturnType<typeof createDb>["db"];
+let source: ReturnType<typeof createDb>;
+let clubId = "";
+let sourceClub = "";
+let files: { kind: string; csv: string }[];
+let admin: ReturnType<typeof request.agent>;
+type Counts = { new: number; updated: number; exists: number; invites: number };
+
+async function login(email: string) {
+  const agent = request.agent(app.getHttpServer());
+  await agent.post("/api/auth/sign-in/email").set("Origin", ORIGIN).send({ email, password: "dummy-passwort" }).expect(200);
+  return agent;
+}
+const send = (kind: string, csv: string, apply = false, agent = admin) => agent.post(`/imports/${kind}`).set("Origin", ORIGIN).send({ csv, apply });
+/** Muss klappen; liefert die Zahlen. */
+async function put(kind: string, csv: string): Promise<{ counts: Counts; warnings: { message: string }[]; warningCount: number }> {
+  const r = await send(kind, csv, true);
+  expect(r.body.details ?? [], kind).toEqual([]);
+  expect(r.status, kind).toBe(200);
+  return r.body;
+}
+const problems = async (kind: string, csv: string) => ((await send(kind, csv).expect(200)).body.errors as { line: number; message: string }[]).map((e) => `${e.line} ${e.message}`);
+const n = async (table: any, where?: any) => Number((await db.select({ n: count() }).from(table).where(where))[0]!.n);
+
+beforeAll(async () => {
+  const root = createDb(url("postgres"));
+  for (const name of [SOURCE, TARGET]) {
+    await root.pool.query(`drop database if exists ${name}`);
+    await root.pool.query(`create database ${name}`);
+    await runMigrations(url(name));
+  }
+  await root.pool.end();
+  source = createDb(url(SOURCE));
+  sourceClub = (await seedTestverein(source.db)).clubId;
+  files = await testClubCsv(source.db, sourceClub);
+
+  db = createDb(url(TARGET)).db;
+  const password = await hashPassword("dummy-passwort");
+  const person = async (email: string, name: string) => {
+    const [u] = await db.insert(s.users).values({ email, name, emailVerified: true }).returning();
+    await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password });
+    return u!.id;
+  };
+  const [club] = await db.insert(s.clubs).values({ name: "SC Wolkenstadt" }).returning();
+  const [other] = await db.insert(s.clubs).values({ name: "EHC Musterberg" }).returning();
+  clubId = club!.id;
+  await db.insert(s.clubRoles).values([
+    { clubId, userId: await person("chef@import.test", "Alex Chef"), role: "admin" },
+    { clubId, userId: await person("kader@import.test", "Kim Kader"), role: "squad_manager" },
+    { clubId: other!.id, userId: await person("fremd@import.test", "Robin Fremd"), role: "admin" },
+  ]);
+  const { module, auth } = appModule(loadConfig({ DATABASE_URL: url(TARGET), APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any));
+  const mod = await Test.createTestingModule({ imports: [module] }).overrideGuard(ThrottlerGuard).useValue({ canActivate: () => true }).compile();
+  app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
+  await app.init();
+  admin = await login("chef@import.test");
+}, 120_000);
+afterAll(async () => { await app?.close(); await source?.pool.end(); });
+
+describe("Daten importieren", () => {
+  it("nur Admins, auch nicht Kaderverantwortliche; unbekannter Bereich ist 404", async () => {
+    await request(app.getHttpServer()).get("/imports").expect(401);
+    const squad = await login("kader@import.test");
+    await squad.get("/imports").expect(403);
+    await squad.get("/imports/players/template").expect(403);
+    await send("players", "vorname\nA", true, squad).expect(403);
+    await send("gibtsnicht", "a\nb").expect(404);
+    await admin.get("/imports/gibtsnicht/template").expect(404);
+  });
+
+  it("jede Vorlage passt zu ihren Spalten und lässt sich lesen", async () => {
+    const list = (await admin.get("/imports").expect(200)).body as { id: string }[];
+    expect(list.map((k) => k.id)).toEqual(IMPORT_KINDS.map((k) => k.id));
+    for (const k of IMPORT_KINDS) {
+      for (const row of k.sample) expect(row.length, k.id).toBe(k.columns.length);
+      const csv = (await admin.get(`/imports/${k.id}/template`).expect(200)).text;
+      const parsed = parseImportCsv(csv, k);
+      expect(parsed.errors, k.id).toEqual([]);
+      expect(parsed.rows).toHaveLength(k.sample.length);
+    }
+  });
+
+  it("Vorschau schreibt nichts, auch keine Mails", async () => {
+    const r = await send("teams", files[0]!.csv).expect(200);
+    expect(r.body).toMatchObject({ applied: false, errors: [], counts: { new: 24 } });
+    expect(await n(s.teams)).toBe(0);
+    expect(await n(s.seasons)).toBe(0);
+    const [audit] = await db.select().from(s.auditLog).where(eq(s.auditLog.clubId, clubId));
+    expect(audit).toBeUndefined();
+  });
+
+  it("liest den ganzen Testverein aus zwölf Dateien ein, ohne Familien Terminmails zu schicken", async () => {
+    for (const f of files) {
+      const { counts } = await put(f.kind, f.csv);
+      expect(counts.new, f.kind).toBeGreaterThan(0);
+    }
+    const kinds = await db.selectDistinct({ kind: s.notifications.kind }).from(s.notifications).where(eq(s.notifications.clubId, clubId));
+    expect(kinds.map((k) => k.kind)).toEqual(["invite_new"]);
+  }, 120_000);
+
+  it("danach steht im neuen Verein dasselbe wie im Testverein", async () => {
+    const again = await testClubCsv(db, clubId);
+    for (const [i, f] of files.entries()) expect(again[i]!.csv.split("\n").sort(), f.kind).toEqual(f.csv.split("\n").sort());
+  }, 60_000);
+
+  it("ein zweiter Lauf mit denselben Dateien legt nichts an und lädt niemanden noch einmal ein", async () => {
+    const mails = await n(s.notifications);
+    for (const f of files) expect((await put(f.kind, f.csv)).counts, f.kind).toMatchObject({ new: 0, updated: 0, invites: 0 });
+    expect(await n(s.notifications)).toBe(mails);
+  }, 120_000);
+
+  it("eine fehlerhafte Zeile: nichts wird übernommen, die Meldung nennt Zeile und Grund", async () => {
+    const before = await n(s.venues);
+    const r = await send("venues", "halle;art\nWesthalle;eis\nOsthalle;schwimmbad", true).expect(400);
+    expect(r.body.details).toEqual(["Zeile 3: Spalte art: „schwimmbad“ gibt es nicht"]);
+    expect(await n(s.venues)).toBe(before);
+    expect(await problems("venues", "ort\nA")).toEqual(["1 In der Kopfzeile fehlen Spalten: halle"]);
+    expect(await problems("venues", "halle;farbe\nA;b")).toEqual(["1 Unbekannte Spalten in der Kopfzeile: farbe"]);
+    expect(await problems("venues", "halle\n=1+1")).toEqual(["2 Zelle beginnt mit =, +, -, @ (nicht erlaubt)"]);
+    expect(await problems("venues", "")).toEqual(["0 Datei ist leer"]);
+    const en = await admin.post("/imports/venues").set("Origin", ORIGIN).set("Accept-Language", "en").send({ csv: "halle;art\nOsthalle;schwimmbad", apply: true }).expect(400);
+    expect(en.body.details).toEqual(["Row 2: Column art: “schwimmbad” does not exist"]);
+  });
+
+  it("Saisons: überlappende Zeiten und halbe Wechselfristen werden erklärt", async () => {
+    const head = "saison;saison_beginn;saison_ende;wechselfrist_von;wechselfrist_bis\n";
+    expect(await problems("teams", `${head}Halb;01.08.2028;31.07.2029;01.06.2028;`)).toEqual(["2 Wechselfrist: beide Tage angeben, der erste nicht nach dem zweiten"]);
+    expect(await problems("teams", `${head}Doppelt;01.01.2027;31.12.2027;;`)).toEqual(["2 Überschneidung: Zeitraum ist schon belegt"]);
+    expect((await put("teams", `${head}2026/27;;;01.05.2026;31.08.2026`)).counts).toMatchObject({ new: 0, updated: 1 });
+  });
+
+  it("Spieler: Alter für eigenes Konto, zweites Stammteam und Geschwister mit gemeinsamem Elternteil", async () => {
+    const head = "vorname;nachname;geburtsdatum;team;kaderart;email;eltern_name_1;eltern_email_1\n";
+    expect(await problems("players", `${head}Ida;Klein;01.02.2017;U11;;ida@import.test;;`)).toEqual(["2 Ein eigenes Spielerkonto gibt es erst ab 14 Jahren."]);
+    expect(await problems("players", `${head}Ida;Klein;01.02.2016;U11;;;;\nIda;Klein;01.02.2016;U13;;;;`)).toEqual(["3 In diesem Zeitraum gibt es schon ein Stammteam. Bitte „zweitteam“ oder „gast“ angeben oder den Zeitraum ändern."]);
+    const r = await put("players", `${head}Ida;Klein;01.02.2016;U11;;;Pat Klein;pat@import.test\nIda;Klein;01.02.2016;U13;gast;;Pat Klein;pat@import.test\nOle;Klein;03.04.2014;U13;;;Pat Klein;pat@import.test`);
+    expect(r.counts).toEqual({ new: 2, updated: 1, exists: 0, invites: 1 });
+    const [pat] = await db.select().from(s.users).where(eq(s.users.email, "pat@import.test"));
+    expect(await n(s.parentPlayerLinks, eq(s.parentPlayerLinks.parentUserId, pat!.id))).toBe(2);
+  });
+
+  it("Trainerstab: Konto eines anderen Vereins bekommt nur eine Einladung, keine Rechte und keine Lizenzen", async () => {
+    const csv = "name;email;team;aufgabe;lizenz_1;lizenz_1_bis\nRobin Fremd;fremd@import.test;U15;Betreuung;Trainerlizenz C;31.12.2027";
+    const r = await put("staff", csv);
+    expect(r.counts).toMatchObject({ new: 1, invites: 1 });
+    expect(r.warningCount).toBe(1);
+    const [u] = await db.select().from(s.users).where(eq(s.users.email, "fremd@import.test"));
+    expect(await n(s.staffAssignments, eq(s.staffAssignments.userId, u!.id))).toBe(0);
+    expect(await n(s.personProfiles, eq(s.personProfiles.userId, u!.id))).toBe(0);
+    expect((await put("staff", csv)).counts).toEqual({ new: 0, updated: 0, exists: 1, invites: 0 });
+  });
+
+  it("Lizenzen: neues Ablaufdatum ersetzt das alte, andere Lizenzen bleiben", async () => {
+    const [row] = await db.select({ userId: s.personProfiles.userId, licenses: s.personProfiles.licenses, email: s.users.email, name: s.users.name }).from(s.personProfiles)
+      .innerJoin(s.users, eq(s.users.id, s.personProfiles.userId)).where(eq(s.personProfiles.clubId, clubId));
+    const old = row!.licenses as { name: string }[];
+    expect((await put("staff", `name;email;lizenz_1;lizenz_1_bis\n${row!.name};${row!.email};${old[0]!.name};31.12.2031`)).counts).toMatchObject({ updated: 1, invites: 0 });
+    const [now] = await db.select().from(s.personProfiles).where(and(eq(s.personProfiles.userId, row!.userId), eq(s.personProfiles.clubId, clubId)));
+    const list = now!.licenses as { name: string; validUntil?: string }[];
+    expect(list.map((l) => l.name).sort()).toEqual(old.map((l) => l.name).sort());
+    expect(list.find((l) => l.name === old[0]!.name)!.validUntil).toBe("2031-12-31");
+  });
+
+  it("Abgang beendet den Kader zum Datum, außerhalb der Wechselfrist mit Hinweis", async () => {
+    const csv = "vorname;nachname;geburtsdatum;richtung;verein;datum\nOle;Klein;03.04.2014;Abgang;EV Talbrunn;15.12.2026";
+    const r = await put("transfers", csv);
+    expect(r.warnings.map((w) => w.message)).toEqual(["Ole Klein: Der 15.12.2026 liegt in keiner Wechselfrist", "Ole Klein: Kader endet mit dem 15.12.2026 (U13)"]);
+    const [ole] = await db.select().from(s.players).where(and(eq(s.players.lastName, "Klein"), eq(s.players.firstName, "Ole")));
+    const rows = await db.select().from(s.teamMemberships).where(eq(s.teamMemberships.playerId, ole!.id));
+    expect(rows.map((m) => m.validTo?.toISOString())).toEqual(["2026-12-14T23:00:00.000Z"]);
+    expect((await put("transfers", csv)).counts.exists).toBe(1);
+    const profile = (await admin.get(`/players/${ole!.id}/profile`).expect(200)).body;
+    expect(profile.clubTransfers).toMatchObject([{ direction: "out", otherClub: "EV Talbrunn", transferredOn: "2026-12-15" }]);
+  });
+
+  it("Abgang mit altem Datum: vergangene Zusagen und Aufstellungen bleiben, künftige Zusagen werden frei", async () => {
+    await put("players", "vorname;nachname;geburtsdatum;team\nUwe;Alt;05.06.2013;U15");
+    const [uwe] = await db.select().from(s.players).where(and(eq(s.players.lastName, "Alt"), eq(s.players.firstName, "Uwe")));
+    const [member] = await db.select().from(s.teamMemberships).where(eq(s.teamMemberships.playerId, uwe!.id));
+    const rows = await db.select({ event: s.events, gameId: s.games.id }).from(s.events).innerJoin(s.games, eq(s.games.eventId, s.events.id)).where(eq(s.events.teamId, member!.teamId)).orderBy(s.events.startsAt);
+    const past = rows.find((r) => r.event.startsAt > new Date("2026-09-15"))!, next = rows.at(-1)!;
+    expect(past.event.startsAt < new Date() && next.event.startsAt > new Date()).toBe(true);
+    const by = (await db.select().from(s.users).where(eq(s.users.email, "chef@import.test")))[0]!.id;
+    await db.insert(s.rsvps).values([past, next].map((r) => ({ eventId: r.event.id, playerId: uwe!.id, status: "yes" as const, answeredByUserId: by })));
+    await put("transfers", "vorname;nachname;geburtsdatum;richtung;verein;datum\nUwe;Alt;05.06.2013;Abgang;EV Talbrunn;10.08.2026");
+    expect((await db.select().from(s.rsvps).where(eq(s.rsvps.playerId, uwe!.id))).map((r) => r.eventId)).toEqual([past.event.id]);
+  });
+
+  it("Ehemalige im Trainerstab und Personen nur mit Lizenz: zweiter Lauf ohne Fehler, laufendes Team nur mit Einladung", async () => {
+    const head = "name;email;saison;team;aufgabe;lizenz_1\n";
+    const csv = `${head}Udo Früher;udo@import.test;2025/26;U15;Betreuung;\nEva Lizenz;eva@import.test;;;;Trainerlizenz C`;
+    expect((await put("staff", csv)).counts).toEqual({ new: 2, updated: 0, exists: 0, invites: 2 });
+    expect((await put("staff", csv)).counts).toEqual({ new: 0, updated: 0, exists: 2, invites: 0 });
+    expect(await problems("duties", "saison;team;datum;dienst;uebernommen_von\n2025/26;U15;01.01.2026;Kasse;udo@import.test")).not.toContain("2 udo@import.test gehört nicht zum Verein");
+    const [udo] = await db.select().from(s.users).where(eq(s.users.email, "udo@import.test"));
+    expect(await n(s.staffAssignments, and(eq(s.staffAssignments.userId, udo!.id), isNull(s.staffAssignments.validTo)))).toBe(0);
+  });
+
+  it("beendete Aufgabe in einem laufenden Team: zweiter Lauf lädt nicht erneut ein, Fremde lassen sich so nicht einlesen", async () => {
+    const head = "name;email;team;aufgabe;bis\n";
+    const csv = `${head}Kai Kurz;kai@import.test;U15;Co-Trainer;30.11.2026`;
+    expect((await put("staff", csv)).counts).toMatchObject({ new: 1, invites: 1 });
+    expect((await put("staff", csv)).counts).toEqual({ new: 0, updated: 0, exists: 1, invites: 0 });
+    const [kai] = await db.select().from(s.users).where(eq(s.users.email, "kai@import.test"));
+    expect(await n(s.clubInvitations, eq(s.clubInvitations.userId, kai!.id))).toBe(0);
+    expect(await problems("staff", `${head}Robin Fremd;fremd@import.test;U13;Betreuung;30.11.2026`)).toEqual([expect.stringMatching(/^2 Diese Person hat schon ein Konto/)]);
+  });
+
+  it("zwei gleichzeitige Läufe derselben Datei legen nichts doppelt an", async () => {
+    const csv = "team;datum;beginn;ende;halle\nU15;02.01.2027;06:00;07:00;Nordhalle\nU15;03.01.2027;06:00;07:00;Nordhalle";
+    const before = await n(s.events);
+    const runs = await Promise.all([put("trainings", csv), put("trainings", csv)]);
+    expect(runs.map((r) => r.counts.new).sort()).toEqual([0, 2]);
+    expect(await n(s.events)).toBe(before + 2);
+  });
+
+  it("Testwerte nur für Spieler, die an dem Tag zum Team gehören", async () => {
+    expect(await problems("tests", "team;datum;vorname;nachname;test;wert\nU15;01.12.2026;Ida;Klein;test_sprint_30;5,2")).toEqual(["2 Ida Klein gehört am 01.12.2026 nicht zu U15"]);
+  });
+
+  it("Ergebnis zu einem angesetzten Spiel nachtragen, vorhandene Ergebnisse nie überschreiben", async () => {
+    const head = "saison;team;datum;uhrzeit;gegner;heim;tore;gegentore\n";
+    await put("games", `${head}2026/27;U15;01.12.2026;18:00;Testgegner;heim;;`);
+    expect((await put("games", `${head}2026/27;U15;01.12.2026;18:00;Testgegner;heim;3;1`)).counts).toMatchObject({ new: 0, updated: 1 });
+    expect((await put("games", `${head}2026/27;U15;01.12.2026;18:00;Testgegner;heim;9;9`)).counts).toMatchObject({ updated: 0, exists: 1 });
+    expect(await db.select({ a: s.games.goalsFor, b: s.games.goalsAgainst }).from(s.games).where(and(eq(s.games.clubId, clubId), eq(s.games.opponent, "Testgegner")))).toEqual([{ a: 3, b: 1 }]);
+    expect(await problems("games", `${head}2025/26;U15;01.12.2026;18:00;Testgegner;heim;;`)).toEqual(["2 Der 01.12.2026 liegt nicht in der Saison 2025/26"]);
+    expect(await problems("games", `${head}2026/27;U15;01.07.2027;18:00;Testgegner;heim;3;1`)).toEqual(["2 Ein Ergebnis gibt es erst nach dem Spiel"]);
+  });
+
+  it("Dienste nur für Personen aus dem Verein und höchstens so viele wie Plätze", async () => {
+    const head = "team;datum;dienst;plaetze;uebernommen_von\n";
+    expect(await problems("duties", `${head}U15;01.12.2026;Zeitnahme;1;fremd@import.test`)).toEqual(["2 fremd@import.test gehört nicht zum Verein"]);
+    expect(await problems("duties", `${head}U15;01.12.2026;Zeitnahme;1;pat@import.test|chef@import.test`)).toEqual(["2 Mehr Personen als Plätze"]);
+  });
+
+  it("Module: ausgeschaltete Bereiche fehlen in der Liste und nehmen nichts an", async () => {
+    const [on] = await db.select().from(s.clubModules).where(and(eq(s.clubModules.clubId, clubId), eq(s.clubModules.moduleId, "tests")));
+    await db.insert(s.clubModules).values({ clubId, moduleId: "tests", enabled: false }).onConflictDoUpdate({ target: [s.clubModules.clubId, s.clubModules.moduleId], set: { enabled: false } });
+    const list = (await admin.get("/imports").expect(200)).body as { id: string }[];
+    expect(list.map((k) => k.id)).not.toContain("tests");
+    expect((await send("tests", files.at(-1)!.csv)).status).toBeGreaterThanOrEqual(400);
+    if (on) await db.update(s.clubModules).set({ enabled: on.enabled }).where(eq(s.clubModules.clubId, clubId)); else await db.delete(s.clubModules).where(eq(s.clubModules.clubId, clubId));
+  });
+
+  it("protokolliert jeden übernommenen Import ohne Inhalte", async () => {
+    const rows = (await db.select().from(s.auditLog).where(eq(s.auditLog.clubId, clubId))).map((r) => r.subject as any).filter((x) => x?.op === "data_import");
+    expect(rows.length).toBeGreaterThan(files.length);
+    expect(Object.keys(rows[0]).sort()).toEqual(["kind", "op", "rows"]);
+    expect(await n(s.players, isNull(s.players.clubId))).toBe(0);
+  });
+});

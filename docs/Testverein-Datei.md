@@ -5,7 +5,11 @@ OpenHockey wird ohne Testdaten installiert. Den Testverein liest man bei Bedarf 
 [testdaten/testverein.json](../testdaten/testverein.json); sie steckt nicht in den Docker-Images.
 
 Aus der Datei entsteht ein kompletter Verein mit erfundenen Personen: Teams, Spieler,
-Eltern, Trainerstab, Termine, Zusagen, Anwesenheit, Spiele mit Statistik, Leistungstests, Mitteilungen und mehr. Gedacht zum Ausprobieren und
+Eltern, Trainerstab, Termine, Zusagen, Anwesenheit, Spiele mit Statistik, Leistungstests, Mitteilungen und mehr. Der mitgelieferte Verein
+„EC Talsee Falken“ zeigt **zwei Saisons**: 2025/26 mit allen Ergebnissen und archivierten Teams, 2026/27 mit Ergebnissen bis heute und dem
+restlichen Spielplan. Dazu gehören zwei Eisflächen (Nordhalle und Südhalle), Zugänge und Abgänge in der Wechselfrist, Trainer mit Lizenzen,
+Eltern für den Nachwuchs, Dienste bei allen Heimspielen sowie allgemeine und individuelle Trainingspläne. Die Wechselfrist
+(1. Juni bis 31. August) ist ein erfundenes Beispiel, keine Vorgabe eines Verbands. Gedacht zum Ausprobieren und
 Vorführen, ohne Zugriff auf den Server.
 
 1. Datei auswählen. OpenHockey prüft sie und zeigt, was darin steckt. Angelegt ist noch nichts.
@@ -22,8 +26,8 @@ Vorführen, ohne Zugriff auf den Server.
   Die mitgelieferte Datei enthält als Messwerte nur Testergebnisse. Ein eigener Export nimmt dagegen alle Messwerte des Testvereins mit, auch
   Wellness, Belastung, Körper- und Vitalwerte, falls dort welche erfasst sind.
 - **Termine rücken nach:** Ist die Datei älter, verschieben sich alle Termine um ganze Wochen, damit wieder welche in der Zukunft liegen.
-  Saison und Geburtsdaten bleiben. Nach dem Ende der Saison in der Datei braucht es eine neue Datei.
-- Übernommen wird ganz oder gar nicht. Dateien bis 2 MB. In den Einstellungen höchstens 20 Versuche je Konto in 15 Minuten.
+  Saison, Geburtsdaten, Vereinswechsel und alles aus archivierten Teams (frühere Saisons) bleiben. Nach dem Ende der Saison in der Datei braucht es eine neue Datei.
+- Übernommen wird ganz oder gar nicht. Dateien bis 4 MB. In den Einstellungen höchstens 20 Versuche je Konto in 15 Minuten.
 - Lehnt schon der TLS-Proxy die Datei ab (Fehler 413, bei nginx ohne Einstellung ab 1 MB), hilft [Betrieb.md](Betrieb.md#tls-proxy-davor).
 - **Löschen** lässt sich ein Verein in der Oberfläche nicht, das gilt auch für den Testverein. In einer Installation mit einem echten Verein also
   nur einlesen, wenn er dauerhaft daneben stehen darf; vorher sichern (siehe [Betrieb.md](Betrieb.md)).
@@ -44,6 +48,9 @@ Aus einer Entwicklungsdatenbank mit dem großen Testverein „EC Talsee Falken�
 pnpm --filter @openhockey/db seed:testverein
 pnpm --filter @openhockey/db export:testverein "$PWD/testdaten/testverein.json"
 ```
+
+Dieselben Daten als CSV-Dateien, eine je Bereich von „Daten importieren“ ([Datenimport.md](Datenimport.md)), liegen in
+[testdaten/csv](../testdaten/csv) und entstehen mit `pnpm --filter @openhockey/api export:testverein-csv "$PWD/testdaten/csv"`.
 
 Der Export bricht ab, sobald ein Konto des Vereins eine echte Adresse hat.
 
