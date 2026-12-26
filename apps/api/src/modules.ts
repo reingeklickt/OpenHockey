@@ -55,7 +55,8 @@ export class ModulesController {
     return writeWithAudit(this.db, a, "club:settings", { op: "module", module: id, enabled }, async (tx) => {
       const now = new Date();
       const [before] = await tx.select().from(s.clubModules).where(and(eq(s.clubModules.clubId, a.clubId), eq(s.clubModules.moduleId, id))).for("update");
-      await tx.insert(s.clubModules).values({ clubId: a.clubId, moduleId: id, enabled, changedAt: now, changedBy: a.userId })
+      // Unverändert: Zeitpunkt behalten, er sagt, seit wann der Bereich aus ist.
+      if (before?.enabled !== enabled) await tx.insert(s.clubModules).values({ clubId: a.clubId, moduleId: id, enabled, changedAt: now, changedBy: a.userId })
         .onConflictDoUpdate({ target: [s.clubModules.clubId, s.clubModules.moduleId], set: { enabled, changedAt: now, changedBy: a.userId } });
       // M15 Teil B: Beim Einschalten von „Spiele und Statistik“ die Vorlage Eishockey einspielen (idempotent).
       if ((id === "games" || id === "tests") && enabled) await seedMetricTemplate(tx, a.clubId);

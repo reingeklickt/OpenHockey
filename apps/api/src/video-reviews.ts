@@ -10,8 +10,9 @@ const add = (m: OpenedReviews, teamId: string, videoId: string) => m.set(teamId,
 /** Wann die Aufnahme zuerst hochgeladen wurde; bei einer geschnittenen Fassung zählt das ursprüngliche Video. */
 export const uploadedAtOf = (v: { createdAt: Date; originalCreatedAt: Date | null }): Date => v.originalCreatedAt ?? v.createdAt;
 
-/** Tag der Aufnahme: Spielbeginn (Spiel, sonst Termin), höchstens der Tag des Hochladens. */
-export function filmedAtOf(v: { createdAt: Date; originalCreatedAt: Date | null }, game: Date | null, event: Date | null): Date {
+/** Tag der Aufnahme: wie beim Anlegen festgehalten, bei älteren Videos Spielbeginn (Spiel, sonst Termin), höchstens der Tag des Hochladens. */
+export function filmedAtOf(v: { createdAt: Date; originalCreatedAt: Date | null; filmedAt: Date | null }, game: Date | null, event: Date | null): Date {
+  if (v.filmedAt) return v.filmedAt;
   const played = game ?? event;
   const uploaded = uploadedAtOf(v);
   return played && played < uploaded ? played : uploaded;
@@ -28,7 +29,7 @@ export async function openVideoReviews(tx: Tx, clubId: string, playerId: string,
   const [p] = await tx.select({ birthDate: s.players.birthDate }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId)));
   if (!p) return opened;
   const memberships = await tx.select({ teamId: s.teamMemberships.teamId, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo }).from(s.teamMemberships).where(eq(s.teamMemberships.playerId, playerId));
-  const videos = await tx.select({ id: s.videos.id, teamId: s.videos.teamId, createdAt: s.videos.createdAt, originalCreatedAt: s.videos.originalCreatedAt, game: s.games.startsAt, event: s.events.startsAt }).from(s.videos)
+  const videos = await tx.select({ id: s.videos.id, teamId: s.videos.teamId, createdAt: s.videos.createdAt, originalCreatedAt: s.videos.originalCreatedAt, filmedAt: s.videos.filmedAt, game: s.games.startsAt, event: s.events.startsAt }).from(s.videos)
     .leftJoin(s.games, eq(s.games.id, s.videos.gameId)).leftJoin(s.events, eq(s.events.id, s.games.eventId))
     .where(and(eq(s.videos.clubId, clubId), gte(s.videos.deleteAfter, now.toISOString().slice(0, 10))));
   const affected = videos.filter((v) => {

@@ -125,6 +125,19 @@ describe("Widerruf unter 14: Trainerstab entscheidet je Video", () => {
     await db.delete(s.videos); await db.delete(s.games).where(eq(s.games.id, g!.id));
   });
 
+  it("der Tag der Aufnahme bleibt, auch wenn das Spiel danach gelöscht wird", async () => {
+    const [ev] = await db.select().from(s.events).where(eq(s.events.teamId, ids.u11));
+    const played = daysAgo(30);
+    const [g] = await db.insert(s.games).values({ clubId: ids.clubId, eventId: ev!.id, teamId: ids.u11, opponent: "Gegner", startsAt: played }).returning();
+    const { id } = (await send(coach, "post", `/teams/${ids.u11}/videos`, { title: "Heimspiel", bytes: 5, gameId: g!.id }).expect(201)).body;
+    await db.delete(s.games).where(eq(s.games.id, g!.id));
+    const birthday = new Date(); birthday.setUTCFullYear(birthday.getUTCFullYear() - 14); birthday.setUTCDate(birthday.getUTCDate() - 10);
+    await db.update(s.players).set({ birthDate: iso(birthday) }).where(eq(s.players.id, ben));
+    await revoke();
+    expect((await db.select().from(s.videoReviews)).map((r) => r.videoId)).toEqual([id]);
+    await db.update(s.players).set({ birthDate: iso(daysAgo(11.5 * 365)) }).where(eq(s.players.id, ben));
+  });
+
   it("ohne Entscheidung gesperrt: niemand außer dem entscheidenden Trainerstab sieht Video, Clip und Freigaben", async () => {
     const id = await addVideo("Heimspiel");
     const [clip] = await db.insert(s.videoClips).values({ videoId: id, clubId: ids.clubId, title: "Tor", startMs: 0, endMs: 2000 }).returning();
@@ -260,6 +273,7 @@ describe("Widerruf unter 14: Trainerstab entscheidet je Video", () => {
     await db.update(s.clubModules).set({ changedAt: daysAgo(20) }).where(and(eq(s.clubModules.clubId, ids.clubId), eq(s.clubModules.moduleId, "video")));
     await db.update(s.videoReviews).set({ dueAt: daysAgo(6) }).where(eq(s.videoReviews.videoId, first));
     await db.update(s.videoReviews).set({ dueAt: daysAgo(21) }).where(eq(s.videoReviews.videoId, locked));
+    await send(admin, "put", "/club/modules/video", { enabled: false }).expect(200); // noch einmal aus: Der Beginn der Pause bleibt
     await send(admin, "put", "/club/modules/video", { enabled: true }).expect(200);
     const due = new Map((await db.select().from(s.videoReviews)).map((r) => [r.videoId, r.dueAt.getTime()]));
     expect(due.get(first)).toBeGreaterThan(Date.now() + 13 * DAY);

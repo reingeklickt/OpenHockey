@@ -1,5 +1,5 @@
 {
-  "id": "176aa711-14a6-4698-a3ce-0e65da2d1c74",
+  "id": "4d005913-13c9-4438-a522-09dc8515ce8d",
   "prevId": "c9575df7-8cfc-4017-820d-e949de85b0de",
   "version": "7",
   "dialect": "postgresql",
@@ -13779,6 +13779,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "filmed_at": {
+          "name": "filmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "original_created_at": {
           "name": "original_created_at",
