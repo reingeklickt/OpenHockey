@@ -21,6 +21,7 @@ Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 
 ### Behoben
 - Daten importieren: Die Vorlagen lassen sich beliebig oft herunterladen. Bisher kam nach fünf Vorlagen für 15 Minuten „Zu viele Versuche“, obwohl es zwölf Bereiche gibt.
+- Einschätzungen: Ist ein Spieler in zwei Teams, ist bei einer neuen Einschätzung das Team vorgewählt, aus dessen Liste man kommt, und der Rückweg führt dorthin.
 - Oberfläche (Design-Durchgang über alle Seiten): Der Kader steht wieder in geraden Spalten, und „nicht verfügbar“ wird dort nicht mehr abgeschnitten. Rückwege stehen auf allen Unterseiten an derselben Stelle. Breite Tabellen (Statistik, Richtwerte, Soll-Ist) nutzen den Platz am Rechner und lassen sich mit der Tastatur verschieben. Werte eines Tests haben überall gleich viele Nachkommastellen. Soll-Ist zeigt ohne Richtwert „–“ statt „0 von 26“. Der Kalender beginnt am Handy bei heute, frühere Tage stehen hinter einem Knopf. Kleine Texte, zu kleine Tippflächen, schwache Kontraste und fehlende Abstände sind behoben.
 - Wiederherstellen einer Sicherung: Seitdem gelöschte Spieler und Konten, widerrufene Einwilligungen, gelöschte Gesundheitseinträge und gelöschte Einschätzungen kommen nicht mehr zurück. Alte Anmeldungen und Links zum Passwort-Setzen gelten danach nicht mehr.
 - Das Audit-Log nennt bei der Spielfähigkeit nicht mehr den Wert. Alte Einträge bereinigt die Migration 0048.
