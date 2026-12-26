@@ -28,6 +28,7 @@ export interface Profile {
   } | null;
   /** M10 Teil C: ehemalig seit (YYYY-MM-DD) und Leihen (laufend und künftig). */
   formerSince: string | null;
+  clubTransfers: { id: string; direction: "in" | "out"; otherClub: string; transferredOn: string; note: string | null }[];
   loans: { id: string; direction: "in" | "out"; otherClub: string; startsOn: string; endsOn: string; note: string | null }[];
   canManage: boolean;
   /** M10: sportliche Angaben; Größe/Gewicht nur bei eingeschaltetem Vereinsschalter (sonst null). */

@@ -4,7 +4,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
-  ADULT_AGE, ageOn, bodyBmi, bodyEntrySchema, can, contactSchema, formerReviewSchema, loanSchema, jerseyNumberSchema, licensesSchema, localDate, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
+  ADULT_AGE, ageOn, bodyBmi, bodyEntrySchema, can, contactSchema, formerReviewSchema, clubTransferSchema, loanSchema, jerseyNumberSchema, licensesSchema, localDate, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, staffActiveAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { addBodyEntry, bodyHistory, clearClubBody, latestBody, removeBodyEntry } from "./body-metrics";
@@ -327,6 +327,34 @@ export class ProfilesController {
     await this.player(a, id);
     return writeWithAudit(this.db, a, "player:manage", { op: "loan:remove", playerId: id, loanId }, async (tx) => {
       const rows = await tx.delete(s.playerLoans).where(and(eq(s.playerLoans.id, loanId), eq(s.playerLoans.playerId, id))).returning({ id: s.playerLoans.id });
+      if (rows.length === 0) throw new NotFoundException();
+      return { ok: true };
+    });
+  }
+
+  /** Vereinswechsel eintragen (Zugang oder Abgang). Reine Notiz: den Kader beendet weiter „Aus dem Team nehmen“. */
+  @Post("players/:id/club-transfers")
+  async addClubTransfer(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    await this.player(a, id);
+    const v = parse(clubTransferSchema, body);
+    try {
+      return await writeWithAudit(this.db, a, "player:manage", { op: "club_transfer:add", playerId: id, direction: v.direction, transferredOn: v.transferredOn }, async (tx) =>
+        (await tx.insert(s.playerClubTransfers).values({ playerId: id, ...v, note: v.note ?? null, createdBy: a.userId }).returning())[0]!);
+    } catch (e) {
+      if (pgCode(e) === "23505") throw new ConflictException("Dieser Vereinswechsel ist schon eingetragen");
+      throw e;
+    }
+  }
+
+  @Delete("players/:id/club-transfers/:transferId")
+  async removeClubTransfer(@Param("id", uuidPipe()) id: string, @Param("transferId", uuidPipe()) transferId: string, @Req() req: any) {
+    const a = requireActor(req);
+    if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    await this.player(a, id);
+    return writeWithAudit(this.db, a, "player:manage", { op: "club_transfer:remove", playerId: id, transferId }, async (tx) => {
+      const rows = await tx.delete(s.playerClubTransfers).where(and(eq(s.playerClubTransfers.id, transferId), eq(s.playerClubTransfers.playerId, id))).returning({ id: s.playerClubTransfers.id });
       if (rows.length === 0) throw new NotFoundException();
       return { ok: true };
     });

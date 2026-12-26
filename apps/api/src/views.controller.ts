@@ -264,12 +264,15 @@ export class ViewsController {
     const formerSinceDay = (await formerSince(this.db, [id], now, tz)).get(id) ?? null;
     const loans = await this.db.select({ id: s.playerLoans.id, direction: s.playerLoans.direction, otherClub: s.playerLoans.otherClub, startsOn: s.playerLoans.startsOn, endsOn: s.playerLoans.endsOn, note: s.playerLoans.note })
       .from(s.playerLoans).where(and(eq(s.playerLoans.playerId, id), sql`${s.playerLoans.endsOn} >= ${localDate(now, tz)}`)).orderBy(asc(s.playerLoans.startsOn));
+    const canManage = can(a, "player:manage", { type: "club", clubId: a.clubId }, now);
+    // Vereinswechsel sehen alle Profil-Berechtigten, die Notiz dazu nur, wer sie pflegt.
+    const clubTransfers = (await this.db.select({ id: s.playerClubTransfers.id, direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
+      .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id)).orderBy(asc(s.playerClubTransfers.transferredOn))).map((x) => ({ ...x, note: canManage ? x.note : null }));
     const selfFields = !canSport && can(a, "profile:self", res, now) ? settings.selfEditFields.filter((f) => f !== "body" || settings.bodyMetricsEnabled) : [];
 
     return {
       id: p.id, firstName: p.firstName, lastName: p.lastName, teams, participation, unavailableUntil,
-      next: next.map(shape), last: last.map(shape), manage, sport, formerSince: formerSinceDay, loans,
-      canManage: can(a, "player:manage", { type: "club", clubId: a.clubId }, now),
+      next: next.map(shape), last: last.map(shape), manage, sport, formerSince: formerSinceDay, loans, clubTransfers, canManage,
       edit: {
         /** Alle sportlichen Angaben und Rückennummern (Trainerstab, Admin, Kader). */
         sport: canSport,

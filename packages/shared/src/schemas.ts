@@ -131,9 +131,13 @@ const name60 = z.string().trim().min(1).max(60);
 /** Geburtsdatum: echtes Datum, nicht in der Zukunft, nicht vor 1900. */
 const birthDay = day.refine((d) => d >= "1900-01-01" && d <= new Date().toISOString().slice(0, 10), "Geburtsdatum liegt außerhalb des gültigen Bereichs");
 
-export const seasonSchema = z.object({ name: name60, startDate: day, endDate: day })
-  .refine((v) => v.endDate > v.startDate, { message: "Ende muss nach dem Beginn liegen", path: ["endDate"] });
-export const seasonUpdateSchema = z.object({ name: name60.optional(), startDate: day.optional(), endDate: day.optional() });
+/** Wechselfrist einer Saison (vom Verein eingetragen, optional): beide Tage oder keiner. */
+const transferWindow = { transferFrom: day.nullable().optional(), transferTo: day.nullable().optional() };
+const windowOk = (v: { transferFrom?: string | null; transferTo?: string | null }) => (v.transferFrom ? !!v.transferTo && v.transferFrom <= v.transferTo : !v.transferTo);
+const windowProblem = { message: "Wechselfrist: beide Tage angeben, der erste nicht nach dem zweiten", path: ["transferTo"] };
+export const seasonSchema = z.object({ name: name60, startDate: day, endDate: day, ...transferWindow })
+  .refine((v) => v.endDate > v.startDate, { message: "Ende muss nach dem Beginn liegen", path: ["endDate"] }).refine(windowOk, windowProblem);
+export const seasonUpdateSchema = z.object({ name: name60.optional(), startDate: day.optional(), endDate: day.optional(), ...transferWindow }).refine(windowOk, windowProblem);
 
 export const teamSchema = z.object({ seasonId: z.string().uuid(), name: name60, ageGroup: z.string().trim().min(1).max(20), areaId: z.string().uuid().nullable().optional() });
 export const teamUpdateSchema = z.object({ name: name60.optional(), ageGroup: z.string().trim().min(1).max(20).optional(), archived: z.boolean().optional(), areaId: z.string().uuid().nullable().optional() });
@@ -315,6 +319,14 @@ export const loanSchema = z.object({
   endsOn: day,
   note: z.string().trim().max(300).optional(),
 }).strict().refine((v) => v.endsOn >= v.startsOn, { message: "Ende darf nicht vor dem Beginn liegen", path: ["endsOn"] });
+
+/** Vereinswechsel: Zugang von oder Abgang zu einem anderen Verein, an einem Tag. */
+export const clubTransferSchema = z.object({
+  direction: z.enum(LOAN_DIRECTIONS),
+  otherClub: z.string().trim().min(1).max(100),
+  transferredOn: day,
+  note: z.string().trim().max(300).optional(),
+}).strict();
 
 /** Hinweis „zur Löschung fällig“ für Ehemalige nach so vielen Monaten ohne Team; null = aus. */
 export const formerReviewSchema = z.object({ months: z.number().int().min(6, "Frist zwischen 6 und 120 Monaten").max(120, "Frist zwischen 6 und 120 Monaten").nullable() }).strict();
