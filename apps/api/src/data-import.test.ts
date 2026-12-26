@@ -260,6 +260,8 @@ describe("Daten importieren", () => {
       ["staff", (m) => `${staffHead}Pia Probe;${m};;;;;;`],
       ["staff", (m) => `${staffHead}Pia Probe;${m};U15;Betreuung;;30.11.2026;;`],
       ["staff", (m) => `${staffHead}Pia Probe;${m};U15;Betreuung;;30.11.2026;C;\nPia Probe;${m};U15;Betreuung;01.12.2026;;C;\nPia Probe;${m};U15;Betreuung;15.12.2026;;C;31.12.2027\nPia Probe;${m};U13;Co-Trainer;;;;\nPia Probe;${m};U13;Co-Trainer;;;;`],
+      ["staff", (m) => `name;email;team;aufgabe;funktion\nPia Probe;${m};U15;Betreuung;${"x".repeat(61)}`],
+      ["staff", (m) => `name;email;team;aufgabe;funktion\nPia Probe;${m};U15;Betreuung;Material\nPia Probe;${m};U15;Betreuung;${"x".repeat(61)}`],
       ["staff", (m) => `${staffHead}${Array.from({ length: 11 }, (_, i) => `Pia Probe;${m};;;;;Lizenz ${i};`).join("\n")}`],
       ["players", (m) => `${playerHead}Lia;Probe;01.02.2009;;${m};;\nMia;Probe;01.02.2008;;${m};;`],
       ["players", (m) => `${playerHead}Lia;Probe;01.02.2009;;${m};;\nLia;Probe;01.02.2009;;zweite@import.test;;`],

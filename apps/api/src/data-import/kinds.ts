@@ -242,6 +242,8 @@ const staff: ImportKind = {
       const team = row.get("team") ? ctx.team(row) : null;
       const role = ctx.choice(row, "aufgabe", STAFF);
       if (team && !role) throw new RowError("Spalte aufgabe ist leer");
+      // Vor der Suche nach dem Konto prüfen: Sonst hängen Fehler und Zahl der Einladungen davon ab, ob es die E-Mail schon gibt.
+      const title = (team && ctx.text(row, "funktion", 60)) || null;
       const licences: License[] = ["1", "2", "3"].filter((n) => row.get(`lizenz_${n}`)).map((n) => ({ name: ctx.needText(row, `lizenz_${n}`, 100), validUntil: ctx.day(row, `lizenz_${n}_bis`) }));
       let result: "new" | "updated" | "exists" = "exists";
       let user = await findUser(tx, mail);
@@ -258,7 +260,7 @@ const staff: ImportKind = {
         const open = waiting?.grants as Grants | undefined;
         const task = team && role && period && !open?.staff.some((x) => x.teamId === team.id && x.role === role
           && (!x.validTo || new Date(x.validTo) > period.validFrom) && (!period.validTo || (x.validFrom ? new Date(x.validFrom) : ctx.now) < period.validTo))
-          ? [{ teamId: team.id, role, title: ctx.text(row, "funktion", 60) || null, validFrom: period.validFrom.toISOString(), validTo: period.validTo?.toISOString() ?? null }] : [];
+          ? [{ teamId: team.id, role, title, validFrom: period.validFrom.toISOString(), validTo: period.validTo?.toISOString() ?? null }] : [];
         const merged = mergeLicenses(open?.licenses ?? [], licences);
         if (merged) parse(licensesSchema, { licenses: merged });
         if (open && !task.length && !merged) return "exists";
@@ -274,7 +276,7 @@ const staff: ImportKind = {
       }
       if (team && role && period) {
         const { validFrom, validTo } = period;
-        if (await addStaffEntry(tx, { userId: user.id, teamId: team.id, role, title: ctx.text(row, "funktion", 60) || null, validFrom, validTo }) && result === "exists") result = "updated";
+        if (await addStaffEntry(tx, { userId: user.id, teamId: team.id, role, title, validFrom, validTo }) && result === "exists") result = "updated";
       }
       if (await addLicenses(tx, user.id, clubId, licences) && result === "exists") result = "updated";
       if (result === "new") created.add(user.id);
