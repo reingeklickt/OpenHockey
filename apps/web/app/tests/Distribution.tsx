@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Distribution as Stats } from "@openhockey/shared";
 import { api } from "../../lib/api";
-import { Notice, Section, SelectField, SrOnly, TableScroll } from "../../lib/ui";
+import { Loading, LoadError, Section, SelectField, SrOnly, TableScroll } from "../../lib/ui";
 import { fmtNumber } from "../../lib/tests/TestHistory";
 import st from "./tests.module.css";
 
@@ -22,11 +22,14 @@ export function Distribution({ tests, settingsKey }: { tests: { key: string; nam
   const [key, setKey] = useState(tests[0]?.key ?? "");
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!key) return;
-    setError("");
-    api<Data>(`/tests/catalog/${key}/distribution`).then(setData).catch((e) => setError(e.message));
-  }, [key, settingsKey]);
+    let current = true; // Antworten zu einer früheren Auswahl zählen nicht mehr (#259).
+    setData(null); setError("");
+    api<Data>(`/tests/catalog/${key}/distribution`).then((d) => { if (current) setData(d); }).catch((e) => { if (current) setError(e.message); });
+    return () => { current = false; };
+  }, [key, settingsKey, attempt]);
   if (!tests.length) return null;
   const num = (v: number) => fmtNumber(v, (data?.test.decimals ?? 0) + 1);
   return (
@@ -35,8 +38,7 @@ export function Distribution({ tests, settingsKey }: { tests: { key: string; nam
       <SelectField label={t("test")} value={key} onChange={(e) => setKey(e.target.value)}>
         {tests.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
       </SelectField>
-      {error && <Notice tone="error">{error}</Notice>}
-      {data && data.test.key === key && (
+      {!data ? (error ? <LoadError onRetry={() => setAttempt((n) => n + 1)}>{error}</LoadError> : <Loading lines={4} />) : (
         <TableScroll className={st.tableWrap}>
           <table className={st.table}>
             <caption><SrOnly>{t("caption", { test: data.test.name })}</SrOnly></caption>
