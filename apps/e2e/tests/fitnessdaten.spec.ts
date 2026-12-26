@@ -122,6 +122,11 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
       await expect(form.getByText(/^Eingerichtet am/)).toBeVisible();
       await expect(form.getByLabel("Client-Geheimnis")).toHaveValue("");
     };
+      // QA ISSUE-004: Beim zweiten Speichern am selben Tag änderte sich sonst nichts Sichtbares.
+      const done = admin.getByRole("region", { name: "Meldungen" });
+      await expect(done.getByText("Gespeichert.")).toBeVisible();
+      await done.getByRole("button", { name: "Meldung schließen" }).click();
+      await expect(done.getByText("Gespeichert.")).toHaveCount(0);
     const admin = await browser.newPage();
     await login(admin, users.admin);
     await admin.goto("/einstellungen");
@@ -171,6 +176,21 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     await expect(page.getByRole("region", { name: "Einwilligung Fitnessdaten aus Dateien" })).toBeVisible();
     await expect(consent).toHaveCount(0);
 
+    if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/konto.png`, fullPage: true }); await admin.screenshot({ path: `${process.env.SHOTS}/einstellungen.png`, fullPage: true }); }
+
+    await consent.getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Widerrufen" }).click();
+    await expect(page.getByText(/3 Werte gelöscht/)).toBeVisible();
+    await expect(cloud).toHaveCount(0);
+
+    await admin.getByRole("button", { name: "Anbieter entfernen" }).click();
+    await admin.getByRole("alertdialog").getByRole("button", { name: "Anbieter entfernen" }).click();
+    await expect(admin.getByRole("form", { name: "Polar Flow" }).getByText("Nicht eingerichtet.")).toBeVisible();
+    await expect(admin.getByText("Entfernt.", { exact: true })).toBeVisible();
+    await admin.close();
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Einwilligung Fitnessdaten aus Dateien" })).toBeVisible();
+    await expect(consent).toHaveCount(0);
     // QA ISSUE-002: Ist die Freigabe erloschen, steht der Hinweis einmal da und nicht neben einer zweiten Meldung.
     const reauth = "Die Freigabe beim Anbieter gilt nicht mehr. Bitte neu verbinden.";
     await page.route(/\/fitness\/polar\/sync$/, (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ message: reauth }) }));
