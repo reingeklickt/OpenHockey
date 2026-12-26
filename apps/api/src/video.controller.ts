@@ -6,12 +6,12 @@ import {
   ageOn, can, clipWindow, cutHlsPlaylist, GAME_EVENT_BUTTON, gameEventVideoMs, mayGrantAs, teamIdsOf, VIDEO_BUTTON_LABELS, VIDEO_BUTTON_TEMPLATE, VIDEO_PURPOSE,
   videoButtonPatchSchema, videoButtonSchema, videoClipSchema, videoDrawingSchema, videoCommentSchema, videoCreateSchema, videoGameImportSchema, videoMarkerPatchSchema,
   videoMarkerSchema, videoPatchSchema, videoPlaylistSchema, videoSettingsSchema, videoShareSchema, visiblePlayerIds,
-  VIDEO_CONSENT_AGE, VIDEO_DEFAULT_QUOTA_GB, VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS,
+  VIDEO_ANALYSIS_STEP_MS, VIDEO_CONSENT_AGE, VIDEO_DEFAULT_QUOTA_GB, VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS,
   type Action, type ActorContext,
 } from "@openhockey/shared";
 import { schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import type { Config } from "./config";
+import { pushEnabled, type Config } from "./config";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { requestLocale } from "./i18n-filter";
 import { RequiresModule } from "./module-key";
@@ -19,12 +19,14 @@ import { consentStates, insertConsent, mayRevokeOwnConsent, revokeOnlyChildren, 
 import { CONFIG, DB, VIDEO_STORAGE } from "./tokens";
 import { sortTeams } from "./team-order";
 import { HLS_FILE, type VideoStorage } from "./video-storage";
+import { closeVideoReviews, filmedAtOf, isLocked, notLocked, openReviewsOf, openVideoReviewsWithNotice, uploadedAtOf } from "./video-reviews";
 import { signVideoToken, verifyVideoToken } from "./video-token";
 import { VIDEO_UPLOAD_PATH } from "./video-upload";
 
 type Q = Db | Tx;
 type Video = typeof s.videos.$inferSelect;
 type Clip = typeof s.videoClips.$inferSelect;
+type ActorRequest = Parameters<typeof requireActor>[0];
 const GB = 1024 ** 3;
 
 /** Ab wann ein Video gelöscht wird: Monate nach dem Hochladen (Tag in UTC). */
@@ -40,8 +42,8 @@ export async function usedVideoBytes(q: Q, clubId: string): Promise<number> {
 }
 
 async function videoSettings(q: Q, clubId: string) {
-  const [r] = await q.select({ quotaGb: s.clubSettings.videoQuotaGb, retentionMonths: s.clubSettings.videoRetentionMonths }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
-  return { quotaGb: r?.quotaGb ?? VIDEO_DEFAULT_QUOTA_GB, retentionMonths: Math.min(r?.retentionMonths ?? VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS) };
+  const [r] = await q.select({ quotaGb: s.clubSettings.videoQuotaGb, retentionMonths: s.clubSettings.videoRetentionMonths, analysis: s.clubSettings.videoAnalysis }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
+  return { quotaGb: r?.quotaGb ?? VIDEO_DEFAULT_QUOTA_GB, retentionMonths: Math.min(r?.retentionMonths ?? VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS), analysis: r?.analysis ?? false };
 }
 
 /** Wer was sieht: Teams des eigenen Spielers und der Kinder, laufende Gruppen, eigene Spieler und Kinder. */
@@ -63,6 +65,12 @@ async function sharesFor(q: Q, a: ActorContext, now: Date) {
   ].filter((c) => c !== undefined);
   if (!conds.length) return [];
   return q.select().from(s.videoShares).where(and(eq(s.videoShares.clubId, a.clubId), isNull(s.videoShares.revokedAt), or(...conds)));
+}
+
+/** Offene Prüfungen eines Videos: Namen nur für die, die entscheiden; alle anderen erfahren nur, ob es gesperrt ist. */
+function reviewState(open: Awaited<ReturnType<typeof openReviewsOf>>, manage: boolean, now: Date) {
+  const locked = open.some((r) => r.dueAt <= now);
+  return manage ? { locked, reviews: open.map((r) => ({ playerId: r.playerId, name: r.anonymizedAt ? null : `${r.firstName} ${r.lastName}`.trim(), dueAt: r.dueAt })) } : { locked };
 }
 
 /** Nach der Löschfrist sieht niemand das Video mehr, auch wenn der Löschlauf (`retention.ts`) die Dateien noch nicht löschen konnte. */
@@ -106,6 +114,8 @@ export class VideoController {
   /** Was die Person an einem Video sehen darf: alles (Trainerstab oder ganzes Video geteilt) oder nur bestimmte Clips. */
   private async watchAccess(a: ActorContext, v: Video, now: Date): Promise<{ full: boolean; staff: boolean; clipIds: Set<string> }> {
     if (v.deleteAfter < today(now)) return { full: false, staff: false, clipIds: new Set() };
+    // #49: Gesperrt nach einem Widerruf unter 14 sehen es nur noch die, die darüber entscheiden.
+    if (!this.may(a, "video:manage", v.teamId, now) && await isLocked(this.db, v.id, now)) return { full: false, staff: false, clipIds: new Set() };
     if (this.may(a, "video:view", v.teamId, now)) return { full: true, staff: true, clipIds: new Set() };
     const shares = await sharesFor(this.db, a, now);
     if (shares.some((x) => x.objectType === "video" && x.objectId === v.id)) return { full: true, staff: false, clipIds: new Set() };
@@ -146,17 +156,19 @@ export class VideoController {
     const now = new Date();
     const rows = await this.db.select({ v: s.videos, game: { id: s.games.id, opponent: s.games.opponent } }).from(s.videos).leftJoin(s.games, eq(s.games.id, s.videos.gameId))
       .where(and(eq(s.videos.teamId, teamId), eq(s.videos.clubId, a.clubId))).orderBy(desc(s.videos.createdAt));
+    const manage = this.may(a, "video:manage", teamId);
+    const reviews = await openReviewsOf(this.db, a.clubId, eq(s.videos.teamId, teamId));
     const st = await videoSettings(this.db, a.clubId);
     const used = await usedVideoBytes(this.db, a.clubId);
     // QA 21.12.: games.starts_at ist meist leer (es gilt der Termin), also die Zeit des Termins nehmen, sonst fehlt das Datum.
     const gameStart = sql<Date>`coalesce(${s.games.startsAt}, ${s.events.startsAt})`.mapWith(s.events.startsAt);
-    const games = this.may(a, "video:manage", teamId) ? await this.db.select({ id: s.games.id, opponent: s.games.opponent, startsAt: gameStart }).from(s.games)
+    const games = manage ? await this.db.select({ id: s.games.id, opponent: s.games.opponent, startsAt: gameStart }).from(s.games)
       .innerJoin(s.events, eq(s.events.id, s.games.eventId))
       .where(and(eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId))).orderBy(desc(gameStart)).limit(50) : [];
     return {
-      canManage: this.may(a, "video:manage", teamId), canAnnotate: this.may(a, "video:annotate", teamId),
+      canManage: manage, canAnnotate: this.may(a, "video:annotate", teamId),
       quotaBytes: st.quotaGb * GB, usedBytes: used, games,
-      videos: rows.map(({ v, game }) => ({ id: v.id, title: v.title, status: v.status, bytes: v.bytes, durationMs: v.durationMs, createdAt: v.createdAt, deleteAfter: v.deleteAfter, expired: v.deleteAfter < today(now), game: game?.id ? game : null, error: v.status === "failed" ? v.error : null })),
+      videos: rows.map(({ v, game }) => ({ id: v.id, ...reviewState(reviews.filter((r) => r.videoId === v.id), manage, now), title: v.title, status: v.status, bytes: v.bytes, durationMs: v.durationMs, createdAt: v.createdAt, deleteAfter: v.deleteAfter, expired: v.deleteAfter < today(now), game: game?.id ? game : null, error: v.status === "failed" ? v.error : null })),
     };
   }
 
@@ -167,24 +179,46 @@ export class VideoController {
     this.must(a, "video:manage", teamId);
     const v = parse(videoCreateSchema, body);
     const now = new Date();
-    if (v.gameId) {
-      const [g] = await this.db.select({ id: s.games.id }).from(s.games).where(and(eq(s.games.id, v.gameId), eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId)));
+    let filmedAt = now;
+    let old: Video | null = null;
+    /** Kinder, um die es bei der geschnittenen Fassung geht: Sie sind darin nicht mehr zu erkennen. */
+    let cutOut: string[] = [];
+    if (v.replaces) {
+      old = await this.video(a, v.replaces.videoId);
+      if (old.teamId !== teamId || old.deleteAfter < today(now)) throw new NotFoundException();
+      const [g] = old.gameId ? await this.db.select({ game: s.games.startsAt, event: s.events.startsAt }).from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId)).where(eq(s.games.id, old.gameId)) : [];
+      filmedAt = filmedAtOf(old, g?.game ?? null, g?.event ?? null);
+      const known = await this.db.select({ id: s.videoReviews.playerId, decidedAt: s.videoReviews.decidedAt }).from(s.videoReviews).where(eq(s.videoReviews.videoId, old.id));
+      const open = known.filter((r) => !r.decidedAt).map((r) => r.id);
+      // Nur für die Kinder, die die Person gesehen und bestätigt hat: Kam inzwischen ein Widerruf dazu, muss sie auch dieses Kind prüfen.
+      if (!open.length || open.length !== new Set(v.replaces.cutOut).size || open.some((x) => !v.replaces!.cutOut.includes(x))) throw new ConflictException("Bei diesem Video hat sich geändert, für wen die Einwilligung fehlt. Bitte die Seite neu laden.");
+      cutOut = known.map((r) => r.id);
+    } else if (v.gameId) {
+      const [g] = await this.db.select({ startsAt: s.games.startsAt, eventStartsAt: s.events.startsAt }).from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId))
+        .where(and(eq(s.games.id, v.gameId), eq(s.games.teamId, teamId), eq(s.games.clubId, a.clubId)));
       if (!g) throw invalidInput("Spiel gehört nicht zum Team");
+      const played = g.startsAt ?? g.eventStartsAt;
+      if (played < now) filmedAt = played;
     }
     // Rechtsprüfung 21.12.: Bei Spielern unter 14 trägt das berechtigte Interesse die Aufnahme nicht, dann braucht jeder von ihnen die Einwilligung.
-    const young = (await teamPlayersAt(this.db, teamId, now)).filter((p) => ageOn(new Date(p.birthDate), now) < VIDEO_CONSENT_AGE);
+    // Es zählt das Alter am Spieltag. Wer das Team seitdem verlassen hat, ist trotzdem im Bild.
+    const filmed = new Map([...await teamPlayersAt(this.db, teamId, old ? uploadedAtOf(old) : now), ...await teamPlayersAt(this.db, teamId, filmedAt)].map((p) => [p.id, p]));
+    const young = [...filmed.values()].filter((p) => !cutOut.includes(p.id) && ageOn(new Date(p.birthDate), filmedAt) < VIDEO_CONSENT_AGE);
     if (young.length) {
       const ok = await this.consentOk(a.clubId, young.map((p) => p.id), now);
       const missing = young.filter((p) => !ok.has(p.id)).map((p) => `${p.firstName} ${p.lastName}`.trim()).sort((x, y) => x.localeCompare(y, "de"));
       if (missing.length) throw new BadRequestException({ message: "Spieler unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden. Die Einwilligung fehlt bei", details: missing });
     }
-    const row = await writeWithAudit(this.db, a, "video:manage", { teamId, op: "create", bytes: v.bytes }, async (tx) => {
+    const row = await writeWithAudit(this.db, a, "video:manage", { teamId, op: "create", bytes: v.bytes, ...(old ? { replaces: old.id } : {}) }, async (tx) => {
       // Sperre je Verein, damit zwei gleichzeitige Uploads das Kontingent nicht gemeinsam überschreiten.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`video-quota:${a.clubId}`}))`);
       const st = await videoSettings(tx, a.clubId);
       if ((await usedVideoBytes(tx, a.clubId)) + v.bytes > st.quotaGb * GB) throw new ConflictException("Der Video-Speicher des Vereins ist voll. Bitte alte Videos löschen oder das Kontingent erhöhen.");
       const id = crypto.randomUUID();
-      const [r] = await tx.insert(s.videos).values({ id, clubId: a.clubId, teamId, gameId: v.gameId ?? null, title: v.title, bytes: v.bytes, storageKey: id, createdBy: a.userId, deleteAfter: videoDeleteAfter(now, st.retentionMonths) }).returning();
+      const [r] = await tx.insert(s.videos).values({ id, clubId: a.clubId, teamId, gameId: old ? old.gameId : v.gameId ?? null, title: v.title, bytes: v.bytes, storageKey: id, createdBy: a.userId, filmedAt, originalCreatedAt: old && uploadedAtOf(old),
+        // Die Frist läuft ab der ursprünglichen Aufnahme weiter.
+        deleteAfter: old?.deleteAfter ?? videoDeleteAfter(now, st.retentionMonths) }).returning();
+      if (cutOut.length) await tx.insert(s.videoReviews).values(cutOut.map((playerId) => ({ videoId: id, clubId: a.clubId, playerId, dueAt: now, decidedAt: now, decidedBy: a.userId })));
       return r!;
     });
     return { id: row.id, uploadUrl: `/api${VIDEO_UPLOAD_PATH}`, deleteAfter: row.deleteAfter };
@@ -202,9 +236,10 @@ export class VideoController {
     // #54: Zeichnungen an Stellen, die die Person sehen darf (ganzes Video oder innerhalb eines geteilten Clips).
     const drawings = (await this.db.select().from(s.videoDrawings).where(eq(s.videoDrawings.videoId, id)).orderBy(asc(s.videoDrawings.atMs)))
       .filter((d) => acc.full || shownClips.some((c) => d.atMs >= c.startMs && d.atMs <= c.endMs));
+    const manage = this.may(a, "video:manage", v.teamId, now);
     const base = {
-      id: v.id, teamId: v.teamId, title: v.title, status: v.status, durationMs: v.durationMs, createdAt: v.createdAt, deleteAfter: v.deleteAfter, gameId: v.gameId,
-      full: acc.full, canManage: this.may(a, "video:manage", v.teamId, now), canAnnotate: this.may(a, "video:annotate", v.teamId, now),
+      id: v.id, ...reviewState(manage ? await openReviewsOf(this.db, a.clubId, eq(s.videos.id, id)) : [], manage, now), teamId: v.teamId, title: v.title, status: v.status, durationMs: v.durationMs, createdAt: v.createdAt, deleteAfter: v.deleteAfter, gameId: v.gameId,
+      full: acc.full, canManage: manage, canAnnotate: this.may(a, "video:annotate", v.teamId, now),
       clips: shownClips.map((c) => ({ id: c.id, title: c.title, startMs: c.startMs, endMs: c.endMs, markerId: c.markerId })),
       drawings: drawings.map((d) => ({ id: d.id, title: d.title, atMs: d.atMs, shapes: d.shapes, mine: d.createdBy === a.userId })),
     };
@@ -252,6 +287,20 @@ export class VideoController {
     return { ok: true };
   }
 
+  /** #49: Der Trainerstab hat das Video geprüft, das Kind ist darin nicht zu erkennen. Ersetzen geht über `replaces`, sonst löschen. */
+  @Put("videos/:id/reviews/:playerId")
+  @HttpCode(200)
+  async decideReview(@Param("id", uuidPipe()) id: string, @Param("playerId", uuidPipe()) playerId: string, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    const v = await this.video(a, id);
+    this.must(a, "video:manage", v.teamId);
+    await writeWithAudit(this.db, a, "video:manage", { videoId: id, playerId, op: "review-not-visible" }, async (tx) => {
+      const done = await tx.update(s.videoReviews).set({ decidedAt: new Date(), decidedBy: a.userId }).where(and(eq(s.videoReviews.videoId, id), eq(s.videoReviews.playerId, playerId), isNull(s.videoReviews.decidedAt))).returning({ id: s.videoReviews.videoId });
+      if (!done.length) throw new NotFoundException();
+    });
+    return { ok: true };
+  }
+
   /** Abspiel-Link (4 Stunden) für das ganze Video oder einen Clip; bei Clips nur dessen Abschnitte. */
   @Post("videos/:id/play")
   @HttpCode(200)
@@ -277,6 +326,55 @@ export class VideoController {
     return { src: `/api/video-files/${token}/master.m3u8`, poster: `/api/video-files/${token}/poster.jpg`, offsetMs, startMs: range?.s ?? 0, endMs: range?.t ?? v.durationMs };
   }
 
+  // ---------- Automatische Erkennung (#55 Video III, docs/Video-Analyse.md) ----------
+
+  /** Nur Trainerstab mit `video:view`, auch wenn das Video geteilt ist; ohne Analyse-Dienst oder Schalter des Vereins gibt es sie nicht. */
+  private async analysisVideo(a: ActorContext, id: string, action: "video:view" | "video:annotate") {
+    const v = await this.video(a, id);
+    this.must(a, action, v.teamId);
+    const now = new Date();
+    if (v.deleteAfter < today(now) || (!this.may(a, "video:manage", v.teamId, now) && await isLocked(this.db, id, now))) throw new NotFoundException();
+    return { v, enabled: !!this.cfg.VIDEO_ANALYSIS_URL && (await videoSettings(this.db, a.clubId)).analysis };
+  }
+
+  @Get("videos/:id/analysis")
+  async analysis(@Param("id", uuidPipe()) id: string, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    const { v, enabled } = await this.analysisVideo(a, id, "video:view");
+    if (!enabled) return { enabled, canStart: false, analysis: null };
+    const [r] = await this.db.select().from(s.videoAnalyses).where(eq(s.videoAnalyses.videoId, id));
+    return {
+      enabled, canStart: v.status === "ready" && this.may(a, "video:annotate", v.teamId),
+      analysis: r ? { status: r.status, model: r.model, labels: r.labels, stepMs: r.stepMs, width: r.width, height: r.height, done: r.done, total: Math.ceil((v.durationMs ?? 0) / r.stepMs), frames: r.frames } : null,
+    };
+  }
+
+  /** Erkennung anfordern; nach einem Fehlschlag oder einem fertigen Ergebnis beginnt sie neu. */
+  @Post("videos/:id/analysis")
+  @HttpCode(200)
+  async startAnalysis(@Param("id", uuidPipe()) id: string, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    const { v, enabled } = await this.analysisVideo(a, id, "video:annotate");
+    if (!enabled) throw new NotFoundException();
+    if (v.status !== "ready") throw new ConflictException("Das Video ist noch nicht fertig umgewandelt.");
+    await writeWithAudit(this.db, a, "video:annotate", { videoId: id, op: "analysis" }, async (tx) => {
+      const gone = await tx.delete(s.videoAnalyses).where(and(eq(s.videoAnalyses.videoId, id), inArray(s.videoAnalyses.status, ["ready", "failed"]))).returning({ id: s.videoAnalyses.videoId });
+      const made = await tx.insert(s.videoAnalyses).values({ videoId: id, clubId: a.clubId, stepMs: VIDEO_ANALYSIS_STEP_MS, requestedBy: a.userId }).onConflictDoNothing().returning({ id: s.videoAnalyses.videoId });
+      if (!gone.length && !made.length) throw new ConflictException("Die Erkennung läuft schon.");
+    });
+    return { ok: true };
+  }
+
+  /** Abbrechen oder Ergebnis löschen. */
+  @Delete("videos/:id/analysis")
+  @HttpCode(200)
+  async removeAnalysis(@Param("id", uuidPipe()) id: string, @Req() req: ActorRequest) {
+    const a = requireActor(req);
+    await this.analysisVideo(a, id, "video:annotate");
+    await writeWithAudit(this.db, a, "video:annotate", { videoId: id, op: "analysis-delete" }, (tx) => tx.delete(s.videoAnalyses).where(eq(s.videoAnalyses.videoId, id)));
+    return { ok: true };
+  }
+
   // ---------- Knopfleiste und Einstellungen ----------
 
   /** Knopfleiste des Vereins; fehlt sie, kommt die Vorlage in der Sprache der Person dazu. */
@@ -297,7 +395,7 @@ export class VideoController {
     const canButtons = await this.anyTeam(a, "video:manage");
     if (!canEdit && !canButtons) throw new NotFoundException();
     const st = await videoSettings(this.db, a.clubId);
-    return { ...st, usedBytes: await usedVideoBytes(this.db, a.clubId), canEdit, canButtons, buttons: canButtons ? await this.buttons(a.clubId, requestLocale(req), true) : [] };
+    return { ...st, analysisAvailable: !!this.cfg.VIDEO_ANALYSIS_URL, usedBytes: await usedVideoBytes(this.db, a.clubId), canEdit, canButtons, buttons: canButtons ? await this.buttons(a.clubId, requestLocale(req), true) : [] };
   }
 
   @Put("video-settings")
@@ -305,8 +403,13 @@ export class VideoController {
     const a = requireActor(req);
     if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
     const v = parse(videoSettingsSchema, body);
-    await writeWithAudit(this.db, a, "club:settings", { op: "video-settings", ...v }, (tx) => tx.insert(s.clubSettings).values({ clubId: a.clubId, videoQuotaGb: v.quotaGb, videoRetentionMonths: v.retentionMonths })
-      .onConflictDoUpdate({ target: s.clubSettings.clubId, set: { videoQuotaGb: v.quotaGb, videoRetentionMonths: v.retentionMonths } }));
+    if (v.analysis && !this.cfg.VIDEO_ANALYSIS_URL) throw new ConflictException("Auf diesem Server ist kein Analyse-Dienst eingerichtet.");
+    const set = { videoQuotaGb: v.quotaGb, videoRetentionMonths: v.retentionMonths, ...(v.analysis === undefined ? {} : { videoAnalysis: v.analysis }) };
+    await writeWithAudit(this.db, a, "club:settings", { op: "video-settings", ...v }, async (tx) => {
+      await tx.insert(s.clubSettings).values({ clubId: a.clubId, ...set }).onConflictDoUpdate({ target: s.clubSettings.clubId, set });
+      // #55: Ausschalten löscht Aufträge und Ergebnisse; sie lassen sich jederzeit neu berechnen.
+      if (v.analysis === false) await tx.delete(s.videoAnalyses).where(eq(s.videoAnalyses.clubId, a.clubId));
+    });
     return v;
   }
 
@@ -596,7 +699,7 @@ export class VideoController {
     if (!staff && !(await sharesFor(this.db, a, now)).some((x) => x.objectType === "playlist" && x.objectId === id)) throw new NotFoundException();
     const items = await this.db.select({ id: s.videoClips.id, title: s.videoClips.title, startMs: s.videoClips.startMs, endMs: s.videoClips.endMs, videoId: s.videos.id, videoTitle: s.videos.title, status: s.videos.status })
       .from(s.videoPlaylistItems).innerJoin(s.videoClips, eq(s.videoClips.id, s.videoPlaylistItems.clipId)).innerJoin(s.videos, eq(s.videos.id, s.videoClips.videoId))
-      .where(and(eq(s.videoPlaylistItems.playlistId, id), notExpired(now))).orderBy(asc(s.videoPlaylistItems.sort));
+      .where(and(eq(s.videoPlaylistItems.playlistId, id), notExpired(now), this.may(a, "video:manage", p.teamId, now) ? undefined : notLocked(now))).orderBy(asc(s.videoPlaylistItems.sort));
     const annotate = this.may(a, "video:annotate", p.teamId, now);
     return {
       id: p.id, teamId: p.teamId, title: p.title, canAnnotate: annotate, items,
@@ -655,6 +758,7 @@ export class VideoController {
     else if (v.objectType === "clip") { const x = await this.clip(a, v.objectId); teamId = x.teamId; videoId = x.videoId; }
     else { const x = await this.playlist(a, v.objectId); teamId = x.teamId; playlistId = x.id; }
     this.must(a, "video:annotate", teamId);
+    if (videoId && await isLocked(this.db, videoId, now)) throw new ConflictException("Das Video ist gesperrt, bis die offene Prüfung entschieden ist.");
     if (v.targetType === "team" && v.targetId !== teamId) throw invalidInput("Teilen nur mit dem eigenen Team");
     if (v.targetType === "group") {
       // Rechtsprüfung 21.12.: Zweck ist die Analyse im Team, deshalb nur Gruppen dieses Teams (z. B. Teilgruppen, Trainerstab).
@@ -695,9 +799,9 @@ export class VideoController {
     const shares = await sharesFor(this.db, a, now);
     const ids = (t: string) => [...new Set(shares.filter((x) => x.objectType === t).map((x) => x.objectId))];
     const videos = ids("video").length ? await this.db.select({ id: s.videos.id, title: s.videos.title, status: s.videos.status, createdAt: s.videos.createdAt }).from(s.videos)
-      .where(and(inArray(s.videos.id, ids("video")), eq(s.videos.status, "ready"), notExpired(now))).orderBy(desc(s.videos.createdAt)) : [];
+      .where(and(inArray(s.videos.id, ids("video")), eq(s.videos.status, "ready"), notExpired(now), notLocked(now))).orderBy(desc(s.videos.createdAt)) : [];
     const clips = ids("clip").length ? await this.db.select({ id: s.videoClips.id, title: s.videoClips.title, videoId: s.videos.id, videoTitle: s.videos.title, startMs: s.videoClips.startMs, endMs: s.videoClips.endMs })
-      .from(s.videoClips).innerJoin(s.videos, eq(s.videos.id, s.videoClips.videoId)).where(and(inArray(s.videoClips.id, ids("clip")), eq(s.videos.status, "ready"), notExpired(now))) : [];
+      .from(s.videoClips).innerJoin(s.videos, eq(s.videos.id, s.videoClips.videoId)).where(and(inArray(s.videoClips.id, ids("clip")), eq(s.videos.status, "ready"), notExpired(now), notLocked(now))) : [];
     const playlists = ids("playlist").length ? await this.db.select({ id: s.videoPlaylists.id, title: s.videoPlaylists.title }).from(s.videoPlaylists).where(inArray(s.videoPlaylists.id, ids("playlist"))) : [];
     const teams = sortTeams(await this.db.select({ id: s.teams.id, name: s.teams.name }).from(s.teams).where(and(eq(s.teams.clubId, a.clubId), isNull(s.teams.archivedAt))));
     return { teams: teams.filter((t) => this.may(a, "video:view", t.id, now)), videos, clips, playlists };
@@ -741,11 +845,16 @@ export class VideoController {
     if (!p) throw new NotFoundException();
     if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
     const textVersion = shownConsentText(body, VIDEO_PURPOSE);
-    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: VIDEO_PURPOSE }, (tx) => insertConsent(tx, a.userId, playerId, VIDEO_PURPOSE, textVersion, now));
+    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: VIDEO_PURPOSE }, async (tx) => {
+      // Dieselbe Sperre wie beim Widerruf und im stündlichen Lauf (`reviewEndedConsents`).
+      await tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.id, playerId)).for("update");
+      await insertConsent(tx, a.userId, playerId, VIDEO_PURPOSE, textVersion, now);
+      if ((await consentStates(tx, a.clubId, [p], VIDEO_PURPOSE, now, true)).get(p.id) === "ok") await closeVideoReviews(tx, a.clubId, playerId);
+    });
     return { state: (await consentStates(this.db, a.clubId, [p], VIDEO_PURPOSE, now, true)).get(p.id) };
   }
 
-  /** Widerruf: Markierungen des Spielers werden gelöscht, persönliche Freigaben zurückgenommen. Teamvideos bleiben (Spielanalyse). */
+  /** Widerruf: Markierungen des Spielers werden gelöscht, persönliche Freigaben zurückgenommen. Teamvideos bleiben; war das Kind beim Dreh unter 14, prüft sie der Trainerstab (`video-reviews.ts`). */
   @Delete("me/video-consents/:playerId")
   @HttpCode(200)
   async revoke(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
@@ -753,20 +862,26 @@ export class VideoController {
     const now = new Date();
     if (await mayRevokeOwnConsent(this.db, a, playerId, VIDEO_PURPOSE, now)) {
       await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: VIDEO_PURPOSE }, async (tx) => {
-        if (await revokeOwnConsent(tx, a, playerId, VIDEO_PURPOSE, now)) await removeVideoMarks(tx, a.clubId, playerId, now);
+        if (!await revokeOwnConsent(tx, a, playerId, VIDEO_PURPOSE, now)) return;
+        await removeVideoMarks(tx, a.clubId, playerId, now);
+        await openVideoReviewsWithNotice(tx, a.clubId, playerId, now, { pushEnabled: pushEnabled(this.cfg) });
       });
       return { ok: true }; // keine Anzahl: das Elternteil darf die Markierungen nicht mehr sehen
     }
     if (!this.role(a, playerId, now)) throw new NotFoundException();
-    const removed = await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: VIDEO_PURPOSE }, (tx) => revokeVideoConsent(tx, a.clubId, playerId, now));
+    const removed = await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "revoke", purpose: VIDEO_PURPOSE }, async (tx) => {
+      const { ended, ...rest } = await revokeVideoConsent(tx, a.clubId, playerId, now);
+      if (ended) await openVideoReviewsWithNotice(tx, a.clubId, playerId, now, { pushEnabled: pushEnabled(this.cfg) });
+      return rest;
+    });
     return removed;
   }
 }
 
-/** Widerruf (auch beim Anonymisieren genutzt): Einwilligungen enden, Markierungen weg, persönliche Freigaben zurückgenommen. */
+/** Widerruf: Einwilligungen enden, Markierungen weg, persönliche Freigaben zurückgenommen. */
 export async function revokeVideoConsent(tx: Tx, clubId: string, playerId: string, now: Date) {
-  await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, VIDEO_PURPOSE), isNull(s.consents.revokedAt)));
-  return removeVideoMarks(tx, clubId, playerId, now);
+  const ended = await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, VIDEO_PURPOSE), isNull(s.consents.revokedAt))).returning({ id: s.consents.id });
+  return { ended: ended.length > 0, ...await removeVideoMarks(tx, clubId, playerId, now) };
 }
 
 /** Markierungen des Spielers löschen, persönliche Freigaben zurücknehmen; Einwilligungen bleiben unverändert. */

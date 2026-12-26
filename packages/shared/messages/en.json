@@ -49,7 +49,8 @@
       "verein": "Club",
       "ueberblick": "Overview",
       "datenimport": "Import data",
-      "einschaetzungen": "Assessments"
+      "einschaetzungen": "Assessments",
+      "erweiterungen": "Extensions"
     }
   },
   "ui": {
@@ -3040,6 +3041,12 @@
         "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coach of the team, like wellness and training load. You, your parents and the head coach and assistant coach may import.",
         "widerrufenText": "All values from files are deleted immediately."
       },
+      "fitness_polar": {
+        "titel": "Consent for fitness data from Polar Flow",
+        "text": "You can connect your Polar Flow account. OpenHockey then fetches training minutes, effort and sleep duration from there several times a day and works out the training load. This is health data. OpenHockey does not store any other details the provider sends along. No club data goes to the provider, but it learns that your account is connected to your club's application. Without consent nothing is connected and nothing is fetched. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all values from this source immediately and ends the connection, values from questionnaires and files stay. Values are kept for at most 12 months.",
+        "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coaches of the team, like wellness and training load. Only you and your parents can connect the account.",
+        "widerrufenText": "All values from Polar Flow are deleted immediately and the connection ends."
+      },
       "vital": {
         "titel": "Consent for body and vital values",
         "text": "On test day the coaching staff can enter body fat, muscle mass, resting heart rate, blood pressure and peak heart rate in the endurance test; you or your parents can also enter them. This is health data. Without consent nothing is stored, and nothing at all under 14. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all vital values immediately. Values are kept for at most two years.",
@@ -3108,7 +3115,44 @@
     "uebernommen": "Imported: {inserted, plural, one {# value} other {# values}}{duplicates, plural, =0 {} other {, # already there}}.",
     "nichtErkannt": "OpenHockey does not know these columns, they are skipped: {spalten}. Allowed are datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
     "titelEigen": "Your fitness data",
-    "zeilenSichtbar": "Showing {sichtbar} of {gesamt} rows."
+    "zeilenSichtbar": "Showing {sichtbar} of {gesamt} rows.",
+    "cloud": {
+      "titel": "{anbieter}: values of {name}",
+      "titelEigen": "{anbieter}: your values",
+      "nichtVerbunden": "Not connected yet. You sign in with the provider and agree there. After that OpenHockey fetches new values by itself.",
+      "verbinden": "Connect {anbieter}",
+      "neuVerbinden": "Reconnect",
+      "verbundenSeit": "Connected since {datum}. OpenHockey fetches new values every six hours.",
+      "stand": "{n, plural, =0 {No values yet} one {# value} other {# values}} from {anbieter}, last fetched on {datum}.",
+      "nochNichtAbgerufen": "Not fetched yet.",
+      "jetzt": "Fetch now",
+      "fertig": "{n, plural, =0 {No new values.} one {# value new or changed.} other {# values new or changed.}}",
+      "reauth": "The provider no longer accepts the connection. Please reconnect.",
+      "unavailable": "The provider could not be reached last time. OpenHockey will try again in about an hour.",
+      "beenden": "To end the connection, switch off the consent above. The values are then deleted too.",
+      "nurFamilie": "Only the player and the parents can connect the account and fetch values.",
+      "rueckkehrTitel": "Connect account",
+      "laeuft": "Connecting …",
+      "verbunden": "{anbieter} is connected. {n, plural, =0 {There are no values yet.} one {# value imported.} other {# values imported.}}",
+      "abgebrochen": "Signing in with the provider was cancelled. Nothing is connected.",
+      "ungueltig": "This link is incomplete. Please connect again under My account.",
+      "zurueck": "To wellness and training load",
+      "einstellungenTitel": "Fitness providers",
+      "einstellungenText": "Players and parents can connect their account with the provider once the club has entered its own credentials here. The club creates the credentials free of charge with the provider and enters this redirect address there:",
+      "adresse": "Redirect address",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "geheimHinweis": "Stored encrypted and never shown again.",
+      "geheimAendern": "To change it, enter both fields again.",
+      "eingerichtet": "Set up on {datum}.",
+      "nichtEingerichtet": "Not set up.",
+      "speichern": "Save",
+      "gespeichert": "Saved.",
+      "entfernen": "Remove provider",
+      "entfernt": "Removed.",
+      "entfernenTitel": "Remove {anbieter}?",
+      "entfernenText": "All connections and consents for this provider end, and all values from this source are deleted. This cannot be undone."
+    }
   },
   "gesundheit": {
     "titel": "Health",
@@ -3231,7 +3275,7 @@
     "einwilligungTitel": "Video consent",
     "einwilligungWiderrufen": "Withdraw",
     "einwilligungWiderrufenFertig": "Withdrawn. {count, plural, =0 {There were no tags.} one {# tag deleted.} other {# tags deleted.}}",
-    "einwilligungWiderrufenText": "Tags in videos are deleted and personal shares are withdrawn. Team videos stay with the coaching staff until their deletion date.",
+    "einwilligungWiderrufenText": "Markers in videos are deleted and personal shares withdrawn. Team videos stay with the coaching staff until their deletion date. If the player was under 14 when filmed, the staff review each of these videos within 14 days, otherwise it is locked.",
     "einwilligungWiderrufenTitel": "Withdraw consent for {name}?",
     "endeSetzen": "End here",
     "entfernen": "Remove",
@@ -3410,7 +3454,53 @@
       "tempo": "Speed",
       "hinweis": "First bring each video to the right point (below the picture), then both run on together.",
       "werSieht": "Only team videos you may see in full are offered for comparison."
-    }
+    },
+    "erkennung": {
+      "titel": "Automatic detection",
+      "start": "A program looks for the people in the picture in every second of the video. Depending on the computer this takes from a few minutes up to the length of the video.",
+      "starten": "Start detection",
+      "wartet": "Waiting in the queue.",
+      "laeuft": "Running: {fertig} of {gesamt} frames.",
+      "fehlgeschlagen": "Detection did not work. Please start it again. If it fails again, the server operator can help.",
+      "zeigen": "Draw on the still frame",
+      "zeigenHinweis": "Pauses the video. The boxes are hidden while it plays.",
+      "stelle": "{n, plural, =0 {No one} one {One person} other {# people}} in the picture at {zeit}.",
+      "puckJa": "Puck detected.",
+      "puckNein": "Puck not detected.",
+      "verlauf": "People in the picture over time, at most {max}",
+      "vorheriges": "Back one second",
+      "naechstes": "Forward one second",
+      "grenzen": "Model: {modell}. Everyone in the picture counts, including referees and spectators. People who are hidden or very small are often missed.",
+      "ohnePuck": "This model does not detect the puck.",
+      "neu": "Run again",
+      "abbrechen": "Cancel",
+      "ergebnisLoeschen": "Delete result",
+      "loeschen": "Delete",
+      "loeschenTitel": "Delete the result?",
+      "loeschenText": "You can start detection again at any time.",
+      "werSieht": "Only team staff who may see the team's videos can see the result, even if the video is shared. Nobody is identified by name.",
+      "erlauben": "Allow detection",
+      "erlaubenHinweis": "Coaches can then have individual videos analysed. Update the privacy notice and the checklist first.",
+      "ausTitel": "Turn detection off?",
+      "ausText": "All results of the club are deleted. The videos stay.",
+      "ausKnopf": "Turn off",
+      "art": {
+        "puck": "Puck",
+        "goaltender": "Goaltender",
+        "referee": "Referee"
+      }
+    },
+    "pruefen": "Review by {date}",
+    "gesperrt": "locked",
+    "pruefungTitel": "Consent missing",
+    "pruefungText": "There is no longer consent to video recordings for these children. Watch the video and decide for each child. Without a decision the video will be locked on {date}.",
+    "pruefungGesperrt": "The video has been locked since {date}. Only people who manage videos can still watch it. Decide for each child to make it available to everyone again.",
+    "pruefungNichtZuErkennen": "Not recognisable",
+    "pruefungBestaetigen": "{name} is not recognisable?",
+    "pruefungBestaetigenText": "This covers the whole video: no face, no name, no readable jersey number. Your decision is recorded with the time.",
+    "pruefungFertig": "Decided.",
+    "pruefungErsetzen": "Is a child recognisable? Cut the scenes in a video editor and upload the new version here. By doing so you confirm that these children are no longer recognisable in it: {names}. Game and deletion date carry over, markers and clips do not. Then delete this video.",
+    "pruefungGeloescht": "Child with deleted data"
   },
   "massnahmen": {
     "titel": "Activities",
@@ -3800,5 +3890,42 @@
       "abbrechen": "Cancel"
     },
     "teamOhne": "{team} ({anzahl} without assessment)"
+  },
+  "erweiterungen": {
+    "titel": "Extensions",
+    "lead": "Additional services your club has switched on. They are not part of OpenHockey and open in a new tab.",
+    "oeffnen": "Open {name}",
+    "leer": "There are no extensions for you.",
+    "weitergabe": "When you open an extension, it learns your club, your role, your teams as staff, your language and an identifier that is only valid there. It does not learn your name or email.",
+    "einstellungenText": "The operator has installed these extensions on the server. They are separate programs by other providers. Each one reads only what is listed here, and only after you agree.",
+    "stand": "Version {version}, licence {lizenz}",
+    "quellcode": "Source code",
+    "liest": "Reads: {liste}",
+    "liestNichts": "Reads no club data.",
+    "recht": {
+      "teams_read": "teams (name, age group, season)",
+      "events_read": "events (type, time, place, team, without notes and replies)",
+      "players_read": "players (name, position, jersey number, team)"
+    },
+    "wer": {
+      "admins": "Can be opened by: admins",
+      "staff": "Can be opened by: staff and club",
+      "members": "Can be opened by: everyone in the club",
+      "none": "Works in the background only, without its own page"
+    },
+    "speichert": "Stores itself: {text}",
+    "frist": "{tage, plural, =0 {States that it stores nothing permanently.} one {States that it deletes after # day at the latest.} other {States that it deletes after # days at the latest.}}",
+    "neueRechte": "The new version wants to read more: {liste}. Until you agree, it does not get that.",
+    "zustimmen": "Agree",
+    "einTitel": "Switch on {name}?",
+    "einText": "{liest} The details on storage and deletion come from the provider of the extension. If it does not run on your own server, the club first needs a data processing agreement.",
+    "einKnopf": "Switch on",
+    "ausTitel": "Switch off {name}?",
+    "ausText": "The extension loses all access immediately and is asked to delete all data of the club. OpenHockey cannot check whether it does.",
+    "ausKnopf": "Switch off",
+    "fehlt": "{key}: no longer installed",
+    "fehltText": "The operator has removed this extension. Switch it off to tidy up.",
+    "unzugestellt": "{n, plural, one {One message} other {# messages}} (for example a deletion) could not be accepted by the extension yet. OpenHockey keeps trying for up to 30 days. Please ask the operator.",
+    "gespeichert": "Saved."
   }
 }

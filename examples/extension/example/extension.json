@@ -1,0 +1,13 @@
+{
+  "openhockey": 1,
+  "key": "example",
+  "version": "1.0.0",
+  "name": { "de": "Beispiel: Nächste Termine", "en": "Example: next events" },
+  "description": { "de": "Zeigt die Termine der nächsten 14 Tage auf einer eigenen Seite. Vorlage für eigene Erweiterungen.", "en": "Shows the events of the next 14 days on its own page. A template for your own extensions." },
+  "license": "AGPL-3.0-or-later",
+  "source": "https://github.com/reingeklickt/OpenHockey",
+  "service": "http://127.0.0.1:8090",
+  "page": { "url": "http://127.0.0.1:8090/", "audience": "members" },
+  "scopes": ["teams:read", "events:read"],
+  "privacy": { "stores": { "de": "Nichts, die Termine werden bei jedem Aufruf neu gelesen.", "en": "Nothing, events are read again on every visit." }, "retentionDays": 0 }
+}

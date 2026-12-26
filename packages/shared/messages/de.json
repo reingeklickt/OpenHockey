@@ -49,7 +49,8 @@
       "verein": "Verein",
       "ueberblick": "Überblick",
       "datenimport": "Daten importieren",
-      "einschaetzungen": "Einschätzungen"
+      "einschaetzungen": "Einschätzungen",
+      "erweiterungen": "Erweiterungen"
     }
   },
   "ui": {
@@ -3040,6 +3041,12 @@
         "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams, wie Wellness und Belastung. Übernehmen dürfen du, deine Eltern und Cheftrainer und Co-Trainer.",
         "widerrufenText": "Alle Werte aus Dateien werden sofort gelöscht."
       },
+      "fitness_polar": {
+        "titel": "Einwilligung Fitnessdaten von Polar Flow",
+        "text": "Du kannst dein Konto bei Polar Flow verbinden. OpenHockey holt dann mehrmals am Tag Trainingsminuten, Anstrengung und Schlafdauer von dort und rechnet daraus die Belastung. Das sind Gesundheitsdaten. Andere Angaben, die der Anbieter mitschickt, speichert OpenHockey nicht. An den Anbieter gehen keine Daten aus dem Verein, er erfährt aber, dass dein Konto mit der Anwendung deines Vereins verbunden ist. Ohne Einwilligung wird nichts verbunden und nichts geholt. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Werte aus dieser Quelle sofort und beendet die Verbindung, Werte aus Fragebögen und Dateien bleiben. Gespeichert wird höchstens 12 Monate.",
+        "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams, wie Wellness und Belastung. Verbinden dürfen nur du und deine Eltern.",
+        "widerrufenText": "Alle Werte aus Polar Flow werden sofort gelöscht und die Verbindung endet."
+      },
       "vital": {
         "titel": "Einwilligung Körper- und Vitalwerte",
         "text": "Am Testtag kann der Trainerstab Körperfett, Muskelmasse, Ruhepuls, Blutdruck und den höchsten Puls im Ausdauertest eintragen, du oder deine Eltern auch selbst. Das sind Gesundheitsdaten. Ohne Einwilligung wird nichts gespeichert, unter 14 Jahren gar nicht. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Vitalwerte sofort. Gespeichert wird höchstens zwei Jahre.",
@@ -3108,7 +3115,44 @@
     "uebernommen": "Übernommen: {inserted, plural, one {# Wert} other {# Werte}}{duplicates, plural, =0 {} other {, # schon da}}.",
     "nichtErkannt": "Diese Spalten kennt OpenHockey nicht, sie werden übersprungen: {spalten}. Erlaubt sind datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
     "titelEigen": "Deine Fitnessdaten",
-    "zeilenSichtbar": "{sichtbar} von {gesamt} Zeilen angezeigt."
+    "zeilenSichtbar": "{sichtbar} von {gesamt} Zeilen angezeigt.",
+    "cloud": {
+      "titel": "{anbieter}: Werte von {name}",
+      "titelEigen": "{anbieter}: deine Werte",
+      "nichtVerbunden": "Noch nicht verbunden. Du meldest dich beim Anbieter an und stimmst dort zu. Danach holt OpenHockey neue Werte von selbst.",
+      "verbinden": "Mit {anbieter} verbinden",
+      "neuVerbinden": "Neu verbinden",
+      "verbundenSeit": "Verbunden seit {datum}. OpenHockey holt neue Werte alle sechs Stunden.",
+      "stand": "{n, plural, =0 {Noch keine Werte} one {# Wert} other {# Werte}} aus {anbieter}, zuletzt abgerufen am {datum}.",
+      "nochNichtAbgerufen": "Noch nicht abgerufen.",
+      "jetzt": "Jetzt abrufen",
+      "fertig": "{n, plural, =0 {Keine neuen Werte.} one {# Wert neu oder geändert.} other {# Werte neu oder geändert.}}",
+      "reauth": "Die Freigabe beim Anbieter gilt nicht mehr. Bitte neu verbinden.",
+      "unavailable": "Der Anbieter war beim letzten Abruf nicht erreichbar. OpenHockey versucht es in etwa einer Stunde erneut.",
+      "beenden": "Zum Beenden die Einwilligung oben ausschalten. Dann werden auch die Werte gelöscht.",
+      "nurFamilie": "Verbinden und abrufen dürfen nur der Spieler selbst und die Eltern.",
+      "rueckkehrTitel": "Konto verbinden",
+      "laeuft": "Verbindung wird hergestellt …",
+      "verbunden": "{anbieter} ist verbunden. {n, plural, =0 {Es sind noch keine Werte da.} one {# Wert übernommen.} other {# Werte übernommen.}}",
+      "abgebrochen": "Die Anmeldung beim Anbieter wurde abgebrochen. Es ist nichts verbunden.",
+      "ungueltig": "Dieser Link ist unvollständig. Bitte unter Mein Konto neu verbinden.",
+      "zurueck": "Zu Wellness und Belastung",
+      "einstellungenTitel": "Fitness-Anbieter",
+      "einstellungenText": "Spieler und Eltern können ihr Konto beim Anbieter verbinden, sobald der Verein hier eigene Zugangsdaten hinterlegt hat. Die Zugangsdaten legt der Verein kostenlos beim Anbieter an und trägt dort diese Rücksprungadresse ein:",
+      "adresse": "Rücksprungadresse",
+      "clientId": "Client-ID",
+      "clientSecret": "Client-Geheimnis",
+      "geheimHinweis": "Wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "geheimAendern": "Zum Ändern beide Felder neu eintragen.",
+      "eingerichtet": "Eingerichtet am {datum}.",
+      "nichtEingerichtet": "Nicht eingerichtet.",
+      "speichern": "Speichern",
+      "gespeichert": "Gespeichert.",
+      "entfernen": "Anbieter entfernen",
+      "entfernt": "Entfernt.",
+      "entfernenTitel": "{anbieter} entfernen?",
+      "entfernenText": "Alle Verbindungen und Einwilligungen für diesen Anbieter enden, und alle Werte aus dieser Quelle werden gelöscht. Das lässt sich nicht rückgängig machen."
+    }
   },
   "gesundheit": {
     "titel": "Gesundheit",
@@ -3231,7 +3275,7 @@
     "einwilligungTitel": "Einwilligung Video",
     "einwilligungWiderrufen": "Widerrufen",
     "einwilligungWiderrufenFertig": "Widerrufen. {count, plural, =0 {Es gab keine Markierungen.} one {# Markierung gelöscht.} other {# Markierungen gelöscht.}}",
-    "einwilligungWiderrufenText": "Markierungen in Videos werden gelöscht und persönliche Freigaben zurückgenommen. Teamvideos bleiben für den Trainerstab bis zu ihrer Löschfrist.",
+    "einwilligungWiderrufenText": "Markierungen in Videos werden gelöscht und persönliche Freigaben zurückgenommen. Teamvideos bleiben für den Trainerstab bis zu ihrer Löschfrist. War der Spieler bei der Aufnahme unter 14, prüft der Trainerstab jedes dieser Videos innerhalb von 14 Tagen, sonst wird es gesperrt.",
     "einwilligungWiderrufenTitel": "Einwilligung für {name} widerrufen?",
     "endeSetzen": "Ende hier",
     "entfernen": "Entfernen",
@@ -3410,7 +3454,53 @@
       "tempo": "Tempo",
       "hinweis": "Erst jedes Video an die passende Stelle bringen (unter dem Bild), dann laufen beide zusammen weiter.",
       "werSieht": "Zum Vergleich stehen nur Videos des Teams, die du ganz sehen darfst."
-    }
+    },
+    "erkennung": {
+      "titel": "Automatische Erkennung",
+      "start": "Ein Programm sucht in jeder Sekunde des Videos die Personen im Bild. Das dauert je nach Rechner einige Minuten bis zur Länge des Videos.",
+      "starten": "Erkennung starten",
+      "wartet": "In der Warteschlange.",
+      "laeuft": "Läuft: {fertig} von {gesamt} Bildern.",
+      "fehlgeschlagen": "Die Erkennung hat nicht geklappt. Bitte neu starten. Klappt es wieder nicht, hilft der Betreiber des Servers.",
+      "zeigen": "Im Standbild einzeichnen",
+      "zeigenHinweis": "Hält das Video an. Beim Abspielen sind die Rahmen ausgeblendet.",
+      "stelle": "{n, plural, =0 {Bei {zeit} keine Person} one {Bei {zeit} eine Person} other {Bei {zeit} # Personen}} im Bild.",
+      "puckJa": "Puck erkannt.",
+      "puckNein": "Puck nicht erkannt.",
+      "verlauf": "Personen im Bild über die Zeit, höchstens {max}",
+      "vorheriges": "Eine Sekunde zurück",
+      "naechstes": "Eine Sekunde vor",
+      "grenzen": "Modell: {modell}. Mitgezählt werden alle Personen im Bild, auch Schiedsrichter und Zuschauer. Verdeckte und sehr kleine fehlen oft.",
+      "ohnePuck": "Den Puck erkennt dieses Modell nicht.",
+      "neu": "Neu berechnen",
+      "abbrechen": "Abbrechen",
+      "ergebnisLoeschen": "Ergebnis löschen",
+      "loeschen": "Löschen",
+      "loeschenTitel": "Ergebnis löschen?",
+      "loeschenText": "Die Erkennung lässt sich jederzeit neu starten.",
+      "werSieht": "Das Ergebnis sieht nur der Trainerstab, der die Videos des Teams sehen darf, auch wenn das Video geteilt ist. Niemand wird mit Namen erkannt.",
+      "erlauben": "Erkennung erlauben",
+      "erlaubenHinweis": "Trainer können dann einzelne Videos auswerten lassen. Vorher Datenschutzhinweise und Prüfliste ergänzen.",
+      "ausTitel": "Erkennung ausschalten?",
+      "ausText": "Alle Ergebnisse des Vereins werden gelöscht. Die Videos bleiben.",
+      "ausKnopf": "Ausschalten",
+      "art": {
+        "puck": "Puck",
+        "goaltender": "Torhüter",
+        "referee": "Schiedsrichter"
+      }
+    },
+    "pruefen": "Prüfen bis {date}",
+    "gesperrt": "gesperrt",
+    "pruefungTitel": "Einwilligung fehlt",
+    "pruefungText": "Für diese Kinder liegt keine Einwilligung zu Video-Aufnahmen mehr vor. Sieh dir das Video an und entscheide je Kind. Ohne Entscheidung wird das Video am {date} gesperrt.",
+    "pruefungGesperrt": "Das Video ist seit dem {date} gesperrt. Nur wer Videos verwaltet, kann es noch ansehen. Entscheide je Kind, dann ist es wieder für alle da.",
+    "pruefungNichtZuErkennen": "Nicht zu erkennen",
+    "pruefungBestaetigen": "{name} ist nicht zu erkennen?",
+    "pruefungBestaetigenText": "Gemeint ist das ganze Video: weder Gesicht noch Name oder lesbare Rückennummer. Deine Entscheidung wird mit Zeitpunkt festgehalten.",
+    "pruefungFertig": "Entschieden.",
+    "pruefungErsetzen": "Ist ein Kind zu erkennen? Schneide die Szenen in einem Schnittprogramm heraus und lade die neue Fassung hier hoch. Damit bestätigst du, dass darin nicht mehr zu erkennen sind: {names}. Spiel und Löschfrist werden übernommen, Marker und Clips nicht. Lösche danach dieses Video.",
+    "pruefungGeloescht": "Kind mit gelöschten Daten"
   },
   "massnahmen": {
     "titel": "Maßnahmen",
@@ -3800,5 +3890,42 @@
       "abbrechen": "Abbrechen"
     },
     "teamOhne": "{team} ({anzahl} ohne Einschätzung)"
+  },
+  "erweiterungen": {
+    "titel": "Erweiterungen",
+    "lead": "Zusätzliche Dienste, die dein Verein eingeschaltet hat. Sie gehören nicht zu OpenHockey und öffnen sich in einem neuen Tab.",
+    "oeffnen": "{name} öffnen",
+    "leer": "Für dich gibt es keine Erweiterungen.",
+    "weitergabe": "Beim Öffnen erfährt die Erweiterung deinen Verein, deine Rolle, deine Teams als Trainerstab, deine Sprache und eine Kennung, die nur dort gilt. Name und E-Mail erfährt sie nicht.",
+    "einstellungenText": "Der Betreiber hat diese Erweiterungen auf dem Server installiert. Sie sind eigene Programme anderer Anbieter. Jede liest nur, was hier steht, und erst nach deiner Zustimmung.",
+    "stand": "Version {version}, Lizenz {lizenz}",
+    "quellcode": "Quellcode",
+    "liest": "Liest: {liste}",
+    "liestNichts": "Liest keine Daten des Vereins.",
+    "recht": {
+      "teams_read": "Teams (Name, Altersklasse, Saison)",
+      "events_read": "Termine (Art, Zeit, Ort, Team, ohne Notizen und Zusagen)",
+      "players_read": "Spieler (Name, Position, Rückennummer, Team)"
+    },
+    "wer": {
+      "admins": "Öffnen dürfen: Admins",
+      "staff": "Öffnen dürfen: Trainerstab und Verein",
+      "members": "Öffnen dürfen: alle im Verein",
+      "none": "Arbeitet nur im Hintergrund, ohne eigene Seite"
+    },
+    "speichert": "Speichert selbst: {text}",
+    "frist": "{tage, plural, =0 {Speichert nach eigener Angabe nichts dauerhaft.} one {Löscht nach eigener Angabe spätestens nach # Tag.} other {Löscht nach eigener Angabe spätestens nach # Tagen.}}",
+    "neueRechte": "Die neue Version möchte mehr lesen: {liste}. Bis du zustimmst, bekommt sie das nicht.",
+    "zustimmen": "Zustimmen",
+    "einTitel": "{name} einschalten?",
+    "einText": "{liest} Die Angaben zu Speicherung und Löschung stammen vom Anbieter der Erweiterung. Läuft sie nicht auf eurem Server, braucht der Verein vorher einen Vertrag zur Auftragsverarbeitung.",
+    "einKnopf": "Einschalten",
+    "ausTitel": "{name} ausschalten?",
+    "ausText": "Die Erweiterung verliert sofort jeden Zugriff und bekommt die Aufforderung, alle Daten des Vereins zu löschen. Ob sie das tut, kann OpenHockey nicht prüfen.",
+    "ausKnopf": "Ausschalten",
+    "fehlt": "{key}: nicht mehr installiert",
+    "fehltText": "Der Betreiber hat diese Erweiterung entfernt. Zum Aufräumen ausschalten.",
+    "unzugestellt": "{n, plural, one {Eine Meldung} other {# Meldungen}} (zum Beispiel eine Löschung) konnte die Erweiterung noch nicht annehmen. OpenHockey versucht es bis zu 30 Tage weiter. Bitte den Betreiber fragen.",
+    "gespeichert": "Gespeichert."
   }
 }

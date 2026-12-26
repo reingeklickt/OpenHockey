@@ -1,12 +1,12 @@
 import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
-import { activeModules, isGrantable, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
+import { activeModules, isGrantable, teamsWithAction, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
 import * as s from "./schema";
 import { staffActiveAt } from "./staff";
 
 /** Lädt den Rechte-Kontext einmal pro Anfrage. Kein Cache. */
-export async function loadActorContext(db: Db, userId: string, clubId: string): Promise<ActorContext> {
+export async function loadActorContext(db: Db | Tx, userId: string, clubId: string): Promise<ActorContext> {
   const [settings] = await db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
   const roles = await db.select().from(s.clubRoles).where(and(eq(s.clubRoles.userId, userId), eq(s.clubRoles.clubId, clubId)));
   const staff = await db
@@ -71,6 +71,22 @@ export async function loadActorContext(db: Db, userId: string, clubId: string): 
   };
 }
 
+/**
+ * Wer `action` in diesem Team hat, über den Trainerstab oder über eine Gruppe (Rechte wie bei der Anmeldung geprüft).
+ * Admins nur, wenn ihre Rolle das Recht enthält.
+ */
+export async function actionHolderIds(db: Db | Tx, clubId: string, teamId: string, action: Action, now = new Date()): Promise<string[]> {
+  const staff = await db.selectDistinct({ id: s.staffAssignments.userId }).from(s.staffAssignments).where(and(eq(s.staffAssignments.teamId, teamId), staffActiveAt(now)));
+  const members = await db.selectDistinct({ id: s.groupMembers.userId }).from(s.groupGrants).innerJoin(s.groups, eq(s.groups.id, s.groupGrants.groupId))
+    .innerJoin(s.groupMembers, eq(s.groupMembers.groupId, s.groups.id)).where(and(eq(s.groups.clubId, clubId), eq(s.groupGrants.action, action)));
+  const out: string[] = [];
+  for (const id of new Set([...staff, ...members].map((r) => r.id))) {
+    const teams = teamsWithAction(await loadActorContext(db, id, clubId), action);
+    if (teams === "all" || teams.has(teamId)) out.push(id);
+  }
+  return out;
+}
+
 /** M11: aktive Module des Vereins (gespeicherte Schalter plus Standard aus dem Katalog). */
 export async function loadModules(db: Db | Tx, clubId: string): Promise<Set<ModuleId>> {
   const rows = await db.select({ moduleId: s.clubModules.moduleId, enabled: s.clubModules.enabled }).from(s.clubModules).where(eq(s.clubModules.clubId, clubId));
@@ -82,7 +98,7 @@ export async function loadModules(db: Db | Tx, clubId: string): Promise<Set<Modu
  * Bündel einer Funktion nur für Mitglieder mit dieser Funktion. Nicht vergebbare Aktionen werden verworfen (zweite Sicherung).
  * Modul „groups“ aus: Mitgliedschaften zählen weiter zum Verein, geben aber keine Rechte.
  */
-async function loadGroupGrants(db: Db, userId: string, clubId: string, groupsOn: boolean, now = new Date()) {
+async function loadGroupGrants(db: Db | Tx, userId: string, clubId: string, groupsOn: boolean, now = new Date()) {
   const mems = await db
     .select({ groupId: s.groupMembers.groupId, functionId: s.groupMembers.functionId, teamId: s.groups.teamId, areaId: s.groups.areaId })
     .from(s.groupMembers).innerJoin(s.groups, eq(s.groups.id, s.groupMembers.groupId))

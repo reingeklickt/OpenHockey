@@ -45,6 +45,8 @@ const schema = z.object({
   ENABLE_API_DOCS: z.string().optional(),
   /** Nur für automatische Oberflächentests (E2E): schaltet die Ratenbegrenzung der Anmeldung aus. In Produktion verboten. */
   DISABLE_RATE_LIMIT: z.string().optional().transform((v) => v === "1"),
+  /** #171: Nur für automatische Tests: Adresse eines Nachbaus statt des echten Fitness-Anbieters. In Produktion verboten. */
+  FITNESS_TEST_CLOUD_URL: z.string().url().optional(),
   /** Web Push (VAPID). Beides leer = Push aus. Erzeugen: `pnpm --filter @openhockey/api vapid:generate`. Nicht ohne Not wechseln: ein Wechsel macht alle Abos ungültig. */
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
@@ -61,6 +63,8 @@ const schema = z.object({
    * Quellcode anbieten). Standard: das offizielle Repo. Wer OpenHockey ändert, trägt hier sein eigenes Repo ein.
    */
   SOURCE_URL: optionalHttpsUrl("SOURCE_URL").transform((v) => v ?? DEFAULT_SOURCE_URL),
+  /** #56: Ordner mit Erweiterungen (`<key>/extension.json` und `<key>/secret`), leer = keine. Gelesen beim Start, siehe docs/Erweiterungen.md. */
+  EXTENSIONS_DIR: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
   /** v0.9.0 Teil K: Ordner für Videos (Uploads und umgewandelte Dateien). Im Container ein eigenes Volume, siehe docs/Betrieb.md. */
   VIDEO_DIR: z.string().default("./data/videos"),
   /**
@@ -78,6 +82,9 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   /** Für die meisten selbst gehosteten Speicher `1`: Bucket im Pfad statt im Hostnamen. */
   S3_FORCE_PATH_STYLE: z.string().optional().transform((v) => v === "1" || v === "true"),
+  /** #55: Adresse und Geheimnis des Analyse-Dienstes für die automatische Erkennung, leer = gibt es nicht. Siehe docs/Video-Analyse.md. */
+  VIDEO_ANALYSIS_URL: z.string().optional().transform((v) => (v?.trim() ? v.trim().replace(/\/+$/, "") : undefined)),
+  VIDEO_ANALYSIS_SECRET: z.string().optional().transform((v) => (v?.trim() ? v.trim() : undefined)),
   /** Programme für den Video-Dienst (`pnpm --filter @openhockey/api video-worker`). */
   FFMPEG_PATH: z.string().default("ffmpeg"),
   FFPROBE_PATH: z.string().default("ffprobe"),
@@ -166,12 +173,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (r.data.NODE_ENV === "production" && r.data.DISABLE_RATE_LIMIT) {
     throw new Error("Ungültige Konfiguration: DISABLE_RATE_LIMIT ist in Produktion nicht erlaubt.");
   }
+  if (r.data.NODE_ENV === "production" && r.data.FITNESS_TEST_CLOUD_URL) {
+    throw new Error("Ungültige Konfiguration: FITNESS_TEST_CLOUD_URL ist in Produktion nicht erlaubt.");
+  }
   if (r.data.VIDEO_STORAGE === "s3") {
     if (!r.data.S3_BUCKET) throw new Error("Ungültige Konfiguration: VIDEO_STORAGE=s3 braucht S3_BUCKET.");
     if (!!r.data.S3_ACCESS_KEY_ID !== !!r.data.S3_SECRET_ACCESS_KEY) throw new Error("Ungültige Konfiguration: S3_ACCESS_KEY_ID und S3_SECRET_ACCESS_KEY nur zusammen setzen.");
     if (r.data.S3_ENDPOINT && !plainAllowed(r.data.S3_ENDPOINT)) {
       throw new Error("Ungültige Konfiguration: S3_ENDPOINT muss mit https:// beginnen (http nur für localhost oder einen Dienstnamen im Compose-Netz, z. B. http://speicher:9000).");
     }
+  }
+  if (d.VIDEO_ANALYSIS_URL) {
+    if (!plainAllowed(d.VIDEO_ANALYSIS_URL)) throw new Error("Ungültige Konfiguration: VIDEO_ANALYSIS_URL muss mit https:// beginnen (http nur für diesen Rechner oder einen Dienstnamen im Compose-Netz).");
+    if ((d.VIDEO_ANALYSIS_SECRET?.length ?? 0) < 32) throw new Error("Ungültige Konfiguration: VIDEO_ANALYSIS_SECRET braucht mindestens 32 Zeichen (openssl rand -hex 32).");
   }
   const { VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, VAPID_SUBJECT: subj } = r.data;
   if (!!pub !== !!priv) throw new Error("Ungültige Konfiguration: VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY nur zusammen setzen.");

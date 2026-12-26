@@ -122,14 +122,14 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `load:view` hat (Standard Cheftrainer und Co-Trainer). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
 - **Frist:** 12 Monate nach der Messung (Löschkonzept `belastung`); Widerruf löscht alle Belastungswerte des Spielers sofort, auch die gerechneten; Ausschalten des Schalters für Minderjährige löscht ihre Werte; Anonymisieren löscht alle Belastungswerte.
 
-## 2l. Fitnessdaten aus Dateien (v0.9.0, Modul Standard aus)
+## 2l. Fitnessdaten aus Dateien und vom Anbieterkonto (v0.9.0, Modul Standard aus)
 
 - **Zweck:** Werte aus Uhr, Brustgurt oder App für Belastung und Wellness nutzen, ohne sie von Hand abzutippen.
 - **Betroffene:** Spieler mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und übernehmen), Cheftrainer und Co-Trainer (übernehmen mit `fitness:import`, lesen wie Wellness und Belastung).
-- **Daten:** je Tag Trainingsminuten, Anstrengung, Belastung, Ruhepuls, Schlafdauer als Messwerte mit Quelle (`adapter:csv`) und Kennung aus der Datei, wer übernommen hat und wann (Protokoll); die Einwilligung. Die Datei selbst wird nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.**
-- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung je Quelle (Zweck `fitness:csv`), Minderjährige nur mit dem gemeinsamen Vereinsschalter. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
-- **Empfänger:** wie Wellness (2j) und Belastung (2k). Keine Anbindung an Anbieter; spätere Anbieter-Adapter nur mit eigener Einwilligung und eigener Prüfung.
-- **Frist:** wie die Kategorie (12 Monate nach der Messung); Widerruf löscht sofort alle Werte dieser Quelle (andere Quellen bleiben); Anonymisieren löscht alle Wellness- und Belastungswerte.
+- **Daten:** je Tag Trainingsminuten, Anstrengung, Belastung, Ruhepuls, Schlafdauer als Messwerte mit Quelle (`adapter:csv`) und Kennung aus der Datei, wer übernommen hat und wann (Protokoll); die Einwilligung. Die Datei selbst wird nicht gespeichert. Beim Anbieterkonto (nur wenn der Verein Zugangsdaten hinterlegt hat) dazu Kontokennung beim Anbieter, Zugangsschlüssel (verschlüsselt), wer wann verbunden hat und der letzte Abruf; geholt werden nur Trainingsminuten, Anstrengung und Schlafdauer. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung je Quelle (Zweck `fitness:csv` bzw. `fitness:<anbieter>`), Minderjährige nur mit dem gemeinsamen Vereinsschalter. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
+- **Empfänger:** wie Wellness (2j) und Belastung (2k). Beim Anbieterkonto ist der Anbieter Quelle der Daten (eigener Verantwortlicher). Er erfährt, dass das Konto mit der Anwendung des Vereins verbunden ist, und bekommt eine zufällige Kennung, aber keine Daten aus OpenHockey.
+- **Frist:** wie die Kategorie (12 Monate nach der Messung); Widerruf löscht sofort alle Werte dieser Quelle (andere Quellen bleiben) und beendet eine Verbindung zum Anbieter; Anonymisieren löscht alle Wellness- und Belastungswerte.
 
 ## 2m. Gesundheit (v0.9.0, Modul Standard aus)
 
@@ -144,10 +144,10 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Spiele im Video nachbereiten: Szenen markieren, Ausschnitte schneiden, an Spieler oder das Team freigeben, kommentieren.
 - **Betroffene:** Spieler (im Bild, markiert, mit Freigaben), bei Minderjährigen die Eltern (willigen ein, sehen Freigaben), Trainerstab und Teammanager; im Bild auch Gegner, Schiedsrichter, Zuschauer.
-- **Daten:** Videodatei (umgewandelt in Streaming-Stücke, Original wird gelöscht), Titel, Länge, Größe, verknüpftes Spiel; Markierungen (Zeit, Knopf, Notiz, Spieler); Zeichnungen auf dem Standbild (Titel, Zeit, Formen, kurzer Text); Ausschnitte, Wiedergabelisten, Kommentare, Freigaben; wer hochgeladen, markiert, kommentiert hat; die Einwilligung.
-- **Rechtsgrundlage (Vorschlag):** Aufnahme und Ansehen im Trainerstab berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO, offen); Markieren und persönliches Teilen nur mit Einwilligung (Zweck `video`, Art. 6 Abs. 1 lit. a), für Minderjährige ein Elternteil. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#49, siehe [Pruefliste-Video.md](Pruefliste-Video.md)).
+- **Daten:** Videodatei (umgewandelt in Streaming-Stücke, Original wird gelöscht), Titel, Länge, Größe, verknüpftes Spiel; Markierungen (Zeit, Knopf, Notiz, Spieler); Zeichnungen auf dem Standbild (Titel, Zeit, Formen, kurzer Text); Ausschnitte, Wiedergabelisten, Kommentare, Freigaben; wer hochgeladen, markiert, kommentiert hat; die Einwilligung. Nur wenn Betreiber und Verein sie einschalten: automatische Erkennung mit Rahmen um Personen je Sekunde und ihrer Zahl, ohne Zuordnung zu Spielern, dazu Modell und wer sie gestartet hat.
+- **Rechtsgrundlage (Vorschlag):** Aufnahme und Ansehen im Trainerstab ab 14 Jahren berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO, mit schriftlicher Abwägung nach [DSFA-Vorlage](DSFA-Vorlage.md), Abschnitt 5), unter 14 Einwilligung eines Elternteils; Markieren und persönliches Teilen immer nur mit Einwilligung (Zweck `video`, Art. 6 Abs. 1 lit. a), für Minderjährige ein Elternteil. Die automatische Erkennung folgt der Grundlage des Videos. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#49, siehe [Pruefliste-Video.md](Pruefliste-Video.md)).
 - **Empfänger:** Cheftrainer, Co-Trainer, Teammanager des Teams; Spieler und Eltern nur Freigegebenes. Dateien bleiben auf dem Server des Vereins oder, wenn der Betreiber es so einstellt, in einem S3-kompatiblen Speicher (bei einem Anbieter als Auftragsverarbeiter, siehe [Dienstleister.md](Dienstleister.md)); Wiedergabe nur über kurzlebige signierte Links. Sonst keine Weitergabe an Dritte.
-- **Frist:** Aufbewahrungsfrist des Vereins (Standard 6 Monate ab Hochladen, höchstens 12), danach Video mit allem, was daran hängt, gelöscht; abgebrochene Uploads nach 2 Tagen; Widerruf entfernt Markierungen und persönliche Freigaben sofort.
+- **Frist:** Aufbewahrungsfrist des Vereins (Standard 6 Monate ab Hochladen, höchstens 12), danach Video mit allem, was daran hängt, gelöscht; abgebrochene Uploads nach 2 Tagen; Widerruf entfernt Markierungen und persönliche Freigaben sofort; Videos mit einem Kind, das beim Dreh unter 14 war, prüft der Trainerstab binnen 14 Tagen, sonst sind sie gesperrt.
 
 ## 2o. Maßnahmen über mehrere Teams (#93)
 
@@ -218,6 +218,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. a oder f DSGVO (freiwillig, standardmäßig im Verein ausgeschaltet).
 - **Empfänger:** Kalenderanbieter der Person (z. B. Google ruft von eigenen Servern ab).
 - **Frist:** Link ohne Abruf nach 180 Tagen gelöscht; sofort beim Widerruf oder Konto löschen.
+
+## 6a. Erweiterungen (Standard aus, je Erweiterung ein eigener Eintrag)
+
+- **Zweck:** [Zweck der Erweiterung].
+- **Betroffene:** je nach Zugriff niemand (nur Teams und Termine) oder Spieler; dazu Personen, die ihre Seite öffnen.
+- **Daten:** nur, was der Admin bestätigt: Teams, Termine ohne Notizen und Zusagen, Spieler mit Name, Position und Rückennummer. Von öffnenden Personen Rolle, Teams als Trainerstab, Sprache und eine Kennung ohne Namen. Keine Gesundheitsdaten.
+- **Rechtsgrundlage (Vorschlag):** je nach Zweck Art. 6 Abs. 1 lit. b oder f DSGVO; vor dem Einschalten prüfen.
+- **Empfänger:** Betreiber der Erweiterung (siehe Dienstleister.md).
+- **Frist:** in OpenHockey Meldungen höchstens 30 Tage; in der Erweiterung nach deren Angabe [Tage].
 
 ## 7. Auskunft, Löschung und Einwilligung
 

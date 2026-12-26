@@ -1,11 +1,14 @@
 import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Put, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { can, dependentsOf, isModuleId, isSwitchable, MODULE_IDS, MODULES, type ModuleId } from "@openhockey/shared";
 import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { pushEnabled, type Config } from "./config";
 import { invalidInput, parse, requireActor } from "./http";
-import { DB } from "./tokens";
+import { CONFIG, DB } from "./tokens";
+import { restartVideoReviews } from "./video-reviews";
 
 const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 
@@ -14,7 +17,7 @@ const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 @Controller()
 @UseGuards(AuthGuard)
 export class ModulesController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 
   @Get("club/modules")
   list(@Req() req: any) {
@@ -51,10 +54,13 @@ export class ModulesController {
     }
     return writeWithAudit(this.db, a, "club:settings", { op: "module", module: id, enabled }, async (tx) => {
       const now = new Date();
-      await tx.insert(s.clubModules).values({ clubId: a.clubId, moduleId: id, enabled, changedAt: now, changedBy: a.userId })
+      const [before] = await tx.select().from(s.clubModules).where(and(eq(s.clubModules.clubId, a.clubId), eq(s.clubModules.moduleId, id))).for("update");
+      // Unverändert: Zeitpunkt behalten, er sagt, seit wann der Bereich aus ist.
+      if (before?.enabled !== enabled) await tx.insert(s.clubModules).values({ clubId: a.clubId, moduleId: id, enabled, changedAt: now, changedBy: a.userId })
         .onConflictDoUpdate({ target: [s.clubModules.clubId, s.clubModules.moduleId], set: { enabled, changedAt: now, changedBy: a.userId } });
       // M15 Teil B: Beim Einschalten von „Spiele und Statistik“ die Vorlage Eishockey einspielen (idempotent).
       if ((id === "games" || id === "tests") && enabled) await seedMetricTemplate(tx, a.clubId);
+      if (id === "video" && enabled && before && !before.enabled) await restartVideoReviews(tx, a.clubId, before.changedAt, now, { pushEnabled: pushEnabled(this.cfg) }); // #49
       return { id, enabled };
     });
   }

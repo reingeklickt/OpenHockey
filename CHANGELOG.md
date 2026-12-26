@@ -2,10 +2,13 @@
 
 ## [Unveröffentlicht]
 
-Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 ergänzt nur (Einschätzungen und Spielvorbereitung).
+Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 (Einschätzungen und Spielvorbereitung), 0050 (Fitness-Anbieter), 0051 (Erweiterungen), 0052 (Erkennung im Video) und 0053 (Prüfung von Videos, übernimmt den Spieltag in vorhandene Videos) ergänzen nur.
 
 ### Neu
 - **Einschätzungen** (Bereich, Standard aus): Cheftrainer und Co-Trainer halten Punkte zu eigenen Kriterien des Vereins, Stärken und nächste Ziele je Spieler fest und geben sie für Spieler und Eltern frei. Ohne Gesamtwert und Rangliste, Löschung nach 24 Monaten, enthalten in der Auskunft; neues Recht `assessment:manage`.
+- **Fitnessdaten vom Konto beim Anbieter** (#171, zuerst Polar Flow): Der Verein hinterlegt eigene Zugangsdaten, Spieler oder Eltern willigen ein und verbinden ihr Konto. Danach kommen Trainingsminuten, Anstrengung und Schlafdauer von selbst. Steht eine Einheit auch im Fragebogen, zählt sie für die Belastung nur einmal. Der Widerruf löscht die Werte und beendet die Verbindung. Geprüft gegen einen Nachbau der Schnittstelle, noch nicht mit einem echten Konto.
+- **Erweiterungen von außen** (#56, Standard aus): Der Betreiber installiert eigene Dienste neben OpenHockey, jeder Verein schaltet sie einzeln ein und sieht vorher Lizenz, Quellcode, Datenzugriff und Löschfrist. Sie lesen nur Teams, Termine oder Spielernamen, nie Kontakte oder Gesundheitsdaten, und werden über Löschungen informiert. Mit Beispiel und [Anleitung](docs/Erweiterungen.md).
+- **Automatische Erkennung im Video** (#55, Standard aus): Ein eigener Dienst zählt je Sekunde die Personen im Bild und zeichnet sie im Standbild ein, ohne Namen und ohne Zuordnung zu Spielern. Läuft auf dem eigenen Server auch ohne Grafikkarte. Den Puck erkennt das mitgelieferte Modell nicht ([Anleitung](docs/Video-Analyse.md)).
 - **Spielvorbereitung** am Spiel: Notizen zum Gegner und eigener Plan für den Trainerstab, freigegebene Hinweise fürs Team direkt beim Termin, dazu frühere Spiele gegen denselben Gegner.
 - **Leistung → Heute im Team**: Verfügbarkeit, Spielfähigkeit, Wellness und Belastung je Spieler auf einen Blick, nur mit den Spalten, die man ohnehin sehen darf.
 - **Verein → Daten importieren** (nur Admins): Saisons und Teams, Hallen, Eiszeiten, Spieler mit Eltern, Trainerstab mit Lizenzen, Vereinswechsel, Trainings, Spielplan mit Ergebnissen, Dienste, Übungen, Trainingspläne und Leistungstests aus je einer CSV-Datei, auch für vergangene Saisons. Mit Vorlage und Vorschau; dieselbe Datei zweimal legt nichts doppelt an ([Anleitung](docs/Datenimport.md)).
@@ -16,6 +19,9 @@ Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Betrieb: Fertige Docker-Images in der GitHub-Registry und eine Vorlage für ein Testsystem mit Portainer und Traefik ([Anleitung](docs/Teststack-Portainer.md)).
 
 ### Geändert
+- Video: Fällt die Einwilligung für ein Kind weg, das beim Dreh unter 14 war, bekommt der Trainerstab einen Hinweis und entscheidet je Video innerhalb von 14 Tagen: nicht zu erkennen, durch eine geschnittene Fassung ersetzen oder löschen. Ohne Entscheidung ist das Video gesperrt. Das gilt auch, wenn die Daten des Kindes gelöscht werden, und einmalig nach dem Update für ältere Widerrufe.
+- Video: Für die Sperre bei Spielern unter 14 zählen Alter und Kader am Spieltag statt am Tag des Hochladens.
+- Datenschutzunterlagen: neue ausfüllbare [Folgenabschätzung](docs/datenschutz/DSFA-Vorlage.md) und ein [Muster für die Absprache mit einer Physiopraxis](docs/datenschutz/Muster-Absprache-Physiopraxis.md); die Datenschutzhinweise nennen jetzt die ausdrückliche Einwilligung für Gesundheitsdaten. Neu ist auch der Hinweis, dass die Pflicht zur Folgenabschätzung eine datenschutzbeauftragte Person nötig macht.
 - Betrieb: Die Web-App ist auf Port 3000 ohne weitere Angabe nur noch auf dem Server selbst erreichbar. Wer den TLS-Proxy auf einem anderen Rechner betreibt und `WEB_PORT` nicht gesetzt hat, muss das vor dem Update eintragen ([Betrieb](docs/Betrieb.md#update)).
 - Mails gehen im Betrieb nur noch verschlüsselt an den Mailserver. Bietet er das nicht an, scheitert der Versand sichtbar, statt Einladungslinks offen zu verschicken.
 - Einwilligungen zu Wellness, Belastung, Fitnessdaten, Vitalwerten, Gesundheit und Video speichern, welche Fassung des Textes angezeigt wurde.

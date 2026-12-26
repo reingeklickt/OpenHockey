@@ -16,11 +16,13 @@ const CHUNK = 4 * 1024 * 1024;
  * gleichen Stelle weiter (`resumeFor`: Video, das noch auf seine Datei wartet). `onActive` meldet +1/−1, solange etwas läuft:
  * Die Seite darf das Feld dann nicht ausblenden, sonst liefe das Hochladen ohne Fortschritt, „Anhalten“ und Fehlermeldung weiter.
  */
-export function VideoUpload({ teamId, games, resumeFor, onDone, onActive, tz = "Europe/Berlin" }: {
-  tz?: string; teamId: string; games: { id: string; opponent: string; startsAt: string | null }[]; resumeFor?: { id: string; title: string } | null; onDone: () => void; onActive: (by: 1 | -1) => void;
+export function VideoUpload({ teamId, games, resumeFor, replaces, onDone, onActive, tz = "Europe/Berlin" }: {
+  tz?: string; teamId: string; games: { id: string; opponent: string; startsAt: string | null }[]; resumeFor?: { id: string; title: string } | null;
+  /** Geschnittene Fassung dieses Videos (Einwilligung fehlt): Spiel und Löschfrist übernimmt der Server. */
+  replaces?: { id: string; title: string; cutOut: string[] }; onDone: () => void; onActive: (by: 1 | -1) => void;
 }) {
   const t = useTranslations("video");
-  const [title, setTitle] = useState(resumeFor?.title ?? "");
+  const [title, setTitle] = useState(resumeFor?.title ?? replaces?.title ?? "");
   const [gameId, setGameId] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [pct, setPct] = useState<number | null>(null);
@@ -39,7 +41,7 @@ export function VideoUpload({ teamId, games, resumeFor, onDone, onActive, tz = "
     if (!file || active) return;
     setMsg(null); setPreparing(true);
     try {
-      const id = resumeFor?.id ?? (await api<{ id: string }>(`/teams/${teamId}/videos`, { method: "POST", body: { title: title.trim() || file.name, bytes: file.size, gameId: gameId || null } })).id;
+      const id = resumeFor?.id ?? (await api<{ id: string }>(`/teams/${teamId}/videos`, { method: "POST", body: { title: title.trim() || file.name, bytes: file.size, gameId: gameId || null, replaces: replaces && { videoId: replaces.id, cutOut: replaces.cutOut } } })).id;
       const { Upload } = await import("tus-js-client");
       const club = getClub();
       const up = new Upload(file, {

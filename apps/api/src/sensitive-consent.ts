@@ -1,6 +1,6 @@
-import { and, eq, gt, inArray, isNull, lte, ne, or, type SQL } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, notInArray, or, type SQL } from "drizzle-orm";
 import { ConflictException } from "@nestjs/common";
-import { CONSENT_TEXT_VERSIONS, consentGrantSchema, consentState, parentMayOnlyRevoke, type ActorContext, type ConsentPurpose, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
+import { cloudOfPurpose, CONSENT_TEXT_VERSIONS, consentGrantSchema, consentState, parentMayOnlyRevoke, type ActorContext, type ConsentPurpose, type ConsentState, FITNESS_PURPOSES, type SensitivePurpose } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
 import { parse } from "./http";
 
@@ -15,6 +15,7 @@ export const PURPOSE_DELETES: Record<SensitivePurpose, { category: string; sourc
   wellness: { category: "wellness", sources: ["survey", "derived", "manual"] },
   load: { category: "load", sources: ["survey", "derived", "manual"] },
   "fitness:csv": { source: "adapter:csv" },
+  "fitness:polar": { source: "adapter:polar" },
   vital: { category: "vital", sources: ["manual"] },
 };
 
@@ -81,14 +82,14 @@ export async function consentedIds(q: Q, clubId: string, players: readonly P[], 
 
 /**
  * Welche Wellness- bzw. Belastungswerte der Trainerstab lesen darf: nur solche mit gültiger Einwilligung (Stand jetzt), je Quelle
- * der eigene Zweck: Werte aus Fitnessdateien brauchen `fitness:csv`, alle anderen `wellness` bzw. `load` (wie `PURPOSE_DELETES`).
+ * der eigene Zweck: Werte aus Fitnessdateien brauchen `fitness:csv`, aus einer Anbieter-Cloud `fitness:<anbieter>`, alle anderen `wellness` bzw. `load` (wie `PURPOSE_DELETES`).
  */
 export async function staffReadable(q: Q, clubId: string, players: readonly P[], purpose: "wellness" | "load", now: Date): Promise<SQL> {
-  const [own, csv] = await Promise.all([consentedIds(q, clubId, players, purpose, now), consentedIds(q, clubId, players, "fitness:csv", now)]);
-  const fromCsv = PURPOSE_DELETES["fitness:csv"] as { source: string };
+  const sources = FITNESS_PURPOSES.map((p) => (PURPOSE_DELETES[p] as { source: string }).source);
+  const [own, ...fitness] = await Promise.all([purpose, ...FITNESS_PURPOSES].map((p) => consentedIds(q, clubId, players, p, now)));
   return or(
-    and(ne(s.measurements.source, fromCsv.source), inArray(s.measurements.playerId, [...own])),
-    and(eq(s.measurements.source, fromCsv.source), inArray(s.measurements.playerId, [...csv])),
+    and(notInArray(s.measurements.source, sources), inArray(s.measurements.playerId, [...own!])),
+    ...sources.map((source, i) => and(eq(s.measurements.source, source), inArray(s.measurements.playerId, [...fitness[i]!]))),
   )!;
 }
 
@@ -138,10 +139,25 @@ export async function revokeAndDelete(tx: Tx, clubId: string, playerId: string, 
   return deletePurposeValues(tx, clubId, playerId, purpose);
 }
 
+/** #171: beendet laufende Verbindungen zu Fitness-Anbietern. Ohne Spieler bleibt nur der Zugang, bis die Freigabe dort gelöscht ist. */
+export async function endConnections(tx: Tx, which: SQL, now = new Date()): Promise<void> {
+  await tx.update(s.fitnessConnections).set({ playerId: null, connectedBy: null, endedAt: now, nextSyncAt: now }).where(and(which, isNull(s.fitnessConnections.endedAt)));
+}
+
+/** Zwecke, die der Verein anbietet: Für einen Fitness-Anbieter braucht es hinterlegte Zugangsdaten (#171). */
+export async function offeredPurposes<P extends SensitivePurpose>(q: Q, clubId: string, purposes: readonly P[]): Promise<P[]> {
+  if (!purposes.some(cloudOfPurpose)) return [...purposes];
+  const set = new Set((await q.select({ adapter: s.fitnessProviders.adapter }).from(s.fitnessProviders).where(eq(s.fitnessProviders.clubId, clubId))).map((r) => r.adapter));
+  return purposes.filter((p) => { const c = cloudOfPurpose(p); return !c || set.has(c); });
+}
+
 /** Löscht die Werte eines Zwecks (`PURPOSE_DELETES`), ohne Einwilligungen zu ändern. */
 export async function deletePurposeValues(tx: Tx, clubId: string, playerId: string, purpose: SensitivePurpose): Promise<number> {
   const d = PURPOSE_DELETES[purpose];
   if ("source" in d) {
+    // #171: Ohne Einwilligung keine Verbindung. Die Freigabe beim Anbieter löscht der nächste Lauf (`fitness-sync.ts`).
+    const cloud = cloudOfPurpose(purpose);
+    if (cloud) await endConnections(tx, and(eq(s.fitnessConnections.playerId, playerId), eq(s.fitnessConnections.clubId, clubId), eq(s.fitnessConnections.adapter, cloud))!);
     const gone = await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId), eq(s.measurements.clubId, clubId), eq(s.measurements.source, d.source)))
       .returning({ id: s.measurements.id });
     return gone.length;

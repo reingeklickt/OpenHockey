@@ -209,7 +209,7 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
-**Update von v0.10.1:** Zwei Migrationen (`0047`, `0048`) laufen von selbst. `0047` ergänzt nur (Wechselfrist und Vereinswechsel). `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
+**Update von v0.10.1:** Sieben Migrationen (`0047` bis `0053`) laufen von selbst. `0047` und `0049` bis `0053` ergänzen nur (Wechselfrist und Vereinswechsel, Einschätzungen und Spielvorbereitung, Fitness-Anbieter, Erweiterungen, Erkennung im Video, Prüfung von Videos nach einem Widerruf). Für Kinder unter 14, deren Einwilligung zu Video früher widerrufen wurde, bekommt der Trainerstab in der ersten Stunde nach dem Update einen Hinweis, die vorhandenen Videos zu prüfen; nach 14 Tagen ohne Entscheidung sind sie gesperrt. `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
 
 - **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. Ab dieser Version warnt `update.sh` davor.
 - **Mail** geht nur noch verschlüsselt raus. Mit `smtp://` muss der Mailserver STARTTLS mit gültigem Zertifikat anbieten, sonst scheitert der Versand und die Verwaltung zeigt einen Hinweis. Ausgenommen sind Mailserver auf demselben Rechner (`localhost`) oder im Compose-Netz. Angaben wie `?ignoreTLS=true` oder `?tls.rejectUnauthorized=false` in `SMTP_URL` lehnt der Start ab.
@@ -257,7 +257,24 @@ Der Bereich „Video“ ist im Verein Standard aus. Vor dem Einschalten die [Pr�
 - **S3-kompatibler Speicher (optional, ab v0.9.1):** Statt im Volume können die umgewandelten Videos in einem Bucket liegen, selbst gehostet oder bei einem Anbieter. In `.env`: `VIDEO_STORAGE=s3`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, bei eigenem Speicher `S3_ENDPOINT` (`https://…`; `http://` nur für `localhost` oder einen Dienstnamen im Compose-Netz, z. B. `http://speicher:9000`) und meist `S3_FORCE_PATH_STYLE=1`, optional `S3_REGION` und `S3_PREFIX` (z. B. `openhockey/`, mehrere Instanzen in einem Bucket). Die Zugangsdaten gelten für die ganze Instanz; der Schlüssel braucht nur Lesen, Schreiben, Auflisten und Löschen in diesem Bucket bzw. Präfix. Der Bucket bleibt privat: die App liefert jede Datei selbst aus und prüft dabei die Rechte, es gibt keine öffentlichen Links in den Bucket. Uploads und die Umwandlung laufen weiter im Volume `videodata` (Platz für die größten Originale einplanen); erst danach legt der Video-Dienst die Dateien in den Bucket und räumt das Volume auf. Löschen (von Hand, Aufbewahrungsfrist, Löschung eines Spielers oder Vereins) entfernt alle Schlüssel `hls/<Video-Id>/` im Bucket. Liegt der Speicher bei einem Anbieter, ist er Auftragsverarbeiter (Vertrag nach Art. 28 DSGVO, Eintrag in [Dienstleister](datenschutz/Dienstleister.md)). Wechsel von `file` auf `s3`: vorhandene Videos bleiben im Volume und sind danach nicht mehr abspielbar; vorher den Ordner `hls/` aus dem Volume (`/var/lib/docker/volumes/<projekt>_videodata/_data/hls`) mit einem S3-Werkzeug nach `<Präfix>hls/` in den Bucket kopieren.
 - **Sicherung:** `videodata` ist **nicht** Teil der nächtlichen Datenbanksicherung. Fällt der Server aus, sind die Videos weg, Markierungen und Ausschnitte stehen ohne Bild in der Datenbank. Wer die Videos sichern will, nimmt das Volume in die Kopie außer Haus auf (z. B. `restic backup /var/lib/docker/volumes/<projekt>_videodata`) und hält dort dieselbe Frist ein. Beim S3-Speicher gilt dasselbe für den Bucket: Versionierung oder Replikation des Speichers nur mit einer Frist, die die Aufbewahrung des Vereins nicht verlängert (gelöschte Videos müssen auch aus alten Versionen verschwinden).
 - **TLS-Proxy:** Uploads kommen in Stücken zu 4 MB; der Proxy muss Anfragen dieser Größe durchlassen (nginx: `client_max_body_size 8m;`, siehe [TLS-Proxy davor](#tls-proxy-davor)).
+- **Automatische Erkennung (optional):** eigener Dienst, Standard aus, siehe [Automatische Erkennung](Video-Analyse.md).
 - **Zustand:** `docker compose logs video-worker`; Videos, die zweimal scheitern, stehen in der App als „fehlgeschlagen“ mit Grund. Zum Prüfen von Hand arbeitet `docker compose run --rm video-worker ./node_modules/.bin/tsx src/video-worker-main.ts --once` die Warteschlange einmal ab und endet.
+
+## Fitness-Anbieter (optional)
+
+Spieler und Eltern können ihr Konto bei Polar Flow verbinden, wenn der Verein eigene Zugangsdaten hinterlegt. Der Server braucht dafür ausgehendes HTTPS zu `polarremote.com` und `www.polaraccesslink.com`, in `.env` ist nichts nötig.
+
+1. Vorher rechtlich prüfen lassen und die Vorlagen ergänzen ([Dienstleister](datenschutz/Dienstleister.md), [Datenschutzhinweise](datenschutz/Datenschutzhinweise-Vorlage.md)).
+2. In OpenHockey unter **Einstellungen → Bereiche** „Fitnessdaten“ und „Wellness“ oder „Belastung“ einschalten. Unter **Fitness-Anbieter** steht danach die Rücksprungadresse (`WEB_URL` mit `/konto/verbinden`).
+3. Mit einem Konto des Vereins unter <https://admin.polaraccesslink.com> eine Anwendung anlegen, die Nutzungsbedingungen lesen und annehmen und die Rücksprungadresse genau so eintragen.
+4. Client-ID und Client-Geheimnis in OpenHockey unter **Fitness-Anbieter** eintragen.
+5. Mit einem eigenen Testkonto verbinden und prüfen, ob Werte ankommen. OpenHockey ist bisher nur gegen einen Nachbau der veröffentlichten Schnittstelle getestet, nicht gegen ein echtes Konto.
+
+Die Zugangsschlüssel sind mit `APP_SECRET` verschlüsselt. Ändert sich `APP_SECRET`, den Anbieter neu eintragen; Spieler verbinden dann neu.
+
+## Erweiterungen (optional)
+
+Eigene Dienste neben OpenHockey, die ausgewählte Daten lesen dürfen. Ohne Ordner in `extensions/` ist nichts davon aktiv. Installieren, prüfen und entfernen: [Erweiterungen](Erweiterungen.md). Die Dateien `extensions/<key>/secret` gehören in die Kopie außer Haus oder werden nach einer Wiederherstellung neu erzeugt.
 
 ## Überwachung
 
@@ -288,5 +305,5 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] `/api/health` in der externen Überwachung, Testalarm kommt an
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
 - [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))
-- [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“, „Körper- und Vitalwerte“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind ([Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
+- [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“, „Körper- und Vitalwerte“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind und eine datenschutzbeauftragte Person benannt ist ([DSFA-Vorlage](datenschutz/DSFA-Vorlage.md), [Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
 - [ ] Bereich „Spiele und Statistik“: schlanke Datenschutz-Folgenabschätzung erstellt oder den Bereich unter **Einstellungen** → „Bereiche“ ausgeschaltet ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))

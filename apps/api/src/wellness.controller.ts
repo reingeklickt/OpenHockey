@@ -11,7 +11,7 @@ import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { assertModule, MODULE_OFF_TEXT, RequiresModule } from "./module-key";
 import { openTimedRounds } from "./survey-rounds";
-import { consentStates, deletePurposeValues, insertConsent, minorsAllowed, mayRevokeOwnConsent, minorsAllowedFor, revokeAndDelete, revokeOnlyChildren, revokeOwnConsent, shownConsentText, staffReadable } from "./sensitive-consent";
+import { consentStates, deletePurposeValues, insertConsent, minorsAllowed, mayRevokeOwnConsent, minorsAllowedFor, offeredPurposes, revokeAndDelete, revokeOnlyChildren, revokeOwnConsent, shownConsentText, staffReadable } from "./sensitive-consent";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
 import { CONFIG, DB } from "./tokens";
@@ -22,7 +22,7 @@ const setupSchema = z.object({
 }).strict();
 const settingsSchema = z.object({ minors: z.boolean() }).strict();
 const purposeSchema = z.enum(SENSITIVE_PURPOSES);
-const MODULE_OF: Record<SensitivePurpose, "wellness" | "load" | "fitness" | "vital"> = { wellness: "wellness", load: "load", "fitness:csv": "fitness", vital: "vital" };
+const MODULE_OF: Record<SensitivePurpose, "wellness" | "load" | "fitness" | "vital"> = { wellness: "wellness", load: "load", "fitness:csv": "fitness", "fitness:polar": "fitness", vital: "vital" };
 
 /**
  * v0.9.0 Teil E Wellness (Modul `wellness`). Check-in je Team einrichten (`survey:manage`), Vereinsschalter für Minderjährige
@@ -137,7 +137,7 @@ export class WellnessController {
   async mine(@Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
-    const purposes = SENSITIVE_PURPOSES.filter((p) => a.modules.has(MODULE_OF[p]));
+    const purposes = await offeredPurposes(this.db, a.clubId, SENSITIVE_PURPOSES.filter((p) => a.modules.has(MODULE_OF[p])));
     if (!purposes.length) return { purposes: [], minorsAllowed: false, players: [] };
     const ids = [...visiblePlayerIds(a, now)].filter((id) => this.role(a, id, now) !== null);
     const players = ids.length ? await this.db.select({ id: s.players.id, firstName: s.players.firstName, birthDate: s.players.birthDate, userId: s.players.userId })
@@ -195,6 +195,7 @@ export class WellnessController {
     if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
     if (purpose === "vital" && ageOn(new Date(p.birthDate), now) < VITAL_MIN_AGE) throw new ForbiddenException("Vitalwerte gibt es erst ab 14 Jahren.");
     if (role === "parent" && !(await minorsAllowedFor(this.db, a.clubId, purpose))) throw new ForbiddenException("Der Verein nutzt diesen Bereich nicht für Minderjährige.");
+    if (!(await offeredPurposes(this.db, a.clubId, [purpose])).length) throw new ConflictException("Der Verein hat diesen Anbieter nicht eingerichtet.");
     const textVersion = shownConsentText(body, purpose);
     await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose }, (tx) => insertConsent(tx, a.userId, playerId, purpose, textVersion, now));
     return { state: (await consentStates(this.db, a.clubId, [p], purpose, now)).get(p.id) };

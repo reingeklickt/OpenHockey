@@ -228,10 +228,6 @@ export function parseImportCsv(csv: string, kind: Pick<ImportKind, "columns">): 
   data.forEach((cells, i) => {
     const line = i + 2;
     if (cells.every((c) => !c.trim())) return;
-    if (cells.slice(header.length).some((c) => c.trim())) {
-      errors.push({ line, message: "Mehr Einträge als Spalten in der Kopfzeile. Texte mit Trennzeichen in Anführungszeichen setzen." });
-      return;
-    }
     const values = new Map(header.map((h, j) => [h, (cells[j] ?? "").trim()]));
     const all = [...values.values()];
     const extra = extraCells(head, cells);

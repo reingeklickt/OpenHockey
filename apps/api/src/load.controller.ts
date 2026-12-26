@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, dailySeries, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, loadQuestions, loadZonesValid, localDate, playerLoad, SURVEY_EVENT_TYPES,
+  can, dailySeries, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, loadQuestions, loadZonesValid, localDate, mergeCloudLoad, playerLoad, SURVEY_EVENT_TYPES,
   type ActorContext, type LoadMethod, type LoadZones,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
@@ -61,9 +61,9 @@ export class LoadController {
     const [m] = await this.db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.templateKey, LOAD_KEYS.session)));
     if (!m) return [];
     const day = sql<string>`to_char((${s.measurements.measuredAt} at time zone ${tz})::date, 'YYYY-MM-DD')`;
-    return this.db.select({ playerId: s.measurements.playerId, day, value: s.measurements.value }).from(s.measurements)
+    return mergeCloudLoad(await this.db.select({ playerId: s.measurements.playerId, day, value: s.measurements.value, source: s.measurements.source }).from(s.measurements)
       .where(and(eq(s.measurements.clubId, clubId), eq(s.measurements.metricId, m.id), inArray(s.measurements.playerId, playerIds),
-        sql`(${s.measurements.measuredAt} at time zone ${tz})::date between ${from}::date and ${to}::date`, only));
+        sql`(${s.measurements.measuredAt} at time zone ${tz})::date between ${from}::date and ${to}::date`, only)));
   }
 
   @Get("teams/:teamId/load/setup")

@@ -129,6 +129,8 @@ export const clubSettings = pgTable("club_settings", {
   /** v0.9.0 Teil K: Speicher für Videos in GB und Löschfrist in Monaten nach dem Hochladen. */
   videoQuotaGb: integer("video_quota_gb").notNull().default(50),
   videoRetentionMonths: integer("video_retention_months").notNull().default(6),
+  /** #55: automatische Erkennung erlaubt (nur wirksam, wenn der Betreiber einen Analyse-Dienst eingerichtet hat). */
+  videoAnalysis: boolean("video_analysis").notNull().default(false),
 });
 
 export const clubRoles = pgTable(
@@ -1323,6 +1325,102 @@ export const playerFitnessStatus = pgTable(
   ],
 );
 
+/** #171: Zugangsdaten des Vereins zur Schnittstelle eines Fitness-Anbieters. Geheimnis per secretbox verschlüsselt, nie ausgeben. */
+export const fitnessProviders = pgTable(
+  "fitness_providers",
+  {
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    adapter: text("adapter").notNull(),
+    clientId: text("client_id").notNull(),
+    clientSecretEnc: text("client_secret_enc").notNull(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.clubId, t.adapter] })],
+);
+
+/**
+ * #171: Verbindung eines Spielers mit seinem Konto beim Anbieter. Beendet (`ended_at`): ohne Spieler, die Zeile bleibt nur, bis die
+ * Freigabe auch beim Anbieter gelöscht ist (`fitness-sync.ts`).
+ */
+export const fitnessConnections = pgTable(
+  "fitness_connections",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id"),
+    adapter: text("adapter").notNull(),
+    remoteUserId: text("remote_user_id").notNull(),
+    accessTokenEnc: text("access_token_enc").notNull(),
+    connectedBy: uuid("connected_by").references(() => users.id, { onDelete: "set null" }),
+    connectedAt: ts("connected_at").notNull().defaultNow(),
+    lastSyncAt: ts("last_sync_at"),
+    nextSyncAt: ts("next_sync_at").notNull().defaultNow(),
+    /** `reauth`: Freigabe beim Anbieter erloschen, neu verbinden. `unavailable`: Anbieter nicht erreichbar, nächster Versuch läuft von selbst. */
+    lastError: text("last_error"),
+    endedAt: ts("ended_at"),
+  },
+  (t) => [
+    uniqueIndex("fitness_connections_player_uq").on(t.playerId, t.adapter),
+    uniqueIndex("fitness_connections_remote_uq").on(t.clubId, t.adapter, t.remoteUserId).where(sql`${t.endedAt} is null`),
+    index("fitness_connections_due_idx").on(t.nextSyncAt),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "fitness_connections_player_club_fk" }).onDelete("cascade"),
+    check("fitness_connections_error_chk", sql`${t.lastError} in ('reauth', 'unavailable')`),
+    check("fitness_connections_ended_chk", sql`(${t.playerId} is null) = (${t.endedAt} is not null)`),
+  ],
+);
+
+/** #171: begonnene Anmeldung beim Anbieter (10 Minuten, einmal gültig). Gespeichert ist nur der Hash des `state`. */
+export const fitnessOauthStates = pgTable(
+  "fitness_oauth_states",
+  {
+    stateHash: text("state_hash").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    adapter: text("adapter").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+  },
+);
+
+/** #56: Erweiterung im Verein eingeschaltet. `scopes`: vom Admin bestätigt; mehr als das liest sie nie, auch wenn eine neue Version mehr will. */
+export const clubExtensions = pgTable(
+  "club_extensions",
+  {
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    scopes: text("scopes").array().notNull(),
+    enabledAt: ts("enabled_at").notNull().defaultNow(),
+    enabledBy: uuid("enabled_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.clubId, t.key] })],
+);
+
+/** #56: Öffnen der Seite einer Erweiterung (eine Minute, einmal gültig). Gespeichert ist nur der Hash. */
+export const extensionLaunches = pgTable("extension_launches", {
+  tokenHash: text("token_hash").primaryKey(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: ts("expires_at").notNull(),
+});
+
+/** #56: Meldungen an Erweiterungen (eingeschaltet, ausgeschaltet, Spieler oder Person gelöscht). Bleiben, bis sie zugestellt sind, höchstens 30 Tage. */
+export const extensionEvents = pgTable(
+  "extension_events",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    type: text("type").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    attempts: integer("attempts").notNull().default(0),
+    nextTryAt: ts("next_try_at").notNull().defaultNow(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("extension_events_due_idx").on(t.nextTryAt), check("extension_events_type_chk", sql`${t.type} in ('club.enabled', 'club.disabled', 'player.erased', 'person.erased')`)],
+);
+
 /**
  * Jeder Lesezugriff auf Einträge und Behandlungen durch andere als die betroffene Person (Liste, Eintrag, Auskunft). Nur
  * Einfügen, kein Ändern oder Löschen über die API; `record_id` ohne Fremdschlüssel, damit die Zeile das Löschen überdauert.
@@ -1653,6 +1751,10 @@ export const videos = pgTable(
     attempts: integer("attempts").notNull().default(0),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: ts("created_at").notNull().defaultNow(),
+    /** Tag der Aufnahme, beim Anlegen festgehalten, weil das Spiel später gelöscht werden kann. Leer bei älteren Videos ohne Spiel. */
+    filmedAt: ts("filmed_at"),
+    /** Geschnittene Fassung: wann das ursprüngliche Video hochgeladen wurde (zählt für Alter und Kader, apps/api video-reviews.ts). */
+    originalCreatedAt: ts("original_created_at"),
     processedAt: ts("processed_at"),
     deleteAfter: date("delete_after").notNull(),
   },
@@ -1728,6 +1830,62 @@ export const videoDrawings = pgTable(
   (t) => [
     index("video_drawings_video_idx").on(t.videoId, t.atMs),
     foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_drawings_video_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * #55 Video III: Ergebnis der automatischen Erkennung, höchstens eines je Video. `frames[i]` sind die Funde bei `i * step_ms`
+ * (packages/shared VideoAnalysisFrame): nur Boxen je Bild, keine Zuordnung zu Spielern und keine Verfolgung über Bilder hinweg.
+ * Fällt mit dem Video.
+ */
+export const videoAnalyses = pgTable(
+  "video_analyses",
+  {
+    videoId: uuid("video_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    model: text("model"),
+    labels: jsonb("labels").$type<string[]>().notNull().default([]),
+    stepMs: integer("step_ms").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    /** Bearbeitete Bilder (Fortschritt). */
+    done: integer("done").notNull().default(0),
+    frames: jsonb("frames").$type<number[][][]>(),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    /** Lebenszeichen des Dienstes; bleibt es aus, wird der Lauf neu versucht. */
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("video_analyses_status_idx").on(t.status, t.createdAt),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_analyses_video_club_fk" }).onDelete("cascade"),
+    check("video_analyses_status_chk", sql`${t.status} in ('queued', 'processing', 'ready', 'failed')`),
+  ],
+);
+
+/**
+ * #49 (Entscheidung 26.12.): Die Einwilligung für ein Kind, das beim Dreh unter 14 war, ist weggefallen. Der Trainerstab entscheidet
+ * je Video bis `due_at`, danach ist das Video gesperrt, solange `decided_at` leer ist (apps/api video-reviews.ts).
+ * Fällt mit dem Video.
+ */
+export const videoReviews = pgTable(
+  "video_reviews",
+  {
+    videoId: uuid("video_id").notNull(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    dueAt: ts("due_at").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    /** Entschieden: Das Kind ist in diesem Video nicht zu erkennen (geprüft oder herausgeschnitten). */
+    decidedAt: ts("decided_at"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.videoId, t.playerId] }),
+    index("video_reviews_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.videoId, t.clubId], foreignColumns: [videos.id, videos.clubId], name: "video_reviews_video_club_fk" }).onDelete("cascade"),
   ],
 );
 

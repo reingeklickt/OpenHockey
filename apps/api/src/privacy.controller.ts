@@ -21,8 +21,10 @@ import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
-import { revokeOnlyChildren } from "./sensitive-consent";
+import { queuePersonErased, queuePlayerErased } from "./extensions";
+import { endConnections, revokeOnlyChildren } from "./sensitive-consent";
 import { AUTH, DB } from "./tokens";
+import { noticeVideoReviews, openVideoReviews, type OpenedReviews } from "./video-reviews";
 import { removeNameFromStaffTexts, removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
 
 /** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
@@ -64,6 +66,10 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
   await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
   await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
+  await tx.update(s.fitnessConnections).set({ connectedBy: null }).where(eq(s.fitnessConnections.connectedBy, uid));
+  await tx.update(s.clubExtensions).set({ enabledBy: null }).where(eq(s.clubExtensions.enabledBy, uid));
+  await tx.delete(s.extensionLaunches).where(eq(s.extensionLaunches.userId, uid));
+  await queuePersonErased(tx, uid);
   // M11: Amtszeiten zu einem anonymisierten Konto haben keinen Zweck mehr (auch beendete).
   await tx.delete(s.groupMembers).where(eq(s.groupMembers.userId, uid));
   // M12: Lesebestätigungen und eigene Stimmen. Anonyme Stimmen sind nur noch Zähler ohne Bezug und bleiben im Ergebnis.
@@ -133,11 +139,15 @@ const playerAudit = (playerId: string) => or(sql`${s.auditLog.subject}->>'player
  * Anonymisiert einen Spieler (DSGVO-Löschung). Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik.
  * Läuft in der Transaktion des Aufrufers.
  */
-export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string | null, now = new Date()) {
+export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string | null, now = new Date(), /** Gesammelt: Der Aufrufer schickt am Ende einen Hinweis für alle. */ reviews?: OpenedReviews) {
   const [p] = await tx.select().from(s.players).where(eq(s.players.id, playerId)).for("update");
   if (!p || p.anonymizedAt) return;
   // Je Verein nacheinander: Unten sperren zwei Läufe sonst gegenseitig ihre Texte (Deadlock). Erst nach der Spielerzeile, wie beim gesammelten Anonymisieren.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`anonymize:${p.clubId}`}))`);
+  // #49: Ohne Person auch keine Einwilligung. Solange Geburtsdatum und Team noch bekannt sind, prüfen lassen, wo das Kind unter 14 im Bild sein kann.
+  const opened = await openVideoReviews(tx, p.clubId, playerId, now);
+  if (reviews) for (const [team, videos] of opened) reviews.set(team, new Set([...reviews.get(team) ?? [], ...videos]));
+  else await noticeVideoReviews(tx, p.clubId, opened, null, now, { pushEnabled: false });
   // Laufende Mitgliedschaften enden jetzt (gibt künftige Zusagen, Dienste, Mitfahrten frei), künftige entfallen.
   const active = await tx.select().from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, playerId), lte(s.teamMemberships.validFrom, now),
     or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
@@ -155,6 +165,11 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
     inArray(s.carpoolRiders.carpoolId, tx.select({ id: s.carpools.id }).from(s.carpools).where(inArray(s.carpools.eventId, futureEvents)))));
   await tx.delete(s.availabilityNotices).where(eq(s.availabilityNotices.playerId, playerId));
   await tx.delete(s.consents).where(eq(s.consents.playerId, playerId));
+  // #171: Verbindung zum Fitness-Anbieter; die Freigabe dort löscht der nächste Lauf (`fitness-sync.ts`).
+  await endConnections(tx, eq(s.fitnessConnections.playerId, playerId), now);
+  await tx.delete(s.fitnessOauthStates).where(eq(s.fitnessOauthStates.playerId, playerId));
+  // #56: Erweiterungen, die Spieler lesen dürfen, löschen ihre Kopie ebenfalls.
+  await queuePlayerErased(tx, p.clubId, playerId);
   await tx.update(s.parentPlayerLinks).set({ validTo: now }).where(and(eq(s.parentPlayerLinks.playerId, playerId), lte(s.parentPlayerLinks.validFrom, now),
     or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
   await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));
@@ -194,7 +209,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.delete(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, playerId));
   // M21 Teil B: Vitalwerte gehen mit `deleteTestAndBodyMeasurements`, hier das Protokoll der Lesezugriffe.
   await tx.delete(s.vitalAccessLog).where(eq(s.vitalAccessLog.playerId, playerId));
-  // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist.
+  // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist (Prüfung siehe oben).
   await tx.delete(s.videoMarkerPlayers).where(eq(s.videoMarkerPlayers.playerId, playerId));
   await tx.delete(s.videoShares).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId)));
   // Sein Name in Titeln, Notizen, Kommentaren und Zeichnungen (solange er hier noch bekannt ist).
@@ -290,6 +305,9 @@ export class PrivacyController {
       // M15 Teil B: Spielereignisse mit Beteiligung des Spielers (Rolle, ohne andere Namen) und Messwerte.
       const gameEvents = (await gameEventsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
       const measurements = (await measurementsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
+      // #171: Verbindung mit dem Konto beim Fitness-Anbieter, ohne Zugangsschlüssel.
+      const fitnessConnections = await tx.select({ provider: s.fitnessConnections.adapter, accountId: s.fitnessConnections.remoteUserId, connectedAt: s.fitnessConnections.connectedAt, lastSyncAt: s.fitnessConnections.lastSyncAt })
+        .from(s.fitnessConnections).where(eq(s.fitnessConnections.playerId, id));
       // v0.9.0 Teil D: Fragebögen. Anonyme nur mit „teilgenommen“ (die Antworten haben keinen Bezug mehr zur Person).
       const surveyAnswers = await surveyAnswersOf(tx, id);
       // v0.9.0 Teil J: Gesundheit mit Protokoll; die Auskunft selbst wird als Lesezugriff protokolliert.
@@ -308,6 +326,8 @@ export class PrivacyController {
         .innerJoin(s.videoButtons, eq(s.videoButtons.id, s.videoMarkers.buttonId)).where(eq(s.videoMarkerPlayers.playerId, id)).orderBy(asc(s.videoMarkers.createdAt)).limit(EXPORT_LIMIT);
       // Freitexte, die den Spieler nennen (Titel, Notizen, Kommentare, Zeichnungen); Namen anderer Spieler geschwärzt.
       const videoTexts = await videoTextsOfPlayer(tx, p);
+      const videoReviews = await tx.select({ video: s.videos.title, openedAt: s.videoReviews.createdAt, dueAt: s.videoReviews.dueAt, decidedAt: s.videoReviews.decidedAt }).from(s.videoReviews)
+        .innerJoin(s.videos, eq(s.videos.id, s.videoReviews.videoId)).where(eq(s.videoReviews.playerId, id)).orderBy(asc(s.videoReviews.createdAt)).limit(EXPORT_LIMIT);
       const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
         .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
       return {
@@ -320,10 +340,10 @@ export class PrivacyController {
         memberships, rsvps, availability, helperDuties, rides, consents,
         // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
         parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
+        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, fitnessConnections, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
         videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
-        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures,
+        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, videoReviews: videoReviews.map((r) => ({ ...r, video: videoTexts.redactOthers(r.video) })), measures,
         // Der Trainerstab nennt im Freitext auch Mitspieler; die Familie lädt die Auskunft selbst herunter.
         assessments: assessments.map((x) => ({ ...x, strengths: videoTexts.redactOthers(x.strengths), goals: videoTexts.redactOthers(x.goals), staffNote: videoTexts.redactOthers(x.staffNote) })),
       };
@@ -447,7 +467,9 @@ export class PrivacyController {
       await tx.select({ id: s.players.id }).from(s.players).where(inArray(s.players.id, ids)).for("update");
       const former = await formerSince(tx, ids, now, tz);
       if (ids.some((id) => !former.has(id))) throw new ConflictException("Nur Ehemalige ohne laufendes oder künftiges Team können gesammelt anonymisiert werden");
-      for (const id of ids) await anonymizePlayer(tx, id, a.userId, now);
+      const reviews: OpenedReviews = new Map();
+      for (const id of ids) await anonymizePlayer(tx, id, a.userId, now, reviews);
+      await noticeVideoReviews(tx, a.clubId, reviews, null, now, { pushEnabled: false });
     });
     return { anonymized: ids.length };
   }

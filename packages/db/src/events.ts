@@ -295,7 +295,9 @@ export type UserNoticeKind = ReminderKind
   /** M12: neue Mitteilung (Titel im Payload, Text nur in der Mail) und Erinnerung vor Fristende einer Abstimmung. */
   | "announcement" | "poll_reminder"
   /** v0.9.0 Teil D: Fragebogen offen und Erinnerung zur Hälfte der offenen Zeit (Titel nur in der Mail, nie im Push). */
-  | "survey_open" | "survey_reminder";
+  | "survey_open" | "survey_reminder"
+  /** #49: Einwilligung zu Video für ein Kind unter 14 weggefallen, der Trainerstab prüft die Videos. */
+  | "video_review";
 export const isReminderKind = (kind: string): kind is ReminderKind => (REMINDER_KINDS as readonly string[]).includes(kind);
 
 /**

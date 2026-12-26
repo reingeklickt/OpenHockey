@@ -1,0 +1,3 @@
+Consent for fitness data from Polar Flow
+
+You can connect your Polar Flow account. OpenHockey then fetches training minutes, effort and sleep duration from there several times a day and works out the training load. This is health data. OpenHockey does not store any other details the provider sends along. No club data goes to the provider, but it learns that your account is connected to your club's application. Without consent nothing is connected and nothing is fetched. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all values from this source immediately and ends the connection, values from questionnaires and files stay. Values are kept for at most 12 months.

@@ -7,6 +7,7 @@ import { eraseHealth } from "./player-health.controller";
 import { anonymizeAccount, anonymizePlayer } from "./privacy.controller";
 import { deletePurposeValues, endConsents } from "./sensitive-consent";
 import { removeVideoMarks } from "./video.controller";
+import { openVideoReviews } from "./video-reviews";
 
 /**
  * Löschungen und Widerrufe nach dem Einspielen einer Sicherung erneut ausführen (scripts/restore.sh). Die Liste schreibt
@@ -56,7 +57,10 @@ export function parseErasures(text: string): Entry[] {
 /** Löscht, was zum Zweck gehört. Andere Zwecke (z. B. Teamorganisation) enden ohne eigene Daten. */
 async function deleteForPurpose(tx: Tx, clubId: string, playerId: string, purpose: ConsentPurpose, now: Date) {
   if (purpose === "health") await eraseHealth(tx, clubId, playerId);
-  else if (purpose === "video") await removeVideoMarks(tx, clubId, playerId, now);
+  else if (purpose === "video") {
+    await removeVideoMarks(tx, clubId, playerId, now);
+    await openVideoReviews(tx, clubId, playerId, now); // Frist ab dem Widerruf, nicht ab der Wiederherstellung
+  }
   else await deletePurposeValues(tx, clubId, playerId, purpose);
 }
 

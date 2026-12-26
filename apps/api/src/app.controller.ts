@@ -11,7 +11,9 @@ import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
 import { unreadCount } from "./announcement-access";
 import { revokeOnlyChildren } from "./sensitive-consent";
 import { NotificationWorker } from "./notifications";
-import { CONFIG, DB } from "./tokens";
+import { openableExtensions } from "./extensions.controller";
+import type { InstalledExtension } from "./extensions";
+import { CONFIG, DB, EXTENSIONS } from "./tokens";
 import { sortTeams } from "./team-order";
 
 export { APP_COMMIT, APP_VERSION, gitCommit } from "./version";
@@ -64,7 +66,7 @@ export class HealthController {
 @Controller()
 @UseGuards(AuthGuard)
 export class MeController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(EXTENSIONS) private readonly extensions: ReadonlyMap<string, InstalledExtension>) {}
 
   @Get("me")
   async me(@Req() req: any) {
@@ -151,6 +153,8 @@ export class MeController {
       canManageMeasures: !!a && a.modules.has("measures") && can(a, "measure:manage", { type: "club", clubId: a.clubId }, now),
       /** #93: kommende Maßnahmen, an denen die Person selbst oder ein eigener Spieler teilnimmt (Navigation für Spieler und Eltern). */
       upcomingMeasures: a && a.modules.has("measures") ? await upcomingMeasureCount(this.db, a, now) : 0,
+      /** #56: Gibt es Erweiterungen mit einer Seite für diese Person? */
+      hasExtensions: !!a && (await openableExtensions(this.db, this.extensions, a)).length > 0,
       canViewOrg: !!a && a.modules.has("groups") && can(a, "org:view", { type: "club", clubId: a.clubId }, now),
       /** M12: ungelesene Mitteilungen (Zahl in der Navigation); null, wenn das Modul aus ist. */
       unreadAnnouncements: a && a.modules.has("announcements") ? await unreadCount(this.db, a, now) : null,

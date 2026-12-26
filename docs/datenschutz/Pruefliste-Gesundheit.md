@@ -1,6 +1,6 @@
 # Prüfliste Gesundheit (v0.9.0, zu #33)
 
-> **Vorlage, keine Rechtsberatung.** Der Bereich „Gesundheit“ ist im Verein Standard **aus**. Vor dem Einschalten bei einem echten Verein müssen die Fragen unten rechtlich geklärt und eine volle Datenschutz-Folgenabschätzung erstellt sein (siehe [DSFA-Schwellwert.md](DSFA-Schwellwert.md)).
+> **Vorlage, keine Rechtsberatung.** Der Bereich „Gesundheit“ ist im Verein Standard **aus**. Vor dem Einschalten bei einem echten Verein müssen die Fragen unten rechtlich geklärt und eine volle Datenschutz-Folgenabschätzung erstellt sein ([Vorlage](DSFA-Vorlage.md), Begründung in [DSFA-Schwellwert.md](DSFA-Schwellwert.md)).
 
 ## Was OpenHockey technisch tut
 
@@ -12,14 +12,14 @@
 
 ## Rechtsfragen
 
-Stand 21.12.2026: KI-gestützt vorgeprüft (Rechtsprüfung außerhalb des Repos, nach anwaltlichem Prüfraster). Die Antworten unten sind eine Einschätzung, keine Rechtsberatung. Vor dem Einschalten bei einem echten Verein soll eine Anwältin oder ein Anwalt für Datenschutzrecht vor allem Frage 2 bestätigen.
+Stand 26.12.2026: zweimal KI-gestützt vorgeprüft (Rechtsprüfung außerhalb des Repos, nach anwaltlichem Prüfraster). Die Antworten unten sind eine Einschätzung, keine Rechtsberatung. Vor dem Einschalten bei einem echten Verein soll eine Anwältin oder ein Anwalt für Datenschutzrecht vor allem Frage 2 bestätigen.
 
 1. **Rechtsgrundlage:** Reicht die ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a DSGVO), oder kommt für die Physiotherapie Art. 9 Abs. 2 lit. h in Verbindung mit Abs. 3 in Betracht (Berufsgeheimnis)?
    *Einschätzung:* Für den Verein die ausdrückliche Einwilligung (lit. a). Lit. h trägt nur die Behandlung durch die Physio selbst; lit. b und h („Arbeitsfähigkeit“) passen nur bei Beschäftigten. Melden Spieler oder Eltern selbst, bleibt es Gesundheitsdatum mit Einwilligung.
 2. **Rolle der Physiotherapie:** Handelt eine externe Physiopraxis als eigene Verantwortliche, als Auftragsverarbeiterin des Vereins oder gemeinsam verantwortlich? Braucht es einen Vertrag nach Art. 26 oder 28 DSGVO?
-   *Einschätzung:* Getrennte Verantwortliche: die Praxis für ihre Behandlung und ihre eigene Akte (§ 630f BGB, 10 Jahre), der Verein für die Einträge in OpenHockey. OpenHockey ist nicht die Patientenakte der Praxis. Keine Auftragsverarbeitung; Art. 26 nur, wenn die Praxis die Einträge für eigene Behandlungszwecke mitbestimmt. Nötig: Schweigepflichtentbindung (im Einwilligungstext) und eine kurze schriftliche Absprache Verein–Praxis (Zweck, nur Nötiges, Zugang über die Gruppe „Physio“).
+   *Einschätzung:* Getrennte Verantwortliche: die Praxis für ihre Behandlung und ihre eigene Akte (§ 630f BGB, 10 Jahre), der Verein für die Einträge in OpenHockey. OpenHockey ist nicht die Patientenakte der Praxis. Keine Auftragsverarbeitung; Art. 26 nur, wenn die Praxis die Einträge für eigene Behandlungszwecke mitbestimmt. Nötig: Schweigepflichtentbindung (im Einwilligungstext) und eine kurze schriftliche Absprache Verein–Praxis ([Muster](Muster-Absprache-Physiopraxis.md)).
 3. **Minderjährige:** Ab welchem Alter ist ein Jugendlicher selbst einwilligungsfähig? Reicht ein Elternteil, oder braucht es beide Sorgeberechtigten? Reicht die zusätzliche Zustimmung des Jugendlichen mit eigenem Konto?
-   *Einschätzung:* Es kommt auf die Einsichtsfähigkeit an; ab 14 doppelte Zustimmung ist der sichere Weg (so gebaut). Ein Elternteil genügt im Alltag.
+   *Einschätzung:* Es kommt auf die Einsichtsfähigkeit an; ab 14 doppelte Zustimmung ist der sichere Weg (so gebaut, wenn der Jugendliche ein eigenes Konto hat; ohne Konto fragt der Verein ihn und hält das Ja fest). Ein Elternteil genügt im Alltag. Sind sich die Eltern erkennbar uneinig, wartet der Verein.
 4. **Aufbewahrung:** Gibt es Gründe für längere Aufbewahrung (Sportunfall, Versicherung der Sportversicherung über den Landessportbund, Haftung)? Wenn ja, für welche Daten und wie lange?
    *Einschätzung:* Für den Verein keine Pflicht; die Unfallmeldung an die Sportversicherung ist ein eigener Vorgang außerhalb von OpenHockey.
 5. **Protokoll:** Ist die Aufbewahrung des Protokolls (12 Monate nach Zugriff, solange der Eintrag besteht) angemessen?

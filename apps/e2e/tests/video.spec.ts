@@ -1,12 +1,14 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import { forgetSession, login, users } from "../helpers";
 import pg from "pg";
-import { E2E_VIDEO_DIR } from "../playwright.config";
+import { E2E_ANALYSIS, E2E_VIDEO_DIR } from "../playwright.config";
 
 /**
  * v0.9.0 Teil K–M: Admin schaltet Video ein, der Trainer lädt ein kurzes Video hoch (tus), der Video-Dienst wandelt es um
@@ -27,6 +29,12 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     // Idempotent, damit ein Wiederholungslauf nach einem Abbruch nicht wieder ausschaltet.
     if (!(await mod.isChecked())) await mod.click();
     await expect(mod).toBeChecked();
+    // #55: Der Verein erlaubt die automatische Erkennung (Standard aus).
+    await page.goto("/video/einstellungen");
+    const allow = page.getByRole("checkbox", { name: /^Erkennung erlauben/ });
+    await expect(allow).not.toBeChecked();
+    await allow.click();
+    await expect(allow).toBeChecked();
 
     await forgetSession(page);
     await login(page, users.coach);
@@ -54,12 +62,12 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await sql.query("update consents set revoked_at = now() where id = any($1::uuid[])", [granted.rows.map((r) => r.id)]);
     await expect(page.getByText("in der Warteschlange")).toBeVisible();
 
-    execFileSync("pnpm", ["--filter", "@openhockey/api", "exec", "tsx", "src/video-worker-main.ts", "--once"], {
+    const worker = () => promisify(execFile)("pnpm", ["--filter", "@openhockey/api", "exec", "tsx", "src/video-worker-main.ts", "--once"], {
       cwd: fileURLToPath(new URL("../../..", import.meta.url)),
-      env: { ...process.env, DATABASE_URL: process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e", APP_SECRET: "e2e-secret-e2e-secret-e2e-secret", VIDEO_DIR: E2E_VIDEO_DIR, NODE_ENV: "development" },
-      stdio: "pipe",
+      env: { ...process.env, DATABASE_URL: process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e", APP_SECRET: "e2e-secret-e2e-secret-e2e-secret", VIDEO_DIR: E2E_VIDEO_DIR, NODE_ENV: "development", VIDEO_ANALYSIS_URL: `http://127.0.0.1:${E2E_ANALYSIS.port}`, VIDEO_ANALYSIS_SECRET: E2E_ANALYSIS.secret },
       timeout: 120_000,
     });
+    await worker();
 
     await page.reload();
     await page.getByRole("link", { name: /Testspiel E2E/ }).click();
@@ -79,6 +87,25 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await page.getByRole("button", { name: /^Bei .* speichern$/ }).click();
     await expect(page.getByText("Zeichnung gespeichert.")).toBeVisible();
     await expect(page.getByText("Gespeicherte Zeichnungen")).toBeVisible();
+
+    // #55 Video III: Trainer startet die Erkennung, ein Ersatz für den Analyse-Dienst findet in jedem Bild zwei Personen.
+    const box55 = page.getByRole("region", { name: "Automatische Erkennung" });
+    await box55.getByRole("button", { name: "Erkennung starten" }).click();
+    await expect(box55.getByText("In der Warteschlange.")).toBeVisible();
+    const service = createServer((req, res) => {
+      req.resume().on("end", () => res.writeHead(req.headers.authorization === `Bearer ${E2E_ANALYSIS.secret}` ? 200 : 401).end(JSON.stringify(req.url === "/v1/model"
+        ? { api: 1, name: "Ersatz", width: 416, height: 416, labels: ["person"] }
+        : { detections: [{ label: "person", score: 0.9, box: [0.1, 0.2, 0.1, 0.5] }, { label: "person", score: 0.8, box: [0.6, 0.3, 0.1, 0.4] }] })));
+    });
+    await new Promise<void>((r) => service.listen(E2E_ANALYSIS.port, "127.0.0.1", r));
+    try { await worker(); } finally { service.close(); }
+    await expect(box55.getByText(/^Bei \d:\d\d 2 Personen im Bild\.$/)).toBeVisible({ timeout: 15_000 });
+    await box55.getByRole("checkbox", { name: /^Im Standbild einzeichnen/ }).click();
+    await expect(page.locator("svg [data-label=person]")).toHaveCount(2);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/video-erkennung.png`, fullPage: true });
+    await box55.getByRole("button", { name: "Ergebnis löschen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+    await expect(box55.getByRole("button", { name: "Erkennung starten" })).toBeVisible();
 
     // QA 24.12.: Durchklicken der Knopfleiste speichert nichts, ein geleertes Feld wird nicht still zu 0 Sekunden.
     await page.goto("/video/einstellungen");
@@ -111,7 +138,6 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await expect(page.getByText(/Löschfrist abgelaufen, wird in Kürze gelöscht/)).toBeVisible();
     await expect(page.getByRole("link", { name: /Testspiel E2E/ })).toHaveCount(0);
     await sql.query("update videos set delete_after = $1 where title = 'Testspiel E2E'", [due.d]);
-    await sql.end();
 
     await forgetSession(page);
     await login(page, users.parent1);
@@ -120,6 +146,31 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await expect(page.getByText("Gespeichert.")).toBeVisible();
     await page.goto("/video");
     await expect(page.getByText("Mit dir wurde noch kein Video geteilt.")).toBeVisible();
+
+    // #49: Widerruf für ein Kind unter 14. Der Trainer sieht die Frist, danach die Sperre, und entscheidet je Kind.
+    // Vor zwei Tagen gefilmt: Frühere Specs melden Ben am selben Tag in ein anderes Team um.
+    await sql.query("update videos set created_at = created_at - interval '2 days' where title = 'Testspiel E2E'");
+    await page.goto("/konto/video");
+    await page.getByRole("checkbox", { name: /Video-Aufnahmen: Ben/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Widerrufen" }).click();
+    await expect(page.getByText(/^Widerrufen\./)).toBeVisible();
+    await forgetSession(page);
+    await login(page, users.coach);
+    await page.goto(`/video?team=${u11.team_id}`);
+    const line = page.getByRole("link", { name: /Testspiel E2E/ });
+    await expect(line).toContainText("Prüfen bis");
+    await sql.query("update video_reviews set due_at = now() - interval '1 hour'");
+    await page.reload();
+    await expect(line).toContainText("gesperrt");
+    await line.click();
+    await expect(page.getByText(/^Das Video ist seit dem .* gesperrt\./)).toBeVisible();
+    await expect(page.getByLabel("Videodatei")).toBeAttached();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/video-pruefung.png`, fullPage: true });
+    await page.getByRole("button", { name: /^Ben .*Nicht zu erkennen/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Nicht zu erkennen" }).click();
+    await expect(page.getByText("Entschieden.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Einwilligung fehlt" })).toHaveCount(0);
+    await sql.end();
 
     await forgetSession(page);
     await login(page, users.admin);

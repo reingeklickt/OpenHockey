@@ -10,10 +10,13 @@ import { renderMail, type MailPayload } from "./mail-texts";
 import { sweepSurveyRounds } from "./survey-rounds";
 import { APP_LINK_KINDS, buildPush, noticePath, type SendPush } from "./push";
 import { purgeIdleFeeds } from "./calendar-feed";
+import { reviewEndedConsents } from "./video-reviews";
 import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { sweepPollReminders } from "./poll-reminders";
-import { AUTH, CONFIG, DB, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import type { FitnessSync } from "./fitness-sync";
+import type { ExtensionEvents } from "./extensions";
+import { AUTH, CONFIG, DB, EXTENSION_EVENTS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 import type { VideoStorage } from "./video-storage";
 
 const MAX_ATTEMPTS = 5;
@@ -32,7 +35,7 @@ const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
 export const WORKER_STALE_MS = 60_000;
 type Payload = MailPayload;
 /** Arten, deren Text die Kinder selbst nennt: dort keine zusätzliche Zeile "Für: ...". */
-const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder", "survey_open", "survey_reminder"]);
+const NAMES_IN_BODY = new Set(["reminder_rsvp", "carpool_deleted", "carpool_rider_removed", "poll_reminder", "survey_open", "survey_reminder", "video_review"]);
 
 /** Mailtext. Nur Vornamen der Kinder, keine Gesundheitsdaten. Texte je Art in `mail-texts.ts`. */
 export function buildMail(kind: string, p: Payload, to: { name: string; email: string; locale?: string }, webUrl: string, clubId?: string): Mail {
@@ -41,7 +44,7 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
   const who = p.children?.length && !NAMES_IN_BODY.has(kind) ? `${en ? "For" : "Für"}: ${p.children.join(", ")}\n` : "";
   // Wie bei Push: Link direkt zum Termin, mit Verein (ohne Anmeldung führt die App über die Anmeldung dorthin zurück).
   const path = noticePath(kind, p);
-  const link = path ? `${webUrl}${path}${clubId ? `?club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
+  const link = path ? `${webUrl}${path}${clubId ? `${path.includes("?") ? "&" : "?"}club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
   const footer = en
     ? `\n${APP_LINK_KINDS.has(kind) ? "Open in the app" : "Replies and details"}: ${link}\nYou can unsubscribe from these emails in the app under “Notifications”.`
     : `\n${APP_LINK_KINDS.has(kind) ? "In der App öffnen" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
@@ -80,6 +83,8 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(MAILER) private readonly send: SendMail, @Inject(PUSH_SENDER) private readonly sendPush: SendPush,
     @Inject(AUTH) private readonly auth?: Auth,
     @Optional() @Inject(VIDEO_STORAGE) private readonly storage?: VideoStorage,
+    @Optional() @Inject(FITNESS_SYNC) private readonly fitness?: FitnessSync,
+    @Optional() @Inject(EXTENSION_EVENTS) private readonly extensions?: ExtensionEvents,
   ) {
     this.reminders = new ReminderPlanner(db, { pushEnabled: pushEnabled(cfg) });
   }
@@ -90,11 +95,13 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     this.timer = setInterval(() => {
       this.lastTickAt = Date.now();
       this.runOnce().catch((e) => this.log.error(String(e)));
+      this.extensions?.sweep().catch((e) => this.log.error(`Erweiterungen: ${String(e)}`)); // #56
     }, 15_000);
     const purge = () => {
       this.purgeOld().catch((e) => this.log.error(String(e)));
       purgeIdleFeeds(this.db).catch((e) => this.log.error(`Kalender-Abos: ${String(e)}`)); // M6: 180 Tage ohne Abruf
       runRetention(this.db, new Date(), this.storage).catch((e) => this.log.error(`Löschfristen: ${String(e)}`)); // Audit-Log, Nachweise, Konten im Archiv
+      reviewEndedConsents(this.db, new Date(), { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Videos prüfen: ${String(e)}`)); // #49
     };
     purge();
     this.purgeTimer = setInterval(purge, PURGE_EVERY_MS);
@@ -103,6 +110,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       this.reminders.sweep().catch((e) => this.log.error(`Erinnerungen: ${String(e)}`));
       sweepPollReminders(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Abstimmungs-Erinnerungen: ${String(e)}`)); // M12
       sweepSurveyRounds(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Fragebögen: ${String(e)}`)); // v0.9.0 Teil D
+      this.fitness?.sweep().catch((e) => this.log.error(`Fitnessdaten: ${String(e)}`)); // #171
     }, REMINDER_SWEEP_MS);
   }
   onModuleDestroy() {

@@ -15,7 +15,7 @@ import s from "../../lib/video/video.module.css";
 interface TeamVideos {
   canManage: boolean; canAnnotate: boolean; quotaBytes: number; usedBytes: number;
   games: { id: string; opponent: string; startsAt: string | null }[];
-  videos: { id: string; title: string; status: VideoStatus; bytes: number; durationMs: number | null; createdAt: string; deleteAfter: string; expired: boolean; game: { id: string; opponent: string } | null; error: string | null }[];
+  videos: { id: string; title: string; status: VideoStatus; bytes: number; durationMs: number | null; createdAt: string; deleteAfter: string; expired: boolean; game: { id: string; opponent: string } | null; error: string | null; locked: boolean; reviews?: { dueAt: string }[] }[];
 }
 interface Mine {
   videos: { id: string; title: string }[];
@@ -81,9 +81,11 @@ export default function VideoPage() {
           {data.videos.length === 0 ? <EmptyState icon={Film}>{t("keineVideos")}</EmptyState> : (
             <GroupedList title={t("videosDesTeams")} footer={<WhoSees>{t("werSiehtTeam")}</WhoSees>}>
               {data.videos.map((v) => (
-                <Row key={v.id} href={v.status === "ready" && !v.expired ? `/video/${v.id}` : undefined}
+                <Row key={v.id} href={!v.expired && (v.reviews?.length || (v.status === "ready" && !v.locked)) ? `/video/${v.id}` : undefined}
                   sub={[v.game ? t("gegen", { opponent: v.game.opponent }) : null, date(v.createdAt), v.durationMs ? t("dauer", { zeit: clock(v.durationMs) }) : null, v.expired ? t("fristAbgelaufen") : t("loeschtAm", { date: date(v.deleteAfter) }), v.error].filter(Boolean).join(", ")}
-                  value={<StatusPill tone={TONE[v.status]}>{t(`status.${v.status}`)}</StatusPill>}>
+                  value={v.locked ? <StatusPill tone="error">{t("gesperrt")}</StatusPill>
+                    : v.reviews?.[0] ? <StatusPill tone="warning">{t("pruefen", { date: date(v.reviews[0].dueAt) })}</StatusPill>
+                    : <StatusPill tone={TONE[v.status]}>{t(`status.${v.status}`)}</StatusPill>}>
                   {v.title}
                 </Row>
               ))}

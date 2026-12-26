@@ -2,19 +2,20 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundEx
 import { ApiTags } from "@nestjs/swagger";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { can, fitnessPurpose, fitnessSource, FITNESS_ADAPTERS, type ActorContext, translateServerText, type FitnessAdapterId } from "@openhockey/shared";
+import { can, fitnessPurpose, fitnessSource, FITNESS_ADAPTERS, FITNESS_CLOUD_NAMES, FITNESS_PURPOSES, type ActorContext, translateServerText, type FitnessAdapterId } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { IMPORT_MAX_BYTES } from "./csv-import";
 import { requestLocale } from "./i18n-filter";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
-import { consentStates } from "./sensitive-consent";
-import { csvFitnessAdapter, type FitnessAdapter } from "./adapters/fitness";
+import { consentStates, offeredPurposes } from "./sensitive-consent";
+import { csvFitnessAdapter } from "./adapters/fitness";
 import { DB } from "./tokens";
 
 const csvBody = z.object({ csv: z.string().min(1).max(IMPORT_MAX_BYTES, "Datei ist größer als 1 MB") }).strict();
-const adapterSchema = z.enum(FITNESS_ADAPTERS);
+/** Nur die Datei wird über diese Wege übernommen; Anbieter mit Konto laufen über `fitness-cloud.controller.ts` (#171). */
+const adapterSchema = z.enum(["csv"]);
 
 /**
  * v0.9.0 Teil I Fitnessdaten (Modul `fitness`, zu #32). Übernehmen dürfen der Spieler selbst, ein Elternteil (`consent:answer`) und
@@ -41,9 +42,6 @@ export class FitnessController {
   /** Bereiche, deren Spalten übernommen werden (Wellness, Belastung). */
   private targetModules(a: ActorContext) { return new Set(["wellness", "load"].filter((m) => a.modules.has(m as "wellness"))); }
 
-  /** Je Quelle der passende Adapter; bisher nur die Datei. */
-  private adapter(_id: FitnessAdapterId, csv: string): FitnessAdapter { return csvFitnessAdapter(csv); }
-
   /** Stand je Quelle: Einwilligung, Anzahl Werte und letzte Übernahme. */
   @Get("players/:id/fitness")
   async status(@Param("id", uuidPipe()) id: string, @Req() req: any) {
@@ -51,11 +49,17 @@ export class FitnessController {
     const now = new Date();
     const p = await this.access(a, id, now);
     const out = [];
-    for (const adapter of FITNESS_ADAPTERS) {
+    const offered = await offeredPurposes(this.db, a.clubId, FITNESS_PURPOSES);
+    const connections = await this.db.select().from(s.fitnessConnections).where(and(eq(s.fitnessConnections.playerId, id), eq(s.fitnessConnections.clubId, a.clubId)));
+    for (const adapter of FITNESS_ADAPTERS.filter((x) => offered.includes(fitnessPurpose(x)))) {
       const state = (await consentStates(this.db, a.clubId, [p], fitnessPurpose(adapter), now)).get(p.id)!;
       const [c] = await this.db.select({ n: sql<number>`count(*)::int`, last: sql<string | null>`max(${s.measurements.recordedAt})` }).from(s.measurements)
         .where(and(eq(s.measurements.playerId, id), eq(s.measurements.clubId, a.clubId), eq(s.measurements.source, fitnessSource(adapter))));
-      out.push({ id: adapter, state, values: c?.n ?? 0, lastImport: c?.last ?? null });
+      const k = connections.find((x) => x.adapter === adapter);
+      out.push({
+        id: adapter, state, values: c?.n ?? 0, lastImport: c?.last ?? null,
+        ...(adapter === "csv" ? {} : { cloud: { name: FITNESS_CLOUD_NAMES[adapter], connectedAt: k?.connectedAt ?? null, lastSyncAt: k?.lastSyncAt ?? null, error: k?.lastError ?? null } }),
+      });
     }
     return { adapters: out, modules: [...this.targetModules(a)] };
   }
@@ -68,7 +72,7 @@ export class FitnessController {
     }
     const modules = this.targetModules(a);
     if (!modules.size) throw invalidInput("Fitnessdaten brauchen den Bereich Wellness oder Belastung.");
-    const res = await this.adapter(adapterId, v.csv).read(modules);
+    const res = await csvFitnessAdapter(v.csv).read(modules);
     await seedMetricTemplate(this.db, a.clubId);
     const keys = [...new Set(res.rows.flatMap((r) => Object.keys(r.values)))];
     const metrics = keys.length ? await this.db.select({ id: s.metricDefinitions.id, key: s.metricDefinitions.templateKey, name: s.metricDefinitions.name, archivedAt: s.metricDefinitions.archivedAt })

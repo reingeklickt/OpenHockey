@@ -2,17 +2,19 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../../lib/api";
-import { Button, Field, GroupedList, Loading, Notice, Section, Shell, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
+import { Button, Field, GroupedList, Loading, Notice, Section, Shell, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import { bytesToGb, VIDEO_MAX_RETENTION_MONTHS } from "@openhockey/shared";
 import type { VideoButton } from "../../../lib/video/VideoTools";
 import s from "../../../lib/video/video.module.css";
 
-interface Settings { quotaGb: number; retentionMonths: number; usedBytes: number; canEdit: boolean; canButtons: boolean; buttons: VideoButton[] }
+interface Settings { quotaGb: number; retentionMonths: number; usedBytes: number; analysis: boolean; analysisAvailable: boolean; canEdit: boolean; canButtons: boolean; buttons: VideoButton[] }
 
 /** v0.9.0 Teil K/L: Speicher und Löschfrist (Admin) und die Knopfleiste des Vereins (wer Videos verwaltet). */
 export default function VideoSettings() {
   const t = useTranslations("video");
+  const te = useTranslations("video.erkennung");
   const toast = useToast();
+  const confirm = useConfirm();
   const [data, setData] = useState<Settings | null>(null);
   const [error, setError] = useState("");
   const [quota, setQuota] = useState("");
@@ -32,6 +34,11 @@ export default function VideoSettings() {
     if (!input.value.trim() || !Number.isFinite(value)) input.value = String(b[key] / 1000);
     else if (value !== b[key]) void patch(b, { [key]: value });
   }
+  /** #55: gilt mit den gespeicherten Werten für Speicher und Frist, nicht mit halb getippten. */
+  async function allowAnalysis(on: boolean) {
+    if (!data || (!on && !(await confirm({ title: te("ausTitel"), message: te("ausText"), confirm: te("ausKnopf"), danger: true })))) return;
+    await run(() => api("/video-settings", { method: "PUT", body: { quotaGb: data.quotaGb, retentionMonths: data.retentionMonths, analysis: on } }));
+  }
   const patch = (b: VideoButton, body: object) => run(() => api(`/video-buttons/${b.id}`, { method: "PATCH", body }));
 
   return (
@@ -47,6 +54,14 @@ export default function VideoSettings() {
           <WhoSees>{t("werAendertSpeicher")}</WhoSees>
         </Surface>
       </Section>
+      {data.analysisAvailable && data.canEdit && (
+        <Section title={te("titel")}>
+          <Surface>
+            <Toggle label={te("erlauben")} hint={te("erlaubenHinweis")} checked={data.analysis} onChange={(on) => void allowAnalysis(on)} />
+            <WhoSees>{te("werSieht")}</WhoSees>
+          </Surface>
+        </Section>
+      )}
       {data.canButtons && (
         <>
           <GroupedList title={t("knopfleiste")}>
