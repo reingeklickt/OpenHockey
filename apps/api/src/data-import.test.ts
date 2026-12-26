@@ -106,6 +106,24 @@ describe("Daten importieren", () => {
     }
   });
 
+  it("alle Vorlagen hintereinander laden, auch mehrfach: nur das Einlesen ist begrenzt", async () => {
+    const { module, auth } = appModule(loadConfig({ DATABASE_URL: url(TARGET), APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any));
+    // Ohne overrideGuard: hier zählt der echte ThrottlerGuard.
+    const mod = await Test.createTestingModule({ imports: [module] }).compile();
+    const limited = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
+    await limited.init();
+    try {
+      const agent = request.agent(limited.getHttpServer());
+      await agent.post("/api/auth/sign-in/email").set("Origin", ORIGIN).send({ email: "chef@import.test", password: "dummy-passwort" }).expect(200);
+      for (const k of IMPORT_KINDS) expect((await agent.get(`/imports/${k.id}/template`)).status, k.id).toBe(200);
+      for (let i = 0; i < 10; i++) await agent.get("/imports").expect(200);
+      const read = () => agent.post("/imports/teams").set("Origin", ORIGIN).send({ csv: "", apply: false });
+      let last = 0;
+      for (let i = 0; i < 61; i++) last = (await read()).status;
+      expect(last).toBe(429);
+    } finally { await limited.close(); }
+  });
+
   it("Vorschau schreibt nichts, auch keine Mails", async () => {
     const r = await send("teams", files[0]!.csv).expect(200);
     expect(r.body).toMatchObject({ applied: false, errors: [], counts: { new: 24 } });
