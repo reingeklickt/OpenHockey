@@ -1,6 +1,7 @@
 "use client";
 import { Button, Field, Notice, Plain } from "../../lib/ui";
 import { offlineText } from "../../lib/api";
+import { PASSWORD_SET } from "../../lib/nextPath";
 import { removeOnLogout } from "../../lib/push";
 import { useTranslations } from "next-intl";
 import s from "../../lib/shell/plain.module.css";
@@ -38,6 +39,7 @@ export default function Reset() {
       const session = await fetch("/api/auth/get-session").then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (session) await removeOnLogout();
       await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+      sessionStorage.setItem(PASSWORD_SET, "1"); // Die Anmeldung bestätigt dann, dass das neue Passwort gilt.
       window.location.href = "/";
     } else {
       const body = await res.json().catch(() => ({}));

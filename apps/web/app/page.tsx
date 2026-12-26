@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { isLocale } from "@openhockey/shared";
 import { Button, Field, Notice, Plain } from "../lib/ui";
 import { api, errorText, getClub, offlineText, setClub, type Me } from "../lib/api";
-import { safeNext } from "../lib/nextPath";
+import { PASSWORD_SET, safeNext } from "../lib/nextPath";
 import { homePath } from "../lib/shell/nav";
 import { CHOSEN_BEFORE_LOGIN, LanguageSwitch } from "../lib/LanguageSettings";
 import s from "../lib/shell/plain.module.css";
@@ -35,6 +35,8 @@ export default function Login() {
   }, []);
   // Schon angemeldet (installierte App startet hier, Lesezeichen): weiter statt noch einmal nach dem Passwort zu fragen.
   useEffect(() => { signedInTarget().then((to) => { if (to) window.location.replace(to); }, () => {}); }, []);
+  const [passwordSet, setPasswordSet] = useState(false);
+  useEffect(() => { if (sessionStorage.getItem(PASSWORD_SET)) { setPasswordSet(true); sessionStorage.removeItem(PASSWORD_SET); } }, []);
   useEffect(() => { setDeleted(new URLSearchParams(window.location.search).get("konto") === "geloescht"); }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -68,6 +70,7 @@ export default function Login() {
   return (
     <Plain title={t("titel")} intro={t("intro")}>
       {deleted && <Notice tone="success">{t("geloescht")}</Notice>}
+      {passwordSet && <Notice tone="success">{t("passwortGesetzt")}</Notice>}
       <form method="post" onSubmit={submit}>
         <Field label={t("email")} name="email" type="email" autoComplete="username" required />
         <Field label={t("passwort")} name="password" type="password" autoComplete="current-password" required />
