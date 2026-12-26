@@ -10,6 +10,14 @@ export const SESSION_EXPIRES_S = 60 * 60 * 24 * 14;
 /** Gültigkeit des Links "Passwort vergessen" in Sekunden (1 Stunde). Steht auch im Löschkonzept. */
 export const RESET_TOKEN_EXPIRES_S = 3600;
 
+/**
+ * Better Auth bringt mehr Endpunkte mit, als die App nutzt (z. B. `/update-user`: Anzeigename frei ändern, ohne Prüfung und Audit-Log).
+ * Erreichbar ist nur, was hier steht (`setup.ts`); so öffnet auch ein Update der Bibliothek nichts Neues.
+ */
+const PUBLIC_AUTH_PATHS = new Set(["/get-session", "/sign-in/email", "/sign-out", "/request-password-reset", "/reset-password"].map((p) => `/api/auth${p}`));
+/** `path` ist der Pfad ohne Abfrageteil. Der Link aus der Mail trägt das Token im Pfad. */
+export const isPublicAuthPath = (path: string) => PUBLIC_AUTH_PATHS.has(path) || /^\/api\/auth\/reset-password\/[\w-]+$/.test(path);
+
 export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
   return betterAuth({
     baseURL: cfg.WEB_URL,
@@ -23,6 +31,9 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
     advanced: {
       database: { generateId: "uuid" },
       disableOriginCheck: false,
+      // „Passwort vergessen“ antwortet, ohne auf den Mailserver zu warten: Sonst verrät die Dauer, ob es das Konto gibt.
+      // Better Auth protokolliert Fehler beim Versand selbst.
+      backgroundTasks: { handler: (task) => void task },
       // Ohne Liste vertraut Better Auth nur Headern mit genau einer Adresse. Hinter dem Web-Proxy landen sonst alle in einem Topf.
       ipAddress: cfg.TRUSTED_PROXIES ? { trustedProxies: cfg.TRUSTED_PROXIES.split(",").map((x) => x.trim()).filter(Boolean) } : undefined,
     }, // Herkunftsprüfung auch in Tests an

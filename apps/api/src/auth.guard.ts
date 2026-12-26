@@ -2,10 +2,20 @@ import { BadRequestException, CanActivate, ExecutionContext, Inject, Injectable,
 import { Reflector } from "@nestjs/core";
 import type { ModuleId } from "@openhockey/shared";
 import { fromNodeHeaders } from "better-auth/node";
-import { clubsOf, loadActorContext, type Db } from "@openhockey/db";
+import { and, eq } from "drizzle-orm";
+import { clubsOf, loadActorContext, schema as s, type Db } from "@openhockey/db";
 import { MODULE_KEY, MODULE_OFF_TEXT } from "./module-key";
 import type { Auth } from "./auth";
 import { AUTH, DB } from "./tokens";
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Team-ID aus der Adresse: jede Route `teams/:id…` und jede mit `:teamId`. */
+export function teamIdOf(req: { route?: { path?: unknown }; params?: Record<string, unknown> }): string | null {
+  const path = req.route?.path;
+  const id = req.params?.teamId ?? (typeof path === "string" && path.startsWith("/teams/:id") ? req.params?.id : undefined);
+  return typeof id === "string" && UUID.test(id) ? id : null;
+}
 
 /** Prüft Session (Better Auth) und lädt den Rechte-Kontext pro Anfrage, ohne Cache. */
 @Injectable()
@@ -33,6 +43,13 @@ export class AuthGuard implements CanActivate {
     // M11: Endpunkte eines ausgeschalteten Moduls gibt es für diesen Verein nicht (Daten bleiben erhalten).
     const mod = this.reflector.getAllAndOverride<ModuleId | undefined>(MODULE_KEY, [ctx.getHandler(), ctx.getClass()]);
     if (mod && req.actor && !req.actor.modules.has(mod)) throw new NotFoundException(MODULE_OFF_TEXT);
+    // Ein vereinsweites Recht passt in `can()` zu jeder Team-ID, weil der Verein der Ressource vom Aufrufer kommt. Deshalb hier zentral:
+    // Teams anderer Vereine gibt es nicht. Ungültige IDs lehnt die Route selbst ab (400).
+    const teamId = req.actor ? teamIdOf(req) : null;
+    if (teamId) {
+      const [team] = await this.db.select({ id: s.teams.id }).from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, req.actor.clubId)));
+      if (!team) throw new NotFoundException();
+    }
     return true;
   }
 

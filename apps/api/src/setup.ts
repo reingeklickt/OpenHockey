@@ -2,7 +2,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { toNodeHandler } from "better-auth/node";
 import express from "express";
-import type { Auth } from "./auth";
+import { isPublicAuthPath, type Auth } from "./auth";
 import { APP_VERSION } from "./version";
 import { EXERCISE_IMAGE_UPLOAD_MAX, translateServerText } from "@openhockey/shared";
 import { I18nExceptionFilter, requestLocale } from "./i18n-filter";
@@ -26,7 +26,9 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
       res.status(403).json({ message: say(req, "Anfrage von fremder Herkunft abgelehnt."), statusCode: 403 });
     });
   }
-  app.getHttpAdapter().getInstance().all("/api/auth/{*splat}", toNodeHandler(auth));
+  const authHandler = toNodeHandler(auth);
+  app.getHttpAdapter().getInstance().all("/api/auth/{*splat}", (req: express.Request, res: express.Response) =>
+    isPublicAuthPath(req.path) ? authHandler(req, res) : void res.sendStatus(404));
   // v0.9.0 Teil K: tus-Upload liest den Body selbst (Datenstrom), daher vor den Body-Parsern.
   mountVideoUploads(app.getHttpAdapter().getInstance(), auth, app.get(DB), app.get(VIDEO_STORAGE));
   const json = express.json();

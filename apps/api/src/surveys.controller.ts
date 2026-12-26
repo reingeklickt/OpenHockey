@@ -49,9 +49,13 @@ export class SurveysController {
   private team(a: ActorContext, teamId: string) { return { type: "team" as const, clubId: a.clubId, teamId }; }
   private canManage(a: ActorContext, teamId: string, now: Date) { return can(a, "survey:manage", this.team(a, teamId), now); }
   private canView(a: ActorContext, teamId: string, now: Date) { return this.canManage(a, teamId, now) || can(a, "survey:view", this.team(a, teamId), now); }
-  /** Teil E: Werte eines Wellness-Fragebogens sieht nur, wer `wellness:view` hat (nicht `survey:*`, nicht der Admin ohne Teambezug). */
+  /**
+   * Teil E und G: Werte zu Wellness und Belastung sieht nur, wer genau dafür das Recht hat (`wellness:view` bzw. `load:view`, nicht
+   * `survey:*`, nicht der Admin ohne Teambezug), und nur bei eingeschaltetem Bereich.
+   */
   private canSeeValues(a: ActorContext, sv: Survey, now: Date) {
-    return sensitiveOf(sv.kind) ? can(a, "wellness:view", this.team(a, sv.teamId), now) : this.canView(a, sv.teamId, now);
+    const sens = sensitiveOf(sv.kind);
+    return sens ? a.modules.has(sens.module) && can(a, `${sens.module}:view`, this.team(a, sv.teamId), now) : this.canView(a, sv.teamId, now);
   }
 
   private async loadSurvey(a: ActorContext, id: string): Promise<Survey> {
