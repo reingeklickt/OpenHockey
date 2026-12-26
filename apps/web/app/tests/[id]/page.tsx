@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Lock, PencilLine, Trash2, Unlock, Upload, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api, useMe } from "../../../lib/api";
+import { readText } from "../../../lib/readFile";
 import { Actions, Button, EmptyState, Loading, Notice, Section, Shell, Surface, Toggle, useConfirm, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { CsvErrors } from "../../../lib/CsvErrors";
 import { cellKey, counted, dayLabel, fmtValue, playerName, type DayResponse } from "../testday";
@@ -154,7 +155,11 @@ function CsvUpload({ id, onDone }: { id: string; onDone: () => void }) {
             if (!f) return;
             setName(f.name);
             if (f.size > 1024 * 1024) { run.current++; setCsv(null); setPreview(null); setError(tq("dateiIstGroesserAls")); return; }
-            const text = await f.text();
+            const mine = ++run.current;
+            setCsv(null); setPreview(null); setError("");
+            let text: string;
+            try { text = await readText(f); } catch (err) { if (mine === run.current) setError((err as Error).message); return; }
+            if (mine !== run.current) return;
             setCsv(text);
             await check(text, overwrite);
           }} />

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Upload } from "lucide-react";
 import { api } from "./api";
+import { readText } from "./readFile";
 import { Actions, Button, Field, Notice, Section, Surface } from "./ui";
 import f from "./fitness.module.css";
 import v from "../app/verwaltung.module.css";
@@ -34,8 +35,10 @@ export function TestClubForm({ path, extra, onStart, onDone }: { path: string; e
   async function pick(chosen: File | undefined) {
     if (!chosen) return;
     reset(); onStart?.();
+    let text: string;
+    try { text = await readText(chosen); } catch (e) { setError((e as Error).message); return; }
     let content: unknown;
-    try { content = JSON.parse(await chosen.text()); } catch { setError(t("testvereinKeineDatei")); return; }
+    try { content = JSON.parse(text); } catch { setError(t("testvereinKeineDatei")); return; }
     setFile(content);
     await send(content);
   }

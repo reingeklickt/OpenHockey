@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { api } from "./api";
+import { readText } from "./readFile";
 import { CsvErrors, More, useMore } from "./CsvErrors";
 import { appLocale } from "./locale";
 import { fmtNumber } from "./tests/TestHistory";
@@ -95,7 +96,7 @@ export function FitnessImport({ playerId, name, accessUnknown }: { playerId: str
     setError(""); setPreview(null); setDone(""); setCsv(null); setFile(chosen.name);
     if (chosen.size > 1024 * 1024) { setError(t("zuGross")); return; }
     try {
-      const text = await chosen.text();
+      const text = await readText(chosen);
       const r = await api<Preview>(`/players/${playerId}/fitness/csv/preview`, { method: "POST", body: { csv: text } });
       if (mine !== run.current) return;
       setCsv(text); setPreview(r); setVersion((n) => n + 1);

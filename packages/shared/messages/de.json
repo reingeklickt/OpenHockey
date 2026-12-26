@@ -85,7 +85,8 @@
     "nichtGefunden": "Nicht gefunden.",
     "konflikt": "Das wurde zwischenzeitlich geändert. Bitte Seite neu laden.",
     "allgemein": "Das hat nicht geklappt. Bitte erneut versuchen.",
-    "offline": "Keine Verbindung. Bitte prüfe das Internet und versuche es erneut."
+    "offline": "Keine Verbindung. Bitte prüfe das Internet und versuche es erneut.",
+    "dateiLesen": "Die Datei lässt sich nicht lesen. Bitte noch einmal auswählen."
   },
   "felder": {
     "name": "Name",
@@ -116,7 +117,8 @@
     "passwort": "Passwort",
     "laeuft": "Anmelden …",
     "falsch": "E-Mail oder Passwort falsch",
-    "vergessen": "Passwort vergessen?"
+    "vergessen": "Passwort vergessen?",
+    "passwortGesetzt": "Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden."
   },
   "einrichtung": {
     "titel": "OpenHockey einrichten",
@@ -291,7 +293,8 @@
       "zumKatalog": "Testtage und Katalog",
       "wer": "Alle Namen sieht der Trainerstab des Teams; Spieler und Eltern nur, wenn der Schalter an ist.",
       "zielErreicht": "Ziel erreicht",
-      "vonN": "{x} von {n}"
+      "vonN": "{x} von {n}",
+      "keinTeam": "Du gehörst zu keinem Team, darum gibt es hier keinen Vergleich."
     },
     "richtwerte": {
       "knopf": "Richtwerte",
@@ -567,7 +570,9 @@
       "frauenOhne": "Nicht übernehmen",
       "uebernehmen": "Übernehmen",
       "uebernommen": "Testpaket übernommen.",
-      "abbrechen": "Abbrechen"
+      "abbrechen": "Abbrechen",
+      "wirdGeprueft": "Das Testpaket wird geprüft …",
+      "wirdUebernommen": "Das Testpaket wird übernommen …"
     }
   },
   "labels": {

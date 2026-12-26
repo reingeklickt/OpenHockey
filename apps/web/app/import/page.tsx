@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { api, download, useMe } from "../../lib/api";
+import { readText } from "../../lib/readFile";
 import { serverText } from "../../lib/locale";
 import { Actions, Button, Loading, Notice, Section, SelectField, Shell, Surface } from "../../lib/ui";
 import f from "../../lib/fitness.module.css";
@@ -47,7 +48,11 @@ export default function DataImport() {
     if (!chosen) return;
     reset();
     if (chosen.size > MAX_BYTES) { setError(t("zuGross")); return; }
-    const next = { name: chosen.name, csv: await chosen.text() };
+    const mine = run.current;
+    let csv: string;
+    try { csv = await readText(chosen); } catch (e) { if (mine === run.current) setError((e as Error).message); return; }
+    if (mine !== run.current) return;
+    const next = { name: chosen.name, csv };
     setFile(next);
     await send(next, false);
   }
