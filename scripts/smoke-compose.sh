@@ -13,6 +13,16 @@ MAILPIT=http://localhost:8025
 [ ! -e .env ] || { echo "Abbruch: .env existiert bereits und würde überschrieben. Bitte zuerst sichern oder verschieben." >&2; exit 1; }
 BACKUPS=$(mktemp -d)
 
+# TLS-Proxy hier auf freien Ports: 80 und 443 sind auf CI-Rechnern belegt. Im Container bleibt es bei 80/443.
+PROXY=https://localhost:18443
+OVERRIDE=$(mktemp --suffix=.yml)
+cat > "$OVERRIDE" <<YML
+services:
+  caddy:
+    ports: !override ["127.0.0.1:18080:80", "127.0.0.1:18443:443"]
+YML
+export COMPOSE_FILE=docker-compose.yml:$OVERRIDE
+
 cat > .env <<ENV
 POSTGRES_PASSWORD=smoke-test-passwort
 APP_SECRET=smoke-test-secret-smoke-test-secret
@@ -27,7 +37,7 @@ cleanup() {
   # Die Sicherungen gehören root (Container); über den Container löschen.
   docker compose run --rm --no-deps -T --entrypoint sh backup -c 'rm -rf /backups/*' >/dev/null 2>&1 || true
   docker compose --profile dev --profile video --profile tls down -v >/dev/null 2>&1 || true
-  rm -rf .env "$BACKUPS" 2>/dev/null || true
+  rm -rf .env "$BACKUPS" "$OVERRIDE" 2>/dev/null || true
   exit $status
 }
 trap cleanup EXIT
@@ -110,14 +120,14 @@ psql_q() { docker compose exec -T db psql -U openhockey -d openhockey -tAc "$1";
 
 # 5a. Port der Web-App ohne Angabe nur lokal; TLS-Proxy (Profil tls) liefert die App unter WEB_URL, http leitet um
 docker compose port web 3000 | grep -qx '127.0.0.1:3000' || { echo "Web-App nicht nur lokal erreichbar: $(docker compose port web 3000)"; exit 1; }
-curl -fsSk https://localhost/api/health | grep -q '"status":"ok"' || { echo "TLS-Proxy liefert die App nicht"; exit 1; }
-[ "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost/)" = "308 https://localhost/" ] || { echo "http wird nicht auf https umgeleitet"; exit 1; }
+curl -fsSk "$PROXY/api/health" | grep -q '"status":"ok"' || { echo "TLS-Proxy liefert die App nicht"; exit 1; }
+[ "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:18080/)" = "308 https://localhost/" ] || { echo "http wird nicht auf https umgeleitet"; exit 1; }
 # Eine vorgetäuschte Client-Adresse kommt nicht durch (Ratenbegrenzung der Anmeldung zählt pro Adresse)
-curl -fsSk -o /dev/null -X POST https://localhost/api/auth/sign-in/email -H 'content-type: application/json' -H 'Origin: https://localhost' \
+curl -fsSk -o /dev/null -X POST "$PROXY/api/auth/sign-in/email" -H 'content-type: application/json' -H 'Origin: https://localhost' \
   -H 'X-Forwarded-For: 203.0.113.9' -d '{"email":"eltern@dummy.test","password":"dummy-passwort"}'
 [ "$(psql_q "select count(*) from sessions where ip_address like '203.0.113.%'")" = "0" ] || { echo "Vorgetäuschte Client-Adresse übernommen"; exit 1; }
 # Geheime Schlüssel stehen nicht im Zugriffsprotokoll
-curl -sSk -o /dev/null 'https://localhost/api/calendar/geheim-abo.ics'; curl -sSk -o /dev/null 'https://localhost/reset?token=geheim-token'
+curl -sSk -o /dev/null "$PROXY/api/calendar/geheim-abo.ics"; curl -sSk -o /dev/null "$PROXY/reset?token=geheim-token"
 access=$(docker compose --profile tls exec -T caddy cat /data/access/openhockey.log)
 echo "$access" | grep -q '/api/calendar/\*\*\*' && echo "$access" | grep -q 'token=\*\*\*' && ! echo "$access" | grep -q geheim \
   || { echo "Zugriffsprotokoll nicht geschwärzt:"; echo "$access" | tail -n 3; exit 1; }
