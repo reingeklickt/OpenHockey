@@ -54,7 +54,7 @@ export default function PlaylistPage() {
   }
 
   return (
-    <Shell title={data.title}>
+    <Shell title={data.title} back={{ href: "/video", label: t("titel") }}>
       {item ? <VideoPlayer key={item.id} videoId={item.videoId} clipId={item.id} autoPlay={index > 0} onEnded={() => setIndex((x) => (x + 1 < ready.length ? x + 1 : x))} /> : <Notice>{t("playlistLeer")}</Notice>}
       <GroupedList title={t("clips")}>
         {data.items.map((c, i) => (

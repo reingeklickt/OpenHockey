@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { QUESTION_TYPES, SURVEY_EVENT_TYPES, SURVEY_MAX_QUESTIONS, SURVEY_SCHEDULES, type QuestionType, type SurveySchedule } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, useToast } from "../../../lib/ui";
@@ -77,8 +77,7 @@ export default function NeuerFragebogen() {
   const locale = appLocale();
 
   return (
-    <Shell title={t("titel")}>
-      <p><a href="/umfragen" className={u.back}><ArrowLeft size={18} aria-hidden />{" "}{tl("alle")}</a></p>
+    <Shell title={t("titel")} back={{ href: "/umfragen", label: tl("alle") }}>
       <Surface as="form" className={u.form} onSubmit={submit} aria-label={t("titel")}>
         {error && <Notice tone="error">{error}</Notice>}
         <Section title={t("abschnittAllgemein")}>

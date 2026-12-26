@@ -7,7 +7,7 @@ import { api, useMe } from "../../lib/api";
 import { EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, WhoSees } from "../../lib/ui";
 import { getParam, setParams } from "../../lib/views";
 import s from "../ansichten.module.css";
-import { STAFF_ROLE_L } from "../../lib/labels";
+import { functionText, STAFF_ROLE_L } from "../../lib/labels";
 
 interface Reach { phone: string | null; email: string | null }
 interface Contacts {
@@ -76,7 +76,7 @@ export default function Kontakte() {
               <div className={s.columns}>
                 <GroupedList title={tr("trainerstab")}>
                   {c.staff.length === 0 ? <Row>{tr("keinTrainerstabEingetragen")}</Row> : c.staff.map((x) => (
-                    <Row key={x.userId} sub={<>{[...x.roles.map((r) => ROLE_L[r] ?? r), x.title].filter(Boolean).join(", ")}<ReachLinks r={x} who={x.name} /></>}>{x.name}</Row>
+                    <Row key={x.userId} sub={<>{functionText(x.roles.map((r) => ROLE_L[r] ?? r), x.title)}<ReachLinks r={x} who={x.name} /></>}>{x.name}</Row>
                   ))}
                 </GroupedList>
                 <GroupedList title={tr("familien", { length: c.families.length })} footer={<WhoSees>{tr("hierStehtNurWer")}</WhoSees>}>

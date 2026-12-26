@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { api, fmt, useMe } from "../../../lib/api";
 import { Actions, Button, Loading, Notice, Section, Shell, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import { splitLinks } from "../../../lib/links";
@@ -48,12 +48,12 @@ export default function Mitteilung() {
     catch (e: any) { setError(e.message); }
   };
 
-  const back = <a href="/mitteilungen" className={m.back}><ArrowLeft size={18} aria-hidden />{" "}{t("alleMitteilungen")}</a>;
-  if (error && !d) return <Shell title={t("mitteilung")}><Notice tone="error">{error}</Notice><p>{back}</p></Shell>;
+  const back = { href: "/mitteilungen", label: t("alleMitteilungen") };
+  if (error && !d) return <Shell title={t("mitteilung")} back={back}><Notice tone="error">{error}</Notice></Shell>;
   if (!d) return <Shell title={t("mitteilung")}><Loading lines={5} /></Shell>;
 
   return (
-    <Shell title={d.title} back={{ href: "/mitteilungen", label: t("alleMitteilungen") }}>
+    <Shell title={d.title} back={back}>
       <p className={m.meta}>{d.mine ? t("vonDir") : t("von2", { v1: d.authorName ?? t("geloeschtesKonto") })}{" "}{t("an", { targetLabel: serverText(d.targetLabel), v2: fmt(d.createdAt, tz) })}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Surface><p className={m.body}><LinkedText text={d.body} /></p></Surface>
@@ -135,7 +135,7 @@ function PollBox({ id, poll, tz, onVoted, onError }: { id: string; poll: Poll; t
       ) : (
         <p className={m.hint}>
           {poll.resultsHiddenUntil ? t("dasErgebnisErscheintAb", { resultsHiddenUntil: poll.resultsHiddenUntil, ballots: poll.ballots })
-            : t("dasErgebnisSiehstDu")}
+            : t(poll.voters.length ? "dasErgebnisSiehstDu" : "ergebnisNachFrist")}
         </p>
       )}
     </Section>

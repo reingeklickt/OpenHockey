@@ -35,7 +35,7 @@ export default function VideoSettings() {
   const patch = (b: VideoButton, body: object) => run(() => api(`/video-buttons/${b.id}`, { method: "PATCH", body }));
 
   return (
-    <Shell title={t("einstellungenTitel")}>
+    <Shell title={t("einstellungenTitel")} back={{ href: "/video", label: t("titel") }}>
       <Section title={t("speicherTitel")}>
         <Surface>
           <p className={s.quota}>{t("speicher", { used: bytesToGb(data.usedBytes), quota: data.quotaGb })}</p>

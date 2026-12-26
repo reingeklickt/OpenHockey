@@ -64,7 +64,7 @@ export function StaffPlan({ teamId, copy, current, drop, add, canAdd, onDrop, on
         <ul className={s.list}>
           {mine.map((x) => (
             <li key={dropKey(teamId, x.userId, x.role)} className={s.item}>
-              <div className={s.itemMain}><span className={s.itemTitle}>{x.name ?? t("person")}</span><span className={s.sub}>{t("neuAls", { role: ROLE_L[x.role] ?? x.role })}{x.title ? ` · ${x.title}` : ""}</span></div>
+              <div className={s.itemMain}><span className={s.itemTitle}>{x.name ?? t("person")}</span><span className={s.sub}>{t("neuAls", { role: ROLE_L[x.role] ?? x.role })}{x.title ? `, ${x.title}` : ""}</span></div>
               <Button variant="plain" aria-label={t("entfernen", { name: x.name ?? t("person") })} onPress={() => onRemove(x)}><X size={18} aria-hidden /></Button>
             </li>
           ))}

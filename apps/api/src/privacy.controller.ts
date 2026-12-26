@@ -16,6 +16,7 @@ import { AuthGuard } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
 import { lineupsOfPlayer } from "./games.controller";
+import { assessmentScoresOf } from "./assessments.controller";
 import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
@@ -168,6 +169,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.delete(s.trainingPlanPlayers).where(eq(s.trainingPlanPlayers.playerId, playerId));
   // #93: Teilnahme an Maßnahmen mit Namen.
   await tx.delete(s.measureParticipants).where(eq(s.measureParticipants.playerId, playerId));
+  // Einschätzungen samt Punkten (ON DELETE CASCADE): ohne Person kein Zweck.
+  await tx.delete(s.assessments).where(eq(s.assessments.playerId, playerId));
   // M14: Teilgruppen und Nominierungen mit Namen.
   await tx.delete(s.teamSubgroupMembers).where(eq(s.teamSubgroupMembers.playerId, playerId));
   await tx.delete(s.eventNominations).where(eq(s.eventNominations.playerId, playerId));
@@ -266,6 +269,11 @@ export class PrivacyController {
       const measures = await tx.select({ title: s.measures.title, kind: s.measures.kind, startsOn: s.measures.startsOn, endsOn: s.measures.endsOn, status: s.measureParticipants.status, answeredAt: s.measureParticipants.answeredAt })
         .from(s.measureParticipants).innerJoin(s.measures, eq(s.measures.id, s.measureParticipants.measureId))
         .where(eq(s.measureParticipants.playerId, id)).orderBy(asc(s.measures.startsOn)).limit(EXPORT_LIMIT);
+      // Einschätzungen des Trainerstabs, auch nicht freigegebene und die Notiz (Art. 15 DSGVO), ohne Namen des Verfassers.
+      const assessmentRows = await tx.select({ id: s.assessments.id, heldOn: s.assessments.heldOn, team: s.teams.name, strengths: s.assessments.strengths, goals: s.assessments.goals, staffNote: s.assessments.staffNote, sharedAt: s.assessments.sharedAt })
+        .from(s.assessments).innerJoin(s.teams, eq(s.teams.id, s.assessments.teamId)).where(eq(s.assessments.playerId, id)).orderBy(asc(s.assessments.heldOn)).limit(EXPORT_LIMIT);
+      const assessmentScores = await assessmentScoresOf(tx, assessmentRows.map((r) => r.id));
+      const assessments = assessmentRows.map(({ id: aid, ...r }) => ({ ...r, scores: assessmentScores.filter((x) => x.assessmentId === aid).map((x) => ({ criterion: x.name, value: x.value, scaleMax: x.scaleMax })) }));
       // M14: Teilgruppen und Nominierungen.
       const subgroups = await tx.select({ team: s.teams.name, name: s.teamSubgroups.name })
         .from(s.teamSubgroupMembers).innerJoin(s.teamSubgroups, eq(s.teamSubgroups.id, s.teamSubgroupMembers.subgroupId))
@@ -311,7 +319,7 @@ export class PrivacyController {
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
         videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
-        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures,
+        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures, assessments,
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);

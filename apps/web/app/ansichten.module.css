@@ -65,7 +65,6 @@
 @media (min-width: 900px) { .dots { display: grid; gap: 2px; } }
 
 /* Spielerprofil */
-.back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; margin: 0 0 var(--space-sm); color: var(--c-link); font-weight: 600; text-decoration: none; }
 
 /* M10: Kontaktliste – Telefon und E-Mail als große Tippflächen unter dem Namen. */
 .reach { display: flex; flex-wrap: wrap; gap: 0 var(--space-md); }

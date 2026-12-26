@@ -80,3 +80,5 @@
 @media (min-width: 900px) { .compare { grid-template-columns: 1fr 1fr; align-items: start; } }
 .compareHead { margin: 0 0 var(--space-xs); font-size: 16px; }
 .link { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-link); font-weight: 600; }
+
+.actionLink { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--c-link); }

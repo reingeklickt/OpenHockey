@@ -25,7 +25,7 @@
 .unit { font-weight: 400; }
 .number { color: var(--c-muted); margin-right: var(--space-xs); }
 .empty { color: var(--c-muted); }
-.tries { display: block; font-size: 12px; color: var(--c-muted); }
+.tries { display: block; font-size: 13px; color: var(--c-muted); }
 .errors { margin: var(--space-xs) 0 0; padding-left: var(--space-lg); }
 .fileLabel {
   display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-lg); margin: 0 0 var(--space-md);
@@ -53,8 +53,8 @@
 .targetRow { border: 0; border-top: 1px solid var(--c-separator); margin: 0; padding: var(--space-sm) 0 0; min-width: 0; }
 .targetLegend { font-size: 15px; font-weight: 700; padding: 0; }
 .cellTarget { display: block; font-weight: 700; }
-.cellMin { display: block; font-size: 12px; color: var(--c-muted); }
-.cellExtra { display: block; font-size: 12px; color: var(--c-link); }
+.cellMin { display: block; font-size: 13px; color: var(--c-muted); }
+.cellExtra { display: block; font-size: 13px; color: var(--c-link); }
 .cellButton { all: unset; cursor: pointer; display: block; min-height: 44px; min-width: 44px; text-align: left; color: var(--c-link); font-weight: 700; }
 .cellButton:focus-visible { outline: 3px solid var(--c-link); outline-offset: 2px; border-radius: var(--radius-sm); }
 .links { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); margin: 0 0 var(--space-md); }
@@ -65,3 +65,5 @@
 .overview td { min-width: 4.5rem; }
 /* Filter nach Altersklasse und Vorgabe über Katalog und Richtwert-Tabelle. */
 .filter { display: grid; gap: 0 var(--space-lg); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: center; margin: 0 0 var(--space-md); }
+/* Umschalter über der Tabelle oder den Auswahlfeldern. */
+.switch { margin: var(--space-md) 0; }

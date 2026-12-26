@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Archive, ArrowLeft, Trash2 } from "lucide-react";
+import { Archive, Trash2 } from "lucide-react";
 import { api, fmt, useMe } from "../../../lib/api";
 import { Actions, Button, EmptyState, GroupedList, Loading, Notice, Row, Section, Shell, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
 import type { SurveyDetail } from "../types";
@@ -37,15 +37,15 @@ export default function Fragebogen() {
     catch (e: any) { setError(e.message); }
   };
 
-  const back = <p><a href="/umfragen" className={u.back}><ArrowLeft size={18} aria-hidden />{" "}{tl("alle")}</a></p>;
-  if (error && !d) return <Shell title={tl("titel")}><Notice tone="error">{error}</Notice>{back}</Shell>;
+  const back = { href: "/umfragen", label: tl("alle") };
+  if (error && !d) return <Shell title={tl("titel")} back={back}><Notice tone="error">{error}</Notice></Shell>;
   if (!d) return <Shell title={tl("titel")}><Loading lines={5} /></Shell>;
 
   const plan = d.schedule === "after_event" ? t("planNachTermin", { arten: d.eventTypes.map((x) => tl(`terminart.${x as "training"}`)).join(", "), stunden: d.openHours })
     : t("planZeit", { art: tl(`zeitplan.${d.schedule as "once"}`), zeit: d.timeLocal ?? "", stunden: d.openHours });
 
   return (
-    <Shell title={d.title} back={{ href: "/umfragen", label: tl("alle") }}>
+    <Shell title={d.title} back={back}>
       <p className={u.meta}>
         {d.teamName}{d.subgroupName ? `, ${d.subgroupName}` : ""}{", "}{plan}
         {d.anonymous && `, ${tl("anonym")}`}{d.results === "staff_and_team" && `, ${t("ergebnisAuchTeam")}`}

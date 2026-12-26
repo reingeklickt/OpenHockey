@@ -105,7 +105,7 @@ export default function Admin() {
               )}
               <div className={s.kidList}>
                 {ov.players.map((p) => {
-                  const detail = [p.teamNames.join(", "), p.birthYear ? tr("jahrgang", { year: p.birthYear }) : ""].filter(Boolean).join(" · ");
+                  const detail = [p.teamNames.join(", "), p.birthYear ? tr("jahrgang", { year: p.birthYear }) : ""].filter(Boolean).join(", ");
                   const q = kidFilter.trim().toLowerCase();
                   const hidden = q !== "" && !`${p.firstName} ${p.lastName} ${p.lastName} ${p.firstName} ${detail}`.toLowerCase().includes(q);
                   return (

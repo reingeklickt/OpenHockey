@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { api, useMe } from "../../../lib/api";
 import { Actions, Button, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Segmented, Shell, Surface, useToast, WhoSees } from "../../../lib/ui";
 import st from "../statistik.module.css";
@@ -37,13 +37,12 @@ export default function Katalog() {
     try { await api(`/metrics/${m.key}`, { method: "PATCH", body }); toast.show(done); setEdit((x) => { const n = { ...x }; delete n[m.key]; return n; }); await load(); } catch (e: any) { setError(e.message); }
   }
 
-  const back = <a href="/statistik" className={st.back}><ChevronLeft size={18} aria-hidden />{t("zurStatistik")}</a>;
-  if (me && !me.canManageMetrics) return <Shell title={t("werteDerStatistik")}>{back}<Notice tone="info">{t("denWertekatalogPflegtDer")}</Notice></Shell>;
+  const back = { href: "/statistik", label: t("zurStatistik") };
+  if (me && !me.canManageMetrics) return <Shell title={t("werteDerStatistik")} back={back}><Notice tone="info">{t("denWertekatalogPflegtDer")}</Notice></Shell>;
   const shown = list?.filter((m) => m.scope === scope) ?? [];
 
   return (
-    <Shell title={t("werteDerStatistik")}>
-      {back}
+    <Shell title={t("werteDerStatistik")} back={back}>
       <p className={st.lead}>{t("dieUeblichenWerteIm")}</p>
       {error && list && <Notice tone="error">{error}</Notice>}
       <div className={st.toolbar}><Segmented label={t("bereich")} options={(["player", "goalie", "team"] as const).map((id) => ({ id, label: t(`scopeDe.${id}`) }))} value={scope} onChange={setScope} /></div>

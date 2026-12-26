@@ -76,3 +76,5 @@
 .account svg { color: var(--c-muted); flex: none; }
 .time { font-variant-numeric: tabular-nums; }
 .lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+/* Auf der getönten Fläche erreicht das gedämpfte Grau den Kontrast 4,5:1 nicht. */
+.heroText .meta { color: var(--c-text); }

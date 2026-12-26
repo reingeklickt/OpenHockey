@@ -52,8 +52,7 @@ export default function Vergleich() {
   const other = list.find((v) => v.id === ids.b) ?? null;
 
   return (
-    <Shell title={t("titel")}>
-      <p><a className={s.link} href={`/video/${a.id}`}>{t("zurueck", { name: a.title })}</a></p>
+    <Shell title={t("titel")} back={{ href: `/video/${a.id}`, label: t("zurueck", { name: a.title }) }}>
       <SelectField label={t("zweitesVideo")} value={ids.b ?? ""} onChange={(e) => choose(e.target.value)}>
         <option value="">{t("bitteWaehlen")}</option>
         {list.map((v) => <option key={v.id} value={v.id}>{v.id === a.id ? t("gleichesVideo", { name: v.title }) : v.title}</option>)}

@@ -36,24 +36,25 @@
 /* Rechner: eine Zeile je Spieler wie ein Spielbogen, Spaltenköpfe darüber. */
 @media (min-width: 700px) {
   .head, .row {
-    grid-template-columns: 48px minmax(10rem, 1.4fr) minmax(7rem, 1fr) minmax(12rem, 1.2fr) minmax(0, auto) 18px;
-    grid-template-areas: "num name pos part status chev";
+    grid-template-columns: 48px minmax(10rem, 1.4fr) minmax(7rem, 1fr) minmax(12rem, 1.2fr) 18px;
+    /* Ausfall und Leihe als eigene Zeile: neben der Beteiligung passt die Pille nicht und lief über den Rand. */
+    grid-template-areas: "num name pos part chev" "num status status status chev";
   }
   .sheet[data-nopart] .head, .sheet[data-nopart] .row {
-    grid-template-columns: 48px minmax(10rem, 1.4fr) minmax(7rem, 1fr) minmax(0, auto) 18px;
-    grid-template-areas: "num name pos status chev";
+    grid-template-columns: 48px minmax(10rem, 1.4fr) minmax(7rem, 1fr) 18px;
+    grid-template-areas: "num name pos chev" "num status status chev";
   }
   .head {
     display: grid; column-gap: var(--space-md); padding: 0 var(--space-md) var(--space-xs) var(--space-sm);
     font-size: 13px; font-weight: 700; color: var(--c-muted);
   }
   .head > span:first-child { text-align: right; }
-  .row { min-height: 52px; padding-top: var(--space-sm); padding-bottom: var(--space-sm); }
+  /* Ohne Ausfall ist die zweite Zeile leer: sie bekommt keine Höhe, sonst rutschen Name und Beteiligung nach oben. */
+  .row { grid-template-rows: 1fr auto; row-gap: 0; min-height: 52px; padding-top: var(--space-sm); padding-bottom: var(--space-sm); }
   .num { align-self: center; padding-top: 0; font-size: 22px; }
   .pos .none, .part .none { display: inline; }
   .kind { display: block; font-size: 13px; }
   .kind::before { content: none; }
-  .status:empty { display: block; }
 }
 
 /* #95: Export als CSV */

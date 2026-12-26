@@ -1960,3 +1960,91 @@ export const squadPlans = pgTable(
   },
   (t) => [uniqueIndex("squad_plans_seasons_uq").on(t.sourceSeasonId, t.targetSeasonId), index("squad_plans_club_idx").on(t.clubId)],
 );
+
+/** Spielvorbereitung (Modul `games`): höchstens eine je Spiel. Gegnernotizen und Plan nur für den Trainerstab, Hinweise fürs Team ab Freigabe. */
+export const gamePreps = pgTable(
+  "game_preps",
+  {
+    gameId: uuid("game_id").primaryKey(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    opponentNotes: text("opponent_notes").notNull().default(""),
+    plan: text("plan").notNull().default(""),
+    teamNote: text("team_note").notNull().default(""),
+    /** Gesetzt = das Team sieht `team_note`. */
+    sharedAt: ts("shared_at"),
+    revision: integer("revision").notNull().default(1),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("game_preps_club_idx").on(t.clubId),
+    foreignKey({ columns: [t.gameId, t.clubId], foreignColumns: [games.id, games.clubId], name: "game_preps_game_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** Modul `assessments`: Kriterien des Vereins für Einschätzungen. Mit Punkten benutzte werden archiviert, nicht gelöscht. */
+export const assessmentCriteria = pgTable(
+  "assessment_criteria",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    hint: text("hint").notNull().default(""),
+    /** Skala 1 bis `scale_max`. Fest, sobald es Punkte dazu gibt. */
+    scaleMax: integer("scale_max").notNull().default(5),
+    sort: integer("sort").notNull().default(0),
+    archivedAt: ts("archived_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("assessment_criteria_id_club_uq").on(t.id, t.clubId),
+    uniqueIndex("assessment_criteria_name_uq").on(t.clubId, sql`lower(${t.name})`).where(sql`${t.archivedAt} is null`),
+    check("assessment_criteria_scale_chk", sql`${t.scaleMax} between 3 and 10`),
+  ],
+);
+
+/** Einschätzung eines Spielers zu einem Tag. Die Familie sieht sie nur mit `shared_at`, die Notiz des Trainerstabs nie auf der Seite. */
+export const assessments = pgTable(
+  "assessments",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    teamId: uuid("team_id").notNull(),
+    heldOn: date("held_on").notNull(),
+    strengths: text("strengths").notNull().default(""),
+    goals: text("goals").notNull().default(""),
+    staffNote: text("staff_note").notNull().default(""),
+    sharedAt: ts("shared_at"),
+    revision: integer("revision").notNull().default(1),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("assessments_player_idx").on(t.playerId, t.heldOn),
+    index("assessments_team_idx").on(t.teamId),
+    index("assessments_held_idx").on(t.heldOn),
+    uniqueIndex("assessments_id_club_uq").on(t.id, t.clubId),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "assessments_player_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "assessments_team_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** Punkte je Kriterium. Beide Bezüge samt Verein, damit nichts vereinsübergreifend hängt. */
+export const assessmentScores = pgTable(
+  "assessment_scores",
+  {
+    assessmentId: uuid("assessment_id").notNull(),
+    criterionId: uuid("criterion_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    value: integer("value").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.assessmentId, t.criterionId] }),
+    index("assessment_scores_criterion_idx").on(t.criterionId),
+    foreignKey({ columns: [t.assessmentId, t.clubId], foreignColumns: [assessments.id, assessments.clubId], name: "assessment_scores_assessment_club_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.criterionId, t.clubId], foreignColumns: [assessmentCriteria.id, assessmentCriteria.clubId], name: "assessment_scores_criterion_club_fk" }),
+    check("assessment_scores_value_chk", sql`${t.value} between 1 and 10`),
+  ],
+);

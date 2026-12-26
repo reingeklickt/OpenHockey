@@ -15,7 +15,7 @@
 .onTrack { background: var(--c-warning-bg); color: var(--c-warning); }
 .missed { background: var(--c-error-bg); color: var(--c-error); }
 /* Tabellenzelle: kurzes Wort, darf umbrechen statt die Spalte zu verbreitern (QA M16 ISSUE-002). */
-.compact { white-space: normal; font-size: 12px; }
+.compact { white-space: normal; font-size: 13px; }
 .target { font-size: 13px; color: var(--c-muted); }
 .chart { width: 100%; min-height: 180px; margin: var(--space-sm) 0; color: var(--c-muted); }
 .tableWrap { overflow-x: auto; border-radius: var(--radius-md); }
@@ -25,4 +25,4 @@
 .table thead th { font-size: 13px; color: var(--c-muted); font-weight: 700; }
 .table tbody tr:last-child td, .table tbody tr:last-child th { border-bottom: 0; }
 .muted { color: var(--c-muted); }
-.small { display: block; font-size: 12px; color: var(--c-muted); }
+.small { display: block; font-size: 13px; color: var(--c-muted); }

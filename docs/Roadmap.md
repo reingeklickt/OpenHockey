@@ -34,6 +34,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | Vereinfachte Oberfläche | Navigation je Rolle, Terminliste mit „Für dich zu tun“, Zusagen ohne Netz, Darstellung hell, dunkel und mit hohem Kontrast | 0.9.1 | [DESIGN.md](../DESIGN.md) |
 | Einzelne Erweiterungen | Maßnahmen über mehrere Teams, Kaderplanung, Kaderliste als CSV, Video II (Zeichnen, Zeitlupe, Vergleich), S3-Speicher für Videos, Mailversand über Microsoft 365 ohne Passwort | 0.9.1 | |
 | Ersteinrichtung und Testpakete | Start ohne Testdaten mit Einrichtung im Browser, Testverein aus einer Datei, Tests und Testsets als Vorgabe des Verbands je Altersklasse, Testpakete mit Richtwerten einlesen, Widerruf der eigenen Einwilligung durch Eltern auch ab der Altersgrenze | 0.10.0 | [Testpakete](Testpakete.md), [Testverein](Testverein-Datei.md) |
+| Trainerstab | Einschätzungen mit eigenen Kriterien (Standard aus), Spielvorbereitung mit früheren Spielen gegen den Gegner, „Heute im Team“ | nächste Version | |
 
 ## Version 0.9.0
 

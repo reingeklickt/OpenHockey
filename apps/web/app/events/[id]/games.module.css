@@ -42,3 +42,6 @@
 .link { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--c-link); text-decoration: none; font-weight: 600; }
 .link:hover { text-decoration: underline; }
 .pickNumber { display: inline-block; min-width: 3ch; margin-right: var(--space-xs); font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+/* Freigegebene Hinweise aus der Spielvorbereitung */
+.teamNote { margin-top: var(--space-md); }
+.teamNote p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }

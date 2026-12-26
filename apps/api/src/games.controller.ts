@@ -2,7 +2,7 @@ import {
   Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Req, UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { isNotNull, and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   can, competitionPatchSchema, scoreFromEvents, competitionSchema, gamePatchSchema, gameSchema, lineupSchema, schedulePlayerIds, suggestLineup,
   type ActorContext, type LineupCandidate,
@@ -221,8 +221,10 @@ export class GamesController {
     const a = requireActor(req);
     const { event, team, access } = await loadEventFor(this.db, eventId, a);
     if (access !== "team") throw new NotFoundException();
-    const rows = await this.db.select({ g: s.games, cName: s.competitions.name, cKind: s.competitions.kind })
+    const rows = await this.db.select({ g: s.games, cName: s.competitions.name, cKind: s.competitions.kind, teamNote: s.gamePreps.teamNote })
       .from(s.games).leftJoin(s.competitions, eq(s.competitions.id, s.games.competitionId))
+      // Hinweise aus der Vorbereitung nur, wenn sie freigegeben sind.
+      .leftJoin(s.gamePreps, and(eq(s.gamePreps.gameId, s.games.id), isNotNull(s.gamePreps.sharedAt)))
       .where(eq(s.games.eventId, eventId)).orderBy(sql`${s.games.startsAt} nulls first`, asc(s.games.createdAt));
     const canManage = this.mayManage(a, team.id);
     return {
@@ -231,7 +233,7 @@ export class GamesController {
       canRecord: can(a, "game:record", { type: "team", clubId: a.clubId, teamId: team.id }, new Date()),
       // Training hat keine Spiele; beim Spiel-Termin höchstens eines, beim Turnier mehrere.
       canAdd: canManage && event.type !== "training" && (event.type === "tournament" || rows.length === 0),
-      games: rows.map((r) => this.view(r.g, r.cName ? { name: r.cName, kind: r.cKind! } : null)),
+      games: rows.map((r) => ({ ...this.view(r.g, r.cName ? { name: r.cName, kind: r.cKind! } : null), teamNote: r.teamNote })),
     };
   }
 

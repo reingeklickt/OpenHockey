@@ -22,11 +22,11 @@ const line = z.discriminatedUnion("type", [
   z.object({ type: z.literal("consent"), id: uuid, at }),
   z.object({ type: z.literal("player"), id: uuid, at }),
   z.object({ type: z.literal("account"), id: uuid, at }),
-  // Nachweis; löscht selbst nur einzelne Gesundheitseinträge (für sie bleibt sonst keine Spur).
+  // Nachweis; löscht selbst nur einzelne Gesundheitseinträge und Einschätzungen (für sie bleibt sonst keine Spur).
   z.object({
     type: z.literal("audit"), id: uuid, clubId: uuid, actorId: uuid.nullable(), at,
-    action: z.enum(["privacy:erase", "account:delete", "account:deactivate", "health:record"]),
-    subject: z.object({ playerId: uuid.optional(), players: z.array(uuid).optional(), userId: uuid.optional(), recordId: uuid.optional(), op: z.string().optional() }),
+    action: z.enum(["privacy:erase", "account:delete", "account:deactivate", "health:record", "assessment:manage"]),
+    subject: z.object({ playerId: uuid.optional(), players: z.array(uuid).optional(), userId: uuid.optional(), recordId: uuid.optional(), assessmentId: uuid.optional(), op: z.string().optional() }),
   }),
 ]);
 type Line = z.infer<typeof line>;
@@ -60,7 +60,7 @@ async function deleteForPurpose(tx: Tx, clubId: string, playerId: string, purpos
   else await deletePurposeValues(tx, clubId, playerId, purpose);
 }
 
-export interface ErasureResult { players: number; accounts: number; consents: number; healthRecords: number }
+export interface ErasureResult { players: number; accounts: number; consents: number; healthRecords: number; assessments: number }
 
 async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
   if (e.type === "player") {
@@ -88,6 +88,9 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
     if (e.action === "health:record" && e.subject.recordId) {
       done.healthRecords += (await tx.delete(s.healthRecords).where(eq(s.healthRecords.id, e.subject.recordId)).returning({ id: s.healthRecords.id })).length;
     }
+    if (e.action === "assessment:manage" && e.subject.op === "assessment:delete" && e.subject.assessmentId) {
+      done.assessments += (await tx.delete(s.assessments).where(eq(s.assessments.id, e.subject.assessmentId)).returning({ id: s.assessments.id })).length;
+    }
     // Nachweis mit dem ursprünglichen Zeitpunkt. Verein oder handelnde Person können in der Sicherung noch fehlen.
     const [club] = await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, e.clubId));
     const [actor] = e.actorId ? await tx.select({ id: s.users.id }).from(s.users).where(eq(s.users.id, e.actorId)) : [];
@@ -96,7 +99,7 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
 }
 
 export async function applyErasures(db: Db, text: string): Promise<ErasureResult> {
-  const done: ErasureResult = { players: 0, accounts: 0, consents: 0, healthRecords: 0 };
+  const done: ErasureResult = { players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0 };
   for (const e of parseErasures(text)) await db.transaction((tx) => applyEntry(tx, e, done));
 
   // Zustand der Sicherung, der nicht wieder aufleben darf: Anmeldungen, Links zum Passwort-Setzen, ungesendete Mails und Pushs.
@@ -114,7 +117,7 @@ export async function main(text: string, env: NodeJS.ProcessEnv = process.env, o
   const { db, pool } = createDb(env.DATABASE_URL);
   try {
     const r = await applyErasures(db, text);
-    out(`Nachgeholt: ${r.players} Spieler anonymisiert, ${r.accounts} Konten gelöscht, ${r.consents} Widerrufe, ${r.healthRecords} Gesundheitseinträge gelöscht.`);
+    out(`Nachgeholt: ${r.players} Spieler anonymisiert, ${r.accounts} Konten gelöscht, ${r.consents} Widerrufe, ${r.healthRecords} Gesundheitseinträge und ${r.assessments} Einschätzungen gelöscht.`);
     return 0;
   } catch (e) {
     if (e instanceof ErasureListError) { out(`Fehler: ${e.message}`); return 1; }

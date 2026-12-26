@@ -47,8 +47,8 @@ const isCoachDesk = (me: Me) => me.isAdmin || me.canManagePlayers || (isStaff(me
 const seesContacts = (me: Me) => me.modules.includes("contacts") && me.teams.some((t) => t.canViewContacts && !t.archived);
 const seesGames = (me: Me) => me.modules.includes("games") && me.teams.some((t) => t.canManageGames || t.canRecordGames);
 
-/** Leistungsbereiche (Wellness, Belastung, Tests, Gesundheit, Video, Fitnessdaten), die der Verein eingeschaltet hat. */
-const PERFORMANCE = ["wellness", "load", "tests", "health", "video", "fitness"] as const;
+/** Leistungsbereiche (Wellness, Belastung, Tests, Gesundheit, Video, Fitnessdaten, Einschätzungen), die der Verein eingeschaltet hat. */
+const PERFORMANCE = ["wellness", "load", "tests", "health", "video", "fitness", "assessments"] as const;
 const hasPerformance = (me: Me) => PERFORMANCE.some((m) => me.modules.includes(m));
 /** Sieht „Leistung“: Trainerstab mit einem Leistungsbereich, oder wer Gesundheit im Team sehen darf (z. B. Physio-Gruppe). */
 const seesPerformance = (me: Me) => (isCoachDesk(me) && hasPerformance(me)) || (me.modules.includes("health") && me.teams.some((t) => t.canViewHealthStatus));
@@ -78,13 +78,13 @@ export const NAV: NavItem[] = [
   { section: "bereiche", href: "/spiele", label: "spiele", icon: Trophy, show: seesGames, match: /^\/(spiele|statistik)(\/|$)/ },
   // Trainerstab ohne Spiel-Erfassung (z. B. Kader, Jugendleitung): Statistik direkt; Eltern und Spieler finden sie unter „Team“.
   { section: "bereiche", href: "/statistik", label: "statistik", icon: BarChart3, show: (m) => isCoachDesk(m) && !seesGames(m) && m.modules.includes("games") },
-  { section: "bereiche", href: "/leistung", label: "leistung", icon: Activity, show: seesPerformance, match: /^\/(leistung|tests(?!\/vergleich)|gesundheit|umfragen\/(wellness|belastung))(\/|$)|^\/video(\/|$)/ },
+  { section: "bereiche", href: "/leistung", label: "leistung", icon: Activity, show: seesPerformance, match: /^\/(leistung|einschaetzungen|tests(?!\/vergleich)|gesundheit|umfragen\/(wellness|belastung))(\/|$)|^\/video(\/|$)/ },
   // M12: bei Eltern der dritte Tab, beim Trainerstab der vierte. Fragebögen sind ein Umschalter auf dieser Seite.
   { section: "bereiche", href: "/mitteilungen", label: "mitteilungen", icon: Megaphone, show: (m) => hasClub(m) && m.modules.includes("announcements"), match: /^\/(mitteilungen|umfragen(?!\/(wellness|belastung)))(\/|$)/, tab: true, badge: (m) => m.unreadAnnouncements },
   // Ohne Mitteilungen-Modul bleiben Fragebögen ein eigener Eintrag.
   { section: "bereiche", href: "/umfragen", label: "umfragen", icon: ClipboardCheck, show: (m) => seesSurveys(m) && !m.modules.includes("announcements"), match: /^\/umfragen(?!\/(wellness|belastung))(\/|$)/ },
   // Eltern und Spieler: alles rund ums eigene Team auf einer Seite.
-  { section: "bereiche", href: "/team", label: "team", icon: UsersRound, show: (m) => !isCoachDesk(m) && hasClub(m), match: /^\/(team|kader|spieler|kontakte|statistik|tests\/vergleich|verein)(\/|$)|^\/video(\/|$)/, tab: true },
+  { section: "bereiche", href: "/team", label: "team", icon: UsersRound, show: (m) => !isCoachDesk(m) && hasClub(m), match: /^\/(team|kader|spieler|kontakte|statistik|einschaetzungen|tests\/vergleich|verein)(\/|$)|^\/video(\/|$)/, tab: true },
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
   { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: seesClubArea, match: /^\/(vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|einstellungen)(\/|$)/ },
   // Am Rechner beim Namen unten in der Seitenleiste; am Handy im Menü.
@@ -103,6 +103,12 @@ export const CLUB_TILES: ClubTile[] = [
   { href: "/verein", label: "werIstWer", show: (m) => m.canViewOrg },
   { href: "/einstellungen", label: "einstellungen", show: (m) => m.isAdmin },
 ];
+
+/** Eintrag „Verein“ als Rückweg, wenn `path` eine Kachel dieser Sammelseite ist und die Person sie sieht. */
+export function clubTileBack(me: Me | null, path: string): NavItem | null {
+  if (!me || !CLUB_TILES.some((x) => x.href === path)) return null;
+  return visibleNav(me).find((i) => i.href === "/vereinsbereich") ?? null;
+}
 
 /** Bereiche auf „Leistung“ und „Team“ (Eltern/Spieler); `href` kann vom Team abhängen. */
 export { PERFORMANCE, hasKader, seesContacts, seesGames, seesMeasures, seesSurveys, isCoachDesk };
@@ -139,6 +145,7 @@ export const AREAS: Record<"team" | "spiele" | "kalender" | "mitteilungen" | "le
   leistung: [
     { href: "/leistung", label: "ueberblick", show: seesPerformance },
     { href: "/tests", label: "tests", show: (m) => isCoachDesk(m) && m.modules.includes("tests") },
+    { href: "/einschaetzungen", label: "einschaetzungen", show: (m) => m.modules.includes("assessments") && (m.isAdmin || m.teams.some((t) => t.canManageAssessments && !t.archived)) },
     { href: "/gesundheit", label: "gesundheit", show: (m) => m.modules.includes("health") && m.teams.some((t) => t.canViewHealthStatus) },
     { href: "/video", label: "video", show: (m) => isCoachDesk(m) && m.modules.includes("video") },
   ],

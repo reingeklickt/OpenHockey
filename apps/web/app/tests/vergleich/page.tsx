@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { ClipboardList } from "lucide-react";
 import { testResult, verdictCounts } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
-import { EmptyState, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
+import { EmptyState, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
 import { homeOfTests } from "../../../lib/shell/nav";
 import { Change, fmtDay, fmtNumber, Verdict, type TargetVerdict } from "../../../lib/tests/TestHistory";
@@ -103,7 +103,7 @@ export default function TeamComparison() {
   const num = (v: number, decimals: number) => (mode === "compare" ? `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmtNumber(Math.abs(v), decimals)}` : fmtNumber(v, decimals));
 
   return (
-    <Shell title={t("titel")} back={staffTeam ? { href: `/tests?team=${team}`, label: t("zumKatalog") } : me ? { href: homeOfTests(me), label: tn(homeOfTests(me) === "/team" ? "eintrag.team" : "eintrag.tests") } : undefined}>
+    <Shell title={t("titel")} wide back={staffTeam ? { href: `/tests?team=${team}`, label: t("zumKatalog") } : me ? { href: homeOfTests(me), label: tn(homeOfTests(me) === "/team" ? "eintrag.team" : "eintrag.tests") } : undefined}>
       <p className={st.lead}>{t("lead")}</p>
       {teams.length > 1 && (
         <SelectField label={t("team")} value={team} onChange={(e) => setTeam(e.target.value)}>
@@ -122,7 +122,7 @@ export default function TeamComparison() {
         <>
           {!data.complete && <Notice tone="info">{t("nurEigene")}</Notice>}
           {data.days.length > 1 && (
-            <Segmented label={t("ansicht")} value={mode} onChange={setMode} options={[{ id: "latest", label: t("letzte") }, { id: "compare", label: t("zweiTage") }]} />
+            <div className={st.switch}><Segmented label={t("ansicht")} value={mode} onChange={setMode} options={[{ id: "latest", label: t("letzte") }, { id: "compare", label: t("zweiTage") }]} /></div>
           )}
           {mode === "compare" && (
             <div className={st.grid}>
@@ -134,7 +134,7 @@ export default function TeamComparison() {
               </SelectField>
             </div>
           )}
-          <div className={st.tableWrap}>
+          <TableScroll className={st.tableWrap}>
             <table className={st.table}>
               <caption><SrOnly>{mode === "latest" ? t("letzte") : t("zweiTage")}</SrOnly></caption>
               <thead>
@@ -189,7 +189,7 @@ export default function TeamComparison() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </>
       )}
       <WhoSees>{t("wer")}</WhoSees>

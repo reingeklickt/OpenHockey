@@ -1,0 +1,112 @@
+import { expect, test } from "@playwright/test";
+import { forgetSession, futureLocal, HOME, login, openNewEvent, users } from "../helpers";
+
+/**
+ * Einschätzungen: Admin schaltet den Bereich ein, der Trainer übernimmt Kriterien und schreibt für Ben, das Elternteil sieht sie
+ * erst nach der Freigabe und ohne die Notiz. Spielvorbereitung: das Team sieht nur die freigegebenen Hinweise am Termin.
+ */
+test.describe("Einschätzungen und Spielvorbereitung", () => {
+  test("einschalten, Kriterien, schreiben, freigeben, Familie sieht nur Freigegebenes", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/einstellungen");
+    const mod = page.getByRole("checkbox", { name: /^Einschätzungen/ });
+    await mod.click();
+    await expect(mod).toBeChecked();
+    await expect(page.getByText(/Gespeichert/).first()).toBeVisible();
+
+    await forgetSession(page);
+    await login(page, users.coach);
+    await page.goto("/leistung");
+    await page.getByRole("main").getByRole("link", { name: /Einschätzungen Punkte/ }).click();
+    await page.getByRole("button", { name: "Vorschläge übernehmen" }).click();
+    await expect(page.getByRole("button", { name: "Schuss archivieren" })).toBeVisible();
+    await page.getByRole("link", { name: /^Ben/ }).click();
+    await page.getByRole("button", { name: "Neue Einschätzung" }).click();
+    await page.getByRole("group", { name: /^Schuss/ }).getByRole("radio", { name: "4" }).check();
+    await page.getByLabel("Das klappt gut").fill("Läuft in jedem Wechsel zurück");
+    await page.getByLabel("Notiz für den Trainerstab").fill("nur für uns");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("4 von 5")).toBeVisible();
+    await expect(page.getByText("nur Trainerstab", { exact: true })).toBeVisible();
+    const url = page.url();
+
+    await forgetSession(page);
+    await login(page, users.parent1);
+    await page.goto("/team");
+    await page.getByRole("link", { name: /Einschätzungen für Ben/ }).click();
+    await expect(page.getByText(/Noch nichts freigegeben/)).toBeVisible();
+
+    await forgetSession(page);
+    await login(page, users.coach);
+    await page.goto(url);
+    await page.getByRole("button", { name: /^Einschätzung vom .* bearbeiten$/ }).click();
+    await page.getByRole("checkbox", { name: /Für Spieler und Eltern freigeben/ }).click();
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("freigegeben", { exact: true })).toBeVisible();
+
+    await forgetSession(page);
+    await login(page, users.parent1);
+    await page.goto(url);
+    await expect(page.getByText("Läuft in jedem Wechsel zurück")).toBeVisible();
+    await expect(page.getByText("4 von 5")).toBeVisible();
+    await expect(page.getByText("nur für uns")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Neue Einschätzung" })).toHaveCount(0);
+
+    // Aufräumen: spätere Tests erwarten die Standard-Bereiche.
+    await forgetSession(page);
+    await login(page, users.admin);
+    await page.goto("/einstellungen");
+    await page.getByRole("checkbox", { name: /^Einschätzungen/ }).click();
+    await expect(page.getByRole("checkbox", { name: /^Einschätzungen/ })).not.toBeChecked();
+  });
+
+  test("Spielvorbereitung: Hinweise erst nach der Freigabe am Termin", async ({ page }) => {
+    await login(page, users.coach);
+    await openNewEvent(page);
+    await page.getByLabel("Art").selectOption("game");
+    await page.getByLabel("Beginn").fill(futureLocal(33, "11:00"));
+    await page.getByLabel("Ende").fill(futureLocal(33, "13:00"));
+    await page.getByLabel("Ort", { exact: true }).fill("Vorbereitungshalle");
+    await page.getByRole("button", { name: /Anlegen/ }).click();
+    await expect(page).toHaveURL(HOME);
+    await page.goto("/suche?q=Vorbereitungshalle");
+    await page.getByRole("link", { name: /Spiel U11 A/ }).first().click();
+    await expect(page).toHaveURL(/\/events\//);
+    const eventUrl = page.url();
+    await page.getByRole("button", { name: "Spieldaten anlegen" }).click();
+    await page.getByLabel("Gegner").fill("EHC Prüfstadt");
+    await page.getByRole("button", { name: "Spiel anlegen" }).click();
+    await expect(page.getByText("Spiel angelegt.")).toBeVisible();
+    await page.getByRole("link", { name: "Vorbereitung", exact: true }).click();
+    await page.getByLabel("Unser Plan").fill("Früh stören");
+    await page.getByLabel("Hinweise fürs Team", { exact: true }).fill("Treffpunkt 9 Uhr");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Vorbereitung gespeichert.")).toBeVisible();
+    // Ein zweites Speichern ohne Neuladen ist kein Konflikt mit sich selbst.
+    await page.getByLabel("Über den Gegner").fill("Starkes Überzahlspiel");
+    const again = page.waitForResponse((r) => r.url().endsWith("/prep") && r.request().method() === "PUT");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    expect((await again).status()).toBe(200);
+
+    await forgetSession(page);
+    await login(page, users.parent1);
+    await page.goto(eventUrl);
+    await expect(page.getByRole("heading", { name: "Gegen EHC Prüfstadt" })).toBeVisible();
+    await expect(page.getByText("Treffpunkt 9 Uhr")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Vorbereitung", exact: true })).toHaveCount(0);
+
+    await forgetSession(page);
+    await login(page, users.coach);
+    await page.goto(eventUrl);
+    await page.getByRole("link", { name: "Vorbereitung", exact: true }).click();
+    await page.getByRole("checkbox", { name: /Hinweise fürs Team freigeben/ }).click();
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Vorbereitung gespeichert.")).toBeVisible();
+
+    await forgetSession(page);
+    await login(page, users.parent1);
+    await page.goto(eventUrl);
+    await expect(page.getByText("Treffpunkt 9 Uhr")).toBeVisible();
+    await expect(page.getByText("Früh stören")).toHaveCount(0);
+  });
+});

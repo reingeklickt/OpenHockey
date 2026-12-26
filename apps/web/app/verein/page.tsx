@@ -6,7 +6,7 @@ import { formatPhone } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { EmptyState, GroupedList, Loading, Notice, Row, Shell, WhoSees } from "../../lib/ui";
 import a from "../ansichten.module.css";
-import { STAFF_ROLE_L } from "../../lib/labels";
+import { functionText, STAFF_ROLE_L } from "../../lib/labels";
 
 interface Person { userId: string; name: string; phone: string | null; email: string | null }
 interface Org {
@@ -66,7 +66,7 @@ export default function Verein() {
               <Fragment key={name}>
                 {t && (
                   <GroupedList title={tr("trainerstab", { name })}>
-                    {t.staff.map((p) => <Row key={`${p.userId}-${p.role}`} sub={<>{[ROLE_L[p.role] ?? p.role, p.title].filter(Boolean).join(", ")}<Reach p={p} /></>}>{p.name}</Row>)}
+                    {t.staff.map((p) => <Row key={`${p.userId}-${p.role}`} sub={<>{functionText([ROLE_L[p.role] ?? p.role], p.title)}<Reach p={p} /></>}>{p.name}</Row>)}
                   </GroupedList>
                 )}
                 {teamGroups.filter((g) => g.teamName === name).map((g) => group({ ...g, name: `${name}: ${g.name}` }))}

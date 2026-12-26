@@ -7,7 +7,7 @@ import { Button as AriaButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover
 import { api, setClub, useMe, type Me } from "../api";
 import { removeOnLogout } from "../push";
 import { rsvpScope, showsRsvpQueue, syncRsvps } from "../rsvp-queue";
-import { AREAS, isActive, SECTIONS, visibleNav, type NavItem } from "./nav";
+import { AREAS, clubTileBack, isActive, SECTIONS, visibleNav, type NavItem } from "./nav";
 import s from "./shell.module.css";
 
 const HEX = /^#[0-9A-F]{6}$/i;
@@ -49,6 +49,9 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
     return () => window.removeEventListener("scroll", on);
   }, []);
   const nav = visibleNav(me);
+  // Seiten aus „Verein“ führen ohne eigenes Ziel dorthin zurück, damit keine von ihnen den Weg auslässt.
+  const club = back ? null : clubTileBack(me, path);
+  const up = back ?? (club ? { href: club.href, label: label(club) } : null);
   const tabs = nav.filter((i) => i.tab && !i.soon).slice(0, 4);
   const more = nav.filter((i) => !i.soon && !i.search && !tabs.includes(i));
   const search = nav.find((i) => i.search);
@@ -127,7 +130,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
 
       <main className={s.content}>
         {/* Usability-Review U7: Detailseiten zeigen über dem Titel, wohin es zurückgeht. */}
-        {back && <a href={back.href} className={s.back}><ChevronLeft size={18} aria-hidden />{back.label}</a>}
+        {up && <a href={up.href} className={s.back}><ChevronLeft size={18} aria-hidden />{up.label}</a>}
         <h1>{title}</h1>
         {area && <Suspense><AreaTabs area={area} me={me} path={path} /></Suspense>}
         {children}

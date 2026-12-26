@@ -60,3 +60,13 @@ export const ATTENDANCE_L = localized("attendance", keysOf(ATTENDANCE_DE));
 export const RSVP_SHORT_L = localized("rsvpShort", ["yes", "maybe", "no"] as const) as Readonly<Record<string, string>>;
 /** Anwesenheit als Auswahl (Großschreibung), Reihenfolge wie angezeigt. */
 export const ATTENDANCE_OPTION_L = localized("attendanceOption", ["present", "excused", "unexcused"] as const);
+
+/**
+ * Funktionen im Trainerstab und eigene Bezeichnung als ein Text. Sagt die Bezeichnung dasselbe wie die Funktion
+ * („Cheftrainer“, „Betreuung“ neben „Betreuer“), steht sie nur einmal da.
+ */
+export function functionText(roles: string[], title: string | null | undefined): string {
+  const stem = (x: string) => x.trim().toLocaleLowerCase().replace(/[^\p{L}]/gu, "").replace(/(innen|ung|in|er)$/u, "");
+  const own = title?.trim();
+  return [...roles, ...(own && !roles.some((r) => stem(r) === stem(own)) ? [own] : [])].join(", ");
+}

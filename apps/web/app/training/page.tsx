@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, Dumbbell, Image as ImageIcon, Plus, Printer } from "lucide-react";
 import { api, fmt, useMe } from "../../lib/api";
-import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Segmented, Shell, Stat, Stats, StatusPill, WhoSees } from "../../lib/ui";
+import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Segmented, Shell, Stat, Stats, StatusPill, WhoSees, TableScroll } from "../../lib/ui";
 import { numericDay, getParam, setParams, todayIn, trainingTeams } from "../../lib/views";
 import t from "./training.module.css";
 import { appLocale, tx } from "../../lib/locale";
@@ -216,7 +216,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
           </Stats>
           <Section title={tq("spieler")}>
             {data.players.length === 0 ? <EmptyState icon={ClipboardList}>{tq("imZeitraumGibtEs")}</EmptyState> : (
-              <div className={t.tableWrap}>
+              <TableScroll className={t.tableWrap}>
                 <table className={t.table}>
                   <thead><tr><th scope="col">{tq("name")}</th><th scope="col">{tq("anwesend")}</th><th scope="col">{tq("entschuldigt")}</th><th scope="col">{tq("unentschuldigt")}</th><th scope="col">{tq("nichtErfasst")}</th><th scope="col">{tq("quote")}</th><th scope="col">{tq("alsGast")}</th></tr></thead>
                   <tbody>
@@ -228,12 +228,12 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </Section>
           <Section title={tq("termine")}>
             {data.events.length === 0 ? <EmptyState icon={ClipboardList}>{tq("keineTermineImZeitraum")}</EmptyState> : (
-              <div className={t.tableWrap}>
+              <TableScroll className={t.tableWrap}>
                 <table className={t.table}>
                   <thead><tr><th scope="col">{tq("termin")}</th><th scope="col">{tq("anwesend")}</th><th scope="col">{tq("geplant")}</th></tr></thead>
                   <tbody>
@@ -246,7 +246,7 @@ function ReportView({ teamId, tz }: { teamId: string; tz: string }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </Section>
           <WhoSees>{tq("denBerichtSehenDer")}</WhoSees>

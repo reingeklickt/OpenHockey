@@ -5,7 +5,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { testChange, testSpeed } from "@openhockey/shared";
 import { api } from "../api";
 import { appLocale } from "../locale";
-import { SrOnly, WhoSees } from "../ui";
+import { SrOnly, WhoSees, TableScroll } from "../ui";
 import { TestChart } from "./TestChart";
 import { SectionLoadError, useSectionLoad } from "../section-load";
 import s from "./tests.module.css";
@@ -20,7 +20,7 @@ interface Point {
 }
 interface TestRow { key: string; name: string; short: string; unit: string | null; valueType: string; better: Better; decimals: number; distance?: number | null; points: Point[] }
 
-export const fmtNumber = (v: number, decimals: number) => v.toLocaleString(appLocale(), { maximumFractionDigits: decimals, minimumFractionDigits: 0 });
+export const fmtNumber = (v: number, decimals: number) => v.toLocaleString(appLocale(), { maximumFractionDigits: decimals, minimumFractionDigits: decimals });
 export const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Pfeil und Zahl der Veränderung, Farbe nach „besser ist“. */
@@ -103,7 +103,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
               </div>
             )}
             <TestChart points={counted} target={last?.target?.value ?? null} minTarget={last?.target?.minValue ?? null} decimals={test.decimals} label={t("diagramm", { test: test.name })} />
-            <div className={s.tableWrap}>
+            <TableScroll className={s.tableWrap}>
               <table className={s.table}>
                 <caption><SrOnly>{t("tabelle", { test: test.name })}</SrOnly></caption>
                 <thead><tr><th scope="col">{t("datum")}</th><th scope="col">{t("testtag")}</th><th scope="col">{t("wert")}</th><th scope="col">{t("versuche")}</th></tr></thead>
@@ -118,7 +118,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         );
       })}

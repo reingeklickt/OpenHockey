@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { FileText, Pencil, Plus, Radio, Trash2, Users, Wand2 } from "lucide-react";
+import { ClipboardPen, FileText, Pencil, Plus, Radio, Trash2, Users, Wand2 } from "lucide-react";
 import { COMPETITION_KINDS, DEFENSE_SLOTS, FORWARD_SLOTS, GAME_STATUSES, LINEUP_LINES, lineupProblem, localToUtc, utcToLocal, type CompetitionKind, type GameStatus, type LineupEntry, type LineupSlot } from "@openhockey/shared";
 import { api } from "../../../lib/api";
 import { Actions, Button, Field, LoadError, Notice, Section, SelectField, StatusPill, Surface, useConfirm, useToast, WhoSees } from "../../../lib/ui";
@@ -15,6 +15,8 @@ interface Game {
   competition: { id: string; name: string; kind: CompetitionKind } | null;
   periods: number; periodMinutes: number; overtimeMinutes: number | null; status: GameStatus;
   score: { goalsFor: number; goalsAgainst: number; overtime: "ot" | "so" | null; source: string } | null;
+  /** Freigegebene Hinweise aus der Spielvorbereitung. */
+  teamNote: string | null;
 }
 interface GamesData { canManage: boolean; canRecord: boolean; canAdd: boolean; games: Game[] }
 
@@ -81,8 +83,12 @@ export function Games({ eventId, teamId, eventType, cancelled, tz, startsAt, end
                   <StatusPill tone={STATUS_TONE[game.status]}>{GAME_STATUS_L[game.status]}</StatusPill>
                 </div>
               </div>
+              {game.teamNote && game.status !== "cancelled" && !cancelled && (
+                <div className={g.teamNote}><h4 className={g.lineTitle}>{t("hinweiseFuersTeam")}</h4><p>{game.teamNote}</p></div>
+              )}
               {game.status !== "cancelled" && !cancelled && (
                 <div className={g.links}>
+                  {data.canManage && <a className={g.link} href={`/spiele/${game.id}/vorbereitung`}><ClipboardPen size={18} aria-hidden />{t("vorbereitung")}</a>}
                   {data.canRecord && game.status !== "final" && <a className={g.link} href={`/spiele/${game.id}/live`}><Radio size={18} aria-hidden />{t("liveErfassen")}</a>}
                   <a className={g.link} href={`/spiele/${game.id}`}><FileText size={18} aria-hidden />{t("spielbericht")}</a>
                 </div>
