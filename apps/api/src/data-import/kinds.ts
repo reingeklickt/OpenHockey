@@ -127,6 +127,16 @@ function needVenue(ctx: ImportContext, name: string) {
 
 // ---------- Personen ----------
 
+/** Zeitraum aus `von` und `bis`, ohne Angabe die Saison des Teams. */
+function periodOf(ctx: ImportContext, row: ImportRow, team: Team): { validFrom: Date; validTo: Date | null } {
+  const period = ctx.teamPeriod(team);
+  const from = ctx.day(row, "von"), to = ctx.day(row, "bis");
+  const validFrom = from ? ctx.at(from, "00:00") : period.from, validTo = to ? ctx.at(nextDay(to), "00:00") : period.to;
+  if (validTo && validTo <= validFrom) throw new RowError("Ende muss nach dem Beginn liegen");
+  if (team.archivedAt && (!validTo || validTo > team.archivedAt)) throw new RowError("Liegt nach dem Ende der Saison des Teams");
+  return { validFrom, validTo };
+}
+
 const POSITION: Readonly<Record<string, PlayerPosition>> = { torhüter: "goalie", torhueter: "goalie", tor: "goalie", verteidigung: "defense", verteidiger: "defense", sturm: "forward", stürmer: "forward", stuermer: "forward" };
 const SHOT: Readonly<Record<string, "left" | "right">> = { links: "left", rechts: "right" };
 const MEMBERSHIP: Readonly<Record<string, MembershipKind>> = { stamm: "primary", stammteam: "primary", zweitteam: "secondary", gast: "guest" };
@@ -156,11 +166,7 @@ const players: ImportKind = {
       }
       if (team) {
         const kind = ctx.choice(row, "kaderart", MEMBERSHIP) ?? "primary";
-        const period = ctx.teamPeriod(team);
-        const from = ctx.day(row, "von"), to = ctx.day(row, "bis");
-        const validFrom = from ? ctx.at(from, "00:00") : period.from, validTo = to ? ctx.at(nextDay(to), "00:00") : period.to;
-        if (validTo && validTo <= validFrom) throw new RowError("Ende muss nach dem Beginn liegen");
-        if (team.archivedAt && (!validTo || validTo > team.archivedAt)) throw new RowError("Liegt nach dem Ende der Saison des Teams");
+        const { validFrom, validTo } = periodOf(ctx, row, team);
         const there = await tx.select({ id: s.teamMemberships.id }).from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, player.id), eq(s.teamMemberships.teamId, team.id)));
         if (!there.length) {
           await tx.insert(s.teamMemberships).values({ playerId: player.id, teamId: team.id, validFrom, validTo, kind, eventsScope: kind === "primary" ? "all" : "nominated" });
@@ -232,15 +238,17 @@ const staff: ImportKind = {
       const member = !!user && (created.has(user.id) || await personInClub(tx, user.id, clubId));
       // Ehemalige (frühere Aufgabe oder Lizenzen in diesem Verein) sind bekannt, solange es nur um Vergangenes oder Lizenzen geht.
       // Für ein laufendes Team brauchen auch sie eine Einladung.
-      const former = !!user && !member && (!team || !!team.archivedAt) && await hasStaffHistory(tx, user.id, clubId);
+      const period = team && periodOf(ctx, row, team);
+      const over = !period || (!!period.validTo && period.validTo <= ctx.now);
+      const former = !!user && !member && over && await hasStaffHistory(tx, user.id, clubId);
       if (user && !member && !former) {
         // Konto aus einem anderen Verein: Rollen gelten erst, wenn die Person die Einladung bestätigt.
-        if (!team || team.archivedAt) throw new RowError("Diese Person hat schon ein Konto, gehört aber nicht zum Verein. Bitte zuerst für ein laufendes Team einlesen.");
+        if (!team || over) throw new RowError("Diese Person hat schon ein Konto, gehört aber nicht zum Verein. Bitte zuerst mit einer laufenden Aufgabe in einem Team einlesen.");
         const waiting = await tx.select({ grants: s.clubInvitations.grants }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user.id)));
         if (waiting.some((w) => (w.grants as Grants).staff.some((x) => x.teamId === team.id && x.role === role))) return "exists";
         await invitePerson(tx, clubId, by, { email: mail, name, staff: [{ teamId: team.id, role: role! }], parentOfPlayerIds: [] });
         ctx.counts.invites++;
-        ctx.warn(row, "Die Person hat schon ein Konto. Team und Lizenzen gelten erst, wenn sie die Einladung bestätigt; Lizenzen danach noch einmal einlesen.");
+        ctx.warn(row, "Die Person hat schon ein Konto. Team und Lizenzen gelten erst, wenn sie die Einladung bestätigt, das Team dann ohne Enddatum; Lizenzen danach noch einmal einlesen.");
         return "new";
       }
       if (!user) {
@@ -249,12 +257,8 @@ const staff: ImportKind = {
         ctx.counts.invites++;
         result = "new";
       }
-      if (team && role) {
-        const period = ctx.teamPeriod(team);
-        const from = ctx.day(row, "von"), to = ctx.day(row, "bis");
-        const validFrom = from ? ctx.at(from, "00:00") : period.from, validTo = to ? ctx.at(nextDay(to), "00:00") : period.to;
-        if (validTo && validTo <= validFrom) throw new RowError("Ende muss nach dem Beginn liegen");
-        if (team.archivedAt && (!validTo || validTo > team.archivedAt)) throw new RowError("Liegt nach dem Ende der Saison des Teams");
+      if (team && role && period) {
+        const { validFrom, validTo } = period;
         if (await addStaffEntry(tx, { userId: user.id, teamId: team.id, role, title: ctx.text(row, "funktion", 60) || null, validFrom, validTo }) && result === "exists") result = "updated";
       }
       if (licences.length) {

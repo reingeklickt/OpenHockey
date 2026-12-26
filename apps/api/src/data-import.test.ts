@@ -222,6 +222,16 @@ describe("Daten importieren", () => {
     expect(await n(s.staffAssignments, and(eq(s.staffAssignments.userId, udo!.id), isNull(s.staffAssignments.validTo)))).toBe(0);
   });
 
+  it("beendete Aufgabe in einem laufenden Team: zweiter Lauf lädt nicht erneut ein, Fremde lassen sich so nicht einlesen", async () => {
+    const head = "name;email;team;aufgabe;bis\n";
+    const csv = `${head}Kai Kurz;kai@import.test;U15;Co-Trainer;30.11.2026`;
+    expect((await put("staff", csv)).counts).toMatchObject({ new: 1, invites: 1 });
+    expect((await put("staff", csv)).counts).toEqual({ new: 0, updated: 0, exists: 1, invites: 0 });
+    const [kai] = await db.select().from(s.users).where(eq(s.users.email, "kai@import.test"));
+    expect(await n(s.clubInvitations, eq(s.clubInvitations.userId, kai!.id))).toBe(0);
+    expect(await problems("staff", `${head}Robin Fremd;fremd@import.test;U13;Betreuung;30.11.2026`)).toEqual([expect.stringMatching(/^2 Diese Person hat schon ein Konto/)]);
+  });
+
   it("zwei gleichzeitige Läufe derselben Datei legen nichts doppelt an", async () => {
     const csv = "team;datum;beginn;ende;halle\nU15;02.01.2027;06:00;07:00;Nordhalle\nU15;03.01.2027;06:00;07:00;Nordhalle";
     const before = await n(s.events);
