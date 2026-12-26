@@ -13,29 +13,39 @@ MAILPIT=http://localhost:8025
 [ ! -e .env ] || { echo "Abbruch: .env existiert bereits und würde überschrieben. Bitte zuerst sichern oder verschieben." >&2; exit 1; }
 BACKUPS=$(mktemp -d)
 
+# TLS-Proxy hier auf freien Ports: 80 und 443 sind auf CI-Rechnern belegt. Im Container bleibt es bei 80/443.
+PROXY=https://localhost:18443
+OVERRIDE=$(mktemp --suffix=.yml)
+cat > "$OVERRIDE" <<YML
+services:
+  caddy:
+    ports: !override ["127.0.0.1:18080:80", "127.0.0.1:18443:443"]
+YML
+export COMPOSE_FILE=docker-compose.yml:$OVERRIDE
+
 cat > .env <<ENV
 POSTGRES_PASSWORD=smoke-test-passwort
 APP_SECRET=smoke-test-secret-smoke-test-secret
-WEB_URL=https://localhost:3000
+WEB_URL=https://localhost
 SMTP_URL=smtp://mailpit:1025
 BACKUP_DIR=$BACKUPS
 ENV
 
 cleanup() {
   status=$?
-  if [ $status -ne 0 ]; then docker compose --profile dev --profile video logs --no-color | tail -n 200; fi
+  if [ $status -ne 0 ]; then docker compose --profile dev --profile video --profile tls logs --no-color | tail -n 200; fi
   # Die Sicherungen gehören root (Container); über den Container löschen.
   docker compose run --rm --no-deps -T --entrypoint sh backup -c 'rm -rf /backups/*' >/dev/null 2>&1 || true
-  docker compose --profile dev --profile video down -v >/dev/null 2>&1 || true
-  rm -rf .env "$BACKUPS" 2>/dev/null || true
+  docker compose --profile dev --profile video --profile tls down -v >/dev/null 2>&1 || true
+  rm -rf .env "$BACKUPS" "$OVERRIDE" 2>/dev/null || true
   exit $status
 }
 trap cleanup EXIT
 
 # --wait wartet auf die Health-Checks von db, api (Datenbank + Worker), web und backup.
 # v0.9.0: der Video-Dienst (Profil video) startet mit, sonst fällt eine fehlende Einstellung erst beim Betreiber auf.
-docker compose --profile dev --profile video up --build -d --wait --wait-timeout 300 api web backup mailpit video-worker
-docker compose --profile dev --profile video ps
+docker compose --profile dev --profile video --profile tls up --build -d --wait --wait-timeout 300 api web backup mailpit video-worker caddy
+docker compose --profile dev --profile video --profile tls ps
 
 wait_for "$WEB/"
 
@@ -46,7 +56,7 @@ setup_code=$(docker compose logs --no-color api | sed -n 's/.*Einrichtungscode: 
 [ -n "$setup_code" ] || { echo "Kein Einrichtungscode im Protokoll"; exit 1; }
 first_run=$(mktemp)
 { printf '{"code":"%s","apply":false,"file":' "$setup_code"; cat testdaten/testverein.json; printf '}'; } > "$first_run"
-curl -fsS -X POST "$WEB/api/first-run/test-club" -H 'content-type: application/json' -H 'Origin: https://localhost:3000' --data-binary "@$first_run" \
+curl -fsS -X POST "$WEB/api/first-run/test-club" -H 'content-type: application/json' -H 'Origin: https://localhost' --data-binary "@$first_run" \
   | grep -q '"name":"EC Talsee Falken"' || { echo "Vorschau des Testvereins fehlgeschlagen"; exit 1; }
 rm -f "$first_run"
 
@@ -76,7 +86,7 @@ done
 # 1. Anmeldung über den Web-Proxy (Origin muss zu WEB_URL passen)
 jar=$(mktemp)
 code=$(curl -sS -o /dev/null -w '%{http_code}' -D "$jar" -X POST "$WEB/api/auth/sign-in/email" \
-  -H 'content-type: application/json' -H 'Origin: https://localhost:3000' \
+  -H 'content-type: application/json' -H 'Origin: https://localhost' \
   -d '{"email":"eltern@dummy.test","password":"dummy-passwort"}')
 [ "$code" = "200" ] || { echo "Anmeldung: HTTP $code (erwartet 200)"; cat "$jar"; exit 1; }
 cookie=$(grep -i '^set-cookie:' "$jar" | sed -E 's/^[^:]+: *([^;]+);.*/\1/' | paste -sd'; ' -)
@@ -89,7 +99,7 @@ curl -fsS "$WEB/api/me/events" -H "Cookie: $cookie" >/dev/null
 
 # 3. Falsches Passwort wird abgelehnt
 code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEB/api/auth/sign-in/email" \
-  -H 'content-type: application/json' -H 'Origin: https://localhost:3000' \
+  -H 'content-type: application/json' -H 'Origin: https://localhost' \
   -d '{"email":"eltern@dummy.test","password":"falsch-falsch-falsch"}')
 [ "$code" = "401" ] || { echo "Falsches Passwort: HTTP $code (erwartet 401)"; exit 1; }
 
@@ -98,8 +108,8 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' "$WEB/api/me")
 [ "$code" = "401" ] || { echo "/me ohne Sitzung: HTTP $code (erwartet 401)"; exit 1; }
 
 # 5. Passwort vergessen: Mail kommt per SMTP bei Mailpit an
-curl -fsS -X POST "$WEB/api/auth/request-password-reset" -H 'content-type: application/json' -H 'Origin: https://localhost:3000' \
-  -d '{"email":"eltern1@dummy.test","redirectTo":"https://localhost:3000/reset"}' >/dev/null
+curl -fsS -X POST "$WEB/api/auth/request-password-reset" -H 'content-type: application/json' -H 'Origin: https://localhost' \
+  -d '{"email":"eltern1@dummy.test","redirectTo":"https://localhost/reset"}' >/dev/null
 wait_mail() { # text
   for _ in $(seq 1 45); do curl -fsS "$MAILPIT/api/v1/messages" | grep -q "$1" && return 0; sleep 1; done
   echo "Keine Mail mit \"$1\" bei Mailpit angekommen" >&2; return 1
@@ -107,6 +117,20 @@ wait_mail() { # text
 wait_mail 'Passwort zur'
 
 psql_q() { docker compose exec -T db psql -U openhockey -d openhockey -tAc "$1"; }
+
+# 5a. Port der Web-App ohne Angabe nur lokal; TLS-Proxy (Profil tls) liefert die App unter WEB_URL, http leitet um
+docker compose port web 3000 | grep -qx '127.0.0.1:3000' || { echo "Web-App nicht nur lokal erreichbar: $(docker compose port web 3000)"; exit 1; }
+curl -fsSk "$PROXY/api/health" | grep -q '"status":"ok"' || { echo "TLS-Proxy liefert die App nicht"; exit 1; }
+[ "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:18080/)" = "308 https://localhost/" ] || { echo "http wird nicht auf https umgeleitet"; exit 1; }
+# Eine vorgetäuschte Client-Adresse kommt nicht durch (Ratenbegrenzung der Anmeldung zählt pro Adresse)
+curl -fsSk -o /dev/null -X POST "$PROXY/api/auth/sign-in/email" -H 'content-type: application/json' -H 'Origin: https://localhost' \
+  -H 'X-Forwarded-For: 203.0.113.9' -d '{"email":"eltern@dummy.test","password":"dummy-passwort"}'
+[ "$(psql_q "select count(*) from sessions where ip_address like '203.0.113.%'")" = "0" ] || { echo "Vorgetäuschte Client-Adresse übernommen"; exit 1; }
+# Geheime Schlüssel stehen nicht im Zugriffsprotokoll
+curl -sSk -o /dev/null "$PROXY/api/calendar/geheim-abo.ics"; curl -sSk -o /dev/null "$PROXY/reset?token=geheim-token"
+access=$(docker compose --profile tls exec -T caddy cat /data/access/openhockey.log)
+echo "$access" | grep -q '/api/calendar/\*\*\*' && echo "$access" | grep -q 'token=\*\*\*' && ! echo "$access" | grep -q geheim \
+  || { echo "Zugriffsprotokoll nicht geschwärzt:"; echo "$access" | tail -n 3; exit 1; }
 
 # 6. Verein anlegen per Befehl im Produktionscontainer (NODE_ENV=production), Einladung kommt per SMTP an
 docker compose run --rm -T api pnpm club:create --name "Smoke Verein" --admin-email smoke-admin@example.org --admin-name "Smoke Admin"
@@ -126,15 +150,33 @@ migrations=$(psql_q "select count(*) from drizzle.__drizzle_migrations")
 # 8. Nach der Sicherung ändern, wiederherstellen: die Änderung ist weg, Anmeldung geht, keine Migration doppelt
 docker compose run --rm -T api pnpm club:create --name "Nach der Sicherung" --admin-email spaeter@example.org --admin-name Später >/dev/null
 [ "$(psql_q "select count(*) from clubs where name = 'Nach der Sicherung'")" = "1" ] || { echo "Änderung nach der Sicherung fehlt"; exit 1; }
+# Nach der Sicherung gelöscht: ein Spieler (hier per SQL, wie es die API in der Verwaltung tut)
+erased=$(psql_q "select p.id from players p where p.first_name = 'Ben' and p.anonymized_at is null limit 1")
+[ -n "$erased" ] || { echo "Kein Spieler zum Löschen gefunden"; exit 1; }
+psql_q "update players set first_name = 'Gelöscht', last_name = '', anonymized_at = now() where id = '$erased'; insert into audit_log (club_id, action, subject) select club_id, 'privacy:erase', jsonb_build_object('playerId', id) from players where id = '$erased'" >/dev/null
 if scripts/restore.sh "$BACKUPS/last/gibt-es-nicht.sql.gz" --yes; then echo "restore.sh mit fehlender Datei lief durch"; exit 1; fi
 [ "$(psql_q "select count(*) from clubs where name = 'Nach der Sicherung'")" = "1" ] || { echo "restore.sh mit fehlender Datei hat Daten verändert"; exit 1; }
+# Abbruch nach dem Löschen der Datenbank (Einspielen scheitert): die Löschliste bleibt liegen und gilt beim zweiten Versuch
+broken=$BACKUPS/kaputt.sql.gz
+docker compose run --rm --no-deps -T --entrypoint sh backup -c "umask 077; { echo 'select kaputt;'; echo '-- PostgreSQL database dump complete'; } | gzip > /backups/kaputt.sql.gz"
+if scripts/restore.sh "$broken" --yes; then echo "restore.sh mit kaputtem Inhalt lief durch"; exit 1; fi
 scripts/restore.sh "$file" --yes
+[ "$(psql_q "select first_name from players where id = '$erased'")" = "Gelöscht" ] || { echo "Wiederherstellung: gelöschter Spieler ist wieder da"; exit 1; }
+[ "$(psql_q "select count(*) from audit_log where action = 'privacy:erase' and subject->>'playerId' = '$erased'")" = "1" ] || { echo "Wiederherstellung: Nachweis der Löschung fehlt"; exit 1; }
+[ "$(psql_q "select count(*) from sessions")" = "0" ] || { echo "Wiederherstellung: alte Sitzungen gelten wieder"; exit 1; }
+[ -z "$(docker compose exec -T backup sh -c 'ls /backups/pending | grep erasures')" ] || { echo "Wiederherstellung: Löschliste liegt noch da"; exit 1; }
+[ "$(docker compose exec -T backup sh -c 'ls /backups/pending/erledigt | wc -l' | tr -d ' ')" = "1" ] || { echo "Wiederherstellung: Löschliste fehlt für weitere Wiederherstellungen"; exit 1; }
+# Eine zweite Wiederherstellung wendet auch die frühere Liste an; aufräumen lässt eine frische Liste liegen
+psql_q "delete from audit_log where action = 'privacy:erase'; update players set first_name = 'Ben', anonymized_at = null where id = '$erased'" >/dev/null
+scripts/backup-now.sh >/dev/null
+scripts/restore.sh "$file" --yes
+[ "$(psql_q "select first_name from players where id = '$erased'")" = "Gelöscht" ] || { echo "Zweite Wiederherstellung: gelöschter Spieler ist wieder da"; exit 1; }
 [ "$(psql_q "select count(*) from clubs where name = 'Nach der Sicherung'")" = "0" ] || { echo "Wiederherstellung: Änderung nach der Sicherung ist noch da"; exit 1; }
 [ "$(psql_q "select count(*) from clubs where name = 'Smoke Verein'")" = "1" ] || { echo "Wiederherstellung: Verein aus der Sicherung fehlt"; exit 1; }
 [ "$(psql_q "select count(*) from drizzle.__drizzle_migrations")" = "$migrations" ] || { echo "Wiederherstellung: Migrationen doppelt oder fehlend"; exit 1; }
 docker compose --profile dev up -d --wait --wait-timeout 180 api web backup
 code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEB/api/auth/sign-in/email" \
-  -H 'content-type: application/json' -H 'Origin: https://localhost:3000' \
+  -H 'content-type: application/json' -H 'Origin: https://localhost' \
   -d '{"email":"eltern@dummy.test","password":"dummy-passwort"}')
 [ "$code" = "200" ] || { echo "Anmeldung nach Wiederherstellung: HTTP $code (erwartet 200)"; exit 1; }
 

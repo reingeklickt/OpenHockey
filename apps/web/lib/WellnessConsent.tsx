@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { CONSENT_TEXT_VERSIONS, type ConsentPurpose } from "@openhockey/shared";
 import { api } from "./api";
 import { Notice, Section, Surface, Toggle, useConfirm, WhoSees } from "./ui";
 import { LoadHistory, WellnessHistory } from "./WellnessHistory";
@@ -38,7 +39,7 @@ export function WellnessConsent() {
     setMsg(null);
     if (!on && !(await confirm({ title: t("widerrufenTitel", { name }), message: only ? te("widerrufenText") : t(`zweck.${key(purpose)}.widerrufenText`), confirm: only ? te("widerrufenKnopf") : t("widerrufen"), danger: true }))) return;
     try {
-      const r = await api<{ deleted?: number }>(`/me/wellness-consents/${playerId}/${encodeURIComponent(purpose)}`, { method: on ? "PUT" : "DELETE" });
+      const r = await api<{ deleted?: number }>(`/me/wellness-consents/${playerId}/${encodeURIComponent(purpose)}`, on ? { method: "PUT", body: { textVersion: CONSENT_TEXT_VERSIONS[purpose as ConsentPurpose] } } : { method: "DELETE" });
       setMsg({ ok: true, text: on ? t("gespeichert") : only ? te("widerrufen") : t("widerrufenFertig", { count: r.deleted ?? 0 }) });
     } catch (e: any) { setMsg({ ok: false, text: e?.message ?? t("fehler") }); }
     await load();

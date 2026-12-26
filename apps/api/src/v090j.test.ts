@@ -4,7 +4,8 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, inArray } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
@@ -115,9 +116,23 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     const p1 = await login("eltern1@dummy.test");
     const mine = (await p1.get("/me/health").expect(200)).body;
     expect(mine.players.find((p: any) => p.playerId === ben)).toEqual(expect.objectContaining({ state: "needs_parent", canGrant: true }));
-    await send(p1, "put", `/me/health-consents/${ben}`).expect(200);
+    // Ohne oder mit veralteter Fassung wird nichts gespeichert, sonst stünde ein ungelesener Text im Nachweis.
+    await send(p1, "put", `/me/health-consents/${ben}`).expect(400);
+    await send(p1, "put", `/me/health-consents/${ben}`, { textVersion: 99 }).expect(409);
+    const given = () => db.select({ v: s.consents.textVersion }).from(s.consents).where(and(eq(s.consents.playerId, ben), eq(s.consents.purpose, "health"), isNull(s.consents.revokedAt)));
+    expect(await given()).toEqual([]);
+    await send(p1, "put", `/me/health-consents/${ben}`, { textVersion: 1 }).expect(200);
+    expect(await given()).toEqual([{ v: 1 }]);
     const physio = await login("physio@dummy.test");
     await send(physio, "put", `/players/${ben}/health/status`, { status: "limited", until: "2027-01-10" }).expect(200);
+    // Das Audit-Log nennt die Änderung, nie den Wert (er überlebte dort den Widerruf).
+    const logged = () => db.select({ subject: s.auditLog.subject }).from(s.auditLog).where(and(eq(s.auditLog.action, "health:record"), sql`${s.auditLog.subject}->>'op' = 'status'`));
+    expect(await logged()).toEqual([{ subject: { playerId: ben, op: "status" } }]);
+    // Migration 0048 bereinigt alte Zeilen und lässt andere Aktionen in Ruhe.
+    await db.insert(s.auditLog).values([{ clubId: ids.clubId, action: "health:record", subject: { playerId: ben, op: "status", status: "unfit" } }, { clubId: ids.clubId, action: "game:manage", subject: { op: "status", status: "final" } }]);
+    await db.execute(sql.raw(readFileSync(new globalThis.URL("../../../packages/db/drizzle/0048_audit_fitness_status.sql", import.meta.url), "utf8")));
+    expect(await logged()).toEqual([{ subject: { playerId: ben, op: "status" } }, { subject: { playerId: ben, op: "status" } }]);
+    expect((await db.select({ subject: s.auditLog.subject }).from(s.auditLog).where(eq(s.auditLog.action, "game:manage")))[0]!.subject).toEqual({ op: "status", status: "final" });
     const coachView = (await (await login("trainer@dummy.test")).get(`/teams/${ids.u11}/health`).expect(200)).body;
     expect(coachView.players.find((p: any) => p.playerId === ben)).toEqual({ playerId: ben, name: "Ben Beispiel", status: "limited", until: "2027-01-10" });
     recordId = (await send(physio, "post", `/players/${ben}/health/records`, { kind: "injury", title: "Knöchel umgeknickt", bodyRegion: "Sprunggelenk links", occurredOn: "2026-12-18", note: "Schwellung" }).expect(201)).body.id;

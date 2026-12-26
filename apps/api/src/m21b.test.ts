@@ -80,7 +80,7 @@ describe("M21 Teil B: Körper- und Vitalwerte", () => {
 
   it("mit Einwilligung: eintragen, Paarregel Blutdruck, Protokoll nur für Trainerstab, andere Eltern sehen nichts", async () => {
     const p1 = await login("eltern1@dummy.test");
-    expect((await send(p1, "put", `/me/wellness-consents/${ben}/vital`).expect(200)).body.state).toBe("ok");
+    expect((await send(p1, "put", `/me/wellness-consents/${ben}/vital`, { textVersion: 1 }).expect(200)).body.state).toBe("ok");
     const coach = await login("trainer@dummy.test");
     await send(coach, "post", `/players/${ben}/vitals`, { values: { vital_bp_sys: 120 } }).expect(400);
     await send(coach, "post", `/players/${ben}/vitals`, { values: { vital_resting_hr: 400 } }).expect(400);
@@ -116,7 +116,7 @@ describe("M21 Teil B: Körper- und Vitalwerte", () => {
     expect((await p1.get(`/players/${ben}/vitals`).expect(200)).body.entries).toEqual([]);
 
     const p2 = await login("eltern2@dummy.test");
-    await send(p2, "put", `/me/wellness-consents/${carla}/vital`).expect(200);
+    await send(p2, "put", `/me/wellness-consents/${carla}/vital`, { textVersion: 1 }).expect(200);
     await send(p2, "post", `/players/${carla}/vitals`, { measuredOn: "2026-12-01", values: { vital_body_fat: 14.5 } }).expect(201);
     const later = new Date("2029-01-01T00:00:00Z");
     expect((await runRetention(db, new Date())).vital).toBe(0);
@@ -128,7 +128,7 @@ describe("M21 Teil B: Löschlauf nach Einwilligungsstand", () => {
   it("löscht Vitalwerte, sobald die Einwilligung nicht mehr gilt (eigenes Konto ohne eigene Zustimmung)", async () => {
     const ben = await playerId("Ben");
     const p1 = await login("eltern1@dummy.test");
-    await send(p1, "put", `/me/wellness-consents/${ben}/vital`).expect(200);
+    await send(p1, "put", `/me/wellness-consents/${ben}/vital`, { textVersion: 1 }).expect(200);
     await send(p1, "post", `/players/${ben}/vitals`, { values: { vital_resting_hr: 60 } }).expect(201);
     expect((await runRetention(db, new Date())).vital).toBe(0);
     // Der Vereinsschalter „Wellness auch für Minderjährige“ betrifft Vitalwerte nicht: Ausschalten lässt sie stehen.

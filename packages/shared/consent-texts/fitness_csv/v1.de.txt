@@ -1,0 +1,3 @@
+Einwilligung Fitnessdaten aus Dateien
+
+Du kannst Werte aus deiner Uhr oder App als Datei übernehmen: Trainingsminuten, Anstrengung, Belastung, Ruhepuls und Schlaf. Auch das sind Gesundheitsdaten. Ohne Einwilligung lässt sich nichts übernehmen. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Werte aus Dateien sofort, Werte aus Fragebögen bleiben. Gespeichert wird höchstens 12 Monate.

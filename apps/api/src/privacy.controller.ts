@@ -132,7 +132,7 @@ const playerAudit = (playerId: string) => or(sql`${s.auditLog.subject}->>'player
  * Anonymisiert einen Spieler (DSGVO-Löschung). Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik.
  * Läuft in der Transaktion des Aufrufers.
  */
-export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string, now = new Date()) {
+export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string | null, now = new Date()) {
   const [p] = await tx.select().from(s.players).where(eq(s.players.id, playerId)).for("update");
   if (!p || p.anonymizedAt) return;
   // Laufende Mitgliedschaften enden jetzt (gibt künftige Zusagen, Dienste, Mitfahrten frei), künftige entfallen.

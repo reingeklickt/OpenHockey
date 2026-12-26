@@ -127,7 +127,7 @@ describe("v0.9.0 Teil E: Wellness", () => {
     await send(coach, "put", "/club/wellness-settings", { minors: true }).expect(403);
     const admin = await login("admin@dummy.test");
     await send(admin, "put", "/club/wellness-settings", { minors: true }).expect(200);
-    expect((await send(parent, "put", `/me/wellness-consents/${anna}/wellness`).expect(200)).body.state).toBe("ok");
+    expect((await send(parent, "put", `/me/wellness-consents/${anna}/wellness`, { textVersion: 1 }).expect(200)).body.state).toBe("ok");
 
     const body = await answersFor(parent, roundId, anna);
     await send(parent, "post", `/survey-rounds/${roundId}/answers`, body).expect(200);
@@ -146,7 +146,7 @@ describe("v0.9.0 Teil E: Wellness", () => {
     const vera = await login("vera@dummy.test");
     const st = (await vera.get("/me/wellness-consents").expect(200)).body;
     expect(st.players.find((p: any) => p.playerId === adultId).wellness).toMatchObject({ state: "needs_own", canGrant: true });
-    await send(vera, "put", `/me/wellness-consents/${adultId}/wellness`).expect(200);
+    await send(vera, "put", `/me/wellness-consents/${adultId}/wellness`, { textVersion: 1 }).expect(200);
     const mine = (await vera.get("/me/surveys").expect(200)).body.items;
     expect(mine.find((x: any) => x.roundId === roundId)?.players.map((p: any) => p.id)).toEqual([adultId]);
     await send(vera, "post", `/survey-rounds/${roundId}/answers`, await answersFor(vera, roundId, adultId)).expect(200);
@@ -162,7 +162,7 @@ describe("v0.9.0 Teil E: Wellness", () => {
   it("Werte sehen: Cheftrainer ja; Teammanager, Admin ohne Teambezug und fremdes Team nicht", async () => {
     const parent = await login("eltern@dummy.test");
     const anna = await playerId("Anna");
-    await send(parent, "put", `/me/wellness-consents/${anna}/wellness`).expect(200);
+    await send(parent, "put", `/me/wellness-consents/${anna}/wellness`, { textVersion: 1 }).expect(200);
     // Neuer Durchgang morgen wäre nötig, um noch einmal zu antworten; die Antwort von vorhin ist mit dem Schalter gelöscht.
     await db.delete(s.surveyResponses).where(and(eq(s.surveyResponses.roundId, roundId), eq(s.surveyResponses.playerId, anna)));
     await send(parent, "post", `/survey-rounds/${roundId}/answers`, await answersFor(parent, roundId, anna)).expect(200);
@@ -224,7 +224,7 @@ describe("v0.9.0 Teil F: Auswertung", () => {
     // Anna ist oben anonymisiert, deshalb Ben (Elternteil 1).
     const ben = await playerId("Ben");
     const p1 = await login("eltern1@dummy.test");
-    await send(p1, "put", `/me/wellness-consents/${ben}/wellness`).expect(200);
+    await send(p1, "put", `/me/wellness-consents/${ben}/wellness`, { textVersion: 1 }).expect(200);
     const [m] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "wellness_mood")));
     // 10 Tage Stimmung 4, heute 2 (schlechter als sonst).
     const day = (d: number) => new Date(Date.now() - d * 86400_000);

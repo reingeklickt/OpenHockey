@@ -1,6 +1,8 @@
 import { and, eq, gt, inArray, isNull, lte, ne, or, type SQL } from "drizzle-orm";
-import { consentState, parentMayOnlyRevoke, type ActorContext, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
+import { ConflictException } from "@nestjs/common";
+import { CONSENT_TEXT_VERSIONS, consentGrantSchema, consentState, parentMayOnlyRevoke, type ActorContext, type ConsentPurpose, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
+import { parse } from "./http";
 
 type Q = Db | Tx;
 type P = { id: string; birthDate: string | Date; userId: string | null };
@@ -55,6 +57,23 @@ export async function consentStates(q: Q, clubId: string, players: readonly P[],
   return out;
 }
 
+/**
+ * Welche Fassung des Einwilligungstexts die Person gesehen hat. Weicht sie von der aktuellen ab (Seite war vor einem Update offen),
+ * wird nichts gespeichert: sonst stünde im Nachweis ein Text, den niemand gelesen hat.
+ */
+export function shownConsentText(body: unknown, purpose: ConsentPurpose): number {
+  const { textVersion } = parse(consentGrantSchema, body);
+  if (textVersion !== CONSENT_TEXT_VERSIONS[purpose]) throw new ConflictException("Der Einwilligungstext wurde geändert. Bitte die Seite neu laden und den neuen Text lesen.");
+  return textVersion;
+}
+
+/** Einwilligung eintragen, falls die Person noch keine laufende zu diesem Zweck hat. */
+export async function insertConsent(tx: Tx, userId: string, playerId: string, purpose: ConsentPurpose, textVersion: number, now: Date) {
+  const has = await tx.select({ id: s.consents.id }).from(s.consents).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose),
+    eq(s.consents.guardianUserId, userId), isNull(s.consents.revokedAt)));
+  if (!has.length) await tx.insert(s.consents).values({ playerId, guardianUserId: userId, purpose, textVersion, grantedAt: now });
+}
+
 export async function consentedIds(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose, now: Date): Promise<Set<string>> {
   const st = await consentStates(q, clubId, players, purpose, now);
   return new Set([...st].filter(([, v]) => v === "ok").map(([k]) => k));
@@ -95,15 +114,20 @@ export async function mayRevokeOwnConsent(q: Q, a: ActorContext, playerId: strin
  * Widerruf durch ein Elternteil ab der Altersgrenze: Nur die eigene Zustimmung endet, die des Kindes und des anderen Elternteils
  * bleiben. `true`, wenn die Daten zu löschen sind: Der Widerruf hat die gültige Einwilligung beendet, oder es gibt keine andere mehr.
  */
-export async function revokeOwnConsent(tx: Tx, a: ActorContext, playerId: string, purpose: SensitivePurpose | "health" | "video", now: Date): Promise<boolean> {
+export async function revokeOwnConsent(tx: Tx, a: ActorContext, playerId: string, purpose: ConsentPurpose, now: Date): Promise<boolean> {
+  return endConsents(tx, a.clubId, playerId, purpose, eq(s.consents.guardianUserId, a.userId), now);
+}
+
+/** Beendet die mit `which` ausgewählten laufenden Zustimmungen. `true`, wenn danach die Daten des Zwecks zu löschen sind. */
+export async function endConsents(tx: Tx, clubId: string, playerId: string, purpose: ConsentPurpose, which: SQL, now: Date): Promise<boolean> {
   // Sperre: Zwei Eltern, die gleichzeitig widerrufen, sähen sonst jeweils noch die Zustimmung des anderen.
   const [p] = await tx.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players)
-    .where(and(eq(s.players.id, playerId), eq(s.players.clubId, a.clubId))).for("update");
+    .where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId))).for("update");
   if (!p) return false;
-  const state = async () => (await consentStates(tx, a.clubId, [p], purpose, now, purpose === "health" || purpose === "video" ? true : undefined)).get(playerId);
+  const state = async () => (await consentStates(tx, clubId, [p], purpose, now, purpose === "health" || purpose === "video" ? true : undefined)).get(playerId);
   const before = await state();
   const open = and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt));
-  await tx.update(s.consents).set({ revokedAt: now }).where(and(open, eq(s.consents.guardianUserId, a.userId)));
+  await tx.update(s.consents).set({ revokedAt: now }).where(and(open, which));
   if ((await state()) === "ok") return false;
   return before === "ok" || !(await tx.select({ id: s.consents.id }).from(s.consents).where(open).limit(1)).length;
 }
