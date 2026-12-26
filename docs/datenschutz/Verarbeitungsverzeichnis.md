@@ -173,13 +173,13 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Betroffene:** Spieler, bei Minderjährigen ihre Eltern (sehen Freigegebenes); Cheftrainer und Co-Trainer als Verfasser.
 - **Daten:** Datum, Team, Punkte zu Kriterien, die der Verein selbst festlegt, Stärken, nächste Ziele, Notiz für den Trainerstab, Freigabe, Verfasser. Kein Gesamtwert, kein Vergleich mit anderen Spielern, keine Gesundheitsdaten (die Seite weist darauf hin).
 - **Rechtsgrundlage (Vorschlag):** berechtigtes Interesse an der sportlichen Förderung (Art. 6 Abs. 1 lit. f DSGVO); bei Kindern die Abwägung schriftlich festhalten. Es ist eine Bewertung von Personen, deshalb vor dem Einschalten den [DSFA-Schwellwert](DSFA-Schwellwert.md) neu prüfen.
-- **Empfänger:** Cheftrainer und Co-Trainer der Teams, in denen der Spieler gerade ist (`assessment:manage`, über Gruppen vergebbar; Admins nicht automatisch); Spieler und Eltern nur Freigegebenes ohne die Notiz. In der Auskunft nach Art. 15 DSGVO steht alles, auch die Notiz.
+- **Empfänger:** Cheftrainer und Co-Trainer der Teams, in denen der Spieler gerade ist (`assessment:manage`, über Gruppen vergebbar; Admins nicht automatisch); Spieler und Eltern nur Freigegebenes ohne die Notiz. In der Auskunft nach Art. 15 DSGVO steht alles, auch die Notiz; Namen anderer Spieler sind geschwärzt.
 - **Frist:** 24 Monate nach dem Datum der Einschätzung (Löschkonzept `einschaetzungen`).
 
 ## 2r. Spielvorbereitung (Teil von „Spiele und Statistik“)
 
 - **Zweck:** ein Spiel vorbereiten und das Team informieren.
-- **Daten:** Notizen zum gegnerischen Team, eigener Plan, Hinweise fürs Team, zuletzt speichernde Person. Personenbezogene Angaben sind nicht vorgesehen; die Seite bittet, nichts über einzelne Personen zu schreiben.
+- **Daten:** Notizen zum gegnerischen Team, eigener Plan, Hinweise fürs Team, zuletzt speichernde Person. Personenbezogene Angaben sind nicht vorgesehen; bei den Notizen zum Gegner bittet die Seite, nichts über einzelne Personen zu schreiben.
 - **Empfänger:** Notizen und Plan nur Personen, die Spiele des Teams pflegen (`game:manage`); die Hinweise nach der Freigabe alle, die den Termin sehen.
 - **Frist:** mit dem Spiel.
 

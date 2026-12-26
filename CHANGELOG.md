@@ -20,6 +20,8 @@ Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Einwilligungen zu Wellness, Belastung, Fitnessdaten, Vitalwerten, Gesundheit und Video speichern, welche Fassung des Textes angezeigt wurde.
 
 ### Behoben
+- Auskunft: In den Texten der Einschätzungen sind Namen anderer Spieler geschwärzt, wie schon bei den Videos. Beim Anonymisieren verschwindet der Name eines Spielers auch aus Einschätzungen anderer Spieler und aus Spielvorbereitungen.
+- Einschätzungen: Wer das Recht über eine Gruppe hat, ohne Trainer zu sein, findet sie jetzt im Menü unter „Leistung“.
 - Daten importieren: Die Vorlagen lassen sich beliebig oft herunterladen. Bisher kam nach fünf Vorlagen für 15 Minuten „Zu viele Versuche“, obwohl es zwölf Bereiche gibt.
 - Einschätzungen: Ist ein Spieler in zwei Teams, ist bei einer neuen Einschätzung das Team vorgewählt, aus dessen Liste man kommt, und der Rückweg führt dorthin.
 - Heute im Team: Lange Angaben zur Belastung stehen am Rechner ganz in der Tabelle, statt rechts abgeschnitten zu sein.

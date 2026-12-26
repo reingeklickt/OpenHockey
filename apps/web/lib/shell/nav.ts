@@ -50,8 +50,9 @@ const seesGames = (me: Me) => me.modules.includes("games") && me.teams.some((t) 
 /** Leistungsbereiche (Wellness, Belastung, Tests, Gesundheit, Video, Fitnessdaten, Einschätzungen), die der Verein eingeschaltet hat. */
 const PERFORMANCE = ["wellness", "load", "tests", "health", "video", "fitness", "assessments"] as const;
 const hasPerformance = (me: Me) => PERFORMANCE.some((m) => me.modules.includes(m));
-/** Sieht „Leistung“: Trainerstab mit einem Leistungsbereich, oder wer Gesundheit im Team sehen darf (z. B. Physio-Gruppe). */
-const seesPerformance = (me: Me) => (isCoachDesk(me) && hasPerformance(me)) || (me.modules.includes("health") && me.teams.some((t) => t.canViewHealthStatus));
+/** Sieht „Leistung“: Trainerstab mit einem Leistungsbereich, oder wer über eine Gruppe Gesundheit sieht (Physio) oder Einschätzungen schreibt. */
+const seesPerformance = (me: Me) => (isCoachDesk(me) && hasPerformance(me)) || (me.modules.includes("health") && me.teams.some((t) => t.canViewHealthStatus))
+  || (me.modules.includes("assessments") && me.teams.some((t) => t.canManageAssessments && !t.archived));
 const seesMeasures = (m: Me) => m.modules.includes("measures") && (!!m.canManageMeasures || isCoachDesk(m) || (m.upcomingMeasures ?? 0) > 0);
 const seesSurveys = (m: Me) => m.modules.includes("surveys") && m.teams.length > 0;
 /** Verwaltet etwas im Verein oder sieht das Organigramm; dann gibt es die Sammelseite „Verein“. */

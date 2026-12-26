@@ -23,7 +23,7 @@ import { formerSince } from "./former";
 import { clubTimezone } from "./event-access";
 import { revokeOnlyChildren } from "./sensitive-consent";
 import { AUTH, DB } from "./tokens";
-import { removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
+import { removeNameFromStaffTexts, removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
 
 /** Obergrenze je Liste im Export (Schutz vor riesigen Antworten). */
 const EXPORT_LIMIT = 10_000;
@@ -136,6 +136,8 @@ const playerAudit = (playerId: string) => or(sql`${s.auditLog.subject}->>'player
 export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string | null, now = new Date()) {
   const [p] = await tx.select().from(s.players).where(eq(s.players.id, playerId)).for("update");
   if (!p || p.anonymizedAt) return;
+  // Je Verein nacheinander: Unten sperren zwei Läufe sonst gegenseitig ihre Texte (Deadlock). Erst nach der Spielerzeile, wie beim gesammelten Anonymisieren.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`anonymize:${p.clubId}`}))`);
   // Laufende Mitgliedschaften enden jetzt (gibt künftige Zusagen, Dienste, Mitfahrten frei), künftige entfallen.
   const active = await tx.select().from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, playerId), lte(s.teamMemberships.validFrom, now),
     or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
@@ -197,6 +199,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.delete(s.videoShares).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId)));
   // Sein Name in Titeln, Notizen, Kommentaren und Zeichnungen (solange er hier noch bekannt ist).
   await removeNameFromVideoTexts(tx, p);
+  // Ebenso in Einschätzungen anderer Spieler und in Spielvorbereitungen.
+  await removeNameFromStaffTexts(tx, p);
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
@@ -319,7 +323,9 @@ export class PrivacyController {
         auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
         health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
         videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
-        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures, assessments,
+        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, measures,
+        // Der Trainerstab nennt im Freitext auch Mitspieler; die Familie lädt die Auskunft selbst herunter.
+        assessments: assessments.map((x) => ({ ...x, strengths: videoTexts.redactOthers(x.strengths), goals: videoTexts.redactOthers(x.goals), staffNote: videoTexts.redactOthers(x.staffNote) })),
       };
     });
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);
