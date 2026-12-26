@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Film } from "lucide-react";
 import { api, useMe } from "../../lib/api";
-import { appLocale } from "../../lib/locale";
+import { appLocale, serverText } from "../../lib/locale";
 import { getParam, setParams } from "../../lib/views";
 import { EmptyState, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
 import { TeamOptions } from "../../lib/TeamOptions";
@@ -82,7 +82,7 @@ export default function VideoPage() {
             <GroupedList title={t("videosDesTeams")} footer={<WhoSees>{t("werSiehtTeam")}</WhoSees>}>
               {data.videos.map((v) => (
                 <Row key={v.id} href={!v.expired && (v.reviews?.length || (v.status === "ready" && !v.locked)) ? `/video/${v.id}` : undefined}
-                  sub={[v.game ? t("gegen", { opponent: v.game.opponent }) : null, date(v.createdAt), v.durationMs ? t("dauer", { zeit: clock(v.durationMs) }) : null, v.expired ? t("fristAbgelaufen") : t("loeschtAm", { date: date(v.deleteAfter) }), v.error].filter(Boolean).join(", ")}
+                  sub={[v.game ? t("gegen", { opponent: v.game.opponent }) : null, date(v.createdAt), v.durationMs ? t("dauer", { zeit: clock(v.durationMs) }) : null, v.expired ? t("fristAbgelaufen") : t("loeschtAm", { date: date(v.deleteAfter) }), v.error && serverText(v.error)].filter(Boolean).join(", ")}
                   value={v.locked ? <StatusPill tone="error">{t("gesperrt")}</StatusPill>
                     : v.reviews?.[0] ? <StatusPill tone="warning">{t("pruefen", { date: date(v.reviews[0].dueAt) })}</StatusPill>
                     : <StatusPill tone={TONE[v.status]}>{t(`status.${v.status}`)}</StatusPill>}>
