@@ -21,6 +21,7 @@ export * from "./load";
 export * from "./fitness";
 export * from "./health";
 export * from "./video";
+export * from "./consent-texts";
 export * from "./roster-export";
 export * from "./measures";
 export * from "./sort";

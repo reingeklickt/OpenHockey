@@ -97,9 +97,10 @@ describe("Ersteinrichtung", () => {
     expect(await db.select().from(s.clubs)).toHaveLength(1);
   });
 
+  // 24 Teams: zwölf je Saison, die Teams der Vorsaison sind archiviert.
   it("Testverein: Vorschau legt nichts an, Einlesen bringt Verein und Benutzer", async () => {
     const file = JSON.parse(testFile());
-    expect((await post("/first-run/test-club", { code, file, apply: false }).expect(200)).body).toMatchObject({ name: "EC Talsee Falken", counts: { teams: 12, users: 297 } });
+    expect((await post("/first-run/test-club", { code, file, apply: false }).expect(200)).body).toMatchObject({ name: "EC Talsee Falken", counts: { teams: 24, users: 297 } });
     expect(await db.select().from(s.users)).toEqual([]);
     await post("/first-run/test-club", { code: "falsch", file, apply: true, password: PASSWORD }).expect(403);
     await post("/first-run/test-club", { code, file, apply: true }).expect(400);

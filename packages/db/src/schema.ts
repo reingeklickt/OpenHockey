@@ -148,6 +148,9 @@ export const seasons = pgTable("seasons", {
   name: text("name").notNull(),
   startDate: date("start_date").notNull(),
   endDate: date("end_date").notNull(),
+  /** Wechselfrist des Vereins für diese Saison (Tage inklusive, beide oder keiner; Regel per CHECK in Migration 0047). Kein mitgelieferter Wert. */
+  transferFrom: date("transfer_from"),
+  transferTo: date("transfer_to"),
 },
   // Name je Verein eindeutig (ohne Groß-/Kleinschreibung und Leerzeichen am Rand), sonst verwechselt man Saisons im Saisonwechsel und in Filtern.
   (t) => [
@@ -249,6 +252,25 @@ export const playerLoans = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [index("player_loans_player_idx").on(t.playerId)],
+);
+
+/**
+ * Vereinswechsel: Zugang von oder Abgang zu einem anderen Verein, mit Tag des Wechsels. Nur der Nachweis; Kader und Austritt laufen
+ * weiter über `team_memberships`. (Teamwechsel im eigenen Verein: `transfer_requests`.)
+ */
+export const playerClubTransfers = pgTable(
+  "player_club_transfers",
+  {
+    id: id(),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    direction: loanDirectionEnum("direction").notNull(),
+    otherClub: text("other_club").notNull(),
+    transferredOn: date("transferred_on").notNull(),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("player_club_transfers_uq").on(t.playerId, t.direction, t.transferredOn)],
 );
 
 /** M7: Vorlauf-Mail an die Eltern vor dem Stichtag der Altersgrenze, genau einmal je Spieler und Stichtag. */

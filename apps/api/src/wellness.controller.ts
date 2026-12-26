@@ -11,7 +11,7 @@ import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { assertModule, MODULE_OFF_TEXT, RequiresModule } from "./module-key";
 import { openTimedRounds } from "./survey-rounds";
-import { consentStates, deletePurposeValues, minorsAllowed, mayRevokeOwnConsent, minorsAllowedFor, revokeAndDelete, revokeOnlyChildren, revokeOwnConsent, staffReadable } from "./sensitive-consent";
+import { consentStates, deletePurposeValues, insertConsent, minorsAllowed, mayRevokeOwnConsent, minorsAllowedFor, revokeAndDelete, revokeOnlyChildren, revokeOwnConsent, shownConsentText, staffReadable } from "./sensitive-consent";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
 import { CONFIG, DB } from "./tokens";
@@ -186,7 +186,7 @@ export class WellnessController {
 
   @Put("me/wellness-consents/:playerId/:purpose")
   @HttpCode(200)
-  async grant(@Param("playerId", uuidPipe()) playerId: string, @Param("purpose") rawPurpose: string, @Req() req: any) {
+  async grant(@Param("playerId", uuidPipe()) playerId: string, @Param("purpose") rawPurpose: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const purpose = parse(purposeSchema, rawPurpose, "purpose");
     assertModule(a, MODULE_OF[purpose]);
@@ -195,11 +195,8 @@ export class WellnessController {
     if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
     if (purpose === "vital" && ageOn(new Date(p.birthDate), now) < VITAL_MIN_AGE) throw new ForbiddenException("Vitalwerte gibt es erst ab 14 Jahren.");
     if (role === "parent" && !(await minorsAllowedFor(this.db, a.clubId, purpose))) throw new ForbiddenException("Der Verein nutzt diesen Bereich nicht für Minderjährige.");
-    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose }, async (tx) => {
-      const has = await tx.select({ id: s.consents.id }).from(s.consents).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose),
-        eq(s.consents.guardianUserId, a.userId), isNull(s.consents.revokedAt)));
-      if (!has.length) await tx.insert(s.consents).values({ playerId, guardianUserId: a.userId, purpose, grantedAt: now });
-    });
+    const textVersion = shownConsentText(body, purpose);
+    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose }, (tx) => insertConsent(tx, a.userId, playerId, purpose, textVersion, now));
     return { state: (await consentStates(this.db, a.clubId, [p], purpose, now)).get(p.id) };
   }
 

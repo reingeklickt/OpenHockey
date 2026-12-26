@@ -176,7 +176,7 @@ describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
     await send(coach, "post", `/videos/${videoId}/markers`, { atMs: 5000, buttonId: goal, playerIds: [ben] }).expect(403);
     const parent = await login("eltern1@dummy.test");
     expect((await parent.get("/me/video-consents").expect(200)).body.players).toEqual([expect.objectContaining({ playerId: ben, state: "needs_parent", canGrant: true })]);
-    await send(parent, "put", `/me/video-consents/${ben}`).expect(200);
+    await send(parent, "put", `/me/video-consents/${ben}`, { textVersion: 1 }).expect(200);
     await send(coach, "post", `/videos/${videoId}/markers`, { atMs: 99_000, buttonId: goal }).expect(400);
     const m = (await send(coach, "post", `/videos/${videoId}/markers`, { atMs: 8000, buttonId: goal, note: "Konter", playerIds: [ben] }).expect(201)).body.id;
     await send(await login("manager@dummy.test"), "post", `/videos/${videoId}/markers`, { atMs: 1000, buttonId: goal }).expect(404);

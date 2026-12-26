@@ -18,13 +18,13 @@ Ein kleiner virtueller Server (VPS) bei einem Hoster reicht. Ein Rechner im Vere
 - Linux mit Langzeitpflege, z. B. Debian 12 oder 13, Ubuntu 24.04 LTS.
 - Docker Engine 25 oder neuer mit dem Compose-Plugin (aus den Paketquellen von Docker, nicht die alte `docker-compose`-Fassung).
 - `git` und `curl`.
-- Ein TLS-Proxy mit automatischem Zertifikat, z. B. Caddy (Apache-2.0), siehe [Betrieb.md, TLS-Proxy](Betrieb.md#tls-proxy-davor).
+- Ein TLS-Proxy mit automatischem Zertifikat: Caddy (Apache-2.0) ist als Zusatzdienst dabei, ein eigener geht auch, siehe [Betrieb.md, TLS-Proxy](Betrieb.md#tls-proxy-davor).
 - Automatische Sicherheitsupdates des Systems (z. B. `unattended-upgrades`).
 
 ## 3. Netz
 
 - **Domain:** ein Name wie `openhockey.verein.example` mit DNS-Eintrag (A und bei IPv6 AAAA) auf den Server. Ohne Domain gibt es kein Zertifikat, ohne Zertifikat keine Anmeldung, kein Push und keine App auf dem Handy.
-- **Von außen erreichbar:** Port 443 (HTTPS) und 80 (nur für das Zertifikat und die Umleitung auf HTTPS). SSH (22) nur für die Betreuer, am besten nur mit Schlüssel. Port 3000 der Web-App nicht von außen (`WEB_PORT=127.0.0.1:3000`).
+- **Von außen erreichbar:** Port 443 (HTTPS) und 80 (nur für das Zertifikat und die Umleitung auf HTTPS). SSH (22) nur für die Betreuer, am besten nur mit Schlüssel. Port 3000 der Web-App ist ohne weitere Angabe nur auf dem Server selbst erreichbar.
 - **Nach außen erlaubt:** 443 (Zertifikate, Push-Dienste der Browser, Microsoft Graph, Docker- und Paketquellen beim Update) und je nach Mailversand 587 oder 465 (SMTP). Manche Hoster sperren SMTP-Ports anfangs, dann hilft Microsoft Graph über 443 oder eine Freigabe beim Hoster.
 
 ## 4. Mail
@@ -33,7 +33,7 @@ OpenHockey verschickt Einladungen, „Passwort vergessen“, Erinnerungen und Mi
 
 - **Absender:** ein eigenes Postfach des Vereins, z. B. `openhockey@verein.example`. Bei Microsoft 365 reicht ein freigegebenes Postfach, das braucht keine eigene Lizenz.
 - **Microsoft 365 (auch Business Basic):** über Microsoft Graph oder SMTP mit App-Token, beides ohne Passwort. SMTP mit Benutzer und Passwort schaltet Microsoft ab Ende Januar 2027 schrittweise ab. Einrichtung in [Betrieb.md, Mail](Betrieb.md#mail).
-- **Andere Anbieter oder eigener Mailserver:** SMTP mit Benutzer und Passwort über `SMTP_URL`.
+- **Andere Anbieter oder eigener Mailserver:** SMTP mit Benutzer und Passwort über `SMTP_URL`. Der Server muss verschlüsselt annehmen (STARTTLS oder `smtps://`) und ein gültiges Zertifikat haben.
 - **Zustellung:** SPF, DKIM und DMARC der Domain müssen den Absender erlauben, sonst landen Mails im Spam. Bei Microsoft 365 sind SPF und DKIM für die eigene Domain einmal im Admin Center einzuschalten.
 - **Mengen:** Exchange Online lässt je Postfach 30 Mails in der Minute und 10.000 Empfänger am Tag zu. OpenHockey hält die 30 je Minute bei Microsoft 365 von selbst ein (`MAIL_MAX_PER_MINUTE`).
 

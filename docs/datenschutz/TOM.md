@@ -29,10 +29,12 @@
 - Video: Upload nur nach Prüfung von Sitzung, Verein, Modul, Recht und Größe (`apps/api/src/video-upload.ts`); das Original wird nach dem Umwandeln gelöscht (`apps/api/src/video-worker.ts`). Abspielen nur über signierte Links, die nach 4 Stunden ablaufen (HMAC, `apps/api/src/video-token.ts`); Ausschnitte liefern nur ihre eigenen Teile des Videos.
 
 **Nachvollziehbarkeit**
-- Jede schreibende Aktion steht mit Konto, Zeit und Gegenstand im Audit-Log, in derselben Transaktion wie die Änderung (`packages/db/src/write.ts`).
+- Jede schreibende Aktion steht mit Konto, Zeit und Gegenstand im Audit-Log, in derselben Transaktion wie die Änderung (`packages/db/src/write.ts`). Bei der Spielfähigkeit steht dort nur, dass sie geändert wurde, nicht der Wert.
+- Zu jeder Einwilligung in einen sensiblen Bereich ist gespeichert, welche Fassung des Textes angezeigt wurde (`consents.text_version`, alle Fassungen unter `packages/shared/consent-texts/`).
+- Antworten der API werden nicht zwischengespeichert (`Cache-Control: no-store`, Ausnahmen: Bilder, Videos und Kalender-Abo).
 
 **Verschlüsselung**
-- Transport: HTTPS über einen TLS-Proxy vor der App (Betreiber, siehe `docs/Betrieb.md`); HSTS-Header gesetzt (`apps/web/next.config.mjs`).
+- Transport: HTTPS über einen TLS-Proxy vor der App (mitgeliefert als Compose-Profil `tls` oder eigener, siehe `docs/Betrieb.md`); die App selbst ist ohne weitere Angabe nur auf dem Server erreichbar; HSTS-Header gesetzt (`apps/web/next.config.mjs`). Mails gehen im Betrieb nur verschlüsselt an den Mailserver (`apps/api/src/mailer.ts`).
 - Gespeicherte Geheimnisse (API-Schlüssel der Vereine, Push-Schlüssel der Geräte) mit AES-256-GCM verschlüsselt (`packages/db/src/secretbox.ts`, Schlüssel aus `APP_SECRET`).
 - Push-Inhalte Ende-zu-Ende verschlüsselt (RFC 8291, `apps/api/src/push.ts`); nur Push-Dienste von Google, Mozilla, Apple und Microsoft erlaubt.
 
@@ -43,7 +45,7 @@
 - Automatische Löschfristen, siehe [Loeschkonzept.md](Loeschkonzept.md).
 
 **Verfügbarkeit und Wiederherstellung**
-- Tägliche Sicherung der Datenbank mit Rotation (`docker-compose.yml`, Dienst `backup`), Wiederherstellung mit `scripts/restore.sh`; beides prüft die CI bei jedem Pull Request (`scripts/smoke-compose.sh`).
+- Tägliche Sicherung der Datenbank mit Rotation (`docker-compose.yml`, Dienst `backup`), Wiederherstellung mit `scripts/restore.sh`, das seitdem erledigte Löschungen nachholt; beides prüft die CI bei jedem Pull Request (`scripts/smoke-compose.sh`).
 - Update mit Sicherung direkt davor (`scripts/update.sh`). Automatischer Neustart aller Dienste, Health-Check mit Datenbank- und Mail-Prüfung (`/api/health`).
 - Hinweis in der Verwaltung, wenn Mails nicht zugestellt werden konnten.
 

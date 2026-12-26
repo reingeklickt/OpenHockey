@@ -44,8 +44,8 @@ describe("Betrieb: QA 14.12. (Checkliste docs/Betrieb.md)", () => {
   // ISSUE-001: Compose hängt `ports` aus einer docker-compose.override.yml an die vorhandenen an, statt sie zu ersetzen.
   // Der frühere Doku-Tipp `ports: ["127.0.0.1:3000:3000"]` band Port 3000 doppelt, die Web-App startete nicht mehr.
   it("Web-Port ist über WEB_PORT einstellbar, die Doku nennt keinen override für ports", () => {
-    expect(service("web")).toMatch(/ports: \["\$\{WEB_PORT:-3000\}:3000"\]/);
-    expect(read(".env.example")).toMatch(/^WEB_PORT=/m);
+    expect(service("web")).toMatch(/ports: \["\$\{WEB_PORT:-127\.0\.0\.1:3000\}:3000"\]/);
+    expect(read(".env.example")).toMatch(/^WEB_PORT=127\.0\.0\.1:3000$/m);
     const betrieb = read("docs/Betrieb.md");
     expect(betrieb).toMatch(/WEB_PORT=127\.0\.0\.1:3000/);
     expect(betrieb).not.toMatch(/override\.yml[^\n]*ports/);

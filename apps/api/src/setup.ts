@@ -16,6 +16,8 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   // v0.9.0 Teil C: Fehlertexte in der Sprache der Anfrage (Cookie oh-locale, sonst Accept-Language).
   app.useGlobalFilters(new I18nExceptionFilter(app.getHttpAdapter()));
   const say = (req: express.Request, text: string) => translateServerText(text, requestLocale(req));
+  // Antworten mit personenbezogenen Daten nicht zwischenspeichern. Bilder, Videos und Kalender-Abo setzen ihren eigenen Wert.
+  app.getHttpAdapter().getInstance().use((_req: express.Request, res: express.Response, next: express.NextFunction) => { res.setHeader("Cache-Control", "no-store"); next(); });
   if (origins) {
     // Schreibende Aufrufe mit fremder Herkunft ablehnen (zusätzlich zu SameSite=Lax). Ohne Origin-Header (curl, Server-zu-Server) bleibt es erlaubt.
     app.getHttpAdapter().getInstance().use((req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -34,14 +36,17 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   const TEST_DAY_IMPORT_PATH = /^\/test-days\/[0-9a-f-]{36}\/import(\/preview)?$/;
   // Fitnessdaten per CSV (Vorschau und Übernehmen), gleiche Grenze (#236).
   const FITNESS_IMPORT_PATH = /^\/players\/[0-9a-f-]{36}\/fitness\/[a-z]+\/(preview|import)$/;
-  // Testverein als Datei (gut 1 MB).
+  // Testverein als Datei (knapp 2 MB, zwei Saisons).
   const CLUB_FILE_PATHS = ["/club/test-club-import", "/first-run/test-club"];
+  // „Daten importieren“: eine CSV je Bereich.
+  const DATA_IMPORT_PATH = /^\/imports\/[a-z-]+$/;
   // Nur die Importe dürfen größere Bodys schicken (Datei bis 1 MB im JSON).
   const bigJson = express.json({ limit: "2mb" });
+  const clubFileJson = express.json({ limit: "4mb" });
   // M13: Bild an einer Übung als rohe Bytes (Typ prüft sharp an den Bytes, nicht am Header).
   const image = express.raw({ type: () => true, limit: EXERCISE_IMAGE_UPLOAD_MAX });
-  const isFileImport = (path: string) => CLUB_FILE_PATHS.includes(path) || path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) || TEST_DAY_IMPORT_PATH.test(path) || FITNESS_IMPORT_PATH.test(path) || path === "/tests/packages";
-  const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : isFileImport(path) ? bigJson : json);
+  const isFileImport = (path: string) => path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) || TEST_DAY_IMPORT_PATH.test(path) || FITNESS_IMPORT_PATH.test(path) || path === "/tests/packages" || DATA_IMPORT_PATH.test(path);
+  const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : CLUB_FILE_PATHS.includes(path) ? clubFileJson : isFileImport(path) ? bigJson : json);
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => req.path.startsWith(VIDEO_UPLOAD_PATH) ? next() :
     parserFor(req.path)(req, res, (err?: any) => {
       // Express 5 lässt den Body ohne Inhalt (oder bei fremdem Content-Type) undefined, Express 4 setzte {}. So nennen die

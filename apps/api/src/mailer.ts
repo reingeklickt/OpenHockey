@@ -1,6 +1,6 @@
 import { ConfidentialClientApplication } from "@azure/msal-node";
 import nodemailer from "nodemailer";
-import type { Config } from "./config";
+import { isInternalHost, type Config } from "./config";
 
 export interface Mail { to: string; subject: string; text: string }
 export type SendMail = (m: Mail) => Promise<void>;
@@ -60,8 +60,18 @@ export function createMailer(cfg: Config, deps: MailerDeps = {}): SendMail {
     const from = smtpOAuthFrom(cfg);
     return async (m) => { await transport.sendMail({ from, ...m }); };
   }
-  const transport = nodemailer.createTransport(cfg.SMTP_URL);
+  const transport = nodemailer.createTransport(smtpOptions(cfg));
   return async (m) => { await transport.sendMail({ from: cfg.MAIL_FROM, ...m }); };
+}
+
+/**
+ * SMTP mit Passwort: im Betrieb nur verschlüsselt (STARTTLS Pflicht bei `smtp://`), außer zu einem Dienst auf demselben Rechner.
+ * Bietet der Mailserver kein TLS, scheitert der Versand sichtbar, statt Einladungslinks offen zu verschicken.
+ */
+export function smtpOptions(cfg: Pick<Config, "SMTP_URL" | "NODE_ENV">) {
+  const u = new URL(cfg.SMTP_URL!);
+  const force = cfg.NODE_ENV === "production" && u.protocol === "smtp:" && !isInternalHost(u.hostname);
+  return { url: cfg.SMTP_URL!, ...(force ? { requireTLS: true } : {}) };
 }
 
 /**

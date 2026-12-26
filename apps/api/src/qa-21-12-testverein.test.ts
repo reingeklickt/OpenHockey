@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedTestverein } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -47,13 +47,13 @@ describe("QA 21.12. Testverein", () => {
   it("ISSUE-003: Teamauswahlen in natürlicher Reihenfolge (U9 vor U11 vor U20)", async () => {
     const agent = await login("vorsitz@testverein.test");
     const me = (await agent.get("/me").expect(200)).body;
-    expect(youth(me.teams.map((t: any) => t.name))).toEqual(["U9", "U11", "U13", "U15", "U17", "U20"]);
+    expect(youth(me.teams.filter((t: any) => !t.archived).map((t: any) => t.name))).toEqual(["U9", "U11", "U13", "U15", "U17", "U20"]);
     const targets = (await agent.get("/announcements/targets").expect(200)).body;
     expect(youth(targets.teams.map((t: any) => t.name))).toEqual(["U9", "U11", "U13", "U15", "U17", "U20"]);
   });
 
   it("ISSUE-004: Teamwechsel bietet keine archivierten Teams an, Spieler nach Nachname", async () => {
-    const [cur] = await db.select().from(s.teams).where(and(eq(s.teams.clubId, clubId), eq(s.teams.name, "U15")));
+    const [cur] = await db.select().from(s.teams).where(and(eq(s.teams.clubId, clubId), eq(s.teams.name, "U15"), isNull(s.teams.archivedAt)));
     const [old] = await db.insert(s.teams).values({ clubId, seasonId: cur!.seasonId, areaId: cur!.areaId, ageGroup: cur!.ageGroup, name: "U15 (Vorsaison)", archivedAt: new Date(Date.now() - 864e5) }).returning();
     const opts = (await (await login("kader@testverein.test")).get("/transfer-requests/options").expect(200)).body;
     expect(opts.teams.map((t: any) => t.id)).not.toContain(old!.id);
@@ -69,7 +69,7 @@ describe("QA 21.12. Testverein", () => {
   });
 
   it("ISSUE-005: Zusagenliste am Termin nach Nachname", async () => {
-    const [u15] = await db.select().from(s.teams).where(and(eq(s.teams.clubId, clubId), eq(s.teams.name, "U15")));
+    const [u15] = await db.select().from(s.teams).where(and(eq(s.teams.clubId, clubId), eq(s.teams.name, "U15"), isNull(s.teams.archivedAt)));
     const [ev] = await db.select().from(s.events).where(and(eq(s.events.teamId, u15!.id), gt(s.events.startsAt, new Date()))).limit(1);
     const r = (await (await login("trainer@testverein.test")).get(`/events/${ev!.id}/rsvps`).expect(200)).body;
     expect(r.players.length).toBeGreaterThan(20);

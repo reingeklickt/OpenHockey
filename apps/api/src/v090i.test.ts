@@ -83,7 +83,7 @@ async function enable() {
 async function ready(ben: string) {
   await enable();
   const p1 = await login("eltern1@dummy.test");
-  await send(p1, "put", `/me/wellness-consents/${ben}/${CONSENT}`).expect(200);
+  await send(p1, "put", `/me/wellness-consents/${ben}/${CONSENT}`, { textVersion: 1 }).expect(200);
   return p1;
 }
 
@@ -107,7 +107,7 @@ describe("v0.9.0 Teil I: Fitnessdaten (Datei-Import)", () => {
     const st = (await p1.get(`/players/${ben}/fitness`).expect(200)).body;
     expect(st.adapters).toEqual([expect.objectContaining({ id: "csv", state: "needs_parent", values: 0 })]);
     await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: csv() }).expect(403);
-    await send(p1, "put", `/me/wellness-consents/${ben}/${CONSENT}`).expect(200);
+    await send(p1, "put", `/me/wellness-consents/${ben}/${CONSENT}`, { textVersion: 1 }).expect(200);
     await send(admin, "put", "/club/modules/load", { enabled: false }).expect(200);
     const r = (await send(p1, "post", `/players/${ben}/fitness/csv/preview`, { csv: csv() }).expect(200)).body;
     expect(r.errors[0].message).toMatch(/ausgeschalteten Bereich: minuten, anstrengung/);

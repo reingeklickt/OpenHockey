@@ -29,9 +29,9 @@ In `.env` setzen:
 |---|---|
 | `POSTGRES_PASSWORD` | langes Zufallspasswort (`openssl rand -base64 24`) |
 | `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel verschlüsselt |
-| `WEB_PORT` | `127.0.0.1:3000`, wenn der TLS-Proxy auf demselben Server läuft (siehe unten). Voreinstellung `3000` (von außen erreichbar) |
+| `WEB_PORT` | wo die Web-App ohne TLS lauscht. Voreinstellung `127.0.0.1:3000` (nur auf dem Server selbst); nur ändern, wenn der Proxy auf einem anderen Rechner läuft (siehe [TLS-Proxy](#tls-proxy-davor)) |
 | `WEB_URL` | öffentliche Adresse mit `https://`, z. B. `https://openhockey.verein.example` |
-| `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587`. Für Microsoft 365 siehe [Mail](#mail) |
+| `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587`. Im Betrieb nur verschlüsselt, siehe [Mail](#mail) |
 | `MAIL_FROM` | Absender, z. B. `EC Musterstadt <openhockey@verein.example>` |
 | `MAIL_TRANSPORT`, `SMTP_OAUTH`, `MS_*` | nur für Microsoft 365 ohne SMTP-Passwort, siehe [Mail](#mail) |
 | `MAIL_MAX_PER_MINUTE` | optional, höchstens so viele Mails je Minute, 4 bis 10000 (leer: ohne Grenze, bei Microsoft 365 automatisch 30) |
@@ -40,7 +40,7 @@ In `.env` setzen:
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
 | `BACKUP_TZ` | optional, Zeitzone für die nächtliche Sicherung um 3 Uhr, Voreinstellung `Europe/Berlin` |
-| `COMPOSE_PROFILES` | optional `video`, wenn der Verein den Bereich „Video“ nutzt (startet den Dienst `video-worker`, siehe unten) |
+| `COMPOSE_PROFILES` | `tls` startet den mitgelieferten TLS-Proxy (siehe unten), `video` den Dienst `video-worker` für den Bereich „Video“. Beides: `tls,video` |
 | `VIDEO_STORAGE`, `S3_*` | optional ab v0.9.1: umgewandelte Videos in einem S3-kompatiblen Speicher statt im Volume, siehe „Video“ unten |
 
 Starten:
@@ -56,28 +56,24 @@ Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unles
 
 ### TLS-Proxy davor
 
-Die Web-App lauscht auf Port 3000 ohne TLS. Davor gehört ein Proxy mit Zertifikat. Beispiel mit [Caddy](https://caddyserver.com) (Apache-2.0), holt das Zertifikat selbst:
+Die Web-App lauscht auf Port 3000 ohne TLS und ist ohne weitere Angabe nur auf dem Server selbst erreichbar. Davor gehört ein Proxy mit Zertifikat. Es gibt zwei Wege.
 
-```caddyfile
-openhockey.verein.example {
-	reverse_proxy 127.0.0.1:3000
-	log {
-		output file /var/log/caddy/openhockey.log {
-			roll_keep_for 168h
-		}
-		# Die Kalender-Abo-Links enthalten einen geheimen Schlüssel im Pfad: im Log schwärzen.
-		format filter {
-			fields {
-				request>uri regexp ^/api/calendar/.* /api/calendar/***
-			}
-		}
-	}
-}
+**Mitgelieferter Proxy (empfohlen, wenn auf dem Server noch keiner läuft).** In `.env` eintragen und neu starten:
+
+```bash
+WEB_URL=https://openhockey.verein.example
+COMPOSE_PROFILES=tls          # mit Video: COMPOSE_PROFILES=tls,video
 ```
 
-Port 3000 sollte dann nicht mehr von außen erreichbar sein: in `.env` `WEB_PORT=127.0.0.1:3000` setzen und `docker compose up -d` ausführen. Eine Firewall wie `ufw` allein reicht nicht, Docker öffnet veröffentlichte Ports an ihr vorbei. Nicht über eine `docker-compose.override.yml` lösen: Compose hängt dort angegebene Ports an die vorhandenen an, Port 3000 wäre doppelt belegt und die Web-App startet nicht.
+Der Dienst `caddy` ([Caddy](https://caddyserver.com), Apache-2.0) nimmt die Adresse aus `WEB_URL`, holt und erneuert das Zertifikat selbst und leitet `http` auf `https` um. Dafür müssen die Ports 80 und 443 von außen erreichbar und frei sein, und der DNS-Eintrag muss schon auf den Server zeigen. Das Zugriffsprotokoll liegt im Volume `caddydata`, jeden Tag eine neue Datei, nach 7 Tagen gelöscht; geheime Schlüssel in Adressen (Kalender-Abo, Links zum Passwort-Setzen) sind darin geschwärzt. Ansehen: `docker compose exec caddy tail /data/access/openhockey.log`. Kommt kein Zertifikat, steht der Grund in `docker compose logs caddy`.
 
-**Größe der Anfragen:** Caddy begrenzt sie nicht. nginx lässt ohne Einstellung nur 1 MB durch und lehnt dann größere Dateien ab, zum Beispiel den mitgelieferten Testverein (gut 1 MB) oder Bilder zu Übungen (bis 5 MB). Deshalb im `server`-Block `client_max_body_size 8m;` setzen, das reicht auch für Videos.
+**Eigener Proxy.** Wer schon einen betreibt, lässt das Profil `tls` weg und leitet auf `127.0.0.1:3000` weiter. Als Vorlage für das Protokoll dient [docker/Caddyfile](../docker/Caddyfile): Die Adressen der Kalender-Abos (`/api/calendar/…`) und Links mit `token=` enthalten geheime Schlüssel und gehören geschwärzt.
+
+- Läuft der Proxy auf einem **anderen Rechner**, in `.env` die Adresse des Servers im internen Netz eintragen, z. B. `WEB_PORT=10.0.0.5:3000`. Der Weg vom Proxy zum Server ist dann unverschlüsselt und gehört in ein eigenes, nicht öffentliches Netz.
+- Nie nur `WEB_PORT=3000`: Dann ist die App ohne TLS von überall erreichbar. Eine Firewall wie `ufw` hilft nicht, Docker öffnet veröffentlichte Ports an ihr vorbei.
+- Nicht über eine `docker-compose.override.yml` lösen: Compose hängt dort angegebene Ports an die vorhandenen an, Port 3000 wäre doppelt belegt und die Web-App startet nicht.
+
+**Größe der Anfragen:** Caddy begrenzt sie nicht. nginx lässt ohne Einstellung nur 1 MB durch und lehnt dann größere Dateien ab, zum Beispiel den mitgelieferten Testverein (knapp 2 MB) oder Bilder zu Übungen (bis 5 MB). Deshalb im `server`-Block `client_max_body_size 8m;` setzen, das reicht auch für Videos.
 
 ## Mail
 
@@ -186,9 +182,13 @@ Ohne `--password-file` fragt restic nach dem Passwort und bricht im Cronjob jede
 sudo scripts/restore.sh backups/daily/openhockey-20261212.sql.gz
 ```
 
-Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fragt dann nach: Eingabe `WIEDERHERSTELLEN`. Danach stoppt es die App, legt die Datenbank leer neu an, spielt die Sicherung ein (bricht beim ersten Fehler ab), bringt das Schema mit den Migrationen auf den Stand des Codes und startet alles wieder.
+Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fragt dann nach: Eingabe `WIEDERHERSTELLEN`. Danach stoppt es die App, legt die Datenbank leer neu an, spielt die Sicherung ein (bricht beim ersten Fehler ab), bringt das Schema mit den Migrationen auf den Stand des Codes, holt Löschungen nach und startet alles wieder.
 
-- **Alles, was nach der Sicherung eingetragen wurde, ist danach weg.** Seitdem erledigte Löschungen (Anonymisieren, Konto löschen) erneut ausführen; das Audit-Log zeigt sie.
+- **Alles, was nach der Sicherung eingetragen wurde, ist danach weg.** Auch Passwörter, Rollen und Trainerstab stehen wieder auf dem Stand der Sicherung: Wem seitdem Rechte entzogen wurden, dem müssen sie erneut entzogen werden.
+- **Löschungen holt das Skript nach.** Bevor es die alte Datenbank löscht, schreibt es eine Liste nach `backups/pending/` (nur IDs und Zeitpunkte). Nach dem Einspielen und vor dem Start der App werden damit erneut ausgeführt: anonymisierte Spieler, gelöschte und deaktivierte Konten, Widerrufe von Einwilligungen samt Daten und einzeln gelöschte Gesundheitseinträge. Die Liste liegt danach unter `backups/pending/erledigt/` und gilt für weitere Wiederherstellungen mit; `backup-now.sh` (auch bei jedem Update) löscht sie, sobald keine Sicherung mehr so alt sein kann, bei der Voreinstellung nach gut vier Monaten. Andere Löschungen (z. B. ein Termin oder ein einzelner Messwert) sind nicht dabei.
+- **Alle müssen sich neu anmelden.** Links zum Passwort-Setzen aus der Sicherung gelten nicht mehr, und ungesendete Mails daraus gehen nicht raus. Offene Einladungen deshalb neu schicken.
+- **Bricht das Skript ab:** Ursache beheben und denselben Befehl erneut aufrufen. OpenHockey bis dahin nicht von Hand starten, sonst sind gelöschte Daten wieder sichtbar. Die Liste bleibt bis zum Erfolg liegen.
+- **Alte Datenbank kaputt oder neuer Server:** Dann gibt es keine Liste, und das Skript verlangt zusätzlich die Eingabe `OHNE-LOESCHLISTE`. Löschungen seit der Sicherung sind dann nicht bekannt, bei einer täglichen Kopie außer Haus höchstens die des letzten Tages. Wer in dieser Zeit eine Löschung oder einen Widerruf bearbeitet hat, wiederholt sie von Hand; Hinweise geben die Mails an die Admins zu Löschanträgen.
 - Eine Sicherung aus einer älteren Version lässt sich in eine neuere einspielen (die Migrationen laufen danach). Umgekehrt nicht: zuerst den Code auf die Version der Sicherung zurückstellen.
 - Eine Kopie von außer Haus vorher wieder als Datei auf den Server holen (`restic restore`).
 
@@ -208,6 +208,11 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 ```
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
+
+**Update von v0.10.1:** Zwei Migrationen (`0047`, `0048`) laufen von selbst. `0047` ergänzt nur (Wechselfrist und Vereinswechsel). `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben.
+
+- **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. Ab dieser Version warnt `update.sh` davor.
+- **Mail** geht nur noch verschlüsselt raus. Mit `smtp://` muss der Mailserver STARTTLS mit gültigem Zertifikat anbieten, sonst scheitert der Versand und die Verwaltung zeigt einen Hinweis. Ausgenommen sind Mailserver auf demselben Rechner (`localhost`) oder im Compose-Netz. Angaben wie `?ignoreTLS=true` oder `?tls.rejectUnauthorized=false` in `SMTP_URL` lehnt der Start ab.
 
 **Update von v0.10.0:** Keine Migration, in `.env` ist nichts Neues nötig, nur Fehlerbehebungen (siehe CHANGELOG).
 
@@ -274,7 +279,7 @@ Die Protokolle rotieren (je Dienst höchstens 5 Dateien zu 10 MB). Sie können F
 Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 
 - [ ] `.env` vollständig, `chmod 600 .env`, `chmod 700 backups`
-- [ ] TLS-Proxy mit gültigem Zertifikat, Port 3000 nicht von außen erreichbar (`WEB_PORT=127.0.0.1:3000`)
+- [ ] TLS-Proxy mit gültigem Zertifikat (Profil `tls` oder eigener), Port 3000 nicht von außen erreichbar: `curl http://<öffentliche Adresse>:3000` von einem anderen Rechner scheitert
 - [ ] Verein im Browser eingerichtet, Anmeldung geht, eine Einladung unter „Verwaltung“ kommt per Mail an
 - [ ] Impressum, Datenschutz und die installierte Version (mit Commit) erscheinen in der Fußzeile
 - [ ] `scripts/backup-now.sh`, dann `scripts/restore.sh` mit dieser Datei auf einer Testinstallation

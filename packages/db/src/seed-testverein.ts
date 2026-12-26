@@ -1,16 +1,18 @@
 import { hashPassword } from "better-auth/crypto";
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { addDaysKeepLocalTime, ADULT_AGE, ageOn, localDate, localToUtc } from "@openhockey/shared";
 import { createDb, type Db } from "./client";
 import * as s from "./schema";
 import { seedMetricTemplate } from "./metrics";
 import { seedTestvereinHistory, type HistoryCounts } from "./seed-testverein-history";
+import { fixtureOn, periodMinutesOf, seedTestvereinSeasons, type SeasonsCounts } from "./seed-testverein-seasons";
 
 /**
  * Großer Testverein mit erfundenen Personen: drei Abteilungen (Herren, Frauen, Nachwuchs), zwölf Teams von der Laufschule
  * bis zur ersten Mannschaft, Vorstand mit Ämtern, Jugendleitung, Trainerstab je Team, Eltern, Hallen, Eiszeiten,
  * Trainings der nächsten drei Wochen, Ligaspiele mit Helferdiensten und einige Zusagen. Dazu der bisherige Saisonverlauf
- * (`seed-testverein-history.ts`): Anwesenheit, Ergebnisse, Statistik, Leistungstests, Mitteilungen und mehr.
+ * (`seed-testverein-history.ts`): Anwesenheit, Ergebnisse, Statistik, Leistungstests, Mitteilungen und mehr. Vorsaison, ganzer
+ * Spielplan, Vereinswechsel, Lizenzen und Trainingspläne kommen aus `seed-testverein-seasons.ts`.
  *
  * Alle Namen, Orte, Adressen und Gegner sind erfunden. Die Daten sind bei jedem Lauf gleich (fester Zufallsstartwert),
  * nur die Termine hängen am Tag des Anlegens, damit sie in der Zukunft liegen. Verweigert den Start in Produktion.
@@ -21,7 +23,9 @@ export const TESTVEREIN_DOMAIN = "testverein.test";
 const TZ = "Europe/Berlin";
 /** Wie der Standard von club_settings.parent_proxy_age_limit (der Seed setzt keinen eigenen Wert). */
 const PARENT_PROXY_AGE = 16;
-const SEASON = { name: "2026/27", startDate: "2026-08-01", endDate: "2027-07-31" } as const;
+/** Wechselfrist: erfundener Zeitraum zum Ausprobieren, keine Vorgabe eines Verbands. */
+const SEASON = { name: "2026/27", startDate: "2026-08-01", endDate: "2027-07-31", transferFrom: "2026-06-01", transferTo: "2026-08-31" } as const;
+const PREVIOUS_SEASON = { name: "2025/26", startDate: "2025-08-01", endDate: "2026-07-31", transferFrom: "2025-06-01", transferTo: "2025-08-31" } as const;
 
 type Position = "goalie" | "defense" | "forward";
 type StaffRole = (typeof s.staffRoleEnum.enumValues)[number];
@@ -63,7 +67,7 @@ const TEAMS: TeamDef[] = [
   { key: "u15", name: "U15", ageGroup: "U15", area: "Nachwuchs", roster: [3, 8, 16], years: [2012, 2013], mixed: true, staff: [COACH, LEAD, CARE, CARE, CARE], ice: [[1, "17:00", "18:15", "main"], [3, "17:00", "18:15", "main"], [5, "16:00", "17:00", "small"]], league: "Schüler-Landesliga" },
   { key: "u13", name: "U13", ageGroup: "U13", area: "Nachwuchs", roster: [2, 7, 11], years: [2014, 2015], mixed: true, staff: [COACH, CO, LEAD, CARE], ice: [[2, "16:00", "17:15", "small"], [4, "16:00", "17:15", "small"], [6, "11:30", "12:45", "main"]], league: "Knaben-Liga" },
   { key: "u11", name: "U11", ageGroup: "U11", area: "Nachwuchs", roster: [2, 6, 10], years: [2016, 2017], mixed: true, staff: [COACH, CO, CARE], ice: [[1, "16:00", "17:00", "small"], [3, "16:00", "17:00", "small"], [6, "09:00", "10:00", "small"]], league: "Kleinschüler-Spielrunde" },
-  { key: "u9", name: "U9", ageGroup: "U9", area: "Nachwuchs", roster: { unassigned: 14, goalies: 2 }, years: [2018, 2019], mixed: true, staff: [COACH, CO, CARE], ice: [[2, "15:30", "16:30", "small"], [6, "10:00", "11:00", "small"]] },
+  { key: "u9", name: "U9", ageGroup: "U9", area: "Nachwuchs", roster: { unassigned: 14, goalies: 2 }, years: [2018, 2019], mixed: true, staff: [COACH, CO, CARE], ice: [[2, "15:00", "16:00", "small"], [6, "10:00", "11:00", "small"]] },
   { key: "ls", name: "Laufschule", ageGroup: "Laufschule", area: "Nachwuchs", roster: { unassigned: 14, goalies: 0 }, years: [2019, 2021], mixed: true, staff: [{ role: "head_coach", title: "Laufschulleitung" }, { role: "assistant_coach", title: "Laufschultrainer" }, CARE], ice: [[6, "08:00", "09:00", "small"]] },
 ];
 
@@ -90,7 +94,7 @@ const ascii = (x: string) =>
 export interface TestvereinResult {
   clubId: string;
   teams: Record<string, string>;
-  counts: { users: number; players: number; events: number; games: number } & HistoryCounts;
+  counts: { users: number; players: number; events: number; games: number } & HistoryCounts & SeasonsCounts;
 }
 
 export async function seedTestverein(db: Db): Promise<TestvereinResult> {
@@ -136,8 +140,8 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
 
     // ---------- Hallen ----------
     const venueRows = await tx.insert(s.venues).values([
-      { clubId, name: "Eisstadion Talsee", kind: "ice", address: "Am Eisweiher 1, 00000 Talsee (erfunden)" },
-      { clubId, name: "Trainingshalle Talsee (Eis 2)", kind: "ice", address: "Am Eisweiher 3, 00000 Talsee (erfunden)" },
+      { clubId, name: "Nordhalle", kind: "ice", address: "Am Eisweiher 1, 00000 Talsee (erfunden)" },
+      { clubId, name: "Südhalle", kind: "ice", address: "Am Eisweiher 3, 00000 Talsee (erfunden)" },
       { clubId, name: "Sporthalle Schulzentrum", kind: "hall", address: "Schulweg 8, 00000 Talsee (erfunden)" },
     ]).returning();
     const venue: Record<VenueKey, (typeof venueRows)[number]> = { main: venueRows[0]!, small: venueRows[1]!, hall: venueRows[2]! };
@@ -342,11 +346,15 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
 
     const startOfToday = localToUtc(`${today}T00:00`, TZ);
     const events: (typeof s.events.$inferInsert)[] = [];
+    const seriesByTeam: Record<string, string[]> = {};
     const isoWeekday = (d: Date) => { const w = new Date(`${localDate(d, TZ)}T12:00:00Z`).getUTCDay(); return w === 0 ? 7 : w; };
     const creator = (key: string) => coachesByTeam[key]![0]!;
     for (const t of TEAMS) {
-      const athletics: [number, string, string] | null = ["h1", "u20", "u17", "u15", "f1"].includes(t.key) ? [3, "18:00", "19:00"] : null;
+      // Athletik mittwochs nacheinander in derselben Halle.
+      const athleticsAt: Record<string, [number, string, string]> = { u17: [3, "16:00", "17:00"], f1: [3, "17:00", "18:00"], h1: [3, "18:00", "19:00"] };
+      const athletics = athleticsAt[t.key] ?? null;
       const series = [...t.ice.map(() => crypto.randomUUID()), crypto.randomUUID()];
+      seriesByTeam[t.key] = series;
       for (let d = 1; d <= 21; d++) {
         const day = addDaysKeepLocalTime(startOfToday, d, TZ);
         const date = localDate(day, TZ);
@@ -363,7 +371,7 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
     }
 
     // ---------- Wettbewerbe und Spiele (an den nächsten drei Wochenenden) ----------
-    interface G { team: string; date: string; time: string; home: boolean; opponent: string }
+    interface G { team: string; date: string; time: string; home: boolean; opponent: string; venue: VenueKey }
     const gamesPlan: G[] = [];
     const weekends: string[] = [];
     for (let d = 1; d <= 21 && weekends.length < 3; d++) {
@@ -372,14 +380,7 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
     }
     const nextDay = (date: string) => localDate(addDaysKeepLocalTime(localToUtc(`${date}T12:00`, TZ), 1, TZ), TZ);
     TEAMS.filter((t) => t.league).forEach((t, ti) => {
-      weekends.forEach((sat, w) => {
-        const sunday = t.area !== "Nachwuchs" || ["u20", "u17"].includes(t.key);
-        const home = (ti + w) % 2 === 0;
-        gamesPlan.push({
-          team: t.key, date: sunday ? nextDay(sat) : sat, home, opponent: OPPONENTS[(ti + w * 3) % OPPONENTS.length]!,
-          time: t.area === "Nachwuchs" ? (["u20", "u17"].includes(t.key) ? "12:30" : `${String(9 + (ti % 4) * 2).padStart(2, "0")}:00`) : (t.key === "h1" ? "19:00" : "17:00"),
-        });
-      });
+      weekends.forEach((sat) => gamesPlan.push({ team: t.key, ...fixtureOn(SEASON, t.key, ti, sat, OPPONENTS) }));
     });
     const gameEventIdx: number[] = [];
     for (const g of gamesPlan) {
@@ -387,28 +388,27 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
       gameEventIdx.push(events.length);
       events.push({
         teamId: teamId[g.team]!, type: "game", startsAt: start, endsAt: new Date(start.getTime() + 150 * 60_000),
-        location: g.home ? venue.main.name : `Auswärts bei ${g.opponent}`, venueId: g.home ? venue.main.id : null,
-        note: g.home ? "Treffpunkt 60 Minuten vor Spielbeginn in der Kabine." : "Abfahrt am Eisstadion, Fahrgemeinschaften bitte eintragen.",
+        location: g.home ? venue[g.venue].name : `Auswärts bei ${g.opponent}`, venueId: g.home ? venue[g.venue].id : null,
+        note: g.home ? "Treffpunkt 60 Minuten vor Spielbeginn in der Kabine." : "Abfahrt an der Nordhalle, Fahrgemeinschaften bitte eintragen.",
         createdBy: creator(g.team),
       });
     }
-    // Turnier der U9 am zweiten Wochenende (mehrere Spiele an einem Termin).
+    // Turnier der U9 am zweiten Wochenende (mehrere Spiele an einem Termin), sonntags früh in der Südhalle.
     if (weekends[1]) {
-      const start = localToUtc(`${weekends[1]}T09:00`, TZ);
+      const start = localToUtc(`${nextDay(weekends[1])}T08:00`, TZ);
       gameEventIdx.push(events.length);
-      events.push({ teamId: teamId.u9!, type: "tournament", startsAt: start, endsAt: new Date(start.getTime() + 6 * 3600_000), location: venue.main.name, venueId: venue.main.id, note: "Heimturnier mit vier Mannschaften", createdBy: creator("u9") });
+      events.push({ teamId: teamId.u9!, type: "tournament", startsAt: start, endsAt: new Date(start.getTime() + 6 * 3600_000), location: venue.small.name, venueId: venue.small.id, note: "Heimturnier mit vier Mannschaften", createdBy: creator("u9") });
     }
     const eventRows = events.length ? await tx.insert(s.events).values(events).returning() : [];
 
     const compRows = await tx.insert(s.competitions).values(
-      TEAMS.filter((t) => t.league).map((t) => ({ clubId, teamId: teamId[t.key]!, seasonId: season!.id, name: `${t.league} 2026/27`, kind: "league" })),
+      TEAMS.filter((t) => t.league).map((t) => ({ clubId, teamId: teamId[t.key]!, seasonId: season!.id, name: `${t.league} ${SEASON.name}`, kind: "league" })),
     ).returning();
     const compByTeam = new Map(compRows.map((c) => [c.teamId, c.id]));
     const [cupComp] = await tx.insert(s.competitions).values({ clubId, teamId: teamId.u9!, seasonId: season!.id, name: "Heimturnier U9", kind: "tournament" }).returning();
     const gameRows: (typeof s.games.$inferInsert)[] = gamesPlan.map((g, k) => {
       const ev = eventRows[gameEventIdx[k]!]!;
-      const youthShort = ["u13", "u11", "girls"].includes(g.team);
-      return { clubId, eventId: ev.id, teamId: ev.teamId, competitionId: compByTeam.get(ev.teamId) ?? null, opponent: g.opponent, home: g.home, periodMinutes: youthShort ? 15 : 20, createdBy: creator(g.team) };
+      return { clubId, eventId: ev.id, teamId: ev.teamId, competitionId: compByTeam.get(ev.teamId) ?? null, opponent: g.opponent, home: g.home, periodMinutes: periodMinutesOf(g.team), createdBy: creator(g.team) };
     });
     const tournament = weekends[1] ? eventRows[gameEventIdx.at(-1)!] : undefined;
     if (tournament) {
@@ -446,19 +446,32 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
     if (rsvps.length) await tx.insert(s.rsvps).values(rsvps);
 
     // ---------- Bisheriger Saisonverlauf (eigener Zufallsstart: ändert an den Daten oben nichts) ----------
+    const iceVenues = { main: { id: venue.main.id, name: venue.main.name }, small: { id: venue.small.id, name: venue.small.name } };
+    const teamsForSeed = TEAMS.map((t) => ({
+      key: t.key, id: teamId[t.key]!, name: t.name, league: !!t.league, coaches: coachesByTeam[t.key]!,
+      lead: staffRows.find((r) => r.teamId === teamId[t.key] && r.role === "team_manager")?.userId ?? null,
+      ice: t.ice.map(([weekday, from, to, v]) => ({ weekday, from, to, venue: venue[v] })),
+      players: idxOf(t.key).map((i) => ({ id: playerRows[i]!.id, birthYear: Number(plan[i]!.birth.slice(0, 4)), position: plan[i]!.position, answeredBy: answerer.get(playerRows[i]!.id)! })),
+      ageGroup: t.ageGroup, areaId: areaId[t.area], years: t.years, leagueName: t.league ?? null, series: seriesByTeam[t.key]!,
+    }));
     const history = await seedTestvereinHistory(tx, {
       clubId, timezone: TZ, seasonStart: SEASON.startDate, now, rand: rng(20270101), opponents: OPPONENTS, isFreeDay: isTrainingFreeDay,
-      homeVenue: venue.main, people: { chair: chair.id, squad: sport.id, youth: youth.id }, groups: { board: board.id },
-      teams: TEAMS.map((t) => ({
-        key: t.key, id: teamId[t.key]!, name: t.name, league: !!t.league, coaches: coachesByTeam[t.key]!,
-        lead: staffRows.find((r) => r.teamId === teamId[t.key] && r.role === "team_manager")?.userId ?? null,
-        ice: t.ice.map(([weekday, from, to, v]) => ({ weekday, from, to, venue: venue[v] })),
-        players: idxOf(t.key).map((i) => ({ id: playerRows[i]!.id, birthYear: Number(plan[i]!.birth.slice(0, 4)), position: plan[i]!.position, answeredBy: answerer.get(playerRows[i]!.id)! })),
-      })),
+      venues: iceVenues, people: { chair: chair.id, squad: sport.id, youth: youth.id }, groups: { board: board.id }, teams: teamsForSeed,
+    });
+
+    // ---------- Vorsaison, ganzer Spielplan, Vereinswechsel, Lizenzen, Trainingspläne (wieder eigener Zufallsstart) ----------
+    const nameRand = rng(20252026);
+    const numberOf = new Map(numbers.map((n) => [n.playerId, n.number]));
+    const knownUsers = new Set((await tx.select({ id: s.users.id }).from(s.users).where(inArray(s.users.email, ["eltern", "spieler", "spielerin"].map((x) => `${x}@${TESTVEREIN_DOMAIN}`)))).map((u) => u.id));
+    const seasons = await seedTestvereinSeasons(tx, {
+      clubId, timezone: TZ, now, rand: rng(20250801), season: { ...SEASON, id: season!.id }, previous: PREVIOUS_SEASON, teams: teamsForSeed, staff: staffRows, opponents: OPPONENTS, venues: iceVenues,
+      players: playerRows.map((p, i) => ({ id: p.id, team: plan[i]!.team, birthYear: Number(plan[i]!.birth.slice(0, 4)), female: plan[i]!.female, number: numberOf.get(p.id)!, answeredBy: answerer.get(p.id)! })),
+      known: playerRows.filter((p) => knownUsers.has(answerer.get(p.id)!)).map((p) => p.id), people: { youth: youth.id, squad: sport.id }, isFreeDay: isTrainingFreeDay,
+      name: (female) => [female ? FEMALE : MALE, LAST].map((xs) => xs[Math.floor(nameRand() * xs.length)]!) as [string, string],
     });
 
     await tx.insert(s.auditLog).values({ clubId, actorId: null, action: "club:create", subject: { name: TESTVEREIN_NAME, seed: "testverein" } });
-    return { clubId, teams: teamId, counts: { users: userCount, players: playerRows.length, events: eventRows.length, games: gameRows.length, ...history } };
+    return { clubId, teams: teamId, counts: { users: userCount, players: playerRows.length + seasons.transfersOut, events: eventRows.length, games: gameRows.length, ...history, ...seasons } };
   });
 }
 
@@ -467,6 +480,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   seedTestverein(db)
     .then((r) => {
       console.log(`Testverein „${TESTVEREIN_NAME}“ angelegt: ${r.counts.players} Spieler, ${r.counts.users} Konten, ${r.counts.events} Termine, ${r.counts.games} Spiele, dazu ${r.counts.trainings} vergangene Trainings, ${r.counts.finishedGames} beendete Spiele und ${r.counts.measurements} Testwerte.`);
+      console.log(`Zwei Saisons: ${r.counts.seasonGames} weitere Spiele und ${r.counts.seasonTrainings} weitere Trainings, ${r.counts.duties} Dienste, ${r.counts.transfersIn} Zugänge und ${r.counts.transfersOut} Abgänge, ${r.counts.licensedStaff} Personen mit Lizenz, ${r.counts.plans} Trainingspläne und ${r.counts.individualPlans} individuelle.`);
       console.log(`Logins (Passwort dummy-passwort): admin@, vorsitz@, kader@, jugend@, trainer@ (U15), manager@ (U15), eltern@, spieler@, spielerin@ … @${TESTVEREIN_DOMAIN}`);
       return pool.end();
     })

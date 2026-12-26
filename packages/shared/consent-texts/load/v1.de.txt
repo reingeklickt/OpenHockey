@@ -1,0 +1,3 @@
+Einwilligung Belastung
+
+Nach Training und Spiel fragt OpenHockey kurz, wie anstrengend es war und wie lange du dabei warst. Daraus entsteht die Belastung der Einheit und ein Verhältnis der letzten 7 zu den letzten 28 Tagen. Auch das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Belastungswerte sofort. Gespeichert wird höchstens 12 Monate.
