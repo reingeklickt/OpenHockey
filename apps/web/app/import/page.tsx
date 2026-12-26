@@ -80,16 +80,16 @@ export default function DataImport() {
             )}
             <Actions>
               <Button onPress={() => { setError(""); void download(`/imports/${id}/template`, `${t("vorlageDatei")}-${id}.csv`).catch((e) => setError(e.message)); }}><Download size={18} aria-hidden />{t("vorlage")}</Button>
-              <label className={f.fileLabel}>
+              <label className={`${f.fileLabel} ${st.pick}`}>
                 <Upload size={18} aria-hidden />{t("datei")}
                 <input className={f.file} type="file" accept=".csv,text/csv" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
             </Actions>
           </Surface>
-          {busy && <p role="status">{t("laeuft")}</p>}
-          {error && <Notice tone="error">{error}</Notice>}
+          {busy && <p role="status" className={st.result}>{t("laeuft")}</p>}
+          {error && <div className={st.result}><Notice tone="error">{error}</Notice></div>}
           {result && (
-            <div aria-live="polite">
+            <div className={st.result} aria-live="polite">
               {result.errorCount > 0 ? <Notice tone="error">{t("fehler", { n: result.errorCount })}</Notice>
                 : <Notice tone={result.applied ? "success" : undefined}>{t(result.applied ? "fertig" : "vorschau", { datei: file?.name ?? "" })} {t("zahlen", { neu: result.counts.new, ergaenzt: result.counts.updated, da: result.counts.exists })}{result.counts.invites > 0 ? ` ${t(result.applied ? "eingeladen" : "einladungen", { n: result.counts.invites })}` : ""}</Notice>}
               {result.errorCount > 0 && lines(result.errors, result.errorCount)}
