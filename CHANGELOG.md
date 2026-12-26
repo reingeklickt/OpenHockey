@@ -64,6 +64,8 @@ Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabel
 - Richtwerte: Wer den Altersbezug umstellt, verliert offene Änderungen an den Altersklassen nicht mehr. Die Verteilung im Verein zeigt immer den zuletzt gewählten Test und lässt sich nach einem Ladefehler neu laden.
 - Teamvergleich: Ein Team mit nur einem Testtag zeigt den letzten Wert, auch wenn vorher „Zwei Testtage“ gewählt war. Wer zu keinem Team gehört, sieht einen Hinweis statt „Lädt …“.
 - Nach dem Setzen eines neuen Passworts bestätigt die Anmeldeseite, dass es gespeichert ist.
+- Erfassen am Testtag, Live-Erfassung und Zusagen ohne Netz: Wer einen Wert korrigiert, während der vorige noch gesendet wird, verliert die Korrektur nicht mehr, wenn der Server den vorigen Wert ablehnt (#278).
+- Englische Oberfläche: Warum eine Video-Umwandlung gescheitert ist, steht in der Videoliste auf Englisch statt auf Deutsch.
 
 ## [0.10.1] - 2026-12-25
 
