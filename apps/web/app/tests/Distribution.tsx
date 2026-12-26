@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Distribution as Stats } from "@openhockey/shared";
 import { api } from "../../lib/api";
-import { Notice, Section, SelectField, SrOnly } from "../../lib/ui";
+import { Notice, Section, SelectField, SrOnly, TableScroll } from "../../lib/ui";
 import { fmtNumber } from "../../lib/tests/TestHistory";
 import st from "./tests.module.css";
 
@@ -37,7 +37,7 @@ export function Distribution({ tests, settingsKey }: { tests: { key: string; nam
       </SelectField>
       {error && <Notice tone="error">{error}</Notice>}
       {data && data.test.key === key && (
-        <div className={st.tableWrap}>
+        <TableScroll className={st.tableWrap}>
           <table className={st.table}>
             <caption><SrOnly>{t("caption", { test: data.test.name })}</SrOnly></caption>
             <thead>
@@ -65,7 +65,7 @@ export function Distribution({ tests, settingsKey }: { tests: { key: string; nam
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Section>
   );

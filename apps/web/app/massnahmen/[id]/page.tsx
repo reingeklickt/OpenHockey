@@ -59,7 +59,7 @@ export default function Massnahme({ params }: { params: Promise<{ id: string }> 
   return (
     <Shell title={d.title} back={{ href: "/massnahmen", label: tn("eintrag.massnahmen") }}>
       {error && <Notice tone="error">{error}</Notice>}
-      <p className={m.meta}>{t(`art.${d.kind}`)} · {dateRange(d.startsOn, d.endsOn)}{d.location ? ` · ${d.location}` : ""}<br />{t("ausTeams", { teams: d.teams.map((x) => x.name).join(", ") })}</p>
+      <p className={m.meta}>{t(`art.${d.kind}`)}, {dateRange(d.startsOn, d.endsOn)}{d.location ? `, ${d.location}` : ""}<br />{t("ausTeams", { teams: d.teams.map((x) => x.name).join(", ") })}</p>
       {d.note && <p className={m.note}>{d.note}</p>}
       {d.canManage && !editing && (
         <Actions>
@@ -256,7 +256,7 @@ function Events({ d, act, tz }: { d: Detail; act: Act; tz: string }) {
       {d.events.length === 0 ? <EmptyState icon={CalendarDays}>{t("keineTermine")}</EmptyState> : (
         <GroupedList>
           {d.events.map((e) => (
-            <Row key={e.id} sub={<>{fmt(e.startsAt, tz)} – {fmt(e.endsAt, tz)}{e.location ? ` · ${e.location}` : ""}</>}
+            <Row key={e.id} sub={<>{fmt(e.startsAt, tz)} – {fmt(e.endsAt, tz)}{e.location ? `, ${e.location}` : ""}</>}
               value={d.canManage ? <Button variant="plain" aria-label={t("terminLoeschen", { title: e.title })} onPress={() => act(() => api(`/measure-events/${e.id}`, { method: "DELETE" }))}><Trash2 size={18} aria-hidden /></Button> : undefined}>
               {e.title}
             </Row>
@@ -305,7 +305,7 @@ function Tasks({ d, act }: { d: Detail; act: Act }) {
             <Row key={x.id}
               sub={<span className={m.taskMeta}>
                 {x.assigneeName ? t("verantwortlich", { name: x.assigneeName }) : t("niemandVerantwortlich")}
-                {x.dueOn && <> · {t("faellig", { day: dayLabel(x.dueOn) })}</>}
+                {x.dueOn && <>, {t("faellig", { day: dayLabel(x.dueOn) })}</>}
                 {x.overdue && <StatusPill tone="error">{t("ueberfaellig")}</StatusPill>}
               </span>}
               value={<span className={m.taskMeta}>

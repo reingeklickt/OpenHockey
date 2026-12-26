@@ -61,6 +61,7 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "video:annotate": "Videos markieren, Clips schneiden und teilen",
   "video:view": "Videos des Teams ansehen",
   "measure:manage": "Maßnahmen über mehrere Teams planen (Lehrgang, Turnier, Fahrt)",
+  "assessment:manage": "Einschätzungen der Spieler schreiben, lesen und freigeben",
 };
 
 /** Reihenfolge der Rollen in der Übersicht. */

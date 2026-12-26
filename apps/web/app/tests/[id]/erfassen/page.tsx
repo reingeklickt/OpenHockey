@@ -132,8 +132,7 @@ export default function Erfassen() {
   const nameOf = (entryId: string) => { const [pid, key, n] = entryId.split("|"); const pl = players.find((x) => x.id === pid); const t = tests.find((x) => x.key === key); return `${pl ? playerName(pl) : "?"}, ${t?.short ?? key} ${n}`; };
 
   return (
-    <Shell title={tr("erfassen2", { name: day.name })}>
-      <a className={st.back} href={`/tests/${id}`}><ArrowLeft size={18} aria-hidden />{tr("zumTesttag")}</a>
+    <Shell title={tr("erfassen2", { name: day.name })} back={{ href: `/tests/${id}`, label: tr("zumTesttag") }}>
       <div className={st.status} role="status">
         {!online && <span className={st.offline}><CloudOff size={16} aria-hidden />{tr("ohneNetz")}</span>}
         {pending.length > 0 && <span>{tr("aufDasSenden", { length: pending.length, v2: pending.length === 1 ? tr("wertWartet") : tr("werteWarten") })}</span>}

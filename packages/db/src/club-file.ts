@@ -51,6 +51,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   load_settings: "Belastung (nur mit Einwilligung)",
   exercise_images: "Dateien", videos: "Dateien", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
   video_clips: "Video", video_playlists: "Video", video_playlist_items: "Video", video_comments: "Video", video_shares: "Video",
+  game_preps: "interne Notizen des Trainerstabs", assessment_criteria: "Einschätzungen", assessments: "Einschätzungen zu Personen", assessment_scores: "Einschätzungen zu Personen",
   squad_plans: "Entwurf mit Kennungen im Text",
 };
 /** Spalten, die nie in die Datei kommen und beim Einlesen abgelehnt werden. */

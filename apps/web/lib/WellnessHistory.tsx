@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { appLocale } from "./locale";
-import { Segmented } from "./ui";
+import { Segmented, TableScroll } from "./ui";
 import { TestChart } from "./tests/TestChart";
 import { fmtNumber } from "./tests/TestHistory";
 import { SectionLoadError, useSectionLoad } from "./section-load";
@@ -36,12 +36,12 @@ export function WellnessHistory({ playerId, name }: { playerId: string; name?: s
         <div key={m.key} className={s.test}>
           <h4 className={s.testName}>{m.name}</h4>
           <TestChart points={m.points.map((p) => ({ heldOn: p.day, value: p.value }))} target={null} decimals={m.decimals} label={t("diagramm", { wert: m.name })} />
-          <div className={s.tableWrap}>
+          <TableScroll className={s.tableWrap}>
             <table className={s.table}>
               <thead><tr><th scope="col">{t("tag")}</th><th scope="col">{m.name}{m.unit ? ` (${m.unit})` : ""}</th></tr></thead>
               <tbody>{[...m.points].reverse().slice(0, 14).map((p) => <tr key={p.day}><th scope="row">{new Date(`${p.day}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC" })}</th><td>{fmtNumber(p.value, Math.max(m.decimals, 1))}</td></tr>)}</tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       ))}
     </section>

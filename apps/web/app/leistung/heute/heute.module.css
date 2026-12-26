@@ -1,0 +1,16 @@
+/* „Heute im Team“: Tabelle auf weißer Fläche, alles links, damit Wort und Symbol untereinander stehen (DESIGN.md). */
+.wrap { background: var(--c-group); padding: var(--space-xs) var(--space-sm); }
+.table th, .table td { text-align: left; }
+.name { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-link); font-weight: 600; text-decoration: none; }
+.name:hover { text-decoration: underline; }
+.note { margin: var(--space-md) 0 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); }
+/* Handy: je Spieler ein Block statt fünf Spalten zum Wischen. Die ARIA-Rollen im Markup halten die Tabelle für Screenreader zusammen. */
+@media (max-width: 599px) {
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); padding: var(--space-xs) var(--space-sm) var(--space-md); border-bottom: 1px solid var(--c-separator); }
+  .table tr:last-child { border-bottom: 0; }
+  .table tbody th, .table tbody td { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: 0; border: 0; white-space: normal; }
+  .table td > span { white-space: normal; }
+  .table td::before { content: attr(data-label); font-size: 14px; color: var(--c-muted); }
+}

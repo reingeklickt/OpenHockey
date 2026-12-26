@@ -196,7 +196,7 @@ export default function Saisonwechsel() {
       {preview && (
         <Section title={tr("spielerAufrueckenUndAustritte")}>
           {preview.staff && preview.staff.length > 0 && (
-            <p className={s.lead}>{tr("plan.stabVorschau")}{" "}{plans.filter((p) => !p.skip).map((p) => `${p.name}: ${preview.staff!.filter((x) => x.fromTeamId === p.fromTeamId).map((x) => x.name).join(", ") || "–"}`).join(" · ")}</p>
+            <p className={s.lead}>{tr("plan.stabVorschau")}{" "}{plans.filter((p) => !p.skip).map((p) => `${p.name}: ${preview.staff!.filter((x) => x.fromTeamId === p.fromTeamId).map((x) => x.name).join(", ") || "–"}`).join("; ")}</p>
           )}
           <p className={s.lead}>{tr("gueltigAbFreiWerden", { v1: when(preview.effectiveAt), rsvps: preview.freed.rsvps, helpers: preview.freed.helpers, rides: preview.freed.rides, closedRequests: preview.closedRequests })}</p>
           <ul className={s.list}>

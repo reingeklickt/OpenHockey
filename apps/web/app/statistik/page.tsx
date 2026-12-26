@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { formatStat, LIVE_BUTTONS, shownColumns, type StatSettings } from "@openhockey/shared";
 import { api, fmt, useMe } from "../../lib/api";
-import { Actions, Button, EmptyState, Loading, Notice, Section, SelectField, Segmented, Shell, Stat, Stats, Toggle, useToast, WhoSees } from "../../lib/ui";
+import { Actions, Button, EmptyState, Loading, Notice, Section, SelectField, Segmented, Shell, Stat, Stats, Toggle, useToast, WhoSees, TableScroll } from "../../lib/ui";
 import { getParam, setParams } from "../../lib/views";
 import { periodLabel, scoreText } from "../spiele/events";
 import st from "./statistik.module.css";
@@ -72,7 +72,7 @@ export default function Statistik() {
   const shown = views.find((v) => v.id === view)?.id ?? "feld";
 
   return (
-    <Shell title={tq("statistik")} area="spiele">
+    <Shell title={tq("statistik")} area="spiele" wide>
       {me && teams.length === 0 ? <EmptyState icon={BarChart3}>{tq("duGehoerstZuKeinem")}</EmptyState>
         : !me || !team ? <Loading lines={4} /> : (
           <>
@@ -128,7 +128,7 @@ function PlayerTable({ data, scope }: { data: StatsResponse; scope: "player" | "
   if (rows.length === 0) return <EmptyState icon={BarChart3}>{scope === "goalie" ? tq("keineTorhueterInDen") : tq("keineFeldspielerInDen")}</EmptyState>;
   return (
     <>
-      <div className={st.tableWrap}>
+      <TableScroll className={st.tableWrap}>
         <table className={st.table}>
           <caption className={st.srOnly}>{scope === "goalie" ? tq("torhueter") : tq("feldspieler")}{tq("sortiertNach")}{" "}{cols.find((c) => c.key === key)?.name ?? tq("name")}</caption>
           <thead>
@@ -136,7 +136,7 @@ function PlayerTable({ data, scope }: { data: StatsResponse; scope: "player" | "
               <th scope="col">{tq("name")}</th>
               {cols.map((c) => (
                 <th key={c.key} scope="col" aria-sort={c.key === key ? (dir === -1 ? "descending" : "ascending") : undefined}>
-                  <button type="button" className={st.sort} title={c.name} aria-label={tq("nachSortieren", { name: c.name })} aria-pressed={c.key === key} onClick={() => setSort(c.key)}>{c.short}</button>
+                  <button type="button" className={st.sort} title={c.name} aria-label={tq("nachSortieren", { short: c.short, name: c.name })} aria-pressed={c.key === key} onClick={() => setSort(c.key)}>{c.short}</button>
                 </th>
               ))}
             </tr>
@@ -150,7 +150,7 @@ function PlayerTable({ data, scope }: { data: StatsResponse; scope: "player" | "
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <ul className={st.legend} aria-label={tq("abkuerzungen")}>
         {cols.map((c) => <li key={c.key}><b>{c.short}</b> {c.name}</li>)}
       </ul>
@@ -172,31 +172,31 @@ function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
         <Stat value={formatStat(v.t_pk_pct, "percent")} label={tq("unterzahlquote")} />
       </Stats>
       <Section title={tq("werte")}>
-        <div className={st.tableWrap}>
+        <TableScroll className={st.tableWrap}>
           <table className={`${st.table} ${st.wrapFirst}`}>
             <thead><tr><th scope="col">{tq("wert")}</th><th scope="col">{tq("gesamt")}</th></tr></thead>
             <tbody>{cols.map((c) => <tr key={c.key}><th scope="row">{c.name} ({c.short})</th><td>{show(c, v[c.key])}</td></tr>)}</tbody>
           </table>
-        </div>
+        </TableScroll>
       </Section>
       {data.periods.length > 0 && (
         <Section title={tq("toreJeAbschnitt")}>
-          <div className={st.tableWrap}>
+          <TableScroll className={st.tableWrap}>
             <table className={st.table}>
               <thead><tr><th scope="col">{tq("abschnitt")}</th><th scope="col">{tq("tore")}</th><th scope="col">{tq("gegentore")}</th></tr></thead>
               <tbody>{data.periods.map((p) => <tr key={p.period}><th scope="row">{data.regularPeriods ? periodLabel(p.period, data.regularPeriods) : p.period}</th><td>{p.for}</td><td>{p.against}</td></tr>)}</tbody>
             </table>
-          </div>
+          </TableScroll>
         </Section>
       )}
       <Section title={tq("spiele")}>
-        <div className={st.tableWrap}>
+        <TableScroll className={st.tableWrap}>
           <table className={`${st.table} ${st.wrapFirst}`}>
             <thead><tr><th scope="col">{tq("spiel")}</th><th scope="col">{tq("ergebnis")}</th><th scope="col">{tq("schuesse")}</th><th scope="col">{tq("strafminuten")}</th></tr></thead>
             <tbody>
               {data.games.map((g) => (
                 <tr key={g.id}>
-                  <th scope="row"><a href={`/spiele/${g.id}`}>{g.home === false ? "bei " : "gegen "}{g.opponent}</a> <span className={st.number}>{fmt(g.startsAt, tz)}{g.competition ? `, ${g.competition}` : ""}</span></th>
+                  <th scope="row"><a href={`/spiele/${g.id}`}>{tq(g.home === false ? "spielBei" : "spielGegen", { opponent: g.opponent })}</a> <span className={st.number}>{fmt(g.startsAt, tz)}{g.competition ? `, ${g.competition}` : ""}</span></th>
                   <td>{scoreText(g.score)}{g.result ? ` ${RESULT_DE[g.result] ?? ""}` : ""}</td>
                   <td>{g.values.t_sf ?? "–"}:{g.values.t_sa ?? "–"}</td>
                   <td>{g.values.t_pim ?? "–"}</td>
@@ -204,7 +204,7 @@ function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Section>
     </>
   );

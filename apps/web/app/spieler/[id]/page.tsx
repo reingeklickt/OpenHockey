@@ -12,6 +12,7 @@ import { BodyHistory } from "../../../lib/BodyHistory";
 import { VitalHistory } from "../../../lib/VitalHistory";
 import { ClubTransfers } from "../../../lib/ClubTransfers";
 import { Loans } from "../../../lib/Loans";
+import { LatestAssessment } from "../../../lib/assessments/LatestAssessment";
 import { PlayerStats } from "./stats";
 import { TestHistory } from "../../../lib/tests/TestHistory";
 import { FitnessImport } from "../../../lib/FitnessImport";
@@ -42,7 +43,8 @@ export default function Spieler() {
   const name = p ? `${p.firstName} ${p.lastName}` : tr("spieler");
   const tabs: { id: Tab; label: string }[] = [{ id: "overview", label: tr("ueberblick") }, { id: "events", label: tr("termine") }, ...(p?.manage ? [{ id: "family" as const, label: tr("familieUndHistorie") }] : [])];
   // Trainerstab: zurück zum Kader. Eltern und Spieler mit eigenem Konto kommen über „Mein Konto“ hierher und gehen dorthin zurück.
-  const back = p?.teams[0] && me?.teams.some((t) => t.id === p.teams[0]!.id && t.canViewNames) ? { href: `/kader?team=${p.teams[0].id}`, label: tr("zumKader") }
+  const kader = p?.teams.find((x) => me?.teams.some((t) => t.id === x.id && t.canViewNames));
+  const back = kader ? { href: `/kader?team=${kader.id}`, label: tr("zumKader") }
     : me?.kids.some((k) => k.id === id) ? { href: "/konto", label: tr("zuMeinKonto") } : null;
 
   const events = (list: ProfileEvent[], title: string, empty: string) => (
@@ -81,6 +83,7 @@ export default function Spieler() {
               <SportProfile p={p} onChange={load} />
               {p.edit.bodyMetrics && <BodyHistory playerId={p.id} onChange={load} />}
               {me?.modules.includes("games") && <PlayerStats playerId={p.id} />}
+              {me?.modules.includes("assessments") && <LatestAssessment playerId={p.id} />}
               {me?.modules.includes("tests") && <TestHistory playerId={p.id} />}
               {me?.modules.includes("vital") && <VitalHistory playerId={p.id} />}
               {me?.modules.includes("fitness") && <FitnessImport playerId={p.id} name={p.firstName} accessUnknown />}

@@ -2,9 +2,12 @@
 
 ## [Unveröffentlicht]
 
-Zwei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log.
+Drei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 ergänzt nur (Einschätzungen und Spielvorbereitung).
 
 ### Neu
+- **Einschätzungen** (Bereich, Standard aus): Cheftrainer und Co-Trainer halten Punkte zu eigenen Kriterien des Vereins, Stärken und nächste Ziele je Spieler fest und geben sie für Spieler und Eltern frei. Ohne Gesamtwert und Rangliste, Löschung nach 24 Monaten, enthalten in der Auskunft; neues Recht `assessment:manage`.
+- **Spielvorbereitung** am Spiel: Notizen zum Gegner und eigener Plan für den Trainerstab, freigegebene Hinweise fürs Team direkt beim Termin, dazu frühere Spiele gegen denselben Gegner.
+- **Leistung → Heute im Team**: Verfügbarkeit, Spielfähigkeit, Wellness und Belastung je Spieler auf einen Blick, nur mit den Spalten, die man ohnehin sehen darf.
 - **Verein → Daten importieren** (nur Admins): Saisons und Teams, Hallen, Eiszeiten, Spieler mit Eltern, Trainerstab mit Lizenzen, Vereinswechsel, Trainings, Spielplan mit Ergebnissen, Dienste, Übungen, Trainingspläne und Leistungstests aus je einer CSV-Datei, auch für vergangene Saisons. Mit Vorlage und Vorschau; dieselbe Datei zweimal legt nichts doppelt an ([Anleitung](docs/Datenimport.md)).
 - Vereinswechsel im Spielerprofil: Zugang von oder Abgang zu einem anderen Verein mit Datum. Sie stehen in der Auskunft und verschwinden beim Anonymisieren.
 - Wechselfrist je Saison (freiwillig, unter Stammdaten → Saisons). Der Import weist auf Wechsel außerhalb der Frist hin.
@@ -17,7 +20,8 @@ Zwei Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Einwilligungen zu Wellness, Belastung, Fitnessdaten, Vitalwerten, Gesundheit und Video speichern, welche Fassung des Textes angezeigt wurde.
 
 ### Behoben
-- Wiederherstellen einer Sicherung: Seitdem gelöschte Spieler und Konten, widerrufene Einwilligungen und gelöschte Gesundheitseinträge kommen nicht mehr zurück. Alte Anmeldungen und Links zum Passwort-Setzen gelten danach nicht mehr.
+- Oberfläche (Design-Durchgang über alle Seiten): Der Kader steht wieder in geraden Spalten, und „nicht verfügbar“ wird dort nicht mehr abgeschnitten. Rückwege stehen auf allen Unterseiten an derselben Stelle. Breite Tabellen (Statistik, Richtwerte, Soll-Ist) nutzen den Platz am Rechner und lassen sich mit der Tastatur verschieben. Werte eines Tests haben überall gleich viele Nachkommastellen. Soll-Ist zeigt ohne Richtwert „–“ statt „0 von 26“. Der Kalender beginnt am Handy bei heute, frühere Tage stehen hinter einem Knopf. Kleine Texte, zu kleine Tippflächen, schwache Kontraste und fehlende Abstände sind behoben.
+- Wiederherstellen einer Sicherung: Seitdem gelöschte Spieler und Konten, widerrufene Einwilligungen, gelöschte Gesundheitseinträge und gelöschte Einschätzungen kommen nicht mehr zurück. Alte Anmeldungen und Links zum Passwort-Setzen gelten danach nicht mehr.
 - Das Audit-Log nennt bei der Spielfähigkeit nicht mehr den Wert. Alte Einträge bereinigt die Migration 0048.
 - Suche: Ein Treffer unter „Teams“ öffnet wieder etwas, nämlich den Kader des Teams (Eltern und Spieler: die Seite „Team“). Bisher kam „Seite nicht gefunden“.
 - Termin ändern: Gespeichert wird nur, was geändert wurde. Bisher setzte ein länger offenes Formular still zurück, was jemand anderes inzwischen gespeichert hatte, zum Beispiel den Ort, und die Familien bekamen dazu eine Mail. Halle und Ort werden immer zusammen gespeichert.

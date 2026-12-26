@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { TARGET_AGE, TEST_GROUPS, type AgeClass, type TestGroup } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
-import { Actions, Button, Field, Loading, LoadError, Notice, Section, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees } from "../../../lib/ui";
+import { Actions, Button, Field, Loading, LoadError, Notice, Section, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { fmtNumber } from "../../../lib/tests/TestHistory";
 import { TEST_GROUP_L } from "../../../lib/labels";
 import { TargetsEditor, type CatalogOf, type Target } from "../Targets";
@@ -60,7 +60,7 @@ export default function TargetOverview() {
   const shown = tests.filter((x) => !onlyPrescribed || x.prescribed);
 
   return (
-    <Shell title={t("titel")} back={{ href: "/tests", label: tn("eintrag.tests") }}>
+    <Shell title={t("titel")} wide back={{ href: "/tests", label: tn("eintrag.tests") }}>
       <p className={st.lead}>{t("lead")}</p>
       {error && data && <Notice tone="error">{error}</Notice>}
       {!data ? (error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading lines={6} />) : (
@@ -114,7 +114,7 @@ export default function TargetOverview() {
                 {tests.some((x) => x.prescribed) && <Toggle label={tl("verband.nurVorgaben")} checked={onlyPrescribed} onChange={setOnlyPrescribed} />}
               </div>
             )}
-            <div className={st.tableWrap}>
+            <TableScroll className={st.tableWrap}>
               <table className={`${st.table} ${st.overview}`}>
                 <caption><SrOnly>{t("tabelleTitel")}</SrOnly></caption>
                 <thead>
@@ -156,7 +156,7 @@ export default function TargetOverview() {
                   }))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </Section>
           {current && (
             <div ref={editor}>

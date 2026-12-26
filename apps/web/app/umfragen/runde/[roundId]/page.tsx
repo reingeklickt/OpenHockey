@@ -2,11 +2,10 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import { api, fmt, useMe } from "../../../../lib/api";
 import { parseDecimal } from "../../../../lib/decimal";
 import { appLocale } from "../../../../lib/locale";
-import { Actions, Button, Field, Loading, Notice, Section, Shell, Surface, useToast, WhoSees } from "../../../../lib/ui";
+import { Actions, Button, Field, Loading, Notice, Section, Shell, Surface, useToast, WhoSees, TableScroll } from "../../../../lib/ui";
 import type { Question, Results, RoundDetail } from "../../types";
 import u from "../../umfragen.module.css";
 
@@ -35,12 +34,12 @@ export default function Durchgang() {
   }, [roundId]);
   useEffect(() => { void load(); }, [load]);
 
-  const back = <p><a href={d ? (d.canSeeResults && !d.players.length ? `/umfragen/${d.surveyId}` : "/umfragen") : "/umfragen"} className={u.back}><ArrowLeft size={18} aria-hidden />{" "}{tl("alle")}</a></p>;
-  if (error && !d) return <Shell title={tl("titel")}><Notice tone="error">{error}</Notice>{back}</Shell>;
+  const back = { href: d && d.canSeeResults && !d.players.length ? `/umfragen/${d.surveyId}` : "/umfragen", label: tl("alle") };
+  if (error && !d) return <Shell title={tl("titel")} back={back}><Notice tone="error">{error}</Notice></Shell>;
   if (!d) return <Shell title={tl("titel")}><Loading lines={5} /></Shell>;
 
   return (
-    <Shell title={d.title} back={{ href: d.canSeeResults && !d.players.length ? `/umfragen/${d.surveyId}` : "/umfragen", label: tl("alle") }}>
+    <Shell title={d.title} back={back}>
       {d.event && <p className={u.meta}>{tl("zumTermin", { art: tl(`terminart.${d.event.type as "training"}`), zeit: fmt(d.event.startsAt, tz) })}</p>}
       <p className={u.meta}>{d.open ? tl("offenBis", { zeit: fmt(d.closesAt, tz) }) : t("geschlossenSeit", { zeit: fmt(d.closesAt, tz) })}{d.anonymous && `, ${t("anonymHinweis")}`}</p>
       {error && <Notice tone="error">{error}</Notice>}
@@ -191,7 +190,7 @@ function ResultView({ r }: { r: Results }) {
       </Surface>
       {r.perPlayer && r.perPlayer.length > 0 && (
         <Surface>
-          <div className={u.tableWrap}>
+          <TableScroll className={u.tableWrap}>
             <table className={u.table}>
               <caption className={`${u.hint} ${u.caption}`}>{t("einzelantworten")}</caption>
               <thead><tr><th scope="col">{t("spieler")}</th>{r.questions.map((q) => <th key={q.id} scope="col">{q.label}</th>)}</tr></thead>
@@ -201,7 +200,7 @@ function ResultView({ r }: { r: Results }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Surface>
       )}
       {r.missing && r.missing.length > 0 && <p className={u.hint}>{t("fehlen", { namen: r.missing.join(", ") })}</p>}

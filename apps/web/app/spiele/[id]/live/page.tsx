@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CloudOff, FileText, Pencil, Trash2 } from "lucide-react";
+import { CloudOff, FileText, Pencil, Trash2 } from "lucide-react";
 import { scoreFromEvents, type GameEventInput, type GameEventType, type LiveButton } from "@openhockey/shared";
 import { api } from "../../../../lib/api";
 import { discard, enqueue, flush, list as outboxList, type OutboxEntry } from "../../../../lib/outbox";
@@ -165,10 +165,10 @@ export default function LivePage() {
   const pending = queue.filter((e) => !e.failed);
   const failed = queue.filter((e) => e.failed);
   const goalie = currentGoalie(list, roster);
-  const back = <a className={sp.back} href={`/events/${game.eventId}`}><ArrowLeft size={18} aria-hidden />{tr("zumTermin")}</a>;
+  const back = { href: `/events/${game.eventId}`, label: tr("zumTermin") };
 
   if (!meta.canRecord) {
-    return <Shell title={tr("liveErfassung")}>{back}<Notice tone="info">{tr("liveErfassenDarfDer")}</Notice></Shell>;
+    return <Shell title={tr("liveErfassung")} back={back}><Notice tone="info">{tr("liveErfassenDarfDer")}</Notice></Shell>;
   }
 
   async function save(eventId: string, body: GameEventInput, revision: number | undefined) {
@@ -248,8 +248,7 @@ export default function LivePage() {
   }
 
   return (
-    <Shell title={tr("liveErfassung")}>
-      {back}
+    <Shell title={tr("liveErfassung")} back={back}>
       <div className={sp.console}>
       <GameBoard game={game} score={score} shots={shotCounts(list)} live>
         {!online && <span className={sp.offline}><CloudOff size={16} aria-hidden />{tr("ohneNetz")}</span>}
@@ -300,7 +299,7 @@ export default function LivePage() {
             <div className={sp.padSide} role="group" aria-label={tr("fuer", { opponent: game.opponent })}>
               {shows("goal") && <Button className={`${sp.padButton} ${sp.padGoal}`} aria-label={tr("torGegner")} onPress={() => open("goal", "against")}>{tr("tor")}</Button>}
               {shows("shot") && <Button className={sp.padButton} aria-label={tr("schussGegner")} onPress={() => quickShot("against")}>{tr("schuss")}</Button>}
-              {shows("faceoff") && <Button className={sp.padButton} aria-label={tr("bullyVerloren")} onPress={() => open("faceoff", "against")}>{tr("bullyGewonnen")}</Button>}
+              {shows("faceoff") && <Button className={sp.padButton} onPress={() => open("faceoff", "against")}>{tr("bullyVerloren")}</Button>}
               {shows("penalty") && <Button className={sp.padButton} aria-label={tr("strafeGegner")} onPress={() => open("penalty", "against")}>{tr("strafe")}</Button>}
             </div>
             {shows("goalie_change") && <Button variant="plain" className={sp.padGoalie} onPress={() => open("goalie_change", "for")}>{tr("torhueterwechsel")}</Button>}

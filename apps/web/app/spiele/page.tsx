@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileUp, Trophy } from "lucide-react";
 import { api, fmt, useMe } from "../../lib/api";
-import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, StatusPill, useToast, WhoSees } from "../../lib/ui";
+import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, StatusPill, useToast, WhoSees, TableScroll } from "../../lib/ui";
 import { getParam, setParams } from "../../lib/views";
 import { scoreText } from "./events";
 import u from "./uebersicht.module.css";
@@ -167,7 +167,7 @@ function FixtureImport({ teamId, tz, onDone }: { teamId: string; tz: string; onD
         <p role="status">{pv.new ?? 0}{" "}{tq("neuSchonVorhandenBleiben", { exists: pv.exists })}{pv.errors.length ? tq("fehler", { length: pv.errors.length }) : ""}.</p>
         <CsvErrors errors={pv.errors} />
         {pv.rows.length > 0 && (
-          <div className={u.tableWrap}>
+          <TableScroll className={u.tableWrap}>
             <table className={u.table}>
               <thead><tr><th scope="col">{tq("zeile2")}</th><th scope="col">{tq("anwurf")}</th><th scope="col">{tq("gegner")}</th><th scope="col">{tq("ort")}</th><th scope="col">{tq("wettbewerb")}</th><th scope="col">{tq("stand")}</th></tr></thead>
               <tbody>
@@ -176,7 +176,7 @@ function FixtureImport({ teamId, tz, onDone }: { teamId: string; tz: string; onD
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {pv.errors.length === 0 && (pv.new ?? 0) > 0 && (
           <Button variant="primary" isDisabled={busy} onPress={() => run(async () => {

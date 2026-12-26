@@ -6,7 +6,7 @@ import { api } from "./api";
 import { CsvErrors, More, useMore } from "./CsvErrors";
 import { appLocale } from "./locale";
 import { fmtNumber } from "./tests/TestHistory";
-import { Actions, Button, Loading, Notice, Section, Surface } from "./ui";
+import { Actions, Button, Loading, Notice, Section, Surface, TableScroll } from "./ui";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import t2 from "./tests/tests.module.css";
 import f from "./fitness.module.css";
@@ -38,7 +38,7 @@ export function FitnessPreview({ preview }: { preview: Preview }) {
       {(preview.ignored?.length ?? 0) > 0 && <Notice>{t("nichtErkannt", { spalten: preview.ignored!.join(", ") })}</Notice>}
       {preview.rows.length > 0 && (
         <>
-          <div className={t2.tableWrap}>
+          <TableScroll className={t2.tableWrap}>
             <table className={t2.table}>
               <caption className={s.text}>{t("vorschau", { neu: fresh, doppelt: preview.rows.length - fresh })}</caption>
               <thead><tr><th scope="col">{t("tag")}</th>{preview.columns.map((c) => <th key={c.key} scope="col">{c.name}</th>)}</tr></thead>
@@ -51,7 +51,7 @@ export function FitnessPreview({ preview }: { preview: Preview }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <More shown={rows.count} total={preview.rows.length} text={t("zeilenSichtbar", { sichtbar: rows.count, gesamt: preview.rows.length })} onMore={rows.more} />
         </>
       )}

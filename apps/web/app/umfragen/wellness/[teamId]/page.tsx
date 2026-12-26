@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api, useMe } from "../../../../lib/api";
 import { appLocale } from "../../../../lib/locale";
 import { fmtNumber } from "../../../../lib/tests/TestHistory";
-import { Field, Loading, Notice, Shell, WhoSees } from "../../../../lib/ui";
+import { Field, Loading, Notice, Shell, WhoSees, TableScroll } from "../../../../lib/ui";
 import t2 from "../../../../lib/tests/tests.module.css";
 import u from "../../umfragen.module.css";
 
@@ -43,7 +43,7 @@ export default function WellnessDay() {
       {!data ? (!error && <Loading lines={4} />) : data.players.length === 0 ? <Notice>{t("niemandEingewilligt")}</Notice> : (
         <>
           <p className={u.hint}>{new Date(`${data.date}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })}: {t("antwortenHeute", { n: data.players.filter((p) => p.answered).length, gesamt: data.players.length })}</p>
-          <div className={t2.tableWrap}>
+          <TableScroll className={t2.tableWrap}>
             <table className={t2.table}>
               <caption className={`${u.hint} ${u.caption}`}>{t("legende")}</caption>
               <thead><tr><th scope="col">{t("spieler")}</th>{data.metrics.map((m) => <th key={m.key} scope="col" title={m.name}>{m.short}</th>)}</tr></thead>
@@ -62,7 +62,7 @@ export default function WellnessDay() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </>
       )}
       <WhoSees>{t("werSiehtTeam")}</WhoSees>

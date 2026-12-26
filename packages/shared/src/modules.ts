@@ -75,9 +75,9 @@ export const MODULES = {
   },
   games: {
     name: "Spiele und Statistik",
-    description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Aufstellung mit Reihen, Live-Erfassung an der Bande, Spielbericht und Statistik.",
+    description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Spielvorbereitung, Aufstellung mit Reihen, Live-Erfassung an der Bande, Spielbericht und Statistik.",
     default: true,
-    tables: ["competitions", "games", "game_lineups", "game_events", "game_event_players", "team_stat_settings"],
+    tables: ["competitions", "games", "game_lineups", "game_events", "game_event_players", "team_stat_settings", "game_preps"],
   },
   tests: {
     name: "Leistungstests",
@@ -136,6 +136,12 @@ export const MODULES = {
     description: "Lehrgänge, Turniere und Fahrten über mehrere Teams: Zeitraum, Teilnehmer aus Spielern und Trainerstab, eigene Termine und eine Aufgabenliste mit Verantwortlichen.",
     default: true,
     tables: ["measures", "measure_teams", "measure_participants", "measure_events", "measure_tasks"],
+  },
+  assessments: {
+    name: "Einschätzungen",
+    description: "Der Trainerstab hält fest, wo ein Spieler steht: Punkte zu Kriterien, die der Verein selbst festlegt, dazu Stärken und nächste Ziele. Die Familie sieht nur, was freigegeben ist.",
+    default: false,
+    tables: ["assessment_criteria", "assessments", "assessment_scores"],
   },
   scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;

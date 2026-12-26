@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarX2, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, timeRange, useMe } from "../../lib/api";
-import { Button, EmptyState, GroupedList, Loading, Notice, Row, Segmented, SelectField, Shell, StatusPill } from "../../lib/ui";
+import { Actions, Button, EmptyState, GroupedList, Loading, Notice, Row, Segmented, SelectField, Shell, StatusPill } from "../../lib/ui";
 import { dayKey, getParam, monthGrid, monthLabel, monthRange, setParams, shiftMonth, todayIn, type CalEvent } from "../../lib/views";
 import { useVenues } from "../../lib/Venue";
 import s from "../ansichten.module.css";
@@ -31,6 +31,7 @@ export default function Kalender() {
   const { list: venues } = useVenues();
   const [view, setView] = useState<View>("list");
   const [day, setDay] = useState<string | null>(null);
+  const [past, setPast] = useState(false);
   const [data, setData] = useState<{ events: CalEvent[]; truncated: boolean } | null>(null);
   const [error, setError] = useState("");
 
@@ -76,7 +77,11 @@ export default function Kalender() {
   const teams = me?.teams.filter((t) => !t.archived) ?? [];
   const today = todayIn(tz);
   const go = (by: number) => { setDay(null); setMonth((m) => m && shiftMonth(m, by)); };
-  const days = view === "month" && day ? [day] : [...byDay.keys()];
+  const allDays = view === "month" && day ? [day] : [...byDay.keys()];
+  // Laufender Monat als Liste: beginnt heute. Was vorbei ist, steht hinter einem Knopf, solange noch etwas kommt.
+  const older = view === "list" ? allDays.filter((d) => d < today) : [];
+  const folded = !past && !!older.length && older.length < allDays.length;
+  const days = folded ? allDays.filter((d) => d >= today) : allDays;
 
   return (
     <Shell title={t("titel")} area="kalender">
@@ -136,7 +141,8 @@ export default function Kalender() {
       ) : days.length === 0 || (day && !byDay.has(day)) ? (
         <EmptyState icon={CalendarX2}>{t("leerTag")}</EmptyState>
       ) : (
-        days.map((d) => (
+        <>{folded && <Actions><Button onPress={() => setPast(true)}>{t("vergangeneZeigen", { count: older.length })}</Button></Actions>}
+        {days.map((d) => (
           <GroupedList key={d} title={d === today ? t("tagHeute", { day: longDay(d) }) : longDay(d)}>
             {(byDay.get(d) ?? []).map((e) => {
               const cancelled = e.status === "cancelled";
@@ -149,7 +155,7 @@ export default function Kalender() {
               );
             })}
           </GroupedList>
-        ))
+        ))}</>
       )}
       </>}
     </Shell>

@@ -6,7 +6,7 @@ import { api, useMe } from "../../../../lib/api";
 import { decimalText, parseDecimal } from "../../../../lib/decimal";
 import { appLocale, tx } from "../../../../lib/locale";
 import { fmtNumber } from "../../../../lib/tests/TestHistory";
-import { Actions, Button, Field, Loading, Notice, Section, Segmented, Shell, WhoSees } from "../../../../lib/ui";
+import { Actions, Button, Field, Loading, Notice, Section, Segmented, Shell, WhoSees, TableScroll } from "../../../../lib/ui";
 import t2 from "../../../../lib/tests/tests.module.css";
 import u from "../../umfragen.module.css";
 
@@ -59,7 +59,7 @@ export default function TeamLoadPage() {
       {team && <p className={u.meta}>{team.name}</p>}
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={4} />) : data.players.length === 0 ? <Notice>{t("nochKeineWerte")}</Notice> : (
-        <div className={t2.tableWrap}>
+        <TableScroll className={t2.tableWrap}>
           <table className={t2.table}>
             <caption className={`${u.hint} ${u.caption}`}>{t("legende")}</caption>
             <thead><tr>
@@ -81,7 +81,7 @@ export default function TeamLoadPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {canManage && form && (
         <Section title={t("einstellungen")}>

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import {
@@ -78,11 +78,13 @@ export class PlayerHealthController {
 
   /** Team: Spielfähigkeit aller Spieler; mit `health:record` dazu die offenen Einträge (Protokoll je Spieler mit Einträgen). */
   @Get("teams/:teamId/health")
-  async teamHealth(@Param("teamId", uuidPipe()) teamId: string, @Req() req: any) {
+  async teamHealth(@Param("teamId", uuidPipe()) teamId: string, @Query("view") view: string | undefined, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
-    const canRecord = can(a, "health:record", this.team(a, teamId), now);
-    if (!canRecord && !can(a, "health:status", this.team(a, teamId), now)) throw new ForbiddenException();
+    const mayRecord = can(a, "health:record", this.team(a, teamId), now);
+    // `?view=status` („Heute im Team“): nur die Spielfähigkeit, auch für Berechtigte, also ohne Einblick in Einträge und ohne Protokollzeile.
+    const canRecord = mayRecord && view !== "status";
+    if (!mayRecord && !can(a, "health:status", this.team(a, teamId), now)) throw new ForbiddenException();
     const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.lastName.localeCompare(y.lastName, "de") || x.firstName.localeCompare(y.firstName, "de"));
     const consent = await consentStates(this.db, a.clubId, players, HEALTH_PURPOSE, now, true);
     // Spielfähigkeit und Einträge nur bei gültiger Einwilligung zeigen (alte Werte ohne Einwilligung bleiben unsichtbar).

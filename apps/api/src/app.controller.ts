@@ -114,6 +114,7 @@ export class MeController {
           canViewVideo: a.modules.has("video") && can(a, "video:view", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           canAnnotateVideo: a.modules.has("video") && can(a, "video:annotate", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           canManageVideo: a.modules.has("video") && can(a, "video:manage", { type: "team", clubId: a.clubId, teamId: t.id }, now),
+          canManageAssessments: a.modules.has("assessments") && can(a, "assessment:manage", { type: "team", clubId: a.clubId, teamId: t.id }, now),
           archived: !!archivedAt && archivedAt <= now,
         }));
     }

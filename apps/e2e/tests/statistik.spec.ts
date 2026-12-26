@@ -55,7 +55,7 @@ test.describe.serial("M15: Statistik", () => {
     await openStats(page);
     await expect(page.getByRole("row", { name: /Anna Muster/ })).toBeVisible();
     await expect(page.getByRole("row", { name: /David Probe/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Nach Punkte sortieren" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "nach Punkte sortieren" })).toBeVisible();
     await page.getByRole("radio", { name: "Team", exact: true }).click();
     await expect(page.getByRole("link", { name: new RegExp(OPPONENT) })).toBeVisible();
   });

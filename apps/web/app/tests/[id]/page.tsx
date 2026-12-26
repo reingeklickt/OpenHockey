@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Lock, PencilLine, Trash2, Unlock, Upload, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api, useMe } from "../../../lib/api";
-import { Actions, Button, EmptyState, Loading, Notice, Section, Shell, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../lib/ui";
+import { Actions, Button, EmptyState, Loading, Notice, Section, Shell, Surface, Toggle, useConfirm, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { CsvErrors } from "../../../lib/CsvErrors";
 import { cellKey, counted, dayLabel, fmtValue, playerName, type DayResponse } from "../testday";
 import st from "../tests.module.css";
@@ -78,7 +78,7 @@ export default function TestDay() {
 
       <Section title={tq("ergebnisse")}>
         {players.length === 0 ? <EmptyState icon={Users}>{tq("amTesttagIstNiemand")}</EmptyState> : (
-          <div className={st.tableWrap}>
+          <TableScroll className={st.tableWrap}>
             <table className={st.table}>
               <thead>
                 <tr><th scope="col">{tq("spieler")}</th>{tests.map((t) => <th key={t.key} scope="col" title={t.name}>{t.short}{t.unit ? <span className={st.unit}> {t.unit}</span> : null}</th>)}</tr>
@@ -101,7 +101,7 @@ export default function TestDay() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
 

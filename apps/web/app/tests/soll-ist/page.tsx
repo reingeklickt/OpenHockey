@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { ClipboardList, Download } from "lucide-react";
 import { distribution, verdictCounts, type TargetVerdict } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
-import { Actions, Button, EmptyState, Loading, Notice, Section, SelectField, Shell, SrOnly, useToast, WhoSees } from "../../../lib/ui";
+import { Actions, Button, EmptyState, Loading, Notice, Section, SelectField, Shell, SrOnly, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
 import { fmtDay, fmtNumber } from "../../../lib/tests/TestHistory";
 import st from "../tests.module.css";
@@ -81,10 +81,12 @@ export default function TargetActual() {
   if (!me || team === null) return <Shell title={t("titel")}><Loading lines={4} /></Shell>;
   if (!teams.length) return <Shell title={t("titel")}><Notice tone="info">{t("nurTrainerstab")}</Notice></Shell>;
   const tests = (data?.tests ?? []).filter((x) => latest.has(x.key));
+  /** Ohne einen einzigen Richtwert gibt es nichts zu zählen: „–“ statt „0 von 26“, sonst sähe es nach lauter verfehlten Zielen aus. */
+  const rated = (c: ReturnType<typeof verdictCounts>, x: number) => (c.n > c.noTarget ? t("vonN", { x, n: c.n - c.noTarget }) : <span className={st.empty}>–</span>);
   const recent = (data?.days ?? []).slice(-DAYS);
 
   return (
-    <Shell title={t("titel")} back={{ href: `/tests?team=${team ?? ""}`, label: tn("eintrag.tests") }}>
+    <Shell title={t("titel")} wide back={{ href: `/tests?team=${team ?? ""}`, label: tn("eintrag.tests") }}>
       <p className={st.lead}>{t("lead")}</p>
       <p className={st.links}>
         <Link className={st.back} href="/tests/richtwerte">{tl("uebersichtRichtwerte.titel")}</Link>
@@ -100,7 +102,7 @@ export default function TargetActual() {
       ) : (
         <>
           <Section title={t("stand")}>
-            <div className={st.tableWrap}>
+            <TableScroll className={st.tableWrap}>
               <table className={`${st.table} ${st.overview}`}>
                 <caption><SrOnly>{t("stand")}</SrOnly></caption>
                 <thead>
@@ -122,9 +124,9 @@ export default function TargetActual() {
                     return (
                       <tr key={x.key}>
                         <th scope="row">{x.name}</th>
-                        <td>{t("vonN", { x: c.reached, n: c.n })}</td>
-                        <td>{t("vonN", { x: c.onTrack, n: c.n })}</td>
-                        <td>{t("vonN", { x: c.missed, n: c.n })}</td>
+                        <td>{rated(c, c.reached)}</td>
+                        <td>{rated(c, c.onTrack)}</td>
+                        <td>{rated(c, c.missed)}</td>
                         <td>{c.noTarget}</td>
                         <td>{med === null ? "–" : <>{fmtNumber(med, x.decimals)}{x.unit && <span className={st.unit}> {x.unit}</span>}</>}</td>
                         <td>{c.meanGapPct === null ? "–" : `${c.meanGapPct > 0 ? "+" : c.meanGapPct < 0 ? "−" : "±"}${fmtNumber(Math.abs(c.meanGapPct), 1)} %`}</td>
@@ -133,12 +135,12 @@ export default function TargetActual() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className={st.hint}>{t("abstandHinweis")}</p>
           </Section>
           {recent.length > 1 && (
             <Section title={t("entwicklung")}>
-              <div className={st.tableWrap}>
+              <TableScroll className={st.tableWrap}>
                 <table className={`${st.table} ${st.overview}`}>
                   <caption><SrOnly>{t("entwicklung")}</SrOnly></caption>
                   <thead>
@@ -154,13 +156,13 @@ export default function TargetActual() {
                         {recent.map((d) => {
                           const rows = (data.results ?? []).filter((r) => r.key === x.key && r.dayId === d.id && r.value !== null);
                           const c = verdictCounts(rows);
-                          return <td key={d.id}>{rows.length ? t("zielVonN", { x: c.reached, n: c.n }) : <span className={st.empty}>–</span>}</td>;
+                          return <td key={d.id}>{c.n > c.noTarget ? t("zielVonN", { x: c.reached, n: c.n - c.noTarget }) : <span className={st.empty}>–</span>}</td>;
                         })}
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </Section>
           )}
           <Actions><Button onPress={exportCsv}><Download size={18} aria-hidden />{t("export")}</Button></Actions>

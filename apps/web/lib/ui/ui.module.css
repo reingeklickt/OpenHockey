@@ -70,6 +70,7 @@
 .fieldHint { font-size: 13px; color: var(--c-muted); }
 .fieldError { font-size: 14px; color: var(--c-error); }
 .field input, .field textarea, .field select { width: 100%; }
+.textarea { resize: vertical; line-height: 1.5; }
 .field [data-invalid], .field input[aria-invalid="true"] { border-color: var(--c-error); }
 
 .toastRegion {
@@ -216,3 +217,14 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
   .paneIndex a:focus-visible { outline: 3px solid var(--c-link); outline-offset: 0; }
 }
 .section { scroll-margin-top: var(--space-lg); }
+
+/* Breite Tabellen (TableScroll): Fokusring innen, weil der Rahmen den Überlauf abschneidet. */
+.tableScroll { position: relative; overflow-x: auto; }
+.tableScroll:focus-visible { outline: 3px solid var(--c-link); outline-offset: -3px; }
+
+/* Design-Review 26.12.: Knopfreihe und Umschalter kleben nicht am Text oder Feld darunter. */
+.actions:not(:last-child) { margin-bottom: var(--space-md); }
+.segmentedFill + p, .segmented + .field { margin-top: var(--space-md); }
+/* Schalter in einer Fläche: bündig mit den Feldern darüber, Abstand zu den Knöpfen darunter. */
+.surface > .toggle { padding-left: 0; padding-right: 0; }
+.surface > .toggle + .actions { margin-top: var(--space-md); }

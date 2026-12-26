@@ -1,0 +1,11 @@
+/* Spielvorbereitung. Nur Tokens aus tokens.css (DESIGN.md). */
+.lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); overflow-wrap: anywhere; }
+.muted { margin: 0; color: var(--c-muted); }
+.text, .notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.list { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); }
+.item { padding: var(--space-sm) var(--space-lg); }
+.item + .item { border-top: 1px solid var(--c-separator); }
+.link { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-md); min-height: 44px; align-content: center; color: var(--c-link); font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.meta { font-size: 14px; font-weight: 400; color: var(--c-muted); }
+.notes { margin: 0 0 var(--space-xs); font-size: 14px; }

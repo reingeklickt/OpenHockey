@@ -70,7 +70,7 @@ export default function VideoPage() {
       {data && (
         <>
           {data.canManage && (
-            <Section title={t("hochladenTitel")} action={<a href="/video/einstellungen" className={s.hint}>{t("einstellungenLink")}</a>}>
+            <Section title={t("hochladenTitel")} action={<a href="/video/einstellungen" className={s.actionLink}>{t("einstellungenLink")}</a>}>
               <Surface>
                 <p className={s.quota}>{t("speicher", { used: bytesToGb(data.usedBytes), quota: bytesToGb(data.quotaBytes) })}</p>
                 <VideoUpload teamId={teamId} games={data.games} tz={me?.club?.timezone} onDone={() => setVersion((v) => v + 1)} onActive={trackUpload} />

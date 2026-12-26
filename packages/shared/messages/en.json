@@ -48,7 +48,8 @@
       "leistung": "Performance",
       "verein": "Club",
       "ueberblick": "Overview",
-      "datenimport": "Import data"
+      "datenimport": "Import data",
+      "einschaetzungen": "Assessments"
     }
   },
   "ui": {
@@ -64,7 +65,8 @@
       "maybe": "Maybe",
       "no": "No"
     },
-    "erneutVersuchen": "Try again"
+    "erneutVersuchen": "Try again",
+    "tabelleWischen": "Table, scrolls sideways"
   },
   "fusszeile": {
     "impressum": "Legal notice",
@@ -763,7 +765,8 @@
     "weitere": "+{count} more",
     "leerMonat": "There are no events {team, select, true {for this team } other {}}{venue, select, true {at this venue } other {}}this month.",
     "leerTag": "There are no events on this day.",
-    "tagHeute": "{day} (today)"
+    "tagHeute": "{day} (today)",
+    "vergangeneZeigen": "{count, plural, one {Show # past day} other {Show # past days}}"
   },
   "allgemein": {
     "mehr": "More",
@@ -1004,7 +1007,9 @@
       "spielAngelegt": "Game added.",
       "spielGespeichert": "Game saved.",
       "anwurfUm": "Face-off {time}",
-      "dauer": "{periods} × {minutes} min"
+      "dauer": "{periods} × {minutes} min",
+      "vorbereitung": "Preparation",
+      "hinweiseFuersTeam": "Notes for the team"
     },
     "training": {
       "trainingsplan": "Practice plan",
@@ -1238,7 +1243,8 @@
       "mehrereAntworten": "Multiple answers possible.",
       "anonymHinweis": "Nobody sees who chose what. The vote cannot be changed.",
       "niemand": "nobody",
-      "anzahlPersonen": "{count, plural, one {# person} other {# people}}"
+      "anzahlPersonen": "{count, plural, one {# person} other {# people}}",
+      "ergebnisNachFrist": "The result appears once the poll has closed."
     }
   },
   "push": {
@@ -2162,7 +2168,32 @@
     "ausgefallen": "Cancelled",
     "archivierenName": "Archive {name}",
     "wiederAktivierenName": "Reactivate {name}",
-    "beiGegner": "at {gegner}"
+    "beiGegner": "at {gegner}",
+    "vorbereitung": {
+      "titel": "Game preparation",
+      "zumTermin": "To the event",
+      "gegen": "Against {gegner}",
+      "bei": "Away at {gegner}",
+      "abgesagt": "The game is cancelled.",
+      "gegner": "About the opponent",
+      "gegnerHinweis": "The team’s style of play and what stands out. Please nothing about individuals.",
+      "plan": "Our plan",
+      "planHinweis": "Tasks, tactics, what to watch for. Coaching staff only.",
+      "hinweiseFuersTeam": "Notes for the team",
+      "hinweiseHinweis": "Short and clear. Please no criticism of individual players.",
+      "freigeben": "Share the notes with the team",
+      "freigebenHinweis": "Players and parents then see them at the event.",
+      "speichern": "Save",
+      "gespeichert": "Preparation saved.",
+      "werSieht": "Only people who manage the team’s games see the notes about the opponent and the plan. Once shared, everyone who sees the event sees the notes for the team.",
+      "fruehereSpiele": "Earlier games against this opponent",
+      "keineFrueheren": "No earlier game against this opponent yet.",
+      "ohneEndstand": "no final score",
+      "heim": "home game",
+      "auswaerts": "away game",
+      "neutral": "neutral venue",
+      "nochNichts": "The coaching staff has not shared any notes for this game yet."
+    }
   },
   "statistik": {
     "statistik": "Statistics",
@@ -2185,7 +2216,7 @@
     "keineFeldspielerInDen": "No skaters in the games.",
     "sortiertNach": ", sorted by",
     "name": "Name",
-    "nachSortieren": "Sort by {name}",
+    "nachSortieren": "{short}, sort by {name}",
     "abkuerzungen": "Abbreviations",
     "ueberblick": "Overview",
     "spiel": "Game",
@@ -2279,7 +2310,9 @@
       "ausblendenName": "Hide {name}"
     },
     "inDiesemWettbewerb": " in this competition",
-    "nurBeendeteSpiele": "The statistics only count games marked as finished."
+    "nurBeendeteSpiele": "The statistics only count games marked as finished.",
+    "spielBei": "at {opponent}",
+    "spielGegen": "vs {opponent}"
   },
   "transfers": {
     "nurFuerTrainerUnd": "Only for coaches and roster managers.",
@@ -3507,7 +3540,9 @@
     "kontakteSub": "Who has shared their contact details",
     "werIstWer": "Who is who",
     "werIstWerSub": "Board, youth management and contact persons",
-    "werSieht": "You only see your own values or those of your child. Each page says what others can see."
+    "werSieht": "You only see your own values or those of your child. Each page says what others can see.",
+    "einschaetzungenFuer": "Assessments for {name}",
+    "einschaetzungenSub": "What the coaching staff has shared"
   },
   "vereinsbereich": {
     "titel": "Club",
@@ -3538,7 +3573,11 @@
     "video": "Video",
     "videoSub": "Team videos, clips and playlists",
     "einrichten": "Set up for this team",
-    "werSieht": "Wellness and load values are only visible to head coach and assistant coaches, and only with consent; health details only to explicitly authorised people."
+    "werSieht": "Wellness and load values are only visible to head coach and assistant coaches, and only with consent; health details only to explicitly authorised people.",
+    "heute": "Today in the team",
+    "heuteSub": "Who is available, who is fit, who to look out for",
+    "einschaetzungen": "Assessments",
+    "einschaetzungenSub": "Points, strengths and next goals per player"
   },
   "darstellung": {
     "schema": "Colour scheme",
@@ -3660,5 +3699,100 @@
     "zeile": "Row {line}: {message}",
     "mehrAnzeigen": "Show more",
     "fehlerSichtbar": "Showing {sichtbar} of {gesamt} errors."
+  },
+  "heuteImTeam": {
+    "titel": "Today in the team",
+    "team": "Team",
+    "keinTeam": "Not shared with you for any of your teams.",
+    "keineSpieler": "Nobody is in this team right now.",
+    "teilFehlt": "One part is missing: {grund}",
+    "naechsterTermin": "Next event",
+    "zusagen": "{ja} accepted, {offen} open",
+    "spieler": "Player",
+    "verfuegbar": "Available",
+    "spielfaehigkeit": "Fitness to play",
+    "wellness": "Wellness today",
+    "belastung": "Load",
+    "da": "available",
+    "fehltBis": "out until about {datum}",
+    "keineAntwort": "no answer",
+    "wieSonst": "as usual",
+    "abweichungen": "{n, plural, one {# value stands out} other {# values stand out}}",
+    "zone": {
+      "low": "less than usual",
+      "normal": "as usual",
+      "high": "more than usual",
+      "very_high": "much more than usual"
+    },
+    "werSieht": "Who sees what: you only see what you also see on the individual pages. Wellness, load and fitness to play need consent; “–” means no information. These are hints to take a closer look, not a medical verdict.",
+    "ohneWerte": "No values yet: {spalten}."
+  },
+  "einschaetzungen": {
+    "titel": "Assessments",
+    "team": "Team",
+    "keinTeam": "Head coaches and assistant coaches write assessments for their teams.",
+    "keineSpieler": "Nobody is in this team right now.",
+    "zuletzt": "last on {datum}, {anzahl, plural, one {# assessment} other {# assessments}}",
+    "nochKeine": "no assessment yet",
+    "freigegeben": "shared",
+    "nurTrainerstab": "staff only",
+    "werSiehtTeam": "Only the head coach and assistant coaches of the team see this list (or whoever the admin has explicitly given the right).",
+    "von": "Assessments of {name}",
+    "zumProfil": "To the profile",
+    "nichtDa": "These assessments do not exist, or you are not allowed to see them.",
+    "neu": "New assessment",
+    "aendern": "Edit assessment",
+    "datum": "Date",
+    "offen": "open",
+    "vonMax": "{wert} of {max}",
+    "staerken": "What works well",
+    "staerkenHinweis": "Specific and friendly, for example from the last game.",
+    "ziele": "What we work on",
+    "zieleHinweis": "One to three goals the player can influence.",
+    "notizTrainerstab": "Note for the coaching staff",
+    "notizHinweis": "The family does not see it here. If they request a copy of their data, they also get this note. No health information.",
+    "freigeben": "Share with player and parents",
+    "freigebenHinweis": "Date, points, strengths and goals become visible in the player profile. You can undo this at any time.",
+    "speichern": "Save",
+    "abbrechen": "Cancel",
+    "bearbeiten": "Edit",
+    "loeschen": "Delete",
+    "aendernVom": "Edit assessment of {datum}",
+    "loeschenVom": "Delete assessment of {datum}",
+    "gespeichert": "Assessment saved.",
+    "geloescht": "Assessment deleted.",
+    "loeschenFrage": "Delete assessment?",
+    "loeschenText": "The assessment of {datum} disappears with all points and texts, also for the family.",
+    "ohneKriterien": "There are no criteria for points yet. You can already write texts.",
+    "kriterienAnlegen": "Create criteria",
+    "leerTrainerstab": "No assessment yet. Note what works well and what you will work on next.",
+    "leerFamilie": "Nothing shared yet. As soon as the coaching staff shares an assessment, it appears here.",
+    "werSiehtTrainerstab": "Head coaches and assistant coaches of the player’s current teams. Players and parents only see what is shared, without the note. Every assessment is deleted after 24 months.",
+    "werSiehtFamilie": "You, your family and the coaches of the teams see these assessments. Other players and parents do not.",
+    "ansehen": "View assessments",
+    "ansehenUndSchreiben": "View and write assessments",
+    "kriterien": {
+      "titel": "Criteria",
+      "text": "They apply to all teams of the club. What you archive stays in old assessments.",
+      "skala": "1 to {max} points",
+      "name": "Name",
+      "punkte": "Scale",
+      "hinweis": "Hint (optional)",
+      "neu": "Create criterion",
+      "vorschlaege": "Use suggestions",
+      "uebernommen": "Suggestions added. You can adjust them now.",
+      "hoch": "Move {name} up",
+      "runter": "Move {name} down",
+      "aendern": "Edit {name}",
+      "archivieren": "Archive {name}",
+      "zurueckholen": "Restore {name}",
+      "archiviert": "“{name}” archived.",
+      "wiederDa": "“{name}” is back.",
+      "archiv": "Archived",
+      "gespeichert": "Criterion saved.",
+      "speichern": "Save",
+      "abbrechen": "Cancel"
+    },
+    "teamOhne": "{team} ({anzahl} without assessment)"
   }
 }

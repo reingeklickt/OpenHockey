@@ -344,6 +344,13 @@
       "when": 1798247658607,
       "tag": "0048_audit_fitness_status",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798283566920,
+      "tag": "0049_einschaetzungen_spielvorbereitung",
+      "breakpoints": true
     }
   ]
 }

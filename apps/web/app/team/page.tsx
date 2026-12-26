@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { BarChart3, CircleUserRound, ClipboardList, Contact, Film, Network, UsersRound } from "lucide-react";
+import { BarChart3, CircleUserRound, ClipboardList, Contact, Film, MessageSquareText, Network, UsersRound } from "lucide-react";
 import { useMe } from "../../lib/api";
 import { EmptyState, GroupedList, Loading, Row, Shell, WhoSees } from "../../lib/ui";
 import { hasKader, seesContacts } from "../../lib/shell/nav";
@@ -19,10 +19,11 @@ export default function TeamBereich() {
   const games = me.modules.includes("games") && teams.length > 0;
   const tests = me.modules.includes("tests") && teams.length > 0;
   const video = me.modules.includes("video") && teams.length > 0;
+  const kids = me.modules.includes("assessments") ? me.kids : [];
   const kader = hasKader(me);
   const contacts = seesContacts(me);
   const org = me.canViewOrg;
-  const any = games || tests || video || kader || contacts || org;
+  const any = games || tests || video || kids.length > 0 || kader || contacts || org;
   return (
     <Shell title={t("titel")}>
       {teams.length > 0 && <p className={a.lead}>{teams.map((x) => x.name).join(", ")}</p>}
@@ -34,9 +35,10 @@ export default function TeamBereich() {
               {tests && <Row href="/tests/vergleich" leading={<ClipboardList size={20} aria-hidden />} sub={t("testsSub")}>{t("tests")}</Row>}
             </GroupedList>
           )}
-          {video && (
+          {(video || kids.length > 0) && (
             <GroupedList title={t("geteilt")}>
-              <Row href="/video" leading={<Film size={20} aria-hidden />} sub={t("videoSub")}>{t("video")}</Row>
+              {video && <Row href="/video" leading={<Film size={20} aria-hidden />} sub={t("videoSub")}>{t("video")}</Row>}
+              {kids.map((k) => <Row key={k.id} href={`/einschaetzungen/spieler/${k.id}`} leading={<MessageSquareText size={20} aria-hidden />} sub={t("einschaetzungenSub")}>{t("einschaetzungenFuer", { name: k.firstName })}</Row>)}
             </GroupedList>
           )}
           {(kader || contacts || org) && (

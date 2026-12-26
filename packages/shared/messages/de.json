@@ -48,7 +48,8 @@
       "leistung": "Leistung",
       "verein": "Verein",
       "ueberblick": "Überblick",
-      "datenimport": "Daten importieren"
+      "datenimport": "Daten importieren",
+      "einschaetzungen": "Einschätzungen"
     }
   },
   "ui": {
@@ -64,7 +65,8 @@
       "maybe": "Vielleicht",
       "no": "Nein"
     },
-    "erneutVersuchen": "Erneut versuchen"
+    "erneutVersuchen": "Erneut versuchen",
+    "tabelleWischen": "Tabelle, seitlich scrollbar"
   },
   "fusszeile": {
     "impressum": "Impressum",
@@ -763,7 +765,8 @@
     "weitere": "+{count} weitere",
     "leerMonat": "In diesem Monat gibt es {team, select, true {für dieses Team } other {}}{venue, select, true {in dieser Halle } other {}}keine Termine.",
     "leerTag": "An diesem Tag gibt es keine Termine.",
-    "tagHeute": "{day} (heute)"
+    "tagHeute": "{day} (heute)",
+    "vergangeneZeigen": "{count, plural, one {# vergangenen Tag zeigen} other {# vergangene Tage zeigen}}"
   },
   "allgemein": {
     "mehr": "Mehr",
@@ -1004,7 +1007,9 @@
       "spielAngelegt": "Spiel angelegt.",
       "spielGespeichert": "Spiel gespeichert.",
       "anwurfUm": "Anwurf {time} Uhr",
-      "dauer": "{periods} × {minutes} Min."
+      "dauer": "{periods} × {minutes} Min.",
+      "vorbereitung": "Vorbereitung",
+      "hinweiseFuersTeam": "Hinweise fürs Team"
     },
     "training": {
       "trainingsplan": "Trainingsplan",
@@ -1238,7 +1243,8 @@
       "mehrereAntworten": "Mehrere Antworten möglich.",
       "anonymHinweis": "Niemand sieht, wer was gewählt hat. Die Stimme lässt sich nicht ändern.",
       "niemand": "niemand",
-      "anzahlPersonen": "{count, plural, one {# Person} other {# Personen}}"
+      "anzahlPersonen": "{count, plural, one {# Person} other {# Personen}}",
+      "ergebnisNachFrist": "Das Ergebnis erscheint, wenn die Abstimmung beendet ist."
     }
   },
   "push": {
@@ -2162,7 +2168,32 @@
     "ausgefallen": "Ausgefallen",
     "archivierenName": "{name} archivieren",
     "wiederAktivierenName": "{name} wieder aktivieren",
-    "beiGegner": "bei {gegner}"
+    "beiGegner": "bei {gegner}",
+    "vorbereitung": {
+      "titel": "Spielvorbereitung",
+      "zumTermin": "Zum Termin",
+      "gegen": "Gegen {gegner}",
+      "bei": "Auswärts bei {gegner}",
+      "abgesagt": "Das Spiel ist abgesagt.",
+      "gegner": "Über den Gegner",
+      "gegnerHinweis": "Spielweise und Besonderheiten des Teams. Bitte nichts über einzelne Personen.",
+      "plan": "Unser Plan",
+      "planHinweis": "Aufgaben, Taktik, worauf ihr achtet. Nur für den Trainerstab.",
+      "hinweiseFuersTeam": "Hinweise fürs Team",
+      "hinweiseHinweis": "Kurz und verständlich. Bitte keine Kritik an einzelnen Spielern.",
+      "freigeben": "Hinweise fürs Team freigeben",
+      "freigebenHinweis": "Spieler und Eltern sehen sie dann beim Termin.",
+      "speichern": "Speichern",
+      "gespeichert": "Vorbereitung gespeichert.",
+      "werSieht": "Notizen zum Gegner und den Plan sehen nur Personen, die Spiele des Teams pflegen. Die Hinweise sehen nach der Freigabe alle, die den Termin sehen.",
+      "fruehereSpiele": "Frühere Spiele gegen diesen Gegner",
+      "keineFrueheren": "Noch kein früheres Spiel gegen diesen Gegner.",
+      "ohneEndstand": "ohne Endstand",
+      "heim": "Heimspiel",
+      "auswaerts": "Auswärtsspiel",
+      "neutral": "neutraler Ort",
+      "nochNichts": "Der Trainerstab hat noch keine Hinweise zu diesem Spiel freigegeben."
+    }
   },
   "statistik": {
     "statistik": "Statistik",
@@ -2185,7 +2216,7 @@
     "keineFeldspielerInDen": "Keine Feldspieler in den Spielen.",
     "sortiertNach": ", sortiert nach",
     "name": "Name",
-    "nachSortieren": "Nach {name} sortieren",
+    "nachSortieren": "{short}, nach {name} sortieren",
     "abkuerzungen": "Abkürzungen",
     "ueberblick": "Überblick",
     "spiel": "Spiel",
@@ -2279,7 +2310,9 @@
       "ausblendenName": "{name} ausblenden"
     },
     "inDiesemWettbewerb": " in diesem Wettbewerb",
-    "nurBeendeteSpiele": "Die Statistik rechnet nur mit Spielen, die als beendet markiert sind."
+    "nurBeendeteSpiele": "Die Statistik rechnet nur mit Spielen, die als beendet markiert sind.",
+    "spielBei": "bei {opponent}",
+    "spielGegen": "gegen {opponent}"
   },
   "transfers": {
     "nurFuerTrainerUnd": "Nur für Trainer und Kaderverantwortliche.",
@@ -3507,7 +3540,9 @@
     "kontakteSub": "Wer seine Kontaktdaten freigegeben hat",
     "werIstWer": "Wer ist wer",
     "werIstWerSub": "Vorstand, Jugendleitung und Ansprechpersonen",
-    "werSieht": "Du siehst nur deine eigenen Werte bzw. die deines Kindes. Was andere sehen, steht auf der jeweiligen Seite."
+    "werSieht": "Du siehst nur deine eigenen Werte bzw. die deines Kindes. Was andere sehen, steht auf der jeweiligen Seite.",
+    "einschaetzungenFuer": "Einschätzungen für {name}",
+    "einschaetzungenSub": "Was der Trainerstab freigegeben hat"
   },
   "vereinsbereich": {
     "titel": "Verein",
@@ -3538,7 +3573,11 @@
     "video": "Video",
     "videoSub": "Videos des Teams, Clips und Wiedergabelisten",
     "einrichten": "Für dieses Team einrichten",
-    "werSieht": "Werte zu Wellness und Belastung sehen nur Cheftrainer und Co-Trainer, und nur mit Einwilligung; Details zur Gesundheit nur ausdrücklich Berechtigte."
+    "werSieht": "Werte zu Wellness und Belastung sehen nur Cheftrainer und Co-Trainer, und nur mit Einwilligung; Details zur Gesundheit nur ausdrücklich Berechtigte.",
+    "heute": "Heute im Team",
+    "heuteSub": "Wer ist da, wer ist fit, bei wem lohnt ein Blick",
+    "einschaetzungen": "Einschätzungen",
+    "einschaetzungenSub": "Punkte, Stärken und nächste Ziele je Spieler"
   },
   "darstellung": {
     "schema": "Farbschema",
@@ -3660,5 +3699,100 @@
     "zeile": "Zeile {line}: {message}",
     "mehrAnzeigen": "Mehr anzeigen",
     "fehlerSichtbar": "{sichtbar} von {gesamt} Fehlern angezeigt."
+  },
+  "heuteImTeam": {
+    "titel": "Heute im Team",
+    "team": "Team",
+    "keinTeam": "Für keines deiner Teams freigegeben.",
+    "keineSpieler": "In diesem Team ist gerade niemand.",
+    "teilFehlt": "Ein Teil fehlt: {grund}",
+    "naechsterTermin": "Nächster Termin",
+    "zusagen": "{ja} zugesagt, {offen} offen",
+    "spieler": "Spieler",
+    "verfuegbar": "Verfügbar",
+    "spielfaehigkeit": "Spielfähigkeit",
+    "wellness": "Wellness heute",
+    "belastung": "Belastung",
+    "da": "verfügbar",
+    "fehltBis": "fehlt bis ca. {datum}",
+    "keineAntwort": "keine Antwort",
+    "wieSonst": "wie sonst",
+    "abweichungen": "{n, plural, one {# Wert auffällig} other {# Werte auffällig}}",
+    "zone": {
+      "low": "weniger als sonst",
+      "normal": "wie sonst",
+      "high": "mehr als sonst",
+      "very_high": "deutlich mehr als sonst"
+    },
+    "werSieht": "Wer was sieht: Du siehst hier nur, was du auch auf den einzelnen Seiten siehst. Wellness, Belastung und Spielfähigkeit gibt es nur mit Einwilligung; „–“ heißt keine Angabe. Das sind Hinweise zum Hinschauen, kein medizinisches Urteil.",
+    "ohneWerte": "Noch keine Werte: {spalten}."
+  },
+  "einschaetzungen": {
+    "titel": "Einschätzungen",
+    "team": "Team",
+    "keinTeam": "Einschätzungen schreiben Cheftrainer und Co-Trainer für ihre Teams.",
+    "keineSpieler": "In diesem Team ist gerade niemand.",
+    "zuletzt": "zuletzt am {datum}, {anzahl, plural, one {# Einschätzung} other {# Einschätzungen}}",
+    "nochKeine": "noch keine Einschätzung",
+    "freigegeben": "freigegeben",
+    "nurTrainerstab": "nur Trainerstab",
+    "werSiehtTeam": "Diese Liste sehen nur Cheftrainer und Co-Trainer des Teams (oder wem der Admin das Recht ausdrücklich gegeben hat).",
+    "von": "Einschätzungen von {name}",
+    "zumProfil": "Zum Profil",
+    "nichtDa": "Diese Einschätzungen gibt es nicht, oder du darfst sie nicht sehen.",
+    "neu": "Neue Einschätzung",
+    "aendern": "Einschätzung ändern",
+    "datum": "Datum",
+    "offen": "offen",
+    "vonMax": "{wert} von {max}",
+    "staerken": "Das klappt gut",
+    "staerkenHinweis": "Konkret und freundlich, zum Beispiel aus dem letzten Spiel.",
+    "ziele": "Daran arbeiten wir",
+    "zieleHinweis": "Ein bis drei Ziele, die der Spieler selbst beeinflussen kann.",
+    "notizTrainerstab": "Notiz für den Trainerstab",
+    "notizHinweis": "Die Familie sieht sie hier nicht. Verlangt sie Auskunft über ihre Daten, bekommt sie auch diese Notiz. Keine Angaben zur Gesundheit.",
+    "freigeben": "Für Spieler und Eltern freigeben",
+    "freigebenHinweis": "Datum, Punkte, Stärken und Ziele werden im Spielerprofil sichtbar. Du kannst das jederzeit zurücknehmen.",
+    "speichern": "Speichern",
+    "abbrechen": "Abbrechen",
+    "bearbeiten": "Bearbeiten",
+    "loeschen": "Löschen",
+    "aendernVom": "Einschätzung vom {datum} bearbeiten",
+    "loeschenVom": "Einschätzung vom {datum} löschen",
+    "gespeichert": "Einschätzung gespeichert.",
+    "geloescht": "Einschätzung gelöscht.",
+    "loeschenFrage": "Einschätzung löschen?",
+    "loeschenText": "Die Einschätzung vom {datum} verschwindet mit allen Punkten und Texten, auch für die Familie.",
+    "ohneKriterien": "Es gibt noch keine Kriterien für Punkte. Texte kannst du trotzdem schon schreiben.",
+    "kriterienAnlegen": "Kriterien anlegen",
+    "leerTrainerstab": "Noch keine Einschätzung. Halte fest, was gut klappt und woran ihr als Nächstes arbeitet.",
+    "leerFamilie": "Noch nichts freigegeben. Sobald der Trainerstab eine Einschätzung teilt, steht sie hier.",
+    "werSiehtTrainerstab": "Cheftrainer und Co-Trainer der Teams, in denen der Spieler gerade ist. Spieler und Eltern sehen nur, was freigegeben ist, ohne die Notiz. Nach 24 Monaten wird jede Einschätzung gelöscht.",
+    "werSiehtFamilie": "Diese Einschätzungen sehen du, deine Familie und die Trainer der Teams. Andere Spieler und Eltern sehen sie nicht.",
+    "ansehen": "Einschätzungen ansehen",
+    "ansehenUndSchreiben": "Einschätzungen ansehen und schreiben",
+    "kriterien": {
+      "titel": "Kriterien",
+      "text": "Gelten für alle Teams des Vereins. Was du archivierst, bleibt in alten Einschätzungen stehen.",
+      "skala": "1 bis {max} Punkte",
+      "name": "Name",
+      "punkte": "Skala",
+      "hinweis": "Hinweis (optional)",
+      "neu": "Kriterium anlegen",
+      "vorschlaege": "Vorschläge übernehmen",
+      "uebernommen": "Vorschläge übernommen. Du kannst sie jetzt anpassen.",
+      "hoch": "{name} nach oben",
+      "runter": "{name} nach unten",
+      "aendern": "{name} ändern",
+      "archivieren": "{name} archivieren",
+      "zurueckholen": "{name} zurückholen",
+      "archiviert": "„{name}“ archiviert.",
+      "wiederDa": "„{name}“ ist wieder da.",
+      "archiv": "Archiviert",
+      "gespeichert": "Kriterium gespeichert.",
+      "speichern": "Speichern",
+      "abbrechen": "Abbrechen"
+    },
+    "teamOhne": "{team} ({anzahl} ohne Einschätzung)"
   }
 }

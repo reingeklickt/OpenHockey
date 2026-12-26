@@ -54,7 +54,7 @@ export default function Massnahmen() {
         <GroupedList>
           {data.measures.map((x) => (
             <Row key={x.id} href={`/massnahmen/${x.id}`}
-              sub={<>{t(`art.${x.kind}`)} · {dateRange(x.startsOn, x.endsOn)}{x.location ? ` · ${x.location}` : ""}<br />{x.teams.map((tm) => tm.name).join(", ")}</>}
+              sub={<>{t(`art.${x.kind}`)}, {dateRange(x.startsOn, x.endsOn)}{x.location ? `, ${x.location}` : ""}<br />{x.teams.map((tm) => tm.name).join(", ")}</>}
               value={<span className={m.counts}>
                 {x.mine.length > 0 && x.mine.every((y) => y.status === "invited") && <StatusPill tone="warning">{t("antwortOffen")}</StatusPill>}
                 <StatusPill tone="success">{t("zusagenAnzahl", { n: x.participants.confirmed })}</StatusPill>
