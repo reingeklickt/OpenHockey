@@ -64,7 +64,7 @@ Ein Test legt für alle Schreibwege der Aktion `health:record` fest, welche Schl
 
 - Zwecke: `wellness`, `load`, `fitness:csv`, `vital`, `health`, `video`.
 - Die Oberfläche schickt die Nummer mit, die sie anzeigt. Stimmt sie nicht mit der aktuellen überein (alter Tab), antwortet die API mit 409 und bittet um Neuladen. Fehlt sie, ist es eine ungültige Eingabe. Sonst stünde ein Text im Nachweis, den niemand gesehen hat.
-- Alte Einwilligungen behalten `NULL` und erscheinen in der Auskunft als „Fassung unbekannt“. Sie gelten weiter; eine neue Fassung macht bestehende Einwilligungen nicht ungültig.
+- Alte Einwilligungen behalten `NULL` und stehen in der Auskunft ohne Nummer (`textVersion: null`). Sie gelten weiter; eine neue Fassung macht bestehende Einwilligungen nicht ungültig.
 
 **`no-store`.** Eine Zeile Middleware ganz am Anfang von `apps/api/src/setup.ts` (vor Better Auth) setzt `Cache-Control: no-store`. Übungsbilder, Video-Stücke und Kalender-Abo überschreiben den Wert wie bisher mit ihrem eigenen.
 

@@ -104,7 +104,7 @@ describe("v0.9.0 Teil G: Belastung", () => {
     await send(p1, "post", `/survey-rounds/${roundId}/answers`, { playerId: ben, answers: [] }).expect(403);
     const c = (await p1.get("/me/wellness-consents").expect(200)).body;
     expect(c.purposes).toEqual(["load"]);
-    await send(p1, "put", `/me/wellness-consents/${ben}/load`).expect(200);
+    await send(p1, "put", `/me/wellness-consents/${ben}/load`, { textVersion: 1 }).expect(200);
     const round = (await p1.get(`/survey-rounds/${roundId}`).expect(200)).body;
     const minutesQ = round.questions.find((q: any) => q.type === "number");
     expect(round.defaults[minutesQ.id]).toBe(90);

@@ -91,6 +91,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Das Video gehört zu keinem Spiel": "The video is not linked to a game",
   "Das Video ist noch nicht fertig umgewandelt.": "The video has not finished converting yet.",
   "Das Video ist schon hochgeladen.": "The video has already been uploaded.",
+  "Der Einwilligungstext wurde geändert. Bitte die Seite neu laden und den neuen Text lesen.": "The consent text has changed. Please reload the page and read the new text.",
   "Das wurde zwischenzeitlich geändert, bitte neu laden.": "This was changed in the meantime, please reload.",
   "Datei ist größer als 1 MB": "File is larger than 1 MB",
   "Datei ist keine gültige CSV (Anführungszeichen prüfen)": "File is not a valid CSV (check quotation marks)",

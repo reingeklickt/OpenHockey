@@ -1,0 +1,3 @@
+Consent for fitness data from files
+
+You can import values from your watch or app as a file: training minutes, effort, load, resting heart rate and sleep. This is health data too. Without consent nothing can be imported. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all values from files immediately, values from questionnaires stay. Values are kept for at most 12 months.

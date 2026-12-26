@@ -1,6 +1,8 @@
 import { and, eq, gt, inArray, isNull, lte, ne, or, type SQL } from "drizzle-orm";
-import { consentState, parentMayOnlyRevoke, type ActorContext, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
+import { ConflictException } from "@nestjs/common";
+import { CONSENT_TEXT_VERSIONS, consentGrantSchema, consentState, parentMayOnlyRevoke, type ActorContext, type ConsentPurpose, type ConsentState, type SensitivePurpose } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
+import { parse } from "./http";
 
 type Q = Db | Tx;
 type P = { id: string; birthDate: string | Date; userId: string | null };
@@ -53,6 +55,23 @@ export async function consentStates(q: Q, clubId: string, players: readonly P[],
     }, minors, now));
   }
   return out;
+}
+
+/**
+ * Welche Fassung des Einwilligungstexts die Person gesehen hat. Weicht sie von der aktuellen ab (Seite war vor einem Update offen),
+ * wird nichts gespeichert: sonst stünde im Nachweis ein Text, den niemand gelesen hat.
+ */
+export function shownConsentText(body: unknown, purpose: ConsentPurpose): number {
+  const { textVersion } = parse(consentGrantSchema, body);
+  if (textVersion !== CONSENT_TEXT_VERSIONS[purpose]) throw new ConflictException("Der Einwilligungstext wurde geändert. Bitte die Seite neu laden und den neuen Text lesen.");
+  return textVersion;
+}
+
+/** Einwilligung eintragen, falls die Person noch keine laufende zu diesem Zweck hat. */
+export async function insertConsent(tx: Tx, userId: string, playerId: string, purpose: ConsentPurpose, textVersion: number, now: Date) {
+  const has = await tx.select({ id: s.consents.id }).from(s.consents).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose),
+    eq(s.consents.guardianUserId, userId), isNull(s.consents.revokedAt)));
+  if (!has.length) await tx.insert(s.consents).values({ playerId, guardianUserId: userId, purpose, textVersion, grantedAt: now });
 }
 
 export async function consentedIds(q: Q, clubId: string, players: readonly P[], purpose: SensitivePurpose, now: Date): Promise<Set<string>> {

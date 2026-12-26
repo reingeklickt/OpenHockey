@@ -1,0 +1,3 @@
+Einwilligung Wellness
+
+Beim Wellness-Check-in beantworten Spieler morgens kurz Fragen zu Schlaf, Frische, Muskelkater, Stress und Stimmung. Das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Wellness-Werte sofort. Gespeichert wird höchstens 12 Monate.

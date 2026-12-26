@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { CONSENT_TEXT_VERSIONS, VIDEO_PURPOSE } from "@openhockey/shared";
 import { api } from "../api";
 import { Notice, Section, Surface, Toggle, useConfirm, WhoSees } from "../ui";
 import { SectionLoadError, useSectionLoad } from "../section-load";
@@ -30,7 +31,7 @@ export function VideoConsent() {
     setMsg(null);
     if (!on && !(await confirm({ title: t("einwilligungWiderrufenTitel", { name }), message: only ? te("widerrufenText") : t("einwilligungWiderrufenText"), confirm: t("einwilligungWiderrufen"), danger: true }))) return;
     try {
-      const r = await api<{ markers?: number }>(`/me/video-consents/${playerId}`, { method: on ? "PUT" : "DELETE" });
+      const r = await api<{ markers?: number }>(`/me/video-consents/${playerId}`, on ? { method: "PUT", body: { textVersion: CONSENT_TEXT_VERSIONS[VIDEO_PURPOSE] } } : { method: "DELETE" });
       setMsg({ ok: true, text: on ? t("gespeichert") : only ? te("widerrufen") : t("einwilligungWiderrufenFertig", { count: r.markers ?? 0 }) });
     } catch (e: any) { setMsg({ ok: false, text: e?.message ?? t("fehler") }); }
     await load();

@@ -76,6 +76,11 @@ describe("Anmeldung (Better Auth)", () => {
     expect(a.body.message).toBe(b.body.message);
   });
   it("/me ohne Login: 401", async () => { await anon().get("/me").expect(401); });
+  it("Antworten dürfen nicht zwischengespeichert werden", async () => {
+    expect((await anon().get("/me")).headers["cache-control"]).toBe("no-store");
+    expect((await (await login("eltern1@dummy.test")).get("/me").expect(200)).headers["cache-control"]).toBe("no-store");
+    expect((await anon().get("/api/auth/get-session")).headers["cache-control"]).toMatch(/no-store/);
+  });
   it("Cookie ist httpOnly", async () => {
     const r = await post(anon(), "/api/auth/sign-in/email", { email: "admin@dummy.test", password: "dummy-passwort" });
     expect(String(r.headers["set-cookie"])).toMatch(/HttpOnly/i);

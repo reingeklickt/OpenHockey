@@ -1,0 +1,3 @@
+Wellness consent
+
+In the wellness check-in, players briefly answer questions about sleep, freshness, muscle soreness, stress and mood in the morning. This is health data. Without consent nobody is asked and nothing is stored. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all wellness values immediately. Values are kept for at most 12 months.

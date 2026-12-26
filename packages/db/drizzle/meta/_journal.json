@@ -330,6 +330,13 @@
       "when": 1798194870542,
       "tag": "0046_testpakete",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798245005706,
+      "tag": "0047_audit_fitness_status",
+      "breakpoints": true
     }
   ]
 }

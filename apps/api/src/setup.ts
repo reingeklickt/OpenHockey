@@ -16,6 +16,8 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   // v0.9.0 Teil C: Fehlertexte in der Sprache der Anfrage (Cookie oh-locale, sonst Accept-Language).
   app.useGlobalFilters(new I18nExceptionFilter(app.getHttpAdapter()));
   const say = (req: express.Request, text: string) => translateServerText(text, requestLocale(req));
+  // Antworten mit personenbezogenen Daten nicht zwischenspeichern. Bilder, Videos und Kalender-Abo setzen ihren eigenen Wert.
+  app.getHttpAdapter().getInstance().use((_req: express.Request, res: express.Response, next: express.NextFunction) => { res.setHeader("Cache-Control", "no-store"); next(); });
   if (origins) {
     // Schreibende Aufrufe mit fremder Herkunft ablehnen (zusätzlich zu SameSite=Lax). Ohne Origin-Header (curl, Server-zu-Server) bleibt es erlaubt.
     app.getHttpAdapter().getInstance().use((req: express.Request, res: express.Response, next: express.NextFunction) => {

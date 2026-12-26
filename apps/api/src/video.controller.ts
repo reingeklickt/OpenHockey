@@ -15,7 +15,7 @@ import type { Config } from "./config";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { requestLocale } from "./i18n-filter";
 import { RequiresModule } from "./module-key";
-import { consentStates, mayRevokeOwnConsent, revokeOnlyChildren, revokeOwnConsent } from "./sensitive-consent";
+import { consentStates, insertConsent, mayRevokeOwnConsent, revokeOnlyChildren, revokeOwnConsent, shownConsentText } from "./sensitive-consent";
 import { CONFIG, DB, VIDEO_STORAGE } from "./tokens";
 import { sortTeams } from "./team-order";
 import { HLS_FILE, type VideoStorage } from "./video-storage";
@@ -732,7 +732,7 @@ export class VideoController {
 
   @Put("me/video-consents/:playerId")
   @HttpCode(200)
-  async grant(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
+  async grant(@Param("playerId", uuidPipe()) playerId: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
     const role = this.role(a, playerId, now);
@@ -740,11 +740,8 @@ export class VideoController {
     const [p] = await this.db.select().from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     if (!p) throw new NotFoundException();
     if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
-    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: VIDEO_PURPOSE }, async (tx) => {
-      const has = await tx.select({ id: s.consents.id }).from(s.consents).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, VIDEO_PURPOSE),
-        eq(s.consents.guardianUserId, a.userId), isNull(s.consents.revokedAt)));
-      if (!has.length) await tx.insert(s.consents).values({ playerId, guardianUserId: a.userId, purpose: VIDEO_PURPOSE, grantedAt: now });
-    });
+    const textVersion = shownConsentText(body, VIDEO_PURPOSE);
+    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: VIDEO_PURPOSE }, (tx) => insertConsent(tx, a.userId, playerId, VIDEO_PURPOSE, textVersion, now));
     return { state: (await consentStates(this.db, a.clubId, [p], VIDEO_PURPOSE, now, true)).get(p.id) };
   }
 

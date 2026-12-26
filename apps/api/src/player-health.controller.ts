@@ -9,7 +9,7 @@ import { playerTeamIdsAt, schema as s, teamPlayersAt, writeWithAudit, type Db, t
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
-import { consentStates, mayRevokeOwnConsent, revokeOnlyChildren, revokeOwnConsent } from "./sensitive-consent";
+import { consentStates, insertConsent, mayRevokeOwnConsent, revokeOnlyChildren, revokeOwnConsent, shownConsentText } from "./sensitive-consent";
 import { DB } from "./tokens";
 
 type Q = Db | Tx;
@@ -140,7 +140,7 @@ export class PlayerHealthController {
     const p = await this.recorderFor(a, id, now);
     const v = parse(fitnessStatusSchema, body);
     if (!(await this.consentOk(a.clubId, p, now))) throw new ForbiddenException("Ohne Einwilligung lässt sich die Spielfähigkeit nicht speichern.");
-    await writeWithAudit(this.db, a, "health:record", { playerId: id, op: "status", status: v.status }, async (tx) => {
+    await writeWithAudit(this.db, a, "health:record", { playerId: id, op: "status" }, async (tx) => {
       const row = { status: v.status, untilDate: v.until ?? null, updatedBy: a.userId, updatedAt: now };
       await tx.insert(s.playerFitnessStatus).values({ playerId: id, clubId: a.clubId, ...row }).onConflictDoUpdate({ target: s.playerFitnessStatus.playerId, set: row });
     });
@@ -223,18 +223,15 @@ export class PlayerHealthController {
 
   @Put("me/health-consents/:playerId")
   @HttpCode(200)
-  async grant(@Param("playerId", uuidPipe()) playerId: string, @Req() req: any) {
+  async grant(@Param("playerId", uuidPipe()) playerId: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const now = new Date();
     const role = this.role(a, playerId, now);
     if (!role) throw new NotFoundException();
     const p = await this.player(a, playerId);
     if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
-    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: HEALTH_PURPOSE }, async (tx) => {
-      const has = await tx.select({ id: s.consents.id }).from(s.consents).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, HEALTH_PURPOSE),
-        eq(s.consents.guardianUserId, a.userId), isNull(s.consents.revokedAt)));
-      if (!has.length) await tx.insert(s.consents).values({ playerId, guardianUserId: a.userId, purpose: HEALTH_PURPOSE, grantedAt: now });
-    });
+    const textVersion = shownConsentText(body, HEALTH_PURPOSE);
+    await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: HEALTH_PURPOSE }, (tx) => insertConsent(tx, a.userId, playerId, HEALTH_PURPOSE, textVersion, now));
     return { state: (await consentStates(this.db, a.clubId, [p], HEALTH_PURPOSE, now, true)).get(p.id) };
   }
 
