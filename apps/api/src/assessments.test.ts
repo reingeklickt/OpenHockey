@@ -4,10 +4,11 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, TransactionRollbackError } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
+import { anonymizePlayer } from "./privacy.controller";
 import { runRetention } from "./retention";
 import { setupApp } from "./setup";
 
@@ -122,6 +123,50 @@ describe("Einschätzungen", () => {
     const log = (await db.select().from(s.auditLog).where(eq(s.auditLog.action, "assessment:manage"))).map((x) => JSON.stringify(x.subject)).join();
     expect(log).toContain(assessment);
     expect(log).not.toMatch(/Läuft viel|Passspiel|intern/);
+  });
+
+  it("Auskunft für die Familie: Namen von Mitspielern in den Texten sind geschwärzt, der eigene bleibt", async () => {
+    const coach = await login("trainer@dummy.test");
+    const ben = await player("Ben");
+    const mate = await player("Anna");
+    const full = `${mate.firstName} ${mate.lastName}`;
+    const own = `${ben.firstName} ${ben.lastName}`;
+    await coach.put(`/assessments/${assessment}`).send({ ...body({ strengths: `Spielt gut mit ${full}`, goals: `Mehr reden mit ${full}`, staffNote: `${own} hatte Streit mit ${full}` }), revision: 3 }).expect(200);
+    const parent = await login("eltern1@dummy.test");
+    const res = await parent.get(`/players/${ben.id}/export`).expect(200);
+    const [x] = JSON.parse(res.text).assessments;
+    expect(x).toMatchObject({ strengths: "Spielt gut mit [entfernt]", goals: "Mehr reden mit [entfernt]", staffNote: `${own} hatte Streit mit [entfernt]` });
+    // Der Trainerstab sieht weiter den ganzen Text.
+    expect((await coach.get(`/players/${ben.id}/assessments`).expect(200)).body.items[0].strengths).toBe(`Spielt gut mit ${full}`);
+  });
+
+  it("Anonymisieren entfernt den Namen auch bei Mitspielern und in der Spielvorbereitung", async () => {
+    const coach = await login("trainer@dummy.test");
+    const ben = await player("Ben");
+    const mate = await player("Anna");
+    const full = `${mate.firstName} ${mate.lastName}`;
+    const [event] = await db.select().from(s.events).where(eq(s.events.teamId, ids.u11));
+    const [game] = await db.insert(s.games).values({ clubId: ids.clubId, eventId: event!.id, teamId: ids.u11, opponent: "Gast" }).returning();
+    await db.insert(s.gamePreps).values({ gameId: game!.id, clubId: ids.clubId, plan: `${full} spielt Mitte`, teamNote: "Treffpunkt 9 Uhr" });
+    await db.transaction(async (tx) => {
+      await anonymizePlayer(tx, mate.id, null);
+      const [x] = await tx.select().from(s.assessments).where(eq(s.assessments.id, assessment));
+      expect(x).toMatchObject({ strengths: "Spielt gut mit [entfernt]", goals: "Mehr reden mit [entfernt]", revision: 5 });
+      expect(x!.staffNote).toBe(`${ben.firstName} ${ben.lastName} hatte Streit mit [entfernt]`);
+      const [g] = await tx.select().from(s.gamePreps).where(eq(s.gamePreps.gameId, game!.id));
+      expect(g).toMatchObject({ plan: "[entfernt] spielt Mitte", teamNote: "Treffpunkt 9 Uhr", revision: 2 });
+      tx.rollback();
+    }).catch((e) => { if (!(e instanceof TransactionRollbackError)) throw e; });
+    await db.delete(s.games).where(eq(s.games.id, game!.id));
+  });
+
+  it("Zwei gleichzeitige Anonymisierungen im selben Verein blockieren sich nicht gegenseitig", async () => {
+    const pair = (await db.select().from(s.players).where(eq(s.players.clubId, ids.clubId))).filter((p) => p.firstName !== "Ben" && p.firstName !== "Anna").slice(0, 2);
+    expect(pair).toHaveLength(2);
+    const undo = (id: string) => db.transaction(async (tx) => { await anonymizePlayer(tx, id, null); tx.rollback(); }).catch((e) => { if (!(e instanceof TransactionRollbackError)) throw e; });
+    const own = await db.insert(s.assessments).values(pair.map((p) => ({ clubId: ids.clubId, playerId: p.id, teamId: ids.u11, heldOn: day(-1), goals: "Schuss" }))).returning();
+    for (let i = 0; i < 5; i++) await Promise.all(pair.map((p) => undo(p.id)));
+    await db.delete(s.assessments).where(inArray(s.assessments.id, own.map((x) => x.id)));
   });
 
   it("Datum: nicht älter als die Löschfrist und nicht in der Zukunft, auch beim Ändern", async () => {

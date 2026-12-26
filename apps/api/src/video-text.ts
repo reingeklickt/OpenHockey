@@ -136,3 +136,22 @@ export async function removeNameFromVideoTexts(tx: Tx, p: Name & { id: string; c
       .where(eq(s.videoDrawings.id, d.id));
   }
 }
+
+/**
+ * Anonymisieren: den Namen aus Einschätzungen anderer Spieler und aus Spielvorbereitungen entfernen. Die Einschätzungen des Spielers
+ * selbst sind dann schon gelöscht. `revision` zählt weiter, damit ein noch offenes Formular den Namen nicht zurückschreibt (409).
+ */
+export async function removeNameFromStaffTexts(tx: Tx, p: Name & { id: string; clubId: string }) {
+  const names = clubNames(p, await otherPlayers(tx, p.clubId, p.id));
+  if (!names) return;
+  const clean = (text: string) => redact(text, names, "own");
+  const { assessments: x, gamePreps: g } = s;
+  for (const r of await tx.select({ id: x.id, strengths: x.strengths, goals: x.goals, staffNote: x.staffNote }).from(x).where(eq(x.clubId, p.clubId)).for("update")) {
+    if (![r.strengths, r.goals, r.staffNote].some((v) => mentions(v, names))) continue;
+    await tx.update(x).set({ strengths: clean(r.strengths), goals: clean(r.goals), staffNote: clean(r.staffNote), revision: sql`${x.revision} + 1` }).where(eq(x.id, r.id));
+  }
+  for (const r of await tx.select({ id: g.gameId, opponentNotes: g.opponentNotes, plan: g.plan, teamNote: g.teamNote }).from(g).where(eq(g.clubId, p.clubId)).for("update")) {
+    if (![r.opponentNotes, r.plan, r.teamNote].some((v) => mentions(v, names))) continue;
+    await tx.update(g).set({ opponentNotes: clean(r.opponentNotes), plan: clean(r.plan), teamNote: clean(r.teamNote), revision: sql`${g.revision} + 1` }).where(eq(g.gameId, r.id));
+  }
+}

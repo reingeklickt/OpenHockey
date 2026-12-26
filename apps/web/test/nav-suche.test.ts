@@ -31,3 +31,13 @@ it("Admin und Kaderverantwortliche kommen auch ohne aktives Team zur Verwaltung,
   expect(hrefs(base)).not.toContain("/vereinsbereich");
   expect(homePath(base)).toBe("/me");
 });
+
+// /review 26.12.: Das Recht `assessment:manage` aus einer Gruppe (ohne Trainerrolle) hatte keinen Menüeintrag zu den Einschätzungen.
+it("Einschätzungen über eine Gruppe: „Leistung“ steht im Menü, solange der Bereich an und das Team aktiv ist", () => {
+  const member = (modules: string[], archived = false) => ({ ...parent(modules), teams: [{ id: "t", name: "U11", archived, canManageAssessments: true }] }) as unknown as Me;
+  const hrefs = (me: Me) => visibleNav(me).map((i) => i.href);
+  expect(hrefs(member(["assessments"]))).toContain("/leistung");
+  expect(hrefs(member([]))).not.toContain("/leistung");
+  expect(hrefs(member(["assessments"], true))).not.toContain("/leistung");
+  expect(hrefs(parent(["assessments"]))).not.toContain("/leistung");
+});
