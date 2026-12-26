@@ -9,8 +9,9 @@ import {
 } from "../../lib/ui";
 import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
-import { appLocale, serverText, tx } from "../../lib/locale";
+import { appLocale, tx } from "../../lib/locale";
 import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, STAFF_ROLE_L, localizedAt } from "../../lib/labels";
+import { CsvErrors } from "../../lib/CsvErrors";
 import { numericDay } from "../../lib/views";
 
 interface Season { id: string; name: string; startDate: string; endDate: string; transferFrom: string | null; transferTo: string | null }
@@ -494,7 +495,7 @@ function CsvImport({ seasonId, onDone }: { seasonId: string; onDone: (msg: strin
       <p className={s.sub}>{tr("spaltenVornameNachnameGeburtsdatum")}</p>
       <label className={st.file}>
         <FileUp size={18} aria-hidden /><span>{tr("csvDateiWaehlen")}</span>
-        <input type="file" accept=".csv,text/csv" aria-label={tr("csvDateiWaehlen")} onChange={async (e) => {
+        <input type="file" accept=".csv,text/csv" aria-label={tr("csvDateiWaehlen")} onClick={(e) => { e.currentTarget.value = ""; }} onChange={async (e) => {
           const file = e.target.files?.[0];
           setPv(null);
           if (!file) return;
@@ -507,7 +508,7 @@ function CsvImport({ seasonId, onDone }: { seasonId: string; onDone: (msg: strin
       {err && <Notice tone="error">{err}</Notice>}
       {pv && (<>
         <p>{tr("neuSchonVorhandenWerden", { new: pv.counts.new, exists: pv.counts.exists, invites: pv.counts.invites })}</p>
-        {pv.errors.length > 0 && <ul className={st.errors}>{pv.errors.slice(0, 30).map((x, i) => <li key={i}>{tr("zeile", { line: x.line, message: serverText(x.message) })}</li>)}</ul>}
+        <CsvErrors errors={pv.errors} />
         {pv.ok && pv.counts.new > 0 && <Button variant="primary" onPress={() => run(async () => {
           const r = await api<{ created: number; invited: number }>("/players/import", { method: "POST", body: { seasonId, csv, hash: pv.hash } });
           setPv(null); setCsv("");

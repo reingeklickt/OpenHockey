@@ -7,7 +7,6 @@
 .file { position: relative; display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-lg); border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font-weight: 600; cursor: pointer; }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file:focus-within { outline: 3px solid var(--c-link); outline-offset: 2px; }
-.errors { color: var(--c-error); padding-left: var(--space-lg); }
 .tableWrap { overflow-x: auto; margin: var(--space-md) 0; }
 .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .table th, .table td { padding: var(--space-xs) var(--space-sm); text-align: left; border-bottom: 1px solid var(--c-separator); white-space: nowrap; }

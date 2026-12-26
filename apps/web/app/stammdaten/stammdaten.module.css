@@ -22,7 +22,6 @@
 .file { position: relative; display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-lg); border-radius: var(--radius-md); background: var(--c-soft); color: var(--c-soft-text); font-weight: 600; cursor: pointer; }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file:focus-within { outline: 3px solid var(--c-link); outline-offset: 2px; }
-.errors { color: var(--c-error); }
 /* „Archivieren“ oben neben dem Teamnamen statt mittig neben der Trainerstab-Liste. */
 .team { align-items: flex-start; }
 /* Trainerstab je Team: Name und Aufgabe links, „Funktion“ und „Herausnehmen“ immer in derselben Spalte rechts. */

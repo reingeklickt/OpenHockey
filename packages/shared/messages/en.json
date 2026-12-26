@@ -377,7 +377,6 @@
       "nichtsUebernommen": ", nothing imported:",
       "einFehler": "One error",
       "fehler": "{length} errors",
-      "zeile": "Row {line}: {message}",
       "neueWerte": "{new} new values",
       "ueberschrieben": ", {overwrite} overwritten",
       "schonErfasstBleiben": ", {skip} already recorded (kept)",
@@ -2079,7 +2078,6 @@
     "dieDateiIstGroesser": "The file is larger than 1 MB. Please split it into several files.",
     "neuSchonVorhandenBleiben": "new, {exists} already exist (stay unchanged)",
     "fehler": ", {length} errors",
-    "zeile": "Row {line}: {message}",
     "zeile2": "Row",
     "anwurf": "Face-off",
     "gegner": "Opponent",
@@ -2163,7 +2161,8 @@
     },
     "ausgefallen": "Cancelled",
     "archivierenName": "Archive {name}",
-    "wiederAktivierenName": "Reactivate {name}"
+    "wiederAktivierenName": "Reactivate {name}",
+    "beiGegner": "at {gegner}"
   },
   "statistik": {
     "statistik": "Statistics",
@@ -2596,7 +2595,6 @@
     "csvDateiWaehlen": "Choose CSV file",
     "dieDateiIstGroesser": "The file is larger than 1 MB. Please split it into several files.",
     "neuSchonVorhandenWerden": "{new} new, {exists} already exist (skipped), {invites} invitations to parents.",
-    "zeile": "Row {line}: {message}",
     "jetztImportieren": "Import now",
     "anonymisieren3": "Anonymize {v1}?",
     "accountDe": {
@@ -3063,7 +3061,6 @@
     "dateiWaehlen": "Choose file",
     "zuGross": "The file is larger than 1 MB.",
     "fehler": "{n, plural, one {One error} other {# errors}} in the file. Nothing imported.",
-    "zeile": "Row {line}: {message}",
     "ausgeblendet": "Hidden in the value catalogue, not imported: {keys}",
     "vorschau": "{neu, plural, one {# new row} other {# new rows}}, {doppelt} already there",
     "tag": "Day",
@@ -3072,9 +3069,7 @@
     "uebernommen": "Imported: {inserted, plural, one {# value} other {# values}}{duplicates, plural, =0 {} other {, # already there}}.",
     "nichtErkannt": "OpenHockey does not know these columns, they are skipped: {spalten}. Allowed are datum, id, minuten, anstrengung, belastung, ruhepuls, schlaf_stunden.",
     "titelEigen": "Your fitness data",
-    "mehrAnzeigen": "Show more",
-    "zeilenSichtbar": "Showing {sichtbar} of {gesamt} rows.",
-    "fehlerSichtbar": "Showing {sichtbar} of {gesamt} errors."
+    "zeilenSichtbar": "Showing {sichtbar} of {gesamt} rows."
   },
   "gesundheit": {
     "titel": "Health",
@@ -3660,5 +3655,10 @@
         "text": "Test values per player and attempt. The import creates the test day."
       }
     }
+  },
+  "csvVorschau": {
+    "zeile": "Row {line}: {message}",
+    "mehrAnzeigen": "Show more",
+    "fehlerSichtbar": "Showing {sichtbar} of {gesamt} errors."
   }
 }
