@@ -190,13 +190,48 @@ describe("Daten importieren", () => {
   it("Abgang beendet den Kader zum Datum, außerhalb der Wechselfrist mit Hinweis", async () => {
     const csv = "vorname;nachname;geburtsdatum;richtung;verein;datum\nOle;Klein;03.04.2014;Abgang;EV Talbrunn;15.12.2026";
     const r = await put("transfers", csv);
-    expect(r.warnings.map((w) => w.message)).toEqual(["Ole Klein: Der 15.12.2026 liegt in keiner Wechselfrist"]);
+    expect(r.warnings.map((w) => w.message)).toEqual(["Ole Klein: Der 15.12.2026 liegt in keiner Wechselfrist", "Ole Klein: Kader endet mit dem 15.12.2026 (U13)"]);
     const [ole] = await db.select().from(s.players).where(and(eq(s.players.lastName, "Klein"), eq(s.players.firstName, "Ole")));
     const rows = await db.select().from(s.teamMemberships).where(eq(s.teamMemberships.playerId, ole!.id));
     expect(rows.map((m) => m.validTo?.toISOString())).toEqual(["2026-12-14T23:00:00.000Z"]);
     expect((await put("transfers", csv)).counts.exists).toBe(1);
     const profile = (await admin.get(`/players/${ole!.id}/profile`).expect(200)).body;
     expect(profile.clubTransfers).toMatchObject([{ direction: "out", otherClub: "EV Talbrunn", transferredOn: "2026-12-15" }]);
+  });
+
+  it("Abgang mit altem Datum: vergangene Zusagen und Aufstellungen bleiben, künftige Zusagen werden frei", async () => {
+    await put("players", "vorname;nachname;geburtsdatum;team\nUwe;Alt;05.06.2013;U15");
+    const [uwe] = await db.select().from(s.players).where(and(eq(s.players.lastName, "Alt"), eq(s.players.firstName, "Uwe")));
+    const [member] = await db.select().from(s.teamMemberships).where(eq(s.teamMemberships.playerId, uwe!.id));
+    const rows = await db.select({ event: s.events, gameId: s.games.id }).from(s.events).innerJoin(s.games, eq(s.games.eventId, s.events.id)).where(eq(s.events.teamId, member!.teamId)).orderBy(s.events.startsAt);
+    const past = rows.find((r) => r.event.startsAt > new Date("2026-09-15"))!, next = rows.at(-1)!;
+    expect(past.event.startsAt < new Date() && next.event.startsAt > new Date()).toBe(true);
+    const by = (await db.select().from(s.users).where(eq(s.users.email, "chef@import.test")))[0]!.id;
+    await db.insert(s.rsvps).values([past, next].map((r) => ({ eventId: r.event.id, playerId: uwe!.id, status: "yes" as const, answeredByUserId: by })));
+    await put("transfers", "vorname;nachname;geburtsdatum;richtung;verein;datum\nUwe;Alt;05.06.2013;Abgang;EV Talbrunn;10.08.2026");
+    expect((await db.select().from(s.rsvps).where(eq(s.rsvps.playerId, uwe!.id))).map((r) => r.eventId)).toEqual([past.event.id]);
+  });
+
+  it("Ehemalige im Trainerstab und Personen nur mit Lizenz: zweiter Lauf ohne Fehler, laufendes Team nur mit Einladung", async () => {
+    const head = "name;email;saison;team;aufgabe;lizenz_1\n";
+    const csv = `${head}Udo Früher;udo@import.test;2025/26;U15;Betreuung;\nEva Lizenz;eva@import.test;;;;Trainerlizenz C`;
+    expect((await put("staff", csv)).counts).toEqual({ new: 2, updated: 0, exists: 0, invites: 2 });
+    expect((await put("staff", csv)).counts).toEqual({ new: 0, updated: 0, exists: 2, invites: 0 });
+    expect(await problems("duties", "saison;team;datum;dienst;uebernommen_von\n2025/26;U15;01.01.2026;Kasse;udo@import.test")).not.toContain("2 udo@import.test gehört nicht zum Verein");
+    const [udo] = await db.select().from(s.users).where(eq(s.users.email, "udo@import.test"));
+    expect(await n(s.staffAssignments, and(eq(s.staffAssignments.userId, udo!.id), isNull(s.staffAssignments.validTo)))).toBe(0);
+  });
+
+  it("zwei gleichzeitige Läufe derselben Datei legen nichts doppelt an", async () => {
+    const csv = "team;datum;beginn;ende;halle\nU15;02.01.2027;06:00;07:00;Nordhalle\nU15;03.01.2027;06:00;07:00;Nordhalle";
+    const before = await n(s.events);
+    const runs = await Promise.all([put("trainings", csv), put("trainings", csv)]);
+    expect(runs.map((r) => r.counts.new).sort()).toEqual([0, 2]);
+    expect(await n(s.events)).toBe(before + 2);
+  });
+
+  it("Testwerte nur für Spieler, die an dem Tag zum Team gehören", async () => {
+    expect(await problems("tests", "team;datum;vorname;nachname;test;wert\nU15;01.12.2026;Ida;Klein;test_sprint_30;5,2")).toEqual(["2 Ida Klein gehört am 01.12.2026 nicht zu U15"]);
   });
 
   it("Ergebnis zu einem angesetzten Spiel nachtragen, vorhandene Ergebnisse nie überschreiben", async () => {
@@ -206,7 +241,7 @@ describe("Daten importieren", () => {
     expect((await put("games", `${head}2026/27;U15;01.12.2026;18:00;Testgegner;heim;9;9`)).counts).toMatchObject({ updated: 0, exists: 1 });
     expect(await db.select({ a: s.games.goalsFor, b: s.games.goalsAgainst }).from(s.games).where(and(eq(s.games.clubId, clubId), eq(s.games.opponent, "Testgegner")))).toEqual([{ a: 3, b: 1 }]);
     expect(await problems("games", `${head}2025/26;U15;01.12.2026;18:00;Testgegner;heim;;`)).toEqual(["2 Der 01.12.2026 liegt nicht in der Saison 2025/26"]);
-    expect(await problems("games", `${head}2026/27;U15;01.03.2027;18:00;Testgegner;heim;3;1`)).toEqual(["2 Ein Ergebnis gibt es erst nach dem Spiel"]);
+    expect(await problems("games", `${head}2026/27;U15;01.07.2027;18:00;Testgegner;heim;3;1`)).toEqual(["2 Ein Ergebnis gibt es erst nach dem Spiel"]);
   });
 
   it("Dienste nur für Personen aus dem Verein und höchstens so viele wie Plätze", async () => {

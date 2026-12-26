@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Header, HttpCode, Inject, NotFoundException, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { can } from "@openhockey/shared";
 import { writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -76,6 +77,8 @@ export class DataImportController {
     const { csv, apply } = parse(bodySchema, body);
     const { rows, errors } = parseImportCsv(csv, kind);
     const run = async (tx: Tx): Promise<DataImportResult> => {
+      // Zwei Importe desselben Vereins nacheinander: sonst sehen beide die Zeilen des anderen nicht und legen alles doppelt an.
+      if (apply) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`data-import:${a.clubId}`}))`);
       const ctx = await new ImportContext(tx, a).load();
       ctx.errors.push(...errors);
       if (rows.length) await kind.run(ctx, rows);

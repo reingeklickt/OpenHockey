@@ -680,6 +680,8 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Diese Person hat schon ein Konto, gehört aber nicht zum Verein. Bitte zuerst für ein laufendes Team einlesen.": "This person already has an account but does not belong to the club. Please import them for a current team first.",
   "Die Person hat schon ein Konto. Team und Lizenzen gelten erst, wenn sie die Einladung bestätigt; Lizenzen danach noch einmal einlesen.": "The person already has an account. Team and licences only apply once they confirm the invitation; import the licences again afterwards.",
   "{0} {1}: Der {2} liegt in keiner Wechselfrist": "{0} {1}: {2} is outside every transfer window",
+  "{0} {1}: Kader endet mit dem {2} ({3})": "{0} {1}: roster entry ends on {2} ({3})",
+  "{0} {1} gehört am {2} nicht zu {3}": "{0} {1} is not in {3} on {2}",
   "{0} {1} steht nach dem Abgang noch in einem Kader": "{0} {1} is still in a roster after leaving",
   "Der {0} liegt nicht in der Saison {1}": "{0} is not in season {1}",
   "Beginn und Ende angeben": "Enter start and end",

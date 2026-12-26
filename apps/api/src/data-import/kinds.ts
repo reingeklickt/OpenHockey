@@ -230,7 +230,10 @@ const staff: ImportKind = {
       let result: "new" | "updated" | "exists" = "exists";
       let user = await findUser(tx, mail);
       const member = !!user && (created.has(user.id) || await personInClub(tx, user.id, clubId));
-      if (user && !member) {
+      // Ehemalige (frühere Aufgabe oder Lizenzen in diesem Verein) sind bekannt, solange es nur um Vergangenes oder Lizenzen geht.
+      // Für ein laufendes Team brauchen auch sie eine Einladung.
+      const former = !!user && !member && (!team || !!team.archivedAt) && await hasStaffHistory(tx, user.id, clubId);
+      if (user && !member && !former) {
         // Konto aus einem anderen Verein: Rollen gelten erst, wenn die Person die Einladung bestätigt.
         if (!team || team.archivedAt) throw new RowError("Diese Person hat schon ein Konto, gehört aber nicht zum Verein. Bitte zuerst für ein laufendes Team einlesen.");
         const waiting = await tx.select({ grants: s.clubInvitations.grants }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user.id)));
@@ -271,6 +274,14 @@ const staff: ImportKind = {
   },
 };
 
+/** War die Person schon einmal im Trainerstab dieses Vereins, oder hat sie hier Lizenzen? (`club_people` kennt nur laufende Aufgaben.) */
+async function hasStaffHistory(tx: Tx, userId: string, clubId: string): Promise<boolean> {
+  const [staffed] = await tx.select({ id: s.staffAssignments.id }).from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId))
+    .where(and(eq(s.staffAssignments.userId, userId), eq(s.teams.clubId, clubId))).limit(1);
+  const [profile] = await tx.select({ id: s.personProfiles.userId }).from(s.personProfiles).where(and(eq(s.personProfiles.userId, userId), eq(s.personProfiles.clubId, clubId))).limit(1);
+  return !!staffed || !!profile;
+}
+
 const DIRECTION: Readonly<Record<string, "in" | "out">> = { zugang: "in", abgang: "out" };
 const transfers: ImportKind = {
   id: "transfers", sample: SAMPLES.transfers, action: "player:manage",
@@ -293,7 +304,10 @@ const transfers: ImportKind = {
         const at = ctx.at(day, "00:00");
         const running = await tx.select({ teamId: s.teamMemberships.teamId }).from(s.teamMemberships)
           .where(and(eq(s.teamMemberships.playerId, player.id), sql`${s.teamMemberships.validFrom} < ${at} and (${s.teamMemberships.validTo} is null or ${s.teamMemberships.validTo} > ${at})`));
-        for (const m of running) await releasePlayersFromTeam(tx, m.teamId, [player.id], at);
+        // Bei einem Abgang in der Vergangenheit bleibt der Verlauf (Zusagen, Aufstellungen, Dienste): frei wird nur, was noch kommt.
+        for (const m of running) await releasePlayersFromTeam(tx, m.teamId, [player.id], at, at > ctx.now ? at : ctx.now);
+        const ended = running.map((m) => ctx.teams.find((t) => t.id === m.teamId)?.name).join(", ");
+        if (ended) ctx.warn(row, `${player.firstName} ${player.lastName}: Kader endet mit dem ${dotted(day)} (${ended})`);
         const later = await tx.select({ id: s.teamMemberships.id }).from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, player.id), sql`${s.teamMemberships.validFrom} >= ${at}`)).limit(1);
         if (later.length) ctx.warn(row, `${player.firstName} ${player.lastName} steht nach dem Abgang noch in einem Kader`);
       }
@@ -429,7 +443,8 @@ const duties: ImportKind = {
     for (const e of events) { const k = `${e.teamId}|${localDate(e.startsAt, ctx.tz)}`; byDay.set(k, [...(byDay.get(k) ?? []), e]); }
     const tasks = events.length ? await ctx.tx.select({ id: s.helperTasks.id, eventId: s.helperTasks.eventId, kind: s.helperTasks.kind }).from(s.helperTasks).innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).where(eq(s.teams.clubId, clubId)) : [];
     const taskOf = new Map(tasks.map((t) => [`${t.eventId}|${t.kind.toLowerCase()}`, t.id]));
-    const people = new Map((await ctx.tx.execute(sql`select distinct u.id, lower(u.email) as email from users u join club_people cp on cp.user_id = u.id where cp.club_id = ${clubId}`)).rows.map((r) => [r.email as string, r.id as string]));
+    const people = new Map((await ctx.tx.execute(sql`select distinct u.id, lower(u.email) as email from users u join club_people cp on cp.user_id = u.id where cp.club_id = ${clubId}
+      union select u.id, lower(u.email) from users u join staff_assignments sa on sa.user_id = u.id join teams t on t.id = sa.team_id where t.club_id = ${clubId}`)).rows.map((r) => [r.email as string, r.id as string]));
     // Für wen jemand hilft: eigenes Konto als Spieler, sonst das Kind in diesem Team.
     const kids = await ctx.tx.select({ userId: s.parentPlayerLinks.parentUserId, playerId: s.players.id, teamId: s.teamMemberships.teamId }).from(s.parentPlayerLinks)
       .innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId)).innerJoin(s.teamMemberships, eq(s.teamMemberships.playerId, s.players.id)).where(eq(s.players.clubId, clubId));
@@ -473,6 +488,12 @@ const tests: ImportKind = {
     await seedMetricTemplate(ctx.tx, clubId);
     const metrics = (await ctx.tx.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, "test")))).filter((m) => !m.archivedAt);
     const players = await ctx.allPlayers();
+    // Wie beim Erfassen am Testtag: Werte gibt es nur für Spieler, die an dem Tag zum Team gehören.
+    const members = new Map<string, { from: Date; to: Date | null }[]>();
+    for (const m of ctx.teams.length ? await ctx.tx.select().from(s.teamMemberships).where(inArray(s.teamMemberships.teamId, ctx.teams.map((t) => t.id))) : []) {
+      const key = `${m.playerId}|${m.teamId}`;
+      members.set(key, [...(members.get(key) ?? []), { from: m.validFrom, to: m.validTo }]);
+    }
     const days = await ctx.tx.select().from(s.testDays).where(eq(s.testDays.clubId, clubId));
     const unique = once();
     const plan = ctx.check(rows, (row) => {
@@ -481,6 +502,8 @@ const tests: ImportKind = {
       const team = ctx.team(row, day);
       inSeason(team, day);
       const player = ctx.player(row, players);
+      const noon = new Date(`${day}T12:00:00Z`);
+      if (!members.get(`${player.id}|${team.id}`)?.some((m) => m.from <= noon && (!m.to || m.to > noon))) throw new RowError(`${player.firstName} ${player.lastName} gehört am ${dotted(day)} nicht zu ${team.name}`);
       const wanted = ctx.needText(row, "test", 80);
       const metric = metrics.filter((m) => m.key === wanted.toLowerCase() || sameName(m.name, wanted));
       if (metric.length !== 1) throw new RowError(metric.length ? `Test „${wanted}“ ist nicht eindeutig, bitte den Schlüssel angeben` : `Test „${wanted}“ gibt es nicht im Testkatalog`);
