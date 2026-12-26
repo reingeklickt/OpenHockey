@@ -1,5 +1,5 @@
 "use client";
-import { createStore, del, entries, get, set, type UseStore } from "idb-keyval";
+import { createStore, del, entries, get, promisifyRequest, set, type UseStore } from "idb-keyval";
 import { RSVP_MAX_AGE_MS } from "@openhockey/shared";
 import { api, ApiError } from "./api";
 
@@ -35,6 +35,23 @@ export async function list(scope: string): Promise<OutboxEntry[]> {
 
 export async function discard(scope: string, id: string): Promise<void> {
   await del(keyOf(scope, id), db());
+}
+
+/**
+ * Schließt einen gesendeten Eintrag ab: löschen oder als abgelehnt markieren. Hat ihn jemand während des Sendens ersetzt oder
+ * verworfen, bleibt es dabei (#278). Vergleich und Änderung laufen in einer Transaktion, damit keine Eingabe dazwischengerät.
+ */
+async function settle(e: OutboxEntry, failed?: OutboxEntry["failed"]): Promise<void> {
+  const key = keyOf(e.scope, e.id);
+  await db()("readwrite", (st) => {
+    const read = st.get(key);
+    read.onsuccess = () => {
+      const now = read.result as OutboxEntry | undefined;
+      if (!now || JSON.stringify(now.request) !== JSON.stringify(e.request)) return;
+      if (failed) st.put({ ...now, failed } satisfies OutboxEntry, key); else st.delete(key);
+    };
+    return promisifyRequest(st.transaction);
+  });
 }
 
 /**
@@ -93,16 +110,14 @@ export function flush(scope: string): Promise<FlushResult> {
         const response = await api(request.path, { method: request.method, body });
         const revision = (response as { revision?: unknown } | undefined)?.revision;
         if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision });
-        const now = await get<OutboxEntry>(keyOf(scope, e.id), db());
-        // Wurde der Eintrag während des Sendens ersetzt, bleibt die neuere Fassung stehen.
-        if (now && JSON.stringify(now.request) === JSON.stringify(e.request)) await del(keyOf(scope, e.id), db());
+        await settle(e);
         result.sent.push({ id: e.id, response });
       } catch (err) {
         const status = err instanceof ApiError ? err.status : 0;
         if (status === 0 || status === 401 || status === 429 || status >= 500) { result.offline = status === 0; stop = true; break; }
         // Löschen eines Ereignisses, das der Server nie bekam: erledigt.
-        if (status === 404 && e.request.method === "DELETE") { await del(keyOf(scope, e.id), db()); continue; }
-        await set(keyOf(scope, e.id), { ...e, failed: { status, message: (err as Error).message, code: (err as ApiError).body?.code } } satisfies OutboxEntry, db());
+        if (status === 404 && e.request.method === "DELETE") { await settle(e); continue; }
+        await settle(e, { status, message: (err as Error).message, code: (err as ApiError).body?.code });
       }
     }
     return result;
