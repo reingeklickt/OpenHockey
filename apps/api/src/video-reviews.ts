@@ -4,8 +4,9 @@ import { enqueueUserNotices, schema as s, staffOrAdminIds, type Db, type Tx } fr
 
 type Q = Db | Tx;
 
-/** Ab wann ein Kind im Video zu sehen ist: Spielbeginn (Spiel, sonst Termin), höchstens der Tag des Hochladens. */
-export function filmedAtOf(v: { createdAt: Date }, game: Date | null, event: Date | null): Date {
+/** Tag der Aufnahme: bei einer geschnittenen Fassung der des ersetzten Videos, sonst Spielbeginn (Spiel, sonst Termin), höchstens der Tag des Hochladens. */
+export function filmedAtOf(v: { createdAt: Date; filmedAt: Date | null }, game: Date | null, event: Date | null): Date {
+  if (v.filmedAt) return v.filmedAt;
   const played = game ?? event;
   return played && played < v.createdAt ? played : v.createdAt;
 }
@@ -21,7 +22,7 @@ export async function openVideoReviews(tx: Tx, clubId: string, playerId: string,
   const [p] = await tx.select({ birthDate: s.players.birthDate }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId)));
   if (!p) return perTeam;
   const memberships = await tx.select({ teamId: s.teamMemberships.teamId, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo }).from(s.teamMemberships).where(eq(s.teamMemberships.playerId, playerId));
-  const videos = await tx.select({ id: s.videos.id, teamId: s.videos.teamId, createdAt: s.videos.createdAt, game: s.games.startsAt, event: s.events.startsAt }).from(s.videos)
+  const videos = await tx.select({ id: s.videos.id, teamId: s.videos.teamId, createdAt: s.videos.createdAt, filmedAt: s.videos.filmedAt, game: s.games.startsAt, event: s.events.startsAt }).from(s.videos)
     .leftJoin(s.games, eq(s.games.id, s.videos.gameId)).leftJoin(s.events, eq(s.events.id, s.games.eventId))
     .where(and(eq(s.videos.clubId, clubId), gte(s.videos.deleteAfter, now.toISOString().slice(0, 10))));
   const affected = videos.filter((v) => {

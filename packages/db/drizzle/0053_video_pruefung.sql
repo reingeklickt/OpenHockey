@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS "video_reviews" (
 	CONSTRAINT "video_reviews_video_id_player_id_pk" PRIMARY KEY("video_id","player_id")
 );
 --> statement-breakpoint
+ALTER TABLE "videos" ADD COLUMN "filmed_at" timestamp with time zone;--> statement-breakpoint
 DO $$ BEGIN
  ALTER TABLE "video_reviews" ADD CONSTRAINT "video_reviews_club_id_clubs_id_fk" FOREIGN KEY ("club_id") REFERENCES "public"."clubs"("id") ON DELETE cascade ON UPDATE no action;
 EXCEPTION

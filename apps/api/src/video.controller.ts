@@ -212,7 +212,7 @@ export class VideoController {
       const st = await videoSettings(tx, a.clubId);
       if ((await usedVideoBytes(tx, a.clubId)) + v.bytes > st.quotaGb * GB) throw new ConflictException("Der Video-Speicher des Vereins ist voll. Bitte alte Videos löschen oder das Kontingent erhöhen.");
       const id = crypto.randomUUID();
-      const [r] = await tx.insert(s.videos).values({ id, clubId: a.clubId, teamId, gameId: old ? old.gameId : v.gameId ?? null, title: v.title, bytes: v.bytes, storageKey: id, createdBy: a.userId,
+      const [r] = await tx.insert(s.videos).values({ id, clubId: a.clubId, teamId, gameId: old ? old.gameId : v.gameId ?? null, title: v.title, bytes: v.bytes, storageKey: id, createdBy: a.userId, filmedAt: old ? filmedAt : null,
         // Die Frist läuft ab der ursprünglichen Aufnahme weiter.
         deleteAfter: old?.deleteAfter ?? videoDeleteAfter(now, st.retentionMonths) }).returning();
       if (cutOut.length) await tx.insert(s.videoReviews).values(cutOut.map((playerId) => ({ videoId: id, clubId: a.clubId, playerId, dueAt: now, decidedAt: now, decidedBy: a.userId })));

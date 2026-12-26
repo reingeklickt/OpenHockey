@@ -16,6 +16,7 @@ import { applyErasures } from "./erasures-apply";
 import { buildMail } from "./notifications";
 import { buildPush } from "./push";
 import { setupApp } from "./setup";
+import { openVideoReviews } from "./video-reviews";
 
 /** #49 (Entscheidung 26.12.): Widerruf für ein Kind, das beim Dreh unter 14 war. Der Trainerstab entscheidet je Video, mit Frist. */
 const DB = "openhockey_video_reviews_test";
@@ -185,6 +186,12 @@ describe("Widerruf unter 14: Trainerstab entscheidet je Video", () => {
     await db.update(s.players).set({ birthDate: iso(daysAgo(15.5 * 365)) }).where(eq(s.players.id, mia.id));
     const made = (await send(coach, "post", `/teams/${ids.u11}/videos`, cut).expect(201)).body;
     expect(made.deleteAfter).toBe(deleteAfter);
+    // Ein weiterer Widerruf trifft auch die geschnittene Fassung: Es zählt der Tag der ursprünglichen Aufnahme, nicht der ihres Hochladens.
+    await db.update(s.players).set({ birthDate: iso(daysAgo(11 * 365)) }).where(eq(s.players.id, mia.id));
+    await db.update(s.teamMemberships).set({ validFrom: daysAgo(60), validTo: daysAgo(2) }).where(eq(s.teamMemberships.playerId, mia.id));
+    await db.transaction((tx) => openVideoReviews(tx, ids.clubId, mia.id, new Date()));
+    expect((await db.select().from(s.videoReviews).where(eq(s.videoReviews.playerId, mia.id))).map((r) => r.videoId).sort()).toEqual([id, made.id].sort());
+    await db.delete(s.videoReviews).where(eq(s.videoReviews.playerId, mia.id));
     await expire();
     expect(await row(coach, made.id)).toMatchObject({ locked: false, reviews: [] });
     expect(await row(coach, id)).toMatchObject({ locked: true });
