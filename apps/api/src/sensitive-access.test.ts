@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
@@ -134,6 +134,17 @@ describe("#325: Protokoll der Lesezugriffe", () => {
     expect(entries.every((e) => !!e.by)).toBe(true);
     expect(((await (await login("eltern@dummy.test")).get("/me/access-log").expect(200)).body as Out).players.map((p) => p.playerId)).not.toContain(ben);
     expect(((await (await login("admin@dummy.test")).get("/me/access-log").expect(200)).body as Out).players).toEqual([]);
+  });
+
+  it("QA 27.12.: Sind alle sensiblen Bereiche wieder aus, sagt /me der Familie weiter, dass es Einträge gibt", async () => {
+    await db.update(s.clubModules).set({ enabled: false }).where(and(eq(s.clubModules.clubId, ids.clubId), inArray(s.clubModules.moduleId, ["wellness", "load", "fitness", "health"])));
+    try {
+      expect((await (await login("eltern1@dummy.test")).get("/me").expect(200)).body.hasAccessLog).toBe(true);
+      expect((await (await login("eltern@dummy.test")).get("/me").expect(200)).body.hasAccessLog).toBe(false);
+      expect((await (await login("admin@dummy.test")).get("/me").expect(200)).body.hasAccessLog).toBe(false);
+    } finally {
+      await db.update(s.clubModules).set({ enabled: true }).where(and(eq(s.clubModules.clubId, ids.clubId), inArray(s.clubModules.moduleId, ["wellness", "load", "fitness", "health"])));
+    }
   });
 });
 

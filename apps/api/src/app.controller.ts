@@ -11,6 +11,7 @@ import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
 import { seesPartners } from "./partners.controller";
 import { unreadCount } from "./announcement-access";
 import { revokeOnlyChildren } from "./sensitive-consent";
+import { hasAccessLog } from "./sensitive-log";
 import { NotificationWorker } from "./notifications";
 import { openableExtensions } from "./extensions.controller";
 import type { InstalledExtension } from "./extensions";
@@ -169,6 +170,8 @@ export class MeController {
       revokeOnly: a ? (await revokeOnlyChildren(this.db, a, now)).map((c) => ({ id: c.id, purposes: c.given.map((g) => g.purpose) })) : [],
       /** Vornamen der eigenen Kinder bzw. des eigenen Spielers (für Auskunft und Einwilligung). */
       kids,
+      /** #325: Es gibt Lesezugriffe auf sensible Daten der eigenen Spieler (auch aus Bereichen, die jetzt aus sind). */
+      hasAccessLog: !!a && (await hasAccessLog(this.db, kidIds)),
     };
   }
 

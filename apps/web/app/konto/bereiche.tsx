@@ -82,7 +82,7 @@ export const BEREICHE: Bereich[] = [
   },
   {
     // #325: Lesezugriffe auf Wellness, Belastung, Fitnessdaten, Vitalwerte und Gesundheit.
-    slug: "zugriffe", icon: Eye, show: (me) => !!me.club && SENSITIVE_MODULES.some((m) => me.modules.includes(m)) && (me.kids.length > 0 || me.children.length > 0),
+    slug: "zugriffe", icon: Eye, show: (me) => !!me.club && (!!me.hasAccessLog || SENSITIVE_MODULES.some((m) => me.modules.includes(m))) && (me.kids.length > 0 || me.children.length > 0),
     summary: (_, t) => t("bereich.zugriffe.stand"),
     render: () => <AccessLog />,
   },
