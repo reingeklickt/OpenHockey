@@ -16,6 +16,8 @@ test("Erweiterung einschalten, öffnen, ausschalten (#56)", async ({ page, brows
   const box = page.getByRole("region", { name: "Erweiterungen" });
   await expect(box.getByText("Version 1.0.0, Lizenz AGPL-3.0-or-later.")).toBeVisible();
   await expect(box.getByText("Liest: Teams (Name, Altersklasse, Saison); Termine (Art, Zeit, Ort, Team, ohne Notizen und Zusagen).")).toBeVisible();
+  // QA ISSUE-006: Der Abschnitt fehlte in der Übersicht der Seite.
+  await expect(page.getByRole("navigation", { name: "Auf dieser Seite" }).getByRole("link", { name: "Erweiterungen" })).toBeVisible();
   const toggle = box.getByRole("checkbox", { name: /^Beispiel: Nächste Termine/ });
   await toggle.click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Einschalten" }).click();

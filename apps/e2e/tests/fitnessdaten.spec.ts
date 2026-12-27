@@ -50,7 +50,8 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     await page.goto("/konto/wellness");
     const consent = page.getByRole("region", { name: "Einwilligung Fitnessdaten aus Dateien" });
     await consent.getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
-    await expect(consent.getByText("Gilt. Ab jetzt wird gefragt.")).toBeVisible();
+    // QA ISSUE-007: Zu Dateien und Anbietern stellt niemand Fragen, der Satz „Ab jetzt wird gefragt“ gehört nur zu Wellness und Belastung.
+    await expect(consent.getByText("Gilt.", { exact: true })).toBeVisible();
     await choose(page, CSV);
     await expect(box(page).getByText("2 neue Zeilen, 0 schon da")).toBeVisible();
     await expect(box(page).getByRole("table")).toContainText("Belastung der Einheit");
@@ -121,6 +122,11 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
       await form.getByRole("button", { name: "Speichern" }).click();
       await expect(form.getByText(/^Eingerichtet am/)).toBeVisible();
       await expect(form.getByLabel("Client-Geheimnis")).toHaveValue("");
+      // QA ISSUE-004: Beim zweiten Speichern am selben Tag änderte sich sonst nichts Sichtbares.
+      const done = admin.getByRole("region", { name: "Meldungen" });
+      await expect(done.getByText("Gespeichert.")).toBeVisible();
+      await done.getByRole("button", { name: "Meldung schließen" }).click();
+      await expect(done.getByText("Gespeichert.")).toHaveCount(0);
     };
     const admin = await browser.newPage();
     await login(admin, users.admin);
@@ -139,6 +145,14 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     // Beim Anbieter abgebrochen: nichts verbunden, und die Adresse enthält keine Schlüssel mehr.
     await cloud.getByRole("button", { name: "Mit Polar Flow verbinden" }).click();
     await expect(page.getByText("Die Anmeldung beim Anbieter wurde abgebrochen. Es ist nichts verbunden.")).toBeVisible();
+
+    // QA ISSUE-003: Ein Fehler beim Anbieter ist kein Abbruch durch die Person.
+    await setup(admin, "stoerung");
+    await page.getByRole("link", { name: "Zu Wellness und Belastung" }).click();
+    await cloud.getByRole("button", { name: "Mit Polar Flow verbinden" }).click();
+    await expect(page.getByText("Der Anbieter hat die Verbindung mit einem Fehler abgelehnt. Es ist nichts verbunden.")).toBeVisible();
+    await expect(page.getByText(/abgebrochen/)).toHaveCount(0);
+
     await setup(admin, "verein");
     await page.getByRole("link", { name: "Zu Wellness und Belastung" }).click();
     await cloud.getByRole("button", { name: "Mit Polar Flow verbinden" }).click();
@@ -148,6 +162,20 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     await expect(cloud.getByText(/^3 Werte aus Polar Flow/)).toBeVisible();
     await cloud.getByRole("button", { name: "Jetzt abrufen" }).click();
     await expect(cloud.getByText("Eben erst abgerufen. Bitte in ein paar Minuten erneut versuchen.")).toBeVisible();
+
+    // QA ISSUE-002: Ist die Freigabe erloschen, steht der Hinweis einmal da und nicht neben einer zweiten Meldung.
+    const reauth = "Die Freigabe beim Anbieter gilt nicht mehr. Bitte neu verbinden.";
+    await page.route(/\/fitness\/polar\/sync$/, (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ message: reauth }) }));
+    await page.route(/\/api\/players\/[^/]+\/fitness$/, async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      for (const a of body.adapters) if (a.cloud) a.cloud.error = "reauth";
+      await route.fulfill({ response: res, json: body });
+    });
+    await cloud.getByRole("button", { name: "Jetzt abrufen" }).click();
+    await expect(cloud.getByRole("button", { name: "Neu verbinden" })).toBeEnabled();
+    await expect(cloud.getByText(reauth)).toHaveCount(1);
+    await page.unrouteAll({ behavior: "wait" });
     if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/konto.png`, fullPage: true }); await admin.screenshot({ path: `${process.env.SHOTS}/einstellungen.png`, fullPage: true }); }
 
     await consent.getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
@@ -158,6 +186,7 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     await admin.getByRole("button", { name: "Anbieter entfernen" }).click();
     await admin.getByRole("alertdialog").getByRole("button", { name: "Anbieter entfernen" }).click();
     await expect(admin.getByRole("form", { name: "Polar Flow" }).getByText("Nicht eingerichtet.")).toBeVisible();
+    await expect(admin.getByText("Entfernt.", { exact: true })).toBeVisible();
     await admin.close();
     await page.reload();
     await expect(page.getByRole("region", { name: "Einwilligung Fitnessdaten aus Dateien" })).toBeVisible();

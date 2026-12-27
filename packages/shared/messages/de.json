@@ -2982,6 +2982,7 @@
     "ich": "mich",
     "stand": {
       "ok": "Gilt. Ab jetzt wird gefragt.",
+      "okOhneFragen": "Gilt.",
       "minors_off": "Der Verein nutzt Wellness und Belastung nicht für Minderjährige.",
       "needs_own": "Fehlt noch: Zustimmung des Spielers selbst.",
       "needs_parent": "Fehlt noch: Zustimmung eines Elternteils.",
@@ -3155,6 +3156,7 @@
       "laeuft": "Verbindung wird hergestellt …",
       "verbunden": "{anbieter} ist verbunden. {n, plural, =0 {Es sind noch keine Werte da.} one {# Wert übernommen.} other {# Werte übernommen.}}",
       "abgebrochen": "Die Anmeldung beim Anbieter wurde abgebrochen. Es ist nichts verbunden.",
+      "abgelehnt": "Der Anbieter hat die Verbindung mit einem Fehler abgelehnt. Es ist nichts verbunden. Bitte später erneut versuchen. Hilft das nicht, soll der Verein seine Zugangsdaten beim Anbieter prüfen.",
       "ungueltig": "Dieser Link ist unvollständig. Bitte unter Mein Konto neu verbinden.",
       "zurueck": "Zu Wellness und Belastung",
       "einstellungenTitel": "Fitness-Anbieter",

@@ -2982,6 +2982,7 @@
     "ich": "me",
     "stand": {
       "ok": "Valid. Questions will be asked from now on.",
+      "okOhneFragen": "Valid.",
       "minors_off": "The club does not use wellness and training load for minors.",
       "needs_own": "Still missing: consent of the player themselves.",
       "needs_parent": "Still missing: consent of a parent.",
@@ -3155,6 +3156,7 @@
       "laeuft": "Connecting …",
       "verbunden": "{anbieter} is connected. {n, plural, =0 {There are no values yet.} one {# value imported.} other {# values imported.}}",
       "abgebrochen": "Signing in with the provider was cancelled. Nothing is connected.",
+      "abgelehnt": "The provider rejected the connection with an error. Nothing is connected. Please try again later. If that does not help, the club should check its credentials with the provider.",
       "ungueltig": "This link is incomplete. Please connect again under My account.",
       "zurueck": "To wellness and training load",
       "einstellungenTitel": "Fitness providers",

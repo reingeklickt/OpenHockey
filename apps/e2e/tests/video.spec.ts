@@ -139,6 +139,16 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await expect(page.getByRole("link", { name: /Testspiel E2E/ })).toHaveCount(0);
     await sql.query("update videos set delete_after = $1 where title = 'Testspiel E2E'", [due.d]);
 
+    // QA 26.12. ISSUE-005: Der Grund einer gescheiterten Umwandlung kommt vom Server und stand in der englischen Liste auf Deutsch.
+    await sql.query("update videos set status = 'failed', error = 'Kein unterstütztes Videoformat' where title = 'Testspiel E2E'");
+    await sql.query("update users set locale = 'en' where email = $1", [users.coach]);
+    await page.goto(`/video?team=${u11.team_id}`);
+    await expect(page.getByText(/Unsupported video format/)).toBeVisible();
+    await sql.query("update videos set status = 'ready', error = null where title = 'Testspiel E2E'");
+    await sql.query("update users set locale = 'de' where email = $1", [users.coach]);
+    await page.goto("/konto/sprache");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+
     await forgetSession(page);
     await login(page, users.parent1);
     await page.goto("/konto/video");

@@ -26,6 +26,7 @@ const field = z.string().trim().min(1, "Pflichtfeld").max(200).regex(/^[\x21-\x7
 const providerSchema = z.object({ clientId: field.refine((v) => !v.includes(":"), "Ungültig"), clientSecret: field }).strict();
 const completeSchema = z.object({ code: z.string().min(1).max(2000), state: z.string().refine(isTokenFormat, "Ungültig") }).strict();
 /** 424 statt 502: Bei 5xx zeigt die Web-App nur eine allgemeine Meldung. */
+const reauth = () => new ConflictException("Die Freigabe beim Anbieter gilt nicht mehr. Bitte neu verbinden.");
 const unreachable = () => new HttpException("Der Anbieter ist gerade nicht erreichbar. Bitte später erneut versuchen.", 424);
 const EXPIRED = "Die Anmeldung ist abgelaufen oder gehört zu einem anderen Konto. Bitte neu verbinden.";
 
@@ -182,7 +183,7 @@ export class FitnessCloudController {
     await this.ownPlayer(a, id, now);
     const [c] = await this.db.select().from(s.fitnessConnections).where(and(eq(s.fitnessConnections.playerId, id), eq(s.fitnessConnections.clubId, a.clubId), eq(s.fitnessConnections.adapter, adapter)));
     if (!c) throw new NotFoundException();
-    if (c.lastError === "reauth") throw new ConflictException("Die Freigabe beim Anbieter gilt nicht mehr. Bitte neu verbinden.");
+    if (c.lastError === "reauth") throw reauth();
     // Der letzte Abruf ergibt sich aus dem nächsten geplanten.
     const lastTry = c.nextSyncAt.getTime() - (c.lastError ? RETRY_MS : FITNESS_SYNC_EVERY_MS);
     if (now.getTime() - lastTry < MANUAL_SYNC_GAP_MS) throw new ConflictException("Eben erst abgerufen. Bitte in ein paar Minuten erneut versuchen.");
@@ -190,6 +191,7 @@ export class FitnessCloudController {
     const values = await this.sync.sync(c.id, now);
     if (values === null) throw new ConflictException("Gerade lassen sich keine Werte abrufen. Bitte Einwilligung, Team und eingeschaltete Bereiche prüfen.");
     const [after] = await this.db.select({ error: s.fitnessConnections.lastError }).from(s.fitnessConnections).where(eq(s.fitnessConnections.id, c.id));
+    if (after?.error === "reauth") throw reauth();
     if (after?.error) throw unreachable();
     return { values };
   }

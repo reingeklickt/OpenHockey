@@ -230,6 +230,17 @@ describe("#171: Fitnessdaten vom Konto beim Anbieter", () => {
     expect(await connections()).toHaveLength(1);
   });
 
+  // Regression: QA ISSUE-002 — Fiel die Freigabe erst bei „Jetzt abrufen“ auf, hieß es „nicht erreichbar, später erneut versuchen“,
+  // obwohl nur neu verbinden hilft. Found by /qa on 2026-12-26, Report: openhockey/qa-26-12-pr277/QA-Bericht.md (Projektdateien)
+  it("„Jetzt abrufen“ nennt den Grund: Freigabe erloschen oder Anbieter nicht erreichbar", async () => {
+    const p1 = await connected();
+    const syncNow = async () => { await db.update(s.fitnessConnections).set({ nextSyncAt: new Date(Date.now() + 5 * HOUR), lastError: null }); return send(p1, "post", `/players/${ben}/fitness/polar/sync`); };
+    remote.revoked = true;
+    expect(await syncNow()).toMatchObject({ status: 409, body: { message: "Die Freigabe beim Anbieter gilt nicht mehr. Bitte neu verbinden." } });
+    remote.revoked = false; remote.down = true;
+    expect(await syncNow()).toMatchObject({ status: 424, body: { message: expect.stringMatching(/nicht erreichbar/) } });
+  });
+
   it("anderes Konto ersetzt das alte; dasselbe Konto geht nur für einen Spieler", async () => {
     const p1 = await connected();
     remote.user = 99;

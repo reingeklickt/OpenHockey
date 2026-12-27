@@ -224,7 +224,7 @@ export class LoadController {
     await this.db.transaction(async (tx) => {
       // Spieler und laufende Zustimmungen festhalten, in der Reihenfolge des Widerrufs (`endConsents`): Ein gleichzeitiger Widerruf
       // löscht sonst vor dem Speichern, und der Ruhetag bliebe stehen.
-      const [still] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), isNull(s.players.anonymizedAt))).for("key share");
+      const [still] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), isNull(s.players.anonymizedAt))).for("update");
       if (!still) throw new NotFoundException();
       await tx.select({ id: s.consents.id }).from(s.consents).where(and(eq(s.consents.playerId, id), eq(s.consents.purpose, "load"), isNull(s.consents.revokedAt))).for("share");
       if (!(await consentedIds(tx, a.clubId, [p], "load", now)).has(id)) throw new ForbiddenException("Ohne gültige Einwilligung werden keine Werte gespeichert.");

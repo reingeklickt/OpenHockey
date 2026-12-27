@@ -21,6 +21,9 @@ interface Info { purposes: string[]; minorsAllowed: boolean; players: ({ playerI
 /** Schlüssel in den Sprachdateien: `fitness:csv` → `fitness_csv` (der Punkt trennt dort Ebenen, der Doppelpunkt stört). */
 const key = (purpose: string) => purpose.replace(":", "_") as "wellness";
 
+/** Nur zu Wellness und Belastung kommen Fragen; Dateien, Anbieter und Vitalwerte trägt jemand selbst ein oder sie kommen von allein. */
+const asked = (purpose: string) => purpose === "wellness" || purpose === "load";
+
 export function WellnessConsent() {
   const t = useTranslations("wellness");
   const te = useTranslations("einwilligung");
@@ -57,7 +60,7 @@ export function WellnessConsent() {
             {info.players.filter((p) => p[purpose]).map((p) => {
               const e = p[purpose] as Entry;
               const name = p.self ? t("ich") : p.firstName;
-              return <Toggle key={p.playerId} label={t("einwilligenFuer", { name })} hint={p.revokeOnly ? te("nurWiderruf") : t(`stand.${e.state}`)} checked={e.mine} disabled={!e.mine && !e.canGrant} onChange={(v) => change(purpose, p.playerId, name, v, p.revokeOnly)} />;
+              return <Toggle key={p.playerId} label={t("einwilligenFuer", { name })} hint={p.revokeOnly ? te("nurWiderruf") : t(`stand.${e.state === "ok" && !asked(purpose) ? "okOhneFragen" : e.state}`)} checked={e.mine} disabled={!e.mine && !e.canGrant} onChange={(v) => change(purpose, p.playerId, name, v, p.revokeOnly)} />;
             })}
           </div>
           <WhoSees>{t(`zweck.${key(purpose)}.werSieht`)}</WhoSees>
