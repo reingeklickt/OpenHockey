@@ -63,7 +63,7 @@ export function Nominations({ eventId, nominatedOnly, match, cancelled, onChange
 
   if (!nominatedOnly && nobodyToAdd) return (
     <Section anchor="nominieren" title={tr("nominieren")}>
-      <p className={t.hint}>{tr("alleEingeladen")}</p>
+      <p className={`${t.hint} ${t.hintAbove}`}>{tr("alleEingeladen")}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Actions>{restrictButton}</Actions>
     </Section>
@@ -72,7 +72,7 @@ export function Nominations({ eventId, nominatedOnly, match, cancelled, onChange
   return (
     <Section anchor="nominieren" title={tr("nominieren")}>
       {nominatedOnly
-        ? <p className={t.hint} role="status">{tr("nurNominierteZaehler", { count: chosen.size, total: others.length })}</p>
+        ? <p className={`${t.hint} ${t.hintAbove}`} role="status">{tr("nurNominierteZaehler", { count: chosen.size, total: others.length })}</p>
         : <p className={t.hint}>{tr("spielerSind", { count: invited })}{" "}{tr("ohnehinEingeladenHierHolst")}</p>}
       {nominatedOnly && !cancelled && others.length > 0 && (
         <Actions>

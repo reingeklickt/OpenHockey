@@ -5,6 +5,8 @@
 .toolbar > * { margin: 0; }
 .grow { flex: 1; min-width: 200px; }
 .hint { font-size: 13px; line-height: 1.45; color: var(--c-muted); margin: var(--space-xs) 0 0; }
+/* Hinweis direkt über Knöpfen (Nominieren): Abstand, damit der Zähler nicht an ihnen klebt. */
+.hintAbove { margin-bottom: var(--space-md); }
 .back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; margin: 0 0 var(--space-sm); color: var(--c-link); font-weight: 600; text-decoration: none; }
 
 /* Schlagworte */
