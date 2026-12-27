@@ -10,6 +10,8 @@ import { createDb, isInvited, runMigrations, schema as s, seedDummy } from "@ope
 import { invitedBy } from "@openhockey/shared";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
+import { buildMail } from "./notifications";
+import { buildPush } from "./push";
 import { setupApp } from "./setup";
 
 const DB = "openhockey_m14_kader_test";
@@ -314,6 +316,17 @@ describe("Nur nominierte Spieler einladen (Kader für Spiel oder Turnier)", () =
     const sent = (await db.select().from(s.notifications)).filter((n) => (n.payload as { eventId?: string }).eventId === e.id && n.channel === "email");
     expect(sent.filter((n) => n.kind === "carpool_deleted").map((n) => n.userId).sort()).toEqual([annaUser, benUser].sort());
     expect(sent.filter((n) => n.kind === "helper_removed").map((n) => n.userId)).toEqual([benUser]);
+    // QA 27.12. (ISSUE-002): Wer den Termin nicht mehr sieht, bekommt keinen Link darauf; Annas Familie behält ihn.
+    const url = (n: { kind: string; payload: unknown } | undefined) => buildPush(n!.kind, n!.payload as Parameters<typeof buildPush>[1], ids.clubId).url;
+    const mail = (n: { kind: string; payload: unknown } | undefined) => buildMail(n!.kind, n!.payload as Parameters<typeof buildMail>[1], { name: "x", email: "x@dummy.test" }, "http://web", ids.clubId).text;
+    for (const kind of ["carpool_deleted", "helper_removed"]) {
+      const n = sent.find((x) => x.kind === kind && x.userId === benUser);
+      expect(url(n)).toBe(`/me?club=${ids.clubId}`);
+      expect(mail(n)).toContain(`Deine Termine: http://web/me?club=${ids.clubId}`);
+    }
+    const kept = sent.find((x) => x.kind === "carpool_deleted" && x.userId === annaUser);
+    expect(url(kept)).toBe(`/events/${e.id}?club=${ids.clubId}`);
+    expect(mail(kept)).toContain(`Zusagen und Details: http://web/events/${e.id}`);
     // Nominierung zurücknehmen wirkt genauso.
     await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [], expected: [anna] }).expect(200);
     expect(await state(e.id)).toEqual({ drivers: [], helpers: [] });

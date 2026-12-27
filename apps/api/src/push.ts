@@ -101,6 +101,8 @@ interface PushPayload {
   surveyRoundId?: string; closesAt?: string | null;
   /** #49: Videos eines Teams prüfen. Push nennt Team und Frist, nie das Kind. */
   teamId?: string;
+  /** Die Person sieht den Termin nicht mehr (nicht nominiert, andere Teilgruppe). */
+  withoutAccess?: boolean;
 }
 export interface PushMessage { title: string; body: string; url: string; ttl: number; topic?: string }
 
@@ -112,7 +114,9 @@ export function eventPath(kind: string, eventId?: string): string | null {
 }
 
 /** M12: Klick-Ziel in Push und Mail für jede Art: Mitteilung oder Termin (eine Stelle für beide Kanäle). */
-export function noticePath(kind: string, p: { eventId?: string; announcementId?: string; surveyRoundId?: string; teamId?: string }): string | null {
+export function noticePath(kind: string, p: { eventId?: string; announcementId?: string; surveyRoundId?: string; teamId?: string; withoutAccess?: boolean }): string | null {
+  // Der Termin wäre für diese Person „nicht gefunden“: stattdessen zu den eigenen Terminen.
+  if (p.withoutAccess) return "/me";
   if (kind === "video_review") return p.teamId ? `/video?team=${encodeURIComponent(p.teamId)}` : "/video";
   if (SURVEY_NOTICE_KINDS.has(kind)) return p.surveyRoundId ? `/umfragen/runde/${encodeURIComponent(p.surveyRoundId)}` : "/umfragen";
   if (ANNOUNCEMENT_KINDS.has(kind)) return p.announcementId ? `/mitteilungen/${encodeURIComponent(p.announcementId)}` : "/mitteilungen";
