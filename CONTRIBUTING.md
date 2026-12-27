@@ -8,7 +8,7 @@ Danke für dein Interesse. Beiträge sind willkommen: Code, Dokumentation, Über
 2. Forke das Repo, arbeite auf einem eigenen Branch und öffne einen Pull Request gegen `main`.
 3. Halte Pull Requests klein und beschreibe, was sich ändert und warum.
 4. Neuer Code bekommt Tests. `pnpm test` startet die API- und Paket-Tests (Einrichtung siehe [README](README.md#entwickeln)), `pnpm --filter @openhockey/e2e e2e` die Oberflächentests (siehe [E2E-Tests](docs/E2E-Tests.md)). Beides läuft auch in der CI, dazu ein Geheimnis-Scan mit gitleaks über die ganze Historie (bekannte Testwerte stehen in `.gitleaks.toml`).
-5. `pnpm lint` (ESLint) und `pnpm deadcode` (knip) laufen ohne Funde, ebenso `shellcheck -x scripts/*.sh`, wenn du Skripte änderst. Alles drei prüft auch die CI. Ältere Funde, vor allem `any`, stehen je Datei gezählt in `eslint-suppressions.json`; diese Zahlen sollen nur sinken. Hast du welche behoben, trägt `pnpm lint --prune-suppressions` das aus.
+5. `pnpm lint` (ESLint) und `pnpm deadcode` (knip) laufen ohne Funde, ebenso `shellcheck -x scripts/*.sh docker/backup/*`, wenn du Skripte änderst. Alles drei prüft auch die CI. Ältere Funde, vor allem `any`, stehen je Datei gezählt in `eslint-suppressions.json`; diese Zahlen sollen nur sinken. Hast du welche behoben, trägt `pnpm lint --prune-suppressions` das aus.
 
 ## Bausteine der CI erneuern
 

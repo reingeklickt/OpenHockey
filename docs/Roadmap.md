@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 27.12.2026, Version 0.11.0.
+Stand: 27.12.2026, Version 0.12.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -40,7 +40,9 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | Datenimport | Saisons, Teams, Hallen, Spieler, Trainerstab, Trainings, Spielplan, Dienste, Trainingspläne und Leistungstests aus CSV-Dateien, Vereinswechsel und Wechselfrist, Testverein über zwei Saisons | 0.11.0 | [Datenimport](Datenimport.md) |
 | Belastung | Ruhetage statt Lücken, Mindestzahl erfasster Tage je Team, Ruhepuls ohne Wertung | 0.11.0 | [Belastung](Belastung.md) |
 | Schutz sensibler Daten, Paket 1 | HTTPS als Zusatzdienst, Mail nur verschlüsselt, Löschungen überstehen eine Wiederherstellung, Fassung der Einwilligungstexte | 0.11.0 | [Plan](Sensible-Daten-Plan.md) |
-| Partner | Partner des Vereins mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen (M22, Standard aus) | nächste Version | |
+| M22 Partner | Partner des Vereins mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen; Standard aus | 0.12.0 | [M22-Plan](M22-Plan.md) |
+| Kader für Spiele und Turniere | Termine nur für nominierte Spieler | 0.12.0 | |
+| Schutz sensibler Daten, Paket 2 | Zweiter Faktor, Protokoll der Lesezugriffe auf Wellness, Belastung und Fitnessdaten, Auskunft für Admins ohne sensible Daten, verschlüsselte Sicherungen | 0.12.0 | [Plan](Sensible-Daten-Plan.md) |
 
 ## Version 0.9.0
 
@@ -61,6 +63,4 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| Schutz sensibler Daten, Paket 2 | Zweiter Faktor, Leseprotokoll für Wellness, Belastung und Fitnessdaten, Auskunft für Admins ohne Gesundheitsteil, verschlüsselte Sicherung; nötig, bevor ein echter Verein sensible Bereiche einschaltet, siehe [Plan](Sensible-Daten-Plan.md) |
-| M22 Partner | Externe Partner des Vereins (z. B. Physiopraxis, Hallenbetreiber, Kooperationsverein) mit Ansprechpersonen und Absprachen, siehe [M22-Plan](M22-Plan.md) |
 | später | Puck-Erkennung mit eigenem Modell, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
