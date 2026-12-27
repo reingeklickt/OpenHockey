@@ -4,8 +4,8 @@ import { use, useCallback, useEffect, useState, type FormEvent, type ReactNode }
 import { useRouter } from "next/navigation";
 import { FileText, Mail, Pencil, Phone, Plus, Trash2, UserRound } from "lucide-react";
 import { AGREEMENT_STATUSES, formatPhone, type AgreementStatus } from "@openhockey/shared";
-import { api } from "../../../lib/api";
-import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, StatusPill, Surface, TextArea, WhoSees, useConfirm, useToast } from "../../../lib/ui";
+import { api, ApiError } from "../../../lib/api";
+import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Shell, StatusPill, Surface, TextArea, WhoSees, useConfirm, useToast } from "../../../lib/ui";
 import { useOpenForms } from "../../../lib/open-forms";
 import { dayText, KindField, kindOf, partnerBody, PartnerFields, textOf, useKindLabel, type PartnerFieldValues } from "../parts";
 import a from "../../ansichten.module.css";
@@ -37,8 +37,11 @@ export default function PartnerSeite({ params }: { params: Promise<{ id: string 
   const [d, setD] = useState<Detail | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<"edit" | "end" | null>(null);
+  /** Den Partner gibt es nicht (mehr) oder das Recht fehlt: Ein neuer Versuch hilft nicht. */
+  const [missing, setMissing] = useState(false);
 
-  const load = useCallback(() => api<Detail>(`/partners/${id}`).then(setD).catch((e: Error) => setError(e.message)), [id]);
+  const load = useCallback(() => api<Detail>(`/partners/${id}`).then(setD)
+    .catch((e: Error) => { setMissing(e instanceof ApiError && [400, 403, 404].includes(e.status)); setError(e.message); }), [id]);
   useEffect(() => { void load(); }, [load]);
   const act: Act = async (fn, done) => {
     setError("");
@@ -46,7 +49,8 @@ export default function PartnerSeite({ params }: { params: Promise<{ id: string 
   };
   const run: Run = async (fn, done) => { const failed = await act(fn, done); if (failed) { setError(failed); window.scrollTo({ top: 0 }); } };
   const back = { href: "/partner", label: t("titel") };
-  if (!d) return <Shell title={t("titel")} back={back}>{error ? <Notice tone="error">{error}</Notice> : <Loading />}</Shell>;
+  if (!d) return <Shell title={t("titel")} back={back}>{!error ? <Loading /> : missing ? <Notice tone="error">{error}</Notice>
+    : <LoadError onRetry={() => { setError(""); void load(); }}>{error}</LoadError>}</Shell>;
 
   async function remove() {
     if (!d || !(await confirm({ title: t("loeschenFrage", { name: d.name }), message: t("loeschenText"), confirm: t("loeschen"), danger: true }))) return;
