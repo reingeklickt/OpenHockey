@@ -35,6 +35,15 @@ test("Termin nur für Nominierte ohne Auswahl steht unter „Braucht dich“ und
   await section.getByRole("button", { name: "Alle auswählen" }).click();
   await section.getByRole("button", { name: "Nominierung speichern" }).click();
   await expect(page.getByText(/Spieler nominiert, die Eltern bekommen eine Einladung/)).toBeVisible();
+  // Der Anker gilt einmal: Nach dem Ändern bleibt die Seite beim Termin und springt nicht wieder zu „Nominieren“.
+  await page.getByRole("button", { name: "Termin ändern" }).click();
+  await page.getByRole("textbox", { name: "Ort" }).fill("Mit Kader");
+  const reloaded = page.waitForResponse((r) => r.request().method() === "GET" && r.url().endsWith(`/events/${id}/nominations`));
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await reloaded;
+  await expect(page.getByRole("link", { name: "Mit Kader" })).toBeVisible();
+  await expect(section.getByRole("status")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Termin ändern" })).toBeInViewport();
   await page.goto("/start");
   await expect(page.getByRole("list", { name: "Braucht dich" })).toBeVisible();
   await expect(task).toHaveCount(0);

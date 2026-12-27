@@ -909,7 +909,7 @@
     "endeVorBeginn": "Das Ende muss nach dem Beginn liegen.",
     "absagenFrage": "Termin absagen?",
     "absagen": "Absagen",
-    "absagenText": "Alle Eltern bekommen sofort eine E-Mail. Das lässt sich nicht rückgängig machen.",
+    "absagenText": "Alle Eingeladenen bekommen sofort eine Nachricht. Das lässt sich nicht rückgängig machen.",
     "erinnernFrage": "Familien erinnern?",
     "erinnern": "Erinnern",
     "erinnernText": "Die Familien von {count, plural, one {einem Kind} other {# Kindern}} ohne Antwort bekommen jetzt eine E-Mail (und eine Push-Nachricht, wenn eingeschaltet). Das geht einmal in 12 Stunden.",

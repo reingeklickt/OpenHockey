@@ -33,7 +33,12 @@ export function Nominations({ eventId, nominatedOnly, match, cancelled, onChange
   useEffect(() => { load(); }, [load]);
   // Nach dem Anlegen führt der Link hierher; der Abschnitt entsteht erst mit den Daten, der Browser springt dann nicht mehr selbst.
   const loaded = list !== null;
-  useEffect(() => { if (loaded && window.location.hash === "#nominieren") document.getElementById("nominieren")?.scrollIntoView(); }, [loaded]);
+  // Der Anker gilt nur einmal: Nach „Termin ändern“ entsteht der Abschnitt neu und spränge sonst wieder hierher.
+  useEffect(() => {
+    if (!loaded || window.location.hash !== "#nominieren") return;
+    document.getElementById("nominieren")?.scrollIntoView();
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }, [loaded]);
   if (loading.error) return <SectionLoadError title={tr("nominieren")} load={loading} retry={load} />;
   if (!list) return null;
   const nobodyToAdd = list.every((p) => p.invitedAnyway && !p.nominated);
