@@ -16,7 +16,7 @@ const SKIP_FILE = /\.test\.ts$|mail-texts\.ts$|notifications\.ts$|push\.ts$|cale
 /** Texte, die keine Fehlermeldungen sind (Namen in Daten, Kopfzeilen, Swagger-Titel) oder nur intern im Log landen. */
 const NOT_MESSAGES = new Set(["diesem Verein", "ganzer Verein", "Deine Stimme", "Für {0}", "Dein Verein", "Katalogeintrag {0} fehlt im Verein {1}",
   "private, max-age=900", "private, max-age=3600", "private, max-age=14400", "private, no-store", "OpenHockey API", "Ehemalige Person", "einen Versuch", "Gelöschtes Konto", "Sportliche Leitung",
-  "no key update", // Sperrart der Datenbank
+  "no key update", "key share", // Sperrarten der Datenbank
   // Nur auf der Kommandozeile (Testverein ausgeben)
   "Verein nicht gefunden.", "Tabelle {0} hat keinen Bezug zum Verein", "Der Verein hat Konten mit echten Adressen. Nur Testvereine lassen sich ausgeben."]);
 const GERMAN = /[äöüßÄÖÜ]|^[A-ZÄÖÜ][a-zäöüß]+[ ,:]|\b(nicht|bitte|kein|keine|nur|darf|ist|sind|oder|und|mit|für|ein|eine|der|die|das)\b/i;

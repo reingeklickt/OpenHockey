@@ -464,7 +464,7 @@ export class PrivacyController {
     const tz = await clubTimezone(this.db, a.clubId);
     await writeWithAudit(this.db, a, "privacy:erase", { op: "bulk", players: ids }, async (tx) => {
       // In der Transaktion prüfen: ein gleichzeitig wieder aufgenommener Spieler wird nicht mit anonymisiert.
-      await tx.select({ id: s.players.id }).from(s.players).where(inArray(s.players.id, ids)).for("update");
+      await tx.select({ id: s.players.id }).from(s.players).where(inArray(s.players.id, ids)).orderBy(asc(s.players.id)).for("update");
       const former = await formerSince(tx, ids, now, tz);
       if (ids.some((id) => !former.has(id))) throw new ConflictException("Nur Ehemalige ohne laufendes oder künftiges Team können gesammelt anonymisiert werden");
       const reviews: OpenedReviews = new Map();

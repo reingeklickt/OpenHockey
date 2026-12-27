@@ -55,7 +55,7 @@ export class VitalsController {
 
   /** Zuerst die Spielerzeile, wie beim Widerruf (`revokeAndDelete`): Sonst warten beide aufeinander, oder ein Wert entsteht nach dem Löschen. */
   private async lock(tx: Tx, clubId: string, playerId: string) {
-    const [p] = await tx.select().from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt))).for("share");
+    const [p] = await tx.select().from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt))).for("key share");
     if (!p) throw new NotFoundException();
     return p;
   }
