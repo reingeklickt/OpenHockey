@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, count, eq, getTableName, inArray, is, isNull } from "drizzle-orm";
+import { like, and, count, eq, getTableName, inArray, is, isNull } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { CLUB_FILE_TABLES, createDb, exportClubFile, importClubFile, isTestEmail, NOT_IN_FILE, runMigrations, schema as s, seedDummy, seedTestverein, type ClubFile } from "@openhockey/db";
 import { appModule } from "./app.module";
@@ -131,9 +131,18 @@ describe("Testverein als Datei", () => {
     const before = new Set((await db.select({ id: s.clubs.id }).from(s.clubs)).map((c) => c.id));
     const old = clone();
     old.referenceDate = new Date(Date.parse(file.referenceDate) - 15 * 86_400_000).toISOString().slice(0, 10);
+    // #280: Der jüngste Messwert als bestätigter Ruhetag; sein Tag steckt auch in der Kennung.
+    const values = old.tables.measurements!, at = values.columns.indexOf("measuredAt");
+    values.columns.push("externalId");
+    values.rows.forEach((x) => x.push(null));
+    const last = values.rows.reduce((x, y) => (String(y[at]) > String(x[at]) ? y : x));
+    last[last.length - 1] = `rest:${String(last[at]).slice(0, 10)}`;
     const agent = await login("admin@dummy.test");
     const r = (await agent.post(PATH).set("Origin", ORIGIN).send({ file: old, apply: true, password: PASSWORD }).expect(200)).body;
     expect(r.shiftedWeeks).toBe(2);
+    const rest = await db.select().from(s.measurements).where(and(eq(s.measurements.clubId, r.clubId), like(s.measurements.externalId, "rest:%")));
+    expect(rest.map((x) => x.externalId)).toEqual([`rest:${rest[0]!.measuredAt.toISOString().slice(0, 10)}`]);
+    expect(rest[0]!.externalId).not.toBe(last[last.length - 1]);
     expect(before.has(r.clubId)).toBe(false);
     expect(r.admins.map((a: any) => a.email).sort()).toEqual(["admin@testverein.test", "vorsitz@testverein.test"]);
     const again = await exportClubFile(db, r.clubId);

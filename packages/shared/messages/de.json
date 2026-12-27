@@ -3032,7 +3032,7 @@
       },
       "load": {
         "titel": "Einwilligung Belastung",
-        "text": "Nach Training und Spiel fragt OpenHockey kurz, wie anstrengend es war und wie lange du dabei warst. Daraus entsteht die Belastung der Einheit und ein Verhältnis der letzten 7 zu den letzten 28 Tagen. Auch das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Belastungswerte sofort. Gespeichert wird höchstens 12 Monate.",
+        "text": "Nach Training und Spiel fragt OpenHockey kurz, wie anstrengend es war und wie lange du dabei warst. Tage ohne Sport kannst du als Ruhetag bestätigen. Daraus entsteht die Belastung der Einheit und ein Verhältnis der letzten 7 zu den letzten 28 Tagen. Auch das sind Gesundheitsdaten. Ohne Einwilligung wird niemand gefragt und nichts gespeichert. Die Einwilligung ist freiwillig und jederzeit widerrufbar; der Widerruf löscht alle Belastungswerte sofort. Gespeichert wird höchstens 12 Monate.",
         "werSieht": "Die Werte sehen du, deine Eltern (bei Minderjährigen) und Cheftrainer und Co-Trainer des Teams. Der Admin sieht sie nicht.",
         "widerrufenText": "Alle Belastungswerte werden sofort gelöscht. Danach wird nicht mehr gefragt."
       },
@@ -3068,7 +3068,7 @@
     "minderjaehrigeAus": "Minderjährige werden nicht gefragt, solange der Verein Wellness und Belastung für Minderjährige nicht eingeschaltet hat.",
     "fehler": "Das hat nicht geklappt.",
     "nochKeineWerte": "Noch keine Werte. Sobald Spieler nach einer Einheit antworten, erscheinen sie hier.",
-    "legende": "Belastung = Anstrengung × Minuten. Das Verhältnis vergleicht die letzten 7 mit den letzten 28 Tagen. Hinweise zum Hinschauen, keine Diagnose.",
+    "legende": "Belastung = Anstrengung × Minuten. Das Verhältnis vergleicht die letzten 7 mit den letzten 28 Tagen und erscheint, sobald {tage} der 28 Tage erfasst sind: mit einer Einheit oder als bestätigter Ruhetag. Tage ohne Angabe zählen nicht mit. Hinweise zum Hinschauen, keine Diagnose und keine Vorhersage von Verletzungen.",
     "spieler": "Spieler",
     "woche": "7 Tage",
     "akut": "Akut",
@@ -3080,7 +3080,7 @@
       "high": "mehr als sonst",
       "very_high": "deutlich mehr als sonst"
     },
-    "zuWenigDaten": "Erst {tage} von 21 Tagen, noch kein Verhältnis.",
+    "zuWenigDaten": "Noch kein Verhältnis: Dafür müssen {noetig} der letzten 28 und {akut} der letzten 7 Tage erfasst sein.",
     "einstellungen": "Berechnung",
     "einstellungenText": "Gleitender Mittelwert gewichtet jüngere Tage stärker; einfacher Durchschnitt zählt alle Tage gleich. Die Grenzen legen fest, ab wann ein Verhältnis als „weniger“ oder „mehr als sonst“ gilt.",
     "methode": "Methode",
@@ -3097,7 +3097,27 @@
     "verhaeltnis": "Verhältnis {wert}",
     "diagramm": "Belastung je Tag",
     "eigeneNochKeine": "Noch keine Belastungswerte. Nach Training und Spiel wird kurz gefragt, danach erscheint hier der Verlauf.",
-    "verlaufEigen": "Deine Belastung"
+    "verlaufEigen": "Deine Belastung",
+    "zuWenigKurz": "zu wenig erfasst",
+    "nurRuhetage": "keine Belastung erfasst",
+    "erfasst": "Erfasst: {tage} der letzten 28 Tage, {akut} der letzten 7. Davon {ruhe, plural, one {# Ruhetag} other {# Ruhetage}}.",
+    "erfasstKurz": "Erfasst",
+    "vonTagen": "{tage} von 28",
+    "vonWoche": "{tage} von 7 Tagen",
+    "davonRuhe": "{ruhe, plural, one {# Ruhetag} other {# Ruhetage}}",
+    "mindestTage": "So viele der letzten 28 Tage müssen erfasst sein",
+    "mindestTageHinweis": "14 bis 28. Für die letzten 7 Tage gilt derselbe Anteil.",
+    "ruhetage": {
+      "eintragen": "Ruhetage eintragen",
+      "titel": "Deine Ruhetage",
+      "titelVon": "Ruhetage von {name}",
+      "text": "Hake an, an welchen Tagen es weder Training noch Spiel noch anderen Sport gab. Was du nicht weißt, bleibt frei.",
+      "alleOhne": "Alle ohne Training und Spiel",
+      "mitEinheit": "{tag} (Training oder Spiel)",
+      "speichern": "Speichern",
+      "abbrechen": "Abbrechen",
+      "gespeichert": "Ruhetage gespeichert."
+    }
   },
   "fitness": {
     "titel": "Fitnessdaten von {name}",
@@ -3604,7 +3624,7 @@
     "ohneEinwilligung": "Noch keine Einwilligung. Spieler oder Eltern willigen unter „Mein Konto“ ein; ohne Einwilligung wird nichts gespeichert.",
     "nochKeine": "Noch keine Werte eingetragen.",
     "eintragen": "Vitalwerte eintragen",
-    "formHinweis": "Nur ausfüllen, was gemessen wurde. Blutdruck immer mit beiden Werten. Ein neuer Wert am selben Tag ersetzt den alten.",
+    "formHinweis": "Nur ausfüllen, was gemessen wurde. Blutdruck immer mit beiden Werten. Ein neuer Wert am selben Tag ersetzt den alten. Ruhepuls möglichst morgens in Ruhe und immer gleich messen: Wichtig ist die Veränderung zum eigenen üblichen Wert, nicht ob er niedrig ist.",
     "gemessenAm": "Gemessen am",
     "feld": "{name} in {unit}",
     "speichern": "Speichern",

@@ -10,6 +10,14 @@ Danke für dein Interesse. Beiträge sind willkommen: Code, Dokumentation, Über
 4. Neuer Code bekommt Tests. `pnpm test` startet die API- und Paket-Tests (Einrichtung siehe [README](README.md#entwickeln)), `pnpm --filter @openhockey/e2e e2e` die Oberflächentests (siehe [E2E-Tests](docs/E2E-Tests.md)). Beides läuft auch in der CI, dazu ein Geheimnis-Scan mit gitleaks über die ganze Historie (bekannte Testwerte stehen in `.gitleaks.toml`).
 5. `pnpm lint` (ESLint) und `pnpm deadcode` (knip) laufen ohne Funde, ebenso `shellcheck -x scripts/*.sh`, wenn du Skripte änderst. Alles drei prüft auch die CI. Ältere Funde, vor allem `any`, stehen je Datei gezählt in `eslint-suppressions.json`; diese Zahlen sollen nur sinken. Hast du welche behoben, trägt `pnpm lint --prune-suppressions` das aus.
 
+## Bausteine der CI erneuern
+
+Jeder Baustein in `.github/workflows/` steht mit vollem Commit-SHA und der Version als Kommentar da, die Container für ShellCheck und gitleaks mit Digest. Ausgenommen ist nur die Testdatenbank `postgres:16`, die denselben Stand wie im Betrieb nehmen soll. So ändert ein verschobener Tag nicht unbemerkt, was in unserer CI läuft.
+
+- Dependabot öffnet einmal im Monat einen gesammelten Pull Request für die Actions, samt neuem SHA und Kommentar (`.github/dependabot.yml`). Vor dem Zusammenführen die Versionshinweise lesen und prüfen, ob der SHA zum Tag im Repo des Bausteins gehört.
+- Die beiden Container erneuerst du von Hand: Version im `docker run` ändern und den Digest dazu eintragen (`docker buildx imagetools inspect <Image>:<Version>`).
+- Neue Bausteine nur mit vollem SHA aufnehmen. `packages/shared/src/ci-pins.test.ts` prüft das.
+
 ## Regeln
 
 - Mandantentrennung zwischen Vereinen und der Rechtekern haben Vorrang. Änderungen daran bitte vorab im Issue besprechen.

@@ -3,7 +3,7 @@ import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { createSchemaFactory } from "drizzle-zod";
 import { z } from "zod";
 import {
-  addDaysKeepLocalTime, AGE_LIMIT_MAX, AGE_LIMIT_MIN, formerReviewSchema, licensesSchema, localDate, metricDefinitionSchema, SELF_EDIT_FIELDS, surveyRulesSchema, testClubSettingsSchema,
+  addDaysKeepLocalTime, AGE_LIMIT_MAX, AGE_LIMIT_MIN, formerReviewSchema, licensesSchema, localDate, metricDefinitionSchema, restDayId, SELF_EDIT_FIELDS, surveyRulesSchema, testClubSettingsSchema,
   videoSettingsSchema,
 } from "@openhockey/shared";
 import type { Db } from "./client";
@@ -275,6 +275,10 @@ export async function importClubFile(tx: Tx, file: ClubFile, passwordHash: strin
       if (isSettled) { if (out.id) settled.add(out.id); return out; }
       for (const k of t.times) if (out[k]) out[k] = move(out[k]);
       for (const k of t.dates) if (out[k]) out[k] = new Date(Date.parse(out[k]) + days * 86_400_000).toISOString().slice(0, 10);
+      // Bestätigte Ruhetage tragen ihren Tag auch in der Kennung (#280).
+      if (t.name === "measurements" && /^rest:\d{4}-\d{2}-\d{2}$/.test(out.externalId ?? "")) {
+        out.externalId = restDayId(new Date(Date.parse(out.externalId.slice(5)) + days * 86_400_000).toISOString().slice(0, 10));
+      }
       return out;
     }));
   }
