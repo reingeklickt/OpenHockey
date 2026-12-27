@@ -37,6 +37,8 @@ Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabel
 - Daten importieren: Trainingspläne werden nicht mehr mit privaten Übungen anderer Personen verknüpft.
 - Video: Wird ein Video nach einem Widerruf gesperrt, enden auch schon ausgestellte Abspiel-Links sofort. Bisher liefen sie bis zu 4 Stunden weiter.
 - Fitnessdaten: Wer die Einwilligung widerruft oder den Anbieter entfernt, während gerade ein Konto verbunden wird, beendet auch diese Verbindung.
+- Vitalwerte: Wird die Einwilligung widerrufen, während gerade ein Wert gespeichert wird, bleibt kein Wert zurück.
+- Betrieb: Der mitgelieferte TLS-Proxy schwärzt auch die Zieladresse nach der Anmeldung (`next=`). Wer einen eigenen Proxy nutzt, ergänzt das in dessen Protokoll ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
 
 ### Behoben
 - Daten importieren: Zwei Spiele gegen denselben Gegner am selben Tag bleiben getrennt, ein Ergebnis überschreibt kein Spiel, das gerade erfasst wird, und Zeilen mit mehr Einträgen als Spalten sind ein Zeilenfehler.

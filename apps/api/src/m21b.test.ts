@@ -1,14 +1,15 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { runRetention } from "./retention";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
+import { revokeAndDelete } from "./sensitive-consent";
 import { setupApp } from "./setup";
 
 const DB = "openhockey_m21b_test";
@@ -119,6 +120,23 @@ describe("M21 Teil B: Körper- und Vitalwerte", () => {
     const later = new Date("2029-01-01T00:00:00Z");
     expect((await runRetention(db, new Date())).vital).toBe(0);
     expect((await runRetention(db, later)).vital).toBe(1);
+  });
+
+  it("Widerruf, während ein Wert ersetzt wird: kein Wert bleibt, und beide blockieren sich nicht", async () => {
+    const p1 = await login("eltern1@dummy.test");
+    const entry = { measuredOn: "2026-12-01", values: { vital_resting_hr: 58 } };
+    await send(p1, "put", `/me/wellness-consents/${ben}/vital`, { textVersion: 1 }).expect(200);
+    await send(p1, "post", `/players/${ben}/vitals`, entry).expect(201);
+    let saving: Promise<{ status: number }> | undefined;
+    // Der Widerruf hält die Spielerzeile; das Eintragen kommt dazwischen und muss auf ihn warten.
+    await db.transaction(async (tx) => {
+      await tx.select().from(s.players).where(eq(s.players.id, ben)).for("update");
+      saving = send(p1, "post", `/players/${ben}/vitals`, entry).then((r: { status: number }) => r);
+      await vi.waitFor(async () => expect((await db.execute(sql`select 1 from pg_stat_activity where datname = ${DB} and wait_event_type = 'Lock'`)).rows).toHaveLength(1), 5000);
+      expect(await revokeAndDelete(tx, ids.clubId, ben, "vital", new Date())).toBe(1);
+    });
+    expect((await saving!).status).toBe(403);
+    expect(await db.select().from(s.measurements).where(and(eq(s.measurements.playerId, ben), eq(s.measurements.source, "manual"), eq(s.measurements.value, "58")))).toEqual([]);
   });
 });
 

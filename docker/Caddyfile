@@ -6,7 +6,7 @@
 		format filter {
 			wrap json
 			fields {
-				request>uri regexp "(/calendar/|/video-files/|/reset-password/|[?&](token|code|state)=)[^/?&]+" "${1}***"
+				request>uri regexp "(/calendar/|/video-files/|/reset-password/|[?&](token|code|state|next)=)[^/?&]+" "${1}***"
 				request>headers>Referer delete
 				resp_headers>Location delete
 			}
@@ -26,7 +26,8 @@
 		format filter {
 			fields {
 				# Geheime Schlüssel in Adressen schwärzen: Kalender-Abo, Abspiel-Links, Links zum Passwort-Setzen.
-				request>uri regexp "(/calendar/|/video-files/|/reset-password/|[?&](token|code|state)=)[^/?&]+" "${1}***"
+				# „next“ ist die Zieladresse nach der Anmeldung und kann solche Schlüssel enthalten.
+				request>uri regexp "(/calendar/|/video-files/|/reset-password/|[?&](token|code|state|next)=)[^/?&]+" "${1}***"
 				request>headers>Referer delete
 				resp_headers>Location delete
 			}
