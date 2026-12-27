@@ -49,7 +49,7 @@ export function teamEventsCond(actor: ActorContext, now: Date, teams: readonly s
  * `groupTasks`: auch über einen Dienst einer eigenen Gruppe sichtbar (`access: "group_task"`). Nur Endpunkte, die damit
  * umgehen (Termin, Dienste), setzen es; Zusagen und Fahrten bleiben beim Teambezug.
  */
-export async function loadEventFor(db: Db, id: string, actor: ActorContext, opts: { groupTasks?: boolean } = {}) {
+export async function loadEventFor(db: Db | Tx, id: string, actor: ActorContext, opts: { groupTasks?: boolean } = {}) {
   const [row] = await db
     .select({ event: s.events, team: s.teams })
     .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).where(eq(s.events.id, id));

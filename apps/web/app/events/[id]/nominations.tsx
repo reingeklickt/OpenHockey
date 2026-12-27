@@ -47,10 +47,10 @@ export function Nominations({ eventId, nominatedOnly, match, cancelled, onChange
   async function save() {
     setSaving(true); setError("");
     try {
-      const r = await api<{ added: number; removed: number }>(`/events/${eventId}/nominations`, { method: "PUT", body: { playerIds: [...chosen] } });
+      const r = await api<{ added: number; removed: number }>(`/events/${eventId}/nominations`, { method: "PUT", body: { playerIds: [...chosen], expected: (list ?? []).filter((p) => p.nominated).map((p) => p.playerId) } });
       toast.show(r.added && !r.removed ? tr("nominiertDieElternBekommen", { v1: tr("spieler", { count: r.added }) }) : tr("nominierungGespeichert"));
       load(); onChange();
-    } catch (e: any) { setError(e.message); } finally { setSaving(false); }
+    } catch (e: any) { setError(e.message); if (e.status === 409) load(); } finally { setSaving(false); }
   }
 
   async function restrict() {

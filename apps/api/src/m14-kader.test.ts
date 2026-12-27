@@ -274,6 +274,66 @@ describe("Nur nominierte Spieler einladen (Kader für Spiel oder Turnier)", () =
     expect(await outbox()).toBeGreaterThan(before);
   });
 
+  it("Umstellen: Fahrt und Dienst einer nicht mehr eingeladenen Familie entfallen, alle Betroffenen erfahren es", async () => {
+    const coach = await login("trainer@dummy.test"), parent = await login("eltern@dummy.test"), benParent = await login("eltern1@dummy.test");
+    const anna = await playerId("Anna"), ben = await playerId("Ben");
+    const uid = async (email: string) => (await db.select().from(s.users).where(eq(s.users.email, email)))[0]!.id;
+    const annaUser = await uid("eltern@dummy.test"), benUser = await uid("eltern1@dummy.test");
+    const e = await setup(63);
+    async function setup(days: number) {
+      const [x] = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(days, { type: "game" })).expect(201)).body;
+      const offer = { seats: 3, departurePlace: "Parkplatz", departsAt: new Date(new Date(x.startsAt).getTime() - 3600_000).toISOString() };
+      const ride = (await send(benParent, "post", `/events/${x.id}/carpools`, offer).expect(201)).body;
+      await send(parent, "post", `/events/${x.id}/carpools`, offer).expect(201);
+      await send(parent, "put", `/carpools/${ride.id}/riders?player=${anna}`).expect(200);
+      const [task] = await db.insert(s.helperTasks).values({ eventId: x.id, kind: "Kuchen", slots: 2, createdBy: annaUser }).returning();
+      await db.insert(s.helperSignups).values([{ taskId: task!.id, userId: benUser, forPlayerId: ben }, { taskId: task!.id, userId: annaUser, forPlayerId: anna }]);
+      await send(coach, "put", `/events/${x.id}/rsvp?player=${anna}`, { status: "yes" }).expect(200);
+      return x;
+    }
+    const state = async (id: string) => ({
+      drivers: (await db.select().from(s.carpools).where(eq(s.carpools.eventId, id))).map((c) => c.driverUserId),
+      helpers: (await db.select({ u: s.helperSignups.userId }).from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).where(eq(s.helperTasks.eventId, id))).map((h) => h.u),
+    });
+    await send(coach, "patch", `/events/${e.id}`, { nominatedOnly: true, subgroupId: null }).expect(200);
+    await benParent.get(`/events/${e.id}`).expect(404);
+    // Annas Familie bleibt mit eigener Fahrt und Dienst dabei, Bens Fahrt und Dienst sind weg.
+    expect(await state(e.id)).toEqual({ drivers: [annaUser], helpers: [annaUser] });
+    const sent = (await db.select().from(s.notifications)).filter((n) => (n.payload as { eventId?: string }).eventId === e.id && n.channel === "email");
+    expect(sent.filter((n) => n.kind === "carpool_deleted").map((n) => n.userId).sort()).toEqual([annaUser, benUser].sort());
+    expect(sent.filter((n) => n.kind === "helper_removed").map((n) => n.userId)).toEqual([benUser]);
+    // Nominierung zurücknehmen wirkt genauso.
+    await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [], expected: [anna] }).expect(200);
+    expect(await state(e.id)).toEqual({ drivers: [], helpers: [] });
+  });
+
+  it("Eine veraltete Liste überschreibt die Nominierung nicht (409), Zusagen bleiben", async () => {
+    const coach = await login("trainer@dummy.test");
+    const anna = await playerId("Anna"), ben = await playerId("Ben");
+    const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(64, { type: "game" })).expect(201)).body;
+    await send(coach, "put", `/events/${e.id}/rsvp?player=${anna}`, { status: "yes" }).expect(200);
+    await send(coach, "patch", `/events/${e.id}`, { nominatedOnly: true, subgroupId: null }).expect(200);
+    await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [ben], expected: [] }).expect(409);
+    expect(await db.select().from(s.rsvps).where(eq(s.rsvps.eventId, e.id))).toHaveLength(1);
+    await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [anna, ben], expected: [anna] }).expect(200);
+  });
+
+  it("Trainingsbericht: „nicht erfasst“ zählt nur Eingeladene", async () => {
+    const coach = await login("trainer@dummy.test");
+    const anna = await playerId("Anna"), ben = await playerId("Ben");
+    const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
+    const missing = async () => {
+      const r = (await coach.get(`/teams/${ids.u11}/training-report?from=${day(-5)}&to=${day(1)}`).expect(200)).body;
+      const of = (id: string) => r.players.find((p: { playerId: string }) => p.playerId === id)?.notRecorded ?? 0;
+      return [of(anna), of(ben)];
+    };
+    const before = await missing();
+    const [e] = await db.insert(s.events).values({ teamId: ids.u11, type: "game", nominatedOnly: true, location: "Halle",
+      startsAt: new Date(Date.now() - 86400_000), endsAt: new Date(Date.now() - 82800_000) }).returning();
+    await db.insert(s.eventNominations).values({ eventId: e!.id, playerId: anna, nominatedBy: (await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test")))[0]!.id });
+    expect(await missing()).toEqual([before[0] + 1, before[1]]);
+  });
+
   it("Teilgruppe und „nur Nominierte“ zusammen gibt es nicht", async () => {
     const coach = await login("trainer@dummy.test");
     const [g] = await db.select().from(s.teamSubgroups).where(eq(s.teamSubgroups.teamId, ids.u11));

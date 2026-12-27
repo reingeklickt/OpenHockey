@@ -22,7 +22,7 @@
 .text { width: 100%; min-height: 120px; resize: vertical; }
 .fieldset { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }
 .legend { font-size: 14px; font-weight: 600; margin: 0 0 var(--space-xs); padding: 0; }
-.checkList { list-style: none; margin: 0; padding: 0; max-height: 296px; overflow-y: auto; border: 1px solid var(--c-separator); border-radius: var(--radius-md); }
+.checkList { list-style: none; margin: var(--space-sm) 0; padding: 0; max-height: 296px; overflow-y: auto; border: 1px solid var(--c-separator); border-radius: var(--radius-md); }
 .check { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-md) 0 var(--space-xs); cursor: pointer; overflow-wrap: anywhere; }
 .checkSub { margin-left: auto; font-size: 13px; color: var(--c-muted); }
 .checkList li + li .check { border-top: 1px solid var(--c-separator); }

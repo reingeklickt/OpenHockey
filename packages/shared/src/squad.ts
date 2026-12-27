@@ -33,4 +33,5 @@ const subgroupName = z.string().trim().min(1).max(60);
 export const subgroupSchema = z.object({ name: subgroupName, playerIds: z.array(z.string().uuid()).max(200).default([]) }).strict();
 export const subgroupUpdateSchema = z.object({ name: subgroupName.optional(), playerIds: z.array(z.string().uuid()).max(200).optional(), sort: z.number().int().min(0).max(1000).optional() }).strict();
 /** Nominierungen eines Termins: ganze Liste (ersetzt). */
-export const nominationsSchema = z.object({ playerIds: z.array(z.string().uuid()).max(200) }).strict();
+/** `expected`: Nominierte, wie die Seite sie geladen hat. Weichen sie ab, lehnt der Server mit 409 ab. */
+export const nominationsSchema = z.object({ playerIds: z.array(z.string().uuid()).max(200), expected: z.array(z.string().uuid()).max(500).optional() }).strict();

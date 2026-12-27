@@ -520,6 +520,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Teamwechsel ins eigene Team sehen": "See team changes into the own team",
   "Teamwechsel": "Team changes",
   "Teilen nur mit dem eigenen Team": "Sharing only with your own team",
+  "Die Nominierung wurde inzwischen geändert. Bitte die Auswahl prüfen und noch einmal speichern.": "The nominations have changed in the meantime. Please check the selection and save again.",
   "Entweder eine Teilgruppe oder nur nominierte Spieler": "Choose either a subgroup or nominated players only",
   "Teilgruppe gehört nicht zu diesem Team": "Subgroup does not belong to this team",
   "Teilgruppe unbekannt": "Unknown subgroup",

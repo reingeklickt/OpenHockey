@@ -18,6 +18,7 @@ import { AuthGuard } from "./auth.guard";
 import { parse, requireActor, uuidPipe, invalidInput } from "./http";
 import { pushEnabled, type Config } from "./config";
 import { eventsForActor, loadEventFor, teamEventsCond } from "./event-access";
+import { releaseWithoutAccess } from "./event-release";
 import { assertModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
 import { rsvpReminderItems } from "./reminders";
@@ -271,6 +272,8 @@ export class EventsController {
         await tx.execute(sql`delete from rsvps r where r.event_id = ${id} and ${notInvited(sql`r.player_id`)}`);
         await tx.execute(sql`delete from carpool_riders cr where cr.carpool_id in (select id from carpools where event_id = ${id}) and ${notInvited(sql`cr.player_id`)}`);
         await tx.execute(sql`delete from game_lineups gl where gl.game_id in (select id from games where event_id = ${id}) and ${notInvited(sql`gl.player_id`)}`);
+        // Fahrten und Dienste von Personen, die den Termin jetzt nicht mehr sehen: entfallen mit Nachricht.
+        await releaseWithoutAccess(tx, updated!, team, a.userId, new Date(), { pushEnabled: pushEnabled(this.cfg) });
       }
       // Nachträgliche Korrektur (Termin war schon vorbei und bleibt es): wie beim Nachtragen keine Benachrichtigung (/qa v0.7.0).
       const now = new Date();
@@ -432,7 +435,7 @@ export class EventsController {
     const { event, team } = await this.loadEvent(id, a);
     if (!can(a, "event:update", { type: "event", clubId: team.clubId, teamId: team.id }, new Date())) throw new ForbiddenException();
     if (event.status === "cancelled") throw new ConflictException("Termin ist abgesagt");
-    const { playerIds } = parse(nominationsSchema, body);
+    const { playerIds, expected } = parse(nominationsSchema, body);
     const wanted = [...new Set(playerIds)];
     if (wanted.length) {
       // Nur Spieler, die zum Beginn im Team sind (Gäste und Zweitteams eingeschlossen).
@@ -444,7 +447,11 @@ export class EventsController {
     const now = new Date();
     const tz = await this.timezone(a.clubId);
     return writeWithAudit(this.db, a, "event:update", { eventId: id, op: "nominations", count: wanted.length }, async (tx) => {
+      // Termin sperren, damit Umstellen und zwei gleichzeitige Listen nacheinander laufen.
+      await tx.select({ id: s.events.id }).from(s.events).where(eq(s.events.id, id)).for("update");
       const before = new Set((await tx.select({ id: s.eventNominations.playerId }).from(s.eventNominations).where(eq(s.eventNominations.eventId, id))).map((x) => x.id));
+      // Die Liste ersetzt alles. Hat jemand sie inzwischen geändert, gingen sonst Zusagen unbemerkt verloren.
+      if (expected && (new Set(expected).size !== before.size || expected.some((p) => !before.has(p)))) throw new ConflictException("Die Nominierung wurde inzwischen geändert. Bitte die Auswahl prüfen und noch einmal speichern.");
       const added = wanted.filter((p) => !before.has(p));
       const removed = [...before].filter((p) => !wanted.includes(p));
       if (removed.length) await tx.delete(s.eventNominations).where(and(eq(s.eventNominations.eventId, id), inArray(s.eventNominations.playerId, removed)));
@@ -461,6 +468,7 @@ export class EventsController {
         // M15: auch der Platz in der Aufstellung.
         await tx.delete(s.gameLineups).where(and(inArray(s.gameLineups.playerId, gone),
           inArray(s.gameLineups.gameId, tx.select({ id: s.games.id }).from(s.games).where(eq(s.games.eventId, id)))));
+        await releaseWithoutAccess(tx, event, team, a.userId, now, { pushEnabled: pushEnabled(this.cfg) });
       }
       if (event.status === "planned" && event.startsAt > now) {
         for (const p of added) {
