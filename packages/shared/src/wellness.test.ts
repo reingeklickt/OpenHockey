@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consentState, mayGrantAs, wellnessDeviation, metricDefinitionSchema, RESERVED_METRIC_PREFIX, WELLNESS_TEMPLATE, wellnessQuestions, surveyQuestionSchema, MODULES } from "./index";
+import { FITNESS_TEMPLATE, VITAL_TEMPLATE, testChange, consentState, mayGrantAs, wellnessDeviation, metricDefinitionSchema, RESERVED_METRIC_PREFIX, WELLNESS_TEMPLATE, wellnessQuestions, surveyQuestionSchema, MODULES } from "./index";
 
 const now = new Date("2026-12-20T12:00:00Z");
 const minor = new Date("2012-05-01");
@@ -51,6 +51,19 @@ describe("v0.9.0 Teil E: Vorlage", () => {
 });
 
 describe("v0.9.0 Teil F: Abweichung vom eigenen Mittel", () => {
+  // #281: Weder ein niedrigerer noch ein höherer Ruhepuls gilt als besser, auffällig ist nur die Abweichung vom eigenen Wert.
+  it("Ruhepuls: kein „besser“, Abweichung in beide Richtungen nur ungewöhnlich", () => {
+    const pulse = [...FITNESS_TEMPLATE, ...VITAL_TEMPLATE].filter((e) => e.key.endsWith("resting_hr"));
+    expect(pulse.map((e) => [e.key, e.better])).toEqual([["wellness_resting_hr", "none"], ["vital_resting_hr", "none"]]);
+    expect(VITAL_TEMPLATE.every((e) => e.better === "none")).toBe(true);
+    const own = [58, 60, 59, 61, 60, 59];
+    for (const { better } of pulse) {
+      expect(wellnessDeviation(own, 50, better)).toBe("unusual");
+      expect(wellnessDeviation(own, 70, better)).toBe("unusual");
+      expect(wellnessDeviation(own, 60, better)).toBeNull();
+      expect(testChange(50, 60, better)).toMatchObject({ diff: -10, trend: "neutral" });
+    }
+  });
   it("zu wenig Werte: kein Urteil", () => {
     expect(wellnessDeviation([3, 3, 3, 3], 1, "higher")).toBeNull();
   });

@@ -1,0 +1,13 @@
+# GitHub Actions sind per Commit-SHA festgelegt (#279). Dependabot schlägt neue Stände als einen gesammelten PR im Monat vor,
+# samt neuem SHA und Versionskommentar. Zusammengeführt wird nur nach Durchsicht und grüner CI (CONTRIBUTING.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

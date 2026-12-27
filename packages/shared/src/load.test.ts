@@ -6,8 +6,8 @@ describe("v0.9.0 Teil G: Belastung", () => {
     expect(sessionLoad(6, 90)).toBe(540);
     expect(sessionLoad(0, 60)).toBe(0);
   });
-  it("Tagesreihe summiert je Tag, Lücken sind 0", () => {
-    expect(dailySeries([{ day: "2026-12-01", value: 100 }, { day: "2026-12-01", value: 50 }, { day: "2026-12-03", value: 10 }], "2026-12-01", "2026-12-04")).toEqual([150, 0, 10, 0]);
+  it("Tagesreihe summiert je Tag, Lücken bleiben unbekannt, eine erfasste 0 ist ein Ruhetag", () => {
+    expect(dailySeries([{ day: "2026-12-01", value: 100 }, { day: "2026-12-01", value: 50 }, { day: "2026-12-03", value: 0 }], "2026-12-01", "2026-12-04")).toEqual([150, null, 0, null]);
   });
   it("gleichbleibende Belastung: Verhältnis 1 (beide Methoden)", () => {
     const flat = new Array(56).fill(300);
@@ -27,13 +27,46 @@ describe("v0.9.0 Teil G: Belastung", () => {
     expect(loadZone(1.6)).toBe("very_high");
     expect(loadZone(null)).toBeNull();
   });
-  it("zu wenig Daten: erst ab 21 Tagen", () => {
-    const pts = Array.from({ length: 10 }, (_, i) => ({ day: `2026-12-${String(i + 1).padStart(2, "0")}`, value: 300 }));
-    expect(playerLoad(pts, "2026-12-10", "ewma")).toMatchObject({ enough: false, days: 10, week: 2100, ratio: null });
-    const long = Array.from({ length: 30 }, (_, i) => ({ day: new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), value: 300 }));
-    const r = playerLoad(long, "2026-11-30", "rolling");
-    expect(r.enough).toBe(true);
-    expect(r.ratio).toBeCloseTo(1, 5);
+  // #280: `ago` = Tage vor dem 30.11.2026 (0 = heute).
+  const to = "2026-11-30";
+  const at = (ago: number, value: number) => ({ day: new Date(Date.UTC(2026, 10, 30 - ago)).toISOString().slice(0, 10), value });
+  const span = (from: number, until: number, value: number) => Array.from({ length: from - until + 1 }, (_, i) => at(until + i, value));
+  for (const method of ["ewma", "rolling"] as const) describe(`Erfassung (${method})`, () => {
+    it("eine einzelne Messung vor 21 oder mehr Tagen ergibt keinen Bereich", () => {
+      expect(playerLoad([at(21, 500)], to, method)).toMatchObject({ enough: false, known: 1, rest: 0, knownAcute: 0, week: 0, acute: null, ratio: null, zone: null });
+      expect(playerLoad([at(40, 500), at(0, 500)], to, method)).toMatchObject({ enough: false, known: 1, zone: null });
+    });
+    it("kurze Historie: 20 lückenlose Tage reichen nicht, 21 schon", () => {
+      expect(playerLoad(span(19, 0, 300), to, method)).toMatchObject({ enough: false, known: 20, week: 2100 });
+      const r = playerLoad(span(20, 0, 300), to, method);
+      expect(r).toMatchObject({ enough: true, known: 21, zone: "normal" });
+      expect(r.ratio).toBeCloseTo(1, 5);
+    });
+    it("Lücken zählen nicht als Belastung 0", () => {
+      const r = playerLoad([...span(27, 14, 300), ...span(11, 7, 300), ...span(4, 0, 300)], to, method);
+      expect(r).toMatchObject({ enough: true, known: 24, knownAcute: 5, rest: 0 });
+      expect(r.acute).toBeCloseTo(300, 5);
+      expect(r.ratio).toBeCloseTo(1, 5);
+    });
+    it("bestätigte Ruhetage senken das Verhältnis, unbekannte Tage nehmen es weg", () => {
+      const before = span(27, 7, 300);
+      const rest = playerLoad([...before, at(6, 300), at(5, 300), ...span(4, 0, 0)], to, method);
+      expect(rest).toMatchObject({ enough: true, known: 28, rest: 5, zone: "low" });
+      expect(playerLoad([...before, at(6, 300), at(5, 300)], to, method)).toMatchObject({ enough: false, known: 23, knownAcute: 2, zone: null });
+    });
+    it("nur Ruhetage: genug erfasst, aber kein Verhältnis", () => {
+      expect(playerLoad(span(27, 0, 0), to, method)).toMatchObject({ enough: true, rest: 28, week: 0, ratio: null, zone: null });
+    });
+    it("Mindestzahl je Team; für 7 Tage gilt derselbe Anteil", () => {
+      const pts = span(27, 12, 300).concat(span(3, 0, 300));
+      expect(playerLoad(pts, to, method)).toMatchObject({ enough: false, known: 20, minAcute: 5 });
+      expect(playerLoad(pts, to, method, undefined, 14)).toMatchObject({ enough: true, minDays: 14, minAcute: 4 });
+      expect(playerLoad(span(27, 1, 300), to, method, undefined, 28)).toMatchObject({ enough: false, known: 27, minAcute: 7 });
+    });
+  });
+  it("gewichtet: der erste Wert der Reihe zieht das Ergebnis nicht", () => {
+    // Ein harter Tag vor 27 Tagen, danach gleichmäßig 300. Mit dem ersten Wert als Startwert läge das chronische Mittel bei über 400.
+    expect(loadRatio([1500, ...new Array(27).fill(300)], "ewma").chronic).toBeLessThan(330);
   });
   it("Vorlage und Fragen gültig", () => {
     for (const e of LOAD_TEMPLATE) expect(metricDefinitionSchema.safeParse(e.definition).success).toBe(true);

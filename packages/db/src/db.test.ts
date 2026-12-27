@@ -136,3 +136,26 @@ describe("Migration 0019 (Saisonnamen eindeutig)", () => {
     }
   });
 });
+
+describe("Migration 0054 (Ruhepuls ohne Wertung, #281)", () => {
+  it("stellt nur die beiden Vorlagen des Ruhepulses um, eigene Werte bleiben", async () => {
+    const sql = readFileSync(new globalThis.URL("../drizzle/0054_belastung_erfassung.sql", import.meta.url), "utf8").split("--> statement-breakpoint");
+    const c = await pool.connect();
+    try {
+      await c.query("BEGIN");
+      await c.query("ALTER TABLE load_settings DROP COLUMN min_days"); // nimmt die Prüfung mit
+      const add = (key: string, tpl: string | null, better: string) => c.query(
+        `INSERT INTO metric_definitions (club_id, key, name, short, value_type, better, category, origin, definition, template_key)
+         VALUES ($1, $2, $2, 'x', 'number', $3, 'vital', 'recorded', '{"kind":"recorded","agg":"last","decimals":0}', $4)`, [ids.clubId, key, better, tpl]);
+      await add("qa_vital", "vital_resting_hr", "lower");
+      await add("qa_wellness", "wellness_resting_hr", "lower");
+      await add("qa_eigen", null, "lower");
+      for (const stmt of sql) await c.query(stmt);
+      const { rows } = await c.query("SELECT key, better FROM metric_definitions WHERE club_id = $1 AND key LIKE 'qa\\_%' ORDER BY key", [ids.clubId]);
+      expect(rows).toEqual([{ key: "qa_eigen", better: "lower" }, { key: "qa_vital", better: "none" }, { key: "qa_wellness", better: "none" }]);
+    } finally {
+      await c.query("ROLLBACK");
+      c.release();
+    }
+  });
+});

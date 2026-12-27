@@ -15,7 +15,7 @@ export type ConsentPurpose = SensitivePurpose | typeof HEALTH_PURPOSE | typeof V
  */
 export const CONSENT_TEXT_VERSIONS: Record<ConsentPurpose, number> = {
   wellness: 1,
-  load: 1,
+  load: 2,
   "fitness:csv": 1,
   "fitness:polar": 1,
   vital: 1,

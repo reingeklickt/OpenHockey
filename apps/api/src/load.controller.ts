@@ -1,16 +1,16 @@
 import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, dailySeries, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, loadQuestions, loadZonesValid, localDate, mergeCloudLoad, playerLoad, SURVEY_EVENT_TYPES,
+  can, dailySeries, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, LOAD_MIN_DAYS, LOAD_MIN_DAYS_RANGE, loadQuestions, loadZonesValid, localDate, localToUtc, mayAnswerForPlayer, mergeCloudLoad, playerLoad, restDayId, SURVEY_EVENT_TYPES,
   type ActorContext, type LoadMethod, type LoadZones,
 } from "@openhockey/shared";
-import { playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
+import { invitedPairs, playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
-import { consentStates, minorsAllowed, staffReadable } from "./sensitive-consent";
+import { consentedIds, consentStates, minorsAllowed, staffReadable } from "./sensitive-consent";
 import { clubTimezone } from "./event-access";
 import { DB } from "./tokens";
 
@@ -21,14 +21,21 @@ const setupSchema = z.object({
 const settingsSchema = z.object({
   method: z.enum(LOAD_METHODS),
   low: z.number().min(0.1).max(5), high: z.number().min(0.1).max(5), veryHigh: z.number().min(0.1).max(5),
+  minDays: z.number().refine((n) => Number.isInteger(n) && n >= LOAD_MIN_DAYS_RANGE.min && n <= LOAD_MIN_DAYS_RANGE.max, "Mindestens erfasste Tage: ganze Zahl von 14 bis 28").default(LOAD_MIN_DAYS),
 }).strict();
+const dayList = z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-MM-TT")).max(LOAD_CHRONIC_DAYS);
+/** `rest`: war ein Ruhetag; `open`: doch keine Angabe (nimmt einen bestätigten Ruhetag zurück). */
+const restSchema = z.object({ rest: dayList.default([]), open: dayList.default([]) }).strict();
 
 const DAY = 86_400_000;
 /**
  * Erster Tag des Auswertungszeitraums, vom Vereinstag `to` aus gerechnet. Nicht vom UTC-Datum: das liegt kurz nach Mitternacht
  * noch auf dem Vortag, der Zeitraum wäre dann einen Tag zu lang.
  */
-const windowStart = (to: string) => new Date(Date.parse(`${to}T12:00:00Z`) - LOAD_CHRONIC_DAYS * 2 * DAY).toISOString().slice(0, 10);
+const dayBefore = (to: string, days: number) => new Date(Date.parse(`${to}T12:00:00Z`) - days * DAY).toISOString().slice(0, 10);
+const windowStart = (to: string) => dayBefore(to, LOAD_CHRONIC_DAYS * 2);
+/** Erster der letzten 28 Tage (heute zählt mit). */
+const restFrom = (to: string) => dayBefore(to, LOAD_CHRONIC_DAYS - 1);
 
 /**
  * v0.9.0 Teil G Belastung (Modul `load`). Nach Training und Spiel fragt ein Fragebogen eigener Art (`session_load`) Anstrengung
@@ -44,9 +51,9 @@ export class LoadController {
 
   private team(a: ActorContext, teamId: string) { return { type: "team" as const, clubId: a.clubId, teamId }; }
 
-  private async settingsOf(teamId: string): Promise<{ method: LoadMethod; zones: LoadZones }> {
+  private async settingsOf(teamId: string): Promise<{ method: LoadMethod; zones: LoadZones; minDays: number }> {
     const [r] = await this.db.select().from(s.loadSettings).where(eq(s.loadSettings.teamId, teamId));
-    return r ? { method: r.method as LoadMethod, zones: { low: Number(r.low), high: Number(r.high), veryHigh: Number(r.veryHigh) } } : { method: "ewma", zones: { ...LOAD_DEFAULT_ZONES } };
+    return r ? { method: r.method as LoadMethod, zones: { low: Number(r.low), high: Number(r.high), veryHigh: Number(r.veryHigh) }, minDays: r.minDays } : { method: "ewma", zones: { ...LOAD_DEFAULT_ZONES }, minDays: LOAD_MIN_DAYS };
   }
 
   private async activeSurvey(clubId: string, teamId: string) {
@@ -122,7 +129,7 @@ export class LoadController {
     const [team] = await this.db.select({ id: s.teams.id }).from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, a.clubId)));
     if (!team) throw new NotFoundException();
     await writeWithAudit(this.db, a, "survey:manage", { op: "load:settings", teamId, ...v }, async (tx) => {
-      const row = { method: v.method, low: String(v.low), high: String(v.high), veryHigh: String(v.veryHigh), updatedAt: new Date(), updatedBy: a.userId };
+      const row = { method: v.method, low: String(v.low), high: String(v.high), veryHigh: String(v.veryHigh), minDays: v.minDays, updatedAt: new Date(), updatedBy: a.userId };
       await tx.insert(s.loadSettings).values({ teamId, clubId: a.clubId, ...row }).onConflictDoUpdate({ target: s.loadSettings.teamId, set: row });
     });
     return this.settingsOf(teamId);
@@ -144,7 +151,7 @@ export class LoadController {
       date: to, settings: cfg,
       players: players.filter((p) => rows.some((r) => r.playerId === p.id)).map((p) => ({
         playerId: p.id, name: `${p.firstName} ${p.lastName}`.trim(),
-        ...playerLoad(rows.filter((r) => r.playerId === p.id).map((r) => ({ day: r.day, value: Number(r.value) })), to, cfg.method, cfg.zones),
+        ...playerLoad(rows.filter((r) => r.playerId === p.id).map((r) => ({ day: r.day, value: Number(r.value) })), to, cfg.method, cfg.zones, cfg.minDays),
       })),
     };
   }
@@ -164,7 +171,68 @@ export class LoadController {
     const from = windowStart(to);
     // Ohne gültige Einwilligung sieht nur die betroffene Seite die Werte (wie bei Wellness).
     const rows = (await this.sessions(a.clubId, [id], from, to, own ? undefined : await staffReadable(this.db, a.clubId, [p], "load", now))).map((r) => ({ day: r.day, value: Number(r.value) }));
-    const cfg = teamIds[0] ? await this.settingsOf(teamIds[0]) : { method: "ewma" as const, zones: { ...LOAD_DEFAULT_ZONES } };
-    return { from, to, daily: dailySeries(rows, from, to), ...playerLoad(rows, to, cfg.method, cfg.zones) };
+    const cfg = teamIds[0] ? await this.settingsOf(teamIds[0]) : { method: "ewma" as const, zones: { ...LOAD_DEFAULT_ZONES }, minDays: LOAD_MIN_DAYS };
+    const canConfirm = mayAnswerForPlayer(a, id, now) && (await consentedIds(this.db, a.clubId, [p], "load", now)).has(id);
+    return {
+      from, to, daily: dailySeries(rows, from, to), ...playerLoad(rows, to, cfg.method, cfg.zones, cfg.minDays),
+      restDays: canConfirm ? await this.restDays(a.clubId, id, rows, to, tz) : null,
+    };
+  }
+
+  /**
+   * #280: vergangene Tage der letzten 28 ohne Einheit, für die Bestätigung als Ruhetag. `session` warnt vor Tagen, an denen der Spieler
+   * zu Training oder Spiel eingeladen war oder Trainingsminuten ohne Anstrengung vorliegen: Dort fehlt eher eine Antwort.
+   */
+  private async restDays(clubId: string, playerId: string, rows: { day: string; value: number }[], to: string, tz: string) {
+    const from = restFrom(to), start = localToUtc(`${from}T00:00`, tz), end = localToUtc(`${to}T00:00`, tz);
+    // Auch Teams, die der Spieler in diesen Wochen verlassen hat. Ob er zum Termin eingeladen war, prüft `invitedPairs`.
+    const teamIds = (await this.db.selectDistinct({ id: s.teamMemberships.teamId }).from(s.teamMemberships).where(and(eq(s.teamMemberships.playerId, playerId),
+      lt(s.teamMemberships.validFrom, end), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, start))))).map((r) => r.id);
+    const events = teamIds.length ? await this.db.select({ id: s.events.id, startsAt: s.events.startsAt }).from(s.events)
+      .where(and(inArray(s.events.teamId, teamIds), inArray(s.events.type, [...SURVEY_EVENT_TYPES]), ne(s.events.status, "cancelled"), gte(s.events.startsAt, start), lt(s.events.startsAt, end))) : [];
+    const invited = await invitedPairs(this.db, events.map((e) => e.id), [playerId]);
+    const minutes = await this.db.select({ at: s.measurements.measuredAt }).from(s.measurements).innerJoin(s.metricDefinitions, eq(s.metricDefinitions.id, s.measurements.metricId))
+      .where(and(eq(s.measurements.clubId, clubId), eq(s.measurements.playerId, playerId), eq(s.metricDefinitions.templateKey, LOAD_KEYS.minutes), gt(s.measurements.value, "0"),
+        gte(s.measurements.measuredAt, start), lt(s.measurements.measuredAt, end)));
+    const session = new Set([...events.filter((e) => invited.has(`${e.id}:${playerId}`)).map((e) => e.startsAt), ...minutes.map((m) => m.at)].map((x) => localDate(x, tz)));
+    const confirmed = new Set((await this.db.select({ e: s.measurements.externalId }).from(s.measurements)
+      .where(and(eq(s.measurements.clubId, clubId), eq(s.measurements.playerId, playerId), eq(s.measurements.source, "manual"), gte(s.measurements.measuredAt, start), sql`${s.measurements.externalId} like 'rest:%'`))).map((r) => r.e));
+    return dailySeries(rows, from, dayBefore(to, 1)).flatMap((value, i) => {
+      const day = dayBefore(to, LOAD_CHRONIC_DAYS - 1 - i);
+      const rest = value === 0 && confirmed.has(restDayId(day));
+      return value === null || rest ? [{ day, rest, session: session.has(day) }] : [];
+    });
+  }
+
+  /** #280: Ruhetage bestätigen oder zurücknehmen (Spieler selbst oder Eltern, mit gültiger Einwilligung). Nur vergangene Tage der letzten 28. */
+  @Put("players/:id/load/rest-days")
+  async setRestDays(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: Parameters<typeof requireActor>[0]) {
+    const a = requireActor(req);
+    const v = parse(restSchema, body);
+    const now = new Date();
+    const [p] = await this.db.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
+    if (!p || !mayAnswerForPlayer(a, id, now)) throw new NotFoundException();
+    const tz = await clubTimezone(this.db, a.clubId);
+    const to = localDate(now, tz);
+    const allowed = new Set(Array.from({ length: LOAD_CHRONIC_DAYS - 1 }, (_, i) => dayBefore(to, i + 1)));
+    if ([...v.rest, ...v.open].some((d) => !allowed.has(d))) throw invalidInput("Ruhetage gehen nur für vergangene Tage der letzten vier Wochen.");
+    if (v.rest.some((d) => v.open.includes(d))) throw invalidInput("Jeder Tag nur einmal");
+    await seedMetricTemplate(this.db, a.clubId);
+    const [m] = await this.db.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, a.clubId), eq(s.metricDefinitions.templateKey, LOAD_KEYS.session)));
+    if (!m) throw new NotFoundException();
+    const mine = and(eq(s.measurements.clubId, a.clubId), eq(s.measurements.playerId, id), eq(s.measurements.metricId, m.id), eq(s.measurements.source, "manual"));
+    await this.db.transaction(async (tx) => {
+      // Spieler und laufende Zustimmungen festhalten, in der Reihenfolge des Widerrufs (`endConsents`): Ein gleichzeitiger Widerruf
+      // löscht sonst vor dem Speichern, und der Ruhetag bliebe stehen.
+      const [still] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), isNull(s.players.anonymizedAt))).for("key share");
+      if (!still) throw new NotFoundException();
+      await tx.select({ id: s.consents.id }).from(s.consents).where(and(eq(s.consents.playerId, id), eq(s.consents.purpose, "load"), isNull(s.consents.revokedAt))).for("share");
+      if (!(await consentedIds(tx, a.clubId, [p], "load", now)).has(id)) throw new ForbiddenException("Ohne gültige Einwilligung werden keine Werte gespeichert.");
+      if (v.open.length) await tx.delete(s.measurements).where(and(mine, inArray(s.measurements.externalId, v.open.map(restDayId))));
+      if (v.rest.length) await tx.insert(s.measurements).values([...new Set(v.rest)].map((d) => ({
+        clubId: a.clubId, metricId: m.id, playerId: id, measuredAt: localToUtc(`${d}T12:00`, tz), value: "0", source: "manual", externalId: restDayId(d), recordedBy: a.userId,
+      }))).onConflictDoNothing();
+    });
+    return { ok: true };
   }
 }

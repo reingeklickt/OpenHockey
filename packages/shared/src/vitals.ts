@@ -15,10 +15,11 @@ export const VITAL_RETENTION_DAYS = 730;
 export const VITAL_LOG_RETENTION_DAYS = 365;
 
 type Row = [key: string, name: string, short: string, unit: string, better: "higher" | "lower" | "none", min: number, max: number, decimals: number];
+// Kein Wert trägt „besser“: Auch ein niedriger Ruhepuls ist nicht pauschal gut (#281, docs/Belastung.md).
 const rows: Row[] = [
   ["vital_body_fat", "Körperfettanteil", "KF", "%", "none", 2, 60, 1],
   ["vital_muscle_mass", "Muskelmasse", "MM", "kg", "none", 5, 100, 1],
-  ["vital_resting_hr", "Ruhepuls", "RP", "1/min", "lower", 25, 150, 0],
+  ["vital_resting_hr", "Ruhepuls", "RP", "1/min", "none", 25, 150, 0],
   ["vital_bp_sys", "Blutdruck oberer Wert", "RRs", "mmHg", "none", 60, 250, 0],
   ["vital_bp_dia", "Blutdruck unterer Wert", "RRd", "mmHg", "none", 30, 150, 0],
   ["vital_max_hr", "Höchster Puls im Ausdauertest", "HFmax", "1/min", "none", 100, 240, 0],

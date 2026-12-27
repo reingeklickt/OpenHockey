@@ -1254,12 +1254,15 @@ export const loadSettings = pgTable(
     low: numeric("low").notNull().default("0.8"),
     high: numeric("high").notNull().default("1.3"),
     veryHigh: numeric("very_high").notNull().default("1.5"),
+    /** #280: so viele der letzten 28 Tage müssen bekannt sein, bevor es ein Verhältnis gibt. */
+    minDays: integer("min_days").notNull().default(21),
     updatedAt: ts("updated_at").notNull().defaultNow(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
   },
   (t) => [
     foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "load_settings_team_club_fk" }).onDelete("cascade"),
     check("load_settings_method_chk", sql`${t.method} in ('ewma', 'rolling')`),
+    check("load_settings_min_days_chk", sql`${t.minDays} between 14 and 28`),
   ],
 );
 

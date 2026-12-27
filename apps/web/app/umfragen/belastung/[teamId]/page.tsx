@@ -12,10 +12,10 @@ import u from "../../umfragen.module.css";
 
 type Method = "ewma" | "rolling";
 type Zone = "low" | "normal" | "high" | "very_high";
-interface Settings { method: Method; zones: { low: number; high: number; veryHigh: number } }
+interface Settings { method: Method; zones: { low: number; high: number; veryHigh: number }; minDays: number }
 interface TeamLoad {
   date: string; settings: Settings;
-  players: { playerId: string; name: string; enough: boolean; days: number; week: number; acute: number | null; chronic: number | null; ratio: number | null; zone: Zone | null }[];
+  players: { playerId: string; name: string; enough: boolean; known: number; rest: number; knownAcute: number; week: number; acute: number | null; chronic: number | null; ratio: number | null; zone: Zone | null }[];
 }
 
 /**
@@ -29,13 +29,13 @@ export default function TeamLoadPage() {
   const me = useMe();
   const [data, setData] = useState<TeamLoad | null>(null);
   const [error, setError] = useState("");
-  const [form, setForm] = useState<{ method: Method; low: string; high: string; veryHigh: string } | null>(null);
+  const [form, setForm] = useState<{ method: Method; low: string; high: string; veryHigh: string; minDays: string } | null>(null);
   const [canManage, setCanManage] = useState(false);
   const [saved, setSaved] = useState("");
   const [formError, setFormError] = useState("");
   const load = () => api<TeamLoad>(`/teams/${teamId}/load`).then((d) => {
     setData(d);
-    setForm({ method: d.settings.method, low: decimalText(d.settings.zones.low, appLocale()), high: decimalText(d.settings.zones.high, appLocale()), veryHigh: decimalText(d.settings.zones.veryHigh, appLocale()) });
+    setForm({ method: d.settings.method, low: decimalText(d.settings.zones.low, appLocale()), high: decimalText(d.settings.zones.high, appLocale()), veryHigh: decimalText(d.settings.zones.veryHigh, appLocale()), minDays: String(d.settings.minDays) });
   }).catch((e) => setError(e.message));
   useEffect(() => {
     setError(""); load();
@@ -46,9 +46,9 @@ export default function TeamLoadPage() {
   async function save() {
     if (!form) return;
     setFormError(""); setSaved("");
-    if ([form.low, form.high, form.veryHigh].some((v) => { const n = parseDecimal(v); return n === null || Number.isNaN(n); })) { setFormError(tx()("umfragen.runde.zahlUngueltig")); return; }
+    if ([form.low, form.high, form.veryHigh, form.minDays].some((v) => { const n = parseDecimal(v); return n === null || Number.isNaN(n); })) { setFormError(tx()("umfragen.runde.zahlUngueltig")); return; }
     try {
-      await api(`/teams/${teamId}/load/settings`, { method: "PUT", body: { method: form.method, low: parseDecimal(form.low), high: parseDecimal(form.high), veryHigh: parseDecimal(form.veryHigh) } });
+      await api(`/teams/${teamId}/load/settings`, { method: "PUT", body: { method: form.method, low: parseDecimal(form.low), high: parseDecimal(form.high), veryHigh: parseDecimal(form.veryHigh), minDays: parseDecimal(form.minDays) } });
       setSaved(t("gespeichert")); await load();
     } catch (e: any) { setFormError(e?.message ?? t("fehler")); }
   }
@@ -61,21 +61,22 @@ export default function TeamLoadPage() {
       {!data ? (!error && <Loading lines={4} />) : data.players.length === 0 ? <Notice>{t("nochKeineWerte")}</Notice> : (
         <TableScroll className={t2.tableWrap}>
           <table className={t2.table}>
-            <caption className={`${u.hint} ${u.caption}`}>{t("legende")}</caption>
+            <caption className={`${u.hint} ${u.caption}`}>{t("legende", { tage: data.settings.minDays })}</caption>
             <thead><tr>
-              <th scope="col">{t("spieler")}</th><th scope="col">{t("woche")}</th><th scope="col">{t("akut")}</th>
+              <th scope="col">{t("spieler")}</th><th scope="col">{t("erfasstKurz")}</th><th scope="col">{t("woche")}</th><th scope="col">{t("akut")}</th>
               <th scope="col">{t("chronisch")}</th><th scope="col">{t("verhaeltnisKurz")}</th>
             </tr></thead>
             <tbody>
               {data.players.map((p) => (
                 <tr key={p.playerId}>
                   <th scope="row">{p.name}</th>
-                  <td>{fmtNumber(p.week, 0)}</td>
+                  <td>{t("vonTagen", { tage: p.known })}<span className={t2.small}>{t("davonRuhe", { ruhe: p.rest })}</span></td>
+                  <td>{fmtNumber(p.week, 0)}<span className={t2.small}>{t("vonWoche", { tage: p.knownAcute })}</span></td>
                   <td>{p.acute !== null ? fmtNumber(p.acute, 0) : "–"}</td>
                   <td>{p.chronic !== null ? fmtNumber(p.chronic, 0) : "–"}</td>
                   <td className={p.enough ? zoneCls(p.zone) : t2.muted}>
                     {p.enough && p.ratio !== null ? fmtNumber(p.ratio, 2) : "–"}
-                    <span className={t2.small}>{p.enough ? (p.zone ? t(`zone.${p.zone}`) : "") : t("zuWenigDaten", { tage: p.days })}</span>
+                    <span className={t2.small}>{p.enough ? (p.zone ? t(`zone.${p.zone}`) : t("nurRuhetage")) : t("zuWenigKurz")}</span>
                   </td>
                 </tr>
               ))}
@@ -91,6 +92,7 @@ export default function TeamLoadPage() {
           <Field label={t("grenzeNiedrig")} inputMode="decimal" autoComplete="off" value={form.low} onChange={(e) => setForm({ ...form, low: e.target.value })} />
           <Field label={t("grenzeHoch")} inputMode="decimal" autoComplete="off" value={form.high} onChange={(e) => setForm({ ...form, high: e.target.value })} />
           <Field label={t("grenzeSehrHoch")} inputMode="decimal" autoComplete="off" value={form.veryHigh} onChange={(e) => setForm({ ...form, veryHigh: e.target.value })} />
+          <Field label={t("mindestTage")} hint={t("mindestTageHinweis")} inputMode="numeric" autoComplete="off" value={form.minDays} onChange={(e) => setForm({ ...form, minDays: e.target.value })} />
           {formError && <Notice tone="error">{formError}</Notice>}
           {saved && <Notice tone="success">{saved}</Notice>}
           <Actions><Button variant="primary" onPress={save}>{t("speichern")}</Button></Actions>
