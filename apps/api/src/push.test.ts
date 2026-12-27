@@ -394,11 +394,12 @@ describe("Worker: Push", () => {
 describe("Integration: echtes web-push gegen Pseudo-Push-Dienst", () => {
   it("sendet verschlüsselt (aes128gcm) mit VAPID, TTL und gültigem Topic", async () => {
     const seen: { headers: Record<string, any>; size: number }[] = [];
-    const server = https.createServer({ key: readFileSync(new globalThis.URL("../test-fixtures/loopback-key.pem", import.meta.url)), cert: readFileSync(new globalThis.URL("../test-fixtures/loopback-cert.pem", import.meta.url)) }, (req, res) => {
+    const cert = readFileSync(new globalThis.URL("../test-fixtures/loopback-cert.pem", import.meta.url));
+    const server = https.createServer({ key: readFileSync(new globalThis.URL("../test-fixtures/loopback-key.pem", import.meta.url)), cert }, (req, res) => {
       let n = 0; req.on("data", (d) => (n += d.length)); req.on("end", () => { seen.push({ headers: req.headers, size: n }); res.statusCode = 201; res.end(); });
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-    setPushTestAgent(new https.Agent({ rejectUnauthorized: false }));
+    setPushTestAgent(new https.Agent({ ca: cert }));
     try {
       const port = (server.address() as AddressInfo).port;
       const k = key();

@@ -107,7 +107,7 @@ export default function TeamComparison() {
   const num = (v: number, decimals: number) => (mode === "compare" ? `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmtNumber(Math.abs(v), decimals)}` : fmtNumber(v, decimals));
 
   return (
-    <Shell title={t("titel")} wide back={staffTeam ? { href: `/tests?team=${team}`, label: t("zumKatalog") } : home}>
+    <Shell title={t("titel")} wide back={staffTeam ? { href: `/tests?team=${encodeURIComponent(team)}`, label: t("zumKatalog") } : home}>
       <p className={st.lead}>{t("lead")}</p>
       {teams.length > 1 && (
         <SelectField label={t("team")} value={team} onChange={(e) => setTeam(e.target.value)}>
