@@ -77,7 +77,7 @@ Du kannst jederzeit Auskunft über deine Daten bekommen (Art. 15 DSGVO), sie ber
 
 **Widerspruchsrecht (Art. 21 DSGVO):** Wo wir Daten auf unser berechtigtes Interesse stützen, kannst du jederzeit aus Gründen, die sich aus deiner besonderen Situation ergeben, widersprechen. Dann verarbeiten wir diese Daten nicht mehr, außer wir haben zwingende Gründe, die überwiegen. Schreib dazu formlos an [E-Mail].
 
-Benachrichtigungen kannst du unter **„Mein Konto“ → „Benachrichtigungen“** abbestellen. Einladungen und Mails zum Passwort kommen trotzdem.
+Benachrichtigungen kannst du unter **„Mein Konto“ → „Benachrichtigungen“** abbestellen. Einladungen und Mails zu Passwort und zweitem Faktor kommen trotzdem.
 
 ## Für Jugendliche mit eigenem Konto
 

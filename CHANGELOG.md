@@ -1,8 +1,10 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.12.0] - 2026-12-27
 
-**Vor dem Update lesen:** Ist in deinem Verein ein Bereich mit sensiblen Daten an (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte), brauchen Admins und alle mit Zugriff auf diese Daten ab jetzt einen zweiten Faktor. Bis sie ihn unter „Mein Konto“ → „Anmeldung und Sicherheit“ eingerichtet haben, ruhen ihre Admin-Rolle und die Rechte auf diese Daten. Die Einrichtung dauert zwei Minuten und braucht eine Authenticator-App.
+Fünfzehnte Alpha-Version: zweiter Faktor bei der Anmeldung, ein Protokoll, wer sensible Daten gelesen hat, verschlüsselte Sicherungen, Termine nur für nominierte Spieler und Partner des Vereins.
+
+**Vor dem Update lesen:** Ist in deinem Verein ein Bereich mit sensiblen Daten an (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte), brauchen Admins und alle mit Zugriff auf diese Daten ab jetzt einen zweiten Faktor. Bis sie ihn unter „Mein Konto“ im Abschnitt „Anmeldung und Sicherheit“ eingerichtet haben, ruhen ihre Admin-Rolle und die Rechte auf diese Daten. Die Einrichtung dauert zwei Minuten und braucht eine Authenticator-App. Hinweise für den Betrieb: [Update von v0.11.0](docs/Betrieb.md#update).
 
 Vier Migrationen: 0055 ergänzt nur Tabellen und leere Spalten für Partner, 0056 den Schalter „nur Nominierte“ am Termin (aus bei allen vorhandenen Terminen), 0057 eine Tabelle und einen Schalter für den zweiten Faktor (aus bei allen Konten), 0058 eine Tabelle für das Protokoll der Lesezugriffe.
 
@@ -20,12 +22,13 @@ Vier Migrationen: 0055 ergänzt nur Tabellen und leere Spalten für Partner, 005
 ### Behoben
 - Kriterien für Einschätzungen: Wer beim Bearbeiten ein anderes Kriterium öffnet oder ein neues anlegt, verliert seine Eingaben nicht mehr. Mehrere Formulare dürfen zugleich offen sein (#286).
 - Einladungen: Eine erneute Einladung in dieselbe Gruppe ersetzt die frühere, und beim Bestätigen gilt der aktuelle Stand der Einladung.
-- Termine nur für Nominierte: Ist noch niemand ausgewählt, steht der Termin auf „Heute“ unter „Braucht dich“ und im Kader mit Warnung statt „alle geantwortet“. Heute, Kader, Kalender und Termine kennzeichnen ihn mit „nur Nominierte“ (#329). Wer den Termin nicht mehr sieht, bekommt in der Nachricht über eine entfallene Fahrt oder einen Dienst keinen Link mehr darauf (#330).
-- Partner: Die Suche findet sie auch über die Art, zum Beispiel „Ausrüster“ (#333). Die Seite zeigt offene Einladungen, einen späteren Beginn und einen Link zum Original (#334) und bietet nach einem Ladefehler „Erneut versuchen“ an (#332). „Wer ist wer“ sagt, dass der Verein die Kontaktdaten von Partnern einträgt (#335).
-- Zweiter Faktor: Ein Wiederherstellungscode gilt auch ohne Bindestrich abgetippt. Stimmt er nicht, nennt die Meldung den Grund (Groß- und Kleinschreibung, schon benutzt) statt der Uhr des Handys. Fehlt beim Code aus der App nur eine Ziffer, spricht die Meldung weiter vom Code aus der App.
-- „Wer hat gelesen“ bleibt unter „Mein Konto“, solange es Einträge gibt, auch wenn der Verein die sensiblen Bereiche wieder ausschaltet.
 - „Neuer Plan“ und „Neue Vorlage“ im Training bauen sich nur noch einmal auf (#337).
-- Termin nach dem Anlegen für Nominierte ändern: Die Seite bleibt nach dem Speichern beim Termin und springt nicht mehr zu „Nominieren“. Die Rückfrage beim Absagen nennt jetzt, wer wirklich informiert wird.
+- Termin absagen: Die Rückfrage nennt jetzt, wer wirklich informiert wird, nämlich alle Eingeladenen.
+- Belastung im Team: Der Hinweis, wer die Werte sieht, nennt auch Personen, denen der Admin das Recht gegeben hat.
+
+### Für Entwickler
+- Neue Abhängigkeiten: `uqr` (MIT) in der Web-App für den QR-Code des zweiten Faktors, `age` (BSD-3-Clause) nur im Sicherungsdienst.
+- ShellCheck prüft jetzt auch die Skripte des Sicherungsdienstes (`docker/backup`).
 
 ## [0.11.0] - 2026-12-27
 

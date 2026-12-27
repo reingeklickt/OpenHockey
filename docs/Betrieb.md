@@ -17,7 +17,7 @@ Ausführlich mit Größen, Netz, Mail und Pflichten: **[Anforderungen an den Ser
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.11.0           # immer eine feste Version, nie main
+git checkout v0.12.0           # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -40,6 +40,7 @@ In `.env` setzen:
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
 | `BACKUP_TZ` | optional, Zeitzone für die nächtliche Sicherung um 3 Uhr, Voreinstellung `Europe/Berlin` |
+| `BACKUP_AGE_RECIPIENT` | optional, vor Bereichen mit sensiblen Daten Pflicht: öffentlicher Schlüssel (`age1…`), mit dem Sicherungen verschlüsselt werden, siehe [Sicherungen verschlüsseln](#sicherungen-verschlüsseln) |
 | `COMPOSE_PROFILES` | `tls` startet den mitgelieferten TLS-Proxy (siehe unten), `video` den Dienst `video-worker` für den Bereich „Video“, `video-analysis` die automatische Erkennung im Video (braucht auch `VIDEO_ANALYSIS_URL` und `VIDEO_ANALYSIS_SECRET`, siehe [Video-Analyse](Video-Analyse.md)). Mehrere mit Komma: `tls,video,video-analysis` |
 | `VIDEO_STORAGE`, `S3_*` | optional ab v0.9.1: umgewandelte Videos in einem S3-kompatiblen Speicher statt im Volume, siehe „Video“ unten |
 
@@ -50,7 +51,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.11.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.12.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -147,7 +148,7 @@ Jede Person kann unter „Mein Konto“ → „Anmeldung und Sicherheit“ einen
 
 Handy verloren:
 
-- Mit einem Wiederherstellungscode anmelden, abschalten und neu einrichten.
+- Mit einem Wiederherstellungscode anmelden, mit einem zweiten abschalten und neu einrichten. Jeder Code gilt nur einmal.
 - Keine Codes mehr: Ein anderer Admin setzt den Faktor unter „Verwaltung“ bei der Person zurück (nur, wenn das Konto allein zu diesem Verein gehört).
 - Einzige Admin-Person oder Konto in mehreren Vereinen: auf dem Server, nachdem klar ist, dass die Bitte wirklich von der Person kommt:
 
@@ -271,7 +272,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.11.0
+sudo scripts/update.sh v0.12.0
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -287,9 +288,15 @@ Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicher
 
 Beim Zurückgehen auf v0.10.1 oder älter läuft das alte `restore.sh`. Es holt Löschungen und Widerrufe seit der Sicherung nicht nach, diese von Hand wiederholen.
 
+**Update von v0.11.0:** Vier Migrationen (`0055` bis `0058`) laufen von selbst und ergänzen nur (Partner, „nur Nominierte“ am Termin, zweiter Faktor, Protokoll der Lesezugriffe). In `.env` ist nichts Neues Pflicht.
+
+- **Zweiter Faktor:** Ist ein Bereich mit sensiblen Daten an (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte), ruhen gleich nach dem Update die Admin-Rolle und alle Rechte auf diese Daten, bis die Person den zweiten Faktor eingerichtet hat. Den Betroffenen vorher Bescheid geben: Sie brauchen eine Authenticator-App auf dem Handy. Am besten richten ihn zwei Admins direkt nach dem Update ein (**Mein Konto → Anmeldung und Sicherheit**) und legen die Wiederherstellungscodes sicher ab. Eltern und Spieler ohne solche Rechte müssen nichts tun. Handy verloren: [Zweiter Faktor](#zweiter-faktor).
+- **Sicherungen** bleiben unverschlüsselt, bis `BACKUP_AGE_RECIPIENT` gesetzt ist ([Anleitung](#sicherungen-verschlüsseln)). Sind sensible Bereiche an, das gleich nach dem Update nachholen und die [Platte](#platte-verschlüsseln) prüfen. Der Dienst `backup` wird jetzt auf dem Server gebaut; dafür muss er die Paketquellen von Debian erreichen (ausgehend Port 80).
+- **Zurück auf v0.11.0:** Diese Version fragt nicht nach dem zweiten Faktor, und Termine „nur für Nominierte“ sieht dort wieder das ganze Team. Admins bekommen wieder die vollständige Auskunft samt sensibler Daten, Lesezugriffe auf Wellness, Belastung und Fitnessdaten werden nicht protokolliert, und Partner löscht der stündliche Lauf nicht. Sensible Bereiche deshalb besser ausschalten, bis die neue Version wieder läuft. Sicherungen entstehen wieder unverschlüsselt, vorhandene `.age`-Dateien liest das alte `restore.sh` nicht ([vorher entschlüsseln](#sicherungen-verschlüsseln)) und löscht der Dienst nicht mehr von selbst.
+
 **Update von v0.10.1:** Acht Migrationen (`0047` bis `0054`) laufen von selbst. `0047` und `0049` bis `0053` ergänzen nur (Wechselfrist und Vereinswechsel, Einschätzungen und Spielvorbereitung, Fitness-Anbieter, Erweiterungen, Erkennung im Video, Prüfung von Videos nach einem Widerruf). Für Kinder unter 14, deren Einwilligung zu Video früher widerrufen wurde, bekommt der Trainerstab in der ersten Stunde nach dem Update einen Hinweis, die vorhandenen Videos zu prüfen; nach 14 Tagen ohne Entscheidung sind sie gesperrt. `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben. `0054` ergänzt die Mindestzahl erfasster Tage bei der Belastung und stellt den Ruhepuls auf „ohne Wertung“. Bei der Belastung steht danach oft „zu wenig erfasst“, bis Spieler oder Eltern ihre Ruhetage eingetragen haben ([Belastung](Belastung.md)); sagt das den Teams vorher.
 
-- **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. `update.sh` warnt davor erst beim nächsten Update, weil beim Wechsel auf v0.11.0 noch das alte Skript läuft.
+- **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. `update.sh` warnt davor erst beim nächsten Update, weil beim Wechsel noch das alte Skript läuft.
 - **Mail** geht nur noch verschlüsselt raus. Mit `smtp://` muss der Mailserver STARTTLS mit gültigem Zertifikat anbieten, sonst scheitert der Versand und die Verwaltung zeigt einen Hinweis. Ausgenommen sind Mailserver auf demselben Rechner (`localhost`) oder im Compose-Netz. Angaben wie `?ignoreTLS=true` oder `?tls.rejectUnauthorized=false` in `SMTP_URL` lehnt der Start ab.
 
 **Update von v0.10.0:** Keine Migration, in `.env` ist nichts Neues nötig, nur Fehlerbehebungen (siehe CHANGELOG).

@@ -25,7 +25,7 @@ Ein kleiner virtueller Server (VPS) bei einem Hoster reicht. Ein Rechner im Vere
 
 - **Domain:** ein Name wie `openhockey.verein.example` mit DNS-Eintrag (A und bei IPv6 AAAA) auf den Server. Ohne Domain gibt es kein Zertifikat, ohne Zertifikat keine Anmeldung, kein Push und keine App auf dem Handy.
 - **Von außen erreichbar:** Port 443 (HTTPS) und 80 (nur für das Zertifikat und die Umleitung auf HTTPS). SSH (22) nur für die Betreuer, am besten nur mit Schlüssel. Port 3000 der Web-App ist ohne weitere Angabe nur auf dem Server selbst erreichbar.
-- **Nach außen erlaubt:** 443 (Zertifikate, Push-Dienste der Browser, Microsoft Graph, Docker- und Paketquellen beim Update) und je nach Mailversand 587 oder 465 (SMTP). Manche Hoster sperren SMTP-Ports anfangs, dann hilft Microsoft Graph über 443 oder eine Freigabe beim Hoster.
+- **Nach außen erlaubt:** 443 (Zertifikate, Push-Dienste der Browser, Microsoft Graph, Docker- und Paketquellen beim Update), 80 (Paketquellen von Debian beim Bauen des Dienstes `backup`, ab v0.12.0) und je nach Mailversand 587 oder 465 (SMTP). Manche Hoster sperren SMTP-Ports anfangs, dann hilft Microsoft Graph über 443 oder eine Freigabe beim Hoster.
 
 ## 4. Mail
 
@@ -57,7 +57,7 @@ OpenHockey verschickt Einladungen, „Passwort vergessen“, Erinnerungen und Mi
 
 - [ ] Server mit 2 vCPU, 4 GB RAM, 40 GB SSD (mit Video 4 vCPU, 8 GB, ab 120 GB) in der EU, Vertrag zur Auftragsverarbeitung
 - [ ] Domain mit DNS-Eintrag auf den Server
-- [ ] Ports 80/443 von außen offen, ausgehend 443 und 587 erlaubt
+- [ ] Ports 80/443 von außen offen, ausgehend 443, 80 und 587 erlaubt
 - [ ] Absender-Postfach (bei Microsoft 365 freigegebenes Postfach) und Zugang zum Admin Center bzw. zu Entra ID für die App-Registrierung
 - [ ] Ziel für die Kopie außer Haus
 - [ ] Falls sensible Bereiche geplant sind: Server mit verschlüsselter Platte (LUKS), eigenes Installationsabbild oder Konsole beim Hoster
