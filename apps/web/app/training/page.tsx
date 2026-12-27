@@ -98,8 +98,8 @@ function Plans({ teamId, tz }: { teamId: string; tz: string }) {
     <>
       <p className={t.lead}>{tq("plaeneHaengenAnEinem")}</p>
       <Actions>
-        <Button variant="primary" onPress={() => { window.location.href = `/training/plan/neu?team=${teamId}`; }}><Plus size={18} aria-hidden />{tq("neuerPlan")}</Button>
-        <Button onPress={() => { window.location.href = `/training/plan/neu?team=${teamId}&vorlage=1`; }}><Plus size={18} aria-hidden />{tq("neueVorlage")}</Button>
+        <Button variant="primary" onPress={() => { window.location.href = `/training/plan/neu?team=${encodeURIComponent(teamId)}`; }}><Plus size={18} aria-hidden />{tq("neuerPlan")}</Button>
+        <Button onPress={() => { window.location.href = `/training/plan/neu?team=${encodeURIComponent(teamId)}&vorlage=1`; }}><Plus size={18} aria-hidden />{tq("neueVorlage")}</Button>
       </Actions>
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={4} />) : (
