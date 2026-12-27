@@ -17,6 +17,14 @@ async function call(path, { clubId, ...init } = {}) {
   return res.json();
 }
 
+/** Inhalt einer Meldung, höchstens 64 KB (`null`: mehr). Er wird vor der Signatur gelesen, also kann ihn jeder schicken. */
+async function read(req) {
+  const parts = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) { size += chunk.length; if (size > 65_536) return null; parts.push(chunk); }
+  return Buffer.concat(parts).toString("utf8");
+}
+
 /** Echtheit einer Meldung prüfen („Standard Webhooks“): Signatur über Kennung, Zeit und Inhalt, höchstens fünf Minuten alt. */
 function verified(headers, body) {
   const id = headers["webhook-id"], ts = headers["webhook-timestamp"];
@@ -29,8 +37,8 @@ createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
     if (req.method === "POST" && url.pathname === "/openhockey/events") {
-      let body = "";
-      for await (const chunk of req) body += chunk;
+      const body = await read(req);
+      if (body === null) return res.writeHead(413, { connection: "close" }).end();
       if (!verified(req.headers, body)) return res.writeHead(401).end();
       const event = JSON.parse(body);
       // Hier löscht eine echte Erweiterung ihre Daten: bei club.disabled alles zum Verein, bei player.erased und person.erased die Person.

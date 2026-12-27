@@ -1,10 +1,11 @@
 import "reflect-metadata";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
@@ -80,6 +81,13 @@ describe("#55 Bilder aus dem Video", () => {
     expect(seen.slice(0, 14)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10]);
     expect(seen.length).toBeLessThanOrEqual(15);
   });
+  it("vorzeitig beendet: der offene Abschnitt wird geschlossen", async () => {
+    const opened: Readable[] = [];
+    // Der Abschnitt endet nie: ohne Aufräumen bliebe er für immer offen.
+    const endless = { ...storage, open: async () => { const stream = new Readable({ read() { /* wartet */ } }); stream.push(readFileSync(path.join(storage.hlsDir(videoId), "720p/seg_00000.ts"))); opened.push(stream); return { stream, size: 1 }; } };
+    for await (const _ of videoFrames(endless, videoId, "ffmpeg", { width: 64, height: 64 })) break;
+    await vi.waitFor(() => expect(opened.map((x) => x.destroyed)).toEqual([true]));
+  });
   it("Bilder kommen auch aus beliebig geteilten Stücken heil an", async () => {
     const one = Buffer.concat([Buffer.from("P6\n2 1\n255\n"), Buffer.from([10, 10, 32, 80, 54, 10])]);
     const all = Buffer.concat([one, one, one]);
@@ -129,6 +137,31 @@ describe("#55 Rechte und Ablauf", () => {
     await processNextAnalysis(db, storage, "ffmpeg", { ...brightness, detect: async (i) => { if (!off) { off = true; await settings(false); } return brightness.detect(i); } });
     expect(off).toBe(true);
     expect(await rows()).toEqual([]);
+  });
+
+  it("gelöscht und neu angefordert: der alte Lauf schreibt nichts in den neuen Auftrag", async () => {
+    const coach = await login("trainer@dummy.test");
+    await send(coach, "post", `/videos/${videoId}/analysis`).expect(200);
+    let again = false;
+    await processNextAnalysis(db, storage, "ffmpeg", { ...brightness, detect: async (i) => {
+      if (!again) {
+        again = true;
+        await send(coach, "delete", `/videos/${videoId}/analysis`).expect(200);
+        await send(coach, "post", `/videos/${videoId}/analysis`).expect(200);
+        await db.update(s.videoAnalyses).set({ status: "processing", attempts: 1 }); // ein zweiter Dienst hat ihn schon
+      }
+      return brightness.detect(i);
+    } });
+    expect((await rows())[0]).toMatchObject({ status: "processing", attempts: 1, frames: null });
+  });
+
+  it("läuft die Löschfrist während des Laufs ab, kommt kein Ergebnis an", async () => {
+    await send(await login("trainer@dummy.test"), "post", `/videos/${videoId}/analysis`).expect(200);
+    const now = new Date("2026-06-01T23:59:59.900Z");
+    await db.update(s.videos).set({ deleteAfter: "2026-06-01" }).where(eq(s.videos.id, videoId));
+    await processNextAnalysis(db, storage, "ffmpeg", { ...brightness, detect: async (i) => { await new Promise((r) => setTimeout(r, 20)); return brightness.detect(i); } }, now);
+    await db.update(s.videos).set({ deleteAfter: "2099-01-01" }).where(eq(s.videos.id, videoId));
+    expect((await rows())[0]).toMatchObject({ status: "processing", frames: null });
   });
 
   it("Bereich „Video“ aus: nichts wird geholt, ein laufender Auftrag endet ohne Ergebnis und wartet", async () => {

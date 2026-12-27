@@ -1,7 +1,7 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, HttpException, Inject, NotFoundException, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { can, FITNESS_CLOUD_NAMES, FITNESS_CLOUDS, fitnessPurpose, fitnessSource, type ActorContext, type FitnessCloudId } from "@openhockey/shared";
 import { decryptSecret, encryptSecret, schema as s, writeWithAudit, type Db } from "@openhockey/db";
@@ -21,6 +21,8 @@ type ActorRequest = Parameters<typeof requireActor>[0];
 const STATE_VALID_MS = 10 * 60_000;
 /** „Jetzt abrufen“ höchstens so oft je Verbindung (die Anbieter begrenzen Anfragen je Verein). */
 export const MANUAL_SYNC_GAP_MS = 10 * 60_000;
+/** So lange wartet das Abmelden früherer Verbindungen, während sich jemand neu anmeldet. */
+const DISCONNECT_PAUSE_MS = 5 * 60_000;
 const adapterSchema = z.enum(FITNESS_CLOUDS);
 const field = z.string().trim().min(1, "Pflichtfeld").max(200).regex(/^[\x21-\x7e]+$/, "Nur Buchstaben, Ziffern und Zeichen ohne Leerzeichen");
 const providerSchema = z.object({ clientId: field.refine((v) => !v.includes(":"), "Ungültig"), clientSecret: field }).strict();
@@ -141,6 +143,11 @@ export class FitnessCloudController {
     if (!st) throw new BadRequestException(EXPIRED);
     const adapter = parse(adapterSchema, st.adapter, "adapter");
     const { client } = await this.ready(a, st.playerId, adapter, now);
+    // Offene Abmeldungen warten, bis die neue Verbindung steht. Sonst löscht der Lauf (`fitness-sync.ts`) bei demselben Konto die
+    // Freigabe, die gleich entsteht. Läuft gerade eine, wartet das Update auf ihre Zeilensperre.
+    const c = s.fitnessConnections;
+    await this.db.update(c).set({ nextSyncAt: new Date(now.getTime() + DISCONNECT_PAUSE_MS) })
+      .where(and(eq(c.clubId, a.clubId), eq(c.adapter, adapter), isNotNull(c.endedAt), lt(c.nextSyncAt, new Date(now.getTime() + DISCONNECT_PAUSE_MS))));
     let got: { accessToken: string; remoteUserId: string };
     try { got = await this.clouds[adapter].exchange(client, this.redirectUri, v.code, v.state, randomUUID()); }
     catch (e) {
@@ -150,7 +157,9 @@ export class FitnessCloudController {
     }
     const result = await writeWithAudit(this.db, a, "consent:answer", { playerId: st.playerId, op: "fitness-connect", adapter }, async (tx) => {
       const [p] = await tx.select().from(s.players).where(and(eq(s.players.id, st.playerId), isNull(s.players.anonymizedAt))).for("update");
-      const c = s.fitnessConnections;
+      // Anbieter inzwischen entfernt: wie ein Widerruf. Die Sperre hält ein gleichzeitiges Entfernen auf, bis die Verbindung steht.
+      const [provider] = await tx.select({ a: s.fitnessProviders.adapter }).from(s.fitnessProviders)
+        .where(and(eq(s.fitnessProviders.clubId, a.clubId), eq(s.fitnessProviders.adapter, adapter))).for("share");
       const remote = and(eq(c.clubId, a.clubId), eq(c.adapter, adapter), eq(c.remoteUserId, got.remoteUserId));
       const row = { clubId: a.clubId, adapter, remoteUserId: got.remoteUserId, accessTokenEnc: encryptSecret(got.accessToken, this.cfg.APP_SECRET), nextSyncAt: now };
       const [other] = await tx.select({ id: c.id }).from(c).where(and(remote, ne(c.playerId, st.playerId), isNull(c.endedAt)));
@@ -158,7 +167,7 @@ export class FitnessCloudController {
       // Eine noch nicht abgemeldete frühere Verbindung desselben Kontos entfällt: Das Abmelden träfe sonst die neue.
       await tx.delete(c).where(and(remote, or(isNull(c.playerId), eq(c.playerId, st.playerId))));
       // Während der Anmeldung widerrufen: nichts verbinden, die eben erteilte Freigabe beim Anbieter wieder löschen.
-      if (!p || (await consentStates(tx, a.clubId, [p], fitnessPurpose(adapter), now)).get(p.id) !== "ok") {
+      if (!p || !provider || (await consentStates(tx, a.clubId, [p], fitnessPurpose(adapter), now)).get(p.id) !== "ok") {
         await tx.insert(c).values({ ...row, playerId: null, endedAt: now });
         return { revoked: true as const };
       }

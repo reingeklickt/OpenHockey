@@ -56,8 +56,8 @@ export function VideoAnalysis({ videoId, nowMs, onSeek, onFound }: { videoId: st
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const loading = useSectionLoad();
-  const { fail } = loading;
-  const load = useCallback(() => api<Loaded>(`/videos/${videoId}/analysis`).then(setData).catch(fail), [videoId, fail]);
+  const { fail, clear } = loading;
+  const load = useCallback(() => api<Loaded>(`/videos/${videoId}/analysis`).then((d) => { clear(); setData(d); }).catch(fail), [videoId, fail, clear]); // ein Aussetzer beim Nachfragen heilt sich selbst
   useEffect(() => { void load(); }, [load]);
   const a = data?.analysis ?? null;
   const running = a?.status === "queued" || a?.status === "processing";

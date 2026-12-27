@@ -53,6 +53,13 @@ export class VitalsController {
     return { p, own, staff, now, consent, oldEnough: ageOn(new Date(p.birthDate), now) >= VITAL_MIN_AGE };
   }
 
+  /** Zuerst die Spielerzeile, wie beim Widerruf (`revokeAndDelete`): Sonst warten beide aufeinander, oder ein Wert entsteht nach dem Löschen. */
+  private async lock(tx: Tx, clubId: string, playerId: string) {
+    const [p] = await tx.select().from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt))).for("key share");
+    if (!p) throw new NotFoundException();
+    return p;
+  }
+
   private async log(q: Db | Tx, a: ActorContext, playerId: string, action: "view" | "add" | "remove") {
     await q.insert(s.vitalAccessLog).values({ clubId: a.clubId, playerId, actorUserId: a.userId, action });
   }
@@ -92,6 +99,8 @@ export class VitalsController {
     const at = dayToMeasuredAt(day);
     // Kein Wert im Protokoll, nur welche Maße an welchem Tag.
     return writeWithAudit(this.db, a, auditAction(staff), { op: "vital:add", playerId: id, day, keys: Object.keys(v.values) }, async (tx) => {
+      const player = await this.lock(tx, a.clubId, id);
+      if ((await consentStates(tx, a.clubId, [player], "vital", now)).get(id) !== "ok") throw new ForbiddenException("Für Vitalwerte fehlt die Einwilligung.");
       for (const [key, value] of Object.entries(v.values)) {
         const metricId = ids.get(key)!;
         await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, id), eq(s.measurements.metricId, metricId), eq(s.measurements.measuredAt, at)));
@@ -108,6 +117,7 @@ export class VitalsController {
     const { staff } = await this.access(a, id);
     const ids = await this.metricIds(this.db, a.clubId);
     return writeWithAudit(this.db, a, auditAction(staff), { op: "vital:remove", playerId: id, measurementId }, async (tx) => {
+      await this.lock(tx, a.clubId, id);
       const gone = await tx.delete(s.measurements).where(and(eq(s.measurements.id, measurementId), eq(s.measurements.playerId, id), inArray(s.measurements.metricId, [...ids.values()])))
         .returning({ metricId: s.measurements.metricId, at: s.measurements.measuredAt });
       if (!gone.length) throw new NotFoundException();

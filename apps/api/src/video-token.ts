@@ -4,9 +4,10 @@ import { VIDEO_TOKEN_TTL_MS } from "@openhockey/shared";
 /**
  * v0.9.0 Teil L: Abspiel-Link. Kurzlebig (4 Stunden), signiert mit einem aus APP_SECRET abgeleiteten Schlüssel, gilt für genau
  * ein Video und eine Person, bei Clips nur für deren Zeitfenster (`s`/`t` in ms). Nicht in der Datenbank: Widerruf wirkt mit
- * dem Ablauf; die Rechte prüft die API beim Ausstellen.
+ * dem Ablauf; die Rechte prüft die API beim Ausstellen. Ausnahme ist die Sperre nach einem Widerruf (#49): Sie gilt sofort, außer für
+ * Links mit `m` (Person mit `video:manage`, die darüber entscheidet).
  */
-export interface VideoTokenPayload { v: string; u: string; e: number; s?: number; t?: number }
+export interface VideoTokenPayload { v: string; u: string; e: number; s?: number; t?: number; m?: true }
 
 const key = (secret: string) => createHmac("sha256", secret).update("openhockey-video-v1").digest();
 

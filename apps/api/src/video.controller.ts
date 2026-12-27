@@ -317,7 +317,7 @@ export class VideoController {
       if (!c || (!acc.full && !acc.clipIds.has(c.id))) throw new NotFoundException();
       range = { s: c.startMs, t: c.endMs };
     } else if (!acc.full) throw new NotFoundException();
-    const token = signVideoToken(this.cfg.APP_SECRET, { v: id, u: a.userId, ...range }, now.getTime());
+    const token = signVideoToken(this.cfg.APP_SECRET, { v: id, u: a.userId, ...range, ...(this.may(a, "video:manage", v.teamId, now) ? { m: true as const } : {}) }, now.getTime());
     let offsetMs = 0;
     if (range) {
       const pl = await this.storage.readText(id, "720p/index.m3u8");
@@ -907,6 +907,8 @@ export class VideoFilesController {
     if (!p || !HLS_FILE.test(name)) throw new NotFoundException();
     const [v] = await this.db.select({ status: s.videos.status, clubId: s.videos.clubId }).from(s.videos).where(and(eq(s.videos.id, p.v), notExpired(new Date())));
     if (!v || v.status !== "ready") throw new NotFoundException();
+    // #49: Die Sperre trifft auch Links, die vorher ausgestellt wurden.
+    if (!p.m && await isLocked(this.db, p.v, new Date())) throw new NotFoundException();
     const mod = await this.db.select({ enabled: s.clubModules.enabled }).from(s.clubModules).where(and(eq(s.clubModules.clubId, v.clubId), eq(s.clubModules.moduleId, "video")));
     if (!mod[0]?.enabled) throw new NotFoundException();
     res.setHeader("Cache-Control", "private, max-age=14400");

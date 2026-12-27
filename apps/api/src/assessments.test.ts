@@ -168,6 +168,21 @@ describe("Einschätzungen", () => {
     await db.delete(s.assessments).where(inArray(s.assessments.id, own.map((x) => x.id)));
   });
 
+  it("Kriterien ändern blockiert sich nicht mit einer Einschätzung, die gerade gespeichert wird", async () => {
+    const coach = await login("trainer@dummy.test");
+    const [c] = await db.select().from(s.assessmentCriteria).where(eq(s.assessmentCriteria.id, criterion));
+    let patch: Promise<request.Response> | undefined;
+    // Wie beim Speichern: erst das Kriterium, dann (über den Fremdschlüssel) der Verein.
+    await db.transaction(async (tx) => {
+      await tx.select().from(s.assessmentCriteria).where(eq(s.assessmentCriteria.id, criterion)).for("share");
+      patch = coach.patch(`/assessment-criteria/${criterion}`).send({ hint: "Neu" }).then((r) => r);
+      await new Promise((r) => setTimeout(r, 300));
+      await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, ids.clubId)).for("key share");
+    });
+    expect((await patch!).status).toBe(200);
+    await db.update(s.assessmentCriteria).set({ hint: c!.hint }).where(eq(s.assessmentCriteria.id, criterion));
+  });
+
   it("Datum: nicht älter als die Löschfrist und nicht in der Zukunft, auch beim Ändern", async () => {
     const coach = await login("trainer@dummy.test");
     const ben = await player("Ben");

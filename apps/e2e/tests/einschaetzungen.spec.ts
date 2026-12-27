@@ -18,6 +18,11 @@ test.describe("Einschätzungen und Spielvorbereitung", () => {
     await login(page, users.coach);
     await page.goto("/leistung");
     await page.getByRole("main").getByRole("link", { name: /Einschätzungen Punkte/ }).click();
+    // Der Verweis „Kriterien anlegen“ beim Spieler führt zum Abschnitt, auch wenn er erst nach dem Laden entsteht.
+    await page.setViewportSize({ width: 375, height: 400 });
+    await page.goto("/einschaetzungen#kriterien");
+    await expect(page.getByRole("heading", { name: "Kriterien", exact: true })).toBeInViewport();
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByRole("button", { name: "Vorschläge übernehmen" }).click();
     await expect(page.getByRole("button", { name: "Schuss archivieren" })).toBeVisible();
     await page.getByRole("link", { name: /^Ben/ }).click();

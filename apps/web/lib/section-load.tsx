@@ -13,7 +13,8 @@ export function useSectionLoad() {
     const hidden = e instanceof ApiError && (e.status === 403 || e.status === 404);
     setError(hidden ? "" : e instanceof Error ? e.message : String(e));
   });
-  return { error, fail, clear: () => setError("") };
+  const [clear] = useState(() => () => setError(""));
+  return { error, fail, clear };
 }
 
 /** Der Abschnitt mit Überschrift, Meldung und „Erneut versuchen“. */

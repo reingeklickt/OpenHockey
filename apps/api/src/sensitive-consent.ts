@@ -135,6 +135,8 @@ export async function endConsents(tx: Tx, clubId: string, playerId: string, purp
 
 /** Widerruf: alle Zustimmungen des Zwecks enden, die Werte des Zwecks (siehe `PURPOSE_DELETES`) werden gelöscht. */
 export async function revokeAndDelete(tx: Tx, clubId: string, playerId: string, purpose: SensitivePurpose, now: Date): Promise<number> {
+  // Sperre wie in `endConsents`: Wer gleichzeitig ein Fitness-Konto verbindet, sähe sonst noch die alte Einwilligung.
+  await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId))).for("update");
   await tx.update(s.consents).set({ revokedAt: now }).where(and(eq(s.consents.playerId, playerId), eq(s.consents.purpose, purpose), isNull(s.consents.revokedAt)));
   return deletePurposeValues(tx, clubId, playerId, purpose);
 }

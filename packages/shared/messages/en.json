@@ -3834,6 +3834,7 @@
     "da": "available",
     "fehltBis": "out until about {datum}",
     "keineAntwort": "no answer",
+    "beantwortet": "answered",
     "wieSonst": "as usual",
     "abweichungen": "{n, plural, one {# value stands out} other {# values stand out}}",
     "zone": {

@@ -9,6 +9,9 @@ import { Actions, Button, Field, Notice, Section, SelectField, Surface, useToast
 import type { Criterion } from "./types";
 import s from "./assessments.module.css";
 
+/** Unabhängig von Titel und Sprache; „Kriterien anlegen“ beim Spieler verweist hierher. */
+const ANCHOR = "kriterien";
+
 /** Kriterien des Vereins: anlegen, ändern, ordnen, archivieren. Archivieren lässt sich zurücknehmen, gelöscht wird nichts. */
 export function Criteria() {
   const t = useTranslations("einschaetzungen.kriterien");
@@ -20,6 +23,9 @@ export function Criteria() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => api<{ criteria: Criterion[] }>("/assessment-criteria").then((r) => setRows(r.criteria)).catch(loading.fail), []);
   useEffect(() => { void load(); }, [load]);
+  // Der Abschnitt entsteht erst nach dem Laden, der Browser findet den Anker aus der Adresse (/einschaetzungen#kriterien) dann nicht mehr selbst.
+  const ready = rows !== null;
+  useEffect(() => { if (ready && window.location.hash === `#${ANCHOR}`) document.getElementById(ANCHOR)?.scrollIntoView(); }, [ready]);
   if (loading.error) return <SectionLoadError title={t("titel")} load={loading} retry={load} />;
   if (!rows) return null;
   const active = rows.filter((r) => !r.archived);
@@ -39,7 +45,7 @@ export function Criteria() {
   const done = (saved: boolean) => { setEditing(null); if (saved) { toast.show(t("gespeichert")); void load(); } };
 
   return (
-    <Section title={t("titel")}>
+    <Section title={t("titel")} anchor={ANCHOR}>
       <Surface>
         <p className={s.hint}>{t("text")}</p>
         {active.length > 0 && (

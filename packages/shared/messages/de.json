@@ -3834,6 +3834,7 @@
     "da": "verfügbar",
     "fehltBis": "fehlt bis ca. {datum}",
     "keineAntwort": "keine Antwort",
+    "beantwortet": "beantwortet",
     "wieSonst": "wie sonst",
     "abweichungen": "{n, plural, one {# Wert auffällig} other {# Werte auffällig}}",
     "zone": {

@@ -128,8 +128,9 @@ curl -fsSk -o /dev/null -X POST "$PROXY/api/auth/sign-in/email" -H 'content-type
 [ "$(psql_q "select count(*) from sessions where ip_address like '203.0.113.%'")" = "0" ] || { echo "Vorgetäuschte Client-Adresse übernommen"; exit 1; }
 # Geheime Schlüssel stehen nicht im Zugriffsprotokoll
 curl -sSk -o /dev/null "$PROXY/api/calendar/geheim-abo.ics"; curl -sSk -o /dev/null "$PROXY/reset?token=geheim-token"
+curl -sSk -o /dev/null "$PROXY/?next=%2Fkonto%2Fverbinden%3Fcode%3Dgeheim-code%26state%3Dgeheim-state"
 access=$(docker compose --profile tls exec -T caddy cat /data/access/openhockey.log)
-{ grep -q '/api/calendar/\*\*\*' <<<"$access" && grep -q 'token=\*\*\*' <<<"$access" && ! grep -q geheim <<<"$access"; } \
+{ grep -q '/api/calendar/\*\*\*' <<<"$access" && grep -q 'token=\*\*\*' <<<"$access" && grep -q 'next=\*\*\*' <<<"$access" && ! grep -q geheim <<<"$access"; } \
   || { echo "Zugriffsprotokoll nicht geschwärzt:"; echo "$access" | tail -n 3; exit 1; }
 # Auch nicht in Fehlermeldungen des Proxys, wenn die Web-App gerade nicht läuft
 docker compose stop web

@@ -54,9 +54,12 @@ export class AssessmentsController {
     return q.select().from(s.assessmentCriteria).where(eq(s.assessmentCriteria.clubId, clubId)).orderBy(asc(s.assessmentCriteria.sort), asc(s.assessmentCriteria.name));
   }
 
-  /** Sperrt den Verein, damit zwei gleichzeitige Anlagen nicht dieselbe Stelle oder zu viele Kriterien ergeben. */
+  /**
+   * Sperrt den Verein, damit zwei gleichzeitige Anlagen nicht dieselbe Stelle oder zu viele Kriterien ergeben. `no key update` statt
+   * `update`: Eine Einschätzung hält ihre Kriterien und braucht dann den Verein (Fremdschlüssel); sonst warten beide aufeinander.
+   */
   private async lockCriteria(tx: Tx, clubId: string) {
-    await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, clubId)).for("update");
+    await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, clubId)).for("no key update");
     return this.list(clubId, tx);
   }
 
@@ -114,7 +117,9 @@ export class AssessmentsController {
       const rows = await this.lockCriteria(tx, a.clubId);
       const active = rows.filter((r) => !r.archivedAt).map((r) => r.id);
       if (new Set(ids).size !== ids.length || ids.length !== active.length || !ids.every((x) => active.includes(x))) throw new ConflictException("Die Kriterien haben sich geändert. Bitte neu laden.");
-      for (const [i, cid] of ids.entries()) await tx.update(s.assessmentCriteria).set({ sort: (i + 1) * 10 }).where(eq(s.assessmentCriteria.id, cid));
+      // Nach Id sperren, wie `checkScores`: sonst können sich Sortieren und Speichern einer Einschätzung gegenseitig blockieren.
+      const places = ids.map((cid, i) => ({ cid, sort: (i + 1) * 10 })).sort((x, y) => (x.cid < y.cid ? -1 : 1));
+      for (const { cid, sort } of places) await tx.update(s.assessmentCriteria).set({ sort }).where(eq(s.assessmentCriteria.id, cid));
       return { ok: true };
     });
   }
@@ -204,9 +209,9 @@ export class AssessmentsController {
 
   /** Punkte passen zu den Kriterien des Vereins. Archivierte nur, wenn sie an dieser Einschätzung schon standen. */
   private async checkScores(tx: Tx, clubId: string, scores: { criterionId: string; value: number }[], before: ReadonlySet<string>) {
-    // `for share`: Die Skala eines Kriteriums ändert sich nicht, während Punkte dazu gespeichert werden.
+    // `for share`: Die Skala eines Kriteriums ändert sich nicht, während Punkte dazu gespeichert werden. Reihenfolge wie beim Sortieren (`order`).
     const rows = scores.length ? await tx.select().from(s.assessmentCriteria)
-      .where(and(eq(s.assessmentCriteria.clubId, clubId), inArray(s.assessmentCriteria.id, scores.map((x) => x.criterionId)))).for("share") : [];
+      .where(and(eq(s.assessmentCriteria.clubId, clubId), inArray(s.assessmentCriteria.id, scores.map((x) => x.criterionId)))).orderBy(asc(s.assessmentCriteria.id)).for("share") : [];
     for (const x of scores) {
       const c = rows.find((r) => r.id === x.criterionId);
       if (!c || (c.archivedAt && !before.has(c.id))) throw invalidInput("Ein Kriterium gibt es nicht mehr. Bitte neu laden.");

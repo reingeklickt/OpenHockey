@@ -39,6 +39,10 @@ Acht Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Betrieb: Nach dem Einspielen einer Sicherung ohne Löschliste (neuer Server) gelten alte Anmeldungen und Links zum Passwort-Setzen nicht mehr, wie schon bisher mit Löschliste.
 - Betrieb: Der mitgelieferte TLS-Proxy schwärzt geheime Schlüssel in Adressen auch in Fehlermeldungen, zum Beispiel während eines Neustarts der Web-App.
 - Daten importieren: Trainingspläne werden nicht mehr mit privaten Übungen anderer Personen verknüpft.
+- Video: Wird ein Video nach einem Widerruf gesperrt, enden auch schon ausgestellte Abspiel-Links sofort. Bisher liefen sie bis zu 4 Stunden weiter.
+- Fitnessdaten: Wer die Einwilligung widerruft oder den Anbieter entfernt, während gerade ein Konto verbunden wird, beendet auch diese Verbindung.
+- Vitalwerte: Wird die Einwilligung widerrufen, während gerade ein Wert gespeichert wird, bleibt kein Wert zurück.
+- Betrieb: Der mitgelieferte TLS-Proxy schwärzt auch die Zieladresse nach der Anmeldung (`next=`). Wer einen eigenen Proxy nutzt, ergänzt das in dessen Protokoll ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
 
 ### Behoben
 - Daten importieren: Zwei Spiele gegen denselben Gegner am selben Tag bleiben getrennt, ein Ergebnis überschreibt kein Spiel, das gerade erfasst wird, und Zeilen mit mehr Einträgen als Spalten sind ein Zeilenfehler.
@@ -68,6 +72,11 @@ Acht Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Richtwerte: Wer den Altersbezug umstellt, verliert offene Änderungen an den Altersklassen nicht mehr. Die Verteilung im Verein zeigt immer den zuletzt gewählten Test und lässt sich nach einem Ladefehler neu laden.
 - Teamvergleich: Ein Team mit nur einem Testtag zeigt den letzten Wert, auch wenn vorher „Zwei Testtage“ gewählt war. Wer zu keinem Team gehört, sieht einen Hinweis statt „Lädt …“.
 - Nach dem Setzen eines neuen Passworts bestätigt die Anmeldeseite, dass es gespeichert ist.
+- Fitnessdaten: Nach der Anmeldung beim Anbieter klappt das Verbinden auch, wenn man sich bei OpenHockey erst wieder anmelden muss. Wer dasselbe Konto gleich nach einem Widerruf neu verbindet, verliert die neue Freigabe nicht mehr.
+- Heute im Team: Bei weniger als fünf früheren Antworten steht „beantwortet“ statt „wie sonst“, und wer nicht im Kader steht, gilt nicht mehr als verfügbar.
+- Einschätzungen: Speichern und gleichzeitiges Ändern der Kriterien blockieren sich nicht mehr. „Kriterien anlegen“ führt direkt zum Abschnitt, auch auf Englisch.
+- Automatische Erkennung im Video: Ein gelöschter und neu angeforderter Auftrag bekommt kein Ergebnis des alten Laufs, die Löschfrist gilt auch während eines langen Laufs, und abgebrochene Läufe lassen keine Dateien offen. Klappt eine Abfrage des Fortschritts nicht, verschwindet die Fehlermeldung mit der nächsten Antwort.
+- Erweiterungen: Bei einem langen Rückstau tragen Meldungen die Zeit des Versands. Bisher konnten Dienste sie als veraltet ablehnen. Das mitgelieferte Beispiel nimmt Meldungen nur noch bis 64 KB an.
 - Erfassen am Testtag, Live-Erfassung und Zusagen ohne Netz: Wer einen Wert korrigiert, während der vorige noch gesendet wird, verliert die Korrektur nicht mehr, wenn der Server den vorigen Wert ablehnt (#278).
 - Englische Oberfläche: Warum eine Video-Umwandlung gescheitert ist, steht in der Videoliste auf Englisch statt auf Deutsch.
 

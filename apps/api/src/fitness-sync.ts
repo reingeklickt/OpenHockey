@@ -119,10 +119,10 @@ export class FitnessSync {
     return n;
   }
 
-  /** Löscht eine beendete Freigabe beim Anbieter und danach den Zugang. Die Zeile bleibt gesperrt, bis beides geschehen ist. */
+  /** Löscht eine beendete Freigabe beim Anbieter und danach den Zugang. Die Zeile bleibt gesperrt, bis beides geschehen ist. Fällig ist sie noch einmal zu prüfen: Verbindet sich gerade jemand, wartet das Abmelden. */
   private async end(id: string, now: Date): Promise<boolean> {
     return this.db.transaction(async (tx) => {
-      const [c] = await tx.select().from(s.fitnessConnections).where(and(eq(s.fitnessConnections.id, id), isNotNull(s.fitnessConnections.endedAt))).for("update", { skipLocked: true });
+      const [c] = await tx.select().from(s.fitnessConnections).where(and(eq(s.fitnessConnections.id, id), isNotNull(s.fitnessConnections.endedAt), lte(s.fitnessConnections.nextSyncAt, now))).for("update", { skipLocked: true });
       if (!c) return false;
       try { await this.clouds[c.adapter as FitnessCloudId].disconnect(decryptSecret(c.accessTokenEnc, this.secret), c.remoteUserId); }
       catch (e) {
