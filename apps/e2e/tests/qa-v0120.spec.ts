@@ -26,8 +26,16 @@ test("QA v0.12.0: langer Partnername schiebt die Seite am Handy nicht auseinande
   const id = page.url().split("/").pop()!;
 
   // ISSUE-002
-  await page.route("**/api/partners?*", (r) => r.fulfill({ json: { partners: [], canManage: true } }));
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route("**/api/partners?*", async (r) => { await answered; await r.fulfill({ json: { partners: [], canManage: true } }); });
   await page.goto("/partner");
+  // Auch die Ladeanzeige hält den Abstand, sonst springt der Inhalt bei jedem Umschalten (/review zu PR 345).
+  const loading = page.getByRole("main").locator("[aria-busy=true]");
+  await expect(loading).toBeVisible();
+  const above = (await page.getByRole("radiogroup", { name: "Stand" }).boundingBox())!;
+  expect((await loading.boundingBox())!.y - (above.y + above.height)).toBeGreaterThanOrEqual(12);
+  answer();
   const empty = page.getByText("Noch keine Partner eingetragen.");
   await expect(empty).toBeVisible();
   const filter = (await page.getByRole("radiogroup", { name: "Stand" }).boundingBox())!;

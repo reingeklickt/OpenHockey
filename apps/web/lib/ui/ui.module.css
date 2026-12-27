@@ -224,7 +224,7 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 
 /* Design-Review 26.12.: Knopfreihe und Umschalter kleben nicht am Text oder Feld darunter. */
 .actions:not(:last-child) { margin-bottom: var(--space-md); }
-.segmentedFill + p, .segmented + .field, .segmented + .empty, .segmented + .notice { margin-top: var(--space-md); }
+.segmentedFill + p, .segmented + .field, .segmented + .empty, .segmented + .notice, .segmented + .loading { margin-top: var(--space-md); }
 /* Schalter in einer Fläche: bündig mit den Feldern darüber, Abstand zu den Knöpfen darunter. */
 .surface > .toggle { padding-left: 0; padding-right: 0; }
 .surface > .toggle + .actions { margin-top: var(--space-md); }
