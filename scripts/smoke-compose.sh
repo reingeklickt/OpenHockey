@@ -213,7 +213,7 @@ case "$enc" in *.sql.gz.age) ;; *) echo "Sicherung nicht verschlüsselt: $enc"; 
 # shellcheck disable=SC2016 # $f gehört der Shell im Container
 [ "$(in_backups 'for f in $(find /backups/{last,daily,weekly,monthly} -type f); do head -c 21 "$f"; echo; done | sort -u')" = "age-encryption.org/v1" ] || { echo "Nicht alle Sicherungen sind verschlüsselt"; exit 1; }
 [ "$(in_backups 'find /backups/daily -name "openhockey-202001*" -mtime +1 -mtime -5')" = "/backups/daily/openhockey-20200103.sql.gz.age" ] || { echo "Alte Sicherung fehlt, ist zu neu oder die abgelaufene ist noch da"; exit 1; }
-[ "$(in_backups "stat -c %a '/backups/last/$(basename "$enc")'")" = "600" ] || { echo "Verschlüsselte Sicherung ist für andere lesbar"; exit 1; }
+[ -z "$(in_backups 'find /backups/{last,daily,weekly,monthly} -type f ! -perm 600')" ] || { echo "Eine verschlüsselte Sicherung ist für andere lesbar"; exit 1; }
 # Ohne und mit falschem Schlüssel bleibt alles, wie es ist; mit dem richtigen geht die Wiederherstellung
 docker compose run --rm -T api pnpm club:create --name "Nach age" --admin-email age@example.org --admin-name Age >/dev/null
 if scripts/restore.sh "$enc" --yes; then echo "restore.sh ohne Schlüssel lief durch"; exit 1; fi
