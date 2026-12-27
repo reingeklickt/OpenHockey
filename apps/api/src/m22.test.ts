@@ -178,6 +178,17 @@ describe("M22: Partner, Ansprechpersonen, Absprachen", () => {
     expect(await find(parent, "Petra")).toEqual([["Physio Offen", "/verein"]]);
     for (const q of ["Vera", "Frida", "Vorbei"]) expect(await find(parent, q)).toEqual([]);
 
+    // QA 27.12. (ISSUE-005): gesucht wird die angezeigte Art (de/en), nicht der gespeicherte Schlüssel; eigene Arten wörtlich.
+    const shop = await partner({ name: "Laden am Eck", kind: "supplier", visibility: "club" });
+    await partner({ name: "Turnverein", kind: "Eigene Kooperation" });
+    for (const q of ["Ausrüster", "ausrü", "supplier"]) {
+      expect(await find(admin, q)).toEqual([["Laden am Eck", `/partner/${shop}`]]);
+      expect(await find(parent, q)).toEqual([["Laden am Eck", "/verein"]]);
+    }
+    expect((await find(admin, "Medizin")).map((x: string[]) => x[0])).toContain("Physio Verdeckt");
+    expect(await find(parent, "Medizin")).toEqual([["Physio Offen", "/verein"]]);
+    expect((await find(admin, "Eigene Koop")).map((x: string[]) => x[0])).toEqual(["Turnverein"]);
+
     // Bereich aus: überall weg, Verknüpfungen bleiben in der Datenbank.
     await setModule(false);
     expect((await parent.get("/organigramm").expect(200)).body.partners).toEqual([]);

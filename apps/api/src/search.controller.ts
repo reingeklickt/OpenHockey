@@ -1,13 +1,14 @@
 import { Controller, Get, Inject, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
-import { can, searchQuerySchema, teamsWithAction, visiblePlayerIds, visibleTeamIds, type ActorContext } from "@openhockey/shared";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { can, PARTNER_KINDS, searchQuerySchema, teamsWithAction, visiblePlayerIds, visibleTeamIds, type ActorContext } from "@openhockey/shared";
 import { schema as s, type Db } from "@openhockey/db";
 import { readableWhere } from "./announcement-access";
 import { teamEventsCond } from "./event-access";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
 import { orgGroupVisible } from "./organigramm.controller";
+import { partnerKindsNamed } from "./partner-kinds";
 import { publicPartners, seesPartners } from "./partners.controller";
 import { likePattern, nameMatches } from "./person-list";
 import { exerciseScope, mayUseCatalog } from "./training.controller";
@@ -136,19 +137,22 @@ export class SearchController {
   }
 
   /**
-   * M22: Partner nach Name, Art oder Ansprechperson. Mit Partner-Rechten alle (auch beendete), sonst nur, was „Wer ist wer“ zeigt.
+   * M22: Partner nach Name, Art (wie angezeigt) oder Ansprechperson. Mit Partner-Rechten alle (auch beendete), sonst nur, was „Wer ist wer“ zeigt.
    */
   private async partners(a: ActorContext, q: string, p: string, now: Date) {
+    const kinds = partnerKindsNamed(q);
     if (seesPartners(a)) {
       const rows = await this.db.select({ id: s.partners.id, name: s.partners.name, kind: s.partners.kind }).from(s.partners)
-        .where(and(eq(s.partners.clubId, a.clubId), or(ilike(s.partners.name, p), ilike(s.partners.kind, p),
+        .where(and(eq(s.partners.clubId, a.clubId), or(ilike(s.partners.name, p), inArray(s.partners.kind, kinds), and(notInArray(s.partners.kind, [...PARTNER_KINDS]), ilike(s.partners.kind, p)),
           sql`exists (select 1 from partner_contacts pc where pc.partner_id = "partners"."id" and ${nameMatches(sql`pc.name`, q)})`)))
         .orderBy(asc(s.partners.name)).limit(SEARCH_LIMIT);
       return rows.map((r) => ({ ...r, href: `/partner/${r.id}` }));
     }
     if (!a.modules.has("groups") || !can(a, "org:view", { type: "club", clubId: a.clubId }, now)) return [];
     const needle = q.trim().toLowerCase();
-    return (await publicPartners(this.db, a, now)).filter((x) => [x.name, x.kind, ...x.contacts.map((c) => c.name)].some((v) => v.toLowerCase().includes(needle)))
+    const named: readonly string[] = kinds, known: readonly string[] = PARTNER_KINDS;
+    return (await publicPartners(this.db, a, now))
+      .filter((x) => named.includes(x.kind) || [x.name, known.includes(x.kind) ? "" : x.kind, ...x.contacts.map((c) => c.name)].some((v) => v.toLowerCase().includes(needle)))
       .slice(0, SEARCH_LIMIT).map((x) => ({ id: x.id, name: x.name, kind: x.kind, href: "/verein" }));
   }
 
