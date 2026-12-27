@@ -19,6 +19,8 @@ export interface PersonForActions {
   staff: { teamId: string; role: string }[];
   children: { playerId: string; firstName: string; lastName: string }[];
   player: { playerId: string } | null;
+  /** #324: zweiter Faktor eingerichtet. */
+  twoFactor: boolean;
 }
 
 // Kaderverantwortlich zuerst: die häufigere und kleinere Rolle steht oben in der Auswahl.
@@ -84,6 +86,12 @@ export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSe
             await run(() => api(`/admin/users/${u.id}/children/${c.playerId}/end`, { method: "POST" }), tx()("verwaltung.aktionen.nichtMehrVerbunden", { name: u.name, child: c.firstName }));
           }}>{t("vonTrennen", { firstName: c.firstName })}</Button>
         ))}
+        {!isSelf && u.twoFactor && (
+          <Button variant="plain" className={s.danger} onPress={async () => {
+            if (!(await confirm({ title: t("faktorZuruecksetzenFrage", { name: u.name }), message: t("faktorZuruecksetzenFolge"), confirm: t("zuruecksetzen"), danger: true }))) return;
+            await run(() => api(`/admin/users/${u.id}/two-factor/reset`, { method: "POST" }), t("faktorZurueckgesetzt", { name: u.name }));
+          }}>{t("faktorZuruecksetzen")}</Button>
+        )}
         {!isSelf && (
           <Button variant="danger" onPress={async () => {
             if (!(await confirm({

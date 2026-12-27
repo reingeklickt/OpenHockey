@@ -1,9 +1,11 @@
 import { and, eq, like } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { schema as s, type Db } from "@openhockey/db";
 import { allowedOrigins, type Config } from "./config";
 import type { SendMail } from "./mailer";
+import { forgetTrustedDevices } from "./two-factor";
 
 /** Gültigkeit einer Sitzung in Sekunden (14 Tage). Steht auch im Löschkonzept (`docs-sync.test.ts`). */
 export const SESSION_EXPIRES_S = 60 * 60 * 24 * 14;
@@ -15,8 +17,16 @@ export const RESET_TOKEN_EXPIRES_S = 3600;
  * Erreichbar ist nur, was hier steht (`setup.ts`); so öffnet auch ein Update der Bibliothek nichts Neues.
  */
 const PUBLIC_AUTH_PATHS = new Set(["/get-session", "/sign-in/email", "/sign-out", "/request-password-reset", "/reset-password"].map((p) => `/api/auth${p}`));
+/**
+ * #324: zweiter Schritt der Anmeldung, nur ohne gültige Sitzung (`setup.ts`). In einer Sitzung prüften diese Routen Codes ohne Grenze je
+ * Konto, und `verify-totp` würde das Einrichten am Beenden der anderen Sitzungen vorbei abschließen. Dafür gibt es `me/two-factor`.
+ */
+const SECOND_STEP_PATHS = ["/two-factor/verify-totp", "/two-factor/verify-backup-code"] as const;
+export const isSecondStepPath = (path: string) => SECOND_STEP_PATHS.some((p) => path === `/api/auth${p}`);
+/** So lange fragt ein vertrautes Gerät nicht nach dem Code (30 Tage ab der letzten Anmeldung). Steht auch im Löschkonzept. */
+export const TRUST_DEVICE_S = 60 * 60 * 24 * 30;
 /** `path` ist der Pfad ohne Abfrageteil. Der Link aus der Mail trägt das Token im Pfad. */
-export const isPublicAuthPath = (path: string) => PUBLIC_AUTH_PATHS.has(path) || /^\/api\/auth\/reset-password\/[\w-]+$/.test(path);
+export const isPublicAuthPath = (path: string) => PUBLIC_AUTH_PATHS.has(path) || isSecondStepPath(path) || /^\/api\/auth\/reset-password\/[\w-]+$/.test(path);
 
 export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
   return betterAuth({
@@ -26,7 +36,7 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
     trustedOrigins: allowedOrigins(cfg.WEB_URL),
     database: drizzleAdapter(db, {
       provider: "pg",
-      schema: { user: s.users, session: s.sessions, account: s.accounts, verification: s.verifications },
+      schema: { user: s.users, session: s.sessions, account: s.accounts, verification: s.verifications, twoFactor: s.twoFactors },
     }),
     advanced: {
       database: { generateId: "uuid" },
@@ -47,6 +57,7 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
         await db.delete(s.verifications).where(and(like(s.verifications.identifier, "reset-password:%"), eq(s.verifications.value, user.id)));
+        await forgetTrustedDevices(db, user.id); // #324: nach einem neuen Passwort fragt jedes Gerät wieder nach dem Code
       },
       sendResetPassword: async ({ user, url }) => {
         await sendMail({
@@ -58,9 +69,11 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
     },
     session: { expiresIn: SESSION_EXPIRES_S },
     // Passwort ändern gibt es in der App nicht (nur "Passwort vergessen"). Der Endpunkt würde sonst mit einer fremden Sitzung
-    // das Raten des aktuellen Passworts erlauben, nur per IP begrenzt (3 in 10 s). Die einzige Passwortabfrage in der Sitzung
-    // ist "Konto löschen" mit eigener Begrenzung je Konto (app.module.ts).
-    disabledPaths: ["/change-password"],
+    // das Raten des aktuellen Passworts erlauben, nur per IP begrenzt (3 in 10 s). Passwortabfragen in der Sitzung
+    // ("Konto löschen", zweiter Faktor) haben eine eigene Begrenzung je Konto (app.module.ts).
+    // Kein Code per Mail (#324): Wer das Postfach hat, könnte damit Passwort und zweiten Faktor zugleich überwinden.
+    disabledPaths: ["/change-password", "/two-factor/send-otp", "/two-factor/verify-otp"],
+    plugins: [twoFactor({ issuer: "OpenHockey", trustDeviceMaxAge: TRUST_DEVICE_S })],
     rateLimit: {
       enabled: cfg.NODE_ENV !== "test" && !cfg.DISABLE_RATE_LIMIT,
       customRules: {
@@ -68,6 +81,8 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
         "/sign-in/email": { window: 60, max: 20 },
         "/request-password-reset": { window: 300, max: 3 },
         "/reset-password": { window: 300, max: 5 },
+        // Gegen das Raten zählt das Plugin selbst: 5 Versuche je Anmeldung, 10 Fehler in Folge sperren das Konto 15 Minuten.
+        ...Object.fromEntries(SECOND_STEP_PATHS.map((p) => [p, { window: 60, max: 20 }])),
       },
     },
   });

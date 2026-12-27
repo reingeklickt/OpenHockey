@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { INVITE_VALID_MS } from "./admin.controller";
-import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S } from "./auth";
+import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S, TRUST_DEVICE_S } from "./auth";
 import { FEED_IDLE_DAYS } from "./calendar-feed";
 import { OUTBOX_RETENTION_MS } from "./notifications";
 import { ERASURE_REQUEST_DEDUP_MS } from "./privacy.controller";
@@ -38,6 +38,7 @@ describe("Löschkonzept passt zum Code", () => {
   it("Sitzung, Passwort-Link, Einladung", () => {
     expect(fristMs("sitzung")).toBe(SESSION_EXPIRES_S * 1000);
     expect(fristMs("passwort_link")).toBe(RESET_TOKEN_EXPIRES_S * 1000);
+    expect(fristMs("vertrautes_geraet")).toBe(TRUST_DEVICE_S * 1000);
     expect(fristMs("einladung")).toBe(INVITE_VALID_MS);
   });
   it("Outbox, Kalender-Abo, Löschantrag", () => {

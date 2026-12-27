@@ -2,9 +2,12 @@
 
 ## [Unveröffentlicht]
 
-Zwei Migrationen: 0055 ergänzt nur Tabellen und leere Spalten für Partner, 0056 den Schalter „nur Nominierte“ am Termin (aus bei allen vorhandenen Terminen).
+**Vor dem Update lesen:** Ist in deinem Verein ein Bereich mit sensiblen Daten an (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte), brauchen Admins und alle mit Zugriff auf diese Daten ab jetzt einen zweiten Faktor. Bis sie ihn unter „Mein Konto“ → „Anmeldung und Sicherheit“ eingerichtet haben, ruhen ihre Admin-Rolle und die Rechte auf diese Daten. Die Einrichtung dauert zwei Minuten und braucht eine Authenticator-App.
+
+Drei Migrationen: 0055 ergänzt nur Tabellen und leere Spalten für Partner, 0056 den Schalter „nur Nominierte“ am Termin (aus bei allen vorhandenen Terminen), 0057 eine Tabelle und einen Schalter für den zweiten Faktor (aus bei allen Konten).
 
 ### Neu
+- **Zweiter Faktor bei der Anmeldung** (#324): Code aus einer App auf dem Handy, dazu zehn Wiederherstellungscodes. Freiwillig für alle, Pflicht für Admins und alle mit Zugriff auf Gesundheits-, Wellness-, Belastungs-, Fitness- und Vitaldaten, sobald ein solcher Bereich an ist. Ohne ihn ruhen nur diese Rechte und die Admin-Rolle. Admins setzen ihn unter „Verwaltung“ zurück, der Betreiber mit `pnpm mfa:reset`.
 - **Kader für Spiele und Turniere**: Ein Termin lässt sich auf „Nur nominierte Spieler“ stellen, beim Anlegen oder später am Termin unter „Nominieren“. Nur die ausgewählten Spieler und ihre Eltern bekommen eine Einladung und können zusagen. Beim Umstellen bleibt nominiert, wer schon zugesagt hat oder in der Aufstellung steht; Fahrten und Dienste von Familien, die den Termin dann nicht mehr sehen, entfallen mit Nachricht. Das gilt jetzt auch beim Wechsel der Teilgruppe und beim Zurücknehmen einer Nominierung. „Nicht erfasst“ im Trainingsbericht zählt nur noch Eingeladene. Bisher ließen sich nur Spieler nominieren, die nicht ohnehin eingeladen waren (Zweitteam, Gast, andere Teilgruppe).
 - **Partner des Vereins** (Bereich, Standard aus): Physiopraxis, Hallenbetreiber, Kooperationsverein und andere Externe mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen. „Zusammenarbeit beenden“ nimmt auf Wunsch allen in den Gruppen des Partners den Zugang, auch zu einem Datum in der Zukunft. Auf Wunsch stehen Partner in „Wer ist wer“, Absprachen nie. Neue Rechte `partner:view` und `partner:manage`, Löschung 12 Monate nach dem Ende.
 

@@ -61,9 +61,10 @@ import { videoStorageFrom } from "./video-storage";
 import { createPushSender } from "./push";
 import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
+import { TwoFactorController } from "./two-factor";
 import { AUTH, CONFIG, DB, EXTENSION_EVENTS, EXTENSIONS, FITNESS_CLOUDS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 
-/** Passwortabfrage in der Sitzung (Konto löschen): höchstens 5 Versuche je Konto in 15 Minuten. */
+/** Passwortabfrage in der Sitzung (Konto löschen, zweiter Faktor): höchstens 5 Versuche je Konto in 15 Minuten. */
 export const PASSWORD_CHECK_LIMIT = 5;
 export const PASSWORD_CHECK_WINDOW_MS = 15 * 60_000;
 
@@ -74,7 +75,7 @@ export function appModule(config: Config = loadConfig()) {
   const clouds: FitnessClouds = { polar: polarCloud(config.FITNESS_TEST_CLOUD_URL) };
   const extensions = loadExtensions(config.EXTENSIONS_DIR);
   @Module({
-    // Nur für Routen mit @UseGuards(ThrottlerGuard), z. B. die Passwortabfrage beim Konto löschen. Die Anmeldung begrenzt Better Auth selbst.
+    // Nur für Routen mit @UseGuards(ThrottlerGuard), z. B. die Passwortabfrage beim Konto löschen oder beim zweiten Faktor. Die Anmeldung begrenzt Better Auth selbst.
     // Gezählt wird pro Konto (req.user kommt aus dem AuthGuard davor), damit eine fremde Sitzung nicht beliebig Passwörter raten kann.
     // Zweiter Zähler "calendar" (M6): je Abo-Link, nicht je IP (Google ruft alle Abos von wenigen Adressen ab). Jeder Zähler gilt nur
     // für seine Routen, damit die Passwortgrenze nicht den Kalender trifft und umgekehrt.
@@ -97,7 +98,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, PartnersController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GamePrepController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, TestProgramsController, TestPackagesController, VitalsController, SurveysController, WellnessController, LoadController, FitnessController, FitnessCloudController, PlayerHealthController, VideoController, VideoFilesController, RosterExportController, MeasuresController, AssessmentsController, ClubFileController, DataImportController, FirstRunController, ExtensionsController, ExtensionApiController],
+    controllers: [HealthController, MeController, TwoFactorController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, VenuesController, ModulesController, GroupsController, OrganigrammController, PartnersController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GamePrepController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, TestProgramsController, TestPackagesController, VitalsController, SurveysController, WellnessController, LoadController, FitnessController, FitnessCloudController, PlayerHealthController, VideoController, VideoFilesController, RosterExportController, MeasuresController, AssessmentsController, ClubFileController, DataImportController, FirstRunController, ExtensionsController, ExtensionApiController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },

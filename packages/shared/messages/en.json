@@ -52,7 +52,9 @@
       "einschaetzungen": "Assessments",
       "erweiterungen": "Extensions",
       "partner": "Partners"
-    }
+    },
+    "zweiterFaktorFehlt": "Your club has turned on areas with sensitive data. Some of your permissions are paused until your account has a second factor.",
+    "zweitenFaktorEinrichten": "Set up second factor"
   },
   "ui": {
     "meldungen": "Notifications",
@@ -120,7 +122,17 @@
     "laeuft": "Signing in …",
     "falsch": "Wrong email or password",
     "vergessen": "Forgot your password?",
-    "passwortGesetzt": "Your new password is saved. You can sign in now."
+    "passwortGesetzt": "Your new password is saved. You can sign in now.",
+    "zweiterSchritt": "Enter code",
+    "zweiterSchrittIntro": "Your account is protected with a second factor.",
+    "code": "Code from your app",
+    "codeHinweis": "6 digits, or one of your recovery codes.",
+    "vertrauen": "Don't ask again on this device for 30 days",
+    "codeFalsch": "That code is not correct. Is the clock on your phone right?",
+    "gesperrt": "Too many wrong codes. Please try again in 15 minutes.",
+    "neuAnmelden": "Please sign in again with your email and password.",
+    "andersAnmelden": "Back to sign-in",
+    "keinZugriff": "Lost your phone and have no recovery codes? Ask an admin of your club to reset the second factor."
   },
   "einrichtung": {
     "titel": "Set up OpenHockey",
@@ -235,6 +247,11 @@
       "darstellung": {
         "titel": "Appearance",
         "stand": "{schema, select, light {Light} dark {Dark} other {Same as device}}, contrast {kontrast, select, more {high} other {same as device}}"
+      },
+      "sicherheit": {
+        "titel": "Sign-in and security",
+        "stand": "Second factor {state}",
+        "fehlt": "Second factor still missing"
       }
     }
   },
@@ -2491,7 +2508,9 @@
     "bereiche": "Sections",
     "bereicheDesVereins": "Club sections",
     "immerAnKommtSpaeter": "Always on: {always}. Coming later: {planned}. Switching off deletes no data; after switching on everything is back.",
-    "kalenderAboJedePerson": "Calendar subscription: everyone gets their own secret link. The calendar shows time, place and note of the events, no children's names and no responses; coaches write the note freely."
+    "kalenderAboJedePerson": "Calendar subscription: everyone gets their own secret link. The calendar shows time, place and note of the events, no children's names and no responses; coaches write the note freely.",
+    "sensibleBereiche": "You can only turn on health, wellness, load, fitness data and vital values once your account has a second factor. After that, all admins and everyone who may see this data need one too.",
+    "zweitenFaktorEinrichten": "Set up second factor"
   },
   "stammdaten": {
     "nurFuerAdminsUnd": "Only for admins and roster managers.",
@@ -2738,7 +2757,12 @@
       },
       "istJetzt": "{name} is now {role}.",
       "nichtMehrVerbunden": "{name} is no longer linked to {child}.",
-      "nichtMehrImVerein": "{name} is no longer a member of the club."
+      "nichtMehrImVerein": "{name} is no longer a member of the club.",
+      "faktorZuruecksetzen": "Reset second factor",
+      "faktorZuruecksetzenFrage": "Reset the second factor of {name}?",
+      "faktorZuruecksetzenFolge": "Only if the person asked you themselves, ideally in person or by phone. They are signed out everywhere, then sign in with their password only and get an email.",
+      "zuruecksetzen": "Reset",
+      "faktorZurueckgesetzt": "Second factor of {name} was reset."
     },
     "nurFuerAdmins": "Admins only.",
     "bitteMindestensEinKind": "Please choose at least one child.",
@@ -4104,5 +4128,43 @@
     "auswahlHinweis": "Belongs to an external partner, for example a practice or a rink operator.",
     "keinPartner": "no partner",
     "webseiteHinweis": "Starting with https://."
+  },
+  "zweiterFaktor": {
+    "titel": "Second factor",
+    "stand": "Second factor",
+    "an": "on",
+    "aus": "off",
+    "erklaerung": "When you sign in, OpenHockey then also asks for a code from an app on your phone. A stolen password alone is no longer enough.",
+    "pflichtErklaerung": "Your club has turned on areas with sensitive data. You therefore need a second factor for your permissions there: when you sign in, you also enter a code from an app on your phone.",
+    "anErklaerung": "When you sign in on a new device, you enter a code from your app after your password.",
+    "passwort": "Your password",
+    "passwortHinweis": "You also need an authenticator app on your phone. Many password managers can do this too.",
+    "einrichten": "Set up second factor",
+    "schrittScannen": "1. Scan the code",
+    "scannenErklaerung": "Open the authenticator app on your phone, add an account and scan this code.",
+    "qrCode": "QR code for the authenticator app",
+    "aufDiesemHandy": "Is the app on this phone? Open it here",
+    "vonHand": "Enter the key by hand",
+    "schluesselKopieren": "Copy key",
+    "schrittBestaetigen": "2. Confirm",
+    "code": "Code from the app",
+    "codeHinweis": "6 digits, changes every 30 seconds.",
+    "codeOderWiederherstellung": "6 digits, or one of your recovery codes.",
+    "bestaetigen": "Confirm",
+    "abbrechen": "Cancel",
+    "kopiert": "Copied.",
+    "kopierenGehtNicht": "Copying does not work in this browser. Please select it by hand.",
+    "codesTitel": "Recovery codes",
+    "codesErklaerung": "Keep these codes in a safe place, for example printed or in your password manager. Each one lets you sign in once if your phone is gone. They are only shown now.",
+    "codesKopieren": "Copy codes",
+    "codesGesichert": "I have saved the codes",
+    "codesWozu": "They get you into your account without your phone.",
+    "codesUebrig": "{count, plural, =0 {All codes are used up. Create new ones, otherwise you cannot get into your account without your phone.} one {One code left. Each works once.} other {# codes left. Each works once.}}",
+    "neueCodes": "Create new codes",
+    "abschalten": "Turn off second factor",
+    "abschaltenFrage": "Turn off the second factor?",
+    "abschaltenFolge": "After that, your password is enough to sign in.",
+    "abschaltenPflicht": "In your club it is required for your permissions. Without it they are paused until you set it up again.",
+    "fehler": "That did not work."
   }
 }

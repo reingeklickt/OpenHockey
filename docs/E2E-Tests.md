@@ -89,6 +89,7 @@ Abgedeckt:
 
 - **QA-Funde Tests und Datenimport** (`qa-tests-import.spec.ts`): Teamvergleich nach „Zwei Testtage“ bei einem Team mit nur einem Testtag und ohne Team, Verteilung bei späten Antworten und Ladefehlern, offene Altersklassen beim Umstellen des Altersbezugs, Testpaket nach gescheiterter Vorschau und nach „Abbrechen“, nicht lesbare Datei beim Datenimport, Spielplan-Vorschau zur zuletzt gewählten Datei. Antworten mit Testwerten sind nachgestellt.
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
+- **Zweiter Faktor (#324)** (`zweiter-faktor.spec.ts`): Einrichten mit Passwort und erstem Code, Wiederherstellungscodes, Anmeldung mit falschem und richtigem Code, Gerät merken, Zurücksetzen durch den Admin. Die Pflicht mit sensiblen Bereichen prüfen `two-factor.test.ts` und `permissions.mfa.test.ts`; für die übrigen Oberflächentests ist sie mit `MFA_ENFORCE=0` aus (wirkt im Betrieb nicht).
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
 

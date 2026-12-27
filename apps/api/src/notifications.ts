@@ -18,6 +18,7 @@ import type { FitnessSync } from "./fitness-sync";
 import type { ExtensionEvents } from "./extensions";
 import { AUTH, CONFIG, DB, EXTENSION_EVENTS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 import type { VideoStorage } from "./video-storage";
+import type { TwoFactorChange } from "./two-factor";
 
 const MAX_ATTEMPTS = 5;
 const LEASE_MS = 10 * 60_000; // so lange gilt eine Zeile als "in Arbeit", bevor sie erneut versucht wird
@@ -205,6 +206,19 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         return mail(`${p.playerName ?? "Dein Kind"} wird ${limit}`,
           `${p.playerName ?? "Dein Kind"} wird am ${d} ${limit} Jahre alt. Ab dann sagt ${p.playerName ?? "dein Kind"} selbst zu und entscheidet selbst, ob du die Termine weiter siehst und für ${p.playerName ?? "dein Kind"} antworten darfst.\n`
           + `Dafür braucht ${p.playerName ?? "dein Kind"} ein eigenes Konto mit eigener E-Mail. Bitte den Verein darum bitten, falls noch nicht geschehen.\n\nOpenHockey: ${web}/`);
+      }
+      case "mfa_changed": {
+        // Sicherheitshinweis: immer per Mail, damit eine fremde Änderung auffällt.
+        const change = (n.payload as { change?: TwoFactorChange }).change ?? "reset";
+        const what: Record<TwoFactorChange, [string, string]> = {
+          on: ["Der zweite Faktor für dein Konto ist eingerichtet. Alle anderen Anmeldungen wurden beendet.", "The second factor for your account is set up. All other sessions were signed out."],
+          off: ["Der zweite Faktor für dein Konto wurde abgeschaltet.", "The second factor for your account was turned off."],
+          codes: ["Für dein Konto wurden neue Wiederherstellungscodes erstellt. Die alten gelten nicht mehr.", "New recovery codes were created for your account. The old ones no longer work."],
+          reset: ["Der zweite Faktor für dein Konto wurde zurückgesetzt, alle Anmeldungen wurden beendet. Du meldest dich wieder nur mit deinem Passwort an.", "The second factor for your account was reset and all sessions were signed out. You now sign in with your password only."],
+        };
+        return en
+          ? mail("Your second factor has changed", `${what[change][1]}\n\nThat wasn't you? Set a new password right away (${web}/forgot) and let your club know.`)
+          : mail("Dein zweiter Faktor wurde geändert", `${what[change][0]}\n\nDas warst du nicht und hast es nicht erbeten? Setze sofort ein neues Passwort (${web}/forgot) und sag deinem Verein Bescheid.`);
       }
       case "consent_revoked":
         return en

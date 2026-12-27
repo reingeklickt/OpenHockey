@@ -47,7 +47,8 @@ export class VitalsController {
     const teamIds = await playerTeamIdsAt(this.db, playerId, now);
     // Wie bei Wellness: nur mit Bezug zum Team (Trainerstab oder Teamgruppe). Ein Admin ohne Teambezug sieht nichts.
     const inTeam = (teamId: string) => a.staff.some((x) => x.teamId === teamId) || a.groupGrants.some((g) => g.teamId === teamId && g.actions.has("test:manage"));
-    const staff = teamIds.some((teamId) => inTeam(teamId) && can(a, "test:manage", { type: "team", clubId: a.clubId, teamId }, now));
+    // #324: ohne zweiten Faktor ruht der Zugriff des Trainerstabs auf Vitalwerte (`test:manage` selbst bleibt für Testtage).
+    const staff = !a.mfaMissing && teamIds.some((teamId) => inTeam(teamId) && can(a, "test:manage", { type: "team", clubId: a.clubId, teamId }, now));
     if (!own && !staff) throw new NotFoundException();
     const consent = (await consentStates(this.db, a.clubId, [p], "vital", now)).get(p.id)!;
     return { p, own, staff, now, consent, oldEnough: ageOn(new Date(p.birthDate), now) >= VITAL_MIN_AGE };

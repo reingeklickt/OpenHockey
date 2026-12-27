@@ -259,8 +259,8 @@ export class ReleaseError extends Error {
  * Mails, die unabhängig von `notify_email` rausgehen (Einladungen, Hinweise an Admins). Nur Kanal Mail.
  * Die Zeile enthält nie einen Token: Links erzeugt der Worker erst beim Versand.
  */
-export type SystemMailKind = "invite_new" | "invite_existing" | "invite_notice" | "erasure_request" | "consent_revoked" | "carpool_cancelled" | "helper_freed" | "age_limit_notice";
-export const SYSTEM_MAIL_KINDS: ReadonlySet<string> = new Set<SystemMailKind>(["invite_new", "invite_existing", "invite_notice", "erasure_request", "consent_revoked", "carpool_cancelled", "helper_freed", "age_limit_notice"]);
+export type SystemMailKind = "invite_new" | "invite_existing" | "invite_notice" | "erasure_request" | "consent_revoked" | "carpool_cancelled" | "helper_freed" | "age_limit_notice" | "mfa_changed";
+export const SYSTEM_MAIL_KINDS: ReadonlySet<string> = new Set<SystemMailKind>(["invite_new", "invite_existing", "invite_notice", "erasure_request", "consent_revoked", "carpool_cancelled", "helper_freed", "age_limit_notice", "mfa_changed"]);
 export async function enqueueSystemMail(q: Q, clubId: string, userIds: string[], kind: SystemMailKind, payload: Record<string, unknown> = {}) {
   const ids = [...new Set(userIds)];
   if (ids.length) await q.insert(s.notifications).values(ids.map((userId) => ({ clubId, userId, kind, channel: "email", payload })));

@@ -12,7 +12,7 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 
 ## Welche Daten speichern wir?
 
-- **Von dir:** Name, E-Mail-Adresse, dein Passwort (nur verschlüsselt, wir können es nicht lesen), deine Rolle im Verein und deine Einstellungen.
+- **Von dir:** Name, E-Mail-Adresse, dein Passwort (nur verschlüsselt, wir können es nicht lesen), deine Rolle im Verein und deine Einstellungen. Wenn du den zweiten Faktor einrichtest, auch dessen Geheimnis (verschlüsselt).
 - **Von deinem Kind:** Vor- und Nachname, Geburtsdatum, Team (mit Art: Stammteam, Zweitteam oder Gast, und Position im Team), Teilgruppen im Team (zum Beispiel Torhüter), Nominierungen zu einzelnen Terminen, Zu- und Absagen, Eintragungen für Dienste und Fahrten, sportliche Angaben (Position, Schusshand, Rückennummer) sowie Leihen an andere Vereine und Vereinswechsel (Zugang oder Abgang, anderer Verein, Datum). Größe, Sitzhöhe und Gewicht nur, wenn der Verein das einschaltet.
 - **Kontaktliste:** Deine Telefonnummer speichern wir nur, wenn du sie unter „Mein Konto“ einträgst. Telefon und E-Mail sieht dein Team nur, wenn du sie einzeln freigibst. Die Freigabe kannst du jederzeit zurücknehmen.
 - **Ausfall:** Wenn dein Kind länger nicht kann, speichern wir nur „nicht verfügbar bis ungefähr [Datum]“. Wir fragen nie nach dem Grund und speichern dabei keine Gesundheitsdaten.

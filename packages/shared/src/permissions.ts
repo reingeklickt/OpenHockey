@@ -1,4 +1,4 @@
-import type { ModuleId } from "./modules";
+import { SENSITIVE_MODULES, type ModuleId } from "./modules";
 import { ADULT_AGE } from "./wellness";
 /**
  * Rechtekern. Reine Funktionen: kein Datenbankzugriff.
@@ -244,6 +244,11 @@ export interface ActorContext {
   playerSubgroups?: { playerId: string; subgroupId: string }[];
   /** M11: aktive Module des Vereins. Der Modul-Guard der API antwortet 404, wenn ein Endpunkt zu einem ausgeschalteten Modul gehört. */
   modules: ReadonlySet<ModuleId>;
+  /**
+   * #324: Ein sensibler Bereich ist an und das Konto hat keinen zweiten Faktor. Dann ruhen die Admin-Rolle und die Rechte auf
+   * sensible Daten (`grantsOf`); alles andere und die eigenen Daten bleiben. Pflichtfeld, damit es niemand vergisst.
+   */
+  mfaMissing: boolean;
 }
 
 export type Resource =
@@ -511,6 +516,12 @@ function clubRolesOf(actor: ActorContext): Role[] {
   return (actor.clubRoles as string[]).filter((r): r is Role => r in ROLE_PERMISSIONS && ROLE_PERMISSIONS[r as Role].scope === "club");
 }
 
+/** #324: Rechte auf sensible Daten und der Bereich, zu dem sie gehören. Sie ruhen ohne zweiten Faktor. */
+export const SENSITIVE_ACTIONS = {
+  "wellness:view": "wellness", "load:view": "load", "fitness:import": "fitness", "health:record": "health", "health:status": "health",
+} as const satisfies Partial<Record<Action, ModuleId>>;
+const SENSITIVE: ReadonlySet<Action> = new Set(Object.keys(SENSITIVE_ACTIONS) as Action[]);
+
 /** Ein Rechtebündel mit Geltungsbereich: `teamId` null = ganzer Verein. */
 export interface Bundle {
   teamId: string | null;
@@ -522,11 +533,27 @@ export interface Bundle {
  * `can()` (über roleGrants) und `visibleTeamIds` lesen nur hieraus; eine neue Rechtequelle ist eine Stelle hier.
  */
 export function grantsOf(actor: ActorContext): Bundle[] {
-  const out: Bundle[] = clubRolesOf(actor).map((r) => ({ teamId: null, actions: ROLE_PERMISSIONS[r].actions }));
-  for (const s of actor.staff) out.push({ teamId: s.teamId, actions: ROLE_PERMISSIONS[s.role].actions });
+  // #324: Ohne zweiten Faktor ruht die Admin-Rolle ganz (sonst gäbe sich ein übernommenes Konto die Rechte einfach selbst).
+  const roles = clubRolesOf(actor).filter((r) => !actor.mfaMissing || r !== "admin");
+  const allowed = (actions: Iterable<Action>) => new Set([...actions].filter((x) => !actor.mfaMissing || !SENSITIVE.has(x)));
+  const out: Bundle[] = roles.map((r) => ({ teamId: null, actions: allowed(ROLE_PERMISSIONS[r].actions) }));
+  for (const s of actor.staff) out.push({ teamId: s.teamId, actions: allowed(ROLE_PERMISSIONS[s.role].actions) });
   // Zweite Sicherung: nur vergebbare Aktionen, auch wenn der Kontext von Hand gebaut wurde.
-  for (const g of actor.groupGrants) out.push({ teamId: g.teamId, actions: new Set([...g.actions].filter((a) => GRANTABLE.has(a))) });
+  for (const g of actor.groupGrants) out.push({ teamId: g.teamId, actions: allowed([...g.actions].filter((a) => GRANTABLE.has(a))) });
   return out;
+}
+
+/**
+ * #324: Braucht die Person hier den zweiten Faktor? Ja, sobald ein sensibler Bereich an ist, für Admins und für alle, die mit
+ * ihren Rechten an Daten eines eingeschalteten sensiblen Bereichs kommen. Unabhängig davon, ob er schon eingerichtet ist.
+ */
+export function mfaRequired(actor: ActorContext): boolean {
+  if (!SENSITIVE_MODULES.some((m) => actor.modules.has(m))) return false;
+  if (actor.clubRoles.includes("admin")) return true;
+  const full = grantsOf({ ...actor, mfaMissing: false });
+  return Object.entries(SENSITIVE_ACTIONS).some(([x, m]) => actor.modules.has(m) && full.some((b) => b.actions.has(x as Action)))
+    // Vitalwerte hängen an `test:manage` mit Teambezug (vitals.controller.ts).
+    || (actor.modules.has("vital") && full.some((b) => b.teamId !== null && b.actions.has("test:manage")));
 }
 
 /** Teams, in denen der Nutzer `action` über ein Bündel hat. "all" = ein Vereinsbündel hat sie. */

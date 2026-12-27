@@ -70,6 +70,8 @@ export default defineConfig({
       env: {
         DATABASE_URL: DB, PORT: String(API), NODE_ENV: "development", APP_SECRET: "e2e-secret-e2e-secret-e2e-secret",
         WEB_URL: `http://localhost:${WEB}`, SMTP_URL: `smtp://127.0.0.1:${SMTP}`, DISABLE_RATE_LIMIT: "1",
+        // #324: Die Pflicht zum zweiten Faktor prüfen die API-Tests; zweiter-faktor.spec.ts prüft Einrichten und Anmelden.
+        MFA_ENFORCE: "0",
         IMPRINT_URL: "https://verein.example/impressum", PRIVACY_URL: "https://verein.example/datenschutz",
         VIDEO_DIR: E2E_VIDEO_DIR, EXTENSIONS_DIR, VIDEO_ANALYSIS_URL: `http://127.0.0.1:${E2E_ANALYSIS.port}`, VIDEO_ANALYSIS_SECRET: E2E_ANALYSIS.secret, FITNESS_TEST_CLOUD_URL: `http://127.0.0.1:${FITNESS}`,
       },

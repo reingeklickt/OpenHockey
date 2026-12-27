@@ -204,7 +204,7 @@ export class ExtensionApiController {
     const [u] = await this.db.select({ locale: s.users.locale }).from(s.users).where(eq(s.users.id, l.userId));
     return {
       clubId: l.clubId, person: personRef(secret, l.clubId, l.userId),
-      role: a.clubRoles.includes("admin") ? "admin" : mayOpenExtension(a, "staff") ? "staff" : "member",
+      role: a.clubRoles.includes("admin") && !a.mfaMissing ? "admin" : mayOpenExtension(a, "staff") ? "staff" : "member",
       staffTeamIds: [...new Set(a.staff.map((x) => x.teamId))], locale: toLocale(u?.locale),
     };
   }

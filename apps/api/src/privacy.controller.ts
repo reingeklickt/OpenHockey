@@ -20,6 +20,7 @@ import { assessmentScoresOf } from "./assessments.controller";
 import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
+import { resetTwoFactor } from "./two-factor";
 import { clubTimezone } from "./event-access";
 import { queuePersonErased, queuePlayerErased } from "./extensions";
 import { endConnections, revokeOnlyChildren } from "./sensitive-consent";
@@ -86,8 +87,8 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   // M22: Die Ansprechperson gehört dem Verein (eigene Frist, retention.ts), nur die Verknüpfung entfällt.
   await tx.update(s.partnerContacts).set({ userId: null }).where(eq(s.partnerContacts.userId, uid));
   await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
+  await resetTwoFactor(tx, uid); // #324, beendet auch alle Sitzungen
   await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
-  await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
   await tx.delete(s.accounts).where(eq(s.accounts.userId, uid));
   // E-Mail steht im Audit der Einladung (und in Einladungen anderer Vereine an diese Adresse).
   const email = u!.email.toLowerCase();
@@ -405,7 +406,7 @@ export class PrivacyController {
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
-      account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
+      account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush, twoFactorEnabled: u!.twoFactorEnabled },
       clubRoles: roles, staff, groups, children, contacts, partnerContacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
       announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });

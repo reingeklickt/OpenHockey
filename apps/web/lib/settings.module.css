@@ -23,3 +23,10 @@
 .license { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); }
 .license > div { flex: 1 1 200px; }
 .subTitle { margin: 0 0 var(--space-sm); }
+/* #324: QR-Code immer dunkel auf hell (helle Grundtöne statt der Rollen), Codes und Schlüssel zum Abschreiben mit gleich breiten Zeichen. */
+.qr { display: block; width: 100%; max-width: 220px; margin: 0 0 var(--space-md); border-radius: var(--radius-md); background: var(--group); fill: var(--text); }
+.key { font-family: ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
+.codes {
+  list-style: none; margin: 0 0 var(--space-lg); padding: var(--space-md) var(--space-lg); display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-sm);
+  background: var(--c-fill); border-radius: var(--radius-md); font-family: ui-monospace, monospace;
+}

@@ -1,12 +1,20 @@
 import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
-import { activeModules, isGrantable, teamsWithAction, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
+import { activeModules, isGrantable, SENSITIVE_MODULES, teamsWithAction, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
 import * as s from "./schema";
 import { staffActiveAt } from "./staff";
 
-/** Lädt den Rechte-Kontext einmal pro Anfrage. Kein Cache. */
-export async function loadActorContext(db: Db | Tx, userId: string, clubId: string): Promise<ActorContext> {
+/**
+ * #324: Gilt die Pflicht zum zweiten Faktor? `MFA_ENFORCE=0` schaltet sie nur für Entwicklung und Tests ab, im Betrieb wirkt der Wert nicht.
+ */
+export const mfaEnforced = (env: NodeJS.ProcessEnv = process.env) => env.NODE_ENV === "production" || env.MFA_ENFORCE !== "0";
+
+/**
+ * Lädt den Rechte-Kontext einmal pro Anfrage. Kein Cache.
+ * `ignoreMfa` nur, wo keine Anmeldung dahintersteht und keine sensiblen Daten herauskommen (Kalender-Abo, wer bekommt eine Nachricht).
+ */
+export async function loadActorContext(db: Db | Tx, userId: string, clubId: string, opts: { ignoreMfa?: boolean } = {}): Promise<ActorContext> {
   const [settings] = await db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
   const roles = await db.select().from(s.clubRoles).where(and(eq(s.clubRoles.userId, userId), eq(s.clubRoles.clubId, clubId)));
   const staff = await db
@@ -36,6 +44,7 @@ export async function loadActorContext(db: Db | Tx, userId: string, clubId: stri
 
   const modules = await loadModules(db, clubId);
   const { groupIds, groupGrants } = await loadGroupGrants(db, userId, clubId, modules.has("groups"));
+  const [account] = await db.select({ mfa: s.users.twoFactorEnabled }).from(s.users).where(eq(s.users.id, userId));
 
   const ms = await membershipsFor([...links.map((l) => l.player.id), ...own.map((p) => p.id)]);
   // M14: Teilgruppen der eigenen Spieler und Kinder (für Mitteilungen an Teilgruppen).
@@ -68,6 +77,7 @@ export async function loadActorContext(db: Db | Tx, userId: string, clubId: stri
     groupIds,
     modules,
     playerSubgroups,
+    mfaMissing: !opts.ignoreMfa && mfaEnforced() && !account?.mfa && SENSITIVE_MODULES.some((m) => modules.has(m)),
   };
 }
 
@@ -81,7 +91,7 @@ export async function actionHolderIds(db: Db | Tx, clubId: string, teamId: strin
     .innerJoin(s.groupMembers, eq(s.groupMembers.groupId, s.groups.id)).where(and(eq(s.groups.clubId, clubId), eq(s.groupGrants.action, action)));
   const out: string[] = [];
   for (const id of new Set([...staff, ...members].map((r) => r.id))) {
-    const teams = teamsWithAction(await loadActorContext(db, id, clubId), action);
+    const teams = teamsWithAction(await loadActorContext(db, id, clubId, { ignoreMfa: true }), action);
     if (teams === "all" || teams.has(teamId)) out.push(id);
   }
   return out;

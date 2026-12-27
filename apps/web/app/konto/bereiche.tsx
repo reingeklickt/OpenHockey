@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import type { useTranslations } from "next-intl";
-import { Bell, CalendarSync, Contact, Database, Film, HeartPulse, Stethoscope, Languages, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bell, CalendarSync, Contact, Database, Film, HeartPulse, Stethoscope, KeyRound, Languages, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
 import { LOCALE_NAMES, toLocale } from "@openhockey/shared";
 import type { Me } from "../../lib/api";
 import { NotificationSettings } from "../../lib/PushSettings";
@@ -10,6 +10,7 @@ import { CalendarFeed } from "../../lib/CalendarFeed";
 import { ParentAccess } from "../../lib/ParentAccess";
 import { ContactSettings } from "../../lib/ContactSettings";
 import { LanguageSettings } from "../../lib/LanguageSettings";
+import { TwoFactorSettings } from "../../lib/TwoFactorSettings";
 import { ThemeSettings } from "../../lib/ThemeSettings";
 import { readContrast, readScheme } from "../../lib/theme";
 import { WellnessConsent } from "../../lib/WellnessConsent";
@@ -17,7 +18,7 @@ import { HealthConsent } from "../../lib/health/HealthConsent";
 import { VideoConsent } from "../../lib/video/VideoConsent";
 
 type T = ReturnType<typeof useTranslations<"konto">>;
-type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "sprache" | "darstellung" | "daten";
+type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "sicherheit" | "sprache" | "darstellung" | "daten";
 
 /**
  * Unterseiten von „Mein Konto“ (Designkonzept 18.12.): die Übersicht zeigt je Bereich eine Zeile mit dem aktuellen Stand,
@@ -77,6 +78,12 @@ export const BEREICHE: Bereich[] = [
     slug: "video", icon: Film, show: (me) => !!me.club && me.modules.includes("video") && (me.kids.length > 0 || me.children.length > 0 || mayRevoke(me, "video")),
     summary: (_, t) => t("bereich.video.stand"),
     render: () => <VideoConsent />,
+  },
+  {
+    // #324: zweiter Faktor (Code aus einer App).
+    slug: "sicherheit", icon: KeyRound, show: () => true,
+    summary: (me, t) => t(me.mfa.missing ? "bereich.sicherheit.fehlt" : "bereich.sicherheit.stand", { state: onOff(me.mfa.enabled, t) }),
+    render: (me) => <TwoFactorSettings me={me} />,
   },
   {
     slug: "sprache", icon: Languages, show: () => true,

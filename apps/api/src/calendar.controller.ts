@@ -52,7 +52,7 @@ export class CalendarFeedController {
     const [feed] = await this.db.select().from(s.calendarFeeds).where(eq(s.calendarFeeds.tokenHash, hashToken(token)));
     if (!feed || !(await feedsEnabled(this.db, feed.clubId))) return notFound();
     // Rechte bei jedem Abruf neu: Kind gewechselt, 16 geworden, Verknüpfung gelöscht → sofort wirksam.
-    const actor = await loadActorContext(this.db, feed.userId, feed.clubId);
+    const actor = await loadActorContext(this.db, feed.userId, feed.clubId, { ignoreMfa: true });
     if (!hasClubRelation(actor)) {
       await this.db.delete(s.calendarFeeds).where(eq(s.calendarFeeds.id, feed.id));
       return notFound();

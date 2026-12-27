@@ -28,7 +28,7 @@ In `.env` setzen:
 | Variable | Wert |
 |---|---|
 | `POSTGRES_PASSWORD` | langes Zufallspasswort (`openssl rand -base64 24`) |
-| `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel verschlüsselt |
+| `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel und die zweiten Faktoren verschlüsselt. Mit einem neuen Wert kann sich niemand mit zweitem Faktor mehr anmelden, bis er mit `mfa:reset` zurückgesetzt ist |
 | `WEB_PORT` | wo die Web-App ohne TLS lauscht. Voreinstellung `127.0.0.1:3000` (nur auf dem Server selbst); nur ändern, wenn der Proxy auf einem anderen Rechner läuft (siehe [TLS-Proxy](#tls-proxy-davor)) |
 | `WEB_URL` | öffentliche Adresse mit `https://`, z. B. `https://openhockey.verein.example` |
 | `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587`. Im Betrieb nur verschlüsselt, siehe [Mail](#mail) |
@@ -140,6 +140,22 @@ docker compose run --rm api pnpm club:create \
 - Kommt keine Mail (Mailserver falsch eingestellt, Link abgelaufen): Einstellung prüfen und `docker compose run --rm api pnpm club:create --resend --admin-email vorstand@verein.example` (bei mehreren Vereinen zusätzlich `--club-id <ID>`). Alternativ „Passwort vergessen“ auf der Anmeldeseite. Sobald das Passwort gesetzt ist, gelten ältere Links aus früheren Mails nicht mehr.
 - Gibt es zu der E-Mail noch kein Konto, bricht `--resend` ab (Schutz gegen Tippfehler). Einen weiteren Admin legt `--resend` nur mit zusätzlich `--admin-name "Vorname Nachname"` an.
 - Danach meldet sich der Admin an, legt unter **Stammdaten** Saison und Teams an, importiert Spieler (CSV) und lädt unter **Verwaltung** weitere Personen ein.
+
+## Zweiter Faktor
+
+Jede Person kann unter „Mein Konto“ → „Anmeldung und Sicherheit“ einen zweiten Faktor (Code aus einer App) einrichten. Sobald ein Bereich mit sensiblen Daten an ist (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte), ist er Pflicht für Admins und für alle, die diese Daten sehen dürfen. Ohne ihn ruhen diese Rechte und die Admin-Rolle, das Konto selbst funktioniert weiter und zeigt einen Hinweis mit Link.
+
+Handy verloren:
+
+- Mit einem Wiederherstellungscode anmelden, abschalten und neu einrichten.
+- Keine Codes mehr: Ein anderer Admin setzt den Faktor unter „Verwaltung“ bei der Person zurück (nur, wenn das Konto allein zu diesem Verein gehört).
+- Einzige Admin-Person oder Konto in mehreren Vereinen: auf dem Server, nachdem klar ist, dass die Bitte wirklich von der Person kommt:
+
+```bash
+docker compose run --rm api pnpm mfa:reset person@verein.example
+```
+
+Beide Wege beenden alle Sitzungen, stehen im Audit-Log und gehen als Mail an die Person.
 
 ## Sicherung
 
@@ -308,5 +324,6 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
 - [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))
 - [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“, „Körper- und Vitalwerte“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind und eine datenschutzbeauftragte Person benannt ist ([DSFA-Vorlage](datenschutz/DSFA-Vorlage.md), [Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
+- [ ] Mindestens zwei Admins mit eingerichtetem zweitem Faktor und gesicherten Wiederherstellungscodes, bevor ein Bereich mit sensiblen Daten angeht
 - [ ] Bereich „Einschätzungen“ bleibt aus, bis eine schlanke Datenschutz-Folgenabschätzung erstellt ist ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))
 - [ ] Bereich „Spiele und Statistik“: schlanke Datenschutz-Folgenabschätzung erstellt oder den Bereich unter **Einstellungen** → „Bereiche“ ausgeschaltet ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))

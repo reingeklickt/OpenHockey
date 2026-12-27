@@ -51,6 +51,8 @@ export const users = pgTable(
      * (`apps/api/src/retention.ts`); nach ACCOUNT_ARCHIVE_DAYS wird das Konto deaktiviert (anonymisiert).
      */
     archivedAt: ts("archived_at"),
+    /** #324: zweiter Faktor eingerichtet und bestätigt. Setzt nur Better Auth bzw. `resetTwoFactor`. */
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -91,6 +93,21 @@ export const verifications = pgTable("verifications", {
   expiresAt: ts("expires_at").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+/**
+ * #324: zweiter Faktor je Konto (Better-Auth-Plugin `twoFactor`, Feldnamen gibt das Plugin vor). Geheimnis und Wiederherstellungscodes
+ * liegen verschlüsselt mit APP_SECRET. `verified` false = begonnen, aber noch nicht mit einem Code bestätigt.
+ */
+export const twoFactors = pgTable("two_factors", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }).unique(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  verified: boolean("verified").notNull().default(false),
+  failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+  lockedUntil: ts("locked_until"),
+  createdAt: ts("created_at").notNull().defaultNow(),
 });
 
 export const clubs = pgTable("clubs", {

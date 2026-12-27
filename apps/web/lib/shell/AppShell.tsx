@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -8,7 +9,11 @@ import { api, setClub, useMe, type Me } from "../api";
 import { removeOnLogout } from "../push";
 import { rsvpScope, showsRsvpQueue, syncRsvps } from "../rsvp-queue";
 import { AREAS, clubTileBack, isActive, SECTIONS, visibleNav, type NavItem } from "./nav";
+import { Notice } from "../ui/Blocks";
 import s from "./shell.module.css";
+
+/** Hier richtet man den zweiten Faktor ein, dort braucht es den Hinweis nicht. */
+const MFA_PATH = "/konto/sicherheit";
 
 const HEX = /^#[0-9A-F]{6}$/i;
 
@@ -132,6 +137,8 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
         {/* Usability-Review U7: Detailseiten zeigen über dem Titel, wohin es zurückgeht. */}
         {up && <a href={up.href} className={s.back}><ChevronLeft size={18} aria-hidden />{up.label}</a>}
         <h1>{title}</h1>
+        {/* #324: Ohne zweiten Faktor ruhen Rechte. Sagen, warum Bereiche fehlen, statt still leere Menüs zu zeigen. */}
+        {me?.mfa.missing && path && path !== MFA_PATH && <Notice tone="warning">{t("zweiterFaktorFehlt")} <Link href={MFA_PATH}>{t("zweitenFaktorEinrichten")}</Link></Notice>}
         {area && <Suspense><AreaTabs area={area} me={me} path={path} /></Suspense>}
         {children}
       </main>

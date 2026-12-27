@@ -1,6 +1,7 @@
 import { BadRequestException, CanActivate, ExecutionContext, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import type { ModuleId } from "@openhockey/shared";
+import type { IncomingHttpHeaders } from "node:http";
+import type { ActorContext, ModuleId } from "@openhockey/shared";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, eq } from "drizzle-orm";
 import { clubsOf, loadActorContext, schema as s, type Db } from "@openhockey/db";
@@ -15,6 +16,15 @@ export function teamIdOf(req: { route?: { path?: unknown }; params?: Record<stri
   const path = req.route?.path;
   const id = req.params?.teamId ?? (typeof path === "string" && path.startsWith("/teams/:id") ? req.params?.id : undefined);
   return typeof id === "string" && UUID.test(id) ? id : null;
+}
+
+/** Anfrage hinter dem `AuthGuard`. */
+export interface SignedInRequest {
+  headers: IncomingHttpHeaders;
+  user: { id: string; twoFactorEnabled?: boolean | null };
+  sessionId: string;
+  actor: ActorContext | null;
+  needsClubChoice?: boolean;
 }
 
 /** Prüft Session (Better Auth) und lädt den Rechte-Kontext pro Anfrage, ohne Cache. */
@@ -37,6 +47,7 @@ export class AuthGuard implements CanActivate {
     } else if (clubs.length === 1) clubId = clubs[0];
     // Mehrere Vereine ohne Header: kein Kontext. /me funktioniert (liefert die Vereinsliste), alles andere antwortet 400 (requireActor).
     req.user = user;
+    req.sessionId = session.session.id;
     req.clubs = clubs;
     req.needsClubChoice = !clubId && clubs.length > 1;
     req.actor = clubId ? await loadActorContext(this.db, user.id, clubId) : null;
