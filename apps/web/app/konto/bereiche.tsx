@@ -1,8 +1,8 @@
 "use client";
 import type { ReactNode } from "react";
 import type { useTranslations } from "next-intl";
-import { Bell, CalendarSync, Contact, Database, Film, HeartPulse, Stethoscope, KeyRound, Languages, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
-import { LOCALE_NAMES, toLocale } from "@openhockey/shared";
+import { Bell, CalendarSync, Contact, Database, Eye, Film, HeartPulse, Stethoscope, KeyRound, Languages, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
+import { LOCALE_NAMES, SENSITIVE_MODULES, toLocale } from "@openhockey/shared";
 import type { Me } from "../../lib/api";
 import { NotificationSettings } from "../../lib/PushSettings";
 import { PrivacySettings } from "../../lib/PrivacySettings";
@@ -15,10 +15,11 @@ import { ThemeSettings } from "../../lib/ThemeSettings";
 import { readContrast, readScheme } from "../../lib/theme";
 import { WellnessConsent } from "../../lib/WellnessConsent";
 import { HealthConsent } from "../../lib/health/HealthConsent";
+import { AccessLog } from "../../lib/AccessLog";
 import { VideoConsent } from "../../lib/video/VideoConsent";
 
 type T = ReturnType<typeof useTranslations<"konto">>;
-type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "sicherheit" | "sprache" | "darstellung" | "daten";
+type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "zugriffe" | "sicherheit" | "sprache" | "darstellung" | "daten";
 
 /**
  * Unterseiten von „Mein Konto“ (Designkonzept 18.12.): die Übersicht zeigt je Bereich eine Zeile mit dem aktuellen Stand,
@@ -78,6 +79,12 @@ export const BEREICHE: Bereich[] = [
     slug: "video", icon: Film, show: (me) => !!me.club && me.modules.includes("video") && (me.kids.length > 0 || me.children.length > 0 || mayRevoke(me, "video")),
     summary: (_, t) => t("bereich.video.stand"),
     render: () => <VideoConsent />,
+  },
+  {
+    // #325: Lesezugriffe auf Wellness, Belastung, Fitnessdaten, Vitalwerte und Gesundheit.
+    slug: "zugriffe", icon: Eye, show: (me) => !!me.club && SENSITIVE_MODULES.some((m) => me.modules.includes(m)) && (me.kids.length > 0 || me.children.length > 0),
+    summary: (_, t) => t("bereich.zugriffe.stand"),
+    render: () => <AccessLog />,
   },
   {
     // #324: zweiter Faktor (Code aus einer App).

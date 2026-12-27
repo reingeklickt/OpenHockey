@@ -67,5 +67,12 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await page.goto("/konto/wellness");
     await expect(page.getByRole("heading", { name: "Verlauf von Ben" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Stimmung" })).toBeVisible();
+
+    // #325: Die Familie sieht, dass der Trainer die Werte geöffnet hat.
+    await page.goto("/konto");
+    await page.getByRole("link", { name: /Wer hat gelesen/ }).click();
+    const log = page.getByRole("region", { name: "Zugriffe auf Daten von Ben" });
+    await expect(log.getByText(/Wellness, Übersicht im Team/).first()).toBeVisible();
+    await expect(log.getByText(/Wellness, Antworten eines Tages/).first()).toBeVisible();
   });
 });

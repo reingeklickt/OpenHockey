@@ -1,7 +1,7 @@
 import type { VideoStorage } from "./video-storage";
 import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import { schema as s, type Db } from "@openhockey/db";
-import { ASSESSMENT_RETENTION_DAYS, HEALTH_PURPOSE, HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, PARTNER_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
+import { ASSESSMENT_RETENTION_DAYS, HEALTH_PURPOSE, HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, PARTNER_RETENTION_DAYS, SENSITIVE_LOG_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
 import { anonymizeAccount } from "./privacy.controller";
 import { consentStates } from "./sensitive-consent";
 
@@ -30,7 +30,7 @@ export const ANNOUNCEMENT_RETENTION_DAYS = 365;
 export const ATTENDANCE_RETENTION_DAYS = 730;
 
 /** Fragebögen (v0.9.0 Teil D): Durchgänge 12 Monate nach ihrem Schluss, mit Antworten und daraus entstandenen Messwerten. */
-export { HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, PARTNER_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS };
+export { HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, PARTNER_RETENTION_DAYS, SENSITIVE_LOG_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS };
 
 /** Beginn des Jahres, vor dem Nachweise gelöscht werden (UTC): Ereignis 2023 bleibt bis Ende 2026. */
 export function proofCutoff(now: Date): Date {
@@ -45,7 +45,7 @@ const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE c
   OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
-export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; vital: number; vitalLog: number; health: number; healthLog: number; fitnessStatus: number; videos: number; measures: number; assessments: number; partners: number; partnerContacts: number; archived: number; unarchived: number; deactivated: number }
+export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; vital: number; vitalLog: number; sensitiveLog: number; health: number; healthLog: number; fitnessStatus: number; videos: number; measures: number; assessments: number; partners: number; partnerContacts: number; archived: number; unarchived: number; deactivated: number }
 
 /** v0.9.0 Teil K: abgebrochene Uploads (Status „uploading“) gelten nach so vielen Tagen als aufgegeben. */
 export const VIDEO_UPLOAD_ABANDON_DAYS = 2;
@@ -170,6 +170,8 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
   }
   const vitalLog = await db.delete(s.vitalAccessLog).where(lt(s.vitalAccessLog.at, new Date(now.getTime() - VITAL_LOG_RETENTION_DAYS * DAY)))
     .returning({ id: s.vitalAccessLog.id });
+  const sensitiveLog = await db.delete(s.sensitiveAccessLog).where(lt(s.sensitiveAccessLog.at, new Date(now.getTime() - SENSITIVE_LOG_RETENTION_DAYS * DAY)))
+    .returning({ id: s.sensitiveAccessLog.id });
 
   // v0.9.0 Teil K: Videos nach ihrer Löschfrist (je Verein, Standard 12 Monate) und aufgegebene Uploads; Marker, Clips,
   // Kommentare und Freigaben fallen per ON DELETE CASCADE mit, Freigaben einzelner Clips ausdrücklich.
@@ -218,5 +220,5 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, health, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, assessments: assessments.length, partners: partners.length, partnerContacts: partnerContacts.length, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, sensitiveLog: sensitiveLog.length, health, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, assessments: assessments.length, partners: partners.length, partnerContacts: partnerContacts.length, archived: archived.length, unarchived: unarchived.length, deactivated };
 }

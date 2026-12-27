@@ -157,6 +157,16 @@ docker compose run --rm api pnpm mfa:reset person@verein.example
 
 Beide Wege beenden alle Sitzungen, stehen im Audit-Log und gehen als Mail an die Person.
 
+## Vollständige Auskunft für Familien ohne Konto
+
+Spieler und Eltern laden ihre vollständige Auskunft unter „Mein Konto“ → „Meine Daten“. Ruft ein Admin sie unter „Stammdaten“ ab, fehlen sensible Daten (Gesundheit, Spielfähigkeit, Vitalwerte, Wellness, Belastung, Fitnessdaten). Am einfachsten lädt der Verein die Familie zu einem Konto ein. Will sie keines, erstellt der Betreiber die Datei, nachdem klar ist, dass die Bitte wirklich von der Familie kommt. Die ID des Spielers steht in der Adresse seiner Profilseite (`/spieler/<ID>`):
+
+```bash
+(umask 077; docker compose run --rm -T api pnpm --silent player:export <ID> > auskunft.json)
+```
+
+Die Datei enthält Gesundheitsdaten: sicher übergeben (nicht als einfache Mail) und danach löschen. Der Abruf steht im Audit-Log und im Protokoll, das die Familie sieht.
+
 ## Sicherung
 
 Der Dienst `backup` sichert die Datenbank jede Nacht um 3 Uhr (Zeitzone `BACKUP_TZ`, Voreinstellung Europe/Berlin) nach `backups/`:

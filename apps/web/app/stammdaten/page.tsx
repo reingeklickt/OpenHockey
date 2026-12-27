@@ -453,7 +453,7 @@ export default function Stammdaten() {
                         {isAdmin && (<>
                           <h4 className={st.panelTitle}>{tr("daten")}</h4>
                           <Actions>
-                            <Button onPress={() => act(() => download(`/players/${p.id}/export`, `auskunft-${p.firstName}-${p.lastName}.json`), undefined, p.id)}>{tr("auskunftJson")}</Button>
+                            <Button onPress={() => act(() => download(`/players/${p.id}/export`, `auskunft-${p.firstName}-${p.lastName}.json`), tr("auskunftOhneSensible"), p.id)}>{tr("auskunftJson")}</Button>
                             {p.account && p.account.status !== "pending" && <Button onPress={async () => {
                               if (await confirm({ title: tr("spielerkontoVonTrennen", { firstName: p.firstName }), confirm: tr("kontoTrennen"), message: tr("dasKontoBleibtBestehen", { firstName: p.firstName }) }))
                                 await act(() => api(`/players/${p.id}/account/unlink`, { method: "POST", body: {} }), tr("spielerkontoGetrennt"), p.id);

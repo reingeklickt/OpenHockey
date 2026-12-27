@@ -14,6 +14,7 @@ import { openTimedRounds } from "./survey-rounds";
 import { consentStates, deletePurposeValues, insertConsent, minorsAllowed, mayRevokeOwnConsent, minorsAllowedFor, offeredPurposes, revokeAndDelete, revokeOnlyChildren, revokeOwnConsent, shownConsentText, staffReadable } from "./sensitive-consent";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
+import { logSensitiveAccess } from "./sensitive-log";
 import { CONFIG, DB } from "./tokens";
 
 const setupSchema = z.object({
@@ -265,6 +266,7 @@ export class WellnessController {
     const from = localDate(new Date(now.getTime() - (w * 7 - 1) * 86400_000), tz);
     // Ohne gültige Einwilligung (z. B. neues eigenes Spielerkonto) sieht nur die betroffene Seite die Werte.
     const rows = await this.dailyValues(a.clubId, [id], metrics.map((m) => m.id), from, to, own ? undefined : await staffReadable(this.db, a.clubId, [p], "wellness", now));
+    if (rows.length) await logSensitiveAccess(this.db, a, "wellness", "player", [id], now);
     return {
       weeks: w, from, to,
       metrics: metrics.map((m) => ({ ...this.view(m), points: rows.filter((r) => r.metricId === m.id).map((r) => ({ day: r.day, value: Number(r.value) })) })),
@@ -300,6 +302,7 @@ export class WellnessController {
     const from = new Date(at.getTime() - WELLNESS_BASELINE_DAYS * 86400_000).toISOString().slice(0, 10);
     const rows = await this.dailyValues(a.clubId, players.map((p) => p.id), metrics.map((m) => m.id), from, day, await staffReadable(this.db, a.clubId, players, "wellness", now));
     const st = await consentStates(this.db, a.clubId, players, "wellness", now);
+    await logSensitiveAccess(this.db, a, "wellness", "team", rows.filter((r) => r.day === day).map((r) => r.playerId), now);
     return {
       date: day, metrics: metrics.map((m) => this.view(m)),
       players: players.filter((p) => st.get(p.id) === "ok" || rows.some((r) => r.playerId === p.id)).map((p) => {

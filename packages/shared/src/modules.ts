@@ -103,7 +103,7 @@ export const MODULES = {
     description: "Täglicher Check-in (Schlaf, Frische, Muskelkater, Stress, Stimmung) als Messwerte. Nur mit Einwilligung, lesen nur Cheftrainer und Co-Trainer.",
     default: false,
     requires: ["surveys"],
-    tables: [],
+    tables: ["sensitive_access_log"],
   },
   load: {
     name: "Belastung",

@@ -108,28 +108,28 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Erholung und Verfassung der Spieler im Blick behalten, um Training und Belastung anzupassen (täglicher Check-in).
 - **Betroffene:** Spieler der Teams mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und antworten stellvertretend), Cheftrainer und Co-Trainer (lesen).
-- **Daten:** je Tag Schlafqualität, Schlafdauer, Frische, Muskelkater, Stress und Stimmung als Messwerte (Skala 1–5 bzw. Stunden), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf). **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Daten:** je Tag Schlafqualität, Schlafdauer, Frische, Muskelkater, Stress und Stimmung als Messwerte (Skala 1–5 bzw. Stunden), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf). **Gesundheitsdaten nach Art. 9 DSGVO.** Dazu ein Protokoll, wer aus dem Verein die Werte wann gelesen hat (ohne Werte).
 - **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a in Verbindung mit Art. 6 Abs. 1 lit. a DSGVO; Volljährige willigen selbst ein, für Minderjährige ein Elternteil, und nur wenn der Verein den Schalter „Wellness und Belastung auch für Minderjährige“ eingeschaltet hat; Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Ohne gültige Einwilligung fragt OpenHockey nicht und speichert nichts (Prüfung im Server). Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
 - **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `wellness:view` hat (Standard Cheftrainer und Co-Trainer, sonst nur ausdrücklich vom Admin vergeben). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
-- **Frist:** 12 Monate nach der Messung (Löschkonzept `wellness`); Widerruf löscht alle Wellness-Werte des Spielers sofort; Ausschalten des Schalters für Minderjährige löscht ihre Werte und beendet ihre Einwilligungen; Anonymisieren löscht alle Wellness-Werte. Die Einwilligung selbst bleibt als Nachweis (Frist wie andere Einwilligungen).
+- **Frist:** 12 Monate nach der Messung (Löschkonzept `wellness`); Widerruf löscht alle Wellness-Werte des Spielers sofort; Ausschalten des Schalters für Minderjährige löscht ihre Werte und beendet ihre Einwilligungen; Anonymisieren löscht alle Wellness-Werte. Die Einwilligung selbst bleibt als Nachweis (Frist wie andere Einwilligungen). Protokoll der Lesezugriffe 12 Monate (`leseprotokoll`).
 
 ## 2k. Belastung (v0.9.0, Modul Standard aus)
 
 - **Zweck:** Trainings- und Spielbelastung steuern und Veränderungen gegenüber den eigenen letzten Wochen sehen (Verhältnis der letzten 7 zu den letzten 28 Tagen, keine Vorhersage von Verletzungen, siehe [Belastung](../Belastung.md)).
 - **Betroffene:** Spieler der Teams mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und antworten stellvertretend), Cheftrainer und Co-Trainer (lesen und einstellen).
-- **Daten:** je Training oder Spiel die empfundene Anstrengung (0–10) und die Minuten, daraus gerechnet die Belastung der Einheit (Anstrengung × Minuten), von Spieler oder Eltern bestätigte Ruhetage (Belastung 0 an einem Tag), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf); je Team die Berechnungsmethode und die Bereichsgrenzen. Das Verhältnis wird beim Lesen gerechnet und nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Daten:** je Training oder Spiel die empfundene Anstrengung (0–10) und die Minuten, daraus gerechnet die Belastung der Einheit (Anstrengung × Minuten), von Spieler oder Eltern bestätigte Ruhetage (Belastung 0 an einem Tag), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf); je Team die Berechnungsmethode und die Bereichsgrenzen. Das Verhältnis wird beim Lesen gerechnet und nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.** Dazu ein Protokoll, wer aus dem Verein die Werte wann gelesen hat (ohne Werte).
 - **Rechtsgrundlage (Vorschlag):** wie Wellness (2j): ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO, eigene Einwilligung (Zweck `load`) getrennt von Wellness; Minderjährige nur mit dem gemeinsamen Vereinsschalter „Wellness und Belastung auch für Minderjährige“. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
 - **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `load:view` hat (Standard Cheftrainer und Co-Trainer). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
-- **Frist:** 12 Monate nach der Messung (Löschkonzept `belastung`); Widerruf löscht alle Belastungswerte des Spielers sofort, auch die gerechneten; Ausschalten des Schalters für Minderjährige löscht ihre Werte; Anonymisieren löscht alle Belastungswerte.
+- **Frist:** 12 Monate nach der Messung (Löschkonzept `belastung`); Widerruf löscht alle Belastungswerte des Spielers sofort, auch die gerechneten; Ausschalten des Schalters für Minderjährige löscht ihre Werte; Anonymisieren löscht alle Belastungswerte. Protokoll der Lesezugriffe 12 Monate (`leseprotokoll`).
 
 ## 2l. Fitnessdaten aus Dateien und vom Anbieterkonto (v0.9.0, Modul Standard aus)
 
 - **Zweck:** Werte aus Uhr, Brustgurt oder App für Belastung und Wellness nutzen, ohne sie von Hand abzutippen.
 - **Betroffene:** Spieler mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und übernehmen), Cheftrainer und Co-Trainer (übernehmen mit `fitness:import`, lesen wie Wellness und Belastung).
-- **Daten:** je Tag Trainingsminuten, Anstrengung, Belastung, Ruhepuls, Schlafdauer als Messwerte mit Quelle (`adapter:csv`) und Kennung aus der Datei, wer übernommen hat und wann (Protokoll); die Einwilligung. Die Datei selbst wird nicht gespeichert. Beim Anbieterkonto (nur wenn der Verein Zugangsdaten hinterlegt hat) dazu Kontokennung beim Anbieter, Zugangsschlüssel (verschlüsselt), wer wann verbunden hat und der letzte Abruf; geholt werden nur Trainingsminuten, Anstrengung und Schlafdauer. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Daten:** je Tag Trainingsminuten, Anstrengung, Belastung, Ruhepuls, Schlafdauer als Messwerte mit Quelle (`adapter:csv`) und Kennung aus der Datei, wer übernommen hat und wann (Protokoll); die Einwilligung. Die Datei selbst wird nicht gespeichert. Beim Anbieterkonto (nur wenn der Verein Zugangsdaten hinterlegt hat) dazu Kontokennung beim Anbieter, Zugangsschlüssel (verschlüsselt), wer wann verbunden hat und der letzte Abruf; geholt werden nur Trainingsminuten, Anstrengung und Schlafdauer. **Gesundheitsdaten nach Art. 9 DSGVO.** Dazu ein Protokoll, wer aus dem Verein die Werte wann gelesen hat (ohne Werte).
 - **Rechtsgrundlage (Vorschlag):** ausdrückliche Einwilligung je Quelle (Zweck `fitness:csv` bzw. `fitness:<anbieter>`), Minderjährige nur mit dem gemeinsamen Vereinsschalter. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
 - **Empfänger:** wie Wellness (2j) und Belastung (2k). Beim Anbieterkonto ist der Anbieter Quelle der Daten (eigener Verantwortlicher). Er erfährt, dass das Konto mit der Anwendung des Vereins verbunden ist, und bekommt eine zufällige Kennung, aber keine Daten aus OpenHockey.
-- **Frist:** wie die Kategorie (12 Monate nach der Messung); Widerruf löscht sofort alle Werte dieser Quelle (andere Quellen bleiben) und beendet eine Verbindung zum Anbieter; Anonymisieren löscht alle Wellness- und Belastungswerte.
+- **Frist:** wie die Kategorie (12 Monate nach der Messung); Widerruf löscht sofort alle Werte dieser Quelle (andere Quellen bleiben) und beendet eine Verbindung zum Anbieter; Anonymisieren löscht alle Wellness- und Belastungswerte. Protokoll der Lesezugriffe 12 Monate (`leseprotokoll`).
 
 ## 2m. Gesundheit (v0.9.0, Modul Standard aus)
 
@@ -243,7 +243,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Betroffene:** Eltern, Spieler.
 - **Daten:** Auskunftsexport, Löschanträge, Einwilligungen mit Textversion und Zeitpunkt.
 - **Widerruf durch Eltern:** bis zum 18. Geburtstag des Kindes, auch wenn das Kind ab der Altersgrenze selbst entscheidet; dann endet nur die eigene Einwilligung des Elternteils (Folgen für die Daten siehe [Löschkonzept](Loeschkonzept.md#löschen-auf-anfrage)).
-- **Empfänger:** Admins.
+- **Empfänger:** Admins; die Auskunft für Admins enthält keine sensiblen Daten (Gesundheit, Spielfähigkeit, Vitalwerte, Wellness, Belastung, Fitnessdaten), vollständig bekommt sie die betroffene Person selbst oder auf ihre Bitte der Betreiber für sie.
 - **Frist:** Erteilte Einwilligungen bis zur Anonymisierung; widerrufene als Nachweis bis zum Ende des dritten Jahres nach dem Widerruf (§§ 195, 199 BGB, § 31 OWiG); siehe Löschkonzept.
 
 ## 8. Audit-Log und Sicherungen

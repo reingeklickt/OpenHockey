@@ -10,6 +10,7 @@ import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { assertPartnerLink } from "./partners.controller";
+import { withGrantNotice } from "./sensitive-grants";
 import { DB } from "./tokens";
 
 /** Datum JJJJ-MM-TT als Tagesbeginn UTC (Amtszeiten sind tagesgenau genug; die Uhrzeit zählt nicht). */
@@ -185,11 +186,11 @@ export class GroupsController {
     await this.group(this.db, a, id);
     for (const g of grants) if (g.functionId) await this.fn(this.db, id, g.functionId);
     const rows = [...new Map(grants.flatMap((g) => g.actions.map((action) => [`${g.functionId}|${action}`, { groupId: id, functionId: g.functionId, action }]))).values()];
-    return writeWithAudit(this.db, a, "group:manage", { op: "grants:set", groupId: id, grants }, async (tx) => {
+    return writeWithAudit(this.db, a, "group:manage", { op: "grants:set", groupId: id, grants }, (tx) => withGrantNotice(tx, a.clubId, async () => {
       await tx.delete(s.groupGrants).where(eq(s.groupGrants.groupId, id));
       if (rows.length) await tx.insert(s.groupGrants).values(rows);
       return { grants };
-    });
+    }));
   }
 
   /** Person in die Gruppe aufnehmen (Amtszeit ab heute oder ab Datum). Nur Personen, die schon zum Verein gehören; neue Personen über die Einladung. */
@@ -202,11 +203,11 @@ export class GroupsController {
     // Mandantentrennung: kein fremdes Konto per ID in den Verein holen.
     if (!(await personInClub(this.db, input.userId, a.clubId))) throw invalidInput("Person gehört nicht zum Verein. Neue Personen bitte einladen.");
     const validFrom = input.validFrom ? day(input.validFrom) : new Date();
-    return writeWithAudit(this.db, a, "group:manage", { op: "member:add", groupId: id, userId: input.userId, functionId: input.functionId }, async (tx) => {
+    return writeWithAudit(this.db, a, "group:manage", { op: "member:add", groupId: id, userId: input.userId, functionId: input.functionId }, (tx) => withGrantNotice(tx, a.clubId, async () => {
       const [m] = await tx.insert(s.groupMembers).values({ groupId: id, userId: input.userId, functionId: input.functionId, validFrom }).returning()
         .catch((e) => this.duplicate(e));
       return m!;
-    });
+    }));
   }
 
   /** Amtszeit beenden (Historie bleibt). Ohne Datum: jetzt. */

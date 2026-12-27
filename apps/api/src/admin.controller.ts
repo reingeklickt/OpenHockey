@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, licensesSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, toLocale, type ActorContext, type InviteUserInput, type License } from "@openhockey/shared";
 import { addStaffEntry, clubsOf, enqueueSystemMail, staffNotEndedAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
+import { withGrantNotice } from "./sensitive-grants";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { assertNotLastAdmin, personInClub, releaseFutureDuties, removeFromClub } from "./club-leave";
@@ -97,15 +98,8 @@ export async function linkPlayerAccount(tx: Tx, clubId: string, userId: string, 
   if (done.length === 0) throw new ConflictException("Der Spieler hat schon ein Konto.");
 }
 
-/** Überträgt Rollen, Teams und Kinder auf ein Konto. Idempotent. */
-export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Grants) {
-  if (g.clubRole) await tx.insert(s.clubRoles).values({ userId, clubId, role: g.clubRole }).onConflictDoNothing();
-  for (const x of g.staff) {
-    await addStaffEntry(tx, { userId, teamId: x.teamId, role: x.role, title: x.title, validFrom: x.validFrom ? new Date(x.validFrom) : undefined, validTo: x.validTo ? new Date(x.validTo) : null });
-  }
-  await addLicenses(tx, userId, clubId, g.licenses ?? []);
-  if (g.playerSelfId) await linkPlayerAccount(tx, clubId, userId, g.playerSelfId);
-  // M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent).
+/** M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent). */
+async function joinGroups(tx: Tx, userId: string, g: Grants) {
   for (const x of groupsOf(g)) {
     const now = new Date();
     const validTo = x.validTo ? new Date(x.validTo) : null;
@@ -114,6 +108,17 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
       x.functionId ? eq(s.groupMembers.functionId, x.functionId) : isNull(s.groupMembers.functionId), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
     if (running.length === 0) await tx.insert(s.groupMembers).values({ groupId: x.groupId, userId, functionId: x.functionId, validFrom: now, validTo });
   }
+}
+
+/** Überträgt Rollen, Teams und Kinder auf ein Konto. Idempotent. */
+export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Grants) {
+  if (g.clubRole) await tx.insert(s.clubRoles).values({ userId, clubId, role: g.clubRole }).onConflictDoNothing();
+  for (const x of g.staff) {
+    await addStaffEntry(tx, { userId, teamId: x.teamId, role: x.role, title: x.title, validFrom: x.validFrom ? new Date(x.validFrom) : undefined, validTo: x.validTo ? new Date(x.validTo) : null });
+  }
+  await addLicenses(tx, userId, clubId, g.licenses ?? []);
+  if (g.playerSelfId) await linkPlayerAccount(tx, clubId, userId, g.playerSelfId);
+  if (groupsOf(g).length) await withGrantNotice(tx, clubId, () => joinGroups(tx, userId, g));
   if (g.partnerContactIds?.length) {
     await tx.update(s.partnerContacts).set({ userId }).where(and(inArray(s.partnerContacts.id, g.partnerContactIds), eq(s.partnerContacts.clubId, clubId)));
   }

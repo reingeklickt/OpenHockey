@@ -252,6 +252,10 @@
         "titel": "Anmeldung und Sicherheit",
         "stand": "Zweiter Faktor {state}",
         "fehlt": "Zweiter Faktor fehlt noch"
+      },
+      "zugriffe": {
+        "titel": "Wer hat gelesen",
+        "stand": "Zugriffe des Vereins auf sensible Daten"
       }
     }
   },
@@ -2714,7 +2718,8 @@
     "importErgebnis": "{created} Spieler importiert, {invited, plural, one {# Einladung} other {# Einladungen}} verschickt.",
     "wechselfristVon": "Wechselfrist von (optional)",
     "wechselfristBis": "Wechselfrist bis (optional)",
-    "wechselfristVonBis": ", Wechselfrist {von} bis {bis}"
+    "wechselfristVonBis": ", Wechselfrist {von} bis {bis}",
+    "auskunftOhneSensible": "Auskunft heruntergeladen. Sensible Daten wie Gesundheit und Wellness stehen nur in der Auskunft, die Spieler oder Eltern selbst laden."
   },
   "vereinsfarbe": {
     "vereinsfarbeGespeichert": "Vereinsfarbe gespeichert",
@@ -4166,5 +4171,42 @@
     "abschaltenFolge": "Danach reicht zur Anmeldung wieder dein Passwort.",
     "abschaltenPflicht": "In deinem Verein ist er für deine Rechte Pflicht. Ohne ihn ruhen sie, bis du ihn wieder einrichtest.",
     "fehler": "Das hat nicht geklappt."
+  },
+  "zugriffe": {
+    "titel": "Wer hat gelesen",
+    "titelVon": "Zugriffe auf Daten von {name}",
+    "keineSpieler": "Zu deinem Konto gehört kein Spieler, für den du das sehen darfst.",
+    "keiner": "Noch hat niemand aus dem Verein gelesen.",
+    "ohnePerson": "ohne Namen (gelöschtes Konto oder Betreiber)",
+    "mal": "({count} ×)",
+    "hinweis": "Hier steht, wer aus dem Verein sensible Daten geöffnet hat, nicht deine eigenen Zugriffe. Das Protokoll lässt sich nicht ändern und wird nach 12 Monaten gelöscht (bei Gesundheit erst, wenn der gelesene Eintrag nicht mehr existiert). Gezeigt werden die letzten 200 Einträge, alle stehen in der Auskunft unter „Meine Daten“.",
+    "aktion": {
+      "wellness": {
+        "team": "Wellness, Übersicht im Team",
+        "player": "Wellness, Verlauf",
+        "survey": "Wellness, Antworten eines Tages",
+        "export": "Wellness, Auskunft erstellt"
+      },
+      "load": {
+        "team": "Belastung, Übersicht im Team",
+        "player": "Belastung, Verlauf",
+        "survey": "Belastung, Antworten nach einer Einheit",
+        "export": "Belastung, Auskunft erstellt"
+      },
+      "fitness": {
+        "player": "Fitnessdatei geprüft",
+        "export": "Fitnessdaten, Auskunft erstellt"
+      },
+      "health": {
+        "view_list": "Gesundheit, Übersicht im Team",
+        "view_record": "Gesundheit, Einträge geöffnet",
+        "export": "Gesundheit, Auskunft erstellt"
+      },
+      "vital": {
+        "view": "Vitalwerte gelesen",
+        "add": "Vitalwerte eingetragen",
+        "remove": "Vitalwert gelöscht"
+      }
+    }
   }
 }

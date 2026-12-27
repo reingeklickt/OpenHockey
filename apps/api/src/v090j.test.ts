@@ -153,8 +153,8 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
   });
 
   it("Auskunft enthält Gesundheit und wird protokolliert; Löschfrist für abgeschlossene Einträge", async () => {
-    const admin = await login("admin@dummy.test");
-    const r = await admin.get(`/players/${ben}/export`).expect(200);
+    const p1 = await login("eltern1@dummy.test");
+    const r = await p1.get(`/players/${ben}/export`).expect(200);
     const data = JSON.parse(r.text);
     expect(data.health[0]).toEqual(expect.objectContaining({ title: "Knöchel umgeknickt" }));
     expect(data.fitnessStatus).toEqual(expect.objectContaining({ status: "limited" }));

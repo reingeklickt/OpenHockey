@@ -252,6 +252,10 @@
         "titel": "Sign-in and security",
         "stand": "Second factor {state}",
         "fehlt": "Second factor still missing"
+      },
+      "zugriffe": {
+        "titel": "Who has viewed",
+        "stand": "The club's access to sensitive data"
       }
     }
   },
@@ -2714,7 +2718,8 @@
     "importErgebnis": "{created, plural, one {# player} other {# players}} imported, {invited, plural, one {# invitation} other {# invitations}} sent.",
     "wechselfristVon": "Transfer window from (optional)",
     "wechselfristBis": "Transfer window to (optional)",
-    "wechselfristVonBis": ", transfer window {von} to {bis}"
+    "wechselfristVonBis": ", transfer window {von} to {bis}",
+    "auskunftOhneSensible": "Export downloaded. Sensitive data such as health and wellness is only in the export that players or parents download themselves."
   },
   "vereinsfarbe": {
     "vereinsfarbeGespeichert": "Club colour saved",
@@ -4166,5 +4171,42 @@
     "abschaltenFolge": "After that, your password is enough to sign in.",
     "abschaltenPflicht": "In your club it is required for your permissions. Without it they are paused until you set it up again.",
     "fehler": "That did not work."
+  },
+  "zugriffe": {
+    "titel": "Who has viewed",
+    "titelVon": "Access to data of {name}",
+    "keineSpieler": "There is no player linked to your account for whom you may see this.",
+    "keiner": "Nobody from the club has viewed anything yet.",
+    "ohnePerson": "no name (deleted account or operator)",
+    "mal": "({count} ×)",
+    "hinweis": "This shows who from the club has opened sensitive data, not your own access. The log cannot be changed and is deleted after 12 months (for health only once the entry that was read no longer exists). The latest 200 entries are shown, all of them are in the export under “My data”.",
+    "aktion": {
+      "wellness": {
+        "team": "Wellness, team overview",
+        "player": "Wellness, history",
+        "survey": "Wellness, answers of one day",
+        "export": "Wellness, export created"
+      },
+      "load": {
+        "team": "Load, team overview",
+        "player": "Load, history",
+        "survey": "Load, answers after a session",
+        "export": "Load, export created"
+      },
+      "fitness": {
+        "player": "Fitness file checked",
+        "export": "Fitness data, export created"
+      },
+      "health": {
+        "view_list": "Health, team overview",
+        "view_record": "Health, entries opened",
+        "export": "Health, export created"
+      },
+      "vital": {
+        "view": "Vital values viewed",
+        "add": "Vital values entered",
+        "remove": "Vital value deleted"
+      }
+    }
   }
 }

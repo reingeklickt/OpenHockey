@@ -1,6 +1,6 @@
 # Schutz sensibler Daten (Paket 1 und 2)
 
-**Baustand:** Paket 1 (Teile A, B, C) ist gebaut, zusammen mit diesem Plan in einem PR. Paket 2 (D, E, F) steht noch aus. Beim Bau geändert: Personen erkennt die Löschliste am Zustand statt am Audit-Log (ein Konto ohne Verein hinterlässt dort keine Zeile), und Listen bleiben liegen, bis keine Sicherung mehr so alt sein kann (sonst brächte eine zweite Wiederherstellung Widerrufenes zurück).
+**Baustand:** Paket 1 (Teile A, B, C) ist gebaut, zusammen mit diesem Plan in einem PR. Paket 2 (D, E, F) ist gebaut, in einem zweiten PR. Beim Bau geändert: Personen erkennt die Löschliste am Zustand statt am Audit-Log (ein Konto ohne Verein hinterlässt dort keine Zeile), und Listen bleiben liegen, bis keine Sicherung mehr so alt sein kann (sonst brächte eine zweite Wiederherstellung Widerrufenes zurück).
 
 Stand: 26.12.2026, Plan aus `/plan-eng-review`, geprüft gegen main 39ec341 (v0.10.1). Der Code wurde gelesen, nicht im laufenden Betrieb angegriffen.
 Alle heutigen Funktionen bleiben erhalten. Ohne eingeschaltete sensible Bereiche ändert sich für Vereine nur der Betrieb (Port, Mail, Wiederherstellung).
@@ -122,7 +122,7 @@ Entscheidungen dazu:
 
 Better-Auth-Plugin `twoFactor` mit Authenticator-App und Sicherungscodes. Codes per Mail bleiben aus (`/two-factor/send-otp` und `/two-factor/verify-otp` in `disabledPaths`), weil die Mail auch den Weg zum Passwort öffnet.
 
-**Wer braucht ihn (D1, offen, geplant mit Empfehlung):** Sobald im Verein ein sensibler Bereich an ist, alle Admins und alle, deren Rolle oder Gruppe sensible Daten öffnet. Für alle anderen, auch Eltern und Spieler, ist er freiwillig.
+**Wer braucht ihn (D1, entschieden am 27.12.2026):** Sobald im Verein ein sensibler Bereich an ist, alle Admins und alle, deren Rolle oder Gruppe sensible Daten öffnet. Für alle anderen, auch Eltern und Spieler, ist er freiwillig.
 
 **Was ohne ihn passiert:** Das Konto wird nicht gesperrt. Nur die betroffenen Rechte ruhen, bis der zweite Faktor eingerichtet ist.
 
@@ -308,15 +308,15 @@ Diese Punkte gehören in die Prüfung zu Issue #33 und halten den Bau nicht auf.
 | R1 | Ein PR oder mehrere | sechs, einzeln zurücknehmbar | nach Empfehlung |
 | R2 | Bestehende Einwilligungen ohne Fassung | gelten weiter, „Fassung unbekannt“ | nach Empfehlung |
 | R3 | Umfang der Löschliste | alles ohne Zeitfenster, Zustand zählt | nach Empfehlung |
-| R4 | Ohne zweiten Faktor | nur betroffene Rechte ruhen, Admin-Bündel ganz | nach Empfehlung, hängt an D1 |
+| R4 | Ohne zweiten Faktor | nur betroffene Rechte ruhen, Admin-Bündel ganz | nach Empfehlung, D1 entschieden |
 | R5 | Zurücksetzen durch Admins | nur bei Konten allein in diesem Verein | nach Empfehlung |
 | R6 | Admin-Auskunft | ohne Gesundheitsteil, drei Wege für Familien | aus dem Vorschlag vom 26.12. |
 | R7 | Sicherung mit age | freiwillig per `.env`, Pflichtpunkt vor sensiblen Bereichen | nach Empfehlung |
-| **D1** | **Ab wann ist der zweite Faktor Pflicht?** | Empfehlung: sobald ein sensibler Bereich an ist, für Admins und alle mit Zugriff | **offen bei Nico** |
+| **D1** | **Ab wann ist der zweite Faktor Pflicht?** | sobald ein sensibler Bereich an ist, für Admins und alle mit Zugriff; sonst freiwillig | **entschieden, 27.12.2026** |
 
 „Nach Empfehlung“ heißt: im Review selbst entschieden, gemäß der Arbeitsweise vom 14.12., und mit einem Satz änderbar.
 
-Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D und E.
+Approval readiness: PASS für R1 bis R7; D1 am 27.12.2026 entschieden.
 
 ## Implementation Tasks
 
@@ -365,7 +365,7 @@ Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D u
 - NOT in scope und What already exists: geschrieben (Abschnitte 8 und 2)
 - TODOS.md updates: None
 - Failure modes: 0 kritische Lücken
-- Unresolved decisions: 1 (D1)
+- Unresolved decisions: 0 (D1 entschieden am 27.12.2026)
 - Outside voice: unavailable
 - Parallelization: 2 Spuren
 - Lake Score: N/A
@@ -376,7 +376,7 @@ Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D u
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | – | – |
 | Outside Review | `/plan-eng-review`, codex | Independent 2nd opinion | 0 | unavailable | – |
-| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | issues_open | 7 Punkte, alle eingearbeitet; 22 Tests eingeplant; D1 offen |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | issues_open | 7 Punkte, alle eingearbeitet; 22 Tests eingeplant; D1 entschieden |
 | Design Review | `/plan-design-review` | UI/UX gaps | 0 | – | – |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | – | – |
 
@@ -384,4 +384,4 @@ Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D u
 - **VERDICT:** ENG geprüft. PR A, B und C sind baureif, PR D und E nach D1, PR F nach C.
 
 **UNRESOLVED DECISIONS:**
-- D1: Ab wann ist der zweite Faktor Pflicht? (Empfehlung: sobald ein sensibler Bereich eingeschaltet ist)
+- Keine. D1 (ab wann der zweite Faktor Pflicht ist) am 27.12.2026 entschieden: sobald ein sensibler Bereich eingeschaltet ist.

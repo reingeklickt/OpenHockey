@@ -1558,6 +1558,35 @@ export const vitalAccessLog = pgTable(
   ],
 );
 
+/**
+ * #325: Lesezugriffe des Trainerstabs auf Wellness, Belastung und Fitnessdaten: wer, welcher Spieler, wofür, an welchem Tag, wie oft
+ * (ohne Werte). Eine Zeile je Person, Spieler, Zweck, Ansicht und Tag, weil diese Seiten oft geöffnet werden; geschrieben nur über
+ * `logSensitiveAccess`. Zeilen ohne Person (Betreiber, gelöschtes Konto) fallen nie zusammen, weil NULL in Postgres nie gleich ist.
+ */
+export const sensitiveAccessLog = pgTable(
+  "sensitive_access_log",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    purpose: text("purpose").notNull(),
+    view: text("view").notNull(),
+    /** Kalendertag in der Zeitzone des Vereins. */
+    day: date("day").notNull(),
+    /** Letzter Zugriff an diesem Tag. */
+    at: ts("at").notNull().defaultNow(),
+    count: integer("count").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("sensitive_access_log_uq").on(t.actorUserId, t.playerId, t.purpose, t.view, t.day),
+    index("sensitive_access_log_player_idx").on(t.playerId, t.at),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "sensitive_access_log_player_club_fk" }).onDelete("cascade"),
+    check("sensitive_access_log_purpose_chk", sql`${t.purpose} in ('wellness', 'load', 'fitness:csv')`),
+    check("sensitive_access_log_view_chk", sql`${t.view} in ('team', 'player', 'survey', 'export')`),
+  ],
+);
+
 export const healthAccessLog = pgTable(
   "health_access_log",
   {
