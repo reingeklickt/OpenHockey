@@ -19,6 +19,8 @@ export const groupCreateSchema = z.object({
   description: z.string().trim().max(300).nullable().default(null),
   visibility: z.enum(GROUP_VISIBILITIES).default("group"),
   template: z.string().max(40).optional(),
+  /** M22: Gruppe gehört zu diesem Partner (z. B. Physiopraxis). */
+  partnerId: z.string().uuid().nullable().optional(),
 }).strict()
   .refine((g) => g.teamId === null || g.areaId === null, { message: "Eine Gruppe gehört entweder zu einem Team oder zu einer Abteilung", path: ["areaId"] })
   .refine((g) => g.visibility !== "team" || g.teamId !== null, { message: "„Team“ als Sichtbarkeit gibt es nur bei Gruppen eines Teams", path: ["visibility"] });
@@ -28,6 +30,7 @@ export const groupUpdateSchema = z.object({
   description: z.string().trim().max(300).nullable().optional(),
   visibility: z.enum(GROUP_VISIBILITIES).optional(),
   sort: z.number().int().min(0).max(999).optional(),
+  partnerId: z.string().uuid().nullable().optional(),
 }).strict();
 
 export const groupFunctionSchema = z.object({ name, sort: z.number().int().min(0).max(999).optional() }).strict();

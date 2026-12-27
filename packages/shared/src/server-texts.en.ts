@@ -5,6 +5,19 @@
  * Eintrag hier, sonst schlägt apps/api/src/server-texts.test.ts fehl.
  */
 export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
+  // M22 Partner des Vereins
+  "Partner des Vereins mit Ansprechpersonen und Absprachen sehen": "See the club's partners with contacts and agreements",
+  "Partner des Vereins, Ansprechpersonen und Absprachen pflegen": "Maintain the club's partners, contacts and agreements",
+  "Partner": "Partners",
+  "Externe Partner des Vereins wie Physiopraxis, Hallenbetreiber oder Kooperationsverein, mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen.": "External partners of the club such as a physio practice, rink operator or partner club, with contacts and agreements, linked to groups and venues.",
+  "Partner sind im Verein ausgeschaltet": "Partners are switched off in the club",
+  "Partner unbekannt": "Unknown partner",
+  "Einen Partner mit diesem Namen gibt es schon": "There is already a partner with this name",
+  "Person gehört nicht zum Verein": "This person does not belong to the club",
+  "Die Zusammenarbeit ist beendet": "The partnership has ended",
+  "Für eine Einladung braucht die Ansprechperson eine E-Mail-Adresse": "An invitation needs an email address for this contact",
+  "Die Gruppe gehört nicht zu diesem Partner": "This group does not belong to this partner",
+  "Webseite bitte mit https:// angeben": "Please enter the website with https://",
   "Einschätzungen der Spieler schreiben, lesen und freigeben": "Write, read and share player assessments",
   "Einschätzungen": "Assessments",
   "Der Trainerstab hält fest, wo ein Spieler steht: Punkte zu Kriterien, die der Verein selbst festlegt, dazu Stärken und nächste Ziele. Die Familie sieht nur, was freigegeben ist.": "The coaching staff notes where a player stands: points for criteria the club defines itself, plus strengths and next goals. The family only sees what is shared.",

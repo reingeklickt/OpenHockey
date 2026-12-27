@@ -2,10 +2,15 @@
 
 ## [Unveröffentlicht]
 
-Eine Migration: 0055 ergänzt den Schalter „nur Nominierte“ am Termin (aus bei allen vorhandenen Terminen).
+Zwei Migrationen: 0055 ergänzt nur Tabellen und leere Spalten für Partner, 0056 den Schalter „nur Nominierte“ am Termin (aus bei allen vorhandenen Terminen).
 
 ### Neu
 - **Kader für Spiele und Turniere**: Ein Termin lässt sich auf „Nur nominierte Spieler“ stellen, beim Anlegen oder später am Termin unter „Nominieren“. Nur die ausgewählten Spieler und ihre Eltern bekommen eine Einladung und können zusagen. Beim Umstellen bleibt nominiert, wer schon zugesagt hat oder in der Aufstellung steht; Fahrten und Dienste von Familien, die den Termin dann nicht mehr sehen, entfallen mit Nachricht. Das gilt jetzt auch beim Wechsel der Teilgruppe und beim Zurücknehmen einer Nominierung. „Nicht erfasst“ im Trainingsbericht zählt nur noch Eingeladene. Bisher ließen sich nur Spieler nominieren, die nicht ohnehin eingeladen waren (Zweitteam, Gast, andere Teilgruppe).
+- **Partner des Vereins** (Bereich, Standard aus): Physiopraxis, Hallenbetreiber, Kooperationsverein und andere Externe mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen. „Zusammenarbeit beenden“ nimmt auf Wunsch allen in den Gruppen des Partners den Zugang, auch zu einem Datum in der Zukunft. Auf Wunsch stehen Partner in „Wer ist wer“, Absprachen nie. Neue Rechte `partner:view` und `partner:manage`, Löschung 12 Monate nach dem Ende.
+
+### Behoben
+- Kriterien für Einschätzungen: Wer beim Bearbeiten ein anderes Kriterium öffnet oder ein neues anlegt, verliert seine Eingaben nicht mehr. Mehrere Formulare dürfen zugleich offen sein (#286).
+- Einladungen: Eine erneute Einladung in dieselbe Gruppe ersetzt die frühere, und beim Bestätigen gilt der aktuelle Stand der Einladung.
 
 ## [0.11.0] - 2026-12-27
 

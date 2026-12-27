@@ -12,6 +12,7 @@ import { slotLabel, useVenues, type IceSlot, type Venue } from "../../lib/Venue"
 import { numericDay } from "../../lib/views";
 import { Actions, Button, Field, Notice, Section, SelectField, Shell, Surface, Toggle, TwoPane, useConfirm } from "../../lib/ui";
 import { SectionLoadError, useSectionLoad } from "../../lib/section-load";
+import { partnerIdOf, PartnerSelect, usePartnerOptions } from "../partner/parts";
 import s from "../verwaltung.module.css";
 import { SELF_EDIT_L, VENUE_KIND_L, weekdayL } from "../../lib/labels";
 import { tx } from "../../lib/locale";
@@ -271,6 +272,7 @@ function FormerReview() {
 function VenueSettings() {
   const tr = useTranslations("einstellungen");
   const { list, reload, loading } = useVenues(true);
+  const partners = usePartnerOptions(useMe());
   const [msg, setMsg] = useState<Msg>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [slotsOf, setSlotsOf] = useState<string | null>(null);
@@ -280,7 +282,7 @@ function VenueSettings() {
     setMsg(null);
     try { await fn(); setMsg({ ok: true, text: ok }); setEditing(null); reload(); return true; } catch (err: any) { setMsg({ ok: false, text: err.message }); return false; }
   };
-  const body = (f: FormData) => ({ name: String(f.get("name")), kind: String(f.get("kind")), address: String(f.get("address") ?? "").trim() || null });
+  const body = (f: FormData) => ({ name: String(f.get("name")), kind: String(f.get("kind")), address: String(f.get("address") ?? "").trim() || null, ...partnerIdOf(f) });
   const fields = (v?: Venue) => (
     <>
       <div className={s.two}>
@@ -288,6 +290,7 @@ function VenueSettings() {
         <SelectField label={tr("art")} name="kind" defaultValue={v?.kind ?? "ice"}>{VENUE_KINDS.map((k) => <option key={k} value={k}>{VENUE_KIND_L[k]}</option>)}</SelectField>
       </div>
       <Field label={tr("adresseOptional")} name="address" maxLength={200} defaultValue={v?.address ?? ""} />
+      <PartnerSelect options={partners} value={v?.partnerId} />
     </>
   );
   return (

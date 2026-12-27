@@ -50,7 +50,8 @@
       "ueberblick": "Überblick",
       "datenimport": "Daten importieren",
       "einschaetzungen": "Einschätzungen",
-      "erweiterungen": "Erweiterungen"
+      "erweiterungen": "Erweiterungen",
+      "partner": "Partner"
     }
   },
   "ui": {
@@ -1297,7 +1298,8 @@
     "uebungen": "Übungen",
     "mitteilungen": "Mitteilungen",
     "dieSucheFindetNur": "Die Suche findet nur, was du auch sonst sehen darfst. Personen findest du über „Wer ist wer“; E-Mail-Adressen sehen nur Admins.",
-    "tippTrainingOderSpiel": "Tipp: „Training“ oder „Spiel“ findet alle Termine dieser Art."
+    "tippTrainingOderSpiel": "Tipp: „Training“ oder „Spiel“ findet alle Termine dieser Art.",
+    "partner": "Partner"
   },
   "datenschutz": {
     "meineDaten": "Meine Daten",
@@ -2378,7 +2380,8 @@
     "trainerstab": "{name}: Trainerstab",
     "jedeGruppeLegtFest": "Jede Gruppe legt fest, wer sie hier sieht: nur die Gruppe selbst, alle im Team oder alle im Verein. Den Trainerstab siehst du für die Teams, zu denen du gehörst. Deine eigenen Kontaktdaten gibst du unter",
     "kontaktdaten": "Kontaktdaten",
-    "frei": " frei."
+    "frei": " frei.",
+    "partner": "Partner: {name}"
   },
   "einstellungen": {
     "testverein": "Testverein",
@@ -3685,7 +3688,8 @@
       "gruppen": "Vorstand, Jugendleitung und andere Gruppen mit Rechten",
       "werIstWer": "Organigramm mit Ämtern und Ansprechpersonen",
       "einstellungen": "Bereiche, Erinnerungen, Altersgrenzen, Hallen, Vereinsfarbe",
-      "datenimport": "Teams, Kader, Spielplan, Trainings, Dienste und Tests als CSV einlesen"
+      "datenimport": "Teams, Kader, Spielplan, Trainings, Dienste und Tests als CSV einlesen",
+      "partner": "Physiopraxis, Hallenbetreiber und andere Externe mit Absprachen"
     }
   },
   "leistung": {
@@ -3962,5 +3966,143 @@
     "fehltText": "Der Betreiber hat diese Erweiterung entfernt. Zum Aufräumen ausschalten.",
     "unzugestellt": "{n, plural, one {Eine Meldung} other {# Meldungen}} (zum Beispiel eine Löschung) konnte die Erweiterung noch nicht annehmen. OpenHockey versucht es bis zu 30 Tage weiter. Bitte den Betreiber fragen.",
     "gespeichert": "Gespeichert."
+  },
+  "partner": {
+    "titel": "Partner",
+    "einleitung": "Externe Partner des Vereins mit Ansprechpersonen und Absprachen. Zugang zu OpenHockey bekommt ein Partner nur über eine Gruppe.",
+    "modulAus": "Der Bereich Partner ist in deinem Verein ausgeschaltet. Admins schalten ihn unter „Einstellungen“ ein.",
+    "keinRecht": "Diesen Bereich sehen Admins und Personen, denen eine Gruppe das Recht dazu gibt.",
+    "neu": "Partner anlegen",
+    "anlegen": "Anlegen",
+    "abbrechen": "Abbrechen",
+    "speichern": "Speichern",
+    "gespeichert": "Gespeichert",
+    "bearbeiten": "Bearbeiten",
+    "aendern": "Ändern",
+    "loeschen": "Löschen",
+    "stand": "Stand",
+    "laufend": "Laufend",
+    "beendet": "Beendet",
+    "keineLaufenden": "Noch keine Partner eingetragen.",
+    "keineBeendeten": "Keine beendeten Partner.",
+    "beendetSeit": "beendet ab {date}",
+    "endetAm": "Endet am {date}",
+    "beendetHinweis": "Die Zusammenarbeit ist seit dem {date} beendet. 12 Monate nach dem Ende wird der Partner mit Ansprechpersonen und Absprachen gelöscht.",
+    "absprachenAnzahl": "{n, plural, =0 {keine aktive Absprache} one {1 aktive Absprache} other {# aktive Absprachen}}",
+    "abgelaufenAnzahl": "{n} abgelaufen",
+    "baldAnzahl": "{n} läuft bald ab",
+    "seit": "seit {date}",
+    "ab": "ab {date}",
+    "bis": "bis {date}",
+    "vonBis": "{from} bis {to}",
+    "unbefristet": "ohne Datum",
+    "fortsetzen": "Wieder aufnehmen",
+    "fortgesetzt": "Die Zusammenarbeit läuft wieder. Mitgliedschaften in Gruppen bitte neu eintragen.",
+    "beenden": "Zusammenarbeit beenden",
+    "beendetGespeichert": "Ende eingetragen",
+    "endeHinweis": "Ab diesem Tag gilt die Zusammenarbeit als beendet. Aktive Absprachen enden mit.",
+    "amtszeitenBeenden": "Auch alle Mitgliedschaften in den Gruppen beenden: {groups}. Der Zugang über diese Gruppen endet damit.",
+    "niemandBetroffen": "In den Gruppen ist gerade niemand.",
+    "gruppenBleiben": "Die Mitglieder der verknüpften Gruppen behalten ihren Zugang. Beenden kann ihn ein Admin unter „Gruppen“.",
+    "loeschenFrage": "{name} löschen?",
+    "loeschenText": "Ansprechpersonen und Absprachen werden mit gelöscht. Gruppen und Hallen bleiben, auch die Rechte ihrer Mitglieder. Soll der Zugang enden, bitte zuerst „Zusammenarbeit beenden“ wählen.",
+    "geloescht": "Partner gelöscht",
+    "werSieht": "Diesen Bereich sehen Admins und Personen, denen eine Gruppe das Recht dazu gibt.",
+    "werSiehtVerein": "Name, Art, Webseite und Ansprechpersonen mit Telefon und E-Mail sehen alle im Verein unter „Wer ist wer“. Absprachen und Notizen sehen nur Admins und Personen mit dem Recht aus einer Gruppe.",
+    "eigeneArt": "Eigene Art …",
+    "feld": {
+      "name": "Name",
+      "art": "Art",
+      "eigeneArt": "Eigene Art",
+      "beschreibung": "Beschreibung",
+      "webseite": "Webseite",
+      "beginn": "Partner seit",
+      "adresse": "Adresse",
+      "sichtbar": "Wer sieht den Partner?",
+      "ende": "Beendet ab",
+      "funktion": "Funktion",
+      "telefon": "Telefon",
+      "email": "E-Mail",
+      "notiz": "Notiz",
+      "konto": "Konto in OpenHockey",
+      "zustaendigBis": "Nicht mehr zuständig ab",
+      "titel": "Titel",
+      "gueltigVon": "Gültig von",
+      "gueltigBis": "Gültig bis",
+      "inhalt": "Was ist vereinbart?",
+      "ablage": "Wo liegt das Original?",
+      "status": "Stand"
+    },
+    "sichtbar": {
+      "managers": "Nur Admins und Personen mit dem Recht dazu",
+      "club": "Alle im Verein (in „Wer ist wer“)"
+    },
+    "sichtbarHinweis": "Bei „Alle im Verein“ stehen auch die Ansprechpersonen mit Telefon und E-Mail dort. Bitte vorher mit ihnen absprechen.",
+    "partnerArt": {
+      "physio": "Physiotherapie und Medizin",
+      "venue": "Halle und Eisfläche",
+      "club": "Kooperationsverein",
+      "sponsor": "Sponsor",
+      "supplier": "Ausrüster",
+      "association": "Verband und Liga",
+      "school": "Schule und Kita",
+      "media": "Medien und Aufnahmen",
+      "travel": "Fahrt und Unterkunft",
+      "other": "Sonstiges"
+    },
+    "abspracheArt": {
+      "cooperation": "Zusammenarbeit",
+      "privacy": "Datenschutz-Absprache",
+      "venue_use": "Hallennutzung",
+      "recordings": "Nutzungsrecht Aufnahmen",
+      "sponsoring": "Sponsoring",
+      "other": "Sonstiges"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "active": "Aktiv",
+      "ended": "Beendet"
+    },
+    "hinweis": {
+      "expired": "abgelaufen",
+      "expiring": "läuft bald ab"
+    },
+    "ansprechpersonen": "Ansprechpersonen",
+    "keineAnsprechpersonen": "Noch keine Ansprechperson eingetragen.",
+    "anrufen": "{name} anrufen: {phone}",
+    "schreiben": "{name} schreiben: {email}",
+    "frueher": "früher",
+    "hatKonto": "hat ein Konto",
+    "personHinzufuegen": "Ansprechperson hinzufügen",
+    "eintragAendern": "{name} ändern",
+    "eintragLoeschen": "{name} löschen",
+    "personLoeschenText": "Der Eintrag wird sofort gelöscht. Ein Konto in OpenHockey bleibt bestehen.",
+    "kontoHinweis": "Zur Wahl stehen Personen aus den Gruppen dieses Partners.",
+    "keinKonto": "kein Konto",
+    "verknuepftesKonto": "bisheriges Konto",
+    "zustaendigHinweis": "Ab diesem Tag steht die Person unter „früher“. 12 Monate danach wird der Eintrag gelöscht. Der Zugang über Gruppen endet dadurch nicht.",
+    "einladen": "Einladen",
+    "personEinladen": "{name} einladen",
+    "einladungSenden": "Einladung senden",
+    "eingeladen": "{name} eingeladen",
+    "einladenHinweis": "Die Person bekommt eine E-Mail und danach die Rechte dieser Gruppe.",
+    "absprachen": "Absprachen",
+    "keineAbsprachen": "Noch keine Absprache eingetragen.",
+    "liegtIn": "Original: {place}",
+    "abspracheHinzufuegen": "Absprache hinzufügen",
+    "abspracheLoeschenText": "Der Eintrag wird sofort gelöscht. Das Original ist davon nicht betroffen.",
+    "inhaltHinweis": "Kurz in eigenen Worten. Bitte keine Gesundheitsdaten und keine Beträge.",
+    "ablageHinweis": "Zum Beispiel „Ordner Vorstand“ oder ein Link.",
+    "gruppenUndHallen": "Gruppen und Hallen",
+    "nichtsVerknuepft": "Noch nichts verknüpft.",
+    "gruppe": "Gruppe",
+    "halle": "Halle",
+    "halleArchiviert": "Halle, archiviert",
+    "mitgliederAnzahl": "{n, plural, =0 {Gruppe, niemand eingetragen} one {Gruppe, 1 Person} other {Gruppe, # Personen}}",
+    "verknuepfenHinweis": "Verknüpfen kannst du eine Gruppe unter „Gruppen“ (Angaben) und eine Halle unter „Einstellungen“ (Hallen und Eisflächen).",
+    "auswahl": "Partner",
+    "auswahlHinweis": "Gehört zu einem externen Partner, zum Beispiel einer Praxis oder einem Hallenbetreiber.",
+    "keinPartner": "kein Partner",
+    "webseiteHinweis": "Mit https:// am Anfang."
   }
 }

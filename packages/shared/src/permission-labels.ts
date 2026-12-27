@@ -61,6 +61,8 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "video:annotate": "Videos markieren, Clips schneiden und teilen",
   "video:view": "Videos des Teams ansehen",
   "measure:manage": "Maßnahmen über mehrere Teams planen (Lehrgang, Turnier, Fahrt)",
+  "partner:view": "Partner des Vereins mit Ansprechpersonen und Absprachen sehen",
+  "partner:manage": "Partner des Vereins, Ansprechpersonen und Absprachen pflegen",
   "assessment:manage": "Einschätzungen der Spieler schreiben, lesen und freigeben",
 };
 

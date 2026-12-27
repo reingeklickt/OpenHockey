@@ -83,6 +83,8 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   await tx.delete(s.measureParticipants).where(eq(s.measureParticipants.userId, uid));
   await tx.update(s.measureParticipants).set({ answeredByUserId: null }).where(eq(s.measureParticipants.answeredByUserId, uid));
   await tx.update(s.measureTasks).set({ assigneeUserId: null }).where(eq(s.measureTasks.assigneeUserId, uid));
+  // M22: Die Ansprechperson gehört dem Verein (eigene Frist, retention.ts), nur die Verknüpfung entfällt.
+  await tx.update(s.partnerContacts).set({ userId: null }).where(eq(s.partnerContacts.userId, uid));
   await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
   await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
   await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
@@ -387,6 +389,9 @@ export class PrivacyController {
     const groups = await this.db.select({ club: s.clubs.name, group: s.groups.name, function: s.groupFunctions.name, validFrom: s.groupMembers.validFrom, validTo: s.groupMembers.validTo })
       .from(s.groupMembers).innerJoin(s.groups, eq(s.groups.id, s.groupMembers.groupId)).innerJoin(s.clubs, eq(s.clubs.id, s.groups.clubId))
       .leftJoin(s.groupFunctions, eq(s.groupFunctions.id, s.groupMembers.functionId)).where(eq(s.groupMembers.userId, uid));
+    // M22: Einträge als Ansprechperson eines Partners, die mit diesem Konto verknüpft sind.
+    const partnerContacts = await this.db.select({ club: s.clubs.name, partner: s.partners.name, name: s.partnerContacts.name, role: s.partnerContacts.role, phone: s.partnerContacts.phone, email: s.partnerContacts.email, note: s.partnerContacts.note, endsOn: s.partnerContacts.endsOn })
+      .from(s.partnerContacts).innerJoin(s.partners, eq(s.partners.id, s.partnerContacts.partnerId)).innerJoin(s.clubs, eq(s.clubs.id, s.partnerContacts.clubId)).where(eq(s.partnerContacts.userId, uid));
     // M12: gesendete Mitteilungen, geöffnete Mitteilungen, eigene Stimmen (bei anonymen nur „teilgenommen“).
     const announcementsSent = await this.db.select({ club: s.clubs.name, title: s.announcements.title, body: s.announcements.body, createdAt: s.announcements.createdAt, pollQuestion: s.announcements.pollQuestion })
       .from(s.announcements).innerJoin(s.clubs, eq(s.clubs.id, s.announcements.clubId)).where(eq(s.announcements.authorUserId, uid));
@@ -401,7 +406,7 @@ export class PrivacyController {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
-      clubRoles: roles, staff, groups, children, contacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
+      clubRoles: roles, staff, groups, children, contacts, partnerContacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
       announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });
   }

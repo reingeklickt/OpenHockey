@@ -112,6 +112,10 @@ export type Action =
   | "video:view"
   /** #93: Maßnahmen über mehrere Teams (Lehrgang, Turnier, Fahrt) anlegen, Teilnehmer, Termine und Aufgaben pflegen (Admin, über Gruppen vergebbar). Vereins-Ressource. */
   | "measure:manage"
+  /** M22: Partner des Vereins mit Ansprechpersonen und Absprachen lesen (Admin, über Gruppen vergebbar). Vereins-Ressource. */
+  | "partner:view"
+  /** M22: Partner, Ansprechpersonen und Absprachen anlegen, ändern, beenden, löschen (Admin, über Gruppen vergebbar). Vereins-Ressource. */
+  | "partner:manage"
   /** Einschätzungen der Spieler eines Teams schreiben, lesen und für die Familie freigeben (Cheftrainer, Co-Trainer; Admin nicht automatisch). Team-Ressource. */
   | "assessment:manage";
 
@@ -159,6 +163,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "test:record",
   "survey:manage",
   "measure:manage",
+  "partner:manage",
   "assessment:manage",
 ]);
 
@@ -185,6 +190,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "survey:manage", "survey:view", "wellness:view", "load:view", "fitness:import", "health:record", "health:status",
   "video:manage", "video:annotate", "video:view",
   "measure:manage", "assessment:manage",
+  "partner:view", "partner:manage",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -289,7 +295,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
-      "privacy:export", "privacy:erase", "venue:manage", "group:manage", "metric:manage", "measure:manage",
+      "privacy:export", "privacy:erase", "venue:manage", "group:manage", "metric:manage", "measure:manage", "partner:view", "partner:manage",
       ...TEAM_STAFF,
     ]),
   },
@@ -480,6 +486,8 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "video:annotate": "with-team",
   "video:view": "with-team",
   "measure:manage": "club",
+  "partner:view": "club",
+  "partner:manage": "club",
   "assessment:manage": "with-team",
 };
 

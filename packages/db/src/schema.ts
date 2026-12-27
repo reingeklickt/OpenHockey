@@ -402,6 +402,86 @@ export const transferRequests = pgTable("transfer_requests", {
 });
 
 /**
+ * M22: Externer Partner des Vereins (Physiopraxis, Hallenbetreiber, Kooperationsverein). `kind` ist Text mit Vorschlägen
+ * (`PARTNER_KINDS`), eigene Arten sind erlaubt. Gibt selbst keine Rechte: Zugang läuft nur über Gruppen (`groups.partner_id`).
+ * Beendet ab Beginn des Tages `ends_on`; Löschfrist 12 Monate danach (`retention.ts`).
+ */
+export const partners = pgTable(
+  "partners",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: text("kind").notNull(),
+    description: text("description"),
+    website: text("website"),
+    address: text("address"),
+    startsOn: date("starts_on"),
+    endsOn: date("ends_on"),
+    visibility: text("visibility", { enum: ["managers", "club"] }).notNull().default("managers"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("partners_club_name_uq").on(t.clubId, sql`lower(${t.name})`),
+    uniqueIndex("partners_id_club_uq").on(t.id, t.clubId),
+    index("partners_club_kind_idx").on(t.clubId, t.kind),
+    check("partners_range_ck", sql`${t.endsOn} >= ${t.startsOn}`),
+    check("partners_visibility_ck", sql`${t.visibility} IN ('managers', 'club')`),
+  ],
+);
+
+/** M22: Ansprechperson eines Partners, meist ohne Konto. `user_id` nur, wenn die Person auch in OpenHockey arbeitet. */
+export const partnerContacts = pgTable(
+  "partner_contacts",
+  {
+    id: id(),
+    partnerId: uuid("partner_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    name: text("name").notNull(),
+    role: text("role"),
+    phone: text("phone"),
+    email: text("email"),
+    note: text("note"),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    sort: integer("sort").notNull().default(0),
+    endsOn: date("ends_on"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("partner_contacts_partner_idx").on(t.partnerId),
+    index("partner_contacts_user_idx").on(t.userId),
+    foreignKey({ columns: [t.partnerId, t.clubId], foreignColumns: [partners.id, partners.clubId], name: "partner_contacts_partner_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/** M22: Absprache mit einem Partner als Text mit Ablageort des Originals (D1, Nico 22.12.: keine Dateien; bewusst keine Beträge). */
+export const partnerAgreements = pgTable(
+  "partner_agreements",
+  {
+    id: id(),
+    partnerId: uuid("partner_id").notNull(),
+    clubId: uuid("club_id").notNull(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    validFrom: date("valid_from"),
+    validTo: date("valid_to"),
+    content: text("content"),
+    filedAt: text("filed_at"),
+    status: text("status", { enum: ["draft", "active", "ended"] }).notNull().default("active"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("partner_agreements_partner_idx").on(t.partnerId),
+    check("partner_agreements_range_ck", sql`${t.validTo} >= ${t.validFrom}`),
+    check("partner_agreements_status_ck", sql`${t.status} IN ('draft', 'active', 'ended')`),
+    foreignKey({ columns: [t.partnerId, t.clubId], foreignColumns: [partners.id, partners.clubId], name: "partner_agreements_partner_club_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
  * M10: Hallen und Eisflächen des Vereins als Ressource. Archivierte Hallen bleiben an alten Terminen stehen,
  * neue Termine können sie nicht wählen. Keine Personendaten.
  */
@@ -413,10 +493,16 @@ export const venues = pgTable(
     name: text("name").notNull(),
     kind: venueKindEnum("kind").notNull().default("ice"),
     address: text("address"),
+    /** M22: Betreiber der Halle. Partner gelöscht: Halle bleibt (SET NULL nur für partner_id, Migration 0055). */
+    partnerId: uuid("partner_id"),
     archivedAt: ts("archived_at"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("venues_club_name_uq").on(t.clubId, sql`lower(${t.name})`)],
+  (t) => [
+    uniqueIndex("venues_club_name_uq").on(t.clubId, sql`lower(${t.name})`),
+    index("venues_partner_idx").on(t.partnerId),
+    foreignKey({ columns: [t.partnerId, t.clubId], foreignColumns: [partners.id, partners.clubId], name: "venues_partner_club_fk" }).onDelete("set null"),
+  ],
 );
 
 /**
@@ -730,6 +816,8 @@ export const groups = pgTable(
     teamId: uuid("team_id"),
     /** M14: Gruppe eines Bereichs (z. B. Jugendleitung). Höchstens eines von team_id und area_id (CHECK in Migration 0025). */
     areaId: uuid("area_id"),
+    /** M22: Gruppe eines externen Partners. Partner gelöscht: Gruppe bleibt (SET NULL nur für partner_id, Migration 0055). */
+    partnerId: uuid("partner_id"),
     name: text("name").notNull(),
     description: text("description"),
     visibility: groupVisibilityEnum("visibility").notNull().default("group"),
@@ -744,6 +832,8 @@ export const groups = pgTable(
     foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "groups_team_club_fk" }).onDelete("cascade"),
     index("groups_area_idx").on(t.areaId),
     foreignKey({ columns: [t.areaId, t.clubId], foreignColumns: [areas.id, areas.clubId], name: "groups_area_club_fk" }).onDelete("cascade"),
+    index("groups_partner_idx").on(t.partnerId),
+    foreignKey({ columns: [t.partnerId, t.clubId], foreignColumns: [partners.id, partners.clubId], name: "groups_partner_club_fk" }).onDelete("set null"),
   ],
 );
 

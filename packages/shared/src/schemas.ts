@@ -354,11 +354,15 @@ export const venueSchema = z.object({
   name: z.string().trim().min(1).max(100),
   kind: z.enum(VENUE_KINDS).default("ice"),
   address: z.string().trim().max(200).nullable().optional(),
+  /** M22: Betreiber der Halle. */
+  partnerId: z.string().uuid().nullable().optional(),
 }).strict();
 export const venueUpdateSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   kind: z.enum(VENUE_KINDS).optional(),
   address: z.string().trim().max(200).nullable().optional(),
+  /** M22: Betreiber der Halle. */
+  partnerId: z.string().uuid().nullable().optional(),
   archived: z.boolean().optional(),
 }).strict().refine((v) => Object.keys(v).length > 0, { message: "Keine Änderung angegeben" });
 /** Belegung höchstens 45 Tage auf einmal. */

@@ -50,7 +50,8 @@
       "ueberblick": "Overview",
       "datenimport": "Import data",
       "einschaetzungen": "Assessments",
-      "erweiterungen": "Extensions"
+      "erweiterungen": "Extensions",
+      "partner": "Partners"
     }
   },
   "ui": {
@@ -1297,7 +1298,8 @@
     "uebungen": "Drills",
     "mitteilungen": "Messages",
     "dieSucheFindetNur": "Search only finds what you are allowed to see anyway. You find people under “Who is who”; only admins see email addresses.",
-    "tippTrainingOderSpiel": "Tip: “Training” or “Game” finds all events of that kind."
+    "tippTrainingOderSpiel": "Tip: “Training” or “Game” finds all events of that kind.",
+    "partner": "Partners"
   },
   "datenschutz": {
     "meineDaten": "My data",
@@ -2378,7 +2380,8 @@
     "trainerstab": "{name}: coaching staff",
     "jedeGruppeLegtFest": "Each group decides who sees it here: only the group itself, everyone in the team or everyone in the club. You see the coaching staff for the teams you belong to. You share your own contact details under",
     "kontaktdaten": "Contact details",
-    "frei": "."
+    "frei": ".",
+    "partner": "Partner: {name}"
   },
   "einstellungen": {
     "testverein": "Test club",
@@ -3685,7 +3688,8 @@
       "gruppen": "Board, youth management and other groups with permissions",
       "werIstWer": "Org chart with offices and contact persons",
       "einstellungen": "Areas, reminders, age limits, venues, club colour",
-      "datenimport": "Read teams, rosters, schedule, practices, duties and tests from CSV files"
+      "datenimport": "Read teams, rosters, schedule, practices, duties and tests from CSV files",
+      "partner": "Physio practice, rink operator and other externals with agreements"
     }
   },
   "leistung": {
@@ -3962,5 +3966,143 @@
     "fehltText": "The operator has removed this extension. Switch it off to tidy up.",
     "unzugestellt": "{n, plural, one {One message} other {# messages}} (for example a deletion) could not be accepted by the extension yet. OpenHockey keeps trying for up to 30 days. Please ask the operator.",
     "gespeichert": "Saved."
+  },
+  "partner": {
+    "titel": "Partners",
+    "einleitung": "External partners of the club with their contacts and agreements. A partner only gets access to OpenHockey through a group.",
+    "modulAus": "The Partners area is switched off in your club. Admins can switch it on under “Settings”.",
+    "keinRecht": "This area is visible to admins and to people whose group grants the right.",
+    "neu": "Add partner",
+    "anlegen": "Create",
+    "abbrechen": "Cancel",
+    "speichern": "Save",
+    "gespeichert": "Saved",
+    "bearbeiten": "Edit",
+    "aendern": "Change",
+    "loeschen": "Delete",
+    "stand": "Status",
+    "laufend": "Current",
+    "beendet": "Ended",
+    "keineLaufenden": "No partners yet.",
+    "keineBeendeten": "No ended partners.",
+    "beendetSeit": "ended as of {date}",
+    "endetAm": "Ends on {date}",
+    "beendetHinweis": "The partnership ended on {date}. 12 months after the end, the partner is deleted with its contacts and agreements.",
+    "absprachenAnzahl": "{n, plural, =0 {no active agreement} one {1 active agreement} other {# active agreements}}",
+    "abgelaufenAnzahl": "{n} expired",
+    "baldAnzahl": "{n} expiring soon",
+    "seit": "since {date}",
+    "ab": "from {date}",
+    "bis": "until {date}",
+    "vonBis": "{from} to {to}",
+    "unbefristet": "no dates",
+    "fortsetzen": "Resume",
+    "fortgesetzt": "The partnership is running again. Please re-enter memberships in groups.",
+    "beenden": "End partnership",
+    "beendetGespeichert": "End saved",
+    "endeHinweis": "The partnership counts as ended from this day. Active agreements end too.",
+    "amtszeitenBeenden": "Also end all memberships in the groups: {groups}. Access through these groups ends as well.",
+    "niemandBetroffen": "Nobody is in these groups at the moment.",
+    "gruppenBleiben": "Members of the linked groups keep their access. An admin can end it under “Groups”.",
+    "loeschenFrage": "Delete {name}?",
+    "loeschenText": "Contacts and agreements are deleted too. Groups and venues stay, including the rights of their members. If access should end, please choose “End partnership” first.",
+    "geloescht": "Partner deleted",
+    "werSieht": "This area is visible to admins and to people whose group grants the right.",
+    "werSiehtVerein": "Everyone in the club sees the name, type, website and contacts with phone and email under “Who's who”. Only admins and people with the right from a group see agreements and notes.",
+    "eigeneArt": "Own type …",
+    "feld": {
+      "name": "Name",
+      "art": "Type",
+      "eigeneArt": "Own type",
+      "beschreibung": "Description",
+      "webseite": "Website",
+      "beginn": "Partner since",
+      "adresse": "Address",
+      "sichtbar": "Who sees the partner?",
+      "ende": "Ended as of",
+      "funktion": "Role",
+      "telefon": "Phone",
+      "email": "Email",
+      "notiz": "Note",
+      "konto": "OpenHockey account",
+      "zustaendigBis": "No longer responsible as of",
+      "titel": "Title",
+      "gueltigVon": "Valid from",
+      "gueltigBis": "Valid until",
+      "inhalt": "What was agreed?",
+      "ablage": "Where is the original?",
+      "status": "Status"
+    },
+    "sichtbar": {
+      "managers": "Only admins and people with the right",
+      "club": "Everyone in the club (in “Who's who”)"
+    },
+    "sichtbarHinweis": "With “Everyone in the club”, the contacts are shown there with phone and email. Please agree this with them first.",
+    "partnerArt": {
+      "physio": "Physiotherapy and medicine",
+      "venue": "Rink and venue",
+      "club": "Partner club",
+      "sponsor": "Sponsor",
+      "supplier": "Equipment supplier",
+      "association": "Association and league",
+      "school": "School and nursery",
+      "media": "Media and recordings",
+      "travel": "Travel and accommodation",
+      "other": "Other"
+    },
+    "abspracheArt": {
+      "cooperation": "Cooperation",
+      "privacy": "Data protection agreement",
+      "venue_use": "Venue use",
+      "recordings": "Rights to recordings",
+      "sponsoring": "Sponsorship",
+      "other": "Other"
+    },
+    "status": {
+      "draft": "Draft",
+      "active": "Active",
+      "ended": "Ended"
+    },
+    "hinweis": {
+      "expired": "expired",
+      "expiring": "expiring soon"
+    },
+    "ansprechpersonen": "Contacts",
+    "keineAnsprechpersonen": "No contacts yet.",
+    "anrufen": "Call {name}: {phone}",
+    "schreiben": "Email {name}: {email}",
+    "frueher": "former",
+    "hatKonto": "has an account",
+    "personHinzufuegen": "Add contact",
+    "eintragAendern": "Change {name}",
+    "eintragLoeschen": "Delete {name}",
+    "personLoeschenText": "The entry is deleted immediately. An OpenHockey account remains.",
+    "kontoHinweis": "You can choose people from this partner’s groups.",
+    "keinKonto": "no account",
+    "verknuepftesKonto": "current account",
+    "zustaendigHinweis": "From this day the person is shown as “former”. The entry is deleted 12 months later. This does not end access through groups.",
+    "einladen": "Invite",
+    "personEinladen": "Invite {name}",
+    "einladungSenden": "Send invitation",
+    "eingeladen": "{name} invited",
+    "einladenHinweis": "The person gets an email and then the rights of this group.",
+    "absprachen": "Agreements",
+    "keineAbsprachen": "No agreements yet.",
+    "liegtIn": "Original: {place}",
+    "abspracheHinzufuegen": "Add agreement",
+    "abspracheLoeschenText": "The entry is deleted immediately. The original is not affected.",
+    "inhaltHinweis": "Briefly, in your own words. Please no health data and no amounts.",
+    "ablageHinweis": "For example “Board folder” or a link.",
+    "gruppenUndHallen": "Groups and venues",
+    "nichtsVerknuepft": "Nothing linked yet.",
+    "gruppe": "Group",
+    "halle": "Venue",
+    "halleArchiviert": "Venue, archived",
+    "mitgliederAnzahl": "{n, plural, =0 {Group, nobody entered} one {Group, 1 person} other {Group, # people}}",
+    "verknuepfenHinweis": "You can link a group under “Groups” (Details) and a venue under “Settings” (Rinks and ice surfaces).",
+    "auswahl": "Partner",
+    "auswahlHinweis": "Belongs to an external partner, for example a practice or a rink operator.",
+    "keinPartner": "no partner",
+    "webseiteHinweis": "Starting with https://."
   }
 }
