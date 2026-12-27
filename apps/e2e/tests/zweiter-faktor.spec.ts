@@ -43,6 +43,9 @@ test("Zweiter Faktor: einrichten, mit Code und Wiederherstellungscode anmelden, 
   await page.getByLabel("Code aus deiner App").fill("aaaaa-bbbbb");
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page.locator("p[role=alert]")).toContainText("Der Wiederherstellungscode stimmt nicht");
+  await page.getByLabel("Code aus deiner App").fill("12345"); // eine Ziffer zu wenig: vertippter App-Code, kein Wiederherstellungscode
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await expect(page.locator("p[role=alert]")).toContainText("Der Code stimmt nicht");
   await page.getByLabel("Code aus deiner App").fill(totp(key));
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page).toHaveURL(HOME);

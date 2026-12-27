@@ -184,6 +184,8 @@ describe("Zweiter Faktor: einrichten und anmelden", () => {
     await send(a, "post", "/me/two-factor/codes", { password: "falsch-falsch", code: totp(uri) }).expect(403);
     const fresh = (await send(a, "post", "/me/two-factor/codes", { password: PW, code: totp(uri) }).expect(201)).body.backupCodes as string[];
     await send(a, "post", "/me/two-factor/disable", { password: PW }).expect(400);
+    const typo = await send(a, "post", "/me/two-factor/disable", { password: PW, code: `${totp(uri)}1` }).expect(403); // eine Ziffer zu viel
+    expect(typo.body.message).not.toContain("Wiederherstellungscode");
     const old = await send(a, "post", "/me/two-factor/disable", { password: PW, code: backupCodes[0] }).expect(403); // alte Codes gelten nicht mehr
     expect(old.body.message).toContain("Wiederherstellungscode"); // QA 27.12.: mit der Uhr des Handys hat das nichts zu tun
     await send(a, "post", "/me/two-factor/disable", { password: PW, code: fresh[0]!.replace("-", "") }).expect(201); // ohne Bindestrich abgetippt

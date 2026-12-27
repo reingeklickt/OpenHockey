@@ -13,9 +13,12 @@ describe("Eingabe im zweiten Schritt", () => {
     ["", ""],
   ])("%j → %j", (input, code) => expect(secondFactorCode(input).code).toBe(code));
 
-  it("sechs Ziffern kommen aus der App, alles andere ist ein Wiederherstellungscode", () => {
+  it("Ziffern sind ein Code aus der App, auch vertippt mit einer zu wenig oder zu viel; ein Wiederherstellungscode hat zehn Zeichen", () => {
     expect(secondFactorCode("123 456").fromApp).toBe(true);
-    expect(secondFactorCode("12345").fromApp).toBe(false);
+    expect(secondFactorCode("12345").fromApp).toBe(true);
+    expect(secondFactorCode("1234567").fromApp).toBe(true);
+    expect(secondFactorCode("").fromApp).toBe(false);
+    expect(secondFactorCode("FqkkJ").fromApp).toBe(false);
     expect(secondFactorCode("1234567890").fromApp).toBe(false);
   });
 });
