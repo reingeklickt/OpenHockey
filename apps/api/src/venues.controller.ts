@@ -5,6 +5,7 @@ import { can, localDate, teamsWithAction, iceSlotSchema, OCCUPANCY_MAX_DAYS, ven
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
+import { assertPartnerLink } from "./partners.controller";
 import { DB } from "./tokens";
 import { clubTimezone } from "./event-access";
 import { RequiresModule } from "./module-key";
@@ -51,7 +52,8 @@ export class VenuesController {
       .orderBy(asc(s.venues.name));
     return {
       canManage, seesOccupancy: seesOccupancy(a),
-      venues: rows.map((v) => ({ id: v.id, name: v.name, kind: v.kind, address: v.address, archived: v.archivedAt !== null })),
+      venues: rows.map((v) => ({ id: v.id, name: v.name, kind: v.kind, address: v.address, archived: v.archivedAt !== null,
+        ...(canManage && a.modules.has("partners") ? { partnerId: v.partnerId } : {}) })),
     };
   }
 
@@ -60,9 +62,10 @@ export class VenuesController {
     const a = requireActor(req);
     this.manage(a);
     const v = parse(venueSchema, body);
+    await assertPartnerLink(this.db, a, v.partnerId);
     try {
       return await writeWithAudit(this.db, a, "venue:manage", { op: "create", name: v.name }, async (tx) => {
-        const [row] = await tx.insert(s.venues).values({ clubId: a.clubId, name: v.name, kind: v.kind, address: v.address ?? null }).returning();
+        const [row] = await tx.insert(s.venues).values({ clubId: a.clubId, name: v.name, kind: v.kind, address: v.address ?? null, partnerId: v.partnerId ?? null }).returning();
         return row!;
       });
     } catch (e) {
@@ -77,10 +80,12 @@ export class VenuesController {
     await this.venue(a, id);
     this.manage(a);
     const v = parse(venueUpdateSchema, body);
+    await assertPartnerLink(this.db, a, v.partnerId);
     const set = {
       ...(v.name !== undefined ? { name: v.name } : {}),
       ...(v.kind !== undefined ? { kind: v.kind } : {}),
       ...(v.address !== undefined ? { address: v.address } : {}),
+      ...(v.partnerId !== undefined ? { partnerId: v.partnerId } : {}),
       ...(v.archived !== undefined ? { archivedAt: v.archived ? new Date() : null } : {}),
     };
     try {

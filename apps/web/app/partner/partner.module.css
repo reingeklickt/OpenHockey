@@ -1,0 +1,11 @@
+/* M22 Partner des Vereins. Tokens aus tokens.css, Listen und Formulare aus verwaltung.module.css (DESIGN.md). */
+
+.lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+.form { display: grid; margin: 0 0 var(--space-lg); }
+.pills { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.meta { margin: 0 0 var(--space-md); color: var(--c-muted); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 var(--space-md); }
+.content { white-space: pre-wrap; overflow-wrap: anywhere; flex: 0 0 100%; margin: 0; font-size: 14px; line-height: 1.45; }
+.check { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: 44px; margin: 0 0 var(--space-sm); cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--tint); }
+.names { margin: 0 0 var(--space-md); padding: 0 0 0 var(--space-lg); font-size: 14px; line-height: 1.45; }

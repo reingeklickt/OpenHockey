@@ -5,6 +5,7 @@ import { Layers, Users, UsersRound } from "lucide-react";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees, useConfirm, useToast } from "../../lib/ui";
 import { GroupCard, VISIBILITY_DE, type Group, type Grantable } from "./GroupCard";
+import { partnerIdOf, PartnerSelect, usePartnerOptions } from "../partner/parts";
 import s from "../verwaltung.module.css";
 import { tx, serverText } from "../../lib/locale";
 
@@ -30,6 +31,8 @@ export default function Gruppen() {
   /** M14: Abteilungen (im Code `areas`) für „Gilt für“ (Abteilungsgruppe). */
   const [areas, setAreas] = useState<{ id: string; name: string; archived: boolean }[]>([]);
 
+  const partners = usePartnerOptions(me);
+
   const load = useCallback(async () => {
     try {
       const [d, ar] = await Promise.all([api<Data>("/groups"), api<{ id: string; name: string; archived: boolean }[]>("/areas")]);
@@ -51,13 +54,14 @@ export default function Gruppen() {
     if (t) { setName(serverText(t.label)); setVisibility(t.visibility); if (t.scope === "club" && !teamId.startsWith("area:")) setTeamId(""); }
   };
 
-  const create = async (e: React.FormEvent) => {
+  const create = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const partner = partnerIdOf(new FormData(e.currentTarget));
     setBusy(true);
     try {
       // „Gilt für“ trägt Team-ID oder „area:<ID>“ (Abteilungsgruppe).
       const areaId = teamId.startsWith("area:") ? teamId.slice(5) : null;
-      await api("/groups", { method: "POST", body: { name: name.trim(), teamId: areaId ? null : teamId || null, areaId, visibility, ...(template ? { template } : {}) } });
+      await api("/groups", { method: "POST", body: { name: name.trim(), teamId: areaId ? null : teamId || null, areaId, visibility, ...(template ? { template } : {}), ...partner } });
       toast.show(tq("gruppeAngelegt", { v1: name.trim() }));
       setName(""); setTemplate(""); setTeamId(""); setVisibility("group");
       await load();
@@ -92,18 +96,18 @@ export default function Gruppen() {
         <>
           {club.length > 0 && (
             <Section title={tq("verein")}>
-              {club.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)} />)}
+              {club.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)} partners={partners} />)}
             </Section>
           )}
           {byArea.length > 0 && (
             <Section title={tq("abteilungen")}>
-              {byArea.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)}
+              {byArea.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)} partners={partners}
                 badge={<StatusPill tone="info" icon={Layers}>{g.areaName}</StatusPill>} />)}
             </Section>
           )}
           {byTeam.length > 0 && (
             <Section title={tq("teams")}>
-              {byTeam.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)}
+              {byTeam.map((g) => <GroupCard key={g.id} group={g} grantable={data.grantable} onChange={load} onDelete={() => remove(g)} partners={partners}
                 badge={<StatusPill tone={g.teamArchived ? "neutral" : "info"} icon={Users}>{g.teamName}{g.teamArchived ? tx()("allgemein.alteSaison") : ""}</StatusPill>} />)}
             </Section>
           )}
@@ -133,6 +137,8 @@ export default function Gruppen() {
               <option value="club">{VISIBILITY_DE.club}</option>
             </SelectField>
           </div>
+          {/* Nach dem Anlegen wieder leer, damit die nächste Gruppe nicht aus Versehen am Partner hängt. */}
+          <PartnerSelect key={data.groups.length} options={partners} />
           {tpl && (tpl.functions.length > 0 || tpl.actions.length > 0) && (
             <p className={s.hint}>
               {tpl.functions.length > 0 && <>{tq("funktionen")}{" "}{tpl.functions.join(", ")}. </>}

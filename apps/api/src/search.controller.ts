@@ -8,6 +8,7 @@ import { teamEventsCond } from "./event-access";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
 import { orgGroupVisible } from "./organigramm.controller";
+import { publicPartners, seesPartners } from "./partners.controller";
 import { likePattern, nameMatches } from "./person-list";
 import { exerciseScope, mayUseCatalog } from "./training.controller";
 import { DB } from "./tokens";
@@ -37,10 +38,10 @@ export class SearchController {
     const { q } = parse(searchQuerySchema, { q: raw ?? "" });
     const p = likePattern(q);
     const now = new Date();
-    const [teams, events, players, people, announcements, exercises] = await Promise.all([
-      this.teams(a, p, now), this.events(a, q, p, now), this.players(a, q, now), this.people(a, q, p, now), this.announcements(a, p, now), this.exercises(a, p),
+    const [teams, events, players, people, announcements, exercises, partners] = await Promise.all([
+      this.teams(a, p, now), this.events(a, q, p, now), this.players(a, q, now), this.people(a, q, p, now), this.announcements(a, p, now), this.exercises(a, p), this.partners(a, q, p, now),
     ]);
-    return { teams, events, players, people, announcements, exercises };
+    return { teams, events, players, people, announcements, exercises, partners };
   }
 
   private teamScope(a: ActorContext, now: Date): SQL {
@@ -132,6 +133,23 @@ export class SearchController {
         or(ilike(s.exercises.title, p), sql`exists (select 1 from unnest(${s.exercises.tags}) tg where tg like ${p} escape '\\')`)))
       .orderBy(asc(s.exercises.title)).limit(SEARCH_LIMIT);
     return rows.map((r) => ({ id: r.id, title: r.title, tags: r.tags }));
+  }
+
+  /**
+   * M22: Partner nach Name, Art oder Ansprechperson. Mit Partner-Rechten alle (auch beendete), sonst nur, was „Wer ist wer“ zeigt.
+   */
+  private async partners(a: ActorContext, q: string, p: string, now: Date) {
+    if (seesPartners(a)) {
+      const rows = await this.db.select({ id: s.partners.id, name: s.partners.name, kind: s.partners.kind }).from(s.partners)
+        .where(and(eq(s.partners.clubId, a.clubId), or(ilike(s.partners.name, p), ilike(s.partners.kind, p),
+          sql`exists (select 1 from partner_contacts pc where pc.partner_id = "partners"."id" and ${nameMatches(sql`pc.name`, q)})`)))
+        .orderBy(asc(s.partners.name)).limit(SEARCH_LIMIT);
+      return rows.map((r) => ({ ...r, href: `/partner/${r.id}` }));
+    }
+    if (!a.modules.has("groups") || !can(a, "org:view", { type: "club", clubId: a.clubId }, now)) return [];
+    const needle = q.trim().toLowerCase();
+    return (await publicPartners(this.db, a, now)).filter((x) => [x.name, x.kind, ...x.contacts.map((c) => c.name)].some((v) => v.toLowerCase().includes(needle)))
+      .slice(0, SEARCH_LIMIT).map((x) => ({ id: x.id, name: x.name, kind: x.kind, href: "/verein" }));
   }
 
   private async announcements(a: ActorContext, p: string, now: Date) {

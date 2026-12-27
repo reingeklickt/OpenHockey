@@ -37,6 +37,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | Anbindungen | Fitnessdaten vom Konto beim Anbieter (zuerst Polar Flow), Erweiterungen von außen als eigene Dienste | nächste Version | [Erweiterungen](Erweiterungen.md) |
 | Video III | Personen im Bild automatisch erkennen, eigener Dienst über einen Adapter, Standard aus | nächste Version | [Erkennung](Video-Analyse.md) |
 | Trainerstab | Einschätzungen mit eigenen Kriterien (Standard aus), Spielvorbereitung mit früheren Spielen gegen den Gegner, „Heute im Team“ | nächste Version | |
+| Partner | Partner des Vereins mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen (M22, Standard aus) | nächste Version | |
 
 ## Version 0.9.0
 

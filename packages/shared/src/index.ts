@@ -24,6 +24,7 @@ export * from "./video";
 export * from "./consent-texts";
 export * from "./roster-export";
 export * from "./measures";
+export * from "./partners";
 export * from "./assessments";
 export * from "./game-prep";
 export * from "./sort";

@@ -7,7 +7,7 @@ import { useSectionLoad } from "./section-load";
 import { appLocale, tx } from "./locale";
 import { TYPE_L } from "./labels";
 
-export interface Venue { id: string; name: string; kind: "ice" | "hall" | "other"; address: string | null; archived: boolean }
+export interface Venue { id: string; name: string; kind: "ice" | "hall" | "other"; address: string | null; archived: boolean; /** M22: nur für die Pflege. */ partnerId?: string | null }
 export interface VenueList { canManage: boolean; seesOccupancy: boolean; venues: Venue[] }
 export interface VenueConflict { teamName: string; type: string; startsAt: string; endsAt: string }
 

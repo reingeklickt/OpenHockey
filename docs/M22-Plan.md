@@ -175,7 +175,7 @@ Oberfläche (CSS-Module und Tokens nach DESIGN.md, alle Texte in `de.json`/`en.j
   Ansprechpersonen und Absprachen gelöscht; Gruppen und Hallen behalten sich selbst (`partner_id` wird NULL). Frist siehe D2.
 - Absprachen ohne Beträge (Abschnitt 4). Hat der Verein steuerlich aufbewahrungspflichtige Unterlagen (Sponsoringvertrag als
   Geschäftsbrief 6 Jahre, Buchungsbelege 8 Jahre), liegt das Original in seiner Ablage; OpenHockey hält nur den Verweis (`filed_at`).
-- Muster „Absprache Verein–Praxis“ (`docs/datenschutz/Muster-Absprache-Praxis.md`) aus der Rechtsprüfung 4.2, als Vorlage für eine
+- Muster „Absprache Verein–Praxis“ (`docs/datenschutz/Muster-Absprache-Physiopraxis.md`) aus der Rechtsprüfung 4.2, als Vorlage für eine
   Absprache der Art „Datenschutz-Absprache“. Text: Zweck, nur für den Spielbetrieb nötige Angaben, Zugang nur über die Gruppe,
   Praxisakte bleibt in der Praxis, Ansprechperson für Betroffenenrechte. Ausdrücklich als „Vorlage, vor Einsatz prüfen lassen“.
   Die Schweigepflichtentbindung im Einwilligungstext Gesundheit ist **nicht** Teil von M22 (eigene Entscheidung aus der Rechtsprüfung).
@@ -237,9 +237,9 @@ keine Beträge; ein PR in zwei Teilen; Modul Standard aus.
 
 ## 13. Umsetzung
 
-- [ ] **T1 Teil A** Schema + Migration, `partners.ts` (Schemas, `PARTNER_KINDS`), Rechte, Modul, Controller, Seiten `/partner`,
+- [x] **T1 Teil A** Schema + Migration, `partners.ts` (Schemas, `PARTNER_KINDS`), Rechte, Modul, Controller, Seiten `/partner`,
       `/partner/[id]`, Navigation, Texte de/en, Tests Mandant/Rechte/Schemas.
-- [ ] **T2 Teil B** `partnerId` an Gruppen und Hallen, Beenden mit Amtszeiten, „Wer ist wer“, Suche, Löschlauf, Auskunft,
+- [x] **T2 Teil B** `partnerId` an Gruppen und Hallen, Beenden mit Amtszeiten, „Wer ist wer“, Suche, Löschlauf, Auskunft,
       Datenschutz-Unterlagen + Muster-Absprache, E2E.
 - [ ] **T3** GStack `/review`, `/security-review`, `/qa`, `/design-review` der neuen Seiten.
 

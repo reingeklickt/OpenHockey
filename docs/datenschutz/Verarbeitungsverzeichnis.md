@@ -183,6 +183,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Notizen und Plan nur Personen, die Spiele des Teams pflegen (`game:manage`); die Hinweise nach der Freigabe alle, die den Termin sehen.
 - **Frist:** mit dem Spiel.
 
+## 2s. Partner des Vereins (Modul Standard aus)
+
+- **Zweck:** Zusammenarbeit mit externen Stellen organisieren (z. B. Physiopraxis, Hallenbetreiber, Kooperationsverein, Sponsor).
+- **Betroffene:** Ansprechpersonen externer Partner, meist ohne Konto.
+- **Daten:** Partner mit Name, Art, Beschreibung, Webseite, Adresse und Zeitraum; Ansprechpersonen mit Name, Funktion, Telefon, E-Mail, Notiz und auf Wunsch dem verknüpften Konto; Absprachen als kurzer Text mit Gültigkeit und Ablageort des Originals. Keine Beträge, keine Dateien, keine Gesundheitsdaten.
+- **Rechtsgrundlage (Vorschlag):** berechtigtes Interesse an der Zusammenarbeit (Art. 6 Abs. 1 lit. f DSGVO); ist die Ansprechperson selbst Vertragspartner, Art. 6 Abs. 1 lit. b DSGVO. Hat sie ihre Angaben nicht selbst gemacht, informiert der Verein sie (Art. 14 DSGVO).
+- **Empfänger:** Admins und Personen mit `partner:view` oder `partner:manage` (über Gruppen vergebbar). Stellt der Verein einen Partner auf „Alle im Verein“, stehen Name, Art, Webseite und laufende Ansprechpersonen mit Telefon und E-Mail in „Wer ist wer“; Absprachen und Notizen nie.
+- **Frist:** 12 Monate nach dem Ende der Zusammenarbeit oder der Zuständigkeit einer Ansprechperson (Löschkonzept `partner`). Aufbewahrungspflichtige Originale (z. B. Sponsoringvertrag) liegen in der Ablage des Vereins, nicht in OpenHockey.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

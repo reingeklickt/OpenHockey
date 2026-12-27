@@ -130,6 +130,8 @@ export interface Me {
   /** #93: Maßnahmen über mehrere Teams pflegen; Zahl kommender Maßnahmen mit eigener Teilnahme. */
   canManageMeasures?: boolean;
   upcomingMeasures?: number;
+  /** M22: Partner des Vereins sehen. */
+  canViewPartners?: boolean;
   /** M15 Teil C: Wertekatalog der Statistik pflegen. */
   canManageMetrics: boolean;
   canViewOrg: boolean;

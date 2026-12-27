@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { Actions, Button, Field, Notice, SelectField, Surface, useConfirm, useToast } from "../../lib/ui";
+import { partnerIdOf, PartnerSelect, type PartnerOption } from "../partner/parts";
 import v from "../verwaltung.module.css";
 import s from "./gruppen.module.css";
 import { appLocale, tx, serverText } from "../../lib/locale";
@@ -13,6 +14,8 @@ export interface Group {
   id: string; name: string; description: string | null; teamId: string | null; teamName: string | null; teamArchived: boolean; visibility: string;
   /** M14: Abteilungsgruppe (Rechte in allen Teams der Abteilung). */
   areaId: string | null; areaName: string | null;
+  /** M22: Partner, zu dem die Gruppe gehört. */
+  partnerId: string | null;
   functions: { id: string; name: string }[];
   grants: { functionId: string | null; actions: string[] }[];
   members: Member[];
@@ -25,8 +28,8 @@ const fmt = (iso: string) => new Date(iso).toLocaleDateString(appLocale(), { day
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Eine Gruppe in der Verwaltung: zugeklappt eine Zeile mit Zählern, aufgeklappt Angaben, Funktionen, Mitglieder und Rechte. */
-export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
-  group: Group; grantable: Grantable[]; onChange: () => Promise<void>; onDelete: () => void; badge?: React.ReactNode;
+export function GroupCard({ group: g, grantable, onChange, onDelete, badge, partners }: {
+  group: Group; grantable: Grantable[]; onChange: () => Promise<void>; onDelete: () => void; badge?: React.ReactNode; partners: PartnerOption[];
 }) {
   const tr = useTranslations("gruppen.karte");
   const [open, setOpen] = useState(false);
@@ -55,7 +58,7 @@ export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
       {open && (
         <div className={s.body}>
           {error && <Notice tone="error">{error}</Notice>}
-          <Basics g={g} run={run} />
+          <Basics g={g} run={run} partners={partners} />
           <Functions g={g} run={run} />
           <Members g={g} run={run} />
           <Rights g={g} grantable={grantable} run={run} />
@@ -68,7 +71,7 @@ export function GroupCard({ group: g, grantable, onChange, onDelete, badge }: {
 
 type Run = (fn: () => Promise<unknown>) => Promise<boolean>;
 
-function Basics({ g, run }: { g: Group; run: Run }) {
+function Basics({ g, run, partners }: { g: Group; run: Run; partners: PartnerOption[] }) {
   const tr = useTranslations("gruppen.karte");
   const toast = useToast();
   return (
@@ -76,7 +79,7 @@ function Basics({ g, run }: { g: Group; run: Run }) {
       e.preventDefault();
       const f = new FormData(e.currentTarget);
       const ok = await run(() => api(`/groups/${g.id}`, { method: "PATCH", body: {
-        name: String(f.get("name") ?? "").trim(), visibility: String(f.get("visibility")), description: String(f.get("description") ?? "").trim() || null,
+        name: String(f.get("name") ?? "").trim(), visibility: String(f.get("visibility")), description: String(f.get("description") ?? "").trim() || null, ...partnerIdOf(f),
       } }));
       if (ok) toast.show(tr("gespeichert"));
     }}>
@@ -90,6 +93,7 @@ function Basics({ g, run }: { g: Group; run: Run }) {
         </SelectField>
       </div>
       <Field label={tr("beschreibung")} name="description" defaultValue={g.description ?? ""} maxLength={300} />
+      <PartnerSelect options={partners} value={g.partnerId} />
       <Actions><Button type="submit">{tr("angabenSpeichern")}</Button></Actions>
     </form>
   );

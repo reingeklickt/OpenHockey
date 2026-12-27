@@ -23,9 +23,12 @@ export const FAILED_MAIL_WINDOW_MS = 7 * 24 * 3600_000;
 export type Grants = Pick<InviteUserInput, "clubRole" | "parentOfPlayerIds" | "playerSelfId"> & {
   /** Zeitraum und freie Funktion gibt nur der Datenimport mit, sonst gilt die Aufgabe ab der Bestätigung ohne Ende. */
   staff: (InviteUserInput["staff"][number] & { title?: string | null; validFrom?: string; validTo?: string | null })[];
-  groups?: InviteUserInput["groups"];
+  /** M22: `validTo` nur bei Gruppen eines Partners, dessen Ende schon feststeht. */
+  groups?: (InviteUserInput["groups"][number] & { validTo?: string | null })[];
   /** Nur aus dem Datenimport. */
   licenses?: License[];
+  /** M22: Ansprechpersonen eines Partners, die dieses Konto bekommen. */
+  partnerContactIds?: string[];
 };
 /** Ergänzt Lizenzen; dieselbe Lizenz bekommt das neue Ablaufdatum. `null`: nichts Neues. */
 export function mergeLicenses(old: License[], add: License[]): License[] | null {
@@ -104,9 +107,14 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
   // M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent).
   for (const x of groupsOf(g)) {
     const now = new Date();
+    const validTo = x.validTo ? new Date(x.validTo) : null;
+    if (validTo && validTo <= now) continue;
     const running = await tx.select({ id: s.groupMembers.id }).from(s.groupMembers).where(and(eq(s.groupMembers.groupId, x.groupId), eq(s.groupMembers.userId, userId),
       x.functionId ? eq(s.groupMembers.functionId, x.functionId) : isNull(s.groupMembers.functionId), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
-    if (running.length === 0) await tx.insert(s.groupMembers).values({ groupId: x.groupId, userId, functionId: x.functionId, validFrom: now });
+    if (running.length === 0) await tx.insert(s.groupMembers).values({ groupId: x.groupId, userId, functionId: x.functionId, validFrom: now, validTo });
+  }
+  if (g.partnerContactIds?.length) {
+    await tx.update(s.partnerContacts).set({ userId }).where(and(inArray(s.partnerContacts.id, g.partnerContactIds), eq(s.partnerContacts.clubId, clubId)));
   }
   for (const playerId of new Set(g.parentOfPlayerIds)) {
     // Umgekehrte Sperre: das eigene Spielerkonto ist kein Elternteil des eigenen Spielers.
@@ -163,7 +171,7 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | n
   }
   const prev = (await tx.select().from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id))))[0];
   const g = prev ? mergeGrants(prev.grants as Grants, input)
-    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId, groups: groupsOf(input), licenses: input.licenses };
+    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId, groups: groupsOf(input), licenses: input.licenses, partnerContactIds: input.partnerContactIds };
   if (g.playerSelfId && g.parentOfPlayerIds.includes(g.playerSelfId)) throw new BadRequestException("Ein Spieler kann nicht sein eigener Elternteil sein.");
   await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id)));
   const [inv] = await tx.insert(s.clubInvitations).values({
@@ -188,6 +196,7 @@ function mergeGrants(a: Grants, b: Grants): Grants {
     playerSelfId: b.playerSelfId ?? a.playerSelfId,
     groups: [...groupsOf(a), ...groupsOf(b).filter((x) => !groupsOf(a).some((y) => y.groupId === x.groupId && y.functionId === x.functionId))],
     licenses: mergeLicenses(a.licenses ?? [], b.licenses ?? []) ?? a.licenses,
+    partnerContactIds: [...new Set([...(a.partnerContactIds ?? []), ...(b.partnerContactIds ?? [])])],
   };
 }
 

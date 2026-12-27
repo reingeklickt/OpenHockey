@@ -55,8 +55,8 @@ const seesPerformance = (me: Me) => (isCoachDesk(me) && hasPerformance(me)) || (
   || (me.modules.includes("assessments") && me.teams.some((t) => t.canManageAssessments && !t.archived));
 const seesMeasures = (m: Me) => m.modules.includes("measures") && (!!m.canManageMeasures || isCoachDesk(m) || (m.upcomingMeasures ?? 0) > 0);
 const seesSurveys = (m: Me) => m.modules.includes("surveys") && m.teams.length > 0;
-/** Verwaltet etwas im Verein oder sieht das Organigramm; dann gibt es die Sammelseite „Verein“. */
-const seesClubArea = (m: Me) => isCoachDesk(m) && (m.isAdmin || m.canManagePlayers || m.canManageGroups || m.canTransfer || m.canViewOrg);
+/** Verwaltet etwas im Verein, sieht das Organigramm oder (über eine Gruppe, auch ohne Trainerrolle) die Partner; dann gibt es die Sammelseite „Verein“. */
+const seesClubArea = (m: Me) => !!m.canViewPartners || (isCoachDesk(m) && (m.isAdmin || m.canManagePlayers || m.canManageGroups || m.canTransfer || m.canViewOrg));
 
 /** Startseite nach der Anmeldung: „Heute“ für Trainerstab und Verein mit Kaderzugriff, sonst „Termine“ (Usability-Review 21.12., U1). */
 export function homePath(me: Me | null): string { return me && isCoachDesk(me) ? "/start" : "/me"; }
@@ -89,7 +89,7 @@ export const NAV: NavItem[] = [
   // #56: Seiten von Erweiterungen, die der Verein eingeschaltet hat.
   { section: "bereiche", href: "/erweiterungen", label: "erweiterungen", icon: Blocks, show: (m) => !!m.hasExtensions },
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
-  { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: seesClubArea, match: /^\/(vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|einstellungen)(\/|$)/ },
+  { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: seesClubArea, match: /^\/(vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|partner|einstellungen)(\/|$)/ },
   // Am Rechner beim Namen unten in der Seitenleiste; am Handy im Menü.
   { section: "bereiche", href: "/konto", label: "meinKonto", icon: CircleUserRound, show: always, account: true },
 ];
@@ -103,6 +103,7 @@ export const CLUB_TILES: ClubTile[] = [
   { href: "/transfers", label: "teamwechsel", show: (m) => m.canTransfer },
   { href: "/saisonwechsel", label: "saisonwechsel", show: (m) => m.canManagePlayers },
   { href: "/gruppen", label: "gruppen", show: (m) => m.canManageGroups },
+  { href: "/partner", label: "partner", show: (m) => !!m.canViewPartners },
   { href: "/verein", label: "werIstWer", show: (m) => m.canViewOrg },
   { href: "/einstellungen", label: "einstellungen", show: (m) => m.isAdmin },
 ];
