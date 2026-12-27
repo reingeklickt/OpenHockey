@@ -7,15 +7,15 @@ import { AGREEMENT_STATUSES, formatPhone, type AgreementStatus } from "@openhock
 import { api, ApiError } from "../../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Shell, StatusPill, Surface, TextArea, WhoSees, useConfirm, useToast } from "../../../lib/ui";
 import { useOpenForms } from "../../../lib/open-forms";
-import { dayText, KindField, kindOf, partnerBody, PartnerFields, textOf, useKindLabel, type PartnerFieldValues } from "../parts";
+import { dayText, isWebLink, KindField, kindOf, partnerBody, PartnerFields, textOf, useKindLabel, type PartnerFieldValues } from "../parts";
 import a from "../../ansichten.module.css";
 import v from "../../verwaltung.module.css";
 import m from "../partner.module.css";
 
-interface Contact { id: string; name: string; role: string | null; phone: string | null; email: string | null; note: string | null; endsOn: string | null; former: boolean; userId: string | null }
+interface Contact { id: string; name: string; role: string | null; phone: string | null; email: string | null; note: string | null; endsOn: string | null; former: boolean; userId: string | null; invited: boolean }
 interface Agreement { id: string; kind: string; title: string; validFrom: string | null; validTo: string | null; content: string | null; filedAt: string | null; status: AgreementStatus; hint: "expired" | "expiring" | null }
 interface Detail extends PartnerFieldValues {
-  id: string; endsOn: string | null; ended: boolean; today: string;
+  id: string; endsOn: string | null; ended: boolean; upcoming: boolean; today: string;
   canManage: boolean; canEndMemberships: boolean; canInvite: boolean;
   contacts: Contact[]; agreements: Agreement[];
   groups: { id: string; name: string; members: { userId: string; name: string }[] | null }[];
@@ -61,8 +61,9 @@ export default function PartnerSeite({ params }: { params: Promise<{ id: string 
     <Shell title={d.name} back={back}>
       {error && <Notice tone="error">{error}</Notice>}
       {d.ended ? <Notice tone="warning">{t("beendetHinweis", { date: dayText(d.endsOn!) })}</Notice> : d.endsOn && <Notice tone="info">{t("endetAm", { date: dayText(d.endsOn) })}</Notice>}
+      {d.upcoming && <Notice tone="info">{t("beginntAm", { date: dayText(d.startsOn!) })}</Notice>}
       <p className={m.meta}>
-        {kind(d.kind)}{d.startsOn ? `, ${t("seit", { date: dayText(d.startsOn) })}` : ""}
+        {kind(d.kind)}{d.startsOn && !d.upcoming ? `, ${t("seit", { date: dayText(d.startsOn) })}` : ""}
         {d.address && <><br />{d.address}</>}
         {d.website && <><br /><a href={d.website} target="_blank" rel="noopener noreferrer">{d.website}</a></>}
       </p>
@@ -196,6 +197,7 @@ function Contacts({ d, act, run }: { d: Detail; act: Act; run: Run }) {
               <div className={m.pills}>
                 {c.former && <StatusPill tone="neutral">{t("frueher")}</StatusPill>}
                 {c.userId && <StatusPill tone="info">{t("hatKonto")}</StatusPill>}
+                {c.invited && <StatusPill tone="info">{t("einladungOffen")}</StatusPill>}
               </div>
               {d.canManage && !forms.has(c.id) && !forms.has(`invite-${c.id}`) && (
                 <Actions>
@@ -261,7 +263,7 @@ function Agreements({ d, act, run }: { d: Detail; act: Act; run: Run }) {
             <li key={x.id} className={v.item}>
               <div className={v.itemMain}>
                 <span className={v.itemTitle}>{x.title}</span>
-                <span className={v.sub}>{kind(x.kind)}, {range(x)}{x.filedAt && <><br />{t("liegtIn", { place: x.filedAt })}</>}</span>
+                <span className={v.sub}>{kind(x.kind)}, {range(x)}{x.filedAt && <><br />{t.rich("liegtIn", { place: x.filedAt, a: (c) => (isWebLink(x.filedAt!) ? <a href={x.filedAt!} target="_blank" rel="noopener noreferrer">{c}</a> : c) })}</>}</span>
               </div>
               <div className={m.pills}>
                 {x.hint ? <StatusPill tone={x.hint === "expired" ? "error" : "warning"}>{t(`hinweis.${x.hint}`)}</StatusPill> : <StatusPill tone={STATUS_TONE[x.status]}>{t(`status.${x.status}`)}</StatusPill>}

@@ -14,6 +14,8 @@ import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
 
 type Request = Parameters<typeof requireActor>[0];
+/** Beginn in der Zukunft: läuft noch nicht und fehlt deshalb in „Wer ist wer“. */
+const notStarted = (startsOn: string | null, today: string) => startsOn !== null && startsOn > today;
 const day = (d: string) => new Date(`${d}T00:00:00Z`);
 const may = (a: ActorContext, action: Action) => can(a, action, { type: "club", clubId: a.clubId }, new Date());
 
@@ -108,7 +110,7 @@ export class PartnersController {
         const own = agreements.filter((x) => x.partnerId === p.id);
         const hints = own.map((x) => agreementHint(x, today));
         return {
-          id: p.id, name: p.name, kind: p.kind, startsOn: p.startsOn, endsOn: p.endsOn, visibility: p.visibility, ended: hasEnded(p.endsOn, today),
+          id: p.id, name: p.name, kind: p.kind, startsOn: p.startsOn, endsOn: p.endsOn, visibility: p.visibility, ended: hasEnded(p.endsOn, today), upcoming: notStarted(p.startsOn, today),
           agreements: own.filter((x, i) => x.status === "active" && hints[i] !== "expired").length,
           expired: hints.filter((h) => h === "expired").length, expiring: hints.filter((h) => h === "expiring").length,
         };
@@ -141,6 +143,10 @@ export class PartnersController {
     // Konten, die den Verein verlassen haben, nicht mehr als verknüpft zeigen.
     const linked = new Set<string>();
     for (const c of contacts) if (c.userId && await personInClub(this.db, c.userId, a.clubId)) linked.add(c.userId);
+    // Personen mit bestehendem Konto sind erst nach ihrer Bestätigung verknüpft; bis dahin steht die Einladung da.
+    const open = contacts.length ? await this.db.select({ grants: s.clubInvitations.grants }).from(s.clubInvitations)
+      .where(and(eq(s.clubInvitations.clubId, a.clubId), gt(s.clubInvitations.expiresAt, now), sql`${s.clubInvitations.grants} -> 'partnerContactIds' is not null`)) : [];
+    const invited = new Set(open.flatMap((x) => (x.grants as Grants).partnerContactIds ?? []));
     // Wer in den Gruppen ist, sieht nur, wer Gruppen verwaltet (Vorschau beim Beenden, Auswahl des Kontos).
     const groupsOn = a.modules.has("groups");
     const manageGroups = groupsOn && may(a, "group:manage") && may(a, "partner:manage");
@@ -149,10 +155,10 @@ export class PartnersController {
       .where(and(inArray(s.groupMembers.groupId, groups.map((g) => g.id)), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now)))).orderBy(asc(s.users.name)) : [];
     return {
       id: p.id, name: p.name, kind: p.kind, description: p.description, website: p.website, address: p.address, startsOn: p.startsOn, endsOn: p.endsOn, visibility: p.visibility,
-      ended: hasEnded(p.endsOn, today), today,
+      ended: hasEnded(p.endsOn, today), upcoming: notStarted(p.startsOn, today), today,
       canManage: may(a, "partner:manage"), canEndMemberships: manageGroups, canInvite: manageGroups && may(a, "user:invite"),
       contacts: contacts.map((c) => ({ id: c.id, name: c.name, role: c.role, phone: c.phone, email: c.email, note: c.note, sort: c.sort, endsOn: c.endsOn, former: hasEnded(c.endsOn, today),
-        userId: c.userId && linked.has(c.userId) ? c.userId : null })),
+        userId: c.userId && linked.has(c.userId) ? c.userId : null, invited: invited.has(c.id) })),
       agreements: agreements.map((x) => ({ id: x.id, kind: x.kind, title: x.title, validFrom: x.validFrom, validTo: x.validTo, content: x.content, filedAt: x.filedAt, status: x.status, hint: agreementHint(x, today) })),
       groups: groupsOn ? groups.map((g) => ({ ...g, members: manageGroups ? members.filter((m) => m.groupId === g.id).map(({ userId, name }) => ({ userId, name })) : null })) : [],
       venues: a.modules.has("venues") ? venues.map((v) => ({ id: v.id, name: v.name, archived: v.archivedAt !== null })) : [],

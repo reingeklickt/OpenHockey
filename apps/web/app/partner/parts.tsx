@@ -10,6 +10,9 @@ import v from "../verwaltung.module.css";
 /** Kalendertag (JJJJ-MM-TT) ohne Zeitzonenverschiebung. */
 export const dayText = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
 
+/** Ablageort als Link, wenn er nur aus einer Webadresse besteht („Ordner Vorstand“ bleibt Text, andere Protokolle auch). */
+export const isWebLink = (place: string) => /^https?:\/\/\S+$/i.test(place) && URL.canParse(place);
+
 /** Leeres Feld wird `null` (Angabe entfernen), sonst der Text ohne Leerzeichen am Rand. */
 export const textOf = (f: FormData, name: string) => String(f.get(name) ?? "").trim() || null;
 

@@ -189,6 +189,10 @@ describe("M22: Partner, Ansprechpersonen, Absprachen", () => {
     expect(await find(parent, "Medizin")).toEqual([["Physio Offen", "/verein"]]);
     expect((await find(admin, "Eigene Koop")).map((x: string[]) => x[0])).toEqual(["Turnverein"]);
 
+    // „Künftig“ steht in der Liste, ist aber noch nicht für alle sichtbar: die Liste sagt es.
+    const future = (await admin.get("/partners").expect(200)).body.partners.filter((x: { upcoming: boolean }) => x.upcoming).map((x: { name: string }) => x.name);
+    expect(future).toEqual(["Physio Künftig"]);
+
     // Bereich aus: überall weg, Verknüpfungen bleiben in der Datenbank.
     await setModule(false);
     expect((await parent.get("/organigramm").expect(200)).body.partners).toEqual([]);
@@ -314,9 +318,17 @@ describe("M22: Einladen und Konto", () => {
     const uid = await userId("eltern1@dummy.test");
     const linked = async () => (await db.select().from(s.partnerContacts).where(eq(s.partnerContacts.id, c)))[0]!.userId;
     expect(await linked()).toBeNull();
+    // QA 27.12. (ISSUE-006): Bis zur Bestätigung zeigt die Seite die offene Einladung, abgelaufene nicht.
+    const invited = async () => (await admin.get(`/partners/${id}`).expect(200)).body.contacts[0].invited;
+    expect(await invited()).toBe(true);
+    const expires = (at: number) => db.update(s.clubInvitations).set({ expiresAt: new Date(at) }).where(eq(s.clubInvitations.userId, uid));
+    await expires(Date.now() - 1000);
+    expect(await invited()).toBe(false);
+    await expires(Date.now() + 86_400_000);
     await db.update(s.clubInvitations).set({ tokenHash: hashToken("ein-langes-test-token") }).where(eq(s.clubInvitations.userId, uid));
     await parent.post("/invitations/accept").send({ token: "ein-langes-test-token" }).expect(201);
     expect(await linked()).toBe(uid);
+    expect(await invited()).toBe(false);
     expect((await parent.get("/me/export").expect(200)).body.partnerContacts).toEqual([expect.objectContaining({ partner: "Praxis Bestand", name: "Eltern Eins", note: "ruft zurück" })]);
   });
 });
