@@ -37,8 +37,8 @@ export function RestDays({ playerId, name, days, onSaved }: { playerId: string; 
     <fieldset className={u.fieldset}>
       <legend className={u.legend}>{title}</legend>
       <p className={u.hint}>{t("text")}</p>
-      <Actions><Button isDisabled={busy} onPress={() => setPicked(new Set([...picked, ...days.filter((d) => !d.session).map((d) => d.day)]))}>{t("alleOhne")}</Button></Actions>
-      <div className={u.checks}>
+      <div className={u.gapTop}><Actions><Button isDisabled={busy} onPress={() => setPicked(new Set([...picked, ...days.filter((d) => !d.session).map((d) => d.day)]))}>{t("alleOhne")}</Button></Actions></div>
+      <div className={u.days}>
         {days.map((d) => (
           <label key={d.day} className={u.check}>
             <input type="checkbox" checked={picked.has(d.day)} disabled={busy} onChange={(e) => toggle(d.day, e.target.checked)} />

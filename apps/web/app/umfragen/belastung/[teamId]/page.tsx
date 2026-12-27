@@ -59,30 +59,33 @@ export default function TeamLoadPage() {
       {team && <p className={u.meta}>{team.name}</p>}
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? (!error && <Loading lines={4} />) : data.players.length === 0 ? <Notice>{t("nochKeineWerte")}</Notice> : (
+        <>
+        {/* Nicht als <caption>: Am Handy rollt die Tabelle seitlich, der Text wäre abgeschnitten. */}
+        <p id="belastung-legende" className={u.hint}>{t("legende", { tage: data.settings.minDays })}</p>
         <TableScroll className={t2.tableWrap}>
-          <table className={t2.table}>
-            <caption className={`${u.hint} ${u.caption}`}>{t("legende", { tage: data.settings.minDays })}</caption>
+          <table className={t2.table} aria-describedby="belastung-legende">
             <thead><tr>
-              <th scope="col">{t("spieler")}</th><th scope="col">{t("erfasstKurz")}</th><th scope="col">{t("woche")}</th><th scope="col">{t("akut")}</th>
-              <th scope="col">{t("chronisch")}</th><th scope="col">{t("verhaeltnisKurz")}</th>
+              <th scope="col">{t("spieler")}</th><th scope="col">{t("verhaeltnisKurz")}</th><th scope="col">{t("erfasstKurz")}</th><th scope="col">{t("woche")}</th><th scope="col">{t("akut")}</th>
+              <th scope="col">{t("chronisch")}</th>
             </tr></thead>
             <tbody>
               {data.players.map((p) => (
                 <tr key={p.playerId}>
                   <th scope="row">{p.name}</th>
-                  <td>{t("vonTagen", { tage: p.known })}<span className={t2.small}>{t("davonRuhe", { ruhe: p.rest })}</span></td>
-                  <td>{fmtNumber(p.week, 0)}<span className={t2.small}>{t("vonWoche", { tage: p.knownAcute })}</span></td>
-                  <td>{p.acute !== null ? fmtNumber(p.acute, 0) : "–"}</td>
-                  <td>{p.chronic !== null ? fmtNumber(p.chronic, 0) : "–"}</td>
                   <td className={p.enough ? zoneCls(p.zone) : t2.muted}>
                     {p.enough && p.ratio !== null ? fmtNumber(p.ratio, 2) : "–"}
                     <span className={t2.small}>{p.enough ? (p.zone ? t(`zone.${p.zone}`) : t("nurRuhetage")) : t("zuWenigKurz")}</span>
                   </td>
+                  <td>{t("vonTagen", { tage: p.known })}<span className={t2.small}>{t("davonRuhe", { ruhe: p.rest })}</span></td>
+                  <td>{fmtNumber(p.week, 0)}<span className={t2.small}>{t("vonWoche", { tage: p.knownAcute })}</span></td>
+                  <td>{p.acute !== null ? fmtNumber(p.acute, 0) : "–"}</td>
+                  <td>{p.chronic !== null ? fmtNumber(p.chronic, 0) : "–"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </TableScroll>
+        </>
       )}
       {canManage && form && (
         <Section title={t("einstellungen")}>
