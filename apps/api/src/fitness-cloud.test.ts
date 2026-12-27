@@ -1,12 +1,12 @@
 import "reflect-metadata";
 import { createServer, type IncomingMessage, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { isoMinutes, polarCloud } from "./adapters/fitness-polar";
 import { appModule } from "./app.module";
@@ -211,6 +211,46 @@ describe("#171: Fitnessdaten vom Konto beim Anbieter", () => {
     expect(await connections()).toEqual([expect.objectContaining({ playerId: null, endedAt: expect.any(Date) })]);
     expect(await values()).toEqual([]);
     expect(await sync.sweep(new Date(Date.now() + 1000))).toEqual({ synced: 0, ended: 1 });
+  });
+
+  it("Widerruf während des Speicherns wartet und trennt die neue Verbindung", async () => {
+    const p1 = await consented();
+    const url = await begin(p1);
+    // Hält das Speichern an, während es den Spieler schon gesperrt hat: Die Tabelle der Verbindungen ist ab dem Austausch belegt.
+    const { pool } = createDb(URL_), hold = await pool.connect();
+    const original = provider.listeners("request")[0] as RequestListener;
+    provider.removeAllListeners("request");
+    provider.on("request", async (req, res) => {
+      if (req.url === "/v3/users") { await hold.query("begin"); await hold.query("lock table fitness_connections in share row exclusive mode"); }
+      original(req, res);
+    });
+    try {
+      const done = finish(p1, url).then((r) => r);
+      const waiting = async (n: number) => vi.waitFor(async () => expect((await db.execute(sql`select 1 from pg_stat_activity where datname = ${DB} and wait_event_type = 'Lock'`)).rows).toHaveLength(n), 5000);
+      await waiting(1);
+      const revoked = send(p1, "delete", `/me/wellness-consents/${ben}/${PURPOSE}`).then((r) => r);
+      await waiting(2);
+      await hold.query("rollback");
+      expect((await done).status).toBeLessThan(500);
+      expect((await revoked).status).toBe(200);
+    } finally { provider.removeAllListeners("request"); provider.on("request", original); hold.release(); await pool.end(); }
+    expect(await connections()).toEqual([expect.objectContaining({ playerId: null, endedAt: expect.any(Date) })]);
+    expect(await values()).toEqual([]);
+  });
+
+  it("neu verbinden mit demselben Konto: das ausstehende Abmelden trifft die neue Freigabe nicht", async () => {
+    const p1 = await connected();
+    await send(p1, "delete", `/me/wellness-consents/${ben}/${PURPOSE}`).expect(200);
+    await send(p1, "put", `/me/wellness-consents/${ben}/${PURPOSE}`, { textVersion: 1 }).expect(200);
+    const url = await begin(p1);
+    remote.calls = [];
+    const original = provider.listeners("request")[0] as RequestListener;
+    provider.removeAllListeners("request");
+    // Der Lauf kommt genau zwischen Anmeldung beim Anbieter und Speichern.
+    provider.on("request", async (req, res) => { if (req.url === "/v3/users" && req.method === "POST") await sync.sweep(new Date(Date.now() + 1000)); original(req, res); });
+    try { await finish(p1, url).expect(200); } finally { provider.removeAllListeners("request"); provider.on("request", original); }
+    expect(remote.calls.filter((c) => c.startsWith("DELETE"))).toEqual([]);
+    expect(await connections()).toEqual([expect.objectContaining({ playerId: ben, endedAt: null })]);
   });
 
   it("erloschene Freigabe: Hinweis, neu verbinden heilt; „Jetzt abrufen“ ist gebremst", async () => {

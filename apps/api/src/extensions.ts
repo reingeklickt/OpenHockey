@@ -104,7 +104,7 @@ export class ExtensionEvents {
           const line = `${e.clubId}|${e.key}`;
           if (blocked.has(line)) continue;
           if (e.nextTryAt > now) { blocked.add(line); continue; }
-          const error = await this.deliver(this.installed.get(e.key)!, e, now);
+          const error = await this.deliver(this.installed.get(e.key)!, e);
           if (!error) { await this.db.delete(ev).where(eq(ev.id, e.id)); sent++; progress = true; continue; }
           blocked.add(line);
           this.log.warn(`${e.key}: Meldung ${e.type} nicht angenommen (${error})`);
@@ -115,15 +115,17 @@ export class ExtensionEvents {
     } finally { this.running = false; }
   }
 
-  private async deliver(ext: InstalledExtension, e: typeof s.extensionEvents.$inferSelect, now: Date): Promise<string | null> {
+  private async deliver(ext: InstalledExtension, e: typeof s.extensionEvents.$inferSelect): Promise<string | null> {
+    // Zeit des Versands, nicht des Laufs: Ein langer Rückstau ergäbe sonst Stempel, die der Dienst als veraltet ablehnt.
+    const sentAt = new Date();
     const data = e.type === "person.erased" ? { person: personRef(ext.secret, e.clubId, String(e.data.userId)) } : e.data;
     const body = JSON.stringify({ type: e.type, clubId: e.clubId, createdAt: e.createdAt, data });
     try {
       const res = await fetch(`${ext.manifest.service.replace(/\/+$/, "")}/openhockey/events`, {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS), body,
         headers: {
-          "content-type": "application/json", "webhook-id": e.id, "webhook-timestamp": String(Math.floor(now.getTime() / 1000)),
-          "webhook-signature": new Webhook(ext.secret, { format: "raw" }).sign(e.id, now, body),
+          "content-type": "application/json", "webhook-id": e.id, "webhook-timestamp": String(Math.floor(sentAt.getTime() / 1000)),
+          "webhook-signature": new Webhook(ext.secret, { format: "raw" }).sign(e.id, sentAt, body),
         },
       });
       await res.body?.cancel();

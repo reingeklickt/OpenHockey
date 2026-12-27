@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -146,9 +146,16 @@ describe("Widerruf unter 14: Trainerstab entscheidet je Video", () => {
     for (const x of [{ objectType: "video", objectId: id }, { objectType: "clip", objectId: clip!.id }, { objectType: "playlist", objectId: list!.id }]) await send(coach, "post", "/video-shares", { ...x, targetType: "team", targetId: ids.u11 }).expect(201);
     await revoke();
     // Bis zur Frist bleibt alles nutzbar.
-    await send(parent, "post", `/videos/${id}/play`, {}).expect(200);
+    const linkOf = async (agent: Agent) => (await send(agent, "post", `/videos/${id}/play`, {}).expect(200)).body.src.replace(/^\/api/, "") as string;
+    const dir = path.join(DIR, "hls", id);
+    mkdirSync(dir, { recursive: true }); writeFileSync(path.join(dir, "master.m3u8"), "#EXTM3U\n");
+    const [parentLink, coachLink] = [await linkOf(parent), await linkOf(coach)];
+    await parent.get(parentLink).expect(200);
     expect((await parent.get("/me/videos").expect(200)).body).toMatchObject({ videos: [{ id }], clips: [{ id: clip!.id }] });
     await expire();
+    // Ein vorher ausgestellter Link endet mit der Sperre, der des entscheidenden Trainerstabs nicht.
+    await parent.get(parentLink).expect(404);
+    await coach.get(coachLink).expect(200);
     for (const agent of [parent, manager]) {
       await agent.get(`/videos/${id}`).expect(404);
       await send(agent, "post", `/videos/${id}/play`, {}).expect(404);

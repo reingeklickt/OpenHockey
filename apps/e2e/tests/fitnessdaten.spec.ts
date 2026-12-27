@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login, users } from "../helpers";
+import { login, PASSWORD, users } from "../helpers";
 
 /**
  * v0.9.0 Teil I: Admin schaltet Belastung und Fitnessdaten ein, ein Elternteil willigt für Ben in „Fitnessdaten aus Dateien“ ein,
@@ -141,7 +141,12 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     await expect(page.getByText("Die Anmeldung beim Anbieter wurde abgebrochen. Es ist nichts verbunden.")).toBeVisible();
     await setup(admin, "verein");
     await page.getByRole("link", { name: "Zu Wellness und Belastung" }).click();
+    // Die Sitzung endet, während die Person beim Anbieter ist: Nach der Anmeldung geht es mit dem Verbinden weiter.
+    await page.route(/\/oauth2\/authorization/, async (r) => { await page.context().clearCookies({ name: /session/ }); await r.continue(); }, { times: 1 });
     await cloud.getByRole("button", { name: "Mit Polar Flow verbinden" }).click();
+    await page.getByLabel("E-Mail", { exact: true }).fill(users.parent1);
+    await page.getByLabel("Passwort", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Anmelden" }).click();
     await expect(page.getByText("Polar Flow ist verbunden. 3 Werte übernommen.")).toBeVisible();
     expect(new URL(page.url()).search).toBe("");
     await page.getByRole("link", { name: "Zu Wellness und Belastung" }).click();

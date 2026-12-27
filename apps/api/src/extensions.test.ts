@@ -186,7 +186,8 @@ describe("#56 Meldungen", () => {
     await ext("teams").expect(404);
     down = false;
     expect(await sweeper.sweep()).toBe(0); // wartet, die spätere überholt nicht
-    expect(await sweeper.sweep(new Date(Date.now() + 90_000))).toBe(2);
+    // Der Stempel ist die Zeit des Versands, nicht die des Laufs: Der Dienst lehnt mehr als fünf Minuten Abweichung ab.
+    expect(await sweeper.sweep(new Date(Date.now() + 10 * 60_000))).toBe(2);
     expect(received.map((e) => e.type)).toEqual(["club.enabled", "club.disabled"]);
     await send(admin, "put", "/club/extensions/board", { enabled: false }).expect(404);
   });

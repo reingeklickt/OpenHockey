@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
-  ageOn, can, localDate, localToUtc, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, WELLNESS_BASELINE_DAYS, wellnessDeviation, wellnessQuestions, VITAL_MIN_AGE,
+  ageOn, can, localDate, localToUtc, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, WELLNESS_BASELINE_DAYS, WELLNESS_MIN_BASELINE, wellnessDeviation, wellnessQuestions, VITAL_MIN_AGE,
   type ActorContext, type SensitivePurpose,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
@@ -124,7 +124,7 @@ export class WellnessController {
       let cleared = 0;
       if (before && !v.minors) {
         const minors = await tx.select({ id: s.players.id }).from(s.players)
-          .where(and(eq(s.players.clubId, a.clubId), sql`${s.players.birthDate} > (current_date - interval '18 years')`));
+          .where(and(eq(s.players.clubId, a.clubId), sql`${s.players.birthDate} > (current_date - interval '18 years')`)).orderBy(s.players.id);
         // Vitalwerte hängen nicht am Vereinsschalter (`minorsAllowedFor`): ihre Einwilligungen und Werte bleiben.
         for (const p of minors) for (const purpose of SENSITIVE_PURPOSES.filter((x) => x !== "vital")) cleared += await revokeAndDelete(tx, a.clubId, p.id, purpose, now);
       }
@@ -309,7 +309,7 @@ export class WellnessController {
           if (!today) return [m.key, null];
           const hist = mine.filter((r) => r.metricId === m.id && r.day < day).map((r) => Number(r.value));
           const v = Number(today.value);
-          return [m.key, { value: v, deviation: wellnessDeviation(hist, v, m.better as "higher" | "lower" | "none", 1) }];
+          return [m.key, { value: v, baseline: hist.length >= WELLNESS_MIN_BASELINE, deviation: wellnessDeviation(hist, v, m.better as "higher" | "lower" | "none", 1) }];
         }));
         return { playerId: p.id, name: `${p.firstName} ${p.lastName}`.trim(), answered: mine.some((r) => r.day === day), values };
       }),

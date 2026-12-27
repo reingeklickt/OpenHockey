@@ -14,7 +14,7 @@ import h from "./heute.module.css";
 
 type Zone = "low" | "normal" | "high" | "very_high";
 interface Health { players: { playerId: string; name: string; status: FitnessStatus | null; until: string | null }[] }
-interface Wellness { players: { playerId: string; name: string; answered: boolean; values: Record<string, { deviation: "worse" | "better" | "unusual" | null } | null> }[] }
+interface Wellness { players: { playerId: string; name: string; answered: boolean; values: Record<string, { baseline: boolean; deviation: "worse" | "better" | "unusual" | null } | null> }[] }
 interface Load { players: { playerId: string; name: string; enough: boolean; ratio: number | null; zone: Zone | null }[] }
 interface Data { overview: Overview | null; health: Health | null; wellness: Wellness | null; load: Load | null; failed: string }
 
@@ -77,7 +77,10 @@ export default function HeuteImTeam() {
   const none = <span className={t2.muted}>–</span>;
 
   const available = (id: string): ReactNode => {
-    const until = data?.overview?.players.find((p) => p.id === id)?.unavailableUntil;
+    // Aus einer anderen Quelle, aber nicht (mehr) im Kader: Dazu gibt es keine Angabe.
+    const p = data?.overview?.players.find((x) => x.id === id);
+    if (!p) return none;
+    const until = p.unavailableUntil;
     return until ? <StatusPill tone="error">{t("fehltBis", { datum: shortDay(until, today) })}</StatusPill> : t("da");
   };
   const fitness = (id: string): ReactNode => {
@@ -88,8 +91,11 @@ export default function HeuteImTeam() {
     const p = data?.wellness?.players.find((x) => x.playerId === id);
     if (!p) return none;
     if (!p.answered) return <span className={t2.muted}>{t("keineAntwort")}</span>;
-    const n = Object.values(p.values).filter((x) => x?.deviation === "worse" || x?.deviation === "unusual").length;
-    return n ? <StatusPill tone="warning">{t("abweichungen", { n })}</StatusPill> : t("wieSonst");
+    const given = Object.values(p.values).filter((x) => x !== null);
+    const n = given.filter((x) => x.deviation === "worse" || x.deviation === "unusual").length;
+    if (n) return <StatusPill tone="warning">{t("abweichungen", { n })}</StatusPill>;
+    // Zu wenige frühere Antworten: Einen Vergleich gibt es noch nicht.
+    return given.some((x) => x.baseline) ? t("wieSonst") : <span className={t2.muted}>{t("beantwortet")}</span>;
   };
   const strain = (id: string): ReactNode => {
     const p = data?.load?.players.find((x) => x.playerId === id);

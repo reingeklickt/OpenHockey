@@ -241,7 +241,7 @@ describe("v0.9.0 Teil F: Auswertung", () => {
     const d = (await coach.get(`/teams/${ids.u11}/wellness/day`).expect(200)).body;
     const row = d.players.find((p: any) => p.playerId === ben);
     expect(row.answered).toBe(true);
-    expect(row.values.wellness_mood).toMatchObject({ value: 2, deviation: "worse" });
+    expect(row.values.wellness_mood).toMatchObject({ value: 2, baseline: true, deviation: "worse" });
     await admin.get(`/teams/${ids.u11}/wellness/day`).expect(403);
     await (await login("manager@dummy.test")).get(`/teams/${ids.u11}/wellness/day`).expect(403);
     await coach.get(`/teams/${ids.u11}/wellness/day?date=2026-13-40`).expect(400);

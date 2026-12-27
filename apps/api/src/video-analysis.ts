@@ -49,19 +49,25 @@ export async function* videoFrames(storage: VideoStorage, videoId: string, ffmpe
   const closed = new Promise<number>((r) => { p.on("error", (e) => { err = String(e); r(-1); }); p.on("close", (c) => r(c ?? -1)); });
   let feedError: unknown;
   p.stdin.on("error", () => { /* ffmpeg ist schon beendet, der Rückgabewert zählt */ });
-  Readable.from((async function* () {
+  let segment: Readable | undefined;
+  const feeder = Readable.from((async function* () {
     for (const f of files) {
       const part = await storage.open(videoId, `720p/${f}`);
       if (!part) throw new Error(`720p/${f}`);
-      yield* part.stream;
+      segment = part.stream;
+      yield* segment;
     }
-  })()).on("error", (e) => { feedError = e; p.kill("SIGKILL"); }).pipe(p.stdin);
+  })());
+  feeder.on("error", (e) => { feedError = e; p.kill("SIGKILL"); }).pipe(p.stdin);
   try {
     yield* splitPpm(p.stdout);
     const code = await closed;
     if (feedError) throw feedError;
     if (code !== 0) throw new Error(err || "ffmpeg");
-  } finally { p.kill("SIGKILL"); }
+  } finally {
+    // Auch der gerade offene Abschnitt: Der Einspeiser wartet womöglich noch auf dessen Daten und schließt ihn dann nicht selbst.
+    p.kill("SIGKILL"); feeder.destroy(); segment?.destroy();
+  }
 }
 
 /** Funde eines Bildes in der gespeicherten Form (VideoAnalysisFrame). */
@@ -85,22 +91,25 @@ export async function processNextAnalysis(db: Db, storage: VideoStorage, ffmpeg:
     if ((await loadModules(db, clubId)).has("video")) clubs.push(clubId);
   }
   if (!clubs.length) return null;
-  const claimed = await db.execute<{ video_id: string; club_id: string; attempts: number }>(sql`
+  const claimed = await db.execute<{ video_id: string; club_id: string; attempts: number; created: string }>(sql`
     update video_analyses set status = 'processing', attempts = attempts + 1, done = 0, updated_at = now()
     where video_id = (select a.video_id from video_analyses a join videos v on v.id = a.video_id join club_settings c on c.club_id = a.club_id
       where a.status = 'queued' and v.status = 'ready' and v.delete_after >= ${now.toISOString().slice(0, 10)} and c.video_analysis
         and a.club_id in (${sql.join(clubs.map((c) => sql`${c}::uuid`), sql`, `)})
       order by a.created_at for update of a skip locked limit 1)
-    returning video_id, club_id, attempts`);
+    returning video_id, club_id, attempts, created_at::text as created`);
   const row = claimed.rows[0];
   if (!row) return null;
   const id = row.video_id;
-  const allowed = db.select({ x: sql`1` }).from(s.videos).innerJoin(s.clubSettings, eq(s.clubSettings.clubId, s.videos.clubId))
-    .where(and(eq(s.videos.id, id), eq(s.clubSettings.videoAnalysis, true), sql`${s.videos.deleteAfter} >= ${now.toISOString().slice(0, 10)}`));
-  /** Nur der Lauf, der den Auftrag gerade hält, darf schreiben (ein zweiter Anlauf hat einen höheren Zähler). */
-  const mine = and(eq(a.videoId, id), eq(a.status, "processing"), eq(a.attempts, row.attempts), exists(allowed));
+  // Das Datum läuft mit: Ein langer Lauf kann über die Löschfrist hinausgehen.
+  const started = Date.now();
+  const today = () => new Date(now.getTime() + Date.now() - started).toISOString().slice(0, 10);
+  const allowed = () => db.select({ x: sql`1` }).from(s.videos).innerJoin(s.clubSettings, eq(s.clubSettings.clubId, s.videos.clubId))
+    .where(and(eq(s.videos.id, id), eq(s.clubSettings.videoAnalysis, true), sql`${s.videos.deleteAfter} >= ${today()}`));
+  /** Nur der Lauf, der den Auftrag gerade hält, darf schreiben: Ein zweiter Anlauf hat einen höheren Zähler, ein gelöschter und neu angeforderter Auftrag eine andere Anlagezeit. */
+  const mine = () => and(eq(a.videoId, id), eq(a.status, "processing"), eq(a.attempts, row.attempts), sql`${a.createdAt} = ${row.created}::timestamptz`, exists(allowed()));
   const moduleOn = async () => (await loadModules(db, row.club_id)).has("video");
-  const release = (status: "queued" | "failed", attempts = row.attempts) => db.update(a).set({ status, attempts, updatedAt: new Date() }).where(mine);
+  const release = (status: "queued" | "failed", attempts = row.attempts) => db.update(a).set({ status, attempts, updatedAt: new Date() }).where(mine());
   let model: AnalysisModel;
   try { model = await analyzer.model(); }
   catch (e) {
@@ -117,13 +126,13 @@ export async function processNextAnalysis(db: Db, storage: VideoStorage, ffmpeg:
       size = { width: f.width, height: f.height };
       if (Date.now() - beat > BEAT_MS) {
         beat = Date.now();
-        if (!(await db.update(a).set({ done: frames.length, updatedAt: new Date() }).where(mine).returning({ id: a.videoId })).length) return id;
+        if (!(await db.update(a).set({ done: frames.length, updatedAt: new Date() }).where(mine()).returning({ id: a.videoId })).length) return id;
         if (!(await moduleOn())) break;
       }
     }
     if (!(await moduleOn())) { await release("queued", row.attempts - 1); return id; }
     if (!frames.length) throw new Error("ffmpeg/0");
-    await db.update(a).set({ status: "ready", model: model.name, labels: model.labels, ...size, done: frames.length, frames, updatedAt: new Date() }).where(mine);
+    await db.update(a).set({ status: "ready", model: model.name, labels: model.labels, ...size, done: frames.length, frames, updatedAt: new Date() }).where(mine());
   } catch (e) {
     console.error(`Erkennung ${id}:`, e instanceof Error ? e.message : e);
     await release(row.attempts >= MAX_ATTEMPTS ? "failed" : "queued");
