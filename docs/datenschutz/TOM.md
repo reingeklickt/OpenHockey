@@ -63,7 +63,7 @@
 - **Geheimnisse:** `.env` nur für den Betreiber lesbar (`chmod 600 .env`); `APP_SECRET`, `POSTGRES_PASSWORD`, VAPID-Schlüssel nicht weitergeben.
 - **Sicherungen:** Ordner nur für den Betreiber (`chmod 700 backups`); [Kopie außer Haus, verschlüsselt, Ziel und Aufbewahrung]; Wiederherstellung [Datum] getestet.
 - **Video (falls eingeschaltet):** Das Volume `videodata` ist nicht Teil der Datenbanksicherung; [eigene Sicherung ja/nein, Speicherort, Zugriff].
-- **TLS-Proxy:** [Caddy/nginx, Zertifikate, Zugriffslog kurz aufbewahrt, Pfad `/api/calendar/` maskiert]
+- **TLS-Proxy:** [Caddy/nginx, Zertifikate, Zugriffslog kurz aufbewahrt, geheime Schlüssel in Adressen geschwärzt (siehe docs/Betrieb.md, TLS-Proxy)]
 - **Überwachung:** [externer Dienst für `/api/health`, wer wird benachrichtigt]
 - **Admins im Verein:** [wer ist Admin, Vertretung, Verpflichtung auf Vertraulichkeit, Schulung]
 - **Vorfälle:** [wer meldet Datenpannen innerhalb von 72 Stunden an die Aufsichtsbehörde]
