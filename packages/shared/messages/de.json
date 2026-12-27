@@ -129,6 +129,7 @@
     "codeHinweis": "6 Ziffern, oder einer deiner Wiederherstellungscodes.",
     "vertrauen": "Auf diesem Gerät 30 Tage nicht mehr fragen",
     "codeFalsch": "Der Code stimmt nicht. Geht die Uhr deines Handys richtig?",
+    "wiederherstellungscodeFalsch": "Der Wiederherstellungscode stimmt nicht. Achte auf Groß- und Kleinschreibung. Jeder Code gilt nur einmal.",
     "gesperrt": "Zu viele falsche Codes. Bitte in 15 Minuten noch einmal versuchen.",
     "neuAnmelden": "Bitte melde dich noch einmal mit E-Mail und Passwort an.",
     "andersAnmelden": "Zurück zur Anmeldung",

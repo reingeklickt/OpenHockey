@@ -450,6 +450,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Der zweite Faktor ist nicht eingerichtet.": "The second factor is not set up.",
   "Bitte die Einrichtung neu beginnen.": "Please start the setup again.",
   "Der Code stimmt nicht. Geht die Uhr des Handys richtig?": "That code is not correct. Is the clock on your phone right?",
+  "Der Wiederherstellungscode stimmt nicht. Achte auf Groß- und Kleinschreibung. Jeder Code gilt nur einmal.": "That recovery code is not correct. Upper and lower case matter. Each code works only once.",
   "Der Code konnte nicht geprüft werden. Bitte noch einmal versuchen.": "The code could not be checked. Please try again.",
   "In diesem Bereich liegen sensible Daten. Bitte zuerst unter „Mein Konto“ den zweiten Faktor einrichten.": "This area holds sensitive data. Please set up the second factor under “My account” first.",
   "Deinen eigenen zweiten Faktor änderst du unter „Mein Konto“.": "You change your own second factor under “My account”.",

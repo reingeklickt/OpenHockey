@@ -42,14 +42,14 @@ test("Zweiter Faktor: einrichten, mit Code und Wiederherstellungscode anmelden, 
   await password(page, users.parent1);
   await page.getByLabel("Code aus deiner App").fill("aaaaa-bbbbb");
   await page.getByRole("button", { name: "Anmelden" }).click();
-  await expect(page.locator("p[role=alert]")).toContainText("Der Code stimmt nicht");
+  await expect(page.locator("p[role=alert]")).toContainText("Der Wiederherstellungscode stimmt nicht");
   await page.getByLabel("Code aus deiner App").fill(totp(key));
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page).toHaveURL(HOME);
 
   // Ohne Handy: Wiederherstellungscode, dabei das Gerät merken. Danach reicht hier das Passwort.
   await password(page, users.parent1);
-  await page.getByLabel("Code aus deiner App").fill(backup);
+  await page.getByLabel("Code aus deiner App").fill(backup.replace("-", "")); // QA 27.12.: ohne Bindestrich abgetippt
   await page.getByLabel("Auf diesem Gerät 30 Tage nicht mehr fragen").check();
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page).toHaveURL(HOME);

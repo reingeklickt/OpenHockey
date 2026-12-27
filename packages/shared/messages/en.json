@@ -129,6 +129,7 @@
     "codeHinweis": "6 digits, or one of your recovery codes.",
     "vertrauen": "Don't ask again on this device for 30 days",
     "codeFalsch": "That code is not correct. Is the clock on your phone right?",
+    "wiederherstellungscodeFalsch": "That recovery code is not correct. Upper and lower case matter. Each code works only once.",
     "gesperrt": "Too many wrong codes. Please try again in 15 minutes.",
     "neuAnmelden": "Please sign in again with your email and password.",
     "andersAnmelden": "Back to sign-in",
