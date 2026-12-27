@@ -115,9 +115,9 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 ## 2k. Belastung (v0.9.0, Modul Standard aus)
 
-- **Zweck:** Trainings- und Spielbelastung steuern, Überlastung früh erkennen (Verhältnis der letzten 7 zu den letzten 28 Tagen).
+- **Zweck:** Trainings- und Spielbelastung steuern und Veränderungen gegenüber den eigenen letzten Wochen sehen (Verhältnis der letzten 7 zu den letzten 28 Tagen, keine Vorhersage von Verletzungen, siehe [Belastung](../Belastung.md)).
 - **Betroffene:** Spieler der Teams mit Einwilligung, bei Minderjährigen die Eltern (willigen ein und antworten stellvertretend), Cheftrainer und Co-Trainer (lesen und einstellen).
-- **Daten:** je Training oder Spiel die empfundene Anstrengung (0–10) und die Minuten, daraus gerechnet die Belastung der Einheit (Anstrengung × Minuten), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf); je Team die Berechnungsmethode und die Bereichsgrenzen. Das Verhältnis wird beim Lesen gerechnet und nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.**
+- **Daten:** je Training oder Spiel die empfundene Anstrengung (0–10) und die Minuten, daraus gerechnet die Belastung der Einheit (Anstrengung × Minuten), von Spieler oder Eltern bestätigte Ruhetage (Belastung 0 an einem Tag), wer geantwortet hat und wann; die Einwilligung (wer, wann, Widerruf); je Team die Berechnungsmethode und die Bereichsgrenzen. Das Verhältnis wird beim Lesen gerechnet und nicht gespeichert. **Gesundheitsdaten nach Art. 9 DSGVO.**
 - **Rechtsgrundlage (Vorschlag):** wie Wellness (2j): ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO, eigene Einwilligung (Zweck `load`) getrennt von Wellness; Minderjährige nur mit dem gemeinsamen Vereinsschalter „Wellness und Belastung auch für Minderjährige“. Vor dem Einsatz bei einem echten Verein rechtlich prüfen lassen (#1).
 - **Empfänger:** die betroffene Person und ihre Eltern (eigene Werte); im Team nur, wer `load:view` hat (Standard Cheftrainer und Co-Trainer). Admins ohne eigenen Teambezug sehen keine Werte. Keine Weitergabe an Dritte.
 - **Frist:** 12 Monate nach der Messung (Löschkonzept `belastung`); Widerruf löscht alle Belastungswerte des Spielers sofort, auch die gerechneten; Ausschalten des Schalters für Minderjährige löscht ihre Werte; Anonymisieren löscht alle Belastungswerte.

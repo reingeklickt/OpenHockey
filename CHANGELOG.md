@@ -2,13 +2,14 @@
 
 ## [Unveröffentlicht]
 
-Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 (Einschätzungen und Spielvorbereitung), 0050 (Fitness-Anbieter), 0051 (Erweiterungen), 0052 (Erkennung im Video) und 0053 (Prüfung von Videos, übernimmt den Spieltag in vorhandene Videos) ergänzen nur.
+Acht Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 (Einschätzungen und Spielvorbereitung), 0050 (Fitness-Anbieter), 0051 (Erweiterungen), 0052 (Erkennung im Video) und 0053 (Prüfung von Videos, übernimmt den Spieltag in vorhandene Videos) ergänzen nur, 0054 ergänzt die Mindestzahl erfasster Tage je Team und stellt den Ruhepuls auf „ohne Wertung“.
 
 ### Neu
 - **Einschätzungen** (Bereich, Standard aus): Cheftrainer und Co-Trainer halten Punkte zu eigenen Kriterien des Vereins, Stärken und nächste Ziele je Spieler fest und geben sie für Spieler und Eltern frei. Ohne Gesamtwert und Rangliste, Löschung nach 24 Monaten, enthalten in der Auskunft; neues Recht `assessment:manage`.
 - **Fitnessdaten vom Konto beim Anbieter** (#171, zuerst Polar Flow): Der Verein hinterlegt eigene Zugangsdaten, Spieler oder Eltern willigen ein und verbinden ihr Konto. Danach kommen Trainingsminuten, Anstrengung und Schlafdauer von selbst. Steht eine Einheit auch im Fragebogen, zählt sie für die Belastung nur einmal. Der Widerruf löscht die Werte und beendet die Verbindung. Geprüft gegen einen Nachbau der Schnittstelle, noch nicht mit einem echten Konto.
 - **Erweiterungen von außen** (#56, Standard aus): Der Betreiber installiert eigene Dienste neben OpenHockey, jeder Verein schaltet sie einzeln ein und sieht vorher Lizenz, Quellcode, Datenzugriff und Löschfrist. Sie lesen nur Teams, Termine oder Spielernamen, nie Kontakte oder Gesundheitsdaten, und werden über Löschungen informiert. Mit Beispiel und [Anleitung](docs/Erweiterungen.md).
 - **Automatische Erkennung im Video** (#55, Standard aus): Ein eigener Dienst zählt je Sekunde die Personen im Bild und zeichnet sie im Standbild ein, ohne Namen und ohne Zuordnung zu Spielern. Läuft auf dem eigenen Server auch ohne Grafikkarte. Den Puck erkennt das mitgelieferte Modell nicht ([Anleitung](docs/Video-Analyse.md)).
+- Belastung: Spieler und Eltern bestätigen unter „Mein Konto“ Ruhetage, der Trainerstab sieht je Spieler, wie viele der letzten 7 und 28 Tage erfasst sind, und stellt die Mindestzahl je Team ein (#280). Der Einwilligungstext zur Belastung nennt jetzt auch Ruhetage (Fassung 2), bestehende Einwilligungen gelten weiter. Rechenweg, Grenzen und Quellen: [Belastung](docs/Belastung.md).
 - **Spielvorbereitung** am Spiel: Notizen zum Gegner und eigener Plan für den Trainerstab, freigegebene Hinweise fürs Team direkt beim Termin, dazu frühere Spiele gegen denselben Gegner.
 - **Leistung → Heute im Team**: Verfügbarkeit, Spielfähigkeit, Wellness und Belastung je Spieler auf einen Blick, nur mit den Spalten, die man ohnehin sehen darf.
 - **Verein → Daten importieren** (nur Admins): Saisons und Teams, Hallen, Eiszeiten, Spieler mit Eltern, Trainerstab mit Lizenzen, Vereinswechsel, Trainings, Spielplan mit Ergebnissen, Dienste, Übungen, Trainingspläne und Leistungstests aus je einer CSV-Datei, auch für vergangene Saisons. Mit Vorlage und Vorschau; dieselbe Datei zweimal legt nichts doppelt an ([Anleitung](docs/Datenimport.md)).
@@ -19,6 +20,8 @@ Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabel
 - Betrieb: Fertige Docker-Images in der GitHub-Registry und eine Vorlage für ein Testsystem mit Portainer und Traefik ([Anleitung](docs/Teststack-Portainer.md)).
 
 ### Geändert
+- Belastung: Ein Tag ohne Angabe zählt nicht mehr als Tag ohne Belastung. Das Verhältnis der letzten 7 zu den letzten 28 Tagen erscheint erst, wenn mindestens 21 der 28 Tage erfasst oder als Ruhetag bestätigt sind. Nach dem Update steht deshalb bei vielen Spielern zunächst „zu wenig erfasst“, bis Ruhetage eingetragen sind (#280).
+- Ruhepuls: Ein niedrigerer Wert gilt nicht mehr als besser, weder bei den Vitalwerten noch bei Werten aus Uhr oder App. Der Verlauf steht ohne Wertung da, eine deutliche Abweichung heißt „ungewöhnlich“ (#281).
 - Video: Fällt die Einwilligung für ein Kind weg, das beim Dreh unter 14 war, bekommt der Trainerstab einen Hinweis und entscheidet je Video innerhalb von 14 Tagen: nicht zu erkennen, durch eine geschnittene Fassung ersetzen oder löschen. Ohne Entscheidung ist das Video gesperrt. Das gilt auch, wenn die Daten des Kindes gelöscht werden, und einmalig nach dem Update für ältere Widerrufe.
 - Video: Für die Sperre bei Spielern unter 14 zählen Alter und Kader am Spieltag statt am Tag des Hochladens.
 - Datenschutzunterlagen: neue ausfüllbare [Folgenabschätzung](docs/datenschutz/DSFA-Vorlage.md) und ein [Muster für die Absprache mit einer Physiopraxis](docs/datenschutz/Muster-Absprache-Physiopraxis.md); die Datenschutzhinweise nennen jetzt die ausdrückliche Einwilligung für Gesundheitsdaten. Neu ist auch der Hinweis, dass die Pflicht zur Folgenabschätzung eine datenschutzbeauftragte Person nötig macht.
@@ -27,6 +30,7 @@ Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabel
 - Einwilligungen zu Wellness, Belastung, Fitnessdaten, Vitalwerten, Gesundheit und Video speichern, welche Fassung des Textes angezeigt wurde.
 
 ### Sicherheit
+- Entwicklung: Alle Bausteine der CI sind auf einen geprüften Stand festgelegt und werden monatlich über einen gesammelten Pull Request erneuert (#279).
 - Vereinsweite Rechte gelten nur noch für Teams des eigenen Vereins. Laufen mehrere Vereine auf einer Installation, konnte jemand mit einem vereinsweiten Recht und der ID eines fremden Teams bei Gesundheit, Wellness und Video die Namen der Spieler sehen, bei Gesundheit auch die Spielfähigkeit. Verletzungseinträge waren nicht betroffen.
 - Antworten zur Belastung sieht nur, wer das Recht dafür hat. Bisher reichte über eine Gruppe das Recht für Wellness. Ist der Bereich ausgeschaltet, sind auch alte Antworten nicht mehr abrufbar.
 - Der Anzeigename lässt sich nicht mehr an der App vorbei ändern: Von der Anmeldung sind nur noch die Endpunkte erreichbar, die die App nutzt.
@@ -73,6 +77,8 @@ Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabel
 - Einschätzungen: Speichern und gleichzeitiges Ändern der Kriterien blockieren sich nicht mehr. „Kriterien anlegen“ führt direkt zum Abschnitt, auch auf Englisch.
 - Automatische Erkennung im Video: Ein gelöschter und neu angeforderter Auftrag bekommt kein Ergebnis des alten Laufs, die Löschfrist gilt auch während eines langen Laufs, und abgebrochene Läufe lassen keine Dateien offen. Klappt eine Abfrage des Fortschritts nicht, verschwindet die Fehlermeldung mit der nächsten Antwort.
 - Erweiterungen: Bei einem langen Rückstau tragen Meldungen die Zeit des Versands. Bisher konnten Dienste sie als veraltet ablehnen. Das mitgelieferte Beispiel nimmt Meldungen nur noch bis 64 KB an.
+- Erfassen am Testtag, Live-Erfassung und Zusagen ohne Netz: Wer einen Wert korrigiert, während der vorige noch gesendet wird, verliert die Korrektur nicht mehr, wenn der Server den vorigen Wert ablehnt (#278).
+- Englische Oberfläche: Warum eine Video-Umwandlung gescheitert ist, steht in der Videoliste auf Englisch statt auf Deutsch.
 
 ## [0.10.1] - 2026-12-25
 

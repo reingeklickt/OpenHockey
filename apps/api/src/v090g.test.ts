@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
@@ -97,7 +97,7 @@ describe("v0.9.0 Teil G: Belastung", () => {
     await send(p1, "post", `/survey-rounds/${roundId}/answers`, { playerId: ben, answers: [] }).expect(403);
     const c = (await p1.get("/me/wellness-consents").expect(200)).body;
     expect(c.purposes).toEqual(["load"]);
-    await send(p1, "put", `/me/wellness-consents/${ben}/load`, { textVersion: 1 }).expect(200);
+    await send(p1, "put", `/me/wellness-consents/${ben}/load`, { textVersion: 2 }).expect(200);
     const round = (await p1.get(`/survey-rounds/${roundId}`).expect(200)).body;
     const minutesQ = round.questions.find((q: any) => q.type === "number");
     expect(round.defaults[minutesQ.id]).toBe(90);
@@ -139,11 +139,77 @@ describe("v0.9.0 Teil G: Belastung", () => {
     await (await login("admin@dummy.test")).get(`/players/${ben}/load`).expect(404);
   });
 
+  // #280: Unbekannte Tage und bestätigte Ruhetage unterscheiden.
+  it("Ruhetage: bestätigen und zurücknehmen, nur Eltern oder Spieler, nur vergangene Tage", async () => {
+    const [m] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "load_session")));
+    const day = (ago: number) => new Date(Date.now() - ago * 86400_000).toLocaleDateString("sv", { timeZone: "Europe/Berlin" });
+    // Fünf der letzten sieben Tage und einen älteren ohne Angabe lassen.
+    const gone = [2, 3, 4, 5, 6, 12];
+    const all = await db.select().from(s.measurements).where(and(eq(s.measurements.playerId, ben), eq(s.measurements.metricId, m!.id), eq(s.measurements.source, "manual")));
+    const cut = all.filter((x) => gone.map(day).includes(x.measuredAt.toLocaleDateString("sv", { timeZone: "Europe/Berlin" })));
+    expect(cut).toHaveLength(6);
+    const [ev] = await db.insert(s.events).values({ teamId: ids.u11, type: "training", startsAt: new Date(`${day(12)}T15:00:00Z`), endsAt: new Date(`${day(12)}T16:00:00Z`), location: "Halle" }).returning();
+    const coach = await login("trainer@dummy.test"), p1 = await login("eltern1@dummy.test");
+    const row = async () => (await coach.get(`/teams/${ids.u11}/load`).expect(200)).body.players.find((p: { playerId: string }) => p.playerId === ben);
+    const url = `/players/${ben}/load/rest-days`;
+    const full = await row();
+    await db.delete(s.measurements).where(inArray(s.measurements.id, cut.map((x) => x.id)));
+    try {
+      expect(await row()).toMatchObject({ enough: false, known: 22, knownAcute: 2, rest: 0, ratio: null, zone: null });
+      const own = (await p1.get(`/players/${ben}/load`).expect(200)).body;
+      expect(own.restDays).toEqual(expect.arrayContaining([{ day: day(2), rest: false, session: expect.any(Boolean) }, { day: day(12), rest: false, session: true }]));
+      expect(own.restDays).toHaveLength(6);
+      expect(own.daily.filter((x: number | null) => x === null).length).toBeGreaterThan(6);
+      // Auch nach einem Teamwechsel bleibt das Training mit dem alten Team gekennzeichnet.
+      const mine = and(eq(s.teamMemberships.playerId, ben), eq(s.teamMemberships.teamId, ids.u11), isNull(s.teamMemberships.validTo));
+      const [membership] = await db.update(s.teamMemberships).set({ validTo: new Date() }).where(mine).returning();
+      const moved = (await p1.get(`/players/${ben}/load`).expect(200)).body.restDays;
+      await db.update(s.teamMemberships).set({ validTo: null }).where(eq(s.teamMemberships.id, membership!.id));
+      expect(moved).toContainEqual({ day: day(12), rest: false, session: true });
+      // Der Trainerstab sieht die Erfassung, bestätigt aber nicht.
+      expect((await coach.get(`/players/${ben}/load`).expect(200)).body.restDays).toBeNull();
+      await send(coach, "put", url, { rest: [day(2)] }).expect(404);
+      await send(await login("eltern2@dummy.test"), "put", url, { rest: [day(2)] }).expect(404);
+      for (const bad of [day(0), day(28), day(-1), "2026-13-40"]) await send(p1, "put", url, { rest: [bad] }).expect(400);
+      await send(p1, "put", url, { rest: [day(2)], open: [day(2)] }).expect(400);
+
+      await send(p1, "put", url, { rest: [2, 3, 4, 5, 6].map(day) }).expect(200);
+      await send(p1, "put", url, { rest: [day(2), day(2)] }).expect(200); // zweimal bestätigt bleibt ein Ruhetag
+      expect(await row()).toMatchObject({ enough: true, known: 27, knownAcute: 7, rest: 5, minDays: 21 });
+      expect((await row()).ratio).toBeLessThan(full.ratio);
+      await send(p1, "put", url, { open: [4, 5, 6].map(day) }).expect(200);
+      expect(await row()).toMatchObject({ enough: false, known: 24, knownAcute: 4, rest: 2 });
+      // Zurücknehmen löscht nur Ruhetage, keine Einheiten.
+      await send(p1, "put", url, { open: [day(1), day(2), day(3)] }).expect(200);
+      expect(await row()).toMatchObject({ known: 22, knownAcute: 2 });
+      // Ein Widerruf, der gerade läuft, gewinnt: Der Ruhetag wartet darauf und wird dann abgelehnt.
+      const open = and(eq(s.consents.playerId, ben), eq(s.consents.purpose, "load"), isNull(s.consents.revokedAt));
+      const consents = await db.select({ id: s.consents.id }).from(s.consents).where(open);
+      let late: Promise<{ status: number }> | undefined;
+      await db.transaction(async (tx) => {
+        await tx.update(s.consents).set({ revokedAt: new Date() }).where(open);
+        late = send(p1, "put", url, { rest: [day(2)] }).then((r: { status: number }) => r);
+        await new Promise((r) => setTimeout(r, 400));
+      });
+      expect((await late!).status).toBe(403);
+      await db.update(s.consents).set({ revokedAt: null }).where(inArray(s.consents.id, consents.map((c) => c.id)));
+      // Ohne gültige Einwilligung wird nichts gespeichert.
+      await db.update(s.clubSettings).set({ wellnessMinors: false }).where(eq(s.clubSettings.clubId, ids.clubId));
+      await send(p1, "put", url, { rest: [day(2)] }).expect(403);
+    } finally {
+      await db.update(s.clubSettings).set({ wellnessMinors: true }).where(eq(s.clubSettings.clubId, ids.clubId));
+      await db.insert(s.measurements).values(cut);
+      await db.delete(s.events).where(eq(s.events.id, ev!.id));
+    }
+  });
+
   it("Einstellungen je Team: Rechenart und Bereiche, aufsteigend", async () => {
     const coach = await login("trainer@dummy.test");
     await send(coach, "put", `/teams/${ids.u11}/load/settings`, { method: "rolling", low: 1.3, high: 0.8, veryHigh: 1.5 }).expect(400);
     const r = await send(coach, "put", `/teams/${ids.u11}/load/settings`, { method: "rolling", low: 0.7, high: 1.2, veryHigh: 1.6 }).expect(200);
-    expect(r.body).toMatchObject({ method: "rolling", zones: { low: 0.7, high: 1.2, veryHigh: 1.6 } });
+    expect(r.body).toMatchObject({ method: "rolling", zones: { low: 0.7, high: 1.2, veryHigh: 1.6 }, minDays: 21 });
+    for (const minDays of [13, 29, 20.5]) await send(coach, "put", `/teams/${ids.u11}/load/settings`, { method: "rolling", low: 0.7, high: 1.2, veryHigh: 1.6, minDays }).expect(400);
+    expect((await send(coach, "put", `/teams/${ids.u11}/load/settings`, { method: "rolling", low: 0.7, high: 1.2, veryHigh: 1.6, minDays: 28 }).expect(200)).body.minDays).toBe(28);
     await send(await login("eltern1@dummy.test"), "put", `/teams/${ids.u11}/load/settings`, { method: "ewma", low: 0.8, high: 1.3, veryHigh: 1.5 }).expect(403);
   });
 

@@ -22,10 +22,10 @@ export const fitnessSource = (id: FitnessAdapterId) => `adapter:${id}` as const;
 /** Höchstens so viele Zeilen je Datei (gut ein Jahr täglicher Werte). */
 export const FITNESS_MAX_ROWS = 400;
 
-/** Zusätzliche Vorlage: Ruhepuls (oft von Uhren gemessen), Kategorie Wellness, niedriger ist besser. */
+/** Zusätzliche Vorlage: Ruhepuls (oft von Uhren gemessen), Kategorie Wellness. Ohne „besser“: Abweichungen vom eigenen Mittel gelten nur als ungewöhnlich (#281). */
 export const FITNESS_KEYS = { restingHr: "wellness_resting_hr" } as const;
 export const FITNESS_TEMPLATE: readonly MetricTemplateEntry[] = [
-  { key: FITNESS_KEYS.restingHr, name: "Ruhepuls", short: "Puls", unit: "bpm", valueType: "number", better: "lower", category: "wellness", origin: "recorded", scope: "player", positions: [],
+  { key: FITNESS_KEYS.restingHr, name: "Ruhepuls", short: "Puls", unit: "bpm", valueType: "number", better: "none", category: "wellness", origin: "recorded", scope: "player", positions: [],
     definition: { kind: "recorded", agg: "avg", min: 25, max: 150, decimals: 0 } },
 ];
 

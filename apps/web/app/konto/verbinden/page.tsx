@@ -6,7 +6,7 @@ import { api, useMe } from "../../../lib/api";
 import { Loading, Notice, Shell, Surface } from "../../../lib/ui";
 import s from "../../../lib/settings.module.css";
 
-type Result = { ok: true; name: string; values: number } | { ok: false; text?: string; key?: "abgebrochen" | "ungueltig" };
+type Result = { ok: true; name: string; values: number } | { ok: false; text?: string; key?: "abgebrochen" | "abgelehnt" | "ungueltig" };
 
 /** #171: Rückkehr von der Anmeldung beim Fitness-Anbieter. Code und `state` verschwinden aus der Adresszeile,
  * sobald die Person angemeldet ist. Vorher bleiben sie stehen: Die Umleitung zur Anmeldung und ein Neuladen nehmen nur die Adresse mit. */
@@ -22,7 +22,8 @@ export default function Verbinden() {
     const q = new URLSearchParams(window.location.search);
     const code = q.get("code"), state = q.get("state");
     window.history.replaceState(null, "", window.location.pathname);
-    if (q.get("error")) { setResult({ ok: false, key: "abgebrochen" }); return; }
+    const error = q.get("error");
+    if (error) { setResult({ ok: false, key: error === "access_denied" ? "abgebrochen" : "abgelehnt" }); return; }
     if (!code || !state) { setResult({ ok: false, key: "ungueltig" }); return; }
     api<{ name: string; values: number }>("/fitness/connect/complete", { method: "POST", body: { code, state } })
       .then((r) => setResult({ ok: true, ...r })).catch((e) => setResult({ ok: false, text: e.message }));

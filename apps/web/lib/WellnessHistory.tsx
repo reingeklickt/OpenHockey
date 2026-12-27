@@ -7,6 +7,7 @@ import { Segmented, TableScroll } from "./ui";
 import { TestChart } from "./tests/TestChart";
 import { fmtNumber } from "./tests/TestHistory";
 import { SectionLoadError, useSectionLoad } from "./section-load";
+import { RestDays, type RestDay } from "./RestDays";
 import s from "./tests/tests.module.css";
 
 interface Metric { key: string; name: string; unit: string | null; decimals: number; points: { day: string; value: number }[] }
@@ -48,7 +49,7 @@ export function WellnessHistory({ playerId, name }: { playerId: string; name?: s
   );
 }
 
-interface Load { daily: number[]; from: string; to: string; enough: boolean; days: number; week: number; acute: number | null; chronic: number | null; ratio: number | null; zone: string | null }
+interface Load { daily: (number | null)[]; from: string; to: string; enough: boolean; known: number; rest: number; knownAcute: number; minDays: number; minAcute: number; restDays: RestDay[] | null; week: number; acute: number | null; chronic: number | null; ratio: number | null; zone: string | null }
 
 /** v0.9.0 Teil G: eigene Belastung (Tagesbelastung der letzten 8 Wochen, Verhältnis akut zu chronisch, neutral formuliert). */
 export function LoadHistory({ playerId, name }: { playerId: string; name?: string }) {
@@ -60,20 +61,23 @@ export function LoadHistory({ playerId, name }: { playerId: string; name?: strin
   if (loading.error) return <SectionLoadError title={name ? t("verlaufVon", { name }) : t("verlaufEigen")} load={loading} retry={load} />;
   if (!d) return null;
   const start = Date.parse(`${d.from}T12:00:00Z`);
-  const points = d.daily.map((v, i) => ({ heldOn: new Date(start + i * 86_400_000).toISOString().slice(0, 10), value: v }));
+  // Tage ohne Angabe fehlen im Diagramm, statt als 0 zu erscheinen (#280).
+  const points = d.daily.flatMap((value, i) => (value === null ? [] : [{ heldOn: new Date(start + i * 86_400_000).toISOString().slice(0, 10), value }]));
   return (
     <section className={s.section} aria-label={name ? t("verlaufVon", { name }) : t("verlaufEigen")}>
       <h3 className={s.title}>{name ? t("verlaufVon", { name }) : t("verlaufEigen")}</h3>
-      {d.days === 0 ? <p className={s.muted}>{t("eigeneNochKeine")}</p> : (
+      {points.length === 0 ? <p className={s.muted}>{t("eigeneNochKeine")}</p> : (
       <div className={s.test}>
         <div className={s.latest}>
           <span><span className={s.value}>{fmtNumber(d.week, 0)}</span><span className={s.unit}> {t("auWoche")}</span></span>
           {d.enough && d.ratio !== null ? <span className={s.muted}>{t("verhaeltnis", { wert: fmtNumber(d.ratio, 2) })}{d.zone ? `, ${t(`zone.${d.zone as "normal"}`)}` : ""}</span>
-            : <span className={s.muted}>{t("zuWenigDaten", { tage: d.days })}</span>}
+            : <span className={s.muted}>{d.enough ? t("nurRuhetage") : t("zuWenigDaten", { noetig: d.minDays, akut: d.minAcute })}</span>}
         </div>
+        <p className={s.muted}>{t("erfasst", { tage: d.known, akut: d.knownAcute, ruhe: d.rest })}</p>
         <TestChart points={points} target={null} decimals={0} label={t("diagramm")} />
       </div>
       )}
+      {!!d.restDays?.length && <RestDays playerId={playerId} name={name} days={d.restDays} onSaved={load} />}
     </section>
   );
 }

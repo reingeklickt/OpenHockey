@@ -10,8 +10,13 @@ export const LOAD_METHODS = ["ewma", "rolling"] as const;
 export type LoadMethod = (typeof LOAD_METHODS)[number];
 export const LOAD_ACUTE_DAYS = 7;
 export const LOAD_CHRONIC_DAYS = 28;
-/** Anzeige erst ab so vielen Tagen seit dem ersten Wert („noch zu wenig Daten“). */
+/**
+ * #280: Verhältnis und Bereich erst, wenn genug der letzten 28 Tage bekannt sind (Einheit erfasst oder Ruhetag bestätigt), je Team
+ * einstellbar. Für die letzten 7 Tage gilt derselbe Anteil. Ein Tag ohne Angabe ist unbekannt und zählt nie als Belastung 0.
+ */
 export const LOAD_MIN_DAYS = 21;
+export const LOAD_MIN_DAYS_RANGE = { min: 14, max: LOAD_CHRONIC_DAYS } as const;
+export const loadMinAcute = (minDays: number) => Math.round((minDays * LOAD_ACUTE_DAYS) / LOAD_CHRONIC_DAYS);
 export const LOAD_DEFAULT_ZONES = { low: 0.8, high: 1.3, veryHigh: 1.5 } as const;
 export type LoadZones = { low: number; high: number; veryHigh: number };
 export type LoadZone = "low" | "normal" | "high" | "very_high";
@@ -43,27 +48,36 @@ export const sessionLoad = (rpe: number, minutes: number) => Math.round(rpe * mi
 const DAY = 86_400_000;
 const dayIndex = (d: string) => Math.round(Date.parse(`${d}T12:00:00Z`) / DAY);
 
-/** Tagesreihe von `from` bis `to` (je Kalendertag eine Summe, Tage ohne Einheit = 0). */
-export function dailySeries(points: readonly { day: string; value: number }[], from: string, to: string): number[] {
+/** Bestätigter Ruhetag: ein eigener Messwert „Belastung der Einheit = 0“ mit fester Kennung je Tag (Quelle `manual`). */
+export const restDayId = (day: string) => `rest:${day}`;
+
+/** Tagesreihe von `from` bis `to`: je Kalendertag die Summe, 0 = Ruhetag, `null` = keine Angabe. */
+export function dailySeries(points: readonly { day: string; value: number }[], from: string, to: string): (number | null)[] {
   const start = dayIndex(from), end = dayIndex(to);
-  const out = new Array<number>(Math.max(0, end - start + 1)).fill(0);
-  for (const p of points) { const i = dayIndex(p.day) - start; if (i >= 0 && i < out.length) out[i]! += p.value; }
+  const out = new Array<number | null>(Math.max(0, end - start + 1)).fill(null);
+  for (const p of points) { const i = dayIndex(p.day) - start; if (i >= 0 && i < out.length) out[i] = (out[i] ?? 0) + p.value; }
   return out;
 }
 
 export interface LoadRatio { acute: number; chronic: number; ratio: number | null }
 
-/** Akut, chronisch und Verhältnis am letzten Tag der Reihe (älteste zuerst). */
-export function loadRatio(daily: readonly number[], method: LoadMethod): LoadRatio {
-  if (method === "rolling") {
-    const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-    const acute = mean(daily.slice(-LOAD_ACUTE_DAYS));
-    const chronic = mean(daily.slice(-LOAD_CHRONIC_DAYS));
-    return { acute, chronic, ratio: chronic > 0 ? acute / chronic : null };
-  }
-  const la = 2 / (LOAD_ACUTE_DAYS + 1), lc = 2 / (LOAD_CHRONIC_DAYS + 1);
-  let acute = daily[0] ?? 0, chronic = daily[0] ?? 0;
-  for (const x of daily.slice(1)) { acute = la * x + (1 - la) * acute; chronic = lc * x + (1 - lc) * chronic; }
+/**
+ * Akut, chronisch und Verhältnis am letzten Tag der Reihe (älteste zuerst). Beides sind Mittel über die bekannten Tage: beim
+ * gleitenden Mittelwert alle gleich gewichtet, sonst nach Alter mit (1 − λ)^Tage, λ = 2 / (N + 1). Geteilt wird durch die Summe der
+ * Gewichte der bekannten Tage. So zieht weder ein Tag ohne Angabe noch der erste Wert der Reihe das Ergebnis (docs/Belastung.md).
+ */
+export function loadRatio(daily: readonly (number | null)[], method: LoadMethod): LoadRatio {
+  const mean = (days: number) => {
+    let sum = 0, weights = 0;
+    for (let age = 0; age < daily.length; age++) {
+      const x = daily[daily.length - 1 - age];
+      if (x === null || x === undefined) continue;
+      const w = method === "rolling" ? (age < days ? 1 : 0) : (1 - 2 / (days + 1)) ** age;
+      sum += w * x; weights += w;
+    }
+    return weights ? sum / weights : 0;
+  };
+  const acute = mean(LOAD_ACUTE_DAYS), chronic = mean(LOAD_CHRONIC_DAYS);
   return { acute, chronic, ratio: chronic > 0 ? acute / chronic : null };
 }
 
@@ -76,18 +90,20 @@ export function loadZone(ratio: number | null, z: LoadZones = LOAD_DEFAULT_ZONES
 }
 
 /**
- * Kennzahl für einen Spieler am Tag `to`: genug Daten, wenn der erste Wert mindestens 21 Tage zurückliegt.
- * Ohne genug Daten nur die Summen der letzten 7 Tage, kein Verhältnis.
+ * Kennzahl für einen Spieler am Tag `to`. `known` von 28 und `knownAcute` von 7 Tagen sind bekannt, davon `rest` Ruhetage.
+ * Reicht das nicht (`minDays`), nur die Summe der letzten 7 Tage, kein Verhältnis und kein Bereich.
  */
-export function playerLoad(points: readonly { day: string; value: number }[], to: string, method: LoadMethod, zones: LoadZones = LOAD_DEFAULT_ZONES) {
-  const first = points.length ? points.map((p) => p.day).sort()[0]! : null;
-  const days = first ? dayIndex(to) - dayIndex(first) + 1 : 0;
-  const from = new Date((dayIndex(to) - (LOAD_CHRONIC_DAYS * 2 - 1)) * DAY).toISOString().slice(0, 10);
-  const daily = dailySeries(points, first && first > from ? first : from, to);
-  const week = daily.slice(-LOAD_ACUTE_DAYS).reduce((a, b) => a + b, 0);
-  if (days < LOAD_MIN_DAYS) return { enough: false as const, days, week, acute: null, chronic: null, ratio: null, zone: null };
+export function playerLoad(points: readonly { day: string; value: number }[], to: string, method: LoadMethod, zones: LoadZones = LOAD_DEFAULT_ZONES, minDays: number = LOAD_MIN_DAYS) {
+  const daily = dailySeries(points, new Date((dayIndex(to) - (LOAD_CHRONIC_DAYS * 2 - 1)) * DAY).toISOString().slice(0, 10), to);
+  const known = (days: number) => daily.slice(-days).filter((x) => x !== null);
+  const month = known(LOAD_CHRONIC_DAYS), acuteDays = known(LOAD_ACUTE_DAYS);
+  const base = {
+    known: month.length, rest: month.filter((x) => x === 0).length, knownAcute: acuteDays.length, minDays, minAcute: loadMinAcute(minDays),
+    week: acuteDays.reduce((a, b) => a + b, 0),
+  };
+  if (base.known < minDays || base.knownAcute < base.minAcute) return { enough: false as const, ...base, acute: null, chronic: null, ratio: null, zone: null };
   const r = loadRatio(daily, method);
-  return { enough: true as const, days, week, acute: r.acute, chronic: r.chronic, ratio: r.ratio, zone: loadZone(r.ratio, zones) };
+  return { enough: true as const, ...base, acute: r.acute, chronic: r.chronic, ratio: r.ratio, zone: loadZone(r.ratio, zones) };
 }
 
 export const loadZonesValid = (z: LoadZones) => z.low > 0 && z.low < z.high && z.high < z.veryHigh && z.veryHigh <= 5;

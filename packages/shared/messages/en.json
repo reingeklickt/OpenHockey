@@ -2982,6 +2982,7 @@
     "ich": "me",
     "stand": {
       "ok": "Valid. Questions will be asked from now on.",
+      "okOhneFragen": "Valid.",
       "minors_off": "The club does not use wellness and training load for minors.",
       "needs_own": "Still missing: consent of the player themselves.",
       "needs_parent": "Still missing: consent of a parent.",
@@ -3031,7 +3032,7 @@
       },
       "load": {
         "titel": "Consent for training load",
-        "text": "After training and games, OpenHockey briefly asks how hard it was and how long you took part. This gives the load of the session and a ratio of the last 7 to the last 28 days. This is health data too. Without consent nobody is asked and nothing is stored. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all load values immediately. Values are kept for at most 12 months.",
+        "text": "After training and games, OpenHockey briefly asks how hard it was and how long you took part. You can confirm days without sport as rest days. This gives the load of the session and a ratio of the last 7 to the last 28 days. This is health data too. Without consent nobody is asked and nothing is stored. Consent is voluntary and can be withdrawn at any time; withdrawing deletes all load values immediately. Values are kept for at most 12 months.",
         "werSieht": "The values are visible to you, your parents (for minors) and the head coach and assistant coach of the team. The admin cannot see them.",
         "widerrufenText": "All load values are deleted immediately. You will not be asked again."
       },
@@ -3067,7 +3068,7 @@
     "minderjaehrigeAus": "Minors are not asked as long as the club has not enabled wellness and training load for minors.",
     "fehler": "That did not work.",
     "nochKeineWerte": "No values yet. They appear here once players answer after a session.",
-    "legende": "Load = effort × minutes. The ratio compares the last 7 with the last 28 days. Hints to take a closer look, not a diagnosis.",
+    "legende": "Load = effort × minutes. The ratio compares the last 7 with the last 28 days and appears once {tage} of the 28 days are recorded: with a session or as a confirmed rest day. Days without an entry do not count. Hints to take a closer look, not a diagnosis and not a prediction of injuries.",
     "spieler": "Player",
     "woche": "7 days",
     "akut": "Acute",
@@ -3079,7 +3080,7 @@
       "high": "more than usual",
       "very_high": "much more than usual"
     },
-    "zuWenigDaten": "Only {tage} of 21 days, no ratio yet.",
+    "zuWenigDaten": "No ratio yet: {noetig} of the last 28 and {akut} of the last 7 days must be recorded.",
     "einstellungen": "Calculation",
     "einstellungenText": "The weighted moving average counts recent days more; the simple average counts all days equally. The limits decide when a ratio counts as “less” or “more than usual”.",
     "methode": "Method",
@@ -3096,7 +3097,27 @@
     "verhaeltnis": "Ratio {wert}",
     "diagramm": "Load per day",
     "eigeneNochKeine": "No load values yet. After training and games you are asked briefly; the history then appears here.",
-    "verlaufEigen": "Your training load"
+    "verlaufEigen": "Your training load",
+    "zuWenigKurz": "not enough recorded",
+    "nurRuhetage": "no load recorded",
+    "erfasst": "Recorded: {tage} of the last 28 days, {akut} of the last 7. Of these, {ruhe, plural, one {# rest day} other {# rest days}}.",
+    "erfasstKurz": "Recorded",
+    "vonTagen": "{tage} of 28",
+    "vonWoche": "{tage} of 7 days",
+    "davonRuhe": "{ruhe, plural, one {# rest day} other {# rest days}}",
+    "mindestTage": "How many of the last 28 days must be recorded",
+    "mindestTageHinweis": "14 to 28. The same share applies to the last 7 days.",
+    "ruhetage": {
+      "eintragen": "Enter rest days",
+      "titel": "Your rest days",
+      "titelVon": "Rest days of {name}",
+      "text": "Tick the days without training, games or any other sport. Leave a day blank if you are not sure.",
+      "alleOhne": "All without training or game",
+      "mitEinheit": "{tag} (training or game)",
+      "speichern": "Save",
+      "abbrechen": "Cancel",
+      "gespeichert": "Rest days saved."
+    }
   },
   "fitness": {
     "titel": "Fitness data of {name}",
@@ -3135,6 +3156,7 @@
       "laeuft": "Connecting …",
       "verbunden": "{anbieter} is connected. {n, plural, =0 {There are no values yet.} one {# value imported.} other {# values imported.}}",
       "abgebrochen": "Signing in with the provider was cancelled. Nothing is connected.",
+      "abgelehnt": "The provider rejected the connection with an error. Nothing is connected. Please try again later. If that does not help, the club should check its credentials with the provider.",
       "ungueltig": "This link is incomplete. Please connect again under My account.",
       "zurueck": "To wellness and training load",
       "einstellungenTitel": "Fitness providers",
@@ -3602,7 +3624,7 @@
     "ohneEinwilligung": "No consent yet. The player or parents consent under “My account”; without consent nothing is stored.",
     "nochKeine": "No values entered yet.",
     "eintragen": "Enter vital values",
-    "formHinweis": "Only fill in what was measured. Always enter blood pressure with both values. A new value on the same day replaces the old one.",
+    "formHinweis": "Only fill in what was measured. Always enter blood pressure with both values. A new value on the same day replaces the old one. Measure resting heart rate in the morning at rest if possible, and always the same way: what matters is the change from the player's own usual value, not whether it is low.",
     "gemessenAm": "Measured on",
     "feld": "{name} in {unit}",
     "speichern": "Save",

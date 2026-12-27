@@ -22,7 +22,7 @@ export function FitnessCloud({ cloud, playerId, name }: { cloud: FitnessCloudId;
   const [busy, setBusy] = useState(false);
   const loading = useSectionLoad();
   const { fail } = loading;
-  const load = useCallback(() => api<Status>(`/players/${playerId}/fitness`).then(setSt).catch((e) => { setSt(null); fail(e); }), [playerId, fail]);
+  const load = useCallback(() => api<Status>(`/players/${playerId}/fitness`).then((r) => { setSt(r); return r; }).catch((e) => { setSt(null); fail(e); return null; }), [playerId, fail]);
   useEffect(() => { void load(); }, [load]);
   const entry = st?.adapters.find((a) => a.id === cloud);
   if (loading.error) return <SectionLoadError title={t("einstellungenTitel")} load={loading} retry={load} />;
@@ -38,9 +38,12 @@ export function FitnessCloud({ cloud, playerId, name }: { cloud: FitnessCloudId;
   }
   async function syncNow() {
     setBusy(true); setMsg(null);
-    try { setMsg({ ok: true, text: t("fertig", { n: (await api<{ values: number }>(`/players/${playerId}/fitness/${cloud}/sync`, { method: "POST" })).values }) }); }
-    catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
-    await load();
+    let result: typeof msg;
+    try { result = { ok: true, text: t("fertig", { n: (await api<{ values: number }>(`/players/${playerId}/fitness/${cloud}/sync`, { method: "POST" })).values }) }; }
+    catch (e) { result = { ok: false, text: (e as Error).message }; }
+    const now = await load();
+    // Erloschene Freigabe: Der Hinweis steht schon beim Stand der Verbindung, eine zweite Meldung wäre doppelt.
+    if (now?.adapters.find((a) => a.id === cloud)?.cloud?.error !== "reauth") setMsg(result);
     setBusy(false);
   }
   const again = c.error === "reauth";

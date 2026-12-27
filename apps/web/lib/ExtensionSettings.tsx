@@ -15,7 +15,7 @@ interface Known {
 type Entry = Known | { key: string; installed: false; enabledAt: string };
 
 /** #56: Erweiterungen, die der Betreiber installiert hat. Der Admin sieht Lizenz, Datenzugriff und Löschfrist und schaltet je Verein ein. */
-export function ExtensionSettings() {
+export function ExtensionSettings({ onShown }: { onShown: (shown: boolean) => void }) {
   const t = useTranslations("erweiterungen");
   const locale = toLocale(useLocale());
   const confirm = useConfirm();
@@ -26,6 +26,8 @@ export function ExtensionSettings() {
   const { fail } = loading;
   const load = useCallback(() => api<{ extensions: Entry[] }>("/club/extensions").then((r) => setRows(r.extensions)).catch(fail), [fail]);
   useEffect(() => { void load(); }, [load]);
+  const shown = !!rows?.length || !!loading.error;
+  useEffect(() => { onShown(shown); }, [shown, onShown]);
   if (loading.error) return <SectionLoadError title={t("titel")} load={loading} retry={load} />;
   if (!rows?.length) return null;
   const list = (scopes: ExtensionScope[]) => scopes.map((x) => t(`recht.${x.replace(":", "_") as "teams_read"}`)).join("; ");
@@ -58,8 +60,8 @@ export function ExtensionSettings() {
               <p className={s.hint}>{reads(e)}</p>
               <p className={s.hint}>{t(`wer.${e.audience ?? "none"}`)}</p>
               <p className={s.hint}>{t("speichert", { text: e.privacy.stores[locale] })} {t("frist", { tage: e.privacy.retentionDays })}</p>
-              {e.newScopes.length > 0 && <><Notice tone="warning">{t("neueRechte", { liste: list(e.newScopes) })}</Notice><Actions><Button isDisabled={busy} onPress={() => toggle(e, true)}>{t("zustimmen")}</Button></Actions></>}
-              {e.undelivered > 0 && <Notice tone="warning">{t("unzugestellt", { n: e.undelivered })}</Notice>}
+              {e.newScopes.length > 0 && <><div className={s.after}><Notice tone="warning">{t("neueRechte", { liste: list(e.newScopes) })}</Notice></div><Actions><Button isDisabled={busy} onPress={() => toggle(e, true)}>{t("zustimmen")}</Button></Actions></>}
+              {e.undelivered > 0 && <div className={s.after}><Notice tone="warning">{t("unzugestellt", { n: e.undelivered })}</Notice></div>}
             </>
           )}
         </div>
