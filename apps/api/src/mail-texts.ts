@@ -30,6 +30,8 @@ export interface MailPayload {
   teamId?: string;
   /** #49: Im Team verwaltet niemand Videos, der Hinweis geht an die Admins. */
   unassigned?: boolean;
+  /** Die Person sieht den Termin nicht mehr, der Link führt zu den eigenen Terminen. */
+  withoutAccess?: boolean;
 }
 
 interface Ctx { fmt: (iso: string) => string; what: string; webUrl: string; extra: string }

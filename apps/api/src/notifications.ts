@@ -48,8 +48,8 @@ export function buildMail(kind: string, p: Payload, to: { name: string; email: s
   const path = noticePath(kind, p);
   const link = path ? `${webUrl}${path}${clubId ? `${path.includes("?") ? "&" : "?"}club=${encodeURIComponent(clubId)}` : ""}` : `${webUrl}/`;
   const footer = en
-    ? `\n${APP_LINK_KINDS.has(kind) ? "Open in the app" : "Replies and details"}: ${link}\nYou can unsubscribe from these emails in the app under “Notifications”.`
-    : `\n${APP_LINK_KINDS.has(kind) ? "In der App öffnen" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
+    ? `\n${APP_LINK_KINDS.has(kind) ? "Open in the app" : p.withoutAccess ? "Your events" : "Replies and details"}: ${link}\nYou can unsubscribe from these emails in the app under “Notifications”.`
+    : `\n${APP_LINK_KINDS.has(kind) ? "In der App öffnen" : p.withoutAccess ? "Deine Termine" : "Zusagen und Details"}: ${link}\nDiese Mails kannst du in der App unter „Benachrichtigungen“ abbestellen.`;
   const { subject, body } = renderMail(kind, p, webUrl, locale);
   return { to: to.email, subject: `OpenHockey: ${subject}`, text: `${en ? "Hello" : "Hallo"} ${to.name},\n\n${who}${body}\n${footer}` };
 }

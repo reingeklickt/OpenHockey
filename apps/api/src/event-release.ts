@@ -48,13 +48,13 @@ export async function releaseWithoutAccess(tx: Tx, event: typeof s.events.$infer
     const riders = await tx.select({ playerId: s.carpoolRiders.playerId }).from(s.carpoolRiders).where(eq(s.carpoolRiders.carpoolId, pool.id));
     const ride = { ...base, departurePlace: pool.departurePlace, departsAt: pool.departsAt.toISOString() };
     const items: Parameters<typeof enqueueUserNotices>[3] = (await riderNotices(tx, team.clubId, riders, actorId, now, ride)).filter((i) => i.userId !== pool.driverUserId);
-    items.push({ userId: pool.driverUserId, payload: { ...ride, forDriver: true } });
+    items.push({ userId: pool.driverUserId, payload: { ...ride, forDriver: true, withoutAccess: true } });
     await enqueueUserNotices(tx, team.clubId, "carpool_deleted", items, push);
   }
   if (lostPools.length) await tx.delete(s.carpools).where(inArray(s.carpools.id, lostPools.map((p) => p.id)));
   for (const d of lostDuties) {
     await tx.delete(s.helperSignups).where(and(eq(s.helperSignups.taskId, d.taskId), eq(s.helperSignups.userId, d.userId)));
-    await enqueueUserNotices(tx, team.clubId, "helper_removed", [{ userId: d.userId, payload: { ...base, taskKind: d.kind } }], push);
+    await enqueueUserNotices(tx, team.clubId, "helper_removed", [{ userId: d.userId, payload: { ...base, taskKind: d.kind, withoutAccess: true } }], push);
   }
   return { rides: lostPools.length, duties: lostDuties.length };
 }

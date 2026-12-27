@@ -10,6 +10,8 @@ import { createDb, isInvited, runMigrations, schema as s, seedDummy } from "@ope
 import { invitedBy } from "@openhockey/shared";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
+import { buildMail } from "./notifications";
+import { buildPush } from "./push";
 import { setupApp } from "./setup";
 
 const DB = "openhockey_m14_kader_test";
@@ -254,6 +256,28 @@ describe("Nur nominierte Spieler einladen (Kader für Spiel oder Turnier)", () =
     await parent.get(`/events/${e.id}`).expect(404);
   });
 
+  it("QA 27.12. (ISSUE-001): Übersicht und Kalender sagen, dass der Termin nur für Nominierte ist, auch ohne Auswahl", async () => {
+    const coach = await login("trainer@dummy.test");
+    const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(9, { type: "game", nominatedOnly: true })).expect(201)).body;
+    const from = new Date().toISOString(), to = new Date(Date.now() + 12 * 86400_000).toISOString();
+    const overview = async () => (await coach.get(`/teams/${ids.u11}/overview`).expect(200)).body.upcoming as { id: string; nominatedOnly: boolean; nobodyNominated: boolean; counts: unknown }[];
+    const up = await overview();
+    const none = { yes: 0, maybe: 0, no: 0, open: 0 };
+    expect(up.find((x) => x.id === e.id)).toMatchObject({ nominatedOnly: true, nobodyNominated: true, counts: none });
+    expect(up.filter((x) => x.id !== e.id).every((x) => !x.nobodyNominated)).toBe(true);
+    expect(up.filter((x) => x.id !== e.id).some((x) => x.nominatedOnly === false)).toBe(true);
+    const cal = (await coach.get(`/events?from=${from}&to=${to}`).expect(200)).body.events as { id: string; nominatedOnly: boolean }[];
+    expect(cal.find((x) => x.id === e.id)?.nominatedOnly).toBe(true);
+    // Review: Wer erst bis zum Termin ins Team kommt, zählt noch nicht zum Kader von heute, ist aber nominiert.
+    const [guest] = await db.insert(s.players).values({ clubId: ids.clubId, firstName: "Gast", lastName: "Später", birthDate: "2015-01-01" }).returning();
+    await db.insert(s.teamMemberships).values({ playerId: guest!.id, teamId: ids.u11, kind: "guest", validFrom: new Date(Date.now() + 86400_000) });
+    await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [guest!.id] }).expect(200);
+    expect((await overview()).find((x) => x.id === e.id)).toMatchObject({ nobodyNominated: false, counts: none });
+    await db.delete(s.teamMemberships).where(eq(s.teamMemberships.playerId, guest!.id));
+    await db.delete(s.players).where(eq(s.players.id, guest!.id));
+    await db.delete(s.events).where(eq(s.events.id, e.id));
+  });
+
   it("Umstellen: wer zugesagt hat, bleibt nominiert; andere Antworten fallen weg; zurück zum ganzen Team geht", async () => {
     const coach = await login("trainer@dummy.test"), parent = await login("eltern@dummy.test");
     const anna = await playerId("Anna"), ben = await playerId("Ben");
@@ -302,6 +326,17 @@ describe("Nur nominierte Spieler einladen (Kader für Spiel oder Turnier)", () =
     const sent = (await db.select().from(s.notifications)).filter((n) => (n.payload as { eventId?: string }).eventId === e.id && n.channel === "email");
     expect(sent.filter((n) => n.kind === "carpool_deleted").map((n) => n.userId).sort()).toEqual([annaUser, benUser].sort());
     expect(sent.filter((n) => n.kind === "helper_removed").map((n) => n.userId)).toEqual([benUser]);
+    // QA 27.12. (ISSUE-002): Wer den Termin nicht mehr sieht, bekommt keinen Link darauf; Annas Familie behält ihn.
+    const url = (n: { kind: string; payload: unknown } | undefined) => buildPush(n!.kind, n!.payload as Parameters<typeof buildPush>[1], ids.clubId).url;
+    const mail = (n: { kind: string; payload: unknown } | undefined) => buildMail(n!.kind, n!.payload as Parameters<typeof buildMail>[1], { name: "x", email: "x@dummy.test" }, "http://web", ids.clubId).text;
+    for (const kind of ["carpool_deleted", "helper_removed"]) {
+      const n = sent.find((x) => x.kind === kind && x.userId === benUser);
+      expect(url(n)).toBe(`/me?club=${ids.clubId}`);
+      expect(mail(n)).toContain(`Deine Termine: http://web/me?club=${ids.clubId}`);
+    }
+    const kept = sent.find((x) => x.kind === "carpool_deleted" && x.userId === annaUser);
+    expect(url(kept)).toBe(`/events/${e.id}?club=${ids.clubId}`);
+    expect(mail(kept)).toContain(`Zusagen und Details: http://web/events/${e.id}`);
     // Nominierung zurücknehmen wirkt genauso.
     await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [], expected: [anna] }).expect(200);
     expect(await state(e.id)).toEqual({ drivers: [], helpers: [] });

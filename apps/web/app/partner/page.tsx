@@ -10,7 +10,7 @@ import { Actions, Button, EmptyState, GroupedList, Loading, LoadError, Notice, R
 import { dayText, partnerBody, PartnerFields, useKindLabel } from "./parts";
 import m from "./partner.module.css";
 
-interface Item { id: string; name: string; kind: string; startsOn: string | null; endsOn: string | null; visibility: "managers" | "club"; ended: boolean; agreements: number; expired: number; expiring: number }
+interface Item { id: string; name: string; kind: string; startsOn: string | null; endsOn: string | null; visibility: "managers" | "club"; ended: boolean; upcoming: boolean; agreements: number; expired: number; expiring: number }
 interface List { canManage: boolean; partners: Item[] }
 
 /** M22: Partner des Vereins, nach Art geordnet. Der Server entscheidet, wer sie sieht (`partner:view`). */
@@ -52,7 +52,7 @@ export default function PartnerListe() {
         <GroupedList key={k} title={kind(k)}>
           {data.partners.filter((p) => p.kind === k).map((p) => (
             <Row key={p.id} href={`/partner/${p.id}`}
-              sub={p.ended ? t("beendetSeit", { date: dayText(p.endsOn!) }) : p.endsOn ? t("endetAm", { date: dayText(p.endsOn) }) : t("absprachenAnzahl", { n: p.agreements })}
+              sub={p.ended ? t("beendetSeit", { date: dayText(p.endsOn!) }) : p.upcoming ? t("beginntAm", { date: dayText(p.startsOn!) }) : p.endsOn ? t("endetAm", { date: dayText(p.endsOn) }) : t("absprachenAnzahl", { n: p.agreements })}
               value={p.expired + p.expiring > 0 ? (
                 <span className={m.pills}>
                   {p.expired > 0 && <StatusPill tone="error">{t("abgelaufenAnzahl", { n: p.expired })}</StatusPill>}

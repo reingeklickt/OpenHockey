@@ -56,7 +56,7 @@ export default function Verein() {
 
   return (
     <Shell title={tr("werIstWer")}>
-      <p className={a.lead}>{tr("aemterGruppenUndTrainerstab")}</p>
+      <p className={a.lead}>{tr("aemterGruppenUndTrainerstab")}{org && org.partners.length > 0 && <>{" "}{tr("partnerKontakte")}</>}</p>
       {error && <Notice tone="error">{error}</Notice>}
       {!org ? (!error && <Loading lines={5} />) : club.length === 0 && teamNames.length === 0 && org.partners.length === 0 ? (
         <EmptyState icon={Network}>{tr("nochKeineAemterOder")}{me?.canManageGroups && <>{" "}{tr("anlegenKannstDuSie")}{" "}<a href="/gruppen">{tr("gruppen")}</a>.</>}</EmptyState>

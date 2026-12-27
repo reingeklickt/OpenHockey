@@ -798,6 +798,7 @@
     "vergangeneZeigen": "{count, plural, one {# vergangenen Tag zeigen} other {# vergangene Tage zeigen}}"
   },
   "allgemein": {
+    "nurNominierte": "nur Nominierte",
     "mehr": "Mehr",
     "weniger": "Weniger",
     "keinVereinTermine": "Dein Konto gehört zu keinem Verein (mehr), darum gibt es hier keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.",
@@ -836,6 +837,8 @@
     "dabei": "<n>{yes}</n> von {total} dabei",
     "brauchtDich": "Braucht dich",
     "antwortenOffen": "{count, plural, one {Antwort offen} other {Antworten offen}}",
+    "nochNiemandNominiert": "Spieler nominiert",
+    "niemandNominiert": "noch niemand nominiert",
     "weitereOffen": "weitere Antworten offen",
     "beiWeiteren": "bei {count} weiteren Terminen",
     "diensteFrei": "{count, plural, one {Dienst frei} other {Dienste frei}}",
@@ -1091,7 +1094,7 @@
     "karteOeffnen": ", Karte öffnen",
     "inKalender": "In meinen Kalender übernehmen",
     "nurNominierte": "Nur nominierte Spieler",
-    "nurNominierteHinweis": "Nur nominierte Spieler und ihre Eltern sehen den Termin. Wer schon zugesagt hat oder in der Aufstellung steht, ist gleich nominiert. Alle anderen Antworten und Mitfahrten fallen weg."
+    "nurNominierteHinweis": "Nur nominierte Spieler und ihre Eltern sehen den Termin. Wer schon zugesagt hat oder in der Aufstellung steht, ist gleich nominiert. Alle anderen Antworten und Mitfahrten fallen weg, ebenso Fahrten und Dienste, die diese Familien selbst übernommen haben. Alle Betroffenen bekommen eine Nachricht."
   },
   "extras": {
     "dienste": "Helferdienste",
@@ -1385,6 +1388,7 @@
     "faelltAus": "Fällt aus",
     "offen": "{open} offen",
     "alleGeantwortet": "alle geantwortet",
+    "niemandNominiert": "niemand nominiert",
     "eiszeiten": "Eiszeiten",
     "festeBloeckeDieDer": "Feste Blöcke, die der Verein eurem Team zuteilt. Termine außerhalb davon bekommen beim Anlegen eine Warnung.",
     "ab": ", ab {v1}",
@@ -2395,6 +2399,7 @@
     "diesenBereichGibtEs": "Diesen Bereich gibt es in deinem Verein nicht.",
     "nochNiemandEingetragen": "Noch niemand eingetragen.",
     "aemterGruppenUndTrainerstab": "Ämter, Gruppen und Trainerstab im Verein. Telefon und E-Mail stehen nur hier, wenn die Person sie dafür selbst freigegeben hat.",
+    "partnerKontakte": "Bei Partnern trägt der Verein die Kontaktdaten der Ansprechpersonen ein.",
     "nochKeineAemterOder": "Noch keine Ämter oder Gruppen eingetragen.",
     "anlegenKannstDuSie": "Anlegen kannst du sie unter",
     "gruppen": "Gruppen",
@@ -4016,6 +4021,7 @@
     "keineBeendeten": "Keine beendeten Partner.",
     "beendetSeit": "beendet ab {date}",
     "endetAm": "Endet am {date}",
+    "beginntAm": "Beginnt am {date}",
     "beendetHinweis": "Die Zusammenarbeit ist seit dem {date} beendet. 12 Monate nach dem Ende wird der Partner mit Ansprechpersonen und Absprachen gelöscht.",
     "absprachenAnzahl": "{n, plural, =0 {keine aktive Absprache} one {1 aktive Absprache} other {# aktive Absprachen}}",
     "abgelaufenAnzahl": "{n} abgelaufen",
@@ -4102,6 +4108,7 @@
     "schreiben": "{name} schreiben: {email}",
     "frueher": "früher",
     "hatKonto": "hat ein Konto",
+    "einladungOffen": "eingeladen, noch nicht bestätigt",
     "personHinzufuegen": "Ansprechperson hinzufügen",
     "eintragAendern": "{name} ändern",
     "eintragLoeschen": "{name} löschen",
@@ -4117,7 +4124,7 @@
     "einladenHinweis": "Die Person bekommt eine E-Mail und danach die Rechte dieser Gruppe.",
     "absprachen": "Absprachen",
     "keineAbsprachen": "Noch keine Absprache eingetragen.",
-    "liegtIn": "Original: {place}",
+    "liegtIn": "Original: <a>{place}</a>",
     "abspracheHinzufuegen": "Absprache hinzufügen",
     "abspracheLoeschenText": "Der Eintrag wird sofort gelöscht. Das Original ist davon nicht betroffen.",
     "inhaltHinweis": "Kurz in eigenen Worten. Bitte keine Gesundheitsdaten und keine Beträge.",

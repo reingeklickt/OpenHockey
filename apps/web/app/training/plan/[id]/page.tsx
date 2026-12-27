@@ -50,6 +50,11 @@ export default function PlanPage() {
   }, [id, isNew]);
   useEffect(() => { void load(); }, [load]);
 
+  // Team, Termin und „Vorlage“ stehen nur in der Adresse, die der Server nicht kennt: neu erst im Browser aufbauen.
+  const [ready, setReady] = useState(!isNew);
+  useEffect(() => setReady(true), []);
+  if (!ready) return <Shell title={tr("trainingsplan")} back={{ href: "/training", label: tr("training") }}><Loading lines={5} /></Shell>;
+
   if (me && !me.modules.includes("training")) return <Shell title={tr("trainingsplan")}><Notice tone="info">{tr("dasModulTrainingIst")}</Notice></Shell>;
 
   // Team aus dem Plan; bei einer Vereinsvorlage (ohne Team) das Team, aus dem man kam (für Zurück und „Für Termin übernehmen“).

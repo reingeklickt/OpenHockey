@@ -5,7 +5,7 @@ import { Radio, Users } from "lucide-react";
 import { NewEventButton } from "../../lib/shell/NewEvent";
 import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, Shell, SrOnly, StatusPill } from "../../lib/ui";
-import { dayKey, gameToRecord, kaderTeams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
+import { audienceSuffix, dayKey, gameToRecord, kaderTeams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import a from "../ansichten.module.css";
 import s from "./heute.module.css";
 import { TYPE_L } from "../../lib/labels";
@@ -58,6 +58,7 @@ export default function Heute() {
   const creatable = me?.teams.filter((t) => t.canCreateEvents && !t.archived) ?? [];
 
   // Aufgaben: je Termin offene Antworten und freie Dienste, dazu wer gerade ausfällt. Am wichtigsten ist, was am frühesten ist.
+  const noSquad = active.filter((u) => u.nobodyNominated);
   const openAnswers = active.filter((u) => u.counts.open > 0);
   // Eine Sammelzeile „weitere“ lohnt sich erst ab zwei weiteren Terminen; bei genau einem steht er selbst da (Design-Review 18.12.).
   const shownOpen = openAnswers.length === 4 ? 4 : 3;
@@ -88,10 +89,10 @@ export default function Heute() {
                     <a href={`/events/${u.id}`} className={s.todayCard}>
                       <span className={s.todayTime}>{timeRange(u.startsAt, u.endsAt, tz).slice(0, 5)}</span>
                       <span className={s.todayMain}>
-                        <span className={s.todayTitle}>{TYPE_L[u.type]} {u.teamName}{u.subgroupName ? `, ${u.subgroupName}` : null}</span>
+                        <span className={s.todayTitle}>{TYPE_L[u.type]} {u.teamName}{audienceSuffix(u)}</span>
                         <span className={s.todaySub}>{u.location}</span>
                       </span>
-                      <span className={s.todayCount}>{t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>
+                      <span className={s.todayCount}>{u.nobodyNominated ? t("niemandNominiert") : t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>
                     </a>
                     {live[u.id] && <a href={`/spiele/${live[u.id]}/live`} className={s.liveLink}><Radio size={18} aria-hidden />{t("liveErfassen")}</a>}
                   </li>
@@ -102,6 +103,10 @@ export default function Heute() {
 
           <h2 className={s.sectionTitle}>{t("brauchtDich")}</h2>
           <ul className={s.tasks} aria-label={t("brauchtDich")}>
+            {/* Jeder Termin einzeln: Nominiert wird je Termin, auch in einer Serie. */}
+            {noSquad.map((u) => (
+              <Task key={`n${u.id}`} n={0} label={t("nochNiemandNominiert")} sub={when(u, tz)} href={`/events/${u.id}#nominieren`} tone={soon(u)} />
+            ))}
             {openAnswers.slice(0, shownOpen).map((u) => (
               <Task key={`o${u.id}`} n={u.counts.open} label={t("antwortenOffen", { count: u.counts.open })} sub={when(u, tz)} href={`/events/${u.id}`} tone={soon(u)} />
             ))}
@@ -114,7 +119,7 @@ export default function Heute() {
             {outNames.length > 0 && (
               <Task n={outNames.length} label={t("nichtVerfuegbar")} sub={outNames.slice(0, 4).join(", ") + (outNames.length > 4 ? t("undWeitere", { count: outNames.length - 4 }) : "")} href={`/kader?team=${(ovs ?? []).find((o) => o.players.some((p) => p.id === out[0]?.id))?.team.id ?? ""}`} tone="neutral" />
             )}
-            {openAnswers.length === 0 && freeSlots.length === 0 && outNames.length === 0 && (
+            {noSquad.length === 0 && openAnswers.length === 0 && freeSlots.length === 0 && outNames.length === 0 && (
               <li className={s.done}>{t("erledigt")}</li>
             )}
           </ul>
@@ -138,10 +143,10 @@ export default function Heute() {
                     sub={<>
                       <span className={cancelled ? a.cancelled : undefined}><SrOnly>{dateLabel(u.startsAt, tz)}, </SrOnly><span className={a.when}>{timeRange(u.startsAt, u.endsAt, tz)}</span></span>
                       {/* Unter der Uhrzeit statt als Wert rechts: in der halben Spalte rutschte der Wert sonst in eine eigene Zeile (Design-Review 18.12.). */}
-                      {!cancelled && <span className={s.ratioLine}>{t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>}
+                      {!cancelled && <span className={s.ratioLine}>{u.nobodyNominated ? t("niemandNominiert") : t.rich("dabei", { yes: u.counts.yes, total, n: (c) => <span className={s.num}>{c}</span> })}</span>}
                     </>}
                     value={cancelled ? <StatusPill tone="error">{ta("faelltAus")}</StatusPill> : undefined}>
-                    <span className={cancelled ? a.cancelled : undefined}>{TYPE_L[u.type]} {u.teamName}{u.subgroupName ? `, ${u.subgroupName}` : null}</span>
+                    <span className={cancelled ? a.cancelled : undefined}>{TYPE_L[u.type]} {u.teamName}{audienceSuffix(u)}</span>
                   </Row>
                 );
               })}

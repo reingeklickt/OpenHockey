@@ -20,6 +20,9 @@ Vier Migrationen: 0055 ergänzt nur Tabellen und leere Spalten für Partner, 005
 ### Behoben
 - Kriterien für Einschätzungen: Wer beim Bearbeiten ein anderes Kriterium öffnet oder ein neues anlegt, verliert seine Eingaben nicht mehr. Mehrere Formulare dürfen zugleich offen sein (#286).
 - Einladungen: Eine erneute Einladung in dieselbe Gruppe ersetzt die frühere, und beim Bestätigen gilt der aktuelle Stand der Einladung.
+- Termine nur für Nominierte: Ist noch niemand ausgewählt, steht der Termin auf „Heute“ unter „Braucht dich“ und im Kader mit Warnung statt „alle geantwortet“. Heute, Kader, Kalender und Termine kennzeichnen ihn mit „nur Nominierte“ (#329). Wer den Termin nicht mehr sieht, bekommt in der Nachricht über eine entfallene Fahrt oder einen Dienst keinen Link mehr darauf (#330).
+- Partner: Die Suche findet sie auch über die Art, zum Beispiel „Ausrüster“ (#333). Die Seite zeigt offene Einladungen, einen späteren Beginn und einen Link zum Original (#334) und bietet nach einem Ladefehler „Erneut versuchen“ an (#332). „Wer ist wer“ sagt, dass der Verein die Kontaktdaten von Partnern einträgt (#335).
+- „Neuer Plan“ und „Neue Vorlage“ im Training bauen sich nur noch einmal auf (#337).
 
 ## [0.11.0] - 2026-12-27
 

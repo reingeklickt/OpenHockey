@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarX2, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, timeRange, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, GroupedList, Loading, Notice, Row, Segmented, SelectField, Shell, StatusPill } from "../../lib/ui";
-import { dayKey, getParam, monthGrid, monthLabel, monthRange, setParams, shiftMonth, todayIn, type CalEvent } from "../../lib/views";
+import { audienceSuffix, dayKey, getParam, monthGrid, monthLabel, monthRange, setParams, shiftMonth, todayIn, type CalEvent } from "../../lib/views";
 import { useVenues } from "../../lib/Venue";
 import s from "../ansichten.module.css";
 import { TeamOptions } from "../../lib/TeamOptions";
@@ -150,7 +150,7 @@ export default function Kalender() {
                 <Row key={e.id} href={e.visible === false ? undefined : `/events/${e.id}`}
                   sub={<span className={cancelled ? s.cancelled : undefined}><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>, {e.location}</span>}
                   value={cancelled ? <StatusPill tone="error">{ta("faelltAus")}</StatusPill> : undefined}>
-                  <span className={cancelled ? s.cancelled : undefined}>{TYPE_L[e.type]} {e.teamName}{e.subgroupName ? `, ${e.subgroupName}` : null}</span>
+                  <span className={cancelled ? s.cancelled : undefined}>{TYPE_L[e.type]} {e.teamName}{audienceSuffix(e)}</span>
                 </Row>
               );
             })}
