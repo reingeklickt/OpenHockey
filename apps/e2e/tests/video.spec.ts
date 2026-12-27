@@ -92,6 +92,10 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     const box55 = page.getByRole("region", { name: "Automatische Erkennung" });
     await box55.getByRole("button", { name: "Erkennung starten" }).click();
     await expect(box55.getByText("In der Warteschlange.")).toBeVisible();
+    // Ein Aussetzer beim Nachfragen verschwindet mit der nächsten Antwort von selbst.
+    await page.route("**/api/videos/*/analysis", (r) => r.fulfill({ status: 503, json: {} }), { times: 1 });
+    await expect(box55.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
+    await expect(box55.getByText("In der Warteschlange.")).toBeVisible();
     const service = createServer((req, res) => {
       req.resume().on("end", () => res.writeHead(req.headers.authorization === `Bearer ${E2E_ANALYSIS.secret}` ? 200 : 401).end(JSON.stringify(req.url === "/v1/model"
         ? { api: 1, name: "Ersatz", width: 416, height: 416, labels: ["person"] }

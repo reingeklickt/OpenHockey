@@ -31,6 +31,7 @@ test("Erweiterung einschalten, öffnen, ausschalten (#56)", async ({ page, brows
   const tab = await popup;
   await expect(tab.getByRole("heading", { name: "Nächste Termine" })).toBeVisible();
   expect(new URL(tab.url()).origin).toBe("http://127.0.0.1:8090");
+  expect((await tab.request.post("http://127.0.0.1:8090/openhockey/events", { data: "x".repeat(70_000) })).status()).toBe(413); // vor der Signatur begrenzt
   expect((await tab.request.get(tab.url())).status()).toBe(502); // der Schlüssel in der Adresse ist verbraucht
 
   await toggle.click();

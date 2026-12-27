@@ -69,8 +69,8 @@ Sieben Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabel
 - Fitnessdaten: Nach der Anmeldung beim Anbieter klappt das Verbinden auch, wenn man sich bei OpenHockey erst wieder anmelden muss. Wer dasselbe Konto gleich nach einem Widerruf neu verbindet, verliert die neue Freigabe nicht mehr.
 - Heute im Team: Bei weniger als fünf früheren Antworten steht „beantwortet“ statt „wie sonst“, und wer nicht im Kader steht, gilt nicht mehr als verfügbar.
 - Einschätzungen: Speichern und gleichzeitiges Ändern der Kriterien blockieren sich nicht mehr. „Kriterien anlegen“ führt direkt zum Abschnitt, auch auf Englisch.
-- Automatische Erkennung im Video: Ein gelöschter und neu angeforderter Auftrag bekommt kein Ergebnis des alten Laufs, die Löschfrist gilt auch während eines langen Laufs, und abgebrochene Läufe lassen keine Dateien offen.
-- Erweiterungen: Bei einem langen Rückstau tragen Meldungen die Zeit des Versands. Bisher konnten Dienste sie als veraltet ablehnen.
+- Automatische Erkennung im Video: Ein gelöschter und neu angeforderter Auftrag bekommt kein Ergebnis des alten Laufs, die Löschfrist gilt auch während eines langen Laufs, und abgebrochene Läufe lassen keine Dateien offen. Klappt eine Abfrage des Fortschritts nicht, verschwindet die Fehlermeldung mit der nächsten Antwort.
+- Erweiterungen: Bei einem langen Rückstau tragen Meldungen die Zeit des Versands. Bisher konnten Dienste sie als veraltet ablehnen. Das mitgelieferte Beispiel nimmt Meldungen nur noch bis 64 KB an.
 
 ## [0.10.1] - 2026-12-25
 
