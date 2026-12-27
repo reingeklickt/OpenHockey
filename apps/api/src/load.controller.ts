@@ -12,6 +12,7 @@ import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { consentedIds, consentStates, minorsAllowed, staffReadable } from "./sensitive-consent";
 import { clubTimezone } from "./event-access";
+import { logSensitiveAccess } from "./sensitive-log";
 import { DB } from "./tokens";
 
 const setupSchema = z.object({
@@ -147,6 +148,7 @@ export class LoadController {
     const players = (await teamPlayersAt(this.db, teamId, now)).sort((x, y) => x.firstName.localeCompare(y.firstName, "de"));
     const rows = await this.sessions(a.clubId, players.map((p) => p.id), from, to, await staffReadable(this.db, a.clubId, players, "load", now));
     const cfg = await this.settingsOf(teamId);
+    await logSensitiveAccess(this.db, a, "load", "team", rows.map((r) => r.playerId), now);
     return {
       date: to, settings: cfg,
       players: players.filter((p) => rows.some((r) => r.playerId === p.id)).map((p) => ({
@@ -171,6 +173,7 @@ export class LoadController {
     const from = windowStart(to);
     // Ohne gültige Einwilligung sieht nur die betroffene Seite die Werte (wie bei Wellness).
     const rows = (await this.sessions(a.clubId, [id], from, to, own ? undefined : await staffReadable(this.db, a.clubId, [p], "load", now))).map((r) => ({ day: r.day, value: Number(r.value) }));
+    if (rows.length) await logSensitiveAccess(this.db, a, "load", "player", [id], now);
     const cfg = teamIds[0] ? await this.settingsOf(teamIds[0]) : { method: "ewma" as const, zones: { ...LOAD_DEFAULT_ZONES }, minDays: LOAD_MIN_DAYS };
     const canConfirm = mayAnswerForPlayer(a, id, now) && (await consentedIds(this.db, a.clubId, [p], "load", now)).has(id);
     return {

@@ -15,7 +15,7 @@ import { DB } from "./tokens";
 type Q = Db | Tx;
 
 /** Lesezugriff ins Protokoll schreiben (gleiche Transaktion wie das Lesen; ohne Zeile keine Antwort). */
-export async function logHealthAccess(tx: Tx, clubId: string, actorUserId: string, playerIds: readonly string[], action: HealthLogAction, recordId: string | null = null) {
+export async function logHealthAccess(tx: Tx, clubId: string, actorUserId: string | null, playerIds: readonly string[], action: HealthLogAction, recordId: string | null = null) {
   if (!playerIds.length) return;
   await tx.insert(s.healthAccessLog).values(playerIds.map((playerId) => ({ clubId, playerId, actorUserId, action, recordId })));
 }

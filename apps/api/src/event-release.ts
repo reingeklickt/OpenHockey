@@ -36,7 +36,7 @@ export async function releaseWithoutAccess(tx: Tx, event: typeof s.events.$infer
     .innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).where(and(eq(s.helperTasks.eventId, event.id), isNotNull(s.helperSignups.forPlayerId)));
   const blind = new Set<string>();
   for (const userId of new Set([...pools.map((p) => p.driverUserId), ...duties.map((d) => d.userId)])) {
-    try { await loadEventFor(tx, event.id, await loadActorContext(tx, userId, team.clubId)); } catch (e) {
+    try { await loadEventFor(tx, event.id, await loadActorContext(tx, userId, team.clubId, { ignoreMfa: true })); } catch (e) {
       if (!(e instanceof NotFoundException)) throw e;
       blind.add(userId);
     }

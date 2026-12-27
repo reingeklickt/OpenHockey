@@ -7,12 +7,12 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
-import { accountDeleteSchema, bulkAnonymizeSchema, can, consentTextSchema, type Action, type ActorContext } from "@openhockey/shared";
+import { accountDeleteSchema, bulkAnonymizeSchema, can, consentTextSchema, SENSITIVE_ACTIONS, SENSITIVE_METRIC_CATEGORIES, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import type { Auth } from "./auth";
-import { AuthGuard } from "./auth.guard";
+import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
 import { lineupsOfPlayer } from "./games.controller";
@@ -20,9 +20,11 @@ import { assessmentScoresOf } from "./assessments.controller";
 import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
+import { resetTwoFactor } from "./two-factor";
 import { clubTimezone } from "./event-access";
 import { queuePersonErased, queuePlayerErased } from "./extensions";
 import { endConnections, revokeOnlyChildren } from "./sensitive-consent";
+import { accessLogOf, actsForPlayer, logServerExport } from "./sensitive-log";
 import { AUTH, DB } from "./tokens";
 import { noticeVideoReviews, openVideoReviews, type OpenedReviews } from "./video-reviews";
 import { removeNameFromStaffTexts, removeNameFromVideoTexts, videoTextsOfPlayer } from "./video-text";
@@ -86,8 +88,8 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   // M22: Die Ansprechperson gehört dem Verein (eigene Frist, retention.ts), nur die Verknüpfung entfällt.
   await tx.update(s.partnerContacts).set({ userId: null }).where(eq(s.partnerContacts.userId, uid));
   await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
+  await resetTwoFactor(tx, uid); // #324, beendet auch alle Sitzungen
   await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
-  await tx.delete(s.sessions).where(eq(s.sessions.userId, uid));
   await tx.delete(s.accounts).where(eq(s.accounts.userId, uid));
   // E-Mail steht im Audit der Einladung (und in Einladungen anderer Vereine an diese Adresse).
   const email = u!.email.toLowerCase();
@@ -117,10 +119,11 @@ async function pollAnswersOf(q: Db | Tx, voterKey: string, answeredBy?: string) 
 }
 
 /** v0.9.0 Teil D: beantwortete Fragebögen eines Spielers (Auskunft). Werte mit Messwert stehen zusätzlich unter `measurements`. */
-async function surveyAnswersOf(q: Db | Tx, playerId: string) {
+/** `sensitive` false: ohne Fragebögen zu Wellness und Belastung (#325). */
+async function surveyAnswersOf(q: Db | Tx, playerId: string, sensitive: boolean) {
   const rows = await q.select({ roundId: s.surveyResponses.roundId, answeredAt: s.surveyResponses.answeredAt, title: s.surveys.title, anonymous: s.surveys.anonymous })
     .from(s.surveyResponses).innerJoin(s.surveyRounds, eq(s.surveyRounds.id, s.surveyResponses.roundId)).innerJoin(s.surveys, eq(s.surveys.id, s.surveyRounds.surveyId))
-    .where(eq(s.surveyResponses.playerId, playerId)).orderBy(asc(s.surveyResponses.answeredAt)).limit(EXPORT_LIMIT);
+    .where(and(eq(s.surveyResponses.playerId, playerId), sensitive ? undefined : eq(s.surveys.kind, "survey"))).orderBy(asc(s.surveyResponses.answeredAt)).limit(EXPORT_LIMIT);
   const answers = await q.select({ roundId: s.surveyAnswers.roundId, question: s.surveyQuestions.label, num: s.surveyAnswers.valueNum, text: s.surveyAnswers.valueText })
     .from(s.surveyAnswers).innerJoin(s.surveyQuestions, eq(s.surveyQuestions.id, s.surveyAnswers.questionId)).where(eq(s.surveyAnswers.responsePlayerId, playerId));
   const metric = await q.select({ roundId: s.measurements.surveyRoundId, question: s.surveyQuestions.label, num: s.measurements.value })
@@ -211,6 +214,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.delete(s.healthAccessLog).where(eq(s.healthAccessLog.playerId, playerId));
   // M21 Teil B: Vitalwerte gehen mit `deleteTestAndBodyMeasurements`, hier das Protokoll der Lesezugriffe.
   await tx.delete(s.vitalAccessLog).where(eq(s.vitalAccessLog.playerId, playerId));
+  await tx.delete(s.sensitiveAccessLog).where(eq(s.sensitiveAccessLog.playerId, playerId));
   // v0.9.0 Teil K–M: Markierungen weg, persönliche Freigaben gelöscht (ohne Person kein Ziel); Teamvideos bleiben bis zu ihrer Frist (Prüfung siehe oben).
   await tx.delete(s.videoMarkerPlayers).where(eq(s.videoMarkerPlayers.playerId, playerId));
   await tx.delete(s.videoShares).where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, playerId)));
@@ -224,6 +228,149 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
     position: null, shoots: null, heightCm: null, weightKg: null,
   })
     .where(eq(s.players.id, playerId));
+}
+
+/** Teile der Auskunft, die auch ein Admin bekommt. Positivliste: Ein neuer Bereich ist damit zuerst nur für die betroffene Person sichtbar. */
+const ADMIN_EXPORT_PARTS = [
+  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
+  "parentLinks", "auditEvents", "pollAnswers", "attendance", "trainingPlans", "subgroups", "nominations", "lineups", "gameEvents", "measurements",
+  "surveyAnswers", "videoMarkers", "videoTexts", "videoShares", "videoReviews", "measures", "assessments",
+] as const;
+const ADMIN_METRIC_CATEGORIES: readonly string[] = ["game", "test", "body"];
+const SENSITIVE_AUDIT: ReadonlySet<string> = new Set(Object.keys(SENSITIVE_ACTIONS));
+/** Was in der Auskunft für Admins fehlt und wie die Familie es bekommt (#325). Steht so in der Datei. */
+const OMITTED = {
+  parts: ["Gesundheitseinträge", "Spielfähigkeit", "Körper- und Vitalwerte", "Wellness", "Belastung", "Fitnessdaten", "Antworten auf Fragebögen zu Wellness und Belastung", "Protokoll der Zugriffe darauf"],
+  note: "Diese Daten bekommt nur die betroffene Person: Spieler oder Eltern laden die vollständige Auskunft unter „Mein Konto“, „Meine Daten“ selbst herunter. Ohne Konto erstellt sie der Betreiber auf dem Server (pnpm player:export).",
+};
+
+/**
+ * Auskunft zu einem Spieler (Art. 15 DSGVO). `full`: für die betroffene Seite (Spieler, Eltern) oder über den Server, sonst ohne sensible
+ * Daten (#325). `userId` null: über den Server, dann stehen auch die gelesenen Werte im Protokoll. In der Transaktion des Aufrufers.
+ */
+export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by: { full: boolean; userId: string | null }, now: Date) {
+  const id = p.id;
+  const [club] = await tx.select({ name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, p.clubId));
+  const memberships = await tx.select({ team: s.teams.name, season: s.seasons.name, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo,
+    kind: s.teamMemberships.kind, eventsScope: s.teamMemberships.eventsScope, position: s.teamMemberships.position })
+    .from(s.teamMemberships).innerJoin(s.teams, eq(s.teams.id, s.teamMemberships.teamId)).innerJoin(s.seasons, eq(s.seasons.id, s.teams.seasonId))
+    .where(eq(s.teamMemberships.playerId, id)).orderBy(asc(s.teamMemberships.validFrom)).limit(EXPORT_LIMIT);
+  const rsvps = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, status: s.rsvps.status, answeredAt: s.rsvps.answeredAt })
+    .from(s.rsvps).innerJoin(s.events, eq(s.events.id, s.rsvps.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+    .where(eq(s.rsvps.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
+  const availability = await tx.select({ until: s.availabilityNotices.untilDate, createdAt: s.availabilityNotices.createdAt, clearedAt: s.availabilityNotices.clearedAt })
+    .from(s.availabilityNotices).where(eq(s.availabilityNotices.playerId, id)).limit(EXPORT_LIMIT);
+  const helperDuties = await tx.select({ date: s.events.startsAt, team: s.teams.name, task: s.helperTasks.kind })
+    .from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId))
+    .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).where(eq(s.helperSignups.forPlayerId, id)).limit(EXPORT_LIMIT);
+  // Mitfahrten ohne Fahrer und ohne andere Kinder (deren Daten gehören nicht in diese Auskunft).
+  const rides = await tx.select({ date: s.events.startsAt, departurePlace: s.carpools.departurePlace, departsAt: s.carpools.departsAt })
+    .from(s.carpoolRiders).innerJoin(s.carpools, eq(s.carpools.id, s.carpoolRiders.carpoolId)).innerJoin(s.events, eq(s.events.id, s.carpools.eventId))
+    .where(eq(s.carpoolRiders.playerId, id)).limit(EXPORT_LIMIT);
+  const consents = await tx.select({ purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
+    .from(s.consents).where(eq(s.consents.playerId, id)).limit(EXPORT_LIMIT);
+  const links = await tx.select({ parentUserId: s.parentPlayerLinks.parentUserId, from: s.parentPlayerLinks.validFrom, to: s.parentPlayerLinks.validTo })
+    .from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.playerId, id));
+  const auditRows = await tx.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
+    .where(and(eq(s.auditLog.clubId, p.clubId), playerAudit(id))).orderBy(asc(s.auditLog.at)).limit(EXPORT_LIMIT);
+  const audit = by.full ? auditRows : auditRows.filter((x) => !SENSITIVE_AUDIT.has(x.action));
+  const loans = await tx.select({ direction: s.playerLoans.direction, otherClub: s.playerLoans.otherClub, startsOn: s.playerLoans.startsOn, endsOn: s.playerLoans.endsOn, note: s.playerLoans.note })
+    .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
+  const clubTransfers = await tx.select({ direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
+    .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id));
+  const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
+    .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
+  const pollAnswers = await pollAnswersOf(tx, `p:${id}`);
+  // M13: bestätigte Anwesenheit und Trainingspläne für diesen Spieler (Teilgruppe oder Einzelplan).
+  const attendance = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, status: s.attendance.status, guest: s.attendance.guest, recordedAt: s.attendance.recordedAt })
+    .from(s.attendance).innerJoin(s.events, eq(s.events.id, s.attendance.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+    .where(eq(s.attendance.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
+  const trainingPlans = await tx.select({ title: s.trainingPlans.title, team: s.teams.name, date: s.events.startsAt })
+    .from(s.trainingPlanPlayers).innerJoin(s.trainingPlans, eq(s.trainingPlans.id, s.trainingPlanPlayers.planId))
+    .innerJoin(s.teams, eq(s.teams.id, s.trainingPlans.teamId)).leftJoin(s.events, eq(s.events.id, s.trainingPlans.eventId))
+    .where(eq(s.trainingPlanPlayers.playerId, id)).limit(EXPORT_LIMIT);
+  // #93: Maßnahmen (Lehrgang, Turnier, Fahrt), an denen der Spieler teilnimmt, mit seiner Antwort.
+  const measures = await tx.select({ title: s.measures.title, kind: s.measures.kind, startsOn: s.measures.startsOn, endsOn: s.measures.endsOn, status: s.measureParticipants.status, answeredAt: s.measureParticipants.answeredAt })
+    .from(s.measureParticipants).innerJoin(s.measures, eq(s.measures.id, s.measureParticipants.measureId))
+    .where(eq(s.measureParticipants.playerId, id)).orderBy(asc(s.measures.startsOn)).limit(EXPORT_LIMIT);
+  // Einschätzungen des Trainerstabs, auch nicht freigegebene und die Notiz (Art. 15 DSGVO), ohne Namen des Verfassers.
+  const assessmentRows = await tx.select({ id: s.assessments.id, heldOn: s.assessments.heldOn, team: s.teams.name, strengths: s.assessments.strengths, goals: s.assessments.goals, staffNote: s.assessments.staffNote, sharedAt: s.assessments.sharedAt })
+    .from(s.assessments).innerJoin(s.teams, eq(s.teams.id, s.assessments.teamId)).where(eq(s.assessments.playerId, id)).orderBy(asc(s.assessments.heldOn)).limit(EXPORT_LIMIT);
+  const assessmentScores = await assessmentScoresOf(tx, assessmentRows.map((r) => r.id));
+  const assessments = assessmentRows.map(({ id: aid, ...r }) => ({ ...r, scores: assessmentScores.filter((x) => x.assessmentId === aid).map((x) => ({ criterion: x.name, value: x.value, scaleMax: x.scaleMax })) }));
+  // M14: Teilgruppen und Nominierungen.
+  const subgroups = await tx.select({ team: s.teams.name, name: s.teamSubgroups.name })
+    .from(s.teamSubgroupMembers).innerJoin(s.teamSubgroups, eq(s.teamSubgroups.id, s.teamSubgroupMembers.subgroupId))
+    .innerJoin(s.teams, eq(s.teams.id, s.teamSubgroups.teamId)).where(eq(s.teamSubgroupMembers.playerId, id)).limit(EXPORT_LIMIT);
+  const nominations = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, nominatedAt: s.eventNominations.createdAt })
+    .from(s.eventNominations).innerJoin(s.events, eq(s.events.id, s.eventNominations.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
+    .where(eq(s.eventNominations.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
+  // M15: Spiele, in deren Aufstellung der Spieler stand (ohne andere Namen).
+  const lineups = (await lineupsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
+  // M15 Teil B: Spielereignisse mit Beteiligung des Spielers (Rolle, ohne andere Namen) und Messwerte.
+  const gameEvents = (await gameEventsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
+  const measurements = (await measurementsOfPlayer(tx, id)).filter((m) => by.full || ADMIN_METRIC_CATEGORIES.includes(m.category)).slice(0, EXPORT_LIMIT);
+  // v0.9.0 Teil D: Fragebögen. Anonyme nur mit „teilgenommen“ (die Antworten haben keinen Bezug mehr zur Person).
+  const surveyAnswers = await surveyAnswersOf(tx, id, by.full);
+  const sensitive = by.full ? await sensitiveExportParts(tx, p, by.userId, now) : {};
+  // v0.9.0 Teil K–M: Markierungen in Videos (Video, Stelle, Knopf) und persönliche Freigaben (ohne Inhalt der Videos).
+  const videoMarkers = await tx.select({ video: s.videos.title, atMs: s.videoMarkers.atMs, button: s.videoButtons.label, note: s.videoMarkers.note })
+    .from(s.videoMarkerPlayers).innerJoin(s.videoMarkers, eq(s.videoMarkers.id, s.videoMarkerPlayers.markerId)).innerJoin(s.videos, eq(s.videos.id, s.videoMarkers.videoId))
+    .innerJoin(s.videoButtons, eq(s.videoButtons.id, s.videoMarkers.buttonId)).where(eq(s.videoMarkerPlayers.playerId, id)).orderBy(asc(s.videoMarkers.createdAt)).limit(EXPORT_LIMIT);
+  // Freitexte, die den Spieler nennen (Titel, Notizen, Kommentare, Zeichnungen); Namen anderer Spieler geschwärzt.
+  const videoTexts = await videoTextsOfPlayer(tx, p);
+  const videoReviews = await tx.select({ video: s.videos.title, openedAt: s.videoReviews.createdAt, dueAt: s.videoReviews.dueAt, decidedAt: s.videoReviews.decidedAt }).from(s.videoReviews)
+    .innerJoin(s.videos, eq(s.videos.id, s.videoReviews.videoId)).where(eq(s.videoReviews.playerId, id)).orderBy(asc(s.videoReviews.createdAt)).limit(EXPORT_LIMIT);
+  const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
+    .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
+  const parts = {
+    exportedAt: new Date(), club: club!.name,
+    player: {
+      firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
+      position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
+    },
+    jerseyNumbers: numbers, loans, clubTransfers,
+    memberships, rsvps, availability, helperDuties, rides, consents,
+    // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
+    parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === by.userId })),
+    auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
+    ...sensitive,
+    videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
+    videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, videoReviews: videoReviews.map((r) => ({ ...r, video: videoTexts.redactOthers(r.video) })), measures,
+    // Der Trainerstab nennt im Freitext auch Mitspieler; die Familie lädt die Auskunft selbst herunter.
+    assessments: assessments.map((x) => ({ ...x, strengths: videoTexts.redactOthers(x.strengths), goals: videoTexts.redactOthers(x.goals), staffNote: videoTexts.redactOthers(x.staffNote) })),
+  };
+  if (by.full) return parts;
+  return { ...Object.fromEntries(ADMIN_EXPORT_PARTS.map((k) => [k, parts[k]])), omitted: OMITTED };
+}
+
+/** Sensible Teile der vollständigen Auskunft samt Protokollen; über den Server werden sie selbst als Zugriff festgehalten. */
+async function sensitiveExportParts(tx: Tx, p: typeof s.players.$inferSelect, userId: string | null, now: Date) {
+  const id = p.id;
+  // #171: Verbindung mit dem Konto beim Fitness-Anbieter, ohne Zugangsschlüssel.
+  const fitnessConnections = await tx.select({ provider: s.fitnessConnections.adapter, accountId: s.fitnessConnections.remoteUserId, connectedAt: s.fitnessConnections.connectedAt, lastSyncAt: s.fitnessConnections.lastSyncAt })
+    .from(s.fitnessConnections).where(eq(s.fitnessConnections.playerId, id));
+  // v0.9.0 Teil J: Gesundheit mit Protokoll; die Auskunft selbst wird als Lesezugriff protokolliert.
+  const health = await healthRecordsOf(tx, [id]);
+  const [fitnessStatus] = await tx.select({ status: s.playerFitnessStatus.status, until: s.playerFitnessStatus.untilDate, updatedAt: s.playerFitnessStatus.updatedAt })
+    .from(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, id));
+  if (health.length) await logHealthAccess(tx, p.clubId, userId, [id], "export");
+  if (userId === null) {
+    const has = await tx.selectDistinct({ category: s.metricDefinitions.category, source: s.measurements.source }).from(s.measurements)
+      .innerJoin(s.metricDefinitions, eq(s.metricDefinitions.id, s.measurements.metricId)).where(and(eq(s.measurements.playerId, id), inArray(s.metricDefinitions.category, [...SENSITIVE_METRIC_CATEGORIES])));
+    for (const area of ["wellness", "load"] as const) if (has.some((x) => x.category === area)) await logServerExport(tx, p.clubId, area, id, now);
+    if (has.some((x) => x.source.startsWith("adapter:"))) await logServerExport(tx, p.clubId, "fitness:csv", id, now);
+    if (has.some((x) => x.category === "vital")) await tx.insert(s.vitalAccessLog).values({ clubId: p.clubId, playerId: id, actorUserId: null, action: "view" });
+  }
+  const healthAccess = await tx.select({ at: s.healthAccessLog.at, action: s.healthAccessLog.action }).from(s.healthAccessLog)
+    .where(eq(s.healthAccessLog.playerId, id)).orderBy(asc(s.healthAccessLog.at)).limit(EXPORT_LIMIT);
+  // M21 Teil B: Lesezugriffe auf Vitalwerte (die Werte selbst stehen in `measurements`).
+  const vitalAccess = await tx.select({ at: s.vitalAccessLog.at, action: s.vitalAccessLog.action }).from(s.vitalAccessLog)
+    .where(eq(s.vitalAccessLog.playerId, id)).orderBy(asc(s.vitalAccessLog.at)).limit(EXPORT_LIMIT);
+  // #325: Lesezugriffe auf Wellness, Belastung und Fitnessdaten, je Tag zusammengefasst.
+  const sensitiveAccess = await tx.select({ day: s.sensitiveAccessLog.day, lastAt: s.sensitiveAccessLog.at, purpose: s.sensitiveAccessLog.purpose, view: s.sensitiveAccessLog.view, count: s.sensitiveAccessLog.count })
+    .from(s.sensitiveAccessLog).where(eq(s.sensitiveAccessLog.playerId, id)).orderBy(asc(s.sensitiveAccessLog.at)).limit(EXPORT_LIMIT);
+  return { fitnessConnections, health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess, sensitiveAccess };
 }
 
 @ApiTags("datenschutz")
@@ -247,110 +394,21 @@ export class PrivacyController {
   async exportPlayer(@Param("id", uuidPipe()) id: string, @Req() req: any, @Res() res: Response) {
     const a = requireActor(req);
     const p = await this.playerFor(a, id, "privacy:export");
-    const data = await writeWithAudit(this.db, a, "privacy:export", { playerId: id }, async (tx) => {
-      const [club] = await tx.select({ name: s.clubs.name }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
-      const memberships = await tx.select({ team: s.teams.name, season: s.seasons.name, from: s.teamMemberships.validFrom, to: s.teamMemberships.validTo,
-        kind: s.teamMemberships.kind, eventsScope: s.teamMemberships.eventsScope, position: s.teamMemberships.position })
-        .from(s.teamMemberships).innerJoin(s.teams, eq(s.teams.id, s.teamMemberships.teamId)).innerJoin(s.seasons, eq(s.seasons.id, s.teams.seasonId))
-        .where(eq(s.teamMemberships.playerId, id)).orderBy(asc(s.teamMemberships.validFrom)).limit(EXPORT_LIMIT);
-      const rsvps = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, status: s.rsvps.status, answeredAt: s.rsvps.answeredAt })
-        .from(s.rsvps).innerJoin(s.events, eq(s.events.id, s.rsvps.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
-        .where(eq(s.rsvps.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
-      const availability = await tx.select({ until: s.availabilityNotices.untilDate, createdAt: s.availabilityNotices.createdAt, clearedAt: s.availabilityNotices.clearedAt })
-        .from(s.availabilityNotices).where(eq(s.availabilityNotices.playerId, id)).limit(EXPORT_LIMIT);
-      const helperDuties = await tx.select({ date: s.events.startsAt, team: s.teams.name, task: s.helperTasks.kind })
-        .from(s.helperSignups).innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId)).innerJoin(s.events, eq(s.events.id, s.helperTasks.eventId))
-        .innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).where(eq(s.helperSignups.forPlayerId, id)).limit(EXPORT_LIMIT);
-      // Mitfahrten ohne Fahrer und ohne andere Kinder (deren Daten gehören nicht in diese Auskunft).
-      const rides = await tx.select({ date: s.events.startsAt, departurePlace: s.carpools.departurePlace, departsAt: s.carpools.departsAt })
-        .from(s.carpoolRiders).innerJoin(s.carpools, eq(s.carpools.id, s.carpoolRiders.carpoolId)).innerJoin(s.events, eq(s.events.id, s.carpools.eventId))
-        .where(eq(s.carpoolRiders.playerId, id)).limit(EXPORT_LIMIT);
-      const consents = await tx.select({ purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
-        .from(s.consents).where(eq(s.consents.playerId, id)).limit(EXPORT_LIMIT);
-      const links = await tx.select({ parentUserId: s.parentPlayerLinks.parentUserId, from: s.parentPlayerLinks.validFrom, to: s.parentPlayerLinks.validTo })
-        .from(s.parentPlayerLinks).where(eq(s.parentPlayerLinks.playerId, id));
-      const audit = await tx.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
-        .where(and(eq(s.auditLog.clubId, a.clubId), playerAudit(id))).orderBy(asc(s.auditLog.at)).limit(EXPORT_LIMIT);
-      const loans = await tx.select({ direction: s.playerLoans.direction, otherClub: s.playerLoans.otherClub, startsOn: s.playerLoans.startsOn, endsOn: s.playerLoans.endsOn, note: s.playerLoans.note })
-        .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
-      const clubTransfers = await tx.select({ direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
-        .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id));
-      const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
-        .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
-      const pollAnswers = await pollAnswersOf(tx, `p:${id}`);
-      // M13: bestätigte Anwesenheit und Trainingspläne für diesen Spieler (Teilgruppe oder Einzelplan).
-      const attendance = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, status: s.attendance.status, guest: s.attendance.guest, recordedAt: s.attendance.recordedAt })
-        .from(s.attendance).innerJoin(s.events, eq(s.events.id, s.attendance.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
-        .where(eq(s.attendance.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
-      const trainingPlans = await tx.select({ title: s.trainingPlans.title, team: s.teams.name, date: s.events.startsAt })
-        .from(s.trainingPlanPlayers).innerJoin(s.trainingPlans, eq(s.trainingPlans.id, s.trainingPlanPlayers.planId))
-        .innerJoin(s.teams, eq(s.teams.id, s.trainingPlans.teamId)).leftJoin(s.events, eq(s.events.id, s.trainingPlans.eventId))
-        .where(eq(s.trainingPlanPlayers.playerId, id)).limit(EXPORT_LIMIT);
-      // #93: Maßnahmen (Lehrgang, Turnier, Fahrt), an denen der Spieler teilnimmt, mit seiner Antwort.
-      const measures = await tx.select({ title: s.measures.title, kind: s.measures.kind, startsOn: s.measures.startsOn, endsOn: s.measures.endsOn, status: s.measureParticipants.status, answeredAt: s.measureParticipants.answeredAt })
-        .from(s.measureParticipants).innerJoin(s.measures, eq(s.measures.id, s.measureParticipants.measureId))
-        .where(eq(s.measureParticipants.playerId, id)).orderBy(asc(s.measures.startsOn)).limit(EXPORT_LIMIT);
-      // Einschätzungen des Trainerstabs, auch nicht freigegebene und die Notiz (Art. 15 DSGVO), ohne Namen des Verfassers.
-      const assessmentRows = await tx.select({ id: s.assessments.id, heldOn: s.assessments.heldOn, team: s.teams.name, strengths: s.assessments.strengths, goals: s.assessments.goals, staffNote: s.assessments.staffNote, sharedAt: s.assessments.sharedAt })
-        .from(s.assessments).innerJoin(s.teams, eq(s.teams.id, s.assessments.teamId)).where(eq(s.assessments.playerId, id)).orderBy(asc(s.assessments.heldOn)).limit(EXPORT_LIMIT);
-      const assessmentScores = await assessmentScoresOf(tx, assessmentRows.map((r) => r.id));
-      const assessments = assessmentRows.map(({ id: aid, ...r }) => ({ ...r, scores: assessmentScores.filter((x) => x.assessmentId === aid).map((x) => ({ criterion: x.name, value: x.value, scaleMax: x.scaleMax })) }));
-      // M14: Teilgruppen und Nominierungen.
-      const subgroups = await tx.select({ team: s.teams.name, name: s.teamSubgroups.name })
-        .from(s.teamSubgroupMembers).innerJoin(s.teamSubgroups, eq(s.teamSubgroups.id, s.teamSubgroupMembers.subgroupId))
-        .innerJoin(s.teams, eq(s.teams.id, s.teamSubgroups.teamId)).where(eq(s.teamSubgroupMembers.playerId, id)).limit(EXPORT_LIMIT);
-      const nominations = await tx.select({ date: s.events.startsAt, type: s.events.type, team: s.teams.name, nominatedAt: s.eventNominations.createdAt })
-        .from(s.eventNominations).innerJoin(s.events, eq(s.events.id, s.eventNominations.eventId)).innerJoin(s.teams, eq(s.teams.id, s.events.teamId))
-        .where(eq(s.eventNominations.playerId, id)).orderBy(asc(s.events.startsAt)).limit(EXPORT_LIMIT);
-      // M15: Spiele, in deren Aufstellung der Spieler stand (ohne andere Namen).
-      const lineups = (await lineupsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
-      // M15 Teil B: Spielereignisse mit Beteiligung des Spielers (Rolle, ohne andere Namen) und Messwerte.
-      const gameEvents = (await gameEventsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
-      const measurements = (await measurementsOfPlayer(tx, id)).slice(0, EXPORT_LIMIT);
-      // #171: Verbindung mit dem Konto beim Fitness-Anbieter, ohne Zugangsschlüssel.
-      const fitnessConnections = await tx.select({ provider: s.fitnessConnections.adapter, accountId: s.fitnessConnections.remoteUserId, connectedAt: s.fitnessConnections.connectedAt, lastSyncAt: s.fitnessConnections.lastSyncAt })
-        .from(s.fitnessConnections).where(eq(s.fitnessConnections.playerId, id));
-      // v0.9.0 Teil D: Fragebögen. Anonyme nur mit „teilgenommen“ (die Antworten haben keinen Bezug mehr zur Person).
-      const surveyAnswers = await surveyAnswersOf(tx, id);
-      // v0.9.0 Teil J: Gesundheit mit Protokoll; die Auskunft selbst wird als Lesezugriff protokolliert.
-      const health = await healthRecordsOf(tx, [id]);
-      const [fitnessStatus] = await tx.select({ status: s.playerFitnessStatus.status, until: s.playerFitnessStatus.untilDate, updatedAt: s.playerFitnessStatus.updatedAt })
-        .from(s.playerFitnessStatus).where(eq(s.playerFitnessStatus.playerId, id));
-      if (health.length) await logHealthAccess(tx, a.clubId, a.userId, [id], "export");
-      const healthAccess = await tx.select({ at: s.healthAccessLog.at, action: s.healthAccessLog.action }).from(s.healthAccessLog)
-        .where(eq(s.healthAccessLog.playerId, id)).orderBy(asc(s.healthAccessLog.at)).limit(EXPORT_LIMIT);
-      // M21 Teil B: Lesezugriffe auf Vitalwerte (die Werte selbst stehen in `measurements`).
-      const vitalAccess = await tx.select({ at: s.vitalAccessLog.at, action: s.vitalAccessLog.action }).from(s.vitalAccessLog)
-        .where(eq(s.vitalAccessLog.playerId, id)).orderBy(asc(s.vitalAccessLog.at)).limit(EXPORT_LIMIT);
-      // v0.9.0 Teil K–M: Markierungen in Videos (Video, Stelle, Knopf) und persönliche Freigaben (ohne Inhalt der Videos).
-      const videoMarkers = await tx.select({ video: s.videos.title, atMs: s.videoMarkers.atMs, button: s.videoButtons.label, note: s.videoMarkers.note })
-        .from(s.videoMarkerPlayers).innerJoin(s.videoMarkers, eq(s.videoMarkers.id, s.videoMarkerPlayers.markerId)).innerJoin(s.videos, eq(s.videos.id, s.videoMarkers.videoId))
-        .innerJoin(s.videoButtons, eq(s.videoButtons.id, s.videoMarkers.buttonId)).where(eq(s.videoMarkerPlayers.playerId, id)).orderBy(asc(s.videoMarkers.createdAt)).limit(EXPORT_LIMIT);
-      // Freitexte, die den Spieler nennen (Titel, Notizen, Kommentare, Zeichnungen); Namen anderer Spieler geschwärzt.
-      const videoTexts = await videoTextsOfPlayer(tx, p);
-      const videoReviews = await tx.select({ video: s.videos.title, openedAt: s.videoReviews.createdAt, dueAt: s.videoReviews.dueAt, decidedAt: s.videoReviews.decidedAt }).from(s.videoReviews)
-        .innerJoin(s.videos, eq(s.videos.id, s.videoReviews.videoId)).where(eq(s.videoReviews.playerId, id)).orderBy(asc(s.videoReviews.createdAt)).limit(EXPORT_LIMIT);
-      const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
-        .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
-      return {
-        exportedAt: new Date(), club: club!.name,
-        player: {
-          firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
-          position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
-        },
-        jerseyNumbers: numbers, loans, clubTransfers,
-        memberships, rsvps, availability, helperDuties, rides, consents,
-        // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
-        parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === a.userId })),
-        auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, fitnessConnections, surveyAnswers,
-        health: health.map(({ playerId: _p, ...r }) => r), fitnessStatus: fitnessStatus ?? null, healthAccess, vitalAccess,
-        videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
-        videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, videoReviews: videoReviews.map((r) => ({ ...r, video: videoTexts.redactOthers(r.video) })), measures,
-        // Der Trainerstab nennt im Freitext auch Mitspieler; die Familie lädt die Auskunft selbst herunter.
-        assessments: assessments.map((x) => ({ ...x, strengths: videoTexts.redactOthers(x.strengths), goals: videoTexts.redactOthers(x.goals), staffNote: videoTexts.redactOthers(x.staffNote) })),
-      };
-    });
+    const now = new Date();
+    const full = actsForPlayer(a, id, now);
+    const data = await writeWithAudit(this.db, a, "privacy:export", { playerId: id }, (tx) => playerExport(tx, p, { full, userId: a.userId }, now));
     sendFile(res, `openhockey-auskunft-${id.slice(0, 8)}.json`, data);
+  }
+
+  /** #325: Wer im Verein sensible Daten von mir oder meinen Kindern gelesen hat. Unabhängig davon, ob der Bereich noch an ist. */
+  @Get("me/access-log")
+  async accessLog(@Req() req: SignedInRequest) {
+    const a = requireActor(req);
+    const now = new Date();
+    const ids = [...(a.ownPlayer ? [a.ownPlayer.playerId] : []), ...a.children.map((c) => c.playerId)].filter((id) => actsForPlayer(a, id, now));
+    const players = ids.length ? await this.db.select({ id: s.players.id, firstName: s.players.firstName }).from(s.players)
+      .where(and(inArray(s.players.id, ids), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).orderBy(asc(s.players.firstName)) : [];
+    return { players: await Promise.all(players.map(async (p) => ({ playerId: p.id, firstName: p.firstName, entries: await accessLogOf(this.db, p.id) }))) };
   }
 
   /** Auskunft zum eigenen Konto (über alle Vereine). Braucht keinen Vereinskontext. */
@@ -405,7 +463,7 @@ export class PrivacyController {
     sendFile(res, "openhockey-auskunft-konto.json", {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
-      account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush },
+      account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush, twoFactorEnabled: u!.twoFactorEnabled },
       clubRoles: roles, staff, groups, children, contacts, partnerContacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
       announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });

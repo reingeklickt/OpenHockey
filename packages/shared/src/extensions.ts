@@ -46,8 +46,9 @@ export const extensionManifestSchema = z.object({
 export type ExtensionManifest = z.infer<typeof extensionManifestSchema>;
 
 /** Darf die Person die Seite einer Erweiterung mit dieser Zielgruppe öffnen? */
-export function mayOpenExtension(a: Pick<ActorContext, "clubRoles" | "staff">, audience: ExtensionAudience): boolean {
+export function mayOpenExtension(a: Pick<ActorContext, "clubRoles" | "staff" | "mfaMissing">, audience: ExtensionAudience): boolean {
   if (audience === "members") return true;
-  if (a.clubRoles.includes("admin")) return true;
-  return audience === "staff" && (a.staff.length > 0 || a.clubRoles.length > 0);
+  const roles = a.clubRoles.filter((r) => r !== "admin" || !a.mfaMissing); // #324: ohne zweiten Faktor ruht die Admin-Rolle
+  if (roles.includes("admin")) return true;
+  return audience === "staff" && (a.staff.length > 0 || roles.length > 0);
 }

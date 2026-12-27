@@ -194,6 +194,41 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEB/api/auth/sign-in/em
   -d '{"email":"eltern@dummy.test","password":"dummy-passwort"}')
 [ "$code" = "200" ] || { echo "Anmeldung nach Wiederherstellung: HTTP $code (erwartet 200)"; exit 1; }
 
+# 8a. Verschlüsselte Sicherung (#326): Schlüssel erzeugen, einschalten, danach liegt kein Klartext mehr im Sicherungsordner
+in_backups() { docker compose exec -T backup bash -c "$1"; }
+keys=$(mktemp -d)
+for k in richtig falsch; do docker compose run --rm --no-deps -T --entrypoint age-keygen backup > "$keys/$k" 2>/dev/null; done
+# Eine alte Tagessicherung von vor drei Tagen: sie wird verschlüsselt und behält ihr Alter. Eine abgelaufene verschwindet ganz.
+in_backups "umask 077; cp -L /backups/last/openhockey-latest.sql.gz /backups/daily/openhockey-20200103.sql.gz && touch -d '3 days ago' /backups/daily/openhockey-20200103.sql.gz \
+  && cp /backups/daily/openhockey-20200103.sql.gz /backups/daily/openhockey-20200101.sql.gz && touch -d '30 days ago' /backups/daily/openhockey-20200101.sql.gz"
+# Der geheime Schlüssel in .env ist ein Bedienfehler: der Dienst startet nicht und schreibt ihn nicht ins Protokoll
+secret=$(grep '^AGE-SECRET-KEY-' "$keys/richtig")
+if out=$(docker compose run --rm --no-deps -T -e "BACKUP_AGE_RECIPIENT=$secret" backup 2>&1); then echo "Dienst backup startet mit geheimem Schlüssel"; exit 1; fi
+{ grep -q 'öffentliche Schlüssel' <<<"$out" && ! grep -q "$secret" <<<"$out"; } || { echo "Geheimer Schlüssel: falsche Meldung oder im Protokoll"; exit 1; }
+echo "BACKUP_AGE_RECIPIENT=$(sed -n 's/^# public key: //p' "$keys/richtig")" >> .env
+docker compose up -d --wait --wait-timeout 60 backup
+enc=$(scripts/backup-now.sh | tail -n 1)
+case "$enc" in *.sql.gz.age) ;; *) echo "Sicherung nicht verschlüsselt: $enc"; exit 1 ;; esac
+[ -z "$(in_backups 'find /backups/{last,daily,weekly,monthly} -name "*.sql.gz" -o -name "*.tmp"')" ] || { echo "Klartext oder Reste neben der verschlüsselten Sicherung"; exit 1; }
+# shellcheck disable=SC2016 # $f gehört der Shell im Container
+[ "$(in_backups 'for f in $(find /backups/{last,daily,weekly,monthly} -type f); do head -c 21 "$f"; echo; done | sort -u')" = "age-encryption.org/v1" ] || { echo "Nicht alle Sicherungen sind verschlüsselt"; exit 1; }
+[ "$(in_backups 'find /backups/daily -name "openhockey-202001*" -mtime +1 -mtime -5')" = "/backups/daily/openhockey-20200103.sql.gz.age" ] || { echo "Alte Sicherung fehlt, ist zu neu oder die abgelaufene ist noch da"; exit 1; }
+[ "$(in_backups "stat -c %a '/backups/last/$(basename "$enc")'")" = "600" ] || { echo "Verschlüsselte Sicherung ist für andere lesbar"; exit 1; }
+# Ohne und mit falschem Schlüssel bleibt alles, wie es ist; mit dem richtigen geht die Wiederherstellung
+docker compose run --rm -T api pnpm club:create --name "Nach age" --admin-email age@example.org --admin-name Age >/dev/null
+if scripts/restore.sh "$enc" --yes; then echo "restore.sh ohne Schlüssel lief durch"; exit 1; fi
+if scripts/restore.sh "$enc" --identity "$keys/falsch" --yes; then echo "restore.sh mit falschem Schlüssel lief durch"; exit 1; fi
+[ "$(psql_q "select count(*) from clubs where name = 'Nach age'")" = "1" ] || { echo "restore.sh ohne passenden Schlüssel hat Daten verändert"; exit 1; }
+scripts/restore.sh "$enc" --identity "$keys/richtig" --yes
+[ "$(psql_q "select count(*) from clubs where name in ('Nach age', 'Smoke Verein')")" = "1" ] || { echo "Wiederherstellung aus verschlüsselter Sicherung stimmt nicht"; exit 1; }
+# Scheitert der Dump, bleibt keine Datei liegen und das Skript meldet den Fehler
+before=$(in_backups 'ls /backups/last | wc -l')
+docker compose stop db
+if scripts/backup-now.sh; then echo "backup-now.sh ohne Datenbank meldet Erfolg"; exit 1; fi
+[ "$(in_backups 'ls /backups/last | wc -l')" = "$before" ] || { echo "Abgebrochene Sicherung liegt noch da"; exit 1; }
+docker compose --profile dev up -d --wait --wait-timeout 180 db api web backup
+rm -rf "$keys"
+
 # 9. Geordnetes Herunterfahren: init + Shutdown-Hooks, kein Warten auf den harten Abbruch nach 10 s.
 #    Die Zeitgrenze ist hier das geprüfte Verhalten (Docker bricht nach 10 s hart ab), kein Warten auf ein Signal.
 start=$(date +%s)

@@ -12,6 +12,7 @@ import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
+import { logSensitiveAccess } from "./sensitive-log";
 import { askedPlayers, openRoundsForPlayers, openTimedRounds, sensitiveOf } from "./survey-rounds";
 import { consentedIds } from "./sensitive-consent";
 import { pushEnabled, type Config } from "./config";
@@ -369,6 +370,7 @@ export class SurveysController {
       ...answers.map((x) => ({ questionId: x.questionId, playerId: x.playerId, num: x.num === null ? null : Number(x.num), text: x.text })),
       ...metricRows.flatMap((m) => questions.filter((q) => q.metricId === m.metricId).map((q) => ({ questionId: q.id, playerId: m.playerId, num: Number(m.value), text: null }))),
     ].filter((x) => !consented || (x.playerId !== null && consented.has(x.playerId)));
+    if (sens) await logSensitiveAccess(this.db, a, sens.module, "survey", all.flatMap((x) => (x.playerId ? [x.playerId] : [])), now);
     const summary = summarize(questions, all).map((x) => ({ ...x, texts: sv.anonymous ? shuffle(x.texts) : x.texts }));
     // Einzelantworten nur für den Trainerstab und nur bei nicht anonymen Fragebögen.
     const perPlayer = staff && !sv.anonymous

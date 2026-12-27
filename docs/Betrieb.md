@@ -28,7 +28,7 @@ In `.env` setzen:
 | Variable | Wert |
 |---|---|
 | `POSTGRES_PASSWORD` | langes Zufallspasswort (`openssl rand -base64 24`) |
-| `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel verschlüsselt |
+| `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel und die zweiten Faktoren verschlüsselt. Mit einem neuen Wert kann sich niemand mit zweitem Faktor mehr anmelden, bis er mit `mfa:reset` zurückgesetzt ist |
 | `WEB_PORT` | wo die Web-App ohne TLS lauscht. Voreinstellung `127.0.0.1:3000` (nur auf dem Server selbst); nur ändern, wenn der Proxy auf einem anderen Rechner läuft (siehe [TLS-Proxy](#tls-proxy-davor)) |
 | `WEB_URL` | öffentliche Adresse mit `https://`, z. B. `https://openhockey.verein.example` |
 | `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587`. Im Betrieb nur verschlüsselt, siehe [Mail](#mail) |
@@ -141,6 +141,32 @@ docker compose run --rm api pnpm club:create \
 - Gibt es zu der E-Mail noch kein Konto, bricht `--resend` ab (Schutz gegen Tippfehler). Einen weiteren Admin legt `--resend` nur mit zusätzlich `--admin-name "Vorname Nachname"` an.
 - Danach meldet sich der Admin an, legt unter **Stammdaten** Saison und Teams an, importiert Spieler (CSV) und lädt unter **Verwaltung** weitere Personen ein.
 
+## Zweiter Faktor
+
+Jede Person kann unter „Mein Konto“ → „Anmeldung und Sicherheit“ einen zweiten Faktor (Code aus einer App) einrichten. Sobald ein Bereich mit sensiblen Daten an ist (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte), ist er Pflicht für Admins und für alle, die diese Daten sehen dürfen. Ohne ihn ruhen diese Rechte und die Admin-Rolle, das Konto selbst funktioniert weiter und zeigt einen Hinweis mit Link.
+
+Handy verloren:
+
+- Mit einem Wiederherstellungscode anmelden, abschalten und neu einrichten.
+- Keine Codes mehr: Ein anderer Admin setzt den Faktor unter „Verwaltung“ bei der Person zurück (nur, wenn das Konto allein zu diesem Verein gehört).
+- Einzige Admin-Person oder Konto in mehreren Vereinen: auf dem Server, nachdem klar ist, dass die Bitte wirklich von der Person kommt:
+
+```bash
+docker compose run --rm api pnpm mfa:reset person@verein.example
+```
+
+Beide Wege beenden alle Sitzungen, stehen im Audit-Log und gehen als Mail an die Person.
+
+## Vollständige Auskunft für Familien ohne Konto
+
+Spieler und Eltern laden ihre vollständige Auskunft unter „Mein Konto“ → „Meine Daten“. Ruft ein Admin sie unter „Stammdaten“ ab, fehlen sensible Daten (Gesundheit, Spielfähigkeit, Vitalwerte, Wellness, Belastung, Fitnessdaten). Am einfachsten lädt der Verein die Familie zu einem Konto ein. Will sie keines, erstellt der Betreiber die Datei, nachdem klar ist, dass die Bitte wirklich von der Familie kommt. Die ID des Spielers steht in der Adresse seiner Profilseite (`/spieler/<ID>`):
+
+```bash
+(umask 077; docker compose run --rm -T api pnpm --silent player:export <ID> > auskunft.json)
+```
+
+Die Datei enthält Gesundheitsdaten: sicher übergeben (nicht als einfache Mail) und danach löschen. Der Abruf steht im Audit-Log und im Protokoll, das die Familie sieht.
+
 ## Sicherung
 
 Der Dienst `backup` sichert die Datenbank jede Nacht um 3 Uhr (Zeitzone `BACKUP_TZ`, Voreinstellung Europe/Berlin) nach `backups/`:
@@ -163,6 +189,46 @@ Wichtig:
 - Eine Sicherung auf demselben Server schützt nicht gegen den Ausfall des Servers. Siehe „Kopie außer Haus“.
 - Den Zustand der Sicherung zeigt `docker compose ps backup` (healthy) und `docker compose logs backup`.
 
+### Sicherungen verschlüsseln
+
+Empfohlen für jeden Verein, **Pflicht, bevor ein Bereich mit sensiblen Daten angeht**. Wer die Dateien in die Hand bekommt, kann ohne den geheimen Schlüssel nichts damit anfangen. Benutzt wird [age](https://github.com/FiloSottile/age) (BSD-3-Clause).
+
+> **Ohne den geheimen Schlüssel ist jede Sicherung wertlos. Niemand kann sie dann noch öffnen, auch wir nicht.** Er gehört an zwei verschiedene Orte außerhalb des Servers, z. B. in den Passwortmanager und ausgedruckt in den Tresor des Vereins.
+
+1. Auf dem **eigenen Rechner**, nicht auf dem Server, `age` installieren (Debian/Ubuntu `sudo apt install age`, macOS `brew install age`, Windows `winget install FiloSottile.age`) und das Schlüsselpaar erzeugen:
+
+   ```bash
+   age-keygen -o openhockey-sicherung.txt   # zeigt danach den öffentlichen Schlüssel an: age1...
+   ```
+
+2. `openhockey-sicherung.txt` an den zwei Orten ablegen. Die Datei ohne Passwort lassen, sonst kann `restore.sh` sie nicht benutzen.
+3. Auf dem Server nur den **öffentlichen** Schlüssel in `.env` eintragen (`BACKUP_AGE_RECIPIENT=age1...`), dann:
+
+   ```bash
+   docker compose up -d --build --wait backup
+   sudo scripts/backup-now.sh       # die neue Datei endet auf .sql.gz.age
+   ```
+
+4. Eine Wiederherstellung **mit dem Schlüssel** auf einer Testinstallation durchspielen. Erst dann steht fest, dass er passt.
+
+Was sich ändert:
+
+- Der Klartext berührt die Platte nicht mehr: Die Sicherung läuft direkt durch die Verschlüsselung in die Datei. Scheitert das, entsteht keine Datei und der Dienst meldet einen Fehler.
+- Vorhandene Sicherungen (`.sql.gz`) in `last/`, `daily/`, `weekly/` und `monthly/` verschlüsselt der Dienst beim nächsten Lauf mit und löscht den Klartext. Ihr Alter bleibt, die Aufbewahrung auch. Kopien an anderen Orten (z. B. außer Haus) und Snapshots des Hosters verschlüsselt er nicht; die laufen dort mit ihrer eigenen Frist ab oder müssen von Hand gelöscht werden.
+- `backup-now.sh` prüft bei verschlüsselten Dateien nur den Anfang, nicht den Inhalt. Umso wichtiger ist die Probe mit dem Schlüssel, etwa zweimal im Jahr.
+- Neuer Schlüssel: neuen Wert eintragen und Schritt 3 wiederholen. Den alten aufheben, bis die letzte Sicherung mit ihm abgelaufen ist (Voreinstellung gut drei Monate).
+- Zurück auf eine OpenHockey-Version ohne diese Funktion: Deren `restore.sh` kennt `.age` nicht. Vorher auf dem eigenen Rechner entschlüsseln: `age -d -i openhockey-sicherung.txt -o sicherung.sql.gz sicherung.sql.gz.age`.
+
+### Platte verschlüsseln
+
+Die Datenbank selbst liegt im Klartext auf der Platte des Servers. Dagegen hilft nur eine verschlüsselte Platte (LUKS). Das richtet OpenHockey nicht ein, sondern der Betreiber beim Aufsetzen des Servers, im Installationsprogramm von Debian und Ubuntu über „verschlüsseltes LVM“. **Pflicht, bevor ein Bereich mit sensiblen Daten angeht.**
+
+- Verschlüsselt sein muss, was die Docker-Volumes (`/var/lib/docker`), den Ordner `backups` und die Auslagerungsdatei enthält.
+- **Nach jedem Neustart muss jemand das Passwort eingeben**, über die Konsole des Hosters oder per SSH beim Start (`dropbear-initramfs`). Bis dahin ist OpenHockey nicht erreichbar. Automatische Neustarts für Updates deshalb nur, wenn jemand da ist.
+- Das Passwort gehört wie der Schlüssel der Sicherungen an zwei Orte außerhalb des Servers.
+- Prüfen: `lsblk -f` zeigt `crypto_LUKS` über der Partition mit den Daten.
+- Auf einem laufenden Server nachträglich: neuen Server mit verschlüsselter Platte aufsetzen und die Sicherung dort einspielen.
+
 ### Kopie außer Haus
 
 Nicht eingebaut, weil Ziel und Zugangsdaten Sache des Vereins sind. Empfehlung: [restic](https://restic.net) (BSD-2-Clause) verschlüsselt und dedupliziert, Ziel z. B. ein Speicher bei einem anderen Anbieter. Beispiel als täglicher Cronjob von root um 4 Uhr (`sudo crontab -e`, die Sicherungen sind nur für root lesbar):
@@ -180,6 +246,16 @@ Ohne `--password-file` fragt restic nach dem Passwort und bricht im Cronjob jede
 
 ```bash
 sudo scripts/restore.sh backups/daily/openhockey-20261212.sql.gz
+```
+
+Eine verschlüsselte Sicherung (`.sql.gz.age`) braucht den geheimen Schlüssel. Dafür die Schlüsseldatei nur für diese Zeit auf den Server legen, am besten in den Arbeitsspeicher, und danach löschen:
+
+```bash
+# auf dem eigenen Rechner:
+scp openhockey-sicherung.txt <server>:/dev/shm/
+# auf dem Server:
+sudo scripts/restore.sh backups/daily/openhockey-20261212.sql.gz.age --identity /dev/shm/openhockey-sicherung.txt
+rm /dev/shm/openhockey-sicherung.txt
 ```
 
 Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fragt dann nach: Eingabe `WIEDERHERSTELLEN`. Danach stoppt es die App, legt die Datenbank leer neu an, spielt die Sicherung ein (bricht beim ersten Fehler ab), bringt das Schema mit den Migrationen auf den Stand des Codes, holt Löschungen nach und startet alles wieder.
@@ -303,10 +379,13 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] Impressum, Datenschutz und die installierte Version (mit Commit) erscheinen in der Fußzeile
 - [ ] `scripts/backup-now.sh`, dann `scripts/restore.sh` mit dieser Datei auf einer Testinstallation
 - [ ] Server neu starten: alle Dienste kommen von selbst wieder (`docker compose ps`)
+- [ ] Vor sensiblen Bereichen Pflicht, sonst empfohlen: Sicherungen verschlüsselt (`BACKUP_AGE_RECIPIENT`), geheimer Schlüssel an zwei Orten außerhalb des Servers und auf keinem Weg auf dem Server, Wiederherstellung **mit dem Schlüssel** auf einer Testinstallation gelungen
+- [ ] Vor sensiblen Bereichen Pflicht: Platte des Servers verschlüsselt (`lsblk -f` zeigt `crypto_LUKS`), Passwort an zwei Orten, Neustart mit Passworteingabe einmal geübt
 - [ ] Kopie außer Haus eingerichtet und einmal zurückgeholt
 - [ ] `/api/health` in der externen Überwachung, Testalarm kommt an
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
 - [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))
 - [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“, „Körper- und Vitalwerte“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind und eine datenschutzbeauftragte Person benannt ist ([DSFA-Vorlage](datenschutz/DSFA-Vorlage.md), [Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
+- [ ] Mindestens zwei Admins mit eingerichtetem zweitem Faktor und gesicherten Wiederherstellungscodes, bevor ein Bereich mit sensiblen Daten angeht
 - [ ] Bereich „Einschätzungen“ bleibt aus, bis eine schlanke Datenschutz-Folgenabschätzung erstellt ist ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))
 - [ ] Bereich „Spiele und Statistik“: schlanke Datenschutz-Folgenabschätzung erstellt oder den Bereich unter **Einstellungen** → „Bereiche“ ausgeschaltet ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))

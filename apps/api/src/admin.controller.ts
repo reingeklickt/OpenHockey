@@ -4,15 +4,17 @@ import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, licensesSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, toLocale, type ActorContext, type InviteUserInput, type License } from "@openhockey/shared";
-import { addStaffEntry, enqueueSystemMail, staffNotEndedAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { addStaffEntry, clubsOf, enqueueSystemMail, staffNotEndedAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
-import { AuthGuard } from "./auth.guard";
+import { withGrantNotice } from "./sensitive-grants";
+import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { assertNotLastAdmin, personInClub, releaseFutureDuties, removeFromClub } from "./club-leave";
 import { decodeCursor, memberPage, memberSummary } from "./person-list";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import type { SendMail } from "./mailer";
 import { hashToken } from "./secret-token";
+import { recordTwoFactorChange, resetTwoFactor } from "./two-factor";
 import { AUTH, CONFIG, DB, MAILER } from "./tokens";
 
 export const INVITE_VALID_MS = 7 * 24 * 3600 * 1000;
@@ -96,15 +98,8 @@ export async function linkPlayerAccount(tx: Tx, clubId: string, userId: string, 
   if (done.length === 0) throw new ConflictException("Der Spieler hat schon ein Konto.");
 }
 
-/** Überträgt Rollen, Teams und Kinder auf ein Konto. Idempotent. */
-export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Grants) {
-  if (g.clubRole) await tx.insert(s.clubRoles).values({ userId, clubId, role: g.clubRole }).onConflictDoNothing();
-  for (const x of g.staff) {
-    await addStaffEntry(tx, { userId, teamId: x.teamId, role: x.role, title: x.title, validFrom: x.validFrom ? new Date(x.validFrom) : undefined, validTo: x.validTo ? new Date(x.validTo) : null });
-  }
-  await addLicenses(tx, userId, clubId, g.licenses ?? []);
-  if (g.playerSelfId) await linkPlayerAccount(tx, clubId, userId, g.playerSelfId);
-  // M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent).
+/** M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent). */
+async function joinGroups(tx: Tx, userId: string, g: Grants) {
   for (const x of groupsOf(g)) {
     const now = new Date();
     const validTo = x.validTo ? new Date(x.validTo) : null;
@@ -113,6 +108,17 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
       x.functionId ? eq(s.groupMembers.functionId, x.functionId) : isNull(s.groupMembers.functionId), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
     if (running.length === 0) await tx.insert(s.groupMembers).values({ groupId: x.groupId, userId, functionId: x.functionId, validFrom: now, validTo });
   }
+}
+
+/** Überträgt Rollen, Teams und Kinder auf ein Konto. Idempotent. */
+export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Grants) {
+  if (g.clubRole) await tx.insert(s.clubRoles).values({ userId, clubId, role: g.clubRole }).onConflictDoNothing();
+  for (const x of g.staff) {
+    await addStaffEntry(tx, { userId, teamId: x.teamId, role: x.role, title: x.title, validFrom: x.validFrom ? new Date(x.validFrom) : undefined, validTo: x.validTo ? new Date(x.validTo) : null });
+  }
+  await addLicenses(tx, userId, clubId, g.licenses ?? []);
+  if (g.playerSelfId) await linkPlayerAccount(tx, clubId, userId, g.playerSelfId);
+  if (groupsOf(g).length) await withGrantNotice(tx, clubId, () => joinGroups(tx, userId, g));
   if (g.partnerContactIds?.length) {
     await tx.update(s.partnerContacts).set({ userId }).where(and(inArray(s.partnerContacts.id, g.partnerContactIds), eq(s.partnerContacts.clubId, clubId)));
   }
@@ -262,7 +268,7 @@ export class AdminController {
     // M7: Spielerkonten gehören auch zu den Personen des Vereins.
     const own = await this.db.select({ userId: s.players.userId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
       .from(s.players).where(and(eq(s.players.clubId, club), inArray(s.players.userId, ids), isNull(s.players.anonymizedAt)));
-    const users = await this.db.select({ id: s.users.id, name: s.users.name, email: s.users.email }).from(s.users).where(inArray(s.users.id, ids));
+    const users = await this.db.select({ id: s.users.id, name: s.users.name, email: s.users.email, twoFactor: s.users.twoFactorEnabled }).from(s.users).where(inArray(s.users.id, ids));
     const withPw = new Set((await this.db.select({ id: s.accounts.userId }).from(s.accounts)
       .where(and(inArray(s.accounts.userId, ids), isNotNull(s.accounts.password)))).map((r) => r.id));
     const byId = new Map(users.map((u) => [u.id, u]));
@@ -436,6 +442,23 @@ export class AdminController {
     await writeWithAudit(this.db, a, "role:manage", { op: "remove", userId }, async (tx) => {
       await assertNotLastAdmin(tx, userId, [{ clubId: a.clubId, name }], false);
       await removeFromClub(tx, userId, a.clubId, new Date());
+    });
+    return { ok: true };
+  }
+
+  /**
+   * #324: Zweiten Faktor einer Person zurücksetzen (Handy verloren). Nur für Konten, die allein zu diesem Verein gehören: Sonst
+   * schwächte ein Verein den Schutz von Daten eines anderen. Dafür und für die einzige Admin-Person gibt es `pnpm mfa:reset`.
+   */
+  @Post("users/:id/two-factor/reset")
+  async resetSecondFactor(@Param("id", uuidPipe()) userId: string, @Req() req: SignedInRequest) {
+    const a = this.manager(req);
+    if (userId === a.userId) throw new BadRequestException("Deinen eigenen zweiten Faktor änderst du unter „Mein Konto“.");
+    await this.known(userId, a.clubId);
+    await writeWithAudit(this.db, a, "role:manage", { op: "mfa:reset", userId }, async (tx) => {
+      if ((await clubsOf(tx, userId)).some((c) => c !== a.clubId)) throw new ConflictException("Dieses Konto gehört auch zu einem anderen Verein. Den zweiten Faktor setzt nur der Betreiber des Servers zurück.");
+      if (!(await resetTwoFactor(tx, userId))) throw new ConflictException("Diese Person hat keinen zweiten Faktor.");
+      await recordTwoFactorChange(tx, userId, "reset", { actorId: a.userId, auditClubs: [] });
     });
     return { ok: true };
   }

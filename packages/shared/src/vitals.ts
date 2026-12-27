@@ -13,6 +13,8 @@ export const VITAL_MIN_AGE = 14;
 export const VITAL_RETENTION_DAYS = 730;
 /** Protokoll der Lesezugriffe auf Vitalwerte: 12 Monate nach dem Zugriff. */
 export const VITAL_LOG_RETENTION_DAYS = 365;
+/** #325: Protokoll der Lesezugriffe auf Wellness, Belastung und Fitnessdaten, gerechnet ab dem letzten Zugriff des Tages. */
+export const SENSITIVE_LOG_RETENTION_DAYS = 365;
 
 type Row = [key: string, name: string, short: string, unit: string, better: "higher" | "lower" | "none", min: number, max: number, decimals: number];
 // Kein Wert trägt „besser“: Auch ein niedriger Ruhepuls ist nicht pauschal gut (#281, docs/Belastung.md).

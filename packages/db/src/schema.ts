@@ -51,6 +51,8 @@ export const users = pgTable(
      * (`apps/api/src/retention.ts`); nach ACCOUNT_ARCHIVE_DAYS wird das Konto deaktiviert (anonymisiert).
      */
     archivedAt: ts("archived_at"),
+    /** #324: zweiter Faktor eingerichtet und bestätigt. Setzt nur Better Auth bzw. `resetTwoFactor`. */
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -91,6 +93,21 @@ export const verifications = pgTable("verifications", {
   expiresAt: ts("expires_at").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+/**
+ * #324: zweiter Faktor je Konto (Better-Auth-Plugin `twoFactor`, Feldnamen gibt das Plugin vor). Geheimnis und Wiederherstellungscodes
+ * liegen verschlüsselt mit APP_SECRET. `verified` false = begonnen, aber noch nicht mit einem Code bestätigt.
+ */
+export const twoFactors = pgTable("two_factors", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }).unique(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  verified: boolean("verified").notNull().default(false),
+  failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+  lockedUntil: ts("locked_until"),
+  createdAt: ts("created_at").notNull().defaultNow(),
 });
 
 export const clubs = pgTable("clubs", {
@@ -1538,6 +1555,35 @@ export const vitalAccessLog = pgTable(
     index("vital_access_log_player_idx").on(t.playerId, t.at),
     foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "vital_access_log_player_club_fk" }).onDelete("cascade"),
     check("vital_access_log_action_chk", sql`${t.action} in ('view', 'add', 'remove')`),
+  ],
+);
+
+/**
+ * #325: Lesezugriffe des Trainerstabs auf Wellness, Belastung und Fitnessdaten: wer, welcher Spieler, wofür, an welchem Tag, wie oft
+ * (ohne Werte). Eine Zeile je Person, Spieler, Zweck, Ansicht und Tag, weil diese Seiten oft geöffnet werden; geschrieben nur über
+ * `logSensitiveAccess`. Zeilen ohne Person (Betreiber, gelöschtes Konto) fallen nie zusammen, weil NULL in Postgres nie gleich ist.
+ */
+export const sensitiveAccessLog = pgTable(
+  "sensitive_access_log",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    purpose: text("purpose").notNull(),
+    view: text("view").notNull(),
+    /** Kalendertag in der Zeitzone des Vereins. */
+    day: date("day").notNull(),
+    /** Letzter Zugriff an diesem Tag. */
+    at: ts("at").notNull().defaultNow(),
+    count: integer("count").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("sensitive_access_log_uq").on(t.actorUserId, t.playerId, t.purpose, t.view, t.day),
+    index("sensitive_access_log_player_idx").on(t.playerId, t.at),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "sensitive_access_log_player_club_fk" }).onDelete("cascade"),
+    check("sensitive_access_log_purpose_chk", sql`${t.purpose} in ('wellness', 'load', 'fitness:csv')`),
+    check("sensitive_access_log_view_chk", sql`${t.view} in ('team', 'player', 'survey', 'export')`),
   ],
 );
 

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "./api";
@@ -7,7 +8,7 @@ import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 import { serverText } from "./locale";
 
-interface ModuleRow { id: string; name: string; description: string; state: "always" | "switchable" | "planned"; enabled: boolean }
+interface ModuleRow { id: string; name: string; description: string; state: "always" | "switchable" | "planned"; enabled: boolean; needsTwoFactor?: boolean }
 
 /**
  * M11: Bereiche (Module) des Vereins ein- und ausschalten (nur Admin). Ausschalten löscht nichts: Seiten verschwinden,
@@ -36,9 +37,10 @@ export function ModuleSettings() {
   const planned = rows.filter((r) => r.state === "planned").map((r) => serverText(r.name)).join(", ");
   return (
     <Section title={t("bereiche")} label={t("bereicheDesVereins")}>
+      {switchable.some((r) => r.needsTwoFactor && !r.enabled) && <Notice tone="info">{t("sensibleBereiche")} <Link href="/konto/sicherheit">{t("zweitenFaktorEinrichten")}</Link></Notice>}
       <div className={s.list}>
         {switchable.map((r) => (
-          <Toggle key={r.id} label={serverText(r.name)} hint={serverText(r.description)} checked={r.enabled} onChange={(v) => toggle(r.id, v)} />
+          <Toggle key={r.id} label={serverText(r.name)} hint={serverText(r.description)} checked={r.enabled} disabled={r.needsTwoFactor && !r.enabled} onChange={(v) => toggle(r.id, v)} />
         ))}
       </div>
       <p className={s.hint}>{t("immerAnKommtSpaeter", { always, planned })}</p>

@@ -116,6 +116,8 @@ export interface Me {
   canTransfer: boolean;
   teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canViewAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys?: boolean; canManageSurveys?: boolean; canViewWellness?: boolean; canViewLoad?: boolean; canRecordHealth?: boolean; canViewHealthStatus?: boolean; canViewVideo?: boolean; canAnnotateVideo?: boolean; canManageVideo?: boolean; canManageAssessments?: boolean; archived: boolean; areaId?: string | null; areaName: string | null }[];
   isAdmin: boolean;
+  /** #324: zweiter Faktor. `missing`: hier Pflicht, aber nicht eingerichtet; Admin-Rolle und sensible Rechte ruhen so lange. */
+  mfa: { enabled: boolean; required: boolean; missing: boolean };
   clubRoles: string[];
   children: string[];
   kids: { id: string; firstName: string }[];

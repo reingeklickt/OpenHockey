@@ -12,7 +12,7 @@ Wir organisieren damit Training und Spiele: Termine, Zu- und Absagen, Helferdien
 
 ## Welche Daten speichern wir?
 
-- **Von dir:** Name, E-Mail-Adresse, dein Passwort (nur verschlüsselt, wir können es nicht lesen), deine Rolle im Verein und deine Einstellungen.
+- **Von dir:** Name, E-Mail-Adresse, dein Passwort (nur verschlüsselt, wir können es nicht lesen), deine Rolle im Verein und deine Einstellungen. Wenn du den zweiten Faktor einrichtest, auch dessen Geheimnis (verschlüsselt).
 - **Von deinem Kind:** Vor- und Nachname, Geburtsdatum, Team (mit Art: Stammteam, Zweitteam oder Gast, und Position im Team), Teilgruppen im Team (zum Beispiel Torhüter), Nominierungen zu einzelnen Terminen, Zu- und Absagen, Eintragungen für Dienste und Fahrten, sportliche Angaben (Position, Schusshand, Rückennummer) sowie Leihen an andere Vereine und Vereinswechsel (Zugang oder Abgang, anderer Verein, Datum). Größe, Sitzhöhe und Gewicht nur, wenn der Verein das einschaltet.
 - **Kontaktliste:** Deine Telefonnummer speichern wir nur, wenn du sie unter „Mein Konto“ einträgst. Telefon und E-Mail sieht dein Team nur, wenn du sie einzeln freigibst. Die Freigabe kannst du jederzeit zurücknehmen.
 - **Ausfall:** Wenn dein Kind länger nicht kann, speichern wir nur „nicht verfügbar bis ungefähr [Datum]“. Wir fragen nie nach dem Grund und speichern dabei keine Gesundheitsdaten.
@@ -64,6 +64,7 @@ Nur so lange, wie wir die Daten brauchen. Für die Daten in OpenHockey gibt es k
 - **Wenn du den Verein verlässt:** Der Verein entfernt dich aus OpenHockey. Gehört dein Konto danach zu keinem Verein mehr, ist es archiviert: Du siehst keine Vereinsdaten mehr, kannst aber deine Daten herunterladen. Nach [12 Monaten] löschen wir das Konto automatisch (Name und E-Mail weg). Nimmt dich vorher ein Verein wieder auf, bleibt es bestehen. Löschen kannst du es jederzeit selbst unter „Mein Konto“ → „Meine Daten“.
 - **Daten deines Kindes nach dem Austritt:** Der Verein löscht sie, sobald er sie nicht mehr braucht, spätestens nach der Frist, die er unter „Einstellungen“ festlegt [12 Monate].
 - **Protokoll wichtiger Änderungen:** 12 Monate. Nachweise, dass wir eine Löschung, Auskunft oder Einwilligung erledigt haben, bis zum Ende des dritten Jahres danach (so lange können Ansprüche geltend gemacht werden).
+- **Wer sensible Daten gelesen hat:** Öffnet jemand aus dem Verein Wellness-, Belastungs-, Fitness-, Vital- oder Gesundheitsdaten von dir oder deinem Kind, steht das in einem Protokoll. Du siehst es unter „Mein Konto“ → „Wer hat gelesen“. Wir löschen es nach 12 Monaten, bei Gesundheit erst, wenn es den gelesenen Eintrag nicht mehr gibt.
 - **Mitteilungen und Abstimmungen:** 12 Monate nach dem Senden, dann löschen wir sie mit allen Stimmen automatisch. Zieht der Absender eine Mitteilung vorher zurück, ist sie sofort weg.
 - **Anwesenheit beim Training:** 24 Monate nach dem Termin, danach bleibt nur die Zahl, wie viele da waren.
 - **Ausfallmeldungen:** 30 Tage nach ihrem Ende. **Benachrichtigungen:** 30 Tage. **Sicherungskopien:** höchstens [3 Monate].

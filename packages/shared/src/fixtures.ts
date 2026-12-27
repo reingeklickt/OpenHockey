@@ -35,6 +35,7 @@ const base = {
   groupGrants: [],
   groupIds: [],
   modules: activeModules([]),
+  mfaMissing: false,
 } satisfies Omit<ActorContext, "userId">;
 
 export const admin: ActorContext = { ...base, userId: "u-admin", clubRoles: ["admin"] };

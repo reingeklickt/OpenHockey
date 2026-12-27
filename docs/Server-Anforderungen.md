@@ -42,6 +42,9 @@ OpenHockey verschickt Einladungen, „Passwort vergessen“, Erinnerungen und Mi
 - **Kopie außer Haus:** ein Speicher an einem anderen Ort (zweiter Server, Speicherbox des Hosters, S3-Bucket), erreichbar mit restic, siehe [Betrieb.md, Kopie außer Haus](Betrieb.md#kopie-außer-haus). Die nächtliche Sicherung auf demselben Server schützt nicht vor dem Ausfall des Servers.
 - **Überwachung:** ein Uptime-Dienst auf einem anderen Rechner, der `https://<Domain>/api/health` alle 5 Minuten prüft und eine Person benachrichtigt.
 
+- **Verschlüsselte Sicherungen:** Schlüsselpaar mit `age`, der geheime Teil an zwei Orten außerhalb des Servers ([Anleitung](Betrieb.md#sicherungen-verschlüsseln)). Pflicht vor Bereichen mit sensiblen Daten.
+- **Verschlüsselte Platte (LUKS):** Pflicht vor Bereichen mit sensiblen Daten (Gesundheit, Wellness, Belastung, Fitnessdaten, Körper- und Vitalwerte). Lässt sich nur beim Aufsetzen des Servers bequem einrichten, also vorher entscheiden. Nach jedem Neustart muss jemand das Passwort eingeben, der Hoster braucht dafür eine Konsole im Browser oder SSH beim Start ([Einzelheiten](Betrieb.md#platte-verschlüsseln)).
+
 ## 6. Personen und Pflichten
 
 - **Betreuer:** mindestens eine Person, besser zwei, die Updates einspielt, Sicherungen prüft und Alarme bekommt.
@@ -57,6 +60,7 @@ OpenHockey verschickt Einladungen, „Passwort vergessen“, Erinnerungen und Mi
 - [ ] Ports 80/443 von außen offen, ausgehend 443 und 587 erlaubt
 - [ ] Absender-Postfach (bei Microsoft 365 freigegebenes Postfach) und Zugang zum Admin Center bzw. zu Entra ID für die App-Registrierung
 - [ ] Ziel für die Kopie außer Haus
+- [ ] Falls sensible Bereiche geplant sind: Server mit verschlüsselter Platte (LUKS), eigenes Installationsabbild oder Konsole beim Hoster
 - [ ] Uptime-Dienst auf einem anderen Rechner
 - [ ] Zwei Personen, die den Server betreuen
 

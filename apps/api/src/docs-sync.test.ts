@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { INVITE_VALID_MS } from "./admin.controller";
-import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S } from "./auth";
+import { RESET_TOKEN_EXPIRES_S, SESSION_EXPIRES_S, TRUST_DEVICE_S } from "./auth";
 import { FEED_IDLE_DAYS } from "./calendar-feed";
 import { OUTBOX_RETENTION_MS } from "./notifications";
 import { ERASURE_REQUEST_DEDUP_MS } from "./privacy.controller";
-import { ACCOUNT_ARCHIVE_DAYS, ANNOUNCEMENT_RETENTION_DAYS, ATTENDANCE_RETENTION_DAYS, AUDIT_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS, LOAD_RETENTION_DAYS, HEALTH_RETENTION_DAYS, VITAL_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, AVAILABILITY_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
+import { ACCOUNT_ARCHIVE_DAYS, ANNOUNCEMENT_RETENTION_DAYS, ATTENDANCE_RETENTION_DAYS, AUDIT_RETENTION_DAYS, SURVEY_RETENTION_DAYS, WELLNESS_RETENTION_DAYS, LOAD_RETENTION_DAYS, HEALTH_RETENTION_DAYS, VITAL_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, SENSITIVE_LOG_RETENTION_DAYS, AVAILABILITY_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
 import { ASSESSMENT_RETENTION_DAYS, MODULE_IDS, MODULES, type ModuleDef } from "@openhockey/shared";
 
 /**
@@ -38,6 +38,7 @@ describe("Löschkonzept passt zum Code", () => {
   it("Sitzung, Passwort-Link, Einladung", () => {
     expect(fristMs("sitzung")).toBe(SESSION_EXPIRES_S * 1000);
     expect(fristMs("passwort_link")).toBe(RESET_TOKEN_EXPIRES_S * 1000);
+    expect(fristMs("vertrautes_geraet")).toBe(TRUST_DEVICE_S * 1000);
     expect(fristMs("einladung")).toBe(INVITE_VALID_MS);
   });
   it("Outbox, Kalender-Abo, Löschantrag", () => {
@@ -62,6 +63,7 @@ describe("Löschkonzept passt zum Code", () => {
     expect(fristMs("gesundheit")).toBe(HEALTH_RETENTION_DAYS * DAY);
     expect(fristMs("vitalwerte")).toBe(VITAL_RETENTION_DAYS * DAY);
     expect(fristMs("vitalwerte_protokoll")).toBe(VITAL_LOG_RETENTION_DAYS * DAY);
+    expect(fristMs("leseprotokoll")).toBe(SENSITIVE_LOG_RETENTION_DAYS * DAY);
   });
   it("Anwesenheit (M13, D3)", () => {
     expect(fristMs("anwesenheit")).toBe(ATTENDANCE_RETENTION_DAYS * DAY);

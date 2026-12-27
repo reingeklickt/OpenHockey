@@ -10,7 +10,7 @@ import { PersonActions } from "./PersonActions";
 import { localizedAt, ROLE_L } from "../../lib/labels";
 import { tx } from "../../lib/locale";
 
-export interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null }
+export interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null; twoFactor: boolean }
 export interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
 export interface ListMeta { invitations: Inv[]; failedNotifications: number }
 interface Page extends ListMeta { users: U[]; nextCursor: string | null }

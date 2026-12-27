@@ -2,8 +2,8 @@ import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, N
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { can, dependentsOf, isModuleId, isSwitchable, MODULE_IDS, MODULES, type ModuleId } from "@openhockey/shared";
-import { schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
+import { can, dependentsOf, isModuleId, isSensitiveModule, isSwitchable, MODULE_IDS, MODULES, type ModuleId } from "@openhockey/shared";
+import { mfaEnforced, schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
 import { invalidInput, parse, requireActor } from "./http";
@@ -32,6 +32,8 @@ export class ModulesController {
           state: d.always ? "always" : d.planned ? "planned" : "switchable",
           enabled: a.modules.has(id),
           requires: d.requires ?? [],
+          // #324: Bereich mit sensiblen Daten, einschalten nur mit eigenem zweitem Faktor.
+          needsTwoFactor: isSensitiveModule(id) && mfaEnforced() && !req.user.twoFactorEnabled,
         };
       }),
     };
@@ -46,6 +48,8 @@ export class ModulesController {
     const { enabled } = parse(enabledSchema, body);
     const d = MODULES[id] as { requires?: readonly ModuleId[] };
     if (enabled) {
+      // #324: Wer hier schaltet, braucht ihn danach selbst. Ohne ihn ruhte die Admin-Rolle sofort, und niemand könnte es zurücknehmen.
+      if (isSensitiveModule(id) && mfaEnforced() && !req.user.twoFactorEnabled) throw new ConflictException("In diesem Bereich liegen sensible Daten. Bitte zuerst unter „Mein Konto“ den zweiten Faktor einrichten.");
       const missing = (d.requires ?? []).filter((r) => !a.modules.has(r));
       if (missing.length) throw new ConflictException(`Erst einschalten: ${missing.map((m) => MODULES[m].name).join(", ")}`);
     } else {

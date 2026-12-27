@@ -44,8 +44,8 @@ export const CLUB_FILE_TABLES: readonly string[] = TABLES.map((t) => getTableNam
 
 /** Bewusst nicht in der Datei. Ein Test verlangt, dass jede Tabelle des Schemas hier oder in `TABLES` steht. */
 export const NOT_IN_FILE: Readonly<Record<string, string>> = {
-  sessions: "Anmeldung", accounts: "Passwörter", verifications: "Anmeldung", push_subscriptions: "Geräte", calendar_feeds: "geheime Abo-Links",
-  club_invitations: "geheime Einladungen", notifications: "Postausgang", audit_log: "Protokoll", health_access_log: "Protokoll", vital_access_log: "Protokoll",
+  sessions: "Anmeldung", accounts: "Passwörter", verifications: "Anmeldung", two_factors: "Anmeldung", push_subscriptions: "Geräte", calendar_feeds: "geheime Abo-Links",
+  club_invitations: "geheime Einladungen", notifications: "Postausgang", audit_log: "Protokoll", health_access_log: "Protokoll", vital_access_log: "Protokoll", sensitive_access_log: "Protokoll",
   reminder_runs: "Planer", poll_reminder_runs: "Planer", age_limit_notices: "Planer",
   consents: "Einwilligungen gibt nur die Person selbst", health_records: "Gesundheit", health_treatments: "Gesundheit", player_fitness_status: "Gesundheit",
   fitness_providers: "geheime Zugangsdaten", fitness_connections: "geheime Zugangsdaten", fitness_oauth_states: "Anmeldung beim Anbieter",
@@ -59,7 +59,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
 };
 /** Spalten, die nie in die Datei kommen und beim Einlesen abgelehnt werden. */
 const HIDDEN: Readonly<Record<string, readonly string[]>> = {
-  users: ["emailVerified", "image", "notifyEmail", "notifyPush", "notifyReminders", "archivedAt", "createdAt", "updatedAt"],
+  users: ["emailVerified", "image", "notifyEmail", "notifyPush", "notifyReminders", "archivedAt", "twoFactorEnabled", "createdAt", "updatedAt"],
   club_settings: ["hockeydataApiKeyEncrypted", "hockeydataEnabled"],
   // Lizenzen des Trainerstabs ja, Kontaktdaten und Freigaben nie: die gibt nur die Person selbst frei.
   person_profiles: ["phone", "sharePhone", "shareEmail", "shareInOrg", "updatedAt"],

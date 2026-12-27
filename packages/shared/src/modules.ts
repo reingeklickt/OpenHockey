@@ -103,7 +103,7 @@ export const MODULES = {
     description: "Täglicher Check-in (Schlaf, Frische, Muskelkater, Stress, Stimmung) als Messwerte. Nur mit Einwilligung, lesen nur Cheftrainer und Co-Trainer.",
     default: false,
     requires: ["surveys"],
-    tables: [],
+    tables: ["sensitive_access_log"],
   },
   load: {
     name: "Belastung",
@@ -154,6 +154,10 @@ export const MODULES = {
 
 export type ModuleId = keyof typeof MODULES;
 export const MODULE_IDS = Object.keys(MODULES) as ModuleId[];
+
+/** #324: Bereiche mit Gesundheits- und Belastungsdaten. Ist einer an, brauchen Admins und alle mit Zugriff den zweiten Faktor. */
+export const SENSITIVE_MODULES = ["wellness", "load", "fitness", "health", "vital"] as const satisfies readonly ModuleId[];
+export const isSensitiveModule = (id: ModuleId) => (SENSITIVE_MODULES as readonly ModuleId[]).includes(id);
 
 const def = (id: ModuleId): ModuleDef => MODULES[id];
 

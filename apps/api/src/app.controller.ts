@@ -2,8 +2,8 @@ import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, P
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, toLocale, parentAccessSchema, visiblePlayerIds, type ActorContext, type TintSet } from "@openhockey/shared";
-import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
+import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, mfaRequired, toLocale, parentAccessSchema, visiblePlayerIds, type ActorContext, type TintSet } from "@openhockey/shared";
+import { mfaEnforced, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, requireActor, uuidPipe } from "./http";
@@ -138,6 +138,8 @@ export class MeController {
       club,
       teams,
       canTransfer: !!a && all.some((t) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId: t.id }, now)),
+      /** #324: zweiter Faktor. `missing`: Pflicht in diesem Verein, aber noch nicht eingerichtet; die betroffenen Rechte ruhen. */
+      mfa: { enabled: !!req.user.twoFactorEnabled, required: !!a && mfaEnforced() && mfaRequired(a), missing: !!a?.mfaMissing && mfaRequired(a) },
       isAdmin: !!a && can(a, "user:invite", { type: "club", clubId: a.clubId }, now),
       // M4: Stammdaten (Spieler/Kader) und Saisons/Teams; die Oberfläche blendet danach ein, der Server prüft weiter alles.
       canManagePlayers: !!a && can(a, "player:manage", { type: "club", clubId: a.clubId }, now),

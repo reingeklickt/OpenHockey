@@ -1,6 +1,6 @@
 # Schutz sensibler Daten (Paket 1 und 2)
 
-**Baustand:** Paket 1 (Teile A, B, C) ist gebaut, zusammen mit diesem Plan in einem PR. Paket 2 (D, E, F) steht noch aus. Beim Bau geändert: Personen erkennt die Löschliste am Zustand statt am Audit-Log (ein Konto ohne Verein hinterlässt dort keine Zeile), und Listen bleiben liegen, bis keine Sicherung mehr so alt sein kann (sonst brächte eine zweite Wiederherstellung Widerrufenes zurück).
+**Baustand:** Paket 1 (Teile A, B, C) ist gebaut, zusammen mit diesem Plan in einem PR. Paket 2 (D, E, F) ist gebaut, in einem zweiten PR. Beim Bau geändert: Personen erkennt die Löschliste am Zustand statt am Audit-Log (ein Konto ohne Verein hinterlässt dort keine Zeile), und Listen bleiben liegen, bis keine Sicherung mehr so alt sein kann (sonst brächte eine zweite Wiederherstellung Widerrufenes zurück).
 
 Stand: 26.12.2026, Plan aus `/plan-eng-review`, geprüft gegen main 39ec341 (v0.10.1). Der Code wurde gelesen, nicht im laufenden Betrieb angegriffen.
 Alle heutigen Funktionen bleiben erhalten. Ohne eingeschaltete sensible Bereiche ändert sich für Vereine nur der Betrieb (Port, Mail, Wiederherstellung).
@@ -122,7 +122,7 @@ Entscheidungen dazu:
 
 Better-Auth-Plugin `twoFactor` mit Authenticator-App und Sicherungscodes. Codes per Mail bleiben aus (`/two-factor/send-otp` und `/two-factor/verify-otp` in `disabledPaths`), weil die Mail auch den Weg zum Passwort öffnet.
 
-**Wer braucht ihn (D1, offen, geplant mit Empfehlung):** Sobald im Verein ein sensibler Bereich an ist, alle Admins und alle, deren Rolle oder Gruppe sensible Daten öffnet. Für alle anderen, auch Eltern und Spieler, ist er freiwillig.
+**Wer braucht ihn (D1, entschieden am 27.12.2026):** Sobald im Verein ein sensibler Bereich an ist, alle Admins und alle, deren Rolle oder Gruppe sensible Daten öffnet. Für alle anderen, auch Eltern und Spieler, ist er freiwillig.
 
 **Was ohne ihn passiert:** Das Konto wird nicht gesperrt. Nur die betroffenen Rechte ruhen, bis der zweite Faktor eingerichtet ist.
 
@@ -184,10 +184,10 @@ Damit das Recht auf Auskunft erfüllbar bleibt:
 
 **Sicherung.** `BACKUP_AGE_RECIPIENT` in `.env` schaltet die Verschlüsselung ein. Ohne die Angabe bleibt alles wie heute, und `backup-now.sh` und `update.sh` weisen darauf hin.
 
-- Abgeleitetes Image: heutiges Sicherungs-Image (gleicher Digest) plus `age` und ein Hook `post-backup`.
-- `BACKUP_SUFFIX=.sql.gz.age`; der Hook verschlüsselt nach `<datei>.tmp`, prüft den Kopf und schreibt das Ergebnis in **dieselbe** Datei zurück. Die Kopien in `daily`, `weekly` und `monthly` sind feste Verweise auf sie und damit ebenfalls verschlüsselt, die Rotation des Images greift unverändert.
-- **Falle beim Umschalten:** Die Rotation löscht nur Dateien mit der neuen Endung. Alte `.sql.gz` blieben für immer liegen, im Klartext und über die Löschfrist hinaus. Der Hook verschlüsselt sie deshalb beim ersten Lauf mit und behält ihr Änderungsdatum.
-- Scheitert die Verschlüsselung, löscht der Hook die neue Datei und meldet einen Fehler. Nie bleibt Klartext unter dem Namen `.age` liegen.
+- Abgeleitetes Image: heutiges Sicherungs-Image (gleicher Digest) plus `age`, ein Aufsatz für `pg_dump` und ein Hook `post-backup`.
+- `BACKUP_SUFFIX=.sql.gz.age`; der Dump läuft direkt durch `age` nach `<datei>.tmp`, der Kopf wird geprüft, dann bekommt die Datei ihren Namen. So liegt nie Klartext auf der Platte, auch nicht nach einem Abbruch. (Beim Bauen geändert: Der erste Entwurf verschlüsselte erst danach im Hook.)
+- **Falle beim Umschalten:** Die Rotation des Images löscht nur Dateien mit der eingestellten Endung. Alte `.sql.gz` blieben für immer liegen, im Klartext und über die Löschfrist hinaus. Der Hook verschlüsselt sie deshalb beim ersten Lauf mit und behält ihr Änderungsdatum. Wird die Verschlüsselung wieder ausgeschaltet, räumt er die `.age`-Dateien nach denselben Fristen ab.
+- Scheitert Dump oder Verschlüsselung, bleibt keine Datei liegen und der Dienst meldet einen Fehler.
 - `restore.sh` bekommt `--identity <schlüsseldatei>`; entschlüsselt wird im Container, der Schlüssel wird nur lesend eingehängt.
 - Der Schlüssel entsteht auf dem Rechner des Betreibers und liegt an zwei Orten außerhalb des Servers. Ohne ihn ist jede Sicherung wertlos, das steht fett in der Anleitung, und die Checkliste verlangt eine Probe-Wiederherstellung **mit** dem Schlüssel.
 - Folge für Updates: `update.sh` kann seine Sicherung nicht selbst zurückspielen. Der Hinweis zum Zurückgehen nennt `--identity`.
@@ -308,15 +308,15 @@ Diese Punkte gehören in die Prüfung zu Issue #33 und halten den Bau nicht auf.
 | R1 | Ein PR oder mehrere | sechs, einzeln zurücknehmbar | nach Empfehlung |
 | R2 | Bestehende Einwilligungen ohne Fassung | gelten weiter, „Fassung unbekannt“ | nach Empfehlung |
 | R3 | Umfang der Löschliste | alles ohne Zeitfenster, Zustand zählt | nach Empfehlung |
-| R4 | Ohne zweiten Faktor | nur betroffene Rechte ruhen, Admin-Bündel ganz | nach Empfehlung, hängt an D1 |
+| R4 | Ohne zweiten Faktor | nur betroffene Rechte ruhen, Admin-Bündel ganz | nach Empfehlung, D1 entschieden |
 | R5 | Zurücksetzen durch Admins | nur bei Konten allein in diesem Verein | nach Empfehlung |
 | R6 | Admin-Auskunft | ohne Gesundheitsteil, drei Wege für Familien | aus dem Vorschlag vom 26.12. |
 | R7 | Sicherung mit age | freiwillig per `.env`, Pflichtpunkt vor sensiblen Bereichen | nach Empfehlung |
-| **D1** | **Ab wann ist der zweite Faktor Pflicht?** | Empfehlung: sobald ein sensibler Bereich an ist, für Admins und alle mit Zugriff | **offen bei Nico** |
+| **D1** | **Ab wann ist der zweite Faktor Pflicht?** | sobald ein sensibler Bereich an ist, für Admins und alle mit Zugriff; sonst freiwillig | **entschieden, 27.12.2026** |
 
 „Nach Empfehlung“ heißt: im Review selbst entschieden, gemäß der Arbeitsweise vom 14.12., und mit einem Satz änderbar.
 
-Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D und E.
+Approval readiness: PASS für R1 bis R7; D1 am 27.12.2026 entschieden.
 
 ## Implementation Tasks
 
@@ -350,7 +350,7 @@ Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D u
 - [ ] **T10 (P2, klein)** — PR E — Mail bei neuem Zugriff
   - Surfaced by: Umfang
   - Verify: API-Test je Aufrufstelle
-- [ ] **T11 (P2, mittel)** — PR F — Sicherung mit age, `--identity`, LUKS in der Checkliste
+- [x] **T11 (P2, mittel)** — PR F — Sicherung mit age, `--identity`, LUKS in der Checkliste
   - Surfaced by: Architektur, alte Klartext-Sicherungen
   - Verify: Smoke-Tests aus Abschnitt 6
 
@@ -365,7 +365,7 @@ Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D u
 - NOT in scope und What already exists: geschrieben (Abschnitte 8 und 2)
 - TODOS.md updates: None
 - Failure modes: 0 kritische Lücken
-- Unresolved decisions: 1 (D1)
+- Unresolved decisions: 0 (D1 entschieden am 27.12.2026)
 - Outside voice: unavailable
 - Parallelization: 2 Spuren
 - Lake Score: N/A
@@ -376,7 +376,7 @@ Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D u
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | – | – |
 | Outside Review | `/plan-eng-review`, codex | Independent 2nd opinion | 0 | unavailable | – |
-| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | issues_open | 7 Punkte, alle eingearbeitet; 22 Tests eingeplant; D1 offen |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | issues_open | 7 Punkte, alle eingearbeitet; 22 Tests eingeplant; D1 entschieden |
 | Design Review | `/plan-design-review` | UI/UX gaps | 0 | – | – |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | – | – |
 
@@ -384,4 +384,4 @@ Approval readiness: PASS für R1 bis R7; D1 bleibt offen und betrifft nur PR D u
 - **VERDICT:** ENG geprüft. PR A, B und C sind baureif, PR D und E nach D1, PR F nach C.
 
 **UNRESOLVED DECISIONS:**
-- D1: Ab wann ist der zweite Faktor Pflicht? (Empfehlung: sobald ein sensibler Bereich eingeschaltet ist)
+- Keine. D1 (ab wann der zweite Faktor Pflicht ist) am 27.12.2026 entschieden: sobald ein sensibler Bereich eingeschaltet ist.

@@ -11,6 +11,7 @@ import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { consentStates, offeredPurposes } from "./sensitive-consent";
 import { csvFitnessAdapter } from "./adapters/fitness";
+import { logSensitiveAccess } from "./sensitive-log";
 import { DB } from "./tokens";
 
 const csvBody = z.object({ csv: z.string().min(1).max(IMPORT_MAX_BYTES, "Datei ist größer als 1 MB") }).strict();
@@ -88,7 +89,10 @@ export class FitnessController {
   async preview(@Param("id", uuidPipe()) id: string, @Param("adapter") rawAdapter: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     const adapterId = parse(adapterSchema, rawAdapter, "adapter");
-    const { res, byKey, hidden } = await this.read(a, id, adapterId, body, new Date());
+    const now = new Date();
+    const { res, byKey, hidden } = await this.read(a, id, adapterId, body, now);
+    // Die Werte stehen in der Datei, die der Trainerstab hochlädt: Er liest sie hier trotzdem im Klartext.
+    if (res.rows.length) await logSensitiveAccess(this.db, a, "fitness:csv", "player", [id], now);
     const existing = await this.existing(a.clubId, id, adapterId, [...byKey.values()].map((m) => m.id));
     // Die Zeilenfehler stehen in einer erfolgreichen Antwort, der Ausnahmefilter übersetzt sie also nicht (#234).
     const locale = requestLocale(req);

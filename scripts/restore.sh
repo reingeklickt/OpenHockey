@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Stellt die Datenbank aus einer Sicherung (.sql.gz) wieder her. ALLES seit dieser Sicherung geht verloren, außer Löschungen und
+# Stellt die Datenbank aus einer Sicherung (.sql.gz oder .sql.gz.age) wieder her. ALLES seit dieser Sicherung geht verloren, außer Löschungen und
 # Widerrufen: die werden nachgeholt, sonst wären gelöschte Personen und Gesundheitsdaten wieder da.
-# Aufruf im Verzeichnis mit docker-compose.yml: scripts/restore.sh <datei> [--yes] [--ohne-loeschliste]
+# Aufruf im Verzeichnis mit docker-compose.yml: scripts/restore.sh <datei> [--identity <schlüsseldatei>] [--yes] [--ohne-loeschliste]
+#   --identity <datei>  geheimer age-Schlüssel für eine verschlüsselte Sicherung (.age); wird nur gelesen, nie kopiert
 #   --yes               ohne Rückfrage zum Einspielen (nur für automatische Tests)
 #   --ohne-loeschliste  auch dann einspielen, wenn es keine Löschliste gibt (neuer Server, Datenbank kaputt), ohne zweite Rückfrage
 # Ablauf: Datei prüfen (bevor irgendetwas gelöscht wird), api/web/backup stoppen, Löschliste aus der laufenden Datenbank schreiben
@@ -13,16 +14,19 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
 
-file=""; yes=0; without_list=0
+file=""; key=""; yes=0; without_list=0; want_key=0
 for a in "$@"; do
+  if [ "$want_key" -eq 1 ]; then key=$a; want_key=0; continue; fi
   case "$a" in
+    --identity) want_key=1 ;;
+    --identity=*) key=${a#--identity=} ;;
     --yes) yes=1 ;;
     --ohne-loeschliste) without_list=1 ;;
     -*) die "Unbekannte Option: $a" ;;
     *) [ -z "$file" ] || die "Nur eine Datei angeben."; file=$a ;;
   esac
 done
-[ -n "$file" ] || die "Aufruf: scripts/restore.sh <sicherung.sql.gz> [--yes] [--ohne-loeschliste]"
+[ -n "$file" ] || die "Aufruf: scripts/restore.sh <sicherung.sql.gz[.age]> [--identity <schlüsseldatei>] [--yes] [--ohne-loeschliste]"
 # Echte Datei auflösen (die Sicherung legt "latest" als Verweis an).
 real=$(readlink -f -- "$file" 2>/dev/null || true)
 # Ohne Leserecht auf den Ordner (Sicherungen sind 700/600, Aufruf ohne sudo) gelingt das nicht: dann nur den Ordner auflösen.
@@ -30,15 +34,29 @@ real=$(readlink -f -- "$file" 2>/dev/null || true)
 [ -n "$real" ] || real="$(realpath -m -- "$(dirname -- "$file")")/$(basename -- "$file")"
 dir=$(dirname -- "$real"); base=$(basename -- "$real")
 [ -d "$dir" ] || die "Ordner nicht gefunden: $dir"
-case "$base" in *.sql.gz) ;; *) die "Erwartet wird eine Sicherung *.sql.gz: $file" ;; esac
+[ "$want_key" -eq 0 ] || die "Nach --identity fehlt die Schlüsseldatei."
+key_mount=()
+case "$base" in
+  *.sql.gz) ;;
+  *.sql.gz.age)
+    [ -n "$key" ] || die "Die Sicherung ist verschlüsselt. Bitte den geheimen Schlüssel angeben: scripts/restore.sh $file --identity <schlüsseldatei>"
+    { [ -f "$key" ] && [ -r "$key" ]; } || die "Schlüsseldatei nicht gefunden oder nicht lesbar: $key"
+    # Nur lesend in den Container, der die Sicherung liest; der Schlüssel kommt in kein Volume und in keinen Befehlstext.
+    key_mount=(-v "$(readlink -f -- "$key"):/run/age-key:ro") ;;
+  *) die "Erwartet wird eine Sicherung *.sql.gz oder *.sql.gz.age: $file" ;;
+esac
 
 # Gelesen wird über einen Container (Docker darf den Sicherungsordner lesen, auch wenn er nur root gehört).
 # Der Dateiname geht als Umgebungsvariable hinein, nie in den Befehlstext (Sonderzeichen im Namen).
 # stdin bleibt zu (< /dev/null): sonst verschluckt "docker compose run -T" eine per Pipe übergebene Bestätigung
 # (echo WIEDERHERSTELLEN | scripts/restore.sh …), und die Rückfrage unten liest nur noch eine leere Zeile.
-in_backup() { docker compose run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FILE="/restore/$base" --entrypoint "$1" backup "${@:2}" < /dev/null; }
-in_backup sh -c 'test -s "$RESTORE_FILE" && gzip -t "$RESTORE_FILE" && zcat "$RESTORE_FILE" | grep -q "PostgreSQL database dump complete"' \
-  || die "Datei fehlt, ist leer, beschädigt oder keine vollständige Sicherung: $real. Es wurde nichts verändert."
+in_backup() { docker compose run --rm --no-deps -T -v "$dir:/restore:ro" ${key_mount[@]+"${key_mount[@]}"} -e RESTORE_FILE="/restore/$base" --entrypoint "$1" backup "${@:2}" < /dev/null; }
+# Gibt den Inhalt als SQL aus, entschlüsselt bei Bedarf. pipefail: ein Fehler von age oder gunzip muss durchschlagen.
+# shellcheck disable=SC2016 # $RESTORE_FILE gehört der Shell im Container
+read_sql='set -o pipefail; plain() { case "$RESTORE_FILE" in *.age) age -d -i /run/age-key "$RESTORE_FILE" ;; *) cat "$RESTORE_FILE" ;; esac; }; plain | gunzip -c'
+# grep -c statt -q: -q hört beim ersten Treffer auf, dann bliebe ein beschädigtes Ende unbemerkt.
+in_backup bash -c "$read_sql | grep -c 'PostgreSQL database dump complete' > /dev/null" \
+  || die "Datei fehlt, ist leer, beschädigt oder keine vollständige Sicherung, oder der Schlüssel passt nicht: $real. Es wurde nichts verändert."
 # Kann der installierte Stand Löschungen nachholen? Auch das vor dem Löschen prüfen.
 docker compose run --rm --no-deps -T --entrypoint test api -f src/erasures-apply.ts < /dev/null \
   || die "Das API-Image passt nicht zu diesem Skript. Erst: docker compose build. Es wurde nichts verändert."
@@ -84,7 +102,7 @@ echo "Lege die Datenbank leer neu an ..."
 docker compose exec -T db dropdb -U openhockey --force --if-exists openhockey
 docker compose exec -T db createdb -U openhockey -O openhockey openhockey
 echo "Spiele $base ein ..."
-in_backup sh -c 'gunzip -c "$RESTORE_FILE"' | docker compose exec -T db psql -U openhockey -d openhockey -v ON_ERROR_STOP=1 -q -o /dev/null \
+in_backup bash -c "$read_sql" | docker compose exec -T db psql -U openhockey -d openhockey -v ON_ERROR_STOP=1 -q -o /dev/null \
   || die "Einspielen fehlgeschlagen. Die Datenbank ist unvollständig. Nicht starten; Ursache prüfen und erneut wiederherstellen."
 echo "Bringe das Datenbankschema auf den Stand des Codes ..."
 docker compose run --rm migrate < /dev/null

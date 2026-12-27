@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Aufsatz für pg_dump im Sicherungsdienst: Mit BACKUP_AGE_RECIPIENT geht der Dump direkt durch age in die Datei.
+# So liegt zu keinem Zeitpunkt Klartext auf der Platte, auch nicht bei einem Abbruch.
+set -euo pipefail
+real=/usr/bin/pg_dump
+file=""; args=()
+if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
+  want_file=0
+  for a in "$@"; do
+    if [ "$want_file" = 1 ]; then file=$a; want_file=0
+    elif [ "$a" = "-f" ]; then want_file=1
+    else args+=("$a"); fi
+  done
+fi
+# Nicht eingeschaltet, oder Aufruf von Hand ohne Zieldatei: unverändert weitergeben.
+[ -n "$file" ] || exec "$real" "$@"
+case "$file" in *.age) ;; *) echo "Fehler: Verschlüsselung ist an, aber die Datei endet nicht auf .age: $file" >&2; exit 1 ;; esac
+/hooks/50-encrypt check
+# Erst unter anderem Namen: eine abgebrochene Sicherung darf nie als vollständig gelten.
+trap 'rm -f -- "$file.tmp"' EXIT
+"$real" "${args[@]}" | age -r "$BACKUP_AGE_RECIPIENT" -o "$file.tmp"
+[ "$(head -c 21 -- "$file.tmp")" = "age-encryption.org/v1" ] || { echo "Fehler: Die Sicherung wurde nicht verschlüsselt." >&2; exit 1; }
+mv -- "$file.tmp" "$file"

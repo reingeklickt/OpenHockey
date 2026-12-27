@@ -52,7 +52,9 @@
       "einschaetzungen": "Einschätzungen",
       "erweiterungen": "Erweiterungen",
       "partner": "Partner"
-    }
+    },
+    "zweiterFaktorFehlt": "In deinem Verein sind sensible Daten freigeschaltet. Ein Teil deiner Rechte ruht, bis dein Konto einen zweiten Faktor hat.",
+    "zweitenFaktorEinrichten": "Zweiten Faktor einrichten"
   },
   "ui": {
     "meldungen": "Meldungen",
@@ -120,7 +122,17 @@
     "laeuft": "Anmelden …",
     "falsch": "E-Mail oder Passwort falsch",
     "vergessen": "Passwort vergessen?",
-    "passwortGesetzt": "Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden."
+    "passwortGesetzt": "Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden.",
+    "zweiterSchritt": "Code eingeben",
+    "zweiterSchrittIntro": "Dein Konto ist mit einem zweiten Faktor geschützt.",
+    "code": "Code aus deiner App",
+    "codeHinweis": "6 Ziffern, oder einer deiner Wiederherstellungscodes.",
+    "vertrauen": "Auf diesem Gerät 30 Tage nicht mehr fragen",
+    "codeFalsch": "Der Code stimmt nicht. Geht die Uhr deines Handys richtig?",
+    "gesperrt": "Zu viele falsche Codes. Bitte in 15 Minuten noch einmal versuchen.",
+    "neuAnmelden": "Bitte melde dich noch einmal mit E-Mail und Passwort an.",
+    "andersAnmelden": "Zurück zur Anmeldung",
+    "keinZugriff": "Handy verloren und keine Wiederherstellungscodes? Bitte eine Admin-Person deines Vereins, den zweiten Faktor zurückzusetzen."
   },
   "einrichtung": {
     "titel": "OpenHockey einrichten",
@@ -235,6 +247,15 @@
       "darstellung": {
         "titel": "Darstellung",
         "stand": "{schema, select, light {Hell} dark {Dunkel} other {Wie das Gerät}}, Kontrast {kontrast, select, more {hoch} other {wie das Gerät}}"
+      },
+      "sicherheit": {
+        "titel": "Anmeldung und Sicherheit",
+        "stand": "Zweiter Faktor {state}",
+        "fehlt": "Zweiter Faktor fehlt noch"
+      },
+      "zugriffe": {
+        "titel": "Wer hat gelesen",
+        "stand": "Zugriffe des Vereins auf sensible Daten"
       }
     }
   },
@@ -2491,7 +2512,9 @@
     "bereiche": "Bereiche",
     "bereicheDesVereins": "Bereiche des Vereins",
     "immerAnKommtSpaeter": "Immer an: {always}. Kommt später: {planned}. Ausschalten löscht keine Daten, nach dem Einschalten ist alles wieder da.",
-    "kalenderAboJedePerson": "Kalender-Abo: Jede Person bekommt einen eigenen geheimen Link. Im Kalender stehen Zeit, Ort und Hinweis der Termine, keine Namen von Kindern und keine Zusagen; den Hinweis schreiben die Trainer frei."
+    "kalenderAboJedePerson": "Kalender-Abo: Jede Person bekommt einen eigenen geheimen Link. Im Kalender stehen Zeit, Ort und Hinweis der Termine, keine Namen von Kindern und keine Zusagen; den Hinweis schreiben die Trainer frei.",
+    "sensibleBereiche": "Gesundheit, Wellness, Belastung, Fitnessdaten und Vitalwerte kannst du erst einschalten, wenn dein Konto einen zweiten Faktor hat. Danach brauchen ihn auch alle Admins und alle, die diese Daten sehen dürfen.",
+    "zweitenFaktorEinrichten": "Zweiten Faktor einrichten"
   },
   "stammdaten": {
     "nurFuerAdminsUnd": "Nur für Admins und Kaderverantwortliche.",
@@ -2695,7 +2718,8 @@
     "importErgebnis": "{created} Spieler importiert, {invited, plural, one {# Einladung} other {# Einladungen}} verschickt.",
     "wechselfristVon": "Wechselfrist von (optional)",
     "wechselfristBis": "Wechselfrist bis (optional)",
-    "wechselfristVonBis": ", Wechselfrist {von} bis {bis}"
+    "wechselfristVonBis": ", Wechselfrist {von} bis {bis}",
+    "auskunftOhneSensible": "Auskunft heruntergeladen. Sensible Daten wie Gesundheit und Wellness stehen nur in der Auskunft, die Spieler oder Eltern selbst laden."
   },
   "vereinsfarbe": {
     "vereinsfarbeGespeichert": "Vereinsfarbe gespeichert",
@@ -2738,7 +2762,12 @@
       },
       "istJetzt": "{name} ist jetzt {role}.",
       "nichtMehrVerbunden": "{name} ist nicht mehr mit {child} verbunden.",
-      "nichtMehrImVerein": "{name} gehört nicht mehr zum Verein."
+      "nichtMehrImVerein": "{name} gehört nicht mehr zum Verein.",
+      "faktorZuruecksetzen": "Zweiten Faktor zurücksetzen",
+      "faktorZuruecksetzenFrage": "Zweiten Faktor von {name} zurücksetzen?",
+      "faktorZuruecksetzenFolge": "Nur, wenn die Person dich selbst darum gebeten hat, am besten persönlich oder am Telefon. Sie wird überall abgemeldet, meldet sich danach nur mit dem Passwort an und bekommt eine E-Mail.",
+      "zuruecksetzen": "Zurücksetzen",
+      "faktorZurueckgesetzt": "Zweiter Faktor von {name} zurückgesetzt."
     },
     "nurFuerAdmins": "Nur für Admins.",
     "bitteMindestensEinKind": "Bitte mindestens ein Kind auswählen.",
@@ -4104,5 +4133,80 @@
     "auswahlHinweis": "Gehört zu einem externen Partner, zum Beispiel einer Praxis oder einem Hallenbetreiber.",
     "keinPartner": "kein Partner",
     "webseiteHinweis": "Mit https:// am Anfang."
+  },
+  "zweiterFaktor": {
+    "titel": "Zweiter Faktor",
+    "stand": "Zweiter Faktor",
+    "an": "an",
+    "aus": "aus",
+    "erklaerung": "Bei der Anmeldung fragt OpenHockey dann zusätzlich nach einem Code aus einer App auf deinem Handy. Ein gestohlenes Passwort allein reicht nicht mehr.",
+    "pflichtErklaerung": "In deinem Verein sind sensible Daten freigeschaltet. Deshalb brauchst du für deine Rechte dort einen zweiten Faktor: Bei der Anmeldung gibst du zusätzlich einen Code aus einer App auf deinem Handy ein.",
+    "anErklaerung": "Bei der Anmeldung auf einem neuen Gerät gibst du nach dem Passwort einen Code aus deiner App ein.",
+    "passwort": "Dein Passwort",
+    "passwortHinweis": "Du brauchst außerdem eine Authenticator-App auf deinem Handy. Viele Passwortmanager können das auch.",
+    "einrichten": "Zweiten Faktor einrichten",
+    "schrittScannen": "1. Code scannen",
+    "scannenErklaerung": "Öffne die Authenticator-App auf deinem Handy, füge ein Konto hinzu und scanne diesen Code.",
+    "qrCode": "QR-Code für die Authenticator-App",
+    "aufDiesemHandy": "Die App ist auf diesem Handy? Hier öffnen",
+    "vonHand": "Schlüssel von Hand eingeben",
+    "schluesselKopieren": "Schlüssel kopieren",
+    "schrittBestaetigen": "2. Bestätigen",
+    "code": "Code aus der App",
+    "codeHinweis": "6 Ziffern, wechselt alle 30 Sekunden.",
+    "codeOderWiederherstellung": "6 Ziffern, oder einer deiner Wiederherstellungscodes.",
+    "bestaetigen": "Bestätigen",
+    "abbrechen": "Abbrechen",
+    "kopiert": "Kopiert.",
+    "kopierenGehtNicht": "Kopieren geht in diesem Browser nicht. Bitte von Hand markieren.",
+    "codesTitel": "Wiederherstellungscodes",
+    "codesErklaerung": "Bewahre diese Codes sicher auf, zum Beispiel ausgedruckt oder im Passwortmanager. Mit jedem kannst du dich einmal anmelden, wenn dein Handy weg ist. Sie werden nur jetzt angezeigt.",
+    "codesKopieren": "Codes kopieren",
+    "codesGesichert": "Ich habe die Codes gesichert",
+    "codesWozu": "Damit kommst du auch ohne Handy in dein Konto.",
+    "codesUebrig": "{count, plural, =0 {Alle Codes sind verbraucht. Erstelle neue, sonst kommst du ohne Handy nicht mehr in dein Konto.} one {Noch ein Code übrig. Jeder gilt einmal.} other {Noch # Codes übrig. Jeder gilt einmal.}}",
+    "neueCodes": "Neue Codes erstellen",
+    "abschalten": "Zweiten Faktor abschalten",
+    "abschaltenFrage": "Zweiten Faktor abschalten?",
+    "abschaltenFolge": "Danach reicht zur Anmeldung wieder dein Passwort.",
+    "abschaltenPflicht": "In deinem Verein ist er für deine Rechte Pflicht. Ohne ihn ruhen sie, bis du ihn wieder einrichtest.",
+    "fehler": "Das hat nicht geklappt."
+  },
+  "zugriffe": {
+    "titel": "Wer hat gelesen",
+    "titelVon": "Zugriffe auf Daten von {name}",
+    "keineSpieler": "Zu deinem Konto gehört kein Spieler, für den du das sehen darfst.",
+    "keiner": "Noch hat niemand aus dem Verein gelesen.",
+    "ohnePerson": "ohne Namen (gelöschtes Konto oder Betreiber)",
+    "mal": "({count} ×)",
+    "hinweis": "Hier steht, wer aus dem Verein sensible Daten geöffnet hat, nicht deine eigenen Zugriffe. Das Protokoll lässt sich nicht ändern und wird nach 12 Monaten gelöscht (bei Gesundheit erst, wenn der gelesene Eintrag nicht mehr existiert). Gezeigt werden die letzten 200 Einträge, alle stehen in der Auskunft unter „Meine Daten“.",
+    "aktion": {
+      "wellness": {
+        "team": "Wellness, Übersicht im Team",
+        "player": "Wellness, Verlauf",
+        "survey": "Wellness, Antworten eines Tages",
+        "export": "Wellness, Auskunft erstellt"
+      },
+      "load": {
+        "team": "Belastung, Übersicht im Team",
+        "player": "Belastung, Verlauf",
+        "survey": "Belastung, Antworten nach einer Einheit",
+        "export": "Belastung, Auskunft erstellt"
+      },
+      "fitness": {
+        "player": "Fitnessdatei geprüft",
+        "export": "Fitnessdaten, Auskunft erstellt"
+      },
+      "health": {
+        "view_list": "Gesundheit, Übersicht im Team",
+        "view_record": "Gesundheit, Einträge geöffnet",
+        "export": "Gesundheit, Auskunft erstellt"
+      },
+      "vital": {
+        "view": "Vitalwerte gelesen",
+        "add": "Vitalwerte eingetragen",
+        "remove": "Vitalwert gelöscht"
+      }
+    }
   }
 }
