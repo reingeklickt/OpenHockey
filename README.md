@@ -117,7 +117,7 @@ Unter **Training** pflegt der Trainerstab einen **Übungskatalog** (Ablauf, Daue
 
 ### Abteilungen, Teilgruppen und Nominieren (M14)
 
-Unter **Stammdaten** → Teams fassen **Abteilungen** (z. B. Nachwuchs, Leistung) Teams zusammen; Teamauswahlen sind danach gruppiert. Im **Kader** legt der Trainerstab **Teilgruppen** an (z. B. Torhüter, Gruppe A); Termine und Mitteilungen lassen sich an eine Teilgruppe richten, Spieler und Eltern sehen dann nur, was ihr Kind betrifft. Unter Stammdaten hat jede Teamzugehörigkeit eine Art (**Stammteam**, **Zweitteam** oder **Gast**), eine Position im Team und die Wahl „alle Termine“ oder „nur nominierte Termine“; am Termin **nominiert** der Trainerstab weitere Spieler, die dann eingeladen sind.
+Unter **Stammdaten** → Teams fassen **Abteilungen** (z. B. Nachwuchs, Leistung) Teams zusammen; Teamauswahlen sind danach gruppiert. Im **Kader** legt der Trainerstab **Teilgruppen** an (z. B. Torhüter, Gruppe A); Termine und Mitteilungen lassen sich an eine Teilgruppe richten, Spieler und Eltern sehen dann nur, was ihr Kind betrifft. Unter Stammdaten hat jede Teamzugehörigkeit eine Art (**Stammteam**, **Zweitteam** oder **Gast**), eine Position im Team und die Wahl „alle Termine“ oder „nur nominierte Termine“; am Termin **nominiert** der Trainerstab weitere Spieler, die dann eingeladen sind. Für ein Spiel oder Turnier lässt sich ein Termin auf **nur nominierte Spieler** stellen: Dann sehen ihn nur die Ausgewählten und ihre Eltern und können zusagen.
 
 ### Spiele und Statistik (M15)
 

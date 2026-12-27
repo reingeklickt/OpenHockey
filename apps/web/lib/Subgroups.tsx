@@ -18,3 +18,9 @@ export function useSubgroups(teamId: string | null | undefined) {
   }, [teamId, n]);
   return { list, reload: () => setN((x) => x + 1) };
 }
+
+/** Auswahl „Für wen“ am Termin: leer = ganzes Team, dieser Wert = nur nominierte Spieler, sonst die ID einer Teilgruppe. */
+export const NOMINATED = "nominated";
+export const audienceOf = (ev: { subgroupId: string | null; nominatedOnly: boolean }) => (ev.nominatedOnly ? NOMINATED : ev.subgroupId ?? "");
+/** Felder für die Anfrage. Beide gehören zusammen: ein Termin hat eine Teilgruppe oder lädt nur Nominierte ein. */
+export const audienceBody = (v: string) => (v === NOMINATED ? { nominatedOnly: true, subgroupId: null } : { nominatedOnly: false, subgroupId: v || null });

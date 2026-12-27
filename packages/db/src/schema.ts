@@ -458,6 +458,8 @@ export const events = pgTable(
     seriesId: uuid("series_id"),
     /** M14: Termin nur für eine Teilgruppe des Teams (eingeladen sind deren Mitglieder plus Nominierte). */
     subgroupId: uuid("subgroup_id"),
+    /** Eingeladen sind nur die zu diesem Termin nominierten Spieler (z. B. Kader für ein Spiel oder Turnier). Nie zusammen mit einer Teilgruppe. */
+    nominatedOnly: boolean("nominated_only").notNull().default(false),
     /** M13: Zahlen der bestätigten Anwesenheit. Bleiben, wenn die Namen nach 24 Monaten gelöscht sind (D3, Nico 16.12.). */
     attendancePresent: integer("attendance_present"),
     attendanceTotal: integer("attendance_total"),

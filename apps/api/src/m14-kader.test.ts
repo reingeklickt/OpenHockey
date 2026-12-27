@@ -213,7 +213,7 @@ describe("M14 Teil D: Stammteam, Zweitteam, Gast", () => {
     const noms = await db.select().from(s.eventNominations);
     let checked = 0;
     for (const e of evs) for (const p of players) {
-      const pure = invitedBy({ teamId: e.teamId, subgroupId: e.subgroupId, startsAt: e.startsAt }, {
+      const pure = invitedBy({ teamId: e.teamId, subgroupId: e.subgroupId, nominatedOnly: e.nominatedOnly, startsAt: e.startsAt }, {
         memberships: ms.filter((m) => m.playerId === p.id),
         subgroupIds: subs.filter((x) => x.playerId === p.id).map((x) => x.subgroupId),
         nominated: noms.some((n) => n.eventId === e.id && n.playerId === p.id),
@@ -222,6 +222,74 @@ describe("M14 Teil D: Stammteam, Zweitteam, Gast", () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(50);
+  });
+});
+
+describe("Nur nominierte Spieler einladen (Kader für Spiel oder Turnier)", () => {
+  type Nominee = { playerId: string; invitedAnyway: boolean; nominated: boolean };
+  const outbox = async () => (await db.select().from(s.notifications)).length;
+  it("Spiel nur für Nominierte: Stammspieler sehen es erst nach der Nominierung und können dann zusagen", async () => {
+    const coach = await login("trainer@dummy.test"), parent = await login("eltern@dummy.test");
+    const anna = await playerId("Anna");
+    const before = await outbox();
+    const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(60, { type: "game", nominatedOnly: true })).expect(201)).body;
+    expect(e.nominatedOnly).toBe(true);
+    // Noch niemand nominiert: keine Einladung, kein Termin bei den Eltern, keine Antwort möglich.
+    expect(await outbox()).toBe(before);
+    await parent.get(`/events/${e.id}`).expect(404);
+    expect((await myEvents(parent)).some((x) => x.id === e.id)).toBe(false);
+    await send(parent, "put", `/events/${e.id}/rsvp?player=${anna}`, { status: "yes" }).expect(404);
+    const list = (await coach.get(`/events/${e.id}/nominations`).expect(200)).body as Nominee[];
+    expect(list.length).toBeGreaterThan(1);
+    expect(list.every((p) => !p.invitedAnyway && !p.nominated)).toBe(true);
+    await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [anna] }).expect(200);
+    expect(await outbox()).toBeGreaterThan(before);
+    await parent.get(`/events/${e.id}`).expect(200);
+    await send(parent, "put", `/events/${e.id}/rsvp?player=${anna}`, { status: "yes" }).expect(200);
+    const rs = (await coach.get(`/events/${e.id}/rsvps`).expect(200)).body;
+    expect(rs.players.map((p: { playerId: string }) => p.playerId)).toEqual([anna]);
+    // Zurücknehmen: Zusage weg, Termin wieder unsichtbar.
+    await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [] }).expect(200);
+    expect(await db.select().from(s.rsvps).where(eq(s.rsvps.eventId, e.id))).toHaveLength(0);
+    await parent.get(`/events/${e.id}`).expect(404);
+  });
+
+  it("Umstellen: wer zugesagt hat, bleibt nominiert; andere Antworten fallen weg; zurück zum ganzen Team geht", async () => {
+    const coach = await login("trainer@dummy.test"), parent = await login("eltern@dummy.test");
+    const anna = await playerId("Anna"), ben = await playerId("Ben");
+    const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(61, { type: "tournament" })).expect(201)).body;
+    await send(coach, "put", `/events/${e.id}/rsvp?player=${anna}`, { status: "yes" }).expect(200);
+    await send(coach, "put", `/events/${e.id}/rsvp?player=${ben}`, { status: "maybe" }).expect(200);
+    // Eltern dürfen nicht umstellen.
+    await send(parent, "patch", `/events/${e.id}`, { nominatedOnly: true }).expect(403);
+    const before = await outbox();
+    await send(coach, "patch", `/events/${e.id}`, { nominatedOnly: true, subgroupId: null }).expect(200);
+    expect(await outbox()).toBe(before);
+    const kept = await db.select({ p: s.rsvps.playerId, st: s.rsvps.status }).from(s.rsvps).where(eq(s.rsvps.eventId, e.id));
+    expect(kept).toEqual([{ p: anna, st: "yes" }]);
+    const list = (await coach.get(`/events/${e.id}/nominations`).expect(200)).body as Nominee[];
+    expect(list.filter((p) => p.nominated).map((p) => p.playerId)).toEqual([anna]);
+    await send(coach, "patch", `/events/${e.id}`, { nominatedOnly: false, subgroupId: null }).expect(200);
+    expect(await isInvited(db, { id: e.id, teamId: ids.u11, subgroupId: null, startsAt: new Date(e.startsAt) }, ben)).toBe(true);
+    expect(await outbox()).toBeGreaterThan(before);
+  });
+
+  it("Teilgruppe und „nur Nominierte“ zusammen gibt es nicht", async () => {
+    const coach = await login("trainer@dummy.test");
+    const [g] = await db.select().from(s.teamSubgroups).where(eq(s.teamSubgroups.teamId, ids.u11));
+    await send(coach, "post", `/teams/${ids.u11}/events`, ev(62, { nominatedOnly: true, subgroupId: g!.id })).expect(400);
+    const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(62, { nominatedOnly: true })).expect(201)).body;
+    await send(coach, "patch", `/events/${e.id}`, { subgroupId: g!.id }).expect(400);
+  });
+
+  it("die reine Regel und die SQL-Regel sagen auch hier dasselbe", async () => {
+    const evs = (await db.select().from(s.events)).filter((e) => e.nominatedOnly);
+    const noms = await db.select().from(s.eventNominations), ms = await db.select().from(s.teamMemberships);
+    expect(evs.length).toBeGreaterThan(0);
+    for (const e of evs) for (const p of await db.select().from(s.players)) {
+      const pure = invitedBy({ ...e }, { memberships: ms.filter((m) => m.playerId === p.id), subgroupIds: [], nominated: noms.some((n) => n.eventId === e.id && n.playerId === p.id) });
+      expect(await isInvited(db, e, p.id)).toBe(pure);
+    }
   });
 });
 

@@ -11,7 +11,7 @@ import {
 import { AvailabilityControl, Carpools, Helpers } from "./extras";
 import { Attendance, TrainingPlans } from "./training";
 import { ConflictWarning, useVenues, venueConflictOf, type VenueWarning } from "../../../lib/Venue";
-import { useSubgroups } from "../../../lib/Subgroups";
+import { audienceBody, audienceOf, NOMINATED, useSubgroups } from "../../../lib/Subgroups";
 import { Nominations } from "./nominations";
 import { Games } from "./games";
 import s from "./event.module.css";
@@ -21,7 +21,7 @@ import { rsvpKey, useRsvpQueue } from "../../../lib/rsvp-queue";
 import { homePath } from "../../../lib/shell/nav";
 import { dayKey, spanOf, withEnd, withStart, type Span } from "../../../lib/views";
 
-interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; canViewHelpers?: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; remindedAt?: string | null; remindCooldownHours?: number }
+interface Ev { id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; venueId: string | null; venueName: string | null; note: string | null; status: string; canEdit: boolean; canViewHelpers?: boolean; access?: "team" | "group_task"; subgroupId: string | null; subgroupName: string | null; nominatedOnly: boolean; remindedAt?: string | null; remindCooldownHours?: number }
 type Player = { playerId: string; firstName: string; lastName?: string; status: string; unavailableUntil?: string | null; position?: string | null };
 interface Rsvps { counts: Record<string, number>; players: Player[] }
 
@@ -53,8 +53,8 @@ export default function EventPage() {
   const [formError, setFormError] = useState("");
   const [failed, setFailed] = useState<{ at: string; text: string } | null>(null);
   const { list: venues } = useVenues();
-  // M14: Teilgruppe im Änderungsformular (nur Trainerstab).
-  const [subgroupId, setSubgroupId] = useState("");
+  // M14: „Für wen“ im Änderungsformular (nur Trainerstab): ganzes Team, nur Nominierte oder eine Teilgruppe.
+  const [audience, setAudience] = useState("");
   const { list: subgroups } = useSubgroups(ev?.canEdit ? ev.teamId : null);
   const [nomKey, setNomKey] = useState(0);
   const load = useCallback(async () => {
@@ -121,7 +121,7 @@ export default function EventPage() {
     if (start.getTime() !== new Date(base.startsAt).getTime() || end.getTime() !== new Date(base.endsAt).getTime()) Object.assign(body, { startsAt: start.toISOString(), endsAt: end.toISOString() });
     if ((venueId || null) !== base.venueId || location !== base.location) Object.assign(body, { venueId: venueId || null, location });
     if (note !== (base.note || null)) body.note = note;
-    if ((subgroupId || null) !== (base.subgroupId ?? null)) body.subgroupId = subgroupId || null;
+    if (audience !== audienceOf(base)) Object.assign(body, audienceBody(audience));
     try {
       if (Object.keys(body).length) await api(`/events/${id}`, { method: "PATCH", body: { ...body, allowConflict: conflict !== null } });
       setEditing(false); setConflict(null);
@@ -139,7 +139,7 @@ export default function EventPage() {
 
   function startEdit() {
     if (ev) setSpan(spanOf(utcToLocal(new Date(ev.startsAt), tz), utcToLocal(new Date(ev.endsAt), tz)));
-    setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setSubgroupId(ev?.subgroupId ?? ""); setConflict(null); setFormError(""); setBase(ev); setEditing(true);
+    setVenueId(ev?.venueId ?? ""); setPlace(ev?.location ?? ""); setAudience(ev ? audienceOf(ev) : ""); setConflict(null); setFormError(""); setBase(ev); setEditing(true);
   }
 
   async function cancel() {
@@ -189,6 +189,7 @@ export default function EventPage() {
         <div><dt>{t("wo")}</dt><dd className={cancelled ? s.struck : undefined}>{cancelled ? ev.location
           : <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(ev.location)}`} target="_blank" rel="noopener noreferrer" className={s.place}><MapPin size={16} aria-hidden />{ev.location}<SrOnly>{t("karteOeffnen")}</SrOnly></a>}</dd></div>
         {ev.subgroupName && <div><dt>{t("fuer")}</dt><dd>{t("teilgruppe", { name: ev.subgroupName })}</dd></div>}
+        {ev.nominatedOnly && <div><dt>{t("fuer")}</dt><dd>{t("nurNominierte")}</dd></div>}
         {ev.note && <div><dt>{t("hinweis")}</dt><dd>{ev.note}</dd></div>}
       </dl>
       {/* Über download() statt Link: Nur so geht der gewählte Verein mit (Konten mit mehreren Vereinen bekämen sonst 400). */}
@@ -215,13 +216,12 @@ export default function EventPage() {
             </SelectField>
           )}
           <Field label={t("ort")} name="location" required value={place} onChange={(e) => setPlace(e.target.value)} />
-          {subgroups && (subgroups.subgroups.length > 0 || ev.subgroupId) && (
-            <SelectField label={t("fuerWen")} name="subgroup" value={subgroupId} onChange={(e) => setSubgroupId(e.target.value)}
-              hint={t("fuerWenHinweis")}>
-              <option value="">{t("ganzesTeam")}</option>
-              {subgroups.subgroups.map((g) => <option key={g.id} value={g.id}>{t("teilgruppe", { name: g.name })}</option>)}
-            </SelectField>
-          )}
+          <SelectField label={t("fuerWen")} name="subgroup" value={audience} onChange={(e) => setAudience(e.target.value)}
+            hint={audience === NOMINATED ? t("nurNominierteHinweis") : audience ? t("fuerWenHinweis") : undefined}>
+            <option value="">{t("ganzesTeam")}</option>
+            <option value={NOMINATED}>{t("nurNominierte")}</option>
+            {subgroups?.subgroups.map((g) => <option key={g.id} value={g.id}>{t("teilgruppe", { name: g.name })}</option>)}
+          </SelectField>
           <Field label={t("hinweis")} name="note" defaultValue={ev.note ?? ""} hint={t("hinweisHinweis")} />
           {conflict && <ConflictWarning data={conflict} tz={tz} action={t("trotzdem")} />}
           {formError && <Notice tone="error">{formError}</Notice>}
@@ -314,7 +314,7 @@ export default function EventPage() {
         <WhoSees>{named ? t("werSiehtNamen") : t("werSiehtOhne")}</WhoSees>
       </Section>
 
-      {ev.canEdit && <Nominations key={nomKey} eventId={ev.id} cancelled={cancelled} onChange={load} />}
+      {ev.canEdit && <Nominations key={nomKey} eventId={ev.id} nominatedOnly={ev.nominatedOnly} match={ev.type !== "training" && new Date(ev.startsAt) > new Date()} cancelled={cancelled} onChange={load} />}
       {/* M15: Spiele und Aufstellung (Modul „Spiele und Statistik“). */}
       <Games eventId={ev.id} teamId={ev.teamId} eventType={ev.type} cancelled={cancelled} tz={tz} startsAt={ev.startsAt} endsAt={ev.endsAt} />
       <TrainingPlans eventId={ev.id} teamId={ev.teamId} cancelled={cancelled} />

@@ -28,12 +28,13 @@ export interface InviteEvent { id: string | null; teamId: string; subgroupId: st
  * M14: Regel „eingeladen“ als SQL-Bedingung (einzige Stelle; die reine Fassung `invitedBy` in packages/shared spiegelt sie,
  * ein Test vergleicht beide). Ein Spieler ist eingeladen, wenn er zum Terminbeginn im Team ist und
  * (a) „alle Termine“ gilt und der Termin keine Teilgruppe hat oder er in der Teilgruppe ist, oder (b) er nominiert ist.
+ * Lädt der Termin nur Nominierte ein (`events.nominated_only`), zählt allein (b). Das liest die Bedingung selbst nach, damit keine Aufrufstelle es vergisst.
  * `ev` sind die Spalten des Termins als SQL (Tabelle `events` oder feste Werte), `player` die Spieler-ID als SQL.
  */
 export function invitedSql(ev: { id: SQL; teamId: SQL; subgroupId: SQL; startsAt: SQL }, player: SQL): SQL {
   return sql`exists (select 1 from team_memberships im where im.player_id = ${player} and im.team_id = ${ev.teamId}
     and im.valid_from <= ${ev.startsAt} and (im.valid_to is null or im.valid_to > ${ev.startsAt})
-    and ((im.events_scope = 'all' and (${ev.subgroupId} is null or exists (select 1 from team_subgroup_members isg where isg.subgroup_id = ${ev.subgroupId} and isg.player_id = ${player})))
+    and ((im.events_scope = 'all' and not exists (select 1 from events ino where ino.id = ${ev.id} and ino.nominated_only) and (${ev.subgroupId} is null or exists (select 1 from team_subgroup_members isg where isg.subgroup_id = ${ev.subgroupId} and isg.player_id = ${player})))
       or exists (select 1 from event_nominations inom where inom.event_id = ${ev.id} and inom.player_id = ${player})))`;
 }
 

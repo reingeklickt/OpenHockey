@@ -168,7 +168,7 @@ export class EventsController {
       const startsAt = addDaysKeepLocalTime(input.startsAt, 7 * i, tz);
       return {
         teamId, type: input.type, startsAt, endsAt: new Date(startsAt.getTime() + duration),
-        location, venueId: venue?.id ?? null, note: input.note ?? null, seriesId, createdBy: a.userId, subgroupId: input.subgroupId ?? null,
+        location, venueId: venue?.id ?? null, note: input.note ?? null, seriesId, createdBy: a.userId, subgroupId: input.subgroupId ?? null, nominatedOnly: input.nominatedOnly,
       };
     });
     // Archivierte Teams (Saison beendet): keine Termine ab dem Archivierungszeitpunkt.
@@ -208,7 +208,10 @@ export class EventsController {
       note: input.note === undefined ? event.note : input.note,
       venueId: input.venueId === undefined ? event.venueId : input.venueId,
       subgroupId: input.subgroupId === undefined ? event.subgroupId : input.subgroupId,
+      nominatedOnly: input.nominatedOnly ?? event.nominatedOnly,
     };
+    if (next.nominatedOnly && next.subgroupId) throw invalidInput("Entweder eine Teilgruppe oder nur nominierte Spieler");
+    const nominatedOnlyOn = next.nominatedOnly && !event.nominatedOnly;
     if (next.subgroupId && next.subgroupId !== event.subgroupId) await this.subgroupOf(next.subgroupId, team.id);
     // Neue Halle: muss nutzbar sein; ohne eigenen Ort gilt ihr Name. Eine schon gesetzte (auch archivierte) Halle bleibt erlaubt.
     const venueChanged = next.venueId !== event.venueId;
@@ -224,10 +227,11 @@ export class EventsController {
     const changes = [
       next.startsAt.getTime() !== event.startsAt.getTime() || next.endsAt.getTime() !== event.endsAt.getTime() ? "time" : null,
       next.location !== event.location ? "location" : null,
-      next.subgroupId !== event.subgroupId ? "subgroup" : null,
+      // Umstellen auf „nur Nominierte“ ändert für die Verbleibenden nichts: dafür keine Nachricht.
+      (next.subgroupId !== event.subgroupId && !nominatedOnlyOn) || (event.nominatedOnly && !next.nominatedOnly) ? "subgroup" : null,
     ].filter(Boolean);
     const tz = await this.timezone(a.clubId);
-    const audit: Record<string, unknown> = { eventId: id, changes, ...(venueChanged ? { venueId: next.venueId } : {}) };
+    const audit: Record<string, unknown> = { eventId: id, changes, ...(next.nominatedOnly !== event.nominatedOnly ? { nominatedOnly: next.nominatedOnly } : {}), ...(venueChanged ? { venueId: next.venueId } : {}) };
     return writeWithAudit(this.db, a, "event:update", audit, async (tx) => {
       // M15: Art ändern darf die Spiele nicht widersprüchlich machen (Training ohne Spiel, Spiel-Termin höchstens eines).
       // Sperre wie beim Anlegen eines Spiels, damit beides nicht gleichzeitig durchrutscht.
@@ -251,8 +255,18 @@ export class EventsController {
         if (shift !== 0) await tx.execute(sql`update games set starts_at = starts_at + ${`${shift / 1000} seconds`}::interval where event_id = ${id} and starts_at is not null`);
         await tx.execute(sql`update games set starts_at = null where event_id = ${id} and (starts_at < ${next.startsAt.toISOString()}::timestamptz or starts_at >= ${next.endsAt.toISOString()}::timestamptz)`);
       }
-      // M14: neue Teilgruppe: Zusagen und Mitfahrten von Spielern, die nicht mehr eingeladen sind, fallen weg (wie beim Zurücknehmen einer Nominierung).
-      if (next.subgroupId !== event.subgroupId && next.subgroupId) {
+      // Umstellen auf „nur Nominierte“: Wer schon zugesagt hat oder in der Aufstellung steht, ist nominiert und behält seinen Platz.
+      if (nominatedOnlyOn) {
+        await tx.execute(sql`insert into event_nominations (event_id, player_id, nominated_by)
+          select ${id}::uuid, x.player_id, ${a.userId}::uuid from (
+            select r.player_id from rsvps r where r.event_id = ${id} and r.status = 'yes'
+            union select gl.player_id from game_lineups gl join games g on g.id = gl.game_id where g.event_id = ${id}) x
+          where exists (select 1 from team_memberships m where m.player_id = x.player_id and m.team_id = ${team.id}
+            and m.valid_from <= ${updated!.startsAt.toISOString()}::timestamptz and (m.valid_to is null or m.valid_to > ${updated!.startsAt.toISOString()}::timestamptz))
+          on conflict do nothing`);
+      }
+      // M14: neue Teilgruppe (oder nur noch Nominierte): Zusagen und Mitfahrten von Spielern, die nicht mehr eingeladen sind, fallen weg (wie beim Zurücknehmen einer Nominierung).
+      if (nominatedOnlyOn || (next.subgroupId !== event.subgroupId && next.subgroupId)) {
         const notInvited = (player: ReturnType<typeof sql>) => sql`not ${invitedSql({ id: sql`${id}::uuid`, teamId: sql`${team.id}::uuid`, subgroupId: sql`${next.subgroupId}::uuid`, startsAt: sql`${updated!.startsAt.toISOString()}::timestamptz` }, player)}`;
         await tx.execute(sql`delete from rsvps r where r.event_id = ${id} and ${notInvited(sql`r.player_id`)}`);
         await tx.execute(sql`delete from carpool_riders cr where cr.carpool_id in (select id from carpools where event_id = ${id}) and ${notInvited(sql`cr.player_id`)}`);
@@ -405,8 +419,8 @@ export class EventsController {
       : null;
     return roster.map((p) => ({
       playerId: p.id, firstName: p.firstName, lastName: p.lastName, kind: p.kind, eventsScope: p.eventsScope,
-      // Ohne Nominierung eingeladen? (alle Termine und, falls der Termin eine Teilgruppe hat, Mitglied)
-      invitedAnyway: p.eventsScope === "all" && (!members || members.has(p.id)),
+      // Ohne Nominierung eingeladen? (alle Termine und, falls der Termin eine Teilgruppe hat, Mitglied; nie bei Terminen nur für Nominierte)
+      invitedAnyway: !event.nominatedOnly && p.eventsScope === "all" && (!members || members.has(p.id)),
       nominated: nominated.has(p.id),
     }));
   }

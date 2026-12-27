@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "nominated_only" boolean DEFAULT false NOT NULL;

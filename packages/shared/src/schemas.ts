@@ -44,8 +44,11 @@ export const createEventSchema = z
     /** M10: trotz Überschneidung in der Halle anlegen (nach der Warnung). */
     allowConflict: z.boolean().default(false),
     /** M14: nur für eine Teilgruppe des Teams. */
-    subgroupId: z.string().uuid().optional(),
+    subgroupId: z.string().uuid().nullish(),
+    /** Nur nominierte Spieler einladen (Kader für ein Spiel oder Turnier). */
+    nominatedOnly: z.boolean().default(false),
   })
+  .refine((v) => !(v.nominatedOnly && v.subgroupId), { message: "Entweder eine Teilgruppe oder nur nominierte Spieler", path: ["nominatedOnly"] })
   .refine((v) => v.location !== undefined || v.venueId !== undefined, { message: "Ort oder Halle angeben", path: ["location"] })
   .refine((v) => v.endsAt > v.startsAt, { message: "Ende muss nach dem Beginn liegen", path: ["endsAt"] })
   .superRefine((v, ctx) => {
@@ -65,6 +68,8 @@ export const updateEventSchema = z.object({
   allowConflict: z.boolean().default(false),
   /** M14: Teilgruppe setzen oder entfernen (null = ganzes Team). */
   subgroupId: z.string().uuid().nullable().optional(),
+  /** Nur nominierte Spieler einladen. */
+  nominatedOnly: z.boolean().optional(),
 });
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
