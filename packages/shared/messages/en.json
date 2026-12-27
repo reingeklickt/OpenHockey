@@ -1055,13 +1055,22 @@
       "nurNominierteTermine": "nominated events only",
       "andereTeilgruppe": "other subgroup",
       "nominierungSpeichern": "Save nomination",
-      "nominierteSehenDenTermin": "Nominated players see the event and can respond. If you remove someone, their response and ride are dropped.",
-      "nominiertDieElternBekommen": "{v1} nominated, the parents get an invitation."
+      "nominierteSehenDenTermin": "Nominated players see the event and can respond. If you remove someone, their response and ride are dropped, as are rides and duties of their family.",
+      "nominiertDieElternBekommen": "{v1} nominated, the parents get an invitation.",
+      "alleEingeladen": "The whole team is invited to this event. You can invite only selected players instead.",
+      "umstellen": "Invite nominated players only",
+      "umstellenFrage": "Invite nominated players only?",
+      "umstellenText": "You then select the players. Anyone who has already accepted or is in the lineup is nominated right away. Everyone else no longer sees the event, and their replies and rides are removed. If they offered a ride or took on a duty, that is dropped as well, and everyone affected is notified.",
+      "nurNominierteZaehler": "{count} of {total} players selected. Only nominated players see the event and can accept.",
+      "alleWaehlen": "Select all",
+      "keinenWaehlen": "Clear selection"
     },
     "zurueckHeute": "Today",
     "zurueckTermine": "Events",
     "karteOeffnen": ", open map",
-    "inKalender": "Add to my calendar"
+    "inKalender": "Add to my calendar",
+    "nurNominierte": "Nominated players only",
+    "nurNominierteHinweis": "Only nominated players and their parents see the event. Anyone who has already accepted or is in the lineup is nominated right away. All other replies and rides are removed."
   },
   "extras": {
     "dienste": "Volunteer duties",
@@ -1604,7 +1613,10 @@
     "anlegenUndElternVon": "Create and notify parents of {v1}",
     "neuerTerminTeam": "New event {team}",
     "anlegenTeilgruppe": "Create and notify parents of the subgroup {name}",
-    "eiszeitenFehler": "The team's ice times could not be loaded. You can still create the event without a suggestion."
+    "eiszeitenFehler": "The team's ice times could not be loaded. You can still create the event without a suggestion.",
+    "nurNominierte": "Nominated players only",
+    "nurNominierteHinweis": "You select the players after creating the event. Only they and their parents get an invitation and can accept. For a series you nominate for each event separately.",
+    "anlegenNominieren": "Create and nominate players"
   },
   "training": {
     "plaene": "Plans",

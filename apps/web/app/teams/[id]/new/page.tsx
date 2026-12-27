@@ -9,7 +9,7 @@ import { CalendarPlus } from "lucide-react";
 import { Actions, Button, Field, LoadError, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { ConflictWarning, useVenues, venueConflictOf, type IceSlot, type VenueWarning } from "../../../../lib/Venue";
 import { nextSlotDay, spanOf, todayIn, withEnd, withStart, type Span } from "../../../../lib/views";
-import { useSubgroups } from "../../../../lib/Subgroups";
+import { audienceBody, NOMINATED, useSubgroups } from "../../../../lib/Subgroups";
 import s from "../../../verwaltung.module.css";
 import n from "./new.module.css";
 
@@ -28,7 +28,8 @@ export default function NewEvent() {
   const [busy, setBusy] = useState(false);
   const { list: venues } = useVenues();
   const { list: subgroups } = useSubgroups(id);
-  const [subgroupId, setSubgroupId] = useState("");
+  /** „Für wen“: leer = ganzes Team, `NOMINATED` = nur nominierte Spieler, sonst die Teilgruppe. */
+  const [audience, setAudience] = useState("");
   const team = me?.teams.find((t) => t.id === id);
   // Vereinfachung 21.12. (U3): Training vorbelegt, Ende folgt dem Beginn, Eiszeiten des Teams als Schnellauswahl.
   const [type, setType] = useState("training");
@@ -64,13 +65,14 @@ export default function NewEvent() {
     if (endAt < new Date() && !pastOk) { setPastOk(true); setError(tr("achtungDerTerminLiegt")); return; }
     setBusy(true);
     try {
-      await api(`/teams/${id}/events`, { method: "POST", body: {
+      const created = await api<{ id: string }[]>(`/teams/${id}/events`, { method: "POST", body: {
         type, startsAt: startAt.toISOString(), endsAt: endAt.toISOString(),
         location: String(f.get("location") ?? "").trim() || undefined, venueId: venueId || undefined,
         note: String(f.get("note")) || undefined, weeklyCount: Number(f.get("weekly")) || 1,
-        allowConflict: conflict !== null, subgroupId: subgroupId || undefined,
+        allowConflict: conflict !== null, ...(audience ? audienceBody(audience) : {}),
       } });
-      window.location.href = homePath(me);
+      // Nur Nominierte: gleich auf die Terminseite, dort werden sie ausgewählt.
+      window.location.href = audience === NOMINATED && created[0] ? `/events/${created[0].id}#nominieren` : homePath(me);
     } catch (err) {
       setBusy(false);
       const c = venueConflictOf(err);
@@ -106,17 +108,17 @@ export default function NewEvent() {
           </SelectField>
         )}
         <Field label={venueId ? tr("ortOptionalSonstHallenname") : tr("ort")} name="location" required={!venueId} />
-        {subgroups && subgroups.subgroups.length > 0 && (
-          <SelectField label={tr("fuerWen")} name="subgroup" value={subgroupId} onChange={(e) => setSubgroupId(e.target.value)} hint={tr("mitTeilgruppeSehenNur")}>
-            <option value="">{tr("ganzesTeam")}</option>
-            {subgroups.subgroups.map((g) => <option key={g.id} value={g.id}>{tr("teilgruppe", { name: g.name })}</option>)}
-          </SelectField>
-        )}
+        <SelectField label={tr("fuerWen")} name="subgroup" value={audience} onChange={(e) => setAudience(e.target.value)}
+          hint={audience === NOMINATED ? tr("nurNominierteHinweis") : audience ? tr("mitTeilgruppeSehenNur") : undefined}>
+          <option value="">{tr("ganzesTeam")}</option>
+          <option value={NOMINATED}>{tr("nurNominierte")}</option>
+          {subgroups?.subgroups.map((g) => <option key={g.id} value={g.id}>{tr("teilgruppe", { name: g.name })}</option>)}
+        </SelectField>
         <Field label={tr("hinweisOptional")} name="note" hint={tr("derHinweisStehtAuch")} />
         <Field label={tr("woechentlichWiederholen")} name="weekly" type="number" min={1} max={52} defaultValue={1} hint={tr("anzahlTermineInsgesamt1")} />
         {error && <Notice tone={pastOk ? "warning" : "error"}>{error}</Notice>}
         {conflict && <ConflictWarning data={conflict} tz={me?.club?.timezone ?? "Europe/Berlin"} action={tr("trotzdemAnlegen")} />}
-        <Actions><Button variant="primary" type="submit" isDisabled={busy}><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? tr("trotzdemAnlegen") : subgroupId ? tr("anlegenTeilgruppe", { name: subgroups?.subgroups.find((g) => g.id === subgroupId)?.name ?? "" }) : tr("anlegenUndElternVon", { v1: team?.name ?? tr("team") })}</Button><a href={homePath(me)}>{tr("abbrechen")}</a></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={busy}><CalendarPlus size={18} aria-hidden />{pastOk || conflict ? tr("trotzdemAnlegen") : audience === NOMINATED ? tr("anlegenNominieren") : audience ? tr("anlegenTeilgruppe", { name: subgroups?.subgroups.find((g) => g.id === audience)?.name ?? "" }) : tr("anlegenUndElternVon", { v1: team?.name ?? tr("team") })}</Button><a href={homePath(me)}>{tr("abbrechen")}</a></Actions>
       </Surface>
     </Shell>
   );

@@ -72,7 +72,7 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 ## 2f. Teams und Kader: Teilgruppen und Nominierung (M14)
 
-- **Zweck:** Termine und Mitteilungen gezielt an einen Teil des Teams richten (z. B. Torhüter) und einzelne Spieler zu einem Termin einladen (Nominierung), etwa Spieler aus einem Zweitteam oder Gäste.
+- **Zweck:** Termine und Mitteilungen gezielt an einen Teil des Teams richten (z. B. Torhüter) und einzelne Spieler zu einem Termin einladen (Nominierung), etwa Spieler aus einem Zweitteam, Gäste oder den Kader für ein Spiel oder Turnier.
 - **Betroffene:** Spieler des Teams; deren Eltern sehen das Ergebnis (welche Termine ihr Kind betreffen).
 - **Daten:** Name der Teilgruppe und ihre Mitglieder; je Termin die nominierten Spieler mit Zeitpunkt und nominierender Person; je Teamzugehörigkeit Art (Stammteam, Zweitteam, Gast), Termine (alle oder nur nominierte) und Position im Team.
 - **Wer sieht was:** Trainerstab und wer das Team über Rechte sieht: alle Teilgruppen mit Mitgliedern und alle Nominierungen. Spieler und Eltern sehen nur die Teilgruppen ihres Kindes ohne die Namen der anderen und nur Termine, zu denen ihr Kind eingeladen ist.

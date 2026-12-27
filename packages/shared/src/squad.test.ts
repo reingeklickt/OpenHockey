@@ -17,6 +17,9 @@ describe("M14: Regel „eingeladen“ (reine Fassung)", () => {
     expect(invitedBy({ teamId: T, subgroupId: null, startsAt: at }, { ...p, nominated: false })).toBe(false);
     expect(invitedBy({ teamId: T, subgroupId: S, startsAt: at }, { ...p, nominated: false })).toBe(false);
     expect(invitedBy({ teamId: T, subgroupId: S, startsAt: at }, { memberships: [m()], subgroupIds: [], nominated: true })).toBe(true);
+    // Termin nur für Nominierte: auch das Stammteam braucht eine Nominierung.
+    expect(invitedBy({ teamId: T, subgroupId: null, nominatedOnly: true, startsAt: at }, { memberships: [m()], subgroupIds: [], nominated: false })).toBe(false);
+    expect(invitedBy({ teamId: T, subgroupId: null, nominatedOnly: true, startsAt: at }, { memberships: [m()], subgroupIds: [], nominated: true })).toBe(true);
   });
   it("ohne Zugehörigkeit zum Terminbeginn nie, auch nicht nominiert", () => {
     const ended = m({ validTo: new Date("2027-01-01T00:00:00Z") });

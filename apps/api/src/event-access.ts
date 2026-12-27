@@ -14,7 +14,7 @@ export function groupTaskEventIds(actor: ActorContext): SQL | null {
 
 /**
  * M14 (D1): Spieler und Eltern sehen nur Termine, zu denen der Spieler eingeladen ist (Teilgruppe, Nominierung).
- * Termine ohne Teilgruppe sieht weiter, wer gerade mit „alle Termine“ im Team ist, auch vergangene vor dem Eintritt (wie bisher).
+ * Termine für das ganze Team sieht weiter, wer gerade mit „alle Termine“ im Team ist, auch vergangene vor dem Eintritt (wie bisher).
  * Bedingung über die Spalten von `events`; `null`, wenn die Person keinen Spieler-Bezug hat.
  */
 export function playerPathEventCond(actor: ActorContext, now: Date): SQL | null {
@@ -22,7 +22,7 @@ export function playerPathEventCond(actor: ActorContext, now: Date): SQL | null 
   if (ids.length === 0) return null;
   return sql`exists (select 1 from unnest(array[${sql.join(ids.map((i) => sql`${i}::uuid`), sql`, `)}]) as pp(id) where
     ${invitedSql(EVENT_COLUMNS, sql`pp.id`)}
-    or (${s.events.subgroupId} is null and exists (select 1 from team_memberships cm where cm.player_id = pp.id and cm.team_id = ${s.events.teamId}
+    or (${s.events.subgroupId} is null and not ${s.events.nominatedOnly} and exists (select 1 from team_memberships cm where cm.player_id = pp.id and cm.team_id = ${s.events.teamId}
       and cm.events_scope = 'all' and cm.valid_from <= ${now.toISOString()}::timestamptz and (cm.valid_to is null or cm.valid_to > ${now.toISOString()}::timestamptz))))`;
 }
 
@@ -49,7 +49,7 @@ export function teamEventsCond(actor: ActorContext, now: Date, teams: readonly s
  * `groupTasks`: auch über einen Dienst einer eigenen Gruppe sichtbar (`access: "group_task"`). Nur Endpunkte, die damit
  * umgehen (Termin, Dienste), setzen es; Zusagen und Fahrten bleiben beim Teambezug.
  */
-export async function loadEventFor(db: Db, id: string, actor: ActorContext, opts: { groupTasks?: boolean } = {}) {
+export async function loadEventFor(db: Db | Tx, id: string, actor: ActorContext, opts: { groupTasks?: boolean } = {}) {
   const [row] = await db
     .select({ event: s.events, team: s.teams })
     .from(s.events).innerJoin(s.teams, eq(s.teams.id, s.events.teamId)).where(eq(s.events.id, id));

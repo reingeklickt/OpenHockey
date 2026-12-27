@@ -1055,13 +1055,22 @@
       "nurNominierteTermine": "nur nominierte Termine",
       "andereTeilgruppe": "andere Teilgruppe",
       "nominierungSpeichern": "Nominierung speichern",
-      "nominierteSehenDenTermin": "Nominierte sehen den Termin und können zusagen. Nimmst du jemanden heraus, fallen seine Zusage und Mitfahrt weg.",
-      "nominiertDieElternBekommen": "{v1} nominiert, die Eltern bekommen eine Einladung."
+      "nominierteSehenDenTermin": "Nominierte sehen den Termin und können zusagen. Nimmst du jemanden heraus, fallen seine Zusage und Mitfahrt weg, ebenso Fahrten und Dienste seiner Familie.",
+      "nominiertDieElternBekommen": "{v1} nominiert, die Eltern bekommen eine Einladung.",
+      "alleEingeladen": "Zu diesem Termin ist das ganze Team eingeladen. Du kannst stattdessen nur einzelne Spieler einladen.",
+      "umstellen": "Nur nominierte Spieler einladen",
+      "umstellenFrage": "Nur nominierte Spieler einladen?",
+      "umstellenText": "Danach wählst du die Spieler aus. Wer schon zugesagt hat oder in der Aufstellung steht, ist gleich nominiert. Alle anderen sehen den Termin nicht mehr, ihre Antworten und Mitfahrten fallen weg. Haben sie selbst eine Fahrt angeboten oder einen Dienst übernommen, entfällt das ebenfalls, und alle Betroffenen bekommen eine Nachricht.",
+      "nurNominierteZaehler": "{count} von {total} Spielern ausgewählt. Nur Nominierte sehen den Termin und können zusagen.",
+      "alleWaehlen": "Alle auswählen",
+      "keinenWaehlen": "Auswahl aufheben"
     },
     "zurueckHeute": "Heute",
     "zurueckTermine": "Termine",
     "karteOeffnen": ", Karte öffnen",
-    "inKalender": "In meinen Kalender übernehmen"
+    "inKalender": "In meinen Kalender übernehmen",
+    "nurNominierte": "Nur nominierte Spieler",
+    "nurNominierteHinweis": "Nur nominierte Spieler und ihre Eltern sehen den Termin. Wer schon zugesagt hat oder in der Aufstellung steht, ist gleich nominiert. Alle anderen Antworten und Mitfahrten fallen weg."
   },
   "extras": {
     "dienste": "Helferdienste",
@@ -1604,7 +1613,10 @@
     "anlegenUndElternVon": "Anlegen und Eltern von {v1} benachrichtigen",
     "neuerTerminTeam": "Neuer Termin {team}",
     "anlegenTeilgruppe": "Anlegen und Eltern der Teilgruppe {name} benachrichtigen",
-    "eiszeitenFehler": "Die Eiszeiten des Teams konnten nicht geladen werden. Du kannst den Termin auch ohne Vorschlag anlegen."
+    "eiszeitenFehler": "Die Eiszeiten des Teams konnten nicht geladen werden. Du kannst den Termin auch ohne Vorschlag anlegen.",
+    "nurNominierte": "Nur nominierte Spieler",
+    "nurNominierteHinweis": "Nach dem Anlegen wählst du die Spieler aus. Nur sie und ihre Eltern bekommen eine Einladung und können zusagen. Bei einer Serie nominierst du für jeden Termin einzeln.",
+    "anlegenNominieren": "Anlegen und Spieler nominieren"
   },
   "training": {
     "plaene": "Pläne",

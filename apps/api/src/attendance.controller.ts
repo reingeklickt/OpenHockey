@@ -6,7 +6,7 @@ import { and, asc, eq, inArray, isNull, lte, notInArray, or, gt, sql } from "dri
 import {
   attendanceSchema, can, localDate, prefillAttendance, reportQuerySchema, type ActorContext, type AttendanceStatus,
 } from "@openhockey/shared";
-import { invitedPlayersAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
+import { invitedPlayersAt, invitedSql, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone, loadEventFor } from "./event-access";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
@@ -179,7 +179,7 @@ export class AttendanceController {
       .where(inArray(s.attendance.eventId, ids))
       .groupBy(s.attendance.playerId, s.players.firstName, s.players.lastName, s.players.anonymizedAt)
       .orderBy(asc(s.players.lastName), asc(s.players.firstName)) : [];
-    // „Nicht erfasst“ je Spieler: vergangener Termin, Spieler zum Beginn im Kader, aber ohne gespeicherte Anwesenheit.
+    // „Nicht erfasst“ je Spieler: vergangener Termin, Spieler zum Beginn im Kader und eingeladen, aber ohne gespeicherte Anwesenheit.
     const pastIds = counted.filter((e) => e.startsAt <= new Date()).map((e) => e.id);
     const missing = pastIds.length ? (await this.db.execute<{ player_id: string; first_name: string; last_name: string; n: number }>(sql`
       select tm.player_id, p.first_name, p.last_name, count(*)::int as n
@@ -188,6 +188,7 @@ export class AttendanceController {
       join players p on p.id = tm.player_id and p.anonymized_at is null
       where e.id in (${sql.join(pastIds.map((x) => sql`${x}`), sql`, `)})
         and not exists (select 1 from attendance a where a.event_id = e.id and a.player_id = tm.player_id)
+        and ${invitedSql({ id: sql`e.id`, teamId: sql`e.team_id`, subgroupId: sql`e.subgroup_id`, startsAt: sql`e.starts_at` }, sql`tm.player_id`)}
       group by tm.player_id, p.first_name, p.last_name`)).rows : [];
     const missingBy = new Map(missing.map((m) => [m.player_id, m]));
     const trainings = counted.filter((e) => e.type === "training");

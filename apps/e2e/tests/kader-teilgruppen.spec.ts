@@ -77,6 +77,61 @@ test.describe.serial("M14: Teilgruppen und Nominieren", () => {
     await expect(page.getByText(`Teilgruppe ${group} gelöscht.`)).toBeVisible();
   });
 
+  test("Spiel: von allen auf nur nominierte Spieler umstellen, dann den Kader wählen", async ({ page, browser }) => {
+    const place = `Kaderhalle E2E ${Date.now()}`;
+    await login(page, users.coach);
+    await page.goto("/me");
+    await openNewEvent(page);
+    await page.getByLabel("Art").selectOption("game");
+    await page.getByLabel("Beginn").fill(futureLocal(46, "18:00"));
+    await page.getByLabel("Ende").fill(futureLocal(46, "20:00"));
+    await page.getByLabel("Ort", { exact: true }).fill(place);
+    await page.getByRole("button", { name: /^Anlegen und Eltern von/ }).click();
+    await expect(page).toHaveURL(HOME);
+    await page.goto("/me");
+    await page.locator("section", { hasText: place }).getByRole("link", { name: /Details/ }).click();
+    const section = page.getByRole("region", { name: "Nominieren" });
+    await section.getByRole("button", { name: "Nur nominierte Spieler einladen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Nur nominierte Spieler einladen" }).click();
+    await expect(section.getByText(/^0 von \d+ Spielern ausgewählt/)).toBeVisible();
+    await section.getByRole("checkbox", { name: /Anna Muster/ }).check();
+    await section.getByRole("button", { name: "Nominierung speichern" }).click();
+    await expect(page.getByText("1 Spieler nominiert, die Eltern bekommen eine Einladung.")).toBeVisible();
+
+    const petra = await browser.newPage();
+    await login(petra, users.parent);
+    await expect(petra.locator("section", { hasText: place })).toContainText("Anna");
+    await petra.close();
+    const other = await browser.newPage();
+    await login(other, users.parent1);
+    await expect(other.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(other.locator("section", { hasText: place })).toHaveCount(0);
+    await other.close();
+    await page.getByRole("button", { name: "Termin absagen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Absagen" }).click();
+    await expect(page.getByText("Dieser Termin fällt aus.")).toBeVisible();
+  });
+
+  test("Turnier gleich nur für Nominierte anlegen führt zur Auswahl", async ({ page }) => {
+    await login(page, users.coach);
+    await page.goto("/me");
+    await openNewEvent(page);
+    await page.getByLabel("Art").selectOption("tournament");
+    await page.getByLabel("Beginn").fill(futureLocal(47, "09:00"));
+    await page.getByLabel("Ende").fill(futureLocal(47, "17:00"));
+    await page.getByLabel("Für wen").selectOption({ label: "Nur nominierte Spieler" });
+    await page.getByLabel("Ort", { exact: true }).fill("Turnierhalle E2E");
+    await page.getByRole("button", { name: "Anlegen und Spieler nominieren" }).click();
+    await expect(page).toHaveURL(/\/events\/[0-9a-f-]+#nominieren$/);
+    const section = page.getByRole("region", { name: "Nominieren" });
+    await section.getByRole("button", { name: "Alle auswählen" }).click();
+    await section.getByRole("button", { name: "Nominierung speichern" }).click();
+    await expect(page.getByText(/Spieler nominiert, die Eltern bekommen eine Einladung/)).toBeVisible();
+    await page.getByRole("button", { name: "Termin absagen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Absagen" }).click();
+    await expect(page.getByText("Dieser Termin fällt aus.")).toBeVisible();
+  });
+
   test("Stammdaten: zweites Team wird Zweitteam mit nur nominierten Terminen, Art lässt sich ändern", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/stammdaten");
