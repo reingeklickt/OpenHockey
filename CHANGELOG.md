@@ -1,11 +1,13 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.11.0] - 2026-12-27
+
+Vierzehnte Alpha-Version: Einschätzungen und Spielvorbereitung für den Trainerstab, Import aller Vereinsdaten aus CSV-Dateien, Fitnessdaten vom Konto beim Anbieter, Erweiterungen von außen, automatische Erkennung im Video und HTTPS als Zusatzdienst. Alle neuen Bereiche mit sensiblen Daten sind Standard aus. **Vor dem Update lesen:** Port 3000 ist ohne weitere Angabe nur noch auf dem Server selbst erreichbar, und Mails gehen nur noch verschlüsselt an den Mailserver ([Betrieb](docs/Betrieb.md#update)).
 
 Acht Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle für Vereinswechsel), 0048 entfernt die Spielfähigkeit aus alten Einträgen im Audit-Log, 0049 (Einschätzungen und Spielvorbereitung), 0050 (Fitness-Anbieter), 0051 (Erweiterungen), 0052 (Erkennung im Video) und 0053 (Prüfung von Videos, übernimmt den Spieltag in vorhandene Videos) ergänzen nur, 0054 ergänzt die Mindestzahl erfasster Tage je Team und stellt den Ruhepuls auf „ohne Wertung“.
 
 ### Neu
-- **Einschätzungen** (Bereich, Standard aus): Cheftrainer und Co-Trainer halten Punkte zu eigenen Kriterien des Vereins, Stärken und nächste Ziele je Spieler fest und geben sie für Spieler und Eltern frei. Ohne Gesamtwert und Rangliste, Löschung nach 24 Monaten, enthalten in der Auskunft; neues Recht `assessment:manage`.
+- **Einschätzungen** (Bereich, Standard aus): Cheftrainer und Co-Trainer halten Punkte zu eigenen Kriterien des Vereins, Stärken und nächste Ziele je Spieler fest und geben sie für Spieler und Eltern frei. Ohne Gesamtwert und Rangliste, Löschung nach 24 Monaten, enthalten in der Auskunft (Namen anderer Spieler geschwärzt); neues Recht `assessment:manage`.
 - **Fitnessdaten vom Konto beim Anbieter** (#171, zuerst Polar Flow): Der Verein hinterlegt eigene Zugangsdaten, Spieler oder Eltern willigen ein und verbinden ihr Konto. Danach kommen Trainingsminuten, Anstrengung und Schlafdauer von selbst. Steht eine Einheit auch im Fragebogen, zählt sie für die Belastung nur einmal. Der Widerruf löscht die Werte und beendet die Verbindung. Geprüft gegen einen Nachbau der Schnittstelle, noch nicht mit einem echten Konto.
 - **Erweiterungen von außen** (#56, Standard aus): Der Betreiber installiert eigene Dienste neben OpenHockey, jeder Verein schaltet sie einzeln ein und sieht vorher Lizenz, Quellcode, Datenzugriff und Löschfrist. Sie lesen nur Teams, Termine oder Spielernamen, nie Kontakte oder Gesundheitsdaten, und werden über Löschungen informiert. Mit Beispiel und [Anleitung](docs/Erweiterungen.md).
 - **Automatische Erkennung im Video** (#55, Standard aus): Ein eigener Dienst zählt je Sekunde die Personen im Bild und zeichnet sie im Standbild ein, ohne Namen und ohne Zuordnung zu Spielern. Läuft auf dem eigenen Server auch ohne Grafikkarte. Den Puck erkennt das mitgelieferte Modell nicht ([Anleitung](docs/Video-Analyse.md)).
@@ -23,7 +25,7 @@ Acht Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Belastung: Ein Tag ohne Angabe zählt nicht mehr als Tag ohne Belastung. Das Verhältnis der letzten 7 zu den letzten 28 Tagen erscheint erst, wenn mindestens 21 der 28 Tage erfasst oder als Ruhetag bestätigt sind. Nach dem Update steht deshalb bei vielen Spielern zunächst „zu wenig erfasst“, bis Ruhetage eingetragen sind (#280).
 - Ruhepuls: Ein niedrigerer Wert gilt nicht mehr als besser, weder bei den Vitalwerten noch bei Werten aus Uhr oder App. Der Verlauf steht ohne Wertung da, eine deutliche Abweichung heißt „ungewöhnlich“ (#281).
 - Video: Fällt die Einwilligung für ein Kind weg, das beim Dreh unter 14 war, bekommt der Trainerstab einen Hinweis und entscheidet je Video innerhalb von 14 Tagen: nicht zu erkennen, durch eine geschnittene Fassung ersetzen oder löschen. Ohne Entscheidung ist das Video gesperrt. Das gilt auch, wenn die Daten des Kindes gelöscht werden, und einmalig nach dem Update für ältere Widerrufe.
-- Video: Für die Sperre bei Spielern unter 14 zählen Alter und Kader am Spieltag statt am Tag des Hochladens.
+- Video: Für die Sperre bei Spielern unter 14 zählt das Alter am Spieltag statt am Tag des Hochladens. Geprüft werden alle, die am Spieltag oder beim Hochladen im Kader waren.
 - Datenschutzunterlagen: neue ausfüllbare [Folgenabschätzung](docs/datenschutz/DSFA-Vorlage.md) und ein [Muster für die Absprache mit einer Physiopraxis](docs/datenschutz/Muster-Absprache-Physiopraxis.md); die Datenschutzhinweise nennen jetzt die ausdrückliche Einwilligung für Gesundheitsdaten. Neu ist auch der Hinweis, dass die Pflicht zur Folgenabschätzung eine datenschutzbeauftragte Person nötig macht.
 - Betrieb: Die Web-App ist auf Port 3000 ohne weitere Angabe nur noch auf dem Server selbst erreichbar. Wer den TLS-Proxy auf einem anderen Rechner betreibt und `WEB_PORT` nicht gesetzt hat, muss das vor dem Update eintragen ([Betrieb](docs/Betrieb.md#update)).
 - Mails gehen im Betrieb nur noch verschlüsselt an den Mailserver. Bietet er das nicht an, scheitert der Versand sichtbar, statt Einladungslinks offen zu verschicken.
@@ -36,22 +38,11 @@ Acht Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Der Anzeigename lässt sich nicht mehr an der App vorbei ändern: Von der Anmeldung sind nur noch die Endpunkte erreichbar, die die App nutzt.
 - „Passwort vergessen“ wartet nicht mehr auf den Mailserver. Bisher ließ sich an der Dauer erkennen, ob es zu einer E-Mail ein Konto gibt.
 - Betrieb: Die Web-App läuft im Container ohne root.
-- Betrieb: Nach dem Einspielen einer Sicherung ohne Löschliste (neuer Server) gelten alte Anmeldungen und Links zum Passwort-Setzen nicht mehr, wie schon bisher mit Löschliste.
-- Betrieb: Der mitgelieferte TLS-Proxy schwärzt geheime Schlüssel in Adressen auch in Fehlermeldungen, zum Beispiel während eines Neustarts der Web-App.
-- Daten importieren: Trainingspläne werden nicht mehr mit privaten Übungen anderer Personen verknüpft.
 - Video: Wird ein Video nach einem Widerruf gesperrt, enden auch schon ausgestellte Abspiel-Links sofort. Bisher liefen sie bis zu 4 Stunden weiter.
-- Fitnessdaten: Wer die Einwilligung widerruft oder den Anbieter entfernt, während gerade ein Konto verbunden wird, beendet auch diese Verbindung.
 - Vitalwerte: Wird die Einwilligung widerrufen, während gerade ein Wert gespeichert wird, bleibt kein Wert zurück.
-- Betrieb: Der mitgelieferte TLS-Proxy schwärzt auch die Zieladresse nach der Anmeldung (`next=`). Wer einen eigenen Proxy nutzt, ergänzt das in dessen Protokoll ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
+- Betrieb: Auch die Zieladresse nach der Anmeldung (`next=`) kann geheime Schlüssel enthalten. Der neue mitgelieferte TLS-Proxy schwärzt sie; wer einen eigenen Proxy nutzt, ergänzt das in dessen Protokoll ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
 
 ### Behoben
-- Daten importieren: Zwei Spiele gegen denselben Gegner am selben Tag bleiben getrennt, ein Ergebnis überschreibt kein Spiel, das gerade erfasst wird, und Zeilen mit mehr Einträgen als Spalten sind ein Zeilenfehler.
-- Daten importieren: Die Vorschau verrät nicht mehr, ob eine E-Mail schon ein Konto in einem anderen Verein hat. Neue und bekannte Personen ergeben dieselben Zahlen und Meldungen. Bestätigt eine Person mit Konto die Einladung, gelten jetzt auch Zeitraum, Funktion und Lizenzen aus der Datei. Dieselbe E-Mail bei zwei Spielern oder zwei eigene E-Mails bei einem Spieler sind ein Zeilenfehler.
-- Auskunft: In den Texten der Einschätzungen sind Namen anderer Spieler geschwärzt, wie schon bei den Videos. Beim Anonymisieren verschwindet der Name eines Spielers auch aus Einschätzungen anderer Spieler und aus Spielvorbereitungen.
-- Einschätzungen: Wer das Recht über eine Gruppe hat, ohne Trainer zu sein, findet sie jetzt im Menü unter „Leistung“.
-- Daten importieren: Die Vorlagen lassen sich beliebig oft herunterladen. Bisher kam nach fünf Vorlagen für 15 Minuten „Zu viele Versuche“, obwohl es zwölf Bereiche gibt.
-- Einschätzungen: Ist ein Spieler in zwei Teams, ist bei einer neuen Einschätzung das Team vorgewählt, aus dessen Liste man kommt, und der Rückweg führt dorthin.
-- Heute im Team: Lange Angaben zur Belastung stehen am Rechner ganz in der Tabelle, statt rechts abgeschnitten zu sein.
 - Oberfläche (Design-Durchgang über alle Seiten): Der Kader steht wieder in geraden Spalten, und „nicht verfügbar“ wird dort nicht mehr abgeschnitten. Rückwege stehen auf allen Unterseiten an derselben Stelle. Breite Tabellen (Statistik, Richtwerte, Soll-Ist) nutzen den Platz am Rechner und lassen sich mit der Tastatur verschieben. Werte eines Tests haben überall gleich viele Nachkommastellen. Soll-Ist zeigt ohne Richtwert „–“ statt „0 von 26“. Der Kalender beginnt am Handy bei heute, frühere Tage stehen hinter einem Knopf. Kleine Texte, zu kleine Tippflächen, schwache Kontraste und fehlende Abstände sind behoben.
 - Wiederherstellen einer Sicherung: Seitdem gelöschte Spieler und Konten, widerrufene Einwilligungen, gelöschte Gesundheitseinträge und gelöschte Einschätzungen kommen nicht mehr zurück. Alte Anmeldungen und Links zum Passwort-Setzen gelten danach nicht mehr.
 - Das Audit-Log nennt bei der Spielfähigkeit nicht mehr den Wert. Alte Einträge bereinigt die Migration 0048.
@@ -72,13 +63,13 @@ Acht Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Richtwerte: Wer den Altersbezug umstellt, verliert offene Änderungen an den Altersklassen nicht mehr. Die Verteilung im Verein zeigt immer den zuletzt gewählten Test und lässt sich nach einem Ladefehler neu laden.
 - Teamvergleich: Ein Team mit nur einem Testtag zeigt den letzten Wert, auch wenn vorher „Zwei Testtage“ gewählt war. Wer zu keinem Team gehört, sieht einen Hinweis statt „Lädt …“.
 - Nach dem Setzen eines neuen Passworts bestätigt die Anmeldeseite, dass es gespeichert ist.
-- Fitnessdaten: Nach der Anmeldung beim Anbieter klappt das Verbinden auch, wenn man sich bei OpenHockey erst wieder anmelden muss. Wer dasselbe Konto gleich nach einem Widerruf neu verbindet, verliert die neue Freigabe nicht mehr.
-- Heute im Team: Bei weniger als fünf früheren Antworten steht „beantwortet“ statt „wie sonst“, und wer nicht im Kader steht, gilt nicht mehr als verfügbar.
-- Einschätzungen: Speichern und gleichzeitiges Ändern der Kriterien blockieren sich nicht mehr. „Kriterien anlegen“ führt direkt zum Abschnitt, auch auf Englisch.
-- Automatische Erkennung im Video: Ein gelöschter und neu angeforderter Auftrag bekommt kein Ergebnis des alten Laufs, die Löschfrist gilt auch während eines langen Laufs, und abgebrochene Läufe lassen keine Dateien offen. Klappt eine Abfrage des Fortschritts nicht, verschwindet die Fehlermeldung mit der nächsten Antwort.
-- Erweiterungen: Bei einem langen Rückstau tragen Meldungen die Zeit des Versands. Bisher konnten Dienste sie als veraltet ablehnen. Das mitgelieferte Beispiel nimmt Meldungen nur noch bis 64 KB an.
 - Erfassen am Testtag, Live-Erfassung und Zusagen ohne Netz: Wer einen Wert korrigiert, während der vorige noch gesendet wird, verliert die Korrektur nicht mehr, wenn der Server den vorigen Wert ablehnt (#278).
 - Englische Oberfläche: Warum eine Video-Umwandlung gescheitert ist, steht in der Videoliste auf Englisch statt auf Deutsch.
+
+### Für Entwickler
+- Neue Abhängigkeiten: `oauth4webapi` und `standardwebhooks` (beide MIT) in der API, `onnxruntime-node` (MIT) und das Modell YOLOX-s (Apache-2.0) nur im Analyse-Dienst, Caddy (Apache-2.0) nur im Zusatzdienst für HTTPS, `fake-indexeddb` (Apache-2.0) nur in Tests.
+- Neue Prüfungen in der CI: `pnpm lint` (ESLint), `pnpm deadcode` (knip) und ShellCheck. Altfunde stehen gezählt in `eslint-suppressions.json`, die Zahlen dürfen nur sinken.
+- `pnpm --filter @openhockey/api export:testverein-csv` gibt den Testverein als CSV-Dateien für den Datenimport aus.
 
 ## [0.10.1] - 2026-12-25
 

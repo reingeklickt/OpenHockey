@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 25.12.2026, Version 0.10.1.
+Stand: 27.12.2026, Version 0.11.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -34,9 +34,12 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | Vereinfachte Oberfläche | Navigation je Rolle, Terminliste mit „Für dich zu tun“, Zusagen ohne Netz, Darstellung hell, dunkel und mit hohem Kontrast | 0.9.1 | [DESIGN.md](../DESIGN.md) |
 | Einzelne Erweiterungen | Maßnahmen über mehrere Teams, Kaderplanung, Kaderliste als CSV, Video II (Zeichnen, Zeitlupe, Vergleich), S3-Speicher für Videos, Mailversand über Microsoft 365 ohne Passwort | 0.9.1 | |
 | Ersteinrichtung und Testpakete | Start ohne Testdaten mit Einrichtung im Browser, Testverein aus einer Datei, Tests und Testsets als Vorgabe des Verbands je Altersklasse, Testpakete mit Richtwerten einlesen, Widerruf der eigenen Einwilligung durch Eltern auch ab der Altersgrenze | 0.10.0 | [Testpakete](Testpakete.md), [Testverein](Testverein-Datei.md) |
-| Anbindungen | Fitnessdaten vom Konto beim Anbieter (zuerst Polar Flow), Erweiterungen von außen als eigene Dienste | nächste Version | [Erweiterungen](Erweiterungen.md) |
-| Video III | Personen im Bild automatisch erkennen, eigener Dienst über einen Adapter, Standard aus | nächste Version | [Erkennung](Video-Analyse.md) |
-| Trainerstab | Einschätzungen mit eigenen Kriterien (Standard aus), Spielvorbereitung mit früheren Spielen gegen den Gegner, „Heute im Team“ | nächste Version | |
+| Anbindungen | Fitnessdaten vom Konto beim Anbieter (zuerst Polar Flow), Erweiterungen von außen als eigene Dienste | 0.11.0 | [Erweiterungen](Erweiterungen.md) |
+| Video III | Personen im Bild automatisch erkennen, eigener Dienst über einen Adapter, Standard aus | 0.11.0 | [Erkennung](Video-Analyse.md) |
+| Trainerstab | Einschätzungen mit eigenen Kriterien (Standard aus), Spielvorbereitung mit früheren Spielen gegen den Gegner, „Heute im Team“ | 0.11.0 | |
+| Datenimport | Saisons, Teams, Hallen, Spieler, Trainerstab, Trainings, Spielplan, Dienste, Trainingspläne und Leistungstests aus CSV-Dateien, Vereinswechsel und Wechselfrist, Testverein über zwei Saisons | 0.11.0 | [Datenimport](Datenimport.md) |
+| Belastung | Ruhetage statt Lücken, Mindestzahl erfasster Tage je Team, Ruhepuls ohne Wertung | 0.11.0 | [Belastung](Belastung.md) |
+| Schutz sensibler Daten, Paket 1 | HTTPS als Zusatzdienst, Mail nur verschlüsselt, Löschungen überstehen eine Wiederherstellung, Fassung der Einwilligungstexte | 0.11.0 | [Plan](Sensible-Daten-Plan.md) |
 
 ## Version 0.9.0
 
@@ -46,7 +49,7 @@ Mit 0.9.0 ist der [Plan bis 0.9.0](v0.9.0-Plan.md) umgesetzt: Mehrsprachigkeit, 
 
 Bevor der erste echte Verein OpenHockey nutzt:
 
-- rechtliche Prüfung der Unterlagen in [`datenschutz/`](datenschutz/), für die neuen Bereiche mit den Prüflisten zu Gesundheit (#33), Video (#49) und [Vitalwerten](datenschutz/Pruefliste-Vitalwerte.md) und einer vollen DSFA vor dem Einschalten
+- rechtliche Prüfung der Unterlagen in [`datenschutz/`](datenschutz/), dabei die drei offenen Fragen für eine Anwältin oder einen Anwalt (#282), für die neuen Bereiche mit den Prüflisten zu [Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Video](datenschutz/Pruefliste-Video.md) und [Vitalwerten](datenschutz/Pruefliste-Vitalwerte.md) und einer vollen DSFA vor dem Einschalten
 - Checkliste in [Betrieb.md](Betrieb.md) auf einem echten Server
 - Push und Kalender-Abo auf echten Geräten testen
 - bekannte Restfehler aus dem [CHANGELOG](../CHANGELOG.md) beheben
@@ -57,6 +60,6 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| Schutz sensibler Daten | Zweiter Faktor, Leseprotokoll für Wellness und Belastung, verschlüsselte Sicherung, Löschungen überstehen eine Wiederherstellung, HTTPS als Zusatzdienst; Paket 2 ist nötig, bevor ein echter Verein sensible Bereiche einschaltet, siehe [Plan](Sensible-Daten-Plan.md) |
+| Schutz sensibler Daten, Paket 2 | Zweiter Faktor, Leseprotokoll für Wellness, Belastung und Fitnessdaten, Auskunft für Admins ohne Gesundheitsteil, verschlüsselte Sicherung; nötig, bevor ein echter Verein sensible Bereiche einschaltet, siehe [Plan](Sensible-Daten-Plan.md) |
 | M22 Partner | Externe Partner des Vereins (z. B. Physiopraxis, Hallenbetreiber, Kooperationsverein) mit Ansprechpersonen und Absprachen, siehe [M22-Plan](M22-Plan.md) |
 | später | Puck-Erkennung mit eigenem Modell, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
