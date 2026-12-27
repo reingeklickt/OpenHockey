@@ -142,7 +142,7 @@ describe("M22: Partner, Ansprechpersonen, Absprachen", () => {
     await add({ title: "Unbefristet" }).expect(201);
     await admin.patch(`/partners/${id}/agreements/${soon}`).send({ validFrom: day(20) }).expect(400);
     const row = (await admin.get("/partners?kind=venue").expect(200)).body.partners;
-    expect(row).toEqual([expect.objectContaining({ id, agreements: 3, expired: 1, expiring: 1, ended: false })]);
+    expect(row).toEqual([expect.objectContaining({ id, agreements: 2, expired: 1, expiring: 1, ended: false })]);
     const d = (await admin.get(`/partners/${id}`).expect(200)).body;
     expect(d.agreements.map((x: { title: string; hint: string | null }) => [x.title, x.hint]).sort()).toEqual([["Alt", "expired"], ["Bald", "expiring"], ["Unbefristet", null]]);
     expect([d.groups[0].name, d.venues[0].name]).toEqual(["Hallenteam", "Halle Nord"]);

@@ -25,6 +25,26 @@ test.describe("Einschätzungen und Spielvorbereitung", () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByRole("button", { name: "Vorschläge übernehmen" }).click();
     await expect(page.getByRole("button", { name: "Schuss archivieren" })).toBeVisible();
+
+    // #286: Wechsel zwischen Bearbeiten und Neuanlage lässt Entwürfe stehen; Abbrechen und Speichern wirken nur auf ihr Formular.
+    const shot = page.getByRole("form", { name: "Schuss ändern" }), skating = page.getByRole("form", { name: "Schlittschuhlaufen ändern" }), fresh = page.getByRole("form", { name: "Kriterium anlegen" });
+    await page.getByRole("button", { name: "Schuss ändern" }).click();
+    await shot.getByLabel("Hinweis").fill("Entwurf A");
+    await page.getByRole("button", { name: "Schlittschuhlaufen ändern" }).click();
+    await skating.getByLabel("Hinweis").fill("Entwurf B");
+    await page.getByRole("button", { name: "Kriterium anlegen" }).click();
+    await fresh.getByLabel("Name").fill("Entwurf C");
+    await expect(shot.getByLabel("Hinweis")).toHaveValue("Entwurf A");
+    await skating.getByRole("button", { name: "Speichern" }).click();
+    await expect(skating).toHaveCount(0);
+    await expect(page.getByText(/^Schlittschuhlaufen.*Entwurf B/)).toBeVisible();
+    await expect(shot.getByLabel("Hinweis")).toHaveValue("Entwurf A");
+    await fresh.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(fresh).toHaveCount(0);
+    await expect(shot.getByLabel("Hinweis")).toHaveValue("Entwurf A");
+    await shot.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(page.getByText("Entwurf A")).toHaveCount(0);
+
     await page.getByRole("link", { name: /^Ben/ }).click();
     await page.getByRole("button", { name: "Neue Einschätzung" }).click();
     await page.getByRole("group", { name: /^Schuss/ }).getByRole("radio", { name: "4" }).check();

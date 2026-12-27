@@ -46,6 +46,7 @@ Neun Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 - Betrieb: Der mitgelieferte TLS-Proxy schwärzt auch die Zieladresse nach der Anmeldung (`next=`). Wer einen eigenen Proxy nutzt, ergänzt das in dessen Protokoll ([Betrieb](docs/Betrieb.md#tls-proxy-davor)).
 
 ### Behoben
+- Kriterien für Einschätzungen: Wer beim Bearbeiten ein anderes Kriterium öffnet oder ein neues anlegt, verliert seine Eingaben nicht mehr. Mehrere Formulare dürfen zugleich offen sein (#286).
 - Daten importieren: Zwei Spiele gegen denselben Gegner am selben Tag bleiben getrennt, ein Ergebnis überschreibt kein Spiel, das gerade erfasst wird, und Zeilen mit mehr Einträgen als Spalten sind ein Zeilenfehler.
 - Daten importieren: Die Vorschau verrät nicht mehr, ob eine E-Mail schon ein Konto in einem anderen Verein hat. Neue und bekannte Personen ergeben dieselben Zahlen und Meldungen. Bestätigt eine Person mit Konto die Einladung, gelten jetzt auch Zeitraum, Funktion und Lizenzen aus der Datei. Dieselbe E-Mail bei zwei Spielern oder zwei eigene E-Mails bei einem Spieler sind ein Zeilenfehler.
 - Auskunft: In den Texten der Einschätzungen sind Namen anderer Spieler geschwärzt, wie schon bei den Videos. Beim Anonymisieren verschwindet der Name eines Spielers auch aus Einschätzungen anderer Spieler und aus Spielvorbereitungen.

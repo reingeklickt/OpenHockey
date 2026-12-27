@@ -6,6 +6,7 @@ import { FileText, Mail, Pencil, Phone, Plus, Trash2, UserRound } from "lucide-r
 import { AGREEMENT_STATUSES, formatPhone, type AgreementStatus } from "@openhockey/shared";
 import { api } from "../../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, Section, SelectField, Shell, StatusPill, Surface, TextArea, WhoSees, useConfirm, useToast } from "../../../lib/ui";
+import { useOpenForms } from "../../../lib/open-forms";
 import { dayText, KindField, kindOf, partnerBody, PartnerFields, textOf, useKindLabel, type PartnerFieldValues } from "../parts";
 import a from "../../ansichten.module.css";
 import v from "../../verwaltung.module.css";
@@ -135,7 +136,7 @@ function EndForm({ d, act, onDone }: { d: Detail; act: Act; onDone: () => void }
 function Contacts({ d, act }: { d: Detail; act: Act }) {
   const t = useTranslations("partner");
   const confirm = useConfirm();
-  const [open, setOpen] = useState<string | null>(null);
+  const forms = useOpenForms();
   const url = `/partners/${d.id}/contacts`;
   // Konten stehen nur zur Wahl, wenn die Person Gruppen verwaltet; ein schon verknüpftes bleibt sonst unverändert.
   const accounts = [...new Map(d.groups.flatMap((g) => g.members ?? []).map((x) => [x.userId, x.name])).entries()];
@@ -165,7 +166,7 @@ function Contacts({ d, act }: { d: Detail; act: Act }) {
   });
   return (
     <Section title={t("ansprechpersonen")}>
-      {sorted.length === 0 && open !== "new" && <EmptyState icon={UserRound}>{t("keineAnsprechpersonen")}</EmptyState>}
+      {sorted.length === 0 && !forms.has("new") && <EmptyState icon={UserRound}>{t("keineAnsprechpersonen")}</EmptyState>}
       {sorted.length > 0 && (
         <ul className={v.list}>
           {sorted.map((c) => (
@@ -185,20 +186,20 @@ function Contacts({ d, act }: { d: Detail; act: Act }) {
                 {c.former && <StatusPill tone="neutral">{t("frueher")}</StatusPill>}
                 {c.userId && <StatusPill tone="info">{t("hatKonto")}</StatusPill>}
               </div>
-              {d.canManage && open !== c.id && open !== `invite-${c.id}` && (
+              {d.canManage && !forms.has(c.id) && !forms.has(`invite-${c.id}`) && (
                 <Actions>
-                  <Button variant="plain" aria-label={t("eintragAendern", { name: c.name })} onPress={() => setOpen(c.id)}>{t("aendern")}</Button>
-                  {d.canInvite && !d.ended && !c.former && !c.userId && c.email && d.groups.length > 0 && <Button variant="plain" onPress={() => setOpen(`invite-${c.id}`)}>{t("einladen")}</Button>}
+                  <Button variant="plain" aria-label={t("eintragAendern", { name: c.name })} onPress={() => forms.open(c.id)}>{t("aendern")}</Button>
+                  {d.canInvite && !d.ended && !c.former && !c.userId && c.email && d.groups.length > 0 && <Button variant="plain" onPress={() => forms.open(`invite-${c.id}`)}>{t("einladen")}</Button>}
                   <Button variant="plain" aria-label={t("eintragLoeschen", { name: c.name })} onPress={async () => {
                     if (await confirm({ title: t("loeschenFrage", { name: c.name }), message: t("personLoeschenText"), confirm: t("loeschen"), danger: true })) await act(() => api(`${url}/${c.id}`, { method: "DELETE" }));
                   }}>{t("loeschen")}</Button>
                 </Actions>
               )}
-              {open === c.id && <div className={v.panel}><SaveForm label={t("eintragAendern", { name: c.name })} onCancel={() => setOpen(null)}
+              {forms.has(c.id) && <div className={v.panel}><SaveForm label={t("eintragAendern", { name: c.name })} onCancel={() => forms.close(c.id)}
                 save={(f) => act(() => api(`${url}/${c.id}`, { method: "PATCH", body: body(f) }), t("gespeichert"))}>{fields(c)}</SaveForm></div>}
-              {open === `invite-${c.id}` && (
+              {forms.has(`invite-${c.id}`) && (
                 <div className={v.panel}>
-                  <SaveForm label={t("personEinladen", { name: c.name })} submit={t("einladungSenden")} onCancel={() => setOpen(null)}
+                  <SaveForm label={t("personEinladen", { name: c.name })} submit={t("einladungSenden")} onCancel={() => forms.close(`invite-${c.id}`)}
                     save={(f) => act(() => api(`${url}/${c.id}/invite`, { method: "POST", body: { groupId: f.get("groupId") } }), t("eingeladen", { name: c.name }))}>
                     <SelectField label={t("gruppe")} name="groupId" hint={t("einladenHinweis")}>{d.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</SelectField>
                   </SaveForm>
@@ -208,9 +209,9 @@ function Contacts({ d, act }: { d: Detail; act: Act }) {
           ))}
         </ul>
       )}
-      {d.canManage && (open === "new" ? (
-        <SaveForm label={t("personHinzufuegen")} onCancel={() => setOpen(null)} save={(f) => act(() => api(url, { method: "POST", body: body(f) }), t("gespeichert"))}>{fields()}</SaveForm>
-      ) : <Actions><Button onPress={() => setOpen("new")}><Plus size={18} aria-hidden />{t("personHinzufuegen")}</Button></Actions>)}
+      {d.canManage && <div className={m.add}>{forms.has("new") ? (
+        <SaveForm label={t("personHinzufuegen")} onCancel={() => forms.close("new")} save={(f) => act(() => api(url, { method: "POST", body: body(f) }), t("gespeichert"))}>{fields()}</SaveForm>
+      ) : <Actions><Button onPress={() => forms.open("new")}><Plus size={18} aria-hidden />{t("personHinzufuegen")}</Button></Actions>}</div>}
     </Section>
   );
 }
@@ -221,7 +222,7 @@ function Agreements({ d, act }: { d: Detail; act: Act }) {
   const t = useTranslations("partner");
   const kind = useKindLabel("abspracheArt");
   const confirm = useConfirm();
-  const [open, setOpen] = useState<string | null>(null);
+  const forms = useOpenForms();
   const url = `/partners/${d.id}/agreements`;
   const range = (x: Agreement) => (x.validFrom && x.validTo ? t("vonBis", { from: dayText(x.validFrom), to: dayText(x.validTo) }) : x.validFrom ? t("ab", { date: dayText(x.validFrom) }) : x.validTo ? t("bis", { date: dayText(x.validTo) }) : t("unbefristet"));
   const fields = (x?: Agreement) => (
@@ -242,7 +243,7 @@ function Agreements({ d, act }: { d: Detail; act: Act }) {
   });
   return (
     <Section title={t("absprachen")}>
-      {d.agreements.length === 0 && open !== "new" && <EmptyState icon={FileText}>{t("keineAbsprachen")}</EmptyState>}
+      {d.agreements.length === 0 && !forms.has("new") && <EmptyState icon={FileText}>{t("keineAbsprachen")}</EmptyState>}
       {d.agreements.length > 0 && (
         <ul className={v.list}>
           {d.agreements.map((x) => (
@@ -254,24 +255,24 @@ function Agreements({ d, act }: { d: Detail; act: Act }) {
               <div className={m.pills}>
                 {x.hint ? <StatusPill tone={x.hint === "expired" ? "error" : "warning"}>{t(`hinweis.${x.hint}`)}</StatusPill> : <StatusPill tone={STATUS_TONE[x.status]}>{t(`status.${x.status}`)}</StatusPill>}
               </div>
-              {x.content && open !== x.id && <p className={m.content}>{x.content}</p>}
-              {d.canManage && open !== x.id && (
+              {x.content && !forms.has(x.id) && <p className={m.content}>{x.content}</p>}
+              {d.canManage && !forms.has(x.id) && (
                 <Actions>
-                  <Button variant="plain" aria-label={t("eintragAendern", { name: x.title })} onPress={() => setOpen(x.id)}>{t("aendern")}</Button>
+                  <Button variant="plain" aria-label={t("eintragAendern", { name: x.title })} onPress={() => forms.open(x.id)}>{t("aendern")}</Button>
                   <Button variant="plain" aria-label={t("eintragLoeschen", { name: x.title })} onPress={async () => {
                     if (await confirm({ title: t("loeschenFrage", { name: x.title }), message: t("abspracheLoeschenText"), confirm: t("loeschen"), danger: true })) await act(() => api(`${url}/${x.id}`, { method: "DELETE" }));
                   }}>{t("loeschen")}</Button>
                 </Actions>
               )}
-              {open === x.id && <div className={v.panel}><SaveForm label={t("eintragAendern", { name: x.title })} onCancel={() => setOpen(null)}
+              {forms.has(x.id) && <div className={v.panel}><SaveForm label={t("eintragAendern", { name: x.title })} onCancel={() => forms.close(x.id)}
                 save={(f) => act(() => api(`${url}/${x.id}`, { method: "PATCH", body: body(f) }), t("gespeichert"))}>{fields(x)}</SaveForm></div>}
             </li>
           ))}
         </ul>
       )}
-      {d.canManage && (open === "new" ? (
-        <SaveForm label={t("abspracheHinzufuegen")} onCancel={() => setOpen(null)} save={(f) => act(() => api(url, { method: "POST", body: body(f) }), t("gespeichert"))}>{fields()}</SaveForm>
-      ) : <Actions><Button onPress={() => setOpen("new")}><Plus size={18} aria-hidden />{t("abspracheHinzufuegen")}</Button></Actions>)}
+      {d.canManage && <div className={m.add}>{forms.has("new") ? (
+        <SaveForm label={t("abspracheHinzufuegen")} onCancel={() => forms.close("new")} save={(f) => act(() => api(url, { method: "POST", body: body(f) }), t("gespeichert"))}>{fields()}</SaveForm>
+      ) : <Actions><Button onPress={() => forms.open("new")}><Plus size={18} aria-hidden />{t("abspracheHinzufuegen")}</Button></Actions>}</div>}
     </Section>
   );
 }

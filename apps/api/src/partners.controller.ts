@@ -109,7 +109,7 @@ export class PartnersController {
         const hints = own.map((x) => agreementHint(x, today));
         return {
           id: p.id, name: p.name, kind: p.kind, startsOn: p.startsOn, endsOn: p.endsOn, visibility: p.visibility, ended: hasEnded(p.endsOn, today),
-          agreements: own.filter((x) => x.status === "active").length,
+          agreements: own.filter((x, i) => x.status === "active" && hints[i] !== "expired").length,
           expired: hints.filter((h) => h === "expired").length, expiring: hints.filter((h) => h === "expiring").length,
         };
       }),
