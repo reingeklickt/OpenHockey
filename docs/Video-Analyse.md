@@ -27,7 +27,7 @@ Eine Grafikkarte ist nicht nötig. Gemessen mit den voreingestellten zwei Prozes
 1. [Prüfliste Video](datenschutz/Pruefliste-Video.md) durchgehen und die Datenschutzhinweise ergänzen.
 2. In `.env`:
    ```bash
-   COMPOSE_PROFILES=video,video-analysis
+   COMPOSE_PROFILES=video,video-analysis   # mit dem mitgelieferten TLS-Proxy: tls,video,video-analysis
    VIDEO_ANALYSIS_URL=http://video-analysis:8095
    VIDEO_ANALYSIS_SECRET=<Ausgabe von: openssl rand -hex 32>
    VIDEO_ANALYSIS_THREADS=2
@@ -36,6 +36,8 @@ Eine Grafikkarte ist nicht nötig. Gemessen mit den voreingestellten zwei Prozes
 4. Der Admin des Vereins erlaubt die Erkennung unter **Video → Einstellungen**. Trainer starten sie danach am einzelnen Video.
 
 **Anderer Rechner:** Der Dienst darf überall laufen, zum Beispiel auf einem Rechner mit Grafikkarte. Dann `VIDEO_ANALYSIS_URL=https://…` setzen (unverschlüsselt geht nur im Compose-Netz). Gehört der Rechner nicht dem Verein, ist sein Betreiber Auftragsverarbeiter, denn er bekommt Bilder von Kindern.
+
+`PROVIDERS` und die `MODEL_…`-Werte unten wirken nicht über `.env`. Sie gehören in `docker-compose.override.yml` beim Dienst `video-analysis` unter `environment:`. Eine eigene Modelldatei dort zusätzlich als Volume einbinden; `MODEL_FILE` nennt den Pfad im Container.
 
 **Grafikkarte:** `onnxruntime-node` unterstützt CUDA unter Linux. Dafür im Dockerfile das Installationsskript zulassen, dem Container die Karte geben und `PROVIDERS=cuda,cpu` setzen. Das ist nicht getestet.
 
