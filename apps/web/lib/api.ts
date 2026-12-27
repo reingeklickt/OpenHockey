@@ -139,6 +139,8 @@ export interface Me {
   canViewOrg: boolean;
   /** #56: Erweiterungen mit einer Seite für diese Person. */
   hasExtensions?: boolean;
+  /** #325: Es gibt Lesezugriffe auf sensible Daten der eigenen Spieler, auch wenn die Bereiche jetzt aus sind. */
+  hasAccessLog?: boolean;
   /** M12: ungelesene Mitteilungen; null, wenn das Modul aus ist. */
   unreadAnnouncements: number | null;
 }

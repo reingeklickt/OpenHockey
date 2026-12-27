@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { isLocale } from "@openhockey/shared";
+import { isLocale, secondFactorCode } from "@openhockey/shared";
 import { Button, Field, Notice, Plain } from "../lib/ui";
 import { api, errorText, getClub, offlineText, setClub, type Me } from "../lib/api";
 import { PASSWORD_SET, safeNext } from "../lib/nextPath";
@@ -63,9 +63,9 @@ export default function Login() {
   async function submitCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const code = String(f.get("code") ?? "").replace(/\s+/g, "");
+    const { code, fromApp } = secondFactorCode(String(f.get("code") ?? ""));
     setBusy(true); setError("");
-    const res = await fetch(`/api/auth/two-factor/${/^\d{6}$/.test(code) ? "verify-totp" : "verify-backup-code"}`, {
+    const res = await fetch(`/api/auth/two-factor/${fromApp ? "verify-totp" : "verify-backup-code"}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ code, trustDevice: f.get("trust") === "on" }),
@@ -74,7 +74,7 @@ export default function Login() {
     setBusy(false);
     if (!res) { setError(offlineText()); return; }
     const reason = (await res.json().catch(() => null))?.code;
-    if (reason === "INVALID_CODE" || reason === "INVALID_BACKUP_CODE") { setError(t("codeFalsch")); return; }
+    if (reason === "INVALID_CODE" || reason === "INVALID_BACKUP_CODE") { setError(t(fromApp ? "codeFalsch" : "wiederherstellungscodeFalsch")); return; }
     if (reason === "ACCOUNT_TEMPORARILY_LOCKED") { setError(t("gesperrt")); return; }
     if (res.status === 429 || res.status >= 500) { setError(errorText(res.status, undefined, res.headers.get("retry-after") ?? res.headers.get("x-retry-after"))); return; }
     // Zu viele Versuche oder zehn Minuten vorbei: Der zweite Schritt gilt nicht mehr, neu mit dem Passwort anfangen.

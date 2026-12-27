@@ -6,6 +6,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import { and, eq, like, ne, or } from "drizzle-orm";
 import type { Response } from "express";
 import { z } from "zod";
+import { secondFactorCode } from "@openhockey/shared";
 import { clubsOf, enqueueSystemMail, schema as s, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
@@ -15,9 +16,12 @@ import { AUTH, DB } from "./tokens";
 /** Was am zweiten Faktor geändert wurde: `on` eingerichtet, `off` selbst abgeschaltet, `codes` neue Codes, `reset` vom Verein oder Server zurückgesetzt. */
 export type TwoFactorChange = "on" | "off" | "codes" | "reset";
 
+const WRONG_APP_CODE = "Der Code stimmt nicht. Geht die Uhr des Handys richtig?";
+const WRONG_BACKUP_CODE = "Der Wiederherstellungscode stimmt nicht. Achte auf Groß- und Kleinschreibung. Jeder Code gilt nur einmal.";
+
 const password = z.string().min(1).max(200);
-/** Code aus der App (6 Ziffern, auch mit Leerzeichen eingetippt) oder ein Wiederherstellungscode (xxxxx-xxxxx). */
-const code = z.string().max(40).transform((v) => v.replace(/\s+/g, "")).pipe(z.string().min(6).max(20));
+/** Code aus der App oder ein Wiederherstellungscode, so wie ihn jemand eintippt (`secondFactorCode`). */
+const code = z.string().max(40).transform((v) => secondFactorCode(v).code).pipe(z.string().min(6).max(20));
 const passwordSchema = z.object({ password }).strict();
 const codeSchema = z.object({ code }).strict();
 const bothSchema = z.object({ password, code }).strict();
@@ -137,16 +141,15 @@ export class TwoFactorController {
     if (!req.user.twoFactorEnabled) throw new ConflictException("Der zweite Faktor ist nicht eingerichtet.");
     await this.checkPassword(req, input.password);
     const headers = fromNodeHeaders(req.headers);
-    await this.wrongCode(() => /^\d{6}$/.test(input.code)
-      ? this.auth.api.verifyTOTP({ body: { code: input.code }, headers })
-      : this.auth.api.verifyBackupCode({ body: { code: input.code, disableSession: true }, headers }));
+    if (secondFactorCode(input.code).fromApp) await this.wrongCode(() => this.auth.api.verifyTOTP({ body: { code: input.code }, headers }));
+    else await this.wrongCode(() => this.auth.api.verifyBackupCode({ body: { code: input.code, disableSession: true }, headers }), WRONG_BACKUP_CODE);
     return input;
   }
 
   /** 403 statt 401: Die Web-App wertet 401 als abgelaufene Sitzung und ginge zur Anmeldung. */
-  private async wrongCode<T>(run: () => Promise<T>): Promise<T> {
+  private async wrongCode<T>(run: () => Promise<T>, text = WRONG_APP_CODE): Promise<T> {
     try { return await run(); } catch (e) {
-      if (e instanceof APIError && e.status === "UNAUTHORIZED") throw new ForbiddenException("Der Code stimmt nicht. Geht die Uhr des Handys richtig?");
+      if (e instanceof APIError && e.status === "UNAUTHORIZED") throw new ForbiddenException(text);
       if (e instanceof APIError && e.statusCode < 500) throw new HttpException("Der Code konnte nicht geprüft werden. Bitte noch einmal versuchen.", 409);
       throw e;
     }

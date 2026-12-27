@@ -89,7 +89,7 @@ export default function TeamLoadPage() {
       )}
       {canManage && form && (
         <Section title={t("einstellungen")}>
-          <p className={u.hint}>{t("einstellungenText")}</p>
+          <p className={u.intro}>{t("einstellungenText")}</p>
           <Segmented label={t("methode")} value={form.method} onChange={(m) => setForm({ ...form, method: m })}
             options={[{ id: "ewma", label: t("methodeEwma") }, { id: "rolling", label: t("methodeRolling") }]} />
           <Field label={t("grenzeNiedrig")} inputMode="decimal" autoComplete="off" value={form.low} onChange={(e) => setForm({ ...form, low: e.target.value })} />

@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { can, localDate, type ActorContext } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
 import { clubTimezone } from "./event-access";
@@ -33,6 +33,13 @@ async function insertAccess(q: Q, who: { clubId: string; userId: string | null }
   const l = s.sensitiveAccessLog;
   await q.insert(l).values(ids.map((playerId) => ({ clubId: who.clubId, playerId, actorUserId: who.userId, purpose, view, day, at: now })))
     .onConflictDoUpdate({ target: [l.actorUserId, l.playerId, l.purpose, l.view, l.day], set: { count: sql`${l.count} + 1`, at: sql`greatest(${l.at}, excluded.at)` } });
+}
+
+/** Gibt es zu einem dieser Spieler Lesezugriffe? Dann bleibt „Wer hat gelesen“ sichtbar, auch wenn der Verein die Bereiche wieder ausschaltet. */
+export async function hasAccessLog(q: Q, playerIds: string[]): Promise<boolean> {
+  if (!playerIds.length) return false;
+  const found = await Promise.all([s.sensitiveAccessLog, s.healthAccessLog, s.vitalAccessLog].map((t) => q.select({ id: t.playerId }).from(t).where(inArray(t.playerId, playerIds)).limit(1)));
+  return found.some((r) => r.length > 0);
 }
 
 export interface AccessEntry { area: "wellness" | "load" | "fitness" | "health" | "vital"; action: string; at: Date; count: number; by: string | null }

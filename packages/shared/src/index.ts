@@ -27,6 +27,7 @@ export * from "./measures";
 export * from "./partners";
 export * from "./assessments";
 export * from "./game-prep";
+export * from "./second-factor";
 export * from "./sort";
 export * from "./vitals";
 export * from "./target-analysis";

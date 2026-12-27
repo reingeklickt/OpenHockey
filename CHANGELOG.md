@@ -22,6 +22,8 @@ Vier Migrationen: 0055 ergänzt nur Tabellen und leere Spalten für Partner, 005
 - Einladungen: Eine erneute Einladung in dieselbe Gruppe ersetzt die frühere, und beim Bestätigen gilt der aktuelle Stand der Einladung.
 - Termine nur für Nominierte: Ist noch niemand ausgewählt, steht der Termin auf „Heute“ unter „Braucht dich“ und im Kader mit Warnung statt „alle geantwortet“. Heute, Kader, Kalender und Termine kennzeichnen ihn mit „nur Nominierte“ (#329). Wer den Termin nicht mehr sieht, bekommt in der Nachricht über eine entfallene Fahrt oder einen Dienst keinen Link mehr darauf (#330).
 - Partner: Die Suche findet sie auch über die Art, zum Beispiel „Ausrüster“ (#333). Die Seite zeigt offene Einladungen, einen späteren Beginn und einen Link zum Original (#334) und bietet nach einem Ladefehler „Erneut versuchen“ an (#332). „Wer ist wer“ sagt, dass der Verein die Kontaktdaten von Partnern einträgt (#335).
+- Zweiter Faktor: Ein Wiederherstellungscode gilt auch ohne Bindestrich abgetippt. Stimmt er nicht, nennt die Meldung den Grund (Groß- und Kleinschreibung, schon benutzt) statt der Uhr des Handys.
+- „Wer hat gelesen“ bleibt unter „Mein Konto“, solange es Einträge gibt, auch wenn der Verein die sensiblen Bereiche wieder ausschaltet.
 - „Neuer Plan“ und „Neue Vorlage“ im Training bauen sich nur noch einmal auf (#337).
 
 ## [0.11.0] - 2026-12-27

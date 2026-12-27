@@ -184,8 +184,9 @@ describe("Zweiter Faktor: einrichten und anmelden", () => {
     await send(a, "post", "/me/two-factor/codes", { password: "falsch-falsch", code: totp(uri) }).expect(403);
     const fresh = (await send(a, "post", "/me/two-factor/codes", { password: PW, code: totp(uri) }).expect(201)).body.backupCodes as string[];
     await send(a, "post", "/me/two-factor/disable", { password: PW }).expect(400);
-    await send(a, "post", "/me/two-factor/disable", { password: PW, code: backupCodes[0] }).expect(403); // alte Codes gelten nicht mehr
-    await send(a, "post", "/me/two-factor/disable", { password: PW, code: fresh[0] }).expect(201);
+    const old = await send(a, "post", "/me/two-factor/disable", { password: PW, code: backupCodes[0] }).expect(403); // alte Codes gelten nicht mehr
+    expect(old.body.message).toContain("Wiederherstellungscode"); // QA 27.12.: mit der Uhr des Handys hat das nichts zu tun
+    await send(a, "post", "/me/two-factor/disable", { password: PW, code: fresh[0]!.replace("-", "") }).expect(201); // ohne Bindestrich abgetippt
     expect((await a.get("/me").expect(200)).body.mfa.enabled).toBe(false); // die eigene Sitzung bleibt
     expect(await db.select().from(s.twoFactors).where(eq(s.twoFactors.userId, uid))).toHaveLength(0);
     freshLimits();
