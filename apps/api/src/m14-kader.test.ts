@@ -260,11 +260,21 @@ describe("Nur nominierte Spieler einladen (Kader für Spiel oder Turnier)", () =
     const coach = await login("trainer@dummy.test");
     const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(9, { type: "game", nominatedOnly: true })).expect(201)).body;
     const from = new Date().toISOString(), to = new Date(Date.now() + 12 * 86400_000).toISOString();
-    const up = (await coach.get(`/teams/${ids.u11}/overview`).expect(200)).body.upcoming as { id: string; nominatedOnly: boolean; counts: unknown }[];
-    expect(up.find((x) => x.id === e.id)).toMatchObject({ nominatedOnly: true, counts: { yes: 0, maybe: 0, no: 0, open: 0 } });
+    const overview = async () => (await coach.get(`/teams/${ids.u11}/overview`).expect(200)).body.upcoming as { id: string; nominatedOnly: boolean; nobodyNominated: boolean; counts: unknown }[];
+    const up = await overview();
+    const none = { yes: 0, maybe: 0, no: 0, open: 0 };
+    expect(up.find((x) => x.id === e.id)).toMatchObject({ nominatedOnly: true, nobodyNominated: true, counts: none });
+    expect(up.filter((x) => x.id !== e.id).every((x) => !x.nobodyNominated)).toBe(true);
     expect(up.filter((x) => x.id !== e.id).some((x) => x.nominatedOnly === false)).toBe(true);
     const cal = (await coach.get(`/events?from=${from}&to=${to}`).expect(200)).body.events as { id: string; nominatedOnly: boolean }[];
     expect(cal.find((x) => x.id === e.id)?.nominatedOnly).toBe(true);
+    // Review: Wer erst bis zum Termin ins Team kommt, zählt noch nicht zum Kader von heute, ist aber nominiert.
+    const [guest] = await db.insert(s.players).values({ clubId: ids.clubId, firstName: "Gast", lastName: "Später", birthDate: "2015-01-01" }).returning();
+    await db.insert(s.teamMemberships).values({ playerId: guest!.id, teamId: ids.u11, kind: "guest", validFrom: new Date(Date.now() + 86400_000) });
+    await send(coach, "put", `/events/${e.id}/nominations`, { playerIds: [guest!.id] }).expect(200);
+    expect((await overview()).find((x) => x.id === e.id)).toMatchObject({ nobodyNominated: false, counts: none });
+    await db.delete(s.teamMemberships).where(eq(s.teamMemberships.playerId, guest!.id));
+    await db.delete(s.players).where(eq(s.players.id, guest!.id));
     await db.delete(s.events).where(eq(s.events.id, e.id));
   });
 

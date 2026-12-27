@@ -138,6 +138,11 @@ export class ViewsController {
       select t.event_id, sum(greatest(t.slots - (select count(*) from ${s.helperSignups} h where h.task_id = t.id), 0))::int as free
       from ${s.helperTasks} t where t.event_id in (${sql.join(upIds.map((i) => sql`${i}`), sql`, `)}) group by t.event_id`)).rows : [];
 
+    // Termine nur für Nominierte, für die schon jemand ausgewählt ist: nach der Einladungsregel zum Termin, nicht nach dem Kader von heute.
+    const squadIds = upcoming.filter((e) => e.nominatedOnly).map((e) => e.id);
+    const nominees = squadIds.length ? await this.db.selectDistinct({ playerId: s.eventNominations.playerId }).from(s.eventNominations).where(inArray(s.eventNominations.eventId, squadIds)) : [];
+    const withNominee = new Set([...await invitedPairs(this.db, squadIds, nominees.map((n) => n.playerId))].map((pair) => pair.split(":")[0]));
+
     // M10 Teil E: Eiszeiten des Teams (nur gültige oder künftige Blöcke).
     const slotDay = localDate(now, tz);
     const iceSlots = (await iceSlotsOf(this.db, { teamId })).filter((x) => !x.validTo || x.validTo >= slotDay);
@@ -163,7 +168,7 @@ export class ViewsController {
         const count = (st: string) => invited.filter((p) => status(e.id, p) === st).length;
         return {
           id: e.id, type: e.type, startsAt: e.startsAt, endsAt: e.endsAt, location: e.location, status: e.status,
-          subgroupName: e.subgroupId ? subNames.get(e.subgroupId) ?? null : null, nominatedOnly: e.nominatedOnly,
+          subgroupName: e.subgroupId ? subNames.get(e.subgroupId) ?? null : null, nominatedOnly: e.nominatedOnly, nobodyNominated: e.nominatedOnly && !withNominee.has(e.id),
           counts: { yes: count("yes"), maybe: count("maybe"), no: count("no"), open: count("open") },
           freeHelperSlots: Number(slots.find((x) => x.event_id === e.id)?.free ?? 0),
         };

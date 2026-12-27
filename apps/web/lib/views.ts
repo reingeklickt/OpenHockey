@@ -17,14 +17,11 @@ export interface Overview {
   /** M10 Teil E: Eiszeiten des Teams (gültige und künftige Blöcke). */
   iceSlots: { id: string; venueName: string; weekday: number; startsAt: string; endsAt: string; validFrom: string; validTo: string | null; note: string | null }[];
   players: { id: string; firstName: string; lastName: string; number: number | null; position: PlayerPosition | null; kind?: "primary" | "secondary" | "guest"; eventsScope?: "all" | "nominated"; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null; participation: { yes: number; total: number }; unavailableUntil: string | null }[];
-  upcoming: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string; subgroupName?: string | null; nominatedOnly?: boolean; counts: { yes: number; maybe: number; no: number; open: number }; freeHelperSlots: number }[];
+  upcoming: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string; subgroupName?: string | null; nominatedOnly?: boolean; nobodyNominated: boolean; counts: { yes: number; maybe: number; no: number; open: number }; freeHelperSlots: number }[];
 }
 /** Zusatz im Titel eines Termins, der nicht für das ganze Team ist: „, Torhüter“ oder „, nur Nominierte“. */
 export const audienceSuffix = (e: { subgroupName?: string | null; nominatedOnly?: boolean }) =>
   e.subgroupName ? `, ${e.subgroupName}` : e.nominatedOnly ? `, ${tx()("allgemein.nurNominierte")}` : "";
-/** Der Termin ist nur für Nominierte, aber noch niemand ist ausgewählt: es fehlt etwas, auch wenn keine Antwort offen ist. */
-export const nobodyNominated = (e: Pick<Overview["upcoming"][number], "nominatedOnly" | "counts">) =>
-  !!e.nominatedOnly && e.counts.yes + e.counts.maybe + e.counts.no + e.counts.open === 0;
 export interface ProfileEvent { id: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; status: string; answer: string }
 export interface Profile {
   id: string; firstName: string; lastName: string; teams: { id: string; name: string }[];
