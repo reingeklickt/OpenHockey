@@ -25,6 +25,7 @@ Vier Migrationen: 0055 ergänzt nur Tabellen und leere Spalten für Partner, 005
 - Zweiter Faktor: Ein Wiederherstellungscode gilt auch ohne Bindestrich abgetippt. Stimmt er nicht, nennt die Meldung den Grund (Groß- und Kleinschreibung, schon benutzt) statt der Uhr des Handys.
 - „Wer hat gelesen“ bleibt unter „Mein Konto“, solange es Einträge gibt, auch wenn der Verein die sensiblen Bereiche wieder ausschaltet.
 - „Neuer Plan“ und „Neue Vorlage“ im Training bauen sich nur noch einmal auf (#337).
+- Termin nach dem Anlegen für Nominierte ändern: Die Seite bleibt nach dem Speichern beim Termin und springt nicht mehr zu „Nominieren“. Die Rückfrage beim Absagen nennt jetzt, wer wirklich informiert wird.
 
 ## [0.11.0] - 2026-12-27
 

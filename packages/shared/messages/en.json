@@ -909,7 +909,7 @@
     "endeVorBeginn": "The end must be after the start.",
     "absagenFrage": "Cancel event?",
     "absagen": "Cancel event",
-    "absagenText": "All parents get an email right away. This cannot be undone.",
+    "absagenText": "Everyone invited gets a message right away. This cannot be undone.",
     "erinnernFrage": "Remind families?",
     "erinnern": "Remind",
     "erinnernText": "The families of {count, plural, one {one child} other {# children}} without an answer now get an email (and a push notification if switched on). This works once every 12 hours.",
