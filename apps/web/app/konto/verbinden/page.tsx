@@ -6,7 +6,7 @@ import { api, useMe } from "../../../lib/api";
 import { Loading, Notice, Shell, Surface } from "../../../lib/ui";
 import s from "../../../lib/settings.module.css";
 
-type Result = { ok: true; name: string; values: number } | { ok: false; text?: string; key?: "abgebrochen" | "ungueltig" };
+type Result = { ok: true; name: string; values: number } | { ok: false; text?: string; key?: "abgebrochen" | "abgelehnt" | "ungueltig" };
 
 /** #171: Rückkehr von der Anmeldung beim Fitness-Anbieter. Code und `state` verschwinden sofort aus der Adresszeile. */
 export default function Verbinden() {
@@ -22,7 +22,7 @@ export default function Verbinden() {
   const signedIn = !!me;
   useEffect(() => {
     if (!query || !signedIn) return;
-    if (query.error) { setResult({ ok: false, key: "abgebrochen" }); return; }
+    if (query.error) { setResult({ ok: false, key: query.error === "access_denied" ? "abgebrochen" : "abgelehnt" }); return; }
     if (!query.code || !query.state) { setResult({ ok: false, key: "ungueltig" }); return; }
     api<{ name: string; values: number }>("/fitness/connect/complete", { method: "POST", body: { code: query.code, state: query.state } })
       .then((r) => setResult({ ok: true, ...r })).catch((e) => setResult({ ok: false, text: e.message }));

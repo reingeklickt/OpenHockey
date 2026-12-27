@@ -20,11 +20,13 @@ import { tx } from "../../lib/locale";
 export default function Settings() {
   const tr = useTranslations("einstellungen");
   const tf = useTranslations("fitness.cloud");
+  const te = useTranslations("erweiterungen");
+  const [extensions, setExtensions] = useState(false);
   const me = useMe();
   if (me && !me.isAdmin) return <Shell title={tr("einstellungen")}><Notice tone="error">{tr("nurFuerAdmins")}</Notice></Shell>;
   return (
     <Shell title={tr("einstellungen")} wide>
-      <TwoPane index={[tr("bereiche"), tr("erinnerungen"), tr("altersgrenzeFuerEltern"), tr("spielerprofile"), ...(me?.modules.includes("wellness") ? [tr("wellnessTitel")] : []), ...(me?.modules.includes("fitness") ? [tf("einstellungenTitel")] : []), tr("ehemalige"), ...(me?.modules.includes("venues") ? [tr("hallenUndEisflaechen")] : []), tr("vereinsfarbe"), tr("einwilligungDerEltern"), tr("testverein")]}>
+      <TwoPane index={[tr("bereiche"), tr("erinnerungen"), tr("altersgrenzeFuerEltern"), tr("spielerprofile"), ...(me?.modules.includes("wellness") ? [tr("wellnessTitel")] : []), ...(me?.modules.includes("fitness") ? [tf("einstellungenTitel")] : []), tr("ehemalige"), ...(me?.modules.includes("venues") ? [tr("hallenUndEisflaechen")] : []), tr("vereinsfarbe"), tr("einwilligungDerEltern"), ...(extensions ? [te("titel")] : []), tr("testverein")]}>
       <p className={s.lead}>{tr("giltFuerAlleIm")}{" "}<a href="/admin">{tr("verwaltung")}</a>.</p>
       <ModuleSettings />
       <ReminderSettings />
@@ -36,7 +38,7 @@ export default function Settings() {
       {me?.modules.includes("venues") && <VenueSettings />}
       <ClubColorSetting />
       <ConsentText />
-      <ExtensionSettings />
+      <ExtensionSettings onShown={setExtensions} />
       <TestClubImport />
       </TwoPane>
     </Shell>

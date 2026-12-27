@@ -547,6 +547,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Uhrzeit als HH:MM angeben": "Enter time as HH:MM",
   "Uhrzeit als HH:MM": "Time as HH:MM",
   "Umlaute kaputt: Datei bitte als \"CSV UTF-8\" speichern": "Special characters broken: please save the file as \"CSV UTF-8\"",
+  "Umwandlung abgebrochen": "Conversion aborted",
   "Umwandlung fehlgeschlagen": "Conversion failed",
   "Umwandlung fehlgeschlagen: {0}": "Conversion failed: {0}",
   "Unbekannte Felder": "Unknown fields",
