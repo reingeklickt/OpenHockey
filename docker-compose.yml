@@ -112,9 +112,9 @@ services:
   # M8: Nächtliche Sicherung (pg_dump, alle Schemas inkl. "drizzle" mit dem Migrationsstand) mit Rotation.
   # Sofort sichern: scripts/backup-now.sh. Wiederherstellen: scripts/restore.sh <datei>. Siehe docs/Betrieb.md.
   backup:
-    image: prodrigestivill/postgres-backup-local:16@sha256:3bf33549cd42c2556b6d3024e52ec2f97ab7e2be4d6f9a656baed100336daea3
+    build: { context: docker, dockerfile: backup.Dockerfile }
     # Sicherungen enthalten Daten von Kindern: Dateien nur für den Besitzer lesbar (600/700), auch wenn der Ordner falsch angelegt ist.
-    command: ["bash", "-c", "umask 077 && exec /init.sh"]
+    command: ["bash", "-c", "umask 077 && /hooks/50-encrypt check && exec /init.sh"]
     environment:
       POSTGRES_HOST: db
       POSTGRES_DB: openhockey
@@ -129,6 +129,9 @@ services:
       BACKUP_KEEP_MONTHS: ${BACKUP_KEEP_MONTHS:-3}
       # Klartext-SQL, gzip-komprimiert. Ausdrücklich ohne Einschränkung auf ein Schema: "drizzle" muss mit.
       POSTGRES_EXTRA_OPTS: "-Z1"
+      # Öffentlicher age-Schlüssel (#326). Gesetzt: jede Sicherung liegt nur verschlüsselt auf der Platte und endet auf .age.
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_SUFFIX: .sql.gz${BACKUP_AGE_RECIPIENT:+.age}
     volumes: ["${BACKUP_DIR:-./backups}:/backups"]
     depends_on: { db: { condition: service_healthy } }
     restart: unless-stopped

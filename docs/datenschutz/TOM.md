@@ -44,6 +44,7 @@
 **Verschlüsselung**
 - Transport: HTTPS über einen TLS-Proxy vor der App (mitgeliefert als Compose-Profil `tls` oder eigener, siehe `docs/Betrieb.md`); die App selbst ist ohne weitere Angabe nur auf dem Server erreichbar; HSTS-Header gesetzt (`apps/web/next.config.mjs`). Mails gehen im Betrieb nur verschlüsselt an den Mailserver (`apps/api/src/mailer.ts`).
 - Gespeicherte Geheimnisse (API-Schlüssel der Vereine, Push-Schlüssel der Geräte) mit AES-256-GCM verschlüsselt (`packages/db/src/secretbox.ts`, Schlüssel aus `APP_SECRET`).
+- Sicherungen lassen sich mit `age` verschlüsseln (`BACKUP_AGE_RECIPIENT`, `docker/backup.Dockerfile`): Auf dem Server liegt nur der öffentliche Schlüssel, der Klartext wird nicht auf die Platte geschrieben, ältere Sicherungen werden mit umgestellt. Die CI prüft das mit richtigem, falschem und ohne Schlüssel.
 - Push-Inhalte Ende-zu-Ende verschlüsselt (RFC 8291, `apps/api/src/push.ts`); nur Push-Dienste von Google, Mozilla, Apple und Microsoft erlaubt.
 
 **Datensparsamkeit**
@@ -65,7 +66,8 @@
 - **Server und Hoster:** [Anbieter, Standort (EU), Auftragsverarbeitungsvertrag, physische Sicherheit beim Hoster]
 - **Zugang zum Server:** [wer hat Shell-Zugriff, SSH nur mit Schlüssel, Updates des Betriebssystems]
 - **Geheimnisse:** `.env` nur für den Betreiber lesbar (`chmod 600 .env`); `APP_SECRET`, `POSTGRES_PASSWORD`, VAPID-Schlüssel nicht weitergeben.
-- **Sicherungen:** Ordner nur für den Betreiber (`chmod 700 backups`); [Kopie außer Haus, verschlüsselt, Ziel und Aufbewahrung]; Wiederherstellung [Datum] getestet.
+- **Platte des Servers:** [verschlüsselt mit LUKS ja/nein, wer kennt das Passwort; Pflicht vor sensiblen Bereichen]
+- **Sicherungen:** Ordner nur für den Betreiber (`chmod 700 backups`); [verschlüsselt mit age ja/nein, wo liegt der geheime Schlüssel (zwei Orte außerhalb des Servers); Pflicht vor sensiblen Bereichen]; [Kopie außer Haus, verschlüsselt, Ziel und Aufbewahrung]; Wiederherstellung [Datum] getestet.
 - **Video (falls eingeschaltet):** Das Volume `videodata` ist nicht Teil der Datenbanksicherung; [eigene Sicherung ja/nein, Speicherort, Zugriff].
 - **TLS-Proxy:** [Caddy/nginx, Zertifikate, Zugriffslog kurz aufbewahrt, geheime Schlüssel in Adressen geschwärzt (siehe docs/Betrieb.md, TLS-Proxy)]
 - **Überwachung:** [externer Dienst für `/api/health`, wer wird benachrichtigt]

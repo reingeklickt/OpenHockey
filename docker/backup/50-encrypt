@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Läuft im Sicherungsdienst nach jeder Sicherung (Aufruf durch /backup.sh mit "post-backup") und beim Start ("check").
+# Aufgabe: Dateien mit der jeweils anderen Endung. Die Rotation des Images löscht nur die Endung, die gerade eingestellt ist;
+# ohne diesen Schritt blieben alte Sicherungen nach dem Ein- oder Ausschalten für immer liegen, über die Löschfrist hinaus.
+set -euo pipefail
+
+if [ "${1:-}" = check ]; then
+  [ -n "${BACKUP_AGE_RECIPIENT:-}" ] || exit 0
+  # Den Wert nie ausgeben: Wer versehentlich den geheimen Schlüssel einträgt, hätte ihn sonst im Protokoll.
+  case "$BACKUP_AGE_RECIPIENT" in age1*) ;; *) echo "Fehler: BACKUP_AGE_RECIPIENT muss der öffentliche Schlüssel sein (beginnt mit age1)." >&2; exit 1 ;; esac
+  age -r "$BACKUP_AGE_RECIPIENT" -o /dev/null < /dev/null 2>/dev/null || { echo "Fehler: BACKUP_AGE_RECIPIENT ist kein gültiger öffentlicher Schlüssel." >&2; exit 1; }
+  exit 0
+fi
+[ "${1:-}" = post-backup ] || exit 0
+
+# shellcheck source=/dev/null
+source /env.sh # KEEP_MINS, KEEP_DAYS, KEEP_WEEKS, KEEP_MONTHS wie in /backup.sh
+if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then other=.sql.gz; else other=.sql.gz.age; fi
+
+rotate() { # ordner, find-Bedingung
+  [ -d "$BACKUP_DIR/$1" ] || return 0
+  find "$BACKUP_DIR/$1" -maxdepth 1 -type l -name "*-latest$other" -delete
+  find "$BACKUP_DIR/$1" -maxdepth 1 -type f "$2" "+$3" -name "$POSTGRES_DB-*$other" -print -delete
+  # Reste eines hart abgebrochenen Laufs (verschlüsselt, aber unvollständig).
+  find "$BACKUP_DIR/$1" -maxdepth 1 -type f -mmin +60 -name "$POSTGRES_DB-*.age.tmp" -delete
+}
+rotate last -mmin "$KEEP_MINS"
+rotate daily -mtime "$KEEP_DAYS"
+rotate weekly -mtime "$KEEP_WEEKS"
+rotate monthly -mtime "$KEEP_MONTHS"
+
+[ -n "${BACKUP_AGE_RECIPIENT:-}" ] || exit 0
+for file in "$BACKUP_DIR"/{last,daily,weekly,monthly}/"$POSTGRES_DB"-*.sql.gz; do
+  [ -f "$file" ] || continue
+  # Gibt es für denselben Tag, dieselbe Woche oder denselben Monat schon eine verschlüsselte, ersetzt sie die alte (wie im Image).
+  if [ ! -e "$file.age" ]; then
+    age -r "$BACKUP_AGE_RECIPIENT" -o "$file.age.tmp" "$file"
+    touch -r "$file" "$file.age.tmp" # Alter behalten, sonst beginnt die Aufbewahrung neu
+    mv -- "$file.age.tmp" "$file.age"
+  fi
+  rm -- "$file"
+  echo "Alte Sicherung verschlüsselt: $file.age"
+done

@@ -189,6 +189,46 @@ Wichtig:
 - Eine Sicherung auf demselben Server schützt nicht gegen den Ausfall des Servers. Siehe „Kopie außer Haus“.
 - Den Zustand der Sicherung zeigt `docker compose ps backup` (healthy) und `docker compose logs backup`.
 
+### Sicherungen verschlüsseln
+
+Empfohlen für jeden Verein, **Pflicht, bevor ein Bereich mit sensiblen Daten angeht**. Wer die Dateien in die Hand bekommt, kann ohne den geheimen Schlüssel nichts damit anfangen. Benutzt wird [age](https://github.com/FiloSottile/age) (BSD-3-Clause).
+
+> **Ohne den geheimen Schlüssel ist jede Sicherung wertlos. Niemand kann sie dann noch öffnen, auch wir nicht.** Er gehört an zwei verschiedene Orte außerhalb des Servers, z. B. in den Passwortmanager und ausgedruckt in den Tresor des Vereins.
+
+1. Auf dem **eigenen Rechner**, nicht auf dem Server, `age` installieren (Debian/Ubuntu `sudo apt install age`, macOS `brew install age`, Windows `winget install FiloSottile.age`) und das Schlüsselpaar erzeugen:
+
+   ```bash
+   age-keygen -o openhockey-sicherung.txt   # zeigt danach den öffentlichen Schlüssel an: age1...
+   ```
+
+2. `openhockey-sicherung.txt` an den zwei Orten ablegen. Die Datei ohne Passwort lassen, sonst kann `restore.sh` sie nicht benutzen.
+3. Auf dem Server nur den **öffentlichen** Schlüssel in `.env` eintragen (`BACKUP_AGE_RECIPIENT=age1...`), dann:
+
+   ```bash
+   docker compose up -d --build --wait backup
+   sudo scripts/backup-now.sh       # die neue Datei endet auf .sql.gz.age
+   ```
+
+4. Eine Wiederherstellung **mit dem Schlüssel** auf einer Testinstallation durchspielen. Erst dann steht fest, dass er passt.
+
+Was sich ändert:
+
+- Der Klartext berührt die Platte nicht mehr: Die Sicherung läuft direkt durch die Verschlüsselung in die Datei. Scheitert das, entsteht keine Datei und der Dienst meldet einen Fehler.
+- Vorhandene Sicherungen (`.sql.gz`) in `last/`, `daily/`, `weekly/` und `monthly/` verschlüsselt der Dienst beim nächsten Lauf mit und löscht den Klartext. Ihr Alter bleibt, die Aufbewahrung auch. Kopien an anderen Orten (z. B. außer Haus) und Snapshots des Hosters verschlüsselt er nicht; die laufen dort mit ihrer eigenen Frist ab oder müssen von Hand gelöscht werden.
+- `backup-now.sh` prüft bei verschlüsselten Dateien nur den Anfang, nicht den Inhalt. Umso wichtiger ist die Probe mit dem Schlüssel, etwa zweimal im Jahr.
+- Neuer Schlüssel: neuen Wert eintragen und Schritt 3 wiederholen. Den alten aufheben, bis die letzte Sicherung mit ihm abgelaufen ist (Voreinstellung gut drei Monate).
+- Zurück auf eine OpenHockey-Version ohne diese Funktion: Deren `restore.sh` kennt `.age` nicht. Vorher auf dem eigenen Rechner entschlüsseln: `age -d -i openhockey-sicherung.txt -o sicherung.sql.gz sicherung.sql.gz.age`.
+
+### Platte verschlüsseln
+
+Die Datenbank selbst liegt im Klartext auf der Platte des Servers. Dagegen hilft nur eine verschlüsselte Platte (LUKS). Das richtet OpenHockey nicht ein, sondern der Betreiber beim Aufsetzen des Servers, im Installationsprogramm von Debian und Ubuntu über „verschlüsseltes LVM“. **Pflicht, bevor ein Bereich mit sensiblen Daten angeht.**
+
+- Verschlüsselt sein muss, was die Docker-Volumes (`/var/lib/docker`), den Ordner `backups` und die Auslagerungsdatei enthält.
+- **Nach jedem Neustart muss jemand das Passwort eingeben**, über die Konsole des Hosters oder per SSH beim Start (`dropbear-initramfs`). Bis dahin ist OpenHockey nicht erreichbar. Automatische Neustarts für Updates deshalb nur, wenn jemand da ist.
+- Das Passwort gehört wie der Schlüssel der Sicherungen an zwei Orte außerhalb des Servers.
+- Prüfen: `lsblk -f` zeigt `crypto_LUKS` über der Partition mit den Daten.
+- Auf einem laufenden Server nachträglich: neuen Server mit verschlüsselter Platte aufsetzen und die Sicherung dort einspielen.
+
 ### Kopie außer Haus
 
 Nicht eingebaut, weil Ziel und Zugangsdaten Sache des Vereins sind. Empfehlung: [restic](https://restic.net) (BSD-2-Clause) verschlüsselt und dedupliziert, Ziel z. B. ein Speicher bei einem anderen Anbieter. Beispiel als täglicher Cronjob von root um 4 Uhr (`sudo crontab -e`, die Sicherungen sind nur für root lesbar):
@@ -206,6 +246,16 @@ Ohne `--password-file` fragt restic nach dem Passwort und bricht im Cronjob jede
 
 ```bash
 sudo scripts/restore.sh backups/daily/openhockey-20261212.sql.gz
+```
+
+Eine verschlüsselte Sicherung (`.sql.gz.age`) braucht den geheimen Schlüssel. Dafür die Schlüsseldatei nur für diese Zeit auf den Server legen, am besten in den Arbeitsspeicher, und danach löschen:
+
+```bash
+# auf dem eigenen Rechner:
+scp openhockey-sicherung.txt <server>:/dev/shm/
+# auf dem Server:
+sudo scripts/restore.sh backups/daily/openhockey-20261212.sql.gz.age --identity /dev/shm/openhockey-sicherung.txt
+rm /dev/shm/openhockey-sicherung.txt
 ```
 
 Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fragt dann nach: Eingabe `WIEDERHERSTELLEN`. Danach stoppt es die App, legt die Datenbank leer neu an, spielt die Sicherung ein (bricht beim ersten Fehler ab), bringt das Schema mit den Migrationen auf den Stand des Codes, holt Löschungen nach und startet alles wieder.
@@ -329,6 +379,8 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] Impressum, Datenschutz und die installierte Version (mit Commit) erscheinen in der Fußzeile
 - [ ] `scripts/backup-now.sh`, dann `scripts/restore.sh` mit dieser Datei auf einer Testinstallation
 - [ ] Server neu starten: alle Dienste kommen von selbst wieder (`docker compose ps`)
+- [ ] Vor sensiblen Bereichen Pflicht, sonst empfohlen: Sicherungen verschlüsselt (`BACKUP_AGE_RECIPIENT`), geheimer Schlüssel an zwei Orten außerhalb des Servers und auf keinem Weg auf dem Server, Wiederherstellung **mit dem Schlüssel** auf einer Testinstallation gelungen
+- [ ] Vor sensiblen Bereichen Pflicht: Platte des Servers verschlüsselt (`lsblk -f` zeigt `crypto_LUKS`), Passwort an zwei Orten, Neustart mit Passworteingabe einmal geübt
 - [ ] Kopie außer Haus eingerichtet und einmal zurückgeholt
 - [ ] `/api/health` in der externen Überwachung, Testalarm kommt an
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)

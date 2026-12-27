@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prüfung: shellcheck -x scripts/*.sh (läuft auch in der CI)
+# Prüfung: shellcheck -x scripts/*.sh docker/backup/* (läuft auch in der CI)
 # Gemeinsame Hilfen für smoke-compose.sh, backup-now.sh, restore.sh und update.sh. Wird per `source` eingebunden.
 
 # Wartet, bis eine URL mit 2xx antwortet (höchstens $2 Sekunden, Standard 120).

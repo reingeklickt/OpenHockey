@@ -26,7 +26,7 @@ dynamic values (e.g. a bar width or a CSS variable), anything else is a finding.
 - lint: pnpm lint
 - test: pnpm test
 - deadcode: pnpm deadcode
-- shell: shellcheck -x scripts/*.sh
+- shell: shellcheck -x scripts/*.sh docker/backup/*
 
 `pnpm test` needs Postgres and `TEST_DATABASE_URL` (see README). Existing lint findings (mostly `any`) are counted per file
 in `eslint-suppressions.json`; never raise those numbers, fix the new finding instead. After cleaning up, run

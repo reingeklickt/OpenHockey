@@ -184,10 +184,10 @@ Damit das Recht auf Auskunft erfüllbar bleibt:
 
 **Sicherung.** `BACKUP_AGE_RECIPIENT` in `.env` schaltet die Verschlüsselung ein. Ohne die Angabe bleibt alles wie heute, und `backup-now.sh` und `update.sh` weisen darauf hin.
 
-- Abgeleitetes Image: heutiges Sicherungs-Image (gleicher Digest) plus `age` und ein Hook `post-backup`.
-- `BACKUP_SUFFIX=.sql.gz.age`; der Hook verschlüsselt nach `<datei>.tmp`, prüft den Kopf und schreibt das Ergebnis in **dieselbe** Datei zurück. Die Kopien in `daily`, `weekly` und `monthly` sind feste Verweise auf sie und damit ebenfalls verschlüsselt, die Rotation des Images greift unverändert.
-- **Falle beim Umschalten:** Die Rotation löscht nur Dateien mit der neuen Endung. Alte `.sql.gz` blieben für immer liegen, im Klartext und über die Löschfrist hinaus. Der Hook verschlüsselt sie deshalb beim ersten Lauf mit und behält ihr Änderungsdatum.
-- Scheitert die Verschlüsselung, löscht der Hook die neue Datei und meldet einen Fehler. Nie bleibt Klartext unter dem Namen `.age` liegen.
+- Abgeleitetes Image: heutiges Sicherungs-Image (gleicher Digest) plus `age`, ein Aufsatz für `pg_dump` und ein Hook `post-backup`.
+- `BACKUP_SUFFIX=.sql.gz.age`; der Dump läuft direkt durch `age` nach `<datei>.tmp`, der Kopf wird geprüft, dann bekommt die Datei ihren Namen. So liegt nie Klartext auf der Platte, auch nicht nach einem Abbruch. (Beim Bauen geändert: Der erste Entwurf verschlüsselte erst danach im Hook.)
+- **Falle beim Umschalten:** Die Rotation des Images löscht nur Dateien mit der eingestellten Endung. Alte `.sql.gz` blieben für immer liegen, im Klartext und über die Löschfrist hinaus. Der Hook verschlüsselt sie deshalb beim ersten Lauf mit und behält ihr Änderungsdatum. Wird die Verschlüsselung wieder ausgeschaltet, räumt er die `.age`-Dateien nach denselben Fristen ab.
+- Scheitert Dump oder Verschlüsselung, bleibt keine Datei liegen und der Dienst meldet einen Fehler.
 - `restore.sh` bekommt `--identity <schlüsseldatei>`; entschlüsselt wird im Container, der Schlüssel wird nur lesend eingehängt.
 - Der Schlüssel entsteht auf dem Rechner des Betreibers und liegt an zwei Orten außerhalb des Servers. Ohne ihn ist jede Sicherung wertlos, das steht fett in der Anleitung, und die Checkliste verlangt eine Probe-Wiederherstellung **mit** dem Schlüssel.
 - Folge für Updates: `update.sh` kann seine Sicherung nicht selbst zurückspielen. Der Hinweis zum Zurückgehen nennt `--identity`.
@@ -350,7 +350,7 @@ Approval readiness: PASS für R1 bis R7; D1 am 27.12.2026 entschieden.
 - [ ] **T10 (P2, klein)** — PR E — Mail bei neuem Zugriff
   - Surfaced by: Umfang
   - Verify: API-Test je Aufrufstelle
-- [ ] **T11 (P2, mittel)** — PR F — Sicherung mit age, `--identity`, LUKS in der Checkliste
+- [x] **T11 (P2, mittel)** — PR F — Sicherung mit age, `--identity`, LUKS in der Checkliste
   - Surfaced by: Architektur, alte Klartext-Sicherungen
   - Verify: Smoke-Tests aus Abschnitt 6
 

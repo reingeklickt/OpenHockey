@@ -25,7 +25,10 @@ rollback_hint() {
   echo "Zurück zur vorherigen Version ($old):" >&2
   echo "  git checkout $old && GIT_COMMIT=\$(git rev-parse --short=7 HEAD) docker compose up -d --build" >&2
   echo "Falls die Migration die Datenbank schon verändert hat, zusätzlich die Sicherung von eben einspielen:" >&2
-  echo "  scripts/restore.sh $backup" >&2
+  case "$backup" in
+    *.age) echo "  scripts/restore.sh $backup --identity <schlüsseldatei>" >&2 ;;
+    *) echo "  scripts/restore.sh $backup" >&2 ;;
+  esac
   echo "(Die Datei liegt 24 Stunden unter last/, danach als Tagessicherung unter daily/.)" >&2
 }
 trap 'rollback_hint' ERR
