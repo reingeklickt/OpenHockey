@@ -40,6 +40,7 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | Datenimport | Saisons, Teams, Hallen, Spieler, Trainerstab, Trainings, Spielplan, Dienste, Trainingspläne und Leistungstests aus CSV-Dateien, Vereinswechsel und Wechselfrist, Testverein über zwei Saisons | 0.11.0 | [Datenimport](Datenimport.md) |
 | Belastung | Ruhetage statt Lücken, Mindestzahl erfasster Tage je Team, Ruhepuls ohne Wertung | 0.11.0 | [Belastung](Belastung.md) |
 | Schutz sensibler Daten, Paket 1 | HTTPS als Zusatzdienst, Mail nur verschlüsselt, Löschungen überstehen eine Wiederherstellung, Fassung der Einwilligungstexte | 0.11.0 | [Plan](Sensible-Daten-Plan.md) |
+| Partner | Partner des Vereins mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen (M22, Standard aus) | nächste Version | |
 
 ## Version 0.9.0
 

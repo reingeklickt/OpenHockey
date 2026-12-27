@@ -272,7 +272,7 @@ async function copyTeamGroups(tx: Tx, clubId: string, pairs: (readonly [string, 
   for (const [fromTeamId, toTeamId] of pairs) {
     const groups = await tx.select().from(s.groups).where(and(eq(s.groups.clubId, clubId), eq(s.groups.teamId, fromTeamId)));
     for (const g of groups) {
-      const [ng] = await tx.insert(s.groups).values({ clubId, teamId: toTeamId, name: g.name, description: g.description, visibility: g.visibility, sort: g.sort }).returning();
+      const [ng] = await tx.insert(s.groups).values({ clubId, teamId: toTeamId, name: g.name, description: g.description, visibility: g.visibility, sort: g.sort, partnerId: g.partnerId }).returning();
       const fns = await tx.select().from(s.groupFunctions).where(eq(s.groupFunctions.groupId, g.id));
       const fnMap = new Map<string, string>();
       for (const f of fns) {

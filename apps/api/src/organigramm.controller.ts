@@ -6,6 +6,7 @@ import { schema as s, staffActiveAt, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { requireActor } from "./http";
 import { RequiresModule } from "./module-key";
+import { publicPartners } from "./partners.controller";
 import { DB } from "./tokens";
 
 /**
@@ -66,7 +67,8 @@ export class OrganigrammController {
       .where(eq(s.groups.clubId, a.clubId)).orderBy(asc(s.groups.sort), asc(s.groups.name));
     const visible = rows.filter(({ g, archivedAt }) => orgGroupVisible(a, g, archivedAt, teamsSeen, manager, now));
     const staff = await this.staffOf(a.clubId, teamsSeen, now);
-    if (visible.length === 0) return { groups: [], teams: staff };
+    const partners = await publicPartners(this.db, a, now);
+    if (visible.length === 0) return { groups: [], teams: staff, partners };
     const ids = visible.map((x) => x.g.id);
     const fns = await this.db.select().from(s.groupFunctions).where(inArray(s.groupFunctions.groupId, ids)).orderBy(asc(s.groupFunctions.sort), asc(s.groupFunctions.name));
     const members = await this.db
@@ -82,7 +84,7 @@ export class OrganigrammController {
       email: m.shareInOrg && m.shareEmail ? m.email : null,
     });
     return {
-      teams: staff,
+      teams: staff, partners,
       groups: visible.map(({ g, teamName, areaName }) => {
         const own = members.filter((m) => m.groupId === g.id);
         const groupFns = fns.filter((f) => f.groupId === g.id);

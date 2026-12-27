@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Me } from "../lib/api";
-import { findPages, homeOfTests, homePath, visibleNav } from "../lib/shell/nav";
+import { CLUB_TILES, findPages, homeOfTests, homePath, visibleNav } from "../lib/shell/nav";
 import de from "../../../packages/shared/messages/de.json";
 
 // /review PR 199: Eltern hatten „Tests“ und „Video“ im Menü; die Suche nach diesen Namen fand nichts.
@@ -40,4 +40,12 @@ it("Einschätzungen über eine Gruppe: „Leistung“ steht im Menü, solange de
   expect(hrefs(member([]))).not.toContain("/leistung");
   expect(hrefs(member(["assessments"], true))).not.toContain("/leistung");
   expect(hrefs(parent(["assessments"]))).not.toContain("/leistung");
+});
+
+// M22: Das Recht `partner:view` kann eine Gruppe auch jemandem ohne Trainerrolle geben (z. B. Partnerbetreuung).
+it("Partner über eine Gruppe: „Verein“ steht im Menü und führt zur Kachel „Partner“", () => {
+  const me = { ...parent(["partners"]), canViewPartners: true } as unknown as Me;
+  expect(visibleNav(me).map((i) => i.href)).toContain("/vereinsbereich");
+  expect(CLUB_TILES.filter((x) => x.show(me)).map((x) => x.href)).toEqual(["/partner"]);
+  expect(visibleNav(parent(["partners"])).map((i) => i.href)).not.toContain("/vereinsbereich");
 });

@@ -386,6 +386,13 @@
       "when": 1798330721577,
       "tag": "0054_belastung_erfassung",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798363002146,
+      "tag": "0055_m22_partner",
+      "breakpoints": true
     }
   ]
 }

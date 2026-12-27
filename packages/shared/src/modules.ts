@@ -137,6 +137,12 @@ export const MODULES = {
     default: true,
     tables: ["measures", "measure_teams", "measure_participants", "measure_events", "measure_tasks"],
   },
+  partners: {
+    name: "Partner",
+    description: "Externe Partner des Vereins wie Physiopraxis, Hallenbetreiber oder Kooperationsverein, mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen.",
+    default: false,
+    tables: ["partners", "partner_contacts", "partner_agreements"],
+  },
   assessments: {
     name: "Einschätzungen",
     description: "Der Trainerstab hält fest, wo ein Spieler steht: Punkte zu Kriterien, die der Verein selbst festlegt, dazu Stärken und nächste Ziele. Die Familie sieht nur, was freigegeben ist.",

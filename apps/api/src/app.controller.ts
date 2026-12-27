@@ -8,6 +8,7 @@ import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, requireActor, uuidPipe } from "./http";
 import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
+import { seesPartners } from "./partners.controller";
 import { unreadCount } from "./announcement-access";
 import { revokeOnlyChildren } from "./sensitive-consent";
 import { NotificationWorker } from "./notifications";
@@ -151,6 +152,8 @@ export class MeController {
       canManageMetrics: !!a && a.modules.has("games") && can(a, "metric:manage", { type: "club", clubId: a.clubId }, now),
       // #93: Maßnahmen über mehrere Teams anlegen und pflegen.
       canManageMeasures: !!a && a.modules.has("measures") && can(a, "measure:manage", { type: "club", clubId: a.clubId }, now),
+      // M22: Partner des Vereins mit Ansprechpersonen und Absprachen.
+      canViewPartners: !!a && seesPartners(a),
       /** #93: kommende Maßnahmen, an denen die Person selbst oder ein eigener Spieler teilnimmt (Navigation für Spieler und Eltern). */
       upcomingMeasures: a && a.modules.has("measures") ? await upcomingMeasureCount(this.db, a, now) : 0,
       /** #56: Gibt es Erweiterungen mit einer Seite für diese Person? */

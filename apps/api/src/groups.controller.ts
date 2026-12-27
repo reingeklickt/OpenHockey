@@ -9,6 +9,7 @@ import { personInClub, schema as s, writeWithAudit, type Db, type Tx } from "@op
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
+import { assertPartnerLink } from "./partners.controller";
 import { DB } from "./tokens";
 
 /** Datum JJJJ-MM-TT als Tagesbeginn UTC (Amtszeiten sind tagesgenau genug; die Uhrzeit zählt nicht). */
@@ -69,7 +70,7 @@ export class GroupsController {
     const now = new Date();
     return {
       groups: groups.map(({ g, teamName, teamArchivedAt, areaName }) => ({
-        ...g, teamName, areaName, teamArchived: !!teamArchivedAt && teamArchivedAt <= now,
+        ...g, partnerId: a.modules.has("partners") ? g.partnerId : null, teamName, areaName, teamArchived: !!teamArchivedAt && teamArchivedAt <= now,
         functions: fns.filter((f) => f.groupId === g.id).map((f) => ({ id: f.id, name: f.name, sort: f.sort })),
         grants: [null, ...fns.filter((f) => f.groupId === g.id).map((f) => f.id)].map((functionId) => ({
           functionId, actions: grants.filter((x) => x.groupId === g.id && x.functionId === functionId).map((x) => x.action),
@@ -100,9 +101,10 @@ export class GroupsController {
       if (!ar) throw invalidInput("Abteilung unbekannt");
       if (ar.archivedAt) throw invalidInput("Die Abteilung ist archiviert");
     }
-    return writeWithAudit(this.db, a, "group:manage", { op: "group:create", name: input.name, teamId: input.teamId, areaId: input.areaId, template: tpl?.id ?? null }, async (tx) => {
+    await assertPartnerLink(this.db, a, input.partnerId);
+    return writeWithAudit(this.db, a, "group:manage", { op: "group:create", name: input.name, teamId: input.teamId, areaId: input.areaId, partnerId: input.partnerId ?? null, template: tpl?.id ?? null }, async (tx) => {
       const [g] = await tx.insert(s.groups).values({
-        clubId: a.clubId, teamId: input.teamId, areaId: input.areaId, name: input.name, description: input.description ?? tpl?.description ?? null, visibility: input.visibility,
+        clubId: a.clubId, teamId: input.teamId, areaId: input.areaId, partnerId: input.partnerId ?? null, name: input.name, description: input.description ?? tpl?.description ?? null, visibility: input.visibility,
         // Reihenfolge in „Gruppen“ und „Wer ist wer“: Vorlagen in ihrer Katalog-Reihenfolge (Vorstand zuerst), eigene Gruppen danach.
         sort: tpl ? GROUP_TEMPLATES.indexOf(tpl) : CUSTOM_GROUP_SORT,
       }).returning().catch((e) => this.duplicate(e));
@@ -120,6 +122,7 @@ export class GroupsController {
     const input = parse(groupUpdateSchema, body);
     const g = await this.group(this.db, a, id);
     if (input.visibility === "team" && !g.teamId) throw invalidInput("„Team“ als Sichtbarkeit gibt es nur bei Gruppen eines Teams");
+    await assertPartnerLink(this.db, a, input.partnerId);
     return writeWithAudit(this.db, a, "group:manage", { op: "group:update", groupId: id, ...input }, async (tx) => {
       const [row] = await tx.update(s.groups).set(input).where(eq(s.groups.id, id)).returning().catch((e) => this.duplicate(e));
       return row!;

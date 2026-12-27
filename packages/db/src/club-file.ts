@@ -28,7 +28,7 @@ const MAX_TEXT = 5_000;
 
 /** Tabellen der Datei in Einfügereihenfolge: Bezüge zeigen nur auf Tabellen weiter vorn. */
 const TABLES: readonly PgTable[] = [
-  s.users, s.clubs, s.clubSettings, s.clubRoles, s.clubModules, s.seasons, s.areas, s.venues, s.teams, s.players, s.playerNumbers, s.playerLoans, s.playerClubTransfers,
+  s.users, s.clubs, s.clubSettings, s.clubRoles, s.clubModules, s.seasons, s.areas, s.partners, s.venues, s.teams, s.players, s.playerNumbers, s.playerLoans, s.playerClubTransfers,
   s.personProfiles,
   s.teamMemberships, s.teamSubgroups, s.teamSubgroupMembers, s.staffAssignments, s.parentPlayerLinks,
   s.groups, s.groupFunctions, s.groupMembers, s.groupGrants, s.iceSlots,
@@ -54,6 +54,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   exercise_images: "Dateien", videos: "Dateien", video_analyses: "Video", video_reviews: "Video", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
   video_clips: "Video", video_playlists: "Video", video_playlist_items: "Video", video_comments: "Video", video_shares: "Video",
   game_preps: "interne Notizen des Trainerstabs", assessment_criteria: "Einschätzungen", assessments: "Einschätzungen zu Personen", assessment_scores: "Einschätzungen zu Personen",
+  partner_contacts: "Kontaktdaten externer Personen", partner_agreements: "Absprachen mit Partnern",
   squad_plans: "Entwurf mit Kennungen im Text",
 };
 /** Spalten, die nie in die Datei kommen und beim Einlesen abgelehnt werden. */

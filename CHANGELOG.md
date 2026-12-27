@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+Eine Migration: 0055 ergänzt nur Tabellen und leere Spalten für Partner.
+
+### Neu
+- **Partner des Vereins** (Bereich, Standard aus): Physiopraxis, Hallenbetreiber, Kooperationsverein und andere Externe mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen. „Zusammenarbeit beenden“ nimmt auf Wunsch allen in den Gruppen des Partners den Zugang, auch zu einem Datum in der Zukunft. Auf Wunsch stehen Partner in „Wer ist wer“, Absprachen nie. Neue Rechte `partner:view` und `partner:manage`, Löschung 12 Monate nach dem Ende.
+
+### Behoben
+- Kriterien für Einschätzungen: Wer beim Bearbeiten ein anderes Kriterium öffnet oder ein neues anlegt, verliert seine Eingaben nicht mehr. Mehrere Formulare dürfen zugleich offen sein (#286).
+- Einladungen: Eine erneute Einladung in dieselbe Gruppe ersetzt die frühere, und beim Bestätigen gilt der aktuelle Stand der Einladung.
+
 ## [0.11.0] - 2026-12-27
 
 Vierzehnte Alpha-Version: Einschätzungen und Spielvorbereitung für den Trainerstab, Import aller Vereinsdaten aus CSV-Dateien, Fitnessdaten vom Konto beim Anbieter, Erweiterungen von außen, automatische Erkennung im Video und HTTPS als Zusatzdienst. Alle neuen Bereiche mit sensiblen Daten sind Standard aus. **Vor dem Update lesen:** Port 3000 ist ohne weitere Angabe nur noch auf dem Server selbst erreichbar, und Mails gehen nur noch verschlüsselt an den Mailserver ([Betrieb](docs/Betrieb.md#update)).
