@@ -4,6 +4,7 @@
 .subtitle { margin: var(--space-xl) 0 var(--space-sm); font-size: 20px; font-weight: 700; }
 .form { display: grid; margin: 0 0 var(--space-lg); }
 .hint { font-size: 13px; line-height: 1.45; color: var(--c-muted); margin: var(--space-xs) 0 0; }
+.intro { font-size: 13px; line-height: 1.45; color: var(--c-muted); margin: 0 0 var(--space-md); }
 .meta { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); font-size: 14px; line-height: 1.45; }
 
 .fieldset { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }

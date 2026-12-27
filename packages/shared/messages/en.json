@@ -3141,7 +3141,7 @@
     "grenzeSehrHoch": "Above this value: much more than usual",
     "speichern": "Save",
     "gespeichert": "Saved.",
-    "werSiehtTeam": "Who sees what: only the head coach and assistant coach of the team see this overview, and only for players with consent.",
+    "werSiehtTeam": "Who sees what: only the head coach and assistant coaches of the team (or whoever the admin explicitly gave the right) see this overview, and only for players with consent.",
     "verlaufVon": "Training load of {name}",
     "auWoche": "Load in 7 days",
     "verhaeltnis": "Ratio {wert}",
