@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Geändert
+- **Kleineres api-Image**: Die Abhängigkeiten lagen doppelt im Image. Es belegt jetzt rund 1,6 statt 2,8 GB. Die Anleitung zum [Testsystem mit Portainer](docs/Teststack-Portainer.md) erklärt, wie man alte Images löscht und was bei voller Festplatte zu tun ist.
+
 ## [0.12.0] - 2026-12-27
 
 Fünfzehnte Alpha-Version: zweiter Faktor bei der Anmeldung, ein Protokoll, wer sensible Daten gelesen hat, verschlüsselte Sicherungen, Termine nur für nominierte Spieler und Partner des Vereins.
