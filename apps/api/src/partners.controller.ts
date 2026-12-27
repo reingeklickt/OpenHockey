@@ -205,6 +205,8 @@ export class PartnersController {
       if (endMemberships && groups.length) {
         const inGroups = inArray(s.groupMembers.groupId, groups.map((g) => g.id));
         const end = day(endsOn);
+        // Zuerst die Einladungen (gesperrt): Wer gleichzeitig bestätigt, ist danach schon Mitglied und wird unten mit beendet.
+        await this.limitInvitations(tx, a.clubId, new Set(groups.map((g) => g.id)), endsOn, end <= now);
         // Erst später beginnende Amtszeiten fallen weg (sonst läge ihr Ende vor dem Beginn).
         const never = await tx.delete(s.groupMembers).where(and(inGroups, gt(s.groupMembers.validFrom, now), sql`${s.groupMembers.validFrom} >= ${end}`)).returning({ id: s.groupMembers.id });
         const running = and(inGroups, or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, end)));
@@ -213,7 +215,6 @@ export class PartnersController {
         const today = await tx.update(s.groupMembers).set({ validTo: now })
           .where(and(inGroups, or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now)), sql`${s.groupMembers.validFrom} >= ${end}`, lt(s.groupMembers.validFrom, now))).returning({ id: s.groupMembers.id });
         ended = never.length + cut.length + today.length;
-        await this.limitInvitations(tx, a.clubId, new Set(groups.map((g) => g.id)), endsOn, end <= now);
       }
       subject.memberships = ended;
       return { endedMemberships: ended, groups: groups.map((g) => g.name) };
@@ -291,7 +292,10 @@ export class PartnersController {
     await assertGrantsInClub(this.db, a.clubId, input);
     const subject: Record<string, unknown> = { email: input.email, clubRole: null, teams: [], players: [], playerSelfId: null, groups: input.groups, partnerContactId: contactId };
     await writeWithAudit(this.db, a, "user:invite", subject, async (tx) => {
-      const r = await invitePerson(tx, a.clubId, a.userId, { ...input, groups: input.groups.map((x) => ({ ...x, validTo: p.endsOn })), partnerContactIds: [contactId] });
+      // Beendet jemand den Partner gerade, wartet die Einladung und sieht dann das Ende.
+      const [now] = await tx.select({ endsOn: s.partners.endsOn }).from(s.partners).where(eq(s.partners.id, id)).for("share");
+      if (!now || hasEnded(now.endsOn, today)) throw invalidInput("Die Zusammenarbeit ist beendet");
+      const r = await invitePerson(tx, a.clubId, a.userId, { ...input, groups: input.groups.map((x) => ({ ...x, validTo: now.endsOn })), partnerContactIds: [contactId] });
       subject.userId = r.userId;
       subject.pendingConfirmation = !r.created;
     });

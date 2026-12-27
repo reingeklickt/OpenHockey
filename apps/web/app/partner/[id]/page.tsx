@@ -21,8 +21,10 @@ interface Detail extends PartnerFieldValues {
   groups: { id: string; name: string; members: { userId: string; name: string }[] | null }[];
   venues: { id: string; name: string; archived: boolean }[];
 }
-/** Führt eine Änderung aus, lädt neu und meldet, ob sie geklappt hat. */
-type Act = (fn: () => Promise<unknown>, done?: string) => Promise<boolean>;
+/** Führt eine Änderung aus und lädt neu. Ergebnis: `null` oder die Fehlermeldung; Formulare zeigen sie bei sich. */
+type Act = (fn: () => Promise<unknown>, done?: string) => Promise<string | null>;
+/** Wie `Act`, für Knöpfe ohne Formular: Die Meldung steht oben auf der Seite. */
+type Run = (fn: () => Promise<unknown>, done?: string) => Promise<void>;
 
 /** M22: ein Partner mit Ansprechpersonen, Absprachen und verknüpften Gruppen und Hallen. Was änderbar ist, sagt der Server. */
 export default function PartnerSeite({ params }: { params: Promise<{ id: string }> }) {
@@ -40,8 +42,9 @@ export default function PartnerSeite({ params }: { params: Promise<{ id: string 
   useEffect(() => { void load(); }, [load]);
   const act: Act = async (fn, done) => {
     setError("");
-    try { await fn(); if (done) toast.show(done); await load(); return true; } catch (e) { setError((e as Error).message); return false; }
+    try { await fn(); if (done) toast.show(done); await load(); return null; } catch (e) { return (e as Error).message; }
   };
+  const run: Run = async (fn, done) => { const failed = await act(fn, done); if (failed) { setError(failed); window.scrollTo({ top: 0 }); } };
   const back = { href: "/partner", label: t("titel") };
   if (!d) return <Shell title={t("titel")} back={back}>{error ? <Notice tone="error">{error}</Notice> : <Loading />}</Shell>;
 
@@ -63,7 +66,7 @@ export default function PartnerSeite({ params }: { params: Promise<{ id: string 
       {d.canManage && open === null && (
         <Actions>
           <Button onPress={() => setOpen("edit")}><Pencil size={18} aria-hidden />{t("bearbeiten")}</Button>
-          {d.endsOn ? <Button onPress={() => act(() => api(`/partners/${id}`, { method: "PATCH", body: { endsOn: null } }), t("fortgesetzt"))}>{t("fortsetzen")}</Button>
+          {d.endsOn ? <Button onPress={() => run(() => api(`/partners/${id}`, { method: "PATCH", body: { endsOn: null } }), t("fortgesetzt"))}>{t("fortsetzen")}</Button>
             : <Button onPress={() => setOpen("end")}>{t("beenden")}</Button>}
           <Button variant="danger" onPress={remove}><Trash2 size={18} aria-hidden />{t("loeschen")}</Button>
         </Actions>
@@ -74,8 +77,8 @@ export default function PartnerSeite({ params }: { params: Promise<{ id: string 
       )}
       {open === "end" && <EndForm d={d} act={act} onDone={() => setOpen(null)} />}
 
-      <Contacts d={d} act={act} />
-      <Agreements d={d} act={act} />
+      <Contacts d={d} act={act} run={run} />
+      <Agreements d={d} act={act} run={run} />
 
       <Section title={t("gruppenUndHallen")}>
         {d.groups.length + d.venues.length === 0 ? <p className={v.lead}>{t("nichtsVerknuepft")}</p> : (
@@ -92,19 +95,23 @@ export default function PartnerSeite({ params }: { params: Promise<{ id: string 
 }
 
 /** Formular mit Speichern und Abbrechen; schließt nur, wenn das Speichern geklappt hat. */
-function SaveForm({ label, save, onCancel, submit, children }: { label: string; save: (f: FormData) => Promise<boolean>; onCancel: () => void; submit?: string; children: ReactNode }) {
+function SaveForm({ label, save, onCancel, submit, children }: { label: string; save: (f: FormData) => Promise<string | null>; onCancel: () => void; submit?: string; children: ReactNode }) {
   const t = useTranslations("partner");
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
-    if (await save(f)) onCancel();
+    const error = await save(f);
     setBusy(false);
+    setFailed(error);
+    if (error === null) onCancel();
   }
   return (
     <Surface as="form" className={m.form} onSubmit={onSubmit} aria-label={label}>
       {children}
+      {failed && <Notice tone="error">{failed}</Notice>}
       <Actions>
         <Button variant="primary" type="submit" isDisabled={busy}>{submit ?? t("speichern")}</Button>
         <Button onPress={onCancel}>{t("abbrechen")}</Button>
@@ -133,7 +140,7 @@ function EndForm({ d, act, onDone }: { d: Detail; act: Act; onDone: () => void }
   );
 }
 
-function Contacts({ d, act }: { d: Detail; act: Act }) {
+function Contacts({ d, act, run }: { d: Detail; act: Act; run: Run }) {
   const t = useTranslations("partner");
   const confirm = useConfirm();
   const forms = useOpenForms();
@@ -191,7 +198,7 @@ function Contacts({ d, act }: { d: Detail; act: Act }) {
                   <Button variant="plain" aria-label={t("eintragAendern", { name: c.name })} onPress={() => forms.open(c.id)}>{t("aendern")}</Button>
                   {d.canInvite && !d.ended && !c.former && !c.userId && c.email && d.groups.length > 0 && <Button variant="plain" onPress={() => forms.open(`invite-${c.id}`)}>{t("einladen")}</Button>}
                   <Button variant="plain" aria-label={t("eintragLoeschen", { name: c.name })} onPress={async () => {
-                    if (await confirm({ title: t("loeschenFrage", { name: c.name }), message: t("personLoeschenText"), confirm: t("loeschen"), danger: true })) await act(() => api(`${url}/${c.id}`, { method: "DELETE" }));
+                    if (await confirm({ title: t("loeschenFrage", { name: c.name }), message: t("personLoeschenText"), confirm: t("loeschen"), danger: true })) await run(() => api(`${url}/${c.id}`, { method: "DELETE" }));
                   }}>{t("loeschen")}</Button>
                 </Actions>
               )}
@@ -218,7 +225,7 @@ function Contacts({ d, act }: { d: Detail; act: Act }) {
 
 const STATUS_TONE: Record<AgreementStatus, "success" | "neutral" | "info"> = { draft: "info", active: "success", ended: "neutral" };
 
-function Agreements({ d, act }: { d: Detail; act: Act }) {
+function Agreements({ d, act, run }: { d: Detail; act: Act; run: Run }) {
   const t = useTranslations("partner");
   const kind = useKindLabel("abspracheArt");
   const confirm = useConfirm();
@@ -260,7 +267,7 @@ function Agreements({ d, act }: { d: Detail; act: Act }) {
                 <Actions>
                   <Button variant="plain" aria-label={t("eintragAendern", { name: x.title })} onPress={() => forms.open(x.id)}>{t("aendern")}</Button>
                   <Button variant="plain" aria-label={t("eintragLoeschen", { name: x.title })} onPress={async () => {
-                    if (await confirm({ title: t("loeschenFrage", { name: x.title }), message: t("abspracheLoeschenText"), confirm: t("loeschen"), danger: true })) await act(() => api(`${url}/${x.id}`, { method: "DELETE" }));
+                    if (await confirm({ title: t("loeschenFrage", { name: x.title }), message: t("abspracheLoeschenText"), confirm: t("loeschen"), danger: true })) await run(() => api(`${url}/${x.id}`, { method: "DELETE" }));
                   }}>{t("loeschen")}</Button>
                 </Actions>
               )}

@@ -550,11 +550,12 @@ export class InvitationsController {
   @Post("accept")
   async accept(@Body() body: unknown, @Req() req: any) {
     const inv = await this.find(req, body);
-    const g = inv.grants as Grants;
-    const { licenses: _, ...logged } = g; // Lizenzen gehören nicht ins Protokoll
     await this.db.transaction(async (tx) => {
-      const gone = await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.id, inv.id)).returning({ id: s.clubInvitations.id });
-      if (gone.length === 0) throw new NotFoundException(); // gleichzeitig schon bestätigt
+      const [gone] = await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.id, inv.id)).returning({ grants: s.clubInvitations.grants });
+      if (!gone) throw new NotFoundException(); // gleichzeitig schon bestätigt
+      // Stand beim Löschen: Das Ende eines Partners (M22) kann Gruppen seit dem Lesen gestrichen haben.
+      const g = gone.grants as Grants;
+      const { licenses: _, ...logged } = g; // Lizenzen gehören nicht ins Protokoll
       await assertGrantsInClub(tx, inv.clubId, g);
       await applyGrants(tx, req.user.id, inv.clubId, g);
       await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:accept", subject: { invitationId: inv.id, ...logged } });
