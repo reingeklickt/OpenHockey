@@ -6,7 +6,7 @@ import { ArrowLeftRight, Users } from "lucide-react";
 import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { slotLabel } from "../../lib/Venue";
 import { DateBlock, EmptyState, GroupedList, Loading, Notice, Row, SelectField, Shell, SrOnly, StatusPill, WhoSees } from "../../lib/ui";
-import { numericDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
+import { audienceSuffix, nobodyNominated, numericDay, getParam, shortDay, kaderTeams, participationText, setParams, stillUnavailable, todayIn, type Overview } from "../../lib/views";
 import s from "../ansichten.module.css";
 import k from "./kader.module.css";
 import { ChevronRight } from "lucide-react";
@@ -72,8 +72,8 @@ export default function Kader() {
                       sub={cancelled ? <span className={s.cancelled}>{timeRange(e.startsAt, e.endsAt, tz)}</span> : (
                         <><span className={s.when}>{timeRange(e.startsAt, e.endsAt, tz)}</span>{tr("zugesagt", { yes: e.counts.yes })}{e.counts.no ? tr("abgesagt", { no: e.counts.no }) : ""}{e.freeHelperSlots ? tr("frei", { v1: tr("dienste", { count: e.freeHelperSlots }) }) : ""}</>
                       )}
-                      value={cancelled ? <StatusPill tone="error">{tr("faelltAus")}</StatusPill> : e.counts.open > 0 ? <StatusPill tone="warning">{tr("offen", { open: e.counts.open })}</StatusPill> : <StatusPill tone="success">{tr("alleGeantwortet")}</StatusPill>}>
-                      <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_L[e.type]}{e.subgroupName ? `, ${e.subgroupName}` : null}</span>
+                      value={cancelled ? <StatusPill tone="error">{tr("faelltAus")}</StatusPill> : nobodyNominated(e) ? <StatusPill tone="warning">{tr("niemandNominiert")}</StatusPill> : e.counts.open > 0 ? <StatusPill tone="warning">{tr("offen", { open: e.counts.open })}</StatusPill> : <StatusPill tone="success">{tr("alleGeantwortet")}</StatusPill>}>
+                      <span className={cancelled ? s.cancelled : undefined}><SrOnly>{dateLabel(e.startsAt, tz)}, </SrOnly>{TYPE_L[e.type]}{audienceSuffix(e)}</span>
                     </Row>
                   );
                 })}

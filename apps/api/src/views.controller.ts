@@ -86,6 +86,7 @@ export class ViewsController {
         visible: visible(r.event.teamId),
         /** 0.9.0: Termin nur für eine Teilgruppe (Name nur, wenn der Termin geöffnet werden darf). */
         subgroupName: visible(r.event.teamId) ? r.subgroupName : null,
+        nominatedOnly: visible(r.event.teamId) && r.event.nominatedOnly,
         canEdit: can(a, "event:update", { type: "event", clubId: a.clubId, teamId: r.event.teamId }, now),
       })),
     };
@@ -162,7 +163,7 @@ export class ViewsController {
         const count = (st: string) => invited.filter((p) => status(e.id, p) === st).length;
         return {
           id: e.id, type: e.type, startsAt: e.startsAt, endsAt: e.endsAt, location: e.location, status: e.status,
-          subgroupName: e.subgroupId ? subNames.get(e.subgroupId) ?? null : null,
+          subgroupName: e.subgroupId ? subNames.get(e.subgroupId) ?? null : null, nominatedOnly: e.nominatedOnly,
           counts: { yes: count("yes"), maybe: count("maybe"), no: count("no"), open: count("open") },
           freeHelperSlots: Number(slots.find((x) => x.event_id === e.id)?.free ?? 0),
         };

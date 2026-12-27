@@ -777,6 +777,7 @@
     "vergangeneZeigen": "{count, plural, one {# vergangenen Tag zeigen} other {# vergangene Tage zeigen}}"
   },
   "allgemein": {
+    "nurNominierte": "nur Nominierte",
     "mehr": "Mehr",
     "weniger": "Weniger",
     "keinVereinTermine": "Dein Konto gehört zu keinem Verein (mehr), darum gibt es hier keine Termine. Wenn das nicht stimmt, wende dich an deinen Verein.",
@@ -815,6 +816,8 @@
     "dabei": "<n>{yes}</n> von {total} dabei",
     "brauchtDich": "Braucht dich",
     "antwortenOffen": "{count, plural, one {Antwort offen} other {Antworten offen}}",
+    "nochNiemandNominiert": "Spieler nominiert",
+    "niemandNominiert": "noch niemand nominiert",
     "weitereOffen": "weitere Antworten offen",
     "beiWeiteren": "bei {count} weiteren Terminen",
     "diensteFrei": "{count, plural, one {Dienst frei} other {Dienste frei}}",
@@ -1364,6 +1367,7 @@
     "faelltAus": "Fällt aus",
     "offen": "{open} offen",
     "alleGeantwortet": "alle geantwortet",
+    "niemandNominiert": "niemand nominiert",
     "eiszeiten": "Eiszeiten",
     "festeBloeckeDieDer": "Feste Blöcke, die der Verein eurem Team zuteilt. Termine außerhalb davon bekommen beim Anlegen eine Warnung.",
     "ab": ", ab {v1}",

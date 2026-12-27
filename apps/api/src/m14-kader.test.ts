@@ -254,6 +254,18 @@ describe("Nur nominierte Spieler einladen (Kader für Spiel oder Turnier)", () =
     await parent.get(`/events/${e.id}`).expect(404);
   });
 
+  it("QA 27.12. (ISSUE-001): Übersicht und Kalender sagen, dass der Termin nur für Nominierte ist, auch ohne Auswahl", async () => {
+    const coach = await login("trainer@dummy.test");
+    const [e] = (await send(coach, "post", `/teams/${ids.u11}/events`, ev(9, { type: "game", nominatedOnly: true })).expect(201)).body;
+    const from = new Date().toISOString(), to = new Date(Date.now() + 12 * 86400_000).toISOString();
+    const up = (await coach.get(`/teams/${ids.u11}/overview`).expect(200)).body.upcoming as { id: string; nominatedOnly: boolean; counts: unknown }[];
+    expect(up.find((x) => x.id === e.id)).toMatchObject({ nominatedOnly: true, counts: { yes: 0, maybe: 0, no: 0, open: 0 } });
+    expect(up.filter((x) => x.id !== e.id).some((x) => x.nominatedOnly === false)).toBe(true);
+    const cal = (await coach.get(`/events?from=${from}&to=${to}`).expect(200)).body.events as { id: string; nominatedOnly: boolean }[];
+    expect(cal.find((x) => x.id === e.id)?.nominatedOnly).toBe(true);
+    await db.delete(s.events).where(eq(s.events.id, e.id));
+  });
+
   it("Umstellen: wer zugesagt hat, bleibt nominiert; andere Antworten fallen weg; zurück zum ganzen Team geht", async () => {
     const coach = await login("trainer@dummy.test"), parent = await login("eltern@dummy.test");
     const anna = await playerId("Anna"), ben = await playerId("Ben");

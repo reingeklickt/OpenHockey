@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { gameToRecord, mondayOf, nextSlotDay, nextWeekday, numericDay, plusMinutes, shortDay, spanOf, weekOffset, withEnd, withStart } from "../lib/views";
+import { audienceSuffix, gameToRecord, mondayOf, nextSlotDay, nextWeekday, nobodyNominated, numericDay, plusMinutes, shortDay, spanOf, weekOffset, withEnd, withStart } from "../lib/views";
 
 describe("Wochen der Terminliste (Vereinfachung Teil B)", () => {
   it("zählt Kalenderwochen von Montag bis Sonntag", () => {
@@ -13,6 +13,20 @@ describe("Wochen der Terminliste (Vereinfachung Teil B)", () => {
     expect(mondayOf("2026-12-27")).toBe("2026-12-21");
     expect(mondayOf("2027-01-01")).toBe("2026-12-28");
     expect(mondayOf("2026-03-29")).toBe("2026-03-23"); // Zeitumstellung spielt keine Rolle (UTC-Tage)
+  });
+});
+
+describe("Termin nur für Nominierte (QA 27.12., ISSUE-001)", () => {
+  const counts = (yes: number, open: number) => ({ yes, maybe: 0, no: 0, open });
+  it("fällt auf, solange niemand ausgewählt ist, und nur dann", () => {
+    expect(nobodyNominated({ nominatedOnly: true, counts: counts(0, 0) })).toBe(true);
+    expect(nobodyNominated({ nominatedOnly: true, counts: counts(0, 1) })).toBe(false);
+    expect(nobodyNominated({ nominatedOnly: false, counts: counts(0, 0) })).toBe(false);
+  });
+  it("Zusatz im Titel: Teilgruppe, nur Nominierte oder nichts", () => {
+    expect(audienceSuffix({ subgroupName: "Torhüter", nominatedOnly: false })).toBe(", Torhüter");
+    expect(audienceSuffix({ subgroupName: null, nominatedOnly: true })).toBe(", nur Nominierte");
+    expect(audienceSuffix({})).toBe("");
   });
 });
 

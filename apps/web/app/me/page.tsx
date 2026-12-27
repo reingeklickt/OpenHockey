@@ -6,14 +6,14 @@ import { NewEventButton } from "../../lib/shell/NewEvent";
 import { api, dateLabel, timeRange, useMe } from "../../lib/api";
 import { rsvpKey, useRsvpQueue } from "../../lib/rsvp-queue";
 import { DateBlock, EmptyState, Loading, Notice, RsvpButtons, SelectField, Shell, SrOnly, StatusPill, useToast, type RsvpStatus } from "../../lib/ui";
-import { dayKey, mondayOf, todayIn, weekOffset } from "../../lib/views";
+import { audienceSuffix, dayKey, mondayOf, todayIn, weekOffset } from "../../lib/views";
 import s from "./me.module.css";
 import { appLocale } from "../../lib/locale";
 import { STATUS_L, TYPE_L } from "../../lib/labels";
 
 interface Player { playerId: string; firstName: string; status: string; self?: boolean }
 interface Ev {
-  id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string; subgroupName?: string | null;
+  id: string; teamId: string; teamName: string; type: string; startsAt: string; endsAt: string; location: string; note: string | null; status: string; subgroupName?: string | null; nominatedOnly?: boolean;
   players: Player[];
   /** M12: "group_task" = nur über einen Dienst einer eigenen Gruppe sichtbar. */
   access?: "team" | "group_task";
@@ -136,7 +136,7 @@ export default function Home() {
     return dateFmt(d);
   };
 
-  const title = (ev: Ev) => `${TYPE_L[ev.type]} ${ev.teamName}${ev.subgroupName ? `, ${ev.subgroupName}` : ""}`;
+  const title = (ev: Ev) => `${TYPE_L[ev.type]} ${ev.teamName}${audienceSuffix(ev)}`;
   const details = (ev: Ev) => (ev.access === "group_task" ? t("detailsDienste") : t("detailsZusagen"));
   const players = (ev: Ev) => ev.status !== "cancelled" && ev.players.map((p) => {
     const waiting = queued.get(rsvpKey(ev.id, p.playerId));

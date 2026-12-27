@@ -777,6 +777,7 @@
     "vergangeneZeigen": "{count, plural, one {Show # past day} other {Show # past days}}"
   },
   "allgemein": {
+    "nurNominierte": "nominated only",
     "mehr": "More",
     "weniger": "Less",
     "keinVereinTermine": "Your account no longer belongs to a club, so there are no events here. If that is wrong, please contact your club.",
@@ -815,6 +816,8 @@
     "dabei": "<n>{yes}</n> of {total} attending",
     "brauchtDich": "Needs you",
     "antwortenOffen": "{count, plural, one {answer missing} other {answers missing}}",
+    "nochNiemandNominiert": "players nominated",
+    "niemandNominiert": "no one nominated yet",
     "weitereOffen": "more answers missing",
     "beiWeiteren": "for {count} more events",
     "diensteFrei": "{count, plural, one {duty open} other {duties open}}",
@@ -1364,6 +1367,7 @@
     "faelltAus": "Cancelled",
     "offen": "{open} open",
     "alleGeantwortet": "everyone responded",
+    "niemandNominiert": "no one nominated",
     "eiszeiten": "Ice times",
     "festeBloeckeDieDer": "Fixed slots the club assigns to your team. Events outside them get a warning when created.",
     "ab": ", from {v1}",
