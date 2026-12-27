@@ -69,6 +69,7 @@ Acht Migrationen: 0047 ergänzt nur (Wechselfrist an der Saison und eine Tabelle
 ### Für Entwickler
 - Neue Abhängigkeiten: `oauth4webapi` und `standardwebhooks` (beide MIT) in der API, `onnxruntime-node` (MIT) und das Modell YOLOX-s (Apache-2.0) nur im Analyse-Dienst, Caddy (Apache-2.0) nur im Zusatzdienst für HTTPS, `fake-indexeddb` (Apache-2.0) nur in Tests.
 - Neue Prüfungen in der CI: `pnpm lint` (ESLint), `pnpm deadcode` (knip) und ShellCheck. Altfunde stehen gezählt in `eslint-suppressions.json`, die Zahlen dürfen nur sinken.
+- Entwicklungs- und Testwerkzeuge aktualisiert (`drizzle-kit` 0.31, dazu `domutils` und `esbuild`): `pnpm audit` meldet keine Sicherheitslücken mehr. Der Betrieb war nicht betroffen.
 - `pnpm --filter @openhockey/api export:testverein-csv` gibt den Testverein als CSV-Dateien für den Datenimport aus.
 
 ## [0.10.1] - 2026-12-25
