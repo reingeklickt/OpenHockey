@@ -1073,7 +1073,7 @@
     "karteOeffnen": ", open map",
     "inKalender": "Add to my calendar",
     "nurNominierte": "Nominated players only",
-    "nurNominierteHinweis": "Only nominated players and their parents see the event. Anyone who has already accepted or is in the lineup is nominated right away. All other replies and rides are removed."
+    "nurNominierteHinweis": "Only nominated players and their parents see the event. Anyone who has already accepted or is in the lineup is nominated right away. All other replies and rides are removed, as are rides and duties those families took on themselves. Everyone affected is notified."
   },
   "extras": {
     "dienste": "Volunteer duties",

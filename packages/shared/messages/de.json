@@ -1073,7 +1073,7 @@
     "karteOeffnen": ", Karte öffnen",
     "inKalender": "In meinen Kalender übernehmen",
     "nurNominierte": "Nur nominierte Spieler",
-    "nurNominierteHinweis": "Nur nominierte Spieler und ihre Eltern sehen den Termin. Wer schon zugesagt hat oder in der Aufstellung steht, ist gleich nominiert. Alle anderen Antworten und Mitfahrten fallen weg."
+    "nurNominierteHinweis": "Nur nominierte Spieler und ihre Eltern sehen den Termin. Wer schon zugesagt hat oder in der Aufstellung steht, ist gleich nominiert. Alle anderen Antworten und Mitfahrten fallen weg, ebenso Fahrten und Dienste, die diese Familien selbst übernommen haben. Alle Betroffenen bekommen eine Nachricht."
   },
   "extras": {
     "dienste": "Helferdienste",
