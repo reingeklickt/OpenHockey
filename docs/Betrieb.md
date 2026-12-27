@@ -17,7 +17,7 @@ Ausführlich mit Größen, Netz, Mail und Pflichten: **[Anforderungen an den Ser
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.10.1           # immer eine feste Version, nie main
+git checkout v0.11.0           # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -40,7 +40,7 @@ In `.env` setzen:
 | `VAPID_*` | optional für Push, siehe README. **Nie wechseln**, sonst sind alle Geräte-Abos ungültig |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS`, `BACKUP_KEEP_MONTHS` | optional, Voreinstellung `./backups`, 7 Tage, 4 Wochen, 3 Monate |
 | `BACKUP_TZ` | optional, Zeitzone für die nächtliche Sicherung um 3 Uhr, Voreinstellung `Europe/Berlin` |
-| `COMPOSE_PROFILES` | `tls` startet den mitgelieferten TLS-Proxy (siehe unten), `video` den Dienst `video-worker` für den Bereich „Video“. Beides: `tls,video` |
+| `COMPOSE_PROFILES` | `tls` startet den mitgelieferten TLS-Proxy (siehe unten), `video` den Dienst `video-worker` für den Bereich „Video“, `video-analysis` die automatische Erkennung im Video (braucht auch `VIDEO_ANALYSIS_URL` und `VIDEO_ANALYSIS_SECRET`, siehe [Video-Analyse](Video-Analyse.md)). Mehrere mit Komma: `tls,video,video-analysis` |
 | `VIDEO_STORAGE`, `S3_*` | optional ab v0.9.1: umgewandelte Videos in einem S3-kompatiblen Speicher statt im Volume, siehe „Video“ unten |
 
 Starten:
@@ -50,7 +50,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.10.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.11.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -67,7 +67,7 @@ COMPOSE_PROFILES=tls          # mit Video: COMPOSE_PROFILES=tls,video
 
 Der Dienst `caddy` ([Caddy](https://caddyserver.com), Apache-2.0) nimmt die Adresse aus `WEB_URL`, holt und erneuert das Zertifikat selbst und leitet `http` auf `https` um. Dafür müssen die Ports 80 und 443 von außen erreichbar und frei sein, und der DNS-Eintrag muss schon auf den Server zeigen. Das Zugriffsprotokoll liegt im Volume `caddydata`, jeden Tag eine neue Datei, nach 7 Tagen gelöscht; geheime Schlüssel in Adressen (Kalender-Abo, Links zum Passwort-Setzen) sind darin geschwärzt. Ansehen: `docker compose exec caddy tail /data/access/openhockey.log`. Kommt kein Zertifikat, steht der Grund in `docker compose logs caddy`.
 
-**Eigener Proxy.** Wer schon einen betreibt, lässt das Profil `tls` weg und leitet auf `127.0.0.1:3000` weiter. Als Vorlage für das Protokoll dient [docker/Caddyfile](../docker/Caddyfile): Die Adressen der Kalender-Abos (`/api/calendar/…`) und Links mit `token=`, `code=`, `state=` oder `next=` (Zieladresse nach der Anmeldung) enthalten geheime Schlüssel und gehören geschwärzt.
+**Eigener Proxy.** Wer schon einen betreibt, lässt das Profil `tls` weg und leitet auf `127.0.0.1:3000` weiter. Als Vorlage für das Protokoll dient [docker/Caddyfile](../docker/Caddyfile): Die Adressen der Kalender-Abos (`/api/calendar/…`), Abspiel-Links für Videos (`/api/video-files/…`), Links zum Passwort-Setzen (`/api/auth/reset-password/…`) und Links mit `token=`, `code=`, `state=` oder `next=` (Zieladresse nach der Anmeldung) enthalten geheime Schlüssel und gehören geschwärzt. Die Kopfzeilen `Referer` und `Location` gehören nicht ins Protokoll.
 
 - Läuft der Proxy auf einem **anderen Rechner**, in `.env` die Adresse des Servers im internen Netz eintragen, z. B. `WEB_PORT=10.0.0.5:3000`. Der Weg vom Proxy zum Server ist dann unverschlüsselt und gehört in ein eigenes, nicht öffentliches Netz.
 - Nie nur `WEB_PORT=3000`: Dann ist die App ohne TLS von überall erreichbar. Eine Firewall wie `ufw` hilft nicht, Docker öffnet veröffentlichte Ports an ihr vorbei.
@@ -195,7 +195,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.10.1
+sudo scripts/update.sh v0.11.0
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -209,9 +209,11 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
+Beim Zurückgehen auf v0.10.1 oder älter läuft das alte `restore.sh`. Es holt Löschungen und Widerrufe seit der Sicherung nicht nach, diese von Hand wiederholen.
+
 **Update von v0.10.1:** Acht Migrationen (`0047` bis `0054`) laufen von selbst. `0047` und `0049` bis `0053` ergänzen nur (Wechselfrist und Vereinswechsel, Einschätzungen und Spielvorbereitung, Fitness-Anbieter, Erweiterungen, Erkennung im Video, Prüfung von Videos nach einem Widerruf). Für Kinder unter 14, deren Einwilligung zu Video früher widerrufen wurde, bekommt der Trainerstab in der ersten Stunde nach dem Update einen Hinweis, die vorhandenen Videos zu prüfen; nach 14 Tagen ohne Entscheidung sind sie gesperrt. `0048` entfernt den Wert der Spielfähigkeit aus alten Zeilen des Audit-Logs, die Zeilen selbst bleiben. `0054` ergänzt die Mindestzahl erfasster Tage bei der Belastung und stellt den Ruhepuls auf „ohne Wertung“. Bei der Belastung steht danach oft „zu wenig erfasst“, bis Spieler oder Eltern ihre Ruhetage eingetragen haben ([Belastung](Belastung.md)); sagt das den Teams vorher.
 
-- **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. Ab dieser Version warnt `update.sh` davor.
+- **Port 3000** ist ohne Angabe in `.env` nur noch auf dem Server selbst erreichbar. Handeln muss nur, wer `WEB_PORT` nicht gesetzt hat **und** den Proxy auf einem anderen Rechner betreibt: vorher `WEB_PORT=<Adresse im internen Netz>:3000` eintragen. Steht in `.env` noch `WEB_PORT=3000`, gilt das weiter und die App bleibt von außen offen; auf `WEB_PORT=127.0.0.1:3000` ändern. `update.sh` warnt davor erst beim nächsten Update, weil beim Wechsel auf v0.11.0 noch das alte Skript läuft.
 - **Mail** geht nur noch verschlüsselt raus. Mit `smtp://` muss der Mailserver STARTTLS mit gültigem Zertifikat anbieten, sonst scheitert der Versand und die Verwaltung zeigt einen Hinweis. Ausgenommen sind Mailserver auf demselben Rechner (`localhost`) oder im Compose-Netz. Angaben wie `?ignoreTLS=true` oder `?tls.rejectUnauthorized=false` in `SMTP_URL` lehnt der Start ab.
 
 **Update von v0.10.0:** Keine Migration, in `.env` ist nichts Neues nötig, nur Fehlerbehebungen (siehe CHANGELOG).
@@ -252,7 +254,7 @@ Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicher
 
 Der Bereich „Video“ ist im Verein Standard aus. Vor dem Einschalten die [Prüfliste Video](datenschutz/Pruefliste-Video.md) durchgehen (Rechtsfragen, DSFA).
 
-- **Dienst:** Die Umwandlung in Streaming-Stücke macht `video-worker` mit FFmpeg (LGPL-Build aus Debian). Er startet nur mit dem Profil `video`: `COMPOSE_PROFILES=video` in `.env` eintragen, dann starten `docker compose up -d` und `scripts/update.sh` ihn mit.
+- **Dienst:** Die Umwandlung in Streaming-Stücke macht `video-worker` mit FFmpeg (LGPL-Build aus Debian). Er startet nur mit dem Profil `video`: in `.env` bei `COMPOSE_PROFILES` ergänzen (`COMPOSE_PROFILES=video`, mit dem mitgelieferten TLS-Proxy `tls,video`), dann starten `docker compose up -d` und `scripts/update.sh` ihn mit.
 - **Speicher:** Die Dateien liegen im Volume `videodata` (in API und Worker unter `/data/videos`). Platz einplanen: je Spiel in Full HD etwa 2 bis 4 GB beim Hochladen, nach der Umwandlung (720p und 360p, Original gelöscht) etwa 1 bis 2 GB. Die Obergrenze je Verein (Standard 50 GB) und die Aufbewahrung (Standard 6 Monate, höchstens 12) stellt der Verein unter **Video → Einstellungen** ein.
 - **S3-kompatibler Speicher (optional, ab v0.9.1):** Statt im Volume können die umgewandelten Videos in einem Bucket liegen, selbst gehostet oder bei einem Anbieter. In `.env`: `VIDEO_STORAGE=s3`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, bei eigenem Speicher `S3_ENDPOINT` (`https://…`; `http://` nur für `localhost` oder einen Dienstnamen im Compose-Netz, z. B. `http://speicher:9000`) und meist `S3_FORCE_PATH_STYLE=1`, optional `S3_REGION` und `S3_PREFIX` (z. B. `openhockey/`, mehrere Instanzen in einem Bucket). Die Zugangsdaten gelten für die ganze Instanz; der Schlüssel braucht nur Lesen, Schreiben, Auflisten und Löschen in diesem Bucket bzw. Präfix. Der Bucket bleibt privat: die App liefert jede Datei selbst aus und prüft dabei die Rechte, es gibt keine öffentlichen Links in den Bucket. Uploads und die Umwandlung laufen weiter im Volume `videodata` (Platz für die größten Originale einplanen); erst danach legt der Video-Dienst die Dateien in den Bucket und räumt das Volume auf. Löschen (von Hand, Aufbewahrungsfrist, Löschung eines Spielers oder Vereins) entfernt alle Schlüssel `hls/<Video-Id>/` im Bucket. Liegt der Speicher bei einem Anbieter, ist er Auftragsverarbeiter (Vertrag nach Art. 28 DSGVO, Eintrag in [Dienstleister](datenschutz/Dienstleister.md)). Wechsel von `file` auf `s3`: vorhandene Videos bleiben im Volume und sind danach nicht mehr abspielbar; vorher den Ordner `hls/` aus dem Volume (`/var/lib/docker/volumes/<projekt>_videodata/_data/hls`) mit einem S3-Werkzeug nach `<Präfix>hls/` in den Bucket kopieren.
 - **Sicherung:** `videodata` ist **nicht** Teil der nächtlichen Datenbanksicherung. Fällt der Server aus, sind die Videos weg, Markierungen und Ausschnitte stehen ohne Bild in der Datenbank. Wer die Videos sichern will, nimmt das Volume in die Kopie außer Haus auf (z. B. `restic backup /var/lib/docker/volumes/<projekt>_videodata`) und hält dort dieselbe Frist ein. Beim S3-Speicher gilt dasselbe für den Bucket: Versionierung oder Replikation des Speichers nur mit einer Frist, die die Aufbewahrung des Vereins nicht verlängert (gelöschte Videos müssen auch aus alten Versionen verschwinden).
@@ -306,4 +308,5 @@ Einmal von Hand auf dem echten Server (nicht automatisch getestet):
 - [ ] `scripts/update.sh` einmal auf den nächsten Tag durchgespielt (sobald es einen gibt)
 - [ ] Datenschutzunterlagen ausgefüllt und geprüft ([docs/datenschutz/](datenschutz/README.md))
 - [ ] Bereiche „Wellness“, „Belastung“, „Fitnessdaten“, „Gesundheit“, „Körper- und Vitalwerte“ und „Video“ bleiben aus, bis Prüflisten und DSFA erledigt sind und eine datenschutzbeauftragte Person benannt ist ([DSFA-Vorlage](datenschutz/DSFA-Vorlage.md), [Prüfliste Gesundheit](datenschutz/Pruefliste-Gesundheit.md), [Prüfliste Vitalwerte](datenschutz/Pruefliste-Vitalwerte.md), [Prüfliste Video](datenschutz/Pruefliste-Video.md))
+- [ ] Bereich „Einschätzungen“ bleibt aus, bis eine schlanke Datenschutz-Folgenabschätzung erstellt ist ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))
 - [ ] Bereich „Spiele und Statistik“: schlanke Datenschutz-Folgenabschätzung erstellt oder den Bereich unter **Einstellungen** → „Bereiche“ ausgeschaltet ([DSFA-Schwellwert](datenschutz/DSFA-Schwellwert.md))
