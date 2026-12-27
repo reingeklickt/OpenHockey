@@ -3,6 +3,8 @@
 # Aufgabe: Dateien mit der jeweils anderen Endung. Die Rotation des Images löscht nur die Endung, die gerade eingestellt ist;
 # ohne diesen Schritt blieben alte Sicherungen nach dem Ein- oder Ausschalten für immer liegen, über die Löschfrist hinaus.
 set -euo pipefail
+# run-parts startet Hooks mit umask 022, neue Dateien wären sonst für alle auf dem Server lesbar.
+umask 077
 
 if [ "${1:-}" = check ]; then
   [ -n "${BACKUP_AGE_RECIPIENT:-}" ] || exit 0
