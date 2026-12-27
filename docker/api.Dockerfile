@@ -4,17 +4,17 @@ FROM node:22-slim AS api
 ENV COREPACK_HOME=/opt/corepack
 RUN corepack enable
 WORKDIR /app
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json VERSION ./
+COPY --chown=node:node pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json VERSION ./
 RUN corepack install
-COPY packages ./packages
-COPY apps/api ./apps/api
-RUN pnpm install --frozen-lockfile --filter @openhockey/api...
+COPY --chown=node:node packages ./packages
+COPY --chown=node:node apps/api ./apps/api
+# Besitzer in derselben Schicht setzen: ein eigenes "RUN chown -R" legt alle Abhängigkeiten ein zweites Mal ins Image (rund 1 GB).
+RUN pnpm install --frozen-lockfile --filter @openhockey/api... && chown -R node:node /app
 # Lizenz von OpenHockey und die Lizenztexte aller mitgelieferten Bibliotheken liegen im Image (MIT, BSD, Apache verlangen das).
-COPY LICENSE ./
-COPY scripts/third-party-licenses.mjs ./scripts/
-RUN node scripts/third-party-licenses.mjs "@openhockey/api..." THIRD_PARTY_LICENSES.txt
+COPY --chown=node:node LICENSE ./
+COPY --chown=node:node scripts/third-party-licenses.mjs ./scripts/
+RUN node scripts/third-party-licenses.mjs "@openhockey/api..." THIRD_PARTY_LICENSES.txt && chown node:node THIRD_PARTY_LICENSES.txt
 WORKDIR /app/apps/api
-RUN chown -R node:node /app
 # v0.9.0 Teil K: Ort des Video-Volumes; Docker übernimmt beim ersten Anlegen Besitzer und Rechte von hier.
 RUN mkdir -p /data/videos && chown node:node /data/videos && chmod 700 /data/videos
 # Commit-Kurzhash für die Fußzeile (Entwicklungshilfe). .git liegt nicht im Build-Kontext, daher als Build-Argument.

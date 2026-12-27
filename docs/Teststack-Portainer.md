@@ -35,4 +35,6 @@ Die Vorlage ist [docker/portainer-stack.yml](../docker/portainer-stack.yml). Auf
 ## Aktualisieren und neu anfangen
 
 - **Aktualisieren:** im Stack **Pull and redeploy** mit eingeschaltetem **Re-pull image**. Daten und Passwörter bleiben.
+- **Alte Images löschen:** Jedes Aktualisieren lässt die vorherigen Images liegen, zusammen mehrere GB. Nach dem Aktualisieren unter **Images** die Einträge von OpenHockey mit dem Vermerk **Unused** auswählen und löschen (auf der Detailseite steht `org.opencontainers.image.source`). Volumes dabei nicht anfassen.
+- **`migrate` bricht mit `ENOSPC` oder „no space left on device“ ab:** Die Festplatte des Servers ist voll. Alte Images löschen und noch einmal aktualisieren.
 - **Neu anfangen:** Stack löschen und dabei die Volumes `dbdata` und `secrets` dieses Stacks **zusammen** mitlöschen. Nur eins davon zu löschen geht nicht, dann passt das Datenbankpasswort nicht mehr.
