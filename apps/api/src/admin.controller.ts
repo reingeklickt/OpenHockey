@@ -194,7 +194,8 @@ function mergeGrants(a: Grants, b: Grants): Grants {
     staff: [...a.staff, ...b.staff.filter((x) => !a.staff.some((y) => y.teamId === x.teamId && y.role === x.role && y.validFrom === x.validFrom))],
     parentOfPlayerIds: [...new Set([...a.parentOfPlayerIds, ...b.parentOfPlayerIds])],
     playerSelfId: b.playerSelfId ?? a.playerSelfId,
-    groups: [...groupsOf(a), ...groupsOf(b).filter((x) => !groupsOf(a).some((y) => y.groupId === x.groupId && y.functionId === x.functionId))],
+    // Bei derselben Gruppe und Funktion zählt die neue Einladung: Ihr Ende (M22) kann inzwischen aufgehoben oder verschoben sein.
+    groups: [...groupsOf(a).filter((x) => !groupsOf(b).some((y) => y.groupId === x.groupId && y.functionId === x.functionId)), ...groupsOf(b)],
     licenses: mergeLicenses(a.licenses ?? [], b.licenses ?? []) ?? a.licenses,
     partnerContactIds: [...new Set([...(a.partnerContactIds ?? []), ...(b.partnerContactIds ?? [])])],
   };

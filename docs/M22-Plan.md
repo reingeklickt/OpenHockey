@@ -241,7 +241,7 @@ keine Beträge; ein PR in zwei Teilen; Modul Standard aus.
       `/partner/[id]`, Navigation, Texte de/en, Tests Mandant/Rechte/Schemas.
 - [x] **T2 Teil B** `partnerId` an Gruppen und Hallen, Beenden mit Amtszeiten, „Wer ist wer“, Suche, Löschlauf, Auskunft,
       Datenschutz-Unterlagen + Muster-Absprache, E2E.
-- [ ] **T3** GStack `/review`, `/security-review`, `/qa`, `/design-review` der neuen Seiten.
+- [x] **T3** GStack `/review`, `/security-review`, `/qa` mit Durchsicht der Gestaltung (27.12.).
 
 Reihenfolge: nach PR #178 (M21) und dem Navigationsumbau aus dem Vereinfachungsvorschlag, um Konflikte in `nav.ts`, Schema und
 Migrationsnummern zu vermeiden. Sequentiell, keine parallelen Stränge.

@@ -280,6 +280,21 @@ describe("M22: Einladen und Konto", () => {
     expect(JSON.stringify(await db.select().from(s.auditLog))).not.toContain("petra-konto@praxis.test");
   });
 
+  it("nach „Wieder aufnehmen“ gilt eine neue Einladung ohne das alte Ende", async () => {
+    const id = await partner({ name: "Praxis Fortsetzung" });
+    const g = await group("Physio Fortsetzung", id);
+    const contact = (await admin.post(`/partners/${id}/contacts`).send({ name: "Konto", email: "eltern2@dummy.test" }).expect(201)).body.id;
+    const invite = () => admin.post(`/partners/${id}/contacts/${contact}/invite`).send({ groupId: g }).expect(201);
+    const open = async () => (await db.select().from(s.clubInvitations).where(eq(s.clubInvitations.email, "eltern2@dummy.test")))[0]!;
+    await admin.put(`/partners/${id}/end`).send({ endsOn: day(5), endMemberships: true }).expect(200);
+    await invite();
+    expect((await open()).grants).toMatchObject({ groups: [{ groupId: g, validTo: day(5) }] });
+    await admin.patch(`/partners/${id}`).send({ endsOn: null }).expect(200);
+    await invite();
+    const inv = await open();
+    expect(inv.grants).toMatchObject({ groups: [{ groupId: g, validTo: null }] });
+    await db.delete(s.clubInvitations).where(eq(s.clubInvitations.id, inv.id));
+  });
   it("bestehendes Konto: verknüpft wird erst mit der Bestätigung; die Auskunft enthält den Eintrag", async () => {
     const id = await partner({ name: "Praxis Bestand" });
     const g = await group("Physio Bestand", id);
@@ -309,5 +324,23 @@ describe("M22: Löschfrist", () => {
     expect((await db.select().from(s.partnerContacts).where(eq(s.partnerContacts.partnerId, running))).map((x) => x.name)).toEqual(["Noch da"]);
     expect((await db.select().from(s.groups).where(eq(s.groups.id, g)))[0]!.partnerId).toBeNull();
     expect((await db.select().from(s.venues).where(eq(s.venues.id, v!.id)))[0]!.partnerId).toBeNull();
+  });
+});
+
+describe("M22: Saisonwechsel", () => {
+  it("die übernommene Teamgruppe bleibt beim Partner: Beenden schließt auch dort den Zugang", async () => {
+    const id = await partner({ name: "Praxis Saison" });
+    const uid = await userId("eltern2@dummy.test");
+    const [old] = await db.insert(s.groups).values({ clubId: ids.clubId, teamId: ids.u11, name: "Physio U11", partnerId: id }).returning();
+    await db.insert(s.groupMembers).values({ groupId: old!.id, userId: uid, validFrom: new Date(Date.now() - 86_400_000) });
+    const [season] = await db.select().from(s.seasons).where(eq(s.seasons.clubId, ids.clubId));
+    const next = (await admin.post("/seasons").send({ name: "2027/28", startDate: "2027-08-01", endDate: "2028-07-31" }).expect(201)).body.id;
+    await admin.post(`/seasons/${season!.id}/rollover`).send({ targetSeasonId: next, teams: [{ fromTeamId: ids.u11, name: "U11", ageGroup: "U11", copyStaff: true }, { fromTeamId: ids.u13, name: "U13", ageGroup: "U13", copyStaff: false }], moves: [] }).expect(201);
+    const linked = await db.select().from(s.groups).where(eq(s.groups.partnerId, id));
+    expect(linked).toHaveLength(2);
+    await admin.put(`/partners/${id}/end`).send({ endsOn: day(0), endMemberships: true }).expect(200);
+    const left = await db.select().from(s.groupMembers).where(eq(s.groupMembers.userId, uid));
+    const copy = linked.find((g) => g.id !== old!.id)!.id;
+    expect(left.filter((m) => m.groupId === copy && (!m.validTo || m.validTo > new Date()))).toEqual([]);
   });
 });
