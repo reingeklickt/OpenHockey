@@ -17,7 +17,7 @@ Ausführlich mit Größen, Netz, Mail und Pflichten: **[Anforderungen an den Ser
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.12.0           # immer eine feste Version, nie main
+git checkout v0.12.1           # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -51,7 +51,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.12.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.12.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -272,7 +272,7 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.12.0
+sudo scripts/update.sh v0.12.1
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -287,6 +287,12 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
 Beim Zurückgehen auf v0.10.1 oder älter läuft das alte `restore.sh`. Es holt Löschungen und Widerrufe seit der Sicherung nicht nach, diese von Hand wiederholen.
+
+**Update von v0.12.0:** Keine Migration, in `.env` ist nichts Neues nötig, nur Korrekturen (siehe CHANGELOG). Waren beim Einschalten der Verschlüsselung schon Sicherungen vorhanden, haben deren verschlüsselte Fassungen noch die Rechte `644` statt `600`. Steht der Ordner wie empfohlen auf `700`, kommt trotzdem kein anderes Konto heran, und der Inhalt ist verschlüsselt. Sicherheitshalber einmal nachziehen, mit eigenem `BACKUP_DIR` dessen Pfad statt `backups`:
+
+```bash
+sudo find backups -name '*.age' -exec chmod 600 {} +
+```
 
 **Update von v0.11.0:** Vier Migrationen (`0055` bis `0058`) laufen von selbst und ergänzen nur (Partner, „nur Nominierte“ am Termin, zweiter Faktor, Protokoll der Lesezugriffe). In `.env` ist nichts Neues Pflicht.
 

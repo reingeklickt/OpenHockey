@@ -1,12 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [0.12.1] - 2026-12-28
+
+Korrekturen zu 0.12.0 und ein deutlich kleineres Docker-Image. Keine Migration, in `.env` ist nichts Neues nötig. Wer von v0.11.0 kommt, liest vorher die Hinweise zu 0.12.0. Hinweise für den Betrieb: [Update von v0.12.0](docs/Betrieb.md#update).
 
 ### Geändert
 - **Kleineres api-Image**: Die Abhängigkeiten lagen doppelt im Image. Es belegt jetzt rund 1,6 statt 2,8 GB. Die Anleitung zum [Testsystem mit Portainer](docs/Teststack-Portainer.md) erklärt, wie man alte Images löscht und was bei voller Festplatte zu tun ist.
 
 ### Behoben
-- **Dateirechte alter Sicherungen**: Schaltet man die Verschlüsselung ein, werden die vorhandenen Sicherungen nachträglich verschlüsselt. Diese Dateien waren danach für alle Konten auf dem Server lesbar (`644`), der Inhalt blieb verschlüsselt. Jetzt liest sie nur der Besitzer (`600`). Schon verschlüsselte Dateien behalten ihre Rechte, bis sie ablaufen, oder du änderst sie mit `sudo find backups -name '*.age' -exec chmod 600 {} +`.
+- **Dateirechte alter Sicherungen**: Schaltet man die Verschlüsselung ein, werden die vorhandenen Sicherungen nachträglich verschlüsselt. Diese Dateien hatten danach die Rechte `644` statt `600`. Der Inhalt blieb verschlüsselt, und im Ordner mit den empfohlenen Rechten (`700`) kam kein anderes Konto heran. Jetzt liest sie nur der Besitzer. Schon verschlüsselte Dateien behalten ihre Rechte, bis sie ablaufen, oder du änderst sie mit `sudo find backups -name '*.age' -exec chmod 600 {} +`.
 - **Lange Wörter im Seitentitel** machen die Seite am Handy nicht mehr breiter als den Bildschirm, sie brechen um.
 - Unter „Partner“ und „Maßnahmen“ kleben der Hinweis bei leerer Liste und die Ladeanzeige nicht mehr am Umschalter darüber.
 
