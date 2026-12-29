@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Behoben
+- Leistungstests → Richtwerte: Der Hinweis unter „Alter zählt nach“ klebt nicht mehr am Umschalter darüber.
+
+### Für Entwickler
+- API-Tests haben 60 statt 10 Sekunden, um ihre Datenbank anzulegen. Eine kurz stockende Festplatte ließ sonst eine ganze Testdatei scheitern.
+
 ## [0.12.1] - 2026-12-28
 
 Korrekturen zu 0.12.0 und ein deutlich kleineres Docker-Image. Keine Migration, in `.env` ist nichts Neues nötig. Wer von v0.11.0 kommt, liest vorher die Hinweise zu 0.12.0. Hinweise für den Betrieb: [Update von v0.12.0](docs/Betrieb.md#update).
