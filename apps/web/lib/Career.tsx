@@ -20,6 +20,7 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
   const [data, setData] = useState<CareerData | null>(null);
   const [adding, setAdding] = useState<Entry["kind"] | null>(null);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const loading = useSectionLoad();
   const { fail } = loading;
   const load = useCallback(() => api<CareerData>(`/players/${playerId}/career`).then(setData).catch(fail), [playerId, fail]);
@@ -31,8 +32,8 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
   if (!stations.length && !data.entries.length && !data.canEdit) return null;
 
   const run = async (fn: () => Promise<unknown>) => {
-    setError("");
-    try { await fn(); return true; } catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; }
+    setError(""); setBusy(true);
+    try { await fn(); return true; } catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; } finally { setBusy(false); }
   };
   const entryRow = (e: Entry) => {
     const name = (e.kind === "honour" ? e.title : e.clubName)!;
@@ -66,6 +67,7 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
       {adding && (
         <Surface as="form" className={s.form} aria-label={t(adding === "honour" ? "erfolgEintragen" : "stationEintragen")} onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
           ev.preventDefault();
+          if (busy) return;
           const body = { kind: adding, ...Object.fromEntries([...new FormData(ev.currentTarget)].filter(([, v]) => String(v).trim())) };
           if (await run(() => api(`/players/${playerId}/career/entries`, { method: "POST", body }))) { setAdding(null); load(); }
         }}>
@@ -75,7 +77,7 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
             <Field label={t("team")} name="team" maxLength={120} />
             <Field label={t("saison")} name="season" maxLength={60} />
           </div>
-          <Actions><Button variant="primary" type="submit">{t("eintragen")}</Button><Button onPress={() => setAdding(null)}>{t("abbrechen")}</Button></Actions>
+          <Actions><Button variant="primary" type="submit" isDisabled={busy}>{t("eintragen")}</Button><Button onPress={() => setAdding(null)}>{t("abbrechen")}</Button></Actions>
         </Surface>
       )}
     </>

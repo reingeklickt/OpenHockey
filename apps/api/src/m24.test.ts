@@ -181,4 +181,17 @@ describe("Karrieredatei", () => {
     expect(await db.select().from(s.careerEntries).where(eq(s.careerEntries.playerId, kid))).toEqual([]);
     await admin.get(`/players/${kid}/career/file`).expect(404);
   });
+
+  it("ein Eintrag, der während des Anonymisierens ankommt, wird nicht mehr gespeichert", async () => {
+    const [p] = await db.insert(s.players).values({ clubId, firstName: "Rennen", lastName: "Test", birthDate: "2014-01-01" }).returning();
+    const pending = await db.transaction(async (tx) => {
+      await anonymizePlayer(tx, p!.id, null);
+      const r = admin.post(`/players/${p!.id}/career/entries`).send({ kind: "honour", title: "Zu spät" }).then((x) => x.status);
+      // Der Aufruf hat den Spieler noch gesehen und wartet jetzt auf die Sperre.
+      await expect.poll(async () => Number((await db.execute(sql`select count(*) as n from pg_stat_activity where datname = ${DB} and wait_event_type = 'Lock'`)).rows[0]!.n), { timeout: 10_000 }).toBeGreaterThan(0);
+      return { r };
+    });
+    expect(await pending.r).toBe(404);
+    expect(await db.select().from(s.careerEntries).where(eq(s.careerEntries.playerId, p!.id))).toEqual([]);
+  });
 });

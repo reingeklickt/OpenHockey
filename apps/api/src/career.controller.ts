@@ -58,8 +58,9 @@ export class CareerController {
     const v = parse(careerEntrySchema, body);
     const enteredBy = actsForPlayer(a, id, now) ? "family" as const : "club" as const;
     return writeWithAudit(this.db, a, "career:edit", { op: "entry:add", playerId: id, kind: v.kind }, async (tx) => {
-      // Sperre am Spieler: Sonst überschreiten zwei gleichzeitige Einträge die Obergrenze.
-      await tx.select({ id: s.players.id }).from(s.players).where(eq(s.players.id, id)).for("update");
+      // Sperre am Spieler: Sonst überschreiten zwei gleichzeitige Einträge die Obergrenze, oder ein Eintrag überlebt das Anonymisieren.
+      const [still] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, id), isNull(s.players.anonymizedAt))).for("update");
+      if (!still) throw new NotFoundException();
       const [n] = await tx.select({ n: count() }).from(s.careerEntries).where(and(eq(s.careerEntries.playerId, id), eq(s.careerEntries.kind, v.kind)));
       if (n!.n >= CAREER_MAX_ENTRIES) throw new ConflictException(`Höchstens ${CAREER_MAX_ENTRIES} Einträge je Art`);
       const [row] = await tx.insert(s.careerEntries).values({ playerId: id, ...v, enteredBy, createdBy: a.userId }).returning({ id: s.careerEntries.id });
