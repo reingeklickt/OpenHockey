@@ -1,0 +1,15 @@
+/* M23 Teil B: Vorschläge aus einem Anschluss. Tokens aus tokens.css (DESIGN.md). */
+.list { list-style: none; margin: 0; padding: 0; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 899px) { .list { border-radius: var(--radius-phone-section); } }
+.item { position: relative; display: grid; gap: var(--space-sm); padding: var(--space-lg); }
+.item + .item::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+.title { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.sub { margin: 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
+.fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+.field { display: flex; align-items: center; gap: var(--space-md); min-height: 44px; cursor: pointer; }
+.field input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--tint); }
+.field > span { min-width: 0; overflow-wrap: anywhere; }
+.old { display: block; font-size: 14px; color: var(--c-muted); }
+.time { max-width: 260px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); margin: 0 0 var(--space-md); }

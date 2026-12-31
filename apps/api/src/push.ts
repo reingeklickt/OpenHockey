@@ -74,7 +74,7 @@ const PT = {
     survey: "Neuer Fragebogen", surveySoon: "Fragebogen noch offen", surveyBody: (team: string, at: string) => `An ${team}, offen bis ${at}`,
     videoReview: "Videos prüfen", videoReviewBody: (team: string, at: string) => `${team}, bis ${at}`,
     newEvents: "Neue Termine", newEventsBody: (n: number, team: string, at: string) => `${n} neue Termine ${team}, ab ${at}`,
-    newEvent: "Neuer Termin", changed: "Termin geändert", transfer: "Teamwechsel", transferBody: "Teamwechsel, Details in der App",
+    newEvent: "Neuer Termin", changed: "Termin geändert", changedMany: "Termine geändert", changedManyBody: (n: number, team: string) => `${n} Termine ${team}, Details in der App`, transfer: "Teamwechsel", transferBody: "Teamwechsel, Details in der App",
     squad: "Kader geändert", squadBody: "Kader geändert, Details in der App", cancelled: "Termin abgesagt", free: "du bist frei",
     reminder_rsvp: "Zusage fehlt", reminder_helper: "Dein Dienst", reminder_open: "Offene Dienste", helper_removed: "Aus Dienst ausgetragen",
     helper_task_deleted: "Dienst gestrichen", helper_reopened: "Dienst wieder offen", helper_taken: "Dienst übernommen", helper_takeover: "Dein Dienst",
@@ -86,7 +86,7 @@ const PT = {
     survey: "New survey", surveySoon: "Survey still open", surveyBody: (team: string, at: string) => `For ${team}, open until ${at}`,
     videoReview: "Review videos", videoReviewBody: (team: string, at: string) => `${team}, by ${at}`,
     newEvents: "New events", newEventsBody: (n: number, team: string, at: string) => `${n} new events ${team}, from ${at}`,
-    newEvent: "New event", changed: "Event changed", transfer: "Team change", transferBody: "Team change, details in the app",
+    newEvent: "New event", changed: "Event changed", changedMany: "Events changed", changedManyBody: (n: number, team: string) => `${n} events ${team}, details in the app`, transfer: "Team change", transferBody: "Team change, details in the app",
     squad: "Squad changed", squadBody: "Squad changed, details in the app", cancelled: "Event cancelled", free: "you are free",
     reminder_rsvp: "Reply missing", reminder_helper: "Your duty", reminder_open: "Open duties", helper_removed: "Removed from duty",
     helper_task_deleted: "Duty removed", helper_reopened: "Duty open again", helper_taken: "Duty taken over", helper_takeover: "Your duty",
@@ -160,6 +160,7 @@ export function buildPush(kind: string, p: PushPayload, clubId: string, locale: 
         ? { title: T.newEvents, body: `${T.newEventsBody(p.count, p.teamName, fmt(p.startsAt))}${place}`, url, ttl: 12 * 3600, topic }
         : { title: T.newEvent, body: `${what}: ${fmt(p.startsAt)}${place}`, url, ttl: 12 * 3600, topic };
     case "event_updated":
+      if (p.count && p.count > 1) return { title: T.changedMany, body: T.changedManyBody(p.count, p.teamName), url, ttl: 12 * 3600, topic };
       return { title: T.changed, body: `${what}: ${fmt(p.startsAt)}${place}`, url, ttl: 12 * 3600, topic };
     case "player_transferred":
       return { title: T.transfer, body: T.transferBody, url, ttl: 12 * 3600 };

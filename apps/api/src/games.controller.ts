@@ -14,7 +14,7 @@ import { pushEnabled, type Config } from "./config";
 import { IMPORT_MAX_BYTES } from "./csv-import";
 import { AuthGuard } from "./auth.guard";
 import { loadEventFor } from "./event-access";
-import { AMBIGUOUS_GAME, createGames, findGames, lockTeams, notifyNewGames } from "./game-import";
+import { AMBIGUOUS_GAME, checkStart, createGames, findGames, lockTeams, notifyNewGames } from "./game-import";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
@@ -23,14 +23,6 @@ const fixtureImportSchema = z.object({ csv: z.string().max(IMPORT_MAX_BYTES + 10
 
 type Game = typeof s.games.$inferSelect;
 type Ev = typeof s.events.$inferSelect;
-
-/** Anwurf eines Turnierspiels liegt im Zeitraum des Termins (sonst stünde z. B. ein Spiel vom Vorjahr am Turnier). */
-function checkStart(startsAt: string | null | undefined, event: Ev) {
-  if (!startsAt) return;
-  if (event.type !== "tournament") throw invalidInput("Eigene Anwurfzeit nur bei Turnieren");
-  const t = new Date(startsAt).getTime();
-  if (t < event.startsAt.getTime() || t >= event.endsAt.getTime()) throw invalidInput("Der Anwurf muss im Zeitraum des Turniers liegen");
-}
 
 /**
  * M15 Teil A: Wettbewerbe, Spiele am Termin und Aufstellung (Plan docs/M15-Plan.md).

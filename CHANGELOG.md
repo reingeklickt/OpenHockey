@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Drei Migrationen (0059 bis 0061) ergänzen nur: Tabellen für Vereinslogo, Spielerpässe und Karriere-Einträge sowie eine leere Spalte für weitere Vereinsfarben.
+Vier Migrationen (0059 bis 0062) ergänzen nur: Tabellen für Vereinslogo, Spielerpässe, Karriere-Einträge und Anschlüsse sowie eine leere Spalte für weitere Vereinsfarben.
 
 ### Neu
 - **Karriere und Karrieredatei**: Im Spielerprofil stehen Erfolge und Stationen, auch aus anderen Vereinen. Familie, Spieler und Admins laden die Karrieredatei herunter (Stationen, Saisonstatistik, Leistungstests, Erfolge; ohne Gesundheit, Körpermaße und Einschätzungen) und geben sie beim Vereinswechsel selbst weiter. Das Einlesen im neuen Verein folgt. Format: [docs/Karrieredatei.md](docs/Karrieredatei.md).
@@ -10,6 +10,12 @@ Drei Migrationen (0059 bis 0061) ergänzen nur: Tabellen für Vereinslogo, Spiel
 - **Bis zu drei Vereinsfarben**: Zur Hauptfarbe kommen auf Wunsch zwei weitere. Sie erscheinen als Streifen am Vereinsnamen, an der Trikotnummer im Spielerprofil und auf Ausdrucken. Knöpfe und Links bleiben in der Hauptfarbe.
 
 - **Spielerpass**: Im Spielerprofil stehen Verband, Passnummer und Gültigkeit, auch mehrere Pässe je Spieler. Kaderverantwortliche und Admins pflegen sie dort, Admins auch per CSV („Daten importieren“ → „Spielerpässe“). Trainerstab und die eigene Familie sehen sie, andere Familien nie. Der Kader weist auf fehlende und abgelaufene Pässe hin, sobald ein Team Pässe pflegt. Gruppen brauchen dafür das neue Recht „Spielerpass sehen“.
+
+- **Anschlüsse an Verbandssysteme (vorbereitet)**: Der Kern steht, ein Verbandssystem ist noch nicht eingebaut. Solange keins dabei ist, steht der Bereich „Anschlüsse“ als geplant in den Einstellungen. Später hinterlegt der Verein dort eigene Zugangsdaten und ordnet Teams zu, auch für mehrere Verbände gleichzeitig. Neue Spiele, Verlegungen und Ergebnisse kommen als Vorschlag unter „Spiele“, der Trainerstab übernimmt oder verwirft sie.
+
+### Geändert
+- Werden mehrere Spiele auf einmal geändert, bekommen Familien eine gesammelte Nachricht statt einer je Spiel.
+- Der CSV-Spielplan legt Spiele und Wettbewerbe jetzt an beiden Stellen (Spiele und „Daten importieren“) auf demselben Weg an.
 
 ### Behoben
 - Eltern, deren Verknüpfung beendet und später erneuert wurde, werden nicht mehr abgewiesen (Datenauskunft, Einwilligungen, Zusagen).
@@ -20,6 +26,7 @@ Drei Migrationen (0059 bis 0061) ergänzen nur: Tabellen für Vereinslogo, Spiel
 - Leistungstests → Richtwerte: Der Hinweis unter „Alter zählt nach“ klebt nicht mehr am Umschalter darüber.
 
 ### Für Entwickler
+- Ein weiteres Verbandssystem ist eine Datei unter `apps/api/src/adapters/connections/` und ein Eintrag in deren `index.ts`. `CONNECTION_TEST_URL` schaltet einen Test-Anbieter für die Oberflächentests ein, in Produktion verboten.
 - API-Tests haben 60 statt 10 Sekunden, um ihre Datenbank anzulegen. Eine kurz stockende Festplatte ließ sonst eine ganze Testdatei scheitern.
 
 ## [0.12.1] - 2026-12-28

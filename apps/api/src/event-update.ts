@@ -1,7 +1,7 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
 import { eventRangeError, inIceSlot, type ActorContext, type UpdateEventInput } from "@openhockey/shared";
-import { enqueueEventNotifications, eventRecipients, invitedSql, schema as s, venueConflicts, type Db, type Tx } from "@openhockey/db";
+import { enqueueEventNotifications, eventRecipients, invitedSql, schema as s, venueConflicts, type Db, type Recipient, type Tx } from "@openhockey/db";
 import { releaseWithoutAccess } from "./event-release";
 import { invalidInput } from "./http";
 import { assertModule } from "./module-key";
@@ -138,6 +138,37 @@ export async function updateEvent(tx: Tx, a: ActorContext, id: string, input: Up
   const correction = event.endsAt < now && updated!.endsAt < now;
   const notice = changes.length > 0 && !correction ? { event: updated!, team, tz, changes, oldStartsAt: event.startsAt, oldLocation: event.location } : null;
   return { event: updated!, audit, notice };
+}
+
+/** Mehrere geänderte Termine eines Teams: je Person eine Nachricht. Wen nur einer betrifft, bekommt die gewöhnliche. */
+export async function notifyEventsUpdated(tx: Tx, a: ActorContext, notices: EventNotice[], pushEnabled: boolean) {
+  if (notices.length <= 1) { for (const n of notices) await notifyEventUpdated(tx, a, n, pushEnabled); return; }
+  const now = new Date();
+  const sorted = [...notices].sort((x, y) => x.event.startsAt.getTime() - y.event.startsAt.getTime());
+  const people = new Map<string, { r: Recipient; mine: EventNotice[] }>();
+  for (const n of sorted) {
+    for (const r of await eventRecipients(tx, n.team.id, a.clubId, n.event.startsAt, now, a.userId, { id: n.event.id, subgroupId: n.event.subgroupId })) {
+      const p = people.get(r.userId);
+      if (!p) { people.set(r.userId, { r, mine: [n] }); continue; }
+      p.mine.push(n);
+      r.playerIds.forEach((id, i) => { if (!p.r.playerIds.includes(id)) { p.r.playerIds.push(id); p.r.children.push(r.children[i]!); } });
+    }
+  }
+  // Wer dieselben Termine sieht, bekommt denselben Inhalt: ein Eintragen je Gruppe.
+  const groups = new Map<string, { mine: EventNotice[]; recipients: Recipient[] }>();
+  for (const { r, mine } of people.values()) {
+    const key = mine.map((n) => n.event.id).join("|");
+    const g = groups.get(key) ?? { mine, recipients: [] };
+    g.recipients.push(r);
+    groups.set(key, g);
+  }
+  for (const { mine, recipients } of groups.values()) {
+    const first = mine[0]!;
+    const updates = mine.map((n) => ({ type: n.event.type, startsAt: n.event.startsAt.toISOString(), location: n.event.location, changes: n.changes, oldStartsAt: n.oldStartsAt.toISOString(), oldLocation: n.oldLocation }));
+    await enqueueEventNotifications(tx, a.clubId, "event_updated", recipients, eventPayload(first.event, first.team.name, first.tz, {
+      changes: first.changes, oldStartsAt: first.oldStartsAt.toISOString(), oldLocation: first.oldLocation, ...(mine.length > 1 ? { count: mine.length, updates } : {}),
+    }), { pushEnabled });
+  }
 }
 
 export async function notifyEventUpdated(tx: Tx, a: ActorContext, n: EventNotice, pushEnabled: boolean) {

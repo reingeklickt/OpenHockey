@@ -15,8 +15,9 @@ import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { sweepPollReminders } from "./poll-reminders";
 import type { FitnessSync } from "./fitness-sync";
+import type { ConnectionSync } from "./connection-sync";
 import type { ExtensionEvents } from "./extensions";
-import { AUTH, CONFIG, DB, EXTENSION_EVENTS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import { AUTH, CONFIG, CONNECTION_SYNC, DB, EXTENSION_EVENTS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 import type { VideoStorage } from "./video-storage";
 import { actionLabels } from "./sensitive-grants";
 import type { TwoFactorChange } from "./two-factor";
@@ -87,6 +88,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     @Optional() @Inject(VIDEO_STORAGE) private readonly storage?: VideoStorage,
     @Optional() @Inject(FITNESS_SYNC) private readonly fitness?: FitnessSync,
     @Optional() @Inject(EXTENSION_EVENTS) private readonly extensions?: ExtensionEvents,
+    @Optional() @Inject(CONNECTION_SYNC) private readonly connections?: ConnectionSync,
   ) {
     this.reminders = new ReminderPlanner(db, { pushEnabled: pushEnabled(cfg) });
   }
@@ -113,6 +115,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       sweepPollReminders(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Abstimmungs-Erinnerungen: ${String(e)}`)); // M12
       sweepSurveyRounds(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Fragebögen: ${String(e)}`)); // v0.9.0 Teil D
       this.fitness?.sweep().catch((e) => this.log.error(`Fitnessdaten: ${String(e)}`)); // #171
+      this.connections?.sweep().catch((e) => this.log.error(`Anschlüsse: ${String(e)}`)); // M23
     }, REMINDER_SWEEP_MS);
   }
   onModuleDestroy() {
@@ -175,6 +178,18 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         return en
           ? mail(`Erasure request (${clubName})`, `Erasure of the data in OpenHockey was requested for ${p.playerName ?? "a player"}.\nPlease check (e.g. club membership) and anonymise under ${web}/stammdaten or reply to the person.`)
           : mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
+      case "connection_failed": {
+        // M23: ein Hinweis je Störung (`connection-sync.ts`).
+        const q = n.payload as { name?: string; error?: string };
+        const name = q.name ?? "?";
+        const where = `${web}/einstellungen#${en ? "connections" : "anschluesse"}`;
+        if (q.error === "reauth") return en
+          ? mail(`Connection not working (${clubName})`, `The connection “${name}” rejects the credentials. No new games are fetched until they are entered again.\nCheck here: ${where}`)
+          : mail(`Anschluss gestört (${clubName})`, `Der Anschluss „${name}“ lehnt die Zugangsdaten ab. Bis sie neu eingetragen sind, kommen keine neuen Spiele.\nHier prüfen: ${where}`);
+        return en
+          ? mail(`Connection not working (${clubName})`, `The connection “${name}” has not been reachable for several days. OpenHockey keeps trying.\nCheck here: ${where}`)
+          : mail(`Anschluss gestört (${clubName})`, `Der Anschluss „${name}“ ist seit mehreren Tagen nicht erreichbar. OpenHockey versucht es weiter.\nHier prüfen: ${where}`);
+      }
       case "carpool_cancelled": {
         const q = n.payload as { teamName?: string; startsAt?: string; departurePlace?: string; departsAt?: string; timezone?: string };
         const tz = q.timezone ?? "Europe/Berlin";

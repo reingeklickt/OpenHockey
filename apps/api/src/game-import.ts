@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { localDate } from "@openhockey/shared";
 import { enqueueEventNotifications, eventRecipients, schema as s, type Db, type Tx } from "@openhockey/db";
+import { invalidInput } from "./http";
 
 /**
  * M23 Teil B (F7): der eine Weg, auf dem Spiele von außen angelegt werden. Aufrufer: Spielplan-CSV unter „Spiele“, Datenimport und
@@ -125,4 +126,12 @@ export async function notifyNewGames(tx: Tx, actor: { clubId: string; userId: st
   await enqueueEventNotifications(tx, actor.clubId, "event_created", recipients, {
     eventId: first.id, teamName: team.name, type: first.type, startsAt: first.startsAt.toISOString(), location: first.location, note: null, timezone: tz, count: future.length,
   }, { pushEnabled });
+}
+
+/** Anwurf eines Turnierspiels liegt im Zeitraum des Termins (sonst stünde z. B. ein Spiel vom Vorjahr am Turnier). */
+export function checkStart(startsAt: string | null | undefined, event: Pick<Ev, "type" | "startsAt" | "endsAt">) {
+  if (!startsAt) return;
+  if (event.type !== "tournament") throw invalidInput("Eigene Anwurfzeit nur bei Turnieren");
+  const t = new Date(startsAt).getTime();
+  if (t < event.startsAt.getTime() || t >= event.endsAt.getTime()) throw invalidInput("Der Anwurf muss im Zeitraum des Turniers liegen");
 }
