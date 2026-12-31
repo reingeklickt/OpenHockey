@@ -970,9 +970,6 @@
     }
   },
   "apps/web/lib/ClubColor.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     }

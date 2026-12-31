@@ -127,7 +127,7 @@ export async function seedTestverein(db: Db): Promise<TestvereinResult> {
     const [club] = await tx.insert(s.clubs).values({ name: TESTVEREIN_NAME, timezone: TZ }).returning();
     const clubId = club!.id;
     await tx.insert(s.clubSettings).values({
-      clubId, color: "#1D5C8C", formerReviewMonths: 24,
+      clubId, color: "#1D5C8C", accentColors: ["#FFFFFF", "#D9A21B"], formerReviewMonths: 24,
       consentText: "Ich bin einverstanden, dass der Verein Fotos vom Training und von Spielen auf der Vereinsseite zeigt (Testtext).",
       consentVersion: 1,
     });

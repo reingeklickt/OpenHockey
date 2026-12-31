@@ -110,7 +110,7 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
 
 export interface Me {
   user: { id: string; name: string; email: string; notifyEmail: boolean; notifyPush: boolean; notifyReminders: boolean; deactivateAt: string | null; locale: string };
-  club: { id: string; name: string; timezone: string; tint?: { tint: string; onTint: string; tintText: string; tintTextDark: string } } | null;
+  club: { id: string; name: string; timezone: string; tint?: { tint: string; onTint: string; tintText: string; tintTextDark: string }; accents?: string[]; logoVersion?: number | null } | null;
   clubs: { id: string; name: string }[];
   activeClubId: string | null;
   canTransfer: boolean;

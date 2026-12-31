@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
+import sharp from "sharp";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -102,5 +103,71 @@ describe("M9 Zusage zurücknehmen (Rückgängig)", () => {
     // abgesagter Termin: nichts mehr ändern
     await db.update(s.events).set({ status: "cancelled" }).where(eq(s.events.id, ev!.id));
     await send(eltern, "delete", `/events/${ev!.id}/rsvp?player=${anna}`).expect(409);
+  });
+});
+
+describe("Akzentfarben (31.12.)", () => {
+  it("bis zu zwei Akzente, ohne Angabe bleiben sie, Reihenfolge zählt", async () => {
+    const admin = await login("admin@dummy.test");
+    expect((await admin.get("/me").expect(200)).body.club.accents).toEqual([]);
+    const r = (await send(admin, "put", "/club/appearance", { color: "#aa0000", accents: ["#ffffff", "#000000"] }).expect(200)).body;
+    expect(r).toMatchObject({ color: "#AA0000", accents: ["#FFFFFF", "#000000"], canEdit: true });
+    expect((await send(admin, "put", "/club/appearance", { color: "#AA0000" }).expect(200)).body.accents).toEqual(["#FFFFFF", "#000000"]);
+    for (const bad of [["#111111", "#222222", "#333333"], ["rot"], ["#FFFFFF;x:y"], "#FFFFFF", null]) await send(admin, "put", "/club/appearance", { color: null, accents: bad }).expect(400);
+    const eltern = await login("eltern@dummy.test");
+    expect((await eltern.get("/me").expect(200)).body.club.accents).toEqual(["#FFFFFF", "#000000"]);
+    const fremd = await login("admin@fremd.test");
+    expect((await fremd.get("/me").expect(200)).body.club.accents).toEqual([]);
+    expect((await send(admin, "put", "/club/appearance", { color: null, accents: [] }).expect(200)).body).toMatchObject({ color: null, accents: [] });
+  });
+});
+
+type Agent = Awaited<ReturnType<typeof login>>;
+describe("Vereinslogo (31.12.)", () => {
+  const png = (width: number, height: number) => sharp({ create: { width, height, channels: 4, background: { r: 200, g: 0, b: 0, alpha: 0 } } })
+    .withExif({ IFD0: { Copyright: "geheim" } }).png().toBuffer();
+  const put = (agent: Agent, bytes: Buffer, type = "image/png") => agent.put("/club/logo").set("Origin", ORIGIN).set("Content-Type", type).send(bytes);
+  const logo = (agent: Agent, clubId = ids.clubId) => agent.get(`/clubs/${clubId}/logo`);
+
+  it("nur Admins laden hoch, ersetzen und entfernen", async () => {
+    for (const who of ["trainer@dummy.test", "kader@dummy.test", "eltern@dummy.test"]) {
+      const agent = await login(who);
+      await put(agent, await png(10, 10)).expect(403);
+      await send(agent, "delete", "/club/logo").expect(403);
+    }
+    await logo(await login("admin@dummy.test")).expect(404);
+  });
+
+  it("wird verkleinert, bleibt durchsichtig, verliert Metadaten; Mitglieder sehen es, andere Vereine und Fremde nicht", async () => {
+    const admin = await login("admin@dummy.test");
+    const v1 = (await put(admin, await png(1200, 600)).expect(200)).body.logoVersion;
+    const eltern = await login("eltern@dummy.test");
+    expect((await eltern.get("/me").expect(200)).body.club.logoVersion).toBe(v1);
+    const res = await logo(eltern).buffer(true).expect(200).expect("Content-Type", "image/webp").expect("Cache-Control", /^private/);
+    const meta = await sharp(res.body).metadata();
+    expect(meta).toMatchObject({ width: 512, height: 256, hasAlpha: true });
+    expect(meta.exif).toBeUndefined();
+
+    const fremd = await login("admin@fremd.test");
+    await logo(fremd).expect(404);
+    expect((await fremd.get("/me").expect(200)).body.club.logoVersion).toBeNull();
+    await request(app.getHttpServer()).get(`/clubs/${ids.clubId}/logo`).expect(401);
+    await logo(admin, "keine-id").expect(400);
+
+    const v2 = (await put(admin, await png(20, 20)).expect(200)).body.logoVersion;
+    expect(v2).toBeGreaterThan(v1);
+    expect(await db.select().from(s.clubLogos)).toHaveLength(1);
+    await send(admin, "delete", "/club/logo").expect(200);
+    await logo(eltern).expect(404);
+    expect((await eltern.get("/me").expect(200)).body.club.logoVersion).toBeNull();
+  });
+
+  it("nimmt kein SVG, keinen Text, nichts Leeres und nichts über 5 MB", async () => {
+    const admin = await login("admin@dummy.test");
+    await put(admin, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><script>alert(1)</script></svg>'), "image/svg+xml").expect(400);
+    await put(admin, Buffer.from("kein Bild")).expect(400);
+    await put(admin, Buffer.alloc(0)).expect(400);
+    expect((await put(admin, Buffer.alloc(5 * 1024 * 1024 + 1)).expect(413)).body.message).toContain("5 MB");
+    expect(await db.select().from(s.clubLogos)).toHaveLength(0);
   });
 });

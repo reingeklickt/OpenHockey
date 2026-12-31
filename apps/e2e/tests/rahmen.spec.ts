@@ -50,14 +50,14 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     const box = page.getByRole("region", { name: "Vereinsfarbe" });
     const tint = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tint").trim().toUpperCase());
 
-    await box.getByLabel("Farbwert").fill("#12AB");
-    await expect(box.getByRole("button", { name: "Farbe speichern" })).toBeDisabled();
+    await box.getByLabel("Hauptfarbe", { exact: true }).fill("#12AB");
+    await expect(box.getByRole("button", { name: "Farben speichern" })).toBeDisabled();
     await expect(box.getByText(/Format #RRGGBB angeben/)).toBeVisible();
 
-    await box.getByLabel("Farbwert").fill("#AA0000");
-    await box.getByRole("button", { name: "Farbe speichern" }).click();
+    await box.getByLabel("Hauptfarbe", { exact: true }).fill("#AA0000");
+    await box.getByRole("button", { name: "Farben speichern" }).click();
     await expect.poll(tint).toBe("#AA0000");
-    await expect(page.getByText("Vereinsfarbe gespeichert")).toBeVisible();
+    await expect(page.getByText("Vereinsfarben gespeichert")).toBeVisible();
 
     await page.reload();
     await expect.poll(tint).toBe("#AA0000"); // für alle, nach dem Laden von /me
@@ -68,5 +68,54 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await expect.poll(tint).toBe("#AA0000");
     await page.getByRole("region", { name: "Vereinsfarbe" }).getByRole("button", { name: "Standardfarbe" }).click();
     await expect.poll(tint).toBe("#0B5CAD");
+  });
+
+  test("Logo und Akzentfarben: im Vereinskopf, am Handy, am Trikot und auf Papier, nicht auf Knöpfen", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/einstellungen");
+    const side = page.getByRole("complementary", { name: "Hauptnavigation" });
+    const logo = side.locator("img");
+    await expect(side).toBeVisible();
+    await expect(logo).toHaveCount(0);
+
+    const box = page.getByRole("region", { name: "Vereinslogo" });
+    const file = box.getByLabel("Logo auswählen");
+    await file.setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>") });
+    await expect(box.getByText(/Kein Bild erkannt/)).toBeVisible();
+    // 1 x 1 Bildpunkt, rot
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
+    await file.setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
+    await expect(page.getByText("Logo gespeichert")).toBeVisible();
+    await expect.poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+
+    const colors = page.getByRole("region", { name: "Vereinsfarben" });
+    await colors.getByRole("button", { name: "Farbe hinzufügen" }).click();
+    await colors.getByRole("button", { name: "Farbe hinzufügen" }).click();
+    await expect(colors.getByRole("button", { name: "Farbe hinzufügen" })).toHaveCount(0);
+    await colors.getByLabel("3. Farbe", { exact: true }).fill("#D9A21B");
+    await colors.getByRole("button", { name: "Farben speichern" }).click();
+    await expect(page.getByText("Vereinsfarben gespeichert")).toBeVisible();
+    const css = (name: string) => page.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);
+    expect([await css("--tint"), await css("--accent-1"), await css("--accent-2")]).toEqual(["#0B5CAD", "#FFFFFF", "#D9A21B"]);
+
+    await page.reload();
+    await expect.poll(() => css("--accent-2")).toBe("#D9A21B");
+    await page.emulateMedia({ media: "print" });
+    await expect(side).toBeHidden();
+    await expect(page.locator("main img").first()).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole("banner").locator("img")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    // Aufräumen: andere Tests erwarten den Verein ohne Logo und Akzente.
+    await colors.getByRole("button", { name: "3. Farbe entfernen" }).click();
+    await colors.getByRole("button", { name: "2. Farbe entfernen" }).click();
+    await colors.getByRole("button", { name: "Farben speichern" }).click();
+    await expect.poll(() => css("--accent-1")).toBe("");
+    await box.getByRole("button", { name: "Logo entfernen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Logo entfernen" }).click();
+    await expect(page.getByText("Logo entfernt")).toBeVisible();
+    await expect(page.getByRole("banner").locator("img")).toHaveCount(0);
   });
 });

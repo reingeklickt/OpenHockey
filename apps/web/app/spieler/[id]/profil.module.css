@@ -4,8 +4,11 @@
 .jersey {
   flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--radius-full);
   background: var(--tint); color: var(--on-tint); font-size: 30px; line-height: 1; font-weight: var(--weight-number); font-variant-numeric: tabular-nums;
+  /* Akzentfarben als Ringe wie Streifen am Ärmel. Innen, damit sich ohne Akzente nichts verschiebt. */
+  box-shadow: inset 0 0 0 3px var(--accent-2, var(--accent-1, transparent)), inset 0 0 0 6px var(--accent-1, transparent);
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
 }
-.jersey[data-empty] { background: var(--c-fill); color: var(--c-muted); font-size: 20px; }
+.jersey[data-empty] { box-shadow: none; background: var(--c-fill); color: var(--c-muted); font-size: 20px; }
 .facts { margin: 0; color: var(--c-muted); }
 
 /* Spielwerte: je Team eine Reihe Zahlenfelder, Kürzel darunter. */

@@ -3,7 +3,7 @@ import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { createSchemaFactory } from "drizzle-zod";
 import { z } from "zod";
 import {
-  addDaysKeepLocalTime, AGE_LIMIT_MAX, AGE_LIMIT_MIN, formerReviewSchema, licensesSchema, localDate, metricDefinitionSchema, restDayId, SELF_EDIT_FIELDS, surveyRulesSchema, testClubSettingsSchema,
+  addDaysKeepLocalTime, accentColorsSchema, AGE_LIMIT_MAX, AGE_LIMIT_MIN, formerReviewSchema, licensesSchema, localDate, metricDefinitionSchema, restDayId, SELF_EDIT_FIELDS, surveyRulesSchema, testClubSettingsSchema,
   videoSettingsSchema,
 } from "@openhockey/shared";
 import type { Db } from "./client";
@@ -51,7 +51,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   fitness_providers: "geheime Zugangsdaten", fitness_connections: "geheime Zugangsdaten", fitness_oauth_states: "Anmeldung beim Anbieter",
   club_extensions: "Erweiterungen bestätigt der Verein selbst", extension_launches: "Anmeldung", extension_events: "Postausgang",
   load_settings: "Belastung (nur mit Einwilligung)",
-  exercise_images: "Dateien", videos: "Dateien", video_analyses: "Video", video_reviews: "Video", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
+  club_logos: "Dateien", exercise_images: "Dateien", videos: "Dateien", video_analyses: "Video", video_reviews: "Video", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
   video_clips: "Video", video_playlists: "Video", video_playlist_items: "Video", video_comments: "Video", video_shares: "Video",
   game_preps: "interne Notizen des Trainerstabs", assessment_criteria: "Einschätzungen", assessments: "Einschätzungen zu Personen", assessment_scores: "Einschätzungen zu Personen",
   partner_contacts: "Kontaktdaten externer Personen", partner_agreements: "Absprachen mit Partnern",
@@ -175,6 +175,7 @@ const TIMEZONES = new Set(Intl.supportedValuesOf("timeZone"));
 /** Grenzen der Vereinseinstellungen wie in den Einstellungen selbst. Fehlende Werte bekommen den Standard der Datenbank. */
 const clubSettingsRules = z.object({
   color: z.string().regex(/^#[0-9a-f]{6}$/i).nullish(),
+  accentColors: accentColorsSchema.optional(),
   parentProxyAgeLimit: z.number().int().min(AGE_LIMIT_MIN).max(AGE_LIMIT_MAX).optional(),
   reminderRsvpHours: z.number().int().min(0).max(336).optional(),
   reminderHelperHours: z.number().int().min(0).max(336).optional(),

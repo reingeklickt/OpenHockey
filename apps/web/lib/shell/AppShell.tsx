@@ -9,6 +9,7 @@ import { api, setClub, useMe, type Me } from "../api";
 import { removeOnLogout } from "../push";
 import { rsvpScope, showsRsvpQueue, syncRsvps } from "../rsvp-queue";
 import { AREAS, clubTileBack, isActive, SECTIONS, visibleNav, type NavItem } from "./nav";
+import { ClubBrand, useClubLook } from "../club-brand";
 import { Notice } from "../ui/Blocks";
 import s from "./shell.module.css";
 
@@ -17,10 +18,10 @@ const MFA_PATH = "/konto/sicherheit";
 
 const HEX = /^#[0-9A-F]{6}$/i;
 
-/** Vereinsfarbe als CSS-Variablen auf <html>. Nur geprüfte Hexwerte (berechnet von der API), nie freie Eingaben. */
-export function applyTint(tint: NonNullable<Me["club"]>["tint"] | undefined) {
+/** Vereinsfarbe und Akzente als CSS-Variablen auf <html>. Nur geprüfte Hexwerte (berechnet von der API), nie freie Eingaben. */
+function applyColors(tint: NonNullable<Me["club"]>["tint"], accents: string[] = []) {
   const root = document.documentElement;
-  const vars: [string, string | undefined][] = [["--tint", tint?.tint], ["--on-tint", tint?.onTint], ["--tint-text", tint?.tintText], ["--tint-text-dark", tint?.tintTextDark]];
+  const vars: [string, string | undefined][] = [["--tint", tint?.tint], ["--on-tint", tint?.onTint], ["--tint-text", tint?.tintText], ["--tint-text-dark", tint?.tintTextDark], ["--accent-1", accents[0]], ["--accent-2", accents[1]]];
   for (const [k, v] of vars) {
     if (v && HEX.test(v)) root.style.setProperty(k, v); else root.style.removeProperty(k);
   }
@@ -45,7 +46,8 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
   const [path, setPath] = useState("");
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => { setPath(window.location.pathname); }, []);
-  useEffect(() => { if (me) applyTint(me.club?.tint); }, [me]);
+  const look = useClubLook(me);
+  useEffect(() => { if (me) applyColors(look?.tint, look?.accents); }, [me, look?.tint, look?.accents]);
   const scope = rsvpScope(me);
   useEffect(() => { if (scope && !showsRsvpQueue(window.location.pathname)) return syncRsvps(scope); }, [scope]);
   useEffect(() => {
@@ -67,7 +69,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
     <div className={s.shell} data-shell style={{ ["--content-max" as string]: wide ? "1240px" : "760px" }}>
       <aside className={s.sidebar} aria-label={t("hauptnavigation")}>
         <div className={s.club}>
-          {me?.club ? <span className={s.clubName}>{me.club.name}</span> : <span className={s.clubName}>OpenHockey</span>}
+          <ClubBrand club={look} nameClass={s.clubName!} />
           {me && me.clubs.length > 1 && (
             <select aria-label={t("vereinWechseln")} value={me.activeClubId ?? ""} onChange={(e) => switchClub(e.target.value)}>
               {me.clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -104,7 +106,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
       </aside>
 
       <header className={s.toolbar} data-scrolled={scrolled || undefined}>
-        <span className={s.toolbarClub}>{me?.club?.name ?? "OpenHockey"}</span>
+        <div className={s.toolbarClub}><ClubBrand club={look} nameClass={s.toolbarName!} /></div>
         {search && <a href={search.href} className={s.menuButton} aria-label={t("suchen")} aria-current={isActive(search, path) ? "page" : undefined}><Search size={22} aria-hidden /></a>}
         <MenuTrigger>
           <AriaButton className={s.menuButton} aria-label={t("menue")}><MenuIcon size={22} aria-hidden /></AriaButton>
@@ -134,6 +136,8 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
       </header>
 
       <main className={s.content}>
+        {/* Nur auf Papier: Dort fehlen Seitenleiste und Werkzeugleiste, also auch der Verein. */}
+        {look && <div className={s.printHead}><ClubBrand club={look} nameClass={s.clubName!} /></div>}
         {/* Usability-Review U7: Detailseiten zeigen über dem Titel, wohin es zurückgeht. */}
         {up && <a href={up.href} className={s.back}><ChevronLeft size={18} aria-hidden />{up.label}</a>}
         <h1>{title}</h1>
