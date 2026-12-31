@@ -305,6 +305,32 @@ export const playerClubTransfers = pgTable(
 );
 
 /**
+ * M23 Teil A: Spielerpass eines Verbands. Die Nummer ist Text (führende Nullen), eine Verlängerung ändert die Gültigkeit in derselben
+ * Zeile. Der Stand (gültig, läuft ab, abgelaufen) wird gerechnet (`passStatus`), nicht gespeichert. Keine Verbindung zu einem Anbieter.
+ */
+export const playerPasses = pgTable(
+  "player_passes",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    association: text("association").notNull(),
+    number: text("number").notNull(),
+    validFrom: date("valid_from"),
+    /** null = unbefristet. */
+    validTo: date("valid_to"),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("player_passes_club_number_uq").on(t.clubId, sql`lower(${t.association})`, sql`lower(${t.number})`),
+    index("player_passes_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "player_passes_player_club_fk" }).onDelete("cascade"),
+    check("player_passes_range_ck", sql`${t.validTo} >= ${t.validFrom}`),
+  ],
+);
+
+/**
  * M24: Station bei einem anderen Verein oder Erfolg eines Spielers, von Hand eingetragen. Stationen im eigenen Verein stehen in
  * `team_memberships`. `season` ist Text: Saisons anderer Vereine gibt es hier nicht.
  */

@@ -112,7 +112,7 @@ Auftrags. C spart nichts, wenn es in B steckt, und lässt sich einzeln ausliefer
 
 ## 6. Datenmodell
 
-Teil A bringt Migration 0060. Auch der Spielerpass (PR #399) trägt diese Nummer; wer später kommt, erzeugt seine neu.
+Teil A bringt Migration 0061.
 
 `career_sections` (kommt mit Teil B): `id`, `club_id`, `player_id`, `section_id` (Text, aus der Datei), `club_name`, `content` (jsonb, geprüfter Abschnitt), `updated_on_source`,
 `imported_by`, `imported_at`. Eindeutig `(player_id, section_id)`. JSON passt hier: Ein Abschnitt wird immer als Ganzes geschrieben, gezeigt und

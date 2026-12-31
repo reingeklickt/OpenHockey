@@ -25,6 +25,7 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "carpool:join": "Spieler in Fahrten eintragen",
   "carpool:view_riders": "Sehen, wer mitfährt",
   "player:view": "Spielerprofil sehen",
+  "pass:view": "Spielerpass sehen (Verband, Nummer, Gültigkeit)",
   "availability:view": "Ausfallmeldungen sehen",
   "availability:create": "Ausfall melden",
   "privacy:export": "Datenauskunft zu einem Spieler abrufen",

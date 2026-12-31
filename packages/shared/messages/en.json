@@ -1471,7 +1471,9 @@
         "staff_shared_contacts": "Shared contacts"
       }
     },
-    "verliehen": "loaned out"
+    "verliehen": "loaned out",
+    "passFehlt": "Pass missing",
+    "passAbgelaufen": "Pass expired"
   },
   "koerpermasse": {
     "loeschen": "Delete {label}?",
@@ -3814,6 +3816,33 @@
     "eintragen": "Add",
     "abbrechen": "Cancel"
   },
+  "spielerpass": {
+    "titel": "Player pass",
+    "sichtbar": "Association, number and validity are visible to the coaching staff, squad managers, admins and the family itself, plus groups with this permission. Only squad managers and admins can edit them.",
+    "keine": "No player pass entered.",
+    "gueltig": "Valid",
+    "laeuftAb": "Expires soon",
+    "abgelaufen": "Expired",
+    "kommend": "Not valid yet",
+    "vonBis": "Valid from {von} to {bis}",
+    "bisTag": "Valid until {bis}",
+    "abUnbefristet": "Valid from {von}, no end date",
+    "unbefristet": "Valid with no end date",
+    "eintragenTitel": "Enter player pass",
+    "aendernTitel": "Edit player pass",
+    "aendern": "Edit",
+    "aendernName": "Edit player pass {nummer}",
+    "verband": "Association",
+    "nummer": "Pass number",
+    "gueltigVon": "Valid from (optional)",
+    "gueltigBis": "Valid until (empty: no end date)",
+    "hinweis": "For a renewal with the same number, just change the date in the existing entry.",
+    "eintragen": "Enter",
+    "speichern": "Save",
+    "abbrechen": "Cancel",
+    "entfernen": "Remove",
+    "entfernenFrage": "Remove player pass?"
+  },
   "vereinswechsel": {
     "titel": "Club transfers",
     "sichtbar": "Arrivals and departures are visible to everyone allowed to see this profile. The note is visible only to roster managers and admins, who also maintain the entries.",
@@ -3884,6 +3913,10 @@
       "transfers": {
         "name": "Club transfers",
         "text": "Arrivals and departures. A departure ends the roster entry on that date. Transfers outside the transfer window are reported."
+      },
+      "passes": {
+        "name": "Player passes",
+        "text": "Association, number and validity. The same file with a new expiry date renews existing passes."
       },
       "trainings": {
         "name": "Practices",

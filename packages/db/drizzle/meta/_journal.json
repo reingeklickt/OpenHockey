@@ -425,8 +425,15 @@
     {
       "idx": 60,
       "version": "7",
-      "when": 1798730330452,
-      "tag": "0060_karriere",
+      "when": 1798727241091,
+      "tag": "0060_spielerpass",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798733127023,
+      "tag": "0061_karriere",
       "breakpoints": true
     }
   ]

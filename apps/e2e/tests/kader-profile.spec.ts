@@ -55,6 +55,46 @@ test.describe("M10: Kader und Profile", () => {
     await expect(page).toHaveURL(/\/konto$/);
   });
 
+  test("Spielerpass eintragen und verlängern, Eltern lesen nur, der Kader nennt fehlende Pässe", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/kader");
+    await page.getByRole("link", { name: /Ben Beispiel/ }).click();
+    await page.getByRole("button", { name: "Spielerpass eintragen" }).click();
+    await page.getByLabel("Verband").fill("Verband Musterland");
+    await page.getByLabel("Passnummer").fill("0012345");
+    await page.getByLabel(/^Gültig bis/).fill("2020-07-31");
+    await page.getByRole("button", { name: "Eintragen", exact: true }).click();
+    const list = page.locator("section", { has: page.getByRole("heading", { name: "Spielerpass", exact: true }) });
+    await expect(list.getByText("0012345")).toBeVisible();
+    await expect(list.getByText("Abgelaufen")).toBeVisible();
+    await page.goto("/kader");
+    await expect(page.getByRole("link", { name: /Ben Beispiel/ })).toContainText("Pass abgelaufen");
+    await expect(page.getByRole("link", { name: /Finn Beispiel/ })).toContainText("Pass fehlt");
+
+    await page.getByRole("link", { name: /Ben Beispiel/ }).click();
+    await page.getByRole("button", { name: "Spielerpass 0012345 ändern" }).click();
+    await page.getByLabel(/^Gültig bis/).fill("");
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(list.getByText(/Unbefristet gültig/)).toBeVisible();
+
+    await forgetSession(page);
+    await login(page, users.parent1);
+    await page.goto("/konto");
+    await page.getByRole("region", { name: "Spielerprofil" }).getByRole("link", { name: /Ben/ }).click();
+    await expect(list.getByText("0012345")).toBeVisible();
+    await expect(list.getByRole("button")).toHaveCount(0);
+
+    // Aufräumen: Ohne Pass im Team zeigt der Kader wieder keinen Hinweis (andere Tests lesen dieselben Zeilen).
+    await forgetSession(page);
+    await login(page, users.admin);
+    await page.goto("/kader");
+    await page.getByRole("link", { name: /Ben Beispiel/ }).click();
+    await page.getByRole("button", { name: "Spielerpass 0012345 ändern" }).click();
+    await page.getByRole("button", { name: "Entfernen", exact: true }).click();
+    await page.getByRole("dialog").or(page.getByRole("alertdialog")).getByRole("button", { name: "Entfernen", exact: true }).click();
+    await expect(list.getByText("Kein Spielerpass eingetragen.")).toBeVisible();
+  });
+
   test("Elternteil gibt sein Telefon frei und erscheint in der Kontaktliste des Trainers", async ({ page }) => {
     await login(page, users.parent1);
     await page.goto("/konto/kontakt");

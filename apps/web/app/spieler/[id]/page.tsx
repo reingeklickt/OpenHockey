@@ -12,6 +12,7 @@ import { BodyHistory } from "../../../lib/BodyHistory";
 import { VitalHistory } from "../../../lib/VitalHistory";
 import { Career } from "../../../lib/Career";
 import { ClubTransfers } from "../../../lib/ClubTransfers";
+import { PlayerPasses } from "../../../lib/PlayerPasses";
 import { Loans } from "../../../lib/Loans";
 import { LatestAssessment } from "../../../lib/assessments/LatestAssessment";
 import { PlayerStats } from "./stats";
@@ -89,6 +90,7 @@ export default function Spieler() {
               {me?.modules.includes("vital") && <VitalHistory playerId={p.id} />}
               {me?.modules.includes("fitness") && <FitnessImport playerId={p.id} name={p.firstName} accessUnknown />}
               <Career playerId={p.id} firstName={p.firstName} />
+              <PlayerPasses p={p} onChange={load} />
               <Loans p={p} onChange={load} />
               <ClubTransfers p={p} onChange={load} />
               {events(p.next.slice(0, 3), tr("alsNaechstes"), tr("keineKommendenTermine"))}

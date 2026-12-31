@@ -191,7 +191,7 @@ Abruf je Verbindung (alle 6 Stunden, „Jetzt abrufen“ höchstens alle 10 Minu
 
 ## 8. API und Oberfläche
 
-- `GET/PUT/DELETE /players/:id/passes[/:passId]`; CSV-Bereich `passes` in `data-import/kinds.ts` (Name, Geburtsdatum, Verband, Nummer, von, bis).
+- `POST /players/:id/passes`, `PUT/DELETE /players/:id/passes/:passId`, gelesen wird mit dem Profil; CSV-Bereich `passes` in `data-import/kinds.ts` (Name, Geburtsdatum, Verband, Nummer, von, bis).
 - `GET/POST/PATCH/DELETE /club/connections[/:id]`, `GET …/:id/teams?competition=`, `PUT …/:id/team-links`, `POST …/:id/sync`.
 - `GET /teams/:id/game-proposals`, `POST /game-proposals/apply` (Liste mit Stand), `POST /game-proposals/dismiss`.
 - Spielerprofil: Abschnitt „Spielerpass“. Kader: Hinweis bei „fehlt“ oder „abgelaufen“, sonst nichts.
@@ -307,7 +307,7 @@ Größe eines Teils (über 8 Dateien) ist bewusst: Ein neuer Bereich berührt Sc
 
 ## 15. Aufgaben
 
-- [ ] **T1 (P1)** Teil A: `player_passes`, Profil, Kaderhinweis, CSV-Bereich, Auskunft, Anonymisieren, Löschfrist (F1)
+- [x] **T1 (P1)** Teil A, gebaut am 31.12.2026 (eigenes Recht `pass:view`, damit Gruppen mit Blick ins Profil wie die Physiotherapie keine Pässe sehen; „fehlt“ im Kader nur in Teams, die Pässe pflegen): `player_passes`, Profil, Kaderhinweis, CSV-Bereich, Auskunft, Anonymisieren, Löschfrist (F1)
       Spalten vorher mit einer Beispieldatei aus dem Vereinsportal abgleichen, falls es einen Export gibt (nur Kopfzeile, keine echten Personen)
 - [ ] **T2 (P1)** Teil B: `game-import.ts` mit Regressionstests, CSV-Wege umstellen (F7)
 - [ ] **T3 (P1)** Teil B: `updateEvent()` und `adapters/errors.ts` herauslösen (F8, F9)

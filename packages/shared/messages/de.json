@@ -1471,7 +1471,9 @@
         "staff_shared_contacts": "Freigegebene Kontakte"
       }
     },
-    "verliehen": "verliehen"
+    "verliehen": "verliehen",
+    "passFehlt": "Pass fehlt",
+    "passAbgelaufen": "Pass abgelaufen"
   },
   "koerpermasse": {
     "loeschen": "{label} löschen?",
@@ -3814,6 +3816,33 @@
     "eintragen": "Eintragen",
     "abbrechen": "Abbrechen"
   },
+  "spielerpass": {
+    "titel": "Spielerpass",
+    "sichtbar": "Verband, Nummer und Gültigkeit sehen Trainerstab, Kaderverantwortliche, Admins und die Familie selbst, dazu Gruppen mit diesem Recht. Pflegen können sie nur Kaderverantwortliche und Admins.",
+    "keine": "Kein Spielerpass eingetragen.",
+    "gueltig": "Gültig",
+    "laeuftAb": "Läuft bald ab",
+    "abgelaufen": "Abgelaufen",
+    "kommend": "Noch nicht gültig",
+    "vonBis": "Gültig vom {von} bis {bis}",
+    "bisTag": "Gültig bis {bis}",
+    "abUnbefristet": "Gültig ab {von}, unbefristet",
+    "unbefristet": "Unbefristet gültig",
+    "eintragenTitel": "Spielerpass eintragen",
+    "aendernTitel": "Spielerpass ändern",
+    "aendern": "Ändern",
+    "aendernName": "Spielerpass {nummer} ändern",
+    "verband": "Verband",
+    "nummer": "Passnummer",
+    "gueltigVon": "Gültig ab (optional)",
+    "gueltigBis": "Gültig bis (leer: unbefristet)",
+    "hinweis": "Bei einer Verlängerung mit gleicher Nummer änderst du nur das Datum im vorhandenen Eintrag.",
+    "eintragen": "Eintragen",
+    "speichern": "Speichern",
+    "abbrechen": "Abbrechen",
+    "entfernen": "Entfernen",
+    "entfernenFrage": "Spielerpass entfernen?"
+  },
   "vereinswechsel": {
     "titel": "Vereinswechsel",
     "sichtbar": "Zugänge und Abgänge sehen alle, die dieses Profil sehen dürfen. Die Notiz sehen nur Kaderverantwortliche und Admins, sie pflegen auch die Einträge.",
@@ -3884,6 +3913,10 @@
       "transfers": {
         "name": "Vereinswechsel",
         "text": "Zugänge und Abgänge. Ein Abgang beendet den Kader zum Datum. Wechsel außerhalb der Wechselfrist werden gemeldet."
+      },
+      "passes": {
+        "name": "Spielerpässe",
+        "text": "Verband, Nummer und Gültigkeit. Dieselbe Datei mit neuem Ablaufdatum verlängert vorhandene Pässe."
       },
       "trainings": {
         "name": "Trainings",
