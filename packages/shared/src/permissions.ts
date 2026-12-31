@@ -58,6 +58,8 @@ export type Action =
   | "role:manage"
   /** M10: sportliche Angaben (Position, Schusshand, Größe/Gewicht, Rückennummer) ändern. Trainerstab der Teams des Spielers, Admin, Kader. */
   | "profile:sport"
+  /** M23: Spielerpass (Verband, Nummer, Gültigkeit) sehen. Trainerstab der Teams des Spielers, Admin, Kader, die Familie selbst. Eigene Aktion, weil `player:view` auch an Gruppen wie die Physiotherapie geht. */
+  | "pass:view"
   /** M10: vom Verein freigegebene Felder selbst pflegen. Spieler selbst, Eltern mit Stellvertretung und Zusagerecht. Welche Felder: club_settings.self_edit_fields. */
   | "profile:self"
   /** M10: Kontaktliste eines Teams sehen (nur freigegebene Angaben). Trainerstab, Admin, Kader, Spieler und Eltern im Team. */
@@ -177,7 +179,7 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
  */
 export const GRANTABLE_ACTIONS: readonly Action[] = [
   "team:view", "event:view", "rsvp:view_names", "helper:view", "carpool:view_riders",
-  "player:view", "availability:view", "transfer:view", "contacts:view",
+  "player:view", "pass:view", "availability:view", "transfer:view", "contacts:view",
   "event:create", "event:update",
   "helper:signup", "helper:manage", "carpool:offer", "carpool:join",
   "availability:create",
@@ -278,7 +280,7 @@ const TEAM_STAFF: Action[] = [
   "rsvp:answer", "rsvp:view_names",
   "helper:view", "helper:signup", "helper:manage",
   "carpool:offer", "carpool:join", "carpool:view_riders",
-  "player:view", "availability:view", "availability:create",
+  "player:view", "pass:view", "availability:view", "availability:create",
   "transfer:view", "profile:sport", "contacts:view",
   "announcement:send",
   "training:plan", "attendance:record", "attendance:view",
@@ -311,7 +313,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
       "team:view", "event:view", "rsvp:view_names", "helper:view", "carpool:view_riders",
-      "player:view", "availability:view", "transfer:view", "profile:sport", "contacts:view",
+      "player:view", "pass:view", "availability:view", "transfer:view", "profile:sport", "contacts:view",
       "attendance:view", "stats:view", "test:view",
     ]),
   },
@@ -340,7 +342,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
     actions: new Set<Action>([
       "team:view", "event:view", "rsvp:answer", "rsvp:view_names",
       "helper:view", "helper:signup", "carpool:offer", "carpool:join", "carpool:view_riders",
-      "player:view", "availability:view", "contacts:view",
+      "player:view", "pass:view", "availability:view", "contacts:view",
       "attendance:record", "attendance:view",
       "game:record", "stats:view", "test:record", "test:view",
     ]),
@@ -457,6 +459,7 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "rsvp:answer": "rsvp-in-team",
   "carpool:join": "rsvp-in-team",
   "player:view": "player",
+  "pass:view": "player",
   "availability:view": "player",
   "availability:create": "player",
   "privacy:export": "player",
@@ -590,6 +593,7 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
     }
 
     case "player:view":
+    case "pass:view":
     case "availability:view":
     case "availability:create":
     case "profile:self": {
@@ -597,7 +601,7 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
       if (actor.ownPlayer?.playerId === r.playerId) return true;
       const link = actor.children.find((c) => c.playerId === r.playerId);
       if (!link || !parentMayAct(actor, link, now)) return false;
-      if (action === "player:view") return link.canViewSchedule;
+      if (action === "player:view" || action === "pass:view") return link.canViewSchedule;
       if (action === "availability:view") return link.canViewInjuryNotice;
       // availability:create, profile:self: wer für das Kind zusagen darf, pflegt auch seine Angaben.
       return link.canRsvp;

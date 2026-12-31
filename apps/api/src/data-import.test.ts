@@ -135,7 +135,7 @@ describe("Daten importieren", () => {
     expect(audit).toBeUndefined();
   });
 
-  it("liest den ganzen Testverein aus zwölf Dateien ein, ohne Familien Terminmails zu schicken", async () => {
+  it("liest den ganzen Testverein aus dreizehn Dateien ein, ohne Familien Terminmails zu schicken", async () => {
     for (const f of files) {
       const { counts } = await put(f.kind, f.csv);
       expect(counts.new, f.kind).toBeGreaterThan(0);

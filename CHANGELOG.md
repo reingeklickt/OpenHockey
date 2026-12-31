@@ -2,11 +2,13 @@
 
 ## [Unreleased]
 
-Eine Migration (0059): ergänzt eine Tabelle für das Vereinslogo und eine leere Spalte für weitere Vereinsfarben.
+Zwei Migrationen (0059, 0060) ergänzen nur: Tabellen für Vereinslogo und Spielerpässe sowie eine leere Spalte für weitere Vereinsfarben.
 
 ### Neu
 - **Vereinslogo**: Admins laden es unter „Einstellungen“ hoch (PNG, JPG oder WebP, höchstens 5 MB). Es steht neben dem Vereinsnamen und auf Ausdrucken. Sehen können es nur Mitglieder des Vereins.
 - **Bis zu drei Vereinsfarben**: Zur Hauptfarbe kommen auf Wunsch zwei weitere. Sie erscheinen als Streifen am Vereinsnamen, an der Trikotnummer im Spielerprofil und auf Ausdrucken. Knöpfe und Links bleiben in der Hauptfarbe.
+
+- **Spielerpass**: Im Spielerprofil stehen Verband, Passnummer und Gültigkeit, auch mehrere Pässe je Spieler. Kaderverantwortliche und Admins pflegen sie dort oder per CSV („Daten importieren“ → „Spielerpässe“). Trainerstab und die eigene Familie sehen sie, andere Familien nie. Der Kader weist auf fehlende und abgelaufene Pässe hin, sobald ein Team Pässe pflegt. Gruppen brauchen dafür das neue Recht „Spielerpass sehen“.
 
 ### Behoben
 - Ausdrucke sind auch im Dunkelmodus schwarz auf weiß. Bisher kam die Schrift blass oder die Seite dunkel aus dem Drucker.

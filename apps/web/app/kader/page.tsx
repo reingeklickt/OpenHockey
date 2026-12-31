@@ -139,6 +139,7 @@ function Spielerbogen({ players, today, out }: { players: P[]; today: string; ou
                     <span className={k.status}>
                       {unavailable ? <StatusPill tone="warning">{tr("nichtVerfuegbarBis", { v1: shortDay(p.unavailableUntil!, today) })}</StatusPill>
                         : p.loan ? <StatusPill tone="neutral" icon={ArrowLeftRight}>{p.loan.direction === "in" ? tr("leihe") : tr("verliehen")}{" "}{tr("bis2", { v1: shortDay(p.loan.endsOn, today) })}</StatusPill> : null}
+                      {p.pass && <StatusPill tone="warning">{tr(p.pass === "expired" ? "passAbgelaufen" : "passFehlt")}</StatusPill>}
                     </span>
                     <ChevronRight className={k.chev} size={18} aria-hidden />
                   </a>

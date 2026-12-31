@@ -4,7 +4,7 @@ import { createSchemaFactory } from "drizzle-zod";
 import { z } from "zod";
 import {
   addDaysKeepLocalTime, accentColorsSchema, AGE_LIMIT_MAX, AGE_LIMIT_MIN, formerReviewSchema, licensesSchema, localDate, metricDefinitionSchema, restDayId, SELF_EDIT_FIELDS, surveyRulesSchema, testClubSettingsSchema,
-  videoSettingsSchema,
+  videoSettingsSchema, passSchema,
 } from "@openhockey/shared";
 import type { Db } from "./client";
 import * as s from "./schema";
@@ -28,7 +28,7 @@ const MAX_TEXT = 5_000;
 
 /** Tabellen der Datei in Einfügereihenfolge: Bezüge zeigen nur auf Tabellen weiter vorn. */
 const TABLES: readonly PgTable[] = [
-  s.users, s.clubs, s.clubSettings, s.clubRoles, s.clubModules, s.seasons, s.areas, s.partners, s.venues, s.teams, s.players, s.playerNumbers, s.playerLoans, s.playerClubTransfers,
+  s.users, s.clubs, s.clubSettings, s.clubRoles, s.clubModules, s.seasons, s.areas, s.partners, s.venues, s.teams, s.players, s.playerNumbers, s.playerLoans, s.playerClubTransfers, s.playerPasses,
   s.personProfiles,
   s.teamMemberships, s.teamSubgroups, s.teamSubgroupMembers, s.staffAssignments, s.parentPlayerLinks,
   s.groups, s.groupFunctions, s.groupMembers, s.groupGrants, s.iceSlots,
@@ -204,6 +204,7 @@ function rowProblem(table: string, r: Record<string, any>): string | null {
     }
     case "surveys": return surveyRulesSchema.safeParse(r).success ? null : "Ungültiger Zeitplan einer Umfrage";
     case "metric_definitions": return metricDefinitionSchema.safeParse(r.definition).success ? null : `Ungültiger Wert im Katalog (${r.key})`;
+    case "player_passes": return passSchema.safeParse({ association: r.association, number: r.number, validFrom: r.validFrom, validTo: r.validTo }).success ? null : "Ungültiger Spielerpass";
     case "person_profiles": return licensesSchema.safeParse({ licenses: r.licenses ?? [] }).success ? null : "Ungültige Lizenz im Trainerstab";
     default: return null;
   }

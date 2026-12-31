@@ -304,6 +304,32 @@ export const playerClubTransfers = pgTable(
   (t) => [uniqueIndex("player_club_transfers_uq").on(t.playerId, t.direction, t.transferredOn)],
 );
 
+/**
+ * M23 Teil A: Spielerpass eines Verbands. Die Nummer ist Text (führende Nullen), eine Verlängerung ändert die Gültigkeit in derselben
+ * Zeile. Der Stand (gültig, läuft ab, abgelaufen) wird gerechnet (`passStatus`), nicht gespeichert. Keine Verbindung zu einem Anbieter.
+ */
+export const playerPasses = pgTable(
+  "player_passes",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    association: text("association").notNull(),
+    number: text("number").notNull(),
+    validFrom: date("valid_from"),
+    /** null = unbefristet. */
+    validTo: date("valid_to"),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("player_passes_club_number_uq").on(t.clubId, sql`lower(${t.association})`, sql`lower(${t.number})`),
+    index("player_passes_player_idx").on(t.playerId),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "player_passes_player_club_fk" }).onDelete("cascade"),
+    check("player_passes_range_ck", sql`${t.validTo} >= ${t.validFrom}`),
+  ],
+);
+
 /** M7: Vorlauf-Mail an die Eltern vor dem Stichtag der Altersgrenze, genau einmal je Spieler und Stichtag. */
 export const ageLimitNotices = pgTable(
   "age_limit_notices",
