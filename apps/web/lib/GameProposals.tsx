@@ -125,7 +125,7 @@ function Item({ p, info, tz, busy, title, when, apply, dismiss, onEdit, conflict
         <fieldset className={s.fields} aria-label={label(t("geaendert"))}>
           {p.changes.map((c) => (
             <label key={c.field} className={s.field}>
-              <input type="checkbox" checked={chosen.includes(c.field)} disabled={!allowed(c.field)}
+              <input type="checkbox" checked={chosen.includes(c.field)} disabled={busy || !allowed(c.field)}
                 onChange={(e) => { setChosen(e.target.checked ? [...chosen, c.field] : chosen.filter((x) => x !== c.field)); onEdit(); }} />
               <span>{t(`feld.${c.field}`)}: <strong>{next(c.field)}</strong><span className={s.old}>{t("vorher", { wert: now(c.field) })}{c.manual ? `, ${t("vonHand")}` : ""}</span></span>
             </label>
@@ -134,7 +134,7 @@ function Item({ p, info, tz, busy, title, when, apply, dismiss, onEdit, conflict
       )}
       {(p.kind === "cancelled" || p.kind === "missing") && <p className={s.sub}>{t(p.kind === "cancelled" ? "abgesagtText" : "fehltText")}</p>}
       {open && ((p.kind === "new" && info.canCreate) || chosen.includes("time")) && (
-        <div className={s.time}><Field label={t("uhrzeit")} type="time" value={time} hint={t("uhrzeitHinweis")} onChange={(e) => { setTime(e.target.value); onEdit(); }} /></div>
+        <div className={s.time}><Field label={t("uhrzeit")} type="time" value={time} disabled={busy} hint={t("uhrzeitHinweis")} onChange={(e) => { setTime(e.target.value); onEdit(); }} /></div>
       )}
       {p.candidates.length > 0 && (<>
         <p className={s.sub}>{t("vielleichtDa")}</p>
