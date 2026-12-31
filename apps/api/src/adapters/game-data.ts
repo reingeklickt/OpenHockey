@@ -1,7 +1,6 @@
-import Papa from "papaparse";
 import { addDaysKeepLocalTime, localToUtc } from "@openhockey/shared";
 import { defaultLocation } from "../game-import";
-import { extraCells, IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, parseDay } from "../csv-import";
+import { csvLines, extraCells, IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, parseDay } from "../csv-import";
 
 /**
  * M15 Teil C (Plan Abschnitt „Verbandsdaten“): austauschbare Schnittstelle für Spielplan und Spielberichte von außen.
@@ -56,23 +55,21 @@ export function csvFixtureAdapter(csv: string, tz: string): GameDataAdapter {
 export function parseFixtureCsv(csv: string, tz: string): FixtureResult {
   const errors: FixtureResult["errors"] = [];
   if (Buffer.byteLength(csv, "utf8") > IMPORT_MAX_BYTES) return { fixtures: [], errors: [{ line: 0, message: "Datei ist größer als 1 MB" }] };
-  const parsed = Papa.parse<string[]>(csv.replace(/^\uFEFF/, ""), { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"] });
-  for (const e of parsed.errors) if (e.code !== "UndetectableDelimiter") errors.push({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" });
-  const data = parsed.data;
+  const { data, errors: broken } = csvLines(csv);
+  errors.push(...broken);
   if (data.length === 0) return { fixtures: [], errors: [{ line: 0, message: "Datei ist leer" }] };
-  const header = data[0]!.map((h) => COLUMNS[h.trim().toLowerCase().replace(/[\s/-]+/g, "_")] ?? null);
+  const header = data[0]!.cells.map((h) => COLUMNS[h.trim().toLowerCase().replace(/[\s/-]+/g, "_")] ?? null);
   if (!["date", "time", "opponent"].every((c) => header.includes(c as keyof Row))) {
-    return { fixtures: [], errors: [{ line: 1, message: "Kopfzeile braucht die Spalten datum, uhrzeit, gegner (optional: heim, halle, ende, wettbewerb, spielnummer)" }] };
+    return { fixtures: [], errors: [{ line: data[0]!.line, message: "Kopfzeile braucht die Spalten datum, uhrzeit, gegner (optional: heim, halle, ende, wettbewerb, spielnummer)" }] };
   }
   if (data.length - 1 > IMPORT_MAX_ROWS) return { fixtures: [], errors: [{ line: 0, message: `Höchstens ${IMPORT_MAX_ROWS} Zeilen je Import` }] };
   const fixtures: Fixture[] = [];
   const seen = new Map<string, number>();
-  data.slice(1).forEach((cells, i) => {
-    const line = i + 2;
+  data.slice(1).forEach(({ line, cells }) => {
     const r = { date: "", time: "", end: "", opponent: "", home: "", location: "", competition: "", id: "" } as Row;
     header.forEach((k, j) => { if (k) r[k] = (cells[j] ?? "").trim(); });
     const fail = (message: string) => errors.push({ line, message });
-    const extra = extraCells(data[0]!, cells);
+    const extra = extraCells(data[0]!.cells, cells);
     if (extra) return fail(extra);
     if (Object.values(r).some((v) => /^[=+\-@\t\r]/.test(v))) return fail("Zelle beginnt mit =, +, -, @ (nicht erlaubt)");
     if (/\uFFFD/.test(Object.values(r).join(""))) return fail("Umlaute kaputt: Datei bitte als \"CSV UTF-8\" speichern");

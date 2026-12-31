@@ -24,6 +24,10 @@ Vier Migrationen (0059 bis 0062) ergänzen nur: Tabellen für Vereinslogo, Spiel
 - Vereinsfarben: „Standardfarbe“ verwirft keine eingetippten weiteren Farben, ein mit Leerzeichen eingefügter Farbwert wird nicht mehr gekürzt, das Kreuz zum Entfernen ist breit genug zum Tippen.
 - Spielerprofil am Handy: Bei Spielerpass, Leihe und Vereinswechsel steht die Fehlermeldung jetzt direkt über dem Knopf und verschwindet mit „Abbrechen“. Bisher stand sie außerhalb des Bildes.
 - Leistungstests → Richtwerte: Der Hinweis unter „Alter zählt nach“ klebt nicht mehr am Umschalter darüber.
+- CSV-Spielplan: Ein Datum vor 2020 oder mehr als drei Jahre voraus wird als Fehler gemeldet. Bisher legte ein Vertipper im Jahr das Spiel an und benachrichtigte das ganze Team.
+- CSV-Dateien (Spieler, Testwerte, Spielplan, Fitness): Die genannte Zeile stimmt auch dann, wenn die Datei leere Zeilen enthält.
+- Spiele ohne Angabe zu Heim oder Auswärts und ohne Halle heißen „Ort offen“ statt „Heimspiel“. Bestehende Termine bleiben unverändert.
+- „Spiele“ auf Englisch: Vor dem Gegner steht „against“ und „at“ statt „gegen“ und „bei“.
 
 ### Für Entwickler
 - Ein weiteres Verbandssystem ist eine Datei unter `apps/api/src/adapters/connections/` und ein Eintrag in deren `index.ts`. `CONNECTION_TEST_URL` schaltet einen Test-Anbieter für die Oberflächentests ein, in Produktion verboten.
