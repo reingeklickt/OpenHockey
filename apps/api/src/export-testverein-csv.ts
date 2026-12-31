@@ -37,6 +37,8 @@ const QUERIES: Record<string, string> = {
     from clubs c ${TEAM} join staff_assignments sa on sa.team_id = t.id join users u on u.id = sa.user_id left join person_profiles pr on pr.user_id = u.id and pr.club_id = c.id where c.id = $1 order by se.start_date, t.name, sa.role, u.name`,
   transfers: `select p.first_name vorname, p.last_name nachname, ${DAY("p.birth_date")} geburtsdatum, case x.direction when 'in' then 'Zugang' else 'Abgang' end richtung, x.other_club verein, ${DAY("x.transferred_on")} datum, x.note hinweis
     from players p join player_club_transfers x on x.player_id = p.id where p.club_id = $1 order by x.transferred_on, p.last_name`,
+  passes: `select p.first_name vorname, p.last_name nachname, ${DAY("p.birth_date")} geburtsdatum, x.association verband, x.number nummer, ${DAY("x.valid_from")} von, ${DAY("x.valid_to")} bis
+    from players p join player_passes x on x.player_id = p.id where p.club_id = $1 order by p.last_name, p.first_name, p.birth_date, x.association, x.number`,
   trainings: `select se.name saison, t.name team, ${LOCAL("e.starts_at", "DD.MM.YYYY")} datum, ${LOCAL("e.starts_at", "HH24:MI")} beginn, ${LOCAL("e.ends_at", "HH24:MI")} ende, e.location halle, e.note hinweis, e.attendance_present anwesend, e.attendance_total eingeladen
     from clubs c ${TEAM} join events e on e.team_id = t.id and e.type = 'training' where c.id = $1 order by e.starts_at, t.name`,
   games: `select se.name saison, t.name team, ${LOCAL("e.starts_at", "DD.MM.YYYY")} datum, ${LOCAL("e.starts_at", "HH24:MI")} uhrzeit, ${LOCAL("e.ends_at", "HH24:MI")} ende, g.opponent gegner, case when g.home then 'heim' else 'auswärts' end heim,

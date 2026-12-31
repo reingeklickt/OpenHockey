@@ -22,10 +22,10 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Kader, Saisons und Teams führen; Altersklassen und Altersgrenzen.
 - **Betroffene:** Spieler (Kinder und Jugendliche), Eltern.
-- **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze. Seit M10: Position, Schusshand, Rückennummer je Team, Leihen (anderer Verein, Zeitraum, Notiz) und Vereinswechsel (Zugang oder Abgang, anderer Verein, Datum, Notiz); Größe, Sitzhöhe (seit v0.9.1) und Gewicht nur, wenn der Verein den Schalter dafür einschaltet (Standard aus, Ausschalten löscht alle Werte).
+- **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze. Seit M10: Position, Schusshand, Rückennummer je Team, Leihen (anderer Verein, Zeitraum, Notiz) und Vereinswechsel (Zugang oder Abgang, anderer Verein, Datum, Notiz); seit M23 Spielerpässe (Verband, Nummer, Gültigkeit); Größe, Sitzhöhe (seit v0.9.1) und Gewicht nur, wenn der Verein den Schalter dafür einschaltet (Standard aus, Ausschalten löscht alle Werte).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** Admins, Kaderverantwortliche; Trainerstab nur für eigene Teams; Eltern nur für eigene Kinder.
-- **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin); dabei werden auch Profilangaben, Rückennummern, Leihen und Vereinswechsel gelöscht. Keine automatische Löschung nach Austritt. Der Verein legt eine Frist fest (Empfehlung 12 Monate), nach der Ehemalige unter „Stammdaten“ als „Löschung fällig“ erscheinen; der Admin prüft und anonymisiert gesammelt.
+- **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin); dabei werden auch Profilangaben, Rückennummern, Leihen, Vereinswechsel und Spielerpässe gelöscht. Abgelaufene Spielerpässe löscht OpenHockey 12 Monate nach dem letzten gültigen Tag. Sonst keine automatische Löschung nach Austritt. Der Verein legt eine Frist fest (Empfehlung 12 Monate), nach der Ehemalige unter „Stammdaten“ als „Löschung fällig“ erscheinen; der Admin prüft und anonymisiert gesammelt.
 
 ## 2a. Trainerstab-Profile und Kontaktliste (M10)
 

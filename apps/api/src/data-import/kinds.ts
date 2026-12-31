@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
-  ageOn, clubTransferSchema, exerciseSchema, helperTaskSchema, iceSlotSchema, licensesSchema, localDate, PLAYER_ACCOUNT_MIN_AGE, planSchema, seasonSchema, teamSchema, testValueProblem, utcToLocal, venueSchema,
+  ageOn, clubTransferSchema, exerciseSchema, helperTaskSchema, iceSlotSchema, licensesSchema, localDate, passSchema, PLAYER_ACCOUNT_MIN_AGE, planSchema, seasonSchema, teamSchema, testValueProblem, utcToLocal, venueSchema,
   type License, type MembershipKind, type PlayerPosition, type StaffRole, type VenueKind,
 } from "@openhockey/shared";
 import { addStaffEntry, personInClub, releasePlayersFromTeam, schema as s, seedMetricTemplate, type Tx } from "@openhockey/db";
@@ -9,6 +9,7 @@ import { DEFAULT_GAME_MINUTES } from "../adapters/game-data";
 import { addLicenses, invitePerson, mergeLicenses, type Grants } from "../admin.controller";
 import { parseDecimal } from "../csv-import";
 import { parse } from "../http";
+import { findPass, holdPlayer } from "../passes";
 import { exerciseScope } from "../training.controller";
 import { dotted, nameKey, nextDay, pickPlayer, RowError, sameName, type ImportContext, type ImportKind, type ImportRow, type Team } from "./framework";
 import { SAMPLES } from "./samples";
@@ -324,6 +325,35 @@ const transfers: ImportKind = {
         if (later.length) ctx.warn(row, `${player.firstName} ${player.lastName} steht nach dem Abgang noch in einem Kader`);
       }
       return "new";
+    });
+  },
+};
+
+// ---------- Spielerpässe (M23) ----------
+
+const passes: ImportKind = {
+  id: "passes", sample: SAMPLES.passes, action: "player:manage",
+  columns: [{ key: "vorname", required: true }, { key: "nachname", required: true }, { key: "geburtsdatum", required: true }, { key: "verband", required: true }, { key: "nummer", required: true }, { key: "von" }, { key: "bis" }],
+  async run(ctx, rows) {
+    const all = await ctx.allPlayers();
+    const first = once();
+    await ctx.each(rows, async (row, tx) => {
+      const player = ctx.player(row, all);
+      const file = { association: ctx.needText(row, "verband", 100), number: ctx.needText(row, "nummer", 40), validFrom: ctx.day(row, "von"), validTo: ctx.day(row, "bis") };
+      const v = parse(passSchema, file);
+      first(row, `${v.association}|${v.number}`.toLowerCase());
+      const same = await findPass(tx, ctx.actor.clubId, v);
+      if (!same) {
+        if (!(await holdPlayer(tx, player.id))) throw new RowError("Der Spieler wurde gerade gelöscht");
+        await tx.insert(s.playerPasses).values({ clubId: ctx.actor.clubId, playerId: player.id, ...v, updatedBy: ctx.actor.userId });
+        return "new";
+      }
+      if (same.playerId !== player.id) throw new RowError("Diese Passnummer ist schon bei einem anderen Spieler eingetragen");
+      // Verlängerung: Bei der Gültigkeit gilt die Datei. Eine leere Zelle heißt „keine Angabe“ und löscht nichts.
+      const next = parse(passSchema, { association: same.association, number: same.number, validFrom: v.validFrom ?? same.validFrom, validTo: v.validTo ?? same.validTo });
+      if (next.validFrom === same.validFrom && next.validTo === same.validTo) return "exists";
+      await tx.update(s.playerPasses).set({ validFrom: next.validFrom, validTo: next.validTo, updatedBy: ctx.actor.userId, updatedAt: ctx.now }).where(eq(s.playerPasses.id, same.id));
+      return "updated";
     });
   },
 };
@@ -656,4 +686,4 @@ const plans: ImportKind = {
 };
 
 /** Reihenfolge der Seite und zugleich die Reihenfolge, in der man einen Verein einliest: Bezüge zeigen nur nach oben. */
-export const IMPORT_KINDS: readonly ImportKind[] = [teams, venues, iceTimes, players, staff, transfers, trainings, games, duties, exercises, plans, tests];
+export const IMPORT_KINDS: readonly ImportKind[] = [teams, venues, iceTimes, players, staff, transfers, passes, trainings, games, duties, exercises, plans, tests];

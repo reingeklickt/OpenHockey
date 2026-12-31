@@ -182,6 +182,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
   await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
   await tx.delete(s.playerLoans).where(eq(s.playerLoans.playerId, playerId));
+  await tx.delete(s.playerPasses).where(eq(s.playerPasses.playerId, playerId));
   await tx.delete(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, playerId));
   // M12: Stimmen für den Spieler (Team-Abstimmungen). Anonyme bleiben als Zähler ohne Bezug.
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `p:${playerId}`));
@@ -232,7 +233,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
 
 /** Teile der Auskunft, die auch ein Admin bekommt. Positivliste: Ein neuer Bereich ist damit zuerst nur für die betroffene Person sichtbar. */
 const ADMIN_EXPORT_PARTS = [
-  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
+  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "passes", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
   "parentLinks", "auditEvents", "pollAnswers", "attendance", "trainingPlans", "subgroups", "nominations", "lineups", "gameEvents", "measurements",
   "surveyAnswers", "videoMarkers", "videoTexts", "videoShares", "videoReviews", "measures", "assessments",
 ] as const;
@@ -278,6 +279,8 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
     .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
   const clubTransfers = await tx.select({ direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
     .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id));
+  const passes = await tx.select({ association: s.playerPasses.association, number: s.playerPasses.number, validFrom: s.playerPasses.validFrom, validTo: s.playerPasses.validTo })
+    .from(s.playerPasses).where(eq(s.playerPasses.playerId, id));
   const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
     .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
   const pollAnswers = await pollAnswersOf(tx, `p:${id}`);
@@ -329,7 +332,7 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
       firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
       position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
     },
-    jerseyNumbers: numbers, loans, clubTransfers,
+    jerseyNumbers: numbers, loans, clubTransfers, passes,
     memberships, rsvps, availability, helperDuties, rides, consents,
     // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
     parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === by.userId })),

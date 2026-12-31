@@ -421,6 +421,13 @@
       "when": 1798722113038,
       "tag": "0059_vereinsauftritt",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798727241091,
+      "tag": "0060_spielerpass",
+      "breakpoints": true
     }
   ]
 }

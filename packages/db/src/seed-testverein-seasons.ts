@@ -174,6 +174,14 @@ export async function seedTestvereinSeasons(tx: Tx, h: SeasonsInput): Promise<Se
   await insertAll(s.playerNumbers, numbers);
   await insertAll(s.playerClubTransfers, transfers);
 
+  // ---------- Spielerpässe (M23) ----------
+  // Erfundener Verband und Nummern. Der Zustand folgt der Reihenfolge: jeder 25. Pass ist im Sommer abgelaufen, jeder 24. fehlt.
+  const passEnd = Number(season.endDate.slice(0, 4));
+  await insertAll(s.playerPasses, h.players.filter((p, i) => p.team !== "ls" && i % 24 !== 23).map((p, i) => ({
+    clubId, playerId: p.id, association: "Eishockeyverband Musterland", number: String(4100 + i).padStart(7, "0"),
+    validFrom: `${passEnd - 3}-08-01`, validTo: `${i % 25 === 24 ? passEnd - 1 : passEnd + (i % 2)}-07-31`, updatedBy: h.people.squad,
+  })));
+
   // ---------- Trainings: Vorsaison ganz, laufende Saison vor und nach den Wochen der anderen Teile ----------
   const events: (typeof s.events.$inferInsert & { id: string })[] = [];
   const trainings = (t: SeasonsInput["teams"][number], teamId: string, from: string, to: string, size: number, series: string[]) => {

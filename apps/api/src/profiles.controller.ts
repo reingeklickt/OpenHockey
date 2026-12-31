@@ -4,7 +4,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
-  ADULT_AGE, ageOn, bodyBmi, bodyEntrySchema, can, contactSchema, formerReviewSchema, clubTransferSchema, loanSchema, jerseyNumberSchema, licensesSchema, localDate, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
+  ADULT_AGE, ageOn, bodyBmi, bodyEntrySchema, can, contactSchema, formerReviewSchema, clubTransferSchema, loanSchema, passSchema, jerseyNumberSchema, licensesSchema, localDate, type License, playerSportSchema, profileSettingsSchema, sportFieldGroups, type ActorContext, type SelfEditField,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, staffActiveAt, schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { addBodyEntry, bodyHistory, clearClubBody, latestBody, removeBodyEntry } from "./body-metrics";
@@ -13,7 +13,10 @@ import { clubTimezone } from "./event-access";
 import { AuthGuard } from "./auth.guard";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
+import { findPass, holdPlayer } from "./passes";
 import { DB } from "./tokens";
+
+type Request = Parameters<typeof requireActor>[0];
 
 /** Profil-Einstellungen eines Vereins (Standard, wenn es noch keine Zeile gibt). */
 export async function profileSettings(q: Db | Tx, clubId: string): Promise<{ bodyMetricsEnabled: boolean; selfEditFields: SelfEditField[] }> {
@@ -358,6 +361,59 @@ export class ProfilesController {
       if (rows.length === 0) throw new NotFoundException();
       return { ok: true };
     });
+  }
+
+  // ---------- M23 Teil A: Spielerpass ----------
+
+  /** Spielerpass eintragen (Kaderverantwortliche, Admin). Die Nummer steht nicht im Protokoll, sie bliebe dort nach dem Anonymisieren. */
+  @Post("players/:id/passes")
+  async addPass(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: Request) {
+    const a = requireActor(req);
+    if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    await this.player(a, id);
+    const v = parse(passSchema, body);
+    return this.savePass(a, id, v, () => writeWithAudit(this.db, a, "player:manage", { op: "pass:add", playerId: id }, async (tx) => {
+      if (!(await holdPlayer(tx, id))) throw new NotFoundException();
+      return (await tx.insert(s.playerPasses).values({ clubId: a.clubId, playerId: id, ...v, updatedBy: a.userId }).returning())[0]!;
+    }));
+  }
+
+  /** Pass ändern, vor allem verlängern: gleiche Nummer, neue Gültigkeit in derselben Zeile. */
+  @Put("players/:id/passes/:passId")
+  async setPass(@Param("id", uuidPipe()) id: string, @Param("passId", uuidPipe()) passId: string, @Body() body: unknown, @Req() req: Request) {
+    const a = requireActor(req);
+    if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    await this.player(a, id);
+    const v = parse(passSchema, body);
+    return this.savePass(a, id, v, () => writeWithAudit(this.db, a, "player:manage", { op: "pass:update", playerId: id, passId }, async (tx) => {
+      const [row] = await tx.update(s.playerPasses).set({ ...v, updatedBy: a.userId, updatedAt: new Date() })
+        .where(and(eq(s.playerPasses.id, passId), eq(s.playerPasses.playerId, id))).returning();
+      if (!row) throw new NotFoundException();
+      return row;
+    }));
+  }
+
+  @Delete("players/:id/passes/:passId")
+  async removePass(@Param("id", uuidPipe()) id: string, @Param("passId", uuidPipe()) passId: string, @Req() req: Request) {
+    const a = requireActor(req);
+    if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    await this.player(a, id);
+    return writeWithAudit(this.db, a, "player:manage", { op: "pass:remove", playerId: id, passId }, async (tx) => {
+      const rows = await tx.delete(s.playerPasses).where(and(eq(s.playerPasses.id, passId), eq(s.playerPasses.playerId, id))).returning({ id: s.playerPasses.id });
+      if (rows.length === 0) throw new NotFoundException();
+      return { ok: true };
+    });
+  }
+
+  /** Doppelte Nummer: sagt, ob sie bei diesem oder bei einem anderen Spieler steht (nur für Personen mit Kaderrecht erreichbar). */
+  private async savePass<T>(a: ActorContext, playerId: string, v: { association: string; number: string }, write: () => Promise<T>): Promise<T> {
+    try {
+      return await write();
+    } catch (e) {
+      if (pgCode(e) !== "23505") throw e;
+      const own = await findPass(this.db, a.clubId, v);
+      throw new ConflictException(own?.playerId === playerId ? "Dieser Pass ist schon eingetragen" : "Diese Passnummer ist schon bei einem anderen Spieler eingetragen");
+    }
   }
 
   /** Frist „zur Löschung fällig“ für Ehemalige (Monate ohne Team, null = aus). Nur ein Hinweis, nichts passiert automatisch. */

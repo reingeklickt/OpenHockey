@@ -26,7 +26,7 @@
 .bar { flex: none; width: 56px; height: 6px; border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--tint); }
 .partText { font-variant-numeric: tabular-nums; }
-.status { grid-area: status; }
+.status { grid-area: status; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .status:empty { display: none; }
 .chev { grid-area: chev; color: var(--c-muted); }
 .row[data-out] .num, .row[data-out] .name { color: var(--c-muted); }

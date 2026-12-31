@@ -18,7 +18,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "transfer:request": true, "transfer:decide": true, "transfer:view": true, "season:manage": true, "team:manage": true,
   "player:manage": true, "squad:manage": true, "privacy:export": true, "privacy:request": true, "privacy:erase": true,
   "consent:answer": true, "calendar:subscribe": true, "parent_access:decide": true, "role:manage": true,
-  "profile:sport": true, "profile:self": true, "contacts:view": true, "venue:manage": true,
+  "profile:sport": true, "profile:self": true, "contacts:view": true, "pass:view": true, "venue:manage": true,
   "group:manage": true, "org:view": true, "announcement:send": true, "training:plan": true, "attendance:record": true, "attendance:view": true, "game:manage": true, "game:record": true, "stats:view": true, "metric:manage": true,
   "test:manage": true, "test:record": true, "test:view": true,
   "survey:manage": true, "survey:view": true, "wellness:view": true, "load:view": true, "fitness:import": true, "health:record": true, "health:status": true, "video:manage": true, "video:annotate": true, "video:view": true,

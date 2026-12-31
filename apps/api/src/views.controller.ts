@@ -10,6 +10,7 @@ import { requireActor, uuidPipe } from "./http";
 import { assertModule } from "./module-key";
 import { DB } from "./tokens";
 import { iceSlotsOf, seesOccupancy } from "./venues.controller";
+import { passAssociations, passesOf, passHints } from "./passes";
 import { profileSettings } from "./profiles.controller";
 import { currentLoans, formerReviewMonths, formerSince, reviewDueOn } from "./former";
 
@@ -130,6 +131,9 @@ export class ViewsController {
     const numbers = ids.length ? await this.db.select({ playerId: s.playerNumbers.playerId, number: s.playerNumbers.number }).from(s.playerNumbers)
       .where(and(eq(s.playerNumbers.teamId, teamId), inArray(s.playerNumbers.playerId, ids))) : [];
     const loans = await currentLoans(this.db, ids, localDate(now, tz));
+    // M23: nur wer Spielerpässe dieses Teams sehen darf (nicht jede Gruppe mit Blick auf Zusagen).
+    const seesPasses = can(a, "pass:view", { type: "player", clubId: a.clubId, playerId: "", teamIds: [teamId] }, now);
+    const passes = seesPasses ? await passHints(this.db, ids, localDate(now, tz)) : new Map<string, never>();
     const upIds = upcoming.map((e) => e.id);
     const subIds = [...new Set(upcoming.map((e) => e.subgroupId).filter((x): x is string => !!x))];
     const subNames = new Map(subIds.length ? (await this.db.select({ id: s.teamSubgroups.id, name: s.teamSubgroups.name }).from(s.teamSubgroups)
@@ -159,6 +163,7 @@ export class ViewsController {
           // M14: Position im Team geht vor der allgemeinen Position des Spielers.
           position: m?.position ?? p.position, kind: m?.kind ?? "primary", eventsScope: m?.eventsScope ?? "all",
           loan: loans.find((l) => l.playerId === p.id) ?? null,
+          pass: passes.get(p.id) ?? null,
           participation: { yes, total: mine.length },
           unavailableUntil: avail.find((x) => x.playerId === p.id)?.until ?? null,
         };
@@ -274,11 +279,14 @@ export class ViewsController {
     // Vereinswechsel sehen alle Profil-Berechtigten, die Notiz dazu nur, wer sie pflegt.
     const clubTransfers = (await this.db.select({ id: s.playerClubTransfers.id, direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
       .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id)).orderBy(asc(s.playerClubTransfers.transferredOn))).map((x) => ({ ...x, note: canManage ? x.note : null }));
+    // M23: `null` = darf Pässe nicht sehen. Die Verbände zur Auswahl braucht nur, wer Pässe pflegt.
+    const passes = can(a, "pass:view", res, now) ? await passesOf(this.db, id, localDate(now, tz)) : null;
+    const associations = canManage ? await passAssociations(this.db, a.clubId) : [];
     const selfFields = !canSport && can(a, "profile:self", res, now) ? settings.selfEditFields.filter((f) => f !== "body" || settings.bodyMetricsEnabled) : [];
 
     return {
       id: p.id, firstName: p.firstName, lastName: p.lastName, teams, participation, unavailableUntil,
-      next: next.map(shape), last: last.map(shape), manage, sport, formerSince: formerSinceDay, loans, clubTransfers, canManage,
+      next: next.map(shape), last: last.map(shape), manage, sport, formerSince: formerSinceDay, loans, clubTransfers, passes, passAssociations: associations, canManage,
       edit: {
         /** Alle sportlichen Angaben und Rückennummern (Trainerstab, Admin, Kader). */
         sport: canSport,
