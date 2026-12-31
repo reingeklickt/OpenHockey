@@ -100,6 +100,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Clip gehört nicht zum Team": "Clip does not belong to the team",
   "Co-Trainer": "Assistant coach",
   "Darf nicht leer sein": "Must not be empty",
+  "Höchstens zwei weitere Farben.": "At most two additional colours.",
   "Das Bild ist zu groß (höchstens 5 MB).": "The image is too large (at most 5 MB).",
   "Das Datum liegt in der Zukunft": "The date is in the future",
   "Das Ende muss nach dem Anfang liegen": "The end must be after the start",

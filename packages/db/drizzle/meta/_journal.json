@@ -414,6 +414,13 @@
       "when": 1798375924314,
       "tag": "0058_sensitive_access_log",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798722113038,
+      "tag": "0059_vereinsauftritt",
+      "breakpoints": true
     }
   ]
 }

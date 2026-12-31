@@ -2432,7 +2432,7 @@
     "spielerprofile": "Player profiles",
     "ehemalige": "Former players",
     "hallenUndEisflaechen": "Rinks and ice surfaces",
-    "vereinsfarbe": "Club colour",
+    "vereinsfarbe": "Club colours",
     "einwilligungDerEltern": "Parental consent",
     "giltFuerAlleIm": "Applies to everyone in the club. People and roles are in the",
     "verwaltung": "administration",
@@ -2510,7 +2510,8 @@
     "wellnessMinderjaehrigeHinweis": "Health data: only with a parent's consent; young people with their own account also consent themselves. Have this checked legally before switching it on for a real club.",
     "wellnessMinderjaehrigeAus": "Turn off wellness and training load for minors?",
     "wellnessMinderjaehrigeAusText": "The consents for minors to wellness, load and fitness data end, and these values are deleted immediately. Body and vital values stay.",
-    "wellnessGeloescht": "Saved. {count, plural, one {# value} other {# values}} of minors deleted."
+    "wellnessGeloescht": "Saved. {count, plural, one {# value} other {# values}} of minors deleted.",
+    "vereinslogo": "Club logo"
   },
   "module": {
     "gespeichertDieNavigationPasst": "Saved. The navigation adapts on the next page load.",
@@ -2728,18 +2729,39 @@
     "auskunftOhneSensible": "Export downloaded. Sensitive data such as health and wellness is only in the export that players or parents download themselves."
   },
   "vereinsfarbe": {
-    "vereinsfarbeGespeichert": "Club colour saved",
+    "vereinsfarbeGespeichert": "Club colours saved",
     "standardfarbeWiederhergestellt": "Default colour restored",
     "dasHatNichtGeklappt": "That didn't work.",
-    "vereinsfarbe": "Club colour",
-    "dieFarbeEuresVereins": "Your club's colour for buttons, links and the selection in the navigation. Everyone in the club sees it.",
-    "farbeWaehlen": "Choose colour",
-    "farbwert": "Colour value",
+    "vereinsfarbe": "Club colours",
+    "dieFarbeEuresVereins": "The main colour is used for buttons, links and the selection in the navigation. Everyone in the club sees it.",
+    "farbeWaehlen": "Choose {farbe}",
     "formatRrggbbZB": "Format #RRGGBB, e.g. #0B5CAD",
     "bitteEineFarbeIm": "Please enter a colour in the format #RRGGBB, e.g. #0B5CAD.",
     "fuerTextUndLinks": "For text and links the colour is automatically darkened a little so it stays readable.",
-    "farbeSpeichern": "Save colour",
-    "standardfarbe": "Default colour"
+    "farbeSpeichern": "Save colours",
+    "standardfarbe": "Default colour",
+    "hauptfarbe": "Main colour",
+    "weitereFarbe": "Colour {n}",
+    "farbeHinzufuegen": "Add colour",
+    "farbeEntfernen": "Remove {farbe}",
+    "vorschau": "Preview",
+    "weitereFarbenHinweis": "Up to two more colours. They appear next to the club name, on the jersey number in the player profile and on printouts."
+  },
+  "vereinslogo": {
+    "titel": "Club logo",
+    "beschreibung": "The logo appears next to the club name and on printouts. Everyone in the club sees it.",
+    "hochladen": "Upload logo",
+    "ersetzen": "Replace logo",
+    "entfernen": "Remove logo",
+    "entfernenFrage": "Remove logo?",
+    "entfernenText": "After that only the club name is shown. To bring it back you need the image file.",
+    "gespeichert": "Logo saved",
+    "entfernt": "Logo removed",
+    "dateiWaehlen": "Choose logo",
+    "formate": "PNG, JPG or WebP, at most 5 MB. A PNG with a transparent background works best.",
+    "zuGross": "The image is too large (at most 5 MB).",
+    "fehler": "That didn't work.",
+    "alt": "Logo of {verein}"
   },
   "verwaltung": {
     "aktionen": {
@@ -2817,7 +2839,7 @@
     "konnte1Mail": "1 email could",
     "konntenMails": "{failedNotifications} emails could",
     "wasJedeRolleIm": "What each role in the club may do. The overview comes from the same rules OpenHockey uses to check every request.",
-    "erinnerungenAltersgrenzeVereinsfarbeKalender": "(reminders, age limit, club colour, calendar subscription, consent)",
+    "erinnerungenAltersgrenzeVereinsfarbeKalender": "(reminders, age limit, logo, club colours, calendar subscription, consent)",
     "vereinseinstellungen": "Club settings",
     "rechte": {
       "rechteUebersichtAnzeigen": "Show permission overview",

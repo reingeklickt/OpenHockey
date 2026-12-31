@@ -131,6 +131,8 @@ export const clubSettings = pgTable("club_settings", {
   reminderOpenHours: integer("reminder_open_hours").notNull().default(72),
   /** Vereinsfarbe (M9), `#RRGGBB`. NULL = Standardfarbe aus DESIGN.md. Nur geprüfte Hexwerte (clubAppearanceSchema). */
   color: text("color"),
+  /** Akzentfarben (31.12.), `#RRGGBB`, höchstens zwei, Reihenfolge zählt. Nur Schmuck: nie Text darauf, nie klickbar. */
+  accentColors: text("accent_colors").array().notNull().default(sql`'{}'::text[]`),
   /** M10: Größe und Gewicht erfassen. Standard aus (bei Kindern heikel); Ausschalten löscht vorhandene Werte. */
   bodyMetricsEnabled: boolean("body_metrics_enabled").notNull().default(false),
   /** M10: Felder, die Spieler (bzw. Eltern mit Stellvertretung) selbst pflegen dürfen. Teilmenge von SELF_EDIT_FIELDS. */
@@ -148,6 +150,16 @@ export const clubSettings = pgTable("club_settings", {
   videoRetentionMonths: integer("video_retention_months").notNull().default(6),
   /** #55: automatische Erkennung erlaubt (nur wirksam, wenn der Betreiber einen Analyse-Dienst eingerichtet hat). */
   videoAnalysis: boolean("video_analysis").notNull().default(false),
+});
+
+/** Vereinslogo (31.12.), beim Hochladen verkleinert, als WebP ohne Metadaten. Eigene Tabelle, damit Einstellungen ohne Bilddaten laden. */
+export const clubLogos = pgTable("club_logos", {
+  clubId: uuid("club_id").primaryKey().references(() => clubs.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull(),
+  bytes: bytea("bytes").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
 export const clubRoles = pgTable(

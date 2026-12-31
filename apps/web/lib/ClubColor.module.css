@@ -6,3 +6,5 @@
 .hint { display: block; font-size: 13px; color: var(--c-muted); margin: var(--space-xs) 0 0; }
 .error { display: block; font-size: 14px; color: var(--c-error); margin: var(--space-xs) 0 0; }
 .actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-md); }
+.colors { display: grid; gap: var(--space-md); }
+.preview { display: flex; align-items: center; gap: var(--space-sm); font-size: 14px; margin: var(--space-md) 0 0; }

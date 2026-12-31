@@ -23,6 +23,8 @@ export interface SignedInRequest {
   headers: IncomingHttpHeaders;
   user: { id: string; twoFactorEnabled?: boolean | null };
   sessionId: string;
+  /** Alle Vereine der Person, auch ohne gewählten Verein. */
+  clubs: string[];
   actor: ActorContext | null;
   needsClubChoice?: boolean;
 }

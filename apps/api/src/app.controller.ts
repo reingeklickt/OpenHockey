@@ -1,11 +1,13 @@
-import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Put, Query, Req, Res, UseGuards } from "@nestjs/common";
+import type { Response } from "express";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, mfaRequired, toLocale, parentAccessSchema, visiblePlayerIds, type ActorContext, type TintSet } from "@openhockey/shared";
 import { mfaEnforced, schema as s, writeWithAudit, type Db } from "@openhockey/db";
-import { AuthGuard } from "./auth.guard";
+import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
+import { toClubLogo } from "./exercise-image";
 import { parse, requireActor, uuidPipe } from "./http";
 import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
 import { seesPartners } from "./partners.controller";
@@ -75,14 +77,14 @@ export class MeController {
     const a = req.actor;
     const now = new Date();
     const [row] = await this.db.select({ notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders, archivedAt: s.users.archivedAt, locale: s.users.locale }).from(s.users).where(eq(s.users.id, req.user.id));
-    let club: { id: string; name: string; timezone: string; tint: TintSet } | null = null;
+    let club: { id: string; name: string; timezone: string; tint: TintSet; accents: string[]; logoVersion: number | null } | null = null;
     let teams: { id: string; name: string; canCreateEvents: boolean; canViewNames: boolean; canViewContacts: boolean; canPlanTraining: boolean; canRecordAttendance: boolean; canManageGames: boolean; canRecordGames: boolean; canViewTests: boolean; canManageTests: boolean; canViewSurveys: boolean; canManageSurveys: boolean; canViewWellness: boolean; canViewLoad: boolean; archived: boolean; areaName: string | null }[] = [];
     let all: { id: string; name: string; archivedAt: Date | null; areaName: string | null }[] = [];
     if (a) {
-      const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color })
-        .from(s.clubs).leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.clubs.id)).where(eq(s.clubs.id, a.clubId));
+      const [c] = await this.db.select({ id: s.clubs.id, name: s.clubs.name, timezone: s.clubs.timezone, color: s.clubSettings.color, accents: s.clubSettings.accentColors, logoAt: s.clubLogos.updatedAt })
+        .from(s.clubs).leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.clubs.id)).leftJoin(s.clubLogos, eq(s.clubLogos.clubId, s.clubs.id)).where(eq(s.clubs.id, a.clubId));
       // M9: Vereinsfarbe samt berechneter Text-Varianten; die Oberfläche setzt sie nur als CSS-Variablen.
-      club = c ? { id: c.id, name: c.name, timezone: c.timezone, tint: deriveTint(c.color) } : null;
+      club = c ? { id: c.id, name: c.name, timezone: c.timezone, tint: deriveTint(c.color), accents: c.accents ?? [], logoVersion: c.logoAt?.getTime() ?? null } : null;
       // M14: Bereich mitgeben, damit Teamauswahlen nach Bereich gruppieren (Reihenfolge des Vereins, ohne Bereich zuletzt).
       all = sortTeams(await this.db.select({ id: s.teams.id, name: s.teams.name, archivedAt: s.teams.archivedAt, areaId: s.teams.areaId, areaName: s.areas.name, areaSort: s.areas.sort }).from(s.teams)
         .leftJoin(s.areas, eq(s.areas.id, s.teams.areaId)).where(eq(s.teams.clubId, a.clubId))).map(({ areaSort: _sort, ...t }) => t);
@@ -263,28 +265,72 @@ export class ClubRemindersController {
     });
   }
 
-  // ---------- M9: Vereinsfarbe ----------
+  // ---------- M9: Vereinsfarbe, 31.12.: Akzentfarben und Logo ----------
+
+  private async readAppearance(clubId: string) {
+    const [c] = await this.db.select({ color: s.clubSettings.color, accents: s.clubSettings.accentColors, logoAt: s.clubLogos.updatedAt })
+      .from(s.clubs).leftJoin(s.clubSettings, eq(s.clubSettings.clubId, s.clubs.id)).leftJoin(s.clubLogos, eq(s.clubLogos.clubId, s.clubs.id)).where(eq(s.clubs.id, clubId));
+    const color = c?.color ?? null;
+    return { color, accents: c?.accents ?? [], tint: deriveTint(color), logoVersion: c?.logoAt?.getTime() ?? null };
+  }
+
+  private requireClubSettings(req: SignedInRequest): ActorContext {
+    const a = requireActor(req);
+    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
+    return a;
+  }
 
   @Get("club/appearance")
   async appearance(@Req() req: any) {
     const a = requireActor(req);
-    const [cs] = await this.db.select({ color: s.clubSettings.color }).from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
-    const color = cs?.color ?? null;
-    return { color, tint: deriveTint(color), canEdit: can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date()) };
+    return { ...(await this.readAppearance(a.clubId)), canEdit: can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date()) };
   }
 
-  /** `color: null` setzt auf die Standardfarbe zurück. Nur geprüfte Hexwerte, sonst 400. */
+  /** `color: null` setzt auf die Standardfarbe zurück, ohne `accents` bleiben die Akzente. Nur geprüfte Hexwerte, sonst 400. */
   @Put("club/appearance")
   async setAppearance(@Body() body: unknown, @Req() req: any) {
-    const a = requireActor(req);
-    if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
-    const { color } = parse(clubAppearanceSchema, body);
-    const value = color ? color.toUpperCase() : null;
-    return writeWithAudit(this.db, a, "club:settings", { op: "appearance", color: value }, async (tx) => {
+    const a = this.requireClubSettings(req);
+    const v = parse(clubAppearanceSchema, body);
+    const color = v.color ? v.color.toUpperCase() : null;
+    const accents = v.accents?.map((c) => c.toUpperCase());
+    await writeWithAudit(this.db, a, "club:settings", { op: "appearance", color, ...(accents && { accents }) }, async (tx) => {
       await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
-      await tx.update(s.clubSettings).set({ color: value }).where(eq(s.clubSettings.clubId, a.clubId));
-      return { color: value, tint: deriveTint(value), canEdit: true };
+      await tx.update(s.clubSettings).set({ color, ...(accents && { accentColors: accents }) }).where(eq(s.clubSettings.clubId, a.clubId));
     });
+    return { ...(await this.readAppearance(a.clubId)), canEdit: true };
+  }
+
+  /** Logo hochladen (rohe Bytes, höchstens 5 MB; `setup.ts` begrenzt vor dem Lesen). Ersetzt ein vorhandenes. */
+  @Put("club/logo")
+  async putLogo(@Req() req: SignedInRequest & { body: unknown }) {
+    const a = this.requireClubSettings(req);
+    const img = await toClubLogo(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+    const updatedAt = new Date();
+    await writeWithAudit(this.db, a, "club:settings", { op: "logo" }, (tx) =>
+      tx.insert(s.clubLogos).values({ clubId: a.clubId, ...img, updatedAt }).onConflictDoUpdate({ target: s.clubLogos.clubId, set: { ...img, updatedAt } }));
+    return { logoVersion: updatedAt.getTime() };
+  }
+
+  @Delete("club/logo")
+  async deleteLogo(@Req() req: SignedInRequest) {
+    const a = this.requireClubSettings(req);
+    await writeWithAudit(this.db, a, "club:settings", { op: "logo_delete" }, (tx) => tx.delete(s.clubLogos).where(eq(s.clubLogos.clubId, a.clubId)));
+    return { logoVersion: null };
+  }
+
+  /**
+   * Logo ausliefern, nur an Personen dieses Vereins. Der Verein steht in der Adresse statt im Header, weil ein `<img>` keinen
+   * Header mitschickt. `private`: nie in geteilten Zwischenspeichern; `?v=` wechselt mit jedem neuen Logo.
+   */
+  @Get("clubs/:clubId/logo")
+  async logo(@Param("clubId", uuidPipe()) clubId: string, @Req() req: SignedInRequest, @Res() res: Response) {
+    if (!req.clubs.includes(clubId)) throw new NotFoundException();
+    const [img] = await this.db.select().from(s.clubLogos).where(eq(s.clubLogos.clubId, clubId));
+    if (!img) throw new NotFoundException();
+    res.setHeader("Content-Type", img.mime);
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.end(img.bytes);
   }
 
   // ---------- M7: Altersgrenze der Eltern-Stellvertretung ----------

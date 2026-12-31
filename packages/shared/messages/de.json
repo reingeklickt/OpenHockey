@@ -2432,7 +2432,7 @@
     "spielerprofile": "Spielerprofile",
     "ehemalige": "Ehemalige",
     "hallenUndEisflaechen": "Hallen und Eisflächen",
-    "vereinsfarbe": "Vereinsfarbe",
+    "vereinsfarbe": "Vereinsfarben",
     "einwilligungDerEltern": "Einwilligung der Eltern",
     "giltFuerAlleIm": "Gilt für alle im Verein. Personen und Rollen stehen in der",
     "verwaltung": "Verwaltung",
@@ -2510,7 +2510,8 @@
     "wellnessMinderjaehrigeHinweis": "Gesundheitsdaten: Nur mit Einwilligung eines Elternteils, Jugendliche mit eigenem Konto stimmen zusätzlich selbst zu. Vor dem Einschalten bei einem echten Verein rechtlich prüfen lassen.",
     "wellnessMinderjaehrigeAus": "Wellness und Belastung für Minderjährige ausschalten?",
     "wellnessMinderjaehrigeAusText": "Die Einwilligungen für Minderjährige zu Wellness, Belastung und Fitnessdaten enden, und diese Werte werden sofort gelöscht. Körper- und Vitalwerte bleiben.",
-    "wellnessGeloescht": "Gespeichert. {count, plural, one {# Wert} other {# Werte}} von Minderjährigen gelöscht."
+    "wellnessGeloescht": "Gespeichert. {count, plural, one {# Wert} other {# Werte}} von Minderjährigen gelöscht.",
+    "vereinslogo": "Vereinslogo"
   },
   "module": {
     "gespeichertDieNavigationPasst": "Gespeichert. Die Navigation passt sich beim nächsten Seitenaufruf an.",
@@ -2728,18 +2729,39 @@
     "auskunftOhneSensible": "Auskunft heruntergeladen. Sensible Daten wie Gesundheit und Wellness stehen nur in der Auskunft, die Spieler oder Eltern selbst laden."
   },
   "vereinsfarbe": {
-    "vereinsfarbeGespeichert": "Vereinsfarbe gespeichert",
+    "vereinsfarbeGespeichert": "Vereinsfarben gespeichert",
     "standardfarbeWiederhergestellt": "Standardfarbe wiederhergestellt",
     "dasHatNichtGeklappt": "Das hat nicht geklappt.",
-    "vereinsfarbe": "Vereinsfarbe",
-    "dieFarbeEuresVereins": "Die Farbe eures Vereins für Knöpfe, Links und die Auswahl in der Navigation. Alle im Verein sehen sie.",
-    "farbeWaehlen": "Farbe wählen",
-    "farbwert": "Farbwert",
+    "vereinsfarbe": "Vereinsfarben",
+    "dieFarbeEuresVereins": "Die Hauptfarbe gilt für Knöpfe, Links und die Auswahl in der Navigation. Alle im Verein sehen sie.",
+    "farbeWaehlen": "{farbe} wählen",
     "formatRrggbbZB": "Format #RRGGBB, z. B. #0B5CAD",
     "bitteEineFarbeIm": "Bitte eine Farbe im Format #RRGGBB angeben, z. B. #0B5CAD.",
     "fuerTextUndLinks": "Für Text und Links wird die Farbe automatisch etwas dunkler, damit sie gut lesbar bleibt.",
-    "farbeSpeichern": "Farbe speichern",
-    "standardfarbe": "Standardfarbe"
+    "farbeSpeichern": "Farben speichern",
+    "standardfarbe": "Standardfarbe",
+    "hauptfarbe": "Hauptfarbe",
+    "weitereFarbe": "{n}. Farbe",
+    "farbeHinzufuegen": "Farbe hinzufügen",
+    "farbeEntfernen": "{farbe} entfernen",
+    "vorschau": "Vorschau",
+    "weitereFarbenHinweis": "Bis zu zwei weitere Farben. Sie erscheinen neben dem Vereinsnamen, an der Trikotnummer im Spielerprofil und auf Ausdrucken."
+  },
+  "vereinslogo": {
+    "titel": "Vereinslogo",
+    "beschreibung": "Das Logo steht neben dem Vereinsnamen und auf Ausdrucken. Alle im Verein sehen es.",
+    "hochladen": "Logo hochladen",
+    "ersetzen": "Logo ersetzen",
+    "entfernen": "Logo entfernen",
+    "entfernenFrage": "Logo entfernen?",
+    "entfernenText": "Danach steht wieder nur der Vereinsname. Zum Zurückholen braucht ihr die Bilddatei.",
+    "gespeichert": "Logo gespeichert",
+    "entfernt": "Logo entfernt",
+    "dateiWaehlen": "Logo auswählen",
+    "formate": "PNG, JPG oder WebP, höchstens 5 MB. Am besten PNG mit durchsichtigem Hintergrund.",
+    "zuGross": "Das Bild ist zu groß (höchstens 5 MB).",
+    "fehler": "Das hat nicht geklappt.",
+    "alt": "Logo von {verein}"
   },
   "verwaltung": {
     "aktionen": {
@@ -2817,7 +2839,7 @@
     "konnte1Mail": "konnte 1 Mail",
     "konntenMails": "konnten {failedNotifications} Mails",
     "wasJedeRolleIm": "Was jede Rolle im Verein darf. Die Übersicht kommt aus denselben Regeln, mit denen OpenHockey jede Anfrage prüft.",
-    "erinnerungenAltersgrenzeVereinsfarbeKalender": "(Erinnerungen, Altersgrenze, Vereinsfarbe, Kalender-Abo, Einwilligung)",
+    "erinnerungenAltersgrenzeVereinsfarbeKalender": "(Erinnerungen, Altersgrenze, Logo, Vereinsfarben, Kalender-Abo, Einwilligung)",
     "vereinseinstellungen": "Vereinseinstellungen",
     "rechte": {
       "rechteUebersichtAnzeigen": "Rechte-Übersicht anzeigen",

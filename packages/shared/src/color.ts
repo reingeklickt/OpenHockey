@@ -21,7 +21,13 @@ export const LINK_SURFACES = {
 } as const;
 
 export const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Bitte eine Farbe im Format #RRGGBB angeben.");
-export const clubAppearanceSchema = z.object({ color: hexColorSchema.nullable() }).strict();
+/** Weitere Vereinsfarben neben der Hauptfarbe (Nico 31.12.: eine Hauptfarbe, zwei als Akzent). */
+export const ACCENT_COLORS_MAX = 2;
+export const accentColorsSchema = z.array(hexColorSchema).max(ACCENT_COLORS_MAX, "Höchstens zwei weitere Farben.");
+/** `accents` fehlt: Akzente bleiben, wie sie sind. */
+export const clubAppearanceSchema = z.object({ color: hexColorSchema.nullable(), accents: accentColorsSchema.optional() }).strict();
+/** Vereinslogo: höchstens so groß beim Hochladen, wie bei Übungsbildern. */
+export const CLUB_LOGO_UPLOAD_MAX = 5 * 1024 * 1024;
 
 export interface TintSet {
   /** echte Vereinsfarbe, für Flächen (Primärknopf, Auswahl in der Seitenleiste) */

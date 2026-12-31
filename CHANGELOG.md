@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+Eine Migration (0059): ergänzt eine Tabelle für das Vereinslogo und eine leere Spalte für weitere Vereinsfarben.
+
+### Neu
+- **Vereinslogo**: Admins laden es unter „Einstellungen“ hoch (PNG, JPG oder WebP, höchstens 5 MB). Es steht neben dem Vereinsnamen und auf Ausdrucken. Sehen können es nur Mitglieder des Vereins.
+- **Bis zu drei Vereinsfarben**: Zur Hauptfarbe kommen auf Wunsch zwei weitere. Sie erscheinen als Streifen am Vereinsnamen, an der Trikotnummer im Spielerprofil und auf Ausdrucken. Knöpfe und Links bleiben in der Hauptfarbe.
+
 ### Behoben
 - Leistungstests → Richtwerte: Der Hinweis unter „Alter zählt nach“ klebt nicht mehr am Umschalter darüber.
 

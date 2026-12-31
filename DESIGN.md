@@ -139,11 +139,15 @@ components:
 
 ## Colors
 
-**Strategy:** Restrained. Neutrale Flächen, eine Akzentfarbe: die Vereinsfarbe (`tint`). `#0B5CAD` ist nur der Standard, solange ein Verein keine eigene Farbe eingetragen hat.
+**Strategy:** Restrained. Neutrale Flächen, eine Farbe für die Bedienung: die Hauptfarbe des Vereins (`tint`). `#0B5CAD` ist nur der Standard, solange ein Verein keine eigene Farbe eingetragen hat.
 
 **Light or dark:** Beides gleichwertig, Standard folgt der Systemeinstellung (`prefers-color-scheme`). Unter „Mein Konto“ → Darstellung kann jede Person Hell oder Dunkel fest wählen (gilt für das Gerät, `localStorage`, `<html data-theme>`), weil das Licht in der Halle oft nicht zur Systemeinstellung passt. Die Statusleiste der App hat die Farbe der Grundfläche (`background` bzw. `background-dark`), nicht die Vereinsfarbe. Hell für Halle und Tag, dunkel für abends auf dem Sofa. Dunkel ist kein invertiertes Hell: Flächen werden heller, je weiter vorne sie liegen (`background-dark`, `group-dark`, `fill-dark`). Der Grund ist ein sehr dunkles Blaugrau, kein reines Schwarz.
 
 **Vereinsfarbe:** Wird pro Verein unter „Einstellungen“ gesetzt. `on-tint` wird automatisch gewählt (Weiß oder `text`, je nachdem, was den höheren WCAG-Kontrast ergibt). Text und Links in Vereinsfarbe brauchen in beiden Modi mindestens 4.5:1 auf allen Flächen, auf denen sie stehen: `group`, `background`, `fill` und die Hinweis-, Warn-, Erfolgs- und Fehlerkästen (`*-bg`), jeweils hell bzw. dunkel. Hell: reicht der Kontrast nicht, wird die Farbe abgedunkelt (`color-mix` mit `text`). Dunkel: Text und Links nutzen immer eine aufgehellte Variante (`color-mix` mit `text-dark`, so weit wie nötig für 4.5:1); für die Standardfarbe ist das `tint-text-dark`. `tint-soft` wird im Dunkelmodus zu `tint-soft-dark` (18 % Vereinsfarbe auf `group-dark`), Text darauf in der aufgehellten Variante. Flächen wie Primärknöpfe und die Auswahl in der Seitenleiste behalten die echte Vereinsfarbe mit `on-tint`. Die Prüfung gehört als Test zu den Farbwerten.
+
+**Akzentfarben des Vereins:** Neben der Hauptfarbe kann ein Verein bis zu zwei weitere Farben eintragen (`--accent-1`, `--accent-2`). Sie sind reiner Schmuck und stehen nur an drei Stellen: als Farbstreifen am Vereinskopf, als Ringe um die Trikotzahl im Spielerprofil und auf Ausdrucken. Nie auf Knöpfen, Links, Auswahl, Status oder Diagrammen, und nie mit Text darauf. Deshalb brauchen sie keine Kontrastrechnung. Der Streifen hat einen feinen Rand, damit Weiß als Farbe zu erkennen ist, und erscheint erst ab zwei Farben.
+
+**Vereinslogo:** Steht links vom Vereinsnamen, 40 px in Seitenleiste, Werkzeugleiste und auf Ausdrucken. Immer auf heller Fläche (`group`), auch im Dunkelmodus, weil viele Logos dunkle Schrift auf durchsichtigem Grund haben. Ohne Logo steht nur der Name, kein Platzhalter.
 
 **Hoher Kontrast:** Folgt „Kontrast erhöhen“ des Systems (`prefers-contrast: more`) oder der eigenen Wahl („Mein Konto“ → Darstellung, `<html data-contrast>`). Dann ist Nebentext zu 82 % aus Text gemischt (mind. 8.7:1), Trennlinien zu 55 % (mind. 3:1), und gruppierte Listen, Kennzahlen und Flächen bekommen einen Rand (`--c-edge`). Erzwungene Farben (Windows-Kontrastdesigns, `forced-colors: active`): Gewähltes zeigt sich über Systemfarbe `Highlight`, Fokus ebenso.
 
@@ -205,7 +209,7 @@ Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhal
 - Do: Kontrast der Vereinsfarbe automatisch prüfen, nie blind übernehmen.
 - Do: Nur zeigen, was die Rolle braucht und der Verein eingeschaltet hat. Ausgeschaltete oder noch nicht gebaute Module erscheinen nicht im Menü.
 - Do: Neue Termine über einen Knopf „Neuer Termin“; bei mehreren Teams fragt er nach dem Team.
-- Don't: Keine zweite Markenfarbe neben der Vereinsfarbe, keine Verläufe, keine Emojis als Symbole.
+- Don't: Keine zweite Farbe für die Bedienung neben der Hauptfarbe. Akzentfarben des Vereins nur an den drei Stellen aus „Akzentfarben des Vereins“. Keine Verläufe, keine Emojis als Symbole.
 - Don't: Keine Karte in einer Karte, keine farbigen Seitenstreifen an Karten.
 - Don't: Kein Bestätigungsdialog für umkehrbare Aktionen. Dialoge nur für Dinge, die nicht rückgängig zu machen sind (Konto löschen, Daten anonymisieren).
 - Don't: Keine Schrift von Google Fonts oder anderen fremden Servern laden.
@@ -242,3 +246,4 @@ Jede Komponente braucht Zustände für leer, lädt, Fehler und sehr langen Inhal
 | 2026-12-21 | Terminformular: Training vorbelegt, Ende 75 Minuten nach Beginn (änderbar), Eiszeiten des Teams als Schnellauswahl, Ort direkt nach Halle; leere Bereiche (Dienste, Spalte „Beteiligung“, Hallenfilter für Eltern) ausgeblendet | Vereinfachung Teil E (U3, U10–U12, N8) |
 | 2026-12-22 | Theme: Hell/Dunkel und hoher Kontrast selbst wählbar (je Gerät), Systemkontrast und Windows-Kontrastdesigns unterstützt, Statusleiste in Grundflächenfarbe, Bildlaufleisten in Textfarbe, Hover nur mit Maus, Zusage-Segment 48 px | Nico: UI und UX nach aktuellen Erkenntnissen; WCAG 2.2 bleibt Maßstab, weil WCAG 3 noch kein Kontrastverfahren festgelegt hat; Plan-Design-Review D1 |
 | 2026-12-22 | Zusage in der Terminliste als Radiogruppe (Pfeiltasten, Name mit Termin), ohne Netz in der Warteschlange mit „wird gesendet“, nach „Nein“ Hinweis auf eigene Dienste; Suche findet alte Menünamen; „Mein Konto“ als Zeile unter Team; ab vier Kindern Auswahlliste | Plan-Design-Review D5–D7, D9, D11 (Empfehlungen als Arbeitsgrundlage, im Projekt abgestimmt) |
+| 2026-12-31 | Vereinslogo und bis zu zwei Akzentfarben am Vereinskopf, an der Trikotzahl und auf Ausdrucken; Knöpfe und Links bleiben in der Hauptfarbe | Nico: viele Vereine haben bis zu drei Farben, das Logo fehlte. Ersetzt „Vereinsfarbe als einzige Akzentfarbe“ vom 14.12. nur insoweit |
