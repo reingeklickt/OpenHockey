@@ -55,7 +55,7 @@ beforeAll(async () => {
   await app.init();
   worker = app.get(NotificationWorker);
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Dummy-Spieltag", () => {
   let eventId: string;

@@ -9,6 +9,8 @@
 .speed { min-height: 44px; }
 .hint { font-size: 13px; line-height: 1.45; color: var(--c-muted); margin: var(--space-xs) 0 0; }
 
+.startError { margin: var(--space-xs) 0 0; font-size: 14px; color: var(--c-error); }
+
 .buttons { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-md) 0 0; }
 .mark {
   display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-md);
@@ -20,12 +22,26 @@
 .dot { width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--marker, var(--tint)); flex: none; }
 
 .timeline { display: grid; gap: var(--space-xs); margin: var(--space-md) 0 0; }
-.lane { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: var(--space-sm); font-size: 13px; color: var(--c-muted); }
+.lane { display: grid; grid-template-columns: 96px minmax(0, 1fr); min-height: 44px; align-items: center; gap: var(--space-sm); font-size: 13px; color: var(--c-muted); }
 .track { position: relative; height: 20px; border-radius: var(--radius-full); background: var(--c-fill); }
 .tick {
-  position: absolute; top: 2px; width: 16px; height: 16px; margin-left: -8px; left: var(--at); border-radius: var(--radius-full);
-  background: var(--marker, var(--tint)); border: 2px solid var(--c-group); padding: 0; cursor: pointer;
+  position: absolute; top: -12px; width: 44px; height: 44px; left: calc(var(--at) - 22px); padding: 0; border: 0; border-radius: var(--radius-md);
+  background: none; cursor: pointer;
 }
+.tick::before {
+  content: ""; position: absolute; top: 14px; left: calc(var(--dot) - 8px); width: 16px; height: 16px; box-sizing: border-box;
+  border-radius: var(--radius-full); background: var(--marker, var(--tint)); border: 2px solid var(--c-group);
+}
+.tickGroup { composes: tick; display: grid; place-items: center; }
+.tickGroup::before { content: none; }
+.tickGroup span {
+  min-width: 26px; height: 26px; padding: 0 var(--space-xs); box-sizing: border-box; display: grid; place-items: center; border-radius: var(--radius-full);
+  border: 2px solid var(--marker, var(--tint)); background: var(--c-group); color: var(--c-text); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.tickGroup[aria-expanded="true"] span { background: var(--c-soft); }
+.choices { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.choices[hidden] { display: none; }
+.choices .mark { min-width: 44px; justify-content: center; font-variant-numeric: tabular-nums; }
 .tick:focus-visible { outline: 3px solid var(--c-link); outline-offset: 1px; }
 .now { position: absolute; top: -2px; bottom: -2px; width: 2px; left: var(--at); background: var(--c-text); pointer-events: none; }
 

@@ -68,7 +68,7 @@ beforeAll(async () => {
   videoId = v!.id;
   await transcode(tools, file, storage.hlsDir(videoId), (await probe(tools, file))!);
 }, 60_000);
-afterAll(async () => { await app.close(); rmSync(DIR, { recursive: true, force: true }); });
+afterAll(async () => { await app?.close(); rmSync(DIR, { recursive: true, force: true }); });
 beforeEach(async () => { await db.delete(s.videoAnalyses); await settings(true); });
 
 describe("#55 Bilder aus dem Video", () => {

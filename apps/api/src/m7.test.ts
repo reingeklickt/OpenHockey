@@ -73,7 +73,7 @@ beforeAll(async () => {
   await app.init();
   worker = app.get(NotificationWorker);
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("M7 Spielerkonto einladen", () => {
   it("unter 14: kein eigenes Konto (D1)", async () => {

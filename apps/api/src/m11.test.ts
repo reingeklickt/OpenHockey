@@ -48,7 +48,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("M11 Teil A: Module", () => {
   it("Liste für alle im Verein, Schalten nur Admin; Kern und geplante Bereiche lassen sich nicht schalten", async () => {

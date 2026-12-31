@@ -6,11 +6,12 @@ import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
-import { LOAD_CHRONIC_DAYS, localDate } from "@openhockey/shared";
+import { FITNESS_CSV_EXAMPLE, LOAD_CHRONIC_DAYS, localDate } from "@openhockey/shared";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { setupApp } from "./setup";
+import { parseFitnessCsv } from "./adapters/fitness";
 
 const DB = "openhockey_v090i_test";
 const URL = (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, `/${DB}`);
@@ -51,7 +52,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 
 
@@ -165,6 +166,29 @@ describe("v0.9.0 Teil I: Fitnessdaten (Datei-Import)", () => {
       { line: 3, message: "minuten: enter a value between 0 and 600" },
       { line: 5, message: "Duplicate in the file (like row 4)" },
     ]);
+  });
+
+  it("doppelte Spalten in der Kopfzeile: Fehler vor der Vorschau, nichts übernommen (#356)", async () => {
+    const p1 = await ready(ben);
+    const post = (op: string, csv: string, locale = "de") => send(p1, "post", `/players/${ben}/fitness/csv/${op}`, { csv }).set("Accept-Language", locale);
+    for (const [head, column] of [["datum;minuten;Minuten", "minuten"], ["datum;minuten;minuten", "minuten"], ["datum;Schlaf Stunden; schlaf-stunden ", "schlaf_stunden"], ["Datum;datum;minuten", "datum"], ["datum;id;ID;minuten", "id"]]) {
+      const csv = `${head}\n${head!.split(";").map((h) => (/datum/i.test(h) ? day(-1) : "5")).join(";")}\n`;
+      expect((await post("preview", csv).expect(200)).body).toMatchObject({ rows: [], errors: [{ line: 1, message: `Spalte ${column} kommt doppelt vor` }] });
+      expect((await post("preview", csv, "en").expect(200)).body.errors).toEqual([{ line: 1, message: `Column ${column} appears twice` }]);
+      expect(JSON.stringify((await post("import", csv).expect(400)).body)).toContain(`Zeile 1: Spalte ${column} kommt doppelt vor`);
+      expect(JSON.stringify((await post("import", csv, "en").expect(400)).body)).toContain(`Row 1: Column ${column} appears twice`);
+    }
+    expect(await sourceValues(ben)).toEqual([]);
+    // Unbekannte Zusatzspalten bleiben erlaubt, auch doppelt.
+    expect((await post("preview", `datum;minuten;notiz;Notiz\n${day(-1)};5;a;b\n`).expect(200)).body).toMatchObject({ errors: [], ignored: ["notiz"], rows: [{ line: 2 }] });
+  });
+
+  it("Beispiel aus der Formathilfe: mit id zwei Einheiten am selben Tag, ohne id ein Duplikat (#358)", () => {
+    const both = parseFitnessCsv(FITNESS_CSV_EXAMPLE, new Set(["load"]));
+    expect(both.errors).toEqual([]);
+    expect(both.rows.map((r) => [r.day, r.externalId, r.values.load_minutes])).toEqual([["2026-12-01", "einheit-a", 15], ["2026-12-01", "einheit-b", 30]]);
+    const without = parseFitnessCsv(FITNESS_CSV_EXAMPLE.split("\n").map((l) => l.split(";").filter((_, i) => i !== 1).join(";")).join("\n"), new Set(["load"]));
+    expect(without.errors).toEqual([{ line: 3, message: "Doppelt in der Datei (wie Zeile 2)" }]);
   });
 
   it("Dateien bis 1 MB gehen durch, größere werden verständlich abgelehnt (#236)", async () => {

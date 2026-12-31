@@ -38,6 +38,9 @@ export const FITNESS_CSV_COLUMNS: Readonly<Record<string, { key: string; module:
   schlaf_stunden: { key: "wellness_sleep_hours", module: "wellness", min: 0, max: 16 },
 };
 
+/** #358: Beispiel in der Formathilfe, zwei Einheiten am selben Tag. Die Spaltennamen sind in jeder Sprache dieselben. */
+export const FITNESS_CSV_EXAMPLE = "datum;id;minuten\n2026-12-01;einheit-a;15\n2026-12-01;einheit-b;30";
+
 /**
  * Belastung je Tag aus mehreren Quellen. Dieselbe Einheit steht oft im Fragebogen und in der Uhr; zusammengezählt wäre sie
  * doppelt. Es gilt deshalb die größere Tagessumme, entweder aus der Anbieter-Cloud oder aus allen übrigen Quellen.

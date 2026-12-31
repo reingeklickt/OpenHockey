@@ -49,7 +49,7 @@ beforeAll(async () => {
   await app.init();
   worker = app.get(NotificationWorker);
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 let eventId: string;
 

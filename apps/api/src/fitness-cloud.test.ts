@@ -94,7 +94,7 @@ beforeAll(async () => {
   for (const m of ["wellness", "load", "fitness"]) await send(a, "put", `/club/modules/${m}`, { enabled: true }).expect(200);
   await send(a, "put", "/club/wellness-settings", { minors: true }).expect(200);
 });
-afterAll(async () => { await app.close(); provider.close(); });
+afterAll(async () => { await app?.close(); provider?.close(); });
 beforeEach(() => remote.reset());
 afterEach(async () => {
   await db.delete(s.fitnessConnections); await db.delete(s.fitnessOauthStates); await db.delete(s.fitnessProviders);

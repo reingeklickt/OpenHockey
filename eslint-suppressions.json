@@ -908,9 +908,6 @@
     }
   },
   "apps/web/app/umfragen/belastung/[teamId]/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     }

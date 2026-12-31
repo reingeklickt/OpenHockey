@@ -60,7 +60,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 async function openRound(surveyId: string) {
   const [r] = await db.select().from(s.surveyRounds).where(eq(s.surveyRounds.surveyId, surveyId));
@@ -277,7 +277,7 @@ describe("v0.9.0 Teil F: Auswertung", () => {
           const h = (await vera.get(`/players/${adultId}/wellness?weeks=${weeks}`).expect(200)).body;
           expect([h.from, h.to]).toEqual([from, to]);
           expect((Date.parse(h.to) - Date.parse(h.from)) / 86400_000 + 1).toBe(n);
-          expect(h.metrics.find((x: any) => x.key === "wellness_mood").points.map((p: any) => p.day)).toEqual([from]);
+          expect(h.metrics.find((x: { key: string }) => x.key === "wellness_mood").points.map((p: { day: string }) => p.day)).toEqual([from]);
         }
         vi.useRealTimers();
       }

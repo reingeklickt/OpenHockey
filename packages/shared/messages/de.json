@@ -3270,7 +3270,7 @@
     "titel": "Fitnessdaten von {name}",
     "ohneEinwilligung": "Fitnessdaten lassen sich erst übernehmen, wenn die Einwilligung „Fitnessdaten aus Dateien“ gilt (unter Mein Konto → Wellness und Belastung).",
     "text": "Werte aus Uhr oder App als CSV-Datei übernehmen. Erst kommt eine Vorschau, dann übernimmst du. Zeilen, die schon da sind, werden übersprungen.",
-    "format": "Spalten: datum; dazu minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden",
+    "format": "Spalten: datum; dazu minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden; optional id",
     "stand": "{n, plural, one {# Wert} other {# Werte}} aus Dateien, zuletzt am {datum}.",
     "dateiWaehlen": "Datei wählen",
     "zuGross": "Die Datei ist größer als 1 MB.",
@@ -3321,7 +3321,9 @@
       "entfernt": "Entfernt.",
       "entfernenTitel": "{anbieter} entfernen?",
       "entfernenText": "Alle Verbindungen und Einwilligungen für diesen Anbieter enden, und alle Werte aus dieser Quelle werden gelöscht. Das lässt sich nicht rückgängig machen."
-    }
+    },
+    "kennung": "Mehrere Einheiten an einem Tag: Gib jeder Zeile in der Spalte id eine eigene Kennung, die bei jedem Import gleich bleibt. Ohne id gilt das Datum als Kennung, dann ist nur eine Zeile je Tag möglich. Beispiel:",
+    "beispiel": "Beispiel für eine CSV-Datei"
   },
   "gesundheit": {
     "titel": "Gesundheit",
@@ -3622,7 +3624,10 @@
       "beideBildVor": "Beide ein Bild vor",
       "tempo": "Tempo",
       "hinweis": "Erst jedes Video an die passende Stelle bringen (unter dem Bild), dann laufen beide zusammen weiter.",
-      "werSieht": "Zum Vergleich stehen nur Videos des Teams, die du ganz sehen darfst."
+      "werSieht": "Zum Vergleich stehen nur Videos des Teams, die du ganz sehen darfst.",
+      "listeFehler": "Die Liste der Videos konnte nicht geladen werden: {grund}",
+      "listeLeer": "In diesem Team gibt es kein fertiges Video zum Vergleichen.",
+      "nichtMehrDa": "Das zweite Video gibt es nicht mehr, oder du darfst es nicht ganz sehen. Bitte wähle ein anderes."
     },
     "erkennung": {
       "titel": "Automatische Erkennung",
@@ -3669,7 +3674,10 @@
     "pruefungBestaetigenText": "Gemeint ist das ganze Video: weder Gesicht noch Name oder lesbare Rückennummer. Deine Entscheidung wird mit Zeitpunkt festgehalten.",
     "pruefungFertig": "Entschieden.",
     "pruefungErsetzen": "Ist ein Kind zu erkennen? Schneide die Szenen in einem Schnittprogramm heraus und lade die neue Fassung hier hoch. Damit bestätigst du, dass darin nicht mehr zu erkennen sind: {names}. Spiel und Löschfrist werden übernommen, Marker und Clips nicht. Lösche danach dieses Video.",
-    "pruefungGeloescht": "Kind mit gelöschten Daten"
+    "pruefungGeloescht": "Kind mit gelöschten Daten",
+    "ausgewaehlt": "ausgewählt",
+    "startFehler": "Der Browser hat das Video nicht gestartet. Bitte noch einmal auf Abspielen tippen.",
+    "markerGruppe": "{n} Marker „{label}“ von {von} bis {bis}, zur Auswahl"
   },
   "massnahmen": {
     "titel": "Maßnahmen",

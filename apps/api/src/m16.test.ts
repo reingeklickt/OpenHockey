@@ -52,7 +52,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("M16 Teil A: Testkatalog", () => {
   it("Vorlage für alle lesbar, Pflege nur mit metric:manage", async () => {

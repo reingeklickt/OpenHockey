@@ -77,7 +77,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(async () => { process.env.MFA_ENFORCE = "0"; await app.close(); });
+afterAll(async () => { process.env.MFA_ENFORCE = "0"; await app?.close(); });
 
 describe("Zweiter Faktor: einrichten und anmelden", () => {
   it("braucht das Passwort, wirkt erst nach dem ersten Code und beendet alle anderen Sitzungen", async () => {

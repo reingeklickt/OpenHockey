@@ -284,8 +284,8 @@ export default function LivePage() {
     setFinishing(false);
     const open = (q?.length ?? 0) + unsavedRef.current.length;
     const base = { title: tr("spielBeenden"), message: tr("nachtraegeSindDanachNoch"), confirm: tr("beenden") };
-    if (q && open === 0) return confirm(base);
-    return confirm({
+    if (q && open === 0) return await confirm(base);
+    return await confirm({
       ...base, danger: true, confirm: tr("trotzdemBeenden"), cancel: tr("zurueckZurErfassung"),
       message: <><p>{q ? tr("nochOffeneEintraege", { count: open }) : tr("warteschlangeNichtLesbar")}</p><p>{base.message}</p></>,
     });

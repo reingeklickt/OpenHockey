@@ -43,7 +43,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 const day = async (agent: any, heldOn: string, name: string, keys = ["test_sprint_30", "test_broad_jump"]) =>
   (await send(agent, "post", "/test-days", { teamId: ids.u11, heldOn, name, metricKeys: keys }).expect(201)).body.id as string;

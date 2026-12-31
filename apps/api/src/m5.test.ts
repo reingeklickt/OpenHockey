@@ -71,7 +71,7 @@ beforeAll(async () => {
   // Das Seed-Spiel liegt im Dezember 2026 und stört die Tests mit Uhr im Januar 2027 nicht; zur Sicherheit absagen.
   await db.update(s.events).set({ status: "cancelled" });
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Erinnerung „Zusage fehlt“", () => {
   let e1: string;

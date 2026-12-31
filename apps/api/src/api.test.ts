@@ -37,7 +37,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, true, allowedOrigins(ORIGIN));
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Konfiguration", () => {
   it("bricht ohne APP_SECRET mit klarer Meldung ab", () => {

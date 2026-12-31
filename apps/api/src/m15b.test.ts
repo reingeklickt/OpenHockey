@@ -19,6 +19,7 @@ const ORIGIN = "http://localhost:3000";
 const DAY = 86_400_000;
 let app: INestApplication;
 let ids: Awaited<ReturnType<typeof seedDummy>>;
+let conn: ReturnType<typeof createDb>;
 let db: ReturnType<typeof createDb>["db"];
 
 const send = (agent: any, method: "post" | "put" | "patch" | "delete", path: string, body?: object) => {
@@ -39,10 +40,11 @@ async function event(teamId: string, startsAt: Date, type: "training" | "game" |
 beforeAll(async () => {
   const admin = createDb(URL.replace(/\/[^/]+$/, "/postgres"));
   await admin.pool.query(`drop database if exists ${DB}`).catch(() => {});
-  await admin.pool.query(`create database ${DB}`);
-  await admin.pool.end();
+  // #355: Auch ein Abbruch schließt, was schon offen ist, und lässt nur den ursprünglichen Fehler stehen.
+  await admin.pool.query(`create database ${DB}`).finally(() => admin.pool.end());
   await runMigrations(URL);
-  db = createDb(URL).db;
+  conn = createDb(URL);
+  db = conn.db;
   ids = await seedDummy(db);
   const [u] = await db.insert(s.users).values({ name: "Bea Betreuer", email: "betreuer@dummy.test", emailVerified: true }).returning();
   await db.insert(s.accounts).values({ userId: u!.id, accountId: u!.id, providerId: "credential", password: await hashPassword("dummy-passwort") });
@@ -52,7 +54,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(async () => { await app?.close(); await conn?.pool.end(); });
 
 
 async function setup(daysFromNow = -1) {

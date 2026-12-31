@@ -76,7 +76,7 @@ beforeAll(async () => {
   await app.init();
   sweeper = app.get(EXTENSION_EVENTS);
 });
-afterAll(async () => { await app.close(); service.close(); });
+afterAll(async () => { await app?.close(); service?.close(); });
 afterEach(async () => { await db.delete(s.clubExtensions); await db.delete(s.extensionEvents); await db.delete(s.extensionLaunches); received = []; down = false; });
 
 describe("#56 Beschreibung und Laden", () => {

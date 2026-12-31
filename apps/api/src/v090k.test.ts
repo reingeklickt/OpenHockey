@@ -68,7 +68,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 }, 60_000);
-afterAll(async () => { await app.close(); rmSync(DIR, { recursive: true, force: true }); });
+afterAll(async () => { await app?.close(); rmSync(DIR, { recursive: true, force: true }); });
 
 describe("v0.9.0 Teil K: Video hochladen und umwandeln", () => {
   let videoId: string;

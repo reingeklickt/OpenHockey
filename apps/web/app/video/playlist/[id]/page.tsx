@@ -1,10 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../../../lib/api";
 import { Button, GroupedList, Loading, Notice, Row, Section, Shell, StatusPill, Surface, useConfirm, useToast } from "../../../../lib/ui";
 import { clock, VideoPlayer } from "../../../../lib/video/VideoPlayer";
+import { keepChoice, nextClip, type Choice } from "../../../../lib/video/playlist";
 import { SharePanel, type Audience, type Share } from "../../../../lib/video/VideoTools";
 import s from "../../../../lib/video/video.module.css";
 
@@ -22,9 +23,16 @@ export default function PlaylistPage() {
   const confirm = useConfirm();
   const [data, setData] = useState<Playlist | null>(null);
   const [error, setError] = useState("");
-  const [index, setIndex] = useState(0);
+  const [choice, setChoice] = useState<Choice>({ id: null, auto: false });
+  const [playing, setPlaying] = useState(false);
+  const items = useRef<Playlist["items"]>([]);
   const [audience, setAudience] = useState<Audience | null>(null);
-  const load = useCallback(() => api<Playlist>(`/video-playlists/${id}`).then(setData).catch((e) => setError(e.message)), [id]);
+  const load = useCallback(() => api<Playlist>(`/video-playlists/${id}`).then((d) => {
+    const before = items.current;
+    items.current = d.items;
+    setData(d);
+    setChoice((c) => keepChoice(before, d.items, c));
+  }).catch((e) => setError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
   // Ziele zum Teilen (Spieler mit Einwilligung, Gruppen) kommen aus dem ersten Video der Playlist.
   useEffect(() => {
@@ -35,8 +43,12 @@ export default function PlaylistPage() {
 
   if (error) return <Shell title={t("playlist")}><Notice tone="error">{error}</Notice></Shell>;
   if (!data) return <Shell title={t("playlist")}><Loading lines={4} /></Shell>;
-  const ready = data.items.filter((i) => i.status === "ready");
-  const item = ready[Math.min(index, ready.length - 1)];
+  const item = data.items.find((i) => i.id === choice.id && i.status === "ready");
+  function select(next: string | null) {
+    if (!next || next === choice.id) return;
+    setPlaying(false);
+    setChoice({ id: next, auto: true });
+  }
 
   async function save(ids: string[]) {
     try { await api(`/video-playlists/${id}`, { method: "PUT", body: { title: data!.title, clipIds: ids } }); load(); } catch (e: any) { toast.show(e?.message ?? t("fehler")); }
@@ -55,12 +67,12 @@ export default function PlaylistPage() {
 
   return (
     <Shell title={data.title} back={{ href: "/video", label: t("titel") }}>
-      {item ? <VideoPlayer key={item.id} videoId={item.videoId} clipId={item.id} autoPlay={index > 0} onEnded={() => setIndex((x) => (x + 1 < ready.length ? x + 1 : x))} /> : <Notice>{t("playlistLeer")}</Notice>}
+      {item ? <VideoPlayer key={item.id} videoId={item.videoId} clipId={item.id} autoPlay={choice.auto} onPlayingChange={setPlaying} onEnded={() => select(nextClip(data.items, item.id))} /> : <Notice>{t("playlistLeer")}</Notice>}
       <GroupedList title={t("clips")}>
         {data.items.map((c, i) => (
-          <Row key={c.id} sub={`${c.videoTitle}, ${clock(c.endMs - c.startMs)}`} value={item?.id === c.id ? <StatusPill tone="info">{t("laeuft")}</StatusPill> : undefined}>
+          <Row key={c.id} sub={`${c.videoTitle}, ${clock(c.endMs - c.startMs)}`} value={item?.id === c.id ? <StatusPill tone="info">{playing ? t("laeuft") : t("ausgewaehlt")}</StatusPill> : undefined}>
             <span className={s.inline}>
-              <Button variant="plain" onPress={() => setIndex(ready.findIndex((x) => x.id === c.id))} isDisabled={c.status !== "ready"}>{`${i + 1}. ${c.title}`}</Button>
+              <Button variant="plain" onPress={() => select(c.id)} isDisabled={c.status !== "ready"}>{`${i + 1}. ${c.title}`}</Button>
               {data.canAnnotate && <>
                 <Button variant="plain" aria-label={t("nachOben")} onPress={() => move(i, -1)} isDisabled={i === 0}>↑</Button>
                 <Button variant="plain" aria-label={t("nachUnten")} onPress={() => move(i, 1)} isDisabled={i === data.items.length - 1}>↓</Button>

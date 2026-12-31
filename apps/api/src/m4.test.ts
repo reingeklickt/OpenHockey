@@ -51,7 +51,7 @@ beforeAll(async () => {
   await app.init();
   worker = app.get(NotificationWorker);
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Stammdaten", () => {
   it("Saisons: nur Admin, keine Überschneidung, Ende nach Beginn", async () => {

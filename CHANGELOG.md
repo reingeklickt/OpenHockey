@@ -34,7 +34,7 @@ Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spie
 
 ### Für Entwickler
 - Ein weiteres Verbandssystem ist eine Datei unter `apps/api/src/adapters/connections/` und ein Eintrag in deren `index.ts`. `CONNECTION_TEST_URL` schaltet einen Test-Anbieter für die Oberflächentests ein, in Produktion verboten.
-- API-Tests haben 60 statt 10 Sekunden, um ihre Datenbank anzulegen. Eine kurz stockende Festplatte ließ sonst eine ganze Testdatei scheitern.
+- API-Tests haben 60 statt 10 Sekunden, um ihre Datenbank anzulegen. In der CI hatte das einmal länger gedauert, und eine ganze Testdatei scheiterte. Die Ursache ist nicht belegt. Das Zeitlimit einzelner Tests ist unverändert.
 
 ## [0.12.1] - 2026-12-28
 

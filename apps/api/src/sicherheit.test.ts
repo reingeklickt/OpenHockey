@@ -74,7 +74,7 @@ beforeAll(async () => {
   const a = await login("admin@dummy.test");
   for (const m of ["surveys", "wellness", "load", "health", "video"]) await send(a, "put", `/club/modules/${m}`, { enabled: true }).expect(200);
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Teams anderer Vereine", () => {
   it("vereinsweite Rechte gelten nicht für ein Team eines anderen Vereins", async () => {

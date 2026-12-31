@@ -43,7 +43,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 
 describe("M21 Teil B: Körper- und Vitalwerte", () => {
@@ -192,7 +192,7 @@ describe("M21 Teil B: Testprogramme je Altersklasse", () => {
     await send(admin, "delete", `/tests/programs/${id}`).expect(200);
     // #369: Umbenennen behält einen inzwischen ausgeblendeten Test, neu hinein kommt er nicht.
     const x = (await send(admin, "post", "/tests/programs", { name: "X", ageFrom: 9, ageTo: 10, keys: ["test_sprint_30", "test_pullups"] }).expect(201)).body.id;
-    const keysOf = async () => (await admin.get("/tests/programs").expect(200)).body.programs.find((p: any) => p.id === x).keys;
+    const keysOf = async () => (await admin.get("/tests/programs").expect(200)).body.programs.find((p: { id: string }) => p.id === x).keys;
     await send(admin, "patch", "/tests/catalog/test_pullups", { archived: true }).expect(200);
     await send(admin, "put", `/tests/programs/${x}`, { name: "Y", ageFrom: 9, ageTo: 10, keys: await keysOf() }).expect(200);
     await send(admin, "patch", "/tests/catalog/test_pullups", { archived: false }).expect(200);

@@ -51,7 +51,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("M15 Teil A: Wettbewerbe", () => {
   it("Trainer legt an und archiviert; Betreuer, Eltern und fremdes Team nicht", async () => {

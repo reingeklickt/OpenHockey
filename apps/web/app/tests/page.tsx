@@ -200,7 +200,12 @@ function TestDays({ tests, ageClasses, programsVersion }: { tests: Test[]; ageCl
   }, [team]);
   // Anderes Team: Auswahl des vorigen Teams verwerfen, dann laden.
   useEffect(() => { touched.current = false; setProgramId(""); setPicked([]); setAgeClass(null); load(); }, [load]);
-  useEffect(() => { if (programsVersion) load(true); }, [programsVersion]);
+  const loadedVersion = useRef(programsVersion);
+  useEffect(() => {
+    if (loadedVersion.current === programsVersion) return;
+    loadedVersion.current = programsVersion;
+    load(true);
+  }, [programsVersion, load]);
 
   if (!me || team === null) return <Loading lines={3} />;
   if (!teams.length) return null;

@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import de from "@openhockey/shared/messages/de.json";
 import en from "@openhockey/shared/messages/en.json";
 import { FitnessPreview } from "../lib/FitnessImport";
@@ -25,6 +25,15 @@ describe("FitnessPreview", () => {
       expect(render("de", { rows: r })).toContain(`>${german}</caption>`);
       expect(render("en", { rows: r })).toContain(`>${english}</caption>`);
     }
+  });
+
+  it("zeigt Werte so genau, wie sie übernommen werden (#357)", () => {
+    const values = [12.31, 12.34, 60, 0, 8.5];
+    const over = { rows: [...values.map((v, i) => ({ ...row(i + 2), values: { load_minutes: v } })), { ...row(9), values: {} as { load_minutes: number } }] };
+    const cells = (html: string) => [...html.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+    expect(cells(render("de", over))).toEqual(["12,31", "12,34", "60", "0", "8,5", "–"]);
+    vi.stubGlobal("document", { documentElement: { lang: "en" } });
+    try { expect(cells(render("en", over))).toEqual(["12.31", "12.34", "60", "0", "8.5", "–"]); } finally { vi.unstubAllGlobals(); }
   });
 
   it("50 Zeilen ohne, 51 mit Hinweis und „Mehr anzeigen“", () => {

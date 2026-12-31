@@ -50,7 +50,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("ISSUE-001: Nachträgliche Korrektur eines vergangenen Termins", () => {
   it("schickt keine „Geändert“-Nachricht, wenn der Termin vorher und nachher vorbei ist", async () => {

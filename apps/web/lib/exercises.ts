@@ -34,7 +34,7 @@ export function useExercises({ q = "", tag = "", archived = false }: { q?: strin
         .catch((e: Error) => { if (!stale) setFailed({ search, message: e.message }); });
     }, wait);
     return () => { stale = true; clearTimeout(h); };
-  }, [search, again]);
+  }, [q, search, again]);
   const data = found?.search === search ? found : null;
   async function more() {
     if (!data || loadingMore) return;

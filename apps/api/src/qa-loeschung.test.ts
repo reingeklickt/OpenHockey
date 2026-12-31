@@ -46,7 +46,7 @@ beforeAll(async () => {
   await app.init();
   worker = app.get(NotificationWorker);
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 
 // Regressionstests aus /qa des Löschablaufs (11.12.).

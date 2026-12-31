@@ -2,11 +2,11 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
+import { FITNESS_CSV_EXAMPLE } from "@openhockey/shared";
 import { api } from "./api";
 import { readText } from "./readFile";
 import { CsvErrors, More, useMore } from "./CsvErrors";
 import { appLocale } from "./locale";
-import { fmtNumber } from "./tests/TestHistory";
 import { Actions, Button, Loading, Notice, Section, Surface, TableScroll } from "./ui";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import t2 from "./tests/tests.module.css";
@@ -21,6 +21,9 @@ interface Preview {
 
 /** So viele Zeilen zeigt die Vorschau zuerst; „Mehr anzeigen“ legt jeweils ebenso viele nach. */
 export const PREVIEW_ROWS = 50;
+
+/** #357: Die Vorschau zeigt den Wert so genau, wie er übernommen wird (nur die Schreibweise folgt der Sprache). */
+const exact = (v: number) => v.toLocaleString(appLocale(), { maximumFractionDigits: 20 });
 
 /** Fehlerliste und Tabelle der Vorschau. Für jede Datei neu eingehängt (`key`), damit der Ausschnitt wieder vorn beginnt. */
 export function FitnessPreview({ preview }: { preview: Preview }) {
@@ -47,7 +50,7 @@ export function FitnessPreview({ preview }: { preview: Preview }) {
                 {preview.rows.slice(0, rows.count).map((r, i) => (
                   <tr key={r.line} className={r.duplicate ? f.duplicate : undefined}>
                     <th scope="row" {...rows.entry<HTMLTableCellElement>(i)}>{new Date(`${r.day}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC" })}{r.duplicate ? ` (${t("schonDa")})` : ""}</th>
-                    {preview.columns.map((c) => <td key={c.key}>{r.values[c.key] !== undefined ? fmtNumber(r.values[c.key]!, 1) : "–"}</td>)}
+                    {preview.columns.map((c) => <td key={c.key}>{r.values[c.key] !== undefined ? exact(r.values[c.key]!) : "–"}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -122,6 +125,8 @@ export function FitnessImport({ playerId, name, accessUnknown }: { playerId: str
           <>
             <p className={s.text}>{t("text")}</p>
             <p className={`${s.text} ${f.format}`}>{t("format")}</p>
+            <p className={s.text}>{t("kennung")}</p>
+            <pre className={f.example} aria-label={t("beispiel")}>{FITNESS_CSV_EXAMPLE}</pre>
             {csvAdapter.values > 0 && <p className={s.text}>{t("stand", { n: csvAdapter.values, datum: csvAdapter.lastImport ? new Date(csvAdapter.lastImport).toLocaleDateString(appLocale()) : "" })}</p>}
             <label className={f.fileLabel}>
               <Upload size={18} aria-hidden />{file || t("dateiWaehlen")}

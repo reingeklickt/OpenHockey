@@ -308,7 +308,7 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
 
       <fieldset className={t.fieldset}>
         <legend className={t.legend}>{tr("ablauf")}{total ? ` (${tx()("allgemein.minuten", { n: total })})` : ""}</legend>
-        {items.length > 0 && exercises.error && <LoadError onRetry={exercises.retry}>{tr("uebungenNichtGeladen", { fehler: exercises.error })}</LoadError>}
+        {!!items.length && exercises.error && <LoadError onRetry={exercises.retry}>{tr("uebungenNichtGeladen", { fehler: exercises.error })}</LoadError>}
         {items.length > 0 && (large || find) && (
           <>
             <Field label={tr("uebungSuchen")} type="search" value={find} maxLength={80} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}

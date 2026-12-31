@@ -64,7 +64,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("M13 Teil A: Übungskatalog", () => {
   it("Trainer legt an, Schlagworte normalisiert; Eltern und Betreuer haben keinen Katalog", async () => {
@@ -119,7 +119,7 @@ describe("M13 Teil A: Übungskatalog", () => {
       const { id } = (await send(coach, "post", "/exercises", ex({ title, tags: ["technik-373"] })).expect(201)).body;
       await send(coach, "post", `/exercises/${id}/archive`, { archived: true }).expect(200);
     }
-    const tags = async (q: string) => (await coach.get(`/exercises${q}`).expect(200)).body.tags.filter((x: any) => x.tag.endsWith("-373"));
+    const tags = async (q: string) => (await coach.get(`/exercises${q}`).expect(200)).body.tags.filter((x: { tag: string }) => x.tag.endsWith("-373"));
     expect(await tags("")).toEqual([{ tag: "aufbau-373", n: 1 }]);
     expect(await tags("?archived=1")).toEqual([{ tag: "technik-373", n: 2 }]);
     expect((await coach.get("/exercises?archived=1&tag=technik-373").expect(200)).body).toMatchObject({ total: 2 });
@@ -132,7 +132,7 @@ describe("M13 Teil A: Übungskatalog", () => {
     expect([first.items.length, first.total]).toEqual([200, 201]);
     const rest = (await coach.get("/exercises?q=seite%20374&offset=200").expect(200)).body;
     expect(rest.items).toHaveLength(1);
-    expect(new Set([...first.items, ...rest.items].map((x: any) => x.id)).size).toBe(201);
+    expect(new Set([...first.items, ...rest.items].map((x: { id: string }) => x.id)).size).toBe(201);
     await coach.get("/exercises?offset=-1").expect(400);
     await db.delete(s.exercises).where(eq(s.exercises.title, "Seite 374"));
   });
@@ -195,11 +195,11 @@ describe("M13 Teil B: Trainingspläne", () => {
     await db.insert(s.trainingPlans).values(Array.from({ length: 201 }, () => ({ clubId: ids.clubId, teamId: ids.u11, title: "Vorlage 375", isTemplate: true })));
     const r = (await coach.get(`/teams/${ids.u11}/training-plans`).expect(200)).body;
     expect(r.total).toEqual({ templates: before.templates + 201, plans: before.plans + 1 });
-    expect(r.plans.filter((p: any) => p.isTemplate)).toHaveLength(200);
-    expect(r.plans.map((p: any) => p.id)).toContain(plan);
+    expect(r.plans.filter((p: { isTemplate: boolean }) => p.isTemplate)).toHaveLength(200);
+    expect(r.plans.map((p: { id: string }) => p.id)).toContain(plan);
     const rest = (await coach.get(`/teams/${ids.u11}/training-plans?kind=templates&offset=200`).expect(200)).body.plans;
     expect(rest).toHaveLength(r.total.templates - 200);
-    expect(rest.every((p: any) => p.isTemplate && !r.plans.some((x: any) => x.id === p.id))).toBe(true);
+    expect(rest.every((p: { id: string; isTemplate: boolean }) => p.isTemplate && !r.plans.some((x: { id: string }) => x.id === p.id))).toBe(true);
     await coach.get(`/teams/${ids.u11}/training-plans?kind=alles`).expect(400);
     await db.delete(s.trainingPlans).where(eq(s.trainingPlans.title, "Vorlage 375"));
   });
@@ -214,7 +214,7 @@ describe("M13 Teil B: Trainingspläne", () => {
     expect(await db.select().from(s.trainingPlans).where(eq(s.trainingPlans.title, "Entwurf 376"))).toHaveLength(1);
     const d = (await coach.get(`/training-plans/${id}`).expect(200)).body;
     expect(d).toMatchObject({ note: "zweiter Versuch", totalMinutes: 30 });
-    expect(d.items.map((i: any) => i.exerciseDurationMin)).toEqual([null, 20]);
+    expect(d.items.map((i: { exerciseDurationMin: number | null }) => i.exerciseDurationMin)).toEqual([null, 20]);
     // Die ID eines fremden Plans führt nicht zu dessen Änderung.
     await send(await login("manager@dummy.test"), "post", "/training-plans", { ...body, title: "Fremd" }).expect(409);
     expect((await coach.get(`/training-plans/${id}`).expect(200)).body.title).toBe("Entwurf 376");
@@ -318,10 +318,10 @@ describe("M13 Teil D: Bericht und Datenschutz", () => {
     expect(r.events).toHaveLength(4);
     expect(r.players.find((p: any) => p.playerId === anna)).toMatchObject({ present: 1, excused: 1, unexcused: 0, notRecorded: 1, rate: 50 }); // Spiel ohne Anwesenheit = nicht erfasst
     // #381: Ein erfasstes Spiel zählt mit, die Quote gilt für alle Terminarten (2 von 3).
-    const game = r.events.find((e: any) => e.type === "game").id;
+    const game = r.events.find((e: { type: string }) => e.type === "game").id;
     await send(coach, "put", `/events/${game}/attendance`, { entries: roster.map((p) => ({ playerId: p, status: "present" })) }).expect(200);
     const again = (await coach.get(`/teams/${ids.u11}/training-report?from=2026-10-01&to=2026-10-31`).expect(200)).body;
-    expect(again.players.find((p: any) => p.playerId === anna)).toMatchObject({ present: 2, excused: 1, rate: 67 });
+    expect(again.players.find((p: { playerId: string }) => p.playerId === anna)).toMatchObject({ present: 2, excused: 1, rate: 67 });
     expect(again.summary).toMatchObject({ trainings: 2, plannedMinutes: 60 });
     await coach.get(`/teams/${ids.u11}/training-report?from=2026-01-01&to=2027-12-31`).expect(400);
     await coach.get(`/teams/${ids.u13}/training-report?from=2026-10-01&to=2026-10-31`).expect(403);

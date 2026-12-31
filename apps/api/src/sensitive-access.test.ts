@@ -62,7 +62,7 @@ beforeAll(async () => {
   const p1 = await login("eltern1@dummy.test");
   for (const [purpose, textVersion] of [["wellness", 1], ["load", 2]] as const) await send(p1, "put", `/me/wellness-consents/${ben}/${purpose}`, { textVersion }).expect(200);
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("#325: Protokoll der Lesezugriffe", () => {
   it("ohne Werte in der Antwort keine Zeile", async () => {
