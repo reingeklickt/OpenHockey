@@ -12,7 +12,7 @@ export interface ProgramView { id: string; name: string; ageFrom: number; ageTo:
 
 /**
  * M21 Teil B: Programme je Altersklasse laden. Hat der Verein noch keine, kommen die mitgelieferten Vorschläge dazu
- * (auch wieder, wenn alle gelöscht wurden). Tests, die im Katalog fehlen oder archiviert sind, fallen weg.
+ * (auch wieder, wenn alle gelöscht wurden). Ausgeblendete Tests bleiben enthalten, die Oberfläche kennzeichnet sie.
  */
 export async function programsOf(q: Db | Tx, clubId: string): Promise<ProgramView[]> {
   let rows = await q.select().from(s.testPrograms).where(eq(s.testPrograms.clubId, clubId)).orderBy(asc(s.testPrograms.ageFrom), asc(s.testPrograms.sort), asc(s.testPrograms.name));
@@ -58,8 +58,14 @@ export class TestProgramsController {
     if (!can(a, "metric:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
   }
 
-  private async metricRows(q: Db | Tx, clubId: string, v: TestProgramInput) {
+  /** `programId`: Beim Bearbeiten dürfen ausgeblendete Tests bleiben, die schon im Testset stehen (#369); neu hinein kommen nur sichtbare. */
+  private async metricRows(q: Db | Tx, clubId: string, v: TestProgramInput, programId?: string) {
     const ids = await testIds(q, clubId);
+    if (programId) {
+      const kept = await q.select({ id: s.metricDefinitions.id, key: s.metricDefinitions.key }).from(s.testProgramMetrics)
+        .innerJoin(s.metricDefinitions, eq(s.metricDefinitions.id, s.testProgramMetrics.metricId)).where(eq(s.testProgramMetrics.programId, programId));
+      for (const m of kept) ids.set(m.key, m.id);
+    }
     const unknown = v.keys.filter((k) => !ids.has(k));
     if (unknown.length) throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: [`Unbekannter Test: ${unknown.join(", ")}`] });
     return [...new Set(v.keys)].map((k, i) => ({ metricId: ids.get(k)!, clubId, sort: i }));
@@ -94,7 +100,7 @@ export class TestProgramsController {
       const [p] = await tx.update(s.testPrograms).set({ name: v.name, ageFrom: v.ageFrom, ageTo: v.ageTo, prescribed: v.prescribed })
         .where(and(eq(s.testPrograms.id, id), eq(s.testPrograms.clubId, a.clubId))).returning({ id: s.testPrograms.id });
       if (!p) throw new NotFoundException();
-      const rows = await this.metricRows(tx, a.clubId, v);
+      const rows = await this.metricRows(tx, a.clubId, v, id);
       await tx.delete(s.testProgramMetrics).where(eq(s.testProgramMetrics.programId, id));
       await tx.insert(s.testProgramMetrics).values(rows.map((r) => ({ ...r, programId: id })));
       return { ok: true };

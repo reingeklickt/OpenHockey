@@ -318,7 +318,8 @@
       "wer": "The team's coaching staff see all names; players and parents only when the switch is on.",
       "zielErreicht": "Goal reached",
       "vonN": "{x} of {n}",
-      "keinTeam": "You are not in any team, so there is no comparison here."
+      "keinTeam": "You are not in any team, so there is no comparison here.",
+      "zweiVerschiedene": "Please choose two different test days to see the change."
     },
     "richtwerte": {
       "knopf": "Targets",
@@ -353,7 +354,8 @@
       "leerHinweis": "Rows without a goal are left out when saving.",
       "klassenEinfuegen": "Insert age classes",
       "mindestKurz": "min. {wert}",
-      "keineZahl": "Please enter a number: “{wert}”"
+      "keineZahl": "Please enter a number: “{wert}”",
+      "entwurf": "unsaved draft"
     },
     "erfassen": {
       "testtagNichtGefunden": "Test day not found.",
@@ -536,7 +538,11 @@
       "alterVon": "Age from",
       "alterBis": "Age to",
       "speichern": "Save",
-      "abbrechen": "Cancel"
+      "abbrechen": "Cancel",
+      "ausgeblendeterTest": "{test} (hidden)",
+      "imKatalogAusgeblendet": "hidden in the catalogue, stays in the test set",
+      "alleAusgeblendet": "All tests are hidden in the catalogue, so the test set is not offered for a new test day.",
+      "speichertGerade": "Saving …"
     },
     "sollIst": {
       "titel": "Target vs. actual",

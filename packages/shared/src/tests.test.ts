@@ -137,6 +137,23 @@ describe("M16 Teil C: Richtwerte und Veränderung", () => {
   });
 });
 
+describe("resultDecimals: gerechnete Werte nachvollziehbar (#359)", () => {
+  it("zeigt so viele Stellen wie nötig, nie „+0“ für eine echte Änderung", async () => {
+    const { resultDecimals, testChange, testResult } = await import("./tests");
+    const a = testResult([10, 10, 10], "avg", "higher")!, b = testResult([10, 10, 11], "avg", "higher")!;
+    for (const [now, before] of [[b, a], [a, b]] as const) {
+      const { diff } = testChange(now, before, "higher")!;
+      expect(Math.abs(diff).toFixed(resultDecimals(diff, 0))).toBe("0.33");
+    }
+    expect([resultDecimals(a, 0), resultDecimals(b, 0)]).toEqual([0, 2]);
+    expect(resultDecimals(testResult([10, 11, 3], "avg_best2", "higher")!, 0)).toBe(1); // 10,5
+    expect(resultDecimals(testResult([5.12, 5.13], "avg", "lower")!, 2)).toBe(3); // 5,125
+    expect(resultDecimals(5.12 - 4.98, 2)).toBe(2); // Rundungsrest der Gleitkommazahl zählt nicht
+    expect(resultDecimals(0, 2)).toBe(2);
+    expect(resultDecimals(-0.0004, 1, 0)).toBe(4);
+  });
+});
+
 describe("v0.9.0 Teil N: Grundtests Nachwuchs", () => {
   const get = (k: string) => TEST_TEMPLATE.find((e) => e.key === k)!.definition as { attempts: number; pick: string; min: number; max: number; distance?: number; group: string };
   it("Versuchsregeln und Gruppen", () => {

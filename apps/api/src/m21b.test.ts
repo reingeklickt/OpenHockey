@@ -190,6 +190,18 @@ describe("M21 Teil B: Testprogramme je Altersklasse", () => {
     const mine = (await admin.get("/tests/programs").expect(200)).body.programs.find((p: any) => p.id === id);
     expect(mine).toEqual(expect.objectContaining({ name: "Eigenes 2", keys: ["test_pullups"], template: false }));
     await send(admin, "delete", `/tests/programs/${id}`).expect(200);
+    // #369: Umbenennen behält einen inzwischen ausgeblendeten Test, neu hinein kommt er nicht.
+    const x = (await send(admin, "post", "/tests/programs", { name: "X", ageFrom: 9, ageTo: 10, keys: ["test_sprint_30", "test_pullups"] }).expect(201)).body.id;
+    const keysOf = async () => (await admin.get("/tests/programs").expect(200)).body.programs.find((p: any) => p.id === x).keys;
+    await send(admin, "patch", "/tests/catalog/test_pullups", { archived: true }).expect(200);
+    await send(admin, "put", `/tests/programs/${x}`, { name: "Y", ageFrom: 9, ageTo: 10, keys: await keysOf() }).expect(200);
+    await send(admin, "patch", "/tests/catalog/test_pullups", { archived: false }).expect(200);
+    expect(await keysOf()).toEqual(["test_sprint_30", "test_pullups"]);
+    await send(admin, "put", `/tests/programs/${x}`, { name: "Y", ageFrom: 9, ageTo: 10, keys: ["test_sprint_30"] }).expect(200);
+    await send(admin, "patch", "/tests/catalog/test_pullups", { archived: true }).expect(200);
+    await send(admin, "put", `/tests/programs/${x}`, { name: "Y", ageFrom: 9, ageTo: 10, keys: ["test_sprint_30", "test_pullups"] }).expect(400);
+    await send(admin, "patch", "/tests/catalog/test_pullups", { archived: false }).expect(200);
+    await send(admin, "delete", `/tests/programs/${x}`).expect(200);
     // Anderer Verein sieht nichts davon und bekommt eigene Vorschläge
     const other = await db.select().from(s.testPrograms).where(eq(s.testPrograms.clubId, ids.otherClubId));
     expect(other).toHaveLength(0);

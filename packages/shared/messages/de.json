@@ -318,7 +318,8 @@
       "wer": "Alle Namen sieht der Trainerstab des Teams; Spieler und Eltern nur, wenn der Schalter an ist.",
       "zielErreicht": "Ziel erreicht",
       "vonN": "{x} von {n}",
-      "keinTeam": "Du gehörst zu keinem Team, darum gibt es hier keinen Vergleich."
+      "keinTeam": "Du gehörst zu keinem Team, darum gibt es hier keinen Vergleich.",
+      "zweiVerschiedene": "Bitte zwei verschiedene Testtage wählen, dann erscheint die Veränderung."
     },
     "richtwerte": {
       "knopf": "Richtwerte",
@@ -353,7 +354,8 @@
       "leerHinweis": "Zeilen ohne Zielwert werden beim Speichern weggelassen.",
       "klassenEinfuegen": "Altersklassen einfügen",
       "mindestKurz": "mind. {wert}",
-      "keineZahl": "Bitte als Zahl eintragen: „{wert}“"
+      "keineZahl": "Bitte als Zahl eintragen: „{wert}“",
+      "entwurf": "nicht gespeicherter Entwurf"
     },
     "erfassen": {
       "testtagNichtGefunden": "Testtag nicht gefunden.",
@@ -536,7 +538,11 @@
       "alterVon": "Alter von",
       "alterBis": "Alter bis",
       "speichern": "Speichern",
-      "abbrechen": "Abbrechen"
+      "abbrechen": "Abbrechen",
+      "ausgeblendeterTest": "{test} (ausgeblendet)",
+      "imKatalogAusgeblendet": "im Katalog ausgeblendet, bleibt im Testset",
+      "alleAusgeblendet": "Alle Tests sind im Katalog ausgeblendet, darum steht das Testset beim neuen Testtag nicht zur Wahl.",
+      "speichertGerade": "Wird gespeichert …"
     },
     "sollIst": {
       "titel": "Soll-Ist",

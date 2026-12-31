@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
-import { testChange, testSpeed } from "@openhockey/shared";
+import { resultDecimals, testChange, testSpeed } from "@openhockey/shared";
 import { api } from "../api";
 import { appLocale } from "../locale";
 import { SrOnly, WhoSees, TableScroll } from "../ui";
@@ -21,6 +21,10 @@ interface Point {
 interface TestRow { key: string; name: string; short: string; unit: string | null; valueType: string; better: Better; decimals: number; distance?: number | null; points: Point[] }
 
 export const fmtNumber = (v: number, decimals: number) => v.toLocaleString(appLocale(), { maximumFractionDigits: decimals, minimumFractionDigits: decimals });
+/** Gerechnetes Ergebnis: mehr Stellen als die Eingabe, wenn sie sonst fehlen würden (#359). */
+export const fmtResult = (v: number, decimals: number) => fmtNumber(v, resultDecimals(v, decimals));
+/** Veränderung mit Vorzeichen; „±0“ nur bei echter Gleichheit. `extra`: so viele Stellen mehr als `decimals` höchstens. */
+export const fmtChange = (v: number, decimals: number, extra?: number) => (Math.abs(v) < 1e-9 ? `±${fmtNumber(0, decimals)}` : `${v > 0 ? "+" : "−"}${fmtNumber(Math.abs(v), resultDecimals(v, decimals, extra))}`);
 export const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(appLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Pfeil und Zahl der Veränderung, Farbe nach „besser ist“. */
@@ -30,10 +34,9 @@ export function Change({ latest, previous, better, decimals, unit }: { latest: n
   if (!c) return null;
   const Icon = c.diff > 0 ? ArrowUpRight : c.diff < 0 ? ArrowDownRight : ArrowRight;
   const word = c.trend === "better" ? t("besser") : c.trend === "worse" ? t("schlechter") : c.trend === "same" ? t("gleich") : "";
-  const sign = c.diff > 0 ? "+" : c.diff < 0 ? "−" : "±";
   return (
     <span className={`${s.change} ${c.trend === "better" ? s.better : c.trend === "worse" ? s.worse : ""}`}>
-      <Icon size={16} aria-hidden />{sign}{fmtNumber(Math.abs(c.diff), decimals)}{unit ? ` ${unit}` : ""}{word ? ` (${word})` : ""}
+      <Icon size={16} aria-hidden />{fmtChange(c.diff, decimals)}{unit ? ` ${unit}` : ""}{word ? ` (${word})` : ""}
     </span>
   );
 }
@@ -94,7 +97,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
             <h3 className={s.testName}>{test.name}</h3>
             {last && (
               <div className={s.latest}>
-                <span><span className={s.value}>{fmtNumber(last.value, test.decimals)}</span>{unit}</span>
+                <span><span className={s.value}>{fmtResult(last.value, test.decimals)}</span>{unit}</span>
                 {(() => { const v = test.valueType === "time" ? testSpeed(test.distance, last.value) : null; return v === null ? null : <span className={s.muted}>{t("geschwindigkeit", { wert: fmtNumber(v, 2) })}</span>; })()}
                 <span className={s.muted}>{fmtDay(last.heldOn)}</span>
                 {prev && <Change latest={last.value} previous={prev.value} better={test.better} decimals={test.decimals} unit={test.unit} />}
@@ -112,7 +115,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
                     <tr key={p.dayId}>
                       <td>{fmtDay(p.heldOn)}</td>
                       <td>{p.dayName}<span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
-                      <td>{p.value === null ? "–" : fmtNumber(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : p.verdict === "on_track" ? t("mindestErreicht") : t("verfehlt")}</span>}</td>
+                      <td>{p.value === null ? "–" : fmtResult(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : p.verdict === "on_track" ? t("mindestErreicht") : t("verfehlt")}</span>}</td>
                       <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(", ")}</td>
                     </tr>
                   ))}
