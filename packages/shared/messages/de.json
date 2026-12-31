@@ -1725,7 +1725,7 @@
     "nichtErfasst2": "nicht erfasst",
     "von2": "{present} von {total}",
     "min": "{plannedMinutes} Min.",
-    "denBerichtSehenDer": "Den Bericht sehen der Trainerstab des Teams und der Verein. Anwesenheit mit Namen wird nach 24 Monaten gelöscht, danach bleiben nur die Zahlen am Termin. Quote = anwesend von allen bestätigten Terminen; „nicht erfasst“ = Termin im Kader ohne bestätigte Anwesenheit, zählt nicht als Fehlen. Gäste zählen nicht mit.",
+    "denBerichtSehenDer": "Den Bericht sehen der Trainerstab des Teams und der Verein. Anwesenheit mit Namen wird nach 24 Monaten gelöscht, danach bleiben nur die Zahlen am Termin.",
     "plan": {
       "planNichtGefunden": "Plan nicht gefunden.",
       "trainingsplan": "Trainingsplan",
@@ -1790,7 +1790,20 @@
       "speichern": "Speichern",
       "abbrechen": "Abbrechen",
       "vorlageFuerAlleTeams": "Vorlage für alle Teams im Verein",
-      "ohneTermin": "ohne Termin"
+      "ohneTermin": "ohne Termin",
+      "wirdGespeichert": "Wird gespeichert …",
+      "bleibtVereinsvorlage": "Vorlage für alle Teams im Verein, das bleibt sie auch. Für ein Training nimmst du auf der Planseite „Für Termin übernehmen“, dann entsteht eine Kopie.",
+      "terminFaelltAus": "Dieser Termin ist abgesagt.",
+      "vorgewaehlterTermin": "Vorgewählter Termin (noch nicht geladen)",
+      "terminNichtMehrDa": "Den vorgewählten Termin gibt es in diesem Team nicht mehr. Bitte einen anderen wählen oder ohne Termin speichern.",
+      "termineNichtGeladen": "Die Termine ließen sich nicht laden. {fehler}",
+      "spielerNichtGeladen": "Die Spieler ließen sich nicht laden. {fehler}",
+      "uebungenNichtGeladen": "Der Übungskatalog ließ sich nicht laden, freie Punkte gehen trotzdem. {fehler}",
+      "uebungSuchen": "Übungen für die Auswahl suchen",
+      "uebungenInAuswahl": "{sichtbar} von {gesamt} Übungen stehen in der Auswahl.",
+      "suchtUebungen": "Sucht Übungen …",
+      "weitereUebungen": "Weitere Übungen laden",
+      "dauerAusKatalog": "leer = {n} Min. aus dem Katalog"
     },
     "uebung": {
       "uebungNichtGefunden": "Übung nicht gefunden.",
@@ -1831,11 +1844,17 @@
       "speichern": "Speichern",
       "abbrechen": "Abbrechen",
       "nurFuerDich": "nur für dich sichtbar",
-      "fuerDenVerein": "für den Verein"
+      "fuerDenVerein": "für den Verein",
+      "wirdGespeichert": "Wird gespeichert …"
     },
     "fuerAlleTeams": "für alle Teams im Verein",
     "fuerSpielerAnzahl": "{count, plural, one {für # Spieler} other {für # Spieler}}",
-    "nurFuerMich": "nur für mich"
+    "nurFuerMich": "nur für mich",
+    "sichtbar": "{sichtbar} von {gesamt} angezeigt.",
+    "weitereVorlagen": "Weitere Vorlagen laden",
+    "weiterePlaene": "Weitere Pläne laden",
+    "weitereUebungen": "Weitere Übungen laden",
+    "quoteErklaerung": "Quote = anwesend geteilt durch alle Termine mit erfasster Anwesenheit (anwesend, entschuldigt oder unentschuldigt), egal ob Training, Spiel oder anderer Termin. Abgesagte und nicht erfasste Termine sowie Teilnahmen als Gast zählen nicht mit; ohne erfassten Termin bleibt die Quote offen („–“). Die geplanten Stunden oben kommen nur aus den Trainingsplänen und gehen nicht in die Quote ein."
   },
   "gruppen": {
     "gruppen": "Gruppen",

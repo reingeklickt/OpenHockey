@@ -112,6 +112,31 @@ describe("M13 Teil A: Übungskatalog", () => {
     expect((await coach.get("/exercises?archived=1").expect(200)).body.items.map((x: any) => x.id)).toContain(id);
   });
 
+  it("Schlagwörter und Anzahl gehören zum gewählten Bestand (#373)", async () => {
+    const coach = await login("trainer@dummy.test");
+    await send(coach, "post", "/exercises", ex({ title: "Aktiv", tags: ["aufbau-373"] })).expect(201);
+    for (const title of ["Alt 1", "Alt 2"]) {
+      const { id } = (await send(coach, "post", "/exercises", ex({ title, tags: ["technik-373"] })).expect(201)).body;
+      await send(coach, "post", `/exercises/${id}/archive`, { archived: true }).expect(200);
+    }
+    const tags = async (q: string) => (await coach.get(`/exercises${q}`).expect(200)).body.tags.filter((x: any) => x.tag.endsWith("-373"));
+    expect(await tags("")).toEqual([{ tag: "aufbau-373", n: 1 }]);
+    expect(await tags("?archived=1")).toEqual([{ tag: "technik-373", n: 2 }]);
+    expect((await coach.get("/exercises?archived=1&tag=technik-373").expect(200)).body).toMatchObject({ total: 2 });
+  });
+
+  it("Übung 201 ist über die Fortsetzung erreichbar, auch bei gleichem Titel (#374)", async () => {
+    const coach = await login("trainer@dummy.test");
+    await db.insert(s.exercises).values(Array.from({ length: 201 }, () => ({ clubId: ids.clubId, title: "Seite 374", description: "", tags: [], visibility: "club" as const })));
+    const first = (await coach.get("/exercises?q=seite%20374").expect(200)).body;
+    expect([first.items.length, first.total]).toEqual([200, 201]);
+    const rest = (await coach.get("/exercises?q=seite%20374&offset=200").expect(200)).body;
+    expect(rest.items).toHaveLength(1);
+    expect(new Set([...first.items, ...rest.items].map((x: any) => x.id)).size).toBe(201);
+    await coach.get("/exercises?offset=-1").expect(400);
+    await db.delete(s.exercises).where(eq(s.exercises.title, "Seite 374"));
+  });
+
   it("Bild: JPG wird WebP, verkleinert, ohne Metadaten; zu groß 413; kein Bild 400; Rechte wie die Übung", async () => {
     const coach = await login("trainer@dummy.test");
     const id = (await send(coach, "post", "/exercises", ex({ title: "Mit Skizze" })).expect(201)).body.id;
@@ -161,6 +186,38 @@ describe("M13 Teil B: Trainingspläne", () => {
     expect(list.plans.map((p: any) => p.id)).toEqual(expect.arrayContaining([tpl, copy]));
     expect(list.players).toHaveLength(10);
     await (await login("kader@dummy.test")).get(`/teams/${ids.u11}/training-plans`).expect(403);
+  });
+
+  it("200 Vorlagen verdrängen keinen Plan, beide Listen gehen für sich weiter (#375)", async () => {
+    const coach = await login("trainer@dummy.test");
+    const before = (await coach.get(`/teams/${ids.u11}/training-plans`).expect(200)).body.total;
+    const plan = (await send(coach, "post", "/training-plans", { teamId: ids.u11, title: "Plan 375" }).expect(201)).body.id;
+    await db.insert(s.trainingPlans).values(Array.from({ length: 201 }, () => ({ clubId: ids.clubId, teamId: ids.u11, title: "Vorlage 375", isTemplate: true })));
+    const r = (await coach.get(`/teams/${ids.u11}/training-plans`).expect(200)).body;
+    expect(r.total).toEqual({ templates: before.templates + 201, plans: before.plans + 1 });
+    expect(r.plans.filter((p: any) => p.isTemplate)).toHaveLength(200);
+    expect(r.plans.map((p: any) => p.id)).toContain(plan);
+    const rest = (await coach.get(`/teams/${ids.u11}/training-plans?kind=templates&offset=200`).expect(200)).body.plans;
+    expect(rest).toHaveLength(r.total.templates - 200);
+    expect(rest.every((p: any) => p.isTemplate && !r.plans.some((x: any) => x.id === p.id))).toBe(true);
+    await coach.get(`/teams/${ids.u11}/training-plans?kind=alles`).expect(400);
+    await db.delete(s.trainingPlans).where(eq(s.trainingPlans.title, "Vorlage 375"));
+  });
+
+  it("Wiederholtes Speichern desselben Entwurfs legt keinen zweiten Plan an (#376); Dauer der Übung kommt mit (#370)", async () => {
+    const coach = await login("trainer@dummy.test");
+    const exId = (await send(coach, "post", "/exercises", ex({ title: "Dauer 20", durationMin: 20 })).expect(201)).body.id;
+    const id = "7d9f3c1e-4b7a-4c57-9a54-1f0f3b1f9376";
+    const body = { id, teamId: ids.u11, title: "Entwurf 376", items: [{ title: "Frei", durationMin: 10 }, { exerciseId: exId, durationMin: null }] };
+    expect((await send(coach, "post", "/training-plans", body).expect(201)).body.id).toBe(id);
+    expect((await send(coach, "post", "/training-plans", { ...body, note: "zweiter Versuch" }).expect(201)).body.id).toBe(id);
+    expect(await db.select().from(s.trainingPlans).where(eq(s.trainingPlans.title, "Entwurf 376"))).toHaveLength(1);
+    const d = (await coach.get(`/training-plans/${id}`).expect(200)).body;
+    expect(d).toMatchObject({ note: "zweiter Versuch", totalMinutes: 30 });
+    expect(d.items.map((i: any) => i.exerciseDurationMin)).toEqual([null, 20]);
+    // Die ID eines fremden Plans führt nicht zu dessen Änderung.
+    await send(await login("manager@dummy.test"), "post", "/training-plans", { ...body, title: "Fremd" }).expect(409);
+    expect((await coach.get(`/training-plans/${id}`).expect(200)).body.title).toBe("Entwurf 376");
   });
 
   it("Sicht für Spieler und Eltern: nur mit Schalter, nur am Termin, bei Teilgruppe nur die Zugeordneten", async () => {
@@ -260,6 +317,12 @@ describe("M13 Teil D: Bericht und Datenschutz", () => {
     expect(r.summary).toMatchObject({ trainings: 2, recorded: 2, plannedMinutes: 60, cancelled: 1 });
     expect(r.events).toHaveLength(4);
     expect(r.players.find((p: any) => p.playerId === anna)).toMatchObject({ present: 1, excused: 1, unexcused: 0, notRecorded: 1, rate: 50 }); // Spiel ohne Anwesenheit = nicht erfasst
+    // #381: Ein erfasstes Spiel zählt mit, die Quote gilt für alle Terminarten (2 von 3).
+    const game = r.events.find((e: any) => e.type === "game").id;
+    await send(coach, "put", `/events/${game}/attendance`, { entries: roster.map((p) => ({ playerId: p, status: "present" })) }).expect(200);
+    const again = (await coach.get(`/teams/${ids.u11}/training-report?from=2026-10-01&to=2026-10-31`).expect(200)).body;
+    expect(again.players.find((p: any) => p.playerId === anna)).toMatchObject({ present: 2, excused: 1, rate: 67 });
+    expect(again.summary).toMatchObject({ trainings: 2, plannedMinutes: 60 });
     await coach.get(`/teams/${ids.u11}/training-report?from=2026-01-01&to=2027-12-31`).expect(400);
     await coach.get(`/teams/${ids.u13}/training-report?from=2026-10-01&to=2026-10-31`).expect(403);
     await (await login("eltern@dummy.test")).get(`/teams/${ids.u11}/training-report?from=2026-10-01&to=2026-10-31`).expect(403);

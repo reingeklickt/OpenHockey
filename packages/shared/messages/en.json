@@ -1725,7 +1725,7 @@
     "nichtErfasst2": "not recorded",
     "von2": "{present} of {total}",
     "min": "{plannedMinutes} min",
-    "denBerichtSehenDer": "The report is visible to the team's coaching staff and the club. Attendance with names is deleted after 24 months; afterwards only the numbers at the event remain. Rate = present out of all confirmed events; “not recorded” = event in the roster without confirmed attendance, does not count as absence. Guests are not counted.",
+    "denBerichtSehenDer": "The report is visible to the team's coaching staff and the club. Attendance with names is deleted after 24 months; afterwards only the numbers at the event remain.",
     "plan": {
       "planNichtGefunden": "Plan not found.",
       "trainingsplan": "Practice plan",
@@ -1790,7 +1790,20 @@
       "speichern": "Save",
       "abbrechen": "Cancel",
       "vorlageFuerAlleTeams": "Template for all teams in the club",
-      "ohneTermin": "without event"
+      "ohneTermin": "without event",
+      "wirdGespeichert": "Saving …",
+      "bleibtVereinsvorlage": "Template for all teams in the club, and it stays one. For a training session use “Use for event” on the plan page, which creates a copy.",
+      "terminFaelltAus": "This event is cancelled.",
+      "vorgewaehlterTermin": "Preselected event (not loaded yet)",
+      "terminNichtMehrDa": "The preselected event no longer exists in this team. Please choose another one or save without an event.",
+      "termineNichtGeladen": "The events could not be loaded. {fehler}",
+      "spielerNichtGeladen": "The players could not be loaded. {fehler}",
+      "uebungenNichtGeladen": "The exercise catalogue could not be loaded; free items still work. {fehler}",
+      "uebungSuchen": "Search exercises for the selection",
+      "uebungenInAuswahl": "{sichtbar} of {gesamt} exercises are in the selection.",
+      "suchtUebungen": "Searching exercises …",
+      "weitereUebungen": "Load more exercises",
+      "dauerAusKatalog": "empty = {n} min from the catalogue"
     },
     "uebung": {
       "uebungNichtGefunden": "Drill not found.",
@@ -1831,11 +1844,17 @@
       "speichern": "Save",
       "abbrechen": "Cancel",
       "nurFuerDich": "only visible to you",
-      "fuerDenVerein": "for the club"
+      "fuerDenVerein": "for the club",
+      "wirdGespeichert": "Saving …"
     },
     "fuerAlleTeams": "for all teams in the club",
     "fuerSpielerAnzahl": "{count, plural, one {for # player} other {for # players}}",
-    "nurFuerMich": "only for me"
+    "nurFuerMich": "only for me",
+    "sichtbar": "Showing {sichtbar} of {gesamt}.",
+    "weitereVorlagen": "Load more templates",
+    "weiterePlaene": "Load more plans",
+    "weitereUebungen": "Load more exercises",
+    "quoteErklaerung": "Rate = present divided by all events with recorded attendance (present, excused or unexcused), whether training, game or other event. Cancelled and unrecorded events and guest attendance do not count; without a recorded event the rate stays open (“–”). The planned hours above come from the training plans only and are not part of the rate."
   },
   "gruppen": {
     "gruppen": "Groups",
