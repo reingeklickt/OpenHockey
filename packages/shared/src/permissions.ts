@@ -392,6 +392,14 @@ function parentMayAct(actor: ActorContext, link: ChildLink, now: Date): boolean 
 }
 
 /**
+ * Verknüpfungen, über die das Elternteil jetzt für dieses Kind handelt. Beendete bleiben als Verlauf stehen, nach erneuter Einladung
+ * gibt es also mehrere je Kind: nie die erste nehmen, sonst verdeckt die beendete die laufende.
+ */
+function actingLinks(actor: ActorContext, playerId: string, now: Date): ChildLink[] {
+  return actor.children.filter((c) => c.playerId === playerId && parentMayAct(actor, c, now));
+}
+
+/**
  * Elternteil, das wegen der Altersgrenze nicht mehr für das minderjährige Kind handelt. Seine früher gegebene Einwilligung zählt
  * aber bis 18 weiter (`consentState`), also muss es sie noch zurücknehmen können (Art. 7 Abs. 3 DSGVO). Nur Widerruf, kein Lesen.
  */
@@ -595,12 +603,9 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
     case "profile:self": {
       if (r.type !== "player") return false;
       if (actor.ownPlayer?.playerId === r.playerId) return true;
-      const link = actor.children.find((c) => c.playerId === r.playerId);
-      if (!link || !parentMayAct(actor, link, now)) return false;
-      if (action === "player:view") return link.canViewSchedule;
-      if (action === "availability:view") return link.canViewInjuryNotice;
       // availability:create, profile:self: wer für das Kind zusagen darf, pflegt auch seine Angaben.
-      return link.canRsvp;
+      const flag = action === "player:view" ? "canViewSchedule" : action === "availability:view" ? "canViewInjuryNotice" : "canRsvp";
+      return actingLinks(actor, r.playerId, now).some((l) => l[flag]);
     }
 
     case "rsvp:answer":
@@ -609,8 +614,7 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
       if (r.type !== "rsvp") return false;
       const inTeam = (ms: Membership[]) => teamIdsOf(ms, r.startsAt).includes(r.teamId);
       if (actor.ownPlayer?.playerId === r.playerId) return inTeam(actor.ownPlayer.memberships);
-      const link = actor.children.find((c) => c.playerId === r.playerId);
-      return !!link && parentMayAct(actor, link, now) && link.canRsvp && inTeam(link.memberships);
+      return actingLinks(actor, r.playerId, now).some((l) => l.canRsvp && inTeam(l.memberships));
     }
 
     case "contacts:view":
@@ -642,8 +646,7 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
       // Betroffene Person (bzw. Eltern mit Stellvertretung). Trainer und Kaderverantwortliche sind keine betroffene Person.
       if (r.type !== "player") return false;
       if (actor.ownPlayer?.playerId === r.playerId) return true;
-      const link = actor.children.find((c) => c.playerId === r.playerId);
-      return !!link && parentMayAct(actor, link, now);
+      return actingLinks(actor, r.playerId, now).length > 0;
     }
 
     default:
@@ -726,8 +729,7 @@ export function canSendToGroup(actor: ActorContext, group: { id: string; teamId:
 export function mayVoteForPlayer(actor: ActorContext, playerId: string, playerTeamIdsNow: readonly string[], targetTeamIds: readonly string[], now: Date): boolean {
   if (!playerTeamIdsNow.some((t) => targetTeamIds.includes(t))) return false;
   if (actor.ownPlayer?.playerId === playerId) return true;
-  const link = actor.children.find((c) => c.playerId === playerId);
-  return !!link && parentMayAct(actor, link, now) && link.canRsvp;
+  return actingLinks(actor, playerId, now).some((l) => l.canRsvp);
 }
 
 /**
@@ -736,6 +738,5 @@ export function mayVoteForPlayer(actor: ActorContext, playerId: string, playerTe
  */
 export function mayAnswerForPlayer(actor: ActorContext, playerId: string, now: Date): boolean {
   if (actor.ownPlayer?.playerId === playerId) return true;
-  const link = actor.children.find((c) => c.playerId === playerId);
-  return !!link && parentMayAct(actor, link, now) && link.canRsvp;
+  return actingLinks(actor, playerId, now).some((l) => l.canRsvp);
 }
