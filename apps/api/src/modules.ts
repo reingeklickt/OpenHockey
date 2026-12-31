@@ -7,7 +7,8 @@ import { mfaEnforced, schema as s, seedMetricTemplate, writeWithAudit, type Db }
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
 import { invalidInput, parse, requireActor } from "./http";
-import { CONFIG, DB } from "./tokens";
+import type { ConnectionProviders } from "./adapters/connections/provider";
+import { CONFIG, CONNECTION_PROVIDERS, DB } from "./tokens";
 import { restartVideoReviews } from "./video-reviews";
 
 const enabledSchema = z.object({ enabled: z.boolean() }).strict();
@@ -17,7 +18,11 @@ const enabledSchema = z.object({ enabled: z.boolean() }).strict();
 @Controller()
 @UseGuards(AuthGuard)
 export class ModulesController {
-  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config,
+    @Inject(CONNECTION_PROVIDERS) private readonly providers: ConnectionProviders) {}
+
+  /** M23: „Anschlüsse“ kommt erst, wenn ein Anbieter eingebaut ist (sonst gäbe es nichts zu verbinden). */
+  private available(id: ModuleId) { return id !== "connections" || this.providers.size > 0; }
 
   @Get("club/modules")
   list(@Req() req: any) {
@@ -29,7 +34,7 @@ export class ModulesController {
         const d = MODULES[id] as { name: string; description: string; always?: true; planned?: true; requires?: readonly ModuleId[] };
         return {
           id, name: d.name, description: d.description,
-          state: d.always ? "always" : d.planned ? "planned" : "switchable",
+          state: d.always ? "always" : d.planned || !this.available(id) ? "planned" : "switchable",
           enabled: a.modules.has(id),
           requires: d.requires ?? [],
           // #324: Bereich mit sensiblen Daten, einschalten nur mit eigenem zweitem Faktor.
@@ -44,7 +49,7 @@ export class ModulesController {
     const a = requireActor(req);
     if (!can(a, "club:settings", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
     if (!isModuleId(id)) throw new NotFoundException();
-    if (!isSwitchable(id)) throw invalidInput("Dieser Bereich lässt sich nicht schalten.");
+    if (!isSwitchable(id) || !this.available(id)) throw invalidInput("Dieser Bereich lässt sich nicht schalten.");
     const { enabled } = parse(enabledSchema, body);
     const d = MODULES[id] as { requires?: readonly ModuleId[] };
     if (enabled) {

@@ -131,6 +131,13 @@ export const MODULES = {
     requires: ["games"],
     tables: ["videos", "video_markers", "video_marker_players", "video_drawings", "video_buttons", "video_clips", "video_playlists", "video_playlist_items", "video_comments", "video_shares"],
   },
+  connections: {
+    name: "Anschlüsse",
+    description: "Spielplan und Ergebnisse aus dem System des Verbands abrufen. Alles kommt als Vorschlag, den der Trainerstab bestätigt. Braucht Zugangsdaten vom Verband.",
+    default: false,
+    requires: ["games"],
+    tables: ["connections", "connection_team_links", "connection_game_links"],
+  },
   measures: {
     name: "Maßnahmen",
     description: "Lehrgänge, Turniere und Fahrten über mehrere Teams: Zeitraum, Teilnehmer aus Spielern und Trainerstab, eigene Termine und eine Aufgabenliste mit Verantwortlichen.",

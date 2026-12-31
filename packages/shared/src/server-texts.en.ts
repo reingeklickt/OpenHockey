@@ -5,6 +5,23 @@
  * Eintrag hier, sonst schlägt apps/api/src/server-texts.test.ts fehl.
  */
 export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
+  // M23 Teil B: Anschlüsse
+  "Anschlüsse": "Connections",
+  "Spielplan und Ergebnisse aus dem System des Verbands abrufen. Alles kommt als Vorschlag, den der Trainerstab bestätigt. Braucht Zugangsdaten vom Verband.": "Fetch the schedule and results from the association's system. Everything arrives as a suggestion that the coaching staff confirms. Needs credentials from the association.",
+  "{0}: kein JSON": "{0}: not JSON",
+  "{0}: Antwort zu groß": "{0}: response too large",
+  "Bitte nur Vorschläge eines Teams auf einmal": "Please only handle suggestions for one team at a time",
+  "Jeder Vorschlag nur einmal": "Each suggestion only once",
+  "Kein Vorschlag ließ sich übernehmen.": "No suggestion could be applied.",
+  "Dieses Spiel gibt es vielleicht schon. Bitte verknüpfen oder als eigenes Spiel anlegen.": "This game may already exist. Please link it or create it as a separate game.",
+  "Spiel gehört nicht zu diesem Team": "This game does not belong to this team",
+  "Dieses Spiel ist schon mit einem anderen Spiel vom Verband verknüpft.": "This game is already linked to another game from the association.",
+  "Der Anbieter lehnt die Zugangsdaten ab. Bitte prüfen und neu eintragen.": "The provider rejects the credentials. Please check them and enter them again.",
+  "Diesen Anbieter gibt es in dieser Version nicht mehr.": "This provider no longer exists in this version.",
+  "Zugangsdaten fehlen": "Credentials are missing",
+  "Zum Einschalten bitte den Tag der schriftlichen Bestätigung eintragen.": "To switch this on, please enter the date of the written confirmation.",
+  "Unbekannter Anbieter": "Unknown provider",
+  "Gerade lässt sich nichts abrufen. Bitte prüfen, ob der Anschluss und der Bereich „Spiele und Statistik“ eingeschaltet sind.": "Nothing can be fetched right now. Please check that the connection and the area “Games and statistics” are switched on.",
   // M23 Spielerpass
   "Spielerpass sehen (Verband, Nummer, Gültigkeit)": "See the player pass (association, number, validity)",
   "Dieser Pass ist schon eingetragen": "This pass is already entered",

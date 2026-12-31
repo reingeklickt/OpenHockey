@@ -8,6 +8,7 @@ import { Actions, Button, EmptyState, Field, GroupedList, Loading, Notice, Row, 
 import { getParam, setParams } from "../../lib/views";
 import { scoreText } from "./events";
 import u from "./uebersicht.module.css";
+import { GameProposals } from "../../lib/GameProposals";
 import { CsvErrors } from "../../lib/CsvErrors";
 import { localizedAt } from "../../lib/labels";
 import { tx } from "../../lib/locale";
@@ -82,6 +83,7 @@ export default function Spiele() {
                 </SelectField>
               </div>
             )}
+            {me.modules.includes("connections") && teams.find((x) => x.id === team)?.canManageGames && <GameProposals key={team} teamId={team} tz={tz} onChange={() => setReload((n) => n + 1)} />}
             {error && <Notice tone="error">{error}</Notice>}
             {!data ? (!error && <Loading lines={5} />) : (
               <>

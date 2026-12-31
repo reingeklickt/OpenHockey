@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ModuleSettings } from "../../lib/ModuleSettings";
 import { ExtensionSettings } from "../../lib/ExtensionSettings";
 import { FitnessProviders } from "../../lib/FitnessProviders";
+import { ConnectionSettings } from "../../lib/ConnectionSettings";
 import { TestClubImport } from "../../lib/TestClubImport";
 import { ClubColorSetting } from "../../lib/ClubColor";
 import { ClubLogoSetting } from "../../lib/ClubLogoSetting";
@@ -23,12 +24,13 @@ export default function Settings() {
   const tr = useTranslations("einstellungen");
   const tf = useTranslations("fitness.cloud");
   const te = useTranslations("erweiterungen");
+  const ta = useTranslations("anschluesse");
   const [extensions, setExtensions] = useState(false);
   const me = useMe();
   if (me && !me.isAdmin) return <Shell title={tr("einstellungen")}><Notice tone="error">{tr("nurFuerAdmins")}</Notice></Shell>;
   return (
     <Shell title={tr("einstellungen")} wide>
-      <TwoPane index={[tr("bereiche"), tr("erinnerungen"), tr("altersgrenzeFuerEltern"), tr("spielerprofile"), ...(me?.modules.includes("wellness") ? [tr("wellnessTitel")] : []), ...(me?.modules.includes("fitness") ? [tf("einstellungenTitel")] : []), tr("ehemalige"), ...(me?.modules.includes("venues") ? [tr("hallenUndEisflaechen")] : []), tr("vereinslogo"), tr("vereinsfarbe"), tr("einwilligungDerEltern"), ...(extensions ? [te("titel")] : []), tr("testverein")]}>
+      <TwoPane index={[tr("bereiche"), tr("erinnerungen"), tr("altersgrenzeFuerEltern"), tr("spielerprofile"), ...(me?.modules.includes("wellness") ? [tr("wellnessTitel")] : []), ...(me?.modules.includes("fitness") ? [tf("einstellungenTitel")] : []), ...(me?.modules.includes("connections") ? [ta("titel")] : []), tr("ehemalige"), ...(me?.modules.includes("venues") ? [tr("hallenUndEisflaechen")] : []), tr("vereinslogo"), tr("vereinsfarbe"), tr("einwilligungDerEltern"), ...(extensions ? [te("titel")] : []), tr("testverein")]}>
       <p className={s.lead}>{tr("giltFuerAlleIm")}{" "}<a href="/admin">{tr("verwaltung")}</a>.</p>
       <ModuleSettings />
       <ReminderSettings />
@@ -36,6 +38,7 @@ export default function Settings() {
       <ProfileSettings />
       {(me?.modules.includes("wellness") || me?.modules.includes("load")) && <WellnessSettings />}
       {me?.modules.includes("fitness") && <FitnessProviders />}
+      {me?.modules.includes("connections") && <ConnectionSettings />}
       <FormerReview />
       {me?.modules.includes("venues") && <VenueSettings />}
       <ClubLogoSetting />

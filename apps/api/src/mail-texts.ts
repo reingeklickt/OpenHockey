@@ -10,6 +10,8 @@ export interface MailPayload {
   eventId?: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; note?: string | null;
   timezone: string; count?: number; fromTeamName?: string; toTeamName?: string; effectiveAt?: string;
   freed?: { rsvps: number; helpers: number; rides: number }; changes?: string[]; oldStartsAt?: string; oldLocation?: string; children?: string[];
+  /** M23: mehrere Termine auf einmal geändert (Zahl in `count`). */
+  updates?: { type: keyof typeof TYPE_DE; startsAt: string; location: string; changes: string[]; oldStartsAt: string; oldLocation: string }[];
   /** M5: Dienst (Art, z. B. "Zeitnahme"); bei "Dein Dienst" mehrere möglich. */
   taskKind?: string; taskKinds?: string[];
   /** M5: Dienst ist noch zum Tausch angeboten. */
@@ -38,6 +40,11 @@ interface Ctx { fmt: (iso: string) => string; what: string; webUrl: string; extr
 type Text = { subject: string; body: string };
 
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} und ${xs[xs.length - 1]}`);
+/** M23: eine Zeile je geändertem Termin. */
+const changedLines = (updates: NonNullable<MailPayload["updates"]>, c: Ctx, l: Locale) => updates.map((u) => {
+  const before = l === "en" ? "before" : "vorher";
+  return `- ${TYPE_L[l][u.type]}, ${c.fmt(u.startsAt)}${u.changes.includes("time") ? ` (${before} ${c.fmt(u.oldStartsAt)})` : ""}, ${u.location}${u.changes.includes("location") ? ` (${before} ${u.oldLocation})` : ""}`;
+});
 /** M7: "für Ben" an Eltern, "für dich" an Ben selbst (eigener Spieler zuerst). */
 const forWhom = (p: MailPayload) => {
   const kids = p.children ?? [];
@@ -59,7 +66,10 @@ export const MAIL_TEXTS: Record<MailKind, (p: MailPayload, c: Ctx) => Text> = {
   event_created: (p, c) => p.count && p.count > 1
     ? { subject: `Neue Termine: ${c.what}`, body: `${p.count} neue Termine, wöchentlich ab ${c.fmt(p.startsAt)}.\nOrt: ${p.location}${c.extra}` }
     : { subject: `Neuer Termin: ${c.what}, ${c.fmt(p.startsAt)}`, body: `${c.what}\nWann: ${c.fmt(p.startsAt)}\nOrt: ${p.location}${c.extra}` },
-  event_updated: (p, c) => ({
+  event_updated: (p, c) => (p.updates && p.updates.length > 1 ? {
+    subject: `Geändert: ${p.updates.length} Termine ${p.teamName}`,
+    body: [`${p.updates.length} Termine von ${p.teamName} wurden geändert:`, ...changedLines(p.updates, c, "de")].join("\n"),
+  } : {
     subject: `Geändert: ${c.what}, ${c.fmt(p.startsAt)}`,
     body: [`${c.what} wurde geändert.`, `Wann: ${c.fmt(p.startsAt)}${p.changes?.includes("time") && p.oldStartsAt ? ` (vorher ${c.fmt(p.oldStartsAt)})` : ""}`,
       `Ort: ${p.location}${p.changes?.includes("location") && p.oldLocation ? ` (vorher ${p.oldLocation})` : ""}`].join("\n") + c.extra,
@@ -175,7 +185,10 @@ export const MAIL_TEXTS_EN: Record<MailKind, (p: MailPayload, c: Ctx) => Text> =
   event_created: (p, c) => p.count && p.count > 1
     ? { subject: `New events: ${c.what}`, body: `${p.count} new events, weekly from ${c.fmt(p.startsAt)}.\nWhere: ${p.location}${c.extra}` }
     : { subject: `New event: ${c.what}, ${c.fmt(p.startsAt)}`, body: `${c.what}\nWhen: ${c.fmt(p.startsAt)}\nWhere: ${p.location}${c.extra}` },
-  event_updated: (p, c) => ({
+  event_updated: (p, c) => (p.updates && p.updates.length > 1 ? {
+    subject: `Changed: ${p.updates.length} events ${p.teamName}`,
+    body: [`${p.updates.length} events of ${p.teamName} were changed:`, ...changedLines(p.updates, c, "en")].join("\n"),
+  } : {
     subject: `Changed: ${c.what}, ${c.fmt(p.startsAt)}`,
     body: [`${c.what} was changed.`, `When: ${c.fmt(p.startsAt)}${p.changes?.includes("time") && p.oldStartsAt ? ` (before: ${c.fmt(p.oldStartsAt)})` : ""}`,
       `Where: ${p.location}${p.changes?.includes("location") && p.oldLocation ? ` (before: ${p.oldLocation})` : ""}`].join("\n") + c.extra,

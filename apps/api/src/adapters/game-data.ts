@@ -1,5 +1,6 @@
 import Papa from "papaparse";
 import { addDaysKeepLocalTime, localToUtc } from "@openhockey/shared";
+import { defaultLocation } from "../game-import";
 import { extraCells, IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, parseDay } from "../csv-import";
 
 /**
@@ -94,7 +95,7 @@ export function parseFixtureCsv(csv: string, tz: string): FixtureResult {
     const externalId = r.id ? `id:${r.id}` : `${day}|${r.opponent.toLowerCase()}`;
     if (seen.has(externalId)) return fail(`Doppelt in der Datei (wie Zeile ${seen.get(externalId)})`);
     seen.set(externalId, line);
-    fixtures.push({ externalId, startsAt, endsAt, opponent: r.opponent, home, location: r.location || (home === false ? `Auswärts bei ${r.opponent}` : "Heimspiel"), competition: r.competition || null, line });
+    fixtures.push({ externalId, startsAt, endsAt, opponent: r.opponent, home, location: r.location || defaultLocation(home, r.opponent), competition: r.competition || null, line });
   });
   return { fixtures, errors };
 }
