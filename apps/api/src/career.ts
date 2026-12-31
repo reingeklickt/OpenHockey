@@ -9,13 +9,14 @@ import { playerSeasonStats } from "./player-season-stats";
 type Player = typeof s.players.$inferSelect;
 type Metric = CareerSection["metrics"][string];
 
-/** Stationen im eigenen Verein aus dem Kader, neueste zuerst. Ein geplantes Ende in der Zukunft fehlt: Die Station läuft noch. */
+/** Stationen im eigenen Verein aus dem Kader, neueste zuerst. Ein geplantes Ende in der Zukunft fehlt: Die Station läuft noch.
+ * `valid_to` ist der erste Augenblick danach, `to` der letzte Tag im Team. */
 export async function clubStations(q: Db | Tx, playerId: string, now: Date, tz: string) {
   const m = s.teamMemberships;
   const rows = await q.select({ team: s.teams.name, season: s.seasons.name, from: m.validFrom, to: m.validTo, kind: m.kind, position: m.position })
     .from(m).innerJoin(s.teams, eq(s.teams.id, m.teamId)).innerJoin(s.seasons, eq(s.seasons.id, s.teams.seasonId))
     .where(and(eq(m.playerId, playerId), lte(m.validFrom, now))).orderBy(desc(m.validFrom), asc(s.teams.name));
-  return rows.map((r) => ({ ...r, from: localDate(r.from, tz), to: r.to && r.to <= now ? localDate(r.to, tz) : null }));
+  return rows.map((r) => ({ ...r, from: localDate(r.from, tz), to: r.to && r.to <= now ? localDate(new Date(r.to.getTime() - 1), tz) : null }));
 }
 
 /** Von Hand eingetragene Stationen bei anderen Vereinen und Erfolge, in der Reihenfolge der Eintragung. */

@@ -162,6 +162,15 @@ describe("Karrieredatei", () => {
     expect(st[0]).not.toHaveProperty("to");
   });
 
+  it("`to` ist der letzte Tag im Team, nicht der Tag danach", async () => {
+    const [p] = await db.insert(s.players).values({ clubId, firstName: "Ende", lastName: "Test", birthDate: "2014-01-01" }).returning();
+    const [team] = await db.select().from(s.teams).where(and(eq(s.teams.clubId, clubId), isNull(s.teams.archivedAt)));
+    // Der Zeitraum endet um Mitternacht (Berlin) vor dem 1. August.
+    await db.insert(s.teamMemberships).values({ playerId: p!.id, teamId: team!.id, validFrom: new Date("2025-07-31T22:00:00Z"), validTo: new Date("2026-07-31T22:00:00Z") });
+    const st = (await file(admin, p!.id)).sections[0].stations;
+    expect(st.map((x: { from: string; to: string }) => [x.from, x.to])).toEqual([["2025-08-01", "2026-07-31"]]);
+  });
+
   it("überschreitet sie eine Grenze, gibt es eine Meldung statt einer Datei, die der nächste Verein ablehnt", async () => {
     const [p] = await db.insert(s.players).values({ clubId, firstName: "Grenze", lastName: "Test", birthDate: "2014-01-01" }).returning();
     await db.insert(s.careerEntries).values({ playerId: p!.id, kind: "honour", title: "x".repeat(121), enteredBy: "club" });

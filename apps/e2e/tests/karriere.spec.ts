@@ -13,6 +13,8 @@ test.describe("Karriere (M24)", () => {
       for (const [label, value] of Object.entries(fields)) await form.getByLabel(label, { exact: true }).fill(value);
       await form.getByRole("button", { name: "Eintragen" }).click();
       await expect(form).toHaveCount(0);
+      // Mit Tastatur oder Vorlesehilfe geht es an derselben Stelle weiter.
+      await expect(page.getByRole("button", { name: button })).toBeFocused();
     };
     await page.goto(`/spieler/${kid}`);
     await add("Station eintragen", { Verein: "SC Muster", "Saison (optional)": "2024/25" });
@@ -31,9 +33,19 @@ test.describe("Karriere (M24)", () => {
     expect(career.sections[0].stations).toContainEqual({ club: "SC Muster", season: "2024/25", enteredBy: "family" });
 
     await page.goto(`/spieler/${kid}`);
+    await expect(page.getByText("Turniersieg E2E")).toBeVisible();
+    // Ein zweites Fenster zeigt noch den alten Stand: Entfernen räumt dort nur die Liste auf, ohne Fehlermeldung.
+    const other = await page.context().newPage();
+    await other.goto(`/spieler/${kid}`);
+    await expect(other.getByText("Turniersieg E2E")).toBeVisible();
     await page.getByRole("button", { name: "Turniersieg E2E entfernen" }).click();
     await page.getByRole("dialog").or(page.getByRole("alertdialog")).getByRole("button", { name: "Entfernen" }).click();
     await expect(page.getByText("Noch kein Erfolg eingetragen.")).toBeVisible();
     await expect(page.getByText("SC Muster")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Erfolg eintragen" })).toBeFocused();
+    await other.getByRole("button", { name: "Turniersieg E2E entfernen" }).click();
+    await other.getByRole("dialog").or(other.getByRole("alertdialog")).getByRole("button", { name: "Entfernen" }).click();
+    await expect(other.getByText("Noch kein Erfolg eingetragen.")).toBeVisible();
+    await expect(other.getByText("Nicht gefunden.")).toHaveCount(0);
   });
 });

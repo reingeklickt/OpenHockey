@@ -52,7 +52,7 @@ Die Datei ist nicht unterschrieben und lässt sich ändern. Wer sie bekommt, beh
 ```
 
 - `sections`: ein Abschnitt je Verein, der Angaben erhoben hat. `id` bleibt je Spieler und Verein gleich, `updatedAt` ist der Zeitpunkt der Ausfuhr.
-- `stations`: `club` steht nur bei Stationen in anderen Vereinen, die von Hand eingetragen sind. Ohne `to` läuft die Station noch. `kind`: `primary` (Stammteam),
+- `stations`: `club` steht nur bei Stationen in anderen Vereinen, die von Hand eingetragen sind. `to` ist der letzte Tag, ohne `to` läuft die Station noch. `kind`: `primary` (Stammteam),
   `secondary` (Zweitteam), `guest` (Gast). `position`: `goalie`, `defense`, `forward`.
 - `metrics` beschreibt jeden Wert der Datei. `better`: `higher`, `lower`, `none`. `valueType` sagt, wie der Wert angezeigt wird: `count`, `number`, `time` (Sekunden),
   `percent`, `scale`, `bool`. Unbekannte Arten wie `number` behandeln.

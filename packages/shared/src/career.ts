@@ -22,7 +22,7 @@ const station = z.object({
   team: text.optional(),
   season: seasonName.optional(),
   from: z.iso.date().optional(),
-  /** Fehlt, solange die Station läuft. */
+  /** Letzter Tag. Fehlt, solange die Station läuft. */
   to: z.iso.date().optional(),
   kind: membershipKind.optional(),
   position: z.enum(POSITIONS).optional(),

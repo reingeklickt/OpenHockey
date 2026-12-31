@@ -1,8 +1,8 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Plus } from "lucide-react";
-import { api, download } from "./api";
+import { api, ApiError, download } from "./api";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import { Actions, Button, Field, GroupedList, Notice, Row, Surface, useConfirm, WhoSees } from "./ui";
 import s from "../app/verwaltung.module.css";
@@ -25,6 +25,12 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
   const { fail } = loading;
   const load = useCallback(() => api<CareerData>(`/players/${playerId}/career`).then(setData).catch(fail), [playerId, fail]);
   useEffect(() => { load(); }, [load]);
+  // Nach dem Schließen des Formulars und nach dem Entfernen geht es am Knopf zum Eintragen weiter, statt am Seitenanfang.
+  const buttons = { honour: useRef<HTMLButtonElement>(null), station: useRef<HTMLButtonElement>(null) };
+  const [focus, setFocus] = useState<Entry["kind"] | null>(null);
+  const target = focus && buttons[focus];
+  useEffect(() => { if (target?.current) { target.current.focus(); setFocus(null); } }, [target, data]);
+  const close = () => { setFocus(adding); setAdding(null); };
   if (loading.error) return <SectionLoadError title={t("titel")} load={loading} retry={load} />;
   if (!data) return null;
   // Rückkehr ins selbe Team in derselben Saison ist hier eine Station, in der Datei stehen beide Zeiträume.
@@ -41,7 +47,11 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
     return (
       <Row key={e.id} sub={facts || undefined} value={data.canEdit ? <Button variant="plain" aria-label={t("entfernenName", { name })} onPress={async () => {
         if (!(await confirm({ title: t("entfernenFrage"), message: name, confirm: t("entfernen"), danger: true }))) return;
-        if (await run(() => api(`/players/${playerId}/career/entries/${e.id}`, { method: "DELETE" }))) load();
+        // 404: In einem anderen Fenster schon entfernt. Das Ziel ist erreicht, die Liste lädt neu.
+        if (await run(() => api(`/players/${playerId}/career/entries/${e.id}`, { method: "DELETE" }).catch((err) => { if (!(err instanceof ApiError && err.status === 404)) throw err; }))) {
+          await load();
+          setFocus(e.kind);
+        }
       }}>{t("entfernen")}</Button> : undefined}>{name}</Row>
     );
   };
@@ -59,8 +69,8 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
       {error && <Notice tone="error">{error}</Notice>}
       {!adding && (data.canEdit || data.canExport) && (
         <Actions>
-          {data.canEdit && <Button onPress={() => { setError(""); setAdding("honour"); }}><Plus size={18} aria-hidden />{t("erfolgEintragen")}</Button>}
-          {data.canEdit && <Button onPress={() => { setError(""); setAdding("station"); }}><Plus size={18} aria-hidden />{t("stationEintragen")}</Button>}
+          {data.canEdit && <Button ref={buttons.honour} onPress={() => { setError(""); setAdding("honour"); }}><Plus size={18} aria-hidden />{t("erfolgEintragen")}</Button>}
+          {data.canEdit && <Button ref={buttons.station} onPress={() => { setError(""); setAdding("station"); }}><Plus size={18} aria-hidden />{t("stationEintragen")}</Button>}
           {data.canExport && <Button onPress={() => run(() => downloadCareer(playerId, firstName))}><Download size={18} aria-hidden />{t("herunterladen")}</Button>}
         </Actions>
       )}
@@ -69,7 +79,7 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
           ev.preventDefault();
           if (busy) return;
           const body = { kind: adding, ...Object.fromEntries([...new FormData(ev.currentTarget)].filter(([, v]) => String(v).trim())) };
-          if (await run(() => api(`/players/${playerId}/career/entries`, { method: "POST", body }))) { setAdding(null); load(); }
+          if (await run(() => api(`/players/${playerId}/career/entries`, { method: "POST", body }))) { close(); load(); }
         }}>
           <div className={s.two}>
             {adding === "honour" && <Field label={t("erfolg")} name="title" required maxLength={120} autoFocus />}
@@ -77,7 +87,7 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
             <Field label={t("team")} name="team" maxLength={120} />
             <Field label={t("saison")} name="season" maxLength={60} />
           </div>
-          <Actions><Button variant="primary" type="submit" isDisabled={busy}>{t("eintragen")}</Button><Button onPress={() => setAdding(null)}>{t("abbrechen")}</Button></Actions>
+          <Actions><Button variant="primary" type="submit" isDisabled={busy}>{t("eintragen")}</Button><Button onPress={close}>{t("abbrechen")}</Button></Actions>
         </Surface>
       )}
     </>
