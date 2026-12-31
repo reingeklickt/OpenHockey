@@ -78,7 +78,7 @@ export function GameProposals({ teamId, tz, onChange }: { teamId: string; tz: st
       {info.proposals.length > 0 && (
         <ul className={s.list}>
           {info.proposals.map((p) => (
-            <Item key={`${p.id}-${p.state}`} p={p} info={info} tz={tz} busy={busy} title={title} when={when} apply={apply} dismiss={dismiss} onEdit={() => setConflict(null)}
+            <Item key={`${p.id}-${p.state}`} p={p} info={info} tz={tz} busy={busy} title={title} when={when} apply={apply} dismiss={dismiss} onEdit={() => { if (conflict) { setConflict(null); setError(""); } }}
               conflict={conflict?.item.id === p.id ? conflict : null} />
           ))}
         </ul>

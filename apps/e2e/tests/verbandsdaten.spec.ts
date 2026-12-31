@@ -112,6 +112,7 @@ test.describe.serial("M23: Anschluss an ein Verbandssystem", () => {
     await expect(moved.getByRole("button", { name: "Trotzdem übernehmen" })).toBeVisible();
     await moved.getByRole("checkbox", { name: /^Beginn:/ }).click();
     await expect(moved.getByRole("button", { name: "Trotzdem übernehmen" })).toHaveCount(0);
+    await expect(proposals(page)).not.toContainText("schon belegt");
     await moved.getByRole("button", { name: "Übernehmen" }).click();
     await expect(page.getByRole("link", { name: /EV Verbandsstadt/ })).toContainText("Ausweichhalle");
     await page.request.post(`/api/events/${(await busy.json())[0].id}/cancel`, { headers });
