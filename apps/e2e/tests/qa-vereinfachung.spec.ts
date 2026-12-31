@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import pg from "pg";
-import { login, users } from "../helpers";
+import { futureLocal, login, users } from "../helpers";
 
 // Regression: Funde aus /qa vom 22.12.2026 nach der Vereinfachung (Teile A bis F).
 test.describe("QA-Funde Vereinfachung", () => {
@@ -62,7 +62,8 @@ test.describe("QA-Funde Vereinfachung", () => {
       const body = await res.json();
       return route.fulfill({ response: res, json: { ...body, user: { ...body.user, locale: "en" } } });
     });
-    await page.goto("/kalender");
+    // Das Spiel des Dummy-Vereins liegt sieben Tage nach dem Anlegen, am Monatsende also erst im nächsten Monat.
+    await page.goto(`/kalender?m=${futureLocal(7, "12:00").slice(0, 7)}`);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("main").getByText(/\d{2}:\d{2}–\d{2}:\d{2}/).first()).toBeVisible();
     await expect(page.getByRole("main")).not.toContainText("Uhr");
