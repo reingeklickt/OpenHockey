@@ -114,8 +114,8 @@ export async function createGames(tx: Tx, actor: { clubId: string; userId: strin
   return rows.map(({ gameId, event }) => ({ gameId, event }));
 }
 
-/** Ort, wenn die Quelle keinen nennt. */
-export const defaultLocation = (home: boolean | null, opponent: string) => (home === false ? `Auswärts bei ${opponent}` : "Heimspiel");
+/** Ort, wenn die Quelle keinen nennt. `home` null (neutral oder unbekannt) ist kein Heimspiel. */
+export const defaultLocation = (home: boolean | null, opponent: string) => (home === null ? "Ort offen" : home ? "Heimspiel" : `Auswärts bei ${opponent}`);
 
 /** Neue Spiele melden wie eine Terminserie einmal: erster kommender Termin und Anzahl. Nachgetragene Spiele melden nichts. */
 export async function notifyNewGames(tx: Tx, actor: { clubId: string; userId: string }, team: { id: string; name: string }, events: Pick<Ev, "id" | "type" | "startsAt" | "endsAt" | "location">[], tz: string, now: Date, pushEnabled: boolean) {

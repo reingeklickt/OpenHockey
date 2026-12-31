@@ -100,3 +100,33 @@ describe("Spielplan: Ende nach Mitternacht", () => {
     expect(r.fixtures[0]!.endsAt.toISOString()).toBe(end);
   });
 });
+
+/** /qa 31.12.: Leere Zeilen verschoben die genannte Zeile, und ein Vertipper im Jahr legte Spiele für 2099 an. */
+describe("Alle CSV-Dateien: Zeilennummern wie in der Datei", () => {
+  const read: Record<string, (csv: string) => { errors: { line: number }[] }> = {
+    Spieler: (x) => parsePlayerCsv(`vorname;nachname;geburtsdatum\n${x};\n`, TODAY),
+    Testwerte: (x) => parseTestCsv(`nummer;sprint_1;x\n${x}\n`, [{ key: "sprint", attempts: 1 }]),
+    Spielplan: (x) => parseFixtureCsv(`datum;uhrzeit;gegner\n${x}\n`, "Europe/Berlin"),
+    Fitness: (x) => parseFitnessCsv(`datum;minuten;id\n${x}\n`, new Set(["wellness", "load"])),
+  };
+  it.each(Object.entries(read))("%s: leere Zeilen zählen mit, melden aber nichts", (_, parse) => {
+    expect(parse("\n;;\n=A();b;c").errors.map((e) => e.line)).toEqual([4]);
+  });
+  it("Dezimalkomma und leere Zeilen: Trennzeichen bleibt `;`", () => {
+    const r = parseFitnessCsv("datum;schlaf_stunden\n\n18.12.2026;7,5\n19.12.2026;8,5\n\n", new Set(["wellness", "load"]));
+    expect(r.errors).toEqual([]);
+    expect(r.rows).toHaveLength(2);
+  });
+  it("leere Zeilen vor der Kopfzeile", () => {
+    const r = parseFixtureCsv("\n;;\ndatum;uhrzeit;gegner\n05.10.2026;18:00;Gast\n05.10.2026;99:00;Gast 2", "Europe/Berlin");
+    expect(r.fixtures.map((f) => f.line)).toEqual([4]);
+    expect(r.errors.map((e) => e.line)).toEqual([5]);
+  });
+});
+
+describe("Spielplan: Ort ohne Angabe", () => {
+  it("nur ein Heimspiel heißt „Heimspiel“", () => {
+    const r = parseFixtureCsv("datum;uhrzeit;gegner;heim\n05.10.2026;18:00;A;heim\n06.10.2026;18:00;B;auswärts\n07.10.2026;18:00;C;neutral\n08.10.2026;18:00;D;", "Europe/Berlin");
+    expect(r.fixtures.map((f) => f.location)).toEqual(["Heimspiel", "Auswärts bei B", "Ort offen", "Ort offen"]);
+  });
+});
