@@ -17,6 +17,7 @@ import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
 import { lineupsOfPlayer } from "./games.controller";
 import { assessmentScoresOf } from "./assessments.controller";
+import { careerEntriesOf } from "./career";
 import { deleteTestAndBodyMeasurements } from "./body-metrics";
 import { gameEventsOfPlayer, measurementsOfPlayer } from "./game-events.controller";
 import { formerSince } from "./former";
@@ -36,7 +37,7 @@ const CONSENT_PURPOSE = "teamorga";
 export const ERASURE_REQUEST_DEDUP_MS = 7 * 24 * 3600_000;
 
 /** JSON als Datei: nicht zwischenspeichern, nicht im Browser anzeigen. */
-function sendFile(res: Response, name: string, data: unknown) {
+export function sendFile(res: Response, name: string, data: unknown) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
   res.setHeader("Cache-Control", "no-store");
@@ -183,6 +184,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
   await tx.delete(s.playerLoans).where(eq(s.playerLoans.playerId, playerId));
   await tx.delete(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, playerId));
+  // M24: Stationen bei anderen Vereinen und Erfolge.
+  await tx.delete(s.careerEntries).where(eq(s.careerEntries.playerId, playerId));
   // M12: Stimmen für den Spieler (Team-Abstimmungen). Anonyme bleiben als Zähler ohne Bezug.
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `p:${playerId}`));
   await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `p:${playerId}`));
@@ -232,7 +235,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
 
 /** Teile der Auskunft, die auch ein Admin bekommt. Positivliste: Ein neuer Bereich ist damit zuerst nur für die betroffene Person sichtbar. */
 const ADMIN_EXPORT_PARTS = [
-  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
+  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "careerEntries", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
   "parentLinks", "auditEvents", "pollAnswers", "attendance", "trainingPlans", "subgroups", "nominations", "lineups", "gameEvents", "measurements",
   "surveyAnswers", "videoMarkers", "videoTexts", "videoShares", "videoReviews", "measures", "assessments",
 ] as const;
@@ -278,6 +281,7 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
     .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
   const clubTransfers = await tx.select({ direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
     .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id));
+  const careerEntries = (await careerEntriesOf(tx, id)).map(({ id: _id, ...e }) => e);
   const numbers = await tx.select({ team: s.teams.name, number: s.playerNumbers.number }).from(s.playerNumbers)
     .innerJoin(s.teams, eq(s.teams.id, s.playerNumbers.teamId)).where(eq(s.playerNumbers.playerId, id));
   const pollAnswers = await pollAnswersOf(tx, `p:${id}`);
@@ -329,7 +333,7 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
       firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
       position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
     },
-    jerseyNumbers: numbers, loans, clubTransfers,
+    jerseyNumbers: numbers, loans, clubTransfers, careerEntries,
     memberships, rsvps, availability, helperDuties, rides, consents,
     // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
     parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === by.userId })),

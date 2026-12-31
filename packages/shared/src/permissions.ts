@@ -117,7 +117,9 @@ export type Action =
   /** M22: Partner, Ansprechpersonen und Absprachen anlegen, ändern, beenden, löschen (Admin, über Gruppen vergebbar). Vereins-Ressource. */
   | "partner:manage"
   /** Einschätzungen der Spieler eines Teams schreiben, lesen und für die Familie freigeben (Cheftrainer, Co-Trainer; Admin nicht automatisch). Team-Ressource. */
-  | "assessment:manage";
+  | "assessment:manage"
+  /** M24: Stationen und Erfolge der Karriere pflegen (Spieler selbst, Eltern mit Stellvertretung, wer `player:manage` hat). */
+  | "career:edit";
 
 /** Aktionen, die schreiben und deshalb ins audit_log gehören. */
 export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
@@ -165,13 +167,14 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "measure:manage",
   "partner:manage",
   "assessment:manage",
+  "career:edit",
 ]);
 
 /**
  * M11: Aktionen, die ein Admin einer Gruppe oder Funktion als Häkchen geben darf (Positivliste).
  * Nie vergebbar: Admin-Rechte (`club:settings`, `user:invite` = Admin-Schalter und lädt Admins ein, `role:manage`,
  * `group:manage`, `privacy:erase`, `privacy:export`) und Rechte der betroffenen Person (`consent:answer`, `privacy:request`,
- * `parent_access:decide`, `profile:self`, `calendar:subscribe`, `org:view`). Eine neue Aktion ist damit erst vergebbar,
+ * `parent_access:decide`, `profile:self`, `career:edit`, `calendar:subscribe`, `org:view`). Eine neue Aktion ist damit erst vergebbar,
  * wenn sie hier ausdrücklich steht. Der Lader (`loadActorContext`) filtert zusätzlich: eine nicht vergebbare Zeile in
  * `group_grants` wirkt nicht.
  */
@@ -474,6 +477,7 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "calendar:subscribe": "club",
   "profile:sport": "player",
   "profile:self": "player",
+  "career:edit": "player",
   "contacts:view": "with-team",
   "venue:manage": "club",
   "group:manage": "club",
@@ -648,6 +652,11 @@ function selfOrParentMay(actor: ActorContext, action: Action, r: Resource, now: 
       if (actor.ownPlayer?.playerId === r.playerId) return true;
       return actingLinks(actor, r.playerId, now).length > 0;
     }
+
+    case "career:edit":
+      // Die Familie, oder der Verein für sie: gleiche Personen, die auch die Stammdaten des Spielers pflegen.
+      return r.type === "player" && (actor.ownPlayer?.playerId === r.playerId || actingLinks(actor, r.playerId, now).length > 0
+        || roleGrants(actor, "player:manage", { type: "club", clubId: r.clubId }));
 
     default:
       return false;

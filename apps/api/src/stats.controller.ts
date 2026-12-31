@@ -1,15 +1,16 @@
 import { Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import {
   can, computeStats, gameResult, metricDefinitionSchema, schedulePlayerIds, statSettingsSchema, visibleTeamIds,
-  type ActorContext, type MetricDefinition, type StatsEvent, type StatsGame, type StatValues,
+  type ActorContext, type MetricDefinition, type StatValues,
 } from "@openhockey/shared";
-import { playerTeamIdsAt, schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
+import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
+import { loadStats, playerSeasonStats, statsCatalog } from "./player-season-stats";
 import { DB } from "./tokens";
 
 type Settings = { playerVisibility: "own" | "team"; captured: string[]; shownMetrics: string[] };
@@ -44,53 +45,6 @@ export class StatsController {
     return team;
   }
 
-  private async catalog(clubId: string) {
-    await seedMetricTemplate(this.db, clubId);
-    // M16: nur Spielwerte (Tests und Körpermaße gehören nicht in die Statistik und nicht in `shownMetrics`).
-    return this.db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, clubId), eq(s.metricDefinitions.category, "game")))
-      .orderBy(asc(s.metricDefinitions.sort), asc(s.metricDefinitions.key));
-  }
-
-  /** Rohdaten beendeter Spiele laden: Spiele, gültige Ereignisse mit Beteiligten, Aufstellungen, Messwerte. */
-  private async load(clubId: string, where: { teamIds: string[]; competitionId?: string }) {
-    if (!where.teamIds.length) return { games: [], events: [], lineups: [], measurements: [], meta: [] };
-    const rows = await this.db.select({ g: s.games, startsAt: s.events.startsAt, teamName: s.teams.name, competition: s.competitions.name })
-      .from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId)).innerJoin(s.teams, eq(s.teams.id, s.games.teamId))
-      .leftJoin(s.competitions, eq(s.competitions.id, s.games.competitionId))
-      .where(and(eq(s.games.clubId, clubId), inArray(s.games.teamId, where.teamIds), eq(s.games.status, "final"),
-        where.competitionId ? eq(s.games.competitionId, where.competitionId) : undefined))
-      .orderBy(asc(s.events.startsAt));
-    const ids = rows.map((r) => r.g.id);
-    if (!ids.length) return { games: [], events: [], lineups: [], measurements: [], meta: [] };
-    const [evs, parts, lineups, ms] = await Promise.all([
-      this.db.select().from(s.gameEvents).where(and(inArray(s.gameEvents.gameId, ids), isNull(s.gameEvents.deletedAt))),
-      this.db.select({ eventId: s.gameEventPlayers.eventId, playerId: s.gameEventPlayers.playerId, role: s.gameEventPlayers.role })
-        .from(s.gameEventPlayers).innerJoin(s.gameEvents, eq(s.gameEvents.id, s.gameEventPlayers.eventId))
-        .where(and(inArray(s.gameEvents.gameId, ids), isNull(s.gameEvents.deletedAt))),
-      this.db.select().from(s.gameLineups).where(inArray(s.gameLineups.gameId, ids)),
-      this.db.select({ gameId: s.measurements.gameId, playerId: s.measurements.playerId, value: s.measurements.value, measuredAt: s.measurements.measuredAt, key: s.metricDefinitions.key })
-        .from(s.measurements).innerJoin(s.metricDefinitions, eq(s.metricDefinitions.id, s.measurements.metricId))
-        .where(and(inArray(s.measurements.gameId, ids), isNotNull(s.measurements.gameId))),
-    ]);
-    const byEvent = new Map<string, { playerId: string; role: string }[]>();
-    for (const p of parts) byEvent.set(p.eventId, [...(byEvent.get(p.eventId) ?? []), { playerId: p.playerId, role: p.role }]);
-    const games: StatsGame[] = rows.map(({ g }) => ({
-      id: g.id, periods: g.periods, periodMinutes: g.periodMinutes, overtimeMinutes: g.overtimeMinutes,
-      goalsFor: g.goalsFor, goalsAgainst: g.goalsAgainst, overtime: g.overtime as StatsGame["overtime"],
-    }));
-    const events: StatsEvent[] = evs.map((e) => ({
-      gameId: e.gameId, type: e.type, side: e.side, period: e.period, clockSec: e.clockSec, seq: e.seq, strength: e.strength, emptyNet: e.emptyNet,
-      shotKind: e.shotKind, shotResult: e.shotResult, penaltyKind: e.penaltyKind, penaltyMinutes: e.penaltyMinutes, coincidental: e.coincidental,
-      tallyKey: e.tallyKey, players: byEvent.get(e.id) ?? [],
-    }));
-    return {
-      games, events,
-      lineups: lineups.map((l) => ({ gameId: l.gameId, playerId: l.playerId, slot: l.slot, dressed: l.dressed, goalieOrder: l.goalieOrder })),
-      measurements: ms.map((m) => ({ gameId: m.gameId, playerId: m.playerId, metricKey: m.key, value: Number(m.value), measuredAt: m.measuredAt })),
-      meta: rows.map((r) => ({ id: r.g.id, teamId: r.g.teamId, teamName: r.teamName, startsAt: r.g.startsAt ?? r.startsAt, opponent: r.g.opponent, home: r.g.home, competition: r.competition })),
-    };
-  }
-
   private metricsView(rows: (typeof s.metricDefinitions.$inferSelect)[]) {
     return rows.map((m) => ({
       key: m.key, name: m.name, short: m.short, unit: m.unit, valueType: m.valueType, better: m.better, scope: m.scope, positions: m.positions,
@@ -109,9 +63,9 @@ export class StatsController {
     const mine = schedulePlayerIds(a, now);
     const names = all || settings.playerVisibility === "team";
 
-    const cat = await this.catalog(a.clubId);
+    const cat = await statsCatalog(this.db, a.clubId);
     const metrics = cat.map((m) => ({ key: m.key, definition: m.definition as MetricDefinition }));
-    const data = await this.load(a.clubId, { teamIds: [teamId], competitionId: competition });
+    const data = await loadStats(this.db, a.clubId, { teamIds: [teamId], competitionId: competition });
     const result = computeStats({ games: data.games, events: data.events, lineups: data.lineups, measurements: data.measurements, metrics });
 
     // Spieler mit Namen, Nummer und Position im Team; Spieler und Eltern bei „nur eigene“ nur die eigenen Zeilen.
@@ -162,31 +116,10 @@ export class StatsController {
     if (!p || p.anonymizedAt) throw new NotFoundException();
     const teamIds = await playerTeamIdsAt(this.db, id, now);
     if (!can(a, "player:view", { type: "player", clubId: a.clubId, playerId: id, teamIds }, now)) throw new NotFoundException();
-    // Teams mit Spielen des Spielers (aufgestellt oder beteiligt), davon nur sichtbare.
-    const inLineup = await this.db.select({ teamId: s.games.teamId }).from(s.gameLineups).innerJoin(s.games, eq(s.games.id, s.gameLineups.gameId))
-      .where(and(eq(s.gameLineups.playerId, id), eq(s.games.clubId, a.clubId)));
-    const inEvents = await this.db.select({ teamId: s.games.teamId }).from(s.gameEventPlayers).innerJoin(s.gameEvents, eq(s.gameEvents.id, s.gameEventPlayers.eventId))
-      .innerJoin(s.games, eq(s.games.id, s.gameEvents.gameId)).where(and(eq(s.gameEventPlayers.playerId, id), eq(s.games.clubId, a.clubId)));
     const v = visibleTeamIds(a, now);
     const own = schedulePlayerIds(a, now).has(id);
-    const teams = [...new Set([...inLineup, ...inEvents].map((t) => t.teamId))]
-      .filter((t) => own || v === "all" || v.has(t));
-    if (!teams.length) return { teams: [] };
-    const cat = await this.catalog(a.clubId);
-    const metrics = cat.map((m) => ({ key: m.key, definition: m.definition as MetricDefinition }));
-    const info = await this.db.select({ id: s.teams.id, name: s.teams.name, season: s.seasons.name }).from(s.teams).innerJoin(s.seasons, eq(s.seasons.id, s.teams.seasonId))
-      .where(inArray(s.teams.id, teams));
-    const out = [];
-    for (const t of info) {
-      const data = await this.load(a.clubId, { teamIds: [t.id] });
-      if (!data.games.length) continue;
-      const r = computeStats({ games: data.games, events: data.events, lineups: data.lineups, measurements: data.measurements, metrics });
-      const values = r.players.get(id);
-      if (!values) continue;
-      const [m] = await this.db.select({ position: s.teamMemberships.position }).from(s.teamMemberships).where(and(eq(s.teamMemberships.teamId, t.id), eq(s.teamMemberships.playerId, id)));
-      out.push({ teamId: t.id, teamName: t.name, season: t.season, position: m?.position ?? p.position ?? null, goalie: data.lineups.some((l) => l.playerId === id && l.slot === "G"), values });
-    }
-    return { metrics: this.metricsView(cat), teams: out };
+    const { catalog, teams } = await playerSeasonStats(this.db, p, (t) => own || v === "all" || v.has(t));
+    return catalog.length ? { metrics: this.metricsView(catalog), teams } : { teams: [] };
   }
 
   @Get("teams/:id/stat-settings")
@@ -194,7 +127,7 @@ export class StatsController {
     const a = requireActor(req);
     await this.team(a, teamId);
     const settings = await statSettingsOf(this.db, teamId);
-    const cat = await this.catalog(a.clubId);
+    const cat = await statsCatalog(this.db, a.clubId);
     return { canManage: this.may(a, "game:manage", teamId), settings, metrics: this.metricsView(cat.filter((m) => m.archivedAt === null)), tallies: talliesOf(cat) };
   }
 
@@ -204,7 +137,7 @@ export class StatsController {
     const team = await this.team(a, teamId);
     if (!this.may(a, "game:manage", teamId)) throw new ForbiddenException();
     const parsed = parse(statSettingsSchema, body);
-    const cat = await this.catalog(a.clubId);
+    const cat = await statsCatalog(this.db, a.clubId);
     const all = new Set(cat.map((m) => m.key));
     const unknown = parsed.shownMetrics.find((k) => !all.has(k));
     if (unknown) throw invalidInput(`Unbekannter Wert „${unknown}“`);

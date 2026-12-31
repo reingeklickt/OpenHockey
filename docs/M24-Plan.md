@@ -1,6 +1,6 @@
 # M24 Spielerkarriere und Karrieredatei
 
-Stand: 31.12.2026, Plan aus `/plan-eng-review` gegen main 7cff437. Baut auf Spielerprofil (M10), Statistik (M15), Leistungstests (M16),
+Stand: 31.12.2026, Plan aus `/plan-eng-review` gegen main 7cff437. **Gebaut: T0 und Teil A** (PR #400); B und C folgen. Baut auf Spielerprofil (M10), Statistik (M15), Leistungstests (M16),
 Datenauskunft (M4) und Vereinswechsel (Datenimport) auf.
 
 ## 1. Auftrag
@@ -81,7 +81,7 @@ Format `openhockey-karriere`, Version 1, JSON. Ein Abschnitt je Verein:
 | B Einlesen | Prüfung, Vorschau, Übernahme, Entfernen | 12 |
 | C Erinnerung | Mail an die Familie vor dem Anonymisieren, Hinweis in den Stammdaten | 10 |
 
-Je Teil ein PR, davor ein kleiner für F8 (T0). **Kleinere Anordnung geprüft:** Teil A ohne eigene Tabellen (nur Export) wäre kleiner, ließe aber Erfolge weg, also die Hälfte des
+T0 (F8) und Teil A liegen zusammen mit diesem Plan in PR #400, B und C bekommen je einen eigenen PR. **Kleinere Anordnung geprüft:** Teil A ohne eigene Tabellen (nur Export) wäre kleiner, ließe aber Erfolge weg, also die Hälfte des
 Auftrags. C spart nichts, wenn es in B steckt, und lässt sich einzeln ausliefern.
 
 ## 5. Aufbau
@@ -112,16 +112,16 @@ Auftrags. C spart nichts, wenn es in B steckt, und lässt sich einzeln ausliefer
 
 ## 6. Datenmodell
 
-Migrationen ab 0061 (0060 gehört zum Spielerpass, PR #399).
+Teil A bringt Migration 0060. Auch der Spielerpass (PR #399) trägt diese Nummer; wer später kommt, erzeugt seine neu.
 
-`career_sections`: `id`, `club_id`, `player_id`, `section_id` (Text, aus der Datei), `club_name`, `content` (jsonb, geprüfter Abschnitt), `updated_on_source`,
+`career_sections` (kommt mit Teil B): `id`, `club_id`, `player_id`, `section_id` (Text, aus der Datei), `club_name`, `content` (jsonb, geprüfter Abschnitt), `updated_on_source`,
 `imported_by`, `imported_at`. Eindeutig `(player_id, section_id)`. JSON passt hier: Ein Abschnitt wird immer als Ganzes geschrieben, gezeigt und
 weitergegeben, nie nach einem einzelnen Wert gefiltert. Soll das später anders werden, stehen Schlüssel, Einheit und Datum schon einzeln darin.
 
-`career_entries`: `id`, `club_id`, `player_id`, `kind` (`station` | `honour`), `title` (Pflicht bei Erfolgen), `club_name` (Pflicht bei Stationen; leer = dieser
+`career_entries`: `id`, `player_id`, `kind` (`station` | `honour`), `title` (Pflicht bei Erfolgen), `club_name` (Pflicht bei Stationen; leer = dieser
 Verein), `team`, `season` (Text, z. B. „2024/25“), `entered_by` (`family` | `club`), `created_by`, `created_at`. CHECK je `kind`.
 
-Beide mit zusammengesetztem Fremdschlüssel `(player_id, club_id)`. `players.career_reminded_at` (Teil C).
+`career_entries` hängt nur am Spieler, der seinen Verein kennt; `career_sections` bekommt den zusammengesetzten Fremdschlüssel `(player_id, club_id)`. `players.career_reminded_at` (Teil C).
 
 Kennung des eigenen Abschnitts ist die Spieler-ID. Sie ist zufällig und bleibt gleich: Eine neuere Datei desselben Vereins ersetzt die ältere.
 
@@ -144,9 +144,10 @@ Löschliste würde sonst bei jeder Wiederherstellung den neuen, gewollten Abschn
    und zählt nie in Teamstatistik, Richtwerte oder Nominierung. Einträge der Familie von Hand sind genauso gekennzeichnet.
 8. **Wer sieht was:** Stationen und Erfolge sieht, wer das Profil sieht, wie heute die Vereinswechsel. Statistik und Testwerte früherer Vereine sehen nur
    die Familie und der Trainerstab eines aktuellen Teams (`stats:view` bzw. `test:view`). Andere Familien sehen schon heute das Profil nicht (404), das bleibt so.
-9. **Bearbeiten:** Eingelesenes lässt sich nur ganz entfernen, nicht ändern. Einträge von Hand pflegen dieselben Personen wie in Regel 2.
+9. **Bearbeiten:** Eingelesenes lässt sich nur ganz entfernen, nicht ändern. Einträge von Hand pflegen dieselben Personen wie in Regel 2 (Aktion `career:edit`): eintragen und
+   entfernen, ein Fehler wird entfernt und neu eingetragen.
 10. **Ausfuhr geprüft:** Jede Datei läuft vor dem Herunterladen durch `parseCareer`, damit kein Verein etwas ausgibt, was der nächste ablehnt. Ist sie zu groß,
-   kommt eine Meldung mit dem betroffenen Abschnitt statt einer gekürzten Datei.
+   kommt eine Meldung statt einer gekürzten Datei.
 11. **Ausgeschaltete Module** (Spiele, Tests): Die Ausfuhr enthält die Daten trotzdem, sie gehören dem Spieler. Angezeigt werden sie nicht.
 
 **Erinnerung (Teil C)**
@@ -164,7 +165,7 @@ Löschliste würde sonst bei jeder Wiederherstellung den neuen, gewollten Abschn
 - `GET /players/:id/career`: Karte im Profil, nach Regel 8 gefiltert; `player:view` oder `actsForPlayer`.
 - `GET /players/:id/career/file`: Karrieredatei.
 - `POST /players/:id/career/import` mit `file` und `apply` (`false` = nur Vorschau), höchstens 20 Aufrufe je Konto in 15 Minuten.
-- `DELETE /players/:id/career/sections/:id`; `POST/PATCH/DELETE /players/:id/career/entries[/:entryId]`.
+- `DELETE /players/:id/career/sections/:id`; `POST/DELETE /players/:id/career/entries[/:entryId]`.
 - `POST /players/:id/career/remind` (Teil C, `privacy:erase`).
 - Spielerprofil: Karte „Karriere“, je Verein ein Block mit Saisons; Statistik und Tests zum Aufklappen. Leer und ohne Recht zum Pflegen: keine Karte.
 - „Mein Konto“ → „Meine Daten“: „Karrieredatei herunterladen“ und „Karrieredatei einlesen“ je Kind, daneben ein Satz zum Unterschied zur Auskunft.
@@ -172,7 +173,7 @@ Löschliste würde sonst bei jeder Wiederherstellung den neuen, gewollten Abschn
 
 ## 9. Sicherheit und Datenschutz
 
-- **Grenzen:** Datei bis 1 MB (Pfad bekommt den vorhandenen 2-MB-Parser, Standard sind 100 KB), 20 Abschnitte, je Abschnitt 60 Stationen, 60 Saisons, 100 Werte,
+- **Grenzen:** Datei bis 1 MB (Pfad bekommt den vorhandenen 2-MB-Parser, Standard sind 100 KB), 20 Abschnitte, je Abschnitt 200 Stationen, 100 Saisons, 300 Werte,
   2.000 Testergebnisse mit je 10 Versuchen, 100 Erfolge. Texte höchstens 120 Zeichen, Zahlen endlich, Daten ab dem Geburtsdatum bis heute (ein Tag Spielraum für Zeitzonen).
 - **Schlüssel** in `metrics` und `values` nur `[a-z0-9_]`, bis 60 Zeichen; `__proto__` und Ähnliches fallen dadurch heraus. Ein Wert ohne Eintrag in `metrics` wird abgelehnt.
 - Texte erscheinen nur als Text, nie als HTML oder Link.
@@ -258,17 +259,17 @@ Neue Dateien: `packages/shared/src/career.test.ts`, `apps/api/src/m24.test.ts`, 
 | Nr. | Frage | Gewählt | Stand |
 |---|---|---|---|
 | D1 | Wie kommt die Karriere zum neuen Verein? | Karrieredatei über die Familie | entschieden, Nico 31.12. |
-| D2 | Wer darf einlesen? | Familie selbst oder der Verein mit `player:manage` | Vorschlag, vor dem Bau änderbar |
-| D3 | Wer sieht Werte früherer Vereine? | Familie und Trainerstab des Teams | Vorschlag, vor dem Bau änderbar |
+| D2 | Wer darf einlesen? | Familie selbst oder der Verein mit `player:manage` | Vorschlag, wirkt ab Teil B, bis dahin änderbar |
+| D3 | Wer sieht Werte früherer Vereine? | Familie und Trainerstab des Teams | Vorschlag, wirkt ab Teil B, bis dahin änderbar |
 
 Neue Abhängigkeiten: keine.
 
 ## 15. Aufgaben
 
-- [ ] **T0 (P1)** Eigener kleiner PR vorab: Rechteprüfung bei mehreren Verknüpfungen desselben Elternteils, mit Test (F8)
-- [ ] **T1 (P1)** Teil A: `player-season-stats.ts` herauslösen, Tests der Route unverändert (F4)
-- [ ] **T2 (P1)** Teil A: Format in `shared/career.ts`, JSON-Schema, `docs/Karrieredatei.md`, Schlüssel-Test (F6)
-- [ ] **T3 (P1)** Teil A: Tabellen, Einträge von Hand, `careerOf`, Karte „Karriere“, Auskunft, Anonymisieren, Löschliste, Unterlagen (F10, F11)
+- [x] **T0 (P1)** Rechteprüfung bei mehreren Verknüpfungen desselben Elternteils, mit Test nachgestellt und behoben (F8)
+- [x] **T1 (P1)** Teil A: `player-season-stats.ts` herauslösen, Tests der Route unverändert (F4)
+- [x] **T2 (P1)** Teil A: Format in `shared/career.ts`, JSON-Schema, `docs/Karrieredatei.md`, Schlüssel-Test (F6)
+- [x] **T3 (P1)** Teil A: Tabellen, Einträge von Hand, `careerOf`, Karte „Karriere“, Auskunft, Anonymisieren, Löschliste, Unterlagen (F10, F11)
 - [ ] **T4 (P1)** Teil B: Prüfung, Vorschau, Übernahme, Entfernen, Löschliste für Abschnitte, Parser-Grenze (F1, F3, F5, F9)
 - [ ] **T5 (P1)** Teil C: Erinnerung und Hinweise (F2)
 
@@ -283,7 +284,7 @@ REALITY: surface-check finding Beendete Verknüpfung kann eine gültige verdecke
 REALITY: binding-decisions pass Weitergabe nur über die Familie, D1 docs/M24-Plan.md:11
 REALITY: numbers pass Mengen sind als geschätzt gekennzeichnet docs/M24-Plan.md:78
 REALITY: deferred-asks pass Zurückgestelltes steht in Abschnitt 13 docs/M24-Plan.md:247
-REALITY: pr-count pass Vier PRs: T0 vorab, dann je Teil einer docs/M24-Plan.md:84
+REALITY: pr-count pass Drei PRs: Plan, T0 und Teil A zusammen, dann B und C docs/M24-Plan.md:84
 ```
 
 ## GSTACK REVIEW REPORT
@@ -297,4 +298,4 @@ REALITY: pr-count pass Vier PRs: T0 vorab, dann je Teil einer docs/M24-Plan.md:8
 
 **OUTSIDE COVERAGE:** Nur ein eigener Durchgang mit demselben Modell; ein anderes KI-System war nicht verfügbar.
 
-**VERDICT:** Baubereit, beginnend mit T0. D2 und D3 sind Vorschläge und lassen sich vor dem Bau ändern.
+**VERDICT:** T0 und Teil A gebaut, B und C baubereit. D2 und D3 sind Vorschläge und lassen sich vor Teil B ändern.

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { api, download, type Me } from "./api";
 import { Actions, Button, Field, LoadError, Notice, Section, StatusPill, Surface, useConfirm } from "./ui";
+import { downloadCareer } from "./Career";
 import { useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 
@@ -63,6 +64,16 @@ export function PrivacySettings({ me }: { me: Me }) {
             {me.kids.map((k) => <Button key={k.id} onPress={() => run(() => download(`/players/${k.id}/export`, `openhockey-auskunft-${k.firstName}.json`))}><Download size={18} aria-hidden />{t("datenVon", { firstName: k.firstName })}</Button>)}
           </Actions>
         </div>
+
+        {me.kids.length > 0 && (
+          <div className={s.part}>
+            <h3>{t("karrieredatei")}</h3>
+            <p className={s.text}>{t("karrieredateiHinweis")}</p>
+            <Actions>
+              {me.kids.map((k) => <Button key={k.id} onPress={() => run(() => downloadCareer(k.id, k.firstName))}><Download size={18} aria-hidden />{t("karriereVon", { firstName: k.firstName })}</Button>)}
+            </Actions>
+          </div>
+        )}
 
         {me.kids.length > 0 && (
           <div className={s.part}>

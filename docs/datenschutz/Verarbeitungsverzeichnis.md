@@ -22,10 +22,10 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Kader, Saisons und Teams führen; Altersklassen und Altersgrenzen.
 - **Betroffene:** Spieler (Kinder und Jugendliche), Eltern.
-- **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze. Seit M10: Position, Schusshand, Rückennummer je Team, Leihen (anderer Verein, Zeitraum, Notiz) und Vereinswechsel (Zugang oder Abgang, anderer Verein, Datum, Notiz); Größe, Sitzhöhe (seit v0.9.1) und Gewicht nur, wenn der Verein den Schalter dafür einschaltet (Standard aus, Ausschalten löscht alle Werte).
+- **Daten:** Vor- und Nachname, Geburtsdatum, Teamzugehörigkeit je Saison, Verknüpfung zu Eltern-Konten, eigenes Spielerkonto ab 14, Zustimmung zum Eltern-Zugriff ab der Altersgrenze. Seit M10: Position, Schusshand, Rückennummer je Team, Leihen (anderer Verein, Zeitraum, Notiz) und Vereinswechsel (Zugang oder Abgang, anderer Verein, Datum, Notiz); seit M24 Karriere (Stationen bei anderen Vereinen und Erfolge, von der Familie oder vom Verein eingetragen); Größe, Sitzhöhe (seit v0.9.1) und Gewicht nur, wenn der Verein den Schalter dafür einschaltet (Standard aus, Ausschalten löscht alle Werte).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO.
-- **Empfänger:** Admins, Kaderverantwortliche; Trainerstab nur für eigene Teams; Eltern nur für eigene Kinder.
-- **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin); dabei werden auch Profilangaben, Rückennummern, Leihen und Vereinswechsel gelöscht. Keine automatische Löschung nach Austritt. Der Verein legt eine Frist fest (Empfehlung 12 Monate), nach der Ehemalige unter „Stammdaten“ als „Löschung fällig“ erscheinen; der Admin prüft und anonymisiert gesammelt.
+- **Empfänger:** Admins, Kaderverantwortliche; Trainerstab nur für eigene Teams; Eltern nur für eigene Kinder. Die Karrieredatei (M24) laden Familie, Spieler oder Admin herunter; OpenHockey schickt sie an niemanden.
+- **Frist:** Bis zur Anonymisierung (auf Antrag oder durch den Admin); dabei werden auch Profilangaben, Rückennummern, Leihen, Vereinswechsel und Karriere-Einträge gelöscht. Keine automatische Löschung nach Austritt. Der Verein legt eine Frist fest (Empfehlung 12 Monate), nach der Ehemalige unter „Stammdaten“ als „Löschung fällig“ erscheinen; der Admin prüft und anonymisiert gesammelt.
 
 ## 2a. Trainerstab-Profile und Kontaktliste (M10)
 

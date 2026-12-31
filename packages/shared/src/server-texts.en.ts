@@ -513,6 +513,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Spiel gehört nicht zum Team": "Game does not belong to the team",
   "Spiele und Statistik": "Games and statistics",
   "Spiele, Wettbewerbe und Aufstellung pflegen": "Maintain games, competitions and line-ups",
+  "Stationen und Erfolge der Karriere pflegen": "Edit career teams, clubs and achievements",
   "Spieler anlegen, ändern, importieren": "Create, edit and import players",
   "Spieler anonymisieren": "Anonymise players",
   "Spieler doppelt in der Datei (wie Zeile {0})": "Player twice in the file (like row {0})",
@@ -769,6 +770,10 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Test „{0}“ ist nicht eindeutig, bitte den Schlüssel angeben": "Test “{0}” is ambiguous, please enter the key",
   "Test „{0}“ gibt es nicht im Testkatalog": "Test “{0}” does not exist in the test catalogue",
   "Für einen Plan mit Datum oder Spielern bitte das Team angeben": "Please enter the team for a plan with a date or players",
+  "Die Karrieredatei lässt sich nicht erstellen, weil sie eine Grenze des Formats überschreitet. Bitte den Admin des Vereins informieren.": "The career file cannot be created because it exceeds a limit of the format. Please inform the club's admin.",
+  "Höchstens 300 Werte": "At most 300 metrics",
+  "Wert ohne Beschreibung in metrics": "Value without a description in metrics",
+  "Höchstens {0} Einträge je Art": "At most {0} entries of each kind",
   "Dieser Vereinswechsel ist schon eingetragen": "This club transfer is already recorded",
   "Ungültige Lizenz im Trainerstab": "Invalid licence in the coaching staff",
 };
