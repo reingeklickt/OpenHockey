@@ -38,6 +38,10 @@ Gelesen in der öffentlichen Beschreibung (apidocs.hockeydata.net, 31.12.2026):
 - Ob ein Server (statt eines Browsers) abrufen und speichern darf, steht nirgends. Das muss die Bestätigung ausdrücklich erlauben.
 - Der deutsche Verband hat angekündigt, sein System zur Saison 2027/28 zu wechseln, auch das Passwesen. Eine Schnittstelle für Vereine
   im neuen System ist nicht bekannt.
+- Für sein Statistiksystem nennt der Anbieter außerdem eine dokumentierte JSON/XML-Schnittstelle. Die Dokumentation ist nicht öffentlich; bei der Anfrage
+  nach dem Schlüssel gleich mit anfordern. Einen Testzugang oder Testschlüssel gibt es öffentlich nicht (Suche vom 31.12.2026).
+- **Passwesen je Landesverband verschieden:** In Bayern laufen Anträge per E-Mail, Pässe kommen als PDF, Kader mit Passnummern gehören in ein Onlineportal des
+  Verbands; Nordrhein-Westfalen arbeitet mit Formularen. Teil A setzt deshalb kein bestimmtes System voraus.
 - **Vereinsportal von hockeydata** (öffentliche Seiten, 31.12.2026, ohne Anmeldung gelesen): Vereine pflegen dort ihre Spieler, Lizenzen, Transfers und
   Kaderlisten; Name und Geburtsdatum sind Pflicht. Dort liegen also am ehesten die Lizenzdaten. Eine Schnittstelle oder ein Export
   wird nicht erwähnt, ebenso wenig, welche Verbände das Portal nutzen. Ob eine Passnummer und ein Datei-Export vorhanden sind, zeigt nur ein Blick mit Vereinszugang.
@@ -106,7 +110,7 @@ Schlüssel, Abruf-Takt und Fehlerzustände sind für alle gleich. Gebaut wird in
 |---|---|---|---|
 | Verbandssystem | Abschnitt 3 | lesen | Teil B und C |
 | Leistungsdaten-System des Vereins | Export-Schnittstelle (OData) mit technischem Benutzer, wird je Kunde vom Anbieter freigeschaltet; Datenarten nicht beschrieben; der Benutzer sieht alles ohne Rollenfilter | lesen | eigener Plan mit Datenschutzprüfung: nur nötige Endpunkte, Gesundheits- und Leistungsdaten nur mit Einwilligung je Spieler |
-| Team-Organisation | keine offizielle Schnittstelle gefunden; ein Kalender-Abo (ics) ist nicht beim Anbieter belegt | lesen | Umzug per Datei; Termine per ics erst nach Beleg, ohne Zusagen |
+| Team-Organisation | keine offizielle Schnittstelle gefunden; Kalender-Abo laut Anbieter im Bezahltarif, CSV-Export dort nur für Kassendaten | lesen | Termine per Kalender-Abo, ohne Zusagen; Mitglieder per Datenimport |
 
 Überall gilt: kein Anmelden mit dem Passwort einer Person, kein Auslesen von Webseiten.
 
@@ -321,9 +325,9 @@ REALITY: premise-table pass hockeydata-Felder sind angelegt und nur in Schema un
 REALITY: already-done pass Adapter für Spiele gibt es, aber nur für CSV apps/api/src/adapters/game-data.ts:25
 REALITY: surface-check finding Zwei getrennte Wege legen Spiele an apps/api/src/games.controller.ts:151
 REALITY: binding-decisions pass Fremddienste nur über austauschbare Adapter docs/V1-Architektur-Konzept.md:85
-REALITY: numbers pass Mengen sind als geschätzt gekennzeichnet docs/M23-Plan.md:57
+REALITY: numbers pass Mengen sind als geschätzt gekennzeichnet docs/M23-Plan.md:61
 REALITY: deferred-asks pass Sicherheitsgrenze für schreibende Erweiterungen bleibt bestehen docs/Erweiterungen.md:14
-REALITY: pr-count pass Drei PRs, einer je Teil docs/M23-Plan.md:57
+REALITY: pr-count pass Drei PRs, einer je Teil docs/M23-Plan.md:61
 ```
 
 ## GSTACK REVIEW REPORT
