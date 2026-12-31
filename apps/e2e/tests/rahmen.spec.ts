@@ -66,8 +66,12 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await expect.poll(tint).toBe("#0B5CAD");
     await page.getByRole("button", { name: "Rückgängig" }).click();
     await expect.poll(tint).toBe("#AA0000");
-    await page.getByRole("region", { name: "Vereinsfarbe" }).getByRole("button", { name: "Standardfarbe" }).click();
+    // „Standardfarbe“ betrifft nur die Hauptfarbe: Eine weitere, noch nicht gespeicherte Farbe bleibt im Formular stehen.
+    await box.getByRole("button", { name: "Farbe hinzufügen" }).click();
+    await box.getByLabel("2. Farbe", { exact: true }).fill("#D9A21B");
+    await box.getByRole("button", { name: "Standardfarbe" }).click();
     await expect.poll(tint).toBe("#0B5CAD");
+    await expect(box.getByLabel("2. Farbe", { exact: true })).toHaveValue("#D9A21B");
   });
 
   test("Logo und Akzentfarben: im Vereinskopf, am Handy, am Trikot und auf Papier, nicht auf Knöpfen", async ({ page }) => {

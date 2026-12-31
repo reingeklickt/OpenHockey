@@ -47,6 +47,8 @@ export function ClubColorSetting() {
   const next: Colors = { color, accents: accents.map((c) => c.toUpperCase()) };
   const before: Colors = { color: info.color, accents: info.accents };
   const same = JSON.stringify(next) === JSON.stringify(before);
+  // Betrifft nur die Hauptfarbe: Eingetippte, noch nicht gespeicherte Akzente bleiben im Formular stehen.
+  const toDefault = async () => { await save({ ...before, color: null }, before, t("standardfarbeWiederhergestellt")); setAccents(accents); };
   const adjusted = info.tint.tintText !== info.tint.tint;
   return (
     <Section title={t("vereinsfarbe")}>
@@ -67,7 +69,7 @@ export function ClubColorSetting() {
       {adjusted && <p className={s.hint}>{t("fuerTextUndLinks")}</p>}
       <div className={s.actions}>
         <Button variant="primary" isDisabled={!valid || same} onPress={() => save(next, before)}>{t("farbeSpeichern")}</Button>
-        {info.color && <Button variant="plain" onPress={() => save({ ...before, color: null }, before, t("standardfarbeWiederhergestellt"))}>{t("standardfarbe")}</Button>}
+        {info.color && <Button variant="plain" onPress={toDefault}>{t("standardfarbe")}</Button>}
       </div>
       {error && <div className={s.actions}><Notice tone="error">{error}</Notice></div>}
       </Surface>

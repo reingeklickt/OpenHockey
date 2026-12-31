@@ -1,7 +1,7 @@
 ---
 # gstack: design-md-format=spec
 name: OpenHockey
-description: Ruhige, klare Vereinsplattform mit Arbeitsplatz für Trainer und einfacher Handyansicht, die Vereinsfarbe ist die einzige kräftige Farbe.
+description: Ruhige, klare Vereinsplattform mit Arbeitsplatz für Trainer und einfacher Handyansicht, die Hauptfarbe des Vereins ist die einzige kräftige Farbe der Bedienung.
 colors:
   tint: "#0B5CAD"
   on-tint: "#FFFFFF"
