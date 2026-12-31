@@ -35,8 +35,13 @@ Gelesen in der öffentlichen Beschreibung (apidocs.hockeydata.net, 31.12.2026):
 - Ob ein Server (statt eines Browsers) abrufen und speichern darf, steht nirgends. Das muss die Bestätigung ausdrücklich erlauben.
 - Der deutsche Verband hat angekündigt, sein System zur Saison 2027/28 zu wechseln, auch das Passwesen. Eine Schnittstelle für Vereine
   im neuen System ist nicht bekannt.
+- **Vereinsportal von hockeydata** (öffentliche Seiten, 31.12.2026, ohne Anmeldung gelesen): Vereine pflegen dort ihre Spieler, Lizenzen, Transfers und
+  Kaderlisten; Name und Geburtsdatum sind Pflicht. Dort liegen also am ehesten die Lizenzdaten. Eine Schnittstelle oder ein Export
+  wird nicht erwähnt, ebenso wenig, welche Verbände das Portal nutzen. Ob eine Passnummer und ein Datei-Export vorhanden sind, zeigt nur ein Blick mit Vereinszugang.
 
-Folgen: Passnummern kommen vorerst per Datei oder Hand. Spieler lassen sich nur über Name und Nummer vorschlagen, nie sicher zuordnen.
+Folgen: OpenHockey meldet sich nie mit dem Portal-Zugang eines Vereins an und liest keine Portalseiten aus: Das Passwort gehört einer Person, der Zugang reicht
+weiter als nötig, und jede Änderung der Seite bräche den Abruf. Bietet das Portal eine Datei an, liest der CSV-Bereich „Spielerpässe“ sie ein; Name und
+Geburtsdatum reichen dort für die Zuordnung. Passnummern kommen vorerst per Datei oder Hand. Über die Webseiten-Bausteine lassen sich Spieler nur über Name und Nummer vorschlagen, nie sicher zuordnen.
 
 ## 4. Umfang (Scope Challenge)
 
@@ -279,6 +284,7 @@ Größe eines Teils (über 8 Dateien) ist bewusst: Ein neuer Bereich berührt Sc
 ## 15. Aufgaben
 
 - [ ] **T1 (P1)** Teil A: `player_passes`, Profil, Kaderhinweis, CSV-Bereich, Auskunft, Anonymisieren, Löschfrist (F1)
+      Spalten vorher mit einer Beispieldatei aus dem Vereinsportal abgleichen, falls es einen Export gibt (nur Kopfzeile, keine echten Personen)
 - [ ] **T2 (P1)** Teil B: `game-import.ts` mit Regressionstests, CSV-Wege umstellen (F7)
 - [ ] **T3 (P1)** Teil B: `updateEvent()` und `adapters/errors.ts` herauslösen (F8, F9)
 - [ ] **T4 (P1)** Teil B: Tabellen, Provider-Schnittstelle, Abruf, Vergleich, Eingang (F3, F4, F5, F10)
@@ -295,9 +301,9 @@ REALITY: premise-table pass hockeydata-Felder sind angelegt und nur in Schema un
 REALITY: already-done pass Adapter für Spiele gibt es, aber nur für CSV apps/api/src/adapters/game-data.ts:25
 REALITY: surface-check finding Zwei getrennte Wege legen Spiele an apps/api/src/games.controller.ts:151
 REALITY: binding-decisions pass Fremddienste nur über austauschbare Adapter docs/V1-Architektur-Konzept.md:85
-REALITY: numbers pass Mengen sind als geschätzt gekennzeichnet docs/M23-Plan.md:49
+REALITY: numbers pass Mengen sind als geschätzt gekennzeichnet docs/M23-Plan.md:54
 REALITY: deferred-asks pass Sicherheitsgrenze für schreibende Erweiterungen bleibt bestehen docs/Erweiterungen.md:14
-REALITY: pr-count pass Drei PRs, einer je Teil docs/M23-Plan.md:49
+REALITY: pr-count pass Drei PRs, einer je Teil docs/M23-Plan.md:54
 ```
 
 ## GSTACK REVIEW REPORT
