@@ -4,7 +4,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { isNotNull, and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
-  can, competitionPatchSchema, localDate, scoreFromEvents, competitionSchema, gamePatchSchema, gameSchema, lineupSchema, schedulePlayerIds, suggestLineup,
+  can, competitionPatchSchema, eventRangeError, localDate, scoreFromEvents, competitionSchema, gamePatchSchema, gameSchema, lineupSchema, schedulePlayerIds, suggestLineup,
   type ActorContext, type LineupCandidate,
 } from "@openhockey/shared";
 import { invitedPlayersAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -153,7 +153,11 @@ export class GamesController {
     const tz = club?.tz ?? "Europe/Berlin";
     const adapter: GameDataAdapter = csvFixtureAdapter(input.csv, tz);
     const { fixtures, errors } = await adapter.listFixtures();
-    for (const f of fixtures) if (team.archivedAt && f.startsAt >= team.archivedAt) errors.push({ line: f.line, message: "Liegt nach dem Ende der Saison des Teams" });
+    for (const f of fixtures) {
+      const range = eventRangeError(f.startsAt, f.endsAt, now);
+      if (range) errors.push({ line: f.line, message: range });
+      else if (team.archivedAt && f.startsAt >= team.archivedAt) errors.push({ line: f.line, message: "Liegt nach dem Ende der Saison des Teams" });
+    }
     const wanted = fixtures.map((f) => ({
       ...f, teamId, day: localDate(f.startsAt, tz), numbered: f.externalId.startsWith("id:"), externalId: `${adapter.prefix}:${teamId}:${f.externalId}`.slice(0, 200),
     }));

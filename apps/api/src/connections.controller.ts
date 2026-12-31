@@ -54,6 +54,8 @@ export class ConnectionsController {
 
   private checkEnabled(provider: ConnectionProvider, enabled: boolean, approvedOn: string | null) {
     if (enabled && provider.needsApproval && !approvedOn) throw new ConflictException("Zum Einschalten bitte den Tag der schriftlichen Bestätigung eintragen.");
+    // Ein Tag Spielraum für Zeitzonen: Beim Verein kann schon morgen sein.
+    if (enabled && provider.needsApproval && approvedOn! > new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10)) throw new ConflictException("Der Tag der schriftlichen Bestätigung liegt in der Zukunft.");
   }
 
   @Get()

@@ -49,6 +49,21 @@ export function extraCells(head: readonly string[], cells: readonly string[]): s
 }
 
 /**
+ * Zerlegt eine CSV-Datei (Trennzeichen `;`, `,` oder Tab). Leere Zeilen fallen weg, zählen aber für `line` mit: Die Zeilennummer
+ * in einer Meldung ist die der Tabelle.
+ */
+export function csvLines(csv: string): { data: { line: number; cells: string[] }[]; errors: { line: number; message: string }[] } {
+  const text = csv.replace(/^\uFEFF/, "");
+  // Das Trennzeichen ohne leere Zeilen bestimmen: Sie zählten sonst beim Raten mit, und ein Dezimalkomma gewänne gegen `;`.
+  const { delimiter } = Papa.parse<string[]>(text, { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"], preview: 1 }).meta;
+  const parsed = Papa.parse<string[]>(text, { delimiter });
+  return {
+    data: parsed.data.map((cells, i) => ({ line: i + 1, cells })).filter((x) => x.cells.some((c) => c.trim())),
+    errors: parsed.errors.filter((e) => e.code !== "UndetectableDelimiter").map((e) => ({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" })),
+  };
+}
+
+/**
  * Liest eine Spielerliste (CSV, Trennzeichen `;` oder `,`, Kopfzeile Pflicht). Prüft nur die Datei selbst;
  * Teams und vorhandene Spieler prüft der Aufrufer gegen die Datenbank.
  * Zellen mit `=`, `+`, `-`, `@` am Anfang werden abgelehnt (CSV-Injection beim späteren Öffnen in Excel).
@@ -56,23 +71,21 @@ export function extraCells(head: readonly string[], cells: readonly string[]): s
 export function parsePlayerCsv(csv: string, today = new Date().toISOString().slice(0, 10)): CsvResult {
   const errors: CsvResult["errors"] = [];
   if (Buffer.byteLength(csv, "utf8") > IMPORT_MAX_BYTES) return { rows: [], errors: [{ line: 0, message: "Datei ist größer als 1 MB" }] };
-  const parsed = Papa.parse<string[]>(csv.replace(/^\uFEFF/, ""), { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"] });
-  const data = parsed.data;
-  for (const e of parsed.errors) if (e.code !== "UndetectableDelimiter") errors.push({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" });
+  const { data, errors: broken } = csvLines(csv);
+  errors.push(...broken);
   if (data.length === 0) return { rows: [], errors: [{ line: 0, message: "Datei ist leer" }] };
-  const header = data[0]!.map((h) => COLUMNS[h.trim().toLowerCase().replace(/[\s-]+/g, "_").replace("e_mail", "email")] ?? null);
+  const header = data[0]!.cells.map((h) => COLUMNS[h.trim().toLowerCase().replace(/[\s-]+/g, "_").replace("e_mail", "email")] ?? null);
   const missing = REQUIRED.filter((c) => !header.includes(c));
-  if (missing.length) return { rows: [], errors: [{ line: 1, message: "Kopfzeile braucht die Spalten vorname, nachname, geburtsdatum (optional: team, eltern_email_1, eltern_email_2, eltern_name_1, eltern_name_2)" }] };
+  if (missing.length) return { rows: [], errors: [{ line: data[0]!.line, message: "Kopfzeile braucht die Spalten vorname, nachname, geburtsdatum (optional: team, eltern_email_1, eltern_email_2, eltern_name_1, eltern_name_2)" }] };
   if (data.length - 1 > IMPORT_MAX_ROWS) return { rows: [], errors: [{ line: 0, message: `Höchstens ${IMPORT_MAX_ROWS} Zeilen je Import` }] };
 
   const rows: CsvPlayerRow[] = [];
   const seen = new Map<string, number>();
-  data.slice(1).forEach((cells, i) => {
-    const line = i + 2;
+  data.slice(1).forEach(({ line, cells }) => {
     const rec: Record<string, string> = {};
     header.forEach((key, j) => { if (key) rec[key] = (cells[j] ?? "").trim(); });
     const fail = (message: string) => errors.push({ line, message });
-    const extra = extraCells(data[0]!, cells);
+    const extra = extraCells(data[0]!.cells, cells);
     if (extra) return fail(extra);
     if (Object.values(rec).some((v) => /^[=+\-@\t\r]/.test(v))) return fail("Zelle beginnt mit =, +, -, @ (nicht erlaubt)");
     if (!rec.firstName || !rec.lastName) return fail("Vor- und Nachname fehlen");
@@ -127,24 +140,22 @@ export function parseDecimal(v: string): number | null {
 export function parseTestCsv(csv: string, tests: readonly { key: string; attempts: number }[]): CsvTestResult {
   const errors: CsvTestResult["errors"] = [];
   if (Buffer.byteLength(csv, "utf8") > IMPORT_MAX_BYTES) return { rows: [], errors: [{ line: 0, message: "Datei ist größer als 1 MB" }] };
-  const parsed = Papa.parse<string[]>(csv.replace(/^\uFEFF/, ""), { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"] });
-  for (const e of parsed.errors) if (e.code !== "UndetectableDelimiter") errors.push({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" });
-  const data = parsed.data;
+  const { data, errors: broken } = csvLines(csv);
+  errors.push(...broken);
   if (data.length === 0) return { rows: [], errors: [{ line: 0, message: "Datei ist leer" }] };
   if (data.length - 1 > IMPORT_MAX_ROWS) return { rows: [], errors: [{ line: 0, message: `Höchstens ${IMPORT_MAX_ROWS} Zeilen je Import` }] };
   const valueCols = new Map<string, { key: string; attempt: number }>();
   for (const t of tests) for (let n = 1; n <= t.attempts; n++) valueCols.set(`${t.key}_${n}`, { key: t.key, attempt: n });
-  const header = data[0]!.map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
-  if (!header.includes("spieler_id") && !header.includes("nummer")) return { rows: [], errors: [{ line: 1, message: "Kopfzeile braucht spieler_id oder nummer (bitte die Vorlage des Testtags verwenden)" }] };
-  if (!header.some((h) => valueCols.has(h))) return { rows: [], errors: [{ line: 1, message: "Keine Spalte passt zu einem Test dieses Testtags (bitte die Vorlage verwenden)" }] };
+  const header = data[0]!.cells.map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  if (!header.includes("spieler_id") && !header.includes("nummer")) return { rows: [], errors: [{ line: data[0]!.line, message: "Kopfzeile braucht spieler_id oder nummer (bitte die Vorlage des Testtags verwenden)" }] };
+  if (!header.some((h) => valueCols.has(h))) return { rows: [], errors: [{ line: data[0]!.line, message: "Keine Spalte passt zu einem Test dieses Testtags (bitte die Vorlage verwenden)" }] };
 
   const rows: CsvTestRow[] = [];
-  data.slice(1).forEach((cells, i) => {
-    const line = i + 2;
+  data.slice(1).forEach(({ line, cells }) => {
     const fail = (message: string) => errors.push({ line, message });
     const rec: Record<string, string> = {};
     header.forEach((h, j) => { rec[h] = (cells[j] ?? "").trim(); });
-    const extra = extraCells(data[0]!, cells);
+    const extra = extraCells(data[0]!.cells, cells);
     if (extra) return fail(extra);
     if (Object.values(rec).some((v) => /^[=+@\t\r]/.test(v))) return fail("Zelle beginnt mit =, +, @ (nicht erlaubt)");
     const idRaw = rec.spieler_id ?? "";

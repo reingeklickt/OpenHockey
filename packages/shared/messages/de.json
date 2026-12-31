@@ -2223,6 +2223,7 @@
     "archivierenName": "{name} archivieren",
     "wiederAktivierenName": "{name} wieder aktivieren",
     "beiGegner": "bei {gegner}",
+    "gegenGegner": "gegen {gegner}",
     "vorbereitung": {
       "titel": "Spielvorbereitung",
       "zumTermin": "Zum Termin",

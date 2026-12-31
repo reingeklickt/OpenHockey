@@ -1,6 +1,5 @@
-import Papa from "papaparse";
 import { FITNESS_CSV_COLUMNS, FITNESS_MAX_ROWS, withSessionLoad, type FitnessAdapterId, type FitnessRow } from "@openhockey/shared";
-import { extraCells, IMPORT_MAX_BYTES, parseDay } from "../csv-import";
+import { csvLines, extraCells, IMPORT_MAX_BYTES, parseDay } from "../csv-import";
 
 /**
  * v0.9.0 Teil I: austauschbare Schnittstelle für Fitnessdaten (Muster wie der Spielplan-Adapter aus M15). Jeder Adapter liefert
@@ -30,27 +29,25 @@ export function parseFitnessCsv(csv: string, modules: ReadonlySet<string>): Fitn
   const errors: FitnessResult["errors"] = [];
   const none = (message: string, line = 0): FitnessResult => ({ rows: [], columns: [], errors: [{ line, message }], ignored: [] });
   if (Buffer.byteLength(csv, "utf8") > IMPORT_MAX_BYTES) return none("Datei ist größer als 1 MB");
-  const parsed = Papa.parse<string[]>(csv.replace(/^\uFEFF/, ""), { skipEmptyLines: "greedy", delimitersToGuess: [";", ",", "\t"] });
-  for (const e of parsed.errors) if (e.code !== "UndetectableDelimiter") errors.push({ line: (e.row ?? 0) + 1, message: "Datei ist keine gültige CSV (Anführungszeichen prüfen)" });
-  const data = parsed.data;
+  const { data, errors: broken } = csvLines(csv);
+  errors.push(...broken);
   if (data.length === 0) return none("Datei ist leer");
-  const header = data[0]!.map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  const header = data[0]!.cells.map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
   const dateCol = header.indexOf("datum");
   const idCol = header.indexOf("id");
   const valueCols = header.map((h, j) => ({ h, j, c: FITNESS_CSV_COLUMNS[h] })).filter((x) => x.c);
   const ignored = [...new Set(header.filter((h) => h && h !== "datum" && h !== "id" && !FITNESS_CSV_COLUMNS[h]))];
-  if (dateCol < 0 || !valueCols.length) return none("Kopfzeile braucht die Spalte datum und mindestens eine dieser Spalten: minuten, anstrengung, belastung, ruhepuls, schlaf_stunden", 1);
+  if (dateCol < 0 || !valueCols.length) return none("Kopfzeile braucht die Spalte datum und mindestens eine dieser Spalten: minuten, anstrengung, belastung, ruhepuls, schlaf_stunden", data[0]!.line);
   const off = valueCols.filter((x) => !modules.has(x.c!.module));
-  if (off.length) return none(`Diese Spalten gehören zu einem ausgeschalteten Bereich: ${off.map((x) => x.h).join(", ")}`, 1);
+  if (off.length) return none(`Diese Spalten gehören zu einem ausgeschalteten Bereich: ${off.map((x) => x.h).join(", ")}`, data[0]!.line);
   if (data.length - 1 > FITNESS_MAX_ROWS) return none(`Höchstens ${FITNESS_MAX_ROWS} Zeilen je Import`);
 
   const rows: FitnessRow[] = [];
   const seen = new Map<string, number>();
-  data.slice(1).forEach((cells, i) => {
-    const line = i + 2;
+  data.slice(1).forEach(({ line, cells }) => {
     const fail = (message: string) => errors.push({ line, message });
     const cell = (j: number) => (cells[j] ?? "").trim();
-    const extra = extraCells(data[0]!, cells);
+    const extra = extraCells(data[0]!.cells, cells);
     if (extra) return fail(extra);
     if (cells.some((v) => /^[=+\-@\t\r]/.test(v.trim()) && num(v.trim()) === null)) return fail("Zelle beginnt mit =, +, -, @ (nicht erlaubt)");
     const day = parseDay(cell(dateCol));

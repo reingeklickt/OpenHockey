@@ -67,7 +67,7 @@ export default function Spiele() {
       sub={[fmt(g.startsAt, tz), g.location, g.competition?.name].filter(Boolean).join(", ")}
       value={g.eventCancelled || g.status === "cancelled" ? <StatusPill tone="error">{tq("ausgefallen")}</StatusPill>
         : g.score ? <span>{scoreText(g.score)}</span> : <StatusPill tone={g.status === "live" ? "warning" : "neutral"}>{STATUS_DE[g.status]}</StatusPill>}>
-      {g.home === false ? "bei " : g.home === true ? "gegen " : ""}{g.opponent}
+      {g.home === null ? g.opponent : tq(g.home ? "gegenGegner" : "beiGegner", { gegner: g.opponent })}
     </Row>
   );
 

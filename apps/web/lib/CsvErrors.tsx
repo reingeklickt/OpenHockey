@@ -42,7 +42,7 @@ export function CsvErrors({ errors }: { errors: { line: number; message: string 
   return (
     <>
       <ul className={f.lineErrors}>
-        {errors.slice(0, list.count).map((e, i) => <li key={i} {...list.entry<HTMLLIElement>(i)}>{t("zeile", { line: e.line, message: serverText(e.message) })}</li>)}
+        {errors.slice(0, list.count).map((e, i) => <li key={i} {...list.entry<HTMLLIElement>(i)}>{e.line ? t("zeile", { line: e.line, message: serverText(e.message) }) : serverText(e.message)}</li>)}
       </ul>
       <More shown={list.count} total={errors.length} text={t("fehlerSichtbar", { sichtbar: list.count, gesamt: errors.length })} onMore={list.more} />
     </>

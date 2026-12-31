@@ -179,6 +179,9 @@ describe("M15 Teil C2: Katalog, Spieleübersicht, Spielplan per CSV", () => {
     const bad = (await send(coach, "post", `/teams/${ids.u11}/games/import`, { csv: `${csv}31.02.${y};18:00;X;heim;;\n01.11.${y};18:00;=HYPERLINK();heim;;\n`, dryRun: false }).expect(201)).body;
     expect(bad.dryRun).toBe(true);
     expect(bad.errors.map((e: any) => e.line)).toEqual([4, 5]);
+    // /qa 31.12.: gleiche Grenzen wie beim Anlegen eines Termins, sonst meldet ein Vertipper im Jahr der ganzen Mannschaft ein Spiel.
+    const far = (await send(coach, "post", `/teams/${ids.u11}/games/import`, { csv: `${csv}01.10.2099;18:00;Fern;heim;;\n01.10.1999;18:00;Uralt;heim;;\n`, dryRun: false }).expect(201)).body;
+    expect(far).toMatchObject({ dryRun: true, new: 2, errors: [{ line: 4, message: expect.stringContaining("Beginn muss zwischen 2020") }, { line: 5 }] });
     const preview = (await send(coach, "post", `/teams/${ids.u11}/games/import`, { csv }).expect(201)).body;
     expect(preview).toMatchObject({ dryRun: true, new: 2, exists: 0 });
     expect((await coach.get(`/teams/${ids.u11}/games`).expect(200)).body.games.some((x: any) => x.opponent === "EV Nord")).toBe(false);
