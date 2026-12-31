@@ -179,6 +179,17 @@ describe("Karrieredatei", () => {
     expect(r.body.details).toEqual(["sections.0.honours.0.title: Höchstens 120 Zeichen"]);
   });
 
+  it("ein Testtag mit falschem Jahr: die Meldung nennt das Datum", async () => {
+    const [m] = await db.select().from(s.measurements).innerJoin(s.testDays, eq(s.testDays.id, s.measurements.testDayId)).innerJoin(s.players, eq(s.players.id, s.measurements.playerId))
+      .innerJoin(s.metricDefinitions, and(eq(s.metricDefinitions.id, s.measurements.metricId), eq(s.metricDefinitions.category, "test"))).where(isNull(s.players.anonymizedAt)).limit(1);
+    const day = eq(s.testDays.id, m!.test_days.id);
+    await db.update(s.testDays).set({ heldOn: "2099-05-01" }).where(day);
+    const r = await admin.get(`/players/${m!.players.id}/career/file`).expect(409);
+    expect(r.body.message).toMatch(/weil ein Datum in diesem Verein nicht stimmen kann/);
+    expect(r.body.details[0]).toMatch(/Datum 2099-05-01 liegt/);
+    await db.update(s.testDays).set({ heldOn: m!.test_days.heldOn }).where(day);
+  });
+
   it("jeder Abruf steht im Audit-Log; die Auskunft enthält die Einträge; Anonymisieren löscht sie", async () => {
     await file(parent, kid);
     const log = await db.select().from(s.auditLog).where(and(eq(s.auditLog.action, "privacy:export"), sql`${s.auditLog.subject}->>'op' = 'career'`, sql`${s.auditLog.subject}->>'playerId' = ${kid}`));

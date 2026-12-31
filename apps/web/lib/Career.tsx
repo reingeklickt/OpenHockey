@@ -131,7 +131,7 @@ function FormerClub({ x, onRemove }: { x: Former; onRemove?: () => void }) {
             {x.seasonStats.map((y, i) => (
               <div key={i} className={c.group}>
                 <h3>{y.team} <span>{y.season}</span></h3>
-                <dl className={c.values}>{y.values.map((v) => <div key={v.key}><dt>{v.name}</dt><dd>{formatStat(v.value, v.valueType)}</dd></div>)}</dl>
+                <dl className={c.values}>{y.values.map((v) => <div key={v.key}><dt>{v.name}</dt><dd>{formatStat(v.valueType === "time" && v.unit === "s" ? v.value / 60 : v.value, v.valueType)}</dd></div>)}</dl>
               </div>
             ))}
           </details>

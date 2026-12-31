@@ -130,6 +130,7 @@ export async function careerOf(tx: Tx, p: Player, now: Date): Promise<CareerFile
   };
   const checked = parseCareer(file, localDate(now, tz), germanErrorMap);
   if (!checked.ok || Buffer.byteLength(JSON.stringify(checked.file, null, 2)) > CAREER_MAX_BYTES) {
+    if (!checked.ok && checked.dates) throw new ConflictException({ message: "Die Karrieredatei lässt sich nicht erstellen, weil ein Datum in diesem Verein nicht stimmen kann. Bitte den Admin des Vereins informieren.", details: checked.details });
     // Lieber keine Datei als eine, die der nächste Verein ablehnt, wenn die Daten hier vielleicht schon gelöscht sind.
     throw new ConflictException({ message: "Die Karrieredatei lässt sich nicht erstellen, weil sie eine Grenze des Formats überschreitet. Bitte den Admin des Vereins informieren.", details: checked.ok ? [] : checked.details });
   }

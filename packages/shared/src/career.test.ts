@@ -67,6 +67,10 @@ describe("Datei prüfen", () => {
     expect(at(check((f) => { f.sections[0].updatedAt = "2099-01-01T00:00:00.000Z"; }))).toEqual(["sections.0.updatedAt"]);
     expect(at(check((f) => { f.player.birthDate = "1800-01-01"; }))).toEqual(["player.birthDate"]);
   });
+  it("Zahlen, die beim Mitteln überlaufen, fallen heraus", () => {
+    expect(check((f) => { f.sections[0].tests[0].attempts = [1.7e308, 1.7e308]; }).ok).toBe(false);
+    expect(check((f) => { f.sections[0].seasonStats[0].values.goals = 1e10; }).ok).toBe(false);
+  });
   it("doppelte Abschnitte und Zeichen, die sich nicht speichern lassen", () => {
     expect(check((f) => { f.sections.push(f.sections[0]); }).ok).toBe(false);
     for (const bad of ["a\0b", "a\ud800b"]) {

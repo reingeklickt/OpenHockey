@@ -15,6 +15,8 @@ const storable = (v: string) => !/[\0]|\p{Surrogate}/u.test(v);
 const UNSTORABLE = { message: "Unzulässiges Zeichen" };
 const text = z.string().trim().min(1).max(120).refine(storable, UNSTORABLE);
 const seasonName = z.string().trim().min(1).max(60).refine(storable, UNSTORABLE);
+/** Weit über jedem echten Wert, aber klein genug, dass Mittelwerte nie überlaufen. */
+const amount = z.number().min(-1e9).max(1e9);
 const metricKey = z.string().regex(METRIC_KEY);
 const membershipKind = z.enum(["primary", "secondary", "guest"]);
 const enteredBy = z.enum(["family", "club"]);
@@ -50,8 +52,8 @@ export const careerSectionSchema = z.object({
   updatedAt: z.iso.datetime(),
   stations: z.array(station).max(200),
   metrics: z.record(metricKey, metric).refine((m) => Object.keys(m).length <= 300, { message: "Höchstens 300 Werte" }),
-  seasonStats: z.array(z.object({ team: text, season: seasonName, position: z.enum(POSITIONS).optional(), values: z.record(metricKey, z.number()) })).max(100),
-  tests: z.array(z.object({ metric: metricKey, heldOn: z.iso.date(), attempts: z.array(z.number()).min(1).max(TEST_MAX_ATTEMPTS) })).max(2000),
+  seasonStats: z.array(z.object({ team: text, season: seasonName, position: z.enum(POSITIONS).optional(), values: z.record(metricKey, amount) })).max(100),
+  tests: z.array(z.object({ metric: metricKey, heldOn: z.iso.date(), attempts: z.array(amount).min(1).max(TEST_MAX_ATTEMPTS) })).max(2000),
   honours: z.array(z.object({ title: text, season: seasonName.optional(), club: text.optional(), team: text.optional(), enteredBy })).max(100),
 }).superRefine((s, ctx) => {
   const known = (key: string) => Object.hasOwn(s.metrics, key);
@@ -71,7 +73,7 @@ export const careerFileSchema = z.object({
 });
 export type CareerFile = z.infer<typeof careerFileSchema>;
 
-export type CareerParsed = { ok: true; file: CareerFile } | { ok: false; message: string; details: string[] };
+export type CareerParsed = { ok: true; file: CareerFile } | { ok: false; message: string; details: string[]; /** Der Aufbau stimmt, nur Daten nicht. */ dates?: true };
 
 /**
  * Prüft eine fremde Datei (oder die eigene vor der Ausgabe): Aufbau, Grenzen und Daten zwischen Geburtstag und heute. `today` im Verein,
@@ -94,7 +96,7 @@ export function parseCareer(input: unknown, today: string, error?: z.core.$ZodEr
   const last = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
   const wrong: string[] = [];
   const day = (value: string | undefined, from: string, ...path: PropertyKey[]) => {
-    if (value !== undefined && (value < from || value > last)) wrong.push(where(path, "Datum liegt vor der Geburt oder in der Zukunft"));
+    if (value !== undefined && (value < from || value > last)) wrong.push(where(path, `Datum ${value} liegt vor der Geburt oder in der Zukunft`));
   };
   const born = file.player.birthDate;
   day(born, "1900-01-01", "player", "birthDate");
@@ -109,7 +111,7 @@ export function parseCareer(input: unknown, today: string, error?: z.core.$ZodEr
     });
     s.tests.forEach((x, k) => day(x.heldOn, born, "sections", i, "tests", k, "heldOn"));
   });
-  return wrong.length ? fail(broken, wrong.slice(0, 3)) : { ok: true, file };
+  return wrong.length ? { ok: false, message: broken, details: wrong.slice(0, 3), dates: true } : { ok: true, file };
 }
 
 /** Was beim Übernehmen ausdrücklich bestätigt werden muss. `family`: Der Verein liest für die Familie ein. */

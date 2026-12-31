@@ -57,7 +57,7 @@ Die Datei ist nicht unterschrieben und lässt sich ändern. Wer sie bekommt, beh
 - `sections`: ein Abschnitt je Verein, der Angaben erhoben hat. `id` bleibt je Spieler und Verein gleich, `updatedAt` ist der Zeitpunkt der Ausfuhr.
 - `stations`: `club` steht nur bei Stationen in anderen Vereinen, die von Hand eingetragen sind. `to` ist der letzte Tag, ohne `to` läuft die Station noch. `kind`: `primary` (Stammteam),
   `secondary` (Zweitteam), `guest` (Gast). `position`: `goalie`, `defense`, `forward`.
-- `metrics` beschreibt jeden Wert der Datei. `better`: `higher`, `lower`, `none`. `valueType` sagt, wie der Wert angezeigt wird: `count`, `number`, `time` (Sekunden),
+- `metrics` beschreibt jeden Wert der Datei. `better`: `higher`, `lower`, `none`. `valueType` sagt, wie der Wert angezeigt wird: `count`, `number`, `time` (Dauer, `unit` sagt `s` oder `min`),
   `percent`, `scale`, `bool`. Unbekannte Arten wie `number` behandeln.
 - `standard: true` heißt: Schlüssel aus der Vorlage von OpenHockey, überall gleich gemeint. Bei `false` hat der Verein den Wert selbst angelegt; derselbe
   Schlüssel kann anderswo etwas anderes bedeuten.
@@ -66,7 +66,7 @@ Die Datei ist nicht unterschrieben und lässt sich ändern. Wer sie bekommt, beh
 - Fehlt ein Wert, gibt es ihn nicht (zum Beispiel eine Schussquote ohne Schuss). `null` steht nur bei `unit`.
 
 Das maschinenlesbare Schema liegt in [karrieredatei.schema.json](karrieredatei.schema.json). Zusätzlich gilt: Jeder Schlüssel in `values` und jedes `metric` muss in `metrics`
-desselben Abschnitts stehen, jede `id` kommt nur einmal vor, alle Daten liegen zwischen Geburtstag und heute (ein Tag Spielraum für Zeitzonen), und Texte enthalten kein Nullzeichen.
+desselben Abschnitts stehen, jede `id` kommt nur einmal vor, alle Daten liegen zwischen Geburtstag und heute (ein Tag Spielraum für Zeitzonen), Zahlen höchstens eine Milliarde (auch negativ), und Texte enthalten kein Nullzeichen.
 
 **Grenzen:** Datei bis 1 MB, 20 Abschnitte, je Abschnitt 200 Stationen, 300 Werte, 100 Saisons mit Statistik, 2.000 Testergebnisse mit je 10 Versuchen und 100 Erfolge.
 
