@@ -2,7 +2,7 @@
 
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
-  min-height: 44px; padding: 0 var(--space-lg);
+  min-height: 44px; min-width: 44px; padding: 0 var(--space-lg);
   border: none; border-radius: var(--radius-md);
   font-weight: 600; text-decoration: none;
   transition: transform 120ms var(--ease-out), filter 120ms var(--ease-out);

@@ -66,8 +66,12 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await expect.poll(tint).toBe("#0B5CAD");
     await page.getByRole("button", { name: "Rückgängig" }).click();
     await expect.poll(tint).toBe("#AA0000");
-    await page.getByRole("region", { name: "Vereinsfarbe" }).getByRole("button", { name: "Standardfarbe" }).click();
+    // „Standardfarbe“ betrifft nur die Hauptfarbe: Eine weitere, noch nicht gespeicherte Farbe bleibt im Formular stehen.
+    await box.getByRole("button", { name: "Farbe hinzufügen" }).click();
+    await box.getByLabel("2. Farbe", { exact: true }).fill("#D9A21B");
+    await box.getByRole("button", { name: "Standardfarbe" }).click();
     await expect.poll(tint).toBe("#0B5CAD");
+    await expect(box.getByLabel("2. Farbe", { exact: true })).toHaveValue("#D9A21B");
   });
 
   test("Logo und Akzentfarben: im Vereinskopf, am Handy, am Trikot und auf Papier, nicht auf Knöpfen", async ({ page }) => {
@@ -92,7 +96,11 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await colors.getByRole("button", { name: "Farbe hinzufügen" }).click();
     await colors.getByRole("button", { name: "Farbe hinzufügen" }).click();
     await expect(colors.getByRole("button", { name: "Farbe hinzufügen" })).toHaveCount(0);
-    await colors.getByLabel("3. Farbe", { exact: true }).fill("#D9A21B");
+    // Einfügen mit Leerzeichen (aus einem Text kopiert) kürzt den Farbwert nicht.
+    await colors.getByLabel("3. Farbe", { exact: true }).selectText();
+    await page.keyboard.insertText(" #D9A21B ");
+    await expect(colors.getByLabel("3. Farbe", { exact: true })).toHaveValue("#D9A21B");
+    expect((await colors.getByRole("button", { name: "3. Farbe entfernen" }).boundingBox())!.width).toBeGreaterThanOrEqual(44);
     await colors.getByRole("button", { name: "Farben speichern" }).click();
     await expect(page.getByText("Vereinsfarben gespeichert")).toBeVisible();
     const css = (name: string) => page.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);
@@ -100,6 +108,10 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
 
     await page.reload();
     await expect.poll(() => css("--accent-2")).toBe("#D9A21B");
+    // Windows-Kontrastdesign: Das Logo behält seinen hellen Grund, sonst verschwindet dunkle Schrift auf Schwarz.
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+    await expect(logo).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await page.emulateMedia({ forcedColors: "none", colorScheme: "light" });
     await page.emulateMedia({ media: "print" });
     await expect(side).toBeHidden();
     await expect(page.locator("main img").first()).toBeVisible();

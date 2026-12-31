@@ -94,8 +94,9 @@
  * Theme 22.12.: Farbschema und Kontrast wählt jede Person selbst („Mein Konto“ → Darstellung, gilt für das Gerät).
  * <html data-theme="light|dark"> erzwingt ein Schema, ohne Attribut folgt die App dem System. Kein light-dark(),
  * weil ältere iPhones (Safari 16) es nicht kennen; darum steht der dunkle Satz zweimal (Systemwahl und eigene Wahl).
+ * Beide nur für den Bildschirm: Papier ist immer hell (Druckregeln am Ende der Datei).
  */
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --c-bg: var(--background-dark);
     --c-group: var(--group-dark);
@@ -118,8 +119,9 @@
     --c-segment-selected: var(--segment-selected-dark);
   }
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
     --c-bg: var(--background-dark);
     --c-group: var(--group-dark);
     --c-fill: var(--fill-dark);
@@ -139,6 +141,7 @@
     --c-info: var(--info-dark);
     --c-info-bg: var(--info-bg-dark);
     --c-segment-selected: var(--segment-selected-dark);
+  }
 }
 :root[data-theme="light"] { color-scheme: light; }
 

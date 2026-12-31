@@ -9,6 +9,9 @@ Eine Migration (0059): ergänzt eine Tabelle für das Vereinslogo und eine leere
 - **Bis zu drei Vereinsfarben**: Zur Hauptfarbe kommen auf Wunsch zwei weitere. Sie erscheinen als Streifen am Vereinsnamen, an der Trikotnummer im Spielerprofil und auf Ausdrucken. Knöpfe und Links bleiben in der Hauptfarbe.
 
 ### Behoben
+- Ausdrucke sind auch im Dunkelmodus schwarz auf weiß. Bisher kam die Schrift blass oder die Seite dunkel aus dem Drucker.
+- Vereinslogo und Farbstreifen bleiben in Windows-Kontrastdesigns sichtbar; lange Vereinsnamen werden in der Seitenleiste mit Trennstrich umbrochen.
+- Vereinsfarben: „Standardfarbe“ verwirft keine eingetippten weiteren Farben, ein mit Leerzeichen eingefügter Farbwert wird nicht mehr gekürzt, das Kreuz zum Entfernen ist breit genug zum Tippen.
 - Leistungstests → Richtwerte: Der Hinweis unter „Alter zählt nach“ klebt nicht mehr am Umschalter darüber.
 
 ### Für Entwickler

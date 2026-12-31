@@ -2,11 +2,11 @@
 .brand { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
 .text { display: grid; gap: var(--space-xs); min-width: 0; }
 /* Immer auf heller Fläche: Viele Logos haben dunkle Schrift auf durchsichtigem Grund und wären im Dunkelmodus nicht zu lesen. */
-.logo { flex: none; width: 40px; height: 40px; padding: 2px; object-fit: contain; border-radius: var(--radius-sm); background: var(--group); }
+.logo { flex: none; width: 40px; height: 40px; padding: 2px; object-fit: contain; border-radius: var(--radius-sm); background: var(--group); forced-color-adjust: none; }
 .logo[data-large] { width: 96px; height: 96px; padding: var(--space-xs); border: 1px solid var(--c-separator); border-radius: var(--radius-md); }
 /* Feiner Rand, damit Weiß auf hellem Grund als Farbe zu erkennen ist. */
 .stripe {
   display: flex; width: 72px; height: 6px; overflow: hidden; border: 1px solid var(--c-separator); border-radius: var(--radius-full);
-  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  forced-color-adjust: none; print-color-adjust: exact; -webkit-print-color-adjust: exact;
 }
 .stripe > span { flex: 1; }
