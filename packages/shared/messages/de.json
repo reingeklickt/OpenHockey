@@ -2732,6 +2732,7 @@
     "karriereLaden": "Karrieredatei herunterladen",
     "karriereNichtErinnert": "Die Familie wurde noch nicht an die Karrieredatei erinnert.",
     "karriereErstErinnert": "Die Familie wurde erst am {date} an die Karrieredatei erinnert.",
+    "karriereOffenAlle": "{count, plural, one {Die Familie wurde} other {Alle Familien wurden}} noch nicht oder erst in den letzten {days} Tagen an die Karrieredatei erinnert.",
     "karriereOffen": "Noch nicht oder erst in den letzten {days} Tagen an die Karrieredatei erinnert: {names}.",
     "anonymisierenFrage": "{names}. Namen, Geburtstag (bis auf das Jahr), Profilangaben und Verknüpfungen werden gelöscht. Das lässt sich nicht rückgängig machen.",
     "abSaisonstart": " (ab Saisonstart)",

@@ -35,6 +35,7 @@ const ROLE_L: Record<string, string> = STAFF_ROLE_L;
 const deDay = (iso: string) => new Date(iso).toLocaleDateString(appLocale());
 /** Familie nicht oder erst kürzlich an die Karrieredatei erinnert: vor dem Anonymisieren darauf hinweisen. */
 const careerOpen = (p: Player) => !!p.career && (!p.career.remindedAt || Date.now() - Date.parse(p.career.remindedAt) < CAREER_REMINDER_FRESH_DAYS * 86400_000);
+const names = (list: Player[]) => list.map((p) => `${p.firstName} ${p.lastName}`).join(", ");
 /** So viele Treffer zeigt die Personenauswahl im Trainerstab; darüber hilft die Suche. */
 const PEOPLE_LIMIT = 50;
 const ACCOUNT_DE = localizedAt("stammdaten.accountDe", ["active", "invited", "pending"] as const);
@@ -114,6 +115,7 @@ export default function Stammdaten() {
   const todayIso = new Date().toISOString().slice(0, 10);
   const formerCount = (players?.players ?? []).filter((p) => p.formerSince).length;
   const due = (players?.players ?? []).filter((p) => p.reviewDueOn && p.reviewDueOn <= todayIso);
+  const careerMissing = due.filter(careerOpen);
   // Vereinfachung 21.12. (N6): fehlende Einwilligungen als eine Zahl mit Filter statt als Pille in jeder Zeile.
   const noConsentCount = (players?.players ?? []).filter((p) => p.consent === false).length;
   const soonCount = (players?.players ?? []).filter((p) => p.ageLimitSoon || p.ageLimitReached).length;
@@ -372,8 +374,9 @@ export default function Stammdaten() {
               <Actions>
                 <Button variant="danger" onPress={async () => {
                   if (!(await confirm({ title: tr("anonymisieren3", { v1: due.length === 1 ? tr("einenEhemaligen") : tr("ehemalige", { length: due.length }) }), danger: true, confirm: tr("anonymisieren"),
-                    message: tx()("stammdaten.anonymisierenFrage", { names: due.map((p) => `${p.firstName} ${p.lastName}`).join(", ") })
-                      + (due.some(careerOpen) ? ` ${tr("karriereOffen", { days: CAREER_REMINDER_FRESH_DAYS, names: due.filter(careerOpen).map((p) => `${p.firstName} ${p.lastName}`).join(", ") })}` : "") }))) return;
+                    // Der Hinweis steht vorn: Bei vielen Namen blättert der Text, und das Ende sieht nicht jeder.
+                    message: (careerMissing.length === 0 ? "" : `${careerMissing.length === due.length ? tr("karriereOffenAlle", { count: due.length, days: CAREER_REMINDER_FRESH_DAYS }) : tr("karriereOffen", { days: CAREER_REMINDER_FRESH_DAYS, names: names(careerMissing) })} `)
+                      + tx()("stammdaten.anonymisierenFrage", { names: names(due) }) }))) return;
                   act(() => api("/players/anonymize-bulk", { method: "POST", body: { playerIds: due.map((p) => p.id) } }), tr("ehemaligeAnonymisiert", { count: due.length }));
                 }}>{tr("faelligeAnonymisieren", { length: due.length })}</Button>
               </Actions>
