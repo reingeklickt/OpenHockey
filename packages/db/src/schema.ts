@@ -3,6 +3,8 @@ import {
   bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
+import type { ProposalKind, RemoteGame } from "@openhockey/shared";
+
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 /** Binärdaten (M13: Bilder an Übungen). */
@@ -119,7 +121,7 @@ export const clubs = pgTable("clubs", {
 export const clubSettings = pgTable("club_settings", {
   clubId: uuid("club_id").primaryKey().references(() => clubs.id, { onDelete: "cascade" }),
   parentProxyAgeLimit: integer("parent_proxy_age_limit").notNull().default(16),
-  /** AES-256-GCM, Format v1:<iv>:<tag>:<ciphertext> (base64). Nur Admin, nie im Klartext ausgeben. */
+  /** Veraltet (M23): nie benutzt, ersetzt durch `connections`. Fällt eine Version später weg, damit der Rückweg auf 0.12 offen bleibt. */
   hockeydataApiKeyEncrypted: text("hockeydata_api_key_encrypted"),
   hockeydataEnabled: boolean("hockeydata_enabled").notNull().default(false),
   /** Einwilligungstext für Eltern (M4). NULL: keine Einwilligung abgefragt. Version steigt bei jeder Änderung. */
@@ -1545,6 +1547,104 @@ export const fitnessConnections = pgTable(
     foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "fitness_connections_player_club_fk" }).onDelete("cascade"),
     check("fitness_connections_error_chk", sql`${t.lastError} in ('reauth', 'unavailable')`),
     check("fitness_connections_ended_chk", sql`(${t.playerId} is null) = (${t.endedAt} is not null)`),
+  ],
+);
+
+/**
+ * M23 Teil B: Verbindung zu einem fremden System (z. B. dem des Verbands). Ein Verein kann mehrere haben, auch zum selben Anbieter
+ * mit eigenem Schlüssel. Zugangsdaten per secretbox verschlüsselt, nie ausgeben.
+ */
+export const connections = pgTable(
+  "connections",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    name: text("name").notNull(),
+    credentialsEnc: text("credentials_enc").notNull(),
+    credentialsAt: ts("credentials_at").notNull().defaultNow(),
+    /** Tag der schriftlichen Bestätigung durch Liga oder Verband, falls der Anbieter sie verlangt. */
+    approvedOn: date("approved_on"),
+    enabled: boolean("enabled").notNull().default(false),
+    nextSyncAt: ts("next_sync_at").notNull().defaultNow(),
+    /** Letzter Versuch, auch ein gescheiterter („Jetzt abrufen“ höchstens alle zehn Minuten). */
+    lastTryAt: ts("last_try_at"),
+    lastSyncAt: ts("last_sync_at"),
+    /** `reauth`: Zugangsdaten abgelehnt. `unavailable`: nicht erreichbar oder Antwort unbrauchbar, der nächste Versuch läuft von selbst. */
+    lastError: text("last_error"),
+    /** Seit wann der Abruf scheitert, und wann die Admins davon erfahren haben (einmal je Störung). */
+    failingSince: ts("failing_since"),
+    notifiedAt: ts("notified_at"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("connections_id_club_uq").on(t.id, t.clubId),
+    index("connections_club_idx").on(t.clubId),
+    index("connections_due_idx").on(t.nextSyncAt).where(sql`${t.enabled}`),
+    check("connections_error_chk", sql`${t.lastError} in ('reauth', 'unavailable')`),
+  ],
+);
+
+/** M23 Teil B: welches Team (je Saison) welchem Team in welchem Wettbewerb beim Anbieter entspricht. Ein Team kann mehrere haben (Liga, Pokal). */
+export const connectionTeamLinks = pgTable(
+  "connection_team_links",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull(),
+    connectionId: uuid("connection_id").notNull(),
+    teamId: uuid("team_id").notNull(),
+    remoteCompetitionId: text("remote_competition_id").notNull(),
+    remoteTeamId: text("remote_team_id").notNull(),
+    /** Name beim Anbieter, zur Anzeige. */
+    label: text("label").notNull(),
+  },
+  (t) => [
+    uniqueIndex("connection_team_links_uq").on(t.connectionId, t.teamId, t.remoteCompetitionId, t.remoteTeamId),
+    uniqueIndex("connection_team_links_id_club_uq").on(t.id, t.clubId),
+    index("connection_team_links_team_idx").on(t.teamId),
+    foreignKey({ columns: [t.connectionId, t.clubId], foreignColumns: [connections.id, connections.clubId], name: "connection_team_links_connection_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "connection_team_links_team_fk" }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * M23 Teil B: Eingang für Spiele von außen. Der Abruf schreibt nur hierher; Termine und Spiele ändert erst eine Person. Gegner nur als
+ * Teamname, nie Personen. `accepted`, `proposal`, `dismissed`: Stand im neutralen Format (`RemoteGame`), immer als Ganzes geschrieben.
+ */
+export const connectionGameLinks = pgTable(
+  "connection_game_links",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull(),
+    connectionId: uuid("connection_id").notNull(),
+    remoteGameId: text("remote_game_id").notNull(),
+    /** Spielen zwei eigene Teams gegeneinander, hat jedes seinen Eintrag. */
+    teamId: uuid("team_id").notNull(),
+    /** Zuordnung, über die das Spiel kam. NULL: Die Zuordnung ist entfernt, das übernommene Spiel bleibt. */
+    teamLinkId: uuid("team_link_id"),
+    /** NULL: noch nicht übernommen, oder das Spiel wurde hier gelöscht. */
+    gameId: uuid("game_id"),
+    accepted: jsonb("accepted").$type<RemoteGame>(),
+    proposalKind: text("proposal_kind").$type<ProposalKind>(),
+    proposal: jsonb("proposal").$type<RemoteGame>(),
+    dismissedKind: text("dismissed_kind").$type<ProposalKind>(),
+    dismissed: jsonb("dismissed").$type<RemoteGame>(),
+    seenAt: ts("seen_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("connection_game_links_uq").on(t.connectionId, t.remoteGameId, t.teamId),
+    /** Je Verbindung gehört ein Spiel zu höchstens einem Eintrag. */
+    uniqueIndex("connection_game_links_game_uq").on(t.connectionId, t.gameId),
+    index("connection_game_links_game_idx").on(t.gameId),
+    index("connection_game_links_open_idx").on(t.teamId).where(sql`${t.proposalKind} is not null`),
+    foreignKey({ columns: [t.connectionId, t.clubId], foreignColumns: [connections.id, connections.clubId], name: "connection_game_links_connection_fk" }).onDelete("cascade"),
+    foreignKey({ columns: [t.teamId, t.clubId], foreignColumns: [teams.id, teams.clubId], name: "connection_game_links_team_fk" }).onDelete("cascade"),
+    // In der Migration steht `ON DELETE SET NULL (team_link_id)` bzw. `(game_id)`: club_id bleibt.
+    foreignKey({ columns: [t.teamLinkId, t.clubId], foreignColumns: [connectionTeamLinks.id, connectionTeamLinks.clubId], name: "connection_game_links_team_link_fk" }).onDelete("set null"),
+    foreignKey({ columns: [t.gameId, t.clubId], foreignColumns: [games.id, games.clubId], name: "connection_game_links_game_fk" }).onDelete("set null"),
+    check("connection_game_links_kind_chk", sql`${t.proposalKind} in ('new', 'changed', 'cancelled', 'missing') and ${t.dismissedKind} in ('new', 'changed', 'cancelled', 'missing')`),
+    check("connection_game_links_proposal_chk", sql`(${t.proposal} is not null) = (${t.proposalKind} is not null and ${t.proposalKind} <> 'missing')`),
   ],
 );
 

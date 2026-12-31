@@ -25,6 +25,7 @@ interface Result {
 /** Saisonwechsel als Assistent: Teams fortführen, Aufrücken und Austritte festlegen, Vorschau, dann ausführen. */
 export default function Saisonwechsel() {
   const tr = useTranslations("saisonwechsel");
+  const ta = useTranslations("anschluesse");
   const me = useMe();
   const confirm = useConfirm();
   const [seasons, setSeasons] = useState<Season[]>([]);
@@ -124,6 +125,7 @@ export default function Saisonwechsel() {
   if (done) return (
     <Shell title={tr("saisonwechsel")}>
       <Notice tone="success">{tr("saisonwechselDurchgefuehrtGueltigAb", { v1: when(done.effectiveAt), moved: done.moved, left: done.left })} {done.left === 1 ? tr("austritt") : tr("austritte")}{tr("offeneWechselantraegeErledigt", { closedRequests: done.closedRequests })}</Notice>
+      {me?.modules.includes("connections") && <Notice tone="info">{ta("titel")}: {ta("jeSaison")}</Notice>}
       <p><a href="/stammdaten">{tr("zuDenStammdaten")}</a></p>
     </Shell>
   );

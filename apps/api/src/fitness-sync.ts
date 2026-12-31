@@ -2,7 +2,8 @@ import { Logger } from "@nestjs/common";
 import { and, eq, inArray, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 import { FITNESS_CSV_COLUMNS, fitnessPurpose, fitnessSource, WELLNESS_RETENTION_DAYS, type FitnessCloudId } from "@openhockey/shared";
 import { decryptSecret, loadModules, playerTeamIdsAt, schema as s, seedMetricTemplate, type Db, type Tx } from "@openhockey/db";
-import { CloudAuthError, type FitnessCloud } from "./adapters/fitness-cloud";
+import { CloudAuthError } from "./adapters/errors";
+import type { FitnessCloud } from "./adapters/fitness-cloud";
 import { consentStates } from "./sensitive-consent";
 
 const HOUR = 3600_000, DAY = 24 * HOUR;

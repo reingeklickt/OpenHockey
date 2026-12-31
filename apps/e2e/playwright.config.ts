@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const WEB = 3100, API = 3101, SMTP = 1025, MAIL_HTTP = 8026, FITNESS = 8027, EXTENSION = 8090;
+const WEB = 3100, API = 3101, SMTP = 1025, MAIL_HTTP = 8026, FITNESS = 8027, EXTENSION = 8090, ASSOCIATION = 8028;
+/** M23 Teil B: Nachbau eines Verbandssystems; verbandsdaten.spec.ts setzt dort den Spielplan. */
+export const ASSOCIATION_URL = `http://127.0.0.1:${ASSOCIATION}`;
 /** #55: Analyse-Dienst; video.spec.ts startet dort einen Ersatz. */
 export const E2E_ANALYSIS = { port: 8095, secret: "e2e-analyse-e2e-analyse-e2e-analyse" };
 const DB = process.env.E2E_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/openhockey_e2e";
@@ -53,6 +55,13 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
+      // M23 Teil B: Nachbau eines Verbandssystems.
+      command: "pnpm exec tsx association-provider.ts",
+      url: `${ASSOCIATION_URL}/`,
+      env: { ASSOCIATION_PORT: String(ASSOCIATION) },
+      reuseExistingServer: !process.env.CI,
+    },
+    {
       // #56: Beispiel-Erweiterung (ohne Schlüssel antwortet sie mit 400, das zählt als erreichbar).
       command: "node server.mjs",
       cwd: EXAMPLE,
@@ -73,7 +82,7 @@ export default defineConfig({
         // #324: Die Pflicht zum zweiten Faktor prüfen die API-Tests; zweiter-faktor.spec.ts prüft Einrichten und Anmelden.
         MFA_ENFORCE: "0",
         IMPRINT_URL: "https://verein.example/impressum", PRIVACY_URL: "https://verein.example/datenschutz",
-        VIDEO_DIR: E2E_VIDEO_DIR, EXTENSIONS_DIR, VIDEO_ANALYSIS_URL: `http://127.0.0.1:${E2E_ANALYSIS.port}`, VIDEO_ANALYSIS_SECRET: E2E_ANALYSIS.secret, FITNESS_TEST_CLOUD_URL: `http://127.0.0.1:${FITNESS}`,
+        VIDEO_DIR: E2E_VIDEO_DIR, EXTENSIONS_DIR, VIDEO_ANALYSIS_URL: `http://127.0.0.1:${E2E_ANALYSIS.port}`, VIDEO_ANALYSIS_SECRET: E2E_ANALYSIS.secret, FITNESS_TEST_CLOUD_URL: `http://127.0.0.1:${FITNESS}`, CONNECTION_TEST_URL: ASSOCIATION_URL,
       },
       stdout: "pipe",
     },

@@ -298,8 +298,8 @@ Keine offene Lücke: Jeder Weg hat einen geplanten Test und eine sichtbare Meldu
 
 | Nr. | Frage | Empfehlung | Stand |
 |---|---|---|---|
-| D1 | Womit beginnen, solange kein Schlüssel da ist? | Spielerpass und Anschluss-Kern jetzt, hockeydata-Modul mit echtem Schlüssel | offen |
-| D2 | Änderungen vom Verband automatisch übernehmen? | als Vorschlag, der Trainerstab bestätigt | offen |
+| D1 | Womit beginnen, solange kein Schlüssel da ist? | Spielerpass und Anschluss-Kern jetzt, hockeydata-Modul mit echtem Schlüssel | entschieden 31.12.2026: wie empfohlen |
+| D2 | Änderungen vom Verband automatisch übernehmen? | als Vorschlag, der Trainerstab bestätigt | entschieden 31.12.2026: wie empfohlen |
 
 Neue Abhängigkeiten: keine.
 
@@ -309,12 +309,20 @@ Größe eines Teils (über 8 Dateien) ist bewusst: Ein neuer Bereich berührt Sc
 
 - [x] **T1 (P1)** Teil A, gebaut am 31.12.2026 (eigenes Recht `pass:view`, damit Gruppen mit Blick ins Profil wie die Physiotherapie keine Pässe sehen; „fehlt“ im Kader nur in Teams, die Pässe pflegen): `player_passes`, Profil, Kaderhinweis, CSV-Bereich, Auskunft, Anonymisieren, Löschfrist (F1)
       Spalten vorher mit einer Beispieldatei aus dem Vereinsportal abgleichen, falls es einen Export gibt (nur Kopfzeile, keine echten Personen)
-- [ ] **T2 (P1)** Teil B: `game-import.ts` mit Regressionstests, CSV-Wege umstellen (F7)
-- [ ] **T3 (P1)** Teil B: `updateEvent()` und `adapters/errors.ts` herauslösen (F8, F9)
-- [ ] **T4 (P1)** Teil B: Tabellen, Provider-Schnittstelle, Abruf, Vergleich, Eingang (F3, F4, F5, F10)
-- [ ] **T5 (P1)** Teil B: Einstellungen „Anschlüsse“, Vorschläge unter „Spiele“, Datenschutz-Unterlagen
+- [x] **T2 (P1)** Teil B, gebaut am 31.12.2026: `game-import.ts` mit Regressionstests, CSV-Wege umstellen (F7)
+- [x] **T3 (P1)** Teil B, gebaut am 31.12.2026: `updateEvent()` und `adapters/errors.ts` herauslösen (F8, F9)
+- [x] **T4 (P1)** Teil B, gebaut am 31.12.2026: Tabellen, Provider-Schnittstelle, Abruf, Vergleich, Eingang (F3, F4, F5, F10)
+- [x] **T5 (P1)** Teil B, gebaut am 31.12.2026: Einstellungen „Anschlüsse“, Vorschläge unter „Spiele“, Datenschutz-Unterlagen
 - [ ] **T6 (P1)** Teil C: Provider hockeydata, Zuordnung der Spieler, nach D1 (F2)
 - [ ] **T7 (P2)** Version danach: Spalten `hockeydata_*` löschen (F6)
+
+Abweichungen beim Bauen von Teil B (Migration 0062):
+
+- `connection_game_links` hat eine eigene `id`; Verbindung, Kennung und Team sind zusammen eindeutig. So bleibt die Adresse eines Vorschlags kurz.
+- „Verknüpfen“ ist kein gespeicherter Zustand. Ähnliche Spiele werden beim Anzeigen gesucht, sonst zeigte der Eingang veraltete Treffer.
+- Jeder Vorschlag trägt einen Fingerabdruck seines Stands. Wer etwas übernimmt, das sich inzwischen geändert hat, bekommt den neuen Stand gezeigt.
+- Der Bereich lässt sich erst einschalten, wenn ein Anbieter eingebaut ist; bis dahin steht er als geplant da.
+- Ein Anschluss per Kalender-Abo ist nicht dabei: Er bräuchte frei eingetragene Adressen, und die Adressen der Anbieter sind bewusst fest (Abschnitt 9).
 
 Reihenfolge: T1 ist unabhängig und kann parallel zu T2 und T3 laufen. Danach T4, T5, T6.
 
@@ -334,15 +342,13 @@ REALITY: pr-count pass Drei PRs, einer je Teil docs/M23-Plan.md:61
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |---|---|---|---|---|---|
-| Eng Review | `/plan-eng-review` | Aufbau und Tests | 1 | ISSUES OPEN (PLAN) | 10 Funde, alle eingearbeitet, 2 Entscheidungen offen |
-| Outside Voice | in `/plan-eng-review` | unabhängige zweite Sicht | 1 | ISSUES OPEN | 8 Funde, alle eingearbeitet |
+| Eng Review | `/plan-eng-review` | Aufbau und Tests | 1 | CLEAR (PLAN) | 10 Funde, alle eingearbeitet, beide Entscheidungen getroffen |
+| Outside Voice | in `/plan-eng-review` | unabhängige zweite Sicht | 1 | CLEAR | 8 Funde, alle eingearbeitet |
 | CEO Review | `/plan-ceo-review` | Umfang | 0 | — | — |
 | Design Review | `/plan-design-review` | Oberfläche | 0 | — | — |
 
 **OUTSIDE COVERAGE:** Zweite Sicht durch ein eigenes Modell derselben Familie; ein anderes KI-System war nicht verfügbar.
 
-**VERDICT:** Teil A (Spielerpass) ist baubereit. Teil B und C nach D1 und D2.
+**VERDICT:** Teil A und B sind gebaut. Teil C wartet auf Schlüssel, Zustimmung der Liga und echte Beispielantworten.
 
-**UNRESOLVED DECISIONS:**
-- D1 Womit beginnen, solange kein Schlüssel da ist (Empfehlung: Spielerpass und Anschluss-Kern)
-- D2 Änderungen vom Verband automatisch oder als Vorschlag (Empfehlung: Vorschlag)
+NO UNRESOLVED DECISIONS
