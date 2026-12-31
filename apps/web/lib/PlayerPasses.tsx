@@ -41,7 +41,6 @@ export function PlayerPasses({ p, onChange }: { p: Profile; onChange: () => void
           }>{x.number}</Row>
         ))}
       </GroupedList>
-      {error && <Notice tone="error">{error}</Notice>}
       {p.canManage && !open && <Actions><Button onPress={() => { setError(""); setOpen("new"); }}><Plus size={18} aria-hidden />{t("eintragenTitel")}</Button></Actions>}
       {p.canManage && open && (
         <Surface as="form" key={edit?.id ?? "new"} className={s.form} aria-label={t(edit ? "aendernTitel" : "eintragenTitel")} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
@@ -63,6 +62,7 @@ export function PlayerPasses({ p, onChange }: { p: Profile; onChange: () => void
           </div>
           <datalist id={listId}>{p.passAssociations.map((a) => <option key={a} value={a} />)}</datalist>
           <p className={s.sub}>{t("hinweis")}</p>
+          {error && <Notice tone="error">{error}</Notice>}
           <Actions>
             <Button variant="primary" type="submit">{t(edit ? "speichern" : "eintragen")}</Button>
             <Button onPress={() => setOpen(null)}>{t("abbrechen")}</Button>
