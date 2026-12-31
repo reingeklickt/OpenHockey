@@ -17,6 +17,12 @@ test.describe("Darstellung (Theme)", () => {
     await expect(html).toHaveAttribute("data-contrast", "more");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 16, 18)");
 
+    // Papier bleibt hell, auch bei eigener Wahl „Dunkel“ (QA 31.12.: blasse Schrift auf Ausdrucken).
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(page.locator("body")).toHaveCSS("color", "rgb(0, 0, 0)");
+    await page.emulateMedia({ media: "screen" });
+
     // Gilt sofort ab dem ersten Zeichnen der nächsten Seite (Skript im <head>), ohne Konto-Speicherung.
     await page.reload();
     await expect(html).toHaveAttribute("data-theme", "dark");
@@ -27,5 +33,8 @@ test.describe("Darstellung (Theme)", () => {
     await expect(html).not.toHaveAttribute("data-theme", /.*/);
     await expect(html).not.toHaveAttribute("data-contrast", /.*/);
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(242, 244, 246)");
+    // Dasselbe, wenn das Gerät auf Dunkel steht.
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    await expect(page.locator("body")).toHaveCSS("color", "rgb(0, 0, 0)");
   });
 });
