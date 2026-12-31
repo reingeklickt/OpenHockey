@@ -5,6 +5,8 @@ import { formatLocal, intlLocale, toLocale, translateServerText, type Locale } f
 import { decryptSecret, isReminderKind, isTestEmail, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
+import { careerHolders } from "./career-reminder";
+import { formerSince } from "./former";
 import { mailRatePerMinute, type Mail, type SendMail } from "./mailer";
 import { renderMail, type MailPayload } from "./mail-texts";
 import { sweepSurveyRounds } from "./survey-rounds";
@@ -228,8 +230,12 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         const [pl] = q.playerId ? await this.db.select({ id: s.players.id, firstName: s.players.firstName, userId: s.players.userId }).from(s.players)
           .where(and(eq(s.players.id, q.playerId), eq(s.players.clubId, n.clubId), isNull(s.players.anonymizedAt))) : [];
         if (!pl) return null; // inzwischen anonymisiert: keine Datei mehr
+        // Seit dem Einreihen kann sich der Zugang geändert haben oder der Spieler wieder ein Team haben.
+        const now = new Date();
+        if (!(await formerSince(this.db, [pl.id], now, "UTC")).has(pl.id) || !(await careerHolders(this.db, n.clubId, [pl.id], now)).get(pl.id)?.includes(user.id)) return null;
         const self = pl.userId === user.id;
-        const link = `${web}/spieler/${pl.id}`;
+        // Mit Verein: Nach einem Wechsel ist oft schon der neue ausgewählt, dort gibt es diesen Spieler nicht.
+        const link = `${web}/spieler/${pl.id}?club=${encodeURIComponent(n.clubId)}`;
         if (en) {
           const due = q.dueOn ? ` The club may delete the data from ${q.dueOn.split("-").reverse().join("/")}.` : " The club may delete the data at some point.";
           return mail(self ? "Save your career file" : `Save ${pl.firstName}'s career file`,

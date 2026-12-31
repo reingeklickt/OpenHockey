@@ -448,6 +448,8 @@ describe("Erinnerung vor dem Anonymisieren", () => {
     const mail = sent.find((m) => m.text.includes(id))!;
     expect(mail).toMatchObject({ to: "eltern@testverein.test", subject: "OpenHockey: Karrieredatei von Emil sichern" });
     expect(mail.text).toMatch(/Ab dem \d\d\.\d\d\.\d{4} kann der Verein die Daten löschen/);
+    // Nach einem Vereinswechsel ist oft schon der neue Verein ausgewählt: Der Link nennt den alten.
+    expect(mail.text).toContain(`${ORIGIN}/spieler/${id}?club=${clubId}`);
     expect((await file(parent, id)).sections).toHaveLength(1);
     const kader = await login("kader@testverein.test");
     expect(await career(id, kader)).toBeNull();
@@ -524,6 +526,17 @@ describe("Erinnerung vor dem Anonymisieren", () => {
     await file(parent, big);
     await worker.reminders.careerReminders(noon(27));
     expect(await mails(big)).toHaveLength(1);
+  });
+
+  it("vor dem Versand Zugang verloren oder wieder im Team: keine Mail", async () => {
+    const [cut, back] = [await former(200, { firstName: "Greta" }), await former(200, { firstName: "Hanno" })];
+    await remind(cut).expect(201);
+    await remind(back).expect(201);
+    await db.update(s.parentPlayerLinks).set({ validTo: new Date() }).where(eq(s.parentPlayerLinks.playerId, cut));
+    await db.insert(s.teamMemberships).values({ playerId: back, teamId, validFrom: new Date() });
+    sent.length = 0;
+    await worker.runOnce();
+    expect(sent.filter((m) => /Greta|Hanno/.test(m.text))).toEqual([]);
   });
 
   it("vor dem Versand anonymisiert: keine Mail; eigenes Konto wird mit du angesprochen", async () => {
