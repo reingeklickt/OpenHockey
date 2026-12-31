@@ -91,6 +91,11 @@ test.describe.serial("M23: Anschluss an ein Verbandssystem", () => {
     await schedule(page, [game("v1", { startsAt: at(201), location: "Ausweichhalle" }), game("v2", { startsAt: at(207), opponent: "SC Terminoffen", home: false, timeConfirmed: false, location: null }), game("v4", { startsAt: at(221), opponent: "TSV Zweitspiel", status: "cancelled" })]);
     await login(page, users.admin);
     await page.goto("/einstellungen");
+    const headers = { origin: new URL(page.url()).origin };
+    const venue = await (await page.request.post("/api/venues", { headers, data: { name: "Ausweichhalle" } })).json();
+    const teams = (await (await page.request.get("/api/me")).json()).teams as { id: string; name: string }[];
+    const busy = await page.request.post(`/api/teams/${teams.find((x) => x.name === "U11 A")!.id}/events`, { headers, data: { type: "training", startsAt: at(201), endsAt: at(201).replace("T15", "T16"), venueId: venue.id } });
+    expect(busy.ok()).toBe(true);
     // Neuer Schlüssel hebt die Wartezeit von zehn Minuten auf.
     const item = settings(page).getByRole("listitem").filter({ hasText: "Landesverband" });
     await item.getByRole("button", { name: "Ändern: Landesverband" }).click();
@@ -102,9 +107,15 @@ test.describe.serial("M23: Anschluss an ein Verbandssystem", () => {
     const moved = proposals(page).getByRole("listitem", { name: "Gegen EV Verbandsstadt" });
     await expect(moved.getByRole("checkbox", { name: /^Ort: Ausweichhalle/ })).toBeChecked();
     await expect(moved).toContainText("bisher Verbandshalle");
+    // Halle belegt: Die Warnung gilt nur für diese Auswahl. Wer danach etwas abwählt, übernimmt nicht aus Versehen den alten Stand.
+    await moved.getByRole("button", { name: "Übernehmen" }).click();
+    await expect(moved.getByRole("button", { name: "Trotzdem übernehmen" })).toBeVisible();
     await moved.getByRole("checkbox", { name: /^Beginn:/ }).click();
+    await expect(moved.getByRole("button", { name: "Trotzdem übernehmen" })).toHaveCount(0);
     await moved.getByRole("button", { name: "Übernehmen" }).click();
     await expect(page.getByRole("link", { name: /EV Verbandsstadt/ })).toContainText("Ausweichhalle");
+    await page.request.post(`/api/events/${(await busy.json())[0].id}/cancel`, { headers });
+    await page.request.patch(`/api/venues/${venue.id}`, { headers, data: { archived: true } });
     const off = proposals(page).getByRole("listitem", { name: "Gegen TSV Zweitspiel" });
     await expect(off).toContainText("Beim Verband abgesagt");
     await off.getByRole("button", { name: "Ausblenden" }).click();

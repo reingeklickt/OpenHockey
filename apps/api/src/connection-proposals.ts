@@ -199,11 +199,11 @@ async function applyCreate(tx: Tx, a: ActorContext, team: Team, p: Open, item: E
   if (team.archivedAt && startsAt >= team.archivedAt) throw new ConflictException("Das Team ist ab diesem Zeitpunkt archiviert (Saison beendet)");
   const location = remote.location ?? defaultLocation(remote.home, remote.opponent);
   const venueId = await venueNamed(tx, a, location, remote.home);
-  if (venueId) await checkVenue(tx, a.clubId, team.id, venueId, [{ startsAt, endsAt }], allowConflict, tz);
+  const w = venueId ? await checkVenue(tx, a.clubId, team.id, venueId, [{ startsAt, endsAt }], allowConflict, tz) : null;
   const result = remote.status === "final" && remote.score && startsAt < now ? resultOf(remote.score, now) : undefined;
   const [c] = await createGames(tx, a, [{ team, startsAt, endsAt, opponent: remote.opponent, home: remote.home, location, venueId, competition: remote.competition, externalId: null, result }]);
   await saveLink(tx, p.link.id, { gameId: c!.gameId, accepted: { ...remote, startsAt: startsAt.toISOString(), ...(result ? {} : { status: "planned", score: null }) } });
-  return { event: c!.event, audit: { action: "create", gameId: c!.gameId, eventId: c!.event.id } };
+  return { event: c!.event, audit: { action: "create", gameId: c!.gameId, eventId: c!.event.id, ...(w?.conflicts ? { venueConflicts: w.conflicts } : {}), ...(w?.outsideSlots ? { outsideIceSlots: w.outsideSlots } : {}) } };
 }
 
 async function applyLink(tx: Tx, a: ActorContext, team: Team, p: Open, gameId: string, tz: string, now: Date): Promise<Applied> {

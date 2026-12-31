@@ -78,7 +78,7 @@ export function GameProposals({ teamId, tz, onChange }: { teamId: string; tz: st
       {info.proposals.length > 0 && (
         <ul className={s.list}>
           {info.proposals.map((p) => (
-            <Item key={`${p.id}-${p.state}`} p={p} info={info} tz={tz} busy={busy} title={title} when={when} apply={apply} dismiss={dismiss}
+            <Item key={`${p.id}-${p.state}`} p={p} info={info} tz={tz} busy={busy} title={title} when={when} apply={apply} dismiss={dismiss} onEdit={() => setConflict(null)}
               conflict={conflict?.item.id === p.id ? conflict : null} />
           ))}
         </ul>
@@ -87,9 +87,11 @@ export function GameProposals({ teamId, tz, onChange }: { teamId: string; tz: st
   );
 }
 
-function Item({ p, info, tz, busy, title, when, apply, dismiss, conflict }: {
+function Item({ p, info, tz, busy, title, when, apply, dismiss, onEdit, conflict }: {
   p: Proposal; info: Info; tz: string; busy: boolean; title: (g: { home: boolean | null; opponent: string }) => string; when: (r: RemoteGame) => string;
-  apply: (items: Item[], allowConflict?: boolean) => Promise<void>; dismiss: (p: Proposal) => Promise<void>; conflict: { item: Item; data: VenueWarning } | null;
+  apply: (items: Item[], allowConflict?: boolean) => Promise<void>; dismiss: (p: Proposal) => Promise<void>;
+  /** Andere Auswahl oder Uhrzeit: Eine Hallenwarnung gilt nicht mehr, die Halle wird neu geprüft. */
+  onEdit: () => void; conflict: { item: Item; data: VenueWarning } | null;
 }) {
   const t = useTranslations("anschluesse");
   const r = p.remote;
@@ -124,7 +126,7 @@ function Item({ p, info, tz, busy, title, when, apply, dismiss, conflict }: {
           {p.changes.map((c) => (
             <label key={c.field} className={s.field}>
               <input type="checkbox" checked={chosen.includes(c.field)} disabled={!allowed(c.field)}
-                onChange={(e) => setChosen(e.target.checked ? [...chosen, c.field] : chosen.filter((x) => x !== c.field))} />
+                onChange={(e) => { setChosen(e.target.checked ? [...chosen, c.field] : chosen.filter((x) => x !== c.field)); onEdit(); }} />
               <span>{t(`feld.${c.field}`)}: <strong>{next(c.field)}</strong><span className={s.old}>{t("vorher", { wert: now(c.field) })}{c.manual ? `, ${t("vonHand")}` : ""}</span></span>
             </label>
           ))}
@@ -132,7 +134,7 @@ function Item({ p, info, tz, busy, title, when, apply, dismiss, conflict }: {
       )}
       {(p.kind === "cancelled" || p.kind === "missing") && <p className={s.sub}>{t(p.kind === "cancelled" ? "abgesagtText" : "fehltText")}</p>}
       {open && ((p.kind === "new" && info.canCreate) || chosen.includes("time")) && (
-        <div className={s.time}><Field label={t("uhrzeit")} type="time" value={time} hint={t("uhrzeitHinweis")} onChange={(e) => setTime(e.target.value)} /></div>
+        <div className={s.time}><Field label={t("uhrzeit")} type="time" value={time} hint={t("uhrzeitHinweis")} onChange={(e) => { setTime(e.target.value); onEdit(); }} /></div>
       )}
       {p.candidates.length > 0 && (<>
         <p className={s.sub}>{t("vielleichtDa")}</p>

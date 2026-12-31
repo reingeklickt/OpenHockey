@@ -66,6 +66,8 @@ export class ConnectionSync {
     await this.db.transaction(async (tx) => {
       const [still] = await tx.select().from(c).where(eq(c.id, id)).for("update");
       if (!still || !(await this.allowed(tx, still))) return;
+      // Inzwischen neue Zugangsdaten: Diese Antwort gehört zu den alten. Der nächste Lauf ist schon fällig.
+      if (still.credentialsEnc !== conn.credentialsEnc) return;
       const emptied = await this.store(tx, still, fetched.answers, tz, now);
       const failure: Failure | null = fetched.failure ?? (emptied ? { error: "unavailable", retryAfterMs: null } : null);
       if (failure) await this.failed(tx, still, failure, now);
@@ -132,7 +134,8 @@ export class ConnectionSync {
           if (d.kind) inserts.push({ clubId: c.clubId, connectionId: c.id, remoteGameId: remote.id, teamId: link.teamId, teamLinkId: link.id, proposalKind: d.kind, proposal: remote, seenAt: now });
           continue;
         }
-        const back = row.dismissedKind === "missing" || (row.dismissedKind === "cancelled" && remote.status !== "cancelled");
+        // Gilt der neue Stand als übernommen, ist eine ältere Ablehnung überholt; sonst käme ein hier gelöschtes Spiel als neu zurück.
+        const back = d.settled || row.dismissedKind === "missing" || (row.dismissedKind === "cancelled" && remote.status !== "cancelled");
         await tx.update(g).set({
           teamLinkId: link.id, seenAt: now, proposalKind: d.kind, proposal: d.kind ? remote : null, ...(d.settled ? { accepted: remote } : {}),
           dismissedKind: back ? null : row.dismissedKind, dismissed: back ? null : d.dismissed,

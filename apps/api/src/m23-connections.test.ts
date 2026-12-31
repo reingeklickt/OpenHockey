@@ -28,7 +28,8 @@ const at = (days: number, hour = 16) => { const d = new Date(Date.now() + days *
 
 const remote = {
   status: 200, headers: {} as Record<string, string>, raw: null as string | null, calls: [] as string[], games: {} as Record<string, RemoteGame[]>,
-  reset() { Object.assign(this, { status: 200, headers: {}, raw: null, calls: [], games: {} }); },
+  onCall: null as (() => void) | null, hold: null as Promise<void> | null,
+  reset() { Object.assign(this, { onCall: null, hold: null, status: 200, headers: {}, raw: null, calls: [], games: {} }); },
 };
 const rg = (id: string, x: Partial<RemoteGame> = {}): RemoteGame => ({ id, startsAt: at(30), timeConfirmed: true, opponent: "EV Nordstadt", home: true, location: "Eishalle", competition: "Landesliga", status: "planned", score: null, ...x });
 
@@ -45,12 +46,14 @@ async function login(email: string) {
 }
 
 beforeAll(async () => {
-  provider = createServer((req, res) => {
+  provider = createServer(async (req, res) => {
     const u = new URL(req.url!, "http://x");
     remote.calls.push(`${u.pathname}?${u.searchParams}`);
     if (u.pathname === "/umleitung") { res.writeHead(302, { location: "/games" }).end(); return; }
     if (u.pathname === "/gross") { res.writeHead(200); for (let i = 0; i < 6; i++) res.write("x".repeat(1024 * 1024)); res.end(); return; }
     if (req.headers["x-api-key"] !== KEY) { res.writeHead(401).end("falscher Schlüssel"); return; }
+    remote.onCall?.();
+    await remote.hold;
     if (remote.status !== 200) { res.writeHead(remote.status, remote.headers).end("Störung"); return; }
     const body = u.pathname === "/teams" ? [{ id: "t1", name: "Dummy U11" }, { id: "t2", name: "Andere" }] : remote.games[u.searchParams.get("team")!] ?? [];
     res.writeHead(200, { "content-type": "application/json" }).end(remote.raw ?? JSON.stringify(body));
@@ -177,6 +180,34 @@ describe("Abruf", () => {
     remote.status = 200; remote.games.t1 = [rg("a")];
     await pull(id);
     expect(await row(id)).toMatchObject({ lastError: null, failingSince: null, notifiedAt: null });
+  });
+  it("neue Zugangsdaten während eines Abrufs: die alte Antwort zählt nicht", async () => {
+    const id = await connect();
+    let free = () => {};
+    const asked = new Promise<void>((r) => { remote.onCall = r; });
+    remote.hold = new Promise<void>((r) => { free = r; });
+    remote.status = 403;
+    const running = pull(id);
+    await asked;
+    await send(admin, "patch", `/club/connections/${id}`, { credentials: { apiKey: KEY } }).expect(200);
+    free();
+    await running;
+    expect(await row(id)).toMatchObject({ lastError: null });
+    expect((await row(id)).nextSyncAt.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(await db.select().from(s.notifications).where(eq(s.notifications.kind, "connection_failed"))).toEqual([]);
+  });
+  it("abgelehnt, dann von Hand erledigt und gelöscht: kommt nicht als neu zurück", async () => {
+    const { id, game } = await taken();
+    remote.games.t1 = [rg("a", { location: "Halle D" })];
+    await pull(id);
+    await send(coach, "post", "/game-proposals/dismiss", { items: (await proposals()).map(ref) }).expect(200);
+    await send(coach, "patch", `/events/${game.eventId}`, { location: "Halle E" }).expect(200);
+    remote.games.t1 = [rg("a", { location: "Halle E" })];
+    await pull(id);
+    expect(await proposals()).toEqual([]);
+    await db.delete(s.events).where(eq(s.events.id, game.eventId));
+    await pull(id);
+    expect(await proposals()).toEqual([]);
   });
   it("Störung: Wartezeit des Anbieters gilt, Hinweis erst nach drei Tagen, Bekanntes bleibt", async () => {
     const { id } = await taken();
@@ -391,6 +422,8 @@ describe("Übernehmen", () => {
     expect((await apply(items).expect(200)).body).toMatchObject({ applied: 1, skipped: [{ id: items[0]!.id, message: "Die Halle ist zu dieser Zeit schon belegt" }] });
     expect((await apply([items[0]!]).expect(409)).body.code).toBe("VENUE_WARNING");
     await apply([items[0]!], { allowConflict: true }).expect(200);
+    const logs = await db.select({ subject: s.auditLog.subject }).from(s.auditLog);
+    expect(logs.some((x) => JSON.stringify(x.subject).includes('"venueConflicts":1'))).toBe(true);
     expect(await db.select().from(s.events).where(and(eq(s.events.venueId, v!.id), eq(s.events.type, "game")))).toHaveLength(1);
   });
   it("zwei eigene Teams gegeneinander: jedes hat seinen Vorschlag; Zuordnung weg, Vorschlag weg", async () => {
