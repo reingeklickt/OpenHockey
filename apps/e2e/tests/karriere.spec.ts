@@ -174,4 +174,26 @@ test.describe("Karriere (M24)", () => {
     await page.getByRole("button", { name: "Karrieredatei herunterladen" }).click();
     expect(JSON.parse(readFileSync(await (await own).path(), "utf8")).format).toBeTruthy();
   });
+
+  test("viele Fällige: der Hinweis steht vorn im Dialog, die Knöpfe bleiben erreichbar", async ({ page }) => {
+    await login(page, users.admin);
+    // 60 fällige Ehemalige nur in der Antwort: Der Dialog ist damit höher als der Bildschirm.
+    await page.route("**/api/players", async (route) => {
+      const body = await (await route.fetch()).json();
+      const due = Array.from({ length: 60 }, (_, i) => ({ ...body.players[0], id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, firstName: "Karl-Theodor", lastName: `Beispiel${i}`,
+        memberships: [], formerSince: "2020-06-30", reviewDueOn: "2022-06-30", career: { remindedAt: null, reachable: true } }));
+      await route.fulfill({ json: { ...body, players: due, formerReviewMonths: 24 } });
+    });
+    for (const size of [{ width: 1100, height: 800 }, { width: 375, height: 667 }]) {
+      await page.setViewportSize(size);
+      await page.goto("/stammdaten");
+      await page.getByText(/Nur Ehemalige ohne Team/).click();
+      await page.getByRole("button", { name: "Fällige anonymisieren (60)" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog.getByText(/^Alle Familien wurden noch nicht/)).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Anonymisieren" })).toBeInViewport({ ratio: 1 });
+      await dialog.getByRole("button", { name: "Abbrechen" }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+  });
 });

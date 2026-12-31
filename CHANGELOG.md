@@ -26,6 +26,7 @@ Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spie
 - Spielerprofil am Handy: Bei Spielerpass, Leihe und Vereinswechsel steht die Fehlermeldung jetzt direkt über dem Knopf und verschwindet mit „Abbrechen“. Bisher stand sie außerhalb des Bildes.
 - Leistungstests → Richtwerte: Der Hinweis unter „Alter zählt nach“ klebt nicht mehr am Umschalter darüber.
 - Englische Oberfläche: Statistikwerte stehen im englischen Zahlenformat (12.5 % statt 12,5 %).
+- Rückfragen mit langem Text, z. B. „Fällige anonymisieren“ bei vielen Ehemaligen, passen auf den Bildschirm: Der Text blättert, die Knöpfe bleiben erreichbar.
 - CSV-Spielplan: Ein Datum vor 2020 oder mehr als drei Jahre voraus wird als Fehler gemeldet. Bisher legte ein Vertipper im Jahr das Spiel an und benachrichtigte das ganze Team.
 - CSV-Dateien (Spieler, Testwerte, Spielplan, Fitness): Die genannte Zeile stimmt auch dann, wenn die Datei leere Zeilen enthält.
 - Spiele ohne Angabe zu Heim oder Auswärts und ohne Halle heißen „Ort offen“ statt „Heimspiel“. Bestehende Termine bleiben unverändert.

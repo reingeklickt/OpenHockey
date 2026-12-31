@@ -180,9 +180,10 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 /* ---------- Rückfrage-Dialog ---------- */
 .overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--space-lg); background: rgb(0 0 0 / .4); animation: fadeIn 200ms var(--ease-out); }
 .modal { width: min(440px, 100%); background: var(--c-group); border-radius: var(--radius-lg); box-shadow: var(--shadow-float); animation: toastIn 300ms var(--ease-out); }
-.dialog { padding: var(--space-xl); outline: none; }
+/* Lange Texte (viele Namen) blättern im Dialog: Titel und Knöpfe bleiben immer erreichbar. */
+.dialog { display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - 2 * var(--space-lg)); padding: var(--space-xl); outline: none; }
 .dialogTitle { margin: 0 0 var(--space-sm); font-size: 22px; }
-.dialogText { margin: 0 0 var(--space-xl); color: var(--c-text); }
+.dialogText { min-height: 0; overflow-y: auto; overflow-wrap: anywhere; margin: 0 0 var(--space-xl); color: var(--c-text); }
 .dialogActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm); }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
