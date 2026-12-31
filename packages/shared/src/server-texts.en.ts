@@ -725,6 +725,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Die Datei ist in sich nicht stimmig. Nichts angelegt.": "The file is not consistent. Nothing was created.",
   // Daten importieren
   "Zeile {0}: {1}": "Row {0}: {1}",
+  "Spalte bis: Ende darf nicht vor dem Beginn liegen": "Column bis: end must not be before the start",
   "Spalte {0}: Datum als TT.MM.JJJJ angeben": "Column {0}: enter the date as DD.MM.YYYY",
   "Spalte {0} ist leer": "Column {0} is empty",
   "Spalte {0}: Datum liegt zu weit weg": "Column {0}: date is too far away",

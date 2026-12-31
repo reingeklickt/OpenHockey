@@ -331,6 +331,11 @@ const transfers: ImportKind = {
 
 // ---------- Spielerpässe (M23) ----------
 
+/** Sagt die Spalte der Datei statt des Feldnamens aus dem Schema. */
+const passPeriod = (from: string | null, to: string | null) => {
+  if (from && to && to < from) throw new RowError("Spalte bis: Ende darf nicht vor dem Beginn liegen");
+};
+
 const passes: ImportKind = {
   id: "passes", sample: SAMPLES.passes, action: "player:manage",
   columns: [{ key: "vorname", required: true }, { key: "nachname", required: true }, { key: "geburtsdatum", required: true }, { key: "verband", required: true }, { key: "nummer", required: true }, { key: "von" }, { key: "bis" }],
@@ -340,6 +345,7 @@ const passes: ImportKind = {
     await ctx.each(rows, async (row, tx) => {
       const player = ctx.player(row, all);
       const file = { association: ctx.needText(row, "verband", 100), number: ctx.needText(row, "nummer", 40), validFrom: ctx.day(row, "von"), validTo: ctx.day(row, "bis") };
+      passPeriod(file.validFrom, file.validTo);
       const v = parse(passSchema, file);
       first(row, `${v.association}|${v.number}`.toLowerCase());
       const same = await findPass(tx, ctx.actor.clubId, v);
@@ -350,7 +356,8 @@ const passes: ImportKind = {
       }
       if (same.playerId !== player.id) throw new RowError("Diese Passnummer ist schon bei einem anderen Spieler eingetragen");
       // Verlängerung: Bei der Gültigkeit gilt die Datei. Eine leere Zelle heißt „keine Angabe“ und löscht nichts.
-      const next = parse(passSchema, { association: same.association, number: same.number, validFrom: v.validFrom ?? same.validFrom, validTo: v.validTo ?? same.validTo });
+      const next = { validFrom: v.validFrom ?? same.validFrom, validTo: v.validTo ?? same.validTo };
+      passPeriod(next.validFrom, next.validTo);
       if (next.validFrom === same.validFrom && next.validTo === same.validTo) return "exists";
       await tx.update(s.playerPasses).set({ validFrom: next.validFrom, validTo: next.validTo, updatedBy: ctx.actor.userId, updatedAt: ctx.now }).where(eq(s.playerPasses.id, same.id));
       return "updated";
