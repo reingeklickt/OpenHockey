@@ -24,13 +24,14 @@ export function Loans({ p, onChange }: { p: Profile; onChange: () => void }) {
           <Row key={l.id} sub={`${tx()("allgemein.vonBis", { from: numericDay(l.startsOn), to: numericDay(l.endsOn) })}${l.note ? `. ${l.note}` : ""}`}
             value={p.canManage ? <Button variant="plain" aria-label={t("leiheEntfernen", { otherClub: l.otherClub })} onPress={async () => {
               if (!(await confirm({ title: t("leiheEntfernen2"), message: t("bis", { v1: LOAN_L[l.direction], otherClub: l.otherClub, v3: numericDay(l.startsOn), v4: numericDay(l.endsOn) }), confirm: t("entfernen"), danger: true }))) return;
+              setError("");
               try { await api(`/players/${p.id}/loans/${l.id}`, { method: "DELETE" }); onChange(); } catch (e: any) { setError(e.message); }
             }}>{t("entfernen")}</Button> : undefined}>
             {LOAN_L[l.direction]} {l.otherClub}
           </Row>
         ))}
       </GroupedList>
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && !adding && <Notice tone="error">{error}</Notice>}
       {p.canManage && !adding && <Actions><Button onPress={() => { setError(""); setAdding(true); }}><Plus size={18} aria-hidden />{t("leiheEintragen")}</Button></Actions>}
       {p.canManage && adding && (
         <Surface as="form" className={s.form} aria-label={t("leiheEintragen")} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
@@ -53,7 +54,8 @@ export function Loans({ p, onChange }: { p: Profile; onChange: () => void }) {
             <Field label={t("bis2")} name="endsOn" type="date" required />
           </div>
           <Field label={t("notizOptional")} name="note" maxLength={300} />
-          <Actions><Button variant="primary" type="submit">{t("eintragen")}</Button><Button onPress={() => setAdding(false)}>{t("abbrechen")}</Button></Actions>
+          {error && <Notice tone="error">{error}</Notice>}
+          <Actions><Button variant="primary" type="submit">{t("eintragen")}</Button><Button onPress={() => { setError(""); setAdding(false); }}>{t("abbrechen")}</Button></Actions>
         </Surface>
       )}
     </>
