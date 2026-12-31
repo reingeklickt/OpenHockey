@@ -13,7 +13,7 @@ import { clubTimezone } from "./event-access";
 import { AuthGuard } from "./auth.guard";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
-import { findPass } from "./passes";
+import { findPass, holdPlayer } from "./passes";
 import { DB } from "./tokens";
 
 type Request = Parameters<typeof requireActor>[0];
@@ -372,8 +372,10 @@ export class ProfilesController {
     if (!can(a, "player:manage", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();
     await this.player(a, id);
     const v = parse(passSchema, body);
-    return this.savePass(a, id, v, () => writeWithAudit(this.db, a, "player:manage", { op: "pass:add", playerId: id }, async (tx) =>
-      (await tx.insert(s.playerPasses).values({ clubId: a.clubId, playerId: id, ...v, updatedBy: a.userId }).returning())[0]!));
+    return this.savePass(a, id, v, () => writeWithAudit(this.db, a, "player:manage", { op: "pass:add", playerId: id }, async (tx) => {
+      if (!(await holdPlayer(tx, id))) throw new NotFoundException();
+      return (await tx.insert(s.playerPasses).values({ clubId: a.clubId, playerId: id, ...v, updatedBy: a.userId }).returning())[0]!;
+    }));
   }
 
   /** Pass ändern, vor allem verlängern: gleiche Nummer, neue Gültigkeit in derselben Zeile. */

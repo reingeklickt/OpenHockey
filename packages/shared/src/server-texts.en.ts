@@ -8,6 +8,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   // M23 Spielerpass
   "Spielerpass sehen (Verband, Nummer, Gültigkeit)": "See the player pass (association, number, validity)",
   "Dieser Pass ist schon eingetragen": "This pass is already entered",
+  "Der Spieler wurde gerade gelöscht": "The player has just been deleted",
   "Diese Passnummer ist schon bei einem anderen Spieler eingetragen": "This pass number is already entered for another player",
   // M22 Partner des Vereins
   "Partner des Vereins mit Ansprechpersonen und Absprachen sehen": "See the club's partners with contacts and agreements",

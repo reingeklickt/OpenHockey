@@ -9,7 +9,7 @@ import { DEFAULT_GAME_MINUTES } from "../adapters/game-data";
 import { addLicenses, invitePerson, mergeLicenses, type Grants } from "../admin.controller";
 import { parseDecimal } from "../csv-import";
 import { parse } from "../http";
-import { findPass } from "../passes";
+import { findPass, holdPlayer } from "../passes";
 import { exerciseScope } from "../training.controller";
 import { dotted, nameKey, nextDay, pickPlayer, RowError, sameName, type ImportContext, type ImportKind, type ImportRow, type Team } from "./framework";
 import { SAMPLES } from "./samples";
@@ -344,6 +344,7 @@ const passes: ImportKind = {
       first(row, `${v.association}|${v.number}`.toLowerCase());
       const same = await findPass(tx, ctx.actor.clubId, v);
       if (!same) {
+        if (!(await holdPlayer(tx, player.id))) throw new RowError("Der Spieler wurde gerade gelöscht");
         await tx.insert(s.playerPasses).values({ clubId: ctx.actor.clubId, playerId: player.id, ...v, updatedBy: ctx.actor.userId });
         return "new";
       }

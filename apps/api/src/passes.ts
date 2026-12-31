@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { passHint, passStatus } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
 
@@ -9,6 +9,15 @@ export async function findPass(q: Db | Tx, clubId: string, v: { association: str
   const [row] = await q.select({ ...columns, playerId: s.playerPasses.playerId }).from(s.playerPasses).where(and(eq(s.playerPasses.clubId, clubId),
     sql`lower(${s.playerPasses.association}) = lower(${v.association})`, sql`lower(${s.playerPasses.number}) = lower(${v.number})`));
   return row;
+}
+
+/**
+ * Sperrt den Spieler vor dem Eintragen eines Passes. Läuft gerade das Anonymisieren, wartet die Abfrage darauf und meldet
+ * danach `false`: Zu einem gelöschten Spieler darf keine Passnummer mehr entstehen.
+ */
+export async function holdPlayer(tx: Tx, playerId: string): Promise<boolean> {
+  const rows = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, playerId), isNull(s.players.anonymizedAt))).for("share");
+  return rows.length > 0;
 }
 
 /** Pässe eines Spielers mit gerechnetem Stand am Tag `today`. */

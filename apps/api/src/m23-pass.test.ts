@@ -1,13 +1,14 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
+import { anonymizePlayer } from "./privacy.controller";
 import { runRetention } from "./retention";
 import { setupApp } from "./setup";
 
@@ -168,5 +169,25 @@ describe("M23 Teil A: Spielerpass", () => {
     }
     await send(admin, "post", `/players/${anna}/anonymize`).expect((r) => expect(r.status).toBeLessThan(300));
     expect(await rowsOf(anna)).toEqual([]);
+  });
+
+  it("Gleichzeitiges Anonymisieren: Ein Pass, der darauf warten musste, wird nicht mehr eingetragen", async () => {
+    const kader = await login("kader@dummy.test"), admin = await login("admin@dummy.test");
+    const [b] = await db.select().from(s.players).where(eq(s.players.id, ben));
+    const csv = `vorname;nachname;geburtsdatum;verband;nummer;von;bis\n${b!.firstName};${b!.lastName};${b!.birthDate.split("-").reverse().join(".")};Verband Ost;02;;`;
+    const waiting = async () => Number((await db.execute(sql`select count(*) as n from pg_stat_activity where datname = ${DB} and wait_event_type = 'Lock'`)).rows[0]!.n);
+    const pending = await db.transaction(async (tx) => {
+      await anonymizePlayer(tx, ben, null);
+      const both = [
+        send(kader, "post", `/players/${ben}/passes`, { association: "Verband Ost", number: "01" }).then((r) => r),
+        send(admin, "post", "/imports/passes", { csv, apply: true }).then((r) => r),
+      ];
+      await vi.waitFor(async () => expect(await waiting()).toBe(2), { timeout: 5000, interval: 50 });
+      return { both };
+    });
+    const [added, imported] = await Promise.all(pending.both);
+    expect(added!.status).toBe(404);
+    expect(JSON.stringify(imported!.body)).toContain("Der Spieler wurde gerade gelöscht");
+    expect(await rowsOf(ben)).toEqual([]);
   });
 });
