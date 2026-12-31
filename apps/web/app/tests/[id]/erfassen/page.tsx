@@ -49,6 +49,8 @@ export default function Erfassen() {
   const [hint, setHint] = useState("");
   /** Zuletzt hier geänderte Felder: Ein Abruf, der vorher begann, darf sie nicht zurücksetzen (#365). */
   const touched = useRef({ n: 0, at: new Map<string, number>() });
+  /** Felder, die auf das Loslassen von „Weiter“ oder „Zurück“ warten; `null`: kein Knopf gedrückt. */
+  const pressed = useRef<(() => void)[] | null>(null);
 
   /** `null`: Der Speicher des Geräts ließ sich nicht lesen. */
   const refreshQueue = useCallback(async () => {
@@ -113,6 +115,26 @@ export default function Erfassen() {
     window.addEventListener("offline", off);
     return () => { clearInterval(t); window.removeEventListener("online", on); window.removeEventListener("offline", off); };
   }, [load, send]);
+
+  /**
+   * Während „Weiter“ oder „Zurück“ gedrückt ist, wartet das Übernehmen des verlassenen Feldes auf das Loslassen: Eine neue Meldung
+   * verschöbe sonst den Knopf unter dem Finger, und der Druck ginge ins Leere.
+   */
+  function pressStart() {
+    if (pressed.current) return;
+    pressed.current = [];
+    const end = () => {
+      window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
+      const waiting = pressed.current ?? [];
+      pressed.current = null;
+      setTimeout(() => waiting.forEach((run) => run()));
+    };
+    window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+  }
+  function leave(playerId: string, t: DayTest, attempt: number) {
+    if (pressed.current) pressed.current.push(() => void commit(playerId, t, attempt));
+    else void commit(playerId, t, attempt);
+  }
 
   async function commit(playerId: string, t: DayTest, attempt: number) {
     const k = cellKey(playerId, t.key, attempt);
@@ -220,14 +242,14 @@ export default function Erfassen() {
                   return (
                     <Field key={k} label={t.attempts > 1 ? tr("versuch", { n }) : tr("wert")} inputMode={t.valueType === "count" || t.decimals === 0 ? "numeric" : "decimal"}
                       enterKeyHint="next" autoComplete="off" value={drafts[k] ?? (c ? fmtValue(c.value, t) : "")} error={problems[k] || (unsaved[k] ? tr("nichtAufDemGeraetFeld") : undefined)}
-                      onChange={(e) => setDrafts((d) => ({ ...d, [k]: e.target.value }))} onBlur={() => commit(p.id, t, n)} />
+                      onChange={(e) => setDrafts((d) => ({ ...d, [k]: e.target.value }))} onBlur={() => leave(p.id, t, n)} />
                   );
                 })}
               </div>
             </div>
           ))}
           <Actions>
-            <div className={st.nav}>
+            <div className={st.nav} onPointerDownCapture={pressStart}>
               <Button variant="secondary" isDisabled={index === 0} onPress={() => { setIndex(index - 1); }}><ArrowLeft size={18} aria-hidden />{tr("zurueck")}</Button>
               <Button variant="primary" isDisabled={index >= players.length - 1} onPress={() => { setIndex(index + 1); window.scrollTo({ top: 0 }); }}>{tr("weiter")}<ArrowRight size={18} aria-hidden /></Button>
             </div>

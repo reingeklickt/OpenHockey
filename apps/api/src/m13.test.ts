@@ -218,6 +218,11 @@ describe("M13 Teil B: Trainingspläne", () => {
     // Die ID eines fremden Plans führt nicht zu dessen Änderung.
     await send(await login("manager@dummy.test"), "post", "/training-plans", { ...body, title: "Fremd" }).expect(409);
     expect((await coach.get(`/training-plans/${id}`).expect(200)).body.title).toBe("Entwurf 376");
+    // Zwischen den Versuchen auf „für alle Teams“ umgeschaltet: derselbe Plan zieht um, ein normales Ändern darf das nicht.
+    const all = { title: "Entwurf 376", isTemplate: true, items: [], teamId: null };
+    await send(coach, "put", `/training-plans/${id}`, all).expect(400);
+    expect((await send(coach, "post", "/training-plans", { ...all, id }).expect(201)).body.id).toBe(id);
+    expect(await db.select({ teamId: s.trainingPlans.teamId }).from(s.trainingPlans).where(eq(s.trainingPlans.title, "Entwurf 376"))).toEqual([{ teamId: null }]);
   });
 
   it("Sicht für Spieler und Eltern: nur mit Schalter, nur am Termin, bei Teilgruppe nur die Zugeordneten", async () => {

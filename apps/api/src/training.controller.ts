@@ -391,7 +391,7 @@ export class TrainingController {
     if (wanted) {
       const [mine] = await this.db.select({ id: s.trainingPlans.id }).from(s.trainingPlans)
         .where(and(eq(s.trainingPlans.id, wanted), eq(s.trainingPlans.clubId, a.clubId), eq(s.trainingPlans.createdBy, a.userId)));
-      if (mine) { await this.updatePlan(wanted, plan, req); return { id: wanted }; }
+      if (mine) { await this.savePlan(wanted, plan, req, true); return { id: wanted }; }
     }
     const d = parse(planSchema, plan);
     const items = await this.checkPlan(a, d);
@@ -408,16 +408,21 @@ export class TrainingController {
   }
 
   @Put("training-plans/:id")
-  async updatePlan(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+  updatePlan(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    return this.savePlan(id, body, req, false);
+  }
+
+  /** `mayMove`: Beim wiederholten Anlegen kann im noch offenen Formular „für alle Teams“ umgeschaltet worden sein (#376); sonst steht das Team fest. */
+  private async savePlan(id: string, body: unknown, req: Parameters<typeof requireActor>[0], mayMove: boolean) {
     const a = requireActor(req);
     const plan = await this.loadPlan(a, id);
     if (!this.mayEditPlan(a, plan)) throw new ForbiddenException();
     const d = parse(planSchema, body);
-    if (d.teamId !== plan.teamId) throw invalidInput("Das Team eines Plans lässt sich nicht ändern");
+    if (!mayMove && d.teamId !== plan.teamId) throw invalidInput("Das Team eines Plans lässt sich nicht ändern");
     const current = await this.db.select({ id: s.trainingPlanItems.exerciseId }).from(s.trainingPlanItems).where(eq(s.trainingPlanItems.planId, id));
     const items = await this.checkPlan(a, d, new Set(current.flatMap((r) => (r.id ? [r.id] : []))));
     await writeWithAudit(this.db, a, "training:plan", { planId: id, plan: "update" }, async (tx) => {
-      await tx.update(s.trainingPlans).set({ title: d.title, note: d.note, isTemplate: d.isTemplate, eventId: d.eventId, visibleToPlayers: d.visibleToPlayers, updatedAt: new Date() })
+      await tx.update(s.trainingPlans).set({ teamId: d.teamId, title: d.title, note: d.note, isTemplate: d.isTemplate, eventId: d.eventId, visibleToPlayers: d.visibleToPlayers, updatedAt: new Date() })
         .where(eq(s.trainingPlans.id, id));
       await this.writePlanChildren(tx, id, items, d.playerIds);
     });

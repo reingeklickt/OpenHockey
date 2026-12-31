@@ -28,6 +28,10 @@ const keyOf = (scope: string, id: string) => `${scope}|${id}`;
 const newVersion = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 const same = (a: OutboxEntry, b: OutboxEntry) => a.version === b.version && JSON.stringify(a.request) === JSON.stringify(b.request);
 
+/** Zeit der Aufnahme als Reihenfolge; auch zwei Eingaben in derselben Millisekunde bleiben in ihrer Folge. */
+let lastOrder = 0;
+const nextOrder = () => (lastOrder = Math.max(Date.now(), lastOrder + 0.001));
+
 /** Liest und ändert einen Eintrag in einer Transaktion, damit keine Eingabe (auch aus einem anderen Tab) dazwischengerät. */
 async function change(key: string, fn: (now: OutboxEntry | undefined, st: IDBObjectStore) => void): Promise<void> {
   await db()("readwrite", (st) => {
@@ -41,7 +45,7 @@ async function change(key: string, fn: (now: OutboxEntry | undefined, st: IDBObj
 export async function enqueue(scope: string, id: string, request: OutboxRequest): Promise<void> {
   const key = keyOf(scope, id);
   await change(key, (old, st) => {
-    st.put({ scope, id, request, version: newVersion(), order: old && !old.failed ? old.order : Date.now() + Math.random() } satisfies OutboxEntry, key);
+    st.put({ scope, id, request, version: newVersion(), order: old && !old.failed ? old.order : nextOrder() } satisfies OutboxEntry, key);
   });
 }
 

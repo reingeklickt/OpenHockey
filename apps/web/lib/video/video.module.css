@@ -22,8 +22,9 @@
 .dot { width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--marker, var(--tint)); flex: none; }
 
 .timeline { display: grid; gap: var(--space-xs); margin: var(--space-md) 0 0; }
-.lane { display: grid; grid-template-columns: 96px minmax(0, 1fr); min-height: 44px; align-items: center; gap: var(--space-sm); font-size: 13px; color: var(--c-muted); }
-.track { position: relative; height: 20px; border-radius: var(--radius-full); background: var(--c-fill); }
+.lane { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--space-sm); font-size: 13px; color: var(--c-muted); }
+/* Rand oben und unten: Die Tasten sind 44 px hoch und ragen über die Spur hinaus. */
+.track { position: relative; height: 20px; margin: 12px 0; border-radius: var(--radius-full); background: var(--c-fill); }
 .tick {
   position: absolute; top: -12px; width: 44px; height: 44px; left: calc(var(--at) - 22px); padding: 0; border: 0; border-radius: var(--radius-md);
   background: none; cursor: pointer;
