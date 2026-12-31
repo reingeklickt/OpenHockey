@@ -61,7 +61,8 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
 /** Spalten, die nie in die Datei kommen und beim Einlesen abgelehnt werden. */
 const HIDDEN: Readonly<Record<string, readonly string[]>> = {
   users: ["emailVerified", "image", "notifyEmail", "notifyPush", "notifyReminders", "archivedAt", "twoFactorEnabled", "createdAt", "updatedAt"],
-  club_settings: ["hockeydataApiKeyEncrypted", "hockeydataEnabled"],
+  club_settings: ["hockeydataApiKeyEncrypted", "hockeydataEnabled", "formerReviewSetAt"],
+  players: ["careerRemindedAt"],
   // Lizenzen des Trainerstabs ja, Kontaktdaten und Freigaben nie: die gibt nur die Person selbst frei.
   person_profiles: ["phone", "sharePhone", "shareEmail", "shareInOrg", "updatedAt"],
 };

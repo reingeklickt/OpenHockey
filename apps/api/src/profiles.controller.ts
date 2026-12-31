@@ -431,7 +431,9 @@ export class ProfilesController {
     const { months } = parse(formerReviewSchema, body);
     return writeWithAudit(this.db, a, "club:settings", { op: "former-review", months }, async (tx) => {
       await tx.insert(s.clubSettings).values({ clubId: a.clubId }).onConflictDoNothing();
-      await tx.update(s.clubSettings).set({ formerReviewMonths: months }).where(eq(s.clubSettings.clubId, a.clubId));
+      // Zeitpunkt nur bei einer Änderung neu: Erneutes Speichern derselben Frist soll keine Erinnerung verhindern.
+      await tx.update(s.clubSettings).set({ formerReviewMonths: months, formerReviewSetAt: sql`case when ${s.clubSettings.formerReviewMonths} is distinct from ${months}::int then now() else ${s.clubSettings.formerReviewSetAt} end` })
+        .where(eq(s.clubSettings.clubId, a.clubId));
       return { months, canEdit: true };
     });
   }

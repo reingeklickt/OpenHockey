@@ -813,4 +813,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Dieser Vereinswechsel ist schon eingetragen": "This club transfer is already recorded",
   "Ungültiger Spielerpass": "Invalid player pass",
   "Ungültige Lizenz im Trainerstab": "Invalid licence in the coaching staff",
+  "Nur die Familie von Ehemaligen ohne laufendes oder künftiges Team wird erinnert": "Only families of former players without a current or future team are reminded",
+  "In den letzten 24 Stunden ging schon eine Erinnerung raus": "A reminder was already sent within the last 24 hours",
+  "Niemand kann die Karrieredatei selbst laden. Bitte herunterladen und übergeben.": "Nobody can download the career file themselves. Please download it and hand it over.",
 };

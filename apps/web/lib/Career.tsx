@@ -116,6 +116,12 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
 }
 
 /** Ein früherer Verein aus der Karrieredatei. Lässt sich nur als Ganzes entfernen. */
+/** Saisonwert mit Einheit: Eigene Werte eines anderen Vereins sind sonst nicht zu verstehen. Zeiten stehen als mm:ss, Prozente tragen ihr Zeichen schon. */
+function seasonValue({ value, valueType, unit }: Former["seasonStats"][number]["values"][number]) {
+  if (valueType === "time") return formatStat(unit === "s" ? value / 60 : value, valueType, appLocale());
+  return formatStat(value, valueType, appLocale()) + (unit && valueType !== "percent" ? `\u00a0${unit}` : "");
+}
+
 function FormerClub({ x, onRemove }: { x: Former; onRemove?: () => void }) {
   const t = useTranslations("karriere");
   const facts = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(", ") || undefined;
@@ -131,7 +137,7 @@ function FormerClub({ x, onRemove }: { x: Former; onRemove?: () => void }) {
             {x.seasonStats.map((y, i) => (
               <div key={i} className={c.group}>
                 <h3>{y.team} <span>{y.season}</span></h3>
-                <dl className={c.values}>{y.values.map((v) => <div key={v.key}><dt>{v.name}</dt><dd>{formatStat(v.valueType === "time" && v.unit === "s" ? v.value / 60 : v.value, v.valueType)}</dd></div>)}</dl>
+                <dl className={c.values}>{y.values.map((v) => <div key={v.key}><dt>{v.name}</dt><dd>{seasonValue(v)}</dd></div>)}</dl>
               </div>
             ))}
           </details>

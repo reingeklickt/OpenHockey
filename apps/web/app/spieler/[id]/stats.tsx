@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatStat } from "@openhockey/shared";
 import { api } from "../../../lib/api";
 import { WhoSees } from "../../../lib/ui";
+import { appLocale } from "../../../lib/locale";
 import { SectionLoadError, useSectionLoad } from "../../../lib/section-load";
 import pp from "./profil.module.css";
 
@@ -31,7 +32,7 @@ export function PlayerStats({ playerId }: { playerId: string }) {
     const m = byKey.get(key);
     if (!m) return "–";
     if (key === "plus_minus" && v) return v > 0 ? `+${v}` : `−${-v}`;
-    return formatStat(v, m.valueType);
+    return formatStat(v, m.valueType, appLocale());
   };
   // Kürzel lesen Screenreader als ganzes Wort (Name), sichtbar steht das Kürzel unter der Zahl.
   return (

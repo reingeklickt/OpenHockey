@@ -316,13 +316,13 @@ export function shownColumns<M extends { key: string; scope: string; archived: b
 }
 
 /** Anzeige eines Werts: Quote mit einer Nachkommastelle, Zeit als m:ss, Schnitt mit zwei Stellen, fehlend als „–“. */
-export function formatStat(value: number | null | undefined, valueType: string): string {
+export function formatStat(value: number | null | undefined, valueType: string, locale = "de-DE"): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "–";
-  if (valueType === "percent") return `${value.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`;
+  if (valueType === "percent") return `${value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`;
   if (valueType === "time") {
     const total = Math.round(value * 60);
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
   }
-  if (valueType === "number" && !Number.isInteger(value)) return value.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return value.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+  if (valueType === "number" && !Number.isInteger(value)) return value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString(locale, { maximumFractionDigits: 2 });
 }

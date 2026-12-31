@@ -21,6 +21,7 @@ import { csvHash, IMPORT_MAX_BYTES, parsePlayerCsv } from "./csv-import";
 import { invitePerson } from "./admin.controller";
 import { personInClub, removeFromClub } from "./club-leave";
 import { AGE_NOTICE_DAYS } from "./reminders";
+import { careerHolders, validReminder } from "./career-reminder";
 import { currentLoans, formerReviewMonths, formerSince, reviewDueOn } from "./former";
 import { z } from "zod";
 
@@ -325,7 +326,7 @@ export class ClubDataController {
   async players(@Req() req: any) {
     const a = this.need(req, "player:manage");
     const now = new Date();
-    const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, hasLogin: sql<boolean>`${s.players.userId} is not null` })
+    const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, careerRemindedAt: s.players.careerRemindedAt, hasLogin: sql<boolean>`${s.players.userId} is not null` })
       .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).orderBy(asc(s.players.lastName), asc(s.players.firstName));
     if (players.length === 0) return { players: [], consentRequired: false, formerReviewMonths: await formerReviewMonths(this.db, a.clubId) };
     const ids = players.map((p) => p.id);
@@ -364,11 +365,14 @@ export class ClubDataController {
     const former = await formerSince(this.db, ids, now, tz);
     const months = await formerReviewMonths(this.db, a.clubId);
     const loans = await currentLoans(this.db, ids, today);
+    // M24: Vor dem Anonymisieren sehen, ob die Familie an die Karrieredatei erinnert wurde und sie selbst laden kann. Nur wer anonymisieren darf.
+    const holders = can(a, "privacy:erase", { type: "player", clubId: a.clubId, playerId: "", teamIds: [] }, now) ? await careerHolders(this.db, a.clubId, ids, now) : null;
     return {
       consentRequired,
       formerReviewMonths: months,
-      players: players.map((p) => ({
+      players: players.map(({ careerRemindedAt, ...p }) => ({
         ...p,
+        career: holders && { remindedAt: validReminder(careerRemindedAt, former.get(p.id), tz)?.toISOString() ?? null, reachable: holders.has(p.id) },
         formerSince: former.get(p.id) ?? null,
         reviewDueOn: reviewDueOn(former.get(p.id), months),
         loan: loans.find((l) => l.playerId === p.id) ?? null,

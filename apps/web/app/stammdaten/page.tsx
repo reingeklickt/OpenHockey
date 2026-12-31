@@ -1,10 +1,10 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { EVENTS_SCOPES, MEMBERSHIP_KINDS, type EventsScope, type MembershipKind, type PlayerPosition } from "@openhockey/shared";
+import { CAREER_REMINDER_FRESH_DAYS, EVENTS_SCOPES, MEMBERSHIP_KINDS, type EventsScope, type MembershipKind, type PlayerPosition } from "@openhockey/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, download, useMe } from "../../lib/api";
 import { readText } from "../../lib/readFile";
-import { ArrowLeftRight, ChevronDown, FileUp, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Download, FileUp, Mail, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
 import {
   Actions, Button, EmptyState, Field, Notice, Section, Segmented, SelectField, Shell, StatusPill, Surface, Toggle, useConfirm, WhoSees,
 } from "../../lib/ui";
@@ -12,6 +12,7 @@ import s from "../verwaltung.module.css";
 import st from "./stammdaten.module.css";
 import { appLocale, tx } from "../../lib/locale";
 import { EVENTS_SCOPE_L, MEMBERSHIP_KIND_L, POSITION_L, STAFF_ROLE_L, localizedAt } from "../../lib/labels";
+import { downloadCareer } from "../../lib/Career";
 import { CsvErrors } from "../../lib/CsvErrors";
 import { numericDay } from "../../lib/views";
 
@@ -24,12 +25,16 @@ interface Player { id: string; firstName: string; lastName: string; birthDate: s
   /** M7: eigenes Spielerkonto. `pending`: Einladung an ein bestehendes Konto, noch nicht bestätigt. E-Mail nur für Admins. */
   account: { status: "active" | "invited" | "pending"; email: string | null } | null; canHaveAccount: boolean; ageLimitDate: string; ageLimitSoon: boolean; ageLimitReached: boolean;
   /** M10: ehemalig seit (letztes Team beendet), Hinweis „zur Löschung fällig“ ab diesem Tag, laufende Leihe. */
-  formerSince: string | null; reviewDueOn: string | null; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null }
+  formerSince: string | null; reviewDueOn: string | null; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null;
+  /** M24: letzte gültige Erinnerung an die Karrieredatei, und ob die Familie sie selbst laden kann. Nur für Admins. */
+  career: { remindedAt: string | null; reachable: boolean } | null }
 interface Preview { hash: string; ok: boolean; errors: { line: number; message: string }[]; counts: { new: number; exists: number; invites: number }; rows: { line: number; firstName: string; lastName: string; team: string; status: string }[] }
 
 const ROLE_L: Record<string, string> = STAFF_ROLE_L;
 /** Zeitpunkt (ISO) als Datum in deutscher Schreibweise. */
 const deDay = (iso: string) => new Date(iso).toLocaleDateString(appLocale());
+/** Familie nicht oder erst kürzlich an die Karrieredatei erinnert: vor dem Anonymisieren darauf hinweisen. */
+const careerOpen = (p: Player) => !!p.career && (!p.career.remindedAt || Date.now() - Date.parse(p.career.remindedAt) < CAREER_REMINDER_FRESH_DAYS * 86400_000);
 /** So viele Treffer zeigt die Personenauswahl im Trainerstab; darüber hilft die Suche. */
 const PEOPLE_LIMIT = 50;
 const ACCOUNT_DE = localizedAt("stammdaten.accountDe", ["active", "invited", "pending"] as const);
@@ -367,7 +372,8 @@ export default function Stammdaten() {
               <Actions>
                 <Button variant="danger" onPress={async () => {
                   if (!(await confirm({ title: tr("anonymisieren3", { v1: due.length === 1 ? tr("einenEhemaligen") : tr("ehemalige", { length: due.length }) }), danger: true, confirm: tr("anonymisieren"),
-                    message: tx()("stammdaten.anonymisierenFrage", { names: due.map((p) => `${p.firstName} ${p.lastName}`).join(", ") }) }))) return;
+                    message: tx()("stammdaten.anonymisierenFrage", { names: due.map((p) => `${p.firstName} ${p.lastName}`).join(", ") })
+                      + (due.some(careerOpen) ? ` ${tr("karriereOffen", { days: CAREER_REMINDER_FRESH_DAYS, names: due.filter(careerOpen).map((p) => `${p.firstName} ${p.lastName}`).join(", ") })}` : "") }))) return;
                   act(() => api("/players/anonymize-bulk", { method: "POST", body: { playerIds: due.map((p) => p.id) } }), tr("ehemaligeAnonymisiert", { count: due.length }));
                 }}>{tr("faelligeAnonymisieren", { length: due.length })}</Button>
               </Actions>
@@ -450,6 +456,18 @@ export default function Stammdaten() {
                           </form>
                         )}
 
+                        {p.formerSince && p.career && (<>
+                          <h4 className={st.panelTitle}>{tr("karrieredatei")}</h4>
+                          <p className={s.sub}>{p.career.reachable
+                            ? `${tr("karriereSichern")} ${p.career.remindedAt ? tr("karriereErinnertAm", { date: deDay(p.career.remindedAt) }) : tr("karriereNochNicht")}`
+                            : tr("karriereNiemand")}</p>
+                          <Actions>
+                            {p.career.reachable
+                              ? <Button onPress={() => act(() => api(`/players/${p.id}/career/remind`, { method: "POST", body: {} }), tr("karriereErinnert"), p.id)}><Mail size={18} aria-hidden />{tr("familieErinnern")}</Button>
+                              : <Button onPress={() => act(() => downloadCareer(p.id, p.firstName), undefined, p.id)}><Download size={18} aria-hidden />{tr("karriereLaden")}</Button>}
+                          </Actions>
+                        </>)}
+
                         {isAdmin && (<>
                           <h4 className={st.panelTitle}>{tr("daten")}</h4>
                           <Actions>
@@ -463,7 +481,8 @@ export default function Stammdaten() {
                                 await act(() => api(`/players/${p.id}/erasure-request/decline`, { method: "POST", body: {} }), tr("loeschantragAbgelehnt"), p.id);
                             }}>{tr("antragAblehnen")}</Button>}
                             <Button variant="danger" onPress={async () => {
-                              if (await confirm({ title: tr("anonymisieren2", { firstName: p.firstName, lastName: p.lastName }), danger: true, confirm: tr("endgueltigAnonymisieren"), message: tr("nameKontakteZuEltern") }))
+                              if (await confirm({ title: tr("anonymisieren2", { firstName: p.firstName, lastName: p.lastName }), danger: true, confirm: tr("endgueltigAnonymisieren"),
+                                message: tr("nameKontakteZuEltern") + (careerOpen(p) ? ` ${p.career!.remindedAt ? tr("karriereErstErinnert", { date: deDay(p.career!.remindedAt) }) : tr("karriereNichtErinnert")}` : "") }))
                                 await act(() => api(`/players/${p.id}/anonymize`, { method: "POST", body: {} }), tr("spielerAnonymisiert"));
                             }}><Trash2 size={18} aria-hidden />{tr("anonymisieren")}</Button>
                           </Actions>

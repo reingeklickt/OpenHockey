@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { login, users } from "../helpers";
+import { forgetSession, linkIn, login, PASSWORD, users, waitForMail } from "../helpers";
 
 test.describe("Karriere (M24)", () => {
   test("Eltern tragen Station und Erfolg ein, laden die Karrieredatei und entfernen einen Eintrag", async ({ page }) => {
@@ -58,9 +58,11 @@ test.describe("Karriere (M24)", () => {
       stations: [{ team: "U9", season: "2024/25", kind: "primary" }],
       metrics: {
         goals: { name: "Tore", unit: null, valueType: "count", better: "higher", standard: true },
+        schuss_10: { name: "Schuss 10", unit: "km/h", valueType: "number", better: "higher", standard: false },
+        schuss_9: { name: "Schuss 9", unit: "km/h", valueType: "number", better: "higher", standard: false },
         test_sprint_30: { name: "Sprint 30 m", unit: "s", valueType: "time", better: "lower", pick: "best", decimals: 2, standard: true },
       },
-      seasonStats: [{ team: "U9", season: "2024/25", values: { goals: 7 } }],
+      seasonStats: [{ team: "U9", season: "2024/25", values: { goals: 7, schuss_10: 95.5, schuss_9: 90 } }],
       tests: [{ metric: "test_sprint_30", heldOn: "2025-09-10", attempts: [5.4, 5.2] }],
       honours: [{ title: "Pokalsieger U9", enteredBy: "club" }],
     };
@@ -84,6 +86,8 @@ test.describe("Karriere (M24)", () => {
     await expect(page.getByText("Pokalsieger U9")).toBeVisible();
     await page.getByText("Statistik (1 Saison)").click();
     await expect(page.getByText("Tore", { exact: true }).last()).toBeVisible();
+    // Eigene Werte des früheren Vereins sind nur mit Einheit verständlich.
+    await expect(page.locator("dd", { hasText: "km/h" })).toHaveText(["90 km/h", "95,50 km/h"]);
     await page.getByText("Leistungstests (1 Test)").click();
     await expect(page.getByText("5,20 s")).toBeVisible();
 
@@ -103,5 +107,71 @@ test.describe("Karriere (M24)", () => {
     await admin.getByRole("dialog").or(admin.getByRole("alertdialog")).getByRole("button", { name: "Entfernen" }).click();
     await expect(admin.getByRole("heading", { name: "Früher: EC Früher" })).toHaveCount(0);
     await ctx.close();
+  });
+
+  test("Ehemalige: ohne Konto lädt der Admin die Karrieredatei, sonst erinnert er die Familie; der Hinweis steht vor dem Anonymisieren", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/stammdaten");
+    const lastName = `E2E${Date.now()}`;
+    const email = `familie-${lastName.toLowerCase()}@dummy.test`;
+    // Spieler, der das Team schon wieder verlassen hat; die Oberfläche dafür prüft vereinsbetrieb.spec.ts.
+    const id = await page.evaluate(async (last) => {
+      const call = async (path: string, body?: unknown) => {
+        const r = await fetch(`/api${path}`, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
+        return r.json();
+      };
+      const teamId = (await call("/me")).teams[0].id;
+      const { id } = await call("/players", { firstName: "Jonte", lastName: last, birthDate: "2016-03-04", teamId });
+      await call(`/teams/${teamId}/members/${id}/end`, {});
+      return id as string;
+    }, lastName);
+    const open = async () => {
+      await page.goto("/stammdaten");
+      await page.getByLabel("Spieler suchen").fill(lastName);
+      await page.getByRole("button", { name: new RegExp(`Jonte ${lastName}`) }).click();
+    };
+    await open();
+    await expect(page.getByText("Niemand kann die Karrieredatei selbst laden")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Familie erinnern" })).toHaveCount(0);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Karrieredatei herunterladen" }).click();
+    expect((await download).suggestedFilename()).toBe("openhockey-karriere-Jonte.json");
+
+    await page.evaluate(async ([to, player]) => {
+      const r = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: to, name: "Familie Jonte", parentOfPlayerIds: [player] }) });
+      if (!r.ok) throw new Error(await r.text());
+    }, [email, id]);
+    const invite = await waitForMail(email, "Einladung zu");
+    await forgetSession(page);
+    await page.goto(linkIn(invite, "reset-password"));
+    await page.getByLabel("Neues Passwort").fill(PASSWORD);
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    await login(page, users.admin);
+    await open();
+    await expect(page.getByText("Die Familie wurde noch nicht erinnert.")).toBeVisible();
+    const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+    await page.getByRole("button", { name: "Anonymisieren", exact: true }).click();
+    await expect(dialog.getByText("Die Familie wurde noch nicht an die Karrieredatei erinnert.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+    await page.getByRole("button", { name: "Familie erinnern" }).click();
+    await expect(page.getByText("Die Familie bekommt eine E-Mail mit dem Link zur Karrieredatei.")).toBeVisible();
+    await expect(page.getByText(/Zuletzt erinnert am/)).toBeVisible();
+    await page.getByRole("button", { name: "Familie erinnern" }).click();
+    await expect(page.getByText("In den letzten 24 Stunden ging schon eine Erinnerung raus")).toBeVisible();
+    await page.getByRole("button", { name: "Anonymisieren", exact: true }).click();
+    await expect(dialog.getByText(/Die Familie wurde erst am .* erinnert/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+
+    // Der Link in der Mail führt die Familie zur Datei.
+    const mail = await waitForMail(email, "Karrieredatei von Jonte sichern");
+    await forgetSession(page);
+    await login(page, email);
+    await page.goto(linkIn(mail, "/spieler/"));
+    const own = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Karrieredatei herunterladen" }).click();
+    expect(JSON.parse(readFileSync(await (await own).path(), "utf8")).format).toBeTruthy();
   });
 });

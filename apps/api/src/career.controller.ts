@@ -7,7 +7,9 @@ import { can, CAREER_MAX_ENTRIES, careerEntrySchema, careerImportSchema, schedul
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { careerEntriesOf, careerOf, careerSectionsOf, clubStations, importCareer, sectionView } from "./career";
+import { careerHolders, queueCareerReminder, validReminder } from "./career-reminder";
 import { clubTimezone } from "./event-access";
+import { formerReviewMonths, formerSince, reviewDueOn } from "./former";
 import { parse, requireActor, uuidPipe } from "./http";
 import { sendFile } from "./privacy.controller";
 import { actsForPlayer } from "./sensitive-log";
@@ -123,6 +125,27 @@ export class CareerController {
       const rows = await tx.delete(s.careerSections).where(and(eq(s.careerSections.id, careerSectionId), eq(s.careerSections.playerId, id))).returning({ id: s.careerSections.id });
       if (rows.length === 0) throw new NotFoundException();
       return { ok: true };
+    });
+  }
+
+  /** Teil C: Familie eines Ehemaligen an die Karrieredatei erinnern (wer anonymisieren darf). Höchstens eine Mail am Tag, auch bei zwei Klicks zugleich. */
+  @Post("remind")
+  async remind(@Param("id", uuidPipe()) id: string, @Req() req: Request) {
+    const a = requireActor(req);
+    const now = new Date();
+    if (!can(a, "privacy:erase", { type: "player", clubId: a.clubId, playerId: id, teamIds: [] }, now)) throw new ForbiddenException();
+    const tz = await clubTimezone(this.db, a.clubId);
+    return writeWithAudit(this.db, a, "career:edit", { op: "remind", playerId: id }, async (tx) => {
+      const [p] = await tx.select().from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).for("update");
+      if (!p) throw new NotFoundException();
+      const since = (await formerSince(tx, [id], now, tz)).get(id);
+      if (!since) throw new ConflictException("Nur die Familie von Ehemaligen ohne laufendes oder künftiges Team wird erinnert");
+      const last = validReminder(p.careerRemindedAt, since, tz);
+      if (last && now.getTime() - last.getTime() < 24 * 3600_000) throw new ConflictException("In den letzten 24 Stunden ging schon eine Erinnerung raus");
+      const users = (await careerHolders(tx, a.clubId, [id], now)).get(id) ?? [];
+      if (users.length === 0) throw new ConflictException("Niemand kann die Karrieredatei selbst laden. Bitte herunterladen und übergeben.");
+      await queueCareerReminder(tx, a.clubId, id, users, reviewDueOn(since, await formerReviewMonths(tx, a.clubId)), now);
+      return { sent: users.length };
     });
   }
 }

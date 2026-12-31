@@ -230,7 +230,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
-    position: null, shoots: null, heightCm: null, weightKg: null,
+    position: null, shoots: null, heightCm: null, weightKg: null, careerRemindedAt: null,
   })
     .where(eq(s.players.id, playerId));
 }

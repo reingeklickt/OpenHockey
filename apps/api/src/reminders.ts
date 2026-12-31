@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { ageLimitDate, isSendableNow, localDate, reminderDueAt, REMINDER_SEND_WINDOW, utcToLocal } from "@openhockey/shared";
 import { enqueueSystemMail, enqueueUserNotices, eventRecipients, groupMemberIds, loadModules, schema as s, staffOrAdminIds, type Db, type ReminderKind, type Tx } from "@openhockey/db";
+import { careerReminderCandidates, remindIfDue } from "./career-reminder";
 
 /** Takt des Planers. Genauigkeit von Minuten genügt; "genau einmal" sichert die Datenbank, nicht der Takt. */
 export const REMINDER_SWEEP_MS = 5 * 60_000;
@@ -62,6 +63,7 @@ export class ReminderPlanner {
         }
       }
       try { await this.ageLimitNotices(now); } catch (e) { this.log.error(`Altersgrenze: ${String(e)}`); }
+      try { await this.careerReminders(now); } catch (e) { this.log.error(`Karrieredatei: ${String(e)}`); }
       return total;
     } finally {
       this.running = false;
@@ -103,6 +105,17 @@ export class ReminderPlanner {
         await enqueueSystemMail(tx, p.clubId, parents, "age_limit_notice", { playerName: p.firstName, limit: p.limit, limitDate });
         return parents.length;
       });
+    }
+    return queued;
+  }
+
+  /** M24: einmal 30 Tage vor „Löschung fällig“ an die Karrieredatei erinnern, nur im Sendefenster (08–21 Uhr). Regeln in `career-reminder.ts`. */
+  async careerReminders(now = new Date()): Promise<number> {
+    let queued = 0;
+    for (const c of await careerReminderCandidates(this.db, now)) {
+      const hm = utcToLocal(now, c.timezone).slice(11, 16);
+      if (hm < REMINDER_SEND_WINDOW.from || hm >= REMINDER_SEND_WINDOW.to) continue;
+      try { queued += await remindIfDue(this.db, c, now); } catch (e) { this.log.error(`Karrieredatei, Spieler ${c.id}: ${String(e)}`); }
     }
     return queued;
   }

@@ -120,7 +120,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     // Rückfrage nur, wenn Mails rausgehen oder es sich nicht zurücknehmen lässt.
     const ask = op === "reinvite" ? { title: tr("einladungAnErneutSenden", { n }), message: tr("reinviteFrage", { n, count: ids.length }) + (active ? ` ${tr("reinviteAktiv", { who: plural(active, tr("personHat"), tr("personenHaben")), count: active })}` : ""), confirm: tr("senden") }
       : op === "add:admin" ? { title: tr("zumAdminMachen", { n }), message: tr("adminsSehenAllePersonen"), confirm: tr("zumAdminMachen2") }
-      : op === "remove" ? { title: tr("ausDemVereinEntfernen", { n }), message: tr("rollenTrainerstabUndKinder"), confirm: tr("entfernen"), danger: true }
+      : op === "remove" ? { title: tr("ausDemVereinEntfernen", { n }), message: tr("rollenTrainerstabUndKinder") + (users?.some((u) => ids.includes(u.id) && u.children.length) ? ` ${tr("karriereVorher")}` : ""), confirm: tr("entfernen"), danger: true }
       : null;
     if (ask && !(await confirm(ask))) return;
     const body = kind === "add" || kind === "remove" && roleId
