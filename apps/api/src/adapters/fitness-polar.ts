@@ -1,7 +1,8 @@
 import * as oauth from "oauth4webapi";
 import { z } from "zod";
 import { FITNESS_CSV_COLUMNS, withSessionLoad } from "@openhockey/shared";
-import { CloudAuthError, CloudUnavailableError, type CloudClient, type CloudValues, type FitnessCloud } from "./fitness-cloud";
+import { CloudAuthError, CloudUnavailableError } from "./errors";
+import type { CloudClient, CloudValues, FitnessCloud } from "./fitness-cloud";
 
 /** Adressen aus der veröffentlichten Schnittstellenbeschreibung (AccessLink v3). Fest, damit niemand Anfragen umlenken kann. */
 const HOSTS = { authorize: "https://flow.polar.com/oauth2/authorization", token: "https://polarremote.com/v2/oauth2/token", api: "https://www.polaraccesslink.com" };

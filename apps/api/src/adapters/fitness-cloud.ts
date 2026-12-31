@@ -18,8 +18,3 @@ export interface FitnessCloud {
   /** Löscht die Freigabe beim Anbieter. Kein Fehler, wenn es sie dort nicht mehr gibt. */
   disconnect(accessToken: string, remoteUserId: string): Promise<void>;
 }
-
-/** Freigabe abgelehnt oder erloschen: Die Person muss neu verbinden. */
-export class CloudAuthError extends Error {}
-/** Anbieter nicht erreichbar oder Antwort unbrauchbar: später erneut. */
-export class CloudUnavailableError extends Error {}

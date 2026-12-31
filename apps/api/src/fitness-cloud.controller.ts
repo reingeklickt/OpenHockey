@@ -5,7 +5,7 @@ import { and, eq, gt, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm
 import { z } from "zod";
 import { can, FITNESS_CLOUD_NAMES, FITNESS_CLOUDS, fitnessPurpose, fitnessSource, type ActorContext, type FitnessCloudId } from "@openhockey/shared";
 import { decryptSecret, encryptSecret, schema as s, writeWithAudit, type Db } from "@openhockey/db";
-import { CloudAuthError } from "./adapters/fitness-cloud";
+import { CloudAuthError } from "./adapters/errors";
 import { AuthGuard } from "./auth.guard";
 import type { Config } from "./config";
 import { FITNESS_SYNC_EVERY_MS, FitnessSync, RETRY_MS, type FitnessClouds } from "./fitness-sync";

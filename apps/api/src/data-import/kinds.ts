@@ -6,6 +6,7 @@ import {
 import { addStaffEntry, personInClub, releasePlayersFromTeam, schema as s, seedMetricTemplate, type Tx } from "@openhockey/db";
 import { z } from "zod";
 import { DEFAULT_GAME_MINUTES } from "../adapters/game-data";
+import { AMBIGUOUS_GAME, createGames, defaultLocation, findGames, insertAll, lockTeams } from "../game-import";
 import { addLicenses, invitePerson, mergeLicenses, type Grants } from "../admin.controller";
 import { parseDecimal } from "../csv-import";
 import { parse } from "../http";
@@ -16,9 +17,6 @@ import { SAMPLES } from "./samples";
 
 const email = z.string().trim().toLowerCase().email().max(200);
 const YES = { ja: true, nein: false } as const;
-const insertAll = async (rows: unknown[], insert: (part: never[]) => Promise<unknown>) => {
-  for (let i = 0; i < rows.length; i += 500) await insert(rows.slice(i, i + 500) as never[]);
-};
 const cleanEmail = (row: ImportRow, column: string) => {
   const r = email.safeParse(row.get(column));
   if (!r.success) throw new RowError(`Spalte ${column}: ungültige E-Mail`);
@@ -424,18 +422,8 @@ const games: ImportKind = {
     { key: "wettbewerb" }, { key: "art" }, { key: "tore" }, { key: "gegentore" }, { key: "entscheidung" }, { key: "spielnummer" },
   ],
   async run(ctx, rows) {
-    const { clubId, userId } = ctx.actor;
-    const existing = await ctx.tx.select({ g: s.games, startsAt: s.events.startsAt }).from(s.games).innerJoin(s.events, eq(s.events.id, s.games.eventId)).where(eq(s.games.clubId, clubId));
-    const byId = new Map(existing.filter((x) => x.g.externalId).map((x) => [x.g.externalId!, x.g]));
-    const matchKey = (teamId: string, day: string, opponent: string) => `${teamId}|${day}|${opponent.trim().toLowerCase()}`;
-    const byMatch = new Map<string, { g: typeof s.games.$inferSelect; at: number }[]>();
-    for (const x of existing) {
-      const at = x.g.startsAt ?? x.startsAt, key = matchKey(x.g.teamId, localDate(at, ctx.tz), x.g.opponent);
-      byMatch.set(key, [...(byMatch.get(key) ?? []), { g: x.g, at: at.getTime() }]);
-    }
-    const comps = new Map((await ctx.tx.select().from(s.competitions).where(eq(s.competitions.clubId, clubId))).filter((c) => !c.archivedAt).map((c) => [`${c.teamId}|${c.name.toLowerCase()}`, c.id]));
     const unique = once();
-    const plan = ctx.check(rows, (row) => {
+    const planned = ctx.check(rows, (row) => {
       const day = ctx.eventDay(row);
       const team = ctx.team(row, day);
       inSeason(team, day);
@@ -455,45 +443,31 @@ const games: ImportKind = {
       unique(row, externalId);
       const place = ctx.text(row, "halle", 200);
       return {
-        row, old: byId.get(externalId), numbered: !!number, match: matchKey(team.id, day, opponent), team, startsAt, endsAt, externalId, opponent, home, competition: ctx.text(row, "wettbewerb", 80), kind: ctx.choice(row, "art", COMPETITION) ?? "league",
-        location: (place && (ctx.venue(place)?.name ?? place)) || (home === false ? `Auswärts bei ${opponent}` : "Heimspiel"), venueId: (place && home !== false && ctx.venue(place)?.id) || null,
-        result: goalsFor === null ? {} : { status: "final", goalsFor, goalsAgainst, overtime, scoreSource: "manual", finishedAt: endsAt },
+        row, teamId: team.id, day, numbered: !!number, team, startsAt, endsAt, externalId, opponent, home, competition: ctx.text(row, "wettbewerb", 80) || null, kind: ctx.choice(row, "art", COMPETITION) ?? "league",
+        location: (place && (ctx.venue(place)?.name ?? place)) || defaultLocation(home, opponent), venueId: (place && home !== false && ctx.venue(place)?.id) || null,
+        result: goalsFor === null || goalsAgainst === null ? undefined : { status: "final", goalsFor, goalsAgainst, overtime, scoreSource: "manual", finishedAt: endsAt },
       };
     });
-    // Ohne Treffer über die Kennung: dasselbe Team, derselbe Tag, derselbe Gegner. Zwei verschiedene Spielnummern sind nie dasselbe
-    // Spiel, und jedes vorhandene Spiel gehört zu höchstens einer Zeile. Zuerst zählt die gleiche Anfangszeit.
-    const taken = new Set(plan.flatMap((p) => (p.old ? [p.old.id] : [])));
-    for (const sameTime of [true, false]) {
-      for (const p of plan) {
-        if (p.old) continue;
-        const found = (byMatch.get(p.match) ?? []).filter((x) => !taken.has(x.g.id) && (!sameTime || x.at === p.startsAt.getTime())
-          && !(p.numbered && x.g.externalId?.startsWith(`csv:${p.team.id}:id:`)));
-        if (found.length > 1) { if (!sameTime) ctx.errors.push({ line: p.row.line, message: "An dem Tag gibt es mehrere Spiele gegen diesen Gegner, bitte Uhrzeit und Spielnummer prüfen" }); continue; }
-        if (found[0]) { p.old = found[0].g; taken.add(found[0].g.id); }
-      }
-    }
+    // Ohne Treffer über die Kennung zählen Team, Tag und Gegner (`findGames`).
+    await lockTeams(ctx.tx, [...new Set(planned.map((p) => p.teamId))]);
+    const found = await findGames(ctx.tx, ctx.actor.clubId, ctx.tz, planned);
+    const plan = planned.flatMap((p) => {
+      const old = found.get(p) ?? null;
+      if (old === "ambiguous") { ctx.errors.push({ line: p.row.line, message: AMBIGUOUS_GAME }); return []; }
+      return [{ ...p, old }];
+    });
     if (ctx.errors.length) return;
     const fresh = plan.filter((p) => !p.old);
-    for (const p of fresh) {
-      const key = `${p.team.id}|${p.competition.toLowerCase()}`;
-      if (!p.competition || comps.has(key)) continue;
-      const [c] = await ctx.tx.insert(s.competitions).values({ clubId, teamId: p.team.id, seasonId: p.team.seasonId, name: p.competition, kind: p.kind }).returning();
-      comps.set(key, c!.id);
-    }
-    const withEvent = fresh.map((p) => ({ ...p, eventId: crypto.randomUUID() }));
-    await insertAll(withEvent.map((p) => ({ id: p.eventId, teamId: p.team.id, type: p.kind === "tournament" ? "tournament" : "game", startsAt: p.startsAt, endsAt: p.endsAt, location: p.location, venueId: p.venueId, createdBy: userId })), (part) => ctx.tx.insert(s.events).values(part));
-    await insertAll(withEvent.map((p) => ({
-      clubId, eventId: p.eventId, teamId: p.team.id, competitionId: comps.get(`${p.team.id}|${p.competition.toLowerCase()}`) ?? null, opponent: p.opponent, home: p.home, source: "import", externalId: p.externalId, createdBy: userId, ...p.result,
-    })), (part) => ctx.tx.insert(s.games).values(part));
+    await createGames(ctx.tx, ctx.actor, fresh);
     ctx.counts.new += fresh.length;
     // Spiele mit Ergebnis sperren und erst danach prüfen: Währenddessen kann jemand live erfassen oder das Spiel beenden.
-    const ids = plan.flatMap((p) => (p.old && "status" in p.result ? [p.old.id] : []));
+    const ids = plan.flatMap((p) => (p.old && p.result ? [p.old.id] : []));
     const open = new Set(ids.length ? (await ctx.tx.select({ id: s.games.id, status: s.games.status }).from(s.games).where(inArray(s.games.id, ids)).orderBy(s.games.id).for("update")).filter((g) => g.status === "scheduled").map((g) => g.id) : []);
     const recorded = new Set(ids.length ? (await ctx.tx.selectDistinct({ id: s.gameEvents.gameId }).from(s.gameEvents).where(inArray(s.gameEvents.gameId, ids))).map((x) => x.id) : []);
     for (const p of plan) {
       if (!p.old) continue;
       // Ergebnis nachtragen. Ein live erfasstes oder schon beendetes Spiel bleibt, wie es ist.
-      if (!("status" in p.result) || !open.has(p.old.id) || recorded.has(p.old.id)) { ctx.counts.exists++; continue; }
+      if (!p.result || !open.has(p.old.id) || recorded.has(p.old.id)) { ctx.counts.exists++; continue; }
       await ctx.tx.update(s.games).set({ ...p.result, updatedAt: new Date() }).where(eq(s.games.id, p.old.id));
       ctx.counts.updated++;
     }

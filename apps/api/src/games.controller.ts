@@ -4,16 +4,17 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { isNotNull, and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
-  can, competitionPatchSchema, scoreFromEvents, competitionSchema, gamePatchSchema, gameSchema, lineupSchema, schedulePlayerIds, suggestLineup,
+  can, competitionPatchSchema, localDate, scoreFromEvents, competitionSchema, gamePatchSchema, gameSchema, lineupSchema, schedulePlayerIds, suggestLineup,
   type ActorContext, type LineupCandidate,
 } from "@openhockey/shared";
-import { enqueueEventNotifications, eventRecipients, invitedPlayersAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { invitedPlayersAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { z } from "zod";
 import { csvFixtureAdapter, type GameDataAdapter } from "./adapters/game-data";
 import { pushEnabled, type Config } from "./config";
 import { IMPORT_MAX_BYTES } from "./csv-import";
 import { AuthGuard } from "./auth.guard";
 import { loadEventFor } from "./event-access";
+import { AMBIGUOUS_GAME, createGames, findGames, lockTeams, notifyNewGames } from "./game-import";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { CONFIG, DB } from "./tokens";
@@ -160,47 +161,27 @@ export class GamesController {
     const tz = club?.tz ?? "Europe/Berlin";
     const adapter: GameDataAdapter = csvFixtureAdapter(input.csv, tz);
     const { fixtures, errors } = await adapter.listFixtures();
-    const ext = (f: { externalId: string }) => `${adapter.prefix}:${teamId}:${f.externalId}`.slice(0, 200);
-    const existing = fixtures.length ? new Set((await this.db.select({ e: s.games.externalId }).from(s.games)
-      .where(and(eq(s.games.clubId, a.clubId), eq(s.games.source, adapter.source), inArray(s.games.externalId, fixtures.map(ext))))).map((r) => r.e)) : new Set<string | null>();
     for (const f of fixtures) if (team.archivedAt && f.startsAt >= team.archivedAt) errors.push({ line: f.line, message: "Liegt nach dem Ende der Saison des Teams" });
+    const wanted = fixtures.map((f) => ({
+      ...f, teamId, day: localDate(f.startsAt, tz), numbered: f.externalId.startsWith("id:"), externalId: `${adapter.prefix}:${teamId}:${f.externalId}`.slice(0, 200),
+    }));
+    const found = await findGames(this.db, a.clubId, tz, wanted);
+    for (const f of wanted) if (found.get(f) === "ambiguous") errors.push({ line: f.line, message: AMBIGUOUS_GAME });
     const bad = new Set(errors.map((e) => e.line));
-    const plan = fixtures.map((f) => ({ ...f, status: bad.has(f.line) ? "error" as const : existing.has(ext(f)) ? "exists" as const : "new" as const }));
+    const plan = wanted.map((f) => ({ ...f, status: bad.has(f.line) ? "error" as const : found.has(f) ? "exists" as const : "new" as const }));
     const summary = { new: plan.filter((p) => p.status === "new").length, exists: plan.filter((p) => p.status === "exists").length, errors: errors.sort((x, y) => x.line - y.line) };
     const preview = plan.map((p) => ({ line: p.line, startsAt: p.startsAt, opponent: p.opponent, home: p.home, location: p.location, competition: p.competition, status: p.status }));
     if (input.dryRun || errors.length) return { dryRun: true, ...summary, rows: preview };
 
-    const todo = plan.filter((p) => p.status === "new");
-    return writeWithAudit(this.db, a, "game:manage", { op: "fixtures_import", teamId, count: todo.length, source: adapter.prefix }, async (tx) => {
-      // Nur aktive Wettbewerbe (wie beim Anlegen am Termin); ein archivierter mit gleichem Namen bleibt archiviert, der Import legt einen neuen an.
-      const comps = new Map((await tx.select().from(s.competitions).where(and(eq(s.competitions.teamId, teamId), isNull(s.competitions.archivedAt)))).map((c) => [c.name.toLowerCase(), c]));
-      let created = 0;
-      const createdEvents: (typeof s.events.$inferSelect)[] = [];
-      for (const f of todo) {
-        let comp = f.competition ? comps.get(f.competition.toLowerCase()) ?? null : null;
-        if (f.competition && !comp) {
-          const [c] = await tx.insert(s.competitions).values({ clubId: a.clubId, teamId, seasonId: team.seasonId, name: f.competition, kind: "league" }).returning();
-          comp = c!;
-          comps.set(f.competition.toLowerCase(), c!);
-        }
-        const [ev] = await tx.insert(s.events).values({ teamId, type: "game", startsAt: f.startsAt, endsAt: f.endsAt, location: f.location, createdBy: a.userId }).returning();
-        // Gleichzeitiger zweiter Import: der eindeutige Index lässt nur eine Zeile zu, die andere fällt samt Termin weg.
-        const [g] = await tx.insert(s.games).values({
-          clubId: a.clubId, eventId: ev!.id, teamId, competitionId: comp?.id ?? null, opponent: f.opponent, home: f.home, source: adapter.source, externalId: ext(f), createdBy: a.userId,
-        }).onConflictDoNothing().returning();
-        if (!g) { await tx.delete(s.events).where(eq(s.events.id, ev!.id)); continue; }
-        created++;
-        createdEvents.push(ev!);
-      }
-      const future = createdEvents.filter((e) => e.endsAt >= now).sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
-      const first = future[0];
-      if (first) {
-        const recipients = await eventRecipients(tx, teamId, a.clubId, first.startsAt > now ? first.startsAt : now, now, a.userId, { id: first.id, subgroupId: null });
-        await enqueueEventNotifications(tx, a.clubId, "event_created", recipients, {
-          eventId: first.id, teamName: team.name, type: first.type, startsAt: first.startsAt.toISOString(), location: first.location, note: null, timezone: tz, count: future.length,
-        }, { pushEnabled: pushEnabled(this.cfg) });
-      }
-      return { dryRun: false, created, exists: summary.exists, errors: [] as typeof summary.errors, rows: preview };
+    const audit = { op: "fixtures_import", teamId, count: summary.new, source: adapter.prefix };
+    return writeWithAudit(this.db, a, "game:manage", audit, async (tx) => {
+      // Gleichzeitiger zweiter Import: wartet auf den ersten und findet dessen Spiele.
+      await lockTeams(tx, [teamId]);
+      const again = await findGames(tx, a.clubId, tz, wanted);
+      const createdEvents = (await createGames(tx, a, wanted.filter((f) => !again.has(f)).map((f) => ({ ...f, team })))).map((c) => c.event);
+      const created = audit.count = createdEvents.length;
+      await notifyNewGames(tx, a, team, createdEvents, tz, now, pushEnabled(this.cfg));
+      return { dryRun: false, created, exists: wanted.length - created, errors: [] as typeof summary.errors, rows: preview };
     });
   }
 
