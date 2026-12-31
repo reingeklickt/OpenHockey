@@ -63,4 +63,5 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 
 | Meilenstein | Inhalt |
 | --- | --- |
+| M23 | Spielerpass mit Gültigkeit, austauschbare Anschlüsse an Verbandssysteme, erstes Modul hockeydata ([Plan](M23-Plan.md)) |
 | später | Puck-Erkennung mit eigenem Modell, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
