@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { api, download, type Me } from "./api";
 import { Actions, Button, Field, LoadError, Notice, Section, StatusPill, Surface, useConfirm } from "./ui";
 import { downloadCareer } from "./Career";
+import { CareerImport } from "./CareerImport";
 import { useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 
@@ -72,6 +73,8 @@ export function PrivacySettings({ me }: { me: Me }) {
             <Actions>
               {me.kids.map((k) => <Button key={k.id} onPress={() => run(() => downloadCareer(k.id, k.firstName))}><Download size={18} aria-hidden />{t("karriereVon", { firstName: k.firstName })}</Button>)}
             </Actions>
+            <p className={`${s.text} ${s.gapTop}`}>{t("karriereEinlesenHinweis")}</p>
+            {me.kids.map((k) => <CareerImport key={k.id} playerId={k.id} firstName={k.firstName} label={t("karriereEinlesen", { firstName: k.firstName })} />)}
           </div>
         )}
 

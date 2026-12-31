@@ -1358,7 +1358,9 @@
     "passwortZurBestaetigung": "Password to confirm",
     "endgueltigLoeschen": "Delete permanently",
     "abbrechen": "Cancel",
-    "einwilligungWiderrufen": "Consent withdrawn."
+    "einwilligungWiderrufen": "Consent withdrawn.",
+    "karriereEinlesen": "Import career file for {firstName}",
+    "karriereEinlesenHinweis": "Got a file from the previous club? You see a preview first, then you decide."
   },
   "elternzugang": {
     "denElternZugriffGibt": "Parent access only exists for players with their own account.",
@@ -3814,7 +3816,46 @@
     "team": "Team (optional)",
     "saison": "Season (optional)",
     "eintragen": "Add",
-    "abbrechen": "Cancel"
+    "abbrechen": "Cancel",
+    "frueher": "Previously: {verein}",
+    "ausDatei": "From the career file, not verified. As of {datum}. Not counted in team statistics or target values. Statistics and tests are only visible to the family and to those who may see both in the current team.",
+    "statistik": "Statistics ({n, plural, one {# season} other {# seasons}})",
+    "tests": "Performance tests ({n, plural, one {# test} other {# tests}})",
+    "abschnittEntfernen": "Remove data",
+    "abschnittEntfernenName": "Remove data from {verein}",
+    "abschnittEntfernenFrage": "Remove data from {verein}?",
+    "abschnittEntfernenHinweis": "Teams, achievements, statistics and tests from this club disappear from the profile. You can import them again with the career file.",
+    "einlesen": {
+      "datei": "Import career file",
+      "keineDatei": "This is not a career file.",
+      "wirdGeprueft": "Checking file …",
+      "wirdUebernommen": "Importing …",
+      "uebernommen": "Career of {firstName} imported",
+      "vorschau": "Career of {name}",
+      "geboren": "Born {datum}",
+      "andererNachname": "The last name in the file differs from {firstName}’s. Please check.",
+      "anzahl": "{stationen, plural, one {# team or club} other {# teams or clubs}}, {saisons, plural, one {# season} other {# seasons}} with statistics, {tests, plural, one {# test result} other {# test results}}, {erfolge, plural, one {# achievement} other {# achievements}}",
+      "nachher": "New: {anzahl}",
+      "vorher": "Before: {anzahl}",
+      "fehlt": "{n, plural, one {# previous entry is} other {# previous entries are}} missing in the newer version and will be dropped.",
+      "status": {
+        "new": "New, as of {datum}",
+        "newer": "Newer version from {datum}, replaces the current one",
+        "same": "Already imported, as of {datum}",
+        "older": "Older than the current version, stays unchanged",
+        "own": "Data from this club, the originals are already here"
+      },
+      "nichtsNeues": "This file contains nothing new.",
+      "nichtGeprueft": "Imported data is marked “not verified” and does not count in team statistics or target values.",
+      "bestaetigen": {
+        "birthDate": "The file shows a different date of birth ({datum}). It still belongs to {firstName}.",
+        "firstName": "The file says {name}. It still belongs to {firstName}.",
+        "family": "The family wants the club to import this file."
+      },
+      "uebernehmen": "Import",
+      "abbrechen": "Cancel",
+      "schliessen": "Close"
+    }
   },
   "spielerpass": {
     "titel": "Player pass",

@@ -1358,7 +1358,9 @@
     "passwortZurBestaetigung": "Passwort zur Bestätigung",
     "endgueltigLoeschen": "Endgültig löschen",
     "abbrechen": "Abbrechen",
-    "einwilligungWiderrufen": "Einwilligung widerrufen."
+    "einwilligungWiderrufen": "Einwilligung widerrufen.",
+    "karriereEinlesen": "Karrieredatei für {firstName} einlesen",
+    "karriereEinlesenHinweis": "Datei aus dem früheren Verein? Du siehst zuerst eine Vorschau, dann entscheidest du."
   },
   "elternzugang": {
     "denElternZugriffGibt": "Den Eltern-Zugriff gibt es nur für Spieler mit eigenem Konto.",
@@ -3814,7 +3816,46 @@
     "team": "Team (optional)",
     "saison": "Saison (optional)",
     "eintragen": "Eintragen",
-    "abbrechen": "Abbrechen"
+    "abbrechen": "Abbrechen",
+    "frueher": "Früher: {verein}",
+    "ausDatei": "Angaben aus der Karrieredatei, nicht geprüft. Stand {datum}. Sie zählen nicht für Teamstatistik und Richtwerte. Statistik und Tests sehen nur die Familie und alle, die beides im aktuellen Team sehen dürfen.",
+    "statistik": "Statistik ({n, plural, one {# Saison} other {# Saisons}})",
+    "tests": "Leistungstests ({n, plural, one {# Test} other {# Tests}})",
+    "abschnittEntfernen": "Angaben entfernen",
+    "abschnittEntfernenName": "Angaben von {verein} entfernen",
+    "abschnittEntfernenFrage": "Angaben von {verein} entfernen?",
+    "abschnittEntfernenHinweis": "Stationen, Erfolge, Statistik und Tests aus diesem Verein verschwinden aus dem Profil. Mit der Karrieredatei lassen sie sich wieder einlesen.",
+    "einlesen": {
+      "datei": "Karrieredatei einlesen",
+      "keineDatei": "Das ist keine Karrieredatei.",
+      "wirdGeprueft": "Datei wird geprüft …",
+      "wirdUebernommen": "Wird übernommen …",
+      "uebernommen": "Karriere von {firstName} übernommen",
+      "vorschau": "Karriere von {name}",
+      "geboren": "Geboren am {datum}",
+      "andererNachname": "Der Nachname in der Datei ist anders als bei {firstName}. Bitte kurz prüfen.",
+      "anzahl": "{stationen, plural, one {# Station} other {# Stationen}}, {saisons, plural, one {# Saison} other {# Saisons}} mit Statistik, {tests, plural, one {# Testergebnis} other {# Testergebnisse}}, {erfolge, plural, one {# Erfolg} other {# Erfolge}}",
+      "nachher": "Neu: {anzahl}",
+      "vorher": "Bisher: {anzahl}",
+      "fehlt": "{n, plural, one {# bisheriger Eintrag fehlt} other {# bisherige Einträge fehlen}} im neueren Stand und {n, plural, one {fällt} other {fallen}} weg.",
+      "status": {
+        "new": "Neu, Stand {datum}",
+        "newer": "Neuerer Stand vom {datum}, ersetzt den bisherigen",
+        "same": "Schon eingelesen, Stand {datum}",
+        "older": "Älter als der vorhandene Stand, bleibt unverändert",
+        "own": "Angaben aus diesem Verein, die Originale sind schon hier"
+      },
+      "nichtsNeues": "Diese Datei enthält nichts Neues.",
+      "nichtGeprueft": "Übernommene Angaben tragen den Hinweis „nicht geprüft“ und zählen nicht für Teamstatistik und Richtwerte.",
+      "bestaetigen": {
+        "birthDate": "In der Datei steht ein anderes Geburtsdatum ({datum}). Sie gehört trotzdem zu {firstName}.",
+        "firstName": "In der Datei steht {name}. Sie gehört trotzdem zu {firstName}.",
+        "family": "Die Familie wünscht, dass der Verein diese Datei einliest."
+      },
+      "uebernehmen": "Übernehmen",
+      "abbrechen": "Abbrechen",
+      "schliessen": "Schließen"
+    }
   },
   "spielerpass": {
     "titel": "Spielerpass",

@@ -45,12 +45,14 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
   const CLUB_FILE_PATHS = ["/club/test-club-import", "/first-run/test-club"];
   // „Daten importieren“: eine CSV je Bereich.
   const DATA_IMPORT_PATH = /^\/imports\/[a-z-]+$/;
+  // Karrieredatei (bis 1 MB).
+  const CAREER_IMPORT_PATH = /^\/players\/[0-9a-f-]{36}\/career\/import$/;
   // Nur die Importe dürfen größere Bodys schicken (Datei bis 1 MB im JSON).
   const bigJson = express.json({ limit: "2mb" });
   const clubFileJson = express.json({ limit: "4mb" });
   // M13: Bild an einer Übung oder Vereinslogo als rohe Bytes (Typ prüft sharp an den Bytes, nicht am Header).
   const image = express.raw({ type: () => true, limit: EXERCISE_IMAGE_UPLOAD_MAX });
-  const isFileImport = (path: string) => path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) || TEST_DAY_IMPORT_PATH.test(path) || FITNESS_IMPORT_PATH.test(path) || path === "/tests/packages" || DATA_IMPORT_PATH.test(path);
+  const isFileImport = (path: string) => path.startsWith("/players/import") || FIXTURE_IMPORT_PATH.test(path) || TEST_DAY_IMPORT_PATH.test(path) || FITNESS_IMPORT_PATH.test(path) || path === "/tests/packages" || DATA_IMPORT_PATH.test(path) || CAREER_IMPORT_PATH.test(path);
   const parserFor = (path: string) => (IMAGE_PATH.test(path) ? image : CLUB_FILE_PATHS.includes(path) ? clubFileJson : isFileImport(path) ? bigJson : json);
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => req.path.startsWith(VIDEO_UPLOAD_PATH) ? next() :
     parserFor(req.path)(req, res, (err?: any) => {

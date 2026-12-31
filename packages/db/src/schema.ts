@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { CareerSection } from "@openhockey/shared";
 import {
   bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
@@ -357,6 +358,31 @@ export const careerEntries = pgTable(
     index("career_entries_player_idx").on(t.playerId),
     check("career_entries_kind_ck", sql`(${t.kind} = 'station' AND ${t.clubName} IS NOT NULL AND ${t.title} IS NULL) OR (${t.kind} = 'honour' AND ${t.title} IS NOT NULL)`),
     check("career_entries_by_ck", sql`${t.enteredBy} IN ('family', 'club')`),
+  ],
+);
+
+/**
+ * M24: Abschnitt eines früheren Vereins aus einer Karrieredatei (docs/Karrieredatei.md). Wird als Ganzes geschrieben, gezeigt und weitergegeben,
+ * nie mit eigenen Werten verrechnet. Entfernt wird über `id`: `section_id` ist nach erneutem Einlesen dieselbe.
+ */
+export const careerSections = pgTable(
+  "career_sections",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id").notNull(),
+    /** Kennung aus der Datei, Text: zeigt auf nichts in dieser Datenbank. */
+    sectionId: text("section_id").notNull(),
+    clubName: text("club_name").notNull(),
+    content: jsonb("content").$type<CareerSection>().notNull(),
+    /** Stand laut Datei. */
+    updatedOnSource: ts("updated_on_source").notNull(),
+    importedBy: uuid("imported_by").references(() => users.id, { onDelete: "set null" }),
+    importedAt: ts("imported_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("career_sections_player_section_uq").on(t.playerId, t.sectionId),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "career_sections_player_club_fk" }).onDelete("cascade"),
   ],
 );
 

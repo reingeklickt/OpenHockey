@@ -1,6 +1,6 @@
 # M24 Spielerkarriere und Karrieredatei
 
-Stand: 31.12.2026, Plan aus `/plan-eng-review` gegen main 7cff437. **Gebaut: T0 und Teil A** (PR #400); B und C folgen. Baut auf Spielerprofil (M10), Statistik (M15), Leistungstests (M16),
+Stand: 31.12.2026, Plan aus `/plan-eng-review` gegen main 7cff437. **Gebaut: T0, Teil A** (PR #400) **und Teil B**; C folgt. Baut auf Spielerprofil (M10), Statistik (M15), Leistungstests (M16),
 Datenauskunft (M4) und Vereinswechsel (Datenimport) auf.
 
 ## 1. Auftrag
@@ -259,8 +259,8 @@ Neue Dateien: `packages/shared/src/career.test.ts`, `apps/api/src/m24.test.ts`, 
 | Nr. | Frage | Gewählt | Stand |
 |---|---|---|---|
 | D1 | Wie kommt die Karriere zum neuen Verein? | Karrieredatei über die Familie | entschieden, Nico 31.12. |
-| D2 | Wer darf einlesen? | Familie selbst oder der Verein mit `player:manage` | Vorschlag, wirkt ab Teil B, bis dahin änderbar |
-| D3 | Wer sieht Werte früherer Vereine? | Familie und Trainerstab des Teams | Vorschlag, wirkt ab Teil B, bis dahin änderbar |
+| D2 | Wer darf einlesen? | Familie selbst oder der Verein mit `player:manage` | Vorschlag, so gebaut in Teil B |
+| D3 | Wer sieht Werte früherer Vereine? | Familie und Trainerstab des Teams | Vorschlag, so gebaut in Teil B: `stats:view` und `test:view` im aktuellen Team, also auch Kaderverantwortliche und Admins |
 
 Neue Abhängigkeiten: keine.
 
@@ -270,7 +270,7 @@ Neue Abhängigkeiten: keine.
 - [x] **T1 (P1)** Teil A: `player-season-stats.ts` herauslösen, Tests der Route unverändert (F4)
 - [x] **T2 (P1)** Teil A: Format in `shared/career.ts`, JSON-Schema, `docs/Karrieredatei.md`, Schlüssel-Test (F6)
 - [x] **T3 (P1)** Teil A: Tabellen, Einträge von Hand, `careerOf`, Karte „Karriere“, Auskunft, Anonymisieren, Löschliste, Unterlagen (F10, F11)
-- [ ] **T4 (P1)** Teil B: Prüfung, Vorschau, Übernahme, Entfernen, Löschliste für Abschnitte, Parser-Grenze (F1, F3, F5, F9)
+- [x] **T4 (P1)** Teil B: Prüfung, Vorschau, Übernahme, Entfernen, Löschliste für Abschnitte, Parser-Grenze (F1, F3, F5, F9)
 - [ ] **T5 (P1)** Teil C: Erinnerung und Hinweise (F2)
 
 Reihenfolge T0 bis T5, kein sinnvoller Parallelbau: Alle Teile berühren Profil, Texte und Datenschutz-Unterlagen.
@@ -298,4 +298,4 @@ REALITY: pr-count pass Drei PRs: Plan, T0 und Teil A zusammen, dann B und C docs
 
 **OUTSIDE COVERAGE:** Nur ein eigener Durchgang mit demselben Modell; ein anderes KI-System war nicht verfügbar.
 
-**VERDICT:** T0 und Teil A gebaut, B und C baubereit. D2 und D3 sind Vorschläge und lassen sich vor Teil B ändern.
+**VERDICT:** T0, Teil A und Teil B gebaut, C baubereit. D2 und D3 sind Vorschläge und bleiben änderbar.

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { careerEntrySchema, careerFileSchema } from "./career";
+import { careerEntrySchema, careerFileSchema, parseCareer } from "./career";
 import { ICE_HOCKEY_TEMPLATE, TEST_TEMPLATE } from "./metric-templates";
 
 const doc = readFileSync(new URL("../../../docs/Karrieredatei.md", import.meta.url), "utf8");
@@ -46,6 +46,38 @@ describe("Karrieredatei", () => {
     expect(listed.length).toBeGreaterThan(50);
     for (const [key, unit] of listed) expect([key, now.get(key)]).toEqual([key, unit]);
     for (const key of now.keys()) if (!key.startsWith("t_")) expect(listed.map((l) => l[0]), `${key} fehlt in docs/Karrieredatei.md`).toContain(key);
+  });
+});
+
+describe("Datei prüfen", () => {
+  const check = (change: (f: ReturnType<typeof example>) => void) => { const f = example(); change(f); return parseCareer(f, "2027-07-01"); };
+  it("nimmt das Beispiel an", () => { expect(check(() => {})).toEqual({ ok: true, file: example() }); });
+  it("sagt bei Auskunft, fremder Datei und neuerer Version, woran es liegt", () => {
+    expect(parseCareer({ exportedAt: "x", player: {} }, "2027-07-01")).toMatchObject({ message: "Das ist die Datenauskunft. Bitte die Karrieredatei wählen." });
+    for (const x of [null, "x", [], {}, { format: "openhockey-testpaket", player: {}, exportedAt: "x" }]) expect(parseCareer(x, "2027-07-01")).toMatchObject({ message: "Das ist keine Karrieredatei." });
+    expect(check((f) => { f.version = 2; f.sections = "neu"; })).toMatchObject({ message: "Diese Datei braucht eine neuere Version von OpenHockey." });
+    expect(check((f) => { f.version = "1"; })).toMatchObject({ message: "Die Karrieredatei ist beschädigt oder wurde verändert." });
+  });
+  it("Daten nur zwischen Geburt und heute, mit einem Tag Spielraum", () => {
+    const at = (r: ReturnType<typeof check>) => (r.ok ? [] : r.details.map((d) => d.split(":")[0]));
+    expect(at(check((f) => { f.sections[0].tests[0].heldOn = "2027-07-02"; }))).toEqual([]);
+    expect(at(check((f) => { f.sections[0].tests[0].heldOn = "2027-07-03"; }))).toEqual(["sections.0.tests.0.heldOn"]);
+    expect(at(check((f) => { f.sections[0].stations[0].from = "2013-03-13"; }))).toEqual(["sections.0.stations.0.from"]);
+    expect(at(check((f) => { f.sections[0].stations[0].to = "2026-07-31"; }))).toEqual(["sections.0.stations.0.to"]);
+    expect(at(check((f) => { f.sections[0].updatedAt = "2099-01-01T00:00:00.000Z"; }))).toEqual(["sections.0.updatedAt"]);
+    expect(at(check((f) => { f.player.birthDate = "1800-01-01"; }))).toEqual(["player.birthDate"]);
+  });
+  it("Zahlen, die beim Mitteln überlaufen, fallen heraus", () => {
+    expect(check((f) => { f.sections[0].tests[0].attempts = [1.7e308, 1.7e308]; }).ok).toBe(false);
+    expect(check((f) => { f.sections[0].seasonStats[0].values.goals = 1e10; }).ok).toBe(false);
+  });
+  it("doppelte Abschnitte und Zeichen, die sich nicht speichern lassen", () => {
+    expect(check((f) => { f.sections.push(f.sections[0]); }).ok).toBe(false);
+    for (const bad of ["a\0b", "a\ud800b"]) {
+      expect(check((f) => { f.sections[0].club = bad; }).ok).toBe(false);
+      expect(check((f) => { f.sections[0].metrics.goals.unit = bad; }).ok).toBe(false);
+    }
+    expect(check((f) => { f.sections[0].club = "EC 🏒"; }).ok).toBe(true);
   });
 });
 
