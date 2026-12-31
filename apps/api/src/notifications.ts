@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { randomBytes, createHash } from "node:crypto";
-import { and, eq, gt, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import { formatLocal, intlLocale, toLocale, translateServerText, type Locale } from "@openhockey/shared";
 import { decryptSecret, isReminderKind, isTestEmail, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
@@ -222,6 +222,24 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         return mail(`${p.playerName ?? "Dein Kind"} wird ${limit}`,
           `${p.playerName ?? "Dein Kind"} wird am ${d} ${limit} Jahre alt. Ab dann sagt ${p.playerName ?? "dein Kind"} selbst zu und entscheidet selbst, ob du die Termine weiter siehst und für ${p.playerName ?? "dein Kind"} antworten darfst.\n`
           + `Dafür braucht ${p.playerName ?? "dein Kind"} ein eigenes Konto mit eigener E-Mail. Bitte den Verein darum bitten, falls noch nicht geschehen.\n\nOpenHockey: ${web}/`);
+      }
+      case "career_reminder": {
+        const q = n.payload as { playerId?: string; dueOn?: string };
+        const [pl] = q.playerId ? await this.db.select({ id: s.players.id, firstName: s.players.firstName, userId: s.players.userId }).from(s.players)
+          .where(and(eq(s.players.id, q.playerId), eq(s.players.clubId, n.clubId), isNull(s.players.anonymizedAt))) : [];
+        if (!pl) return null; // inzwischen anonymisiert: keine Datei mehr
+        const self = pl.userId === user.id;
+        const link = `${web}/spieler/${pl.id}`;
+        if (en) {
+          const due = q.dueOn ? ` The club may delete the data from ${q.dueOn.split("-").reverse().join("/")}.` : " The club may delete the data at some point.";
+          return mail(self ? "Save your career file" : `Save ${pl.firstName}'s career file`,
+            `${self ? "You are" : `${pl.firstName} is`} no longer in a team at ${clubName}.${due} After that, stations, achievements and results cannot be restored.\n`
+            + `Download the career file before then and keep it. A new club that uses OpenHockey can read it in:\n${link}\n\nAlready saved? Then there is nothing to do.`);
+        }
+        const due = q.dueOn ? ` Ab dem ${q.dueOn.split("-").reverse().join(".")} kann der Verein die Daten löschen.` : " Der Verein kann die Daten irgendwann löschen.";
+        return mail(self ? "Sichere deine Karrieredatei" : `Karrieredatei von ${pl.firstName} sichern`,
+          `${self ? "Du bist" : `${pl.firstName} ist`} bei ${clubName} in keinem Team mehr.${due} Danach lassen sich Stationen, Erfolge und Ergebnisse nicht wiederherstellen.\n`
+          + `Lade die Karrieredatei vorher herunter und hebe sie auf. Ein neuer Verein mit OpenHockey kann sie einlesen:\n${link}\n\nSchon gesichert? Dann ist nichts zu tun.`);
       }
       case "mfa_changed": {
         // Sicherheitshinweis: immer per Mail, damit eine fremde Änderung auffällt.

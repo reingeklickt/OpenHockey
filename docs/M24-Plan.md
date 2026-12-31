@@ -1,6 +1,6 @@
 # M24 Spielerkarriere und Karrieredatei
 
-Stand: 31.12.2026, Plan aus `/plan-eng-review` gegen main 7cff437. **Gebaut: T0, Teil A** (PR #400) **und Teil B**; C folgt. Baut auf Spielerprofil (M10), Statistik (M15), Leistungstests (M16),
+Stand: 31.12.2026, Plan aus `/plan-eng-review` gegen main 7cff437. **Gebaut: T0, Teil A** (PR #400), **Teil B** (PR #402) **und Teil C** (PR #405). Baut auf Spielerprofil (M10), Statistik (M15), Leistungstests (M16),
 Datenauskunft (M4) und Vereinswechsel (Datenimport) auf.
 
 ## 1. Auftrag
@@ -121,7 +121,7 @@ weitergegeben, nie nach einem einzelnen Wert gefiltert. Soll das später anders 
 `career_entries`: `id`, `player_id`, `kind` (`station` | `honour`), `title` (Pflicht bei Erfolgen), `club_name` (Pflicht bei Stationen; leer = dieser
 Verein), `team`, `season` (Text, z. B. „2024/25“), `entered_by` (`family` | `club`), `created_by`, `created_at`. CHECK je `kind`.
 
-`career_entries` hängt nur am Spieler, der seinen Verein kennt; `career_sections` bekommt den zusammengesetzten Fremdschlüssel `(player_id, club_id)`. `players.career_reminded_at` (Teil C).
+`career_entries` hängt nur am Spieler, der seinen Verein kennt; `career_sections` bekommt den zusammengesetzten Fremdschlüssel `(player_id, club_id)`. `players.career_reminded_at` und `club_settings.former_review_set_at` (seit wann die Frist so gilt, Regel 13; beide Teil C).
 
 Kennung des eigenen Abschnitts ist die Spieler-ID. Sie ist zufällig und bleibt gleich: Eine neuere Datei desselben Vereins ersetzt die ältere.
 
@@ -154,7 +154,8 @@ Löschliste würde sonst bei jeder Wiederherstellung den neuen, gewollten Abschn
 
 12. Knopf „Familie erinnern“ bei Ehemaligen in den Stammdaten. Post bekommt nur, wer die Datei auch laden darf (`actsForPlayer`). Automatisch einmal, 30 Tage vor „Löschung fällig“, wenn der Verein eine Frist gesetzt hat.
 13. Schaltet ein Verein die Frist erst ein, bekommen Spieler, die schon fällig sind oder in den nächsten 30 Tagen fällig werden, keine Mail von selbst. Sonst bekämen
-   auf einen Schlag viele Ehemalige Post.
+   auf einen Schlag viele Ehemalige Post. Das gilt auch, wenn der Verein die Frist ändert. Vom Verein von Hand erinnert: Liegt das höchstens 14 Tage vor
+   dem Termin, entfällt die Mail von selbst; eine ältere Erinnerung ersetzt sie nicht. Von Hand geht höchstens eine Mail in 24 Stunden.
 14. Vor dem Anonymisieren steht, wer nicht oder erst vor weniger als 14 Tagen erinnert wurde. Das ist ein Hinweis, keine Sperre: Ein Löschantrag muss sofort gehen.
 15. Eine Rückkehr ins Team macht die alte Erinnerung ungültig (`career_reminded_at` vor dem letzten Austritt zählt nicht).
 16. Kann niemand die Datei selbst laden (kein Konto, oder Eltern ohne Zugriff ab der Altersgrenze), sagt die Seite das und bietet dem Admin den Download zum Übergeben an.
@@ -271,7 +272,7 @@ Neue Abhängigkeiten: keine.
 - [x] **T2 (P1)** Teil A: Format in `shared/career.ts`, JSON-Schema, `docs/Karrieredatei.md`, Schlüssel-Test (F6)
 - [x] **T3 (P1)** Teil A: Tabellen, Einträge von Hand, `careerOf`, Karte „Karriere“, Auskunft, Anonymisieren, Löschliste, Unterlagen (F10, F11)
 - [x] **T4 (P1)** Teil B: Prüfung, Vorschau, Übernahme, Entfernen, Löschliste für Abschnitte, Parser-Grenze (F1, F3, F5, F9)
-- [ ] **T5 (P1)** Teil C: Erinnerung und Hinweise (F2)
+- [x] **T5 (P1)** Teil C: Erinnerung und Hinweise (F2)
 
 Reihenfolge T0 bis T5, kein sinnvoller Parallelbau: Alle Teile berühren Profil, Texte und Datenschutz-Unterlagen.
 
@@ -298,4 +299,4 @@ REALITY: pr-count pass Drei PRs: Plan, T0 und Teil A zusammen, dann B und C docs
 
 **OUTSIDE COVERAGE:** Nur ein eigener Durchgang mit demselben Modell; ein anderes KI-System war nicht verfügbar.
 
-**VERDICT:** T0, Teil A und Teil B gebaut, C baubereit. D2 und D3 sind Vorschläge und bleiben änderbar.
+**VERDICT:** Alle Teile gebaut. D2 und D3 sind Vorschläge und bleiben änderbar.

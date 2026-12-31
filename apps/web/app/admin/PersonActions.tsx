@@ -80,7 +80,7 @@ export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSe
           <Button key={c.playerId} variant="plain" className={s.danger} onPress={async () => {
             if (!(await confirm({
               title: t("vonTrennen2", { name: u.name, firstName: c.firstName, lastName: c.lastName }),
-              message: t("siehtDannSTermine", { name: u.name, firstName: c.firstName }),
+              message: `${t("siehtDannSTermine", { name: u.name, firstName: c.firstName })} ${t("karriereVorher")}`,
               confirm: t("trennen"), danger: true,
             }))) return;
             await run(() => api(`/admin/users/${u.id}/children/${c.playerId}/end`, { method: "POST" }), tx()("verwaltung.aktionen.nichtMehrVerbunden", { name: u.name, child: c.firstName }));
@@ -96,7 +96,7 @@ export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSe
           <Button variant="danger" onPress={async () => {
             if (!(await confirm({
               title: t("ausDemVereinEntfernen2", { name: u.name }),
-              message: t("rollenTrainerstabUndKinder"),
+              message: t("rollenTrainerstabUndKinder") + (u.children.length ? ` ${t("karriereVorher")}` : ""),
               confirm: t("entfernen"), danger: true,
             }))) return;
             await run(() => api(`/admin/users/${u.id}/remove`, { method: "POST" }), tx()("verwaltung.aktionen.nichtMehrImVerein", { name: u.name }));

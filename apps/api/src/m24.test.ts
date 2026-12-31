@@ -11,10 +11,11 @@ import { CAREER_MAX_BYTES, careerFileSchema, type CareerFile, type CareerImportR
 import { appModule } from "./app.module";
 import { careerOf, importCareer } from "./career";
 import { loadConfig } from "./config";
+import { NotificationWorker } from "./notifications";
 import { anonymizePlayer } from "./privacy.controller";
 import { setupApp } from "./setup";
 
-/** M24 Teil A und B: Stationen und Erfolge, Karrieredatei ausgeben und einlesen (docs/Karrieredatei.md). */
+/** M24: Stationen und Erfolge, Karrieredatei ausgeben und einlesen, Erinnerung vor dem Anonymisieren (docs/Karrieredatei.md). */
 const DB = "openhockey_m24_test";
 const URL = (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, `/${DB}`);
 const ORIGIN = "http://localhost:3000";
@@ -402,5 +403,142 @@ describe("Karrieredatei einlesen", () => {
     const back = await child();
     await send(parent, back.id, mine, true).expect(201);
     expect((await rows(back.id)).map((r) => r.sectionId).sort()).toEqual(mine.sections.map((x: CareerSection) => x.id).sort());
+  });
+});
+
+describe("Erinnerung vor dem Anonymisieren", () => {
+  const DAY = 24 * 3600_000;
+  const sent: { to: string; subject: string; text: string }[] = [];
+  let worker: NotificationWorker;
+  let teamId: string;
+  /** Mittags in `n` Tagen, sicher im Sendefenster. */
+  const noon = (n: number) => { const d = new Date(Date.now() + n * DAY); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 11)); };
+  /** Ehemaliger, der in etwa `dueIn` Tagen nach 12 Monaten Frist fällig wird. */
+  const former = async (dueIn: number, v: { firstName?: string; linked?: boolean; birthDate?: string } = {}) => {
+    const left = noon(dueIn); left.setUTCFullYear(left.getUTCFullYear() - 1);
+    const [p] = await db.insert(s.players).values({ clubId, firstName: v.firstName ?? "Emil", lastName: `Weg ${crypto.randomUUID()}`, birthDate: v.birthDate ?? "2016-05-01" }).returning();
+    await db.insert(s.teamMemberships).values({ playerId: p!.id, teamId, validFrom: new Date(left.getTime() - 300 * DAY), validTo: left });
+    if (v.linked !== false) await db.insert(s.parentPlayerLinks).values({ parentUserId: parentId, playerId: p!.id, validFrom: new Date(Date.now() - 900 * DAY) });
+    return p!.id;
+  };
+  const mails = async (id: string) => (await db.select().from(s.notifications).where(and(eq(s.notifications.kind, "career_reminder"), sql`${s.notifications.payload}->>'playerId' = ${id}`)));
+  const career = async (id: string, who = admin) => (await who.get("/players").expect(200)).body.players.find((p: { id: string }) => p.id === id).career;
+  const remind = (id: string, who = admin) => who.post(`/players/${id}/career/remind`);
+  const period = (months: number | null) => admin.put("/club/former-review").send({ months }).expect(200);
+
+  beforeAll(async () => {
+    teamId = (await db.select({ id: s.teams.id }).from(s.teams).where(eq(s.teams.clubId, clubId)))[0]!.id;
+    worker = new NotificationWorker(db, loadConfig({ DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test", WEB_URL: ORIGIN } as NodeJS.ProcessEnv), async (m) => { sent.push(m); }, async () => ({ status: 201 }));
+    await period(null);
+    await period(12);
+  });
+
+  it("von Hand: nur wer anonymisieren darf, nur Ehemalige, höchstens eine Mail am Tag; die Familie kann die Datei laden", async () => {
+    const id = await former(200);
+    expect(await career(id)).toEqual({ remindedAt: null, reachable: true });
+    await remind(id, coach).expect(403);
+    await remind(id, parent).expect(403);
+    const [playing] = await db.select({ id: s.teamMemberships.playerId }).from(s.teamMemberships).innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
+      .where(and(eq(s.players.clubId, clubId), isNull(s.players.anonymizedAt), isNull(s.teamMemberships.validTo))).limit(1);
+    await remind(playing!.id).expect(409);
+    expect((await Promise.all([remind(id), remind(id)])).map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await mails(id)).toHaveLength(1);
+    expect((await career(id)).remindedAt).toEqual(expect.any(String));
+    await worker.runOnce();
+    const mail = sent.find((m) => m.text.includes(id))!;
+    expect(mail).toMatchObject({ to: "eltern@testverein.test", subject: "OpenHockey: Karrieredatei von Emil sichern" });
+    expect(mail.text).toMatch(/Ab dem \d\d\.\d\d\.\d{4} kann der Verein die Daten löschen/);
+    expect((await file(parent, id)).sections).toHaveLength(1);
+    const kader = await login("kader@testverein.test");
+    expect(await career(id, kader)).toBeNull();
+    // Der Eintrag im Protokoll ist keine Löschung: Die Löschliste (scripts/erasures-export.sql) übergeht ihn.
+    expect(await db.select().from(s.auditLog).where(and(eq(s.auditLog.action, "career:edit"), sql`${s.auditLog.subject}->>'op' = 'remind'`))).toHaveLength(1);
+  });
+
+  it("von selbst: genau einmal ab 30 Tage vorher, nur im Sendefenster; wer beim Einschalten schon so weit war, bekommt nichts", async () => {
+    const id = await former(50);
+    const [overdue, soon] = [await former(-100), await former(20)];
+    expect(await worker.reminders.careerReminders(noon(15))).toBe(0);
+    const night = noon(25); night.setUTCHours(1);
+    expect(await worker.reminders.careerReminders(night)).toBe(0);
+    await Promise.all([worker.reminders.careerReminders(noon(25)), worker.reminders.careerReminders(noon(25))]);
+    await worker.reminders.careerReminders(noon(26));
+    await worker.reminders.careerReminders(noon(45));
+    expect(await mails(id)).toHaveLength(1);
+    expect([...await mails(overdue), ...await mails(soon)]).toEqual([]);
+    // Von Hand geht es für beide.
+    await remind(overdue).expect(201);
+    expect((await mails(overdue))[0]!.payload).toEqual({ playerId: overdue });
+  });
+
+  it("kurz vorher von Hand erinnert: keine zweite Mail; lange vorher: doch. Dieselbe Frist neu gespeichert ändert nichts, eine andere schon", async () => {
+    const [fresh, old, other] = [await former(50), await former(50), await former(50)];
+    await db.update(s.players).set({ careerRemindedAt: noon(10) }).where(eq(s.players.id, fresh));
+    await db.update(s.players).set({ careerRemindedAt: noon(-200) }).where(eq(s.players.id, old));
+    await db.update(s.clubSettings).set({ formerReviewSetAt: noon(-30) }).where(eq(s.clubSettings.clubId, clubId));
+    await period(12);
+    const [cs] = await db.select({ at: s.clubSettings.formerReviewSetAt }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
+    expect(cs!.at).toEqual(noon(-30));
+    await worker.reminders.careerReminders(noon(25));
+    expect([(await mails(fresh)).length, (await mails(old)).length]).toEqual([0, 1]);
+    // Nach dem Stichtag kommt nichts mehr.
+    await db.delete(s.notifications).where(eq(s.notifications.kind, "career_reminder"));
+    await db.update(s.players).set({ careerRemindedAt: null }).where(eq(s.players.id, other));
+    await worker.reminders.careerReminders(noon(60));
+    expect(await mails(other)).toEqual([]);
+    await period(24);
+    await period(12);
+    const [now] = await db.select({ at: s.clubSettings.formerReviewSetAt }).from(s.clubSettings).where(eq(s.clubSettings.clubId, clubId));
+    expect(Date.now() - now!.at.getTime()).toBeLessThan(60_000);
+  });
+
+  it("eine Rückkehr ins Team macht die alte Erinnerung ungültig", async () => {
+    const id = await former(200);
+    await remind(id).expect(201);
+    await db.update(s.players).set({ careerRemindedAt: noon(-20) }).where(eq(s.players.id, id));
+    expect((await career(id)).remindedAt).not.toBeNull();
+    await db.insert(s.teamMemberships).values({ playerId: id, teamId, validFrom: noon(-10) });
+    expect((await career(id)).remindedAt).toBeNull();
+    await remind(id).expect(409);
+    await db.update(s.teamMemberships).set({ validTo: new Date(Date.now() - 1000) }).where(and(eq(s.teamMemberships.playerId, id), isNull(s.teamMemberships.validTo)));
+    expect((await career(id)).remindedAt).toBeNull();
+    await remind(id).expect(201);
+  });
+
+  it("niemand kann die Datei laden: ohne Eltern, ohne Passwort, über der Altersgrenze ohne Zustimmung; der Admin lädt sie", async () => {
+    const [alone, big] = [await former(50, { linked: false }), await former(50, { birthDate: "2008-01-01" })];
+    for (const id of [alone, big]) {
+      expect(await career(id)).toEqual({ remindedAt: null, reachable: false });
+      expect((await remind(id).expect(409)).body.message).toContain("Niemand kann die Karrieredatei selbst laden");
+      expect((await file(admin, id)).format).toBeTruthy();
+    }
+    await parent.get(`/players/${big}/career/file`).expect(404);
+    await worker.reminders.careerReminders(noon(25));
+    expect(await mails(big)).toEqual([]);
+    // Eine offene Einladung ohne Passwort zählt nicht als Konto.
+    const [u] = await db.insert(s.users).values({ id: crypto.randomUUID(), name: "Neu", email: "neu-m24@testverein.test" }).returning();
+    await db.insert(s.parentPlayerLinks).values({ parentUserId: u!.id, playerId: alone });
+    expect((await career(alone)).reachable).toBe(false);
+    // Stimmt der Jugendliche zu, handeln die Eltern wieder und die Mail geht noch vor dem Stichtag raus.
+    await db.update(s.parentPlayerLinks).set({ playerOptIn: true }).where(eq(s.parentPlayerLinks.playerId, big));
+    await file(parent, big);
+    await worker.reminders.careerReminders(noon(27));
+    expect(await mails(big)).toHaveLength(1);
+  });
+
+  it("vor dem Versand anonymisiert: keine Mail; eigenes Konto wird mit du angesprochen", async () => {
+    const id = await former(200, { firstName: "Frida" });
+    await remind(id).expect(201);
+    await admin.post(`/players/${id}/anonymize`).send({}).expect(201);
+    const own = await former(200, { firstName: "Kaya" });
+    await db.update(s.players).set({ userId: parentId }).where(eq(s.players.id, own));
+    await db.update(s.users).set({ locale: "en" }).where(eq(s.users.id, parentId));
+    await remind(own).expect(201);
+    sent.length = 0;
+    await worker.runOnce();
+    await db.update(s.users).set({ locale: "de" }).where(eq(s.users.id, parentId));
+    expect(sent.some((m) => m.text.includes(id) || m.text.includes("Frida"))).toBe(false);
+    expect(sent.find((m) => m.text.includes(own))!.subject).toBe("OpenHockey: Save your career file");
+    expect((await db.select().from(s.players).where(eq(s.players.id, id)))[0]!.careerRemindedAt).toBeNull();
   });
 });

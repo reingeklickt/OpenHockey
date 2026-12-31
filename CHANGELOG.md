@@ -2,10 +2,11 @@
 
 ## [Unreleased]
 
-Fünf Migrationen (0059 bis 0063) ergänzen nur: Tabellen für Vereinslogo, Spielerpässe, Karriere-Einträge, Anschlüsse und eingelesene Karrieredateien sowie eine leere Spalte für weitere Vereinsfarben.
+Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spielerpässe, Karriere-Einträge, Anschlüsse und eingelesene Karrieredateien sowie Spalten für weitere Vereinsfarben und die Erinnerung an die Karrieredatei.
 
 ### Neu
 - **Karriere und Karrieredatei**: Im Spielerprofil stehen Erfolge und Stationen, auch aus anderen Vereinen. Familie, Spieler und Admins laden die Karrieredatei herunter (Stationen, Saisonstatistik, Leistungstests, Erfolge; ohne Gesundheit, Körpermaße und Einschätzungen) und geben sie beim Vereinswechsel selbst weiter. Im neuen Verein liest die Familie oder der Verein sie ein: erst Vorschau, dann übernehmen. Frühere Vereine stehen danach mit dem Hinweis „nicht geprüft“ im Profil und zählen nie in Teamstatistik oder Richtwerte. Format: [docs/Karrieredatei.md](docs/Karrieredatei.md).
+- **Erinnerung vor dem Anonymisieren**: Admins erinnern die Familie eines Ehemaligen unter „Stammdaten“ per E-Mail an die Karrieredatei. Mit Vereinsfrist geht die Mail auch von selbst raus, einmal 30 Tage vor „Löschung fällig“; wer beim Einschalten der Frist schon so weit war, bekommt keine. Kann niemand die Datei selbst laden, steht das da und der Admin lädt sie zum Übergeben. Vor dem Anonymisieren zeigt OpenHockey, wer nicht oder erst in den letzten 14 Tagen erinnert wurde.
 - **Vereinslogo**: Admins laden es unter „Einstellungen“ hoch (PNG, JPG oder WebP, höchstens 5 MB). Es steht neben dem Vereinsnamen und auf Ausdrucken. Sehen können es nur Mitglieder des Vereins.
 - **Bis zu drei Vereinsfarben**: Zur Hauptfarbe kommen auf Wunsch zwei weitere. Sie erscheinen als Streifen am Vereinsnamen, an der Trikotnummer im Spielerprofil und auf Ausdrucken. Knöpfe und Links bleiben in der Hauptfarbe.
 

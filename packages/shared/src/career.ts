@@ -148,3 +148,7 @@ export const careerEntrySchema = z.discriminatedUnion("kind", [
 ]);
 /** Obergrenze je Spieler und Art, damit die Karrieredatei in ihren Grenzen bleibt. */
 export const CAREER_MAX_ENTRIES = 100;
+/** Teil C: So viele Tage vor „Löschung fällig“ erinnert OpenHockey die Familie von selbst an die Karrieredatei. */
+export const CAREER_REMINDER_LEAD_DAYS = 30;
+/** So viele Tage hat die Familie nach einer Erinnerung, bevor das Anonymisieren ohne Hinweis geht. */
+export const CAREER_REMINDER_FRESH_DAYS = 14;

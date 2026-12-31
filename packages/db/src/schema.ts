@@ -142,6 +142,8 @@ export const clubSettings = pgTable("club_settings", {
   selfEditFields: text("self_edit_fields").array().notNull().default(sql`'{}'::text[]`),
   /** M10: Ehemalige gelten nach so vielen Monaten ohne Team als „zur Löschung fällig“ (nur Hinweis, nichts automatisch). NULL = aus. */
   formerReviewMonths: integer("former_review_months"),
+  /** M24: Seit wann die Frist so gilt. Wer da schon fällig war oder es in 30 Tagen wurde, bekommt keine Erinnerung von selbst. */
+  formerReviewSetAt: ts("former_review_set_at").defaultNow().notNull(),
   /** v0.9.0 Teil E: Wellness und Belastung auch für Minderjährige (mit Einwilligung der Eltern). Standard aus. */
   wellnessMinors: boolean("wellness_minors").notNull().default(false),
   /** M21 Teil A: Alter für Richtwerte nach Jahrgang (`class`) oder am Testtag (`day`). */
@@ -252,6 +254,8 @@ export const players = pgTable(
     shoots: shootsEnum("shoots"),
     heightCm: integer("height_cm"),
     weightKg: integer("weight_kg"),
+    /** M24: letzte Erinnerung der Familie an die Karrieredatei. Zählt nur, wenn sie nach dem letzten Austritt liegt. */
+    careerRemindedAt: ts("career_reminded_at"),
   },
   (t) => [
     uniqueIndex("players_club_user_uq").on(t.clubId, t.userId).where(sql`${t.userId} is not null`),

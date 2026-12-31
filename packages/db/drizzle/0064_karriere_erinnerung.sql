@@ -1,0 +1,2 @@
+ALTER TABLE "club_settings" ADD COLUMN "former_review_set_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
+ALTER TABLE "players" ADD COLUMN "career_reminded_at" timestamp with time zone;

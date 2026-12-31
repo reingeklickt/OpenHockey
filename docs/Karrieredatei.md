@@ -85,6 +85,12 @@ desselben Abschnitts stehen, jede `id` kommt nur einmal vor, alle Daten liegen z
 Schnittstelle: `POST /players/{id}/career/import` mit `{ "file": …, "apply": false, "confirmed": [] }`. `apply: false` ist die Vorschau. Sie nennt in `needs`, was beim Übernehmen in `confirmed`
 stehen muss (`birthDate`, `firstName`, `family`). Höchstens 20 Aufrufe je Konto in 15 Minuten. `DELETE /players/{id}/career/sections/{id}` entfernt einen Abschnitt.
 
+## Vor dem Löschen
+
+Nach dem Anonymisieren gibt es die Datei nicht mehr. Deshalb erinnert OpenHockey die Familie eines Ehemaligen per E-Mail daran, sie zu laden: einmal von selbst 30 Tage vor
+„Löschung fällig“, wenn der Verein eine Frist gesetzt hat, und jederzeit über „Familie erinnern“ unter „Stammdaten“. Die Mail bekommt nur, wer die Datei auch laden darf. Gibt es
+niemanden, lädt der Admin sie herunter und übergibt sie. Die E-Mail enthält den Link zum Profil, nicht die Datei.
+
 ## Versionen
 
 Neue freiwillige Felder ändern die Version nicht; Programme überlesen, was sie nicht kennen. Eine neue Version gibt es nur, wenn sich die Bedeutung ändert.
