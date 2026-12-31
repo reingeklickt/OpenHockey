@@ -10,7 +10,7 @@ Was OpenHockey aus Anstrengung und Minuten rechnet, wann es bewusst nichts anzei
 | Ruhetag | Spieler oder Eltern haben bestätigt, dass es keinen Sport gab, oder eine Einheit mit Belastung 0 | 0 |
 | ohne Angabe | niemand hat geantwortet oder bestätigt | fehlt, zählt **nicht** als 0 |
 
-Ruhetage bestätigen Spieler oder Eltern unter **Mein Konto → Wellness und Belastung → Ruhetage eintragen**, für die letzten vier Wochen ohne den laufenden Tag. Tage mit Training oder Spiel sind dort gekennzeichnet, weil an ihnen eher eine Antwort fehlt. Der Trainerstab sieht, wie viele Tage erfasst sind, kann aber keine Ruhetage setzen. Gespeichert wird ein Messwert „Belastung der Einheit = 0“; für Einwilligung, Widerruf und Löschfrist gilt dasselbe wie für alle Belastungswerte.
+Ruhetage bestätigen Spieler oder Eltern unter **Mein Konto → Wellness und Belastung → Ruhetage eintragen**, für die letzten vier Wochen ohne den laufenden Tag. Tage mit Training oder Spiel sind dort gekennzeichnet, weil an ihnen eher eine Antwort fehlt. Der Trainerstab sieht, wie viele Tage erfasst sind, kann aber keine Ruhetage setzen. In den Übersichten heißt die Zahl „Tage mit Belastung 0“, weil sie bestätigte Ruhetage und Einheiten mit Belastung 0 zusammenzählt (#394). Gespeichert wird ein Messwert „Belastung der Einheit = 0“; für Einwilligung, Widerruf und Löschfrist gilt dasselbe wie für alle Belastungswerte.
 
 ## Wann es ein Verhältnis gibt
 

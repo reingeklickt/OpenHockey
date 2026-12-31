@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
-  ageOn, can, localDate, localToUtc, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, WELLNESS_BASELINE_DAYS, WELLNESS_MIN_BASELINE, wellnessDeviation, wellnessQuestions, VITAL_MIN_AGE,
+  ageOn, can, dayBefore, localDate, localToUtc, mayGrantAs, SENSITIVE_PURPOSES, visiblePlayerIds, WELLNESS_BASELINE_DAYS, WELLNESS_MIN_BASELINE, wellnessDeviation, wellnessQuestions, VITAL_MIN_AGE,
   type ActorContext, type SensitivePurpose,
 } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
@@ -263,7 +263,8 @@ export class WellnessController {
     const metrics = await this.wellnessMetrics(a.clubId);
     const tz = await clubTimezone(this.db, a.clubId);
     const to = localDate(now, tz);
-    const from = localDate(new Date(now.getTime() - (w * 7 - 1) * 86400_000), tz);
+    // Kalendertage vom Vereinstag aus, nicht 24-Stunden-Schritte: Sonst fehlt oder zählt bei Zeitumstellung ein Tag (#348).
+    const from = dayBefore(to, w * 7 - 1);
     // Ohne gültige Einwilligung (z. B. neues eigenes Spielerkonto) sieht nur die betroffene Seite die Werte.
     const rows = await this.dailyValues(a.clubId, [id], metrics.map((m) => m.id), from, to, own ? undefined : await staffReadable(this.db, a.clubId, [p], "wellness", now));
     if (rows.length) await logSensitiveAccess(this.db, a, "wellness", "player", [id], now);

@@ -3171,7 +3171,8 @@
         "widerrufenText": "All body and vital values are deleted immediately."
       }
     },
-    "verlaufEigen": "Your history"
+    "verlaufEigen": "Your history",
+    "tageSichtbar": "Showing {sichtbar} of {gesamt} days."
   },
   "belastung": {
     "teamTitel": "Training load",
@@ -3184,7 +3185,7 @@
     "minderjaehrigeAus": "Minors are not asked as long as the club has not enabled wellness and training load for minors.",
     "fehler": "That did not work.",
     "nochKeineWerte": "No values yet. They appear here once players answer after a session.",
-    "legende": "Load = effort × minutes. The ratio compares the last 7 with the last 28 days and appears once {tage} of the 28 days are recorded: with a session or as a confirmed rest day. Days without an entry do not count. Hints to take a closer look, not a diagnosis and not a prediction of injuries.",
+    "legende": "Load = effort × minutes. The ratio compares the last 7 with the last 28 days. It requires at least {tage} of the last 28 and {akut} of the last 7 days to be recorded, and some load within the 28 days. Days without an entry do not count. Hints to take a closer look, not a diagnosis and not a prediction of injuries.",
     "spieler": "Player",
     "woche": "7 days",
     "akut": "Acute",
@@ -3214,13 +3215,10 @@
     "diagramm": "Load per day",
     "eigeneNochKeine": "No load values yet. After training and games you are asked briefly; the history then appears here.",
     "verlaufEigen": "Your training load",
-    "zuWenigKurz": "not enough recorded",
-    "nurRuhetage": "no load recorded",
-    "erfasst": "Recorded: {tage} of the last 28 days, {akut} of the last 7. Of these, {ruhe, plural, one {# rest day} other {# rest days}}.",
+    "erfasst": "Recorded: {tage} of the last 28 days, {akut} of the last 7. Of these, {ruhe, plural, one {# day} other {# days}} with load 0.",
     "erfasstKurz": "Recorded",
     "vonTagen": "{tage} of 28",
     "vonWoche": "{tage} of 7 days",
-    "davonRuhe": "{ruhe, plural, one {# rest day} other {# rest days}}",
     "mindestTage": "How many of the last 28 days must be recorded",
     "mindestTageHinweis": "14 to 28. The same share applies to the last 7 days.",
     "ruhetage": {
@@ -3233,7 +3231,15 @@
       "speichern": "Save",
       "abbrechen": "Cancel",
       "gespeichert": "Rest days saved."
-    }
+    },
+    "nulltage": "Days with load 0 are confirmed rest days and days whose sessions add up to 0.",
+    "davonNull": "{tage, plural, one {# day} other {# days}} with load 0",
+    "zuWenigWoche": "fewer than {tage} of the last 7 days recorded",
+    "zuWenigMonat": "fewer than {tage} of the last 28 days recorded",
+    "nurNull": "only days with load 0",
+    "alterStand": "Refreshing did not work, you see the previous state. {fehler}",
+    "spalteTag": "Load ({einheit})",
+    "tabelleHinweis": "Days without an entry are not in the table."
   },
   "fitness": {
     "titel": "Fitness data of {name}",

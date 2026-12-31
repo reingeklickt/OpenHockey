@@ -46,6 +46,9 @@ export function localDate(at: Date, tz: string): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
 }
 
+/** Kalendertag `days` Tage vor `day` (JJJJ-MM-TT). Rechnet nur mit dem Datum, eine Zeitumstellung verschiebt also nichts. */
+export const dayBefore = (day: string, days: number): string => new Date(Date.parse(`${day}T12:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+
 /** M5: Erinnerungen werden in Vereinszeit zwischen 08:00 und 19:00 fällig und dürfen bis 21:00 gesendet werden. */
 export const REMINDER_DUE_WINDOW = { from: "08:00", to: "19:00" } as const;
 export const REMINDER_SEND_WINDOW = { from: "08:00", to: "21:00" } as const;
