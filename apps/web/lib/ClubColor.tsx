@@ -87,7 +87,7 @@ function ColorField({ label, value, saved, onChange, onRemove }: { label: string
         <input type="color" aria-label={t("farbeWaehlen", { farbe: label })} value={(valid ? value : saved).toLowerCase()} onChange={(e) => onChange(e.target.value.toUpperCase())} className={s.picker} />
         <label className={s.hex}>
           <span>{label}</span>
-          <input value={value} onChange={(e) => onChange(e.target.value.trim())} maxLength={7} spellCheck={false} aria-invalid={!valid || undefined} aria-describedby={valid && onRemove ? undefined : hint} />
+          <input value={value} onChange={(e) => onChange(e.target.value.trim())} spellCheck={false} aria-invalid={!valid || undefined} aria-describedby={valid && onRemove ? undefined : hint} />
         </label>
         {onRemove && <Button variant="plain" aria-label={t("farbeEntfernen", { farbe: label })} onPress={onRemove}><X size={18} aria-hidden /></Button>}
       </div>
