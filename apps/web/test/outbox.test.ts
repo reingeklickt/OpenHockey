@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto"; // echte Transaktionen im Speicher, idb-keyval und die Warteschlange bleiben unverändert
 import { clear, createStore } from "idb-keyval";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Regression: QA M16 ISSUE-004 — Einträge, die während eines laufenden Sendens dazukamen, warteten bis zum nächsten Zeitgeber
 // (Erfassen am Testtag zeigte bis zu 10 s „2 Werte warten auf das Senden“, obwohl das Netz da war).
@@ -12,7 +12,7 @@ const bodies: unknown[] = [];
 let onSend: ((path: string) => Promise<void>) | null = null;
 let revisionOf: (path: string) => number = () => 1;
 vi.mock("../lib/api", () => ({
-  ApiError: class ApiError extends Error { constructor(public status: number, message: string, public body?: any) { super(message); } },
+  ApiError: class ApiError extends Error { constructor(public status: number, message: string, public body?: any, public retryAfterMs?: number) { super(message); } },
   api: async (path: string, opts?: { body?: unknown }) => { sent.push(path); bodies.push(opts?.body); if (onSend) await onSend(path); return { revision: revisionOf(path) }; },
 }));
 
@@ -146,5 +146,114 @@ describe("outbox.flush, wenn der Server einen inzwischen geänderten Eintrag abl
     onSend = async (path) => { throw new ApiError(path === "/a" ? 409 : 404, "nein"); };
     await flush("s");
     expect(await list("s")).toMatchObject([{ id: "a", failed: { status: 409 } }]);
+  });
+});
+
+// #383: Verwerfen in einem Tab entfernte die Korrektur aus dem anderen.
+describe("outbox.discard mit angezeigter Fassung", () => {
+  beforeEach(reset);
+  const reject = async () => { await enqueue("s", "a", { method: "PUT", path: "/a", body: { value: 1 } }); onSend = async () => { throw new ApiError(409, "Konflikt"); }; await flush("s"); onSend = null; return (await list("s"))[0]!; };
+
+  it("behält eine inzwischen eingegebene Fassung, auch mit gleichem Inhalt", async () => {
+    for (const value of [2, 1]) {
+      await reset();
+      const shown = await reject();
+      await enqueue("s", "a", { method: "PUT", path: "/a", body: { value } });
+      expect(await discard("s", "a", shown)).toBe(false);
+      sent.length = 0;
+      await flush("s");
+      expect(sent).toEqual(["/a"]);
+      expect(await list("s")).toEqual([]);
+    }
+  });
+
+  it("verwirft eine unveränderte Ablehnung", async () => {
+    expect(await discard("s", "a", await reject())).toBe(true);
+    expect(await list("s")).toEqual([]);
+  });
+});
+
+// #384, #392: Wartezeit des Servers und Durchläufe ohne Anfrage.
+describe("outbox.flush und Wartezeiten", () => {
+  beforeEach(async () => { await reset(); vi.useFakeTimers({ toFake: ["Date"], now: 1_000_000 }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const put = (id: string) => enqueue("w", id, { method: "PUT", path: `/${id}`, body: {} });
+
+  it("wartet bei 429 die genannte Zeit, danach steigend, und setzt nach Erfolg zurück", async () => {
+    await put("a"); await put("b");
+    onSend = async () => { throw new ApiError(429, "zu viel", undefined, 60_000); };
+    expect((await flush("w")).waitUntil).toBe(1_060_000);
+    vi.setSystemTime(1_010_000);
+    await put("c");
+    expect(await flush("w")).toMatchObject({ attempted: false, offline: false, waitUntil: 1_060_000 });
+    expect(sent).toEqual(["/a"]);
+    vi.setSystemTime(1_060_000);
+    onSend = async () => { throw new ApiError(503, "gestört"); };
+    expect((await flush("w")).waitUntil).toBe(1_080_000);
+    expect((await list("w")).map((e) => [e.id, e.failed])).toEqual([["a", undefined], ["b", undefined], ["c", undefined]]);
+    vi.setSystemTime(1_080_000);
+    onSend = null;
+    const ok = await flush("w");
+    expect(ok.sent.map((x) => x.id)).toEqual(["a", "b", "c"]);
+    expect(ok.waitUntil).toBeUndefined();
+    await put("d");
+    onSend = async () => { throw new ApiError(503, "gestört"); };
+    expect((await flush("w")).waitUntil).toBe(1_090_000);
+    vi.setSystemTime(1_090_000); onSend = null; await flush("w");
+  });
+
+  it("meldet einen Durchlauf ohne Anfrage, auch wenn nur Abgelehntes liegt", async () => {
+    expect(await flush("w")).toMatchObject({ attempted: false, offline: false });
+    await put("a");
+    onSend = async () => { throw new ApiError(400, "nein"); };
+    expect((await flush("w")).attempted).toBe(true);
+    expect((await flush("w")).attempted).toBe(false);
+  });
+});
+
+// #328: Der Speicher des Geräts fällt aus.
+describe("outbox bei Speicherfehlern", () => {
+  beforeEach(reset);
+  afterEach(() => { vi.restoreAllMocks(); });
+  const fail = () => { throw new DOMException("voll", "QuotaExceededError"); };
+
+  it("wirft beim Aufnehmen und behält frühere Einträge", async () => {
+    await enqueue("s", "a", { method: "PUT", path: "/a", body: { value: 1 } });
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(fail);
+    await expect(enqueue("s", "a", { method: "PUT", path: "/a", body: { value: 2 } })).rejects.toBeDefined();
+    expect((await list("s")).map((e) => e.request.body)).toEqual([{ value: 1 }]);
+  });
+
+  it("sendet nach bestätigtem Versand nicht noch einmal und meldet kein fehlendes Netz", async () => {
+    await enqueue("s", "a", { method: "PUT", path: "/a", body: { value: 1 } });
+    const spy = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(fail);
+    expect(await flush("s")).toMatchObject({ offline: false, storageError: true, sent: [{ id: "a" }] });
+    expect(await list("s")).toEqual([]);
+    expect((await flush("s")).storageError).toBe(true);
+    spy.mockRestore();
+    expect((await flush("s")).storageError).toBeUndefined();
+    expect(sent).toEqual(["/a"]);
+  });
+
+  it("behält eine Korrektur, die nach dem gescheiterten Abschließen kommt", async () => {
+    await enqueue("s", "a", { method: "PUT", path: "/a", body: { value: 1 } });
+    const spy = vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(fail);
+    await flush("s");
+    await enqueue("s", "a", { method: "PUT", path: "/a", body: { value: 2 } });
+    spy.mockRestore();
+    await flush("s");
+    expect(bodies).toEqual([{ value: 1 }, { value: 2 }]);
+    expect(await list("s")).toEqual([]);
+  });
+
+  it("zeigt eine Ablehnung, auch wenn das Gerät sie nicht vermerken konnte", async () => {
+    await enqueue("s", "a", { method: "PUT", path: "/a", body: { value: 1 } });
+    onSend = async () => { vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(fail); throw new ApiError(409, "Konflikt"); };
+    expect((await flush("s")).storageError).toBe(true);
+    expect(await list("s")).toMatchObject([{ failed: { status: 409 } }]);
+    vi.restoreAllMocks(); onSend = null;
+    await flush("s");
+    expect(sent).toEqual(["/a"]);
+    expect(await list("s")).toMatchObject([{ failed: { status: 409 } }]);
   });
 });
