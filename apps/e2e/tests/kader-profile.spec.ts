@@ -59,6 +59,22 @@ test.describe("M10: Kader und Profile", () => {
     await login(page, users.admin);
     await page.goto("/kader");
     await page.getByRole("link", { name: /Ben Beispiel/ }).click();
+    // QA 31.12. (ISSUE-001, 002): Auf dem Handy stand die Fehlermeldung über dem Bild und blieb nach „Abbrechen“ stehen.
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.getByRole("button", { name: "Spielerpass eintragen" }).click();
+    await page.getByLabel("Verband").fill("Verband Musterland");
+    await page.getByLabel("Passnummer").fill("0012345");
+    await page.getByLabel(/^Gültig ab/).fill("2026-10-01");
+    await page.getByLabel(/^Gültig bis/).fill("2026-09-01");
+    await page.getByRole("button", { name: "Eintragen", exact: true }).click();
+    const problem = page.getByText(/Ende darf nicht vor dem Beginn liegen/);
+    await expect(problem).toBeInViewport({ ratio: 1 });
+    await expect(page.getByLabel("Passnummer")).toHaveValue("0012345");
+    await page.getByRole("button", { name: "Abbrechen", exact: true }).click();
+    await expect(problem).toHaveCount(0);
+    await page.setViewportSize(size);
+
     await page.getByRole("button", { name: "Spielerpass eintragen" }).click();
     await page.getByLabel("Verband").fill("Verband Musterland");
     await page.getByLabel("Passnummer").fill("0012345");

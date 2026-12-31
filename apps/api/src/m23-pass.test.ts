@@ -152,6 +152,10 @@ describe("M23 Teil A: Spielerpass", () => {
     expect(west).toEqual([expect.objectContaining({ number: "0007", validFrom: "2026-08-01", validTo: "2028-07-31" })]);
     expect(JSON.stringify((await put(`${who(b)};Verband West;0007;;`)).body)).toContain("schon bei einem anderen Spieler");
     expect(JSON.stringify((await put(`${who(b)};Verband West;0008;;\n${who(b)};verband west;0008;;`)).body)).toContain("Doppelt in der Datei");
+    // QA 31.12. (ISSUE-003): Die Meldung nennt die Spalte der Datei, auch wenn das alte Ende gegen den neuen Beginn steht.
+    const wrong = "Spalte bis: Ende darf nicht vor dem Beginn liegen";
+    expect(JSON.stringify((await put(`${who(b)};Verband West;0009;31.07.2027;01.08.2026`)).body)).toContain(wrong);
+    expect(JSON.stringify((await put(`${who(a)};Verband West;0007;01.08.2028;`)).body)).toContain(wrong);
     expect(await rowsOf(ben)).toHaveLength(1);
   });
 

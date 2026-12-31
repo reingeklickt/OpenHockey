@@ -28,7 +28,7 @@ export function ClubTransfers({ p, onChange }: { p: Profile; onChange: () => voi
           </Row>
         ))}
       </GroupedList>
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && !adding && <Notice tone="error">{error}</Notice>}
       {p.canManage && !adding && <Actions><Button onPress={() => { setError(""); setAdding(true); }}><Plus size={18} aria-hidden />{t("eintragenTitel")}</Button></Actions>}
       {p.canManage && adding && (
         <Surface as="form" className={s.form} aria-label={t("eintragenTitel")} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
@@ -51,7 +51,8 @@ export function ClubTransfers({ p, onChange }: { p: Profile; onChange: () => voi
           </div>
           <Field label={t("notiz")} name="note" maxLength={300} />
           <p className={s.sub}>{t("kaderHinweis")}</p>
-          <Actions><Button variant="primary" type="submit">{t("eintragen")}</Button><Button onPress={() => setAdding(false)}>{t("abbrechen")}</Button></Actions>
+          {error && <Notice tone="error">{error}</Notice>}
+          <Actions><Button variant="primary" type="submit">{t("eintragen")}</Button><Button onPress={() => { setError(""); setAdding(false); }}>{t("abbrechen")}</Button></Actions>
         </Surface>
       )}
     </>

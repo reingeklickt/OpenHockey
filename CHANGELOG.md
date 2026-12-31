@@ -16,6 +16,7 @@ Drei Migrationen (0059 bis 0061) ergänzen nur: Tabellen für Vereinslogo, Spiel
 - Ausdrucke sind auch im Dunkelmodus schwarz auf weiß. Bisher kam die Schrift blass oder die Seite dunkel aus dem Drucker.
 - Vereinslogo und Farbstreifen bleiben in Windows-Kontrastdesigns sichtbar; lange Vereinsnamen werden in der Seitenleiste mit Trennstrich umbrochen.
 - Vereinsfarben: „Standardfarbe“ verwirft keine eingetippten weiteren Farben, ein mit Leerzeichen eingefügter Farbwert wird nicht mehr gekürzt, das Kreuz zum Entfernen ist breit genug zum Tippen.
+- Spielerprofil am Handy: Bei Spielerpass, Leihe und Vereinswechsel steht die Fehlermeldung jetzt direkt über dem Knopf und verschwindet mit „Abbrechen“. Bisher stand sie außerhalb des Bildes.
 - Leistungstests → Richtwerte: Der Hinweis unter „Alter zählt nach“ klebt nicht mehr am Umschalter darüber.
 
 ### Für Entwickler
