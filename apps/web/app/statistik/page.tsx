@@ -9,7 +9,7 @@ import { getParam, setParams } from "../../lib/views";
 import { periodLabel, scoreText } from "../spiele/events";
 import st from "./statistik.module.css";
 import { LIVE_BUTTON_L, localizedAt } from "../../lib/labels";
-import { tx } from "../../lib/locale";
+import { appLocale, tx } from "../../lib/locale";
 
 type View = "feld" | "tor" | "team" | "einstellungen";
 type Values = Record<string, number | null>;
@@ -24,7 +24,7 @@ interface StatsResponse {
 interface SettingsResponse { canManage: boolean; settings: StatSettings; metrics: Metric[]; tallies: { key: string; name: string; short: string; tallyKey: string }[] }
 
 const RESULT_DE = localizedAt("statistik.resultDe", ["win", "tie", "loss", "otl"] as const) as Readonly<Record<string, string>>;
-const show = (m: Metric, v: number | null | undefined) => (m.key.endsWith("plus_minus") && v ? (v > 0 ? `+${v}` : `−${-v}`) : formatStat(v, m.valueType));
+const show = (m: Metric, v: number | null | undefined) => (m.key.endsWith("plus_minus") && v ? (v > 0 ? `+${v}` : `−${-v}`) : formatStat(v, m.valueType, appLocale()));
 
 /**
  * M15 Teil C: Statistik je Team aus den beendeten Spielen (Feldspieler, Torhüter, Team) und Einstellungen je Team.
@@ -168,8 +168,8 @@ function TeamView({ data, tz }: { data: StatsResponse; tz: string }) {
       <Stats label={tq("ueberblick")}>
         <Stat value={v.t_gp ?? 0} label={v.t_gp === 1 ? tq("spiel") : tq("spiele")} sub={tq("sUNNv", { record })} />
         <Stat value={`${v.t_gf ?? 0}:${v.t_ga ?? 0}`} label={tq("tore")} />
-        <Stat value={formatStat(v.t_pp_pct, "percent")} label={tq("ueberzahlquote")} />
-        <Stat value={formatStat(v.t_pk_pct, "percent")} label={tq("unterzahlquote")} />
+        <Stat value={formatStat(v.t_pp_pct, "percent", appLocale())} label={tq("ueberzahlquote")} />
+        <Stat value={formatStat(v.t_pk_pct, "percent", appLocale())} label={tq("unterzahlquote")} />
       </Stats>
       <Section title={tq("werte")}>
         <TableScroll className={st.tableWrap}>

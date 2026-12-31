@@ -190,6 +190,8 @@ describe("Anzeige", () => {
     expect(formatStat(61.5, "time")).toBe("61:30");
     expect(formatStat(2, "number")).toBe("2");
     expect(formatStat(2.5, "number")).toBe("2,50");
+    expect(formatStat(1234.5, "number", "en-GB")).toBe("1,234.50");
+    expect(formatStat(45.456, "percent", "en-GB")).toBe("45.5\u00a0%");
     const m = (key: string, scope: string, standard = true, archived = false) => ({ key, scope, standard, archived });
     const cat = [m("goals", "player"), m("gp", "player"), m("x", "player", false), m("y", "player", false, true), m("g_gp", "goalie")];
     expect(shownColumns(cat, [], "player").map((c) => c.key)).toEqual(["gp", "goals", "x"]);

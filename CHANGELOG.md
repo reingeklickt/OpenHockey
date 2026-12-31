@@ -24,6 +24,7 @@ Fünf Migrationen (0059 bis 0063) ergänzen nur: Tabellen für Vereinslogo, Spie
 - Vereinsfarben: „Standardfarbe“ verwirft keine eingetippten weiteren Farben, ein mit Leerzeichen eingefügter Farbwert wird nicht mehr gekürzt, das Kreuz zum Entfernen ist breit genug zum Tippen.
 - Spielerprofil am Handy: Bei Spielerpass, Leihe und Vereinswechsel steht die Fehlermeldung jetzt direkt über dem Knopf und verschwindet mit „Abbrechen“. Bisher stand sie außerhalb des Bildes.
 - Leistungstests → Richtwerte: Der Hinweis unter „Alter zählt nach“ klebt nicht mehr am Umschalter darüber.
+- Englische Oberfläche: Statistikwerte stehen im englischen Zahlenformat (12.5 % statt 12,5 %).
 
 ### Für Entwickler
 - Ein weiteres Verbandssystem ist eine Datei unter `apps/api/src/adapters/connections/` und ein Eintrag in deren `index.ts`. `CONNECTION_TEST_URL` schaltet einen Test-Anbieter für die Oberflächentests ein, in Produktion verboten.

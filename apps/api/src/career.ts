@@ -53,7 +53,7 @@ export function sectionView(row: { id: string; content: CareerSection; importedA
   return {
     id: row.id, club: c.club, updatedAt: c.updatedAt, importedAt: row.importedAt.toISOString(), stations: c.stations, honours: c.honours,
     seasonStats: may.stats ? c.seasonStats.map((x) => ({ team: x.team, season: x.season, values: Object.entries(x.values).map(([key, value]) => ({ ...named(key), value }))
-      .sort((a, b) => rank(a.key) - rank(b.key) || a.name.localeCompare(b.name, "de")) })) : [],
+      .sort((a, b) => rank(a.key) - rank(b.key) || a.name.localeCompare(b.name, "de", { numeric: true })) })) : [],
     tests: [...tests].map(([key, points]) => ({ ...named(key), points: points.sort((a, b) => b.heldOn.localeCompare(a.heldOn)) })),
   };
 }

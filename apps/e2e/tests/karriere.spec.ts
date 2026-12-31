@@ -58,9 +58,11 @@ test.describe("Karriere (M24)", () => {
       stations: [{ team: "U9", season: "2024/25", kind: "primary" }],
       metrics: {
         goals: { name: "Tore", unit: null, valueType: "count", better: "higher", standard: true },
+        schuss_10: { name: "Schuss 10", unit: "km/h", valueType: "number", better: "higher", standard: false },
+        schuss_9: { name: "Schuss 9", unit: "km/h", valueType: "number", better: "higher", standard: false },
         test_sprint_30: { name: "Sprint 30 m", unit: "s", valueType: "time", better: "lower", pick: "best", decimals: 2, standard: true },
       },
-      seasonStats: [{ team: "U9", season: "2024/25", values: { goals: 7 } }],
+      seasonStats: [{ team: "U9", season: "2024/25", values: { goals: 7, schuss_10: 95.5, schuss_9: 90 } }],
       tests: [{ metric: "test_sprint_30", heldOn: "2025-09-10", attempts: [5.4, 5.2] }],
       honours: [{ title: "Pokalsieger U9", enteredBy: "club" }],
     };
@@ -84,6 +86,8 @@ test.describe("Karriere (M24)", () => {
     await expect(page.getByText("Pokalsieger U9")).toBeVisible();
     await page.getByText("Statistik (1 Saison)").click();
     await expect(page.getByText("Tore", { exact: true }).last()).toBeVisible();
+    // Eigene Werte des früheren Vereins sind nur mit Einheit verständlich.
+    await expect(page.locator("dd", { hasText: "km/h" })).toHaveText(["90 km/h", "95,50 km/h"]);
     await page.getByText("Leistungstests (1 Test)").click();
     await expect(page.getByText("5,20 s")).toBeVisible();
 
