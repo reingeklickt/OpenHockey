@@ -133,6 +133,8 @@ describe("Einrichten", () => {
     await send(admin, "patch", `/club/connections/${id}`, { enabled: true }).expect(409);
     expect(await sync.sync(id)).toBe(false);
     expect(remote.calls).toEqual([]);
+    // /qa 31.12.: Eine Bestätigung von morgen oder später liegt noch nicht vor.
+    await send(admin, "patch", `/club/connections/${id}`, { approvedOn: "2999-01-01", enabled: true }).expect(409);
     await send(admin, "patch", `/club/connections/${id}`, { approvedOn: "2026-08-01", enabled: true }).expect(200);
     expect((await admin.get(`/club/connections/${id}/teams?competition=liga`).expect(200)).body.teams).toHaveLength(2);
     await send(admin, "patch", `/club/connections/${id}`, { approvedOn: null }).expect(409);
