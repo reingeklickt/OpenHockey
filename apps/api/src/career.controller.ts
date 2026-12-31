@@ -1,11 +1,12 @@
 import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { and, count, eq, isNull } from "drizzle-orm";
-import { can, CAREER_MAX_ENTRIES, careerEntrySchema, type Action, type ActorContext } from "@openhockey/shared";
+import { can, CAREER_MAX_ENTRIES, careerEntrySchema, careerImportSchema, schedulePlayerIds, type Action, type ActorContext, type CareerImportResult } from "@openhockey/shared";
 import { playerTeamIdsAt, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { careerEntriesOf, careerOf, clubStations } from "./career";
+import { careerEntriesOf, careerOf, careerSectionsOf, clubStations, importCareer, sectionView } from "./career";
 import { clubTimezone } from "./event-access";
 import { parse, requireActor, uuidPipe } from "./http";
 import { sendFile } from "./privacy.controller";
@@ -13,6 +14,11 @@ import { actsForPlayer } from "./sensitive-log";
 import { DB } from "./tokens";
 
 type Request = Parameters<typeof requireActor>[0];
+
+/** Trägt das Ergebnis der Vorschau aus der zurückgerollten Transaktion. */
+class Preview extends Error {
+  constructor(readonly result: CareerImportResult) { super("Vorschau"); }
+}
 
 /** M24: Karriere im Spielerprofil (Stationen und Erfolge) und Karrieredatei zum Mitnehmen (docs/Karrieredatei.md). */
 @ApiTags("career")
@@ -28,16 +34,21 @@ export class CareerController {
     const may = (action: Action) => can(a, action, { type: "player", clubId: a.clubId, playerId: id, teamIds }, now);
     const teamIds = await playerTeamIdsAt(this.db, id, now);
     if (!may("player:view") && !may("career:edit") && !may("privacy:export")) throw new NotFoundException();
-    return { p, canEdit: may("career:edit"), canExport: may("privacy:export") };
+    // Werte früherer Vereine sehen nur die Familie und der Trainerstab eines aktuellen Teams, und nur wenn der Bereich eingeschaltet ist.
+    const family = actsForPlayer(a, id, now) || schedulePlayerIds(a, now).has(id);
+    const staff = (action: Action) => teamIds.some((teamId) => can(a, action, { type: "team", clubId: a.clubId, teamId }, now));
+    const values = { stats: a.modules.has("games") && (family || staff("stats:view")), tests: a.modules.has("tests") && (family || staff("test:view")) };
+    return { p, canEdit: may("career:edit"), canExport: may("privacy:export"), values };
   }
 
   @Get()
   async view(@Param("id", uuidPipe()) id: string, @Req() req: Request) {
     const a = requireActor(req);
     const now = new Date();
-    const { canEdit, canExport } = await this.player(a, id, now);
+    const { canEdit, canExport, values } = await this.player(a, id, now);
     const stations = await clubStations(this.db, id, now, await clubTimezone(this.db, a.clubId));
-    return { canEdit, canExport, stations, entries: await careerEntriesOf(this.db, id) };
+    const sections = (await careerSectionsOf(this.db, id)).map((x) => sectionView(x, values));
+    return { canEdit, canExport, stations, entries: await careerEntriesOf(this.db, id), sections };
   }
 
   @Get("file")
@@ -76,6 +87,40 @@ export class CareerController {
     // `entryId` im Protokoll: Die Löschliste holt das Löschen nach einer Wiederherstellung nach (erasures-apply.ts).
     return writeWithAudit(this.db, a, "career:edit", { op: "entry:remove", playerId: id, entryId }, async (tx) => {
       const rows = await tx.delete(s.careerEntries).where(and(eq(s.careerEntries.id, entryId), eq(s.careerEntries.playerId, id))).returning({ id: s.careerEntries.id });
+      if (rows.length === 0) throw new NotFoundException();
+      return { ok: true };
+    });
+  }
+
+  /** Karrieredatei einlesen. `apply: false` ist die Vorschau: derselbe Weg, danach zurückgerollt. */
+  @Post("import")
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: 15 * 60_000 } })
+  async import(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: Request) {
+    const a = requireActor(req);
+    const now = new Date();
+    const { p, canEdit } = await this.player(a, id, now);
+    if (!canEdit) throw new ForbiddenException();
+    const v = parse(careerImportSchema, body);
+    const by = { userId: a.userId, manages: can(a, "player:manage", { type: "club", clubId: a.clubId }, now), family: actsForPlayer(a, id, now), confirmed: v.confirmed, apply: v.apply };
+    if (!v.apply) {
+      try {
+        return await this.db.transaction(async (tx): Promise<CareerImportResult> => { throw new Preview(await importCareer(tx, p, v.file, by, now)); });
+      } catch (e) {
+        if (e instanceof Preview) return e.result;
+        throw e;
+      }
+    }
+    return writeWithAudit(this.db, a, "career:edit", { op: "import", playerId: id, confirmed: v.confirmed }, (tx) => importCareer(tx, p, v.file, by, now));
+  }
+
+  @Delete("sections/:sectionId")
+  async removeSection(@Param("id", uuidPipe()) id: string, @Param("sectionId", uuidPipe()) careerSectionId: string, @Req() req: Request) {
+    const a = requireActor(req);
+    const { canEdit } = await this.player(a, id, new Date());
+    if (!canEdit) throw new ForbiddenException();
+    return writeWithAudit(this.db, a, "career:edit", { op: "section:remove", playerId: id, careerSectionId }, async (tx) => {
+      const rows = await tx.delete(s.careerSections).where(and(eq(s.careerSections.id, careerSectionId), eq(s.careerSections.playerId, id))).returning({ id: s.careerSections.id });
       if (rows.length === 0) throw new NotFoundException();
       return { ok: true };
     });

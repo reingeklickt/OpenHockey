@@ -15,7 +15,7 @@ const at = new Date("2026-12-20T10:00:00.123Z");
 let old: ReturnType<typeof createDb>, backup: ReturnType<typeof createDb>;
 let ids: Awaited<ReturnType<typeof seedDummy>>;
 const pid: Record<string, string> = {};
-let parent: string, parent2: string, loner: string, recordGone: string, recordKept: string, assessmentGone: string, assessmentKept: string, entryGone: string, entryKept: string;
+let parent: string, parent2: string, loner: string, recordGone: string, recordKept: string, assessmentGone: string, assessmentKept: string, entryGone: string, entryKept: string, sectionGone: string, sectionKept: string;
 const consent: Record<string, string> = {};
 
 const exportList = async () => ((await old.pool.query(EXPORT)) as unknown as { rows: object[] }[])
@@ -56,6 +56,11 @@ beforeAll(async () => {
   assessmentGone = await assess("weg"); assessmentKept = await assess("bleibt");
   const honour = async (title: string) => (await old.db.insert(s.careerEntries).values({ playerId: pid.David!, kind: "honour", title, enteredBy: "family" }).returning())[0]!.id;
   entryGone = await honour("weg"); entryKept = await honour("bleibt");
+  const section = async (club: string) => (await old.db.insert(s.careerSections).values({
+    clubId: ids.clubId, playerId: pid.David!, sectionId: club, clubName: club, updatedOnSource: from,
+    content: { id: crypto.randomUUID(), club, updatedAt: from.toISOString(), stations: [], metrics: {}, seasonStats: [], tests: [], honours: [] },
+  }).returning())[0]!.id;
+  sectionGone = await section("weg"); sectionKept = await section("bleibt");
   recordGone = await rec(pid.David!); recordKept = await rec(pid.David!);
   await old.db.insert(s.sessions).values({ userId: parent2, token: "alt", expiresAt: new Date("2030-01-01") });
   await old.db.insert(s.verifications).values({ identifier: "reset-password:alt", value: parent2, expiresAt: new Date("2030-01-01") });
@@ -81,6 +86,9 @@ beforeAll(async () => {
   await old.db.delete(s.careerEntries).where(eq(s.careerEntries.id, entryGone));
   await audit("career:edit", { playerId: pid.David, op: "entry:remove", entryId: entryGone });
   await audit("career:edit", { playerId: pid.David, op: "entry:add", kind: "honour" });
+  await old.db.delete(s.careerSections).where(eq(s.careerSections.id, sectionGone));
+  await audit("career:edit", { playerId: pid.David, op: "section:remove", careerSectionId: sectionGone });
+  await audit("career:edit", { playerId: pid.David, op: "import", confirmed: [] });
   // Ein Konto ohne Verein hinterlässt keine Zeile im Audit-Log.
   await old.db.transaction(async (tx) => { await anonymizeAccount(tx, parent, new Date(at.getTime() + 60_000)); await anonymizeAccount(tx, loner, at); });
   // Löschende Person ist erst nach der Sicherung dazugekommen: der Verweis fehlt dort.
@@ -92,7 +100,7 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
   it("Liste enthält nur IDs und Zeitpunkte, keine abgelehnten Anträge und keine Werte", async () => {
     const list = await exportList();
     const of = (type: string) => parseErasures(list).filter((e) => e.type === type).map((e) => e.id).sort();
-    expect(of("audit")).toHaveLength(6);
+    expect(of("audit")).toHaveLength(7);
     expect(of("player")).toEqual([pid.Anna, pid.Ben].sort());
     expect(of("account")).toEqual([parent, loner].sort());
     expect(of("consent")).toEqual([consent.carla, consent.david1, consent.orga, consent.finn].sort());
@@ -102,7 +110,7 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
   it("holt alles nach, mit ursprünglichem Zeitpunkt, und ändert beim zweiten Lauf nichts mehr", async () => {
     const list = await exportList();
     // Zwei Listen (abgebrochener Versuch plus neuer) werden aneinandergehängt.
-    expect(await applyErasures(backup.db, `${list}\n${list}\n`)).toEqual({ players: 2, accounts: 2, consents: 4, healthRecords: 1, assessments: 1, careerEntries: 1 });
+    expect(await applyErasures(backup.db, `${list}\n${list}\n`)).toEqual({ players: 2, accounts: 2, consents: 4, healthRecords: 1, assessments: 1, careerEntries: 1, careerSections: 1 });
     for (const n of ["Anna", "Ben"]) expect(await player(backup.db, pid[n]!)).toMatchObject({ firstName: "Gelöscht", anonymizedAt: at });
     expect((await player(backup.db, pid.Emil!)).firstName).toBe("Emil");
     expect((await backup.db.select().from(s.users).where(eq(s.users.id, parent)))[0]).toMatchObject({ name: "Gelöschtes Konto", email: `deleted+${parent}@invalid` });
@@ -114,15 +122,16 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
     expect((await healthOf(pid.David!)).map((r) => r.id)).toEqual([recordKept]);
     expect((await backup.db.select().from(s.assessments).where(eq(s.assessments.playerId, pid.David!))).map((x) => x.id)).toEqual([assessmentKept]);
     expect((await backup.db.select().from(s.careerEntries).where(eq(s.careerEntries.playerId, pid.David!))).map((x) => x.id)).toEqual([entryKept]);
+    expect((await backup.db.select().from(s.careerSections).where(eq(s.careerSections.playerId, pid.David!))).map((x) => x.id)).toEqual([sectionKept]);
     const cs = await backup.db.select().from(s.consents).where(inArray(s.consents.id, Object.values(consent)));
     expect(cs.find((c) => c.id === consent.carla)!.revokedAt).toEqual(at);
     expect(cs.find((c) => c.id === consent.orga)!.revokedAt).toEqual(at);
     expect(cs.find((c) => c.id === consent.david2)!.revokedAt).toBeNull();
     const proofs = await backup.db.select().from(s.auditLog).where(inArray(s.auditLog.action, ["privacy:erase", "account:delete", "health:record", "assessment:manage", "career:edit"]));
-    expect(proofs).toHaveLength(6);
+    expect(proofs).toHaveLength(7);
     expect(proofs.every((p) => p.at.getTime() === at.getTime())).toBe(true);
     expect(proofs.find((p) => p.action === "account:delete")!.actorId).toBeNull();
-    expect(await applyErasures(backup.db, list)).toEqual({ players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0 });
+    expect(await applyErasures(backup.db, list)).toEqual({ players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0 });
   });
 
   it("alte Anmeldungen, Links und offene Mails leben nicht wieder auf", async () => {

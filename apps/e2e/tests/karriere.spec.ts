@@ -48,4 +48,60 @@ test.describe("Karriere (M24)", () => {
     await expect(other.getByText("Noch kein Erfolg eingetragen.")).toBeVisible();
     await expect(other.getByText("Nicht gefunden.")).toHaveCount(0);
   });
+
+  test("Familie liest die Datei eines früheren Vereins ein, der Verein bestätigt ihren Wunsch und entfernt sie wieder", async ({ page, browser }) => {
+    await login(page, users.parent);
+    const kid = (await (await page.request.get("/api/me")).json()).kids.find((k: { firstName: string }) => k.firstName === "Anna");
+    const career = await (await page.request.get(`/api/players/${kid.id}/career/file`)).json();
+    const section = {
+      id: "6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b", club: "EC Früher", updatedAt: "2026-06-30T10:00:00.000Z",
+      stations: [{ team: "U9", season: "2024/25", kind: "primary" }],
+      metrics: {
+        goals: { name: "Tore", unit: null, valueType: "count", better: "higher", standard: true },
+        test_sprint_30: { name: "Sprint 30 m", unit: "s", valueType: "time", better: "lower", pick: "best", decimals: 2, standard: true },
+      },
+      seasonStats: [{ team: "U9", season: "2024/25", values: { goals: 7 } }],
+      tests: [{ metric: "test_sprint_30", heldOn: "2025-09-10", attempts: [5.4, 5.2] }],
+      honours: [{ title: "Pokalsieger U9", enteredBy: "club" }],
+    };
+    const upload = (name: string, content: unknown) => ({ name, mimeType: "application/json", buffer: Buffer.from(typeof content === "string" ? content : JSON.stringify(content)) });
+
+    await page.goto("/konto/daten");
+    const input = page.getByLabel("Karrieredatei für Anna einlesen");
+    await input.setInputFiles(upload("notiz.json", "kein JSON"));
+    await expect(page.getByText("Das ist keine Karrieredatei.")).toBeVisible();
+    await input.setInputFiles(upload("auskunft.json", await (await page.request.get(`/api/players/${kid.id}/export`)).json()));
+    await expect(page.getByText("Das ist die Datenauskunft. Bitte die Karrieredatei wählen.")).toBeVisible();
+    await input.setInputFiles(upload("karriere.json", { ...career, sections: [...career.sections, section] }));
+    await expect(page.getByRole("heading", { name: /^Karriere von Anna/ })).toBeFocused();
+    await expect(page.getByText("Angaben aus diesem Verein, die Originale sind schon hier")).toBeVisible();
+    await expect(page.getByText("1 Station, 1 Saison mit Statistik, 1 Testergebnis, 1 Erfolg")).toBeVisible();
+    await page.getByRole("button", { name: "Übernehmen" }).click();
+    await expect(page.getByText("Karriere von Anna übernommen")).toBeVisible();
+
+    await page.goto(`/spieler/${kid.id}`);
+    await expect(page.getByRole("heading", { name: "Früher: EC Früher" })).toBeVisible();
+    await expect(page.getByText("Pokalsieger U9")).toBeVisible();
+    await page.getByText("Statistik (1 Saison)").click();
+    await expect(page.getByText("Tore", { exact: true }).last()).toBeVisible();
+    await page.getByText("Leistungstests (1 Test)").click();
+    await expect(page.getByText("5,20 s")).toBeVisible();
+
+    // Der Verein liest für die Familie eine neuere Datei ein: erst mit Bestätigung.
+    const ctx = await browser.newContext();
+    const admin = await ctx.newPage();
+    await login(admin, users.admin);
+    await admin.goto(`/spieler/${kid.id}`);
+    await admin.getByLabel("Karrieredatei einlesen").setInputFiles(upload("karriere.json", { ...career, sections: [{ ...section, updatedAt: "2026-07-30T10:00:00.000Z", honours: [] }] }));
+    await expect(admin.getByText("1 bisheriger Eintrag fehlt im neueren Stand und fällt weg.")).toBeVisible();
+    const apply = admin.getByRole("button", { name: "Übernehmen" });
+    await expect(apply).toBeDisabled();
+    await admin.getByLabel("Die Familie wünscht, dass der Verein diese Datei einliest.").check();
+    await apply.click();
+    await expect(admin.getByText("Pokalsieger U9")).toHaveCount(0);
+    await admin.getByRole("button", { name: "Angaben von EC Früher entfernen" }).click();
+    await admin.getByRole("dialog").or(admin.getByRole("alertdialog")).getByRole("button", { name: "Entfernen" }).click();
+    await expect(admin.getByRole("heading", { name: "Früher: EC Früher" })).toHaveCount(0);
+    await ctx.close();
+  });
 });

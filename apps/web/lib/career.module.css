@@ -1,0 +1,17 @@
+/* M24: Karriere früherer Vereine und Vorschau der Karrieredatei. */
+.details { position: relative; padding: 0 var(--space-lg); }
+.details::before { content: ""; position: absolute; top: 0; left: var(--space-lg); right: 0; border-top: 1px solid var(--c-separator); }
+.details summary { display: flex; align-items: center; min-height: 48px; color: var(--c-link); font-weight: 600; cursor: pointer; }
+.group { margin: 0 0 var(--space-md); }
+.group h3 { margin: 0 0 var(--space-xs); font-size: 16px; font-weight: 700; }
+.group h3 span { font-weight: 400; color: var(--c-muted); }
+.values { margin: 0; display: grid; gap: 0 var(--space-xl); grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.values > div { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) 0; }
+.values dt { min-width: 0; overflow-wrap: anywhere; color: var(--c-muted); }
+.values dd { margin: 0; white-space: nowrap; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+/* Bekommt den Fokus nur, damit Vorlesehilfen hier weiterlesen; bedienen lässt sich die Überschrift nicht. */
+.previewTitle { margin: 0; overflow-wrap: anywhere; outline: none; }
+.previewTitle + .note { margin-bottom: var(--space-md); }
+.preview { list-style: none; margin: var(--space-md) 0; padding: 0; display: grid; gap: var(--space-md); }
+.preview li { display: grid; overflow-wrap: anywhere; }
+.note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--c-muted); }

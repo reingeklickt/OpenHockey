@@ -1,11 +1,13 @@
 # Karrieredatei: Stationen, Statistik, Tests und Erfolge mitnehmen
 
 Die Karrieredatei gehört dem Spieler. Wer den Verein wechselt oder aufhört, lädt sie herunter und gibt sie selbst weiter; Vereine tauschen
-nichts direkt aus. Das Format ist offen: Andere Programme dürfen es lesen und schreiben. Einlesen kann OpenHockey die Datei noch nicht, das
-folgt mit Teil B ([Plan](M24-Plan.md)).
+nichts direkt aus. Das Format ist offen: Andere Programme dürfen es lesen und schreiben. Plan: [M24](M24-Plan.md).
 
 **Herunterladen:** Spieler und Eltern unter **Mein Konto → Meine Daten**, dort „Karrieredatei“. Hat die Familie kein Konto, lädt ein Admin sie im
 Spielerprofil unter „Karriere“ herunter und übergibt sie. Jeder Abruf steht im Audit-Log.
+
+**Einlesen:** an denselben beiden Stellen, durch die Familie oder den Verein (`player:manage`). OpenHockey zeigt zuerst, was die Datei bringt; gespeichert wird erst
+mit „Übernehmen“, ganz oder gar nicht. Die Regeln stehen unter [Einlesen](#einlesen).
 
 **Stationen und Erfolge** im Spielerprofil unter „Karriere“ pflegen die Familie oder wer die Stammdaten des Spielers pflegt (`player:manage`). Teams im eigenen
 Verein erscheinen dort von selbst.
@@ -16,6 +18,7 @@ Verein erscheinen dort von selbst.
 - Statistik je Team und Saison aus beendeten Spielen
 - Ergebnisse der Leistungstests mit allen Versuchen
 - Erfolge
+- Abschnitte früherer Vereine, die hier eingelesen wurden, unverändert
 
 **Nicht enthalten:** Gesundheit, Spielfähigkeit, Wellness, Belastung, Körper- und Vitalwerte, Einschätzungen des Trainerstabs, Videos, Anwesenheit, Gegner,
 Namen anderer Personen. Alles, was OpenHockey über einen Spieler speichert, steht in der Auskunft („Daten von …“), nicht in dieser Datei.
@@ -63,9 +66,24 @@ Die Datei ist nicht unterschrieben und lässt sich ändern. Wer sie bekommt, beh
 - Fehlt ein Wert, gibt es ihn nicht (zum Beispiel eine Schussquote ohne Schuss). `null` steht nur bei `unit`.
 
 Das maschinenlesbare Schema liegt in [karrieredatei.schema.json](karrieredatei.schema.json). Zusätzlich gilt: Jeder Schlüssel in `values` und jedes `metric` muss in `metrics`
-desselben Abschnitts stehen.
+desselben Abschnitts stehen, jede `id` kommt nur einmal vor, alle Daten liegen zwischen Geburtstag und heute (ein Tag Spielraum für Zeitzonen), und Texte enthalten kein Nullzeichen.
 
 **Grenzen:** Datei bis 1 MB, 20 Abschnitte, je Abschnitt 200 Stationen, 300 Werte, 100 Saisons mit Statistik, 2.000 Testergebnisse mit je 10 Versuchen und 100 Erfolge.
+
+## Einlesen
+
+- **Person:** Passt das Geburtsdatum nicht, lehnt OpenHockey die Datei ab; der Verein (`player:manage`) kann es ausdrücklich bestätigen. Ein anderer Vorname braucht immer eine
+  Bestätigung (Zwillinge), ein anderer Nachname ergibt nur einen Hinweis. Liest der Verein ein, bestätigt er, dass die Familie das wünscht.
+- **Abschnitte** erkennt OpenHockey an `id`. Neuer als vorhanden (`updatedAt`): ersetzt, die Vorschau nennt den Stand davor und danach und was wegfällt. Gleich oder älter: bleibt, wie es ist.
+  Der Abschnitt des eigenen Vereins wird übersprungen, die Originale sind schon da.
+- **Anzeige:** im Spielerprofil je früherem Verein, mit dem Hinweis „nicht geprüft“. Stationen und Erfolge sieht, wer das Profil sieht. Statistik und Tests sehen die Familie und
+  wer sie im aktuellen Team sehen darf (`stats:view`, `test:view`), und nur solange der Bereich eingeschaltet ist.
+- **Nie verrechnet:** Eingelesene Werte zählen nicht für Teamstatistik, Richtwerte oder Nominierungen.
+- **Ändern** lässt sich ein Abschnitt nicht, nur als Ganzes entfernen. Beim Anonymisieren wird er gelöscht.
+- **Weitergeben:** Die ganze Karriere muss wieder in eine Datei passen. Wird sie zu groß, lehnt OpenHockey schon das Einlesen ab.
+
+Schnittstelle: `POST /players/{id}/career/import` mit `{ "file": …, "apply": false, "confirmed": [] }`. `apply: false` ist die Vorschau. Sie nennt in `needs`, was beim Übernehmen in `confirmed`
+stehen muss (`birthDate`, `firstName`, `family`). Höchstens 20 Aufrufe je Konto in 15 Minuten. `DELETE /players/{id}/career/sections/{id}` entfernt einen Abschnitt.
 
 ## Versionen
 

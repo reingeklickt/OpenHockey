@@ -2,18 +2,19 @@ import "reflect-metadata";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
+import { ThrottlerGuard } from "@nestjs/throttler";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedTestverein } from "@openhockey/db";
-import { careerFileSchema } from "@openhockey/shared";
+import { CAREER_MAX_BYTES, careerFileSchema, type CareerFile, type CareerImportResult, type CareerSection } from "@openhockey/shared";
 import { appModule } from "./app.module";
-import { careerOf } from "./career";
+import { careerOf, importCareer } from "./career";
 import { loadConfig } from "./config";
 import { anonymizePlayer } from "./privacy.controller";
 import { setupApp } from "./setup";
 
-/** M24 Teil A: Stationen und Erfolge, Karrieredatei (docs/Karrieredatei.md). */
+/** M24 Teil A und B: Stationen und Erfolge, Karrieredatei ausgeben und einlesen (docs/Karrieredatei.md). */
 const DB = "openhockey_m24_test";
 const URL = (process.env.TEST_DATABASE_URL ?? "postgres://oh:oh@localhost:5432/x").replace(/\/[^/]+$/, `/${DB}`);
 const ORIGIN = "http://localhost:3000";
@@ -40,7 +41,7 @@ beforeAll(async () => {
   db = createDb(URL).db;
   clubId = (await seedTestverein(db)).clubId;
   const { module, auth } = appModule(loadConfig({ DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as NodeJS.ProcessEnv));
-  const mod = await Test.createTestingModule({ imports: [module] }).compile();
+  const mod = await Test.createTestingModule({ imports: [module] }).overrideGuard(ThrottlerGuard).useValue({ canActivate: () => true }).compile();
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
   [parent, admin, coach] = [await login("eltern@testverein.test"), await login("admin@testverein.test"), await login("trainer@testverein.test")];
@@ -175,7 +176,7 @@ describe("Karrieredatei", () => {
     const [p] = await db.insert(s.players).values({ clubId, firstName: "Grenze", lastName: "Test", birthDate: "2014-01-01" }).returning();
     await db.insert(s.careerEntries).values({ playerId: p!.id, kind: "honour", title: "x".repeat(121), enteredBy: "club" });
     const r = await admin.get(`/players/${p!.id}/career/file`).expect(409);
-    expect(r.body.details).toEqual(["sections.0.honours.0.title"]);
+    expect(r.body.details).toEqual(["sections.0.honours.0.title: Höchstens 120 Zeichen"]);
   });
 
   it("jeder Abruf steht im Audit-Log; die Auskunft enthält die Einträge; Anonymisieren löscht sie", async () => {
@@ -202,5 +203,193 @@ describe("Karrieredatei", () => {
     });
     expect(await pending.r).toBe(404);
     expect(await db.select().from(s.careerEntries).where(eq(s.careerEntries.playerId, p!.id))).toEqual([]);
+  });
+});
+
+describe("Karrieredatei einlesen", () => {
+  const section = (over: Partial<CareerSection> = {}): CareerSection => ({
+    id: crypto.randomUUID(), club: "SC Muster", updatedAt: "2026-06-30T10:00:00.000Z",
+    stations: [{ team: "U11", season: "2025/26", from: "2025-08-01", to: "2026-06-30", kind: "primary" }],
+    metrics: {
+      goals: { name: "Tore", unit: null, valueType: "count", better: "higher", standard: true },
+      test_sprint_30: { name: "Sprint 30 m", unit: "s", valueType: "time", better: "lower", pick: "best", decimals: 2, standard: true },
+    },
+    seasonStats: [{ team: "U11", season: "2025/26", values: { goals: 7 } }],
+    tests: [{ metric: "test_sprint_30", heldOn: "2025-09-10", attempts: [5.4, 5.2] }, { metric: "test_sprint_30", heldOn: "2026-02-10", attempts: [5.1] }],
+    honours: [{ title: "Pokalsieger", season: "2025/26", enteredBy: "club" }],
+    ...over,
+  });
+  const career = (sections: CareerSection[], player: Partial<CareerFile["player"]> = {}): CareerFile => ({
+    format: "openhockey-karriere", version: 1, exportedAt: "2026-06-30T10:00:00.000Z",
+    player: { firstName: "Mia", lastName: "Beispiel", birthDate: "2014-01-01", ...player }, sections,
+  });
+  /** Kind des Testkontos, `team`: im Kader dieses Teams. */
+  async function child(team?: string) {
+    // Zwei Spieler mit gleichem Namen und Geburtsdatum gibt es je Verein nicht: das Kind des vorigen Tests macht Platz.
+    await db.update(s.players).set({ lastName: sql`${s.players.id}::text` }).where(and(eq(s.players.clubId, clubId), eq(s.players.firstName, "Mia"), eq(s.players.birthDate, "2014-01-01")));
+    const [p] = await db.insert(s.players).values({ clubId, firstName: "Mia", lastName: "Beispiel", birthDate: "2014-01-01" }).returning();
+    await db.insert(s.parentPlayerLinks).values({ parentUserId: parentId, playerId: p!.id });
+    if (team) await db.insert(s.teamMemberships).values({ playerId: p!.id, teamId: team, validFrom: new Date(Date.now() - 86_400_000) });
+    return p!;
+  }
+  const send = (who: Agent, id: string, f: unknown, apply: boolean, confirmed: string[] = []) => who.post(`/players/${id}/career/import`).send({ file: f, apply, confirmed });
+  const states = (r: { body: CareerImportResult }) => r.body.sections.map((x) => x.status);
+  const rows = (id: string) => db.select().from(s.careerSections).where(eq(s.careerSections.playerId, id));
+  const coachTeam = async () => (await db.select({ id: s.staffAssignments.teamId }).from(s.staffAssignments).innerJoin(s.users, eq(s.users.id, s.staffAssignments.userId))
+    .where(and(eq(s.users.email, "trainer@testverein.test"), isNull(s.staffAssignments.validTo))))[0]!.id;
+
+  it("Vorschau schreibt nichts, Übernehmen schreibt; neuer, gleich, älter und eigener Abschnitt", async () => {
+    const p = await child();
+    const one = section();
+    const preview = await send(parent, p.id, career([one]), false).expect(201);
+    expect(preview.body).toMatchObject({ needs: [], lastNameDiffers: false, sections: [{ club: "SC Muster", status: "new", counts: { stations: 1, seasons: 1, tests: 2, honours: 1 }, before: null, lost: 0 }] });
+    expect(await rows(p.id)).toEqual([]);
+    expect((await send(parent, p.id, career([one]), true).expect(201)).body).toEqual(preview.body);
+    const [first] = await rows(p.id);
+    expect(first).toMatchObject({ clubId, sectionId: one.id, clubName: "SC Muster", content: one, importedBy: parentId });
+    expect(states(await send(parent, p.id, career([one]), true).expect(201))).toEqual(["same"]);
+
+    const older = { ...one, updatedAt: "2026-01-01T10:00:00.000Z", honours: [] };
+    const own = section({ id: p.id });
+    expect(states(await send(parent, p.id, career([older, own]), true).expect(201))).toEqual(["older", "own"]);
+    expect((await rows(p.id)).map((r) => r.content)).toEqual([one]);
+
+    const newer = { ...one, updatedAt: "2026-12-01T10:00:00.000Z", tests: one.tests.slice(1), honours: [...one.honours, { title: "Meister", enteredBy: "club" as const }] };
+    expect((await send(parent, p.id, career([newer]), false).expect(201)).body.sections[0]).toMatchObject({ status: "newer", before: { tests: 2, honours: 1 }, counts: { tests: 1, honours: 2 }, lost: 1 });
+    await send(parent, p.id, career([newer]), true).expect(201);
+    expect((await rows(p.id)).map((r) => [r.id, r.content])).toEqual([[first!.id, newer]]);
+  });
+
+  it("der dritte Verein bekommt alle Abschnitte unverändert", async () => {
+    const p = await child();
+    const one = section();
+    await send(parent, p.id, career([one]), true).expect(201);
+    const f = await file(parent, p.id);
+    expect(f.sections.map((x: CareerSection) => x.id)).toEqual([p.id, one.id]);
+    expect(f.sections[1]).toEqual(one);
+    const [club] = await db.insert(s.clubs).values({ name: "Dritter Verein" }).returning();
+    const [there] = await db.insert(s.players).values({ clubId: club!.id, firstName: "Mia", lastName: "Beispiel", birthDate: "2014-01-01" }).returning();
+    const by = { userId: parentId, manages: false, family: true, confirmed: [], apply: true };
+    await db.transaction((tx) => importCareer(tx, there!, f, by, new Date()));
+    const next = await db.transaction((tx) => careerOf(tx, there!, new Date()));
+    expect(next.sections.map((x) => x.id).sort()).toEqual([there!.id, p.id, one.id].sort());
+  });
+
+  it("anderes Geburtsdatum: Familie abgelehnt, Verein nur mit Bestätigung; anderer Vorname braucht eine, anderer Nachname nicht", async () => {
+    const p = await child();
+    const wrong = career([section()], { birthDate: "2014-01-02" });
+    const r = await send(parent, p.id, wrong, false).expect(400);
+    expect(r.body.message).toBe("Diese Datei gehört zu Mia Beispiel. Das Geburtsdatum passt nicht zu Mia.");
+    await send(parent, p.id, wrong, true, ["birthDate"]).expect(400);
+    expect((await send(admin, p.id, wrong, false).expect(201)).body.needs).toEqual(["birthDate", "family"]);
+    await send(admin, p.id, wrong, true, ["family"]).expect(409);
+    await send(admin, p.id, wrong, true, ["birthDate"]).expect(409);
+    expect(await rows(p.id)).toEqual([]);
+    await send(admin, p.id, wrong, true, ["birthDate", "family"]).expect(201);
+    const [log] = await db.select().from(s.auditLog).where(and(eq(s.auditLog.action, "career:edit"), sql`${s.auditLog.subject}->>'op' = 'import'`, sql`${s.auditLog.subject}->>'playerId' = ${p.id}`));
+    expect(log!.subject).toEqual({ op: "import", playerId: p.id, confirmed: ["birthDate", "family"] });
+
+    const twin = career([section()], { firstName: "Lea", lastName: "Anders" });
+    expect((await send(parent, p.id, twin, false).expect(201)).body).toMatchObject({ needs: ["firstName"], lastNameDiffers: true });
+    await send(parent, p.id, twin, true).expect(409);
+    await send(parent, p.id, twin, true, ["firstName"]).expect(201);
+    expect((await send(parent, p.id, career([section()], { firstName: " mia ", lastName: "Anders" }), false).expect(201)).body).toMatchObject({ needs: [], lastNameDiffers: true });
+  });
+
+  it("falsche Dateien nennen den Grund", async () => {
+    const p = await child();
+    const message = async (f: unknown) => (await send(parent, p.id, f, false).expect(400)).body.message;
+    expect(await message((await parent.get(`/players/${p.id}/export`).buffer().expect(200)).body)).toBe("Das ist die Datenauskunft. Bitte die Karrieredatei wählen.");
+    expect(await message((await parent.get("/me/export").buffer().expect(200)).body)).toBe("Das ist die Datenauskunft. Bitte die Karrieredatei wählen.");
+    expect(await message({ ...career([section()]), version: 2 })).toBe("Diese Datei braucht eine neuere Version von OpenHockey.");
+    expect(await message(null)).toBe("Das ist keine Karrieredatei.");
+    expect(await message(career([section({ club: "a\u0000b" })]))).toBe("Die Karrieredatei ist beschädigt oder wurde verändert.");
+  });
+
+  it("Rechte: Trainerstab liest mit, liest aber nicht ein; fremde Familie und fremder Verein 404", async () => {
+    const p = await child(await coachTeam());
+    await send(coach, p.id, career([section()]), false).expect(403);
+    await send(parent, stranger, career([section()]), false).expect(404);
+    const [club] = await db.insert(s.clubs).values({ name: "Fremder Verein" }).returning();
+    const [foreign] = await db.insert(s.players).values({ clubId: club!.id, firstName: "Mia", lastName: "Beispiel", birthDate: "2014-01-01" }).returning();
+    await send(admin, foreign!.id, career([section()]), true, ["family"]).expect(404);
+    expect(await rows(foreign!.id)).toEqual([]);
+    await send(parent, p.id, career([section()]), true).expect(201);
+    const [row] = await rows(p.id);
+    await coach.delete(`/players/${p.id}/career/sections/${row!.id}`).expect(403);
+    await admin.delete(`/players/${stranger}/career/sections/${row!.id}`).expect(404);
+  });
+
+  it("Werte früherer Vereine: Familie und aktueller Trainerstab ja, nur Profil nein, ausgeschalteter Bereich nein", async () => {
+    const p = await child(await coachTeam());
+    await send(parent, p.id, career([section()]), true).expect(201);
+    const view = async (who: Agent) => (await who.get(`/players/${p.id}/career`).expect(200)).body.sections[0];
+    for (const who of [parent, coach]) {
+      expect(await view(who)).toMatchObject({
+        club: "SC Muster", stations: [{ team: "U11" }], honours: [{ title: "Pokalsieger" }], seasonStats: [{ team: "U11", season: "2025/26", values: [{ key: "goals", name: "Tore", value: 7 }] }],
+        tests: [{ key: "test_sprint_30", decimals: 2, points: [{ heldOn: "2026-02-10", value: 5.1 }, { heldOn: "2025-09-10", value: 5.2 }] }],
+      });
+    }
+    // Gruppe, die nur Profile sieht: Stationen und Erfolge ja, Werte und ihre Namen nein.
+    const [g] = await db.insert(s.groups).values({ clubId, teamId: await coachTeam(), name: "Nur Profile" }).returning();
+    await db.insert(s.groupMembers).values({ groupId: g!.id, userId: (await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, "finanzen@testverein.test")))[0]!.id });
+    await db.insert(s.groupGrants).values({ groupId: g!.id, action: "player:view" });
+    const seen = await view(await login("finanzen@testverein.test"));
+    expect(seen).toMatchObject({ stations: [{ team: "U11" }], honours: [{ title: "Pokalsieger" }], seasonStats: [], tests: [] });
+    expect(JSON.stringify(seen)).not.toMatch(/Tore|Sprint/);
+
+    for (const moduleId of ["games", "tests"] as const) await admin.put(`/club/modules/${moduleId}`).send({ enabled: false }).expect(200);
+    expect(await view(parent)).toMatchObject({ seasonStats: [], tests: [], stations: [{ team: "U11" }] });
+    expect((await file(parent, p.id)).sections[1].tests).toHaveLength(2);
+    for (const moduleId of ["games", "tests"] as const) await admin.put(`/club/modules/${moduleId}`).send({ enabled: true }).expect(200);
+  });
+
+  it("zwei Dateien gleichzeitig: ein Abschnitt, der neuere Stand gewinnt", async () => {
+    const p = await child();
+    const one = section();
+    const newer = { ...one, updatedAt: "2026-07-30T10:00:00.000Z", honours: [] };
+    const all = await Promise.all([one, newer, one, newer].map((x) => send(parent, p.id, career([x]), true)));
+    expect(all.map((r) => r.status)).toEqual([201, 201, 201, 201]);
+    expect((await rows(p.id)).map((r) => r.content)).toEqual([newer]);
+  });
+
+  it("was hineinpasst, geht auch wieder hinaus: Grenzen der ganzen Karriere, große Dateien", async () => {
+    const p = await child();
+    const many = (n: number) => Array.from({ length: n }, () => section());
+    await send(parent, p.id, career(many(20)), true).expect(409);
+    expect(await rows(p.id)).toEqual([]);
+    const full = career(many(19));
+    await send(parent, p.id, full, true).expect(201);
+    expect(careerFileSchema.parse(await file(parent, p.id)).sections).toHaveLength(20);
+
+    const q = await child();
+    const tests = Array.from({ length: 2000 }, (_, i) => ({ metric: "test_sprint_30", heldOn: `2025-${String(1 + (i % 12)).padStart(2, "0")}-10`, attempts: [5.1, 5.2, 5.3] }));
+    const big = career([section({ tests })]);
+    expect(JSON.stringify(big).length).toBeGreaterThan(100 * 1024);
+    await send(parent, q.id, big, true).expect(201);
+    await send(parent, q.id, career([section({ tests }), section({ tests }), section({ tests }), section({ tests }), section({ tests })]), true).expect(409);
+    expect(await rows(q.id)).toHaveLength(1);
+    expect(JSON.stringify(await file(parent, q.id), null, 2).length).toBeLessThan(CAREER_MAX_BYTES);
+  });
+
+  it("entfernen über die Zeile, neu einlesen; Auskunft enthält, Anonymisieren löscht, die Rückkehr liest wieder ein", async () => {
+    const p = await child();
+    await db.insert(s.careerEntries).values({ playerId: p.id, kind: "honour", title: "Turnier", enteredBy: "family" });
+    const f = career([section()]);
+    await send(parent, p.id, f, true).expect(201);
+    const [row] = await rows(p.id);
+    await parent.delete(`/players/${p.id}/career/sections/${row!.id}`).expect(200);
+    await parent.delete(`/players/${p.id}/career/sections/${row!.id}`).expect(404);
+    await send(parent, p.id, f, true).expect(201);
+    expect((await rows(p.id)).map((r) => r.id)).not.toEqual([row!.id]);
+    for (const who of [parent, admin]) {
+      expect((await who.get(`/players/${p.id}/export`).buffer().expect(200)).body.careerSections).toMatchObject([{ club: "SC Muster", tests: f.sections[0]!.tests }]);
+    }
+    const mine = await file(parent, p.id);
+    await db.transaction((tx) => anonymizePlayer(tx, p.id, null));
+    expect(await rows(p.id)).toEqual([]);
+    const back = await child();
+    await send(parent, back.id, mine, true).expect(201);
+    expect((await rows(back.id)).map((r) => r.sectionId).sort()).toEqual(mine.sections.map((x: CareerSection) => x.id).sort());
   });
 });
