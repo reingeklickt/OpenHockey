@@ -2221,6 +2221,7 @@
     "archivierenName": "Archive {name}",
     "wiederAktivierenName": "Reactivate {name}",
     "beiGegner": "at {gegner}",
+    "gegenGegner": "against {gegner}",
     "vorbereitung": {
       "titel": "Game preparation",
       "zumTermin": "To the event",
