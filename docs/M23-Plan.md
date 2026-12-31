@@ -1,4 +1,4 @@
-# M23 Verbandsdaten: austauschbare Anschlüsse und Spielerpass
+# M23 Austauschbare Anschlüsse, Verbandsdaten und Spielerpass
 
 Stand: 31.12.2026, Plan aus `/plan-eng-review` gegen main 87b4d3e. Baut auf M15 (Spiele, `GameDataAdapter`), dem Datenimport und den
 Fitness-Anbietern (#171) auf. Alle heutigen Wege (Spielplan per CSV, Datenimport, Handeingabe) bleiben und gehen auch ohne Anschluss.
@@ -8,6 +8,9 @@ Fitness-Anbietern (#171) auf. Alle heutigen Wege (Spielplan per CSV, Datenimport
 Nico (31.12.): „Das Tool muss modular sein, sich an verschiedene Schnittstellen anschließen und auch mit mehreren Schnittstellen
 kommunizieren können.“ Aktuell ein Modul für hockeydata, künftig ein anderes System; andere Verbände haben ggf. ein eigenes, das ebenfalls
 anbindbar sein soll. Von dort sollen Spieler, Leistungsdaten und Lizenznummern kommen.
+
+Zweite Vorgabe (Nico, 31.12.): OpenHockey ist die eigene Lösung in der Mitte und verbindet auch andere Systeme, die ein Verein schon nutzt, etwa für
+Leistungsdaten oder Teamorganisation. Der Kern ist deshalb nicht auf Verbände zugeschnitten: Ein Verband ist eine Art von Anschluss unter mehreren.
 
 Ergebnis für den Verein: Der Admin verbindet einen oder mehrere Verbände. Spielplan und Ergebnisse kommen von selbst als Vorschlag, der
 Trainerstab übernimmt sie mit einem Tipp. Die Passnummer mit Gültigkeit steht am Spieler und überlebt jeden Wechsel des Verbandssystems.
@@ -64,33 +67,48 @@ für alle Zuordnungen (`kind`, `id`) spart zwei Tabellen, verliert aber die Frem
  hockeydata      künftiges System     System eines anderen Verbands
      │                  │                        │
  ┌───┴──────────────────┴────────────────────────┴───┐
- │ AssociationProvider (eine Datei je Anbieter)      │  übersetzt in ein neutrales Format,
- │ apps/api/src/adapters/association/<id>.ts         │  verwirft fremde Personen
+ │ ConnectionProvider (eine Datei je Anbieter)      │  übersetzt in ein neutrales Format,
+ │ apps/api/src/adapters/connections/<id>.ts         │  verwirft fremde Personen
  └───────────────────────┬───────────────────────────┘
                          │ RemoteGame[], RemotePlayer[]
- association-sync.ts     ▼
+ connection-sync.ts      ▼
    Verbindung belegen (next_sync_at) → abrufen → vergleichen → Vorschlag speichern
                          │
                          ▼
- association_game_links (Eingang)  ──„Übernehmen“──▶  game-import.ts ──▶ events, games, competitions
+ connection_game_links (Eingang)  ──„Übernehmen“──▶  game-import.ts ──▶ events, games, competitions
                                                           ▲
               CSV-Spielplan, Datenimport ─────────────────┘  (derselbe Weg)
 ```
 
 ```ts
-interface AssociationProvider {
+interface ConnectionProvider {
   readonly id: string;                       // "hockeydata"
   readonly credentials: z.ZodType;           // Felder für die Einstellungen
-  listTeams(c: Credentials, competitionId: string): Promise<RemoteTeam[]>;
-  listGames(c: Credentials, team: RemoteTeamRef): Promise<RemoteGame[]>;
-  listPlayers?(c: Credentials, team: RemoteTeamRef): Promise<RemotePlayer[]>;  // fehlt = kann der Anbieter nicht
+  readonly needsApproval: boolean;           // schriftliche Bestätigung nötig (Liga, Verband)
+  listTeams(c: Credentials, scope: string): Promise<RemoteTeam[]>;
+  readonly read: {                           // fehlt ein Eintrag, kann der Anbieter diese Datenart nicht
+    games?(c: Credentials, team: RemoteTeamRef): Promise<RemoteGame[]>;
+    players?(c: Credentials, team: RemoteTeamRef): Promise<RemotePlayer[]>;
+  };
 }
 ```
 
 `RemoteGame`: Kennung, Beginn als Zeitpunkt, `timeConfirmed`, Gegner, heim/auswärts/neutral, Ort, Wettbewerb, Status (geplant, beendet,
 abgesagt), Tore, Verlängerung/Penalty. Ein Ende liefert der Verband nicht: Neue Spiele bekommen `DEFAULT_GAME_MINUTES`, verlegte behalten ihre Dauer.
-`RemotePlayer`: Kennung, Name, Nummer, Position. Geprüft mit Zod in `packages/shared/src/association.ts`; was nicht passt, wird Fehler
+`RemotePlayer`: Kennung, Name, Nummer, Position. Geprüft mit Zod in `packages/shared/src/connections.ts`; was nicht passt, wird Fehler
 `unavailable`, nie ein halber Datensatz.
+
+**Erweitern ohne Umbau:** Weitere Datenarten (Termine, Leistungsdaten) kommen als neuer Eintrag in `read` mit eigenem neutralem Format, eigenem Eingang
+und eigener Voraussetzung (Modul, Einwilligung) dazu. Schreiben nach außen bekäme einen zweiten Block `write`; in M23 gibt es ihn nicht. Verbindung,
+Schlüssel, Abruf-Takt und Fehlerzustände sind für alle gleich. Gebaut wird in M23 nur, was Spiele und Spieler brauchen.
+
+| Art des Anschlusses | Stand der Prüfung | Richtung | Folge |
+|---|---|---|---|
+| Verbandssystem | Abschnitt 3 | lesen | Teil B und C |
+| Leistungsdaten-System des Vereins | Export-Schnittstelle (OData) mit technischem Benutzer, wird je Kunde vom Anbieter freigeschaltet; Datenarten nicht beschrieben; der Benutzer sieht alles ohne Rollenfilter | lesen | eigener Plan mit Datenschutzprüfung: nur nötige Endpunkte, Gesundheits- und Leistungsdaten nur mit Einwilligung je Spieler |
+| Team-Organisation | keine offizielle Schnittstelle gefunden; ein Kalender-Abo (ics) ist nicht beim Anbieter belegt | lesen | Umzug per Datei; Termine per ics erst nach Beleg, ohne Zusagen |
+
+Überall gilt: kein Anmelden mit dem Passwort einer Person, kein Auslesen von Webseiten.
 
 **Zweite Form geprüft (design-twice): Anschluss als eigener Dienst**, der wie eine Erweiterung über HTTP schreibt.
 
@@ -113,14 +131,14 @@ benutzte Verbandsnamen werden zur Auswahl angeboten, damit nicht Kürzel und vol
 Der Status (gültig, läuft in 30 Tagen ab, abgelaufen, fehlt) wird gerechnet, nicht gespeichert. Mehrere Pässe je Spieler sind möglich (zwei
 Verbände, neue Nummer). **Keine Verbindung zum Anbieter:** Der Pass gehört dem Spieler und übersteht den Wechsel des Systems.
 
-`association_connections` (Teil B): `id`, `club_id`, `provider`, `name`, `credentials_enc`, `approved_on` (Tag der schriftlichen Bestätigung,
-Pflicht zum Einschalten), `enabled`, `next_sync_at`, `last_sync_at`, `last_error` (`reauth` | `unavailable`). **Kein Unique auf
+`connections` (Teil B): `id`, `club_id`, `provider`, `name`, `credentials_enc`, `approved_on` (Tag der schriftlichen Bestätigung,
+Pflicht zum Einschalten, wenn der Anbieter `needsApproval` verlangt), `enabled`, `next_sync_at`, `last_sync_at`, `last_error` (`reauth` | `unavailable`). **Kein Unique auf
 `(club_id, provider)`:** Zwei Verbände können dasselbe System mit eigenem Schlüssel nutzen.
 
-`association_team_links`: `connection_id`, `team_id`, `remote_competition_id`, `remote_team_id`, `label`. Ein Team hat mehrere (Liga, Pokal).
+`connection_team_links`: `connection_id`, `team_id`, `remote_competition_id`, `remote_team_id`, `label`. Ein Team hat mehrere (Liga, Pokal).
 Teams gelten je Saison, also auch die Zuordnung; der Saisonwechsel weist darauf hin.
 
-`association_game_links`: `connection_id`, `remote_game_id`, `team_id` (zusammen Primärschlüssel: Spielen zwei eigene Teams gegeneinander, braucht jedes
+`connection_game_links`: `connection_id`, `remote_game_id`, `team_id` (zusammen Primärschlüssel: Spielen zwei eigene Teams gegeneinander, braucht jedes
 seinen Eintrag), `game_id` (null, solange nicht übernommen), `accepted` (jsonb, zuletzt übernommener Stand), `proposal_kind`
 (`new` | `link` | `changed` | `cancelled` | `missing`), `proposal` (jsonb, neuer Stand; leer bei `missing`), `dismissed_kind` und `dismissed` (abgelehnt), `seen_at`.
 Wird das Spiel in OpenHockey gelöscht, wird `game_id` null und der letzte Stand gilt als abgelehnt, damit es nicht von selbst wiederkommt.
@@ -128,7 +146,7 @@ Wird das Spiel in OpenHockey gelöscht, wird `game_id` null und der letzte Stand
 JSON passt hier, weil jeder Stand immer als Ganzes geschrieben und verglichen wird. Ein Spiel darf Links zu mehreren Verbindungen haben,
 wichtig im Übergang zwischen zwei Systemen.
 
-`association_player_links` (Teil C): `connection_id`, `player_id`, `remote_player_id`, eindeutig in beide Richtungen.
+`connection_player_links` (Teil C): `connection_id`, `player_id`, `remote_player_id`, eindeutig in beide Richtungen.
 
 `club_settings.hockeydata_*`: Kein Code schreibt oder liest die Spalten. Sie bleiben in M23 unverändert im Schema (als veraltet
 markiert) und werden eine Version später samt Eintrag in `club-file.ts` gelöscht. Sonst scheitert nach einem Zurückgehen auf 0.12 jedes Lesen der
@@ -170,26 +188,27 @@ Abruf je Verbindung (alle 6 Stunden, „Jetzt abrufen“ höchstens alle 10 Minu
 ## 8. API und Oberfläche
 
 - `GET/PUT/DELETE /players/:id/passes[/:passId]`; CSV-Bereich `passes` in `data-import/kinds.ts` (Name, Geburtsdatum, Verband, Nummer, von, bis).
-- `GET/POST/PATCH/DELETE /club/associations[/:id]`, `GET …/:id/teams?competition=`, `PUT …/:id/team-links`, `POST …/:id/sync`.
+- `GET/POST/PATCH/DELETE /club/connections[/:id]`, `GET …/:id/teams?competition=`, `PUT …/:id/team-links`, `POST …/:id/sync`.
 - `GET /teams/:id/game-proposals`, `POST /game-proposals/apply` (Liste mit Stand), `POST /game-proposals/dismiss`.
 - Spielerprofil: Abschnitt „Spielerpass“. Kader: Hinweis bei „fehlt“ oder „abgelaufen“, sonst nichts.
-- Einstellungen → „Verbände“: Liste der Verbindungen, letzter Abruf, Fehler mit nächstem Schritt.
+- Einstellungen → „Anschlüsse“: Liste der Verbindungen, letzter Abruf, Fehler mit nächstem Schritt.
 - Spiele: Leiste „3 Vorschläge vom Verband“, darunter Liste mit alt und neu, „Alle neuen übernehmen“.
 - Texte in `de.json` und `en.json`, Gestaltung nach DESIGN.md.
 
 **Rechte:** Pässe pflegen `player:manage`; Nummer sehen diese Personen, der Trainerstab des Teams und die Familie selbst, nie andere Familien.
-Verbindungen nur `club:settings`. Modul `association`: Standard aus, braucht `games`. Der Spielerpass gehört zum Kern.
+Verbindungen nur `club:settings`. Modul `connections`: Standard aus. Jede Datenart braucht ihr eigenes Modul, Spiele also `games`. Der Spielerpass gehört zum Kern.
 
 ## 9. Sicherheit und Datenschutz
 
-- Feste Adressen je Provider im Code, `redirect: "error"`, Zeitlimit 15 s, Antwort höchstens 5 MB. Kein Adressfeld für Admins.
+- Feste Adressen je Provider im Code, `redirect: "error"`, Zeitlimit 15 s, Antwort höchstens 5 MB. Kein freies Adressfeld für Admins;
+  braucht ein Anbieter später eine Adresse je Kunde, prüft der Provider sie gegen seine festen Domains.
 - Schlüssel verschlüsselt, in der Oberfläche nur maskiert, nie im Protokoll. Antworten kommen nicht ins Log.
 - Zum Anbieter gehen Schlüssel, Division und Team, keine Personendaten.
 - Provider geben nur eigene Spieler weiter. Gegner bleiben Teamnamen.
 - Anonymisieren löscht Pässe und Zuordnungen, die Auskunft enthält beide. Abgelaufene Pässe löscht der Löschlauf nach 365 Tagen
   (`spielerpass` im Löschkonzept, geprüft in `docs-sync.test.ts`).
 - Verbindung entfernen löscht Schlüssel, Zuordnungen und offene Vorschläge; übernommene Spiele bleiben.
-- Testverein-Datei: `player_passes` ja (erfundene Nummern), `association_*` nein (`NOT_IN_FILE`).
+- Testverein-Datei: `player_passes` ja (erfundene Nummern), `connections` und `connection_*` nein (`NOT_IN_FILE`).
 - Unterlagen: Verarbeitungsverzeichnis, Dienstleister, Datenschutzhinweise, Löschkonzept.
 
 ## 10. Funde der Prüfung
@@ -199,9 +218,9 @@ Verbindungen nur `club:settings`. Modul `association`: Standard aus, braucht `ga
 - F2 `[CRITICAL] (9/10)` Ohne Schlüssel und Beispielantworten wäre das Modul geraten, denn der Aufbau der Antworten ist nicht beschrieben. Lösung: D1.
 
 **Architektur**
-- F3 `[CRITICAL] (9/10)` `packages/db/src/schema.ts:123` `hockeydataApiKeyEncrypted` lässt nur ein System je Verein zu. Lösung: `association_connections`.
+- F3 `[CRITICAL] (9/10)` `packages/db/src/schema.ts:123` `hockeydataApiKeyEncrypted` lässt nur ein System je Verein zu. Lösung: `connections`.
 - F4 `[CRITICAL] (9/10)` `schema.ts`, `games.externalId`: eine Kennung je Spiel. Beim Systemwechsel überschriebe das neue System das alte oder
-  legte doppelte Spiele an. Lösung: `association_game_links`.
+  legte doppelte Spiele an. Lösung: `connection_game_links`.
 - F5 `[CRITICAL] (8/10)` `events.controller.ts:276-284` verschickt bei geänderter Zeit, Ort oder Teilgruppe künftiger Termine Nachrichten. Ein
   automatischer Abruf mit falschen Daten schriebe allen Familien, und das ist nicht rückholbar. Lösung: Eingang mit Vorschlägen (D2).
 - F6 `[INFORMATIONAL] (8/10)` Spalten `hockeydata_*` sofort löschen bricht den Rückweg auf 0.12. Lösung: eine Version später.
@@ -231,7 +250,7 @@ game-import.ts                                         Admin verbindet Verband
  ├ [★★★] CSV: neu/vorhanden/Fehler  m15c.test.ts:177    ├ [GAP] [→E2E] (browser) Schlüssel, Team zuordnen, abrufen
  ├ [GAP] CRITICAL gleiche Ergebnisse beider Wege        ├ [GAP] falscher Schlüssel: Meldung mit nächstem Schritt
  └ [GAP] Treffer ohne Kennung, zwei Spiele am Tag       └ [GAP] ohne Bestätigung lässt sich nichts einschalten
-association-sync.ts                                    Trainer übernimmt Vorschläge
+connection-sync.ts                                    Trainer übernimmt Vorschläge
  ├ [GAP] neu, geändert, gleich, abgelehnt, fehlt        ├ [GAP] [→E2E] (browser) Vorschlag → Spiel im Kalender
  ├ [GAP] leere Antwort ändert nichts                    ├ [GAP] zweimal tippen, zwei Trainer gleichzeitig
  ├ [GAP] 401, 5xx, Zeitlimit, unerwartete Antwort       ├ [GAP] veralteter Vorschlag → 409 mit neuem Stand
@@ -245,7 +264,7 @@ Vereine getrennt: [GAP] fremde Verbindung → 404          └ [GAP] CSV zweimal
 Dazu aus der zweiten Prüfung, alle [GAP]: Turnierspiel verlegt (Termin bleibt), zwei eigene Teams gegeneinander, „1b“ gegen „Ib“ am selben Tag,
 abgelehntes „nicht mehr gelistet“ kommt nicht wieder, gelöschtes Spiel kommt nicht wieder, zehn Änderungen ergeben eine Nachricht, offene Uhrzeit.
 
-Neue Dateien: `m23-pass.test.ts`, `m23-association.test.ts`, `adapters/association/hockeydata.test.ts` (Teil C, mit echten, anonymisierten Antworten),
+Neue Dateien: `m23-pass.test.ts`, `m23-connections.test.ts`, `adapters/connections/hockeydata.test.ts` (Teil C, mit echten, anonymisierten Antworten),
 E2E `verbandsdaten.spec.ts`. Der Nachbau des Anbieters ist ein kleiner HTTP-Server im Test, wie bei `fitness-cloud.test.ts`.
 **Regression (Pflicht):** Vor dem Zusammenlegen in F7 und F8 laufen die vorhandenen Tests zu CSV-Spielplan, Datenimport und Terminänderung
 unverändert grün, danach ebenso.
@@ -265,7 +284,8 @@ Keine offene Lücke: Jeder Weg hat einen geplanten Test und eine sichtbare Meldu
 ## 13. Nicht im Umfang
 
 - Spielberichte und Statistiken Spieler für Spieler: erst, wenn echte Antworten zeigen, was geliefert wird. `game_events.source` erlaubt `import` schon.
-- Daten an den Verband senden (Meldungen, Passanträge): eigene Freigabe und eigene Prüfung.
+- Anschlüsse für Leistungsdaten und Team-Organisation: eigene Pläne, sobald ein Verein Zugang hat (Abschnitt 5). Der Kern ist darauf vorbereitet.
+- Daten an den Verband oder ein anderes System senden (Meldungen, Passanträge): eigene Freigabe und eigene Prüfung.
 - Anschluss als eigener Dienst mit Schreibrecht: siehe Abschnitt 5.
 - Öffentlicher Liveticker und Mitgliedermeldung an den Sportbund: eigene Vorhaben.
 - Sperre in der Aufstellung bei fehlendem Pass: erst Hinweis im Kader, Regeln der Verbände unterscheiden sich.
@@ -288,7 +308,7 @@ Größe eines Teils (über 8 Dateien) ist bewusst: Ein neuer Bereich berührt Sc
 - [ ] **T2 (P1)** Teil B: `game-import.ts` mit Regressionstests, CSV-Wege umstellen (F7)
 - [ ] **T3 (P1)** Teil B: `updateEvent()` und `adapters/errors.ts` herauslösen (F8, F9)
 - [ ] **T4 (P1)** Teil B: Tabellen, Provider-Schnittstelle, Abruf, Vergleich, Eingang (F3, F4, F5, F10)
-- [ ] **T5 (P1)** Teil B: Einstellungen „Verbände“, Vorschläge unter „Spiele“, Datenschutz-Unterlagen
+- [ ] **T5 (P1)** Teil B: Einstellungen „Anschlüsse“, Vorschläge unter „Spiele“, Datenschutz-Unterlagen
 - [ ] **T6 (P1)** Teil C: Provider hockeydata, Zuordnung der Spieler, nach D1 (F2)
 - [ ] **T7 (P2)** Version danach: Spalten `hockeydata_*` löschen (F6)
 
@@ -301,9 +321,9 @@ REALITY: premise-table pass hockeydata-Felder sind angelegt und nur in Schema un
 REALITY: already-done pass Adapter für Spiele gibt es, aber nur für CSV apps/api/src/adapters/game-data.ts:25
 REALITY: surface-check finding Zwei getrennte Wege legen Spiele an apps/api/src/games.controller.ts:151
 REALITY: binding-decisions pass Fremddienste nur über austauschbare Adapter docs/V1-Architektur-Konzept.md:85
-REALITY: numbers pass Mengen sind als geschätzt gekennzeichnet docs/M23-Plan.md:54
+REALITY: numbers pass Mengen sind als geschätzt gekennzeichnet docs/M23-Plan.md:57
 REALITY: deferred-asks pass Sicherheitsgrenze für schreibende Erweiterungen bleibt bestehen docs/Erweiterungen.md:14
-REALITY: pr-count pass Drei PRs, einer je Teil docs/M23-Plan.md:54
+REALITY: pr-count pass Drei PRs, einer je Teil docs/M23-Plan.md:57
 ```
 
 ## GSTACK REVIEW REPORT
