@@ -28,7 +28,7 @@ const MAX_TEXT = 5_000;
 
 /** Tabellen der Datei in Einfügereihenfolge: Bezüge zeigen nur auf Tabellen weiter vorn. */
 const TABLES: readonly PgTable[] = [
-  s.users, s.clubs, s.clubSettings, s.clubRoles, s.clubModules, s.seasons, s.areas, s.partners, s.venues, s.teams, s.players, s.playerNumbers, s.playerLoans, s.playerClubTransfers, s.playerPasses,
+  s.users, s.clubs, s.clubSettings, s.clubRoles, s.clubModules, s.seasons, s.areas, s.partners, s.venues, s.teams, s.players, s.playerNumbers, s.playerLoans, s.playerClubTransfers, s.playerPasses, s.careerEntries,
   s.personProfiles,
   s.teamMemberships, s.teamSubgroups, s.teamSubgroupMembers, s.staffAssignments, s.parentPlayerLinks,
   s.groups, s.groupFunctions, s.groupMembers, s.groupGrants, s.iceSlots,

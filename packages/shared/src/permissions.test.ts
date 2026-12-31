@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, visiblePlayerIds, visibleTeamIds, ageOn, ageLimitDate, type Action, type Resource } from "./permissions";
+import { can, mayAnswerForPlayer, mayVoteForPlayer, visiblePlayerIds, visibleTeamIds, ageOn, ageLimitDate, type Action, type Resource } from "./permissions";
 import * as f from "./fixtures";
 import type { ActorContext } from "./permissions";
 
@@ -40,6 +40,26 @@ describe("Eltern mit zwei Kindern in zwei Teams", () => {
     expect(can(f.parentTwoKids, "rsvp:answer", rsvp(f.U11, "p-anna"), f.NOW)).toBe(true);
     expect(can(f.parentTwoKids, "rsvp:answer", rsvp(f.U13, "p-ben"), f.NOW)).toBe(true);
     expect(can(f.parentTwoKids, "event:create", event(f.U11), f.NOW)).toBe(false);
+  });
+});
+
+describe("Eltern nach erneuter Einladung", () => {
+  const kid = f.parentTwoKids.children[0]!;
+  const ended = { ...kid, validTo: new Date("2026-10-01"), canViewSchedule: true };
+  const again = { ...f.parentTwoKids, children: [ended, { ...kid, validFrom: new Date("2026-11-01"), validTo: null }] };
+  const actions = ["player:view", "availability:view", "availability:create", "profile:self", "privacy:export", "privacy:request", "consent:answer"] as const;
+  it("die beendete Verknüpfung verdeckt die laufende nicht, egal in welcher Reihenfolge", () => {
+    for (const a of [again, { ...again, children: [...again.children].reverse() }]) {
+      for (const action of actions) expect(can(a, action, player("p-anna", [f.U11]), f.NOW), action).toBe(true);
+      expect(can(a, "rsvp:answer", rsvp(f.U11, "p-anna"), f.NOW)).toBe(true);
+      expect(mayAnswerForPlayer(a, "p-anna", f.NOW)).toBe(true);
+      expect(mayVoteForPlayer(a, "p-anna", [f.U11], [f.U11], f.NOW)).toBe(true);
+    }
+  });
+  it("nur beendet: kein Zugriff; Rechte der beendeten gehen nicht auf die laufende über", () => {
+    for (const action of actions) expect(can({ ...again, children: [ended] }, action, player("p-anna", [f.U11]), f.NOW), action).toBe(false);
+    const narrowed = { ...again, children: [ended, { ...again.children[1]!, canViewSchedule: false }] };
+    expect(can(narrowed, "player:view", player("p-anna", [f.U11]), f.NOW)).toBe(false);
   });
 });
 

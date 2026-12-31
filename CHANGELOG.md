@@ -2,15 +2,17 @@
 
 ## [Unreleased]
 
-Zwei Migrationen (0059, 0060) ergänzen nur: Tabellen für Vereinslogo und Spielerpässe sowie eine leere Spalte für weitere Vereinsfarben.
+Drei Migrationen (0059 bis 0061) ergänzen nur: Tabellen für Vereinslogo, Spielerpässe und Karriere-Einträge sowie eine leere Spalte für weitere Vereinsfarben.
 
 ### Neu
+- **Karriere und Karrieredatei**: Im Spielerprofil stehen Erfolge und Stationen, auch aus anderen Vereinen. Familie, Spieler und Admins laden die Karrieredatei herunter (Stationen, Saisonstatistik, Leistungstests, Erfolge; ohne Gesundheit, Körpermaße und Einschätzungen) und geben sie beim Vereinswechsel selbst weiter. Das Einlesen im neuen Verein folgt. Format: [docs/Karrieredatei.md](docs/Karrieredatei.md).
 - **Vereinslogo**: Admins laden es unter „Einstellungen“ hoch (PNG, JPG oder WebP, höchstens 5 MB). Es steht neben dem Vereinsnamen und auf Ausdrucken. Sehen können es nur Mitglieder des Vereins.
 - **Bis zu drei Vereinsfarben**: Zur Hauptfarbe kommen auf Wunsch zwei weitere. Sie erscheinen als Streifen am Vereinsnamen, an der Trikotnummer im Spielerprofil und auf Ausdrucken. Knöpfe und Links bleiben in der Hauptfarbe.
 
 - **Spielerpass**: Im Spielerprofil stehen Verband, Passnummer und Gültigkeit, auch mehrere Pässe je Spieler. Kaderverantwortliche und Admins pflegen sie dort, Admins auch per CSV („Daten importieren“ → „Spielerpässe“). Trainerstab und die eigene Familie sehen sie, andere Familien nie. Der Kader weist auf fehlende und abgelaufene Pässe hin, sobald ein Team Pässe pflegt. Gruppen brauchen dafür das neue Recht „Spielerpass sehen“.
 
 ### Behoben
+- Eltern, deren Verknüpfung beendet und später erneuert wurde, werden nicht mehr abgewiesen (Datenauskunft, Einwilligungen, Zusagen).
 - Ausdrucke sind auch im Dunkelmodus schwarz auf weiß. Bisher kam die Schrift blass oder die Seite dunkel aus dem Drucker.
 - Vereinslogo und Farbstreifen bleiben in Windows-Kontrastdesigns sichtbar; lange Vereinsnamen werden in der Seitenleiste mit Trennstrich umbrochen.
 - Vereinsfarben: „Standardfarbe“ verwirft keine eingetippten weiteren Farben, ein mit Leerzeichen eingefügter Farbwert wird nicht mehr gekürzt, das Kreuz zum Entfernen ist breit genug zum Tippen.

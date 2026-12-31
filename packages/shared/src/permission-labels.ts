@@ -36,6 +36,7 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "parent_access:decide": "Über den Elternzugriff entscheiden",
   "profile:sport": "Position, Rückennummer und Körpermaße pflegen",
   "profile:self": "Freigegebene Angaben selbst pflegen",
+  "career:edit": "Stationen und Erfolge der Karriere pflegen",
   "contacts:view": "Kontaktliste des Teams sehen",
   "venue:manage": "Hallen und Eisflächen pflegen",
   "group:manage": "Gruppen, Funktionen und ihre Rechte pflegen",

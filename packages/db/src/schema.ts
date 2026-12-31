@@ -330,6 +330,34 @@ export const playerPasses = pgTable(
   ],
 );
 
+/**
+ * M24: Station bei einem anderen Verein oder Erfolg eines Spielers, von Hand eingetragen. Stationen im eigenen Verein stehen in
+ * `team_memberships`. `season` ist Text: Saisons anderer Vereine gibt es hier nicht.
+ */
+export const careerEntries = pgTable(
+  "career_entries",
+  {
+    id: id(),
+    playerId: uuid("player_id").notNull().references(() => players.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["station", "honour"] }).notNull(),
+    /** Pflicht bei Erfolgen. */
+    title: text("title"),
+    /** Pflicht bei Stationen; bei Erfolgen leer = dieser Verein. */
+    clubName: text("club_name"),
+    team: text("team"),
+    season: text("season"),
+    /** Wer es eingetragen hat: Angaben der Familie sind nicht vom Verein geprüft. */
+    enteredBy: text("entered_by", { enum: ["family", "club"] }).notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("career_entries_player_idx").on(t.playerId),
+    check("career_entries_kind_ck", sql`(${t.kind} = 'station' AND ${t.clubName} IS NOT NULL AND ${t.title} IS NULL) OR (${t.kind} = 'honour' AND ${t.title} IS NOT NULL)`),
+    check("career_entries_by_ck", sql`${t.enteredBy} IN ('family', 'club')`),
+  ],
+);
+
 /** M7: Vorlauf-Mail an die Eltern vor dem Stichtag der Altersgrenze, genau einmal je Spieler und Stichtag. */
 export const ageLimitNotices = pgTable(
   "age_limit_notices",

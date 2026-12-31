@@ -22,7 +22,7 @@ const ALL_ACTIONS: Record<Action, true> = {
   "group:manage": true, "org:view": true, "announcement:send": true, "training:plan": true, "attendance:record": true, "attendance:view": true, "game:manage": true, "game:record": true, "stats:view": true, "metric:manage": true,
   "test:manage": true, "test:record": true, "test:view": true,
   "survey:manage": true, "survey:view": true, "wellness:view": true, "load:view": true, "fitness:import": true, "health:record": true, "health:status": true, "video:manage": true, "video:annotate": true, "video:view": true,
-  "measure:manage": true, "partner:view": true, "partner:manage": true, "assessment:manage": true,
+  "measure:manage": true, "partner:view": true, "partner:manage": true, "assessment:manage": true, "career:edit": true,
 };
 const ACTIONS = Object.keys(ALL_ACTIONS) as Action[];
 
@@ -127,7 +127,7 @@ describe("Rollenkatalog", () => {
 
   it("jede schreibende Aktion gehört zu einer Rolle oder einer Sonderregel für Spieler/Eltern", () => {
     // v0.9.0 Teil J: `health:record` bekommt bewusst keine Standardrolle (nur über Gruppen, z. B. „Physio“).
-    const special = new Set<Action>(["privacy:request", "consent:answer", "calendar:subscribe", "parent_access:decide", "rsvp:answer", "helper:signup", "carpool:offer", "carpool:join", "availability:create", "privacy:export", "profile:self", "health:record"]);
+    const special = new Set<Action>(["privacy:request", "consent:answer", "calendar:subscribe", "parent_access:decide", "rsvp:answer", "helper:signup", "carpool:offer", "carpool:join", "availability:create", "privacy:export", "profile:self", "career:edit", "health:record"]);
     for (const a of WRITE_ACTIONS) {
       const byRole = Object.values(ROLE_PERMISSIONS).some((d) => d.actions.has(a));
       expect(byRole || special.has(a), a).toBe(true);
@@ -162,7 +162,7 @@ describe("Gruppenrechte (M11)", () => {
   });
 
   it("Admin-Schalter, Rollen, Gruppen und Rechte der betroffenen Person sind nicht vergebbar", () => {
-    for (const a of ["club:settings", "user:invite", "role:manage", "group:manage", "privacy:erase", "privacy:export", "privacy:request", "consent:answer", "parent_access:decide", "profile:self", "calendar:subscribe", "org:view"] as Action[]) {
+    for (const a of ["club:settings", "user:invite", "role:manage", "group:manage", "privacy:erase", "privacy:export", "privacy:request", "consent:answer", "parent_access:decide", "profile:self", "career:edit", "calendar:subscribe", "org:view"] as Action[]) {
       expect(isGrantable(a), a).toBe(false);
     }
   });
