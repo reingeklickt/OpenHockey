@@ -472,7 +472,7 @@ Technisch festgelegt, von Nico jederzeit änderbar:
 | E1 | Offene Posten sind der Kern, das Journal liest mit | jeder Teil bleibt einzeln nutzbar |
 | E2 | Automatische Buchungen sind Vorschläge | Ehrenamtliche behalten die Kontrolle |
 | E3 | Belege liegen in der Datenbank | Sicherung und Buchung passen zusammen |
-| E4 | Doppelte Buchführung mit Überschussrechnung zuerst, Bilanz als Teil H danach | halbiert Regeln und Tests am Anfang; das Modell ist für die Bilanz vorbereitet. **Nico gefragt**, bis zur Antwort gilt diese Empfehlung |
+| E4 | Doppelte Buchführung mit Überschussrechnung zuerst, Bilanz als Teil H danach | halbiert Regeln und Tests am Anfang; das Modell ist für die Bilanz vorbereitet. **Von Nico entschieden am 01.01.2027** |
 | E5 | Lastschrift als Datei, ohne Bankzugang | kleinstes Risiko |
 | E6 | Vier Augen einschaltbar, Standard aus | viele Vereine haben eine Kassenperson |
 | E7 | SKR 42 nur per Import | Nutzungsrecht offen |
@@ -514,5 +514,4 @@ Die Stränge treffen sich nur in `schema.ts`, `modules.ts`, `permissions.ts` und
 - **OUTSIDE COVERAGE:** codex, plan-review, unavailable (nicht installiert). Der native Ersatz zählt nicht als fremde Zweitmeinung.
 - **VERDICT:** Plan geprüft, 16 Funde und 16 Hinweise der Zweitprüfung sind als Arbeit in den Teilen A bis H verankert; eng review required bleibt je Teil beim Bau.
 
-**UNRESOLVED DECISIONS:**
-- E4: Überschussrechnung zuerst und Bilanz als Teil H (Empfehlung), oder beides von Anfang an
+NO UNRESOLVED DECISIONS
