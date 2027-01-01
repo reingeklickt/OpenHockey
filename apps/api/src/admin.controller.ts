@@ -603,7 +603,7 @@ export class InvitationsController {
         delete logged.addressEntryId;
       });
       await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:accept", subject: { invitationId: inv.id, ...logged } });
-      return { ok: true, membershipSkipped: !!entryId && !logged.addressEntryId };
+      return { ok: true, ...(entryId && !logged.addressEntryId ? { membershipSkipped: true } : {}) };
     });
   }
 
