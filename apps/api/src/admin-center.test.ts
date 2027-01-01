@@ -110,6 +110,7 @@ describe("Verwaltung", () => {
   it("Übersicht zählt, was zu tun ist", async () => {
     const admin = await login("admin@dummy.test");
     const before = (await admin.get("/admin/status").expect(200)).body;
+    expect(before.privacy).toMatchObject({ auditDays: 365, auditProofYears: 3 });
     const [player] = await db.select().from(s.players).where(eq(s.players.firstName, "Greta"));
     await log("privacy:request", { playerId: player!.id });
     const invited = await userId("trainer@dummy.test");

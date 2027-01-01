@@ -2584,6 +2584,7 @@
   },
   "module": {
     "gespeichertDieNavigationPasst": "Saved. The navigation adapts on the next page load.",
+    "gespeichertListeAlt": "Saved. The list could not be reloaded, please open the page again.",
     "dasHatNichtGeklappt": "That didn't work.",
     "bereiche": "Modules",
     "bereicheDesVereins": "Club modules",
@@ -4621,7 +4622,7 @@
     "dateiname": "openhockey-activity-log.csv",
     "leer": "No entries yet.",
     "mehrLaden": "Load more",
-    "werSieht": "Admins only. The log shows administrative changes, no responses, attendance, health or performance data. Entries are deleted after 12 months, proof of erasures later.",
+    "werSieht": "Admins only. The log shows administrative changes, no responses, attendance, health or performance data. Entries are usually deleted after 12 months, certain data protection records only at the end of the third following calendar year.",
     "kategorie": {
       "people": "People and roles",
       "teams": "Teams, players and season",
@@ -4745,8 +4746,9 @@
     "monate": "{n} months",
     "keineFrist": "No period",
     "protokoll": "Activity log",
-    "protokollText": "Every change with person and time",
-    "tage": "{n} days"
+    "protokollText": "Changes in administration with person and time. Certain data protection records are kept until the end of the calendar year {jahre} years later.",
+    "inDerRegelTage": "Usually {n} days",
+    "nichtAktualisiert": "The status could not be refreshed and may be out of date."
   },
   "person": {
     "konto": "Account",
