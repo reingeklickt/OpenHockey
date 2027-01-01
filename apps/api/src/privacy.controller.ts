@@ -262,7 +262,7 @@ const SENSITIVE_AUDIT: ReadonlySet<string> = new Set(Object.keys(SENSITIVE_ACTIO
 /** Was in der Auskunft für Admins fehlt und wie die Familie es bekommt (#325). Steht so in der Datei. */
 const OMITTED = {
   parts: ["Gesundheitseinträge", "Spielfähigkeit", "Körper- und Vitalwerte", "Wellness", "Belastung", "Fitnessdaten", "Antworten auf Fragebögen zu Wellness und Belastung", "Protokoll der Zugriffe darauf"],
-  note: "Diese Daten bekommt nur die betroffene Person: Spieler oder Eltern laden die vollständige Auskunft unter „Mein Konto“, „Meine Daten“ selbst herunter. Ohne Konto erstellt sie der Betreiber auf dem Server (pnpm player:export).",
+  note: "Diese Daten bekommt nur die betroffene Person: Athleten oder Eltern laden die vollständige Auskunft unter „Mein Konto“, „Meine Daten“ selbst herunter. Ohne Konto erstellt sie der Betreiber auf dem Server (pnpm player:export).",
 };
 
 /**

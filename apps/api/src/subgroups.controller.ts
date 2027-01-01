@@ -46,7 +46,7 @@ export class SubgroupsController {
       .innerJoin(s.players, eq(s.players.id, s.teamMemberships.playerId))
       .where(and(eq(s.teamMemberships.teamId, teamId), inArray(s.teamMemberships.playerId, playerIds), isNull(s.players.anonymizedAt),
         or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
-    if (rows.length !== new Set(playerIds).size) throw invalidInput("Spieler gehört nicht zum Kader des Teams");
+    if (rows.length !== new Set(playerIds).size) throw invalidInput("Athlet gehört nicht zum Kader des Teams");
   }
 
   @Get("teams/:id/subgroups")

@@ -67,7 +67,7 @@ export class RosterExportController {
     for (const team of teams) {
       if (playerFields.length) {
         for (const r of await this.playerRows(a, team, playerFields, now, tz, L)) {
-          rows.push([...(both ? [locale === "en" ? "Player" : "Spieler"] : []), ...keys.map((k) => (playerFields.includes(k) ? r[k] ?? null : null))]);
+          rows.push([...(both ? [locale === "en" ? "Athlete" : "Athlet"] : []), ...keys.map((k) => (playerFields.includes(k) ? r[k] ?? null : null))]);
           count++;
         }
       }

@@ -65,8 +65,8 @@ export class AddressEntriesController {
       const c = (err as { constraint?: string; cause?: { constraint?: string } });
       const name = c.constraint ?? c.cause?.constraint ?? "";
       if (name.includes("number")) throw new ConflictException("Diese Mitgliedsnummer ist schon vergeben");
-      if (name.includes("player")) throw new ConflictException("Für diesen Spieler gibt es schon einen Eintrag");
-      throw new ConflictException("Einen Spieler mit gleichem Namen und Geburtsdatum gibt es schon");
+      if (name.includes("player")) throw new ConflictException("Für diesen Athleten gibt es schon einen Eintrag");
+      throw new ConflictException("Einen Athleten mit gleichem Namen und Geburtsdatum gibt es schon");
     }
     throw err;
   }
@@ -219,7 +219,7 @@ export class AddressEntriesController {
         // F1: Der Spieler ist die Quelle. Ohne `player:manage` ließen sich hier Altersklassen und Einwilligungsgrenzen verschieben.
         if (!this.mayPlayers(a)) throw new ForbiddenException();
         const { birthDate: born, ...names } = person;
-        if (born === null) throw invalidInput("Ein Spieler braucht ein Geburtsdatum");
+        if (born === null) throw invalidInput("Ein Athlet braucht ein Geburtsdatum");
         await tx.update(s.players).set({ ...names, ...(born ? { birthDate: born } : {}) }).where(eq(s.players.id, x.playerId)).catch((err) => this.dbError(err));
         await tx.insert(s.auditLog).values({ clubId: a.clubId, actorId: a.userId, action: "player:manage", subject: { op: "update", playerId: x.playerId, fields: Object.keys(person) } });
       } else Object.assign(set, person);

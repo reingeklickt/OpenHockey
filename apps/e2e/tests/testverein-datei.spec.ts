@@ -37,7 +37,7 @@ test.describe.serial("Testverein aus einer Datei", () => {
 
     await input.setInputFiles(upload(content));
     await expect(box.getByRole("heading", { name })).toBeVisible();
-    await expect(box.getByText("1 Team, 0 Spieler, 1 Konto")).toBeVisible();
+    await expect(box.getByText("1 Team, 0 Athleten, 1 Konto")).toBeVisible();
     await box.getByLabel("Passwort für alle Testkonten").fill(PASSWORD);
     await box.getByRole("button", { name: "Testverein anlegen" }).click();
     await expect(box.getByText(`„${name}“ ist angelegt.`)).toBeVisible();

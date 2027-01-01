@@ -14,7 +14,7 @@ test.describe("M9 Teil D: neue Ansichten", () => {
     await page.getByRole("link", { name: /^U11 A/ }).click();
     await expect(page).toHaveURL(/\/kader\?team=/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kader U11 A");
-    await expect(page.getByRole("heading", { name: /^Spieler \(/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Athleten \(/ })).toBeVisible();
     await page.getByRole("link", { name: /Ben Beispiel/ }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ben Beispiel");
     await expect(page.getByText("Teams", { exact: true })).toBeVisible();
@@ -32,7 +32,7 @@ test.describe("M9 Teil D: neue Ansichten", () => {
     await page.getByRole("link", { name: /Ben Beispiel/ }).click();
     await page.getByRole("radio", { name: "Familie" }).click();
     await expect(page.getByText("Geburtsdatum", { exact: true })).toBeVisible();
-    await expect(page.getByText("Spielerkonto", { exact: true })).toBeVisible();
+    await expect(page.getByText("Athletenkonto", { exact: true })).toBeVisible();
     await expect(page.getByText(/Nur Admins und Kaderverantwortliche/)).toBeVisible();
   });
 

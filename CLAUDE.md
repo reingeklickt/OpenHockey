@@ -37,3 +37,7 @@ Visible UI text goes into `packages/shared/messages/de.json` and `en.json` (same
 into JSX; dates and numbers use `appLocale()` from `apps/web/lib/locale.ts`, never a fixed `"de-DE"`. See
 docs/Mehrsprachigkeit.md. When reviewing, a hard-coded visible string or a missing English entry in a file
 listed in `apps/web/test/i18n-coverage.test.ts` is a finding.
+
+Wording: in German the person is always „Athlet“ / „Athleten“, in English "athlete", never „Spieler“ / "player". Fixed terms stay:
+Spielerpass (player pass), Feldspieler (skater), Spielereignis, Spielertrainer and the penalty „Zu viele Spieler auf dem Eis“. Code names, message
+keys, URLs (`/spieler/…`) and CSV columns (`spieler_id`) also keep their names.

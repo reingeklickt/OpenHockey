@@ -311,7 +311,7 @@ export class GameEventsController {
     if (!ids.length) return;
     const invited = new Set((await invitedPlayersAt(this.db, { id: event.id, teamId: event.teamId, subgroupId: event.subgroupId, startsAt: event.startsAt })).map((p) => p.id));
     const lineup = new Set((await this.db.select({ id: s.gameLineups.playerId }).from(s.gameLineups).where(eq(s.gameLineups.gameId, game.id))).map((r) => r.id));
-    if (ids.some((p) => !invited.has(p) && !lineup.has(p))) throw invalidInput("Nur Spieler, die zum Spiel eingeladen oder aufgestellt sind");
+    if (ids.some((p) => !invited.has(p) && !lineup.has(p))) throw invalidInput("Nur Athleten, die zum Spiel eingeladen oder aufgestellt sind");
   }
 
   /** Eigener Knopf: nur ein Eintrag des eigenen Vereins, der genau diesen Knopf zählt. */

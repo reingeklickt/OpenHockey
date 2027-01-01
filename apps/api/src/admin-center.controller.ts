@@ -26,8 +26,8 @@ const auditQuery = z.object({
 /** Obergrenze der Protokolldatei; ein Verein kommt in zwölf Monaten nicht annähernd dorthin. */
 const EXPORT_MAX = 50_000;
 const EXPORT_HEADERS = {
-  de: ["Zeitpunkt (UTC)", "Wer", "Aktion", "Vorgang", "Person", "Spieler", "Team", "Gruppe", "Modul", "Eingeschaltet", "Rolle", "Anzahl", "Nummer"],
-  en: ["Time (UTC)", "Who", "Action", "Operation", "Person", "Player", "Team", "Group", "Module", "Switched on", "Role", "Count", "ID"],
+  de: ["Zeitpunkt (UTC)", "Wer", "Aktion", "Vorgang", "Person", "Athlet", "Team", "Gruppe", "Modul", "Eingeschaltet", "Rolle", "Anzahl", "Nummer"],
+  en: ["Time (UTC)", "Who", "Action", "Operation", "Person", "Athlete", "Team", "Group", "Module", "Switched on", "Role", "Count", "ID"],
 };
 
 /** Verwaltung des Vereins (docs/Verwaltung-Plan.md): Übersicht, Protokoll und die Seite einer Person. Nur lesend, nur Admins. */

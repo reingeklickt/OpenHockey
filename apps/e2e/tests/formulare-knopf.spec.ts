@@ -23,13 +23,13 @@ test.describe("Formulare hinter Knöpfen", () => {
     let fail = true;
     await page.route("**/api/transfer-requests", (route) => {
       if (route.request().method() === "GET") return route.fulfill({ json: { canDecide: false, requests } });
-      return fail ? route.fulfill({ status: 400, json: { message: "Für diesen Spieler gibt es schon einen Antrag" } }) : route.fulfill({ status: 201, json: { id: "neu" } });
+      return fail ? route.fulfill({ status: 400, json: { message: "Für diesen Athleten gibt es schon einen Antrag" } }) : route.fulfill({ status: 201, json: { id: "neu" } });
     });
     await page.goto("/transfers");
     const toggle = page.getByRole("button", { name: "Wechsel beantragen" });
     await toggle.click();
     await page.getByRole("button", { name: "Beantragen", exact: true }).click();
-    await expect(page.getByText("Für diesen Spieler gibt es schon einen Antrag")).toBeInViewport();
+    await expect(page.getByText("Für diesen Athleten gibt es schon einen Antrag")).toBeInViewport();
     fail = false;
     await page.getByRole("button", { name: "Beantragen", exact: true }).click();
     await expect(page.getByText("Antrag gestellt")).toBeInViewport();
@@ -69,8 +69,8 @@ test.describe("Formulare hinter Knöpfen", () => {
     const filter = page.getByRole("checkbox", { name: /^Nur ohne Einwilligung/ });
     await filter.check();
     await expect(page.getByRole("checkbox", { name: "Nur ohne Einwilligung (1)" })).toBeChecked();
-    await page.getByRole("button", { name: "Neuer Spieler" }).click();
-    const form = page.getByRole("form", { name: "Spieler anlegen" });
+    await page.getByRole("button", { name: "Neuer Athlet" }).click();
+    const form = page.getByRole("form", { name: "Athleten anlegen" });
     await form.getByLabel("Vorname").fill("Test");
     await form.getByLabel("Nachname").fill("Filter");
     await form.getByLabel("Geburtsdatum").fill("2016-05-01");

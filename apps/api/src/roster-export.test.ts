@@ -73,9 +73,9 @@ describe("#95 Kaderliste als CSV", () => {
       .set("Accept-Language", "en").expect(200)).body;
     const rows = lines(r.csv);
     expect(rows[0]).toEqual(["Group", "Team", "Last name", "First name", "Date of birth", "Parents", "Name", "Role"]);
-    expect(rows).toContainEqual(["Player", "U11 A", "Muster", "Anna", "2016-01-15", "Petra Elternteil", "", ""]);
+    expect(rows).toContainEqual(["Athlete", "U11 A", "Muster", "Anna", "2016-01-15", "Petra Elternteil", "", ""]);
     expect(rows).toContainEqual(["Staff", "", "", "", "", "", "Tom Trainer", "Head coach"]);
-    expect(rows.filter((x) => x[0] === "Player")).toHaveLength(20);
+    expect(rows.filter((x) => x[0] === "Athlete")).toHaveLength(20);
     const log = await db.select().from(s.auditLog).where(eq(s.auditLog.action, "roster:export"));
     expect(log.at(-1)!.subject).toMatchObject({ fields: ["team", "last_name", "first_name", "birth_date", "parents", "staff_name", "staff_role"], rows: 22 });
   });

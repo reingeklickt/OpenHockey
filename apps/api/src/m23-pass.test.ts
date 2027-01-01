@@ -99,7 +99,7 @@ describe("M23 Teil A: Spielerpass", () => {
     const [row] = await rowsOf(anna);
     const same = { association: "verband nord", number: "0012345" };
     expect((await send(kader, "post", `/players/${anna}/passes`, same).expect(409)).body.message).toBe("Dieser Pass ist schon eingetragen");
-    expect((await send(kader, "post", `/players/${ben}/passes`, same).expect(409)).body.message).toBe("Diese Passnummer ist schon bei einem anderen Spieler eingetragen");
+    expect((await send(kader, "post", `/players/${ben}/passes`, same).expect(409)).body.message).toBe("Diese Passnummer ist schon bei einem anderen Athleten eingetragen");
     await send(kader, "post", `/players/${ben}/passes`, { association: "Verband Süd", number: "0012345" }).expect(201);
     await send(kader, "put", `/players/${ben}/passes/${row!.id}`, same).expect(404);
     await send(kader, "delete", `/players/${ben}/passes/${row!.id}`).expect(404);
@@ -150,7 +150,7 @@ describe("M23 Teil A: Spielerpass", () => {
     expect((await put(line(""))).body.counts).toMatchObject({ exists: 1 });
     const west = (await rowsOf(anna)).filter((p) => p.association === "Verband West");
     expect(west).toEqual([expect.objectContaining({ number: "0007", validFrom: "2026-08-01", validTo: "2028-07-31" })]);
-    expect(JSON.stringify((await put(`${who(b)};Verband West;0007;;`)).body)).toContain("schon bei einem anderen Spieler");
+    expect(JSON.stringify((await put(`${who(b)};Verband West;0007;;`)).body)).toContain("schon bei einem anderen Athleten");
     expect(JSON.stringify((await put(`${who(b)};Verband West;0008;;\n${who(b)};verband west;0008;;`)).body)).toContain("Doppelt in der Datei");
     // QA 31.12. (ISSUE-003): Die Meldung nennt die Spalte der Datei, auch wenn das alte Ende gegen den neuen Beginn steht.
     const wrong = "Spalte bis: Ende darf nicht vor dem Beginn liegen";
@@ -191,7 +191,7 @@ describe("M23 Teil A: Spielerpass", () => {
     });
     const [added, imported] = await Promise.all(pending.both);
     expect(added!.status).toBe(404);
-    expect(JSON.stringify(imported!.body)).toContain("Der Spieler wurde gerade gelöscht");
+    expect(JSON.stringify(imported!.body)).toContain("Der Athlet wurde gerade gelöscht");
     expect(await rowsOf(ben)).toEqual([]);
   });
 });

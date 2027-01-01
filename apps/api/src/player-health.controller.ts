@@ -231,7 +231,7 @@ export class PlayerHealthController {
     const role = this.role(a, playerId, now);
     if (!role) throw new NotFoundException();
     const p = await this.player(a, playerId);
-    if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
+    if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Athleten willigen selbst ein.");
     const textVersion = shownConsentText(body, HEALTH_PURPOSE);
     await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: HEALTH_PURPOSE }, (tx) => insertConsent(tx, a.userId, playerId, HEALTH_PURPOSE, textVersion, now));
     return { state: (await consentStates(this.db, a.clubId, [p], HEALTH_PURPOSE, now, true)).get(p.id) };
