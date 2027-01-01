@@ -1,6 +1,6 @@
 # Fahrplan
 
-Stand: 28.12.2026, Version 0.12.1.
+Stand: 01.01.2027, Version 0.13.0.
 
 Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die einzelnen Aufgaben stehen als Issues in den [Milestones](https://github.com/reingeklickt/OpenHockey/milestones) auf GitHub; jeder erledigte Milestone enthält die zugehörigen Pull Requests. Vor jedem neuen Meilenstein wird der Umfang in einem eigenen Plan (`docs/M<n>-Plan.md`) geschärft. Alle vorhandenen Funktionen bleiben dabei erhalten.
 
@@ -43,6 +43,9 @@ Dieser Fahrplan zeigt, was fertig ist und was als Nächstes geplant ist. Die ein
 | M22 Partner | Partner des Vereins mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen; Standard aus | 0.12.0 | [M22-Plan](M22-Plan.md) |
 | Kader für Spiele und Turniere | Termine nur für nominierte Spieler | 0.12.0 | |
 | Schutz sensibler Daten, Paket 2 | Zweiter Faktor, Protokoll der Lesezugriffe auf Wellness, Belastung und Fitnessdaten, Auskunft für Admins ohne sensible Daten, verschlüsselte Sicherungen | 0.12.0 | [Plan](Sensible-Daten-Plan.md) |
+| Vereinslogo und Farben | Vereinslogo, bis zu drei Vereinsfarben, beides auch auf Ausdrucken | 0.13.0 | [Plan](Vereinsauftritt-Plan.md) |
+| M23 Spielerpass und Anschluss-Kern | Spielerpass mit Gültigkeit, austauschbare Anschlüsse an Verbandssysteme mit Vorschlägen für den Trainerstab; noch ohne eingebautes Verbandssystem | 0.13.0 | [M23-Plan](M23-Plan.md) |
+| M24 Spielerkarriere | Stationen und Erfolge, Karrieredatei zum Mitnehmen beim Vereinswechsel, Erinnerung vor dem Anonymisieren | 0.13.0 | [M24-Plan](M24-Plan.md), [Karrieredatei](Karrieredatei.md) |
 
 ## Version 0.9.0
 
@@ -63,7 +66,6 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 
 | Meilenstein | Inhalt |
 | --- | --- |
-| M23 | Spielerpass mit Gültigkeit, austauschbare Anschlüsse an andere Systeme, erstes Modul hockeydata ([Plan](M23-Plan.md)) |
-| M24 | Spielerkarriere: Stationen und Erfolge, Karrieredatei zum Mitnehmen beim Vereinswechsel, Erinnerung vor dem Löschen ([Plan](M24-Plan.md)) |
+| M23, letzter Teil | erstes eingebautes Verbandssystem (hockeydata), sobald Zugang und Zustimmung der Liga vorliegen ([Plan](M23-Plan.md)) |
 | M26 | Vereinskonto: Anmeldung mit Google Workspace oder Microsoft 365, Termine aller Teams im Vereinskalender; einzeln einschaltbar, Standard aus ([Plan](M26-Plan.md)) |
 | später | Puck-Erkennung mit eigenem Modell, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |

@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.13.0] - 2027-01-01
+
+Sechzehnte Alpha-Version: Vereinslogo und bis zu drei Vereinsfarben, der Spielerpass, eine Karrieredatei zum Mitnehmen beim Vereinswechsel und der vorbereitete Anschluss an Verbandssysteme. Dazu über 50 Korrekturen, vor allem beim Erfassen ohne Netz, bei Belastung, Leistungstests, Training und Video.
+
+Keine neue Abhängigkeit, in `.env` ist nichts Neues nötig. Hinweise für den Betrieb, auch zum Zurückgehen: [Update von v0.12.1](docs/Betrieb.md#update). Wer von v0.12.0 oder älter kommt, liest dort auch die Hinweise darunter.
 
 Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spielerpässe, Karriere-Einträge, Anschlüsse und eingelesene Karrieredateien sowie Spalten für weitere Vereinsfarben und die Erinnerung an die Karrieredatei.
 
@@ -9,9 +13,7 @@ Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spie
 - **Erinnerung vor dem Anonymisieren**: Admins erinnern die Familie eines Ehemaligen unter „Stammdaten“ per E-Mail an die Karrieredatei. Mit Vereinsfrist geht die Mail auch von selbst raus, einmal 30 Tage vor „Löschung fällig“; wer beim Einschalten der Frist schon so weit war, bekommt keine. Kann niemand die Datei selbst laden, steht das da und der Admin lädt sie zum Übergeben. Vor dem Anonymisieren zeigt OpenHockey, wer nicht oder erst in den letzten 14 Tagen erinnert wurde.
 - **Vereinslogo**: Admins laden es unter „Einstellungen“ hoch (PNG, JPG oder WebP, höchstens 5 MB). Es steht neben dem Vereinsnamen und auf Ausdrucken. Sehen können es nur Mitglieder des Vereins.
 - **Bis zu drei Vereinsfarben**: Zur Hauptfarbe kommen auf Wunsch zwei weitere. Sie erscheinen als Streifen am Vereinsnamen, an der Trikotnummer im Spielerprofil und auf Ausdrucken. Knöpfe und Links bleiben in der Hauptfarbe.
-
 - **Spielerpass**: Im Spielerprofil stehen Verband, Passnummer und Gültigkeit, auch mehrere Pässe je Spieler. Kaderverantwortliche und Admins pflegen sie dort, Admins auch per CSV („Daten importieren“ → „Spielerpässe“). Trainerstab und die eigene Familie sehen sie, andere Familien nie. Der Kader weist auf fehlende und abgelaufene Pässe hin, sobald ein Team Pässe pflegt. Gruppen brauchen dafür das neue Recht „Spielerpass sehen“.
-
 - **Anschlüsse an Verbandssysteme (vorbereitet)**: Der Kern steht, ein Verbandssystem ist noch nicht eingebaut. Solange keins dabei ist, steht der Bereich „Anschlüsse“ als geplant in den Einstellungen. Später hinterlegt der Verein dort eigene Zugangsdaten und ordnet Teams zu, auch für mehrere Verbände gleichzeitig. Neue Spiele, Verlegungen und Ergebnisse kommen als Vorschlag unter „Spiele“, der Trainerstab übernimmt oder verwirft sie.
 
 ### Geändert
@@ -31,7 +33,6 @@ Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spie
 - CSV-Dateien (Spieler, Testwerte, Spielplan, Fitness): Die genannte Zeile stimmt auch dann, wenn die Datei leere Zeilen enthält.
 - Spiele ohne Angabe zu Heim oder Auswärts und ohne Halle heißen „Ort offen“ statt „Heimspiel“. Bestehende Termine bleiben unverändert.
 - „Spiele“ auf Englisch: Vor dem Gegner steht „against“ und „at“ statt „gegen“ und „bei“.
-
 - **Erfassen am Testtag und im Spiel**: Nimmt das Gerät eine Eingabe nicht an (Speicher voll oder gesperrt), steht das da, mit „Erneut versuchen“; sie gilt erst dann als erfasst. Bei einer Störung oder Bremse des Servers wartet die Warteschlange, statt alle paar Sekunden zu senden, und nennt den nächsten Versuch. „Verwerfen“ gilt nur dem angezeigten Wert, falsche Eingaben bleiben beim Wechsel des Spielers stehen, „Weiter“ reagiert auch dann beim ersten Druck, und „Ohne Netz“ verschwindet nicht mehr von selbst. (#328, #364, #365, #383, #384, #392)
 - **Live-Spiel**: Abgelehnte Einträge zählen nicht mehr im Spielstand und lassen sich mit „Korrigieren“ berichtigen. „Spiel beenden“ sendet erst und fragt nach, wenn noch Einträge fehlen. (#391, #393)
 - **Belastung und Wellness**: Die Zeiträume stimmen auch bei der Zeitumstellung. Die Tabelle nennt beide Mindestzahlen und den Grund, wenn ein Verhältnis fehlt. „Tage mit Belastung 0“ heißt so, weil dazu auch Einheiten mit 0 zählen. Der Verlauf steht zusätzlich als Tabelle da und folgt dem Farbschema. Eingaben in den Einstellungen gehen beim Laden und Speichern nicht verloren. Wer in mehreren Teams spielt, sieht im eigenen Verlauf, nach welchem Team gerechnet ist, und wählt es selbst; ohne Wahl gilt das Stammteam. (#319, #323, #348 bis #353, #394)
