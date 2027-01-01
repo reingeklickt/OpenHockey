@@ -302,9 +302,9 @@ Anzeige der Einnahmen in Sphäre 4 gegen die Freigrenze. Beträge solcher Grenze
 
 ## 9. Endpunkte und Seiten
 
-| Teil | Seiten unter `/verwaltung/finanzen` | Endpunkte |
+| Teil | Seiten unter `/finanzen` | Endpunkte |
 |---|---|---|
-| A | Übersicht (offen, überfällig), Rechnungen, Partner, Einstellungen | `/finance/claims`, `/payments`, `/parties`, `/settings`, `/invoices`, `/invoices/:id/issue`, `/cancel`, `/pdf` |
+| A | Überblick, Rechnungen, Zahler und Empfänger, Einstellungen | `/finance/claims`, `/payments`, `/parties`, `/settings`, `/invoices`, `/invoices/:id/issue`, `/cancel`, `/pdf` |
 | B | Beitragsregeln, Beitragsläufe | `/dues/rules`, `/dues/runs`, `/dues/runs/:id/post` |
 | C | Mandate, Einzüge | `/sepa/mandates`, `/sepa/batches`, `/:id/file`, `/:id/release`, `/sepa/items/:id/return` |
 | D | Kontoauszüge, Mahnungen | `/bank/statements`, `/bank/lines/:id/match`, `/reminders` |
@@ -312,7 +312,7 @@ Anzeige der Einnahmen in Sphäre 4 gegen die Freigrenze. Beträge solcher Grenze
 | F | Auswertungen, Abschluss, Kassenprüfung | `/accounting/reports/*`, `/years/:id/close`, `/years/:id/export` |
 
 Auslösende Endpunkte (ausstellen, Lauf auslösen, Datei erzeugen, buchen) nehmen einen `Idempotency-Key`: Doppelklick oder Wiederholung nach Zeitüberschreitung liefert das erste Ergebnis.
-Listen sind seitenweise. Die Oberfläche bekommt vor Teil A einen eigenen Entwurf (`/plan-design-review`).
+Listen sind seitenweise. Aufbau, Zustände und Texte der Seiten stehen in Abschnitt 18.
 
 ## 10. Rechtliche Vorgaben und ihre Umsetzung
 
@@ -481,8 +481,8 @@ Technisch festgelegt, von Nico jederzeit änderbar:
 
 | Aufgabe | Priorität | Hängt ab von | Fertig, wenn |
 |---|---|---|---|
-| T0 Oberfläche entwerfen (`/plan-design-review`) | P1 | – | Seiten aus Abschnitt 9 skizziert |
-| T1 Teil A | P1 | T0 | Rechnung ausgestellt, bezahlt, storniert; Fristen und F1, F4, F5, F11, Z2 getestet |
+| T0 Oberfläche entwerfen (`/plan-design-review`) | P1 | – | **erledigt am 01.01.2027**, Abschnitt 18 |
+| T1 Teil A | P1 | T0 | Rechnung ausgestellt, bezahlt, storniert; Fristen und F1, F4, F5, F11, Z2 getestet; Menü für Personen mit Finanzrecht ohne Adminrolle; `Money`, `MoneyField`, `SumPanel` |
 | T2 Teil B | P1 | T1 | Lauf über 500 Mitglieder, zweiter Lauf leer |
 | T3 Teil C | P1 | T1 | Datei besteht Schema; Probe bei der Bank |
 | T4 Teil D | P2 | T1, für Rückgaben T3 | Auszug ordnet Einzug und Überweisung zu |
@@ -501,6 +501,209 @@ Technisch festgelegt, von Nico jederzeit änderbar:
 
 Die Stränge treffen sich nur in `schema.ts`, `modules.ts`, `permissions.ts` und den Sprachdateien. Migrationsnummern erst kurz vor dem Merge vergeben.
 
+## 18. Oberfläche
+
+Entwurf aus `/plan-design-review` vom 01.01.2027, Grundlage ist `DESIGN.md` (Arbeitsplatz am Rechner). Alle Seiten nutzen die vorhandenen Bausteine aus `apps/web/lib/ui`; neu ist nur, was unter „Neue Bausteine“ steht.
+Die Skizzen zeigen erfundene Daten und liegen in den Projektdateien (`openhockey/finanzen-entwurf-01-01/`), nicht im Repo.
+
+### Wer hier arbeitet
+
+Eine Person im Ehrenamt, abends am Rechner, oft nur alle zwei Wochen. Sie will zuerst wissen, was liegen geblieben ist, und sie hat Sorge, mit Geld etwas falsch zu machen. Daraus folgen drei Regeln:
+
+1. Jede Seite beginnt mit dem, was zu tun ist, nicht mit Kennzahlen.
+2. Vor jedem endgültigen Schritt stehen Anzahl und Summe da, und was danach nicht mehr geht.
+3. Alltagswort zuerst. Kontonummern, Soll und Haben stehen hinter „Konten anzeigen“.
+
+### Wege und Menü
+
+```
+ Finanzen
+ ├─ Überblick      Zu erledigen, offene Forderungen, Zahler und Empfänger, Einstellungen
+ ├─ Rechnungen     Liste ─▶ Rechnung oder Entwurf                                         (A)
+ ├─ Beiträge       Läufe ─▶ Vorschau ─▶ Ergebnis; Regeln                                  (B)
+ ├─ Bank           Kontoauszüge ─▶ zuordnen; Einzüge ─▶ Ablauf; Mandate; Mahnungen        (C, D)
+ └─ Buchhaltung    Buchen; Journal; Kassenbuch; Konten; Auswertungen; Jahresabschluss     (E, F)
+```
+
+- Fünf Menüeinträge statt etwa fünfzehn. Ein Eintrag erscheint erst, wenn sein Modul an ist und die Person das Recht hat. Mit Teil A allein sind es zwei.
+- Die Seiten liegen unter **`/finanzen`**, nicht unter `/verwaltung/finanzen`. Alles unter `/verwaltung` ist Admins vorbehalten (`AdminPage`), Kasse und Kassenprüfung sind aber meist keine Admins. So machen es Mitglieder und Partner schon.
+- Admins sehen „Finanzen“ als eigenen Abschnitt in der Seitenleiste der Verwaltung, alle anderen mit Recht unter „Verein“. Beides kommt aus `ADMIN_ENTRIES`. `CLUB_PATHS` und `seesClubArea` in `lib/shell/nav.ts` müssen `/finanzen` und die neuen Rechte kennen, sonst fehlt Kassierenden der Eintrag.
+- Wer nur `accounting:view` hat (Kassenprüfung), landet direkt in der Buchhaltung und sieht keine Knöpfe zum Ändern.
+- Die Seite heißt „Zahler und Empfänger“, nicht „Partner“: „Partner“ sind in OpenHockey schon die Sponsoren und Kooperationen. Der Name der Tabelle bleibt.
+- Einstellungen und „Zahler und Empfänger“ stehen unten im Überblick, weil sie selten gebraucht werden.
+
+### Aufbau je Seite
+
+| Seite | 1. Blick | 2. Blick | 3. Blick | Hauptknopf |
+|---|---|---|---|---|
+| Überblick | Zu erledigen (Zahl, Sache, nächster Termin) | offene Forderungen nach Alter mit Summe | Weiteres | keiner, die Zeilen führen weiter |
+| Rechnungen | „Rechnung schreiben“, Suche, Stand | Liste mit Betrag und noch offen | Liste herunterladen | Rechnung schreiben |
+| Rechnung (Entwurf) | Empfänger, Zeitraum, Positionen | Summe, „Vor dem Ausstellen“ | Zahlungsziel | Ausstellen |
+| Rechnung (ausgestellt) | Stand und noch offener Betrag | Zahlungen, PDF | Verlauf, Stornieren | Zahlung eintragen |
+| Beitragslauf | wer keinen Beitrag bekommt | Rechenweg je Regel | alle Mitglieder einzeln | „207 Beiträge festsetzen“ |
+| Einzug | wo er steht (fünf Schritte) | was jetzt zu tun ist | wer nicht dabei ist | der Schritt, der dran ist |
+| Kontoauszug | geht der Auszug auf? | zu klärende Zahlungen mit Vorschlag und Grund | schon zugeordnete | keiner, jede Zeile hat ihren |
+| Buchen | Zahl der sicheren Vorschläge | Vorschläge mit Art, Bereich, Hinweis | Konten je Zeile | „7 sichere Vorschläge buchen“ |
+| Abschluss | was noch fehlt | Ergebnis nach Bereichen | was erledigt ist | Jahr abschließen |
+
+- Auf einer Seite gibt es höchstens einen Knopf in voller Vereinsfarbe. Knöpfe in Zeilen sind hell.
+- „Zu erledigen“ verschwindet, wenn nichts anliegt; dann steht dort „Nichts offen. Der letzte Kontoauszug ist vom …“.
+- „Bereich“ meint die Sphäre: Ideeller Bereich, Vermögensverwaltung, Zweckbetrieb, Geschäftsbetrieb. Neben der Auswahl steht je ein Satz mit Beispiel.
+
+### Beträge
+
+- Immer zwei Nachkommastellen und Eurozeichen, rechtsbündig, gleich breite Ziffern. Ausgaben mit Minuszeichen (U+2212), nie nur durch Farbe. Beträge brechen nicht um.
+- Summen in Gewicht 800, sonst nicht. Keine roten Zahlen für normale Ausgaben; Rot gehört Überfälligem und Fehlern.
+- Eingabe nimmt „1234,5“, „1.234,50“ und „1234.50“ an und zeigt beim Verlassen des Feldes „1.234,50“. Ist „1.234“ gemeint, steht die Lesart darunter: „1.234,00 €“.
+- Ausgabe über `appLocale()`; Englisch zeigt „€1,234.50“.
+
+### Endgültige Schritte
+
+Sonst gilt: speichern und acht Sekunden „Rückgängig“. Diese Schritte lassen sich nicht zurücknehmen und bekommen einen Dialog (`useConfirm`):
+
+| Schritt | Der Dialog nennt | Weg zurück |
+|---|---|---|
+| Rechnung ausstellen | Empfänger, Betrag | nur Storno |
+| Beiträge festsetzen | Anzahl, Summe, Fälligkeit | Korrektur im nächsten Lauf |
+| Mitteilungen verschicken | Anzahl, davon ohne E-Mail | keiner |
+| Lastschriftdatei laden | Anzahl, Summe, Konto | verwerfen mit „nicht bei der Bank eingereicht“ |
+| buchen, auch gesammelt | Anzahl, Summe | Gegenbuchung |
+| Monat sperren, Jahr abschließen | Zeitraum, Ergebnis | Monat mit Begründung, Jahr gar nicht |
+
+- Der Knopf wiederholt die Tat („Rechnung ausstellen“), nie „OK“ oder „Ja“. Der Fokus liegt zuerst auf „Zurück“; `useConfirm` setzt ihn heute nur bei `danger` dorthin und bekommt dafür eine Angabe (Teil A).
+- Der Dialog nennt keine Nummer vorab, weil eine andere Person schneller sein kann. Die Nummer steht in der Meldung danach.
+- Eine einzelne Buchung aus einem sicheren Vorschlag braucht keinen Dialog, aber die Meldung nennt den Weg zurück („Gebucht, Nr. 318. Stornieren“).
+- Während des Speicherns ist der Knopf gesperrt und sagt, was passiert („Wird ausgestellt …“). Bleibt die Antwort aus: „Wir wissen nicht, ob es geklappt hat. Noch einmal versuchen, es entsteht nichts doppelt.“ Das stimmt wegen des `Idempotency-Key`.
+
+### Zustände
+
+| Seite | Lädt | Leer | Fehler | Teilweise | Erfolg |
+|---|---|---|---|---|---|
+| Überblick | Platzhalterzeilen | drei Schritte bis zur ersten Rechnung | `LoadError` je Block, der Rest bleibt | nur Blöcke der eingeschalteten Module | „Nichts offen“ |
+| Rechnungen | Platzhalterzeilen | „Noch keine Rechnung“ und Knopf; bei Filter „Nichts gefunden“ und „Filter aufheben“ | `LoadError` mit „Noch einmal“ | – | – |
+| Rechnung | Platzhalter | eine leere Position | fehlende Pflichtangabe am Feld, Liste oben mit Sprung dorthin | PDF fehlt noch: „Wird erstellt“, dann „Noch einmal erstellen“ | „Rechnung 2027-0049 ausgestellt“ |
+| Beitragslauf | „Beiträge werden berechnet“ mit Anzahl | keine Regel: Knopf zu den Regeln; alles berechnet: „Alle haben ihren Beitrag“ | nichts festgesetzt, Grund im Klartext | 5 von 212 ohne Beitrag; Daten geändert: Unterschiede zeigen, neu bestätigen | Anzahl, Summe, dann „Mitteilungen verschicken“ |
+| Einzug | Platzhalter | „Nichts zum Einziehen“ mit Grund | Datei nicht erzeugt, Posten bleiben frei | ohne Mandat oder angehalten; wartet auf Freigabe durch eine zweite Person | „Abgerechnet, 2 Rückgaben“ |
+| Kontoauszug | Fortschritt beim Einlesen | „Lade den ersten Auszug“ mit Hinweis auf das Format CAMT.053 | Datei unlesbar, schon eingelesen, falsches Konto: je eigener Satz | geht nicht auf: Lücke mit Zeitraum nennen | „Alles zugeordnet“ |
+| Buchen | Platzhalterzeilen | „Keine Vorschläge“; ohne Kontenrahmen: Knopf zum Import | Vorschlag veraltet, neu laden | Beleg oder Bereich fehlt | Meldung mit Nummer |
+| Abschluss | Platzhalter | „Für dieses Jahr gibt es keine Buchungen“ | Prüfung schlägt fehl, Punkt nennen | Knopf gesperrt, Grund daneben | Ergebnis, Export laden |
+
+Dazu drei Zustände für alle Seiten:
+
+- **Nach dem Einspielen einer Sicherung** (`hold_since`): Meldung oben auf jeder Seite: „Rechnungen und Einzüge sind angehalten, weil eine Sicherung eingespielt wurde. Prüfe zuerst die letzte Rechnungsnummer und den letzten Einzug.“ mit Knopf „Jetzt prüfen“. Lesen geht, auslösende Knöpfe sind gesperrt und nennen den Grund.
+- **Zweiter Faktor fehlt:** statt der Seite ein Satz und der Weg zur Einrichtung.
+- **Kein Recht oder Modul aus:** Meldung wie bei den Mitgliedern, keine leere Seite.
+
+Lange Inhalte: Namen und Zwecke brechen um. Ein Verwendungszweck zeigt zwei Zeilen, dann „Ganz anzeigen“. Listen blättern je 50 Zeilen; die Summe gilt immer für den ganzen Filter und sagt das.
+
+### Ein Abend mit der Kasse
+
+| Schritt | Gefühl | Was die Seite tut |
+|---|---|---|
+| Finanzen öffnen | „Was ist liegen geblieben?“ | „Zu erledigen“ mit drei Zeilen, dringendste zuerst |
+| Auszug laden | „Hoffentlich passt das Format“ | sagt sofort, ob er aufgeht, und wie viel schon zugeordnet ist |
+| sechs Zahlungen klären | zügig abarbeiten | Vorschlag **mit Grund**, ein Klick „Stimmt“, Rückgängig; der Fokus geht zur nächsten Zeile |
+| Einzug einreichen | angespannt, es geht um 17.580 € | Anzahl und Summe zum Vergleichen mit der Bank, klarer nächster Schritt |
+| fertig | erleichtert | „Nichts offen“ |
+| ein Jahr später | „Wie war das noch?“ | Verlauf an jedem Vorgang, Prüfliste vor dem Abschluss |
+
+### Handy
+
+Am Handy soll Nachsehen und Klären gehen, nicht die ganze Buchhaltung.
+
+- Unter 900 px eine Spalte. Tabellen werden zu Zeilen: links Name und Einzelheiten, rechts der Betrag. Nur Journal, Konten und Auswertungen bleiben Tabellen in `TableScroll`.
+- Die Spalte mit Summe und Hauptknopf steht am Handy unter dem Inhalt, damit man vor dem Auslösen alles gesehen hat. Am Rechner steht sie daneben und bleibt beim Scrollen stehen, wenn sie ins Fenster passt.
+- Belege lassen sich mit der Kamera aufnehmen (`capture`), sonst als Datei.
+- Die fünf Schritte des Einzugs stehen untereinander.
+- Beim Bau zu prüfen bei 320, 390, 900 und 1280 px: kein seitliches Scrollen der Seite. Die Skizzen sind bei 390 und 1280 px geprüft.
+
+### Zugänglichkeit
+
+- Stand immer mit Symbol **und** Wort, Schritte als `<ol>` mit `aria-current="step"`.
+- Tabellen mit `<caption>`, `scope` und Beträgen als Text; der Name der Zeile gehört zum Knopf („Stimmt, Autohaus Beispiel, 1.190,00 €“).
+- Nach „Stimmt“ wandert der Fokus zur nächsten offenen Zeile, das Ergebnis wird angesagt. „Rückgängig“ bringt ihn zurück.
+- Gesperrte Hauptknöpfe bleiben erreichbar (`aria-disabled`) und verweisen mit `aria-describedby` auf den Grund.
+- Tippflächen mindestens 44 px, auch in Tabellen. Dunkel und hoher Kontrast gleichwertig.
+
+### Bausteine
+
+| Vorhanden, wird benutzt | Wofür |
+|---|---|
+| `GroupedList`, `Row`, `Surface`, `Actions`, `Button`, `Field`, `SelectField`, `Segmented`, `StatusPill`, `Notice`, `WhoSees`, `TableScroll`, `EmptyState`, `Loading`, `LoadError`, `useConfirm`, `useToast`, `SaveForm`, `useOpenForms` | alles, was nicht in der nächsten Tabelle steht |
+| Muster der Mitgliederliste (Filter in der Adresse, Blättern) | Rechnungen, Zahler und Empfänger, Journal |
+
+| Neu | Teil | Aufgabe |
+|---|---|---|
+| `Money` | A | Betrag nach den Regeln oben ausgeben |
+| `MoneyField` | A | Betrag eingeben, Lesart zeigen, liefert Cent |
+| `SumPanel` | A | Beschriftete Werte mit Summe, für Rechnung, Lauf, Einzug, Abschluss |
+| `Steps` | C | Schritte mit Stand, Person und Datum |
+
+Diese vier kommen mit dem jeweiligen Teil auch in `DESIGN.md`.
+
+### Was bewusst nicht kommt
+
+- Kacheln mit Kennzahlen und Diagramme auf dem Überblick. Verlaufsbilder gehören in die Auswertungen (F), mit Tabelle daneben.
+- Ein eigener Assistent je Vorgang. Nur der Einzug hat Schritte, weil er wirklich über Wochen läuft.
+- Tastenkürzel fürs Buchen: erst, wenn jemand, der viel bucht, es braucht.
+- Eigene Posten für Mitglieder und Eltern: steht in Abschnitt 15.
+
+### Entwürfe
+
+| Bild | Zeigt |
+|---|---|
+| `rechner-ueberblick`, `handy-ueberblick`, `rechner-erster-start` | Überblick mit Arbeit, am Handy, beim ersten Öffnen |
+| `rechner-rechnungen`, `rechner-rechnung`, `rechner-rechnung-ausstellen` | Liste, Entwurf, endgültiger Schritt |
+| `rechner-beitragslauf`, `handy-beitragslauf` | Vorschau vor dem Festsetzen |
+| `rechner-einzug` | Ablauf mit dem Schritt, der dran ist |
+| `rechner-kontoauszug`, `handy-kontoauszug`, `dunkel-kontoauszug` | Zahlungen klären |
+| `rechner-buchen`, `rechner-abschluss` | Vorschläge und Prüfliste |
+
+Nicht gezeichnet, nur beschrieben: ausgestellte Rechnung, Beitragsregeln, Mandate, Mahnungen, Journal, Kassenbuch, Auswertungen, Einstellungen. Sie folgen denselben Mustern; Mahnungen und Kassenbuch bekommen vor Teil D und E eine eigene Skizze.
+
+## Design Review Completion Summary
+
+Bewertet hat Claude selbst, gegen den Text des Plans und die Skizzen. Die Bausteine gibt es noch nicht; ob die Seiten halten, zeigt erst `/design-review` nach dem Bau.
+
+```
+  +====================================================================+
+  |         DESIGN PLAN REVIEW — COMPLETION SUMMARY                    |
+  +====================================================================+
+  | System Audit         | DESIGN.md vorhanden, Umfang: Finanzseiten   |
+  | Step 0               | 3/10, Seiten nur als Namen genannt          |
+  | Pass 1  (Info Arch)  | 3/10 → 9/10 after fixes                     |
+  | Pass 2  (States)     | 3/10 → 9/10 after fixes                     |
+  | Pass 3  (Journey)    | 4/10 → 8/10 after fixes                     |
+  | Pass 4  (AI Slop)    | 5/10 → 9/10 after fixes                     |
+  | Pass 5  (Design Sys) | 4/10 → 9/10 after fixes                     |
+  | Pass 6  (Responsive) | 2/10 → 8/10 after fixes                     |
+  | Pass 7  (Decisions)  | 8 resolved, 0 deferred                      |
+  +--------------------------------------------------------------------+
+  | NOT in scope         | written (4 items)                           |
+  | What already exists  | written                                     |
+  | TODOS.md updates     | 0 items proposed                            |
+  | Approved Mockups     | 14 generated (HTML), 0 approved             |
+  | Decisions made       | 8 added to plan (D1 bis D8)                 |
+  | Decisions deferred   | 0                                           |
+  | Overall design score | 2/10 → 8/10                                 |
+  +====================================================================+
+```
+
+Die acht Entscheidungen hat Claude getroffen, sie lassen sich bis zum Bau ohne Aufwand ändern:
+
+| Nr. | Entscheidung |
+|---|---|
+| D1 | Fünf Menüeinträge statt einer Seite je Funktion |
+| D2 | Adresse `/finanzen` statt `/verwaltung/finanzen` |
+| D3 | „Zahler und Empfänger“ statt „Partner“ |
+| D4 | Der Überblick beginnt mit „Zu erledigen“, ohne Kennzahlkacheln |
+| D5 | Dialog nur bei endgültigen Schritten, sonst „Rückgängig“ |
+| D6 | Alltagswörter zuerst, Konten hinter „Konten anzeigen“ |
+| D7 | Mitteilungen verschicken ist ein eigener Schritt nach dem Festsetzen |
+| D8 | Handy zum Nachsehen und Klären, Auswertungen bleiben Tabellen |
+
+Keine offenen Entscheidungen.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
@@ -508,10 +711,10 @@ Die Stränge treffen sich nur in `schema.ts`, `modules.ts`, `permissions.ts` und
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
 | Outside Review | `codex` (nicht installiert) | Independent 2nd opinion | 0 | unavailable | Ersatz: nativer Claude-Subagent, 16 Funde, alle eingearbeitet |
 | Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | ISSUES OPEN | 16 issues, 0 critical gaps; alle im Plan eingearbeitet |
-| Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | vor Teil A (T0) |
+| Design Review | `/plan-design-review` | UI/UX gaps | 1 | CLEAR | score: 2/10 → 8/10, 8 decisions |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
 
-- **OUTSIDE COVERAGE:** codex, plan-review, unavailable (nicht installiert). Der native Ersatz zählt nicht als fremde Zweitmeinung.
-- **VERDICT:** Plan geprüft, 16 Funde und 16 Hinweise der Zweitprüfung sind als Arbeit in den Teilen A bis H verankert; eng review required bleibt je Teil beim Bau.
+- **OUTSIDE COVERAGE:** codex, plan-review und design, unavailable (nicht installiert); für das Design gab es keine zweite Meinung. Der native Ersatz zählt nicht als fremde Zweitmeinung.
+- **VERDICT:** DESIGN CLEARED. Plan geprüft, 16 Funde und 16 Hinweise der Zweitprüfung sind als Arbeit in den Teilen A bis H verankert; eng review required bleibt je Teil beim Bau.
 
 NO UNRESOLVED DECISIONS
