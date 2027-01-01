@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { schema as s, type Db } from "@openhockey/db";
-import { allowedOrigins, type Config } from "./config";
+import { allowedOrigins, trustedProxies, type Config } from "./config";
 import type { SendMail } from "./mailer";
 import type { OfficeProviders } from "./adapters/office/oidc";
 import { unlinkAllOffice } from "./office";
@@ -61,7 +61,7 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail, office: Offi
       // Better Auth protokolliert Fehler beim Versand selbst.
       backgroundTasks: { handler: (task) => void task },
       // Ohne Liste vertraut Better Auth nur Headern mit genau einer Adresse. Hinter dem Web-Proxy landen sonst alle in einem Topf.
-      ipAddress: cfg.TRUSTED_PROXIES ? { trustedProxies: cfg.TRUSTED_PROXIES.split(",").map((x) => x.trim()).filter(Boolean) } : undefined,
+      ipAddress: cfg.TRUSTED_PROXIES ? { trustedProxies: trustedProxies(cfg) } : undefined,
     }, // Herkunftsprüfung auch in Tests an
     emailAndPassword: {
       enabled: true,

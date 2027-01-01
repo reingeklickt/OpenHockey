@@ -138,10 +138,13 @@ export async function releaseEntryInvitations(tx: Tx, clubId: string, entryIds: 
 /** Enthält die Einladung außer dem Eintrag im Adressbuch noch etwas (Rolle, Team, Kind, Gruppe …)? */
 export const hasOtherGrants = (grants: object) => Object.entries(grants).some(([k, x]) => k !== "addressEntryId" && (Array.isArray(x) ? x.length > 0 : !!x));
 
-/** Offene Anträge und ungesehene Änderungen von Mitgliedern, als Zahl am Menüeintrag. */
-export async function memberTodo(q: Q, clubId: string): Promise<number> {
-  const r = await q.execute<{ n: number }>(sql`select ((select count(*) from member_requests where club_id = ${clubId} and status = 'open')
-    + (select count(*) from address_entries where club_id = ${clubId} and self_changed_at is not null))::int as n`);
+/** Aufnahmeanträge, Anträge und ungesehene Änderungen von Mitgliedern, als Zahl am Menüeintrag. Nur aus Bereichen, die an sind. */
+export async function memberTodo(q: Q, clubId: string, modules: ReadonlySet<string>): Promise<number> {
+  const area = modules.has("member_area"), applications = modules.has("member_applications");
+  if (!area && !applications) return 0;
+  const r = await q.execute<{ n: number }>(sql`select ((select count(*) from member_requests where ${area} and club_id = ${clubId} and status = 'open')
+    + (select count(*) from address_entries where ${area} and club_id = ${clubId} and self_changed_at is not null)
+    + (select count(*) from member_applications where ${applications} and club_id = ${clubId} and status = 'open'))::int as n`);
   return r.rows[0]!.n;
 }
 

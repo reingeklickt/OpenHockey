@@ -97,7 +97,7 @@ export class AddressEntriesController {
     const [p] = await this.db.select({ name: v.name, firstName: v.firstName, lastName: v.lastName, birthDate: v.birthDate, minor: sql<boolean | null>`${isMinor(v.birthDate, today)}`, purpose: sql<boolean>`${hasPurpose(v.id, today)}` }).from(v).where(eq(v.id, id));
     const related = (link: typeof s.entryGuardians.childEntryId | typeof s.entryGuardians.guardianEntryId, self: typeof link) =>
       this.db.select({ id: v.id, name: v.name }).from(s.entryGuardians).innerJoin(v, eq(v.id, link)).where(eq(self, id)).orderBy(asc(v.sortName));
-    const [memberships, areas, labels, guardians, guardianOf, family] = await Promise.all([
+    const [memberships, areas, labels, guardians, guardianOf, family, applications] = await Promise.all([
       this.db.select({ id: s.clubMemberships.id, typeId: s.clubMemberships.typeId, type: s.membershipTypes.name, validFrom: s.clubMemberships.validFrom, validTo: s.clubMemberships.validTo }).from(s.clubMemberships)
         .innerJoin(s.membershipTypes, eq(s.membershipTypes.id, s.clubMemberships.typeId)).where(eq(s.clubMemberships.entryId, id)).orderBy(sql`${s.clubMemberships.validFrom} desc`),
       this.db.select({ id: s.membershipAreas.id, areaId: s.membershipAreas.areaId, area: s.areas.name, validFrom: s.membershipAreas.validFrom, validTo: s.membershipAreas.validTo }).from(s.membershipAreas)
@@ -108,12 +108,13 @@ export class AddressEntriesController {
       related(s.entryGuardians.childEntryId, s.entryGuardians.guardianEntryId),
       x.familyId ? this.db.select({ id: v.id, name: v.name, family: s.families.name }).from(e).innerJoin(v, eq(v.id, e.id)).innerJoin(s.families, eq(s.families.id, e.familyId))
         .where(eq(e.familyId, x.familyId)).orderBy(asc(v.birthDate), asc(v.sortName)) : [],
+      this.db.select({ appliedAt: s.entryApplications.appliedAt, textVersion: s.entryApplications.textVersion, confirmations: s.entryApplications.confirmations }).from(s.entryApplications).where(eq(s.entryApplications.entryId, id)).orderBy(asc(s.entryApplications.appliedAt)),
     ]);
     const manage = managesMembers(a), players = mayPlayers(a);
     return {
       id: x.id, kind: x.kind, name: p!.name, firstName: p!.firstName, lastName: p!.lastName, orgName: x.orgName, birthDate: p!.birthDate, minor: p!.minor === true, gender: x.gender,
       street: x.street, postalCode: x.postalCode, city: x.city, country: x.country, email: x.email, phone: x.phone, memberNumber: x.memberNumber, hideAddress: x.hideAddress, extra: x.extra,
-      playerLinked: x.playerId !== null, memberships, areas, labels, guardians, guardianOf,
+      playerLinked: x.playerId !== null, memberships, areas, labels, guardians, guardianOf, applications,
       family: family.length ? { name: family[0]!.family, members: family.filter((m) => m.id !== id).map(({ id: mid, name }) => ({ id: mid, name })) } : null,
       hasPurpose: p!.purpose, inactiveSince: x.inactiveSince, deletesOn: p!.purpose ? null : deletesOn(x.inactiveSince), updatedAt: x.updatedAt, today,
       canManage: manage, canErase: this.mayErase(a), canEditPerson: manage && (!x.playerId || players), canLinkPlayer: manage && players && x.kind === "person",

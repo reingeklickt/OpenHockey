@@ -211,3 +211,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 }
 
 export const pushEnabled = (cfg: Config) => !!cfg.VAPID_PUBLIC_KEY && !!cfg.VAPID_PRIVATE_KEY;
+
+/** Adressen der vertrauten Proxys; leer, wenn keine eingetragen sind. */
+export const trustedProxies = (cfg: Pick<Config, "TRUSTED_PROXIES">): string[] => (cfg.TRUSTED_PROXIES ?? "").split(",").map((x) => x.trim()).filter(Boolean);

@@ -170,7 +170,7 @@ export class MeController {
       canViewMembers: !!a && seesMembers(a),
       // M27 Teil C: eigene Angaben unter „Mein Konto“; für die Geschäftsstelle offene Anträge und neue Änderungen von Mitgliedern.
       hasMembership: !!a?.modules.has("member_area") && (await memberEntries(this.db, a)).length > 0,
-      memberTodo: a?.modules.has("member_area") && managesMembers(a) ? await memberTodo(this.db, a.clubId) : 0,
+      memberTodo: a && managesMembers(a) ? await memberTodo(this.db, a.clubId, a.modules) : 0,
       /** #93: kommende Maßnahmen, an denen die Person selbst oder ein eigener Spieler teilnimmt (Navigation für Spieler und Eltern). */
       upcomingMeasures: a && a.modules.has("measures") ? await upcomingMeasureCount(this.db, a, now) : 0,
       /** #56: Gibt es Erweiterungen mit einer Seite für diese Person? */

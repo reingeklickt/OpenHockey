@@ -241,13 +241,13 @@ describe("Erinnerungen zu Diensten", () => {
     const e = await mkEvent("2027-02-20T18:00");
     await planner.sweep(at("2027-02-18T18:05"));
     const target = (await rows(e, "reminder_rsvp")).find((r) => r.channel === "email")!;
-    const [u] = await db.update(s.users).set({ notifyReminders: false }).where(eq(s.users.id, target.userId)).returning();
+    const [u] = await db.update(s.users).set({ notifyReminders: false }).where(eq(s.users.id, target.userId!)).returning();
     await db.update(s.notifications).set({ status: "sent" }).where(and(eq(s.notifications.status, "pending"), sql`${s.notifications.id} <> ${target.id}`));
     outbox.length = 0;
     await worker.runOnce();
     expect(outbox.filter((m) => m.to === u!.email)).toHaveLength(0);
     expect((await db.select().from(s.notifications).where(eq(s.notifications.id, target.id)))[0]!.status).toBe("sent");
-    await db.update(s.users).set({ notifyReminders: true }).where(eq(s.users.id, target.userId));
+    await db.update(s.users).set({ notifyReminders: true }).where(eq(s.users.id, target.userId!));
   });
 });
 
