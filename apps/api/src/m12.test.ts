@@ -105,6 +105,56 @@ describe("M12 Teil A: Mitteilungen", () => {
     await fremd.get(`/announcements/${r.id}`).expect(404);
   });
 
+  it("#433: gleiche Kennung mit geänderter Fassung nennt die gesendete, sendet nichts und ändert nichts", async () => {
+    const coach = await login("trainer@dummy.test");
+    const admin = await login("admin@dummy.test");
+    const closesAt = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const poll = { question: "Passt es?", options: ["Ja", "Nein"], multi: false, anonymous: false, closesAt };
+    const first = ann([{ teamId: ids.u11 }], { title: "Halle 17 Uhr", body: "Training um 17 Uhr.", poll });
+    const r = (await send(coach, "post", "/announcements", first).expect(201)).body;
+    const delivered = (await notices(r.id)).length;
+    expect(delivered).toBeGreaterThan(0);
+    const changed: object[] = [
+      { title: "Halle 18 Uhr" }, { body: "Training um 18 Uhr." }, { poll: undefined },
+      { poll: { ...poll, question: "Geht das?" } }, { poll: { ...poll, options: ["Nein", "Ja"] } }, { poll: { ...poll, options: ["Ja", "Nein", "Vielleicht"] } },
+      { poll: { ...poll, multi: true } }, { poll: { ...poll, anonymous: true } }, { poll: { ...poll, closesAt: null } },
+      { poll: { ...poll, closesAt: new Date(Date.now() + 4 * 86_400_000).toISOString() } },
+    ];
+    for (const c of changed) {
+      const e = (await send(coach, "post", "/announcements", { ...first, ...c }).expect(409)).body;
+      expect(e, JSON.stringify(c)).toMatchObject({ code: "changed", sent: { id: r.id, title: "Halle 17 Uhr", body: "Training um 17 Uhr.", targetLabel: "U11 A" } });
+    }
+    // Andere Ziele (nur der Admin darf an beide Teams senden), dieselben in anderer Reihenfolge sind dagegen dieselbe Fassung.
+    const two = ann([{ teamId: ids.u11 }, { teamId: ids.u13 }], { title: "Zwei Teams" });
+    const t = (await send(admin, "post", "/announcements", two).expect(201)).body;
+    expect((await send(admin, "post", "/announcements", { ...two, targets: [...two.targets].reverse() }).expect(201)).body).toEqual({ id: t.id, duplicate: true });
+    expect((await send(admin, "post", "/announcements", { ...two, targets: [{ teamId: ids.u11 }] }).expect(409)).body.sent.id).toBe(t.id);
+
+    expect((await send(coach, "post", "/announcements", first).expect(201)).body).toEqual({ id: r.id, duplicate: true });
+    expect((await notices(r.id)).length).toBe(delivered);
+    expect(await db.select({ id: s.announcements.id }).from(s.announcements).where(inArray(s.announcements.title, ["Halle 17 Uhr", "Halle 18 Uhr"]))).toEqual([{ id: r.id }]);
+    // Die Kennung einer fremden Person verrät nichts und stört nicht: sie gilt je Absender.
+    const own = (await send(admin, "post", "/announcements", { ...first, title: "Vom Admin" }).expect(201)).body;
+    expect(own.id).not.toBe(r.id);
+  });
+
+  it("#433: gleichzeitig mit derselben Kennung: eine Mitteilung, die andere Fassung bekommt 409; Wiederholung klappt auch nach Ablauf der Frist", async () => {
+    const coach = await login("trainer@dummy.test");
+    const a = ann([{ teamId: ids.u11 }], { title: "Gleichzeitig A" });
+    const both = await Promise.all([send(coach, "post", "/announcements", a), send(coach, "post", "/announcements", { ...a, title: "Gleichzeitig B" })]);
+    expect(both.map((x) => x.status).sort()).toEqual([201, 409]);
+    const stored = await db.select().from(s.announcements).where(eq(s.announcements.clientId, a.clientId));
+    expect(stored).toHaveLength(1);
+    expect(both.find((x) => x.status === 409)!.body.sent.title).toBe(stored[0]!.title);
+
+    const latePoll = { question: "Wann?", options: ["A", "B"], closesAt: new Date(Date.now() + 86_400_000).toISOString() };
+    const late = ann([{ teamId: ids.u11 }], { title: "Frist vorbei", poll: latePoll });
+    const r = (await send(coach, "post", "/announcements", late).expect(201)).body;
+    const past = new Date(Date.now() - 60_000);
+    await db.update(s.announcements).set({ pollClosesAt: past }).where(eq(s.announcements.id, r.id));
+    expect((await send(coach, "post", "/announcements", { ...late, poll: { ...latePoll, closesAt: past.toISOString() } }).expect(201)).body).toEqual({ id: r.id, duplicate: true });
+  });
+
   it("Gelesen: Öffnen markiert, ungelesene Zahl sinkt, Absender sieht x von y und Namen, Eltern nicht", async () => {
     const coach = await login("trainer@dummy.test");
     const r = (await send(coach, "post", "/announcements", ann([{ teamId: ids.u11 }], { title: "Lesetest" })).expect(201)).body;
