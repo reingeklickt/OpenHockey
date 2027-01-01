@@ -131,14 +131,42 @@ const saw = (r: OutboxRequest, value: unknown) => typeof value === "number" && !
 const BACKOFF_MS = 10_000, BACKOFF_MAX_MS = 5 * 60_000;
 /** Eine genannte Wartezeit gilt höchstens eine Stunde, damit eine falsche Angabe das Senden nicht dauerhaft anhält. */
 const RETRY_AFTER_MAX_MS = 60 * 60_000;
-const paused = new Map<string, { until: number; count: number }>();
+/**
+ * Die Wartezeit liegt im `localStorage`, damit sie auch in anderen Fenstern und nach dem Neuladen gilt (#428). `count` zählt Störungen in
+ * Folge; eine Stunde nach Ablauf beginnt er von vorn. Ohne nutzbaren Speicher gilt sie nur in diesem Fenster.
+ */
+interface Pause { until: number; count: number }
+const PAUSE_KEY = "openhockey-pause|";
+const unsavedPause = new Map<string, Pause>();
+
+/** Letzte Wartezeit, auch eine abgelaufene. Unlesbares und Zeiten weiter voraus als erlaubt (verstellte Uhr) zählen nicht. */
+function lastPause(scope: string): Pause | null {
+  let p = unsavedPause.get(scope) ?? null;
+  if (!p) try { p = JSON.parse(localStorage.getItem(PAUSE_KEY + scope) ?? "null") as Pause | null; } catch { return null; }
+  if (typeof p?.until !== "number" || typeof p.count !== "number") return null;
+  return Math.abs(p.until - Date.now()) <= RETRY_AFTER_MAX_MS ? p : null;
+}
+/** Zeitpunkt, bis zu dem dieser Bereich wartet; sonst `undefined`. */
+function pausedUntil(scope: string): number | undefined {
+  const p = lastPause(scope);
+  return p && Date.now() < p.until ? p.until : undefined;
+}
 
 function pause(scope: string, retryAfterMs: number | undefined): number {
-  const count = (paused.get(scope)?.count ?? 0) + 1;
+  const last = lastPause(scope), active = pausedUntil(scope);
+  // Hat ein anderes Fenster während der Anfrage schon pausiert, ist es dieselbe Störung: nicht weiter hochzählen und nicht verkürzen.
+  const count = active ? last!.count : (last?.count ?? 0) + 1;
   const wait = retryAfterMs ? Math.min(retryAfterMs, RETRY_AFTER_MAX_MS) : Math.min(BACKOFF_MS * 2 ** (count - 1), BACKOFF_MAX_MS);
-  const until = Date.now() + wait;
-  paused.set(scope, { until, count });
-  return until;
+  const next: Pause = { until: Math.max(active ?? 0, Date.now() + wait), count };
+  try { localStorage.setItem(PAUSE_KEY + scope, JSON.stringify(next)); unsavedPause.delete(scope); } catch { unsavedPause.set(scope, next); }
+  return next.until;
+}
+
+/** Der Server nimmt wieder an. Eine noch laufende Wartezeit stammt aus einem anderen Fenster und bleibt. */
+function resume(scope: string) {
+  if (pausedUntil(scope)) return;
+  unsavedPause.delete(scope);
+  try { localStorage.removeItem(PAUSE_KEY + scope); } catch { /* dann gilt sie ohnehin nur hier */ }
 }
 
 /** Andere Fenster desselben Geräts erfahren, dass hier etwas beim Server angekommen ist (#431). Ältere Browser ohne `BroadcastChannel`: kein Hinweis. */
@@ -168,7 +196,7 @@ export interface FlushResult {
 /**
  * Sendet offene Einträge der Reihe nach. Ohne Netz (Status 0) wird abgebrochen und später erneut versucht;
  * auch bei abgelaufener Anmeldung (401) bleibt alles offen, bis die Person wieder angemeldet ist;
- * bei 429 und 5xx wartet jeder Auslöser (Zeitgeber, neue Eingabe, Netz zurück) bis `waitUntil`;
+ * bei 429 und 5xx wartet jeder Auslöser (Zeitgeber, neue Eingabe, Netz zurück, Neuladen, anderes Fenster) bis `waitUntil`;
  * lehnt der Server ab (übrige 4xx), bleibt der Eintrag als „failed“ stehen und blockiert die übrigen nicht.
  */
 export function flush(scope: string): Promise<FlushResult> {
@@ -182,8 +210,8 @@ export function flush(scope: string): Promise<FlushResult> {
 async function send(scope: string): Promise<FlushResult> {
   const result: FlushResult = { sent: [], offline: false, attempted: false };
   for (const a of [...answered.values()]) if (a.entry.scope === scope && !(await settle(a.entry, a.failed))) result.storageError = true;
-  const wait = paused.get(scope);
-  if (wait && Date.now() < wait.until) return { ...result, waitUntil: wait.until };
+  const wait = pausedUntil(scope);
+  if (wait) return { ...result, waitUntil: wait };
   // Was während des Sendens dazukommt, geht im selben Lauf mit, statt bis zum nächsten Zeitgeber zu warten
   // (QA M16 ISSUE-004: „2 Werte warten auf das Senden“ bis zu 10 s lang, obwohl das Netz da war).
   const tried = new Set<string>();
@@ -197,6 +225,8 @@ async function send(scope: string): Promise<FlushResult> {
   // wenn die Person den gesendeten Wert gesehen hat, sonst stammt die Korrektur aus einem anderen Fenster (#431).
   const written = new Map<string, { base: number | undefined; revision: number; value: unknown }>();
   for (let batch = await next(); batch.length; batch = await next()) for (const e of batch) {
+    const wait = pausedUntil(scope); // ein anderes Fenster kann inzwischen pausiert haben
+    if (wait) return { ...result, waitUntil: wait };
     tried.add(mark(e));
     const own = written.get(e.id);
     const onTop = own && (e.request.over ? saw(e.request, own.value) : baseOf(e.request) === own.base);
@@ -220,14 +250,16 @@ async function send(scope: string): Promise<FlushResult> {
       if (status === 0) return { ...result, offline: true };
       if (status === 401) return result;
       if (status === 429 || status >= 500) return { ...result, waitUntil: pause(scope, (err as ApiError).retryAfterMs) };
-      paused.delete(scope);
-      // Löschen eines Ereignisses, das der Server nie bekam: erledigt.
+      resume(scope);
+      // Löschen von etwas, das der Server nicht (mehr) hat: erledigt. Auch das melden, sonst zeigte die Seite den alten Wert weiter,
+      // wenn ein anderes Fenster es gesendet hat und vor der Antwort zuging.
       const gone = status === 404 && e.request.method === "DELETE";
+      if (gone) result.sent.push({ id: e.id, request: e.request, response: undefined });
       if (!(await settle(e, gone ? undefined : { status, message: (err as Error).message, code: (err as ApiError).body?.code }))) result.storageError = true;
       continue;
     }
     // Ab hier hat der Server die Änderung. Scheitert nur das Aufräumen auf dem Gerät, ist das kein Netzproblem (#328).
-    paused.delete(scope);
+    resume(scope);
     const revision = (response as { revision?: unknown } | undefined)?.revision;
     if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision, value: (e.request.body as { value?: unknown } | undefined)?.value });
     result.sent.push({ id: e.id, request: e.request, response });

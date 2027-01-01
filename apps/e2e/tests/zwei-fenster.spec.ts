@@ -31,6 +31,15 @@ test.describe("Testtag in zwei Fenstern", () => {
     expect((await a.request.delete(`/api/test-days/${id}`)).ok()).toBe(true);
   });
 
+  /** Wartet, bis das Gerät die Eingabe gespeichert hat (`undefined`: Leeren). Vorher ginge sie beim Schließen des Fensters verloren. */
+  const queued = (value: number | undefined) => expect.poll(() => a.evaluate(() => new Promise<(number | undefined)[]>((done) => {
+    const open = indexedDB.open("openhockey-outbox");
+    open.onsuccess = () => {
+      const all = open.result.transaction("requests").objectStore("requests").getAll();
+      all.onsuccess = () => { open.result.close(); done(all.result.map((e: { request: { body?: { value: number } } }) => e.request.body?.value)); };
+    };
+  }))).toEqual([value]);
+
   /** A hat 150 eingegeben, B ersetzt das ohne Netz, B ist zu, A sendet. */
   const replacedInB = async (context: BrowserContext, value: string) => {
     await offline(context);
@@ -39,7 +48,7 @@ test.describe("Testtag in zwei Fenstern", () => {
     await b.reload();
     await expect(field(b)).toHaveValue("150");
     await enter(b, value);
-    await expect(status(b)).toContainText("wartet");
+    await queued(Number(value)); // „wartet“ steht schon wegen der 150 da
     await b.close();
     await online(context);
     await sendNow(a);
@@ -67,6 +76,26 @@ test.describe("Testtag in zwei Fenstern", () => {
     await sendNow(a);
     await expect.poll(server).toEqual([]);
     await expect(field(a)).toHaveValue("");
+  });
+
+  test("B hat das Leeren schon gesendet und ist zu: A zeigt trotzdem ein leeres Feld", async ({ context }) => {
+    await enter(a, "150");
+    await expect.poll(server).toEqual([[150, 1]]);
+    await expect(status(a)).toContainText("Alles gesendet");
+    await offline(context);
+    await b.reload();
+    await expect(field(b)).toHaveValue("150");
+    // Die Anfrage kommt an, die Antwort erlebt B nicht mehr.
+    let arrived = false;
+    await b.route(RESULTS, async (r) => { await r.fetch(); arrived = true; });
+    await enter(b, "");
+    await expect.poll(() => arrived).toBe(true);
+    await b.close();
+    expect(await server()).toEqual([]);
+    await online(context);
+    await sendNow(a);
+    await expect(field(a)).toHaveValue("");
+    await expect(status(a)).toContainText("Alles gesendet");
   });
 
   test("B sendet selbst: A zeigt den neuen Wert, auch denselben noch einmal und nach dem Leeren", async () => {
