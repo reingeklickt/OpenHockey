@@ -3,12 +3,14 @@
 ## [Unreleased]
 
 ### Neu
+- **Mitglieder und Adressen**: Ein Adressbuch für Mitglieder, Sorgeberechtigte, Spender, Sponsoren und Lieferanten (Modul, Standard aus). Je Person stehen Mitgliedschaften mit Beginn, Art und Ende, Abteilungen, Kennzeichen, Familie und eigene Felder des Vereins; Mitgliedsnummern vergibt OpenHockey fortlaufend. Ein Mitglied lässt sich mit einem Spieler im Kader verknüpfen, Name und Geburtsdatum stehen dann nur einmal da. Sehen und ändern dürfen es nur Admins und Personen mit dem neuen Recht dazu, beide mit zweitem Faktor. Ein Jahr nach dem Austritt löscht OpenHockey den Eintrag von selbst. Import, Export, Mitgliederbereich, Aufnahmeantrag und Zahlen folgen.
 - **Verwaltung des Vereins**: Admins haben einen eigenen Bereich „Verwaltung“ mit eigenem Menü. Die Startseite zeigt zuerst, was zu erledigen ist (zum Beispiel offene Löschanträge, abgelaufene Einladungen, Teams ohne Trainerstab), dann Zahlen und die letzten Änderungen.
 - **Module und Untermodule**: Alle Module stehen nach Bereichen geordnet, Zusammengehöriges als Untermodul unter seinem Hauptmodul (Video und Anschlüsse unter Spiele, Wellness und Belastung unter Fragebögen, Vitalwerte unter Leistungstests). Jedes Modul hat eine Seite mit Schalter, Einstellungen und seinen Seiten.
 - **Protokoll der Verwaltung**: Wer hat wann Rollen, Teams, Spieler, Module oder Einstellungen geändert, nach Bereich filterbar und als CSV. Nur für Admins; Zusagen, Anwesenheit, Gesundheits- und Leistungsdaten stehen nicht darin. Jeder Download wird selbst protokolliert.
 - **Seite je Person**: Konto, Rollen, Teams, Kinder, Gruppen und die letzten Änderungen an dieser Person an einer Stelle.
 
 ### Geändert
+- **Anonymisieren mit Adressbuch**: Hat ein Spieler einen Eintrag im Adressbuch, wählst du unter „Stammdaten“, ob nur seine sportlichen Daten oder die ganze Person gelöscht wird.
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
 
 ## [0.13.0] - 2027-01-01

@@ -1,12 +1,13 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { use, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Mail, Pencil, Phone, Plus, Trash2, UserRound } from "lucide-react";
 import { AGREEMENT_STATUSES, formatPhone, type AgreementStatus } from "@openhockey/shared";
 import { api, ApiError } from "../../../lib/api";
-import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Shell, StatusPill, Surface, TextArea, WhoSees, useConfirm, useToast } from "../../../lib/ui";
+import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Shell, StatusPill, TextArea, WhoSees, useConfirm, useToast } from "../../../lib/ui";
 import { useOpenForms } from "../../../lib/open-forms";
+import { SaveForm } from "../../../lib/SaveForm";
 import { dayText, isWebLink, KindField, kindOf, partnerBody, PartnerFields, textOf, useKindLabel, type PartnerFieldValues } from "../parts";
 import a from "../../ansichten.module.css";
 import v from "../../verwaltung.module.css";
@@ -96,32 +97,6 @@ export default function PartnerSeite({ params }: { params: Promise<{ id: string 
       </Section>
       <WhoSees>{t(d.visibility === "club" ? "werSiehtVerein" : "werSieht")}</WhoSees>
     </Shell>
-  );
-}
-
-/** Formular mit Speichern und Abbrechen; schließt nur, wenn das Speichern geklappt hat. */
-function SaveForm({ label, save, onCancel, submit, children }: { label: string; save: (f: FormData) => Promise<string | null>; onCancel: () => void; submit?: string; children: ReactNode }) {
-  const t = useTranslations("partner");
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    setBusy(true);
-    const error = await save(f);
-    setBusy(false);
-    setFailed(error);
-    if (error === null) onCancel();
-  }
-  return (
-    <Surface as="form" className={m.form} onSubmit={onSubmit} aria-label={label}>
-      {children}
-      {failed && <Notice tone="error">{failed}</Notice>}
-      <Actions>
-        <Button variant="primary" type="submit" isDisabled={busy}>{submit ?? t("speichern")}</Button>
-        <Button onPress={onCancel}>{t("abbrechen")}</Button>
-      </Actions>
-    </Surface>
   );
 }
 

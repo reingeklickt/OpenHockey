@@ -8,7 +8,7 @@ import type { Action } from "./permissions";
 export const ADMIN_AUDIT = {
   people: ["user:invite", "role:manage", "invitation:accept", "invitation:decline", "club:resend_admin_invite", "mfa:on", "mfa:off", "mfa:reset", "account:deactivate", "account:delete"],
   teams: ["season:manage", "team:manage", "player:manage", "squad:manage", "transfer:request", "transfer:decide"],
-  club: ["club:create", "club:settings", "group:manage", "venue:manage", "partner:manage"],
+  club: ["club:create", "club:settings", "group:manage", "venue:manage", "partner:manage", "member:manage", "member:export"],
   privacy: ["privacy:request", "privacy:erase", "roster:export", "audit:export"],
 } as const satisfies Record<string, readonly (Action | `invitation:${string}` | `mfa:${string}` | `account:${string}` | `club:${string}` | `roster:${string}` | `audit:${string}`)[]>;
 

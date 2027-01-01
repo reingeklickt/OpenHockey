@@ -1,6 +1,6 @@
 # M27 Mitglieder und Adressen
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Noch nichts gebaut. Für Vereine, die das Modul nicht einschalten, ändert
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch) ist gebaut (Migration 0066), die Teile B bis E folgen. Für Vereine, die das Modul nicht einschalten, ändert
 sich nichts: Kader, Konten und Gruppen funktionieren wie heute.
 
 ## 1. Auftrag
@@ -450,10 +450,10 @@ Rechte und Modulkennungen schon vollständig an (spätere Module als `planned`).
 
 Aufwand: Mensch / Claude Code `[estimated]`.
 
-- [ ] **T1 (P1, ~4 Tage / ~90 min)** Teil A, Datenmodell, View `address_entry_people`, Rechte, `MFA_MODULES`. Aus F1, F2, F6. Dateien: `packages/db`, `packages/shared`. Prüfen: `pnpm --filter @openhockey/db test`, `pnpm --filter @openhockey/shared test`
+- [x] **T1 (P1, ~4 Tage / ~90 min)** Teil A, Datenmodell, View `address_entry_people`, Rechte, `MFA_MODULES`. Aus F1, F2, F6. Dateien: `packages/db`, `packages/shared`. Prüfen: `pnpm --filter @openhockey/db test`, `pnpm --filter @openhockey/shared test`
 - [ ] **T2 (P1, ~2 Tage / ~45 min)** Teil C, Zugang an drei Stellen, `removeFromClub`, Aufräumen nach Ablauf, Einladung. Aus F3, F4, F6. Dateien: Migration, `actor-context.ts`, `permissions.ts`, `person-list.ts`, `club-leave.ts`, `admin.controller.ts`. Prüfen: Vergleichstest. Danach `/security-review`
-- [ ] **T3 (P1, ~4 Tage / ~90 min)** Teil A, API und Seiten. Prüfen: API-Tests, E2E
-- [ ] **T4 (P1, ~2 Tage / ~45 min)** Teil A, Löschlauf, Auskunft, Löschliste, Datenschutzunterlagen. Aus F5, F9, F11. Prüfen: `docs-sync.test.ts`, Wiederherstellungstest
+- [x] **T3 (P1, ~4 Tage / ~90 min)** Teil A, API und Seiten. Prüfen: API-Tests, E2E
+- [x] **T4 (P1, ~2 Tage / ~45 min)** Teil A, Löschlauf, Auskunft, Löschliste, Datenschutzunterlagen. Aus F5, F9, F11. Prüfen: `docs-sync.test.ts`, Wiederherstellungstest
 - [ ] **T5 (P1, ~4 Tage / ~75 min)** Teil B. Prüfen: Import zweimal, Export, Sammeländerung, Zusammenführen
 - [ ] **T6 (P1, ~3 Tage / ~60 min)** Teil C, Seiten, Anträge, Einwilligungen. Aus F12. Prüfen: Rechte der Eltern bis 18
 - [ ] **T7 (P1, ~1 Tag / ~30 min)** Teil D, Mail ohne Konto. Aus F7. Dateien: `notifications.ts`, `schema.ts`. Prüfen: bestehende Mailtests und neue

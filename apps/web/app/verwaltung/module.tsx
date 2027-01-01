@@ -6,6 +6,7 @@ import type { NavLabel } from "../../lib/shell/nav";
 import { ConnectionSettings } from "../../lib/ConnectionSettings";
 import { FitnessProviders } from "../../lib/FitnessProviders";
 import { ReminderSettings, VenueSettings, WellnessSettings } from "./einstellungen";
+import { MemberModuleSettings } from "./mitglieder";
 
 interface ModuleAdmin {
   /** Einstellungen des Moduls; nur sichtbar, solange es an ist. */
@@ -42,4 +43,6 @@ export const MODULE_ADMIN: Record<ModuleId, ModuleAdmin> = {
   partners: { pages: [{ href: "/partner", label: "partner", show: (m) => !!m.canViewPartners }] },
   assessments: { pages: [{ href: "/einschaetzungen", label: "einschaetzungen" }] },
   scouting: {},
+  members: { settings: () => <MemberModuleSettings />, pages: [{ href: "/mitglieder", label: "mitglieder", show: (m) => !!m.canViewMembers }] },
+  member_area: {}, member_applications: {}, member_reports: {},
 };

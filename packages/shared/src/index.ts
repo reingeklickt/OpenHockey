@@ -37,3 +37,4 @@ export * from "./target-export-labels";
 export * from "./extensions";
 export * from "./career";
 export * from "./connections";
+export * from "./members";
