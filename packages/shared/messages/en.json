@@ -4889,6 +4889,8 @@
       "gespeichertWird": "OpenHockey only stores the ID and address of your account with the provider. The provider learns when you sign in here."
     },
     "nurPasswort": "You are signed in with your club account ({anbieter}, until {datum}). This sign-in only applies to this club. Anything that affects your whole account can be changed after signing in with email and password.",
+    "zweiterFaktorAuch": "You set up the second factor this way too.",
+    "mitPasswort": "Sign out and sign in with password",
     "einrichten": {
       "titel": "Access with the provider",
       "text": "Create a separate application for OpenHockey with the provider, enter the redirect address there and copy the details here. The steps are in the “Vereinskonto” guide (in German).",

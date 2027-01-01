@@ -5,12 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, CircleUserRound, LogOut, Menu as MenuIcon, Search } from "lucide-react";
 import { Button as AriaButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Header, Separator } from "react-aria-components";
-import { api, setClub, useMe, type Me } from "../api";
-import { removeOnLogout } from "../push";
+import { setClub, useMe, type Me } from "../api";
+import { logout } from "../logout";
 import { rsvpScope, showsRsvpQueue, syncRsvps } from "../rsvp-queue";
 import { AREAS, clubTileBack, homePath, inAdminMode, isActive, SECTIONS, visibleNav, type NavItem, type NavLabel } from "./nav";
 import { ADMIN_ENTRIES, ADMIN_SECTIONS, adminEntryAt } from "./admin-nav";
-import { leaveRole, RoleSwitch } from "./RoleSwitch";
+import { RoleSwitch } from "./RoleSwitch";
 import { ClubBrand, useClubLook } from "../club-brand";
 import { Notice } from "../ui/Blocks";
 import s from "./shell.module.css";
@@ -27,13 +27,6 @@ function applyColors(tint: NonNullable<Me["club"]>["tint"], accents: string[] = 
   for (const [k, v] of vars) {
     if (v && HEX.test(v)) root.style.setProperty(k, v); else root.style.removeProperty(k);
   }
-}
-
-async function logout(me: Me | null) {
-  await removeOnLogout();
-  if (me?.roleSwitch?.self) await leaveRole().catch(() => {}); // sonst bliebe die eigene Sitzung offen
-  await api("/auth/sign-out", { method: "POST", body: {} }).catch(() => {});
-  window.location.href = "/";
 }
 
 function switchClub(id: string) { setClub(id); window.location.href = "/me"; }
