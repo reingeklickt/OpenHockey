@@ -408,6 +408,13 @@ describe("Grenzen der Sitzung", () => {
     await send(a, "patch", "/me/settings", { locale: "en", notifyPush: false }).expect(403);
     await send(a, "patch", "/me/settings", { locale: "de" }).expect(200);
   });
+  it("CRITICAL: kein Kalender-Link, denn der gälte über das Ende der Sitzung hinaus; beenden geht", async () => {
+    await link(await login("manager@dummy.test"));
+    const a = await officeLogin();
+    await send(a, "post", "/me/calendar-feed").expect(403);
+    expect(await db.select().from(s.calendarFeeds)).toEqual([]);
+    await send(a, "delete", "/me/calendar-feed").expect(204);
+  });
   it("CRITICAL: jede Route ohne Vereinskontext ist eingeordnet", () => {
     /** Ohne gewählten Verein erreichbar und trotzdem auf den Verein der Sitzung begrenzt (`req.clubs`, `req.actor`). */
     const CHECKED = ["MeController.me", "MeController.settings", "ClubRemindersController.logo"];

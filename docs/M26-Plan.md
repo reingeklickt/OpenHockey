@@ -294,6 +294,7 @@ Anleitung für Admins: [Vereinskonto](Vereinskonto.md). Anders als geplant:
 - **Kein eigener Testknopf.** Der Admin probiert es mit dem eigenen Konto aus; nur so zeigt sich auch, ob Rücksprungadresse, Domain und Geheimnis stimmen.
 - **Ein neues Passwort löst alle Verknüpfungen.** Sonst behielte jemand, der das Konto kurz in der Hand hatte und sich verknüpft hat, den Zugang auch nach dem Zurücksetzen.
 - **Kontoweite Routen sind einzeln gekennzeichnet** (`@AccountRoute()`); ein Test ordnet jede Route hinter der Anmeldung ein und schlägt bei einer neuen ohne Einordnung fehl.
+- **Kein neuer Kalender-Link** in so einer Sitzung (Fund aus `/security-review`): Der Link gilt ohne Anmeldung weiter und überlebte sonst das Ende nach 24 Stunden.
 - **Spalten der Sitzung:** `office_identity_id` und `office_expires_at`. Der Verein folgt aus der Verknüpfung; endet sie, endet die Sitzung.
 
 ## 16. Abgleich mit dem Bestand

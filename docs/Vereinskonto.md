@@ -10,7 +10,7 @@ ist sie noch nicht erprobt. Bitte zuerst mit einem eigenen Konto ausprobieren (S
 
 - Jede Person verknüpft ihr Konto einmal selbst, mit ihrem OpenHockey-Passwort. Neue OpenHockey-Konten entstehen so nicht.
 - Zugeordnet wird über die feste Kennung beim Anbieter, nie über die E-Mail-Adresse.
-- Die Anmeldung gilt nur für euren Verein und endet nach 24 Stunden. Passwort ändern, zweiter Faktor, Benachrichtigungen, Auskunft und Konto löschen verlangen die Anmeldung mit Passwort.
+- Die Anmeldung gilt nur für euren Verein und endet nach 24 Stunden. Passwort ändern, zweiter Faktor, Benachrichtigungen, ein neuer Kalender-Link, Auskunft und Konto löschen verlangen die Anmeldung mit Passwort.
 - Ist der zweite Faktor eingerichtet, fragt OpenHockey auch hier danach.
 - **Jemand verlässt den Verein:** Das Sperren beim Anbieter verhindert neue Anmeldungen, eine laufende endet spätestens nach 24 Stunden. Das Passwort in OpenHockey bleibt gültig, bis ihr die Person in OpenHockey entfernt. Bitte immer beides tun.
 - Wer ein neues Passwort setzt, löst damit alle Verknüpfungen und verknüpft danach neu. So behält niemand Zugang, der sich heimlich verknüpft hat.

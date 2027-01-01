@@ -56,7 +56,7 @@ export const BEREICHE: Bereich[] = [
   {
     slug: "kalender", icon: CalendarSync, show: (me) => !!me.club,
     summary: (me, t) => (me.modules.includes("calendar_feed") ? t("bereich.kalender.stand") : t("bereich.kalender.aus")),
-    render: (me) => <CalendarFeed tz={me.club?.timezone ?? "Europe/Berlin"} />,
+    render: (me) => <CalendarFeed me={me} tz={me.club?.timezone ?? "Europe/Berlin"} />,
   },
   {
     slug: "eltern", icon: ShieldCheck, show: (me, x) => !!me.club && x.parentAccess,
