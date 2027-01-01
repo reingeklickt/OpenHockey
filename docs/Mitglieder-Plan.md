@@ -1,6 +1,6 @@
 # M27 Mitglieder und Adressen
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch) ist gebaut (Migration 0067), die Teile B bis E folgen. Für Vereine, die das Modul nicht einschalten, ändert
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch, Migration 0067), Teil B (Import, Export, Listen, 0069) und Teil C (Mitgliederbereich, 0070) sind gebaut, D und E folgen. Für Vereine, die das Modul nicht einschalten, ändert
 sich nichts: Kader, Konten und Gruppen funktionieren wie heute.
 
 ## 1. Auftrag
@@ -68,7 +68,7 @@ abschaltet und nie Daten löscht.
    └─< entry_guardians    (Kind ──▶ sorgeberechtigte Person, selbst ein Eintrag)
 
  membership_types   entry_fields   member_settings   entry_lists (B)
- entry_consents, member_requests (C)
+ consent_purposes ─< entry_consents, member_requests (C)
  member_applications ─< application_confirmations (D)     member_figures (E)
 ```
 
@@ -108,7 +108,7 @@ nutzen dieselbe Regel; ohne Zweck lässt sich kein Eintrag anlegen (Art. 5 Abs. 
 Austritt oder mit dem Eintrag), `sort`, `archived_at`. Höchstens 30 je Verein. Beim Anlegen steht dort: keine Angaben zu Gesundheit,
 Religion oder Herkunft. Gesundheitsdaten haben eigene Module mit Einwilligung.
 
-**`entry_consents`** (Teil C): Einwilligungen ohne Bezug zu einem Spieler, z. B. Fotos auf der Website. Zweck und Text legt der Verein fest, gespeichert werden Fassung, wer, wann, Widerruf.
+**`entry_consents`** (Teil C): Einwilligungen ohne Bezug zu einem Spieler, z. B. Fotos auf der Website. Zweck und Text legt der Verein in `consent_purposes` fest (Name, Wortlaut, Fassung, höchstens 20, Archivieren statt Löschen), gespeichert werden Wortlaut, Fassung, wer, wann, Widerruf.
 `consents` bleibt für Spieler, weil dort `player_id` Pflicht ist und daran Löschregeln der Leistungsbereiche hängen.
 
 **`member_requests`** (Teil C): Antrag auf Änderung (Name, Geburtsdatum, Mitgliedsart, Abteilung) oder Austritt zu einem Datum, mit Entscheidung.
@@ -222,8 +222,18 @@ nicht, ob jemand austreten darf (§ 39 BGB); „ablehnen“ gibt es beim Austrit
 Kontakt ebenfalls ändern. Austritt und Mitgliedsart beantragen bis 18 nur die gesetzlichen Vertreter.
 
 **Getrennte Eltern:** Haben Sorgeberechtigte verschiedene Anschriften, sieht jede Person beim Kind nur ihre eigene, die des Kindes erscheint als „hinterlegt“. Die Geschäftsstelle kann das je Kind
-auch bei gleicher Anschrift setzen (`hide_address`). In Teil A nennt die Auskunft, die Eltern zum Kind herunterladen, Anschrift und Kontakt
-noch nie: Ohne Konto am Eintrag ist nicht erkennbar, welcher Elternteil fragt. Das verhindert, dass ein Umzug ungewollt bekannt wird.
+auch bei gleicher Anschrift setzen (`hide_address`). Dieselbe Regel gilt in der Auskunft, die Eltern
+zum Kind herunterladen. Das verhindert, dass ein Umzug ungewollt bekannt wird.
+
+**Beim Bauen entschieden:**
+- Der View `member_relations` ist die eine Quelle für den Bezug „Mitglied“; `club_people`, `ActorContext` und die Personenliste lesen ihn.
+- Anschrift und Kontakt des Kindes sieht ein Elternteil nur mit eigenem Konto an einem Eintrag als sorgeberechtigte Person. Stehen weitere Sorgeberechtigte am Kind, müssen Kind und alle bekannten Anschriften
+  gleich sein. Anschrift, E-Mail und Telefon erscheinen nur zusammen oder gar nicht, und was verborgen ist, lässt sich auch nicht ändern.
+- Steht das Mitglied im Kader, lädt der Verein das Athletenkonto oder die Eltern wie bisher unter „Personen“ ein. Ein zweiter Weg am Eintrag könnte ein fremdes Konto zum Athleten machen.
+- Einladen geht nur mit laufender Mitgliedschaft (eigene oder die eines Kindes unter 18) und ab 14 Jahren; beides prüft die API beim Bestätigen noch einmal.
+- Zwei Einträge, von denen einer ein Konto hat, führen nur Admins zusammen: Das Konto bekäme sonst Zugang zu einem anderen Eintrag, ohne dass ein Admin ihn vergeben hat.
+- Zwischen Altersgrenze und 18 gilt eine Einwilligung erst mit der Zustimmung der Vertretung und, bei eigenem Konto, des Kindes. Ab 18 zählt nur die eigene.
+- Was ein Mitglied selbst tut, steht als `membership:self` mit Feldnamen im Nachweis, aber nicht im Protokoll der Verwaltung: Dort stehen nur Handlungen der Verwaltung.
 
 ### Aufnahmeantrag (Teil D)
 
@@ -296,7 +306,7 @@ Alle neu, Namen gegen die vorhandenen Controller geprüft (keiner belegt `addres
 |---|---|---|
 | A | `GET/POST address-entries`, `GET/PATCH/DELETE address-entries/:id`, `POST …/:id/memberships`, `PATCH …/memberships/:mid`, `GET/PUT member-settings`, `membership-types`, `address-labels`, `entry-fields` | `/mitglieder`, `/mitglieder/[id]`, Einstellungen in der Modulverwaltung |
 | B | Import-Bereich `members`, `POST address-entries/export`, `entry-lists`, `POST address-entries/bulk`, `GET address-entries/duplicates`, `POST address-entries/merge`, `GET address-entries/adoptable`, `POST address-entries/adopt` | Listen und Export auf `/mitglieder`, `/mitglieder/uebernehmen`, `/mitglieder/doppelte` |
-| C | `GET/PATCH me/memberships/:entryId`, `POST me/memberships/:entryId/requests`, `GET/POST member-requests`, `POST address-entries/:id/invite`, `entry-consents` | `/konto/mitgliedschaft`, `/mitglieder/antraege` |
+| C | `GET me/memberships`, `GET/PATCH me/memberships/:id`, `POST …/:id/requests`, `PUT …/:id/consents/:purposeId`, `GET member-requests`, `POST member-requests/:id/decide`, `GET address-entries/:id/member-area`, `POST …/:id/invite`, `DELETE …/:id/account`, `POST …/:id/seen`, `GET/POST consent-purposes`, `PATCH consent-purposes/:id` | `/konto/mitgliedschaft`, `/mitglieder/antraege` |
 | D | `GET/POST public/membership-applications/:slug`, `POST public/membership-confirmations`, `GET/POST membership-applications` | `/aufnahme/[slug]`, `/aufnahme/bestaetigen`, Aufnahmen auf `/mitglieder/antraege` |
 | E | `GET member-figures`, `POST member-reports/export` | `/mitglieder/zahlen` |
 
@@ -454,7 +464,7 @@ Rechte und Modulkennungen schon vollständig an (spätere Module als `planned`).
 Aufwand: Mensch / Claude Code `[estimated]`.
 
 - [x] **T1 (P1, ~4 Tage / ~90 min)** Teil A, Datenmodell, View `address_entry_people`, Rechte, `MFA_MODULES`. Aus F1, F2, F6. Dateien: `packages/db`, `packages/shared`. Prüfen: `pnpm --filter @openhockey/db test`, `pnpm --filter @openhockey/shared test`
-- [ ] **T2 (P1, ~2 Tage / ~45 min)** Teil C, Zugang an drei Stellen, `removeFromClub`, Aufräumen nach Ablauf, Einladung. Aus F3, F4, F6. Dateien: Migration, `actor-context.ts`, `permissions.ts`, `person-list.ts`, `club-leave.ts`, `admin.controller.ts`. Prüfen: Vergleichstest. Danach `/security-review`
+- [x] **T2 (P1, ~2 Tage / ~45 min)** Teil C, Zugang an drei Stellen, `removeFromClub`, Aufräumen nach Ablauf, Einladung. Aus F3, F4, F6. Dateien: Migration, `actor-context.ts`, `permissions.ts`, `person-list.ts`, `club-leave.ts`, `admin.controller.ts`. Prüfen: Vergleichstest. Danach `/security-review`
 - [x] **T3 (P1, ~4 Tage / ~90 min)** Teil A, API und Seiten. Prüfen: API-Tests, E2E
 - [x] **T4 (P1, ~2 Tage / ~45 min)** Teil A, Löschlauf, Auskunft, Löschliste, Datenschutzunterlagen. Aus F5, F9, F11. Prüfen: `docs-sync.test.ts`, Wiederherstellungstest
 - [x] **T5 (P1, ~4 Tage / ~75 min)** Teil B. Prüfen: Import zweimal, Export, Sammeländerung, Zusammenführen

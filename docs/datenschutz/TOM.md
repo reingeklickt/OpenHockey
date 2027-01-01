@@ -6,6 +6,7 @@
 
 **Zugang und Anmeldung**
 - Keine offene Registrierung (`apps/api/src/auth.ts`, `disableSignUp`). Konten entstehen per Einladung durch Admins. Ausnahmen: der erste Admin über die Ersteinrichtung, nur solange es weder Verein noch Konto gibt und nur mit dem Einrichtungscode aus dem Protokoll der API (`first-run.controller.ts`), oder per Befehl auf dem Server (`club:create`); Testkonten aus einer Testverein-Datei, nur mit Adressen auf `.test`, `.example` oder `.invalid` (`packages/db/src/club-file.ts`).
+- Mitgliederbereich (M27): Ein Konto am Adressbucheintrag entsteht nur über eine Einladung durch Admins, ein bestehendes Konto muss sie bestätigen. Es sieht nur den eigenen Eintrag und die der Kinder unter 18, alles andere beantwortet die API mit 404. Der Zugang endet mit der Mitgliedschaft (View `member_relations`), Anschriften getrennter Eltern bleiben verborgen (`member-access.ts`, `guardianSeesAddress` in `packages/shared/src/member-area.ts`).
 - Passwörter mindestens 10 Zeichen, gespeichert nur als Hash (Better Auth, scrypt).
 - Begrenzung der Anmeldeversuche je IP (20 pro Minute), „Passwort vergessen“ 3 pro 5 Minuten, Passwortabfrage beim Konto löschen und beim zweiten Faktor je 5 pro 15 Minuten je Konto (`auth.ts`, `app.module.ts`).
 - Sitzungen laufen nach 14 Tagen ab; Cookies nur über HTTPS in Produktion (`WEB_URL` muss `https://` sein, `config.ts`).

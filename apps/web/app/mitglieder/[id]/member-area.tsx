@@ -32,7 +32,7 @@ export function MemberArea({ d }: { d: Detail }) {
     <Section title={t("titel")}>
       {error && <Notice tone="error">{error}</Notice>}
       {x.selfChangedAt && <Notice tone="info">{t("selbstGeaendert", { date: dayOf(x.selfChangedAt) })}
-        {d.canManage && <Actions><Button onPress={async () => { setError(await act(() => api(`${path}/seen`, { method: "POST", body: { until: x.selfChangedAt } }), t("angesehenFertig")) ?? ""); }}>{t("angesehen")}</Button></Actions>}</Notice>}
+        {d.canManage && <div className={m.add}><Actions><Button onPress={async () => { setError(await act(() => api(`${path}/seen`, { method: "POST", body: { until: x.selfChangedAt } }), t("angesehenFertig")) ?? ""); }}>{t("angesehen")}</Button></Actions></div>}</Notice>}
       <p className={v.lead}>{x.account ? (x.account.email ? t("konto", { name: x.account.name ?? "", email: x.account.email }) : t("kontoOhneName")) : x.invitedUntil ? t("eingeladen", { date: dayOf(x.invitedUntil) }) : t(d.playerLinked ? "ueberAthlet" : "keinKonto")}</p>
       {x.keepsAccess && <p className={v.lead}>{t("behaeltZugang")}</p>}
       {inviting ? (
