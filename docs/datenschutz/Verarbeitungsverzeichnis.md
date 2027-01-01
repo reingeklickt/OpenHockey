@@ -213,8 +213,8 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 ## 5. Benachrichtigungen per E-Mail und Push
 
-- **Zweck:** Über neue, geänderte und abgesagte Termine informieren, an fehlende Zusagen und Dienste erinnern.
-- **Betroffene:** alle Konten (abbestellbar, außer Einladungen und Sicherheitsmails).
+- **Zweck:** Über neue, geänderte und abgesagte Termine informieren, an fehlende Zusagen und Dienste erinnern; Familien Ehemaliger an die Karrieredatei erinnern (M24).
+- **Betroffene:** alle Konten (abbestellbar, außer Einladungen, Sicherheitsmails und der Erinnerung an die Karrieredatei).
 - **Daten:** E-Mail-Adresse, Vornamen der Kinder im Text; für Push ein Geräte-Endpunkt mit Schlüsseln (verschlüsselt gespeichert).
 - **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO; Push zusätzlich durch Einschalten am Gerät.
 - **Empfänger:** Mailserver des Vereins; Push-Dienste der Browserhersteller (siehe Dienstleister.md), Inhalt Ende-zu-Ende verschlüsselt (RFC 8291).

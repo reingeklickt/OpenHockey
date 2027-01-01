@@ -1,6 +1,6 @@
 name: Docker-Images
 # Baut die Images für docker/portainer-stack.yml und legt sie in die GitHub-Registry (ghcr.io). `main` ist der aktuelle Stand,
-# dazu kommt je Version das Tag (z. B. v0.12.1). Nie bei Pull Requests: fremder Code darf keine Images veröffentlichen.
+# dazu kommt je Version das Tag (z. B. v0.13.0). Nie bei Pull Requests: fremder Code darf keine Images veröffentlichen.
 on:
   push:
     branches: [main]
