@@ -19,7 +19,13 @@ interface ModuleAdmin {
  * Ein leerer Eintrag heißt bewusst „nichts einzustellen“.
  */
 export const MODULE_ADMIN: Record<ModuleId, ModuleAdmin> = {
+  people: { pages: [{ href: "/admin", label: "personen" }, { href: "/verwaltung/rollen", label: "rollen" }] },
+  squads: { pages: [{ href: "/stammdaten", label: "stammdaten" }, { href: "/saisonwechsel", label: "saisonwechsel" }, { href: "/import", label: "datenimport" }] },
   core: { settings: () => <ReminderSettings />, pages: [{ href: "/kalender", label: "kalender" }] },
+  duties: { pages: [{ href: "/verwaltung/module/core", label: "erinnerungen" }] },
+  carpools: {},
+  notify: { pages: [{ href: "/verwaltung/module/core", label: "erinnerungen" }, { href: "/konto", label: "meinKonto" }] },
+  privacy: { pages: [{ href: "/verwaltung/datenschutz", label: "datenschutz" }, { href: "/verwaltung/protokoll", label: "protokoll" }] },
   values: {},
   transfers: { pages: [{ href: "/transfers", label: "teamwechsel", show: (m) => m.canTransfer }] },
   contacts: { pages: [{ href: "/kontakte", label: "kontakte" }] },

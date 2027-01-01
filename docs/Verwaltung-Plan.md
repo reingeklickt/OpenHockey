@@ -25,7 +25,7 @@ Stand 1. Januar 2027. Wunsch von Nico: ein Administrationsinterface für den Ver
 9. **Protokoll:** `/verwaltung/protokoll`, seitenweise, nach Bereich gefiltert, als CSV-Datei für eine Prüfung. Auch der Abruf der Datei steht im Protokoll.
 10. **Datenschutz und Sicherheit:** `/verwaltung/datenschutz` zeigt den Stand (Zwei-Faktor-Schutz der Admins, Module mit sensiblen Daten, Einwilligungstext, Frist für Ehemalige, Aufbewahrung des Protokolls), darunter die Einstellungen dazu. Die Seite sagt, was eingestellt ist, nicht, dass der Verein damit rechtskonform ist.
 
-Nicht im Umfang: Verwaltung über mehrere Vereine eines Servers, eigene Rollen je Verein (D1 vom 14.12. bleibt), Aufteilen des Kerns (Dienste, Fahrten und Teamwechsel als eigene, abschaltbare Module). Das letzte ist der nächste Schritt zum Ziel „alles über Module“ und braucht einen eigenen PR, weil Termine, Erinnerungen, Löschlauf und Auskunft daran hängen.
+Nicht im Umfang: Verwaltung über mehrere Vereine eines Servers, eigene Rollen je Verein (D1 vom 14.12. bleibt), Aufteilen des Kerns (Dienste, Fahrten und Teamwechsel als eigene, abschaltbare Module; danach umgesetzt, siehe [Grundmodule](Grundmodule.md)).
 
 ## Architektur
 

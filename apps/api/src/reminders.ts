@@ -137,6 +137,8 @@ export class ReminderPlanner {
         eq(s.events.status, "planned"),
         sql`${s.events.startsAt} > ${new Date(now.getTime() + 2 * 3600_000)}`,
         sql`${hours} > 0`,
+        // Ohne das Modul „Helferdienste“ erinnert niemand an Dienste; die Dienste selbst bleiben gespeichert.
+        kind === "reminder_rsvp" ? undefined : sql`not exists (select 1 from ${s.clubModules} cm where cm.club_id = ${s.clubs.id} and cm.module_id = 'duties' and not cm.enabled)`,
         sql`${s.events.startsAt} <= ${now}::timestamptz + make_interval(hours => ${hours} + 24)`,
         sql`not exists (select 1 from ${s.reminderRuns} r where r.event_id = ${s.events.id} and r.kind = ${kind}
           and not ${significant(sql`r.starts_at`, s.events.startsAt, s.clubs.timezone)})`,

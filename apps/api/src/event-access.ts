@@ -4,11 +4,11 @@ import { bundleTeamIds, can, schedulePlayerIds, visibleTeamIds, type ActorContex
 import { EVENT_COLUMNS, invitedSql, schema as s, type Db, type Tx } from "@openhockey/db";
 
 /**
- * M12: Termine, an denen eine Gruppe der Person einen Dienst hat (Modul Gruppen an). Gruppenmitglieder ohne Bezug zum Team
+ * M12: Termine, an denen eine Gruppe der Person einen Dienst hat (Module Gruppen und Helferdienste an). Gruppenmitglieder ohne Bezug zum Team
  * sehen so den Termin und die Dienste ihrer Gruppe, aber keine Zusagen, Fahrten oder den Kader.
  */
 export function groupTaskEventIds(actor: ActorContext): SQL | null {
-  if (!actor.modules.has("groups") || actor.groupIds.length === 0) return null;
+  if (!actor.modules.has("groups") || !actor.modules.has("duties") || actor.groupIds.length === 0) return null;
   return sql`select ht.event_id from helper_tasks ht where ht.group_id in (${sql.join(actor.groupIds.map((g) => sql`${g}`), sql`, `)})`;
 }
 

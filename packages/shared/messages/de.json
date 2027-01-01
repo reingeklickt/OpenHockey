@@ -2599,6 +2599,7 @@
     "seiten": "Seiten",
     "gibtEsNicht": "Dieses Modul gibt es nicht.",
     "bereich": {
+      "base": "Grundmodule",
       "club": "Verein und Personen",
       "team": "Teamalltag",
       "sport": "Sport",

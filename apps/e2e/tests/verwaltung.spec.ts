@@ -42,6 +42,27 @@ test.describe("Verwaltung des Vereins", () => {
     if (!wasOn) { await page.goto("/verwaltung/module"); await games.click(); await expect(games).not.toBeChecked(); }
   });
 
+  test("Grundmodule stehen oben ohne Schalter; Helferdienste aus: kein Abschnitt am Termin, kein Feld bei den Erinnerungen", async ({ page }) => {
+    await login(page, users.admin);
+    await page.goto("/verwaltung/module");
+    await expect(page.getByRole("main").getByRole("heading", { level: 2 }).first()).toHaveText("Grundmodule");
+    await expect(page.getByRole("checkbox", { name: /^Termine und Zusagen/ })).toHaveCount(0);
+    const event = await page.request.get("/api/me/events").then(async (r) => ((await r.json()) as { id: string }[])[0]!.id);
+    const duties = page.getByRole("checkbox", { name: /^Helferdienste/ });
+    await duties.click();
+    await expect(page.getByText("Gespeichert.", { exact: false })).toBeVisible();
+    await page.goto(`/events/${event}`);
+    await expect(page.getByRole("heading", { name: "Fahrgemeinschaften" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Helferdienste" })).toHaveCount(0);
+    await page.goto("/verwaltung/module/core");
+    await expect(page.getByLabel(/Zusage fehlt/)).toBeVisible();
+    await expect(page.getByLabel(/Offene Dienste/)).toHaveCount(0);
+    await duties.click();
+    await expect(duties).toBeChecked();
+    await page.goto(`/events/${event}`);
+    await expect(page.getByRole("heading", { name: "Helferdienste" })).toBeVisible();
+  });
+
   test("Person: Name führt zur eigenen Seite mit Rollen und Teams", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/admin");

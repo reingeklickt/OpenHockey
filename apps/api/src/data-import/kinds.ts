@@ -475,7 +475,7 @@ const games: ImportKind = {
 };
 
 const duties: ImportKind = {
-  id: "duties", sample: SAMPLES.duties, action: "helper:manage",
+  id: "duties", sample: SAMPLES.duties, module: "duties", action: "helper:manage",
   columns: [{ key: "saison" }, { key: "team", required: true }, { key: "datum", required: true }, { key: "uhrzeit" }, { key: "dienst", required: true }, { key: "plaetze" }, { key: "hinweis" }, { key: "uebernommen_von" }],
   async run(ctx, rows) {
     const { clubId } = ctx.actor;
