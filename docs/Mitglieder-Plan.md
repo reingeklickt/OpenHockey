@@ -222,7 +222,8 @@ nicht, ob jemand austreten darf (§ 39 BGB); „ablehnen“ gibt es beim Austrit
 Kontakt ebenfalls ändern. Austritt und Mitgliedsart beantragen bis 18 nur die gesetzlichen Vertreter.
 
 **Getrennte Eltern:** Haben Sorgeberechtigte verschiedene Anschriften, sieht jede Person beim Kind nur ihre eigene, die des Kindes erscheint als „hinterlegt“. Die Geschäftsstelle kann das je Kind
-auch bei gleicher Anschrift setzen (`hide_address`). Seit Teil A gilt das schon für die Auskunft, die Eltern zum Kind herunterladen. Das verhindert, dass ein Umzug ungewollt bekannt wird.
+auch bei gleicher Anschrift setzen (`hide_address`). In Teil A nennt die Auskunft, die Eltern zum Kind herunterladen, Anschrift und Kontakt
+noch nie: Ohne Konto am Eintrag ist nicht erkennbar, welcher Elternteil fragt. Das verhindert, dass ein Umzug ungewollt bekannt wird.
 
 ### Aufnahmeantrag (Teil D)
 

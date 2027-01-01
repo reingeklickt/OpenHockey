@@ -16,8 +16,8 @@ const HIDDEN = "hinterlegt, Auskunft über den Verein";
 
 /**
  * Auskunft (Art. 15 DSGVO) zu Adresseinträgen einer Person. Andere Personen stehen nur mit Namen darin. `forParent` (F12): Ein Elternteil lädt
- * sie für das Kind. Ist die Anschrift verborgen oder haben die Sorgeberechtigten nicht alle dieselbe, steht statt Anschrift und Kontakt
- * ein Hinweis: Sonst verriete die Auskunft den Umzug eines getrennten Elternteils.
+ * sie für das Kind. Anschrift und Kontakt stehen dann nie darin: Bis Sorgeberechtigte ein Konto am Eintrag haben (Teil C), weiß niemand, wer von
+ * ihnen fragt, und die Auskunft verriete sonst den Umzug eines getrennten Elternteils.
  */
 export async function addressEntryExport(q: Db | Tx, where: SQL, forParent = false) {
   const rows = await q.select({ e: s.addressEntries, club: s.clubs.name, name: s.addressEntryPeople.name, birthDate: s.addressEntryPeople.birthDate, family: s.families.name })
@@ -31,19 +31,17 @@ export async function addressEntryExport(q: Db | Tx, where: SQL, forParent = fal
       .innerJoin(s.areas, eq(s.areas.id, s.membershipAreas.areaId)).where(eq(s.membershipAreas.entryId, e.id)).orderBy(s.membershipAreas.validFrom);
     const labels = await q.select({ label: s.addressLabels.name, until: s.entryLabels.until }).from(s.entryLabels)
       .innerJoin(s.addressLabels, eq(s.addressLabels.id, s.entryLabels.labelId)).where(eq(s.entryLabels.entryId, e.id));
-    const g = s.addressEntries;
-    const guardians = await q.select({ name: s.addressEntryPeople.name, home: sql<string>`lower(concat_ws('|', ${g.street}, ${g.postalCode}, ${g.city}, ${g.country}))` }).from(s.entryGuardians)
-      .innerJoin(s.addressEntryPeople, eq(s.addressEntryPeople.id, s.entryGuardians.guardianEntryId)).innerJoin(g, eq(g.id, s.entryGuardians.guardianEntryId)).where(eq(s.entryGuardians.childEntryId, e.id));
+    const guardians = await q.select({ name: s.addressEntryPeople.name }).from(s.entryGuardians)
+      .innerJoin(s.addressEntryPeople, eq(s.addressEntryPeople.id, s.entryGuardians.guardianEntryId)).where(eq(s.entryGuardians.childEntryId, e.id));
     const guardianOf = await q.select({ name: s.addressEntryPeople.name }).from(s.entryGuardians)
       .innerJoin(s.addressEntryPeople, eq(s.addressEntryPeople.id, s.entryGuardians.childEntryId)).where(eq(s.entryGuardians.guardianEntryId, e.id));
     const keys = Object.keys(e.extra);
     const fields = keys.length ? await q.select({ id: s.entryFields.id, name: s.entryFields.name }).from(s.entryFields).where(and(eq(s.entryFields.clubId, e.clubId), inArray(s.entryFields.id, keys))) : [];
     const auditEvents = await q.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
       .where(and(eq(s.auditLog.clubId, e.clubId), sql`${s.auditLog.subject}->>'addressEntryId' = ${e.id}`)).orderBy(s.auditLog.at);
-    const hidden = forParent && (e.hideAddress || new Set(guardians.map((x) => x.home)).size > 1);
     const contact = { street: e.street, postalCode: e.postalCode, city: e.city, country: e.country, email: e.email, phone: e.phone };
     out.push({
-      club, name, birthDate, gender: e.gender, ...(hidden ? { address: HIDDEN } : contact), memberNumber: e.memberNumber,
+      club, name, birthDate, gender: e.gender, ...(forParent ? { address: HIDDEN } : contact), memberNumber: e.memberNumber,
       family, addressHidden: e.hideAddress, memberships, areas, labels, guardians: guardians.map((x) => x.name), guardianOf: guardianOf.map((x) => x.name),
       fields: fields.map((f) => ({ name: f.name, value: e.extra[f.id] })), inactiveSince: e.inactiveSince, deletesOn: deletesOn(e.inactiveSince), createdAt: e.createdAt, updatedAt: e.updatedAt, auditEvents,
     });

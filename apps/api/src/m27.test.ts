@@ -269,7 +269,7 @@ describe("M27: Verknüpfung mit einem Spieler (F1, F9)", () => {
     expect((await row(eBulk))!.firstName).toBe("Sammel");
   });
 
-  it("F12: Auskunft für Eltern verrät keine verborgene Anschrift und keinen Umzug nach einer Trennung", async () => {
+  it("F12: Auskunft für Eltern nennt nie die Anschrift des Kindes, sonst verriete sie den Umzug nach einer Trennung", async () => {
     const parentId = (await db.select().from(s.users).where(eq(s.users.email, "eltern1@dummy.test")))[0]!.id;
     const kid = await newPlayer("Getrennt");
     await db.insert(s.parentPlayerLinks).values({ parentUserId: parentId, playerId: kid, validFrom: inDays(-5) });
@@ -277,19 +277,10 @@ describe("M27: Verknüpfung mit einem Spieler (F1, F9)", () => {
     const home = { street: "Neue Str. 9", postalCode: "80331", city: "München", email: "kind@dummy.test", phone: "0123" };
     await admin.patch(`/address-entries/${entry}`).send(home).expect(200);
     const seen = async (agent: Agent) => JSON.parse((await agent.get(`/players/${kid}/export`).expect(200)).text).addressBook[0];
-    expect(await seen(parent)).toMatchObject(home);
-    await admin.patch(`/address-entries/${entry}`).send({ hideAddress: true }).expect(200);
+    // Ohne Haken und ohne Sorgeberechtigte im Adressbuch: Die API weiß nicht, welcher Elternteil fragt.
     for (const key of Object.keys(home)) expect(await seen(parent)).not.toHaveProperty(key);
     expect(await seen(parent)).toMatchObject({ name: "Getrennt Kufe", address: "hinterlegt, Auskunft über den Verein" });
     expect(await seen(admin)).toMatchObject(home);
-    // Ohne den Haken, aber die Sorgeberechtigten wohnen nicht zusammen.
-    await admin.patch(`/address-entries/${entry}`).send({ hideAddress: false }).expect(200);
-    const guardian = async (firstName: string, street: string) => (await admin.post("/address-entries").send({ kind: "person", firstName, lastName: "Kufe", guardianOf: entry, street, city: "München" }).expect(201)).body.id as string;
-    await guardian("Eins", "Neue Str. 9");
-    const two = await guardian("Zwei", "Alte Str. 1");
-    expect(await seen(parent)).not.toHaveProperty("street");
-    await admin.patch(`/address-entries/${two}`).send({ street: "neue str. 9" }).expect(200);
-    expect(await seen(parent)).toMatchObject(home);
   });
 
   it("Löschliste nach einer Wiederherstellung: gelöschter Eintrag und die damalige Wahl gelten", async () => {

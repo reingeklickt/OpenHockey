@@ -4890,7 +4890,7 @@
     "anschrift": "Address",
     "nichtHinterlegt": "Not on file",
     "anschriftVerbergen": "Hide address from other guardians",
-    "anschriftVerbergenHinweis": "For families living apart. Guardians then do not see the address and contact details in the data they download either.",
+    "anschriftVerbergenHinweis": "For separated families. Applies as soon as guardians can see details themselves.",
     "anschriftVerborgen": "The address stays hidden from other guardians.",
     "anschriftAuchFuer": "Also use this address for",
     "nameGiltFuerKader": "Name and date of birth also apply in the squad.",

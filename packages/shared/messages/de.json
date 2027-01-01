@@ -4890,7 +4890,7 @@
     "anschrift": "Anschrift",
     "nichtHinterlegt": "Nicht hinterlegt",
     "anschriftVerbergen": "Anschrift vor anderen Sorgeberechtigten verbergen",
-    "anschriftVerbergenHinweis": "Für getrennt lebende Familien. Sorgeberechtigte sehen Anschrift und Kontakt dann auch in der heruntergeladenen Auskunft nicht.",
+    "anschriftVerbergenHinweis": "Für getrennt lebende Familien. Gilt, sobald Sorgeberechtigte Angaben selbst sehen können.",
     "anschriftVerborgen": "Die Anschrift bleibt vor anderen Sorgeberechtigten verborgen.",
     "anschriftAuchFuer": "Anschrift auch übernehmen für",
     "nameGiltFuerKader": "Name und Geburtsdatum gelten auch im Kader.",
