@@ -31,7 +31,7 @@ const TIMEOUT_MS = 15_000;
 const MAX_BYTES = 5 * 1024 * 1024;
 
 /** Wartezeit aus `Retry-After` (Sekunden oder Datum), sonst null. */
-function retryAfter(v: string | null, now = Date.now()): number | null {
+export function retryAfter(v: string | null, now = Date.now()): number | null {
   if (!v) return null;
   const ms = /^\d+$/.test(v) ? Number(v) * 1000 : Date.parse(v) - now;
   return Number.isFinite(ms) && ms > 0 ? ms : null;
@@ -58,7 +58,7 @@ export async function getJson<T extends z.ZodType>(url: URL, headers: Record<str
   return r.data;
 }
 
-async function readLimited(res: Response): Promise<string> {
+export async function readLimited(res: Response): Promise<string> {
   const parts: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of res.body ?? []) {

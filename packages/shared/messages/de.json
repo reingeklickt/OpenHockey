@@ -65,7 +65,8 @@
       "protokoll": "Protokoll",
       "erweiterungenVerwalten": "Erweiterungen",
       "testverein": "Testverein",
-      "vereinskonto": "Vereinskonto"
+      "vereinskonto": "Vereinskonto",
+      "vereinskalender": "Vereinskalender"
     },
     "zweiterFaktorFehlt": "In deinem Verein sind sensible Daten freigeschaltet. Ein Teil deiner Rechte ruht, bis dein Konto einen zweiten Faktor hat.",
     "zweitenFaktorEinrichten": "Zweiten Faktor einrichten"
@@ -3873,7 +3874,8 @@
       "protokoll": "Wer wann was geändert hat, auch als Datei",
       "erweiterungenVerwalten": "Zusatzprogramme, die der Betreiber installiert hat",
       "testverein": "Verein mit Testdaten neben dem eigenen anlegen",
-      "vereinskonto": "Google Workspace oder Microsoft 365 anbinden"
+      "vereinskonto": "Google Workspace oder Microsoft 365 anbinden",
+      "vereinskalender": "Termine aller Teams im Google- oder Microsoft-Kalender des Vereins"
     }
   },
   "leistung": {
@@ -4728,7 +4730,9 @@
       "privacy_erase_decline": "Löschantrag abgelehnt",
       "privacy_erase_bulk": "Ehemalige anonymisiert {count, plural, one {(1 Spieler)} other {({count} Spieler)}}",
       "club_settings_office": "Zugang zum Vereinskonto gespeichert",
-      "club_settings_office_remove": "Zugang zum Vereinskonto entfernt"
+      "club_settings_office_remove": "Zugang zum Vereinskonto entfernt",
+      "club_settings_office_calendar_connect": "Vereinskalender verbunden",
+      "club_settings_office_calendar_remove": "Vereinskalender getrennt"
     }
   },
   "datenschutzStand": {
@@ -4847,7 +4851,38 @@
       "entfernen": "Zugang entfernen",
       "entfernt": "Entfernt.",
       "entfernenTitel": "{anbieter} entfernen?",
-      "entfernenText": "Alle Verknüpfungen mit diesem Anbieter werden gelöscht, Anmeldungen darüber enden sofort. Die Konten und Passwörter in OpenHockey bleiben."
+      "entfernenText": "Alle Verknüpfungen mit diesem Anbieter werden gelöscht, Anmeldungen darüber enden sofort. Die Konten und Passwörter in OpenHockey bleiben.",
+      "kalenderEndet": "Der verbundene Vereinskalender wird getrennt, die Termine dort bleiben stehen."
+    },
+    "kalender": {
+      "titel": "Kalender beim Anbieter",
+      "text": "OpenHockey legt im Kalender des Vereins einen eigenen Kalender an und gleicht ihn alle fünf Minuten ab. Wer ihn dort sehen darf, stellt ihr beim Anbieter ein. Nehmt dafür ein Funktionskonto des Vereins, kein persönliches.",
+      "anleitung": "Anleitung öffnen",
+      "inhalt": "Übertragen werden Art, Team, Zeit und Ort, dazu ein Link zum Termin. Nie Namen, Notizen oder Zusagen. Termine nur für Teilgruppen oder Nominierte fehlen. Änderungen im Kalender selbst wirken nicht auf OpenHockey. Schaltet ihr das Modul aus, bleibt der letzte Stand dort stehen.",
+      "ohneZugang": "Dafür braucht OpenHockey zuerst den Zugang beim Anbieter.",
+      "zumZugang": "Zugang eintragen",
+      "nichtVerbunden": "Nicht verbunden.",
+      "verbunden": "Verbunden mit {konto} seit {datum}.",
+      "ohneAdresse": "einem Vereinskonto",
+      "stand": "Zuletzt abgeglichen: {zeit}. {n, plural, =0 {Noch keine Termine} one {Ein Termin} other {# Termine}} im Kalender.",
+      "nochNie": "Der erste Abgleich beginnt in den nächsten Minuten.",
+      "offen": "{n, plural, one {Ein Termin folgt} other {# Termine folgen}} in den nächsten Läufen.",
+      "stoerung": {
+        "reauth": "{anbieter} nimmt den Zugang nicht mehr an. Der letzte Stand bleibt dort stehen, bis ihr neu verbindet.",
+        "unavailable": "{anbieter} ist gerade nicht erreichbar. OpenHockey versucht es von selbst wieder.",
+        "gone": "Den Kalender von OpenHockey gibt es bei {anbieter} nicht mehr. Verbindet neu, dann entsteht ein neuer."
+      },
+      "verbinden": "Kalender verbinden",
+      "neuVerbinden": "Neu verbinden",
+      "jetzt": "Jetzt abgleichen",
+      "trennen": "Trennen",
+      "loeschen": "Trennen und Kalender löschen",
+      "trennenTitel": "Kalender bei {anbieter} trennen?",
+      "trennenBehalten": "Die Termine bleiben im Kalender stehen, OpenHockey ändert sie aber nicht mehr.",
+      "trennenLoeschen": "OpenHockey löscht seinen Kalender beim Anbieter mit allen Einträgen, auch solchen, die dort jemand von Hand ergänzt hat.",
+      "getrennt": "Getrennt.",
+      "fertig": "Der Kalender ist mit {konto} verbunden. Die Termine erscheinen dort in den nächsten Minuten.",
+      "zurueck": "Zum Vereinskalender"
     }
   }
 }

@@ -2602,7 +2602,7 @@ export const officeIdentities = pgTable(
   ],
 );
 
-/** M26: begonnene Anmeldung (`login`) oder Verknüpfung (`link`, dann mit Person) beim Anbieter. Gilt einmal und zehn Minuten. */
+/** M26: begonnene Anmeldung (`login`), Verknüpfung (`link`) oder Kalender-Verbindung (`calendar`) beim Anbieter, die letzten beiden mit Person. Gilt einmal und zehn Minuten. */
 export const officeStates = pgTable(
   "office_states",
   {
@@ -2618,7 +2618,7 @@ export const officeStates = pgTable(
   (t) => [
     index("office_states_expires_idx").on(t.expiresAt),
     foreignKey({ name: "office_states_account_fk", columns: [t.clubId, t.provider], foreignColumns: [officeAccounts.clubId, officeAccounts.provider] }).onDelete("cascade"),
-    check("office_states_purpose", sql`(${t.purpose} = 'login' AND ${t.userId} IS NULL) OR (${t.purpose} = 'link' AND ${t.userId} IS NOT NULL)`),
+    check("office_states_purpose", sql`(${t.purpose} = 'login' AND ${t.userId} IS NULL) OR (${t.purpose} IN ('link', 'calendar') AND ${t.userId} IS NOT NULL)`),
   ],
 );
 
@@ -2632,3 +2632,54 @@ export const officePendingSignIns = pgTable("office_pending_sign_ins", {
   identityId: uuid("identity_id").notNull(),
   expiresAt: ts("expires_at").notNull(),
 });
+
+/**
+ * M26 Teil B: Vereinskalender beim Anbieter, von OpenHockey angelegt und nur beschrieben. `account_subject`/`account_label`: Konto, in dem er liegt
+ * (am besten ein Funktionskonto des Vereins). `locked_until`: Ein Lauf arbeitet gerade. `pending`: So viele Termine fehlten nach dem letzten Lauf noch.
+ */
+export const officeCalendars = pgTable(
+  "office_calendars",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull(),
+    provider: text("provider").notNull(),
+    calendarId: text("calendar_id").notNull(),
+    accountSubject: text("account_subject").notNull(),
+    accountLabel: text("account_label").notNull(),
+    refreshTokenEnc: text("refresh_token_enc").notNull(),
+    /** Sprache der Titel, aus dem Konto der Person, die verbunden hat. */
+    locale: text("locale").notNull().default("de"),
+    connectedAt: ts("connected_at").notNull().defaultNow(),
+    connectedBy: uuid("connected_by").references(() => users.id, { onDelete: "set null" }),
+    nextSyncAt: ts("next_sync_at").notNull().defaultNow(),
+    lockedUntil: ts("locked_until"),
+    lastSyncAt: ts("last_sync_at"),
+    /** Letzter gelungener Aufruf beim Anbieter; ohne Änderungen fragt OpenHockey einmal am Tag nach. */
+    checkedAt: ts("checked_at"),
+    pending: integer("pending").notNull().default(0),
+    lastError: text("last_error"),
+    failingSince: ts("failing_since"),
+    notifiedAt: ts("notified_at"),
+  },
+  (t) => [
+    uniqueIndex("office_calendars_provider_idx").on(t.clubId, t.provider),
+    index("office_calendars_due_idx").on(t.nextSyncAt),
+    foreignKey({ name: "office_calendars_account_fk", columns: [t.clubId, t.provider], foreignColumns: [officeAccounts.clubId, officeAccounts.provider] }).onDelete("cascade"),
+    check("office_calendars_error", sql`${t.lastError} IN ('reauth', 'unavailable', 'gone')`),
+  ],
+);
+
+/**
+ * M26 Teil B: welcher Termin als welcher Eintrag im Vereinskalender steht. `event_id` ohne Fremdschlüssel, damit ein gelöschter Termin auffällt.
+ * `remote_id` leer: Das Anlegen hat begonnen, die Antwort fehlt noch; der nächste Lauf sucht den Eintrag erst, bevor er ihn anlegt.
+ */
+export const officeCalendarEvents = pgTable(
+  "office_calendar_events",
+  {
+    calendarId: uuid("calendar_id").notNull().references(() => officeCalendars.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id").notNull(),
+    remoteId: text("remote_id"),
+    contentHash: text("content_hash").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.calendarId, t.eventId] })],
+);

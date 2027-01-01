@@ -98,6 +98,51 @@ test.describe.serial("M26: Anmeldung mit dem Vereinskonto", () => {
     await expect(section.getByText("Google Workspace: nicht verknüpft")).toBeVisible();
   });
 
+  test("Admin verbindet den Vereinskalender, gleicht ab und trennt ihn wieder", async ({ page }) => {
+    const remote = async (set?: object): Promise<{ calendars: Record<string, string>[][] }> => (await (set ? page.request.put(`${OFFICE_URL}/calendar`, { data: set }) : page.request.get(`${OFFICE_URL}/calendar`))).json();
+    await login(page, users.admin);
+    await page.goto("/verwaltung/module");
+    await switchModule(page, /^Vereinskalender beim Anbieter/, true);
+    await page.goto("/verwaltung/module/office_calendar");
+    const box = page.getByRole("group", { name: "Google Workspace" });
+    await expect(box.getByText("Nicht verbunden.")).toBeVisible();
+    await person(page, { subject: "kalender", label: "kalender@verein.example", cancel: true });
+    await box.getByRole("button", { name: "Kalender verbinden" }).click();
+    await expect(page.getByText("Die Anmeldung beim Anbieter wurde abgebrochen.")).toBeVisible();
+    await page.getByRole("link", { name: "Zum Vereinskalender" }).click();
+    await person(page, { subject: "kalender", label: "kalender@verein.example" });
+    await box.getByRole("button", { name: "Kalender verbinden" }).click();
+    await expect(page.getByText(/^Der Kalender ist mit kalender@verein\.example verbunden\./)).toBeVisible();
+    expect(new URL(page.url()).search).toBe("");
+    await page.getByRole("link", { name: "Zum Vereinskalender" }).click();
+    await box.getByRole("button", { name: "Jetzt abgleichen" }).click();
+    await expect(box.getByText(/Zuletzt abgeglichen: .* im Kalender\./)).toBeVisible();
+    const [events] = (await remote()).calendars;
+    expect(events!.length).toBeGreaterThan(0);
+    expect(Object.keys(events![0]!)).not.toContain("attendees");
+    await shot(page, "kalender");
+    await page.setViewportSize({ width: 375, height: 800 });
+    await noSideScroll(page);
+    await shot(page, "kalender-handy");
+
+    await remote({ refuse: true });
+    await box.getByRole("button", { name: "Jetzt abgleichen" }).click();
+    await expect(box.getByText(/Google Workspace nimmt den Zugang nicht mehr an/)).toBeVisible();
+    await shot(page, "kalender-stoerung");
+    await remote({ refuse: false });
+    await box.getByRole("button", { name: "Neu verbinden" }).click();
+    await page.getByRole("link", { name: "Zum Vereinskalender" }).click();
+    await expect(box.getByText(/nimmt den Zugang nicht mehr an/)).toHaveCount(0);
+    expect((await remote()).calendars).toHaveLength(1);
+
+    await box.getByRole("button", { name: "Trennen und Kalender löschen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Trennen und Kalender löschen" }).click();
+    await expect(box.getByText("Nicht verbunden.")).toBeVisible();
+    expect((await remote()).calendars).toHaveLength(0);
+    await page.goto("/verwaltung/module");
+    await switchModule(page, /^Vereinskalender beim Anbieter/, false);
+  });
+
   test("Admin entfernt den Zugang, danach ist der Knopf weg", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/verwaltung/module/office");

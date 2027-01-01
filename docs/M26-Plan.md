@@ -1,6 +1,6 @@
 # M26 Vereinskonto bei Google Workspace und Microsoft 365
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teile 0 und A gebaut (Abweichungen: Abschnitt 16), Teil B folgt. Baut auf M6 (Kalender-Abo), M23 (Anschlüsse) und dem
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teile 0, A und B gebaut (Abweichungen: Abschnitte 16 und 17). Baut auf M6 (Kalender-Abo), M23 (Anschlüsse) und dem
 Mailversand über Microsoft 365 auf. Alles Heutige bleibt: OpenHockey läuft weiter ganz ohne Google oder Microsoft.
 
 ## 1. Auftrag
@@ -279,7 +279,7 @@ Testmandanten (Google Workspace, Microsoft 365) vor der Freigabe.
 - [x] **T3 (P1)** Teil A, zuerst: Endpunkt in Better Auth, zweiter Faktor, Einschränkung über den zweiten Schritt hinweg, festes Ende (F2, F10, F11), mit Tests
 - [x] **T4 (P1)** Teil A: `sessionClubs()` an beiden Stellen, kontoweite Routen gesperrt, außer freigegeben (F4, F5, F12, F13)
 - [x] **T5 (P1)** Teil A: verknüpfen, anmelden, trennen, Wechsel der Domain (F3, F16), Seiten, Unterlagen zum Datenschutz
-- [ ] **T6 (P1)** Teil B: Kalender verbinden, Vergleich, Störungen (F6, F7, F9, F14, F15), Unterlagen zum Datenschutz
+- [x] **T6 (P1)** Teil B: Kalender verbinden, Vergleich, Störungen (F6, F7, F9, F14, F15), Unterlagen zum Datenschutz
 - [ ] **T7 (P1)** Durchlauf mit echten Testmandanten, danach `/security-review` und `/qa`
 
 Keine neue Abhängigkeit (Abschnitt 16).
@@ -297,7 +297,18 @@ Anleitung für Admins: [Vereinskonto](Vereinskonto.md). Anders als geplant:
 - **Kein neuer Kalender-Link** in so einer Sitzung (Fund aus `/security-review`): Der Link gilt ohne Anmeldung weiter und überlebte sonst das Ende nach 24 Stunden.
 - **Spalten der Sitzung:** `office_identity_id` und `office_expires_at`. Der Verein folgt aus der Verknüpfung; endet sie, endet die Sitzung.
 
-## 16. Abgleich mit dem Bestand
+## 17. Gebaut: Teil B
+
+Anleitung für Admins: [Vereinskonto, Abschnitt 5](Vereinskonto.md#5-vereinskalender). Anders als geplant:
+
+- **Microsoft ohne `transactionId`:** Sie schützt nur kurz vor doppeltem Anlegen. Stattdessen merkt sich OpenHockey das Anlegen vorher und sucht den Eintrag nach einer verlorenen Antwort über eine unsichtbare Angabe am Termin. Ob der Filter auf dem eigenen Kalender so greift wie beschrieben, zeigt erst T7.
+- **Hinweis „Änderungen nur in OpenHockey“ am Termin** statt am Kalender: Bei Microsoft hat ein Kalender keine Beschreibung.
+- **Kalender gelöscht** ist ein eigener Zustand (`gone`), damit Admins den richtigen Rat bekommen. Ohne Änderungen fragt OpenHockey einmal am Tag nach; das hält auch den Zugang am Leben.
+- **Neu verbinden mit demselben Konto** behält den Kalender und seine Freigaben.
+- **Termine stehen als „frei“** und ohne Erinnerung im Kalender, sonst wäre das verbundene Konto dauernd belegt.
+- **Trennen mit Löschen** löscht den ganzen Kalender. Gelingt das beim Anbieter nicht, bleibt er verbunden und die Seite sagt es.
+
+## 18. Abgleich mit dem Bestand
 
 ```
 REALITY: premise-table pass Zweiter Faktor greift nur auf drei Pfaden, mit einem Versuch bestätigt apps/api/src/auth.ts:76
