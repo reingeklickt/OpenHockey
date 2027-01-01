@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 import { and, count, eq, gt, inArray, isNull, lte, notExists, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ADMIN_AUDIT_CATEGORIES, can, isSwitchable, localDate, MODULE_IDS, SENSITIVE_MODULES, type ActorContext, type AdminAuditCategory } from "@openhockey/shared";
+import { ADMIN_AUDIT_CATEGORIES, can, isSwitchable, localDate, MFA_MODULES, MODULE_IDS, type ActorContext, type AdminAuditCategory } from "@openhockey/shared";
 import { mfaEnforced, schema as s, staffActiveAt, type Db } from "@openhockey/db";
 import { adminAudit, auditCursor } from "./admin-audit";
 import { describePeople, FAILED_MAIL_WINDOW_MS } from "./admin.controller";
@@ -56,7 +56,7 @@ export class AdminCenterController {
     const [club] = await this.db.select({ tz: s.clubs.timezone }).from(s.clubs).where(eq(s.clubs.id, a.clubId));
     const today = localDate(now, club!.tz);
     const former = months ? await formerSince(this.db, players, now, club!.tz) : new Map<string, string>();
-    const sensitive = SENSITIVE_MODULES.filter((m) => a.modules.has(m));
+    const sensitive = MFA_MODULES.filter((m) => a.modules.has(m));
     const mfaRequired = mfaEnforced() && sensitive.length > 0;
     const withoutTwoFactor = await n(this.db.select({ n: count() }).from(s.clubRoles).innerJoin(s.users, eq(s.users.id, s.clubRoles.userId))
       .where(and(eq(s.clubRoles.clubId, a.clubId), eq(s.clubRoles.role, "admin"), eq(s.users.twoFactorEnabled, false))));

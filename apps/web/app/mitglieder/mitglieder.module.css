@@ -1,0 +1,25 @@
+/* M27 Mitglieder und Adressen. Listen und Formulare aus verwaltung.module.css, Tokens aus tokens.css (DESIGN.md). */
+
+.lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+.filters { display: grid; gap: 0 var(--space-md); }
+@media (min-width: 640px) { .filters { grid-template-columns: repeat(2, 1fr); } }
+.count { margin: 0 0 var(--space-sm); color: var(--c-muted); font-size: 14px; }
+.pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
+.facts { display: grid; gap: var(--space-md) var(--space-lg); margin: 0; }
+.card { margin: 0 0 var(--space-md); }
+@media (min-width: 640px) { .facts { grid-template-columns: repeat(2, 1fr); } }
+.facts dt { color: var(--c-muted); font-size: 14px; line-height: 1.45; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.choices { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }
+.choices legend { padding: 0; font-size: 14px; font-weight: 600; }
+.check { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--tint); }
+.withDate { display: grid; gap: 0 var(--space-md); align-items: end; }
+@media (min-width: 640px) { .withDate { grid-template-columns: 1fr 220px; } }
+.found { margin: 0 0 var(--space-md); padding: 0; list-style: none; border: 1px solid var(--c-separator); border-radius: var(--radius-md); overflow: hidden; }
+.found li + li { border-top: 1px solid var(--c-separator); }
+.found button { display: block; width: 100%; min-height: 44px; padding: var(--space-sm) var(--space-md); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.found button:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); }
+.picked { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: 0 0 var(--space-md); }
+.add { margin-top: var(--space-md); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: var(--space-md) 0; }

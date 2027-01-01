@@ -18,6 +18,8 @@ interface Results {
   announcements: { id: string; title: string; createdAt: string }[];
   /** M22: Partner des Vereins (mit Partner-Rechten alle, sonst wie in „Wer ist wer“). */
   partners?: { id: string; name: string; kind: string; href: string }[];
+  /** M27: Einträge im Adressbuch (nur mit `member:view`). */
+  members?: { id: string; name: string; city: string | null }[];
   /** M13: Übungen aus dem Katalog (nur für den Trainerstab, wenn das Modul an ist). */
   exercises?: { id: string; title: string; tags: string[] }[];
 }
@@ -59,7 +61,7 @@ export default function Suche() {
   // Ziel eines Teams: sein Kader, sonst die Seite „Team“. Alte Saisons haben keine eigene Seite, der Treffer ist dann nur Auskunft.
   const kader = kaderTeams(me);
   const teamHref = (id: string, archived: boolean) => (archived ? undefined : kader.some((x) => x.id === id) ? `/kader?team=${id}` : "/team");
-  const empty = !pages.length && res && !res.teams.length && !res.events.length && !res.players.length && !res.people.length && !res.announcements.length && !res.exercises?.length && !res.partners?.length;
+  const empty = !pages.length && res && !res.teams.length && !res.events.length && !res.players.length && !res.people.length && !res.announcements.length && !res.exercises?.length && !res.partners?.length && !res.members?.length;
 
   return (
     <Shell title={tr("suche")}>
@@ -81,6 +83,7 @@ export default function Suche() {
           ))}</GroupedList>}
           {res.players.length > 0 && <GroupedList title={tr("spieler")}>{res.players.map((p) => <Row key={p.id} href={`/spieler/${p.id}`} sub={p.teamName ?? tr("keinLaufendesTeam")}>{p.name}</Row>)}</GroupedList>}
           {res.people.length > 0 && <GroupedList title={tr("personen")}>{res.people.map((p) => <Row key={p.userId} href={p.href} sub={p.detail}>{p.name}</Row>)}</GroupedList>}
+          {!!res.members?.length && <GroupedList title={tr("mitglieder")}>{res.members.map((x) => <Row key={x.id} href={`/mitglieder/${x.id}`} sub={x.city ?? undefined}>{x.name}</Row>)}</GroupedList>}
           {!!res.partners?.length && <GroupedList title={tr("partner")}>{res.partners.map((x) => <Row key={x.id} href={x.href} sub={kind(x.kind)}>{x.name}</Row>)}</GroupedList>}
           {!!res.exercises?.length && <GroupedList title={tr("uebungen")}>{res.exercises.map((x) => <Row key={x.id} href={`/training/uebung/${x.id}`} sub={x.tags.join(", ") || undefined}>{x.title}</Row>)}</GroupedList>}
           {res.announcements.length > 0 && <GroupedList title={tr("mitteilungen")}>{res.announcements.map((a) => <Row key={a.id} href={`/mitteilungen/${a.id}`} sub={fmt(a.createdAt, tz)}>{a.title}</Row>)}</GroupedList>}

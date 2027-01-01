@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as f from "./fixtures";
 import { activeModules, SENSITIVE_MODULES, type ModuleId } from "./modules";
-import { can, grantsOf, mfaRequired, ROLE_PERMISSIONS, SENSITIVE_ACTIONS, teamsWithAction, visiblePlayerIds, type Action, type ActorContext } from "./permissions";
+import { can, grantsOf, MFA_ACTIONS, mfaRequired, ROLE_PERMISSIONS, SENSITIVE_ACTIONS, teamsWithAction, visiblePlayerIds, type Action, type ActorContext } from "./permissions";
 
 /** #324: Matrix Rolle × Bereich × zweiter Faktor. */
 const withModules = (a: ActorContext, on: ModuleId[], mfaMissing = false): ActorContext =>
@@ -39,6 +39,21 @@ describe("zweiter Faktor in den Rechten", () => {
     expect(lost).toEqual([...full].filter((x) => x in SENSITIVE_ACTIONS).sort());
     expect(lost.length).toBeGreaterThan(0);
     expect(teamsWithAction(withModules(actor, ["wellness"], true), "event:view")).toEqual(new Set([f.U11]));
+  });
+
+  // M27 (F2): Das Adressbuch verlangt den zweiten Faktor, ohne ein Bereich mit Gesundheitsdaten zu sein.
+  it("Adressbuch: Admins und Gruppen mit Adressbuch-Recht, sonst niemand", () => {
+    const office: ActorContext = { ...f.nobody, userId: "u-office", groupIds: ["g-office"], groupGrants: [{ groupId: "g-office", teamId: null, actions: new Set<Action>(["member:view", "member:manage", "partner:view"]) }] };
+    expect(mfaRequired(withModules(f.admin, ["members"]))).toBe(true);
+    expect(mfaRequired(withModules(office, ["members"]))).toBe(true);
+    expect(mfaRequired(withModules(office, []))).toBe(false);
+    expect(mfaRequired(withModules(f.coachU11, ["members"]))).toBe(false);
+    const club = { type: "club", clubId: f.CLUB } as const;
+    const resting = withModules(office, ["members"], true);
+    expect(can(withModules(office, ["members"]), "member:manage", club, f.NOW)).toBe(true);
+    for (const x of ["member:view", "member:manage"] as const) { expect(x in MFA_ACTIONS).toBe(true); expect(can(resting, x, club, f.NOW)).toBe(false); }
+    expect(can(resting, "partner:view", club, f.NOW)).toBe(true);
+    expect(grantsOf(withModules(f.admin, ["members"], true))).toEqual([]);
   });
 
   it("eigene Kinder bleiben sichtbar", () => {

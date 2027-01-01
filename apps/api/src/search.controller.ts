@@ -5,6 +5,7 @@ import { can, PARTNER_KINDS, searchQuerySchema, teamsWithAction, visiblePlayerId
 import { schema as s, type Db } from "@openhockey/db";
 import { readableWhere } from "./announcement-access";
 import { teamEventsCond } from "./event-access";
+import { seesMembers } from "./address-book";
 import { AuthGuard } from "./auth.guard";
 import { parse, requireActor } from "./http";
 import { orgGroupVisible } from "./organigramm.controller";
@@ -39,10 +40,10 @@ export class SearchController {
     const { q } = parse(searchQuerySchema, { q: raw ?? "" });
     const p = likePattern(q);
     const now = new Date();
-    const [teams, events, players, people, announcements, exercises, partners] = await Promise.all([
-      this.teams(a, p, now), this.events(a, q, p, now), this.players(a, q, now), this.people(a, q, p, now), this.announcements(a, p, now), this.exercises(a, p), this.partners(a, q, p, now),
+    const [teams, events, players, people, announcements, exercises, partners, members] = await Promise.all([
+      this.teams(a, p, now), this.events(a, q, p, now), this.players(a, q, now), this.people(a, q, p, now), this.announcements(a, p, now), this.exercises(a, p), this.partners(a, q, p, now), this.members(a, q, p),
     ]);
-    return { teams, events, players, people, announcements, exercises, partners };
+    return { teams, events, players, people, announcements, exercises, partners, members };
   }
 
   private teamScope(a: ActorContext, now: Date): SQL {
@@ -154,6 +155,14 @@ export class SearchController {
     return (await publicPartners(this.db, a, now))
       .filter((x) => named.includes(x.kind) || [x.name, known.includes(x.kind) ? "" : x.kind, ...x.contacts.map((c) => c.name)].some((v) => v.toLowerCase().includes(needle)))
       .slice(0, SEARCH_LIMIT).map((x) => ({ id: x.id, name: x.name, kind: x.kind, href: "/verein" }));
+  }
+
+  /** M27: Adressbuch nach Name oder Mitgliedsnummer, mit demselben Recht wie die Liste. */
+  private async members(a: ActorContext, q: string, p: string) {
+    if (!seesMembers(a)) return [];
+    const { addressEntries: e, addressEntryPeople: v } = s;
+    return this.db.select({ id: e.id, name: v.name, city: e.city }).from(e).innerJoin(v, eq(v.id, e.id))
+      .where(and(eq(e.clubId, a.clubId), or(nameMatches(v.name, q), ilike(e.memberNumber, p)))).orderBy(asc(v.sortName)).limit(SEARCH_LIMIT);
   }
 
   private async announcements(a: ActorContext, p: string, now: Date) {

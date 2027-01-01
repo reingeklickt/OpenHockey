@@ -455,7 +455,7 @@ describe("Sicherheit", () => {
     const { module } = appModule(loadConfig({ DATABASE_URL: URL_, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" }));
     const { ModulesController } = await import("./modules");
     const mod = await Test.createTestingModule({ imports: [module] }).compile();
-    const list = mod.get(ModulesController).list({ actor: { clubId: "x", userId: "x", modules: new Set(), clubRoles: [], staff: [], groupIds: [], parentLinks: [], groupGrants: [] }, user: {} });
+    const list = await mod.get(ModulesController).list({ actor: { clubId: "x", userId: "x", modules: new Set(), clubRoles: [], staff: [], groupIds: [], parentLinks: [], groupGrants: [] }, user: {} });
     expect(list.modules.find((m: { id: string }) => m.id === "connections")!.state).toBe("planned");
     await mod.close();
   });
