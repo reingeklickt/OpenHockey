@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Clock, Lock } from "lucide-react";
 import { MODULE_AREAS, type ModuleArea, type ModuleId } from "@openhockey/shared";
 import { api } from "./api";
@@ -22,19 +22,32 @@ export function useModules() {
   const [msg, setMsg] = useState<{ id: string; ok: boolean; text: string } | null>(null);
   const loading = useSectionLoad();
   const confirm = useConfirm();
-  const load = () => api<{ modules: ModuleRow[] }>("/club/modules").then((r) => setRows(r.modules)).catch(loading.fail);
+  const latest = useRef(0);
+  // Nur die jüngste Anfrage zählt, sonst stellt eine späte ältere Antwort einen Schalter zurück.
+  const fetchRows = async () => {
+    const mine = ++latest.current;
+    const r = await api<{ modules: ModuleRow[] }>("/club/modules");
+    if (mine === latest.current) setRows(r.modules);
+  };
+  const load = () => fetchRows().catch(loading.fail);
+  const busy = useRef(new Set<ModuleId>());
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = async (id: ModuleId, enabled: boolean) => {
+    if (busy.current.has(id)) return;
+    busy.current.add(id);
     setMsg(null);
     // Ohne zweiten Faktor ruhen danach Rechte. Wen das trifft, soll vorher klar sein.
     const names = rows?.find((r) => r.id === id)?.withoutTwoFactor ?? [];
-    if (enabled && names.length && !(await confirm({ title: t("ohneFaktorTitel"), confirm: t("einschalten"), message: t("ohneFaktorText", { n: names.length, names: names.join(", ") }) }))) return;
+    if (enabled && names.length && !(await confirm({ title: t("ohneFaktorTitel"), confirm: t("einschalten"), message: t("ohneFaktorText", { n: names.length, names: names.join(", ") }) }))) { busy.current.delete(id); return; }
     try {
       await api(`/club/modules/${id}`, { method: "PUT", body: { enabled } });
       // Neu laden statt selbst rechnen: Mit dem Hauptmodul kommen auch Untermodule zurück, deren Schalter an geblieben ist.
-      await load();
-      setMsg({ id, ok: true, text: t("gespeichertDieNavigationPasst") });
+      // Scheitert nur das, bleibt die Liste stehen: Gespeichert ist die Änderung trotzdem.
+      const fresh = await fetchRows().then(() => true, () => false);
+      if (!fresh) setRows((old) => old && old.map((r) => (r.id === id ? { ...r, enabled } : r)));
+      setMsg({ id, ok: true, text: t(fresh ? "gespeichertDieNavigationPasst" : "gespeichertListeAlt") });
     } catch (e) { setMsg({ id, ok: false, text: e instanceof Error ? e.message : t("dasHatNichtGeklappt") }); }
+    finally { busy.current.delete(id); }
   };
   return { rows, msg, toggle, loading, load };
 }

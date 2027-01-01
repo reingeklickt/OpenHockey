@@ -2587,6 +2587,7 @@
   },
   "module": {
     "gespeichertDieNavigationPasst": "Gespeichert. Die Navigation passt sich beim nächsten Seitenaufruf an.",
+    "gespeichertListeAlt": "Gespeichert. Die Liste ließ sich nicht neu laden, öffne die Seite bitte noch einmal.",
     "dasHatNichtGeklappt": "Das hat nicht geklappt.",
     "bereiche": "Module",
     "bereicheDesVereins": "Module des Vereins",
@@ -4635,7 +4636,7 @@
     "dateiname": "openhockey-protokoll.csv",
     "leer": "Noch keine Einträge.",
     "mehrLaden": "Mehr laden",
-    "werSieht": "Nur Admins. Das Protokoll zeigt Änderungen in der Verwaltung, keine Zusagen, Anwesenheit, Gesundheits- oder Leistungsdaten. Einträge werden nach 12 Monaten gelöscht, Nachweise über Löschungen später.",
+    "werSieht": "Nur Admins. Das Protokoll zeigt Änderungen in der Verwaltung, keine Zusagen, Anwesenheit, Gesundheits- oder Leistungsdaten. Einträge werden in der Regel nach 12 Monaten gelöscht, bestimmte Nachweise zum Datenschutz erst am Ende des dritten Folgejahres.",
     "kategorie": {
       "people": "Personen und Rollen",
       "teams": "Teams, Spieler und Saison",
@@ -4778,8 +4779,9 @@
     "monate": "{n} Monate",
     "keineFrist": "Keine Frist",
     "protokoll": "Protokoll der Verwaltung",
-    "protokollText": "Jede Änderung mit Person und Zeitpunkt",
-    "tage": "{n} Tage"
+    "protokollText": "Änderungen in der Verwaltung mit Person und Zeitpunkt. Bestimmte Nachweise zum Datenschutz bleiben bis zum Ende des {jahre}. Folgejahres.",
+    "inDerRegelTage": "In der Regel {n} Tage",
+    "nichtAktualisiert": "Der Stand konnte nicht aktualisiert werden und ist vielleicht veraltet."
   },
   "person": {
     "konto": "Konto",

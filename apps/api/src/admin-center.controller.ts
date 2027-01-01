@@ -14,7 +14,7 @@ import { formerReviewMonths, formerSince, reviewDueOn } from "./former";
 import { parse, requireActor, uuidPipe } from "./http";
 import { memberSummary } from "./person-list";
 import { requestLocale } from "./i18n-filter";
-import { AUDIT_RETENTION_DAYS } from "./retention";
+import { AUDIT_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
 import { csvCell } from "./csv-import";
 import { DB } from "./tokens";
 
@@ -79,7 +79,7 @@ export class AdminCenterController {
       people: { total: people.total, invited: people.invited }, teams: await n(this.db.select({ n: count() }).from(s.teams).where(activeTeam)), players: players.length,
       modules: { on: MODULE_IDS.filter((m) => isSwitchable(m) && a.modules.has(m)).length, all: MODULE_IDS.filter(isSwitchable).length },
       // Stand für „Datenschutz und Sicherheit“: nur, was der Server wirklich weiß, keine Aussage zur Rechtslage.
-      privacy: { consentText: !!settings?.consentText, formerReviewMonths: months, auditDays: AUDIT_RETENTION_DAYS, sensitiveModules: sensitive, twoFactorRequired: mfaRequired, admins: people.byRole.admin, adminsWithoutTwoFactor: withoutTwoFactor },
+      privacy: { consentText: !!settings?.consentText, formerReviewMonths: months, auditDays: AUDIT_RETENTION_DAYS, auditProofYears: PROOF_RETENTION_YEARS, sensitiveModules: sensitive, twoFactorRequired: mfaRequired, admins: people.byRole.admin, adminsWithoutTwoFactor: withoutTwoFactor },
     };
   }
 

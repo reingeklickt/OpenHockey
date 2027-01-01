@@ -5,5 +5,5 @@ export interface AdminStatus {
   teams: number;
   players: number;
   modules: { on: number; all: number };
-  privacy: { consentText: boolean; formerReviewMonths: number | null; auditDays: number; sensitiveModules: string[]; twoFactorRequired: boolean; admins: number; adminsWithoutTwoFactor: number };
+  privacy: { consentText: boolean; formerReviewMonths: number | null; auditDays: number; auditProofYears: number; sensitiveModules: string[]; twoFactorRequired: boolean; admins: number; adminsWithoutTwoFactor: number };
 }

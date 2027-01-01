@@ -25,6 +25,11 @@ Drei Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem
 - **Nach einem Rückweg auf eine ältere Version**: Wurde dort ein Spieler anonymisiert, löscht OpenHockey Spielerpass, Karriere und eingelesene Karrieredateien jetzt nach. Bisher blieben sie in der Datenbank, und die Passnummer galt als vergeben.
 - Die Auskunft zu einem Spieler („Meine Daten“) enthält jetzt auch Anträge auf Teamwechsel, auch abgelehnte: von welchem in welches Team, Stand, Zeitpunkte und Notiz. Namen anderer Spieler in der Notiz sind geschwärzt; wer beantragt oder entschieden hat, steht nicht darin.
 - Beim Anonymisieren eines Spielers wird auch die Notiz an bereits entschiedenen Anträgen auf Teamwechsel gelöscht. Bisher blieb sie stehen und konnte seinen Namen enthalten.
+- **Datenschutz und Sicherheit** (Verwaltung): Nach dem Speichern von Einwilligungstext oder Frist für Ehemalige zeigt der Stand oben gleich den neuen Wert. Lädt er nicht neu, sagt die Seite das und bietet „Erneut versuchen“ an (#424).
+- Einwilligungstext, Erinnerungen und Frist für Ehemalige sind gesperrt, solange sie speichern. Vorher konnte eine Eingabe in dieser Zeit als gespeichert gelten, ohne es zu sein (#425).
+- Die Fristen des Protokolls stehen jetzt vollständig da: in der Regel 365 Tage, bestimmte Nachweise zum Datenschutz bis zum Ende des dritten Folgejahres. An den Fristen selbst ändert sich nichts (#429).
+- Module: Mehrfaches Tippen auf einen Schalter löst nur eine Änderung aus. Lädt nach dem Speichern nur die Liste nicht neu, bleibt die Seite stehen.
+- Hallen: „Gespeichert.“ erscheint auf Englisch auch auf Englisch.
 - **Erfassen am Testtag in zwei Fenstern**: Jedes Fenster zeigt nach dem Senden den Wert, der beim Server steht. Wer auf einem alten Stand weitertippt, bekommt einen Hinweis, statt die Korrektur aus dem anderen Fenster zu überschreiben. Drei schnelle Korrekturen hintereinander melden keinen Konflikt mehr mit sich selbst. (#431)
 
 ## [0.13.0] - 2027-01-01
