@@ -225,7 +225,13 @@ export const MODULES = {
     parent: "members",
     tables: ["member_requests", "consent_purposes", "entry_consents"],
   },
-  member_applications: { name: "Aufnahmeantrag", description: "Mitglied werden über ein Online-Formular.", planned: true, parent: "members" },
+  member_applications: {
+    name: "Aufnahmeantrag",
+    description: "Mitglied werden über ein Online-Formular mit Link und QR-Code. Alle Beteiligten bestätigen per E-Mail, bei Kindern die Sorgeberechtigten. Danach entscheidet die Geschäftsstelle.",
+    default: false,
+    parent: "members",
+    tables: ["member_applications", "application_confirmations", "application_texts", "entry_applications"],
+  },
   member_reports: { name: "Zahlen und Bestandsmeldung", description: "Mitgliederzahlen zum Stichtag und Meldung an den Landessportbund.", planned: true, parent: "members" },
   assessments: {
     area: "performance",

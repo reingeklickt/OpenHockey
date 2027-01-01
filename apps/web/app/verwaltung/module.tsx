@@ -9,6 +9,7 @@ import { OfficeCalendar } from "../../lib/OfficeCalendar";
 import { OfficeSettings } from "../../lib/OfficeSettings";
 import { ReminderSettings, VenueSettings, WellnessSettings } from "./einstellungen";
 import { MemberModuleSettings } from "./mitglieder";
+import { ApplicationSettings } from "./aufnahme";
 import { MemberAreaSettings } from "./mitgliederbereich";
 
 interface ModuleAdmin {
@@ -57,5 +58,6 @@ export const MODULE_ADMIN: Record<ModuleId, ModuleAdmin> = {
   scouting: {},
   members: { settings: (on) => <MemberModuleSettings area={on("member_area")} />, pages: [{ href: "/mitglieder", label: "mitglieder", show: (m) => !!m.canViewMembers }] },
   member_area: { settings: () => <MemberAreaSettings />, pages: [{ href: "/mitglieder/antraege", label: "mitgliederAntraege", show: (m) => !!m.canViewMembers }, { href: "/konto/mitgliedschaft", label: "meinKonto", show: (m) => !!m.hasMembership }] },
-  member_applications: {}, member_reports: {},
+  member_applications: { settings: () => <ApplicationSettings />, pages: [{ href: "/mitglieder/antraege", label: "mitgliederAntraege", show: (m) => !!m.canViewMembers }] },
+  member_reports: {},
 };

@@ -76,6 +76,12 @@ Der Dienst `caddy` ([Caddy](https://caddyserver.com), Apache-2.0) nimmt die Adre
 
 **Größe der Anfragen:** Caddy begrenzt sie nicht. nginx lässt ohne Einstellung nur 1 MB durch und lehnt dann größere Dateien ab, zum Beispiel den mitgelieferten Testverein (knapp 2 MB) oder Bilder zu Übungen (bis 5 MB). Deshalb im `server`-Block `client_max_body_size 8m;` setzen, das reicht auch für Videos.
 
+### Absenderadresse hinter dem Proxy (`TRUSTED_PROXIES`)
+
+OpenHockey begrenzt Anmeldeversuche und Aufnahmeanträge je Absenderadresse. Dafür muss es wissen, welchen Proxys es glauben darf, sonst zählen alle Anfragen als eine. `TRUSTED_PROXIES` nennt deren Adressen als IP oder CIDR, durch Komma getrennt. Im mitgelieferten Compose steht schon das feste Docker-Netz (`172.28.0.0/24`), im Portainer-Stack die privaten Netze. Anpassen musst du es nur, wenn du das Netz änderst oder OpenHockey ohne Docker betreibst (dann zum Beispiel `127.0.0.1,::1`).
+
+Der Proxy davor muss `X-Forwarded-For` setzen; Caddy und die Beispiele oben tun das. Trage nur eigene Proxys ein: Wem OpenHockey glaubt, der kann jede Absenderadresse vorgeben. Ohne die Angabe lässt sich das Aufnahmeformular nicht veröffentlichen.
+
 ## Mail
 
 OpenHockey braucht einen Mailversand für Einladungen, „Passwort vergessen“, Erinnerungen und Mitteilungen. Es gibt vier Wege:

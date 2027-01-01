@@ -94,6 +94,7 @@ function Item({ c, provider, busy, run, error }: { c: Connection; provider: Prov
   const confirm = useConfirm();
   const [panel, setPanel] = useState<"edit" | "teams" | null>(null);
   const [enabled, setEnabled] = useState(c.enabled);
+  // Beim Speichern gesperrt: Sonst fragt „Teams“ noch mit dem alten Schlüssel ab, und das Ende des Speicherns schließt den Bereich wieder.
   const toggle = (x: "edit" | "teams") => { setEnabled(c.enabled); setPanel(panel === x ? null : x); };
   return (
     <li className={s.item}>
@@ -108,8 +109,8 @@ function Item({ c, provider, busy, run, error }: { c: Connection; provider: Prov
         {provider && !c.teams.some((x) => !x.archived) && <p className={s.inlineHint}>{t("ohneTeams")}</p>}
         <Actions>
           {provider && c.enabled && <Button variant="plain" isDisabled={busy} aria-label={t("namentlich", { aktion: t("jetztAbrufen"), spiel: c.name })} onPress={() => run(() => api(`/club/connections/${c.id}/sync`, { method: "POST" }), (r) => t("abgerufen", { count: (r as { openProposals: number }).openProposals }))}>{t("jetztAbrufen")}</Button>}
-          {provider && <Button variant="plain" aria-expanded={panel === "teams"} aria-label={t("namentlich", { aktion: t("teams"), spiel: c.name })} onPress={() => toggle("teams")}>{t("teams")}</Button>}
-          {provider && <Button variant="plain" aria-expanded={panel === "edit"} aria-label={t("namentlich", { aktion: t("aendern"), spiel: c.name })} onPress={() => toggle("edit")}>{t("aendern")}</Button>}
+          {provider && <Button variant="plain" isDisabled={busy} aria-expanded={panel === "teams"} aria-label={t("namentlich", { aktion: t("teams"), spiel: c.name })} onPress={() => toggle("teams")}>{t("teams")}</Button>}
+          {provider && <Button variant="plain" isDisabled={busy} aria-expanded={panel === "edit"} aria-label={t("namentlich", { aktion: t("aendern"), spiel: c.name })} onPress={() => toggle("edit")}>{t("aendern")}</Button>}
           <Button variant="plain" isDisabled={busy} aria-label={t("namentlich", { aktion: t("entfernen"), spiel: c.name })} onPress={async () => {
             if (await confirm({ title: t("entfernenTitel", { name: c.name }), message: t("entfernenText"), confirm: t("entfernen"), danger: true })) await run(() => api(`/club/connections/${c.id}`, { method: "DELETE" }), t("entfernt"));
           }}>{t("entfernen")}</Button>

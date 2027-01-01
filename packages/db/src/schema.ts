@@ -4,7 +4,7 @@ import {
   bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, pgView, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-import type { MemberRequestWanted, ProposalKind, RemoteGame } from "@openhockey/shared";
+import type { ApplicationData, MemberRequestWanted, ProposalKind, RemoteGame } from "@openhockey/shared";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -741,7 +741,10 @@ export const notifications = pgTable(
   {
     id: id(),
     clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** Leer nur bei Mails zum Aufnahmeantrag: Dort steht stattdessen `confirmation_id` (CHECK: genau eines von beiden, F7). */
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    /** M27 Teil D: Empfänger ohne Konto. Adresse und Link entstehen erst beim Versand; mit dem Antrag geht auch die Zeile. */
+    confirmationId: uuid("confirmation_id").references((): AnyPgColumn => applicationConfirmations.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(), // event_created | event_updated | event_cancelled
     /** Eine Zeile je Kanal, damit ein Fehler im einen Kanal den anderen nicht wiederholt. */
     channel: text("channel").notNull().default("email"), // email | push (CHECK in Migration 0005)
@@ -753,7 +756,11 @@ export const notifications = pgTable(
     nextAttemptAt: ts("next_attempt_at").notNull().defaultNow(),
     sentAt: ts("sent_at"),
   },
-  (t) => [index("notifications_due_idx").on(t.status, t.nextAttemptAt)],
+  (t) => [
+    index("notifications_due_idx").on(t.status, t.nextAttemptAt),
+    index("notifications_confirmation_idx").on(t.confirmationId).where(sql`${t.confirmationId} is not null`),
+    check("notifications_recipient_ck", sql`(${t.userId} IS NULL) <> (${t.confirmationId} IS NULL) AND (${t.confirmationId} IS NULL OR ${t.channel} = 'email')`),
+  ],
 );
 
 /** Web-Push-Abos. Hängen am Konto, nicht am Verein (ein Gerät, mehrere Vereine). `auth_enc` per secretbox verschlüsselt. */
@@ -2647,6 +2654,8 @@ export const membershipTypes = pgTable("membership_types", {
   name: text("name").notNull(),
   sort: integer("sort").notNull().default(0),
   archivedAt: ts("archived_at"),
+  /** Steht im Aufnahmeantrag zur Wahl (Teil D). Ehrenmitglieder ernennt der Verein. */
+  inApplication: boolean("in_application").notNull().default(false),
 }, (t) => [uniqueIndex("membership_types_id_club_uq").on(t.id, t.clubId), uniqueIndex("membership_types_club_name_uq").on(t.clubId, sql`lower(${t.name})`)]);
 
 /** M27: Zeitraum einer Mitgliedschaft; `valid_to` ist der letzte Tag. Keine Überschneidung je Eintrag (Ausschlusszwang in Migration 0067). */
@@ -2811,7 +2820,82 @@ export const memberRelations = pgView("member_relations", { userId: uuid("user_i
 export const memberSettings = pgTable("member_settings", {
   clubId: uuid("club_id").primaryKey().references(() => clubs.id, { onDelete: "cascade" }),
   nextNumber: integer("next_number").notNull().default(1),
-});
+  /** Teil D: letzter Teil der Adresse `/aufnahme/…`, über alle Vereine eindeutig. */
+  applicationSlug: text("application_slug"),
+  applicationPublished: boolean("application_published").notNull().default(false),
+  /** Letzter Hinweis an die Admins, dass die Notgrenze für Anträge erreicht ist. */
+  applicationLimitNotifiedAt: ts("application_limit_notified_at"),
+}, (t) => [uniqueIndex("member_settings_slug_uq").on(t.applicationSlug)]);
+
+/** M27 Teil D: Hinweise zu Satzung und Datenschutz im Aufnahmeantrag. Jede Änderung ist eine neue Fassung; alte bleiben als Nachweis, wozu jemand zugestimmt hat. */
+export const applicationTexts = pgTable("application_texts", {
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  version: integer("version").notNull(),
+  statutes: text("statutes").notNull(),
+  privacy: text("privacy").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.clubId, t.version] })]);
+
+/**
+ * M27 Teil D: Aufnahmeantrag. `unconfirmed`: wartet auf Bestätigungen und verfällt mit `expires_at`; `open`: alle haben bestätigt. Angenommen sind
+ * die Angaben sofort weg (`data` leer), die Zeile bleibt nur, bis die Mail verschickt ist.
+ */
+export const memberApplications = pgTable("member_applications", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  status: text("status", { enum: ["unconfirmed", "open", "accepted", "declined"] }).notNull().default("unconfirmed"),
+  textVersion: integer("text_version").notNull(),
+  locale: text("locale").notNull(),
+  /** Geprüft mit `applicationDataSchema`. */
+  data: jsonb("data").$type<ApplicationData>(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  expiresAt: ts("expires_at").notNull(),
+  completedAt: ts("completed_at"),
+  /** Hinweis an die Admins, dass der Antrag seit 14 Tagen wartet. */
+  remindedAt: ts("reminded_at"),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: ts("decided_at"),
+}, (t) => [
+  uniqueIndex("member_applications_id_club_uq").on(t.id, t.clubId),
+  index("member_applications_club_idx").on(t.clubId, t.status),
+  foreignKey({ columns: [t.clubId, t.textVersion], foreignColumns: [applicationTexts.clubId, applicationTexts.version], name: "member_applications_text_fk" }),
+  check("member_applications_status_ck", sql`${t.status} IN ('unconfirmed', 'open', 'accepted', 'declined') AND (${t.status} IN ('accepted', 'declined')) = (${t.decidedAt} IS NOT NULL)
+    AND (${t.status} = 'accepted') = (${t.data} IS NULL) AND (${t.status} = 'unconfirmed') = (${t.completedAt} IS NULL)`),
+]);
+
+/** M27 Teil D: Wer einem Antrag zustimmen muss. `position` 0 stellt ihn und bekommt als Einzige sofort eine E-Mail. Der Link steht nur als Hash hier. */
+export const applicationConfirmations = pgTable("application_confirmations", {
+  id: id(),
+  clubId: uuid("club_id").notNull(),
+  applicationId: uuid("application_id").notNull(),
+  position: integer("position").notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  /** Stimmt für die eigene Mitgliedschaft zu. */
+  self: boolean("self").notNull(),
+  /** Stimmt als sorgeberechtigte Person für alle unter 18 zu. */
+  guardian: boolean("guardian").notNull(),
+  tokenHash: text("token_hash"),
+  confirmedAt: ts("confirmed_at"),
+}, (t) => [
+  uniqueIndex("application_confirmations_position_uq").on(t.applicationId, t.position),
+  uniqueIndex("application_confirmations_token_uq").on(t.tokenHash),
+  foreignKey({ columns: [t.applicationId, t.clubId], foreignColumns: [memberApplications.id, memberApplications.clubId], name: "application_confirmations_application_club_fk" }).onDelete("cascade"),
+]);
+
+/** M27 Teil D: Nachweis am Eintrag, wer der Aufnahme wann und zu welcher Fassung der Hinweise zugestimmt hat. Geht mit dem Eintrag. */
+export const entryApplications = pgTable("entry_applications", {
+  id: id(),
+  clubId: uuid("club_id").notNull(),
+  entryId: uuid("entry_id").notNull(),
+  appliedAt: ts("applied_at").notNull(),
+  textVersion: integer("text_version").notNull(),
+  confirmations: jsonb("confirmations").$type<{ name: string; guardian: boolean; at: string }[]>().notNull(),
+}, (t) => [
+  index("entry_applications_entry_idx").on(t.entryId),
+  foreignKey({ columns: [t.entryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "entry_applications_entry_club_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [t.clubId, t.textVersion], foreignColumns: [applicationTexts.clubId, applicationTexts.version], name: "entry_applications_text_fk" }),
+]);
 
 /**
  * M26: Büro-Paket des Vereins (Google Workspace, Microsoft 365) mit eigenen Zugangsdaten. `directory`: Domain bzw. Verzeichnis-ID; nur

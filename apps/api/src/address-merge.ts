@@ -83,8 +83,9 @@ async function mergeLabels(tx: Tx, keepId: string, dropId: string) {
     on conflict (entry_id, label_id) do update set until = case when entry_labels.until is null or excluded.until is null then null else greatest(entry_labels.until, excluded.until) end`);
 }
 
-/** Anträge und Einwilligungen ziehen mit; was es beim behaltenen Eintrag offen bzw. laufend schon gibt, geht mit dem anderen. */
+/** Anträge, Einwilligungen und der Nachweis der Aufnahme ziehen mit; was es beim behaltenen Eintrag offen bzw. laufend schon gibt, geht mit dem anderen. */
 async function mergeMemberArea(tx: Tx, keepId: string, dropId: string) {
+  await tx.update(s.entryApplications).set({ entryId: keepId }).where(eq(s.entryApplications.entryId, dropId));
   await tx.execute(sql`update member_requests r set entry_id = ${keepId} where r.entry_id = ${dropId} and not (r.status = 'open' and exists (select 1 from member_requests k
     where k.entry_id = ${keepId} and k.status = 'open' and k.kind = r.kind and k.wanted->>'areaId' is not distinct from r.wanted->>'areaId'))`);
   await tx.execute(sql`update entry_consents c set entry_id = ${keepId} where c.entry_id = ${dropId} and not (c.revoked_at is null and exists (select 1 from entry_consents k
