@@ -20,7 +20,6 @@ export const APPLICATION_START_DAYS = 365;
 const uuid = z.string().uuid();
 const name = z.string().trim().min(1).max(60);
 const email = z.string().trim().toLowerCase().email().max(200);
-
 const phone = z.string().trim().max(40).refine(isPhoneText, PHONE_TEXT).transform((v) => v || null).nullable().default(null);
 
 /** Der letzte Teil der Adresse des Formulars. „bestaetigen“ ist die Seite für den Link aus der E-Mail. */
