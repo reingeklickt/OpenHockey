@@ -122,8 +122,10 @@ export class PartnersController {
   async create(@Body() body: unknown, @Req() req: Request) {
     const a = this.manager(req);
     const input = parse(partnerSchema, body);
-    return writeWithAudit(this.db, a, "partner:manage", { op: "create", name: input.name, kind: input.kind }, async (tx) => {
+    const subject: Record<string, unknown> = { op: "create", name: input.name, kind: input.kind };
+    return writeWithAudit(this.db, a, "partner:manage", subject, async (tx) => {
       const [p] = await tx.insert(s.partners).values({ clubId: a.clubId, ...input }).returning({ id: s.partners.id }).catch((e) => this.duplicate(e));
+      subject.partnerId = p!.id;
       return p!;
     });
   }

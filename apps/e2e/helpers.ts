@@ -128,3 +128,18 @@ export async function createEvent(page: Page, opts: { location: string; days: nu
   await page.goto("/me");
   await expect(page.locator("section", { hasText: opts.location })).toBeVisible();
 }
+
+type StorageCall = "put" | "delete" | "getAll";
+/**
+ * Der Speicher des Geräts streikt bei diesen Zugriffen, bis `healStorage` oder Neuladen: `put` = voll oder gesperrt, `delete` = Aufräumen
+ * und Verwerfen gehen nicht, `getAll` = die Warteschlange ist nicht lesbar.
+ */
+export const breakStorage = (page: Page, calls: StorageCall[] = ["put"]) => page.evaluate((names) => {
+  const w = window as unknown as { storageCalls?: Partial<IDBObjectStore> }, proto = IDBObjectStore.prototype as unknown as Record<string, unknown>;
+  w.storageCalls ??= {};
+  for (const n of names) {
+    (w.storageCalls as Record<string, unknown>)[n] ??= proto[n];
+    proto[n] = () => { throw new DOMException("gesperrt", "QuotaExceededError"); };
+  }
+}, calls);
+export const healStorage = (page: Page) => page.evaluate(() => Object.assign(IDBObjectStore.prototype, (window as unknown as { storageCalls: object }).storageCalls));

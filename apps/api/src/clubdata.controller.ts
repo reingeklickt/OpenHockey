@@ -271,11 +271,13 @@ export class ClubDataController {
     const a = this.need(req, "team:manage");
     await this.team(id, a.clubId);
     const now = new Date();
-    await writeWithAudit(this.db, a, "team:manage", { op: "staff:delete", teamId: id, entryId }, async (tx) => {
+    const subject: Record<string, unknown> = { op: "staff:delete", teamId: id, entryId };
+    await writeWithAudit(this.db, a, "team:manage", subject, async (tx) => {
       const [row] = await tx.select().from(s.staffAssignments).where(and(eq(s.staffAssignments.id, entryId), eq(s.staffAssignments.teamId, id)));
       if (!row) throw new NotFoundException();
       if (row.validFrom <= now && (!row.validTo || row.validTo > now)) throw new ConflictException("Läuft gerade. Bitte erst beenden.");
       await tx.delete(s.staffAssignments).where(eq(s.staffAssignments.id, entryId));
+      Object.assign(subject, { userId: row.userId, role: row.role });
     });
     return { ok: true };
   }
@@ -402,8 +404,10 @@ export class ClubDataController {
     const team = input.teamId ? await this.team(input.teamId, a.clubId) : null;
     const from = team ? await this.defaultFrom(team, a.clubId) : null;
     try {
-      return await writeWithAudit(this.db, a, "player:manage", { op: "create", teamId: input.teamId ?? null }, async (tx) => {
+      const subject: Record<string, unknown> = { op: "create", teamId: input.teamId ?? null };
+      return await writeWithAudit(this.db, a, "player:manage", subject, async (tx) => {
         const [p] = await tx.insert(s.players).values({ clubId: a.clubId, firstName: input.firstName, lastName: input.lastName, birthDate: input.birthDate }).returning();
+        subject.playerId = p!.id;
         if (team) await tx.insert(s.teamMemberships).values({ playerId: p!.id, teamId: team.id, validFrom: from! });
         return p!;
       });

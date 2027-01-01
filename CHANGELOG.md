@@ -34,6 +34,7 @@ Fünf Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsyste
 - Module: Mehrfaches Tippen auf einen Schalter löst nur eine Änderung aus. Lädt nach dem Speichern nur die Liste nicht neu, bleibt die Seite stehen.
 - Hallen: „Gespeichert.“ erscheint auf Englisch auch auf Englisch.
 - **Erfassen am Testtag in zwei Fenstern**: Jedes Fenster zeigt nach dem Senden den Wert, der beim Server steht. Wer auf einem alten Stand weitertippt, bekommt einen Hinweis, statt die Korrektur aus dem anderen Fenster zu überschreiben. Drei schnelle Korrekturen hintereinander melden keinen Konflikt mehr mit sich selbst. (#431)
+- **Protokoll der Verwaltung** nennt bei jedem Vorgang, was geändert wurde, in der Anzeige und in der CSV (neue Spalte „Objekt“): Saison, Abteilung, Halle, Partner, Anschluss, beide Teams eines Wechsels, den angelegten Athleten, den Eintrag im Adressbuch (nur für alle, die es sehen dürfen) und wer aus Trainerstab oder Gruppe genommen wurde. Auch nach dem Löschen bleibt der Name stehen, außer bei Personen. Ältere Einträge ohne diese Angabe zeigen „ohne Angabe“ (#430).
 
 ## [0.13.0] - 2027-01-01
 
