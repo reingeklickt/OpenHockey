@@ -38,6 +38,7 @@ Fünf Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsyste
 - **Protokoll der Verwaltung** nennt bei jedem Vorgang, was geändert wurde, in der Anzeige und in der CSV (neue Spalte „Objekt“): Saison, Abteilung, Halle, Partner, Anschluss, beide Teams eines Wechsels, den angelegten Athleten, den Eintrag im Adressbuch (nur für alle, die es sehen dürfen) und wer aus Trainerstab oder Gruppe genommen wurde. Auch nach dem Löschen bleibt der Name stehen, außer bei Personen. Ältere Einträge ohne diese Angabe zeigen „ohne Angabe“ (#430).
 - **Wartezeit des Servers beim Erfassen**: Bittet der Server um eine Pause, gilt sie jetzt auch nach dem Neuladen und in weiteren Fenstern desselben Geräts. Bisher sendete jede neu geöffnete Seite sofort wieder. Eine genannte Wartezeit gilt höchstens eine Stunde, ohne Angabe sind es 10 Sekunden bis 5 Minuten. (#428)
 - **Wert am Testtag in einem Fenster gelöscht**: Ein zweites Fenster zeigte den alten Wert manchmal weiter, obwohl er beim Server gelöscht war.
+- **Zusagen ohne Netz in zwei Fenstern**: Lehnt der Server eine wartende Antwort ab und antwortet jemand im selben Moment in einem anderen Fenster neu, bleibt die neue Antwort erhalten. Bisher konnte sie verloren gehen. (#432)
 
 ## [0.13.0] - 2027-01-01
 

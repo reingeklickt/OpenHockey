@@ -80,6 +80,62 @@ test.describe("Zusagen in der Warteschlange", () => {
     await expect.poll(() => statusOf(page, t)).toBe("no");
   });
 
+  /**
+   * #432: Hält in diesem Fenster die Liste an, aus der die Seite gleich die Ablehnung entfernt. Der Sendelauf liest sie nach der
+   * Ablehnung einmal selbst, die Seite danach; angehalten wird das zweite Lesen. Andere Fenster können inzwischen schreiben.
+   */
+  const holdCleanup = (page: Page) => page.evaluate(() => {
+    const w = window as unknown as { held: boolean; release: () => void }, real = IDBObjectStore.prototype.getAll;
+    const until = new Promise<void>((r) => { w.release = r; });
+    let reads = 0;
+    w.held = false;
+    IDBObjectStore.prototype.getAll = function (this: IDBObjectStore, ...args: []) {
+      const req = real.apply(this, args), late = { result: undefined as unknown, onsuccess: null as null | (() => void) };
+      req.onsuccess = async () => {
+        late.result = req.result;
+        if (req.result.some((e: { failed?: unknown }) => e.failed) && ++reads === 2) { w.held = true; await until; }
+        late.onsuccess?.();
+      };
+      return late as unknown as IDBRequest;
+    };
+  });
+
+  for (const [where, path] of [["Termine", () => "/me"], ["Terminseite", (x: Target) => `/events/${x.eventId}`]] as const) for (const [what, label, status] of [["gleiche", "Nein", "no"], ["andere", "Ja", "yes"]] as const) {
+    test(`${where}: Aufräumen einer Ablehnung lässt die neuere Antwort aus einem anderen Fenster stehen, ${what} Antwort (#432)`, async ({ page: a, context }) => {
+      const b = await context.newPage();
+      await b.goto("/me");
+      await expect(firstCard(b).getByRole("radio", { name: "Vielleicht", checked: true })).toBeVisible();
+      await a.goto(path(t));
+      const main = a.locator("main");
+      const pick = (name: string) => (where === "Termine" ? firstCard(a).getByRole("radio", { name }) : answerButton(a)(name));
+      const picked = (name: string) => (where === "Termine" ? firstCard(a).getByRole("radio", { name, checked: true }) : answerButton(a)(name, true));
+      await a.route(RSVP, (r) => r.abort());
+      await pick("Nein").click();
+      await expect(main.getByText("wird gesendet").first()).toBeVisible();
+      await a.unroute(RSVP);
+
+      await holdCleanup(a);
+      await a.route(RSVP, (r) => r.fulfill({ status: 409, json: { message: "Termin ist abgesagt" } }));
+      await a.evaluate(() => window.dispatchEvent(new Event("online")));
+      await expect.poll(() => a.evaluate(() => (window as unknown as { held: boolean }).held)).toBe(true);
+      await b.route(RSVP, (r) => r.abort());
+      await firstCard(b).getByRole("radio", { name: label }).click();
+      await expect(firstCard(b).getByText("wird gesendet")).toBeVisible();
+      await a.evaluate(() => (window as unknown as { release: () => void }).release());
+
+      await expect(picked(label)).toBeVisible();
+      await expect(main.getByText("wird gesendet").first()).toBeVisible();
+      await expect(a.getByText("Termin ist abgesagt")).toHaveCount(0);
+      expect(await statusOf(a, t)).toBe("maybe");
+      await b.close();
+      await a.unroute(RSVP);
+      await a.evaluate(() => window.dispatchEvent(new Event("online")));
+      await expect.poll(() => statusOf(a, t)).toBe(status);
+      await expect(main.getByText("wird gesendet")).toHaveCount(0);
+      await expect(picked(label)).toBeVisible();
+    });
+  }
+
   // 24.12.: Die Terminseite verwarf eine wartende Antwort und merkte die neue ohne Netz nicht vor.
   test("auf der Terminseite wartet eine Antwort ohne Netz und ersetzt die ältere", async ({ page }) => {
     await offlineNo(page);

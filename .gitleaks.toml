@@ -12,4 +12,5 @@ regexTarget = "match"
 regexes = [
   '''test-secret-1234567890''',
   '''(neues|zweites|drittes|langes|ein-neues)-passwort-1(23)?''',
+  '''ein-langes-passwort-27''',
 ]
