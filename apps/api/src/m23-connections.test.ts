@@ -77,7 +77,7 @@ beforeAll(async () => {
   await send(admin, "put", "/club/modules/games", { enabled: true }).expect(200);
   await send(admin, "put", "/club/modules/connections", { enabled: true }).expect(200);
 }, 120_000);
-afterAll(async () => { await app.close(); provider.close(); });
+afterAll(async () => { await app?.close(); provider?.close(); });
 beforeEach(async () => {
   remote.reset();
   await db.delete(s.connections);

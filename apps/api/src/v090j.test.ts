@@ -59,7 +59,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 
 

@@ -41,7 +41,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 /** Uhr der API stellen (nur `Date`): Testtage liegen fest im März 2027, die Verteilung zählt nur bis zum heutigen Vereinstag. */
 const at = (iso: string) => vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });

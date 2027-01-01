@@ -21,6 +21,8 @@ export const LOAD_DEFAULT_ZONES = { low: 0.8, high: 1.3, veryHigh: 1.5 } as cons
 export type LoadZones = { low: number; high: number; veryHigh: number };
 export type LoadZone = "low" | "normal" | "high" | "very_high";
 export const LOAD_KEYS = { rpe: "load_rpe", minutes: "load_minutes", session: "load_session" } as const;
+/** Einheit der Belastung (Anstrengung × Minuten), „arbitrary units“. */
+export const LOAD_UNIT = "AU";
 export const LOAD_RETENTION_DAYS = 365;
 
 export const LOAD_TEMPLATE: readonly MetricTemplateEntry[] = [
@@ -28,7 +30,7 @@ export const LOAD_TEMPLATE: readonly MetricTemplateEntry[] = [
     definition: { kind: "recorded", agg: "avg", min: 0, max: 10, decimals: 0 } },
   { key: LOAD_KEYS.minutes, name: "Dauer der Einheit", short: "Min", unit: "min", valueType: "number", better: "none", category: "load", origin: "recorded", scope: "player", positions: [],
     definition: { kind: "recorded", agg: "sum", min: 0, max: 600, decimals: 0 } },
-  { key: LOAD_KEYS.session, name: "Belastung der Einheit", short: "Bel", unit: "AU", valueType: "number", better: "none", category: "load", origin: "recorded", scope: "player", positions: [],
+  { key: LOAD_KEYS.session, name: "Belastung der Einheit", short: "Bel", unit: LOAD_UNIT, valueType: "number", better: "none", category: "load", origin: "recorded", scope: "player", positions: [],
     definition: { kind: "recorded", agg: "sum", min: 0, max: 6000, decimals: 0 } },
 ];
 
@@ -90,7 +92,7 @@ export function loadZone(ratio: number | null, z: LoadZones = LOAD_DEFAULT_ZONES
 }
 
 /**
- * Kennzahl für einen Spieler am Tag `to`. `known` von 28 und `knownAcute` von 7 Tagen sind bekannt, davon `rest` Ruhetage.
+ * Kennzahl für einen Spieler am Tag `to`. `known` von 28 und `knownAcute` von 7 Tagen sind bekannt, davon `rest` mit Summe 0 (bestätigter Ruhetag oder Einheit mit Belastung 0).
  * Reicht das nicht (`minDays`), nur die Summe der letzten 7 Tage, kein Verhältnis und kein Bereich.
  */
 export function playerLoad(points: readonly { day: string; value: number }[], to: string, method: LoadMethod, zones: LoadZones = LOAD_DEFAULT_ZONES, minDays: number = LOAD_MIN_DAYS) {

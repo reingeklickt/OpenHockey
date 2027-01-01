@@ -8,7 +8,7 @@ import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Section, SelectField, Shell, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import { getParam, setParams, todayIn } from "../../lib/views";
 import { dayLabel } from "./testday";
-import { TargetsEditor, targetSummary, type CatalogOf, type Target } from "./Targets";
+import { TargetsEditor, targetSummary, useTargetDrafts, type CatalogOf, type Target } from "./Targets";
 import { Programs, type Program } from "./Programs";
 import { AgeClassSelect, ageRangeLabel, type AgeRange } from "./age";
 import st from "./tests.module.css";
@@ -47,6 +47,9 @@ export default function Tests() {
   const tl = useTranslations("leistungstests");
   const me = useMe();
   const [targetsOf, setTargetsOf] = useState<string | null>(null);
+  const drafts = useTargetDrafts();
+  /** Zählt Änderungen an den Testsets, damit das Formular „Neuer Testtag“ sie ohne Neuladen anbietet (#366). */
+  const [programsVersion, setProgramsVersion] = useState(0);
   const [data, setData] = useState<Catalog | null>(null);
   const [edit, setEdit] = useState<Record<string, Edit>>({});
   const [error, setError] = useState("");
@@ -75,7 +78,7 @@ export default function Tests() {
         {(me?.teams ?? []).some((x) => x.canViewTests) && <Link className={st.back} href="/tests/soll-ist">{tl("sollIst.titel")}</Link>}
       </p>
       {error && data && <Notice tone="error">{error}</Notice>}
-      <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} ageClasses={data?.settings.ageClasses ?? []} />
+      <TestDays tests={data?.tests.filter((t) => !t.archived) ?? []} ageClasses={data?.settings.ageClasses ?? []} programsVersion={programsVersion} />
       <h2 className={st.catalogTitle}>{tr("testkatalog")}</h2>
       {data && (
         <div className={st.filter}>
@@ -93,7 +96,7 @@ export default function Tests() {
               const e = edit[t.key];
               const problem = rowError?.key === t.key && <Notice tone="error">{rowError.text}</Notice>;
               return (
-                <Row key={t.key} sub={[describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }), (wert) => tl("richtwerte.mindestKurz", { wert }))].filter(Boolean).join(", ")} value={data.canManage && !e && targetsOf !== t.key ? (
+                <Row key={t.key} sub={[drafts.has(t.key) ? tl("richtwerte.entwurf") : "", describe(t), targetSummary(t.targets, t.decimals, (von, bis) => tl("richtwerte.spanne", { von, bis }), (wert) => tl("richtwerte.mindestKurz", { wert }))].filter(Boolean).join(", ")} value={data.canManage && !e && targetsOf !== t.key ? (
                   <Actions>
                     <Button variant="plain" aria-label={tl("richtwerte.knopfFuer", { test: t.name })} onPress={() => setTargetsOf(t.key)}>{tl("richtwerte.knopf")}</Button>
                     <Button variant="plain" aria-label={tr("bearbeiten2", { name: t.name })} onPress={() => setEdit({ ...edit, [t.key]: { name: t.name, short: t.short, attempts: t.attempts, prescribed: t.prescribed, ageFrom: String(t.ageFrom ?? ""), ageTo: String(t.ageTo ?? "") } })}>{tr("bearbeiten")}</Button>
@@ -101,7 +104,7 @@ export default function Tests() {
                   </Actions>
                 ) : undefined}>
                   {targetsOf === t.key ? (
-                    <TargetsEditor test={t} ageClasses={data.settings.ageClasses} areas={data.areas} onCancel={() => setTargetsOf(null)} onDone={() => { setTargetsOf(null); void load(); }} />
+                    <TargetsEditor test={t} ageClasses={data.settings.ageClasses} areas={data.areas} {...drafts.of(t.key)} onCancel={() => setTargetsOf(null)} onDone={() => { setTargetsOf((now) => (now === t.key ? null : now)); void load(); }} />
                   ) : e ? (
                     <>
                     <div className={st.inlineForm}>
@@ -128,7 +131,7 @@ export default function Tests() {
         );
       })}
       {data?.canManage && <NewTest onCreated={load} />}
-      {data?.canManage && <Programs tests={data.tests.filter((t) => !t.archived)} />}
+      {data?.canManage && <Programs tests={data.tests} onChanged={() => setProgramsVersion((n) => n + 1)} />}
       <WhoSees>{tr("testtageSiehtDerTrainerstab")}</WhoSees>
     </Shell>
   );
@@ -137,7 +140,7 @@ export default function Tests() {
 interface DayRow { id: string; name: string; heldOn: string; closed: boolean; tests: number; values: number }
 
 /** Testtage des gewählten Teams und „Neuer Testtag“ (mit test:manage). */
-function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[] }) {
+function TestDays({ tests, ageClasses, programsVersion }: { tests: Test[]; ageClasses: AgeClass[]; programsVersion: number }) {
   const tl = useTranslations("leistungstests");
   const tr = useTranslations("leistungstests.uebersicht");
   const me = useMe();
@@ -158,7 +161,7 @@ function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[]
   /** Vom Server vorgeschlagenes Programm der Altersklasse: gilt beim Laden und nach „Abbrechen“ wieder. */
   const [suggested, setSuggested] = useState<Program | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const closeForm = () => { setAdding(false); setFormError(""); setAgeClass(null); setProgramId(suggested?.id ?? ""); setPicked(suggested?.keys ?? []); addButton.current?.focus(); };
+  const closeForm = () => { touched.current = false; setAdding(false); setFormError(""); setAgeClass(null); setProgramId(suggested?.id ?? ""); setPicked(suggested?.keys ?? []); addButton.current?.focus(); };
 
   useEffect(() => {
     if (!me || team !== null) return;
@@ -166,13 +169,16 @@ function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[]
     setTeam(teams.find((x) => x.id === wanted)?.id ?? teams.find((x) => !x.archived)?.id ?? teams[0]?.id ?? "");
   }, [me, team, teams]);
   const request = useRef(0);
-  /** Im offenen Formular von Hand gewählte Tests: Ein neuer Ladeversuch darf sie nicht überschreiben. */
-  const handPicked = useRef(false);
-  handPicked.current = adding && !programId && picked.length > 0;
-  const load = useCallback(() => {
+  /** Im offenen Formular bewusst gewählt (Testset oder einzelne Tests): Ein neues Laden darf das nicht überschreiben. */
+  const touched = useRef(false);
+  const chosen = useRef("");
+  chosen.current = programId;
+  /** `quiet`: nach einer Änderung an den Testsets nachladen, die Liste der Testtage bleibt dabei stehen. */
+  const load = useCallback((quiet = false) => {
     if (!team) return;
     setParams({ team });
-    setDays(null); setError("");
+    if (!quiet) setDays(null);
+    setError("");
     const n = ++request.current; // Antwort eines vorher gewählten Teams nicht mehr zeigen
     api<{ days: DayRow[]; programs: Program[]; suggestedProgramId: string | null; ageGroup: string }>(`/teams/${team}/test-days`).then((r) => {
       if (n !== request.current) return;
@@ -182,20 +188,33 @@ function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[]
       // M21 Teil B: Programm der Altersklasse vorwählen; die freie Auswahl bleibt.
       const p = r.programs.find((x) => x.id === r.suggestedProgramId);
       setSuggested(p ?? null);
-      if (handPicked.current) return;
+      if (touched.current) {
+        // Gewähltes Testset: neue Zusammenstellung übernehmen. Ist es gelöscht, bleiben seine Tests als eigene Auswahl stehen.
+        const own = r.programs.find((x) => x.id === chosen.current);
+        if (own) setPicked(own.keys); else setProgramId("");
+        return;
+      }
       setProgramId(p?.id ?? "");
       setPicked(p?.keys ?? []);
     }).catch((e) => { if (n === request.current) setError(e.message); });
   }, [team]);
   // Anderes Team: Auswahl des vorigen Teams verwerfen, dann laden.
-  useEffect(() => { setProgramId(""); setPicked([]); setAgeClass(null); load(); }, [load]);
+  useEffect(() => { touched.current = false; setProgramId(""); setPicked([]); setAgeClass(null); load(); }, [load]);
+  const loadedVersion = useRef(programsVersion);
+  useEffect(() => {
+    if (loadedVersion.current === programsVersion) return;
+    loadedVersion.current = programsVersion;
+    load(true);
+  }, [programsVersion, load]);
 
   if (!me || team === null) return <Loading lines={3} />;
   if (!teams.length) return null;
   const canManage = teams.find((t) => t.id === team)?.canManageTests ?? false;
   const cls = ageClasses.find((c) => c.name.toLowerCase() === (ageClass ?? teamClass).toLowerCase());
   // Gewähltes bleibt sichtbar, auch wenn es nicht zur Altersklasse passt: sonst liefe ein Test unbemerkt mit.
-  const fitting = programs.filter((p) => !cls || fitsAgeClass(p, cls) || p.id === programId);
+  // Testsets, deren Tests alle ausgeblendet sind, ergäben einen leeren Testtag (#369).
+  const usable = programs.filter((p) => p.keys.some((k) => tests.some((x) => x.key === k)));
+  const fitting = usable.filter((p) => !cls || fitsAgeClass(p, cls) || p.id === programId);
   const visible = tests.filter((t) => !cls || fitsAgeClass(t, cls) || picked.includes(t.key));
   const option = (p: Program) => <option key={p.id} value={p.id}>{tr("programmOption", { name: p.name, von: p.ageFrom, bis: p.ageTo })}</option>;
 
@@ -206,7 +225,7 @@ function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[]
           {teams.map((t) => <option key={t.id} value={t.id}>{t.name}{t.archived ? tx()("allgemein.archiviertSuffix") : ""}</option>)}
         </SelectField>
       )}
-      {!days ? (error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading lines={3} />) : days.length === 0 ? (
+      {!days ? (error ? <LoadError onRetry={() => load()}>{error}</LoadError> : <Loading lines={3} />) : days.length === 0 ? (
         <EmptyState icon={ClipboardList}>{tr("nochKeinTesttagFuer")}</EmptyState>
       ) : (
         <GroupedList>
@@ -216,6 +235,7 @@ function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[]
         </GroupedList>
       )}
       {/* Vereinfachung 21.12. (N4): das Formular öffnet erst der Knopf. */}
+      {days && error && <LoadError onRetry={() => load(true)}>{error}</LoadError>}
       {canManage && (
         <Actions><Button ref={addButton} variant={adding ? "secondary" : "primary"} aria-expanded={adding} onPress={() => (adding ? closeForm() : setAdding(true))}><Plus size={18} aria-hidden />{tr("neuerTesttag")}</Button></Actions>
       )}
@@ -239,8 +259,9 @@ function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[]
           </div>
           <p className={st.hint}>{tr("teilnehmerSindAlleSpieler")}</p>
           <AgeClassSelect classes={ageClasses} value={cls?.name ?? ""} onChange={setAgeClass} />
-          {programs.length > 0 && (
-            <SelectField label={tr("programm")} value={programId} onChange={(e) => {
+          {usable.length > 0 && (
+            <SelectField label={tr("programm")} value={fitting.some((p) => p.id === programId) ? programId : ""} onChange={(e) => {
+              touched.current = true;
               setProgramId(e.target.value);
               // „Eigene Auswahl“ beginnt leer, ein Programm setzt seine Tests.
               setPicked(programs.find((x) => x.id === e.target.value)?.keys ?? []);
@@ -253,7 +274,7 @@ function TestDays({ tests, ageClasses }: { tests: Test[]; ageClasses: AgeClass[]
           <div className={st.picker}>
             {visible.map((t) => (
               <Toggle key={t.key} label={t.name} hint={[t.prescribed ? tl("verband.kennzeichen") : "", t.attempts > 1 ? tr("versuche2", { attempts: t.attempts }) : ""].filter(Boolean).join(", ") || undefined} checked={picked.includes(t.key)}
-                onChange={(on) => { setProgramId(""); setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key))); }} />
+                onChange={(on) => { touched.current = true; setProgramId(""); setPicked((p) => (on ? [...p, t.key] : p.filter((k) => k !== t.key))); }} />
             ))}
           </div>
           {formError && <Notice tone="error">{formError}</Notice>}

@@ -1,7 +1,8 @@
 "use client";
-import { createStore, del, entries, get, promisifyRequest, set, type UseStore } from "idb-keyval";
+import { createStore, entries, promisifyRequest, type UseStore } from "idb-keyval";
 import { RSVP_MAX_AGE_MS } from "@openhockey/shared";
 import { api, ApiError } from "./api";
+import { appLocale } from "./locale";
 
 /**
  * Warteschlange für Schreibvorgänge ohne Netz (M15 Teil B, Live-Erfassung; Plan D2).
@@ -14,6 +15,8 @@ export interface OutboxRequest { method: "PUT" | "DELETE"; path: string; body?: 
   since?: number }
 export interface OutboxEntry {
   scope: string; id: string; request: OutboxRequest; order: number;
+  /** Kennung dieser Fassung, bei jeder Eingabe neu (#383). Fehlt bei Einträgen aus älteren Versionen. */
+  version?: string;
   /** Gesetzt, wenn der Server den Eintrag abgelehnt hat (kein Netzproblem): bleibt stehen, bis jemand ihn verwirft. */
   failed?: { status: number; message: string; code?: string };
 }
@@ -21,37 +24,77 @@ export interface OutboxEntry {
 let store: UseStore | null = null;
 const db = () => (store ??= createStore("openhockey-outbox", "requests"));
 const keyOf = (scope: string, id: string) => `${scope}|${id}`;
+/** Ohne `crypto.randomUUID`: Das gibt es nur über https, Zusagen gehen auch im Heimnetz über http. */
+const newVersion = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const same = (a: OutboxEntry, b: OutboxEntry) => a.version === b.version && JSON.stringify(a.request) === JSON.stringify(b.request);
 
+/** Zeit der Aufnahme als Reihenfolge; auch zwei Eingaben in derselben Millisekunde bleiben in ihrer Folge. */
+let lastOrder = 0;
+const nextOrder = () => (lastOrder = Math.max(Date.now(), lastOrder + 0.001));
+
+/** Liest und ändert einen Eintrag in einer Transaktion, damit keine Eingabe (auch aus einem anderen Tab) dazwischengerät. */
+async function change(key: string, fn: (now: OutboxEntry | undefined, st: IDBObjectStore) => void): Promise<void> {
+  await db()("readwrite", (st) => {
+    const read = st.get(key);
+    read.onsuccess = () => fn(read.result as OutboxEntry | undefined, st);
+    return promisifyRequest(st.transaction);
+  });
+}
+
+/** Nimmt eine Eingabe auf. Wirft, wenn das Gerät sie nicht speichern kann (voll, gesperrt); dann gilt sie als nicht gespeichert (#328). */
 export async function enqueue(scope: string, id: string, request: OutboxRequest): Promise<void> {
   const key = keyOf(scope, id);
-  const old = await get<OutboxEntry>(key, db());
-  await set(key, { scope, id, request, order: old && !old.failed ? old.order : Date.now() + Math.random() } satisfies OutboxEntry, db());
+  await change(key, (old, st) => {
+    st.put({ scope, id, request, version: newVersion(), order: old && !old.failed ? old.order : nextOrder() } satisfies OutboxEntry, key);
+  });
 }
+
+/**
+ * Vom Server beantwortet, aber lokal noch nicht abgeschlossen, weil der Speicher des Geräts streikte (#328): nicht noch einmal senden,
+ * nur das Abschließen wiederholen. Lebt bis zum Neuladen; danach fängt der Server ein zweites Senden über den Stand ab.
+ */
+const answered = new Map<string, { entry: OutboxEntry; failed?: OutboxEntry["failed"] }>();
 
 export async function list(scope: string): Promise<OutboxEntry[]> {
   const all = await entries<string, OutboxEntry>(db());
-  return all.map(([, v]) => v).filter((v) => v.scope === scope).sort((x, y) => x.order - y.order);
+  return all.map(([, v]) => v).filter((v) => v.scope === scope).flatMap((v) => {
+    const a = answered.get(keyOf(v.scope, v.id));
+    if (!a || !same(a.entry, v)) return [v];
+    return a.failed ? [{ ...v, failed: a.failed }] : [];
+  }).sort((x, y) => x.order - y.order);
 }
 
-export async function discard(scope: string, id: string): Promise<void> {
-  await del(keyOf(scope, id), db());
+/**
+ * Verwirft einen Eintrag. Mit `shown` nur genau die angezeigte Fassung: Hat ein anderer Tab sie inzwischen ersetzt, bleibt die neue
+ * stehen und das Ergebnis ist `false` (#383).
+ */
+export async function discard(scope: string, id: string, shown?: OutboxEntry): Promise<boolean> {
+  const key = keyOf(scope, id);
+  let done = true;
+  await change(key, (now, st) => {
+    if (now && shown && !same(now, shown)) { done = false; return; }
+    st.delete(key);
+  });
+  return done;
 }
 
 /**
  * Schließt einen gesendeten Eintrag ab: löschen oder als abgelehnt markieren. Hat ihn jemand während des Sendens ersetzt oder
- * verworfen, bleibt es dabei (#278). Vergleich und Änderung laufen in einer Transaktion, damit keine Eingabe dazwischengerät.
+ * verworfen, bleibt es dabei (#278). `false`: Der Speicher des Geräts hat es nicht angenommen, der nächste Lauf versucht es wieder.
  */
-async function settle(e: OutboxEntry, failed?: OutboxEntry["failed"]): Promise<void> {
+async function settle(e: OutboxEntry, failed?: OutboxEntry["failed"]): Promise<boolean> {
   const key = keyOf(e.scope, e.id);
-  await db()("readwrite", (st) => {
-    const read = st.get(key);
-    read.onsuccess = () => {
-      const now = read.result as OutboxEntry | undefined;
-      if (!now || JSON.stringify(now.request) !== JSON.stringify(e.request)) return;
+  try {
+    await change(key, (now, st) => {
+      if (!now || !same(now, e)) return;
       if (failed) st.put({ ...now, failed } satisfies OutboxEntry, key); else st.delete(key);
-    };
-    return promisifyRequest(st.transaction);
-  });
+    });
+    if (answered.get(key)?.entry.version === e.version) answered.delete(key);
+    return true;
+  } catch {
+    answered.set(key, { entry: e, failed });
+    return false;
+  }
 }
 
 /**
@@ -77,51 +120,93 @@ function withBase(r: OutboxRequest, rev: number): OutboxRequest {
   return r;
 }
 
+/** Ohne Zeitangabe des Servers (429, 5xx) wartet der nächste Versuch 10 s, dann doppelt so lange, höchstens 5 Minuten (#384). */
+const BACKOFF_MS = 10_000, BACKOFF_MAX_MS = 5 * 60_000;
+/** Eine genannte Wartezeit gilt höchstens eine Stunde, damit eine falsche Angabe das Senden nicht dauerhaft anhält. */
+const RETRY_AFTER_MAX_MS = 60 * 60_000;
+const paused = new Map<string, { until: number; count: number }>();
+
+function pause(scope: string, retryAfterMs: number | undefined): number {
+  const count = (paused.get(scope)?.count ?? 0) + 1;
+  const wait = retryAfterMs ? Math.min(retryAfterMs, RETRY_AFTER_MAX_MS) : Math.min(BACKOFF_MS * 2 ** (count - 1), BACKOFF_MAX_MS);
+  const until = Date.now() + wait;
+  paused.set(scope, { until, count });
+  return until;
+}
+
 /** Ein Senden zur Zeit je Scope (Online-Ereignis und Zeitgeber können gleichzeitig auslösen). */
 const running = new Map<string, Promise<FlushResult>>();
-export interface FlushResult { sent: { id: string; response: unknown }[]; offline: boolean }
+export interface FlushResult {
+  sent: { id: string; request: OutboxRequest; response: unknown }[];
+  offline: boolean;
+  /** Es ging wirklich eine Anfrage raus. Nur dann sagt `offline` etwas über das Netz (#392). */
+  attempted: boolean;
+  /** Der Server hat um eine Pause gebeten oder ist gestört: frühester nächster Versuch (Zeitstempel). */
+  waitUntil?: number;
+  /** Der Speicher des Geräts war nicht lesbar, oder ein beantworteter Eintrag ließ sich nicht abschließen. */
+  storageError?: boolean;
+}
 
 /**
  * Sendet offene Einträge der Reihe nach. Ohne Netz (Status 0) wird abgebrochen und später erneut versucht;
  * auch bei abgelaufener Anmeldung (401) bleibt alles offen, bis die Person wieder angemeldet ist;
+ * bei 429 und 5xx wartet jeder Auslöser (Zeitgeber, neue Eingabe, Netz zurück) bis `waitUntil`;
  * lehnt der Server ab (übrige 4xx), bleibt der Eintrag als „failed“ stehen und blockiert die übrigen nicht.
  */
 export function flush(scope: string): Promise<FlushResult> {
   const busy = running.get(scope);
   if (busy) return busy;
-  const run = (async () => {
-    const result: FlushResult = { sent: [], offline: false };
-    // Was während des Sendens dazukommt, geht im selben Lauf mit, statt bis zum nächsten Zeitgeber zu warten
-    // (QA M16 ISSUE-004: „2 Werte warten auf das Senden“ bis zu 10 s lang, obwohl das Netz da war).
-    const tried = new Set<string>();
-    const next = async () => (await list(scope)).filter((e) => !e.failed && !tried.has(`${e.id}\n${JSON.stringify(e.request)}`));
-    // Eigene Schreibvorgänge dieses Laufs: Eine Korrektur, die noch auf demselben Stand aufbaut wie ein gerade
-    // gesendeter Eintrag, bezieht sich auf dessen Ergebnis. Sonst meldete der Server einen Konflikt gegen die
-    // eigene Änderung („Inzwischen hat jemand …“), wenn jemand schnell zweimal korrigiert (/review PR 152).
-    const written = new Map<string, { base: number | undefined; revision: number }>();
-    let stop = false;
-    for (let batch = await next(); batch.length && !stop; batch = await next()) for (const e of batch) {
-      tried.add(`${e.id}\n${JSON.stringify(e.request)}`);
-      const own = written.get(e.id);
-      const request = own && baseOf(e.request) === own.base ? withBase(e.request, own.revision) : e.request;
-      try {
-        const body = request.since === undefined ? request.body
-          : { ...(request.body as object), ageMs: Math.min(RSVP_MAX_AGE_MS, Math.max(0, Date.now() - request.since)) };
-        const response = await api(request.path, { method: request.method, body });
-        const revision = (response as { revision?: unknown } | undefined)?.revision;
-        if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision });
-        await settle(e);
-        result.sent.push({ id: e.id, response });
-      } catch (err) {
-        const status = err instanceof ApiError ? err.status : 0;
-        if (status === 0 || status === 401 || status === 429 || status >= 500) { result.offline = status === 0; stop = true; break; }
-        // Löschen eines Ereignisses, das der Server nie bekam: erledigt.
-        if (status === 404 && e.request.method === "DELETE") { await settle(e); continue; }
-        await settle(e, { status, message: (err as Error).message, code: (err as ApiError).body?.code });
-      }
-    }
-    return result;
-  })().finally(() => running.delete(scope));
+  const run = send(scope).finally(() => running.delete(scope));
   running.set(scope, run);
   return run;
 }
+
+async function send(scope: string): Promise<FlushResult> {
+  const result: FlushResult = { sent: [], offline: false, attempted: false };
+  for (const a of [...answered.values()]) if (a.entry.scope === scope && !(await settle(a.entry, a.failed))) result.storageError = true;
+  const wait = paused.get(scope);
+  if (wait && Date.now() < wait.until) return { ...result, waitUntil: wait.until };
+  // Was während des Sendens dazukommt, geht im selben Lauf mit, statt bis zum nächsten Zeitgeber zu warten
+  // (QA M16 ISSUE-004: „2 Werte warten auf das Senden“ bis zu 10 s lang, obwohl das Netz da war).
+  const tried = new Set<string>();
+  const mark = (e: OutboxEntry) => `${e.id}\n${e.version ?? ""}\n${JSON.stringify(e.request)}`;
+  const next = async () => {
+    try { return (await list(scope)).filter((e) => !e.failed && !tried.has(mark(e))); } catch { result.storageError = true; return []; }
+  };
+  // Eigene Schreibvorgänge dieses Laufs: Eine Korrektur, die noch auf demselben Stand aufbaut wie ein gerade
+  // gesendeter Eintrag, bezieht sich auf dessen Ergebnis. Sonst meldete der Server einen Konflikt gegen die
+  // eigene Änderung („Inzwischen hat jemand …“), wenn jemand schnell zweimal korrigiert (/review PR 152).
+  const written = new Map<string, { base: number | undefined; revision: number }>();
+  for (let batch = await next(); batch.length; batch = await next()) for (const e of batch) {
+    tried.add(mark(e));
+    const own = written.get(e.id);
+    const request = own && baseOf(e.request) === own.base ? withBase(e.request, own.revision) : e.request;
+    const body = request.since === undefined ? request.body
+      : { ...(request.body as object), ageMs: Math.min(RSVP_MAX_AGE_MS, Math.max(0, Date.now() - request.since)) };
+    result.attempted = true;
+    let response: unknown;
+    try {
+      response = await api(request.path, { method: request.method, body });
+    } catch (err) {
+      const status = err instanceof ApiError ? err.status : 0;
+      if (status === 0) return { ...result, offline: true };
+      if (status === 401) return result;
+      if (status === 429 || status >= 500) return { ...result, waitUntil: pause(scope, (err as ApiError).retryAfterMs) };
+      paused.delete(scope);
+      // Löschen eines Ereignisses, das der Server nie bekam: erledigt.
+      const gone = status === 404 && e.request.method === "DELETE";
+      if (!(await settle(e, gone ? undefined : { status, message: (err as Error).message, code: (err as ApiError).body?.code }))) result.storageError = true;
+      continue;
+    }
+    // Ab hier hat der Server die Änderung. Scheitert nur das Aufräumen auf dem Gerät, ist das kein Netzproblem (#328).
+    paused.delete(scope);
+    const revision = (response as { revision?: unknown } | undefined)?.revision;
+    if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision });
+    result.sent.push({ id: e.id, request: e.request, response });
+    if (!(await settle(e))) result.storageError = true;
+  }
+  return result;
+}
+
+/** Uhrzeit des nächsten Versuchs für die Statuszeile, z. B. „14:32:10“. */
+export const waitLabel = (until: number) => new Date(until).toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });

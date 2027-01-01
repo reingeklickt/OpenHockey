@@ -57,7 +57,7 @@ beforeAll(async () => {
   await app.init();
   [admin, coach, parent] = await Promise.all(["admin@dummy.test", "trainer@dummy.test", "eltern1@dummy.test"].map(login)) as [Agent, Agent, Agent];
 });
-afterAll(async () => { await app.close(); await conn.pool.end(); });
+afterAll(async () => { await app?.close(); await conn.pool.end(); });
 
 describe("M22: Modul und Rechte", () => {
   it("Standard aus: Schnittstelle 404, keine Kachel, keine Verknüpfung; eingeschaltet nur für Berechtigte", async () => {

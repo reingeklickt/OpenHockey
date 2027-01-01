@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, dailySeries, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, LOAD_MIN_DAYS, LOAD_MIN_DAYS_RANGE, loadQuestions, loadZonesValid, localDate, localToUtc, mayAnswerForPlayer, mergeCloudLoad, playerLoad, restDayId, SURVEY_EVENT_TYPES,
+  can, dailySeries, dayBefore, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, LOAD_MIN_DAYS, LOAD_MIN_DAYS_RANGE, loadQuestions, loadZonesValid, localDate, localToUtc, mayAnswerForPlayer, mergeCloudLoad, playerLoad, restDayId, SURVEY_EVENT_TYPES,
   type ActorContext, type LoadMethod, type LoadZones,
 } from "@openhockey/shared";
 import { invitedPairs, playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
@@ -28,12 +28,10 @@ const dayList = z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum als JJJJ-
 /** `rest`: war ein Ruhetag; `open`: doch keine Angabe (nimmt einen bestätigten Ruhetag zurück). */
 const restSchema = z.object({ rest: dayList.default([]), open: dayList.default([]) }).strict();
 
-const DAY = 86_400_000;
 /**
  * Erster Tag des Auswertungszeitraums, vom Vereinstag `to` aus gerechnet. Nicht vom UTC-Datum: das liegt kurz nach Mitternacht
  * noch auf dem Vortag, der Zeitraum wäre dann einen Tag zu lang.
  */
-const dayBefore = (to: string, days: number) => new Date(Date.parse(`${to}T12:00:00Z`) - days * DAY).toISOString().slice(0, 10);
 const windowStart = (to: string) => dayBefore(to, LOAD_CHRONIC_DAYS * 2);
 /** Erster der letzten 28 Tage (heute zählt mit). */
 const restFrom = (to: string) => dayBefore(to, LOAD_CHRONIC_DAYS - 1);

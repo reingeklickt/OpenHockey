@@ -44,7 +44,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("#95 Kaderliste als CSV", () => {
   it("Trainer: Kaderfelder ja, Geburtsdatum und E-Mail nicht (403), nur das eigene Team", async () => {

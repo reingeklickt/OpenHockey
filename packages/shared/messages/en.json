@@ -318,7 +318,8 @@
       "wer": "The team's coaching staff see all names; players and parents only when the switch is on.",
       "zielErreicht": "Goal reached",
       "vonN": "{x} of {n}",
-      "keinTeam": "You are not in any team, so there is no comparison here."
+      "keinTeam": "You are not in any team, so there is no comparison here.",
+      "zweiVerschiedene": "Please choose two different test days to see the change."
     },
     "richtwerte": {
       "knopf": "Targets",
@@ -353,7 +354,8 @@
       "leerHinweis": "Rows without a goal are left out when saving.",
       "klassenEinfuegen": "Insert age classes",
       "mindestKurz": "min. {wert}",
-      "keineZahl": "Please enter a number: “{wert}”"
+      "keineZahl": "Please enter a number: “{wert}”",
+      "entwurf": "unsaved draft"
     },
     "erfassen": {
       "testtagNichtGefunden": "Test day not found.",
@@ -375,7 +377,17 @@
       "zurueck": "Back",
       "weiter": "Next",
       "aufDasSenden": "{length} {v2} to be sent",
-      "abgelehnt": "{count, plural, one {# value} other {# values}} not saved, please check below"
+      "abgelehnt": "{count, plural, one {# value} other {# values}} not saved, please check below",
+      "naechsterVersuch": "The server is not ready right now, next attempt at {time}.",
+      "bitteKorrigieren": "Please correct {count, plural, one {# entry} other {# entries}} ({names})",
+      "nichtAufDemGeraet": "{count, plural, one {# value} other {# values}} not saved, the device is out of space or blocks its storage: {names}",
+      "nichtAufDemGeraetFeld": "Not saved",
+      "warteschlangeNichtLesbar": "The device storage cannot be read. It is unknown whether values are still waiting to be sent.",
+      "aufraeumenGingNicht": "Everything so far has reached the server, but the device could not tidy up its list. Please keep the page open, it will be retried.",
+      "erneutVersuchen": "Try again",
+      "eingabenVerwerfen": "Discard entries",
+      "inzwischenGeaendert": "{v1}: The value has since been changed in another window. The new version is kept.",
+      "verwerfenGingNicht": "Discarding failed, the device storage does not respond. Please try again."
     },
     "testtag": {
       "testtagNichtGefunden": "Test day not found.",
@@ -526,7 +538,11 @@
       "alterVon": "Age from",
       "alterBis": "Age to",
       "speichern": "Save",
-      "abbrechen": "Cancel"
+      "abbrechen": "Cancel",
+      "ausgeblendeterTest": "{test} (hidden)",
+      "imKatalogAusgeblendet": "hidden in the catalogue, stays in the test set",
+      "alleAusgeblendet": "All tests are hidden in the catalogue, so the test set is not offered for a new test day.",
+      "speichertGerade": "Saving …"
     },
     "sollIst": {
       "titel": "Target vs. actual",
@@ -1709,7 +1725,7 @@
     "nichtErfasst2": "not recorded",
     "von2": "{present} of {total}",
     "min": "{plannedMinutes} min",
-    "denBerichtSehenDer": "The report is visible to the team's coaching staff and the club. Attendance with names is deleted after 24 months; afterwards only the numbers at the event remain. Rate = present out of all confirmed events; “not recorded” = event in the roster without confirmed attendance, does not count as absence. Guests are not counted.",
+    "denBerichtSehenDer": "The report is visible to the team's coaching staff and the club. Attendance with names is deleted after 24 months; afterwards only the numbers at the event remain.",
     "plan": {
       "planNichtGefunden": "Plan not found.",
       "trainingsplan": "Practice plan",
@@ -1774,7 +1790,20 @@
       "speichern": "Save",
       "abbrechen": "Cancel",
       "vorlageFuerAlleTeams": "Template for all teams in the club",
-      "ohneTermin": "without event"
+      "ohneTermin": "without event",
+      "wirdGespeichert": "Saving …",
+      "bleibtVereinsvorlage": "Template for all teams in the club, and it stays one. For a training session use “Use for event” on the plan page, which creates a copy.",
+      "terminFaelltAus": "This event is cancelled.",
+      "vorgewaehlterTermin": "Preselected event (not loaded yet)",
+      "terminNichtMehrDa": "The preselected event no longer exists in this team. Please choose another one or save without an event.",
+      "termineNichtGeladen": "The events could not be loaded. {fehler}",
+      "spielerNichtGeladen": "The players could not be loaded. {fehler}",
+      "uebungenNichtGeladen": "The exercise catalogue could not be loaded; free items still work. {fehler}",
+      "uebungSuchen": "Search exercises for the selection",
+      "uebungenInAuswahl": "{sichtbar} of {gesamt} exercises are in the selection.",
+      "suchtUebungen": "Searching exercises …",
+      "weitereUebungen": "Load more exercises",
+      "dauerAusKatalog": "empty = {n} min from the catalogue"
     },
     "uebung": {
       "uebungNichtGefunden": "Drill not found.",
@@ -1815,11 +1844,17 @@
       "speichern": "Save",
       "abbrechen": "Cancel",
       "nurFuerDich": "only visible to you",
-      "fuerDenVerein": "for the club"
+      "fuerDenVerein": "for the club",
+      "wirdGespeichert": "Saving …"
     },
     "fuerAlleTeams": "for all teams in the club",
     "fuerSpielerAnzahl": "{count, plural, one {for # player} other {for # players}}",
-    "nurFuerMich": "only for me"
+    "nurFuerMich": "only for me",
+    "sichtbar": "Showing {sichtbar} of {gesamt}.",
+    "weitereVorlagen": "Load more templates",
+    "weiterePlaene": "Load more plans",
+    "weitereUebungen": "Load more exercises",
+    "quoteErklaerung": "Rate = present divided by all events with recorded attendance (present, excused or unexcused), whether training, game or other event. Cancelled and unrecorded events and guest attendance do not count; without a recorded event the rate stays open (“–”). The planned hours above come from the training plans only and are not part of the rate."
   },
   "gruppen": {
     "gruppen": "Groups",
@@ -2187,7 +2222,7 @@
       "dasSpielIstBeendet": "The game has ended. Additions are possible here for 24 more hours, afterwards in the game report.",
       "verlaengerungKurz": "OT",
       "geradeAuchAbsprechenWer": "{names} {count, plural, one {is} other {are}} recording right now too. Agree who records what, otherwise a goal counts twice.",
-      "nichtGespeichert": "Not saved: {message}",
+      "nichtGespeichert": "Not saved ({title}): {message}",
       "verwerfen": "Discard",
       "aenderungGespeichert": "Change saved.",
       "erfasst": "Recorded.",
@@ -2217,7 +2252,19 @@
       "wartet": "waiting",
       "bearbeiten": "Edit {title}",
       "loeschen3": "Delete {title}",
-      "abgelehnt": "{count, plural, one {# entry} other {# entries}} not saved, please check below."
+      "abgelehnt": "{count, plural, one {# entry} other {# entries}} not saved, please check below.",
+      "naechsterVersuch": "The server is not ready right now, next attempt at {time}.",
+      "nichtAufDemGeraet": "Not saved, the device is out of space or blocks its storage: {names}. {count, plural, one {The entry does} other {The # entries do}} not count yet.",
+      "warteschlangeNichtLesbar": "The device storage cannot be read. It is unknown whether entries are still waiting to be sent.",
+      "aufraeumenGingNicht": "Everything so far has reached the server, but the device could not tidy up its list. Please keep the page open, it will be retried.",
+      "erneutVersuchen": "Try again",
+      "korrigieren": "Correct",
+      "eintrag": "Entry",
+      "inzwischenGeaendert": "The entry has since been changed in another window. The new version is kept.",
+      "verwerfenGingNicht": "Discarding failed, the device storage does not respond. Please try again.",
+      "trotzdemBeenden": "End anyway",
+      "zurueckZurErfassung": "Back to recording",
+      "nochOffeneEintraege": "{count, plural, one {# entry has} other {# entries have}} not reached the server yet. The saved final score may therefore differ from the score shown here."
     },
     "ausgefallen": "Cancelled",
     "archivierenName": "Archive {name}",
@@ -3149,7 +3196,8 @@
         "widerrufenText": "All body and vital values are deleted immediately."
       }
     },
-    "verlaufEigen": "Your history"
+    "verlaufEigen": "Your history",
+    "tageSichtbar": "Showing {sichtbar} of {gesamt} days."
   },
   "belastung": {
     "teamTitel": "Training load",
@@ -3162,7 +3210,7 @@
     "minderjaehrigeAus": "Minors are not asked as long as the club has not enabled wellness and training load for minors.",
     "fehler": "That did not work.",
     "nochKeineWerte": "No values yet. They appear here once players answer after a session.",
-    "legende": "Load = effort × minutes. The ratio compares the last 7 with the last 28 days and appears once {tage} of the 28 days are recorded: with a session or as a confirmed rest day. Days without an entry do not count. Hints to take a closer look, not a diagnosis and not a prediction of injuries.",
+    "legende": "Load = effort × minutes. The ratio compares the last 7 with the last 28 days. It requires at least {tage} of the last 28 and {akut} of the last 7 days to be recorded, and some load within the 28 days. Days without an entry do not count. Hints to take a closer look, not a diagnosis and not a prediction of injuries.",
     "spieler": "Player",
     "woche": "7 days",
     "akut": "Acute",
@@ -3192,13 +3240,10 @@
     "diagramm": "Load per day",
     "eigeneNochKeine": "No load values yet. After training and games you are asked briefly; the history then appears here.",
     "verlaufEigen": "Your training load",
-    "zuWenigKurz": "not enough recorded",
-    "nurRuhetage": "no load recorded",
-    "erfasst": "Recorded: {tage} of the last 28 days, {akut} of the last 7. Of these, {ruhe, plural, one {# rest day} other {# rest days}}.",
+    "erfasst": "Recorded: {tage} of the last 28 days, {akut} of the last 7. Of these, {ruhe, plural, one {# day} other {# days}} with load 0.",
     "erfasstKurz": "Recorded",
     "vonTagen": "{tage} of 28",
     "vonWoche": "{tage} of 7 days",
-    "davonRuhe": "{ruhe, plural, one {# rest day} other {# rest days}}",
     "mindestTage": "How many of the last 28 days must be recorded",
     "mindestTageHinweis": "14 to 28. The same share applies to the last 7 days.",
     "ruhetage": {
@@ -3211,13 +3256,21 @@
       "speichern": "Save",
       "abbrechen": "Cancel",
       "gespeichert": "Rest days saved."
-    }
+    },
+    "nulltage": "Days with load 0 are confirmed rest days and days whose sessions add up to 0.",
+    "davonNull": "{tage, plural, one {# day} other {# days}} with load 0",
+    "zuWenigWoche": "fewer than {tage} of the last 7 days recorded",
+    "zuWenigMonat": "fewer than {tage} of the last 28 days recorded",
+    "nurNull": "only days with load 0",
+    "alterStand": "Refreshing did not work, you see the previous state. {fehler}",
+    "spalteTag": "Load ({einheit})",
+    "tabelleHinweis": "Days without an entry are not in the table."
   },
   "fitness": {
     "titel": "Fitness data of {name}",
     "ohneEinwilligung": "Fitness data can be imported once the consent “Fitness data from files” is valid (under My account → Wellness and training load).",
     "text": "Import values from a watch or app as a CSV file. You see a preview first, then you import. Rows that are already there are skipped.",
-    "format": "Columns: datum; plus minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden",
+    "format": "Columns: datum; plus minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden; optional id",
     "stand": "{n, plural, one {# value} other {# values}} from files, last on {datum}.",
     "dateiWaehlen": "Choose file",
     "zuGross": "The file is larger than 1 MB.",
@@ -3268,7 +3321,9 @@
       "entfernt": "Removed.",
       "entfernenTitel": "Remove {anbieter}?",
       "entfernenText": "All connections and consents for this provider end, and all values from this source are deleted. This cannot be undone."
-    }
+    },
+    "kennung": "Several sessions on one day: give each row its own identifier in the column id and keep it the same for every import. Without id the date is the identifier, so only one row per day is possible. Example:",
+    "beispiel": "Example of a CSV file"
   },
   "gesundheit": {
     "titel": "Health",
@@ -3569,7 +3624,10 @@
       "beideBildVor": "Both one frame forward",
       "tempo": "Speed",
       "hinweis": "First bring each video to the right point (below the picture), then both run on together.",
-      "werSieht": "Only team videos you may see in full are offered for comparison."
+      "werSieht": "Only team videos you may see in full are offered for comparison.",
+      "listeFehler": "The list of videos could not be loaded: {grund}",
+      "listeLeer": "This team has no finished video to compare with.",
+      "nichtMehrDa": "The second video no longer exists, or you may not see it in full. Please choose another one."
     },
     "erkennung": {
       "titel": "Automatic detection",
@@ -3616,7 +3674,10 @@
     "pruefungBestaetigenText": "This covers the whole video: no face, no name, no readable jersey number. Your decision is recorded with the time.",
     "pruefungFertig": "Decided.",
     "pruefungErsetzen": "Is a child recognisable? Cut the scenes in a video editor and upload the new version here. By doing so you confirm that these children are no longer recognisable in it: {names}. Game and deletion date carry over, markers and clips do not. Then delete this video.",
-    "pruefungGeloescht": "Child with deleted data"
+    "pruefungGeloescht": "Child with deleted data",
+    "ausgewaehlt": "selected",
+    "startFehler": "The browser did not start the video. Please tap play again.",
+    "markerGruppe": "{n} markers “{label}” from {von} to {bis}, choose one"
   },
   "massnahmen": {
     "titel": "Activities",

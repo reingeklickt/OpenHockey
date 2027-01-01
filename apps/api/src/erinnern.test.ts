@@ -46,7 +46,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 async function newEvent(coach: any, days = 3) {
   const start = new Date(Date.now() + days * 86400_000);

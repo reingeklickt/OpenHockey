@@ -1,9 +1,10 @@
 "use client";
+import { LOAD_UNIT } from "@openhockey/shared";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { appLocale } from "./locale";
-import { Segmented, TableScroll } from "./ui";
+import { Segmented } from "./ui";
+import { DayTable } from "./DayTable";
 import { TestChart } from "./tests/TestChart";
 import { fmtNumber } from "./tests/TestHistory";
 import { SectionLoadError, useSectionLoad } from "./section-load";
@@ -18,11 +19,13 @@ export function WellnessHistory({ playerId, name }: { playerId: string; name?: s
   const t = useTranslations("wellness");
   const [weeks, setWeeks] = useState<"4" | "12">("4");
   const [data, setData] = useState<Metric[] | null>(null);
+  /** Zeitraum der gezeigten Werte: Wechselt er, beginnen die Tabellen wieder vorn. */
+  const [shown, setShown] = useState("");
   const [again, setAgain] = useState(0);
   const loading = useSectionLoad();
   useEffect(() => {
     let stale = false;
-    api<{ metrics: Metric[] }>(`/players/${playerId}/wellness?weeks=${weeks}`).then((r) => { if (!stale) setData(r.metrics); }).catch((e) => { if (!stale) { setData([]); loading.fail(e); } });
+    api<{ metrics: Metric[] }>(`/players/${playerId}/wellness?weeks=${weeks}`).then((r) => { if (!stale) { setData(r.metrics); setShown(`${playerId} ${weeks}`); } }).catch((e) => { if (!stale) { setData([]); loading.fail(e); } });
     return () => { stale = true; };
   }, [playerId, weeks, again]);
   if (loading.error) return <SectionLoadError title={name ? t("verlaufVon", { name }) : t("verlaufEigen")} load={loading} retry={() => setAgain((n) => n + 1)} />;
@@ -37,12 +40,7 @@ export function WellnessHistory({ playerId, name }: { playerId: string; name?: s
         <div key={m.key} className={s.test}>
           <h4 className={s.testName}>{m.name}</h4>
           <TestChart points={m.points.map((p) => ({ heldOn: p.day, value: p.value }))} target={null} decimals={m.decimals} label={t("diagramm", { wert: m.name })} />
-          <TableScroll className={s.tableWrap}>
-            <table className={s.table}>
-              <thead><tr><th scope="col">{t("tag")}</th><th scope="col">{m.name}{m.unit ? ` (${m.unit})` : ""}</th></tr></thead>
-              <tbody>{[...m.points].reverse().slice(0, 14).map((p) => <tr key={p.day}><th scope="row">{new Date(`${p.day}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC" })}</th><td>{fmtNumber(p.value, Math.max(m.decimals, 1))}</td></tr>)}</tbody>
-            </table>
-          </TableScroll>
+          <DayTable key={shown} points={m.points} column={`${m.name}${m.unit ? ` (${m.unit})` : ""}`} decimals={Math.max(m.decimals, 1)} />
         </div>
       ))}
     </section>
@@ -62,7 +60,7 @@ export function LoadHistory({ playerId, name }: { playerId: string; name?: strin
   if (!d) return null;
   const start = Date.parse(`${d.from}T12:00:00Z`);
   // Tage ohne Angabe fehlen im Diagramm, statt als 0 zu erscheinen (#280).
-  const points = d.daily.flatMap((value, i) => (value === null ? [] : [{ heldOn: new Date(start + i * 86_400_000).toISOString().slice(0, 10), value }]));
+  const points = d.daily.flatMap((value, i) => (value === null ? [] : [{ day: new Date(start + i * 86_400_000).toISOString().slice(0, 10), value }]));
   return (
     <section className={s.section} aria-label={name ? t("verlaufVon", { name }) : t("verlaufEigen")}>
       <h3 className={s.title}>{name ? t("verlaufVon", { name }) : t("verlaufEigen")}</h3>
@@ -71,10 +69,12 @@ export function LoadHistory({ playerId, name }: { playerId: string; name?: strin
         <div className={s.latest}>
           <span><span className={s.value}>{fmtNumber(d.week, 0)}</span><span className={s.unit}> {t("auWoche")}</span></span>
           {d.enough && d.ratio !== null ? <span className={s.muted}>{t("verhaeltnis", { wert: fmtNumber(d.ratio, 2) })}{d.zone ? `, ${t(`zone.${d.zone as "normal"}`)}` : ""}</span>
-            : <span className={s.muted}>{d.enough ? t("nurRuhetage") : t("zuWenigDaten", { noetig: d.minDays, akut: d.minAcute })}</span>}
+            : <span className={s.muted}>{d.enough ? t("nurNull") : t("zuWenigDaten", { noetig: d.minDays, akut: d.minAcute })}</span>}
         </div>
         <p className={s.muted}>{t("erfasst", { tage: d.known, akut: d.knownAcute, ruhe: d.rest })}</p>
-        <TestChart points={points} target={null} decimals={0} label={t("diagramm")} />
+        <p className={s.muted}>{t("nulltage")}</p>
+        <TestChart points={points.map((p) => ({ heldOn: p.day, value: p.value }))} target={null} decimals={0} label={t("diagramm")} />
+        <DayTable points={points} column={t("spalteTag", { einheit: LOAD_UNIT })} decimals={0} hint={t("tabelleHinweis")} />
       </div>
       )}
       {!!d.restDays?.length && <RestDays playerId={playerId} name={name} days={d.restDays} onSaved={load} />}

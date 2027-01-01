@@ -41,7 +41,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Löschfristen", () => {
   it("seed: kein Konto wird archiviert, solange alle zu einem Verein gehören", async () => {

@@ -2,12 +2,14 @@
 import { useTranslations } from "next-intl";
 import { useSubgroups } from "../../../../lib/Subgroups";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { DURATION_MAX, EXERCISE_TITLE_MAX, PLAN_ITEMS_MAX } from "@openhockey/shared";
 import { api, fmt, useMe } from "../../../../lib/api";
 import { ExerciseImage } from "../../../../lib/ExerciseImage";
-import { Actions, Button, Field, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../../lib/ui";
+import { Actions, Button, Field, LoadError, Loading, Notice, Section, SelectField, Shell, StatusPill, Surface, Toggle, useConfirm, useToast, WhoSees } from "../../../../lib/ui";
+import { useExercises } from "../../../../lib/exercises";
+import { newUuid } from "../../../../lib/uuid";
 import { getParam } from "../../../../lib/views";
 import t from "../../training.module.css";
 import { TYPE_L } from "../../../../lib/labels";
@@ -17,7 +19,7 @@ interface Plan {
   id: string; teamId: string | null; teamName: string | null; title: string; note: string; isTemplate: boolean; visibleToPlayers: boolean; canEdit: boolean; canCopy: boolean;
   event: { id: string; type: string; startsAt: string; endsAt: string; location: string; status: string } | null;
   totalMinutes: number; forWholeTeam: boolean;
-  items: { id: string; exerciseId: string | null; title: string; durationMin: number | null; note: string; description: string; hasImage: boolean }[];
+  items: { id: string; exerciseId: string | null; title: string; durationMin: number | null; note: string; description: string; hasImage: boolean; exerciseDurationMin: number | null }[];
   players: { id: string; name: string }[];
 }
 interface Draft { key: string; id?: string; exerciseId: string; title: string; duration: string; note: string }
@@ -124,17 +126,23 @@ export default function PlanPage() {
   );
 }
 
-/** Kommende und kürzlich vergangene Termine des Teams (ohne abgesagte), für Auswahl „Termin“. */
+/**
+ * Termine des Teams für die Auswahl „Termin“: `events` = alle kommenden und die der letzten 14 Tage, ohne abgesagte (#371),
+ * `all` = alle, um einen schon gewählten zu benennen. Ein Fehler ist nicht dasselbe wie „keine Termine“ (#372).
+ */
 function useTeamEvents(teamId: string) {
-  const [events, setEvents] = useState<Ev[] | null>(null);
+  const [all, setAll] = useState<Ev[] | null>(null);
+  const [error, setError] = useState("");
+  const [again, setAgain] = useState(0);
   useEffect(() => {
-    if (!teamId) { setEvents([]); return; }
-    api<Ev[]>(`/teams/${teamId}/events`).then((all) => {
-      const since = Date.now() - 14 * 24 * 3600 * 1000;
-      setEvents(all.filter((e) => e.status !== "cancelled" && new Date(e.startsAt).getTime() >= since).slice(0, 40));
-    }).catch(() => setEvents([]));
-  }, [teamId]);
-  return events;
+    setAll(null); setError("");
+    if (!teamId) { setAll([]); return; }
+    let stale = false;
+    api<Ev[]>(`/teams/${teamId}/events`).then((d) => { if (!stale) setAll(d); }).catch((e: Error) => { if (!stale) setError(e.message); });
+    return () => { stale = true; };
+  }, [teamId, again]);
+  const since = Date.now() - 14 * 24 * 3600 * 1000;
+  return { all, events: all?.filter((e) => e.status !== "cancelled" && new Date(e.startsAt).getTime() >= since) ?? null, error, retry: () => setAgain((n) => n + 1) };
 }
 
 function CopyToEvent({ teams, initialTeam, tz, onPick }: { teams: { id: string; name: string }[]; initialTeam: string | null; tz: string; onPick: (eventId: string) => void }) {
@@ -154,8 +162,9 @@ function CopyToEvent({ teams, initialTeam, tz, onPick }: { teams: { id: string; 
 
 function CopyEventPick({ teamId, tz, onPick }: { teamId: string; tz: string; onPick: (eventId: string) => void }) {
   const tr = useTranslations("training.plan");
-  const events = useTeamEvents(teamId);
+  const { events, error, retry } = useTeamEvents(teamId);
   const [ev, setEv] = useState("");
+  if (error) return <LoadError onRetry={retry}>{error}</LoadError>;
   if (!events) return <Loading lines={1} />;
   if (events.length === 0) return <p className={t.hint}>{tr("keineKommendenTermineIm")}</p>;
   return (
@@ -176,11 +185,22 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
   const fromTeam = givenTeam ?? getParam("team");
   const [club, setClub] = useState(initial ? initial.teamId === null : false);
   const teamId = initial ? initial.teamId : club ? null : fromTeam;
-  const events = useTeamEvents(fromTeam ?? "");
+  const { all: allEvents, events, error: eventsError, retry: retryEvents } = useTeamEvents(fromTeam ?? "");
+  const [rosterError, setRosterError] = useState("");
   const [roster, setRoster] = useState<{ id: string; name: string; position: string | null }[] | null>(null);
   // M14: Teilgruppen des Teams füllen die Spielerliste mit einem Tipp.
   const { list: subgroups } = useSubgroups(club ? null : fromTeam);
-  const [catalog, setCatalog] = useState<{ id: string; title: string; durationMin: number | null }[]>([]);
+  const [find, setFind] = useState("");
+  const exercises = useExercises({ q: find });
+  const catalog = exercises.data?.items ?? [];
+  /** Wie viele Übungen es ohne Suche gibt: Erst wenn nicht alle in der Auswahl stehen, braucht es das Suchfeld. */
+  const [large, setLarge] = useState(false);
+  useEffect(() => { if (!find && exercises.data) setLarge(exercises.data.items.length < exercises.data.total); }, [find, exercises.data]);
+  /** Alle bisher gesehenen Übungen: Titel und Dauer bleiben bekannt, auch wenn die Suche sie gerade nicht zeigt. */
+  const known = useRef(new Map<string, { title: string; durationMin: number | null }>(initial?.items.flatMap((i) => (i.exerciseId ? [[i.exerciseId, { title: i.title, durationMin: i.exerciseDurationMin }] as const] : []))));
+  for (const x of catalog) known.current.set(x.id, x);
+  /** Dauer aus dem Katalog: gilt beim Speichern, wenn das Feld leer ist (#370). */
+  const preset = (i: Draft) => (i.exerciseId ? known.current.get(i.exerciseId)?.durationMin ?? null : null);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [isTemplate, setIsTemplate] = useState(initial ? initial.isTemplate : !!getParam("vorlage"));
@@ -192,14 +212,23 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (fromTeam) api<{ players: { id: string; name: string; position: string | null }[] }>(`/teams/${fromTeam}/training-plans`).then((r) => setRoster(r.players)).catch((e) => setError(e.message));
-    api<{ items: { id: string; title: string; durationMin: number | null }[] }>("/exercises").then((r) => setCatalog(r.items)).catch(() => setCatalog([]));
-  }, [fromTeam]);
+  /** Neuer Plan: Die ID steht mit dem Entwurf fest, eine Wiederholung nach verlorener Antwort legt so keinen zweiten an (#376). */
+  const [draftId] = useState(newUuid);
 
-  // Der gewählte Termin fehlt in der Liste (z. B. älter als 14 Tage): trotzdem als Option zeigen, damit er beim Speichern bleibt.
-  const eventOptions = events && initial?.event && !events.some((e) => e.id === initial.event!.id) ? [initial.event, ...events] : events ?? [];
-  const total = items.reduce((n, i) => n + (Number(i.duration) || 0), 0);
+  const loadRoster = useCallback(() => {
+    if (!fromTeam) return;
+    setRosterError("");
+    api<{ players: { id: string; name: string; position: string | null }[] }>(`/teams/${fromTeam}/training-plans`).then((r) => setRoster(r.players)).catch((e: Error) => setRosterError(e.message));
+  }, [fromTeam]);
+  useEffect(() => { loadRoster(); }, [loadRoster]);
+
+  // Der gewählte Termin steht immer in der Auswahl, auch wenn er älter als 14 Tage oder abgesagt ist: nichts wird verdeckt mitgespeichert (#371).
+  const chosen = eventId ? allEvents?.find((e) => e.id === eventId) ?? (initial?.event?.id === eventId ? initial.event : null) : null;
+  const eventOptions = chosen && !events?.some((e) => e.id === chosen.id) ? [chosen, ...(events ?? [])] : events ?? [];
+  // Vorwahl aus dem Link, die es im Team nicht (mehr) gibt: abwählen und sagen, statt beim Speichern zu scheitern.
+  const [eventGone, setEventGone] = useState(false);
+  useEffect(() => { if (allEvents && eventId && !chosen) { setEventId(""); setEventGone(true); } }, [allEvents, eventId, chosen]);
+  const total = items.reduce((n, i) => n + (Number(i.duration) || preset(i) || 0), 0);
   const patch = (key: string, p: Partial<Draft>) => setItems((cur) => cur.map((i) => (i.key === key ? { ...i, ...p } : i)));
   const move = (idx: number, by: number) => setItems((cur) => {
     const next = [...cur];
@@ -208,7 +237,7 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
     return next;
   });
   const pickExercise = (key: string, exId: string) => {
-    const ex = catalog.find((c) => c.id === exId);
+    const ex = known.current.get(exId);
     setItems((cur) => cur.map((i) => (i.key !== key ? i : { ...i, exerciseId: exId, title: ex ? ex.title : i.title, duration: i.duration || (ex?.durationMin ? String(ex.durationMin) : "") })));
   };
 
@@ -222,23 +251,30 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
     };
     setSaving(true); setError("");
     try {
-      if (initial) { await api(`/training-plans/${initial.id}`, { method: "PUT", body }); onSaved(initial.id); }
-      else { const r = await api<{ id: string }>("/training-plans", { method: "POST", body }); onSaved(r.id); }
-    } catch (err: any) { setError(err.message); }
-    setSaving(false);
+      const saved = initial ? (await api(`/training-plans/${initial.id}`, { method: "PUT", body }), initial.id) : (await api<{ id: string }>("/training-plans", { method: "POST", body: { ...body, id: draftId } })).id;
+      onSaved(saved); // Gesperrt lassen: Das Formular schließt gleich, eine Eingabe bis dahin ginge verloren (#376).
+    } catch (err: any) { setError(err.message); setSaving(false); }
   };
 
   return (
     <Surface as="form" className={t.form} onSubmit={submit} aria-label={initial ? tr("planAendern") : tr("neuerPlan")}>
       {error && <Notice tone="error">{error}</Notice>}
+      <fieldset className={t.lock} disabled={saving}>
       <Field label={tr("titel")} value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} hint={tr("zumBeispielPassspielUnter")} />
-      {!initial?.event && <Toggle label={tr("vorlage")} hint={tr("ohneTerminZumWiederverwenden")} checked={isTemplate || club} onChange={(v) => { setIsTemplate(v); if (!v) setClub(false); }} />}
+      {/* Eine Vereinsvorlage bleibt eine: Ohne Team kann sie an keinem Termin hängen (#378). */}
+      {initial && initial.teamId === null ? <p className={`${t.hint} ${t.hintAbove}`}>{tr("bleibtVereinsvorlage")}</p>
+        : !initial?.event && <Toggle label={tr("vorlage")} hint={tr("ohneTerminZumWiederverwenden")} checked={isTemplate || club} onChange={(v) => { setIsTemplate(v); if (!v) setClub(false); }} />}
       {!initial && (isTemplate || club) && <Toggle label={tr("fuerAlleTeamsIm")} hint={tr("sehenUndKopierenKann")} checked={club} onChange={setClub} />}
       {!isTemplate && !club && (
-        <SelectField label={tr("terminOptional")} value={eventId} onChange={(e) => setEventId(e.target.value)}>
-          <option value="">{tr("nochKeinemTerminZugeordnet")}</option>
-          {eventOptions.map((e) => <option key={e.id} value={e.id}>{TYPE_L[e.type] ?? e.type} {fmt(e.startsAt, tz)}</option>)}
-        </SelectField>
+        <>
+          <SelectField label={tr("terminOptional")} value={eventId} onChange={(e) => { setEventId(e.target.value); setEventGone(false); }} hint={chosen?.status === "cancelled" ? tr("terminFaelltAus") : undefined}>
+            <option value="">{tr("nochKeinemTerminZugeordnet")}</option>
+            {eventId && !chosen && <option value={eventId}>{tr("vorgewaehlterTermin")}</option>}
+            {eventOptions.map((e) => <option key={e.id} value={e.id}>{TYPE_L[e.type] ?? e.type} {fmt(e.startsAt, tz)}{e.status === "cancelled" ? tx()("allgemein.abgesagtSuffix") : ""}</option>)}
+          </SelectField>
+          {eventGone && <Notice tone="warning">{tr("terminNichtMehrDa")}</Notice>}
+          {eventsError && <LoadError onRetry={retryEvents}>{tr("termineNichtGeladen", { fehler: eventsError })}</LoadError>}
+        </>
       )}
       <div className={t.field}>
         <label htmlFor="plan-note" className={t.label}>{tr("notizOptional")}</label>
@@ -255,7 +291,7 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
             ))}
           </Actions>
         )}
-        {subset && (!roster ? <Loading lines={2} /> : roster.length === 0 ? <p className={t.hint}>{tr("nochKeineSpielerIm")}</p> : (
+        {subset && (!roster ? (rosterError ? <LoadError onRetry={loadRoster}>{tr("spielerNichtGeladen", { fehler: rosterError })}</LoadError> : <Loading lines={2} />) : roster.length === 0 ? <p className={t.hint}>{tr("nochKeineSpielerIm")}</p> : (
           <ul className={t.checkList}>
             {roster.map((p) => (
               <li key={p.id}>
@@ -272,6 +308,15 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
 
       <fieldset className={t.fieldset}>
         <legend className={t.legend}>{tr("ablauf")}{total ? ` (${tx()("allgemein.minuten", { n: total })})` : ""}</legend>
+        {!!items.length && exercises.error && <LoadError onRetry={exercises.retry}>{tr("uebungenNichtGeladen", { fehler: exercises.error })}</LoadError>}
+        {items.length > 0 && (large || find) && (
+          <>
+            <Field label={tr("uebungSuchen")} type="search" value={find} maxLength={80} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+              hint={exercises.data ? tr("uebungenInAuswahl", { sichtbar: catalog.length, gesamt: exercises.data.total }) : exercises.error ? undefined : tr("suchtUebungen")} />
+            {exercises.data && catalog.length < exercises.data.total && <Actions><Button isDisabled={exercises.loadingMore} onPress={exercises.more}>{tr("weitereUebungen")}</Button></Actions>}
+            {exercises.moreError && <Notice tone="error">{exercises.moreError}</Notice>}
+          </>
+        )}
         {items.length > 0 && (
           <ol className={t.items}>
             {items.map((i, n) => (
@@ -285,11 +330,11 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
                 <div className={t.itemGrid}>
                   <SelectField label={tr("uebung")} value={i.exerciseId} onChange={(e) => pickExercise(i.key, e.target.value)}>
                     <option value="">{tr("freierPunktOhneKatalog")}</option>
-                    {i.exerciseId && !catalog.some((c) => c.id === i.exerciseId) && <option value={i.exerciseId}>{i.title}</option>}
+                    {i.exerciseId && !catalog.some((c) => c.id === i.exerciseId) && <option value={i.exerciseId}>{known.current.get(i.exerciseId)?.title ?? i.title}</option>}
                     {catalog.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
                   </SelectField>
                   <Field label={tr("titel")} value={i.title} onChange={(e) => patch(i.key, { title: e.target.value })} required={!i.exerciseId} maxLength={EXERCISE_TITLE_MAX} />
-                  <Field label={tr("minuten")} type="number" inputMode="numeric" min={1} max={DURATION_MAX} value={i.duration} onChange={(e) => patch(i.key, { duration: e.target.value })} />
+                  <Field label={tr("minuten")} type="number" inputMode="numeric" min={1} max={DURATION_MAX} hint={!i.duration && preset(i) ? tr("dauerAusKatalog", { n: preset(i)! }) : undefined} value={i.duration} onChange={(e) => patch(i.key, { duration: e.target.value })} />
                 </div>
                 <Field label={tr("hinweisOptional")} value={i.note} onChange={(e) => patch(i.key, { note: e.target.value })} maxLength={500} />
               </li>
@@ -302,9 +347,10 @@ function PlanForm({ initial, teamId: givenTeam, tz, onCancel, onSaved }: { initi
       </fieldset>
 
       <Actions>
-        <Button variant="primary" type="submit" isDisabled={saving || !title.trim()}>{tr("speichern")}</Button>
-        <Button onPress={onCancel}>{tr("abbrechen")}</Button>
+        <Button variant="primary" type="submit" isDisabled={saving || !title.trim()}>{saving ? tr("wirdGespeichert") : tr("speichern")}</Button>
+        <Button isDisabled={saving} onPress={onCancel}>{tr("abbrechen")}</Button>
       </Actions>
+      </fieldset>
     </Surface>
   );
 }

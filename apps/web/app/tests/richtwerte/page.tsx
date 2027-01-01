@@ -7,7 +7,7 @@ import { api, useMe } from "../../../lib/api";
 import { Actions, Button, Field, Loading, LoadError, Notice, Section, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { fmtNumber } from "../../../lib/tests/TestHistory";
 import { TEST_GROUP_L } from "../../../lib/labels";
-import { TargetsEditor, type CatalogOf, type Target } from "../Targets";
+import { TargetsEditor, useTargetDrafts, type CatalogOf, type Target } from "../Targets";
 import { Distribution } from "../Distribution";
 import { Packages } from "../Packages";
 import st from "../tests.module.css";
@@ -38,6 +38,7 @@ export default function TargetOverview() {
   /** Bereich, dessen Richtwerte die Tabelle zeigt (leer = allgemeine). */
   const [area, setArea] = useState("");
   const [onlyPrescribed, setOnlyPrescribed] = useState(false);
+  const drafts = useTargetDrafts();
   const editor = useRef<HTMLDivElement>(null);
   const load = useCallback(() => { setError(""); return api<Catalog>("/tests/catalog").then(setData).catch((e) => setError(e.message)); }, []);
   useEffect(() => { void load(); }, [load]);
@@ -140,6 +141,7 @@ export default function TargetOverview() {
                             ? <button type="button" className={st.cellButton} aria-label={tl("richtwerte.knopfFuer", { test: x.name })} onClick={() => setOpen(x.key)}>{x.name}</button>
                             : x.name}
                           {x.prescribed && <span className={st.tries}>{tl("verband.kennzeichen")}</span>}
+                          {drafts.has(x.key) && <span className={st.tries}>{tl("richtwerte.entwurf")}</span>}
                         </th>
                         {ageClasses.map((c) => {
                           const general = x.targets.filter((y) => y.position === "all" && (y.areaId ?? "") === area && overlaps(y, c));
@@ -167,8 +169,8 @@ export default function TargetOverview() {
           {current && (
             <div ref={editor}>
               <Surface>
-                <TargetsEditor key={current.key} test={current} ageClasses={ageClasses} areas={data.areas}
-                  onCancel={() => setOpen(null)} onDone={() => { setOpen(null); void load(); }} />
+                <TargetsEditor key={current.key} test={current} ageClasses={ageClasses} areas={data.areas} {...drafts.of(current.key)}
+                  onCancel={() => setOpen(null)} onDone={() => { setOpen((now) => (now === current.key ? null : now)); void load(); }} />
               </Surface>
             </div>
           )}

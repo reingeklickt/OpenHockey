@@ -7,6 +7,7 @@ import { api, useMe } from "../../../lib/api";
 import { readText } from "../../../lib/readFile";
 import { Actions, Button, EmptyState, Loading, Notice, Section, Shell, Surface, Toggle, useConfirm, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { CsvErrors } from "../../../lib/CsvErrors";
+import { fmtResult } from "../../../lib/tests/TestHistory";
 import { cellKey, counted, dayLabel, fmtValue, playerName, type DayResponse } from "../testday";
 import st from "../tests.module.css";
 
@@ -93,7 +94,7 @@ export default function TestDay() {
                       const tries = Array.from({ length: t.attempts }, (_, i) => values.get(cellKey(p.id, t.key, i + 1))?.value);
                       return (
                         <td key={t.key}>
-                          {c === null ? <span className={st.empty} aria-label={tq("keinWert")}>–</span> : fmtValue(c, t)}
+                          {c === null ? <span className={st.empty} aria-label={tq("keinWert")}>–</span> : fmtResult(c, t.decimals)}
                           {t.attempts > 1 && tries.some((v) => v !== undefined) && <span className={st.tries}>{tries.map((v) => (v === undefined ? "–" : fmtValue(v, t))).join(", ")}</span>}
                         </td>
                       );

@@ -45,7 +45,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 /** Fragebogen „einmalig“, der vor einer Stunde (Vereinszeit) geöffnet hat und 48 Stunden offen ist. */
 async function onceSurvey(agent: any, extra: Record<string, unknown> = {}) {

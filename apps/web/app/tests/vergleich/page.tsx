@@ -4,10 +4,10 @@ import { useTranslations } from "next-intl";
 import { ClipboardList } from "lucide-react";
 import { testResult, verdictCounts } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
-import { EmptyState, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees, TableScroll } from "../../../lib/ui";
+import { EmptyState, LoadError, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
 import { homeOfTests } from "../../../lib/shell/nav";
-import { Change, fmtDay, fmtNumber, Verdict, type TargetVerdict } from "../../../lib/tests/TestHistory";
+import { Change, fmtChange, fmtDay, fmtNumber, fmtResult, Verdict, type TargetVerdict } from "../../../lib/tests/TestHistory";
 import st from "../tests.module.css";
 import s from "../../../lib/tests/tests.module.css";
 
@@ -35,6 +35,8 @@ export default function TeamComparison() {
   const [team, setTeam] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
+  /** Fehler des Schalters; „Erneut versuchen“ gilt nur für das Laden (#362). */
+  const [switchError, setSwitchError] = useState("");
   const [chosen, setMode] = useState<Mode>("latest");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -58,16 +60,17 @@ export default function TeamComparison() {
       setTo(d.days[d.days.length - 1]?.id ?? "");
     }).catch((e) => { if (n === latestLoad.current) setError(e.message); });
   }, [team]);
-  useEffect(() => { setData(null); load(); }, [load]);
+  useEffect(() => { setData(null); setSwitchError(""); load(); }, [load]);
 
   async function setVisibility(on: boolean) {
     if (!team) return;
     const n = latestLoad.current; // inzwischen anderes Team gewählt: nichts nachladen, sonst stünden dessen Werte wieder falsch da
+    setSwitchError("");
     try {
       await api(`/teams/${team}/test-settings`, { method: "PUT", body: { playerVisibility: on ? "team" : "own" } });
       toast.show(t("gespeichert"));
       if (n === latestLoad.current) load();
-    } catch (e: any) { if (n === latestLoad.current) setError(e.message); else toast.show(e.message); }
+    } catch (e: any) { if (n === latestLoad.current) setSwitchError(e.message); else toast.show(e.message); }
   }
 
   /** Mit nur einem Testtag gibt es nichts zu vergleichen und keinen Umschalter; die Wahl gilt wieder, sobald ein Team zwei hat (#256). */
@@ -104,7 +107,10 @@ export default function TeamComparison() {
   };
   const tests = data?.tests ?? [];
   /** Zahl für die Zeilen Teammittel und Spannweite; im Vergleich mit Vorzeichen wie bei den Spielern (−0,36, +2). */
-  const num = (v: number, decimals: number) => (mode === "compare" ? `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmtNumber(Math.abs(v), decimals)}` : fmtNumber(v, decimals));
+  const num = (v: number, decimals: number) => (mode === "compare" ? fmtChange(v, decimals) : fmtResult(v, decimals));
+  const mean = (v: number, decimals: number) => (mode === "compare" ? fmtChange(v, decimals + 1, 0) : fmtNumber(v, decimals + 1));
+  /** Derselbe Testtag auf beiden Seiten ist kein Vergleich, sondern ein Wert minus sich selbst (#361). */
+  const sameDay = mode === "compare" && from === to;
 
   return (
     <Shell title={t("titel")} wide back={staffTeam ? { href: `/tests?team=${encodeURIComponent(team)}`, label: t("zumKatalog") } : home}>
@@ -114,7 +120,8 @@ export default function TeamComparison() {
           {teams.map((x) => <option key={x.id} value={x.id}>{x.archived ? t("archiviert", { name: x.name }) : x.name}</option>)}
         </SelectField>
       )}
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && <LoadError onRetry={load}>{error}</LoadError>}
+      {switchError && <Notice tone="error">{switchError}</Notice>}
       {data?.canManage && (
         <Surface>
           <Toggle label={t("schalter")} hint={t("schalterHinweis")} checked={data.settings.playerVisibility === "team"} onChange={setVisibility} />
@@ -138,7 +145,7 @@ export default function TeamComparison() {
               </SelectField>
             </div>
           )}
-          <TableScroll className={st.tableWrap}>
+          {sameDay ? <Notice>{t("zweiVerschiedene")}</Notice> : <TableScroll className={st.tableWrap}>
             <table className={st.table}>
               <caption><SrOnly>{mode === "latest" ? t("letzte") : t("zweiTage")}</SrOnly></caption>
               <thead>
@@ -156,12 +163,12 @@ export default function TeamComparison() {
                         const a = cell.get(`${p.id}|${x.key}|${from}`)?.value ?? null;
                         const b = cell.get(`${p.id}|${x.key}|${to}`)?.value ?? null;
                         return <td key={x.key}>{a === null || b === null ? <span className={st.empty}>–</span> : <>
-                          {fmtNumber(b, x.decimals)}<span className={s.small}><Change latest={b} previous={a} better={x.better} decimals={x.decimals} unit={null} /></span>
+                          {fmtResult(b, x.decimals)}<span className={s.small}><Change latest={b} previous={a} better={x.better} decimals={x.decimals} unit={null} /></span>
                         </>}</td>;
                       }
                       const r = latest(p.id, x.key);
                       return <td key={x.key}>{r?.value == null ? <span className={st.empty}>–</span> : <>
-                        {fmtNumber(r.value, x.decimals)}
+                        {fmtResult(r.value, x.decimals)}
                         {r.verdict && <span className={s.small}><Verdict verdict={r.verdict} compact /></span>}
                       </>}</td>;
                     })}
@@ -172,7 +179,7 @@ export default function TeamComparison() {
                     {/* Im Vergleich zweier Testtage sind es Veränderungen (mit Vorzeichen), sonst Werte (QA M16 ISSUE-001). */}
                     <tr>
                       <th scope="row" className={st.wrapLabel}>{mode === "compare" ? t("mittelVeraenderung") : t("mittel")}</th>
-                      {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? num(m.mean, x.decimals + 1) : "–"}</td>; })}
+                      {tests.map((x) => { const m = summary(x); return <td key={x.key}>{m ? mean(m.mean, x.decimals) : "–"}</td>; })}
                     </tr>
                     {/* M21 Teil C: „Ziel erreicht x von y“ unter den letzten Werten, nur wo Richtwert-Urteile kommen (Trainerstab). */}
                     {mode === "latest" && staffTeam && (
@@ -193,7 +200,7 @@ export default function TeamComparison() {
                 )}
               </tbody>
             </table>
-          </TableScroll>
+          </TableScroll>}
         </>
       )}
       <WhoSees>{t("wer")}</WhoSees>

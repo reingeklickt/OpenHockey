@@ -51,7 +51,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Vereinsrollen geben und entziehen", () => {
   it("Admin macht den Trainer zum Kaderverantwortlichen, das gilt sofort; Entziehen ebenso", async () => {

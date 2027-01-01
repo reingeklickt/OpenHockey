@@ -378,6 +378,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Jeder Knopf nur einmal": "Each button only once",
   "Jeder Messwert nur einmal": "Each measurement only once",
   "Jeder Planpunkt nur einmal": "Each plan item only once",
+  "Dieser Plan wird gerade schon gespeichert.": "This plan is already being saved.",
   "Jeder Schlüssel nur einmal": "Each key only once",
   "Jeder Spieler nur einmal in der Aufstellung": "Each player only once in the lineup",
   "Jeder Spieler nur einmal je Rolle": "Each player only once per role",

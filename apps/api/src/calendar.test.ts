@@ -65,7 +65,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Kalender-Abo: Vereinsschalter und Link", () => {
   it("Standard aus: kein Link; nur Admin schaltet ein", async () => {

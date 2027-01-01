@@ -318,7 +318,8 @@
       "wer": "Alle Namen sieht der Trainerstab des Teams; Spieler und Eltern nur, wenn der Schalter an ist.",
       "zielErreicht": "Ziel erreicht",
       "vonN": "{x} von {n}",
-      "keinTeam": "Du gehörst zu keinem Team, darum gibt es hier keinen Vergleich."
+      "keinTeam": "Du gehörst zu keinem Team, darum gibt es hier keinen Vergleich.",
+      "zweiVerschiedene": "Bitte zwei verschiedene Testtage wählen, dann erscheint die Veränderung."
     },
     "richtwerte": {
       "knopf": "Richtwerte",
@@ -353,7 +354,8 @@
       "leerHinweis": "Zeilen ohne Zielwert werden beim Speichern weggelassen.",
       "klassenEinfuegen": "Altersklassen einfügen",
       "mindestKurz": "mind. {wert}",
-      "keineZahl": "Bitte als Zahl eintragen: „{wert}“"
+      "keineZahl": "Bitte als Zahl eintragen: „{wert}“",
+      "entwurf": "nicht gespeicherter Entwurf"
     },
     "erfassen": {
       "testtagNichtGefunden": "Testtag nicht gefunden.",
@@ -375,7 +377,17 @@
       "zurueck": "Zurück",
       "weiter": "Weiter",
       "aufDasSenden": "{length} {v2} auf das Senden",
-      "abgelehnt": "{count, plural, one {# Wert} other {# Werte}} nicht gespeichert, bitte unten prüfen"
+      "abgelehnt": "{count, plural, one {# Wert} other {# Werte}} nicht gespeichert, bitte unten prüfen",
+      "naechsterVersuch": "Der Server ist gerade nicht bereit, nächster Versuch um {time}.",
+      "bitteKorrigieren": "{count, plural, one {# Eingabe} other {# Eingaben}} bitte korrigieren ({names})",
+      "nichtAufDemGeraet": "{count, plural, one {# Wert} other {# Werte}} nicht gespeichert, das Gerät hat keinen Platz oder sperrt den Speicher: {names}",
+      "nichtAufDemGeraetFeld": "Nicht gespeichert",
+      "warteschlangeNichtLesbar": "Der Speicher des Geräts ist nicht lesbar. Ob noch Werte auf das Senden warten, ist unbekannt.",
+      "aufraeumenGingNicht": "Alles bis hierhin ist beim Server angekommen, aber das Gerät konnte seine Liste nicht aufräumen. Bitte die Seite offen lassen, es wird wiederholt.",
+      "erneutVersuchen": "Erneut versuchen",
+      "eingabenVerwerfen": "Eingaben verwerfen",
+      "inzwischenGeaendert": "{v1}: Der Wert wurde inzwischen in einem anderen Fenster geändert. Die neue Fassung bleibt.",
+      "verwerfenGingNicht": "Verwerfen ging nicht, der Speicher des Geräts antwortet nicht. Bitte noch einmal versuchen."
     },
     "testtag": {
       "testtagNichtGefunden": "Testtag nicht gefunden.",
@@ -526,7 +538,11 @@
       "alterVon": "Alter von",
       "alterBis": "Alter bis",
       "speichern": "Speichern",
-      "abbrechen": "Abbrechen"
+      "abbrechen": "Abbrechen",
+      "ausgeblendeterTest": "{test} (ausgeblendet)",
+      "imKatalogAusgeblendet": "im Katalog ausgeblendet, bleibt im Testset",
+      "alleAusgeblendet": "Alle Tests sind im Katalog ausgeblendet, darum steht das Testset beim neuen Testtag nicht zur Wahl.",
+      "speichertGerade": "Wird gespeichert …"
     },
     "sollIst": {
       "titel": "Soll-Ist",
@@ -1709,7 +1725,7 @@
     "nichtErfasst2": "nicht erfasst",
     "von2": "{present} von {total}",
     "min": "{plannedMinutes} Min.",
-    "denBerichtSehenDer": "Den Bericht sehen der Trainerstab des Teams und der Verein. Anwesenheit mit Namen wird nach 24 Monaten gelöscht, danach bleiben nur die Zahlen am Termin. Quote = anwesend von allen bestätigten Terminen; „nicht erfasst“ = Termin im Kader ohne bestätigte Anwesenheit, zählt nicht als Fehlen. Gäste zählen nicht mit.",
+    "denBerichtSehenDer": "Den Bericht sehen der Trainerstab des Teams und der Verein. Anwesenheit mit Namen wird nach 24 Monaten gelöscht, danach bleiben nur die Zahlen am Termin.",
     "plan": {
       "planNichtGefunden": "Plan nicht gefunden.",
       "trainingsplan": "Trainingsplan",
@@ -1774,7 +1790,20 @@
       "speichern": "Speichern",
       "abbrechen": "Abbrechen",
       "vorlageFuerAlleTeams": "Vorlage für alle Teams im Verein",
-      "ohneTermin": "ohne Termin"
+      "ohneTermin": "ohne Termin",
+      "wirdGespeichert": "Wird gespeichert …",
+      "bleibtVereinsvorlage": "Vorlage für alle Teams im Verein, das bleibt sie auch. Für ein Training nimmst du auf der Planseite „Für Termin übernehmen“, dann entsteht eine Kopie.",
+      "terminFaelltAus": "Dieser Termin ist abgesagt.",
+      "vorgewaehlterTermin": "Vorgewählter Termin (noch nicht geladen)",
+      "terminNichtMehrDa": "Den vorgewählten Termin gibt es in diesem Team nicht mehr. Bitte einen anderen wählen oder ohne Termin speichern.",
+      "termineNichtGeladen": "Die Termine ließen sich nicht laden. {fehler}",
+      "spielerNichtGeladen": "Die Spieler ließen sich nicht laden. {fehler}",
+      "uebungenNichtGeladen": "Der Übungskatalog ließ sich nicht laden, freie Punkte gehen trotzdem. {fehler}",
+      "uebungSuchen": "Übungen für die Auswahl suchen",
+      "uebungenInAuswahl": "{sichtbar} von {gesamt} Übungen stehen in der Auswahl.",
+      "suchtUebungen": "Sucht Übungen …",
+      "weitereUebungen": "Weitere Übungen laden",
+      "dauerAusKatalog": "leer = {n} Min. aus dem Katalog"
     },
     "uebung": {
       "uebungNichtGefunden": "Übung nicht gefunden.",
@@ -1815,11 +1844,17 @@
       "speichern": "Speichern",
       "abbrechen": "Abbrechen",
       "nurFuerDich": "nur für dich sichtbar",
-      "fuerDenVerein": "für den Verein"
+      "fuerDenVerein": "für den Verein",
+      "wirdGespeichert": "Wird gespeichert …"
     },
     "fuerAlleTeams": "für alle Teams im Verein",
     "fuerSpielerAnzahl": "{count, plural, one {für # Spieler} other {für # Spieler}}",
-    "nurFuerMich": "nur für mich"
+    "nurFuerMich": "nur für mich",
+    "sichtbar": "{sichtbar} von {gesamt} angezeigt.",
+    "weitereVorlagen": "Weitere Vorlagen laden",
+    "weiterePlaene": "Weitere Pläne laden",
+    "weitereUebungen": "Weitere Übungen laden",
+    "quoteErklaerung": "Quote = anwesend geteilt durch alle Termine mit erfasster Anwesenheit (anwesend, entschuldigt oder unentschuldigt), egal ob Training, Spiel oder anderer Termin. Abgesagte und nicht erfasste Termine sowie Teilnahmen als Gast zählen nicht mit; ohne erfassten Termin bleibt die Quote offen („–“). Die geplanten Stunden oben kommen nur aus den Trainingsplänen und gehen nicht in die Quote ein."
   },
   "gruppen": {
     "gruppen": "Gruppen",
@@ -2187,7 +2222,7 @@
       "dasSpielIstBeendet": "Das Spiel ist beendet. Nachträge gehen hier noch 24 Stunden, danach im Spielbericht.",
       "verlaengerungKurz": "V",
       "geradeAuchAbsprechenWer": "{names} {count, plural, one {erfasst} other {erfassen}} gerade auch. Absprechen, wer was erfasst, sonst zählt ein Tor doppelt.",
-      "nichtGespeichert": "Nicht gespeichert: {message}",
+      "nichtGespeichert": "Nicht gespeichert ({title}): {message}",
       "verwerfen": "Verwerfen",
       "aenderungGespeichert": "Änderung gespeichert.",
       "erfasst": "Erfasst.",
@@ -2217,7 +2252,19 @@
       "wartet": "wartet",
       "bearbeiten": "{title} bearbeiten",
       "loeschen3": "{title} löschen",
-      "abgelehnt": "{count, plural, one {# Eintrag} other {# Einträge}} nicht gespeichert, bitte unten prüfen."
+      "abgelehnt": "{count, plural, one {# Eintrag} other {# Einträge}} nicht gespeichert, bitte unten prüfen.",
+      "naechsterVersuch": "Der Server ist gerade nicht bereit, nächster Versuch um {time}.",
+      "nichtAufDemGeraet": "Nicht gespeichert, das Gerät hat keinen Platz oder sperrt den Speicher: {names}. {count, plural, one {Der Eintrag zählt} other {Die # Einträge zählen}} noch nicht.",
+      "warteschlangeNichtLesbar": "Der Speicher des Geräts ist nicht lesbar. Ob noch Einträge aufs Senden warten, ist unbekannt.",
+      "aufraeumenGingNicht": "Alles bis hierhin ist beim Server angekommen, aber das Gerät konnte seine Liste nicht aufräumen. Bitte die Seite offen lassen, es wird wiederholt.",
+      "erneutVersuchen": "Erneut versuchen",
+      "korrigieren": "Korrigieren",
+      "eintrag": "Eintrag",
+      "inzwischenGeaendert": "Der Eintrag wurde inzwischen in einem anderen Fenster geändert. Die neue Fassung bleibt.",
+      "verwerfenGingNicht": "Verwerfen ging nicht, der Speicher des Geräts antwortet nicht. Bitte noch einmal versuchen.",
+      "trotzdemBeenden": "Trotzdem beenden",
+      "zurueckZurErfassung": "Zurück zur Erfassung",
+      "nochOffeneEintraege": "{count, plural, one {# Eintrag ist} other {# Einträge sind}} noch nicht beim Server. Der gespeicherte Endstand kann deshalb vom Stand hier abweichen."
     },
     "ausgefallen": "Ausgefallen",
     "archivierenName": "{name} archivieren",
@@ -3149,7 +3196,8 @@
         "widerrufenText": "Alle Körper- und Vitalwerte werden sofort gelöscht."
       }
     },
-    "verlaufEigen": "Dein Verlauf"
+    "verlaufEigen": "Dein Verlauf",
+    "tageSichtbar": "{sichtbar} von {gesamt} Tagen angezeigt."
   },
   "belastung": {
     "teamTitel": "Belastung",
@@ -3162,7 +3210,7 @@
     "minderjaehrigeAus": "Minderjährige werden nicht gefragt, solange der Verein Wellness und Belastung für Minderjährige nicht eingeschaltet hat.",
     "fehler": "Das hat nicht geklappt.",
     "nochKeineWerte": "Noch keine Werte. Sobald Spieler nach einer Einheit antworten, erscheinen sie hier.",
-    "legende": "Belastung = Anstrengung × Minuten. Das Verhältnis vergleicht die letzten 7 mit den letzten 28 Tagen und erscheint, sobald {tage} der 28 Tage erfasst sind: mit einer Einheit oder als bestätigter Ruhetag. Tage ohne Angabe zählen nicht mit. Hinweise zum Hinschauen, keine Diagnose und keine Vorhersage von Verletzungen.",
+    "legende": "Belastung = Anstrengung × Minuten. Das Verhältnis vergleicht die letzten 7 mit den letzten 28 Tagen. Voraussetzung: Mindestens {tage} der letzten 28 und {akut} der letzten 7 Tage sind erfasst, und es gab in den 28 Tagen Belastung. Tage ohne Angabe zählen nicht mit. Hinweise zum Hinschauen, keine Diagnose und keine Vorhersage von Verletzungen.",
     "spieler": "Spieler",
     "woche": "7 Tage",
     "akut": "Akut",
@@ -3192,13 +3240,10 @@
     "diagramm": "Belastung je Tag",
     "eigeneNochKeine": "Noch keine Belastungswerte. Nach Training und Spiel wird kurz gefragt, danach erscheint hier der Verlauf.",
     "verlaufEigen": "Deine Belastung",
-    "zuWenigKurz": "zu wenig erfasst",
-    "nurRuhetage": "keine Belastung erfasst",
-    "erfasst": "Erfasst: {tage} der letzten 28 Tage, {akut} der letzten 7. Davon {ruhe, plural, one {# Ruhetag} other {# Ruhetage}}.",
+    "erfasst": "Erfasst: {tage} der letzten 28 Tage, {akut} der letzten 7. Davon {ruhe, plural, one {# Tag} other {# Tage}} mit Belastung 0.",
     "erfasstKurz": "Erfasst",
     "vonTagen": "{tage} von 28",
     "vonWoche": "{tage} von 7 Tagen",
-    "davonRuhe": "{ruhe, plural, one {# Ruhetag} other {# Ruhetage}}",
     "mindestTage": "So viele der letzten 28 Tage müssen erfasst sein",
     "mindestTageHinweis": "14 bis 28. Für die letzten 7 Tage gilt derselbe Anteil.",
     "ruhetage": {
@@ -3211,13 +3256,21 @@
       "speichern": "Speichern",
       "abbrechen": "Abbrechen",
       "gespeichert": "Ruhetage gespeichert."
-    }
+    },
+    "nulltage": "Tage mit Belastung 0 sind bestätigte Ruhetage und Tage, deren Einheiten zusammen 0 ergeben.",
+    "davonNull": "{tage, plural, one {# Tag} other {# Tage}} mit Belastung 0",
+    "zuWenigWoche": "noch keine {tage} der letzten 7 Tage erfasst",
+    "zuWenigMonat": "noch keine {tage} der letzten 28 Tage erfasst",
+    "nurNull": "nur Tage mit Belastung 0",
+    "alterStand": "Aktualisieren hat nicht geklappt, du siehst den bisherigen Stand. {fehler}",
+    "spalteTag": "Belastung ({einheit})",
+    "tabelleHinweis": "Tage ohne Angabe stehen nicht in der Tabelle."
   },
   "fitness": {
     "titel": "Fitnessdaten von {name}",
     "ohneEinwilligung": "Fitnessdaten lassen sich erst übernehmen, wenn die Einwilligung „Fitnessdaten aus Dateien“ gilt (unter Mein Konto → Wellness und Belastung).",
     "text": "Werte aus Uhr oder App als CSV-Datei übernehmen. Erst kommt eine Vorschau, dann übernimmst du. Zeilen, die schon da sind, werden übersprungen.",
-    "format": "Spalten: datum; dazu minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden",
+    "format": "Spalten: datum; dazu minuten, anstrengung (0–10), belastung, ruhepuls, schlaf_stunden; optional id",
     "stand": "{n, plural, one {# Wert} other {# Werte}} aus Dateien, zuletzt am {datum}.",
     "dateiWaehlen": "Datei wählen",
     "zuGross": "Die Datei ist größer als 1 MB.",
@@ -3268,7 +3321,9 @@
       "entfernt": "Entfernt.",
       "entfernenTitel": "{anbieter} entfernen?",
       "entfernenText": "Alle Verbindungen und Einwilligungen für diesen Anbieter enden, und alle Werte aus dieser Quelle werden gelöscht. Das lässt sich nicht rückgängig machen."
-    }
+    },
+    "kennung": "Mehrere Einheiten an einem Tag: Gib jeder Zeile in der Spalte id eine eigene Kennung, die bei jedem Import gleich bleibt. Ohne id gilt das Datum als Kennung, dann ist nur eine Zeile je Tag möglich. Beispiel:",
+    "beispiel": "Beispiel für eine CSV-Datei"
   },
   "gesundheit": {
     "titel": "Gesundheit",
@@ -3569,7 +3624,10 @@
       "beideBildVor": "Beide ein Bild vor",
       "tempo": "Tempo",
       "hinweis": "Erst jedes Video an die passende Stelle bringen (unter dem Bild), dann laufen beide zusammen weiter.",
-      "werSieht": "Zum Vergleich stehen nur Videos des Teams, die du ganz sehen darfst."
+      "werSieht": "Zum Vergleich stehen nur Videos des Teams, die du ganz sehen darfst.",
+      "listeFehler": "Die Liste der Videos konnte nicht geladen werden: {grund}",
+      "listeLeer": "In diesem Team gibt es kein fertiges Video zum Vergleichen.",
+      "nichtMehrDa": "Das zweite Video gibt es nicht mehr, oder du darfst es nicht ganz sehen. Bitte wähle ein anderes."
     },
     "erkennung": {
       "titel": "Automatische Erkennung",
@@ -3616,7 +3674,10 @@
     "pruefungBestaetigenText": "Gemeint ist das ganze Video: weder Gesicht noch Name oder lesbare Rückennummer. Deine Entscheidung wird mit Zeitpunkt festgehalten.",
     "pruefungFertig": "Entschieden.",
     "pruefungErsetzen": "Ist ein Kind zu erkennen? Schneide die Szenen in einem Schnittprogramm heraus und lade die neue Fassung hier hoch. Damit bestätigst du, dass darin nicht mehr zu erkennen sind: {names}. Spiel und Löschfrist werden übernommen, Marker und Clips nicht. Lösche danach dieses Video.",
-    "pruefungGeloescht": "Kind mit gelöschten Daten"
+    "pruefungGeloescht": "Kind mit gelöschten Daten",
+    "ausgewaehlt": "ausgewählt",
+    "startFehler": "Der Browser hat das Video nicht gestartet. Bitte noch einmal auf Abspielen tippen.",
+    "markerGruppe": "{n} Marker „{label}“ von {von} bis {bis}, zur Auswahl"
   },
   "massnahmen": {
     "titel": "Maßnahmen",

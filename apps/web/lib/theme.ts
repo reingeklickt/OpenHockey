@@ -40,5 +40,17 @@ export function saveTheme(scheme: Scheme, contrast: Contrast): void {
   applyTheme(scheme, contrast);
 }
 
+/**
+ * Meldet jede Änderung der Farben: eigene Wahl und Vereinsfarben (Attribute an <html>), Schema und Kontrast des Systems, Ausdruck.
+ * Nur für gezeichnete Flächen (canvas), CSS folgt von selbst.
+ */
+export function onThemeChange(run: () => void): () => void {
+  const attributes = new MutationObserver(run);
+  attributes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-contrast", "style"] });
+  const queries = ["(prefers-color-scheme: dark)", "(prefers-contrast: more)", "print"].map((q) => window.matchMedia(q));
+  for (const q of queries) q.addEventListener("change", run);
+  return () => { attributes.disconnect(); for (const q of queries) q.removeEventListener("change", run); };
+}
+
 /** Kleines Skript für den <head>: nur Attribute setzen, keine Abhängigkeiten. */
 export const THEME_SCRIPT = `(function(){try{var d=document.documentElement,s=localStorage.getItem("${SCHEME_KEY}"),c=localStorage.getItem("${CONTRAST_KEY}");if(s==="light"||s==="dark")d.setAttribute("data-theme",s);if(c==="more")d.setAttribute("data-contrast","more")}catch(e){}})();`;

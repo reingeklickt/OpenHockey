@@ -110,6 +110,9 @@ export class FitnessController {
     const adapterId = parse(adapterSchema, rawAdapter, "adapter");
     const now = new Date();
     const { res, byKey } = await this.read(a, id, adapterId, body, now);
+    // Fehler der ganzen Datei oder der Kopfzeile (keine Spalte gelesen) stehen direkt in der Meldung.
+    const head = res.columns.length ? undefined : res.errors[0];
+    if (head) throw invalidInput(head.line ? `Zeile ${head.line}: ${head.message}` : head.message);
     if (res.errors.length) throw invalidInput("Die Datei hat Fehler. Bitte erst die Vorschau prüfen.");
     const values = res.rows.flatMap((r) => Object.entries(r.values).flatMap(([k, v]) => {
       const m = byKey.get(k);

@@ -338,6 +338,18 @@ export function testChange(latest: number | null, previous: number | null, bette
 }
 
 /**
+ * Nachkommastellen für ein gerechnetes Ergebnis (Mittel mehrerer Versuche) oder eine Veränderung (#359): die der Eingabe, wenn sie den
+ * Wert genau zeigen, sonst bis zu `extra` mehr. Ein Wert ungleich 0 bekommt immer so viele Stellen, dass er nicht als 0 erscheint.
+ */
+export function resultDecimals(value: number, decimals: number, extra = 2): number {
+  const rounded = (d: number) => Math.round(Math.abs(value) * 10 ** d) / 10 ** d;
+  let d = decimals;
+  while (d < decimals + extra && Math.abs(rounded(d) - Math.abs(value)) >= 1e-9) d++;
+  while (d < decimals + 6 && Math.abs(value) >= 1e-9 && rounded(d) === 0) d++;
+  return d;
+}
+
+/**
  * M21 Teil B (docs/M21-Plan.md, 4.6): Testprogramme je Altersklasse. Mitgelieferte Vorschläge mit neutralen Namen, im Verein änderbar.
  * Kraft mit Zusatzgewicht erst ab U17, Kreuzheben erst ab 17 Jahren. Programme enthalten nur Tests, keine Personendaten.
  */

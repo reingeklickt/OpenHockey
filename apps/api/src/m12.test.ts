@@ -62,7 +62,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("M12 Teil A: Mitteilungen", () => {
   it("Ziele je Rolle: Trainer nur das eigene Team, Eltern nichts, Admin alles", async () => {

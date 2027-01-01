@@ -36,6 +36,10 @@ export function parseFitnessCsv(csv: string, modules: ReadonlySet<string>): Fitn
   const dateCol = header.indexOf("datum");
   const idCol = header.indexOf("id");
   const valueCols = header.map((h, j) => ({ h, j, c: FITNESS_CSV_COLUMNS[h] })).filter((x) => x.c);
+  // #356: Zwei gleich benannte Spalten (nach dem Angleichen) sind mehrdeutig. Unbekannte Zusatzspalten bleiben erlaubt.
+  const known = header.filter((h) => h === "datum" || h === "id" || FITNESS_CSV_COLUMNS[h]);
+  const twice = [...new Set(known.filter((h, i) => known.indexOf(h) !== i))];
+  if (twice.length) return { rows: [], columns: [], errors: twice.map((h) => ({ line: data[0]!.line, message: `Spalte ${h} kommt doppelt vor` })), ignored: [] };
   const ignored = [...new Set(header.filter((h) => h && h !== "datum" && h !== "id" && !FITNESS_CSV_COLUMNS[h]))];
   if (dateCol < 0 || !valueCols.length) return none("Kopfzeile braucht die Spalte datum und mindestens eine dieser Spalten: minuten, anstrengung, belastung, ruhepuls, schlaf_stunden", data[0]!.line);
   const off = valueCols.filter((x) => !modules.has(x.c!.module));

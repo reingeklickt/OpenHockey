@@ -61,7 +61,7 @@ beforeAll(async () => {
   admin = await login("admin@dummy.test");
   coach = await login("trainer@dummy.test");
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("Tests und Testsets kennzeichnen", () => {
   it("eigener Test mit Vorgabe und Altersklasse, Alter nur als Paar", async () => {

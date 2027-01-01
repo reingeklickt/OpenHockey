@@ -1,13 +1,14 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { and, eq, inArray } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
-import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { createDb, runMigrations, schema as s, seedDummy, seedMetricTemplate } from "@openhockey/db";
 import { appModule } from "./app.module";
+import { dayBefore } from "@openhockey/shared";
 import { loadConfig } from "./config";
 import { runRetention } from "./retention";
 import { setupApp } from "./setup";
@@ -59,7 +60,7 @@ beforeAll(async () => {
   app = setupApp(mod.createNestApplication<NestExpressApplication>({ bodyParser: false }), auth, false, [ORIGIN]);
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 async function openRound(surveyId: string) {
   const [r] = await db.select().from(s.surveyRounds).where(eq(s.surveyRounds.surveyId, surveyId));
@@ -254,6 +255,35 @@ describe("v0.9.0 Teil F: Auswertung", () => {
       expect(after.players.find((p: any) => p.playerId === ben)?.answered).toBe(true);
     } finally {
       await db.update(s.teamMemberships).set({ validTo: ms!.validTo }).where(eq(s.teamMemberships.id, ms!.id));
+    }
+  });
+
+  it("4 und 12 Wochen sind genau 28 und 84 Vereinstage, auch bei Zeitumstellung (#348)", async () => {
+    await seedMetricTemplate(db, ids.clubId);
+    const [m] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "wellness_mood")));
+    // Stichtag in Vereinszeit (Europe/Berlin), erster Tag bei 4 und 12 Wochen.
+    const cases = [
+      ["2026-03-29T22:30:00Z", "2026-03-30", "2026-03-03", "2026-01-06"], // 30.03. 00:30, nach Beginn der Sommerzeit
+      ["2026-10-25T22:30:00Z", "2026-10-25", "2026-09-28", "2026-08-03"], // 25.10. 23:30, Ende der Sommerzeit
+      ["2026-02-10T11:00:00Z", "2026-02-10", "2026-01-14", "2025-11-19"], // Kontrolltag ohne Umstellung
+    ] as const;
+    try {
+      for (const [now, to, four, twelve] of cases) {
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+        const vera = await login("vera@dummy.test");
+        for (const [weeks, from, n] of [[4, four, 28], [12, twelve, 84]] as const) {
+          await db.delete(s.measurements).where(eq(s.measurements.playerId, adultId));
+          await db.insert(s.measurements).values([from, dayBefore(from, 1)].map((d) => ({ clubId: ids.clubId, metricId: m!.id, playerId: adultId, measuredAt: new Date(`${d}T12:00:00Z`), value: "4", source: "manual" })));
+          const h = (await vera.get(`/players/${adultId}/wellness?weeks=${weeks}`).expect(200)).body;
+          expect([h.from, h.to]).toEqual([from, to]);
+          expect((Date.parse(h.to) - Date.parse(h.from)) / 86400_000 + 1).toBe(n);
+          expect(h.metrics.find((x: { key: string }) => x.key === "wellness_mood").points.map((p: { day: string }) => p.day)).toEqual([from]);
+        }
+        vi.useRealTimers();
+      }
+    } finally {
+      vi.useRealTimers();
+      await db.delete(s.measurements).where(eq(s.measurements.playerId, adultId));
     }
   });
 

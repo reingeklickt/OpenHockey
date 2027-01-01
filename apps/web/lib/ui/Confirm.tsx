@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "./Button";
 import s from "./ui.module.css";
 
-interface Ask { title: string; message: ReactNode; confirm: string; danger?: boolean }
+interface Ask { title: string; message: ReactNode; confirm: string; danger?: boolean; /** Sonst „Abbrechen“. */ cancel?: string }
 const ConfirmContext = createContext<(a: Ask) => Promise<boolean>>(async () => false);
 
 /**
@@ -29,7 +29,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               <div className={s.dialogText}>{ask.message}</div>
               <div className={s.dialogActions}>
                 {/* Bei Löschen o. ä. liegt der Fokus auf Abbrechen, damit ein versehentliches Enter nichts zerstört. */}
-                <Button variant="secondary" onPress={() => close(false)} autoFocus={!!ask.danger}>{t("abbrechen")}</Button>
+                <Button variant="secondary" onPress={() => close(false)} autoFocus={!!ask.danger}>{ask.cancel ?? t("abbrechen")}</Button>
                 <Button variant={ask.danger ? "dangerSolid" : "primary"} onPress={() => close(true)} autoFocus={!ask.danger}>{ask.confirm}</Button>
               </div>
             </>}

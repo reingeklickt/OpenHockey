@@ -32,9 +32,18 @@ Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spie
 - Spiele ohne Angabe zu Heim oder Auswärts und ohne Halle heißen „Ort offen“ statt „Heimspiel“. Bestehende Termine bleiben unverändert.
 - „Spiele“ auf Englisch: Vor dem Gegner steht „against“ und „at“ statt „gegen“ und „bei“.
 
+- **Erfassen am Testtag und im Spiel**: Nimmt das Gerät eine Eingabe nicht an (Speicher voll oder gesperrt), steht das da, mit „Erneut versuchen“; sie gilt erst dann als erfasst. Bei einer Störung oder Bremse des Servers wartet die Warteschlange, statt alle paar Sekunden zu senden, und nennt den nächsten Versuch. „Verwerfen“ gilt nur dem angezeigten Wert, falsche Eingaben bleiben beim Wechsel des Spielers stehen, „Weiter“ reagiert auch dann beim ersten Druck, und „Ohne Netz“ verschwindet nicht mehr von selbst. (#328, #364, #365, #383, #384, #392)
+- **Live-Spiel**: Abgelehnte Einträge zählen nicht mehr im Spielstand und lassen sich mit „Korrigieren“ berichtigen. „Spiel beenden“ sendet erst und fragt nach, wenn noch Einträge fehlen. (#391, #393)
+- **Belastung und Wellness**: Die Zeiträume stimmen auch bei der Zeitumstellung. Die Tabelle nennt beide Mindestzahlen und den Grund, wenn ein Verhältnis fehlt. „Tage mit Belastung 0“ heißt so, weil dazu auch Einheiten mit 0 zählen. Der Verlauf steht zusätzlich als Tabelle da und folgt dem Farbschema. Eingaben in den Einstellungen gehen beim Laden und Speichern nicht verloren. (#323, #348 bis #353, #394)
+- **Leistungstests**: Werte und Veränderungen stehen so genau da, wie sie gemessen sind. Entwürfe für Richtwerte überstehen den Wechsel zu einem anderen Test. Zweimal derselbe Testtag zeigt einen Hinweis statt lauter Nullen. Testsets werden nicht mehr doppelt angelegt, stehen sofort beim neuen Testtag zur Wahl und behalten Tests, die im Katalog ausgeblendet sind. Ladefehler bieten „Erneut versuchen“. (#359 bis #362, #366 bis #369)
+- **Training**: Lange Listen von Übungen, Vorlagen und Plänen lassen sich weiter laden, Schlagworte gehören zum gezeigten Bestand. Im Plan stehen alle kommenden Termine zur Wahl, abgesagte nur, wenn sie schon gewählt sind. Eine leere Dauer nimmt sichtbar die aus dem Katalog. Während des Speicherns ist das Formular gesperrt, und ein zweiter Versuch legt keinen doppelten Plan an. Der Bericht erklärt, wie die Quote zustande kommt. (#370 bis #381)
+- **Fitnessdaten als CSV**: Steht eine Spalte zweimal in der Kopfzeile, meldet das die Vorschau, statt still eine zu nehmen. Die Vorschau zeigt Werte ungerundet, und die Hilfe erklärt die Spalte `id` für mehrere Einheiten am Tag. (#356 bis #358)
+- **Video**: Im Vergleich folgt die gemeinsame Taste dem, was wirklich läuft, das Tempo gilt auch nach dem Wechsel des zweiten Videos, und ein Ladefehler sieht nicht mehr aus wie eine leere Liste. In der Playlist bleibt der gewählte Clip beim Umsortieren gewählt, „läuft“ steht nur während der Wiedergabe da. Marker auf der Zeitleiste sind groß genug zum Tippen, enge stehen als Gruppe mit Auswahl. (#385 bis #390)
+
 ### Für Entwickler
+- Bricht das Einrichten einer API-Testdatei ab, bleibt nur der ursprüngliche Fehler stehen. (#355)
 - Ein weiteres Verbandssystem ist eine Datei unter `apps/api/src/adapters/connections/` und ein Eintrag in deren `index.ts`. `CONNECTION_TEST_URL` schaltet einen Test-Anbieter für die Oberflächentests ein, in Produktion verboten.
-- API-Tests haben 60 statt 10 Sekunden, um ihre Datenbank anzulegen. Eine kurz stockende Festplatte ließ sonst eine ganze Testdatei scheitern.
+- API-Tests haben 60 statt 10 Sekunden, um ihre Datenbank anzulegen. In der CI hatte das einmal länger gedauert, und eine ganze Testdatei scheiterte. Die Ursache ist nicht belegt. Das Zeitlimit einzelner Tests ist unverändert.
 
 ## [0.12.1] - 2026-12-28
 

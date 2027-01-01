@@ -18,6 +18,9 @@ import { likePattern } from "./person-list";
 import { DB } from "./tokens";
 
 const LIST_LIMIT = 200;
+/** Ab welchem Eintrag eine lange Liste weitergeht. */
+const offsetSchema = z.coerce.number().int().min(0).max(100_000).default(0);
+const PLAN_KINDS = ["templates", "plans"] as const;
 const archiveSchema = z.object({ archived: z.boolean() }).strict();
 const copySchema = z.object({ eventId: z.string().uuid().nullable().default(null), teamId: z.string().uuid().nullable().optional(), title: z.string().trim().min(1).max(120).regex(/^[^\r\n]*$/).optional() }).strict();
 
@@ -65,29 +68,33 @@ export class TrainingController {
   // ---------- Teil A: Übungskatalog ----------
 
   @Get("exercises")
-  async listExercises(@Query("q") q: string | undefined, @Query("tag") tag: string | undefined, @Query("archived") archived: string | undefined, @Req() req: any) {
+  async listExercises(@Query("q") q: string | undefined, @Query("tag") tag: string | undefined, @Query("archived") archived: string | undefined, @Query("offset") rawOffset: string | undefined, @Req() req: any) {
     const a = requireActor(req);
     this.requireCatalog(a);
+    const offset = parse(offsetSchema, rawOffset, "offset");
     const text = (q ?? "").trim().slice(0, 80);
     const t = (tag ?? "").trim().toLocaleLowerCase("de-DE").slice(0, 30);
     const p = text ? likePattern(text) : null;
+    // Liste, Anzahl und Schlagwörter gelten für denselben Bestand (#373).
+    const stock = archived === "1" ? isNotNull(s.exercises.archivedAt) : isNull(s.exercises.archivedAt);
+    const where = and(exerciseScope(a), stock,
+      p ? or(sql`lower(${s.exercises.title}) like ${p} escape '\\'`, sql`lower(${s.exercises.description}) like ${p} escape '\\'`) : undefined,
+      t ? sql`${t} = any(${s.exercises.tags})` : undefined);
     const rows = await this.db.select({
       id: s.exercises.id, title: s.exercises.title, durationMin: s.exercises.durationMin, tags: s.exercises.tags, visibility: s.exercises.visibility,
       authorUserId: s.exercises.authorUserId, authorName: s.users.name, archivedAt: s.exercises.archivedAt,
       hasImage: sql<boolean>`exists (select 1 from exercise_images i where i.exercise_id = ${s.exercises.id})`,
     }).from(s.exercises).leftJoin(s.users, eq(s.users.id, s.exercises.authorUserId))
-      .where(and(exerciseScope(a), archived === "1" ? isNotNull(s.exercises.archivedAt) : isNull(s.exercises.archivedAt),
-        p ? or(sql`lower(${s.exercises.title}) like ${p} escape '\\'`, sql`lower(${s.exercises.description}) like ${p} escape '\\'`) : undefined,
-        t ? sql`${t} = any(${s.exercises.tags})` : undefined))
-      .orderBy(asc(sql`lower(${s.exercises.title})`)).limit(LIST_LIMIT);
+      .where(where).orderBy(asc(sql`lower(${s.exercises.title})`), asc(s.exercises.id)).limit(LIST_LIMIT).offset(offset);
+    const total = await this.db.$count(s.exercises, where);
     const tags = await this.db.execute<{ tag: string; n: number }>(sql`select tag, count(*)::int as n from exercises, unnest(tags) as tag
-      where ${exerciseScope(a)} and archived_at is null group by tag order by n desc, tag limit 50`);
+      where ${exerciseScope(a)} and ${stock} group by tag order by n desc, tag limit 50`);
     return {
       items: rows.map((r) => ({
         id: r.id, title: r.title, durationMin: r.durationMin, tags: r.tags, visibility: r.visibility, hasImage: r.hasImage,
         authorName: r.authorName ?? "Gelöschtes Konto", mine: r.authorUserId === a.userId, archived: !!r.archivedAt,
       })),
-      tags: tags.rows,
+      total, tags: tags.rows,
     };
   }
 
@@ -241,7 +248,7 @@ export class TrainingController {
   }
 
   private async planDetail(a: ActorContext, plan: typeof s.trainingPlans.$inferSelect) {
-    const items = await this.db.select({ item: s.trainingPlanItems, hasImage: sql<boolean>`exists (select 1 from exercise_images i where i.exercise_id = ${s.trainingPlanItems.exerciseId})`, description: s.exercises.description })
+    const items = await this.db.select({ item: s.trainingPlanItems, hasImage: sql<boolean>`exists (select 1 from exercise_images i where i.exercise_id = ${s.trainingPlanItems.exerciseId})`, description: s.exercises.description, exerciseDurationMin: s.exercises.durationMin })
       .from(s.trainingPlanItems).leftJoin(s.exercises, eq(s.exercises.id, s.trainingPlanItems.exerciseId))
       .where(eq(s.trainingPlanItems.planId, plan.id)).orderBy(asc(s.trainingPlanItems.sort));
     const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
@@ -259,32 +266,42 @@ export class TrainingController {
       totalMinutes: items.reduce((n, r) => n + (r.item.durationMin ?? 0), 0),
       items: items.map((r) => ({
         id: r.item.id, exerciseId: r.item.exerciseId, title: r.item.titleSnapshot, durationMin: r.item.durationMin, note: r.item.note,
-        description: r.description ?? "", hasImage: !!r.item.exerciseId && r.hasImage,
+        description: r.description ?? "", hasImage: !!r.item.exerciseId && r.hasImage, exerciseDurationMin: r.exerciseDurationMin,
       })),
       players: staff ? players.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}` })) : [],
       forWholeTeam: players.length === 0,
     };
   }
 
-  /** Pläne und Vorlagen eines Teams plus Kader für die Auswahl „Teilgruppe oder Einzelne“. */
+  /**
+   * Pläne und Vorlagen eines Teams plus Kader für die Auswahl „Teilgruppe oder Einzelne“. Beide Listen haben ihre eigene Grenze (#375):
+   * viele Vorlagen verdrängen keine Pläne. `kind` und `offset` holen die Fortsetzung einer Liste.
+   */
   @Get("teams/:id/training-plans")
-  async teamPlans(@Param("id", uuidPipe()) teamId: string, @Req() req: any) {
+  async teamPlans(@Param("id", uuidPipe()) teamId: string, @Query("kind") rawKind: string | undefined, @Query("offset") rawOffset: string | undefined, @Req() req: any) {
     const a = requireActor(req);
+    const kind = parse(z.enum(PLAN_KINDS).optional(), rawKind, "kind");
+    const offset = parse(offsetSchema, rawOffset, "offset");
     const [team] = await this.db.select().from(s.teams).where(and(eq(s.teams.id, teamId), eq(s.teams.clubId, a.clubId)));
     if (!team) throw new NotFoundException();
     if (!this.mayPlan(a, teamId)) throw new ForbiddenException();
-    const plans = await this.db.select({ plan: s.trainingPlans, startsAt: s.events.startsAt, eventType: s.events.type, eventStatus: s.events.status,
+    const inTeam = or(eq(s.trainingPlans.teamId, teamId), and(isNull(s.trainingPlans.teamId), eq(s.trainingPlans.clubId, a.clubId)));
+    const list = (template: boolean) => this.db.select({ plan: s.trainingPlans, startsAt: s.events.startsAt, eventType: s.events.type, eventStatus: s.events.status,
       minutes: sql<number>`coalesce((select sum(duration_min) from training_plan_items i where i.plan_id = ${s.trainingPlans.id}), 0)::int`,
       players: sql<number>`(select count(*) from training_plan_players pp where pp.plan_id = ${s.trainingPlans.id})::int` })
       .from(s.trainingPlans).leftJoin(s.events, eq(s.events.id, s.trainingPlans.eventId))
-      .where(or(eq(s.trainingPlans.teamId, teamId), and(isNull(s.trainingPlans.teamId), eq(s.trainingPlans.clubId, a.clubId))))
-      .orderBy(desc(s.trainingPlans.isTemplate), desc(s.events.startsAt), desc(s.trainingPlans.updatedAt)).limit(LIST_LIMIT);
+      .where(and(inTeam, eq(s.trainingPlans.isTemplate, template)))
+      .orderBy(desc(s.events.startsAt), desc(s.trainingPlans.updatedAt), asc(s.trainingPlans.id)).limit(LIST_LIMIT).offset(kind ? offset : 0);
+    const count = (template: boolean) => this.db.$count(s.trainingPlans, and(inTeam, eq(s.trainingPlans.isTemplate, template)));
+    const plans = [...(kind === "plans" ? [] : await list(true)), ...(kind === "templates" ? [] : await list(false))];
+    const total = { templates: await count(true), plans: await count(false) };
     const roster = await teamPlayersAt(this.db, teamId, new Date());
     return {
       plans: plans.map((r) => ({
         id: r.plan.id, title: r.plan.title, isTemplate: r.plan.isTemplate, clubTemplate: r.plan.teamId === null, eventId: r.plan.eventId, startsAt: r.startsAt, eventType: r.eventType,
         eventStatus: r.eventStatus, totalMinutes: r.minutes, playerCount: r.players, visibleToPlayers: r.plan.visibleToPlayers,
       })),
+      total,
       players: roster.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}`, position: p.position }))
         .sort((x, y) => x.name.localeCompare(y.name, "de")),
     };
@@ -363,16 +380,27 @@ export class TrainingController {
     if (playerIds.length) await tx.insert(s.trainingPlanPlayers).values([...new Set(playerIds)].map((playerId) => ({ planId, playerId })));
   }
 
+  /**
+   * `id` vergibt die App je Entwurf (#376): Kam die Antwort auf ein Speichern nicht an, ändert die Wiederholung den schon angelegten Plan,
+   * statt einen zweiten anzulegen.
+   */
   @Post("training-plans")
   async createPlan(@Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
-    const d = parse(planSchema, body);
+    const { id: wanted, ...plan } = parse(z.looseObject({ id: z.string().uuid().optional() }), body);
+    if (wanted) {
+      const [mine] = await this.db.select({ id: s.trainingPlans.id }).from(s.trainingPlans)
+        .where(and(eq(s.trainingPlans.id, wanted), eq(s.trainingPlans.clubId, a.clubId), eq(s.trainingPlans.createdBy, a.userId)));
+      if (mine) { await this.savePlan(wanted, plan, req, true); return { id: wanted }; }
+    }
+    const d = parse(planSchema, plan);
     const items = await this.checkPlan(a, d);
     const id = await writeWithAudit(this.db, a, "training:plan", { teamId: d.teamId, eventId: d.eventId, plan: "create" }, async (tx) => {
       const [p] = await tx.insert(s.trainingPlans).values({
-        clubId: a.clubId, teamId: d.teamId, eventId: d.eventId, title: d.title, note: d.note, isTemplate: d.isTemplate,
+        ...(wanted ? { id: wanted } : {}), clubId: a.clubId, teamId: d.teamId, eventId: d.eventId, title: d.title, note: d.note, isTemplate: d.isTemplate,
         visibleToPlayers: d.visibleToPlayers, createdBy: a.userId,
-      }).returning({ id: s.trainingPlans.id });
+      }).onConflictDoNothing({ target: s.trainingPlans.id }).returning({ id: s.trainingPlans.id });
+      if (!p) throw new ConflictException("Dieser Plan wird gerade schon gespeichert.");
       await this.writePlanChildren(tx, p!.id, items, d.playerIds);
       return p!.id;
     });
@@ -380,16 +408,21 @@ export class TrainingController {
   }
 
   @Put("training-plans/:id")
-  async updatePlan(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+  updatePlan(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
+    return this.savePlan(id, body, req, false);
+  }
+
+  /** `mayMove`: Beim wiederholten Anlegen kann im noch offenen Formular „für alle Teams“ umgeschaltet worden sein (#376); sonst steht das Team fest. */
+  private async savePlan(id: string, body: unknown, req: Parameters<typeof requireActor>[0], mayMove: boolean) {
     const a = requireActor(req);
     const plan = await this.loadPlan(a, id);
     if (!this.mayEditPlan(a, plan)) throw new ForbiddenException();
     const d = parse(planSchema, body);
-    if (d.teamId !== plan.teamId) throw invalidInput("Das Team eines Plans lässt sich nicht ändern");
+    if (!mayMove && d.teamId !== plan.teamId) throw invalidInput("Das Team eines Plans lässt sich nicht ändern");
     const current = await this.db.select({ id: s.trainingPlanItems.exerciseId }).from(s.trainingPlanItems).where(eq(s.trainingPlanItems.planId, id));
     const items = await this.checkPlan(a, d, new Set(current.flatMap((r) => (r.id ? [r.id] : []))));
     await writeWithAudit(this.db, a, "training:plan", { planId: id, plan: "update" }, async (tx) => {
-      await tx.update(s.trainingPlans).set({ title: d.title, note: d.note, isTemplate: d.isTemplate, eventId: d.eventId, visibleToPlayers: d.visibleToPlayers, updatedAt: new Date() })
+      await tx.update(s.trainingPlans).set({ teamId: d.teamId, title: d.title, note: d.note, isTemplate: d.isTemplate, eventId: d.eventId, visibleToPlayers: d.visibleToPlayers, updatedAt: new Date() })
         .where(eq(s.trainingPlans.id, id));
       await this.writePlanChildren(tx, id, items, d.playerIds);
     });

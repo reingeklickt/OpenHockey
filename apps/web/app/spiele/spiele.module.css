@@ -33,6 +33,7 @@
 .padGoalie { grid-column: 1 / -1; min-height: 44px; justify-self: center; }
 
 /* Warteschlange */
+.queueStatus { display: inline-flex; flex-wrap: wrap; gap: var(--space-sm); }
 .pending { font-size: 13px; font-weight: 700; color: var(--c-warning); }
 
 /* Ereignisliste als gruppierte Liste: links eine feste Spalte (Zwischenstand bei Toren, sonst Drittel bzw. Spielzeit). */

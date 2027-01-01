@@ -76,7 +76,7 @@ beforeAll(async () => {
   await db.update(s.teamMemberships).set({ validFrom: daysAgo(60) }).where(eq(s.teamMemberships.playerId, ben));
   [coach, manager, parent] = [await login("trainer@dummy.test"), await login("manager@dummy.test"), await login("eltern1@dummy.test")];
 }, 60_000);
-afterAll(async () => { await app.close(); rmSync(DIR, { recursive: true, force: true }); });
+afterAll(async () => { await app?.close(); rmSync(DIR, { recursive: true, force: true }); });
 beforeEach(async () => {
   await db.delete(s.videoShares); await db.delete(s.videos); await db.delete(s.notifications);
   await db.delete(s.consents).where(eq(s.consents.purpose, "video"));

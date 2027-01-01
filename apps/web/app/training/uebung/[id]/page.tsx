@@ -112,15 +112,15 @@ function ExerciseForm({ initial, busy, onCancel, onSaved }: { initial: Exercise 
     };
     setSaving(true); setError("");
     try {
-      if (initial) { await api(`/exercises/${initial.id}`, { method: "PUT", body }); onSaved(initial.id); }
-      else { const r = await api<{ id: string }>("/exercises", { method: "POST", body }); onSaved(r.id); }
-    } catch (err: any) { setError(err.message); }
-    setSaving(false);
+      const saved = initial ? (await api(`/exercises/${initial.id}`, { method: "PUT", body }), initial.id) : (await api<{ id: string }>("/exercises", { method: "POST", body })).id;
+      onSaved(saved); // Gesperrt lassen: Das Formular schließt gleich, eine Eingabe bis dahin ginge verloren (#377).
+    } catch (err: any) { setError(err.message); setSaving(false); }
   };
 
   return (
     <Surface as="form" className={t.form} onSubmit={submit} aria-label={initial ? tr("uebungAendern") : tr("neueUebung")}>
       {error && <Notice tone="error">{error}</Notice>}
+      <fieldset className={t.lock} disabled={saving}>
       <Field label={tr("titel")} value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={EXERCISE_TITLE_MAX} />
       <div className={t.field}>
         <label htmlFor="ex-desc" className={t.label}>{tr("ablauf")}</label>
@@ -130,9 +130,10 @@ function ExerciseForm({ initial, busy, onCancel, onSaved }: { initial: Exercise 
       <Field label={tr("schlagworteOptional")} value={tags} onChange={(e) => setTags(e.target.value)} hint={tr("mitKommaGetrenntHoechstens", { EXERCISE_TAGS_MAX })} />
       <Toggle label={tr("nurFuerMich")} hint={tr("sonstSiehtDerTrainerstab")} checked={priv} onChange={setPriv} />
       <Actions>
-        <Button variant="primary" type="submit" isDisabled={saving || busy || !title.trim()}>{tr("speichern")}</Button>
-        <Button onPress={onCancel}>{tr("abbrechen")}</Button>
+        <Button variant="primary" type="submit" isDisabled={saving || busy || !title.trim()}>{saving ? tr("wirdGespeichert") : tr("speichern")}</Button>
+        <Button isDisabled={saving} onPress={onCancel}>{tr("abbrechen")}</Button>
       </Actions>
+      </fieldset>
     </Surface>
   );
 }

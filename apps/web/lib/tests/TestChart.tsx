@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import "uplot/dist/uPlot.min.css";
 import { appLocale } from "../locale";
+import { onThemeChange } from "../theme";
 import s from "./tests.module.css";
 
 /** Farbe aus den Design-Tokens (hell/dunkel folgt dem System, siehe tokens.css). */
@@ -20,7 +21,7 @@ export function TestChart({ points, target, minTarget = null, decimals, label }:
   useEffect(() => {
     const el = box.current;
     if (!el || points.length < 2) return;
-    let plot: { destroy: () => void; setSize: (s: { width: number; height: number }) => void } | null = null;
+    let plot: { destroy: () => void; redraw: (paths?: boolean) => void; setSize: (s: { width: number; height: number }) => void } | null = null;
     let gone = false;
     const xs = points.map((p) => Date.parse(`${p.heldOn}T12:00:00Z`) / 1000);
     const ys = points.map((p) => p.value);
@@ -28,9 +29,10 @@ export function TestChart({ points, target, minTarget = null, decimals, label }:
     const day = new Intl.DateTimeFormat(appLocale(), { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
     void import("uplot").then(({ default: UPlot }) => {
       if (gone) return;
-      const line = token("--c-link", el);
-      const muted = token("--c-muted", el);
-      const grid = token("--c-separator", el);
+      // Als Funktion statt als Wert: uPlot fragt die Farbe bei jedem Zeichnen neu ab, ein `redraw` übernimmt so das neue Schema (#323).
+      const line = () => token("--c-link", el);
+      const muted = () => token("--c-muted", el);
+      const grid = () => token("--c-separator", el);
       const lines = [target, minTarget].filter((v): v is number => v !== null);
       const data = [xs, ys, ...lines.map((v) => xs.map(() => v))];
       plot = new UPlot({
@@ -50,7 +52,8 @@ export function TestChart({ points, target, minTarget = null, decimals, label }:
     });
     const resize = new ResizeObserver(() => plot?.setSize({ width: el.clientWidth, height: 180 }));
     resize.observe(el);
-    return () => { gone = true; resize.disconnect(); plot?.destroy(); };
+    const stopTheme = onThemeChange(() => plot?.redraw(false));
+    return () => { gone = true; resize.disconnect(); stopTheme(); plot?.destroy(); };
   }, [sig, target, minTarget, decimals]);
   if (points.length < 2) return null;
   return <div ref={box} className={s.chart} role="img" aria-label={label} />;

@@ -51,7 +51,7 @@ beforeAll(async () => {
   await app.init();
   worker = app.get(NotificationWorker);
 });
-afterAll(() => app.close());
+afterAll(() => app?.close());
 
 describe("M8 club:create", () => {
   it("legt Verein, Einstellungen, Admin, Einladung und Audit-Eintrag an; die Mail führt zum Passwort", async () => {

@@ -1,5 +1,5 @@
 "use client";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Pause, Play, Rewind, FastForward } from "lucide-react";
 import { Button } from "../ui";
@@ -11,7 +11,7 @@ export interface PlayInfo { src: string; poster: string; offsetMs: number; start
 export interface PlayerHandle {
   seek: (ms: number) => void; currentMs: () => number; pause: () => void;
   /** #54: für den Vergleich zweier Videos (gemeinsame Steuerung). */
-  play: () => void; paused: () => boolean; step: (deltaMs: number) => void; frame: (dir: 1 | -1) => void; setRate: (r: number) => void;
+  play: () => void; paused: () => boolean; step: (deltaMs: number) => void; frame: (dir: 1 | -1) => void;
 }
 
 /** Zeit als m:ss bzw. h:mm:ss (Ziffern sind in allen Sprachen gleich). */
@@ -37,12 +37,15 @@ export const FRAME_MS = 40;
 export const VideoPlayer = forwardRef<PlayerHandle, {
   videoId: string; clipId?: string | null; markers?: number[]; onTime?: (ms: number) => void; onEnded?: () => void; autoPlay?: boolean;
   overlay?: ReactNode; onPlayingChange?: (playing: boolean) => void; compact?: boolean;
-}>(function VideoPlayer({ videoId, clipId, markers = [], onTime, onEnded, autoPlay, overlay, onPlayingChange, compact }, ref) {
+  /** Tempo von außen (Vergleich): gilt auch für ein Video, das später lädt. */
+  rate?: number;
+}>(function VideoPlayer({ videoId, clipId, markers = [], onTime, onEnded, autoPlay, overlay, onPlayingChange, compact, rate }, ref) {
   const t = useTranslations("video");
   const el = useRef<HTMLVideoElement>(null);
   const [info, setInfo] = useState<PlayInfo | null>(null);
   const [error, setError] = useState("");
   const [playing, setPlaying] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
   const [now, setNow] = useState(0);
   const [speed, setSpeed] = useState(1);
   // Videozeit = Abspielzeit - Versatz (erster Abschnitt) + Clipbeginn.
@@ -51,7 +54,7 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
   const toPlayer = (ms: number) => Math.max(0, (ms - base) / 1000);
 
   useEffect(() => {
-    setInfo(null); setError("");
+    setInfo(null); setError(""); setStartFailed(false);
     api<PlayInfo>(`/videos/${videoId}/play`, { method: "POST", body: clipId ? { clipId } : {} }).then(setInfo).catch((e) => setError(e.message));
   }, [videoId, clipId]);
 
@@ -60,17 +63,17 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
     if (!v || !info) return;
     let hls: { destroy: () => void } | null = null;
     let cancelled = false;
-    const start = () => { v.currentTime = info.offsetMs / 1000; if (autoPlay) void v.play().catch(() => {}); };
+    const begin = () => { v.currentTime = info.offsetMs / 1000; if (autoPlay) start(v); };
     if (v.canPlayType("application/vnd.apple.mpegurl")) {
       v.src = info.src;
-      v.addEventListener("loadedmetadata", start, { once: true });
+      v.addEventListener("loadedmetadata", begin, { once: true });
     } else {
       void import("hls.js").then(({ default: Hls }) => {
         if (cancelled || !Hls.isSupported()) { if (!cancelled) setError(t("nichtUnterstuetzt")); return; }
         const h = new Hls({ enableWorker: false, startPosition: info.offsetMs / 1000 });
         h.loadSource(info.src);
         h.attachMedia(v);
-        h.on(Hls.Events.MANIFEST_PARSED, () => { if (autoPlay) void v.play().catch(() => {}); });
+        h.on(Hls.Events.MANIFEST_PARSED, () => { if (autoPlay) start(v); });
         h.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) setError(t("abspielFehler")); });
         hls = h;
       });
@@ -78,15 +81,23 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
     return () => { cancelled = true; hls?.destroy(); v.removeAttribute("src"); v.load(); };
   }, [info, autoPlay, t]);
 
+  // Bei einem Fehler verschwindet das Video ohne Pause-Ereignis: Es läuft trotzdem nicht mehr.
+  const report = useRef(onPlayingChange);
+  useEffect(() => { report.current = onPlayingChange; });
+  useEffect(() => { if (error) { setPlaying(false); report.current?.(false); } }, [error]);
+
+  // Beim Laden setzt der Browser das Tempo auf defaultPlaybackRate zurück, deshalb beide setzen (#386).
+  function applyRate(r: number) { const v = el.current; if (v) { v.defaultPlaybackRate = r; v.playbackRate = r; } setSpeed(r); }
+  useEffect(() => { if (rate !== undefined) applyRate(rate); }, [rate]);
+
   useImperativeHandle(ref, () => ({
     seek: (ms) => { if (el.current) el.current.currentTime = toPlayer(ms); },
     currentMs: () => (el.current ? toVideo(el.current.currentTime) : 0),
     pause: () => el.current?.pause(),
-    play: () => { void el.current?.play().catch(() => {}); },
+    play: () => { if (el.current) start(el.current); },
     paused: () => el.current?.paused ?? true,
     step,
     frame,
-    setRate: (r) => { if (el.current) el.current.playbackRate = r; setSpeed(r); },
   }));
 
   function onTimeUpdate() {
@@ -98,7 +109,15 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
     if (clipId && info.endMs !== null && ms >= info.endMs) { v.pause(); onEnded?.(); }
   }
 
-  function toggle() { const v = el.current; if (!v) return; if (v.paused) void v.play().catch(() => {}); else v.pause(); }
+  function toggle() { const v = el.current; if (!v) return; if (v.paused) start(v); else v.pause(); }
+  /** Der Browser darf den Start ablehnen (z. B. ohne Antippen). Dann steht das Video, und die Person erfährt es. */
+  function start(v: HTMLVideoElement) {
+    v.play().catch((e: unknown) => {
+      if (v !== el.current || (e instanceof DOMException && e.name === "AbortError")) return;
+      v.pause();
+      setStartFailed(true);
+    });
+  }
   function step(deltaMs: number) { const v = el.current; if (v) v.currentTime = Math.max(0, v.currentTime + deltaMs / 1000); }
   /** Ein Bild vor oder zurück; hält dafür an. */
   function frame(dir: 1 | -1) { const v = el.current; if (!v) return; v.pause(); step(dir * FRAME_MS); }
@@ -122,7 +141,7 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
     <div onKeyDown={onKey}>
       <div className={s.player}>
         <video ref={el} poster={info?.poster} playsInline controls aria-label={t("abspieler")}
-          onTimeUpdate={onTimeUpdate} onPlay={() => { setPlaying(true); onPlayingChange?.(true); }} onPause={() => { setPlaying(false); onPlayingChange?.(false); }}
+          onTimeUpdate={onTimeUpdate} onPlay={() => { setPlaying(true); setStartFailed(false); onPlayingChange?.(true); }} onPause={() => { setPlaying(false); onPlayingChange?.(false); }}
           onSeeked={onTimeUpdate} onEnded={() => onEnded?.()}
           onRateChange={() => setSpeed(el.current?.playbackRate ?? 1)} tabIndex={0} />
         {overlay}
@@ -136,35 +155,13 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
         <span className={s.time} aria-live="off">{clock(now)}</span>
         {!compact && <label className={s.check}>
           {t("tempo")}
-          <select className={s.speed} value={speed} onChange={(e) => { const r = Number(e.target.value); if (el.current) el.current.playbackRate = r; setSpeed(r); }}>
+          <select className={s.speed} value={speed} onChange={(e) => { applyRate(Number(e.target.value)); }}>
             {SPEEDS.map((x) => <option key={x} value={x}>{`${x.toLocaleString(appLocale())}×`}</option>)}
           </select>
         </label>}
       </div>
+      {startFailed && <p role="alert" className={s.startError}>{t("startFehler")}</p>}
       {!compact && <p className={s.hint}>{t("tastenHinweis")}</p>}
     </div>
   );
 });
-
-/** Zeitleiste: eine Spur je Knopf, Marker als Punkte (Farbe des Knopfs als Variable), Klick springt hin. */
-export function Timeline({ durationMs, nowMs, lanes, onSeek }: {
-  durationMs: number; nowMs: number; lanes: { id: string; label: string; color: string; marks: { id: string; atMs: number; title: string }[] }[]; onSeek: (ms: number) => void;
-}) {
-  const t = useTranslations("video");
-  const pct = (ms: number) => `${Math.min(100, Math.max(0, (ms / Math.max(1, durationMs)) * 100))}%`;
-  return (
-    <div className={s.timeline} role="group" aria-label={t("zeitleiste")}>
-      {lanes.filter((l) => l.marks.length).map((l) => (
-        <div key={l.id} className={s.lane}>
-          <span>{l.label}</span>
-          <div className={s.track} style={{ "--marker": l.color } as CSSProperties}>
-            {l.marks.map((m) => (
-              <button key={m.id} type="button" className={s.tick} style={{ "--at": pct(m.atMs) } as CSSProperties} aria-label={`${m.title} ${clock(m.atMs)}`} onClick={() => onSeek(m.atMs)} />
-            ))}
-            <span className={s.now} style={{ "--at": pct(nowMs) } as CSSProperties} aria-hidden />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}

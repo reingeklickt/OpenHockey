@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CloudOff, FileText, Pencil, Trash2 } from "lucide-react";
 import { scoreFromEvents, type GameEventInput, type GameEventType, type LiveButton } from "@openhockey/shared";
 import { api } from "../../../../lib/api";
-import { discard, enqueue, flush, list as outboxList, type OutboxEntry } from "../../../../lib/outbox";
+import { discard, enqueue, flush, list as outboxList, waitLabel, type OutboxEntry } from "../../../../lib/outbox";
 import { Actions, Button, Loading, Notice, Section, Segmented, Shell, useConfirm, useToast } from "../../../../lib/ui";
 import {
   EventForm, eventText, GameBoard, isGoalie, periodLabel, runningScore, shotCounts,
@@ -16,6 +16,11 @@ import sp from "../../spiele.module.css";
 const POLL_MS = 5_000;
 const RETRY_MS = 10_000;
 const SINCE_OVERLAP_MS = 15_000;
+/** So lange wartet „Spiel beenden“ höchstens auf den Sendeversuch, bevor die Rückfrage kommt. */
+const FINISH_WAIT_MS = 5_000;
+
+/** Eingabe, die das Gerät nicht speichern konnte (#328): zählt nicht, bis „Erneut versuchen“ klappt. `body` fehlt beim Löschen. */
+interface Unsaved { id: string; body?: GameEventInput; revision: number }
 
 /** Aktueller Torhüter: Starter aus der Aufstellung, danach der letzte Wechsel (raus ohne rein = leeres Tor). */
 function currentGoalie(events: GameEventView[], roster: RosterPlayer[]): string | null {
@@ -63,11 +68,33 @@ export default function LivePage() {
   const eventsRef = useRef(events);
   eventsRef.current = events;
   const pendingIds = useRef<Set<string>>(new Set());
+  /** Stand des Servers je Ereignis. Lehnt er eine Eingabe endgültig ab, gilt wieder dieser (#391). */
+  const confirmed = useRef<Map<string, GameEventView>>(new Map());
+  const rosterRef = useRef(roster);
+  rosterRef.current = roster;
+  const [unsaved, setUnsaved] = useState<Unsaved[]>([]);
+  const unsavedRef = useRef(unsaved);
+  unsavedRef.current = unsaved;
+  /** Warteschlange nicht lesbar: dann ist unbekannt, ob noch etwas wartet. */
+  const [unreadable, setUnreadable] = useState(false);
+  /** Beim Server angekommen, aber der Eintrag ließ sich auf dem Gerät nicht entfernen. */
+  const [cleanup, setCleanup] = useState(false);
+  const [waitUntil, setWaitUntil] = useState<number | null>(null);
+  const [finishing, setFinishing] = useState(false);
 
+  /** `null`: Der Speicher des Geräts ließ sich nicht lesen. */
   const refreshQueue = useCallback(async () => {
-    const q = await outboxList(scope);
+    let q: OutboxEntry[];
+    try { q = await outboxList(scope); } catch { setUnreadable(true); return null; }
+    setUnreadable(false);
     pendingIds.current = new Set(q.filter((e) => !e.failed).map((e) => e.id));
     setQueue(q);
+    const rejected = q.filter((e) => e.failed);
+    if (rejected.length) setEvents((cur) => {
+      const next = new Map(cur);
+      for (const e of rejected) { const c = confirmed.current.get(e.id); if (c) next.set(e.id, c); else next.delete(e.id); }
+      return next;
+    });
     return q;
   }, [scope]);
 
@@ -78,6 +105,8 @@ export default function LivePage() {
     setGame(r.game);
     setMeta({ canRecord: r.canRecord, others: r.others });
     if (r.live) setLive(r.live);
+    if (full) confirmed.current = new Map();
+    for (const e of r.events) if (e.deleted) confirmed.current.delete(e.id); else confirmed.current.set(e.id, e);
     setEvents((cur) => {
       const next = full ? new Map([...cur].filter(([k]) => pendingIds.current.has(k))) : new Map(cur);
       for (const e of r.events) {
@@ -90,8 +119,14 @@ export default function LivePage() {
 
   const send = useCallback(async () => {
     const res = await flush(scope);
-    setOnline(!res.offline);
+    if (res.attempted) setOnline(!res.offline); // Ohne Anfrage sagt der Lauf nichts über das Netz (#392).
+    setWaitUntil(res.waitUntil ?? null);
+    setCleanup(!!res.storageError);
     if (res.sent.length) {
+      for (const s of res.sent) {
+        if (s.request.method === "DELETE") confirmed.current.delete(s.id);
+        else confirmed.current.set(s.id, viewOf(s.id, s.request.body as GameEventInput, rosterRef.current, (s.response as { revision?: number } | undefined)?.revision ?? 0));
+      }
       // Neuer Stand vom Server, damit eine weitere Korrektur nicht als „veraltet“ abgelehnt wird.
       setEvents((cur) => {
         const next = new Map(cur);
@@ -118,10 +153,12 @@ export default function LivePage() {
     }
   }, [id, merge]);
 
+  const loadRoster = useCallback(() => api<{ players: RosterPlayer[] }>(`/games/${id}/roster`).then((r) => setRoster(r.players)).catch(() => setRoster([])), [id]);
+
   useEffect(() => {
     void (async () => {
       // Seite neu geöffnet, Warteschlange noch voll: die wartenden Einträge gleich zeigen (Stand und Liste), nicht erst nach dem nächsten Abruf.
-      const waiting = await refreshQueue();
+      const waiting = (await refreshQueue()) ?? [];
       setEvents((cur) => {
         const next = new Map(cur);
         for (const q of waiting) {
@@ -132,7 +169,7 @@ export default function LivePage() {
         return next;
       });
       await poll(true);
-      api<{ players: RosterPlayer[] }>(`/games/${id}/roster`).then((r) => setRoster(r.players)).catch(() => setRoster([]));
+      void loadRoster();
       await send();
     })();
     const p = setInterval(() => { if (navigator.onLine) void poll(); }, POLL_MS);
@@ -142,7 +179,7 @@ export default function LivePage() {
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
     return () => { clearInterval(p); clearInterval(s); window.removeEventListener("online", on); window.removeEventListener("offline", off); };
-  }, [id, poll, send, refreshQueue]);
+  }, [id, poll, send, refreshQueue, loadRoster]);
 
   // Startabschnitt: der letzte, in dem etwas erfasst wurde.
   const started = useRef(false);
@@ -171,13 +208,30 @@ export default function LivePage() {
     return <Shell title={tr("liveErfassung")} back={back}><Notice tone="info">{tr("liveErfassenDarfDer")}</Notice></Shell>;
   }
 
-  async function save(eventId: string, body: GameEventInput, revision: number | undefined) {
-    const known = revision !== undefined && revision > 0;
-    const payload = known ? { ...body, revision } : body;
-    await enqueue(scope, eventId, { method: "PUT", path: `/games/${id}/events/${eventId}`, body: payload });
-    pendingIds.current.add(eventId);
-    setEvents((cur) => new Map(cur).set(eventId, viewOf(eventId, body, roster, revision ?? 0)));
+  /** Eingabe auf dem Gerät ablegen und anzeigen. `false`: nicht gespeichert, sie steht dann oben zum Wiederholen. */
+  async function put(u: Unsaved): Promise<boolean> {
+    const path = `/games/${id}/events/${u.id}`;
+    try {
+      await enqueue(scope, u.id, u.body
+        ? { method: "PUT", path, body: u.revision > 0 ? { ...u.body, revision: u.revision } : u.body }
+        : { method: "DELETE", path: `${path}${u.revision ? `?revision=${u.revision}` : ""}` });
+    } catch {
+      setUnsaved((cur) => [...cur.filter((x) => x.id !== u.id), u]);
+      return false;
+    }
+    setUnsaved((cur) => cur.filter((x) => x.id !== u.id));
+    pendingIds.current.add(u.id);
+    setEvents((cur) => { const n = new Map(cur); if (u.body) n.set(u.id, viewOf(u.id, u.body, roster, u.revision)); else n.delete(u.id); return n; });
     await refreshQueue();
+    void send();
+    return true;
+  }
+  const save = (eventId: string, body: GameEventInput, revision: number | undefined) => put({ id: eventId, body, revision: revision ?? 0 });
+
+  async function retryStore() {
+    for (const u of unsaved) await put(u);
+    await refreshQueue();
+    if (!roster.length) await loadRoster();
     void send();
   }
 
@@ -204,7 +258,7 @@ export default function LivePage() {
       players: side === "against" && goalie ? [{ playerId: goalie, role: "goalie_on_ice" }] : [],
     };
     const shotId = crypto.randomUUID();
-    await save(shotId, body, undefined);
+    if (!(await save(shotId, body, undefined))) return;
     toast.show(side === "for" ? tr("schussVonUnsErfasst") : tr("schussDesGegnersErfasst"), () => drop(shotId), `shot:${side}`);
   }
 
@@ -212,53 +266,88 @@ export default function LivePage() {
   async function drop(eventId: string) {
     const e = eventsRef.current.get(eventId);
     if (!e) return;
-    await enqueue(scope, e.id, { method: "DELETE", path: `/games/${id}/events/${e.id}${e.revision ? `?revision=${e.revision}` : ""}` });
-    pendingIds.current.add(e.id);
-    setEvents((cur) => { const n = new Map(cur); n.delete(e.id); return n; });
-    await refreshQueue();
-    void send();
+    await put({ id: e.id, revision: e.revision });
   }
 
   async function remove(e: GameEventView) {
     const { title } = eventText(e, game!.opponent, live.tallies);
     if (!(await confirm({ title: tr("loeschen", { title }), danger: true, confirm: tr("loeschen2"), message: tr("derEintragFehltDanach") }))) return;
     // Noch nie gesendet (Stand 0): das Löschen ersetzt den Eintrag in der Warteschlange, der Server sieht nichts.
-    await enqueue(scope, e.id, { method: "DELETE", path: `/games/${id}/events/${e.id}${e.revision ? `?revision=${e.revision}` : ""}` });
-    pendingIds.current.add(e.id);
-    setEvents((cur) => { const n = new Map(cur); n.delete(e.id); return n; });
-    await refreshQueue();
-    void send();
+    await put({ id: e.id, revision: e.revision });
+  }
+
+  /** #393: Erst senden, dann fragen. Was dann noch wartet, abgelehnt ist oder nicht gespeichert wurde, steht in der Rückfrage. */
+  async function confirmFinish(): Promise<boolean> {
+    setFinishing(true);
+    await Promise.race([send(), new Promise((res) => setTimeout(res, FINISH_WAIT_MS))]);
+    const q = await refreshQueue();
+    setFinishing(false);
+    const open = (q?.length ?? 0) + unsavedRef.current.length;
+    const base = { title: tr("spielBeenden"), message: tr("nachtraegeSindDanachNoch"), confirm: tr("beenden") };
+    if (q && open === 0) return await confirm(base);
+    return await confirm({
+      ...base, danger: true, confirm: tr("trotzdemBeenden"), cancel: tr("zurueckZurErfassung"),
+      message: <><p>{q ? tr("nochOffeneEintraege", { count: open }) : tr("warteschlangeNichtLesbar")}</p><p>{base.message}</p></>,
+    });
   }
 
   async function setStatus(status: "live" | "final") {
-    if (status === "final" && !(await confirm({ title: tr("spielBeenden"), confirm: tr("beenden"), message: tr("nachtraegeSindDanachNoch") }))) return;
+    if (status === "final" && !(await confirmFinish())) return;
     try {
-      await send();
+      if (status === "live") await send();
       const r = await api<{ status: GameInfo["status"]; score: GameInfo["score"] }>(`/games/${id}/status`, { method: "POST", body: { status } });
       setGame((g) => (g ? { ...g, status: r.status, score: r.score } : g));
       toast.show(status === "live" ? tr("spielLaeuft") : tr("spielBeendet"));
     } catch (e: any) { toast.show(e.message); }
   }
 
+  /** Verwirft nur die angezeigte abgelehnte Fassung (#383). */
   async function discardEntry(entry: OutboxEntry) {
-    await discard(scope, entry.id);
+    try {
+      if (!(await discard(scope, entry.id, entry))) { toast.show(tr("inzwischenGeaendert")); await refreshQueue(); void send(); return; }
+    } catch { toast.show(tr("verwerfenGingNicht")); return; }
     pendingIds.current.delete(entry.id);
     await refreshQueue();
     await poll(true);
   }
+
+  /** Abgelehnte oder nicht gespeicherte Eingabe als Ereignis; beim Löschen das betroffene. */
+  const inputView = (eventId: string, body: GameEventInput | undefined) =>
+    body ? viewOf(eventId, body, roster, confirmed.current.get(eventId)?.revision ?? 0) : confirmed.current.get(eventId);
+  const titleOf = (eventId: string, body: GameEventInput | undefined) => {
+    const v = inputView(eventId, body);
+    const title = v ? [eventText(v, game!.opponent, live.tallies).title, periodLabel(v.period, game!.periods)].join(", ") : tr("eintrag");
+    return body ? title : tr("loeschen3", { title });
+  };
+  const correct = (f: OutboxEntry) => {
+    const event = inputView(f.id, f.request.body as GameEventInput)!;
+    setDraft({ type: event.type, side: event.side, period: event.period, event, tally: live.tallies.find((x) => x.tallyKey === event.tallyKey) });
+  };
 
   return (
     <Shell title={tr("liveErfassung")} back={back}>
       <div className={sp.console}>
       <GameBoard game={game} score={score} shots={shotCounts(list)} live>
         {!online && <span className={sp.offline}><CloudOff size={16} aria-hidden />{tr("ohneNetz")}</span>}
-        {pending.length > 0 && <span className={sp.pending}>{tr("eintraegeWarten", { count: pending.length })}{" "}{tr("aufsSenden")}</span>}
-        {pending.length === 0 || failed.length > 0 ? <span role="status">{failed.length > 0 ? tr("abgelehnt", { count: failed.length }) : tr("allesGesendet")}</span> : null}
+        <span role="status" className={sp.queueStatus}>
+          {pending.length > 0 && <span className={sp.pending}>{tr("eintraegeWarten", { count: pending.length })}{" "}{tr("aufsSenden")}</span>}
+          {pending.length > 0 && waitUntil !== null && <span>{tr("naechsterVersuch", { time: waitLabel(waitUntil) })}</span>}
+          {failed.length > 0 && <span>{tr("abgelehnt", { count: failed.length })}</span>}
+          {queue.length === 0 && !unreadable && unsaved.length === 0 && <span>{tr("allesGesendet")}</span>}
+        </span>
       </GameBoard>
 
+      {(unsaved.length > 0 || unreadable) && (
+        <Notice tone="error">{unsaved.length > 0 ? tr("nichtAufDemGeraet", { count: unsaved.length, names: unsaved.map((u) => titleOf(u.id, u.body)).join("; ") }) : tr("warteschlangeNichtLesbar")}{" "}
+          <Button variant="plain" onPress={retryStore}>{tr("erneutVersuchen")}</Button>
+          {unsaved.length > 0 && <Button variant="plain" onPress={() => setUnsaved([])}>{tr("verwerfen")}</Button>}
+        </Notice>
+      )}
+      {cleanup && !unreadable && <Notice tone="warning">{tr("aufraeumenGingNicht")}</Notice>}
       {/* Auch beim ausgefallenen Spiel: Der Server lehnt dort alles ab, verwerfen muss trotzdem gehen. */}
       {failed.map((f) => (
-        <Notice key={f.id} tone="error">{tr("nichtGespeichert", { message: f.failed!.message })}{" "}
+        <Notice key={f.id} tone="error">{tr("nichtGespeichert", { title: titleOf(f.id, f.request.body as GameEventInput | undefined), message: f.failed!.message })}{" "}
+          {f.request.method === "PUT" && game.status !== "cancelled" && <Button variant="plain" onPress={() => correct(f)}>{tr("korrigieren")}</Button>}
           <Button variant="plain" onPress={() => discardEntry(f)}>{tr("verwerfen")}</Button>
         </Notice>
       ))}
@@ -271,8 +360,9 @@ export default function LivePage() {
             onCancel={() => setDraft(null)}
             onSubmit={async (body) => {
               const ev = draft.event;
-              await save(ev?.id ?? crypto.randomUUID(), { ...body, seq: ev?.seq ?? nextSeq() }, ev?.revision);
+              const ok = await save(ev?.id ?? crypto.randomUUID(), { ...body, seq: ev?.seq ?? nextSeq() }, ev?.revision);
               setDraft(null);
+              if (!ok) return;
               toast.show(ev ? tr("aenderungGespeichert") : tr("erfasst"));
             }} />
         ) : <>
@@ -306,7 +396,7 @@ export default function LivePage() {
           </div>
           <Actions>
             {game.status === "scheduled" && <Button onPress={() => setStatus("live")}>{tr("spielStarten")}</Button>}
-            {game.status === "live" && <Button onPress={() => setStatus("final")}>{tr("spielBeenden2")}</Button>}
+            {game.status === "live" && <Button isDisabled={finishing} onPress={() => setStatus("final")}>{tr("spielBeenden2")}</Button>}
             <a className={sp.back} href={`/spiele/${id}`}><FileText size={18} aria-hidden />{tr("spielbericht")}</a>
           </Actions>
         </>}

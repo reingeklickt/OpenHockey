@@ -5,9 +5,9 @@ import { useTranslations } from "next-intl";
 import { ClipboardList, Download } from "lucide-react";
 import { distribution, verdictCounts, type TargetVerdict } from "@openhockey/shared";
 import { api, useMe } from "../../../lib/api";
-import { Actions, Button, EmptyState, Loading, Notice, Section, SelectField, Shell, SrOnly, useToast, WhoSees, TableScroll } from "../../../lib/ui";
+import { Actions, Button, EmptyState, LoadError, Loading, Notice, Section, SelectField, Shell, SrOnly, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
-import { fmtDay, fmtNumber } from "../../../lib/tests/TestHistory";
+import { fmtDay, fmtNumber, fmtResult } from "../../../lib/tests/TestHistory";
 import st from "../tests.module.css";
 
 interface Test { key: string; name: string; short: string; unit: string | null; decimals: number }
@@ -32,6 +32,8 @@ export default function TargetActual() {
   const [team, setTeam] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
+  /** Fehler beim Export; „Erneut versuchen“ gilt nur für das Laden (#362). */
+  const [exportError, setExportError] = useState("");
 
   useEffect(() => {
     if (!me || team !== null) return;
@@ -47,7 +49,7 @@ export default function TargetActual() {
     setError("");
     api<Data>(`/teams/${team}/tests`).then((d) => { if (n === latestLoad.current) setData(d); }).catch((e) => { if (n === latestLoad.current) setError(e.message); });
   }, [team]);
-  useEffect(() => { setData(null); load(); }, [load]);
+  useEffect(() => { setData(null); setExportError(""); load(); }, [load]);
 
   const order = useMemo(() => new Map((data?.days ?? []).map((d, i) => [d.id, i])), [data]);
   /** Letzter Wert je Spieler und Test. */
@@ -66,7 +68,7 @@ export default function TargetActual() {
 
   async function exportCsv() {
     if (!team) return;
-    setError("");
+    setExportError("");
     try {
       const r = await api<{ filename: string; csv: string; rows: number }>(`/teams/${team}/tests/target-export`);
       const url = URL.createObjectURL(new Blob([r.csv], { type: "text/csv;charset=utf-8" }));
@@ -74,7 +76,7 @@ export default function TargetActual() {
       a.href = url; a.download = r.filename; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.show(t("exportFertig", { count: r.rows }));
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) { setExportError(e.message); }
   }
 
   if (me && !me.modules.includes("tests")) return <Shell title={t("titel")}><Notice tone="info">{tl("modulAus")}</Notice></Shell>;
@@ -96,7 +98,7 @@ export default function TargetActual() {
           {teams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </SelectField>
       )}
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && <LoadError onRetry={load}>{error}</LoadError>}
       {!data ? (error ? null : <Loading lines={5} />) : tests.length === 0 ? (
         <EmptyState icon={ClipboardList}>{t("keineWerte")}</EmptyState>
       ) : (
@@ -128,7 +130,7 @@ export default function TargetActual() {
                         <td>{rated(c, c.onTrack)}</td>
                         <td>{rated(c, c.missed)}</td>
                         <td>{c.noTarget}</td>
-                        <td>{med === null ? "–" : <>{fmtNumber(med, x.decimals)}{x.unit && <span className={st.unit}> {x.unit}</span>}</>}</td>
+                        <td>{med === null ? "–" : <>{fmtResult(med, x.decimals)}{x.unit && <span className={st.unit}> {x.unit}</span>}</>}</td>
                         <td>{c.meanGapPct === null ? "–" : `${c.meanGapPct > 0 ? "+" : c.meanGapPct < 0 ? "−" : "±"}${fmtNumber(Math.abs(c.meanGapPct), 1)} %`}</td>
                       </tr>
                     );
@@ -165,6 +167,7 @@ export default function TargetActual() {
               </TableScroll>
             </Section>
           )}
+          {exportError && <Notice tone="error">{exportError}</Notice>}
           <Actions><Button onPress={exportCsv}><Download size={18} aria-hidden />{t("export")}</Button></Actions>
         </>
       )}

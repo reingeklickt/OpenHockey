@@ -5,7 +5,16 @@ import { isLocale } from "@openhockey/shared";
 import { appLocale, currentLocale, setLocaleCookie, tx } from "./locale";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public body?: any) { super(message); }
+  /** `retryAfterMs`: Wartezeit aus `Retry-After`, wenn der Server eine nennt. */
+  constructor(public status: number, message: string, public body?: any, public retryAfterMs?: number) { super(message); }
+}
+
+/** `Retry-After` als Sekunden oder HTTP-Datum; ohne gültige Angabe `undefined`. */
+export function retryAfterMs(value: string | null, now = Date.now()): number | undefined {
+  if (!value?.trim()) return undefined;
+  const s = Number(value);
+  const ms = Number.isFinite(s) ? s * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) && ms > 0 ? ms : undefined;
 }
 
 const CLUB_KEY = "oh-club";
@@ -102,7 +111,8 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
   if (res.status === 401) { window.location.href = `/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new ApiError(401, tx()("fehler.nichtAngemeldet")); }
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, errorText(res.status, j.message, res.headers.get("retry-after") ?? res.headers.get("x-retry-after"), j.details), j);
+    const retryAfter = res.headers.get("retry-after") ?? res.headers.get("x-retry-after");
+    throw new ApiError(res.status, errorText(res.status, j.message, retryAfter, j.details), j, retryAfterMs(retryAfter));
   }
   if (res.status === 204) return undefined as T; // kein Inhalt (z. B. DELETE): res.json() würde sonst werfen
   return res.json() as Promise<T>;
