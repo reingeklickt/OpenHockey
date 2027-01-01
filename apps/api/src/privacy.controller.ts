@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { accountDeleteSchema, anonymizeSchema, bulkAnonymizeSchema, can, consentTextSchema, SENSITIVE_ACTIONS, SENSITIVE_METRIC_CATEGORIES, type Action, type ActorContext } from "@openhockey/shared";
 import {
@@ -150,6 +150,19 @@ async function surveyAnswersOf(q: Db | Tx, playerId: string, sensitive: boolean)
 /** Audit-Einträge, die einen Spieler betreffen (Spieler-ID im Subject oder in der Liste `players`). */
 const playerAudit = (playerId: string) => or(sql`${s.auditLog.subject}->>'playerId' = ${playerId}`, sql`${s.auditLog.subject}->'players' ? ${playerId}`);
 
+/** Steht an Anträgen auf Teamwechsel, die beim Anonymisieren noch offen waren. Der einzige Text, der dort bleiben darf. */
+const ERASED_NOTE = "Durch Löschung erledigt";
+
+/**
+ * #446: Ältere Versionen ließen beim Anonymisieren die Notiz an schon entschiedenen Anträgen auf Teamwechsel stehen. Löscht sie nach, wiederholbar;
+ * Stand, Teams und Zeitpunkte bleiben. Läuft mit den Löschfristen (auch gleich nach einem Update) und nach dem Einspielen einer Sicherung.
+ * Unabhängig vom Modul: Ausgeschaltet bleiben die Daten gespeichert. Ergebnis: nur die Zahl.
+ */
+export async function clearErasedTransferNotes(db: Db | Tx): Promise<number> {
+  return (await db.update(s.transferRequests).set({ note: null }).where(and(ne(s.transferRequests.note, ERASED_NOTE),
+    inArray(s.transferRequests.playerId, db.select({ id: s.players.id }).from(s.players).where(isNotNull(s.players.anonymizedAt))))).returning({ id: s.transferRequests.id })).length;
+}
+
 /**
  * Anonymisiert einen Spieler (DSGVO-Löschung). Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik.
  * Läuft in der Transaktion des Aufrufers. `keepEntry`: M27, bleibt der verknüpfte Adresseintrag (nur sportliche Daten) oder geht er mit (Standard)?
@@ -191,7 +204,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));
   // Freitext entschiedener Anträge kann den Namen enthalten; der Antrag selbst bleibt ohne Namen.
   await tx.update(s.transferRequests).set({ note: null }).where(eq(s.transferRequests.playerId, playerId));
-  await tx.update(s.transferRequests).set({ status: "rejected", decidedBy: actorId, decidedAt: now, note: "Durch Löschung erledigt" })
+  await tx.update(s.transferRequests).set({ status: "rejected", decidedBy: actorId, decidedAt: now, note: ERASED_NOTE })
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
   await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
   await tx.delete(s.playerLoans).where(eq(s.playerLoans.playerId, playerId));
