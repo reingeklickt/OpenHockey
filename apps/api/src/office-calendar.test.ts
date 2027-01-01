@@ -27,12 +27,14 @@ type Which = "google" | "microsoft";
 
 /** Nachbau beider Anbieter: Anmeldung, Erneuern mit Wechsel des Zugangs und je ein einfacher Kalenderdienst. */
 const key = generateKeyPairSync("rsa", { modulusLength: 2048 });
-interface Entry { body: Record<string, any>; gone?: boolean }
+/** Inhalt einer Anfrage, so weit die Tests hineinsehen. */
+interface Body { id: string; name?: string; summary: string; subject: string; start: { dateTime: string }; singleValueExtendedProperties?: { value: string }[] }
+interface Entry { body: Body; gone?: boolean }
 const fresh = () => ({
   person: "verein", scope: undefined as string | undefined, offline: true, asked: new Map<string, URLSearchParams>(),
   refresh: "", n: 0, refuse: "", revoked: [] as string[],
   calendars: new Map<string, Map<string, Entry>>(), names: [] as string[],
-  calls: [] as { method: string; path: string; body: any }[],
+  calls: [] as { method: string; path: string; body: Body }[],
   /** Antwort für die nächsten Schreibzugriffe; `lost`: ausführen, aber mit 503 antworten. */
   /** Läuft mitten in einem Schreibzugriff. */
   during: null as null | (() => Promise<unknown>),
@@ -46,7 +48,7 @@ let provider: Server, base: string;
 let app: INestApplication, db: ReturnType<typeof createDb>["db"], sync: OfficeCalendarSync;
 let ids: Awaited<ReturnType<typeof seedDummy>>;
 
-function calendarService(which: Which, method: string, path: string, query: URLSearchParams, body: any): [number, unknown] {
+function calendarService(which: Which, method: string, path: string, query: URLSearchParams, body: Body): [number, unknown] {
   const [, kind, calId, sub, evId] = (which === "google" ? path : path.replace(/^\/me/, "")).split("/").map(decodeURIComponent);
   if (kind === "calendars" && !calId) {
     const name = body.summary ?? body.name;
@@ -61,7 +63,7 @@ function calendarService(which: Which, method: string, path: string, query: URLS
     if (!sub) { if (method === "DELETE") remote.calendars.delete(calId!); return [method === "DELETE" ? 204 : 200, { id: calId }]; }
     if (method === "GET") {
       const id = /ep\/value eq '([^']+)'/.exec(query.get("$filter") ?? "")?.[1];
-      return [200, { value: [...cal].filter(([, e]) => e.body.singleValueExtendedProperties?.[0].value === id).map(([x]) => ({ id: x })) }];
+      return [200, { value: [...cal].filter(([, e]) => e.body.singleValueExtendedProperties?.[0]?.value === id).map(([x]) => ({ id: x })) }];
     }
     if (method === "POST") {
       const id = which === "google" ? body.id : `ms-${randomUUID()}`;
@@ -234,7 +236,7 @@ describe("Verbinden", () => {
 });
 
 describe.each(["google", "microsoft"] as const)("Abgleich mit %s", (which) => {
-  const title = (b: any) => b.summary ?? b.subject;
+  const title = (b: Body) => b.summary ?? b.subject;
   it("schreibt neue, geänderte, abgesagte und gelöschte Termine, sonst nichts", async () => {
     const e = await addEvent();
     await connect(admin, which);
