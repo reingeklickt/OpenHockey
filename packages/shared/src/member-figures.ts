@@ -13,11 +13,14 @@ export const hideSmall = (n: number) => (n > 0 && n < FIGURES_MIN ? null : n);
 /**
  * Dasselbe für alle Werte eines Merkmals. Weil sie zusammen den Bestand ergeben, ließe sich ein einzelner verdeckter Wert ausrechnen. Deshalb
  * verdeckt OpenHockey weitere, vom kleinsten an, bis mindestens zwei fehlen und ihre Summe mehrere Aufteilungen zulässt.
+ * Reicht auch das Verdecken aller Werte nicht (fünf Mitglieder in fünf Altersgruppen), fehlt das Merkmal ganz.
  */
 export function hideSmallGroup(of: Readonly<Record<string, number>>): Record<string, number | null> {
   const sorted = Object.entries(of).sort((a, b) => a[1] - b[1]);
+  const open = (n: number) => n >= 2 && sorted.slice(0, n).reduce((sum, [, x]) => sum + x, 0) > n + 1;
   let hidden = sorted.filter(([, n]) => hideSmall(n) === null).length;
-  if (hidden) while (hidden < sorted.length && (hidden < 2 || sorted.slice(0, hidden).reduce((sum, [, n]) => sum + n, 0) <= hidden + 1)) hidden++;
+  if (hidden) while (hidden < sorted.length && !open(hidden)) hidden++;
+  if (hidden && !open(hidden)) return {};
   return Object.fromEntries(sorted.map(([k, n], i) => [k, i < hidden ? null : n]));
 }
 /** Bis zu diesem Tag (MM-TT) werden die Zahlen zum 1. Januar neu gerechnet, weil die Geschäftsstelle im Januar nachträgt. */

@@ -96,7 +96,7 @@ export default function Zahlen() {
             <details key={y} className={m.year}>
               <summary>{t("verlauf.jahr", { year: y, n: value(one("total", "all")?.count ?? null) })}</summary>
               {joined && left && <p className={m.count}>{t("verlauf.bewegung", { year: y - 1, joined: value(joined.count), left: value(left.count) })}</p>}
-              <div className={m.groups}>{GROUPS.map((g) => (
+              <div className={m.groups}>{GROUPS.filter((g) => rows.some((r) => r.dimension === g)).map((g) => (
                 <table key={g} className={m.figures}>
                   <caption>{t(`nach.${g}`)}</caption>
                   <tbody>{rows.filter((r) => r.dimension === g).sort((a, b) => (g === "age" ? order(a.key) - order(b.key) : 0)).map((r) => <tr key={r.key}><th scope="row">{name(g, r)}</th><td>{value(r.count, true)}</td></tr>)}</tbody>

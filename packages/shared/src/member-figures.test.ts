@@ -29,7 +29,8 @@ describe("kleine Werte verdecken", () => {
     expect(hideSmallGroup({ m: 12, f: 6, d: 2 })).toEqual({ m: 12, f: null, d: null });
     expect(hideSmallGroup({ a: 1, b: 1, c: 4, d: 9 })).toEqual({ a: null, b: null, c: null, d: 9 });
     expect(hideSmallGroup({ a: 2, b: 2, c: 4 })).toEqual({ a: null, b: null, c: 4 });
-    expect(hideSmallGroup({ a: 1, b: 2 })).toEqual({ a: null, b: null });
+    expect(hideSmallGroup({ a: 2, b: 2 })).toEqual({ a: null, b: null });
+    for (const of of <Record<string, number>[]>[{ a: 1 }, { a: 1, b: 2 }, { a: 1, b: 1, c: 1, d: 1, e: 1 }]) expect(hideSmallGroup(of)).toEqual({});
     expect(hideSmallGroup({})).toEqual({});
   });
 });

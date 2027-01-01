@@ -153,7 +153,7 @@ describe("M27 E: festgehaltene Zahlen", () => {
     await db.delete(e).where(eq(e.id, ids[2]!));
     await recordFigures(db, at("2026-03-31"));
     expect(await stored("total")).toEqual({ all: 3 });
-    expect(await stored("gender")).toEqual({ f: null, m: null });
+    expect(await stored("gender")).toEqual({}); // 1 und 2 von 3 ließen sich erraten
     expect(await stored("flow")).toEqual({ joined: 0, left: null });
     expect(await recordFigures(db, at("2026-04-02"))).toBe(0);
     await db.delete(e).where(eq(e.clubId, clubId));
