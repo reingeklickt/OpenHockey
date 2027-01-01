@@ -25,11 +25,10 @@ const line = z.discriminatedUnion("type", [
   z.object({ type: z.literal("player"), id: uuid, at }),
   z.object({ type: z.literal("account"), id: uuid, at }),
   // Nachweis; löscht selbst nur einzelne Gesundheitseinträge, Einschätzungen, Einträge der Karriere und des Adressbuchs (für sie bleibt sonst keine Spur).
-  // M27 Teil C: widerruft auch Einwilligungen von Mitgliedern (`consentId`).
   z.object({
     type: z.literal("audit"), id: uuid, clubId: uuid, actorId: uuid.nullable(), at,
-    action: z.enum(["privacy:erase", "account:delete", "account:deactivate", "health:record", "assessment:manage", "career:edit", "membership:self"]),
-    subject: z.object({ playerId: uuid.optional(), players: z.array(uuid).optional(), userId: uuid.optional(), recordId: uuid.optional(), assessmentId: uuid.optional(), entryId: uuid.optional(), careerSectionId: uuid.optional(), op: z.string().optional(), addressEntryId: uuid.optional(), consentId: uuid.optional() }),
+    action: z.enum(["privacy:erase", "account:delete", "account:deactivate", "health:record", "assessment:manage", "career:edit"]),
+    subject: z.object({ playerId: uuid.optional(), players: z.array(uuid).optional(), userId: uuid.optional(), recordId: uuid.optional(), assessmentId: uuid.optional(), entryId: uuid.optional(), careerSectionId: uuid.optional(), op: z.string().optional(), addressEntryId: uuid.optional() }),
   }),
 ]);
 type Line = z.infer<typeof line>;
@@ -84,7 +83,12 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
   } else if (e.type === "consent") {
     const [row] = await tx.select({ playerId: s.consents.playerId, purpose: s.consents.purpose, revokedAt: s.consents.revokedAt, clubId: s.players.clubId })
       .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.id, e.id));
-    if (!row || row.revokedAt) return;
+    if (!row) {
+      // M27 Teil C: Einwilligung eines Mitglieds.
+      done.consents += (await tx.update(s.entryConsents).set({ revokedAt: e.at }).where(and(eq(s.entryConsents.id, e.id), isNull(s.entryConsents.revokedAt))).returning({ id: s.entryConsents.id })).length;
+      return;
+    }
+    if (row.revokedAt) return;
     done.consents++;
     if (!Object.hasOwn(CONSENT_TEXT_VERSIONS, row.purpose)) {
       await tx.update(s.consents).set({ revokedAt: e.at }).where(eq(s.consents.id, e.id));
@@ -110,9 +114,6 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
       const gone = await tx.delete(s.addressEntries).where(eq(s.addressEntries.id, e.subject.addressEntryId)).returning({ id: s.addressEntries.id, clubId: s.addressEntries.clubId, userId: s.addressEntries.userId });
       for (const x of gone) await forgetEntry(tx, x, e.at);
       done.addressEntries += gone.length;
-    }
-    if (e.action === "membership:self" && e.subject.consentId) {
-      done.consents += (await tx.update(s.entryConsents).set({ revokedAt: e.at }).where(and(eq(s.entryConsents.id, e.subject.consentId), isNull(s.entryConsents.revokedAt))).returning({ id: s.entryConsents.id })).length;
     }
     // Nachweis mit dem ursprünglichen Zeitpunkt. Verein oder handelnde Person können in der Sicherung noch fehlen.
     const [club] = await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, e.clubId));

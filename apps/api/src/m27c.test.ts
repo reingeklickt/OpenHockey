@@ -282,6 +282,11 @@ describe("M27 C: Einladung (F6)", () => {
       expect(log!.subject).not.toHaveProperty("email"); expect(log!.subject).not.toHaveProperty("name");
     }
     expect(await db.select().from(s.personProfiles).where(eq(s.personProfiles.userId, userId))).toEqual([]);
+    // Eine Einladung mit Rolle überlebt das Löschen des Eintrags.
+    const both = await entry(), coach = await joined(both);
+    await admin.post("/admin/users").send({ email: coach.email, name: "Coach", clubRole: "squad_manager" }).expect(201);
+    await admin.delete(`/address-entries/${both}`).expect(204);
+    expect(await db.select().from(s.clubInvitations)).toMatchObject([{ userId: coach.id }]);
   });
 
   it("kein Konto ohne laufende Mitgliedschaft, unter 14, ohne E-Mail oder am Eintrag eines Athleten", async () => {
@@ -503,14 +508,18 @@ describe("M27 C: Einwilligungen", () => {
     const id = await entry(), { agent } = await joined(id);
     const purposeId = (await admin.post("/consent-purposes").send({ name: "Fotos", text: "Der Verein darf Fotos von mir auf seiner Website zeigen." }).expect(201)).body.id;
     await agent.put(`/me/memberships/${id}/consents/${purposeId}`).send({ given: true, version: 1 }).expect(200);
+    await admin.patch(`/consent-purposes/${purposeId}`).send({ text: "Der Verein darf Fotos von mir auf Website und Plakaten zeigen." }).expect(200);
+    await agent.put(`/me/memberships/${id}/consents/${purposeId}`).send({ given: true, version: 2 }).expect(200);
     await agent.put(`/me/memberships/${id}/consents/${purposeId}`).send({ given: false }).expect(200);
+    const ids = (await db.select({ id: s.entryConsents.id }).from(s.entryConsents)).map((c) => c.id);
     const results = await conn.pool.query(readFileSync(new globalThis.URL("../../../scripts/erasures-export.sql", import.meta.url), "utf8")) as unknown as { rows: Body[] }[];
     const list = results.flatMap((r) => r.rows ?? []).map((r) => Object.values(r)[0]).map((x) => (typeof x === "string" ? x : JSON.stringify(x)));
-    const mine = [list[0], ...list.filter((l) => l!.includes("consentId")), list.at(-1)].join("\n");
-    const revoked = (await db.select().from(s.entryConsents))[0]!.revokedAt!;
+    const mine = [list[0], ...list.filter((l) => ids.some((c) => l!.includes(c))), list.at(-1)].join("\n");
+    // Stand der Sicherung: nur die Zustimmung zur ersten Fassung, und sie läuft.
+    await db.delete(s.entryConsents).where(eq(s.entryConsents.textVersion, 2));
     await db.update(s.entryConsents).set({ revokedAt: null, revokedBy: null });
     expect(await applyErasures(db, mine)).toMatchObject({ consents: 1 });
-    expect(+(await db.select().from(s.entryConsents))[0]!.revokedAt! - +revoked).toBeLessThan(5000);
+    expect((await db.select().from(s.entryConsents)).map((c) => c.revokedAt !== null)).toEqual([true]);
     [admin, office] = await Promise.all(["admin@dummy.test", "trainer@dummy.test"].map(login)) as [Agent, Agent]; // Nachholen beendet Anmeldungen
   });
 

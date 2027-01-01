@@ -61,7 +61,7 @@ export async function forgetEntry(tx: Tx, x: { id: string; clubId: string; userI
   await releaseEntryInvitations(tx, x.clubId, ids);
   await tx.update(s.auditLog).set({ subject: sql`${s.auditLog.subject} - 'name' - 'email'` })
     .where(and(eq(s.auditLog.clubId, x.clubId), inArray(s.auditLog.action, ["user:invite", "invitation:decline"]), inArray(sql`${s.auditLog.subject}->>'addressEntryId'`, ids)));
-  if (x.userId && !(await personInClub(tx, x.userId, x.clubId))) await removeFromClub(tx, x.userId, x.clubId, now);
+  if (x.userId && !(await personInClub(tx, x.userId, x.clubId))) await removeFromClub(tx, x.userId, x.clubId, now, { keepInvitations: true });
 }
 
 const HIDDEN = "hinterlegt, Auskunft über den Verein";

@@ -136,9 +136,10 @@ export class MemberAreaController {
       if (!p) throw new NotFoundException();
       const running = and(eq(c.entryId, id), eq(c.purposeId, purposeId), eq(c.bySelf, bySelf), isNull(c.revokedAt));
       if (!input.given) {
-        const [gone] = await tx.update(c).set({ revokedAt: now, revokedBy: a.userId }).where(running).returning({ id: c.id });
-        // Für die Löschliste: Nach dem Einspielen einer Sicherung gilt der Widerruf weiter (scripts/erasures-export.sql).
-        if (gone) subject.consentId = gone.id;
+        const gone = await tx.update(c).set({ revokedAt: now, revokedBy: a.userId }).where(running).returning({ id: c.id });
+        // Für die Löschliste (scripts/erasures-export.sql): Nach dem Einspielen einer Sicherung gilt der Widerruf weiter. Auch die Zustimmungen zu
+        // früheren Fassungen gehören dazu, denn in einer alten Sicherung läuft vielleicht noch eine davon.
+        if (gone.length) subject.consentIds = (await tx.select({ id: c.id }).from(c).where(and(eq(c.entryId, id), eq(c.purposeId, purposeId), eq(c.bySelf, bySelf)))).map((y) => y.id);
         return { ok: true };
       }
       if (p.archivedAt) throw new ConflictException("Diese Einwilligung holt der Verein nicht mehr ein.");

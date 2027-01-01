@@ -9,7 +9,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Mitglieder und Adressen": "Members and addresses",
   "Adressbuch des Vereins: Mitglieder mit Zeiträumen und Abteilungen, Familien, Sorgeberechtigte, Spender, Sponsoren und Lieferanten, dazu eigene Felder.": "The club's address book: members with periods and departments, families, legal guardians, donors, sponsors and suppliers, plus custom fields.",
   "Mitgliederbereich": "Members' area",
-  "Mitglieder sehen und ändern ihre eigenen Angaben.": "Members see and change their own details.",
+  "Mitglieder und Eltern von Mitgliedern unter 18 bekommen auf Einladung ein Konto, sehen ihre Angaben, ändern Anschrift und Kontakt selbst und stellen Anträge, auch auf Austritt.": "Members and parents of members under 18 get an account by invitation, see their details, change address and contact themselves and submit requests, including leaving the club.",
   "Aufnahmeantrag": "Membership application",
   "Mitglied werden über ein Online-Formular.": "Become a member through an online form.",
   "Zahlen und Bestandsmeldung": "Figures and membership report",
