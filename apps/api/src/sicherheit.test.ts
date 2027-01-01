@@ -8,6 +8,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { eq } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
+import { officeProviders } from "./adapters/office/oidc";
 import { appModule } from "./app.module";
 import { createAuth } from "./auth";
 import { loadConfig } from "./config";
@@ -153,7 +154,7 @@ describe("Anmelde-Endpunkte", () => {
 
   it("„Passwort vergessen“ wartet nicht auf den Mailserver (sonst verrät die Dauer, ob es das Konto gibt)", async () => {
     let started = 0;
-    const slow = createAuth(db, loadConfig({ DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any), () => { started++; return new Promise(() => {}); });
+    const slow = createAuth(db, loadConfig({ DATABASE_URL: URL, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" } as any), () => { started++; return new Promise(() => {}); }, officeProviders());
     const done = slow.api.requestPasswordReset({ body: { email: "eltern1@dummy.test" } }).then(() => "fertig");
     expect(await Promise.race([done, new Promise((r) => setTimeout(() => r("wartet"), 2000))])).toBe("fertig");
     expect(started).toBe(1);

@@ -52,6 +52,8 @@ const schema = z.object({
   TEST_ROLE_SWITCH: z.string().optional().transform((v) => v === "1"),
   /** #171: Nur für automatische Tests: Adresse eines Nachbaus statt des echten Fitness-Anbieters. In Produktion verboten. */
   FITNESS_TEST_CLOUD_URL: z.string().url().optional(),
+  /** M26: Nur für automatische Tests: Adresse eines nachgebauten Anbieters für das Vereinskonto. In Produktion verboten. */
+  OFFICE_TEST_URL: z.string().url().optional(),
   /** M23: Nur für automatische Tests: Adresse eines nachgebauten Verbandssystems. In Produktion verboten. */
   CONNECTION_TEST_URL: z.string().url().optional(),
   /** Web Push (VAPID). Beides leer = Push aus. Erzeugen: `pnpm --filter @openhockey/api vapid:generate`. Nicht ohne Not wechseln: ein Wechsel macht alle Abos ungültig. */
@@ -182,6 +184,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   if (r.data.NODE_ENV === "production" && r.data.FITNESS_TEST_CLOUD_URL) {
     throw new Error("Ungültige Konfiguration: FITNESS_TEST_CLOUD_URL ist in Produktion nicht erlaubt.");
+  }
+  if (r.data.NODE_ENV === "production" && r.data.OFFICE_TEST_URL) {
+    throw new Error("Ungültige Konfiguration: OFFICE_TEST_URL ist in Produktion nicht erlaubt.");
   }
   if (r.data.NODE_ENV === "production" && r.data.CONNECTION_TEST_URL) {
     throw new Error("Ungültige Konfiguration: CONNECTION_TEST_URL ist in Produktion nicht erlaubt.");

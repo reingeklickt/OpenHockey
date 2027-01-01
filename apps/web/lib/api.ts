@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { registerServiceWorker, syncAfterLogin } from "./push";
+import { dropForeignPush, registerServiceWorker, syncAfterLogin } from "./push";
 import { isLocale } from "@openhockey/shared";
 import { appLocale, currentLocale, setLocaleCookie, tx } from "./locale";
 
@@ -128,6 +128,8 @@ export interface Me {
   isAdmin: boolean;
   /** #324: zweiter Faktor. `missing`: hier Pflicht, aber nicht eingerichtet; Admin-Rolle und sensible Rechte ruhen so lange. */
   mfa: { enabled: boolean; required: boolean; missing: boolean };
+  /** M26: mit dem Vereinskonto angemeldet: nur dieser Verein, endet fest. Kontoweite Einstellungen brauchen das Passwort. */
+  office?: { provider: string; expiresAt: string } | null;
   clubRoles: string[];
   /** Nur Testsysteme: Rollen wechseln. `self`: eigener Name, solange man in einem anderen Konto ist. */
   roleSwitch?: { self: string | null } | null;
@@ -210,7 +212,7 @@ export function useMe() {
         const q = params.toString();
         window.history.replaceState(null, "", window.location.pathname + (q ? `?${q}` : "") + window.location.hash);
       }
-      void syncAfterLogin(m.user.id);
+      void (m.office ? dropForeignPush(m.user.id).catch(() => {}) : syncAfterLogin(m.user.id)); // Push gilt kontoweit, mit dem Vereinskonto gesperrt (M26)
       // Sprache des Kontos gilt nach der Anmeldung: Cookie angleichen und einmal neu laden (Schutz gegen Schleife, falls Cookies gesperrt sind).
       if (isLocale(m.user.locale) && m.user.locale !== currentLocale()) {
         if (sessionStorage.getItem(LOCALE_SYNC) !== m.user.locale) {

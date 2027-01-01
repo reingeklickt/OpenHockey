@@ -28,7 +28,7 @@ export async function login(page: Page, email: string, password = PASSWORD) {
   await page.goto("/");
   await page.getByLabel("E-Mail", { exact: true }).fill(email);
   await page.getByLabel("Passwort", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
   // Usability-Review 21.12. (U1): Trainerstab und Verwaltung landen auf „Heute“ (/start), alle anderen auf „Termine“ (/me).
   await expect(page).toHaveURL(/\/(start|me)$/);
 }

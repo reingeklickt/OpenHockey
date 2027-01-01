@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Zwei Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem, 0066 legt die Tabellen für das Adressbuch an. Vorhandene Daten ändern beide nicht.
+Drei Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem, 0066 legt die Tabellen für das Vereinskonto an, 0067 die Tabellen für das Adressbuch an. Vorhandene Daten ändern sie nicht.
 
 ### Neu
 - **Mitglieder und Adressen**: Ein Adressbuch für Mitglieder, Sorgeberechtigte, Spender, Sponsoren und Lieferanten (Modul, Standard aus). Je Person stehen Mitgliedschaften mit Beginn, Art und Ende, Abteilungen, Kennzeichen, Familie und eigene Felder des Vereins; Mitgliedsnummern vergibt OpenHockey fortlaufend. Ein Mitglied lässt sich mit einem Spieler im Kader verknüpfen, Name und Geburtsdatum stehen dann nur einmal da. Sehen und ändern dürfen es nur Admins und Personen mit dem neuen Recht dazu, beide mit zweitem Faktor. Ein Jahr nach dem Austritt löscht OpenHockey den Eintrag von selbst. Import, Export, Mitgliederbereich, Aufnahmeantrag und Zahlen folgen.
@@ -10,12 +10,18 @@ Zwei Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem
 - **Verwaltung des Vereins**: Admins haben einen eigenen Bereich „Verwaltung“ mit eigenem Menü. Die Startseite zeigt zuerst, was zu erledigen ist (zum Beispiel offene Löschanträge, abgelaufene Einladungen, Teams ohne Trainerstab), dann Zahlen und die letzten Änderungen.
 - **Module und Untermodule**: Alle Module stehen nach Bereichen geordnet, Zusammengehöriges als Untermodul unter seinem Hauptmodul (Video und Anschlüsse unter Spiele, Wellness und Belastung unter Fragebögen, Vitalwerte unter Leistungstests). Jedes Modul hat eine Seite mit Schalter, Einstellungen und seinen Seiten.
 - **Grundmodule und mehr Schalter**: Helferdienste, Fahrgemeinschaften und Teamwechsel lassen sich je Verein abschalten, Standard ist an. Dann fehlen auch die Erinnerungen und Hinweise dazu; gespeicherte Daten bleiben. Sechs Grundmodule, ohne die kein Verein arbeiten kann, stehen als eigener Bereich oben in der Modulliste ([docs/Grundmodule.md](docs/Grundmodule.md)).
-- **Protokoll der Verwaltung**: Wer hat wann Rollen, Teams, Spieler, Module oder Einstellungen geändert, nach Bereich filterbar und als CSV. Nur für Admins; Zusagen, Anwesenheit, Gesundheits- und Leistungsdaten stehen nicht darin. Jeder Download wird selbst protokolliert.
+- **Protokoll der Verwaltung**: Wer hat wann Rollen, Teams, Spieler, Module oder Einstellungen geändert, nach Bereich filterbar und als CSV. Nur für Admins; Zusagen, Anwesenheit, Gesundheits- und Leistungsdaten stehen nicht darin. Einladungen stehen mit dem eingetragenen Namen darin. Jeder Download wird selbst protokolliert.
 - **Seite je Person**: Konto, Rollen, Teams, Kinder, Gruppen und die letzten Änderungen an dieser Person an einer Stelle.
+- **Anmeldung mit dem Vereinskonto**: Vereine mit Google Workspace oder Microsoft 365 schalten das neue Modul „Vereinskonto“ ein (Standard aus). Wer dort ein Konto hat, verknüpft es unter „Mein Konto“ und meldet sich damit an. Das gilt nur für diesen Verein und 24 Stunden, der zweite Faktor bleibt, das Passwort auch. Mit echten Konten der Anbieter noch nicht erprobt. Anleitung: [docs/Vereinskonto.md](docs/Vereinskonto.md).
+- **Mailversand über Google Workspace**: Anleitung in [docs/Betrieb.md](docs/Betrieb.md#google-workspace-einrichten).
 
 ### Geändert
 - **Anonymisieren mit Adressbuch**: Hat ein Spieler einen Eintrag im Adressbuch, wählst du unter „Stammdaten“, ob nur seine sportlichen Daten oder die ganze Person gelöscht wird.
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
+
+### Behoben
+- Die Auskunft zu einem Spieler („Meine Daten“) enthält jetzt auch Anträge auf Teamwechsel, auch abgelehnte: von welchem in welches Team, Stand, Zeitpunkte und Notiz. Namen anderer Spieler in der Notiz sind geschwärzt; wer beantragt oder entschieden hat, steht nicht darin.
+- Beim Anonymisieren eines Spielers wird auch die Notiz an bereits entschiedenen Anträgen auf Teamwechsel gelöscht. Bisher blieb sie stehen und konnte seinen Namen enthalten.
 
 ## [0.13.0] - 2027-01-01
 

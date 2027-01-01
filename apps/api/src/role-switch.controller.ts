@@ -10,6 +10,7 @@ import type { Auth } from "./auth";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, requireActor } from "./http";
+import { AccountRoute } from "./module-key";
 import { isAdminOfAll, isClubAdmin, originOf } from "./role-switch";
 import { sortTeams } from "./team-order";
 import { AUTH, CONFIG, DB } from "./tokens";
@@ -35,6 +36,7 @@ export async function roleSwitchState(db: Db, req: SignedInRequest): Promise<{ s
 @ApiTags("test")
 @Controller("role-switch")
 @UseGuards(AuthGuard)
+@AccountRoute()
 export class RoleSwitchController {
   constructor(@Inject(DB) private readonly db: Db, @Inject(AUTH) private readonly auth: Auth, @Inject(CONFIG) private readonly cfg: Config) {}
 

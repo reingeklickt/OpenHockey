@@ -1,6 +1,6 @@
 # M27 Mitglieder und Adressen
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch) ist gebaut (Migration 0066), die Teile B bis E folgen. Für Vereine, die das Modul nicht einschalten, ändert
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch) ist gebaut (Migration 0067), die Teile B bis E folgen. Für Vereine, die das Modul nicht einschalten, ändert
 sich nichts: Kader, Konten und Gruppen funktionieren wie heute.
 
 ## 1. Auftrag

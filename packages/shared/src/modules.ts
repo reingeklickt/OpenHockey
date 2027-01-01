@@ -228,6 +228,20 @@ export const MODULES = {
     default: false,
     tables: ["assessment_criteria", "assessments", "assessment_scores"],
   },
+  office: {
+    area: "club",
+    name: "Vereinskonto",
+    description: "Google Workspace oder Microsoft 365 des Vereins anbinden. Der Verein richtet den Zugang dort selbst ein und braucht mit dem Anbieter einen Vertrag zur Auftragsverarbeitung.",
+    default: false,
+    tables: ["office_accounts"],
+  },
+  office_login: {
+    name: "Anmeldung mit dem Vereinskonto",
+    description: "Wer ein Konto beim Anbieter des Vereins hat, verknüpft es selbst und meldet sich damit an. Gilt nur für diesen Verein und 24 Stunden, der zweite Faktor bleibt, das Passwort funktioniert weiter.",
+    default: false,
+    parent: "office",
+    tables: ["office_identities", "office_states", "office_pending_sign_ins"],
+  },
   scouting: { area: "sport", name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;
 

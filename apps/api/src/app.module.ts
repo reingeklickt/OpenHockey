@@ -59,6 +59,8 @@ import { ExtensionEvents, loadExtensions } from "./extensions";
 import { FitnessCloudController } from "./fitness-cloud.controller";
 import { ConnectionSync } from "./connection-sync";
 import { connectionProviders } from "./adapters/connections";
+import { officeProviders } from "./adapters/office/oidc";
+import { MyOfficeController, OfficeSettingsController, OfficeSignInController } from "./office.controller";
 import { ConnectionsController } from "./connections.controller";
 import { ProposalsController } from "./proposals.controller";
 import { FitnessSync, type FitnessClouds } from "./fitness-sync";
@@ -71,7 +73,7 @@ import { NotificationWorker } from "./notifications";
 import { createMailer } from "./mailer";
 import { RoleSwitchController } from "./role-switch.controller";
 import { TwoFactorController } from "./two-factor";
-import { AUTH, CONFIG, CONNECTION_PROVIDERS, CONNECTION_SYNC, DB, EXTENSION_EVENTS, EXTENSIONS, FITNESS_CLOUDS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import { AUTH, CONFIG, CONNECTION_PROVIDERS, CONNECTION_SYNC, DB, EXTENSION_EVENTS, EXTENSIONS, FITNESS_CLOUDS, FITNESS_SYNC, MAILER, OFFICE_PROVIDERS, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 
 /** Passwortabfrage in der Sitzung (Konto löschen, zweiter Faktor): höchstens 5 Versuche je Konto in 15 Minuten. */
 export const PASSWORD_CHECK_LIMIT = 5;
@@ -80,7 +82,8 @@ export const PASSWORD_CHECK_WINDOW_MS = 15 * 60_000;
 export function appModule(config: Config = loadConfig()) {
   const { db } = createDb(config.DATABASE_URL);
   const mailer = createMailer(config);
-  const auth = createAuth(db, config, mailer);
+  const office = officeProviders(config.OFFICE_TEST_URL);
+  const auth = createAuth(db, config, mailer, office);
   const clouds: FitnessClouds = { polar: polarCloud(config.FITNESS_TEST_CLOUD_URL) };
   const providers = connectionProviders(config.CONNECTION_TEST_URL);
   const extensions = loadExtensions(config.EXTENSIONS_DIR);
@@ -108,7 +111,7 @@ export function appModule(config: Config = loadConfig()) {
       getTracker: (req: any) => (req.user?.id ? `user:${req.user.id}` : `ip:${req.ip}`),
       errorMessage: "Zu viele Versuche. Bitte später erneut probieren.",
     })],
-    controllers: [HealthController, MeController, TwoFactorController, RoleSwitchController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, AdminCenterController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, CareerController, VenuesController, ModulesController, GroupsController, OrganigrammController, PartnersController, AddressEntriesController, MemberSettingsController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GamePrepController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, TestProgramsController, TestPackagesController, VitalsController, SurveysController, WellnessController, LoadController, FitnessController, FitnessCloudController, ConnectionsController, ProposalsController, PlayerHealthController, VideoController, VideoFilesController, RosterExportController, MeasuresController, AssessmentsController, ClubFileController, DataImportController, FirstRunController, ExtensionsController, ExtensionApiController],
+    controllers: [HealthController, MeController, TwoFactorController, OfficeSignInController, OfficeSettingsController, MyOfficeController, RoleSwitchController, CalendarFeedController, CalendarSettingsController, ClubRemindersController, EventsController, SubgroupsController, ViewsController, AvailabilityController, HelpersController, CarpoolsController, TransfersController, PushController, AdminController, AdminCenterController, InvitationsController, ClubDataController, RolloverController, PrivacyController, ProfilesController, CareerController, VenuesController, ModulesController, GroupsController, OrganigrammController, PartnersController, AddressEntriesController, MemberSettingsController, AnnouncementsController, SearchController, TrainingController, AttendanceController, GamesController, GamePrepController, GameEventsController, StatsController, MetricsController, TestsController, TestDaysController, TestResultsController, TestProgramsController, TestPackagesController, VitalsController, SurveysController, WellnessController, LoadController, FitnessController, FitnessCloudController, ConnectionsController, ProposalsController, PlayerHealthController, VideoController, VideoFilesController, RosterExportController, MeasuresController, AssessmentsController, ClubFileController, DataImportController, FirstRunController, ExtensionsController, ExtensionApiController],
     providers: [
       { provide: CONFIG, useValue: config },
       { provide: DB, useValue: db },
@@ -120,6 +123,7 @@ export function appModule(config: Config = loadConfig()) {
       { provide: FITNESS_SYNC, useValue: new FitnessSync(db, clouds, config.APP_SECRET) },
       { provide: CONNECTION_PROVIDERS, useValue: providers },
       { provide: CONNECTION_SYNC, useValue: new ConnectionSync(db, providers, config.APP_SECRET) },
+      { provide: OFFICE_PROVIDERS, useValue: office },
       { provide: EXTENSIONS, useValue: extensions },
       { provide: EXTENSION_EVENTS, useValue: new ExtensionEvents(db, extensions) },
       AuthGuard,

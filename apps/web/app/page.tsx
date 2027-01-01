@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { isLocale, secondFactorCode } from "@openhockey/shared";
 import { Button, Field, Notice, Plain } from "../lib/ui";
-import { api, errorText, getClub, offlineText, setClub, type Me } from "../lib/api";
+import { api, errorText, getClub, offlineText, setClub } from "../lib/api";
 import { PASSWORD_SET, safeNext } from "../lib/nextPath";
 import { homePath } from "../lib/shell/nav";
-import { CHOSEN_BEFORE_LOGIN, LanguageSwitch } from "../lib/LanguageSettings";
+import { LanguageSwitch } from "../lib/LanguageSettings";
+import { OfficeSignIn } from "../lib/OfficeSignIn";
+import { finishSignIn, SecondStep } from "../lib/SecondStep";
 import s from "../lib/shell/plain.module.css";
 
 /** Ziel aus `?next=`, nur Adressen auf dieser Seite. */
@@ -52,61 +53,14 @@ export default function Login() {
     if (res?.ok) {
       // #324: Passwort stimmt, es fehlt der Code. Eine Sitzung gibt es erst danach.
       if ((await res.json().catch(() => null))?.twoFactorRedirect) { setBusy(false); setSecondStep(true); return; }
-      return finish();
+      return finishSignIn(nextPath());
     }
     setBusy(false);
     if (!res) setError(offlineText());
     else setError(res.status === 401 || res.status === 400 ? t("falsch") : errorText(res.status, undefined, res.headers.get("retry-after") ?? res.headers.get("x-retry-after")));
   }
 
-  /** Zweiter Schritt: Code aus der App oder ein Wiederherstellungscode. */
-  async function submitCode(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const { code, fromApp } = secondFactorCode(String(f.get("code") ?? ""));
-    setBusy(true); setError("");
-    const res = await fetch(`/api/auth/two-factor/${fromApp ? "verify-totp" : "verify-backup-code"}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code, trustDevice: f.get("trust") === "on" }),
-    }).catch(() => null);
-    if (res?.ok) return finish();
-    setBusy(false);
-    if (!res) { setError(offlineText()); return; }
-    const reason = (await res.json().catch(() => null))?.code;
-    if (reason === "INVALID_CODE" || reason === "INVALID_BACKUP_CODE") { setError(t(fromApp ? "codeFalsch" : "wiederherstellungscodeFalsch")); return; }
-    if (reason === "ACCOUNT_TEMPORARILY_LOCKED") { setError(t("gesperrt")); return; }
-    if (res.status === 429 || res.status >= 500) { setError(errorText(res.status, undefined, res.headers.get("retry-after") ?? res.headers.get("x-retry-after"))); return; }
-    // Zu viele Versuche oder zehn Minuten vorbei: Der zweite Schritt gilt nicht mehr, neu mit dem Passwort anfangen.
-    setSecondStep(false); setError(t("neuAnmelden"));
-  }
-
-  async function finish() {
-    // Hier gewählte Sprache ins Konto übernehmen; sonst gilt die Sprache des Kontos (die Web-App gleicht danach an).
-    const chosen = sessionStorage.getItem(CHOSEN_BEFORE_LOGIN);
-    sessionStorage.removeItem(CHOSEN_BEFORE_LOGIN);
-    if (isLocale(chosen)) {
-      await fetch("/api/me/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: chosen }) }).catch(() => null);
-    }
-    const next = nextPath();
-    if (next) { window.location.href = next; return; }
-    // Trainerstab und Verein landen auf „Heute“, Eltern und Spieler auf „Termine“ (Usability-Review 21.12., U1).
-    const me = await api<Me>("/me").catch(() => null);
-    window.location.href = homePath(me);
-  }
-
-  if (secondStep) return (
-    <Plain title={t("zweiterSchritt")} intro={t("zweiterSchrittIntro")}>
-      <form method="post" onSubmit={submitCode}>
-        <Field key="code" label={t("code")} hint={t("codeHinweis")} name="code" autoComplete="one-time-code" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} autoFocus required />
-        <label className={s.trust}><input type="checkbox" name="trust" />{t("vertrauen")}</label>
-        {error && <Notice tone="error">{error}</Notice>}
-        <Button variant="primary" type="submit" isDisabled={busy}>{busy ? t("laeuft") : t("titel")}</Button>
-      </form>
-      <p className={s.links}><button type="button" className={s.linkButton} onClick={() => { setSecondStep(false); setError(""); }}>{t("andersAnmelden")}</button></p>
-      <p className={s.intro}>{t("keinZugriff")}</p>
-    </Plain>
-  );
+  if (secondStep) return <SecondStep next={nextPath()} onExpired={() => { setSecondStep(false); setError(t("neuAnmelden")); }} onBack={() => { setSecondStep(false); setError(""); }} />;
 
   return (
     <Plain title={t("titel")} intro={t("intro")}>
@@ -119,6 +73,7 @@ export default function Login() {
         <Button variant="primary" type="submit" isDisabled={busy}>{busy ? t("laeuft") : t("titel")}</Button>
       </form>
       <p className={s.links}><a href="/forgot">{t("vergessen")}</a></p>
+      <OfficeSignIn onError={setError} />
       <div className={s.language}><LanguageSwitch /></div>
     </Plain>
   );

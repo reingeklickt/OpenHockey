@@ -71,9 +71,19 @@ export const sessions = pgTable("sessions", {
   userAgent: text("user_agent"),
   /** Nur Testsysteme (TEST_ROLE_SWITCH): Sitzung der Admin-Person, die in dieses Konto gewechselt ist. Endet sie, endet auch diese. */
   switchedFrom: uuid("switched_from").references((): AnyPgColumn => sessions.id, { onDelete: "cascade" }),
+  /**
+   * M26: Anmeldung über das Vereinskonto. Gilt nur im Verein dieser Verknüpfung und endet fest mit `office_expires_at`, auch wenn
+   * Better Auth `expires_at` bei Benutzung verschiebt. Beide leer: Anmeldung mit Passwort. Fällt die Verknüpfung weg, endet die Sitzung.
+   */
+  officeIdentityId: uuid("office_identity_id").references((): AnyPgColumn => officeIdentities.id, { onDelete: "cascade" }),
+  officeExpiresAt: ts("office_expires_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
-}, (t) => [index("sessions_switched_from_idx").on(t.switchedFrom)]);
+}, (t) => [
+  index("sessions_switched_from_idx").on(t.switchedFrom),
+  index("sessions_office_identity_idx").on(t.officeIdentityId),
+  check("sessions_office_complete", sql`(${t.officeIdentityId} IS NULL) = (${t.officeExpiresAt} IS NULL)`),
+]);
 
 export const accounts = pgTable("accounts", {
   id: id(),
@@ -2613,7 +2623,7 @@ export const addressEntries = pgTable(
   ],
 );
 
-/** M27: Adresseintrag mit Name und Geburtsdatum aus der richtigen Quelle (Spieler, wenn verknüpft). View in Migration 0066. */
+/** M27: Adresseintrag mit Name und Geburtsdatum aus der richtigen Quelle (Spieler, wenn verknüpft). View in Migration 0067. */
 export const addressEntryPeople = pgView("address_entry_people", {
   id: uuid("id").notNull(),
   clubId: uuid("club_id").notNull(),
@@ -2636,7 +2646,7 @@ export const membershipTypes = pgTable("membership_types", {
   archivedAt: ts("archived_at"),
 }, (t) => [uniqueIndex("membership_types_id_club_uq").on(t.id, t.clubId), uniqueIndex("membership_types_club_name_uq").on(t.clubId, sql`lower(${t.name})`)]);
 
-/** M27: Zeitraum einer Mitgliedschaft; `valid_to` ist der letzte Tag. Keine Überschneidung je Eintrag (Ausschlusszwang in Migration 0066). */
+/** M27: Zeitraum einer Mitgliedschaft; `valid_to` ist der letzte Tag. Keine Überschneidung je Eintrag (Ausschlusszwang in Migration 0067). */
 export const clubMemberships = pgTable("club_memberships", {
   id: id(),
   clubId: uuid("club_id").notNull(),
@@ -2652,7 +2662,7 @@ export const clubMemberships = pgTable("club_memberships", {
   foreignKey({ columns: [t.typeId, t.clubId], foreignColumns: [membershipTypes.id, membershipTypes.clubId], name: "club_memberships_type_club_fk" }),
 ]);
 
-/** M27: Abteilungen eines Eintrags mit Zeitraum, keine Überschneidung je Abteilung (Ausschlusszwang in Migration 0066). */
+/** M27: Abteilungen eines Eintrags mit Zeitraum, keine Überschneidung je Abteilung (Ausschlusszwang in Migration 0067). */
 export const membershipAreas = pgTable("membership_areas", {
   id: id(),
   clubId: uuid("club_id").notNull(),
@@ -2726,4 +2736,81 @@ export const entryFields = pgTable("entry_fields", {
 export const memberSettings = pgTable("member_settings", {
   clubId: uuid("club_id").primaryKey().references(() => clubs.id, { onDelete: "cascade" }),
   nextNumber: integer("next_number").notNull().default(1),
+});
+
+/**
+ * M26: Büro-Paket des Vereins (Google Workspace, Microsoft 365) mit eigenen Zugangsdaten. `directory`: Domain bzw. Verzeichnis-ID; nur
+ * Konten daraus dürfen sich anmelden. `contract_on`: Tag, an dem der Verein den Vertrag zur Auftragsverarbeitung bestätigt hat.
+ */
+export const officeAccounts = pgTable(
+  "office_accounts",
+  {
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    directory: text("directory").notNull(),
+    clientId: text("client_id").notNull(),
+    clientSecretEnc: text("client_secret_enc").notNull(),
+    /** Ablauf des Geheimnisses laut Verein (Microsoft begrenzt es); leer: läuft nicht ab. */
+    secretExpiresOn: date("secret_expires_on"),
+    /** Admins wurden schon auf diesen Ablauf hingewiesen. */
+    expiryNotifiedAt: ts("expiry_notified_at"),
+    contractOn: date("contract_on").notNull(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.clubId, t.provider] }), check("office_accounts_provider", sql`${t.provider} IN ('google', 'microsoft')`)],
+);
+
+/**
+ * M26: Verknüpfung eines Kontos mit dem Vereinskonto der Person. `subject` ist die feste Kennung beim Anbieter, nie die E-Mail-Adresse.
+ * `label`: Adresse zur Anzeige, damit die Person ihr Konto wiedererkennt.
+ */
+export const officeIdentities = pgTable(
+  "office_identities",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    clubId: uuid("club_id").notNull(),
+    provider: text("provider").notNull(),
+    subject: text("subject").notNull(),
+    label: text("label").notNull(),
+    linkedAt: ts("linked_at").notNull().defaultNow(),
+    lastUsedAt: ts("last_used_at"),
+  },
+  (t) => [
+    uniqueIndex("office_identities_subject_idx").on(t.clubId, t.provider, t.subject),
+    uniqueIndex("office_identities_user_idx").on(t.userId, t.clubId, t.provider),
+    foreignKey({ name: "office_identities_account_fk", columns: [t.clubId, t.provider], foreignColumns: [officeAccounts.clubId, officeAccounts.provider] }).onDelete("cascade"),
+  ],
+);
+
+/** M26: begonnene Anmeldung (`login`) oder Verknüpfung (`link`, dann mit Person) beim Anbieter. Gilt einmal und zehn Minuten. */
+export const officeStates = pgTable(
+  "office_states",
+  {
+    stateHash: text("state_hash").primaryKey(),
+    purpose: text("purpose").notNull(),
+    clubId: uuid("club_id").notNull(),
+    provider: text("provider").notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    /** PKCE-Prüfwert und Nonce, verschlüsselt. */
+    secretsEnc: text("secrets_enc").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+  },
+  (t) => [
+    index("office_states_expires_idx").on(t.expiresAt),
+    foreignKey({ name: "office_states_account_fk", columns: [t.clubId, t.provider], foreignColumns: [officeAccounts.clubId, officeAccounts.provider] }).onDelete("cascade"),
+    check("office_states_purpose", sql`(${t.purpose} = 'login' AND ${t.userId} IS NULL) OR (${t.purpose} = 'link' AND ${t.userId} IS NOT NULL)`),
+  ],
+);
+
+/**
+ * M26: Anmeldung über das Vereinskonto, die noch auf den zweiten Faktor wartet. Better Auth merkt sich bis zum Code nur die Person; ohne
+ * diese Zeile entstünde danach eine Sitzung ohne Grenzen. Deshalb absichtlich ohne Fremdschlüssel: Fällt die Verknüpfung in der
+ * Zwischenzeit weg, bleibt die Zeile stehen und die Anmeldung wird abgelehnt.
+ */
+export const officePendingSignIns = pgTable("office_pending_sign_ins", {
+  identifier: text("identifier").primaryKey(),
+  identityId: uuid("identity_id").notNull(),
+  expiresAt: ts("expires_at").notNull(),
 });

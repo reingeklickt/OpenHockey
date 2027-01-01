@@ -288,6 +288,24 @@ describe("Datenschutz", () => {
     expect((await db.select().from(s.auditLog).where(and(eq(s.auditLog.action, "privacy:export"), sql`${s.auditLog.subject}->>'playerId' = ${anna.id}`))).length).toBe(2);
   });
 
+  it("Auskunft enthält Anträge auf Teamwechsel, ohne andere Namen", async () => {
+    const anna = await player("Anna");
+    const [coach] = await db.select().from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
+    const decidedAt = new Date("2026-10-02T10:00:00Z");
+    await db.insert(s.transferRequests).values({ playerId: anna.id, fromTeamId: ids.u11, toTeamId: ids.u13, requestedBy: coach!.id, status: "rejected",
+      decidedBy: coach!.id, decidedAt, note: "Anna soll mit Ben zusammen wechseln" });
+    for (const email of ["eltern@dummy.test", "admin@dummy.test"]) {
+      const r = await (await login(email)).get(`/players/${anna.id}/export`).expect(200);
+      const rows = JSON.parse(r.text).transferRequests;
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ fromTeam: "U11 A", toTeam: "U13 A", status: "rejected", decidedAt: decidedAt.toISOString(), effectiveAt: null });
+      expect(rows[0].note).toMatch(/^Anna soll mit .+ zusammen wechseln$/);
+      expect(r.text).not.toContain("Ben");
+      expect(r.text).not.toContain(coach!.name);
+      expect(r.text).not.toContain(coach!.id);
+    }
+  });
+
   it("Kontoauskunft enthält eigene Daten", async () => {
     const r = await (await login("eltern@dummy.test")).get("/me/export").expect(200);
     const data = JSON.parse(r.text);
@@ -325,7 +343,9 @@ describe("Datenschutz", () => {
     const [p8] = await db.select().from(s.users).where(eq(s.users.email, "eltern8@dummy.test"));
     await db.insert(s.rsvps).values({ eventId: ev!.id, playerId: ida.id, status: "yes", answeredByUserId: p8!.id });
     await db.insert(s.availabilityNotices).values({ playerId: ida.id, untilDate: "2027-01-01", createdBy: p8!.id });
+    await db.insert(s.transferRequests).values({ playerId: ida.id, fromTeamId: ids.u11, toTeamId: ids.u13, requestedBy: p8!.id, status: "rejected", note: "Ida bleibt noch ein Jahr" });
     await send(await login("admin@dummy.test"), "post", `/players/${ida.id}/anonymize`).expect(201);
+    expect((await db.select().from(s.transferRequests).where(eq(s.transferRequests.playerId, ida.id))).map((r) => r.note)).toEqual([null]);
     const [after] = await db.select().from(s.players).where(eq(s.players.id, ida.id));
     expect(after).toMatchObject({ firstName: "Gelöscht", lastName: "", userId: null });
     expect(after!.birthDate.endsWith("-01-01")).toBe(true);

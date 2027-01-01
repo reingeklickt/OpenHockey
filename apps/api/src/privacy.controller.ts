@@ -7,6 +7,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { accountDeleteSchema, anonymizeSchema, bulkAnonymizeSchema, can, consentTextSchema, SENSITIVE_ACTIONS, SENSITIVE_METRIC_CATEGORIES, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
@@ -16,6 +17,7 @@ import { addressEntryExport, releaseEntryOfPlayer } from "./address-book";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
+import { AccountRoute } from "./module-key";
 import { lineupsOfPlayer } from "./games.controller";
 import { assessmentScoresOf } from "./assessments.controller";
 import { careerEntriesOf, careerSectionsOf } from "./career";
@@ -70,6 +72,9 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
   await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
   await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
+  await tx.delete(s.officeIdentities).where(eq(s.officeIdentities.userId, uid)); // M26
+  await tx.delete(s.officeStates).where(eq(s.officeStates.userId, uid));
+  await tx.update(s.officeAccounts).set({ updatedBy: null }).where(eq(s.officeAccounts.updatedBy, uid));
   await tx.update(s.fitnessConnections).set({ connectedBy: null }).where(eq(s.fitnessConnections.connectedBy, uid));
   await tx.update(s.clubExtensions).set({ enabledBy: null }).where(eq(s.clubExtensions.enabledBy, uid));
   await tx.delete(s.extensionLaunches).where(eq(s.extensionLaunches.userId, uid));
@@ -183,6 +188,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.update(s.parentPlayerLinks).set({ validTo: now }).where(and(eq(s.parentPlayerLinks.playerId, playerId), lte(s.parentPlayerLinks.validFrom, now),
     or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
   await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));
+  // Freitext entschiedener Anträge kann den Namen enthalten; der Antrag selbst bleibt ohne Namen.
+  await tx.update(s.transferRequests).set({ note: null }).where(eq(s.transferRequests.playerId, playerId));
   await tx.update(s.transferRequests).set({ status: "rejected", decidedBy: actorId, decidedAt: now, note: "Durch Löschung erledigt" })
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
   await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
@@ -192,6 +199,9 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   // M24: Stationen bei anderen Vereinen und Erfolge.
   await tx.delete(s.careerEntries).where(eq(s.careerEntries.playerId, playerId));
   await tx.delete(s.careerSections).where(eq(s.careerSections.playerId, playerId));
+  // Einladung zum eigenen Spielerkonto: Name und E-Mail stehen im Protokoll.
+  await tx.update(s.auditLog).set({ subject: sql`${s.auditLog.subject} - 'name' - 'email'` })
+    .where(and(eq(s.auditLog.clubId, p.clubId), inArray(s.auditLog.action, ["user:invite", "invitation:decline"]), sql`${s.auditLog.subject}->>'playerSelfId' = ${playerId}`));
   // M12: Stimmen für den Spieler (Team-Abstimmungen). Anonyme bleiben als Zähler ohne Bezug.
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `p:${playerId}`));
   await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `p:${playerId}`));
@@ -243,7 +253,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
 
 /** Teile der Auskunft, die auch ein Admin bekommt. Positivliste: Ein neuer Bereich ist damit zuerst nur für die betroffene Person sichtbar. */
 const ADMIN_EXPORT_PARTS = [
-  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "passes", "careerEntries", "careerSections", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
+  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "transferRequests", "passes", "careerEntries", "careerSections", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
   "parentLinks", "auditEvents", "pollAnswers", "attendance", "trainingPlans", "subgroups", "nominations", "lineups", "gameEvents", "measurements",
   "surveyAnswers", "videoMarkers", "videoTexts", "videoShares", "videoReviews", "measures", "assessments", "addressBook",
 ] as const;
@@ -289,6 +299,13 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
     .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
   const clubTransfers = await tx.select({ direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
     .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id));
+  // Anträge auf Teamwechsel, auch abgelehnte, ohne die Namen der Personen, die beantragt oder entschieden haben.
+  const fromTeam = alias(s.teams, "from_team");
+  const toTeam = alias(s.teams, "to_team");
+  const transferRequests = await tx.select({ fromTeam: fromTeam.name, toTeam: toTeam.name, status: s.transferRequests.status, requestedAt: s.transferRequests.createdAt,
+    decidedAt: s.transferRequests.decidedAt, effectiveAt: s.transferRequests.effectiveAt, note: s.transferRequests.note })
+    .from(s.transferRequests).innerJoin(fromTeam, eq(fromTeam.id, s.transferRequests.fromTeamId)).innerJoin(toTeam, eq(toTeam.id, s.transferRequests.toTeamId))
+    .where(eq(s.transferRequests.playerId, id)).orderBy(asc(s.transferRequests.createdAt)).limit(EXPORT_LIMIT);
   const careerEntries = (await careerEntriesOf(tx, id)).map(({ id: _id, ...e }) => e);
   const careerSections = (await careerSectionsOf(tx, id)).map(({ content, importedAt }) => ({ importedAt, ...content }));
   const passes = await tx.select({ association: s.playerPasses.association, number: s.playerPasses.number, validFrom: s.playerPasses.validFrom, validTo: s.playerPasses.validTo })
@@ -346,7 +363,7 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
       firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
       position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
     },
-    jerseyNumbers: numbers, loans, clubTransfers, passes, careerEntries, careerSections,
+    jerseyNumbers: numbers, loans, clubTransfers, transferRequests: transferRequests.map((r) => ({ ...r, note: r.note && videoTexts.redactOthers(r.note) })), passes, careerEntries, careerSections,
     memberships, rsvps, availability, helperDuties, rides, consents,
     // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
     parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === by.userId })),
@@ -431,6 +448,7 @@ export class PrivacyController {
 
   /** Auskunft zum eigenen Konto (über alle Vereine). Braucht keinen Vereinskontext. */
   @Get("me/export")
+  @AccountRoute()
   async exportMe(@Req() req: any, @Res() res: Response) {
     const uid: string = req.user.id;
     const [u] = await this.db.select().from(s.users).where(eq(s.users.id, uid));
@@ -450,6 +468,9 @@ export class PrivacyController {
     // Nie der Token (liegt nur als Hash vor und wäre ohnehin wertlos).
     const calendarFeeds = await this.db.select({ club: s.clubs.name, createdAt: s.calendarFeeds.createdAt, lastFetchedAt: s.calendarFeeds.lastFetchedAt })
       .from(s.calendarFeeds).innerJoin(s.clubs, eq(s.clubs.id, s.calendarFeeds.clubId)).where(eq(s.calendarFeeds.userId, uid));
+    // M26: Verknüpfungen mit dem Vereinskonto, samt der Kennung beim Anbieter.
+    const officeAccounts = await this.db.select({ club: s.clubs.name, provider: s.officeIdentities.provider, account: s.officeIdentities.label, providerUserId: s.officeIdentities.subject, linkedAt: s.officeIdentities.linkedAt, lastUsedAt: s.officeIdentities.lastUsedAt })
+      .from(s.officeIdentities).innerJoin(s.clubs, eq(s.clubs.id, s.officeIdentities.clubId)).where(eq(s.officeIdentities.userId, uid));
     const consentsGiven = await this.db.select({ forFirstName: s.players.firstName, purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
       .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.guardianUserId, uid));
     const auditEvents = await this.db.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog).where(eq(s.auditLog.actorId, uid)).orderBy(desc(s.auditLog.at)).limit(EXPORT_LIMIT);
@@ -483,7 +504,7 @@ export class PrivacyController {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush, twoFactorEnabled: u!.twoFactorEnabled },
-      clubRoles: roles, staff, groups, children, contacts, partnerContacts, addressBook, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
+      clubRoles: roles, staff, groups, children, contacts, partnerContacts, addressBook, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, officeAccounts, consentsGiven, auditEvents,
       announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });
   }
@@ -579,6 +600,7 @@ export class PrivacyController {
    * Name und E-Mail weg, keine Anmeldung mehr möglich, alle Verknüpfungen und Geräte entfernt, E-Mail im Audit geschwärzt.
    */
   @Post("me/delete")
+  @AccountRoute()
   @UseGuards(ThrottlerGuard) // begrenzt das Raten des Passworts mit einer fremden, angemeldeten Sitzung (Grenzen in app.module.ts)
   async deleteMe(@Body() body: unknown, @Req() req: any) {
     const { password } = parse(accountDeleteSchema, body);

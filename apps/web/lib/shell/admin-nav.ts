@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BellRing, Blocks, BookUser, Boxes, Building2, CalendarSync, ClipboardList, Download, FlaskConical, Gauge, Handshake, HeartPulse, IdCard, KeyRound, Network, Palette, Plug, ScrollText, ShieldCheck, SlidersHorizontal, UsersRound, Watch, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BellRing, Blocks, BookUser, Boxes, Building2, CalendarSync, ClipboardList, Download, FlaskConical, Gauge, Handshake, HeartPulse, IdCard, KeyRound, LogIn, Network, Palette, Plug, ScrollText, ShieldCheck, SlidersHorizontal, UsersRound, Watch, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 import type { NavLabel } from "./nav";
 
@@ -38,6 +38,7 @@ export const ADMIN_ENTRIES: AdminEntry[] = [
   { section: "module", href: "/verwaltung/module/wellness", label: "wellness", icon: HeartPulse, show: withModule("wellness") },
   { section: "module", href: "/verwaltung/module/fitness", label: "fitnessdaten", icon: Watch, show: withModule("fitness") },
   { section: "module", href: "/verwaltung/module/connections", label: "anschluesse", icon: Plug, show: withModule("connections") },
+  { section: "module", href: "/verwaltung/module/office", label: "vereinskonto", icon: LogIn, show: withModule("office") },
   { section: "verein", href: "/verwaltung/auftritt", label: "auftritt", icon: Palette, show: admin },
   { section: "verein", href: "/verwaltung/regeln", label: "regeln", icon: SlidersHorizontal, show: admin },
   { section: "verein", href: "/partner", label: "partner", icon: Handshake, show: (m) => !!m.canViewPartners },

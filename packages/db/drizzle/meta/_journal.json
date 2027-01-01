@@ -467,8 +467,15 @@
     {
       "idx": 66,
       "version": "7",
-      "when": 1798805614309,
-      "tag": "0066_mitglieder",
+      "when": 1798805700529,
+      "tag": "0066_vereinskonto",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798809457379,
+      "tag": "0067_mitglieder",
       "breakpoints": true
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "id": "96752525-2c25-45d5-a01b-041d676d894d",
+  "id": "2d3472a9-d85d-44af-bdba-dcfe4ee3fd2d",
   "prevId": "97172044-2dfa-43a5-882b-a43971899755",
   "version": "7",
   "dialect": "postgresql",
@@ -98,477 +98,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.address_entries": {
-      "name": "address_entries",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "first_name": {
-          "name": "first_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_name": {
-          "name": "last_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "birth_date": {
-          "name": "birth_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "gender": {
-          "name": "gender",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "org_name": {
-          "name": "org_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "street": {
-          "name": "street",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "postal_code": {
-          "name": "postal_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "city": {
-          "name": "city",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'DE'"
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "member_number": {
-          "name": "member_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "family_id": {
-          "name": "family_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "extra": {
-          "name": "extra",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "hide_address": {
-          "name": "hide_address",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "inactive_since": {
-          "name": "inactive_since",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_by_self": {
-          "name": "updated_by_self",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        }
-      },
-      "indexes": {
-        "address_entries_id_club_uq": {
-          "name": "address_entries_id_club_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "address_entries_club_player_uq": {
-          "name": "address_entries_club_player_uq",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"address_entries\".\"player_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "address_entries_club_user_uq": {
-          "name": "address_entries_club_user_uq",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"address_entries\".\"user_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "address_entries_club_number_uq": {
-          "name": "address_entries_club_number_uq",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "member_number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"address_entries\".\"member_number\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "address_entries_club_name_idx": {
-          "name": "address_entries_club_name_idx",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"last_name\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "address_entries_user_idx": {
-          "name": "address_entries_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "address_entries_family_idx": {
-          "name": "address_entries_family_idx",
-          "columns": [
-            {
-              "expression": "family_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "address_entries_club_id_clubs_id_fk": {
-          "name": "address_entries_club_id_clubs_id_fk",
-          "tableFrom": "address_entries",
-          "tableTo": "clubs",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "address_entries_user_id_users_id_fk": {
-          "name": "address_entries_user_id_users_id_fk",
-          "tableFrom": "address_entries",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "address_entries_player_club_fk": {
-          "name": "address_entries_player_club_fk",
-          "tableFrom": "address_entries",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "address_entries_family_club_fk": {
-          "name": "address_entries_family_club_fk",
-          "tableFrom": "address_entries",
-          "tableTo": "families",
-          "columnsFrom": [
-            "family_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "address_entries_kind_ck": {
-          "name": "address_entries_kind_ck",
-          "value": "CASE \"address_entries\".\"kind\"\n      WHEN 'organization' THEN \"address_entries\".\"org_name\" IS NOT NULL AND \"address_entries\".\"first_name\" IS NULL AND \"address_entries\".\"last_name\" IS NULL AND \"address_entries\".\"birth_date\" IS NULL AND \"address_entries\".\"gender\" IS NULL AND \"address_entries\".\"player_id\" IS NULL AND \"address_entries\".\"user_id\" IS NULL\n      WHEN 'person' THEN \"address_entries\".\"org_name\" IS NULL AND CASE WHEN \"address_entries\".\"player_id\" IS NULL THEN \"address_entries\".\"first_name\" IS NOT NULL AND \"address_entries\".\"last_name\" IS NOT NULL\n        ELSE \"address_entries\".\"first_name\" IS NULL AND \"address_entries\".\"last_name\" IS NULL AND \"address_entries\".\"birth_date\" IS NULL END\n      ELSE false END"
-        },
-        "address_entries_gender_ck": {
-          "name": "address_entries_gender_ck",
-          "value": "\"address_entries\".\"gender\" IN ('f', 'm', 'd')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.address_labels": {
-      "name": "address_labels",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sort": {
-          "name": "sort",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "address_labels_id_club_uq": {
-          "name": "address_labels_id_club_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "address_labels_club_name_uq": {
-          "name": "address_labels_club_name_uq",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"name\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "address_labels_club_id_clubs_id_fk": {
-          "name": "address_labels_club_id_clubs_id_fk",
-          "tableFrom": "address_labels",
-          "tableTo": "clubs",
-          "columnsFrom": [
-            "club_id"
           ],
           "columnsTo": [
             "id"
@@ -1109,12 +638,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
-        },
-        "federation_code": {
-          "name": "federation_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "archived_at": {
           "name": "archived_at",
@@ -2807,123 +2330,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.club_memberships": {
-      "name": "club_memberships",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entry_id": {
-          "name": "entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type_id": {
-          "name": "type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "valid_from": {
-          "name": "valid_from",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "valid_to": {
-          "name": "valid_to",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "club_memberships_entry_idx": {
-          "name": "club_memberships_entry_idx",
-          "columns": [
-            {
-              "expression": "entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "club_memberships_type_idx": {
-          "name": "club_memberships_type_idx",
-          "columns": [
-            {
-              "expression": "type_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "club_memberships_entry_club_fk": {
-          "name": "club_memberships_entry_club_fk",
-          "tableFrom": "club_memberships",
-          "tableTo": "address_entries",
-          "columnsFrom": [
-            "entry_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "club_memberships_type_club_fk": {
-          "name": "club_memberships_type_club_fk",
-          "tableFrom": "club_memberships",
-          "tableTo": "membership_types",
-          "columnsFrom": [
-            "type_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "club_memberships_range_ck": {
-          "name": "club_memberships_range_ck",
-          "value": "\"club_memberships\".\"valid_to\" >= \"club_memberships\".\"valid_from\""
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.club_modules": {
       "name": "club_modules",
       "schema": "",
@@ -4133,309 +3539,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.entry_fields": {
-      "name": "entry_fields",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "options": {
-          "name": "options",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "self_visible": {
-          "name": "self_visible",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "self_editable": {
-          "name": "self_editable",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "delete_at_exit": {
-          "name": "delete_at_exit",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "sort": {
-          "name": "sort",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "entry_fields_club_name_uq": {
-          "name": "entry_fields_club_name_uq",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"name\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "entry_fields_club_id_clubs_id_fk": {
-          "name": "entry_fields_club_id_clubs_id_fk",
-          "tableFrom": "entry_fields",
-          "tableTo": "clubs",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "entry_fields_type_ck": {
-          "name": "entry_fields_type_ck",
-          "value": "\"entry_fields\".\"type\" IN ('text', 'number', 'date', 'boolean', 'choice')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.entry_guardians": {
-      "name": "entry_guardians",
-      "schema": "",
-      "columns": {
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "child_entry_id": {
-          "name": "child_entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "guardian_entry_id": {
-          "name": "guardian_entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "entry_guardians_guardian_idx": {
-          "name": "entry_guardians_guardian_idx",
-          "columns": [
-            {
-              "expression": "guardian_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "entry_guardians_child_club_fk": {
-          "name": "entry_guardians_child_club_fk",
-          "tableFrom": "entry_guardians",
-          "tableTo": "address_entries",
-          "columnsFrom": [
-            "child_entry_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "entry_guardians_guardian_club_fk": {
-          "name": "entry_guardians_guardian_club_fk",
-          "tableFrom": "entry_guardians",
-          "tableTo": "address_entries",
-          "columnsFrom": [
-            "guardian_entry_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "entry_guardians_child_entry_id_guardian_entry_id_pk": {
-          "name": "entry_guardians_child_entry_id_guardian_entry_id_pk",
-          "columns": [
-            "child_entry_id",
-            "guardian_entry_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "entry_guardians_self_ck": {
-          "name": "entry_guardians_self_ck",
-          "value": "\"entry_guardians\".\"child_entry_id\" <> \"entry_guardians\".\"guardian_entry_id\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.entry_labels": {
-      "name": "entry_labels",
-      "schema": "",
-      "columns": {
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entry_id": {
-          "name": "entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label_id": {
-          "name": "label_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "until": {
-          "name": "until",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "entry_labels_label_idx": {
-          "name": "entry_labels_label_idx",
-          "columns": [
-            {
-              "expression": "label_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "entry_labels_entry_club_fk": {
-          "name": "entry_labels_entry_club_fk",
-          "tableFrom": "entry_labels",
-          "tableTo": "address_entries",
-          "columnsFrom": [
-            "entry_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "entry_labels_label_club_fk": {
-          "name": "entry_labels_label_club_fk",
-          "tableFrom": "entry_labels",
-          "tableTo": "address_labels",
-          "columnsFrom": [
-            "label_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "entry_labels_entry_id_label_id_pk": {
-          "name": "entry_labels_entry_id_label_id_pk",
-          "columns": [
-            "entry_id",
-            "label_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.event_nominations": {
       "name": "event_nominations",
       "schema": "",
@@ -5196,89 +4299,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.families": {
-      "name": "families",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "families_club_idx": {
-          "name": "families_club_idx",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "families_id_club_uq": {
-          "name": "families_id_club_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "families_club_id_clubs_id_fk": {
-          "name": "families_club_id_clubs_id_fk",
-          "tableFrom": "families",
-          "tableTo": "clubs",
-          "columnsFrom": [
-            "club_id"
           ],
           "columnsTo": [
             "id"
@@ -9017,265 +8037,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.member_settings": {
-      "name": "member_settings",
-      "schema": "",
-      "columns": {
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "next_number": {
-          "name": "next_number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "member_settings_club_id_clubs_id_fk": {
-          "name": "member_settings_club_id_clubs_id_fk",
-          "tableFrom": "member_settings",
-          "tableTo": "clubs",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.membership_areas": {
-      "name": "membership_areas",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entry_id": {
-          "name": "entry_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "area_id": {
-          "name": "area_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "valid_from": {
-          "name": "valid_from",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "valid_to": {
-          "name": "valid_to",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "membership_areas_entry_idx": {
-          "name": "membership_areas_entry_idx",
-          "columns": [
-            {
-              "expression": "entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "membership_areas_area_idx": {
-          "name": "membership_areas_area_idx",
-          "columns": [
-            {
-              "expression": "area_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "membership_areas_entry_club_fk": {
-          "name": "membership_areas_entry_club_fk",
-          "tableFrom": "membership_areas",
-          "tableTo": "address_entries",
-          "columnsFrom": [
-            "entry_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "membership_areas_area_club_fk": {
-          "name": "membership_areas_area_club_fk",
-          "tableFrom": "membership_areas",
-          "tableTo": "areas",
-          "columnsFrom": [
-            "area_id",
-            "club_id"
-          ],
-          "columnsTo": [
-            "id",
-            "club_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "membership_areas_range_ck": {
-          "name": "membership_areas_range_ck",
-          "value": "\"membership_areas\".\"valid_to\" >= \"membership_areas\".\"valid_from\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.membership_types": {
-      "name": "membership_types",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sort": {
-          "name": "sort",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "membership_types_id_club_uq": {
-          "name": "membership_types_id_club_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "membership_types_club_name_uq": {
-          "name": "membership_types_club_name_uq",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"name\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "membership_types_club_id_clubs_id_fk": {
-          "name": "membership_types_club_id_clubs_id_fk",
-          "tableFrom": "membership_types",
-          "tableTo": "clubs",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.metric_definitions": {
       "name": "metric_definitions",
       "schema": "",
@@ -9765,6 +8526,403 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.office_accounts": {
+      "name": "office_accounts",
+      "schema": "",
+      "columns": {
+        "club_id": {
+          "name": "club_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "directory": {
+          "name": "directory",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_secret_enc": {
+          "name": "client_secret_enc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret_expires_on": {
+          "name": "secret_expires_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expiry_notified_at": {
+          "name": "expiry_notified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contract_on": {
+          "name": "contract_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "office_accounts_club_id_clubs_id_fk": {
+          "name": "office_accounts_club_id_clubs_id_fk",
+          "tableFrom": "office_accounts",
+          "tableTo": "clubs",
+          "columnsFrom": [
+            "club_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "office_accounts_updated_by_users_id_fk": {
+          "name": "office_accounts_updated_by_users_id_fk",
+          "tableFrom": "office_accounts",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "office_accounts_club_id_provider_pk": {
+          "name": "office_accounts_club_id_provider_pk",
+          "columns": [
+            "club_id",
+            "provider"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "office_accounts_provider": {
+          "name": "office_accounts_provider",
+          "value": "\"office_accounts\".\"provider\" IN ('google', 'microsoft')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.office_identities": {
+      "name": "office_identities",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "club_id": {
+          "name": "club_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linked_at": {
+          "name": "linked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "office_identities_subject_idx": {
+          "name": "office_identities_subject_idx",
+          "columns": [
+            {
+              "expression": "club_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "provider",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "subject",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "office_identities_user_idx": {
+          "name": "office_identities_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "club_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "provider",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "office_identities_user_id_users_id_fk": {
+          "name": "office_identities_user_id_users_id_fk",
+          "tableFrom": "office_identities",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "office_identities_account_fk": {
+          "name": "office_identities_account_fk",
+          "tableFrom": "office_identities",
+          "tableTo": "office_accounts",
+          "columnsFrom": [
+            "club_id",
+            "provider"
+          ],
+          "columnsTo": [
+            "club_id",
+            "provider"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.office_pending_sign_ins": {
+      "name": "office_pending_sign_ins",
+      "schema": "",
+      "columns": {
+        "identifier": {
+          "name": "identifier",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "identity_id": {
+          "name": "identity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.office_states": {
+      "name": "office_states",
+      "schema": "",
+      "columns": {
+        "state_hash": {
+          "name": "state_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "club_id": {
+          "name": "club_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secrets_enc": {
+          "name": "secrets_enc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "office_states_expires_idx": {
+          "name": "office_states_expires_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "office_states_user_id_users_id_fk": {
+          "name": "office_states_user_id_users_id_fk",
+          "tableFrom": "office_states",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "office_states_account_fk": {
+          "name": "office_states_account_fk",
+          "tableFrom": "office_states",
+          "tableTo": "office_accounts",
+          "columnsFrom": [
+            "club_id",
+            "provider"
+          ],
+          "columnsTo": [
+            "club_id",
+            "provider"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "office_states_purpose": {
+          "name": "office_states_purpose",
+          "value": "(\"office_states\".\"purpose\" = 'login' AND \"office_states\".\"user_id\" IS NULL) OR (\"office_states\".\"purpose\" = 'link' AND \"office_states\".\"user_id\" IS NOT NULL)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.parent_player_links": {
@@ -12122,6 +11280,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "office_identity_id": {
+          "name": "office_identity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "office_expires_at": {
+          "name": "office_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -12143,6 +11313,21 @@
           "columns": [
             {
               "expression": "switched_from",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sessions_office_identity_idx": {
+          "name": "sessions_office_identity_idx",
+          "columns": [
+            {
+              "expression": "office_identity_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -12180,6 +11365,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "sessions_office_identity_id_office_identities_id_fk": {
+          "name": "sessions_office_identity_id_office_identities_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "office_identities",
+          "columnsFrom": [
+            "office_identity_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -12193,7 +11391,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "sessions_office_complete": {
+          "name": "sessions_office_complete",
+          "value": "(\"sessions\".\"office_identity_id\" IS NULL) = (\"sessions\".\"office_expires_at\" IS NULL)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.squad_plans": {
@@ -17424,64 +16627,7 @@
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {
-    "public.address_entry_people": {
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "first_name": {
-          "name": "first_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_name": {
-          "name": "last_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "birth_date": {
-          "name": "birth_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sort_name": {
-          "name": "sort_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "name": "address_entry_people",
-      "schema": "public",
-      "isExisting": true,
-      "materialized": false
-    }
-  },
+  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},
