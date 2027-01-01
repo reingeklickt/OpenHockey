@@ -147,6 +147,13 @@ wait_mail 'Einladung zu Smoke Verein'
 if docker compose run --rm -T api pnpm club:create --name "Smoke Verein" --admin-email x@example.org --admin-name X; then echo "club:create doppelt ohne --force lief durch"; exit 1; fi
 [ "$(psql_q "select count(*) from clubs where name = 'Smoke Verein'")" = "1" ] || { echo "Doppelter Verein angelegt"; exit 1; }
 
+# Altbestand (#446): Eine ältere Version hat anonymisiert und die Notiz am entschiedenen Teamwechsel stehen lassen. Sie steckt damit in der Sicherung.
+psql_q "with t as (select id, club_id from teams limit 1),
+  p as (insert into players (club_id, first_name, last_name, birth_date, anonymized_at) select club_id, 'Gelöscht', '', '2014-01-01', now() from t returning id)
+  insert into transfer_requests (player_id, from_team_id, to_team_id, requested_by, status, decided_at, note)
+  select p.id, t.id, t.id, (select id from users limit 1), 'approved', now(), 'Rest-Altbestand' from p, t" >/dev/null
+[ "$(psql_q "select count(*) from transfer_requests where note = 'Rest-Altbestand'")" = "1" ] || { echo "Altbestand für Teamwechsel nicht angelegt"; exit 1; }
+
 # 7. Sicherung: Datei vorhanden, nicht leer, enthält den Migrationsstand (Schema drizzle)
 file=$(scripts/backup-now.sh | tail -n 1)
 echo "Sicherung: $file"
@@ -169,6 +176,7 @@ docker compose run --rm --no-deps -T --entrypoint sh backup -c "umask 077; { ech
 if scripts/restore.sh "$broken" --yes; then echo "restore.sh mit kaputtem Inhalt lief durch"; exit 1; fi
 scripts/restore.sh "$file" --yes
 [ "$(psql_q "select first_name from players where id = '$erased'")" = "Gelöscht" ] || { echo "Wiederherstellung: gelöschter Spieler ist wieder da"; exit 1; }
+[ "$(psql_q "select count(*) || ' ' || count(note) from transfer_requests where status = 'approved' and player_id in (select id from players where anonymized_at is not null)")" = "1 0" ] || { echo "Wiederherstellung: Notiz am Teamwechsel eines früher anonymisierten Athleten ist noch da"; exit 1; }
 [ "$(psql_q "select count(*) from audit_log where action = 'privacy:erase' and subject->>'playerId' = '$erased'")" = "1" ] || { echo "Wiederherstellung: Nachweis der Löschung fehlt"; exit 1; }
 [ "$(psql_q "select count(*) from sessions")" = "0" ] || { echo "Wiederherstellung: alte Sitzungen gelten wieder"; exit 1; }
 [ -z "$(docker compose exec -T backup sh -c 'ls /backups/pending | grep erasures')" ] || { echo "Wiederherstellung: Löschliste liegt noch da"; exit 1; }
