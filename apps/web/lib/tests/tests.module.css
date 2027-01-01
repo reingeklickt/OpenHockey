@@ -27,4 +27,6 @@
 .table thead th { font-size: 13px; color: var(--c-muted); font-weight: 700; }
 .table tbody tr:last-child td, .table tbody tr:last-child th { border-bottom: 0; }
 .muted { color: var(--c-muted); }
+/* Langer Text in einer Zelle bricht um, sonst schiebt er am Handy die Zahlen daneben aus dem Bild. */
+.wrap { display: block; white-space: normal; min-width: 7.5rem; }
 .small { display: block; font-size: 13px; color: var(--c-muted); }

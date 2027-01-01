@@ -4,6 +4,7 @@ import { api, ApiError } from "./api";
 
 const PENDING_KEY = "oh-push-pending-delete"; // Endpunkt, dessen Löschen beim Abmelden nicht geklappt hat (z. B. ohne Netz)
 const SYNC_KEY = "oh-push-synced"; // pro Browser-Sitzung und Konto einmal abgleichen
+const OWNER_KEY = "oh-push-owner"; // Konto, dem das Push-Abo dieses Browsers zuletzt zugeordnet wurde
 
 export interface PushConfig { enabled: boolean; publicKey: string | null }
 export type PushState =
@@ -48,6 +49,12 @@ function putBody(sub: PushSubscription) {
   return { endpoint: j.endpoint, keys: { p256dh: j.keys?.p256dh, auth: j.keys?.auth }, deviceLabel: label() };
 }
 
+/** Ordnet das Abo dem angemeldeten Konto zu und merkt sich, wem es gehört (`dropForeignPush`). */
+async function claim(sub: PushSubscription, userId: string | null) {
+  await api("/push-subscriptions", { method: "PUT", body: putBody(sub) });
+  if (userId) localStorage.setItem(OWNER_KEY, userId); else localStorage.removeItem(OWNER_KEY);
+}
+
 export async function pushState(): Promise<PushState> {
   if (!pushSupported()) return isIos() && !isStandalone() ? { kind: "ios-install" } : { kind: "hidden" };
   const cfg = await api<PushConfig>("/push/config");
@@ -69,7 +76,7 @@ export async function enableOnThisDevice(): Promise<void> {
   // Anderer öffentlicher Schlüssel (Instanz wurde umgestellt): neu abonnieren.
   if (sub && !sameKey(sub.options.applicationServerKey, key)) { await sub.unsubscribe(); sub = null; }
   sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key as BufferSource });
-  await api("/push-subscriptions", { method: "PUT", body: putBody(sub) });
+  await claim(sub, sessionStorage.getItem(SYNC_KEY));
 }
 
 export async function disableOnThisDevice(): Promise<void> {
@@ -111,6 +118,16 @@ export async function syncAfterLogin(userId: string): Promise<void> {
     const sub = await (await navigator.serviceWorker.getRegistration("/"))?.pushManager.getSubscription();
     if (!sub || sub.endpoint === pending) return;
     if (!sameKey(sub.options.applicationServerKey, toKey(cfg.publicKey))) { await sub.unsubscribe(); return; }
-    await api("/push-subscriptions", { method: "PUT", body: putBody(sub) });
+    await claim(sub, userId);
   } catch (e) { if (!(e instanceof ApiError)) console.warn("Push-Abgleich fehlgeschlagen"); }
+}
+
+/**
+ * M26: Mit dem Vereinskonto darf die Anmeldung das Gerät nicht übernehmen. Gehört das Push-Abo einer anderen Person, die sich nicht
+ * abgemeldet hat, endet es hier im Browser, damit deren Meldungen nicht bei der angemeldeten Person ankommen.
+ */
+export async function dropForeignPush(userId: string): Promise<void> {
+  if (!pushSupported() || localStorage.getItem(OWNER_KEY) === userId) return;
+  const sub = await (await navigator.serviceWorker.getRegistration("/"))?.pushManager.getSubscription();
+  await sub?.unsubscribe();
 }

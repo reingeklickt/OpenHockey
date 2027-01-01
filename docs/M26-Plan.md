@@ -1,6 +1,6 @@
 # M26 Vereinskonto bei Google Workspace und Microsoft 365
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Noch nichts gebaut. Baut auf M6 (Kalender-Abo), M23 (Anschlüsse) und dem
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teile 0 und A gebaut (Abweichungen: Abschnitt 16), Teil B folgt. Baut auf M6 (Kalender-Abo), M23 (Anschlüsse) und dem
 Mailversand über Microsoft 365 auf. Alles Heutige bleibt: OpenHockey läuft weiter ganz ohne Google oder Microsoft.
 
 ## 1. Auftrag
@@ -274,17 +274,28 @@ Testmandanten (Google Workspace, Microsoft 365) vor der Freigabe.
 
 ## 15. Aufgaben
 
-- [ ] **T1 (P2)** Teil 0: Abschnitt „Google Workspace“ in `Betrieb.md` unter „Mail“
-- [ ] **T2 (P1)** Modul `office` mit Untermodulen, Zugangsdaten, Seite in der Verwaltung, Hinweis auf den Ablauf (F8); nach dem Merge der Verwaltungsoberfläche
-- [ ] **T3 (P1)** Teil A, zuerst: Endpunkt in Better Auth, zweiter Faktor, Einschränkung über den zweiten Schritt hinweg, festes Ende (F2, F10, F11), mit Tests
-- [ ] **T4 (P1)** Teil A: `sessionClubs()` an beiden Stellen, kontoweite Routen gesperrt, außer freigegeben (F4, F5, F12, F13)
-- [ ] **T5 (P1)** Teil A: verknüpfen, anmelden, trennen, Wechsel der Domain (F3, F16), Seiten, Unterlagen zum Datenschutz
+- [x] **T1 (P2)** Teil 0: Abschnitt „Google Workspace“ in `Betrieb.md` unter „Mail“
+- [x] **T2 (P1)** Modul `office` mit Untermodulen, Zugangsdaten, Seite in der Verwaltung, Hinweis auf den Ablauf (F8); nach dem Merge der Verwaltungsoberfläche
+- [x] **T3 (P1)** Teil A, zuerst: Endpunkt in Better Auth, zweiter Faktor, Einschränkung über den zweiten Schritt hinweg, festes Ende (F2, F10, F11), mit Tests
+- [x] **T4 (P1)** Teil A: `sessionClubs()` an beiden Stellen, kontoweite Routen gesperrt, außer freigegeben (F4, F5, F12, F13)
+- [x] **T5 (P1)** Teil A: verknüpfen, anmelden, trennen, Wechsel der Domain (F3, F16), Seiten, Unterlagen zum Datenschutz
 - [ ] **T6 (P1)** Teil B: Kalender verbinden, Vergleich, Störungen (F6, F7, F9, F14, F15), Unterlagen zum Datenschutz
 - [ ] **T7 (P1)** Durchlauf mit echten Testmandanten, danach `/security-review` und `/qa`
 
-Neue Abhängigkeit: `openid-client` (MIT, mit `jose` und `oauth4webapi`, beide MIT), verträglich mit AGPL-3.0.
+Keine neue Abhängigkeit (Abschnitt 16).
 
 Reihenfolge: T1 jederzeit. T2, dann T3 bis T5 und T6; A und B berühren beide das Modul `office` und die Datenschutz-Unterlagen, deshalb nacheinander.
+
+## 16. Gebaut: Teile 0 und A
+
+Anleitung für Admins: [Vereinskonto](Vereinskonto.md). Anders als geplant:
+
+- **`oauth4webapi` statt `openid-client`** (beide MIT, gleicher Autor, `openid-client` baut darauf auf): schon Abhängigkeit der API, es kommt also keine neue dazu.
+- **Kein eigener Testknopf.** Der Admin probiert es mit dem eigenen Konto aus; nur so zeigt sich auch, ob Rücksprungadresse, Domain und Geheimnis stimmen.
+- **Ein neues Passwort löst alle Verknüpfungen.** Sonst behielte jemand, der das Konto kurz in der Hand hatte und sich verknüpft hat, den Zugang auch nach dem Zurücksetzen.
+- **Kontoweite Routen sind einzeln gekennzeichnet** (`@AccountRoute()`); ein Test ordnet jede Route hinter der Anmeldung ein und schlägt bei einer neuen ohne Einordnung fehl.
+- **Kein neuer Kalender-Link** in so einer Sitzung (Fund aus `/security-review`): Der Link gilt ohne Anmeldung weiter und überlebte sonst das Ende nach 24 Stunden.
+- **Spalten der Sitzung:** `office_identity_id` und `office_expires_at`. Der Verein folgt aus der Verknüpfung; endet sie, endet die Sitzung.
 
 ## 16. Abgleich mit dem Bestand
 

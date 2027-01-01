@@ -5,6 +5,9 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { schema as s, type Db } from "@openhockey/db";
 import { allowedOrigins, type Config } from "./config";
 import type { SendMail } from "./mailer";
+import type { OfficeProviders } from "./adapters/office/oidc";
+import { unlinkAllOffice } from "./office";
+import { OFFICE_SIGN_IN_PATH, OFFICE_START_PATH, officePlugin } from "./office-plugin";
 import { roleSwitchPlugin } from "./role-switch-plugin";
 import { forgetTrustedDevices } from "./two-factor";
 
@@ -17,7 +20,7 @@ export const RESET_TOKEN_EXPIRES_S = 3600;
  * Better Auth bringt mehr Endpunkte mit, als die App nutzt (z. B. `/update-user`: Anzeigename frei ändern, ohne Prüfung und Audit-Log).
  * Erreichbar ist nur, was hier steht (`setup.ts`); so öffnet auch ein Update der Bibliothek nichts Neues.
  */
-const PUBLIC_AUTH_PATHS = new Set(["/get-session", "/sign-in/email", "/sign-out", "/request-password-reset", "/reset-password"].map((p) => `/api/auth${p}`));
+const PUBLIC_AUTH_PATHS = new Set(["/get-session", "/sign-in/email", "/sign-out", "/request-password-reset", "/reset-password", OFFICE_START_PATH, OFFICE_SIGN_IN_PATH].map((p) => `/api/auth${p}`));
 /**
  * #324: zweiter Schritt der Anmeldung, nur ohne gültige Sitzung (`setup.ts`). In einer Sitzung prüften diese Routen Codes ohne Grenze je
  * Konto, und `verify-totp` würde das Einrichten am Beenden der anderen Sitzungen vorbei abschließen. Dafür gibt es `me/two-factor`.
@@ -29,7 +32,19 @@ export const TRUST_DEVICE_S = 60 * 60 * 24 * 30;
 /** `path` ist der Pfad ohne Abfrageteil. Der Link aus der Mail trägt das Token im Pfad. */
 export const isPublicAuthPath = (path: string) => PUBLIC_AUTH_PATHS.has(path) || isSecondStepPath(path) || /^\/api\/auth\/reset-password\/[\w-]+$/.test(path);
 
-export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
+/**
+ * Der zweite Faktor mit allen Anmeldewegen. Das Plugin fragt von sich aus nur nach einer Anmeldung mit E-Mail, Benutzername oder Telefon;
+ * auf eigenen Pfaden bliebe die Sitzung ohne Code gültig. Jeder neue Anmeldeweg muss deshalb hier stehen.
+ */
+function secondFactor() {
+  const plugin = twoFactor({ issuer: "OpenHockey", trustDeviceMaxAge: TRUST_DEVICE_S });
+  const [ask] = plugin.hooks.after;
+  const known = ask!.matcher;
+  ask!.matcher = (ctx) => ctx.path === OFFICE_SIGN_IN_PATH || known(ctx);
+  return plugin;
+}
+
+export function createAuth(db: Db, cfg: Config, sendMail: SendMail, office: OfficeProviders) {
   return betterAuth({
     baseURL: cfg.WEB_URL,
     basePath: "/api/auth",
@@ -58,6 +73,7 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
         await db.delete(s.verifications).where(and(like(s.verifications.identifier, "reset-password:%"), eq(s.verifications.value, user.id)));
+        await unlinkAllOffice(db, user.id); // M26
         await forgetTrustedDevices(db, user.id); // #324: nach einem neuen Passwort fragt jedes Gerät wieder nach dem Code
       },
       sendResetPassword: async ({ user, url }) => {
@@ -70,19 +86,26 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
     },
     session: {
       expiresIn: SESSION_EXPIRES_S,
-      additionalFields: { switchedFrom: { type: "string", required: false, input: false } }, // Rollenwechsel im Testsystem
+      additionalFields: {
+        switchedFrom: { type: "string", required: false, input: false }, // Rollenwechsel im Testsystem
+        // M26: Anmeldung mit dem Vereinskonto, begrenzt auf einen Verein und 24 Stunden (`sessionScope`).
+        officeIdentityId: { type: "string", required: false, input: false },
+        officeExpiresAt: { type: "date", required: false, input: false },
+      },
     },
     // Passwort ändern gibt es in der App nicht (nur "Passwort vergessen"). Der Endpunkt würde sonst mit einer fremden Sitzung
     // das Raten des aktuellen Passworts erlauben, nur per IP begrenzt (3 in 10 s). Passwortabfragen in der Sitzung
     // ("Konto löschen", zweiter Faktor) haben eine eigene Begrenzung je Konto (app.module.ts).
     // Kein Code per Mail (#324): Wer das Postfach hat, könnte damit Passwort und zweiten Faktor zugleich überwinden.
     disabledPaths: ["/change-password", "/two-factor/send-otp", "/two-factor/verify-otp"],
-    plugins: [twoFactor({ issuer: "OpenHockey", trustDeviceMaxAge: TRUST_DEVICE_S }), roleSwitchPlugin()],
+    plugins: [secondFactor(), roleSwitchPlugin(), officePlugin(db, cfg, office)],
     rateLimit: {
       enabled: cfg.NODE_ENV !== "test" && !cfg.DISABLE_RATE_LIMIT,
       customRules: {
         // Pro IP, zählt auch Erfolge: großzügig, damit Eltern im Hallen-WLAN (gleiche IP) nicht gesperrt werden.
         "/sign-in/email": { window: 60, max: 20 },
+        [OFFICE_START_PATH]: { window: 60, max: 20 },
+        [OFFICE_SIGN_IN_PATH]: { window: 60, max: 20 },
         "/request-password-reset": { window: 300, max: 3 },
         "/reset-password": { window: 300, max: 5 },
         // Gegen das Raten zählt das Plugin selbst: 5 Versuche je Anmeldung, 10 Fehler in Folge sperren das Konto 15 Minuten.

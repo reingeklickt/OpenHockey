@@ -127,6 +127,10 @@ An der Bande erfasst der Trainerstab (auch Betreuer) das Spiel **live**: Tor mit
 
 Rechte: `game:manage` (Spiele, Wettbewerbe, Aufstellung, Einstellungen der Statistik; für den CSV-Spielplan zusätzlich Termine anlegen), `game:record` (erfassen und korrigieren, auch Betreuer), `stats:view` (Statistik und Spielbericht mit allen Namen) und `metric:manage` (Wertekatalog, Admins), alle über Gruppen vergebbar. Der Bereich „Spiele und Statistik“ lässt sich unter **Verwaltung → Module** abschalten (Standard an).
 
+### Anmeldung mit dem Vereinskonto (M26)
+
+Das Modul **Vereinskonto** (Standard aus) lässt Mitglieder mit ihrem Konto bei Google Workspace oder Microsoft 365 anmelden. Der Verein hinterlegt eigene Zugangsdaten, jede Person verknüpft ihr Konto selbst. So eine Anmeldung gilt nur für diesen Verein und 24 Stunden; zweiter Faktor und Passwort bleiben. Mit echten Konten der Anbieter noch nicht erprobt. Einrichten: [docs/Vereinskonto.md](docs/Vereinskonto.md).
+
 ### Anschlüsse an Verbandssysteme (M23, im Aufbau)
 
 Der Bereich **Anschlüsse** (Standard aus) holt Spielplan und Ergebnisse aus dem System eines Verbands. Der Kern ist fertig, ein Verbandssystem ist noch nicht eingebaut; bis dahin lässt sich der Bereich nicht einschalten. Admins hinterlegen je Anschluss die Zugangsdaten des Vereins (verschlüsselt, nie wieder angezeigt) und den Tag der schriftlichen Bestätigung der Liga und ordnen Teams zu. Mehrere Anschlüsse gleichzeitig sind möglich. OpenHockey ruft alle sechs Stunden ab und ändert dabei nie einen Termin: Neues, Verlegtes und Abgesagtes steht als Vorschlag unter **Spiele**, übernommen wird es vom Trainerstab. Von Hand geänderte Angaben sind nicht vorgewählt. An den Anbieter gehen keine Personendaten.

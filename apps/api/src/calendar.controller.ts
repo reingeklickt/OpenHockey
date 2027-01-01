@@ -13,6 +13,7 @@ import { FEED_FUTURE_DAYS, FEED_LIMIT, FEED_PAST_DAYS, buildFeed } from "./calen
 import type { Config } from "./config";
 import { eventsForActor } from "./event-access";
 import { requireActor } from "./http";
+import { AccountRoute } from "./module-key";
 import { hashToken, isTokenFormat, newToken } from "./secret-token";
 import { CONFIG, DB } from "./tokens";
 
@@ -98,8 +99,12 @@ export class CalendarSettingsController {
     };
   }
 
-  /** Erzeugt den Link oder ersetzt ihn (der alte stirbt sofort). */
+  /**
+   * Erzeugt den Link oder ersetzt ihn (der alte stirbt sofort). Nicht mit dem Vereinskonto (M26): Der Link gilt ohne Anmeldung weiter und
+   * überlebte das feste Ende der Sitzung.
+   */
   @Post("me/calendar-feed")
+  @AccountRoute()
   async create(@Req() req: any) {
     const a = requireActor(req);
     if (!can(a, "calendar:subscribe", { type: "club", clubId: a.clubId }, new Date())) throw new ForbiddenException();

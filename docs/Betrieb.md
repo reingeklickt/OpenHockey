@@ -78,11 +78,12 @@ Der Dienst `caddy` ([Caddy](https://caddyserver.com), Apache-2.0) nimmt die Adre
 
 ## Mail
 
-OpenHockey braucht einen Mailversand für Einladungen, „Passwort vergessen“, Erinnerungen und Mitteilungen. Es gibt drei Wege:
+OpenHockey braucht einen Mailversand für Einladungen, „Passwort vergessen“, Erinnerungen und Mitteilungen. Es gibt vier Wege:
 
 | Weg | Wann | Einstellungen in `.env` |
 |---|---|---|
 | SMTP mit Passwort | eigener Mailserver, Exchange im eigenen Haus, die meisten Mailanbieter | `SMTP_URL=smtp://benutzer:passwort@smtp.example.org:587` (Port 465: `smtps://…`), Sonderzeichen im Passwort URL-kodieren (`@` → `%40`) |
+| Google Workspace | Gmail des Vereins; siehe [Google Workspace einrichten](#google-workspace-einrichten) | `SMTP_URL=smtp://smtp-relay.gmail.com:587?name=verein.example` |
 | Microsoft 365 über Graph (empfohlen für Microsoft 365) | Exchange Online, auch Business Basic; geht über HTTPS, braucht keinen offenen SMTP-Port | `MAIL_TRANSPORT=microsoft-graph`, `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_SENDER` |
 | Microsoft 365 über SMTP mit App-Token | wenn Graph nicht gewünscht ist | `SMTP_URL=smtp://smtp.office365.com:587` (ohne Benutzer und Passwort), `SMTP_OAUTH=microsoft` und dieselben `MS_*` |
 
@@ -118,6 +119,28 @@ Für Microsoft 365 braucht es eine Person mit der Rolle Exchange-Administrator o
 **Mengen:** Exchange Online nimmt je Postfach höchstens 30 Mails in der Minute an. OpenHockey verteilt den Versand bei Microsoft 365 deshalb von selbst (7 Mails alle 15 Sekunden); eine Mitteilung an 300 Personen ist so nach gut 10 Minuten zugestellt. Für andere Anbieter mit Grenze `MAIL_MAX_PER_MINUTE` setzen.
 
 **Zustellung:** Damit Mails nicht im Spam landen, im Microsoft 365 Admin Center für die eigene Domain SPF und DKIM einschalten und einen DMARC-Eintrag setzen. Microsoft ist dabei Auftragsverarbeiter des Vereins (Eintrag in [Dienstleister](datenschutz/Dienstleister.md)).
+
+### Google Workspace einrichten
+
+OpenHockey sendet über den SMTP-Relay-Dienst von Google Workspace. Der Server wird an seiner festen öffentlichen IP-Adresse erkannt, ein Passwort liegt nirgends. Gelesen in [Googles Anleitung](https://knowledge.workspace.google.com/admin/gmail/advanced/route-outgoing-smtp-relay-messages-through-google) am 01.01.2027, mit einem echten Konto nicht ausprobiert.
+
+1. In der Admin-Konsole mit Administratorrechten für Gmail: **Apps → Google Workspace → Gmail → Routing → SMTP-Relay-Dienst → Konfigurieren**.
+2. **Zulässige Absender:** nur Adressen in meinen Domains. Die Absenderadresse braucht so keine eigene Lizenz. „Beliebige Adressen“ nicht wählen, das lädt zum Missbrauch ein.
+3. **Authentifizierung:** E-Mails nur von den angegebenen IP-Adressen annehmen, und die öffentliche IP des Servers eintragen (IPv4 und, falls vorhanden, IPv6). SMTP-Authentifizierung auslassen.
+4. **Verschlüsselung:** TLS-Verschlüsselung erforderlich einschalten. OpenHockey verlangt sie im Betrieb ohnehin.
+5. In `.env` die eigene Domain eintragen, dann `docker compose up -d`:
+
+   ```bash
+   SMTP_URL=smtp://smtp-relay.gmail.com:587?name=verein.example
+   MAIL_FROM="EC Musterstadt <openhockey@verein.example>"
+   ```
+
+   `name` ist der Name, mit dem sich der Server bei Google meldet. Ohne ihn meldet sich der Container ohne brauchbaren Namen, und Google rät von solchen ab.
+6. Testen wie bei Microsoft 365, Schritt 6. Änderungen brauchen bei Google bis zu 24 Stunden.
+
+Hat der Server keine feste IP-Adresse, geht `SMTP_URL=smtp://benutzer%40verein.example:app-passwort@smtp.gmail.com:587` mit einem eigenen Funktionskonto und einem [App-Passwort](https://support.google.com/accounts/answer/185833) (braucht dort die Bestätigung in zwei Schritten). `MAIL_FROM` ist dann die Adresse dieses Kontos.
+
+**Zustellung:** SPF, DKIM und DMARC für die eigene Domain setzen. Google ist dabei Auftragsverarbeiter des Vereins (Eintrag in [Dienstleister](datenschutz/Dienstleister.md)).
 
 ## Ersten Verein anlegen
 
@@ -293,7 +316,7 @@ Beim Zurückgehen auf v0.10.1 oder älter läuft das alte `restore.sh`. Es holt 
 - **Post an Familien:** Hat der Verein unter **Einstellungen → Ehemalige** eine Frist gesetzt, schickt OpenHockey ab jetzt 30 Tage vor „Löschung fällig“ von selbst eine Erinnerung an die Karrieredatei. Wer beim Update schon in diesen 30 Tagen oder darüber ist, bekommt keine; Admins erinnern dort von Hand (**Stammdaten**).
 - **Spielerpass:** Trainerstab, Kaderverantwortliche, Admins und die eigene Familie sehen ihn sofort. Eigene Gruppen sehen ihn erst, wenn ein Admin ihnen das Recht „Spielerpass sehen“ gibt.
 - **Anschlüsse** lassen sich noch nicht einschalten, weil noch kein Verbandssystem eingebaut ist.
-- **Zurück auf v0.12.1:** Die Migrationen ergänzen nur, deshalb genügt der erste der beiden Befehle oben, ohne `restore.sh` (das löscht alles seit der Sicherung). Die neuen Angaben bleiben dann in der Datenbank, sind dort aber nicht zu sehen. Diese Version kennt sie auch beim Löschen nicht: Wer dort einen Spieler anonymisiert, lässt Spielerpass, Karriere und eingelesene Karrieredateien stehen. Mit dem Anonymisieren deshalb warten, bis die neue Version wieder läuft.
+- **Zurück auf v0.12.1:** Die Migrationen ergänzen nur, deshalb genügt der erste der beiden Befehle oben, ohne `restore.sh` (das löscht alles seit der Sicherung). Die neuen Angaben bleiben dann in der Datenbank, sind dort aber nicht zu sehen. Diese Version kennt sie auch beim Löschen nicht: Wer dort einen Spieler anonymisiert, lässt Spielerpass, Karriere und eingelesene Karrieredateien stehen. Mit dem Anonymisieren deshalb möglichst warten, bis die neue Version wieder läuft. Ab der Version nach 0.13.0 löscht der stündliche Lauf solche Reste gleich beim Start; v0.13.0 selbst tut das noch nicht.
 
 **Update von v0.12.0:** Keine Migration, in `.env` ist nichts Neues nötig, nur Korrekturen (siehe CHANGELOG). Waren beim Einschalten der Verschlüsselung schon Sicherungen vorhanden, haben deren verschlüsselte Fassungen noch die Rechte `644` statt `600`. Steht der Ordner wie empfohlen auf `700`, kommt trotzdem kein anderes Konto heran, und der Inhalt ist verschlüsselt. Sicherheitshalber einmal nachziehen, mit eigenem `BACKUP_DIR` dessen Pfad statt `backups`:
 
@@ -369,6 +392,10 @@ Spieler und Eltern können ihr Konto bei Polar Flow verbinden, wenn der Verein e
 5. Mit einem eigenen Testkonto verbinden und prüfen, ob Werte ankommen. OpenHockey ist bisher nur gegen einen Nachbau der veröffentlichten Schnittstelle getestet, nicht gegen ein echtes Konto.
 
 Die Zugangsschlüssel sind mit `APP_SECRET` verschlüsselt. Ändert sich `APP_SECRET`, den Anbieter neu eintragen; Spieler verbinden dann neu.
+
+## Vereinskonto (optional)
+
+Anmeldung mit dem Konto bei Google Workspace oder Microsoft 365. Der Admin richtet sie in der Verwaltung ein, auf dem Server ist nur ausgehendes HTTPS nötig: [Anleitung](Vereinskonto.md).
 
 ## Erweiterungen (optional)
 
