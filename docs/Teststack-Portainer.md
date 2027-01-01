@@ -32,7 +32,7 @@ Die Vorlage ist [docker/portainer-stack.yml](../docker/portainer-stack.yml). Auf
 **Rollen wechseln:** Wer als Admin angemeldet ist, sieht über jeder Seite die Zeile „Testsystem“. Dort eine Rolle wählen (Cheftrainer, Betreuer, Eltern, Athleten, eine Gruppe …) und die App zeigt sofort dieselbe Seite aus Sicht eines Kontos mit dieser Rolle, ohne Passwort. Unter „Konto“ lässt sich eine andere Person derselben Rolle wählen, „Zurück zu …“ führt ins eigene Konto.
 - Alles ist echt: Zusagen, Mitteilungen und Einwilligungen gehören dem gewählten Konto. Jeder Wechsel steht im Audit-Log.
 - Es geht nur in Konten von Vereinen, in denen man selbst Admin ist. Hat das eigene Konto einen zweiten Faktor, gilt er auch im Testkonto. Nur Erweiterungen sehen ihn nicht: Erweiterungen für Admins im eigenen Konto prüfen.
-- Der Schalter heißt `TEST_ROLE_SWITCH` und ist sonst überall aus. Lokal: `TEST_ROLE_SWITCH=1 pnpm --filter @openhockey/api dev`. **Nie bei einem echten Verein einschalten:** Admins könnten damit Gesundheitsdaten lesen, die sie nicht sehen dürfen.
+- Der Schalter heißt `TEST_ROLE_SWITCH` und ist sonst überall aus. Im Produktionsmodus wirkt er nur zusammen mit `TEST_SYSTEM=1`; die Datei `docker/portainer-stack.yml` setzt beides. Wer den Stack als eigenen Text in Portainer pflegt, ergänzt beim Dienst `api` unter `environment` die Zeile `TEST_SYSTEM: "1"`, sonst verschwindet die Zeile „Testsystem“ nach dem Aktualisieren. Lokal: `TEST_ROLE_SWITCH=1 pnpm --filter @openhockey/api dev`. **Nie bei einem echten Verein einschalten:** Admins könnten damit Gesundheitsdaten lesen, die sie nicht sehen dürfen.
 
 **Mails ansehen:** `https://<Adresse>/mailpit/`, Benutzer `test`, das Passwort steht im Protokoll des Containers `secrets`.
 

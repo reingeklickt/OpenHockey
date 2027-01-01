@@ -1,7 +1,7 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, HttpException, Inject, NotFoundException, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { and, asc, count, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
 import {
   APPLICATION_CONFIRM_DAYS, applicationAnswerSchema, applicationDataSchema, applicationSlugSchema, applicationSubmitSchema, applicationTokenSchema, confirmersOf, isMinorOn, localDate, plainName,
 } from "@openhockey/shared";
@@ -20,6 +20,8 @@ const DAY = 86_400_000;
  * Angreifer nutzen, um echte Anträge auszusperren (F8).
  */
 export const APPLICATIONS_PER_DAY = 200;
+/** #482: So viele unbestätigte Anträge in 24 Stunden je E-Mail-Adresse. Wer bestätigt, kann sofort weitere stellen. */
+export const UNCONFIRMED_PER_EMAIL = 3;
 const LINK_GONE = "Dieser Link gilt nicht mehr. Vielleicht ist die Frist abgelaufen oder der Antrag wurde gelöscht.";
 const a = s.memberApplications, c = s.applicationConfirmations, ms = s.memberSettings;
 
@@ -78,9 +80,14 @@ export class PublicApplicationsController {
         }
         return true;
       }
+      // #482: Niemand soll mit dem Formular fremde Postfächer füllen. Nach außen dieselbe Antwort, gespeichert und verschickt wird nichts.
+      const people = confirmersOf(data, f.today), emails = [...new Set(people.map((p) => p.email.toLowerCase()))];
+      const busy = await tx.select({ email: sql<string>`lower(${c.email})` }).from(c).innerJoin(a, eq(a.id, c.applicationId))
+        .where(and(inArray(sql`lower(${c.email})`, emails), isNull(c.confirmedAt), gt(a.createdAt, since))).groupBy(sql`lower(${c.email})`).having(gte(countDistinct(a.id), UNCONFIRMED_PER_EMAIL));
+      if (busy.length) return false;
       const [row] = await tx.insert(a).values({ clubId: f.club.id, textVersion: f.text.version, locale: requestLocale(req), data, expiresAt: new Date(Date.now() + APPLICATION_CONFIRM_DAYS * DAY) }).returning({ id: a.id });
-      const people = await tx.insert(c).values(confirmersOf(data, f.today).map((x, position) => ({ clubId: f.club.id, applicationId: row!.id, position, ...x }))).returning({ id: c.id, position: c.position });
-      await enqueueApplicationMail(tx, f.club.id, people.filter((p) => p.position === 0).map((p) => p.id), "application_confirm");
+      const saved = await tx.insert(c).values(people.map((x, position) => ({ clubId: f.club.id, applicationId: row!.id, position, ...x }))).returning({ id: c.id, position: c.position });
+      await enqueueApplicationMail(tx, f.club.id, saved.filter((p) => p.position === 0).map((p) => p.id), "application_confirm");
       return false;
     });
     if (full) throw new HttpException("Gerade gehen ungewöhnlich viele Anträge ein. Bitte versuche es morgen noch einmal oder wende dich direkt an den Verein.", 429);

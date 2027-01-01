@@ -10,6 +10,7 @@ import {
 } from "@openhockey/shared";
 import { schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { CostlyRoute, IMAGE_LIMIT } from "./costly";
 import { loadEventFor } from "./event-access";
 import { toExerciseImage } from "./exercise-image";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
@@ -147,6 +148,7 @@ export class TrainingController {
 
   /** Bild hochladen (rohe Bytes, höchstens 5 MB; `setup.ts` begrenzt vor dem Lesen). Ersetzt ein vorhandenes Bild. */
   @Put("exercises/:id/image")
+  @CostlyRoute(IMAGE_LIMIT)
   async putImage(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = requireActor(req);
     this.requireCatalog(a);

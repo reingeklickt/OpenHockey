@@ -7,6 +7,7 @@ import {
 } from "@openhockey/shared";
 import { schema as s, staffActiveAt, teamPlayersAt, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { CostlyRoute, DOWNLOAD_LIMIT } from "./costly";
 import { csvCell } from "./csv-import";
 import { clubTimezone } from "./event-access";
 import { parse, requireActor } from "./http";
@@ -45,6 +46,7 @@ export class RosterExportController {
   }
 
   @Get()
+  @CostlyRoute(DOWNLOAD_LIMIT)
   async export(@Query() query: unknown, @Req() req: any) {
     const a = requireActor(req);
     const q = parse(rosterExportQuerySchema, query);

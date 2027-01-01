@@ -44,12 +44,12 @@ describe("Konfiguration", () => {
     expect(() => loadConfig({ DATABASE_URL: URL } as any)).toThrow(/APP_SECRET/);
   });
   it("Produktion ohne SMTP_URL bricht ab", () => {
-    expect(() => loadConfig({ DATABASE_URL: URL, APP_SECRET: "x".repeat(20), NODE_ENV: "production" } as any)).toThrow(/SMTP_URL/);
+    expect(() => loadConfig({ DATABASE_URL: URL, APP_SECRET: "x".repeat(32), NODE_ENV: "production" } as any)).toThrow(/SMTP_URL/);
   });
 });
 
 describe("Konfiguration: WEB_URL", () => {
-  const base = { DATABASE_URL: URL, APP_SECRET: "x".repeat(20), NODE_ENV: "production", SMTP_URL: "smtp://m:25" };
+  const base = { DATABASE_URL: URL, APP_SECRET: "x".repeat(32), NODE_ENV: "production", SMTP_URL: "smtp://m:25" };
   it("Produktion erlaubt https und http-Loopback", () => {
     for (const w of ["https://verein.example", "http://localhost:3000", "http://127.0.0.1:3000"]) {
       expect(() => loadConfig({ ...base, WEB_URL: w } as any)).not.toThrow();

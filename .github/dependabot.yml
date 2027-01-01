@@ -1,5 +1,6 @@
-# GitHub Actions sind per Commit-SHA festgelegt (#279). Dependabot schlägt neue Stände als einen gesammelten PR im Monat vor,
-# samt neuem SHA und Versionskommentar. Zusammengeführt wird nur nach Durchsicht und grüner CI (CONTRIBUTING.md).
+# GitHub Actions sind per Commit-SHA festgelegt (#279), Basis-Images per Digest (#485), Pakete über die Lockfiles. Dependabot schlägt neue
+# Stände einmal im Monat gesammelt vor. Zusammengeführt wird nur nach Durchsicht und grüner CI (CONTRIBUTING.md).
+# Sicherheitsupdates kommen unabhängig davon sofort. Große Sprünge (Major) bei Paketen und Images planen wir selbst.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,4 +11,44 @@ updates:
       default-days: 7
     groups:
       actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directories: [/, /services/video-analysis]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    groups:
+      pakete:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories: [/docker, /services/video-analysis]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    groups:
+      images:
+        patterns: ["*"]
+
+  # Eine neue Hauptversion von PostgreSQL kann die vorhandenen Daten nicht lesen, deshalb auch hier keine großen Sprünge.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    groups:
+      compose:
         patterns: ["*"]

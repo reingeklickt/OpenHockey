@@ -3630,7 +3630,7 @@
     "zurueckgenommen": "Share withdrawn.",
     "zurueckgenommenAm": "withdrawn on {at}",
     "zuruecknehmen": "Withdraw",
-    "zuruecknehmenText": "{name} will no longer see the content. A playback link already opened expires after four hours at the latest.",
+    "zuruecknehmenText": "{name} will no longer see the content. A playback link already opened expires after one hour at the latest.",
     "zuruecknehmenTitel": "Withdraw share?",
     "markerAnspringen": "Jump to {zeit}: {label}",
     "keinSpielerZugeordnet": "No athlete assigned",
