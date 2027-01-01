@@ -1,16 +1,54 @@
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
-import { ADDRESS_RETENTION_DAYS, can, type Action, type ActorContext } from "@openhockey/shared";
+import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { ADDRESS_RETENTION_DAYS, can, type Action, type ActorContext, type AddressFilter } from "@openhockey/shared";
 import { clubToday, hasPurpose, isMinor, schema as s, type Db, type Tx } from "@openhockey/db";
+import { likePattern, nameMatches } from "./person-list";
 
 /** M27: gemeinsame Regeln des Adressbuchs für Schnittstelle, Suche, Auskunft, Löschlauf und Anonymisieren. */
 const may = (a: ActorContext, action: Action) => can(a, action, { type: "club", clubId: a.clubId }, new Date());
 /** Sieht die Person das Adressbuch? Pflegen schließt Sehen ein. */
 export const seesMembers = (a: ActorContext) => a.modules.has("members") && (may(a, "member:view") || may(a, "member:manage"));
 export const managesMembers = (a: ActorContext) => may(a, "member:manage");
+/** Herunterladen ist ein eigenes Recht, aber nie ohne das Recht, die Liste zu sehen. */
+export const exportsMembers = (a: ActorContext) => seesMembers(a) && may(a, "member:export");
+
+/** Bedingung zu einem Filter der Liste (über `address_entries` und `address_entry_people`). `today`: Tag in der Zeitzone des Vereins. */
+export function addressWhere(clubId: string, f: AddressFilter, today: string): SQL {
+  const e = s.addressEntries;
+  const membership = (cond: SQL) => sql`exists (select 1 from club_memberships m where m.entry_id = ${e.id} and ${cond})`;
+  const running = sql`m.valid_from <= ${today} and (m.valid_to is null or m.valid_to >= ${today})`;
+  const open = sql`(m.valid_to is null or m.valid_to >= ${today})`;
+  const status: Record<AddressFilter["status"], SQL | undefined> = {
+    members: membership(running),
+    future: sql`${membership(sql`m.valid_from > ${today}`)} and not ${membership(running)}`,
+    former: sql`${membership(sql`true`)} and not ${membership(open)}`,
+    others: sql`not ${membership(sql`true`)}`,
+    all: undefined,
+  };
+  return and(eq(e.clubId, clubId), status[f.status],
+    f.typeId ? membership(sql`m.type_id = ${f.typeId} and ${f.status === "members" ? running : sql`true`}`) : undefined,
+    f.areaId ? sql`exists (select 1 from membership_areas x where x.entry_id = ${e.id} and x.area_id = ${f.areaId} and (x.valid_to is null or x.valid_to >= ${today}))` : undefined,
+    f.labelId ? sql`exists (select 1 from entry_labels x where x.entry_id = ${e.id} and x.label_id = ${f.labelId} and (x.until is null or x.until >= ${today}))` : undefined,
+    f.q ? or(nameMatches(s.addressEntryPeople.name, f.q), sql`lower(${e.email}) like ${likePattern(f.q)} escape '\\'`, sql`lower(${e.city}) like ${likePattern(f.q)} escape '\\'`, eq(e.memberNumber, f.q)) : undefined)!;
+}
 
 /** Letzter Tag, an dem der Eintrag noch da ist, oder `null`, solange er einen Zweck hat. */
 export const deletesOn = (inactiveSince: string | null) =>
   inactiveSince && new Date(Date.parse(inactiveSince) + (ADDRESS_RETENTION_DAYS + 1) * 86_400_000).toISOString().slice(0, 10);
+
+/** Einträge, die in diesem aufgegangen sind, auch über mehrere Stufen. Für Auskunft und Löschnachweis: In einer alten Sicherung stehen sie noch. */
+export async function mergedEntryIds(q: Db | Tx, clubId: string, id: string): Promise<string[]> {
+  const r = await q.execute<{ id: string }>(sql`with recursive gone(id) as (
+    select l.subject->>'mergedEntryId' from audit_log l where l.club_id = ${clubId} and l.subject->>'op' = 'entry:merge' and l.subject->>'addressEntryId' = ${id}
+    union select l.subject->>'mergedEntryId' from audit_log l join gone g on l.subject->>'addressEntryId' = g.id where l.club_id = ${clubId} and l.subject->>'op' = 'entry:merge'
+  ) select id from gone`);
+  return r.rows.map((x) => x.id);
+}
+
+/** Löschnachweise für die aufgegangenen Einträge: Nach dem Einspielen einer älteren Sicherung gehen sie mit. */
+export async function eraseMerged(tx: Tx, clubId: string, actorId: string | null, id: string) {
+  const gone = await mergedEntryIds(tx, clubId, id);
+  if (gone.length) await tx.insert(s.auditLog).values(gone.map((addressEntryId) => ({ clubId, actorId, action: "privacy:erase", subject: { op: "address", addressEntryId } })));
+}
 
 const HIDDEN = "hinterlegt, Auskunft über den Verein";
 
@@ -37,8 +75,9 @@ export async function addressEntryExport(q: Db | Tx, where: SQL, forParent = fal
       .innerJoin(s.addressEntryPeople, eq(s.addressEntryPeople.id, s.entryGuardians.childEntryId)).where(eq(s.entryGuardians.guardianEntryId, e.id));
     const keys = Object.keys(e.extra);
     const fields = keys.length ? await q.select({ id: s.entryFields.id, name: s.entryFields.name }).from(s.entryFields).where(and(eq(s.entryFields.clubId, e.clubId), inArray(s.entryFields.id, keys))) : [];
+    const own = [e.id, ...(await mergedEntryIds(q, e.clubId, e.id))];
     const auditEvents = await q.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
-      .where(and(eq(s.auditLog.clubId, e.clubId), sql`${s.auditLog.subject}->>'addressEntryId' = ${e.id}`)).orderBy(s.auditLog.at);
+      .where(and(eq(s.auditLog.clubId, e.clubId), or(inArray(sql`${s.auditLog.subject}->>'addressEntryId'`, own), sql`${s.auditLog.subject}->'addressEntryIds' ?| ${sql.param(own)}::text[]`))).orderBy(s.auditLog.at);
     const contact = { street: e.street, postalCode: e.postalCode, city: e.city, country: e.country, email: e.email, phone: e.phone };
     out.push({
       club, name, birthDate, gender: e.gender, ...(forParent ? { address: HIDDEN } : contact), memberNumber: e.memberNumber,
@@ -54,9 +93,10 @@ export async function addressEntryExport(q: Db | Tx, where: SQL, forParent = fal
  * sonst geht der Eintrag mit. Ergebnis für den Nachweis, `null` ohne Eintrag. Läuft vor dem Überschreiben des Spielers.
  */
 export async function releaseEntryOfPlayer(tx: Tx, p: { id: string; firstName: string; lastName: string; birthDate: string }, keep: (entryId: string) => boolean): Promise<{ keptEntryId: string } | { addressEntryId: string } | null> {
-  const [e] = await tx.select({ id: s.addressEntries.id }).from(s.addressEntries).where(eq(s.addressEntries.playerId, p.id)).for("update");
+  const [e] = await tx.select({ id: s.addressEntries.id, clubId: s.addressEntries.clubId }).from(s.addressEntries).where(eq(s.addressEntries.playerId, p.id)).for("update");
   if (!e) return null;
   if (!keep(e.id)) {
+    await eraseMerged(tx, e.clubId, null, e.id);
     await tx.delete(s.addressEntries).where(eq(s.addressEntries.id, e.id));
     return { addressEntryId: e.id };
   }

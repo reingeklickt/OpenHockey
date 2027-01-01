@@ -98,7 +98,7 @@ describe("Daten importieren", () => {
 
   it("jede Vorlage passt zu ihren Spalten und lässt sich lesen", async () => {
     const list = (await admin.get("/imports").expect(200)).body as { id: string }[];
-    expect(list.map((k) => k.id)).toEqual(IMPORT_KINDS.map((k) => k.id));
+    expect(list.map((k) => k.id)).toEqual(IMPORT_KINDS.filter((k) => k.module !== "members").map((k) => k.id)); // „members“ ist Standard aus
     for (const k of IMPORT_KINDS) {
       for (const row of k.sample) expect(row.length, k.id).toBe(k.columns.length);
       const csv = (await admin.get(`/imports/${k.id}/template`).expect(200)).text;

@@ -29,7 +29,7 @@ export function OfficeCalendar() {
     <Section title={t("titel")}>
       <p className={s.lead}>{t("text")} <a href={GUIDE} target="_blank" rel="noreferrer">{t("anleitung")}</a></p>
       <p className={s.hint}>{t("inhalt")}</p>
-      {info.providers.length === 0 && <Notice tone="info">{t("ohneZugang")} <Link href="/verwaltung/module/office">{t("zumZugang")}</Link></Notice>}
+      {info.providers.length === 0 && <div className={s.gapTop}><Notice tone="info">{t("ohneZugang")} <Link href="/verwaltung/module/office">{t("zumZugang")}</Link></Notice></div>}
       {info.providers.map((p) => <ProviderCalendar key={p.id} provider={p} onChange={setInfo} />)}
     </Section>
   );
@@ -65,16 +65,16 @@ function ProviderCalendar({ provider: p, onChange }: { provider: Provider; onCha
         {!c ? <p className={s.hint}>{t("nichtVerbunden")}</p> : (
           <>
             <p className={s.hint}>{t("verbunden", { konto: c.account || t("ohneAdresse"), datum: new Date(c.connectedAt).toLocaleDateString(appLocale()) })}</p>
-            <p className={s.hint}>{c.lastSyncAt ? t("stand", { zeit: time(c.lastSyncAt), n: c.written }) : t("nochNie")}{c.pending > 0 && ` ${t("offen", { n: c.pending })}`}</p>
-            {c.error && <Notice tone="warning">{t(`stoerung.${c.error}`, { anbieter: p.name })}</Notice>}
+            {c.error !== "gone" && <p className={s.hint}>{c.lastSyncAt ? t("stand", { zeit: time(c.lastSyncAt), n: c.written }) : t("nochNie")}{c.pending > 0 && c.error !== "reauth" && ` ${t("offen", { n: c.pending })}`}</p>}
+            {c.error && <div className={s.gapTop}><Notice tone="warning">{t(`stoerung.${c.error}`, { anbieter: p.name })}</Notice></div>}
           </>
         )}
-        <Actions>
+        <div className={s.gapTop}><Actions>
           {(!c || (c.error && c.error !== "unavailable")) && <Button variant="primary" isDisabled={busy} onPress={connect}>{t(c ? "neuVerbinden" : "verbinden")}</Button>}
           {c && <Button isDisabled={busy} onPress={() => run(() => api<Info>(`${path}/sync`, { method: "POST" }), null)}>{t("jetzt")}</Button>}
           {c && <Button variant="plain" isDisabled={busy} onPress={() => disconnect(true)}>{t("trennen")}</Button>}
           {c && <Button variant="danger" isDisabled={busy} onPress={() => disconnect(false)}>{t("loeschen")}</Button>}
-        </Actions>
+        </Actions></div>
       </Surface>
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
     </div>

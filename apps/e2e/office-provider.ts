@@ -5,7 +5,7 @@ import { createServer } from "node:http";
  * M26: Nachbau von Google und Microsoft für die Oberflächentests (`OFFICE_TEST_URL`), je Verzeichnis unter `/<anbieter>/<verzeichnis>`. Die
  * Anmeldeseite stimmt sofort zu. `PUT /person` legt fest, wer sich als Nächstes anmeldet; `cancel` bricht ab wie ein Tippen auf „Abbrechen“.
  * Gültig ist nur das Geheimnis „nur-fuer-den-test“.
- * Teil B: einfacher Google-Kalender unter `/api/google`; `GET /calendar` zeigt dem Test die Einträge, `PUT /calendar` mit `refuse` entzieht den Zugang.
+ * Teil B: einfacher Google-Kalender unter `/api/google`; `GET /calendar` zeigt dem Test die Einträge, `PUT /calendar` mit `refuse` entzieht den Zugang, mit `drop` löscht es alle Kalender.
  */
 const ORIGIN = `http://127.0.0.1:${process.env.OFFICE_PORT}`;
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -25,7 +25,7 @@ createServer(async (req, res) => {
   if (url.pathname === "/") return json(200, {});
   if (req.method === "PUT" && url.pathname === "/person") { person = JSON.parse(body); return json(200, {}); }
   if (url.pathname === "/calendar") {
-    if (req.method === "PUT") refuse = JSON.parse(body).refuse;
+    if (req.method === "PUT") { const set = JSON.parse(body); refuse = !!set.refuse; if (set.drop) calendars.clear(); }
     return json(200, { calendars: [...calendars.values()].map((c) => [...c.values()]) });
   }
   if (url.pathname.startsWith("/api/google/calendars")) {

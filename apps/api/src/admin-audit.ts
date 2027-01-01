@@ -35,7 +35,7 @@ const NAMING = {
 } as const;
 const STORED_NAME: Readonly<Record<string, readonly string[]>> = {
   "season:manage": ["create"], "team:manage": ["create", "area:create"], "venue:manage": ["create"],
-  "group:manage": NAMING.groupId.ops, "partner:manage": NAMING.partnerId.ops, "club:settings": [...NAMING.connectionId.ops, "member-settings", "member-field:add", "member-field:update", "member-field:delete"],
+  "group:manage": NAMING.groupId.ops, "partner:manage": NAMING.partnerId.ops, "member:manage": ["list:add", "list:update", "list:delete"], "club:settings": [...NAMING.connectionId.ops, "member-settings", "member-field:add", "member-field:update", "member-field:delete"],
 };
 /** Name des Objekts aus dem Eintrag selbst, falls der Vorgang einen speichert. */
 const storedName = (action: string, x: Record<string, unknown>) => (action === "club:create" || STORED_NAME[action]?.includes(text(x.op) ?? "") ? text(x.name) : null);
@@ -96,7 +96,7 @@ export async function adminAudit(db: Db, clubId: string, f: { category?: AdminAu
       case "venue:manage": return at(venues, x.venueId) ?? storedName(action, x);
       case "partner:manage": return at(partners, x.partnerId) ?? storedName(action, x);
       case "transfer:request": case "transfer:decide": { const m = moveOf(x); return path(at(teams, m.from), at(teams, m.to)); }
-      case "member:manage": return at(members, x.addressEntryId);
+      case "member:manage": return at(members, x.addressEntryId) ?? storedName(action, x);
       case "club:create": return storedName(action, x);
       case "club:settings": return at(connections, x.connectionId) ?? storedName(action, x) ?? text(x.extension) ?? text(x.adapter) ?? text(x.provider);
       case "roster:export": return Array.isArray(x.teamIds) ? x.teamIds.flatMap((id) => at(teams, id) ?? []).join(", ") || null : null;

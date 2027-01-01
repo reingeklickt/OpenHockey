@@ -48,4 +48,13 @@ test.describe("Sprache (Mehrsprachigkeit)", () => {
     await page.getByRole("radio", { name: "Deutsch" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Sprache" })).toBeVisible();
   });
+
+  test("Modulseite: schon das erste HTML vom Server ist in der gewählten Sprache", async ({ page }) => {
+    const title = async () => /<h1>(.*?)<\/h1>/.exec(await (await page.request.get("/verwaltung/module/duties")).text())?.[1];
+    await page.goto("/");
+    expect(await title()).toBe("Helferdienste");
+    await page.getByRole("radio", { name: "English" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+    expect(await title()).toBe("Helper duties");
+  });
 });
