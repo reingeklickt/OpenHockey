@@ -7,6 +7,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { can, carpoolSchema, visiblePlayerIds, type ActorContext, type Resource } from "@openhockey/shared";
 import { enqueueUserNotices, isInvited, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { RequiresModule } from "./module-key";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone, loadEventFor, noticeBase, noticeWorthy } from "./event-access";
 import { riderNotices } from "./event-release";
@@ -20,6 +21,7 @@ import { CONFIG, DB } from "./tokens";
 @ApiTags("carpools")
 @Controller()
 @UseGuards(AuthGuard)
+@RequiresModule("carpools")
 export class CarpoolsController {
   constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 

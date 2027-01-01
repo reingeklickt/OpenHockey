@@ -7,6 +7,7 @@ import { and, eq, inArray, isNull, gt, lte, or, sql } from "drizzle-orm";
 import { byPersonName, can, teamsWithAction, transferDecisionSchema, transferRequestSchema, type ActorContext } from "@openhockey/shared";
 import { enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { RequiresModule } from "./module-key";
 import { clubTimezone } from "./event-access";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { pushEnabled, type Config } from "./config";
@@ -21,6 +22,7 @@ import { sortTeams } from "./team-order";
 @ApiTags("transfers")
 @Controller()
 @UseGuards(AuthGuard)
+@RequiresModule("transfers")
 export class TransfersController {
   constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 

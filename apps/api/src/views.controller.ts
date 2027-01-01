@@ -138,7 +138,7 @@ export class ViewsController {
     const subIds = [...new Set(upcoming.map((e) => e.subgroupId).filter((x): x is string => !!x))];
     const subNames = new Map(subIds.length ? (await this.db.select({ id: s.teamSubgroups.id, name: s.teamSubgroups.name }).from(s.teamSubgroups)
       .where(inArray(s.teamSubgroups.id, subIds))).map((x) => [x.id, x.name] as const) : []);
-    const slots = upIds.length ? (await this.db.execute<{ event_id: string; free: number }>(sql`
+    const slots = upIds.length && a.modules.has("duties") ? (await this.db.execute<{ event_id: string; free: number }>(sql`
       select t.event_id, sum(greatest(t.slots - (select count(*) from ${s.helperSignups} h where h.task_id = t.id), 0))::int as free
       from ${s.helperTasks} t where t.event_id in (${sql.join(upIds.map((i) => sql`${i}`), sql`, `)}) group by t.event_id`)).rows : [];
 

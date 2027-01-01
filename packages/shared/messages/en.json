@@ -2601,6 +2601,7 @@
     "seiten": "Pages",
     "gibtEsNicht": "This module does not exist.",
     "bereich": {
+      "base": "Base modules",
       "club": "Club and people",
       "team": "Everyday team life",
       "sport": "Sport",

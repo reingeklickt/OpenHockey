@@ -321,7 +321,7 @@ export default function EventPage() {
       {/* Nur mit Sicht auf die Anwesenheit oder dem Recht, sie zu bestätigen: sonst fragt die Seite gar nicht erst (403 im Browser). */}
       {me?.teams.some((t) => t.id === ev.teamId && (t.canViewAttendance || t.canRecordAttendance)) && <Attendance eventId={ev.id} />}
       {ev.canViewHelpers !== false && <Helpers eventId={ev.id} kids={kids} cancelled={cancelled} />}
-      <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={cancelled} />
+      {me?.modules.includes("carpools") && <Carpools eventId={ev.id} kids={kids} tz={tz} canStaff={ev.canEdit} cancelled={cancelled} />}
       </>}
     </Shell>
   );
