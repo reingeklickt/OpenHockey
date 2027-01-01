@@ -55,7 +55,7 @@ export class AuthGuard implements CanActivate {
     req.user = user;
     req.sessionId = session.session.id;
     const switchedFrom = session.session.switchedFrom ?? null;
-    const switched = switchedFrom ? await checkSwitch(this.db, this.cfg, switchedFrom, clubId) : undefined;
+    const switched = switchedFrom ? await checkSwitch(this.db, this.cfg, switchedFrom, clubs) : undefined;
     if (switched === null) throw new UnauthorizedException();
     req.switchedFrom = switchedFrom;
     req.clubs = clubs;

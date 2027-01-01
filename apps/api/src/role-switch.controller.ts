@@ -10,7 +10,7 @@ import type { Auth } from "./auth";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, requireActor } from "./http";
-import { isClubAdmin, originOf } from "./role-switch";
+import { isAdminOfAll, isClubAdmin, originOf } from "./role-switch";
 import { sortTeams } from "./team-order";
 import { AUTH, CONFIG, DB } from "./tokens";
 
@@ -51,10 +51,8 @@ export class RoleSwitchController {
     const origin = await this.origin(req);
     const { userId } = parse(switchSchema, body);
     if (userId === origin.userId) return this.back(req, origin, res);
-    // Alle Vereine des Kontos, nicht nur der gewählte: Die neue Sitzung gilt für jeden davon.
     const clubs = await clubsOf(this.db, userId);
-    const allowed = clubs.length > 0 && (await Promise.all(clubs.map((c) => isClubAdmin(this.db, origin.userId, c)))).every(Boolean);
-    if (!allowed) throw new NotFoundException();
+    if (!(await isAdminOfAll(this.db, origin.userId, clubs))) throw new NotFoundException();
     // Erst das Protokoll, das Cookie zuletzt: Scheitert etwas, bleibt der Browser im bisherigen Konto.
     await this.db.insert(s.auditLog).values(clubs.map((clubId) => ({ clubId, actorId: origin.userId, action: "test:role_switch", subject: { userId } })));
     const { headers } = await this.auth.api.openSwitchedSession({ body: { userId, switchedFrom: origin.sessionId }, headers: fromNodeHeaders(req.headers), returnHeaders: true });

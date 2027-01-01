@@ -107,6 +107,12 @@ describe("Rollenwechsel im Testsystem", () => {
     await post(a, "/role-switch", { userId: squad }).expect(404);
     await db.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, squad), eq(s.clubRoles.clubId, other!.clubId)));
     await post(a, "/role-switch", { userId: squad }).expect(201);
+    // Kommt das Konto später in einen fremden Verein, endet der Wechsel, auch auf Wegen ohne gewählten Verein.
+    await a.get("/me/export").expect(200);
+    await db.insert(s.clubRoles).values({ userId: squad, clubId: other!.clubId, role: "squad_manager" });
+    await a.get("/me/export").expect(401);
+    await a.get("/me").set("x-club-id", ids.clubId).expect(401);
+    await db.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, squad), eq(s.clubRoles.clubId, other!.clubId)));
   });
 
   it("verliert die Admin-Person ihr Recht oder endet ihre Sitzung, endet auch der Wechsel", async () => {

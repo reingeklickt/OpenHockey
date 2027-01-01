@@ -78,7 +78,7 @@ export function mountVideoUploads(instance: express.Express, auth: Auth, db: Db,
       const clubId = wanted ? (clubs.includes(wanted) ? wanted : undefined) : clubs.length === 1 ? clubs[0] : undefined;
       if (!clubId) return deny(req, res, 400, "Kein Zugang zu diesem Verein");
       const from = session.session.switchedFrom;
-      const switched = from ? await checkSwitch(db, cfg, from, clubId) : undefined;
+      const switched = from ? await checkSwitch(db, cfg, from, clubs) : undefined;
       if (switched === null) return deny(req, res, 401, "Bitte anmelden.");
       const actor = await loadActorContext(db, session.user.id, clubId, { ignoreMfa: switched?.ignoreMfa });
       if (!actor.modules.has("video")) return deny(req, res, 404, "Nicht gefunden");
