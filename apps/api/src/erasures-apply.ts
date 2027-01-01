@@ -65,7 +65,7 @@ async function deleteForPurpose(tx: Tx, clubId: string, playerId: string, purpos
   else await deletePurposeValues(tx, clubId, playerId, purpose);
 }
 
-export interface ErasureResult { players: number; accounts: number; consents: number; healthRecords: number; assessments: number; careerEntries: number; careerSections: number; addressEntries: number }
+export interface ErasureResult { players: number; accounts: number; consents: number; healthRecords: number; assessments: number; careerEntries: number; careerSections: number; addressEntries: number; applications: number }
 
 async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
   if (e.type === "player") {
@@ -84,7 +84,8 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
     const [row] = await tx.select({ playerId: s.consents.playerId, purpose: s.consents.purpose, revokedAt: s.consents.revokedAt, clubId: s.players.clubId })
       .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.id, e.id));
     if (!row) {
-      // M27 Teil C: Einwilligung eines Mitglieds.
+      // M27 Teil D: Kennung eines Aufnahmeantrags (siehe erasures-export.sql), sonst Teil C: Einwilligung eines Mitglieds.
+      done.applications += (await tx.delete(s.memberApplications).where(eq(s.memberApplications.id, e.id)).returning({ id: s.memberApplications.id })).length;
       done.consents += (await tx.update(s.entryConsents).set({ revokedAt: e.at }).where(and(eq(s.entryConsents.id, e.id), isNull(s.entryConsents.revokedAt))).returning({ id: s.entryConsents.id })).length;
       return;
     }
@@ -124,7 +125,7 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
 
 /** `text` null: Es gibt keine Löschliste (neuer Server). Aufgeräumt wird trotzdem. */
 export async function applyErasures(db: Db, text: string | null): Promise<ErasureResult> {
-  const done: ErasureResult = { players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0 };
+  const done: ErasureResult = { players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, applications: 0 };
   for (const e of text === null ? [] : parseErasures(text)) await db.transaction((tx) => applyEntry(tx, e, done));
 
   // Zustand der Sicherung, der nicht wieder aufleben darf: Anmeldungen, Links zum Passwort-Setzen, ungesendete Mails und Pushs.
@@ -142,7 +143,7 @@ export async function main(text: string | null, env: NodeJS.ProcessEnv = process
   const { db, pool } = createDb(env.DATABASE_URL);
   try {
     const r = await applyErasures(db, text);
-    out(`Nachgeholt: ${r.players} Athleten anonymisiert, ${r.accounts} Konten gelöscht, ${r.consents} Widerrufe, ${r.healthRecords} Gesundheitseinträge, ${r.assessments} Einschätzungen, ${r.careerEntries} Einträge der Karriere, ${r.careerSections} eingelesene Abschnitte und ${r.addressEntries} Adresseinträge gelöscht.`);
+    out(`Nachgeholt: ${r.players} Athleten anonymisiert, ${r.accounts} Konten gelöscht, ${r.consents} Widerrufe, ${r.healthRecords} Gesundheitseinträge, ${r.assessments} Einschätzungen, ${r.careerEntries} Einträge der Karriere, ${r.careerSections} eingelesene Abschnitte, ${r.addressEntries} Adresseinträge und ${r.applications} Aufnahmeanträge gelöscht.`);
     return 0;
   } catch (e) {
     if (e instanceof ErasureListError) { out(`Fehler: ${e.message}`); return 1; }

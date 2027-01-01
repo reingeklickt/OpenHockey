@@ -151,7 +151,6 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Text für Mails, die unabhängig von `notify_email` rausgehen. `null`: nichts mehr zu senden (z. B. Einladung zurückgezogen). */
   /** M27 Teil D: Mail zum Aufnahmeantrag. `null`: Der Antrag ist inzwischen bestätigt, abgelaufen oder gelöscht, es gibt nichts zu verschicken. */
   private async applicationMail(confirmationId: string, kind: string): Promise<Mail | null> {
     const c = s.applicationConfirmations, a = s.memberApplications;
@@ -168,6 +167,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     return open ? { to, ...applicationMail({ kind: "confirm", first: x.c.position === 0, url: `${this.cfg.WEB_URL}/aufnahme/bestaetigen?token=${token}`, until: x.a.expiresAt, timezone: x.timezone }, x.club, locale) } : null;
   }
 
+  /** Text für Mails, die unabhängig von `notify_email` rausgehen. `null`: nichts mehr zu senden (z. B. Einladung zurückgezogen). */
   private async systemMail(n: typeof s.notifications.$inferSelect, user: { id: string; name: string; email: string; locale?: string }): Promise<Mail | null> {
     const locale: Locale = toLocale(user.locale);
     const en = locale === "en";

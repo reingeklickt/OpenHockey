@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
@@ -10,6 +11,7 @@ import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db"
 import { addressEntryExport } from "./address-book";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
+import { applyErasures } from "./erasures-apply";
 import type { Mail } from "./mailer";
 import { NotificationWorker } from "./notifications";
 import { APPLICATIONS_PER_DAY } from "./public-applications.controller";
@@ -297,6 +299,38 @@ describe("M27 D: Entscheiden", () => {
     expect(squad.people[0].players).toMatchObject([{ id: p!.id, birthDate: p!.birthDate }]);
     const { entryIds } = (await accept(squad.id, [{ playerId: p!.id }, {}], { checked: true }).expect(200)).body;
     expect((await admin.get(`/address-entries/${entryIds[0]}`).expect(200)).body).toMatchObject({ playerLinked: true, birthDate: p!.birthDate });
+  });
+
+  it("ausgetreten, aber noch nicht draußen: Die neue Mitgliedschaft schließt an", async () => {
+    const [row] = await db.insert(e).values({ clubId, kind: "person", firstName: "Jana", lastName: "Neu", email: "jana@dummy.test" }).returning();
+    await db.insert(s.clubMemberships).values({ clubId, entryId: row!.id, typeId: type.Passiv!, validFrom: day(-800), validTo: day(30) });
+    await db.insert(s.membershipAreas).values({ clubId, entryId: row!.id, areaId, validFrom: day(-800) });
+    const x = await complete(form({ persons: [adult({ areaIds: [areaId] })] }));
+    expect(x.people[0].entries).toMatchObject([{ membership: "running", memberUntil: day(30) }]);
+    await accept(x.id, [{ entryId: row!.id }]).expect(200);
+    const d = (await admin.get(`/address-entries/${row!.id}`).expect(200)).body;
+    expect(d.memberships.map((m: Body) => [m.type, m.validFrom, m.validTo]).sort()).toEqual([["Passiv", day(-800), day(30)], ["Aktiv", day(31), null]].sort());
+    expect(d.areas).toHaveLength(1);
+  });
+
+  it("Löschliste nach einer Wiederherstellung: gelöschte Anträge und die später gelöschter Personen kommen nicht zurück", async () => {
+    const sqlList = readFileSync(new globalThis.URL("../../../scripts/erasures-export.sql", import.meta.url), "utf8");
+    const people = (name: string) => form({ persons: [adult({ firstName: name, email: `${name.toLowerCase()}@dummy.test` })] });
+    const [gone, kept, erased] = [await complete(people("Ada")), await complete(people("Bea")), await complete(people("Cleo"))];
+    const before = await db.select().from(a);
+    await admin.post(`/membership-applications/${gone.id}/decline`).expect(200);
+    await admin.delete(`/membership-applications/${gone.id}`).expect(204);
+    await accept(kept.id, [{}]).expect(200);
+    const { entryIds: [id] } = (await accept(erased.id, [{}]).expect(200)).body;
+    await admin.delete(`/address-entries/${id}`).expect(204);
+    const selects = sqlList.split(";").map((q) => q.replace(/^\s*--.*$/gm, "").trim()).filter((q) => q.startsWith("select"));
+    const list: string[] = [];
+    for (const q of selects) for (const r of (await conn.pool.query(q)).rows) list.push(typeof r === "object" && typeof Object.values(r)[0] === "string" ? Object.values(r)[0] as string : JSON.stringify(Object.values(r)[0]));
+    // Stand der Sicherung: alle drei noch offen.
+    await db.delete(a); await db.insert(a).values(before);
+    expect((await applyErasures(db, list.join("\n"))).applications).toBe(2);
+    expect((await db.select().from(a)).map((x) => x.id)).toEqual([kept.id]);
+    admin = await login("admin@dummy.test"); // Nachholen beendet alle Anmeldungen.
   });
 
   it("zwei gleichzeitige Zusagen: ein Mitglied", async () => {

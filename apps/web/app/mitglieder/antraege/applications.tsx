@@ -14,7 +14,7 @@ import v from "../../verwaltung.module.css";
 
 interface Person {
   role: "applicant" | "guardian"; name: string; birthDate: string | null; email: string | null; phone: string | null; sameAddress: boolean; minor: boolean; guardian: boolean; typeId: string | null; type: string | null; areas: string[];
-  entries: { id: string; name: string; birthDate: string | null; email: string | null; street: string | null; city: string | null; membership: "running" | "ended" | null }[];
+  entries: { id: string; name: string; birthDate: string | null; email: string | null; street: string | null; city: string | null; membership: "running" | "ended" | null; memberUntil: string | null }[];
   players: { id: string; name: string; birthDate: string }[];
 }
 interface Application {
@@ -115,7 +115,7 @@ function AcceptForm({ x, names, today, types, save, onCancel }: { x: Application
           {p.entries.length + p.players.length > 0 && <>
             <SelectField label={t("eintragVon", { name: p.name })} name={`who-${i}`} required defaultValue="" hint={t("eintragHinweis")}>
               <option value="">{t("waehlen")}</option>
-              {p.entries.map((e) => <option key={e.id} value={`entry:${e.id}`}>{t(e.membership === "running" ? "treffer.running" : e.membership === "ended" ? "treffer.ended" : "treffer.none", { name: e.name, detail: detail(e) })}</option>)}
+              {p.entries.map((e) => <option key={e.id} value={`entry:${e.id}`}>{e.membership === "running" && e.memberUntil ? t("treffer.ending", { name: e.name, detail: detail(e), date: dayText(e.memberUntil) }) : t(e.membership === "running" ? "treffer.running" : e.membership === "ended" ? "treffer.ended" : "treffer.none", { name: e.name, detail: detail(e) })}</option>)}
               {p.players.map((e) => <option key={e.id} value={`player:${e.id}`}>{t("treffer.player", { name: e.name, detail: detail(e) })}</option>)}
               <option value={NEW}>{t("neuerEintrag")}</option>
             </SelectField>

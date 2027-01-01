@@ -5528,10 +5528,11 @@
     "mitgliedAb": "Mitglied ab",
     "artVon": "Mitgliedsart von {name}",
     "eintragVon": "Gibt es {name} schon?",
-    "eintragHinweis": "Bei einem vorhandenen Eintrag ergänzt OpenHockey nur leere Angaben. Abweichendes änderst du dort selbst.",
+    "eintragHinweis": "Bei einem vorhandenen Eintrag ergänzt OpenHockey nur leere Angaben. Wer schon Mitglied ist, behält seine Mitgliedschaft. Bei einem eingetragenen Austritt schließt die neue an. Alles andere änderst du am Eintrag.",
     "waehlen": "Bitte wählen",
     "neuerEintrag": "Nein, neuen Eintrag anlegen",
     "treffer": {
+      "ending": "Ja, noch Mitglied bis {date}: {name} ({detail})",
       "running": "Ja, schon Mitglied: {name} ({detail})",
       "ended": "Ja, war schon Mitglied: {name} ({detail})",
       "none": "Ja, im Adressbuch: {name} ({detail})",

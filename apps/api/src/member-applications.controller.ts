@@ -98,6 +98,7 @@ export class MemberApplicationsController {
       open.length ? this.db.select({
         id: e.id, name: v.name, firstName: v.firstName, lastName: v.lastName, birthDate: v.birthDate, email: e.email, street: e.street, postalCode: e.postalCode, city: e.city, playerLinked: sql<boolean>`${e.playerId} is not null`,
         membership: sql<"running" | "ended" | null>`(select case when bool_or(m.valid_to is null or m.valid_to >= ${today}) then 'running' when count(*) > 0 then 'ended' end from club_memberships m where m.entry_id = ${e.id})`,
+        memberUntil: sql<string | null>`(select case when not bool_or(m.valid_to is null) then max(m.valid_to)::text end from club_memberships m where m.entry_id = ${e.id})`,
       }).from(e).innerJoin(v, eq(v.id, e.id)).where(and(eq(e.clubId, x.clubId), eq(e.kind, "person"))) : [],
       open.length && players ? this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate }).from(s.players)
         .where(and(eq(s.players.clubId, x.clubId), isNull(s.players.anonymizedAt), sql`not exists (select 1 from address_entries l where l.player_id = players.id)`)) : [],
@@ -164,11 +165,15 @@ export class MemberApplicationsController {
       const areas = new Set((await tx.select({ id: s.areas.id }).from(s.areas).where(and(eq(s.areas.clubId, x.clubId), isNull(s.areas.archivedAt)))).map((r) => r.id));
       for (const [i, p] of d.persons.entries()) {
         const entryId = ids[i]!, m = s.clubMemberships;
-        // Wer schon Mitglied ist, bekommt keine zweite Mitgliedschaft; ein Wechsel der Art läuft über den Eintrag.
-        const [has] = await tx.select({ id: m.id }).from(m).where(and(eq(m.entryId, entryId), or(isNull(m.validTo), sql`${m.validTo} >= ${input.startsOn}`))).limit(1);
-        if (has) continue;
-        await insertMembership(tx, x, entryId, { typeId: input.people[i]!.typeId ?? p.typeId, validFrom: input.startsOn });
-        for (const areaId of p.areaIds) if (areas.has(areaId)) await insertArea(tx, x, entryId, { areaId, validFrom: input.startsOn });
+        const [has] = await tx.select({ until: m.validTo }).from(m).where(and(eq(m.entryId, entryId), or(isNull(m.validTo), sql`${m.validTo} >= ${input.startsOn}`))).orderBy(sql`${m.validTo} desc nulls first`).limit(1);
+        // Wer schon unbefristet Mitglied ist, bekommt keine zweite Mitgliedschaft; ein Wechsel der Art läuft über den Eintrag.
+        if (has && !has.until) continue;
+        // Ausgetreten, aber noch nicht draußen: Die neue Mitgliedschaft schließt am Tag nach dem letzten an, sonst endete sie trotz Zusage.
+        const validFrom = has ? new Date(Date.parse(has.until!) + DAY).toISOString().slice(0, 10) : input.startsOn;
+        await insertMembership(tx, x, entryId, { typeId: input.people[i]!.typeId ?? p.typeId, validFrom });
+        const ma = s.membershipAreas;
+        const running = new Set((await tx.select({ id: ma.areaId }).from(ma).where(and(eq(ma.entryId, entryId), or(isNull(ma.validTo), sql`${ma.validTo} >= ${validFrom}`)))).map((r) => r.id));
+        for (const areaId of p.areaIds) if (areas.has(areaId) && !running.has(areaId)) await insertArea(tx, x, entryId, { areaId, validFrom });
       }
       await this.family(tx, x, people.flatMap((p, i) => (p.sameAddress && ids[i] ? [ids[i]] : [])));
       const guardians = d.guardians.map((g, i) => ("person" in g ? g.person : d.persons.length + d.guardians.slice(0, i).filter((y) => !("person" in y)).length));
