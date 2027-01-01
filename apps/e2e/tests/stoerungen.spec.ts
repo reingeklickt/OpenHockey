@@ -155,6 +155,11 @@ test("Belastung: Eingaben überstehen Laden und Speichern, Fehler lassen die Tab
   await expect(retry(page)).toHaveCount(2);
   await retry(page).first().click();
   await expect(page.getByRole("row", { name: /Ben Beispiel/ })).toBeVisible();
+  // Am Handy steht das Verhältnis ohne seitliches Rollen da, auch mit dem langen Grund darunter (QA 01.01.).
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(page.getByRole("columnheader", { name: "Verhältnis" })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize(size);
   await retry(page).click();
   const high = page.getByLabel("Über diesem Wert: mehr als sonst");
   await expect(high).toHaveValue("1,3");
