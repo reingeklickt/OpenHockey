@@ -226,7 +226,7 @@ function Compose({ targets, tz, reload, onDone }: { targets: Targets; tz: string
             <p className={m.sentTitle}>{sent.title}</p>
             <p className={m.hint}>{tr("gesendetAn", { targetLabel: serverText(sent.targetLabel), v1: fmt(sent.createdAt, tz) })}</p>
             <p className={m.sentBody}>{sent.body}</p>
-            <p className={m.hint}><a href={`/mitteilungen/${sent.id}`} target="_blank" rel="noreferrer">{tr("gesendeteOeffnen")}</a> {tr("dortZurueckziehen")}</p>
+            <p className={m.hint}><a href={`/mitteilungen/${encodeURIComponent(sent.id)}`} target="_blank" rel="noreferrer">{tr("gesendeteOeffnen")}</a> {tr("dortZurueckziehen")}</p>
           </div>
         )}
         <Actions>
