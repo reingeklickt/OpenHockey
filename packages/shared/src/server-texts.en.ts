@@ -883,7 +883,6 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Inzwischen hat sich etwas geändert. Bitte die Vorschau neu laden.": "Something has changed in the meantime. Please run the preview again.",
   "Inzwischen hat sich etwas geändert. Bitte die Seite neu laden.": "Something has changed in the meantime. Please reload the page.",
   "Höchstens {0} Listen": "At most {0} lists",
-  "Jeder Athlet nur einmal": "Each athlete only once",
   "Jedes Feld nur einmal": "Each field only once",
   "Bitte mindestens ein Feld auswählen": "Please select at least one field",
   "Bitte zwei verschiedene Einträge wählen": "Please choose two different entries",
