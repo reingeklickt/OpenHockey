@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Download } from "lucide-react";
-import { api } from "../../lib/api";
+import { api, saveFile } from "../../lib/api";
 import { Actions, Button, Loading, LoadError, Notice, Section, Segmented, Surface, Toggle, useToast, WhoSees } from "../../lib/ui";
 import k from "./kader.module.css";
 
@@ -42,10 +42,7 @@ export function KaderExport({ teamId, areaId, areaName }: { teamId: string; area
       // Reihenfolge der Spalten wie in der Liste unten, nicht in der Reihenfolge des Anklickens.
       const ordered = (opts?.fields ?? []).map((f) => f.key).filter((x) => fields.includes(x));
       const r = await api<{ filename: string; csv: string; rows: number }>(`/roster-export?${query}&fields=${ordered.join(",")}`);
-      const url = URL.createObjectURL(new Blob([r.csv], { type: "text/csv;charset=utf-8" }));
-      const a = document.createElement("a");
-      a.href = url; a.download = r.filename; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveFile(r.filename, r.csv);
       toast.show(tr("fertig", { count: r.rows }));
     } catch (e: any) { setError(e.message); }
   }

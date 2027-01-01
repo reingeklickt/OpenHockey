@@ -190,6 +190,7 @@ Der Bereich **Video** (Standard aus, braucht Spiele; vor dem Einsatz rechtlich p
 ### Mitglieder und Adressen
 
 - **Adressbuch** (Modul „Mitglieder und Adressen“, Standard aus, M27): Unter **Verwaltung → Mitglieder** stehen Mitglieder, Sorgeberechtigte, Spender, Sponsoren und Lieferanten mit Anschrift, Mitgliedschaften (Art, Beginn, Ende), Abteilungen, Kennzeichen, Familie und eigenen Feldern. Ein Eintrag braucht immer einen Grund; fällt er weg, löscht OpenHockey ihn nach 12 Monaten. Ein Eintrag gibt niemandem Zugang. Mitgliedsarten, Kennzeichen, Felder und die nächste Nummer stellt der Admin unter **Verwaltung → Module → Mitglieder und Adressen** ein. Das Modul verlangt den zweiten Faktor für Admins und alle mit Adressbuch-Recht. Plan und nächste Teile: [docs/Mitglieder-Plan.md](docs/Mitglieder-Plan.md).
+- **Listen und Import:** Auswahl mit frei gewählten Spalten als CSV herunterladen (eigenes Recht, mit Protokoll) oder als Liste speichern, mehrere Einträge auf einmal ändern, doppelte zusammenführen, Spieler aus dem Kader übernehmen und die bisherige Kartei einlesen ([docs/Datenimport.md](docs/Datenimport.md)).
 
 ### Partner des Vereins (v0.12.0)
 

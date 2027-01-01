@@ -23,3 +23,13 @@
 .picked { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: 0 0 var(--space-md); }
 .add { margin-top: var(--space-md); }
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: var(--space-md) 0; }
+/* Teil B: Spaltenauswahl und doppelte Einträge nebeneinander. */
+@media (min-width: 640px) { .columns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 var(--space-md); } }
+@media (min-width: 900px) { .columns { grid-template-columns: repeat(3, 1fr); } }
+.pair { display: grid; gap: var(--space-lg); margin: 0 0 var(--space-lg); }
+@media (min-width: 640px) { .pair { grid-template-columns: 1fr 1fr; } }
+.pair p { margin: 0 0 var(--space-sm); }
+.sideFacts { display: grid; gap: var(--space-xs); margin: 0; font-size: 14px; line-height: 1.45; }
+.sideFacts dt { display: inline; color: var(--c-muted); }
+.sideFacts dt::after { content: ": "; }
+.sideFacts dd { display: inline; margin: 0; overflow-wrap: anywhere; }

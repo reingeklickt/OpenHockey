@@ -273,6 +273,8 @@ bei gemeinsamer Sorge beide). Das ist eine Vorlage, keine Rechtsberatung.
 - Listen speichern nur Filter und Spalten, keine Personen. Sichtbar für alle mit `member:view`.
 - Sammeländerung für Mitgliedsart (ab Datum), Abteilung, Kennzeichen und eigene Felder. Die Vorschau liefert Zahl und Prüfsumme; hat sich inzwischen etwas
   geändert, muss sie neu geladen werden (Muster Import).
+- **Beim Bauen entschieden:** Ergänzt werden nur leere Angaben, die Anschrift nur als Ganzes. Ein Name ohne Geburtsdatum und Nummer, den es schon gibt, legt nichts an. Überschneiden sich beim Zusammenführen
+  Zeiträume, gilt der behaltene Eintrag. Der Nachweis nennt den aufgelösten Eintrag, damit Auskunft und Löschen nach einer Wiederherstellung auch ihn finden. Den Suchtext speichern weder Liste noch Protokoll.
 
 ### Zahlen und Bestandsmeldung (Teil E)
 
@@ -293,7 +295,7 @@ Alle neu, Namen gegen die vorhandenen Controller geprüft (keiner belegt `addres
 | Teil | Endpunkte | Seiten |
 |---|---|---|
 | A | `GET/POST address-entries`, `GET/PATCH/DELETE address-entries/:id`, `POST …/:id/memberships`, `PATCH …/memberships/:mid`, `GET/PUT member-settings`, `membership-types`, `address-labels`, `entry-fields` | `/mitglieder`, `/mitglieder/[id]`, Einstellungen in der Modulverwaltung |
-| B | Import-Bereich `members`, `POST address-entries/export`, `entry-lists`, `POST address-entries/bulk`, `GET address-entries/duplicates`, `POST address-entries/merge` | Listen und Export auf `/mitglieder`, `/mitglieder/uebernehmen` |
+| B | Import-Bereich `members`, `POST address-entries/export`, `entry-lists`, `POST address-entries/bulk`, `GET address-entries/duplicates`, `POST address-entries/merge`, `GET address-entries/adoptable`, `POST address-entries/adopt` | Listen und Export auf `/mitglieder`, `/mitglieder/uebernehmen`, `/mitglieder/doppelte` |
 | C | `GET/PATCH me/memberships/:entryId`, `POST me/memberships/:entryId/requests`, `GET/POST member-requests`, `POST address-entries/:id/invite`, `entry-consents` | `/konto/mitgliedschaft`, `/mitglieder/antraege` |
 | D | `GET/POST public/membership-applications/:slug`, `POST public/membership-confirmations`, `GET/POST membership-applications` | `/aufnahme/[slug]`, `/aufnahme/bestaetigen`, Aufnahmen auf `/mitglieder/antraege` |
 | E | `GET member-figures`, `POST member-reports/export` | `/mitglieder/zahlen` |
@@ -455,7 +457,7 @@ Aufwand: Mensch / Claude Code `[estimated]`.
 - [ ] **T2 (P1, ~2 Tage / ~45 min)** Teil C, Zugang an drei Stellen, `removeFromClub`, Aufräumen nach Ablauf, Einladung. Aus F3, F4, F6. Dateien: Migration, `actor-context.ts`, `permissions.ts`, `person-list.ts`, `club-leave.ts`, `admin.controller.ts`. Prüfen: Vergleichstest. Danach `/security-review`
 - [x] **T3 (P1, ~4 Tage / ~90 min)** Teil A, API und Seiten. Prüfen: API-Tests, E2E
 - [x] **T4 (P1, ~2 Tage / ~45 min)** Teil A, Löschlauf, Auskunft, Löschliste, Datenschutzunterlagen. Aus F5, F9, F11. Prüfen: `docs-sync.test.ts`, Wiederherstellungstest
-- [ ] **T5 (P1, ~4 Tage / ~75 min)** Teil B. Prüfen: Import zweimal, Export, Sammeländerung, Zusammenführen
+- [x] **T5 (P1, ~4 Tage / ~75 min)** Teil B. Prüfen: Import zweimal, Export, Sammeländerung, Zusammenführen
 - [ ] **T6 (P1, ~3 Tage / ~60 min)** Teil C, Seiten, Anträge, Einwilligungen. Aus F12. Prüfen: Rechte der Eltern bis 18
 - [ ] **T7 (P1, ~1 Tag / ~30 min)** Teil D, Mail ohne Konto. Aus F7. Dateien: `notifications.ts`, `schema.ts`. Prüfen: bestehende Mailtests und neue
 - [ ] **T8 (P1, ~4 Tage / ~90 min)** Teil D, Formular, Bestätigung, Entscheidung, Grenzen. Aus F8, F10, F13, F14. Danach `/security-review`

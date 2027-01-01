@@ -2732,6 +2732,15 @@ export const entryFields = pgTable("entry_fields", {
   check("entry_fields_type_ck", sql`${t.type} IN ('text', 'number', 'date', 'boolean', 'choice')`),
 ]);
 
+/** M27 Teil B: gespeicherte Liste, nur Auswahl (`addressFilterSchema` ohne Suchtext) und Spalten. Personen stehen nie darin. */
+export const entryLists = pgTable("entry_lists", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  filter: jsonb("filter").$type<{ status: "members" | "future" | "former" | "others" | "all"; typeId?: string; areaId?: string; labelId?: string }>().notNull(),
+  fields: text("fields").array().notNull(),
+}, (t) => [uniqueIndex("entry_lists_club_name_uq").on(t.clubId, sql`lower(${t.name})`)]);
+
 /** M27: Einstellungen des Adressbuchs. Die nächste Nummer vergibt die API unter Zeilensperre. */
 export const memberSettings = pgTable("member_settings", {
   clubId: uuid("club_id").primaryKey().references(() => clubs.id, { onDelete: "cascade" }),

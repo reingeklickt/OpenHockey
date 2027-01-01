@@ -41,8 +41,14 @@ Spalten mit * sind Pflicht.
 | Übungen (`exercises`) | `uebung`*, `beschreibung`, `dauer`, `schlagworte` | Schlagworte mit `\|` trennen |
 | Trainingspläne (`plans`) | `plan`*, `saison`, `team`, `datum`, `uhrzeit`, `spieler`, `hinweis`, `sichtbar`, `uebung`*, `dauer`, `notiz` | Eine Zeile je Übung. Ohne Team und Datum: Vorlage des Vereins. Mit `datum`: hängt am Training. Mit `spieler` (Namen mit `\|`, bei Namensgleichheit Geburtsdatum in Klammern): individueller Plan. Spieler und Eltern sehen einen Plan nur mit Datum und `sichtbar` = ja. |
 | Leistungstests (`tests`) | `saison`, `team`*, `datum`*, `testtag`, `vorname`*, `nachname`*, `geburtsdatum`, `test`*, `versuch`, `wert`* | `test`: Name oder Schlüssel aus dem Testkatalog. Der Spieler muss an dem Tag zum Team gehören. Einen abgeschlossenen Testtag ergänzt der Import nicht. |
+| Mitglieder und Adressen (`members`) | `mitgliedsnummer`, `vorname`*, `nachname`*, `geburtsdatum`, `geschlecht`, `strasse`, `plz`, `ort`, `land`, `email`, `telefon`, `mitgliedsart`, `eintritt`, `austritt`, `abteilungen`, `familie`, `kennzeichen`, `feld:<Name>` | Eine Zeile je Person. `mitgliedsart`, `abteilungen`, `kennzeichen` und eigene Felder müssen schon angelegt sein; mehrere mit `\|` trennen. Gleicher Text bei `familie` heißt gleiche Familie. |
 
-Bereiche ausgeschalteter Module (Spiele, Training, Tests) fehlen in der Liste.
+**Zu Mitgliedern:** Jede Zeile braucht eine Mitgliedschaft (`mitgliedsart` und `eintritt`) oder ein Kennzeichen, sonst gäbe es keinen Grund, die Adresse zu speichern. Erkannt
+wird eine Person über die Mitgliedsnummer, sonst über Name und Geburtsdatum. Gefüllt werden nur leere Angaben, die Anschrift nur als Ganzes. Gibt es den Namen schon und fehlen
+in der Zeile Geburtsdatum und Nummer, bleibt alles, wie es ist, mit Hinweis. Wer vor mehr als 365 Tagen ausgetreten ist und kein Kennzeichen hat, wird übersprungen. Telefonnummern dürfen mit `+` beginnen. Fehlt die
+Nummer, vergibt OpenHockey die nächste freie. Niemand bekommt eine Einladung. Steht die Person auch im Kader, sagt das ein Hinweis; verknüpft wird danach unter „Mitglieder“ → „Aus dem Kader übernehmen“.
+
+Bereiche ausgeschalteter Module (Spiele, Training, Tests, Mitglieder) fehlen in der Liste.
 
 ## Beispieldaten
 

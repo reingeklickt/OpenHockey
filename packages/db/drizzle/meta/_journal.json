@@ -477,6 +477,13 @@
       "when": 1798809457379,
       "tag": "0067_mitglieder",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798812127511,
+      "tag": "0068_mitglieder_listen",
+      "breakpoints": true
     }
   ]
 }

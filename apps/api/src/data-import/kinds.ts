@@ -13,6 +13,7 @@ import { parse } from "../http";
 import { findPass, holdPlayer } from "../passes";
 import { exerciseScope } from "../training.controller";
 import { dotted, nameKey, nextDay, pickPlayer, RowError, sameName, type ImportContext, type ImportKind, type ImportRow, type Team } from "./framework";
+import { members } from "./members";
 import { SAMPLES } from "./samples";
 
 const email = z.string().trim().toLowerCase().email().max(200);
@@ -667,4 +668,4 @@ const plans: ImportKind = {
 };
 
 /** Reihenfolge der Seite und zugleich die Reihenfolge, in der man einen Verein einliest: Bezüge zeigen nur nach oben. */
-export const IMPORT_KINDS: readonly ImportKind[] = [teams, venues, iceTimes, players, staff, transfers, passes, trainings, games, duties, exercises, plans, tests];
+export const IMPORT_KINDS: readonly ImportKind[] = [teams, venues, iceTimes, players, staff, transfers, passes, trainings, games, duties, exercises, plans, tests, members];

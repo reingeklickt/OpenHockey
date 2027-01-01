@@ -58,7 +58,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   game_preps: "interne Notizen des Trainerstabs", assessment_criteria: "Einschätzungen", assessments: "Einschätzungen zu Personen", assessment_scores: "Einschätzungen zu Personen",
   partner_contacts: "Kontaktdaten externer Personen", partner_agreements: "Absprachen mit Partnern",
   address_entries: "Anschriften", families: "Anschriften", club_memberships: "Adressbuch", membership_areas: "Adressbuch", entry_guardians: "Adressbuch", entry_labels: "Adressbuch",
-  membership_types: "Adressbuch", address_labels: "Adressbuch", entry_fields: "Adressbuch", member_settings: "Adressbuch",
+  membership_types: "Adressbuch", address_labels: "Adressbuch", entry_fields: "Adressbuch", member_settings: "Adressbuch", entry_lists: "Adressbuch",
   squad_plans: "Entwurf mit Kennungen im Text",
 };
 /** Spalten, die nie in die Datei kommen und beim Einlesen abgelehnt werden. */

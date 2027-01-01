@@ -14,10 +14,12 @@ import { pgCode } from "../http";
 export const DATA_IMPORT_MAX_ROWS = 5000;
 const CELL_MAX = 1000;
 
-export interface ImportColumn { key: string; required?: boolean }
+export interface ImportColumn { key: string; required?: boolean; /** Telefonnummern dürfen mit „+“ beginnen. */ phone?: boolean }
 export interface ImportKind {
   id: string;
   columns: readonly ImportColumn[];
+  /** Weitere Spalten mit diesem Anfang (eigene Felder). Ob es sie gibt, prüft `run`. */
+  prefix?: string;
   /** Beispielzeilen der Vorlage (erfunden), in der Reihenfolge der Spalten. */
   sample: readonly (readonly string[])[];
   module?: ModuleId;
@@ -26,7 +28,7 @@ export interface ImportKind {
   run(ctx: ImportContext, rows: ImportRow[]): Promise<void>;
 }
 /** Zeile der Datei: Werte je Spaltenname, ohne Leerraum am Rand; fehlende Spalten sind leer. */
-export interface ImportRow { line: number; get(column: string): string }
+export interface ImportRow { line: number; /** Spalten der Datei. */ columns: readonly string[]; get(column: string): string }
 export interface LineMessage { line: number; message: string }
 
 /** Fehler einer Zeile. Der Import sammelt alle und schreibt am Ende nichts. */
@@ -66,10 +68,13 @@ export class ImportContext {
     this.teams = (await this.tx.select().from(s.teams).where(eq(s.teams.clubId, this.actor.clubId))).map((t) => ({ ...t, season: byId.get(t.seasonId)! }));
   }
 
-  /** Eine Zeile verarbeiten. `fn` läuft in einem Sicherungspunkt, damit ein Datenbankfehler die übrigen Zeilen nicht mitreißt. */
-  async each(rows: ImportRow[], fn: (row: ImportRow, tx: Tx) => Promise<"new" | "updated" | "exists">) {
+  /** Eine Zeile verarbeiten; eine übersprungene zählt nicht mit und braucht einen Hinweis (`warn`). `fn` läuft in einem Sicherungspunkt, damit ein Datenbankfehler die übrigen Zeilen nicht mitreißt. */
+  async each(rows: ImportRow[], fn: (row: ImportRow, tx: Tx) => Promise<"new" | "updated" | "exists" | "skipped">) {
     for (const row of rows) {
-      try { this.counts[await this.tx.transaction((tx) => fn(row, tx))]++; } catch (e) { this.errors.push({ line: row.line, message: rowMessage(e) }); }
+      try {
+        const r = await this.tx.transaction((tx) => fn(row, tx));
+        if (r !== "skipped") this.counts[r]++;
+      } catch (e) { this.errors.push({ line: row.line, message: rowMessage(e) }); }
     }
   }
   /** Zeilen nur prüfen und umrechnen (ohne Schreiben), für Bereiche mit vielen Zeilen. */
@@ -194,6 +199,7 @@ function rowMessage(e: unknown): string {
   switch (constraint) {
     case "team_memberships_one_primary": return "In diesem Zeitraum gibt es schon ein Stammteam. Bitte „zweitteam“ oder „gast“ angeben oder den Zeitraum ändern.";
     case "player_numbers_team_number_uq": return "Die Nummer ist im Team schon vergeben";
+    case "address_entries_club_number_uq": return "Diese Mitgliedsnummer ist schon vergeben";
     case "seasons_transfer_window_chk": return "Wechselfrist: beide Tage angeben, der erste nicht nach dem zweiten";
   }
   const code = pgCode(e);
@@ -202,10 +208,11 @@ function rowMessage(e: unknown): string {
   throw e;
 }
 
-const normalize = (h: string) => lower(h.trim()).replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[\s/-]+/g, "_").replace("e_mail", "email");
+/** Spaltenname, wie ihn `ImportRow.get` kennt: klein, Umlaute ausgeschrieben, Leerzeichen als `_`. */
+export const columnKey = (h: string) => lower(h.trim()).replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[\s/-]+/g, "_").replace(/:_+/, ":").replace("e_mail", "email");
 
 /** Datei lesen: Kopfzeile Pflicht, Trennzeichen `;`, `,` oder Tab, Reihenfolge der Spalten egal. Prüft nur die Datei selbst. */
-export function parseImportCsv(csv: string, kind: Pick<ImportKind, "columns">): { rows: ImportRow[]; errors: LineMessage[] } {
+export function parseImportCsv(csv: string, kind: Pick<ImportKind, "columns" | "prefix">): { rows: ImportRow[]; errors: LineMessage[] } {
   const stop = (message: string, line = 0) => ({ rows: [], errors: [{ line, message }] });
   if (Buffer.byteLength(csv, "utf8") > IMPORT_MAX_BYTES) return stop("Datei ist größer als 1 MB");
   // Leere Zeilen erst hier überspringen, damit die Zeilennummern zur Datei passen.
@@ -214,28 +221,32 @@ export function parseImportCsv(csv: string, kind: Pick<ImportKind, "columns">): 
   const [head, ...data] = parsed.data;
   if (!head || !csv.trim()) return stop("Datei ist leer");
   if (data.length > DATA_IMPORT_MAX_ROWS) return stop(`Höchstens ${DATA_IMPORT_MAX_ROWS} Zeilen je Import`);
-  const header = head.map(normalize);
+  const header = head.map(columnKey);
   const known = new Set(kind.columns.map((c) => c.key));
   const missing = kind.columns.filter((c) => c.required && !header.includes(c.key)).map((c) => c.key);
   if (missing.length) return stop(`In der Kopfzeile fehlen Spalten: ${missing.join(", ")}`, 1);
-  const unknown = header.filter((h) => h && !known.has(h));
+  const unknown = header.filter((h) => h && !known.has(h) && !(kind.prefix && h.startsWith(kind.prefix)));
   if (unknown.length) return stop(`Unbekannte Spalten in der Kopfzeile: ${unknown.join(", ").slice(0, 200)}`, 1);
   const twice = header.find((h, i) => h && header.indexOf(h) !== i);
   if (twice) return stop(`Spalte ${twice} kommt doppelt vor`, 1);
 
+  const phones = new Set(kind.columns.filter((c) => c.phone).map((c) => c.key));
+  /** Formelzeichen am Anfang; `'` davor stammt aus einer heruntergeladenen Liste (`csvCell`). */
+  const clean = (h: string, v: string) => (phones.has(h) ? v.replace(/^'(?=\+)/, "") : v);
+  const formula = (h: string, v: string) => /^[=+\-@]/.test(v) && !(phones.has(h) && /^\+\d[\d\s()/-]*$/.test(v));
   const rows: ImportRow[] = [];
   const errors: LineMessage[] = [];
   data.forEach((cells, i) => {
     const line = i + 2;
     if (cells.every((c) => !c.trim())) return;
-    const values = new Map(header.map((h, j) => [h, (cells[j] ?? "").trim()]));
+    const values = new Map(header.map((h, j) => [h, clean(h, (cells[j] ?? "").trim())]));
     const all = [...values.values()];
     const extra = extraCells(head, cells);
     if (extra) errors.push({ line, message: extra });
-    else if (all.some((v) => /^[=+\-@]/.test(v))) errors.push({ line, message: "Zelle beginnt mit =, +, -, @ (nicht erlaubt)" });
+    else if ([...values].some(([h, v]) => formula(h, v))) errors.push({ line, message: "Zelle beginnt mit =, +, -, @ (nicht erlaubt)" });
     else if (all.some((v) => v.includes("\uFFFD"))) errors.push({ line, message: "Umlaute kaputt: Datei bitte als \"CSV UTF-8\" speichern" });
     else if (all.some((v) => v.length > CELL_MAX)) errors.push({ line, message: "Eintrag zu lang" });
-    else rows.push({ line, get: (column) => values.get(column) ?? "" });
+    else rows.push({ line, columns: header, get: (column) => values.get(column) ?? "" });
   });
   if (!rows.length && !errors.length) return stop("Datei ist leer");
   return { rows, errors };

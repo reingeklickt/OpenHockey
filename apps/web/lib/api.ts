@@ -184,7 +184,11 @@ export async function download(path: string, filename: string) {
     const j = await res.json().catch(() => ({}));
     throw new ApiError(res.status, errorText(res.status, j.message, null, j.details));
   }
-  const url = URL.createObjectURL(await res.blob());
+  saveFile(filename, await res.blob());
+}
+/** Bietet eine Datei zum Speichern an, deren Inhalt schon da ist. */
+export function saveFile(filename: string, content: Blob | string) {
+  const url = URL.createObjectURL(typeof content === "string" ? new Blob([content], { type: "text/csv;charset=utf-8" }) : content);
   const a = document.createElement("a");
   a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

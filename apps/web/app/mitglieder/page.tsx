@@ -2,15 +2,16 @@
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookUser, Plus } from "lucide-react";
+import { BookUser, Download, Plus, SquarePen } from "lucide-react";
 import { ENTRY_STATUSES, type EntryStatus } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, SelectField, Shell, StatusPill, WhoSees } from "../../lib/ui";
 import { dayText } from "../partner/parts";
 import { open, useMemberSettings, type EntryList, type ListEntry } from "./parts";
+import { BulkPanel, ExportPanel, useSavedLists, type ListFilter } from "./tools";
 import m from "./mitglieder.module.css";
 
-interface Filter { q: string; status: EntryStatus; typeId: string; areaId: string; labelId: string; page: number }
+interface Filter extends ListFilter { page: number }
 const START: Filter = { q: "", status: "members", typeId: "", areaId: "", labelId: "", page: 1 };
 /** Filter stehen in der Adresse: „Zurück“ vom Eintrag führt zur selben Liste. */
 const toQuery = (f: Filter) => {
@@ -31,6 +32,9 @@ export default function Mitglieder() {
   const router = useRouter();
   const on = !!me?.canViewMembers;
   const { settings } = useMemberSettings(on);
+  const saved = useSavedLists(on);
+  const [listId, setListId] = useState("");
+  const [tool, setTool] = useState<"export" | "bulk" | null>(null);
   const [f, setF] = useState<Filter | null>(null);
   const [data, setData] = useState<EntryList | null>(null);
   const [error, setError] = useState("");
@@ -54,6 +58,7 @@ export default function Mitglieder() {
   }, [on, f, load]);
 
   if (me && !on) return <Shell title={t("titel")}><Notice tone="info">{t(me.modules.includes("members") ? "keinRecht" : "modulAus")}</Notice></Shell>;
+  const list = saved.lists.find((x) => x.id === listId) ?? null;
   const set = (x: Partial<Filter>) => setF((old) => ({ ...(old ?? START), page: 1, ...x }));
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const filtered = !!f && (!!f.q || !!f.typeId || !!f.areaId || !!f.labelId);
@@ -68,6 +73,12 @@ export default function Mitglieder() {
       <p className={m.lead}>{t("einleitung")}</p>
       {data?.canManage && <Actions><Button variant="primary" onPress={() => router.push("/mitglieder/neu")}><Plus size={18} aria-hidden />{t("neu")}</Button></Actions>}
       <form role="search" onSubmit={(e) => e.preventDefault()}>
+        {saved.lists.length > 0 && (
+          <SelectField label={t("listen.gespeichert")} value={listId} onChange={(e) => { const x = saved.lists.find((l) => l.id === e.target.value); setListId(e.target.value); setF({ ...START, ...x?.filter }); }}>
+            <option value="">{t("listen.keine")}</option>
+            {saved.lists.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </SelectField>
+        )}
         <Field label={t("suchen")} hint={t("suchenHinweis")} type="search" maxLength={80} value={f?.q ?? ""} onChange={(e) => set({ q: e.target.value })} />
         <div className={m.filters}>
           <SelectField label={t("wer")} value={f?.status ?? "members"} onChange={(e) => set({ status: e.target.value as EntryStatus })}>
@@ -81,6 +92,15 @@ export default function Mitglieder() {
       {!data ? (error ? <LoadError onRetry={() => f && load(f)}>{error}</LoadError> : <Loading />) : (
         <>
           <p className={m.count} aria-live="polite">{t("anzahl", { n: data.total })}</p>
+          {(data.canExport || data.canManage) && !tool && (
+            <Actions>
+              <Button onPress={() => setTool("export")}><Download size={18} aria-hidden />{t(data.canExport ? "listen.oeffnen" : "listen.nurSpeichern")}</Button>
+              {data.canManage && <Button onPress={() => setTool("bulk")}><SquarePen size={18} aria-hidden />{t("sammeln.oeffnen")}</Button>}
+            </Actions>
+          )}
+          {tool === "export" && settings && f && <ExportPanel key={listId} filter={f} total={data.total} settings={settings} list={list} canExport={data.canExport} canManage={data.canManage} onClose={() => setTool(null)}
+            onSaved={async (id) => { await saved.load(); setListId(id); }} />}
+          {tool === "bulk" && settings && f && <BulkPanel filter={f} settings={settings} today={data.today} onClose={() => setTool(null)} onDone={() => load(f)} />}
           {data.entries.length === 0 ? <EmptyState icon={BookUser}>{t(filtered || f?.status !== "members" ? "nichtsGefunden" : "nochLeer")}</EmptyState>
             : <GroupedList>{data.entries.map((x) => <EntryRow key={x.id} x={x} />)}</GroupedList>}
           {pages > 1 && (
@@ -91,6 +111,13 @@ export default function Mitglieder() {
             </nav>
           )}
         </>
+      )}
+      {data?.canManage && (
+        <GroupedList title={t("werkzeuge.titel")}>
+          {data.canAdopt && <Row href="/mitglieder/uebernehmen" sub={t("werkzeuge.uebernehmenText")}>{t("uebernehmen.titel")}</Row>}
+          <Row href="/mitglieder/doppelte" sub={t("werkzeuge.doppelteText")}>{t("doppelte.titel")}</Row>
+          {me?.isAdmin && <Row href="/import?bereich=members" sub={t("werkzeuge.importText")}>{t("werkzeuge.import")}</Row>}
+        </GroupedList>
       )}
       <WhoSees>{t("werSieht")}</WhoSees>
     </Shell>
