@@ -162,6 +162,14 @@ test.describe("Verwaltung des Vereins", () => {
     await expect(rides).toBeChecked();
   });
 
+  test("Protokoll nennt, was geändert wurde", async ({ page }) => {
+    await login(page, users.admin);
+    const r = await page.request.post("/api/venues", { headers: { Origin: new URL(page.url()).origin }, data: { name: "Probehalle Protokoll", kind: "ice" } });
+    expect(r.status()).toBe(201);
+    await page.goto("/verwaltung/protokoll");
+    await expect(page.getByRole("main").getByText("Halle angelegt: Probehalle Protokoll")).toBeVisible();
+  });
+
   test("Person: Name führt zur eigenen Seite mit Rollen und Teams", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/admin");

@@ -222,7 +222,13 @@ describe("M27: Einträge", () => {
     expect((await row(id))!.extra).toEqual({ [size]: "M", [key]: true });
     await admin.patch(`/address-entries/${id}`).send({ extra: { [key]: null } }).expect(200);
     await admin.patch(`/address-entries/${id}`).send({ extra: { [ids.clubId]: "x" } }).expect(404);
+    await admin.patch(`/entry-fields/${key}`).send({ name: "Kabinenschlüssel" }).expect(200);
     await admin.delete(`/entry-fields/${size}`).expect(204);
+    // #430: Das Protokoll nennt Feld und Person, gespeichert ist von der Person nur die Kennung.
+    const log = (await admin.get("/admin/audit?category=club&limit=100").expect(200)).body.entries as { op: string; object: string | null }[];
+    expect(log.filter((e) => e.op?.startsWith("member-field:")).map((e) => [e.op, e.object])).toEqual([["member-field:delete", "Größe"], ["member-field:update", "Kabinenschlüssel"], ["member-field:add", "Schlüssel"], ["member-field:add", "Größe"]]);
+    expect(log.find((e) => e.op === "entry:update")!.object).toBe("Mia Muster");
+    expect(await audit("member:manage")).not.toHaveProperty("name");
     expect((await row(id))!.extra).toEqual({});
     await db.insert(s.entryFields).values(Array.from({ length: 29 }, (_, i) => ({ clubId: ids.clubId, name: `F${i}`, type: "text" as const })));
     await field({ name: "Zu viel", type: "text" }, 400);

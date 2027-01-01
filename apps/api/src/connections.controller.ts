@@ -119,9 +119,11 @@ export class ConnectionsController {
   @HttpCode(204)
   async remove(@Param("id", uuidPipe()) id: string, @Req() req: ActorRequest) {
     const a = this.admin(req);
-    await writeWithAudit(this.db, a, "club:settings", { op: "connection_delete", connectionId: id }, async (tx) => {
-      const gone = await tx.delete(s.connections).where(and(eq(s.connections.id, id), eq(s.connections.clubId, a.clubId))).returning({ id: s.connections.id });
-      if (!gone.length) throw new NotFoundException();
+    const subject: Record<string, unknown> = { op: "connection_delete", connectionId: id };
+    await writeWithAudit(this.db, a, "club:settings", subject, async (tx) => {
+      const [gone] = await tx.delete(s.connections).where(and(eq(s.connections.id, id), eq(s.connections.clubId, a.clubId))).returning({ name: s.connections.name });
+      if (!gone) throw new NotFoundException();
+      subject.name = gone.name;
     });
   }
 

@@ -32,7 +32,10 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await login(page, users.coach);
     await page.goto("/leistung");
     await expect(page.getByRole("heading", { name: "Wellness-Check-in" })).toBeVisible();
-    await page.getByLabel("Uhrzeit").fill(berlinTime(new Date(Date.now() - 2 * 60_000)));
+    // Weit genug zurück, dass Ben bei der Öffnung noch in der U11 ist: Im Gesamtlauf wechselt er Minuten vorher (teamalltag.spec.ts).
+    // Kurz nach Mitternacht höchstens bis 00:00, der Check-in beginnt erst heute.
+    const now = berlinTime(new Date()), earlier = berlinTime(new Date(Date.now() - 30 * 60_000));
+    await page.getByLabel("Uhrzeit").fill(earlier < now ? earlier : "00:00");
     await page.getByRole("button", { name: "Check-in einrichten" }).click();
     await expect(page.getByText(/^0 von \d+ eingewilligt$/)).toBeVisible();
 

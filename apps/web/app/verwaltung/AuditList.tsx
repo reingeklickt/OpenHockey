@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { isModuleId, MODULES, type AdminAuditEntry } from "@openhockey/shared";
+import { auditObjectMissing, isModuleId, MODULES, type AdminAuditEntry } from "@openhockey/shared";
 import { fmt } from "../../lib/api";
 import { GroupedList, Row } from "../../lib/ui";
 import { ROLE_L } from "../../lib/labels";
@@ -11,6 +11,7 @@ const ROLES = ROLE_L as Readonly<Record<string, string>>;
 /** Einträge des Protokolls: was geschah, darunter wer und wann. Vorgänge ohne eigenen Satz heißen wie ihr Bereich. `ofPerson`: auf der Seite der Person, ihr Name steht dort schon. */
 export function AuditList({ title, entries, tz, ofPerson }: { title?: string; entries: AdminAuditEntry[]; tz: string; ofPerson?: boolean }) {
   const t = useTranslations("protokoll");
+  const ti = useTranslations("datenimport");
   const text = (e: AdminAuditEntry) => {
     // Punkte und Doppelpunkte trennen in Sprachdateien Ebenen bzw. sind dort unüblich: „club-role:add“ → „club_role_add“.
     const key = (x: string) => x.replace(/[^a-z]+/gi, "_");
@@ -26,7 +27,8 @@ export function AuditList({ title, entries, tz, ofPerson }: { title?: string; en
   return (
     <GroupedList title={title}>
       {entries.map((e) => {
-        const about = [!ofPerson && e.person?.name, e.player, e.team, e.group].filter(Boolean).join(", ");
+        const object = e.op === "data_import" && e.object ? ti(`arten.${e.object as "teams"}.name`) : e.object;
+        const about = [!ofPerson && e.person?.name, e.player, object, e.team, e.group].filter(Boolean).join(", ") || (auditObjectMissing(e) ? t("ohneAngabe") : "");
         return <Row key={e.id} sub={t("werWann", { who: e.actor ?? t("system"), when: fmt(e.at, tz) })}>{text(e)}{about && `: ${about}`}</Row>;
       })}
     </GroupedList>
