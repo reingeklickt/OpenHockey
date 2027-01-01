@@ -50,6 +50,9 @@ interface Reminders { rsvpHours: number; helperHours: number; openHours: number;
 /** Vorlaufzeiten der Erinnerungen (Stunden vor dem Termin, 0 = aus). Gesendet wird nur tagsüber in Vereinszeit. */
 export function ReminderSettings() {
   const tr = useTranslations("einstellungen");
+  const me = useMe();
+  // Ohne das Modul „Helferdienste“ gibt es nur die Erinnerung an die Zusage; die anderen Werte bleiben gespeichert.
+  const duties = !!me?.modules.includes("duties");
   const [cur, setCur] = useState<Reminders | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [changed, setChanged] = useState(false);
@@ -66,14 +69,14 @@ export function ReminderSettings() {
       <Surface as="form" className={s.form} onInput={() => setChanged(true)} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        const body = { rsvpHours: Number(f.get("rsvpHours")), helperHours: Number(f.get("helperHours")), openHours: Number(f.get("openHours")) };
+        const body = { rsvpHours: Number(f.get("rsvpHours")), helperHours: Number(f.get("helperHours") ?? cur.helperHours), openHours: Number(f.get("openHours") ?? cur.openHours) };
         setMsg(null);
         try { setCur(await api("/club/reminders", { method: "PUT", body })); setChanged(false); setMsg({ ok: true, text: tr("gespeichert") }); } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
       }}>
         <div className={s.three}>
           {num("rsvpHours", tr("zusageFehlt"), tr("elternSpieler"))}
-          {num("helperHours", tr("deinDienst"), tr("eingetragene"))}
-          {num("openHours", tr("offeneDienste"), tr("denTrainerstab"))}
+          {duties && num("helperHours", tr("deinDienst"), tr("eingetragene"))}
+          {duties && num("openHours", tr("offeneDienste"), tr("denTrainerstab"))}
         </div>
         <Actions><Button variant="primary" type="submit" isDisabled={!changed}>{tr("speichern")}</Button></Actions>
         <p className={s.hint}>{tr("erinnerungenGehenNurZwischen")}</p>
