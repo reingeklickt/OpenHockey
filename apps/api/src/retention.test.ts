@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -48,6 +48,23 @@ describe("Löschfristen", () => {
     const r = await runRetention(db);
     expect(r.archived).toBe(0);
     expect(r.deactivated).toBe(0);
+  });
+
+  it("Reste anonymisierter Spieler (in einer älteren Version anonymisiert) gehen, andere Spieler behalten alles (QA 01.01.)", async () => {
+    const { clubId } = ids;
+    const mk = async (firstName: string, anonymizedAt: Date | null) => {
+      const [p] = await db.insert(s.players).values({ clubId, firstName, lastName: "", birthDate: "2010-01-01", anonymizedAt }).returning();
+      await db.insert(s.playerPasses).values({ clubId, playerId: p!.id, association: "Reste", number: firstName });
+      await db.insert(s.careerEntries).values({ playerId: p!.id, kind: "honour", title: "Pokal", enteredBy: "club" });
+      await db.insert(s.careerSections).values({ clubId, playerId: p!.id, sectionId: "a", clubName: "EC Früher", content: {} as never, updatedOnSource: new Date() });
+      return p!.id;
+    };
+    const gone = await mk("Gelöscht", new Date()), stays = await mk("Bleibt", null);
+    const left = async (id: string) => (await Promise.all([s.playerPasses, s.careerEntries, s.careerSections].map((t) => db.select({ id: t.id }).from(t).where(eq(t.playerId, id))))).map((r) => r.length);
+    expect((await runRetention(db)).leftovers).toBe(3);
+    expect(await left(gone)).toEqual([0, 0, 0]);
+    expect(await left(stays)).toEqual([1, 1, 1]);
+    await db.delete(s.players).where(inArray(s.players.id, [gone, stays]));
   });
 
   it("Audit-Log: normale Einträge nach 365 Tagen weg, Nachweise bis Ende des 3. Folgejahres", async () => {

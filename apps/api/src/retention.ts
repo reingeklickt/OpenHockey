@@ -46,7 +46,7 @@ const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE c
   OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
-export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; vital: number; vitalLog: number; sensitiveLog: number; health: number; healthLog: number; fitnessStatus: number; videos: number; measures: number; assessments: number; partners: number; passes: number; partnerContacts: number; addressEntries: number; guardianLinks: number; archived: number; unarchived: number; deactivated: number }
+export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; vital: number; vitalLog: number; sensitiveLog: number; health: number; healthLog: number; fitnessStatus: number; videos: number; measures: number; assessments: number; partners: number; passes: number; leftovers: number; partnerContacts: number; addressEntries: number; guardianLinks: number; archived: number; unarchived: number; deactivated: number }
 
 /** v0.9.0 Teil K: abgebrochene Uploads (Status „uploading“) gelten nach so vielen Tagen als aufgegeben. */
 export const VIDEO_UPLOAD_ABANDON_DAYS = 2;
@@ -97,6 +97,12 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
   const passes = await db.delete(s.playerPasses)
     .where(lt(s.playerPasses.validTo, new Date(now.getTime() - PASS_RETENTION_DAYS * DAY).toISOString().slice(0, 10)))
     .returning({ id: s.playerPasses.id });
+
+  // QA 01.01.: Nach „Zurück auf die alte Version“ anonymisiert der Verein mit einem Stand, der Pässe und Karriere nicht kennt. Die Reste
+  // fänden sonst niemand mehr, und die Passnummer bliebe belegt.
+  let leftovers = 0;
+  for (const t of [s.playerPasses, s.careerEntries, s.careerSections]) leftovers += (await db.delete(t)
+    .where(inArray(t.playerId, db.select({ id: s.players.id }).from(s.players).where(isNotNull(s.players.anonymizedAt)))).returning({ id: t.id })).length;
 
   // M13: Zeilen je Spieler weg; `events.attendance_present/total` bleiben als anonyme Zahl.
   const attendanceBefore = new Date(now.getTime() - ATTENDANCE_RETENTION_DAYS * DAY);
@@ -229,5 +235,5 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, sensitiveLog: sensitiveLog.length, health, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, assessments: assessments.length, partners: partners.length, passes: passes.length, partnerContacts: partnerContacts.length, ...addressBook, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, sensitiveLog: sensitiveLog.length, health, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, assessments: assessments.length, partners: partners.length, passes: passes.length, leftovers, partnerContacts: partnerContacts.length, ...addressBook, archived: archived.length, unarchived: unarchived.length, deactivated };
 }
