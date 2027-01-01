@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Download } from "lucide-react";
 import { ADDRESS_EXPORT_FIELDS, type BulkChange, type EntryStatus } from "@openhockey/shared";
 import { api, ApiError, saveFile } from "../../lib/api";
@@ -111,8 +111,10 @@ export function BulkPanel({ filter, settings, today, onClose, onDone }: { filter
   const [busy, setBusy] = useState(false);
   const what = kind.split("-")[0] as keyof typeof items;
   const chosen = JSON.stringify(body(filter));
-  // Andere Auswahl oder andere Angaben: Die Vorschau gilt nicht mehr.
-  useEffect(() => { setPreview(null); }, [chosen]);
+  // Andere Auswahl oder andere Angaben: Die Vorschau gilt nicht mehr, auch keine, die noch unterwegs ist.
+  const run = useRef(0);
+  const reset = useCallback(() => { run.current++; setPreview(null); }, []);
+  useEffect(reset, [chosen, reset]);
 
   function change(f: FormData): BulkChange {
     const id = String(f.get("id"));
@@ -127,9 +129,10 @@ export function BulkPanel({ filter, settings, today, onClose, onDone }: { filter
   }
   async function send(c: BulkChange, checksum?: string) {
     setBusy(true); setError("");
+    const mine = run.current;
     try {
       const result = await api<BulkResult>("/address-entries/bulk", { method: "POST", body: { filter: body(filter), change: c, ...(checksum ? { checksum } : {}) } });
-      if (result.applied) { toast.show(t("sammeln.fertig", { n: result.count })); onDone(); onClose(); } else setPreview({ result, change: c });
+      if (result.applied) { toast.show(t("sammeln.fertig", { n: result.count })); onDone(); onClose(); } else if (mine === run.current) setPreview({ result, change: c });
     } catch (e) { if (e instanceof ApiError && e.status === 409) setPreview(null); setError((e as Error).message); }
     setBusy(false);
   }
@@ -138,7 +141,7 @@ export function BulkPanel({ filter, settings, today, onClose, onDone }: { filter
   return (
     <Section title={t("sammeln.titel")}>
       <p className={v.lead}>{t("sammeln.text")}</p>
-      <Surface as="form" className={v.form} onSubmit={submit} onChange={() => setPreview(null)} aria-label={t("sammeln.titel")}>
+      <Surface as="form" className={v.form} onSubmit={submit} onChange={reset} aria-label={t("sammeln.titel")}>
         <SelectField label={t("sammeln.was")} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
           {kinds.map((k) => <option key={k} value={k}>{t(`sammeln.art.${k}`)}</option>)}
         </SelectField>

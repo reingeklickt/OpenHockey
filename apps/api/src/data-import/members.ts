@@ -109,7 +109,7 @@ export const members: ImportKind = {
       if (group.length < 2) { ctx.warn(row, `Familie ${row.get("familie").slice(0, 60)}: nur eine Person in der Datei, keine Familie angelegt`); continue; }
       if (have.length > 1) { ctx.warn(row, `Familie ${row.get("familie").slice(0, 60)}: Die Personen gehören schon zu verschiedenen Familien, das bleibt so`); continue; }
       const familyId = have[0] ?? (await tx.insert(s.families).values({ clubId, name: row.get("familie") }).returning({ id: s.families.id }))[0]!.id;
-      await tx.update(e).set({ familyId }).where(inArray(e.id, join.map((g) => g.entryId)));
+      await tx.update(e).set({ familyId }).where(and(inArray(e.id, join.map((g) => g.entryId)), isNull(e.familyId)));
       for (const g of join) if (g.result === "exists") { ctx.counts.exists--; ctx.counts.updated++; }
     }
 
@@ -151,7 +151,13 @@ export const members: ImportKind = {
     }
 
     /** Nur leere Angaben füllen. Die Anschrift gehört zusammen: Eine halbe aus zwei Quellen wäre falsch. */
-    async function complete(tx: Tx, row: ImportRow, k: Known, x: MemberRow): Promise<{ id: string; is: "updated" | "exists" }> {
+    async function complete(tx: Tx, row: ImportRow, found: Known, x: MemberRow): Promise<{ id: string; is: "updated" | "exists" }> {
+      // Gesperrt neu lesen: Seit dem Einlesen kann jemand den Eintrag geändert haben oder eine frühere Zeile ihn ergänzt.
+      const [now] = await tx.select({
+        birthDate: e.birthDate, playerId: e.playerId, memberNumber: e.memberNumber, street: e.street, postalCode: e.postalCode, city: e.city, email: e.email, phone: e.phone, gender: e.gender, extra: e.extra,
+      }).from(e).where(eq(e.id, found.id)).for("update");
+      if (!now) throw new RowError("Inzwischen hat sich etwas geändert. Bitte die Vorschau neu laden.");
+      const k = { ...found, ...now, birthDate: now.playerId ? found.birthDate : now.birthDate };
       const extra = Object.fromEntries(Object.entries(x.extra).filter(([id]) => k.extra[id] === undefined));
       const set: Partial<typeof e.$inferInsert> = {
         ...(!k.street && !k.postalCode && !k.city && (x.address.street || x.address.postalCode || x.address.city) ? { ...x.address, country: x.country } : {}),

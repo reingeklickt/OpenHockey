@@ -104,6 +104,12 @@ describe("M27 B: Import", () => {
     expect(await periods(id)).toEqual([{ type: "Aktiv", from: day(-400), to: null }]);
   });
 
+  it("zwei Zeilen zum selben Eintrag: Was die erste gefüllt hat, überschreibt die zweite nicht", async () => {
+    const id = await member({ birthDate: "2013-03-14", memberNumber: "9" });
+    await csvSend("mitgliedsnummer;vorname;nachname;geburtsdatum;telefon\n9;Mia;Muster;;+49 000 1\n;Mia;Muster;14.03.2013;+49 000 2", true).expect(200);
+    expect((await row(id))!.phone).toBe("+49 000 1");
+  });
+
   it("vor 3 Jahren ausgetreten wird übersprungen, vor 3 Monaten nicht; ein Kennzeichen hält auch den alten", async () => {
     const head = "vorname;nachname;geburtsdatum;mitgliedsart;eintritt;austritt;kennzeichen\n";
     const r = (await csvSend(`${head}Alt;Weg;01.01.1980;Aktiv;${day(-3000)};${day(-3 * 365)};\nKurz;Weg;01.01.1980;Aktiv;${day(-3000)};${day(-90)};\nAlt;Sponsor;01.01.1980;Aktiv;${day(-3000)};${day(-3 * 365)};Sponsor`, true).expect(200)).body;
