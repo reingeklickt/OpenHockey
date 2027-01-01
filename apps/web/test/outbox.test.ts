@@ -18,6 +18,7 @@ vi.mock("../lib/api", () => ({
 
 const { discard, enqueue, flush, list, onSentElsewhere } = await import("../lib/outbox");
 const { ApiError } = await import("../lib/api");
+const { rsvpScope } = await import("../lib/rsvp-queue");
 const reset = async () => { await clear(createStore("openhockey-outbox", "requests")); sent.length = 0; bodies.length = 0; onSend = null; revisionOf = () => 1; };
 
 describe("outbox.flush", () => {
@@ -313,6 +314,18 @@ describe("outbox bei Speicherfehlern", () => {
     expect(sent).toEqual(["/a"]);
     expect(await list("s")).toMatchObject([{ failed: { status: 409 } }]);
   });
+});
+
+// #432: Dieselbe Zusage in einem anderen Konto oder Verein ist ein eigener Eintrag.
+it("Verwerfen trifft nur das eigene Konto und den eigenen Verein", async () => {
+  await reset();
+  const me = (user: string, club: string) => rsvpScope({ user: { id: user }, activeClubId: club } as Parameters<typeof rsvpScope>[0])!;
+  const scopes = [me("u1", "c1"), me("u2", "c1"), me("u1", "c2")];
+  for (const s of scopes) await enqueue(s, "e:p", { method: "PUT", path: "/x", body: { status: "no" } });
+  const [shown] = await list(scopes[0]!);
+  expect(await discard(scopes[0]!, "e:p", shown)).toBe(true);
+  expect(await Promise.all(scopes.map(async (s) => (await list(s)).length))).toEqual([0, 1, 1]);
+  await reset();
 });
 
 // Ein anderes Fenster hat das Löschen schon gesendet und ist zu, bevor es Bescheid geben konnte: Der Server antwortet 404.

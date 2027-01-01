@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, type Me } from "./api";
-import { discard, enqueue, flush, list } from "./outbox";
+import { discard, enqueue, flush, list, type OutboxEntry } from "./outbox";
 
 /**
  * Zusagen ohne Netz (Plan-Design-Review D5) in der gemeinsamen Warteschlange. Der Bereich gehört zu Konto und Verein:
@@ -41,9 +41,11 @@ export function useRsvpQueue(me: Me | null, onSettled: RsvpSettled, eventId?: st
     if (!scope) return;
     const mine = (key: string) => !eventId || key.startsWith(`${eventId}:`);
     const r = await flush(scope).catch(() => null);
-    const left = await list(scope).catch(() => []);
-    const failed = left.filter((x) => x.failed && mine(x.id));
-    for (const e of failed) await discard(scope, e.id).catch(() => {});
+    let left: OutboxEntry[] = await list(scope).catch(() => []);
+    // Nur die gelesene Ablehnung entfernen und melden. Hat ein anderes Fenster inzwischen neu geantwortet, gilt dessen Antwort (#432).
+    const rejected = left.filter((x) => x.failed && mine(x.id)), failed: OutboxEntry[] = [];
+    for (const e of rejected) if (await discard(scope, e.id, e).catch(() => true)) failed.push(e);
+    if (failed.length < rejected.length) left = await list(scope).catch(() => left);
     setQueued(new Map(left.filter((x) => !x.failed).map((x) => [x.id, (x.request.body as { status: string }).status])));
     const sent = (r?.sent ?? []).filter((x) => mine(x.id)).map((x) => x.response as RsvpResult);
     if (sent.length || failed.length) settled.current(sent, failed.at(-1)?.failed?.message ?? null);
