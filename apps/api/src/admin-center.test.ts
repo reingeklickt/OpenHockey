@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { eq } from "drizzle-orm";
+import { eq, inArray, ne } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { ADMIN_AUDIT, auditObjectMissing, type AdminAuditAction, type AdminAuditEntry } from "@openhockey/shared";
 import de from "@openhockey/shared/messages/de.json";
@@ -12,6 +12,7 @@ import { appModule } from "./app.module";
 import { resendAdminInvite } from "./club-create";
 import { loadConfig } from "./config";
 import { anonymizePlayer } from "./privacy.controller";
+import { runRetention } from "./retention";
 import { hashToken } from "./secret-token";
 import { setupApp } from "./setup";
 
@@ -286,5 +287,52 @@ describe("Verwaltung", () => {
     expect((await people())[0]!.person?.name).toBe("Greta Eingetragen");
     await db.transaction((tx) => anonymizePlayer(tx, player!.id, null));
     expect((await people())[0]).toMatchObject({ action: "user:invite", person: null });
+  });
+
+  it("#456: Einladungen früher anonymisierter Athleten verlieren Name und E-Mail nachträglich, in jedem Verein; sonst ändert sich nichts", async () => {
+    const admin = await login("admin@dummy.test");
+    const [foreign] = await db.select().from(s.clubs).where(ne(s.clubs.id, clubId));
+    const mk = async (club: string, anonymizedAt: Date | null) => (await db.insert(s.players).values({ clubId: club, firstName: anonymizedAt ? "Gelöscht" : "Aktiv", lastName: "", birthDate: "2009-01-01", anonymizedAt }).returning())[0]!.id;
+    const gone = await mk(clubId, tick()), active = await mk(clubId, null), goneThere = await mk(foreign!.id, tick());
+    const actorId = await userId("trainer@dummy.test");
+    const old = (x: object) => ({ clubRole: null, teams: [], players: [], ...x });
+    const add = async (club: string, action: string, subject: object) => (await db.insert(s.auditLog).values({ clubId: club, actorId, action, subject, at: tick() }).returning())[0]!.id;
+    // Bis v0.13.0 nur mit E-Mail, danach auch mit Namen; die Anonymisierung war jeweils schon abgeschlossen.
+    const clean = [
+      await add(clubId, "user:invite", old({ email: "rest.alt@dummy.test", playerSelfId: gone, userId: actorId })),
+      await add(clubId, "user:invite", old({ email: "rest.neu@dummy.test", name: "Rest Neu", playerSelfId: gone })),
+      await add(clubId, "invitation:decline", { invitationId: active, email: "rest.neu@dummy.test", name: "Rest Neu", playerSelfId: gone }),
+      await add(foreign!.id, "user:invite", old({ email: "rest.dort@dummy.test", playerSelfId: goneThere })),
+    ];
+    const kept = [
+      await add(clubId, "user:invite", old({ email: "aktiv@dummy.test", name: "Aktiv Eingeladen", playerSelfId: active })),
+      await add(clubId, "user:invite", old({ email: "normal@dummy.test", playerSelfId: null })),
+      await add(clubId, "user:invite", old({ email: "elternteil@dummy.test", name: "Ein Elternteil", players: [gone], playerSelfId: null })),
+      await add(clubId, "invitation:decline", { invitationId: active }),
+      await add(clubId, "group:manage", { op: "group:create", name: "Gruppe Rest", playerSelfId: gone }),
+    ];
+    const rows = async () => new Map((await db.select().from(s.auditLog)).map((r) => [r.id, r]));
+    const users = async () => db.select({ id: s.users.id, name: s.users.name, email: s.users.email }).from(s.users).orderBy(s.users.id);
+    const shown = async () => JSON.stringify((await admin.get("/admin/audit?category=people").expect(200)).body) + (await admin.get("/admin/audit/export").expect(200)).text;
+    expect(await shown()).toContain("rest.alt@dummy.test");
+
+    const before = await rows(), accounts = await users();
+    expect((await runRetention(db)).invitationNames).toBe(4);
+    const after = await rows();
+    for (const [id, r] of before) {
+      const { name: _n, email: _e, ...rest } = r.subject as Record<string, unknown>;
+      expect(after.get(id)).toEqual(clean.includes(id) ? { ...r, subject: rest } : r);
+    }
+    expect(after.size).toBe(before.size);
+    expect(await users()).toEqual(accounts);
+    const page = await shown();
+    expect(page).not.toMatch(/rest\.|Rest Neu/);
+    for (const x of ["Aktiv Eingeladen", "normal@dummy.test", "Ein Elternteil", "Gruppe Rest"]) expect(page).toContain(x);
+
+    const settled = await rows(); // enthält auch den Nachweis des CSV-Abrufs
+    expect((await runRetention(db)).invitationNames).toBe(0);
+    expect(await rows()).toEqual(settled);
+    await db.delete(s.auditLog).where(inArray(s.auditLog.id, [...clean, ...kept]));
+    await db.delete(s.players).where(inArray(s.players.id, [gone, active, goneThere]));
   });
 });

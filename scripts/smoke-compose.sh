@@ -152,6 +152,9 @@ psql_q "with t as (select id, club_id from teams limit 1),
   p as (insert into players (club_id, first_name, last_name, birth_date, anonymized_at) select club_id, 'Gelöscht', '', '2014-01-01', now() from t returning id)
   insert into transfer_requests (player_id, from_team_id, to_team_id, requested_by, status, decided_at, note)
   select p.id, t.id, t.id, (select id from users limit 1), 'approved', now(), 'Rest-Altbestand' from p, t" >/dev/null
+# Ebenso (#456) die E-Mail der früheren Einladung zum eigenen Konto im Protokoll.
+psql_q "insert into audit_log (club_id, action, subject) select club_id, 'user:invite', jsonb_build_object('email', 'rest-altbestand@example.org', 'playerSelfId', id) from players where anonymized_at is not null" >/dev/null
+[ "$(psql_q "select count(*) from audit_log where subject->>'email' = 'rest-altbestand@example.org'")" = "1" ] || { echo "Altbestand für Einladungen nicht angelegt"; exit 1; }
 [ "$(psql_q "select count(*) from transfer_requests where note = 'Rest-Altbestand'")" = "1" ] || { echo "Altbestand für Teamwechsel nicht angelegt"; exit 1; }
 
 # 7. Sicherung: Datei vorhanden, nicht leer, enthält den Migrationsstand (Schema drizzle)
@@ -177,6 +180,7 @@ if scripts/restore.sh "$broken" --yes; then echo "restore.sh mit kaputtem Inhalt
 scripts/restore.sh "$file" --yes
 [ "$(psql_q "select first_name from players where id = '$erased'")" = "Gelöscht" ] || { echo "Wiederherstellung: gelöschter Spieler ist wieder da"; exit 1; }
 [ "$(psql_q "select count(*) || ' ' || count(note) from transfer_requests where status = 'approved' and player_id in (select id from players where anonymized_at is not null)")" = "1 0" ] || { echo "Wiederherstellung: Notiz am Teamwechsel eines früher anonymisierten Athleten ist noch da"; exit 1; }
+[ "$(psql_q "select count(*) || ' ' || count(subject->>'email') from audit_log where action = 'user:invite' and subject->>'playerSelfId' in (select id::text from players where anonymized_at is not null)")" = "1 0" ] || { echo "Wiederherstellung: Einladung eines früher anonymisierten Athleten nennt noch die E-Mail"; exit 1; }
 [ "$(psql_q "select count(*) from audit_log where action = 'privacy:erase' and subject->>'playerId' = '$erased'")" = "1" ] || { echo "Wiederherstellung: Nachweis der Löschung fehlt"; exit 1; }
 [ "$(psql_q "select count(*) from sessions")" = "0" ] || { echo "Wiederherstellung: alte Sitzungen gelten wieder"; exit 1; }
 [ -z "$(docker compose exec -T backup sh -c 'ls /backups/pending | grep erasures')" ] || { echo "Wiederherstellung: Löschliste liegt noch da"; exit 1; }
