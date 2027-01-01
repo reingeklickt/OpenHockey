@@ -96,12 +96,14 @@ export async function addressEntryExport(q: Db | Tx, where: SQL, forParent: stri
     const requests = (await requestsOf(q, e.id)).map(({ id: _, wanted, type, area, ...r }) => ({ ...r, wanted: { ...wanted, typeId: undefined, areaId: undefined, type: type ?? undefined, area: area ?? undefined } }));
     const consents = await q.select({ purpose: s.consentPurposes.name, text: s.entryConsents.text, textVersion: s.entryConsents.textVersion, bySelf: s.entryConsents.bySelf, grantedAt: s.entryConsents.grantedAt, revokedAt: s.entryConsents.revokedAt })
       .from(s.entryConsents).innerJoin(s.consentPurposes, eq(s.consentPurposes.id, s.entryConsents.purposeId)).where(eq(s.entryConsents.entryId, e.id)).orderBy(s.entryConsents.grantedAt);
+    const applications = await q.select({ appliedAt: s.entryApplications.appliedAt, confirmations: s.entryApplications.confirmations, textVersion: s.entryApplications.textVersion, statutes: s.applicationTexts.statutes, privacy: s.applicationTexts.privacy })
+      .from(s.entryApplications).innerJoin(s.applicationTexts, and(eq(s.applicationTexts.clubId, s.entryApplications.clubId), eq(s.applicationTexts.version, s.entryApplications.textVersion))).where(eq(s.entryApplications.entryId, e.id)).orderBy(s.entryApplications.appliedAt);
     const contact = { street: e.street, postalCode: e.postalCode, city: e.city, country: e.country, email: e.email, phone: e.phone };
     const finance = await financeExport(q, e.id, forParent !== null);
     out.push({
       club, name, birthDate, gender: e.gender, ...(forParent && !(await seesContact(q, e, forParent)) ? { address: HIDDEN } : contact), memberNumber: e.memberNumber,
       family, addressHidden: e.hideAddress, memberships, areas, labels, guardians: guardians.map((x) => x.name), guardianOf: guardianOf.map((x) => x.name),
-      fields: fields.map((f) => ({ name: f.name, value: e.extra[f.id] })), requests, consents, inactiveSince: e.inactiveSince, deletesOn: deletesOn(e.inactiveSince), finance, createdAt: e.createdAt, updatedAt: e.updatedAt, auditEvents,
+      fields: fields.map((f) => ({ name: f.name, value: e.extra[f.id] })), requests, consents, applications, inactiveSince: e.inactiveSince, deletesOn: deletesOn(e.inactiveSince), finance, createdAt: e.createdAt, updatedAt: e.updatedAt, auditEvents,
     });
   }
   return out;

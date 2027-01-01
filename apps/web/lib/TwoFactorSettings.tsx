@@ -1,22 +1,13 @@
 "use client";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Copy } from "lucide-react";
-import { encode } from "uqr";
 import { api, type Me } from "./api";
+import { QrCode } from "./QrCode";
 import { Actions, Button, Field, Notice, Section, StatusPill, Surface, useConfirm } from "./ui";
 import s from "./settings.module.css";
 
 interface Setup { uri: string; backupCodes: string[] }
-
-/** QR-Code als ein Pfad (Bibliothek `uqr`). Immer dunkel auf hell, auch im Dunkelmodus: viele Kameras lesen es sonst nicht. */
-function QrCode({ text, label }: { text: string; label: string }) {
-  const { size, d } = useMemo(() => {
-    const q = encode(text, { border: 3 });
-    return { size: q.size, d: q.data.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ""))).join("") };
-  }, [text]);
-  return <svg className={s.qr} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges"><path d={d} /></svg>;
-}
 
 /**
  * #324: Zweiter Faktor (Code aus einer App) für das eigene Konto: einrichten in drei Schritten (Passwort, Code scannen und bestätigen,

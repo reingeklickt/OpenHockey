@@ -114,7 +114,7 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
   it("holt alles nach, mit ursprünglichem Zeitpunkt, und ändert beim zweiten Lauf nichts mehr", async () => {
     const list = await exportList();
     // Zwei Listen (abgebrochener Versuch plus neuer) werden aneinandergehängt.
-    expect(await applyErasures(backup.db, `${list}\n${list}\n`)).toEqual({ players: 2, accounts: 2, consents: 4, healthRecords: 1, assessments: 1, careerEntries: 1, careerSections: 1, addressEntries: 0, transferNotes: 1 });
+    expect(await applyErasures(backup.db, `${list}\n${list}\n`)).toEqual({ players: 2, accounts: 2, consents: 4, healthRecords: 1, assessments: 1, careerEntries: 1, careerSections: 1, addressEntries: 0, transferNotes: 1, applications: 0 });
     for (const n of ["Anna", "Ben"]) expect(await player(backup.db, pid[n]!)).toMatchObject({ firstName: "Gelöscht", anonymizedAt: at });
     expect((await player(backup.db, pid.Emil!)).firstName).toBe("Emil");
     expect((await backup.db.select().from(s.users).where(eq(s.users.id, parent)))[0]).toMatchObject({ name: "Gelöschtes Konto", email: `deleted+${parent}@invalid` });
@@ -135,7 +135,7 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
     expect(proofs).toHaveLength(7);
     expect(proofs.every((p) => p.at.getTime() === at.getTime())).toBe(true);
     expect(proofs.find((p) => p.action === "account:delete")!.actorId).toBeNull();
-    expect(await applyErasures(backup.db, list)).toEqual({ players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, transferNotes: 0 });
+    expect(await applyErasures(backup.db, list)).toEqual({ players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, transferNotes: 0, applications: 0 });
   });
 
   it("#446: Notiz eines schon in der Sicherung anonymisierten Athleten ist vor dem Start der App weg, mit und ohne Löschliste", async () => {

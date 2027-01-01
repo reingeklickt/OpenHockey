@@ -42,7 +42,7 @@ export interface AdminAuditEntry {
 const SELF_EXPLANATORY: Partial<Record<AdminAuditAction, true | readonly string[]>> = {
   "invitation:accept": true, "invitation:decline": true, "audit:export": true, "member:export": true, "privacy:erase": ["address"],
   "club:settings": ["age-limit", "appearance", "logo", "logo_delete", "reminders", "consent-text", "former-review", "profile-settings", "wellness-settings", "video-settings", "test_club_import", "member-settings"],
-  "player:manage": ["import"], "member:manage": ["adopt"],
+  "player:manage": ["import"], "member:manage": ["adopt", "application:accept", "application:decline", "application:delete"],
   // Zahler stehen hier bewusst ohne Namen; wer was gezahlt hat, steht in den Finanzen selbst.
   "finance:manage": ["settings", "tax-status:add", "tax-status:delete", "fiscal-year:add", "fiscal-year:update", "fiscal-year:delete", "hold:confirm", "party:add", "party:update", "file:add", "payment:add", "payment:payout", "payment:allocate", "payment:release", "payment:reverse", "draft:add", "draft:update", "draft:delete"],
 };

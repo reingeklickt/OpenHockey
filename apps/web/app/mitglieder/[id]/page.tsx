@@ -8,7 +8,7 @@ import { api, ApiError, useMe } from "../../../lib/api";
 import { Actions, Button, Field, Loading, LoadError, Notice, Shell, Surface, Toggle, WhoSees, useConfirm, useToast } from "../../../lib/ui";
 import { SaveForm } from "../../../lib/SaveForm";
 import { dayText, textOf } from "../../partner/parts";
-import { AddressFields, addressBody, addressLines, Choices, extraBody, ExtraFields, extraText, GenderField, ReachFields, reachBody, useMemberSettings, type MemberSettings } from "../parts";
+import { AddressFields, addressBody, addressLines, Choices, dayOf, extraBody, ExtraFields, extraText, GenderField, ReachFields, reachBody, useMemberSettings, type MemberSettings } from "../parts";
 import type { Detail } from "../detail";
 import { MemberArea } from "./member-area";
 import { Areas, Family, Guardians, Labels, Memberships, PlayerLink, type Act } from "./sections";
@@ -87,6 +87,7 @@ function Facts({ d, settings }: { d: Detail; settings: MemberSettings }) {
     [t("anschrift"), address.length ? address.map((l, i) => <span key={l}>{i > 0 && <br />}{l}</span>) : t("nichtHinterlegt")],
     [t("feld.email"), d.email ? <a href={`mailto:${d.email}`}>{d.email}</a> : t("nichtHinterlegt")],
     [t("feld.telefon"), d.phone ? <a href={`tel:${d.phone}`}>{formatPhone(d.phone)}</a> : t("nichtHinterlegt")],
+    ...(d.applications.length ? [[t("aufnahmeantrag"), d.applications.map((x) => <span key={x.appliedAt}>{t("aufnahmeantragText", { date: dayOf(x.appliedAt), version: x.textVersion, names: x.confirmations.map((c) => c.name).join(", ") })}</span>)] as [string, React.ReactNode]] : []),
     ...settings.fields.flatMap((f): [string, React.ReactNode][] => { const x = d.extra[f.id]; return x === undefined || x === null ? [] : [[f.name, extraText(f, x, t)]]; }),
   ];
   return (

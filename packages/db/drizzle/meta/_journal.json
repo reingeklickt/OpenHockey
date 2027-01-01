@@ -502,8 +502,15 @@
     {
       "idx": 71,
       "version": "7",
-      "when": 1798829365030,
-      "tag": "0071_finanzen",
+      "when": 1798822605769,
+      "tag": "0071_aufnahmeantrag",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798832821059,
+      "tag": "0072_finanzen",
       "breakpoints": true
     }
   ]
