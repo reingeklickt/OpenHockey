@@ -7,6 +7,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { accountDeleteSchema, bulkAnonymizeSchema, can, consentTextSchema, SENSITIVE_ACTIONS, SENSITIVE_METRIC_CATEGORIES, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
@@ -179,6 +180,8 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.update(s.parentPlayerLinks).set({ validTo: now }).where(and(eq(s.parentPlayerLinks.playerId, playerId), lte(s.parentPlayerLinks.validFrom, now),
     or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))));
   await tx.delete(s.parentPlayerLinks).where(and(eq(s.parentPlayerLinks.playerId, playerId), gt(s.parentPlayerLinks.validFrom, now)));
+  // Freitext entschiedener Anträge kann den Namen enthalten; der Antrag selbst bleibt ohne Namen.
+  await tx.update(s.transferRequests).set({ note: null }).where(eq(s.transferRequests.playerId, playerId));
   await tx.update(s.transferRequests).set({ status: "rejected", decidedBy: actorId, decidedAt: now, note: "Durch Löschung erledigt" })
     .where(and(eq(s.transferRequests.playerId, playerId), eq(s.transferRequests.status, "requested")));
   await tx.delete(s.playerNumbers).where(eq(s.playerNumbers.playerId, playerId));
@@ -237,7 +240,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
 
 /** Teile der Auskunft, die auch ein Admin bekommt. Positivliste: Ein neuer Bereich ist damit zuerst nur für die betroffene Person sichtbar. */
 const ADMIN_EXPORT_PARTS = [
-  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "passes", "careerEntries", "careerSections", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
+  "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "transferRequests", "passes", "careerEntries", "careerSections", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
   "parentLinks", "auditEvents", "pollAnswers", "attendance", "trainingPlans", "subgroups", "nominations", "lineups", "gameEvents", "measurements",
   "surveyAnswers", "videoMarkers", "videoTexts", "videoShares", "videoReviews", "measures", "assessments",
 ] as const;
@@ -283,6 +286,13 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
     .from(s.playerLoans).where(eq(s.playerLoans.playerId, id));
   const clubTransfers = await tx.select({ direction: s.playerClubTransfers.direction, otherClub: s.playerClubTransfers.otherClub, transferredOn: s.playerClubTransfers.transferredOn, note: s.playerClubTransfers.note })
     .from(s.playerClubTransfers).where(eq(s.playerClubTransfers.playerId, id));
+  // Anträge auf Teamwechsel, auch abgelehnte, ohne die Namen der Personen, die beantragt oder entschieden haben.
+  const fromTeam = alias(s.teams, "from_team");
+  const toTeam = alias(s.teams, "to_team");
+  const transferRequests = await tx.select({ fromTeam: fromTeam.name, toTeam: toTeam.name, status: s.transferRequests.status, requestedAt: s.transferRequests.createdAt,
+    decidedAt: s.transferRequests.decidedAt, effectiveAt: s.transferRequests.effectiveAt, note: s.transferRequests.note })
+    .from(s.transferRequests).innerJoin(fromTeam, eq(fromTeam.id, s.transferRequests.fromTeamId)).innerJoin(toTeam, eq(toTeam.id, s.transferRequests.toTeamId))
+    .where(eq(s.transferRequests.playerId, id)).orderBy(asc(s.transferRequests.createdAt)).limit(EXPORT_LIMIT);
   const careerEntries = (await careerEntriesOf(tx, id)).map(({ id: _id, ...e }) => e);
   const careerSections = (await careerSectionsOf(tx, id)).map(({ content, importedAt }) => ({ importedAt, ...content }));
   const passes = await tx.select({ association: s.playerPasses.association, number: s.playerPasses.number, validFrom: s.playerPasses.validFrom, validTo: s.playerPasses.validTo })
@@ -338,7 +348,7 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
       firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, hasOwnLogin: !!p.userId,
       position: p.position, shoots: p.shoots, heightCm: p.heightCm, weightKg: p.weightKg,
     },
-    jerseyNumbers: numbers, loans, clubTransfers, passes, careerEntries, careerSections,
+    jerseyNumbers: numbers, loans, clubTransfers, transferRequests: transferRequests.map((r) => ({ ...r, note: r.note && videoTexts.redactOthers(r.note) })), passes, careerEntries, careerSections,
     memberships, rsvps, availability, helperDuties, rides, consents,
     // Keine Namen anderer Eltern: nur Zeitraum und ob es die anfragende Person ist.
     parentLinks: links.map((l) => ({ from: l.from, to: l.to, you: l.parentUserId === by.userId })),

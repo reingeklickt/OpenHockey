@@ -15,6 +15,10 @@ Eine Migration (0065) ergänzt nur eine Spalte für den Rollenwechsel im Testsys
 ### Geändert
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
 
+### Behoben
+- Die Auskunft zu einem Spieler („Meine Daten“) enthält jetzt auch Anträge auf Teamwechsel, auch abgelehnte: von welchem in welches Team, Stand, Zeitpunkte und Notiz. Namen anderer Spieler in der Notiz sind geschwärzt; wer beantragt oder entschieden hat, steht nicht darin.
+- Beim Anonymisieren eines Spielers wird auch die Notiz an bereits entschiedenen Anträgen auf Teamwechsel gelöscht. Bisher blieb sie stehen und konnte seinen Namen enthalten.
+
 ## [0.13.0] - 2027-01-01
 
 Sechzehnte Alpha-Version: Vereinslogo und bis zu drei Vereinsfarben, der Spielerpass, eine Karrieredatei zum Mitnehmen beim Vereinswechsel und der vorbereitete Anschluss an Verbandssysteme. Dazu über 50 Korrekturen, vor allem beim Erfassen ohne Netz, bei Belastung, Leistungstests, Training und Video.

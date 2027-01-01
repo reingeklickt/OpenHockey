@@ -67,7 +67,7 @@ Fachbereiche lassen sich je Verein ein- und ausschalten (`packages/shared/src/mo
 |---|---|---|---|---|
 | Helferdienste | `helper_tasks`, `helper_signups` | ja (Datum, Team, Dienst) | künftige Dienste frei | künftige Dienste frei, vergangene ohne Namen |
 | Fahrgemeinschaften | `carpools`, `carpool_riders` | ja (angebotene Fahrten; Spieler: Mitfahrten) | künftige Fahrten gestrichen | künftige Fahrten gestrichen, vergangene ohne Namen |
-| Teamwechsel | `transfer_requests` | Teamzugehörigkeiten ja, Anträge nein | nicht betroffen (gehört zum Spieler) | Name als Antragsteller entfällt mit dem Konto; beim Anonymisieren des Spielers werden offene Anträge beendet |
+| Teamwechsel | `transfer_requests` | ja (Teamzugehörigkeiten; Anträge mit Teams, Stand, Zeitpunkten und Notiz, Namen anderer Spieler geschwärzt) | nicht betroffen (gehört zum Spieler) | Name als Antragsteller entfällt mit dem Konto; beim Anonymisieren des Spielers werden offene Anträge beendet und die Notizen aller Anträge gelöscht |
 | Kontaktliste | `person_profiles` | ja | Zeile des Vereins gelöscht | gelöscht |
 | Hallen und Eiszeiten | `venues`, `ice_slots` | keine Personendaten | nicht betroffen | nicht betroffen |
 | Kalender-Abo | `calendar_feeds` | ja (ohne Link) | gelöscht | gelöscht |
