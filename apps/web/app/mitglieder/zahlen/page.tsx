@@ -60,7 +60,7 @@ export default function Zahlen() {
         {data.total === 0 ? <EmptyState icon={ChartColumn}>{t("niemand")}</EmptyState> : (
           <div className={m.groups}>
             {GROUPS.map((g) => data[g].length > 0 && (
-              <Surface key={g}>
+              <div key={g}><Surface>
                 <table className={m.figures}>
                   <caption>{t(`nach.${g}`)}</caption>
                   <tbody>{data[g].map((x) => (
@@ -72,7 +72,7 @@ export default function Zahlen() {
                   ))}</tbody>
                 </table>
                 {g === "area" && <p className={m.hint}>{t("mehrfach")}</p>}
-              </Surface>
+              </Surface></div>
             ))}
           </div>
         )}

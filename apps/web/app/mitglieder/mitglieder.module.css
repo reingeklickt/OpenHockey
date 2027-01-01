@@ -52,5 +52,4 @@
 .year { margin: 0 0 var(--space-sm); }
 .year summary { min-height: 44px; padding: var(--space-sm) 0; font-weight: 600; cursor: pointer; }
 .groups { display: grid; gap: var(--space-md); margin: 0 0 var(--space-lg); }
-.groups > * { margin: 0; }
 @media (min-width: 640px) { .groups { grid-template-columns: 1fr 1fr; align-items: start; } }
