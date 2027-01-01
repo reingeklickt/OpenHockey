@@ -69,4 +69,5 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 | M23, letzter Teil | erstes eingebautes Verbandssystem (hockeydata), sobald Zugang und Zustimmung der Liga vorliegen ([Plan](M23-Plan.md)) |
 | M26 | Vereinskonto: Anmeldung mit Google Workspace oder Microsoft 365, Termine aller Teams im Vereinskalender; einzeln einschaltbar, Standard aus ([Plan](M26-Plan.md)) |
 | M27 | Mitglieder und Adressen: Kartei mit Anschrift, Familien und Zeiträumen, Import und Export, Mitgliederbereich, Online-Aufnahmeantrag, Mitgliederzahlen ([Plan](Mitglieder-Plan.md)) |
+| M28 | Saisonplanung: Trainingsart und Minuten je Termin, Soll und Ist je Altersklasse, Phasen und Wochenziele, Nachweis des Trainingsumfangs ([Plan](Saisonplanung-Plan.md)) |
 | später | Puck-Erkennung mit eigenem Modell, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
