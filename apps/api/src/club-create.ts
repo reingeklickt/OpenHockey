@@ -87,8 +87,9 @@ export async function resendAdminInvite(db: Db, input: { adminEmail: string; adm
     } else if (user && isAdmin) {
       return { clubId, mail: "none" };
     } else {
-      // Kein Konto oder Konto ohne Admin-Rolle in diesem Verein: gleicher Weg wie beim Anlegen.
-      const r = await invitePerson(tx, clubId, null, { email: admin.email, name: user?.name ?? admin.name, clubRole: "admin", staff: [], parentOfPlayerIds: [] });
+      // Kein Konto oder Konto ohne Admin-Rolle in diesem Verein: gleicher Weg wie beim Anlegen. Die Einladung nennt, was
+      // eingegeben wurde.
+      const r = await invitePerson(tx, clubId, null, { email: admin.email, name: input.adminName ? admin.name : admin.email, clubRole: "admin", staff: [], parentOfPlayerIds: [] });
       mail = r.created ? "invite_new" : "invite_existing";
       if (r.created) {
         await tx.insert(s.auditLog).values({ clubId, actorId: null, action: "club:resend_admin_invite", subject: { adminUserId: r.userId, mail, newAccount: true } });

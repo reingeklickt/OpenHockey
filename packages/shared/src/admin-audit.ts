@@ -20,11 +20,12 @@ export const ADMIN_AUDIT_CATEGORIES = Object.keys(ADMIN_AUDIT) as AdminAuditCate
 export interface AdminAuditEntry {
   id: string;
   at: string;
-  /** `null`: der Server selbst (z. B. Löschlauf) oder ein gelöschtes Konto. */
+  /** `null`: der Server selbst (z. B. Löschlauf) oder ein gelöschtes Konto. Bei einer abgelehnten Einladung der eingetragene Name. */
   actor: string | null;
   action: AdminAuditAction;
   op: string | null;
-  person: { id: string; name: string } | null;
+  /** `id` ist `null` bei Einladungen: Dort steht der eingetragene Name, nicht das Konto. */
+  person: { id: string | null; name: string } | null;
   player: string | null;
   team: string | null;
   group: string | null;
