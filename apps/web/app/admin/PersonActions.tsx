@@ -18,6 +18,7 @@ export interface PersonForActions {
   clubRoles: string[];
   staff: { teamId: string; role: string }[];
   children: { playerId: string; firstName: string; lastName: string }[];
+  member?: boolean;
   player: { playerId: string } | null;
   /** #324: zweiter Faktor eingerichtet. */
   twoFactor: boolean;
@@ -96,7 +97,7 @@ export function PersonActions({ u, isSelf, onDone }: { u: PersonForActions; isSe
           <Button variant="danger" onPress={async () => {
             if (!(await confirm({
               title: t("ausDemVereinEntfernen2", { name: u.name }),
-              message: t("rollenTrainerstabUndKinder") + (u.children.length ? ` ${t("karriereVorher")}` : ""),
+              message: t("rollenTrainerstabUndKinder") + (u.member ? ` ${t("mitgliedschaftBleibt")}` : "") + (u.children.length ? ` ${t("karriereVorher")}` : ""),
               confirm: t("entfernen"), danger: true,
             }))) return;
             await run(() => api(`/admin/users/${u.id}/remove`, { method: "POST" }), tx()("verwaltung.aktionen.nichtMehrImVerein", { name: u.name }));

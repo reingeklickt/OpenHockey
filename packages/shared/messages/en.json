@@ -67,7 +67,8 @@
       "testverein": "Test club",
       "vereinskonto": "Club account",
       "vereinskalender": "Club calendar",
-      "mitglieder": "Members"
+      "mitglieder": "Members",
+      "mitgliederAntraege": "Requests and changes"
     },
     "zweiterFaktorFehlt": "Your club has turned on areas with sensitive data. Some of your permissions are paused until your account has a second factor.",
     "zweitenFaktorEinrichten": "Set up second factor"
@@ -208,7 +209,8 @@
     "lizenz": "Licence in the club profile: {name}",
     "bestaetigen": "Confirm",
     "ablehnen": "Decline",
-    "weiter": "Continue to overview"
+    "weiter": "Continue to overview",
+    "mitgliedschaft": "Membership of {name}: see details, change them and make requests"
   },
   "nichtGefunden": {
     "titel": "Page not found",
@@ -272,6 +274,10 @@
       "zugriffe": {
         "titel": "Who has viewed",
         "stand": "The club's access to sensitive data"
+      },
+      "mitgliedschaft": {
+        "titel": "Membership",
+        "stand": "Details, requests and consents"
       }
     }
   },
@@ -2907,7 +2913,8 @@
       "faktorZuruecksetzenFrage": "Reset the second factor of {name}?",
       "faktorZuruecksetzenFolge": "Only if the person asked you themselves, ideally in person or by phone. They are signed out everywhere, then sign in with their password only and get an email.",
       "zuruecksetzen": "Reset",
-      "faktorZurueckgesetzt": "Second factor of {name} was reset."
+      "faktorZurueckgesetzt": "Second factor of {name} was reset.",
+      "mitgliedschaftBleibt": "The membership in the address book continues; leaving the club is entered there."
     },
     "nurFuerAdmins": "Admins only.",
     "bitteMindestensEinKind": "Please choose at least one child.",
@@ -3023,7 +3030,8 @@
     "spielerkontoVon": "Athlete account of {name}",
     "reinviteFrage": "{n} with an open invitation will get {count, plural, one {an email} other {an email each}}.",
     "reinviteAktiv": "{who} already an active account and will not get {count, plural, one {one} other {any}}.",
-    "geaendertToast": "{label}: {who} changed{rest}."
+    "geaendertToast": "{label}: {who} changed{rest}.",
+    "mitgliedschaft": "Membership"
   },
   "umfragen": {
     "titel": "Surveys",
@@ -4623,14 +4631,16 @@
       "squad_manager": "Squad managers",
       "staff": "Staff",
       "parent": "Parents",
-      "player": "Athletes with their own account"
+      "player": "Athletes with their own account",
+      "member": "Membership"
     },
     "rolleText": {
       "admin": "See and change everything in the club",
       "squad_manager": "Manage athletes, squads and team changes",
       "staff": "Coaches, team managers and officials of a team",
       "parent": "Respond for their children",
-      "player": "Respond for themselves"
+      "player": "Respond for themselves",
+      "member": "Sees their own membership or their children's, no teams"
     }
   },
   "protokoll": {
@@ -4823,7 +4833,9 @@
     "spielerkonto": "Athlete account",
     "gruppen": "Groups",
     "aenderungen": "Latest changes",
-    "werSieht": "Only admins see this page. The changes concern this person, not what they did themselves."
+    "werSieht": "Only admins see this page. The changes concern this person, not what they did themselves.",
+    "mitgliedschaft": "Membership",
+    "mitgliedschaftText": "their own or a child's"
   },
   "rollenwechsel": {
     "testsystem": "Test system",
@@ -4997,7 +5009,7 @@
     "mitgliedschaft": "Membership",
     "keineMitgliedschaft": "No membership",
     "abteilungen": "Departments",
-    "keinZugang": "An entry does not give anyone access to OpenHockey.",
+    "keinZugang": "An entry alone does not give anyone access to OpenHockey.",
     "keineAngabe": "Not specified",
     "ja": "Yes",
     "nein": "No",
@@ -5201,7 +5213,10 @@
       "fertig": "Merged",
       "zweiSpieler": "Both entries are linked to different athletes. First find out which athlete is listed twice in the squad and remove that link.",
       "zweiKonten": "Both entries have their own account. They cannot be merged."
-    }
+    },
+    "antraege": "Requests and changes",
+    "antraegeText": "What members have requested or changed themselves",
+    "antraegeOffen": "{n} open"
   },
   "mitgliederEinstellungen": {
     "gespeichert": "Saved",
@@ -5245,6 +5260,154 @@
     "feldLoeschenText": "All values in this field are lost. Archiving only hides the field.",
     "nummer": "Member numbers",
     "naechsteNummer": "Next number",
-    "nummerHinweis": "New members get it automatically. Numbers already in use are skipped."
+    "nummerHinweis": "New members get it automatically. Numbers already in use are skipped.",
+    "mitgliedSieht": "visible to the member",
+    "mitgliedAendert": "member changes it",
+    "mitgliedSiehtFeld": "Members see their value",
+    "mitgliedSiehtFeldText": "Under “My account”, for children also the guardians.",
+    "mitgliedAendertFeld": "Members change it themselves"
+  },
+  "mitgliedschaft": {
+    "keine": "There is currently no membership entered for you or your children.",
+    "wessen": "Membership of",
+    "ich": "{name} (me)",
+    "gespeichert": "Saved",
+    "aendern": "Change address and contact",
+    "anschriftUndKontakt": "Address and contact",
+    "verborgen": "On file with the club",
+    "verborgenText": "We do not show your child's address and contact here because the club has several guardians with different addresses on file, or your address is missing. The club office takes changes.",
+    "jungAendern": "Your guardians or the club office change these details.",
+    "keinMitglied": "You are not a member yourself.",
+    "antraege": "Requests",
+    "antraegeText": "Name, date of birth, membership type, department and leaving go to the club office as a request. You get an email when it arrives and when it is decided.",
+    "antraegeJung": "Until you are 18, your guardians make requests for you.",
+    "antragStellen": "Make a request",
+    "worum": "What is it about?",
+    "senden": "Send request",
+    "gesendet": "Request sent",
+    "allesOffen": "There is already an open request for everything.",
+    "neueArt": "Membership type you want",
+    "austrittHinweis": "The last day the membership should run. The notice period is in the club's statutes.",
+    "austrittFrage": "End the membership of {name} on {date}?",
+    "austrittText": "Your notice counts as given once you send it. The confirmation comes by email. Only the club office can take it back together with you.",
+    "austrittSenden": "Give notice",
+    "nichtGesendet": "The request was not sent.",
+    "einwilligungen": "Consents",
+    "einwilligungenText": "Voluntary, and you can withdraw at any time. The membership does not depend on it.",
+    "fuerKind": "{purpose} ({name})",
+    "eingewilligt": "Consent saved",
+    "nichtEingewilligt": "No consent given",
+    "giltSeit": "Consent given on {date}",
+    "fehltVertretung": "Only valid once your guardians agree too.",
+    "fehltKind": "Only valid once your child agrees in their own account.",
+    "vertretungStimmtZu": "Your guardians have agreed, you have not yet.",
+    "kindStimmtZu": "Your child has agreed, you have not yet.",
+    "giltDurchVertretung": "Your guardians have given consent.",
+    "jungEinwilligung": "Your guardians decide this.",
+    "widerrufenFrage": "Withdraw consent “{name}”?",
+    "widerrufenText": "The withdrawal applies from now on. What happened before remains lawful.",
+    "widerrufen": "Withdraw",
+    "widerrufenFertig": "Consent withdrawn",
+    "neuerText": "The club has changed the text. Your consent still applies to the old text. The new text: ",
+    "neuemTextZustimmen": "Agree to the new text",
+    "werSieht": "Your membership is visible to you, for children to their guardians, and in the club only to admins and people with access to the address book."
+  },
+  "mitgliederAntraege": {
+    "titel": "Requests and changes",
+    "einleitung": "What members have requested or changed themselves.",
+    "nichts": "No open requests and no new changes.",
+    "offen": "Open requests",
+    "geaendert": "Changed by members",
+    "geaendertText": "Address, contact and released fields apply at once. Open the entry and confirm that you have seen the change.",
+    "geaendertAm": "changed on {date}",
+    "erledigt": "Decided",
+    "erledigtText": "OpenHockey deletes decided requests after 90 days.",
+    "art": {
+      "name": "Change name",
+      "birth_date": "Correct date of birth",
+      "type": "Change membership type",
+      "area": "Change department",
+      "exit": "Leave the club"
+    },
+    "neuerName": "New name: {name}",
+    "neuesGeburtsdatum": "New date of birth: {date}",
+    "neueArt": "New membership type: {type}",
+    "abteilungRein": "Join {area}",
+    "abteilungRaus": "Leave {area}",
+    "austrittZum": "Leaving on {date}",
+    "geloescht": "(deleted)",
+    "bisher": "currently {value}",
+    "gestellt": "made on {date}",
+    "gestelltVon": "made on {date} by {name}",
+    "nurKader": "This person is on a roster. Only admins and squad managers change name and date of birth.",
+    "annehmen": "Accept",
+    "ablehnen": "Decline",
+    "eintragen": "Enter leaving date",
+    "angenommen": "Entered, the member gets an email.",
+    "abgelehnt": "Declined, the member gets an email.",
+    "austrittRecht": "Leaving needs no approval. If the statutes require another day, enter it and give a short reason.",
+    "behaeltZugang": "This person or their guardians are also in the club through a roster, team staff or a group. That access stays until someone ends it there.",
+    "letzterTag": "Last day",
+    "abWann": "Applies from",
+    "nachricht": "Message to the member (optional)",
+    "nachrichtAustritt": "Required if you enter a different day.",
+    "begruendung": "Reason",
+    "begruendungHinweis": "Appears in the email to the member.",
+    "begruendungVerein": "Message from the club: {note}",
+    "giltAb": "applies from {date}",
+    "giltBis": "last day {date}",
+    "status": {
+      "open": "open",
+      "accepted": "accepted",
+      "declined": "declined"
+    },
+    "werSieht": "Only admins and people who maintain the address book see requests. The member sees the decision and your message, but not who decided."
+  },
+  "mitgliederbereich": {
+    "titel": "Member area",
+    "keinKonto": "No account yet. With an account, the member sees their details, changes the address themselves and makes requests.",
+    "ueberAthlet": "This person is on a roster. Their athlete account and the parents' accounts see the membership automatically; you can invite them under “People”.",
+    "konto": "Account: {name}, {email}",
+    "kontoOhneName": "Linked to an account.",
+    "eingeladen": "Invited. The invitation is valid until {date}.",
+    "behaeltZugang": "When the membership ends, access through a roster, team staff or a group remains.",
+    "einladen": "Invite to the member area",
+    "erneutEinladen": "Invite again",
+    "einladungSenden": "Send invitation",
+    "einladungGesendet": "Invitation sent",
+    "email": "Email for the invitation",
+    "emailHinweis": "After confirming, the person sees only their own membership and that of their own children.",
+    "loesen": "Unlink account",
+    "loesenFrage": "Unlink the account of {name}?",
+    "loesenText": "The person no longer sees the membership. Without a team, group or child in the club, all other access ends too. Membership and entry stay.",
+    "geloest": "Account unlinked",
+    "selbstGeaendert": "The member changed details themselves on {date}.",
+    "angesehen": "Mark as seen",
+    "angesehenFertig": "Marked as seen",
+    "offeneAntraege": "{n, plural, one {1 open request} other {# open requests}}",
+    "einwilligung": "Consent {name}",
+    "gilt": "given",
+    "nichtErteilt": "not given",
+    "unvollstaendig": "not valid yet",
+    "erteiltAm": "on {date}",
+    "alteFassung": "on {date}, for an earlier version"
+  },
+  "mitgliederbereichEinstellungen": {
+    "titel": "Consents",
+    "einleitung": "What the club asks members' permission for, such as photos on the website. Every consent is voluntary and can be withdrawn under “My account”.",
+    "gespeichert": "Saved",
+    "name": "Name",
+    "text": "Wording",
+    "textHinweis": "State the purpose, what you use and where it appears. That consent is voluntary and can be withdrawn is always shown with it.",
+    "textNeu": "A changed text is a new version. Anyone who has already agreed is asked whether that also applies to the new one.",
+    "fassung": "Version {n}",
+    "archiviert": "archived",
+    "aendern": "Change",
+    "aendernName": "Change {name}",
+    "archivieren": "Archive",
+    "archivierenName": "Archive {name}",
+    "aktivieren": "Reactivate",
+    "aktivierenName": "Reactivate {name}",
+    "hinzufuegen": "Add consent"
   }
 }

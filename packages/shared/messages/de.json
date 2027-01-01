@@ -67,7 +67,8 @@
       "testverein": "Testverein",
       "vereinskonto": "Vereinskonto",
       "vereinskalender": "Vereinskalender",
-      "mitglieder": "Mitglieder"
+      "mitglieder": "Mitglieder",
+      "mitgliederAntraege": "Anträge und Änderungen"
     },
     "zweiterFaktorFehlt": "In deinem Verein sind sensible Daten freigeschaltet. Ein Teil deiner Rechte ruht, bis dein Konto einen zweiten Faktor hat.",
     "zweitenFaktorEinrichten": "Zweiten Faktor einrichten"
@@ -208,7 +209,8 @@
     "lizenz": "Lizenz im Vereinsprofil: {name}",
     "bestaetigen": "Bestätigen",
     "ablehnen": "Ablehnen",
-    "weiter": "Weiter zur Übersicht"
+    "weiter": "Weiter zur Übersicht",
+    "mitgliedschaft": "Mitgliedschaft von {name}: Angaben ansehen, ändern und Anträge stellen"
   },
   "nichtGefunden": {
     "titel": "Seite nicht gefunden",
@@ -272,6 +274,10 @@
       "zugriffe": {
         "titel": "Wer hat gelesen",
         "stand": "Zugriffe des Vereins auf sensible Daten"
+      },
+      "mitgliedschaft": {
+        "titel": "Mitgliedschaft",
+        "stand": "Angaben, Anträge und Einwilligungen"
       }
     }
   },
@@ -2907,7 +2913,8 @@
       "faktorZuruecksetzenFrage": "Zweiten Faktor von {name} zurücksetzen?",
       "faktorZuruecksetzenFolge": "Nur, wenn die Person dich selbst darum gebeten hat, am besten persönlich oder am Telefon. Sie wird überall abgemeldet, meldet sich danach nur mit dem Passwort an und bekommt eine E-Mail.",
       "zuruecksetzen": "Zurücksetzen",
-      "faktorZurueckgesetzt": "Zweiter Faktor von {name} zurückgesetzt."
+      "faktorZurueckgesetzt": "Zweiter Faktor von {name} zurückgesetzt.",
+      "mitgliedschaftBleibt": "Die Mitgliedschaft im Adressbuch läuft weiter; ein Austritt wird dort eingetragen."
     },
     "nurFuerAdmins": "Nur für Admins.",
     "bitteMindestensEinKind": "Bitte mindestens ein Kind auswählen.",
@@ -3023,7 +3030,8 @@
     "spielerkontoVon": "Athletenkonto von {name}",
     "reinviteFrage": "{n} mit offener Einladung {count, plural, one {bekommt} other {bekommen}} eine E-Mail.",
     "reinviteAktiv": "{who} schon ein aktives Konto und {count, plural, one {bekommt} other {bekommen}} keine.",
-    "geaendertToast": "{label}: {who} geändert{rest}."
+    "geaendertToast": "{label}: {who} geändert{rest}.",
+    "mitgliedschaft": "Mitgliedschaft"
   },
   "umfragen": {
     "titel": "Fragebögen",
@@ -4523,7 +4531,7 @@
     "wettbewerbId": "Kennung des Wettbewerbs beim Anbieter",
     "wettbewerbIdHinweis": "Nennt der Verband zusammen mit dem Schlüssel.",
     "teamsSuchen": "Teams laden",
-    "keineTeams": "Zu dieser Kennung gibt es keine Teams.",
+    "keineTeams": "Zu dieser Kennung gibt es keine Teams",
     "teamDort": "Team beim Anbieter",
     "teamHier": "Team im Verein",
     "bitteWaehlen": "Bitte wählen",
@@ -4623,14 +4631,16 @@
       "squad_manager": "Kaderverantwortliche",
       "staff": "Trainerstab",
       "parent": "Eltern",
-      "player": "Athleten mit eigenem Konto"
+      "player": "Athleten mit eigenem Konto",
+      "member": "Mitgliedschaft"
     },
     "rolleText": {
       "admin": "Sehen und ändern alles im Verein",
       "squad_manager": "Pflegen Athleten, Kader und Teamwechsel",
       "staff": "Trainer, Teammanager und Betreuer eines Teams",
       "parent": "Antworten für ihre Kinder",
-      "player": "Antworten für sich selbst"
+      "player": "Antworten für sich selbst",
+      "member": "Sieht die eigene Mitgliedschaft oder die der Kinder, keine Teams."
     }
   },
   "protokoll": {
@@ -4823,7 +4833,9 @@
     "spielerkonto": "Athletenkonto",
     "gruppen": "Gruppen",
     "aenderungen": "Letzte Änderungen",
-    "werSieht": "Nur Admins sehen diese Seite. Die Änderungen betreffen diese Person, nicht, was sie selbst getan hat."
+    "werSieht": "Nur Admins sehen diese Seite. Die Änderungen betreffen diese Person, nicht, was sie selbst getan hat.",
+    "mitgliedschaft": "Mitgliedschaft",
+    "mitgliedschaftText": "die eigene oder die eines Kindes"
   },
   "rollenwechsel": {
     "testsystem": "Testsystem",
@@ -4997,7 +5009,7 @@
     "mitgliedschaft": "Mitgliedschaft",
     "keineMitgliedschaft": "Keine Mitgliedschaft",
     "abteilungen": "Abteilungen",
-    "keinZugang": "Ein Eintrag gibt niemandem Zugang zu OpenHockey.",
+    "keinZugang": "Ein Eintrag allein gibt niemandem Zugang zu OpenHockey.",
     "keineAngabe": "Keine Angabe",
     "ja": "Ja",
     "nein": "Nein",
@@ -5201,7 +5213,10 @@
       "fertig": "Zusammengeführt",
       "zweiSpieler": "Beide Einträge sind mit verschiedenen Athleten verknüpft. Kläre zuerst, welcher Athlet doppelt im Kader steht, und löse dort die Verknüpfung.",
       "zweiKonten": "An beiden Einträgen hängt ein eigenes Konto. Sie lassen sich nicht zusammenführen."
-    }
+    },
+    "antraege": "Anträge und Änderungen",
+    "antraegeText": "Was Mitglieder beantragt oder selbst geändert haben",
+    "antraegeOffen": "{n} offen"
   },
   "mitgliederEinstellungen": {
     "gespeichert": "Gespeichert",
@@ -5245,6 +5260,154 @@
     "feldLoeschenText": "Alle Werte in diesem Feld gehen verloren. Archivieren blendet das Feld nur aus.",
     "nummer": "Mitgliedsnummern",
     "naechsteNummer": "Nächste Nummer",
-    "nummerHinweis": "Neue Mitglieder bekommen sie automatisch. Schon vergebene Nummern werden übersprungen."
+    "nummerHinweis": "Neue Mitglieder bekommen sie automatisch. Schon vergebene Nummern werden übersprungen.",
+    "mitgliedSieht": "Mitglied sieht es",
+    "mitgliedAendert": "Mitglied ändert es selbst",
+    "mitgliedSiehtFeld": "Mitglieder sehen ihren Wert",
+    "mitgliedSiehtFeldText": "Unter „Mein Konto“, bei Kindern auch die Sorgeberechtigten.",
+    "mitgliedAendertFeld": "Mitglieder ändern ihn selbst"
+  },
+  "mitgliedschaft": {
+    "keine": "Für dich und deine Kinder ist gerade keine Mitgliedschaft eingetragen.",
+    "wessen": "Mitgliedschaft von",
+    "ich": "{name} (ich)",
+    "gespeichert": "Gespeichert",
+    "aendern": "Anschrift und Kontakt ändern",
+    "anschriftUndKontakt": "Anschrift und Kontakt",
+    "verborgen": "Beim Verein hinterlegt",
+    "verborgenText": "Anschrift und Kontakt deines Kindes zeigen wir hier nicht, weil beim Verein mehrere Sorgeberechtigte mit verschiedenen Anschriften stehen oder deine Anschrift fehlt. Änderungen nimmt die Geschäftsstelle auf.",
+    "jungAendern": "Diese Angaben ändern deine Sorgeberechtigten oder die Geschäftsstelle.",
+    "keinMitglied": "Du bist selbst kein Mitglied.",
+    "antraege": "Anträge",
+    "antraegeText": "Name, Geburtsdatum, Mitgliedsart, Abteilung und Austritt gehen als Antrag an die Geschäftsstelle. Du bekommst eine E-Mail, sobald er da ist und wenn er entschieden ist.",
+    "antraegeJung": "Bis du 18 bist, stellen deine Sorgeberechtigten Anträge für dich.",
+    "antragStellen": "Antrag stellen",
+    "worum": "Worum geht es?",
+    "senden": "Antrag senden",
+    "gesendet": "Antrag gesendet",
+    "allesOffen": "Zu allem liegt schon ein offener Antrag vor.",
+    "neueArt": "Gewünschte Mitgliedsart",
+    "austrittHinweis": "Der letzte Tag, an dem die Mitgliedschaft laufen soll. Welche Frist gilt, steht in der Satzung.",
+    "austrittFrage": "Austritt von {name} zum {date} erklären?",
+    "austrittText": "Der Austritt gilt als erklärt, sobald du ihn absendest. Die Bestätigung kommt per E-Mail. Zurücknehmen kann ihn nur die Geschäftsstelle mit dir zusammen.",
+    "austrittSenden": "Austritt erklären",
+    "nichtGesendet": "Der Antrag wurde nicht gesendet.",
+    "einwilligungen": "Einwilligungen",
+    "einwilligungenText": "Freiwillig und jederzeit widerrufbar. Die Mitgliedschaft hängt nicht davon ab.",
+    "fuerKind": "{purpose} ({name})",
+    "eingewilligt": "Einwilligung gespeichert",
+    "nichtEingewilligt": "Nicht eingewilligt",
+    "giltSeit": "Eingewilligt am {date}",
+    "fehltVertretung": "Gilt erst, wenn auch deine Sorgeberechtigten zustimmen.",
+    "fehltKind": "Gilt erst, wenn auch dein Kind in seinem Konto zustimmt.",
+    "vertretungStimmtZu": "Deine Sorgeberechtigten haben zugestimmt, du noch nicht.",
+    "kindStimmtZu": "Dein Kind hat zugestimmt, du noch nicht.",
+    "giltDurchVertretung": "Deine Sorgeberechtigten haben eingewilligt.",
+    "jungEinwilligung": "Das entscheiden deine Sorgeberechtigten.",
+    "widerrufenFrage": "Einwilligung „{name}“ widerrufen?",
+    "widerrufenText": "Der Widerruf gilt ab jetzt. Was bis dahin geschah, bleibt zulässig.",
+    "widerrufen": "Widerrufen",
+    "widerrufenFertig": "Einwilligung widerrufen",
+    "neuerText": "Der Verein hat den Text geändert. Deine Einwilligung gilt für den alten Text weiter. Der neue Text: ",
+    "neuemTextZustimmen": "Dem neuen Text zustimmen",
+    "werSieht": "Deine Mitgliedschaft sehen du, bei Kindern die Sorgeberechtigten, und im Verein nur Admins und Personen mit Zugang zum Adressbuch."
+  },
+  "mitgliederAntraege": {
+    "titel": "Anträge und Änderungen",
+    "einleitung": "Was Mitglieder beantragt oder selbst geändert haben.",
+    "nichts": "Keine offenen Anträge und keine neuen Änderungen.",
+    "offen": "Offene Anträge",
+    "geaendert": "Selbst geändert",
+    "geaendertText": "Anschrift, Kontakt und freigegebene Felder gelten sofort. Öffne den Eintrag und bestätige, dass du die Änderung gesehen hast.",
+    "geaendertAm": "geändert am {date}",
+    "erledigt": "Entschieden",
+    "erledigtText": "Entschiedene Anträge löscht OpenHockey nach 90 Tagen.",
+    "art": {
+      "name": "Name ändern",
+      "birth_date": "Geburtsdatum berichtigen",
+      "type": "Mitgliedsart wechseln",
+      "area": "Abteilung wechseln",
+      "exit": "Austritt"
+    },
+    "neuerName": "Neuer Name: {name}",
+    "neuesGeburtsdatum": "Neues Geburtsdatum: {date}",
+    "neueArt": "Neue Mitgliedsart: {type}",
+    "abteilungRein": "In {area} eintreten",
+    "abteilungRaus": "{area} verlassen",
+    "austrittZum": "Austritt zum {date}",
+    "geloescht": "(gelöscht)",
+    "bisher": "bisher {value}",
+    "gestellt": "gestellt am {date}",
+    "gestelltVon": "gestellt am {date} von {name}",
+    "nurKader": "Die Person steht im Kader. Name und Geburtsdatum ändern nur Admins und Kaderverantwortliche.",
+    "annehmen": "Annehmen",
+    "ablehnen": "Ablehnen",
+    "eintragen": "Austritt eintragen",
+    "angenommen": "Eingetragen, das Mitglied bekommt eine E-Mail.",
+    "abgelehnt": "Abgelehnt, das Mitglied bekommt eine E-Mail.",
+    "austrittRecht": "Ein Austritt braucht keine Zustimmung. Verlangt die Satzung einen anderen Tag, trage ihn ein und begründe ihn kurz.",
+    "behaeltZugang": "Die Person oder ihre Sorgeberechtigten sind auch über Kader, Trainerstab oder eine Gruppe im Verein. Dieser Zugang bleibt, bis ihn jemand dort beendet.",
+    "letzterTag": "Letzter Tag",
+    "abWann": "Gilt ab",
+    "nachricht": "Nachricht an das Mitglied (optional)",
+    "nachrichtAustritt": "Nötig, wenn du einen anderen Tag einträgst.",
+    "begruendung": "Begründung",
+    "begruendungHinweis": "Steht in der E-Mail an das Mitglied.",
+    "begruendungVerein": "Nachricht vom Verein: {note}",
+    "giltAb": "gilt ab {date}",
+    "giltBis": "letzter Tag {date}",
+    "status": {
+      "open": "offen",
+      "accepted": "angenommen",
+      "declined": "abgelehnt"
+    },
+    "werSieht": "Anträge sehen nur Admins und Personen, die das Adressbuch pflegen. Das Mitglied sieht die Entscheidung und deine Nachricht, aber nicht, wer entschieden hat."
+  },
+  "mitgliederbereich": {
+    "titel": "Mitgliederbereich",
+    "keinKonto": "Noch kein Konto. Mit einem Konto sieht das Mitglied seine Angaben, ändert die Anschrift selbst und stellt Anträge.",
+    "ueberAthlet": "Die Person steht im Kader. Ihr Athletenkonto und die Konten der Eltern sehen die Mitgliedschaft von selbst; einladen kannst du sie unter „Personen“.",
+    "konto": "Konto: {name}, {email}",
+    "kontoOhneName": "Mit einem Konto verbunden.",
+    "eingeladen": "Eingeladen. Die Einladung gilt bis {date}.",
+    "behaeltZugang": "Endet die Mitgliedschaft, bleibt ein Zugang über Kader, Trainerstab oder Gruppe bestehen.",
+    "einladen": "Zum Mitgliederbereich einladen",
+    "erneutEinladen": "Erneut einladen",
+    "einladungSenden": "Einladung senden",
+    "einladungGesendet": "Einladung gesendet",
+    "email": "E-Mail für die Einladung",
+    "emailHinweis": "Die Person sieht nach dem Bestätigen nur die eigene Mitgliedschaft und die der eigenen Kinder.",
+    "loesen": "Konto lösen",
+    "loesenFrage": "Konto von {name} lösen?",
+    "loesenText": "Die Person sieht die Mitgliedschaft nicht mehr. Ohne Team, Gruppe oder Kind im Verein endet auch der übrige Zugang. Mitgliedschaft und Eintrag bleiben.",
+    "geloest": "Konto gelöst",
+    "selbstGeaendert": "Das Mitglied hat am {date} selbst Angaben geändert.",
+    "angesehen": "Als angesehen markieren",
+    "angesehenFertig": "Als angesehen markiert",
+    "offeneAntraege": "{n, plural, one {1 offener Antrag} other {# offene Anträge}}",
+    "einwilligung": "Einwilligung {name}",
+    "gilt": "erteilt",
+    "nichtErteilt": "nicht erteilt",
+    "unvollstaendig": "gilt noch nicht",
+    "erteiltAm": "am {date}",
+    "alteFassung": "am {date}, für eine frühere Fassung"
+  },
+  "mitgliederbereichEinstellungen": {
+    "titel": "Einwilligungen",
+    "einleitung": "Wofür der Verein Mitglieder um Erlaubnis fragt, etwa Fotos auf der Website. Jede Einwilligung ist freiwillig und lässt sich unter „Mein Konto“ widerrufen.",
+    "gespeichert": "Gespeichert",
+    "name": "Name",
+    "text": "Wortlaut",
+    "textHinweis": "Nenne den Zweck, was ihr verwendet und wo es erscheint. Dass die Einwilligung freiwillig und widerrufbar ist, steht immer dabei.",
+    "textNeu": "Ein geänderter Text ist eine neue Fassung. Wer schon zugestimmt hat, wird gefragt, ob das auch für den neuen gilt.",
+    "fassung": "Fassung {n}",
+    "archiviert": "archiviert",
+    "aendern": "Ändern",
+    "aendernName": "{name} ändern",
+    "archivieren": "Archivieren",
+    "archivierenName": "{name} archivieren",
+    "aktivieren": "Wieder aktivieren",
+    "aktivierenName": "{name} wieder aktivieren",
+    "hinzufuegen": "Einwilligung hinzufügen"
   }
 }

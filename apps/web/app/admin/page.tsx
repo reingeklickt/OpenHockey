@@ -171,7 +171,7 @@ export default function Admin() {
 
       <Section title={tr("allePersonen")}>
         {users && users.failedNotifications > 0 && <Notice tone="error">{tr("inDenLetzten7")}{" "}{users.failedNotifications === 1 ? tr("konnte1Mail") : tr("konntenMails", { failedNotifications: users.failedNotifications })}{" "}{tr("nichtZugestelltWerdenBitte")}</Notice>}
-        {allowed && <PersonList teams={ov?.teams ?? []} meId={me?.user.id} reloadKey={reloadKey} onMeta={setUsers} />}
+        {allowed && <PersonList teams={ov?.teams ?? []} meId={me?.user.id} memberArea={me?.modules.includes("member_area")} reloadKey={reloadKey} onMeta={setUsers} />}
       </Section>
     </Shell>
   );

@@ -150,6 +150,10 @@ export interface Me {
   canViewPartners?: boolean;
   /** M27: Adressbuch des Vereins sehen (`member:view`). */
   canViewMembers?: boolean;
+  /** M27 Teil C: eigene Mitgliedschaft oder die eines Kindes unter „Mein Konto“. */
+  hasMembership?: boolean;
+  /** M27 Teil C: offene Anträge und ungesehene Änderungen von Mitgliedern; `null` ohne das Recht dazu. */
+  memberTodo?: number | null;
   /** M15 Teil C: Wertekatalog der Statistik pflegen. */
   canManageMetrics: boolean;
   canViewOrg: boolean;

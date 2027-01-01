@@ -61,6 +61,7 @@ function Person({ id, me, onName }: { id: string; me: Me; onName: (n: string) =>
         {u.staff.map((x) => <Row key={`${x.teamId}${x.role}`} sub={teamName(x.teamId)}>{ROLES[x.role] ?? x.role}</Row>)}
         {u.children.map((c) => <Row key={c.playerId} href={`/spieler/${c.playerId}`} sub={`${c.firstName} ${c.lastName}`}>{t("elternteil")}</Row>)}
         {u.player && <Row href={`/spieler/${u.player.playerId}`} sub={`${u.player.firstName} ${u.player.lastName}`}>{t("spielerkonto")}</Row>}
+        {u.member && <Row sub={t("mitgliedschaftText")}>{t("mitgliedschaft")}</Row>}
       </GroupedList>
       {d.groups.length > 0 && <GroupedList title={t("gruppen")}>{d.groups.map((g, i) => <Row key={`${g.id}${i}`} sub={g.function ?? undefined}>{g.name}</Row>)}</GroupedList>}
       {d.changes.length > 0 && <AuditList title={t("aenderungen")} entries={d.changes} tz={me.club!.timezone} ofPerson />}

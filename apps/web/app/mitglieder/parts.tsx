@@ -12,6 +12,8 @@ import m from "./mitglieder.module.css";
 export type Extra = Record<string, string | number | boolean | null>;
 export interface NamedItem { id: string; name: string; sort: number; archived: boolean }
 export interface EntryField extends NamedItem { type: EntryFieldType; options: string[]; selfVisible: boolean; selfEditable: boolean; deleteAtExit: boolean }
+/** So viel braucht das Eingabefeld; der Mitgliederbereich kennt nicht mehr. */
+type FieldLike = Pick<EntryField, "id" | "name" | "type" | "options"> & { archived?: boolean };
 export interface MemberSettings { canEdit: boolean; nextNumber: number; types: NamedItem[]; labels: NamedItem[]; fields: EntryField[]; areas: NamedItem[] }
 export interface ListEntry {
   id: string; kind: "person" | "organization"; name: string; city: string | null; memberNumber: string | null;
@@ -29,7 +31,10 @@ export function useMemberSettings(on = true) {
 }
 
 /** Auswählbar: nicht archiviert oder schon gewählt. */
-export const open = (items: NamedItem[], chosen?: string | string[] | null) => items.filter((x) => !x.archived || (Array.isArray(chosen) ? chosen.includes(x.id) : x.id === chosen));
+export const open = <T extends { id: string; archived?: boolean }>(items: T[], chosen?: string | string[] | null) => items.filter((x) => !x.archived || (Array.isArray(chosen) ? chosen.includes(x.id) : x.id === chosen));
+
+/** Tag eines Zeitpunkts (z. B. „gestellt am“) in der Zeitzone des Geräts. */
+export const dayOf = (at: string) => new Date(at).toLocaleDateString(appLocale(), { day: "2-digit", month: "2-digit", year: "numeric" });
 
 interface Address { street: string | null; postalCode: string | null; city: string | null; country: string }
 export const ADDRESS_KEYS = ["street", "postalCode", "city", "country"] as const;
@@ -90,12 +95,11 @@ export function Choices({ legend, name, items, chosen = [] }: { legend: string; 
 
 const extraName = (id: string) => `extra-${id}`;
 /** Eigene Felder des Vereins, je nach Art als passendes Eingabefeld. */
-export function ExtraFields({ fields, values }: { fields: EntryField[]; values: Extra }) {
+export function ExtraFields({ fields, values }: { fields: FieldLike[]; values: Extra }) {
   const t = useTranslations("mitglieder");
   return (
     <>
-      {open(fields).map((x) => {
-        const f = fields.find((y) => y.id === x.id)!;
+      {open(fields).map((f) => {
         const value = values[f.id];
         if (f.type === "boolean" || f.type === "choice") return (
           <SelectField key={f.id} label={f.name} name={extraName(f.id)} defaultValue={value === undefined || value === null ? "" : String(value)}>
@@ -109,7 +113,7 @@ export function ExtraFields({ fields, values }: { fields: EntryField[]; values: 
   );
 }
 /** Nur Felder, die sich geändert haben; leer heißt entfernen (`null`). */
-export function extraBody(f: FormData, fields: EntryField[], before: Extra): Extra {
+export function extraBody(f: FormData, fields: FieldLike[], before: Extra): Extra {
   const out: Extra = {};
   for (const x of fields) {
     if (!f.has(extraName(x.id))) continue;
@@ -119,7 +123,7 @@ export function extraBody(f: FormData, fields: EntryField[], before: Extra): Ext
   }
   return out;
 }
-export function extraText(x: EntryField, value: string | number | boolean, t: (key: "ja" | "nein") => string): string {
+export function extraText(x: FieldLike, value: string | number | boolean, t: (key: "ja" | "nein") => string): string {
   if (x.type === "boolean") return t(value ? "ja" : "nein");
   if (x.type === "date") return dayText(String(value));
   return typeof value === "number" ? value.toLocaleString(appLocale()) : String(value);
