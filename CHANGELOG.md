@@ -40,6 +40,7 @@ Sechs Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsyste
 - **Wartezeit des Servers beim Erfassen**: Bittet der Server um eine Pause, gilt sie jetzt auch nach dem Neuladen und in weiteren Fenstern desselben Geräts. Bisher sendete jede neu geöffnete Seite sofort wieder. Eine genannte Wartezeit gilt höchstens eine Stunde, ohne Angabe sind es 10 Sekunden bis 5 Minuten. (#428)
 - **Wert am Testtag in einem Fenster gelöscht**: Ein zweites Fenster zeigte den alten Wert manchmal weiter, obwohl er beim Server gelöscht war.
 - **Zusagen ohne Netz in zwei Fenstern**: Lehnt der Server eine wartende Antwort ab und antwortet jemand im selben Moment in einem anderen Fenster neu, bleibt die neue Antwort erhalten. Bisher konnte sie verloren gehen. (#432)
+- **Mitteilung nach verlorener Antwort**: Wer eine Mitteilung nach einem Netzfehler ändert und noch einmal sendet, sieht jetzt, welche Fassung schon gesendet ist. Die geänderte geht erst nach Rückfrage als eigene Mitteilung raus. Bisher meldete OpenHockey Erfolg, obwohl nur die erste Fassung angekommen war. Dieselbe Fassung geht weiterhin nie doppelt raus. Während des Sendens ist das Formular gesperrt, und „Abbrechen“ fragt nach, bevor ein Text verloren geht. (#433)
 
 ## [0.13.0] - 2027-01-01
 
