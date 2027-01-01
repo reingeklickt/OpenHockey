@@ -71,7 +71,7 @@ describe("M27 E: Zahlen", () => {
     expect(x.area).toEqual([{ key: ice, label: "M27 Eishockey", count: 1 }, { key: "none", label: null, count: 1 }]);
     expect(x.birthdays).toEqual([expect.objectContaining({ name: "Mia Passiv", on: "2026-03-03", years: 60 })]);
     expect(x.report).toMatchObject({ canExport: true, number: true, codes: 2, gaps: { birthDate: { count: 0 }, gender: { count: 1, people: [{ name: "Mia Passiv" }] }, federation: { count: 1 } } });
-    await admin.get("/member-figures?on=1999-01-01").expect(400);
+    for (const q of ["on=1999-01-01", "on=2026-01-01&on=2026-01-02"]) await admin.get(`/member-figures?${q}`).expect(400);
   });
 
   it("nur mit Recht: ohne nichts, mit Sehen keine Datei, Nummern nur Admins und nur eigene Abteilungen", async () => {

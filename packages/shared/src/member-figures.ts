@@ -137,7 +137,8 @@ export const REPORT_HEADERS: Readonly<Record<"de" | "en", Readonly<Record<keyof 
   en: { kind: "Type", code: "Federation", year: "Birth year", m: "Male", w: "Female", d: "Diverse", o: "Not stated" },
 };
 /** Stichtag: so weit zurück, wie ein Verein sinnvoll fragt, und höchstens bis zum Ende des nächsten Jahres. */
-export const figureDaySchema = daySchema.refine((d) => d >= "2000-01-01" && Number(d.slice(0, 4)) <= new Date().getUTCFullYear() + 1, "Bitte einen Tag zwischen 2000 und dem Ende des nächsten Jahres wählen");
+const figureDaySchema = daySchema.refine((d) => d >= "2000-01-01" && Number(d.slice(0, 4)) <= new Date().getUTCFullYear() + 1, "Bitte einen Tag zwischen 2000 und dem Ende des nächsten Jahres wählen");
+export const figuresQuerySchema = z.object({ on: figureDaySchema.optional() });
 /** `checked`: Die Person hat die Lücken gesehen und will die Datei trotzdem. */
 export const reportExportSchema = z.object({ on: figureDaySchema, format: z.enum(REPORT_FORMATS), contact: z.string().trim().max(100).default(""), checked: z.boolean().default(false) }).strict();
 const code = z.string().trim().regex(/^[A-Za-z0-9]{1,10}$/, "Nummer aus höchstens 10 Ziffern oder Buchstaben");

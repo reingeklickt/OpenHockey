@@ -2,7 +2,7 @@ import { Body, ConflictException, Controller, ForbiddenException, Get, HttpCode,
 import { ApiTags } from "@nestjs/swagger";
 import { asc, desc, eq } from "drizzle-orm";
 import {
-  AGE_GROUPS, anniversariesIn, can, figureDaySchema, figuresOn, flowOf, GENDERS, localDate, NONE, REPORT_HEADERS, reportExportSchema, reportSettingsSchema, stockReport, type ActorContext,
+  AGE_GROUPS, anniversariesIn, can, figuresOn, figuresQuerySchema, flowOf, GENDERS, localDate, NONE, REPORT_HEADERS, reportExportSchema, reportSettingsSchema, stockReport, type ActorContext,
 } from "@openhockey/shared";
 import { schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { exportsMembers, seesMembers } from "./address-book";
@@ -40,9 +40,9 @@ export class MemberReportsController {
 
   /** Alles für die Seite: Zahlen zum Tag, Ein- und Austritte, Jahrestage, festgehaltene Zahlen und was für die Meldung fehlt. */
   @Get("member-figures")
-  async figures(@Query("on") wanted: string | undefined, @Req() req: Request) {
+  async figures(@Query() query: unknown, @Req() req: Request) {
     const a = this.actor(req, seesMembers);
-    const today = localDate(new Date(), await clubTimezone(this.db, a.clubId)), on = wanted ? parse(figureDaySchema, wanted) : today, year = Number(on.slice(0, 4));
+    const today = localDate(new Date(), await clubTimezone(this.db, a.clubId)), on = parse(figuresQuerySchema, query).on ?? today, year = Number(on.slice(0, 4));
     const f = s.memberFigures;
     const [people, types, areas, stored, { number, codes }] = await Promise.all([
       figurePeople(this.db, a.clubId),
