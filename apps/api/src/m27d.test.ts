@@ -164,6 +164,20 @@ describe("M27 D: Formular", () => {
     expect(await db.select().from(a)).toHaveLength(2);
   });
 
+  it("höchstens drei unbestätigte Anträge je E-Mail-Adresse und Tag, nach außen dieselbe Antwort (#482)", async () => {
+    const family = (over: Body = {}) => form({ persons: [kid()], guardians: [guardian(), guardian({ firstName: "Paul", email: "paul@dummy.test", sameAddress: false })], ...over });
+    for (let i = 0; i < 5; i++) expect((await submit(family())).body).toEqual({ ok: true });
+    expect(await db.select().from(a)).toHaveLength(3);
+    // Auch als zweite Person nicht: Sonst bestätigt jemand mit eigenem Postfach und lässt die Mails an andere gehen.
+    await submit(family({ guardians: [guardian({ firstName: "Eva", email: "eva@dummy.test" }), guardian({ firstName: "Paul", email: "paul@dummy.test", sameAddress: false })] }));
+    expect(await db.select().from(a)).toHaveLength(3);
+    await submit(form({ persons: [adult({ firstName: "Ute", email: "ute@dummy.test" })] }));
+    expect(await db.select().from(a)).toHaveLength(4);
+    await db.update(s.applicationConfirmations).set({ confirmedAt: new Date() });
+    await submit(family());
+    expect(await db.select().from(a)).toHaveLength(5);
+  });
+
   it("Grenze je Absenderadresse, nicht für alle; Notgrenze je Verein mit einem Hinweis an die Admins", async () => {
     const v = await version(), send = (from: string) => anon("post", "/public/membership-applications/ehc-muster", from).send({ version: v, accepted: true, data: form() });
     for (let i = 0; i < 20; i++) await send("198.51.100.7").expect(200);

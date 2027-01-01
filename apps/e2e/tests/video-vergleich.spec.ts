@@ -22,7 +22,7 @@ test.beforeAll(() => {
 /** Anmelden, Videos und Abspiel-Links ersetzen; Chromium gilt hier als Browser, der die Datei selbst abspielt. */
 async function setup(page: Page, videos: string[]) {
   await login(page, users.coach);
-  await page.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => "maybe"; });
+  await page.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => "maybe"; delete (window as { MediaSource?: unknown }).MediaSource; });
   await page.route("**/film.webm", (r) => {
     const from = Number(/bytes=(\d+)-/.exec(r.request().headers().range ?? "")?.[1] ?? 0);
     return r.fulfill({ status: 206, body: film.subarray(from), headers: { "content-type": "video/webm", "accept-ranges": "bytes", "content-range": `bytes ${from}-${film.length - 1}/${film.length}` } });

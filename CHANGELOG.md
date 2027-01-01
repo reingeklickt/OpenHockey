@@ -19,6 +19,14 @@ Sieben Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsyst
 - **Vereinskalender bei Google Workspace oder Microsoft 365**: OpenHockey legt dort auf Wunsch einen eigenen Kalender an und hält die Termine aller Teams aktuell, ohne Namen, Notizen und Zusagen (Untermodul, Standard aus). Mit echten Konten der Anbieter noch nicht erprobt. Anleitung: [docs/Vereinskonto.md](docs/Vereinskonto.md#5-vereinskalender).
 - **Mailversand über Google Workspace**: Anleitung in [docs/Betrieb.md](docs/Betrieb.md#google-workspace-einrichten).
 
+### Sicherheit
+- **Anmeldung**: Nach zehn Fehlversuchen für ein Konto innerhalb von 15 Minuten wartet jede weitere Anmeldung bis zum Ende dieser Zeit, egal von welcher Adresse. Wo die Person noch angemeldet ist, kommt sie weiter hinein, und ein neues Passwort hebt die Wartezeit auf (#476).
+- **Vor dem Update prüfen:** `APP_SECRET` braucht im Betrieb mindestens 32 Zeichen, sonst startet die API nicht. Was bei einem zu kurzen Wert zu tun ist, steht in [docs/Betrieb.md](docs/Betrieb.md) (#479).
+- **Testsysteme im Produktionsmodus** brauchen zusätzlich `TEST_SYSTEM=1`, sonst bleibt der Rollenwechsel aus (#477).
+- Links zum Setzen des Passworts stehen nur noch als Prüfsumme in der Datenbank (#478). Schon verschickte Links gelten weiter.
+- Auskunft, Protokoll und Kaderexport gehen je Konto 20-mal in 15 Minuten, Bilder hochladen 60-mal (#481). Im Aufnahmeformular lösen höchstens drei unbestätigte Anträge je E-Mail-Adresse und Tag eine Mail aus (#482).
+- Abspiel-Links für Videos gelten eine Stunde statt vier; beim Ansehen erneuert OpenHockey sie von selbst (#483). Kamera, Mikrofon, Standort und weitere nicht gebrauchte Gerätefunktionen sind im Browser für OpenHockey abgeschaltet (#484).
+
 ### Geändert
 - **Anonymisieren mit Adressbuch**: Hat ein Athlet einen Eintrag im Adressbuch, wählst du unter „Stammdaten“, ob nur seine sportlichen Daten oder die ganze Person gelöscht wird.
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.

@@ -6,7 +6,7 @@ import {
   ageOn, can, clipWindow, cutHlsPlaylist, GAME_EVENT_BUTTON, gameEventVideoMs, mayGrantAs, teamIdsOf, VIDEO_BUTTON_LABELS, VIDEO_BUTTON_TEMPLATE, VIDEO_PURPOSE,
   videoButtonPatchSchema, videoButtonSchema, videoClipSchema, videoDrawingSchema, videoCommentSchema, videoCreateSchema, videoGameImportSchema, videoMarkerPatchSchema,
   videoMarkerSchema, videoPatchSchema, videoPlaylistSchema, videoSettingsSchema, videoShareSchema, visiblePlayerIds,
-  VIDEO_ANALYSIS_STEP_MS, VIDEO_CONSENT_AGE, VIDEO_DEFAULT_QUOTA_GB, VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS,
+  VIDEO_ANALYSIS_STEP_MS, VIDEO_CONSENT_AGE, VIDEO_DEFAULT_QUOTA_GB, VIDEO_DEFAULT_RETENTION_MONTHS, VIDEO_MAX_RETENTION_MONTHS, VIDEO_TOKEN_TTL_MS,
   type Action, type ActorContext,
 } from "@openhockey/shared";
 import { schema as s, teamPlayersAt, writeWithAudit, type Db, type Tx } from "@openhockey/db";
@@ -301,7 +301,7 @@ export class VideoController {
     return { ok: true };
   }
 
-  /** Abspiel-Link (4 Stunden) für das ganze Video oder einen Clip; bei Clips nur dessen Abschnitte. */
+  /** Abspiel-Link (1 Stunde) für das ganze Video oder einen Clip; bei Clips nur dessen Abschnitte. */
   @Post("videos/:id/play")
   @HttpCode(200)
   async play(@Param("id", uuidPipe()) id: string, @Body() body: any, @Req() req: any) {
@@ -911,7 +911,7 @@ export class VideoFilesController {
     if (!p.m && await isLocked(this.db, p.v, new Date())) throw new NotFoundException();
     const mod = await this.db.select({ enabled: s.clubModules.enabled }).from(s.clubModules).where(and(eq(s.clubModules.clubId, v.clubId), eq(s.clubModules.moduleId, "video")));
     if (!mod[0]?.enabled) throw new NotFoundException();
-    res.setHeader("Cache-Control", "private, max-age=14400");
+    res.setHeader("Cache-Control", `private, max-age=${VIDEO_TOKEN_TTL_MS / 1000}`);
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Content-Type-Options", "nosniff");
     const ranged = p.s !== undefined && p.t !== undefined;

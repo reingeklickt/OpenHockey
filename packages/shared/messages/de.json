@@ -3629,7 +3629,7 @@
     "zurueckgenommen": "Freigabe zurückgenommen.",
     "zurueckgenommenAm": "zurückgenommen am {at}",
     "zuruecknehmen": "Zurücknehmen",
-    "zuruecknehmenText": "{name} sieht den Inhalt danach nicht mehr. Ein schon geöffneter Abspiel-Link läuft nach spätestens vier Stunden ab.",
+    "zuruecknehmenText": "{name} sieht den Inhalt danach nicht mehr. Ein schon geöffneter Abspiel-Link läuft nach spätestens einer Stunde ab.",
     "zuruecknehmenTitel": "Freigabe zurücknehmen?",
     "markerAnspringen": "Zu {zeit} springen: {label}",
     "keinSpielerZugeordnet": "Kein Athlet zugeordnet",

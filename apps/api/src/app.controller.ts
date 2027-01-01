@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, mfaRequired, OFFICE_NAMES, toLocale, type OfficeProviderId, parentAccessSchema, visiblePlayerIds, type ActorContext, type TintSet } from "@openhockey/shared";
 import { mfaEnforced, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
+import { CostlyRoute, IMAGE_LIMIT } from "./costly";
 import type { Config } from "./config";
 import { toClubLogo } from "./exercise-image";
 import { parse, requireActor, uuidPipe } from "./http";
@@ -316,6 +317,7 @@ export class ClubRemindersController {
 
   /** Logo hochladen (rohe Bytes, höchstens 5 MB; `setup.ts` begrenzt vor dem Lesen). Ersetzt ein vorhandenes. */
   @Put("club/logo")
+  @CostlyRoute(IMAGE_LIMIT)
   async putLogo(@Req() req: SignedInRequest & { body: unknown }) {
     const a = this.requireClubSettings(req);
     const img = await toClubLogo(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));

@@ -11,6 +11,9 @@ function isHttpsUrl(v: string): boolean {
 
 export const DEFAULT_SOURCE_URL = "https://github.com/reingeklickt/OpenHockey";
 
+/** #479: Mindestlänge in Produktion. Entwicklung und Tests kommen mit 16 Zeichen aus. */
+export const APP_SECRET_MIN = 32;
+
 const schema = z.object({
   DATABASE_URL: z.string().url(),
   APP_SECRET: z.string().min(16, "APP_SECRET fehlt oder ist kürzer als 16 Zeichen"),
@@ -46,10 +49,12 @@ const schema = z.object({
   /** Nur für automatische Oberflächentests (E2E): schaltet die Ratenbegrenzung der Anmeldung aus. In Produktion verboten. */
   DISABLE_RATE_LIMIT: z.string().optional().transform((v) => v === "1"),
   /**
-   * Nur für Testsysteme mit erfundenen Daten: Admins wechseln ohne Passwort in die Konten ihres Vereins (role-switch.ts). Auch in
-   * Produktion möglich, weil Testsysteme so laufen; nie für einen echten Verein, sonst lesen Admins fremde Gesundheitsdaten.
+   * Nur für Testsysteme mit erfundenen Daten: Admins wechseln ohne Passwort in die Konten ihres Vereins (role-switch.ts). In Produktion
+   * wirkt es nur zusammen mit TEST_SYSTEM=1 (#477); nie für einen echten Verein, sonst lesen Admins fremde Gesundheitsdaten.
    */
   TEST_ROLE_SWITCH: z.string().optional().transform((v) => v === "1"),
+  /** Kennzeichnet eine Installation im Produktionsmodus ausdrücklich als Testsystem mit erfundenen Daten. */
+  TEST_SYSTEM: z.string().optional().transform((v) => v === "1"),
   /** #171: Nur für automatische Tests: Adresse eines Nachbaus statt des echten Fitness-Anbieters. In Produktion verboten. */
   FITNESS_TEST_CLOUD_URL: z.string().url().optional(),
   /** M26: Nur für automatische Tests: Adresse eines nachgebauten Anbieters für das Vereinskonto. In Produktion verboten. */
@@ -157,6 +162,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Ungültige Konfiguration: ${msg}`);
   }
   const d = r.data;
+  // Ein einzelner vergessener Schalter darf im Betrieb nichts öffnen: Ohne die zweite Angabe bleibt der Rollenwechsel aus (#477).
+  if (d.NODE_ENV === "production" && d.TEST_ROLE_SWITCH && !d.TEST_SYSTEM) {
+    console.warn("Hinweis: TEST_ROLE_SWITCH=1 bleibt ohne Wirkung. Der Rollenwechsel braucht in Produktion zusätzlich TEST_SYSTEM=1, nur für Testsysteme mit erfundenen Daten.");
+    d.TEST_ROLE_SWITCH = false;
+  }
+  if (d.NODE_ENV === "production" && d.APP_SECRET.length < APP_SECRET_MIN) {
+    throw new Error(`Ungültige Konfiguration: APP_SECRET braucht in Produktion mindestens ${APP_SECRET_MIN} Zeichen (openssl rand -base64 32). Achtung bei einer bestehenden Installation: Ein neuer Wert macht gespeicherte Zugangsdaten und zweite Faktoren unlesbar, siehe docs/Betrieb.md.`);
+  }
   if (d.NODE_ENV === "production" && d.MAIL_TRANSPORT === "smtp" && !d.SMTP_URL) {
     throw new Error("Ungültige Konfiguration: SMTP_URL fehlt (nötig für Passwort-vergessen). Für Microsoft 365 ohne SMTP: MAIL_TRANSPORT=microsoft-graph.");
   }

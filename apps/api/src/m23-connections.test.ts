@@ -451,7 +451,7 @@ describe("Sicherheit", () => {
     }
   });
   it("Testadresse in Produktion verboten; ohne Anbieter nicht schaltbar", async () => {
-    expect(() => loadConfig({ DATABASE_URL: URL_, APP_SECRET: "test-secret-1234567890", NODE_ENV: "production", WEB_URL: "https://v.example", SMTP_URL: "smtps://m.example", CONNECTION_TEST_URL: base })).toThrow(/CONNECTION_TEST_URL/);
+    expect(() => loadConfig({ DATABASE_URL: URL_, APP_SECRET: "x".repeat(32), NODE_ENV: "production", WEB_URL: "https://v.example", SMTP_URL: "smtps://m.example", CONNECTION_TEST_URL: base })).toThrow(/CONNECTION_TEST_URL/);
     const { module } = appModule(loadConfig({ DATABASE_URL: URL_, APP_SECRET: "test-secret-1234567890", NODE_ENV: "test" }));
     const { ModulesController } = await import("./modules");
     const mod = await Test.createTestingModule({ imports: [module] }).compile();

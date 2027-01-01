@@ -1,4 +1,4 @@
-FROM node:22-slim AS build
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
 RUN corepack enable
 WORKDIR /app
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
@@ -13,7 +13,7 @@ COPY LICENSE ./
 COPY scripts/third-party-licenses.mjs ./scripts/
 RUN node scripts/third-party-licenses.mjs "@openhockey/web..." THIRD_PARTY_LICENSES.txt
 
-FROM node:22-slim
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 WORKDIR /app
 ENV NODE_ENV=production
 # Next.js (standalone) bindet an $HOSTNAME; Docker setzt dort die Container-ID. So ist der Server auch über 127.0.0.1 erreichbar (Health-Check).

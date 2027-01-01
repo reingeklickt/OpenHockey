@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ADMIN_AUDIT_CATEGORIES, can, isSwitchable, localDate, MFA_MODULES, MODULE_IDS, type ActorContext, type AdminAuditCategory } from "@openhockey/shared";
 import { mfaEnforced, schema as s, staffActiveAt, type Db } from "@openhockey/db";
 import { seesMembers } from "./address-book";
+import { CostlyRoute, DOWNLOAD_LIMIT } from "./costly";
 import { adminAudit, auditCursor } from "./admin-audit";
 import { describePeople, FAILED_MAIL_WINDOW_MS } from "./admin.controller";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
@@ -96,6 +97,7 @@ export class AdminCenterController {
 
   /** Protokoll als CSV, z. B. für eine Prüfung. Der Abruf steht selbst im Protokoll. */
   @Get("audit/export")
+  @CostlyRoute(DOWNLOAD_LIMIT)
   async exportAudit(@Req() req: SignedInRequest, @Res() res: Response, @Query() query: Record<string, unknown> = {}) {
     const a = this.admin(req);
     const { category } = parse(auditQuery.pick({ category: true }), query ?? {});
