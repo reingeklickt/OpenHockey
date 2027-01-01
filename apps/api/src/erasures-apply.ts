@@ -129,7 +129,7 @@ export async function main(text: string | null, env: NodeJS.ProcessEnv = process
   const { db, pool } = createDb(env.DATABASE_URL);
   try {
     const r = await applyErasures(db, text);
-    out(`Nachgeholt: ${r.players} Spieler anonymisiert, ${r.accounts} Konten gelöscht, ${r.consents} Widerrufe, ${r.healthRecords} Gesundheitseinträge, ${r.assessments} Einschätzungen, ${r.careerEntries} Einträge der Karriere und ${r.careerSections} eingelesene Abschnitte gelöscht.`);
+    out(`Nachgeholt: ${r.players} Athleten anonymisiert, ${r.accounts} Konten gelöscht, ${r.consents} Widerrufe, ${r.healthRecords} Gesundheitseinträge, ${r.assessments} Einschätzungen, ${r.careerEntries} Einträge der Karriere und ${r.careerSections} eingelesene Abschnitte gelöscht.`);
     return 0;
   } catch (e) {
     if (e instanceof ErasureListError) { out(`Fehler: ${e.message}`); return 1; }

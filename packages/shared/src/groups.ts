@@ -74,7 +74,7 @@ const VIEW: Action[] = ["team:view", "event:view", "rsvp:view_names", "player:vi
 /** Vorlagen beim Anlegen, damit wenig Arbeit bleibt. Der Admin kann danach alles ändern. */
 export const GROUP_TEMPLATES: readonly GroupTemplate[] = [
   { id: "board", label: "Vorstand", scope: "club", visibility: "club", description: "Gewählter Vorstand des Vereins.", functions: ["1. Vorsitz", "2. Vorsitz", "Kasse", "Schriftführung"], actions: [] },
-  { id: "youth", label: "Jugendleitung", scope: "club", visibility: "club", description: "Sieht alle Teams, Termine, Zusagen und Spieler.", functions: ["Jugendleitung", "Stellvertretung"], actions: VIEW },
+  { id: "youth", label: "Jugendleitung", scope: "club", visibility: "club", description: "Sieht alle Teams, Termine, Zusagen und Athleten.", functions: ["Jugendleitung", "Stellvertretung"], actions: VIEW },
   { id: "sport", label: "Sportliche Leitung", scope: "club", visibility: "club", description: "Plant Termine aller Teams, pflegt sportliche Angaben, sieht Anwesenheit und Trainingsberichte und beantragt Teamwechsel.", functions: ["Sportliche Leitung"], actions: [...VIEW, "event:create", "event:update", "profile:sport", "transfer:request", "attendance:view"] },
   { id: "officials", label: "Kampfgericht", scope: "club", visibility: "club", description: "Zeitnahme, Strafbank, Anschreiber.", functions: ["Zeitnahme", "Strafbank", "Anschreiber"], actions: [] },
   { id: "parents", label: "Elternrat", scope: "club", visibility: "group", description: "Vertretung der Eltern.", functions: ["Sprecher"], actions: [] },

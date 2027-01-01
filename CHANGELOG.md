@@ -16,6 +16,7 @@ Eine Migration (0065) ergänzt nur eine Spalte für den Rollenwechsel im Testsys
 
 ### Geändert
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
+- **Athlet statt Spieler**: In der Oberfläche, in Mails, Ausdrucken, Hilfetexten und Anleitungen heißt es jetzt „Athlet“ (englisch „athlete“), zum Beispiel Athletenprofil und Athletenkonto. Feste Begriffe wie Spielerpass und Feldspieler bleiben, ebenso Links und die Spalte `spieler_id` in CSV-Dateien. In heruntergeladenen CSV- und Excel-Listen heißen die Spalten „Athlet“ und „E-Mail Athletenkonto“. Die Einwilligungstexte für Wellness und Video haben deshalb eine neue Fassung; erteilte Einwilligungen gelten weiter.
 
 ### Behoben
 - Die Auskunft zu einem Spieler („Meine Daten“) enthält jetzt auch Anträge auf Teamwechsel, auch abgelehnte: von welchem in welches Team, Stand, Zeitpunkte und Notiz. Namen anderer Spieler in der Notiz sind geschwärzt; wer beantragt oder entschieden hat, steht nicht darin.

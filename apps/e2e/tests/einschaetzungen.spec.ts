@@ -65,7 +65,7 @@ test.describe("Einschätzungen und Spielvorbereitung", () => {
     await login(page, users.coach);
     await page.goto(url);
     await page.getByRole("button", { name: /^Einschätzung vom .* bearbeiten$/ }).click();
-    await page.getByRole("checkbox", { name: /Für Spieler und Eltern freigeben/ }).click();
+    await page.getByRole("checkbox", { name: /Für Athleten und Eltern freigeben/ }).click();
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText("freigegeben", { exact: true })).toBeVisible();
 

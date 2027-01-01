@@ -17,7 +17,7 @@ describe("canReadAnnouncement", () => {
     ["Eltern sehen fremdes Team nicht", f.parentRestricted, [team(f.U13)], false],
     ["Eltern über Altersgrenze ohne Opt-in sehen nichts", f.parentOfTeen, [team(f.U13)], false],
     ["Eltern mit Opt-in sehen", f.parentOfTeenOptIn, [team(f.U13)], true],
-    ["Spieler mit eigenem Konto", f.teenOwnLogin, [team(f.U13)], true],
+    ["Athleten mit eigenem Konto", f.teenOwnLogin, [team(f.U13)], true],
     ["Gruppenmitglied sieht Gruppe", f.treasurerOnly, [grp("g-vorstand")], true],
     ["Nichtmitglied sieht Gruppe nicht", f.coachU11, [grp("g-vorstand")], false],
     ["Admin sieht fremde Gruppe nicht (nur ihre Mitglieder)", f.admin, [grp("g-vorstand")], false],

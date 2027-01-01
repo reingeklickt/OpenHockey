@@ -57,7 +57,7 @@ export async function assertGrantsInClub(db: Db | Tx, clubId: string, g: Grants)
   const playerIds = [...new Set([...g.parentOfPlayerIds, ...(g.playerSelfId ? [g.playerSelfId] : [])])];
   const okTeams = teamIds.length ? await db.select({ id: s.teams.id }).from(s.teams).where(and(inArray(s.teams.id, teamIds), eq(s.teams.clubId, clubId))) : [];
   const okPlayers = playerIds.length ? await db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, playerIds), eq(s.players.clubId, clubId))) : [];
-  if (okTeams.length !== teamIds.length || okPlayers.length !== playerIds.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
+  if (okTeams.length !== teamIds.length || okPlayers.length !== playerIds.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Athleten");
   // M11: Gruppen des Vereins, Funktion (falls angegeben) aus derselben Gruppe.
   for (const x of groupsOf(g)) {
     const [grp] = await db.select({ id: s.groups.id }).from(s.groups).where(and(eq(s.groups.id, x.groupId), eq(s.groups.clubId, clubId)));
@@ -66,11 +66,11 @@ export async function assertGrantsInClub(db: Db | Tx, clubId: string, g: Grants)
   }
   // Anonymisierte Spieler gibt es fachlich nicht mehr: weder als eigenes Konto noch als Kind eines Elternteils.
   const gone = playerIds.length ? await db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, playerIds), isNotNull(s.players.anonymizedAt))) : [];
-  if (gone.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Spielern");
+  if (gone.length) throw new BadRequestException("Ungültige Auswahl von Teams oder Athleten");
   if (g.playerSelfId) {
     const [p] = await db.select().from(s.players).where(eq(s.players.id, g.playerSelfId));
     // D1 (Nico 12.12.): eigene Konten erst ab 14.
-    if (ageOn(new Date(p!.birthDate), new Date()) < PLAYER_ACCOUNT_MIN_AGE) throw new BadRequestException(`Ein eigenes Spielerkonto gibt es erst ab ${PLAYER_ACCOUNT_MIN_AGE} Jahren.`);
+    if (ageOn(new Date(p!.birthDate), new Date()) < PLAYER_ACCOUNT_MIN_AGE) throw new BadRequestException(`Ein eigenes Athletenkonto gibt es erst ab ${PLAYER_ACCOUNT_MIN_AGE} Jahren.`);
   }
 }
 
@@ -81,12 +81,12 @@ export async function assertGrantsInClub(db: Db | Tx, clubId: string, g: Grants)
 export async function assertPlayerLinkable(q: Db | Tx, clubId: string, userId: string, playerId: string): Promise<boolean> {
   const parent = await q.select({ id: s.parentPlayerLinks.id }).from(s.parentPlayerLinks)
     .where(and(eq(s.parentPlayerLinks.parentUserId, userId), eq(s.parentPlayerLinks.playerId, playerId), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
-  if (parent.length) throw new BadRequestException("Diese E-Mail gehört einem Elternteil des Spielers. Der Spieler braucht eine eigene E-Mail.");
+  if (parent.length) throw new BadRequestException("Diese E-Mail gehört einem Elternteil des Athleten. Der Athlet braucht eine eigene E-Mail.");
   const [other] = await q.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.clubId, clubId), eq(s.players.userId, userId)));
-  if (other && other.id !== playerId) throw new ConflictException("Dieses Konto ist schon das Spielerkonto eines anderen Spielers.");
+  if (other && other.id !== playerId) throw new ConflictException("Dieses Konto ist schon das Athletenkonto eines anderen Athleten.");
   if (other) return true;
   const [p] = await q.select({ userId: s.players.userId }).from(s.players).where(eq(s.players.id, playerId));
-  if (p?.userId) throw new ConflictException("Der Spieler hat schon ein Konto.");
+  if (p?.userId) throw new ConflictException("Der Athlet hat schon ein Konto.");
   return false;
 }
 
@@ -95,8 +95,8 @@ export async function linkPlayerAccount(tx: Tx, clubId: string, userId: string, 
   if (await assertPlayerLinkable(tx, clubId, userId, playerId)) return; // idempotent
   const done = await tx.update(s.players).set({ userId })
     .where(and(eq(s.players.id, playerId), eq(s.players.clubId, clubId), isNull(s.players.userId), isNull(s.players.anonymizedAt))).returning({ id: s.players.id })
-    .catch((e) => { if (pgCode(e) === "23505") throw new ConflictException("Dieses Konto ist schon das Spielerkonto eines anderen Spielers."); throw e; });
-  if (done.length === 0) throw new ConflictException("Der Spieler hat schon ein Konto.");
+    .catch((e) => { if (pgCode(e) === "23505") throw new ConflictException("Dieses Konto ist schon das Athletenkonto eines anderen Athleten."); throw e; });
+  if (done.length === 0) throw new ConflictException("Der Athlet hat schon ein Konto.");
 }
 
 /** M11: Amtszeit ab jetzt, nur wenn die Person diese Funktion in der Gruppe nicht schon hat (idempotent). */
@@ -126,7 +126,7 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
   for (const playerId of new Set(g.parentOfPlayerIds)) {
     // Umgekehrte Sperre: das eigene Spielerkonto ist kein Elternteil des eigenen Spielers.
     const [own] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.userId, userId)));
-    if (own) throw new BadRequestException("Ein Spieler kann nicht sein eigener Elternteil sein.");
+    if (own) throw new BadRequestException("Ein Athlet kann nicht sein eigener Elternteil sein.");
     // Nur eine *aktive* Verknüpfung zählt. Eine beendete (z. B. vom Admin entfernt) bleibt als Verlauf, eine neue Zeile gibt den Zugriff zurück.
     const now = new Date();
     const has = await tx.select({ id: s.parentPlayerLinks.id }).from(s.parentPlayerLinks)
@@ -179,7 +179,7 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | n
   const prev = (await tx.select().from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id))))[0];
   const g = prev ? mergeGrants(prev.grants as Grants, input)
     : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId, groups: groupsOf(input), licenses: input.licenses, partnerContactIds: input.partnerContactIds };
-  if (g.playerSelfId && g.parentOfPlayerIds.includes(g.playerSelfId)) throw new BadRequestException("Ein Spieler kann nicht sein eigener Elternteil sein.");
+  if (g.playerSelfId && g.parentOfPlayerIds.includes(g.playerSelfId)) throw new BadRequestException("Ein Athlet kann nicht sein eigener Elternteil sein.");
   await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id)));
   const [inv] = await tx.insert(s.clubInvitations).values({
     clubId, userId: user!.id, invitedBy, email: input.email, name: input.name, grants: g,

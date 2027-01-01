@@ -4,7 +4,7 @@ OpenHockey wird ohne Testdaten installiert. Den Testverein liest man bei Bedarf 
 (Einrichtung, siehe [Betrieb.md](Betrieb.md#ersten-verein-anlegen)) oder später als Admin unter **Verwaltung → Testverein**. Die fertige Datei liegt in
 [testdaten/testverein.json](../testdaten/testverein.json); sie steckt nicht in den Docker-Images.
 
-Aus der Datei entsteht ein kompletter Verein mit erfundenen Personen: Teams, Spieler,
+Aus der Datei entsteht ein kompletter Verein mit erfundenen Personen: Teams, Athleten,
 Eltern, Trainerstab, Termine, Zusagen, Anwesenheit, Spiele mit Statistik, Leistungstests, Mitteilungen und mehr. Der mitgelieferte Verein
 „EC Talsee Falken“ zeigt **zwei Saisons**: 2025/26 mit allen Ergebnissen und archivierten Teams, 2026/27 mit Ergebnissen bis heute und dem
 restlichen Spielplan. Dazu gehören zwei Eisflächen (Nordhalle und Südhalle), Zugänge und Abgänge in der Wechselfrist, Trainer mit Lizenzen,

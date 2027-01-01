@@ -479,7 +479,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { db, pool } = createDb();
   seedTestverein(db)
     .then((r) => {
-      console.log(`Testverein „${TESTVEREIN_NAME}“ angelegt: ${r.counts.players} Spieler, ${r.counts.users} Konten, ${r.counts.events} Termine, ${r.counts.games} Spiele, dazu ${r.counts.trainings} vergangene Trainings, ${r.counts.finishedGames} beendete Spiele und ${r.counts.measurements} Testwerte.`);
+      console.log(`Testverein „${TESTVEREIN_NAME}“ angelegt: ${r.counts.players} Athleten, ${r.counts.users} Konten, ${r.counts.events} Termine, ${r.counts.games} Spiele, dazu ${r.counts.trainings} vergangene Trainings, ${r.counts.finishedGames} beendete Spiele und ${r.counts.measurements} Testwerte.`);
       console.log(`Zwei Saisons: ${r.counts.seasonGames} weitere Spiele und ${r.counts.seasonTrainings} weitere Trainings, ${r.counts.duties} Dienste, ${r.counts.transfersIn} Zugänge und ${r.counts.transfersOut} Abgänge, ${r.counts.licensedStaff} Personen mit Lizenz, ${r.counts.plans} Trainingspläne und ${r.counts.individualPlans} individuelle.`);
       console.log(`Logins (Passwort dummy-passwort): admin@, vorsitz@, kader@, jugend@, trainer@ (U15), manager@ (U15), eltern@, spieler@, spielerin@ … @${TESTVEREIN_DOMAIN}`);
       return pool.end();

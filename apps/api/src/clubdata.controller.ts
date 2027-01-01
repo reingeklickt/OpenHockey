@@ -406,7 +406,7 @@ export class ClubDataController {
         return p!;
       });
     } catch (e) {
-      if (pgCode(e) === "23505") throw new ConflictException("Einen Spieler mit gleichem Namen und Geburtsdatum gibt es schon");
+      if (pgCode(e) === "23505") throw new ConflictException("Einen Athleten mit gleichem Namen und Geburtsdatum gibt es schon");
       mapDbError(e);
     }
   }
@@ -422,7 +422,7 @@ export class ClubDataController {
       return await writeWithAudit(this.db, a, "player:manage", { op: "update", playerId: id, fields: Object.keys(input) }, async (tx) =>
         (await tx.update(s.players).set(input).where(eq(s.players.id, id)).returning())[0]!);
     } catch (e) {
-      if (pgCode(e) === "23505") throw new ConflictException("Einen Spieler mit gleichem Namen und Geburtsdatum gibt es schon");
+      if (pgCode(e) === "23505") throw new ConflictException("Einen Athleten mit gleichem Namen und Geburtsdatum gibt es schon");
       mapDbError(e);
     }
   }
@@ -438,7 +438,7 @@ export class ClubDataController {
   async unlinkAccount(@Param("id", uuidPipe()) id: string, @Req() req: any) {
     const a = this.need(req, "user:invite");
     const p = await this.player(id, a.clubId);
-    if (!p.userId) throw new NotFoundException("Der Spieler hat kein Konto.");
+    if (!p.userId) throw new NotFoundException("Der Athlet hat kein Konto.");
     await writeWithAudit(this.db, a, "user:invite", { op: "player-account:unlink", playerId: id, userId: p.userId }, async (tx) => {
       const done = await tx.update(s.players).set({ userId: null }).where(and(eq(s.players.id, id), eq(s.players.userId, p.userId!))).returning({ id: s.players.id });
       if (done.length === 0) throw new ConflictException("Das wurde zwischenzeitlich geändert, bitte neu laden.");
@@ -596,7 +596,7 @@ export class ClubDataController {
         return { created: todo.length, skipped: plan.length - todo.length, invited: byEmail.size };
       });
     } catch (e) {
-      if (pgCode(e) === "23505") throw new ConflictException("Ein Spieler wurde inzwischen angelegt. Bitte erneut prüfen.");
+      if (pgCode(e) === "23505") throw new ConflictException("Ein Athlet wurde inzwischen angelegt. Bitte erneut prüfen.");
       throw e;
     }
   }

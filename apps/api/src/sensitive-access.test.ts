@@ -60,7 +60,7 @@ beforeAll(async () => {
   const coach = await login("trainer@dummy.test");
   await send(coach, "post", `/teams/${ids.u11}/wellness`, {}).expect(201); // legt auch die Messwerte an
   const p1 = await login("eltern1@dummy.test");
-  for (const [purpose, textVersion] of [["wellness", 1], ["load", 2]] as const) await send(p1, "put", `/me/wellness-consents/${ben}/${purpose}`, { textVersion }).expect(200);
+  for (const [purpose, textVersion] of [["wellness", 2], ["load", 2]] as const) await send(p1, "put", `/me/wellness-consents/${ben}/${purpose}`, { textVersion }).expect(200);
 });
 afterAll(() => app?.close());
 

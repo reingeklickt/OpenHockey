@@ -10,7 +10,7 @@ Eine Erweiterung ist ein **eigenes Programm neben OpenHockey**. OpenHockey lädt
 |---|---|
 | Wer installiert? | Der Betreiber des Servers, als Ordner in `extensions/`. |
 | Wer schaltet ein? | Jeder Verein selbst (Admin), Standard aus. Er sieht vorher Lizenz, Quellcode, Datenzugriff und Löschfrist und bestätigt genau diesen Zugriff. |
-| Was darf sie lesen? | Nur bestätigte Daten eingeschalteter Vereine: Teams, Termine (ohne Notizen und Zusagen), Spieler (Name, Position, Rückennummer, Team). Will eine neue Version mehr, muss der Admin neu zustimmen. |
+| Was darf sie lesen? | Nur bestätigte Daten eingeschalteter Vereine: Teams, Termine (ohne Notizen und Zusagen), Athleten (Name, Position, Rückennummer, Team). Will eine neue Version mehr, muss der Admin neu zustimmen. |
 | Was nie? | Kontakte, Geburtsdaten, Zusagen, Einwilligungen, Gesundheit, Wellness, Belastung, Tests, Einschätzungen, Video. Schreiben kann sie nichts. |
 | Wer darf ihre Seite öffnen? | `admins`, `staff` (Trainerstab und Verein) oder `members` (alle im Verein). OpenHockey prüft beim Öffnen und noch einmal beim Einlösen. |
 | Trennung der Vereine | Jede Anfrage nennt einen Verein; ist die Erweiterung dort aus, kommt 404. |
@@ -47,7 +47,7 @@ Alle Anfragen tragen `Authorization: Bearer <Geheimnis>`, alle außer `clubs` un
 | `GET /ext/v1/clubs` | Vereine, die sie eingeschaltet haben | – |
 | `GET /ext/v1/teams` | aktive Teams | `teams:read` |
 | `GET /ext/v1/events?from=…&to=…` | Termine, höchstens 400 Tage und 5.000 Einträge | `events:read` |
-| `GET /ext/v1/players` | Spieler mit laufendem Team | `players:read` |
+| `GET /ext/v1/players` | Athleten mit laufendem Team | `players:read` |
 | `POST /ext/v1/session` | tauscht den Schlüssel aus der Adresse (`?token=`) einmal gegen Verein, Rolle, Teams als Trainerstab, Sprache und eine Kennung der Person | – |
 
 Der Schlüssel gilt eine Minute. Die Kennung `person` gilt nur für diese Erweiterung und diesen Verein; Name und E-Mail erfährt sie nicht. Neue Felder können dazukommen, bestehende bleiben in Fassung 1 gleich.

@@ -281,7 +281,7 @@ export class MeasuresController {
     const teamIds = (await this.teamIdsOf(this.db, [m.id])).get(m.id) ?? [];
     const c = await this.candidates(this.db, a, m, teamIds);
     const allowed = new Set(c.players.map((p) => p.playerId));
-    if (playerIds.some((p) => !allowed.has(p))) throw invalidInput("Spieler gehört zu keinem Team der Maßnahme");
+    if (playerIds.some((p) => !allowed.has(p))) throw invalidInput("Athlet gehört zu keinem Team der Maßnahme");
     // Personen: Trainerstab der Teams oder sonst jemand aus dem Verein (Begleitung, Fahrer, Physio).
     for (const x of staff) if (!(await personInClub(this.db, x.userId, a.clubId))) throw new NotFoundException("Person nicht gefunden");
     return writeWithAudit(this.db, a, "measure:manage", { op: "participants", measureId: id, players: playerIds.length, staff: staff.length }, async (tx) => {

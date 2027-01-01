@@ -12,7 +12,7 @@ Zwischen [Verein, Anschrift] (Verein) und [Praxis, Anschrift] (Praxis).
 
 ## 2. Was die Praxis einträgt
 
-1. Nur Spieler, für die OpenHockey eine gültige Einwilligung anzeigt.
+1. Nur Athleten, für die OpenHockey eine gültige Einwilligung anzeigt.
 2. Nur, was Training und Spielbetrieb brauchen: die Spielfähigkeit, betroffene Körperregion, voraussichtliche Dauer und Hinweise für das Training.
 3. Keine Befunde, Bilder, Medikamente, psychischen Themen, Familienverhältnisse und keine Angaben über Dritte.
 
@@ -27,7 +27,7 @@ Zwischen [Verein, Anschrift] (Verein) und [Praxis, Anschrift] (Praxis).
 1. Zugang bekommen nur: [Namen]. Jede Person nutzt ein eigenes Konto und gibt es nicht weiter.
 2. Der Verein vergibt den Zugang über die Gruppe [„Physio“] und nur für die Teams [Teams].
 3. Die Praxis meldet am selben Tag, wenn jemand ausscheidet. Der Verein entzieht den Zugang sofort.
-4. Der Praxis ist bekannt, dass OpenHockey jeden Lesezugriff protokolliert und Spieler und Eltern das Protokoll sehen.
+4. Der Praxis ist bekannt, dass OpenHockey jeden Lesezugriff protokolliert und Athleten und Eltern das Protokoll sehen.
 
 ## 5. Vorfälle und Anfragen
 

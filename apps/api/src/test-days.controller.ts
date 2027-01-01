@@ -283,7 +283,7 @@ export class TestDaysController {
     const test = (await this.testsOf(this.db, d.id)).find((t) => t.key === key);
     if (!test) throw new NotFoundException();
     if (attempt > test.attempts) throw invalidInput(`${test.name} hat ${test.attempts === 1 ? "einen Versuch" : `${test.attempts} Versuche`}`);
-    if (!(await this.participants(this.db, d)).some((p) => p.id === playerId)) throw invalidInput("Spieler nimmt an diesem Testtag nicht teil");
+    if (!(await this.participants(this.db, d)).some((p) => p.id === playerId)) throw invalidInput("Athlet nimmt an diesem Testtag nicht teil");
     return { d, test, attempt };
   }
 
@@ -383,8 +383,8 @@ export class TestDaysController {
     for (const r of rows) {
       const fail = (message: string) => errors.push({ line: r.line, message });
       const p = r.playerId ? byId.get(r.playerId) : r.number !== null ? (byNumber.get(r.number)?.length === 1 ? byNumber.get(r.number)![0] : undefined) : undefined;
-      if (!p) { fail(r.playerId ? "Spieler nimmt an diesem Testtag nicht teil" : "Spieler nicht eindeutig (bitte spieler_id aus der Vorlage verwenden)"); continue; }
-      if (seen.has(p.id)) { fail(`Spieler doppelt in der Datei (wie Zeile ${seen.get(p.id)})`); continue; }
+      if (!p) { fail(r.playerId ? "Athlet nimmt an diesem Testtag nicht teil" : "Athlet nicht eindeutig (bitte spieler_id aus der Vorlage verwenden)"); continue; }
+      if (seen.has(p.id)) { fail(`Athlet doppelt in der Datei (wie Zeile ${seen.get(p.id)})`); continue; }
       seen.set(p.id, r.line);
       const values: (typeof plan)[number]["values"] = [];
       let bad = false;

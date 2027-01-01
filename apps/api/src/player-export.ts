@@ -16,21 +16,21 @@ import { playerExport } from "./privacy.controller";
 export async function exportOnServer(db: Db, playerId: string) {
   return db.transaction(async (tx) => {
     const [p] = await tx.select().from(s.players).where(and(eq(s.players.id, playerId), isNull(s.players.anonymizedAt)));
-    if (!p) throw new CliError(`Kein Spieler mit der ID ${playerId}.`);
+    if (!p) throw new CliError(`Kein Athlet mit der ID ${playerId}.`);
     const data = await playerExport(tx, p, { full: true, userId: null }, new Date());
     await tx.insert(s.auditLog).values({ clubId: p.clubId, actorId: null, action: "privacy:export", subject: { playerId, op: "server" } });
     return data;
   });
 }
 
-const HELP = "Vollständige Auskunft zu einem Spieler (JSON auf die Standardausgabe):\n  player:export <Spieler-ID>";
+const HELP = "Vollständige Auskunft zu einem Athleten (JSON auf die Standardausgabe):\n  player:export <Athleten-ID>";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Einstieg für die Kommandozeile. Meldungen gehen an `err`, damit in der Datei nur das JSON steht. */
 export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env, out: (text: string) => void = console.log, err: (text: string) => void = console.error): Promise<number> {
   if (argv.includes("--help")) { err(HELP); return 0; }
   const [id, ...rest] = argv;
-  if (!id || rest.length || !UUID.test(id)) { err(`Fehler: Genau eine Spieler-ID angeben.\n\n${HELP}`); return 2; }
+  if (!id || rest.length || !UUID.test(id)) { err(`Fehler: Genau eine Athleten-ID angeben.\n\n${HELP}`); return 2; }
   if (!env.DATABASE_URL) { err("Fehler: DATABASE_URL fehlt."); return 2; }
   const { db, pool } = createDb(env.DATABASE_URL);
   try {

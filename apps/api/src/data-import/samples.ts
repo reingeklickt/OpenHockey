@@ -11,7 +11,7 @@ export const SAMPLES = {
   games: [["2026/27", "U15", "19.09.2026", "14:00", "16:30", "EHC Musterberg", "heim", "Nordhalle", "Schüler-Landesliga", "Liga", "4", "2", "", "SL-101"], ["2026/27", "U15", "13.03.2027", "14:00", "16:30", "SC Wolkenstadt", "auswärts", "", "Schüler-Landesliga", "Liga", "", "", "", "SL-184"]],
   duties: [["2026/27", "U15", "19.09.2026", "14:00", "Kampfgericht", "2", "", "jana@beispiel.test|kim@beispiel.test"], ["2026/27", "U15", "19.09.2026", "14:00", "Kiosk", "2", "Kuchenspenden gern gesehen", ""]],
   tests: [["2026/27", "U15", "25.08.2026", "Leistungstest Saisonbeginn", "Mia", "Beispiel", "14.03.2013", "test_sprint_30", "1", "5,21"], ["2026/27", "U15", "25.08.2026", "Leistungstest Saisonbeginn", "Mia", "Beispiel", "14.03.2013", "test_sprint_30", "2", "5,18"]],
-  exercises: [["Passen im Dreieck", "Drei Spieler, feste Abstände, Pass und nachlaufen.", "10", "Passen|Technik"]],
+  exercises: [["Passen im Dreieck", "Drei Athleten, feste Abstände, Pass und nachlaufen.", "10", "Passen|Technik"]],
   plans: [
     ["Technik und Passen", "", "", "", "", "", "Vorlage für alle Teams", "", "Passen im Dreieck", "10", ""],
     ["Einheit der Woche", "2026/27", "U15", "12.10.2026", "17:00", "", "", "ja", "Passen im Dreieck", "10", "Tempo hochhalten"],
