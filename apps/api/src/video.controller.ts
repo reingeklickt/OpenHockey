@@ -911,7 +911,7 @@ export class VideoFilesController {
     if (!p.m && await isLocked(this.db, p.v, new Date())) throw new NotFoundException();
     const mod = await this.db.select({ enabled: s.clubModules.enabled }).from(s.clubModules).where(and(eq(s.clubModules.clubId, v.clubId), eq(s.clubModules.moduleId, "video")));
     if (!mod[0]?.enabled) throw new NotFoundException();
-    res.setHeader("Cache-Control", `private, max-age=${VIDEO_TOKEN_TTL_MS / 1000}`);
+    res.setHeader("Cache-Control", "private, max-age=" + VIDEO_TOKEN_TTL_MS / 1000);
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Content-Type-Options", "nosniff");
     const ranged = p.s !== undefined && p.t !== undefined;

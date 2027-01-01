@@ -142,6 +142,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "An diese Gruppe darfst du keine Mitteilung senden.": "You may not send a message to this group.",
   "An diese Teilgruppe darfst du keine Mitteilung senden.": "You may not send a message to this subgroup.",
   "An dieses Team darfst du keine Mitteilung senden.": "You may not send a message to this team.",
+  "Zu viele Versuche. Bitte später erneut probieren.": "Too many attempts. Please try again later.",
   "Anfrage von fremder Herkunft abgelehnt.": "Request from a foreign origin rejected.",
   "Anonyme Fragebögen schreiben keine Messwerte": "Anonymous surveys do not write measurements",
   "Anstrengung oder Dauer ist im Wertekatalog ausgeblendet.": "Effort or duration is hidden in the value catalogue.",
