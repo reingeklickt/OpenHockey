@@ -32,6 +32,8 @@ export default function Vereinskonto() {
     setBack(purpose);
     if (purpose === "login") clean();
     if (q.get("error")) { clean(); setResult(q.get("error") === "access_denied" ? { cancelled: true } : { key: "OFFICE_REFUSED" }); return; }
+    // Nach dem Neuladen oder „Zurück“ ist die Meldung verbraucht: weiter zur Startseite, ohne Sitzung zur Anmeldung.
+    if (!code && !state) { window.location.replace("/"); return; }
     if (!code || !state) { setResult({ key: "ungueltig" }); return; }
     if (purpose !== "login") {
       // Ist die Sitzung inzwischen zu Ende, leitet api() zur Anmeldung und danach hierher zurück; dafür muss die Adresse noch stehen.
