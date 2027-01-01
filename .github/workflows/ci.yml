@@ -48,7 +48,7 @@ jobs:
   e2e:
     name: Oberflächentests (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35 # üblich sind 15 bis 18, langsame Paketserver kosteten schon 15 weitere
     services:
       postgres:
         image: postgres:16
