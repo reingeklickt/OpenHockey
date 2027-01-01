@@ -8,6 +8,8 @@ import { can, translateServerText, VIDEO_MAX_BYTES } from "@openhockey/shared";
 import { clubsOf, loadActorContext, schema as s, type Db } from "@openhockey/db";
 import type express from "express";
 import type { Auth } from "./auth";
+import type { Config } from "./config";
+import { checkSwitch } from "./role-switch";
 import { requestLocale } from "./i18n-filter";
 import { isUuid } from "./http";
 import type { VideoStorage } from "./video-storage";
@@ -37,7 +39,7 @@ const OWN = Symbol("videoUpload");
  * `uploading`; die Größe muss der angemeldeten entsprechen (das Kontingent wurde beim Anlegen geprüft). Löschen über tus
  * gibt es nicht (dafür `DELETE videos/:id`). Fertig hochgeladen: Status `queued`, der Video-Dienst wandelt um.
  */
-export function mountVideoUploads(instance: express.Express, auth: Auth, db: Db, storage: VideoStorage) {
+export function mountVideoUploads(instance: express.Express, auth: Auth, db: Db, cfg: Config, storage: VideoStorage) {
   mkdirSync(storage.uploadDir, { recursive: true });
   const tus = new Server({
     path: VIDEO_UPLOAD_PATH,
@@ -75,7 +77,10 @@ export function mountVideoUploads(instance: express.Express, auth: Auth, db: Db,
       const wanted = req.header("x-club-id");
       const clubId = wanted ? (clubs.includes(wanted) ? wanted : undefined) : clubs.length === 1 ? clubs[0] : undefined;
       if (!clubId) return deny(req, res, 400, "Kein Zugang zu diesem Verein");
-      const actor = await loadActorContext(db, session.user.id, clubId);
+      const from = session.session.switchedFrom;
+      const switched = from ? await checkSwitch(db, cfg, from, clubId) : undefined;
+      if (switched === null) return deny(req, res, 401, "Bitte anmelden.");
+      const actor = await loadActorContext(db, session.user.id, clubId, { ignoreMfa: switched?.ignoreMfa });
       if (!actor.modules.has("video")) return deny(req, res, 404, "Nicht gefunden");
       const rest = req.path.slice(VIDEO_UPLOAD_PATH.length).replace(/^\//, "");
       const id = req.method === "POST" && !rest ? metadataVideoId(req.header("upload-metadata")) : isUuid(rest) ? rest.toLowerCase() : null;

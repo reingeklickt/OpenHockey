@@ -29,7 +29,7 @@ test("Testsystem: Rolle und Konto wechseln und zurück", async ({ page }) => {
   await expect(bar.getByRole("option", { name: "Gruppe Physio" })).toBeAttached();
   await bar.getByLabel("Rolle").selectOption({ label: "Cheftrainer" });
   await expect(bar.getByLabel("Konto")).toHaveValue("c1");
-  await expect(page).toHaveURL(/\/kalender$/); // dieselbe Seite aus Sicht der neuen Rolle
+  await expect(page).toHaveURL(/\/kalender(\?|$)/); // dieselbe Seite aus Sicht der neuen Rolle
   await bar.getByLabel("Konto").selectOption({ label: "Tina Trainerin (U13 A)" });
   await expect(bar.getByLabel("Konto")).toHaveValue("c2");
   expect(sent).toEqual(["c1", "c2"]);

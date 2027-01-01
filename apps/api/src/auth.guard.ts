@@ -7,7 +7,9 @@ import { and, eq } from "drizzle-orm";
 import { clubsOf, loadActorContext, schema as s, type Db } from "@openhockey/db";
 import { MODULE_KEY, MODULE_OFF_TEXT } from "./module-key";
 import type { Auth } from "./auth";
-import { AUTH, DB } from "./tokens";
+import { checkSwitch } from "./role-switch";
+import type { Config } from "./config";
+import { AUTH, CONFIG, DB } from "./tokens";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -34,7 +36,7 @@ export interface SignedInRequest {
 /** Prüft Session (Better Auth) und lädt den Rechte-Kontext pro Anfrage, ohne Cache. */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(@Inject(AUTH) private readonly auth: Auth, @Inject(DB) private readonly db: Db, @Inject(Reflector) private readonly reflector: Reflector) {}
+  constructor(@Inject(AUTH) private readonly auth: Auth, @Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config, @Inject(Reflector) private readonly reflector: Reflector) {}
 
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest();
@@ -53,10 +55,12 @@ export class AuthGuard implements CanActivate {
     req.user = user;
     req.sessionId = session.session.id;
     const switchedFrom = session.session.switchedFrom ?? null;
+    const switched = switchedFrom ? await checkSwitch(this.db, this.cfg, switchedFrom, clubId) : undefined;
+    if (switched === null) throw new UnauthorizedException();
     req.switchedFrom = switchedFrom;
     req.clubs = clubs;
     req.needsClubChoice = !clubId && clubs.length > 1;
-    req.actor = clubId ? await loadActorContext(this.db, user.id, clubId, { ignoreMfa: !!switchedFrom && await this.hasSecondFactor(switchedFrom) }) : null;
+    req.actor = clubId ? await loadActorContext(this.db, user.id, clubId, { ignoreMfa: switched?.ignoreMfa }) : null;
     // M11: Endpunkte eines ausgeschalteten Moduls gibt es für diesen Verein nicht (Daten bleiben erhalten).
     const mod = this.reflector.getAllAndOverride<ModuleId | undefined>(MODULE_KEY, [ctx.getHandler(), ctx.getClass()]);
     if (mod && req.actor && !req.actor.modules.has(mod)) throw new NotFoundException(MODULE_OFF_TEXT);
@@ -68,12 +72,6 @@ export class AuthGuard implements CanActivate {
       if (!team) throw new NotFoundException();
     }
     return true;
-  }
-
-  /** Rollenwechsel im Testsystem: Der zweite Faktor der Admin-Person zählt auch im Testkonto, sonst ruhten dort Rechte. */
-  private async hasSecondFactor(sessionId: string): Promise<boolean> {
-    const [u] = await this.db.select({ on: s.users.twoFactorEnabled }).from(s.sessions).innerJoin(s.users, eq(s.users.id, s.sessions.userId)).where(eq(s.sessions.id, sessionId));
-    return !!u?.on;
   }
 
   /** Vereine der Person aus der einen Quelle `club_people` (Rolle, Trainerstab, laufende Elternverknüpfung, eigener Spieler, laufende Gruppe). */

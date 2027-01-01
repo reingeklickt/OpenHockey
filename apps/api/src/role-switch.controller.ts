@@ -1,15 +1,16 @@
 import { Body, Controller, Get, Inject, NotFoundException, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, eq, gt, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { and, eq, gt, isNull, lte, or } from "drizzle-orm";
 import type { Response } from "express";
 import { z } from "zod";
 import { ageOn, can, compareNames, ROLE_DE, type Role } from "@openhockey/shared";
-import { clubsOf, loadActorContext, schema as s, staffActiveAt, type Db } from "@openhockey/db";
+import { clubsOf, schema as s, staffActiveAt, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, requireActor } from "./http";
+import { isClubAdmin, originOf } from "./role-switch";
 import { sortTeams } from "./team-order";
 import { AUTH, CONFIG, DB } from "./tokens";
 
@@ -19,32 +20,17 @@ interface SwitchRole { key: string; name: string | null; people: SwitchPerson[] 
 
 const switchSchema = z.object({ userId: z.string().uuid() }).strict();
 
-async function isClubAdmin(db: Db, userId: string, clubId: string) {
-  return can(await loadActorContext(db, userId, clubId), "role:manage", { type: "club", clubId }, new Date());
-}
-
-/** Person, die wechselt: angemeldet oder, schon gewechselt, die Admin-Person dahinter. */
-async function originOf(db: Db, req: SignedInRequest) {
-  const [row] = await db.select({ sessionId: s.sessions.id, token: s.sessions.token, userId: s.users.id, name: s.users.name })
-    .from(s.sessions).innerJoin(s.users, eq(s.users.id, s.sessions.userId)).where(eq(s.sessions.id, req.switchedFrom ?? req.sessionId));
-  if (!row) throw new UnauthorizedException();
-  return row;
-}
+type Origin = NonNullable<Awaited<ReturnType<typeof originOf>>>;
 
 /** Für `/me`: `null`, wenn die Person nicht wechseln darf, sonst der eigene Name, solange sie in einem anderen Konto ist. */
 export async function roleSwitchState(db: Db, req: SignedInRequest): Promise<{ self: string | null } | null> {
-  if (req.switchedFrom) return { self: (await originOf(db, req)).name };
+  if (req.switchedFrom) return { self: (await originOf(db, req.switchedFrom))?.name ?? "" };
   return req.actor && can(req.actor, "role:manage", { type: "club", clubId: req.actor.clubId }, new Date()) ? { self: null } : null;
-}
-
-/** Beim Start ohne TEST_ROLE_SWITCH. */
-export async function endSwitchedSessions(db: Db) {
-  await db.delete(s.sessions).where(isNotNull(s.sessions.switchedFrom));
 }
 
 /**
  * Nur Testsysteme (TEST_ROLE_SWITCH=1, sonst 404): Admins wechseln ohne Passwort in ein Konto ihres Vereins, um die App aus Sicht jeder
- * Rolle zu prüfen. Das Recht prüft jede Anfrage an der Admin-Person dahinter, nicht am gewählten Konto.
+ * Rolle zu prüfen. Das Recht prüft jede Anfrage an der Admin-Person dahinter (`checkSwitch` im AuthGuard), nicht am gewählten Konto.
  */
 @ApiTags("test")
 @Controller("role-switch")
@@ -69,10 +55,11 @@ export class RoleSwitchController {
     const clubs = await clubsOf(this.db, userId);
     const allowed = clubs.length > 0 && (await Promise.all(clubs.map((c) => isClubAdmin(this.db, origin.userId, c)))).every(Boolean);
     if (!allowed) throw new NotFoundException();
-    const { headers } = await this.auth.api.openSwitchedSession({ body: { userId, switchedFrom: origin.sessionId }, headers: fromNodeHeaders(req.headers), returnHeaders: true });
-    for (const c of headers.getSetCookie()) res.append("set-cookie", c);
+    // Erst das Protokoll, das Cookie zuletzt: Scheitert etwas, bleibt der Browser im bisherigen Konto.
     await this.db.insert(s.auditLog).values(clubs.map((clubId) => ({ clubId, actorId: origin.userId, action: "test:role_switch", subject: { userId } })));
+    const { headers } = await this.auth.api.openSwitchedSession({ body: { userId, switchedFrom: origin.sessionId }, headers: fromNodeHeaders(req.headers), returnHeaders: true });
     await this.endSwitched(req);
+    for (const c of headers.getSetCookie()) res.append("set-cookie", c);
     return { ok: true };
   }
 
@@ -83,14 +70,17 @@ export class RoleSwitchController {
 
   private async origin(req: SignedInRequest) {
     if (!this.cfg.TEST_ROLE_SWITCH) throw new NotFoundException();
-    return originOf(this.db, req);
+    // Gewechselt: die Admin-Person dahinter, sonst die angemeldete.
+    const origin = await originOf(this.db, req.switchedFrom ?? req.sessionId);
+    if (!origin) throw new UnauthorizedException();
+    return origin;
   }
 
-  private async back(req: SignedInRequest, origin: { token: string }, res: Response) {
+  private async back(req: SignedInRequest, origin: Origin, res: Response) {
     if (!req.switchedFrom) return { ok: true };
-    await this.endSwitched(req);
     const resumed = await this.auth.api.resumeSession({ body: { token: origin.token }, headers: fromNodeHeaders(req.headers), returnHeaders: true })
       .catch(() => { throw new UnauthorizedException(); }); // eigene Sitzung inzwischen abgelaufen: neu anmelden
+    await this.endSwitched(req);
     for (const c of resumed.headers.getSetCookie()) res.append("set-cookie", c);
     return { ok: true };
   }

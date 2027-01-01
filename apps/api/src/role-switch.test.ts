@@ -8,7 +8,6 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
-import { endSwitchedSessions } from "./role-switch.controller";
 import { setupApp } from "./setup";
 
 const DB = "openhockey_rollenwechsel_test";
@@ -115,7 +114,8 @@ describe("Rollenwechsel im Testsystem", () => {
     const admin = await userId("admin@dummy.test"), coach = await userId("trainer@dummy.test");
     await post(a, "/role-switch", { userId: coach }).expect(201);
     await db.delete(s.clubRoles).where(eq(s.clubRoles.userId, admin));
-    await post(a, "/role-switch", { userId: await userId("eltern@dummy.test") }).expect(404);
+    await a.get("/me").expect(401);
+    await post(a, "/role-switch", { userId: await userId("eltern@dummy.test") }).expect(401);
     await db.insert(s.clubRoles).values({ userId: admin, clubId: ids.clubId, role: "admin" });
     await db.delete(s.sessions).where(eq(s.sessions.userId, admin));
     await a.get("/me").expect(401);
@@ -123,16 +123,16 @@ describe("Rollenwechsel im Testsystem", () => {
     const b = await login("admin@dummy.test");
     await post(b, "/role-switch", { userId: coach }).expect(201);
     await db.update(s.sessions).set({ expiresAt: new Date(0) }).where(eq(s.sessions.userId, admin));
-    await post(b, "/role-switch/end").expect(401); // abgelaufen: neu anmelden
     await b.get("/me").expect(401);
+    await post(b, "/role-switch/end").expect(401);
   });
 
-  it("Schalter wieder aus: laufende Wechsel enden beim Start, andere Sitzungen bleiben", async () => {
-    const a = await login("admin@dummy.test"), coach = await login("trainer@dummy.test");
-    await post(a, "/role-switch", { userId: await userId("eltern@dummy.test") }).expect(201);
-    await endSwitchedSessions(db);
-    await a.get("/me").expect(401);
-    await coach.get("/me").expect(200);
+  it("Schalter wieder aus: laufende Wechsel gelten nicht weiter", async () => {
+    const a = await login("admin@dummy.test");
+    const res = await post(a, "/role-switch", { userId: await userId("eltern@dummy.test") }).expect(201);
+    const cookie = (res.headers["set-cookie"] as unknown as string[]).map((c) => c.split(";")[0]).join("; ");
+    await request(app.getHttpServer()).get("/me").set("Cookie", cookie).expect(200);
+    await request(off.getHttpServer()).get("/me").set("Cookie", cookie).expect(401);
   });
 
   it("zweiter Faktor der Admin-Person gilt im Testkonto mit, ohne ihn ruhen Rechte", async () => {
