@@ -19,6 +19,9 @@ Eine Migration (0065) ergänzt nur eine Spalte für den Rollenwechsel im Testsys
 - **Athlet statt Spieler**: In der Oberfläche, in Mails, Ausdrucken, Hilfetexten und Anleitungen heißt es jetzt „Athlet“ (englisch „athlete“), zum Beispiel Athletenprofil und Athletenkonto. Feste Begriffe wie Spielerpass und Feldspieler bleiben, ebenso Links und die Spalte `spieler_id` in CSV-Dateien. In heruntergeladenen CSV- und Excel-Listen heißen die Spalten „Athlet“ und „E-Mail Athletenkonto“. Die Einwilligungstexte für Wellness und Video haben deshalb eine neue Fassung; erteilte Einwilligungen gelten weiter.
 
 ### Behoben
+- **Belastung im Team am Handy**: Das Verhältnis steht wieder ohne seitliches Rollen neben dem Namen. Der seit 0.13.0 längere Grund darunter schob es aus dem Bild.
+- **Leistungstests im Athletenprofil am Handy**: Der Wert steht in der Tabelle neben dem Testtag im Bild, lange Namen von Testtagen brechen um.
+- **Nach einem Rückweg auf eine ältere Version**: Wurde dort ein Athlet anonymisiert, löscht OpenHockey Spielerpass, Karriere und eingelesene Karrieredateien jetzt nach. Bisher blieben sie in der Datenbank, und die Passnummer galt als vergeben.
 - Die Auskunft zu einem Spieler („Meine Daten“) enthält jetzt auch Anträge auf Teamwechsel, auch abgelehnte: von welchem in welches Team, Stand, Zeitpunkte und Notiz. Namen anderer Spieler in der Notiz sind geschwärzt; wer beantragt oder entschieden hat, steht nicht darin.
 - Beim Anonymisieren eines Spielers wird auch die Notiz an bereits entschiedenen Anträgen auf Teamwechsel gelöscht. Bisher blieb sie stehen und konnte seinen Namen enthalten.
 

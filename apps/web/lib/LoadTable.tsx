@@ -34,7 +34,7 @@ export function LoadTable({ players, minDays }: { players: PlayerLoad[]; minDays
                 <th scope="row">{p.name}</th>
                 <td className={p.enough ? zoneCls(p.zone) : t2.muted}>
                   {p.enough && p.ratio !== null ? fmtNumber(p.ratio, 2) : "–"}
-                  <span className={t2.small}>{why(p)}</span>
+                  <span className={`${t2.small} ${t2.wrap}`}>{why(p)}</span>
                 </td>
                 <td>{t("vonTagen", { tage: p.known })}<span className={t2.small}>{t("davonNull", { tage: p.rest })}</span></td>
                 <td>{fmtNumber(p.week, 0)}<span className={t2.small}>{t("vonWoche", { tage: p.knownAcute })}</span></td>
