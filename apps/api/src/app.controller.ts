@@ -3,12 +3,13 @@ import type { Response } from "express";
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, mfaRequired, toLocale, parentAccessSchema, visiblePlayerIds, type ActorContext, type TintSet } from "@openhockey/shared";
+import { ageLimitDate, ageLimitSchema, ageOn, can, clubAppearanceSchema, deriveTint, LOCALES, mfaRequired, OFFICE_NAMES, toLocale, type OfficeProviderId, parentAccessSchema, visiblePlayerIds, type ActorContext, type TintSet } from "@openhockey/shared";
 import { mfaEnforced, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { toClubLogo } from "./exercise-image";
 import { parse, requireActor, uuidPipe } from "./http";
+import { PASSWORD_ONLY_TEXT } from "./module-key";
 import { ACCOUNT_ARCHIVE_DAYS } from "./retention";
 import { seesPartners } from "./partners.controller";
 import { unreadCount } from "./announcement-access";
@@ -144,6 +145,8 @@ export class MeController {
       canTransfer: !!a?.modules.has("transfers") && all.some((t) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId: t.id }, now)),
       /** #324: zweiter Faktor. `missing`: Pflicht in diesem Verein, aber noch nicht eingerichtet; die betroffenen Rechte ruhen. */
       mfa: { enabled: !!req.user.twoFactorEnabled, required: !!a && mfaEnforced() && mfaRequired(a), missing: !!a?.mfaMissing && mfaRequired(a) },
+      /** M26: angemeldet mit dem Vereinskonto; gilt nur für diesen Verein und endet fest. */
+      office: req.office ? { provider: OFFICE_NAMES[req.office.provider as OfficeProviderId] ?? req.office.provider, expiresAt: req.office.expiresAt } : null,
       roleSwitch: this.cfg.TEST_ROLE_SWITCH ? await roleSwitchState(this.db, req) : null,
       isAdmin: !!a && can(a, "user:invite", { type: "club", clubId: a.clubId }, now),
       // M4: Stammdaten (Spieler/Kader) und Saisons/Teams; die Oberfläche blendet danach ein, der Server prüft weiter alles.
@@ -219,6 +222,8 @@ export class MeController {
   async settings(@Body() body: unknown, @Req() req: any) {
     const input = parse(z.object({ notifyEmail: z.boolean().optional(), notifyPush: z.boolean().optional(), notifyReminders: z.boolean().optional(), locale: z.enum(LOCALES).optional() })
       .refine((v) => v.notifyEmail !== undefined || v.notifyPush !== undefined || v.notifyReminders !== undefined || v.locale !== undefined, "Mindestens ein Schalter"), body);
+    // M26: Nur die Sprache. Was das Konto über alle Vereine benachrichtigt, ändert man mit dem Passwort.
+    if (req.office && (input.notifyEmail ?? input.notifyPush ?? input.notifyReminders) !== undefined) throw new ForbiddenException(PASSWORD_ONLY_TEXT);
     const set = {
       ...(input.notifyEmail !== undefined && { notifyEmail: input.notifyEmail }),
       ...(input.notifyPush !== undefined && { notifyPush: input.notifyPush }),

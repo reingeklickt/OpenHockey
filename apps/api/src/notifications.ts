@@ -12,6 +12,7 @@ import { renderMail, type MailPayload } from "./mail-texts";
 import { sweepSurveyRounds } from "./survey-rounds";
 import { APP_LINK_KINDS, buildPush, noticePath, type SendPush } from "./push";
 import { purgeIdleFeeds } from "./calendar-feed";
+import { sweepOffice } from "./office";
 import { reviewEndedConsents } from "./video-reviews";
 import { runRetention } from "./retention";
 import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
@@ -117,6 +118,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       sweepPollReminders(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Abstimmungs-Erinnerungen: ${String(e)}`)); // M12
       sweepSurveyRounds(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Fragebögen: ${String(e)}`)); // v0.9.0 Teil D
       this.fitness?.sweep().catch((e) => this.log.error(`Fitnessdaten: ${String(e)}`)); // #171
+      sweepOffice(this.db).catch((e) => this.log.error(`Vereinskonto: ${String(e)}`)); // M26
       this.connections?.sweep().catch((e) => this.log.error(`Anschlüsse: ${String(e)}`)); // M23
     }, REMINDER_SWEEP_MS);
   }
@@ -180,6 +182,23 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         return en
           ? mail(`Erasure request (${clubName})`, `Erasure of the data in OpenHockey was requested for ${p.playerName ?? "a player"}.\nPlease check (e.g. club membership) and anonymise under ${web}/stammdaten or reply to the person.`)
           : mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
+      case "office_changed": {
+        // M26: Sicherheitshinweis wie beim zweiten Faktor, immer per Mail.
+        const q = n.payload as { change?: string; provider?: string };
+        const linked = q.change === "linked";
+        const name = q.provider ?? "?";
+        return en
+          ? mail(linked ? "Club account linked" : "Club account unlinked", `${linked ? `Your OpenHockey account is now linked to your ${name} account at ${clubName}. You can use it to sign in.` : `Your OpenHockey account is no longer linked to your ${name} account at ${clubName}. You sign in with your password.`}\n\nThat wasn't you? Set a new password right away (${web}/forgot) and let your club know.`)
+          : mail(linked ? "Vereinskonto verknüpft" : "Vereinskonto getrennt", `${linked ? `Dein OpenHockey-Konto ist jetzt mit deinem Konto bei ${name} (${clubName}) verknüpft. Du kannst dich damit anmelden.` : `Dein OpenHockey-Konto ist nicht mehr mit deinem Konto bei ${name} (${clubName}) verknüpft. Du meldest dich mit deinem Passwort an.`}\n\nDas warst du nicht? Setze sofort ein neues Passwort (${web}/forgot) und sag deinem Verein Bescheid.`);
+      }
+      case "office_secret_expires": {
+        const q = n.payload as { provider?: string; on?: string };
+        const on = q.on ? new Date(`${q.on}T12:00:00Z`).toLocaleDateString(intlLocale(locale), { timeZone: "UTC" }) : "?";
+        const where = `${web}/verwaltung/module/office`;
+        return en
+          ? mail(`Credentials expire soon (${clubName})`, `The client secret for ${q.provider ?? "?"} expires on ${on}. After that nobody can sign in with the club account; passwords keep working.\nCreate a new one there and enter it here: ${where}`)
+          : mail(`Zugangsdaten laufen ab (${clubName})`, `Das Client-Geheimnis für ${q.provider ?? "?"} läuft am ${on} ab. Danach kann sich niemand mehr mit dem Vereinskonto anmelden, Passwörter funktionieren weiter.\nBitte dort ein neues erstellen und hier eintragen: ${where}`);
+      }
       case "connection_failed": {
         // M23: ein Hinweis je Störung (`connection-sync.ts`).
         const q = n.payload as { name?: string; error?: string };

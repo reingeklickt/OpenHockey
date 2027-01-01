@@ -296,7 +296,7 @@ export class PartnersController {
     if (!g) throw invalidInput("Die Gruppe gehört nicht zu diesem Partner");
     const input = parse(inviteUserSchema, { email: c.email, name: c.name, groups: [{ groupId, functionId }] });
     await assertGrantsInClub(this.db, a.clubId, input);
-    const subject: Record<string, unknown> = { email: input.email, clubRole: null, teams: [], players: [], playerSelfId: null, groups: input.groups, partnerContactId: contactId };
+    const subject: Record<string, unknown> = { email: input.email, name: input.name, clubRole: null, teams: [], players: [], playerSelfId: null, groups: input.groups, partnerContactId: contactId };
     await writeWithAudit(this.db, a, "user:invite", subject, async (tx) => {
       // Beendet jemand den Partner gerade, wartet die Einladung und sieht dann das Ende.
       const [now] = await tx.select({ endsOn: s.partners.endsOn }).from(s.partners).where(eq(s.partners.id, id)).for("share");

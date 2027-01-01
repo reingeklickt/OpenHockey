@@ -1,12 +1,13 @@
-import { BadRequestException, CanActivate, ExecutionContext, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { IncomingHttpHeaders } from "node:http";
 import type { ActorContext, ModuleId } from "@openhockey/shared";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, eq } from "drizzle-orm";
-import { clubsOf, loadActorContext, schema as s, type Db } from "@openhockey/db";
-import { MODULE_KEY, MODULE_OFF_TEXT } from "./module-key";
+import { loadActorContext, schema as s, type Db } from "@openhockey/db";
+import { ACCOUNT_KEY, MODULE_KEY, MODULE_OFF_TEXT, PASSWORD_ONLY_TEXT } from "./module-key";
 import type { Auth } from "./auth";
+import { sessionScope, type SessionScope } from "./office";
 import { checkSwitch } from "./role-switch";
 import type { Config } from "./config";
 import { AUTH, CONFIG, DB } from "./tokens";
@@ -27,7 +28,9 @@ export interface SignedInRequest {
   sessionId: string;
   /** Rollenwechsel im Testsystem: Sitzung der Admin-Person, sonst `null`. */
   switchedFrom: string | null;
-  /** Alle Vereine der Person, auch ohne gewählten Verein. */
+  /** M26: Anmeldung mit dem Vereinskonto (gilt nur für diesen Verein), sonst `null`. */
+  office: SessionScope["office"];
+  /** Alle Vereine, für die die Sitzung gilt, auch ohne gewählten Verein. */
   clubs: string[];
   actor: ActorContext | null;
   needsClubChoice?: boolean;
@@ -44,7 +47,10 @@ export class AuthGuard implements CanActivate {
     if (!session) throw new UnauthorizedException();
     const user = session.user;
 
-    const clubs = await this.clubsOfUser(user.id);
+    const scope = await sessionScope(this.db, user.id, session.session);
+    if (!scope) throw new UnauthorizedException();
+    if (scope.office && this.reflector.getAllAndOverride<boolean | undefined>(ACCOUNT_KEY, [ctx.getHandler(), ctx.getClass()])) throw new ForbiddenException(PASSWORD_ONLY_TEXT);
+    const clubs = scope.clubs;
     const wanted = req.header("x-club-id") as string | undefined;
     let clubId: string | undefined;
     if (wanted) {
@@ -58,6 +64,7 @@ export class AuthGuard implements CanActivate {
     const switched = switchedFrom ? await checkSwitch(this.db, this.cfg, switchedFrom, clubs) : undefined;
     if (switched === null) throw new UnauthorizedException();
     req.switchedFrom = switchedFrom;
+    req.office = scope.office;
     req.clubs = clubs;
     req.needsClubChoice = !clubId && clubs.length > 1;
     req.actor = clubId ? await loadActorContext(this.db, user.id, clubId, { ignoreMfa: switched?.ignoreMfa }) : null;
@@ -72,10 +79,5 @@ export class AuthGuard implements CanActivate {
       if (!team) throw new NotFoundException();
     }
     return true;
-  }
-
-  /** Vereine der Person aus der einen Quelle `club_people` (Rolle, Trainerstab, laufende Elternverknüpfung, eigener Spieler, laufende Gruppe). */
-  private async clubsOfUser(userId: string): Promise<string[]> {
-    return clubsOf(this.db, userId);
   }
 }

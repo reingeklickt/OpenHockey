@@ -12,6 +12,7 @@ import type { Config } from "./config";
 import { assertNotLastAdmin, personInClub, releaseFutureDuties, removeFromClub } from "./club-leave";
 import { decodeCursor, memberPage, memberSummary } from "./person-list";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
+import { AccountRoute } from "./module-key";
 import type { SendMail } from "./mailer";
 import { hashToken } from "./secret-token";
 import { recordTwoFactorChange, resetTwoFactor } from "./two-factor";
@@ -329,7 +330,7 @@ export class AdminController {
     const a = this.admin(req);
     const input = parse(inviteUserSchema, body);
     await assertGrantsInClub(this.db, a.clubId, input);
-    const subject: Record<string, unknown> = { email: input.email, clubRole: input.clubRole ?? null, teams: input.staff.map((x) => x.teamId), players: input.parentOfPlayerIds, playerSelfId: input.playerSelfId ?? null, groups: input.groups };
+    const subject: Record<string, unknown> = { email: input.email, name: input.name, clubRole: input.clubRole ?? null, teams: input.staff.map((x) => x.teamId), players: input.parentOfPlayerIds, playerSelfId: input.playerSelfId ?? null, groups: input.groups };
     await writeWithAudit(this.db, a, "user:invite", subject, async (tx) => {
       const r = await invitePerson(tx, a.clubId, a.userId, input);
       subject.userId = r.userId;
@@ -530,6 +531,7 @@ export class AdminController {
 @ApiTags("invitations")
 @Controller("invitations")
 @UseGuards(AuthGuard)
+@AccountRoute()
 export class InvitationsController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
@@ -591,8 +593,11 @@ export class InvitationsController {
   async decline(@Body() body: unknown, @Req() req: any) {
     const inv = await this.find(req, body);
     await this.db.transaction(async (tx) => {
-      await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.id, inv.id));
-      await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:decline", subject: { invitationId: inv.id } });
+      const [gone] = await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.id, inv.id)).returning();
+      if (!gone) throw new NotFoundException(); // gleichzeitig schon beantwortet oder Konto gelöscht
+      // Einladungen des Betreibers (ohne `invitedBy`): nur die E-Mail.
+      await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:decline",
+        subject: { invitationId: inv.id, email: gone.email, ...(gone.invitedBy && { name: gone.name }), playerSelfId: (gone.grants as Grants).playerSelfId ?? null } });
     });
     return { ok: true };
   }
