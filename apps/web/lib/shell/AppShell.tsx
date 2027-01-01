@@ -10,6 +10,7 @@ import { removeOnLogout } from "../push";
 import { rsvpScope, showsRsvpQueue, syncRsvps } from "../rsvp-queue";
 import { AREAS, clubTileBack, homePath, inAdminMode, isActive, SECTIONS, visibleNav, type NavItem, type NavLabel } from "./nav";
 import { ADMIN_ENTRIES, ADMIN_SECTIONS, adminEntryAt } from "./admin-nav";
+import { leaveRole, RoleSwitch } from "./RoleSwitch";
 import { ClubBrand, useClubLook } from "../club-brand";
 import { Notice } from "../ui/Blocks";
 import s from "./shell.module.css";
@@ -28,8 +29,9 @@ function applyColors(tint: NonNullable<Me["club"]>["tint"], accents: string[] = 
   }
 }
 
-async function logout() {
+async function logout(me: Me | null) {
   await removeOnLogout();
+  if (me?.roleSwitch?.self) await leaveRole().catch(() => {}); // sonst bliebe die eigene Sitzung offen
   await api("/auth/sign-out", { method: "POST", body: {} }).catch(() => {});
   window.location.href = "/";
 }
@@ -102,7 +104,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
               <span><span className={s.accountName}>{me.user.name}</span><span className={s.accountSub}>{label(account)}</span></span>
             </a>
           ) : me && <span className={s.userName}>{me.user.name}</span>}
-          <button type="button" className={s.logout} onClick={logout}><LogOut size={18} aria-hidden />{t("abmelden")}</button>
+          <button type="button" className={s.logout} onClick={() => logout(me)}><LogOut size={18} aria-hidden />{t("abmelden")}</button>
         </div>
       </aside>
 
@@ -114,7 +116,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
           <Popover className={s.popover} placement="bottom end">
             <Menu className={s.menu} aria-label={t("menue")} onAction={(key) => {
               const k = String(key);
-              if (k === "logout") void logout();
+              if (k === "logout") void logout(me);
               else if (k.startsWith("club:")) switchClub(k.slice(5));
               else window.location.href = k;
             }}>
@@ -139,6 +141,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
       <main className={s.content}>
         {/* Nur auf Papier: Dort fehlen Seitenleiste und Werkzeugleiste, also auch der Verein. */}
         {look && <div className={s.printHead}><ClubBrand club={look} nameClass={s.clubName!} /></div>}
+        {me?.roleSwitch && <RoleSwitch me={me} self={me.roleSwitch.self} />}
         {/* Usability-Review U7: Detailseiten zeigen über dem Titel, wohin es zurückgeht. */}
         {up && <a href={up.href} className={s.back}><ChevronLeft size={18} aria-hidden />{up.label}</a>}
         <h1>{title}</h1>

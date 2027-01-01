@@ -6,7 +6,7 @@ import { isPublicAuthPath, isSecondStepPath, type Auth } from "./auth";
 import { APP_VERSION } from "./version";
 import { EXERCISE_IMAGE_UPLOAD_MAX, translateServerText } from "@openhockey/shared";
 import { I18nExceptionFilter, requestLocale } from "./i18n-filter";
-import { DB, VIDEO_STORAGE } from "./tokens";
+import { CONFIG, DB, VIDEO_STORAGE } from "./tokens";
 import { mountVideoUploads, VIDEO_UPLOAD_PATH } from "./video-upload";
 
 const IMAGE_PATH = /^\/(exercises\/[^/]+\/image|club\/logo)$/;
@@ -33,7 +33,7 @@ export function setupApp(app: NestExpressApplication, auth: Auth, docs = true, o
     return authHandler(req, res);
   });
   // v0.9.0 Teil K: tus-Upload liest den Body selbst (Datenstrom), daher vor den Body-Parsern.
-  mountVideoUploads(app.getHttpAdapter().getInstance(), auth, app.get(DB), app.get(VIDEO_STORAGE));
+  mountVideoUploads(app.getHttpAdapter().getInstance(), auth, app.get(DB), app.get(CONFIG), app.get(VIDEO_STORAGE));
   const json = express.json();
   // M15 Teil C: Spielplan per CSV, gleiche Grenze wie der Spielerimport.
   const FIXTURE_IMPORT_PATH = /^\/teams\/[0-9a-f-]{36}\/games\/import$/;

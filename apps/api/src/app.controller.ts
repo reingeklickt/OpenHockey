@@ -18,6 +18,7 @@ import { NotificationWorker } from "./notifications";
 import { openableExtensions } from "./extensions.controller";
 import type { InstalledExtension } from "./extensions";
 import { CONFIG, DB, EXTENSIONS } from "./tokens";
+import { roleSwitchState } from "./role-switch.controller";
 import { sortTeams } from "./team-order";
 
 export { APP_COMMIT, APP_VERSION, gitCommit } from "./version";
@@ -70,7 +71,7 @@ export class HealthController {
 @Controller()
 @UseGuards(AuthGuard)
 export class MeController {
-  constructor(@Inject(DB) private readonly db: Db, @Inject(EXTENSIONS) private readonly extensions: ReadonlyMap<string, InstalledExtension>) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config, @Inject(EXTENSIONS) private readonly extensions: ReadonlyMap<string, InstalledExtension>) {}
 
   @Get("me")
   async me(@Req() req: any) {
@@ -143,6 +144,7 @@ export class MeController {
       canTransfer: !!a && all.some((t) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId: t.id }, now)),
       /** #324: zweiter Faktor. `missing`: Pflicht in diesem Verein, aber noch nicht eingerichtet; die betroffenen Rechte ruhen. */
       mfa: { enabled: !!req.user.twoFactorEnabled, required: !!a && mfaEnforced() && mfaRequired(a), missing: !!a?.mfaMissing && mfaRequired(a) },
+      roleSwitch: this.cfg.TEST_ROLE_SWITCH ? await roleSwitchState(this.db, req) : null,
       isAdmin: !!a && can(a, "user:invite", { type: "club", clubId: a.clubId }, now),
       // M4: Stammdaten (Spieler/Kader) und Saisons/Teams; die Oberfläche blendet danach ein, der Server prüft weiter alles.
       canManagePlayers: !!a && can(a, "player:manage", { type: "club", clubId: a.clubId }, now),

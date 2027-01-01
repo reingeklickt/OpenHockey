@@ -69,9 +69,11 @@ export const sessions = pgTable("sessions", {
   expiresAt: ts("expires_at").notNull(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
+  /** Nur Testsysteme (TEST_ROLE_SWITCH): Sitzung der Admin-Person, die in dieses Konto gewechselt ist. Endet sie, endet auch diese. */
+  switchedFrom: uuid("switched_from").references((): AnyPgColumn => sessions.id, { onDelete: "cascade" }),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
-});
+}, (t) => [index("sessions_switched_from_idx").on(t.switchedFrom)]);
 
 export const accounts = pgTable("accounts", {
   id: id(),

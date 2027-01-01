@@ -129,6 +129,8 @@ export interface Me {
   /** #324: zweiter Faktor. `missing`: hier Pflicht, aber nicht eingerichtet; Admin-Rolle und sensible Rechte ruhen so lange. */
   mfa: { enabled: boolean; required: boolean; missing: boolean };
   clubRoles: string[];
+  /** Nur Testsysteme: Rollen wechseln. `self`: eigener Name, solange man in einem anderen Konto ist. */
+  roleSwitch?: { self: string | null } | null;
   children: string[];
   kids: { id: string; firstName: string }[];
   /** Kinder ab der Altersgrenze, für die noch eine eigene Einwilligung läuft (nur Widerruf), mit den Zwecken. */

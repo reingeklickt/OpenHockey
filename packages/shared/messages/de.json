@@ -4760,5 +4760,17 @@
     "gruppen": "Gruppen",
     "aenderungen": "Letzte Änderungen",
     "werSieht": "Nur Admins sehen diese Seite. Die Änderungen betreffen diese Person, nicht, was sie selbst getan hat."
+  },
+  "rollenwechsel": {
+    "testsystem": "Testsystem",
+    "rolle": "Rolle",
+    "konto": "Konto",
+    "eigene": "Eigenes Konto",
+    "waehlen": "Rolle wählen",
+    "eltern": "Eltern",
+    "spieler": "Spieler",
+    "gruppe": "Gruppe {name}",
+    "zurueck": "Zurück zu {name}",
+    "person": "{name} ({detail})"
   }
 }

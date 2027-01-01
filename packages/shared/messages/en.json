@@ -4760,5 +4760,17 @@
     "gruppen": "Groups",
     "aenderungen": "Latest changes",
     "werSieht": "Only admins see this page. The changes concern this person, not what they did themselves."
+  },
+  "rollenwechsel": {
+    "testsystem": "Test system",
+    "rolle": "Role",
+    "konto": "Account",
+    "eigene": "Own account",
+    "waehlen": "Choose a role",
+    "eltern": "Parent",
+    "spieler": "Player",
+    "gruppe": "Group {name}",
+    "zurueck": "Back to {name}",
+    "person": "{name} ({detail})"
   }
 }
