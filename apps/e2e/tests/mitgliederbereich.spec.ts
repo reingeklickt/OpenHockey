@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { forgetSession, linkIn, login, openClubArea, users, waitForMail } from "../helpers";
+import { forgetSession, linkIn, login, users, waitForMail } from "../helpers";
 
 /**
  * M27 Teil C: Der Verein legt eine Einwilligung an und lädt eine sorgeberechtigte Person ein, die selbst Mitglied ist. Sie ändert ihre Anschrift,
@@ -9,7 +9,7 @@ const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISO
 const EMAIL = "jana-mitglied@dummy.test", PASSWORD = "ein-langes-passwort-27";
 
 test("M27 C: einladen, eigene Angaben ändern, zustimmen, beantragen, entscheiden", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(150_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   /** Am Handy darf keine Seite seitlich laufen. */
@@ -86,8 +86,8 @@ test("M27 C: einladen, eigene Angaben ändern, zustimmen, beantragen, entscheide
   // Die Geschäftsstelle sieht zwei Anträge und eine Änderung.
   await forgetSession(page);
   await login(page, users.admin);
-  await openClubArea(page, "Mitglieder 3");
-  await expect(page.getByText("3 offen")).toBeVisible();
+  await page.goto("/mitglieder");
+  await expect(page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: /^Mitglieder.*3 offen/ })).toBeVisible();
   await page.getByRole("link", { name: /^Anträge und Änderungen/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Anträge und Änderungen" })).toBeVisible();
   await page.getByRole("button", { name: /^Ablehnen: Jana Mitglied/ }).click();

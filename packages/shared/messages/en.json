@@ -12,6 +12,7 @@
     "unterseiten": "Subpages",
     "bald": "soon",
     "ungelesen": ", {count} unread",
+    "offen": ", {count} open",
     "abschnitt": {
       "bereiche": "Areas",
       "leistung": "Performance",
@@ -927,6 +928,8 @@
     "detailsDienste": "Details and duties",
     "detailsZusagen": "Details and answers",
     "meinKonto": "My account",
+    "mitgliedschaft": "Membership",
+    "mitgliedschaftSub": "Details, requests and consents",
     "meinKontoSub": "Notifications, calendar subscription and your data",
     "neuerTerminKurz": "New event",
     "neuerTerminFuer": "New event for which team?",

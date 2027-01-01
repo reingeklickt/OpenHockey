@@ -26,6 +26,8 @@ export interface NavItem {
   soon?: boolean;
   /** M12: kleine Zahl am Eintrag (z. B. ungelesene Mitteilungen); 0 oder null = keine. */
   badge?: (me: Me) => number | null;
+  /** Wort zur Zahl für Screenreader, sonst „ungelesen“. */
+  badgeText?: "offen";
   /** Steht in der Seitenleiste als Suchfeld oben statt als Eintrag. */
   search?: boolean;
   /** Steht in der Seitenleiste beim Namen unten statt in der Liste. */

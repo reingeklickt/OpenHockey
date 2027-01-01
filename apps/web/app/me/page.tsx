@@ -242,6 +242,7 @@ export default function Home() {
           ))}
         </>
       )}
+      {me?.hasMembership && <a href="/konto/mitgliedschaft" className={s.account}><span><b>{t("mitgliedschaft")}</b><span className={s.accountSub}>{t("mitgliedschaftSub")}</span></span><ChevronRight size={18} aria-hidden /></a>}
       {me && <a href="/konto" className={s.account}><span><b>{t("meinKonto")}</b><span className={s.accountSub}>{t("meinKontoSub")}</span></span><ChevronRight size={18} aria-hidden /></a>}
     </Shell>
   );

@@ -171,17 +171,17 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
 const badgeCount = (item: Pick<NavItem, "badge">, me: Me | null) => (me && item.badge ? item.badge(me) ?? 0 : 0);
 
 /** M12: Zahl am Eintrag (ungelesene Mitteilungen). Für Screenreader nach dem Namen mit Wort („Mitteilungen, 3 ungelesen“). */
-function Badge({ item, me, visualOnly }: { item: Pick<NavItem, "badge">; me: Me | null; visualOnly?: boolean }) {
+function Badge({ item, me, visualOnly }: { item: Pick<NavItem, "badge" | "badgeText">; me: Me | null; visualOnly?: boolean }) {
   const n = badgeCount(item, me);
   if (!n) return null;
   return <span className={s.badge}><span aria-hidden>{n > 99 ? "99+" : n}</span>{!visualOnly && <UnreadText item={item} me={me} />}</span>;
 }
 
 /** Nur für Screenreader: die Zahl als Text hinter dem Namen (Tab-Leiste, dort steht die sichtbare Zahl am Symbol davor). */
-function UnreadText({ item, me }: { item: Pick<NavItem, "badge">; me: Me | null }) {
+function UnreadText({ item, me }: { item: Pick<NavItem, "badge" | "badgeText">; me: Me | null }) {
   const t = useTranslations("nav");
   const n = badgeCount(item, me);
-  return n ? <span className={s.srOnly}>{t("ungelesen", { count: n })}</span> : null;
+  return n ? <span className={s.srOnly}>{t(item.badgeText ?? "ungelesen", { count: n })}</span> : null;
 }
 
 /** Verwaltungsmodus: Abschnitte der Verwaltung statt des normalen Menüs, oben der Weg zurück. */
@@ -208,7 +208,7 @@ function AdminNav({ me, path }: { me: Me; path: string }) {
   );
 }
 
-function SideLink({ item, active, me }: { item: Pick<NavItem, "href" | "icon" | "soon" | "badge"> & { label: NavLabel }; active: boolean; me: Me | null }) {
+function SideLink({ item, active, me }: { item: Pick<NavItem, "href" | "icon" | "soon" | "badge" | "badgeText"> & { label: NavLabel }; active: boolean; me: Me | null }) {
   const t = useTranslations("nav");
   const Icon = item.icon;
   if (item.soon) {

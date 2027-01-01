@@ -12,6 +12,7 @@
     "unterseiten": "Unterseiten",
     "bald": "bald",
     "ungelesen": ", {count} ungelesen",
+    "offen": ", {count} offen",
     "abschnitt": {
       "bereiche": "Bereiche",
       "leistung": "Leistung",
@@ -927,6 +928,8 @@
     "detailsDienste": "Details und Dienste",
     "detailsZusagen": "Details und Zusagen",
     "meinKonto": "Mein Konto",
+    "mitgliedschaft": "Mitgliedschaft",
+    "mitgliedschaftSub": "Angaben, Anträge und Einwilligungen",
     "meinKontoSub": "Benachrichtigungen, Kalender-Abo und deine Daten",
     "neuerTerminKurz": "Neuer Termin",
     "neuerTerminFuer": "Neuer Termin für welches Team?",
