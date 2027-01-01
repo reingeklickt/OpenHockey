@@ -42,7 +42,6 @@ const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url")
 let provider: Server, base: string;
 let app: INestApplication, db: ReturnType<typeof createDb>["db"];
 let ids: Awaited<ReturnType<typeof seedDummy>>;
-let url = "";
 
 type Agent = ReturnType<typeof request.agent>;
 const agent = () => request.agent(app.getHttpServer());

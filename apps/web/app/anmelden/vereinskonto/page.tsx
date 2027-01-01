@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { api, ApiError, errorText, offlineText, setClub } from "../../../lib/api";
@@ -62,7 +63,7 @@ export default function Vereinskonto() {
           <Notice tone={"linked" in result ? "success" : "error"}>
             {"linked" in result ? t("verknuepft", { label: result.linked }) : "cancelled" in result ? t("abgebrochen") : "key" in result ? t(`fehler.${result.key}`) : result.text}
           </Notice>
-          <p className={s.links}>{link ? <a href="/konto/sicherheit">{t("zuMeinKonto")}</a> : <a href="/">{t("zurAnmeldung")}</a>}</p>
+          <p className={s.links}>{link ? <Link href="/konto/sicherheit">{t("zuMeinKonto")}</Link> : <Link href="/">{t("zurAnmeldung")}</Link>}</p>
         </>
       )}
     </Plain>
