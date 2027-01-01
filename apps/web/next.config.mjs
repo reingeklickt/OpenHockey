@@ -19,6 +19,9 @@ const csp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
+// #484: Gerätefunktionen, die OpenHockey nie braucht. Ohne Eintrag bleiben Vollbild, Zwischenablage und Abspielen für die eigene Seite erlaubt.
+const permissions = ["accelerometer", "bluetooth", "camera", "display-capture", "geolocation", "gyroscope", "hid", "magnetometer", "microphone", "midi", "payment", "serial", "usb"]
+  .map((f) => `${f}=()`).join(", ");
 const api = process.env.API_URL ?? "http://localhost:3001";
 
 /** @type {import('next').NextConfig} */
@@ -44,6 +47,7 @@ export default withNextIntl({
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "same-origin" },
+        { key: "Permissions-Policy", value: permissions },
         { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
       ],
     }];

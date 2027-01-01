@@ -4,6 +4,7 @@ import type { Response } from "express";
 import { and, count, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import { addDays, claimState, FINANCE_PAGE_SIZE, invoiceCancelSchema, invoiceDraftSchema, invoiceDraftUpdateSchema, invoiceIssueSchema, invoiceListSchema, localDate, parseMoney, type ActorContext } from "@openhockey/shared";
 import { schema as s, type Db } from "@openhockey/db";
+import { CostlyRoute, DOWNLOAD_LIMIT } from "./costly";
 import { AuthGuard } from "./auth.guard";
 import { csvCell } from "./csv-import";
 import { clubTimezone } from "./event-access";
@@ -68,6 +69,7 @@ export class InvoicesController {
 
   /** Ausgestellte Belege der Auswahl als CSV für eine Tabellenkalkulation. Zellen sind gegen Formeln entschärft. */
   @Get("export.csv")
+  @CostlyRoute(DOWNLOAD_LIMIT)
   async csv(@Query() query: Record<string, unknown>, @Req() req: Request, @Res() res: Response) {
     const a = this.viewer(req), f = parse(invoiceListSchema, query), t = CSV[requestLocale(req) === "en" ? "en" : "de"], today = await this.today(a);
     const rows = await this.rows(this.where(a.clubId, f, today));

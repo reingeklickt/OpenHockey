@@ -502,6 +502,6 @@ describe("Protokoll des Servers", () => {
 
 describe("Konfiguration", () => {
   it("der Nachbau ist in Produktion verboten", () => {
-    expect(() => loadConfig({ DATABASE_URL: URL_, APP_SECRET: "test-secret-1234567890", NODE_ENV: "production", WEB_URL: "https://verein.example", SMTP_URL: "smtps://u:p@mail.example", OFFICE_TEST_URL: base })).toThrow("OFFICE_TEST_URL");
+    expect(() => loadConfig({ DATABASE_URL: URL_, APP_SECRET: "x".repeat(32), NODE_ENV: "production", WEB_URL: "https://verein.example", SMTP_URL: "smtps://u:p@mail.example", OFFICE_TEST_URL: base })).toThrow("OFFICE_TEST_URL");
   });
 });

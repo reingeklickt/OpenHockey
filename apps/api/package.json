@@ -12,15 +12,14 @@
     "mfa:reset": "tsx src/mfa-reset.ts",
     "player:export": "tsx src/player-export.ts",
     "erasures:apply": "tsx src/erasures-apply.ts",
-    "finance:hold": "tsx src/finance-hold.ts",
     "export:testverein-csv": "tsx src/export-testverein-csv.ts",
     "video-worker": "tsx src/video-worker-main.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "finance:hold": "tsx src/finance-hold.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1194.0",
     "@azure/msal-node": "^7.2.5",
-    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "@nestjs/common": "^11.2.14",
     "@nestjs/core": "^11.2.14",
     "@nestjs/platform-express": "^11.2.14",
@@ -33,18 +32,21 @@
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
-    "ibantools": "4.5.8",
     "ical-generator": "11.1.4",
     "nodemailer": "^10.6.4",
     "oauth4webapi": "3.8.9",
     "papaparse": "5.7.1",
-    "pdfmake": "0.3.17",
+    "rate-limiter-flexible": "11.9.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0",
     "sharp": "0.35.6",
     "standardwebhooks": "1.4.2",
     "web-push": "4.0.0",
-    "zod": "^4.6.7"
+    "xmlbuilder2": "5.1.5",
+    "zod": "^4.6.7",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "ibantools": "4.5.8",
+    "pdfmake": "0.3.17"
   },
   "devDependencies": {
     "@nestjs/testing": "^11.2.14",
@@ -53,7 +55,6 @@
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/papaparse": "^5.5.2",
-    "@types/pdfmake": "^0.3.6",
     "@types/supertest": "^6.0.0",
     "@types/web-push": "^3.6.4",
     "supertest": "^7.0.0",
@@ -61,6 +62,7 @@
     "typescript": "^5.6.0",
     "unplugin-swc": "^1.5.0",
     "vite": "^8.4.4",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "@types/pdfmake": "^0.3.6"
   }
 }

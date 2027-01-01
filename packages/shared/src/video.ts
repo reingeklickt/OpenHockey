@@ -23,8 +23,8 @@ export const VIDEO_MAX_RETENTION_MONTHS = 12;
 export const VIDEO_CONSENT_AGE = 14;
 /** So viele Tage hat der Trainerstab nach einem Widerruf unter 14 je Video, danach ist es gesperrt. */
 export const VIDEO_REVIEW_DAYS = 14;
-/** Abspiel-Link gilt so lange (ein Spiel mit Pausen ansehen). */
-export const VIDEO_TOKEN_TTL_MS = 4 * 60 * 60_000;
+/** Abspiel-Link gilt so lange. Ein längeres Video holt sich beim Abspielen einen neuen, der Server prüft dann die Rechte erneut (#483). */
+export const VIDEO_TOKEN_TTL_MS = 60 * 60_000;
 /** Länge eines HLS-Abschnitts in Sekunden (gleich in allen Qualitäten, damit Clips überall gleich geschnitten sind). */
 export const VIDEO_SEGMENT_SEC = 6;
 export const VIDEO_RENDITIONS = [

@@ -70,6 +70,7 @@
       "vereinskalender": "Club calendar",
       "mitglieder": "Members",
       "mitgliederAntraege": "Requests and changes",
+      "mitgliederZahlen": "Figures and membership report",
       "finanzen": "Finance",
       "rechnungen": "Invoices"
     },
@@ -3631,7 +3632,7 @@
     "zurueckgenommen": "Share withdrawn.",
     "zurueckgenommenAm": "withdrawn on {at}",
     "zuruecknehmen": "Withdraw",
-    "zuruecknehmenText": "{name} will no longer see the content. A playback link already opened expires after four hours at the latest.",
+    "zuruecknehmenText": "{name} will no longer see the content. A playback link already opened expires after one hour at the latest.",
     "zuruecknehmenTitel": "Withdraw share?",
     "markerAnspringen": "Jump to {zeit}: {label}",
     "keinSpielerZugeordnet": "No athlete assigned",
@@ -5278,7 +5279,9 @@
     "antraegeText": "Membership applications, requests from members and what they changed themselves",
     "antraegeOffen": "{n} open",
     "aufnahmeantrag": "Membership application",
-    "aufnahmeantragText": "submitted on {date}, version {version} of the information, confirmed by {names}"
+    "aufnahmeantragText": "submitted on {date}, version {version} of the information, confirmed by {names}",
+    "zahlen": "Figures and membership report",
+    "zahlenText": "Members, joiners and leavers, birthdays, anniversaries and the annual report"
   },
   "mitgliederEinstellungen": {
     "gespeichert": "Saved",
@@ -5616,6 +5619,94 @@
     "kopierenFehler": "Copying doesn't work in this browser. Please select the link by hand.",
     "qrSpeichern": "Save QR code",
     "dateiname": "membership-form-qr-code"
+  },
+  "mitgliederZahlen": {
+    "titel": "Figures and membership report",
+    "einleitung": "How many members the club had or will have on a given day. Counted are people with a current membership, including passive ones. Organisations are not counted.",
+    "keinRecht": "Only admins and people with the right to do so can see the membership figures.",
+    "modulAus": "“Figures and membership report” is switched off in this club.",
+    "stichtag": "Key date",
+    "stichtagHinweis": "Usually 1 January for the membership report.",
+    "rueckblick": "People who left more than a year ago are no longer in the address book, so this figure does not include them. Figures for past years are below under “Past years”.",
+    "bestand": "Members on {date}",
+    "mitglieder": "{n, plural, =0 {No members} one {# member} other {# members}}",
+    "bewegung": "{year}: {joined, plural, =0 {nobody joined} one {# joined} other {# joined}}, {left, plural, =0 {nobody left} one {# left} other {# left}} (entered so far)",
+    "niemand": "Nobody was a member on this day.",
+    "nach": {
+      "age": "By age",
+      "gender": "By gender",
+      "type": "By membership type",
+      "area": "By department"
+    },
+    "alter": "{bis, select, mehr {{von} years and over} other {{von} to {bis} years}}",
+    "ohneAngabe": "Not stated",
+    "ohneAbteilung": "No department",
+    "geloescht": "No longer exists",
+    "unterDrei": "fewer than 3",
+    "mehrfach": "People in several departments are counted in each of them.",
+    "birthdays": {
+      "titel": "Milestone birthdays {year}",
+      "keine": "No adult has a milestone birthday this year.",
+      "jahre": "{n} years"
+    },
+    "jubilees": {
+      "titel": "Membership anniversaries {year}",
+      "keine": "There are no membership anniversaries this year.",
+      "jahre": "{n} years with the club"
+    },
+    "unterbrochen": "{date}, membership was interrupted",
+    "verlauf": {
+      "titel": "Past years",
+      "text": "OpenHockey keeps the figures as of 1 January, without names. It recalculates them until 31 March, after that they stay as they are. Small values are not shown, so nobody can be identified. If you switch the module on later in the year, the first figures stay open for 90 days so you can import your records.",
+      "jahr": "1 January {year}: {n} members",
+      "bewegung": "In {year}: joined {joined}, left {left}"
+    },
+    "werSieht": "This page is visible to admins and people who may see the address book.",
+    "meldung": {
+      "titel": "Membership report",
+      "text": "The file contains only numbers per year of birth, no names: once for the whole club and once per sports federation. The key date is {date}.",
+      "einrichten": "Enter the numbers for the report",
+      "einrichtenText": "The club's number at the state sports association and the federation numbers",
+      "einrichtenAdmin": "Some numbers needed for the report are missing. An admin enters them in the module settings.",
+      "fehlt": {
+        "birthDate": "{n, plural, one {# member} other {# members}} without a date of birth",
+        "gender": "{n, plural, one {# member} other {# members}} without a gender",
+        "federation": "{n, plural, one {# member} other {# members}} without a department that has a federation"
+      },
+      "folge": {
+        "birthDate": "Without a date of birth there is no birth year. These people are missing from the file.",
+        "gender": "These people count as “not stated”. Some state sports associations do not accept that.",
+        "federation": "These people count for the club but for no federation. Some state sports associations require one for every member."
+      },
+      "weitere": "{n, plural, one {and # more person} other {and # more people}}",
+      "format": "File type",
+      "xml": "XML for the state sports association",
+      "csv": "CSV table",
+      "formatHinweis": {
+        "xml": "Exchange format of the German state sports associations, version 1.3 with “diverse” and “not stated”. The association's reporting portal says whether it accepts this format.",
+        "csv": "The same numbers to type in or process further if your association has its own form."
+      },
+      "kontakt": "Contact person for questions",
+      "kontaktHinweis": "The name is written to the file, OpenHockey does not store it.",
+      "nummerFehlt": "This file needs the club's number at the state sports association.",
+      "trotzdem": "I have seen what is missing and want the file anyway.",
+      "herunterladen": "Download file",
+      "fertig": "{n, plural, one {File with # row saved} other {File with # rows saved}}",
+      "keinExport": "Only people who may export the address book can download the file."
+    },
+    "verdeckt": "not shown"
+  },
+  "meldungEinstellungen": {
+    "titel": "Numbers for the membership report",
+    "einleitung": "These numbers go into the file for the state sports association. You can find them in its reporting portal or in your last report.",
+    "nummer": "Club number at the state sports association",
+    "nummerHinweis": "Without it only the CSV table is available.",
+    "fachverband": "Federation for {name}",
+    "codeRegel": "At most 10 digits or letters",
+    "fachverbandHinweis": "The state sports association assigns the federation numbers. Empty means this department is not reported to any federation.",
+    "keineAbteilung": "There are no departments yet. Create them in the master data and they will appear here.",
+    "speichern": "Save",
+    "gespeichert": "Saved"
   },
   "finanzen": {
     "titel": "Finance",

@@ -61,7 +61,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   address_entries: "Anschriften", families: "Anschriften", club_memberships: "Adressbuch", membership_areas: "Adressbuch", entry_guardians: "Adressbuch", entry_labels: "Adressbuch",
   member_requests: "Anträge von Mitgliedern", consent_purposes: "Adressbuch", entry_consents: "Einwilligungen gibt nur die Person selbst",
   membership_types: "Adressbuch", address_labels: "Adressbuch", entry_fields: "Adressbuch", member_settings: "Adressbuch", entry_lists: "Adressbuch",
-  member_applications: "Aufnahmeanträge", application_confirmations: "Aufnahmeanträge", application_texts: "Aufnahmeanträge", entry_applications: "Aufnahmeanträge",
+  member_applications: "Aufnahmeanträge", application_confirmations: "Aufnahmeanträge", application_texts: "Aufnahmeanträge", entry_applications: "Aufnahmeanträge", member_figures: "Zahlen aus dem Adressbuch",
   squad_plans: "Entwurf mit Kennungen im Text",
   finance_settings: "Bankdaten des Vereins", money_accounts: "Bankdaten des Vereins", finance_tax_status: "Finanzen", fiscal_years: "Finanzen", finance_parties: "Anschriften", finance_categories: "Finanzen", number_series: "Finanzen",
   claims: "Finanzen", claim_lines: "Finanzen", claim_adjustments: "Finanzen", payments: "Finanzen", payment_allocations: "Finanzen", invoices: "Finanzen", invoice_lines: "Finanzen",

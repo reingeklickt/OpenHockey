@@ -43,3 +43,4 @@ export * from "./member-area";
 export * from "./member-lists";
 export * from "./office";
 export * from "./member-applications";
+export * from "./member-figures";

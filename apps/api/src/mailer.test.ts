@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isInternalHost, loadConfig } from "./config";
 import { createMailer, mailConfigured, mailRatePerMinute, MS_GRAPH_SCOPE, MS_SMTP_SCOPE, smtpOAuthFrom, smtpOAuthOptions, smtpOptions, type TokenSource } from "./mailer";
 
-const base = { DATABASE_URL: "postgres://x@localhost/x", APP_SECRET: "x".repeat(20), NODE_ENV: "production", WEB_URL: "https://verein.example" };
+const base = { DATABASE_URL: "postgres://x@localhost/x", APP_SECRET: "x".repeat(32), NODE_ENV: "production", WEB_URL: "https://verein.example" };
 const ms = { MS_TENANT_ID: "11111111-2222-3333-4444-555555555555", MS_CLIENT_ID: "app-id", MS_CLIENT_SECRET: "geheim", MS_SENDER: "openhockey@verein.example" };
 
 describe("Mailanbindung: Konfiguration", () => {

@@ -70,6 +70,7 @@
       "vereinskalender": "Vereinskalender",
       "mitglieder": "Mitglieder",
       "mitgliederAntraege": "Anträge und Änderungen",
+      "mitgliederZahlen": "Zahlen und Bestandsmeldung",
       "finanzen": "Finanzen",
       "rechnungen": "Rechnungen"
     },
@@ -3631,7 +3632,7 @@
     "zurueckgenommen": "Freigabe zurückgenommen.",
     "zurueckgenommenAm": "zurückgenommen am {at}",
     "zuruecknehmen": "Zurücknehmen",
-    "zuruecknehmenText": "{name} sieht den Inhalt danach nicht mehr. Ein schon geöffneter Abspiel-Link läuft nach spätestens vier Stunden ab.",
+    "zuruecknehmenText": "{name} sieht den Inhalt danach nicht mehr. Ein schon geöffneter Abspiel-Link läuft nach spätestens einer Stunde ab.",
     "zuruecknehmenTitel": "Freigabe zurücknehmen?",
     "markerAnspringen": "Zu {zeit} springen: {label}",
     "keinSpielerZugeordnet": "Kein Athlet zugeordnet",
@@ -5278,7 +5279,9 @@
     "antraegeText": "Aufnahmeanträge, Anträge von Mitgliedern und was sie selbst geändert haben",
     "antraegeOffen": "{n} offen",
     "aufnahmeantrag": "Aufnahmeantrag",
-    "aufnahmeantragText": "gestellt am {date}, Fassung {version} der Hinweise, bestätigt von {names}"
+    "aufnahmeantragText": "gestellt am {date}, Fassung {version} der Hinweise, bestätigt von {names}",
+    "zahlen": "Zahlen und Bestandsmeldung",
+    "zahlenText": "Bestand, Ein- und Austritte, Geburtstage, Jubiläen und die jährliche Meldung"
   },
   "mitgliederEinstellungen": {
     "gespeichert": "Gespeichert",
@@ -5616,6 +5619,94 @@
     "kopierenFehler": "Kopieren geht in diesem Browser nicht. Markiere den Link bitte von Hand.",
     "qrSpeichern": "QR-Code speichern",
     "dateiname": "aufnahmeformular-qr-code"
+  },
+  "mitgliederZahlen": {
+    "titel": "Zahlen und Bestandsmeldung",
+    "einleitung": "Wie viele Mitglieder der Verein an einem Tag hatte oder haben wird. Gezählt werden Personen mit laufender Mitgliedschaft, auch passive. Organisationen zählen nicht.",
+    "keinRecht": "Die Mitgliederzahlen sehen nur Admins und Personen mit dem Recht dazu.",
+    "modulAus": "„Zahlen und Bestandsmeldung“ ist in diesem Verein ausgeschaltet.",
+    "stichtag": "Stichtag",
+    "stichtagHinweis": "Für die Bestandsmeldung meistens der 1. Januar.",
+    "rueckblick": "Wer vor mehr als einem Jahr ausgetreten ist, steht nicht mehr im Adressbuch und fehlt deshalb in dieser Zahl. Die Zahlen früherer Jahre stehen unten unter „Frühere Jahre“.",
+    "bestand": "Bestand am {date}",
+    "mitglieder": "{n, plural, =0 {Keine Mitglieder} one {# Mitglied} other {# Mitglieder}}",
+    "bewegung": "{year}: {joined, plural, =0 {keine Eintritte} one {# Eintritt} other {# Eintritte}}, {left, plural, =0 {keine Austritte} one {# Austritt} other {# Austritte}} (eingetragen bis heute)",
+    "niemand": "An diesem Tag war niemand Mitglied.",
+    "nach": {
+      "age": "Nach Alter",
+      "gender": "Nach Geschlecht",
+      "type": "Nach Mitgliedsart",
+      "area": "Nach Abteilung"
+    },
+    "alter": "{bis, select, mehr {ab {von} Jahre} other {{von} bis {bis} Jahre}}",
+    "ohneAngabe": "Ohne Angabe",
+    "ohneAbteilung": "Ohne Abteilung",
+    "geloescht": "Nicht mehr vorhanden",
+    "unterDrei": "unter 3",
+    "mehrfach": "Wer in mehreren Abteilungen ist, zählt in jeder.",
+    "birthdays": {
+      "titel": "Runde Geburtstage {year}",
+      "keine": "In diesem Jahr gibt es keine runden Geburtstage von Erwachsenen.",
+      "jahre": "{n} Jahre"
+    },
+    "jubilees": {
+      "titel": "Jubiläen {year}",
+      "keine": "In diesem Jahr gibt es keine Jubiläen.",
+      "jahre": "{n} Jahre dabei"
+    },
+    "unterbrochen": "{date}, Mitgliedschaft war unterbrochen",
+    "verlauf": {
+      "titel": "Frühere Jahre",
+      "text": "OpenHockey hält die Zahlen zum 1. Januar fest, ohne Namen. Bis zum 31. März rechnet es sie neu, danach bleiben sie stehen. Kleine Werte zeigt es nicht, damit niemand erkennbar ist. Schaltest du das Modul später im Jahr ein, bleibt der erste Stand 90 Tage offen, damit du die Kartei einlesen kannst.",
+      "jahr": "1. Januar {year}: {n} Mitglieder",
+      "bewegung": "Im Jahr {year}: Eintritte {joined}, Austritte {left}"
+    },
+    "werSieht": "Diese Seite sehen Admins und Personen, die das Adressbuch sehen dürfen.",
+    "meldung": {
+      "titel": "Bestandsmeldung",
+      "text": "Die Datei enthält nur Zahlen je Geburtsjahrgang, keine Namen: einmal für den ganzen Verein und einmal je Fachverband. Stichtag ist der {date}.",
+      "einrichten": "Nummern für die Meldung eintragen",
+      "einrichtenText": "Nummer des Vereins beim Landessportbund und Nummern der Fachverbände",
+      "einrichtenAdmin": "Für die Meldung fehlen noch Nummern. Ein Admin trägt sie in den Einstellungen des Moduls ein.",
+      "fehlt": {
+        "birthDate": "{n, plural, one {# Mitglied} other {# Mitglieder}} ohne Geburtsdatum",
+        "gender": "{n, plural, one {# Mitglied} other {# Mitglieder}} ohne Geschlecht",
+        "federation": "{n, plural, one {# Mitglied} other {# Mitglieder}} ohne Abteilung mit Fachverband"
+      },
+      "folge": {
+        "birthDate": "Ohne Geburtsdatum gibt es keinen Jahrgang. Diese Personen fehlen in der Datei.",
+        "gender": "Diese Personen zählen als „ohne Angabe“. Manche Landessportbünde nehmen das nicht an.",
+        "federation": "Diese Personen zählen für den Verein, aber für keinen Fachverband. Manche Landessportbünde verlangen für jedes Mitglied einen."
+      },
+      "weitere": "{n, plural, one {und # weitere Person} other {und # weitere Personen}}",
+      "format": "Dateiart",
+      "xml": "XML für den Landessportbund",
+      "csv": "CSV-Tabelle",
+      "formatHinweis": {
+        "xml": "Austauschformat der Landessportbünde, Fassung 1.3 mit „divers“ und „ohne Angabe“. Ob dein Landessportbund es annimmt, steht in seinem Meldeportal.",
+        "csv": "Dieselben Zahlen zum Abtippen oder Weiterverarbeiten, wenn dein Landessportbund ein eigenes Formular hat."
+      },
+      "kontakt": "Ansprechperson für Rückfragen",
+      "kontaktHinweis": "Der Name steht in der Datei, OpenHockey speichert ihn nicht.",
+      "nummerFehlt": "Für diese Datei fehlt die Nummer des Vereins beim Landessportbund.",
+      "trotzdem": "Ich habe die fehlenden Angaben gesehen und will die Datei trotzdem.",
+      "herunterladen": "Datei herunterladen",
+      "fertig": "{n, plural, one {Datei mit # Zeile gespeichert} other {Datei mit # Zeilen gespeichert}}",
+      "keinExport": "Herunterladen darf die Datei nur, wer das Adressbuch ausgeben darf."
+    },
+    "verdeckt": "nicht gezeigt"
+  },
+  "meldungEinstellungen": {
+    "titel": "Nummern für die Bestandsmeldung",
+    "einleitung": "Diese Nummern stehen in der Datei für den Landessportbund. Du findest sie in seinem Meldeportal oder in der letzten Meldung.",
+    "nummer": "Nummer des Vereins beim Landessportbund",
+    "nummerHinweis": "Ohne sie gibt es nur die CSV-Tabelle.",
+    "fachverband": "Fachverband für {name}",
+    "codeRegel": "Höchstens 10 Ziffern oder Buchstaben",
+    "fachverbandHinweis": "Die Nummer des Fachverbands legt der Landessportbund fest. Leer heißt: Diese Abteilung wird keinem Fachverband gemeldet.",
+    "keineAbteilung": "Es gibt noch keine Abteilungen. Lege sie in den Stammdaten an, dann stehen sie hier.",
+    "speichern": "Speichern",
+    "gespeichert": "Gespeichert"
   },
   "finanzen": {
     "titel": "Finanzen",

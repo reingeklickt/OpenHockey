@@ -28,7 +28,7 @@ In `.env` setzen:
 | Variable | Wert |
 |---|---|
 | `POSTGRES_PASSWORD` | langes Zufallspasswort (`openssl rand -base64 24`) |
-| `APP_SECRET` | langes Zufallsgeheimnis (`openssl rand -base64 32`). **Nie wechseln**: damit sind gespeicherte Schlüssel und die zweiten Faktoren verschlüsselt. Mit einem neuen Wert kann sich niemand mit zweitem Faktor mehr anmelden, bis er mit `mfa:reset` zurückgesetzt ist |
+| `APP_SECRET` | langes Zufallsgeheimnis, mindestens 32 Zeichen (`openssl rand -base64 32`), sonst startet die API nicht. **Nie wechseln**: damit sind gespeicherte Schlüssel und die zweiten Faktoren verschlüsselt. Mit einem neuen Wert kann sich niemand mit zweitem Faktor mehr anmelden, bis er mit `mfa:reset` zurückgesetzt ist. Nur wenn ein älterer Wert zu kurz ist, muss er einmal ersetzt werden: vorher sichern, danach die Zugangsdaten der Anschlüsse, das Vereinskonto und die zweiten Faktoren neu einrichten; Push-Mitteilungen schaltet jede Person neu ein |
 | `WEB_PORT` | wo die Web-App ohne TLS lauscht. Voreinstellung `127.0.0.1:3000` (nur auf dem Server selbst); nur ändern, wenn der Proxy auf einem anderen Rechner läuft (siehe [TLS-Proxy](#tls-proxy-davor)) |
 | `WEB_URL` | öffentliche Adresse mit `https://`, z. B. `https://openhockey.verein.example` |
 | `SMTP_URL` | z. B. `smtp://benutzer:passwort@smtp.example.org:587`. Im Betrieb nur verschlüsselt, siehe [Mail](#mail) |

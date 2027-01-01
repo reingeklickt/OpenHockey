@@ -1,4 +1,5 @@
 import { healthRecordsOf, logHealthAccess } from "./player-health.controller";
+import { CostlyRoute, DOWNLOAD_LIMIT } from "./costly";
 import {
   Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, Res, UseGuards,
 } from "@nestjs/common";
@@ -440,6 +441,7 @@ export class PrivacyController {
   // ---------- Auskunft ----------
 
   @Get("players/:id/export")
+  @CostlyRoute(DOWNLOAD_LIMIT)
   async exportPlayer(@Param("id", uuidPipe()) id: string, @Req() req: any, @Res() res: Response) {
     const a = requireActor(req);
     const p = await this.playerFor(a, id, "privacy:export");
@@ -462,6 +464,7 @@ export class PrivacyController {
 
   /** Auskunft zum eigenen Konto (über alle Vereine). Braucht keinen Vereinskontext. */
   @Get("me/export")
+  @CostlyRoute(DOWNLOAD_LIMIT)
   @AccountRoute()
   async exportMe(@Req() req: any, @Res() res: Response) {
     const uid: string = req.user.id;

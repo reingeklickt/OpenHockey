@@ -1,4 +1,4 @@
-import { and, eq, like } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins/two-factor";
@@ -9,7 +9,7 @@ import type { OfficeProviders } from "./adapters/office/oidc";
 import { unlinkAllOffice } from "./office";
 import { OFFICE_SIGN_IN_PATH, OFFICE_START_PATH, officePlugin } from "./office-plugin";
 import { roleSwitchPlugin } from "./role-switch-plugin";
-import { forgetTrustedDevices } from "./two-factor";
+import { signInAttempts } from "./sign-in-attempts";
 
 /** Gültigkeit einer Sitzung in Sekunden (14 Tage). Steht auch im Löschkonzept (`docs-sync.test.ts`). */
 export const SESSION_EXPIRES_S = 60 * 60 * 24 * 14;
@@ -45,6 +45,7 @@ function secondFactor() {
 }
 
 export function createAuth(db: Db, cfg: Config, sendMail: SendMail, office: OfficeProviders) {
+  const attempts = signInAttempts(db);
   return betterAuth({
     baseURL: cfg.WEB_URL,
     basePath: "/api/auth",
@@ -54,6 +55,8 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail, office: Offi
       provider: "pg",
       schema: { user: s.users, session: s.sessions, account: s.accounts, verification: s.verifications, twoFactor: s.twoFactors },
     }),
+    // #478: Der Code aus dem Link steht nur als SHA-256 in der Datenbank. Wer eine Sicherung liest, kann damit kein Passwort setzen.
+    verification: { storeIdentifier: { default: "plain", overrides: { "reset-password:": "hashed" } } },
     advanced: {
       database: { generateId: "uuid" },
       disableOriginCheck: false,
@@ -72,9 +75,11 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail, office: Offi
       // ungültig. Better Auth löscht nur den benutzten Link; mit einem älteren ließ sich das Passwort sonst still wieder ändern.
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
-        await db.delete(s.verifications).where(and(like(s.verifications.identifier, "reset-password:%"), eq(s.verifications.value, user.id)));
+        // Alles der Person: übrige Links (am gehashten Eintrag nicht mehr zu erkennen), offene zweite Schritte und vertraute Geräte.
+        // Nach einem neuen Passwort fragt deshalb jedes Gerät wieder nach dem Code (#324).
+        await db.delete(s.verifications).where(eq(s.verifications.value, user.id));
         await unlinkAllOffice(db, user.id); // M26
-        await forgetTrustedDevices(db, user.id); // #324: nach einem neuen Passwort fragt jedes Gerät wieder nach dem Code
+        await attempts.clear(user.email); // #476
       },
       sendResetPassword: async ({ user, url }) => {
         await sendMail({
@@ -98,11 +103,11 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail, office: Offi
     // ("Konto löschen", zweiter Faktor) haben eine eigene Begrenzung je Konto (app.module.ts).
     // Kein Code per Mail (#324): Wer das Postfach hat, könnte damit Passwort und zweiten Faktor zugleich überwinden.
     disabledPaths: ["/change-password", "/two-factor/send-otp", "/two-factor/verify-otp"],
-    plugins: [secondFactor(), roleSwitchPlugin(), officePlugin(db, cfg, office)],
+    plugins: [secondFactor(), roleSwitchPlugin(), officePlugin(db, cfg, office), ...(cfg.DISABLE_RATE_LIMIT ? [] : [attempts.plugin])],
     rateLimit: {
       enabled: cfg.NODE_ENV !== "test" && !cfg.DISABLE_RATE_LIMIT,
       customRules: {
-        // Pro IP, zählt auch Erfolge: großzügig, damit Eltern im Hallen-WLAN (gleiche IP) nicht gesperrt werden.
+        // Pro IP, zählt auch Erfolge: großzügig, damit Eltern im Hallen-WLAN (gleiche IP) nicht gesperrt werden. Je Konto: sign-in-attempts.ts.
         "/sign-in/email": { window: 60, max: 20 },
         [OFFICE_START_PATH]: { window: 60, max: 20 },
         [OFFICE_SIGN_IN_PATH]: { window: 60, max: 20 },

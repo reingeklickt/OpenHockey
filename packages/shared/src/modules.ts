@@ -232,7 +232,13 @@ export const MODULES = {
     parent: "members",
     tables: ["member_applications", "application_confirmations", "application_texts", "entry_applications"],
   },
-  member_reports: { name: "Zahlen und Bestandsmeldung", description: "Mitgliederzahlen zum Stichtag und Meldung an den Landessportbund.", planned: true, parent: "members" },
+  member_reports: {
+    name: "Zahlen und Bestandsmeldung",
+    description: "Mitgliederzahlen zu jedem Stichtag, Ein- und Austritte, runde Geburtstage und Jubiläen, dazu die jährliche Bestandsmeldung an den Landessportbund als Datei.",
+    default: false,
+    parent: "members",
+    tables: ["member_figures"],
+  },
   finance: {
     area: "club",
     name: "Finanzen",
