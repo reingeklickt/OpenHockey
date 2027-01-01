@@ -14,8 +14,8 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.getByRole("button", { name: "Team anlegen" }).click();
     await expect(page.getByText("U9 E2E").first()).toBeVisible();
 
-    await page.getByRole("radio", { name: "Spieler" }).click();
-    await page.getByRole("button", { name: "Neuer Spieler" }).click();
+    await page.getByRole("radio", { name: "Athleten" }).click();
+    await page.getByRole("button", { name: "Neuer Athlet" }).click();
     await page.getByLabel("Vorname").fill("Emil");
     await page.getByLabel("Nachname").fill("Formular");
     await page.getByLabel("Geburtsdatum").fill("2018-03-04");
@@ -29,7 +29,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.getByLabel("CSV-Datei wählen").setInputFiles({ name: "spieler.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
     await expect(page.getByText("2 neu, 0 schon vorhanden")).toBeVisible();
     await page.getByRole("button", { name: "Jetzt importieren" }).click();
-    await expect(page.getByRole("status")).toContainText("2 Spieler importiert, 1 Einladung verschickt.");
+    await expect(page.getByRole("status")).toContainText("2 Athleten importiert, 1 Einladung verschickt.");
     await expect(page.getByText("Ida Import")).toBeVisible();
 
     // Die Einladung kommt über die Outbox, mit einem Link zum Passwort-Setzen.
@@ -51,7 +51,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await page.getByRole("combobox", { name: "Von Saison" }).selectOption({ label: "2026/27" });
     await page.getByRole("combobox", { name: "In Saison" }).selectOption({ label: "2027/28 (ab 01.08.2027)" });
     await page.getByRole("button", { name: "Vorschau", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Spieler (Aufrücken und Austritte)" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Athleten (Aufrücken und Austritte)" })).toBeVisible();
 
     // Vorschau rollt zurück: die alte Saison hat ihre Teams noch, die neue keine.
     await page.goto("/stammdaten");

@@ -345,7 +345,7 @@ export class TrainingController {
     }
     if (d.playerIds.length) {
       const roster = new Set((await teamPlayersAt(this.db, teamId, at)).map((p) => p.id));
-      if (d.playerIds.some((p) => !roster.has(p))) throw invalidInput("Spieler gehört nicht zum Team");
+      if (d.playerIds.some((p) => !roster.has(p))) throw invalidInput("Athlet gehört nicht zum Team");
     }
     return this.checkItems(a, d.items, keep);
   }

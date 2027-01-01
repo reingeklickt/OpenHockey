@@ -17,7 +17,7 @@ export async function mergeEntries(tx: Tx, a: ActorContext, input: { keepId: str
   for (const id of [input.keepId, input.dropId].sort()) await entryRow(tx, a, id, true);
   const keep = await entryRow(tx, a, input.keepId), drop = await entryRow(tx, a, input.dropId);
   if (keep.kind !== drop.kind) throw invalidInput("Person und Organisation lassen sich nicht zusammenführen");
-  if (keep.playerId && drop.playerId) throw new ConflictException("Beide Einträge gehören zu verschiedenen Spielern. Sind es dieselben, bitte zuerst den doppelten Spieler klären und die Verknüpfung lösen.");
+  if (keep.playerId && drop.playerId) throw new ConflictException("Beide Einträge gehören zu verschiedenen Athleten. Sind es dieselben, bitte zuerst den doppelten Athleten klären und die Verknüpfung lösen.");
   if (keep.userId && drop.userId) throw new ConflictException("An beiden Einträgen hängt ein eigenes Konto. Sie lassen sich nicht zusammenführen.");
   // Einen Spieler an einen anderen Eintrag hängen darf nur, wer auch verknüpfen darf.
   if (drop.playerId && !mayPlayers(a)) throw new ForbiddenException();

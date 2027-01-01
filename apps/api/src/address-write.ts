@@ -29,8 +29,8 @@ export function dbError(err: unknown): never {
     const c = (err as { constraint?: string; cause?: { constraint?: string } });
     const name = c.constraint ?? c.cause?.constraint ?? "";
     if (name.includes("number")) throw new ConflictException("Diese Mitgliedsnummer ist schon vergeben");
-    if (name.includes("player")) throw new ConflictException("Für diesen Spieler gibt es schon einen Eintrag");
-    throw new ConflictException("Einen Spieler mit gleichem Namen und Geburtsdatum gibt es schon");
+    if (name.includes("player")) throw new ConflictException("Für diesen Athleten gibt es schon einen Eintrag");
+    throw new ConflictException("Einen Athleten mit gleichem Namen und Geburtsdatum gibt es schon");
   }
   throw err;
 }

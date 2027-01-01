@@ -167,13 +167,13 @@ test("M27 B: einlesen, Liste herunterladen und speichern, mehrere ändern, Doppe
   await page.goto("/mitglieder");
   await page.getByRole("link", { name: /Aus dem Kader übernehmen/ }).click();
   const adopt = page.getByRole("form", { name: "Aus dem Kader übernehmen" });
-  await expect(adopt.getByRole("button", { name: /Spieler übernehmen/ })).toBeVisible();
+  await expect(adopt.getByRole("button", { name: /Athleten übernehmen/ })).toBeVisible();
   await fitsPhone();
   const all = adopt.getByLabel(/^Alle \d+ auswählen/);
   await all.check();
   await adopt.getByLabel("Eintritt (optional)").fill(day(-30));
-  await adopt.getByRole("button", { name: /Spieler übernehmen/ }).click();
-  await expect(page.getByText("Alle Spieler haben einen Eintrag.")).toBeVisible();
+  await adopt.getByRole("button", { name: /Athleten übernehmen/ }).click();
+  await expect(page.getByText("Alle Athleten haben einen Eintrag.")).toBeVisible();
 
   // Aufräumen für die folgenden Tests.
   for (let left = true; left;) {

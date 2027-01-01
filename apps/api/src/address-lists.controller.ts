@@ -209,7 +209,7 @@ export class AddressListsController {
           continue;
         }
         const [first] = input.validFrom ? [{ day: input.validFrom }] : await tx.select({ day: sql<string | null>`min((${s.teamMemberships.validFrom} at time zone ${tz})::date)::text` }).from(s.teamMemberships).where(eq(s.teamMemberships.playerId, playerId));
-        if (!first?.day) throw invalidInput("Nicht jeder Spieler war schon in einem Team. Bitte einen Tag für den Eintritt angeben.");
+        if (!first?.day) throw invalidInput("Nicht jeder Athlet war schon in einem Team. Bitte einen Tag für den Eintritt angeben.");
         const [row] = await tx.insert(e).values({ clubId: a.clubId, kind: "person", playerId }).returning({ id: e.id }).catch((err) => dbError(err));
         await insertMembership(tx, a, row!.id, { typeId: input.typeId, validFrom: first.day });
         done.push(row!.id);

@@ -93,7 +93,7 @@ test.describe.serial("Teamalltag (M2)", () => {
     await login(page, users.coach);
     await openClubArea(page, "Teamwechsel");
     await page.getByRole("button", { name: "Wechsel beantragen" }).click();
-    await page.getByLabel("Spieler").selectOption({ label: "Ben Beispiel" });
+    await page.getByLabel("Athlet").selectOption({ label: "Ben Beispiel" });
     await page.getByLabel("In Team").selectOption({ label: "U13 A" });
     await page.getByRole("button", { name: "Beantragen", exact: true }).click();
     await expect(page.getByText("Antrag gestellt")).toBeVisible();

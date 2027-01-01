@@ -180,7 +180,7 @@ export class AddressEntriesController {
         // F1: Der Spieler ist die Quelle. Ohne `player:manage` ließen sich hier Altersklassen und Einwilligungsgrenzen verschieben.
         if (!mayPlayers(a)) throw new ForbiddenException();
         const { birthDate: born, ...names } = person;
-        if (born === null) throw invalidInput("Ein Spieler braucht ein Geburtsdatum");
+        if (born === null) throw invalidInput("Ein Athlet braucht ein Geburtsdatum");
         await tx.update(s.players).set({ ...names, ...(born ? { birthDate: born } : {}) }).where(eq(s.players.id, x.playerId)).catch((err) => dbError(err));
         await tx.insert(s.auditLog).values({ clubId: a.clubId, actorId: a.userId, action: "player:manage", subject: { op: "update", playerId: x.playerId, fields: Object.keys(person) } });
       } else Object.assign(set, person);

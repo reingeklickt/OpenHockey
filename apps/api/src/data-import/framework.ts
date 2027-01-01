@@ -181,7 +181,7 @@ export class ImportContext {
 export function pickPlayer(all: Player[], first: string, last: string, birthDate: string | null): Player {
   const found = all.filter((p) => nameKey(p.firstName, p.lastName) === nameKey(first, last) && (!birthDate || p.birthDate === birthDate));
   if (found.length === 1) return found[0]!;
-  throw new RowError(found.length ? `${first} ${last} gibt es mehrmals, bitte das Geburtsdatum angeben` : `${first} ${last} gibt es nicht im Verein. Bitte zuerst unter „Spieler, Kader und Eltern“ einlesen.`);
+  throw new RowError(found.length ? `${first} ${last} gibt es mehrmals, bitte das Geburtsdatum angeben` : `${first} ${last} gibt es nicht im Verein. Bitte zuerst unter „Athleten, Kader und Eltern“ einlesen.`);
 }
 export const nextDay = (date: string) => new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10);
 /** Tag für Meldungen: 05.10.2026. */

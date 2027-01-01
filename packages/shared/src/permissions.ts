@@ -311,7 +311,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
   admin: {
     scope: "club",
     label: "Admin",
-    description: "Verwaltet den Verein: Einstellungen, Personen und Rollen, Teams, Saisons, Spieler und alle Termine.",
+    description: "Verwaltet den Verein: Einstellungen, Personen und Rollen, Teams, Saisons, Athleten und alle Termine.",
     actions: new Set<Action>([
       "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
@@ -323,7 +323,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
   squad_manager: {
     scope: "club",
     label: "Kaderverantwortlich",
-    description: "Pflegt Spieler und Kader aller Teams und entscheidet über Teamwechsel. Sieht Termine, Zusagen und Dienste, ändert sie aber nicht.",
+    description: "Pflegt Athleten und Kader aller Teams und entscheidet über Teamwechsel. Sieht Termine, Zusagen und Dienste, ändert sie aber nicht.",
     actions: new Set<Action>([
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
       "team:view", "event:view", "rsvp:view_names", "helper:view", "carpool:view_riders",

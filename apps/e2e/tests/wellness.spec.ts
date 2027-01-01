@@ -5,6 +5,10 @@ import { forgetSession, login, users } from "../helpers";
  * v0.9.0 Teil E: Admin schaltet Wellness (auch für Minderjährige) ein, der Trainer richtet den Check-in ein, ein Elternteil
  * willigt für sein Kind ein und beantwortet den Check-in, der Trainer sieht die Werte. Ohne Einwilligung wird nicht gefragt.
  */
+// Elternteil von Carla (U11). Nicht Ben: Er wechselt in teamalltag.spec.ts in die U13. Der Check-in öffnet zwei bis drei Minuten
+// in der Vergangenheit und fragt das Team von damals; ob Ben noch dazugehört, hinge also von der Dauer der Tests dazwischen ab.
+const parent = "eltern2@dummy.test";
+
 const berlinTime = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
 
 test.describe("v0.9.0 Teil E: Wellness", () => {
@@ -33,11 +37,11 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await expect(page.getByText(/^0 von \d+ eingewilligt$/)).toBeVisible();
 
     await forgetSession(page);
-    await login(page, users.parent1);
+    await login(page, parent);
     await page.goto("/umfragen");
     await expect(page.getByRole("link", { name: /Wellness-Check-in/ })).toHaveCount(0);
     await page.goto("/konto/wellness");
-    await page.getByRole("region", { name: "Einwilligung Wellness" }).getByRole("checkbox", { name: /Einwilligen für Ben/ }).click();
+    await page.getByRole("region", { name: "Einwilligung Wellness" }).getByRole("checkbox", { name: /Einwilligen für Carla/ }).click();
     await expect(page.getByText("Gilt. Ab jetzt wird gefragt.")).toBeVisible();
     await page.goto("/umfragen");
     await page.getByRole("link", { name: /Wellness-Check-in/ }).click();
@@ -51,27 +55,25 @@ test.describe("v0.9.0 Teil E: Wellness", () => {
     await forgetSession(page);
     await login(page, users.coach);
     await page.goto("/leistung");
-    // Der Zähler zählt die heutigen Teammitglieder. Im Gesamtlauf ist Ben dann schon in die U13 gewechselt
-    // (teamalltag.spec.ts), war bei Öffnung des Check-ins aber noch in der U11. Die Einwilligung prüft die Tagesübersicht.
-    await expect(page.getByText(/^\d+ von \d+ eingewilligt$/)).toBeVisible();
+    await expect(page.getByText(/^1 von \d+ eingewilligt$/)).toBeVisible();
     await page.getByRole("link", { name: /Tagesübersicht/ }).click();
     await expect(page.getByText("1 von 1 haben an diesem Tag geantwortet.")).toBeVisible();
-    await expect(page.getByRole("table")).toContainText("Ben Beispiel");
+    await expect(page.getByRole("table")).toContainText("Carla Test");
     await page.goto("/leistung");
     await page.getByRole("link", { name: /Täglicher Check-in/ }).click();
-    await expect(page.getByRole("table")).toContainText("Ben Beispiel");
+    await expect(page.getByRole("table")).toContainText("Carla Test");
 
     // Teil F: eigener Verlauf für die Eltern unter Mein Konto.
     await forgetSession(page);
-    await login(page, users.parent1);
+    await login(page, parent);
     await page.goto("/konto/wellness");
-    await expect(page.getByRole("heading", { name: "Verlauf von Ben" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Verlauf von Carla" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Stimmung" })).toBeVisible();
 
     // #325: Die Familie sieht, dass der Trainer die Werte geöffnet hat.
     await page.goto("/konto");
     await page.getByRole("link", { name: /Wer hat gelesen/ }).click();
-    const log = page.getByRole("region", { name: "Zugriffe auf Daten von Ben" });
+    const log = page.getByRole("region", { name: "Zugriffe auf Daten von Carla" });
     await expect(log.getByText(/Wellness, Übersicht im Team/).first()).toBeVisible();
     await expect(log.getByText(/Wellness, Antworten eines Tages/).first()).toBeVisible();
   });

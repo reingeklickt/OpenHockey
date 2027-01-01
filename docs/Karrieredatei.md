@@ -1,15 +1,15 @@
 # Karrieredatei: Stationen, Statistik, Tests und Erfolge mitnehmen
 
-Die Karrieredatei gehört dem Spieler. Wer den Verein wechselt oder aufhört, lädt sie herunter und gibt sie selbst weiter; Vereine tauschen
+Die Karrieredatei gehört dem Athleten. Wer den Verein wechselt oder aufhört, lädt sie herunter und gibt sie selbst weiter; Vereine tauschen
 nichts direkt aus. Das Format ist offen: Andere Programme dürfen es lesen und schreiben. Plan: [M24](M24-Plan.md).
 
-**Herunterladen:** Spieler und Eltern unter **Mein Konto → Meine Daten**, dort „Karrieredatei“. Hat die Familie kein Konto, lädt ein Admin sie im
-Spielerprofil unter „Karriere“ herunter und übergibt sie. Jeder Abruf steht im Audit-Log.
+**Herunterladen:** Athleten und Eltern unter **Mein Konto → Meine Daten**, dort „Karrieredatei“. Hat die Familie kein Konto, lädt ein Admin sie im
+Athletenprofil unter „Karriere“ herunter und übergibt sie. Jeder Abruf steht im Audit-Log.
 
 **Einlesen:** an denselben beiden Stellen, durch die Familie oder den Verein (`player:manage`). OpenHockey zeigt zuerst, was die Datei bringt; gespeichert wird erst
 mit „Übernehmen“, ganz oder gar nicht. Die Regeln stehen unter [Einlesen](#einlesen).
 
-**Stationen und Erfolge** im Spielerprofil unter „Karriere“ pflegen die Familie oder wer die Stammdaten des Spielers pflegt (`player:manage`). Teams im eigenen
+**Stationen und Erfolge** im Athletenprofil unter „Karriere“ pflegen die Familie oder wer die Stammdaten des Athleten pflegt (`player:manage`). Teams im eigenen
 Verein erscheinen dort von selbst.
 
 ## Was drin ist
@@ -21,9 +21,9 @@ Verein erscheinen dort von selbst.
 - Abschnitte früherer Vereine, die hier eingelesen wurden, unverändert
 
 **Nicht enthalten:** Gesundheit, Spielfähigkeit, Wellness, Belastung, Körper- und Vitalwerte, Einschätzungen des Trainerstabs, Videos, Anwesenheit, Gegner,
-Namen anderer Personen. Alles, was OpenHockey über einen Spieler speichert, steht in der Auskunft („Daten von …“), nicht in dieser Datei.
+Namen anderer Personen. Alles, was OpenHockey über einen Athleten speichert, steht in der Auskunft („Daten von …“), nicht in dieser Datei.
 
-Die Datei ist nicht unterschrieben und lässt sich ändern. Wer sie bekommt, behandelt sie als Angabe des Spielers.
+Die Datei ist nicht unterschrieben und lässt sich ändern. Wer sie bekommt, behandelt sie als Angabe des Athleten.
 
 ## Aufbau (alle Angaben erfunden)
 
@@ -54,7 +54,7 @@ Die Datei ist nicht unterschrieben und lässt sich ändern. Wer sie bekommt, beh
 }
 ```
 
-- `sections`: ein Abschnitt je Verein, der Angaben erhoben hat. `id` bleibt je Spieler und Verein gleich, `updatedAt` ist der Zeitpunkt der Ausfuhr.
+- `sections`: ein Abschnitt je Verein, der Angaben erhoben hat. `id` bleibt je Athlet und Verein gleich, `updatedAt` ist der Zeitpunkt der Ausfuhr.
 - `stations`: `club` steht nur bei Stationen in anderen Vereinen, die von Hand eingetragen sind. `to` ist der letzte Tag, ohne `to` läuft die Station noch. `kind`: `primary` (Stammteam),
   `secondary` (Zweitteam), `guest` (Gast). `position`: `goalie`, `defense`, `forward`.
 - `metrics` beschreibt jeden Wert der Datei. `better`: `higher`, `lower`, `none`. `valueType` sagt, wie der Wert angezeigt wird: `count`, `number`, `time` (Dauer, `unit` sagt `s` oder `min`),
@@ -76,7 +76,7 @@ desselben Abschnitts stehen, jede `id` kommt nur einmal vor, alle Daten liegen z
   Bestätigung (Zwillinge), ein anderer Nachname ergibt nur einen Hinweis. Liest der Verein ein, bestätigt er, dass die Familie das wünscht.
 - **Abschnitte** erkennt OpenHockey an `id`. Neuer als vorhanden (`updatedAt`): ersetzt, die Vorschau nennt den Stand davor und danach und was wegfällt. Gleich oder älter: bleibt, wie es ist.
   Der Abschnitt des eigenen Vereins wird übersprungen, die Originale sind schon da.
-- **Anzeige:** im Spielerprofil je früherem Verein, mit dem Hinweis „nicht geprüft“. Stationen und Erfolge sieht, wer das Profil sieht. Statistik und Tests sehen die Familie und
+- **Anzeige:** im Athletenprofil je früherem Verein, mit dem Hinweis „nicht geprüft“. Stationen und Erfolge sieht, wer das Profil sieht. Statistik und Tests sehen die Familie und
   wer sie im aktuellen Team sehen darf (`stats:view`, `test:view`), und nur solange der Bereich eingeschaltet ist.
 - **Nie verrechnet:** Eingelesene Werte zählen nicht für Teamstatistik, Richtwerte oder Nominierungen.
 - **Ändern** lässt sich ein Abschnitt nicht, nur als Ganzes entfernen. Beim Anonymisieren wird er gelöscht.

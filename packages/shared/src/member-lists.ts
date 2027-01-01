@@ -63,7 +63,7 @@ export const bulkSchema = z.object({
 
 export const adoptSchema = z.object({
   players: z.array(z.object({ playerId: uuid, /** Vorhandener Eintrag, der dazugehört; sonst entsteht ein neuer. */ entryId: uuid.nullable().default(null) }).strict()).min(1).max(1000)
-    .refine((v) => new Set(v.map((x) => x.playerId)).size === v.length, { message: "Jeder Spieler nur einmal" }),
+    .refine((v) => new Set(v.map((x) => x.playerId)).size === v.length, { message: "Jeder Athlet nur einmal" }),
   /** Für neue Einträge. Ohne `validFrom` zählt der erste Tag im Kader. */
   typeId: uuid, validFrom: daySchema.nullable().default(null),
 }).strict();

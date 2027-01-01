@@ -19,7 +19,7 @@ test.describe("Spielerkonten (M7)", () => {
     const born = `${new Date().getFullYear() - 17}-01-15`; // sicher über 16
     await login(page, users.admin);
     await openClubArea(page, "Stammdaten");
-    await page.getByRole("button", { name: "Neuer Spieler" }).click();
+    await page.getByRole("button", { name: "Neuer Athlet" }).click();
     await page.getByLabel("Vorname").fill("Lena");
     await page.getByLabel("Nachname").fill("Konto");
     await page.getByLabel("Geburtsdatum").fill(born);
@@ -39,14 +39,14 @@ test.describe("Spielerkonten (M7)", () => {
     // Spielerkonto aus den Stammdaten; die Eltern-E-Mail wird abgelehnt
     await openClubArea(page, "Stammdaten");
     await page.getByRole("button", { name: /^Lena Konto/ }).click(); // M9: Zeile aufklappen
-    const invite = page.getByRole("form", { name: "Spielerkonto für Lena einladen" });
+    const invite = page.getByRole("form", { name: "Athletenkonto für Lena einladen" });
     await invite.getByLabel("E-Mail von Lena").fill("lars-konto@dummy.test");
-    await invite.getByRole("button", { name: "Spielerkonto einladen" }).click();
+    await invite.getByRole("button", { name: "Athletenkonto einladen" }).click();
     await expect(page.getByText(/Diese E-Mail gehört einem Elternteil/)).toBeVisible();
     await invite.getByLabel("E-Mail von Lena").fill("lena-konto@dummy.test");
-    await invite.getByRole("button", { name: "Spielerkonto einladen" }).click();
+    await invite.getByRole("button", { name: "Athletenkonto einladen" }).click();
     await expect(page.getByRole("status")).toContainText("Einladung an lena-konto@dummy.test verschickt");
-    await expect(page.getByText(/Spielerkonto: eingeladen.*lena-konto@dummy\.test/)).toBeVisible();
+    await expect(page.getByText(/Athletenkonto: eingeladen.*lena-konto@dummy\.test/)).toBeVisible();
 
     // Elternteil: Lena ist 16, ohne ihre Zustimmung sieht Lars sie nicht
     await setPassword(page, "lars-konto@dummy.test", "lars-passwort-1");
@@ -55,7 +55,7 @@ test.describe("Spielerkonten (M7)", () => {
 
     // Lena: eigenes Konto, Mail nennt sie, sie erlaubt Lars den Zugriff
     const mail = await setPassword(page, "lena-konto@dummy.test", "lena-passwort-1");
-    expect(mail.text).toContain("als Spieler Lena");
+    expect(mail.text).toContain("als Athlet Lena");
     await login(page, "lena-konto@dummy.test", "lena-passwort-1");
     expect(await kids(page)).toEqual(["Lena"]);
     await page.goto("/konto/eltern");

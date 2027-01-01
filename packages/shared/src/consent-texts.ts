@@ -14,13 +14,13 @@ export type ConsentPurpose = SensitivePurpose | typeof HEALTH_PURPOSE | typeof V
  * `consent-texts.test.ts` schlägt sonst fehl. Bestehende Einwilligungen gelten weiter.
  */
 export const CONSENT_TEXT_VERSIONS: Record<ConsentPurpose, number> = {
-  wellness: 1,
+  wellness: 2,
   load: 2,
   "fitness:csv": 1,
   "fitness:polar": 1,
   vital: 1,
   [HEALTH_PURPOSE]: 1,
-  [VIDEO_PURPOSE]: 1,
+  [VIDEO_PURPOSE]: 2,
 };
 
 /** Wo Titel und Text eines Zwecks in den Sprachdateien stehen. */

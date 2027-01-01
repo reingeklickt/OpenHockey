@@ -116,12 +116,12 @@ export class AttendanceController {
     const { entries } = parse(attendanceSchema, body);
     const roster = new Set((await invitedPlayersAt(this.db, { id: event.id, teamId: team.id, subgroupId: event.subgroupId, startsAt: event.startsAt })).map((p) => p.id));
     const sent = new Set(entries.map((e) => e.playerId));
-    if ([...roster].some((p) => !sent.has(p))) throw invalidInput("Für jeden Spieler im Kader eine Angabe");
+    if ([...roster].some((p) => !sent.has(p))) throw invalidInput("Für jeden Athleten im Kader eine Angabe");
     const guestIds = entries.filter((e) => !roster.has(e.playerId)).map((e) => e.playerId);
     if (guestIds.length) {
       const ok = await this.db.select({ id: s.players.id }).from(s.players)
         .where(and(inArray(s.players.id, guestIds), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
-      if (ok.length !== guestIds.length) throw new NotFoundException("Spieler unbekannt");
+      if (ok.length !== guestIds.length) throw new NotFoundException("Athlet unbekannt");
     }
     const present = entries.filter((e) => roster.has(e.playerId) && e.status === "present").length;
     await writeWithAudit(this.db, a, "attendance:record", { eventId: id, present, total: roster.size, guests: guestIds.length }, async (tx) => {

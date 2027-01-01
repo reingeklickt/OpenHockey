@@ -1,6 +1,6 @@
 # Anforderungen an einen Server für OpenHockey
 
-Was ein Verein (oder wer OpenHockey für ihn betreibt) braucht, bevor er [docs/Betrieb.md](Betrieb.md) durchgeht. Die Größen sind Richtwerte für einen Verein mit bis zu etwa 500 Personen (Spieler, Eltern, Trainerstab). OpenHockey selbst braucht wenig, Platz und Rechenzeit kosten vor allem das Bauen der Images beim Update und der Bereich „Video“.
+Was ein Verein (oder wer OpenHockey für ihn betreibt) braucht, bevor er [docs/Betrieb.md](Betrieb.md) durchgeht. Die Größen sind Richtwerte für einen Verein mit bis zu etwa 500 Personen (Athleten, Eltern, Trainerstab). OpenHockey selbst braucht wenig, Platz und Rechenzeit kosten vor allem das Bauen der Images beim Update und der Bereich „Video“.
 
 ## 1. Rechner
 

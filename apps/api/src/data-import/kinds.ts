@@ -183,13 +183,13 @@ const players: ImportKind = {
       }
       const own = row.get("email") ? cleanEmail(row, "email") : null;
       if (own) {
-        if ((mailOwner.get(own) ?? player.id) !== player.id) throw new RowError("Dieses Konto ist schon das Spielerkonto eines anderen Spielers.");
-        if ((ownMail.get(player.id) ?? own) !== own) throw new RowError("Für diesen Spieler steht schon eine andere E-Mail in der Datei");
+        if ((mailOwner.get(own) ?? player.id) !== player.id) throw new RowError("Dieses Konto ist schon das Athletenkonto eines anderen Athleten.");
+        if ((ownMail.get(player.id) ?? own) !== own) throw new RowError("Für diesen Athleten steht schon eine andere E-Mail in der Datei");
         mailOwner.set(own, player.id);
         ownMail.set(player.id, own);
       }
       if (own && !player.userId) {
-        if (ageOn(new Date(birthDate), ctx.now) < PLAYER_ACCOUNT_MIN_AGE) throw new RowError(`Ein eigenes Spielerkonto gibt es erst ab ${PLAYER_ACCOUNT_MIN_AGE} Jahren.`);
+        if (ageOn(new Date(birthDate), ctx.now) < PLAYER_ACCOUNT_MIN_AGE) throw new RowError(`Ein eigenes Athletenkonto gibt es erst ab ${PLAYER_ACCOUNT_MIN_AGE} Jahren.`);
         const known = await findUser(tx, own);
         const waiting = known ? await tx.select({ grants: s.clubInvitations.grants }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, known.id))) : [];
         if (!waiting.some((w) => (w.grants as Grants).playerSelfId === player!.id)) {
@@ -349,11 +349,11 @@ const passes: ImportKind = {
       first(row, `${v.association}|${v.number}`.toLowerCase());
       const same = await findPass(tx, ctx.actor.clubId, v);
       if (!same) {
-        if (!(await holdPlayer(tx, player.id))) throw new RowError("Der Spieler wurde gerade gelöscht");
+        if (!(await holdPlayer(tx, player.id))) throw new RowError("Der Athlet wurde gerade gelöscht");
         await tx.insert(s.playerPasses).values({ clubId: ctx.actor.clubId, playerId: player.id, ...v, updatedBy: ctx.actor.userId });
         return "new";
       }
-      if (same.playerId !== player.id) throw new RowError("Diese Passnummer ist schon bei einem anderen Spieler eingetragen");
+      if (same.playerId !== player.id) throw new RowError("Diese Passnummer ist schon bei einem anderen Athleten eingetragen");
       // Verlängerung: Bei der Gültigkeit gilt die Datei. Eine leere Zelle heißt „keine Angabe“ und löscht nichts.
       const next = { validFrom: v.validFrom ?? same.validFrom, validTo: v.validTo ?? same.validTo };
       passPeriod(next.validFrom, next.validTo);
@@ -627,7 +627,7 @@ const plans: ImportKind = {
       const title = ctx.needText(row, "plan", 120);
       const day = row.get("datum") ? ctx.eventDay(row) : null;
       const team = row.get("team") ? ctx.team(row, day ?? undefined) : null;
-      if (!team && (day || row.get("spieler"))) throw new RowError("Für einen Plan mit Datum oder Spielern bitte das Team angeben");
+      if (!team && (day || row.get("spieler"))) throw new RowError("Für einen Plan mit Datum oder Athleten bitte das Team angeben");
       let eventId: string | null = null;
       if (day) {
         const time = ctx.time(row, "uhrzeit");

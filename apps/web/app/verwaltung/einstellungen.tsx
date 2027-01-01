@@ -12,16 +12,17 @@ import s from "../verwaltung.module.css";
 import { SELF_EDIT_L, VENUE_KIND_L, weekdayL } from "../../lib/labels";
 import { tx } from "../../lib/locale";
 
-/** Abschnitte der Einstellungen. Wo welcher steht: `bereiche.tsx` (Verein) und `module.tsx` (je Modul). */
+/** Abschnitte der Einstellungen. Wo welcher steht: `[bereich]/page.tsx` (Verein) und `module.tsx` (je Modul). */
 type Msg = { ok: boolean; text: string } | null;
 const Result = ({ msg }: { msg: Msg }) => (msg ? <div className={s.gapTop}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div> : null);
 
 /** Einwilligungstext für Eltern. Jede Änderung erhöht die Version, Eltern stimmen dann neu zu. */
-export function ConsentText() {
+export function ConsentText({ onSaved }: { onSaved?: () => void }) {
   const tr = useTranslations("einstellungen");
   const [cur, setCur] = useState<{ text: string | null; version: number } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [changed, setChanged] = useState(false);
+  const [saving, setSaving] = useState(false);
   const loading = useSectionLoad();
   const load = () => api<{ text: string | null; version: number }>("/club/consent-text").then(setCur).catch(loading.fail);
   useEffect(() => { void load(); }, []);
@@ -32,13 +33,15 @@ export function ConsentText() {
       <Surface as="form" className={s.form} onInput={(e: React.FormEvent<HTMLFormElement>) => setChanged((new FormData(e.currentTarget).get("text") ?? "").toString().trim() !== (cur.text ?? ""))} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const text = String(new FormData(e.currentTarget).get("text") ?? "").trim();
-        setMsg(null);
-        try { setCur(await api("/club/consent-text", { method: "PUT", body: { text: text || null } })); setChanged(false); setMsg({ ok: true, text: tr("gespeichert") }); } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
+        setMsg(null); setSaving(true);
+        try { setCur(await api("/club/consent-text", { method: "PUT", body: { text: text || null } })); setChanged(false); setMsg({ ok: true, text: tr("gespeichert") }); onSaved?.(); } catch (err) { setMsg({ ok: false, text: (err as Error).message }); } finally { setSaving(false); }
       }}>
+        <fieldset className={s.lock} disabled={saving}>
         <p className={s.lead}>{tr("bitteNurEinenRechtlich", { version: cur.version })}</p>
         <label htmlFor="consent-text" className={s.label}>{tr("einwilligungstext")}</label>
         <textarea id="consent-text" name="text" defaultValue={cur.text ?? ""} rows={8} className={s.text} maxLength={10000} />
-        <Actions><Button variant="primary" type="submit" isDisabled={!changed}>{tr("textSpeichern")}</Button></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={!changed || saving}>{tr("textSpeichern")}</Button></Actions>
+        </fieldset>
       </Surface>
       <Result msg={msg} />
     </Section>
@@ -56,6 +59,7 @@ export function ReminderSettings() {
   const [cur, setCur] = useState<Reminders | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [changed, setChanged] = useState(false);
+  const [saving, setSaving] = useState(false);
   const loading = useSectionLoad();
   const load = () => api<Reminders>("/club/reminders").then(setCur).catch(loading.fail);
   useEffect(() => { void load(); }, []);
@@ -70,15 +74,17 @@ export function ReminderSettings() {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         const body = { rsvpHours: Number(f.get("rsvpHours")), helperHours: Number(f.get("helperHours") ?? cur.helperHours), openHours: Number(f.get("openHours") ?? cur.openHours) };
-        setMsg(null);
-        try { setCur(await api("/club/reminders", { method: "PUT", body })); setChanged(false); setMsg({ ok: true, text: tr("gespeichert") }); } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
+        setMsg(null); setSaving(true);
+        try { setCur(await api("/club/reminders", { method: "PUT", body })); setChanged(false); setMsg({ ok: true, text: tr("gespeichert") }); } catch (err) { setMsg({ ok: false, text: (err as Error).message }); } finally { setSaving(false); }
       }}>
+        <fieldset className={s.lock} disabled={saving}>
         <div className={s.three}>
           {num("rsvpHours", tr("zusageFehlt"), tr("elternSpieler"))}
           {duties && num("helperHours", tr("deinDienst"), tr("eingetragene"))}
           {duties && num("openHours", tr("offeneDienste"), tr("denTrainerstab"))}
         </div>
-        <Actions><Button variant="primary" type="submit" isDisabled={!changed}>{tr("speichern")}</Button></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={!changed || saving}>{tr("speichern")}</Button></Actions>
+        </fieldset>
         <p className={s.hint}>{tr("erinnerungenGehenNurZwischen")}</p>
       </Surface>
       <Result msg={msg} />
@@ -207,11 +213,12 @@ export function WellnessSettings() {
 }
 
 /** M10: Frist, nach der Ehemalige ohne Team als „zur Löschung fällig“ markiert werden. Nur ein Hinweis, nichts passiert automatisch. */
-export function FormerReview() {
+export function FormerReview({ onSaved }: { onSaved?: () => void }) {
   const tr = useTranslations("einstellungen");
   const [cur, setCur] = useState<{ months: number | null; canEdit: boolean } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [changed, setChanged] = useState(false);
+  const [saving, setSaving] = useState(false);
   const loading = useSectionLoad();
   const load = () => api<{ months: number | null; canEdit: boolean }>("/club/former-review").then(setCur).catch(loading.fail);
   useEffect(() => { void load(); }, []);
@@ -222,15 +229,17 @@ export function FormerReview() {
       <Surface as="form" className={s.form} onInput={() => setChanged(true)} onSubmit={async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const v = String(new FormData(e.currentTarget).get("months"));
-        setMsg(null);
-        try { setCur(await api("/club/former-review", { method: "PUT", body: { months: v === "" ? null : Number(v) } })); setChanged(false); setMsg({ ok: true, text: tr("gespeichert") }); }
-        catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
+        setMsg(null); setSaving(true);
+        try { setCur(await api("/club/former-review", { method: "PUT", body: { months: v === "" ? null : Number(v) } })); setChanged(false); setMsg({ ok: true, text: tr("gespeichert") }); onSaved?.(); }
+        catch (err) { setMsg({ ok: false, text: (err as Error).message }); } finally { setSaving(false); }
       }}>
+        <fieldset className={s.lock} disabled={saving}>
         <SelectField label={tr("zurLoeschungVormerkenNach")} name="months" defaultValue={cur.months ?? ""}>
           <option value="">{tr("nieAus")}</option>
           {[12, 24, 36, 60, 120].map((m) => <option key={m} value={m}>{tr("monatenOhneTeam", { m })}</option>)}
         </SelectField>
-        <Actions><Button variant="primary" type="submit" isDisabled={!changed}>{tr("speichern")}</Button></Actions>
+        <Actions><Button variant="primary" type="submit" isDisabled={!changed || saving}>{tr("speichern")}</Button></Actions>
+        </fieldset>
         <p className={s.hint}>{tr("ehemaligeBleibenMitIhrer")}</p>
       </Surface>
       <Result msg={msg} />
@@ -283,7 +292,7 @@ export function VenueSettings() {
               {editing === v.id && (
                 <form className={s.panel} aria-label={tr("aendern2", { name: v.name })} onSubmit={async (e) => {
                   e.preventDefault();
-                  await run(() => api(`/venues/${v.id}`, { method: "PATCH", body: body(new FormData(e.currentTarget)) }), "Gespeichert.");
+                  await run(() => api(`/venues/${v.id}`, { method: "PATCH", body: body(new FormData(e.currentTarget)) }), tr("gespeichert"));
                 }}>
                   {fields(v)}
                   <Actions><Button variant="primary" type="submit">{tr("speichern")}</Button></Actions>

@@ -32,7 +32,7 @@ test.describe("M10: Kader und Profile", () => {
   test("Eltern pflegen nur, was der Verein freigibt", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/verwaltung/regeln");
-    const section = page.getByRole("region", { name: "Spielerprofile" });
+    const section = page.getByRole("region", { name: "Athletenprofile" });
     await section.getByLabel("Schusshand").check();
     await section.getByRole("button", { name: "Speichern" }).click();
     await expect(section.getByText("Gespeichert.")).toBeVisible();
@@ -41,7 +41,7 @@ test.describe("M10: Kader und Profile", () => {
     await login(page, users.parent1);
     // QA M10 ISSUE-001: Eltern erreichen das Profil ihres Kinds über „Mein Konto“ (vorher nur per direkter Adresse).
     await page.goto("/konto");
-    await page.getByRole("region", { name: "Spielerprofil" }).getByRole("link", { name: /Ben/ }).click();
+    await page.getByRole("region", { name: "Athletenprofil" }).getByRole("link", { name: /Ben/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Ben Beispiel/ })).toBeVisible();
     await page.getByRole("button", { name: "Sportliche Angaben bearbeiten" }).click();
     await expect(page.getByLabel("Position")).toHaveCount(0);
@@ -96,7 +96,7 @@ test.describe("M10: Kader und Profile", () => {
     await forgetSession(page);
     await login(page, users.parent1);
     await page.goto("/konto");
-    await page.getByRole("region", { name: "Spielerprofil" }).getByRole("link", { name: /Ben/ }).click();
+    await page.getByRole("region", { name: "Athletenprofil" }).getByRole("link", { name: /Ben/ }).click();
     await expect(list.getByText("0012345")).toBeVisible();
     await expect(list.getByRole("button")).toHaveCount(0);
 

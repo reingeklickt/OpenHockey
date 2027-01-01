@@ -115,7 +115,7 @@ export class ReminderPlanner {
     for (const c of await careerReminderCandidates(this.db, now)) {
       const hm = utcToLocal(now, c.timezone).slice(11, 16);
       if (hm < REMINDER_SEND_WINDOW.from || hm >= REMINDER_SEND_WINDOW.to) continue;
-      try { queued += await remindIfDue(this.db, c, now); } catch (e) { this.log.error(`Karrieredatei, Spieler ${c.id}: ${String(e)}`); }
+      try { queued += await remindIfDue(this.db, c, now); } catch (e) { this.log.error(`Karrieredatei, Athlet ${c.id}: ${String(e)}`); }
     }
     return queued;
   }

@@ -164,8 +164,8 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         await ctx.internalAdapter.createVerificationValue({ value: user.id, identifier: `reset-password:${token}`, expiresAt: new Date(Date.now() + INVITE_VALID_MS) });
         const url = `${ctx.baseURL}/reset-password/${token}?callbackURL=${encodeURIComponent(`${web}/reset`)}`;
         // M7: Spielerkonto nennt den Spieler, damit eine falsch eingegebene E-Mail beim Empfänger auffällt.
-        if (en) return mail(`Invitation to ${clubName}`, `${clubName} has invited you${p.playerName ? ` as the player ${p.playerName}` : ""} to OpenHockey. Use this link to set your password (valid for 7 days):\n${url}\n\nAfterwards, sign in at ${web}/ with your email address.${p.playerName ? `\n\nYou are not ${p.playerName}? Then ignore this email and let the club know.` : ""}`);
-        const as = p.playerName ? ` als Spieler ${p.playerName}` : "";
+        if (en) return mail(`Invitation to ${clubName}`, `${clubName} has invited you${p.playerName ? ` as the athlete ${p.playerName}` : ""} to OpenHockey. Use this link to set your password (valid for 7 days):\n${url}\n\nAfterwards, sign in at ${web}/ with your email address.${p.playerName ? `\n\nYou are not ${p.playerName}? Then ignore this email and let the club know.` : ""}`);
+        const as = p.playerName ? ` als Athlet ${p.playerName}` : "";
         return mail(`Einladung zu ${clubName}`, `${clubName} hat dich${as} zu OpenHockey eingeladen. Mit diesem Link legst du dein Passwort fest (7 Tage gültig):\n${url}\n\nDanach meldest du dich unter ${web}/ mit deiner E-Mail an.${p.playerName ? `\n\nDu bist nicht ${p.playerName}? Dann ignoriere diese E-Mail und sag dem Verein Bescheid.` : ""}`);
       }
       case "invite_existing": {
@@ -173,15 +173,15 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         const [inv] = await this.db.update(s.clubInvitations).set({ tokenHash: createHash("sha256").update(token).digest("hex") })
           .where(and(eq(s.clubInvitations.id, p.invitationId ?? "00000000-0000-0000-0000-000000000000"), gt(s.clubInvitations.expiresAt, new Date()))).returning({ id: s.clubInvitations.id });
         if (!inv) return null; // zurückgezogen, bestätigt oder abgelaufen
-        if (en) return mail(`Invitation to ${clubName}`, `${clubName} would like to add the club to your existing OpenHockey account${p.playerName ? ` (as the player account of ${p.playerName})` : ""}. Nothing happens until you confirm. Sign in and confirm or decline (valid for 7 days):\n${web}/invite?token=${token}\n\nIf you did not expect this invitation, ignore this email.`);
-        return mail(`Einladung zu ${clubName}`, `${clubName} möchte dein bestehendes OpenHockey-Konto um den Verein ergänzen${p.playerName ? ` (als Spielerkonto von ${p.playerName})` : ""}. Bis du bestätigst, passiert nichts. Melde dich an und bestätige oder lehne ab (7 Tage gültig):\n${web}/invite?token=${token}\n\nWenn du die Einladung nicht erwartest, ignoriere diese E-Mail.`);
+        if (en) return mail(`Invitation to ${clubName}`, `${clubName} would like to add the club to your existing OpenHockey account${p.playerName ? ` (as the athlete account of ${p.playerName})` : ""}. Nothing happens until you confirm. Sign in and confirm or decline (valid for 7 days):\n${web}/invite?token=${token}\n\nIf you did not expect this invitation, ignore this email.`);
+        return mail(`Einladung zu ${clubName}`, `${clubName} möchte dein bestehendes OpenHockey-Konto um den Verein ergänzen${p.playerName ? ` (als Athletenkonto von ${p.playerName})` : ""}. Bis du bestätigst, passiert nichts. Melde dich an und bestätige oder lehne ab (7 Tage gültig):\n${web}/invite?token=${token}\n\nWenn du die Einladung nicht erwartest, ignoriere diese E-Mail.`);
       }
       case "invite_notice":
         return mail(clubName, en ? `${clubName} uses OpenHockey with your account. Sign in: ${web}/` : `${clubName} nutzt OpenHockey mit deinem Konto. Anmelden: ${web}/`);
       case "erasure_request":
         return en
-          ? mail(`Erasure request (${clubName})`, `Erasure of the data in OpenHockey was requested for ${p.playerName ?? "a player"}.\nPlease check (e.g. club membership) and anonymise under ${web}/stammdaten or reply to the person.`)
-          : mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
+          ? mail(`Erasure request (${clubName})`, `Erasure of the data in OpenHockey was requested for ${p.playerName ?? "an athlete"}.\nPlease check (e.g. club membership) and anonymise under ${web}/stammdaten or reply to the person.`)
+          : mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Athleten"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
       case "office_changed": {
         // M26: Sicherheitshinweis wie beim zweiten Faktor, immer per Mail.
         const q = n.payload as { change?: string; provider?: string };
@@ -292,8 +292,8 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       }
       case "consent_revoked":
         return en
-          ? mail(`Consent withdrawn (${clubName})`, `Consent to data processing in OpenHockey was withdrawn for ${p.playerName ?? "a player"}.\nPlease check under ${web}/stammdaten how to proceed.`)
-          : mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Spieler"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);
+          ? mail(`Consent withdrawn (${clubName})`, `Consent to data processing in OpenHockey was withdrawn for ${p.playerName ?? "an athlete"}.\nPlease check under ${web}/stammdaten how to proceed.`)
+          : mail(`Einwilligung widerrufen (${clubName})`, `Für ${p.playerName ?? "einen Athleten"} wurde die Einwilligung zur Datenverarbeitung in OpenHockey widerrufen.\nBitte unter ${web}/stammdaten prüfen, wie es weitergeht.`);
     }
     return null;
   }

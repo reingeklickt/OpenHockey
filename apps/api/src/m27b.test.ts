@@ -288,7 +288,7 @@ describe("M27 B: Doppelte Einträge", () => {
     const ms = { membership: { typeId: type.Aktiv, validFrom: day(-10) } };
     const linked = async (playerId: string) => (await admin.post("/address-entries").send({ kind: "person", playerId, ...ms }).expect(201)).body.id as string;
     const [a, b] = [await linked(p1), await linked(p2)];
-    expect((await merge({ keepId: a, dropId: b }).expect(409)).body.message).toMatch(/verschiedenen Spielern/);
+    expect((await merge({ keepId: a, dropId: b }).expect(409)).body.message).toMatch(/verschiedenen Athleten/);
     const org = (await admin.post("/address-entries").send({ kind: "organization", orgName: "X", labels: [{ labelId: label.Sponsor }] }).expect(201)).body.id;
     await merge({ keepId: a, dropId: org }).expect(400);
     const free = await member({ firstName: "Eins", lastName: "Kufe" });

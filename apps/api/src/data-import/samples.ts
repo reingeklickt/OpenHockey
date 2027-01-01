@@ -15,7 +15,7 @@ export const SAMPLES = {
     ["1001", "Mia", "Beispiel", "14.03.2013", "weiblich", "Eisweg 4", "00000", "Talsee", "DE", "", "+49 000 1234567", "Aktiv", "01.09.2019", "", "Eishockey", "Beispiel", ""],
     ["", "Jana", "Beispiel", "02.06.1984", "weiblich", "Eisweg 4", "00000", "Talsee", "DE", "jana@beispiel.test", "", "Passiv", "01.09.2019", "", "", "Beispiel", "Spender"],
   ],
-  exercises: [["Passen im Dreieck", "Drei Spieler, feste Abstände, Pass und nachlaufen.", "10", "Passen|Technik"]],
+  exercises: [["Passen im Dreieck", "Drei Athleten, feste Abstände, Pass und nachlaufen.", "10", "Passen|Technik"]],
   plans: [
     ["Technik und Passen", "", "", "", "", "", "Vorlage für alle Teams", "", "Passen im Dreieck", "10", ""],
     ["Einheit der Woche", "2026/27", "U15", "12.10.2026", "17:00", "", "", "ja", "Passen im Dreieck", "10", "Tempo hochhalten"],

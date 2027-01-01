@@ -412,7 +412,7 @@ export class ProfilesController {
     } catch (e) {
       if (pgCode(e) !== "23505") throw e;
       const own = await findPass(this.db, a.clubId, v);
-      throw new ConflictException(own?.playerId === playerId ? "Dieser Pass ist schon eingetragen" : "Diese Passnummer ist schon bei einem anderen Spieler eingetragen");
+      throw new ConflictException(own?.playerId === playerId ? "Dieser Pass ist schon eingetragen" : "Diese Passnummer ist schon bei einem anderen Athleten eingetragen");
     }
   }
 
