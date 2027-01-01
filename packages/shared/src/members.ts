@@ -70,10 +70,13 @@ export const addressEntryUpdateSchema = z.object({
   addressAlsoFor: z.array(uuid).max(20),
 }).partial().strict().refine((v) => Object.keys(v).length > 0, { message: "Keine Änderung angegeben" });
 
-export const addressListSchema = z.object({
+/** Filter der Liste. Herunterladen und Sammeländerung nehmen denselben, damit sie genau die gezeigten Einträge treffen. */
+export const addressFilterSchema = z.object({
   q: z.string().trim().max(80).optional(), status: z.enum(ENTRY_STATUSES).default("members"),
-  typeId: uuid.optional(), areaId: uuid.optional(), labelId: uuid.optional(), page: z.coerce.number().int().min(1).max(10_000).default(1),
+  typeId: uuid.optional(), areaId: uuid.optional(), labelId: uuid.optional(),
 });
+export type AddressFilter = z.output<typeof addressFilterSchema>;
+export const addressListSchema = addressFilterSchema.extend({ page: z.coerce.number().int().min(1).max(10_000).default(1) });
 
 export const memberSettingsSchema = z.object({ nextNumber: z.number().int().min(1).max(99_999_999) }).strict();
 const sort = z.number().int().min(0).max(9999).optional();

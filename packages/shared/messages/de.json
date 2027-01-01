@@ -4120,6 +4120,10 @@
       "tests": {
         "name": "Leistungstests",
         "text": "Testwerte je Athlet und Versuch. Den Testtag legt der Import an."
+      },
+      "members": {
+        "name": "Mitglieder und Adressen",
+        "text": "Eine Zeile je Person, auch ohne Team. Eigene Felder als Spalte „feld:Name“. Wer vor mehr als einem Jahr ausgetreten ist, wird übersprungen. Niemand bekommt eine Einladung."
       }
     }
   },
@@ -4764,7 +4768,19 @@
       "club_settings_member_settings": "Einstellungen für Mitglieder geändert",
       "club_settings_member_field_add": "Eigenes Feld angelegt",
       "club_settings_member_field_update": "Eigenes Feld geändert",
-      "club_settings_member_field_delete": "Eigenes Feld gelöscht"
+      "club_settings_member_field_delete": "Eigenes Feld gelöscht",
+      "member_manage_bulk_type": "Mitgliedsart bei mehreren geändert",
+      "member_manage_bulk_area_add": "Mehrere in eine Abteilung aufgenommen",
+      "member_manage_bulk_area_end": "Abteilung bei mehreren beendet",
+      "member_manage_bulk_label_add": "Kennzeichen bei mehreren gesetzt",
+      "member_manage_bulk_label_remove": "Kennzeichen bei mehreren entfernt",
+      "member_manage_bulk_field": "Eigenes Feld bei mehreren geändert",
+      "member_manage_entry_merge": "Doppelte Einträge zusammengeführt",
+      "member_manage_adopt": "Athleten ins Adressbuch übernommen",
+      "member_manage_data_import": "Mitglieder importiert",
+      "member_manage_list_add": "Liste gespeichert",
+      "member_manage_list_update": "Liste geändert",
+      "member_manage_list_delete": "Liste gelöscht"
     }
   },
   "datenschutzStand": {
@@ -5072,7 +5088,115 @@
     "verknuepfenHinweis": "Name und Geburtsdatum des Athleten ersetzen die Angaben im Eintrag.",
     "spielerTrennen": "Verknüpfung lösen",
     "spielerTrennenFrage": "Verknüpfung mit dem Athleten lösen?",
-    "spielerTrennenText": "Name und Geburtsdatum stehen danach getrennt in Kader und Adressbuch."
+    "spielerTrennenText": "Name und Geburtsdatum stehen danach getrennt in Kader und Adressbuch.",
+    "schliessen": "Schließen",
+    "werkzeuge": {
+      "titel": "Weitere Werkzeuge",
+      "uebernehmenText": "Athleten ohne Eintrag ins Adressbuch aufnehmen",
+      "doppelteText": "Gleiche Personen finden und zusammenführen",
+      "import": "Aus einer Tabelle einlesen",
+      "importText": "Mitglieder aus der bisherigen Kartei als CSV-Datei"
+    },
+    "listen": {
+      "titel": "Liste herunterladen und speichern",
+      "oeffnen": "Liste herunterladen",
+      "nurSpeichern": "Liste speichern",
+      "gespeichert": "Gespeicherte Liste",
+      "keine": "Keine, selbst auswählen",
+      "spalten": "Spalten der Datei",
+      "hinweis": "Die Datei enthält genau die Einträge, die du gerade siehst. Im Protokoll steht, wer wann welche Spalten heruntergeladen hat. Lösche die Datei, wenn du sie nicht mehr brauchst.",
+      "herunterladen": "{n, plural, one {1 Eintrag} other {# Einträge}} herunterladen",
+      "fertig": "{n, plural, one {1 Eintrag} other {# Einträge}} heruntergeladen",
+      "name": "Name der Liste",
+      "nameHinweis": "Gespeichert werden Filter und Spalten, keine Personen. Alle mit Zugang zum Adressbuch sehen die Liste.",
+      "nameHinweisSuche": "Gespeichert werden Filter und Spalten, der Suchtext nicht. Alle mit Zugang zum Adressbuch sehen die Liste.",
+      "speichern": "Als Liste speichern",
+      "loeschen": "Liste löschen",
+      "loeschenFrage": "Liste „{name}“ löschen?",
+      "loeschenText": "Nur die gespeicherte Auswahl verschwindet. Die Einträge bleiben.",
+      "feld": {
+        "member_number": "Mitgliedsnummer",
+        "last_name": "Nachname",
+        "first_name": "Vorname",
+        "organization": "Organisation",
+        "birth_date": "Geburtsdatum",
+        "gender": "Geschlecht",
+        "street": "Straße und Hausnummer",
+        "postal_code": "Postleitzahl",
+        "city": "Ort",
+        "country": "Land",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "type": "Mitgliedsart",
+        "joined": "Eintritt",
+        "left": "Austritt",
+        "areas": "Abteilungen",
+        "family": "Familie",
+        "guardians": "Sorgeberechtigte",
+        "guardian_contacts": "Kontakt der Sorgeberechtigten",
+        "labels": "Kennzeichen"
+      }
+    },
+    "sammeln": {
+      "titel": "Mehrere Einträge ändern",
+      "oeffnen": "Mehrere ändern",
+      "text": "Die Änderung gilt für alle Einträge der Auswahl oben, auch auf den weiteren Seiten.",
+      "was": "Was soll sich ändern?",
+      "feld": "Eigenes Feld",
+      "beginn": "Gilt ab",
+      "art": {
+        "type": "Mitgliedsart wechseln",
+        "area-add": "In eine Abteilung aufnehmen",
+        "area-end": "Abteilung beenden",
+        "label-add": "Kennzeichen setzen",
+        "label-remove": "Kennzeichen entfernen",
+        "field": "Eigenes Feld ausfüllen oder leeren"
+      },
+      "hinweis": {
+        "type": "Die bisherige Mitgliedschaft endet am Tag davor. Ein eingetragener Austritt bleibt.",
+        "area-add": "Betrifft nur Personen, die an diesem Tag Mitglied sind.",
+        "area-end": "Der letzte Tag zählt noch mit.",
+        "label-add": "Ein Kennzeichen ist ein Grund, den Eintrag zu behalten. Steht es schon da, ändert sich nur das Ende.",
+        "label-remove": "Einträge ohne Mitgliedschaft und ohne anderes Kennzeichen löscht OpenHockey danach nach einem Jahr.",
+        "field": "Vorhandene Werte werden ersetzt. „Keine Angabe“ oder ein leeres Feld entfernt sie."
+      },
+      "pruefen": "Vorschau",
+      "vorschau": "{n, plural, =0 {Bei dieser Auswahl ändert sich nichts.} one {1 von {von} Einträgen wird geändert. Gespeichert ist noch nichts.} other {# von {von} Einträgen werden geändert. Gespeichert ist noch nichts.}}",
+      "uebernehmen": "{n, plural, one {1 Eintrag} other {# Einträge}} ändern",
+      "fertig": "{n, plural, one {1 Eintrag} other {# Einträge}} geändert"
+    },
+    "uebernehmen": {
+      "titel": "Aus dem Kader übernehmen",
+      "text": "Athleten, die noch keinen Eintrag im Adressbuch haben. Name und Geburtsdatum bleiben im Kader und stehen nur einmal da.",
+      "keinRecht": "Dafür brauchst du das Recht, das Adressbuch zu ändern, und das Recht, Athleten zu verwalten.",
+      "leer": "Alle Athleten haben einen Eintrag.",
+      "eintritt": "Eintritt (optional)",
+      "eintrittHinweis": "Leer: der erste Tag im Kader",
+      "alle": "Alle {n} auswählen",
+      "seit": "im Kader seit {date}",
+      "nieImTeam": "noch in keinem Team, bitte Eintritt angeben",
+      "vorhanden": "Vorhandener Eintrag wird verknüpft",
+      "mehrere": "Mehrere passende Einträge, bitte zuerst zusammenführen",
+      "knopf": "{n, plural, one {1 Athleten} other {# Athleten}} übernehmen",
+      "fertig": "{neu} neu angelegt, {verknuepft} verknüpft"
+    },
+    "doppelte": {
+      "titel": "Doppelte Einträge",
+      "text": "Einträge mit gleichem Namen und passendem Geburtsdatum oder mit gleicher E-Mail und ähnlichem Vornamen. Ob es dieselbe Person ist, entscheidest du.",
+      "leer": "Keine doppelten Einträge gefunden.",
+      "weitere": "Noch {n, plural, one {ein weiteres Paar} other {# weitere Paare}}. Sie erscheinen, sobald die oberen geklärt sind.",
+      "bleibt": "Dieser Eintrag bleibt",
+      "bleibtHinweis": "Der andere geht in ihm auf. Überschneiden sich Mitgliedschaften, gilt die des bleibenden Eintrags.",
+      "erster": "{name}, erster Eintrag",
+      "zweiter": "{name}, zweiter Eintrag",
+      "imKader": "mit einem Athleten verknüpft",
+      "knopf": "Zusammenführen",
+      "frage": "Zu einem Eintrag „{name}“ zusammenführen?",
+      "frageText": "Zeiträume, Kennzeichen, Familie und Sorgeberechtigte beider Einträge bleiben erhalten. Rückgängig machen lässt sich das nicht.",
+      "fertig": "Zusammengeführt",
+      "zweiSpieler": "Beide Einträge sind mit verschiedenen Athleten verknüpft. Kläre zuerst, welcher Athlet doppelt im Kader steht, und löse dort die Verknüpfung.",
+      "zweiKonten": "An beiden Einträgen hängt ein eigenes Konto. Sie lassen sich nicht zusammenführen."
+    }
   },
   "mitgliederEinstellungen": {
     "gespeichert": "Gespeichert",

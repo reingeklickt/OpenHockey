@@ -4120,6 +4120,10 @@
       "tests": {
         "name": "Performance tests",
         "text": "Test values per athlete and attempt. The import creates the test day."
+      },
+      "members": {
+        "name": "Members and addresses",
+        "text": "One row per person, with or without a team. Custom fields go in a column “feld:Name”. Anyone who left more than a year ago is skipped. Nobody receives an invitation."
       }
     }
   },
@@ -4764,7 +4768,19 @@
       "club_settings_member_settings": "Member settings changed",
       "club_settings_member_field_add": "Custom field added",
       "club_settings_member_field_update": "Custom field changed",
-      "club_settings_member_field_delete": "Custom field deleted"
+      "club_settings_member_field_delete": "Custom field deleted",
+      "member_manage_bulk_type": "Membership type changed for several",
+      "member_manage_bulk_area_add": "Several added to a department",
+      "member_manage_bulk_area_end": "Department ended for several",
+      "member_manage_bulk_label_add": "Label set for several",
+      "member_manage_bulk_label_remove": "Label removed for several",
+      "member_manage_bulk_field": "Custom field changed for several",
+      "member_manage_entry_merge": "Duplicate entries merged",
+      "member_manage_adopt": "Athletes added to the address book",
+      "member_manage_data_import": "Members imported",
+      "member_manage_list_add": "List saved",
+      "member_manage_list_update": "List changed",
+      "member_manage_list_delete": "List deleted"
     }
   },
   "datenschutzStand": {
@@ -5072,7 +5088,115 @@
     "verknuepfenHinweis": "The athlete's name and date of birth replace the details in the entry.",
     "spielerTrennen": "Unlink",
     "spielerTrennenFrage": "Unlink from the athlete?",
-    "spielerTrennenText": "Name and date of birth are then kept separately in the squad and the address book."
+    "spielerTrennenText": "Name and date of birth are then kept separately in the squad and the address book.",
+    "schliessen": "Close",
+    "werkzeuge": {
+      "titel": "More tools",
+      "uebernehmenText": "Add athletes without an entry to the address book",
+      "doppelteText": "Find and merge entries for the same person",
+      "import": "Import from a spreadsheet",
+      "importText": "Members from your previous records as a CSV file"
+    },
+    "listen": {
+      "titel": "Download and save a list",
+      "oeffnen": "Download list",
+      "nurSpeichern": "Save list",
+      "gespeichert": "Saved list",
+      "keine": "None, choose filters yourself",
+      "spalten": "Columns in the file",
+      "hinweis": "The file contains exactly the entries you are seeing right now. The log records who downloaded which columns and when. Delete the file when you no longer need it.",
+      "herunterladen": "Download {n, plural, one {1 entry} other {# entries}}",
+      "fertig": "{n, plural, one {1 entry} other {# entries}} downloaded",
+      "name": "Name of the list",
+      "nameHinweis": "Only filters and columns are saved, no people. Everyone with access to the address book sees the list.",
+      "nameHinweisSuche": "Filters and columns are saved, the search text is not. Everyone with access to the address book sees the list.",
+      "speichern": "Save as list",
+      "loeschen": "Delete list",
+      "loeschenFrage": "Delete the list “{name}”?",
+      "loeschenText": "Only the saved selection is removed. The entries stay.",
+      "feld": {
+        "member_number": "Member number",
+        "last_name": "Last name",
+        "first_name": "First name",
+        "organization": "Organisation",
+        "birth_date": "Date of birth",
+        "gender": "Gender",
+        "street": "Street and number",
+        "postal_code": "Postcode",
+        "city": "Town",
+        "country": "Country",
+        "email": "Email",
+        "phone": "Phone",
+        "type": "Membership type",
+        "joined": "Joined",
+        "left": "Left",
+        "areas": "Departments",
+        "family": "Family",
+        "guardians": "Legal guardians",
+        "guardian_contacts": "Guardian contact details",
+        "labels": "Labels"
+      }
+    },
+    "sammeln": {
+      "titel": "Change several entries",
+      "oeffnen": "Change several",
+      "text": "The change applies to all entries in the selection above, including those on further pages.",
+      "was": "What should change?",
+      "feld": "Custom field",
+      "beginn": "Applies from",
+      "art": {
+        "type": "Change membership type",
+        "area-add": "Add to a department",
+        "area-end": "End a department",
+        "label-add": "Set a label",
+        "label-remove": "Remove a label",
+        "field": "Fill in or clear a custom field"
+      },
+      "hinweis": {
+        "type": "The previous membership ends the day before. A leaving date that is already entered stays.",
+        "area-add": "Only affects people who are members on that day.",
+        "area-end": "The last day still counts.",
+        "label-add": "A label is a reason to keep the entry. If it is already set, only the end date changes.",
+        "label-remove": "Entries without a membership and without another label are then deleted by OpenHockey after one year.",
+        "field": "Existing values are replaced. “Not specified” or an empty field removes them."
+      },
+      "pruefen": "Preview",
+      "vorschau": "{n, plural, =0 {Nothing changes for this selection.} one {1 of {von} entries will be changed. Nothing has been saved yet.} other {# of {von} entries will be changed. Nothing has been saved yet.}}",
+      "uebernehmen": "Change {n, plural, one {1 entry} other {# entries}}",
+      "fertig": "{n, plural, one {1 entry} other {# entries}} changed"
+    },
+    "uebernehmen": {
+      "titel": "Add athletes from the squads",
+      "text": "Athletes who do not have an entry in the address book yet. Name and date of birth stay in the squad and are stored only once.",
+      "keinRecht": "For this you need permission to change the address book and permission to manage athletes.",
+      "leer": "All athletes have an entry.",
+      "eintritt": "Joined (optional)",
+      "eintrittHinweis": "Empty: the first day in a squad",
+      "alle": "Select all {n}",
+      "seit": "in a squad since {date}",
+      "nieImTeam": "not in a team yet, please enter a joining date",
+      "vorhanden": "Existing entry will be linked",
+      "mehrere": "Several matching entries, please merge them first",
+      "knopf": "Add {n, plural, one {1 athlete} other {# athletes}}",
+      "fertig": "{neu} added, {verknuepft} linked"
+    },
+    "doppelte": {
+      "titel": "Duplicate entries",
+      "text": "Entries with the same name and a matching date of birth, or with the same email and a similar first name. Whether it is the same person is your decision.",
+      "leer": "No duplicate entries found.",
+      "weitere": "{n, plural, one {One more pair} other {# more pairs}}. They appear once those above are resolved.",
+      "bleibt": "This entry stays",
+      "bleibtHinweis": "The other one is merged into it. If memberships overlap, the one of the remaining entry applies.",
+      "erster": "{name}, first entry",
+      "zweiter": "{name}, second entry",
+      "imKader": "linked to an athlete",
+      "knopf": "Merge",
+      "frage": "Merge into one entry “{name}”?",
+      "frageText": "Periods, labels, family and legal guardians of both entries are kept. This cannot be undone.",
+      "fertig": "Merged",
+      "zweiSpieler": "Both entries are linked to different athletes. First find out which athlete is listed twice in the squad and remove that link.",
+      "zweiKonten": "Both entries have their own account. They cannot be merged."
+    }
   },
   "mitgliederEinstellungen": {
     "gespeichert": "Saved",

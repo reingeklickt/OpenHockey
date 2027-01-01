@@ -70,6 +70,8 @@ export async function testClubCsv(db: Db, clubId: string): Promise<{ kind: strin
   if (people.some((u) => !isTestEmail(u.email))) throw new Error("Der Verein hat Konten mit echten Adressen. Nur Testvereine lassen sich ausgeben.");
   const out: { kind: string; file: string; csv: string }[] = [];
   for (const [i, kind] of IMPORT_KINDS.entries()) {
+    // Der Testverein hat kein Adressbuch: Anschriften stehen bewusst in keiner seiner Dateien.
+    if (!QUERIES[kind.id]) continue;
     const [before, after] = QUERIES[kind.id]!.split("$1") as [string, string];
     const rows = (await db.execute(sql`${sql.raw(before)}${clubId}${sql.raw(after)}`)).rows as Record<string, string | number | null>[];
     const columns = kind.columns.map((c) => c.key);

@@ -17,7 +17,7 @@ export interface ListEntry {
   id: string; kind: "person" | "organization"; name: string; city: string | null; memberNumber: string | null;
   membership: { type: string; from: string; to: string | null; state: "running" | "future" | "ended" } | null; labels: string[]; birthDateMissing: boolean; deletesOn: string | null;
 }
-export interface EntryList { canManage: boolean; total: number; page: number; pageSize: number; today: string; entries: ListEntry[] }
+export interface EntryList { canManage: boolean; canExport: boolean; canAdopt: boolean; total: number; page: number; pageSize: number; today: string; entries: ListEntry[] }
 
 /** Mitgliedsarten, Kennzeichen, eigene Felder und Abteilungen in einem Abruf. */
 export function useMemberSettings(on = true) {

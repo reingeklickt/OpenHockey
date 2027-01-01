@@ -28,7 +28,11 @@ export default function DataImport() {
   const [busy, setBusy] = useState(false);
   /** Antworten zu einer inzwischen abgewählten Datei oder einem anderen Bereich zählen nicht mehr. */
   const run = useRef(0);
-  const load = () => { setError(""); return api<Kind[]>("/imports").then((x) => { setKinds(x); setId((old) => old || x[0]!.id); }).catch((e) => setError(e.message)); };
+  const load = () => { setError(""); return api<Kind[]>("/imports").then((x) => { setKinds(x);
+    // `?bereich=` wählt einen Bereich vor, z. B. von der Seite „Mitglieder“ aus.
+    const wanted = new URLSearchParams(window.location.search).get("bereich");
+    setId((old) => old || x.find((k) => k.id === wanted)?.id || x[0]!.id);
+  }).catch((e) => setError(e.message)); };
   useEffect(() => { if (me?.isAdmin) void load(); }, [me?.isAdmin]);
   const kind = kinds?.find((k) => k.id === id);
   const reset = () => { run.current++; setFile(null); setResult(null); setError(""); setBusy(false); };

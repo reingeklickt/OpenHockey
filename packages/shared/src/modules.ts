@@ -216,7 +216,7 @@ export const MODULES = {
     name: "Mitglieder und Adressen",
     description: "Adressbuch des Vereins: Mitglieder mit Zeiträumen und Abteilungen, Familien, Sorgeberechtigte, Spender, Sponsoren und Lieferanten, dazu eigene Felder.",
     default: false,
-    tables: ["address_entries", "families", "club_memberships", "membership_areas", "membership_types", "entry_guardians", "address_labels", "entry_labels", "entry_fields", "member_settings"],
+    tables: ["address_entries", "families", "club_memberships", "membership_areas", "membership_types", "entry_guardians", "address_labels", "entry_labels", "entry_fields", "member_settings", "entry_lists"],
   },
   member_area: { name: "Mitgliederbereich", description: "Mitglieder sehen und ändern ihre eigenen Angaben.", planned: true, parent: "members" },
   member_applications: { name: "Aufnahmeantrag", description: "Mitglied werden über ein Online-Formular.", planned: true, parent: "members" },

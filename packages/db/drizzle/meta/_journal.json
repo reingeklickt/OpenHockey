@@ -484,6 +484,13 @@
       "when": 1798811848742,
       "tag": "0068_vereinskalender",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798815396397,
+      "tag": "0069_mitglieder_listen",
+      "breakpoints": true
     }
   ]
 }
