@@ -8,10 +8,10 @@ import { finishSignIn, SecondStep } from "../../../lib/SecondStep";
 import { Loading, Notice, Plain } from "../../../lib/ui";
 import s from "../../../lib/shell/plain.module.css";
 
-type Result = { linked: string } | { text: string } | { key: OfficeError | "ungueltig" } | { cancelled: true };
+type Result = { linked: string } | { calendar: string } | { text: string } | { key: OfficeError | "ungueltig" } | { cancelled: true };
 
 /**
- * M26: Rückkehr von der Anmeldung beim Anbieter, für beides: anmelden (ohne Sitzung) und das eigene Konto verknüpfen. Was es war, steht vorn
+ * M26: Rückkehr von der Anmeldung beim Anbieter, für alles drei: anmelden (ohne Sitzung), das eigene Konto verknüpfen und den Vereinskalender verbinden. Was es war, steht vorn
  * im `state`; das entscheidet nur, wohin diese Seite fragt, der Server prüft es selbst. Code und `state` verschwinden danach aus der Adresse.
  */
 export default function Vereinskonto() {
@@ -19,7 +19,7 @@ export default function Vereinskonto() {
   const tl = useTranslations("login");
   const started = useRef(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [link, setLink] = useState(false);
+  const [back, setBack] = useState<"login" | "link" | "calendar">("login");
   const [second, setSecond] = useState<{ next: string | null } | null>(null);
 
   useEffect(() => {
@@ -28,15 +28,18 @@ export default function Vereinskonto() {
     const q = new URLSearchParams(window.location.search);
     const clean = () => window.history.replaceState(null, "", window.location.pathname);
     const code = q.get("code"), state = q.get("state"), iss = q.get("iss") ?? undefined;
-    const linking = !!state?.startsWith("link.");
-    setLink(linking);
-    if (!linking) clean();
+    const purpose = state?.startsWith("link.") ? "link" : state?.startsWith("calendar.") ? "calendar" : "login";
+    setBack(purpose);
+    if (purpose === "login") clean();
     if (q.get("error")) { clean(); setResult(q.get("error") === "access_denied" ? { cancelled: true } : { key: "OFFICE_REFUSED" }); return; }
     if (!code || !state) { setResult({ key: "ungueltig" }); return; }
-    if (linking) {
+    if (purpose !== "login") {
       // Ist die Sitzung inzwischen zu Ende, leitet api() zur Anmeldung und danach hierher zurück; dafür muss die Adresse noch stehen.
-      api<{ name: string; label: string }>("/me/office/complete", { method: "POST", body: { code, state, iss } })
-        .then((r) => { clean(); setResult({ linked: r.label || r.name }); }, (e: Error) => { if (e instanceof ApiError && e.status === 401) return; clean(); setResult({ text: e.message }); });
+      const post = <T,>(path: string) => api<T>(path, { method: "POST", body: { code, state, iss } });
+      const done: Promise<Result> = purpose === "link"
+        ? post<{ name: string; label: string }>("/me/office/complete").then((r) => ({ linked: r.label || r.name }))
+        : post<{ name: string; account: string }>("/club/office/calendar/complete").then((r) => ({ calendar: r.account || r.name }));
+      done.then((r) => { clean(); setResult(r); }, (e: Error) => { if (e instanceof ApiError && e.status === 401) return; clean(); setResult({ text: e.message }); });
       return;
     }
     void (async () => {
@@ -60,10 +63,10 @@ export default function Vereinskonto() {
     <Plain title={t("titel")}>
       {!result ? <><p className={s.intro} role="status">{t("laeuft")}</p><Loading /></> : (
         <>
-          <Notice tone={"linked" in result ? "success" : "error"}>
-            {"linked" in result ? t("verknuepft", { label: result.linked }) : "cancelled" in result ? t("abgebrochen") : "key" in result ? t(`fehler.${result.key}`) : result.text}
+          <Notice tone={"linked" in result || "calendar" in result ? "success" : "error"}>
+            {"linked" in result ? t("verknuepft", { label: result.linked }) : "calendar" in result ? t("kalender.fertig", { konto: result.calendar }) : "cancelled" in result ? t("abgebrochen") : "key" in result ? t(`fehler.${result.key}`) : result.text}
           </Notice>
-          <p className={s.links}>{link ? <Link href="/konto/sicherheit">{t("zuMeinKonto")}</Link> : <Link href="/">{t("zurAnmeldung")}</Link>}</p>
+          <p className={s.links}>{back === "link" ? <Link href="/konto/sicherheit">{t("zuMeinKonto")}</Link> : back === "calendar" ? <Link href="/verwaltung/module/office_calendar">{t("kalender.zurueck")}</Link> : <Link href="/">{t("zurAnmeldung")}</Link>}</p>
         </>
       )}
     </Plain>

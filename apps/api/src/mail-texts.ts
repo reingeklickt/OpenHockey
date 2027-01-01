@@ -5,6 +5,9 @@ export const TYPE_DE = { training: "Training", game: "Spiel", tournament: "Turni
 /** v0.9.0 Teil C: Terminarten je Sprache (Mail, Push, Kalender-Abo). */
 export const TYPE_L: Record<Locale, Record<keyof typeof TYPE_DE, string>> = { de: TYPE_DE, en: { training: "Practice", game: "Game", tournament: "Tournament" } };
 
+/** M26: steht vor dem Link an jedem Termin im Vereinskalender beim Anbieter. */
+export const CALENDAR_HINT: Record<Locale, string> = { de: "Änderungen nur in OpenHockey", en: "Changes are made in OpenHockey only" };
+
 /** Inhalt einer Outbox-Zeile für Termin-Mails und Hinweise. Nur Vornamen von Kindern, keine Gesundheitsdaten, kein Token. */
 export interface MailPayload {
   eventId?: string; teamName: string; type: keyof typeof TYPE_DE; startsAt: string; location: string; note?: string | null;

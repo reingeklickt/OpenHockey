@@ -19,8 +19,9 @@ import { ReminderPlanner, REMINDER_SWEEP_MS } from "./reminders";
 import { sweepPollReminders } from "./poll-reminders";
 import type { FitnessSync } from "./fitness-sync";
 import type { ConnectionSync } from "./connection-sync";
+import type { OfficeCalendarSync } from "./office-calendar";
 import type { ExtensionEvents } from "./extensions";
-import { AUTH, CONFIG, CONNECTION_SYNC, DB, EXTENSION_EVENTS, FITNESS_SYNC, MAILER, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
+import { AUTH, CONFIG, CONNECTION_SYNC, DB, EXTENSION_EVENTS, FITNESS_SYNC, MAILER, OFFICE_CALENDAR, PUSH_SENDER, VIDEO_STORAGE } from "./tokens";
 import type { VideoStorage } from "./video-storage";
 import { actionLabels } from "./sensitive-grants";
 import type { TwoFactorChange } from "./two-factor";
@@ -92,6 +93,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     @Optional() @Inject(FITNESS_SYNC) private readonly fitness?: FitnessSync,
     @Optional() @Inject(EXTENSION_EVENTS) private readonly extensions?: ExtensionEvents,
     @Optional() @Inject(CONNECTION_SYNC) private readonly connections?: ConnectionSync,
+    @Optional() @Inject(OFFICE_CALENDAR) private readonly officeCalendar?: OfficeCalendarSync,
   ) {
     this.reminders = new ReminderPlanner(db, { pushEnabled: pushEnabled(cfg) });
   }
@@ -119,6 +121,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
       sweepSurveyRounds(this.db, { pushEnabled: pushEnabled(this.cfg) }).catch((e) => this.log.error(`Fragebögen: ${String(e)}`)); // v0.9.0 Teil D
       this.fitness?.sweep().catch((e) => this.log.error(`Fitnessdaten: ${String(e)}`)); // #171
       sweepOffice(this.db).catch((e) => this.log.error(`Vereinskonto: ${String(e)}`)); // M26
+      this.officeCalendar?.sweep().catch((e) => this.log.error(`Vereinskalender: ${String(e)}`)); // M26 Teil B
       this.connections?.sweep().catch((e) => this.log.error(`Anschlüsse: ${String(e)}`)); // M23
     }, REMINDER_SWEEP_MS);
   }
@@ -196,8 +199,20 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         const on = q.on ? new Date(`${q.on}T12:00:00Z`).toLocaleDateString(intlLocale(locale), { timeZone: "UTC" }) : "?";
         const where = `${web}/verwaltung/module/office`;
         return en
-          ? mail(`Credentials expire soon (${clubName})`, `The client secret for ${q.provider ?? "?"} expires on ${on}. After that nobody can sign in with the club account; passwords keep working.\nCreate a new one there and enter it here: ${where}`)
-          : mail(`Zugangsdaten laufen ab (${clubName})`, `Das Client-Geheimnis für ${q.provider ?? "?"} läuft am ${on} ab. Danach kann sich niemand mehr mit dem Vereinskonto anmelden, Passwörter funktionieren weiter.\nBitte dort ein neues erstellen und hier eintragen: ${where}`);
+          ? mail(`Credentials expire soon (${clubName})`, `The client secret for ${q.provider ?? "?"} expires on ${on}. After that nobody can sign in with the club account and the club calendar there is no longer updated; passwords keep working.\nCreate a new one there and enter it here: ${where}`)
+          : mail(`Zugangsdaten laufen ab (${clubName})`, `Das Client-Geheimnis für ${q.provider ?? "?"} läuft am ${on} ab. Danach kann sich niemand mehr mit dem Vereinskonto anmelden und der Vereinskalender dort bleibt stehen, Passwörter funktionieren weiter.\nBitte dort ein neues erstellen und hier eintragen: ${where}`);
+      }
+      case "office_calendar_failed": {
+        // M26 Teil B: ein Hinweis je Störung (`office-calendar.ts`).
+        const q = n.payload as { provider?: string; error?: string };
+        const name = q.provider ?? "?";
+        const where = `${web}/verwaltung/module/office_calendar`;
+        const text = q.error === "gone"
+          ? (en ? `The OpenHockey calendar at ${name} no longer exists. Connect it again to create a new one.` : `Den Kalender von OpenHockey gibt es bei ${name} nicht mehr. Verbindet ihn neu, dann legt OpenHockey einen neuen an.`)
+          : q.error === "reauth"
+            ? (en ? `${name} no longer accepts the access to the club calendar, for example because the password or the secret changed. Until you connect it again, events there are not updated.` : `${name} nimmt den Zugang zum Vereinskalender nicht mehr an, zum Beispiel weil sich dort Passwort oder Geheimnis geändert haben. Bis ihr ihn neu verbindet, werden die Termine dort nicht aktualisiert.`)
+            : (en ? `${name} has not been reachable for several days. Events in the club calendar may be out of date; OpenHockey keeps trying.` : `${name} ist seit mehreren Tagen nicht erreichbar. Termine im Vereinskalender können veraltet sein, OpenHockey versucht es weiter.`);
+        return en ? mail(`Club calendar not working (${clubName})`, `${text}\nCheck here: ${where}`) : mail(`Vereinskalender gestört (${clubName})`, `${text}\nHier prüfen: ${where}`);
       }
       case "connection_failed": {
         // M23: ein Hinweis je Störung (`connection-sync.ts`).

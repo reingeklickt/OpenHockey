@@ -1,10 +1,11 @@
 # Vereinskonto: Google Workspace oder Microsoft 365 anbinden
 
 Anleitung für Admins (ab M26). Wer im Verein ein Konto bei Google Workspace oder Microsoft 365 hat, kann sich damit bei OpenHockey anmelden.
+Dazu hält OpenHockey auf Wunsch einen eigenen Kalender mit den Terminen aller Teams aktuell (Abschnitt 5).
 OpenHockey läuft weiter ganz ohne diese Anbieter, und das Passwort funktioniert immer.
 
-**Stand der Prüfung:** Die Anmeldung ist gegen einen Nachbau getestet, der sich an die veröffentlichten Beschreibungen hält. Mit echten Konten der Anbieter
-ist sie noch nicht erprobt. Bitte zuerst mit einem eigenen Konto ausprobieren (Schritt 4).
+**Stand der Prüfung:** Anmeldung und Kalender sind gegen einen Nachbau getestet, der sich an die veröffentlichten Beschreibungen hält. Mit echten Konten der Anbieter
+sind sie noch nicht erprobt. Bitte zuerst mit einem eigenen Konto ausprobieren (Schritt 4).
 
 ## Was es tut und was nicht
 
@@ -22,7 +23,7 @@ ist sie noch nicht erprobt. Bitte zuerst mit einem eigenen Konto ausprobieren (S
 3. In OpenHockey unter **Verwaltung → Module** „Vereinskonto“ und darunter „Anmeldung mit dem Vereinskonto“ einschalten.
 4. **Verwaltung → Vereinskonto** öffnen. Dort steht die Rücksprungadresse zum Kopieren (`WEB_URL` mit `/anmelden/vereinskonto`).
 
-Der Server braucht ausgehendes HTTPS zu `accounts.google.com`, `oauth2.googleapis.com` und `www.googleapis.com` oder zu `login.microsoftonline.com`. In `.env` ist nichts nötig.
+Der Server braucht ausgehendes HTTPS zu `accounts.google.com`, `oauth2.googleapis.com` und `www.googleapis.com` oder zu `login.microsoftonline.com` und, für den Kalender, `graph.microsoft.com`. In `.env` ist nichts nötig.
 
 ## 2a. Google Workspace
 
@@ -45,7 +46,7 @@ Mit einem Konto, das im Verein Anwendungen registrieren darf:
 3. **Verzeichnis-ID (Mandant)** und **Anwendungs-ID (Client)** nach OpenHockey übernehmen.
 4. Unter **Zertifikate & Geheimnisse** einen geheimen Clientschlüssel anlegen und den **Wert** (nicht die ID) in OpenHockey eintragen, dazu das Ablaufdatum. Admins bekommen 30 Tage vorher eine E-Mail.
 
-Mehr Rechte braucht die Anwendung nicht: OpenHockey fragt nur Kennung und Anmeldeadresse ab (`openid profile`).
+Mehr Rechte braucht die Anmeldung nicht: OpenHockey fragt nur Kennung und Anmeldeadresse ab (`openid profile`).
 
 ## 3. Anmeldeseite
 
@@ -64,12 +65,39 @@ Unter **Mein Konto → Anmeldung und Sicherheit** das eigene Konto verknüpfen, 
 | „Der Anbieter ist gerade nicht erreichbar“ | Störung, oder die Firewall lässt den Server nicht hinaus |
 | „mit keinem OpenHockey-Konto verknüpft“ | einmal mit Passwort anmelden und verknüpfen |
 
+## 5. Vereinskalender
+
+Das Untermodul „Vereinskalender beim Anbieter“ geht auch ohne die Anmeldung mit dem Vereinskonto. OpenHockey legt einen eigenen Kalender „OpenHockey – Vereinsname“ an
+und gleicht ihn alle fünf Minuten ab, von 30 Tagen zurück bis 12 Monate voraus.
+
+- **Übertragen** werden Art, Team, Zeit und Ort, dazu ein Link zum Termin. Nie Namen, Notizen oder Zusagen. Bitte keine Namen in das Feld „Ort“ schreiben.
+- **Termine nur für Teilgruppen oder Nominierte** fehlen. Abgesagte bleiben mit „Abgesagt:“ im Titel stehen, gelöschte verschwinden.
+- **Nur eine Richtung:** Was jemand im Kalender ändert, kommt nicht in OpenHockey an und wird bei der nächsten Änderung des Termins überschrieben.
+
+**Vorbereiten:** Nehmt ein Funktionskonto des Vereins mit Kalender, zum Beispiel `kalender@verein.example`. Gehört der Kalender einer Person, endet er mit ihrem Konto.
+
+- **Google Workspace:** In der Google Cloud Console im selben Projekt unter **APIs & Dienste → Bibliothek** die **Google Calendar API** einschalten. OpenHockey bekommt nur Zugriff auf Kalender, die es selbst angelegt hat (`calendar.app.created`).
+- **Microsoft 365:** Bei der Anwendung unter **API-Berechtigungen** die delegierte Microsoft-Graph-Berechtigung `Calendars.ReadWrite` hinzufügen. Erlaubt euer Verzeichnis keine eigene Zustimmung, muss sie ein Administrator erteilen. Die Berechtigung gilt für **alle** Kalender des Kontos, enger geht es bei Microsoft nicht. Deshalb hier nie ein persönliches Konto nehmen.
+
+**Verbinden:** In **Verwaltung → Vereinskalender** auf „Kalender verbinden“ tippen, beim Anbieter mit dem Funktionskonto anmelden und zustimmen. Große Vereine brauchen für den ersten
+Abgleich bis zu einer Stunde, die nächsten Termine kommen zuerst. Danach gebt ihr den Kalender beim Anbieter frei, für wen ihr wollt. „Öffentlich“ heißt dort: jeder im Internet sieht, wann welches Team wo trainiert.
+
+| Anzeige | Was zu tun ist |
+|---|---|
+| „nimmt den Zugang nicht mehr an“ | neu verbinden; vorher prüfen, ob das Geheimnis abgelaufen ist. Mit demselben Konto bleibt der Kalender derselbe |
+| „gerade nicht erreichbar“ | nichts, OpenHockey versucht es weiter; nach drei Tagen kommt eine E-Mail an die Admins |
+| „gibt es nicht mehr“ | jemand hat den Kalender dort gelöscht: neu verbinden, dann entsteht ein neuer, den ihr neu freigebt |
+| „Termine folgen“ bleibt länger stehen | der Anbieter lehnt einzelne Termine ab; Grund mit `docker compose logs --tail 50 api` |
+
+**Trennen:** „Trennen“ lässt den letzten Stand stehen, „Trennen und Kalender löschen“ entfernt den Kalender samt allen Einträgen, auch von Hand ergänzten.
+Verbindet ihr ein anderes Konto oder eine andere Anwendung, entsteht ein neuer Kalender; den alten löscht ihr dort selbst.
+
 ## Ändern und abschalten
 
 - **Neues Geheimnis:** nur das Geheimnis und sein Ablaufdatum neu eintragen, Verknüpfungen bleiben.
-- **Andere Domain oder anderes Verzeichnis:** Alle Verknüpfungen mit diesem Anbieter werden gelöst.
-- **Modul ausschalten:** Anmeldungen darüber enden sofort, Verknüpfungen bleiben für später.
-- **Zugang entfernen:** Zugangsdaten, Verknüpfungen und Anmeldungen darüber sind sofort weg. Danach auch die Anwendung beim Anbieter löschen.
-- Ändert sich `APP_SECRET` auf dem Server, das Geheimnis neu eintragen.
+- **Andere Domain oder anderes Verzeichnis:** Alle Verknüpfungen mit diesem Anbieter werden gelöst, der Vereinskalender wird getrennt.
+- **Modul ausschalten:** Anmeldungen darüber enden sofort, Verknüpfungen bleiben für später. Der Vereinskalender bleibt beim letzten Stand stehen.
+- **Zugang entfernen:** Zugangsdaten, Verknüpfungen und Anmeldungen darüber sind sofort weg, der Vereinskalender wird getrennt. Danach auch die Anwendung beim Anbieter löschen.
+- Ändert sich `APP_SECRET` auf dem Server, das Geheimnis neu eintragen und den Kalender neu verbinden.
 
-Einrichten, Ändern, Entfernen, Verknüpfen und Trennen stehen im Protokoll der Verwaltung.
+Einrichten, Ändern, Entfernen, Verknüpfen, Verbinden und Trennen stehen im Protokoll der Verwaltung.

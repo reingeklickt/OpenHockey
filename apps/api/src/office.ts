@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common";
-import { and, eq, gt, inArray, isNull, lt, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, lte, DrizzleQueryError } from "drizzle-orm";
 import { isOfficeProvider, OFFICE_NAMES, OFFICE_PROVIDERS, OFFICE_SECRET_WARN_DAYS, OFFICE_SESSION_HOURS, type OfficeProviderId } from "@openhockey/shared";
 import { clubAdminIds, clubsOf, decryptSecret, encryptSecret, enqueueSystemMail, loadModules, schema as s, type Db, type Tx } from "@openhockey/db";
 import { newSecrets, type OfficeAnswer, type OfficeClient, type OfficePerson, type OfficeProviders, type OfficeSecrets } from "./adapters/office/oidc";
@@ -8,12 +8,14 @@ import { hashToken, isTokenFormat, newToken } from "./secret-token";
 /** So lange darf die Anmeldung beim Anbieter dauern. */
 const STATE_VALID_MS = 10 * 60_000;
 export const OFFICE_SESSION_MS = OFFICE_SESSION_HOURS * 3600_000;
-export type OfficePurpose = "login" | "link";
+/** `calendar`: Ein Admin verbindet den Vereinskalender (Teil B). */
+export type OfficePurpose = "login" | "link" | "calendar";
 export type OfficeAccount = typeof s.officeAccounts.$inferSelect;
 
 const log = new Logger("Vereinskonto");
 /** Störungen gehören ins Protokoll des Servers (ohne Personendaten); die Person sieht nur einen allgemeinen Satz. */
-export const logOfficeProblem = (e: unknown) => log.warn(e instanceof Error ? e.message : "Fehler");
+// Bei Datenbankfehlern nur die Art: Die Meldung enthält die Werte der Abfrage, also auch Adressen und Kennungen.
+export const logOfficeProblem = (e: unknown) => log.warn(e instanceof DrizzleQueryError ? "DrizzleQueryError" : e instanceof Error ? e.message : "Fehler");
 
 /** Diese eine Adresse trägt der Verein beim Anbieter ein. */
 export const officeRedirectUri = (webUrl: string) => `${webUrl.replace(/\/+$/, "")}/anmelden/vereinskonto`;
@@ -25,18 +27,18 @@ export async function activeOfficeAccount(q: Db | Tx, clubId: string, provider: 
   return a ?? null;
 }
 
-const clientOf = (a: OfficeAccount, secret: string): OfficeClient => ({ directory: a.directory, clientId: a.clientId, clientSecret: decryptSecret(a.clientSecretEnc, secret) });
+export const officeClient = (a: OfficeAccount, secret: string): OfficeClient => ({ directory: a.directory, clientId: a.clientId, clientSecret: decryptSecret(a.clientSecretEnc, secret) });
 
 /** Beginnt eine Anmeldung beim Anbieter. Der Zweck steht im `state` nur als Hinweis für die Rückkehrseite, es gilt der gespeicherte. */
 export async function beginOffice(db: Db, cfg: { APP_SECRET: string; WEB_URL: string }, providers: OfficeProviders, a: OfficeAccount, purpose: OfficePurpose, userId: string | null) {
   const token = newToken(), secrets = newSecrets(), state = `${purpose}.${token}`;
-  const url = await providers[a.provider as OfficeProviderId].authorizeUrl(clientOf(a, cfg.APP_SECRET), officeRedirectUri(cfg.WEB_URL), state, secrets);
+  const url = await providers[a.provider as OfficeProviderId].authorizeUrl(officeClient(a, cfg.APP_SECRET), officeRedirectUri(cfg.WEB_URL), state, secrets, purpose === "calendar" ? "calendar" : "identity");
   await db.insert(s.officeStates).values({ stateHash: hashToken(token), purpose, clubId: a.clubId, provider: a.provider, userId,
     secretsEnc: encryptSecret(JSON.stringify(secrets), cfg.APP_SECRET), expiresAt: new Date(Date.now() + STATE_VALID_MS) });
   return { url, state };
 }
 
-/** Löst einen `state` ein: gilt einmal, nur für diesen Zweck und bei `link` nur für die Person, die begonnen hat. */
+/** Löst einen `state` ein: gilt einmal, nur für diesen Zweck und bei `link` und `calendar` nur für die Person, die begonnen hat. */
 export async function takeOfficeState(db: Db, state: string, purpose: OfficePurpose, userId: string | null) {
   const token = state.slice(state.indexOf(".") + 1);
   if (!isTokenFormat(token)) return null;
@@ -45,10 +47,11 @@ export async function takeOfficeState(db: Db, state: string, purpose: OfficePurp
   return st ?? null;
 }
 
+export const officeSecrets = (st: { secretsEnc: string }, secret: string) => JSON.parse(decryptSecret(st.secretsEnc, secret)) as OfficeSecrets;
+
 /** Fragt den Anbieter, wer sich angemeldet hat. Wirft die Fehler aus `adapters`. */
 export async function identifyOffice(cfg: { APP_SECRET: string; WEB_URL: string }, providers: OfficeProviders, a: OfficeAccount, st: { secretsEnc: string }, answer: OfficeAnswer): Promise<OfficePerson> {
-  const secrets = JSON.parse(decryptSecret(st.secretsEnc, cfg.APP_SECRET)) as OfficeSecrets;
-  return providers[a.provider as OfficeProviderId].identify(clientOf(a, cfg.APP_SECRET), officeRedirectUri(cfg.WEB_URL), answer, secrets);
+  return providers[a.provider as OfficeProviderId].identify(officeClient(a, cfg.APP_SECRET), officeRedirectUri(cfg.WEB_URL), answer, officeSecrets(st, cfg.APP_SECRET));
 }
 
 interface SessionRow { id: string; officeIdentityId?: string | null; officeExpiresAt?: Date | string | null }
