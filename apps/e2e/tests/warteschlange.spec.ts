@@ -20,6 +20,25 @@ function writes(page: Page, pattern: RegExp) {
   return seen;
 }
 
+const sendNow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("online")));
+/** Beantwortet Schreibvorgänge mit dieser Störung und merkt sich je Anfrage ihr Ziel; ohne Störung gehen sie an den Server. */
+async function disturb(page: Page, pattern: string) {
+  const state: { answer: { status: number; headers?: Record<string, string> } | null; seen: string[] } = { answer: null, seen: [] };
+  await page.context().route(pattern, async (r) => {
+    if (r.request().method() === "GET") return r.fallback();
+    state.seen.push(r.request().url().split("/").at(-1)!.split("?")[0]!);
+    if (state.answer) await r.fulfill({ ...state.answer, json: { message: "Gestört" } }); else await r.continue();
+  });
+  return state;
+}
+/** Uhr aller Fenster anhalten; die Zeitgeber der Seiten laufen weiter. Gibt das Vorstellen auf Sekunden nach dem Start zurück. */
+async function stopClock(page: Page) {
+  const start = Date.now();
+  const at = (s: number) => page.context().clock.setFixedTime(start + s * 1000);
+  await at(0);
+  return at;
+}
+
 test.describe("Testtag: Gerät streikt nach der Bestätigung", () => {
   let id: string;
   const field = (page: Page) => page.getByLabel("Versuch 1", { exact: true });
@@ -80,6 +99,49 @@ test.describe("Testtag: Gerät streikt nach der Bestätigung", () => {
       await expect(attempt(a)).toHaveValue("151");
       expect(await server(a)).toEqual([[151, 1]]);
     } finally { await a.request.patch("/api/me/settings", { data: { locale: "de" } }); }
+  });
+
+  test("Wartezeit des Servers gilt nach dem Neuladen und im zweiten Fenster (#428)", async ({ page: a, context }) => {
+    const at = await stopClock(a), net = await disturb(a, RESULTS), waiting = (p: Page) => p.getByText(/nächster Versuch um/);
+    const second = async (p: Page, n: number, v: string) => { await p.getByLabel(`Versuch ${n}`, { exact: true }).fill(v); await p.getByLabel(`Versuch ${n}`, { exact: true }).press("Tab"); };
+    net.answer = { status: 429, headers: { "retry-after": "60" } };
+    await enter(a, "150");
+    await expect(waiting(a)).toBeVisible();
+    const shown = await waiting(a).textContent();
+    expect(net.seen).toHaveLength(1);
+
+    net.answer = null;
+    await at(10);
+    await a.reload();
+    await expect(waiting(a)).toHaveText(shown!); // dieselbe Uhrzeit, nicht neu gezählt
+    await expect(field(a)).toHaveValue("150");
+    const b = await context.newPage();
+    await b.goto(`/tests/${id}/erfassen`);
+    await expect(waiting(b)).toHaveText(shown!);
+    await second(b, 2, "160");
+    await expect(b.getByText(/2 Werte warten/)).toBeVisible();
+    await at(59);
+    for (const p of [a, b]) { await sendNow(p); await p.reload(); await expect(waiting(p)).toBeVisible(); }
+    expect(net.seen).toHaveLength(1);
+
+    // Nach Ablauf eine Störung ohne Zeitangabe: Beide Fenster warten wieder, danach geht alles der Reihe nach.
+    net.answer = { status: 503 };
+    await at(61);
+    await sendNow(b);
+    await expect.poll(() => net.seen.length).toBe(2);
+    await expect(waiting(b)).not.toHaveText(shown!);
+    await sendNow(a);
+    await expect(waiting(a)).toHaveText((await waiting(b).textContent())!);
+    expect(net.seen).toHaveLength(2);
+    net.answer = null;
+    await at(61 + 21);
+    await sendNow(a);
+    await expect.poll(() => server(a)).toEqual([[150, 1], [160, 1]]);
+    for (const p of [a, b]) {
+      await expect(waiting(p)).toHaveCount(0);
+      await expect(status(p)).toContainText("Alles gesendet");
+    }
+    expect(net.seen.slice(2)).toEqual(["1", "2"]);
   });
 
   test("Lesen gesperrt und Verwerfen gestört, mit Erholung (#328)", async ({ page }) => {
@@ -158,6 +220,35 @@ test.describe("Live-Spiel: Warteschlange", () => {
     await expect.poll(() => server(page)).toEqual([[2, 1]]);
     await expect(idle(page)).toBeVisible();
     await expect(board(page, "1:0")).toBeVisible();
+  });
+
+  test("Wartezeit des Servers gilt nach dem Neuladen und im zweiten Fenster (#428)", async ({ page: a, context }) => {
+    const at = await stopClock(a), net = await disturb(a, EVENTS), waiting = (p: Page) => p.getByText(/nächster Versuch um/);
+    await a.goto(`/spiele/${gameId}/live`);
+    await expect(idle(a)).toBeVisible();
+    net.answer = { status: 429, headers: { "retry-after": "60" } };
+    await goal(a);
+    await expect(waiting(a)).toBeVisible();
+    net.answer = null;
+    await at(10);
+    await a.reload();
+    const b = await context.newPage();
+    await b.goto(`/spiele/${gameId}/live`);
+    for (const p of [a, b]) { await expect(waiting(p)).toBeVisible(); await expect(board(p, "1:0")).toBeVisible(); }
+    await goal(b);
+    await at(59);
+    for (const p of [a, b]) { await sendNow(p); await expect(waiting(p)).toBeVisible(); }
+    expect(net.seen).toHaveLength(1);
+    await at(61);
+    await sendNow(b);
+    await expect.poll(async () => (await server(a)).length).toBe(2);
+    for (const p of [a, b]) {
+      await expect(idle(p)).toBeVisible({ timeout: 15_000 });
+      await expect(board(p, "2:0")).toBeVisible({ timeout: 15_000 });
+      await expect(waiting(p)).toHaveCount(0);
+    }
+    expect(net.seen).toHaveLength(3);
+    expect(net.seen[1]).toBe(net.seen[0]); // das ältere Tor zuerst
   });
 
   for (const [name, m, scorer] of [["gleicher Inhalt, deutsch", de, undefined], ["geänderter Inhalt, englisch", english, "Carla Test"]] as [string, Texts, string | undefined][]) {
