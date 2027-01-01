@@ -1,24 +1,9 @@
 import createNextIntlPlugin from "next-intl/plugin";
+import { csp } from "./csp.mjs";
 
 // Mehrsprachigkeit: Sprache und Texte je Anfrage aus i18n/request.ts.
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
-const dev = process.env.NODE_ENV !== "production";
-// Next braucht inline-Skripte für die Hydration; eval nur im Dev-Modus.
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:", // blob: für Übungsbilder (M13, mit Vereins-Header geladen)
-  "connect-src 'self'",
-  "media-src 'self' blob:", // v0.9.0 Teil L: Videos (hls.js spielt über Media Source mit blob:-Adressen)
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
 // #484: Gerätefunktionen, die OpenHockey nie braucht. Ohne Eintrag bleiben Vollbild, Zwischenablage und Abspielen für die eigene Seite erlaubt.
 const permissions = ["accelerometer", "bluetooth", "camera", "display-capture", "geolocation", "gyroscope", "hid", "magnetometer", "microphone", "midi", "payment", "serial", "usb"]
   .map((f) => `${f}=()`).join(", ");
@@ -40,10 +25,12 @@ export default withNextIntl({
         { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
         { key: "Content-Type", value: "text/javascript; charset=utf-8" },
       ],
-    }, {
+    },
+    // Seiten bekommen ihre Regel mit Nonce aus middleware.ts. Antworten unter /api/ setzt die API selbst, Next ergänzt dort keine Kopfzeilen.
+    ...["/_next/:path*", "/icons/:path*", "/sw.js"].map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: csp() }] })),
+    {
       source: "/:path*",
       headers: [
-        { key: "Content-Security-Policy", value: csp },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "same-origin" },

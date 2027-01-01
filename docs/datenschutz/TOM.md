@@ -56,7 +56,7 @@
 **Datensparsamkeit**
 - Ausfallmeldung nur mit Datum, ohne Grund (`availabilitySchema`). Mails nur mit Vornamen, Sperrbildschirm ohne Kindernamen.
 - Spiele und Statistik: Athleten des Gegners nur als Rückennummer, nie mit Namen. Athleten und Eltern sehen in der Aufstellung nur das eigene Kind, in Statistik und Spielbericht ebenso, bis der Trainerstab die Namen für das Team freigibt (Standard: nicht freigegeben; `team_stat_settings.player_visibility`, `m15c.test.ts`). Offline-Einträge der Live-Erfassung, Testwerte und Zusagen liegen bis zum Senden im Browser des Geräts, Athleten nur als ID (`apps/web/lib/outbox.ts`).
-- Keine Analyse-, Tracking- oder Werbedienste; keine externen Schriften oder Skripte (Content-Security-Policy `default-src 'self'`, `next.config.mjs`).
+- Keine Analyse-, Tracking- oder Werbedienste; keine externen Schriften oder Skripte (Content-Security-Policy `default-src 'self'`, eingebettete Skripte nur mit Einmal-Kennung, `apps/web/csp.mjs`).
 - Automatische Löschfristen, siehe [Loeschkonzept.md](Loeschkonzept.md).
 
 **Verfügbarkeit und Wiederherstellung**

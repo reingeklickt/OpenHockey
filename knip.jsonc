@@ -13,7 +13,8 @@
     },
     "apps/web": {
       // Service Worker, von der App per URL angemeldet.
-      "entry": ["public/sw.js"]
+      // csp.d.mts: Typen zu csp.mjs, das auch next.config.mjs lädt.
+      "entry": ["public/sw.js", "csp.d.mts"]
     }
   }
 }
