@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { registerServiceWorker, syncAfterLogin } from "./push";
+import { dropForeignPush, registerServiceWorker, syncAfterLogin } from "./push";
 import { isLocale } from "@openhockey/shared";
 import { appLocale, currentLocale, setLocaleCookie, tx } from "./locale";
 
@@ -210,7 +210,7 @@ export function useMe() {
         const q = params.toString();
         window.history.replaceState(null, "", window.location.pathname + (q ? `?${q}` : "") + window.location.hash);
       }
-      if (!m.office) void syncAfterLogin(m.user.id); // Push gilt kontoweit, mit dem Vereinskonto gesperrt (M26)
+      void (m.office ? dropForeignPush(m.user.id).catch(() => {}) : syncAfterLogin(m.user.id)); // Push gilt kontoweit, mit dem Vereinskonto gesperrt (M26)
       // Sprache des Kontos gilt nach der Anmeldung: Cookie angleichen und einmal neu laden (Schutz gegen Schleife, falls Cookies gesperrt sind).
       if (isLocale(m.user.locale) && m.user.locale !== currentLocale()) {
         if (sessionStorage.getItem(LOCALE_SYNC) !== m.user.locale) {
