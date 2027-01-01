@@ -166,8 +166,8 @@ export class MemberApplicationsController {
       for (const [i, p] of d.persons.entries()) {
         const entryId = ids[i]!, m = s.clubMemberships;
         const [has] = await tx.select({ until: m.validTo }).from(m).where(and(eq(m.entryId, entryId), or(isNull(m.validTo), sql`${m.validTo} >= ${input.startsOn}`))).orderBy(sql`${m.validTo} desc nulls first`).limit(1);
-        // Wer schon unbefristet Mitglied ist, bekommt keine zweite Mitgliedschaft; ein Wechsel der Art läuft über den Eintrag.
-        if (has && !has.until) continue;
+        // Wer schon unbefristet Mitglied ist (auch als 31.12.9999 eingetragen), bekommt keine zweite Mitgliedschaft; ein Wechsel der Art läuft über den Eintrag.
+        if (has && (!has.until || has.until >= "9999-12-31")) continue;
         // Ausgetreten, aber noch nicht draußen: Die neue Mitgliedschaft schließt am Tag nach dem letzten an, sonst endete sie trotz Zusage.
         const validFrom = has ? new Date(Date.parse(has.until!) + DAY).toISOString().slice(0, 10) : input.startsOn;
         await insertMembership(tx, x, entryId, { typeId: input.people[i]!.typeId ?? p.typeId, validFrom });

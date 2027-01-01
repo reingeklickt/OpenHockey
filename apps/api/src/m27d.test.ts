@@ -313,6 +313,13 @@ describe("M27 D: Entscheiden", () => {
     expect(d.areas).toHaveLength(1);
   });
 
+  it("Ende 31.12.9999 gilt als unbefristet", async () => {
+    const [row] = await db.insert(e).values({ clubId, kind: "person", firstName: "Jana", lastName: "Neu", email: "jana@dummy.test" }).returning();
+    await db.insert(s.clubMemberships).values({ clubId, entryId: row!.id, typeId: type.Passiv!, validFrom: day(-800), validTo: "9999-12-31" });
+    await accept((await complete(form())).id, [{ entryId: row!.id }]).expect(200);
+    expect((await admin.get(`/address-entries/${row!.id}`).expect(200)).body.memberships).toHaveLength(1);
+  });
+
   it("Löschliste nach einer Wiederherstellung: gelöschte Anträge und die später gelöschter Personen kommen nicht zurück", async () => {
     const sqlList = readFileSync(new globalThis.URL("../../../scripts/erasures-export.sql", import.meta.url), "utf8");
     const people = (name: string) => form({ persons: [adult({ firstName: name, email: `${name.toLowerCase()}@dummy.test` })] });
