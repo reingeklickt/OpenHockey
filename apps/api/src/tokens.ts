@@ -10,3 +10,4 @@ export const EXTENSION_EVENTS = Symbol("EXTENSION_EVENTS");
 export const FITNESS_SYNC = Symbol("FITNESS_SYNC");
 export const CONNECTION_PROVIDERS = Symbol("CONNECTION_PROVIDERS");
 export const CONNECTION_SYNC = Symbol("CONNECTION_SYNC");
+export const OFFICE_PROVIDERS = Symbol("OFFICE_PROVIDERS");

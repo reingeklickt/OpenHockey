@@ -11,6 +11,7 @@ import { ParentAccess } from "../../lib/ParentAccess";
 import { ContactSettings } from "../../lib/ContactSettings";
 import { LanguageSettings } from "../../lib/LanguageSettings";
 import { TwoFactorSettings } from "../../lib/TwoFactorSettings";
+import { OfficeLink, PasswordOnly } from "../../lib/OfficeLink";
 import { ThemeSettings } from "../../lib/ThemeSettings";
 import { readContrast, readScheme } from "../../lib/theme";
 import { WellnessConsent } from "../../lib/WellnessConsent";
@@ -45,7 +46,7 @@ export const BEREICHE: Bereich[] = [
   {
     slug: "benachrichtigungen", icon: Bell, show: () => true,
     summary: (me, t) => t("bereich.benachrichtigungen.stand", { email: onOff(me.user.notifyEmail, t), reminders: onOff(me.user.notifyReminders, t) }),
-    render: (me) => <NotificationSettings me={me} />,
+    render: (me) => (me.office ? <PasswordOnly me={me} /> : <NotificationSettings me={me} />),
   },
   {
     slug: "kontakt", icon: Contact, show: (me) => !!me.club,
@@ -90,7 +91,7 @@ export const BEREICHE: Bereich[] = [
     // #324: zweiter Faktor (Code aus einer App).
     slug: "sicherheit", icon: KeyRound, show: () => true,
     summary: (me, t) => t(me.mfa.missing ? "bereich.sicherheit.fehlt" : "bereich.sicherheit.stand", { state: onOff(me.mfa.enabled, t) }),
-    render: (me) => <TwoFactorSettings me={me} />,
+    render: (me) => (me.office ? <PasswordOnly me={me} /> : <><TwoFactorSettings me={me} />{me.club && me.modules.includes("office_login") && <OfficeLink />}</>),
   },
   {
     slug: "sprache", icon: Languages, show: () => true,

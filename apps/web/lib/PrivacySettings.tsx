@@ -6,6 +6,7 @@ import { api, download, type Me } from "./api";
 import { Actions, Button, Field, LoadError, Notice, Section, StatusPill, Surface, useConfirm } from "./ui";
 import { downloadCareer } from "./Career";
 import { CareerImport } from "./CareerImport";
+import { PasswordOnly } from "./OfficeLink";
 import { useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 
@@ -32,6 +33,7 @@ export function PrivacySettings({ me }: { me: Me }) {
     <Section title={t("meineDaten")}>
       {error && <Notice tone="error">{error}</Notice>}
       {info && <Notice tone="success">{info}</Notice>}
+      <PasswordOnly me={me} />
       <Surface>
         {loading.error && (
           <div className={s.part}>
@@ -57,14 +59,14 @@ export function PrivacySettings({ me }: { me: Me }) {
           </div>
         )}
 
-        <div className={s.part}>
+        {(!me.office || me.kids.length > 0) && <div className={s.part}>
           <h3>{t("auskunft")}</h3>
           <p className={s.text}>{t("allesWasOpenhockeyUeber")}</p>
           <Actions>
-            <Button onPress={() => run(() => download("/me/export", "openhockey-auskunft-konto.json"))}><Download size={18} aria-hidden />{t("meineKontodatenHerunterladen")}</Button>
+            {!me.office && <Button onPress={() => run(() => download("/me/export", "openhockey-auskunft-konto.json"))}><Download size={18} aria-hidden />{t("meineKontodatenHerunterladen")}</Button>}
             {me.kids.map((k) => <Button key={k.id} onPress={() => run(() => download(`/players/${k.id}/export`, `openhockey-auskunft-${k.firstName}.json`))}><Download size={18} aria-hidden />{t("datenVon", { firstName: k.firstName })}</Button>)}
           </Actions>
-        </div>
+        </div>}
 
         {me.kids.length > 0 && (
           <div className={s.part}>
@@ -94,7 +96,7 @@ export function PrivacySettings({ me }: { me: Me }) {
           </div>
         )}
 
-        <div className={s.part}>
+        {!me.office && <div className={s.part}>
           <h3>{t("kontoLoeschen")}</h3>
           {!del ? <Button variant="danger" onPress={() => setDel(true)}>{t("meinKontoLoeschen")}</Button> : (
             <form onSubmit={(e) => {
@@ -113,7 +115,7 @@ export function PrivacySettings({ me }: { me: Me }) {
               </Actions>
             </form>
           )}
-        </div>
+        </div>}
       </Surface>
     </Section>
   );

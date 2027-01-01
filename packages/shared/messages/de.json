@@ -64,7 +64,8 @@
       "datenschutz": "Datenschutz und Sicherheit",
       "protokoll": "Protokoll",
       "erweiterungenVerwalten": "Erweiterungen",
-      "testverein": "Testverein"
+      "testverein": "Testverein",
+      "vereinskonto": "Vereinskonto"
     },
     "zweiterFaktorFehlt": "In deinem Verein sind sensible Daten freigeschaltet. Ein Teil deiner Rechte ruht, bis dein Konto einen zweiten Faktor hat.",
     "zweitenFaktorEinrichten": "Zweiten Faktor einrichten"
@@ -3870,7 +3871,8 @@
       "datenschutz": "Stand, Einwilligungstext, Frist für Ehemalige",
       "protokoll": "Wer wann was geändert hat, auch als Datei",
       "erweiterungenVerwalten": "Zusatzprogramme, die der Betreiber installiert hat",
-      "testverein": "Verein mit Testdaten neben dem eigenen anlegen"
+      "testverein": "Verein mit Testdaten neben dem eigenen anlegen",
+      "vereinskonto": "Google Workspace oder Microsoft 365 anbinden"
     }
   },
   "leistung": {
@@ -4652,7 +4654,9 @@
       "privacy_request": "Löschung beantragt",
       "privacy_erase": "Spieler anonymisiert",
       "roster_export": "Kaderliste exportiert",
-      "audit_export": "Protokoll heruntergeladen"
+      "audit_export": "Protokoll heruntergeladen",
+      "office_link": "Vereinskonto verknüpft",
+      "office_unlink": "Vereinskonto getrennt"
     },
     "vorgang": {
       "role_manage_club_role_add": "Rolle {role} gegeben",
@@ -4721,7 +4725,9 @@
       "partner_manage_create": "Partner angelegt",
       "partner_manage_delete": "Partner gelöscht",
       "privacy_erase_decline": "Löschantrag abgelehnt",
-      "privacy_erase_bulk": "Ehemalige anonymisiert {count, plural, one {(1 Spieler)} other {({count} Spieler)}}"
+      "privacy_erase_bulk": "Ehemalige anonymisiert {count, plural, one {(1 Spieler)} other {({count} Spieler)}}",
+      "club_settings_office": "Zugang zum Vereinskonto gespeichert",
+      "club_settings_office_remove": "Zugang zum Vereinskonto entfernt"
     }
   },
   "datenschutzStand": {
@@ -4772,5 +4778,75 @@
     "gruppe": "Gruppe {name}",
     "zurueck": "Zurück zu {name}",
     "person": "{name} ({detail})"
+  },
+  "vereinskonto": {
+    "anmeldenMit": "Mit {anbieter} anmelden",
+    "oder": "oder",
+    "titel": "Vereinskonto",
+    "laeuft": "Einen Moment …",
+    "zurAnmeldung": "Zur Anmeldung",
+    "zuMeinKonto": "Zu Mein Konto",
+    "verknuepft": "Dein OpenHockey-Konto ist jetzt mit {label} verknüpft. Beim nächsten Mal kannst du dich damit anmelden.",
+    "abgebrochen": "Die Anmeldung beim Anbieter wurde abgebrochen.",
+    "fehler": {
+      "OFFICE_STATE": "Diese Anmeldung ist abgelaufen oder wurde in einem anderen Browser begonnen. Bitte noch einmal versuchen.",
+      "OFFICE_OFF": "Der Verein bietet diese Anmeldung nicht mehr an. Bitte melde dich mit E-Mail und Passwort an.",
+      "OFFICE_NOT_LINKED": "Dieses Vereinskonto ist mit keinem OpenHockey-Konto verknüpft. Melde dich einmal mit E-Mail und Passwort an und verknüpfe es unter Mein Konto, Anmeldung und Sicherheit.",
+      "OFFICE_FOREIGN": "Dieses Konto gehört nicht zum Verein. Bitte nimm dein Vereinskonto, kein privates.",
+      "OFFICE_REFUSED": "Der Anbieter hat die Anmeldung abgelehnt. Bitte noch einmal versuchen oder mit E-Mail und Passwort anmelden. Hilft das nicht, soll der Verein seine Zugangsdaten prüfen.",
+      "OFFICE_DOWN": "Der Anbieter ist gerade nicht erreichbar. Bitte melde dich mit E-Mail und Passwort an.",
+      "ungueltig": "Dieser Link ist unvollständig. Bitte noch einmal anmelden."
+    },
+    "konto": {
+      "titel": "Vereinskonto",
+      "erklaerung": "Verknüpfe dein Konto beim Anbieter des Vereins, dann kannst du dich damit anmelden. Das gilt nur für diesen Verein und für 24 Stunden. Passwort und zweiter Faktor bleiben, wie sie sind.",
+      "nichtVerknuepft": "{anbieter}: nicht verknüpft",
+      "verknuepftMit": "{anbieter}: verknüpft mit {label}",
+      "ohneAdresse": "deinem Konto",
+      "zuletzt": "Zuletzt benutzt am {datum}.",
+      "nieBenutzt": "Noch nicht benutzt.",
+      "nichtAngeboten": "Der Verein bietet diese Anmeldung gerade nicht an.",
+      "passwort": "Dein OpenHockey-Passwort",
+      "verknuepfen": "Verknüpfen",
+      "trennen": "Trennen",
+      "trennenTitel": "{anbieter} trennen?",
+      "trennenText": "Du meldest dich dann wieder mit E-Mail und Passwort an. Anmeldungen mit dem Vereinskonto enden sofort.",
+      "getrennt": "Getrennt.",
+      "gespeichertWird": "OpenHockey speichert nur die Kennung und die Adresse deines Kontos beim Anbieter. Der Anbieter erfährt, wann du dich hier anmeldest."
+    },
+    "nurPasswort": "Du bist mit dem Vereinskonto angemeldet ({anbieter}, bis {datum}). Diese Anmeldung gilt nur für diesen Verein. Was dein ganzes Konto betrifft, änderst du nach einer Anmeldung mit E-Mail und Passwort.",
+    "einrichten": {
+      "titel": "Zugang beim Anbieter",
+      "text": "Lege beim Anbieter eine eigene Anwendung für OpenHockey an, trage dort die Rücksprungadresse ein und übernimm die Angaben hierher. Die Schritte stehen in der Anleitung „Vereinskonto“.",
+      "anleitung": "Anleitung öffnen",
+      "ruecksprung": "Rücksprungadresse",
+      "anmeldeseite": "Anmeldeseite eures Vereins",
+      "anmeldeseiteHinweis": "Diese Adresse zeigt den Knopf für das Vereinskonto auch dann, wenn mehrere Vereine diesen Server nutzen.",
+      "nichtEingerichtet": "Nicht eingerichtet.",
+      "eingerichtet": "Eingerichtet am {datum}. {n, plural, =0 {Noch niemand hat sein Konto verknüpft.} one {Eine Person hat ihr Konto verknüpft.} other {# Personen haben ihr Konto verknüpft.}}",
+      "domain": "Domain des Vereins",
+      "domainHinweis": "Zum Beispiel verein.example. Nur Konten dieser Domain dürfen sich anmelden.",
+      "verzeichnis": "Verzeichnis-ID (Mandant)",
+      "verzeichnisHinweis": "Steht in Microsoft Entra bei der Anwendung. Nur Konten aus diesem Verzeichnis dürfen sich anmelden.",
+      "clientId": "Client-ID der Anwendung",
+      "geheimnis": "Client-Geheimnis",
+      "geheimnisHinweis": "Wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "geheimnisBehalten": "Leer lassen, um das gespeicherte zu behalten.",
+      "ablauf": "Geheimnis läuft ab am",
+      "ablaufHinweis": "Leer lassen, wenn es nicht abläuft. Admins bekommen 30 Tage vorher eine E-Mail.",
+      "abgelaufen": "Das Geheimnis ist am {datum} abgelaufen. Bitte beim Anbieter ein neues erstellen und hier eintragen.",
+      "laeuftAb": "Das Geheimnis läuft am {datum} ab.",
+      "vertrag": "Vertrag zur Auftragsverarbeitung geschlossen am",
+      "vertragHinweis": "Der Verein braucht ihn mit dem Anbieter (Art. 28 DSGVO), bevor sich jemand anmeldet.",
+      "speichern": "Speichern",
+      "gespeichert": "Gespeichert.",
+      "probe": "Zum Ausprobieren dein eigenes Konto verknüpfen",
+      "wechselTitel": "Anderes Verzeichnis eintragen?",
+      "wechselText": "{n, plural, one {Eine Verknüpfung wird} other {# Verknüpfungen werden}} gelöst, und die Betroffenen verknüpfen ihr Konto neu. Passwörter funktionieren weiter.",
+      "entfernen": "Zugang entfernen",
+      "entfernt": "Entfernt.",
+      "entfernenTitel": "{anbieter} entfernen?",
+      "entfernenText": "Alle Verknüpfungen mit diesem Anbieter werden gelöscht, Anmeldungen darüber enden sofort. Die Konten und Passwörter in OpenHockey bleiben."
+    }
   }
 }

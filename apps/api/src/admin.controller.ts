@@ -12,6 +12,7 @@ import type { Config } from "./config";
 import { assertNotLastAdmin, personInClub, releaseFutureDuties, removeFromClub } from "./club-leave";
 import { decodeCursor, memberPage, memberSummary } from "./person-list";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
+import { AccountRoute } from "./module-key";
 import type { SendMail } from "./mailer";
 import { hashToken } from "./secret-token";
 import { recordTwoFactorChange, resetTwoFactor } from "./two-factor";
@@ -530,6 +531,7 @@ export class AdminController {
 @ApiTags("invitations")
 @Controller("invitations")
 @UseGuards(AuthGuard)
+@AccountRoute()
 export class InvitationsController {
   constructor(@Inject(DB) private readonly db: Db) {}
 

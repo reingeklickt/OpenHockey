@@ -64,7 +64,8 @@
       "datenschutz": "Privacy and security",
       "protokoll": "Activity log",
       "erweiterungenVerwalten": "Extensions",
-      "testverein": "Test club"
+      "testverein": "Test club",
+      "vereinskonto": "Club account"
     },
     "zweiterFaktorFehlt": "Your club has turned on areas with sensitive data. Some of your permissions are paused until your account has a second factor.",
     "zweitenFaktorEinrichten": "Set up second factor"
@@ -3870,7 +3871,8 @@
       "datenschutz": "Status, consent text, period for former players",
       "protokoll": "Who changed what and when, also as a file",
       "erweiterungenVerwalten": "Add-ons installed by the operator",
-      "testverein": "Create a club with test data next to your own"
+      "testverein": "Create a club with test data next to your own",
+      "vereinskonto": "Connect Google Workspace or Microsoft 365"
     }
   },
   "leistung": {
@@ -4652,7 +4654,9 @@
       "privacy_request": "Erasure requested",
       "privacy_erase": "Player anonymised",
       "roster_export": "Roster exported",
-      "audit_export": "Activity log downloaded"
+      "audit_export": "Activity log downloaded",
+      "office_link": "Club account linked",
+      "office_unlink": "Club account unlinked"
     },
     "vorgang": {
       "role_manage_club_role_add": "Role {role} given",
@@ -4721,7 +4725,9 @@
       "partner_manage_create": "Partner created",
       "partner_manage_delete": "Partner deleted",
       "privacy_erase_decline": "Erasure request declined",
-      "privacy_erase_bulk": "Former players anonymised {count, plural, one {(1 player)} other {({count} players)}}"
+      "privacy_erase_bulk": "Former players anonymised {count, plural, one {(1 player)} other {({count} players)}}",
+      "club_settings_office": "Club account access saved",
+      "club_settings_office_remove": "Club account access removed"
     }
   },
   "datenschutzStand": {
@@ -4772,5 +4778,75 @@
     "gruppe": "Group {name}",
     "zurueck": "Back to {name}",
     "person": "{name} ({detail})"
+  },
+  "vereinskonto": {
+    "anmeldenMit": "Sign in with {anbieter}",
+    "oder": "or",
+    "titel": "Club account",
+    "laeuft": "One moment …",
+    "zurAnmeldung": "Go to sign-in",
+    "zuMeinKonto": "Go to My account",
+    "verknuepft": "Your OpenHockey account is now linked to {label}. Next time you can sign in with it.",
+    "abgebrochen": "Signing in with the provider was cancelled.",
+    "fehler": {
+      "OFFICE_STATE": "This sign-in has expired or was started in another browser. Please try again.",
+      "OFFICE_OFF": "The club no longer offers this sign-in. Please sign in with email and password.",
+      "OFFICE_NOT_LINKED": "This club account is not linked to an OpenHockey account. Sign in once with email and password and link it under My account, Sign-in and security.",
+      "OFFICE_FOREIGN": "This account does not belong to the club. Please use your club account, not a private one.",
+      "OFFICE_REFUSED": "The provider refused the sign-in. Please try again or sign in with email and password. If that doesn't help, the club should check its credentials.",
+      "OFFICE_DOWN": "The provider can't be reached right now. Please sign in with email and password.",
+      "ungueltig": "This link is incomplete. Please sign in again."
+    },
+    "konto": {
+      "titel": "Club account",
+      "erklaerung": "Link your account with the club's provider, then you can sign in with it. This only applies to this club and lasts 24 hours. Your password and second factor stay as they are.",
+      "nichtVerknuepft": "{anbieter}: not linked",
+      "verknuepftMit": "{anbieter}: linked to {label}",
+      "ohneAdresse": "your account",
+      "zuletzt": "Last used on {datum}.",
+      "nieBenutzt": "Not used yet.",
+      "nichtAngeboten": "The club isn't offering this sign-in right now.",
+      "passwort": "Your OpenHockey password",
+      "verknuepfen": "Link",
+      "trennen": "Unlink",
+      "trennenTitel": "Unlink {anbieter}?",
+      "trennenText": "You will then sign in with email and password again. Sessions opened with the club account end immediately.",
+      "getrennt": "Unlinked.",
+      "gespeichertWird": "OpenHockey only stores the ID and address of your account with the provider. The provider learns when you sign in here."
+    },
+    "nurPasswort": "You are signed in with your club account ({anbieter}, until {datum}). This sign-in only applies to this club. Anything that affects your whole account can be changed after signing in with email and password.",
+    "einrichten": {
+      "titel": "Access with the provider",
+      "text": "Create a separate application for OpenHockey with the provider, enter the redirect address there and copy the details here. The steps are in the “Vereinskonto” guide (in German).",
+      "anleitung": "Open guide",
+      "ruecksprung": "Redirect address",
+      "anmeldeseite": "Your club's sign-in page",
+      "anmeldeseiteHinweis": "This address shows the club account button even if several clubs use this server.",
+      "nichtEingerichtet": "Not set up.",
+      "eingerichtet": "Set up on {datum}. {n, plural, =0 {Nobody has linked their account yet.} one {One person has linked their account.} other {# people have linked their accounts.}}",
+      "domain": "Club domain",
+      "domainHinweis": "For example verein.example. Only accounts of this domain can sign in.",
+      "verzeichnis": "Directory (tenant) ID",
+      "verzeichnisHinweis": "Shown with the application in Microsoft Entra. Only accounts from this directory can sign in.",
+      "clientId": "Client ID of the application",
+      "geheimnis": "Client secret",
+      "geheimnisHinweis": "Stored encrypted and never shown again.",
+      "geheimnisBehalten": "Leave empty to keep the stored one.",
+      "ablauf": "Secret expires on",
+      "ablaufHinweis": "Leave empty if it doesn't expire. Admins get an email 30 days before.",
+      "abgelaufen": "The secret expired on {datum}. Please create a new one with the provider and enter it here.",
+      "laeuftAb": "The secret expires on {datum}.",
+      "vertrag": "Data processing agreement signed on",
+      "vertragHinweis": "The club needs one with the provider (Art. 28 GDPR) before anyone signs in.",
+      "speichern": "Save",
+      "gespeichert": "Saved.",
+      "probe": "To try it out, link your own account",
+      "wechselTitel": "Enter a different directory?",
+      "wechselText": "{n, plural, one {One link is} other {# links are}} removed, and the people affected link their accounts again. Passwords keep working.",
+      "entfernen": "Remove access",
+      "entfernt": "Removed.",
+      "entfernenTitel": "Remove {anbieter}?",
+      "entfernenText": "All links with this provider are deleted and sessions opened with it end immediately. The accounts and passwords in OpenHockey stay."
+    }
   }
 }
