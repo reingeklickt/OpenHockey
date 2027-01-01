@@ -233,7 +233,7 @@ export class AssessmentsController {
     const teamIds = await this.managedTeams(a, id);
     if (!teamIds.length) throw new NotFoundException();
     const { scores, shared, teamId, ...v } = parse(assessmentCreateSchema, body);
-    if (!teamIds.includes(teamId)) throw invalidInput("Der Spieler gehört nicht zu diesem Team");
+    if (!teamIds.includes(teamId)) throw invalidInput("Der Athlet gehört nicht zu diesem Team");
     await this.checkDay(a.clubId, v.heldOn);
     // Ins Protokoll kommen nur Kennungen, keine Punkte und keine Texte.
     return writeWithAudit(this.db, a, "assessment:manage", { op: "assessment:create", playerId: id, shared }, async (tx) => {

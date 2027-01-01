@@ -175,7 +175,7 @@ test.describe("Karriere (M24)", () => {
     }, lastName);
     const open = async () => {
       await page.goto("/stammdaten");
-      await page.getByLabel("Spieler suchen").fill(lastName);
+      await page.getByLabel("Athleten suchen").fill(lastName);
       await page.getByRole("button", { name: new RegExp(`Jonte ${lastName}`) }).click();
     };
     await open();

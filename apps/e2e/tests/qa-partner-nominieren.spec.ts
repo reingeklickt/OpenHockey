@@ -28,13 +28,13 @@ test("Termin nur für Nominierte ohne Auswahl steht unter „Braucht dich“ und
   const row = page.getByRole("link", { name: /nur Nominierte/ }).filter({ hasText: "niemand nominiert" });
   await expect(row).toHaveAttribute("href", `/events/${id}`);
   await page.goto("/start");
-  const task = page.getByRole("list", { name: "Braucht dich" }).getByRole("link", { name: /0 Spieler nominiert/ });
+  const task = page.getByRole("list", { name: "Braucht dich" }).getByRole("link", { name: /0 Athleten nominiert/ });
   await expect(task).toHaveAttribute("href", `/events/${id}#nominieren`);
   await task.click();
   const section = page.getByRole("region", { name: "Nominieren" });
   await section.getByRole("button", { name: "Alle auswählen" }).click();
   await section.getByRole("button", { name: "Nominierung speichern" }).click();
-  await expect(page.getByText(/Spieler nominiert, die Eltern bekommen eine Einladung/)).toBeVisible();
+  await expect(page.getByText(/Athleten nominiert, die Eltern bekommen eine Einladung/)).toBeVisible();
   // Der Anker gilt einmal: Nach dem Ändern bleibt die Seite beim Termin und springt nicht wieder zu „Nominieren“.
   await page.getByRole("button", { name: "Termin ändern" }).click();
   await page.getByRole("textbox", { name: "Ort" }).fill("Mit Kader");

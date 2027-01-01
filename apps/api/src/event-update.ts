@@ -72,7 +72,7 @@ export async function updateEvent(tx: Tx, a: ActorContext, id: string, input: Up
     subgroupId: input.subgroupId === undefined ? event.subgroupId : input.subgroupId,
     nominatedOnly: input.nominatedOnly ?? event.nominatedOnly,
   };
-  if (next.nominatedOnly && next.subgroupId) throw invalidInput("Entweder eine Teilgruppe oder nur nominierte Spieler");
+  if (next.nominatedOnly && next.subgroupId) throw invalidInput("Entweder eine Teilgruppe oder nur nominierte Athleten");
   const nominatedOnlyOn = next.nominatedOnly && !event.nominatedOnly;
   if (next.subgroupId && next.subgroupId !== event.subgroupId) await subgroupOf(tx, next.subgroupId, team.id);
   // Neue Halle: muss nutzbar sein; ohne eigenen Ort gilt ihr Name. Eine schon gesetzte (auch archivierte) Halle bleibt erlaubt.

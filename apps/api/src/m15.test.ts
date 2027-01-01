@@ -243,7 +243,7 @@ describe("M15 Teil A: Aufstellung", () => {
   it("Datenbank hält Mandanten getrennt: Spieler eines fremden Vereins nicht in der Aufstellung", async () => {
     const ev = await event(ids.u11, new Date(Date.now() + 11 * DAY));
     const [g] = await db.insert(s.games).values({ clubId: ids.clubId, eventId: ev, teamId: ids.u11, opponent: "FK-Test" }).returning();
-    const [foreign] = await db.insert(s.players).values({ clubId: ids.otherClubId, firstName: "Fremd", lastName: "Spieler", birthDate: "2015-01-01" }).returning();
+    const [foreign] = await db.insert(s.players).values({ clubId: ids.otherClubId, firstName: "Fremd", lastName: "Athleten", birthDate: "2015-01-01" }).returning();
     await expect(db.insert(s.gameLineups).values({ gameId: g!.id, clubId: ids.clubId, playerId: foreign!.id, slot: "X" })).rejects.toThrow();
     // Spiel nicht an einem Termin eines anderen Teams.
     await expect(db.insert(s.games).values({ clubId: ids.clubId, eventId: ev, teamId: ids.u13, opponent: "FK-Test" })).rejects.toThrow();

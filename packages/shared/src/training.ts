@@ -77,7 +77,7 @@ export const ATTENDANCE_DE: Readonly<Record<AttendanceStatus, string>> = { prese
 
 export const attendanceSchema = z.object({
   entries: z.array(z.object({ playerId: z.string().uuid(), status: z.enum(ATTENDANCE_STATUSES) }).strict()).max(80),
-}).strict().refine((a) => new Set(a.entries.map((e) => e.playerId)).size === a.entries.length, "Jeder Spieler nur einmal");
+}).strict().refine((a) => new Set(a.entries.map((e) => e.playerId)).size === a.entries.length, "Jeder Athlet nur einmal");
 
 /** Ein Tag, den es gibt (2026-02-30 nicht): sonst bricht die Abfrage in Postgres mit 500 ab. */
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Datum als JJJJ-MM-TT", abort: true })

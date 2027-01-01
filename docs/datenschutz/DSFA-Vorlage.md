@@ -17,7 +17,7 @@ Diese Vorlage hat die vier Pflichtteile nach Art. 35 Abs. 7 DSGVO: Beschreibung,
 
 Zwecke, Daten, Empfänger und Fristen stehen im [Verarbeitungsverzeichnis](Verarbeitungsverzeichnis.md): Wellness 2j, Belastung 2k, Fitnessdaten 2l, Gesundheit 2m, Video 2n, Körper- und Vitalwerte 2p. Die Technik steht in den Prüflisten [Gesundheit](Pruefliste-Gesundheit.md), [Vitalwerte](Pruefliste-Vitalwerte.md) und [Video](Pruefliste-Video.md) und im Dokument [TOM.md](TOM.md).
 
-- **Umfang im Verein:** [Zahl der Spieler, davon unter 14, 14 bis 15, 16 bis 17, volljährig]
+- **Umfang im Verein:** [Zahl der Athleten, davon unter 14, 14 bis 15, 16 bis 17, volljährig]
 - **Wer hat Zugriff:** [Personen und Rollen, z. B. zwei Physiotherapeuten in der Gruppe „Physio“]
 - **Server und Dienstleister:** [Hoster, Speicher, Analyse-Dienst; siehe Dienstleister.md]
 
@@ -38,12 +38,12 @@ Bewertet wird aus Sicht der Kinder, Jugendlichen und Eltern, nicht aus Sicht des
 | Risiko | Vorher | Was OpenHockey tut | Was der Verein tut | Danach |
 |---|---|---|---|---|
 | Eine Diagnose wird im Team bekannt und ein Kind wird bloßgestellt | hoch | Der Trainerstab sieht nur die Spielfähigkeit; jeder Lesezugriff wird protokolliert | Zugriff nur für namentlich benannte Personen; schriftliche Vertraulichkeit; keine Diagnosen in anderen Freitexten | mittel |
-| Spieler stimmen unter Druck zu („sonst spielst du nicht“) | hoch | Einwilligung je Zweck, Widerruf im eigenen Konto | Vorstand und Trainer erklären schriftlich, dass ein Nein keine Nachteile hat; niemand fragt nach dem Grund | mittel |
+| Athleten stimmen unter Druck zu („sonst spielst du nicht“) | hoch | Einwilligung je Zweck, Widerruf im eigenen Konto | Vorstand und Trainer erklären schriftlich, dass ein Nein keine Nachteile hat; niemand fragt nach dem Grund | mittel |
 | Eltern entscheiden gegen den Willen des Jugendlichen | mittel | Jugendliche mit eigenem Konto müssen selbst zustimmen | Jugendliche ab 14 ohne Konto fragen und das Ja festhalten | gering |
 | Werte beeinflussen Aufstellung oder Kaderplatz | hoch | Keine automatische Entscheidung; Vitalwerte ohne Bewertung und Ampel | Regel: Wellness- und Vitalwerte sind kein Kriterium für Aufstellung und Kader | mittel |
 | Eine auffällige Messung wird übersehen oder falsch gedeutet | mittel | OpenHockey stellt keine Diagnosen | Regel, wen der Trainerstab informiert; bei Beschwerden immer ärztliche Hilfe | mittel |
 | Ausschnitte landen in Chats oder im Netz | hoch | Wiedergabe nur mit Anmeldung über Links, die nach 4 Stunden ablaufen | Abfilmen und Weitergeben verbieten; Verstöße verfolgen | mittel |
-| Kinder werden ohne gültige Einwilligung gefilmt | hoch | Upload gesperrt, solange für einen Spieler, der am Spieltag unter 14 war, die Einwilligung fehlt | Vor dem Filmen prüfen, nicht erst beim Hochladen; Gäste und Gegner beachten | mittel |
+| Kinder werden ohne gültige Einwilligung gefilmt | hoch | Upload gesperrt, solange für einen Athleten, der am Spieltag unter 14 war, die Einwilligung fehlt | Vor dem Filmen prüfen, nicht erst beim Hochladen; Gäste und Gegner beachten | mittel |
 | Gegner, Schiedsrichter und Zuschauer wissen nichts von der Aufnahme | mittel | Kein Markieren von Personen, die nicht zum Team gehören | Aushang oder Ansage; Absprache mit dem anderen Verein (Abschnitt 4) | gering |
 | Die automatische Erkennung wird zur Überwachung einzelner Kinder | mittel | Nur Personen je Sekunde und Rahmen im Bild; keine Namen, Gesichter, Rückennummern und keine Verfolgung | Kein Modell einsetzen, das einzelne Personen erkennt, ohne diese Prüfung zu wiederholen | gering |
 | Server oder Sicherung geraten in fremde Hände | hoch | Rechte auf dem Server geprüft, Zugangsschlüssel verschlüsselt, Sicherungen nur für den Betreiber lesbar und mit age verschlüsselbar | Platten (LUKS) und Sicherungen (age) verschlüsseln, Updates einspielen, Kopie außer Haus verschlüsseln | mittel |
@@ -60,7 +60,7 @@ Bewertet wird aus Sicht der Kinder, Jugendlichen und Eltern, nicht aus Sicht des
 
 ## 5. Abwägung für Video ab 14 (Art. 6 Abs. 1 lit. f)
 
-1. **Interesse des Vereins:** Spiele nachbesprechen und Spieler fördern. [ergänzen]
+1. **Interesse des Vereins:** Spiele nachbesprechen und Athleten fördern. [ergänzen]
 2. **Erforderlich?** [Warum reichen Beobachtung oder kürzere Ausschnitte nicht?]
 3. **Interessen der Jugendlichen:** Das Wohl des Kindes hat Vorrang und setzt sich im Konflikt in der Regel durch (Europäischer Datenschutzausschuss, Leitlinien 1/2024, Fassung 2.0, Rn. 91 bis 97). Dafür spricht hier: kleiner Kreis, kurze Frist, keine Veröffentlichung, Widerspruch möglich. Dagegen spricht: Dauerhafte Aufnahme von Fehlern vor Gleichaltrigen. [ergänzen]
 4. **Ergebnis:** [Das Interesse des Vereins überwiegt / überwiegt nicht], weil [ ].

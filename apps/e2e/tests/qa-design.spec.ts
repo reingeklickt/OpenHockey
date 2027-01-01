@@ -8,7 +8,7 @@ test.describe("QA Design Teil 3–5", () => {
   test("ISSUE-002: Eltern-Zugriff ohne eigenen Spieler erklärt, für wen es ihn gibt", async ({ page }) => {
     await login(page, users.parent);
     await page.goto("/konto/eltern");
-    await expect(page.getByText("Den Eltern-Zugriff gibt es nur für Spieler mit eigenem Konto.")).toBeVisible();
+    await expect(page.getByText("Den Eltern-Zugriff gibt es nur für Athleten mit eigenem Konto.")).toBeVisible();
   });
 
   // Regression: ISSUE-003/004 — Speichern war ohne Änderung aktiv (Einwilligungstext erhöhte dabei die Version)

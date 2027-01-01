@@ -14,7 +14,7 @@ import { formerReviewMonths, formerSince, reviewDueOn } from "./former";
 import { parse, requireActor, uuidPipe } from "./http";
 import { memberSummary } from "./person-list";
 import { requestLocale } from "./i18n-filter";
-import { AUDIT_RETENTION_DAYS } from "./retention";
+import { AUDIT_RETENTION_DAYS, PROOF_RETENTION_YEARS } from "./retention";
 import { csvCell } from "./csv-import";
 import { DB } from "./tokens";
 
@@ -26,8 +26,8 @@ const auditQuery = z.object({
 /** Obergrenze der Protokolldatei; ein Verein kommt in zwölf Monaten nicht annähernd dorthin. */
 const EXPORT_MAX = 50_000;
 const EXPORT_HEADERS = {
-  de: ["Zeitpunkt (UTC)", "Wer", "Aktion", "Vorgang", "Person", "Spieler", "Team", "Gruppe", "Modul", "Eingeschaltet", "Rolle", "Anzahl", "Nummer"],
-  en: ["Time (UTC)", "Who", "Action", "Operation", "Person", "Player", "Team", "Group", "Module", "Switched on", "Role", "Count", "ID"],
+  de: ["Zeitpunkt (UTC)", "Wer", "Aktion", "Vorgang", "Person", "Athlet", "Team", "Gruppe", "Modul", "Eingeschaltet", "Rolle", "Anzahl", "Nummer"],
+  en: ["Time (UTC)", "Who", "Action", "Operation", "Person", "Athlete", "Team", "Group", "Module", "Switched on", "Role", "Count", "ID"],
 };
 
 /** Verwaltung des Vereins (docs/Verwaltung-Plan.md): Übersicht, Protokoll und die Seite einer Person. Nur lesend, nur Admins. */
@@ -79,7 +79,7 @@ export class AdminCenterController {
       people: { total: people.total, invited: people.invited }, teams: await n(this.db.select({ n: count() }).from(s.teams).where(activeTeam)), players: players.length,
       modules: { on: MODULE_IDS.filter((m) => isSwitchable(m) && a.modules.has(m)).length, all: MODULE_IDS.filter(isSwitchable).length },
       // Stand für „Datenschutz und Sicherheit“: nur, was der Server wirklich weiß, keine Aussage zur Rechtslage.
-      privacy: { consentText: !!settings?.consentText, formerReviewMonths: months, auditDays: AUDIT_RETENTION_DAYS, sensitiveModules: sensitive, twoFactorRequired: mfaRequired, admins: people.byRole.admin, adminsWithoutTwoFactor: withoutTwoFactor },
+      privacy: { consentText: !!settings?.consentText, formerReviewMonths: months, auditDays: AUDIT_RETENTION_DAYS, auditProofYears: PROOF_RETENTION_YEARS, sensitiveModules: sensitive, twoFactorRequired: mfaRequired, admins: people.byRole.admin, adminsWithoutTwoFactor: withoutTwoFactor },
     };
   }
 

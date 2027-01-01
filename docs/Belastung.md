@@ -7,10 +7,10 @@ Was OpenHockey aus Anstrengung und Minuten rechnet, wann es bewusst nichts anzei
 | Tag | Bedeutung | In der Rechnung |
 | --- | --- | --- |
 | erfasst | mindestens eine Einheit mit Anstrengung × Minuten (Fragebogen, Datei, Anbieterkonto) | Summe des Tages |
-| Ruhetag | Spieler oder Eltern haben bestätigt, dass es keinen Sport gab, oder eine Einheit mit Belastung 0 | 0 |
+| Ruhetag | Athleten oder Eltern haben bestätigt, dass es keinen Sport gab, oder eine Einheit mit Belastung 0 | 0 |
 | ohne Angabe | niemand hat geantwortet oder bestätigt | fehlt, zählt **nicht** als 0 |
 
-Ruhetage bestätigen Spieler oder Eltern unter **Mein Konto → Wellness und Belastung → Ruhetage eintragen**, für die letzten vier Wochen ohne den laufenden Tag. Tage mit Training oder Spiel sind dort gekennzeichnet, weil an ihnen eher eine Antwort fehlt. Der Trainerstab sieht, wie viele Tage erfasst sind, kann aber keine Ruhetage setzen. In den Übersichten heißt die Zahl „Tage mit Belastung 0“, weil sie bestätigte Ruhetage und Einheiten mit Belastung 0 zusammenzählt (#394). Gespeichert wird ein Messwert „Belastung der Einheit = 0“; für Einwilligung, Widerruf und Löschfrist gilt dasselbe wie für alle Belastungswerte.
+Ruhetage bestätigen Athleten oder Eltern unter **Mein Konto → Wellness und Belastung → Ruhetage eintragen**, für die letzten vier Wochen ohne den laufenden Tag. Tage mit Training oder Spiel sind dort gekennzeichnet, weil an ihnen eher eine Antwort fehlt. Der Trainerstab sieht, wie viele Tage erfasst sind, kann aber keine Ruhetage setzen. In den Übersichten heißt die Zahl „Tage mit Belastung 0“, weil sie bestätigte Ruhetage und Einheiten mit Belastung 0 zusammenzählt (#394). Gespeichert wird ein Messwert „Belastung der Einheit = 0“; für Einwilligung, Widerruf und Löschfrist gilt dasselbe wie für alle Belastungswerte.
 
 ## Wann es ein Verhältnis gibt
 
@@ -27,15 +27,15 @@ Akut (7 Tage) und chronisch (28 Tage) sind Mittelwerte **über die bekannten Tag
 
 Die übliche rekursive Form braucht einen Startwert und lückenlose Tage. Moussa und andere (2019) beschreiben beides als Schwäche und teilen deshalb durch die Summe der Gewichte vorhandener Tage; so rechnet OpenHockey auch. Ein Startwert entfällt, der erste Tag der Reihe hat kein besonderes Gewicht.
 
-Fehlende Angaben werden nicht geschätzt und nicht durch Werte anderer Spieler ersetzt. Dass fehlende Angaben das Verhältnis verfälschen, zeigt eine Untersuchung von 2021 (Quelle unten). Deshalb bleibt sichtbar, was fehlt.
+Fehlende Angaben werden nicht geschätzt und nicht durch Werte anderer Athleten ersetzt. Dass fehlende Angaben das Verhältnis verfälschen, zeigt eine Untersuchung von 2021 (Quelle unten). Deshalb bleibt sichtbar, was fehlt.
 
-## Spieler in mehreren Teams
+## Athleten in mehreren Teams
 
-Methode, Grenzen und Mindestzahl legt jedes Team selbst fest. Gerechnet wird immer mit den Einstellungen **genau eines** Teams, sie werden nie gemischt (#319). Die Tageswerte selbst gehören zum Spieler und sind in jedem Team dieselben, auch Einheiten aus dem anderen Team zählen mit.
+Methode, Grenzen und Mindestzahl legt jedes Team selbst fest. Gerechnet wird immer mit den Einstellungen **genau eines** Teams, sie werden nie gemischt (#319). Die Tageswerte selbst gehören zum Athleten und sind in jedem Team dieselben, auch Einheiten aus dem anderen Team zählen mit.
 
 - **Teamansicht und „Heute im Team“:** die Einstellungen des gezeigten Teams.
 - **Eigener Verlauf** (Mein Konto → Wellness und Belastung): Wer in mehreren Teams ist, wählt unter „Berechnen wie im Team“. Bei gleicher Wahl stehen dort dieselben Zahlen wie in der Teamansicht.
-- **Ohne Wahl** gilt das Stammteam, sonst das Zweitteam, sonst das Team, in dem der Spieler Gast ist. Bei gleicher Art zählt die ältere Zuordnung.
+- **Ohne Wahl** gilt das Stammteam, sonst das Zweitteam, sonst das Team, in dem der Athlet Gast ist. Bei gleicher Art zählt die ältere Zuordnung.
 - **Ohne Team** gilt die Voreinstellung: gleitend gewichtet, Grenzen 0,8, 1,3 und 1,5, mindestens 21 von 28 Tagen.
 
 Überall steht dabei, nach welchem Team und welcher Methode gerechnet ist. API: `GET /players/:id/load?team=<Team-ID>`, die Antwort nennt in `context` Team und Einstellungen und in `teams` die wählbaren Teams. Der Trainerstab kann nur Teams wählen, deren Belastung er sehen darf.

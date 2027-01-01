@@ -46,7 +46,7 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await page.getByLabel("Videodatei").setInputFiles(file);
     await page.getByRole("button", { name: "Hochladen" }).click();
     // Rechtsprüfung 21.12.: Die U11 hat nur Spieler unter 14, ohne Einwilligung aller lässt sich kein Video anlegen.
-    await expect(page.getByText(/Spieler unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden/)).toBeVisible();
+    await expect(page.getByText(/Athleten unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden/)).toBeVisible();
     // QA 24.12.: alle fehlenden Spieler der U11 stehen da, nicht nur die ersten fünf.
     expect((await page.getByText(/Die Einwilligung fehlt bei/).innerText()).split(";").length).toBeGreaterThan(5);
     // Einwilligung der Eltern für alle (wie über „Mein Konto → Video“), nach dem Anlegen wieder zurückgenommen, damit unten

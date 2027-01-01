@@ -7,7 +7,7 @@ Stand 1. Januar 2027, von Nico bestätigt. OpenHockey besteht aus Modulen. Ein p
 | Modul | Warum kein Verein ohne auskommt |
 |---|---|
 | Personen, Rollen und Anmeldung | Ohne Konto und Rolle gibt es keinen Zugang und keine Rechte. |
-| Teams, Spieler und Saison | Alle anderen Module beziehen sich auf Teams und Spieler. |
+| Teams, Athleten und Saison | Alle anderen Module beziehen sich auf Teams und Athleten. |
 | Termine und Zusagen | Der Zweck von OpenHockey: Wer kommt wann? Dazu Ausfallmeldung, Kalender und Erinnerungen. |
 | Benachrichtigungen | Einladungen und Absagen müssen ankommen. |
 | Datenschutz und Protokoll | Einwilligung, Auskunft, Löschen und Nachweise sind Pflicht, nicht Wahl. |
@@ -31,6 +31,6 @@ Standard ist an, für bestehende Vereine ändert sich nichts.
 |---|---|---|
 | Helferdienste | Termine und Zusagen | Kein Abschnitt am Termin, keine freien Dienste auf „Heute“, keine Erinnerungen und Hinweise dazu, kein CSV-Import. Gruppen sehen Termine nicht mehr allein wegen eines Dienstes. |
 | Fahrgemeinschaften | Termine und Zusagen | Kein Abschnitt am Termin, keine Hinweise dazu. |
-| Teamwechsel | Teams, Spieler und Saison | Keine Anträge. Kaderverantwortliche ändern den Kader direkt in den Stammdaten. |
+| Teamwechsel | Teams, Athleten und Saison | Keine Anträge. Kaderverantwortliche ändern den Kader direkt in den Stammdaten. |
 
 Ausschalten löscht nichts. Tritt jemand aus oder löscht sein Konto, gibt OpenHockey auch in ausgeschalteten Modulen künftige Dienste und Fahrten frei, nur ohne Mail. Auskunft und Löschen arbeiten immer über alle Module.

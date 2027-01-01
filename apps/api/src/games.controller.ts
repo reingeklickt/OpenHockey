@@ -359,7 +359,7 @@ export class GamesController {
     const { entries } = parse(lineupSchema, body);
     const invited = new Set((await invitedPlayersAt(this.db, { id: event.id, teamId: event.teamId, subgroupId: event.subgroupId, startsAt: event.startsAt })).map((p) => p.id));
     const stranger = entries.find((e) => !invited.has(e.playerId));
-    if (stranger) throw invalidInput("Nur Spieler, die zum Termin eingeladen sind (Gäste vorher nominieren)");
+    if (stranger) throw invalidInput("Nur Athleten, die zum Termin eingeladen sind (Gäste vorher nominieren)");
     await writeWithAudit(this.db, a, "game:manage", { op: "lineup", gameId: id, players: entries.length }, async (tx) => {
       await tx.select({ id: s.games.id }).from(s.games).where(eq(s.games.id, id)).for("update");
       await tx.delete(s.gameLineups).where(eq(s.gameLineups.gameId, id));

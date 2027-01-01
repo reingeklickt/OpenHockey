@@ -88,7 +88,7 @@ export function lineupProblem(entries: readonly LineupEntry[]): string | null {
   const spots = new Set<string>();
   const goalies = new Set<number>();
   for (const e of entries) {
-    if (ids.has(e.playerId)) return "Jeder Spieler nur einmal in der Aufstellung";
+    if (ids.has(e.playerId)) return "Jeder Athlet nur einmal in der Aufstellung";
     ids.add(e.playerId);
     if (e.slot === "G") {
       if (e.line !== null) return "Torhüter stehen in keiner Reihe";

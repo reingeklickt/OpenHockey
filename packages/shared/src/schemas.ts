@@ -48,7 +48,7 @@ export const createEventSchema = z
     /** Nur nominierte Spieler einladen (Kader für ein Spiel oder Turnier). */
     nominatedOnly: z.boolean().default(false),
   })
-  .refine((v) => !(v.nominatedOnly && v.subgroupId), { message: "Entweder eine Teilgruppe oder nur nominierte Spieler", path: ["nominatedOnly"] })
+  .refine((v) => !(v.nominatedOnly && v.subgroupId), { message: "Entweder eine Teilgruppe oder nur nominierte Athleten", path: ["nominatedOnly"] })
   .refine((v) => v.location !== undefined || v.venueId !== undefined, { message: "Ort oder Halle angeben", path: ["location"] })
   .refine((v) => v.endsAt > v.startsAt, { message: "Ende muss nach dem Beginn liegen", path: ["endsAt"] })
   .superRefine((v, ctx) => {
@@ -88,9 +88,9 @@ export const inviteUserSchema = z.object({
   /** M11: in Gruppen aufnehmen (z. B. neues Vorstandsmitglied ohne andere Rolle). Amtszeit beginnt mit der Bestätigung. */
   groups: z.array(z.object({ groupId: z.string().uuid(), functionId: z.string().uuid().nullable().default(null) })).max(10).default([]),
 }).refine((x) => x.clubRole !== undefined || x.staff.length > 0 || x.parentOfPlayerIds.length > 0 || x.playerSelfId !== undefined || x.groups.length > 0, {
-  message: "Mindestens eine Rolle, ein Team, ein Kind, den eigenen Spieler oder eine Gruppe angeben",
+  message: "Mindestens eine Rolle, ein Team, ein Kind, den eigenen Athleten oder eine Gruppe angeben",
 }).refine((x) => !x.playerSelfId || !x.parentOfPlayerIds.includes(x.playerSelfId), {
-  message: "Ein Spieler kann nicht sein eigener Elternteil sein",
+  message: "Ein Athlet kann nicht sein eigener Elternteil sein",
 });
 export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 

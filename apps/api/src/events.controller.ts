@@ -326,7 +326,7 @@ export class EventsController {
       const inTeam = await this.db.select({ id: s.teamMemberships.playerId }).from(s.teamMemberships).where(and(
         eq(s.teamMemberships.teamId, team.id), inArray(s.teamMemberships.playerId, wanted), lte(s.teamMemberships.validFrom, event.startsAt),
         or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, event.startsAt))));
-      if (new Set(inTeam.map((x) => x.id)).size !== wanted.length) throw invalidInput("Nominieren geht nur für Spieler, die zum Termin im Team sind");
+      if (new Set(inTeam.map((x) => x.id)).size !== wanted.length) throw invalidInput("Nominieren geht nur für Athleten, die zum Termin im Team sind");
     }
     const now = new Date();
     const tz = await this.timezone(a.clubId);

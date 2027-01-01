@@ -140,7 +140,7 @@ export class RolloverController {
 
   private mapError(e: unknown): never {
     if (pgCode(e) === "23505") throw new ConflictException("Der Saisonwechsel für diese Teams ist schon erfolgt");
-    if (pgCode(e) === "23P01") throw new ConflictException("Ein Spieler ist im neuen Team schon eingetragen");
+    if (pgCode(e) === "23P01") throw new ConflictException("Ein Athlet ist im neuen Team schon eingetragen");
     throw e;
   }
 
@@ -173,7 +173,7 @@ export class RolloverController {
         or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, effective)), isNull(s.players.anonymizedAt))) : [];
     const moveOf = new Map(input.moves.map((m) => [`${m.playerId}|${m.fromTeamId}`, m.toFromTeamId]));
     for (const m of input.moves) {
-      if (!ms.some((x) => x.playerId === m.playerId && x.teamId === m.fromTeamId)) throw bad("Abweichung für einen Spieler, der zum Saisonstart nicht in diesem Team ist");
+      if (!ms.some((x) => x.playerId === m.playerId && x.teamId === m.fromTeamId)) throw bad("Abweichung für einen Athleten, der zum Saisonstart nicht in diesem Team ist");
       if (m.toFromTeamId !== null && !continued(m.toFromTeamId)) throw bad("Zielteam wird nicht fortgeführt");
     }
 

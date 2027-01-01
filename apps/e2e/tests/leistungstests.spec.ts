@@ -13,7 +13,7 @@ const DAY = "E2E Herbsttest";
 
 /** Spieler im Erfassen wählen; die Option trägt davor die Rückennummer, falls eine vergeben ist (kader-profile.spec setzt eine). */
 async function pickPlayer(page: Page, name: string) {
-  const select = page.getByLabel("Spieler");
+  const select = page.getByLabel("Athlet");
   const value = await select.locator("option", { hasText: name }).getAttribute("value");
   await select.selectOption(value!);
 }
@@ -109,7 +109,7 @@ test.describe.serial("M16: Leistungstests", () => {
     const coach = await browser.newPage();
     await login(coach, users.coach);
     await coach.goto(`/tests/vergleich?team=${teamId}`);
-    const share = coach.getByRole("checkbox", { name: /Spieler und Eltern sehen das ganze Team/ });
+    const share = coach.getByRole("checkbox", { name: /Athleten und Eltern sehen das ganze Team/ });
     // Der Schalter folgt dem Stand vom Server (erst nach dem Speichern an), darum click statt check.
     await share.click();
     await expect(share).toBeChecked();

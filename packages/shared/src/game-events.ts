@@ -22,7 +22,7 @@ export const SHOT_RESULT_DE = { goal: "Tor", saved: "Gehalten", missed: "Daneben
 export const EVENT_ROLE_DE: Readonly<Record<GameEventRole, string>> = {
   scorer: "Torschütze", assist1: "1. Vorlage", assist2: "2. Vorlage", shooter: "Schütze", faceoff_win: "Bully gewonnen", faceoff_loss: "Bully verloren",
   penalized: "Bestraft", blocker: "Geblockt von", goalie_in: "Torhüter rein", goalie_out: "Torhüter raus", on_ice: "Auf dem Eis",
-  goalie_on_ice: "Torhüter im Tor", actor: "Spieler",
+  goalie_on_ice: "Torhüter im Tor", actor: "Athlet",
 };
 /** Höchstens so viele Ereignisse je Spiel (großzügig, gegen versehentliche Schleifen). */
 export const GAME_EVENTS_MAX = 2000;
@@ -58,7 +58,7 @@ export function gameEventProblem(e: GameEventInput, periods: number): string | n
   const keys = new Set<string>();
   for (const p of e.players) {
     const k = `${p.playerId}:${p.role}`;
-    if (keys.has(k)) return "Jeder Spieler nur einmal je Rolle";
+    if (keys.has(k)) return "Jeder Athlet nur einmal je Rolle";
     keys.add(k);
   }
   if (e.period > periods + 5) return "Drittel außerhalb des Spiels";
@@ -89,25 +89,25 @@ export function gameEventProblem(e: GameEventInput, periods: number): string | n
       if (e.shotKind === "shootout" && e.period <= periods) return "Penaltyschießen kommt nach der regulären Spielzeit";
       {
         const scorers = new Set(e.players.filter((p) => p.role === "scorer").map((p) => p.playerId));
-        if (e.players.some((p) => (p.role === "assist1" || p.role === "assist2") && scorers.has(p.playerId))) return "Torschütze und Vorlage sind verschiedene Spieler";
+        if (e.players.some((p) => (p.role === "assist1" || p.role === "assist2") && scorers.has(p.playerId))) return "Torschütze und Vorlage sind verschiedene Athleten";
         const a1 = e.players.find((p) => p.role === "assist1")?.playerId;
-        if (a1 && e.players.some((p) => p.role === "assist2" && p.playerId === a1)) return "Die beiden Vorlagen sind verschiedene Spieler";
+        if (a1 && e.players.some((p) => p.role === "assist2" && p.playerId === a1)) return "Die beiden Vorlagen sind verschiedene Athleten";
       }
       if (count(e, "on_ice") > 6 || count(e, "goalie_on_ice") > 1) return "Zu viele Spieler auf dem Eis";
       return null;
     case "shot":
       if (!e.shotResult) return "Bitte das Ergebnis des Schusses angeben";
-      if (count(e, "shooter") > 1 || count(e, "goalie_on_ice") > 1 || count(e, "blocker") > 1) return "Je Rolle nur ein Spieler";
+      if (count(e, "shooter") > 1 || count(e, "goalie_on_ice") > 1 || count(e, "blocker") > 1) return "Je Rolle nur ein Athlet";
       if (count(e, "blocker") && e.shotResult !== "blocked") return "Blocker nur bei geblocktem Schuss";
       return null;
     case "faceoff":
       if (count(e, "faceoff_win") > 1 || count(e, "faceoff_loss") > 1) return "Je Bully ein Gewinner und ein Verlierer";
-      if (e.side === "for" && count(e, "faceoff_loss")) return "Gewonnenes Bully: eigener Spieler hat gewonnen";
-      if (e.side === "against" && count(e, "faceoff_win")) return "Verlorenes Bully: eigener Spieler hat verloren";
+      if (e.side === "for" && count(e, "faceoff_loss")) return "Gewonnenes Bully: eigener Athlet hat gewonnen";
+      if (e.side === "against" && count(e, "faceoff_win")) return "Verlorenes Bully: eigener Athlet hat verloren";
       return null;
     case "penalty":
       if (!e.penaltyKind) return "Bitte die Art der Strafe angeben";
-      if (count(e, "penalized") > 1) return "Eine Strafe gilt einem Spieler";
+      if (count(e, "penalized") > 1) return "Eine Strafe gilt einem Athleten";
       return null;
     case "goalie_change":
       if (e.side === "for" && !count(e, "goalie_in", "goalie_out")) return "Wer geht ins Tor oder raus?";
@@ -115,7 +115,7 @@ export function gameEventProblem(e: GameEventInput, periods: number): string | n
       return null;
     case "tally":
       if (!e.tallyKey) return "Welcher eigene Wert?";
-      if (count(e, "actor") > 1) return "Ein Spieler je Eintrag";
+      if (count(e, "actor") > 1) return "Ein Athlet je Eintrag";
       return null;
     default:
       return null;
