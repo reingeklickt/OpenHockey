@@ -1,6 +1,7 @@
 /* M9 PR C: gemeinsame Bausteine der Verwaltungsseiten (Verwaltung, Einstellungen, Stammdaten, Saisonwechsel, Teamwechsel). */
 
 .form { display: grid; }
+.formGap { margin: 0 0 var(--space-lg); }
 /* Felder und Knöpfe eines Formulars, solange es speichert. */
 .lock { display: grid; margin: 0; padding: 0; border: 0; min-width: 0; }
 .lock:disabled { opacity: .6; }

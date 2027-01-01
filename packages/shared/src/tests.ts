@@ -175,7 +175,8 @@ export type TestDayPatchInput = z.infer<typeof testDayPatchSchema>;
 /** Ein Versuch. `baseRevision`: Stand, den das Gerät kannte (fehlt beim ersten Eintrag). */
 export const testAttemptSchema = z.object({
   value: z.number().finite().min(-1_000_000).max(1_000_000),
-  baseRevision: z.number().int().min(1).optional(),
+  /** Stand, den die Person gesehen hat; `0`: Das Feld war leer, ein vorhandener Wert ist dann ein Konflikt (#431). */
+  baseRevision: z.number().int().min(0).optional(),
 }).strict();
 export type TestAttemptInput = z.infer<typeof testAttemptSchema>;
 

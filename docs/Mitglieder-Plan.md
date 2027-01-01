@@ -1,6 +1,6 @@
 # M27 Mitglieder und Adressen
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Noch nichts gebaut. Für Vereine, die das Modul nicht einschalten, ändert
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch) ist gebaut (Migration 0067), die Teile B bis E folgen. Für Vereine, die das Modul nicht einschalten, ändert
 sich nichts: Kader, Konten und Gruppen funktionieren wie heute.
 
 ## 1. Auftrag
@@ -201,7 +201,7 @@ Belege für Beiträge (§ 147 AO) gehören in das spätere Modul und behalten do
   und `erasures-apply.ts` geben die Kennung weiter und löschen den Eintrag erneut. Was der Löschlauf löscht, holt der nächste Lauf von selbst nach.
 - **Spieler anonymisieren** ist bei verknüpftem Eintrag eine ausdrückliche Wahl: „nur sportliche Daten, Mitgliedschaft bleibt“ (Name und Geburtsdatum gehen vorher an den Eintrag, der Verweis wird gelöst)
   oder „ganze Person“ (Eintrag geht mit). Ein Löschantrag nach Art. 17 wählt „ganze Person“ vor. Die Wahl steht im Nachweis (`keptEntryId` oder `addressEntryId`); nach einer
-  Wiederherstellung gilt die Wahl, nicht der Zustand der Sicherung.
+  Wiederherstellung gilt die Wahl, nicht der Zustand der Sicherung: Der Eintrag wird nur gelöscht, wenn ein Nachweis ihn mit `addressEntryId` nennt.
 - **Konto löschen** und **„aus dem Verein entfernen“** leeren `user_id` am Eintrag (F4).
 - Löschkonzept, Verzeichnis, TOM und die Vorlage der Datenschutzhinweise bekommen je Teil ihre Zeilen; `docs-sync.test.ts` prüft die Fristen.
 
@@ -222,7 +222,8 @@ nicht, ob jemand austreten darf (§ 39 BGB); „ablehnen“ gibt es beim Austrit
 Kontakt ebenfalls ändern. Austritt und Mitgliedsart beantragen bis 18 nur die gesetzlichen Vertreter.
 
 **Getrennte Eltern:** Haben Sorgeberechtigte verschiedene Anschriften, sieht jede Person beim Kind nur ihre eigene, die des Kindes erscheint als „hinterlegt“. Die Geschäftsstelle kann das je Kind
-auch bei gleicher Anschrift setzen (`hide_address`). Das verhindert, dass ein Umzug ungewollt bekannt wird.
+auch bei gleicher Anschrift setzen (`hide_address`). In Teil A nennt die Auskunft, die Eltern zum Kind herunterladen, Anschrift und Kontakt
+noch nie: Ohne Konto am Eintrag ist nicht erkennbar, welcher Elternteil fragt. Das verhindert, dass ein Umzug ungewollt bekannt wird.
 
 ### Aufnahmeantrag (Teil D)
 
@@ -450,10 +451,10 @@ Rechte und Modulkennungen schon vollständig an (spätere Module als `planned`).
 
 Aufwand: Mensch / Claude Code `[estimated]`.
 
-- [ ] **T1 (P1, ~4 Tage / ~90 min)** Teil A, Datenmodell, View `address_entry_people`, Rechte, `MFA_MODULES`. Aus F1, F2, F6. Dateien: `packages/db`, `packages/shared`. Prüfen: `pnpm --filter @openhockey/db test`, `pnpm --filter @openhockey/shared test`
+- [x] **T1 (P1, ~4 Tage / ~90 min)** Teil A, Datenmodell, View `address_entry_people`, Rechte, `MFA_MODULES`. Aus F1, F2, F6. Dateien: `packages/db`, `packages/shared`. Prüfen: `pnpm --filter @openhockey/db test`, `pnpm --filter @openhockey/shared test`
 - [ ] **T2 (P1, ~2 Tage / ~45 min)** Teil C, Zugang an drei Stellen, `removeFromClub`, Aufräumen nach Ablauf, Einladung. Aus F3, F4, F6. Dateien: Migration, `actor-context.ts`, `permissions.ts`, `person-list.ts`, `club-leave.ts`, `admin.controller.ts`. Prüfen: Vergleichstest. Danach `/security-review`
-- [ ] **T3 (P1, ~4 Tage / ~90 min)** Teil A, API und Seiten. Prüfen: API-Tests, E2E
-- [ ] **T4 (P1, ~2 Tage / ~45 min)** Teil A, Löschlauf, Auskunft, Löschliste, Datenschutzunterlagen. Aus F5, F9, F11. Prüfen: `docs-sync.test.ts`, Wiederherstellungstest
+- [x] **T3 (P1, ~4 Tage / ~90 min)** Teil A, API und Seiten. Prüfen: API-Tests, E2E
+- [x] **T4 (P1, ~2 Tage / ~45 min)** Teil A, Löschlauf, Auskunft, Löschliste, Datenschutzunterlagen. Aus F5, F9, F11. Prüfen: `docs-sync.test.ts`, Wiederherstellungstest
 - [ ] **T5 (P1, ~4 Tage / ~75 min)** Teil B. Prüfen: Import zweimal, Export, Sammeländerung, Zusammenführen
 - [ ] **T6 (P1, ~3 Tage / ~60 min)** Teil C, Seiten, Anträge, Einwilligungen. Aus F12. Prüfen: Rechte der Eltern bis 18
 - [ ] **T7 (P1, ~1 Tag / ~30 min)** Teil D, Mail ohne Konto. Aus F7. Dateien: `notifications.ts`, `schema.ts`. Prüfen: bestehende Mailtests und neue

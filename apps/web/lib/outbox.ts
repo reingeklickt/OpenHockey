@@ -1,5 +1,5 @@
 "use client";
-import { createStore, entries, promisifyRequest, type UseStore } from "idb-keyval";
+import { createStore, entries, get, promisifyRequest, type UseStore } from "idb-keyval";
 import { RSVP_MAX_AGE_MS } from "@openhockey/shared";
 import { api, ApiError } from "./api";
 import { appLocale } from "./locale";
@@ -12,7 +12,12 @@ import { appLocale } from "./locale";
  */
 export interface OutboxRequest { method: "PUT" | "DELETE"; path: string; body?: unknown;
   /** Zeitpunkt der Eingabe (Geräteuhr). Gesetzt = beim Senden kommt `ageMs` in den Body, damit der Server eine neuere Eingabe von anderswo behält. */
-  since?: number }
+  since?: number;
+  /**
+   * Werte, die im Feld standen, als die Eingabe entstand, und die der Server vielleicht schon hat (#431). Steht dort einer davon, baut sie
+   * darauf auf, auch wenn die Antwort noch aussteht oder verloren ging. Steht dort etwas anderes, ist es ein Konflikt.
+   */
+  over?: number[] }
 export interface OutboxEntry {
   scope: string; id: string; request: OutboxRequest; order: number;
   /** Kennung dieser Fassung, bei jeder Eingabe neu (#383). Fehlt bei Einträgen aus älteren Versionen. */
@@ -101,7 +106,7 @@ async function settle(e: OutboxEntry, failed?: OutboxEntry["failed"]): Promise<b
  * Stand, auf den sich ein Eintrag bezieht: `baseRevision` (Testtag) oder `revision` (Live) im Body, bei DELETE `?revision=` in der Adresse.
  * Fehlt er, ersetzt der Server nur die eigene unveränderte Zeile.
  */
-function baseOf(r: OutboxRequest): number | undefined {
+export function baseOf(r: OutboxRequest): number | undefined {
   if (r.method === "DELETE") { const m = /[?&]revision=(\d+)/.exec(r.path); return m ? Number(m[1]) : undefined; }
   const b = r.body as { baseRevision?: unknown; revision?: unknown } | undefined;
   const v = b?.baseRevision ?? b?.revision;
@@ -120,6 +125,8 @@ function withBase(r: OutboxRequest, rev: number): OutboxRequest {
   return r;
 }
 
+const saw = (r: OutboxRequest, value: unknown) => typeof value === "number" && !!r.over?.some((x) => Math.abs(x - value) < 1e-9);
+
 /** Ohne Zeitangabe des Servers (429, 5xx) wartet der nächste Versuch 10 s, dann doppelt so lange, höchstens 5 Minuten (#384). */
 const BACKOFF_MS = 10_000, BACKOFF_MAX_MS = 5 * 60_000;
 /** Eine genannte Wartezeit gilt höchstens eine Stunde, damit eine falsche Angabe das Senden nicht dauerhaft anhält. */
@@ -132,6 +139,17 @@ function pause(scope: string, retryAfterMs: number | undefined): number {
   const until = Date.now() + wait;
   paused.set(scope, { until, count });
   return until;
+}
+
+/** Andere Fenster desselben Geräts erfahren, dass hier etwas beim Server angekommen ist (#431). Ältere Browser ohne `BroadcastChannel`: kein Hinweis. */
+let shared: BroadcastChannel | null = null;
+const channel = () => (typeof BroadcastChannel === "undefined" ? null : (shared ??= new BroadcastChannel("openhockey-outbox")));
+/** Ruft `fn`, wenn ein anderes Fenster Einträge dieses Scopes gesendet hat. Gibt das Abmelden zurück. */
+export function onSentElsewhere(scope: string, fn: () => void): () => void {
+  const c = channel();
+  const on = (e: MessageEvent) => { if (e.data === scope) fn(); };
+  c?.addEventListener("message", on);
+  return () => c?.removeEventListener("message", on);
 }
 
 /** Ein Senden zur Zeit je Scope (Online-Ereignis und Zeitgeber können gleichzeitig auslösen). */
@@ -156,7 +174,7 @@ export interface FlushResult {
 export function flush(scope: string): Promise<FlushResult> {
   const busy = running.get(scope);
   if (busy) return busy;
-  const run = send(scope).finally(() => running.delete(scope));
+  const run = send(scope).then((r) => { if (r.sent.length) channel()?.postMessage(scope); return r; }).finally(() => running.delete(scope));
   running.set(scope, run);
   return run;
 }
@@ -175,18 +193,28 @@ async function send(scope: string): Promise<FlushResult> {
   };
   // Eigene Schreibvorgänge dieses Laufs: Eine Korrektur, die noch auf demselben Stand aufbaut wie ein gerade
   // gesendeter Eintrag, bezieht sich auf dessen Ergebnis. Sonst meldete der Server einen Konflikt gegen die
-  // eigene Änderung („Inzwischen hat jemand …“), wenn jemand schnell zweimal korrigiert (/review PR 152).
-  const written = new Map<string, { base: number | undefined; revision: number }>();
+  // eigene Änderung („Inzwischen hat jemand …“), wenn jemand schnell zweimal korrigiert (/review PR 152). Mit `over` nur,
+  // wenn die Person den gesendeten Wert gesehen hat, sonst stammt die Korrektur aus einem anderen Fenster (#431).
+  const written = new Map<string, { base: number | undefined; revision: number; value: unknown }>();
   for (let batch = await next(); batch.length; batch = await next()) for (const e of batch) {
     tried.add(mark(e));
     const own = written.get(e.id);
-    const request = own && baseOf(e.request) === own.base ? withBase(e.request, own.revision) : e.request;
+    const onTop = own && (e.request.over ? saw(e.request, own.value) : baseOf(e.request) === own.base);
+    const request = onTop ? withBase(e.request, own.revision) : e.request;
     const body = request.since === undefined ? request.body
       : { ...(request.body as object), ageMs: Math.min(RSVP_MAX_AGE_MS, Math.max(0, Date.now() - request.since)) };
     result.attempted = true;
     let response: unknown;
     try {
-      response = await api(request.path, { method: request.method, body });
+      response = await api(request.path, { method: request.method, body }).catch(async (err: unknown) => {
+        const now = err instanceof ApiError && err.status === 409 && err.body?.code === "changed" ? err.body : null;
+        if (typeof now?.revision !== "number" || !now.own || !saw(request, now.value)) throw err;
+        // Hat ein anderes Fenster schon eine neuere Eingabe gesendet, ist diese hier überholt und darf sie nicht ersetzen.
+        const waiting = await get<OutboxEntry>(keyOf(e.scope, e.id), db()).catch(() => undefined);
+        if (!waiting || waiting.failed || !same(waiting, e)) throw err;
+        const again = withBase(request, now.revision);
+        return api(again.path, { method: again.method, body: again.body });
+      });
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       if (status === 0) return { ...result, offline: true };
@@ -201,7 +229,7 @@ async function send(scope: string): Promise<FlushResult> {
     // Ab hier hat der Server die Änderung. Scheitert nur das Aufräumen auf dem Gerät, ist das kein Netzproblem (#328).
     paused.delete(scope);
     const revision = (response as { revision?: unknown } | undefined)?.revision;
-    if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision });
+    if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision, value: (e.request.body as { value?: unknown } | undefined)?.value });
     result.sent.push({ id: e.id, request: e.request, response });
     if (!(await settle(e))) result.storageError = true;
   }

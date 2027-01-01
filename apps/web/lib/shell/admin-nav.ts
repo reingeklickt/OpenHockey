@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BellRing, Blocks, Boxes, Building2, CalendarDays, CalendarSync, ClipboardList, Download, FlaskConical, Gauge, Handshake, HeartPulse, IdCard, KeyRound, LogIn, Network, Palette, Plug, ScrollText, ShieldCheck, SlidersHorizontal, UsersRound, Watch, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, BellRing, Blocks, BookUser, Boxes, Building2, CalendarDays, CalendarSync, ClipboardList, Download, FlaskConical, Gauge, Handshake, HeartPulse, IdCard, KeyRound, LogIn, Network, Palette, Plug, ScrollText, ShieldCheck, SlidersHorizontal, UsersRound, Watch, type LucideIcon } from "lucide-react";
 import type { Me } from "../api";
 import type { NavLabel } from "./nav";
 
@@ -24,6 +24,7 @@ const withModule = (...ids: string[]) => (m: Me) => m.isAdmin && ids.some((id) =
 export const ADMIN_ENTRIES: AdminEntry[] = [
   { section: "start", href: "/verwaltung", label: "ueberblick", icon: Gauge, show: admin },
   { section: "personen", href: "/admin", label: "personen", icon: UsersRound, show: admin },
+  { section: "personen", href: "/mitglieder", label: "mitglieder", icon: BookUser, show: (m) => !!m.canViewMembers },
   { section: "personen", href: "/verwaltung/rollen", label: "rollen", icon: KeyRound, show: admin },
   { section: "personen", href: "/gruppen", label: "gruppen", icon: Network, show: (m) => m.canManageGroups },
   { section: "personen", href: "/verein", label: "werIstWer", icon: IdCard, show: (m) => m.canViewOrg },

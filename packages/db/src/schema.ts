@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { CareerSection } from "@openhockey/shared";
 import {
-  bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
+  bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, pgView, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 import type { ProposalKind, RemoteGame } from "@openhockey/shared";
@@ -219,6 +219,8 @@ export const areas = pgTable(
     clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     sort: integer("sort").notNull().default(0),
+    /** M27: Nummer des Fachverbands für die Bestandsmeldung (Modul „Mitglieder und Adressen“). */
+    federationCode: text("federation_code"),
     /** Archivierte Bereiche bleiben an Teams und Gruppen stehen, neue Zuordnungen sind nicht mehr möglich. */
     archivedAt: ts("archived_at"),
   },
@@ -2555,6 +2557,186 @@ export const assessmentScores = pgTable(
     check("assessment_scores_value_chk", sql`${t.value} between 1 and 10`),
   ],
 );
+
+/** M27: Familie im Adressbuch. Die Anschrift steht am Eintrag, nicht hier. */
+export const families = pgTable("families", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+}, (t) => [index("families_club_idx").on(t.clubId), uniqueIndex("families_id_club_uq").on(t.id, t.clubId)]);
+
+/**
+ * M27 Adressbuch (docs/Mitglieder-Plan.md): Person oder Organisation. Mitglied ist, wer einen laufenden Zeitraum in `club_memberships` hat.
+ * Mit `player_id` stehen Name und Geburtsdatum nur am Spieler (CHECK); lesen deshalb immer über `addressEntryPeople`.
+ * `user_id` setzt keine Route direkt: Ein Eintrag gibt in Teil A niemandem Zugang.
+ */
+export const addressEntries = pgTable(
+  "address_entries",
+  {
+    id: id(),
+    clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["person", "organization"] }).notNull(),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    birthDate: date("birth_date"),
+    /** Leer = keine Angabe. OpenHockey rät nie ein Geschlecht. */
+    gender: text("gender", { enum: ["f", "m", "d"] }),
+    orgName: text("org_name"),
+    street: text("street"),
+    postalCode: text("postal_code"),
+    city: text("city"),
+    country: text("country").notNull().default("DE"),
+    email: text("email"),
+    phone: text("phone"),
+    memberNumber: text("member_number"),
+    playerId: uuid("player_id"),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    familyId: uuid("family_id"),
+    /** Werte der eigenen Felder nach Feld-ID (`entry_fields`). */
+    extra: jsonb("extra").$type<Record<string, string | number | boolean>>().notNull().default({}),
+    /** Anschrift vor anderen Sorgeberechtigten verbergen (wirkt im Mitgliederbereich). */
+    hideAddress: boolean("hide_address").notNull().default(false),
+    /** Seit wann der Eintrag keinen Zweck mehr hat. Setzt und leert nur der Löschlauf (`retention.ts`). */
+    inactiveSince: date("inactive_since"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    /** Letzte Änderung kam vom Mitglied selbst (Mitgliederbereich). */
+    updatedBySelf: boolean("updated_by_self").notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex("address_entries_id_club_uq").on(t.id, t.clubId),
+    uniqueIndex("address_entries_club_player_uq").on(t.clubId, t.playerId).where(sql`${t.playerId} is not null`),
+    uniqueIndex("address_entries_club_user_uq").on(t.clubId, t.userId).where(sql`${t.userId} is not null`),
+    uniqueIndex("address_entries_club_number_uq").on(t.clubId, t.memberNumber).where(sql`${t.memberNumber} is not null`),
+    index("address_entries_club_name_idx").on(t.clubId, sql`lower(${t.lastName})`),
+    index("address_entries_user_idx").on(t.userId),
+    index("address_entries_family_idx").on(t.familyId),
+    foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "address_entries_player_club_fk" }),
+    // Migration: ON DELETE SET NULL nur für `family_id`, sonst fiele auch der Verein weg.
+    foreignKey({ columns: [t.familyId, t.clubId], foreignColumns: [families.id, families.clubId], name: "address_entries_family_club_fk" }).onDelete("set null"),
+    check("address_entries_kind_ck", sql`CASE ${t.kind}
+      WHEN 'organization' THEN ${t.orgName} IS NOT NULL AND ${t.firstName} IS NULL AND ${t.lastName} IS NULL AND ${t.birthDate} IS NULL AND ${t.gender} IS NULL AND ${t.playerId} IS NULL AND ${t.userId} IS NULL
+      WHEN 'person' THEN ${t.orgName} IS NULL AND CASE WHEN ${t.playerId} IS NULL THEN ${t.firstName} IS NOT NULL AND ${t.lastName} IS NOT NULL
+        ELSE ${t.firstName} IS NULL AND ${t.lastName} IS NULL AND ${t.birthDate} IS NULL END
+      ELSE false END`),
+    check("address_entries_gender_ck", sql`${t.gender} IN ('f', 'm', 'd')`),
+  ],
+);
+
+/** M27: Adresseintrag mit Name und Geburtsdatum aus der richtigen Quelle (Spieler, wenn verknüpft). View in Migration 0067. */
+export const addressEntryPeople = pgView("address_entry_people", {
+  id: uuid("id").notNull(),
+  clubId: uuid("club_id").notNull(),
+  kind: text("kind", { enum: ["person", "organization"] }).notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  birthDate: date("birth_date"),
+  /** „Vorname Nachname“ oder der Name der Organisation. */
+  name: text("name").notNull(),
+  /** Zum Sortieren: Nachname, Vorname bzw. Organisation, klein geschrieben. */
+  sortName: text("sort_name").notNull(),
+}).existing();
+
+/** M27: Mitgliedsarten, frei benennbar. Archivieren statt löschen. */
+export const membershipTypes = pgTable("membership_types", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  sort: integer("sort").notNull().default(0),
+  archivedAt: ts("archived_at"),
+}, (t) => [uniqueIndex("membership_types_id_club_uq").on(t.id, t.clubId), uniqueIndex("membership_types_club_name_uq").on(t.clubId, sql`lower(${t.name})`)]);
+
+/** M27: Zeitraum einer Mitgliedschaft; `valid_to` ist der letzte Tag. Keine Überschneidung je Eintrag (Ausschlusszwang in Migration 0067). */
+export const clubMemberships = pgTable("club_memberships", {
+  id: id(),
+  clubId: uuid("club_id").notNull(),
+  entryId: uuid("entry_id").notNull(),
+  typeId: uuid("type_id").notNull(),
+  validFrom: date("valid_from").notNull(),
+  validTo: date("valid_to"),
+}, (t) => [
+  index("club_memberships_entry_idx").on(t.entryId),
+  index("club_memberships_type_idx").on(t.typeId),
+  check("club_memberships_range_ck", sql`${t.validTo} >= ${t.validFrom}`),
+  foreignKey({ columns: [t.entryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "club_memberships_entry_club_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [t.typeId, t.clubId], foreignColumns: [membershipTypes.id, membershipTypes.clubId], name: "club_memberships_type_club_fk" }),
+]);
+
+/** M27: Abteilungen eines Eintrags mit Zeitraum, keine Überschneidung je Abteilung (Ausschlusszwang in Migration 0067). */
+export const membershipAreas = pgTable("membership_areas", {
+  id: id(),
+  clubId: uuid("club_id").notNull(),
+  entryId: uuid("entry_id").notNull(),
+  areaId: uuid("area_id").notNull(),
+  validFrom: date("valid_from").notNull(),
+  validTo: date("valid_to"),
+}, (t) => [
+  index("membership_areas_entry_idx").on(t.entryId),
+  index("membership_areas_area_idx").on(t.areaId),
+  check("membership_areas_range_ck", sql`${t.validTo} >= ${t.validFrom}`),
+  foreignKey({ columns: [t.entryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "membership_areas_entry_club_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [t.areaId, t.clubId], foreignColumns: [areas.id, areas.clubId], name: "membership_areas_area_club_fk" }),
+]);
+
+/** M27: Sorgeberechtigte sind selbst Einträge. Der Löschlauf löst die Verknüpfung am 18. Geburtstag. */
+export const entryGuardians = pgTable("entry_guardians", {
+  clubId: uuid("club_id").notNull(),
+  childEntryId: uuid("child_entry_id").notNull(),
+  guardianEntryId: uuid("guardian_entry_id").notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.childEntryId, t.guardianEntryId] }),
+  index("entry_guardians_guardian_idx").on(t.guardianEntryId),
+  check("entry_guardians_self_ck", sql`${t.childEntryId} <> ${t.guardianEntryId}`),
+  foreignKey({ columns: [t.childEntryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "entry_guardians_child_club_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [t.guardianEntryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "entry_guardians_guardian_club_fk" }).onDelete("cascade"),
+]);
+
+/** M27: Kennzeichen (Spender, Sponsor, Lieferant …): wofür eine Adresse ohne Mitgliedschaft gespeichert ist. */
+export const addressLabels = pgTable("address_labels", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  sort: integer("sort").notNull().default(0),
+  archivedAt: ts("archived_at"),
+}, (t) => [uniqueIndex("address_labels_id_club_uq").on(t.id, t.clubId), uniqueIndex("address_labels_club_name_uq").on(t.clubId, sql`lower(${t.name})`)]);
+
+export const entryLabels = pgTable("entry_labels", {
+  clubId: uuid("club_id").notNull(),
+  entryId: uuid("entry_id").notNull(),
+  labelId: uuid("label_id").notNull(),
+  /** Letzter Tag; leer = gilt weiter. */
+  until: date("until"),
+}, (t) => [
+  primaryKey({ columns: [t.entryId, t.labelId] }),
+  index("entry_labels_label_idx").on(t.labelId),
+  foreignKey({ columns: [t.entryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "entry_labels_entry_club_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [t.labelId, t.clubId], foreignColumns: [addressLabels.id, addressLabels.clubId], name: "entry_labels_label_club_fk" }),
+]);
+
+/** M27: eigene Felder des Vereins. Die Werte stehen in `address_entries.extra`. */
+export const entryFields = pgTable("entry_fields", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  type: text("type", { enum: ["text", "number", "date", "boolean", "choice"] }).notNull(),
+  options: text("options").array().notNull().default(sql`'{}'::text[]`),
+  /** Mitglied sieht bzw. ändert das Feld selbst (wirkt im Mitgliederbereich). */
+  selfVisible: boolean("self_visible").notNull().default(false),
+  selfEditable: boolean("self_editable").notNull().default(false),
+  /** Mit dem Austritt leeren statt erst mit dem Eintrag. */
+  deleteAtExit: boolean("delete_at_exit").notNull().default(false),
+  sort: integer("sort").notNull().default(0),
+  archivedAt: ts("archived_at"),
+}, (t) => [
+  uniqueIndex("entry_fields_club_name_uq").on(t.clubId, sql`lower(${t.name})`),
+  check("entry_fields_type_ck", sql`${t.type} IN ('text', 'number', 'date', 'boolean', 'choice')`),
+]);
+
+/** M27: Einstellungen des Adressbuchs. Die nächste Nummer vergibt die API unter Zeilensperre. */
+export const memberSettings = pgTable("member_settings", {
+  clubId: uuid("club_id").primaryKey().references(() => clubs.id, { onDelete: "cascade" }),
+  nextNumber: integer("next_number").notNull().default(1),
+});
 
 /**
  * M26: Büro-Paket des Vereins (Google Workspace, Microsoft 365) mit eigenen Zugangsdaten. `directory`: Domain bzw. Verzeichnis-ID; nur

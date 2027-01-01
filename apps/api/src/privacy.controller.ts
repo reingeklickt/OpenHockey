@@ -8,11 +8,12 @@ import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { accountDeleteSchema, bulkAnonymizeSchema, can, consentTextSchema, SENSITIVE_ACTIONS, SENSITIVE_METRIC_CATEGORIES, type Action, type ActorContext } from "@openhockey/shared";
+import { accountDeleteSchema, anonymizeSchema, bulkAnonymizeSchema, can, consentTextSchema, SENSITIVE_ACTIONS, SENSITIVE_METRIC_CATEGORIES, type Action, type ActorContext } from "@openhockey/shared";
 import {
   clubAdminIds, enqueueSystemMail, playerTeamIdsAt, releasePlayersFromTeam, schema as s, writeWithAudit, type Db, type Tx,
 } from "@openhockey/db";
 import type { Auth } from "./auth";
+import { addressEntryExport, releaseEntryOfPlayer } from "./address-book";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
@@ -94,6 +95,8 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   await tx.update(s.measureTasks).set({ assigneeUserId: null }).where(eq(s.measureTasks.assigneeUserId, uid));
   // M22: Die Ansprechperson gehört dem Verein (eigene Frist, retention.ts), nur die Verknüpfung entfällt.
   await tx.update(s.partnerContacts).set({ userId: null }).where(eq(s.partnerContacts.userId, uid));
+  // M27: Der Adresseintrag gehört dem Verein und hat eine eigene Frist.
+  await tx.update(s.addressEntries).set({ userId: null }).where(eq(s.addressEntries.userId, uid));
   await tx.delete(s.notifications).where(and(eq(s.notifications.userId, uid), eq(s.notifications.status, "pending")));
   await resetTwoFactor(tx, uid); // #324, beendet auch alle Sitzungen
   await tx.delete(s.verifications).where(eq(s.verifications.value, uid));
@@ -149,11 +152,12 @@ const playerAudit = (playerId: string) => or(sql`${s.auditLog.subject}->>'player
 
 /**
  * Anonymisiert einen Spieler (DSGVO-Löschung). Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik.
- * Läuft in der Transaktion des Aufrufers.
+ * Läuft in der Transaktion des Aufrufers. `keepEntry`: M27, bleibt der verknüpfte Adresseintrag (nur sportliche Daten) oder geht er mit (Standard)?
+ * Ergebnis: was mit dem Eintrag geschah, für den Nachweis.
  */
-export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string | null, now = new Date(), /** Gesammelt: Der Aufrufer schickt am Ende einen Hinweis für alle. */ reviews?: OpenedReviews) {
+export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string | null, now = new Date(), /** Gesammelt: Der Aufrufer schickt am Ende einen Hinweis für alle. */ reviews?: OpenedReviews, keepEntry: (entryId: string) => boolean = () => false) {
   const [p] = await tx.select().from(s.players).where(eq(s.players.id, playerId)).for("update");
-  if (!p || p.anonymizedAt) return;
+  if (!p || p.anonymizedAt) return null;
   // Je Verein nacheinander: Unten sperren zwei Läufe sonst gegenseitig ihre Texte (Deadlock). Erst nach der Spielerzeile, wie beim gesammelten Anonymisieren.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`anonymize:${p.clubId}`}))`);
   // #49: Ohne Person auch keine Einwilligung. Solange Geburtsdatum und Team noch bekannt sind, prüfen lassen, wo das Kind unter 14 im Bild sein kann.
@@ -238,19 +242,21 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await removeNameFromVideoTexts(tx, p);
   // Ebenso in Einschätzungen anderer Spieler und in Spielvorbereitungen.
   await removeNameFromStaffTexts(tx, p);
+  const entry = await releaseEntryOfPlayer(tx, p, keepEntry);
   // Name weg, Geburtsdatum nur noch als Jahrgang (Altersklasse bleibt grob erkennbar), keine Verbindung zu einem Konto, keine Profilangaben (M10).
   await tx.update(s.players).set({
     firstName: "Gelöscht", lastName: "", birthDate: `${p.birthDate.slice(0, 4)}-01-01`, userId: null, anonymizedAt: now,
     position: null, shoots: null, heightCm: null, weightKg: null, careerRemindedAt: null,
   })
     .where(eq(s.players.id, playerId));
+  return entry;
 }
 
 /** Teile der Auskunft, die auch ein Admin bekommt. Positivliste: Ein neuer Bereich ist damit zuerst nur für die betroffene Person sichtbar. */
 const ADMIN_EXPORT_PARTS = [
   "exportedAt", "club", "player", "jerseyNumbers", "loans", "clubTransfers", "transferRequests", "passes", "careerEntries", "careerSections", "memberships", "rsvps", "availability", "helperDuties", "rides", "consents",
   "parentLinks", "auditEvents", "pollAnswers", "attendance", "trainingPlans", "subgroups", "nominations", "lineups", "gameEvents", "measurements",
-  "surveyAnswers", "videoMarkers", "videoTexts", "videoShares", "videoReviews", "measures", "assessments",
+  "surveyAnswers", "videoMarkers", "videoTexts", "videoShares", "videoReviews", "measures", "assessments", "addressBook",
 ] as const;
 const ADMIN_METRIC_CATEGORIES: readonly string[] = ["game", "test", "body"];
 const SENSITIVE_AUDIT: ReadonlySet<string> = new Set(Object.keys(SENSITIVE_ACTIONS));
@@ -350,6 +356,8 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
     .innerJoin(s.videos, eq(s.videos.id, s.videoReviews.videoId)).where(eq(s.videoReviews.playerId, id)).orderBy(asc(s.videoReviews.createdAt)).limit(EXPORT_LIMIT);
   const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
     .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
+  // M27: Eintrag im Adressbuch mit Mitgliedschaften.
+  const addressBook = await addressEntryExport(tx, eq(s.addressEntries.playerId, id), by.full && by.userId !== null && by.userId !== p.userId);
   const parts = {
     exportedAt: new Date(), club: club!.name,
     player: {
@@ -363,6 +371,7 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
     auditEvents: audit, pollAnswers, attendance, trainingPlans, subgroups, nominations, lineups, gameEvents, measurements, surveyAnswers,
     ...sensitive,
     videoMarkers: videoMarkers.map((m) => ({ ...m, video: videoTexts.redactOthers(m.video), button: videoTexts.redactOthers(m.button), note: videoTexts.redactOthers(m.note) })),
+    addressBook,
     videoTexts: videoTexts.entries.slice(0, EXPORT_LIMIT), videoShares, videoReviews: videoReviews.map((r) => ({ ...r, video: videoTexts.redactOthers(r.video) })), measures,
     // Der Trainerstab nennt im Freitext auch Mitspieler; die Familie lädt die Auskunft selbst herunter.
     assessments: assessments.map((x) => ({ ...x, strengths: videoTexts.redactOthers(x.strengths), goals: videoTexts.redactOthers(x.goals), staffNote: videoTexts.redactOthers(x.staffNote) })),
@@ -483,6 +492,7 @@ export class PrivacyController {
     // M22: Einträge als Ansprechperson eines Partners, die mit diesem Konto verknüpft sind.
     const partnerContacts = await this.db.select({ club: s.clubs.name, partner: s.partners.name, name: s.partnerContacts.name, role: s.partnerContacts.role, phone: s.partnerContacts.phone, email: s.partnerContacts.email, note: s.partnerContacts.note, endsOn: s.partnerContacts.endsOn })
       .from(s.partnerContacts).innerJoin(s.partners, eq(s.partners.id, s.partnerContacts.partnerId)).innerJoin(s.clubs, eq(s.clubs.id, s.partnerContacts.clubId)).where(eq(s.partnerContacts.userId, uid));
+    const addressBook = await addressEntryExport(this.db, eq(s.addressEntries.userId, uid));
     // M12: gesendete Mitteilungen, geöffnete Mitteilungen, eigene Stimmen (bei anonymen nur „teilgenommen“).
     const announcementsSent = await this.db.select({ club: s.clubs.name, title: s.announcements.title, body: s.announcements.body, createdAt: s.announcements.createdAt, pollQuestion: s.announcements.pollQuestion })
       .from(s.announcements).innerJoin(s.clubs, eq(s.clubs.id, s.announcements.clubId)).where(eq(s.announcements.authorUserId, uid));
@@ -497,7 +507,7 @@ export class PrivacyController {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush, twoFactorEnabled: u!.twoFactorEnabled },
-      clubRoles: roles, staff, groups, children, contacts, partnerContacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, officeAccounts, officeCalendars, consentsGiven, auditEvents,
+      clubRoles: roles, staff, groups, children, contacts, partnerContacts, addressBook, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, officeAccounts, officeCalendars, consentsGiven, auditEvents,
       announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });
   }
@@ -558,25 +568,33 @@ export class PrivacyController {
     const found = await this.db.select({ id: s.players.id }).from(s.players).where(and(inArray(s.players.id, ids), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     if (found.length !== ids.length) throw new NotFoundException();
     const tz = await clubTimezone(this.db, a.clubId);
-    await writeWithAudit(this.db, a, "privacy:erase", { op: "bulk", players: ids }, async (tx) => {
+    const keptEntryIds: string[] = [];
+    await writeWithAudit(this.db, a, "privacy:erase", { op: "bulk", players: ids, keptEntryIds }, async (tx) => {
       // In der Transaktion prüfen: ein gleichzeitig wieder aufgenommener Spieler wird nicht mit anonymisiert.
       await tx.select({ id: s.players.id }).from(s.players).where(inArray(s.players.id, ids)).orderBy(asc(s.players.id)).for("update");
       const former = await formerSince(tx, ids, now, tz);
       if (ids.some((id) => !former.has(id))) throw new ConflictException("Nur Ehemalige ohne laufendes oder künftiges Team können gesammelt anonymisiert werden");
       const reviews: OpenedReviews = new Map();
-      for (const id of ids) await anonymizePlayer(tx, id, a.userId, now, reviews);
+      // M27: Ehemalige im Kader können noch Mitglied sein. Ihr Eintrag bleibt und folgt der Frist des Adressbuchs.
+      for (const id of ids) {
+        const entry = await anonymizePlayer(tx, id, a.userId, now, reviews, () => true);
+        if (entry && "keptEntryId" in entry) keptEntryIds.push(entry.keptEntryId);
+      }
       await noticeVideoReviews(tx, a.clubId, reviews, null, now, { pushEnabled: false });
     });
     return { anonymized: ids.length };
   }
 
+  /** Mit Eintrag im Adressbuch ist es eine ausdrückliche Wahl (F9): ganze Person (Standard, Art. 17) oder mit `keepEntry` nur die sportlichen Daten. */
   @Post("players/:id/anonymize")
-  async anonymize(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+  async anonymize(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: any) {
     const a = requireActor(req);
     if (!can(a, "privacy:erase", { type: "player", clubId: a.clubId, playerId: id, teamIds: [] }, new Date())) throw new ForbiddenException();
     const [p] = await this.db.select().from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     if (!p) throw new NotFoundException();
-    await writeWithAudit(this.db, a, "privacy:erase", { playerId: id }, (tx) => anonymizePlayer(tx, id, a.userId));
+    const { keepEntry } = parse(anonymizeSchema, body ?? {});
+    const subject: Record<string, unknown> = { playerId: id };
+    await writeWithAudit(this.db, a, "privacy:erase", subject, async (tx) => { Object.assign(subject, await anonymizePlayer(tx, id, a.userId, new Date(), undefined, () => keepEntry)); });
     return { ok: true };
   }
 

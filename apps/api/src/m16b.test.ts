@@ -97,12 +97,18 @@ describe("M16 Teil B: Testtage", () => {
     expect((await send(coach, "put", p, { value: 4.85, baseRevision: 2 }).expect(200)).body.revision).toBe(3);
     // Zweites Gerät ohne Stand: Konflikt mit aktuellem Wert.
     const c = (await send(manager, "put", p, { value: 4.9 }).expect(409)).body;
-    expect(c).toMatchObject({ code: "changed", value: 4.85, revision: 3 });
+    expect(c).toMatchObject({ code: "changed", value: 4.85, revision: 3, own: false });
     expect((await send(manager, "put", p, { value: 4.9, baseRevision: 3 }).expect(200)).body.revision).toBe(4);
     // Altes Handy mit Stand 3 überschreibt die Korrektur nicht, auch nicht ohne Stand (fremde Zeile).
     await send(coach, "put", p, { value: 4.7, baseRevision: 3 }).expect(409);
     await send(coach, "put", p, { value: 4.7 }).expect(409);
     await send(coach, "delete", p).expect(409);
+    // Stand 0: Das Feld war leer. Ein leeres Feld nimmt den Wert an, die eigene erste Zeile ersetzt er nicht unbemerkt (#431).
+    const q = result(id, ben, "test_sprint_30", 2);
+    expect((await send(coach, "put", q, { value: 4.8, baseRevision: 0 }).expect(200)).body).toMatchObject({ revision: 1, created: true });
+    await send(coach, "put", q, { value: 4.81, baseRevision: 0 }).expect(409);
+    await send(coach, "delete", `${q}?revision=0`).expect(409);
+    await send(coach, "delete", `${q}?revision=1`).expect(200);
     await send(coach, "put", p, { value: 48.5 }).expect(400); // Tippfehler über max
     await send(coach, "put", p, { value: 4.855 }).expect(400); // zu viele Nachkommastellen
     await send(coach, "put", result(id, ben, "test_sprint_30", 3), { value: 4.8 }).expect(400); // nur 2 Versuche

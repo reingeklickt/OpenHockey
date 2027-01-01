@@ -211,6 +211,16 @@ export const MODULES = {
     default: false,
     tables: ["partners", "partner_contacts", "partner_agreements"],
   },
+  members: {
+    area: "club",
+    name: "Mitglieder und Adressen",
+    description: "Adressbuch des Vereins: Mitglieder mit Zeiträumen und Abteilungen, Familien, Sorgeberechtigte, Spender, Sponsoren und Lieferanten, dazu eigene Felder.",
+    default: false,
+    tables: ["address_entries", "families", "club_memberships", "membership_areas", "membership_types", "entry_guardians", "address_labels", "entry_labels", "entry_fields", "member_settings"],
+  },
+  member_area: { name: "Mitgliederbereich", description: "Mitglieder sehen und ändern ihre eigenen Angaben.", planned: true, parent: "members" },
+  member_applications: { name: "Aufnahmeantrag", description: "Mitglied werden über ein Online-Formular.", planned: true, parent: "members" },
+  member_reports: { name: "Zahlen und Bestandsmeldung", description: "Mitgliederzahlen zum Stichtag und Meldung an den Landessportbund.", planned: true, parent: "members" },
   assessments: {
     area: "performance",
     name: "Einschätzungen",
@@ -248,6 +258,13 @@ export const MODULE_IDS = Object.keys(MODULES) as ModuleId[];
 /** #324: Bereiche mit Gesundheits- und Belastungsdaten. Ist einer an, brauchen Admins und alle mit Zugriff den zweiten Faktor. */
 export const SENSITIVE_MODULES = ["wellness", "load", "fitness", "health", "vital"] as const satisfies readonly ModuleId[];
 export const isSensitiveModule = (id: ModuleId) => (SENSITIVE_MODULES as readonly ModuleId[]).includes(id);
+
+/**
+ * M27 (F2): Ist einer dieser Bereiche an, brauchen Admins und alle mit Rechten darin den zweiten Faktor. Das Adressbuch gehört dazu (Anschriften
+ * des ganzen Vereins), ist aber kein Bereich mit Gesundheitsdaten: An `SENSITIVE_MODULES` hängen auch Einwilligung und Zugriffsprotokoll.
+ */
+export const MFA_MODULES = [...SENSITIVE_MODULES, "members"] as const satisfies readonly ModuleId[];
+export const isMfaModule = (id: ModuleId) => (MFA_MODULES as readonly ModuleId[]).includes(id);
 
 const def = (id: ModuleId): ModuleDef => MODULES[id];
 
