@@ -75,7 +75,7 @@ describe("M27: Modul und Rechte", () => {
     expect(st.labels.map((t: { name: string }) => t.name)).toEqual(["Spender", "Sponsor", "Lieferant"]);
     type = Object.fromEntries(st.types.map((t: { name: string; id: string }) => [t.name, t.id]));
     label = Object.fromEntries(st.labels.map((t: { name: string; id: string }) => [t.name, t.id]));
-    await admin.put("/club/modules/member_area").send({ enabled: true }).expect(400);
+    await admin.put("/club/modules/member_applications").send({ enabled: true }).expect(400);
   });
 
   it("ohne Recht nichts, mit view nur lesen, mit manage schreiben; löschen und einstellen nur Admins", async () => {

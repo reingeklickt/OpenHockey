@@ -1,6 +1,7 @@
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { ADDRESS_RETENTION_DAYS, can, type Action, type ActorContext, type AddressFilter } from "@openhockey/shared";
 import { clubToday, hasPurpose, isMinor, schema as s, type Db, type Tx } from "@openhockey/db";
+import { requestsOf, seesContact } from "./member-access";
 import { likePattern, nameMatches } from "./person-list";
 
 /** M27: gemeinsame Regeln des Adressbuchs für Schnittstelle, Suche, Auskunft, Löschlauf und Anonymisieren. */
@@ -53,11 +54,11 @@ export async function eraseMerged(tx: Tx, clubId: string, actorId: string | null
 const HIDDEN = "hinterlegt, Auskunft über den Verein";
 
 /**
- * Auskunft (Art. 15 DSGVO) zu Adresseinträgen einer Person. Andere Personen stehen nur mit Namen darin. `forParent` (F12): Ein Elternteil lädt
- * sie für das Kind. Anschrift und Kontakt stehen dann nie darin: Bis Sorgeberechtigte ein Konto am Eintrag haben (Teil C), weiß niemand, wer von
- * ihnen fragt, und die Auskunft verriete sonst den Umzug eines getrennten Elternteils.
+ * Auskunft (Art. 15 DSGVO) zu Adresseinträgen einer Person. Andere Personen stehen nur mit Namen darin. `forParent` (F12): Dieses
+ * Elternteil lädt sie für das Kind. Anschrift und Kontakt stehen dann nur darin, wenn es sie auch im Mitgliederbereich sieht (`seesContact`);
+ * die Auskunft verriete sonst den Umzug eines getrennten Elternteils.
  */
-export async function addressEntryExport(q: Db | Tx, where: SQL, forParent = false) {
+export async function addressEntryExport(q: Db | Tx, where: SQL, forParent: string | null = null) {
   const rows = await q.select({ e: s.addressEntries, club: s.clubs.name, name: s.addressEntryPeople.name, birthDate: s.addressEntryPeople.birthDate, family: s.families.name })
     .from(s.addressEntries).innerJoin(s.addressEntryPeople, eq(s.addressEntryPeople.id, s.addressEntries.id)).innerJoin(s.clubs, eq(s.clubs.id, s.addressEntries.clubId))
     .leftJoin(s.families, eq(s.families.id, s.addressEntries.familyId)).where(where);
@@ -78,11 +79,14 @@ export async function addressEntryExport(q: Db | Tx, where: SQL, forParent = fal
     const own = [e.id, ...(await mergedEntryIds(q, e.clubId, e.id))];
     const auditEvents = await q.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog)
       .where(and(eq(s.auditLog.clubId, e.clubId), or(inArray(sql`${s.auditLog.subject}->>'addressEntryId'`, own), sql`${s.auditLog.subject}->'addressEntryIds' ?| ${sql.param(own)}::text[]`))).orderBy(s.auditLog.at);
+    const requests = (await requestsOf(q, e.id)).map(({ id: _, wanted, type, area, ...r }) => ({ ...r, wanted: { ...wanted, typeId: undefined, areaId: undefined, type: type ?? undefined, area: area ?? undefined } }));
+    const consents = await q.select({ purpose: s.consentPurposes.name, text: s.entryConsents.text, textVersion: s.entryConsents.textVersion, bySelf: s.entryConsents.bySelf, grantedAt: s.entryConsents.grantedAt, revokedAt: s.entryConsents.revokedAt })
+      .from(s.entryConsents).innerJoin(s.consentPurposes, eq(s.consentPurposes.id, s.entryConsents.purposeId)).where(eq(s.entryConsents.entryId, e.id)).orderBy(s.entryConsents.grantedAt);
     const contact = { street: e.street, postalCode: e.postalCode, city: e.city, country: e.country, email: e.email, phone: e.phone };
     out.push({
-      club, name, birthDate, gender: e.gender, ...(forParent ? { address: HIDDEN } : contact), memberNumber: e.memberNumber,
+      club, name, birthDate, gender: e.gender, ...(forParent && !(await seesContact(q, e, forParent)) ? { address: HIDDEN } : contact), memberNumber: e.memberNumber,
       family, addressHidden: e.hideAddress, memberships, areas, labels, guardians: guardians.map((x) => x.name), guardianOf: guardianOf.map((x) => x.name),
-      fields: fields.map((f) => ({ name: f.name, value: e.extra[f.id] })), inactiveSince: e.inactiveSince, deletesOn: deletesOn(e.inactiveSince), createdAt: e.createdAt, updatedAt: e.updatedAt, auditEvents,
+      fields: fields.map((f) => ({ name: f.name, value: e.extra[f.id] })), requests, consents, inactiveSince: e.inactiveSince, deletesOn: deletesOn(e.inactiveSince), createdAt: e.createdAt, updatedAt: e.updatedAt, auditEvents,
     });
   }
   return out;

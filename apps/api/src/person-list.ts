@@ -1,10 +1,11 @@
 import { sql, type AnyColumn, type SQL } from "drizzle-orm";
 import type { UserListQuery } from "@openhockey/shared";
-import type { Db, Tx } from "@openhockey/db";
+import { MEMBER_AREA_ON, type Db, type Tx } from "@openhockey/db";
 
 /**
  * Alle Bezüge von Personen zu einem Verein als eine Abfrage (gleiche Regeln wie personInClub):
  * Vereinsrolle, Trainerstab, aktive Eltern-Verknüpfung, eigenes Spielerkonto. Anonymisierte Spieler zählen nicht.
+ * M27 Teil C: dazu laufende Mitgliedschaft (eigener Eintrag oder Kind unter 18), solange der Mitgliederbereich an ist.
  * `team_id`: Team der Rolle bzw. aktuelles Team des Kindes / Spielers (für den Team-Filter).
  */
 function members(clubId: string): SQL {
@@ -20,7 +21,9 @@ function members(clubId: string): SQL {
     union all
     select p.user_id, 'player', tm.team_id from players p
       left join team_memberships tm on tm.player_id = p.id and tm.valid_from <= now() and (tm.valid_to is null or tm.valid_to > now())
-      where p.club_id = ${clubId} and p.user_id is not null and p.anonymized_at is null`;
+      where p.club_id = ${clubId} and p.user_id is not null and p.anonymized_at is null
+    union all
+    select mr.user_id, 'member', null::uuid from member_relations mr where mr.club_id = ${clubId} and ${MEMBER_AREA_ON(sql`mr.club_id`)}`;
 }
 
 /** Suchtext für LIKE: Platzhalterzeichen der Eingabe gelten wörtlich. */
@@ -76,7 +79,7 @@ export async function memberPage(q: Db | Tx, clubId: string, f: UserListQuery & 
   return { ids: page.map((r) => r.id), nextCursor: more && last ? encodeCursor({ n: last.n, id: last.id }) : null };
 }
 
-type SummaryRow = Record<"total" | "active" | "admin" | "squad_manager" | "staff" | "parent" | "player" | "open_invitations", number>;
+type SummaryRow = Record<"total" | "active" | "admin" | "squad_manager" | "staff" | "parent" | "player" | "member" | "open_invitations", number>;
 
 /** Zähler für die Kopfzeile: Personen gesamt, nach Status und nach Art des Bezugs. */
 export async function memberSummary(q: Db | Tx, clubId: string) {
@@ -90,11 +93,12 @@ export async function memberSummary(q: Db | Tx, clubId: string) {
       (select count(distinct user_id) from m where kind = 'staff')::int as staff,
       (select count(distinct user_id) from m where kind = 'parent')::int as parent,
       (select count(distinct user_id) from m where kind = 'player')::int as player,
+      (select count(distinct user_id) from m where kind = 'member')::int as member,
       (select count(*) from club_invitations i where i.club_id = ${clubId} and i.expires_at > now())::int as open_invitations`)).rows as SummaryRow[];
   const r = row!;
   return {
     total: r.total, active: r.active, invited: r.total - r.active,
-    byRole: { admin: r.admin, squad_manager: r.squad_manager, staff: r.staff, parent: r.parent, player: r.player },
+    byRole: { admin: r.admin, squad_manager: r.squad_manager, staff: r.staff, parent: r.parent, player: r.player, member: r.member },
     openInvitations: r.open_invitations,
   };
 }

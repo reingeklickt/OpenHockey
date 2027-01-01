@@ -4780,7 +4780,11 @@
       "member_manage_data_import": "Members imported",
       "member_manage_list_add": "List saved",
       "member_manage_list_update": "List changed",
-      "member_manage_list_delete": "List deleted"
+      "member_manage_list_delete": "List deleted",
+      "member_manage_request_accept": "Request accepted",
+      "member_manage_request_decline": "Request declined",
+      "user_invite_member_account_unlink": "Account unlinked from member",
+      "role_manage_membership_ended": "Access ended with the membership"
     }
   },
   "datenschutzStand": {

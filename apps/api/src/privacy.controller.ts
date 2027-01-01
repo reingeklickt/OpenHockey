@@ -357,7 +357,7 @@ export async function playerExport(tx: Tx, p: typeof s.players.$inferSelect, by:
   const videoShares = await tx.select({ objectType: s.videoShares.objectType, sharedAt: s.videoShares.sharedAt, revokedAt: s.videoShares.revokedAt }).from(s.videoShares)
     .where(and(eq(s.videoShares.targetType, "player"), eq(s.videoShares.targetId, id))).orderBy(asc(s.videoShares.sharedAt)).limit(EXPORT_LIMIT);
   // M27: Eintrag im Adressbuch mit Mitgliedschaften.
-  const addressBook = await addressEntryExport(tx, eq(s.addressEntries.playerId, id), by.full && by.userId !== null && by.userId !== p.userId);
+  const addressBook = await addressEntryExport(tx, eq(s.addressEntries.playerId, id), by.full && by.userId !== p.userId ? by.userId : null);
   const parts = {
     exportedAt: new Date(), club: club!.name,
     player: {

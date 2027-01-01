@@ -1,8 +1,9 @@
 import type { VideoStorage } from "./video-storage";
 import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import { schema as s, type Db } from "@openhockey/db";
-import { ASSESSMENT_RETENTION_DAYS, HEALTH_PURPOSE, HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, PARTNER_RETENTION_DAYS, PASS_RETENTION_DAYS, SENSITIVE_LOG_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
+import { ASSESSMENT_RETENTION_DAYS, HEALTH_PURPOSE, HEALTH_RETENTION_DAYS, LOAD_RETENTION_DAYS, MEMBER_REQUEST_RETENTION_DAYS, PARTNER_RETENTION_DAYS, PASS_RETENTION_DAYS, SENSITIVE_LOG_RETENTION_DAYS, SURVEY_RETENTION_DAYS, VITAL_LOG_RETENTION_DAYS, VITAL_RETENTION_DAYS, WELLNESS_RETENTION_DAYS } from "@openhockey/shared";
 import { runAddressRetention } from "./address-book";
+import { removeFromClub } from "./club-leave";
 import { anonymizeAccount } from "./privacy.controller";
 import { consentStates } from "./sensitive-consent";
 
@@ -46,10 +47,32 @@ const hasClub = (now: Date) => sql`(EXISTS (SELECT 1 FROM club_people cp WHERE c
   OR EXISTS (SELECT 1 FROM ${s.clubInvitations} i WHERE (i.user_id = ${s.users.id} OR lower(i.email) = lower(${s.users.email})) AND i.expires_at > ${now}))`;
 const isDeleted = sql`${s.users.email} LIKE 'deleted+%@invalid'`;
 
-export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; vital: number; vitalLog: number; sensitiveLog: number; health: number; healthLog: number; fitnessStatus: number; videos: number; measures: number; assessments: number; partners: number; passes: number; leftovers: number; partnerContacts: number; addressEntries: number; guardianLinks: number; archived: number; unarchived: number; deactivated: number }
+export interface RetentionResult { audit: number; consents: number; availability: number; announcements: number; attendance: number; surveyRounds: number; wellness: number; load: number; vital: number; vitalLog: number; sensitiveLog: number; health: number; healthLog: number; fitnessStatus: number; videos: number; measures: number; assessments: number; partners: number; passes: number; leftovers: number; partnerContacts: number; addressEntries: number; guardianLinks: number; memberRequests: number; entryConsents: number; membersLeft: number; archived: number; unarchived: number; deactivated: number }
 
 /** v0.9.0 Teil K: abgebrochene Uploads (Status „uploading“) gelten nach so vielen Tagen als aufgegeben. */
 export const VIDEO_UPLOAD_ABANDON_DAYS = 2;
+
+/**
+ * M27 Teil C: Die Mitgliedschaft ist zu Ende und sonst verbindet das Konto nichts mit dem Verein. Der Zugang endete schon um Mitternacht (View
+ * `club_people`); hier enden Dienste, Fahrten, Kalender-Abo und Profil wie beim Entfernen. Ist nur das Modul aus, bleibt alles, wie es ist.
+ * Mit einer offenen Einladung wartet der Lauf, sonst ginge sie verloren.
+ */
+async function leaveAfterMembership(db: Db, now: Date): Promise<number> {
+  const e = s.addressEntries;
+  const gone = and(isNotNull(e.userId), sql`not exists (select 1 from club_people cp where cp.user_id = ${e.userId} and cp.club_id = ${e.clubId})`,
+    sql`not exists (select 1 from member_relations r where r.user_id = ${e.userId} and r.club_id = ${e.clubId})`,
+    sql`not exists (select 1 from club_invitations i where i.user_id = ${e.userId} and i.club_id = ${e.clubId} and i.expires_at > ${now})`);
+  let n = 0;
+  for (const { id } of await db.select({ id: e.id }).from(e).where(gone)) await db.transaction(async (tx) => {
+    const [still] = await tx.select({ id: e.id }).from(e).where(eq(e.id, id)).for("update");
+    const [row] = still ? await tx.select({ userId: e.userId, clubId: e.clubId }).from(e).where(and(eq(e.id, id), gone)) : [];
+    if (!row) return;
+    await removeFromClub(tx, row.userId!, row.clubId, now);
+    await tx.insert(s.auditLog).values({ clubId: row.clubId, actorId: null, action: "role:manage", subject: { op: "membership-ended", userId: row.userId } });
+    n++;
+  });
+  return n;
+}
 
 export async function runRetention(db: Db, now = new Date(), storage?: VideoStorage): Promise<RetentionResult> {
   const auditBefore = new Date(now.getTime() - AUDIT_RETENTION_DAYS * DAY);
@@ -92,6 +115,11 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
 
   // M27: Adressbuch. Einträge ohne Zweck 12 Monate nach dessen Ende, Sorgeberechtigte bis zum 18. Geburtstag.
   const addressBook = await runAddressRetention(db, now);
+
+  // M27 Teil C: entschiedene Anträge 90 Tage nach der Entscheidung, widerrufene Einwilligungen wie bei Spielern (Nachweis).
+  const memberRequests = await db.delete(s.memberRequests).where(lt(s.memberRequests.decidedAt, new Date(now.getTime() - MEMBER_REQUEST_RETENTION_DAYS * DAY))).returning({ id: s.memberRequests.id });
+  const entryConsents = await db.delete(s.entryConsents).where(and(isNotNull(s.entryConsents.revokedAt), lt(s.entryConsents.revokedAt, proofBefore))).returning({ id: s.entryConsents.id });
+  const membersLeft = await leaveAfterMembership(db, now);
 
   // M23: Spielerpässe 12 Monate nach dem letzten gültigen Tag; unbefristete nie automatisch.
   const passes = await db.delete(s.playerPasses)
@@ -235,5 +263,5 @@ export async function runRetention(db: Db, now = new Date(), storage?: VideoStor
       for (const r of clubs.rows) await tx.insert(s.auditLog).values({ clubId: r.club_id, actorId: null, action: "account:deactivate", subject: { userId: id } });
     });
   }
-  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, sensitiveLog: sensitiveLog.length, health, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, assessments: assessments.length, partners: partners.length, passes: passes.length, leftovers, partnerContacts: partnerContacts.length, ...addressBook, archived: archived.length, unarchived: unarchived.length, deactivated };
+  return { audit: audit.length, consents: consents.length, availability: availability.length, announcements: announcements.length, attendance: attendance.length, surveyRounds: surveyRounds.length, wellness: wellness.length, load: load.length, vital, vitalLog: vitalLog.length, sensitiveLog: sensitiveLog.length, health, healthLog: healthLog.length, fitnessStatus: fitnessStatus.length, videos: videoRows.length, measures: measures.length, assessments: assessments.length, partners: partners.length, passes: passes.length, leftovers, partnerContacts: partnerContacts.length, ...addressBook, memberRequests: memberRequests.length, entryConsents: entryConsents.length, membersLeft, archived: archived.length, unarchived: unarchived.length, deactivated };
 }

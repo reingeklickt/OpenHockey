@@ -1,13 +1,14 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { randomBytes, createHash } from "node:crypto";
 import { and, eq, gt, inArray, isNull, lt, lte, sql } from "drizzle-orm";
-import { formatLocal, intlLocale, toLocale, translateServerText, type Locale } from "@openhockey/shared";
+import { formatLocal, intlLocale, toLocale, translateServerText, type Locale, type MemberRequestKind } from "@openhockey/shared";
 import { decryptSecret, isReminderKind, isTestEmail, schema as s, SYSTEM_MAIL_KINDS, type Db } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { pushEnabled, type Config } from "./config";
 import { careerHolders } from "./career-reminder";
 import { formerSince } from "./former";
 import { mailRatePerMinute, type Mail, type SendMail } from "./mailer";
+import { memberRequestMail } from "./member-mail";
 import { renderMail, type MailPayload } from "./mail-texts";
 import { sweepSurveyRounds } from "./survey-rounds";
 import { APP_LINK_KINDS, buildPush, noticePath, type SendPush } from "./push";
@@ -185,6 +186,11 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         return en
           ? mail(`Erasure request (${clubName})`, `Erasure of the data in OpenHockey was requested for ${p.playerName ?? "an athlete"}.\nPlease check (e.g. club membership) and anonymise under ${web}/stammdaten or reply to the person.`)
           : mail(`Löschantrag (${clubName})`, `Für ${p.playerName ?? "einen Athleten"} wurde die Löschung der Daten in OpenHockey beantragt.\nBitte prüfen (z. B. Vereinsmitgliedschaft) und unter ${web}/stammdaten anonymisieren oder der Person antworten.`);
+      case "member_request_received": case "member_request_decided": {
+        // M27 Teil C: Eingangsbestätigung sofort (beim Austritt der Nachweis, dass die Erklärung angekommen ist), später die Entscheidung.
+        const q = n.payload as { request: MemberRequestKind; name: string; on?: string | null; accepted?: boolean; leave?: boolean; note?: string | null };
+        return memberRequestMail(n.kind === "member_request_received", q, clubName, `${web}/konto/mitgliedschaft`, locale, mail);
+      }
       case "office_changed": {
         // M26: Sicherheitshinweis wie beim zweiten Faktor, immer per Mail.
         const q = n.payload as { change?: string; provider?: string };

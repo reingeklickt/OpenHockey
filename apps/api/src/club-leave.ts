@@ -98,6 +98,8 @@ export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: D
     or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
   // M22: Ansprechpersonen eines Partners bleiben als Kontakt, aber ohne Konto.
   await tx.update(s.partnerContacts).set({ userId: null }).where(and(eq(s.partnerContacts.userId, uid), eq(s.partnerContacts.clubId, clubId)));
+  // M27 Teil C (F4): Die Mitgliedschaft im Adressbuch bleibt, gibt aber keinen Zugang mehr. Zurück geht es nur mit einer neuen Einladung.
+  await tx.update(s.addressEntries).set({ userId: null }).where(and(eq(s.addressEntries.userId, uid), eq(s.addressEntries.clubId, clubId)));
   // M12: Lesebestätigungen im Verein haben keinen Zweck mehr. Stimmen bleiben bis zur Löschfrist der Mitteilung (Ergebnis).
   await tx.delete(s.announcementReads).where(and(eq(s.announcementReads.userId, uid),
     inArray(s.announcementReads.announcementId, tx.select({ id: s.announcements.id }).from(s.announcements).where(eq(s.announcements.clubId, clubId)))));

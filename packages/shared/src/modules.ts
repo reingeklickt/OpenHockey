@@ -218,7 +218,13 @@ export const MODULES = {
     default: false,
     tables: ["address_entries", "families", "club_memberships", "membership_areas", "membership_types", "entry_guardians", "address_labels", "entry_labels", "entry_fields", "member_settings", "entry_lists"],
   },
-  member_area: { name: "Mitgliederbereich", description: "Mitglieder sehen und ändern ihre eigenen Angaben.", planned: true, parent: "members" },
+  member_area: {
+    name: "Mitgliederbereich",
+    description: "Mitglieder und Eltern von Mitgliedern unter 18 bekommen auf Einladung ein Konto, sehen ihre Angaben, ändern Anschrift und Kontakt selbst und stellen Anträge, auch auf Austritt.",
+    default: false,
+    parent: "members",
+    tables: ["member_requests", "consent_purposes", "entry_consents"],
+  },
   member_applications: { name: "Aufnahmeantrag", description: "Mitglied werden über ein Online-Formular.", planned: true, parent: "members" },
   member_reports: { name: "Zahlen und Bestandsmeldung", description: "Mitgliederzahlen zum Stichtag und Meldung an den Landessportbund.", planned: true, parent: "members" },
   assessments: {

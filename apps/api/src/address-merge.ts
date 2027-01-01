@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException } from "@nestjs/common";
 import { eq, inArray, sql } from "drizzle-orm";
-import { exportFieldId, mergeRanges, type ActorContext, type DayRange, type MergeField } from "@openhockey/shared";
+import { can, exportFieldId, mergeRanges, type ActorContext, type DayRange, type MergeField } from "@openhockey/shared";
 import { schema as s, type Tx } from "@openhockey/db";
 import { assertChild, dbError, dropSmallFamily, entryRow, mayPlayers } from "./address-write";
 import { invalidInput } from "./http";
@@ -22,6 +22,11 @@ export async function mergeEntries(tx: Tx, a: ActorContext, input: { keepId: str
   // Einen Spieler an einen anderen Eintrag hängen darf nur, wer auch verknüpfen darf.
   if (drop.playerId && !mayPlayers(a)) throw new ForbiddenException();
 
+  // Teil C (F6): Das Konto bekäme Zugang zu allem, was im zusammengeführten Eintrag steht. Wem ein Konto gehört, entscheiden nur Admins.
+  if ((keep.userId ?? drop.userId) && !can(a, "user:invite", { type: "club", clubId: a.clubId }, new Date())) {
+    throw new ForbiddenException("An einem der Einträge hängt ein Konto. Zusammenführen kann sie nur ein Admin.");
+  }
+
   const takes = (f: MergeField) => input.take.includes(f);
   const one = <K extends "birthDate" | "gender" | "email" | "phone" | "memberNumber">(k: K): Entry[K] => (takes(k) ? drop[k] ?? keep[k] : keep[k] ?? drop[k]);
   const hasAddress = (x: Entry) => !!(x.street || x.postalCode || x.city);
@@ -36,6 +41,7 @@ export async function mergeEntries(tx: Tx, a: ActorContext, input: { keepId: str
   await mergePeriods(tx, a, keep.id, drop.id);
   await mergeLabels(tx, keep.id, drop.id);
   await mergeGuardians(tx, keep.id, drop.id);
+  await mergeMemberArea(tx, keep.id, drop.id);
   // Erst löschen: Nummer, Spieler und Konto gibt es je Verein nur einmal.
   await tx.delete(e).where(eq(e.id, drop.id));
   await tx.update(e).set({
@@ -44,6 +50,7 @@ export async function mergeEntries(tx: Tx, a: ActorContext, input: { keepId: str
     // Im Zweifel verborgen: Hat jemand die Anschrift geschützt, darf das Zusammenführen sie nicht öffnen.
     hideAddress: keep.hideAddress || drop.hideAddress,
     inactiveSince: keep.inactiveSince && drop.inactiveSince ? [keep.inactiveSince, drop.inactiveSince].sort()[1]! : null,
+    selfChangedAt: keep.selfChangedAt ?? drop.selfChangedAt,
     createdAt: new Date(Math.min(+keep.createdAt, +drop.createdAt)), updatedAt: new Date(), updatedBySelf: false,
   }).where(eq(e.id, keep.id)).catch((err) => dbError(err));
   await dropSmallFamily(tx, keep.familyId);
@@ -74,6 +81,14 @@ async function mergePeriods(tx: Tx, a: ActorContext, keepId: string, dropId: str
 async function mergeLabels(tx: Tx, keepId: string, dropId: string) {
   await tx.execute(sql`insert into entry_labels (club_id, entry_id, label_id, until) select club_id, ${keepId}::uuid, label_id, until from entry_labels where entry_id = ${dropId}
     on conflict (entry_id, label_id) do update set until = case when entry_labels.until is null or excluded.until is null then null else greatest(entry_labels.until, excluded.until) end`);
+}
+
+/** Anträge und Einwilligungen ziehen mit; was es beim behaltenen Eintrag offen bzw. laufend schon gibt, geht mit dem anderen. */
+async function mergeMemberArea(tx: Tx, keepId: string, dropId: string) {
+  await tx.execute(sql`update member_requests r set entry_id = ${keepId} where r.entry_id = ${dropId} and not (r.status = 'open' and exists (select 1 from member_requests k
+    where k.entry_id = ${keepId} and k.status = 'open' and k.kind = r.kind and k.wanted->>'areaId' is not distinct from r.wanted->>'areaId'))`);
+  await tx.execute(sql`update entry_consents c set entry_id = ${keepId} where c.entry_id = ${dropId} and not (c.revoked_at is null and exists (select 1 from entry_consents k
+    where k.entry_id = ${keepId} and k.revoked_at is null and k.purpose_id = c.purpose_id and k.by_self = c.by_self))`);
 }
 
 async function mergeGuardians(tx: Tx, keepId: string, dropId: string) {

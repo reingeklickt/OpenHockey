@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { can, entryFieldValue, type ActorContext } from "@openhockey/shared";
 import { isMinor, schema as s, type Db, type Tx } from "@openhockey/db";
 import { invalidInput, pgCode } from "./http";
@@ -39,6 +39,29 @@ export async function assertPlayer(tx: Tx, a: ActorContext, playerId: string) {
   if (!mayPlayers(a)) throw new ForbiddenException();
   const [p] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).for("share");
   if (!p) throw new NotFoundException();
+}
+
+/**
+ * Name oder Geburtsdatum ändern. Ergebnis: was am Eintrag zu setzen ist. F1: Bei einem verknüpften Spieler ist er die Quelle; ohne `player:manage`
+ * ließen sich hier sonst Altersklassen und Einwilligungsgrenzen verschieben.
+ */
+export async function writePerson(tx: Tx, a: ActorContext, x: Entry, person: { firstName?: string; lastName?: string; birthDate?: string | null }) {
+  if (!x.playerId) return person;
+  if (!mayPlayers(a)) throw new ForbiddenException();
+  const { birthDate: born, ...names } = person;
+  if (born === null) throw invalidInput("Ein Athlet braucht ein Geburtsdatum");
+  await tx.update(s.players).set({ ...names, ...(born ? { birthDate: born } : {}) }).where(eq(s.players.id, x.playerId)).catch((err) => dbError(err));
+  await tx.insert(s.auditLog).values({ clubId: a.clubId, actorId: a.userId, action: "player:manage", subject: { op: "update", playerId: x.playerId, fields: Object.keys(person) } });
+  return {};
+}
+
+/** Endet mit `day` die letzte Mitgliedschaft, enden auch laufende Abteilungen an diesem Tag; spätere fallen weg. */
+export async function endAreas(tx: Tx, entryId: string, day: string) {
+  const m = s.clubMemberships, x = s.membershipAreas;
+  const [later] = await tx.select({ id: m.id }).from(m).where(and(eq(m.entryId, entryId), or(isNull(m.validTo), sql`${m.validTo} > ${day}`))).limit(1);
+  if (later) return;
+  await tx.delete(x).where(and(eq(x.entryId, entryId), sql`${x.validFrom} > ${day}`));
+  await tx.update(x).set({ validTo: day }).where(and(eq(x.entryId, entryId), or(isNull(x.validTo), sql`${x.validTo} > ${day}`)));
 }
 
 /** Eine archivierte Mitgliedsart bleibt an vorhandenen Zeiträumen, neue bekommen sie nicht mehr. */

@@ -19,6 +19,9 @@ export const hasPurpose = (entryId: SQL | unknown, today: SQL | string): SQL => 
   OR EXISTS (SELECT 1 FROM entry_guardians pg JOIN address_entry_people pc ON pc.id = pg.child_entry_id JOIN club_memberships cm ON cm.entry_id = pg.child_entry_id
     WHERE pg.guardian_entry_id = ${entryId} AND ${isMinor(sql`pc.birth_date`, today)} AND (cm.valid_to IS NULL OR cm.valid_to >= ${today}::date)))`;
 
+/** Ist der Mitgliederbereich im Verein an? Dieselbe Bedingung steht im View `club_people` (Migration 0070). */
+export const MEMBER_AREA_ON = (clubId: SQL): SQL => sql`(select count(*) from club_modules cm where cm.club_id = ${clubId} and cm.module_id in ('members', 'member_area') and cm.enabled) = 2`;
+
 const DEFAULT_TYPES = ["Aktiv", "Passiv", "Ehrenmitglied", "Fördermitglied"];
 const DEFAULT_LABELS = ["Spender", "Sponsor", "Lieferant"];
 

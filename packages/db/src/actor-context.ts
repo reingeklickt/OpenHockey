@@ -44,6 +44,8 @@ export async function loadActorContext(db: Db | Tx, userId: string, clubId: stri
 
   const modules = await loadModules(db, clubId);
   const { groupIds, groupGrants } = await loadGroupGrants(db, userId, clubId, modules.has("groups"));
+  const memberEntryIds = modules.has("member_area") ? (await db.select({ id: s.memberRelations.entryId }).from(s.memberRelations)
+    .where(and(eq(s.memberRelations.userId, userId), eq(s.memberRelations.clubId, clubId)))).map((r) => r.id) : [];
   const [account] = await db.select({ mfa: s.users.twoFactorEnabled }).from(s.users).where(eq(s.users.id, userId));
 
   const ms = await membershipsFor([...links.map((l) => l.player.id), ...own.map((p) => p.id)]);
@@ -75,6 +77,7 @@ export async function loadActorContext(db: Db | Tx, userId: string, clubId: stri
     parentProxyAgeLimit: settings?.parentProxyAgeLimit ?? 16,
     groupGrants,
     groupIds,
+    memberEntryIds,
     modules,
     playerSubgroups,
     mfaMissing: !opts.ignoreMfa && mfaEnforced() && !account?.mfa && MFA_MODULES.some((m) => modules.has(m)),

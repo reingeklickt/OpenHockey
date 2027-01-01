@@ -7,7 +7,7 @@ type Q = Db | Tx;
 
 /**
  * M11: Wer gehört zu welchem Verein: eine Quelle, der View `club_people` (Migration 0017). Zählt Vereinsrolle, Trainerstab,
- * laufende Elternverknüpfung, eigenen Spieler und laufende Gruppenmitgliedschaft. AuthGuard und „Person im Verein?“ lesen nur hieraus.
+ * laufende Elternverknüpfung, eigenen Spieler, laufende Gruppenmitgliedschaft und (Modul `member_area`, Migration 0070) laufende Mitgliedschaft. AuthGuard und „Person im Verein?“ lesen nur hieraus.
  */
 export async function clubsOf(q: Q, userId: string): Promise<string[]> {
   const r = await q.execute(sql`select distinct club_id from club_people where user_id = ${userId}`);
