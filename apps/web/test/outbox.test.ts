@@ -314,3 +314,98 @@ describe("outbox bei Speicherfehlern", () => {
     expect(await list("s")).toMatchObject([{ failed: { status: 409 } }]);
   });
 });
+
+// Ein anderes Fenster hat das Löschen schon gesendet und ist zu, bevor es Bescheid geben konnte: Der Server antwortet 404.
+it("outbox.flush meldet auch ein schon erledigtes Löschen als gesendet, damit die Seite den alten Wert nicht weiter zeigt", async () => {
+  await reset();
+  await enqueue("g", "a", { method: "DELETE", path: "/a?revision=1" });
+  onSend = async () => { throw new ApiError(404, "fehlt"); };
+  expect((await flush("g")).sent.map((x) => x.id)).toEqual(["a"]);
+  expect(await list("g")).toEqual([]);
+  await reset();
+});
+
+// #428: Die Wartezeit gilt auch nach dem Neuladen und in anderen Fenstern desselben Geräts (je Fenster ein eigenes Modul, gemeinsamer Speicher).
+describe("outbox: Wartezeit über Fenster und Neuladen", () => {
+  const openWindow = async () => { vi.resetModules(); return { ...(await import("../lib/outbox")), ApiError: (await import("../lib/api")).ApiError }; };
+  let saved: Map<string, string>;
+  beforeEach(async () => {
+    await reset();
+    saved = new Map();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k),
+    });
+    vi.useFakeTimers({ toFake: ["Date"], now: 1_000_000 });
+  });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  const put = (id: string) => enqueue("p", id, { method: "PUT", path: `/${id}`, body: {} });
+
+  it("sendet nach 10 und 59 s aus keinem Fenster, danach der Reihe nach", async () => {
+    const a = await openWindow();
+    await put("a");
+    onSend = async () => { throw new a.ApiError(429, "zu viel", undefined, 60_000); };
+    expect((await a.flush("p")).waitUntil).toBe(1_060_000);
+    onSend = null; sent.length = 0;
+    const b = await openWindow();
+    for (const t of [1_010_000, 1_059_000]) {
+      vi.setSystemTime(t);
+      await put(`neu${t}`);
+      for (const w of [a, b, await openWindow()]) expect(await w.flush("p")).toMatchObject({ attempted: false, waitUntil: 1_060_000 });
+    }
+    expect(sent).toEqual([]);
+    vi.setSystemTime(1_060_000);
+    expect((await b.flush("p")).waitUntil).toBeUndefined();
+    expect(sent).toEqual(["/a", "/neu1010000", "/neu1059000"]);
+    expect(saved.size).toBe(0);
+  });
+
+  it("zählt Störungen nach dem Neuladen weiter, andere Bereiche senden", async () => {
+    onSend = async (path) => { if (path !== "/q") throw new (await import("../lib/api")).ApiError(503, "gestört"); };
+    await put("a");
+    expect((await (await openWindow()).flush("p")).waitUntil).toBe(1_010_000);
+    vi.setSystemTime(1_010_000);
+    const w = await openWindow();
+    expect((await w.flush("p")).waitUntil).toBe(1_030_000);
+    await enqueue("q", "q", { method: "PUT", path: "/q", body: {} });
+    expect((await w.flush("q")).sent).toHaveLength(1);
+    // Eine Stunde nach der letzten Störung beginnt die Wartezeit wieder bei 10 s.
+    vi.setSystemTime(1_030_000 + 3_600_001);
+    expect((await w.flush("p")).waitUntil).toBe(1_030_000 + 3_600_001 + 10_000);
+  });
+
+  it("ein laufendes Senden hält an, sobald ein anderes Fenster pausiert, und hebt die Pause nicht auf", async () => {
+    const a = await openWindow(), b = await openWindow();
+    await put("a"); await put("b");
+    onSend = async (path) => {
+      if (path !== "/a") return;
+      await enqueue("p", "c", { method: "PUT", path: "/c", body: {} });
+      onSend = async () => { throw new a.ApiError(429, "zu viel", undefined, 60_000); };
+      await a.flush("p");
+      onSend = null;
+    };
+    const r = await b.flush("p");
+    expect(r.sent.map((x) => x.id)).toEqual(["a"]);
+    expect(r.waitUntil).toBe(1_060_000);
+    expect((await a.flush("p")).attempted).toBe(false);
+  });
+
+  it("unbrauchbare oder zu lange gespeicherte Angaben halten das Senden nicht auf", async () => {
+    for (const v of ["kaputt", "null", "{}", JSON.stringify({ until: 1_000_000 + 2 * 3_600_000, count: 1 })]) {
+      saved.set("openhockey-pause|p", v);
+      await put("a");
+      expect((await (await openWindow()).flush("p")).sent).toHaveLength(1);
+    }
+  });
+
+  it("ohne nutzbaren Speicher gilt die Pause weiter in diesem Fenster", async () => {
+    const fail = () => { throw new DOMException("gesperrt", "SecurityError"); };
+    vi.stubGlobal("localStorage", { getItem: fail, setItem: fail, removeItem: fail });
+    const a = await openWindow();
+    await put("a");
+    onSend = async () => { throw new a.ApiError(429, "zu viel", undefined, 60_000); };
+    await a.flush("p");
+    expect(await a.flush("p")).toMatchObject({ attempted: false, waitUntil: 1_060_000 });
+    vi.setSystemTime(1_060_000); onSend = null;
+    expect((await a.flush("p")).sent).toHaveLength(1);
+  });
+});
