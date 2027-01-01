@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common";
-import { and, eq, gt, inArray, isNull, lt, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, lte, DrizzleQueryError } from "drizzle-orm";
 import { isOfficeProvider, OFFICE_NAMES, OFFICE_PROVIDERS, OFFICE_SECRET_WARN_DAYS, OFFICE_SESSION_HOURS, type OfficeProviderId } from "@openhockey/shared";
 import { clubAdminIds, clubsOf, decryptSecret, encryptSecret, enqueueSystemMail, loadModules, schema as s, type Db, type Tx } from "@openhockey/db";
 import { newSecrets, type OfficeAnswer, type OfficeClient, type OfficePerson, type OfficeProviders, type OfficeSecrets } from "./adapters/office/oidc";
@@ -14,7 +14,8 @@ export type OfficeAccount = typeof s.officeAccounts.$inferSelect;
 
 const log = new Logger("Vereinskonto");
 /** Störungen gehören ins Protokoll des Servers (ohne Personendaten); die Person sieht nur einen allgemeinen Satz. */
-export const logOfficeProblem = (e: unknown) => log.warn(e instanceof Error ? e.message : "Fehler");
+// Bei Datenbankfehlern nur die Art: Die Meldung enthält die Werte der Abfrage, also auch Adressen und Kennungen.
+export const logOfficeProblem = (e: unknown) => log.warn(e instanceof DrizzleQueryError ? "DrizzleQueryError" : e instanceof Error ? e.message : "Fehler");
 
 /** Diese eine Adresse trägt der Verein beim Anbieter ein. */
 export const officeRedirectUri = (webUrl: string) => `${webUrl.replace(/\/+$/, "")}/anmelden/vereinskonto`;
