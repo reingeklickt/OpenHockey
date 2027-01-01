@@ -17,6 +17,7 @@ Die Vorlage ist [docker/portainer-stack.yml](../docker/portainer-stack.yml). Auf
    |---|---|
    | `OPENHOCKEY_HOST` | Adresse ohne `https://`, z. B. `openhockey-test.example.org` (Pflicht) |
    | `OPENHOCKEY_TAG` | optional, `main` (Voreinstellung, aktueller Stand) oder eine Version, die es als Image gibt |
+   | `TEST_ROLE_SWITCH` | optional, Rollen wechseln (siehe unten), Voreinstellung `1`, `0` schaltet es aus |
    | `TRAEFIK_NETWORK` | optional, Docker-Netz von Traefik, Voreinstellung `traefik-net` |
    | `TRAEFIK_ENTRYPOINT` | optional, HTTPS-Eingang von Traefik, Voreinstellung `websecure` |
    | `TRAEFIK_CERTRESOLVER` | optional, Zertifikatsdienst in Traefik, Voreinstellung `letsencrypt` |
@@ -27,6 +28,11 @@ Die Vorlage ist [docker/portainer-stack.yml](../docker/portainer-stack.yml). Auf
 
 1. Den Einrichtungscode im Protokoll des Containers `api` ablesen (Zeile „Einrichtungscode“).
 2. Die Adresse öffnen, den Code eingeben, **Testverein** wählen, [testdaten/testverein.json](../testdaten/testverein.json) hochladen und ein Passwort für die Testkonten festlegen. Das System ist aus dem Internet erreichbar, also kein einfaches Passwort. Mehr dazu: [Testverein-Datei.md](Testverein-Datei.md).
+
+**Rollen wechseln:** Wer als Admin angemeldet ist, sieht über jeder Seite die Zeile „Testsystem“. Dort eine Rolle wählen (Cheftrainer, Betreuer, Eltern, Spieler, eine Gruppe …) und die App zeigt sofort dieselbe Seite aus Sicht eines Kontos mit dieser Rolle, ohne Passwort. Unter „Konto“ lässt sich eine andere Person derselben Rolle wählen, „Zurück zu …“ führt ins eigene Konto.
+- Alles ist echt: Zusagen, Mitteilungen und Einwilligungen gehören dem gewählten Konto. Jeder Wechsel steht im Audit-Log.
+- Es geht nur in Konten von Vereinen, in denen man selbst Admin ist. Hat das eigene Konto einen zweiten Faktor, gilt er auch im Testkonto.
+- Der Schalter heißt `TEST_ROLE_SWITCH` und ist sonst überall aus. Lokal: `TEST_ROLE_SWITCH=1 pnpm --filter @openhockey/api dev`. **Nie bei einem echten Verein einschalten:** Admins könnten damit Gesundheitsdaten lesen, die sie nicht sehen dürfen.
 
 **Mails ansehen:** `https://<Adresse>/mailpit/`, Benutzer `test`, das Passwort steht im Protokoll des Containers `secrets`.
 

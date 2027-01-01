@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spielerpässe, Karriere-Einträge, Anschlüsse und eingelesene Karrieredateien sowie Spalten für weitere Vereinsfarben und die Erinnerung an die Karrieredatei.
+Sieben Migrationen (0059 bis 0065) ergänzen nur: Tabellen für Vereinslogo, Spielerpässe, Karriere-Einträge, Anschlüsse und eingelesene Karrieredateien sowie Spalten für weitere Vereinsfarben, die Erinnerung an die Karrieredatei und den Rollenwechsel im Testsystem.
 
 ### Neu
 - **Karriere und Karrieredatei**: Im Spielerprofil stehen Erfolge und Stationen, auch aus anderen Vereinen. Familie, Spieler und Admins laden die Karrieredatei herunter (Stationen, Saisonstatistik, Leistungstests, Erfolge; ohne Gesundheit, Körpermaße und Einschätzungen) und geben sie beim Vereinswechsel selbst weiter. Im neuen Verein liest die Familie oder der Verein sie ein: erst Vorschau, dann übernehmen. Frühere Vereine stehen danach mit dem Hinweis „nicht geprüft“ im Profil und zählen nie in Teamstatistik oder Richtwerte. Format: [docs/Karrieredatei.md](docs/Karrieredatei.md).
@@ -13,6 +13,8 @@ Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spie
 - **Spielerpass**: Im Spielerprofil stehen Verband, Passnummer und Gültigkeit, auch mehrere Pässe je Spieler. Kaderverantwortliche und Admins pflegen sie dort, Admins auch per CSV („Daten importieren“ → „Spielerpässe“). Trainerstab und die eigene Familie sehen sie, andere Familien nie. Der Kader weist auf fehlende und abgelaufene Pässe hin, sobald ein Team Pässe pflegt. Gruppen brauchen dafür das neue Recht „Spielerpass sehen“.
 
 - **Anschlüsse an Verbandssysteme (vorbereitet)**: Der Kern steht, ein Verbandssystem ist noch nicht eingebaut. Solange keins dabei ist, steht der Bereich „Anschlüsse“ als geplant in den Einstellungen. Später hinterlegt der Verein dort eigene Zugangsdaten und ordnet Teams zu, auch für mehrere Verbände gleichzeitig. Neue Spiele, Verlegungen und Ergebnisse kommen als Vorschlag unter „Spiele“, der Trainerstab übernimmt oder verwirft sie.
+
+- **Rollen wechseln im Testsystem**: Admins sehen in Testsystemen über jeder Seite, als wen sie gerade unterwegs sind, und wechseln ohne Passwort in eine andere Rolle und zurück. Nur mit `TEST_ROLE_SWITCH=1`, sonst gibt es die Funktion nicht. Anleitung: [docs/Teststack-Portainer.md](docs/Teststack-Portainer.md).
 
 ### Geändert
 - Werden mehrere Spiele auf einmal geändert, bekommen Familien eine gesammelte Nachricht statt einer je Spiel.

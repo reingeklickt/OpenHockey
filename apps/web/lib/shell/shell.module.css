@@ -107,7 +107,7 @@ a.sideLink:hover { background: color-mix(in srgb, var(--c-text) 6%, transparent)
 
 /* M13 (D2, Nico 16.12.): Drucken oder als PDF sichern. Navigation weg, schwarz auf weiß, volle Breite. */
 @media print {
-  .sidebar, .toolbar, .tabbar { display: none !important; }
+  .sidebar, .toolbar, .tabbar, .roleSwitch { display: none !important; }
   .shell { display: block !important; padding: 0 !important; }
   .content { max-width: none; padding: 0; }
   .printHead { display: block; margin-bottom: var(--space-lg); }
@@ -149,3 +149,13 @@ a.menuButton[aria-current="page"] { background: var(--c-soft); color: var(--c-so
 /* Usability-Review U7: Zurück-Link über dem Seitentitel (44 px Tippfläche, Vereinsfarbe nur als Link). */
 .back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: calc(-1 * var(--space-md)) 0 0 calc(-1 * var(--space-xs)); color: var(--c-link); font-weight: 600; text-decoration: none; }
 .back:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Nur Testsysteme: Rolle wechseln. Warnfläche, damit niemand sie mit dem Betrieb verwechselt. */
+.roleSwitch {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: 0 0 var(--space-lg); padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg); background: var(--c-warning-bg); color: var(--c-text); font-size: 14px;
+}
+.roleSwitch > strong { color: var(--c-warning); }
+.roleSwitch label { display: flex; align-items: center; gap: var(--space-sm); flex: 1 1 200px; min-width: 0; font-weight: 600; }
+.roleSwitch select { flex: 1; min-width: 0; width: auto; }
+.roleSwitch p { flex-basis: 100%; margin: 0; }

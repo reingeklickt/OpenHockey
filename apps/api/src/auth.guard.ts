@@ -23,6 +23,8 @@ export interface SignedInRequest {
   headers: IncomingHttpHeaders;
   user: { id: string; twoFactorEnabled?: boolean | null };
   sessionId: string;
+  /** Rollenwechsel im Testsystem: Sitzung der Admin-Person, sonst `null`. */
+  switchedFrom: string | null;
   /** Alle Vereine der Person, auch ohne gewählten Verein. */
   clubs: string[];
   actor: ActorContext | null;
@@ -50,9 +52,11 @@ export class AuthGuard implements CanActivate {
     // Mehrere Vereine ohne Header: kein Kontext. /me funktioniert (liefert die Vereinsliste), alles andere antwortet 400 (requireActor).
     req.user = user;
     req.sessionId = session.session.id;
+    const switchedFrom = session.session.switchedFrom ?? null;
+    req.switchedFrom = switchedFrom;
     req.clubs = clubs;
     req.needsClubChoice = !clubId && clubs.length > 1;
-    req.actor = clubId ? await loadActorContext(this.db, user.id, clubId) : null;
+    req.actor = clubId ? await loadActorContext(this.db, user.id, clubId, { ignoreMfa: !!switchedFrom && await this.hasSecondFactor(switchedFrom) }) : null;
     // M11: Endpunkte eines ausgeschalteten Moduls gibt es für diesen Verein nicht (Daten bleiben erhalten).
     const mod = this.reflector.getAllAndOverride<ModuleId | undefined>(MODULE_KEY, [ctx.getHandler(), ctx.getClass()]);
     if (mod && req.actor && !req.actor.modules.has(mod)) throw new NotFoundException(MODULE_OFF_TEXT);
@@ -64,6 +68,12 @@ export class AuthGuard implements CanActivate {
       if (!team) throw new NotFoundException();
     }
     return true;
+  }
+
+  /** Rollenwechsel im Testsystem: Der zweite Faktor der Admin-Person zählt auch im Testkonto, sonst ruhten dort Rechte. */
+  private async hasSecondFactor(sessionId: string): Promise<boolean> {
+    const [u] = await this.db.select({ on: s.users.twoFactorEnabled }).from(s.sessions).innerJoin(s.users, eq(s.users.id, s.sessions.userId)).where(eq(s.sessions.id, sessionId));
+    return !!u?.on;
   }
 
   /** Vereine der Person aus der einen Quelle `club_people` (Rolle, Trainerstab, laufende Elternverknüpfung, eigener Spieler, laufende Gruppe). */

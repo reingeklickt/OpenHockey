@@ -45,6 +45,11 @@ const schema = z.object({
   ENABLE_API_DOCS: z.string().optional(),
   /** Nur für automatische Oberflächentests (E2E): schaltet die Ratenbegrenzung der Anmeldung aus. In Produktion verboten. */
   DISABLE_RATE_LIMIT: z.string().optional().transform((v) => v === "1"),
+  /**
+   * Nur für Testsysteme mit erfundenen Daten: Admins wechseln ohne Passwort in die Konten ihres Vereins (role-switch.ts). Auch in
+   * Produktion möglich, weil Testsysteme so laufen; nie für einen echten Verein, sonst lesen Admins fremde Gesundheitsdaten.
+   */
+  TEST_ROLE_SWITCH: z.string().optional().transform((v) => v === "1"),
   /** #171: Nur für automatische Tests: Adresse eines Nachbaus statt des echten Fitness-Anbieters. In Produktion verboten. */
   FITNESS_TEST_CLOUD_URL: z.string().url().optional(),
   /** M23: Nur für automatische Tests: Adresse eines nachgebauten Verbandssystems. In Produktion verboten. */
