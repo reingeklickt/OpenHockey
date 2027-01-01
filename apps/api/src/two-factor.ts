@@ -11,6 +11,7 @@ import { clubsOf, enqueueSystemMail, schema as s, type Db, type Tx } from "@open
 import type { Auth } from "./auth";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import { parse } from "./http";
+import { AccountRoute } from "./module-key";
 import { AUTH, DB } from "./tokens";
 
 /** Was am zweiten Faktor geändert wurde: `on` eingerichtet, `off` selbst abgeschaltet, `codes` neue Codes, `reset` vom Verein oder Server zurückgesetzt. */
@@ -65,6 +66,7 @@ const cookieHeader = (set: string[]) => new Headers({ cookie: set.map((c) => c.s
 @ApiTags("me")
 @Controller("me/two-factor")
 @UseGuards(AuthGuard)
+@AccountRoute()
 export class TwoFactorController {
   constructor(@Inject(DB) private readonly db: Db, @Inject(AUTH) private readonly auth: Auth) {}
 

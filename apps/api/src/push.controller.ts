@@ -6,6 +6,7 @@ import { encryptSecret, schema as s, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
 import { parse } from "./http";
+import { AccountRoute } from "./module-key";
 import { isAllowedPushEndpoint } from "./push";
 import { CONFIG, DB } from "./tokens";
 
@@ -17,6 +18,7 @@ const b64url = (bytes: number) => z.string().max(200).regex(/^[A-Za-z0-9_-]+$/).
 @ApiTags("push")
 @Controller()
 @UseGuards(AuthGuard)
+@AccountRoute()
 export class PushController {
   constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 

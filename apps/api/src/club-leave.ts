@@ -86,6 +86,8 @@ export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: D
   if (own.length) await tx.update(s.parentPlayerLinks).set({ playerOptIn: false }).where(inArray(s.parentPlayerLinks.playerId, own.map((p) => p.id)));
   await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.userId, uid), eq(s.clubInvitations.clubId, clubId)));
   await tx.delete(s.calendarFeeds).where(and(eq(s.calendarFeeds.userId, uid), eq(s.calendarFeeds.clubId, clubId)));
+  // M26: Verknüpfung mit dem Vereinskonto; Sitzungen darüber enden mit ihr.
+  await tx.delete(s.officeIdentities).where(and(eq(s.officeIdentities.userId, uid), eq(s.officeIdentities.clubId, clubId)));
   // M10: Kontaktdaten, Freigaben und Lizenzen gehören zum Verein und enden mit ihm.
   await tx.delete(s.personProfiles).where(and(eq(s.personProfiles.userId, uid), eq(s.personProfiles.clubId, clubId)));
   // M11: laufende Amtszeiten im Verein enden jetzt (Historie bleibt als Vereinsgeschichte, Rechte enden sofort).

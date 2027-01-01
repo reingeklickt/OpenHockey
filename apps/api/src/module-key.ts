@@ -16,3 +16,11 @@ export function assertModule(a: ActorContext, id: ModuleId) {
   if (!a.modules.has(id)) throw new NotFoundException(MODULE_OFF_TEXT);
 }
 
+export const ACCOUNT_KEY = "openhockey:account";
+
+/**
+ * M26: Endpunkt (Methode oder ganzer Controller) betrifft das ganze Konto über alle Vereine. Eine Anmeldung mit dem Vereinskonto gilt nur
+ * für einen Verein und kommt hier nicht hinein. `office-session.test.ts` verlangt die Angabe an jeder Route ohne Vereinskontext.
+ */
+export const AccountRoute = () => SetMetadata(ACCOUNT_KEY, true);
+export const PASSWORD_ONLY_TEXT = "Dafür bitte mit dem Passwort anmelden. Die Anmeldung mit dem Vereinskonto gilt nur für diesen Verein.";

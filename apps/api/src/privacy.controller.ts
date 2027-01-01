@@ -16,6 +16,7 @@ import type { Auth } from "./auth";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import { assertNotLastAdmin, releaseFutureDuties } from "./club-leave";
 import { parse, requireActor, uuidPipe } from "./http";
+import { AccountRoute } from "./module-key";
 import { lineupsOfPlayer } from "./games.controller";
 import { assessmentScoresOf } from "./assessments.controller";
 import { careerEntriesOf, careerSectionsOf } from "./career";
@@ -70,6 +71,9 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   // Die Kontozeile bleibt (anonymisiert), deshalb greift ON DELETE CASCADE hier nicht.
   await tx.delete(s.calendarFeeds).where(eq(s.calendarFeeds.userId, uid));
   await tx.delete(s.personProfiles).where(eq(s.personProfiles.userId, uid));
+  await tx.delete(s.officeIdentities).where(eq(s.officeIdentities.userId, uid)); // M26
+  await tx.delete(s.officeStates).where(eq(s.officeStates.userId, uid));
+  await tx.update(s.officeAccounts).set({ updatedBy: null }).where(eq(s.officeAccounts.updatedBy, uid));
   await tx.update(s.fitnessConnections).set({ connectedBy: null }).where(eq(s.fitnessConnections.connectedBy, uid));
   await tx.update(s.clubExtensions).set({ enabledBy: null }).where(eq(s.clubExtensions.enabledBy, uid));
   await tx.delete(s.extensionLaunches).where(eq(s.extensionLaunches.userId, uid));
@@ -435,6 +439,7 @@ export class PrivacyController {
 
   /** Auskunft zum eigenen Konto (über alle Vereine). Braucht keinen Vereinskontext. */
   @Get("me/export")
+  @AccountRoute()
   async exportMe(@Req() req: any, @Res() res: Response) {
     const uid: string = req.user.id;
     const [u] = await this.db.select().from(s.users).where(eq(s.users.id, uid));
@@ -454,6 +459,9 @@ export class PrivacyController {
     // Nie der Token (liegt nur als Hash vor und wäre ohnehin wertlos).
     const calendarFeeds = await this.db.select({ club: s.clubs.name, createdAt: s.calendarFeeds.createdAt, lastFetchedAt: s.calendarFeeds.lastFetchedAt })
       .from(s.calendarFeeds).innerJoin(s.clubs, eq(s.clubs.id, s.calendarFeeds.clubId)).where(eq(s.calendarFeeds.userId, uid));
+    // M26: Verknüpfungen mit dem Vereinskonto, samt der Kennung beim Anbieter.
+    const officeAccounts = await this.db.select({ club: s.clubs.name, provider: s.officeIdentities.provider, account: s.officeIdentities.label, providerUserId: s.officeIdentities.subject, linkedAt: s.officeIdentities.linkedAt, lastUsedAt: s.officeIdentities.lastUsedAt })
+      .from(s.officeIdentities).innerJoin(s.clubs, eq(s.clubs.id, s.officeIdentities.clubId)).where(eq(s.officeIdentities.userId, uid));
     const consentsGiven = await this.db.select({ forFirstName: s.players.firstName, purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
       .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.guardianUserId, uid));
     const auditEvents = await this.db.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog).where(eq(s.auditLog.actorId, uid)).orderBy(desc(s.auditLog.at)).limit(EXPORT_LIMIT);
@@ -486,7 +494,7 @@ export class PrivacyController {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush, twoFactorEnabled: u!.twoFactorEnabled },
-      clubRoles: roles, staff, groups, children, contacts, partnerContacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, consentsGiven, auditEvents,
+      clubRoles: roles, staff, groups, children, contacts, partnerContacts, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, officeAccounts, consentsGiven, auditEvents,
       announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });
   }
@@ -574,6 +582,7 @@ export class PrivacyController {
    * Name und E-Mail weg, keine Anmeldung mehr möglich, alle Verknüpfungen und Geräte entfernt, E-Mail im Audit geschwärzt.
    */
   @Post("me/delete")
+  @AccountRoute()
   @UseGuards(ThrottlerGuard) // begrenzt das Raten des Passworts mit einer fremden, angemeldeten Sitzung (Grenzen in app.module.ts)
   async deleteMe(@Body() body: unknown, @Req() req: any) {
     const { password } = parse(accountDeleteSchema, body);

@@ -259,8 +259,8 @@ export class ReleaseError extends Error {
  * Mails, die unabhängig von `notify_email` rausgehen (Einladungen, Hinweise an Admins). Nur Kanal Mail.
  * Die Zeile enthält nie einen Token: Links erzeugt der Worker erst beim Versand.
  */
-export type SystemMailKind = "invite_new" | "invite_existing" | "invite_notice" | "erasure_request" | "consent_revoked" | "carpool_cancelled" | "helper_freed" | "age_limit_notice" | "mfa_changed" | "sensitive_grant" | "connection_failed" | "career_reminder";
-export const SYSTEM_MAIL_KINDS: ReadonlySet<string> = new Set<SystemMailKind>(["invite_new", "invite_existing", "invite_notice", "erasure_request", "consent_revoked", "carpool_cancelled", "helper_freed", "age_limit_notice", "mfa_changed", "sensitive_grant", "connection_failed", "career_reminder"]);
+export type SystemMailKind = "invite_new" | "invite_existing" | "invite_notice" | "erasure_request" | "consent_revoked" | "carpool_cancelled" | "helper_freed" | "age_limit_notice" | "mfa_changed" | "sensitive_grant" | "connection_failed" | "career_reminder" | "office_changed" | "office_secret_expires";
+export const SYSTEM_MAIL_KINDS: ReadonlySet<string> = new Set<SystemMailKind>(["invite_new", "invite_existing", "invite_notice", "erasure_request", "consent_revoked", "carpool_cancelled", "helper_freed", "age_limit_notice", "mfa_changed", "sensitive_grant", "connection_failed", "career_reminder", "office_changed", "office_secret_expires"]);
 
 /** Hinweise eines abschaltbaren Moduls. Ist es aus, entfallen sie: Der Link führte auf eine Seite ohne Dienst oder Fahrt. */
 const KIND_MODULE: Readonly<Record<string, ModuleId>> = {

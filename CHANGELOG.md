@@ -11,6 +11,8 @@ Eine Migration (0065) ergänzt nur eine Spalte für den Rollenwechsel im Testsys
 - **Grundmodule und mehr Schalter**: Helferdienste, Fahrgemeinschaften und Teamwechsel lassen sich je Verein abschalten, Standard ist an. Dann fehlen auch die Erinnerungen und Hinweise dazu; gespeicherte Daten bleiben. Sechs Grundmodule, ohne die kein Verein arbeiten kann, stehen als eigener Bereich oben in der Modulliste ([docs/Grundmodule.md](docs/Grundmodule.md)).
 - **Protokoll der Verwaltung**: Wer hat wann Rollen, Teams, Spieler, Module oder Einstellungen geändert, nach Bereich filterbar und als CSV. Nur für Admins; Zusagen, Anwesenheit, Gesundheits- und Leistungsdaten stehen nicht darin. Einladungen stehen mit dem eingetragenen Namen darin. Jeder Download wird selbst protokolliert.
 - **Seite je Person**: Konto, Rollen, Teams, Kinder, Gruppen und die letzten Änderungen an dieser Person an einer Stelle.
+- **Anmeldung mit dem Vereinskonto**: Vereine mit Google Workspace oder Microsoft 365 schalten das neue Modul „Vereinskonto“ ein (Standard aus). Wer dort ein Konto hat, verknüpft es unter „Mein Konto“ und meldet sich damit an. Das gilt nur für diesen Verein und 24 Stunden, der zweite Faktor bleibt, das Passwort auch. Mit echten Konten der Anbieter noch nicht erprobt. Anleitung: [docs/Vereinskonto.md](docs/Vereinskonto.md).
+- **Mailversand über Google Workspace**: Anleitung in [docs/Betrieb.md](docs/Betrieb.md#google-workspace-einrichten).
 
 ### Geändert
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.

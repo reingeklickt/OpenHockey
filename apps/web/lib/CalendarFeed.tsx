@@ -2,7 +2,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { CalendarSync, Copy } from "lucide-react";
-import { api, fmt } from "./api";
+import { api, fmt, type Me } from "./api";
+import { PasswordOnly } from "./OfficeLink";
 import { Actions, Button, Notice, Section, Surface, WhoSees } from "./ui";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import ui from "./ui/ui.module.css";
@@ -14,7 +15,7 @@ interface FeedInfo { enabled: boolean; canEditClub: boolean; exists: boolean; cr
  * Kalender-Abo (M6): geheimer Link für Google, Apple oder Outlook. Der Link wird nur direkt nach dem Erzeugen gezeigt
  * (der Server kennt nur einen Hash). Wer ihn verliert, erzeugt einen neuen; der alte gilt dann nicht mehr.
  */
-export function CalendarFeed({ tz }: { tz: string }) {
+export function CalendarFeed({ me, tz }: { me: Me; tz: string }) {
   const t = useTranslations("kalenderAbo");
   const [info, setInfo] = useState<FeedInfo | null>(null);
   const [link, setLink] = useState<{ url: string; webcalUrl: string } | null>(null);
@@ -41,6 +42,7 @@ export function CalendarFeed({ tz }: { tz: string }) {
         ) : (
           <>
             <p className={s.text}>{t("dieTermineDeinerTeams")}</p>
+            <PasswordOnly me={me} />
             {link && (
               <div className={s.part}>
                 <div className={ui.field}>
@@ -59,7 +61,7 @@ export function CalendarFeed({ tz }: { tz: string }) {
               </p>
             )}
             <Actions>
-              <Button variant={info.exists ? "secondary" : "primary"} onPress={create}><CalendarSync size={18} aria-hidden />{info.exists ? t("neuenLinkErzeugenAlter") : t("linkErzeugen")}</Button>
+              {!me.office && <Button variant={info.exists ? "secondary" : "primary"} onPress={create}><CalendarSync size={18} aria-hidden />{info.exists ? t("neuenLinkErzeugenAlter") : t("linkErzeugen")}</Button>}
               {info.exists && <Button variant="danger" onPress={revoke}>{t("aboBeenden")}</Button>}
             </Actions>
           </>

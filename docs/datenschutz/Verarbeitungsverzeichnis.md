@@ -13,10 +13,10 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 
 - **Zweck:** Zugang zur Teamorganisation; nur eingeladene Personen (den ersten Admin legt die Ersteinrichtung oder ein Befehl auf dem Server an), keine offene Registrierung.
 - **Betroffene:** Eltern, Spieler ab 14, Trainerstab, Admins, Kaderverantwortliche.
-- **Daten:** Name, E-Mail, Passwort (nur als Hash), zweiter Faktor (Geheimnis und Wiederherstellungscodes verschlüsselt), Sitzungen (IP-Adresse, Browserkennung), Rollen im Verein, Benachrichtigungseinstellungen.
-- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Mitgliedschaft), für Eltern lit. f bzw. b.
-- **Empfänger:** Admins des Vereins; Mailserver für Einladung und „Passwort vergessen“.
-- **Frist:** Sitzung 14 Tage, vertrautes Gerät beim zweiten Faktor 30 Tage, Einladungslink 7 Tage, Passwort-Link 1 Stunde; Rollen im Verein, bis der Admin sie entzieht oder die Person aus dem Verein entfernt; Konto bis zur Löschung durch die Person (Anonymisierung); ohne Bezug zu einem Verein archiviert und nach 12 Monaten automatisch anonymisiert.
+- **Daten:** Name, E-Mail, Passwort (nur als Hash), zweiter Faktor (Geheimnis und Wiederherstellungscodes verschlüsselt), Sitzungen (IP-Adresse, Browserkennung), Rollen im Verein, Benachrichtigungseinstellungen. Nur wer es selbst verknüpft (M26, Modul Standard aus): Kennung und Adresse des Vereinskontos bei Google Workspace oder Microsoft 365, wann verknüpft und zuletzt benutzt.
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. b DSGVO (Mitgliedschaft), für Eltern lit. f bzw. b. Vereinskonto: lit. f (einheitliche Anmeldung); freiwillig, das Passwort bleibt als gleichwertiger Weg.
+- **Empfänger:** Admins des Vereins; Mailserver für Einladung und „Passwort vergessen“; bei Anmeldung mit dem Vereinskonto der Anbieter des Vereins (Zeitpunkt der Anmeldung).
+- **Frist:** Sitzung 14 Tage, mit dem Vereinskonto 24 Stunden, Verknüpfung mit dem Vereinskonto bis zum Trennen, Austritt oder neuen Passwort, vertrautes Gerät beim zweiten Faktor 30 Tage, Einladungslink 7 Tage, Passwort-Link 1 Stunde; Rollen im Verein, bis der Admin sie entzieht oder die Person aus dem Verein entfernt; Konto bis zur Löschung durch die Person (Anonymisierung); ohne Bezug zu einem Verein archiviert und nach 12 Monaten automatisch anonymisiert.
 
 ## 2. Stammdaten von Spielern und Teams
 
