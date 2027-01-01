@@ -12,7 +12,7 @@ import { AuthGuard } from "./auth.guard";
 import { removeFromClub } from "./club-leave";
 import { clubTimezone } from "./event-access";
 import { invalidInput, parse, pgCode, requireActor, uuidPipe } from "./http";
-import { assertLinkable, consentsOf, keepsAccess, requestsOf } from "./member-access";
+import { assertLinkable, consentsOf, keepsAccess, releaseEntryInvitations, requestsOf } from "./member-access";
 import { RequiresModule } from "./module-key";
 import { DB } from "./tokens";
 
@@ -83,9 +83,9 @@ export class MemberRequestsController {
       if (q.status !== "open") throw new ConflictException("Über diesen Antrag wurde schon entschieden.");
       subject.request = q.kind;
       if (q.kind === "exit" && !input.accept) throw invalidInput("Ein Austritt lässt sich nicht ablehnen, nur mit einem anderen Tag eintragen");
-      const effectiveOn = !input.accept || q.kind === "name" || q.kind === "birth_date" ? null : input.effectiveOn ?? q.wanted.on ?? today;
+      let effectiveOn = !input.accept || q.kind === "name" || q.kind === "birth_date" ? null : input.effectiveOn ?? q.wanted.on ?? today;
       if (q.kind === "exit" && effectiveOn !== q.wanted.on && !input.note) throw invalidInput("Bitte kurz begründen, warum ein anderer Tag gilt");
-      if (input.accept) await this.carryOut(tx, a, q, effectiveOn ?? today, today);
+      if (input.accept) effectiveOn = (await this.carryOut(tx, a, q, effectiveOn ?? today, today)) ?? effectiveOn;
       await tx.update(r).set({ status: input.accept ? "accepted" : "declined", decidedBy: a.userId, decidedAt: new Date(), effectiveOn, note: input.note ?? null }).where(eq(r.id, id));
       const [who] = await tx.select({ name: v.name }).from(v).where(eq(v.id, q.entryId));
       if (q.requestedBy) await enqueueSystemMail(tx, a.clubId, [q.requestedBy], "member_request_decided", { request: q.kind satisfies MemberRequestKind, name: who!.name, accepted: input.accept, on: effectiveOn, leave: q.wanted.join === false, note: input.note ?? null });
@@ -93,7 +93,8 @@ export class MemberRequestsController {
     });
   }
 
-  private async carryOut(tx: Tx, a: ActorContext, q: Row, day: string, today: string) {
+  /** Ergebnis: der tatsächliche letzte Tag, wenn er schon vorher feststand. */
+  private async carryOut(tx: Tx, a: ActorContext, q: Row, day: string, today: string): Promise<string | void> {
     const w = q.wanted, id = q.entryId;
     if (q.kind === "name" || q.kind === "birth_date") {
       const set = await writePerson(tx, a, await entryRow(tx, a, id), q.kind === "name" ? { firstName: w.firstName, lastName: w.lastName } : { birthDate: w.birthDate });
@@ -103,11 +104,18 @@ export class MemberRequestsController {
     }
     const at = <T extends typeof m | typeof x>(t: T) => and(eq(t.entryId, id), lte(t.validFrom, day), or(sql`${t.validTo} is null`, gte(t.validTo, day)));
     const [now] = await tx.select().from(m).where(at(m));
+    if (!now && q.kind === "exit") {
+      // Hat die Geschäftsstelle die Mitgliedschaft schon selbst beendet oder gelöscht, gibt es nichts mehr einzutragen; der Antrag wird trotzdem erledigt.
+      const [last] = await tx.select({ validTo: m.validTo }).from(m).where(eq(m.entryId, id)).orderBy(desc(m.validFrom)).limit(1);
+      if (!last) return;
+      if (last.validTo && last.validTo < day) return last.validTo;
+    }
     if (!now) throw new ConflictException("An diesem Tag läuft keine Mitgliedschaft.");
     if (q.kind === "type") {
       await assertType(tx, a, w.typeId!);
       if (now.typeId === w.typeId) throw new ConflictException("Diese Mitgliedsart gilt schon.");
-      return applyBulk(tx, a, { kind: "type", typeId: w.typeId!, validFrom: day }, [{ id, row: now.id, from: now.validFrom, to: now.validTo }]);
+      await applyBulk(tx, a, { kind: "type", typeId: w.typeId!, validFrom: day }, [{ id, row: now.id, from: now.validFrom, to: now.validTo }]);
+      return;
     }
     if (q.kind === "area" && w.join) {
       // Schließt eine weitere Mitgliedschaft an (z. B. eine andere Art ab nächstem Jahr), läuft die Abteilung mit ihr weiter.
@@ -136,11 +144,11 @@ export class MemberRequestsController {
     const [who] = await this.db.select({ birthDate: v.birthDate }).from(v).where(eq(v.id, id));
     const age = who!.birthDate ? ageOn(new Date(who!.birthDate), new Date(await this.today(a))) : null;
     const [account] = entry.userId ? await this.db.select({ name: s.users.name, email: s.users.email }).from(s.users).where(eq(s.users.id, entry.userId)) : [];
-    const [invited] = await this.db.select({ expiresAt: s.clubInvitations.expiresAt }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, a.clubId), sql`${s.clubInvitations.grants}->>'addressEntryId' = ${id}`)).limit(1);
+    const [invited] = await this.db.select({ expiresAt: s.clubInvitations.expiresAt, email: s.clubInvitations.email }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, a.clubId), sql`${s.clubInvitations.grants}->>'addressEntryId' = ${id}`)).limit(1);
     const blocked = await assertLinkable(this.db, a.clubId, id).then(() => null, (err: Error) => err.message);
     return {
       // E-Mail und Name des Kontos sehen nur Admins, wie in der Personenliste.
-      account: account ? (isAdmin(a) ? account : { name: null, email: null }) : null, invitedUntil: invited?.expiresAt ?? null,
+      account: account ? (isAdmin(a) ? account : { name: null, email: null }) : null, invitedUntil: invited?.expiresAt ?? null, invitedEmail: isAdmin(a) ? invited?.email ?? null : null,
       canInvite: isAdmin(a) && !entry.userId && !blocked, canUnlink: isAdmin(a) && !!entry.userId,
       selfChangedAt: entry.selfChangedAt, updatedBySelf: entry.updatedBySelf, updatedAt: entry.updatedAt, keepsAccess: await keepsAccess(this.db, entry),
       requests: (await requestsOf(this.db, id)).filter((q) => q.status === "open").length,
@@ -163,6 +171,7 @@ export class MemberRequestsController {
       if (entry.userId) throw new ConflictException("An diesem Eintrag hängt schon ein Konto.");
       const email = input.email ?? entry.email;
       if (!email) throw invalidInput("Am Eintrag steht keine E-Mail. Bitte eine angeben.");
+      await releaseEntryInvitations(tx, a.clubId, [id]);
       const done = await invitePerson(tx, a.clubId, a.userId, { email, name, parentOfPlayerIds: [], staff: [], groups: [], addressEntryId: id });
       Object.assign(subject, { email, name, userId: done.userId, pendingConfirmation: !done.created });
     });

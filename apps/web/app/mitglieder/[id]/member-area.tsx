@@ -11,7 +11,7 @@ import v from "../../verwaltung.module.css";
 import m from "../mitglieder.module.css";
 
 interface Area {
-  account: { name: string | null; email: string | null } | null; invitedUntil: string | null; canInvite: boolean; canUnlink: boolean; selfChangedAt: string | null; keepsAccess: boolean; requests: number;
+  account: { name: string | null; email: string | null } | null; invitedUntil: string | null; invitedEmail: string | null; canInvite: boolean; canUnlink: boolean; selfChangedAt: string | null; keepsAccess: boolean; requests: number;
   consents: { id: string; name: string; valid: boolean; at: string | null; outdated: boolean }[];
 }
 
@@ -33,7 +33,7 @@ export function MemberArea({ d }: { d: Detail }) {
       {error && <Notice tone="error">{error}</Notice>}
       {x.selfChangedAt && <Notice tone="info">{t("selbstGeaendert", { date: dayOf(x.selfChangedAt) })}
         {d.canManage && <div className={m.add}><Actions><Button onPress={async () => { setError(await act(() => api(`${path}/seen`, { method: "POST", body: { until: x.selfChangedAt } }), t("angesehenFertig")) ?? ""); }}>{t("angesehen")}</Button></Actions></div>}</Notice>}
-      <p className={v.lead}>{x.account ? (x.account.email ? t("konto", { name: x.account.name ?? "", email: x.account.email }) : t("kontoOhneName")) : x.invitedUntil ? t("eingeladen", { date: dayOf(x.invitedUntil) }) : t(d.playerLinked ? "ueberAthlet" : "keinKonto")}</p>
+      <p className={v.lead}>{x.account ? (x.account.email ? t("konto", { name: x.account.name ?? "", email: x.account.email }) : t("kontoOhneName")) : x.invitedUntil ? (x.invitedEmail ? t("eingeladenAn", { email: x.invitedEmail, date: dayOf(x.invitedUntil) }) : t("eingeladen", { date: dayOf(x.invitedUntil) })) : t(d.playerLinked ? "ueberAthlet" : "keinKonto")}</p>
       {x.keepsAccess && <p className={v.lead}>{t("behaeltZugang")}</p>}
       {inviting ? (
         <SaveForm label={t("einladen")} submit={t("einladungSenden")} onCancel={() => setInviting(false)} save={(f) => act(() => api(`${path}/invite`, { method: "POST", body: { email: String(f.get("email")).trim() } }), t("einladungGesendet"))}>

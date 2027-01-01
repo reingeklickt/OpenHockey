@@ -198,6 +198,7 @@
   "einladung": {
     "titel": "Einladung",
     "ungueltig": "Die Einladung gilt für ein anderes Konto, ist abgelaufen oder wurde zurückgezogen.",
+    "bestaetigtOhneMitgliedschaft": "Bestätigt. Das Konto ist aber nicht mit der Mitgliedschaft verbunden, weil das inzwischen nicht mehr möglich ist. Bitte frag im Verein nach.",
     "bestaetigt": "Bestätigt. Der Verein ist jetzt in deinem Konto.",
     "abgelehnt": "Abgelehnt. Es wurde nichts verknüpft.",
     "fehler": "Das hat nicht geklappt. Die Einladung ist vielleicht abgelaufen.",
@@ -5373,6 +5374,7 @@
     "konto": "Konto: {name}, {email}",
     "kontoOhneName": "Mit einem Konto verbunden.",
     "eingeladen": "Eingeladen. Die Einladung gilt bis {date}.",
+    "eingeladenAn": "Eingeladen an {email}. Die Einladung gilt bis {date}.",
     "behaeltZugang": "Endet die Mitgliedschaft, bleibt ein anderer Zugang bestehen, etwa über Kader, Trainerstab, eine Gruppe oder eine weitere Mitgliedschaft in der Familie.",
     "einladen": "Zum Mitgliederbereich einladen",
     "erneutEinladen": "Erneut einladen",

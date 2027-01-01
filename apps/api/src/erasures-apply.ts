@@ -1,8 +1,9 @@
 import { pathToFileURL } from "node:url";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CONSENT_TEXT_VERSIONS, type ConsentPurpose } from "@openhockey/shared";
 import { createDb, schema as s, type Db, type Tx } from "@openhockey/db";
+import { forgetEntry } from "./address-book";
 import { eraseHealth } from "./player-health.controller";
 import { anonymizeAccount, anonymizePlayer } from "./privacy.controller";
 import { deletePurposeValues, endConsents } from "./sensitive-consent";
@@ -24,10 +25,11 @@ const line = z.discriminatedUnion("type", [
   z.object({ type: z.literal("player"), id: uuid, at }),
   z.object({ type: z.literal("account"), id: uuid, at }),
   // Nachweis; löscht selbst nur einzelne Gesundheitseinträge, Einschätzungen, Einträge der Karriere und des Adressbuchs (für sie bleibt sonst keine Spur).
+  // M27 Teil C: widerruft auch Einwilligungen von Mitgliedern (`consentId`).
   z.object({
     type: z.literal("audit"), id: uuid, clubId: uuid, actorId: uuid.nullable(), at,
-    action: z.enum(["privacy:erase", "account:delete", "account:deactivate", "health:record", "assessment:manage", "career:edit"]),
-    subject: z.object({ playerId: uuid.optional(), players: z.array(uuid).optional(), userId: uuid.optional(), recordId: uuid.optional(), assessmentId: uuid.optional(), entryId: uuid.optional(), careerSectionId: uuid.optional(), op: z.string().optional(), addressEntryId: uuid.optional() }),
+    action: z.enum(["privacy:erase", "account:delete", "account:deactivate", "health:record", "assessment:manage", "career:edit", "membership:self"]),
+    subject: z.object({ playerId: uuid.optional(), players: z.array(uuid).optional(), userId: uuid.optional(), recordId: uuid.optional(), assessmentId: uuid.optional(), entryId: uuid.optional(), careerSectionId: uuid.optional(), op: z.string().optional(), addressEntryId: uuid.optional(), consentId: uuid.optional() }),
   }),
 ]);
 type Line = z.infer<typeof line>;
@@ -105,7 +107,12 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
       done.careerSections += (await tx.delete(s.careerSections).where(eq(s.careerSections.id, e.subject.careerSectionId)).returning({ id: s.careerSections.id })).length;
     }
     if (e.action === "privacy:erase" && e.subject.addressEntryId) {
-      done.addressEntries += (await tx.delete(s.addressEntries).where(eq(s.addressEntries.id, e.subject.addressEntryId)).returning({ id: s.addressEntries.id })).length;
+      const gone = await tx.delete(s.addressEntries).where(eq(s.addressEntries.id, e.subject.addressEntryId)).returning({ id: s.addressEntries.id, clubId: s.addressEntries.clubId, userId: s.addressEntries.userId });
+      for (const x of gone) await forgetEntry(tx, x, e.at);
+      done.addressEntries += gone.length;
+    }
+    if (e.action === "membership:self" && e.subject.consentId) {
+      done.consents += (await tx.update(s.entryConsents).set({ revokedAt: e.at }).where(and(eq(s.entryConsents.id, e.subject.consentId), isNull(s.entryConsents.revokedAt))).returning({ id: s.entryConsents.id })).length;
     }
     // Nachweis mit dem ursprünglichen Zeitpunkt. Verein oder handelnde Person können in der Sicherung noch fehlen.
     const [club] = await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, e.clubId));

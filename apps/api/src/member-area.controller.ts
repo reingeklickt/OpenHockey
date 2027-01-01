@@ -128,13 +128,19 @@ export class MemberAreaController {
   async consent(@Param("id", uuidPipe()) id: string, @Param("purposeId", uuidPipe()) purposeId: string, @Body() body: unknown, @Req() req: Request) {
     const a = requireActor(req);
     const input = parse(entryConsentSchema, body);
-    return this.write(a, id, { op: input.given ? "consent:give" : "consent:revoke", purposeId }, async (tx, { access, rights }) => {
+    const subject: Record<string, unknown> = { op: input.given ? "consent:give" : "consent:revoke", purposeId };
+    return this.write(a, id, subject, async (tx, { access, rights }) => {
       if (!rights.consent) throw new ForbiddenException("Das entscheiden die gesetzlichen Vertreter.");
       const c = s.entryConsents, bySelf = access.as === "self", now = new Date();
       const [p] = await tx.select().from(s.consentPurposes).where(and(eq(s.consentPurposes.id, purposeId), eq(s.consentPurposes.clubId, a.clubId))).for("share");
       if (!p) throw new NotFoundException();
       const running = and(eq(c.entryId, id), eq(c.purposeId, purposeId), eq(c.bySelf, bySelf), isNull(c.revokedAt));
-      if (!input.given) { await tx.update(c).set({ revokedAt: now, revokedBy: a.userId }).where(running); return { ok: true }; }
+      if (!input.given) {
+        const [gone] = await tx.update(c).set({ revokedAt: now, revokedBy: a.userId }).where(running).returning({ id: c.id });
+        // Für die Löschliste: Nach dem Einspielen einer Sicherung gilt der Widerruf weiter (scripts/erasures-export.sql).
+        if (gone) subject.consentId = gone.id;
+        return { ok: true };
+      }
       if (p.archivedAt) throw new ConflictException("Diese Einwilligung holt der Verein nicht mehr ein.");
       if (p.version !== input.version) throw new ConflictException("Der Verein hat den Text inzwischen geändert. Bitte neu laden und noch einmal lesen.");
       const [now0] = await tx.select({ version: c.textVersion }).from(c).where(running);

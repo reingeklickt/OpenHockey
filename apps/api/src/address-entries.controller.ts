@@ -6,7 +6,7 @@ import {
   type ActorContext,
 } from "@openhockey/shared";
 import { hasPurpose, isMinor, schema as s, writeWithAudit, type Db } from "@openhockey/db";
-import { addressWhere, deletesOn, eraseMerged, exportsMembers, managesMembers, seesMembers } from "./address-book";
+import { addressWhere, deletesOn, eraseMerged, exportsMembers, forgetEntry, managesMembers, seesMembers } from "./address-book";
 import { addGuardian, assertChild, assertPlayer, assertType, dbError, endAreas, entryRow, extraFor, insertArea, insertMembership, joinFamily, leaveFamily, mayPlayers, NO_PURPOSE, setLabels, writePerson } from "./address-write";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
@@ -217,6 +217,7 @@ export class AddressEntriesController {
       await leaveFamily(tx, id, x.familyId);
       await eraseMerged(tx, a.clubId, a.userId, id);
       await tx.delete(e).where(eq(e.id, id));
+      await forgetEntry(tx, x, new Date());
     });
   }
 

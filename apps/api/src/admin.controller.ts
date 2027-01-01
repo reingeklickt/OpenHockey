@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpException, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
@@ -10,7 +10,7 @@ import { withGrantNotice } from "./sensitive-grants";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { assertNotLastAdmin, personInClub, releaseFutureDuties, removeFromClub } from "./club-leave";
-import { linkEntryAccount } from "./member-access";
+import { hasOtherGrants, linkEntryAccount } from "./member-access";
 import { decodeCursor, memberPage, memberSummary } from "./person-list";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { AccountRoute } from "./module-key";
@@ -588,17 +588,23 @@ export class InvitationsController {
   @Post("accept")
   async accept(@Body() body: unknown, @Req() req: any) {
     const inv = await this.find(req, body);
-    await this.db.transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const [gone] = await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.id, inv.id)).returning({ grants: s.clubInvitations.grants });
       if (!gone) throw new NotFoundException(); // gleichzeitig schon bestätigt
       // Stand beim Löschen: Das Ende eines Partners (M22) kann Gruppen seit dem Lesen gestrichen haben.
       const g = gone.grants as Grants;
       const { licenses: _, ...logged } = g; // Lizenzen gehören nicht ins Protokoll
       await assertGrantsInClub(tx, inv.clubId, g);
-      await applyGrants(tx, req.user.id, inv.clubId, g);
+      // M27 Teil C: Geht es inzwischen nicht mehr (Mitgliedschaft zu Ende, Modul aus), fällt nur der Eintrag weg, nicht die Rolle daneben.
+      const entryId = g.addressEntryId && hasOtherGrants(g) ? g.addressEntryId : null;
+      await applyGrants(tx, req.user.id, inv.clubId, entryId ? { ...g, addressEntryId: undefined } : g);
+      if (entryId) await tx.transaction((sp) => linkEntryAccount(sp, inv.clubId, req.user.id, entryId)).catch((err) => {
+        if (!(err instanceof HttpException)) throw err;
+        delete logged.addressEntryId;
+      });
       await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:accept", subject: { invitationId: inv.id, ...logged } });
+      return { ok: true, membershipSkipped: !!entryId && !logged.addressEntryId };
     });
-    return { ok: true };
   }
 
   @Post("decline")
@@ -609,7 +615,7 @@ export class InvitationsController {
       if (!gone) throw new NotFoundException(); // gleichzeitig schon beantwortet oder Konto gelöscht
       // Einladungen des Betreibers (ohne `invitedBy`): nur die E-Mail.
       await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:decline",
-        subject: { invitationId: inv.id, email: gone.email, ...(gone.invitedBy && { name: gone.name }), playerSelfId: (gone.grants as Grants).playerSelfId ?? null } });
+        subject: { invitationId: inv.id, email: gone.email, ...(gone.invitedBy && { name: gone.name }), playerSelfId: (gone.grants as Grants).playerSelfId ?? null, addressEntryId: (gone.grants as Grants).addressEntryId } });
     });
     return { ok: true };
   }

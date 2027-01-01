@@ -25,7 +25,11 @@ export default function Invite() {
   }, []);
 
   async function answer(action: "accept" | "decline") {
-    try { await api(`/invitations/${action}`, { method: "POST", body: { token } }); setDone(true); setMsg({ ok: true, text: action === "accept" ? t("bestaetigt") : t("abgelehnt") }); }
+    try {
+      const r = await api<{ membershipSkipped?: boolean }>(`/invitations/${action}`, { method: "POST", body: { token } });
+      setDone(true);
+      setMsg({ ok: true, text: action === "decline" ? t("abgelehnt") : r.membershipSkipped ? t("bestaetigtOhneMitgliedschaft") : t("bestaetigt") });
+    }
     catch (e: any) { setMsg({ ok: false, text: e?.status === 400 || e?.status === 409 ? e.message : t("fehler") }); }
   }
 

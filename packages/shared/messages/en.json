@@ -198,6 +198,7 @@
   "einladung": {
     "titel": "Invitation",
     "ungueltig": "This invitation is for a different account, has expired or was withdrawn.",
+    "bestaetigtOhneMitgliedschaft": "Confirmed. However, the account is not connected to the membership because this is no longer possible. Please ask your club.",
     "bestaetigt": "Confirmed. The club is now part of your account.",
     "abgelehnt": "Declined. Nothing was linked.",
     "fehler": "That didn't work. The invitation may have expired.",
@@ -5373,6 +5374,7 @@
     "konto": "Account: {name}, {email}",
     "kontoOhneName": "Linked to an account.",
     "eingeladen": "Invited. The invitation is valid until {date}.",
+    "eingeladenAn": "Invited at {email}. The invitation is valid until {date}.",
     "behaeltZugang": "When the membership ends, other access remains, for example through a roster, team staff, a group or another membership in the family.",
     "einladen": "Invite to the member area",
     "erneutEinladen": "Invite again",

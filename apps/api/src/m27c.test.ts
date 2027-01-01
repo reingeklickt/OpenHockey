@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
@@ -11,6 +12,7 @@ import { createDb, loadActorContext, personInClub, runMigrations, schema as s, s
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
 import { memberPage } from "./person-list";
+import { applyErasures } from "./erasures-apply";
 import { runRetention } from "./retention";
 import { hashToken } from "./secret-token";
 import { setupApp } from "./setup";
@@ -242,6 +244,46 @@ describe("M27 C: Einladung (F6)", () => {
     }
   });
 
+  it("neue Einladung mit anderer E-Mail: die alte gilt nicht mehr, ihre übrigen Rechte bleiben", async () => {
+    const id = await entry(), wrong = await account(), coach = await account(), right = await account();
+    const teamId = (await db.select({ id: s.teams.id }).from(s.teams).limit(1))[0]!.id;
+    await admin.post("/admin/users").send({ email: coach.email, name: "Coach", staff: [{ teamId, role: "head_coach" }], parentOfPlayerIds: [] }).expect(201);
+    for (const u of [wrong, coach, right]) await invite(id, { email: u.email }).expect(201);
+    const open = await db.select().from(s.clubInvitations);
+    expect(open.map((i) => [i.userId, (i.grants as Body).addressEntryId]).sort()).toEqual([[coach.id, undefined], [right.id, id]].sort());
+    expect((await admin.get(`/address-entries/${id}/member-area`).expect(200)).body.invitedEmail).toBe(right.email);
+    await grant("member:view");
+    expect((await office.get(`/address-entries/${id}/member-area`).expect(200)).body.invitedEmail).toBeNull();
+  });
+
+  it("geht die Mitgliedschaft beim Bestätigen nicht mehr, gilt die Rolle daneben trotzdem", async () => {
+    const id = await entry(), u = await account();
+    const teamId = (await db.select({ id: s.teams.id }).from(s.teams).limit(1))[0]!.id;
+    await invite(id, { email: u.email }).expect(201);
+    await admin.post("/admin/users").send({ email: u.email, name: "Coach", staff: [{ teamId, role: "head_coach" }], parentOfPlayerIds: [] }).expect(201);
+    await db.update(s.clubMemberships).set({ validTo: day(-1) }).where(eq(s.clubMemberships.entryId, id));
+    const agent = await accept(u);
+    expect((await agent.post("/invitations/accept").send({ token: "token-1234567890" }).expect(201)).body).toMatchObject({ membershipSkipped: true });
+    expect((await row(id)).userId).toBeNull();
+    expect(await db.select().from(s.staffAssignments).where(eq(s.staffAssignments.userId, u.id))).toHaveLength(1);
+    expect((await lastAudit("invitation:accept")).subject).not.toHaveProperty("addressEntryId");
+  });
+
+  it("Eintrag löschen: Einladung verfällt, Name und E-Mail verschwinden aus dem Protokoll, das Konto verlässt den Verein", async () => {
+    const id = await entry(), open = await entry({ firstName: "Offen" }), stays = await account();
+    await invite(id, { email: "weg@beispiel.test" }).expect(201);
+    await invite(open, { email: stays.email }).expect(201);
+    const userId = (await row(id)).userId!;
+    await db.insert(s.personProfiles).values({ userId, clubId, phone: "0123" }).onConflictDoUpdate({ target: [s.personProfiles.userId, s.personProfiles.clubId], set: { phone: "0123" } });
+    for (const x of [id, open]) await admin.delete(`/address-entries/${x}`).expect(204);
+    expect(await db.select().from(s.clubInvitations)).toEqual([]);
+    for (const x of [id, open]) {
+      const [log] = await db.select().from(s.auditLog).where(and(eq(s.auditLog.action, "user:invite"), sql`${s.auditLog.subject}->>'addressEntryId' = ${x}`));
+      expect(log!.subject).not.toHaveProperty("email"); expect(log!.subject).not.toHaveProperty("name");
+    }
+    expect(await db.select().from(s.personProfiles).where(eq(s.personProfiles.userId, userId))).toEqual([]);
+  });
+
   it("kein Konto ohne laufende Mitgliedschaft, unter 14, ohne E-Mail oder am Eintrag eines Athleten", async () => {
     await invite(await entry({ membership: undefined, labels: [{ labelId: label.Sponsor }] }), { email: "a@beispiel.test" }).expect(409);
     await invite(await entry({ birthDate: years(13) }), { email: "a@beispiel.test" }).expect(400);
@@ -335,6 +377,16 @@ describe("M27 C: eigene Angaben und Anträge", () => {
     expect(d.areas).toMatchObject([{ validTo: day(90) }]);
     expect((await u.agent.get(`/me/memberships/${id}`).expect(200)).body.requests).toMatchObject([{ kind: "exit", status: "accepted", effectiveOn: day(90), note: "Laut Satzung zum Quartalsende" }]);
     await u.agent.post(`/me/memberships/${id}/requests`).send({ kind: "exit", on: day(90) }).expect(409);
+  });
+
+  it("Austritt, den die Geschäftsstelle schon selbst eingetragen hat, lässt sich erledigen; ein Tag vor dem Beginn löscht nichts", async () => {
+    const id = await entry(), { agent } = await joined(id);
+    const req = (await agent.post(`/me/memberships/${id}/requests`).send({ kind: "exit", on: day(9) }).expect(201)).body.id;
+    await admin.post(`/member-requests/${req}/decide`).send({ accept: true, effectiveOn: day(-900), note: "Tippfehler" }).expect(409);
+    await db.update(s.clubMemberships).set({ validTo: day(-1) }).where(eq(s.clubMemberships.entryId, id));
+    await admin.post(`/member-requests/${req}/decide`).send({ accept: true }).expect(200);
+    expect((await db.select().from(s.clubMemberships).where(eq(s.clubMemberships.entryId, id)))[0]!.validTo).toBe(day(-1));
+    expect((await db.select().from(s.memberRequests).where(eq(s.memberRequests.id, req)))[0]!.effectiveOn).toBe(day(-1)); // steht so auch in der Mail
   });
 
   it("Name eines verknüpften Athleten ändert nur, wer den Kader pflegt", async () => {
@@ -445,6 +497,21 @@ describe("M27 C: Einwilligungen", () => {
     expect(rows.map((r) => [r.textVersion, r.text, r.revokedAt !== null]).sort()).toEqual([[1, TEXT, true], [2, `${TEXT} Auch in der Zeitung.`, true]]);
     const book = JSON.parse((await u.agent.get("/me/export").expect(200)).text).addressBook;
     expect(book[0].consents).toHaveLength(2);
+  });
+
+  it("Widerruf gilt nach dem Einspielen einer älteren Sicherung weiter", async () => {
+    const id = await entry(), { agent } = await joined(id);
+    const purposeId = (await admin.post("/consent-purposes").send({ name: "Fotos", text: "Der Verein darf Fotos von mir auf seiner Website zeigen." }).expect(201)).body.id;
+    await agent.put(`/me/memberships/${id}/consents/${purposeId}`).send({ given: true, version: 1 }).expect(200);
+    await agent.put(`/me/memberships/${id}/consents/${purposeId}`).send({ given: false }).expect(200);
+    const results = await conn.pool.query(readFileSync(new globalThis.URL("../../../scripts/erasures-export.sql", import.meta.url), "utf8")) as unknown as { rows: Body[] }[];
+    const list = results.flatMap((r) => r.rows ?? []).map((r) => Object.values(r)[0]).map((x) => (typeof x === "string" ? x : JSON.stringify(x)));
+    const mine = [list[0], ...list.filter((l) => l!.includes("consentId")), list.at(-1)].join("\n");
+    const revoked = (await db.select().from(s.entryConsents))[0]!.revokedAt!;
+    await db.update(s.entryConsents).set({ revokedAt: null, revokedBy: null });
+    expect(await applyErasures(db, mine)).toMatchObject({ consents: 1 });
+    expect(+(await db.select().from(s.entryConsents))[0]!.revokedAt! - +revoked).toBeLessThan(5000);
+    [admin, office] = await Promise.all(["admin@dummy.test", "trainer@dummy.test"].map(login)) as [Agent, Agent]; // Nachholen beendet Anmeldungen
   });
 
   it("Kind: die Vertretung entscheidet, ab der Altersgrenze mit eigenem Konto beide", async () => {

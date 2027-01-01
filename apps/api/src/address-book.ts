@@ -1,7 +1,8 @@
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { ADDRESS_RETENTION_DAYS, can, type Action, type ActorContext, type AddressFilter } from "@openhockey/shared";
-import { clubToday, hasPurpose, isMinor, schema as s, type Db, type Tx } from "@openhockey/db";
-import { requestsOf, seesContact } from "./member-access";
+import { clubToday, hasPurpose, isMinor, personInClub, schema as s, type Db, type Tx } from "@openhockey/db";
+import { removeFromClub } from "./club-leave";
+import { releaseEntryInvitations, requestsOf, seesContact } from "./member-access";
 import { likePattern, nameMatches } from "./person-list";
 
 /** M27: gemeinsame Regeln des Adressbuchs für Schnittstelle, Suche, Auskunft, Löschlauf und Anonymisieren. */
@@ -51,6 +52,18 @@ export async function eraseMerged(tx: Tx, clubId: string, actorId: string | null
   if (gone.length) await tx.insert(s.auditLog).values(gone.map((addressEntryId) => ({ clubId, actorId, action: "privacy:erase", subject: { op: "address", addressEntryId } })));
 }
 
+/**
+ * Nach dem Löschen eines Eintrags, auf jedem Weg: offene Einladungen zu ihm verfallen, Name und E-Mail der Einladung verschwinden aus dem
+ * Protokoll, und ein Konto, das sonst nichts mit dem Verein verbindet, verlässt ihn wie beim Entfernen. `ids`: auch die aufgegangenen Einträge.
+ */
+export async function forgetEntry(tx: Tx, x: { id: string; clubId: string; userId: string | null }, now: Date) {
+  const ids = [x.id, ...(await mergedEntryIds(tx, x.clubId, x.id))];
+  await releaseEntryInvitations(tx, x.clubId, ids);
+  await tx.update(s.auditLog).set({ subject: sql`${s.auditLog.subject} - 'name' - 'email'` })
+    .where(and(eq(s.auditLog.clubId, x.clubId), inArray(s.auditLog.action, ["user:invite", "invitation:decline"]), inArray(sql`${s.auditLog.subject}->>'addressEntryId'`, ids)));
+  if (x.userId && !(await personInClub(tx, x.userId, x.clubId))) await removeFromClub(tx, x.userId, x.clubId, now);
+}
+
 const HIDDEN = "hinterlegt, Auskunft über den Verein";
 
 /**
@@ -97,11 +110,12 @@ export async function addressEntryExport(q: Db | Tx, where: SQL, forParent: stri
  * sonst geht der Eintrag mit. Ergebnis für den Nachweis, `null` ohne Eintrag. Läuft vor dem Überschreiben des Spielers.
  */
 export async function releaseEntryOfPlayer(tx: Tx, p: { id: string; firstName: string; lastName: string; birthDate: string }, keep: (entryId: string) => boolean): Promise<{ keptEntryId: string } | { addressEntryId: string } | null> {
-  const [e] = await tx.select({ id: s.addressEntries.id, clubId: s.addressEntries.clubId }).from(s.addressEntries).where(eq(s.addressEntries.playerId, p.id)).for("update");
+  const [e] = await tx.select({ id: s.addressEntries.id, clubId: s.addressEntries.clubId, userId: s.addressEntries.userId }).from(s.addressEntries).where(eq(s.addressEntries.playerId, p.id)).for("update");
   if (!e) return null;
   if (!keep(e.id)) {
     await eraseMerged(tx, e.clubId, null, e.id);
     await tx.delete(s.addressEntries).where(eq(s.addressEntries.id, e.id));
+    await forgetEntry(tx, e, new Date());
     return { addressEntryId: e.id };
   }
   await tx.update(s.addressEntries).set({ playerId: null, firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate }).where(eq(s.addressEntries.id, e.id));
@@ -127,9 +141,11 @@ export async function runAddressRetention(db: Db, now: Date): Promise<{ addressE
   let addressEntries = 0;
   for (const { id } of due) addressEntries += await db.transaction(async (tx) => {
     // Erst sperren, dann prüfen: Eine gerade eingetragene Mitgliedschaft wartet auf diese Sperre oder ist hier schon sichtbar.
-    const [row] = await tx.select({ clubId: e.clubId }).from(e).where(eq(e.id, id)).for("update");
+    const [row] = await tx.select({ id: e.id, clubId: e.clubId, userId: e.userId }).from(e).where(eq(e.id, id)).for("update");
     if (!row) return 0;
-    return (await tx.delete(e).where(and(eq(e.id, id), sql`${e.inactiveSince} < ${today} - ${ADDRESS_RETENTION_DAYS}::int`, sql`not ${hasPurpose(e.id, today)}`)).returning({ id: e.id })).length;
+    const gone = await tx.delete(e).where(and(eq(e.id, id), sql`${e.inactiveSince} < ${today} - ${ADDRESS_RETENTION_DAYS}::int`, sql`not ${hasPurpose(e.id, today)}`)).returning({ id: e.id });
+    if (gone.length) await forgetEntry(tx, row, now);
+    return gone.length;
   });
   await db.delete(s.families).where(sql`not exists (select 1 from address_entries x where x.family_id = ${s.families.id})`);
   return { addressEntries, guardianLinks: guardianLinks.length };

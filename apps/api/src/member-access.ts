@@ -122,6 +122,22 @@ export async function linkEntryAccount(tx: Tx, clubId: string, userId: string, e
   });
 }
 
+/**
+ * Nimmt den Eintrag aus allen offenen Einladungen: vor einer neuen Einladung (die alte ging vielleicht an eine falsche E-Mail, und wer zuerst
+ * bestätigt, bekäme den Zugang) und beim Löschen. Eine Einladung, die sonst nichts enthält, verfällt.
+ */
+export async function releaseEntryInvitations(tx: Tx, clubId: string, entryIds: string[]) {
+  const i = s.clubInvitations;
+  const open = await tx.select({ id: i.id, grants: i.grants }).from(i).where(and(eq(i.clubId, clubId), inArray(sql`${i.grants}->>'addressEntryId'`, entryIds))).for("update");
+  for (const { id, grants } of open) {
+    const { addressEntryId: _, ...rest } = grants as Record<string, unknown>;
+    if (hasOtherGrants(rest)) await tx.update(i).set({ grants: rest as never }).where(eq(i.id, id));
+    else await tx.delete(i).where(eq(i.id, id));
+  }
+}
+/** Enthält die Einladung außer dem Eintrag im Adressbuch noch etwas (Rolle, Team, Kind, Gruppe …)? */
+export const hasOtherGrants = (grants: object) => Object.entries(grants).some(([k, x]) => k !== "addressEntryId" && (Array.isArray(x) ? x.length > 0 : !!x));
+
 /** Offene Anträge und ungesehene Änderungen von Mitgliedern, als Zahl am Menüeintrag. */
 export async function memberTodo(q: Q, clubId: string): Promise<number> {
   const r = await q.execute<{ n: number }>(sql`select ((select count(*) from member_requests where club_id = ${clubId} and status = 'open')
