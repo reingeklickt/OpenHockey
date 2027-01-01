@@ -305,6 +305,8 @@ bei gemeinsamer Sorge beide). Das ist eine Vorlage, keine Rechtsberatung.
 - Geburtstage (nur runde, ab 18) und Jubiläen als Liste. Keine Mails.
 - **Beim Bauen entschieden:** Organisationen zählen nicht, auch nicht als Fördermitglied. Gehören zwei Abteilungen zum selben Fachverband, zählt eine Person dort einmal. Wechselt jemand ohne Lücke die Mitgliedsart,
   ist das weder Ein- noch Austritt. Ein- und Austritte eines Jahres hält der Lauf ab dem folgenden Januar fest; geht das Modul erst später an, fehlen sie für dieses Jahr, weil Einträge schon gelöscht sein können.
+  Der erste Stand bleibt dann 90 Tage offen, damit die Kartei eingelesen werden kann; ohne Mitglieder entsteht keiner. Wäre nur ein kleiner Wert verdeckt, ließe er sich aus dem Bestand ausrechnen,
+  deshalb verdeckt OpenHockey im selben Merkmal weitere Werte (`hideSmallGroup`).
   Ein festgehaltener Austrittswert sinkt nicht mehr. Jubiläen zählen ab dem ersten Eintritt, eine Unterbrechung steht dabei. Die Ansprechperson gibt man beim Herunterladen an, gespeichert wird sie nicht.
 
 ## 8. Endpunkte und Seiten

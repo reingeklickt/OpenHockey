@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageGroup, anniversariesIn, figuresOn, flowOf, stockReport, reportExportSchema, reportSettingsSchema, type FigurePerson } from "./member-figures";
+import { ageGroup, anniversariesIn, figuresOn, flowOf, hideSmallGroup, stockReport, reportExportSchema, reportSettingsSchema, type FigurePerson } from "./member-figures";
 
 const person = (id: string, over: Partial<FigurePerson> = {}): FigurePerson => ({ id, name: id, birthDate: "2000-06-15", gender: "f", memberships: [{ typeId: "aktiv", from: "2020-01-01", to: null }], areas: [], ...over });
 const span = (from: string, to: string | null = null, typeId = "aktiv") => ({ typeId, from, to });
@@ -20,6 +20,17 @@ describe("Zahlen zum Stichtag", () => {
     const gap = person("b", { memberships: [span("2020-01-01", "2026-03-31"), span("2026-09-01")] });
     const atEnd = person("c", { memberships: [span("2026-01-01", "2026-12-31")] });
     expect(flowOf([change, gap, atEnd, person("d", { memberships: [span("2026-02-01", "9999-12-31")] })], 2026)).toEqual({ joined: 3, left: 2 });
+  });
+});
+
+describe("kleine Werte verdecken", () => {
+  it("verdeckt weitere Werte, bis sich keiner mehr ausrechnen lässt", () => {
+    expect(hideSmallGroup({ m: 12, f: 6 })).toEqual({ m: 12, f: 6 });
+    expect(hideSmallGroup({ m: 12, f: 6, d: 2 })).toEqual({ m: 12, f: null, d: null });
+    expect(hideSmallGroup({ a: 1, b: 1, c: 4, d: 9 })).toEqual({ a: null, b: null, c: null, d: 9 });
+    expect(hideSmallGroup({ a: 2, b: 2, c: 4 })).toEqual({ a: null, b: null, c: 4 });
+    expect(hideSmallGroup({ a: 1, b: 2 })).toEqual({ a: null, b: null });
+    expect(hideSmallGroup({})).toEqual({});
   });
 });
 

@@ -5,6 +5,7 @@ CREATE TABLE "member_figures" (
 	"key" text NOT NULL,
 	"label" text,
 	"count" integer,
+	"first_recorded_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "member_figures_club_id_year_dimension_key_pk" PRIMARY KEY("club_id","year","dimension","key"),
 	CONSTRAINT "member_figures_count_ck" CHECK ("member_figures"."count" = 0 OR "member_figures"."count" >= 3)
 );

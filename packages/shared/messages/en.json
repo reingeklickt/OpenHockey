@@ -5621,7 +5621,7 @@
     "unterbrochen": "{date}, membership was interrupted",
     "verlauf": {
       "titel": "Past years",
-      "text": "OpenHockey keeps the figures as of 1 January, without names. It recalculates them until 31 March, after that they stay as they are. Values below 3 are shown only as that, so nobody can be identified. The first figures appear within an hour of switching the module on.",
+      "text": "OpenHockey keeps the figures as of 1 January, without names. It recalculates them until 31 March, after that they stay as they are. Small values are not shown, so nobody can be identified. If you switch the module on later in the year, the first figures stay open for 90 days so you can import your records.",
       "jahr": "1 January {year}: {n} members",
       "bewegung": "In {year}: joined {joined}, left {left}"
     },
@@ -5657,7 +5657,8 @@
       "herunterladen": "Download file",
       "fertig": "{n, plural, one {File with # row saved} other {File with # rows saved}}",
       "keinExport": "Only people who may export the address book can download the file."
-    }
+    },
+    "verdeckt": "not shown"
   },
   "meldungEinstellungen": {
     "titel": "Numbers for the membership report",

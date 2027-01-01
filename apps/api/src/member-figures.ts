@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { create } from "xmlbuilder2";
-import { figuresOn, FIGURES_MIN, FIGURES_OPEN_UNTIL, flowOf, localDate, type FigurePerson, type ReportLine } from "@openhockey/shared";
+import { figuresOn, FIGURES_OPEN_DAYS, FIGURES_OPEN_UNTIL, flowOf, hideSmall, hideSmallGroup, localDate, type FigurePerson, type ReportLine } from "@openhockey/shared";
 import { schema as s, type Db, type Tx } from "@openhockey/db";
 
 /** M27 Teil E: Personen mit ihren Zeiträumen, Grundlage aller Zahlen. Organisationen zählen nicht, auch nicht als Fördermitglied. */
@@ -20,7 +20,8 @@ export async function figurePeople(q: Db | Tx, clubId: string): Promise<FigurePe
 
 /**
  * Hält die Zahlen zum 1. Januar fest (Löschlauf, stündlich), denn nach dem Löschen alter Einträge ließen sie sich nicht mehr rechnen (F15).
- * Bis 31. März wird neu gerechnet, danach bleibt der Stand; fehlt er ganz, weil das Modul erst später anging, entsteht er einmal.
+ * Bis 31. März wird neu gerechnet, danach bleibt der Stand. Geht das Modul erst später an, entsteht er dann und bleibt 90 Tage offen, damit der
+ * Verein seine Kartei einlesen kann. Ohne ein einziges Mitglied entsteht kein Stand.
  * Ergebnis: Zahl der Vereine, deren Stand geschrieben wurde.
  */
 export async function recordFigures(db: Db, now: Date): Promise<number> {
@@ -33,20 +34,18 @@ export async function recordFigures(db: Db, now: Date): Promise<number> {
     written += await db.transaction(async (tx) => {
       await tx.execute(sql`select 1 from clubs where id = ${club.id} for update`);
       const old = await tx.select().from(f).where(and(eq(f.clubId, club.id), eq(f.year, year)));
-      if (old.length && today.slice(5) > FIGURES_OPEN_UNTIL) return 0;
+      const firstRecordedAt = old[0]?.firstRecordedAt ?? now;
+      if (old.length && today.slice(5) > FIGURES_OPEN_UNTIL && +now - +firstRecordedAt > FIGURES_OPEN_DAYS * 86_400_000) return 0;
       const people = await figurePeople(tx, club.id), x = figuresOn(people, `${year}-01-01`);
+      if (!old.length && !x.total) return 0;
       const types = new Map((await tx.select({ id: s.membershipTypes.id, name: s.membershipTypes.name }).from(s.membershipTypes).where(eq(s.membershipTypes.clubId, club.id))).map((r) => [r.id, r.name]));
       const areas = new Map((await tx.select({ id: s.areas.id, name: s.areas.name }).from(s.areas).where(eq(s.areas.clubId, club.id))).map((r) => [r.id, r.name]));
-      const safe = (n: number) => (n > 0 && n < FIGURES_MIN ? null : n);
-      const row = (dimension: typeof f.$inferInsert["dimension"], key: string, n: number | null, label: string | null = null) => ({ clubId: club.id, year, dimension, key, label, count: n });
-      const rows = [
-        row("total", "all", safe(x.total)),
-        ...Object.entries(x.age).map(([k, n]) => row("age", k, safe(n))), ...Object.entries(x.gender).map(([k, n]) => row("gender", k, safe(n))),
-        ...Object.entries(x.type).map(([k, n]) => row("type", k, safe(n), types.get(k) ?? null)), ...Object.entries(x.area).map(([k, n]) => row("area", k, safe(n), areas.get(k) ?? null)),
-      ];
+      const row = (dimension: typeof f.$inferInsert["dimension"], key: string, n: number | null, label: string | null = null) => ({ clubId: club.id, year, dimension, key, label, count: n, firstRecordedAt });
+      const group = (dimension: Parameters<typeof row>[0], of: Record<string, number>, names?: Map<string, string>) => Object.entries(hideSmallGroup(of)).map(([k, n]) => row(dimension, k, n, names?.get(k) ?? null));
+      const rows = [row("total", "all", hideSmall(x.total)), ...group("age", x.age), ...group("gender", x.gender), ...group("type", x.type, types), ...group("area", x.area, areas)];
       // Ein- und Austritte des Vorjahrs: Wer im Februar ging, ist im März schon gelöscht. Deshalb beginnt die Zählung nur im Januar, und ein Wert sinkt nicht mehr.
       const before = new Map(old.filter((r) => r.dimension === "flow").map((r) => [r.key, r.count ?? 1]));
-      if (before.size || today.slice(5, 7) === "01") for (const [k, n] of Object.entries(flowOf(people, year - 1))) rows.push(row("flow", k, safe(Math.max(n, before.get(k) ?? 0))));
+      if (before.size || today.slice(5, 7) === "01") for (const [k, n] of Object.entries(flowOf(people, year - 1))) rows.push(row("flow", k, hideSmall(Math.max(n, before.get(k) ?? 0))));
       await tx.delete(f).where(and(eq(f.clubId, club.id), eq(f.year, year)));
       await tx.insert(f).values(rows);
       return 1;

@@ -6,10 +6,24 @@ import type { Gender } from "./members";
 /** M27 Teil E: Mitgliederzahlen und Bestandsmeldung (docs/Mitglieder-Plan.md, Abschnitt 7). Gezählt werden Personen mit laufender Mitgliedschaft, keine Organisationen. */
 export const AGE_GROUPS = ["0-6", "7-14", "15-18", "19-26", "27-40", "41-60", "61+"] as const;
 export type AgeGroup = (typeof AGE_GROUPS)[number];
-/** Werte darunter stehen in den festgehaltenen Zahlen nur als „unter 3“, damit niemand erkennbar bleibt. */
-export const FIGURES_MIN = 3;
+/** Werte darunter hält OpenHockey nicht fest, damit niemand erkennbar bleibt. */
+const FIGURES_MIN = 3;
+/** `null` = 1 oder 2. */
+export const hideSmall = (n: number) => (n > 0 && n < FIGURES_MIN ? null : n);
+/**
+ * Dasselbe für alle Werte eines Merkmals. Weil sie zusammen den Bestand ergeben, ließe sich ein einzelner verdeckter Wert ausrechnen. Deshalb
+ * verdeckt OpenHockey weitere, vom kleinsten an, bis mindestens zwei fehlen und ihre Summe mehrere Aufteilungen zulässt.
+ */
+export function hideSmallGroup(of: Readonly<Record<string, number>>): Record<string, number | null> {
+  const sorted = Object.entries(of).sort((a, b) => a[1] - b[1]);
+  let hidden = sorted.filter(([, n]) => hideSmall(n) === null).length;
+  if (hidden) while (hidden < sorted.length && (hidden < 2 || sorted.slice(0, hidden).reduce((sum, [, n]) => sum + n, 0) <= hidden + 1)) hidden++;
+  return Object.fromEntries(sorted.map(([k, n], i) => [k, i < hidden ? null : n]));
+}
 /** Bis zu diesem Tag (MM-TT) werden die Zahlen zum 1. Januar neu gerechnet, weil die Geschäftsstelle im Januar nachträgt. */
 export const FIGURES_OPEN_UNTIL = "03-31";
+/** Entsteht der Stand erst später im Jahr, bleibt er so viele Tage offen, damit der Verein seine Kartei einlesen kann. */
+export const FIGURES_OPEN_DAYS = 90;
 /** „Nicht angegeben“ bei Alter, Geschlecht und Abteilung. */
 export const NONE = "none";
 export const FIGURE_DIMENSIONS = ["total", "age", "gender", "type", "area", "flow"] as const;

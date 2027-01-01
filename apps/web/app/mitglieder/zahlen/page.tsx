@@ -46,7 +46,7 @@ export default function Zahlen() {
     if (group === "gender") return tm(`geschlecht.${x.key as (typeof GENDERS)[number]}`);
     return x.label ?? t("geloescht");
   };
-  const value = (n: number | null) => (n === null ? t("unterDrei") : number(n));
+  const value = (n: number | null, group = false) => (n === null ? t(group ? "verdeckt" : "unterDrei") : number(n));
   return (
     <Shell title={t("titel")} back={back}>
       <p className={m.lead}>{t("einleitung")}</p>
@@ -99,7 +99,7 @@ export default function Zahlen() {
               <div className={m.groups}>{GROUPS.map((g) => (
                 <table key={g} className={m.figures}>
                   <caption>{t(`nach.${g}`)}</caption>
-                  <tbody>{rows.filter((r) => r.dimension === g).sort((a, b) => (g === "age" ? order(a.key) - order(b.key) : 0)).map((r) => <tr key={r.key}><th scope="row">{name(g, r)}</th><td>{value(r.count)}</td></tr>)}</tbody>
+                  <tbody>{rows.filter((r) => r.dimension === g).sort((a, b) => (g === "age" ? order(a.key) - order(b.key) : 0)).map((r) => <tr key={r.key}><th scope="row">{name(g, r)}</th><td>{value(r.count, true)}</td></tr>)}</tbody>
                 </table>
               ))}</div>
             </details>

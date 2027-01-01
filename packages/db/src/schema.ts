@@ -2830,7 +2830,7 @@ export const memberSettings = pgTable("member_settings", {
 }, (t) => [uniqueIndex("member_settings_slug_uq").on(t.applicationSlug)]);
 
 /**
- * M27 Teil E: Mitgliederzahlen zum 1. Januar, je Merkmal getrennt und nie gekreuzt, damit niemand erkennbar bleibt. `count` leer = unter 3.
+ * M27 Teil E: Mitgliederzahlen zum 1. Januar, je Merkmal getrennt und nie gekreuzt, damit niemand erkennbar bleibt. `count` leer = zu klein oder verdeckt (`hideSmallGroup`).
  * Bleiben auch nach dem Löschen alter Einträge. `label`: Name der Mitgliedsart oder Abteilung zu dieser Zeit.
  */
 export const memberFigures = pgTable("member_figures", {
@@ -2840,6 +2840,8 @@ export const memberFigures = pgTable("member_figures", {
   key: text("key").notNull(),
   label: text("label"),
   count: integer("count"),
+  /** Wann der Stand dieses Jahrs zum ersten Mal entstand. */
+  firstRecordedAt: ts("first_recorded_at").notNull(),
 }, (t) => [primaryKey({ columns: [t.clubId, t.year, t.dimension, t.key] }), check("member_figures_count_ck", sql`${t.count} = 0 OR ${t.count} >= 3`)]);
 
 /** M27 Teil D: Hinweise zu Satzung und Datenschutz im Aufnahmeantrag. Jede Änderung ist eine neue Fassung; alte bleiben als Nachweis, wozu jemand zugestimmt hat. */

@@ -1,5 +1,5 @@
 {
-  "id": "74f2171d-5320-45b6-8c15-f3ddda883241",
+  "id": "f37fd546-882e-4968-9709-a839db0282fa",
   "prevId": "e8867ec7-590d-480f-b24e-bb1b758ab74d",
   "version": "7",
   "dialect": "postgresql",
@@ -9923,6 +9923,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "first_recorded_at": {
+          "name": "first_recorded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {},

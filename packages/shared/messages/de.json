@@ -5621,7 +5621,7 @@
     "unterbrochen": "{date}, Mitgliedschaft war unterbrochen",
     "verlauf": {
       "titel": "Frühere Jahre",
-      "text": "OpenHockey hält die Zahlen zum 1. Januar fest, ohne Namen. Bis zum 31. März rechnet es sie neu, danach bleiben sie stehen. Werte unter 3 stehen nur so da, damit niemand erkennbar ist. Der erste Stand erscheint spätestens eine Stunde nach dem Einschalten.",
+      "text": "OpenHockey hält die Zahlen zum 1. Januar fest, ohne Namen. Bis zum 31. März rechnet es sie neu, danach bleiben sie stehen. Kleine Werte zeigt es nicht, damit niemand erkennbar ist. Schaltest du das Modul später im Jahr ein, bleibt der erste Stand 90 Tage offen, damit du die Kartei einlesen kannst.",
       "jahr": "1. Januar {year}: {n} Mitglieder",
       "bewegung": "Im Jahr {year}: Eintritte {joined}, Austritte {left}"
     },
@@ -5657,7 +5657,8 @@
       "herunterladen": "Datei herunterladen",
       "fertig": "{n, plural, one {Datei mit # Zeile gespeichert} other {Datei mit # Zeilen gespeichert}}",
       "keinExport": "Herunterladen darf die Datei nur, wer das Adressbuch ausgeben darf."
-    }
+    },
+    "verdeckt": "nicht gezeigt"
   },
   "meldungEinstellungen": {
     "titel": "Nummern für die Bestandsmeldung",

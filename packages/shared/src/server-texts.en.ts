@@ -13,7 +13,6 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Aufnahmeantrag": "Membership application",
   "Mitglied werden über ein Online-Formular.": "Become a member through an online form.",
   "Zahlen und Bestandsmeldung": "Figures and membership report",
-  "Mitgliederzahlen zum Stichtag und Meldung an den Landessportbund.": "Member figures on the reporting date and report to the state sports federation.",
   "Adressbuch des Vereins mit Mitgliedern und Anschriften sehen": "See the club's address book with members and addresses",
   "Mitglieder und Adressen anlegen und ändern": "Add and change members and addresses",
   "Listen aus dem Adressbuch herunterladen": "Download lists from the address book",
@@ -979,4 +978,5 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Bitte einen Tag zwischen 2000 und dem Ende des nächsten Jahres wählen": "Please choose a day between 2000 and the end of next year",
   "Nummer aus höchstens 10 Ziffern oder Buchstaben": "A number of at most 10 digits or letters",
   "Nummer aus höchstens 30 Ziffern oder Buchstaben": "A number of at most 30 digits or letters",
+  "Mitgliederzahlen zu jedem Stichtag, Ein- und Austritte, runde Geburtstage und Jubiläen, dazu die jährliche Bestandsmeldung an den Landessportbund als Datei.": "Membership figures for any key date, joiners and leavers, milestone birthdays and anniversaries, plus the annual membership report to the state sports association as a file.",
 };

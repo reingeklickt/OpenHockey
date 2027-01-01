@@ -144,9 +144,9 @@ describe("M27 E: Bestandsmeldung", () => {
 
 describe("M27 E: festgehaltene Zahlen", () => {
   const at = (d: string) => new Date(`${d}T12:00:00Z`);
-  it("bis 31. März neu gerechnet, danach fest; 1 und 2 stehen als „unter 3“, Austritte sinken nach dem Löschen nicht", async () => {
+  it("bis 31. März neu gerechnet, danach fest; 1 und 2 stehen nicht da, Austritte sinken nach dem Löschen nicht", async () => {
     const ids = [await member(), await member({ gender: "m" }), await member({}, { to: "2025-02-15" })];
-    await recordFigures(db, at("2026-01-10"));
+    await recordFigures(db, at("2026-01-01"));
     expect(await stored("total")).toEqual({ all: null });
     expect(await stored("flow")).toEqual({ joined: 0, left: null });
     await member({ gender: "m" });
@@ -155,18 +155,22 @@ describe("M27 E: festgehaltene Zahlen", () => {
     expect(await stored("total")).toEqual({ all: 3 });
     expect(await stored("gender")).toEqual({ f: null, m: null });
     expect(await stored("flow")).toEqual({ joined: 0, left: null });
-    expect(await recordFigures(db, at("2026-04-01"))).toBe(0);
+    expect(await recordFigures(db, at("2026-04-02"))).toBe(0);
     await db.delete(e).where(eq(e.clubId, clubId));
-    await recordFigures(db, at("2026-04-02"));
+    await recordFigures(db, at("2026-04-03"));
     expect((await figures("2026-01-01")).history).toEqual([{ year: 2026, rows: expect.arrayContaining([{ dimension: "total", key: "all", label: null, count: 3 }, { dimension: "area", key: ice, label: "M27 Eishockey", count: 3 }]) }]);
   });
-  it("fehlt der Stand, entsteht er auch später einmal, dann ohne Ein- und Austritte; nur mit eingeschaltetem Modul", async () => {
+  it("später eingeschaltet: erst mit Mitgliedern, dann 90 Tage offen, ohne Ein- und Austritte; nur mit eingeschaltetem Modul", async () => {
+    expect(await recordFigures(db, at("2026-05-01"))).toBe(0);
     await member();
     await admin.put("/club/modules/member_reports").send({ enabled: false }).expect(200);
-    expect(await recordFigures(db, at("2026-11-01"))).toBe(0);
+    expect(await recordFigures(db, at("2026-05-02"))).toBe(0);
     await admin.put("/club/modules/member_reports").send({ enabled: true }).expect(200);
-    expect(await recordFigures(db, at("2026-11-01"))).toBe(1);
+    expect(await recordFigures(db, at("2026-05-02"))).toBe(1);
     expect(await stored("flow")).toEqual({});
-    expect(await recordFigures(db, at("2026-11-02"))).toBe(0);
+    await member(); await member();
+    await recordFigures(db, at("2026-07-31"));
+    expect(await stored("total")).toEqual({ all: 3 });
+    expect(await recordFigures(db, at("2026-08-01"))).toBe(0);
   });
 });
