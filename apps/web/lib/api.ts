@@ -75,6 +75,9 @@ export function errorText(status: number, serverMessage?: unknown, retryAfter?: 
 /** Meldung, wenn der Server nicht erreichbar ist (Funkloch in der Halle). */
 export const offlineText = () => tx()("fehler.offline");
 
+/** `signal` bricht die Anfrage ab (gilt dann wie „kein Netz“), damit ein neuer Versuch wirklich neu anfragt. */
+interface ApiInit { method?: string; body?: unknown; signal?: AbortSignal }
+
 /** Laufende POST-Anfragen je Verein, Adresse und Inhalt. */
 const pending = new Map<string, Promise<unknown>>();
 
@@ -82,7 +85,7 @@ const pending = new Map<string, Promise<unknown>>();
  * Anfrage an die API. Ein zweites gleiches POST, während das erste noch läuft (Doppelklick, langsames Netz), wartet auf dessen
  * Antwort, statt alles doppelt anzulegen oder „gibt es schon“ zu melden (QA 25.12.: zwei Termine, zwei Mails an alle Familien).
  */
-export function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+export function api<T = unknown>(path: string, init?: ApiInit): Promise<T> {
   if (init?.method !== "POST") return request<T>(path, init);
   const key = JSON.stringify([getClub(), path, init.body ?? null]);
   const running = pending.get(key);
@@ -92,7 +95,7 @@ export function api<T = unknown>(path: string, init?: { method?: string; body?: 
   return p;
 }
 
-async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+async function request<T>(path: string, init?: ApiInit): Promise<T> {
   const club = getClub();
   const headers: Record<string, string> = {};
   if (init?.body) headers["content-type"] = "application/json";
@@ -103,6 +106,7 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
       method: init?.method ?? "GET",
       headers,
       body: init?.body ? JSON.stringify(init.body) : undefined,
+      signal: init?.signal,
     });
   } catch {
     // Kein Netz oder Server weg: der Browser meldet nur „Failed to fetch“ (englisch, ohne Hinweis, was zu tun ist).

@@ -294,6 +294,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Du bist für diesen Dienst nicht eingetragen": "You are not signed up for this duty",
   "Du bist für diesen Dienst schon eingetragen": "You are already signed up for this duty",
   "Du hast gerade erst eine Mitteilung an den ganzen Verein geschickt. Bitte warte ein paar Minuten.": "You just sent a message to the whole club. Please wait a few minutes.",
+  "Diese Mitteilung ist schon in einer anderen Fassung gesendet.": "This message has already been sent in a different version.",
   "E-Mail {0} ist ungültig": "Email {0} is invalid",
   "Eigene Anträge darf nur eine andere Person genehmigen": "Only another person may approve your own requests",
   "Eigene Anwurfzeit nur bei Turnieren": "Own face-off time only for tournaments",

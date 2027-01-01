@@ -5,6 +5,7 @@
 .more { margin: var(--space-md) 0 0; }
 
 .form { display: grid; margin: 0 0 var(--space-lg); }
+.draft { display: grid; margin: 0; padding: 0; border: 0; min-width: 0; }
 .targets { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }
 .legend { font-size: 14px; font-weight: 600; margin: 0 0 var(--space-xs); padding: 0; }
 .targetList { list-style: none; margin: 0; padding: 0; max-height: 264px; overflow-y: auto; border: 1px solid var(--c-separator); border-radius: var(--radius-md); }
@@ -18,6 +19,11 @@
 .option { display: flex; align-items: flex-end; gap: var(--space-sm); }
 .option > :first-child { flex: 1; min-width: 0; }
 .option > button { margin-bottom: var(--space-md); }
+
+/* Was unter der Kennung des Formulars wirklich gesendet wurde, über dem Entwurf-Knopf. */
+.sent { margin: 0 0 var(--space-md); padding: 0 0 var(--space-md); border-bottom: 1px solid var(--c-separator); }
+.sentTitle { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.sentBody { margin: var(--space-xs) 0 0; max-height: 264px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 
 /* Detailseite */
 .meta { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); font-size: 14px; line-height: 1.45; }

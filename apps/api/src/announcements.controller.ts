@@ -1,6 +1,7 @@
 import {
   Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, HttpException, Inject, NotFoundException, Param, Post, Query, Req, UseGuards,
 } from "@nestjs/common";
+import { z } from "zod";
 import { ApiTags } from "@nestjs/swagger";
 import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import {
@@ -79,6 +80,29 @@ export class AnnouncementsController {
     return { ...row, targets };
   }
 
+  /**
+   * Schon unter dieser Kennung gesendet? Gleiche Fassung (Doppelklick, Wiederholung nach verlorener Antwort): dieselbe Mitteilung, kein
+   * erneuter Versand. Andere Fassung: 409 mit dem, was wirklich gesendet wurde; die neue Fassung braucht eine eigene Kennung (#433).
+   */
+  private async alreadySent(a: ActorContext, input: z.infer<typeof announcementCreateSchema>) {
+    const [ann] = await this.db.select().from(s.announcements)
+      .where(and(eq(s.announcements.authorUserId, a.userId), eq(s.announcements.clientId, input.clientId)));
+    if (!ann) return null;
+    const message = "Diese Mitteilung ist schon in einer anderen Fassung gesendet.";
+    if (ann.clubId !== a.clubId) throw new ConflictException({ message });
+    const rows = (await targetsOf(this.db, [ann.id])).get(ann.id) ?? [];
+    const options = await this.db.select({ label: s.pollOptions.label }).from(s.pollOptions).where(eq(s.pollOptions.announcementId, ann.id)).orderBy(asc(s.pollOptions.sort));
+    const targetKeys = (list: object[]) => list.map((t) => JSON.stringify(t)).sort();
+    const version = (title: string, body: string, targets: object[], poll: object | null) => JSON.stringify([title, body, targetKeys(targets), poll]);
+    const stored = version(ann.title, ann.body, asTargets(rows).map((t) => ("subgroupId" in t ? { subgroupId: t.subgroupId } : t)), ann.pollQuestion
+      ? { question: ann.pollQuestion, options: options.map((o) => o.label), multi: ann.pollMulti, anonymous: ann.pollAnonymous, closesAt: ann.pollClosesAt?.getTime() ?? null } : null);
+    const p = input.poll;
+    const wanted = version(input.title, input.body, input.targets, p
+      ? { question: p.question, options: p.options, multi: p.multi, anonymous: p.anonymous, closesAt: p.closesAt?.getTime() ?? null } : null);
+    if (stored === wanted) return { id: ann.id, duplicate: true };
+    throw new ConflictException({ message, code: "changed", sent: { id: ann.id, title: ann.title, body: ann.body, targetLabel: targetLabel(rows), createdAt: ann.createdAt } });
+  }
+
   /** Wofür darf die Person stimmen? Team-Abstimmung: je Spieler (selbst oder als Eltern); sonst: für sich selbst. */
   private async voterKeys(a: ActorContext, targets: TargetRow[], now: Date): Promise<{ key: string; label: string; self: boolean; firstName: string | null }[]> {
     const teamIds = targets.flatMap((t) => (t.teamId ? [t.teamId] : []));
@@ -136,6 +160,9 @@ export class AnnouncementsController {
     const a = requireActor(req);
     const input = parse(announcementCreateSchema, body);
     const now = new Date();
+    // Zuerst: eine Wiederholung soll ihr Ergebnis auch erfahren, wenn Frist oder Senderecht inzwischen abgelaufen sind.
+    const before = await this.alreadySent(a, input);
+    if (before) return before;
     const targets = await this.assertTargets(a, input.targets, now);
     const poll = input.poll;
     if (poll) {
@@ -144,11 +171,10 @@ export class AnnouncementsController {
       if (poll.closesAt && poll.closesAt <= now) throw invalidInput("Die Frist muss in der Zukunft liegen");
       if (new Set(poll.options.map((o) => o.toLowerCase())).size !== poll.options.length) throw invalidInput("Jede Antwort nur einmal");
     }
-    // Doppelklick: dieselbe Kennung liefert die schon gesendete Mitteilung zurück, ohne erneuten Versand.
-    const [dup] = await this.db.select({ id: s.announcements.id }).from(s.announcements)
-      .where(and(eq(s.announcements.authorUserId, a.userId), eq(s.announcements.clientId, input.clientId)));
-    if (dup) return { id: dup.id, duplicate: true };
     if (input.targets.some((t) => "club" in t) && !this.isAdmin(a) && await recentClubWide(this.db, a.clubId, a.userId, new Date(now.getTime() - CLUB_WIDE_GAP_MS))) {
+      // Die Sperre kann von genau dieser Mitteilung kommen (zweiter Klick, während der erste noch speicherte).
+      const again = await this.alreadySent(a, input);
+      if (again) return again;
       throw new HttpException("Du hast gerade erst eine Mitteilung an den ganzen Verein geschickt. Bitte warte ein paar Minuten.", 429);
     }
     const tz = await clubTimezone(this.db, a.clubId);
@@ -177,9 +203,8 @@ export class AnnouncementsController {
       });
     } catch (e) {
       if (pgCode(e) === "23505") {
-        const [again] = await this.db.select({ id: s.announcements.id }).from(s.announcements)
-          .where(and(eq(s.announcements.authorUserId, a.userId), eq(s.announcements.clientId, input.clientId)));
-        if (again) return { id: again.id, duplicate: true };
+        const again = await this.alreadySent(a, input);
+        if (again) return again;
       }
       throw e;
     }
