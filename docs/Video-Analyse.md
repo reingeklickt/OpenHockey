@@ -5,7 +5,7 @@ Ein eigener Dienst sucht in jeder Sekunde eines Videos die Personen im Bild. Der
 ## Was sie kann und was nicht
 
 - Gezählt werden alle Personen im Bild, auch Schiedsrichter, Betreuer und Zuschauer.
-- Keine Namen, Gesichter oder Rückennummern, keine Zuordnung zu Spielern, keine Verfolgung von Bild zu Bild und keine Werte je Person. Das ist eine bewusste Grenze: Alles davon wäre eine Auswertung einzelner Kinder und braucht zuerst eine eigene rechtliche Prüfung (#49).
+- Keine Namen, Gesichter oder Rückennummern, keine Zuordnung zu Athleten, keine Verfolgung von Bild zu Bild und keine Werte je Person. Das ist eine bewusste Grenze: Alles davon wäre eine Auswertung einzelner Kinder und braucht zuerst eine eigene rechtliche Prüfung (#49).
 - Der **Puck** wird mit dem mitgelieferten Modell nicht erkannt. Dafür braucht es ein eigenes Modell (unten).
 - Verdeckte und sehr kleine Personen fehlen oft. Geprüft ist die Erkennung bisher mit einem freien Testvideo von Fußgängern, nicht mit einem echten Eishockeyspiel.
 

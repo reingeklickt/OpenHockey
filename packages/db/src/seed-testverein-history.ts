@@ -52,9 +52,9 @@ export const TESTS: { key: string; at12: number; at20: number; attempts: number;
 const EXERCISES: { title: string; description: string; durationMin: number; tags: string[] }[] = [
   { title: "Einlaufen mit Scheibe", description: "Zwei Kreise in Gegenrichtung, Scheibe eng führen, auf Pfiff Tempo wechseln.", durationMin: 8, tags: ["aufwärmen", "technik"] },
   { title: "Achterlauf um die Bullykreise", description: "Übersetzen vorwärts, zweite Runde rückwärts. Auf tiefe Knie achten.", durationMin: 8, tags: ["schlittschuhlaufen"] },
-  { title: "Passen im Dreieck", description: "Drei Spieler, feste Abstände, Pass und nachlaufen. Nach zwei Minuten die Richtung wechseln.", durationMin: 10, tags: ["passen"] },
+  { title: "Passen im Dreieck", description: "Drei Athleten, feste Abstände, Pass und nachlaufen. Nach zwei Minuten die Richtung wechseln.", durationMin: 10, tags: ["passen"] },
   { title: "Schuss aus dem Lauf", description: "Anlaufen über außen, Abschluss vor dem Bullykreis, danach vors Tor zum Abpraller.", durationMin: 12, tags: ["schuss"] },
-  { title: "Eins gegen eins aus der Ecke", description: "Trainer spielt die Scheibe in die Ecke, zwei Spieler kämpfen darum, Abschluss erlaubt.", durationMin: 10, tags: ["zweikampf"] },
+  { title: "Eins gegen eins aus der Ecke", description: "Trainer spielt die Scheibe in die Ecke, zwei Athleten kämpfen darum, Abschluss erlaubt.", durationMin: 10, tags: ["zweikampf"] },
   { title: "Zwei gegen eins", description: "Angriff ab der roten Linie. Verteidiger nimmt den Pass weg, Torhüter den Schützen.", durationMin: 12, tags: ["angriff", "verteidigung"] },
   { title: "Aufbau aus der eigenen Zone", description: "Fünf gegen null, dann mit zwei Störern. Erster Pass über die Außen.", durationMin: 12, tags: ["taktik"] },
   { title: "Überzahl in der Aufstellung", description: "Fünf gegen vier, zuerst ohne Druck, dann im Spieltempo.", durationMin: 15, tags: ["taktik", "überzahl"] },

@@ -43,8 +43,8 @@ test.describe("QA M9: Meldungen", () => {
   test("ISSUE-002: Neuer Spieler meldet den Erfolg im Formular, das zum Weitererfassen offen bleibt", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/stammdaten");
-    await page.getByRole("button", { name: "Neuer Spieler" }).click();
-    const form = page.getByRole("form", { name: "Spieler anlegen" });
+    await page.getByRole("button", { name: "Neuer Athlet" }).click();
+    const form = page.getByRole("form", { name: "Athleten anlegen" });
     await form.getByLabel("Vorname").fill("Quentin");
     await form.getByLabel("Nachname").fill("Erfasst");
     await form.getByLabel("Geburtsdatum").fill("2015-03-03");

@@ -279,14 +279,14 @@ export class SurveysController {
     const input = parse(surveyAnswerSchema, body);
     const now = new Date();
     const { sv, round } = await this.loadRound(a, id);
-    if (!mayAnswerForPlayer(a, input.playerId, now) || !visiblePlayerIds(a, now).has(input.playerId)) throw new ForbiddenException("Für diesen Spieler darfst du nicht antworten.");
+    if (!mayAnswerForPlayer(a, input.playerId, now) || !visiblePlayerIds(a, now).has(input.playerId)) throw new ForbiddenException("Für diesen Athleten darfst du nicht antworten.");
     const sens = sensitiveOf(sv.kind);
     if (sens) {
       const [p] = await this.db.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players)
         .where(and(eq(s.players.id, input.playerId), eq(s.players.clubId, a.clubId)));
       if (!p || !(await consentedIds(this.db, a.clubId, [p], sens.purpose, now)).has(p.id)) throw new ForbiddenException("Ohne gültige Einwilligung werden keine Werte gespeichert.");
     }
-    if (!(await askedPlayers(this.db, sv, round)).some((p) => p.id === input.playerId)) throw new ForbiddenException("Dieser Spieler ist in diesem Fragebogen nicht gefragt.");
+    if (!(await askedPlayers(this.db, sv, round)).some((p) => p.id === input.playerId)) throw new ForbiddenException("Dieser Athlet ist in diesem Fragebogen nicht gefragt.");
     if (now < round.opensAt || now >= round.closesAt) throw new ConflictException("Der Fragebogen ist nicht mehr offen.");
     const questions = await this.questionsOf(sv.id);
     const byId = new Map(input.answers.map((x) => [x.questionId, x.value]));

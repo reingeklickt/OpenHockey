@@ -288,7 +288,7 @@ describe("#171: Fitnessdaten vom Konto beim Anbieter", () => {
     expect((await connections()).map((c) => [c.remoteUserId, c.playerId]).sort()).toEqual([["4711", null], ["99", ben]]);
     const mia = (await db.select().from(s.players).where(and(eq(s.players.clubId, ids.clubId)))).find((p) => p.id !== ben)!;
     await db.update(s.fitnessConnections).set({ playerId: mia.id }).where(eq(s.fitnessConnections.remoteUserId, "99"));
-    expect((await finish(p1, await begin(p1)).expect(409)).body.message).toMatch(/schon mit einem anderen Spieler/);
+    expect((await finish(p1, await begin(p1)).expect(409)).body.message).toMatch(/schon mit einem anderen Athleten/);
   });
 
   it("geholt wird nur, solange Einwilligung, Bereich und Team passen", async () => {

@@ -180,7 +180,7 @@ describe("M13 Teil B: Trainingspläne", () => {
     const u13ev = await event(ids.u13, new Date(Date.now() + 3 * DAY));
     await send(coach, "post", "/training-plans", { teamId: ids.u11, title: "Falsch", eventId: u13ev }).expect(409);
     await send(coach, "post", "/training-plans", { teamId: ids.u13, title: "Fremdes Team" }).expect(403);
-    await send(coach, "post", "/training-plans", { teamId: ids.u11, title: "U13-Spieler", playerIds: [await playerId("Paul")] }).expect(400);
+    await send(coach, "post", "/training-plans", { teamId: ids.u11, title: "U13-Athleten", playerIds: [await playerId("Paul")] }).expect(400);
     await send(coach, "post", "/training-plans", { teamId: ids.u11, title: "Vorlage mit Termin", isTemplate: true, eventId: ev }).expect(400);
     const list = (await coach.get(`/teams/${ids.u11}/training-plans`).expect(200)).body;
     expect(list.plans.map((p: any) => p.id)).toEqual(expect.arrayContaining([tpl, copy]));
@@ -432,7 +432,7 @@ describe("M13 nach /review und /security-review", () => {
     const coach13 = await login("trainer13@dummy.test");
     const tpl = (await send(coach, "post", "/training-plans", { teamId: null, title: "Vereinsstandard", isTemplate: true, items: [{ title: "Aufwärmen", durationMin: 15 }] }).expect(201)).body.id;
     await send(coach, "post", "/training-plans", { teamId: null, title: "Ohne Vorlage" }).expect(400);
-    await send(coach, "post", "/training-plans", { teamId: null, title: "Mit Spielern", isTemplate: true, playerIds: [await playerId("Ben")] }).expect(400);
+    await send(coach, "post", "/training-plans", { teamId: null, title: "Mit Athleten", isTemplate: true, playerIds: [await playerId("Ben")] }).expect(400);
     expect((await coach13.get(`/teams/${ids.u13}/training-plans`).expect(200)).body.plans.find((p: any) => p.id === tpl)).toMatchObject({ clubTemplate: true });
     const seen = (await coach13.get(`/training-plans/${tpl}`).expect(200)).body;
     expect(seen).toMatchObject({ teamId: null, canEdit: false, canCopy: true });

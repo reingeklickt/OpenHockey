@@ -242,7 +242,7 @@ describe("M16 Migration 0031", () => {
     await migrate(mdb, { migrationsFolder: folderUpTo("0030_audit_log_index") });
 
     const c = (await pool.query(`insert into clubs (name) values ('Altverein') returning id`)).rows[0].id;
-    const c2 = (await pool.query(`insert into clubs (name) values ('Ohne Spieler') returning id`)).rows[0].id;
+    const c2 = (await pool.query(`insert into clubs (name) values ('Ohne Athleten') returning id`)).rows[0].id;
     await pool.query(`insert into players (club_id, first_name, last_name, birth_date, height_cm, weight_kg) values ($1,'Ole','Alt','2012-05-01',150,41), ($1,'Pia','Alt','2013-05-01',null,null)`, [c]);
     await pool.query(`insert into metric_definitions (club_id, key, name, short, value_type, origin, definition) values ($1,'body_check','Checks','Ch','count','event','{"kind":"event_count","type":"tally","tallyKey":"body_check"}')`, [c]);
 

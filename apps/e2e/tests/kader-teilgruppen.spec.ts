@@ -55,7 +55,7 @@ test.describe.serial("M14: Teilgruppen und Nominieren", () => {
     const section = page.locator("section", { has: page.getByRole("heading", { name: "Nominieren" }) });
     await section.getByRole("checkbox", { name: /Ben Beispiel/ }).check();
     await section.getByRole("button", { name: "Nominierung speichern" }).click();
-    await expect(page.getByText("1 Spieler nominiert, die Eltern bekommen eine Einladung.")).toBeVisible();
+    await expect(page.getByText("1 Athlet nominiert, die Eltern bekommen eine Einladung.")).toBeVisible();
 
     const other = await browser.newPage();
     await login(other, users.parent1);
@@ -91,12 +91,12 @@ test.describe.serial("M14: Teilgruppen und Nominieren", () => {
     await page.goto("/me");
     await page.locator("section", { hasText: place }).getByRole("link", { name: /Details/ }).click();
     const section = page.getByRole("region", { name: "Nominieren" });
-    await section.getByRole("button", { name: "Nur nominierte Spieler einladen" }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Nur nominierte Spieler einladen" }).click();
-    await expect(section.getByText(/^0 von \d+ Spielern ausgewählt/)).toBeVisible();
+    await section.getByRole("button", { name: "Nur nominierte Athleten einladen" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Nur nominierte Athleten einladen" }).click();
+    await expect(section.getByText(/^0 von \d+ Athleten ausgewählt/)).toBeVisible();
     await section.getByRole("checkbox", { name: /Anna Muster/ }).check();
     await section.getByRole("button", { name: "Nominierung speichern" }).click();
-    await expect(page.getByText("1 Spieler nominiert, die Eltern bekommen eine Einladung.")).toBeVisible();
+    await expect(page.getByText("1 Athlet nominiert, die Eltern bekommen eine Einladung.")).toBeVisible();
 
     const petra = await browser.newPage();
     await login(petra, users.parent);
@@ -119,14 +119,14 @@ test.describe.serial("M14: Teilgruppen und Nominieren", () => {
     await page.getByLabel("Art").selectOption("tournament");
     await page.getByLabel("Beginn").fill(futureLocal(47, "09:00"));
     await page.getByLabel("Ende").fill(futureLocal(47, "17:00"));
-    await page.getByLabel("Für wen").selectOption({ label: "Nur nominierte Spieler" });
+    await page.getByLabel("Für wen").selectOption({ label: "Nur nominierte Athleten" });
     await page.getByLabel("Ort", { exact: true }).fill("Turnierhalle E2E");
-    await page.getByRole("button", { name: "Anlegen und Spieler nominieren" }).click();
+    await page.getByRole("button", { name: "Anlegen und Athleten nominieren" }).click();
     await expect(page).toHaveURL(/\/events\/[0-9a-f-]+#nominieren$/);
     const section = page.getByRole("region", { name: "Nominieren" });
     await section.getByRole("button", { name: "Alle auswählen" }).click();
     await section.getByRole("button", { name: "Nominierung speichern" }).click();
-    await expect(page.getByText(/Spieler nominiert, die Eltern bekommen eine Einladung/)).toBeVisible();
+    await expect(page.getByText(/Athleten nominiert, die Eltern bekommen eine Einladung/)).toBeVisible();
     await page.getByRole("button", { name: "Termin absagen" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Absagen" }).click();
     await expect(page.getByText("Dieser Termin fällt aus.")).toBeVisible();
@@ -135,8 +135,8 @@ test.describe.serial("M14: Teilgruppen und Nominieren", () => {
   test("Stammdaten: zweites Team wird Zweitteam mit nur nominierten Terminen, Art lässt sich ändern", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/stammdaten");
-    await page.getByRole("radio", { name: "Spieler" }).click();
-    await page.getByLabel("Spieler suchen").fill("Carla");
+    await page.getByRole("radio", { name: "Athleten" }).click();
+    await page.getByLabel("Athleten suchen").fill("Carla");
     await page.getByRole("button", { name: /Carla Test/ }).click();
     await page.getByLabel("Team für Carla hinzufügen").selectOption({ label: "U13 A" });
     await expect(page.getByText("Carla aufgenommen (Zweitteam, nur nominierte Termine).")).toBeVisible();

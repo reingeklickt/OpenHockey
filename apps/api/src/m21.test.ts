@@ -145,7 +145,7 @@ describe("M21 Teil C: Soll-Ist", () => {
     const r = (await coach.get(`/teams/${ids.u11}/tests/target-export`).expect(200)).body;
     expect(r.filename).toMatch(/^soll-ist-.*\.csv$/);
     const lines = r.csv.replace(/^\uFEFF/, "").trim().split("\r\n");
-    expect(lines[0]).toBe("Nr.;Spieler;Test;Einheit;Testtag;Wert;Ziel;Mindestwert;Stufe;Abstand zum Ziel %");
+    expect(lines[0]).toBe("Nr.;Athlet;Test;Einheit;Testtag;Wert;Ziel;Mindestwert;Stufe;Abstand zum Ziel %");
     expect(lines.some((l: string) => l.includes("Klimmzüge") && /Ziel erreicht|Mindestwert erreicht|unter Mindestwert/.test(l))).toBe(true);
     await (await login("eltern1@dummy.test")).get(`/teams/${ids.u11}/tests/target-export`).expect(404);
     const audit = await db.select().from(s.auditLog).where(and(eq(s.auditLog.clubId, ids.clubId), eq(s.auditLog.action, "tests:export")));

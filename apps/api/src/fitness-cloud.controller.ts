@@ -175,7 +175,7 @@ export class FitnessCloudController {
       const [n] = await tx.insert(c).values({ ...row, playerId: p.id, connectedBy: a.userId, connectedAt: now }).returning({ id: c.id });
       return { id: n!.id };
     });
-    if ("taken" in result) throw new ConflictException("Dieses Konto beim Anbieter ist schon mit einem anderen Spieler verbunden.");
+    if ("taken" in result) throw new ConflictException("Dieses Konto beim Anbieter ist schon mit einem anderen Athleten verbunden.");
     if ("revoked" in result) throw new ForbiddenException("Ohne gültige Einwilligung werden keine Werte gespeichert.");
     // Der erste Abruf darf scheitern: Die Verbindung steht, der nächste Lauf versucht es erneut.
     const values = await this.sync.sync(result.id, now).catch(() => null);

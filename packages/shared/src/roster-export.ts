@@ -43,7 +43,7 @@ export const ROSTER_FIELD_KEYS = ROSTER_FIELDS.map((f) => f.key) as unknown as r
 /** Kopfzeile der CSV (Deutsch, wie die Vorlagen des CSV-Imports; Englisch kommt über die Server-Texte). */
 export const ROSTER_FIELD_HEADERS: Readonly<Record<RosterFieldKey, string>> = {
   team: "Team", last_name: "Nachname", first_name: "Vorname", number: "Nummer", position: "Position", kind: "Art",
-  subgroups: "Teilgruppen", birth_year: "Jahrgang", birth_date: "Geburtsdatum", player_email: "E-Mail Spielerkonto",
+  subgroups: "Teilgruppen", birth_year: "Jahrgang", birth_date: "Geburtsdatum", player_email: "E-Mail Athletenkonto",
   parents: "Eltern", parent_emails: "E-Mail Eltern", shared_contacts: "Freigegebene Kontakte",
   staff_team: "Team", staff_name: "Name", staff_role: "Rolle", staff_title: "Funktion", staff_since: "Seit",
   staff_email: "E-Mail", staff_shared_contacts: "Freigegebene Kontakte",
@@ -73,7 +73,7 @@ export function allowedRosterFields(may: Readonly<Record<RosterFieldNeed, boolea
 
 export const ROSTER_FIELD_HEADERS_EN: Readonly<Record<RosterFieldKey, string>> = {
   team: "Team", last_name: "Last name", first_name: "First name", number: "Number", position: "Position", kind: "Type",
-  subgroups: "Subgroups", birth_year: "Year of birth", birth_date: "Date of birth", player_email: "Player account email",
+  subgroups: "Subgroups", birth_year: "Year of birth", birth_date: "Date of birth", player_email: "Athlete account email",
   parents: "Parents", parent_emails: "Parents' email", shared_contacts: "Shared contacts",
   staff_team: "Team", staff_name: "Name", staff_role: "Role", staff_title: "Title", staff_since: "Since",
   staff_email: "Email", staff_shared_contacts: "Shared contacts",

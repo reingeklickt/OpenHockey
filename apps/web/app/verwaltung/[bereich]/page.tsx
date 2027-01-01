@@ -8,14 +8,14 @@ import { ExtensionSettings } from "../../../lib/ExtensionSettings";
 import { TestClubImport } from "../../../lib/TestClubImport";
 import { Notice } from "../../../lib/ui";
 import { AdminPage } from "../AdminPage";
-import { AgeLimitSetting, ConsentText, FormerReview, ProfileSettings } from "../einstellungen";
-import { PrivacyStatus } from "../PrivacyStatus";
+import { AgeLimitSetting, ProfileSettings } from "../einstellungen";
+import { PrivacyArea } from "../PrivacyStatus";
 
 /** Einstellungen des Vereins, die zu keinem Modul gehören (die eines Moduls stehen auf dessen Seite, `module.tsx`). */
 const AREAS = {
   auftritt: { label: "auftritt", render: () => <><ClubLogoSetting /><ClubColorSetting /></> },
   regeln: { label: "regeln", render: () => <><AgeLimitSetting /><ProfileSettings /></> },
-  datenschutz: { label: "datenschutz", render: () => <><PrivacyStatus /><ConsentText /><FormerReview /></> },
+  datenschutz: { label: "datenschutz", render: () => <PrivacyArea /> },
   erweiterungen: { label: "erweiterungenVerwalten", render: () => <ExtensionSettings /> },
   testverein: { label: "testverein", render: () => <TestClubImport /> },
 } as const satisfies Record<string, { label: string; render: () => ReactNode }>;

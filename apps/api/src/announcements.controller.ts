@@ -140,7 +140,7 @@ export class AnnouncementsController {
     const poll = input.poll;
     if (poll) {
       const kinds = new Set(input.targets.map((t) => ("teamId" in t ? "team" : "other")));
-      if (kinds.size > 1) throw invalidInput("Eine Abstimmung geht entweder an Teams (eine Stimme je Spieler) oder an Gruppen und den Verein (eine Stimme je Person), nicht an beides");
+      if (kinds.size > 1) throw invalidInput("Eine Abstimmung geht entweder an Teams (eine Stimme je Athlet) oder an Gruppen und den Verein (eine Stimme je Person), nicht an beides");
       if (poll.closesAt && poll.closesAt <= now) throw invalidInput("Die Frist muss in der Zukunft liegen");
       if (new Set(poll.options.map((o) => o.toLowerCase())).size !== poll.options.length) throw invalidInput("Jede Antwort nur einmal");
     }
@@ -312,7 +312,7 @@ export class AnnouncementsController {
     if (ann.pollClosesAt && ann.pollClosesAt <= now) throw new ConflictException("Die Abstimmung ist beendet.");
     const keys = await this.voterKeys(a, targets, now);
     const key = input.playerId ? `p:${input.playerId}` : keys.length === 1 && keys[0]!.key.startsWith("u:") ? keys[0]!.key : null;
-    if (!key || !keys.some((k) => k.key === key)) throw new ForbiddenException(input.playerId ? "Für diesen Spieler darfst du nicht abstimmen." : "Bitte den Spieler wählen, für den du abstimmst.");
+    if (!key || !keys.some((k) => k.key === key)) throw new ForbiddenException(input.playerId ? "Für diesen Athleten darfst du nicht abstimmen." : "Bitte den Athleten wählen, für den du abstimmst.");
     const options = await this.db.select({ id: s.pollOptions.id }).from(s.pollOptions).where(eq(s.pollOptions.announcementId, id));
     const chosen = [...new Set(input.optionIds)];
     if (chosen.some((o) => !options.some((x) => x.id === o))) throw invalidInput("Antwort gehört nicht zu dieser Abstimmung");

@@ -93,7 +93,7 @@ describe("M7 Spielerkonto einladen", () => {
     const u = (await db.select().from(s.users).where(eq(s.users.email, "paul@dummy.test")))[0]!;
     expect((await player("Paul")).userId).toBe(u.id);
     await worker.runOnce();
-    expect(outbox.find((m) => m.to === "paul@dummy.test")!.text).toContain("als Spieler Paul");
+    expect(outbox.find((m) => m.to === "paul@dummy.test")!.text).toContain("als Athlet Paul");
     await setPassword("paul@dummy.test");
 
     const [ev] = await db.insert(s.events).values({ teamId: ids.u13, type: "training", startsAt: new Date(Date.now() + 5 * DAY), endsAt: new Date(Date.now() + 5 * DAY + 3600_000), location: "Halle M7" }).returning();
@@ -152,7 +152,7 @@ describe("M7 Spielerkonto einladen", () => {
     expect((await player("Quirin")).userId).toBeNull();
     const t1 = await inviteToken("q1@dummy.test");
     const t2 = await inviteToken("q2@dummy.test");
-    expect(outbox.find((m) => m.to === "q1@dummy.test")!.text).toContain("Spielerkonto von Quirin");
+    expect(outbox.find((m) => m.to === "q1@dummy.test")!.text).toContain("Athletenkonto von Quirin");
     const a1 = await login("q1@dummy.test"); const a2 = await login("q2@dummy.test");
     expect((await send(a1, "post", "/invitations/preview", { token: t1 }).expect(201)).body.player).toBe(`Quirin ${quirin.lastName}`);
     const [r1, r2] = await Promise.all([send(a1, "post", "/invitations/accept", { token: t1 }), send(a2, "post", "/invitations/accept", { token: t2 })]);

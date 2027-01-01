@@ -141,9 +141,9 @@ export class VideoController {
   private async checkPlayers(a: ActorContext, teamId: string, ids: readonly string[], now: Date) {
     if (!ids.length) return [];
     const team = new Set((await teamPlayersAt(this.db, teamId, now)).map((p) => p.id));
-    if (ids.some((id) => !team.has(id))) throw invalidInput("Spieler gehört nicht zum Team");
+    if (ids.some((id) => !team.has(id))) throw invalidInput("Athlet gehört nicht zum Team");
     const ok = await this.consentOk(a.clubId, ids, now);
-    if (ids.some((id) => !ok.has(id))) throw new ForbiddenException("Ohne Einwilligung zu Video-Aufnahmen kann der Spieler nicht markiert werden.");
+    if (ids.some((id) => !ok.has(id))) throw new ForbiddenException("Ohne Einwilligung zu Video-Aufnahmen kann der Athlet nicht markiert werden.");
     return [...new Set(ids)];
   }
 
@@ -207,7 +207,7 @@ export class VideoController {
     if (young.length) {
       const ok = await this.consentOk(a.clubId, young.map((p) => p.id), now);
       const missing = young.filter((p) => !ok.has(p.id)).map((p) => `${p.firstName} ${p.lastName}`.trim()).sort((x, y) => x.localeCompare(y, "de"));
-      if (missing.length) throw new BadRequestException({ message: "Spieler unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden. Die Einwilligung fehlt bei", details: missing });
+      if (missing.length) throw new BadRequestException({ message: "Athleten unter 14 Jahren dürfen nur mit Einwilligung gefilmt werden. Die Einwilligung fehlt bei", details: missing });
     }
     const row = await writeWithAudit(this.db, a, "video:manage", { teamId, op: "create", bytes: v.bytes, ...(old ? { replaces: old.id } : {}) }, async (tx) => {
       // Sperre je Verein, damit zwei gleichzeitige Uploads das Kontingent nicht gemeinsam überschreiten.
@@ -767,7 +767,7 @@ export class VideoController {
     }
     if (v.targetType === "player") {
       const team = new Set((await teamPlayersAt(this.db, teamId, now)).map((p) => p.id));
-      if (!team.has(v.targetId)) throw invalidInput("Spieler gehört nicht zum Team");
+      if (!team.has(v.targetId)) throw invalidInput("Athlet gehört nicht zum Team");
       if (!(await this.consentOk(a.clubId, [v.targetId], now)).has(v.targetId)) throw new ForbiddenException("Ohne Einwilligung zu Video-Aufnahmen wird nichts persönlich geteilt.");
     }
     const [dup] = await this.db.select({ id: s.videoShares.id }).from(s.videoShares).where(and(eq(s.videoShares.objectType, v.objectType), eq(s.videoShares.objectId, v.objectId),
@@ -843,7 +843,7 @@ export class VideoController {
     if (!role) throw new NotFoundException();
     const [p] = await this.db.select().from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     if (!p) throw new NotFoundException();
-    if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
+    if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Athleten willigen selbst ein.");
     const textVersion = shownConsentText(body, VIDEO_PURPOSE);
     await writeWithAudit(this.db, a, "consent:answer", { playerId, op: "grant", purpose: VIDEO_PURPOSE }, async (tx) => {
       // Dieselbe Sperre wie beim Widerruf und im stündlichen Lauf (`reviewEndedConsents`).

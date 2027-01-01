@@ -193,7 +193,7 @@ export class WellnessController {
     assertModule(a, MODULE_OF[purpose]);
     const now = new Date();
     const { p, role } = await this.playerFor(a, playerId, now);
-    if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Spieler willigen selbst ein.");
+    if (!mayGrantAs({ birthDate: new Date(p.birthDate) }, role, now)) throw new ForbiddenException("Volljährige Athleten willigen selbst ein.");
     if (purpose === "vital" && ageOn(new Date(p.birthDate), now) < VITAL_MIN_AGE) throw new ForbiddenException("Vitalwerte gibt es erst ab 14 Jahren.");
     if (role === "parent" && !(await minorsAllowedFor(this.db, a.clubId, purpose))) throw new ForbiddenException("Der Verein nutzt diesen Bereich nicht für Minderjährige.");
     if (!(await offeredPurposes(this.db, a.clubId, [purpose])).length) throw new ConflictException("Der Verein hat diesen Anbieter nicht eingerichtet.");

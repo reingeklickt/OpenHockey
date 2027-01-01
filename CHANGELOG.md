@@ -5,7 +5,7 @@
 Vier Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem, 0066 legt die Tabellen für das Vereinskonto an, 0067 die Tabellen für das Adressbuch, 0068 die Tabellen für den Vereinskalender. Vorhandene Daten ändern sie nicht.
 
 ### Neu
-- **Mitglieder und Adressen**: Ein Adressbuch für Mitglieder, Sorgeberechtigte, Spender, Sponsoren und Lieferanten (Modul, Standard aus). Je Person stehen Mitgliedschaften mit Beginn, Art und Ende, Abteilungen, Kennzeichen, Familie und eigene Felder des Vereins; Mitgliedsnummern vergibt OpenHockey fortlaufend. Ein Mitglied lässt sich mit einem Spieler im Kader verknüpfen, Name und Geburtsdatum stehen dann nur einmal da. Sehen und ändern dürfen es nur Admins und Personen mit dem neuen Recht dazu, beide mit zweitem Faktor. Ein Jahr nach dem Austritt löscht OpenHockey den Eintrag von selbst. Import, Export, Mitgliederbereich, Aufnahmeantrag und Zahlen folgen.
+- **Mitglieder und Adressen**: Ein Adressbuch für Mitglieder, Sorgeberechtigte, Spender, Sponsoren und Lieferanten (Modul, Standard aus). Je Person stehen Mitgliedschaften mit Beginn, Art und Ende, Abteilungen, Kennzeichen, Familie und eigene Felder des Vereins; Mitgliedsnummern vergibt OpenHockey fortlaufend. Ein Mitglied lässt sich mit einem Athleten im Kader verknüpfen, Name und Geburtsdatum stehen dann nur einmal da. Sehen und ändern dürfen es nur Admins und Personen mit dem neuen Recht dazu, beide mit zweitem Faktor. Ein Jahr nach dem Austritt löscht OpenHockey den Eintrag von selbst. Import, Export, Mitgliederbereich, Aufnahmeantrag und Zahlen folgen.
 - **Rollen wechseln im Testsystem**: Admins sehen in Testsystemen über jeder Seite, als wen sie gerade unterwegs sind, und wechseln ohne Passwort in eine andere Rolle und zurück. Nur mit `TEST_ROLE_SWITCH=1`, sonst gibt es die Funktion nicht. Anleitung: [docs/Teststack-Portainer.md](docs/Teststack-Portainer.md).
 - **Verwaltung des Vereins**: Admins haben einen eigenen Bereich „Verwaltung“ mit eigenem Menü. Die Startseite zeigt zuerst, was zu erledigen ist (zum Beispiel offene Löschanträge, abgelaufene Einladungen, Teams ohne Trainerstab), dann Zahlen und die letzten Änderungen.
 - **Module und Untermodule**: Alle Module stehen nach Bereichen geordnet, Zusammengehöriges als Untermodul unter seinem Hauptmodul (Video und Anschlüsse unter Spiele, Wellness und Belastung unter Fragebögen, Vitalwerte unter Leistungstests). Jedes Modul hat eine Seite mit Schalter, Einstellungen und seinen Seiten.
@@ -17,15 +17,21 @@ Vier Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem
 - **Mailversand über Google Workspace**: Anleitung in [docs/Betrieb.md](docs/Betrieb.md#google-workspace-einrichten).
 
 ### Geändert
-- **Anonymisieren mit Adressbuch**: Hat ein Spieler einen Eintrag im Adressbuch, wählst du unter „Stammdaten“, ob nur seine sportlichen Daten oder die ganze Person gelöscht wird.
+- **Anonymisieren mit Adressbuch**: Hat ein Athlet einen Eintrag im Adressbuch, wählst du unter „Stammdaten“, ob nur seine sportlichen Daten oder die ganze Person gelöscht wird.
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
+- **Athlet statt Spieler**: In der Oberfläche, in Mails, Ausdrucken, Hilfetexten und Anleitungen heißt es jetzt „Athlet“ (englisch „athlete“), zum Beispiel Athletenprofil und Athletenkonto. Feste Begriffe wie Spielerpass und Feldspieler bleiben, ebenso Links und die Spalte `spieler_id` in CSV-Dateien. In heruntergeladenen CSV- und Excel-Listen heißen die Spalten „Athlet“ und „E-Mail Athletenkonto“. Die Einwilligungstexte für Wellness und Video haben deshalb eine neue Fassung; erteilte Einwilligungen gelten weiter.
 
 ### Behoben
 - **Belastung im Team am Handy**: Das Verhältnis steht wieder ohne seitliches Rollen neben dem Namen. Der seit 0.13.0 längere Grund darunter schob es aus dem Bild.
-- **Leistungstests im Spielerprofil am Handy**: Der Wert steht in der Tabelle neben dem Testtag im Bild, lange Namen von Testtagen brechen um.
-- **Nach einem Rückweg auf eine ältere Version**: Wurde dort ein Spieler anonymisiert, löscht OpenHockey Spielerpass, Karriere und eingelesene Karrieredateien jetzt nach. Bisher blieben sie in der Datenbank, und die Passnummer galt als vergeben.
+- **Leistungstests im Athletenprofil am Handy**: Der Wert steht in der Tabelle neben dem Testtag im Bild, lange Namen von Testtagen brechen um.
+- **Nach einem Rückweg auf eine ältere Version**: Wurde dort ein Athlet anonymisiert, löscht OpenHockey Spielerpass, Karriere und eingelesene Karrieredateien jetzt nach. Bisher blieben sie in der Datenbank, und die Passnummer galt als vergeben.
 - Die Auskunft zu einem Spieler („Meine Daten“) enthält jetzt auch Anträge auf Teamwechsel, auch abgelehnte: von welchem in welches Team, Stand, Zeitpunkte und Notiz. Namen anderer Spieler in der Notiz sind geschwärzt; wer beantragt oder entschieden hat, steht nicht darin.
 - Beim Anonymisieren eines Spielers wird auch die Notiz an bereits entschiedenen Anträgen auf Teamwechsel gelöscht. Bisher blieb sie stehen und konnte seinen Namen enthalten.
+- **Datenschutz und Sicherheit** (Verwaltung): Nach dem Speichern von Einwilligungstext oder Frist für Ehemalige zeigt der Stand oben gleich den neuen Wert. Lädt er nicht neu, sagt die Seite das und bietet „Erneut versuchen“ an (#424).
+- Einwilligungstext, Erinnerungen und Frist für Ehemalige sind gesperrt, solange sie speichern. Vorher konnte eine Eingabe in dieser Zeit als gespeichert gelten, ohne es zu sein (#425).
+- Die Fristen des Protokolls stehen jetzt vollständig da: in der Regel 365 Tage, bestimmte Nachweise zum Datenschutz bis zum Ende des dritten Folgejahres. An den Fristen selbst ändert sich nichts (#429).
+- Module: Mehrfaches Tippen auf einen Schalter löst nur eine Änderung aus. Lädt nach dem Speichern nur die Liste nicht neu, bleibt die Seite stehen.
+- Hallen: „Gespeichert.“ erscheint auf Englisch auch auf Englisch.
 - **Erfassen am Testtag in zwei Fenstern**: Jedes Fenster zeigt nach dem Senden den Wert, der beim Server steht. Wer auf einem alten Stand weitertippt, bekommt einen Hinweis, statt die Korrektur aus dem anderen Fenster zu überschreiben. Drei schnelle Korrekturen hintereinander melden keinen Konflikt mehr mit sich selbst. (#431)
 
 ## [0.13.0] - 2027-01-01

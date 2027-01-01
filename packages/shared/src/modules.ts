@@ -35,8 +35,8 @@ export const MODULES = {
   },
   squads: {
     area: "base",
-    name: "Teams, Spieler und Saison",
-    description: "Saisons, Teams mit Trainerstab, Spieler mit Profil und Kader, Saisonwechsel und Import.",
+    name: "Teams, Athleten und Saison",
+    description: "Saisons, Teams mit Trainerstab, Athleten mit Profil und Kader, Saisonwechsel und Import.",
     always: true,
   },
   transfers: {
@@ -143,7 +143,7 @@ export const MODULES = {
   },
   vital: {
     name: "Körper- und Vitalwerte",
-    description: "Körperfett, Muskelmasse, Ruhepuls, Blutdruck und höchster Puls am Testtag. Gesundheitsdaten: nur mit Einwilligung, erst ab 14 Jahren, sehen nur Spieler, Eltern und Trainerstab, jeder Lesezugriff im Protokoll. Vor dem Einsatz rechtlich prüfen lassen.",
+    description: "Körperfett, Muskelmasse, Ruhepuls, Blutdruck und höchster Puls am Testtag. Gesundheitsdaten: nur mit Einwilligung, erst ab 14 Jahren, sehen nur Athleten, Eltern und Trainerstab, jeder Lesezugriff im Protokoll. Vor dem Einsatz rechtlich prüfen lassen.",
     default: false,
     parent: "tests",
     tables: ["vital_access_log"],
@@ -185,7 +185,7 @@ export const MODULES = {
   },
   video: {
     name: "Video",
-    description: "Spielvideos hochladen, abspielen, markieren, Clips schneiden und mit Team, Gruppe oder Spielern teilen. Braucht Speicherplatz und den Video-Dienst (siehe Betrieb). Vor dem Einsatz rechtlich prüfen lassen.",
+    description: "Spielvideos hochladen, abspielen, markieren, Clips schneiden und mit Team, Gruppe oder Athleten teilen. Braucht Speicherplatz und den Video-Dienst (siehe Betrieb). Vor dem Einsatz rechtlich prüfen lassen.",
     default: false,
     parent: "games",
     tables: ["videos", "video_markers", "video_marker_players", "video_drawings", "video_buttons", "video_clips", "video_playlists", "video_playlist_items", "video_comments", "video_shares"],
@@ -200,7 +200,7 @@ export const MODULES = {
   measures: {
     area: "team",
     name: "Maßnahmen",
-    description: "Lehrgänge, Turniere und Fahrten über mehrere Teams: Zeitraum, Teilnehmer aus Spielern und Trainerstab, eigene Termine und eine Aufgabenliste mit Verantwortlichen.",
+    description: "Lehrgänge, Turniere und Fahrten über mehrere Teams: Zeitraum, Teilnehmer aus Athleten und Trainerstab, eigene Termine und eine Aufgabenliste mit Verantwortlichen.",
     default: true,
     tables: ["measures", "measure_teams", "measure_participants", "measure_events", "measure_tasks"],
   },
@@ -224,7 +224,7 @@ export const MODULES = {
   assessments: {
     area: "performance",
     name: "Einschätzungen",
-    description: "Der Trainerstab hält fest, wo ein Spieler steht: Punkte zu Kriterien, die der Verein selbst festlegt, dazu Stärken und nächste Ziele. Die Familie sieht nur, was freigegeben ist.",
+    description: "Der Trainerstab hält fest, wo ein Athlet steht: Punkte zu Kriterien, die der Verein selbst festlegt, dazu Stärken und nächste Ziele. Die Familie sieht nur, was freigegeben ist.",
     default: false,
     tables: ["assessment_criteria", "assessments", "assessment_scores"],
   },

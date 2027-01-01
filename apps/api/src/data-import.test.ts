@@ -195,7 +195,7 @@ describe("Daten importieren", () => {
 
   it("Spieler: Alter für eigenes Konto, zweites Stammteam und Geschwister mit gemeinsamem Elternteil", async () => {
     const head = "vorname;nachname;geburtsdatum;team;kaderart;email;eltern_name_1;eltern_email_1\n";
-    expect(await problems("players", `${head}Ida;Klein;01.02.2017;U11;;ida@import.test;;`)).toEqual(["2 Ein eigenes Spielerkonto gibt es erst ab 14 Jahren."]);
+    expect(await problems("players", `${head}Ida;Klein;01.02.2017;U11;;ida@import.test;;`)).toEqual(["2 Ein eigenes Athletenkonto gibt es erst ab 14 Jahren."]);
     expect(await problems("players", `${head}Ida;Klein;01.02.2016;U11;;;;\nIda;Klein;01.02.2016;U13;;;;`)).toEqual(["3 In diesem Zeitraum gibt es schon ein Stammteam. Bitte „zweitteam“ oder „gast“ angeben oder den Zeitraum ändern."]);
     const r = await put("players", `${head}Ida;Klein;01.02.2016;U11;;;Pat Klein;pat@import.test\nIda;Klein;01.02.2016;U13;gast;;Pat Klein;pat@import.test\nOle;Klein;03.04.2014;U13;;;Pat Klein;pat@import.test`);
     expect(r.counts).toEqual({ new: 2, updated: 1, exists: 0, invites: 1 });
