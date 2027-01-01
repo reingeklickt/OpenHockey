@@ -63,16 +63,18 @@ export class MemberSettingsController {
 
   private async addItem(a: ActorContext, table: typeof s.membershipTypes | typeof s.addressLabels, op: string, body: unknown) {
     const { name } = parse(namedItemSchema, body);
-    return writeWithAudit(this.db, a, "club:settings", { op }, async (tx) =>
+    return writeWithAudit(this.db, a, "club:settings", { op, name }, async (tx) =>
       (await tx.insert(table).values({ clubId: a.clubId, name, sort: sql`(select coalesce(max(x.sort), 0) + 10 from ${table} x where x.club_id = ${a.clubId})` }).returning({ id: table.id }).catch((e) => this.taken(e)))[0]!);
   }
 
   private async updateItem(a: ActorContext, table: typeof s.membershipTypes | typeof s.addressLabels, op: string, id: string, body: unknown) {
     const { archived, ...set } = parse(namedItemUpdateSchema, body);
-    return writeWithAudit(this.db, a, "club:settings", { op, id }, async (tx) => {
+    const subject: Record<string, unknown> = { op, id };
+    return writeWithAudit(this.db, a, "club:settings", subject, async (tx) => {
       const done = await tx.update(table).set({ ...set, ...(archived === undefined ? {} : { archivedAt: archived ? new Date() : null }) })
-        .where(and(eq(table.id, id), eq(table.clubId, a.clubId))).returning({ id: table.id }).catch((e) => this.taken(e));
+        .where(and(eq(table.id, id), eq(table.clubId, a.clubId))).returning({ name: table.name }).catch((e) => this.taken(e));
       if (!done.length) throw new NotFoundException();
+      subject.name = done[0]!.name;
       return { ok: true };
     });
   }
@@ -95,7 +97,7 @@ export class MemberSettingsController {
   async addField(@Body() body: unknown, @Req() req: Request) {
     const a = this.admin(req);
     const input = parse(entryFieldSchema, body);
-    return writeWithAudit(this.db, a, "club:settings", { op: "member-field:add" }, async (tx) => {
+    return writeWithAudit(this.db, a, "club:settings", { op: "member-field:add", name: input.name }, async (tx) => {
       // Sperre auf den Verein, damit zwei gleichzeitige Klicks nicht über die Grenze kommen.
       await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, a.clubId)).for("update");
       const [n] = await tx.select({ n: count(), last: sql<number>`coalesce(max(${s.entryFields.sort}), 0)::int` }).from(s.entryFields).where(eq(s.entryFields.clubId, a.clubId));
@@ -108,9 +110,11 @@ export class MemberSettingsController {
   async updateField(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: Request) {
     const a = this.admin(req);
     const { archived, ...set } = parse(entryFieldUpdateSchema, body);
-    return writeWithAudit(this.db, a, "club:settings", { op: "member-field:update", id, fields: Object.keys(set) }, async (tx) => {
+    const subject: Record<string, unknown> = { op: "member-field:update", id, fields: Object.keys(set) };
+    return writeWithAudit(this.db, a, "club:settings", subject, async (tx) => {
       const [f] = await tx.select().from(s.entryFields).where(and(eq(s.entryFields.id, id), eq(s.entryFields.clubId, a.clubId))).for("update");
       if (!f) throw new NotFoundException();
+      subject.name = set.name ?? f.name;
       if (set.options && (f.type === "choice") !== (set.options.length > 0)) throw invalidInput("Eine Auswahl braucht mindestens einen Eintrag, andere Felder keinen");
       await tx.update(s.entryFields).set({ ...set, ...(archived === undefined ? {} : { archivedAt: archived ? new Date() : null }) }).where(eq(s.entryFields.id, id)).catch((e) => this.taken(e));
       return { ok: true };
@@ -122,9 +126,11 @@ export class MemberSettingsController {
   @HttpCode(204)
   async removeField(@Param("id", uuidPipe()) id: string, @Req() req: Request) {
     const a = this.admin(req);
-    await writeWithAudit(this.db, a, "club:settings", { op: "member-field:delete", id }, async (tx) => {
-      const done = await tx.delete(s.entryFields).where(and(eq(s.entryFields.id, id), eq(s.entryFields.clubId, a.clubId))).returning({ id: s.entryFields.id });
+    const subject: Record<string, unknown> = { op: "member-field:delete", id };
+    await writeWithAudit(this.db, a, "club:settings", subject, async (tx) => {
+      const done = await tx.delete(s.entryFields).where(and(eq(s.entryFields.id, id), eq(s.entryFields.clubId, a.clubId))).returning({ name: s.entryFields.name });
       if (!done.length) throw new NotFoundException();
+      subject.name = done[0]!.name;
       await tx.update(s.addressEntries).set({ extra: sql`${s.addressEntries.extra} - ${id}::text` }).where(and(eq(s.addressEntries.clubId, a.clubId), sql`${s.addressEntries.extra} ? ${id}`));
     });
   }

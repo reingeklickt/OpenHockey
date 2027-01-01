@@ -29,9 +29,25 @@ export interface AdminAuditEntry {
   player: string | null;
   team: string | null;
   group: string | null;
+  /** Was sonst geändert wurde: Saison, Abteilung, neues Team, Halle, Partner, beide Teams eines Wechsels, Anschluss, Eintrag im Adressbuch, Art eines Imports. */
+  object: string | null;
   module: string | null;
   enabled: boolean | null;
   role: string | null;
   /** Zahl der Betroffenen bei Sammelaktionen. */
   count: number | null;
+}
+
+/** Vorgänge, deren Satz schon alles sagt (z. B. „Vereinslogo geändert“), die nur eine Zahl nennen oder die jemand selbst ausgelöst hat. */
+const SELF_EXPLANATORY: Partial<Record<AdminAuditAction, true | readonly string[]>> = {
+  "invitation:accept": true, "invitation:decline": true, "audit:export": true, "member:export": true, "privacy:erase": ["address"],
+  "club:settings": ["age-limit", "appearance", "logo", "logo_delete", "reminders", "consent-text", "former-review", "profile-settings", "wellness-settings", "video-settings", "test_club_import", "member-settings"],
+  "player:manage": ["import"],
+};
+
+/** Ein Eintrag müsste ein Objekt nennen, tut es aber nicht: älter als die Angabe, die Person bzw. der Spieler ist anonymisiert, oder der Eintrag im Adressbuch ist gelöscht bzw. für den Betrachter nicht sichtbar. */
+export function auditObjectMissing(e: AdminAuditEntry): boolean {
+  const plain = SELF_EXPLANATORY[e.action];
+  if (plain === true || plain?.includes(e.op ?? "") || (e.op?.startsWith("bulk") && e.count !== null)) return false;
+  return !(e.person ?? e.player ?? e.team ?? e.group ?? e.module ?? e.object);
 }

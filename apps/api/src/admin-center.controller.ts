@@ -5,6 +5,7 @@ import { and, count, eq, gt, inArray, isNull, lte, notExists, or, sql } from "dr
 import { z } from "zod";
 import { ADMIN_AUDIT_CATEGORIES, can, isSwitchable, localDate, MFA_MODULES, MODULE_IDS, type ActorContext, type AdminAuditCategory } from "@openhockey/shared";
 import { mfaEnforced, schema as s, staffActiveAt, type Db } from "@openhockey/db";
+import { seesMembers } from "./address-book";
 import { adminAudit, auditCursor } from "./admin-audit";
 import { describePeople, FAILED_MAIL_WINDOW_MS } from "./admin.controller";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
@@ -26,8 +27,8 @@ const auditQuery = z.object({
 /** Obergrenze der Protokolldatei; ein Verein kommt in zwölf Monaten nicht annähernd dorthin. */
 const EXPORT_MAX = 50_000;
 const EXPORT_HEADERS = {
-  de: ["Zeitpunkt (UTC)", "Wer", "Aktion", "Vorgang", "Person", "Athlet", "Team", "Gruppe", "Modul", "Eingeschaltet", "Rolle", "Anzahl", "Nummer"],
-  en: ["Time (UTC)", "Who", "Action", "Operation", "Person", "Athlete", "Team", "Group", "Module", "Switched on", "Role", "Count", "ID"],
+  de: ["Zeitpunkt (UTC)", "Wer", "Aktion", "Vorgang", "Person", "Athlet", "Team", "Gruppe", "Objekt", "Modul", "Eingeschaltet", "Rolle", "Anzahl", "Nummer"],
+  en: ["Time (UTC)", "Who", "Action", "Operation", "Person", "Athlete", "Team", "Group", "Object", "Module", "Switched on", "Role", "Count", "ID"],
 };
 
 /** Verwaltung des Vereins (docs/Verwaltung-Plan.md): Übersicht, Protokoll und die Seite einer Person. Nur lesend, nur Admins. */
@@ -90,7 +91,7 @@ export class AdminCenterController {
     const f = parse(auditQuery, query ?? {});
     const cursor = f.cursor ? auditCursor(f.cursor) : null;
     if (f.cursor && !cursor) throw new BadRequestException("Ungültiger Cursor");
-    return adminAudit(this.db, a.clubId, { category: f.category, cursor, limit: f.limit });
+    return adminAudit(this.db, a.clubId, { category: f.category, members: seesMembers(a), cursor, limit: f.limit });
   }
 
   /** Protokoll als CSV, z. B. für eine Prüfung. Der Abruf steht selbst im Protokoll. */
@@ -101,9 +102,9 @@ export class AdminCenterController {
     const rows: string[] = [EXPORT_HEADERS[requestLocale(req) === "en" ? "en" : "de"].map((h) => csvCell(h)).join(";")];
     let cursor: ReturnType<typeof auditCursor> = null;
     do {
-      const page = await adminAudit(this.db, a.clubId, { category, cursor, limit: 500 });
+      const page = await adminAudit(this.db, a.clubId, { category, members: seesMembers(a), cursor, limit: 500 });
       for (const e of page.entries) {
-        rows.push([e.at, e.actor, e.action, e.op, e.person?.name, e.player, e.team, e.group, e.module, e.enabled === null ? null : e.enabled ? 1 : 0, e.role, e.count, e.id].map((x) => csvCell(x ?? null)).join(";"));
+        rows.push([e.at, e.actor, e.action, e.op, e.person?.name, e.player, e.team, e.group, e.object, e.module, e.enabled === null ? null : e.enabled ? 1 : 0, e.role, e.count, e.id].map((x) => csvCell(x ?? null)).join(";"));
       }
       cursor = page.nextCursor ? auditCursor(page.nextCursor) : null;
     } while (cursor && rows.length <= EXPORT_MAX);
