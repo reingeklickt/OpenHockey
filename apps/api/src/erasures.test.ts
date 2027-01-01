@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { applyErasures, ErasureListError, main, parseErasures } from "./erasures-apply";
 import { anonymizeAccount, anonymizePlayer } from "./privacy.controller";
@@ -69,6 +69,8 @@ beforeAll(async () => {
   const [gustav] = await old.db.insert(s.players).values({ clubId: ids.clubId, firstName: "Gelöscht", lastName: "", birthDate: "2014-01-01", anonymizedAt: from }).returning();
   pid.Gustav = gustav!.id;
   for (const n of ["Gustav", "Emil"]) await old.db.insert(s.transferRequests).values({ playerId: pid[n]!, fromTeamId: ids.u11, toTeamId: ids.u13, requestedBy: parent2, status: "approved", decidedAt: from, note: `${n} wechselt` });
+  // #456: Von Gustav blieb auch die E-Mail der früheren Einladung zum eigenen Konto im Protokoll.
+  for (const n of ["Gustav", "Emil"]) await old.db.insert(s.auditLog).values({ clubId: ids.clubId, action: "user:invite", subject: { email: `${n.toLowerCase()}@dummy.test`, playerSelfId: pid[n] }, at: from });
   await old.pool.end();
   await admin.pool.query(`create database ${BACKUP} template ${OLD}`); // die „Sicherung“
   await admin.pool.end();
@@ -114,7 +116,7 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
   it("holt alles nach, mit ursprünglichem Zeitpunkt, und ändert beim zweiten Lauf nichts mehr", async () => {
     const list = await exportList();
     // Zwei Listen (abgebrochener Versuch plus neuer) werden aneinandergehängt.
-    expect(await applyErasures(backup.db, `${list}\n${list}\n`)).toEqual({ players: 2, accounts: 2, consents: 4, healthRecords: 1, assessments: 1, careerEntries: 1, careerSections: 1, addressEntries: 0, transferNotes: 1, applications: 0 });
+    expect(await applyErasures(backup.db, `${list}\n${list}\n`)).toEqual({ players: 2, accounts: 2, consents: 4, healthRecords: 1, assessments: 1, careerEntries: 1, careerSections: 1, addressEntries: 0, transferNotes: 1, invitationNames: 1, applications: 0 });
     for (const n of ["Anna", "Ben"]) expect(await player(backup.db, pid[n]!)).toMatchObject({ firstName: "Gelöscht", anonymizedAt: at });
     expect((await player(backup.db, pid.Emil!)).firstName).toBe("Emil");
     expect((await backup.db.select().from(s.users).where(eq(s.users.id, parent)))[0]).toMatchObject({ name: "Gelöschtes Konto", email: `deleted+${parent}@invalid` });
@@ -135,7 +137,7 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
     expect(proofs).toHaveLength(7);
     expect(proofs.every((p) => p.at.getTime() === at.getTime())).toBe(true);
     expect(proofs.find((p) => p.action === "account:delete")!.actorId).toBeNull();
-    expect(await applyErasures(backup.db, list)).toEqual({ players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, transferNotes: 0, applications: 0 });
+    expect(await applyErasures(backup.db, list)).toEqual({ players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, transferNotes: 0, invitationNames: 0, applications: 0 });
   });
 
   it("#446: Notiz eines schon in der Sicherung anonymisierten Athleten ist vor dem Start der App weg, mit und ohne Löschliste", async () => {
@@ -147,6 +149,21 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
     expect(await main(null, { DATABASE_URL: url(BACKUP) }, (l) => lines.push(l))).toBe(0);
     expect(await notes()).toEqual(clean);
     expect(lines.join()).toContain("1 Notiz"); expect(lines.join()).not.toContain("Gustav");
+  });
+
+  it("#456: Einladung eines schon in der Sicherung anonymisierten Athleten nennt vor dem Start der App keine E-Mail mehr, mit und ohne Löschliste", async () => {
+    const invites = () => backup.db.select().from(s.auditLog).where(and(eq(s.auditLog.action, "user:invite"), inArray(sql`${s.auditLog.subject}->>'playerSelfId'`, [pid.Gustav!, pid.Emil!])));
+    const of = async (n: string) => (await invites()).find((r) => (r.subject as { playerSelfId: string }).playerSelfId === pid[n])!;
+    expect((await of("Gustav")).subject).toEqual({ playerSelfId: pid.Gustav });
+    expect((await of("Emil")).subject).toEqual({ email: "emil@dummy.test", playerSelfId: pid.Emil });
+    const at = (await of("Gustav")).at;
+    await backup.db.update(s.auditLog).set({ subject: { email: "gustav@dummy.test", name: "Gustav Alt", playerSelfId: pid.Gustav } }).where(eq(s.auditLog.id, (await of("Gustav")).id));
+    const lines: string[] = [];
+    expect(await main(null, { DATABASE_URL: url(BACKUP) }, (l) => lines.push(l))).toBe(0);
+    expect(await of("Gustav")).toMatchObject({ at, subject: { playerSelfId: pid.Gustav } });
+    expect((await of("Gustav")).subject).not.toHaveProperty("email");
+    expect((await of("Emil")).subject).toHaveProperty("email");
+    expect(lines.join()).toContain("1 Einladung"); expect(lines.join()).not.toMatch(/gustav/i);
   });
 
   it("alte Anmeldungen, Links und offene Mails leben nicht wieder auf", async () => {
