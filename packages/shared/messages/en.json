@@ -4857,6 +4857,7 @@
       "anmeldeseite": "Your club's sign-in page",
       "anmeldeseiteHinweis": "This address shows the club account button even if several clubs use this server.",
       "nichtEingerichtet": "Not set up.",
+      "eingerichtetAm": "Set up on {datum}.",
       "eingerichtet": "Set up on {datum}. {n, plural, =0 {Nobody has linked their account yet.} one {One person has linked their account.} other {# people have linked their accounts.}}",
       "domain": "Club domain",
       "domainHinweis": "For example verein.example. Only accounts of this domain can sign in.",
