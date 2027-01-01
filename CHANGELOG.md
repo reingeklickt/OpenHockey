@@ -27,6 +27,7 @@ Acht Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem
 - Links zum Setzen des Passworts stehen nur noch als Prüfsumme in der Datenbank (#478). Schon verschickte Links gelten weiter.
 - Auskunft, Protokoll und Kaderexport gehen je Konto 20-mal in 15 Minuten, Bilder hochladen 60-mal (#481). Im Aufnahmeformular lösen höchstens drei unbestätigte Anträge je E-Mail-Adresse und Tag eine Mail aus (#482).
 - Abspiel-Links für Videos gelten eine Stunde statt vier; beim Ansehen erneuert OpenHockey sie von selbst (#483). Kamera, Mikrofon, Standort und weitere nicht gebrauchte Gerätefunktionen sind im Browser für OpenHockey abgeschaltet (#484).
+- Der Browser führt auf allen Seiten nur noch Skripte aus, die OpenHockey selbst ausliefert; in eine Seite eingeschleuste Skripte laufen nicht (#480).
 
 ### Geändert
 - **Anonymisieren mit Adressbuch**: Hat ein Athlet einen Eintrag im Adressbuch, wählst du unter „Stammdaten“, ob nur seine sportlichen Daten oder die ganze Person gelöscht wird.
