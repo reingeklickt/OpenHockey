@@ -174,11 +174,13 @@ describe("Verwaltung", () => {
       "club:settings": [{ op: "module", module: "games", enabled: true },
         ...["age-limit", "appearance", "logo", "logo_delete", "reminders", "consent-text", "former-review", "profile-settings", "wellness-settings", "video-settings", "test_club_import", "member-settings"].map((op) => ({ op })), ...["add", "update", "delete"].map((op) => ({ op: `member-field:${op}`, name: "Trikotgröße" })),
         { op: "connection_create", name: "Probeanschluss" }, { op: "connection_delete", connectionId: venue!.id, name: "Probeanschluss" }, { op: "connection_teams", connectionId: venue!.id, count: 1 },
-        ...["fitness-provider", "fitness-provider-remove"].map((op) => ({ op, adapter: "probe" })), ...["extension-on", "extension-off"].map((op) => ({ op, extension: "probe" })), ...["office", "office-remove"].map((op) => ({ op, provider: "probe" }))],
+        ...["fitness-provider", "fitness-provider-remove"].map((op) => ({ op, adapter: "probe" })), ...["extension-on", "extension-off"].map((op) => ({ op, extension: "probe" })), ...["office", "office-remove", "office-calendar-connect", "office-calendar-remove"].map((op) => ({ op, provider: "probe" }))],
       "group:manage": [{ op: "group:create", name: "Neu" }, { op: "group:delete", name: "Weg", groupId: venue!.id }, { op: "grants:set", groupId: group!.id }, ...["member:add", "member:end", "member:delete"].map((op) => ({ op, groupId: group!.id, ...u }))],
       "venue:manage": [{ op: "create", name: "Neu" }, { op: "data_import", kind: "venues", rows: 1 }, ...["update", "slot:add", "slot:update", "slot:remove"].map((op) => ({ op, venueId: venue!.id }))],
       "partner:manage": [{ op: "create", name: "Neu" }, { op: "delete", partnerId: venue!.id, name: "Weg" }, ...["update", "end", "contact:add", "agreement:add"].map((op) => ({ op, partnerId: partner!.id, title: "Freitext" }))],
-      "member:manage": ["entry:create", "entry:update", "membership:add", "membership:update", "membership:delete", "area:add", "area:update", "area:delete"].map((op) => ({ op, addressEntryId: entry!.id })),
+      "member:manage": [...["entry:create", "entry:update", "membership:add", "membership:update", "membership:delete", "area:add", "area:update", "area:delete", "entry:merge"].map((op) => ({ op, addressEntryId: entry!.id })),
+        ...["bulk:type", "bulk:area-add", "bulk:area-end", "bulk:label-add", "bulk:label-remove", "bulk:field", "adopt"].map((op) => ({ op, count: 2, addressEntryIds: [entry!.id] })),
+        ...["list:add", "list:update", "list:delete"].map((op) => ({ op, name: "Aktive" })), { op: "data_import", kind: "members", rows: 2 }],
       "member:export": [{ count: 1 }],
       "privacy:request": [p], "privacy:erase": [p, { op: "address", addressEntryId: entry!.id }, { op: "decline", ...p }, { op: "bulk", players: [player!.id] }], "roster:export": [{ teamIds: [t1!.id, t2!.id], rows: 9 }], "audit:export": [{ rows: 1, category: null }],
     };
@@ -198,7 +200,7 @@ describe("Verwaltung", () => {
     const moves = (await last("teams")).filter((e) => e.action.startsWith("transfer:"));
     expect(moves.map((e) => e.object)).toEqual([`${t1!.name} → ${t2!.name}`, `${t1!.name} → ${t2!.name}`]);
     // Namen aus dem Adressbuch nur, wenn der Bereich an ist und der Eintrag noch besteht.
-    const named = async () => (await last("club")).filter((e) => e.action === "member:manage").map((e) => e.object);
+    const named = async () => (await last("club")).filter((e) => e.action === "member:manage" && /^(entry|membership|area):/.test(e.op!)).map((e) => e.object);
     expect(new Set(await named())).toEqual(new Set(["Probeverband"]));
     await db.update(s.clubModules).set({ enabled: false }).where(eq(s.clubModules.moduleId, "members"));
     expect(new Set(await named())).toEqual(new Set([null]));

@@ -112,7 +112,7 @@ export class AddressListsController {
   async saveList(@Body() body: unknown, @Req() req: Request) {
     const a = this.actor(req, managesMembers);
     const input = parse(entryListSchema, body);
-    return writeWithAudit(this.db, a, "member:manage", { op: "list:add" }, async (tx) => {
+    return writeWithAudit(this.db, a, "member:manage", { op: "list:add", name: input.name }, async (tx) => {
       const [n] = await tx.select({ n: count() }).from(lists).where(eq(lists.clubId, a.clubId));
       if (n!.n >= MAX_ENTRY_LISTS) throw invalidInput(`Höchstens ${MAX_ENTRY_LISTS} Listen`);
       return (await tx.insert(lists).values({ clubId: a.clubId, ...input }).returning({ id: lists.id }).catch((err) => this.taken(err)))[0]!;
@@ -123,7 +123,7 @@ export class AddressListsController {
   async changeList(@Param("id", uuidPipe()) id: string, @Body() body: unknown, @Req() req: Request) {
     const a = this.actor(req, managesMembers);
     const input = parse(entryListSchema, body);
-    return writeWithAudit(this.db, a, "member:manage", { op: "list:update" }, async (tx) => {
+    return writeWithAudit(this.db, a, "member:manage", { op: "list:update", name: input.name }, async (tx) => {
       const done = await tx.update(lists).set(input).where(and(eq(lists.id, id), eq(lists.clubId, a.clubId))).returning({ id: lists.id }).catch((err) => this.taken(err));
       if (!done.length) throw new NotFoundException();
       return { ok: true };
@@ -134,8 +134,11 @@ export class AddressListsController {
   @HttpCode(204)
   async removeList(@Param("id", uuidPipe()) id: string, @Req() req: Request) {
     const a = this.actor(req, managesMembers);
-    await writeWithAudit(this.db, a, "member:manage", { op: "list:delete" }, async (tx) => {
-      if (!(await tx.delete(lists).where(and(eq(lists.id, id), eq(lists.clubId, a.clubId))).returning({ id: lists.id })).length) throw new NotFoundException();
+    const subject: Record<string, unknown> = { op: "list:delete" };
+    await writeWithAudit(this.db, a, "member:manage", subject, async (tx) => {
+      const [gone] = await tx.delete(lists).where(and(eq(lists.id, id), eq(lists.clubId, a.clubId))).returning({ name: lists.name });
+      if (!gone) throw new NotFoundException();
+      subject.name = gone.name;
     });
   }
 

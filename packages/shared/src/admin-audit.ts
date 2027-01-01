@@ -42,7 +42,7 @@ export interface AdminAuditEntry {
 const SELF_EXPLANATORY: Partial<Record<AdminAuditAction, true | readonly string[]>> = {
   "invitation:accept": true, "invitation:decline": true, "audit:export": true, "member:export": true, "privacy:erase": ["address"],
   "club:settings": ["age-limit", "appearance", "logo", "logo_delete", "reminders", "consent-text", "former-review", "profile-settings", "wellness-settings", "video-settings", "test_club_import", "member-settings"],
-  "player:manage": ["import"],
+  "player:manage": ["import"], "member:manage": ["adopt"],
 };
 
 /** Ein Eintrag müsste ein Objekt nennen, tut es aber nicht: älter als die Angabe, die Person bzw. der Spieler ist anonymisiert, oder der Eintrag im Adressbuch ist gelöscht bzw. für den Betrachter nicht sichtbar. */

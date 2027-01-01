@@ -186,6 +186,8 @@ describe("M27 B: Herunterladen und gespeicherte Listen", () => {
     await admin.put(`/entry-lists/${id}`).send({ ...list, name: "Aktive 2" }).expect(200);
     await office.delete(`/entry-lists/${id}`).expect(403);
     await admin.delete(`/entry-lists/${id}`).expect(204);
+    const log = (await admin.get("/admin/audit?category=club&limit=10").expect(200)).body.entries as { op: string; object: string | null }[];
+    expect(log.slice(0, 3).map((x) => [x.op, x.object])).toEqual([["list:delete", "Aktive 2"], ["list:update", "Aktive 2"], ["list:add", "Aktive"]]);
   });
 });
 
