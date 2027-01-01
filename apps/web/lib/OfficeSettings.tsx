@@ -17,8 +17,11 @@ const GUIDE = "https://github.com/reingeklickt/OpenHockey/blob/main/docs/Vereins
 /** Datum ohne Uhrzeit aus der API (`2027-01-31`), unabhängig von der Zeitzone des Geräts. */
 const day = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: "UTC" });
 
+/** Welche Untermodule an sind: Hinweise zur Anmeldung und der Weg zum Kalender stehen nur da, wenn es beides gibt. */
+interface Uses { login: boolean; calendar: boolean }
+
 /** M26: Zugangsdaten des Vereins für Google Workspace und Microsoft 365 (nur Admins). Das Geheimnis kommt nie vom Server zurück. */
-export function OfficeSettings() {
+export function OfficeSettings(uses: Uses) {
   const t = useTranslations("vereinskonto.einrichten");
   const [info, setInfo] = useState<Info | null>(null);
   const loading = useSectionLoad();
@@ -31,14 +34,15 @@ export function OfficeSettings() {
     <Section title={t("titel")}>
       <p className={s.lead}>{t("text")} <a href={GUIDE} target="_blank" rel="noreferrer">{t("anleitung")}</a></p>
       <Field label={t("ruecksprung")} value={info.redirectUri} readOnly onFocus={(e) => e.currentTarget.select()} />
-      <Field label={t("anmeldeseite")} hint={t("anmeldeseiteHinweis")} value={info.signInUrl} readOnly onFocus={(e) => e.currentTarget.select()} />
-      {info.providers.map((p) => <ProviderForm key={`${p.id}-${p.account?.updatedAt}`} provider={p} onChange={setInfo} />)}
+      {uses.login && <Field label={t("anmeldeseite")} hint={t("anmeldeseiteHinweis")} value={info.signInUrl} readOnly onFocus={(e) => e.currentTarget.select()} />}
+      {info.providers.map((p) => <ProviderForm key={`${p.id}-${p.account?.updatedAt}`} provider={p} uses={uses} onChange={setInfo} />)}
     </Section>
   );
 }
 
-function ProviderForm({ provider: p, onChange }: { provider: Provider; onChange: (i: Info) => void }) {
+function ProviderForm({ provider: p, uses, onChange }: { provider: Provider; uses: Uses; onChange: (i: Info) => void }) {
   const t = useTranslations("vereinskonto.einrichten");
+  const tk = useTranslations("vereinskonto.kalender");
   const confirm = useConfirm();
   const toast = useToast(); // Das Formular entsteht nach dem Speichern neu, eine Meldung darin ginge verloren.
   const [busy, setBusy] = useState(false);
@@ -62,11 +66,11 @@ function ProviderForm({ provider: p, onChange }: { provider: Provider; onChange:
     <div className={s.gapTop}>
       <Surface as="form" aria-label={p.name} className={s.form} onSubmit={(e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); void save(new FormData(e.currentTarget)); }}>
         <p className={s.label}>{p.name}</p>
-        <p className={s.hint}>{a ? t("eingerichtet", { datum: new Date(a.updatedAt).toLocaleDateString(appLocale()), n: p.linked }) : t("nichtEingerichtet")}</p>
+        <p className={s.hint}>{a ? t(uses.login || p.linked > 0 ? "eingerichtet" : "eingerichtetAm", { datum: new Date(a.updatedAt).toLocaleDateString(appLocale()), n: p.linked }) : t("nichtEingerichtet")}</p>
         {a?.secretExpiresOn && (a.secretExpiresOn <= today
-          ? <Notice tone="error">{t("abgelaufen", { datum: day(a.secretExpiresOn) })}</Notice>
+          ? <div className={s.gapTop}><Notice tone="error">{t("abgelaufen", { datum: day(a.secretExpiresOn) })}</Notice></div>
           : <p className={s.hint}>{t("laeuftAb", { datum: day(a.secretExpiresOn) })}</p>)}
-        <Field label={t(google ? "domain" : "verzeichnis")} hint={t(google ? "domainHinweis" : "verzeichnisHinweis")} name="directory" defaultValue={a?.directory ?? ""} required maxLength={253} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+        <div className={s.gapTop}><Field label={t(google ? "domain" : "verzeichnis")} hint={t(google ? "domainHinweis" : "verzeichnisHinweis")} name="directory" defaultValue={a?.directory ?? ""} required maxLength={253} autoComplete="off" autoCapitalize="none" spellCheck={false} /></div>
         <Field label={t("clientId")} name="clientId" defaultValue={a?.clientId ?? ""} required maxLength={300} autoComplete="off" autoCapitalize="none" spellCheck={false} />
         <Field label={t("geheimnis")} hint={a ? `${t("geheimnisHinweis")} ${t("geheimnisBehalten")}` : t("geheimnisHinweis")} name="clientSecret" type="password" required={!a} maxLength={300} autoComplete="new-password" />
         <Field label={t("ablauf")} hint={t("ablaufHinweis")} name="secretExpiresOn" type="date" defaultValue={a?.secretExpiresOn ?? ""} />
@@ -77,7 +81,8 @@ function ProviderForm({ provider: p, onChange }: { provider: Provider; onChange:
             if (await confirm({ title: t("entfernenTitel", { anbieter: p.name }), message: [t("entfernenText"), p.calendar && t("kalenderEndet")].filter(Boolean).join(" "), confirm: t("entfernen"), danger: true })) await run(() => api<Info>(path, { method: "DELETE" }), t("entfernt"));
           }}>{t("entfernen")}</Button>}
         </Actions>
-        {a && p.linked === 0 && <p className={s.hint}><Link href="/konto/sicherheit">{t("probe")}</Link></p>}
+        {a && uses.login && p.linked === 0 && <p className={s.hint}><Link href="/konto/sicherheit">{t("probe")}</Link></p>}
+        {a && uses.calendar && !p.calendar && <p className={s.hint}><Link href="/verwaltung/module/office_calendar">{tk("zurueck")}</Link></p>}
       </Surface>
       {error && <Notice tone="error">{error}</Notice>}
     </div>

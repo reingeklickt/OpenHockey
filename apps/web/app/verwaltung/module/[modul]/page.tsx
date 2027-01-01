@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { isModuleId, MODULES, type ModuleId } from "@openhockey/shared";
+import { useLocale, useTranslations } from "next-intl";
+import { isModuleId, MODULES, toLocale, translateServerText, type ModuleId } from "@openhockey/shared";
 import type { Me } from "../../../../lib/api";
-import { serverText } from "../../../../lib/locale";
 import { ModuleLine, useModules } from "../../../../lib/ModuleSettings";
 import { SectionLoadError } from "../../../../lib/section-load";
 import { GroupedList, Loading, Notice, Row } from "../../../../lib/ui";
@@ -17,9 +16,10 @@ export default function ModulSeite() {
   const { modul } = useParams<{ modul: string }>();
   const t = useTranslations("module");
   const tn = useTranslations("nav.eintrag");
+  const locale = toLocale(useLocale()); // nicht serverText(): Die Überschrift entsteht schon auf dem Server, und der kennt dort nur Deutsch.
   const known = isModuleId(modul);
   return (
-    <AdminPage title={known ? serverText(MODULES[modul].name) : tn("module")} back={{ href: "/verwaltung/module", label: tn("module") }}>
+    <AdminPage title={known ? translateServerText(MODULES[modul].name, locale) : tn("module")} back={{ href: "/verwaltung/module", label: tn("module") }}>
       {(me) => (known ? <Detail id={modul} me={me} /> : <Notice tone="error">{t("gibtEsNicht")}</Notice>)}
     </AdminPage>
   );
@@ -46,7 +46,7 @@ function Detail({ id, me }: { id: ModuleId; me: Me }) {
           <div className={s.list}>{subs.map((r) => <ModuleLine key={r.id} row={r} modules={modules} link />)}</div>
         </section>
       )}
-      {row.enabled && place.settings?.()}
+      {row.enabled && place.settings?.((m) => !!rows.find((r) => r.id === m)?.enabled)}
       {row.enabled && pages.length > 0 && <GroupedList title={t("seiten")}>{pages.map((p) => <Row key={p.href} href={p.href}>{tn(p.label)}</Row>)}</GroupedList>}
     </>
   );

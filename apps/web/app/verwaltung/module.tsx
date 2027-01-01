@@ -12,7 +12,7 @@ import { MemberModuleSettings } from "./mitglieder";
 
 interface ModuleAdmin {
   /** Einstellungen des Moduls; nur sichtbar, solange es an ist. */
-  settings?: () => ReactNode;
+  settings?: (on: (id: ModuleId) => boolean) => ReactNode;
   /** Seiten, die das Modul mitbringt. */
   pages?: { href: string; label: NavLabel; show?: (me: Me) => boolean }[];
 }
@@ -50,7 +50,7 @@ export const MODULE_ADMIN: Record<ModuleId, ModuleAdmin> = {
   measures: { pages: [{ href: "/massnahmen", label: "massnahmen" }] },
   partners: { pages: [{ href: "/partner", label: "partner", show: (m) => !!m.canViewPartners }] },
   assessments: { pages: [{ href: "/einschaetzungen", label: "einschaetzungen" }] },
-  office: { settings: () => <OfficeSettings /> },
+  office: { settings: (on) => <OfficeSettings login={on("office_login")} calendar={on("office_calendar")} /> },
   office_calendar: { settings: () => <OfficeCalendar /> },
   office_login: { pages: [{ href: "/konto/sicherheit", label: "vereinskonto" }] },
   scouting: {},

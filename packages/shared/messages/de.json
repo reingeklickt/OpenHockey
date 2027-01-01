@@ -4877,6 +4877,7 @@
       "anmeldeseite": "Anmeldeseite eures Vereins",
       "anmeldeseiteHinweis": "Diese Adresse zeigt den Knopf für das Vereinskonto auch dann, wenn mehrere Vereine diesen Server nutzen.",
       "nichtEingerichtet": "Nicht eingerichtet.",
+      "eingerichtetAm": "Eingerichtet am {datum}.",
       "eingerichtet": "Eingerichtet am {datum}. {n, plural, =0 {Noch niemand hat sein Konto verknüpft.} one {Eine Person hat ihr Konto verknüpft.} other {# Personen haben ihr Konto verknüpft.}}",
       "domain": "Domain des Vereins",
       "domainHinweis": "Zum Beispiel verein.example. Nur Konten dieser Domain dürfen sich anmelden.",
