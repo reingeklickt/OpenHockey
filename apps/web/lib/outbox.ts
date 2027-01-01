@@ -16,14 +16,17 @@ export interface OutboxRequest { method: "PUT" | "DELETE"; path: string; body?: 
   /**
    * Werte, die im Feld standen, als die Eingabe entstand, und die der Server vielleicht schon hat (#431). Steht dort einer davon, baut sie
    * darauf auf, auch wenn die Antwort noch aussteht oder verloren ging. Steht dort etwas anderes, ist es ein Konflikt.
+   * `null`: Das Feld war leer, zum Beispiel nach einem eigenen Leeren (#454).
    */
-  over?: number[] }
+  over?: (number | null)[] }
 export interface OutboxEntry {
   scope: string; id: string; request: OutboxRequest; order: number;
   /** Kennung dieser Fassung, bei jeder Eingabe neu (#383). Fehlt bei Einträgen aus älteren Versionen. */
   version?: string;
   /** Gesetzt, wenn der Server den Eintrag abgelehnt hat (kein Netzproblem): bleibt stehen, bis jemand ihn verwirft. */
-  failed?: { status: number; message: string; code?: string };
+  failed?: { status: number; message: string; code?: string;
+    /** Bei einem Konflikt: was beim Server steht (`null`: nichts mehr) und mit welchem Stand. */
+    now?: { value: number | null; revision: number } };
 }
 
 let store: UseStore | null = null;
@@ -125,7 +128,27 @@ function withBase(r: OutboxRequest, rev: number): OutboxRequest {
   return r;
 }
 
-const saw = (r: OutboxRequest, value: unknown) => typeof value === "number" && !!r.over?.some((x) => Math.abs(x - value) < 1e-9);
+/** Übernimmt eine abgelehnte Eingabe bewusst auf den Stand, den die Ablehnung nennt (#454). `false`: Ein anderer Tab hat sie inzwischen ersetzt. */
+export async function takeOver(shown: OutboxEntry): Promise<OutboxRequest | false> {
+  const key = keyOf(shown.scope, shown.id), now = shown.failed?.now;
+  let request: OutboxRequest | false = false;
+  if (now) await change(key, (e, st) => {
+    if (!e || !same(e, shown)) return;
+    request = { ...withBase(e.request, now.revision), over: [now.value] };
+    st.put({ scope: e.scope, id: e.id, request, version: newVersion(), order: nextOrder() } satisfies OutboxEntry, key);
+  });
+  return request;
+}
+
+/** Stand des Servers aus einer Ablehnung, falls sie einen Wert nennt. */
+const conflictOf = (err: unknown): { value: number | null; revision: number; own: boolean } | undefined => {
+  const b = err instanceof ApiError && err.status === 409 && err.body?.code === "changed" ? err.body : null;
+  return b && typeof b.revision === "number" && (typeof b.value === "number" || b.value === null) ? { value: b.value, revision: b.revision, own: !!b.own } : undefined;
+};
+
+const saw = (r: OutboxRequest, value: unknown) => typeof value === "number" && !!r.over?.some((x) => x !== null && Math.abs(x - value) < 1e-9);
+/** Genau das Leeren, das diese Eingabe schon kannte: Es zählt den Stand, auf dem sie aufbaut, um eins weiter. Jedes spätere Leeren ist ein Konflikt. */
+const sawCleared = (r: OutboxRequest) => !!r.over?.includes(null);
 
 /** Ohne Zeitangabe des Servers (429, 5xx) wartet der nächste Versuch 10 s, dann doppelt so lange, höchstens 5 Minuten (#384). */
 const BACKOFF_MS = 10_000, BACKOFF_MAX_MS = 5 * 60_000;
@@ -229,7 +252,7 @@ async function send(scope: string): Promise<FlushResult> {
     if (wait) return { ...result, waitUntil: wait };
     tried.add(mark(e));
     const own = written.get(e.id);
-    const onTop = own && (e.request.over ? saw(e.request, own.value) : baseOf(e.request) === own.base);
+    const onTop = own && (e.request.over ? saw(e.request, own.value) || (own.value === null && sawCleared(e.request) && baseOf(e.request) === own.base) : baseOf(e.request) === own.base);
     const request = onTop ? withBase(e.request, own.revision) : e.request;
     const body = request.since === undefined ? request.body
       : { ...(request.body as object), ageMs: Math.min(RSVP_MAX_AGE_MS, Math.max(0, Date.now() - request.since)) };
@@ -237,8 +260,8 @@ async function send(scope: string): Promise<FlushResult> {
     let response: unknown;
     try {
       response = await api(request.path, { method: request.method, body }).catch(async (err: unknown) => {
-        const now = err instanceof ApiError && err.status === 409 && err.body?.code === "changed" ? err.body : null;
-        if (typeof now?.revision !== "number" || !now.own || !saw(request, now.value)) throw err;
+        const now = conflictOf(err), base = baseOf(request);
+        if (!now || !(now.value === null ? sawCleared(request) && base !== undefined && now.revision === base + 1 : now.own && saw(request, now.value))) throw err;
         // Hat ein anderes Fenster schon eine neuere Eingabe gesendet, ist diese hier überholt und darf sie nicht ersetzen.
         const waiting = await get<OutboxEntry>(keyOf(e.scope, e.id), db()).catch(() => undefined);
         if (!waiting || waiting.failed || !same(waiting, e)) throw err;
@@ -254,14 +277,15 @@ async function send(scope: string): Promise<FlushResult> {
       // Löschen von etwas, das der Server nicht (mehr) hat: erledigt. Auch das melden, sonst zeigte die Seite den alten Wert weiter,
       // wenn ein anderes Fenster es gesendet hat und vor der Antwort zuging.
       const gone = status === 404 && e.request.method === "DELETE";
-      if (gone) result.sent.push({ id: e.id, request: e.request, response: undefined });
-      if (!(await settle(e, gone ? undefined : { status, message: (err as Error).message, code: (err as ApiError).body?.code }))) result.storageError = true;
+      if (gone) result.sent.push({ id: e.id, request: e.request, response: (err as ApiError).body }); // nennt den Stand des leeren Feldes
+      const now = conflictOf(err);
+      if (!(await settle(e, gone ? undefined : { status, message: (err as Error).message, code: (err as ApiError).body?.code, ...(now && { now: { value: now.value, revision: now.revision } }) }))) result.storageError = true;
       continue;
     }
     // Ab hier hat der Server die Änderung. Scheitert nur das Aufräumen auf dem Gerät, ist das kein Netzproblem (#328).
     resume(scope);
     const revision = (response as { revision?: unknown } | undefined)?.revision;
-    if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision, value: (e.request.body as { value?: unknown } | undefined)?.value });
+    if (typeof revision === "number") written.set(e.id, { base: baseOf(e.request), revision, value: e.request.method === "DELETE" ? null : (e.request.body as { value?: unknown } | undefined)?.value });
     result.sent.push({ id: e.id, request: e.request, response });
     if (!(await settle(e))) result.storageError = true;
   }

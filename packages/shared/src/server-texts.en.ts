@@ -443,6 +443,8 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Höchstens {0}": "At most {0}",
   "Im Penaltyschießen zählen nur Schütze und Ergebnis": "In a shootout only shooter and result count",
   "Interner Fehler": "Internal error",
+  "Dieser Versuch ist schon leer.": "This attempt is already empty.",
+  "Inzwischen wurde dieser Versuch geleert.": "This attempt has been cleared in the meantime.",
   "Inzwischen hat jemand diesen Versuch geändert.": "Someone has changed this attempt in the meantime.",
   "Inzwischen hat jemand dieses Ereignis geändert. Bitte neu laden.": "Someone has changed this event in the meantime. Please reload.",
   "Inzwischen hat jemand Werte erfasst. Bitte erneut prüfen.": "Someone has recorded values in the meantime. Please check again.",

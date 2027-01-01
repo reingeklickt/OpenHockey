@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -122,6 +122,58 @@ describe("M16 Teil B: Testtage", () => {
     await send(coach, "delete", p).expect(404);
     const parent = await login("eltern@dummy.test");
     await send(parent, "put", result(id, await playerId("Anna"), "test_sprint_30", 1), { value: 4.8 }).expect(404);
+  });
+
+  it("#454: Eine alte Eingabe ersetzt nach dem Leeren nichts und holt nichts zurück; bewusst neu eingeben geht", async () => {
+    const [a, b] = [await login("trainer@dummy.test"), await login("manager@dummy.test")];
+    const { id } = (await newDay(a).expect(201)).body;
+    const ben = await playerId("Ben");
+    const day = async () => (await a.get(`/test-days/${id}`).expect(200)).body as { results: { key: string; attempt: number }[]; cleared: object[] };
+    const put = (who: typeof a, p: string, value: number, baseRevision?: number) => send(who, "put", p, { value, ...(baseRevision === undefined ? {} : { baseRevision }) });
+    // Jeder Fall in einem eigenen Feld: A und B sehen 4,8 im Stand 1, A sendet erst nach B.
+    const start = async (key: string, attempt: number) => { const p = result(id, ben, key, attempt); await put(a, p, key === "test_sprint_30" ? 4.8 : 150, 0).expect(200); return p; };
+
+    const changed = await start("test_sprint_30", 1);
+    await put(b, changed, 4.9, 1).expect(200);
+    await put(a, changed, 4.7, 1).expect(409);
+
+    const emptied = await start("test_sprint_30", 2);
+    expect((await send(b, "delete", `${emptied}?revision=1`).expect(200)).body).toMatchObject({ revision: 2 });
+    for (const base of [1, 0, undefined]) expect((await put(a, emptied, 4.7, base).expect(409)).body).toMatchObject({ code: "changed", value: null, revision: 2, message: "Inzwischen wurde dieser Versuch geleert." });
+    expect((await send(a, "delete", `${emptied}?revision=1`).expect(404)).body.revision).toBe(2); // Wiederholung nach verlorener Antwort
+    expect(await day()).toMatchObject({ results: [{ value: 4.9, revision: 2 }], cleared: [{ playerId: ben, key: "test_sprint_30", attempt: 2, revision: 2 }] });
+    const stored = await db.execute(sql`select * from test_attempt_clears where test_day_id = ${id}`);
+    expect(Object.keys(stored.rows[0]!).sort()).toEqual(["attempt", "club_id", "metric_id", "player_id", "revision", "test_day_id"]);
+
+    const again = await start("test_broad_jump", 1);
+    await send(b, "delete", `${again}?revision=1`).expect(200);
+    expect((await put(b, again, 160, 2).expect(200)).body).toMatchObject({ revision: 3, created: true });
+    expect((await put(a, again, 155, 1).expect(409)).body).toMatchObject({ value: 160, revision: 3 });
+    await send(a, "delete", `${again}?revision=1`).expect(409);
+    expect((await put(b, again, 160, 2).expect(200)).body).toMatchObject({ revision: 3, created: false }); // Antwort verloren, noch einmal
+    expect((await put(a, again, 155, 3).expect(200)).body.revision).toBe(4); // bewusst übernommen
+    expect((await day()).cleared).toHaveLength(1);
+
+    // CSV übernimmt geleerte Felder und zählt weiter.
+    const csv = `spieler_id;test_sprint_30_2\n${ben};4,6\n`;
+    const { hash } = (await send(a, "post", `/test-days/${id}/import/preview`, { csv }).expect(201)).body;
+    await send(a, "post", `/test-days/${id}/import`, { csv, hash }).expect(201);
+    expect((await day()).results.find((r) => r.key === "test_sprint_30" && r.attempt === 2)).toMatchObject({ value: 4.6, revision: 3 });
+    expect((await day()).cleared).toEqual([]);
+    // Stand 1 aus der Zeit vor dem Update, als das Leeren nichts hinterließ: auch ohne Merker kein neuer Wert.
+    await db.delete(s.measurements).where(and(eq(s.measurements.testDayId, id), eq(s.measurements.attempt, 1)));
+    expect((await put(a, again, 155, 1).expect(409)).body).toMatchObject({ value: null, revision: 0 });
+    await send(a, "delete", again).expect(404);
+    // Rückweg auf eine ältere Version: Sie trägt neben dem Merker einen Wert mit Stand 1 ein. Er ist sichtbar, lässt sich leeren, der Stand zählt weiter.
+    await put(a, again, 155, 0).expect(200);
+    await send(a, "delete", `${again}?revision=1`).expect(200);
+    const [slot] = (await db.execute(sql`select * from test_attempt_clears where test_day_id = ${id}`)).rows as { metric_id: string }[];
+    await db.insert(s.measurements).values({ clubId: ids.clubId, testDayId: id, playerId: ben, metricId: slot!.metric_id, attempt: 1, value: "158", measuredAt: new Date() });
+    expect((await day()).cleared).toEqual([]);
+    expect((await send(a, "delete", `${again}?revision=1`).expect(200)).body.revision).toBe(3);
+    await send(a, "delete", `${emptied}?revision=3`).expect(200);
+    await send(a, "delete", `/test-days/${id}`).expect(200);
+    expect((await db.execute(sql`select 1 from test_attempt_clears where test_day_id = ${id}`)).rows).toEqual([]);
   });
 
   it("abschließen sperrt Eingaben, wieder öffnen; Tests mit Werten nicht entfernen; Datum verschiebt Versuche; Löschen", async () => {

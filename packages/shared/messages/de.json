@@ -418,6 +418,10 @@
       "erneutVersuchen": "Erneut versuchen",
       "eingabenVerwerfen": "Eingaben verwerfen",
       "inzwischenGeaendert": "{v1}: Der Wert wurde inzwischen in einem anderen Fenster geändert. Die neue Fassung bleibt.",
+      "konfliktStand": "Beim Server steht jetzt: {now}. Deine Eingabe: {mine}.",
+      "keinWert": "kein Wert",
+      "meineEingabeUebernehmen": "Meine Eingabe übernehmen",
+      "uebernehmenGingNicht": "Die Eingabe ließ sich auf dem Gerät nicht übernehmen. Bitte noch einmal versuchen.",
       "verwerfenGingNicht": "Verwerfen ging nicht, der Speicher des Geräts antwortet nicht. Bitte noch einmal versuchen."
     },
     "testtag": {

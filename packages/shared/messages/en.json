@@ -418,6 +418,10 @@
       "erneutVersuchen": "Try again",
       "eingabenVerwerfen": "Discard entries",
       "inzwischenGeaendert": "{v1}: The value has since been changed in another window. The new version is kept.",
+      "konfliktStand": "The server now has: {now}. Your entry: {mine}.",
+      "keinWert": "no value",
+      "meineEingabeUebernehmen": "Use my entry",
+      "uebernehmenGingNicht": "Your entry could not be stored on the device. Please try again.",
       "verwerfenGingNicht": "Discarding failed, the device storage does not respond. Please try again."
     },
     "testtag": {

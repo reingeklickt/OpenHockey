@@ -5,16 +5,21 @@ import { ArrowLeft, ArrowRight, CloudOff } from "lucide-react";
 import { testValueProblem } from "@openhockey/shared";
 import { useTranslations } from "next-intl";
 import { api, useMe } from "../../../../lib/api";
-import { baseOf, discard, enqueue, flush, list as outboxList, onSentElsewhere, waitLabel, type OutboxEntry } from "../../../../lib/outbox";
+import { baseOf, discard, enqueue, flush, list as outboxList, onSentElsewhere, takeOver, waitLabel, type OutboxEntry } from "../../../../lib/outbox";
 import { Actions, Button, Field, Loading, LoadError, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { cellKey, fmtValue, parseInput, playerName, type DayResponse, type DayTest } from "../../testday";
 import st from "../../tests.module.css";
 import { tx } from "../../../../lib/locale";
 
 const RETRY_MS = 10_000;
-/** `revision`: Stand beim Server, auf dem der Wert steht oder aufbaut; `0` oder keiner: Das Feld war leer. `over`: eigene, noch nicht bestätigte Werte davor. */
-type Cell = { value: number; revision?: number; over?: number[] };
-const sameCell = (a: Cell | undefined, b: Cell | undefined) => (a && b ? Math.abs(a.value - b.value) < 1e-9 : a === b);
+/**
+ * `value: null`: Das Feld ist leer, hatte aber schon einen Wert (#454); ein nie belegtes Feld hat keine Zelle. `revision`: Stand beim Server,
+ * auf dem der Wert steht oder aufbaut; `0` oder keiner: nie belegt. `over`: eigene, noch nicht bestätigte Werte davor.
+ */
+type Cell = { value: number | null; revision?: number; over?: (number | null)[] };
+const valueOf = (c: Cell | undefined) => c?.value ?? null;
+const sameValue = (a: number | null, b: number | null) => (a !== null && b !== null ? Math.abs(a - b) < 1e-9 : a === b);
+const sameCell = (a: Cell | undefined, b: Cell | undefined) => sameValue(valueOf(a), valueOf(b));
 const without = <T,>(rec: Record<string, T>, k: string) => { const n = { ...rec }; delete n[k]; return n; };
 
 /**
@@ -76,15 +81,12 @@ export default function Erfassen() {
     const mine = ++loads.current.started, heard = news.current.heard;
     try {
       const r = await api<DayResponse>(`/test-days/${id}`);
-      const next = new Map<string, Cell>(r.results.map((x) => [cellKey(x.playerId, x.key, x.attempt), { value: x.value, revision: x.revision }]));
+      const next = new Map<string, Cell>([...r.results, ...(r.cleared ?? []).map((x) => ({ ...x, value: null }))].map((x) => [cellKey(x.playerId, x.key, x.attempt), { value: x.value, revision: x.revision }]));
       for (const q of (await refreshQueue()) ?? []) {
         if (q.failed) continue;
-        if (q.request.method === "DELETE") next.delete(q.id);
-        else {
-          // Steht beim Server etwas anderes, gilt der Stand der wartenden Eingabe, damit eine Korrektur daran den Konflikt nicht verdeckt.
-          const value = (q.request.body as { value: number }).value, now = next.get(q.id);
-          next.set(q.id, now && sameCell(now, { value }) ? now : { value, revision: baseOf(q.request), over: q.request.over });
-        }
+        // Steht beim Server etwas anderes, gilt der Stand der wartenden Eingabe, damit eine Korrektur daran den Konflikt nicht verdeckt.
+        const value = q.request.method === "DELETE" ? null : (q.request.body as { value: number }).value, now = next.get(q.id);
+        if (!sameCell(now, { value })) next.set(q.id, { value, revision: baseOf(q.request), over: q.request.over });
       }
       if ((initial && loaded.current) || mine < loads.current.applied) return;
       loads.current.applied = mine;
@@ -120,9 +122,10 @@ export default function Erfassen() {
       setCells((cur) => {
         const next = new Map(cur);
         for (const s of res.sent) {
-          if (newer.has(s.id)) continue;
-          if (s.request.method === "DELETE") next.delete(s.id);
-          else next.set(s.id, { value: (s.request.body as { value: number }).value, revision: (s.response as { revision?: number } | undefined)?.revision });
+          const value = s.request.method === "DELETE" ? null : (s.request.body as { value: number }).value;
+          // Zeigt das Feld genau das Gesendete, gilt der neue Stand, auch wenn die Eingabe erst während des Sendens kam (#454).
+          if (newer.has(s.id) && !sameValue(valueOf(cur.get(s.id)), value)) continue;
+          next.set(s.id, { value, revision: (s.response as { revision?: number } | undefined)?.revision });
         }
         return next;
       });
@@ -178,12 +181,11 @@ export default function Erfassen() {
     if (problem) { setUnsaved((u) => without(u, k)); return; }
     // Nur den Text entfernen, der gerade gespeichert wurde, nicht eine inzwischen begonnene neue Eingabe.
     const done = () => { setDrafts((d) => (d[k] === raw ? without(d, k) : d)); setUnsaved((u) => without(u, k)); };
-    const same = (c: Cell | undefined) => (v === null ? !c : !!c && Math.abs(c.value - v) < 1e-9);
+    const same = (c: Cell | undefined) => sameValue(valueOf(c), v);
     if (same(now) || same(old)) { done(); return; }
-    // Gesehener Stand, `0` bei leerem Feld. Ersetzt die Eingabe ein noch nicht bestätigtes Leeren, gilt dessen Stand.
-    const clearing = old ? undefined : queue.find((e) => e.id === k && e.request.method === "DELETE")?.request;
-    const base = old?.revision ?? (clearing && baseOf(clearing)) ?? 0;
-    const over = old ? [...(old.over ?? []), old.value] : clearing?.over ?? [];
+    // Gesehener Stand, auch der eines geleerten Feldes; `0`, wenn nie etwas darin stand.
+    const base = old?.revision ?? 0;
+    const over = old ? [...(old.over ?? []), old.value] : [];
     const path = `/test-days/${id}/results/${playerId}/${t.key}/${attempt}`;
     try {
       await enqueue(scope, k, v === null
@@ -193,13 +195,18 @@ export default function Erfassen() {
       setUnsaved((u) => ({ ...u, [k]: { playerId, test: t, attempt } }));
       return;
     }
-    touched.current.at.set(k, ++touched.current.n);
-    const entered = v === null ? undefined : { value: v, revision: base, over };
+    const entered: Cell = { value: v, revision: base, over };
     draftBase.current.set(k, entered); // für eine Eingabe, die schon während des Speicherns begann
-    setCells((c) => { const n = new Map(c); if (entered) n.set(k, entered); else n.delete(k); return n; });
+    show(k, entered);
     done();
     await refreshQueue();
     void send();
+  }
+
+  /** Zeigt eine hier aufgenommene Eingabe; ein Abruf, der vorher begann, setzt sie nicht zurück. */
+  function show(k: string, c: Cell) {
+    touched.current.at.set(k, ++touched.current.n);
+    setCells((cur) => new Map(cur).set(k, c));
   }
 
   async function retryStore() {
@@ -222,6 +229,23 @@ export default function Erfassen() {
     forget(e.id);
     await load();
   }
+
+  /** Die Person hat den Stand beim Server gesehen und will trotzdem ihre Eingabe (#454). Ändert sich bis zum Senden wieder etwas, ist es ein neuer Konflikt. */
+  async function takeMine(e: OutboxEntry) {
+    setHint("");
+    try {
+      const r = await takeOver(e);
+      if (!r) setHint(tr("inzwischenGeaendert", { v1: nameOf(e.id) }));
+      else { show(e.id, { value: mineOf(e), revision: baseOf(r), over: r.over }); forget(e.id); }
+    } catch { setHint(tr("uebernehmenGingNicht")); return; }
+    await refreshQueue();
+    void send();
+  }
+  const mineOf = (e: OutboxEntry) => (e.request.method === "DELETE" ? null : (e.request.body as { value: number }).value);
+  const shownValue = (entryId: string, v: number | null) => {
+    const t = data?.tests.find((x) => x.key === entryId.split("|")[1]);
+    return v === null ? tr("keinWert") : `${t ? fmtValue(v, t) : v}${t?.unit ? ` ${t.unit}` : ""}`;
+  };
 
   const nameOf = (entryId: string) => {
     const [pid, key, n] = entryId.split("|");
@@ -261,6 +285,8 @@ export default function Erfassen() {
       {day.closed && <Notice tone="warning">{tr("derTesttagIstAbgeschlossen")}</Notice>}
       {failed.map((f) => (
         <Notice key={f.id} tone="error">{tr("nichtGespeichert", { v1: nameOf(f.id), message: f.failed!.message })}{" "}
+          {f.failed!.now && <>{tr("konfliktStand", { now: shownValue(f.id, f.failed!.now.value), mine: shownValue(f.id, mineOf(f)) })}{" "}
+            <Button variant="plain" onPress={() => takeMine(f)}>{tr("meineEingabeUebernehmen")}</Button>{" "}</>}
           <Button variant="plain" onPress={() => drop(f)}>{tr("verwerfenUndNeuLaden")}</Button>
         </Notice>
       ))}
@@ -279,7 +305,7 @@ export default function Erfassen() {
                   const c = cells.get(k);
                   return (
                     <Field key={k} label={t.attempts > 1 ? tr("versuch", { n }) : tr("wert")} inputMode={t.valueType === "count" || t.decimals === 0 ? "numeric" : "decimal"}
-                      enterKeyHint="next" autoComplete="off" value={drafts[k] ?? (c ? fmtValue(c.value, t) : "")} error={problems[k] || (unsaved[k] ? tr("nichtAufDemGeraetFeld") : undefined)}
+                      enterKeyHint="next" autoComplete="off" value={drafts[k] ?? fmtValue(valueOf(c), t)} error={problems[k] || (unsaved[k] ? tr("nichtAufDemGeraetFeld") : undefined)}
                       onChange={(e) => { if (drafts[k] === undefined) draftBase.current.set(k, c); setDrafts((d) => ({ ...d, [k]: e.target.value })); }} onBlur={() => leave(p.id, t, n)} />
                   );
                 })}

@@ -16,7 +16,7 @@ vi.mock("../lib/api", () => ({
   api: async (path: string, opts?: { body?: unknown }) => { sent.push(path); bodies.push(opts?.body); if (onSend) await onSend(path); return { revision: revisionOf(path) }; },
 }));
 
-const { discard, enqueue, flush, list, onSentElsewhere } = await import("../lib/outbox");
+const { discard, enqueue, flush, list, onSentElsewhere, takeOver } = await import("../lib/outbox");
 const { ApiError } = await import("../lib/api");
 const { rsvpScope } = await import("../lib/rsvp-queue");
 const reset = async () => { await clear(createStore("openhockey-outbox", "requests")); sent.length = 0; bodies.length = 0; onSend = null; revisionOf = () => 1; };
@@ -96,6 +96,40 @@ describe("outbox.flush", () => {
     sent.length = 0;
     await flush("s");
     expect(sent).toEqual(["/d"]);
+  });
+
+  it("geleertes Feld: nur das Leeren, das die Eingabe kannte, ist kein Konflikt (#454)", async () => {
+    const cleared = (revision: number) => async () => { onSend = null; throw new ApiError(409, "Inzwischen geleert", { code: "changed", value: null, revision, own: false }); };
+    const put = (id: string, over: (number | null)[]) => enqueue("s", id, { method: "PUT", path: `/${id}`, over, body: { value: 3, baseRevision: 1 } });
+    await put("a", [1, null]); // selbst geleert, Antwort verloren, neu eingegeben
+    onSend = cleared(2);
+    expect((await flush("s")).sent).toHaveLength(1);
+    expect(bodies).toEqual([{ value: 3, baseRevision: 1 }, { value: 3, baseRevision: 2 }]);
+    // Danach noch einmal belegt und geleert, oder das Leeren gar nicht gekannt: Konflikt mit dem Stand des Servers.
+    for (const [id, over, rev] of [["b", [1, null], 4], ["c", [1], 2]] as const) {
+      await put(id, [...over]);
+      onSend = cleared(rev);
+      expect((await flush("s")).sent).toHaveLength(0);
+      expect((await list("s")).find((e) => e.id === id)?.failed).toMatchObject({ status: 409, now: { value: null, revision: rev } });
+    }
+    // Bewusst übernehmen: auf dem genannten Stand, nur die angezeigte Fassung.
+    const shown = (await list("s")).find((e) => e.id === "c")!;
+    expect(await takeOver(shown)).toMatchObject({ body: { value: 3, baseRevision: 2 }, over: [null] });
+    expect(await takeOver(shown)).toBe(false);
+    bodies.length = 0;
+    await flush("s");
+    expect(bodies).toEqual([{ value: 3, baseRevision: 2 }]);
+    expect((await list("s")).map((e) => e.id)).toEqual(["b"]);
+  });
+
+  it("Leeren und neu eingeben in einem Lauf baut auf dem eigenen Leeren auf (#454)", async () => {
+    let rev = 1;
+    revisionOf = () => ++rev;
+    await enqueue("s", "a", { method: "DELETE", path: "/a?revision=1", over: [5] });
+    onSend = async () => { if (sent.length === 1) await enqueue("s", "a", { method: "PUT", path: "/a", over: [5, null], body: { value: 6, baseRevision: 1 } }); };
+    await flush("s");
+    expect(bodies.at(-1)).toEqual({ value: 6, baseRevision: 2 });
+    expect(await list("s")).toEqual([]);
   });
 
   it("meldet anderen Fenstern nur, was wirklich ankam (#431)", async () => {

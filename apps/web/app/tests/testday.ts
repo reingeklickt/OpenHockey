@@ -10,7 +10,7 @@ export interface DayPlayer { id: string; firstName: string; lastName: string; nu
 export interface DayResult { playerId: string; key: string; attempt: number; value: number; revision: number }
 export interface DayResponse {
   day: { id: string; teamId: string; teamName: string; name: string; heldOn: string; closed: boolean };
-  tests: DayTest[]; players: DayPlayer[]; results: DayResult[]; canManage: boolean; canRecord: boolean;
+  tests: DayTest[]; players: DayPlayer[]; results: DayResult[]; cleared?: Omit<DayResult, "value">[]; canManage: boolean; canRecord: boolean;
 }
 
 export const cellKey = (playerId: string, key: string, attempt: number) => `${playerId}|${key}|${attempt}`;
