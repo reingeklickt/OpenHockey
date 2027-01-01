@@ -4,7 +4,7 @@ import {
   bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, pgView, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-import type { ProposalKind, RemoteGame } from "@openhockey/shared";
+import type { MemberRequestWanted, ProposalKind, RemoteGame } from "@openhockey/shared";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -2602,6 +2602,8 @@ export const addressEntries = pgTable(
     updatedAt: ts("updated_at").notNull().defaultNow(),
     /** Letzte Änderung kam vom Mitglied selbst (Mitgliederbereich). */
     updatedBySelf: boolean("updated_by_self").notNull().default(false),
+    /** Das Mitglied hat etwas geändert, das die Geschäftsstelle noch nicht angesehen hat; leer, sobald sie es getan hat. */
+    selfChangedAt: ts("self_changed_at"),
   },
   (t) => [
     uniqueIndex("address_entries_id_club_uq").on(t.id, t.clubId),
@@ -2610,6 +2612,7 @@ export const addressEntries = pgTable(
     uniqueIndex("address_entries_club_number_uq").on(t.clubId, t.memberNumber).where(sql`${t.memberNumber} is not null`),
     index("address_entries_club_name_idx").on(t.clubId, sql`lower(${t.lastName})`),
     index("address_entries_user_idx").on(t.userId),
+    index("address_entries_self_changed_idx").on(t.clubId).where(sql`${t.selfChangedAt} is not null`),
     index("address_entries_family_idx").on(t.familyId),
     foreignKey({ columns: [t.playerId, t.clubId], foreignColumns: [players.id, players.clubId], name: "address_entries_player_club_fk" }),
     // Migration: ON DELETE SET NULL nur für `family_id`, sonst fiele auch der Verein weg.
@@ -2740,6 +2743,69 @@ export const entryLists = pgTable("entry_lists", {
   filter: jsonb("filter").$type<{ status: "members" | "future" | "former" | "others" | "all"; typeId?: string; areaId?: string; labelId?: string }>().notNull(),
   fields: text("fields").array().notNull(),
 }, (t) => [uniqueIndex("entry_lists_club_name_uq").on(t.clubId, sql`lower(${t.name})`)]);
+
+/** M27 Teil C: Antrag eines Mitglieds an die Geschäftsstelle. Ein Austritt (`exit`) wird nie abgelehnt, nur mit anderem Tag eingetragen (§ 39 BGB). */
+export const memberRequests = pgTable("member_requests", {
+  id: id(),
+  clubId: uuid("club_id").notNull(),
+  entryId: uuid("entry_id").notNull(),
+  kind: text("kind", { enum: ["name", "birth_date", "type", "area", "exit"] }).notNull(),
+  /** Gewünschte Werte, geprüft mit `memberRequestSchema`. */
+  wanted: jsonb("wanted").$type<MemberRequestWanted>().notNull(),
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  status: text("status", { enum: ["open", "accepted", "declined"] }).notNull().default("open"),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  decidedAt: ts("decided_at"),
+  /** Tag, ab dem die Änderung gilt, beim Austritt der letzte Tag der Mitgliedschaft. */
+  effectiveOn: date("effective_on"),
+  /** Begründung für das Mitglied. */
+  note: text("note"),
+}, (t) => [
+  uniqueIndex("member_requests_open_uq").on(t.entryId, t.kind, sql`coalesce(${t.wanted} ->> 'areaId', '')`).where(sql`${t.status} = 'open'`),
+  index("member_requests_club_idx").on(t.clubId, t.status),
+  foreignKey({ columns: [t.entryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "member_requests_entry_club_fk" }).onDelete("cascade"),
+  check("member_requests_kind_ck", sql`${t.kind} IN ('name', 'birth_date', 'type', 'area', 'exit')`),
+  check("member_requests_status_ck", sql`${t.status} IN ('open', 'accepted', 'declined') AND (${t.status} = 'open') = (${t.decidedAt} IS NULL) AND NOT (${t.kind} = 'exit' AND ${t.status} = 'declined')`),
+]);
+
+/** M27 Teil C: Wofür der Verein eine Einwilligung einholt (z. B. Fotos auf der Website). Jede Änderung des Textes ist eine neue Fassung. */
+export const consentPurposes = pgTable("consent_purposes", {
+  id: id(),
+  clubId: uuid("club_id").notNull().references(() => clubs.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  text: text("text").notNull(),
+  version: integer("version").notNull().default(1),
+  sort: integer("sort").notNull().default(0),
+  archivedAt: ts("archived_at"),
+}, (t) => [uniqueIndex("consent_purposes_id_club_uq").on(t.id, t.clubId), uniqueIndex("consent_purposes_club_name_uq").on(t.clubId, sql`lower(${t.name})`)]);
+
+/** M27 Teil C: erteilte Einwilligung mit dem Wortlaut, der galt (Nachweis, Art. 7 Abs. 1 DSGVO). `consents` bleibt für Spieler. */
+export const entryConsents = pgTable("entry_consents", {
+  id: id(),
+  clubId: uuid("club_id").notNull(),
+  entryId: uuid("entry_id").notNull(),
+  purposeId: uuid("purpose_id").notNull(),
+  textVersion: integer("text_version").notNull(),
+  text: text("text").notNull(),
+  /** Die Person selbst (`true`) oder eine gesetzliche Vertretung. */
+  bySelf: boolean("by_self").notNull(),
+  grantedBy: uuid("granted_by").references(() => users.id, { onDelete: "set null" }),
+  grantedAt: ts("granted_at").notNull().defaultNow(),
+  revokedBy: uuid("revoked_by").references(() => users.id, { onDelete: "set null" }),
+  revokedAt: ts("revoked_at"),
+}, (t) => [
+  uniqueIndex("entry_consents_running_uq").on(t.entryId, t.purposeId, t.bySelf).where(sql`${t.revokedAt} is null`),
+  index("entry_consents_purpose_idx").on(t.purposeId),
+  foreignKey({ columns: [t.entryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "entry_consents_entry_club_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [t.purposeId, t.clubId], foreignColumns: [consentPurposes.id, consentPurposes.clubId], name: "entry_consents_purpose_club_fk" }),
+]);
+
+/**
+ * M27 Teil C: Konten, denen eine laufende Mitgliedschaft Zugang gibt (eigener Eintrag oder Kind unter 18), je Eintrag des Mitglieds. Der
+ * Modulschalter steckt nicht darin; `club_people`, Rechte-Kontext und Personenliste prüfen ihn. View in Migration 0070.
+ */
+export const memberRelations = pgView("member_relations", { userId: uuid("user_id").notNull(), clubId: uuid("club_id").notNull(), entryId: uuid("entry_id").notNull() }).existing();
 
 /** M27: Einstellungen des Adressbuchs. Die nächste Nummer vergibt die API unter Zeilensperre. */
 export const memberSettings = pgTable("member_settings", {

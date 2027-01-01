@@ -10,7 +10,7 @@ import { PersonActions } from "./PersonActions";
 import { localizedAt, ROLE_L } from "../../lib/labels";
 import { tx } from "../../lib/locale";
 
-export interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null; twoFactor: boolean }
+export interface U { id: string; name: string; email: string; status: "invited" | "active"; clubRoles: string[]; staff: { teamId: string; role: string }[]; children: { playerId: string; firstName: string; lastName: string }[]; player: { playerId: string; firstName: string; lastName: string } | null; twoFactor: boolean; /** M27: laufende Mitgliedschaft mit Konto, die eigene oder die eines Kindes. */ member?: boolean }
 export interface Inv { id: string; email: string; name: string; expired: boolean; expiresAt: string }
 export interface ListMeta { invitations: Inv[]; failedNotifications: number }
 interface Page extends ListMeta { users: U[]; nextCursor: string | null }
@@ -31,8 +31,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * Personen der Verwaltung für große Vereine: Suche, Filter, seitenweise („Mehr laden“), Auswahl und Sammelaktionen.
  * Die API prüft alles (nur Admins, nur eigener Verein, letzte Admin-Person bleibt); hier geht es um die Bedienung.
  */
-export function PersonList({ teams, meId, reloadKey, onMeta }: {
-  teams: { id: string; name: string }[]; meId?: string; reloadKey: number; onMeta: (m: ListMeta) => void;
+export function PersonList({ teams, meId, memberArea, reloadKey, onMeta }: {
+  teams: { id: string; name: string }[]; meId?: string; memberArea?: boolean; reloadKey: number; onMeta: (m: ListMeta) => void;
 }) {
   const tr = useTranslations("personenliste");
   const [q, setQ] = useState("");
@@ -61,7 +61,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     const p = new URLSearchParams(window.location.search);
     const initial = p.get("q"), r = p.get("role");
     if (initial) setQ(initial.slice(0, 200));
-    if (r && ["admin", "squad_manager", "staff", "parent", "player"].includes(r)) setRole(r);
+    if (r && ["admin", "squad_manager", "staff", "parent", "player", "member"].includes(r)) setRole(r);
   }, []);
   // Suche erst nach einer kurzen Pause, nicht bei jedem Buchstaben.
   useEffect(() => { const t = setTimeout(() => setQuery(q.trim()), 250); return () => clearTimeout(t); }, [q]);
@@ -109,6 +109,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
     ...u.staff.map((st) => `${(ROLE_L as Record<string, string>)[st.role]} ${teamName(st.teamId)}`),
     ...(u.children.length ? [tx()("personenliste.elternVon", { names: u.children.map((c) => c.firstName).join(", ") })] : []),
     ...(u.player ? [tx()("personenliste.spielerkontoVon", { name: `${u.player.firstName} ${u.player.lastName}` })] : []),
+    ...(u.member ? [tx()("personenliste.mitgliedschaft")] : []),
   ].join("; ");
 
   const toggle = (id: string, on: boolean) => setSelected((sel) => { const n = new Set(sel); if (on) n.add(id); else n.delete(id); return n; });
@@ -166,7 +167,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
         <div className={s.two}>
           <SelectField label={tr("rolle")} value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="">{tr("alleRollen")}</option><option value="admin">{tr("admin")}</option><option value="squad_manager">{tr("kaderverantwortlich")}</option>
-            <option value="staff">{tr("trainerstab")}</option><option value="parent">{tr("eltern")}</option><option value="player">{tr("spielerkonto")}</option>
+            <option value="staff">{tr("trainerstab")}</option><option value="parent">{tr("eltern")}</option><option value="player">{tr("spielerkonto")}</option>{memberArea && <option value="member">{tr("mitgliedschaft")}</option>}
           </SelectField>
           <SelectField label={tr("team")} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
             <option value="">{tr("alleTeams")}</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

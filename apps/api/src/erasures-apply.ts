@@ -1,8 +1,9 @@
 import { pathToFileURL } from "node:url";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CONSENT_TEXT_VERSIONS, type ConsentPurpose } from "@openhockey/shared";
 import { createDb, schema as s, type Db, type Tx } from "@openhockey/db";
+import { forgetEntry } from "./address-book";
 import { eraseHealth } from "./player-health.controller";
 import { anonymizeAccount, anonymizePlayer } from "./privacy.controller";
 import { deletePurposeValues, endConsents } from "./sensitive-consent";
@@ -82,7 +83,12 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
   } else if (e.type === "consent") {
     const [row] = await tx.select({ playerId: s.consents.playerId, purpose: s.consents.purpose, revokedAt: s.consents.revokedAt, clubId: s.players.clubId })
       .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.id, e.id));
-    if (!row || row.revokedAt) return;
+    if (!row) {
+      // M27 Teil C: Einwilligung eines Mitglieds.
+      done.consents += (await tx.update(s.entryConsents).set({ revokedAt: e.at }).where(and(eq(s.entryConsents.id, e.id), isNull(s.entryConsents.revokedAt))).returning({ id: s.entryConsents.id })).length;
+      return;
+    }
+    if (row.revokedAt) return;
     done.consents++;
     if (!Object.hasOwn(CONSENT_TEXT_VERSIONS, row.purpose)) {
       await tx.update(s.consents).set({ revokedAt: e.at }).where(eq(s.consents.id, e.id));
@@ -105,7 +111,9 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
       done.careerSections += (await tx.delete(s.careerSections).where(eq(s.careerSections.id, e.subject.careerSectionId)).returning({ id: s.careerSections.id })).length;
     }
     if (e.action === "privacy:erase" && e.subject.addressEntryId) {
-      done.addressEntries += (await tx.delete(s.addressEntries).where(eq(s.addressEntries.id, e.subject.addressEntryId)).returning({ id: s.addressEntries.id })).length;
+      const gone = await tx.delete(s.addressEntries).where(eq(s.addressEntries.id, e.subject.addressEntryId)).returning({ id: s.addressEntries.id, clubId: s.addressEntries.clubId, userId: s.addressEntries.userId });
+      for (const x of gone) await forgetEntry(tx, x, e.at);
+      done.addressEntries += gone.length;
     }
     // Nachweis mit dem ursprünglichen Zeitpunkt. Verein oder handelnde Person können in der Sicherung noch fehlen.
     const [club] = await tx.select({ id: s.clubs.id }).from(s.clubs).where(eq(s.clubs.id, e.clubId));

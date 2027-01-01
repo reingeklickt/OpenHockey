@@ -12,6 +12,9 @@ export interface AdminEntry {
   label: NavLabel;
   icon: LucideIcon;
   show: (me: Me) => boolean;
+  /** Zahl der offenen Aufgaben, wie in der übrigen Navigation. */
+  badge?: (me: Me) => number | null;
+  badgeText?: "offen";
 }
 
 const admin = (m: Me) => m.isAdmin;
@@ -24,7 +27,7 @@ const withModule = (...ids: string[]) => (m: Me) => m.isAdmin && ids.some((id) =
 export const ADMIN_ENTRIES: AdminEntry[] = [
   { section: "start", href: "/verwaltung", label: "ueberblick", icon: Gauge, show: admin },
   { section: "personen", href: "/admin", label: "personen", icon: UsersRound, show: admin },
-  { section: "personen", href: "/mitglieder", label: "mitglieder", icon: BookUser, show: (m) => !!m.canViewMembers },
+  { section: "personen", href: "/mitglieder", label: "mitglieder", icon: BookUser, show: (m) => !!m.canViewMembers, badge: (m) => m.memberTodo ?? null, badgeText: "offen" },
   { section: "personen", href: "/verwaltung/rollen", label: "rollen", icon: KeyRound, show: admin },
   { section: "personen", href: "/gruppen", label: "gruppen", icon: Network, show: (m) => m.canManageGroups },
   { section: "personen", href: "/verein", label: "werIstWer", icon: IdCard, show: (m) => m.canViewOrg },

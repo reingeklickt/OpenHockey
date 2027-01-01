@@ -158,8 +158,8 @@ describe("Verwaltung", () => {
     const p = { playerId: player!.id }, u = { userId: userIdOf }, team = { teamId: t1!.id };
     /** Je Aktion der Inhalt, wie ihn die Endpunkte speichern. Eine neue Aktion ohne Zeile hier ist ein Typfehler, ein neuer Satz ohne Zeile lässt den Test scheitern. */
     const SUBJECTS: Record<AdminAuditAction, object[]> = {
-      "user:invite": [{ name: "Kim", email: "kim@dummy.test" }, { op: "bulk:reinvite", userIds: [userIdOf] }, { op: "player-account:unlink", ...p, ...u }],
-      "role:manage": [...["club-role:add", "club-role:remove", "remove", "mfa:reset"].map((op) => ({ op, role: "admin", ...u })), { op: "parent-link:end", ...u, ...p },
+      "user:invite": [{ name: "Kim", email: "kim@dummy.test" }, { op: "bulk:reinvite", userIds: [userIdOf] }, { op: "player-account:unlink", ...p, ...u }, { op: "member-account:unlink", addressEntryId: entry!.id, ...u }],
+      "role:manage": [...["club-role:add", "club-role:remove", "remove", "mfa:reset"].map((op) => ({ op, role: "admin", ...u })), { op: "parent-link:end", ...u, ...p }, { op: "membership-ended", ...u },
         ...["bulk:club-role:add", "bulk:club-role:remove", "bulk:remove"].map((op) => ({ op, userIds: [userIdOf] }))],
       "invitation:accept": [{}], "invitation:decline": [{ name: "Kim" }], "club:resend_admin_invite": [{ adminUserId: userIdOf, mail: "invite", newAccount: true }],
       "mfa:on": [u], "mfa:off": [u], "mfa:reset": [u], "account:deactivate": [u], "account:delete": [u], "office:link": [u], "office:unlink": [u],
@@ -178,7 +178,7 @@ describe("Verwaltung", () => {
       "group:manage": [{ op: "group:create", name: "Neu" }, { op: "group:delete", name: "Weg", groupId: venue!.id }, { op: "grants:set", groupId: group!.id }, ...["member:add", "member:end", "member:delete"].map((op) => ({ op, groupId: group!.id, ...u }))],
       "venue:manage": [{ op: "create", name: "Neu" }, { op: "data_import", kind: "venues", rows: 1 }, ...["update", "slot:add", "slot:update", "slot:remove"].map((op) => ({ op, venueId: venue!.id }))],
       "partner:manage": [{ op: "create", name: "Neu" }, { op: "delete", partnerId: venue!.id, name: "Weg" }, ...["update", "end", "contact:add", "agreement:add"].map((op) => ({ op, partnerId: partner!.id, title: "Freitext" }))],
-      "member:manage": [...["entry:create", "entry:update", "membership:add", "membership:update", "membership:delete", "area:add", "area:update", "area:delete", "entry:merge"].map((op) => ({ op, addressEntryId: entry!.id })),
+      "member:manage": [...["entry:create", "entry:update", "membership:add", "membership:update", "membership:delete", "area:add", "area:update", "area:delete", "entry:merge", "request:accept", "request:decline"].map((op) => ({ op, addressEntryId: entry!.id })),
         ...["bulk:type", "bulk:area-add", "bulk:area-end", "bulk:label-add", "bulk:label-remove", "bulk:field", "adopt"].map((op) => ({ op, count: 2, addressEntryIds: [entry!.id] })),
         ...["list:add", "list:update", "list:delete"].map((op) => ({ op, name: "Aktive" })), { op: "data_import", kind: "members", rows: 2 }],
       "member:export": [{ count: 1 }],

@@ -1,15 +1,16 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpException, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ageOn, bulkUserActionSchema, can, clubRoleChangeSchema, inviteUserSchema, licensesSchema, userListQuerySchema, permissionOverview, PLAYER_ACCOUNT_MIN_AGE, toLocale, type ActorContext, type InviteUserInput, type License } from "@openhockey/shared";
-import { addStaffEntry, clubsOf, enqueueSystemMail, staffNotEndedAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
+import { addStaffEntry, clubsOf, enqueueSystemMail, loadModules, staffNotEndedAt, schema as s, writeWithAudit, type Db, type Tx } from "@openhockey/db";
 import type { Auth } from "./auth";
 import { withGrantNotice } from "./sensitive-grants";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { assertNotLastAdmin, personInClub, releaseFutureDuties, removeFromClub } from "./club-leave";
+import { hasOtherGrants, linkEntryAccount } from "./member-access";
 import { decodeCursor, memberPage, memberSummary } from "./person-list";
 import { parse, pgCode, requireActor, uuidPipe } from "./http";
 import { AccountRoute } from "./module-key";
@@ -32,6 +33,8 @@ export type Grants = Pick<InviteUserInput, "clubRole" | "parentOfPlayerIds" | "p
   licenses?: License[];
   /** M22: Ansprechpersonen eines Partners, die dieses Konto bekommen. */
   partnerContactIds?: string[];
+  /** M27 Teil C: Eintrag im Adressbuch, an dem das Konto hängen wird. Gibt keine Rolle. */
+  addressEntryId?: string;
 };
 /** Ergänzt Lizenzen; dieselbe Lizenz bekommt das neue Ablaufdatum. `null`: nichts Neues. */
 export function mergeLicenses(old: License[], add: License[]): License[] | null {
@@ -123,6 +126,7 @@ export async function applyGrants(tx: Tx, userId: string, clubId: string, g: Gra
   if (g.partnerContactIds?.length) {
     await tx.update(s.partnerContacts).set({ userId }).where(and(inArray(s.partnerContacts.id, g.partnerContactIds), eq(s.partnerContacts.clubId, clubId)));
   }
+  if (g.addressEntryId) await linkEntryAccount(tx, clubId, userId, g.addressEntryId);
   for (const playerId of new Set(g.parentOfPlayerIds)) {
     // Umgekehrte Sperre: das eigene Spielerkonto ist kein Elternteil des eigenen Spielers.
     const [own] = await tx.select({ id: s.players.id }).from(s.players).where(and(eq(s.players.id, playerId), eq(s.players.userId, userId)));
@@ -178,7 +182,7 @@ export async function invitePerson(tx: Tx, clubId: string, invitedBy: string | n
   }
   const prev = (await tx.select().from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id))))[0];
   const g = prev ? mergeGrants(prev.grants as Grants, input)
-    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId, groups: groupsOf(input), licenses: input.licenses, partnerContactIds: input.partnerContactIds };
+    : { clubRole: input.clubRole, staff: input.staff, parentOfPlayerIds: input.parentOfPlayerIds, playerSelfId: input.playerSelfId, groups: groupsOf(input), licenses: input.licenses, partnerContactIds: input.partnerContactIds, addressEntryId: input.addressEntryId };
   if (g.playerSelfId && g.parentOfPlayerIds.includes(g.playerSelfId)) throw new BadRequestException("Ein Athlet kann nicht sein eigener Elternteil sein.");
   await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, clubId), eq(s.clubInvitations.userId, user!.id)));
   const [inv] = await tx.insert(s.clubInvitations).values({
@@ -205,6 +209,7 @@ function mergeGrants(a: Grants, b: Grants): Grants {
     groups: [...groupsOf(a).filter((x) => !groupsOf(b).some((y) => y.groupId === x.groupId && y.functionId === x.functionId)), ...groupsOf(b)],
     licenses: mergeLicenses(a.licenses ?? [], b.licenses ?? []) ?? a.licenses,
     partnerContactIds: [...new Set([...(a.partnerContactIds ?? []), ...(b.partnerContactIds ?? [])])],
+    addressEntryId: b.addressEntryId ?? a.addressEntryId,
   };
 }
 
@@ -223,6 +228,9 @@ export async function describePeople(db: Db, club: string, ids: string[]) {
   // M7: Spielerkonten gehören auch zu den Personen des Vereins.
   const own = await db.select({ userId: s.players.userId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
     .from(s.players).where(and(eq(s.players.clubId, club), inArray(s.players.userId, ids), isNull(s.players.anonymizedAt)));
+  // M27 Teil C: Zugang über eine Mitgliedschaft (Modul aus: keine).
+  const members = new Set((await loadModules(db, club)).has("member_area") ? (await db.select({ id: s.memberRelations.userId }).from(s.memberRelations)
+    .where(and(eq(s.memberRelations.clubId, club), inArray(s.memberRelations.userId, ids)))).map((r) => r.id) : []);
   const users = await db.select({ id: s.users.id, name: s.users.name, email: s.users.email, twoFactor: s.users.twoFactorEnabled }).from(s.users).where(inArray(s.users.id, ids));
   const withPw = new Set((await db.select({ id: s.accounts.userId }).from(s.accounts)
     .where(and(inArray(s.accounts.userId, ids), isNotNull(s.accounts.password)))).map((r) => r.id));
@@ -237,6 +245,7 @@ export async function describePeople(db: Db, club: string, ids: string[]) {
       staff: staff.filter((r) => r.userId === u.id).map(({ teamId, role }) => ({ teamId, role })),
       children: links.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName })),
       player: own.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName }))[0] ?? null,
+      member: members.has(u.id),
     }];
   });
 }
@@ -570,23 +579,32 @@ export class InvitationsController {
       /** M11: Gruppen (mit Funktion), in die die Person aufgenommen wird. */
       groups: await this.groupNames(groupsOf(g)),
       licenses: (g.licenses ?? []).map((l) => l.name),
+      /** M27 Teil C: Name am Eintrag im Adressbuch, den das Konto danach sieht. */
+      membership: g.addressEntryId ? (await this.db.select({ name: s.addressEntryPeople.name }).from(s.addressEntryPeople)
+        .where(and(eq(s.addressEntryPeople.id, g.addressEntryId), eq(s.addressEntryPeople.clubId, inv.clubId))))[0]?.name ?? null : null,
     };
   }
 
   @Post("accept")
   async accept(@Body() body: unknown, @Req() req: any) {
     const inv = await this.find(req, body);
-    await this.db.transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const [gone] = await tx.delete(s.clubInvitations).where(eq(s.clubInvitations.id, inv.id)).returning({ grants: s.clubInvitations.grants });
       if (!gone) throw new NotFoundException(); // gleichzeitig schon bestätigt
       // Stand beim Löschen: Das Ende eines Partners (M22) kann Gruppen seit dem Lesen gestrichen haben.
       const g = gone.grants as Grants;
       const { licenses: _, ...logged } = g; // Lizenzen gehören nicht ins Protokoll
       await assertGrantsInClub(tx, inv.clubId, g);
-      await applyGrants(tx, req.user.id, inv.clubId, g);
+      // M27 Teil C: Geht es inzwischen nicht mehr (Mitgliedschaft zu Ende, Modul aus), fällt nur der Eintrag weg, nicht die Rolle daneben.
+      const entryId = g.addressEntryId && hasOtherGrants(g) ? g.addressEntryId : null;
+      await applyGrants(tx, req.user.id, inv.clubId, entryId ? { ...g, addressEntryId: undefined } : g);
+      if (entryId) await tx.transaction((sp) => linkEntryAccount(sp, inv.clubId, req.user.id, entryId)).catch((err) => {
+        if (!(err instanceof HttpException)) throw err;
+        delete logged.addressEntryId;
+      });
       await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:accept", subject: { invitationId: inv.id, ...logged } });
+      return { ok: true, ...(entryId && !logged.addressEntryId ? { membershipSkipped: true } : {}) };
     });
-    return { ok: true };
   }
 
   @Post("decline")
@@ -597,7 +615,7 @@ export class InvitationsController {
       if (!gone) throw new NotFoundException(); // gleichzeitig schon beantwortet oder Konto gelöscht
       // Einladungen des Betreibers (ohne `invitedBy`): nur die E-Mail.
       await tx.insert(s.auditLog).values({ clubId: inv.clubId, actorId: req.user.id, action: "invitation:decline",
-        subject: { invitationId: inv.id, email: gone.email, ...(gone.invitedBy && { name: gone.name }), playerSelfId: (gone.grants as Grants).playerSelfId ?? null } });
+        subject: { invitationId: inv.id, email: gone.email, ...(gone.invitedBy && { name: gone.name }), playerSelfId: (gone.grants as Grants).playerSelfId ?? null, addressEntryId: (gone.grants as Grants).addressEntryId } });
     });
     return { ok: true };
   }

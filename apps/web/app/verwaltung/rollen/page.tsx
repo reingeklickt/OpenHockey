@@ -7,15 +7,15 @@ import { AdminPage } from "../AdminPage";
 import s from "../../verwaltung.module.css";
 import { PermissionOverview } from "./PermissionOverview";
 
-const ROLES = ["admin", "squad_manager", "staff", "parent", "player"] as const;
+const ROLES = ["admin", "squad_manager", "staff", "parent", "player", "member"] as const;
 
 /** Wie viele Personen welche Rolle haben und was sie damit dürfen. */
 export default function Rollen() {
   const t = useTranslations("nav.eintrag");
-  return <AdminPage title={t("rollen")}>{() => <Roles />}</AdminPage>;
+  return <AdminPage title={t("rollen")}>{(me) => <Roles memberArea={me.modules.includes("member_area")} />}</AdminPage>;
 }
 
-function Roles() {
+function Roles({ memberArea }: { memberArea: boolean }) {
   const t = useTranslations("verwaltungszentrale");
   const tr = useTranslations("verwaltung");
   const [byRole, setByRole] = useState<Record<string, number> | null>(null);
@@ -26,7 +26,7 @@ function Roles() {
     <>
       {error && <LoadError onRetry={load}>{error}</LoadError>}
       <GroupedList title={t("rollenImVerein")}>
-        {ROLES.map((r) => <Row key={r} href={`/admin?role=${r}`} value={byRole?.[r] ?? "–"} sub={t(`rolleText.${r}`)}>{t(`rolle.${r}`)}</Row>)}
+        {ROLES.filter((r) => r !== "member" || memberArea).map((r) => <Row key={r} href={`/admin?role=${r}`} value={byRole?.[r] ?? "–"} sub={t(`rolleText.${r}`)}>{t(`rolle.${r}`)}</Row>)}
       </GroupedList>
       <Section title={tr("werDarfWas")}>
         <p className={s.lead}>{tr("wasJedeRolleIm")}</p>

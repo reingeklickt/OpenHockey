@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { formatPhone } from "@openhockey/shared";
-import { api, ApiError } from "../../../lib/api";
+import { api, ApiError, useMe } from "../../../lib/api";
 import { Actions, Button, Field, Loading, LoadError, Notice, Shell, Surface, Toggle, WhoSees, useConfirm, useToast } from "../../../lib/ui";
 import { SaveForm } from "../../../lib/SaveForm";
 import { dayText, textOf } from "../../partner/parts";
 import { AddressFields, addressBody, addressLines, Choices, extraBody, ExtraFields, extraText, GenderField, ReachFields, reachBody, useMemberSettings, type MemberSettings } from "../parts";
 import type { Detail } from "../detail";
+import { MemberArea } from "./member-area";
 import { Areas, Family, Guardians, Labels, Memberships, PlayerLink, type Act } from "./sections";
 import v from "../../verwaltung.module.css";
 import m from "../mitglieder.module.css";
@@ -18,6 +19,7 @@ import m from "../mitglieder.module.css";
 export default function MitgliedSeite({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations("mitglieder");
+  const me = useMe();
   const router = useRouter();
   const confirm = useConfirm();
   const toast = useToast();
@@ -68,6 +70,7 @@ export default function MitgliedSeite({ params }: { params: Promise<{ id: string
       {person && <Family {...props} />}
       {person && <Guardians {...props} />}
       {person && <PlayerLink {...props} />}
+      {person && me?.modules.includes("member_area") && <MemberArea d={d} />}
       <WhoSees>{t("werSieht")}</WhoSees>
     </Shell>
   );

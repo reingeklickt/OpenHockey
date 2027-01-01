@@ -7,6 +7,9 @@ select '{"type":"begin"}';
 select jsonb_build_object('type', 'player', 'id', id, 'at', anonymized_at) from players where anonymized_at is not null;
 select jsonb_build_object('type', 'account', 'id', id, 'at', updated_at) from users where email = 'deleted+' || id || '@invalid';
 select jsonb_build_object('type', 'consent', 'id', id, 'at', revoked_at) from consents where revoked_at is not null;
+-- M27 Teil C: Einwilligungen von Mitgliedern. Aus dem Audit-Log, weil eine ältere Datenbank ihre Tabelle nicht hat; als `consent`, weil ältere Versionen nur diese Art lesen können.
+select jsonb_build_object('type', 'consent', 'id', c.id, 'at', min(l.at)) from audit_log l, jsonb_array_elements_text(l.subject->'consentIds') c(id)
+  where l.action = 'membership:self' and l.subject->>'op' = 'consent:revoke' group by c.id;
 -- Nachweise, dazu einzeln gelöschte Gesundheitseinträge, Einschätzungen, Einträge und Abschnitte der Karriere, Adresseinträge (nur im Audit-Log zu erkennen).
 select jsonb_build_object('type', 'audit', 'id', id, 'clubId', club_id, 'actorId', actor_id, 'at', at, 'action', action,
   'subject', jsonb_strip_nulls(jsonb_build_object('playerId', subject->'playerId', 'players', subject->'players', 'userId', subject->'userId',

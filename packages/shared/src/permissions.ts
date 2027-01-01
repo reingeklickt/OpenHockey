@@ -255,6 +255,8 @@ export interface ActorContext {
   groupGrants: GroupGrant[];
   /** M11: Laufende Gruppenmitgliedschaften (auch ohne Rechte), z. B. für Organigramm und Vereinsbezug. */
   groupIds: string[];
+  /** M27 Teil C: Einträge mit laufender Mitgliedschaft, über die das Konto zum Verein gehört (eigener oder Kind unter 18; leer, wenn `member_area` aus ist). Gibt keine Rechte an Teams. */
+  memberEntryIds: string[];
   /** M14: Teilgruppen-Mitgliedschaften der eigenen Spieler und Kinder (wer davon zählt, prüft `subgroupsSeen`). */
   playerSubgroups?: { playerId: string; subgroupId: string }[];
   /** M11: aktive Module des Vereins. Der Modul-Guard der API antwortet 404, wenn ein Endpunkt zu einem ausgeschalteten Modul gehört. */
@@ -595,11 +597,11 @@ export function teamsWithAction(actor: ActorContext, action: Action): Set<string
 }
 
 /**
- * Hat die Person irgendeinen Bezug zum Verein (Rolle, Trainerstab, Kind, eigener Spieler, laufende Gruppe)?
+ * Hat die Person irgendeinen Bezug zum Verein (Rolle, Trainerstab, Kind, eigener Spieler, laufende Gruppe, Mitgliedschaft)?
  * Eine Quelle für Kalender-Abo und ähnliche „gehört dazu“-Prüfungen.
  */
 export function hasClubRelation(actor: ActorContext): boolean {
-  return actor.clubRoles.length > 0 || actor.staff.length > 0 || actor.children.length > 0 || actor.ownPlayer !== null || actor.groupIds.length > 0;
+  return actor.clubRoles.length > 0 || actor.staff.length > 0 || actor.children.length > 0 || actor.ownPlayer !== null || actor.groupIds.length > 0 || actor.memberEntryIds.length > 0;
 }
 
 /** Hat der Nutzer ein Bündel, das diese Aktion für diese Ressource erlaubt? */

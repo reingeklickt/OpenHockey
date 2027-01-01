@@ -7,7 +7,7 @@ import { ENTRY_STATUSES, type EntryStatus } from "@openhockey/shared";
 import { api, useMe } from "../../lib/api";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, SelectField, Shell, StatusPill, WhoSees } from "../../lib/ui";
 import { dayText } from "../partner/parts";
-import { open, useMemberSettings, type EntryList, type ListEntry } from "./parts";
+import { open, useMemberSettings, type EntryList, type ListEntry, type NamedItem } from "./parts";
 import { BulkPanel, ExportPanel, useSavedLists, type ListFilter } from "./tools";
 import m from "./mitglieder.module.css";
 
@@ -62,7 +62,7 @@ export default function Mitglieder() {
   const set = (x: Partial<Filter>) => setF((old) => ({ ...(old ?? START), page: 1, ...x }));
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const filtered = !!f && (!!f.q || !!f.typeId || !!f.areaId || !!f.labelId);
-  const select = (name: "typeId" | "areaId" | "labelId", label: string, all: string, items: Parameters<typeof open>[0]) => items.length > 0 && (
+  const select = (name: "typeId" | "areaId" | "labelId", label: string, all: string, items: NamedItem[]) => items.length > 0 && (
     <SelectField label={label} value={f?.[name] ?? ""} onChange={(e) => set({ [name]: e.target.value })}>
       <option value="">{all}</option>
       {open(items, f?.[name]).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -72,6 +72,7 @@ export default function Mitglieder() {
     <Shell title={t("titel")}>
       <p className={m.lead}>{t("einleitung")}</p>
       {data?.canManage && <Actions><Button variant="primary" onPress={() => router.push("/mitglieder/neu")}><Plus size={18} aria-hidden />{t("neu")}</Button></Actions>}
+      {data?.canManage && me?.modules.includes("member_area") && <GroupedList><Row href="/mitglieder/antraege" sub={t("antraegeText")} value={me.memberTodo ? <StatusPill tone="warning">{t("antraegeOffen", { n: me.memberTodo })}</StatusPill> : undefined}>{t("antraege")}</Row></GroupedList>}
       <form role="search" onSubmit={(e) => e.preventDefault()}>
         {saved.lists.length > 0 && (
           <SelectField label={t("listen.gespeichert")} value={listId} onChange={(e) => { const x = saved.lists.find((l) => l.id === e.target.value); setListId(e.target.value); setF({ ...START, ...x?.filter }); }}>

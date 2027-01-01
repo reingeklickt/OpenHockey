@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import type { useTranslations } from "next-intl";
-import { Bell, CalendarSync, Contact, Database, Eye, Film, HeartPulse, Stethoscope, KeyRound, Languages, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bell, IdCard, CalendarSync, Contact, Database, Eye, Film, HeartPulse, Stethoscope, KeyRound, Languages, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
 import { LOCALE_NAMES, SENSITIVE_MODULES, toLocale } from "@openhockey/shared";
 import type { Me } from "../../lib/api";
 import { NotificationSettings } from "../../lib/PushSettings";
@@ -17,10 +17,11 @@ import { readContrast, readScheme } from "../../lib/theme";
 import { WellnessConsent } from "../../lib/WellnessConsent";
 import { HealthConsent } from "../../lib/health/HealthConsent";
 import { AccessLog } from "../../lib/AccessLog";
+import { Mitgliedschaft } from "./mitgliedschaft";
 import { VideoConsent } from "../../lib/video/VideoConsent";
 
 type T = ReturnType<typeof useTranslations<"konto">>;
-type Slug = "benachrichtigungen" | "kontakt" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "zugriffe" | "sicherheit" | "sprache" | "darstellung" | "daten";
+type Slug = "benachrichtigungen" | "kontakt" | "mitgliedschaft" | "kalender" | "eltern" | "wellness" | "gesundheit" | "video" | "zugriffe" | "sicherheit" | "sprache" | "darstellung" | "daten";
 
 /**
  * Unterseiten von „Mein Konto“ (Designkonzept 18.12.): die Übersicht zeigt je Bereich eine Zeile mit dem aktuellen Stand,
@@ -52,6 +53,12 @@ export const BEREICHE: Bereich[] = [
     slug: "kontakt", icon: Contact, show: (me) => !!me.club,
     summary: (_, t) => t("bereich.kontakt.stand"),
     render: (me) => <ContactSettings email={me.user.email} />,
+  },
+  {
+    // M27 Teil C: eigene Angaben, Anträge und Einwilligungen, auch für die Kinder.
+    slug: "mitgliedschaft", icon: IdCard, show: (me) => !!me.club && !!me.hasMembership,
+    summary: (_, t) => t("bereich.mitgliedschaft.stand"),
+    render: () => <Mitgliedschaft />,
   },
   {
     slug: "kalender", icon: CalendarSync, show: (me) => !!me.club,

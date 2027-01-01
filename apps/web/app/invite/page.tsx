@@ -8,7 +8,7 @@ import { Actions, Button, Loading, Notice, Plain } from "../../lib/ui";
 import s from "../../lib/shell/plain.module.css";
 import { ROLE_L } from "../../lib/labels";
 
-interface Preview { club: string; clubRole: string | null; staff: { role: string; team: string }[]; children: string[]; player: string | null; groups?: { group: string; function: string | null }[]; licenses?: string[] }
+interface Preview { club: string; clubRole: string | null; staff: { role: string; team: string }[]; children: string[]; player: string | null; membership?: string | null; groups?: { group: string; function: string | null }[]; licenses?: string[] }
 
 /** Hier bestätigt eine angemeldete Person, dass ein Verein ihr Konto ergänzen darf. */
 export default function Invite() {
@@ -25,7 +25,11 @@ export default function Invite() {
   }, []);
 
   async function answer(action: "accept" | "decline") {
-    try { await api(`/invitations/${action}`, { method: "POST", body: { token } }); setDone(true); setMsg({ ok: true, text: action === "accept" ? t("bestaetigt") : t("abgelehnt") }); }
+    try {
+      const r = await api<{ membershipSkipped?: boolean }>(`/invitations/${action}`, { method: "POST", body: { token } });
+      setDone(true);
+      setMsg({ ok: true, text: action === "decline" ? t("abgelehnt") : r.membershipSkipped ? t("bestaetigtOhneMitgliedschaft") : t("bestaetigt") });
+    }
     catch (e: any) { setMsg({ ok: false, text: e?.status === 400 || e?.status === 409 ? e.message : t("fehler") }); }
   }
 
@@ -42,6 +46,7 @@ export default function Invite() {
             {pv.children.length > 0 && <li><Check size={18} aria-hidden />{t("elternteil", { children: pv.children.join(", ") })}</li>}
             {pv.groups?.map((g, i) => <li key={`g${i}`}><Check size={18} aria-hidden />{g.function ? t("funktionIn", { function: g.function, group: g.group }) : t("mitgliedIn", { group: g.group })}</li>)}
             {pv.licenses?.map((name, i) => <li key={`l${i}`}><Check size={18} aria-hidden />{t("lizenz", { name })}</li>)}
+            {pv.membership && <li><Check size={18} aria-hidden />{t("mitgliedschaft", { name: pv.membership })}</li>}
             {pv.player && <li><Check size={18} aria-hidden />{t("spielerkonto", { player: pv.player })}</li>}
           </ul>
           <Actions>

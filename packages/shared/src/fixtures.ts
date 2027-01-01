@@ -34,6 +34,7 @@ const base = {
   parentProxyAgeLimit: 16,
   groupGrants: [],
   groupIds: [],
+  memberEntryIds: [],
   modules: activeModules([]),
   mfaMissing: false,
 } satisfies Omit<ActorContext, "userId">;

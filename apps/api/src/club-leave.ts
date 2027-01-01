@@ -70,7 +70,7 @@ export async function releaseFutureDuties(tx: Tx, uid: string, now: Date, clubId
  * Verein endet: Rollen, Trainerstab, Eltern-Verknüpfungen (beendet, nicht gelöscht: die Datenauskunft zeigt den
  * Verlauf), Spielerkonto (Opt-ins zurück), offene Einladung, Kalender-Abo; künftige Dienste und Fahrten frei.
  */
-export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: Date) {
+export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: Date, opts: { keepInvitations?: boolean } = {}) {
   await releaseFutureDuties(tx, uid, now, clubId);
   await tx.delete(s.clubRoles).where(and(eq(s.clubRoles.userId, uid), eq(s.clubRoles.clubId, clubId)));
   // M14: laufender Trainerstab endet jetzt (Historie bleibt), geplanter fällt weg.
@@ -84,7 +84,7 @@ export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: D
   const own = await tx.update(s.players).set({ userId: null }).where(and(eq(s.players.userId, uid), eq(s.players.clubId, clubId))).returning({ id: s.players.id });
   // Opt-ins hat die Person gegeben, deren Spielerkonto gerade getrennt wird (wie beim Trennen des Spielerkontos).
   if (own.length) await tx.update(s.parentPlayerLinks).set({ playerOptIn: false }).where(inArray(s.parentPlayerLinks.playerId, own.map((p) => p.id)));
-  await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.userId, uid), eq(s.clubInvitations.clubId, clubId)));
+  if (!opts.keepInvitations) await tx.delete(s.clubInvitations).where(and(eq(s.clubInvitations.userId, uid), eq(s.clubInvitations.clubId, clubId)));
   await tx.delete(s.calendarFeeds).where(and(eq(s.calendarFeeds.userId, uid), eq(s.calendarFeeds.clubId, clubId)));
   // M26: Verknüpfung mit dem Vereinskonto; Sitzungen darüber enden mit ihr.
   await tx.delete(s.officeIdentities).where(and(eq(s.officeIdentities.userId, uid), eq(s.officeIdentities.clubId, clubId)));
@@ -98,6 +98,8 @@ export async function removeFromClub(tx: Tx, uid: string, clubId: string, now: D
     or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, now))));
   // M22: Ansprechpersonen eines Partners bleiben als Kontakt, aber ohne Konto.
   await tx.update(s.partnerContacts).set({ userId: null }).where(and(eq(s.partnerContacts.userId, uid), eq(s.partnerContacts.clubId, clubId)));
+  // M27 Teil C (F4): Die Mitgliedschaft im Adressbuch bleibt, gibt aber keinen Zugang mehr. Zurück geht es nur mit einer neuen Einladung.
+  await tx.update(s.addressEntries).set({ userId: null }).where(and(eq(s.addressEntries.userId, uid), eq(s.addressEntries.clubId, clubId)));
   // M12: Lesebestätigungen im Verein haben keinen Zweck mehr. Stimmen bleiben bis zur Löschfrist der Mitteilung (Ergebnis).
   await tx.delete(s.announcementReads).where(and(eq(s.announcementReads.userId, uid),
     inArray(s.announcementReads.announcementId, tx.select({ id: s.announcements.id }).from(s.announcements).where(eq(s.announcements.clubId, clubId)))));

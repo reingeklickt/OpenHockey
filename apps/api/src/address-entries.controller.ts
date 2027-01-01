@@ -1,13 +1,13 @@
 import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, asc, count, eq, inArray, isNull, ne, notExists, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 import {
   ADDRESS_PAGE_SIZE, addressEntrySchema, addressEntryUpdateSchema, addressListSchema, can, entryAreaSchema, entryAreaUpdateSchema, localDate, membershipSchema, membershipUpdateSchema,
   type ActorContext,
 } from "@openhockey/shared";
 import { hasPurpose, isMinor, schema as s, writeWithAudit, type Db } from "@openhockey/db";
-import { addressWhere, deletesOn, eraseMerged, exportsMembers, managesMembers, seesMembers } from "./address-book";
-import { addGuardian, assertChild, assertPlayer, assertType, dbError, entryRow, extraFor, insertArea, insertMembership, joinFamily, leaveFamily, mayPlayers, NO_PURPOSE, setLabels } from "./address-write";
+import { addressWhere, deletesOn, eraseMerged, exportsMembers, forgetEntry, managesMembers, seesMembers } from "./address-book";
+import { addGuardian, assertChild, assertPlayer, assertType, dbError, endAreas, entryRow, extraFor, insertArea, insertMembership, joinFamily, leaveFamily, mayPlayers, NO_PURPOSE, setLabels, writePerson } from "./address-write";
 import { AuthGuard } from "./auth.guard";
 import { clubTimezone } from "./event-access";
 import { invalidInput, parse, requireActor, uuidPipe } from "./http";
@@ -176,14 +176,7 @@ export class AddressEntriesController {
           const [p] = await tx.select({ firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate }).from(s.players).where(eq(s.players.id, x.playerId));
           Object.assign(set, { playerId: null, ...p });
         }
-      } else if (named && x.playerId) {
-        // F1: Der Spieler ist die Quelle. Ohne `player:manage` ließen sich hier Altersklassen und Einwilligungsgrenzen verschieben.
-        if (!mayPlayers(a)) throw new ForbiddenException();
-        const { birthDate: born, ...names } = person;
-        if (born === null) throw invalidInput("Ein Athlet braucht ein Geburtsdatum");
-        await tx.update(s.players).set({ ...names, ...(born ? { birthDate: born } : {}) }).where(eq(s.players.id, x.playerId)).catch((err) => dbError(err));
-        await tx.insert(s.auditLog).values({ clubId: a.clubId, actorId: a.userId, action: "player:manage", subject: { op: "update", playerId: x.playerId, fields: Object.keys(person) } });
-      } else Object.assign(set, person);
+      } else if (named) Object.assign(set, await writePerson(tx, a, x, person));
       if (extra) {
         const values = await extraFor(tx, a, extra);
         set.extra = sql`(${e.extra} || ${JSON.stringify(values.set)}::jsonb) - ${sql.param(values.remove)}::text[]` as never;
@@ -224,6 +217,7 @@ export class AddressEntriesController {
       await leaveFamily(tx, id, x.familyId);
       await eraseMerged(tx, a.clubId, a.userId, id);
       await tx.delete(e).where(eq(e.id, id));
+      await forgetEntry(tx, x, new Date());
     });
   }
 
@@ -251,14 +245,7 @@ export class AddressEntriesController {
       const m = s.clubMemberships;
       const [row] = await tx.update(m).set(input).where(and(eq(m.id, mid), eq(m.entryId, id))).returning().catch((err) => dbError(err));
       if (!row) throw new NotFoundException();
-      if (input.validTo) {
-        const [later] = await tx.select({ id: m.id }).from(m).where(and(eq(m.entryId, id), ne(m.id, mid), or(isNull(m.validTo), sql`${m.validTo} > ${input.validTo}`))).limit(1);
-        const x = s.membershipAreas;
-        if (!later) {
-          await tx.delete(x).where(and(eq(x.entryId, id), sql`${x.validFrom} > ${input.validTo}`));
-          await tx.update(x).set({ validTo: input.validTo }).where(and(eq(x.entryId, id), or(isNull(x.validTo), sql`${x.validTo} > ${input.validTo}`)));
-        }
-      }
+      if (input.validTo) await endAreas(tx, id, input.validTo);
       return { ok: true };
     });
   }

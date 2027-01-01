@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarX2, ChevronRight, Clock, ClipboardCheck, Megaphone, ShieldAlert } from "lucide-react";
@@ -242,6 +243,7 @@ export default function Home() {
           ))}
         </>
       )}
+      {me?.hasMembership && <Link href="/konto/mitgliedschaft" className={s.account}><span><b>{t("mitgliedschaft")}</b><span className={s.accountSub}>{t("mitgliedschaftSub")}</span></span><ChevronRight size={18} aria-hidden /></Link>}
       {me && <a href="/konto" className={s.account}><span><b>{t("meinKonto")}</b><span className={s.accountSub}>{t("meinKontoSub")}</span></span><ChevronRight size={18} aria-hidden /></a>}
     </Shell>
   );

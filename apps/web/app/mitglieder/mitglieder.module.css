@@ -33,3 +33,5 @@
 .sideFacts dt { display: inline; color: var(--c-muted); }
 .sideFacts dt::after { content: ": "; }
 .sideFacts dd { display: inline; margin: 0; overflow-wrap: anywhere; }
+/* Teil C: Wortlaut einer Einwilligung mit den Absätzen des Vereins. */
+.wording { white-space: pre-line; overflow-wrap: anywhere; }
