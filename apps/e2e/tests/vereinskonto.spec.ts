@@ -139,13 +139,19 @@ test.describe.serial("M26: Anmeldung mit dem Vereinskonto", () => {
     await box.getByRole("button", { name: "Jetzt abgleichen" }).click();
     await expect(box.getByText(/Google Workspace nimmt den Zugang nicht mehr an/)).toBeVisible();
     await shot(page, "kalender-stoerung");
+    const reconnect = async () => {
+      await box.getByRole("button", { name: "Neu verbinden" }).click();
+      await page.getByRole("link", { name: "Zum Vereinskalender" }).click();
+      await expect(box.getByText(/^Verbunden mit/)).toBeVisible();
+      await expect(box.getByText(/nimmt den Zugang nicht mehr an|gibt es bei Google Workspace nicht mehr/)).toHaveCount(0);
+    };
+    await remote({ refuse: false });
+    await reconnect();
     await remote({ refuse: false, drop: true });
     await box.getByRole("button", { name: "Jetzt abgleichen" }).click();
     await expect(box.getByText(/Den Kalender von OpenHockey gibt es bei Google Workspace nicht mehr/)).toBeVisible();
     await expect(box.getByText(/im Kalender\./)).toHaveCount(0);
-    await box.getByRole("button", { name: "Neu verbinden" }).click();
-    await page.getByRole("link", { name: "Zum Vereinskalender" }).click();
-    await expect(box.getByText(/nimmt den Zugang nicht mehr an/)).toHaveCount(0);
+    await reconnect();
     expect((await remote()).calendars).toHaveLength(1);
 
     await box.getByRole("button", { name: "Trennen und Kalender löschen" }).click();
