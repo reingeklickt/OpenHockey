@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Neu
+- **Verwaltung des Vereins**: Admins haben einen eigenen Bereich „Verwaltung“ mit eigenem Menü. Die Startseite zeigt zuerst, was zu erledigen ist (zum Beispiel offene Löschanträge, abgelaufene Einladungen, Teams ohne Trainerstab), dann Zahlen und die letzten Änderungen.
+- **Module und Untermodule**: Alle Module stehen nach Bereichen geordnet, Zusammengehöriges als Untermodul unter seinem Hauptmodul (Video und Anschlüsse unter Spiele, Wellness und Belastung unter Fragebögen, Vitalwerte unter Leistungstests). Jedes Modul hat eine Seite mit Schalter, Einstellungen und seinen Seiten.
+- **Protokoll der Verwaltung**: Wer hat wann Rollen, Teams, Spieler, Module oder Einstellungen geändert, nach Bereich filterbar und als CSV. Nur für Admins; Zusagen, Anwesenheit, Gesundheits- und Leistungsdaten stehen nicht darin. Jeder Download wird selbst protokolliert.
+- **Seite je Person**: Konto, Rollen, Teams, Kinder, Gruppen und die letzten Änderungen an dieser Person an einer Stelle.
+
+### Geändert
+- „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
+
 ## [0.13.0] - 2027-01-01
 
 Sechzehnte Alpha-Version: Vereinslogo und bis zu drei Vereinsfarben, der Spielerpass, eine Karrieredatei zum Mitnehmen beim Vereinswechsel und der vorbereitete Anschluss an Verbandssysteme. Dazu über 50 Korrekturen, vor allem beim Erfassen ohne Netz, bei Belastung, Leistungstests, Training und Video.

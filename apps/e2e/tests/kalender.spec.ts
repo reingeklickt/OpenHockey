@@ -10,9 +10,9 @@ test.describe("Kalender-Abo (M6)", () => {
     const adminCtx = await browser.newContext();
     const admin = await adminCtx.newPage();
     await login(admin, users.admin);
-    await admin.goto("/einstellungen");
+    await admin.goto("/verwaltung/module");
     // M11: Das Kalender-Abo ist ein Bereich (Modul) unter Einstellungen.
-    const setting = admin.getByRole("region", { name: "Bereiche des Vereins" });
+    const setting = admin.getByRole("region", { name: "Module des Vereins" });
     await setting.getByRole("checkbox", { name: /Kalender-Abo/ }).click();
     await expect(setting.getByText(/^Gespeichert/)).toBeVisible();
     await expect(setting.getByRole("checkbox", { name: /Kalender-Abo/ })).toBeChecked();

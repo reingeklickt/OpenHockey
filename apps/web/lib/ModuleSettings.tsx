@@ -2,50 +2,87 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { MODULE_AREAS, type ModuleArea, type ModuleId } from "@openhockey/shared";
 import { api } from "./api";
-import { Notice, Section, Toggle, WhoSees } from "./ui";
+import { Loading, Notice, StatusPill, Toggle, WhoSees } from "./ui";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
+import m from "./modules.module.css";
 import { serverText } from "./locale";
 
-interface ModuleRow { id: string; name: string; description: string; state: "always" | "switchable" | "planned"; enabled: boolean; needsTwoFactor?: boolean }
+export interface ModuleRow { id: ModuleId; name: string; description: string; state: "always" | "switchable" | "planned"; enabled: boolean; parent: ModuleId | null; area: ModuleArea; needsTwoFactor?: boolean }
 
-/**
- * M11: Bereiche (Module) des Vereins ein- und ausschalten (nur Admin). Ausschalten löscht nichts: Seiten verschwinden,
- * die Daten bleiben und sind nach dem Einschalten wieder da. Kernbereiche sind immer an, geplante kommen später.
- */
-export function ModuleSettings() {
+/** Module des Vereins mit Schalter. Die Meldung gehört zu einem Modul, damit sie in der langen Liste dort steht, wo getippt wurde. */
+export function useModules() {
   const t = useTranslations("module");
   const [rows, setRows] = useState<ModuleRow[] | null>(null);
-  const [canEdit, setCanEdit] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ id: string; ok: boolean; text: string } | null>(null);
   const loading = useSectionLoad();
-  const load = () => api<{ canEdit: boolean; modules: ModuleRow[] }>("/club/modules").then((r) => { setRows(r.modules); setCanEdit(r.canEdit); }).catch(loading.fail);
-  useEffect(() => { void load(); }, []);
-  if (loading.error) return <SectionLoadError title={t("bereiche")} label={t("bereicheDesVereins")} load={loading} retry={load} />;
-  if (!rows || !canEdit) return null;
-  const toggle = async (id: string, enabled: boolean) => {
+  const load = () => api<{ modules: ModuleRow[] }>("/club/modules").then((r) => setRows(r.modules)).catch(loading.fail);
+  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = async (id: ModuleId, enabled: boolean) => {
     setMsg(null);
     try {
       await api(`/club/modules/${id}`, { method: "PUT", body: { enabled } });
-      setRows(rows.map((r) => (r.id === id ? { ...r, enabled } : r)));
-      setMsg({ ok: true, text: t("gespeichertDieNavigationPasst") });
-    } catch (e: any) { setMsg({ ok: false, text: e?.message ?? t("dasHatNichtGeklappt") }); }
+      // Neu laden statt selbst rechnen: Mit dem Hauptmodul kommen auch Untermodule zurück, deren Schalter an geblieben ist.
+      await load();
+      setMsg({ id, ok: true, text: t("gespeichertDieNavigationPasst") });
+    } catch (e) { setMsg({ id, ok: false, text: e instanceof Error ? e.message : t("dasHatNichtGeklappt") }); }
   };
-  const switchable = rows.filter((r) => r.state === "switchable");
-  const always = rows.filter((r) => r.state === "always").map((r) => serverText(r.name)).join(", ");
-  const planned = rows.filter((r) => r.state === "planned").map((r) => serverText(r.name)).join(", ");
+  return { rows, msg, toggle, loading, load };
+}
+type Modules = ReturnType<typeof useModules>;
+
+/** Eine Zeile: Name mit Schalter, daneben der Weg zur Seite des Moduls. */
+export function ModuleLine({ row, modules, link, sub }: { row: ModuleRow; modules: Modules; link?: boolean; sub?: boolean }) {
+  const t = useTranslations("module");
+  const name = serverText(row.name);
+  const parent = row.parent && modules.rows?.find((r) => r.id === row.parent);
+  const blocked = !!parent && !parent.enabled;
+  const msg = modules.msg?.id === row.id ? modules.msg : null;
   return (
-    <Section title={t("bereiche")} label={t("bereicheDesVereins")}>
-      {switchable.some((r) => r.needsTwoFactor && !r.enabled) && <Notice tone="info">{t("sensibleBereiche")} <Link href="/konto/sicherheit">{t("zweitenFaktorEinrichten")}</Link></Notice>}
-      <div className={s.list}>
-        {switchable.map((r) => (
-          <Toggle key={r.id} label={serverText(r.name)} hint={serverText(r.description)} checked={r.enabled} disabled={r.needsTwoFactor && !r.enabled} onChange={(v) => toggle(r.id, v)} />
-        ))}
+    <>
+      <div className={m.line} data-sub={sub || undefined}>
+        {row.state === "switchable"
+          ? <Toggle label={name} hint={blocked ? `${serverText(row.description)} ${t("erstHauptmodul", { name: serverText(parent.name) })}` : serverText(row.description)} checked={row.enabled}
+              disabled={(row.needsTwoFactor || blocked) && !row.enabled} onChange={(v) => modules.toggle(row.id, v)} />
+          : <div className={m.fixed}><span className={m.main}>{name}<span className={m.text}>{serverText(row.description)}</span></span><StatusPill tone="neutral">{t(row.state === "always" ? "immerAn" : "kommtSpaeter")}</StatusPill></div>}
+        {link && row.state !== "planned" && <Link href={`/verwaltung/module/${row.id}`} className={m.open} aria-label={t("oeffnen", { name })}><ChevronRight size={18} aria-hidden /></Link>}
       </div>
-      <p className={s.hint}>{t("immerAnKommtSpaeter", { always, planned })}</p>
+      {msg && <div className={m.msg}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div>}
+    </>
+  );
+}
+
+/**
+ * Alle Module nach Bereich, Untermodule eingerückt unter ihrem Hauptmodul (nur Admin). Ausschalten löscht nichts: Seiten
+ * verschwinden, die Daten bleiben und sind nach dem Einschalten wieder da.
+ */
+export function ModuleSettings() {
+  const t = useTranslations("module");
+  const modules = useModules();
+  const { rows, loading, load } = modules;
+  if (loading.error) return <SectionLoadError title={t("bereiche")} label={t("bereicheDesVereins")} load={loading} retry={load} />;
+  if (!rows) return <Loading lines={8} />;
+  return (
+    <section aria-label={t("bereicheDesVereins")}>
+      <p className={m.lead}>{t("ausschaltenLoeschtNichts")}</p>
+      {rows.some((r) => r.needsTwoFactor && !r.enabled) && <Notice tone="info">{t("sensibleBereiche")} <Link href="/konto/sicherheit">{t("zweitenFaktorEinrichten")}</Link></Notice>}
+      {MODULE_AREAS.map((area) => (
+        <div key={area} className={m.area}>
+          <h2 className={m.title}>{t(`bereich.${area}`)}</h2>
+          <div className={s.list}>
+            {rows.filter((r) => r.area === area && !r.parent).map((r) => (
+              <div key={r.id} className={m.module}>
+                <ModuleLine row={r} modules={modules} link />
+                {rows.filter((x) => x.parent === r.id).map((x) => <ModuleLine key={x.id} row={x} modules={modules} link sub />)}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
       <WhoSees>{t("kalenderAboJedePerson")}</WhoSees>
-      {msg && <div className={s.after}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div>}
-    </Section>
+    </section>
   );
 }

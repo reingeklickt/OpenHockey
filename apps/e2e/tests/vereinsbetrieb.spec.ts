@@ -7,7 +7,7 @@ test.describe("Vereinsbetrieb (M4)", () => {
     await openClubArea(page, "Stammdaten");
     // M9: Spieler, Teams und Saisons per Segmentschalter
     await page.getByRole("radio", { name: "Teams" }).click();
-    await expect(page.getByRole("heading", { name: "Teams" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Teams", exact: true })).toBeVisible();
 
     await page.getByLabel("Teamname").fill("U9 E2E");
     await page.getByLabel("Altersklasse").fill("U9");

@@ -31,7 +31,7 @@ test.describe("QA Design Teil 3–5", () => {
     await forgetSession(page);
 
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/datenschutz");
     const text = page.getByRole("button", { name: "Text speichern" });
     await expect(text).toBeDisabled();
     await page.getByRole("textbox", { name: "Einwilligungstext" }).fill("Platzhalter für einen geprüften Einwilligungstext.");

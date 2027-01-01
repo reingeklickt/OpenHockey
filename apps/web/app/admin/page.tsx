@@ -4,16 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
 
 import { api, useMe } from "../../lib/api";
-import { Actions, Button, Field, Notice, Section, SelectField, Shell, StatusPill, Surface, TwoPane, WhoSees } from "../../lib/ui";
+import { Actions, Button, Field, Notice, Section, SelectField, Shell, StatusPill, Surface, WhoSees } from "../../lib/ui";
 import s from "../verwaltung.module.css";
-import { PermissionOverview } from "./PermissionOverview";
 import { PersonList, type ListMeta } from "./PersonList";
 import { STAFF_ROLE_L } from "../../lib/labels";
 interface GroupOpt { id: string; name: string; teamName: string | null; functions: { id: string; name: string }[] }
 interface Overview { teams: { id: string; name: string }[]; players: { id: string; firstName: string; lastName: string; birthYear: number | null; teamNames: string[] }[] }
 
 
-/** Verwaltung: Personen einladen und sehen, wer welche Rolle hat. Vereinseinstellungen liegen unter /einstellungen. */
+/** Verwaltung: Personen einladen und sehen, wer welche Rolle hat. */
 export default function Admin() {
   const tr = useTranslations("verwaltung");
   const ta = useTranslations("allgemein");
@@ -72,11 +71,10 @@ export default function Admin() {
     } catch (err: any) { setInviteMsg({ ok: false, text: err.message }); }
   }
 
-  if (me && !me.isAdmin) return <Shell title={tr("verwaltung")}><Notice tone="error">{tr("nurFuerAdmins")}</Notice></Shell>;
+  if (me && !me.isAdmin) return <Shell title={tr("personen")}><Notice tone="error">{tr("nurFuerAdmins")}</Notice></Shell>;
 
   return (
-    <Shell title={tr("verwaltung")} wide>
-      <TwoPane index={[...(users?.invitations.length ? [tr("offeneEinladungen")] : []), tr("personen"), tr("werDarfWas")]}>
+    <Shell title={tr("personen")} wide>
       {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
       {/* Vereinfachung 21.12. (N4): Die Liste steht vorn, das Formular öffnet erst der Knopf und bleibt zum Weitereinladen offen. */}
       <Actions>
@@ -171,16 +169,10 @@ export default function Admin() {
         </Section>
       )}
 
-      <Section title={tr("personen")}>
+      <Section title={tr("allePersonen")}>
         {users && users.failedNotifications > 0 && <Notice tone="error">{tr("inDenLetzten7")}{" "}{users.failedNotifications === 1 ? tr("konnte1Mail") : tr("konntenMails", { failedNotifications: users.failedNotifications })}{" "}{tr("nichtZugestelltWerdenBitte")}</Notice>}
         {allowed && <PersonList teams={ov?.teams ?? []} meId={me?.user.id} reloadKey={reloadKey} onMeta={setUsers} />}
       </Section>
-      <Section title={tr("werDarfWas")}>
-        <p className={s.lead}>{tr("wasJedeRolleIm")}</p>
-        <PermissionOverview />
-      </Section>
-      <p className={s.hint}><a href="/einstellungen">{tr("vereinseinstellungen")}</a>{" "}{tr("erinnerungenAltersgrenzeVereinsfarbeKalender")}</p>
-      </TwoPane>
     </Shell>
   );
 }

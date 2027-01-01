@@ -10,12 +10,12 @@ import { forgetSession, login, users } from "../helpers";
 test.describe("v0.9.0 Teil G: Belastung", () => {
   test("einschalten, einrichten, einwilligen, Übersicht und Einstellungen", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     const mod = page.getByRole("checkbox", { name: /^Belastung Nach Training/ });
     await mod.click();
     await expect(mod).toBeChecked();
     await expect(page.getByText(/Gespeichert/).first()).toBeVisible();
-    await page.reload();
+    await page.getByRole("link", { name: "Belastung: Einstellungen und Seiten" }).click();
     const minors = page.getByRole("checkbox", { name: /Wellness und Belastung auch für Minderjährige/ });
     await expect(minors).toBeVisible();
     if (!(await minors.isChecked())) {
@@ -107,7 +107,7 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
 
     await forgetSession(page);
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     await page.getByRole("checkbox", { name: /^Belastung Nach Training/ }).click();
     await expect(page.getByRole("checkbox", { name: /^Belastung Nach Training/ })).not.toBeChecked();
   });

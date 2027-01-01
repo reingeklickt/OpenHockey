@@ -1,0 +1,45 @@
+"use client";
+import type { ReactNode } from "react";
+import type { ModuleId } from "@openhockey/shared";
+import type { Me } from "../../lib/api";
+import type { NavLabel } from "../../lib/shell/nav";
+import { ConnectionSettings } from "../../lib/ConnectionSettings";
+import { FitnessProviders } from "../../lib/FitnessProviders";
+import { ReminderSettings, VenueSettings, WellnessSettings } from "./einstellungen";
+
+interface ModuleAdmin {
+  /** Einstellungen des Moduls; nur sichtbar, solange es an ist. */
+  settings?: () => ReactNode;
+  /** Seiten, die das Modul mitbringt. */
+  pages?: { href: string; label: NavLabel; show?: (me: Me) => boolean }[];
+}
+
+/**
+ * Platz jedes Moduls in der Verwaltung. `Record` über alle Kennungen: Ein neues Modul ohne Zeile hier lässt sich nicht übersetzen.
+ * Ein leerer Eintrag heißt bewusst „nichts einzustellen“.
+ */
+export const MODULE_ADMIN: Record<ModuleId, ModuleAdmin> = {
+  core: { settings: () => <ReminderSettings />, pages: [{ href: "/kalender", label: "kalender" }] },
+  values: {},
+  transfers: { pages: [{ href: "/transfers", label: "teamwechsel", show: (m) => m.canTransfer }] },
+  contacts: { pages: [{ href: "/kontakte", label: "kontakte" }] },
+  venues: { settings: () => <VenueSettings /> },
+  calendar_feed: { pages: [{ href: "/konto/kalender", label: "kalender" }] },
+  groups: { pages: [{ href: "/gruppen", label: "gruppen", show: (m) => m.canManageGroups }, { href: "/verein", label: "werIstWer", show: (m) => m.canViewOrg }] },
+  announcements: { pages: [{ href: "/mitteilungen", label: "mitteilungen" }] },
+  training: { pages: [{ href: "/training", label: "training" }] },
+  games: { pages: [{ href: "/spiele", label: "spiele" }, { href: "/statistik", label: "statistik" }] },
+  tests: { pages: [{ href: "/tests", label: "tests" }] },
+  vital: {},
+  surveys: { pages: [{ href: "/umfragen", label: "umfragen" }] },
+  wellness: { settings: () => <WellnessSettings />, pages: [{ href: "/umfragen/wellness", label: "wellness" }] },
+  load: { settings: () => <WellnessSettings />, pages: [{ href: "/umfragen/belastung", label: "belastung" }] },
+  fitness: { settings: () => <FitnessProviders /> },
+  health: { pages: [{ href: "/gesundheit", label: "gesundheit", show: (m) => m.teams.some((t) => t.canViewHealthStatus) }] },
+  video: { pages: [{ href: "/video", label: "video" }, { href: "/video/einstellungen", label: "einstellungen" }] },
+  connections: { settings: () => <ConnectionSettings /> },
+  measures: { pages: [{ href: "/massnahmen", label: "massnahmen" }] },
+  partners: { pages: [{ href: "/partner", label: "partner", show: (m) => !!m.canViewPartners }] },
+  assessments: { pages: [{ href: "/einschaetzungen", label: "einschaetzungen" }] },
+  scouting: {},
+};

@@ -9,7 +9,7 @@ test.use({ viewport: { width: WIDTH, height: 800 } });
 
 test("QA v0.12.0: langer Partnername schiebt die Seite am Handy nicht auseinander, leere Liste hält Abstand", async ({ page }) => {
   await login(page, users.admin);
-  await page.goto("/einstellungen");
+  await page.goto("/verwaltung/module");
   const mod = page.getByRole("checkbox", { name: /^Partner Externe/ });
   await expect(mod).toBeVisible();
   const wasOn = await mod.isChecked();
@@ -44,5 +44,5 @@ test("QA v0.12.0: langer Partnername schiebt die Seite am Handy nicht auseinande
 
   // Aufräumen für die folgenden Tests
   expect((await page.request.delete(`/api/partners/${id}`, { headers: { origin: new URL(page.url()).origin } })).ok()).toBe(true);
-  if (!wasOn) { await page.goto("/einstellungen"); await mod.click(); await expect(mod).not.toBeChecked(); }
+  if (!wasOn) { await page.goto("/verwaltung/module"); await mod.click(); await expect(mod).not.toBeChecked(); }
 });

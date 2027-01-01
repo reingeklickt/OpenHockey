@@ -51,7 +51,7 @@ test.describe.serial("Diensttausch und Erinnerungen (M5)", () => {
     await expect(page.getByLabel(/Erinnerungen \(fehlende Zusage/)).toBeChecked();
 
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module/core");
     const section = page.getByRole("region", { name: "Erinnerungen" });
     await expect(section.getByLabel(/Zusage fehlt/)).toHaveValue("48");
     await section.getByLabel(/Offene Dienste/).fill("96");

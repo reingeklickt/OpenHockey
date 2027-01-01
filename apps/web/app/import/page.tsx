@@ -57,7 +57,7 @@ export default function DataImport() {
     await send(next, false);
   }
 
-  const back = { href: "/vereinsbereich", label: tn("eintrag.verein") };
+  const back = { href: "/verwaltung", label: tn("eintrag.verwaltung") };
   if (me && !me.isAdmin) return <Shell title={t("titel")} back={back}><Notice tone="error">{t("nurAdmins")}</Notice></Shell>;
   const lines = (list: Line[], total: number, rest = total - list.length) => (
     <>

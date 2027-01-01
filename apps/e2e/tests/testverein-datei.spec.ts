@@ -23,7 +23,7 @@ const upload = (value: unknown) => ({ name: "testverein.json", mimeType: "applic
 test.describe.serial("Testverein aus einer Datei", () => {
   test("Admin prüft die Datei, legt den Testverein an, die Testperson meldet sich an", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/testverein");
     const box = page.getByRole("region", { name: "Testverein" });
     const input = box.getByLabel("Datei auswählen");
 
@@ -53,7 +53,7 @@ test.describe.serial("Testverein aus einer Datei", () => {
 
   test("Trainer sehen die Einstellungen nicht", async ({ page }) => {
     await login(page, users.coach);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/testverein");
     await expect(page.getByText("Nur für Admins.")).toBeVisible();
     await expect(page.getByText("Testverein anlegen")).toHaveCount(0);
   });

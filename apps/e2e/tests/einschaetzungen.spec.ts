@@ -8,7 +8,7 @@ import { forgetSession, futureLocal, HOME, login, openNewEvent, users } from "..
 test.describe("Einschätzungen und Spielvorbereitung", () => {
   test("einschalten, Kriterien, schreiben, freigeben, Familie sieht nur Freigegebenes", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     const mod = page.getByRole("checkbox", { name: /^Einschätzungen/ });
     await mod.click();
     await expect(mod).toBeChecked();
@@ -80,7 +80,7 @@ test.describe("Einschätzungen und Spielvorbereitung", () => {
     // Aufräumen: spätere Tests erwarten die Standard-Bereiche.
     await forgetSession(page);
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     await page.getByRole("checkbox", { name: /^Einschätzungen/ }).click();
     await expect(page.getByRole("checkbox", { name: /^Einschätzungen/ })).not.toBeChecked();
   });

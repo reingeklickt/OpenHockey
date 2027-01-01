@@ -33,17 +33,17 @@ test.describe("M11: Module und Gruppen", () => {
 
   test("Bereich „Gruppen und Organigramm“ aus: Menü und Seite weg, wieder an: alles wieder da", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
-    const area = page.getByRole("region", { name: "Bereiche des Vereins" });
+    await page.goto("/verwaltung/module");
+    const area = page.getByRole("region", { name: "Module des Vereins" });
     await area.getByRole("checkbox", { name: /Gruppen und Organigramm/ }).click();
     await expect(area.getByText(/Gespeichert/)).toBeVisible();
     await page.goto("/gruppen");
     await expect(page.getByText(/Gruppen sind im Verein ausgeschaltet/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Wer ist wer" })).toHaveCount(0);
 
-    await page.goto("/einstellungen");
-    await page.getByRole("region", { name: "Bereiche des Vereins" }).getByRole("checkbox", { name: /Gruppen und Organigramm/ }).click();
-    await expect(page.getByRole("region", { name: "Bereiche des Vereins" }).getByText(/Gespeichert/)).toBeVisible();
+    await page.goto("/verwaltung/module");
+    await page.getByRole("region", { name: "Module des Vereins" }).getByRole("checkbox", { name: /Gruppen und Organigramm/ }).click();
+    await expect(page.getByRole("region", { name: "Module des Vereins" }).getByText(/Gespeichert/)).toBeVisible();
     await page.goto("/gruppen");
     await expect(page.getByRole("heading", { level: 3, name: "Vorstand" })).toBeVisible();
   });

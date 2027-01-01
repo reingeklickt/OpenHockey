@@ -1,7 +1,7 @@
 # Testverein aus einer Datei
 
 OpenHockey wird ohne Testdaten installiert. Den Testverein liest man bei Bedarf aus einer Datei ein: beim ersten Öffnen einer leeren Installation
-(Einrichtung, siehe [Betrieb.md](Betrieb.md#ersten-verein-anlegen)) oder später als Admin unter **Einstellungen → Testverein**. Die fertige Datei liegt in
+(Einrichtung, siehe [Betrieb.md](Betrieb.md#ersten-verein-anlegen)) oder später als Admin unter **Verwaltung → Testverein**. Die fertige Datei liegt in
 [testdaten/testverein.json](../testdaten/testverein.json); sie steckt nicht in den Docker-Images.
 
 Aus der Datei entsteht ein kompletter Verein mit erfundenen Personen: Teams, Spieler,
@@ -14,7 +14,7 @@ Vorführen, ohne Zugriff auf den Server.
 
 1. Datei auswählen. OpenHockey prüft sie und zeigt, was darin steckt. Angelegt ist noch nichts.
 2. Ein Passwort für alle Testkonten festlegen (mindestens 10 Zeichen) und „Testverein anlegen“ wählen.
-3. In den Einstellungen: abmelden und mit einem der angezeigten Konten anmelden. Bei der Ersteinrichtung direkt „Als … anmelden“ wählen.
+3. In der Verwaltung: abmelden und mit einem der angezeigten Konten anmelden. Bei der Ersteinrichtung direkt „Als … anmelden“ wählen.
 
 ## Regeln
 
@@ -27,7 +27,7 @@ Vorführen, ohne Zugriff auf den Server.
   Wellness, Belastung, Körper- und Vitalwerte, falls dort welche erfasst sind.
 - **Termine rücken nach:** Ist die Datei älter, verschieben sich alle Termine um ganze Wochen, damit wieder welche in der Zukunft liegen.
   Saison, Geburtsdaten, Vereinswechsel und alles aus archivierten Teams (frühere Saisons) bleiben. Nach dem Ende der Saison in der Datei braucht es eine neue Datei.
-- Übernommen wird ganz oder gar nicht. Dateien bis 4 MB. In den Einstellungen höchstens 20 Versuche je Konto in 15 Minuten.
+- Übernommen wird ganz oder gar nicht. Dateien bis 4 MB. In der Verwaltung höchstens 20 Versuche je Konto in 15 Minuten.
 - Lehnt schon der TLS-Proxy die Datei ab (Fehler 413, bei nginx ohne Einstellung ab 1 MB), hilft [Betrieb.md](Betrieb.md#tls-proxy-davor).
 - **Löschen** lässt sich ein Verein in der Oberfläche nicht, das gilt auch für den Testverein. In einer Installation mit einem echten Verein also
   nur einlesen, wenn er dauerhaft daneben stehen darf; vorher sichern (siehe [Betrieb.md](Betrieb.md)).

@@ -18,13 +18,13 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
   test.beforeAll(async ({ browser }) => {
     const page = await browser.newPage();
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     for (const name of [/^Belastung Nach Training/, /^Fitnessdaten Werte von Uhr/]) {
       const mod = page.getByRole("checkbox", { name });
       if (!(await mod.isChecked())) await mod.click();
       await expect(mod).toBeChecked();
     }
-    await page.reload();
+    await page.goto("/verwaltung/module/load");
     const minors = page.getByRole("checkbox", { name: /auch für Minderjährige/ });
     await expect(minors).toBeVisible();
     if (!(await minors.isChecked())) {
@@ -37,7 +37,7 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
   test.afterAll(async ({ browser }) => {
     const page = await browser.newPage();
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     for (const name of [/^Fitnessdaten Werte von Uhr/, /^Belastung Nach Training/]) {
       await page.getByRole("checkbox", { name }).click();
       await expect(page.getByRole("checkbox", { name })).not.toBeChecked();
@@ -130,7 +130,7 @@ test.describe.serial("v0.9.0 Teil I: Fitnessdaten", () => {
     };
     const admin = await browser.newPage();
     await login(admin, users.admin);
-    await admin.goto("/einstellungen");
+    await admin.goto("/verwaltung/module/fitness");
     await expect(admin.getByLabel("Rücksprungadresse")).toHaveValue(/\/konto\/verbinden$/);
     await setup(admin, "ablehnen");
 

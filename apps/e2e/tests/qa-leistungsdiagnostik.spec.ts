@@ -29,7 +29,7 @@ test.describe("QA Leistungsdiagnostik (24.12.)", () => {
   // Regression ISSUE-001: `type="number"` verlor das Komma in Browsern mit englischer Sprache, gespeichert wurden 55 %.
   test("Vitalwerte: „5,5“ bleibt 5,5, zu große Werte hält das Feld auf", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     const mod = page.getByRole("checkbox", { name: /^Körper- und Vitalwerte/ });
     await mod.click();
     await expect(mod).toBeChecked();
@@ -53,7 +53,7 @@ test.describe("QA Leistungsdiagnostik (24.12.)", () => {
 
     await forgetSession(page);
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     await page.getByRole("checkbox", { name: /^Körper- und Vitalwerte/ }).click();
     await expect(page.getByRole("checkbox", { name: /^Körper- und Vitalwerte/ })).not.toBeChecked();
   });

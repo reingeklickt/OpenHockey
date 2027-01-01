@@ -10,12 +10,12 @@ const berlinTime = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Eu
 test.describe("v0.9.0 Teil E: Wellness", () => {
   test("einschalten, einrichten, einwilligen, antworten, Werte nur für den Trainer", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     const mod = page.getByRole("checkbox", { name: /^Wellness Täglicher/ });
     await mod.click();
     await expect(mod).toBeChecked();
     await expect(page.getByText(/Gespeichert/).first()).toBeVisible();
-    await page.reload();
+    await page.getByRole("link", { name: "Wellness: Einstellungen und Seiten" }).click();
     const minors = page.getByRole("checkbox", { name: /auch für Minderjährige/ });
     await expect(minors).toBeVisible();
     if (!(await minors.isChecked())) { // belastung.spec.ts kann den gemeinsamen Schalter schon eingeschaltet haben

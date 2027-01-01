@@ -5,7 +5,7 @@ test.describe("Verwaltung", () => {
   test("Admin lädt ein Elternteil ein, die Person legt ein Passwort fest und sieht das Kind", async ({ page }) => {
     const email = "neu-eltern@dummy.test";
     await login(page, users.admin);
-    await openClubArea(page, "Verwaltung");
+    await openClubArea(page, "Personen");
     await openInvite(page);
     await page.getByLabel("Name", { exact: true }).fill("Nora Neu");
     await page.getByLabel("E-Mail", { exact: true }).fill(email);
@@ -130,8 +130,7 @@ test.describe("Verwaltung", () => {
 
   test("Rechte-Übersicht zeigt, wer was darf", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/admin");
-    await page.getByRole("button", { name: "Rechte-Übersicht anzeigen" }).click();
+    await page.goto("/verwaltung/rollen");
     await expect(page.getByRole("heading", { name: "Admin (ganzer Verein)" })).toBeVisible();
     await expect(page.getByText("Über Teamwechsel entscheiden")).toBeVisible();
     await page.getByLabel("Rolle wählen").selectOption({ label: "Teammanager (eigenes Team)" });
