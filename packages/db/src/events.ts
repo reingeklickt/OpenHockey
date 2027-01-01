@@ -1,5 +1,5 @@
 import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
-import { ageOn, ROLE_PERMISSIONS, STAFF_ROLES } from "@openhockey/shared";
+import { activeModules, ageOn, ROLE_PERMISSIONS, STAFF_ROLES, type ModuleId } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
 import * as s from "./schema";
@@ -261,9 +261,21 @@ export class ReleaseError extends Error {
  */
 export type SystemMailKind = "invite_new" | "invite_existing" | "invite_notice" | "erasure_request" | "consent_revoked" | "carpool_cancelled" | "helper_freed" | "age_limit_notice" | "mfa_changed" | "sensitive_grant" | "connection_failed" | "career_reminder" | "office_changed" | "office_secret_expires";
 export const SYSTEM_MAIL_KINDS: ReadonlySet<string> = new Set<SystemMailKind>(["invite_new", "invite_existing", "invite_notice", "erasure_request", "consent_revoked", "carpool_cancelled", "helper_freed", "age_limit_notice", "mfa_changed", "sensitive_grant", "connection_failed", "career_reminder", "office_changed", "office_secret_expires"]);
+
+/** Hinweise eines abschaltbaren Moduls. Ist es aus, entfallen sie: Der Link führte auf eine Seite ohne Dienst oder Fahrt. */
+const KIND_MODULE: Readonly<Record<string, ModuleId>> = {
+  reminder_helper: "duties", reminder_open: "duties", helper_removed: "duties", helper_task_deleted: "duties", helper_reopened: "duties",
+  helper_taken: "duties", helper_takeover: "duties", helper_freed: "duties",
+  carpool_deleted: "carpools", carpool_rider_removed: "carpools", carpool_cancelled: "carpools",
+};
+async function moduleOff(q: Q, clubId: string, kind: string): Promise<boolean> {
+  const id = KIND_MODULE[kind];
+  return !!id && !activeModules(await q.select({ moduleId: s.clubModules.moduleId, enabled: s.clubModules.enabled }).from(s.clubModules).where(eq(s.clubModules.clubId, clubId))).has(id);
+}
+
 export async function enqueueSystemMail(q: Q, clubId: string, userIds: string[], kind: SystemMailKind, payload: Record<string, unknown> = {}) {
   const ids = [...new Set(userIds)];
-  if (ids.length) await q.insert(s.notifications).values(ids.map((userId) => ({ clubId, userId, kind, channel: "email", payload })));
+  if (ids.length && !(await moduleOff(q, clubId, kind))) await q.insert(s.notifications).values(ids.map((userId) => ({ clubId, userId, kind, channel: "email", payload })));
 }
 
 /** Aktive Admins eines Vereins (für Hinweise wie Löschanträge). */
@@ -308,7 +320,7 @@ export const isReminderKind = (kind: string): kind is ReminderKind => (REMINDER_
 export async function enqueueUserNotices(
   q: Q, clubId: string, kind: UserNoticeKind, items: { userId: string; payload: Record<string, unknown> }[], opts: { pushEnabled?: boolean } = {},
 ): Promise<number> {
-  if (items.length === 0) return 0;
+  if (items.length === 0 || (await moduleOff(q, clubId, kind))) return 0;
   const ids = [...new Set(items.map((i) => i.userId))];
   const users = await q.select({ id: s.users.id, notifyEmail: s.users.notifyEmail, notifyPush: s.users.notifyPush, notifyReminders: s.users.notifyReminders })
     .from(s.users).where(inArray(s.users.id, ids));

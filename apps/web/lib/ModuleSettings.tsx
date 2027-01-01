@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Clock, Lock } from "lucide-react";
 import { MODULE_AREAS, type ModuleArea, type ModuleId } from "@openhockey/shared";
 import { api } from "./api";
 import { Loading, Notice, StatusPill, Toggle, WhoSees } from "./ui";
@@ -47,7 +47,7 @@ export function ModuleLine({ row, modules, link, sub }: { row: ModuleRow; module
         {row.state === "switchable"
           ? <Toggle label={name} hint={blocked ? `${serverText(row.description)} ${t("erstHauptmodul", { name: serverText(parent.name) })}` : serverText(row.description)} checked={row.enabled}
               disabled={(row.needsTwoFactor || blocked) && !row.enabled} onChange={(v) => modules.toggle(row.id, v)} />
-          : <div className={m.fixed}><span className={m.main}>{name}<span className={m.text}>{serverText(row.description)}</span></span><StatusPill tone="neutral">{t(row.state === "always" ? "immerAn" : "kommtSpaeter")}</StatusPill></div>}
+          : <div className={m.fixed}><span className={m.main}>{name}<span className={m.text}>{serverText(row.description)}</span></span><StatusPill tone="neutral" icon={row.state === "always" ? Lock : Clock}>{t(row.state === "always" ? "immerAn" : "kommtSpaeter")}</StatusPill></div>}
         {link && row.state !== "planned" && <Link href={`/verwaltung/module/${row.id}`} className={m.open} aria-label={t("oeffnen", { name })}><ChevronRight size={18} aria-hidden /></Link>}
       </div>
       {msg && <div className={m.msg}><Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice></div>}

@@ -2,7 +2,7 @@
  * M11 Modulkatalog: die eine Liste der Fachbereiche. Ein neues Modul ist eine Zeile hier (plus Navigation und Tests),
  * kein Umbau am Kern. Ob ein Modul im Verein an ist, steht in `club_modules`; fehlt die Zeile, gilt `default`.
  *
- * - `always`: Kernbereich, nicht abschaltbar.
+ * - `always`: Grundmodul, ohne das kein Verein arbeiten kann (docs/Grundmodule.md), nicht abschaltbar.
  * - `planned`: kommt später, erscheint als „bald“ (Navigation, Einstellungen), ohne Schalter.
  * - `tables`: Tabellen, die zum Modul gehören. Der Datenschutz-Test prüft, dass jede davon im Löschkonzept steht
  *   (Auskunft, Austritt, Löschen müssen jedes Modul kennen).
@@ -12,7 +12,7 @@
  *
  * Ausschalten löscht nichts: Daten bleiben, nur Seiten und Endpunkte verschwinden (API antwortet 404).
  */
-export const MODULE_AREAS = ["club", "team", "sport", "performance", "equipment"] as const;
+export const MODULE_AREAS = ["base", "club", "team", "sport", "performance", "equipment"] as const;
 export type ModuleArea = (typeof MODULE_AREAS)[number];
 
 export interface ModuleDef {
@@ -27,24 +27,63 @@ export interface ModuleDef {
 }
 
 export const MODULES = {
+  people: {
+    area: "base",
+    name: "Personen, Rollen und Anmeldung",
+    description: "Konten, Einladungen, Rollen im Verein, Eltern mit ihren Kindern und der zweite Faktor.",
+    always: true,
+  },
+  squads: {
+    area: "base",
+    name: "Teams, Spieler und Saison",
+    description: "Saisons, Teams mit Trainerstab, Spieler mit Profil und Kader, Saisonwechsel und Import.",
+    always: true,
+  },
+  transfers: {
+    name: "Teamwechsel",
+    description: "Der Trainerstab beantragt einen Teamwechsel, Kaderverantwortliche entscheiden. Ohne dieses Modul ändern Kaderverantwortliche den Kader direkt in den Stammdaten.",
+    default: true,
+    parent: "squads",
+    tables: ["transfer_requests"],
+  },
   core: {
-    area: "team",
-    name: "Termine, Zusagen, Dienste, Fahrten",
-    description: "Kern von OpenHockey: Termine planen, zusagen, Helferdienste und Fahrgemeinschaften.",
+    area: "base",
+    name: "Termine und Zusagen",
+    description: "Termine planen, zu- und absagen, Ausfälle melden, Kalender und Erinnerungen.",
+    always: true,
+  },
+  duties: {
+    name: "Helferdienste",
+    description: "Dienste am Termin wie Zeitnahme oder Kabine: eintragen, tauschen und an offene Dienste erinnern.",
+    default: true,
+    parent: "core",
+    tables: ["helper_tasks", "helper_signups"],
+  },
+  carpools: {
+    name: "Fahrgemeinschaften",
+    description: "Familien bieten am Termin freie Plätze im Auto an und fahren zusammen.",
+    default: true,
+    parent: "core",
+    tables: ["carpools", "carpool_riders"],
+  },
+  notify: {
+    area: "base",
+    name: "Benachrichtigungen",
+    description: "E-Mail und Push. Jede Person bestimmt unter „Mein Konto“ selbst, was sie bekommt.",
+    always: true,
+  },
+  privacy: {
+    area: "base",
+    name: "Datenschutz und Protokoll",
+    description: "Einwilligungen, Auskunft, Löschen und das Protokoll der Verwaltung.",
     always: true,
   },
   values: {
-    area: "sport",
+    area: "base",
     name: "Werte und Messungen",
     description: "Gemeinsamer Wertekatalog und Messwerte für Spiele, Tests und Körpermaße (Kern, damit Körpermaße und Tests auch ohne das Modul Spiele laufen).",
     always: true,
     tables: ["metric_definitions", "measurements"],
-  },
-  transfers: {
-    area: "team",
-    name: "Teamwechsel",
-    description: "Teamwechsel beantragen und entscheiden.",
-    always: true,
   },
   contacts: {
     area: "club",
@@ -209,14 +248,14 @@ export function isModuleId(id: string): id is ModuleId {
   return Object.prototype.hasOwnProperty.call(MODULES, id);
 }
 
-/** Abschaltbar = weder Kern noch geplant. */
+/** Abschaltbar = weder Grundmodul noch geplant. */
 export function isSwitchable(id: ModuleId): boolean {
   return !def(id).always && !def(id).planned;
 }
 
 /**
  * Aktive Module eines Vereins aus den gespeicherten Schaltern. Unbekannte Ids (umbenannt, entfernt) zählen nicht.
- * Geplante Module sind nie aktiv, Kernmodule immer. Ist das Hauptmodul aus, ist es auch das Untermodul.
+ * Geplante Module sind nie aktiv, Grundmodule immer. Ist das Hauptmodul aus, ist es auch das Untermodul.
  */
 export function activeModules(stored: { moduleId: string; enabled: boolean }[]): Set<ModuleId> {
   const byId = new Map(stored.filter((r) => isModuleId(r.moduleId)).map((r) => [r.moduleId as ModuleId, r.enabled]));

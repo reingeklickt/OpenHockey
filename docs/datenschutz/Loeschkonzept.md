@@ -66,6 +66,9 @@ Fachbereiche lassen sich je Verein ein- und ausschalten (`packages/shared/src/mo
 
 | Modul | Tabellen | Auskunft | Aus Verein entfernen | Konto löschen |
 |---|---|---|---|---|
+| Helferdienste | `helper_tasks`, `helper_signups` | ja (Datum, Team, Dienst) | künftige Dienste frei | künftige Dienste frei, vergangene ohne Namen |
+| Fahrgemeinschaften | `carpools`, `carpool_riders` | ja (angebotene Fahrten; Spieler: Mitfahrten) | künftige Fahrten gestrichen | künftige Fahrten gestrichen, vergangene ohne Namen |
+| Teamwechsel | `transfer_requests` | Teamzugehörigkeiten ja, Anträge nein | nicht betroffen (gehört zum Spieler) | Name als Antragsteller entfällt mit dem Konto; beim Anonymisieren des Spielers werden offene Anträge beendet |
 | Kontaktliste | `person_profiles` | ja | Zeile des Vereins gelöscht | gelöscht |
 | Hallen und Eiszeiten | `venues`, `ice_slots` | keine Personendaten | nicht betroffen | nicht betroffen |
 | Kalender-Abo | `calendar_feeds` | ja (ohne Link) | gelöscht | gelöscht |

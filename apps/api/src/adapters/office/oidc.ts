@@ -74,7 +74,7 @@ export function oidcProvider(id: OfficeProviderId, base?: string): OfficeProvide
   return {
     async authorizeUrl(client, redirectUri, state, secrets) {
       const as = await server(client.directory);
-      if (!as.authorization_endpoint) throw new CloudUnavailableError(`${id}: keine Anmeldeadresse`);
+      if (!as.authorization_endpoint) throw new CloudUnavailableError(`${id}: authorization_endpoint`);
       const url = new URL(as.authorization_endpoint);
       const q = {
         client_id: client.clientId, redirect_uri: redirectUri, response_type: "code", scope: d.scope, state, nonce: secrets.nonce,
@@ -101,7 +101,7 @@ export function oidcProvider(id: OfficeProviderId, base?: string): OfficeProvide
         // Nur der Fehlercode des Anbieters, nie die Antwort: Sie kann Token und Adressen enthalten.
         if (e instanceof oauth.ResponseBodyError) throw new CloudAuthError(`${id}: ${e.error}`);
         if (e instanceof oauth.WWWAuthenticateChallengeError) throw new CloudAuthError(`${id}: ${e.status}`);
-        if (e instanceof oauth.OperationProcessingError || e instanceof oauth.UnsupportedOperationError) throw new CloudAuthError(`${id}: ${e.code ?? "ungültige Antwort"}`);
+        if (e instanceof oauth.OperationProcessingError || e instanceof oauth.UnsupportedOperationError) throw new CloudAuthError(`${id}: ${e.code ?? "invalid_response"}`);
         throw new CloudUnavailableError(`${id}: ${e instanceof Error ? e.name : "Fehler"}`);
       }
       const who = claims ? d.person(claims, client.directory) : null;

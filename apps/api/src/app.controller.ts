@@ -142,7 +142,7 @@ export class MeController {
       activeClubId: a?.clubId ?? null,
       club,
       teams,
-      canTransfer: !!a && all.some((t) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId: t.id }, now)),
+      canTransfer: !!a?.modules.has("transfers") && all.some((t) => can(a, "transfer:request", { type: "transfer", clubId: a.clubId, teamId: t.id }, now)),
       /** #324: zweiter Faktor. `missing`: Pflicht in diesem Verein, aber noch nicht eingerichtet; die betroffenen Rechte ruhen. */
       mfa: { enabled: !!req.user.twoFactorEnabled, required: !!a && mfaEnforced() && mfaRequired(a), missing: !!a?.mfaMissing && mfaRequired(a) },
       /** M26: angemeldet mit dem Vereinskonto; gilt nur für diesen Verein und endet fest. */
