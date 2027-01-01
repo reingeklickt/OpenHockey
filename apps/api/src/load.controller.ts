@@ -1,14 +1,14 @@
-import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { and, eq, gt, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
-  can, dailySeries, dayBefore, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, LOAD_MIN_DAYS, LOAD_MIN_DAYS_RANGE, loadQuestions, loadZonesValid, localDate, localToUtc, mayAnswerForPlayer, mergeCloudLoad, playerLoad, restDayId, SURVEY_EVENT_TYPES,
-  type ActorContext, type LoadMethod, type LoadZones,
+  can, dailySeries, dayBefore, LOAD_CHRONIC_DAYS, LOAD_DEFAULT_ZONES, LOAD_METHODS, LOAD_KEYS, LOAD_MIN_DAYS, LOAD_MIN_DAYS_RANGE, loadContextTeams, loadQuestions, loadZonesValid, localDate, localToUtc, mayAnswerForPlayer, mergeCloudLoad, playerLoad, restDayId, SURVEY_EVENT_TYPES,
+  type ActorContext, type LoadMethod, type LoadSettings,
 } from "@openhockey/shared";
-import { invitedPairs, playerTeamIdsAt, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
+import { invitedPairs, schema as s, seedMetricTemplate, teamPlayersAt, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
-import { invalidInput, parse, requireActor, uuidPipe } from "./http";
+import { invalidInput, isUuid, parse, requireActor, uuidPipe } from "./http";
 import { RequiresModule } from "./module-key";
 import { consentedIds, consentStates, minorsAllowed, staffReadable } from "./sensitive-consent";
 import { clubTimezone } from "./event-access";
@@ -36,6 +36,9 @@ const windowStart = (to: string) => dayBefore(to, LOAD_CHRONIC_DAYS * 2);
 /** Erster der letzten 28 Tage (heute zählt mit). */
 const restFrom = (to: string) => dayBefore(to, LOAD_CHRONIC_DAYS - 1);
 
+/** Voreinstellung: Team ohne eigene Einstellungen und Spieler ohne Team. */
+const defaultSettings = (): LoadSettings => ({ method: "ewma", zones: { ...LOAD_DEFAULT_ZONES }, minDays: LOAD_MIN_DAYS });
+
 /**
  * v0.9.0 Teil G Belastung (Modul `load`). Nach Training und Spiel fragt ein Fragebogen eigener Art (`session_load`) Anstrengung
  * und Minuten ab; die Belastung der Einheit rechnet der Server beim Speichern. Das Verhältnis akut zu chronisch wird beim Lesen
@@ -50,9 +53,17 @@ export class LoadController {
 
   private team(a: ActorContext, teamId: string) { return { type: "team" as const, clubId: a.clubId, teamId }; }
 
-  private async settingsOf(teamId: string): Promise<{ method: LoadMethod; zones: LoadZones; minDays: number }> {
+  private async settingsOf(teamId: string): Promise<LoadSettings> {
     const [r] = await this.db.select().from(s.loadSettings).where(eq(s.loadSettings.teamId, teamId));
-    return r ? { method: r.method as LoadMethod, zones: { low: Number(r.low), high: Number(r.high), veryHigh: Number(r.veryHigh) }, minDays: r.minDays } : { method: "ewma", zones: { ...LOAD_DEFAULT_ZONES }, minDays: LOAD_MIN_DAYS };
+    return r ? { method: r.method as LoadMethod, zones: { low: Number(r.low), high: Number(r.high), veryHigh: Number(r.veryHigh) }, minDays: r.minDays } : defaultSettings();
+  }
+
+  /** Teams des Spielers heute, das Standardteam für die Berechnung zuerst (Regel: `loadContextTeams`). */
+  private async contextTeams(playerId: string, now: Date) {
+    const rows = await this.db.select({ id: s.teams.id, name: s.teams.name, kind: s.teamMemberships.kind, validFrom: s.teamMemberships.validFrom }).from(s.teamMemberships)
+      .innerJoin(s.teams, eq(s.teams.id, s.teamMemberships.teamId))
+      .where(and(eq(s.teamMemberships.playerId, playerId), lte(s.teamMemberships.validFrom, now), or(isNull(s.teamMemberships.validTo), gt(s.teamMemberships.validTo, now))));
+    return loadContextTeams(rows);
   }
 
   private async activeSurvey(clubId: string, teamId: string) {
@@ -156,26 +167,34 @@ export class LoadController {
     };
   }
 
-  /** Verlauf eines Spielers: Tagesbelastung der letzten 8 Wochen und die Kennzahl heute (eigene Person, Eltern, `load:view`). */
+  /**
+   * Verlauf eines Spielers: Tagesbelastung der letzten 8 Wochen und die Kennzahl heute (eigene Person, Eltern, `load:view`).
+   * Gerechnet wird mit den Einstellungen genau eines Teams (#319): `team` oder sonst das Standardteam. `context` nennt es samt
+   * Einstellungen, `teams` die wählbaren. Der Trainerstab wählt nur unter Teams, deren Belastung er sehen darf.
+   */
   @Get("players/:id/load")
-  async ofPlayer(@Param("id", uuidPipe()) id: string, @Req() req: any) {
+  async ofPlayer(@Param("id", uuidPipe()) id: string, @Query("team") team: string | undefined, @Req() req: Parameters<typeof requireActor>[0]) {
     const a = requireActor(req);
+    if (team !== undefined && !isUuid(team)) throw invalidInput("Ungültige ID");
     const now = new Date();
     const [p] = await this.db.select({ id: s.players.id, birthDate: s.players.birthDate, userId: s.players.userId }).from(s.players).where(and(eq(s.players.id, id), eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt)));
     if (!p) throw new NotFoundException();
     const own = a.ownPlayer?.playerId === id || can(a, "consent:answer", { type: "player", clubId: a.clubId, playerId: id, teamIds: [] }, now);
-    const teamIds = await playerTeamIdsAt(this.db, id, now);
-    if (!own && !teamIds.some((t) => can(a, "load:view", this.team(a, t), now))) throw new NotFoundException();
+    const teams = (await this.contextTeams(id, now)).filter((t) => own || can(a, "load:view", this.team(a, t.id), now));
+    if (!own && !teams.length) throw new NotFoundException();
+    const chosen = team === undefined ? teams[0] : teams.find((t) => t.id === team);
+    if (team !== undefined && !chosen) throw new NotFoundException();
     const tz = await clubTimezone(this.db, a.clubId);
     const to = localDate(now, tz);
     const from = windowStart(to);
     // Ohne gültige Einwilligung sieht nur die betroffene Seite die Werte (wie bei Wellness).
     const rows = (await this.sessions(a.clubId, [id], from, to, own ? undefined : await staffReadable(this.db, a.clubId, [p], "load", now))).map((r) => ({ day: r.day, value: Number(r.value) }));
     if (rows.length) await logSensitiveAccess(this.db, a, "load", "player", [id], now);
-    const cfg = teamIds[0] ? await this.settingsOf(teamIds[0]) : { method: "ewma" as const, zones: { ...LOAD_DEFAULT_ZONES }, minDays: LOAD_MIN_DAYS };
+    const cfg = chosen ? await this.settingsOf(chosen.id) : defaultSettings();
     const canConfirm = mayAnswerForPlayer(a, id, now) && (await consentedIds(this.db, a.clubId, [p], "load", now)).has(id);
     return {
       from, to, daily: dailySeries(rows, from, to), ...playerLoad(rows, to, cfg.method, cfg.zones, cfg.minDays),
+      context: { team: chosen ?? null, settings: cfg }, teams,
       restDays: canConfirm ? await this.restDays(a.clubId, id, rows, to, tz) : null,
     };
   }

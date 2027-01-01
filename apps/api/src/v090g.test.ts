@@ -242,4 +242,74 @@ describe("v0.9.0 Teil G: Belastung", () => {
     expect(await loadValues(ben)).toEqual([]);
     expect(await tz()).toBeTruthy();
   });
+
+  it("zwei Teams mit verschiedenen Einstellungen: Profil rechnet wie das gewählte Team, ohne Wahl wie das Stammteam, nie gemischt (#319)", async () => {
+    const vera = await login("vera@dummy.test");
+    await send(vera, "put", `/me/wellness-consents/${adultId}/load`, { textVersion: 2 }).expect(200);
+    const [m] = await db.select().from(s.metricDefinitions).where(and(eq(s.metricDefinitions.clubId, ids.clubId), eq(s.metricDefinitions.key, "load_session")));
+    // Referenzfall aus #319: die letzten 14 Tage je 100, ältere ohne Angabe. Mittags gemessen, damit kein Tag doppelt zählt.
+    const day = (i: number) => new Date(Date.parse(`${new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" })}T11:00:00Z`) - i * 86400_000);
+    await db.insert(s.measurements).values(Array.from({ length: 14 }, (_, i) => ({ clubId: ids.clubId, metricId: m!.id, playerId: adultId, measuredAt: day(i), value: "100", source: "manual" })));
+    const [u] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, "trainer@dummy.test"));
+    const [staff] = await db.insert(s.staffAssignments).values({ userId: u!.id, teamId: ids.u13, role: "head_coach" }).returning();
+    await db.insert(s.teamMemberships).values({ playerId: adultId, teamId: ids.u13, kind: "secondary", validFrom: new Date("2026-07-01T00:00:00Z") });
+    const coach = await login("trainer@dummy.test");
+    const set = (team: string, body: object) => send(coach, "put", `/teams/${team}/load/settings`, { method: "rolling", low: 0.8, high: 1.3, veryHigh: 1.5, ...body }).expect(200);
+    const kinds = async (u11: "primary" | "secondary", u13: "primary" | "secondary") => {
+      // Erst beide frei: Die Datenbank lässt nur ein Stammteam zu.
+      await db.update(s.teamMemberships).set({ kind: "secondary" }).where(eq(s.teamMemberships.playerId, adultId));
+      for (const [teamId, kind] of [[ids.u11, u11], [ids.u13, u13]] as const) await db.update(s.teamMemberships).set({ kind }).where(and(eq(s.teamMemberships.playerId, adultId), eq(s.teamMemberships.teamId, teamId)));
+    };
+    type Calc = { enough: boolean; week: number; known: number; knownAcute: number; acute: number | null; chronic: number | null; ratio: number | null; zone: string | null };
+    const values = (x: Calc) => ({ enough: x.enough, week: x.week, known: x.known, knownAcute: x.knownAcute, acute: x.acute, chronic: x.chronic, ratio: x.ratio, zone: x.zone });
+    const profile = async (agent: Awaited<ReturnType<typeof login>>, team?: string): Promise<Calc & { context: { team: { id: string; name: string } | null }; teams: { id: string; name: string }[] }> =>
+      (await agent.get(`/players/${adultId}/load${team ? `?team=${team}` : ""}`).expect(200)).body;
+    const inTeam = async (team: string) => values((await coach.get(`/teams/${team}/load`).expect(200)).body.players.find((p: { playerId: string }) => p.playerId === adultId));
+
+    await set(ids.u11, { minDays: 14 });
+    await set(ids.u13, { minDays: 21 });
+    const a = { enough: true, week: 700, known: 14, knownAcute: 7, acute: 100, chronic: 100, ratio: 1, zone: "normal" };
+    const b = { enough: false, week: 700, known: 14, knownAcute: 7, acute: null, chronic: null, ratio: null, zone: null };
+    expect([await inTeam(ids.u11), await inTeam(ids.u13)]).toEqual([a, b]);
+    for (const agent of [vera, coach]) {
+      await kinds("primary", "secondary");
+      expect(values(await profile(agent, ids.u11))).toEqual(a);
+      expect(values(await profile(agent, ids.u13))).toEqual(b);
+      const first = await profile(agent);
+      expect(values(first)).toEqual(a);
+      expect(first.context).toEqual({ team: { id: ids.u11, name: "U11 A" }, settings: { method: "rolling", zones: { low: 0.8, high: 1.3, veryHigh: 1.5 }, minDays: 14 } });
+      expect(first.teams.map((t) => t.name)).toEqual(["U11 A", "U13 A"]);
+      // Umgekehrte Zuordnung: Der Standard folgt dem Stammteam, die Teams selbst rechnen wie zuvor.
+      await kinds("secondary", "primary");
+      const second = await profile(agent);
+      expect(values(second)).toEqual(b);
+      expect(second.context.team?.name).toBe("U13 A");
+      expect(values(await profile(agent, ids.u11))).toEqual(a);
+    }
+
+    // Andere Methode und andere Grenzen: diese Woche doppelt so viel.
+    await db.insert(s.measurements).values(Array.from({ length: 7 }, (_, i) => ({ clubId: ids.clubId, metricId: m!.id, playerId: adultId, measuredAt: day(i), value: "100", source: "manual" })));
+    await set(ids.u11, { minDays: 14 });
+    await set(ids.u13, { method: "ewma", minDays: 14, low: 0.5, high: 0.9, veryHigh: 1 });
+    const [rolling, ewma] = [await profile(vera, ids.u11), await profile(vera, ids.u13)];
+    expect(values(rolling)).toEqual(await inTeam(ids.u11));
+    expect(values(ewma)).toEqual(await inTeam(ids.u13));
+    expect(rolling).toMatchObject({ zone: "high", context: { settings: { method: "rolling" } } });
+    expect(rolling.ratio).toBeCloseTo(200 / 150, 5);
+    expect(ewma).toMatchObject({ zone: "very_high", context: { settings: { method: "ewma" } } });
+    expect(ewma.ratio).not.toBeCloseTo(rolling.ratio!, 3);
+
+    await vera.get(`/players/${adultId}/load?team=keine-id`).expect(400);
+    await vera.get(`/players/${adultId}/load?team=00000000-0000-4000-8000-000000000000`).expect(404);
+    // Wer nur die Belastung der U11 sehen darf, rechnet und wählt nur mit ihr, auch wenn die U13 Stammteam ist.
+    await db.delete(s.staffAssignments).where(eq(s.staffAssignments.id, staff!.id));
+    const only = await profile(await login("trainer@dummy.test"));
+    expect(only.teams).toEqual([{ id: ids.u11, name: "U11 A" }]);
+    expect(only.context.team?.id).toBe(ids.u11);
+    await (await login("trainer@dummy.test")).get(`/players/${adultId}/load?team=${ids.u13}`).expect(404);
+    // Ohne Team: Voreinstellung, so ausgewiesen.
+    await db.update(s.teamMemberships).set({ validTo: new Date() }).where(eq(s.teamMemberships.playerId, adultId));
+    const none = await profile(vera);
+    expect(none).toMatchObject({ teams: [], context: { team: null, settings: { method: "ewma", zones: { low: 0.8, high: 1.3, veryHigh: 1.5 }, minDays: 21 } } });
+  });
 });

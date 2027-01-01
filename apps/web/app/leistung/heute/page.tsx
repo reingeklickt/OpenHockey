@@ -2,10 +2,11 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { UsersRound } from "lucide-react";
-import type { FitnessStatus } from "@openhockey/shared";
+import type { FitnessStatus, LoadSettings } from "@openhockey/shared";
 import { api, ApiError, fmt, useMe } from "../../../lib/api";
 import { StatusBadge } from "../../../lib/health/HealthDetail";
 import { TYPE_L } from "../../../lib/labels";
+import { LoadBasis } from "../../../lib/LoadBasis";
 import { EmptyState, GroupedList, Loading, LoadError, Row, SelectField, Shell, StatusPill, TableScroll, WhoSees } from "../../../lib/ui";
 import { TeamOptions } from "../../../lib/TeamOptions";
 import { getParam, setParams, shortDay, todayIn, type Overview } from "../../../lib/views";
@@ -15,7 +16,7 @@ import h from "./heute.module.css";
 type Zone = "low" | "normal" | "high" | "very_high";
 interface Health { players: { playerId: string; name: string; status: FitnessStatus | null; until: string | null }[] }
 interface Wellness { players: { playerId: string; name: string; answered: boolean; values: Record<string, { baseline: boolean; deviation: "worse" | "better" | "unusual" | null } | null> }[] }
-interface Load { players: { playerId: string; name: string; enough: boolean; ratio: number | null; zone: Zone | null }[] }
+interface Load { settings: LoadSettings; players: { playerId: string; name: string; enough: boolean; ratio: number | null; zone: Zone | null }[] }
 interface Data { overview: Overview | null; health: Health | null; wellness: Wellness | null; load: Load | null; failed: string }
 
 /**
@@ -140,6 +141,7 @@ export default function HeuteImTeam() {
           </table>
         </TableScroll>
       )}
+      {has.load && data?.load && team && <div className={h.note}><strong>{t("belastung")}</strong><LoadBasis team={team.name} settings={data.load.settings} minimum /></div>}
       {empty.length > 0 && <p className={h.note}>{t("ohneWerte", { spalten: empty.join(", ") })}</p>}
       {data && <WhoSees>{t("werSieht")}</WhoSees>}
     </Shell>

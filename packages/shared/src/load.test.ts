@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailySeries, loadQuestions, loadRatio, loadZone, LOAD_TEMPLATE, metricDefinitionSchema, playerLoad, sessionLoad, surveyQuestionSchema } from "./index";
+import { dailySeries, loadContextTeams, loadQuestions, loadRatio, loadZone, LOAD_TEMPLATE, metricDefinitionSchema, playerLoad, sessionLoad, surveyQuestionSchema } from "./index";
 
 describe("v0.9.0 Teil G: Belastung", () => {
   it("Einheit = Anstrengung × Minuten", () => {
@@ -73,5 +73,15 @@ describe("v0.9.0 Teil G: Belastung", () => {
     const qs = loadQuestions(new Map(LOAD_TEMPLATE.map((e, i) => [e.key, `00000000-0000-4000-8000-00000000000${i}`])));
     expect(qs.length).toBe(2);
     for (const q of qs) expect(surveyQuestionSchema.safeParse(q).success).toBe(true);
+  });
+});
+
+describe("loadContextTeams: stabiler Standard (#319)", () => {
+  const m = (id: string, kind: "primary" | "secondary" | "guest", from: string) => ({ id, name: id.toUpperCase(), kind, validFrom: new Date(from) });
+  it("Stammteam vor Zweitteam vor Gast, dann die ältere Zuordnung, dann die ID; jede Reihenfolge ergibt dasselbe", () => {
+    const all = [m("c", "guest", "2025-01-01"), m("b", "secondary", "2025-01-01"), m("e", "primary", "2026-09-01"), m("d", "primary", "2026-08-01"), m("a", "secondary", "2025-01-01"), m("d", "guest", "2024-01-01")];
+    for (const list of [all, [...all].reverse()]) expect(loadContextTeams(list).map((t) => t.id)).toEqual(["d", "e", "a", "b", "c"]);
+    expect(loadContextTeams(all)[0]).toEqual({ id: "d", name: "D" });
+    expect(loadContextTeams([])).toEqual([]);
   });
 });

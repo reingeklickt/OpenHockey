@@ -292,7 +292,14 @@
       "mindestErreicht": "Minimum reached, goal not yet",
       "mindestKurz": "Minimum",
       "richtwertMitMindest": "Target {label}: goal {ziel}, at least {mindest}",
-      "richtwertMitMindestOhneLabel": "Target: goal {ziel}, at least {mindest}"
+      "richtwertMitMindestOhneLabel": "Target: goal {ziel}, at least {mindest}",
+      "ziel": "Target",
+      "mindestens": "at least {wert}",
+      "keinRichtwert": "no target",
+      "legendeZiel": "Target",
+      "legendeMindest": "Minimum",
+      "legendeErklaerung": "Targets apply to the age class and team on each test day, using the figures entered today.",
+      "legendeLuecke": "Where the line is missing, there is no target or it changed."
     },
     "vergleich": {
       "titel": "Team comparison",
@@ -3264,7 +3271,12 @@
     "nurNull": "only days with load 0",
     "alterStand": "Refreshing did not work, you see the previous state. {fehler}",
     "spalteTag": "Load ({einheit})",
-    "tabelleHinweis": "Days without an entry are not in the table."
+    "tabelleHinweis": "Days without an entry are not in the table.",
+    "grundlage": "Calculated with the settings of {team}: {methode}, usual range {von} to {bis}.",
+    "grundlageOhneTeam": "Calculated with the default settings because no team is assigned at the moment: {methode}, usual range {von} to {bis}.",
+    "grundlageMindestens": "A ratio needs at least {tage} of the last 28 and {akut} of the last 7 days recorded.",
+    "teamwahl": "Calculate as in team",
+    "teamwahlHinweis": "The daily values are the same in every team. Each team sets its own method, limits and required days."
   },
   "fitness": {
     "titel": "Fitness data of {name}",
