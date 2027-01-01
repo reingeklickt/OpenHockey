@@ -65,6 +65,7 @@ export class OfficeCalendarSync {
       .where(and(eq(c.id, id), manual ? undefined : lte(c.nextSyncAt, now), or(isNull(c.lockedUntil), lte(c.lockedUntil, now)))).returning();
     if (!cal) return false;
     try { return await this.run(cal, now, manual, max ?? (manual ? OFFICE_WRITES_MANUAL : OFFICE_WRITES_PER_RUN)); }
+    catch (e) { if (e instanceof Superseded) return false; throw e; }
     // Nur die eigene Sperre lösen, auch wenn inzwischen neu verbunden wurde.
     finally { await this.db.update(c).set({ lockedUntil: null }).where(and(eq(c.id, id), eq(c.lockedUntil, cal.lockedUntil!))); }
   }
@@ -97,7 +98,7 @@ export class OfficeCalendarSync {
         }
       }
     } catch (e) {
-      if (e instanceof Superseded) return false;
+      if (e instanceof Superseded) throw e;
       const known = e instanceof CalendarGoneError || e instanceof CloudAuthError || e instanceof CloudUnavailableError;
       // Auch Unerwartetes muss irgendwann bei den Admins ankommen. Bei unbekannten Fehlern nur die Art: Die Meldung könnte einen Zugang enthalten.
       const kind: Problem = e instanceof CalendarGoneError ? "gone" : e instanceof CloudAuthError ? "reauth" : "unavailable";

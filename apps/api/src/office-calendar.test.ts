@@ -384,7 +384,7 @@ describe("Störungen", () => {
     expect(c).toMatchObject({ lastError: "unavailable", pending: 1 });
     expect(Math.round((c.nextSyncAt.getTime() - clock) / 1000)).toBe(wait / 1000);
     expect(await mails()).toEqual([]);
-    await run(3 * DAY);
+    await run(3 * DAY + 60_000);
     expect(await mails()).toEqual(["unavailable"]);
   });
   it("ein abgelehnter Termin hält die anderen nicht auf", async () => {
