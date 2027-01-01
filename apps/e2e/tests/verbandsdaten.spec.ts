@@ -25,6 +25,8 @@ test.describe.serial("M23: Anschluss an ein Verbandssystem", () => {
 
   test("Admin: Schlüssel hinterlegen, Team zuordnen, abrufen", async ({ page }) => {
     await schedule(page, [game("v1", {}), game("v2", { startsAt: at(207), opponent: "SC Terminoffen", home: false, timeConfirmed: false, location: null }), game("v3", { startsAt: at(214), opponent: "ERC Ablehnung" }), game("v4", { startsAt: at(221), opponent: "TSV Zweitspiel" })]);
+    // Langsames Speichern: „Teams“ wartet, bis der neue Schlüssel gilt.
+    await page.route(/club\/connections\/[^/]+$/, async (r) => { if (r.request().method() === "PATCH") await new Promise((d) => setTimeout(d, 500)); await r.continue(); });
     await login(page, users.admin);
     await page.goto("/verwaltung/module");
     await switchModule(page, /^Spiele und Statistik/, true);
