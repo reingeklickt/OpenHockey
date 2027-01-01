@@ -167,7 +167,7 @@ docker compose run --rm api pnpm club:create \
 
 ## Zweiter Faktor
 
-Jede Person kann unter „Mein Konto“ → „Anmeldung und Sicherheit“ einen zweiten Faktor (Code aus einer App) einrichten. Sobald ein Bereich mit sensiblen Daten an ist (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte) oder das Modul „Mitglieder und Adressen“, ist er Pflicht für Admins und für alle, die diese Daten sehen dürfen. Ohne ihn ruhen diese Rechte und die Admin-Rolle, das Konto selbst funktioniert weiter und zeigt einen Hinweis mit Link.
+Jede Person kann unter „Mein Konto“ → „Anmeldung und Sicherheit“ einen zweiten Faktor (Code aus einer App) einrichten. Sobald ein Bereich mit sensiblen Daten an ist (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte) oder eins der Module „Mitglieder und Adressen“ und „Finanzen“, ist er Pflicht für Admins und für alle, die diese Daten sehen dürfen. Ohne ihn ruhen diese Rechte und die Admin-Rolle, das Konto selbst funktioniert weiter und zeigt einen Hinweis mit Link.
 
 Handy verloren:
 
@@ -291,6 +291,14 @@ Das Skript prüft zuerst die Datei (vorhanden, nicht leer, vollständig) und fra
 - **Alte Datenbank kaputt oder neuer Server:** Dann gibt es keine Liste, und das Skript verlangt zusätzlich die Eingabe `OHNE-LOESCHLISTE`. Löschungen seit der Sicherung sind dann nicht bekannt, bei einer täglichen Kopie außer Haus höchstens die des letzten Tages. Wer in dieser Zeit eine Löschung oder einen Widerruf bearbeitet hat, wiederholt sie von Hand; Hinweise geben die Mails an die Admins zu Löschanträgen.
 - Eine Sicherung aus einer älteren Version lässt sich in eine neuere einspielen (die Migrationen laufen danach). Umgekehrt nicht: zuerst den Code auf die Version der Sicherung zurückstellen.
 - Eine Kopie von außer Haus vorher wieder als Datei auf den Server holen (`restic restore`).
+
+### Finanzen nach dem Einspielen
+
+Nutzt ein Verein das Modul „Finanzen“ (M29), sind Rechnungen seit der Sicherung aus der Datenbank verschwunden, beim Empfänger aber noch da. Damit keine Nummer zweimal vergeben wird, schreibt `scripts/restore.sh` vor dem Löschen der alten Datenbank die vergebenen Nummern auf, hebt danach die Zähler an und hält Rechnungen und Zahlungen des Vereins an. Es meldet: „1 Verein muss den Nummernstand prüfen“.
+
+Weiter geht es, wenn jemand mit dem Recht „Finanzen ändern“ unter **Finanzen → Jetzt prüfen** jede fehlende Rechnung neu erfasst oder bestätigt, dass sie fehlt. War die alte Datenbank nicht mehr lesbar, trägt der Verein die Nummer der letzten verschickten Rechnung selbst ein oder bestätigt, dass keine fehlt. Spielst du vor dem Ende der Prüfung noch eine Sicherung ein, geht die offene Prüfung danach weiter.
+
+Einen Fall kann OpenHockey nicht erkennen: Die alte Datenbank ist verloren, und die Sicherung stammt aus der Zeit, bevor der Verein mit den Finanzen begonnen hat. Dann fängt die Nummerierung wieder bei 1 an. Frag in diesem Fall den Verein vor der ersten neuen Rechnung, ob er schon welche verschickt hat. Zahlungen seit der Sicherung trägt er nach dem Kontoauszug nach. Andere Bereiche laufen währenddessen normal.
 
 ## Update
 

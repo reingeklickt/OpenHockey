@@ -62,6 +62,9 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   member_requests: "Anträge von Mitgliedern", consent_purposes: "Adressbuch", entry_consents: "Einwilligungen gibt nur die Person selbst",
   membership_types: "Adressbuch", address_labels: "Adressbuch", entry_fields: "Adressbuch", member_settings: "Adressbuch", entry_lists: "Adressbuch",
   squad_plans: "Entwurf mit Kennungen im Text",
+  finance_settings: "Bankdaten des Vereins", money_accounts: "Bankdaten des Vereins", finance_tax_status: "Finanzen", fiscal_years: "Finanzen", finance_parties: "Anschriften", finance_categories: "Finanzen", number_series: "Finanzen",
+  claims: "Finanzen", claim_lines: "Finanzen", claim_adjustments: "Finanzen", payments: "Finanzen", payment_allocations: "Finanzen", invoices: "Finanzen", invoice_lines: "Finanzen",
+  finance_files: "Dateien", finance_log: "Protokoll", finance_requests: "Schutz vor doppelten Vorgängen",
 };
 /** Spalten, die nie in die Datei kommen und beim Einlesen abgelehnt werden. */
 const HIDDEN: Readonly<Record<string, readonly string[]>> = {

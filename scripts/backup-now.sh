@@ -30,7 +30,7 @@ docker compose exec -T backup sh -c '
   # Längste der drei Aufbewahrungen in Tagen, plus ein Monat Reserve.
   keep=$BACKUP_KEEP_DAYS
   for d in $((BACKUP_KEEP_WEEKS * 7)) $((BACKUP_KEEP_MONTHS * 31)); do [ "$d" -le "$keep" ] || keep=$d; done
-  find /backups/pending/erledigt -name "erasures-*.jsonl" -mtime "+$((keep + 31))" -delete' >&2 \
-  || echo "Warnung: Alte Löschlisten unter pending/erledigt konnten nicht aufgeräumt werden." >&2
+  find /backups/pending/erledigt \( -name "erasures-*.jsonl" -o -name "finance-*.jsonl" \) -mtime "+$((keep + 31))" -delete' >&2 \
+  || echo "Warnung: Alte Lösch- und Nummernlisten unter pending/erledigt konnten nicht aufgeräumt werden." >&2
 echo "Sicherung erstellt:" >&2
 echo "$(backup_dir)/last/$(basename "$name")"

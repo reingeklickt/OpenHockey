@@ -76,7 +76,11 @@ export function errorText(status: number, serverMessage?: unknown, retryAfter?: 
 export const offlineText = () => tx()("fehler.offline");
 
 /** `signal` bricht die Anfrage ab (gilt dann wie „kein Netz“), damit ein neuer Versuch wirklich neu anfragt. */
-interface ApiInit { method?: string; body?: unknown; signal?: AbortSignal }
+interface ApiInit {
+  method?: string; body?: unknown; signal?: AbortSignal;
+  /** `Idempotency-Key` für Vorgänge mit Geld: dieselbe Anfrage noch einmal ergibt dieselbe Antwort (`useMoneyPost`). */
+  key?: string;
+}
 
 /** Laufende POST-Anfragen je Verein, Adresse und Inhalt. */
 const pending = new Map<string, Promise<unknown>>();
@@ -99,6 +103,7 @@ async function request<T>(path: string, init?: ApiInit): Promise<T> {
   const club = getClub();
   const headers: Record<string, string> = {};
   if (init?.body) headers["content-type"] = "application/json";
+  if (init?.key) headers["idempotency-key"] = init.key;
   if (club) headers["x-club-id"] = club; // Vereins-Umschalter; Zugang prüft immer der Server
   let res: Response;
   try {
@@ -154,6 +159,10 @@ export interface Me {
   canViewPartners?: boolean;
   /** M27: Adressbuch des Vereins sehen (`member:view`). */
   canViewMembers?: boolean;
+  /** M29: Finanzen sehen, ändern, Bankkonten des Vereins ändern. */
+  canViewFinance?: boolean;
+  canManageFinance?: boolean;
+  canBankFinance?: boolean;
   /** M27 Teil C: eigene Mitgliedschaft oder die eines Kindes unter „Mein Konto“. */
   hasMembership?: boolean;
   /** M27 Teil C: offene Anträge und ungesehene Änderungen von Mitgliedern; `null` ohne das Recht dazu. */

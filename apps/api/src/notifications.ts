@@ -311,6 +311,15 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
           ? mail(`New access to sensitive data (${clubName})`, `${person.name} now has access to sensitive data through a group (${groups}):\n${list}\n\nAll admins of the club receive this email. Not intended? Remove the person from the group: ${web}/gruppen`)
           : mail(`Neuer Zugriff auf sensible Daten (${clubName})`, `${person.name} hat über eine Gruppe (${groups}) neu Zugriff auf sensible Daten:\n${list}\n\nDiese Mail bekommen alle Admins des Vereins. Nicht gewollt? Nimm die Person wieder aus der Gruppe: ${web}/gruppen`);
       }
+      case "finance_iban_changed": {
+        // M29: Name und IBAN stehen nicht im Postausgang, die Nummer auch nicht in der Mail.
+        const q = n.payload as { personId?: string; account?: string };
+        const [person] = q.personId ? await this.db.select({ name: s.users.name }).from(s.users).where(eq(s.users.id, q.personId)) : [];
+        const who = person?.name ?? (en ? "A person without an account" : "Eine Person ohne Konto");
+        return en
+          ? mail(`Bank details changed (${clubName})`, `${who} entered or changed the IBAN of the account “${q.account}”. New invoices ask payers to transfer to it.\n\nAll admins and everyone allowed to change bank details receive this email. Not intended? Check the account right away: ${web}/finanzen/einstellungen`)
+          : mail(`Bankverbindung geändert (${clubName})`, `${who} hat die IBAN des Kontos „${q.account}“ eingetragen oder geändert. Neue Rechnungen nennen sie für die Überweisung.\n\nDiese Mail bekommen alle Admins und alle, die Bankverbindungen ändern dürfen. Nicht gewollt? Prüfe das Konto sofort: ${web}/finanzen/einstellungen`);
+      }
       case "consent_revoked":
         return en
           ? mail(`Consent withdrawn (${clubName})`, `Consent to data processing in OpenHockey was withdrawn for ${p.playerName ?? "an athlete"}.\nPlease check under ${web}/stammdaten how to proceed.`)

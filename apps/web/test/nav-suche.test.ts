@@ -78,3 +78,14 @@ it("Verwaltung: Menü nur für Admins, genau ein Eintrag markiert, jede Seite f�
   expect(adminEntryAt("/admin/123")?.label).toBe("personen");
   expect([clubTileBack(admin([]), "/stammdaten")?.href, clubTileBack(squad, "/stammdaten")?.href, clubTileBack(admin([]), "/verwaltung")]).toEqual(["/verwaltung", "/vereinsbereich", null]);
 });
+
+// M29: Kasse ohne Adminrolle. „Verein“ zeigt eine Zeile für die Finanzen, dort gilt die eigene Seitenleiste, und niemand sonst sieht sie.
+it("Finanzen über eine Gruppe: „Verein“ steht im Menü, unter /finanzen gilt die Seitenleiste der Finanzen", () => {
+  const me = { ...parent(["finance", "invoices"]), canViewFinance: true } as unknown as Me;
+  expect(visibleNav(me).map((i) => i.href)).toContain("/vereinsbereich");
+  expect(ADMIN_ENTRIES.filter((x) => x.show(me)).map((x) => x.href)).toEqual(["/finanzen", "/finanzen/rechnungen"]);
+  expect(inAdminMode(me, "/finanzen/rechnungen")).toBe(true);
+  const other = parent(["finance", "invoices"]);
+  expect(visibleNav(other).map((i) => i.href)).not.toContain("/vereinsbereich");
+  expect(inAdminMode(other, "/finanzen/rechnungen")).toBe(false);
+});

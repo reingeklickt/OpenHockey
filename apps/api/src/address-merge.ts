@@ -42,6 +42,8 @@ export async function mergeEntries(tx: Tx, a: ActorContext, input: { keepId: str
   await mergeLabels(tx, keep.id, drop.id);
   await mergeGuardians(tx, keep.id, drop.id);
   await mergeMemberArea(tx, keep.id, drop.id);
+  // M29: Zahler und Empfänger gehören ab jetzt zum behaltenen Eintrag, sonst gälten sie mit dem Löschen als gesperrt.
+  await tx.update(s.financeParties).set({ entryId: keep.id }).where(eq(s.financeParties.entryId, drop.id));
   // Erst löschen: Nummer, Spieler und Konto gibt es je Verein nur einmal.
   await tx.delete(e).where(eq(e.id, drop.id));
   await tx.update(e).set({

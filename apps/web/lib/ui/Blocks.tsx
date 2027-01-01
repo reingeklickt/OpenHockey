@@ -59,11 +59,11 @@ export function Actions({ children }: { children: ReactNode }) {
 
 /** Auswahlfeld mit sichtbarem Label. */
 export function SelectField({ label, hint, children, ...select }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string; children: ReactNode }) {
-  const id = useId();
+  const own = useId(), id = select.id ?? own;
   return (
     <div className={s.field}>
       <label htmlFor={id} className={s.fieldLabel}>{label}</label>
-      <select id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...select}>{children}</select>
+      <select aria-describedby={hint ? `${id}-hint` : undefined} {...select} id={id}>{children}</select>
       {hint && <span id={`${id}-hint`} className={s.fieldHint}>{hint}</span>}
     </div>
   );

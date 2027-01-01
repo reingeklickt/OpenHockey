@@ -1,0 +1,60 @@
+/* M29 Finanzen. Listen und Formulare aus verwaltung.module.css, Tokens aus tokens.css (DESIGN.md). */
+
+.lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); color: var(--c-muted); }
+.count { margin: var(--space-md) 0 var(--space-sm); color: var(--c-muted); font-size: 14px; }
+.note { margin: var(--space-sm) 0; color: var(--c-muted); font-size: 14px; line-height: 1.45; }
+.number { flex: none; min-width: 36px; text-align: center; font-size: 22px; line-height: 1.25; font-weight: var(--weight-number); font-variant-numeric: tabular-nums; }
+.done { flex: none; color: var(--c-success); }
+.missing { flex: none; color: var(--c-warning); }
+.openStep { flex: none; color: var(--c-muted); }
+.strong { font-weight: 700; color: var(--c-text); }
+.amount { display: grid; justify-items: end; gap: var(--space-xs); color: var(--c-text); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: var(--space-md) 0; }
+
+/* Liste der Rechnungen: am Rechner Tabelle, darunter Zeilen. */
+.table { width: 100%; border-collapse: collapse; background: var(--c-group); border-radius: var(--radius-lg); overflow: hidden; }
+.table th, .table td { padding: var(--space-md) var(--space-lg); text-align: left; vertical-align: middle; }
+.table thead th { font-size: 13px; font-weight: 700; color: var(--c-muted); }
+.table tbody tr { border-top: 1px solid var(--c-separator); }
+.table tbody th { font-weight: 400; white-space: nowrap; }
+.table tbody th a { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-link); text-decoration: none; }
+.table tbody th a:hover { text-decoration: underline; }
+.table .right { text-align: right; }
+.table .name { overflow-wrap: anywhere; }
+.table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 899px) { .wideOnly { display: none; } }
+@media (min-width: 900px) { .narrowOnly { display: none; } }
+
+/* Rechnung: links der Inhalt, rechts Summe und Hauptknopf. Am Handy steht die Spalte unter dem Inhalt. */
+.split { display: grid; gap: 0 var(--space-xl); min-width: 0; }
+.split > * { min-width: 0; }
+@media (min-width: 1100px) {
+  .split { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .side { position: sticky; top: var(--space-lg); }
+}
+.side > :first-child { margin-top: 0; }
+@media (max-height: 760px) { .side { position: static; } }
+
+.line { margin: 0 0 var(--space-md); padding: 0; border: 0; min-width: 0; }
+.line legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--space-sm); font-size: 14px; font-weight: 700; color: var(--c-muted); }
+.line legend + * { clear: both; }
+.lineGrid { display: grid; gap: 0 var(--space-md); }
+@media (min-width: 640px) { .lineGrid { grid-template-columns: 96px 1fr 1.6fr 1fr; } }
+.lineFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+
+.checks { display: grid; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.checks li { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.checks svg { margin-top: 3px; }
+.checks button, .checks a { padding: 0; border: 0; background: none; color: var(--c-link); font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.checks li > span { min-width: 0; overflow-wrap: anywhere; }
+
+.facts { display: grid; gap: var(--space-md) var(--space-lg); margin: 0; }
+@media (min-width: 640px) { .facts { grid-template-columns: repeat(2, 1fr); } }
+.facts dt { color: var(--c-muted); font-size: 14px; line-height: 1.45; }
+.facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: 0 0 var(--space-md); }
+.big { font-size: 22px; line-height: 1.25; }
+.card { margin: 0 0 var(--space-md); }
+/* Knöpfe unter einer Liste oder Fläche. */
+.tools { margin-top: var(--space-md); }
+.pickedLabel { margin: 0; font-size: 14px; font-weight: 700; }

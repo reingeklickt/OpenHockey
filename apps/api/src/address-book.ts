@@ -2,6 +2,7 @@ import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { ADDRESS_RETENTION_DAYS, can, type Action, type ActorContext, type AddressFilter } from "@openhockey/shared";
 import { clubToday, hasPurpose, isMinor, personInClub, schema as s, type Db, type Tx } from "@openhockey/db";
 import { removeFromClub } from "./club-leave";
+import { financeExport } from "./finance-retention";
 import { releaseEntryInvitations, requestsOf, seesContact } from "./member-access";
 import { likePattern, nameMatches } from "./person-list";
 
@@ -96,10 +97,11 @@ export async function addressEntryExport(q: Db | Tx, where: SQL, forParent: stri
     const consents = await q.select({ purpose: s.consentPurposes.name, text: s.entryConsents.text, textVersion: s.entryConsents.textVersion, bySelf: s.entryConsents.bySelf, grantedAt: s.entryConsents.grantedAt, revokedAt: s.entryConsents.revokedAt })
       .from(s.entryConsents).innerJoin(s.consentPurposes, eq(s.consentPurposes.id, s.entryConsents.purposeId)).where(eq(s.entryConsents.entryId, e.id)).orderBy(s.entryConsents.grantedAt);
     const contact = { street: e.street, postalCode: e.postalCode, city: e.city, country: e.country, email: e.email, phone: e.phone };
+    const finance = await financeExport(q, e.id, forParent !== null);
     out.push({
       club, name, birthDate, gender: e.gender, ...(forParent && !(await seesContact(q, e, forParent)) ? { address: HIDDEN } : contact), memberNumber: e.memberNumber,
       family, addressHidden: e.hideAddress, memberships, areas, labels, guardians: guardians.map((x) => x.name), guardianOf: guardianOf.map((x) => x.name),
-      fields: fields.map((f) => ({ name: f.name, value: e.extra[f.id] })), requests, consents, inactiveSince: e.inactiveSince, deletesOn: deletesOn(e.inactiveSince), createdAt: e.createdAt, updatedAt: e.updatedAt, auditEvents,
+      fields: fields.map((f) => ({ name: f.name, value: e.extra[f.id] })), requests, consents, inactiveSince: e.inactiveSince, deletesOn: deletesOn(e.inactiveSince), finance, createdAt: e.createdAt, updatedAt: e.updatedAt, auditEvents,
     });
   }
   return out;

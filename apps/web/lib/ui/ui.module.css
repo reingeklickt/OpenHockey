@@ -218,3 +218,13 @@ body:has([data-tabbar]) .toastRegion { bottom: calc(var(--tabbar-height) + var(-
 /* Schalter in einer Fläche: bündig mit den Feldern darüber, Abstand zu den Knöpfen darunter. */
 .surface > .toggle { padding-left: 0; padding-right: 0; }
 .surface > .toggle + .actions { margin-top: var(--space-md); }
+/* M29: Beträge (DESIGN.md „Money“, „Sum panel“). */
+.money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.moneyStrong { font-weight: 700; }
+.field .moneyInput { text-align: right; font-variant-numeric: tabular-nums; }
+.sums { display: grid; gap: var(--space-sm); margin: 0; }
+.sums > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-md); }
+.sums dt { color: var(--c-muted); }
+.sums dd { margin: 0 0 0 auto; }
+.sumTotal { padding-top: var(--space-sm); border-top: 1px solid var(--c-separator); font-size: 20px; }
+.sums .sumTotal dt { font-size: 16px; font-weight: 700; color: var(--c-text); }

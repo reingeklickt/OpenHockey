@@ -58,12 +58,14 @@ const seesPerformance = (me: Me) => (isCoachDesk(me) && hasPerformance(me)) || (
   || (me.modules.includes("assessments") && me.teams.some((t) => t.canManageAssessments && !t.archived));
 const seesMeasures = (m: Me) => m.modules.includes("measures") && (!!m.canManageMeasures || isCoachDesk(m) || (m.upcomingMeasures ?? 0) > 0);
 const seesSurveys = (m: Me) => m.modules.includes("surveys") && m.teams.length > 0;
-/** Verwaltet etwas im Verein, sieht das Organigramm oder (über eine Gruppe, auch ohne Trainerrolle) die Partner oder das Adressbuch; dann gibt es die Sammelseite „Verein“. */
-const seesClubArea = (m: Me) => !!m.canViewPartners || !!m.canViewMembers || (isCoachDesk(m) && (m.isAdmin || m.canManagePlayers || m.canManageGroups || m.canTransfer || m.canViewOrg));
+const seesFinance = (m: Me) => !!m.canViewFinance || !!m.canBankFinance;
+/** Verwaltet etwas im Verein, sieht das Organigramm oder (über eine Gruppe, auch ohne Trainerrolle) die Partner das Adressbuch oder die Finanzen; dann gibt es die Sammelseite „Verein“. */
+const seesClubArea = (m: Me) => !!m.canViewPartners || !!m.canViewMembers || seesFinance(m) || (isCoachDesk(m) && (m.isAdmin || m.canManagePlayers || m.canManageGroups || m.canTransfer || m.canViewOrg));
 
-const CLUB_PATHS = /^\/(verwaltung|vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|partner|mitglieder|einstellungen)(\/|$)/;
-/** Seite der Verwaltung: Dort zeigt die Seitenleiste eines Admins deren Abschnitte statt des normalen Menüs. */
-export const inAdminMode = (me: Me | null, path: string): boolean => !!me?.isAdmin && CLUB_PATHS.test(path);
+const CLUB_PATHS = /^\/(verwaltung|vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|partner|mitglieder|finanzen|einstellungen)(\/|$)/;
+/** Seite der Verwaltung: Dort zeigt die Seitenleiste eines Admins deren Abschnitte statt des normalen Menüs. Auf den Finanzseiten gilt das für
+ * alle, die sie sehen: Wer die Kasse führt, ist oft kein Admin und wechselt ständig zwischen ihnen. */
+export const inAdminMode = (me: Me | null, path: string): boolean => !!me && (me.isAdmin ? CLUB_PATHS.test(path) : seesFinance(me) && /^\/finanzen(\/|$)/.test(path));
 
 /** Startseite nach der Anmeldung: „Heute“ für Trainerstab und Verein mit Kaderzugriff, sonst „Termine“ (Usability-Review 21.12., U1). */
 export function homePath(me: Me | null): string { return me && isCoachDesk(me) ? "/start" : "/me"; }

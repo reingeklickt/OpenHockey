@@ -12,6 +12,7 @@ export { WhoSees } from "./WhoSees";
 export { Field } from "./Field";
 export { TableScroll } from "./TableScroll";
 export { TextArea } from "./TextArea";
+export { Money, MoneyField, SumPanel } from "./Money";
 export { Section, Surface, Notice, Toggle, Actions, SelectField, DateBlock, Loading, LoadError, SrOnly, Stats, Stat } from "./Blocks";
 export { RsvpButtons, type RsvpStatus } from "./Rsvp";
 export { useConfirm } from "./Confirm";

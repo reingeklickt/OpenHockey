@@ -20,7 +20,8 @@ export default function Vereinsbereich() {
   // Admins haben die Verwaltung; alte Lesezeichen führen dorthin.
   useEffect(() => { if (me?.isAdmin) router.replace("/verwaltung"); }, [me, router]);
   if (!me || me.isAdmin) return <Shell title={t("titel")}><Loading lines={5} /></Shell>;
-  const tiles = ADMIN_ENTRIES.filter((x) => x.show(me));
+  // Die Finanzen sind eine Zeile: Ihre Seiten stehen danach in der Seitenleiste.
+  const tiles = ADMIN_ENTRIES.filter((x) => x.show(me)).filter((x, i, all) => x.section !== "finanzen" || all.findIndex((y) => y.section === "finanzen") === i);
   return (
     <Shell title={t("titel")}>
       {me.club && <p className={a.lead}>{me.club.name}</p>}

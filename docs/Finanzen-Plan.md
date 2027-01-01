@@ -1,6 +1,6 @@
 # M29 Rechnungen, Beiträge und Buchhaltung
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main. Nichts davon ist gebaut. Für Vereine, die das Modul nicht einschalten, ändert sich nichts.
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main. Teil A (Kern und Rechnungen) ist gebaut, der Rest nicht. Für Vereine, die das Modul nicht einschalten, ändert sich nichts.
 
 ## 1. Auftrag
 
@@ -338,6 +338,7 @@ Quellen (abgerufen 31.12.2026 und 01.01.2027): [Aufbewahrungsfristen, IHK](https
 [Grenzen 2026, Landessportbund](https://www.sport-fuer-sachsen.de/files/user_upload/03_Dokumentenarchiv_LSB/Sport_und_Recht/Neuerungen_2026_02.pdf),
 [Formatwechsel November 2026](https://www.hypovereinsbank.de/content/dam/hypovereinsbank/unternehmen/pdf/Downloadcenter/Ueberblick_Formatsaenderungen_im_November_2026_DE.pdf),
 [Datenüberlassung](https://www.deubner-steuern.de/fileadmin/media/Steuern/downloads/files/GoBD-Ergaenzende-Informationen.pdf).
+Für Teil A am Gesetzestext geprüft: [§ 14 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html), [§ 33 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__33.html), [§ 34a UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__34a.html), [§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html).
 Paragrafen ohne verlinkte Quelle sind vor dem jeweiligen Teil am Gesetzestext zu prüfen.
 
 ## 11. Bibliotheken
@@ -484,7 +485,7 @@ Technisch festgelegt, von Nico jederzeit änderbar:
 | Aufgabe | Priorität | Hängt ab von | Fertig, wenn |
 |---|---|---|---|
 | T0 Oberfläche entwerfen (`/plan-design-review`) | P1 | – | **erledigt am 01.01.2027**, Abschnitt 18 |
-| T1 Teil A | P1 | T0 | Rechnung ausgestellt, bezahlt, storniert; Fristen und F1, F4, F5, F11, Z2 getestet; Seitenleiste der Finanzseiten auch ohne Adminrolle; `Money`, `MoneyField`, `SumPanel` |
+| T1 Teil A | P1 | T0 | **gebaut am 01.01.2027**: Rechnung ausgestellt, bezahlt, storniert; Fristen und F1, F4, F5, F11, Z2 getestet; Seitenleiste der Finanzseiten auch ohne Adminrolle; `Money`, `MoneyField`, `SumPanel` |
 | T2 Teil B | P1 | T1 | Lauf über 500 Mitglieder, zweiter Lauf leer |
 | T3 Teil C | P1 | T1 | Datei besteht Schema; Probe bei der Bank |
 | T4 Teil D | P2 | T1, für Rückgaben T3 | Auszug ordnet Einzug und Überweisung zu |

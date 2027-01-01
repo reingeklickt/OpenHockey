@@ -498,6 +498,13 @@
       "when": 1798817879321,
       "tag": "0070_mitgliederbereich",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798829365030,
+      "tag": "0071_finanzen",
+      "breakpoints": true
     }
   ]
 }

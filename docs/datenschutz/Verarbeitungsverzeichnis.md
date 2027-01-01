@@ -203,6 +203,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Mitgliederbereich (Untermodul, Standard aus):** Admins laden Mitglieder und Sorgeberechtigte von Mitgliedern unter 18 zu einem Konto ein. Die Person sieht ihre Mitgliedschaft und die ihrer Kinder, ändert Anschrift, Kontakt und freigegebene Felder selbst und beantragt Änderungen von Name, Geburtsdatum, Mitgliedsart und Abteilung sowie den Austritt. Zusätzliche Daten: Antrag mit Inhalt, Zeitpunkt, Entscheidung und Nachricht des Vereins (90 Tage nach der Entscheidung, Löschkonzept `mitgliederantrag`), E-Mails über Eingang und Entscheidung. Rechtsgrundlage (Vorschlag): Art. 6 Abs. 1 lit. b DSGVO. Haben Sorgeberechtigte verschiedene Anschriften, sieht keine Person beim Kind Anschrift und Kontakt.
 - **Einwilligungen von Mitgliedern** (z. B. Fotos auf der Website): Zweck und Wortlaut legt der Verein fest. Gespeichert werden Wortlaut, Fassung, wer zugestimmt hat, Zeitpunkt und Widerruf. Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO, der Nachweis danach Art. 7 Abs. 1 DSGVO. Widerruf jederzeit unter „Mein Konto“, „Mitgliedschaft“.
 
+## 2u. Finanzen: Rechnungen und Zahlungen (Modul Standard aus, M29)
+
+- **Zweck:** Rechnungen des Vereins schreiben und aufbewahren, Zahlungen und offene Beträge nachhalten.
+- **Betroffene:** Empfänger und Zahler von Rechnungen (Mitglieder, Sorgeberechtigte, Teilnehmende, Ansprechpersonen von Firmen), auch ohne Konto; Personen, die Belege bearbeiten.
+- **Daten:** Name, Anschrift, E-Mail und laufende Nummer des Zahlers; Rechnung mit Positionen, Zeitraum, Beträgen und Text; Zahlungen mit Tag, Betrag, Konto und Verwendungszweck; hochgeladene Belege; Erlass und Ausbuchung mit Grund; Protokoll der Vorgänge mit Person und Zeit. In Positionen und Verwendungszweck gehören keine Gesundheitsdaten.
+- **Rechtsgrundlage (Vorschlag):** Vertrag oder Mitgliedschaft (Art. 6 Abs. 1 lit. b DSGVO), Aufbewahrung als gesetzliche Pflicht (Art. 6 Abs. 1 lit. c DSGVO mit § 14b UStG und § 147 AO).
+- **Empfänger:** Admins und Personen mit `finance:view`, `finance:manage` oder `finance:bank` (über Gruppen vergebbar), jeweils mit zweitem Faktor; der Empfänger der Rechnung; auf Verlangen Finanzamt und Steuerberatung. OpenHockey verschickt Rechnungen nicht selbst.
+- **Frist:** Rechnungen und Zahlungen 8 Jahre, Protokoll 10 Jahre, jeweils ab Jahresende und länger, solange ein Betrag offen ist oder der Verein das Geschäftsjahr noch braucht; Entwürfe 90 Tage; Zahler ohne Beleg 365 Tage (Löschkonzept `rechnungen`, `finanz_protokoll`, `rechnungsentwurf`, `zahler`). Wird der Eintrag im Adressbuch früher gelöscht, bleiben Name und Anschrift nur am Beleg, für neue Rechnungen gesperrt.
+
 ## 3. Termine, Zusagen und Ausfallmeldungen
 
 - **Zweck:** Training und Spiele planen, Zu- und Absagen sammeln.

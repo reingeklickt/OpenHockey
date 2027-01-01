@@ -4,7 +4,7 @@ import {
   bigint, boolean, check, customType, date, foreignKey, integer, numeric, primaryKey, time, jsonb, pgEnum, pgTable, pgView, text, timestamp, uuid, uniqueIndex, index, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
-import type { MemberRequestWanted, ProposalKind, RemoteGame } from "@openhockey/shared";
+import type { FinanceHold, InvoiceRecipient, InvoiceSender, MemberRequestWanted, ProposalKind, RemoteGame, TaxGroup } from "@openhockey/shared";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -2940,3 +2940,372 @@ export const officeCalendarEvents = pgTable(
   },
   (t) => [primaryKey({ columns: [t.calendarId, t.eventId] })],
 );
+
+// ---------- M29 Finanzen (docs/Finanzen-Plan.md) ----------
+// Beträge in Cent, Steuersätze in Basispunkten, Mengen in Tausendsteln. Belege überleben Personen: Kein Fremdschlüssel aus den Finanzen löscht
+// etwas mit, und ein Verein mit Belegen lässt sich nicht löschen. Trigger in der Migration verhindern Ändern und Löschen von Belegen.
+
+const cents = (name: string) => bigint(name, { mode: "number" });
+const financeClub = () => uuid("club_id").notNull().references(() => clubs.id, { onDelete: "restrict" });
+
+/** M29: Angaben des Vereins für Rechnungen. Die Zeile ist zugleich die Sperre, die alle Geldvorgänge eines Vereins hintereinander ausführt. */
+export const financeSettings = pgTable("finance_settings", {
+  clubId: uuid("club_id").primaryKey().references(() => clubs.id, { onDelete: "restrict" }),
+  legalName: text("legal_name"),
+  street: text("street"),
+  postalCode: text("postal_code"),
+  city: text("city"),
+  country: text("country").notNull().default("DE"),
+  taxNumber: text("tax_number"),
+  vatId: text("vat_id"),
+  /** „MM-TT“ */
+  fiscalYearStart: text("fiscal_year_start").notNull().default("01-01"),
+  duesYearStart: text("dues_year_start").notNull().default("01-01"),
+  paymentDays: integer("payment_days").notNull().default(14),
+  invoiceNote: text("invoice_note"),
+  /** Gesamtumsatz im Vorjahr über 800.000 €: ab 2027 Pflicht zur elektronischen Rechnung, nur für den Hinweis. */
+  highTurnover: boolean("high_turnover").notNull().default(false),
+  /** Nach dem Einspielen einer Sicherung: keine neuen Belege, bis der Nummernstand bestätigt ist. */
+  holdSince: ts("hold_since"),
+  hold: jsonb("hold").$type<FinanceHold>(),
+}, (t) => [
+  check("finance_settings_year_ck", sql`${t.fiscalYearStart} ~ '^(0[1-9]|1[0-2])-01$' AND ${t.duesYearStart} ~ '^(0[1-9]|1[0-2])-01$'`),
+  check("finance_settings_hold_ck", sql`${t.holdSince} IS NOT NULL OR ${t.hold} IS NULL`),
+]);
+
+/** M29: Geschäftsjahre, keine Überschneidung (Ausschlusszwang in der Migration). */
+export const fiscalYears = pgTable("fiscal_years", {
+  id: id(),
+  clubId: financeClub(),
+  startsOn: date("starts_on").notNull(),
+  endsOn: date("ends_on").notNull(),
+  /** „Unterlagen werden noch gebraucht“ (offenes Steuerverfahren, § 147 Abs. 3 AO): Der Löschlauf lässt das Jahr stehen. */
+  stillNeeded: boolean("still_needed").notNull().default(false),
+}, (t) => [check("fiscal_years_range_ck", sql`${t.endsOn} >= ${t.startsOn}`)]);
+
+/** M29: Umsatzsteuer des Vereins, gilt ab einem Tag bis zur nächsten Zeile. */
+export const financeTaxStatus = pgTable("finance_tax_status", {
+  id: id(),
+  clubId: financeClub(),
+  validFrom: date("valid_from").notNull(),
+  /** Kleinunternehmer nach § 19 UStG. */
+  smallBusiness: boolean("small_business").notNull(),
+  taxation: text("taxation", { enum: ["accrual", "cash"] }).notNull(),
+  vatReturns: text("vat_returns", { enum: ["none", "monthly", "quarterly", "yearly"] }).notNull(),
+}, (t) => [
+  uniqueIndex("finance_tax_status_club_from_uq").on(t.clubId, t.validFrom),
+  check("finance_tax_status_ck", sql`${t.taxation} IN ('accrual', 'cash') AND ${t.vatReturns} IN ('none', 'monthly', 'quarterly', 'yearly')`),
+]);
+
+/** M29: Zahler und Empfänger. Mit `entry_id` folgen Name und Anschrift dem Adressbuch (Trigger); wird der Eintrag gelöscht, bleibt die Zeile gesperrt stehen. */
+export const financeParties = pgTable("finance_parties", {
+  id: id(),
+  clubId: financeClub(),
+  number: integer("number").notNull(),
+  name: text("name").notNull(),
+  street: text("street"),
+  postalCode: text("postal_code"),
+  city: text("city"),
+  country: text("country").notNull().default("DE"),
+  email: text("email"),
+  entryId: uuid("entry_id"),
+  /** Eingeschränkt nach Art. 18 DSGVO: nur noch zu vorhandenen Belegen sichtbar, nicht mehr wählbar. */
+  blockedAt: ts("blocked_at"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("finance_parties_id_club_uq").on(t.id, t.clubId),
+  uniqueIndex("finance_parties_club_number_uq").on(t.clubId, t.number),
+  index("finance_parties_club_name_idx").on(t.clubId, sql`lower(${t.name})`),
+  index("finance_parties_entry_idx").on(t.entryId),
+  // Migration: ON DELETE SET NULL nur für `entry_id`.
+  foreignKey({ columns: [t.entryId, t.clubId], foreignColumns: [addressEntries.id, addressEntries.clubId], name: "finance_parties_entry_club_fk" }).onDelete("set null"),
+]);
+
+/** M29: Wofür Geld kommt oder geht. `sphere`: 1 ideell, 2 Vermögen, 3 Zweckbetrieb, 4 wirtschaftlich, 9 offen. */
+export const financeCategories = pgTable("finance_categories", {
+  id: id(),
+  clubId: financeClub(),
+  name: text("name").notNull(),
+  sphere: integer("sphere").notNull(),
+  taxRate: integer("tax_rate").notNull(),
+  taxReason: text("tax_reason"),
+  sort: integer("sort").notNull().default(0),
+  archivedAt: ts("archived_at"),
+}, (t) => [
+  uniqueIndex("finance_categories_id_club_uq").on(t.id, t.clubId),
+  uniqueIndex("finance_categories_club_name_uq").on(t.clubId, sql`lower(${t.name})`),
+  check("finance_categories_ck", sql`${t.sphere} IN (1, 2, 3, 4, 9) AND ${t.taxRate} BETWEEN 0 AND 2500`),
+]);
+
+/** M29: Bankkonten und Kassen des Vereins. Die eigene IBAN steht auf jeder Rechnung und ist deshalb nicht verschlüsselt. */
+export const moneyAccounts = pgTable("money_accounts", {
+  id: id(),
+  clubId: financeClub(),
+  kind: text("kind", { enum: ["bank", "cash"] }).notNull(),
+  name: text("name").notNull(),
+  holder: text("holder"),
+  iban: text("iban"),
+  bic: text("bic"),
+  archivedAt: ts("archived_at"),
+}, (t) => [
+  uniqueIndex("money_accounts_id_club_uq").on(t.id, t.clubId),
+  uniqueIndex("money_accounts_club_name_uq").on(t.clubId, sql`lower(${t.name})`),
+  check("money_accounts_kind_ck", sql`(${t.kind} = 'bank' AND ${t.iban} IS NOT NULL) OR (${t.kind} = 'cash' AND ${t.iban} IS NULL)`),
+]);
+
+/** M29: letzte vergebene Nummer je Kreis. Gezogen wird nur in der Transaktion, die den Beleg schreibt; bricht sie ab, ist die Nummer wieder frei. */
+export const numberSeries = pgTable("number_series", {
+  clubId: financeClub(),
+  kind: text("kind", { enum: ["invoice", "party"] }).notNull(),
+  /** 0 = ohne Jahr. */
+  year: integer("year").notNull().default(0),
+  last: integer("last").notNull(),
+}, (t) => [primaryKey({ columns: [t.clubId, t.kind, t.year] }), check("number_series_ck", sql`${t.kind} IN ('invoice', 'party') AND ${t.last} >= 0`)]);
+
+/** M29: Belege als Datei, unveränderlich. */
+export const financeFiles = pgTable("finance_files", {
+  id: id(),
+  clubId: financeClub(),
+  name: text("name").notNull(),
+  mime: text("mime").notNull(),
+  size: integer("size").notNull(),
+  sha256: text("sha256").notNull(),
+  data: bytea("data").notNull(),
+  /** Hochgeladener Beleg zu einem Zahler oder Empfänger; leer bei der PDF-Datei einer Rechnung. */
+  partyId: uuid("party_id"),
+  /** Tag des Belegs, ab dessen Jahresende die Frist läuft. */
+  docDate: date("doc_date").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("finance_files_id_club_uq").on(t.id, t.clubId),
+  index("finance_files_party_idx").on(t.partyId),
+  index("finance_files_club_date_idx").on(t.clubId, t.docDate),
+  foreignKey({ columns: [t.partyId, t.clubId], foreignColumns: [financeParties.id, financeParties.clubId], name: "finance_files_party_club_fk" }),
+]);
+
+/** M29: offener Posten. Offen ist immer Betrag + Korrekturen − Zuordnungen, nie gespeichert. */
+export const claims = pgTable("claims", {
+  id: id(),
+  clubId: financeClub(),
+  /** Forderung des Vereins oder Verbindlichkeit (ab Teil D). */
+  direction: text("direction", { enum: ["receivable", "payable"] }).notNull().default("receivable"),
+  partyId: uuid("party_id").notNull(),
+  /** Wer zahlt, falls nicht der Empfänger selbst. */
+  payerId: uuid("payer_id"),
+  amount: cents("amount").notNull(),
+  issuedOn: date("issued_on").notNull(),
+  dueOn: date("due_on").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("claims_id_club_uq").on(t.id, t.clubId),
+  index("claims_club_due_idx").on(t.clubId, t.dueOn),
+  index("claims_party_idx").on(t.partyId),
+  index("claims_payer_idx").on(t.payerId),
+  check("claims_ck", sql`${t.amount} > 0 AND ${t.direction} IN ('receivable', 'payable')`),
+  foreignKey({ columns: [t.partyId, t.clubId], foreignColumns: [financeParties.id, financeParties.clubId], name: "claims_party_club_fk" }),
+  foreignKey({ columns: [t.payerId, t.clubId], foreignColumns: [financeParties.id, financeParties.clubId], name: "claims_payer_club_fk" }),
+]);
+
+/** M29: Zeilen eines Postens; aus ihnen werden später die Buchungen. Sphäre und Steuersatz sind Kopien, damit ein Umbenennen nichts ändert. */
+export const claimLines = pgTable("claim_lines", {
+  id: id(),
+  clubId: financeClub(),
+  claimId: uuid("claim_id").notNull(),
+  position: integer("position").notNull(),
+  text: text("text").notNull(),
+  net: cents("net").notNull(),
+  tax: cents("tax").notNull(),
+  taxRate: integer("tax_rate").notNull(),
+  categoryId: uuid("category_id"),
+  sphere: integer("sphere").notNull(),
+}, (t) => [
+  uniqueIndex("claim_lines_position_uq").on(t.claimId, t.position),
+  index("claim_lines_category_idx").on(t.categoryId),
+  foreignKey({ columns: [t.claimId, t.clubId], foreignColumns: [claims.id, claims.clubId], name: "claim_lines_claim_club_fk" }),
+  foreignKey({ columns: [t.categoryId, t.clubId], foreignColumns: [financeCategories.id, financeCategories.clubId], name: "claim_lines_category_club_fk" }),
+]);
+
+/** M29: Korrektur eines Postens (Storno, Erlass, Ausbuchung), Betrag mit Vorzeichen. Zurücknehmen = Gegenzeile mit `reverses_id`. */
+export const claimAdjustments = pgTable("claim_adjustments", {
+  id: id(),
+  clubId: financeClub(),
+  claimId: uuid("claim_id").notNull(),
+  kind: text("kind", { enum: ["cancellation", "correction", "waiver", "write_off"] }).notNull(),
+  amount: cents("amount").notNull(),
+  reason: text("reason"),
+  bookedOn: date("booked_on").notNull(),
+  reversesId: uuid("reverses_id").references((): AnyPgColumn => claimAdjustments.id),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  index("claim_adjustments_claim_idx").on(t.claimId),
+  uniqueIndex("claim_adjustments_reverses_uq").on(t.reversesId).where(sql`${t.reversesId} is not null`),
+  check("claim_adjustments_ck", sql`${t.amount} <> 0 AND ${t.kind} IN ('cancellation', 'correction', 'waiver', 'write_off')`),
+  foreignKey({ columns: [t.claimId, t.clubId], foreignColumns: [claims.id, claims.clubId], name: "claim_adjustments_claim_club_fk" }),
+]);
+
+/** M29: Zahlung, positiv = Eingang. Rücklauf oder Korrektur = Gegenzeile mit `reverses_id`. */
+export const payments = pgTable("payments", {
+  id: id(),
+  clubId: financeClub(),
+  partyId: uuid("party_id").notNull(),
+  accountId: uuid("account_id").notNull(),
+  paidOn: date("paid_on").notNull(),
+  amount: cents("amount").notNull(),
+  text: text("text"),
+  reversesId: uuid("reverses_id").references((): AnyPgColumn => payments.id),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("payments_id_club_uq").on(t.id, t.clubId),
+  index("payments_party_idx").on(t.partyId),
+  index("payments_club_paid_idx").on(t.clubId, t.paidOn),
+  index("payments_account_idx").on(t.accountId),
+  uniqueIndex("payments_reverses_uq").on(t.reversesId).where(sql`${t.reversesId} is not null`),
+  check("payments_amount_ck", sql`${t.amount} <> 0`),
+  foreignKey({ columns: [t.partyId, t.clubId], foreignColumns: [financeParties.id, financeParties.clubId], name: "payments_party_club_fk" }),
+  foreignKey({ columns: [t.accountId, t.clubId], foreignColumns: [moneyAccounts.id, moneyAccounts.clubId], name: "payments_account_club_fk" }),
+]);
+
+/** M29: Welche Zahlung welchen Posten begleicht. Lösen = Gegenzeile mit `reverses_id`. */
+export const paymentAllocations = pgTable("payment_allocations", {
+  id: id(),
+  clubId: financeClub(),
+  paymentId: uuid("payment_id").notNull(),
+  claimId: uuid("claim_id").notNull(),
+  amount: cents("amount").notNull(),
+  reversesId: uuid("reverses_id").references((): AnyPgColumn => paymentAllocations.id),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  index("payment_allocations_payment_idx").on(t.paymentId),
+  index("payment_allocations_claim_idx").on(t.claimId),
+  uniqueIndex("payment_allocations_reverses_uq").on(t.reversesId).where(sql`${t.reversesId} is not null`),
+  check("payment_allocations_amount_ck", sql`${t.amount} <> 0`),
+  foreignKey({ columns: [t.paymentId, t.clubId], foreignColumns: [payments.id, payments.clubId], name: "payment_allocations_payment_club_fk" }),
+  foreignKey({ columns: [t.claimId, t.clubId], foreignColumns: [claims.id, claims.clubId], name: "payment_allocations_claim_club_fk" }),
+]);
+
+/** M29: Rechnung oder Storno. Entwürfe sind änderbar, ausgestellte Belege nur noch lesbar (Trigger). Absender und Empfänger sind Kopien vom Tag der Ausstellung. */
+export const invoices = pgTable("invoices", {
+  id: id(),
+  clubId: financeClub(),
+  status: text("status", { enum: ["draft", "issued"] }).notNull().default("draft"),
+  kind: text("kind", { enum: ["invoice", "cancellation"] }).notNull().default("invoice"),
+  number: text("number"),
+  year: integer("year"),
+  seq: integer("seq"),
+  issuedOn: date("issued_on"),
+  partyId: uuid("party_id"),
+  payerId: uuid("payer_id"),
+  serviceFrom: date("service_from"),
+  serviceTo: date("service_to"),
+  paymentDays: integer("payment_days").notNull().default(14),
+  dueOn: date("due_on"),
+  accountId: uuid("account_id"),
+  note: text("note"),
+  sender: jsonb("sender").$type<InvoiceSender>(),
+  recipient: jsonb("recipient").$type<InvoiceRecipient>(),
+  /** Steuer je Satz, wie auf der Rechnung gedruckt. */
+  taxGroups: jsonb("tax_groups").$type<TaxGroup[]>(),
+  smallBusiness: boolean("small_business").notNull().default(false),
+  cashTaxation: boolean("cash_taxation").notNull().default(false),
+  net: cents("net").notNull().default(0),
+  tax: cents("tax").notNull().default(0),
+  gross: cents("gross").notNull().default(0),
+  claimId: uuid("claim_id"),
+  cancelsId: uuid("cancels_id"),
+  cancelReason: text("cancel_reason"),
+  pdfFileId: uuid("pdf_file_id"),
+  /** Zählt mit jedem Speichern des Entwurfs; ausgestellt wird nur der Stand, den die Person gesehen hat. */
+  revision: integer("revision").notNull().default(1),
+  /** Nach dem Einspielen einer Sicherung nacherfasst. */
+  recreated: boolean("recreated").notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("invoices_id_club_uq").on(t.id, t.clubId),
+  uniqueIndex("invoices_club_number_uq").on(t.clubId, t.year, t.seq),
+  uniqueIndex("invoices_cancels_uq").on(t.cancelsId).where(sql`${t.cancelsId} is not null`),
+  uniqueIndex("invoices_claim_uq").on(t.claimId).where(sql`${t.claimId} is not null`),
+  index("invoices_club_issued_idx").on(t.clubId, t.issuedOn),
+  index("invoices_party_idx").on(t.partyId),
+  index("invoices_payer_idx").on(t.payerId),
+  check("invoices_state_ck", sql`CASE ${t.status}
+    WHEN 'draft' THEN ${t.kind} = 'invoice' AND ${t.number} IS NULL AND ${t.seq} IS NULL AND ${t.issuedOn} IS NULL AND ${t.claimId} IS NULL AND ${t.cancelsId} IS NULL
+    WHEN 'issued' THEN ${t.number} IS NOT NULL AND ${t.year} IS NOT NULL AND ${t.seq} IS NOT NULL AND ${t.issuedOn} IS NOT NULL AND ${t.partyId} IS NOT NULL AND ${t.sender} IS NOT NULL AND ${t.recipient} IS NOT NULL AND ${t.taxGroups} IS NOT NULL
+      AND ${t.gross} = ${t.net} + ${t.tax} AND CASE ${t.kind} WHEN 'invoice' THEN ${t.claimId} IS NOT NULL AND ${t.cancelsId} IS NULL AND ${t.gross} > 0 WHEN 'cancellation' THEN ${t.claimId} IS NULL AND ${t.cancelsId} IS NOT NULL AND ${t.gross} < 0 ELSE false END
+    ELSE false END`),
+  foreignKey({ columns: [t.partyId, t.clubId], foreignColumns: [financeParties.id, financeParties.clubId], name: "invoices_party_club_fk" }),
+  foreignKey({ columns: [t.payerId, t.clubId], foreignColumns: [financeParties.id, financeParties.clubId], name: "invoices_payer_club_fk" }),
+  foreignKey({ columns: [t.accountId, t.clubId], foreignColumns: [moneyAccounts.id, moneyAccounts.clubId], name: "invoices_account_club_fk" }),
+  foreignKey({ columns: [t.claimId, t.clubId], foreignColumns: [claims.id, claims.clubId], name: "invoices_claim_club_fk" }),
+  foreignKey({ columns: [t.cancelsId, t.clubId], foreignColumns: [t.id, t.clubId], name: "invoices_cancels_club_fk" }),
+  foreignKey({ columns: [t.pdfFileId, t.clubId], foreignColumns: [financeFiles.id, financeFiles.clubId], name: "invoices_pdf_club_fk" }),
+]);
+
+export const invoiceLines = pgTable("invoice_lines", {
+  id: id(),
+  clubId: financeClub(),
+  invoiceId: uuid("invoice_id").notNull(),
+  position: integer("position").notNull(),
+  text: text("text").notNull(),
+  quantity: integer("quantity").notNull(),
+  /** Nettopreis je Einheit. */
+  unitPrice: cents("unit_price").notNull(),
+  taxRate: integer("tax_rate").notNull(),
+  taxReason: text("tax_reason"),
+  categoryId: uuid("category_id"),
+  net: cents("net").notNull(),
+  tax: cents("tax").notNull(),
+}, (t) => [
+  uniqueIndex("invoice_lines_position_uq").on(t.invoiceId, t.position),
+  index("invoice_lines_category_idx").on(t.categoryId),
+  foreignKey({ columns: [t.invoiceId, t.clubId], foreignColumns: [invoices.id, invoices.clubId], name: "invoice_lines_invoice_club_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [t.categoryId, t.clubId], foreignColumns: [financeCategories.id, financeCategories.clubId], name: "invoice_lines_category_club_fk" }),
+]);
+
+/** M29: Protokoll der Finanzen, zehn Jahre, unveränderlich. Name und Kennung der Person bleiben auch nach dem Löschen des Kontos stehen (§ 146 AO), deshalb kein Fremdschlüssel. */
+export const financeLog = pgTable("finance_log", {
+  id: id(),
+  clubId: financeClub(),
+  at: ts("at").notNull().defaultNow(),
+  userId: uuid("user_id"),
+  userName: text("user_name"),
+  op: text("op").notNull(),
+  subject: jsonb("subject").$type<Record<string, unknown>>().notNull(),
+}, (t) => [index("finance_log_club_at_idx").on(t.clubId, t.at), index("finance_log_user_idx").on(t.userId)]);
+
+/** M29: Antwort je `Idempotency-Key`, damit ein Doppelklick oder eine verlorene Antwort nichts doppelt schreibt. Nur Kennungen, keine Namen. */
+export const financeRequests = pgTable("finance_requests", {
+  clubId: financeClub(),
+  key: text("key").notNull(),
+  op: text("op").notNull(),
+  hash: text("hash").notNull(),
+  response: jsonb("response").$type<Record<string, unknown>>().notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.clubId, t.key] }), index("finance_requests_created_idx").on(t.createdAt)]);
+
+/** M29: Stand je Posten (View in der Migration). `open` = Betrag + Korrekturen − Zuordnungen. */
+export const claimBalances = pgView("claim_balances", {
+  id: uuid("id").notNull(),
+  clubId: uuid("club_id").notNull(),
+  direction: text("direction", { enum: ["receivable", "payable"] }).notNull(),
+  partyId: uuid("party_id").notNull(),
+  payerId: uuid("payer_id"),
+  amount: cents("amount").notNull(),
+  issuedOn: date("issued_on").notNull(),
+  dueOn: date("due_on").notNull(),
+  adjusted: cents("adjusted").notNull(),
+  allocated: cents("allocated").notNull(),
+  open: cents("open").notNull(),
+  cancelled: boolean("cancelled").notNull(),
+}).existing();
+
+/** M29: Stand je Zahlung (View in der Migration). `rest`: noch keinem Posten zugeordnet. */
+export const paymentBalances = pgView("payment_balances", {
+  id: uuid("id").notNull(),
+  clubId: uuid("club_id").notNull(),
+  partyId: uuid("party_id").notNull(),
+  amount: cents("amount").notNull(),
+  allocated: cents("allocated").notNull(),
+  reversed: boolean("reversed").notNull(),
+  rest: cents("rest").notNull(),
+}).existing();
