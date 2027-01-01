@@ -38,3 +38,6 @@ export const healthRecordPatchSchema = z.object({
 export const healthTreatmentSchema = z.object({ treatedOn: daySchema, note: text(4000).min(1, "Notiz fehlt") }).strict();
 export const fitnessStatusSchema = z.object({ status: z.enum(FITNESS_STATUSES), until: daySchema.nullable().optional() }).strict()
   .refine((v) => v.status !== "fit" || !v.until, { message: "„Spielfähig“ braucht kein Datum", path: ["until"] });
+
+/** Abschluss vor dem Beginn (#455): wird nie gespeichert, und der Löschlauf fasst alte Einträge mit diesem Widerspruch nicht an, bis ihn jemand klärt. */
+export const healthDatesConflict = (r: { occurredOn: string; closedOn: string | null }) => r.closedOn !== null && r.closedOn < r.occurredOn;

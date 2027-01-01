@@ -190,6 +190,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Höchstens zwei weitere Farben.": "At most two additional colours.",
   "Das Bild ist zu groß (höchstens 5 MB).": "The image is too large (at most 5 MB).",
   "Das Datum liegt in der Zukunft": "The date is in the future",
+  "Der Abschluss darf nicht vor dem Beginn liegen.": "The closing date must not be before the start date.",
   "Das Ende muss nach dem Anfang liegen": "The end must be after the start",
   "Das Ende muss nach dem Beginn der Amtszeit liegen.": "The end must be after the start of the term.",
   "Das Ergebnis siehst du nach deiner Antwort oder nach dem Schluss.": "You will see the result after your answer or after closing.",

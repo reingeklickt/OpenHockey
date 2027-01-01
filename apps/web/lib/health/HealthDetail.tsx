@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import { Plus } from "lucide-react";
-import { HEALTH_KINDS, type FitnessStatus, type HealthKind } from "@openhockey/shared";
+import { HEALTH_KINDS, HEALTH_RETENTION_DAYS, healthDatesConflict, type FitnessStatus, type HealthKind } from "@openhockey/shared";
 import { api } from "../api";
 import { appLocale } from "../locale";
 import { Actions, Button, Field, Notice, Section, Segmented, SelectField, StatusPill, Surface, useConfirm, WhoSees } from "../ui";
@@ -21,7 +21,8 @@ const dateTime = (iso: string) => new Date(iso).toLocaleString(appLocale(), { da
 const time = (iso: string) => new Date(iso).toLocaleTimeString(appLocale(), { timeStyle: "short" });
 /** Kalendertag in der Zeitzone des Geräts, nur als Vergleichsschlüssel (nicht angezeigt). */
 const localDay = (iso: string) => { const x = new Date(iso); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
-const today = () => new Date().toISOString().slice(0, 10);
+/** Heute am Gerät, nicht in UTC: kurz nach Mitternacht läge der Abschluss sonst einen Tag vor dem Beginn. */
+const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 export const STATUS_TONE = { fit: "success", limited: "warning", unfit: "error" } as const;
 
 /** Spielfähigkeit als Pille (nie nur Farbe). */
@@ -55,6 +56,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
   const [until, setUntil] = useState("");
   const [form, setForm] = useState<{ kind: HealthKind; title: string; bodyRegion: string; occurredOn: string; note: string } | null>(null);
   const [treat, setTreat] = useState<{ recordId: string; treatedOn: string; note: string } | null>(null);
+  const [dates, setDates] = useState<{ recordId: string; occurredOn: string; closedOn: string; was: Pick<HealthRecord, "occurredOn" | "closedOn"> } | null>(null);
   const load = () => api<PlayerHealth>(`/players/${playerId}/health`).then((x) => { setD(x); setStatus(x.status ?? "fit"); setUntil(x.until ?? ""); }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [playerId]);
   if (!d) return error ? <Notice tone="error">{error}</Notice> : null;
@@ -72,6 +74,18 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
     if (!treat) return;
     if (await run(() => api(`/health/records/${treat.recordId}/treatments`, { method: "POST", body: { treatedOn: treat.treatedOn, note: treat.note } }), t("gespeichert"))) setTreat(null);
   };
+  const saveDates = async () => {
+    if (!dates) return;
+    const closedOn = dates.closedOn || null;
+    // Nur Geändertes senden: Hat inzwischen jemand anders abgeschlossen, bleibt das stehen.
+    const body = { ...(dates.occurredOn !== dates.was.occurredOn ? { occurredOn: dates.occurredOn } : {}), ...(closedOn !== dates.was.closedOn ? { closedOn } : {}) };
+    if (!Object.keys(body).length) return setDates(null);
+    // Ein Abschluss vor Ablauf der Frist löscht den Eintrag beim nächsten stündlichen Löschlauf, z. B. nach einem Zahlendreher im Jahr.
+    const cut = new Date(Date.parse(`${today()}T12:00:00Z`) - HEALTH_RETENTION_DAYS * 86_400_000).toISOString().slice(0, 10);
+    if (closedOn && closedOn <= cut && !(await confirm({ title: t("fristVorbeiTitel"), message: t("fristVorbeiText", { datum: day(closedOn) }), confirm: t("trotzdemSpeichern"), danger: true }))) return;
+    if (await run(() => api(`/health/records/${dates.recordId}`, { method: "PATCH", body }), t("gespeichert"))) setDates(null);
+  };
+  const datesWrong = !!dates && healthDatesConflict({ occurredOn: dates.occurredOn, closedOn: dates.closedOn || null });
   const close = (r: HealthRecord) => run(() => api(`/health/records/${r.id}`, { method: "PATCH", body: { closedOn: r.closedOn ? null : today() } }), t("gespeichert"));
   const remove = async (r: HealthRecord) => {
     if (await confirm({ title: t("loeschenTitel"), message: t("loeschenText"), confirm: t("loeschen"), danger: true })) await run(() => api(`/health/records/${r.id}`, { method: "DELETE" }), t("geloescht"));
@@ -106,6 +120,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
                   <span className={h.meta}>{t(`art.${r.kind}`)}, {day(r.occurredOn)}{r.bodyRegion ? `, ${r.bodyRegion}` : ""}</span>
                   {r.closedOn ? <StatusPill tone="neutral">{t("abgeschlossenAm", { datum: day(r.closedOn) })}</StatusPill> : <StatusPill tone="info">{t("offen")}</StatusPill>}
                 </div>
+                {healthDatesConflict(r) && d.canRecord && <Notice tone="warning">{t("datenPruefen")}</Notice>}
                 {r.note && <p className={h.note}>{r.note}</p>}
                 {r.treatments.length > 0 && <ul className={h.treatments}>{r.treatments.map((x) => <li key={x.id}><span className={h.meta}>{day(x.treatedOn)}:</span> {x.note}</li>)}</ul>}
                 {d.canRecord && d.consent && (
@@ -115,10 +130,17 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
                       <TextArea label={t("behandlung")} value={treat.note} onChange={(v) => setTreat({ ...treat, note: v })} max={4000} />
                       <Actions><Button variant="primary" onPress={addTreatment} isDisabled={!treat.note.trim()}>{t("speichern")}</Button><Button onPress={() => setTreat(null)}>{t("abbrechen")}</Button></Actions>
                     </div>
+                  ) : dates?.recordId === r.id ? (
+                    <div className={h.form}>
+                      <Field label={t("seit")} type="date" value={dates.occurredOn} onChange={(e) => setDates({ ...dates, occurredOn: e.target.value })} />
+                      <Field label={t("abgeschlossenFeld")} type="date" value={dates.closedOn} error={datesWrong ? t("abschlussVorBeginn") : undefined} onChange={(e) => setDates({ ...dates, closedOn: e.target.value })} />
+                      <Actions><Button variant="primary" onPress={saveDates} isDisabled={!dates.occurredOn || datesWrong}>{t("speichern")}</Button><Button onPress={() => setDates(null)}>{t("abbrechen")}</Button></Actions>
+                    </div>
                   ) : (
                     <Actions>
                       <Button onPress={() => setTreat({ recordId: r.id, treatedOn: today(), note: "" })}>{t("behandlungHinzufuegen")}</Button>
                       <Button onPress={() => close(r)}>{r.closedOn ? t("wiederOeffnen") : t("abschliessen")}</Button>
+                      <Button onPress={() => setDates({ recordId: r.id, occurredOn: r.occurredOn, closedOn: r.closedOn ?? "", was: r })}>{t("datenAendern")}</Button>
                       <Button variant="danger" onPress={() => remove(r)}>{t("loeschen")}</Button>
                     </Actions>
                   )
