@@ -280,6 +280,20 @@ describe("M27 D: Entscheiden", () => {
     await accept(alone.id, [{}, {}], { checked: true }).expect(200);
   });
 
+  it("Kind, das der Verein schon kennt: neue Sorgeberechtigte nur mit „geprüft“", async () => {
+    const first = await complete(form({ persons: [kid()], guardians: [guardian(), guardian({ firstName: "Paul", email: "paul@dummy.test" })] }));
+    const { entryIds: [childId, petra, paul] } = (await accept(first.id, [{}, {}, {}]).expect(200)).body;
+    const again = (g: ApplicationData["guardians"]) => complete(form({ persons: [kid()], guardians: g }));
+    const other = await again([guardian(), guardian({ firstName: "Olaf", email: "olaf@dummy.test" })]);
+    expect(other.people[0].entries).toMatchObject([{ id: childId, guardians: [expect.stringContaining("Paul"), expect.stringContaining("Petra")] }]);
+    await accept(other.id, [{ entryId: childId }, { entryId: petra }, {}]).expect(400);
+    expect(await db.select().from(s.entryGuardians).where(eq(s.entryGuardians.childEntryId, childId))).toHaveLength(2);
+    await accept(other.id, [{ entryId: childId }, { entryId: petra }, {}], { checked: true }).expect(200);
+    // Dieselben wie bisher: nichts Neues, kein Haken nötig.
+    const same = await again([guardian(), guardian({ firstName: "Paul", email: "paul@dummy.test" })]);
+    await accept(same.id, [{ entryId: childId }, { entryId: petra }, { entryId: paul }]).expect(200);
+  });
+
   it("vorhandene Einträge: nur Leeres ergänzen, keine zweite Mitgliedschaft, Athlet aus dem Kader verknüpfen", async () => {
     const old = await former({ birthDate: born(40), street: "Alte Gasse 1", city: "Altstadt" });
     const x = await complete(form());

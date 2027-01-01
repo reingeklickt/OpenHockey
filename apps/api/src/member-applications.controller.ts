@@ -99,6 +99,7 @@ export class MemberApplicationsController {
         id: e.id, name: v.name, firstName: v.firstName, lastName: v.lastName, birthDate: v.birthDate, email: e.email, street: e.street, postalCode: e.postalCode, city: e.city, playerLinked: sql<boolean>`${e.playerId} is not null`,
         membership: sql<"running" | "ended" | null>`(select case when bool_or(m.valid_to is null or m.valid_to >= ${today}) then 'running' when count(*) > 0 then 'ended' end from club_memberships m where m.entry_id = ${e.id})`,
         memberUntil: sql<string | null>`(select case when not bool_or(m.valid_to is null) then max(m.valid_to)::text end from club_memberships m where m.entry_id = ${e.id})`,
+        guardians: sql<string[]>`array(select g.name from entry_guardians l join address_entry_people g on g.id = l.guardian_entry_id where l.child_entry_id = ${e.id} order by g.name)`,
       }).from(e).innerJoin(v, eq(v.id, e.id)).where(and(eq(e.clubId, x.clubId), eq(e.kind, "person"))) : [],
       open.length && players ? this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate }).from(s.players)
         .where(and(eq(s.players.clubId, x.clubId), isNull(s.players.anonymizedAt), sql`not exists (select 1 from address_entries l where l.player_id = players.id)`)) : [],
@@ -177,7 +178,12 @@ export class MemberApplicationsController {
       }
       await this.family(tx, x, people.flatMap((p, i) => (p.sameAddress && ids[i] ? [ids[i]] : [])));
       const guardians = d.guardians.map((g, i) => ("person" in g ? g.person : d.persons.length + d.guardians.slice(0, i).filter((y) => !("person" in y)).length));
-      for (const k of kids) for (const g of guardians) await addGuardian(tx, x, ids[k]!, ids[g]!, today);
+      // Wer sorgeberechtigt wird, darf für das Kind handeln. Bei einem Kind, das der Verein schon kennt, reicht die Angabe im Antrag dafür nicht, jemand muss hinsehen.
+      for (const k of kids) {
+        const choice = input.people[k]!, known = new Set((await tx.select({ id: s.entryGuardians.guardianEntryId }).from(s.entryGuardians).where(eq(s.entryGuardians.childEntryId, ids[k]!))).map((r) => r.id));
+        if (!input.checked && (choice.entryId || choice.playerId) && guardians.some((g) => !known.has(ids[g]!))) throw invalidInput("Das Kind gibt es schon im Verein. Bitte prüfen, ob die Sorgeberechtigten im Antrag stimmen, und mit „geprüft“ bestätigen");
+        for (const g of guardians) await addGuardian(tx, x, ids[k]!, ids[g]!, today);
+      }
 
       const confirmed = await tx.select().from(c).where(eq(c.applicationId, id)).orderBy(asc(c.position));
       await tx.insert(s.entryApplications).values(d.persons.map((p, i) => ({

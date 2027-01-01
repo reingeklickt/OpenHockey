@@ -14,7 +14,7 @@ import v from "../../verwaltung.module.css";
 
 interface Person {
   role: "applicant" | "guardian"; name: string; birthDate: string | null; email: string | null; phone: string | null; sameAddress: boolean; minor: boolean; guardian: boolean; typeId: string | null; type: string | null; areas: string[];
-  entries: { id: string; name: string; birthDate: string | null; email: string | null; street: string | null; city: string | null; membership: "running" | "ended" | null; memberUntil: string | null }[];
+  entries: { id: string; name: string; birthDate: string | null; email: string | null; street: string | null; city: string | null; membership: "running" | "ended" | null; memberUntil: string | null; guardians: string[] }[];
   players: { id: string; name: string; birthDate: string }[];
 }
 interface Application {
@@ -96,6 +96,8 @@ export function ApplicationList({ data, reload }: { data: Applications; reload: 
 /** Je Person: neuer Eintrag oder ein Treffer. Gibt es Treffer, ist nichts vorausgewählt, damit niemand aus Versehen doppelt entsteht. */
 function AcceptForm({ x, names, today, types, save, onCancel }: { x: Application; names: string; today: string; types: Applications["types"]; save: (body: object) => Promise<string | null>; onCancel: () => void }) {
   const t = useTranslations("aufnahmeAntraege");
+  // Ein Kind, das der Verein schon kennt: Neue Sorgeberechtigte dürfen danach für das Kind handeln, das bestätigt jemand ausdrücklich.
+  const [known, setKnown] = useState<number[]>([]);
   const detail = (e: { birthDate: string | null; street?: string | null; city?: string | null; email?: string | null }) => [e.birthDate && dayText(e.birthDate), e.street, e.city, e.email].filter(Boolean).join(", ");
   return (
     <SaveForm label={`${t("annehmen")}: ${names}`} submit={t("annehmen")} onCancel={onCancel} save={(f) => save({
@@ -113,17 +115,18 @@ function AcceptForm({ x, names, today, types, save, onCancel }: { x: Application
             {types.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
           </SelectField>}
           {p.entries.length + p.players.length > 0 && <>
-            <SelectField label={t("eintragVon", { name: p.name })} name={`who-${i}`} required defaultValue="" hint={t("eintragHinweis")}>
+            <SelectField label={t("eintragVon", { name: p.name })} name={`who-${i}`} required defaultValue="" hint={t("eintragHinweis")} onChange={(ev) => { const old = ev.target.value !== "" && ev.target.value !== NEW; setKnown((l) => [...l.filter((y) => y !== i), ...(old && p.minor ? [i] : [])]); }}>
               <option value="">{t("waehlen")}</option>
               {p.entries.map((e) => <option key={e.id} value={`entry:${e.id}`}>{e.membership === "running" && e.memberUntil ? t("treffer.ending", { name: e.name, detail: detail(e), date: dayText(e.memberUntil) }) : t(e.membership === "running" ? "treffer.running" : e.membership === "ended" ? "treffer.ended" : "treffer.none", { name: e.name, detail: detail(e) })}</option>)}
               {p.players.map((e) => <option key={e.id} value={`player:${e.id}`}>{t("treffer.player", { name: e.name, detail: detail(e) })}</option>)}
               <option value={NEW}>{t("neuerEintrag")}</option>
             </SelectField>
             {p.entries.length > 0 && <p className={v.lead}>{p.entries.map((e, j) => <span key={e.id}>{j > 0 && ", "}<Link href={`/mitglieder/${e.id}`} target="_blank">{t("ansehen", { name: [e.name, e.city].filter(Boolean).join(", ") })}</Link></span>)}</p>}
+            {known.includes(i) && <Notice tone="warning">{t("kindBekannt", { name: p.name })} {p.entries.filter((e) => e.guardians.length).map((e) => t("bisherSorge", { name: [e.name, e.city].filter(Boolean).join(", "), names: e.guardians.join(", ") })).join(" ")}</Notice>}
           </>}
         </div>
       ))}
-      {x.hints.length > 0 && <label className={m.check}><input type="checkbox" name="checked" required /><span>{t("geprueft")}</span></label>}
+      {x.hints.length + known.length > 0 && <label className={m.check}><input type="checkbox" name="checked" required /><span>{t("geprueft")}</span></label>}
       <p className={v.lead}>{t("annehmenText")}</p>
     </SaveForm>
   );

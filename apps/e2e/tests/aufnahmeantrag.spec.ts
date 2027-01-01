@@ -76,12 +76,20 @@ test("M27 D: vom Formular bis zum Mitglied", async ({ page }) => {
   await page.getByRole("button", { name: "Ja, ich stimme zu" }).click();
   await expect(page.getByText(/alle haben zugestimmt/)).toBeVisible();
 
+  // Das Kind steht schon im Adressbuch, mit einer anderen sorgeberechtigten Person.
   await login(page, users.admin);
+  const { types } = await (await page.request.get("/api/member-settings")).json() as { types: { id: string; name: string }[] };
+  const add = async (data: object) => (await (await page.request.post("/api/address-entries", { data: { kind: "person", lastName: "Antrag", membership: { typeId: types.find((t) => t.name === "Aktiv")!.id, validFrom: `${year - 1}-01-01` }, ...data } })).json() as { id: string }).id;
+  await add({ firstName: "Olga", guardianOf: await add({ firstName: "Lia", birthDate: `${year - 9}-05-06` }) });
   await page.goto("/mitglieder");
   await page.getByRole("link", { name: /^Anträge und Änderungen/ }).click();
   const box = page.getByRole("region", { name: "Aufnahmeanträge", exact: true });
   await expect(box.getByText("Nora Antrag, Lia Antrag")).toBeVisible();
   await box.getByRole("button", { name: /^Annehmen/ }).click();
+  await expect(box.getByLabel("Ich habe die Hinweise geprüft.")).toHaveCount(0);
+  await box.getByLabel("Gibt es Lia Antrag schon?").selectOption({ label: `Ja, schon Mitglied: Lia Antrag (06.05.${year - 9})` });
+  await expect(box.getByText(/Bisher sorgeberechtigt für Lia Antrag: Olga Antrag/)).toBeVisible();
+  await box.getByLabel("Ich habe die Hinweise geprüft.").check();
   await fitsPhone("antrag");
   await box.getByRole("form").getByRole("button", { name: "Annehmen" }).click();
   await expect(box.getByText("Keine offenen Aufnahmeanträge.")).toBeVisible();

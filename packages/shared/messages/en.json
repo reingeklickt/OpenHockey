@@ -5529,6 +5529,8 @@
     "artVon": "Membership type of {name}",
     "eintragVon": "Does {name} already exist?",
     "eintragHinweis": "For an existing entry, OpenHockey only fills in what is empty. Existing members keep their membership. If they are leaving, the new one starts right after. Change everything else in the entry.",
+    "kindBekannt": "The guardians in the application will then be able to act for {name}. Check that this is right, especially if the parents live apart.",
+    "bisherSorge": "Guardians of {name} so far: {names}.",
     "waehlen": "Please choose",
     "neuerEintrag": "No, create a new entry",
     "treffer": {

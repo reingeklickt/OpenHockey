@@ -5529,6 +5529,8 @@
     "artVon": "Mitgliedsart von {name}",
     "eintragVon": "Gibt es {name} schon?",
     "eintragHinweis": "Bei einem vorhandenen Eintrag ergänzt OpenHockey nur leere Angaben. Wer schon Mitglied ist, behält seine Mitgliedschaft. Bei einem eingetragenen Austritt schließt die neue an. Alles andere änderst du am Eintrag.",
+    "kindBekannt": "Die Sorgeberechtigten aus dem Antrag dürfen danach für {name} handeln. Prüfe, ob das stimmt, besonders wenn die Eltern getrennt leben.",
+    "bisherSorge": "Bisher sorgeberechtigt für {name}: {names}.",
     "waehlen": "Bitte wählen",
     "neuerEintrag": "Nein, neuen Eintrag anlegen",
     "treffer": {

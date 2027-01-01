@@ -256,7 +256,8 @@ zum Kind herunterladen. Das verhindert, dass ein Umzug ungewollt bekannt wird.
 ```
 
 - **Eine Bestätigung per Mail beweist ein Postfach, keine Identität.** Gespeichert wird, wer was erklärt hat. Gleiche Adressen bei beiden Sorgeberechtigten, gleiche Adresse wie das Kind und „allein sorgeberechtigt“
-  stehen als Prüfhinweis am Antrag; annehmen geht dann nur mit dem Haken „geprüft“.
+  stehen als Prüfhinweis am Antrag; annehmen geht dann nur mit dem Haken „geprüft“. Denselben Haken braucht es, wenn ein
+  Antrag einem Kind, das der Verein schon kennt, neue Sorgeberechtigte zuordnet; die bisherigen stehen dabei.
 - Der Verein kann die Seite erst veröffentlichen, wenn Satzung, Datenschutzhinweis und mindestens eine Mitgliedsart hinterlegt sind und `TRUSTED_PROXIES` gesetzt ist
   (in beiden mitgelieferten Compose-Dateien vorhanden).
 - Pflicht sind Name, Geburtsdatum, Anschrift, E-Mail. Telefon und Geschlecht sind freiwillig und so beschriftet.

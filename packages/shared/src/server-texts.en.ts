@@ -951,6 +951,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Mitglied werden über ein Online-Formular mit Link und QR-Code. Alle Beteiligten bestätigen per E-Mail, bei Kindern die Sorgeberechtigten. Danach entscheidet die Geschäftsstelle.": "Become a member through an online form with a link and QR code. Everyone involved confirms by email, guardians for children. Then the club office decides.",
   "Auf dem Server fehlt TRUSTED_PROXIES. Erst damit lässt sich das Formular veröffentlichen, siehe docs/Betrieb.md.": "TRUSTED_PROXIES is missing on the server. The form can only be published with it, see docs/Betrieb.md.",
   "Diese Adresse ist vergeben. Bitte eine andere wählen.": "This address is taken. Please choose another one.",
+  "Das Kind gibt es schon im Verein. Bitte prüfen, ob die Sorgeberechtigten im Antrag stimmen, und mit „geprüft“ bestätigen": "The club already knows this child. Please check that the guardians in the application are right and confirm them as checked",
   "Bitte die Prüfhinweise ansehen und mit „geprüft“ bestätigen": "Please look at the points to check and confirm them as checked",
   "Bitte für jede Person im Antrag entscheiden": "Please decide for every person in the application",
   "Zwei Personen im Antrag können nicht derselbe Eintrag sein": "Two people in the application can't be the same entry",
