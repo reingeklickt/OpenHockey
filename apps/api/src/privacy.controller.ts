@@ -6,7 +6,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { accountDeleteSchema, anonymizeSchema, bulkAnonymizeSchema, can, consentTextSchema, SENSITIVE_ACTIONS, SENSITIVE_METRIC_CATEGORIES, type Action, type ActorContext } from "@openhockey/shared";
 import {
@@ -163,6 +163,17 @@ export async function clearErasedTransferNotes(db: Db | Tx): Promise<number> {
     inArray(s.transferRequests.playerId, db.select({ id: s.players.id }).from(s.players).where(isNotNull(s.players.anonymizedAt))))).returning({ id: s.transferRequests.id })).length;
 }
 
+/** Name und E-Mail aus Einladungen zum eigenen Athletenkonto im Protokoll nehmen; Vorgang, Zeitpunkt und Kennungen bleiben. Ergebnis: nur die Zahl. */
+async function clearInvitationNames(db: Db | Tx, player: SQL): Promise<number> {
+  return (await db.update(s.auditLog).set({ subject: sql`${s.auditLog.subject} - 'name' - 'email'` })
+    .where(and(inArray(s.auditLog.action, ["user:invite", "invitation:decline"]), sql`${s.auditLog.subject} ?| array['name', 'email']`,
+      sql`exists (select 1 from ${s.players} where ${s.players.clubId} = ${s.auditLog.clubId} and ${s.players.id}::text = ${s.auditLog.subject}->>'playerSelfId' and ${player})`))
+    .returning({ id: s.auditLog.id })).length;
+}
+
+/** #456: Dasselbe für Athleten, die eine ältere Version anonymisiert hat. Wiederholbar, läuft an denselben Stellen wie `clearErasedTransferNotes`. */
+export const clearErasedInvitationNames = (db: Db | Tx) => clearInvitationNames(db, isNotNull(s.players.anonymizedAt));
+
 /**
  * Anonymisiert einen Spieler (DSGVO-Löschung). Vergangene Zusagen und Mitgliedschaften bleiben als anonyme Teamstatistik.
  * Läuft in der Transaktion des Aufrufers. `keepEntry`: M27, bleibt der verknüpfte Adresseintrag (nur sportliche Daten) oder geht er mit (Standard)?
@@ -214,8 +225,7 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   await tx.delete(s.careerEntries).where(eq(s.careerEntries.playerId, playerId));
   await tx.delete(s.careerSections).where(eq(s.careerSections.playerId, playerId));
   // Einladung zum eigenen Spielerkonto: Name und E-Mail stehen im Protokoll.
-  await tx.update(s.auditLog).set({ subject: sql`${s.auditLog.subject} - 'name' - 'email'` })
-    .where(and(eq(s.auditLog.clubId, p.clubId), inArray(s.auditLog.action, ["user:invite", "invitation:decline"]), sql`${s.auditLog.subject}->>'playerSelfId' = ${playerId}`));
+  await clearInvitationNames(tx, eq(s.players.id, playerId));
   // M12: Stimmen für den Spieler (Team-Abstimmungen). Anonyme bleiben als Zähler ohne Bezug.
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `p:${playerId}`));
   await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `p:${playerId}`));

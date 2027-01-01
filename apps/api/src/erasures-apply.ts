@@ -5,7 +5,7 @@ import { CONSENT_TEXT_VERSIONS, type ConsentPurpose } from "@openhockey/shared";
 import { createDb, schema as s, type Db, type Tx } from "@openhockey/db";
 import { forgetEntry } from "./address-book";
 import { eraseHealth } from "./player-health.controller";
-import { anonymizeAccount, anonymizePlayer, clearErasedTransferNotes } from "./privacy.controller";
+import { anonymizeAccount, anonymizePlayer, clearErasedInvitationNames, clearErasedTransferNotes } from "./privacy.controller";
 import { deletePurposeValues, endConsents } from "./sensitive-consent";
 import { removeVideoMarks } from "./video.controller";
 import { openVideoReviews } from "./video-reviews";
@@ -65,7 +65,7 @@ async function deleteForPurpose(tx: Tx, clubId: string, playerId: string, purpos
   else await deletePurposeValues(tx, clubId, playerId, purpose);
 }
 
-export interface ErasureResult { players: number; accounts: number; consents: number; healthRecords: number; assessments: number; careerEntries: number; careerSections: number; addressEntries: number; transferNotes: number }
+export interface ErasureResult { players: number; accounts: number; consents: number; healthRecords: number; assessments: number; careerEntries: number; careerSections: number; addressEntries: number; transferNotes: number; invitationNames: number }
 
 async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
   if (e.type === "player") {
@@ -124,10 +124,11 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
 
 /** `text` null: Es gibt keine Löschliste (neuer Server). Aufgeräumt wird trotzdem. */
 export async function applyErasures(db: Db, text: string | null): Promise<ErasureResult> {
-  const done: ErasureResult = { players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, transferNotes: 0 };
+  const done: ErasureResult = { players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, transferNotes: 0, invitationNames: 0 };
   for (const e of text === null ? [] : parseErasures(text)) await db.transaction((tx) => applyEntry(tx, e, done));
-  // #446: Wer schon in der Sicherung anonymisiert war, wird oben übersprungen; seine Reste gehen hier, bevor die App startet.
+  // #446, #456: Wer schon in der Sicherung anonymisiert war, wird oben übersprungen; seine Reste gehen hier, bevor die App startet.
   done.transferNotes = await clearErasedTransferNotes(db);
+  done.invitationNames = await clearErasedInvitationNames(db);
 
   // Zustand der Sicherung, der nicht wieder aufleben darf: Anmeldungen, Links zum Passwort-Setzen, ungesendete Mails und Pushs.
   await db.transaction(async (tx) => {
@@ -144,7 +145,7 @@ export async function main(text: string | null, env: NodeJS.ProcessEnv = process
   const { db, pool } = createDb(env.DATABASE_URL);
   try {
     const r = await applyErasures(db, text);
-    out(`Nachgeholt: ${r.players} Athleten anonymisiert, ${r.accounts} Konten gelöscht, ${r.consents} Widerrufe, ${r.healthRecords} Gesundheitseinträge, ${r.assessments} Einschätzungen, ${r.careerEntries} Einträge der Karriere, ${r.careerSections} eingelesene Abschnitte und ${r.addressEntries} Adresseinträge gelöscht, ${r.transferNotes} ${r.transferNotes === 1 ? "Notiz" : "Notizen"} zu Teamwechseln früher anonymisierter Athleten entfernt.`);
+    out(`Nachgeholt: ${r.players} Athleten anonymisiert, ${r.accounts} Konten gelöscht, ${r.consents} Widerrufe, ${r.healthRecords} Gesundheitseinträge, ${r.assessments} Einschätzungen, ${r.careerEntries} Einträge der Karriere, ${r.careerSections} eingelesene Abschnitte und ${r.addressEntries} Adresseinträge gelöscht, ${r.transferNotes} ${r.transferNotes === 1 ? "Notiz" : "Notizen"} zu Teamwechseln und Name oder E-Mail aus ${r.invitationNames} ${r.invitationNames === 1 ? "Einladung" : "Einladungen"} früher anonymisierter Athleten entfernt.`);
     return 0;
   } catch (e) {
     if (e instanceof ErasureListError) { out(`Fehler: ${e.message}`); return 1; }
