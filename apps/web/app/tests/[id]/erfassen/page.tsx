@@ -5,14 +5,16 @@ import { ArrowLeft, ArrowRight, CloudOff } from "lucide-react";
 import { testValueProblem } from "@openhockey/shared";
 import { useTranslations } from "next-intl";
 import { api, useMe } from "../../../../lib/api";
-import { discard, enqueue, flush, list as outboxList, waitLabel, type OutboxEntry } from "../../../../lib/outbox";
+import { baseOf, discard, enqueue, flush, list as outboxList, onSentElsewhere, waitLabel, type OutboxEntry } from "../../../../lib/outbox";
 import { Actions, Button, Field, Loading, LoadError, Notice, SelectField, Shell, Surface } from "../../../../lib/ui";
 import { cellKey, fmtValue, parseInput, playerName, type DayResponse, type DayTest } from "../../testday";
 import st from "../../tests.module.css";
 import { tx } from "../../../../lib/locale";
 
 const RETRY_MS = 10_000;
-type Cell = { value: number; revision: number };
+/** `revision`: Stand beim Server, auf dem der Wert steht oder aufbaut; `0` oder keiner: Das Feld war leer. `over`: eigene, noch nicht bestätigte Werte davor. */
+type Cell = { value: number; revision?: number; over?: number[] };
+const sameCell = (a: Cell | undefined, b: Cell | undefined) => (a && b ? Math.abs(a.value - b.value) < 1e-9 : a === b);
 const without = <T,>(rec: Record<string, T>, k: string) => { const n = { ...rec }; delete n[k]; return n; };
 
 /**
@@ -49,6 +51,15 @@ export default function Erfassen() {
   const [hint, setHint] = useState("");
   /** Zuletzt hier geänderte Felder: Ein Abruf, der vorher begann, darf sie nicht zurücksetzen (#365). */
   const touched = useRef({ n: 0, at: new Map<string, number>() });
+  /** Felder, deren Eintrag dieses Fenster gesendet hat (Zähler wie `touched`): Ein Abruf, der vorher begann, kennt das Ergebnis nicht. */
+  const sentAt = useRef(new Map<string, number>());
+  /** Stand des Feldes, als die Eingabe begann: Ändert sich der Wert darunter, ist sie ein Konflikt und keine Korrektur (#431). */
+  const draftBase = useRef(new Map<string, Cell | undefined>());
+  /** `heard`: Hinweise, dass der Stand hier alt sein kann. `known`: so viele davon deckt der letzte gelungene Abruf ab. */
+  const news = useRef({ heard: 0, known: 0 });
+  /** Zähler beim Beginn des laufenden Sendens; mehrere Auslöser teilen sich einen Lauf. */
+  const sendStart = useRef<number | null>(null);
+  const loads = useRef({ started: 0, applied: 0 });
   /** Felder, die auf das Loslassen von „Weiter“ oder „Zurück“ warten; `null`: kein Knopf gedrückt. */
   const pressed = useRef<(() => void)[] | null>(null);
 
@@ -58,27 +69,35 @@ export default function Erfassen() {
   }, [scope]);
 
   /** Stand vom Server, darüber die eigenen noch nicht gesendeten Einträge. */
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     // Beim ersten Laden können zwei Abrufe laufen (Netz kommt zurück). Der erste Erfolg gilt, der andere darf Eingaben nicht mehr löschen.
     const initial = !loaded.current;
     const begin = touched.current.n;
+    const mine = ++loads.current.started, heard = news.current.heard;
     try {
       const r = await api<DayResponse>(`/test-days/${id}`);
       const next = new Map<string, Cell>(r.results.map((x) => [cellKey(x.playerId, x.key, x.attempt), { value: x.value, revision: x.revision }]));
       for (const q of (await refreshQueue()) ?? []) {
         if (q.failed) continue;
         if (q.request.method === "DELETE") next.delete(q.id);
-        else next.set(q.id, { value: (q.request.body as { value: number }).value, revision: next.get(q.id)?.revision ?? 0 });
+        else {
+          // Steht beim Server etwas anderes, gilt der Stand der wartenden Eingabe, damit eine Korrektur daran den Konflikt nicht verdeckt.
+          const value = (q.request.body as { value: number }).value, now = next.get(q.id);
+          next.set(q.id, now && sameCell(now, { value }) ? now : { value, revision: baseOf(q.request), over: q.request.over });
+        }
       }
-      if (initial && loaded.current) return;
+      if ((initial && loaded.current) || mine < loads.current.applied) return;
+      loads.current.applied = mine;
       loaded.current = true;
+      news.current.known = heard;
       setData(r); setOnline(true); setError("");
       setCells((cur) => {
-        for (const [k, n] of touched.current.at) if (n > begin) { const c = cur.get(k); if (c) next.set(k, c); else next.delete(k); }
+        for (const [k, n] of [...touched.current.at, ...sentAt.current]) if (n > begin) { const c = cur.get(k); if (c) next.set(k, c); else next.delete(k); }
         return next;
       });
     } catch (e: any) {
       if (initial && loaded.current) return;
+      if (background) { if (e.status === 0) setOnline(false); return; } // der nächste Lauf versucht es wieder
       setCanRetry(e.status !== 404 && e.status !== 400);
       if (e.status === 0) setOnline(false);
       if (e.status !== 0 || !loaded.current) setError(e.status === 404 || e.status === 400 ? tr("testtagNichtGefunden") : e.message);
@@ -86,24 +105,33 @@ export default function Erfassen() {
   }, [id, refreshQueue]);
 
   const send = useCallback(async () => {
+    const start = (sendStart.current ??= touched.current.n);
     const res = await flush(scope);
+    sendStart.current = null;
     if (res.attempted) setOnline(!res.offline); // Ohne Anfrage sagt der Lauf nichts über das Netz (#392).
     setWaitUntil(res.waitUntil ?? null);
     setCleanup(!!res.storageError);
     if (res.sent.length) {
-      // Neuer Stand vom Server, damit die nächste Korrektur nicht als „veraltet“ abgelehnt wird.
+      // Was gesendet wurde, steht jetzt beim Server, auch wenn es aus einem anderen Fenster stammt (#431). Hat hier inzwischen jemand
+      // weitergetippt, bleibt dessen Wert stehen, und der Abruf unten klärt den Stand.
+      const newer = new Set(res.sent.map((s) => s.id).filter((k) => (touched.current.at.get(k) ?? 0) > start));
+      if (newer.size) news.current.heard++;
+      for (const s of res.sent) sentAt.current.set(s.id, ++touched.current.n);
       setCells((cur) => {
         const next = new Map(cur);
         for (const s of res.sent) {
-          const r = s.response as { revision?: number } | undefined;
-          const c = next.get(s.id);
-          if (c && r?.revision) next.set(s.id, { ...c, revision: r.revision });
+          if (newer.has(s.id)) continue;
+          if (s.request.method === "DELETE") next.delete(s.id);
+          else next.set(s.id, { value: (s.request.body as { value: number }).value, revision: (s.response as { revision?: number } | undefined)?.revision });
         }
         return next;
       });
     }
     await refreshQueue();
-  }, [scope, refreshQueue]);
+    if (news.current.heard > news.current.known && loaded.current) await load(true);
+  }, [scope, refreshQueue, load]);
+
+  useEffect(() => onSentElsewhere(scope, () => { news.current.heard++; if (loaded.current) void load(true); }), [scope, load]);
 
   useEffect(() => {
     void load().then(send);
@@ -141,24 +169,34 @@ export default function Erfassen() {
     const raw = drafts[k];
     if (raw === undefined) return;
     const v = parseInput(raw);
-    const old = cellsRef.current.get(k);
+    const now = cellsRef.current.get(k), seen = draftBase.current.get(k);
+    // Unverändert seit Beginn der Eingabe (auch nach eigenem Senden): der heutige Stand. Sonst der gesehene, dann meldet der Server den Konflikt.
+    const moved = !sameCell(now, seen);
+    const old = moved ? seen : now;
     const problem = v === null ? null : Number.isNaN(v) ? tr("bitteEineZahlEingeben") : testValueProblem(v, t);
     setProblems((p) => (problem ? { ...p, [k]: problem } : without(p, k)));
     if (problem) { setUnsaved((u) => without(u, k)); return; }
     // Nur den Text entfernen, der gerade gespeichert wurde, nicht eine inzwischen begonnene neue Eingabe.
     const done = () => { setDrafts((d) => (d[k] === raw ? without(d, k) : d)); setUnsaved((u) => without(u, k)); };
-    if (v === null ? !old : old && Math.abs(old.value - v) < 1e-9) { done(); return; }
+    const same = (c: Cell | undefined) => (v === null ? !c : !!c && Math.abs(c.value - v) < 1e-9);
+    if (same(now) || same(old)) { done(); return; }
+    // Gesehener Stand, `0` bei leerem Feld. Ersetzt die Eingabe ein noch nicht bestätigtes Leeren, gilt dessen Stand.
+    const clearing = old ? undefined : queue.find((e) => e.id === k && e.request.method === "DELETE")?.request;
+    const base = old?.revision ?? (clearing && baseOf(clearing)) ?? 0;
+    const over = old ? [...(old.over ?? []), old.value] : clearing?.over ?? [];
     const path = `/test-days/${id}/results/${playerId}/${t.key}/${attempt}`;
     try {
       await enqueue(scope, k, v === null
-        ? { method: "DELETE", path: old!.revision ? `${path}?revision=${old!.revision}` : path }
-        : { method: "PUT", path, body: { value: v, ...(old?.revision ? { baseRevision: old.revision } : {}) } });
+        ? { method: "DELETE", path: `${path}?revision=${base}`, over }
+        : { method: "PUT", path, over, body: { value: v, baseRevision: base } });
     } catch {
       setUnsaved((u) => ({ ...u, [k]: { playerId, test: t, attempt } }));
       return;
     }
     touched.current.at.set(k, ++touched.current.n);
-    setCells((c) => { const n = new Map(c); if (v === null) n.delete(k); else n.set(k, { value: v, revision: old?.revision ?? 0 }); return n; });
+    const entered = v === null ? undefined : { value: v, revision: base, over };
+    draftBase.current.set(k, entered); // für eine Eingabe, die schon während des Speicherns begann
+    setCells((c) => { const n = new Map(c); if (entered) n.set(k, entered); else n.delete(k); return n; });
     done();
     await refreshQueue();
     void send();
@@ -242,7 +280,7 @@ export default function Erfassen() {
                   return (
                     <Field key={k} label={t.attempts > 1 ? tr("versuch", { n }) : tr("wert")} inputMode={t.valueType === "count" || t.decimals === 0 ? "numeric" : "decimal"}
                       enterKeyHint="next" autoComplete="off" value={drafts[k] ?? (c ? fmtValue(c.value, t) : "")} error={problems[k] || (unsaved[k] ? tr("nichtAufDemGeraetFeld") : undefined)}
-                      onChange={(e) => setDrafts((d) => ({ ...d, [k]: e.target.value }))} onBlur={() => leave(p.id, t, n)} />
+                      onChange={(e) => { if (drafts[k] === undefined) draftBase.current.set(k, c); setDrafts((d) => ({ ...d, [k]: e.target.value })); }} onBlur={() => leave(p.id, t, n)} />
                   );
                 })}
               </div>

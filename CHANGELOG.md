@@ -23,6 +23,7 @@ Eine Migration (0065) ergänzt nur eine Spalte für den Rollenwechsel im Testsys
 - **Nach einem Rückweg auf eine ältere Version**: Wurde dort ein Spieler anonymisiert, löscht OpenHockey Spielerpass, Karriere und eingelesene Karrieredateien jetzt nach. Bisher blieben sie in der Datenbank, und die Passnummer galt als vergeben.
 - Die Auskunft zu einem Spieler („Meine Daten“) enthält jetzt auch Anträge auf Teamwechsel, auch abgelehnte: von welchem in welches Team, Stand, Zeitpunkte und Notiz. Namen anderer Spieler in der Notiz sind geschwärzt; wer beantragt oder entschieden hat, steht nicht darin.
 - Beim Anonymisieren eines Spielers wird auch die Notiz an bereits entschiedenen Anträgen auf Teamwechsel gelöscht. Bisher blieb sie stehen und konnte seinen Namen enthalten.
+- **Erfassen am Testtag in zwei Fenstern**: Jedes Fenster zeigt nach dem Senden den Wert, der beim Server steht. Wer auf einem alten Stand weitertippt, bekommt einen Hinweis, statt die Korrektur aus dem anderen Fenster zu überschreiben. Drei schnelle Korrekturen hintereinander melden keinen Konflikt mehr mit sich selbst. (#431)
 
 ## [0.13.0] - 2027-01-01
 

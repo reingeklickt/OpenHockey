@@ -16,7 +16,7 @@ vi.mock("../lib/api", () => ({
   api: async (path: string, opts?: { body?: unknown }) => { sent.push(path); bodies.push(opts?.body); if (onSend) await onSend(path); return { revision: revisionOf(path) }; },
 }));
 
-const { discard, enqueue, flush, list } = await import("../lib/outbox");
+const { discard, enqueue, flush, list, onSentElsewhere } = await import("../lib/outbox");
 const { ApiError } = await import("../lib/api");
 const reset = async () => { await clear(createStore("openhockey-outbox", "requests")); sent.length = 0; bodies.length = 0; onSend = null; revisionOf = () => 1; };
 
@@ -54,6 +54,63 @@ describe("outbox.flush", () => {
     expect(bodies.slice(0, 2)).toEqual([{ value: 5, baseRevision: 2 }, { value: 6, baseRevision: 3 }]);
     expect(sent).toEqual(["/a", "/a", "/a?revision=4"]);
     expect(await list("s")).toEqual([]);
+  });
+
+  it("baut nur auf gesendeten Werten auf, die in der Eingabe stehen (#431)", async () => {
+    let rev = 0;
+    revisionOf = () => ++rev;
+    const put = (value: number, over: number[]) => enqueue("s", "a", { method: "PUT", path: "/a", over, body: { value, baseRevision: 0 } });
+    await put(1, []);
+    onSend = async () => {
+      if (sent.length === 1) await put(2, [1]);
+      if (sent.length === 2) await put(7, []); // anderes Fenster, dort war das Feld noch leer
+    };
+    await flush("s");
+    expect(bodies).toEqual([{ value: 1, baseRevision: 0 }, { value: 2, baseRevision: 1 }, { value: 7, baseRevision: 0 }]);
+  });
+
+  it("verlorene Antwort: gesehener Wert beim Server ist kein Konflikt, ein fremder schon (#431)", async () => {
+    const conflict = (value: number, own = true) => async () => { onSend = null; throw new ApiError(409, "Inzwischen geändert", { code: "changed", value, revision: 4, own }); };
+    const put = (id: string) => enqueue("s", id, { method: "PUT", path: `/${id}`, over: [1, 2], body: { value: 3, baseRevision: 0 } });
+    await put("a");
+    onSend = conflict(1);
+    expect((await flush("s")).sent).toHaveLength(1);
+    expect(bodies).toEqual([{ value: 3, baseRevision: 0 }, { value: 3, baseRevision: 4 }]);
+    await put("b");
+    onSend = conflict(9);
+    expect((await flush("s")).sent).toHaveLength(0);
+    expect(await list("s")).toMatchObject([{ id: "b", failed: { status: 409 } }]);
+    await enqueue("s", "b", { method: "DELETE", path: "/b?revision=0", over: [3] });
+    onSend = conflict(3);
+    await flush("s");
+    expect(sent.at(-1)).toBe("/b?revision=4");
+    expect(await list("s")).toEqual([]);
+    // Gleicher Wert, aber von einer anderen Person: bleibt ein Konflikt.
+    await put("c");
+    onSend = conflict(1, false);
+    expect((await flush("s")).sent).toHaveLength(0);
+    // Ein anderes Fenster hat inzwischen eine neuere Eingabe gesendet: die alte nicht noch einmal.
+    await put("d");
+    onSend = async () => { await discard("s", "d"); await conflict(1)(); };
+    sent.length = 0;
+    await flush("s");
+    expect(sent).toEqual(["/d"]);
+  });
+
+  it("meldet anderen Fenstern nur, was wirklich ankam (#431)", async () => {
+    const other = new BroadcastChannel("openhockey-outbox"), seen: unknown[] = [];
+    other.onmessage = (e) => { seen.push(e.data); };
+    const fn = vi.fn(), stop = onSentElsewhere("s", fn);
+    try {
+      await enqueue("s", "a", { method: "PUT", path: "/a", body: { value: 1 } });
+      onSend = async () => { throw new ApiError(0, "kein Netz"); };
+      await flush("s");
+      onSend = null;
+      await flush("s");
+      await vi.waitFor(() => expect(seen).toEqual(["s"]));
+      other.postMessage("anderer"); other.postMessage("s");
+      await vi.waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
+    } finally { stop(); other.close(); }
   });
 
   it("setzt bei Live-Ereignissen `revision` und lässt einen Eintrag ohne Stand unverändert", async () => {
