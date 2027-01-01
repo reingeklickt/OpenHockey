@@ -3907,6 +3907,7 @@
       "wirdGeprueft": "Datei wird geprüft …",
       "wirdUebernommen": "Wird übernommen …",
       "uebernommen": "Karriere von {firstName} übernommen",
+      "teilsUebernommen": "Karriere von {firstName} übernommen. Unverändert, weil inzwischen schon aktuell: {vereine}",
       "vorschau": "Karriere von {name}",
       "geboren": "Geboren am {datum}",
       "andererNachname": "Der Nachname in der Datei ist anders als bei {firstName}. Bitte kurz prüfen.",
@@ -3931,7 +3932,8 @@
       "uebernehmen": "Übernehmen",
       "abbrechen": "Abbrechen",
       "schliessen": "Schließen"
-    }
+    },
+    "wirdGespeichert": "Wird gespeichert …"
   },
   "spielerpass": {
     "titel": "Spielerpass",
@@ -3958,7 +3960,8 @@
     "speichern": "Speichern",
     "abbrechen": "Abbrechen",
     "entfernen": "Entfernen",
-    "entfernenFrage": "Spielerpass entfernen?"
+    "entfernenFrage": "Spielerpass entfernen?",
+    "wirdGespeichert": "Wird gespeichert …"
   },
   "vereinswechsel": {
     "titel": "Vereinswechsel",

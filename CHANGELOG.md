@@ -41,7 +41,7 @@ Sechs Migrationen (0059 bis 0064) ergänzen nur: Tabellen für Vereinslogo, Spie
 - **Video**: Im Vergleich folgt die gemeinsame Taste dem, was wirklich läuft, das Tempo gilt auch nach dem Wechsel des zweiten Videos, und ein Ladefehler sieht nicht mehr aus wie eine leere Liste. In der Playlist bleibt der gewählte Clip beim Umsortieren gewählt, „läuft“ steht nur während der Wiedergabe da. Marker auf der Zeitleiste sind groß genug zum Tippen, enge stehen als Gruppe mit Auswahl. (#385 bis #390)
 
 ### Für Entwickler
-- Bricht das Einrichten einer API-Testdatei ab, bleibt nur der ursprüngliche Fehler stehen. (#355)
+- Bricht das Einrichten einer API-Testdatei ab, bleibt nur der ursprüngliche Fehler stehen. (#355, #408)
 - Ein weiteres Verbandssystem ist eine Datei unter `apps/api/src/adapters/connections/` und ein Eintrag in deren `index.ts`. `CONNECTION_TEST_URL` schaltet einen Test-Anbieter für die Oberflächentests ein, in Produktion verboten.
 - API-Tests haben 60 statt 10 Sekunden, um ihre Datenbank anzulegen. In der CI hatte das einmal länger gedauert, und eine ganze Testdatei scheiterte. Die Ursache ist nicht belegt. Das Zeitlimit einzelner Tests ist unverändert.
 

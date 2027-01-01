@@ -2,13 +2,15 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
-import type { CareerConfirmation, CareerCounts, CareerImportResult } from "@openhockey/shared";
+import type { CareerConfirmation, CareerCounts, CareerImportResult, CareerImportSection } from "@openhockey/shared";
 import { api } from "./api";
 import { readText } from "./readFile";
 import { Actions, Button, Notice, Surface, Toggle, useToast } from "./ui";
 import { numericDay } from "./views";
 import c from "./career.module.css";
 import f from "./fitness.module.css";
+
+const isChange = (x: CareerImportSection) => x.status === "new" || x.status === "newer";
 
 /**
  * Karrieredatei einlesen (docs/Karrieredatei.md), im Profil und unter „Mein Konto“, „Meine Daten“. Erst Vorschau, dann übernehmen. Der Server
@@ -36,7 +38,13 @@ export function CareerImport({ playerId, firstName, label, onImported }: { playe
     try {
       const r = await api<CareerImportResult>(`/players/${playerId}/career/import`, { method: "POST", body: { file: content, apply, confirmed: apply ? confirmed : [] } });
       if (mine !== run.current) return;
-      if (apply) { toast.show(t("uebernommen", { firstName })); close(); onImported?.(); } else setPreview(r);
+      if (!apply) { setPreview(r); return; }
+      onImported?.();
+      // Inzwischen kann ein anderes Fenster dieselbe oder eine neuere Datei eingelesen haben: Dann zählt, was wirklich geschah (#412).
+      if (!r.sections.some(isChange)) { setPreview(r); return; }
+      const kept = r.sections.filter((x, i) => preview?.sections[i] && isChange(preview.sections[i]) && !isChange(x)).map((x) => x.club);
+      toast.show(kept.length ? t("teilsUebernommen", { firstName, vereine: kept.join(", ") }) : t("uebernommen", { firstName }));
+      close();
     } catch (e) { if (mine === run.current) setError(e instanceof Error ? e.message : String(e)); }
     finally { if (mine === run.current) setBusy(""); }
   }
@@ -57,7 +65,7 @@ export function CareerImport({ playerId, firstName, label, onImported }: { playe
 
   const counts = (n: CareerCounts) => t("anzahl", { stationen: n.stations, saisons: n.seasons, tests: n.tests, erfolge: n.honours });
   const name = preview ? `${preview.player.firstName} ${preview.player.lastName}`.trim() : "";
-  const changes = preview?.sections.some((x) => x.status === "new" || x.status === "newer");
+  const changes = preview?.sections.some(isChange);
   return (
     <div>
       <label className={f.fileLabel}>
@@ -77,7 +85,7 @@ export function CareerImport({ playerId, firstName, label, onImported }: { playe
               <li key={i}>
                 <strong>{x.club}</strong>
                 <span className={c.note}>{t(`status.${x.status}`, { datum: numericDay(x.updatedAt.slice(0, 10)) })}</span>
-                {(x.status === "new" || x.status === "newer") && <span>{x.before ? t("nachher", { anzahl: counts(x.counts) }) : counts(x.counts)}</span>}
+                {isChange(x) && <span>{x.before ? t("nachher", { anzahl: counts(x.counts) }) : counts(x.counts)}</span>}
                 {x.before && <span className={c.note}>{t("vorher", { anzahl: counts(x.before) })}</span>}
                 {x.lost > 0 && <Notice tone="warning">{t("fehlt", { n: x.lost })}</Notice>}
               </li>

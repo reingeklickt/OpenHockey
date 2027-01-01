@@ -68,7 +68,7 @@ Die Datei ist nicht unterschrieben und lässt sich ändern. Wer sie bekommt, beh
 Das maschinenlesbare Schema liegt in [karrieredatei.schema.json](karrieredatei.schema.json). Zusätzlich gilt: Jeder Schlüssel in `values` und jedes `metric` muss in `metrics`
 desselben Abschnitts stehen, jede `id` kommt nur einmal vor, alle Daten liegen zwischen Geburtstag und heute (ein Tag Spielraum für Zeitzonen), Zahlen höchstens eine Milliarde (auch negativ), und Texte enthalten kein Nullzeichen.
 
-**Grenzen:** Datei bis 1 MB, 20 Abschnitte, je Abschnitt 200 Stationen, 300 Werte, 100 Saisons mit Statistik, 2.000 Testergebnisse mit je 10 Versuchen und 100 Erfolge.
+**Grenzen:** Datei bis 1 MB, 20 Abschnitte, je Abschnitt 200 Stationen, 300 Werte, 100 Statistiken (je Team und Saison), 2.000 Testergebnisse mit je 10 Versuchen und 100 Erfolge.
 
 ## Einlesen
 

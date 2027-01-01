@@ -45,8 +45,8 @@ const setModule = (on: boolean) => db.insert(s.clubModules).values({ clubId: ids
 beforeAll(async () => {
   const pg = createDb(URL.replace(/\/[^/]+$/, "/postgres"));
   await pg.pool.query(`drop database if exists ${DB}`).catch(() => {});
-  await pg.pool.query(`create database ${DB}`);
-  await pg.pool.end();
+  // #408: Auch ein Abbruch schließt, was schon offen ist, und lässt nur den ursprünglichen Fehler stehen.
+  await pg.pool.query(`create database ${DB}`).finally(() => pg.pool.end());
   await runMigrations(URL);
   conn = createDb(URL);
   db = conn.db;
@@ -57,7 +57,7 @@ beforeAll(async () => {
   await app.init();
   [admin, coach, parent] = await Promise.all(["admin@dummy.test", "trainer@dummy.test", "eltern1@dummy.test"].map(login)) as [Agent, Agent, Agent];
 });
-afterAll(async () => { await app?.close(); await conn.pool.end(); });
+afterAll(async () => { await app?.close(); await conn?.pool.end(); });
 
 describe("M22: Modul und Rechte", () => {
   it("Standard aus: Schnittstelle 404, keine Kachel, keine Verknüpfung; eingeschaltet nur für Berechtigte", async () => {

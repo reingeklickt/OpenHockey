@@ -3907,6 +3907,7 @@
       "wirdGeprueft": "Checking file …",
       "wirdUebernommen": "Importing …",
       "uebernommen": "Career of {firstName} imported",
+      "teilsUebernommen": "Career of {firstName} imported. Unchanged because already up to date: {vereine}",
       "vorschau": "Career of {name}",
       "geboren": "Born {datum}",
       "andererNachname": "The last name in the file differs from {firstName}’s. Please check.",
@@ -3931,7 +3932,8 @@
       "uebernehmen": "Import",
       "abbrechen": "Cancel",
       "schliessen": "Close"
-    }
+    },
+    "wirdGespeichert": "Saving …"
   },
   "spielerpass": {
     "titel": "Player pass",
@@ -3958,7 +3960,8 @@
     "speichern": "Save",
     "abbrechen": "Cancel",
     "entfernen": "Remove",
-    "entfernenFrage": "Remove player pass?"
+    "entfernenFrage": "Remove player pass?",
+    "wirdGespeichert": "Saving …"
   },
   "vereinswechsel": {
     "titel": "Club transfers",

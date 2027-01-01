@@ -111,6 +111,40 @@ test.describe("M10: Kader und Profile", () => {
     await expect(list.getByText("Kein Spielerpass eingetragen.")).toBeVisible();
   });
 
+  test("Spielerpass: Während des Speicherns ist alles gesperrt, ein Fehler behält die Eingaben (#410)", async ({ page }) => {
+    await login(page, users.admin);
+    // Zwei Pässe nur in der Antwort, damit andere Tests den Kader unverändert lesen.
+    const pass = (id: string, number: string) => ({ id, association: "Verband Musterland", number, validFrom: null, validTo: null, status: "valid" });
+    await page.route(/\/api\/players\/[0-9a-f-]{36}\/profile(\?|$)/, async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), passes: [pass("a", "A-1"), pass("b", "B-2")] } }));
+    let release = () => {};
+    let calls = 0;
+    const hold = async () => {
+      const until = new Promise<void>((r) => { release = r; });
+      await page.route("**/passes/a", async (r) => { calls++; await until; await r.fulfill({ status: 400, json: { message: "Gestört" } }); }, { times: 1 });
+    };
+    await page.goto("/kader");
+    await page.getByRole("link", { name: /Ben Beispiel/ }).click();
+    await page.getByRole("button", { name: "Spielerpass A-1 ändern" }).click();
+    const number = page.getByLabel("Passnummer");
+    await number.fill("A-9");
+    await hold();
+    await number.press("Enter");
+    await expect(page.getByRole("button", { name: "Wird gespeichert …" })).toBeDisabled();
+    await expect(number).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Spielerpass B-2 ändern" })).toBeDisabled();
+    release();
+    await expect(page.getByText("Gestört")).toBeVisible();
+    await expect(number).toHaveValue("A-9");
+    await hold();
+    await page.getByRole("button", { name: "Entfernen", exact: true }).click();
+    await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Entfernen", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Spielerpass B-2 ändern" })).toBeDisabled();
+    release();
+    await expect(number).toBeEnabled();
+    await expect(number).toHaveValue("A-9");
+    expect(calls).toBe(2);
+  });
+
   test("Elternteil gibt sein Telefon frei und erscheint in der Kontaktliste des Trainers", async ({ page }) => {
     await login(page, users.parent1);
     await page.goto("/konto/kontakt");

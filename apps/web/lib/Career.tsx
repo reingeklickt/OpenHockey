@@ -7,6 +7,7 @@ import { api, ApiError, download } from "./api";
 import { CareerImport } from "./CareerImport";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import { appLocale } from "./locale";
+import { fmtResult } from "./tests/TestHistory";
 import { Actions, Button, Field, GroupedList, Notice, Row, Surface, useConfirm, WhoSees } from "./ui";
 import { numericDay } from "./views";
 import s from "../app/verwaltung.module.css";
@@ -33,6 +34,7 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
   const [adding, setAdding] = useState<Entry["kind"] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   const loading = useSectionLoad();
   const { fail } = loading;
   const load = useCallback(() => api<CareerData>(`/players/${playerId}/career`).then(setData).catch(fail), [playerId, fail]);
@@ -49,15 +51,18 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
   const stations = data.stations.filter((x, i, all) => all.findIndex((y) => y.team === x.team && y.season === x.season) === i);
   if (!stations.length && !data.entries.length && !data.sections.length && !data.canEdit) return null;
 
+  // Immer nur eine Anfrage: Formular und Knöpfe sind so lange gesperrt, sonst schlösse eine späte Antwort einen neuen Entwurf (#409).
   const run = async (fn: () => Promise<unknown>) => {
+    if (running.current) return false;
+    running.current = true;
     setError(""); setBusy(true);
-    try { await fn(); return true; } catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; } finally { setBusy(false); }
+    try { await fn(); return true; } catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; } finally { running.current = false; setBusy(false); }
   };
   const entryRow = (e: Entry) => {
     const name = (e.kind === "honour" ? e.title : e.clubName)!;
     const facts = [e.kind === "honour" ? e.clubName : null, e.team, e.season, e.enteredBy === "family" ? t("vonFamilie") : null].filter(Boolean).join(", ");
     return (
-      <Row key={e.id} sub={facts || undefined} value={data.canEdit ? <Button variant="plain" aria-label={t("entfernenName", { name })} onPress={async () => {
+      <Row key={e.id} sub={facts || undefined} value={data.canEdit ? <Button variant="plain" isDisabled={busy} aria-label={t("entfernenName", { name })} onPress={async () => {
         if (!(await confirm({ title: t("entfernenFrage"), message: name, confirm: t("entfernen"), danger: true }))) return;
         // 404: In einem anderen Fenster schon entfernt. Das Ziel ist erreicht, die Liste lädt neu.
         if (await run(() => api(`/players/${playerId}/career/entries/${e.id}`, { method: "DELETE" }).catch((err) => { if (!(err instanceof ApiError && err.status === 404)) throw err; }))) {
@@ -85,44 +90,45 @@ export function Career({ playerId, firstName }: { playerId: string; firstName: s
         {data.entries.filter((e) => e.kind === "station").map(entryRow)}
         {!stations.length && !data.entries.some((e) => e.kind === "station") && <Row>{t("keineStationen")}</Row>}
       </GroupedList>
-      {data.sections.map((x) => <FormerClub key={x.id} x={x} onRemove={data.canEdit ? () => remove(x) : undefined} />)}
+      {data.sections.map((x) => <FormerClub key={x.id} x={x} busy={busy} onRemove={data.canEdit ? () => remove(x) : undefined} />)}
       {error && <Notice tone="error">{error}</Notice>}
       {!adding && (data.canEdit || data.canExport) && (
         <Actions>
-          {data.canEdit && <Button ref={buttons.honour} onPress={() => { setError(""); setAdding("honour"); }}><Plus size={18} aria-hidden />{t("erfolgEintragen")}</Button>}
-          {data.canEdit && <Button ref={buttons.station} onPress={() => { setError(""); setAdding("station"); }}><Plus size={18} aria-hidden />{t("stationEintragen")}</Button>}
-          {data.canExport && <Button onPress={() => run(() => downloadCareer(playerId, firstName))}><Download size={18} aria-hidden />{t("herunterladen")}</Button>}
+          {data.canEdit && <Button ref={buttons.honour} isDisabled={busy} onPress={() => { setError(""); setAdding("honour"); }}><Plus size={18} aria-hidden />{t("erfolgEintragen")}</Button>}
+          {data.canEdit && <Button ref={buttons.station} isDisabled={busy} onPress={() => { setError(""); setAdding("station"); }}><Plus size={18} aria-hidden />{t("stationEintragen")}</Button>}
+          {data.canExport && <Button isDisabled={busy} onPress={() => run(() => downloadCareer(playerId, firstName))}><Download size={18} aria-hidden />{t("herunterladen")}</Button>}
         </Actions>
       )}
       {!adding && data.canEdit && <CareerImport playerId={playerId} firstName={firstName} label={t("einlesen.datei")} onImported={load} />}
       {adding && (
         <Surface as="form" className={s.form} aria-label={t(adding === "honour" ? "erfolgEintragen" : "stationEintragen")} onSubmit={async (ev: React.FormEvent<HTMLFormElement>) => {
           ev.preventDefault();
-          if (busy) return;
           const body = { kind: adding, ...Object.fromEntries([...new FormData(ev.currentTarget)].filter(([, v]) => String(v).trim())) };
           if (await run(() => api(`/players/${playerId}/career/entries`, { method: "POST", body }))) { close(); load(); }
         }}>
+          <fieldset className={s.lock} disabled={busy}>
           <div className={s.two}>
             {adding === "honour" && <Field label={t("erfolg")} name="title" required maxLength={120} autoFocus />}
             <Field label={t(adding === "honour" ? "vereinOptional" : "verein")} name="clubName" required={adding === "station"} maxLength={120} autoFocus={adding === "station"} />
             <Field label={t("team")} name="team" maxLength={120} />
             <Field label={t("saison")} name="season" maxLength={60} />
           </div>
-          <Actions><Button variant="primary" type="submit" isDisabled={busy}>{t("eintragen")}</Button><Button onPress={close}>{t("abbrechen")}</Button></Actions>
+          <Actions><Button variant="primary" type="submit" isDisabled={busy}>{t(busy ? "wirdGespeichert" : "eintragen")}</Button><Button isDisabled={busy} onPress={close}>{t("abbrechen")}</Button></Actions>
+          </fieldset>
         </Surface>
       )}
     </>
   );
 }
 
-/** Ein früherer Verein aus der Karrieredatei. Lässt sich nur als Ganzes entfernen. */
 /** Saisonwert mit Einheit: Eigene Werte eines anderen Vereins sind sonst nicht zu verstehen. Zeiten stehen als mm:ss, Prozente tragen ihr Zeichen schon. */
 function seasonValue({ value, valueType, unit }: Former["seasonStats"][number]["values"][number]) {
   if (valueType === "time") return formatStat(unit === "s" ? value / 60 : value, valueType, appLocale());
   return formatStat(value, valueType, appLocale()) + (unit && valueType !== "percent" ? `\u00a0${unit}` : "");
 }
 
-function FormerClub({ x, onRemove }: { x: Former; onRemove?: () => void }) {
+/** Ein früherer Verein aus der Karrieredatei. Lässt sich nur als Ganzes entfernen. */
+export function FormerClub({ x, busy, onRemove }: { x: Former; busy?: boolean; onRemove?: () => void }) {
   const t = useTranslations("karriere");
   const facts = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(", ") || undefined;
   const stations = x.stations.filter((a, i, all) => all.findIndex((b) => b.club === a.club && b.team === a.team && b.season === a.season) === i);
@@ -133,7 +139,7 @@ function FormerClub({ x, onRemove }: { x: Former; onRemove?: () => void }) {
       {x.seasonStats.length > 0 && (
         <li className={c.details}>
           <details>
-            <summary>{t("statistik", { n: x.seasonStats.length })}</summary>
+            <summary>{t("statistik", { n: new Set(x.seasonStats.map((y) => y.season)).size })}</summary>
             {x.seasonStats.map((y, i) => (
               <div key={i} className={c.group}>
                 <h3>{y.team} <span>{y.season}</span></h3>
@@ -150,13 +156,13 @@ function FormerClub({ x, onRemove }: { x: Former; onRemove?: () => void }) {
             {x.tests.map((y) => (
               <div key={y.key} className={c.group}>
                 <h3>{y.name}</h3>
-                <dl className={c.values}>{y.points.map((v, i) => <div key={i}><dt>{numericDay(v.heldOn)}</dt><dd>{v.value.toLocaleString(appLocale(), { minimumFractionDigits: y.decimals, maximumFractionDigits: y.decimals })}{y.unit ? ` ${y.unit}` : ""}</dd></div>)}</dl>
+                <dl className={c.values}>{y.points.map((v, i) => <div key={i}><dt>{numericDay(v.heldOn)}</dt><dd>{fmtResult(v.value, y.decimals)}{y.unit ? ` ${y.unit}` : ""}</dd></div>)}</dl>
               </div>
             ))}
           </details>
         </li>
       )}
-      {onRemove && <Row><Button variant="plain" aria-label={t("abschnittEntfernenName", { verein: x.club })} onPress={onRemove}>{t("abschnittEntfernen")}</Button></Row>}
+      {onRemove && <Row><Button variant="plain" isDisabled={busy} aria-label={t("abschnittEntfernenName", { verein: x.club })} onPress={onRemove}>{t("abschnittEntfernen")}</Button></Row>}
     </GroupedList>
   );
 }
