@@ -92,9 +92,16 @@ test.describe.serial("M26: Anmeldung mit dem Vereinskonto", () => {
     await page.goto("/konto/daten");
     await expect(page.getByText(/^Du bist mit dem Vereinskonto angemeldet/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Mein Konto löschen" })).toHaveCount(0);
+    await expect(page.locator('[class*="surface"]:empty')).toHaveCount(0);
 
-    await login(page, users.coach);
+    // Von hier geht es ohne Umweg zur Anmeldung mit Passwort und danach zurück.
     await page.goto("/konto/sicherheit");
+    await page.getByRole("button", { name: "Abmelden und mit Passwort anmelden" }).click();
+    await expect(page).toHaveURL(/\/\?next=%2Fkonto%2Fsicherheit$/);
+    await page.getByLabel("E-Mail", { exact: true }).fill(users.coach);
+    await page.getByLabel("Passwort", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await expect(page).toHaveURL(/\/konto\/sicherheit$/);
     await section.getByRole("button", { name: "Trennen" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Trennen" }).click();
     await expect(section.getByText("Google Workspace: nicht verknüpft")).toBeVisible();

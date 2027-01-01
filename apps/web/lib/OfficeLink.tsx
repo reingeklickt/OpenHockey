@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { api, fmt, type Me } from "./api";
 import { appLocale } from "./locale";
+import { logout } from "./logout";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import { Actions, Button, Field, Notice, Section, Surface, useConfirm, WhoSees } from "./ui";
 import s from "./settings.module.css";
@@ -10,10 +11,17 @@ import s from "./settings.module.css";
 interface Linked { id: string; name: string; offered: boolean; link: { label: string; linkedAt: string; lastUsedAt: string | null } | null }
 const day = (iso: string) => new Date(iso).toLocaleDateString(appLocale());
 
-/** M26: Hinweis statt kontoweiter Einstellungen, solange jemand mit dem Vereinskonto angemeldet ist. */
+/** M26: Hinweis statt kontoweiter Einstellungen, solange jemand mit dem Vereinskonto angemeldet ist, mit dem Weg zur Anmeldung mit Passwort. */
 export function PasswordOnly({ me }: { me: Me }) {
   const t = useTranslations("vereinskonto");
-  return me.office ? <Notice tone="info">{t("nurPasswort", { anbieter: me.office.provider, datum: fmt(me.office.expiresAt, me.club?.timezone ?? "Europe/Berlin") })}</Notice> : null;
+  const [busy, setBusy] = useState(false);
+  if (!me.office) return null;
+  return (
+    <>
+      <Notice tone="info">{t("nurPasswort", { anbieter: me.office.provider, datum: fmt(me.office.expiresAt, me.club?.timezone ?? "Europe/Berlin") })}{me.mfa.missing && ` ${t("zweiterFaktorAuch")}`}</Notice>
+      <Actions><Button isDisabled={busy} onPress={() => { setBusy(true); void logout(me, window.location.pathname); }}>{t("mitPasswort")}</Button></Actions>
+    </>
+  );
 }
 
 /** M26: „Mein Konto“ → Anmeldung und Sicherheit: das eigene Konto mit dem Vereinskonto verknüpfen oder trennen. */
