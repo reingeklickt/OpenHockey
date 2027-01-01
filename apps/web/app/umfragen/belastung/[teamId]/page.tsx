@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, useMe } from "../../../../lib/api";
 import { decimalText, parseDecimal } from "../../../../lib/decimal";
+import { LoadBasis } from "../../../../lib/LoadBasis";
 import { LoadTable, type PlayerLoad } from "../../../../lib/LoadTable";
 import { appLocale, tx } from "../../../../lib/locale";
 import { SectionLoadError, useSectionLoad } from "../../../../lib/section-load";
@@ -82,6 +83,7 @@ export default function TeamLoadPage() {
       {mine && <p className={u.meta}>{mine.name}</p>}
       {error && <LoadError onRetry={load}>{data ? t("alterStand", { fehler: error }) : error}</LoadError>}
       {!data ? (!error && <Loading lines={4} />) : data.players.length === 0 ? <Notice>{t("nochKeineWerte")}</Notice> : <LoadTable players={data.players} minDays={data.settings.minDays} />}
+      {data && mine && data.players.length > 0 && <LoadBasis className={u.hint} team={mine.name} settings={data.settings} />}
       {setup.error && <SectionLoadError title={t("einstellungen")} load={setup} retry={loadSetup} />}
       {canManage && form && (
         <Section title={t("einstellungen")}>

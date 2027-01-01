@@ -52,6 +52,35 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
     await page.reload();
     await page.getByRole("button", { name: "Ruhetage eintragen: Ruhetage von Ben" }).click();
     await expect(rest.getByRole("checkbox", { checked: true })).toHaveCount(restDays);
+    // #319: Das Profil nennt das Team der Berechnung. Ben ist nur in einem Team, es gibt nichts zu wählen.
+    const own = page.getByRole("region", { name: "Belastung von Ben" });
+    await expect(own.getByText(/Berechnet nach den Einstellungen von .*: Gleitend gewichtet, üblicher Bereich 0,8 bis 1,3\. Ein Verhältnis gibt es ab 21 /)).toBeVisible();
+    await expect(own.getByLabel("Berechnen wie im Team")).toHaveCount(0);
+    // Zwei Teams mit verschiedenen Einstellungen (Rechnen und Rechte prüft v090g.test.ts). Die erste Antwort zum Zweitteam kommt zu spät.
+    const [a, b] = [{ id: "00000000-0000-4000-8000-00000000000a", name: "Team A" }, { id: "00000000-0000-4000-8000-00000000000b", name: "Team B" }];
+    let slow = true;
+    await page.route(/\/api\/players\/[^/]+\/load(\?|$)/, async (r) => {
+      const url = new URL(r.request().url());
+      const team = url.searchParams.get("team") === b.id ? b : a;
+      url.search = "";
+      const json = await (await r.fetch({ url: url.toString() })).json();
+      if (team === b && slow) { slow = false; await new Promise((ok) => setTimeout(ok, 1500)); }
+      const settings = team === a ? { method: "rolling", zones: { low: 0.8, high: 1.3, veryHigh: 1.5 }, minDays: 14 } : { method: "ewma", zones: { low: 0.7, high: 1.2, veryHigh: 1.5 }, minDays: 21 };
+      await r.fulfill({ json: { ...json, teams: [a, b], context: { team, settings }, ...(team === a ? { enough: true, ratio: 1, zone: "normal", minDays: 14, minAcute: 4 } : { enough: false, ratio: null, zone: null, minDays: 21, minAcute: 5 }) } });
+    });
+    await page.reload();
+    const choice = own.getByLabel("Berechnen wie im Team");
+    await expect(choice).toHaveValue(a.id);
+    await expect(own.getByText(/Verhältnis 1,00, im üblichen Bereich/)).toBeVisible();
+    await choice.selectOption(b.id);
+    await choice.selectOption(a.id);
+    await page.waitForTimeout(2000);
+    await expect(own.getByText(/Einstellungen von Team A: Einfacher Durchschnitt/)).toBeVisible();
+    await choice.selectOption(b.id);
+    await expect(own.getByText(/Einstellungen von Team B: Gleitend gewichtet, üblicher Bereich 0,7 bis 1,2\./)).toBeVisible();
+    await expect(own.getByText(/Noch kein Verhältnis: Dafür müssen 21/)).toBeVisible();
+    if (process.env.SHOTS) { await page.setViewportSize({ width: 390, height: 844 }); await own.screenshot({ path: `${process.env.SHOTS}/belastung-teamwahl.png` }); await page.setViewportSize({ width: 1280, height: 720 }); }
+    await page.unroute(/\/api\/players\/[^/]+\/load(\?|$)/);
 
     await forgetSession(page);
     await login(page, users.coach);
@@ -60,6 +89,7 @@ test.describe("v0.9.0 Teil G: Belastung", () => {
     await page.getByRole("link", { name: /Belastung im Team/ }).click();
     const ben = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /^Ben/ }) });
     await expect(ben).toContainText(`${restDays} von 28`);
+    await expect(page.getByText(/^Berechnet nach den Einstellungen von .*: Gleitend gewichtet/)).toBeVisible();
     await page.getByRole("radio", { name: "Einfacher Durchschnitt" }).click();
     await page.getByLabel(/Über diesem Wert: mehr als sonst/).fill("1.2");
     await page.getByLabel(/^So viele der letzten 28 Tage/).fill("14");

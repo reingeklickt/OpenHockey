@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -110,6 +110,32 @@ describe("M21 Teil A: Mindest- und Zielwert, Altersklasse, Position, Bereich", (
     const prof = (await coach.get(`/players/${anna}/tests`).expect(200)).body;
     expect(prof.tests[0].points[0]).toMatchObject({ verdict: "reached", target: { value: 7, minValue: null }, gapPct: expect.closeTo(14.3, 1) });
     await db.update(s.teams).set({ areaId: null }).where(eq(s.teams.id, ids.u11));
+  });
+
+  it("Verlauf nennt den Richtwert je Testtag: Wechsel der Altersklasse, Lücke ohne Richtwert, anderer Bereich (#320)", async () => {
+    const coach = await login("trainer@dummy.test");
+    const admin = await login("admin@dummy.test");
+    await send(admin, "put", "/tests/settings", { ageBasis: "day", ageClasses: null }).expect(200);
+    await send(admin, "put", "/tests/catalog/test_plank/targets", {
+      targets: [{ ageFrom: 10, ageTo: 10, value: 60, minValue: 30 }, { ageFrom: 12, ageTo: 12, value: 90 }, { ageFrom: 12, ageTo: 12, value: 70, minValue: 50, areaId: area }],
+    }).expect(200);
+    const made: string[] = [];
+    try {
+      // Anna, geb. 15.01.2016: am Testtag 10, 11 (kein Richtwert), 12.
+      for (const [d2, v] of [["2026-10-01", 50], ["2027-03-01", 65], ["2028-02-01", 75]] as const) {
+        made.push(await day(coach, d2, `Verlauf ${d2}`, ["test_plank"]));
+        await put(coach, made.at(-1)!, anna, "test_plank", 1, v);
+      }
+      const seen = async () => (await coach.get(`/players/${anna}/tests`).expect(200)).body.tests.find((t: { key: string }) => t.key === "test_plank").points.map((x: { heldOn: string; target: { value: number; minValue: number | null } | null; verdict: string | null }) => [x.heldOn, x.target?.value ?? null, x.target?.minValue ?? null, x.verdict]);
+      expect(await seen()).toEqual([["2026-10-01", 60, 30, "on_track"], ["2027-03-01", null, null, null], ["2028-02-01", 90, null, "missed"]]);
+      await db.update(s.teams).set({ areaId: area }).where(eq(s.teams.id, ids.u11));
+      expect((await seen())[2]).toEqual(["2028-02-01", 70, 50, "reached"]);
+    } finally {
+      await db.update(s.teams).set({ areaId: null }).where(eq(s.teams.id, ids.u11));
+      await db.delete(s.testDays).where(inArray(s.testDays.id, made));
+      await send(admin, "put", "/tests/catalog/test_plank/targets", { targets: [] }).expect(200);
+      await send(admin, "put", "/tests/settings", { ageBasis: "class", ageClasses: null }).expect(200);
+    }
   });
 });
 

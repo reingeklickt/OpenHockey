@@ -146,7 +146,7 @@
   },
   "apps/api/src/load.controller.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 5
+      "count": 4
     }
   },
   "apps/api/src/m10.test.ts": {

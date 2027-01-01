@@ -19,6 +19,8 @@ export const LOAD_MIN_DAYS_RANGE = { min: 14, max: LOAD_CHRONIC_DAYS } as const;
 export const loadMinAcute = (minDays: number) => Math.round((minDays * LOAD_ACUTE_DAYS) / LOAD_CHRONIC_DAYS);
 export const LOAD_DEFAULT_ZONES = { low: 0.8, high: 1.3, veryHigh: 1.5 } as const;
 export type LoadZones = { low: number; high: number; veryHigh: number };
+/** Einstellungen der Berechnung, je Team. */
+export interface LoadSettings { method: LoadMethod; zones: LoadZones; minDays: number }
 export type LoadZone = "low" | "normal" | "high" | "very_high";
 export const LOAD_KEYS = { rpe: "load_rpe", minutes: "load_minutes", session: "load_session" } as const;
 /** Einheit der Belastung (Anstrengung × Minuten), „arbitrary units“. */
@@ -109,3 +111,14 @@ export function playerLoad(points: readonly { day: string; value: number }[], to
 }
 
 export const loadZonesValid = (z: LoadZones) => z.low > 0 && z.low < z.high && z.high < z.veryHigh && z.veryHigh <= 5;
+
+/**
+ * #319: Teams, mit deren Einstellungen ein Spieler gerechnet werden kann, das Standardteam zuerst: Stammteam vor Zweitteam vor
+ * Gast, bei gleicher Art die ältere Zuordnung, sonst die Team-ID. So hängt das Ergebnis nie von der Reihenfolge der Datenbank ab.
+ * Einstellungen mehrerer Teams werden nie gemischt.
+ */
+export function loadContextTeams(memberships: readonly { id: string; name: string; kind: "primary" | "secondary" | "guest"; validFrom: Date }[]): { id: string; name: string }[] {
+  const rank = { primary: 0, secondary: 1, guest: 2 };
+  const sorted = [...memberships].sort((x, y) => rank[x.kind] - rank[y.kind] || x.validFrom.getTime() - y.validFrom.getTime() || (x.id < y.id ? -1 : 1));
+  return sorted.filter((m, i) => sorted.findIndex((x) => x.id === m.id) === i).map(({ id, name }) => ({ id, name }));
+}
