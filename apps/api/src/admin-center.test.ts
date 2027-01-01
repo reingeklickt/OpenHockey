@@ -8,7 +8,10 @@ import { eq } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import type { AdminAuditEntry } from "@openhockey/shared";
 import { appModule } from "./app.module";
+import { resendAdminInvite } from "./club-create";
 import { loadConfig } from "./config";
+import { anonymizePlayer } from "./privacy.controller";
+import { hashToken } from "./secret-token";
 import { setupApp } from "./setup";
 
 /** Verwaltung des Vereins (docs/Verwaltung-Plan.md): Übersicht, Protokoll, Person, Untermodule. */
@@ -135,5 +138,42 @@ describe("Verwaltung", () => {
     await put("video", true).expect(200);
     expect((await put("games", false).expect(409)).body.message).toContain("Video");
     await put("video", false).expect(200);
+  });
+
+  it("Einladungen nennen den eingetragenen Namen", async () => {
+    const admin = await login("admin@dummy.test");
+    const other = (await db.select().from(s.users).where(eq(s.users.name, "Admin Fremdverein")))[0]!;
+    const grants = { staff: [], parentOfPlayerIds: [], clubRole: "admin" };
+    for (const [email, name] of [[other.email, "Kim Bekannt"], ["neu@dummy.test", "Kim Neu"]]) await admin.post("/admin/users").set("Origin", ORIGIN).send({ email, name, ...grants }).expect(201);
+    const people = async () => (await admin.get("/admin/audit?category=people").expect(200)).body.entries as AdminAuditEntry[];
+    expect((await people()).slice(0, 2).map((x) => [x.action, x.person])).toEqual([["user:invite", { id: null, name: "Kim Neu" }], ["user:invite", { id: null, name: "Kim Bekannt" }]]);
+
+    // Ablehnen.
+    const token = "einladung-fremdverein";
+    await db.update(s.clubInvitations).set({ tokenHash: hashToken(token) }).where(eq(s.clubInvitations.userId, other.id));
+    await (await login(other.email)).post("/invitations/decline").set("Origin", ORIGIN).send({ token }).expect(201);
+    expect((await people())[0]).toMatchObject({ action: "invitation:decline", actor: "Kim Bekannt", person: null });
+
+    // Einträge von vor dieser Änderung und Einladungen des Betreibers an ein bestehendes Konto.
+    await log("user:invite", { email: other.email, userId: other.id, pendingConfirmation: true });
+    await log("invitation:decline", { invitationId: other.id }, undefined, other.id);
+    await log("club:resend_admin_invite", { adminUserId: other.id, mail: "invite_existing" });
+    await log("club:create", { adminUserId: other.id, newAccount: false });
+    expect((await people()).slice(0, 3).map((x) => [x.actor, x.person?.name ?? null])).toEqual([[null, null], [null, null], [null, other.email]]);
+    expect((await admin.get("/admin/audit?category=club&limit=1").expect(200)).body.entries[0]).toMatchObject({ action: "club:create", person: null });
+    const csv = (await admin.get("/admin/audit/export").expect(200)).text;
+    expect(csv).toContain("Kim Bekannt");
+    expect(csv).not.toContain(other.name);
+
+    // Einladung durch den Betreiber.
+    await resendAdminInvite(db, { adminEmail: other.email, clubId });
+    expect((await db.select().from(s.clubInvitations).where(eq(s.clubInvitations.userId, other.id)))[0]!.name).toBe(other.email);
+
+    // Anonymisieren entfernt den eingetragenen Namen eines Spielers.
+    const [player] = await db.select().from(s.players).where(eq(s.players.firstName, "Greta"));
+    await log("user:invite", { email: "greta@dummy.test", name: "Greta Eingetragen", playerSelfId: player!.id });
+    expect((await people())[0]!.person?.name).toBe("Greta Eingetragen");
+    await db.transaction((tx) => anonymizePlayer(tx, player!.id, null));
+    expect((await people())[0]).toMatchObject({ action: "user:invite", person: null });
   });
 });

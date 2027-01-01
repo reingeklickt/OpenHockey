@@ -188,6 +188,9 @@ export async function anonymizePlayer(tx: Tx, playerId: string, actorId: string 
   // M24: Stationen bei anderen Vereinen und Erfolge.
   await tx.delete(s.careerEntries).where(eq(s.careerEntries.playerId, playerId));
   await tx.delete(s.careerSections).where(eq(s.careerSections.playerId, playerId));
+  // Einladung zum eigenen Spielerkonto: Name und E-Mail stehen im Protokoll.
+  await tx.update(s.auditLog).set({ subject: sql`${s.auditLog.subject} - 'name' - 'email'` })
+    .where(and(eq(s.auditLog.clubId, p.clubId), inArray(s.auditLog.action, ["user:invite", "invitation:decline"]), sql`${s.auditLog.subject}->>'playerSelfId' = ${playerId}`));
   // M12: Stimmen für den Spieler (Team-Abstimmungen). Anonyme bleiben als Zähler ohne Bezug.
   await tx.delete(s.pollVotes).where(eq(s.pollVotes.voterKey, `p:${playerId}`));
   await tx.delete(s.pollBallots).where(eq(s.pollBallots.voterKey, `p:${playerId}`));
