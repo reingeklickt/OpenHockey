@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import pg from "pg";
-import { login, users } from "../helpers";
+import { breakStorage, healStorage, login, users } from "../helpers";
 
 /**
  * Issues vor 0.13.0: Was passiert, wenn Speicher, Netz oder Server streiken oder jemand mitten im Speichern weiterklickt. Testtag und
@@ -12,13 +12,6 @@ const down = (r: Route) => r.fulfill({ status: 503, json: {} });
 const retry = (page: Page) => page.getByRole("button", { name: "Erneut versuchen" });
 /** Hält eine Antwort zurück, bis der Test sie freigibt. */
 function hold() { let release = () => {}; const until = new Promise<void>((r) => { release = r; }); return { until, release: () => release() }; }
-/** Das Gerät nimmt nichts mehr an (voll oder gesperrt); lesen geht weiter. */
-const breakStorage = (page: Page) => page.evaluate(() => {
-  const w = window as unknown as { put?: IDBObjectStore["put"] };
-  w.put ??= IDBObjectStore.prototype.put;
-  IDBObjectStore.prototype.put = () => { throw new DOMException("voll", "QuotaExceededError"); };
-});
-const healStorage = (page: Page) => page.evaluate(() => { IDBObjectStore.prototype.put = (window as unknown as { put: IDBObjectStore["put"] }).put; });
 
 test.describe("Erfassen, wenn etwas streikt", () => {
   test("Testtag: voller Speicher, falsche Eingabe, zwei Ablehnungen, ohne Netz (#328, #364, #365, #392)", async ({ page, context }) => {
