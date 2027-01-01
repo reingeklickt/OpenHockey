@@ -272,6 +272,20 @@ describe("Karrieredatei einlesen", () => {
     expect((await rows(p.id)).map((r) => [r.id, r.content])).toEqual([[first!.id, newer]]);
   });
 
+  it("gleiche Einträge zählen einzeln, zwei Teams einer Saison sind eine Saison (#411, #413)", async () => {
+    const p = await child();
+    const cup = { title: "Pokal A", enteredBy: "club" as const };
+    const stats = (team: string, season: string) => ({ team, season, values: { goals: 1 } });
+    const two = section({ honours: [cup, cup], seasonStats: [stats("A", "2025/26"), stats("B", "2025/26")] });
+    expect((await send(parent, p.id, career([two]), true).expect(201)).body.sections[0]).toMatchObject({ counts: { seasons: 1, honours: 2 } });
+    const next = async (over: Partial<CareerSection>) => (await send(parent, p.id, career([{ ...two, updatedAt: "2026-12-01T10:00:00.000Z", ...over }]), false).expect(201)).body.sections[0];
+    expect(await next({ honours: [cup] })).toMatchObject({ lost: 1 });
+    expect(await next({ honours: [] })).toMatchObject({ lost: 2 });
+    expect(await next({ honours: [cup, { ...cup, title: "Pokal B" }] })).toMatchObject({ lost: 1 }); // Neues gleicht einen Wegfall nicht aus.
+    expect(await next({ honours: [cup, cup, cup], seasonStats: [stats("B", "2025/26"), stats("A", "2025/26"), stats("A", "2026/27")] })).toMatchObject({ lost: 0, counts: { seasons: 2 } });
+    expect((await rows(p.id))[0]!.content).toEqual(two);
+  });
+
   it("der dritte Verein bekommt alle Abschnitte unverändert", async () => {
     const p = await child();
     const one = section();

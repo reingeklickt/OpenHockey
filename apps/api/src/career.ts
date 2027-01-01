@@ -137,7 +137,8 @@ export async function careerOf(tx: Tx, p: Player, now: Date): Promise<CareerFile
   return checked.file;
 }
 
-const countsOf = (c: CareerSection): CareerCounts => ({ stations: c.stations.length, seasons: c.seasonStats.length, tests: c.tests.length, honours: c.honours.length });
+/** Die Statistik hat eine Zeile je Team, zwei Teams in einer Saison sind trotzdem eine Saison (#413). */
+const countsOf = (c: CareerSection): CareerCounts => ({ stations: c.stations.length, seasons: new Set(c.seasonStats.map((x) => x.season)).size, tests: c.tests.length, honours: c.honours.length });
 /** Einträge eines Abschnitts als vergleichbare Texte, um zu zählen, was im neueren Stand fehlt. */
 const itemsOf = (c: CareerSection) => [
   ...c.stations.map((x) => JSON.stringify(["station", x.club, x.team, x.season, x.from])),
@@ -145,6 +146,12 @@ const itemsOf = (c: CareerSection) => [
   ...c.tests.map((x) => JSON.stringify(["test", x.metric, x.heldOn])),
   ...c.honours.map((x) => JSON.stringify(["honour", x.title, x.season, x.club, x.team])),
 ];
+/** Wie viele Einträge beim Ersetzen wegfallen. Gleiche Einträge zählen einzeln: aus zwei wird einer heißt, einer fehlt (#411). */
+function lostItems(before: CareerSection, after: CareerSection): number {
+  const left = new Map<string, number>();
+  for (const x of itemsOf(after)) left.set(x, (left.get(x) ?? 0) + 1);
+  return itemsOf(before).filter((x) => { const n = left.get(x) ?? 0; left.set(x, n - 1); return n <= 0; }).length;
+}
 const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase("de") === b.trim().toLocaleLowerCase("de");
 
 /**
@@ -176,10 +183,9 @@ export async function importCareer(tx: Tx, player: Pick<Player, "id" | "clubId">
     const at = new Date(c.updatedAt);
     const age = old ? at.getTime() - old.updatedOnSource.getTime() : 0;
     const status = c.id === p.id ? "own" : !old ? "new" : age > 0 ? "newer" : age < 0 ? "older" : "same";
-    const kept = new Set(itemsOf(c));
     sections.push({
       club: c.club, updatedAt: c.updatedAt, status, counts: countsOf(c), before: old && status === "newer" ? countsOf(old.content) : null,
-      lost: old && status === "newer" ? new Set(itemsOf(old.content).filter((x) => !kept.has(x))).size : 0,
+      lost: old && status === "newer" ? lostItems(old.content, c) : 0,
     });
     if (status !== "new" && status !== "newer") continue;
     const row = { clubName: c.club, content: c, updatedOnSource: at, importedBy: by.userId, importedAt: now };

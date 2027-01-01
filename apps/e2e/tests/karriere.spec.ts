@@ -109,6 +109,53 @@ test.describe("Karriere (M24)", () => {
     await ctx.close();
   });
 
+  test("Speichern dauert: Formular gesperrt, ein Fehler behält den Text; zwei Fenster mit derselben Datei (#409, #412)", async ({ page }) => {
+    await login(page, users.parent);
+    const kid = (await (await page.request.get("/api/me")).json()).kids.find((k: { firstName: string }) => k.firstName === "Anna").id;
+    await page.goto(`/spieler/${kid}`);
+    await page.getByRole("button", { name: "Erfolg eintragen" }).click();
+    const form = page.getByRole("form", { name: "Erfolg eintragen" });
+    const title = form.getByLabel("Erfolg", { exact: true });
+    let release = () => {};
+    const until = new Promise<void>((r) => { release = r; });
+    let calls = 0;
+    await page.route("**/career/entries", async (r) => { calls++; await until; await r.fulfill({ status: 400, json: { message: "Gestört" } }); });
+    await title.fill("Turnier A");
+    await title.press("Enter");
+    await expect(form.getByRole("button", { name: "Wird gespeichert …" })).toBeDisabled();
+    await expect(title).toBeDisabled();
+    await expect(form.getByRole("button", { name: "Abbrechen" })).toBeDisabled();
+    release();
+    await expect(page.getByText("Gestört")).toBeVisible();
+    await expect(title).toHaveValue("Turnier A");
+    await expect(title).toBeEnabled();
+    expect(calls).toBe(1);
+    await form.getByRole("button", { name: "Abbrechen" }).click();
+
+    const career = await (await page.request.get(`/api/players/${kid}/career/file`)).json();
+    const section = (club: string, id: string) => ({ id, club, updatedAt: "2026-06-30T10:00:00.000Z", stations: [{ team: "U9", season: "2024/25", kind: "primary" }], metrics: {}, seasonStats: [], tests: [], honours: [] });
+    const first = section("EC Zwei Fenster", "6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5c"), second = section("SC Später", "6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5d");
+    const choose = (p: typeof page, sections: unknown[]) => p.getByLabel("Karrieredatei einlesen").setInputFiles({ name: "k.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ ...career, sections })) });
+    const apply = (p: typeof page) => p.getByRole("button", { name: "Übernehmen" }).click();
+    const [b, both] = [await page.context().newPage(), await page.context().newPage()];
+    for (const p of [b, both]) await p.goto(`/spieler/${kid}`);
+    await choose(page, [first]); await choose(b, [first]); await choose(both, [first, second]);
+    for (const p of [page, b, both]) await expect(p.getByRole("button", { name: "Übernehmen" })).toBeEnabled();
+    await apply(page);
+    await expect(page.getByText("Karriere von Anna übernommen")).toBeVisible();
+    await apply(b);
+    await expect(b.getByText("Diese Datei enthält nichts Neues.")).toBeVisible();
+    await expect(b.getByText("Karriere von Anna übernommen")).toHaveCount(0);
+    await expect(b.getByRole("heading", { name: "Früher: EC Zwei Fenster" })).toBeVisible();
+    await apply(both);
+    await expect(both.getByText("Karriere von Anna übernommen. Unverändert, weil inzwischen schon aktuell: EC Zwei Fenster")).toBeVisible();
+    for (const club of ["EC Zwei Fenster", "SC Später"]) {
+      await both.getByRole("button", { name: `Angaben von ${club} entfernen` }).click();
+      await both.getByRole("dialog").or(both.getByRole("alertdialog")).getByRole("button", { name: "Entfernen" }).click();
+      await expect(both.getByRole("heading", { name: `Früher: ${club}` })).toHaveCount(0);
+    }
+  });
+
   test("Ehemalige: ohne Konto lädt der Admin die Karrieredatei, sonst erinnert er die Familie; der Hinweis steht vor dem Anonymisieren", async ({ page }) => {
     await login(page, users.admin);
     await page.goto("/stammdaten");
