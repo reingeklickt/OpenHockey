@@ -28,7 +28,7 @@ test.describe("Spielerkonten (M7)", () => {
     await expect(page.getByText("Lena Konto", { exact: true })).toBeVisible();
 
     // Elternteil für Lena (neue E-Mail) über die Verwaltung
-    await openClubArea(page, "Verwaltung");
+    await openClubArea(page, "Personen");
     await openInvite(page);
     await page.getByLabel("Name", { exact: true }).fill("Lars Konto");
     await page.getByLabel("E-Mail", { exact: true }).fill("lars-konto@dummy.test");

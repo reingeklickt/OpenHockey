@@ -26,10 +26,10 @@ test.describe.serial("M23: Anschluss an ein Verbandssystem", () => {
   test("Admin: Schlüssel hinterlegen, Team zuordnen, abrufen", async ({ page }) => {
     await schedule(page, [game("v1", {}), game("v2", { startsAt: at(207), opponent: "SC Terminoffen", home: false, timeConfirmed: false, location: null }), game("v3", { startsAt: at(214), opponent: "ERC Ablehnung" }), game("v4", { startsAt: at(221), opponent: "TSV Zweitspiel" })]);
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     await switchModule(page, /^Spiele und Statistik/, true);
     await switchModule(page, /^Anschlüsse/, true);
-    await page.reload();
+    await page.goto("/verwaltung/module/connections");
     const form = settings(page).getByRole("form", { name: "Anschluss hinzufügen" });
     await form.getByLabel("Name").fill("Landesverband");
     await form.getByLabel("Zugangsschlüssel (API-Key)").fill("falsch");
@@ -90,7 +90,7 @@ test.describe.serial("M23: Anschluss an ein Verbandssystem", () => {
   test("Verlegung: alt und neu sehen, nur Gewähltes übernehmen; danach alles wieder aus", async ({ page }) => {
     await schedule(page, [game("v1", { startsAt: at(201), location: "Ausweichhalle" }), game("v2", { startsAt: at(207), opponent: "SC Terminoffen", home: false, timeConfirmed: false, location: null }), game("v4", { startsAt: at(221), opponent: "TSV Zweitspiel", status: "cancelled" })]);
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module/connections");
     const headers = { origin: new URL(page.url()).origin };
     const venue = await (await page.request.post("/api/venues", { headers, data: { name: "Ausweichhalle" } })).json();
     const teams = (await (await page.request.get("/api/me")).json()).teams as { id: string; name: string }[];
@@ -123,7 +123,7 @@ test.describe.serial("M23: Anschluss an ein Verbandssystem", () => {
     await expect(proposals(page)).toHaveCount(0);
 
     // Gemeinsame Datenbank: Anschluss und Bereich wieder weg.
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module/connections");
     await item.getByRole("button", { name: "Entfernen: Landesverband" }).click();
     await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Entfernen" }).click();
     await expect(item).toHaveCount(0);

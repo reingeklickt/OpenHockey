@@ -31,7 +31,7 @@ test.describe("M10: Kader und Profile", () => {
 
   test("Eltern pflegen nur, was der Verein freigibt", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/regeln");
     const section = page.getByRole("region", { name: "Spielerprofile" });
     await section.getByLabel("Schusshand").check();
     await section.getByRole("button", { name: "Speichern" }).click();
@@ -165,7 +165,7 @@ test.describe("M10: Kader und Profile", () => {
 
   test("Admin legt eine Halle an, Trainer bekommt bei Überschneidung die Warnung und legt trotzdem an", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module/venues");
     const add = page.getByRole("form", { name: "Halle hinzufügen" });
     await add.getByLabel("Name").fill("Eishalle Süd");
     await add.getByRole("button", { name: "Halle hinzufügen" }).click();
@@ -202,7 +202,7 @@ test.describe("M10: Kader und Profile", () => {
     const day = local(27, 12).slice(0, 10);
     const weekday = ((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module/venues");
     const item = page.getByRole("listitem").filter({ hasText: "Eishalle Süd" }).first();
     await item.getByRole("button", { name: "Eiszeiten" }).click();
     const form = page.getByRole("form", { name: "Eiszeit in Eishalle Süd hinzufügen" });

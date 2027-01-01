@@ -24,7 +24,7 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=25", "-t", "4", "-pix_fmt", "yuv420p", "-c:v", "libx264", file]);
 
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     const mod = page.getByRole("checkbox", { name: /^Video Spielvideos/ });
     // Idempotent, damit ein Wiederholungslauf nach einem Abbruch nicht wieder ausschaltet.
     if (!(await mod.isChecked())) await mod.click();
@@ -188,7 +188,7 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
 
     await forgetSession(page);
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     await page.getByRole("checkbox", { name: /^Video Spielvideos/ }).click();
     await expect(page.getByRole("checkbox", { name: /^Video Spielvideos/ })).not.toBeChecked();
   });

@@ -184,7 +184,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         // M23: ein Hinweis je Störung (`connection-sync.ts`).
         const q = n.payload as { name?: string; error?: string };
         const name = q.name ?? "?";
-        const where = `${web}/einstellungen#${en ? "connections" : "anschluesse"}`;
+        const where = `${web}/verwaltung/module/connections`;
         if (q.error === "reauth") return en
           ? mail(`Connection not working (${clubName})`, `The connection “${name}” rejects the credentials. No new games are fetched until they are entered again.\nCheck here: ${where}`)
           : mail(`Anschluss gestört (${clubName})`, `Der Anschluss „${name}“ lehnt die Zugangsdaten ab. Bis sie neu eingetragen sind, kommen keine neuen Spiele.\nHier prüfen: ${where}`);

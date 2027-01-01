@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { login, users } from "../helpers";
 
 test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
-  test("Seitenleiste zeigt je Rolle nur, was sie braucht; Verwaltung liegt unter „Verein“", async ({ page }) => {
+  test("Seitenleiste zeigt je Rolle nur, was sie braucht; die Verwaltung hat ein eigenes Menü", async ({ page }) => {
     await login(page, users.admin);
     const side = page.getByRole("complementary", { name: "Hauptnavigation" });
     // Designkonzept 18.12. und Usability-Review 21.12. (U1): Trainerstab und Verein starten bei „Heute“.
@@ -10,15 +10,15 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
     await expect(side.getByRole("link", { name: "Heute" })).toHaveAttribute("aria-current", "page");
     await expect(side.getByRole("search")).toBeVisible();
     await expect(side.getByRole("link", { name: /Mein Konto/ })).toBeVisible();
-    // Vereinfachung 21.12.: keine „bald“-Einträge, Leistungsmodule unter „Leistung“, Verwaltung auf der Sammelseite „Verein“.
+    // Vereinfachung 21.12.: keine „bald“-Einträge, Leistungsmodule unter „Leistung“, Verwaltung als ein Eintrag.
     await expect(side.getByRole("link", { name: "Training" })).toBeVisible();
-    await expect(side.getByRole("link", { name: "Verwaltung" })).toHaveCount(0);
     await expect(side.getByText(/bald/)).toHaveCount(0);
-    await side.getByRole("link", { name: "Verein", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Verein" })).toBeVisible();
-    for (const entry of ["Verwaltung", "Stammdaten", "Wer ist wer", "Einstellungen"]) {
-      await expect(page.getByRole("main").getByRole("link", { name: new RegExp(`^${entry}`) })).toBeVisible();
-    }
+    await side.getByRole("link", { name: "Verwaltung", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Verwaltung" })).toBeVisible();
+    for (const entry of ["Personen", "Stammdaten", "Wer ist wer", "Module", "Protokoll"]) await expect(side.getByRole("link", { name: entry, exact: true })).toBeVisible();
+    await side.getByRole("link", { name: "Verwaltung verlassen" }).click();
+    await expect(page).toHaveURL(/\/start$/);
+    await expect(side.getByRole("link", { name: "Training" })).toBeVisible();
 
     await page.getByRole("button", { name: "Abmelden" }).click();
     await login(page, users.parent);
@@ -46,7 +46,7 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
 
   test("Admin ändert die Vereinsfarbe: wirkt sofort, lässt sich rückgängig machen, ungültige Werte gehen nicht", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/auftritt");
     const box = page.getByRole("region", { name: "Vereinsfarbe" });
     const tint = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tint").trim().toUpperCase());
 
@@ -76,7 +76,7 @@ test.describe("Arbeitsplatz-Rahmen und Vereinsfarbe (M9)", () => {
 
   test("Logo und Akzentfarben: im Vereinskopf, am Handy, am Trikot und auf Papier, nicht auf Knöpfen", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/auftritt");
     const side = page.getByRole("complementary", { name: "Hauptnavigation" });
     const logo = side.locator("img");
     await expect(side).toBeVisible();

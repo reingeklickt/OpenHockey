@@ -1,0 +1,16 @@
+/* Modulliste der Verwaltung: Schalterzeile, daneben der Weg zur Seite des Moduls, Untermodule eingerückt. Nur Tokens. */
+.lead { margin: 0 0 var(--space-lg); color: var(--c-muted); }
+.area { margin: 0 0 var(--space-xl); }
+.title { font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--c-muted); margin: 0 0 var(--space-sm) var(--space-lg); }
+.module + .module { border-top: 1px solid var(--c-separator); }
+.line { position: relative; display: flex; align-items: stretch; }
+.line > :first-child { flex: 1; min-width: 0; }
+.line[data-sub] { padding-left: var(--space-xl); }
+.line[data-sub]::before { content: ""; position: absolute; top: 0; left: calc(var(--space-xl) + var(--space-lg)); right: 0; border-top: 1px solid var(--c-separator); }
+.fixed { display: flex; align-items: center; gap: var(--space-md); min-height: 52px; padding: var(--space-sm) var(--space-lg); }
+.main { flex: 1; min-width: 0; }
+.text { display: block; font-size: 14px; line-height: 1.45; color: var(--c-muted); }
+.open { flex: none; display: grid; place-items: center; width: 48px; color: var(--c-muted); border-left: 1px solid var(--c-separator); }
+@media (hover: hover) { .open:hover { background: color-mix(in srgb, var(--c-text) 4%, transparent); } }
+.open:focus-visible { outline: 3px solid var(--c-link); outline-offset: -3px; }
+.msg { padding: 0 var(--space-lg) var(--space-md); }

@@ -58,7 +58,7 @@ test.describe("QA Verwaltung", () => {
     await page.getByRole("group", { name: "Elternteil 2", exact: true }).getByRole("checkbox").check();
     const bar = page.getByRole("group", { name: "Sammelaktion" });
     for (const y of [0, 600]) {
-      await page.getByRole("heading", { name: "Personen" }).scrollIntoViewIfNeeded();
+      await page.getByRole("heading", { name: "Alle Personen" }).scrollIntoViewIfNeeded();
       await page.mouse.wheel(0, y);
       await expect(bar).toBeInViewport();
       const barBox = (await bar.boundingBox())!;

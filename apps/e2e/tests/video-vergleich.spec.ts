@@ -49,6 +49,7 @@ test.describe("Videovergleich", () => {
     await expect(stop).toBeVisible();
     // Einzeln angehalten: Solange eines läuft, hält die Taste an; stehen beide, startet sie beide mit einem Druck (Tastatur).
     await page.getByRole("button", { name: "Pause", exact: true }).first().click();
+    await expect(page.getByRole("button", { name: "Pause", exact: true })).toHaveCount(1); // Die Beschriftung folgt erst dem Ereignis des Players.
     await expect(stop).toBeVisible();
     await page.getByRole("button", { name: "Pause", exact: true }).click();
     const start = both.getByRole("button", { name: "Beide abspielen" });

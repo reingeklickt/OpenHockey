@@ -56,7 +56,13 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
   metaRef.current = onMeta;
 
   // M12: Treffer der Suche verlinken auf /admin?q=<E-Mail>; das Suchfeld übernimmt den Begriff einmal beim Öffnen.
-  useEffect(() => { const initial = new URLSearchParams(window.location.search).get("q"); if (initial) setQ(initial.slice(0, 200)); }, []);
+  // Aus „Rollen und Rechte“ kommt die Rolle mit (/admin?role=admin).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const initial = p.get("q"), r = p.get("role");
+    if (initial) setQ(initial.slice(0, 200));
+    if (r && ["admin", "squad_manager", "staff", "parent", "player"].includes(r)) setRole(r);
+  }, []);
   // Suche erst nach einer kurzen Pause, nicht bei jedem Buchstaben.
   useEffect(() => { const t = setTimeout(() => setQuery(q.trim()), 250); return () => clearTimeout(t); }, [q]);
 
@@ -188,7 +194,7 @@ export function PersonList({ teams, meId, reloadKey, onMeta }: {
                 <SrOnly>{tr("auswaehlen", { name: u.name })}</SrOnly>
               </label>
               <div className={s.itemMain}>
-                <span className={s.itemTitle}>{u.name}</span>
+                <a href={`/admin/${u.id}`} className={s.itemTitle}>{u.name}</a>
                 <span className={s.sub}>{u.email}</span>
                 {rolesOf(u) && <span className={s.sub}>{rolesOf(u)}</span>}
               </div>

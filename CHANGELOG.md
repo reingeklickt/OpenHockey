@@ -6,6 +6,13 @@ Eine Migration (0065) ergänzt nur eine Spalte für den Rollenwechsel im Testsys
 
 ### Neu
 - **Rollen wechseln im Testsystem**: Admins sehen in Testsystemen über jeder Seite, als wen sie gerade unterwegs sind, und wechseln ohne Passwort in eine andere Rolle und zurück. Nur mit `TEST_ROLE_SWITCH=1`, sonst gibt es die Funktion nicht. Anleitung: [docs/Teststack-Portainer.md](docs/Teststack-Portainer.md).
+- **Verwaltung des Vereins**: Admins haben einen eigenen Bereich „Verwaltung“ mit eigenem Menü. Die Startseite zeigt zuerst, was zu erledigen ist (zum Beispiel offene Löschanträge, abgelaufene Einladungen, Teams ohne Trainerstab), dann Zahlen und die letzten Änderungen.
+- **Module und Untermodule**: Alle Module stehen nach Bereichen geordnet, Zusammengehöriges als Untermodul unter seinem Hauptmodul (Video und Anschlüsse unter Spiele, Wellness und Belastung unter Fragebögen, Vitalwerte unter Leistungstests). Jedes Modul hat eine Seite mit Schalter, Einstellungen und seinen Seiten.
+- **Protokoll der Verwaltung**: Wer hat wann Rollen, Teams, Spieler, Module oder Einstellungen geändert, nach Bereich filterbar und als CSV. Nur für Admins; Zusagen, Anwesenheit, Gesundheits- und Leistungsdaten stehen nicht darin. Jeder Download wird selbst protokolliert.
+- **Seite je Person**: Konto, Rollen, Teams, Kinder, Gruppen und die letzten Änderungen an dieser Person an einer Stelle.
+
+### Geändert
+- „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
 
 ## [0.13.0] - 2027-01-01
 

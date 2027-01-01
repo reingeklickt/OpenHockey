@@ -67,7 +67,7 @@ test("Partnerseite: Ladefehler mit Ausweg, offene Einladung, späterer Beginn, L
   const { headers } = await context(page);
   const post = async (path: string, data: object) => (await created<{ id: string }>(await page.request.post(`/api${path}`, { headers, data }))).id;
   const put = async (moduleId: string, enabled: boolean) => {
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     const box = page.getByRole("checkbox", { name: new RegExp(`^${moduleId}`) });
     await expect(box).toBeVisible();
     if ((await box.isChecked()) !== enabled) await box.click();

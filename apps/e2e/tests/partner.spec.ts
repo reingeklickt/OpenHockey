@@ -16,7 +16,7 @@ test("M22: Partner anlegen, verknüpfen, einladen und mit Zugang beenden", async
   await login(page, users.admin);
   await page.goto("/partner");
   await expect(page.getByText(/Partner ist in deinem Verein ausgeschaltet/)).toBeVisible();
-  await page.goto("/einstellungen");
+  await page.goto("/verwaltung/module");
   const mods = [page.getByRole("checkbox", { name: /^Partner Externe/ }), page.getByRole("checkbox", { name: /^Gesundheit Verletzungen/ })];
   for (const mod of mods) { await mod.click(); await expect(mod).toBeChecked(); }
 
@@ -109,7 +109,7 @@ test("M22: Partner anlegen, verknüpfen, einladen und mit Zugang beenden", async
   const groups = await (await page.request.get("/api/groups")).json() as { groups: { id: string; name: string }[] };
   const physio = groups.groups.find((g) => g.name === "Physiotherapie")!;
   expect((await page.request.delete(`/api/groups/${physio.id}`)).ok()).toBe(true);
-  await page.goto("/einstellungen");
+  await page.goto("/verwaltung/module");
   for (const mod of mods) { await mod.click(); await expect(mod).not.toBeChecked(); }
   expect(errors).toEqual([]);
 });

@@ -34,7 +34,7 @@ test.describe("M21 Teil B: Vitalwerte und Testprogramme", () => {
 
   test("einschalten, einwilligen, Ruhepuls eintragen, Programm vorgewählt", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     const mod = page.getByRole("checkbox", { name: /^Körper- und Vitalwerte/ });
     await mod.click();
     await expect(mod).toBeChecked();
@@ -64,7 +64,7 @@ test.describe("M21 Teil B: Vitalwerte und Testprogramme", () => {
 
     await forgetSession(page);
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     await page.getByRole("checkbox", { name: /^Körper- und Vitalwerte/ }).click();
     await expect(page.getByRole("checkbox", { name: /^Körper- und Vitalwerte/ })).not.toBeChecked();
   });

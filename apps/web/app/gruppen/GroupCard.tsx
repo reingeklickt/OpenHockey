@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
@@ -208,7 +209,7 @@ function Members({ g, run }: { g: Group; run: Run }) {
             ))}
           </ul>
         )}
-        <p className={`${v.hint} ${s.memberHint}`}>{tr("neuePersonenLaedstDu")}{" "}<a href="/admin">{tr("verwaltung")}</a>{" "}{tr("einUndWaehlstDort")}</p>
+        <p className={`${v.hint} ${s.memberHint}`}>{tr("neuePersonenLaedstDu")}{" "}<Link href="/admin">{tr("verwaltung")}</Link>{" "}{tr("einUndWaehlstDort")}</p>
         <div className={v.two}>
           <SelectField label={tr("funktion")} value={fn} onChange={(e) => setFn(e.target.value)}>
             <option value="">{tr("ohneFunktion")}</option>

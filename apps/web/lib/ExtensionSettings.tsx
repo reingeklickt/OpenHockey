@@ -1,9 +1,10 @@
 "use client";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { Blocks } from "lucide-react";
 import { toLocale, type ExtensionAudience, type ExtensionScope } from "@openhockey/shared";
 import { api } from "./api";
-import { Actions, Button, Notice, Section, Toggle, useConfirm } from "./ui";
+import { Actions, Button, EmptyState, Loading, Notice, Section, Toggle, useConfirm } from "./ui";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 
@@ -15,7 +16,7 @@ interface Known {
 type Entry = Known | { key: string; installed: false; enabledAt: string };
 
 /** #56: Erweiterungen, die der Betreiber installiert hat. Der Admin sieht Lizenz, Datenzugriff und Löschfrist und schaltet je Verein ein. */
-export function ExtensionSettings({ onShown }: { onShown: (shown: boolean) => void }) {
+export function ExtensionSettings() {
   const t = useTranslations("erweiterungen");
   const locale = toLocale(useLocale());
   const confirm = useConfirm();
@@ -26,10 +27,9 @@ export function ExtensionSettings({ onShown }: { onShown: (shown: boolean) => vo
   const { fail } = loading;
   const load = useCallback(() => api<{ extensions: Entry[] }>("/club/extensions").then((r) => setRows(r.extensions)).catch(fail), [fail]);
   useEffect(() => { void load(); }, [load]);
-  const shown = !!rows?.length || !!loading.error;
-  useEffect(() => { onShown(shown); }, [shown, onShown]);
   if (loading.error) return <SectionLoadError title={t("titel")} load={loading} retry={load} />;
-  if (!rows?.length) return null;
+  if (!rows) return <Loading />;
+  if (!rows.length) return <EmptyState icon={Blocks}>{t("keineInstalliert")}</EmptyState>;
   const list = (scopes: ExtensionScope[]) => scopes.map((x) => t(`recht.${x.replace(":", "_") as "teams_read"}`)).join("; ");
   const reads = (e: Known) => (e.scopes.length ? `${t("liest", { liste: list(e.scopes) })}.` : t("liestNichts"));
 

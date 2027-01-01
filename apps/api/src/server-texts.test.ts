@@ -19,6 +19,7 @@ const NOT_MESSAGES = new Set(["diesem Verein", "ganzer Verein", "Deine Stimme", 
   "no key update", "key share", // Sperrarten der Datenbank
   // Nur auf der Kommandozeile (Testverein ausgeben)
   "Verein nicht gefunden.", "Tabelle {0} hat keinen Bezug zum Verein", "Der Verein hat Konten mit echten Adressen. Nur Testvereine lassen sich ausgeben.",
+  "Zeitpunkt (UTC)", "Time (UTC)", "Switched on", // Kopfzeile der Protokolldatei, dort je Sprache
   // Stehen in der Datei der Auskunft (Schlüssel und Texte dort sind nicht übersetzt)
   "Antworten auf Fragebögen zu Wellness und Belastung", "Protokoll der Zugriffe darauf"]);
 const GERMAN = /[äöüßÄÖÜ]|^[A-ZÄÖÜ][a-zäöüß]+[ ,:]|\b(nicht|bitte|kein|keine|nur|darf|ist|sind|oder|und|mit|für|ein|eine|der|die|das)\b/i;

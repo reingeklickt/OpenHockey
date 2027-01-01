@@ -24,7 +24,7 @@ Eine Erweiterung ist ein **eigenes Programm neben OpenHockey**. OpenHockey lädt
 3. Geheimnis erzeugen und dem Dienst dieselbe Datei geben: `openssl rand -hex 32 > extensions/<key>/secret`. Die Datei muss für den Nutzer im Container (Kennung 1000) lesbar sein: `chown 1000 extensions/<key>/secret && chmod 600 extensions/<key>/secret`.
 4. Den Dienst starten, zum Beispiel als weiteren Dienst in `docker-compose.override.yml`. Er erreicht OpenHockey im Compose-Netz unter `http://api:3001`. Eine Erweiterung auf einem anderen Server nutzt `https://<Adresse der App>/api/ext/v1`. **Diese Adresse ist also auch aus dem Internet erreichbar und nur durch das Geheimnis geschützt.** Ist es in falsche Hände geraten, sofort ein neues erzeugen und die API neu starten. Die Seite der Erweiterung braucht eine eigene HTTPS-Adresse.
 5. API neu starten: `docker compose restart api`. Im Protokoll steht, welche Erweiterungen geladen sind und warum eine nicht.
-6. Der Admin des Vereins schaltet sie unter **Einstellungen → Erweiterungen** ein und ergänzt Verarbeitungsverzeichnis, Datenschutzhinweise und Löschkonzept.
+6. Der Admin des Vereins schaltet sie unter **Verwaltung → Erweiterungen** ein und ergänzt Verarbeitungsverzeichnis, Datenschutzhinweise und Löschkonzept.
 
 Entfernen: erst in allen Vereinen ausschalten und warten, bis die Meldung angekommen ist, dann den Ordner löschen und die API neu starten.
 

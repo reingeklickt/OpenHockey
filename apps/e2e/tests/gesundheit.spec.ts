@@ -10,7 +10,7 @@ import { forgetSession, login, users } from "../helpers";
 test.describe("v0.9.0 Teil J: Gesundheit", () => {
   test("einschalten, einwilligen, Trainer sieht nur Spielfähigkeit", async ({ page }) => {
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     const mod = page.getByRole("checkbox", { name: /^Gesundheit Verletzungen/ });
     await mod.click();
     await expect(mod).toBeChecked();
@@ -57,7 +57,7 @@ test.describe("v0.9.0 Teil J: Gesundheit", () => {
 
     await forgetSession(page);
     await login(page, users.admin);
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module");
     await page.getByRole("checkbox", { name: /^Gesundheit Verletzungen/ }).click();
     await expect(page.getByRole("checkbox", { name: /^Gesundheit Verletzungen/ })).not.toBeChecked();
   });
