@@ -184,7 +184,7 @@ Oberfläche (CSS-Module und Tokens nach DESIGN.md, alle Texte in `de.json`/`en.j
 
 - **Dateianhänge an Absprachen** (D1, Nico 22.12.: nein): neuer Speicherweg mit Virenprüfung, Größenlimit, Rechten je Datei und Löschung; Vertragsoriginale
   gehören in die Ablage des Vereins. Später als eigene Tabelle ohne Verlust nachrüstbar.
-- **Beträge, Rechnungen, Sponsorenleistungen:** Kasse ist nicht OpenHockey; würde Aufbewahrungspflichten auslösen.
+- **Beträge, Rechnungen, Sponsorenleistungen:** Kasse ist nicht OpenHockey; würde Aufbewahrungspflichten auslösen. (Seit 01.01.2027 überholt: eigenes Modul, siehe [Finanzen-Plan](Finanzen-Plan.md).)
 - **Sponsorenlogos in der App oder im Spielbericht:** Markenrechte und Gestaltung, eigener Plan.
 - **Partner-Konten ohne Gruppe:** Zugang bleibt über Gruppe mit Rechten, eine einzige Rechte-Quelle.
 - **Video-Quelle, Maßnahmen-Unterkunft, Gegner als Partner:** je eine nullable Spalte später; jetzt kein Bedarf belegt. Gegner bleiben
