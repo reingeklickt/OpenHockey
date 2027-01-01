@@ -25,7 +25,10 @@ async function login(email: string) {
   return agent;
 }
 const userId = async (email: string) => (await db.select().from(s.users).where(eq(s.users.email, email)))[0]!.id;
-const log = (action: string, subject: object, at = new Date(), actorId: string | null = null) => db.insert(s.auditLog).values({ clubId, actorId, action, subject, at });
+/** Jeder Eintrag mindestens eine Millisekunde nach dem vorigen; bei gleicher Zeit entschiede sonst die zufällige ID über die Reihenfolge. */
+let lastAt = 0;
+const tick = () => new Date((lastAt = Math.max(lastAt + 1, Date.now())));
+const log = (action: string, subject: object, at = tick(), actorId: string | null = null) => db.insert(s.auditLog).values({ clubId, actorId, action, subject, at });
 
 beforeAll(async () => {
   const admin = createDb(URL.replace(/\/[^/]+$/, "/postgres"));
@@ -61,9 +64,9 @@ describe("Verwaltung", () => {
     await db.update(s.players).set({ anonymizedAt: new Date() }).where(eq(s.players.id, b!.id));
     for (const hidden of ["rsvp:answer", "health:record", "consent:answer", "privacy:export", "wellness:view"]) await log(hidden, { playerId: a!.id });
     await log("privacy:request", { playerId: a!.id, repeat: true });
-    await log("player:manage", { op: "update", playerId: a!.id, geheim: "Inhalt" }, new Date(), actor);
+    await log("player:manage", { op: "update", playerId: a!.id, geheim: "Inhalt" }, undefined, actor);
     await log("privacy:erase", { playerId: b!.id });
-    await log("role:manage", { op: "club-role:add", userId: person, role: "admin" }, new Date(), actor);
+    await log("role:manage", { op: "club-role:add", userId: person, role: "admin" }, undefined, actor);
     const r = await admin.get("/admin/audit").expect(200);
     const e = r.body.entries as AdminAuditEntry[];
     expect(e.map((x) => x.action)).toEqual(["role:manage", "privacy:erase", "player:manage"]);
