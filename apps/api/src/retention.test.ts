@@ -4,7 +4,7 @@ import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
 import { appModule } from "./app.module";
 import { loadConfig } from "./config";
@@ -65,6 +65,49 @@ describe("Löschfristen", () => {
     expect(await left(gone)).toEqual([0, 0, 0]);
     expect(await left(stays)).toEqual([1, 1, 1]);
     await db.delete(s.players).where(inArray(s.players.id, [gone, stays]));
+  });
+
+  it("#446: Notizen zu Teamwechseln früher anonymisierter Athleten gehen, in jedem Verein und auch bei ausgeschaltetem Modul; sonst ändert sich nichts", async () => {
+    const coach = (await userBy("trainer@dummy.test")).id;
+    const [foreign] = await db.select().from(s.clubs).where(ne(s.clubs.id, ids.clubId));
+    const [season] = await db.insert(s.seasons).values({ clubId: foreign!.id, name: "Reste", startDate: "2026-08-01", endDate: "2027-04-30" }).returning();
+    const foreignTeams = await db.insert(s.teams).values(["Alt 1", "Alt 2"].map((name) => ({ clubId: foreign!.id, seasonId: season!.id, name, ageGroup: "U11" }))).returning();
+    await db.insert(s.clubModules).values({ clubId: foreign!.id, moduleId: "transfers", enabled: false });
+    const day = daysAgo(40), players: string[] = [];
+    const mk = async (clubId: string, teams: [string, string], anonymizedAt: Date | null) => {
+      const [p] = await db.insert(s.players).values({ clubId, firstName: anonymizedAt ? "Gelöscht" : "Aktiv", lastName: "", birthDate: "2014-01-01", anonymizedAt }).returning();
+      players.push(p!.id);
+      await db.insert(s.teamMemberships).values({ playerId: p!.id, teamId: teams[1], validFrom: day, validTo: daysAgo(5) });
+      const row = { playerId: p!.id, fromTeamId: teams[0], toTeamId: teams[1], requestedBy: coach, decidedBy: coach, decidedAt: day, effectiveAt: day, createdAt: day };
+      await db.insert(s.transferRequests).values([
+        { ...row, status: "approved", note: "Kim Muster passt gut ins Team" },
+        { ...row, status: "rejected", note: "Kim Muster soll warten · Durch Saisonwechsel erledigt" },
+        { ...row, status: "rejected", note: "Durch Löschung erledigt" },
+        { ...row, status: "approved", note: null },
+      ]);
+      return p!.id;
+    };
+    const own: [string, string] = [ids.u11, ids.u13], other: [string, string] = [foreignTeams[0]!.id, foreignTeams[1]!.id];
+    const gone = [await mk(ids.clubId, own, daysAgo(10)), await mk(foreign!.id, other, daysAgo(10))];
+    await mk(ids.clubId, own, null); await mk(foreign!.id, other, null);
+    const state = async () => ({
+      requests: await db.select().from(s.transferRequests).where(inArray(s.transferRequests.playerId, players)).orderBy(s.transferRequests.id),
+      memberships: await db.select().from(s.teamMemberships).where(inArray(s.teamMemberships.playerId, players)).orderBy(s.teamMemberships.id),
+      people: await db.select().from(s.players).where(inArray(s.players.id, players)).orderBy(s.players.id),
+      log: (await db.select({ id: s.auditLog.id }).from(s.auditLog)).length,
+    });
+    const before = await state();
+    const first = await runRetention(db);
+    const after = await state();
+    expect(after).toEqual({ ...before, requests: before.requests.map((r) => (gone.includes(r.playerId) && r.note !== "Durch Löschung erledigt" ? { ...r, note: null } : r)) });
+    expect(first.transferNotes).toBe(4);
+    expect((await runRetention(db)).transferNotes).toBe(0); // zweiter Lauf, auch ein Bestand ohne betroffene Zeilen
+    expect(await state()).toEqual(after);
+    await db.delete(s.transferRequests).where(inArray(s.transferRequests.playerId, players));
+    await db.delete(s.teamMemberships).where(inArray(s.teamMemberships.playerId, players));
+    await db.delete(s.players).where(inArray(s.players.id, players));
+    await db.delete(s.teams).where(inArray(s.teams.id, other));
+    await db.delete(s.seasons).where(eq(s.seasons.id, season!.id));
   });
 
   it("Audit-Log: normale Einträge nach 365 Tagen weg, Nachweise bis Ende des 3. Folgejahres", async () => {

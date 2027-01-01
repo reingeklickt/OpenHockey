@@ -65,6 +65,10 @@ beforeAll(async () => {
   await old.db.insert(s.sessions).values({ userId: parent2, token: "alt", expiresAt: new Date("2030-01-01") });
   await old.db.insert(s.verifications).values({ identifier: "reset-password:alt", value: parent2, expiresAt: new Date("2030-01-01") });
   await old.db.insert(s.notifications).values({ clubId: ids.clubId, userId: parent2, kind: "event_created", payload: {} });
+  // #446: Gustav hat eine ältere Version vor der Sicherung anonymisiert, die Notiz am entschiedenen Antrag blieb stehen. Emil ist aktiv.
+  const [gustav] = await old.db.insert(s.players).values({ clubId: ids.clubId, firstName: "Gelöscht", lastName: "", birthDate: "2014-01-01", anonymizedAt: from }).returning();
+  pid.Gustav = gustav!.id;
+  for (const n of ["Gustav", "Emil"]) await old.db.insert(s.transferRequests).values({ playerId: pid[n]!, fromTeamId: ids.u11, toTeamId: ids.u13, requestedBy: parent2, status: "approved", decidedAt: from, note: `${n} wechselt` });
   await old.pool.end();
   await admin.pool.query(`create database ${BACKUP} template ${OLD}`); // die „Sicherung“
   await admin.pool.end();
@@ -101,7 +105,7 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
     const list = await exportList();
     const of = (type: string) => parseErasures(list).filter((e) => e.type === type).map((e) => e.id).sort();
     expect(of("audit")).toHaveLength(7);
-    expect(of("player")).toEqual([pid.Anna, pid.Ben].sort());
+    expect(of("player")).toEqual([pid.Anna, pid.Ben, pid.Gustav].sort());
     expect(of("account")).toEqual([parent, loner].sort());
     expect(of("consent")).toEqual([consent.carla, consent.david1, consent.orga, consent.finn].sort());
     expect(list).not.toMatch(/decline|status|Anna|dummy\.test|Knie/);
@@ -110,7 +114,7 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
   it("holt alles nach, mit ursprünglichem Zeitpunkt, und ändert beim zweiten Lauf nichts mehr", async () => {
     const list = await exportList();
     // Zwei Listen (abgebrochener Versuch plus neuer) werden aneinandergehängt.
-    expect(await applyErasures(backup.db, `${list}\n${list}\n`)).toEqual({ players: 2, accounts: 2, consents: 4, healthRecords: 1, assessments: 1, careerEntries: 1, careerSections: 1, addressEntries: 0, applications: 0 });
+    expect(await applyErasures(backup.db, `${list}\n${list}\n`)).toEqual({ players: 2, accounts: 2, consents: 4, healthRecords: 1, assessments: 1, careerEntries: 1, careerSections: 1, addressEntries: 0, transferNotes: 1, applications: 0 });
     for (const n of ["Anna", "Ben"]) expect(await player(backup.db, pid[n]!)).toMatchObject({ firstName: "Gelöscht", anonymizedAt: at });
     expect((await player(backup.db, pid.Emil!)).firstName).toBe("Emil");
     expect((await backup.db.select().from(s.users).where(eq(s.users.id, parent)))[0]).toMatchObject({ name: "Gelöschtes Konto", email: `deleted+${parent}@invalid` });
@@ -131,7 +135,18 @@ describe("Löschungen überstehen eine Wiederherstellung", () => {
     expect(proofs).toHaveLength(7);
     expect(proofs.every((p) => p.at.getTime() === at.getTime())).toBe(true);
     expect(proofs.find((p) => p.action === "account:delete")!.actorId).toBeNull();
-    expect(await applyErasures(backup.db, list)).toEqual({ players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, applications: 0 });
+    expect(await applyErasures(backup.db, list)).toEqual({ players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0, transferNotes: 0, applications: 0 });
+  });
+
+  it("#446: Notiz eines schon in der Sicherung anonymisierten Athleten ist vor dem Start der App weg, mit und ohne Löschliste", async () => {
+    const notes = async () => Object.fromEntries((await backup.db.select().from(s.transferRequests).where(inArray(s.transferRequests.playerId, [pid.Gustav!, pid.Emil!]))).map((r) => [r.playerId, [r.status, r.note]]));
+    const clean = { [pid.Gustav!]: ["approved", null], [pid.Emil!]: ["approved", "Emil wechselt"] };
+    expect(await notes()).toEqual(clean);
+    await backup.db.update(s.transferRequests).set({ note: "Gustav wechselt" }).where(eq(s.transferRequests.playerId, pid.Gustav!));
+    const lines: string[] = [];
+    expect(await main(null, { DATABASE_URL: url(BACKUP) }, (l) => lines.push(l))).toBe(0);
+    expect(await notes()).toEqual(clean);
+    expect(lines.join()).toContain("1 Notiz"); expect(lines.join()).not.toContain("Gustav");
   });
 
   it("alte Anmeldungen, Links und offene Mails leben nicht wieder auf", async () => {

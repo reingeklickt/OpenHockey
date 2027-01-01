@@ -4907,6 +4907,8 @@
       "gespeichertWird": "OpenHockey speichert nur die Kennung und die Adresse deines Kontos beim Anbieter. Der Anbieter erfährt, wann du dich hier anmeldest."
     },
     "nurPasswort": "Du bist mit dem Vereinskonto angemeldet ({anbieter}, bis {datum}). Diese Anmeldung gilt nur für diesen Verein. Was dein ganzes Konto betrifft, änderst du nach einer Anmeldung mit E-Mail und Passwort.",
+    "zweiterFaktorAuch": "Auch den zweiten Faktor richtest du so ein.",
+    "mitPasswort": "Abmelden und mit Passwort anmelden",
     "einrichten": {
       "titel": "Zugang beim Anbieter",
       "text": "Lege beim Anbieter eine eigene Anwendung für OpenHockey an, trage dort die Rücksprungadresse ein und übernimm die Angaben hierher. Die Schritte stehen in der Anleitung „Vereinskonto“.",

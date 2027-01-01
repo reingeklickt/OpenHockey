@@ -34,7 +34,8 @@ export function PrivacySettings({ me }: { me: Me }) {
       {error && <Notice tone="error">{error}</Notice>}
       {info && <Notice tone="success">{info}</Notice>}
       <PasswordOnly me={me} />
-      <Surface>
+      {/* Mit dem Vereinskonto bleibt ohne Kinder und Einwilligung nichts übrig: dann keine leere Karte. */}
+      {(!me.office || me.kids.length > 0 || loading.error || (consents?.text && consents.players.length > 0)) && <Surface>
         {loading.error && (
           <div className={s.part}>
             <h3>{t("einwilligung")}</h3>
@@ -116,7 +117,7 @@ export function PrivacySettings({ me }: { me: Me }) {
             </form>
           )}
         </div>}
-      </Surface>
+      </Surface>}
     </Section>
   );
 }
