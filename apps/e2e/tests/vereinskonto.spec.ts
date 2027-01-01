@@ -68,7 +68,9 @@ test.describe.serial("M26: Anmeldung mit dem Vereinskonto", () => {
     await section.getByRole("button", { name: "Verknüpfen" }).click();
     await expect(page.getByText(/ist jetzt mit trainer@verein\.example verknüpft/)).toBeVisible();
     expect(new URL(page.url()).search).toBe("");
-    await page.getByRole("link", { name: "Zu Mein Konto" }).click();
+    await page.reload(); // die Meldung ist verbraucht: kein falscher Fehler, sondern weiter zur Startseite
+    await expect(page).toHaveURL(/\/start$/);
+    await page.goto("/konto/sicherheit");
     await expect(section.getByText("Google Workspace: verknüpft mit trainer@verein.example")).toBeVisible();
     await shot(page, "konto");
 
@@ -106,6 +108,14 @@ test.describe.serial("M26: Anmeldung mit dem Vereinskonto", () => {
     await page.goto("/verwaltung/module/office_calendar");
     const box = page.getByRole("group", { name: "Google Workspace" });
     await expect(box.getByText("Nicht verbunden.")).toBeVisible();
+    // Ohne die Anmeldung führt die Seite zum Kalender, nicht zum Verknüpfen: Das gibt es dann nicht.
+    await page.goto("/verwaltung/module/office");
+    const access = page.getByRole("form", { name: "Google Workspace" });
+    await expect(access.getByRole("link", { name: "Zum Ausprobieren dein eigenes Konto verknüpfen" })).toBeVisible();
+    await switchModule(page, /^Anmeldung mit dem Vereinskonto/, false);
+    await expect(access.getByRole("link", { name: "Zum Ausprobieren dein eigenes Konto verknüpfen" })).toHaveCount(0);
+    await expect(page.getByLabel("Anmeldeseite eures Vereins")).toHaveCount(0);
+    await access.getByRole("link", { name: "Zum Vereinskalender" }).click();
     await person(page, { subject: "kalender", label: "kalender@verein.example", cancel: true });
     await box.getByRole("button", { name: "Kalender verbinden" }).click();
     await expect(page.getByText("Die Anmeldung beim Anbieter wurde abgebrochen.")).toBeVisible();
@@ -129,7 +139,10 @@ test.describe.serial("M26: Anmeldung mit dem Vereinskonto", () => {
     await box.getByRole("button", { name: "Jetzt abgleichen" }).click();
     await expect(box.getByText(/Google Workspace nimmt den Zugang nicht mehr an/)).toBeVisible();
     await shot(page, "kalender-stoerung");
-    await remote({ refuse: false });
+    await remote({ refuse: false, drop: true });
+    await box.getByRole("button", { name: "Jetzt abgleichen" }).click();
+    await expect(box.getByText(/Den Kalender von OpenHockey gibt es bei Google Workspace nicht mehr/)).toBeVisible();
+    await expect(box.getByText(/im Kalender\./)).toHaveCount(0);
     await box.getByRole("button", { name: "Neu verbinden" }).click();
     await page.getByRole("link", { name: "Zum Vereinskalender" }).click();
     await expect(box.getByText(/nimmt den Zugang nicht mehr an/)).toHaveCount(0);
@@ -141,6 +154,7 @@ test.describe.serial("M26: Anmeldung mit dem Vereinskonto", () => {
     expect((await remote()).calendars).toHaveLength(0);
     await page.goto("/verwaltung/module");
     await switchModule(page, /^Vereinskalender beim Anbieter/, false);
+    await switchModule(page, /^Anmeldung mit dem Vereinskonto/, true);
   });
 
   test("Admin entfernt den Zugang, danach ist der Knopf weg", async ({ page }) => {

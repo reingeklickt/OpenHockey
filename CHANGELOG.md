@@ -22,6 +22,7 @@ Vier Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem
 - **Athlet statt Spieler**: In der Oberfläche, in Mails, Ausdrucken, Hilfetexten und Anleitungen heißt es jetzt „Athlet“ (englisch „athlete“), zum Beispiel Athletenprofil und Athletenkonto. Feste Begriffe wie Spielerpass und Feldspieler bleiben, ebenso Links und die Spalte `spieler_id` in CSV-Dateien. In heruntergeladenen CSV- und Excel-Listen heißen die Spalten „Athlet“ und „E-Mail Athletenkonto“. Die Einwilligungstexte für Wellness und Video haben deshalb eine neue Fassung; erteilte Einwilligungen gelten weiter.
 
 ### Behoben
+- **Modulseiten auf Englisch**: Die Überschrift steht beim Laden nicht mehr kurz auf Deutsch da.
 - **Belastung im Team am Handy**: Das Verhältnis steht wieder ohne seitliches Rollen neben dem Namen. Der seit 0.13.0 längere Grund darunter schob es aus dem Bild.
 - **Leistungstests im Athletenprofil am Handy**: Der Wert steht in der Tabelle neben dem Testtag im Bild, lange Namen von Testtagen brechen um.
 - **Nach einem Rückweg auf eine ältere Version**: Wurde dort ein Athlet anonymisiert, löscht OpenHockey Spielerpass, Karriere und eingelesene Karrieredateien jetzt nach. Bisher blieben sie in der Datenbank, und die Passnummer galt als vergeben.
