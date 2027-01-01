@@ -39,9 +39,10 @@ export const PAYMENT_DAYS = [0, 7, 14, 30, 60] as const;
  * zählt als Tausenderpunkt; die Oberfläche zeigt dann die Lesart. `null`: kein gültiger Betrag.
  */
 export function parseMoney(input: string): { cents: number; ambiguous: boolean } | null {
-  const m = /^([-−])?\s*([\d.,\s']+?)\s*(?:€|EUR)?$/i.exec(input.trim());
+  // Leerraum zuerst weg: So bleibt das Muster eindeutig, und lange Eingaben brauchen nicht quadratisch viel Zeit.
+  const m = /^([-−])?([\d.,]+)(?:€|EUR)?$/i.exec(input.replace(/[\s']/g, ""));
   if (!m) return null;
-  const s = m[2]!.replace(/[\s']/g, "");
+  const s = m[2]!;
   let whole: string, frac = "", ambiguous = false;
   if (/^\d+$/.test(s)) whole = s;
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) { whole = s.replace(/\./g, ""); ambiguous = true; }

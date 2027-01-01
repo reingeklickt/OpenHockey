@@ -16,6 +16,11 @@ describe("Beträge lesen und schreiben", () => {
     expect(parseMoney("1.234")).toEqual({ cents: 123400, ambiguous: true });
     expect(parseMoney("1.234,00")!.ambiguous).toBe(false);
   });
+  it("bleibt auch bei langen Eingaben schnell", () => {
+    const start = performance.now();
+    for (const c of ["\t", "1", " 1", "'"]) expect(parseMoney(`1${c.repeat(100_000)}x`)).toBeNull();
+    expect(performance.now() - start).toBeLessThan(500);
+  });
   it("schreibt zwei Nachkommastellen und ein echtes Minus", () => {
     expect(formatMoney(123450).replace(/\s/g, " ")).toBe("1.234,50 €");
     expect(formatMoney(-500).replace(/\s/g, " ")).toBe("−5,00 €");
