@@ -71,12 +71,13 @@ export class OfficeSettingsController {
     const a = this.admin(req);
     const rows = await this.db.select().from(s.officeAccounts).where(eq(s.officeAccounts.clubId, a.clubId));
     const links = await this.db.select({ provider: s.officeIdentities.provider, n: count() }).from(s.officeIdentities).where(eq(s.officeIdentities.clubId, a.clubId)).groupBy(s.officeIdentities.provider);
+    const calendars = await this.db.select({ provider: s.officeCalendars.provider }).from(s.officeCalendars).where(eq(s.officeCalendars.clubId, a.clubId));
     return {
       redirectUri: officeRedirectUri(this.cfg.WEB_URL),
       signInUrl: `${this.cfg.WEB_URL.replace(/\/+$/, "")}/?verein=${a.clubId}`,
       providers: OFFICE_PROVIDERS.map((id) => {
         const r = rows.find((x) => x.provider === id);
-        return { id, name: OFFICE_NAMES[id], account: r ? { directory: r.directory, clientId: r.clientId, secretExpiresOn: r.secretExpiresOn, contractOn: r.contractOn, updatedAt: r.updatedAt } : null, linked: links.find((x) => x.provider === id)?.n ?? 0 };
+        return { id, name: OFFICE_NAMES[id], account: r ? { directory: r.directory, clientId: r.clientId, secretExpiresOn: r.secretExpiresOn, contractOn: r.contractOn, updatedAt: r.updatedAt } : null, linked: links.find((x) => x.provider === id)?.n ?? 0, calendar: calendars.some((x) => x.provider === id) };
       }),
     };
   }
@@ -94,9 +95,10 @@ export class OfficeSettingsController {
     await writeWithAudit(this.db, a, "club:settings", { op: "office", provider, directory, contractOn: v.contractOn }, async (tx) => {
       const [old] = await tx.select().from(t).where(here).for("update");
       if (!old && !v.clientSecret) throw invalidInput("Bitte das Client-Geheimnis eintragen.");
-      // Andere Domain oder anderes Verzeichnis: Die alten Kennungen gehören nicht mehr zum Verein. Verknüpfungen und ihre Sitzungen enden.
+      // Andere Domain oder anderes Verzeichnis: Die alten Kennungen gehören nicht mehr zum Verein. Verknüpfungen und ihre Sitzungen enden, der Vereinskalender wird getrennt.
       if (old && old.directory !== directory) {
         await tx.delete(s.officeIdentities).where(and(eq(s.officeIdentities.clubId, a.clubId), eq(s.officeIdentities.provider, provider)));
+        await tx.delete(s.officeCalendars).where(and(eq(s.officeCalendars.clubId, a.clubId), eq(s.officeCalendars.provider, provider)));
       }
       await tx.delete(s.officeStates).where(and(eq(s.officeStates.clubId, a.clubId), eq(s.officeStates.provider, provider)));
       const set = { directory, clientId: v.clientId, secretExpiresOn: v.secretExpiresOn ?? null, contractOn: v.contractOn, updatedAt: new Date(), updatedBy: a.userId,

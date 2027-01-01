@@ -242,6 +242,13 @@ export const MODULES = {
     parent: "office",
     tables: ["office_identities", "office_states", "office_pending_sign_ins"],
   },
+  office_calendar: {
+    name: "Vereinskalender beim Anbieter",
+    description: "OpenHockey legt im Google- oder Microsoft-Kalender des Vereins einen eigenen Kalender an und hält dort die Termine aller Teams aktuell. Ohne Namen, Notizen und Zusagen.",
+    default: false,
+    parent: "office",
+    tables: ["office_calendars", "office_calendar_events"],
+  },
   scouting: { area: "sport", name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;
 

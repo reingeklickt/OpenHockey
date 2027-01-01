@@ -2,10 +2,11 @@ import "reflect-metadata";
 import { createHash, createHmac, createSign, generateKeyPairSync } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Test } from "@nestjs/testing";
 import type { INestApplication, Type } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { ModulesContainer } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -20,7 +21,7 @@ import { removeFromClub } from "./club-leave";
 import { loadConfig } from "./config";
 import { ACCOUNT_KEY } from "./module-key";
 import { NotificationWorker } from "./notifications";
-import { sweepOffice } from "./office";
+import { logOfficeProblem, sweepOffice } from "./office";
 import { anonymizeAccount } from "./privacy.controller";
 import { setupApp } from "./setup";
 
@@ -486,6 +487,16 @@ describe("Aufräumen", () => {
   });
   it("die Datenbank lässt keine halbe Begrenzung zu", async () => {
     await expect(db.update(s.sessions).set({ officeExpiresAt: new Date() }).where(and(sql`true`))).rejects.toThrow();
+  });
+});
+
+describe("Protokoll des Servers", () => {
+  it("nennt bei Datenbankfehlern keine Werte der Abfrage", async () => {
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    try {
+      await db.execute(sql`select ${"person@verein.example"}::int`).catch(logOfficeProblem);
+      expect(warn.mock.calls).toEqual([["DrizzleQueryError"]]);
+    } finally { warn.mockRestore(); }
   });
 });
 

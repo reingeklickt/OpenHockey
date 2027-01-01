@@ -75,6 +75,7 @@ export async function anonymizeAccount(tx: Tx, uid: string, now: Date) {
   await tx.delete(s.officeIdentities).where(eq(s.officeIdentities.userId, uid)); // M26
   await tx.delete(s.officeStates).where(eq(s.officeStates.userId, uid));
   await tx.update(s.officeAccounts).set({ updatedBy: null }).where(eq(s.officeAccounts.updatedBy, uid));
+  await tx.update(s.officeCalendars).set({ connectedBy: null }).where(eq(s.officeCalendars.connectedBy, uid));
   await tx.update(s.fitnessConnections).set({ connectedBy: null }).where(eq(s.fitnessConnections.connectedBy, uid));
   await tx.update(s.clubExtensions).set({ enabledBy: null }).where(eq(s.clubExtensions.enabledBy, uid));
   await tx.delete(s.extensionLaunches).where(eq(s.extensionLaunches.userId, uid));
@@ -471,6 +472,8 @@ export class PrivacyController {
     // M26: Verknüpfungen mit dem Vereinskonto, samt der Kennung beim Anbieter.
     const officeAccounts = await this.db.select({ club: s.clubs.name, provider: s.officeIdentities.provider, account: s.officeIdentities.label, providerUserId: s.officeIdentities.subject, linkedAt: s.officeIdentities.linkedAt, lastUsedAt: s.officeIdentities.lastUsedAt })
       .from(s.officeIdentities).innerJoin(s.clubs, eq(s.clubs.id, s.officeIdentities.clubId)).where(eq(s.officeIdentities.userId, uid));
+    const officeCalendars = await this.db.select({ club: s.clubs.name, provider: s.officeCalendars.provider, account: s.officeCalendars.accountLabel, connectedAt: s.officeCalendars.connectedAt })
+      .from(s.officeCalendars).innerJoin(s.clubs, eq(s.clubs.id, s.officeCalendars.clubId)).where(eq(s.officeCalendars.connectedBy, uid));
     const consentsGiven = await this.db.select({ forFirstName: s.players.firstName, purpose: s.consents.purpose, textVersion: s.consents.textVersion, grantedAt: s.consents.grantedAt, revokedAt: s.consents.revokedAt })
       .from(s.consents).innerJoin(s.players, eq(s.players.id, s.consents.playerId)).where(eq(s.consents.guardianUserId, uid));
     const auditEvents = await this.db.select({ action: s.auditLog.action, at: s.auditLog.at }).from(s.auditLog).where(eq(s.auditLog.actorId, uid)).orderBy(desc(s.auditLog.at)).limit(EXPORT_LIMIT);
@@ -504,7 +507,7 @@ export class PrivacyController {
       playerAccount: ownPlayers.map(({ club, firstName, lastName }) => ({ club, firstName, lastName })), parentAccess,
       exportedAt: new Date(),
       account: { name: u!.name, email: u!.email, createdAt: u!.createdAt, notifyEmail: u!.notifyEmail, notifyPush: u!.notifyPush, twoFactorEnabled: u!.twoFactorEnabled },
-      clubRoles: roles, staff, groups, children, contacts, partnerContacts, addressBook, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, officeAccounts, consentsGiven, auditEvents,
+      clubRoles: roles, staff, groups, children, contacts, partnerContacts, addressBook, helperSignups, carpoolsOffered, rsvpsAnswered, pushDevices, calendarFeeds, officeAccounts, officeCalendars, consentsGiven, auditEvents,
       announcementsSent, announcementsRead, pollAnswers, exercisesAuthored, attendanceRecorded,
     });
   }

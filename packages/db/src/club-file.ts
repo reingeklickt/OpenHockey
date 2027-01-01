@@ -52,6 +52,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   connections: "geheime Zugangsdaten", connection_team_links: "Anschlüsse richtet der Verein selbst ein", connection_game_links: "Anschlüsse richtet der Verein selbst ein",
   club_extensions: "Erweiterungen bestätigt der Verein selbst", extension_launches: "Anmeldung", extension_events: "Postausgang",
   office_accounts: "geheime Zugangsdaten", office_identities: "Anmeldung", office_states: "Anmeldung", office_pending_sign_ins: "Anmeldung",
+  office_calendars: "geheime Zugangsdaten", office_calendar_events: "Kennungen beim Anbieter",
   load_settings: "Belastung (nur mit Einwilligung)",
   club_logos: "Dateien", exercise_images: "Dateien", videos: "Dateien", video_analyses: "Video", video_reviews: "Video", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
   video_clips: "Video", video_playlists: "Video", video_playlist_items: "Video", video_comments: "Video", video_shares: "Video",

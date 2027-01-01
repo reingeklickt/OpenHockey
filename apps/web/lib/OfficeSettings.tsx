@@ -10,7 +10,7 @@ import { Actions, Button, Field, Notice, Section, Surface, useConfirm, useToast 
 import s from "../app/verwaltung.module.css";
 
 interface Account { directory: string; clientId: string; secretExpiresOn: string | null; contractOn: string; updatedAt: string }
-interface Provider { id: OfficeProviderId; name: string; account: Account | null; linked: number }
+interface Provider { id: OfficeProviderId; name: string; account: Account | null; linked: number; calendar: boolean }
 interface Info { redirectUri: string; signInUrl: string; providers: Provider[] }
 
 const GUIDE = "https://github.com/reingeklickt/OpenHockey/blob/main/docs/Vereinskonto.md";
@@ -54,8 +54,8 @@ function ProviderForm({ provider: p, onChange }: { provider: Provider; onChange:
   async function save(f: FormData) {
     const v = (k: string) => String(f.get(k) ?? "").trim();
     // Anderes Verzeichnis löst alle Verknüpfungen: vorher fragen.
-    if (a && p.linked > 0 && officeDirectory(p.id, v("directory")) !== a.directory
-      && !(await confirm({ title: t("wechselTitel"), message: t("wechselText", { n: p.linked }), confirm: t("speichern"), danger: true }))) return;
+    if (a && (p.linked > 0 || p.calendar) && officeDirectory(p.id, v("directory")) !== a.directory
+      && !(await confirm({ title: t("wechselTitel"), message: [p.linked > 0 && t("wechselText", { n: p.linked }), p.calendar && t("kalenderEndet")].filter(Boolean).join(" "), confirm: t("speichern"), danger: true }))) return;
     await run(() => api<Info>(path, { method: "PUT", body: { directory: v("directory"), clientId: v("clientId"), contractOn: v("contractOn"), secretExpiresOn: v("secretExpiresOn") || null, ...(v("clientSecret") ? { clientSecret: v("clientSecret") } : {}) } }), t("gespeichert"));
   }
   return (
@@ -74,7 +74,7 @@ function ProviderForm({ provider: p, onChange }: { provider: Provider; onChange:
         <Actions>
           <Button variant="primary" type="submit" isDisabled={busy}>{t("speichern")}</Button>
           {a && <Button variant="danger" isDisabled={busy} onPress={async () => {
-            if (await confirm({ title: t("entfernenTitel", { anbieter: p.name }), message: t("entfernenText"), confirm: t("entfernen"), danger: true })) await run(() => api<Info>(path, { method: "DELETE" }), t("entfernt"));
+            if (await confirm({ title: t("entfernenTitel", { anbieter: p.name }), message: [t("entfernenText"), p.calendar && t("kalenderEndet")].filter(Boolean).join(" "), confirm: t("entfernen"), danger: true })) await run(() => api<Info>(path, { method: "DELETE" }), t("entfernt"));
           }}>{t("entfernen")}</Button>}
         </Actions>
         {a && p.linked === 0 && <p className={s.hint}><Link href="/konto/sicherheit">{t("probe")}</Link></p>}

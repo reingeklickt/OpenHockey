@@ -5,6 +5,7 @@ import type { Me } from "../../lib/api";
 import type { NavLabel } from "../../lib/shell/nav";
 import { ConnectionSettings } from "../../lib/ConnectionSettings";
 import { FitnessProviders } from "../../lib/FitnessProviders";
+import { OfficeCalendar } from "../../lib/OfficeCalendar";
 import { OfficeSettings } from "../../lib/OfficeSettings";
 import { ReminderSettings, VenueSettings, WellnessSettings } from "./einstellungen";
 import { MemberModuleSettings } from "./mitglieder";
@@ -50,6 +51,7 @@ export const MODULE_ADMIN: Record<ModuleId, ModuleAdmin> = {
   partners: { pages: [{ href: "/partner", label: "partner", show: (m) => !!m.canViewPartners }] },
   assessments: { pages: [{ href: "/einschaetzungen", label: "einschaetzungen" }] },
   office: { settings: () => <OfficeSettings /> },
+  office_calendar: { settings: () => <OfficeCalendar /> },
   office_login: { pages: [{ href: "/konto/sicherheit", label: "vereinskonto" }] },
   scouting: {},
   members: { settings: () => <MemberModuleSettings />, pages: [{ href: "/mitglieder", label: "mitglieder", show: (m) => !!m.canViewMembers }] },

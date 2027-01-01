@@ -66,6 +66,7 @@
       "erweiterungenVerwalten": "Extensions",
       "testverein": "Test club",
       "vereinskonto": "Club account",
+      "vereinskalender": "Club calendar",
       "mitglieder": "Members"
     },
     "zweiterFaktorFehlt": "Your club has turned on areas with sensitive data. Some of your permissions are paused until your account has a second factor.",
@@ -3886,6 +3887,7 @@
       "erweiterungenVerwalten": "Add-ons installed by the operator",
       "testverein": "Create a club with test data next to your own",
       "vereinskonto": "Connect Google Workspace or Microsoft 365",
+      "vereinskalender": "Events of all teams in the club's Google or Microsoft calendar",
       "mitglieder": "Address book with memberships, families, donors and sponsors"
     }
   },
@@ -4744,6 +4746,8 @@
       "privacy_erase_bulk": "Former athletes anonymised {count, plural, one {(1 athlete)} other {({count} athletes)}}",
       "club_settings_office": "Club account access saved",
       "club_settings_office_remove": "Club account access removed",
+      "club_settings_office_calendar_connect": "Club calendar connected",
+      "club_settings_office_calendar_remove": "Club calendar disconnected",
       "member_manage_entry_create": "Entry created",
       "member_manage_entry_update": "Entry changed",
       "member_manage_membership_add": "Membership entered",
@@ -4876,7 +4880,38 @@
       "entfernen": "Remove access",
       "entfernt": "Removed.",
       "entfernenTitel": "Remove {anbieter}?",
-      "entfernenText": "All links with this provider are deleted and sessions opened with it end immediately. The accounts and passwords in OpenHockey stay."
+      "entfernenText": "All links with this provider are deleted and sessions opened with it end immediately. The accounts and passwords in OpenHockey stay.",
+      "kalenderEndet": "The connected club calendar is disconnected; its events stay there."
+    },
+    "kalender": {
+      "titel": "Calendar at the provider",
+      "text": "OpenHockey creates its own calendar in the club's account and updates it every five minutes. You decide at the provider who can see it. Use a shared club account for this, not a personal one.",
+      "anleitung": "Open guide",
+      "inhalt": "Type, team, time and place are sent, plus a link to the event. Never names, notes or replies. Events only for subgroups or nominated athletes are left out. Changes made in that calendar have no effect on OpenHockey. If you switch the module off, the last state stays there.",
+      "ohneZugang": "OpenHockey first needs the access at the provider.",
+      "zumZugang": "Enter access",
+      "nichtVerbunden": "Not connected.",
+      "verbunden": "Connected to {konto} since {datum}.",
+      "ohneAdresse": "a club account",
+      "stand": "Last updated: {zeit}. {n, plural, =0 {No events yet} one {One event} other {# events}} in the calendar.",
+      "nochNie": "The first update starts within the next few minutes.",
+      "offen": "{n, plural, one {One event follows} other {# events follow}} in the next runs.",
+      "stoerung": {
+        "reauth": "{anbieter} no longer accepts the access. The last state stays there until you connect again.",
+        "unavailable": "{anbieter} cannot be reached right now. OpenHockey keeps trying by itself.",
+        "gone": "The OpenHockey calendar at {anbieter} no longer exists. Connect again to create a new one."
+      },
+      "verbinden": "Connect calendar",
+      "neuVerbinden": "Connect again",
+      "jetzt": "Update now",
+      "trennen": "Disconnect",
+      "loeschen": "Disconnect and delete calendar",
+      "trennenTitel": "Disconnect the calendar at {anbieter}?",
+      "trennenBehalten": "The events stay in the calendar, but OpenHockey no longer changes them.",
+      "trennenLoeschen": "OpenHockey deletes its calendar at the provider with all entries, including any that someone added there by hand.",
+      "getrennt": "Disconnected.",
+      "fertig": "The calendar is connected to {konto}. The events appear there within the next few minutes.",
+      "zurueck": "To the club calendar"
     }
   },
   "mitglieder": {

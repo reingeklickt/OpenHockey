@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Drei Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem, 0066 legt die Tabellen für das Vereinskonto an, 0067 die Tabellen für das Adressbuch an. Vorhandene Daten ändern sie nicht.
+Vier Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem, 0066 legt die Tabellen für das Vereinskonto an, 0067 die Tabellen für das Adressbuch, 0068 die Tabellen für den Vereinskalender. Vorhandene Daten ändern sie nicht.
 
 ### Neu
 - **Mitglieder und Adressen**: Ein Adressbuch für Mitglieder, Sorgeberechtigte, Spender, Sponsoren und Lieferanten (Modul, Standard aus). Je Person stehen Mitgliedschaften mit Beginn, Art und Ende, Abteilungen, Kennzeichen, Familie und eigene Felder des Vereins; Mitgliedsnummern vergibt OpenHockey fortlaufend. Ein Mitglied lässt sich mit einem Athleten im Kader verknüpfen, Name und Geburtsdatum stehen dann nur einmal da. Sehen und ändern dürfen es nur Admins und Personen mit dem neuen Recht dazu, beide mit zweitem Faktor. Ein Jahr nach dem Austritt löscht OpenHockey den Eintrag von selbst. Import, Export, Mitgliederbereich, Aufnahmeantrag und Zahlen folgen.
@@ -13,6 +13,7 @@ Drei Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem
 - **Protokoll der Verwaltung**: Wer hat wann Rollen, Teams, Spieler, Module oder Einstellungen geändert, nach Bereich filterbar und als CSV. Nur für Admins; Zusagen, Anwesenheit, Gesundheits- und Leistungsdaten stehen nicht darin. Einladungen stehen mit dem eingetragenen Namen darin. Jeder Download wird selbst protokolliert.
 - **Seite je Person**: Konto, Rollen, Teams, Kinder, Gruppen und die letzten Änderungen an dieser Person an einer Stelle.
 - **Anmeldung mit dem Vereinskonto**: Vereine mit Google Workspace oder Microsoft 365 schalten das neue Modul „Vereinskonto“ ein (Standard aus). Wer dort ein Konto hat, verknüpft es unter „Mein Konto“ und meldet sich damit an. Das gilt nur für diesen Verein und 24 Stunden, der zweite Faktor bleibt, das Passwort auch. Mit echten Konten der Anbieter noch nicht erprobt. Anleitung: [docs/Vereinskonto.md](docs/Vereinskonto.md).
+- **Vereinskalender bei Google Workspace oder Microsoft 365**: OpenHockey legt dort auf Wunsch einen eigenen Kalender an und hält die Termine aller Teams aktuell, ohne Namen, Notizen und Zusagen (Untermodul, Standard aus). Mit echten Konten der Anbieter noch nicht erprobt. Anleitung: [docs/Vereinskonto.md](docs/Vereinskonto.md#5-vereinskalender).
 - **Mailversand über Google Workspace**: Anleitung in [docs/Betrieb.md](docs/Betrieb.md#google-workspace-einrichten).
 
 ### Geändert

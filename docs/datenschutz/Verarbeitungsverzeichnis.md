@@ -246,6 +246,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Betreiber der Erweiterung (siehe Dienstleister.md).
 - **Frist:** in OpenHockey Meldungen höchstens 30 Tage; in der Erweiterung nach deren Angabe [Tage].
 
+## 6b. Vereinskalender beim Anbieter (M26, Modul Standard aus)
+
+- **Zweck:** Termine aller Teams im Google- oder Microsoft-Kalender des Vereins.
+- **Betroffene:** die Person, mit deren Konto der Admin verbindet; empfohlen ist ein Funktionskonto.
+- **Daten:** Kennung und Adresse dieses Kontos, wer wann verbunden hat, dauerhafter Zugang (verschlüsselt). Übertragen werden nur Art, Team, Zeit, Ort und Link der Termine. Ort ist Freitext: Dort keine Namen eintragen.
+- **Rechtsgrundlage (Vorschlag):** Art. 6 Abs. 1 lit. f DSGVO (einheitlicher Kalender des Vereins).
+- **Empfänger:** der Anbieter als Auftragsverarbeiter des Vereins; dort alle, denen der Verein den Kalender freigibt.
+- **Frist:** bis zum Trennen oder Entfernen des Zugangs.
+
 ## 7. Auskunft, Löschung und Einwilligung
 
 - **Zweck:** Betroffenenrechte (Art. 15, 17 DSGVO) und Einwilligungen des Vereins (z. B. Fotos) verwalten.
