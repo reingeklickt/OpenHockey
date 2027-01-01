@@ -11,7 +11,7 @@ select jsonb_build_object('type', 'consent', 'id', id, 'at', revoked_at) from co
 select jsonb_build_object('type', 'audit', 'id', id, 'clubId', club_id, 'actorId', actor_id, 'at', at, 'action', action,
   'subject', jsonb_strip_nulls(jsonb_build_object('playerId', subject->'playerId', 'players', subject->'players', 'userId', subject->'userId',
     'recordId', subject->'recordId', 'assessmentId', subject->'assessmentId', 'entryId', subject->'entryId', 'careerSectionId', subject->'careerSectionId', 'op', subject->'op',
-    'addressEntryId', subject->'addressEntryId', 'keptEntryId', subject->'keptEntryId', 'keptEntryIds', subject->'keptEntryIds')))
+    'addressEntryId', subject->'addressEntryId')))
 from audit_log
 where not subject ? 'redacted' and (
   (action = 'privacy:erase' and subject->>'op' is distinct from 'decline')

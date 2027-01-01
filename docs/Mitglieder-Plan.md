@@ -201,7 +201,7 @@ Belege für Beiträge (§ 147 AO) gehören in das spätere Modul und behalten do
   und `erasures-apply.ts` geben die Kennung weiter und löschen den Eintrag erneut. Was der Löschlauf löscht, holt der nächste Lauf von selbst nach.
 - **Spieler anonymisieren** ist bei verknüpftem Eintrag eine ausdrückliche Wahl: „nur sportliche Daten, Mitgliedschaft bleibt“ (Name und Geburtsdatum gehen vorher an den Eintrag, der Verweis wird gelöst)
   oder „ganze Person“ (Eintrag geht mit). Ein Löschantrag nach Art. 17 wählt „ganze Person“ vor. Die Wahl steht im Nachweis (`keptEntryId` oder `addressEntryId`); nach einer
-  Wiederherstellung gilt die Wahl, nicht der Zustand der Sicherung.
+  Wiederherstellung gilt die Wahl, nicht der Zustand der Sicherung: Der Eintrag wird nur gelöscht, wenn ein Nachweis ihn mit `addressEntryId` nennt.
 - **Konto löschen** und **„aus dem Verein entfernen“** leeren `user_id` am Eintrag (F4).
 - Löschkonzept, Verzeichnis, TOM und die Vorlage der Datenschutzhinweise bekommen je Teil ihre Zeilen; `docs-sync.test.ts` prüft die Fristen.
 
@@ -222,7 +222,7 @@ nicht, ob jemand austreten darf (§ 39 BGB); „ablehnen“ gibt es beim Austrit
 Kontakt ebenfalls ändern. Austritt und Mitgliedsart beantragen bis 18 nur die gesetzlichen Vertreter.
 
 **Getrennte Eltern:** Haben Sorgeberechtigte verschiedene Anschriften, sieht jede Person beim Kind nur ihre eigene, die des Kindes erscheint als „hinterlegt“. Die Geschäftsstelle kann das je Kind
-auch bei gleicher Anschrift setzen (`hide_address`). Das verhindert, dass ein Umzug ungewollt bekannt wird.
+auch bei gleicher Anschrift setzen (`hide_address`). Seit Teil A gilt das schon für die Auskunft, die Eltern zum Kind herunterladen. Das verhindert, dass ein Umzug ungewollt bekannt wird.
 
 ### Aufnahmeantrag (Teil D)
 

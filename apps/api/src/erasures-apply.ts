@@ -27,8 +27,7 @@ const line = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("audit"), id: uuid, clubId: uuid, actorId: uuid.nullable(), at,
     action: z.enum(["privacy:erase", "account:delete", "account:deactivate", "health:record", "assessment:manage", "career:edit"]),
-    subject: z.object({ playerId: uuid.optional(), players: z.array(uuid).optional(), userId: uuid.optional(), recordId: uuid.optional(), assessmentId: uuid.optional(), entryId: uuid.optional(), careerSectionId: uuid.optional(), op: z.string().optional(),
-      addressEntryId: uuid.optional(), keptEntryId: uuid.optional(), keptEntryIds: z.array(uuid).optional() }),
+    subject: z.object({ playerId: uuid.optional(), players: z.array(uuid).optional(), userId: uuid.optional(), recordId: uuid.optional(), assessmentId: uuid.optional(), entryId: uuid.optional(), careerSectionId: uuid.optional(), op: z.string().optional(), addressEntryId: uuid.optional() }),
   }),
 ]);
 type Line = z.infer<typeof line>;
@@ -67,12 +66,13 @@ async function deleteForPurpose(tx: Tx, clubId: string, playerId: string, purpos
 
 export interface ErasureResult { players: number; accounts: number; consents: number; healthRecords: number; assessments: number; careerEntries: number; careerSections: number; addressEntries: number }
 
-/** `kept`: Adresseinträge, die beim Anonymisieren ihres Spielers bleiben sollten. Es gilt die damalige Wahl, nicht der Zustand der Sicherung. */
-async function applyEntry(tx: Tx, e: Entry, done: ErasureResult, kept: ReadonlySet<string>) {
+async function applyEntry(tx: Tx, e: Entry, done: ErasureResult) {
   if (e.type === "player") {
     const [p] = await tx.select({ gone: s.players.anonymizedAt }).from(s.players).where(eq(s.players.id, e.id));
     if (!p || p.gone) return;
-    await anonymizePlayer(tx, e.id, null, e.at, undefined, (id) => kept.has(id));
+    // M27: Ein Adresseintrag bleibt hier immer und wird nur gelöst. Ging er damals mit, löscht ihn der Nachweis mit `addressEntryId` (unten).
+    // Sonst verlöre der Verein ein Mitglied, dessen Verknüpfung erst nach der Sicherung gelöst wurde.
+    await anonymizePlayer(tx, e.id, null, e.at, undefined, () => true);
     done.players++;
   } else if (e.type === "account") {
     const [u] = await tx.select({ email: s.users.email }).from(s.users).where(eq(s.users.id, e.id));
@@ -117,9 +117,7 @@ async function applyEntry(tx: Tx, e: Entry, done: ErasureResult, kept: ReadonlyS
 /** `text` null: Es gibt keine Löschliste (neuer Server). Aufgeräumt wird trotzdem. */
 export async function applyErasures(db: Db, text: string | null): Promise<ErasureResult> {
   const done: ErasureResult = { players: 0, accounts: 0, consents: 0, healthRecords: 0, assessments: 0, careerEntries: 0, careerSections: 0, addressEntries: 0 };
-  const entries = text === null ? [] : parseErasures(text);
-  const kept = new Set(entries.flatMap((e) => (e.type === "audit" ? [...(e.subject.keptEntryIds ?? []), ...(e.subject.keptEntryId ? [e.subject.keptEntryId] : [])] : [])));
-  for (const e of entries) await db.transaction((tx) => applyEntry(tx, e, done, kept));
+  for (const e of text === null ? [] : parseErasures(text)) await db.transaction((tx) => applyEntry(tx, e, done));
 
   // Zustand der Sicherung, der nicht wieder aufleben darf: Anmeldungen, Links zum Passwort-Setzen, ungesendete Mails und Pushs.
   await db.transaction(async (tx) => {

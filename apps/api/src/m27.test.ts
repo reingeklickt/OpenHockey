@@ -269,30 +269,57 @@ describe("M27: Verknüpfung mit einem Spieler (F1, F9)", () => {
     expect((await row(eBulk))!.firstName).toBe("Sammel");
   });
 
+  it("F12: Auskunft für Eltern verrät keine verborgene Anschrift und keinen Umzug nach einer Trennung", async () => {
+    const parentId = (await db.select().from(s.users).where(eq(s.users.email, "eltern1@dummy.test")))[0]!.id;
+    const kid = await newPlayer("Getrennt");
+    await db.insert(s.parentPlayerLinks).values({ parentUserId: parentId, playerId: kid, validFrom: inDays(-5) });
+    const entry = await linked(kid);
+    const home = { street: "Neue Str. 9", postalCode: "80331", city: "München", email: "kind@dummy.test", phone: "0123" };
+    await admin.patch(`/address-entries/${entry}`).send(home).expect(200);
+    const seen = async (agent: Agent) => JSON.parse((await agent.get(`/players/${kid}/export`).expect(200)).text).addressBook[0];
+    expect(await seen(parent)).toMatchObject(home);
+    await admin.patch(`/address-entries/${entry}`).send({ hideAddress: true }).expect(200);
+    for (const key of Object.keys(home)) expect(await seen(parent)).not.toHaveProperty(key);
+    expect(await seen(parent)).toMatchObject({ name: "Getrennt Kufe", address: "hinterlegt, Auskunft über den Verein" });
+    expect(await seen(admin)).toMatchObject(home);
+    // Ohne den Haken, aber die Sorgeberechtigten wohnen nicht zusammen.
+    await admin.patch(`/address-entries/${entry}`).send({ hideAddress: false }).expect(200);
+    const guardian = async (firstName: string, street: string) => (await admin.post("/address-entries").send({ kind: "person", firstName, lastName: "Kufe", guardianOf: entry, street, city: "München" }).expect(201)).body.id as string;
+    await guardian("Eins", "Neue Str. 9");
+    const two = await guardian("Zwei", "Alte Str. 1");
+    expect(await seen(parent)).not.toHaveProperty("street");
+    await admin.patch(`/address-entries/${two}`).send({ street: "neue str. 9" }).expect(200);
+    expect(await seen(parent)).toMatchObject(home);
+  });
+
   it("Löschliste nach einer Wiederherstellung: gelöschter Eintrag und die damalige Wahl gelten", async () => {
-    const whole = await newPlayer("RWhole"), sport = await newPlayer("RSport");
-    const eWhole = await linked(whole), eSport = await linked(sport), gone = (await member({ firstName: "Weg" })).id as string;
+    const whole = await newPlayer("RWhole"), sport = await newPlayer("RSport"), loose = await newPlayer("RLose");
+    const eWhole = await linked(whole), eSport = await linked(sport), eLoose = await linked(loose), gone = (await member({ firstName: "Weg" })).id as string;
     const keep = async (t: typeof s.players | typeof s.addressEntries | typeof s.clubMemberships, c: string, v: string[]) =>
       (await db.execute(sql`select * from ${t} where ${sql.identifier(c)} in (${sql.join(v.map((x) => sql`${x}::uuid`), sql`, `)})`)).rows;
-    const players = await keep(s.players, "id", [whole, sport]), entries = await keep(s.addressEntries, "id", [eWhole, eSport, gone]), ms = await keep(s.clubMemberships, "entry_id", [eWhole, eSport, gone]);
+    const players = await keep(s.players, "id", [whole, sport, loose]), entries = await keep(s.addressEntries, "id", [eWhole, eSport, eLoose, gone]), ms = await keep(s.clubMemberships, "entry_id", [eWhole, eSport, eLoose, gone]);
     await admin.post(`/players/${whole}/anonymize`).send({}).expect(201);
     await admin.post(`/players/${sport}/anonymize`).send({ keepEntry: true }).expect(201);
+    // Erst nach der Sicherung getrennt: Der Nachweis kennt den Eintrag nicht, das Mitglied muss trotzdem bleiben.
+    await admin.patch(`/address-entries/${eLoose}`).send({ playerId: null }).expect(200);
+    await admin.post(`/players/${loose}/anonymize`).send({}).expect(201);
     await admin.delete(`/address-entries/${gone}`).expect(204);
     // Liste wie scripts/restore.sh sie schreibt, aus derselben SQL-Datei.
     const script = readFileSync(new globalThis.URL("../../../scripts/erasures-export.sql", import.meta.url), "utf8");
     const results = await conn.pool.query(script) as unknown as { rows: Record<string, unknown>[] }[];
     const list = results.flatMap((r) => r.rows ?? []).map((r) => Object.values(r)[0]).map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join("\n");
     // Stand der Sicherung: alles wieder da, Mitgliedschaften laufen noch.
-    await db.delete(s.addressEntries).where(eq(s.addressEntries.id, eSport));
+    for (const id of [eSport, eLoose]) await db.delete(s.addressEntries).where(eq(s.addressEntries.id, id));
     for (const p of players as { id: string; first_name: string; last_name: string; birth_date: string }[]) await db.update(s.players).set({ firstName: p.first_name, lastName: p.last_name, birthDate: "2012-05-01", anonymizedAt: null }).where(eq(s.players.id, p.id));
     await db.execute(sql`insert into address_entries select * from jsonb_populate_recordset(null::address_entries, ${JSON.stringify(entries)}::jsonb)`);
     await db.execute(sql`insert into club_memberships select * from jsonb_populate_recordset(null::club_memberships, ${JSON.stringify(ms)}::jsonb)`);
     expect(await detail(gone)).toMatchObject({ name: "Weg Muster" });
     const agents = await applyErasures(db, list);
-    expect(agents).toMatchObject({ players: 2, addressEntries: 1 });
+    expect(agents).toMatchObject({ players: 3, addressEntries: 2 });
     expect(await row(eWhole)).toBeUndefined();
     expect(await row(gone)).toBeUndefined();
     expect(await row(eSport)).toMatchObject({ firstName: "RSport", playerId: null });
+    expect(await row(eLoose)).toMatchObject({ firstName: "RLose", playerId: null });
     // Das Nachholen beendet alle Anmeldungen.
     [admin, office, parent] = await Promise.all(["admin@dummy.test", "trainer@dummy.test", "eltern1@dummy.test"].map(login)) as [Agent, Agent, Agent];
   });
