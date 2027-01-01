@@ -11,6 +11,7 @@ import {
 import {
   addStaffEntry, defaultMembershipKind, enqueueEventNotifications, playerRecipients, releasePlayersFromTeam, ReleaseError, releaseUninvited, schema as s, staffNotEndedAt, writeWithAudit, type Db,
 } from "@openhockey/db";
+import { openErasureRequests } from "./erasure-requests";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone } from "./event-access";
@@ -336,15 +337,7 @@ export class ClubDataController {
     const parents = await this.db.select({ playerId: s.parentPlayerLinks.playerId, n: count() }).from(s.parentPlayerLinks)
       .where(and(inArray(s.parentPlayerLinks.playerId, ids), lte(s.parentPlayerLinks.validFrom, now), or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, now))))
       .groupBy(s.parentPlayerLinks.playerId);
-    // Löschanträge (ohne Wiederholungen). Anonymisierte Spieler stehen nicht in der Liste, ein Antrag hier ist also noch offen.
-    // Ein vom Admin abgelehnter Antrag (privacy:erase mit op "decline") ist erledigt; nur Anträge danach zählen.
-    const erasure = (await this.db.execute<{ player_id: string; at: Date }>(sql`
-      select r.subject->>'playerId' as player_id, min(r.at) as at from ${s.auditLog} r
-      where r.club_id = ${a.clubId} and r.action = 'privacy:request' and not (r.subject ? 'repeat')
-        and r.subject->>'playerId' in (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})
-        and r.at > coalesce((select max(d.at) from ${s.auditLog} d where d.club_id = r.club_id and d.action = 'privacy:erase'
-          and d.subject->>'op' = 'decline' and d.subject->>'playerId' = r.subject->>'playerId'), 'epoch')
-      group by 1`)).rows.map((r) => ({ playerId: r.player_id, at: r.at }));
+    const erasure = await openErasureRequests(this.db, a.clubId);
     const [settings] = await this.db.select().from(s.clubSettings).where(eq(s.clubSettings.clubId, a.clubId));
     // M7: Spielerkonten. E-Mail nur für Admins (sie legen Konten an), Kaderverantwortliche sehen nur den Status.
     const isAdmin = can(a, "user:invite", { type: "club", clubId: a.clubId }, now);

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, CircleUserRound, LogOut, Menu as MenuIcon, Search } from "lucide-react";
@@ -8,7 +8,8 @@ import { Button as AriaButton, Menu, MenuItem, MenuSection, MenuTrigger, Popover
 import { api, setClub, useMe, type Me } from "../api";
 import { removeOnLogout } from "../push";
 import { rsvpScope, showsRsvpQueue, syncRsvps } from "../rsvp-queue";
-import { AREAS, clubTileBack, isActive, SECTIONS, visibleNav, type NavItem } from "./nav";
+import { AREAS, clubTileBack, homePath, inAdminMode, isActive, SECTIONS, visibleNav, type NavItem, type NavLabel } from "./nav";
+import { ADMIN_ENTRIES, ADMIN_SECTIONS, adminEntryAt } from "./admin-nav";
 import { ClubBrand, useClubLook } from "../club-brand";
 import { Notice } from "../ui/Blocks";
 import s from "./shell.module.css";
@@ -83,7 +84,7 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
           </form>
         )}
         <nav className={s.sideNav}>
-          {SECTIONS.map((sec) => {
+          {inAdminMode(me, path) ? <AdminNav me={me!} path={path} /> : SECTIONS.map((sec) => {
             const items = listed.filter((i) => i.section === sec);
             if (!items.length) return null;
             return (
@@ -164,23 +165,47 @@ export function Shell({ title, wide, area, back, children }: { title: string; wi
   );
 }
 
-const badgeCount = (item: NavItem, me: Me | null) => (me && item.badge ? item.badge(me) ?? 0 : 0);
+const badgeCount = (item: Pick<NavItem, "badge">, me: Me | null) => (me && item.badge ? item.badge(me) ?? 0 : 0);
 
 /** M12: Zahl am Eintrag (ungelesene Mitteilungen). Für Screenreader nach dem Namen mit Wort („Mitteilungen, 3 ungelesen“). */
-function Badge({ item, me, visualOnly }: { item: NavItem; me: Me | null; visualOnly?: boolean }) {
+function Badge({ item, me, visualOnly }: { item: Pick<NavItem, "badge">; me: Me | null; visualOnly?: boolean }) {
   const n = badgeCount(item, me);
   if (!n) return null;
   return <span className={s.badge}><span aria-hidden>{n > 99 ? "99+" : n}</span>{!visualOnly && <UnreadText item={item} me={me} />}</span>;
 }
 
 /** Nur für Screenreader: die Zahl als Text hinter dem Namen (Tab-Leiste, dort steht die sichtbare Zahl am Symbol davor). */
-function UnreadText({ item, me }: { item: NavItem; me: Me | null }) {
+function UnreadText({ item, me }: { item: Pick<NavItem, "badge">; me: Me | null }) {
   const t = useTranslations("nav");
   const n = badgeCount(item, me);
   return n ? <span className={s.srOnly}>{t("ungelesen", { count: n })}</span> : null;
 }
 
-function SideLink({ item, active, me }: { item: NavItem; active: boolean; me: Me | null }) {
+/** Verwaltungsmodus: Abschnitte der Verwaltung statt des normalen Menüs, oben der Weg zurück. */
+function AdminNav({ me, path }: { me: Me; path: string }) {
+  const t = useTranslations("verwaltungszentrale");
+  const current = adminEntryAt(path);
+  const back = useRef<HTMLAnchorElement>(null);
+  // Das Menü ist länger als ein kleiner Bildschirm: den markierten Eintrag in den sichtbaren Teil holen.
+  useEffect(() => { back.current?.closest("nav")?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" }); }, [path]);
+  return (
+    <>
+      <a ref={back} href={homePath(me)} className={s.sideLink}><ChevronLeft size={18} aria-hidden />{t("verlassen")}</a>
+      {ADMIN_SECTIONS.map((sec) => {
+        const items = ADMIN_ENTRIES.filter((e) => e.section === sec && e.show(me));
+        if (!items.length) return null;
+        return (
+          <div key={sec} className={s.sideSection}>
+            <h2 className={s.sideTitle}>{t(`abschnitt.${sec}`)}</h2>
+            <ul>{items.map((i) => <li key={i.href}><SideLink item={i} active={i === current} me={me} /></li>)}</ul>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function SideLink({ item, active, me }: { item: Pick<NavItem, "href" | "icon" | "soon" | "badge"> & { label: NavLabel }; active: boolean; me: Me | null }) {
   const t = useTranslations("nav");
   const Icon = item.icon;
   if (item.soon) {

@@ -207,6 +207,39 @@ function mergeGrants(a: Grants, b: Grants): Grants {
   };
 }
 
+/** Rollen, Trainerstab, Kinder, Spielerkonto und Kontostatus für die angegebenen Personen (Reihenfolge bleibt). */
+export async function describePeople(db: Db, club: string, ids: string[]) {
+  if (ids.length === 0) return [];
+  const roles = await db.select().from(s.clubRoles).where(and(eq(s.clubRoles.clubId, club), inArray(s.clubRoles.userId, ids)));
+  const staff = await db.select({ userId: s.staffAssignments.userId, teamId: s.staffAssignments.teamId, role: s.staffAssignments.role })
+    .from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId))
+    .where(and(eq(s.teams.clubId, club), inArray(s.staffAssignments.userId, ids), staffNotEndedAt()));
+  const links = await db.select({ userId: s.parentPlayerLinks.parentUserId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
+    .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId))
+    // Beendete Verknüpfungen (z. B. nach dem Anonymisieren) gehören nicht mehr zur Person.
+    .where(and(eq(s.players.clubId, club), isNull(s.players.anonymizedAt), inArray(s.parentPlayerLinks.parentUserId, ids),
+      or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
+  // M7: Spielerkonten gehören auch zu den Personen des Vereins.
+  const own = await db.select({ userId: s.players.userId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
+    .from(s.players).where(and(eq(s.players.clubId, club), inArray(s.players.userId, ids), isNull(s.players.anonymizedAt)));
+  const users = await db.select({ id: s.users.id, name: s.users.name, email: s.users.email, twoFactor: s.users.twoFactorEnabled }).from(s.users).where(inArray(s.users.id, ids));
+  const withPw = new Set((await db.select({ id: s.accounts.userId }).from(s.accounts)
+    .where(and(inArray(s.accounts.userId, ids), isNotNull(s.accounts.password)))).map((r) => r.id));
+  const byId = new Map(users.map((u) => [u.id, u]));
+  return ids.flatMap((id) => {
+    const u = byId.get(id);
+    if (!u) return [];
+    return [{
+      ...u,
+      status: withPw.has(u.id) ? "active" as const : "invited" as const,
+      clubRoles: roles.filter((r) => r.userId === u.id).map((r) => r.role),
+      staff: staff.filter((r) => r.userId === u.id).map(({ teamId, role }) => ({ teamId, role })),
+      children: links.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName })),
+      player: own.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName }))[0] ?? null,
+    }];
+  });
+}
+
 /** Konten legt nur der Admin an. Es gibt keine offene Registrierung. */
 @ApiTags("admin")
 @Controller("admin")
@@ -243,7 +276,7 @@ export class AdminController {
     const [failed] = await this.db.select({ n: count() }).from(s.notifications)
       .where(and(eq(s.notifications.clubId, a.clubId), eq(s.notifications.channel, "email"), eq(s.notifications.status, "failed"),
         gt(s.notifications.createdAt, new Date(Date.now() - FAILED_MAIL_WINDOW_MS))));
-    return { failedNotifications: failed?.n ?? 0, invitations, users: await this.describe(a.clubId, ids), nextCursor };
+    return { failedNotifications: failed?.n ?? 0, invitations, users: await describePeople(this.db, a.clubId, ids), nextCursor };
   }
 
   /** Zähler für die Kopfzeile der Verwaltung. */
@@ -251,39 +284,6 @@ export class AdminController {
   async summary(@Req() req: any) {
     const a = this.admin(req);
     return memberSummary(this.db, a.clubId);
-  }
-
-  /** Rollen, Trainerstab, Kinder, Spielerkonto und Kontostatus für die angegebenen Personen (Reihenfolge bleibt). */
-  private async describe(club: string, ids: string[]) {
-    if (ids.length === 0) return [];
-    const roles = await this.db.select().from(s.clubRoles).where(and(eq(s.clubRoles.clubId, club), inArray(s.clubRoles.userId, ids)));
-    const staff = await this.db.select({ userId: s.staffAssignments.userId, teamId: s.staffAssignments.teamId, role: s.staffAssignments.role })
-      .from(s.staffAssignments).innerJoin(s.teams, eq(s.teams.id, s.staffAssignments.teamId))
-      .where(and(eq(s.teams.clubId, club), inArray(s.staffAssignments.userId, ids), staffNotEndedAt()));
-    const links = await this.db.select({ userId: s.parentPlayerLinks.parentUserId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
-      .from(s.parentPlayerLinks).innerJoin(s.players, eq(s.players.id, s.parentPlayerLinks.playerId))
-      // Beendete Verknüpfungen (z. B. nach dem Anonymisieren) gehören nicht mehr zur Person.
-      .where(and(eq(s.players.clubId, club), isNull(s.players.anonymizedAt), inArray(s.parentPlayerLinks.parentUserId, ids),
-        or(isNull(s.parentPlayerLinks.validTo), gt(s.parentPlayerLinks.validTo, new Date()))));
-    // M7: Spielerkonten gehören auch zu den Personen des Vereins.
-    const own = await this.db.select({ userId: s.players.userId, playerId: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName })
-      .from(s.players).where(and(eq(s.players.clubId, club), inArray(s.players.userId, ids), isNull(s.players.anonymizedAt)));
-    const users = await this.db.select({ id: s.users.id, name: s.users.name, email: s.users.email, twoFactor: s.users.twoFactorEnabled }).from(s.users).where(inArray(s.users.id, ids));
-    const withPw = new Set((await this.db.select({ id: s.accounts.userId }).from(s.accounts)
-      .where(and(inArray(s.accounts.userId, ids), isNotNull(s.accounts.password)))).map((r) => r.id));
-    const byId = new Map(users.map((u) => [u.id, u]));
-    return ids.flatMap((id) => {
-      const u = byId.get(id);
-      if (!u) return [];
-      return [{
-        ...u,
-        status: withPw.has(u.id) ? "active" as const : "invited" as const,
-        clubRoles: roles.filter((r) => r.userId === u.id).map((r) => r.role),
-        staff: staff.filter((r) => r.userId === u.id).map(({ teamId, role }) => ({ teamId, role })),
-        children: links.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName })),
-        player: own.filter((r) => r.userId === u.id).map(({ playerId, firstName, lastName }) => ({ playerId, firstName, lastName }))[0] ?? null,
-      }];
-    });
   }
 
   @Get("overview")
@@ -344,7 +344,7 @@ export class AdminController {
     const a = this.admin(req);
     const { userId } = parse(z.object({ userId: z.string().uuid() }), body);
     if (!(await personInClub(this.db, userId, a.clubId))) throw new NotFoundException();
-    const [target] = await this.describe(a.clubId, [userId]);
+    const [target] = await describePeople(this.db, a.clubId, [userId]);
     if (!target) throw new NotFoundException();
     // Konto ohne Passwort: neuer Link zum Passwort-Setzen. Konto mit Passwort: es gibt nichts zu bestätigen, nur ein Hinweis.
     await enqueueSystemMail(this.db, a.clubId, [userId], target.status === "invited" ? "invite_new" : "invite_notice",
@@ -483,7 +483,7 @@ export class AdminController {
       const now = new Date();
       const out: { userId: string; changed: boolean }[] = [];
       if (input.op === "reinvite") {
-        for (const u of await this.describe(a.clubId, ids)) {
+        for (const u of await describePeople(this.db, a.clubId, ids)) {
           await enqueueSystemMail(tx, a.clubId, [u.id], u.status === "invited" ? "invite_new" : "invite_notice", u.player ? { playerName: u.player.firstName } : {});
         }
         return ids.map((userId) => ({ userId, changed: true }));

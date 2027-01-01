@@ -38,7 +38,7 @@
 - Video: Upload nur nach Prüfung von Sitzung, Verein, Modul, Recht und Größe (`apps/api/src/video-upload.ts`); das Original wird nach dem Umwandeln gelöscht (`apps/api/src/video-worker.ts`). Abspielen nur über signierte Links, die nach 4 Stunden ablaufen (HMAC, `apps/api/src/video-token.ts`); Ausschnitte liefern nur ihre eigenen Teile des Videos. Eine Sperre nach einem Widerruf gilt auch für schon ausgestellte Links.
 
 **Nachvollziehbarkeit**
-- Jede schreibende Aktion steht mit Konto, Zeit und Gegenstand im Audit-Log, in derselben Transaktion wie die Änderung (`packages/db/src/write.ts`). Bei der Spielfähigkeit steht dort nur, dass sie geändert wurde, nicht der Wert.
+- Jede schreibende Aktion steht mit Konto, Zeit und Gegenstand im Audit-Log, in derselben Transaktion wie die Änderung (`packages/db/src/write.ts`). Admins sehen daraus unter **Verwaltung → Protokoll** nur die Verwaltungsvorgänge ihres Vereins (feste Liste `ADMIN_AUDIT` in `packages/shared/src/admin-audit.ts`; nicht: Zusagen, Anwesenheit, Einwilligungen, Gesundheits- und Leistungsdaten) und können sie als CSV herunterladen; jeder Download steht selbst im Protokoll. Bei der Spielfähigkeit steht dort nur, dass sie geändert wurde, nicht der Wert.
 - Zu jeder Einwilligung in einen sensiblen Bereich ist gespeichert, welche Fassung des Textes angezeigt wurde (`consents.text_version`, alle Fassungen unter `packages/shared/consent-texts/`).
 - Antworten der API werden nicht zwischengespeichert (`Cache-Control: no-store`, Ausnahmen: Bilder, Videos und Kalender-Abo).
 

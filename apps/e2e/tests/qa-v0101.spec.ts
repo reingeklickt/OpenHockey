@@ -86,12 +86,12 @@ test.describe.serial("QA v0.10.1 (25.12.)", () => {
   test("Einstellungen: ein Abschnitt verschwindet bei einem Ladefehler nicht, 403 und 404 blenden ihn weiter aus (ISSUE-002)", async ({ page }) => {
     await login(page, users.admin);
     await page.route("**/api/club/reminders", (r) => r.fulfill(broken), { times: 1 });
-    await page.goto("/einstellungen");
+    await page.goto("/verwaltung/module/core");
     await sectionRetry(page, "Erinnerungen");
 
     await page.route("**/api/club/reminders", (r) => r.fulfill({ status: 404, contentType: "application/json", body: "{}" }));
     await page.reload();
-    await expect(page.getByRole("region", { name: "Spielerprofile" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: "Kalender" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Erinnerungen", exact: true })).toHaveCount(0);
   });
 

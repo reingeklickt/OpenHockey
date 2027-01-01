@@ -119,19 +119,3 @@ export function Stat({ value, label, sub, href }: { value: ReactNode; label: str
   const inner = <><span className={s.statValue}>{value}</span><span className={s.statLabel}>{label}</span>{sub && <span className={s.statSub}>{sub}</span>}</>;
   return <li className={s.statItem}>{href ? <a href={href} className={`${s.stat} ${s.statLink}`}>{inner}</a> : <span className={s.stat}>{inner}</span>}</li>;
 }
-
-/**
- * Verwaltungsseiten am Rechner (Designkonzept 18.12.): links eine feste Übersicht der Abschnitte zum Springen,
- * rechts der Inhalt. Am Handy und auf schmalen Fenstern nur der Inhalt.
- */
-export function TwoPane({ index, children }: { index: string[]; children: ReactNode }) {
-  const t = useTranslations("ui");
-  return (
-    <div className={s.twoPane}>
-      <nav className={s.paneIndex} aria-label={t("aufDieserSeite")}>
-        <ul>{index.map((t) => <li key={t}><a href={`#${sectionId(t)}`}>{t}</a></li>)}</ul>
-      </nav>
-      <div className={s.paneMain}>{children}</div>
-    </div>
-  );
-}

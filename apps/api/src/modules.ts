@@ -2,7 +2,7 @@ import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, N
 import { ApiTags } from "@nestjs/swagger";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { can, dependentsOf, isModuleId, isSensitiveModule, isSwitchable, MODULE_IDS, MODULES, type ModuleId } from "@openhockey/shared";
+import { areaOf, can, isModuleId, isSensitiveModule, isSwitchable, MODULE_IDS, MODULES, parentOf, submodulesOf, type ModuleId } from "@openhockey/shared";
 import { mfaEnforced, schema as s, seedMetricTemplate, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
 import { pushEnabled, type Config } from "./config";
@@ -31,12 +31,12 @@ export class ModulesController {
     return {
       canEdit,
       modules: MODULE_IDS.map((id) => {
-        const d = MODULES[id] as { name: string; description: string; always?: true; planned?: true; requires?: readonly ModuleId[] };
+        const d = MODULES[id] as { name: string; description: string; always?: true; planned?: true };
         return {
           id, name: d.name, description: d.description,
           state: d.always ? "always" : d.planned || !this.available(id) ? "planned" : "switchable",
           enabled: a.modules.has(id),
-          requires: d.requires ?? [],
+          parent: parentOf(id), area: areaOf(id),
           // #324: Bereich mit sensiblen Daten, einschalten nur mit eigenem zweitem Faktor.
           needsTwoFactor: isSensitiveModule(id) && mfaEnforced() && !req.user.twoFactorEnabled,
         };
@@ -51,14 +51,13 @@ export class ModulesController {
     if (!isModuleId(id)) throw new NotFoundException();
     if (!isSwitchable(id) || !this.available(id)) throw invalidInput("Dieser Bereich lässt sich nicht schalten.");
     const { enabled } = parse(enabledSchema, body);
-    const d = MODULES[id] as { requires?: readonly ModuleId[] };
     if (enabled) {
       // #324: Wer hier schaltet, braucht ihn danach selbst. Ohne ihn ruhte die Admin-Rolle sofort, und niemand könnte es zurücknehmen.
       if (isSensitiveModule(id) && mfaEnforced() && !req.user.twoFactorEnabled) throw new ConflictException("In diesem Bereich liegen sensible Daten. Bitte zuerst unter „Mein Konto“ den zweiten Faktor einrichten.");
-      const missing = (d.requires ?? []).filter((r) => !a.modules.has(r));
-      if (missing.length) throw new ConflictException(`Erst einschalten: ${missing.map((m) => MODULES[m].name).join(", ")}`);
+      const parent = parentOf(id);
+      if (parent && !a.modules.has(parent)) throw new ConflictException(`Erst einschalten: ${MODULES[parent].name}`);
     } else {
-      const deps = dependentsOf(id).filter((m) => a.modules.has(m));
+      const deps = submodulesOf(id).filter((m) => a.modules.has(m));
       if (deps.length) throw new ConflictException(`Wird gebraucht von: ${deps.map((m) => MODULES[m].name).join(", ")}`);
     }
     return writeWithAudit(this.db, a, "club:settings", { op: "module", module: id, enabled }, async (tx) => {

@@ -1,6 +1,7 @@
-import { Activity, BarChart3, Trophy, Landmark, Megaphone, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardCheck, Dumbbell, Blocks, Search, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Trophy, Landmark, Settings, Megaphone, CalendarDays, CalendarRange, House, UsersRound, CircleUserRound, ClipboardCheck, Dumbbell, Blocks, Search, type LucideIcon } from "lucide-react";
 import type { Messages } from "next-intl";
 import type { Me } from "../api";
+import { ADMIN_ENTRIES } from "./admin-nav";
 
 /** Abschnitte der Seitenleiste; Überschrift unter `nav.abschnitt` in den Sprachdateien. */
 export const SECTIONS = ["bereiche", "leistung", "verein"] as const;
@@ -58,6 +59,10 @@ const seesSurveys = (m: Me) => m.modules.includes("surveys") && m.teams.length >
 /** Verwaltet etwas im Verein, sieht das Organigramm oder (über eine Gruppe, auch ohne Trainerrolle) die Partner; dann gibt es die Sammelseite „Verein“. */
 const seesClubArea = (m: Me) => !!m.canViewPartners || (isCoachDesk(m) && (m.isAdmin || m.canManagePlayers || m.canManageGroups || m.canTransfer || m.canViewOrg));
 
+const CLUB_PATHS = /^\/(verwaltung|vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|partner|einstellungen)(\/|$)/;
+/** Seite der Verwaltung: Dort zeigt die Seitenleiste eines Admins deren Abschnitte statt des normalen Menüs. */
+export const inAdminMode = (me: Me | null, path: string): boolean => !!me?.isAdmin && CLUB_PATHS.test(path);
+
 /** Startseite nach der Anmeldung: „Heute“ für Trainerstab und Verein mit Kaderzugriff, sonst „Termine“ (Usability-Review 21.12., U1). */
 export function homePath(me: Me | null): string { return me && isCoachDesk(me) ? "/start" : "/me"; }
 /** Zurück vom Teamvergleich: „Tests“ (Testtage, Katalog) gibt es nur im Menü des Trainerstabs; Eltern und Spieler kommen von „Team“. */
@@ -66,7 +71,7 @@ export function homeOfTests(me: Me | null): "/tests" | "/team" { return me && is
 /**
  * Vereinfachung 21.12.2026 (Vorschlag openhockey/ux-vereinfachung-21-12): jede Rolle sieht nur, was sie braucht.
  * - Eltern und Spieler: Termine, Kalender, Mitteilungen, Team (Kontakte, Statistik, Tests, Video, Wer ist wer auf /team).
- * - Trainerstab: Heute, Kalender, Team, Training, Spiele, Leistung, Mitteilungen; dazu „Verein“ als eine Sammelseite (/vereinsbereich).
+ * - Trainerstab: Heute, Kalender, Team, Training, Spiele, Leistung, Mitteilungen; dazu „Verein“ als eine Sammelseite (/vereinsbereich), für Admins die Verwaltung (/verwaltung).
  * Fragebögen stehen als Umschalter bei Mitteilungen, Maßnahmen beim Kalender. Keine „bald“-Einträge mehr.
  * Suche steht in der Seitenleiste oben bzw. in der Werkzeugleiste, „Mein Konto“ beim Namen.
  */
@@ -89,29 +94,17 @@ export const NAV: NavItem[] = [
   // #56: Seiten von Erweiterungen, die der Verein eingeschaltet hat.
   { section: "bereiche", href: "/erweiterungen", label: "erweiterungen", icon: Blocks, show: (m) => !!m.hasExtensions },
   { section: "bereiche", href: "/suche", label: "suche", icon: Search, show: hasClub, search: true },
-  { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: seesClubArea, match: /^\/(vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|partner|einstellungen)(\/|$)/ },
+  // Admins verwalten in der Verwaltung (/verwaltung); wer nur einen Teil pflegt, behält die Sammelseite „Verein“.
+  { section: "verein", href: "/verwaltung", label: "verwaltung", icon: Settings, show: (m) => m.isAdmin, match: CLUB_PATHS },
+  { section: "verein", href: "/vereinsbereich", label: "verein", icon: Landmark, show: (m) => seesClubArea(m) && !m.isAdmin, match: CLUB_PATHS },
   // Am Rechner beim Namen unten in der Seitenleiste; am Handy im Menü.
   { section: "bereiche", href: "/konto", label: "meinKonto", icon: CircleUserRound, show: always, account: true },
 ];
 
-/** Kacheln der Sammelseite „Verein“: bestehende Seiten, Adressen bleiben gültig. */
-export interface ClubTile { href: string; label: NavLabel; show: (me: Me) => boolean }
-export const CLUB_TILES: ClubTile[] = [
-  { href: "/admin", label: "verwaltung", show: (m) => m.isAdmin },
-  { href: "/stammdaten", label: "stammdaten", show: (m) => m.canManagePlayers },
-  { href: "/import", label: "datenimport", show: (m) => m.isAdmin },
-  { href: "/transfers", label: "teamwechsel", show: (m) => m.canTransfer },
-  { href: "/saisonwechsel", label: "saisonwechsel", show: (m) => m.canManagePlayers },
-  { href: "/gruppen", label: "gruppen", show: (m) => m.canManageGroups },
-  { href: "/partner", label: "partner", show: (m) => !!m.canViewPartners },
-  { href: "/verein", label: "werIstWer", show: (m) => m.canViewOrg },
-  { href: "/einstellungen", label: "einstellungen", show: (m) => m.isAdmin },
-];
-
-/** Eintrag „Verein“ als Rückweg, wenn `path` eine Kachel dieser Sammelseite ist und die Person sie sieht. */
+/** „Verwaltung“ bzw. „Verein“ als Rückweg, wenn `path` eine Seite daraus ist und die Person sie sieht. */
 export function clubTileBack(me: Me | null, path: string): NavItem | null {
-  if (!me || !CLUB_TILES.some((x) => x.href === path)) return null;
-  return visibleNav(me).find((i) => i.href === "/vereinsbereich") ?? null;
+  if (!me || path === "/verwaltung" || !ADMIN_ENTRIES.some((x) => x.href === path)) return null;
+  return visibleNav(me).find((i) => i.href === "/verwaltung" || i.href === "/vereinsbereich") ?? null;
 }
 
 /** Bereiche auf „Leistung“ und „Team“ (Eltern/Spieler); `href` kann vom Team abhängen. */
@@ -171,7 +164,7 @@ export function findPages(me: Me, term: string, label: (l: NavLabel) => string):
   if (q.length < 2) return [];
   const all = [
     ...visibleNav(me).filter((i) => !i.search),
-    ...CLUB_TILES.filter((x) => x.show(me)),
+    ...ADMIN_ENTRIES.filter((x) => x.href !== "/verwaltung" && x.show(me)),
     ...Object.values(AREAS).flat().filter((x) => x.show(me)),
     ...ALIASES.filter((x) => x.show(me)),
   ];

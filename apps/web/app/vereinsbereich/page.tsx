@@ -1,9 +1,11 @@
 "use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Landmark } from "lucide-react";
 import { useMe } from "../../lib/api";
 import { EmptyState, GroupedList, Loading, Row, Shell } from "../../lib/ui";
-import { CLUB_TILES } from "../../lib/shell/nav";
+import { ADMIN_ENTRIES } from "../../lib/shell/admin-nav";
 import a from "../ansichten.module.css";
 
 /**
@@ -14,14 +16,17 @@ export default function Vereinsbereich() {
   const t = useTranslations("vereinsbereich");
   const tn = useTranslations("nav");
   const me = useMe();
-  if (!me) return <Shell title={t("titel")}><Loading lines={5} /></Shell>;
-  const tiles = CLUB_TILES.filter((x) => x.show(me));
+  const router = useRouter();
+  // Admins haben die Verwaltung; alte Lesezeichen führen dorthin.
+  useEffect(() => { if (me?.isAdmin) router.replace("/verwaltung"); }, [me, router]);
+  if (!me || me.isAdmin) return <Shell title={t("titel")}><Loading lines={5} /></Shell>;
+  const tiles = ADMIN_ENTRIES.filter((x) => x.show(me));
   return (
     <Shell title={t("titel")}>
       {me.club && <p className={a.lead}>{me.club.name}</p>}
       {tiles.length === 0 ? <EmptyState icon={Landmark}>{t("leer")}</EmptyState> : (
         <GroupedList>
-          {tiles.map((x) => <Row key={x.href} href={x.href} sub={t(`sub.${x.label as "verwaltung"}`)}>{tn(`eintrag.${x.label}`)}</Row>)}
+          {tiles.map((x) => <Row key={x.href} href={x.href} sub={t(`sub.${x.label as "stammdaten"}`)}>{tn(`eintrag.${x.label}`)}</Row>)}
         </GroupedList>
       )}
     </Shell>

@@ -34,13 +34,23 @@ export async function login(page: Page, email: string, password = PASSWORD) {
 }
 
 /**
- * Vereinfachung 21.12.: Verwaltung, Stammdaten, Teamwechsel, Saisonwechsel, Gruppen, Wer ist wer und Einstellungen stehen für
- * den Trainerstab und die Verwaltung auf der Sammelseite „Verein“ (/vereinsbereich), nicht mehr einzeln in der Seitenleiste.
+ * Bereiche des Vereins: Admins gehen über „Verwaltung“ (eigenes Menü in der Seitenleiste), Kaderverantwortliche und Gruppen über die
+ * Sammelseite „Verein“ (/vereinsbereich).
  */
 export async function openClubArea(page: Page, entry: string) {
-  await page.getByRole("complementary", { name: "Hauptnavigation" }).getByRole("link", { name: "Verein", exact: true }).click();
-  await expect(page).toHaveURL(/\/vereinsbereich$/);
-  await page.getByRole("main").getByRole("link", { name: new RegExp(`^${entry}`) }).click();
+  const side = page.getByRole("complementary", { name: "Hauptnavigation" });
+  const inMenu = side.getByRole("link", { name: entry, exact: true });
+  const admin = side.getByRole("link", { name: "Verwaltung", exact: true });
+  const club = side.getByRole("link", { name: "Verein", exact: true });
+  await expect(inMenu.or(admin).or(club).first()).toBeVisible();
+  if (await club.isVisible()) {
+    await club.click();
+    await expect(page).toHaveURL(/\/vereinsbereich$/);
+    await page.getByRole("main").getByRole("link", { name: new RegExp(`^${entry}`) }).click();
+    return;
+  }
+  if (!(await inMenu.isVisible())) await admin.click();
+  await inMenu.click();
 }
 
 /** Eltern und Spieler: Statistik, Tests, Videos, Kontakte und Wer ist wer stehen auf der Seite „Team“ (/team). */

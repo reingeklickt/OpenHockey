@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { Me } from "../lib/api";
-import { CLUB_TILES, findPages, homeOfTests, homePath, visibleNav } from "../lib/shell/nav";
+import { clubTileBack, findPages, homeOfTests, homePath, inAdminMode, visibleNav } from "../lib/shell/nav";
+import { ADMIN_ENTRIES, adminEntryAt } from "../lib/shell/admin-nav";
 import de from "../../../packages/shared/messages/de.json";
 
 // /review PR 199: Eltern hatten „Tests“ und „Video“ im Menü; die Suche nach diesen Namen fand nichts.
@@ -24,8 +25,10 @@ it("Teamvergleich: Eltern gehen zurück zu „Team“, der Trainerstab zu „Tes
 it("Admin und Kaderverantwortliche kommen auch ohne aktives Team zur Verwaltung, Trainer ohne Team nicht", () => {
   const base = { ...parent([]), teams: [], isAdmin: false, canManagePlayers: false } as unknown as Me;
   const hrefs = (me: Me) => visibleNav(me).map((i) => i.href);
-  for (const me of [{ ...base, isAdmin: true, canManagePlayers: true }, { ...base, canManagePlayers: true }]) {
-    expect(hrefs(me)).toContain("/vereinsbereich");
+  // Admins haben die Verwaltung, Kaderverantwortliche die Sammelseite „Verein“, nie beides.
+  for (const [me, own, other] of [[{ ...base, isAdmin: true, canManagePlayers: true }, "/verwaltung", "/vereinsbereich"], [{ ...base, canManagePlayers: true }, "/vereinsbereich", "/verwaltung"]] as const) {
+    expect(hrefs(me)).toContain(own);
+    expect(hrefs(me)).not.toContain(other);
     expect(homePath(me)).toBe("/start");
   }
   expect(hrefs(base)).not.toContain("/vereinsbereich");
@@ -46,6 +49,25 @@ it("Einschätzungen über eine Gruppe: „Leistung“ steht im Menü, solange de
 it("Partner über eine Gruppe: „Verein“ steht im Menü und führt zur Kachel „Partner“", () => {
   const me = { ...parent(["partners"]), canViewPartners: true } as unknown as Me;
   expect(visibleNav(me).map((i) => i.href)).toContain("/vereinsbereich");
-  expect(CLUB_TILES.filter((x) => x.show(me)).map((x) => x.href)).toEqual(["/partner"]);
+  expect(ADMIN_ENTRIES.filter((x) => x.show(me)).map((x) => x.href)).toEqual(["/partner"]);
   expect(visibleNav(parent(["partners"])).map((i) => i.href)).not.toContain("/vereinsbereich");
+});
+
+// Verwaltung (docs/Verwaltung-Plan.md)
+const admin = (modules: string[]) => ({ ...parent(modules), isAdmin: true, canManagePlayers: true, canTransfer: true, canManageGroups: false, canViewOrg: false }) as unknown as Me;
+it("Verwaltung: Einträge eines Moduls nur, wenn es an ist; die Suche findet sie", () => {
+  const hrefs = (me: Me) => ADMIN_ENTRIES.filter((e) => e.show(me)).map((e) => e.href);
+  expect(hrefs(admin(["venues"]))).toContain("/verwaltung/module/venues");
+  expect(hrefs(admin([]))).not.toContain("/verwaltung/module/venues");
+  expect(search(admin([]), "Protokoll")).toEqual(["/verwaltung/protokoll"]);
+  expect(search(parent([]), "Protokoll")).toEqual([]);
+});
+it("Verwaltung: Menü nur für Admins, genau ein Eintrag markiert, jede Seite führt zurück", () => {
+  const squad = { ...admin([]), isAdmin: false } as Me;
+  expect([inAdminMode(admin([]), "/stammdaten"), inAdminMode(admin([]), "/kalender"), inAdminMode(squad, "/stammdaten")]).toEqual([true, false, false]);
+  expect(adminEntryAt("/verwaltung")?.label).toBe("ueberblick");
+  expect(adminEntryAt("/verwaltung/module/venues")?.label).toBe("hallen");
+  expect(adminEntryAt("/verwaltung/module/games")?.label).toBe("module");
+  expect(adminEntryAt("/admin/123")?.label).toBe("personen");
+  expect([clubTileBack(admin([]), "/stammdaten")?.href, clubTileBack(squad, "/stammdaten")?.href, clubTileBack(admin([]), "/verwaltung")]).toEqual(["/verwaltung", "/vereinsbereich", null]);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FITNESS_TEMPLATE, VITAL_TEMPLATE, testChange, consentState, mayGrantAs, wellnessDeviation, metricDefinitionSchema, RESERVED_METRIC_PREFIX, WELLNESS_TEMPLATE, wellnessQuestions, surveyQuestionSchema, MODULES } from "./index";
+import { FITNESS_TEMPLATE, VITAL_TEMPLATE, testChange, consentState, mayGrantAs, wellnessDeviation, metricDefinitionSchema, RESERVED_METRIC_PREFIX, WELLNESS_TEMPLATE, wellnessQuestions, surveyQuestionSchema, MODULES, MODULE_AREAS, MODULE_IDS, areaOf, parentOf } from "./index";
 
 const now = new Date("2026-12-20T12:00:00Z");
 const minor = new Date("2012-05-01");
@@ -45,8 +45,9 @@ describe("v0.9.0 Teil E: Vorlage", () => {
     expect(qs.find((q) => q.type === "number")).toMatchObject({ min: 0, max: 16 });
   });
   it("Modul Wellness ist Standard aus und braucht Fragebögen", () => {
-    expect(MODULES.wellness).toMatchObject({ default: false, requires: ["surveys"] });
-    for (const m of Object.values(MODULES) as { requires?: readonly string[] }[]) for (const r of m.requires ?? []) expect(Object.keys(MODULES)).toContain(r);
+    expect(MODULES.wellness).toMatchObject({ default: false, parent: "surveys" });
+    // Untermodule nur eine Ebene tief: Das Hauptmodul gibt es, und es ist selbst keins.
+    for (const id of MODULE_IDS) { const p = parentOf(id); if (p) { expect(MODULE_IDS).toContain(p); expect(parentOf(p)).toBeNull(); } expect(MODULE_AREAS).toContain(areaOf(id)); }
   });
 });
 

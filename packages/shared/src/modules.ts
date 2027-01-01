@@ -6,80 +6,97 @@
  * - `planned`: kommt später, erscheint als „bald“ (Navigation, Einstellungen), ohne Schalter.
  * - `tables`: Tabellen, die zum Modul gehören. Der Datenschutz-Test prüft, dass jede davon im Löschkonzept steht
  *   (Auskunft, Austritt, Löschen müssen jedes Modul kennen).
- * - `requires`: Module, die an sein müssen, damit dieses an sein darf.
+ * - `area`: Bereich, unter dem ein Hauptmodul in der Verwaltung steht (nur Anzeige). Untermodule stehen bei ihrem Hauptmodul.
+ * - `parent`: Untermodul. Es lässt sich nur einschalten, solange sein Hauptmodul an ist, und steht in der Verwaltung darunter.
+ *   Nur eine Ebene: Ein Hauptmodul ist nie selbst Untermodul.
  *
  * Ausschalten löscht nichts: Daten bleiben, nur Seiten und Endpunkte verschwinden (API antwortet 404).
  */
+export const MODULE_AREAS = ["club", "team", "sport", "performance", "equipment"] as const;
+export type ModuleArea = (typeof MODULE_AREAS)[number];
+
 export interface ModuleDef {
+  area?: ModuleArea;
   name: string;
   description: string;
   always?: true;
   planned?: true;
   default?: boolean;
-  requires?: readonly string[];
+  parent?: string;
   tables?: readonly string[];
 }
 
 export const MODULES = {
   core: {
+    area: "team",
     name: "Termine, Zusagen, Dienste, Fahrten",
     description: "Kern von OpenHockey: Termine planen, zusagen, Helferdienste und Fahrgemeinschaften.",
     always: true,
   },
   values: {
+    area: "sport",
     name: "Werte und Messungen",
-    description: "Gemeinsamer Wertekatalog und Messwerte für Spiele, Tests und Körpermaße (M16: Kern, damit Körpermaße und Tests ohne Spielmodul laufen).",
+    description: "Gemeinsamer Wertekatalog und Messwerte für Spiele, Tests und Körpermaße (Kern, damit Körpermaße und Tests auch ohne das Modul Spiele laufen).",
     always: true,
     tables: ["metric_definitions", "measurements"],
   },
   transfers: {
+    area: "team",
     name: "Teamwechsel",
     description: "Teamwechsel beantragen und entscheiden.",
     always: true,
   },
   contacts: {
+    area: "club",
     name: "Kontaktliste",
     description: "Jedes Team sieht die Kontaktwege, die Personen selbst freigegeben haben.",
     default: true,
     tables: ["person_profiles"],
   },
   venues: {
+    area: "equipment",
     name: "Hallen und Eiszeiten",
     description: "Hallen als Ressource mit Belegung, Warnung bei Überschneidung, Eiszeiten je Team.",
     default: true,
     tables: ["venues", "ice_slots"],
   },
   calendar_feed: {
+    area: "team",
     name: "Kalender-Abo",
     description: "Persönlicher Abo-Link für Kalender-Apps. Erst nach eigener Datenschutzprüfung einschalten.",
     default: false,
     tables: ["calendar_feeds"],
   },
   groups: {
+    area: "club",
     name: "Gruppen und Organigramm",
     description: "Gruppen wie Vorstand oder Elternrat mit Funktionen, Amtszeiten und Rechten, dazu die Übersicht „Wer ist wer“.",
     default: true,
     tables: ["groups", "group_functions", "group_members", "group_grants"],
   },
   announcements: {
+    area: "club",
     name: "Mitteilungen und Abstimmungen",
     description: "Mitteilungen an Teams, Gruppen oder den ganzen Verein, mit Gelesen-Status und optionaler Abstimmung.",
     default: true,
     tables: ["announcements", "announcement_targets", "announcement_reads", "poll_options", "poll_ballots", "poll_votes", "poll_reminder_runs"],
   },
   training: {
+    area: "sport",
     name: "Training",
     description: "Übungskatalog, Trainingspläne für Team, Teilgruppe oder Einzelne, Anwesenheit aus den Zusagen und Berichte.",
     default: true,
     tables: ["exercises", "exercise_images", "training_plans", "training_plan_items", "training_plan_players", "attendance"],
   },
   games: {
+    area: "sport",
     name: "Spiele und Statistik",
     description: "Wettbewerbe, Spiele am Termin mit Gegner und Ergebnis, Spielvorbereitung, Aufstellung mit Reihen, Live-Erfassung an der Bande, Spielbericht und Statistik.",
     default: true,
     tables: ["competitions", "games", "game_lineups", "game_events", "game_event_players", "team_stat_settings", "game_preps"],
   },
   tests: {
+    area: "performance",
     name: "Leistungstests",
     description: "Testkatalog mit Vorlagen für typische Eishockey-Tests, Testtage mit Erfassung am Handy und Ergebnisse im Verlauf.",
     default: true,
@@ -89,10 +106,11 @@ export const MODULES = {
     name: "Körper- und Vitalwerte",
     description: "Körperfett, Muskelmasse, Ruhepuls, Blutdruck und höchster Puls am Testtag. Gesundheitsdaten: nur mit Einwilligung, erst ab 14 Jahren, sehen nur Spieler, Eltern und Trainerstab, jeder Lesezugriff im Protokoll. Vor dem Einsatz rechtlich prüfen lassen.",
     default: false,
-    requires: ["tests"],
+    parent: "tests",
     tables: ["vital_access_log"],
   },
   surveys: {
+    area: "team",
     name: "Fragebögen",
     description: "Fragebögen an ein Team oder eine Teilgruppe, einmalig, täglich, wöchentlich oder nach Training und Spiel, auch anonym, mit Erinnerung und Auswertung.",
     default: true,
@@ -102,23 +120,25 @@ export const MODULES = {
     name: "Wellness",
     description: "Täglicher Check-in (Schlaf, Frische, Muskelkater, Stress, Stimmung) als Messwerte. Nur mit Einwilligung, lesen nur Cheftrainer und Co-Trainer.",
     default: false,
-    requires: ["surveys"],
+    parent: "surveys",
     tables: ["sensitive_access_log"],
   },
   load: {
     name: "Belastung",
     description: "Nach Training und Spiel Anstrengung und Minuten abfragen, daraus Belastung je Einheit und das Verhältnis akut zu chronisch. Nur mit Einwilligung.",
     default: false,
-    requires: ["surveys"],
+    parent: "surveys",
     tables: ["load_settings"],
   },
   fitness: {
+    area: "performance",
     name: "Fitnessdaten",
     description: "Werte von Uhr oder App als Datei oder vom Konto beim Anbieter übernehmen (Minuten, Anstrengung, Belastung, Ruhepuls, Schlaf). Nur mit Einwilligung je Quelle; braucht Wellness oder Belastung.",
     default: false,
     tables: ["fitness_providers", "fitness_connections", "fitness_oauth_states"],
   },
   health: {
+    area: "performance",
     name: "Gesundheit",
     description: "Verletzungen, Behandlungen und Spielfähigkeit. Details nur für ausdrücklich Berechtigte (z. B. Physio) mit Einwilligung, jeder Lesezugriff im Protokoll; der Trainerstab sieht nur die Spielfähigkeit. Vor dem Einsatz rechtlich prüfen lassen.",
     default: false,
@@ -128,35 +148,38 @@ export const MODULES = {
     name: "Video",
     description: "Spielvideos hochladen, abspielen, markieren, Clips schneiden und mit Team, Gruppe oder Spielern teilen. Braucht Speicherplatz und den Video-Dienst (siehe Betrieb). Vor dem Einsatz rechtlich prüfen lassen.",
     default: false,
-    requires: ["games"],
+    parent: "games",
     tables: ["videos", "video_markers", "video_marker_players", "video_drawings", "video_buttons", "video_clips", "video_playlists", "video_playlist_items", "video_comments", "video_shares"],
   },
   connections: {
     name: "Anschlüsse",
     description: "Spielplan und Ergebnisse aus dem System des Verbands abrufen. Alles kommt als Vorschlag, den der Trainerstab bestätigt. Braucht Zugangsdaten vom Verband.",
     default: false,
-    requires: ["games"],
+    parent: "games",
     tables: ["connections", "connection_team_links", "connection_game_links"],
   },
   measures: {
+    area: "team",
     name: "Maßnahmen",
     description: "Lehrgänge, Turniere und Fahrten über mehrere Teams: Zeitraum, Teilnehmer aus Spielern und Trainerstab, eigene Termine und eine Aufgabenliste mit Verantwortlichen.",
     default: true,
     tables: ["measures", "measure_teams", "measure_participants", "measure_events", "measure_tasks"],
   },
   partners: {
+    area: "club",
     name: "Partner",
     description: "Externe Partner des Vereins wie Physiopraxis, Hallenbetreiber oder Kooperationsverein, mit Ansprechpersonen und Absprachen, verknüpft mit Gruppen und Hallen.",
     default: false,
     tables: ["partners", "partner_contacts", "partner_agreements"],
   },
   assessments: {
+    area: "performance",
     name: "Einschätzungen",
     description: "Der Trainerstab hält fest, wo ein Spieler steht: Punkte zu Kriterien, die der Verein selbst festlegt, dazu Stärken und nächste Ziele. Die Familie sieht nur, was freigegeben ist.",
     default: false,
     tables: ["assessment_criteria", "assessments", "assessment_scores"],
   },
-  scouting: { name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
+  scouting: { area: "sport", name: "Scouting", description: "Sichtung und Beobachtung.", planned: true },
 } as const satisfies Record<string, ModuleDef>;
 
 export type ModuleId = keyof typeof MODULES;
@@ -179,7 +202,7 @@ export function isSwitchable(id: ModuleId): boolean {
 
 /**
  * Aktive Module eines Vereins aus den gespeicherten Schaltern. Unbekannte Ids (umbenannt, entfernt) zählen nicht.
- * Geplante Module sind nie aktiv, Kernmodule immer. Ein Modul, dessen Voraussetzung aus ist, ist auch aus.
+ * Geplante Module sind nie aktiv, Kernmodule immer. Ist das Hauptmodul aus, ist es auch das Untermodul.
  */
 export function activeModules(stored: { moduleId: string; enabled: boolean }[]): Set<ModuleId> {
   const byId = new Map(stored.filter((r) => isModuleId(r.moduleId)).map((r) => [r.moduleId as ModuleId, r.enabled]));
@@ -189,11 +212,15 @@ export function activeModules(stored: { moduleId: string; enabled: boolean }[]):
     if (d.planned) continue;
     if (d.always || (byId.get(id) ?? d.default ?? false)) on.add(id);
   }
-  for (const id of [...on]) if ((def(id).requires ?? []).some((r) => !on.has(r as ModuleId))) on.delete(id);
+  for (const id of [...on]) { const p = parentOf(id); if (p && !on.has(p)) on.delete(id); }
   return on;
 }
 
-/** Module, die `id` voraussetzen (für 409 beim Ausschalten). */
-export function dependentsOf(id: ModuleId): ModuleId[] {
-  return MODULE_IDS.filter((m) => (def(m).requires ?? []).includes(id));
-}
+/** Hauptmodul eines Untermoduls, sonst `null`. */
+export const parentOf = (id: ModuleId): ModuleId | null => (def(id).parent as ModuleId | undefined) ?? null;
+
+/** Bereich eines Moduls in der Verwaltung; ein Untermodul steht im Bereich seines Hauptmoduls. */
+export const areaOf = (id: ModuleId): ModuleArea => def(parentOf(id) ?? id).area!;
+
+/** Untermodule von `id` (für die Verwaltung und für 409 beim Ausschalten). */
+export const submodulesOf = (id: ModuleId): ModuleId[] => MODULE_IDS.filter((m) => parentOf(m) === id);

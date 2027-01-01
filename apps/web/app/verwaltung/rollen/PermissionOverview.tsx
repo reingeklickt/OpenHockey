@@ -1,10 +1,10 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { api } from "../../lib/api";
-import { Actions, Button, GroupedList, Notice, Row, SelectField } from "../../lib/ui";
-import s from "../verwaltung.module.css";
-import { serverText } from "../../lib/locale";
+import { useEffect, useState } from "react";
+import { api } from "../../../lib/api";
+import { GroupedList, Loading, LoadError, Row, SelectField } from "../../../lib/ui";
+import s from "../../verwaltung.module.css";
+import { serverText } from "../../../lib/locale";
 
 interface Overview {
   roles: { id: string; scope: "club" | "team"; label: string; description: string; actions: { action: string; label: string }[] }[];
@@ -15,21 +15,16 @@ interface Overview {
 export function PermissionOverview() {
   const t = useTranslations("verwaltung.rechte");
   const [data, setData] = useState<Overview | null>(null);
-  const [open, setOpen] = useState(false);
-  const [err, setErr] = useState("");
+  const [error, setError] = useState("");
   const [roleId, setRoleId] = useState("admin");
+  const load = () => api<Overview>("/admin/permissions").then((r) => { setData(r); setError(""); }).catch((e: Error) => setError(e.message));
+  useEffect(() => { void load(); }, []);
 
-  async function show() {
-    setOpen(true);
-    if (data) return;
-    try { setData(await api<Overview>("/admin/permissions")); } catch (e: any) { setErr(e.message); }
-  }
-
-  if (!open) return <Actions><Button onPress={show} aria-expanded={false}>{t("rechteUebersichtAnzeigen")}</Button></Actions>;
+  if (error) return <LoadError onRetry={load}>{error}</LoadError>;
+  if (!data) return <Loading lines={6} />;
   return (
     <div className={s.panel}>
-      {err && <Notice tone="error">{err}</Notice>}
-      {data && (() => {
+      {(() => {
         // Eine Rolle auf einmal: fünf lange Listen untereinander wären vor allem am Handy kaum lesbar.
         const r = data.roles.find((x) => x.id === roleId) ?? data.roles[0]!;
         return (<>
@@ -41,12 +36,9 @@ export function PermissionOverview() {
           </GroupedList>
         </>);
       })()}
-      {data && (
-        <GroupedList title={t("ohneRolle")}>
-          {data.rules.map((r) => <Row key={r.id} sub={serverText(r.description)}>{serverText(r.label)}</Row>)}
-        </GroupedList>
-      )}
-      <Actions><Button variant="plain" onPress={() => setOpen(false)} aria-expanded>{t("uebersichtSchliessen")}</Button></Actions>
+      <GroupedList title={t("ohneRolle")}>
+        {data.rules.map((r) => <Row key={r.id} sub={serverText(r.description)}>{serverText(r.label)}</Row>)}
+      </GroupedList>
     </div>
   );
 }
