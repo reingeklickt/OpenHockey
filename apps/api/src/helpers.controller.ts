@@ -7,6 +7,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { can, helperTaskSchema, visiblePlayerIds, type ActorContext, type Resource } from "@openhockey/shared";
 import { enqueueUserNotices, playerTeamIdsAt, schema as s, staffOrAdminIds, writeWithAudit, type Db } from "@openhockey/db";
 import { AuthGuard } from "./auth.guard";
+import { RequiresModule } from "./module-key";
 import { pushEnabled, type Config } from "./config";
 import { clubTimezone, loadEventFor, noticeBase, noticeWorthy } from "./event-access";
 import { invalidInput, isUuid, parse, requireActor, uuidPipe } from "./http";
@@ -19,6 +20,7 @@ const REOPEN_WINDOW_DEFAULT_H = 72;
 @ApiTags("helpers")
 @Controller()
 @UseGuards(AuthGuard)
+@RequiresModule("duties")
 export class HelpersController {
   constructor(@Inject(DB) private readonly db: Db, @Inject(CONFIG) private readonly cfg: Config) {}
 

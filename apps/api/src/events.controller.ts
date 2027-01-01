@@ -103,7 +103,7 @@ export class EventsController {
     // „Familien erinnern“: letzte Erinnerung von Hand innerhalb der Sperrzeit, damit die Seite „Erinnert um …“ statt eines Knopfs zeigt, der nur 409 bringt.
     const remindedAt = canEdit ? await this.lastRemind(this.db, team.clubId, id, now) : null;
     // Ohne helper:view lädt die Seite die Dienste gar nicht erst (sonst 403 in der Konsole, z. B. Gruppe ohne dieses Recht).
-    const canViewHelpers = can(a, "helper:view", res, now);
+    const canViewHelpers = a.modules.has("duties") && can(a, "helper:view", res, now);
     return { ...event, teamName: team.name, venueName: venue?.name ?? null, subgroupName, canEdit, canViewHelpers, access, remindedAt, remindCooldownHours: REMIND_COOLDOWN_H };
   }
 
@@ -229,7 +229,7 @@ export class EventsController {
     });
     // Vereinfachung 21.12. (D6): Bei „Nein“ nennt die Antwort die Dienste, die diese Person für den Spieler übernommen hat,
     // damit die Terminliste auf das Abgeben hinweist. Der Dienst bleibt eingetragen, bis jemand ihn abgibt.
-    const duties = status !== "no" ? [] : (await this.db.select({ kind: s.helperTasks.kind }).from(s.helperSignups)
+    const duties = status !== "no" || !a.modules.has("duties") ? [] : (await this.db.select({ kind: s.helperTasks.kind }).from(s.helperSignups)
       .innerJoin(s.helperTasks, eq(s.helperTasks.id, s.helperSignups.taskId))
       .where(and(eq(s.helperTasks.eventId, id), eq(s.helperSignups.userId, a.userId), eq(s.helperSignups.forPlayerId, playerId), isNull(s.helperSignups.offeredAt))))
       .map((d) => d.kind);

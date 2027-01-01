@@ -66,7 +66,7 @@ export class AdminCenterController {
         failedMails: await n(this.db.select({ n: count() }).from(s.notifications).where(and(eq(s.notifications.clubId, a.clubId), eq(s.notifications.channel, "email"),
           eq(s.notifications.status, "failed"), gt(s.notifications.createdAt, new Date(now.getTime() - FAILED_MAIL_WINDOW_MS))))),
         erasureRequests: (await openErasureRequests(this.db, a.clubId)).length,
-        transfers: await n(this.db.select({ n: count() }).from(s.transferRequests).innerJoin(s.players, eq(s.players.id, s.transferRequests.playerId))
+        transfers: !a.modules.has("transfers") ? 0 : await n(this.db.select({ n: count() }).from(s.transferRequests).innerJoin(s.players, eq(s.players.id, s.transferRequests.playerId))
           .where(and(eq(s.players.clubId, a.clubId), eq(s.transferRequests.status, "requested")))),
         expiredInvitations: await n(this.db.select({ n: count() }).from(s.clubInvitations).where(and(eq(s.clubInvitations.clubId, a.clubId), lte(s.clubInvitations.expiresAt, now)))),
         teamsWithoutStaff: await n(this.db.select({ n: count() }).from(s.teams).where(and(activeTeam,
