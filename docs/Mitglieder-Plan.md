@@ -468,7 +468,7 @@ Aufwand: Mensch / Claude Code `[estimated]`.
 - [x] **T3 (P1, ~4 Tage / ~90 min)** Teil A, API und Seiten. Prüfen: API-Tests, E2E
 - [x] **T4 (P1, ~2 Tage / ~45 min)** Teil A, Löschlauf, Auskunft, Löschliste, Datenschutzunterlagen. Aus F5, F9, F11. Prüfen: `docs-sync.test.ts`, Wiederherstellungstest
 - [x] **T5 (P1, ~4 Tage / ~75 min)** Teil B. Prüfen: Import zweimal, Export, Sammeländerung, Zusammenführen
-- [ ] **T6 (P1, ~3 Tage / ~60 min)** Teil C, Seiten, Anträge, Einwilligungen. Aus F12. Prüfen: Rechte der Eltern bis 18
+- [x] **T6 (P1, ~3 Tage / ~60 min)** Teil C, Seiten, Anträge, Einwilligungen. Aus F12. Prüfen: Rechte der Eltern bis 18
 - [ ] **T7 (P1, ~1 Tag / ~30 min)** Teil D, Mail ohne Konto. Aus F7. Dateien: `notifications.ts`, `schema.ts`. Prüfen: bestehende Mailtests und neue
 - [ ] **T8 (P1, ~4 Tage / ~90 min)** Teil D, Formular, Bestätigung, Entscheidung, Grenzen. Aus F8, F10, F13, F14. Danach `/security-review`
 - [ ] **T9 (P2, ~3 Tage / ~60 min)** Teil E. Aus F15. Prüfen: XML gegen Beispieldatei
