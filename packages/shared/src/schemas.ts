@@ -284,6 +284,13 @@ export function normalizePhone(raw: string): string | null {
   return p && p.isValid() ? p.number : null;
 }
 
+/**
+ * Telefon eines fremden Kontakts, den jemand abschreibt (Adressbuch): bleibt, wie es geschrieben ist, auch ohne Vorwahl, darf aber kein
+ * anderer Text sein. Leer ist erlaubt. Die eigene Nummer prüft `contactSchema` strenger.
+ */
+export const isPhoneText = (v: string) => /^[\d\s()/.+–-]*$/.test(v) && (!v || /\d/.test(v));
+export const PHONE_TEXT = { message: "Telefonnummer prüfen (z. B. 0171 0000000 oder +43 …)" };
+
 /** Telefonnummer zum Anzeigen: deutsche Nummern national („0171 0000000“), andere international. */
 export function formatPhone(e164: string): string {
   const p = parsePhoneNumberFromString(e164);

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { plainName } from "./member-lists";
 import { GENDERS, type Gender } from "./members";
 import { ageOn } from "./permissions";
-import { daySchema } from "./schemas";
+import { daySchema, isPhoneText, PHONE_TEXT } from "./schemas";
 
 /** M27 Teil D: Aufnahmeantrag (docs/Mitglieder-Plan.md, Abschnitt 7). Regeln, die API und Oberfläche teilen. */
 
@@ -20,7 +20,8 @@ export const APPLICATION_START_DAYS = 365;
 const uuid = z.string().uuid();
 const name = z.string().trim().min(1).max(60);
 const email = z.string().trim().toLowerCase().email().max(200);
-const optional = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable().default(null);
+
+const phone = z.string().trim().max(40).refine(isPhoneText, PHONE_TEXT).transform((v) => v || null).nullable().default(null);
 
 /** Der letzte Teil der Adresse des Formulars. „bestaetigen“ ist die Seite für den Link aus der E-Mail. */
 export const applicationSlugSchema = z.string().trim().min(3).max(40).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Nur kleine Buchstaben, Ziffern und einzelne Bindestriche")
@@ -43,11 +44,11 @@ export interface ApplicationData { street: string; postalCode: string; city: str
 const applicant = z.object({
   firstName: name, lastName: name, birthDate: daySchema.refine((d) => d >= "1900-01-01", "Ungültiges Datum"), gender: z.enum(GENDERS).nullable().default(null),
   typeId: uuid, areaIds: z.array(uuid).max(30).default([]).transform((v) => [...new Set(v)]),
-  email: z.union([z.literal("").transform(() => null), email]).nullable().default(null), phone: optional(40),
+  email: z.union([z.literal("").transform(() => null), email]).nullable().default(null), phone,
 }).strict();
 const guardian = z.union([
   z.object({ person: z.number().int().min(0).max(MAX_APPLICANTS - 1) }).strict(),
-  z.object({ firstName: name, lastName: name, email, phone: optional(40), sameAddress: z.boolean() }).strict(),
+  z.object({ firstName: name, lastName: name, email, phone, sameAddress: z.boolean() }).strict(),
 ]);
 
 export const isMinorOn = (birthDate: string, today: string) => ageOn(new Date(birthDate), new Date(today)) < 18;

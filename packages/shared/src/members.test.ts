@@ -21,6 +21,14 @@ describe("Adresseintrag", () => {
     expect(ok(addressEntrySchema, { ...person, birthDate: "2999-01-01" })).toBe(false);
     expect(ok(addressEntrySchema, { ...person, country: "Deutschland" })).toBe(false);
   });
+  it("Telefon: nur was eine Nummer sein kann, in jeder üblichen Schreibweise (QA 01.01.)", () => {
+    for (const phone of ["0171 0000000", "+49 (0) 30 / 123-45", "030.12345", "030 123–45", "12345"]) expect(addressEntrySchema.parse({ ...person, phone })).toMatchObject({ phone });
+    expect(addressEntrySchema.parse({ ...person, phone: " " })).toMatchObject({ phone: null });
+    for (const phone of ["abc", "keine Nummer", "-", "mama@dummy.test"]) {
+      expect(ok(addressEntrySchema, { ...person, phone }), phone).toBe(false);
+      expect(ok(addressEntryUpdateSchema, { phone }), phone).toBe(false);
+    }
+  });
   it("leere Änderung, Ende vor Beginn und doppelte Kennzeichen sind Fehler", () => {
     expect(ok(addressEntryUpdateSchema, {})).toBe(false);
     expect(ok(membershipSchema, { typeId: ID, validFrom: "2026-02-01", validTo: "2026-01-31" })).toBe(false);
