@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicationDataSchema, applicationHints, applicationPeople, applicationSlugSchema, slugOf, type ApplicationData } from "./member-applications";
+import { applicationDataSchema, applicationHints, applicationPeople, applicationSettingsSchema, applicationSlugSchema, slugOf, type ApplicationData } from "./member-applications";
 
 const today = "2027-01-01";
 const person = (birthDate: string, email: string | null) => ({ firstName: "A", lastName: "B", birthDate, gender: null, typeId: "t", areaIds: [], email, phone: null });
@@ -13,6 +13,12 @@ describe("M27 D: Regeln zum Aufnahmeantrag", () => {
       expect(applicationSlugSchema.safeParse(slug).success).toBe(true);
     }
     for (const bad of ["ab", "-abc", "a--b", "Abc", "bestaetigen"]) expect(applicationSlugSchema.safeParse(bad).success, bad).toBe(false);
+  });
+
+  it("sagt, dass eine Mitgliedsart fehlt (QA 01.01.)", () => {
+    const text = "Es gilt die Satzung des Vereins.";
+    const r = applicationSettingsSchema.safeParse({ slug: "ehc", statutes: text, privacy: text, typeIds: [], published: true });
+    expect(r.error?.issues.map((i) => i.message)).toEqual(["Bitte mindestens eine Mitgliedsart auswählen"]);
   });
 
   it("nimmt als Telefon keinen Text an, bei Mitgliedern und Sorgeberechtigten (QA 01.01.)", () => {

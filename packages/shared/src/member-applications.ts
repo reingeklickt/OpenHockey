@@ -33,7 +33,7 @@ export const slugOf = (club: string) => club.toLowerCase().replace(/ä/g, "ae").
 const clubText = z.string().trim().min(20).max(20_000);
 export const applicationSettingsSchema = z.object({
   slug: applicationSlugSchema, statutes: clubText, privacy: clubText,
-  typeIds: z.array(uuid).min(1).max(50), published: z.boolean(),
+  typeIds: z.array(uuid).min(1, "Bitte mindestens eine Mitgliedsart auswählen").max(50), published: z.boolean(),
 }).strict();
 
 export interface Applicant { firstName: string; lastName: string; birthDate: string; gender: Gender | null; typeId: string; areaIds: string[]; email: string | null; phone: string | null }
