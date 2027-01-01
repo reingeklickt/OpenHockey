@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { applicationHints, applicationPeople, applicationSlugSchema, slugOf, type ApplicationData } from "./member-applications";
+
+const today = "2027-01-01";
+const person = (birthDate: string, email: string | null) => ({ firstName: "A", lastName: "B", birthDate, gender: null, typeId: "t", areaIds: [], email, phone: null });
+const data = (over: Partial<ApplicationData>): ApplicationData => ({ street: "", postalCode: "", city: "", country: "DE", startsOn: today, persons: [], guardians: [], soleCustody: false, ...over });
+const guardian = (email: string) => ({ firstName: "G", lastName: email, email, phone: null, sameAddress: false });
+
+describe("M27 D: Regeln zum Aufnahmeantrag", () => {
+  it("schlägt aus dem Vereinsnamen eine gültige Adresse vor", () => {
+    for (const [name, slug] of [["EHC Größe & Söhne e. V.", "ehc-groesse-soehne-e-v"], ["Évian  Île", "evian-ile"], ["A".repeat(60), "a".repeat(40)]] as const) {
+      expect(slugOf(name)).toBe(slug);
+      expect(applicationSlugSchema.safeParse(slug).success).toBe(true);
+    }
+    for (const bad of ["ab", "-abc", "a--b", "Abc", "bestaetigen"]) expect(applicationSlugSchema.safeParse(bad).success, bad).toBe(false);
+  });
+
+  it("nennt Hinweise nur, wo eine Bestätigung wenig beweist", () => {
+    const kid = person("2015-01-01", null), adult = person("1990-01-01", "a@x.test");
+    expect(applicationHints(data({ persons: [kid], guardians: [guardian("a@x.test"), guardian("b@x.test")] }), today)).toEqual([]);
+    expect(applicationHints(data({ persons: [{ ...kid, email: "a@x.test" }], guardians: [guardian("a@x.test"), guardian("a@x.test")] }), today)).toEqual(["same_email_guardians", "same_email_child"]);
+    expect(applicationHints(data({ persons: [adult, { ...adult, firstName: "C" }] }), today)).toEqual(["same_email_adults"]);
+    // Volljährig ab dem 18. Geburtstag.
+    const turned = (birthDate: string) => applicationHints(data({ persons: [person(birthDate, "a@x.test")], guardians: [guardian("a@x.test")], soleCustody: true }), today);
+    expect(turned("2009-01-02")).toEqual(["sole_custody", "same_email_child"]);
+    expect(turned("2009-01-01")).not.toContain("same_email_child");
+  });
+
+  it("zählt eine sorgeberechtigte Person aus dem Antrag nicht doppelt", () => {
+    const x = data({ persons: [person("1990-01-01", "a@x.test"), person("2015-01-01", null)], guardians: [{ person: 0 }, guardian("b@x.test")] });
+    expect(applicationPeople(x).map((p) => [p.role, p.email])).toEqual([["applicant", "a@x.test"], ["applicant", null], ["guardian", "b@x.test"]]);
+  });
+});

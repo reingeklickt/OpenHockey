@@ -1,6 +1,6 @@
 # M27 Mitglieder und Adressen
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch, Migration 0067), Teil B (Import, Export, Listen, 0069) und Teil C (Mitgliederbereich, 0070) sind gebaut, D und E folgen. Für Vereine, die das Modul nicht einschalten, ändert
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch, Migration 0067), Teil B (Import, Export, Listen, 0069), Teil C (Mitgliederbereich, 0070) und Teil D (Aufnahmeantrag, 0071) sind gebaut, E folgt. Für Vereine, die das Modul nicht einschalten, ändert
 sich nichts: Kader, Konten und Gruppen funktionieren wie heute.
 
 ## 1. Auftrag
@@ -256,12 +256,18 @@ zum Kind herunterladen. Das verhindert, dass ein Umzug ungewollt bekannt wird.
 ```
 
 - **Eine Bestätigung per Mail beweist ein Postfach, keine Identität.** Gespeichert wird, wer was erklärt hat. Gleiche Adressen bei beiden Sorgeberechtigten, gleiche Adresse wie das Kind und „allein sorgeberechtigt“
-  stehen als Prüfhinweis am Antrag; annehmen geht dann nur mit dem Haken „geprüft“.
+  stehen als Prüfhinweis am Antrag; annehmen geht dann nur mit dem Haken „geprüft“. Denselben Haken braucht es, wenn ein
+  Antrag einem Kind, das der Verein schon kennt, neue Sorgeberechtigte zuordnet; die bisherigen stehen dabei.
 - Der Verein kann die Seite erst veröffentlichen, wenn Satzung, Datenschutzhinweis und mindestens eine Mitgliedsart hinterlegt sind und `TRUSTED_PROXIES` gesetzt ist
   (in beiden mitgelieferten Compose-Dateien vorhanden).
 - Pflicht sind Name, Geburtsdatum, Anschrift, E-Mail. Telefon und Geschlecht sind freiwillig und so beschriftet.
 - Ein Konto entsteht durch den Antrag nicht. Einladen können Admins danach (Teil C).
 - Zwei Klicks auf „Annehmen“ oder zwei Personen zugleich: Der Antrag wird gesperrt gelesen, der zweite bekommt „schon entschieden“.
+- Höchstens 6 Personen je Antrag, mit einer Anschrift und einem Satz Sorgeberechtigter für alle unter 18. Familien mit verschiedenen Sorgeberechtigten stellen zwei Anträge.
+- Die erste E-Mail geht bei Kindern an die erste sorgeberechtigte Person, sonst an die erste erwachsene. Keine E-Mail enthält Text aus dem Formular, auch keinen Namen. Hinter dem Link steht nur, wofür diese Person zustimmt.
+- Grenzen: 20 Anträge je Stunde und Absenderadresse, 200 je Tag und Verein. Die Frist von 7 Tagen beginnt nach der ersten Zustimmung neu.
+- Trifft der Abgleich einen vorhandenen Eintrag, ergänzt Annehmen nur leere Angaben. Abweichendes ändert die Geschäftsstelle selbst; eine laufende Mitgliedschaft bleibt.
+- Nach dem Annehmen verliert der Antrag sofort seine Angaben. Am Eintrag bleibt der Nachweis (`entry_applications`): gestellt am, Textfassung, wer wann zugestimmt hat.
 - Die Seite ist ein Link. Einbetten in fremde Websites bleibt gesperrt (`frame-ancestors 'none'`).
 
 **Form:** Das BGB schreibt für den Beitritt keine Form vor. Verlangt die Satzung Schriftform, genügt nach § 127 Abs. 2 BGB im Zweifel die
@@ -307,7 +313,7 @@ Alle neu, Namen gegen die vorhandenen Controller geprüft (keiner belegt `addres
 | A | `GET/POST address-entries`, `GET/PATCH/DELETE address-entries/:id`, `POST …/:id/memberships`, `PATCH …/memberships/:mid`, `GET/PUT member-settings`, `membership-types`, `address-labels`, `entry-fields` | `/mitglieder`, `/mitglieder/[id]`, Einstellungen in der Modulverwaltung |
 | B | Import-Bereich `members`, `POST address-entries/export`, `entry-lists`, `POST address-entries/bulk`, `GET address-entries/duplicates`, `POST address-entries/merge`, `GET address-entries/adoptable`, `POST address-entries/adopt` | Listen und Export auf `/mitglieder`, `/mitglieder/uebernehmen`, `/mitglieder/doppelte` |
 | C | `GET me/memberships`, `GET/PATCH me/memberships/:id`, `POST …/:id/requests`, `PUT …/:id/consents/:purposeId`, `GET member-requests`, `POST member-requests/:id/decide`, `GET address-entries/:id/member-area`, `POST …/:id/invite`, `DELETE …/:id/account`, `POST …/:id/seen`, `GET/POST consent-purposes`, `PATCH consent-purposes/:id` | `/konto/mitgliedschaft`, `/mitglieder/antraege` |
-| D | `GET/POST public/membership-applications/:slug`, `POST public/membership-confirmations`, `GET/POST membership-applications` | `/aufnahme/[slug]`, `/aufnahme/bestaetigen`, Aufnahmen auf `/mitglieder/antraege` |
+| D | `GET/POST public/membership-applications/:slug`, `POST public/membership-confirmations/preview`, `POST public/membership-confirmations`, `GET membership-applications`, `GET/PUT membership-applications/settings`, `POST membership-applications/:id/accept`, `POST …/:id/decline`, `DELETE …/:id` | `/aufnahme/[slug]`, `/aufnahme/bestaetigen`, Aufnahmen auf `/mitglieder/antraege` |
 | E | `GET member-figures`, `POST member-reports/export` | `/mitglieder/zahlen` |
 
 Eintrag „Mitglieder“ in der Verwaltung, Abschnitt „Personen“, direkt nach „Personen“ (`ADMIN_ENTRIES` der Verwaltungsoberfläche), sichtbar mit eingeschaltetem Modul und `member:view`. Treffer im Adressbuch kommen in die Suche, mit
@@ -469,8 +475,8 @@ Aufwand: Mensch / Claude Code `[estimated]`.
 - [x] **T4 (P1, ~2 Tage / ~45 min)** Teil A, Löschlauf, Auskunft, Löschliste, Datenschutzunterlagen. Aus F5, F9, F11. Prüfen: `docs-sync.test.ts`, Wiederherstellungstest
 - [x] **T5 (P1, ~4 Tage / ~75 min)** Teil B. Prüfen: Import zweimal, Export, Sammeländerung, Zusammenführen
 - [x] **T6 (P1, ~3 Tage / ~60 min)** Teil C, Seiten, Anträge, Einwilligungen. Aus F12. Prüfen: Rechte der Eltern bis 18
-- [ ] **T7 (P1, ~1 Tag / ~30 min)** Teil D, Mail ohne Konto. Aus F7. Dateien: `notifications.ts`, `schema.ts`. Prüfen: bestehende Mailtests und neue
-- [ ] **T8 (P1, ~4 Tage / ~90 min)** Teil D, Formular, Bestätigung, Entscheidung, Grenzen. Aus F8, F10, F13, F14. Danach `/security-review`
+- [x] **T7 (P1, ~1 Tag / ~30 min)** Teil D, Mail ohne Konto. Aus F7. Dateien: `notifications.ts`, `schema.ts`. Prüfen: bestehende Mailtests und neue
+- [x] **T8 (P1, ~4 Tage / ~90 min)** Teil D, Formular, Bestätigung, Entscheidung, Grenzen. Aus F8, F10, F13, F14. Danach `/security-review`
 - [ ] **T9 (P2, ~3 Tage / ~60 min)** Teil E. Aus F15. Prüfen: XML gegen Beispieldatei
 
 ## Abgleich mit dem Bestand (Reality rows)

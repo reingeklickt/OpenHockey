@@ -9,6 +9,8 @@ import { careerHolders } from "./career-reminder";
 import { formerSince } from "./former";
 import { mailRatePerMinute, type Mail, type SendMail } from "./mailer";
 import { memberRequestMail } from "./member-mail";
+import { applicationMail } from "./application-mail";
+import { hashToken, newToken } from "./secret-token";
 import { renderMail, type MailPayload } from "./mail-texts";
 import { sweepSurveyRounds } from "./survey-rounds";
 import { APP_LINK_KINDS, buildPush, noticePath, type SendPush } from "./push";
@@ -149,6 +151,22 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** M27 Teil D: Mail zum Aufnahmeantrag. `null`: Der Antrag ist inzwischen bestätigt, abgelaufen oder gelöscht, es gibt nichts zu verschicken. */
+  private async applicationMail(confirmationId: string, kind: string): Promise<Mail | null> {
+    const c = s.applicationConfirmations, a = s.memberApplications;
+    const [x] = await this.db.select({ c, a, club: s.clubs.name, timezone: s.clubs.timezone }).from(c).innerJoin(a, eq(a.id, c.applicationId)).innerJoin(s.clubs, eq(s.clubs.id, c.clubId)).where(eq(c.id, confirmationId));
+    if (!x) return null;
+    const to = x.c.email, locale = toLocale(x.a.locale);
+    if (kind === "application_complete") return { to, ...applicationMail({ kind: "complete" }, x.club, locale) };
+    if (kind === "application_decided") return { to, ...applicationMail({ kind: "decided", accepted: x.a.status === "accepted" }, x.club, locale) };
+    if (kind !== "application_confirm") throw new Error(`Unbekannte Mail ohne Konto: ${kind}`);
+    // Link erst jetzt, in der Datenbank nur der Hash. Ein erneuter Versuch erzeugt einen neuen.
+    const token = newToken();
+    const [open] = await this.db.update(c).set({ tokenHash: hashToken(token) }).where(and(eq(c.id, confirmationId), isNull(c.confirmedAt),
+      sql`exists (select 1 from ${a} where ${a.id} = ${c.applicationId} and ${a.status} = 'unconfirmed' and ${a.expiresAt} > now())`)).returning({ id: c.id });
+    return open ? { to, ...applicationMail({ kind: "confirm", first: x.c.position === 0, url: `${this.cfg.WEB_URL}/aufnahme/bestaetigen?token=${token}`, until: x.a.expiresAt, timezone: x.timezone }, x.club, locale) } : null;
+  }
+
   /** Text für Mails, die unabhängig von `notify_email` rausgehen. `null`: nichts mehr zu senden (z. B. Einladung zurückgezogen). */
   private async systemMail(n: typeof s.notifications.$inferSelect, user: { id: string; name: string; email: string; locale?: string }): Promise<Mail | null> {
     const locale: Locale = toLocale(user.locale);
@@ -190,6 +208,18 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
         // M27 Teil C: Eingangsbestätigung sofort (beim Austritt der Nachweis, dass die Erklärung angekommen ist), später die Entscheidung.
         const q = n.payload as { request: MemberRequestKind; name: string; on?: string | null; accepted?: boolean; leave?: boolean; note?: string | null };
         return memberRequestMail(n.kind === "member_request_received", q, clubName, `${web}/konto/mitgliedschaft`, locale, mail);
+      }
+      case "applications_waiting": {
+        const where = `${web}/mitglieder/antraege`;
+        return en
+          ? mail(`Membership applications are waiting (${clubName})`, `At least one membership application has been waiting for a decision for more than 14 days. Applications nobody decides on are deleted after 180 days.\nDecide here: ${where}`)
+          : mail(`Aufnahmeanträge warten (${clubName})`, `Mindestens ein Aufnahmeantrag wartet seit mehr als 14 Tagen auf eine Entscheidung. Anträge, über die niemand entscheidet, werden nach 180 Tagen gelöscht.\nHier entscheiden: ${where}`);
+      }
+      case "applications_limit": {
+        const where = `${web}/verwaltung/module/member_applications`;
+        return en
+          ? mail(`Very many membership applications (${clubName})`, `An unusual number of membership applications has arrived within 24 hours. OpenHockey is not accepting more for now. If this is not a membership drive, someone may be misusing the form: you can take it offline for a while here: ${where}`)
+          : mail(`Sehr viele Aufnahmeanträge (${clubName})`, `In 24 Stunden sind ungewöhnlich viele Aufnahmeanträge eingegangen. OpenHockey nimmt vorerst keine weiteren an. Falls gerade keine Werbeaktion läuft, missbraucht vielleicht jemand das Formular. Hier könnt ihr es eine Weile abschalten: ${where}`);
       }
       case "office_changed": {
         // M26: Sicherheitshinweis wie beim zweiten Faktor, immer per Mail.
@@ -366,7 +396,14 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
     let sent = 0, failed = 0;
     for (const n of await this.claim("email", limit)) {
       try {
-        const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId));
+        if (n.confirmationId) { // M27 Teil D: Empfänger ohne Konto
+          const m = await this.applicationMail(n.confirmationId, n.kind);
+          if (m) await this.send(m);
+          await this.markSent(n.id);
+          sent++;
+          continue;
+        }
+        const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId!));
         if (!user) throw new Error("Empfänger existiert nicht mehr");
         // Konten aus einer Testverein-Datei: Mail aus und eine Adresse, die es nicht gibt. Nur bewusst verschickte Einladungen gehen raus.
         const unreachable = !user.notifyEmail && isTestEmail(user.email) && !n.kind.startsWith("invite_");
@@ -425,7 +462,7 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
 
   /** Eine Push-Zeile an alle Geräte des Empfängers. */
   private async pushOne(n: typeof s.notifications.$inferSelect): Promise<"sent" | "failed" | "retry"> {
-    const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId));
+    const [user] = await this.db.select().from(s.users).where(eq(s.users.id, n.userId!));
     if (!user) throw new Error("Empfänger existiert nicht mehr");
     // Zum Sendezeitpunkt abgeschaltet oder alle Geräte weg: wie bei der Mail erledigt, nichts senden.
     const subs = user.notifyPush && (!isReminderKind(n.kind) || user.notifyReminders) ? await this.db.select().from(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, user.id)) : [];

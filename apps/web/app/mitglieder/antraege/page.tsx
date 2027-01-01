@@ -3,12 +3,13 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Inbox } from "lucide-react";
 import type { MemberRequestKind, MemberRequestWanted } from "@openhockey/shared";
-import { api } from "../../../lib/api";
+import { api, useMe } from "../../../lib/api";
 import { useOpenForms } from "../../../lib/open-forms";
 import { SaveForm } from "../../../lib/SaveForm";
 import { Actions, Button, EmptyState, Field, GroupedList, Loading, LoadError, Notice, Row, Section, Shell, TextArea, WhoSees, useToast } from "../../../lib/ui";
 import { dayText, textOf } from "../../partner/parts";
 import { dayOf } from "../parts";
+import { ApplicationList, type Applications } from "./applications";
 import { RequestPill, requestText } from "../requests";
 import v from "../../verwaltung.module.css";
 
@@ -18,16 +19,23 @@ interface Ask {
 }
 interface Data { today: string; requests: Ask[]; changed: { id: string; name: string; at: string }[] }
 
-/** M27 Teil C: was Mitglieder beantragt oder selbst geändert haben. Entscheiden darf, wer das Adressbuch pflegt (`member:manage`). */
+/** M27 Teil C und D: Aufnahmeanträge, dazu was Mitglieder beantragt oder selbst geändert haben. Entscheiden darf, wer das Adressbuch pflegt (`member:manage`). */
 export default function Antraege() {
   const t = useTranslations("mitgliederAntraege");
   const tm = useTranslations("mitglieder");
   const toast = useToast();
   const forms = useOpenForms();
+  const me = useMe();
+  const area = !!me?.modules.includes("member_area"), applications = !!me?.modules.includes("member_applications");
   const [data, setData] = useState<Data | null>(null);
+  const [asked, setAsked] = useState<Applications | null>(null);
   const [error, setError] = useState("");
-  const load = useCallback(() => { setError(""); return api<Data>("/member-requests").then(setData).catch((e: Error) => setError(e.message)); }, []);
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(() => {
+    setError("");
+    return Promise.all([area ? api<Data>("/member-requests") : { today: "", requests: [], changed: [] }, applications ? api<Applications>("/membership-applications") : null])
+      .then(([d, a]) => { setData(d); setAsked(a); }).catch((e: Error) => setError(e.message));
+  }, [area, applications]);
+  useEffect(() => { if (me) void load(); }, [me, load]);
   const back = { href: "/mitglieder", label: tm("titel") };
   if (!data) return <Shell title={t("titel")} back={back}>{error ? <LoadError onRetry={load}>{error}</LoadError> : <Loading />}</Shell>;
   const open = data.requests.filter((r) => r.status === "open"), done = data.requests.filter((r) => r.status !== "open");
@@ -43,8 +51,9 @@ export default function Antraege() {
   return (
     <Shell title={t("titel")} back={back}>
       {error && <Notice tone="error">{error}</Notice>}
-      <p className={v.lead}>{t("einleitung")}</p>
-      {open.length + data.changed.length === 0 && <EmptyState icon={Inbox}>{t("nichts")}</EmptyState>}
+      {asked && <ApplicationList data={asked} reload={load} />}
+      {area && <p className={v.lead}>{t("einleitung")}</p>}
+      {area && open.length + data.changed.length === 0 && <EmptyState icon={Inbox}>{t("nichts")}</EmptyState>}
       {open.length > 0 && (
         <Section title={t("offen")}>
           <ul className={v.list}>{open.map((r) => {
