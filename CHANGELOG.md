@@ -15,6 +15,11 @@ Eine Migration (0065) ergänzt nur eine Spalte für den Rollenwechsel im Testsys
 ### Geändert
 - „Einstellungen“ ist in die Verwaltung gezogen und auf Vereinsauftritt, Regeln und Profile, Datenschutz und Sicherheit, Erweiterungen, Testverein und die Seiten der Module verteilt. Alte Links führen weiter. Die Personenliste heißt jetzt „Personen“.
 
+### Behoben
+- **Belastung im Team am Handy**: Das Verhältnis steht wieder ohne seitliches Rollen neben dem Namen. Der seit 0.13.0 längere Grund darunter schob es aus dem Bild.
+- **Leistungstests im Spielerprofil am Handy**: Der Wert steht in der Tabelle neben dem Testtag im Bild, lange Namen von Testtagen brechen um.
+- **Nach einem Rückweg auf eine ältere Version**: Wurde dort ein Spieler anonymisiert, löscht OpenHockey Spielerpass, Karriere und eingelesene Karrieredateien jetzt nach. Bisher blieben sie in der Datenbank, und die Passnummer galt als vergeben.
+
 ## [0.13.0] - 2027-01-01
 
 Sechzehnte Alpha-Version: Vereinslogo und bis zu drei Vereinsfarben, der Spielerpass, eine Karrieredatei zum Mitnehmen beim Vereinswechsel und der vorbereitete Anschluss an Verbandssysteme. Dazu über 50 Korrekturen, vor allem beim Erfassen ohne Netz, bei Belastung, Leistungstests, Training und Video.

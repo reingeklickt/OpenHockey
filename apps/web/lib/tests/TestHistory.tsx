@@ -129,7 +129,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
                   {[...test.points].reverse().map((p) => (
                     <tr key={p.dayId}>
                       <td>{fmtDay(p.heldOn)}</td>
-                      <td>{p.dayName}<span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
+                      <td><span className={s.wrap}>{p.dayName}</span><span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
                       <td>{p.value === null ? "–" : fmtResult(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : p.verdict === "on_track" ? t("mindestErreicht") : t("verfehlt")}</span>}</td>
                       {withTarget && <td>{p.target ? <>{fmtResult(p.target.value, test.decimals)}
                         {p.target.minValue !== null && <span className={s.small}>{t("mindestens", { wert: fmtResult(p.target.minValue, test.decimals) })}</span>}
