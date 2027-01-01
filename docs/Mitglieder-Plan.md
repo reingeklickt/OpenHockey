@@ -1,6 +1,6 @@
 # M27 Mitglieder und Adressen
 
-Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch, Migration 0067), Teil B (Import, Export, Listen, 0069), Teil C (Mitgliederbereich, 0070) und Teil D (Aufnahmeantrag, 0071) sind gebaut, E folgt. Für Vereine, die das Modul nicht einschalten, ändert
+Stand: 01.01.2027, Plan aus `/plan-eng-review` gegen main 9383d8e. Teil A (Adressbuch, Migration 0067), Teil B (Import, Export, Listen, 0069), Teil C (Mitgliederbereich, 0070), Teil D (Aufnahmeantrag, 0071) und Teil E (Zahlen und Bestandsmeldung, 0072) sind gebaut. Für Vereine, die das Modul nicht einschalten, ändert
 sich nichts: Kader, Konten und Gruppen funktionieren wie heute.
 
 ## 1. Auftrag
@@ -296,13 +296,18 @@ bei gemeinsamer Sorge beide). Das ist eine Vorlage, keine Rechtsberatung.
 
 - Zahlen zu jedem Stichtag aus den Zeiträumen: nach Altersgruppe, Geschlecht, Mitgliedsart, Abteilung, dazu Ein- und Austritte je Jahr.
 - **A-Zahl:** jede Person einmal. **B-Zahl:** je Abteilung mit Nummer des Fachverbands. Passive zählen mit. Gemeldet wird je Geburtsjahrgang.
-- Ausgabe als CSV und als XML nach der DOSB-Schnittstelle 1.2 vom 24.01.2023 (`AnzahlM`, `AnzahlW`, `AnzahlD`). Landesverbände nehmen unterschiedliche
+- Ausgabe als CSV und als XML nach der DOSB-Schnittstelle 1.3 vom 04.12.2023 (`AnzahlM`, `AnzahlW`, `AnzahlD`, `AnzahlO` für „ohne Angabe“). Landesverbände nehmen unterschiedliche
   Dateien an, deshalb ist jedes Format eine Datei hinter einer gemeinsamen Schnittstelle.
-- **Fehlende Angaben:** Die Schnittstelle kennt kein „ohne Angabe“. Vor dem Herunterladen nennt die Seite alle Personen ohne Geschlecht, Jahrgang oder Abteilung.
+- **Fehlende Angaben:** Ohne Geburtsdatum gibt es keinen Jahrgang, die Person fehlt dann in der Datei; ohne Geschlecht zählt sie unter `AnzahlO`. Vor dem Herunterladen nennt die Seite alle Personen ohne Geschlecht, Jahrgang oder Abteilung.
   Fehlt etwas, geht es nur mit ausdrücklicher Bestätigung weiter; OpenHockey rät nie ein Geschlecht.
 - `member_figures` hält die Summen zum 1. Januar fest: je Altersgruppe (0–6, 7–14, 15–18, 19–26, 27–40, 41–60, ab 61), je Geschlecht, je Mitgliedsart und je Abteilung, aber **nie gekreuzt**, weil einzelne
   Personen sonst erkennbar blieben. Werte unter 3 stehen als „unter 3“. Bis 31. März wird neu gerechnet, weil die Geschäftsstelle im Januar nachträgt, danach bleibt der Stand.
-- Geburtstage (nur runde, Vorauswahl ab 18) und Jubiläen als Liste. Keine Mails.
+- Geburtstage (nur runde, ab 18) und Jubiläen als Liste. Keine Mails.
+- **Beim Bauen entschieden:** Organisationen zählen nicht, auch nicht als Fördermitglied. Gehören zwei Abteilungen zum selben Fachverband, zählt eine Person dort einmal. Wechselt jemand ohne Lücke die Mitgliedsart,
+  ist das weder Ein- noch Austritt. Ein- und Austritte eines Jahres hält der Lauf ab dem folgenden Januar fest; geht das Modul erst später an, fehlen sie für dieses Jahr, weil Einträge schon gelöscht sein können.
+  Der erste Stand bleibt dann 90 Tage offen, damit die Kartei eingelesen werden kann; ohne Mitglieder entsteht keiner. Wäre nur ein kleiner Wert verdeckt, ließe er sich aus dem Bestand ausrechnen,
+  deshalb verdeckt OpenHockey im selben Merkmal weitere Werte (`hideSmallGroup`).
+  Ein festgehaltener Austrittswert sinkt nicht mehr. Jubiläen zählen ab dem ersten Eintritt, eine Unterbrechung steht dabei. Die Ansprechperson gibt man beim Herunterladen an, gespeichert wird sie nicht.
 
 ## 8. Endpunkte und Seiten
 
@@ -314,7 +319,7 @@ Alle neu, Namen gegen die vorhandenen Controller geprüft (keiner belegt `addres
 | B | Import-Bereich `members`, `POST address-entries/export`, `entry-lists`, `POST address-entries/bulk`, `GET address-entries/duplicates`, `POST address-entries/merge`, `GET address-entries/adoptable`, `POST address-entries/adopt` | Listen und Export auf `/mitglieder`, `/mitglieder/uebernehmen`, `/mitglieder/doppelte` |
 | C | `GET me/memberships`, `GET/PATCH me/memberships/:id`, `POST …/:id/requests`, `PUT …/:id/consents/:purposeId`, `GET member-requests`, `POST member-requests/:id/decide`, `GET address-entries/:id/member-area`, `POST …/:id/invite`, `DELETE …/:id/account`, `POST …/:id/seen`, `GET/POST consent-purposes`, `PATCH consent-purposes/:id` | `/konto/mitgliedschaft`, `/mitglieder/antraege` |
 | D | `GET/POST public/membership-applications/:slug`, `POST public/membership-confirmations/preview`, `POST public/membership-confirmations`, `GET membership-applications`, `GET/PUT membership-applications/settings`, `POST membership-applications/:id/accept`, `POST …/:id/decline`, `DELETE …/:id` | `/aufnahme/[slug]`, `/aufnahme/bestaetigen`, Aufnahmen auf `/mitglieder/antraege` |
-| E | `GET member-figures`, `POST member-reports/export` | `/mitglieder/zahlen` |
+| E | `GET member-figures`, `POST member-reports/export`, `GET/PUT member-reports/settings` | `/mitglieder/zahlen`, Einstellungen in der Modulverwaltung |
 
 Eintrag „Mitglieder“ in der Verwaltung, Abschnitt „Personen“, direkt nach „Personen“ (`ADMIN_ENTRIES` der Verwaltungsoberfläche), sichtbar mit eingeschaltetem Modul und `member:view`. Treffer im Adressbuch kommen in die Suche, mit
 demselben Recht in der Abfrage. Texte in `de.json` und `en.json`. Das öffentliche Formular gibt es in beiden Sprachen; den Text des Vereins übersetzt OpenHockey nicht.
@@ -477,7 +482,7 @@ Aufwand: Mensch / Claude Code `[estimated]`.
 - [x] **T6 (P1, ~3 Tage / ~60 min)** Teil C, Seiten, Anträge, Einwilligungen. Aus F12. Prüfen: Rechte der Eltern bis 18
 - [x] **T7 (P1, ~1 Tag / ~30 min)** Teil D, Mail ohne Konto. Aus F7. Dateien: `notifications.ts`, `schema.ts`. Prüfen: bestehende Mailtests und neue
 - [x] **T8 (P1, ~4 Tage / ~90 min)** Teil D, Formular, Bestätigung, Entscheidung, Grenzen. Aus F8, F10, F13, F14. Danach `/security-review`
-- [ ] **T9 (P2, ~3 Tage / ~60 min)** Teil E. Aus F15. Prüfen: XML gegen Beispieldatei
+- [x] **T9 (P2, ~3 Tage / ~60 min)** Teil E. Aus F15. Prüfen: XML gegen Beispieldatei
 
 ## Abgleich mit dem Bestand (Reality rows)
 
@@ -489,7 +494,7 @@ Aufwand: Mensch / Claude Code `[estimated]`.
 | Import nur für Admins | `apps/api/src/data-import.controller.ts` (`club:settings`) | stimmt |
 | Nachweis-Aktionen sind fest | `apps/api/src/erasures-apply.ts:29` | stimmt |
 | `parent` und `area` im Modulkatalog | noch nicht auf main | Voraussetzung, kommt mit der Verwaltungsoberfläche |
-| DOSB-Schnittstelle 1.2 | Beschreibung vom 24.01.2023 gelesen, keine echte Datei eingelesen | ungeprüft |
+| DOSB-Schnittstelle 1.3 | Datei folgt dem Beispiel der amtlichen Beschreibung vom 04.12.2023, in keinem Meldeportal hochgeladen | ungeprüft |
 | § 127 Abs. 2 BGB, § 39 BGB, § 21 Abs. 5 AGG | Gesetzestext auf gesetze-im-internet.de gelesen | Wortlaut stimmt; die Anwendung auf die eigene Satzung prüft der Verein |
 
 REALITY: premise-table finding 8 Aussagen, 1 ungeprüft packages/db/src/schema.ts:730

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, Rewind, FastForward } from "luc
 import { Button } from "../ui";
 import { api } from "../api";
 import { appLocale } from "../locale";
+import { RENEW_AFTER_MS, withTokenOf } from "./play-link";
 import s from "./video.module.css";
 
 export interface PlayInfo { src: string; poster: string; offsetMs: number; startMs: number; endMs: number | null }
@@ -23,13 +24,15 @@ export function clock(ms: number): string {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
+const requestPlay = (videoId: string, clipId?: string | null) => api<PlayInfo>(`/videos/${videoId}/play`, { method: "POST", body: clipId ? { clipId } : {} });
+
 /** #54: Zeitlupe bis 0,1× (Bild für Bild geht über die Knöpfe bzw. Umschalt + Pfeil). */
 export const SPEEDS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 /** Ein Bild bei 25 Bildern je Sekunde (Ausgabe der Umwandlung). */
 export const FRAME_MS = 40;
 
 /**
- * v0.9.0 Teil L: Abspieler für HLS (hls.js, Apache-2.0; Safari spielt HLS selbst). Holt einen kurzlebigen Abspiel-Link vom Server;
+ * v0.9.0 Teil L: Abspieler für HLS (hls.js, Apache-2.0; das iPhone spielt HLS selbst). Holt einen kurzlebigen Abspiel-Link vom Server;
  * bei einem Clip liefert der Server nur dessen Abschnitte, der Player startet am Clipbeginn und hält am Clipende.
  * Zeiten nach außen immer in Video-Millisekunden (bei Clips umgerechnet). Tastenkürzel: Leertaste, Pfeile ±5 s, `,`/`.` Marker,
  * Umschalt + Pfeil ein Bild (#54). `overlay` liegt über dem Bild (Zeichnungen), `compact` ohne Tempo und Hinweis (Vergleich).
@@ -55,7 +58,7 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
 
   useEffect(() => {
     setInfo(null); setError(""); setStartFailed(false);
-    api<PlayInfo>(`/videos/${videoId}/play`, { method: "POST", body: clipId ? { clipId } : {} }).then(setInfo).catch((e) => setError(e.message));
+    requestPlay(videoId, clipId).then(setInfo).catch((e) => setError(e.message));
   }, [videoId, clipId]);
 
   useEffect(() => {
@@ -63,14 +66,34 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
     if (!v || !info) return;
     let hls: { destroy: () => void } | null = null;
     let cancelled = false;
+    // Der Link gilt eine Stunde. Ist er fast abgelaufen, fragt der Player einmal nach einem neuen; ohne Recht gibt es keinen mehr.
+    let src = info.src, issued = Date.now(), renewing: Promise<void> | null = null;
+    const renew = () => (renewing ??= requestPlay(videoId, clipId).then((x) => { src = x.src; issued = Date.now(); }, () => {}).finally(() => { renewing = null; }));
+    // Das iPhone lädt die Abschnitte selbst und scheitert nach dem Ablauf: dann mit neuem Link an derselben Stelle weiter.
+    const resume = () => {
+      if (Date.now() - issued < RENEW_AFTER_MS) return setError(t("abspielFehler"));
+      const at = v.currentTime, wasPlaying = !v.paused, before = src;
+      void renew().then(() => {
+        if (cancelled) return;
+        if (src === before) return setError(t("abspielFehler"));
+        v.addEventListener("loadedmetadata", () => { v.currentTime = at; if (wasPlaying) start(v); }, { once: true });
+        v.src = src;
+      });
+    };
     const begin = () => { v.currentTime = info.offsetMs / 1000; if (autoPlay) start(v); };
-    if (v.canPlayType("application/vnd.apple.mpegurl")) {
+    // Chrome und Edge spielen HLS inzwischen auch selbst, können dabei aber den Link nicht ohne Unterbrechung wechseln. Deshalb überall hls.js,
+    // wo der Browser es trägt, und nur auf dem iPhone der eingebaute Weg.
+    if (!("MediaSource" in window) && v.canPlayType("application/vnd.apple.mpegurl")) {
       v.src = info.src;
       v.addEventListener("loadedmetadata", begin, { once: true });
+      v.addEventListener("error", resume);
     } else {
       void import("hls.js").then(({ default: Hls }) => {
         if (cancelled || !Hls.isSupported()) { if (!cancelled) setError(t("nichtUnterstuetzt")); return; }
-        const h = new Hls({ enableWorker: false, startPosition: info.offsetMs / 1000 });
+        const h = new Hls({ enableWorker: false, startPosition: info.offsetMs / 1000, xhrSetup: async (xhr, url) => {
+          if (Date.now() - issued > RENEW_AFTER_MS) await renew();
+          if (!cancelled) xhr.open("GET", withTokenOf(url, src), true);
+        } });
         h.loadSource(info.src);
         h.attachMedia(v);
         h.on(Hls.Events.MANIFEST_PARSED, () => { if (autoPlay) start(v); });
@@ -78,8 +101,8 @@ export const VideoPlayer = forwardRef<PlayerHandle, {
         hls = h;
       });
     }
-    return () => { cancelled = true; hls?.destroy(); v.removeAttribute("src"); v.load(); };
-  }, [info, autoPlay, t]);
+    return () => { cancelled = true; v.removeEventListener("error", resume); hls?.destroy(); v.removeAttribute("src"); v.load(); };
+  }, [info, autoPlay, t, videoId, clipId]);
 
   // Bei einem Fehler verschwindet das Video ohne Pause-Ereignis: Es läuft trotzdem nicht mehr.
   const report = useRef(onPlayingChange);

@@ -73,6 +73,7 @@ export default function Mitglieder() {
       <p className={m.lead}>{t("einleitung")}</p>
       {data?.canManage && <Actions><Button variant="primary" onPress={() => router.push("/mitglieder/neu")}><Plus size={18} aria-hidden />{t("neu")}</Button></Actions>}
       {data?.canManage && me && ["member_area", "member_applications"].some((x) => me.modules.includes(x)) && <GroupedList><Row href="/mitglieder/antraege" sub={t("antraegeText")} value={me.memberTodo ? <StatusPill tone="warning">{t("antraegeOffen", { n: me.memberTodo })}</StatusPill> : undefined}>{t("antraege")}</Row></GroupedList>}
+      {data && me?.modules.includes("member_reports") && <GroupedList><Row href="/mitglieder/zahlen" sub={t("zahlenText")}>{t("zahlen")}</Row></GroupedList>}
       <form role="search" onSubmit={(e) => e.preventDefault()}>
         {saved.lists.length > 0 && (
           <SelectField label={t("listen.gespeichert")} value={listId} onChange={(e) => { const x = saved.lists.find((l) => l.id === e.target.value); setListId(e.target.value); setF({ ...START, ...x?.filter }); }}>

@@ -72,6 +72,25 @@ test.describe("v0.9.0 Teil K–M: Video", () => {
     await page.reload();
     await page.getByRole("link", { name: /Testspiel E2E/ }).click();
     await expect(page).toHaveURL(/\/video\/[0-9a-f-]+$/);
+
+    // #483: Ist der Abspiel-Link fast abgelaufen, holt der Player beim nächsten Abschnitt einen neuen und spielt damit weiter.
+    // Der Test-Chromium kann kein H.264, für das Laden der Abschnitte genügt die Zusage.
+    const later = await page.context().newPage();
+    await later.addInitScript(() => { MediaSource.isTypeSupported = () => true; });
+    await later.route("**/index.m3u8", async (r) => {
+      await later.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 50 * 60_000; });
+      await r.continue();
+    }, { times: 1 });
+    const links: string[] = [];
+    later.on("response", async (r) => { if (r.url().endsWith("/play")) links.push((await r.json()).src); });
+    const segment = later.waitForResponse((r) => r.url().endsWith(".ts"));
+    await later.goto(page.url());
+    const got = await segment;
+    await expect.poll(() => links.length).toBe(2);
+    expect(links[1]).not.toBe(links[0]);
+    expect(got.status()).toBe(200);
+    expect(got.url()).toContain(links[1]!.replace("master.m3u8", ""));
+    await later.close();
     await page.getByRole("group", { name: "Knopfleiste" }).getByRole("button", { name: "Tor" }).click();
     await expect(page.getByText("Marker „Tor“ gesetzt.")).toBeVisible();
 

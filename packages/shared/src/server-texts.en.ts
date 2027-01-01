@@ -13,7 +13,6 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Aufnahmeantrag": "Membership application",
   "Mitglied werden über ein Online-Formular.": "Become a member through an online form.",
   "Zahlen und Bestandsmeldung": "Figures and membership report",
-  "Mitgliederzahlen zum Stichtag und Meldung an den Landessportbund.": "Member figures on the reporting date and report to the state sports federation.",
   "Adressbuch des Vereins mit Mitgliedern und Anschriften sehen": "See the club's address book with members and addresses",
   "Mitglieder und Adressen anlegen und ändern": "Add and change members and addresses",
   "Listen aus dem Adressbuch herunterladen": "Download lists from the address book",
@@ -142,6 +141,7 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "An diese Gruppe darfst du keine Mitteilung senden.": "You may not send a message to this group.",
   "An diese Teilgruppe darfst du keine Mitteilung senden.": "You may not send a message to this subgroup.",
   "An dieses Team darfst du keine Mitteilung senden.": "You may not send a message to this team.",
+  "Zu viele Versuche. Bitte später erneut probieren.": "Too many attempts. Please try again later.",
   "Anfrage von fremder Herkunft abgelehnt.": "Request from a foreign origin rejected.",
   "Anonyme Fragebögen schreiben keine Messwerte": "Anonymous surveys do not write measurements",
   "Anstrengung oder Dauer ist im Wertekatalog ausgeblendet.": "Effort or duration is hidden in the value catalogue.",
@@ -972,4 +972,12 @@ export const SERVER_TEXTS_EN: Readonly<Record<string, string>> = {
   "Sorgeberechtigt kann nur eine Person ab 18 sein": "Only a person aged 18 or over can be a guardian",
   "Bitte zwei verschiedene Sorgeberechtigte angeben": "Please enter two different guardians",
   "Bitte nur einen Treffer wählen": "Please choose only one match",
+  // M27 Teil E: Mitgliederzahlen und Bestandsmeldung
+  "Es fehlt die Nummer des Vereins beim Landessportbund. Ein Admin trägt sie in den Einstellungen des Moduls ein.": "The club's number at the state sports association is missing. An admin enters it in the module settings.",
+  "Bitte eine Ansprechperson für Rückfragen nennen": "Please name a contact person for questions",
+  "Bei einigen Mitgliedern fehlen Angaben. Bitte die Liste ansehen und bestätigen, dass die Datei trotzdem entstehen soll.": "Some members have missing information. Please look at the list and confirm that you want the file anyway.",
+  "Bitte einen Tag zwischen 2000 und dem Ende des nächsten Jahres wählen": "Please choose a day between 2000 and the end of next year",
+  "Nummer aus höchstens 10 Ziffern oder Buchstaben": "A number of at most 10 digits or letters",
+  "Nummer aus höchstens 30 Ziffern oder Buchstaben": "A number of at most 30 digits or letters",
+  "Mitgliederzahlen zu jedem Stichtag, Ein- und Austritte, runde Geburtstage und Jubiläen, dazu die jährliche Bestandsmeldung an den Landessportbund als Datei.": "Membership figures for any key date, joiners and leavers, milestone birthdays and anniversaries, plus the annual membership report to the state sports association as a file.",
 };
