@@ -26,8 +26,8 @@ export default withNextIntl({
         { key: "Content-Type", value: "text/javascript; charset=utf-8" },
       ],
     },
-    // Seiten bekommen ihre Regel mit Nonce aus middleware.ts.
-    ...["/api/:path*", "/_next/:path*", "/icons/:path*", "/sw.js"].map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: csp() }] })),
+    // Seiten bekommen ihre Regel mit Nonce aus middleware.ts. Antworten unter /api/ setzt die API selbst, Next ergänzt dort keine Kopfzeilen.
+    ...["/_next/:path*", "/icons/:path*", "/sw.js"].map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: csp() }] })),
     {
       source: "/:path*",
       headers: [

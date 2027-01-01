@@ -1,8 +1,8 @@
 const dev = process.env.NODE_ENV !== "production";
 
 /**
- * Content-Security-Policy. Mit Nonce für Seiten (middleware.ts), ohne für Schnittstelle und feste Dateien (next.config.mjs), dort laufen
- * keine eingebetteten Skripte. `eval` braucht nur der Dev-Modus.
+ * Content-Security-Policy. Mit Nonce für Seiten (middleware.ts), ohne für feste Dateien (next.config.mjs), dort laufen keine
+ * eingebetteten Skripte. `eval` braucht nur der Dev-Modus.
  */
 export const csp = (nonce) => [
   "default-src 'self'",

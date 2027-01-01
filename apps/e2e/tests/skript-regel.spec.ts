@@ -21,5 +21,5 @@ test("Skript-Regel: eigene Skripte laufen, eingeschleuste nicht", async ({ page 
   const again = (await page.goto("/gibt-es-nicht"))!.headers()["content-security-policy"]!;
   expect(again).toContain("'nonce-");
   expect(again).not.toContain(nonce!);
-  expect((await page.request.get("/api/health")).headers()["content-security-policy"]).toContain("script-src 'self';");
+  expect((await page.request.get("/icons/icon-192.png")).headers()["content-security-policy"]).toContain("script-src 'self';");
 });
