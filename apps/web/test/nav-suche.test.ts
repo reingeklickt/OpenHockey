@@ -45,6 +45,13 @@ it("Einschätzungen über eine Gruppe: „Leistung“ steht im Menü, solange de
   expect(hrefs(parent(["assessments"]))).not.toContain("/leistung");
 });
 
+// M27: Wie bei Partnern reicht das Recht `member:view` über eine Gruppe, z. B. für die Geschäftsstelle.
+it("Mitglieder über eine Gruppe: „Verein“ steht im Menü und führt zur Kachel „Mitglieder“", () => {
+  const me = { ...parent(["members"]), canViewMembers: true } as unknown as Me;
+  expect(visibleNav(me).map((i) => i.href)).toContain("/vereinsbereich");
+  expect(ADMIN_ENTRIES.filter((x) => x.show(me)).map((x) => x.href)).toEqual(["/mitglieder"]);
+});
+
 // M22: Das Recht `partner:view` kann eine Gruppe auch jemandem ohne Trainerrolle geben (z. B. Partnerbetreuung).
 it("Partner über eine Gruppe: „Verein“ steht im Menü und führt zur Kachel „Partner“", () => {
   const me = { ...parent(["partners"]), canViewPartners: true } as unknown as Me;

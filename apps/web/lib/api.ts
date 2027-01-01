@@ -148,6 +148,8 @@ export interface Me {
   upcomingMeasures?: number;
   /** M22: Partner des Vereins sehen. */
   canViewPartners?: boolean;
+  /** M27: Adressbuch des Vereins sehen (`member:view`). */
+  canViewMembers?: boolean;
   /** M15 Teil C: Wertekatalog der Statistik pflegen. */
   canManageMetrics: boolean;
   canViewOrg: boolean;

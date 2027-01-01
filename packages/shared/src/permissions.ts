@@ -1,4 +1,4 @@
-import { SENSITIVE_MODULES, type ModuleId } from "./modules";
+import { MFA_MODULES, type ModuleId } from "./modules";
 import { ADULT_AGE } from "./wellness";
 /**
  * Rechtekern. Reine Funktionen: kein Datenbankzugriff.
@@ -118,6 +118,12 @@ export type Action =
   | "partner:view"
   /** M22: Partner, Ansprechpersonen und Absprachen anlegen, ändern, beenden, löschen (Admin, über Gruppen vergebbar). Vereins-Ressource. */
   | "partner:manage"
+  /** M27: Adressbuch des Vereins lesen (Anschriften, Mitgliedschaften). Vereins-Ressource, über Gruppen vergebbar. */
+  | "member:view"
+  /** M27: Einträge und Mitgliedschaften anlegen und ändern (schließt Lesen ein). Nie Konten einladen (`user:invite`), nie endgültig löschen (`privacy:erase`). */
+  | "member:manage"
+  /** M27: Listen aus dem Adressbuch herunterladen. */
+  | "member:export"
   /** Einschätzungen der Spieler eines Teams schreiben, lesen und für die Familie freigeben (Cheftrainer, Co-Trainer; Admin nicht automatisch). Team-Ressource. */
   | "assessment:manage"
   /** M24: Stationen und Erfolge der Karriere pflegen (Spieler selbst, Eltern mit Stellvertretung, wer `player:manage` hat). */
@@ -168,6 +174,9 @@ export const WRITE_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   "survey:manage",
   "measure:manage",
   "partner:manage",
+  "member:manage",
+  // Herunterladen schreibt nichts, wird aber protokolliert.
+  "member:export",
   "assessment:manage",
   "career:edit",
 ]);
@@ -196,6 +205,7 @@ export const GRANTABLE_ACTIONS: readonly Action[] = [
   "video:manage", "video:annotate", "video:view",
   "measure:manage", "assessment:manage",
   "partner:view", "partner:manage",
+  "member:view", "member:manage", "member:export",
 ];
 const GRANTABLE: ReadonlySet<Action> = new Set(GRANTABLE_ACTIONS);
 export const isGrantable = (a: string): a is Action => GRANTABLE.has(a as Action);
@@ -306,6 +316,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, RoleDefinition>> = {
       "club:settings", "user:invite", "role:manage", "season:manage", "team:manage",
       "player:manage", "squad:manage", "transfer:request", "transfer:decide",
       "privacy:export", "privacy:erase", "venue:manage", "group:manage", "metric:manage", "measure:manage", "partner:view", "partner:manage",
+      "member:view", "member:manage", "member:export",
       ...TEAM_STAFF,
     ]),
   },
@@ -508,6 +519,9 @@ const ACTION_RESOURCE: Partial<Record<Action, Resource["type"] | "with-team" | "
   "measure:manage": "club",
   "partner:view": "club",
   "partner:manage": "club",
+  "member:view": "club",
+  "member:manage": "club",
+  "member:export": "club",
   "assessment:manage": "with-team",
 };
 
@@ -535,7 +549,9 @@ function clubRolesOf(actor: ActorContext): Role[] {
 export const SENSITIVE_ACTIONS = {
   "wellness:view": "wellness", "load:view": "load", "fitness:import": "fitness", "health:record": "health", "health:status": "health",
 } as const satisfies Partial<Record<Action, ModuleId>>;
-const SENSITIVE: ReadonlySet<Action> = new Set(Object.keys(SENSITIVE_ACTIONS) as Action[]);
+/** M27 (F2): alle Rechte, die ohne zweiten Faktor ruhen: sensible Daten und das Adressbuch. Gehört zu `MFA_MODULES`. */
+export const MFA_ACTIONS = { ...SENSITIVE_ACTIONS, "member:view": "members", "member:manage": "members", "member:export": "members" } as const satisfies Partial<Record<Action, ModuleId>>;
+const NEEDS_MFA: ReadonlySet<Action> = new Set(Object.keys(MFA_ACTIONS) as Action[]);
 
 /** Ein Rechtebündel mit Geltungsbereich: `teamId` null = ganzer Verein. */
 export interface Bundle {
@@ -550,7 +566,7 @@ export interface Bundle {
 export function grantsOf(actor: ActorContext): Bundle[] {
   // #324: Ohne zweiten Faktor ruht die Admin-Rolle ganz (sonst gäbe sich ein übernommenes Konto die Rechte einfach selbst).
   const roles = clubRolesOf(actor).filter((r) => !actor.mfaMissing || r !== "admin");
-  const allowed = (actions: Iterable<Action>) => new Set([...actions].filter((x) => !actor.mfaMissing || !SENSITIVE.has(x)));
+  const allowed = (actions: Iterable<Action>) => new Set([...actions].filter((x) => !actor.mfaMissing || !NEEDS_MFA.has(x)));
   const out: Bundle[] = roles.map((r) => ({ teamId: null, actions: allowed(ROLE_PERMISSIONS[r].actions) }));
   for (const s of actor.staff) out.push({ teamId: s.teamId, actions: allowed(ROLE_PERMISSIONS[s.role].actions) });
   // Zweite Sicherung: nur vergebbare Aktionen, auch wenn der Kontext von Hand gebaut wurde.
@@ -559,14 +575,14 @@ export function grantsOf(actor: ActorContext): Bundle[] {
 }
 
 /**
- * #324: Braucht die Person hier den zweiten Faktor? Ja, sobald ein sensibler Bereich an ist, für Admins und für alle, die mit
- * ihren Rechten an Daten eines eingeschalteten sensiblen Bereichs kommen. Unabhängig davon, ob er schon eingerichtet ist.
+ * #324: Braucht die Person hier den zweiten Faktor? Ja, sobald ein Bereich aus `MFA_MODULES` an ist, für Admins und für alle, die mit
+ * ihren Rechten an Daten eines solchen eingeschalteten Bereichs kommen. Unabhängig davon, ob er schon eingerichtet ist.
  */
 export function mfaRequired(actor: ActorContext): boolean {
-  if (!SENSITIVE_MODULES.some((m) => actor.modules.has(m))) return false;
+  if (!MFA_MODULES.some((m) => actor.modules.has(m))) return false;
   if (actor.clubRoles.includes("admin")) return true;
   const full = grantsOf({ ...actor, mfaMissing: false });
-  return Object.entries(SENSITIVE_ACTIONS).some(([x, m]) => actor.modules.has(m) && full.some((b) => b.actions.has(x as Action)))
+  return Object.entries(MFA_ACTIONS).some(([x, m]) => actor.modules.has(m) && full.some((b) => b.actions.has(x as Action)))
     // Vitalwerte hängen an `test:manage` mit Teambezug (vitals.controller.ts).
     || (actor.modules.has("vital") && full.some((b) => b.teamId !== null && b.actions.has("test:manage")));
 }

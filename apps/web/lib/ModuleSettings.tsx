@@ -5,13 +5,15 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Clock, Lock } from "lucide-react";
 import { MODULE_AREAS, type ModuleArea, type ModuleId } from "@openhockey/shared";
 import { api } from "./api";
-import { Loading, Notice, StatusPill, Toggle, WhoSees } from "./ui";
+import { Loading, Notice, StatusPill, Toggle, useConfirm, WhoSees } from "./ui";
 import { SectionLoadError, useSectionLoad } from "./section-load";
 import s from "./settings.module.css";
 import m from "./modules.module.css";
 import { serverText } from "./locale";
 
-export interface ModuleRow { id: ModuleId; name: string; description: string; state: "always" | "switchable" | "planned"; enabled: boolean; parent: ModuleId | null; area: ModuleArea; needsTwoFactor?: boolean }
+export interface ModuleRow { id: ModuleId; name: string; description: string; state: "always" | "switchable" | "planned"; enabled: boolean; parent: ModuleId | null; area: ModuleArea; needsTwoFactor?: boolean;
+  /** Nur bei „Mitglieder“, solange es aus ist: wer danach erst den zweiten Faktor einrichten muss. */
+  withoutTwoFactor?: string[] }
 
 /** Module des Vereins mit Schalter. Die Meldung gehört zu einem Modul, damit sie in der langen Liste dort steht, wo getippt wurde. */
 export function useModules() {
@@ -19,10 +21,14 @@ export function useModules() {
   const [rows, setRows] = useState<ModuleRow[] | null>(null);
   const [msg, setMsg] = useState<{ id: string; ok: boolean; text: string } | null>(null);
   const loading = useSectionLoad();
+  const confirm = useConfirm();
   const load = () => api<{ modules: ModuleRow[] }>("/club/modules").then((r) => setRows(r.modules)).catch(loading.fail);
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = async (id: ModuleId, enabled: boolean) => {
     setMsg(null);
+    // Ohne zweiten Faktor ruhen danach Rechte. Wen das trifft, soll vorher klar sein.
+    const names = rows?.find((r) => r.id === id)?.withoutTwoFactor ?? [];
+    if (enabled && names.length && !(await confirm({ title: t("ohneFaktorTitel"), confirm: t("einschalten"), message: t("ohneFaktorText", { n: names.length, names: names.join(", ") }) }))) return;
     try {
       await api(`/club/modules/${id}`, { method: "PUT", body: { enabled } });
       // Neu laden statt selbst rechnen: Mit dem Hauptmodul kommen auch Untermodule zurück, deren Schalter an geblieben ist.

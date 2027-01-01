@@ -25,7 +25,7 @@ type TestAction = "test:manage" | "test:record" | "test:view";
 /** Versuche eines Testtags stehen auf Mittag UTC des Tages (wie Körpermaße): derselbe Kalendertag in jeder Zeitzone. */
 const noonOf = (day: string) => new Date(`${day}T12:00:00Z`);
 const attemptSchema = z.coerce.number().int().min(1).max(10);
-const revisionSchema = z.coerce.number().int().min(1).optional();
+const revisionSchema = z.coerce.number().int().min(0).optional();
 const sameValue = (a: string | number, b: number) => Math.abs(Number(a) - b) < 1e-9;
 
 export interface TestInfo {
@@ -309,7 +309,7 @@ export class TestDaysController {
       if (existing) {
         if (sameValue(existing.value, v.value)) return { value: v.value, revision: existing.revision, created: false };
         if (!this.mayReplace(a, existing, v.baseRevision)) {
-          throw new ConflictException({ message: "Inzwischen hat jemand diesen Versuch geändert.", code: "changed", value: Number(existing.value), revision: existing.revision });
+          throw new ConflictException({ message: "Inzwischen hat jemand diesen Versuch geändert.", code: "changed", value: Number(existing.value), revision: existing.revision, own: existing.recordedBy === a.userId });
         }
         const revision = existing.revision + 1;
         await tx.update(s.measurements).set({ value: String(v.value), revision, recordedBy: a.userId, recordedAt: new Date() }).where(eq(s.measurements.id, existing.id));
@@ -339,7 +339,7 @@ export class TestDaysController {
         eq(s.measurements.metricId, test.id), eq(s.measurements.attempt, attempt))).for("update");
       if (!existing) throw new NotFoundException();
       if (!this.mayReplace(a, existing, revision)) {
-        throw new ConflictException({ message: "Inzwischen hat jemand diesen Versuch geändert.", code: "changed", value: Number(existing.value), revision: existing.revision });
+        throw new ConflictException({ message: "Inzwischen hat jemand diesen Versuch geändert.", code: "changed", value: Number(existing.value), revision: existing.revision, own: existing.recordedBy === a.userId });
       }
       await tx.delete(s.measurements).where(eq(s.measurements.id, existing.id));
       return { ok: true };

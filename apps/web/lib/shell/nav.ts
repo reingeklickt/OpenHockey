@@ -56,10 +56,10 @@ const seesPerformance = (me: Me) => (isCoachDesk(me) && hasPerformance(me)) || (
   || (me.modules.includes("assessments") && me.teams.some((t) => t.canManageAssessments && !t.archived));
 const seesMeasures = (m: Me) => m.modules.includes("measures") && (!!m.canManageMeasures || isCoachDesk(m) || (m.upcomingMeasures ?? 0) > 0);
 const seesSurveys = (m: Me) => m.modules.includes("surveys") && m.teams.length > 0;
-/** Verwaltet etwas im Verein, sieht das Organigramm oder (über eine Gruppe, auch ohne Trainerrolle) die Partner; dann gibt es die Sammelseite „Verein“. */
-const seesClubArea = (m: Me) => !!m.canViewPartners || (isCoachDesk(m) && (m.isAdmin || m.canManagePlayers || m.canManageGroups || m.canTransfer || m.canViewOrg));
+/** Verwaltet etwas im Verein, sieht das Organigramm oder (über eine Gruppe, auch ohne Trainerrolle) die Partner oder das Adressbuch; dann gibt es die Sammelseite „Verein“. */
+const seesClubArea = (m: Me) => !!m.canViewPartners || !!m.canViewMembers || (isCoachDesk(m) && (m.isAdmin || m.canManagePlayers || m.canManageGroups || m.canTransfer || m.canViewOrg));
 
-const CLUB_PATHS = /^\/(verwaltung|vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|partner|einstellungen)(\/|$)/;
+const CLUB_PATHS = /^\/(verwaltung|vereinsbereich|verein|transfers|stammdaten|import|saisonwechsel|admin|gruppen|partner|mitglieder|einstellungen)(\/|$)/;
 /** Seite der Verwaltung: Dort zeigt die Seitenleiste eines Admins deren Abschnitte statt des normalen Menüs. */
 export const inAdminMode = (me: Me | null, path: string): boolean => !!me?.isAdmin && CLUB_PATHS.test(path);
 

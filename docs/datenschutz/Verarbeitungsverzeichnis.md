@@ -69,7 +69,6 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Empfänger:** Trainerstab des Teams, Kaderverantwortliche, Admins und Gruppen mit dem Recht `attendance:view` (Anwesenheit und Berichte); Gruppen mit `attendance:record` bestätigen die Anwesenheit und sehen dafür die Liste des Termins und die Athleten des Vereins mit Team (Gäste ergänzen), ohne Berichte; Pläne für Athleten und Eltern nur, wenn freigegeben, und bei Teilgruppen nur für die Zugeordneten. Andere Eltern sehen keine Anwesenheit.
 - **Frist:** Anwesenheit mit Namen 24 Monate nach dem Termin (Löschkonzept `anwesenheit`), danach nur die Zahl am Termin; Übungen und Pläne bleiben, solange der Verein sie nutzt.
 
-
 ## 2f. Teams und Kader: Teilgruppen und Nominierung (M14)
 
 - **Zweck:** Termine und Mitteilungen gezielt an einen Teil des Teams richten (z. B. Torhüter) und einzelne Athleten zu einem Termin einladen (Nominierung), etwa Athleten aus einem Zweitteam, Gäste oder den Kader für ein Spiel oder Turnier.
@@ -192,6 +191,15 @@ Rechtsgrundlagen sind Vorschläge und gehören in die Prüfung. Fristen: siehe [
 - **Rechtsgrundlage (Vorschlag):** berechtigtes Interesse an der Zusammenarbeit (Art. 6 Abs. 1 lit. f DSGVO); ist die Ansprechperson selbst Vertragspartner, Art. 6 Abs. 1 lit. b DSGVO. Hat sie ihre Angaben nicht selbst gemacht, informiert der Verein sie (Art. 14 DSGVO).
 - **Empfänger:** Admins und Personen mit `partner:view` oder `partner:manage` (über Gruppen vergebbar). Stellt der Verein einen Partner auf „Alle im Verein“, stehen Name, Art, Webseite und laufende Ansprechpersonen mit Telefon und E-Mail in „Wer ist wer“; Absprachen und Notizen nie.
 - **Frist:** 12 Monate nach dem Ende der Zusammenarbeit oder der Zuständigkeit einer Ansprechperson (Löschkonzept `partner`). Aufbewahrungspflichtige Originale (z. B. Sponsoringvertrag) liegen in der Ablage des Vereins, nicht in OpenHockey.
+
+## 2t. Mitglieder und Adressen (Modul Standard aus, M27)
+
+- **Zweck:** Mitgliederverwaltung des Vereins (Beginn, Art und Ende der Mitgliedschaft, Abteilungen, Vereinspost, Bestandsmeldung an den Landessportbund) und Kontakt zu Spendern, Sponsoren und Lieferanten.
+- **Betroffene:** Mitglieder, frühere Mitglieder, Sorgeberechtigte, Ansprechpersonen und andere Kontakte; auch Personen ohne Konto.
+- **Daten:** Name, Geburtsdatum, Geschlecht (freiwillig), Anschrift, E-Mail, Telefon, Mitgliedsnummer, Zeiträume mit Mitgliedsart und Abteilung, Kennzeichen, Familie, Sorgeberechtigte, Hinweis „Anschrift verbergen“, eigene Felder des Vereins. Keine Bankdaten, keine Gesundheitsdaten; die Einstellungen weisen darauf hin, dass besondere Kategorien (Art. 9 DSGVO) nicht in eigene Felder gehören.
+- **Rechtsgrundlage (Vorschlag):** Mitgliedschaft als Vertragsverhältnis (Art. 6 Abs. 1 lit. b DSGVO); Sorgeberechtigte, Spender, Sponsoren und Lieferanten: Vertrag oder berechtigtes Interesse (Art. 6 Abs. 1 lit. b oder f DSGVO). Hat die Person ihre Angaben nicht selbst gemacht, informiert der Verein sie (Art. 14 DSGVO). Eigene Felder nur, wenn der Verein den Zweck benennen kann (Datenminimierung, Art. 5 Abs. 1 lit. c DSGVO).
+- **Empfänger:** nur Admins und Personen mit `member:view` oder `member:manage` (über Gruppen vergebbar), jeweils mit zweitem Faktor. Trainer, Eltern und andere Mitglieder sehen das Adressbuch nicht. Ein Eintrag gibt niemandem Zugang zu OpenHockey.
+- **Frist:** 12 Monate nach dem Ende des letzten Zwecks (Löschkonzept `adressbuch`); Verknüpfung zu Sorgeberechtigten bis zum 18. Geburtstag.
 
 ## 3. Termine, Zusagen und Ausfallmeldungen
 

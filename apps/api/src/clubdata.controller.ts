@@ -327,7 +327,9 @@ export class ClubDataController {
   async players(@Req() req: any) {
     const a = this.need(req, "player:manage");
     const now = new Date();
-    const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, careerRemindedAt: s.players.careerRemindedAt, hasLogin: sql<boolean>`${s.players.userId} is not null` })
+    const players = await this.db.select({ id: s.players.id, firstName: s.players.firstName, lastName: s.players.lastName, birthDate: s.players.birthDate, careerRemindedAt: s.players.careerRemindedAt, hasLogin: sql<boolean>`${s.players.userId} is not null`,
+      // M27: Beim Anonymisieren fragt die Seite, ob der Eintrag im Adressbuch bleibt.
+      addressEntry: sql<boolean>`exists (select 1 from address_entries x where x.player_id = "players"."id")` })
       .from(s.players).where(and(eq(s.players.clubId, a.clubId), isNull(s.players.anonymizedAt))).orderBy(asc(s.players.lastName), asc(s.players.firstName));
     if (players.length === 0) return { players: [], consentRequired: false, formerReviewMonths: await formerReviewMonths(this.db, a.clubId) };
     const ids = players.map((p) => p.id);
