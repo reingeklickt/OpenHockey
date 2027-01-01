@@ -39,3 +39,18 @@
 .applicants { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
 .applicants li { display: grid; }
 .link { overflow-wrap: anywhere; }
+/* Teil E: Zahlen mit kleinem Balken, der Wert steht immer daneben. */
+.total { margin: 0 0 var(--space-xs); font-size: 22px; font-weight: 700; line-height: 1.3; }
+.figures { width: 100%; border-collapse: collapse; }
+.figures caption { padding: 0 0 var(--space-sm); font-weight: 600; text-align: left; }
+.figures th { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+.figures td { padding: var(--space-xs) 0; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.figures td + td { padding-left: var(--space-sm); width: 1%; }
+.bar { display: inline-block; width: 88px; height: 8px; border-radius: var(--radius-full); background: var(--c-fill); overflow: hidden; vertical-align: middle; }
+.bar span { display: block; height: 100%; border-radius: inherit; background: var(--tint); }
+.hint { margin: var(--space-sm) 0; color: var(--c-muted); font-size: 14px; }
+.year { margin: 0 0 var(--space-sm); }
+.year summary { min-height: 44px; padding: var(--space-sm) 0; font-weight: 600; cursor: pointer; }
+.groups { display: grid; gap: var(--space-md); margin: 0 0 var(--space-lg); }
+.groups > * { margin: 0; }
+@media (min-width: 640px) { .groups { grid-template-columns: 1fr 1fr; align-items: start; } }

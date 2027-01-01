@@ -505,6 +505,13 @@
       "when": 1798822605769,
       "tag": "0071_aufnahmeantrag",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798832866294,
+      "tag": "0072_mitgliederzahlen",
+      "breakpoints": true
     }
   ]
 }
