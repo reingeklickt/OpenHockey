@@ -178,7 +178,7 @@ describe("Verwaltung", () => {
       "group:manage": [{ op: "group:create", name: "Neu" }, { op: "group:delete", name: "Weg", groupId: venue!.id }, { op: "grants:set", groupId: group!.id }, ...["member:add", "member:end", "member:delete"].map((op) => ({ op, groupId: group!.id, ...u }))],
       "venue:manage": [{ op: "create", name: "Neu" }, { op: "data_import", kind: "venues", rows: 1 }, ...["update", "slot:add", "slot:update", "slot:remove"].map((op) => ({ op, venueId: venue!.id }))],
       "partner:manage": [{ op: "create", name: "Neu" }, { op: "delete", partnerId: venue!.id, name: "Weg" }, ...["update", "end", "contact:add", "agreement:add"].map((op) => ({ op, partnerId: partner!.id, title: "Freitext" }))],
-      "member:manage": [...["entry:create", "entry:update", "membership:add", "membership:update", "membership:delete", "area:add", "area:update", "area:delete", "entry:merge", "request:accept", "request:decline"].map((op) => ({ op, addressEntryId: entry!.id })),
+      "member:manage": [...["entry:create", "entry:update", "membership:add", "membership:update", "membership:delete", "area:add", "area:update", "area:delete", "entry:merge", "request:accept", "request:decline"].map((op) => ({ op, addressEntryId: entry!.id })), ...["application:accept", "application:decline", "application:delete"].map((op) => ({ op, applicationId: entry!.id })),
         ...["bulk:type", "bulk:area-add", "bulk:area-end", "bulk:label-add", "bulk:label-remove", "bulk:field", "adopt"].map((op) => ({ op, count: 2, addressEntryIds: [entry!.id] })),
         ...["list:add", "list:update", "list:delete"].map((op) => ({ op, name: "Aktive" })), { op: "data_import", kind: "members", rows: 2 }],
       "member:export": [{ count: 1 }],

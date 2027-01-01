@@ -1,0 +1,19 @@
+/* M27 Teil D: öffentliches Aufnahmeformular und Bestätigung. Rahmen aus plain.module.css, Felder aus lib/ui (DESIGN.md). */
+.form { display: grid; gap: var(--space-lg); }
+.part { display: grid; margin: 0; padding: var(--space-lg); border: 0; min-width: 0; background: var(--c-group); border-radius: var(--radius-lg); }
+.part > :last-child { margin-bottom: 0; }
+.part h2 { margin: 0 0 var(--space-md); font-size: 18px; font-weight: 700; line-height: 1.3; }
+.part h3 { margin: var(--space-sm) 0; font-size: 16px; font-weight: 700; }
+.hint { margin: 0 0 var(--space-md); font-size: 14px; line-height: 1.45; color: var(--c-muted); }
+.short { display: grid; grid-template-columns: 110px 1fr; gap: 0 var(--space-md); }
+.text { margin: 0 0 var(--space-md); border-block: 1px solid var(--c-separator); }
+.text + .text { margin-top: calc(-1 * var(--space-md) - 1px); }
+.text summary { padding: 10px 0; line-height: 24px; font-weight: 600; cursor: pointer; }
+.text p { margin: 0 0 var(--space-md); white-space: pre-line; overflow-wrap: anywhere; }
+.check { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: 44px; padding: var(--space-sm) 0; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--tint); }
+.send { display: grid; gap: var(--space-md); }
+.send button[type="submit"] { width: 100%; }
+.persons { margin: 0 0 var(--space-md); padding-left: var(--space-lg); }
+/* Nur Programme füllen dieses Feld aus. Nicht mit display: none, das erkennen sie. */
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

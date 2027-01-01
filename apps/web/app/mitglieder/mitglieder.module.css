@@ -35,3 +35,7 @@
 .sideFacts dd { display: inline; margin: 0; overflow-wrap: anywhere; }
 /* Teil C: Wortlaut einer Einwilligung mit den Absätzen des Vereins. */
 .wording { white-space: pre-line; overflow-wrap: anywhere; }
+/* Teil D: Personen in einem Aufnahmeantrag. */
+.applicants { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.applicants li { display: grid; }
+.link { overflow-wrap: anywhere; }

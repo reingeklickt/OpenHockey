@@ -10,6 +10,7 @@ export interface Detail {
   playerLinked: boolean;
   memberships: (Period & { typeId: string; type: string })[]; areas: (Period & { areaId: string; area: string })[]; labels: { labelId: string; name: string; until: string | null }[];
   guardians: Related[]; guardianOf: Related[]; family: { name: string; members: Related[] } | null;
+  /** Nachweis aus Aufnahmeanträgen: wer wann zugestimmt hat. */ applications: { appliedAt: string; textVersion: number; confirmations: { name: string; guardian: boolean; at: string }[] }[];
   hasPurpose: boolean; deletesOn: string | null; today: string;
   canManage: boolean; canErase: boolean; canEditPerson: boolean; canLinkPlayer: boolean;
 }

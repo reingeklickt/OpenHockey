@@ -58,7 +58,7 @@ export class PublicApplicationsController {
   @Post("membership-applications/:slug")
   @HttpCode(200)
   @Throttle({ default: { limit: 20, ttl: 3600_000 } })
-  async submit(@Param("slug") slug: string, @Body() body: unknown, @Req() req: any) {
+  async submit(@Param("slug") slug: string, @Body() body: unknown, @Req() req: Parameters<typeof requestLocale>[0]) {
     const input = parse(applicationSubmitSchema, body);
     const f = await this.form(slug);
     const data = parse(applicationDataSchema(f.today), input.data);
