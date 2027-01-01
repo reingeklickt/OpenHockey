@@ -65,6 +65,9 @@ export const ACTION_LABELS: Readonly<Record<Action, string>> = {
   "measure:manage": "Maßnahmen über mehrere Teams planen (Lehrgang, Turnier, Fahrt)",
   "partner:view": "Partner des Vereins mit Ansprechpersonen und Absprachen sehen",
   "partner:manage": "Partner des Vereins, Ansprechpersonen und Absprachen pflegen",
+  "member:view": "Adressbuch des Vereins mit Mitgliedern und Anschriften sehen",
+  "member:manage": "Mitglieder und Adressen anlegen und ändern",
+  "member:export": "Listen aus dem Adressbuch herunterladen",
   "assessment:manage": "Einschätzungen der Spieler schreiben, lesen und freigeben",
 };
 

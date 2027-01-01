@@ -27,7 +27,9 @@ interface Player { id: string; firstName: string; lastName: string; birthDate: s
   /** M10: ehemalig seit (letztes Team beendet), Hinweis „zur Löschung fällig“ ab diesem Tag, laufende Leihe. */
   formerSince: string | null; reviewDueOn: string | null; loan: { direction: "in" | "out"; otherClub: string; endsOn: string } | null;
   /** M24: letzte gültige Erinnerung an die Karrieredatei, und ob die Familie sie selbst laden kann. Nur für Admins. */
-  career: { remindedAt: string | null; reachable: boolean } | null }
+  career: { remindedAt: string | null; reachable: boolean } | null;
+  /** M27: Es gibt einen Eintrag im Adressbuch; beim Anonymisieren ist dann zu wählen, ob er bleibt. */
+  addressEntry?: boolean }
 interface Preview { hash: string; ok: boolean; errors: { line: number; message: string }[]; counts: { new: number; exists: number; invites: number }; rows: { line: number; firstName: string; lastName: string; team: string; status: string }[] }
 
 const ROLE_L: Record<string, string> = STAFF_ROLE_L;
@@ -376,7 +378,7 @@ export default function Stammdaten() {
                   if (!(await confirm({ title: tr("anonymisieren3", { v1: due.length === 1 ? tr("einenEhemaligen") : tr("ehemalige", { length: due.length }) }), danger: true, confirm: tr("anonymisieren"),
                     // Der Hinweis steht vorn: Bei vielen Namen blättert der Text, und das Ende sieht nicht jeder.
                     message: (careerMissing.length === 0 ? "" : `${careerMissing.length === due.length ? tr("karriereOffenAlle", { count: due.length, days: CAREER_REMINDER_FRESH_DAYS }) : tr("karriereOffen", { days: CAREER_REMINDER_FRESH_DAYS, names: names(careerMissing) })} `)
-                      + tx()("stammdaten.anonymisierenFrage", { names: names(due) }) }))) return;
+                      + tx()("stammdaten.anonymisierenFrage", { names: names(due) }) + (due.some((p) => p.addressEntry) ? ` ${tr("adressbuchBleibt")}` : "") }))) return;
                   act(() => api("/players/anonymize-bulk", { method: "POST", body: { playerIds: due.map((p) => p.id) } }), tr("ehemaligeAnonymisiert", { count: due.length }));
                 }}>{tr("faelligeAnonymisieren", { length: due.length })}</Button>
               </Actions>
@@ -483,11 +485,15 @@ export default function Stammdaten() {
                               if (await confirm({ title: tr("loeschantragAblehnen"), confirm: tr("ablehnen"), message: tr("dieDatenVonBleiben", { firstName: p.firstName, lastName: p.lastName }) }))
                                 await act(() => api(`/players/${p.id}/erasure-request/decline`, { method: "POST", body: {} }), tr("loeschantragAbgelehnt"), p.id);
                             }}>{tr("antragAblehnen")}</Button>}
+                            {p.addressEntry && <Button variant="danger" onPress={async () => {
+                              if (await confirm({ title: tr("nurSportlichFrage", { firstName: p.firstName, lastName: p.lastName }), danger: true, confirm: tr("endgueltigAnonymisieren"), message: tr("nurSportlichText") }))
+                                await act(() => api(`/players/${p.id}/anonymize`, { method: "POST", body: { keepEntry: true } }), tr("spielerAnonymisiert"));
+                            }}>{tr("nurSportlich")}</Button>}
                             <Button variant="danger" onPress={async () => {
                               if (await confirm({ title: tr("anonymisieren2", { firstName: p.firstName, lastName: p.lastName }), danger: true, confirm: tr("endgueltigAnonymisieren"),
-                                message: tr("nameKontakteZuEltern") + (careerOpen(p) ? ` ${p.career!.remindedAt ? tr("karriereErstErinnert", { date: deDay(p.career!.remindedAt) }) : tr("karriereNichtErinnert")}` : "") }))
+                                message: tr("nameKontakteZuEltern") + (p.addressEntry ? ` ${tr("auchAdressbuch")}` : "") + (careerOpen(p) ? ` ${p.career!.remindedAt ? tr("karriereErstErinnert", { date: deDay(p.career!.remindedAt) }) : tr("karriereNichtErinnert")}` : "") }))
                                 await act(() => api(`/players/${p.id}/anonymize`, { method: "POST", body: {} }), tr("spielerAnonymisiert"));
-                            }}><Trash2 size={18} aria-hidden />{tr("anonymisieren")}</Button>
+                            }}><Trash2 size={18} aria-hidden />{tr(p.addressEntry ? "ganzePerson" : "anonymisieren")}</Button>
                           </Actions>
                         </>)}
                         {msgAt === p.id && error && <div className={st.gap}><Notice tone="error">{error}</Notice></div>}

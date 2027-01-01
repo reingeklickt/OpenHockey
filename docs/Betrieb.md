@@ -167,7 +167,7 @@ docker compose run --rm api pnpm club:create \
 
 ## Zweiter Faktor
 
-Jede Person kann unter „Mein Konto“ → „Anmeldung und Sicherheit“ einen zweiten Faktor (Code aus einer App) einrichten. Sobald ein Bereich mit sensiblen Daten an ist (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte), ist er Pflicht für Admins und für alle, die diese Daten sehen dürfen. Ohne ihn ruhen diese Rechte und die Admin-Rolle, das Konto selbst funktioniert weiter und zeigt einen Hinweis mit Link.
+Jede Person kann unter „Mein Konto“ → „Anmeldung und Sicherheit“ einen zweiten Faktor (Code aus einer App) einrichten. Sobald ein Bereich mit sensiblen Daten an ist (Wellness, Belastung, Fitnessdaten, Gesundheit, Körper- und Vitalwerte) oder das Modul „Mitglieder und Adressen“, ist er Pflicht für Admins und für alle, die diese Daten sehen dürfen. Ohne ihn ruhen diese Rechte und die Admin-Rolle, das Konto selbst funktioniert weiter und zeigt einen Hinweis mit Link.
 
 Handy verloren:
 

@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
-import { activeModules, isGrantable, SENSITIVE_MODULES, teamsWithAction, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
+import { activeModules, isGrantable, MFA_MODULES, teamsWithAction, type Action, type ActorContext, type GroupGrant, type Membership, type ModuleId } from "@openhockey/shared";
 import type { Db } from "./client";
 import type { Tx } from "./write";
 import * as s from "./schema";
@@ -77,7 +77,7 @@ export async function loadActorContext(db: Db | Tx, userId: string, clubId: stri
     groupIds,
     modules,
     playerSubgroups,
-    mfaMissing: !opts.ignoreMfa && mfaEnforced() && !account?.mfa && SENSITIVE_MODULES.some((m) => modules.has(m)),
+    mfaMissing: !opts.ignoreMfa && mfaEnforced() && !account?.mfa && MFA_MODULES.some((m) => modules.has(m)),
   };
 }
 

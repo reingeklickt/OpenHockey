@@ -7,6 +7,7 @@ import { ConnectionSettings } from "../../lib/ConnectionSettings";
 import { FitnessProviders } from "../../lib/FitnessProviders";
 import { OfficeSettings } from "../../lib/OfficeSettings";
 import { ReminderSettings, VenueSettings, WellnessSettings } from "./einstellungen";
+import { MemberModuleSettings } from "./mitglieder";
 
 interface ModuleAdmin {
   /** Einstellungen des Moduls; nur sichtbar, solange es an ist. */
@@ -51,4 +52,6 @@ export const MODULE_ADMIN: Record<ModuleId, ModuleAdmin> = {
   office: { settings: () => <OfficeSettings /> },
   office_login: { pages: [{ href: "/konto/sicherheit", label: "vereinskonto" }] },
   scouting: {},
+  members: { settings: () => <MemberModuleSettings />, pages: [{ href: "/mitglieder", label: "mitglieder", show: (m) => !!m.canViewMembers }] },
+  member_area: {}, member_applications: {}, member_reports: {},
 };
