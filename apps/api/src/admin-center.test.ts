@@ -6,7 +6,8 @@ import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { eq } from "drizzle-orm";
 import { createDb, runMigrations, schema as s, seedDummy } from "@openhockey/db";
-import type { AdminAuditEntry } from "@openhockey/shared";
+import { ADMIN_AUDIT, auditObjectMissing, type AdminAuditAction, type AdminAuditEntry } from "@openhockey/shared";
+import de from "@openhockey/shared/messages/de.json";
 import { appModule } from "./app.module";
 import { resendAdminInvite } from "./club-create";
 import { loadConfig } from "./config";
@@ -139,6 +140,113 @@ describe("Verwaltung", () => {
     await put("video", true).expect(200);
     expect((await put("games", false).expect(409)).body.message).toContain("Video");
     await put("video", false).expect(200);
+  });
+
+  it("Jeder Vorgang der Erlaubnisliste nennt, was geändert wurde", async () => {
+    const admin = await login("admin@dummy.test");
+    const userIdOf = await userId("trainer@dummy.test");
+    const [player] = await db.select().from(s.players).where(eq(s.players.firstName, "Carla"));
+    const [t1, t2] = await db.select().from(s.teams).where(eq(s.teams.clubId, clubId));
+    const [season] = await db.select().from(s.seasons).where(eq(s.seasons.clubId, clubId));
+    const [area] = await db.insert(s.areas).values({ clubId, name: "Probeabteilung" }).returning();
+    const [venue] = await db.insert(s.venues).values({ clubId, name: "Probehalle", kind: "ice" }).returning();
+    const [group] = await db.insert(s.groups).values({ clubId, name: "Probegruppe", visibility: "club", sort: 0 }).returning();
+    const [partner] = await db.insert(s.partners).values({ clubId, name: "Probepartner", kind: "other" }).returning();
+    const [req] = await db.insert(s.transferRequests).values({ playerId: player!.id, fromTeamId: t1!.id, toTeamId: t2!.id, requestedBy: userIdOf }).returning();
+    const [entry] = await db.insert(s.addressEntries).values({ clubId, kind: "organization", orgName: "Probeverband" }).returning();
+    await db.insert(s.clubModules).values({ clubId, moduleId: "members", enabled: true });
+    const p = { playerId: player!.id }, u = { userId: userIdOf }, team = { teamId: t1!.id };
+    /** Je Aktion der Inhalt, wie ihn die Endpunkte speichern. Eine neue Aktion ohne Zeile hier ist ein Typfehler, ein neuer Satz ohne Zeile lässt den Test scheitern. */
+    const SUBJECTS: Record<AdminAuditAction, object[]> = {
+      "user:invite": [{ name: "Kim", email: "kim@dummy.test" }, { op: "bulk:reinvite", userIds: [userIdOf] }, { op: "player-account:unlink", ...p, ...u }],
+      "role:manage": [...["club-role:add", "club-role:remove", "remove", "mfa:reset"].map((op) => ({ op, role: "admin", ...u })), { op: "parent-link:end", ...u, ...p },
+        ...["bulk:club-role:add", "bulk:club-role:remove", "bulk:remove"].map((op) => ({ op, userIds: [userIdOf] }))],
+      "invitation:accept": [{}], "invitation:decline": [{ name: "Kim" }], "club:resend_admin_invite": [{ adminUserId: userIdOf, mail: "invite", newAccount: true }],
+      "mfa:on": [u], "mfa:off": [u], "mfa:reset": [u], "account:deactivate": [u], "account:delete": [u], "office:link": [u], "office:unlink": [u],
+      "season:manage": [{ op: "create", name: "2030/31" }, { op: "update", seasonId: season!.id }, { op: "data_import", kind: "teams", rows: 3 }],
+      "team:manage": [{ op: "create", name: "U9" }, { op: "update", ...team }, { op: "area:create", name: "Neu" }, { op: "area:update", areaId: area!.id }, { op: "licenses", ...u }, { op: "data_import", kind: "staff", rows: 1 },
+        ...["staff:add", "staff:remove", "staff:delete", "staff:title"].map((op) => ({ op, ...team, ...u }))],
+      "player:manage": [{ op: "import", count: 4 }, { op: "data_import", kind: "players", rows: 2 },
+        ...["create", "update", "pass:add", "pass:update", "pass:remove", "loan:add", "loan:remove", "club_transfer:add", "club_transfer:remove"].map((op) => ({ op, ...p }))],
+      "squad:manage": [...["add", "update", "end"].map((op) => ({ op, ...team, ...p })), ...["rollover", "plan:save", "plan:delete"].map((op) => ({ op, seasonId: season!.id, targetSeasonId: season!.id }))],
+      "transfer:request": [{ ...p, fromTeamId: t1!.id, toTeamId: t2!.id }], "transfer:decide": [{ requestId: req!.id, approve: true, ...p }],
+      "club:create": [{ name: "Probeverein" }],
+      "club:settings": [{ op: "module", module: "games", enabled: true },
+        ...["age-limit", "appearance", "logo", "logo_delete", "reminders", "consent-text", "former-review", "profile-settings", "wellness-settings", "video-settings", "test_club_import", "member-settings"].map((op) => ({ op })), ...["add", "update", "delete"].map((op) => ({ op: `member-field:${op}`, name: "Trikotgröße" })),
+        { op: "connection_create", name: "Probeanschluss" }, { op: "connection_delete", connectionId: venue!.id, name: "Probeanschluss" }, { op: "connection_teams", connectionId: venue!.id, count: 1 },
+        ...["fitness-provider", "fitness-provider-remove"].map((op) => ({ op, adapter: "probe" })), ...["extension-on", "extension-off"].map((op) => ({ op, extension: "probe" })), ...["office", "office-remove"].map((op) => ({ op, provider: "probe" }))],
+      "group:manage": [{ op: "group:create", name: "Neu" }, { op: "group:delete", name: "Weg", groupId: venue!.id }, { op: "grants:set", groupId: group!.id }, ...["member:add", "member:end", "member:delete"].map((op) => ({ op, groupId: group!.id, ...u }))],
+      "venue:manage": [{ op: "create", name: "Neu" }, { op: "data_import", kind: "venues", rows: 1 }, ...["update", "slot:add", "slot:update", "slot:remove"].map((op) => ({ op, venueId: venue!.id }))],
+      "partner:manage": [{ op: "create", name: "Neu" }, { op: "delete", partnerId: venue!.id, name: "Weg" }, ...["update", "end", "contact:add", "agreement:add"].map((op) => ({ op, partnerId: partner!.id, title: "Freitext" }))],
+      "member:manage": ["entry:create", "entry:update", "membership:add", "membership:update", "membership:delete", "area:add", "area:update", "area:delete"].map((op) => ({ op, addressEntryId: entry!.id })),
+      "member:export": [{ count: 1 }],
+      "privacy:request": [p], "privacy:erase": [p, { op: "address", addressEntryId: entry!.id }, { op: "decline", ...p }, { op: "bulk", players: [player!.id] }], "roster:export": [{ teamIds: [t1!.id, t2!.id], rows: 9 }], "audit:export": [{ rows: 1, category: null }],
+    };
+    const key = (x: string) => x.replace(/[^a-z]+/gi, "_");
+    const said = new Set(Object.entries(SUBJECTS).flatMap(([a, list]) => list.map((x) => `${key(a)}_${key((x as { op?: string }).op ?? "")}`)));
+    expect(Object.keys(de.protokoll.vorgang).filter((k) => !said.has(k))).toEqual([]);
+
+    for (const [category, actions] of Object.entries(ADMIN_AUDIT)) {
+      const logged = (actions as readonly AdminAuditAction[]).flatMap((a) => SUBJECTS[a].map((x) => [a, x] as const));
+      for (const [a, x] of logged) await log(a, x);
+      const entries = (await admin.get("/admin/audit").query({ category, limit: logged.length }).expect(200)).body.entries as AdminAuditEntry[];
+      expect(entries).toHaveLength(logged.length);
+      expect(entries.filter(auditObjectMissing).map((e) => `${e.action} ${e.op}`), category).toEqual([]);
+      expect(JSON.stringify(entries)).not.toContain("Freitext");
+    }
+    const last = async (category: string) => (await admin.get("/admin/audit").query({ category, limit: 60 }).expect(200)).body.entries as AdminAuditEntry[];
+    const moves = (await last("teams")).filter((e) => e.action.startsWith("transfer:"));
+    expect(moves.map((e) => e.object)).toEqual([`${t1!.name} → ${t2!.name}`, `${t1!.name} → ${t2!.name}`]);
+    // Namen aus dem Adressbuch nur, wenn der Bereich an ist und der Eintrag noch besteht.
+    const named = async () => (await last("club")).filter((e) => e.action === "member:manage").map((e) => e.object);
+    expect(new Set(await named())).toEqual(new Set(["Probeverband"]));
+    await db.update(s.clubModules).set({ enabled: false }).where(eq(s.clubModules.moduleId, "members"));
+    expect(new Set(await named())).toEqual(new Set([null]));
+    await db.update(s.clubModules).set({ enabled: true }).where(eq(s.clubModules.moduleId, "members"));
+    await db.delete(s.addressEntries).where(eq(s.addressEntries.id, entry!.id));
+    expect(new Set(await named())).toEqual(new Set([null]));
+    // Ein Eintrag ohne Angabe (von früher) bleibt als solcher erkennbar.
+    await log("player:manage", { op: "create", teamId: null });
+    expect(auditObjectMissing((await last("teams"))[0]!)).toBe(true);
+  });
+
+  it("Endpunkte speichern das Objekt: Spieler, Gruppe samt Mitglied, Trainerstab, Halle, Saison, Partner; auch nach dem Löschen", async () => {
+    const admin = await login("admin@dummy.test");
+    const actor = await userId("trainer@dummy.test");
+    const send = (method: "post" | "put" | "delete", path: string, body?: object) => admin[method](path).set("Origin", ORIGIN).send(body);
+    // Einträge mit Urheber kommen von den Endpunkten, die der anderen Tests haben keinen.
+    const top = async () => ((await admin.get("/admin/audit?limit=100").expect(200)).body.entries as AdminAuditEntry[]).find((e) => e.actor)!;
+    for (const m of ["groups", "partners"]) await send("put", `/club/modules/${m}`, { enabled: true }).expect(200);
+    await send("post", "/players", { firstName: "Mia", lastName: "Probe", birthDate: "2014-05-05" }).expect(201);
+    expect(await top()).toMatchObject({ op: "create", player: "Mia Probe" });
+    await send("post", "/venues", { name: "Halle Nord", kind: "ice" }).expect(201);
+    expect(await top()).toMatchObject({ object: "Halle Nord" });
+    await send("post", "/seasons", { name: "2031/32", startDate: "2031-08-01", endDate: "2032-07-31" }).expect(201);
+    expect(await top()).toMatchObject({ object: "2031/32" });
+
+    const g = (await send("post", "/groups", { name: "Festausschuss" }).expect(201)).body.id as string;
+    const m1 = (await send("post", `/groups/${g}/members`, { userId: actor }).expect(201)).body.id as string;
+    await send("delete", `/groups/${g}/members/${m1}`).expect(204);
+    expect(await top()).toMatchObject({ op: "member:delete", group: "Festausschuss", person: { id: actor } });
+    const m2 = (await send("post", `/groups/${g}/members`, { userId: actor }).expect(201)).body.id as string;
+    await send("post", `/groups/${g}/members/${m2}/end`, {}).expect(201);
+    expect(await top()).toMatchObject({ op: "member:end", group: "Festausschuss", person: { id: actor } });
+    await send("delete", `/groups/${g}`).expect(204);
+    const ofGroup = ((await admin.get("/admin/audit?category=club").expect(200)).body.entries as AdminAuditEntry[]).filter((e) => e.actor).slice(0, 6);
+    expect(ofGroup.map((e) => e.group)).toEqual(Array(6).fill("Festausschuss"));
+
+    const [team] = await db.select().from(s.teams).where(eq(s.teams.clubId, clubId));
+    const [planned] = await db.insert(s.staffAssignments).values({ teamId: team!.id, userId: actor, role: "assistant_coach", validFrom: new Date(Date.now() + 86_400_000) }).returning();
+    await send("delete", `/teams/${team!.id}/staff-entries/${planned!.id}`).expect(200);
+    expect(await top()).toMatchObject({ op: "staff:delete", team: team!.name, person: { id: actor } });
+    // Auch auf der Seite der Person.
+    const changes = (await admin.get(`/admin/users/${actor}`).expect(200)).body.changes as AdminAuditEntry[];
+    expect(changes.map((e) => e.op)).toEqual(expect.arrayContaining(["staff:delete", "member:end", "member:delete"]));
+
+    const pid = (await send("post", "/partners", { name: "Praxis Probe", kind: "physio" }).expect(201)).body.id as string;
+    await send("delete", `/partners/${pid}`);
+    const csv = (await admin.get("/admin/audit/export?category=club").expect(200)).text;
+    for (const name of ["Praxis Probe", "Festausschuss", "Halle Nord"]) expect(csv).toContain(name);
   });
 
   it("Einladungen nennen den eingetragenen Namen", async () => {

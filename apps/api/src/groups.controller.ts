@@ -103,12 +103,14 @@ export class GroupsController {
       if (ar.archivedAt) throw invalidInput("Die Abteilung ist archiviert");
     }
     await assertPartnerLink(this.db, a, input.partnerId);
-    return writeWithAudit(this.db, a, "group:manage", { op: "group:create", name: input.name, teamId: input.teamId, areaId: input.areaId, partnerId: input.partnerId ?? null, template: tpl?.id ?? null }, async (tx) => {
+    const subject: Record<string, unknown> = { op: "group:create", name: input.name, teamId: input.teamId, areaId: input.areaId, partnerId: input.partnerId ?? null, template: tpl?.id ?? null };
+    return writeWithAudit(this.db, a, "group:manage", subject, async (tx) => {
       const [g] = await tx.insert(s.groups).values({
         clubId: a.clubId, teamId: input.teamId, areaId: input.areaId, partnerId: input.partnerId ?? null, name: input.name, description: input.description ?? tpl?.description ?? null, visibility: input.visibility,
         // Reihenfolge in „Gruppen“ und „Wer ist wer“: Vorlagen in ihrer Katalog-Reihenfolge (Vorstand zuerst), eigene Gruppen danach.
         sort: tpl ? GROUP_TEMPLATES.indexOf(tpl) : CUSTOM_GROUP_SORT,
       }).returning().catch((e) => this.duplicate(e));
+      subject.groupId = g!.id;
       if (tpl) {
         if (tpl.functions.length) await tx.insert(s.groupFunctions).values(tpl.functions.map((name, i) => ({ groupId: g!.id, name, sort: i })));
         if (tpl.actions.length) await tx.insert(s.groupGrants).values(tpl.actions.map((action) => ({ groupId: g!.id, functionId: null, action })));
@@ -217,7 +219,8 @@ export class GroupsController {
     const input = parse(groupMemberEndSchema, body ?? {});
     await this.group(this.db, a, id);
     const validTo = input.validTo ? day(input.validTo) : new Date();
-    return writeWithAudit(this.db, a, "group:manage", { op: "member:end", groupId: id, memberId: mid }, async (tx) => {
+    const subject: Record<string, unknown> = { op: "member:end", groupId: id, memberId: mid };
+    return writeWithAudit(this.db, a, "group:manage", subject, async (tx) => {
       // Zeile sperren: Prüfung und Änderung sehen denselben Stand (kein gleichzeitiges Ändern dazwischen).
       const [cur] = await tx.select({ validFrom: s.groupMembers.validFrom }).from(s.groupMembers)
         .where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id))).for("update");
@@ -232,6 +235,7 @@ export class GroupsController {
         .where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id), or(isNull(s.groupMembers.validTo), gt(s.groupMembers.validTo, validTo))))
         .returning().catch((e) => this.duplicate(e));
       if (!m) throw new NotFoundException();
+      subject.userId = m.userId;
       return m;
     });
   }
@@ -242,9 +246,11 @@ export class GroupsController {
   async removeMember(@Param("id", uuidPipe()) id: string, @Param("mid", uuidPipe()) mid: string, @Req() req: any) {
     const a = this.manager(req);
     await this.group(this.db, a, id);
-    await writeWithAudit(this.db, a, "group:manage", { op: "member:delete", groupId: id, memberId: mid }, async (tx) => {
-      const gone = await tx.delete(s.groupMembers).where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id))).returning();
-      if (!gone.length) throw new NotFoundException();
+    const subject: Record<string, unknown> = { op: "member:delete", groupId: id, memberId: mid };
+    await writeWithAudit(this.db, a, "group:manage", subject, async (tx) => {
+      const [gone] = await tx.delete(s.groupMembers).where(and(eq(s.groupMembers.id, mid), eq(s.groupMembers.groupId, id))).returning();
+      if (!gone) throw new NotFoundException();
+      subject.userId = gone.userId;
     });
   }
 }
