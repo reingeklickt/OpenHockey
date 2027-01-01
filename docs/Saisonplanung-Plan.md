@@ -36,7 +36,7 @@ Modul `season_plan` („Saisonplanung“), Untermodul von `training`, Standard a
 | A Erfassen | Trainingsarten des Vereins, Art und Minuten am Termin, vorhandene Termine gesammelt zuordnen, CSV-Spalte | ca. 24 | 1 |
 | B Soll und Ist | Saisonphasen, Vorgaben je Saison, Zuordnung der Teams, Wochenübersicht mit Soll, geplant und Ist, Wochenziele, Überblick über alle Teams | ca. 24 | 2 |
 | C Nachweis | festgeschriebener Nachweis, Druckansicht, CSV, Vorgaben als Datei einlesen | ca. 12 | 2 |
-| D Trainereinsatz | wer leitet welche Einheit, Vertretung, Hinweis auf fehlende Lizenz | ca. 18 | 3, offen (D1) |
+| D Trainereinsatz | wer leitet welche Einheit, Vertretung, Hinweis auf fehlende Lizenz | ca. 18 | 3 (D1, von Nico änderbar) |
 
 Dateizahlen und Aufwand in diesem Dokument sind `[estimated]`.
 
@@ -285,13 +285,21 @@ Genutzt werden `events_team_start_idx` und der Primärschlüssel von `attendance
 
 Keine offene kritische Lücke.
 
-## 12. Trainereinsatz (Teil D, offen)
+## 12. Trainereinsatz (Teil D)
 
-Die veröffentlichten Vorgaben verlangen auch eine Mindestzahl lizenzierter Trainer je Einheit. Heute gibt es den Trainerstab je Team und Lizenzen als Liste mit Name und Ablaufdatum (`schema.ts:819`), aber keine Zuordnung zum Termin.
+**Stand D1:** aufgenommen. Entscheidung des Koordinators (Claude) vom 01.01.2027, keine Freigabe von Nico; Nico kann sie ändern. Teil A bis C funktionieren ohne Teil D und hängen nicht davon ab.
 
-Vorschlag als eigenes Untermodul `staff_plan`: `event_staff` (`event_id`, `user_id`, `role` Leitung, Assistenz, Torwart, Athletik, `status` eingeplant, war da, ausgefallen). Die Seite zeigt Einheiten ohne Leitung und Personen ohne gültige Lizenz.
-Eine Mindestlizenz braucht Lizenzstufen aus einer Liste des Vereins statt Freitext. Die Daten sind Einsatzzeiten von Personen, teils Beschäftigten: eigene Frist, Auskunft, keine Rangliste. Stunden wären später die Grundlage für Aufwandsentschädigungen.
-Teil A bis C funktionieren ohne Teil D. Die veröffentlichten Vorgaben verlangen aber die Namen der Trainer auf den Unterlagen je Einheit. Ohne Teil D trägt der Verein sie von Hand nach.
+Die veröffentlichten Vorgaben verlangen die Namen der Trainer auf den Unterlagen je Einheit und eine Mindestzahl lizenzierter Trainer. Heute gibt es den Trainerstab je Team und Lizenzen als Liste mit Name und Ablaufdatum (`schema.ts:819`), aber keine Zuordnung zum Termin.
+
+- **Modul:** eigenes Untermodul `staff_plan` von `training`, Standard aus. Es lässt sich ohne `season_plan` nutzen.
+- **Daten:** `event_staff` (`event_id`, `user_id`, `role` Leitung, Assistenz, Torwart, Athletik, `status` eingeplant, war da, ausgefallen). Eine Vertretung ist eine weitere Zeile, die ausgefallene bleibt stehen.
+- **Lizenzen:** Stufen aus einer Liste des Vereins statt Freitext. Mindestzahl und Mindeststufe stehen an der Vorgabe und sind leer möglich. Fehlt etwas, zeigt die Seite einen Hinweis und sperrt nichts.
+- **Seite:** Einheiten ohne Leitung, mit zu wenigen lizenzierten Trainern und mit einer Lizenz, die am Tag der Einheit abgelaufen ist.
+- **Nachweis:** Bei eingeschaltetem Teil D kann der Verein die Namen der Trainer in den Nachweis aufnehmen, abwählbar in der Vorschau. Namen von Spielern bleiben draußen. Ohne Teil D trägt der Verein die Trainer von Hand nach.
+- **Datenschutz:** Die Daten sind Einsatzzeiten von Personen, teils Beschäftigten. Nötig sind eigene Frist, Auskunft, Eintrag im Löschkonzept und keine Rangliste. Ob ein Betriebsrat oder § 26 BDSG zu beachten ist, prüft der Verein vor dem Einschalten.
+- **Nicht dabei:** Stundenabrechnung und Aufwandsentschädigung.
+
+Teil D ist weniger tief geprüft als A bis C. Vor dem Bau klärt ein kurzes `/plan-eng-review` Rechte, Frist und die Umstellung vorhandener Lizenztexte auf Stufen.
 
 ## 13. Nicht im Umfang
 
@@ -306,7 +314,7 @@ Teil A bis C funktionieren ohne Teil D. Die veröffentlichten Vorgaben verlangen
 
 | # | Frage | Stand |
 |---|---|---|
-| D1 | Trainereinsatz mitplanen? | **offen**, Empfehlung: ja, als Teil D nach A bis C |
+| D1 | Trainereinsatz mitplanen? | ja, als Teil D nach A bis C. Entscheidung des Koordinators (Claude) vom 01.01.2027, keine Freigabe von Nico; Nico kann sie ändern |
 | E1 | Sommer als Phase, nicht als Art | technisch entschieden |
 | E2 | Geplant, stattgefunden und belegt getrennt zeigen | technisch entschieden |
 | E3 | Nachweis ohne Namen, unveränderlich, 24 Monate (12 bis 60 einstellbar) | technisch entschieden |
@@ -322,9 +330,9 @@ Vor dem Einsatz als Nachweis prüft der Verein seine Vorgaben an den Unterlagen 
 | A Erfassen | packages/db, packages/shared, apps/api, apps/web | nichts; `parent` aus PR #421, sonst `requires` |
 | B Soll und Ist | packages/db, packages/shared, apps/api, apps/web | A |
 | C Nachweis | packages/db, apps/api, apps/web | B |
-| D Trainereinsatz (offen) | packages/db, apps/api, apps/web | A |
+| D Trainereinsatz | packages/db, packages/shared, apps/api, apps/web | A; Mindestzahl an der Vorgabe und Namen im Nachweis: B und C |
 
-Nacheinander bauen: Alle Teile ändern `schema.ts`, `messages/*.json` und das Löschkonzept. D könnte neben B laufen, lohnt aber den Abgleich nicht.
+Nacheinander bauen: Alle Teile ändern `schema.ts`, `messages/*.json` und das Löschkonzept. D kommt zuletzt.
 
 ## Implementation Tasks
 
@@ -335,6 +343,7 @@ Aufwand: Mensch / Claude Code `[estimated]`.
 - [ ] **T3 (P1, ~2 Tage / ~45 min)** Teil B, `trainingVolume()` mit Falltabelle. Aus F1, F4, F5, F8 bis F10, F18, F19. Dateien: `packages/shared/src/training-volume.ts`. Prüfen: `pnpm --filter @openhockey/shared test`
 - [ ] **T4 (P1, ~3 Tage / ~75 min)** Teil B, Vorgaben, Phasen, Zuordnung, Auswertung, Seiten. Aus F1, F3, F7, F11 bis F13. Prüfen: API-Tests, Messung mit dem Testverein
 - [ ] **T5 (P1, ~2 Tage / ~45 min)** Teil C, Nachweis, Druck, CSV, Vorgaben aus Datei, Löschlauf, Datenschutzunterlagen. Aus F4, F14, F15. Prüfen: `docs-sync.test.ts`, E2E. Danach `/security-review`
+- [ ] **T6 (P2, ~3 Tage / ~75 min)** Teil D, nach A bis C: kurzes `/plan-eng-review`, dann Modul, Zuordnung, Lizenzstufen, Hinweise, Namen im Nachweis, Löschlauf. Aus D1. Prüfen: API-Tests zu Rechten und Auskunft, `docs-sync.test.ts`, E2E. Danach `/security-review`
 
 ## Abgleich mit dem Bestand (Reality rows)
 
@@ -353,7 +362,7 @@ REALITY: already-done pass seit 01.01.2027 nichts zu Trainingsart oder Saisonpla
 REALITY: surface-check pass keine vorhandene Route mit diesen Namen apps/api/src/attendance.controller.ts:166
 REALITY: binding-decisions pass Grundsätze zu Modulen, variablen Werten und neutralen Namen beachtet docs/Saisonplanung-Plan.md:6
 REALITY: numbers pass Dateizahlen, Aufwand und Mengen als geschätzt gekennzeichnet docs/Saisonplanung-Plan.md:33
-REALITY: deferred-asks pass jeder Punkt des Auftrags ist in Teil A bis C, Trainereinsatz steht als D1 offen docs/Saisonplanung-Plan.md:6
+REALITY: deferred-asks pass jeder Punkt des Auftrags ist in Teil A bis C, Trainereinsatz als Teil D aufgenommen (D1) docs/Saisonplanung-Plan.md:6
 REALITY: pr-count finding zwei PRs statt einem, begründet in Abschnitt 3 docs/Saisonplanung-Plan.md:33
 REALITY: transaction-semantics pass Zuordnen und Festschreiben laufen in writeWithAudit apps/api/src/events.controller.ts:172
 
@@ -362,18 +371,18 @@ REALITY: transaction-semantics pass Zuordnen und Festschreiben laufen in writeWi
 | ID | Wahl | Antwort | Stand |
 |---|---|---|---|
 | D0 | Saisonplanung parallel zu „Mitglieder“ planen | Nico, 01.01.2027: „ja“ | approved |
-| D1 | Trainereinsatz als Teil D | noch keine | pending |
+| D1 | Trainereinsatz als Teil D | keine Antwort von Nico; Koordinator (Claude), 01.01.2027: ja | vorläufig, von Nico änderbar |
 | F1–F19, E1–E5 | technische Regeln | Vollmacht „selbst entscheiden, ob Rückfragen nötig sind“ (Nico, 14.12.2026) | approved |
 
 ## Zusammenfassung
 
-- Scope Challenge: Umfang angenommen, Trainereinsatz offen
+- Scope Challenge: Umfang angenommen, Trainereinsatz als Teil D (D1, von Nico änderbar)
 - Architektur: 11 Funde, Codequalität: 3, Tests: 4 Lücken geschlossen, Leistung: 1 Prüfpunkt beim Bau
 - Fehlerfälle: 0 offene kritische Lücken
 - TODOS.md: nicht vorhanden, nichts ergänzt
 - Zweitprüfung: 12 Funde, alle eingearbeitet
 - Parallel: keine Spuren, nacheinander
-- Offene Entscheidungen: 1 (D1)
+- Offene Entscheidungen: 0; D1 vom Koordinator getroffen, von Nico nicht bestätigt
 
 ## GSTACK REVIEW REPORT
 
@@ -381,12 +390,11 @@ REALITY: transaction-semantics pass Zuordnen und Festschreiben laufen in writeWi
 |---|---|---|---|---|---|
 | CEO Review | `/plan-ceo-review` | Umfang | 0 | — | — |
 | Outside Review | in `/plan-eng-review` | unabhängige zweite Sicht | 0 | nicht verfügbar | — |
-| Eng Review | `/plan-eng-review` | Aufbau und Tests | 1 | ISSUES OPEN (PLAN) | 19 Funde, alle eingearbeitet, 0 kritische Lücken |
+| Eng Review | `/plan-eng-review` | Aufbau und Tests | 1 | CLEAR (PLAN, A bis C) | 19 Funde, alle eingearbeitet, 0 kritische Lücken |
 | Design Review | `/plan-design-review` | Oberfläche | 0 | — | — |
 
 **OUTSIDE COVERAGE:** Ein anderes KI-System war nicht verfügbar. Die Zweitprüfung lief mit demselben Modell (12 Funde).
 
-**VERDICT:** Teil A bis C sind baureif; offen ist nur D1, wovon keiner dieser Teile abhängt.
+**VERDICT:** Teil A bis C sind baureif. Teil D ist aufgenommen und braucht vor dem Bau ein kurzes `/plan-eng-review`. D1 hat der Koordinator entschieden, nicht Nico.
 
-**UNRESOLVED DECISIONS:**
-- D1: Trainereinsatz mitplanen?
+NO UNRESOLVED DECISIONS
