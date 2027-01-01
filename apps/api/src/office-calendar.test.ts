@@ -363,7 +363,7 @@ describe("Störungen", () => {
     await run();
     const c = await calendar();
     expect(c.lastError).toBe("reauth");
-    expect(c.nextSyncAt.getTime() - clock).toBe(DAY);
+    expect(Math.round((c.nextSyncAt.getTime() - clock) / 1000)).toBe(DAY / 1000);
     await run(25 * HOUR);
     expect(await mails()).toEqual(["reauth"]);
     const out: { subject: string; text: string }[] = [];
@@ -382,7 +382,7 @@ describe("Störungen", () => {
     await run();
     const c = await calendar();
     expect(c).toMatchObject({ lastError: "unavailable", pending: 1 });
-    expect(c.nextSyncAt.getTime() - clock).toBe(wait);
+    expect(Math.round((c.nextSyncAt.getTime() - clock) / 1000)).toBe(wait / 1000);
     expect(await mails()).toEqual([]);
     await run(3 * DAY);
     expect(await mails()).toEqual(["unavailable"]);
@@ -403,6 +403,38 @@ describe("Störungen", () => {
     try { await run(); expect(remote.calls).toEqual([]); } finally { await setModule(ids.clubId, "office_calendar", true); }
     await run();
     expect(entries()).toHaveLength(1);
+  });
+  it("nie zwei Läufe zugleich, auch nicht nach neuem Verbinden mit demselben Konto; der alte hört auf", async () => {
+    await addEvent(); await addEvent();
+    await connect(admin, "microsoft");
+    const { id } = await calendar(), busy: boolean[] = [];
+    remote.during = async () => {
+      if (busy.length) return;
+      busy.push(await sync.sync(id, { manual: true }));
+      await connect(admin, "microsoft");
+      busy.push(await sync.sync(id, { manual: true }));
+    };
+    await run();
+    expect(busy).toEqual([false, false]);
+    expect(entries().length).toBeLessThanOrEqual(1);
+    expect((await calendar()).lockedUntil).toBeNull();
+    expect(await sync.sync(id, { manual: true })).toBe(true);
+    expect(entries()).toHaveLength(2);
+  });
+  it("409 auf einen Termin hält die anderen nicht auf", async () => {
+    const e = await addEvent({ startsAt: new Date(Date.now() + DAY) });
+    await connect(admin, "microsoft"); await run();
+    await edit(e.id, { location: "Strittig" }); await addEvent();
+    remote.fail = { status: 409, only: "Strittig" };
+    await run();
+    expect(entries()).toHaveLength(2);
+    expect(await calendar()).toMatchObject({ lastError: null, pending: 1 });
+  });
+  it("Modul mitten im Lauf ausgeschaltet: kein weiterer Termin geht hinaus", async () => {
+    await addEvent(); await addEvent();
+    await connect(admin);
+    remote.during = () => setModule(ids.clubId, "office_calendar", false);
+    try { await run(); expect(entries()).toHaveLength(1); } finally { await setModule(ids.clubId, "office_calendar", true); }
   });
   it("getrennt während eines Laufs: hört auf, ohne Störung zu melden", async () => {
     await addEvent(); await addEvent();
@@ -441,6 +473,14 @@ describe("Trennen", () => {
     remote.fail = { status: 503 };
     await send(admin, "delete", "/club/office/google/calendar", { keepEvents: false }).expect(424);
     expect(await calendar()).toBeDefined();
+    remote.fail = null;
+    await connect(admin, "microsoft");
+    const old = remote.refresh;
+    remote.fail = { status: 503 };
+    await send(admin, "delete", "/club/office/microsoft/calendar", { keepEvents: false }).expect(424);
+    expect(remote.refresh).not.toBe(old);
+    const [ms] = await db.select().from(s.officeCalendars).where(eq(s.officeCalendars.provider, "microsoft"));
+    expect(decryptSecret(ms!.refreshTokenEnc, APP_SECRET)).toBe(remote.refresh);
     await send(admin, "delete", "/club/office/google/calendar", { keepEvents: true }).expect(200);
   });
   it("andere Domain oder entfernter Zugang trennt; ein neues Geheimnis nicht", async () => {

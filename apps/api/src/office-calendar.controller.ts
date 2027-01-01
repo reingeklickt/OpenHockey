@@ -6,7 +6,7 @@ import { can, OFFICE_NAMES, OFFICE_PROVIDERS, type ActorContext, type OfficeProv
 import { decryptSecret, encryptSecret, schema as s, writeWithAudit, type Db } from "@openhockey/db";
 import { CloudAuthError, CloudUnavailableError } from "./adapters/errors";
 import { CalendarGoneError, EntryRejectedError } from "./adapters/office/calendar";
-import { ForeignAccountError, NoCalendarAccessError, type OfficeProviders } from "./adapters/office/oidc";
+import { ForeignAccountError, NoCalendarAccessError, type OfficeClient, type OfficeProviders } from "./adapters/office/oidc";
 import { AuthGuard, type SignedInRequest } from "./auth.guard";
 import type { Config } from "./config";
 import { parse, pgCode, requireActor } from "./http";
@@ -88,7 +88,7 @@ export class OfficeCalendarController {
       const calendarId = keep?.calendarId ?? (await provider.calendar.create(got.accessToken, `OpenHockey – ${club!.name}`.slice(0, 200), club!.tz));
       const now = new Date();
       const set = { accountSubject: got.subject, accountLabel: got.label, refreshTokenEnc: encryptSecret(got.refreshToken, this.cfg.APP_SECRET), locale: user!.locale, connectedAt: now, connectedBy: a.userId,
-        nextSyncAt: now, lockedUntil: null, checkedAt: null, lastError: null, failingSince: null, notifiedAt: null };
+        nextSyncAt: now, checkedAt: null, lastError: null, failingSince: null, notifiedAt: null };
       try {
         await writeWithAudit(this.db, a, "club:settings", { op: "office-calendar-connect", provider: st.provider }, async (tx) => {
           const t = s.officeAccounts, c = s.officeCalendars;
@@ -138,15 +138,10 @@ export class OfficeCalendarController {
     if (!c) throw new NotFoundException();
     const office = this.office[provider];
     const account = await this.account(a.clubId, provider);
-    let refreshToken: string | null = null;
-    try { refreshToken = decryptSecret(c.refreshTokenEnc, this.cfg.APP_SECRET); } catch { /* anderes APP_SECRET */ }
-    const client = refreshToken ? officeClient(account, this.cfg.APP_SECRET) : null;
     if (!keepEvents) {
       try {
-        if (!client || !refreshToken) throw new CloudAuthError("nicht lesbar");
-        const access = await office.refresh(client, refreshToken);
-        refreshToken = access.refreshToken;
-        await office.calendar.drop(access.accessToken, c.calendarId);
+        // Speichert einen erneuerten Zugang sofort: Scheitert das Löschen, bleibt der Kalender verbunden.
+        await office.calendar.drop(await this.sync.access(c), c.calendarId);
       } catch (e) {
         logOfficeProblem(e);
         // Nicht still trennen: Sonst blieben Termine stehen, die verschwinden sollten.
@@ -154,7 +149,9 @@ export class OfficeCalendarController {
       }
     }
     await writeWithAudit(this.db, a, "club:settings", { op: "office-calendar-remove", provider, keepEvents }, async (tx) => { await tx.delete(s.officeCalendars).where(eq(s.officeCalendars.id, c.id)); });
-    if (client && refreshToken) await office.revoke(client, refreshToken);
+    let client: OfficeClient, refreshToken: string;
+    try { client = officeClient(account, this.cfg.APP_SECRET); refreshToken = decryptSecret(c.refreshTokenEnc, this.cfg.APP_SECRET); } catch { return this.list(req); } // anderes APP_SECRET
+    await office.revoke(client, refreshToken);
     return this.list(req);
   }
 }

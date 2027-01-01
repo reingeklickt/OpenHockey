@@ -33,7 +33,7 @@ const GOOGLE_LIMITS = new Set(["rateLimitExceeded", "userRateLimitExceeded", "qu
 const googleError = z.object({ error: z.object({ errors: z.array(z.object({ reason: z.string() })) }) });
 
 class NotFound extends Error {}
-class Exists extends Error {}
+class Exists extends EntryRejectedError {}
 
 /** Eine Anfrage an den Anbieter. Weiterleitungen und Antworten über 5 MB sind Störungen. Inhalte kommen nie in die Meldung. */
 async function call(id: OfficeProviderId, token: string, method: string, url: string, body?: object): Promise<unknown> {
@@ -45,12 +45,12 @@ async function call(id: OfficeProviderId, token: string, method: string, url: st
     });
     text = await readLimited(res);
   } catch (e) {
-    if (e instanceof CloudUnavailableError) throw new CloudUnavailableError(`${id} ${method}: Antwort zu groß`);
+    if (e instanceof CloudUnavailableError) throw new CloudUnavailableError(`${id} ${method}: too_large`);
     throw new CloudUnavailableError(`${id} ${method}: ${e instanceof Error ? e.name : "Fehler"}`);
   }
   const what = `${id} ${method}: ${res.status}`;
   let json: unknown = null;
-  try { json = text ? JSON.parse(text) : null; } catch { if (res.ok) throw new CloudUnavailableError(`${what}, kein JSON`); }
+  try { json = text ? JSON.parse(text) : null; } catch { if (res.ok) throw new CloudUnavailableError(`${what} no_json`); }
   if (res.ok) return json;
   const wait = retryAfter(res.headers.get("retry-after"));
   if (res.status === 403) {
