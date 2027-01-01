@@ -74,6 +74,8 @@ services:
       WEB_URL: https://${OPENHOCKEY_HOST:?OPENHOCKEY_HOST setzen, z. B. openhockey-test.example.org}
       SMTP_URL: smtp://mailpit:1025
       MAIL_FROM: OpenHockey Test <noreply@openhockey.invalid>
+      # Admins wechseln über der Seite in andere Rollen, ohne Passwort. Nur hier im Testsystem, nie mit echten Daten.
+      TEST_ROLE_SWITCH: "${TEST_ROLE_SWITCH:-1}"
       # Private Bereiche: Die Web-App und Traefik sprechen über Docker-Netze, deren Adressen je Server anders sind.
       TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
     volumes: [secrets:/run/stack:ro]

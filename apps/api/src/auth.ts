@@ -5,6 +5,7 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { schema as s, type Db } from "@openhockey/db";
 import { allowedOrigins, type Config } from "./config";
 import type { SendMail } from "./mailer";
+import { roleSwitchPlugin } from "./role-switch-plugin";
 import { forgetTrustedDevices } from "./two-factor";
 
 /** Gültigkeit einer Sitzung in Sekunden (14 Tage). Steht auch im Löschkonzept (`docs-sync.test.ts`). */
@@ -67,13 +68,16 @@ export function createAuth(db: Db, cfg: Config, sendMail: SendMail) {
         });
       },
     },
-    session: { expiresIn: SESSION_EXPIRES_S },
+    session: {
+      expiresIn: SESSION_EXPIRES_S,
+      additionalFields: { switchedFrom: { type: "string", required: false, input: false } }, // Rollenwechsel im Testsystem
+    },
     // Passwort ändern gibt es in der App nicht (nur "Passwort vergessen"). Der Endpunkt würde sonst mit einer fremden Sitzung
     // das Raten des aktuellen Passworts erlauben, nur per IP begrenzt (3 in 10 s). Passwortabfragen in der Sitzung
     // ("Konto löschen", zweiter Faktor) haben eine eigene Begrenzung je Konto (app.module.ts).
     // Kein Code per Mail (#324): Wer das Postfach hat, könnte damit Passwort und zweiten Faktor zugleich überwinden.
     disabledPaths: ["/change-password", "/two-factor/send-otp", "/two-factor/verify-otp"],
-    plugins: [twoFactor({ issuer: "OpenHockey", trustDeviceMaxAge: TRUST_DEVICE_S })],
+    plugins: [twoFactor({ issuer: "OpenHockey", trustDeviceMaxAge: TRUST_DEVICE_S }), roleSwitchPlugin()],
     rateLimit: {
       enabled: cfg.NODE_ENV !== "test" && !cfg.DISABLE_RATE_LIMIT,
       customRules: {

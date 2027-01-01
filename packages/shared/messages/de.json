@@ -4522,5 +4522,17 @@
     "abgelehnt": "Vorschlag abgelehnt.",
     "uebersprungen": "Nicht übernommen:",
     "namentlich": "{aktion}: {spiel}"
+  },
+  "rollenwechsel": {
+    "testsystem": "Testsystem",
+    "rolle": "Rolle",
+    "konto": "Konto",
+    "eigene": "Eigenes Konto",
+    "waehlen": "Rolle wählen",
+    "eltern": "Eltern",
+    "spieler": "Spieler",
+    "gruppe": "Gruppe {name}",
+    "zurueck": "Zurück zu {name}",
+    "person": "{name} ({detail})"
   }
 }

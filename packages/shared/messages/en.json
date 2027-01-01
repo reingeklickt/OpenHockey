@@ -4522,5 +4522,17 @@
     "abgelehnt": "Proposal declined.",
     "uebersprungen": "Not accepted:",
     "namentlich": "{aktion}: {spiel}"
+  },
+  "rollenwechsel": {
+    "testsystem": "Test system",
+    "rolle": "Role",
+    "konto": "Account",
+    "eigene": "Own account",
+    "waehlen": "Choose a role",
+    "eltern": "Parent",
+    "spieler": "Player",
+    "gruppe": "Group {name}",
+    "zurueck": "Back to {name}",
+    "person": "{name} ({detail})"
   }
 }
