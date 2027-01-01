@@ -1,4 +1,4 @@
-FROM node:22-slim AS api
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS api
 # pnpm gehört fest ins Image (Version aus "packageManager"), an einen Ort, den auch der Nutzer "node" lesen kann. Sonst lädt
 # Corepack es bei jedem `pnpm`-Aufruf (migrate, club:create, seed) aus dem Netz und fragt im Terminal nach (QA M8, ISSUE-001).
 ENV COREPACK_HOME=/opt/corepack

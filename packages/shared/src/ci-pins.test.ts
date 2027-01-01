@@ -15,3 +15,14 @@ describe("CI-Bausteine sind festgelegt", () => {
     expect(runs.filter((l) => !/@sha256:[0-9a-f]{64}/.test(l))).toEqual([]);
   });
 });
+
+// #485: dasselbe für die Images, aus denen der Betrieb besteht. `FROM <Stufe>` meint eine Stufe derselben Datei.
+describe("Basis-Images sind festgelegt", () => {
+  it.each(["docker/api.Dockerfile", "docker/web.Dockerfile", "docker/backup.Dockerfile", "services/video-analysis/Dockerfile", "docker-compose.yml"])("%s", (file) => {
+    const text = readFileSync(new globalThis.URL(`../../../${file}`, import.meta.url), "utf8");
+    const stages = [...text.matchAll(/^FROM \S+ AS (\S+)/gm)].map((m) => m[1]);
+    const images = [...text.matchAll(/^(?:FROM|\s+image:) (\S+)/gm)].map((m) => m[1]!).filter((i) => !stages.includes(i));
+    expect(images.length).toBeGreaterThan(0);
+    expect(images.filter((i) => !/:[\w.-]+@sha256:[0-9a-f]{64}$/.test(i))).toEqual([]);
+  });
+});

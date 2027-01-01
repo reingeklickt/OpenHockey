@@ -352,6 +352,6 @@ describe("Adapter", () => {
     expect(e.message).not.toContain("geheimer Wert");
   });
   it("Testadresse ist in Produktion verboten", () => {
-    expect(() => loadConfig({ DATABASE_URL: URL_, APP_SECRET: "test-secret-1234567890", NODE_ENV: "production", WEB_URL: "https://v.example", SMTP_URL: "smtps://m.example", FITNESS_TEST_CLOUD_URL: base })).toThrow(/FITNESS_TEST_CLOUD_URL/);
+    expect(() => loadConfig({ DATABASE_URL: URL_, APP_SECRET: "x".repeat(32), NODE_ENV: "production", WEB_URL: "https://v.example", SMTP_URL: "smtps://m.example", FITNESS_TEST_CLOUD_URL: base })).toThrow(/FITNESS_TEST_CLOUD_URL/);
   });
 });

@@ -7,7 +7,7 @@ x-logging: &logging
 
 services:
   db:
-    image: postgres:16
+    image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
     restart: unless-stopped
     logging: *logging
     environment:
@@ -36,7 +36,7 @@ services:
     build: { context: ., dockerfile: docker/api.Dockerfile, target: api, args: { GIT_COMMIT: "${GIT_COMMIT:-}" } }
     environment:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
-      APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 16 Zeichen)}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 32 Zeichen)}
       WEB_URL: ${WEB_URL:-http://localhost:3000}
       # Mailversand (siehe docs/Betrieb.md, Abschnitt Mail): SMTP_URL oder Microsoft 365 (MAIL_TRANSPORT/SMTP_OAUTH + MS_*).
       SMTP_URL: ${SMTP_URL:-}
@@ -151,7 +151,7 @@ services:
     profiles: [video]
     environment:
       DATABASE_URL: postgres://openhockey:${POSTGRES_PASSWORD}@db:5432/openhockey
-      APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 16 Zeichen)}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET in .env setzen (mind. 32 Zeichen)}
       # Der Dienst lädt dieselbe Konfiguration wie die API: in Produktion sind Mailversand und eine sichere WEB_URL Pflicht.
       WEB_URL: ${WEB_URL:-http://localhost:3000}
       SMTP_URL: ${SMTP_URL:-}
@@ -211,7 +211,7 @@ services:
 
   # Nur für Entwicklung: fängt E-Mails ab (Oberfläche auf Port 8025).
   mailpit:
-    image: axllent/mailpit
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     profiles: [dev]
     ports: ["8025:8025", "1025:1025"]
     logging: *logging
