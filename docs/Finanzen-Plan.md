@@ -158,6 +158,8 @@ Solange ein Einzug läuft, lehnt der Server Storno, Korrektur und Handzahlung am
 
 `bank_statements`: Konto, Prüfsumme der Datei (eindeutig), Zeitraum, Anfangs- und Endsaldo. `bank_lines`: Datum, Betrag, Zweck, Gegenkonto verschlüsselt mit Suchwert, Ende-zu-Ende-Kennung, Status.
 `reminders`: Posten, Stufe, Datum, Gebühr, Zinsen, Schreiben.
+Eine Bankzeile gilt als geklärt, wenn ihre Zahlung ganz zugeordnet ist oder jemand sie als Guthaben oder Umbuchung einordnet. Status: offen, zugeordnet, Guthaben, Umbuchung zwischen eigenen Konten.
+Ausgaben ohne Rechnung (Strom, Bankgebühr) bekommen beim Zuordnen einen Posten der Richtung Verbindlichkeit mit Buchungsart. Das geht auch ohne das Modul Buchhaltung.
 
 ### Buchhaltung (E)
 
@@ -304,14 +306,14 @@ Anzeige der Einnahmen in Sphäre 4 gegen die Freigrenze. Beträge solcher Grenze
 
 | Teil | Seiten unter `/finanzen` | Endpunkte |
 |---|---|---|
-| A | Überblick, Rechnungen, Zahler und Empfänger, Einstellungen | `/finance/claims`, `/payments`, `/parties`, `/settings`, `/invoices`, `/invoices/:id/issue`, `/cancel`, `/pdf` |
-| B | Beitragsregeln, Beitragsläufe | `/dues/rules`, `/dues/runs`, `/dues/runs/:id/post` |
-| C | Mandate, Einzüge | `/sepa/mandates`, `/sepa/batches`, `/:id/file`, `/:id/release`, `/sepa/items/:id/return` |
+| A | Überblick, Rechnungen, Zahler und Empfänger, Einstellungen | `/finance/claims`, `/payments`, `/parties`, `/settings`, `/hold`, `/invoices`, `/invoices/:id/issue`, `/cancel`, `/pdf` |
+| B | Beitragsregeln, Beitragsläufe | `/dues/rules`, `/dues/runs`, `/dues/runs/:id/post`, `/dues/runs/:id/notices` |
+| C | Mandate, Einzüge | `/sepa/mandates`, `/sepa/batches`, `/:id/file`, `/:id/release`, `/:id/settle`, `/sepa/items/:id/return` |
 | D | Kontoauszüge, Mahnungen | `/bank/statements`, `/bank/lines/:id/match`, `/reminders` |
 | E | Buchen, Journal, Konten, Kassenbuch | `/accounting/entries`, `/post`, `/reverse`, `/accounts/import`, `/cash` |
 | F | Auswertungen, Abschluss, Kassenprüfung | `/accounting/reports/*`, `/years/:id/close`, `/years/:id/export` |
 
-Auslösende Endpunkte (ausstellen, Lauf auslösen, Datei erzeugen, buchen) nehmen einen `Idempotency-Key`: Doppelklick oder Wiederholung nach Zeitüberschreitung liefert das erste Ergebnis.
+Alle Endpunkte, die Geld, Nummern oder Schreiben erzeugen (ausstellen, stornieren, Zahlung eintragen oder zuordnen, erstatten, Lauf auslösen, Mitteilungen und Mahnungen verschicken, Datei erzeugen, buchen), nehmen einen `Idempotency-Key`: Doppelklick oder Wiederholung nach Zeitüberschreitung liefert das erste Ergebnis.
 Listen sind seitenweise. Aufbau, Zustände und Texte der Seiten stehen in Abschnitt 18.
 
 ## 10. Rechtliche Vorgaben und ihre Umsetzung
@@ -482,7 +484,7 @@ Technisch festgelegt, von Nico jederzeit änderbar:
 | Aufgabe | Priorität | Hängt ab von | Fertig, wenn |
 |---|---|---|---|
 | T0 Oberfläche entwerfen (`/plan-design-review`) | P1 | – | **erledigt am 01.01.2027**, Abschnitt 18 |
-| T1 Teil A | P1 | T0 | Rechnung ausgestellt, bezahlt, storniert; Fristen und F1, F4, F5, F11, Z2 getestet; Menü für Personen mit Finanzrecht ohne Adminrolle; `Money`, `MoneyField`, `SumPanel` |
+| T1 Teil A | P1 | T0 | Rechnung ausgestellt, bezahlt, storniert; Fristen und F1, F4, F5, F11, Z2 getestet; Seitenleiste der Finanzseiten auch ohne Adminrolle; `Money`, `MoneyField`, `SumPanel` |
 | T2 Teil B | P1 | T1 | Lauf über 500 Mitglieder, zweiter Lauf leer |
 | T3 Teil C | P1 | T1 | Datei besteht Schema; Probe bei der Bank |
 | T4 Teil D | P2 | T1, für Rückgaben T3 | Auszug ordnet Einzug und Überweisung zu |
@@ -527,7 +529,7 @@ Eine Person im Ehrenamt, abends am Rechner, oft nur alle zwei Wochen. Sie will z
 
 - Fünf Menüeinträge statt etwa fünfzehn. Ein Eintrag erscheint erst, wenn sein Modul an ist und die Person das Recht hat. Mit Teil A allein sind es zwei.
 - Die Seiten liegen unter **`/finanzen`**, nicht unter `/verwaltung/finanzen`. Alles unter `/verwaltung` ist Admins vorbehalten (`AdminPage`), Kasse und Kassenprüfung sind aber meist keine Admins. So machen es Mitglieder und Partner schon.
-- Admins sehen „Finanzen“ als eigenen Abschnitt in der Seitenleiste der Verwaltung, alle anderen mit Recht unter „Verein“. Beides kommt aus `ADMIN_ENTRIES`. `CLUB_PATHS` und `seesClubArea` in `lib/shell/nav.ts` müssen `/finanzen` und die neuen Rechte kennen, sonst fehlt Kassierenden der Eintrag.
+- Admins sehen „Finanzen“ als eigenen Abschnitt in der Seitenleiste der Verwaltung. Alle anderen finden auf der Seite „Verein“ **eine** Zeile „Finanzen“, die zur ersten erlaubten Seite führt. Auf den Finanzseiten zeigt die Seitenleiste auch ihnen den Abschnitt mit den fünf Einträgen und oben den Weg zurück. Heute gibt es das nur für Admins (`inAdminMode`); ohne diese Änderung ginge jeder Wechsel von Rechnungen zur Bank über die Seite „Verein“. Die Einträge kommen aus `ADMIN_ENTRIES`. `CLUB_PATHS` und `seesClubArea` in `lib/shell/nav.ts` müssen `/finanzen` und die neuen Rechte kennen, sonst fehlt Kassierenden der Eintrag.
 - Wer nur `accounting:view` hat (Kassenprüfung), landet direkt in der Buchhaltung und sieht keine Knöpfe zum Ändern.
 - Die Seite heißt „Zahler und Empfänger“, nicht „Partner“: „Partner“ sind in OpenHockey schon die Sponsoren und Kooperationen. Der Name der Tabelle bleibt.
 - Einstellungen und „Zahler und Empfänger“ stehen unten im Überblick, weil sie selten gebraucht werden.
@@ -553,7 +555,7 @@ Eine Person im Ehrenamt, abends am Rechner, oft nur alle zwei Wochen. Sie will z
 ### Beträge
 
 - Immer zwei Nachkommastellen und Eurozeichen, rechtsbündig, gleich breite Ziffern. Ausgaben mit Minuszeichen (U+2212), nie nur durch Farbe. Beträge brechen nicht um.
-- Summen in Gewicht 800, sonst nicht. Keine roten Zahlen für normale Ausgaben; Rot gehört Überfälligem und Fehlern.
+- Summen in Gewicht 700. Gewicht 800 bleibt nach `DESIGN.md` den Zählern vorbehalten („6 Zahlungen zuordnen“). Keine roten Zahlen für normale Ausgaben; Rot gehört Überfälligem und Fehlern.
 - Eingabe nimmt „1234,5“, „1.234,50“ und „1234.50“ an und zeigt beim Verlassen des Feldes „1.234,50“. Ist „1.234“ gemeint, steht die Lesart darunter: „1.234,00 €“.
 - Ausgabe über `appLocale()`; Englisch zeigt „€1,234.50“.
 
@@ -567,13 +569,24 @@ Sonst gilt: speichern und acht Sekunden „Rückgängig“. Diese Schritte lasse
 | Beiträge festsetzen | Anzahl, Summe, Fälligkeit | Korrektur im nächsten Lauf |
 | Mitteilungen verschicken | Anzahl, davon ohne E-Mail | keiner |
 | Lastschriftdatei laden | Anzahl, Summe, Konto | verwerfen mit „nicht bei der Bank eingereicht“ |
-| buchen, auch gesammelt | Anzahl, Summe | Gegenbuchung |
+| gesammelt buchen | Anzahl, Summe | Gegenbuchung |
 | Monat sperren, Jahr abschließen | Zeitraum, Ergebnis | Monat mit Begründung, Jahr gar nicht |
 
 - Der Knopf wiederholt die Tat („Rechnung ausstellen“), nie „OK“ oder „Ja“. Der Fokus liegt zuerst auf „Zurück“; `useConfirm` setzt ihn heute nur bei `danger` dorthin und bekommt dafür eine Angabe (Teil A).
 - Der Dialog nennt keine Nummer vorab, weil eine andere Person schneller sein kann. Die Nummer steht in der Meldung danach.
-- Eine einzelne Buchung aus einem sicheren Vorschlag braucht keinen Dialog, aber die Meldung nennt den Weg zurück („Gebucht, Nr. 318. Stornieren“).
+- Das Versprechen „nichts doppelt“ gilt nur, wo der Endpunkt einen `Idempotency-Key` nimmt (Liste in Abschnitt 9). Andere Aktionen zeigen den gewöhnlichen Fehler.
+- Eine einzelne Buchung aus einem sicheren Vorschlag braucht keinen Dialog. Die Meldung sagt „Gebucht, Nr. 318“, ohne „Rückgängig“, weil nichts verschwindet. Storniert wird am Eintrag unter „Gebucht“.
 - Während des Speicherns ist der Knopf gesperrt und sagt, was passiert („Wird ausgestellt …“). Bleibt die Antwort aus: „Wir wissen nicht, ob es geklappt hat. Noch einmal versuchen, es entsteht nichts doppelt.“ Das stimmt wegen des `Idempotency-Key`.
+
+### Vom Festsetzen zum Einzug
+
+- Nach dem Festsetzen bleibt „207 Beitragsmitteilungen verschicken“ unter „Zu erledigen“, bis es geschehen ist. Die Mitteilung ist zugleich die Ankündigung der Lastschrift; ohne sie kommt ein Beitrag nicht in die Datei.
+- Liegt die Fälligkeit näher als die Ankündigungsfrist, sagt die Vorschau das **vor** dem Festsetzen und schlägt ein Datum vor.
+- Solange Mail an Personen ohne Konto nicht geht (F12), heißt der Schritt für sie „Sammel-PDF laden“ und wird von Hand als verschickt bestätigt.
+
+### Woher „Zu erledigen“ kommt
+
+Zahlungen zuordnen; Überfälliges; Mitteilungen nicht verschickt; Einzug einreichen oder noch nicht abgerechnet (Abschnitt 14); angehaltene Mandate; Freigabe durch die zweite Person; Posten, die zum Jahresende verjähren; Belegspeicher über 2 GB (F14). Jede Zeile erscheint nur für Personen, die den Schritt auch tun dürfen.
 
 ### Zustände
 
@@ -590,7 +603,7 @@ Sonst gilt: speichern und acht Sekunden „Rückgängig“. Diese Schritte lasse
 
 Dazu drei Zustände für alle Seiten:
 
-- **Nach dem Einspielen einer Sicherung** (`hold_since`): Meldung oben auf jeder Seite: „Rechnungen und Einzüge sind angehalten, weil eine Sicherung eingespielt wurde. Prüfe zuerst die letzte Rechnungsnummer und den letzten Einzug.“ mit Knopf „Jetzt prüfen“. Lesen geht, auslösende Knöpfe sind gesperrt und nennen den Grund.
+- **Nach dem Einspielen einer Sicherung** (`hold_since`): Meldung oben auf jeder Seite: „Rechnungen, Beitragsläufe und Einzüge sind angehalten, weil eine Sicherung eingespielt wurde. Prüfe zuerst, ob etwas fehlt.“ mit Knopf „Jetzt prüfen“. Die Prüfseite zeigt letzte Rechnungsnummer, letzten Lauf und letzten Einzug zum Bestätigen oder Eintragen (F5) und lässt verlorene Rechnungen mit alter Nummer nacherfassen; dieser eine Weg bleibt in der Sperre offen. Lesen geht, auslösende Knöpfe sind gesperrt und nennen den Grund.
 - **Zweiter Faktor fehlt:** statt der Seite ein Satz und der Weg zur Einrichtung.
 - **Kein Recht oder Modul aus:** Meldung wie bei den Mitgliedern, keine leere Seite.
 
