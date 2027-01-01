@@ -292,7 +292,14 @@
       "mindestErreicht": "Mindestwert erreicht, Ziel noch nicht",
       "mindestKurz": "Mindest",
       "richtwertMitMindest": "Richtwert {label}: Ziel {ziel}, mindestens {mindest}",
-      "richtwertMitMindestOhneLabel": "Richtwert: Ziel {ziel}, mindestens {mindest}"
+      "richtwertMitMindestOhneLabel": "Richtwert: Ziel {ziel}, mindestens {mindest}",
+      "ziel": "Ziel",
+      "mindestens": "mindestens {wert}",
+      "keinRichtwert": "ohne Richtwert",
+      "legendeZiel": "Ziel",
+      "legendeMindest": "Mindestwert",
+      "legendeErklaerung": "Richtwerte gelten für Altersklasse und Team am jeweiligen Testtag, nach den heute eingetragenen Zahlen.",
+      "legendeLuecke": "Wo die Linie fehlt, liegt kein Richtwert vor oder er hat gewechselt."
     },
     "vergleich": {
       "titel": "Teamvergleich",
@@ -3264,7 +3271,12 @@
     "nurNull": "nur Tage mit Belastung 0",
     "alterStand": "Aktualisieren hat nicht geklappt, du siehst den bisherigen Stand. {fehler}",
     "spalteTag": "Belastung ({einheit})",
-    "tabelleHinweis": "Tage ohne Angabe stehen nicht in der Tabelle."
+    "tabelleHinweis": "Tage ohne Angabe stehen nicht in der Tabelle.",
+    "grundlage": "Berechnet nach den Einstellungen von {team}: {methode}, üblicher Bereich {von} bis {bis}.",
+    "grundlageOhneTeam": "Berechnet nach der Voreinstellung, weil gerade kein Team zugeordnet ist: {methode}, üblicher Bereich {von} bis {bis}.",
+    "grundlageMindestens": "Ein Verhältnis gibt es ab {tage} erfassten der letzten 28 und {akut} der letzten 7 Tage.",
+    "teamwahl": "Berechnen wie im Team",
+    "teamwahlHinweis": "Die Tageswerte sind in jedem Team dieselben. Methode, Grenzen und nötige Tage legt jedes Team selbst fest."
   },
   "fitness": {
     "titel": "Fitnessdaten von {name}",

@@ -68,6 +68,19 @@ export function TargetText({ target, decimals, unit }: { target: { value: number
   return <span className={s.target}>{text}</span>;
 }
 
+/** Erklärt die Richtwertlinien (#320): wie sie aussehen und dass sie je Testtag gelten. */
+export function TargetLegend({ drawn, min }: { drawn: boolean; min: boolean }) {
+  const t = useTranslations("leistungstests.verlauf");
+  const line = (dash: string, hollow: boolean) => <svg className={s.key} width="32" height="8" aria-hidden><path d="M0 4H32" stroke="currentColor" strokeDasharray={dash} /><circle cx="16" cy="4" r="2.5" stroke="currentColor" fill={hollow ? "var(--c-group)" : "currentColor"} /></svg>;
+  return (
+    <p className={s.legend}>
+      {drawn && <span>{line("6 4", false)}{t("legendeZiel")}</span>}
+      {drawn && min && <span>{line("2 4", true)}{t("legendeMindest")}</span>}
+      <span>{t("legendeErklaerung")}{drawn && ` ${t("legendeLuecke")}`}</span>
+    </p>
+  );
+}
+
 /**
  * M16 Teil C: Abschnitt „Leistungstests“ im Spielerprofil (Plan docs/M16-Plan.md): je Test der gezählte Wert des letzten Testtags,
  * Veränderung zum vorherigen, Richtwert (D2) und der Verlauf als Diagramm (uPlot) mit Tabelle. Was sichtbar ist, entscheidet der Server (D1).
@@ -91,6 +104,7 @@ export function TestHistory({ playerId }: { playerId: string }) {
         const counted = test.points.filter((p): p is Point & { value: number } => p.value !== null);
         const last = counted[counted.length - 1];
         const prev = counted[counted.length - 2];
+        const withTarget = test.points.some((p) => p.target);
         const unit = test.unit ? <span className={s.unit}> {test.unit}</span> : null;
         return (
           <div key={test.key} className={s.test}>
@@ -105,17 +119,21 @@ export function TestHistory({ playerId }: { playerId: string }) {
                 {last.target && <TargetText target={last.target} decimals={test.decimals} unit={test.unit} />}
               </div>
             )}
-            <TestChart points={counted} target={last?.target?.value ?? null} minTarget={last?.target?.minValue ?? null} decimals={test.decimals} label={t("diagramm", { test: test.name })} />
+            <TestChart points={counted.map((p) => ({ heldOn: p.heldOn, value: p.value, target: p.target?.value, minTarget: p.target?.minValue }))} decimals={test.decimals} label={t("diagramm", { test: test.name })} />
+            {counted.some((p) => p.target) && <TargetLegend drawn={counted.length > 1} min={counted.some((p) => p.target && p.target.minValue !== null)} />}
             <TableScroll className={s.tableWrap}>
               <table className={s.table}>
                 <caption><SrOnly>{t("tabelle", { test: test.name })}</SrOnly></caption>
-                <thead><tr><th scope="col">{t("datum")}</th><th scope="col">{t("testtag")}</th><th scope="col">{t("wert")}</th><th scope="col">{t("versuche")}</th></tr></thead>
+                <thead><tr><th scope="col">{t("datum")}</th><th scope="col">{t("testtag")}</th><th scope="col">{t("wert")}</th>{withTarget && <th scope="col">{t("ziel")}</th>}<th scope="col">{t("versuche")}</th></tr></thead>
                 <tbody>
                   {[...test.points].reverse().map((p) => (
                     <tr key={p.dayId}>
                       <td>{fmtDay(p.heldOn)}</td>
                       <td>{p.dayName}<span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
                       <td>{p.value === null ? "–" : fmtResult(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : p.verdict === "on_track" ? t("mindestErreicht") : t("verfehlt")}</span>}</td>
+                      {withTarget && <td>{p.target ? <>{fmtResult(p.target.value, test.decimals)}
+                        {p.target.minValue !== null && <span className={s.small}>{t("mindestens", { wert: fmtResult(p.target.minValue, test.decimals) })}</span>}
+                        {p.target.label && <span className={s.small}>{p.target.label}</span>}</> : <span className={s.muted}>{t("keinRichtwert")}</span>}</td>}
                       <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(", ")}</td>
                     </tr>
                   ))}

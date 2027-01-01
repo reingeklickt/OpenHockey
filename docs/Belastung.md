@@ -29,6 +29,17 @@ Die übliche rekursive Form braucht einen Startwert und lückenlose Tage. Moussa
 
 Fehlende Angaben werden nicht geschätzt und nicht durch Werte anderer Spieler ersetzt. Dass fehlende Angaben das Verhältnis verfälschen, zeigt eine Untersuchung von 2021 (Quelle unten). Deshalb bleibt sichtbar, was fehlt.
 
+## Spieler in mehreren Teams
+
+Methode, Grenzen und Mindestzahl legt jedes Team selbst fest. Gerechnet wird immer mit den Einstellungen **genau eines** Teams, sie werden nie gemischt (#319). Die Tageswerte selbst gehören zum Spieler und sind in jedem Team dieselben, auch Einheiten aus dem anderen Team zählen mit.
+
+- **Teamansicht und „Heute im Team“:** die Einstellungen des gezeigten Teams.
+- **Eigener Verlauf** (Mein Konto → Wellness und Belastung): Wer in mehreren Teams ist, wählt unter „Berechnen wie im Team“. Bei gleicher Wahl stehen dort dieselben Zahlen wie in der Teamansicht.
+- **Ohne Wahl** gilt das Stammteam, sonst das Zweitteam, sonst das Team, in dem der Spieler Gast ist. Bei gleicher Art zählt die ältere Zuordnung.
+- **Ohne Team** gilt die Voreinstellung: gleitend gewichtet, Grenzen 0,8, 1,3 und 1,5, mindestens 21 von 28 Tagen.
+
+Überall steht dabei, nach welchem Team und welcher Methode gerechnet ist. API: `GET /players/:id/load?team=<Team-ID>`, die Antwort nennt in `context` Team und Einstellungen und in `teams` die wählbaren Teams. Der Trainerstab kann nur Teams wählen, deren Belastung er sehen darf.
+
 ## Grenzen
 
 - Das Verhältnis ist **keine Vorhersage von Verletzungen**. Impellizzeri und andere (2020) sehen dafür keine tragfähige Grundlage und raten zur Vorsicht bei Empfehlungen daraus. Die Bereiche („mehr als sonst“) beschreiben nur den Unterschied zu den eigenen letzten Wochen.

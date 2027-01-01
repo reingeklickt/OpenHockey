@@ -65,5 +65,6 @@ Die bisherige Reihenfolge folgte dem [Design-Dokument](V1-Design-Dokument.md) (V
 | --- | --- |
 | M23 | Spielerpass mit Gültigkeit, austauschbare Anschlüsse an andere Systeme, erstes Modul hockeydata ([Plan](M23-Plan.md)) |
 | M24 | Spielerkarriere: Stationen und Erfolge, Karrieredatei zum Mitnehmen beim Vereinswechsel, Erinnerung vor dem Löschen ([Plan](M24-Plan.md)) |
+| M26 | Vereinskonto: Anmeldung mit Google Workspace oder Microsoft 365, Termine aller Teams im Vereinskalender; einzeln einschaltbar, Standard aus ([Plan](M26-Plan.md)) |
 | M27 | Mitglieder und Adressen: Kartei mit Anschrift, Familien und Zeiträumen, Import und Export, Mitgliederbereich, Online-Aufnahmeantrag, Mitgliederzahlen ([Plan](Mitglieder-Plan.md)) |
 | später | Puck-Erkennung mit eigenem Modell, Medienablage, Auswertungen und Export, Nachwuchs-Sichtung, Ernährung |
