@@ -10,6 +10,7 @@ import { forgetSession, login, users } from "../helpers";
  * Zahlung ein und storniert. Zwei Klicks auf „Ausstellen“ geben eine Rechnung. Fristen, Sperre nach einer Sicherung, Mandantentrennung
  * und Datenschutz prüft apps/api/src/m29.test.ts.
  */
+const LONG = "Verein zur Förderung des Nachwuchssports in Musterstadt und Umgebung gemeinnützige GmbH & Co. KG";
 const alert = (page: Page) => page.getByRole("main").getByRole("alert");
 
 test("M29: Angaben pflegen, Rechnung ausstellen, bezahlen und stornieren", async ({ page }) => {
@@ -58,9 +59,11 @@ test("M29: Angaben pflegen, Rechnung ausstellen, bezahlen und stornieren", async
   await shot("einstellungen");
 
   await page.goto("/finanzen/rechnungen/neu");
-  await page.getByLabel("Empfänger").fill("Muster Werbung GmbH");
+  await page.getByLabel("Empfänger").fill(LONG);
   await page.getByRole("button", { name: "Neu anlegen" }).click();
   const party = page.getByRole("form", { name: "Neu anlegen" });
+  await expect(party.getByLabel("Name")).toHaveValue(LONG); // nicht auf die Länge der Suche gekürzt (#502)
+  await party.getByLabel("Name").fill("Muster Werbung GmbH");
   await party.getByLabel("Straße und Hausnummer").fill("Hauptstraße 5");
   await party.getByLabel("Postleitzahl").fill("54321");
   await party.getByLabel("Ort").fill("Beispielstadt");
@@ -69,7 +72,12 @@ test("M29: Angaben pflegen, Rechnung ausstellen, bezahlen und stornieren", async
   const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
   await page.getByLabel("Leistung von").fill(day);
   await page.getByLabel("Wofür").fill("Bandenwerbung");
-  await page.getByLabel("Einzelpreis netto").fill("1.000,00");
+  const price = page.getByLabel("Einzelpreis netto");
+  await price.pressSequentially("-5");
+  await price.blur();
+  await expect(price).toHaveValue("-5");
+  await expect(page.getByText("Der Preis kann nicht negativ sein")).toBeVisible();
+  await price.fill("1.000,00");
   await expect(page.getByText("1.190,00 €")).toBeVisible();
   await shot("entwurf");
   let issues = 0;

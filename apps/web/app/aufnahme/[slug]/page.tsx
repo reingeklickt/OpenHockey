@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { APPLICATION_CONFIRM_DAYS, APPLICATION_START_DAYS, GENDERS, MAX_APPLICANTS, isMinorOn } from "@openhockey/shared";
 import { api, ApiError } from "../../../lib/api";
 import { LanguageSwitch } from "../../../lib/LanguageSettings";
+import { newUuid } from "../../../lib/uuid";
 import { Actions, Button, Field, Loading, LoadError, Notice, Plain, SelectField } from "../../../lib/ui";
 import p from "../../../lib/shell/plain.module.css";
 import { ClubTexts } from "../texts";
@@ -34,6 +35,8 @@ export default function Aufnahme({ params }: { params: Promise<{ slug: string }>
   const [guardians, setGuardians] = useState<Guardian[]>([guardian(), guardian()]);
   const [sole, setSole] = useState(false);
   const next = useRef(1);
+  /** Kennung des zuletzt gesendeten Antrags: Unverändert noch einmal gesendet ist es derselbe, mit anderen Angaben ein neuer. */
+  const sent = useRef({ id: "", data: "" });
   const url = `/public/membership-applications/${encodeURIComponent(slug)}`;
   const load = useCallback(() => {
     setFailed("");
@@ -59,16 +62,16 @@ export default function Aufnahme({ params }: { params: Promise<{ slug: string }>
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget), value = (k: string) => String(f.get(k) ?? "");
+    const data = {
+      street: value("street"), postalCode: value("postalCode"), city: value("city"), country: value("country"), startsOn: value("startsOn"),
+      persons: persons.map(({ key: _, gender, ...x }) => ({ ...x, gender: gender || null })), soleCustody: kids && sole,
+      guardians: !kids ? [] : shown.map(({ who: _, ...g }, i) => { const w = who(shown[i]!); return w === OTHER ? g : { person: persons.findIndex((x) => String(x.key) === w) }; }),
+    };
+    const text = JSON.stringify(data);
+    if (sent.current.data !== text) sent.current = { id: newUuid(), data: text };
     setBusy(true); setError("");
     try {
-      await api(url, { method: "POST", body: {
-        version: form!.version, accepted: true, website: value("website"),
-        data: {
-          street: value("street"), postalCode: value("postalCode"), city: value("city"), country: value("country"), startsOn: value("startsOn"),
-          persons: persons.map(({ key: _, gender, ...x }) => ({ ...x, gender: gender || null })), soleCustody: kids && sole,
-          guardians: !kids ? [] : shown.map(({ who: _, ...g }, i) => { const w = who(shown[i]!); return w === OTHER ? g : { person: persons.findIndex((x) => String(x.key) === w) }; }),
-        },
-      } });
+      await api(url, { method: "POST", body: { id: sent.current.id, version: form!.version, accepted: true, website: value("website"), data } });
       setDone(true); window.scrollTo({ top: 0 });
     } catch (x) {
       const err = x as ApiError;

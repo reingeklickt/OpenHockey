@@ -14,24 +14,28 @@ export function Money({ cents, strong }: { cents: number; strong?: boolean }) {
  * Betrag eingeben: nimmt „1234,5“, „1.234,50“ und „1234.50“, zeigt beim Verlassen „1.234,50“ und liefert Cent. `null` heißt leer oder nicht
  * lesbar. Bei „1.234“ steht die Lesart darunter, weil der Punkt auch ein Komma meinen kann.
  */
-export function MoneyField({ label, value, onChange, hint, error, unreadable, required, id, max }: {
+export function MoneyField({ label, value, onChange, hint, error, unreadable, required, id, max, negative }: {
   label: string; value: number | null; onChange: (cents: number | null) => void; hint?: string; error?: string;
   /** Text, wenn die Eingabe kein Betrag ist. */
   unreadable: string; required?: boolean; id?: string; max?: number;
+  /** Text, wenn der Betrag nicht negativ sein darf. Ohne ihn sind negative Beträge erlaubt. */
+  negative?: string;
 }) {
   const [text, setText] = useState(value === null ? "" : formatAmount(value, appLocale()));
   const [shown, setShown] = useState(value);
   // Von außen gesetzt (z. B. Kategorie mit Vorgabe): Text nachziehen, aber nicht beim eigenen Tippen.
   if (value !== shown) { setShown(value); setText(value === null ? "" : formatAmount(value, appLocale())); }
   const [left, setLeft] = useState(false);
-  const read = parseMoney(text), bad = text.trim() !== "" && (!read || (max !== undefined && read.cents > max));
+  /** Was an der Eingabe nicht stimmt; leer ist sie in Ordnung. */
+  const wrong = (v: string, r = parseMoney(v)) => !v.trim() ? "" : r && negative && r.cents < 0 ? negative : !r || (max !== undefined && r.cents > max) ? unreadable : "";
+  const read = parseMoney(text), bad = wrong(text);
   return (
     <Field label={label} inputMode="decimal" autoComplete="off" className={s.moneyInput} id={id} required={required} value={text}
-      error={bad && left ? unreadable : error} hint={read?.ambiguous && !left ? formatMoney(read.cents, appLocale()) : hint}
+      error={bad && left ? bad : error} hint={read?.ambiguous && !left ? formatMoney(read.cents, appLocale()) : hint}
       onChange={(e) => {
-        const r = parseMoney(e.target.value), ok = !!r && (max === undefined || r.cents <= max);
-        setText(e.target.value); setLeft(false); setShown(ok ? r.cents : null); onChange(ok ? r.cents : null);
-        e.target.setCustomValidity(e.target.value.trim() && !ok ? unreadable : "");
+        const not = wrong(e.target.value), cents = not ? null : parseMoney(e.target.value)?.cents ?? null;
+        setText(e.target.value); setLeft(false); setShown(cents); onChange(cents);
+        e.target.setCustomValidity(not);
       }}
       onBlur={() => { setLeft(true); if (read && !bad) setText(formatAmount(read.cents, appLocale())); }} />
   );

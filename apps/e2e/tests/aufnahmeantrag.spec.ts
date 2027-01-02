@@ -59,8 +59,19 @@ test("M27 D: vom Formular bis zum Mitglied", async ({ page }) => {
   await expect(page.getByText(/Der Beitrag ist jährlich fällig/)).toBeVisible();
   await page.getByLabel(/^Ich beantrage die Aufnahme/).check();
   await fitsPhone("formular");
+  // Die Antwort geht verloren, der Antrag ist aber gespeichert: Noch einmal senden stellt keinen zweiten (#502).
+  const ids: string[] = [];
+  await page.route("**/public/membership-applications/ehc-aufnahme", async (r) => {
+    if (r.request().method() !== "POST") return r.continue();
+    ids.push((r.request().postDataJSON() as { id: string }).id);
+    if (ids.length > 1) return r.continue();
+    await r.fetch(); await r.abort();
+  });
+  await page.getByRole("button", { name: "Antrag absenden" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await page.getByRole("button", { name: "Antrag absenden" }).click();
   await expect(page.getByRole("heading", { name: "Bitte bestätige deine E-Mail" })).toBeVisible();
+  expect(ids).toEqual([ids[0], ids[0]]);
   await fitsPhone("gesendet");
 
   const mother = link(await waitForMail("nora-antrag@dummy.test", "Bitte Aufnahmeantrag bestätigen"));

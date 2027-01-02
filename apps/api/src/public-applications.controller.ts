@@ -71,6 +71,8 @@ export class PublicApplicationsController {
     const full = await this.db.transaction(async (tx) => {
       // Sperre je Verein, damit Zählen und Speichern zusammenpassen und der Hinweis an die Admins nur einmal am Tag hinausgeht.
       const [set] = await tx.select({ notified: ms.applicationLimitNotifiedAt }).from(ms).where(eq(ms.clubId, f.club.id)).for("update");
+      // #502: Noch einmal gesendet, weil die Antwort verloren ging. Der Antrag ist gespeichert, die E-Mail unterwegs.
+      if (input.id && (await tx.select({ id: a.id }).from(a).where(eq(a.id, input.id))).length) return false;
       const since = new Date(Date.now() - DAY);
       const [n] = await tx.select({ n: count() }).from(a).where(and(eq(a.clubId, f.club.id), gt(a.createdAt, since)));
       if (n!.n >= APPLICATIONS_PER_DAY) {
@@ -85,7 +87,7 @@ export class PublicApplicationsController {
       const busy = await tx.select({ email: sql<string>`lower(${c.email})` }).from(c).innerJoin(a, eq(a.id, c.applicationId))
         .where(and(inArray(sql`lower(${c.email})`, emails), isNull(c.confirmedAt), gt(a.createdAt, since))).groupBy(sql`lower(${c.email})`).having(gte(countDistinct(a.id), UNCONFIRMED_PER_EMAIL));
       if (busy.length) return false;
-      const [row] = await tx.insert(a).values({ clubId: f.club.id, textVersion: f.text.version, locale: requestLocale(req), data, expiresAt: new Date(Date.now() + APPLICATION_CONFIRM_DAYS * DAY) }).returning({ id: a.id });
+      const [row] = await tx.insert(a).values({ id: input.id, clubId: f.club.id, textVersion: f.text.version, locale: requestLocale(req), data, expiresAt: new Date(Date.now() + APPLICATION_CONFIRM_DAYS * DAY) }).returning({ id: a.id });
       const saved = await tx.insert(c).values(people.map((x, position) => ({ clubId: f.club.id, applicationId: row!.id, position, ...x }))).returning({ id: c.id, position: c.position });
       await enqueueApplicationMail(tx, f.club.id, saved.filter((p) => p.position === 0).map((p) => p.id), "application_confirm");
       return false;

@@ -164,6 +164,18 @@ describe("M27 D: Formular", () => {
     expect(await db.select().from(a)).toHaveLength(2);
   });
 
+  it("noch einmal gesendet nach verlorener Antwort: ein Antrag, eine Mail (#502)", async () => {
+    const id = "0b9a3c1e-5d0f-4a51-8f43-6f0c1d2e3a4b";
+    const both = await Promise.all([submit(form(), { id }), submit(form(), { id })]);
+    for (const r of [...both, await submit(form(), { id })]) expect([r.status, r.body]).toEqual([200, { ok: true }]);
+    expect((await db.select().from(a)).map((x) => x.id)).toEqual([id]);
+    expect(await flush()).toHaveLength(1);
+    // Andere Angaben bekommen vom Formular eine neue Kennung, ältere Formulare senden keine.
+    await submit(form(), { id: "0b9a3c1e-5d0f-4a51-8f43-6f0c1d2e3a4c" }); await submit(form());
+    expect(await db.select().from(a)).toHaveLength(3);
+    expect((await submit(form(), { id: "1" })).status).toBe(400);
+  });
+
   it("höchstens drei unbestätigte Anträge je E-Mail-Adresse und Tag, nach außen dieselbe Antwort (#482)", async () => {
     const family = (over: Body = {}) => form({ persons: [kid()], guardians: [guardian(), guardian({ firstName: "Paul", email: "paul@dummy.test", sameAddress: false })], ...over });
     for (let i = 0; i < 5; i++) expect((await submit(family())).body).toEqual({ ok: true });

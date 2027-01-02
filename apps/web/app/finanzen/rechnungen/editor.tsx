@@ -153,7 +153,7 @@ function Form({ invoice, settings, held, onIssued }: { invoice: Invoice | null; 
                 <Field id={`text-${l.key}`} label={t("rechnung.wofuer")} maxLength={500} autoComplete="off" value={l.text} onChange={(e) => setLine(l.key, { text: e.target.value })} />
                 <div className={f.lineGrid}>
                   <Field id={`menge-${l.key}`} label={t("rechnung.menge")} inputMode="decimal" autoComplete="off" value={l.quantityText} error={l.quantity === null ? t("rechnung.mengeKurz") : undefined} onChange={(e) => setLine(l.key, { quantityText: e.target.value, quantity: quantityOf(e.target.value) })} />
-                  <MoneyField id={`preis-${l.key}`} label={t(small ? "rechnung.einzelpreis" : "rechnung.einzelpreisNetto")} unreadable={t("betragFehler")} max={MAX_CENTS} value={l.unitPrice} onChange={(unitPrice) => setLine(l.key, { unitPrice: unitPrice !== null && unitPrice < 0 ? null : unitPrice })} />
+                  <MoneyField id={`preis-${l.key}`} label={t(small ? "rechnung.einzelpreis" : "rechnung.einzelpreisNetto")} unreadable={t("betragFehler")} max={MAX_CENTS} value={l.unitPrice} negative={t("rechnung.preisNegativ")} onChange={(unitPrice) => setLine(l.key, { unitPrice })} />
                   <SelectField label={t("rechnung.kategorie")} value={l.categoryId} onChange={(e) => { const c = categories.find((x) => x.id === e.target.value); setLine(l.key, { categoryId: e.target.value, ...(c ? { taxRate: c.taxRate, taxReason: c.taxReason ?? "" } : {}) }); }}>
                     <option value="">{t("rechnung.ohneKategorie")}</option>
                     {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
