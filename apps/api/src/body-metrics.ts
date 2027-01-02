@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { BODY_KEYS, BODY_KINDS, type BodyKind } from "@openhockey/shared";
 import { schema as s, seedMetricTemplate, type Db, type Tx } from "@openhockey/db";
 
@@ -89,6 +89,10 @@ export async function clearClubBody(tx: Tx, clubId: string): Promise<number> {
 
 /** Anonymisieren (M16, Plan „Datenschutz“; M21 auch Vitalwerte): Tests, Körpermaße und Vitalwerte werden gelöscht, nicht am anonymisierten Spieler behalten. */
 export async function deleteTestAndBodyMeasurements(tx: Tx, playerId: string) {
+  // Gesperrt: Ein Testtag, der gerade abgeschlossen wird, hielte sonst Alter und Position nach dem Löschen wieder fest.
+  await tx.select({ id: s.testDays.id }).from(s.testDays).where(inArray(s.testDays.id,
+    tx.select({ id: s.measurements.testDayId }).from(s.measurements).where(and(eq(s.measurements.playerId, playerId), isNotNull(s.measurements.testDayId))))).orderBy(s.testDays.id).for("update");
+  await tx.delete(s.testRatings).where(eq(s.testRatings.playerId, playerId)); // #321: Maßstäbe mit Alter und Position der Person
   await tx.delete(s.measurements).where(and(eq(s.measurements.playerId, playerId),
     inArray(s.measurements.metricId, tx.select({ id: s.metricDefinitions.id }).from(s.metricDefinitions).where(inArray(s.metricDefinitions.category, ["test", "body", "vital"])))));
 }

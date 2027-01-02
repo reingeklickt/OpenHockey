@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { VideoShape } from "@openhockey/shared";
 import { schema as s, type Tx } from "@openhockey/db";
 
@@ -138,7 +138,7 @@ export async function removeNameFromVideoTexts(tx: Tx, p: Name & { id: string; c
 }
 
 /**
- * Anonymisieren: den Namen aus Einschätzungen anderer Spieler und aus Spielvorbereitungen entfernen. Die Einschätzungen des Spielers
+ * Anonymisieren: den Namen aus Einschätzungen anderer Spieler, aus Spielvorbereitungen und aus den Gründen berichtigter Testbewertungen (#321) entfernen. Die Einschätzungen des Spielers
  * selbst sind dann schon gelöscht. `revision` zählt weiter, damit ein noch offenes Formular den Namen nicht zurückschreibt (409).
  */
 export async function removeNameFromStaffTexts(tx: Tx, p: Name & { id: string; clubId: string }) {
@@ -153,5 +153,10 @@ export async function removeNameFromStaffTexts(tx: Tx, p: Name & { id: string; c
   for (const r of await tx.select({ id: g.gameId, opponentNotes: g.opponentNotes, plan: g.plan, teamNote: g.teamNote }).from(g).where(eq(g.clubId, p.clubId)).for("update")) {
     if (![r.opponentNotes, r.plan, r.teamNote].some((v) => mentions(v, names))) continue;
     await tx.update(g).set({ opponentNotes: clean(r.opponentNotes), plan: clean(r.plan), teamNote: clean(r.teamNote), revision: sql`${g.revision} + 1` }).where(eq(g.gameId, r.id));
+  }
+  // Ein Grund steht bei jedem Athleten, für den er galt, also auch bei den anderen.
+  const q = s.testRatings;
+  for (const { reason } of await tx.selectDistinct({ reason: q.reason }).from(q).where(and(eq(q.clubId, p.clubId), isNotNull(q.reason)))) {
+    if (reason && mentions(reason, names)) await tx.update(q).set({ reason: clean(reason) }).where(and(eq(q.clubId, p.clubId), eq(q.reason, reason)));
   }
 }

@@ -30,9 +30,10 @@ describe("chartData: Richtwert je Testtag statt Rückprojektion (#320)", () => {
   it("zwei Testtage am selben Tag: keine Zwischenstelle auf derselben Stelle", () => {
     expect(chartData([p("2026-01-01", 10), p("2026-01-01", 12)]).xs).toHaveLength(2);
   });
-  it("Legende erklärt Linien, Lücken und die heutigen Zahlen", () => {
+  it("Legende erklärt Linien, Lücken und die Art der Bewertung", () => {
     const html = render("de", <TargetLegend drawn min />);
-    for (const text of ["Ziel", "Mindestwert", "am jeweiligen Testtag", "heute eingetragenen", "Wo die Linie fehlt"]) expect(html).toContain(text);
+    for (const text of ["Ziel", "Mindestwert", "nach dem er bewertet wurde", "Wo die Linie fehlt"]) expect(html).toContain(text);
+    expect(render("de", <TargetLegend drawn min mode="today" />)).toContain("Heutige Richtwerte");
     expect(render("de", <TargetLegend drawn={false} min />)).not.toContain("Linie");
     expect(render("en", <TargetLegend drawn min={false} />)).not.toContain("Minimum");
   });

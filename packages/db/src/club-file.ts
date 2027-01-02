@@ -8,6 +8,7 @@ import {
 } from "@openhockey/shared";
 import type { Db } from "./client";
 import * as s from "./schema";
+import { recordClosedRatings } from "./test-ratings";
 import type { Tx } from "./write";
 
 /**
@@ -54,6 +55,7 @@ export const NOT_IN_FILE: Readonly<Record<string, string>> = {
   office_accounts: "geheime Zugangsdaten", office_identities: "Anmeldung", office_states: "Anmeldung", office_pending_sign_ins: "Anmeldung",
   office_calendars: "geheime Zugangsdaten", office_calendar_events: "Kennungen beim Anbieter",
   test_attempt_clears: "Zählstand geleerter Testversuche, ohne Messwert",
+  test_target_versions: "entsteht beim Einlesen neu", test_ratings: "entsteht beim Einlesen neu",
   load_settings: "Belastung (nur mit Einwilligung)",
   club_logos: "Dateien", exercise_images: "Dateien", videos: "Dateien", video_analyses: "Video", video_reviews: "Video", video_buttons: "Video", video_markers: "Video", video_drawings: "Video", video_marker_players: "Video",
   video_clips: "Video", video_playlists: "Video", video_playlist_items: "Video", video_comments: "Video", video_shares: "Video",
@@ -321,6 +323,8 @@ export async function importClubFile(tx: Tx, file: ClubFile, passwordHash: strin
       await tx.insert(s.accounts).values(rows.map((u) => ({ userId: u.id, accountId: u.id, providerId: "credential", password: passwordHash })));
     }
   }
+  // #321: Der Maßstab steht nicht in der Datei. Für die erfundenen Testtage gilt der, den die Datei mitbringt.
+  await recordClosedRatings(tx, club.id);
   if (!rowsOf("club_settings").length) await tx.insert(s.clubSettings).values({ clubId: club.id });
   return {
     clubId: club.id, name: club.name, shiftedWeeks,

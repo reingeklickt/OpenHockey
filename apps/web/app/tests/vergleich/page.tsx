@@ -7,13 +7,14 @@ import { api, useMe } from "../../../lib/api";
 import { EmptyState, LoadError, Loading, Notice, Segmented, SelectField, Shell, SrOnly, Surface, Toggle, useToast, WhoSees, TableScroll } from "../../../lib/ui";
 import { getParam, setParams } from "../../../lib/views";
 import { homeOfTests } from "../../../lib/shell/nav";
-import { Change, fmtChange, fmtDay, fmtNumber, fmtResult, Verdict, type TargetVerdict } from "../../../lib/tests/TestHistory";
+import { Change, fmtChange, fmtDay, fmtNumber, fmtResult, Verdict } from "../../../lib/tests/TestHistory";
+import { hasTargets, judgementOf, RatingMark, RatingSwitch, type Rated, type RatingMode } from "../../../lib/tests/rating";
 import st from "../tests.module.css";
 import s from "../../../lib/tests/tests.module.css";
 
 type Better = "higher" | "lower" | "none";
 interface Test { key: string; name: string; short: string; unit: string | null; better: Better; decimals: number }
-interface Result { playerId: string; dayId: string; key: string; value: number | null; attempts: number[]; verdict: TargetVerdict | null }
+interface Result extends Rated { playerId: string; dayId: string; key: string; value: number | null; attempts: number[] }
 interface Data {
   complete: boolean; canManage: boolean; settings: { playerVisibility: "own" | "team" };
   tests: Test[]; days: { id: string; name: string; heldOn: string; closed: boolean }[];
@@ -38,6 +39,7 @@ export default function TeamComparison() {
   /** Fehler des Schalters; „Erneut versuchen“ gilt nur für das Laden (#362). */
   const [switchError, setSwitchError] = useState("");
   const [chosen, setMode] = useState<Mode>("latest");
+  const [rating, setRating] = useState<RatingMode>("then");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
@@ -106,6 +108,8 @@ export default function TeamComparison() {
     return { mean: testResult(vs, "avg", "none")!, min: Math.min(...vs), max: Math.max(...vs) };
   };
   const tests = data?.tests ?? [];
+  /** Tests, zu denen es Richtwerte gibt oder gab; nur dort sagt „unbekannt“ etwas. */
+  const rated = new Set(tests.filter((x) => hasTargets((data?.results ?? []).filter((r) => r.key === x.key))).map((x) => x.key));
   /** Zahl für die Zeilen Teammittel und Spannweite; im Vergleich mit Vorzeichen wie bei den Spielern (−0,36, +2). */
   const num = (v: number, decimals: number) => (mode === "compare" ? fmtChange(v, decimals) : fmtResult(v, decimals));
   const mean = (v: number, decimals: number) => (mode === "compare" ? fmtChange(v, decimals + 1, 0) : fmtNumber(v, decimals + 1));
@@ -145,6 +149,7 @@ export default function TeamComparison() {
               </SelectField>
             </div>
           )}
+          {mode === "latest" && hasTargets(data.results) && <RatingSwitch value={rating} onChange={setRating} />}
           {sameDay ? <Notice>{t("zweiVerschiedene")}</Notice> : <TableScroll className={st.tableWrap}>
             <table className={st.table}>
               <caption><SrOnly>{mode === "latest" ? t("letzte") : t("zweiTage")}</SrOnly></caption>
@@ -169,7 +174,8 @@ export default function TeamComparison() {
                       const r = latest(p.id, x.key);
                       return <td key={x.key}>{r?.value == null ? <span className={st.empty}>–</span> : <>
                         {fmtResult(r.value, x.decimals)}
-                        {r.verdict && <span className={s.small}><Verdict verdict={r.verdict} compact /></span>}
+                        {judgementOf(r, rating).verdict && <span className={s.small}><Verdict verdict={judgementOf(r, rating).verdict} compact /></span>}
+                        {rated.has(x.key) && <span className={s.small}><RatingMark r={r} mode={rating} /></span>}
                       </>}</td>;
                     })}
                   </tr>
@@ -187,7 +193,7 @@ export default function TeamComparison() {
                         <th scope="row" className={st.wrapLabel}>{t("zielErreicht")}</th>
                         {tests.map((x) => {
                           const rows = data.players.map((p) => latest(p.id, x.key)).filter((r): r is Result => r !== null);
-                          const c = verdictCounts(rows.map((r) => ({ verdict: r.verdict, gapPct: null })));
+                          const c = verdictCounts(rows.map((r) => ({ verdict: judgementOf(r, rating).verdict, gapPct: null })));
                           return <td key={x.key}>{c.n - c.noTarget > 0 ? t("vonN", { x: c.reached, n: c.n - c.noTarget }) : "–"}</td>;
                         })}
                       </tr>

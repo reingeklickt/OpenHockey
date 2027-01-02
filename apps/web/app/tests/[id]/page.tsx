@@ -9,6 +9,7 @@ import { Actions, Button, EmptyState, Loading, Notice, Section, Shell, Surface, 
 import { CsvErrors } from "../../../lib/CsvErrors";
 import { fmtResult } from "../../../lib/tests/TestHistory";
 import { cellKey, counted, dayLabel, fmtValue, playerName, type DayResponse } from "../testday";
+import { DayRatings } from "../DayRatings";
 import st from "../tests.module.css";
 
 interface Preview {
@@ -109,6 +110,7 @@ export default function TestDay() {
       </Section>
 
       {data.canRecord && !day.closed && <CsvUpload id={id} heldOn={day.heldOn} onDone={load} />}
+      <DayRatings id={id} closed={day.closed} />
       <WhoSees>{tq("denTesttagSiehtDer")}</WhoSees>
     </Shell>
   );

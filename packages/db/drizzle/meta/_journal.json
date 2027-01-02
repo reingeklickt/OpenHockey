@@ -526,6 +526,13 @@
       "when": 1798865136042,
       "tag": "0074_testversuche_geleert",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798889630544,
+      "tag": "0075_richtwerte_stand",
+      "breakpoints": true
     }
   ]
 }

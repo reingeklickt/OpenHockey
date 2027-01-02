@@ -8,16 +8,14 @@ import { appLocale } from "../locale";
 import { SrOnly, WhoSees, TableScroll } from "../ui";
 import { TestChart } from "./TestChart";
 import { SectionLoadError, useSectionLoad } from "../section-load";
+import { hasTargets, isUnknown, judgementOf, RatingSwitch, useBasisText, useRatingNote, type Rated, type RatingMode } from "./rating";
 import s from "./tests.module.css";
 
 type Better = "higher" | "lower" | "none";
 /** M21: drei Stufen (Ziel erreicht, Mindestwert erreicht, darunter). */
 export type TargetVerdict = "reached" | "on_track" | "missed";
 const VERDICT_CLASS: Record<TargetVerdict, string> = { reached: s.reached!, on_track: s.onTrack!, missed: s.missed! };
-interface Point {
-  dayId: string; dayName: string; heldOn: string; teamName: string; closed: boolean; attempts: number[]; value: number | null;
-  target: { value: number; minValue: number | null; label: string | null } | null; verdict: TargetVerdict | null;
-}
+interface Point extends Rated { dayId: string; dayName: string; heldOn: string; teamName: string; closed: boolean; attempts: number[]; value: number | null }
 interface TestRow { key: string; name: string; short: string; unit: string | null; valueType: string; better: Better; decimals: number; distance?: number | null; points: Point[] }
 
 export const fmtNumber = (v: number, decimals: number) => v.toLocaleString(appLocale(), { maximumFractionDigits: decimals, minimumFractionDigits: decimals });
@@ -69,14 +67,14 @@ export function TargetText({ target, decimals, unit }: { target: { value: number
 }
 
 /** Erklärt die Richtwertlinien (#320): wie sie aussehen und dass sie je Testtag gelten. */
-export function TargetLegend({ drawn, min }: { drawn: boolean; min: boolean }) {
+export function TargetLegend({ drawn, min, mode = "then" }: { drawn: boolean; min: boolean; mode?: RatingMode }) {
   const t = useTranslations("leistungstests.verlauf");
   const line = (dash: string, hollow: boolean) => <svg className={s.key} width="32" height="8" aria-hidden><path d="M0 4H32" stroke="currentColor" strokeDasharray={dash} /><circle cx="16" cy="4" r="2.5" stroke="currentColor" fill={hollow ? "var(--c-group)" : "currentColor"} /></svg>;
   return (
     <p className={s.legend}>
       {drawn && <span>{line("6 4", false)}{t("legendeZiel")}</span>}
       {drawn && min && <span>{line("2 4", true)}{t("legendeMindest")}</span>}
-      <span>{t("legendeErklaerung")}{drawn && ` ${t("legendeLuecke")}`}</span>
+      <span>{mode === "today" ? t("legendeHeute") : t("legendeErklaerung")}{drawn && ` ${t("legendeLuecke")}`}</span>
     </p>
   );
 }
@@ -87,8 +85,13 @@ export function TargetLegend({ drawn, min }: { drawn: boolean; min: boolean }) {
  */
 export function TestHistory({ playerId }: { playerId: string }) {
   const t = useTranslations("leistungstests.verlauf");
+  const tb = useTranslations("leistungstests.bewertung");
+  const verdictText = (v: TargetVerdict) => (v === "reached" ? t("erreicht") : v === "on_track" ? t("mindestErreicht") : t("verfehlt"));
   const [tests, setTests] = useState<TestRow[] | null>(null);
   const [again, setAgain] = useState(0);
+  const [mode, setMode] = useState<RatingMode>("then");
+  const note = useRatingNote();
+  const basisText = useBasisText();
   const loading = useSectionLoad();
   useEffect(() => {
     let stale = false;
@@ -100,11 +103,16 @@ export function TestHistory({ playerId }: { playerId: string }) {
   return (
     <section className={s.section} aria-labelledby="leistungstests">
       <h2 id="leistungstests" className={s.title}>{t("titel")}</h2>
+      {tests.some((x) => hasTargets(x.points)) && <RatingSwitch value={mode} onChange={setMode} />}
       {tests.map((test) => {
         const counted = test.points.filter((p): p is Point & { value: number } => p.value !== null);
         const last = counted[counted.length - 1];
         const prev = counted[counted.length - 2];
-        const withTarget = test.points.some((p) => p.target);
+        // #321: Diagramm, Tabelle und letzter Wert lesen dieselbe Art der Bewertung.
+        const withTarget = hasTargets(test.points);
+        const judged = (p: Point) => judgementOf(p, mode);
+        const latest = last && judged(last);
+        const lastNote = last && withTarget ? note(last, mode) : null;
         const unit = test.unit ? <span className={s.unit}> {test.unit}</span> : null;
         return (
           <div key={test.key} className={s.test}>
@@ -115,28 +123,38 @@ export function TestHistory({ playerId }: { playerId: string }) {
                 {(() => { const v = test.valueType === "time" ? testSpeed(test.distance, last.value) : null; return v === null ? null : <span className={s.muted}>{t("geschwindigkeit", { wert: fmtNumber(v, 2) })}</span>; })()}
                 <span className={s.muted}>{fmtDay(last.heldOn)}</span>
                 {prev && <Change latest={last.value} previous={prev.value} better={test.better} decimals={test.decimals} unit={test.unit} />}
-                <Verdict verdict={last.verdict} />
-                {last.target && <TargetText target={last.target} decimals={test.decimals} unit={test.unit} />}
+                <Verdict verdict={latest!.verdict} />
+                {latest!.target && <TargetText target={latest!.target} decimals={test.decimals} unit={test.unit} />}
+                {lastNote && <span className={s.target}>{lastNote}</span>}
+                {latest!.target && latest!.basis && <span className={s.target}>{basisText(latest!.basis)}</span>}
               </div>
             )}
-            <TestChart points={counted.map((p) => ({ heldOn: p.heldOn, value: p.value, target: p.target?.value, minTarget: p.target?.minValue }))} decimals={test.decimals} label={t("diagramm", { test: test.name })} />
-            {counted.some((p) => p.target) && <TargetLegend drawn={counted.length > 1} min={counted.some((p) => p.target && p.target.minValue !== null)} />}
+            <TestChart points={counted.map((p) => { const { target } = judged(p); return { heldOn: p.heldOn, value: p.value, target: target?.value, minTarget: target?.minValue }; })} decimals={test.decimals} label={t("diagramm", { test: test.name })} />
+            {counted.some((p) => judged(p).target) && <TargetLegend drawn={counted.length > 1} min={counted.some((p) => (judged(p).target?.minValue ?? null) !== null)} mode={mode} />}
             <TableScroll className={s.tableWrap}>
               <table className={s.table}>
                 <caption><SrOnly>{t("tabelle", { test: test.name })}</SrOnly></caption>
                 <thead><tr><th scope="col">{t("datum")}</th><th scope="col">{t("testtag")}</th><th scope="col">{t("wert")}</th>{withTarget && <th scope="col">{t("ziel")}</th>}<th scope="col">{t("versuche")}</th></tr></thead>
                 <tbody>
-                  {[...test.points].reverse().map((p) => (
-                    <tr key={p.dayId}>
-                      <td>{fmtDay(p.heldOn)}</td>
-                      <td><span className={s.wrap}>{p.dayName}</span><span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
-                      <td>{p.value === null ? "–" : fmtResult(p.value, test.decimals)}{p.verdict && <span className={s.small}>{p.verdict === "reached" ? t("erreicht") : p.verdict === "on_track" ? t("mindestErreicht") : t("verfehlt")}</span>}</td>
-                      {withTarget && <td>{p.target ? <>{fmtResult(p.target.value, test.decimals)}
-                        {p.target.minValue !== null && <span className={s.small}>{t("mindestens", { wert: fmtResult(p.target.minValue, test.decimals) })}</span>}
-                        {p.target.label && <span className={s.small}>{p.target.label}</span>}</> : <span className={s.muted}>{t("keinRichtwert")}</span>}</td>}
-                      <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(", ")}</td>
-                    </tr>
-                  ))}
+                  {[...test.points].reverse().map((p) => {
+                    const { target, verdict } = judged(p);
+                    const first = mode === "then" ? p.rating?.corrected?.first : undefined;
+                    return (
+                      <tr key={p.dayId}>
+                        <td>{fmtDay(p.heldOn)}</td>
+                        <td><span className={s.wrap}>{p.dayName}</span><span className={s.small}>{p.teamName}{p.closed ? "" : `, ${t("offen")}`}</span></td>
+                        <td>{p.value === null ? "–" : fmtResult(p.value, test.decimals)}{verdict && <span className={s.small}>{verdictText(verdict)}</span>}</td>
+                        {withTarget && <td>{target ? <>{fmtResult(target.value, test.decimals)}
+                          {target.minValue !== null && <span className={s.small}>{t("mindestens", { wert: fmtResult(target.minValue, test.decimals) })}</span>}
+                          {target.label && <span className={s.small}>{target.label}</span>}</> : !isUnknown(p, mode) && <span className={s.muted}>{t("keinRichtwert")}</span>}
+                          {note(p, mode) && <span className={`${s.small} ${s.note}`}>{note(p, mode)}</span>}
+                          {first && <span className={`${s.small} ${s.note}`}>{first.target
+                            ? tb("zuerst", { ziel: fmtResult(first.target.value, test.decimals), urteil: first.verdict ? verdictText(first.verdict) : "–" })
+                            : tb("zuerstKeiner")}</span>}</td>}
+                        <td className={s.muted}>{p.attempts.map((a) => fmtNumber(a, test.decimals)).join(", ")}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </TableScroll>

@@ -23,9 +23,7 @@ type Who = "App" | "Mensch";
 const run = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT ?? 1}` : `lokal-${Date.now()}`;
 /** Was dieser Lauf nicht belegt, mit dem Issue dazu. Nach der Umsetzung hier streichen und oben prüfen. */
 const LIMITS = [
-  "#321: Ob ein Wert damals den Richtwert erreicht hat, wird nicht festgehalten. Geprüft sind nur die Werte und ihre Differenz.",
   "#322: Gerät, Ablauf und Bedingungen eines Tests sind nicht erfasst. „Gleiche Messmethode“ heißt hier: derselbe Test im Katalog.",
-  "#382: Der Testtag hat ein eigenes Datum und folgt einem verschobenen Termin nicht. Die Testtage hier hängen an keinem Termin.",
 ];
 
 test.describe.serial("#458: vom ersten Termin bis zum Nachtest über zwei Saisons", () => {
@@ -56,6 +54,12 @@ test.describe.serial("#458: vom ersten Termin bis zum Nachtest über zwei Saison
   /** Werte eines Tests im Profil, ältester zuerst. */
   const series = async (who: (typeof roles)[number], key: string, athlete = id.mila) =>
     ((await ok(who, "GET", `/players/${athlete}/tests`)).tests.find((t: { key: string }) => t.key === key)?.points ?? []).map((p: { value: number }) => p.value);
+
+  const goal = (value: number) => ok("admin", "PUT", "/tests/catalog/ziel_a/targets", { targets: [{ ageFrom: 4, ageTo: 99, value }] });
+  /** Je Testtag: Stand, Ziel und Urteil am Testtag, Ziel und Urteil mit heutigem Maßstab. */
+  const ratings = async (who: (typeof roles)[number]) =>
+    ((await ok(who, "GET", `/players/${id.mila}/tests`)).tests.find((t: { key: string }) => t.key === "ziel_a").points as { rating: { state: string }; target: { value: number } | null; verdict: string | null; today: { target: { value: number } | null; verdict: string | null } }[])
+      .map((p) => [p.rating.state, p.target?.value, p.verdict, p.today.target?.value, p.today.verdict]);
 
   test.beforeAll(async ({ browser }) => {
     await sql.connect();
@@ -205,6 +209,9 @@ test.describe.serial("#458: vom ersten Termin bis zum Nachtest über zwei Saison
     await coach.getByLabel("Athlet").selectOption(id.mila);
     await expect(coach.getByLabel("Wert", { exact: true })).toHaveValue("10");
     check("Ersttest nach Verbinden und Neuladen", await series("trainerA", "ziel_a"), [10], "Mensch");
+    await goal(9);
+    await ok("trainerA", "PATCH", `/test-days/${id.first}`, { closed: true });
+    check("Ersttest: Richtwert 9 erreicht", await ratings("trainerA"), [["recorded", 9, "reached", 9, "reached"]]);
 
     await ok("trainerA", "POST", "/assessment-criteria/suggested");
     await ok("trainerA", "POST", `/players/${id.mila}/assessments`, { teamId: id.teamA, heldOn: day(0), scores: [], strengths: "Ruhige Hand", goals: "Zwölf Treffer", staffNote: "nur intern", shared: false });
@@ -261,6 +268,12 @@ test.describe.serial("#458: vom ersten Termin bis zum Nachtest über zwei Saison
     const values = await series("mila", "ziel_a") as number[];
     check("Erst- und Nachtest", values, [10, 12], "Mensch");
     check("Differenz bei gleichem Test", values[1]! - values[0]!, 2);
+    await goal(13);
+    await ok("trainerB", "PATCH", `/test-days/${id.follow}`, { closed: true });
+    // #321: Der Ersttest behält Richtwert 9, auch nach Saisonwechsel, Teamwechsel und neuem Richtwert 13; die heutige Bewertung steht getrennt.
+    for (const who of ["mila", "trainerB"] as const) {
+      check(`Bewertung am Testtag und heute (${who})`, await ratings(who), [["recorded", 9, "reached", 13, "missed"], ["recorded", 13, "missed", 13, "missed"]]);
+    }
     check("Gleichnamiger anderer Test bleibt eine eigene Reihe", await series("mila", "ziel_b"), [30]);
     for (const { page } of [as.mila, as.trainerB]) {
       await page.goto(`/spieler/${id.mila}`);
@@ -283,6 +296,7 @@ test.describe.serial("#458: vom ersten Termin bis zum Nachtest über zwei Saison
     const data = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, Record<string, unknown>[]>;
     const tests = data.measurements!.filter((m) => m.category === "test").map((m) => Number(m.value)).sort((a, b) => a - b);
     check("Auskunft: Testwerte", tests, [10, 12, 30]);
+    check("Auskunft: Maßstab der Bewertung", data.testRatings!.filter((r) => r.target !== null).map((r) => Number(r.target)), [9, 13]);
     check("Auskunft: Belastung", data.measurements!.filter((m) => m.source === "derived").map((m) => Number(m.value)), [180]);
     check("Auskunft: Zusage und Anwesenheit", [data.rsvps!.map((r) => r.status), data.attendance!.map((r) => r.status)], [["yes"], ["present"]]);
     check("Auskunft: Maßnahme", data.measures!.map((m) => m.status), ["confirmed"]);
@@ -308,6 +322,7 @@ test.describe.serial("#458: vom ersten Termin bis zum Nachtest über zwei Saison
     await ok("admin", "PUT", "/club/modules/tests", { enabled: true });
     check("Modul wieder an: Werte unverändert", await series("mila", "ziel_a"), [10, 12]);
 
+    await ok("trainerB", "PATCH", `/test-days/${id.follow}`, { closed: false });
     const slot = `/test-days/${id.follow}/results/${id.nele}/ziel_b/1`;
     await ok("trainerB", "PUT", slot, { value: 15, baseRevision: 0 });
     await ok("trainerB", "DELETE", `${slot}?revision=1`);

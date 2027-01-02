@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { addDaysKeepLocalTime, localDate, localToUtc, PENALTY_MINUTES } from "@openhockey/shared";
 import * as s from "./schema";
 import { fixtureOn, periodMinutesOf } from "./seed-testverein-seasons";
+import { recordClosedRatings } from "./test-ratings";
 import type { Tx } from "./write";
 
 /**
@@ -248,6 +249,7 @@ export async function seedTestvereinHistory(tx: Tx, h: HistoryInput): Promise<Hi
     }
   }
   await insertAll(s.measurements, measurements);
+  await recordClosedRatings(tx, clubId);
 
   // ---------- Mitteilungen und Abstimmung ----------
   const u15 = byKey.get("u15")!;
