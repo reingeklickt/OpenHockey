@@ -4,7 +4,7 @@
   // Exporte, die nur in der eigenen Datei gebraucht werden, sind kein toter Code.
   "ignoreExportsUsedInFile": true,
   // Systemprogramme, kein npm-Paket.
-  "ignoreBinaries": ["ffmpeg", "psql"],
+  "ignoreBinaries": ["ffmpeg", "psql", "pg_dump"],
   "workspaces": {
     ".": {
       // Aufgerufen in docker/*.Dockerfile; Analyse-Dienst (#55) mit eigenem package.json außerhalb des Workspace.
@@ -12,6 +12,8 @@
       "ignoreDependencies": ["onnxruntime-node"]
     },
     "apps/api": {
+      // Gestartet von scripts/upgrade-test.sh, old-data.ts läuft im Quelltext der alten Versionen.
+      "entry": ["upgrade/old-data.ts", "upgrade/vitest.config.ts"],
       // Schriftdateien für das Rechnungs-PDF, zur Laufzeit als Datei gelesen (invoice-pdf.ts).
       "ignoreDependencies": ["@fontsource/atkinson-hyperlegible-next"]
     },

@@ -104,6 +104,9 @@ Abgedeckt:
 - **PWA und Push (M3)** (`push.spec.ts`): Manifest und Icons, `sw.js` ohne Cache, Service Worker registriert sich, Push-Bereich ausgeblendet ohne VAPID, Schalter und Knopf mit aktivem Push (Serverantwort simuliert), `?club=` im Klick-Link. Echte Zustellung prüft die CI nicht (headless Chromium kann keine echten Abos bei FCM anlegen), dafür die manuelle Checkliste unten.
 - **Rollen wechseln im Testsystem** (`rollenwechsel.spec.ts`): Zeile „Testsystem“, Rolle und Konto wählen, dieselbe Seite bleibt offen, zurück ins eigene Konto. Der Schalter `TEST_ROLE_SWITCH` ist in den Oberflächentests aus, die Antworten der API kommen daher aus dem Test; den echten Wechsel prüft `role-switch.test.ts`.
 - **Zweiter Faktor (#324)** (`zweiter-faktor.spec.ts`): Einrichten mit Passwort und erstem Code, Wiederherstellungscodes, Anmeldung mit falschem und richtigem Code, Gerät merken, Zurücksetzen durch den Admin. Die Pflicht mit sensiblen Bereichen prüfen `two-factor.test.ts` und `permissions.mfa.test.ts`; für die übrigen Oberflächentests ist sie mit `MFA_ENFORCE=0` aus (wirkt im Betrieb nicht).
+- **Zwei Saisons, ein Vorgang (#458)** (`zwei-saisons.spec.ts`): dieselbe erfundene Athletin von der Einladung bis zum Nachtest. Einladung, Zusage und Anwesenheit getrennt, Pläne mit 60 und 30 Minuten nebeneinander (60 im Bericht), 45 Minuten mit Anstrengung 4 (180), Ersttest ohne Netz mit 10 Treffern, Gespräch erst nach der Freigabe und ohne die interne Notiz, Maßnahme, Saisonwechsel in ein anderes Team, Nachtest mit 12 Treffern (+2, ein gleichnamiger anderer Test bleibt getrennt). Danach Auskunft, Rolle, Modul aus und an, verspäteter Wert nach dem Leeren und Widerruf; fremde Familie und anderes Team bleiben ausgesperrt.
+  - Der Test legt einen eigenen Verein an. Zeit vergeht über `time-shift.ts`: Alle Daten dieses Vereins rücken in der Testdatenbank in die Vergangenheit, die App rechnet mit der echten Uhr. Die Abfrage nach dem Training legt der Test mit demselben Lauf an, den der Server alle fünf Minuten macht.
+  - Das Soll-Ist-Protokoll mit Lauf-ID steht in der CI in der Zusammenfassung des Laufs, lokal mit `PROTOCOL=1` auf der Konsole. Es trennt, was die App ableitet und was ein Mensch einträgt oder entscheidet, und nennt die Grenzen (#321, #322, #382, #492).
 
 Lokal starten (Postgres mit Rolle `oh`/`oh` auf Port 5432 nötig):
 
@@ -148,3 +151,23 @@ Braucht eine öffentlich erreichbare Test-Instanz mit `https://`.
 3. **iPhone**: „In Kalender-App öffnen“ antippen, Abo bestätigen. **Outlook** (Web): „Kalender hinzufügen“, „Aus dem Internet abonnieren“.
 4. Termin absagen: erscheint nach der nächsten Aktualisierung als abgesagt bzw. verschwindet (Google kann bis zu einem Tag brauchen).
 5. „Neuen Link erzeugen“: das alte Abo liefert keine neuen Termine mehr. „Abo beenden“ ebenso.
+
+## Update-Test (`scripts/upgrade-test.sh`)
+
+Prüft das Update einer Datenbank, die der Code einer älteren Version angelegt hat. Das Skript holt v0.12.1 (letzte Migration `0058_sensitive_access_log`) und v0.13.0 (`0064_karriere_erinnerung`, letzte Version vor `0066_vereinskonto`) aus ihren Tags und lässt deren Code zwei erfundene Vereine anlegen (`apps/api/upgrade/old-data.ts`). Ziel ist immer der ausgecheckte Stand. Läuft in der CI als eigener Job, das Protokoll mit Laufzeiten steht in der Zusammenfassung des Laufs.
+
+```bash
+TEST_DATABASE_URL=postgres://oh:oh@localhost:5432/openhockey_test scripts/upgrade-test.sh
+```
+
+Dauer rund eine Minute. Nötig sind PostgreSQL mit `psql` und `pg_dump` (dieselbe Hauptversion wie der Server), `age` und `pnpm`. Das Skript legt nur Datenbanken `openhockey_upgrade_*` an und löscht sie am Ende. Der Schlüssel entsteht für den Lauf und wird danach verworfen; es gehen keine Mails hinaus.
+
+Geprüft wird von v0.12.1, von v0.13.0 und von v0.13.0 nach einem Rückweg auf v0.12.1 (dort wird noch eine Person anonymisiert):
+
+- **Normales Update:** jede Migration genau einmal, jede alte Zeile unverändert, Schema wie bei einer neuen Installation, neue Module aus.
+- **Unterbrechung:** Auf derselben Kopie trennt erst die Datenbank die Verbindung (bei `0067`), dann wird der Prozess hart beendet (bei `0074`). Alle offenen Migrationen laufen in einer Transaktion, danach ist die Datenbank also wie vor dem Update. Der nächste Start ergibt denselben Inhalt wie das normale Update, ein weiterer ändert nichts.
+- **Zwei Updates gleichzeitig:** eines läuft durch, das andere bricht ab, nichts ist doppelt.
+- **Nacharbeiten:** Reste früher Anonymisierter (Notiz am Teamwechsel, Name in der Einladung, Pass und Karriere) gehen, alle anderen behalten alles.
+- **Verschlüsselte Sicherung** von vor und nach dem Update: falscher Schlüssel und abgeschnittene Löschliste brechen ab. Nach Migration und Löschliste gilt derselbe Stand wie in der laufenden Datenbank, getrennt geprüft für früher und neu Anonymisierte.
+
+Nicht geprüft werden die Docker-Images und `scripts/update.sh` selbst; Sicherung und Wiederherstellung mit `scripts/restore.sh` innerhalb einer Version deckt der Compose-Smoke-Test ab. Die Sollzahlen in `upgrade.test.ts` gehören zum Bestand in `old-data.ts`: Wer den einen ändert, ändert die anderen mit.
