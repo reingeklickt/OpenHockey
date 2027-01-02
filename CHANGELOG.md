@@ -4,6 +4,8 @@
 
 ### Behoben
 - **Verwaltung, „Zu erledigen“**: Offene Aufnahmeanträge, Anträge von Mitgliedern wie ein Austritt und ungesehene Änderungen stehen jetzt auch in der Übersicht. Bisher standen sie nur als Zahl im Menü, das am Handy zugeklappt ist.
+- **Aufnahmeantrag**: Wer nach einem Verbindungsfehler noch einmal auf „Antrag absenden“ tippt, stellt keinen zweiten Antrag mehr und bekommt nur eine E-Mail (#502).
+- **Rechnungen**: Ein langer Name aus der Suche nach dem Empfänger wird beim Anlegen nicht mehr gekürzt. Ein negativer Einzelpreis bleibt stehen, und die Seite sagt, warum er nicht geht (#502).
 
 ## [0.14.0] - 2027-01-02
 

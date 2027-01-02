@@ -131,6 +131,8 @@ export function extraText(x: FieldLike, value: string | number | boolean, t: (ke
 
 export interface Found { id: string; name: string; detail?: string }
 /** Person suchen und auswählen. Die Suche läuft auf dem Server, die Liste zeigt höchstens acht Treffer. */
+/** So lang darf ein Suchbegriff am Server sein. Das Feld nimmt mehr, weil aus dem Text ein neuer Name werden kann (#502). */
+const SEARCH_MAX = 80;
 export function Picker({ label, hint, search, picked, onPick, onType }: { label: string; hint?: string; search: (q: string) => Promise<Found[]>; picked: Found | null; onPick: (x: Found | null) => void; onType?: (q: string) => void }) {
   const t = useTranslations("mitglieder");
   const [q, setQ] = useState("");
@@ -141,13 +143,13 @@ export function Picker({ label, hint, search, picked, onPick, onType }: { label:
     setError("");
     if (term.length < 2) { setFound(null); return; }
     let stale = false;
-    const timer = setTimeout(() => { search(term).then((r) => { if (!stale) setFound(r.slice(0, 8)); }).catch((e: Error) => { if (!stale) setError(e.message); }); }, 300);
+    const timer = setTimeout(() => { search(term.slice(0, SEARCH_MAX)).then((r) => { if (!stale) setFound(r.slice(0, 8)); }).catch((e: Error) => { if (!stale) setError(e.message); }); }, 300);
     return () => { stale = true; clearTimeout(timer); };
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
   if (picked) return <p className={m.picked}><span><strong>{picked.name}</strong>{picked.detail && `, ${picked.detail}`}</span><Button variant="plain" onPress={() => onPick(null)}>{t("andereWaehlen")}</Button></p>;
   return (
     <>
-      <Field label={label} hint={hint} type="search" value={q} onChange={(e) => { setQ(e.target.value); onType?.(e.target.value); }} maxLength={80} autoComplete="off"
+      <Field label={label} hint={hint} type="search" value={q} onChange={(e) => { setQ(e.target.value); onType?.(e.target.value); }} maxLength={160} autoComplete="off"
         onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
       {error && <Notice tone="error">{error}</Notice>}
       <div aria-live="polite">{found?.length === 0 && <p className={v.lead}>{t("niemandGefunden")}</p>}</div>

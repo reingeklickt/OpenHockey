@@ -5912,6 +5912,7 @@
       "wofuer": "Wofür",
       "menge": "Menge",
       "mengeKurz": "Zahl größer als 0",
+      "preisNegativ": "Der Preis kann nicht negativ sein",
       "mengeFehler": "Bitte bei jeder Position eine Menge größer als null eingeben, höchstens drei Nachkommastellen.",
       "einzelpreis": "Einzelpreis",
       "einzelpreisNetto": "Einzelpreis netto",

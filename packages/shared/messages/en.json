@@ -5912,6 +5912,7 @@
       "wofuer": "Description",
       "menge": "Quantity",
       "mengeKurz": "Number above 0",
+      "preisNegativ": "The price can't be negative",
       "mengeFehler": "Please enter a quantity above zero for every item, with at most three decimal places.",
       "einzelpreis": "Unit price",
       "einzelpreisNetto": "Unit price, net",

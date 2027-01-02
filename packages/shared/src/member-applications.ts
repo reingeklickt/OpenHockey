@@ -78,7 +78,8 @@ export const applicationDataSchema = (today: string) => z.object({
 });
 
 /** `version`: Fassung der Hinweise, die auf dem Bildschirm stand. `website` füllen nur Programme aus, das Feld ist versteckt. */
-export const applicationSubmitSchema = z.object({ version: z.number().int().min(1), accepted: z.literal(true), website: z.string().max(500).default(""), data: z.unknown() }).strict();
+/** `id` vergibt das Formular: Wer nach einer verlorenen Antwort noch einmal sendet, stellt denselben Antrag (#502). */
+export const applicationSubmitSchema = z.object({ id: z.uuid().optional(), version: z.number().int().min(1), accepted: z.literal(true), website: z.string().max(500).default(""), data: z.unknown() }).strict();
 export const applicationTokenSchema = z.object({ token: z.string().min(20).max(100) }).strict();
 /** `agree: false`: „Das war ich nicht“ bzw. „Ich stimme nicht zu“, der Antrag wird gelöscht. */
 export const applicationAnswerSchema = applicationTokenSchema.extend({ agree: z.boolean() }).strict();
