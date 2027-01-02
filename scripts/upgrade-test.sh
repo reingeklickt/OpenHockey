@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #457: Update einer älteren Datenbank, auch mit Unterbrechung, und Einspielen einer verschlüsselten alten Sicherung. Läuft in der CI (Job „upgrade“).
 # Aufruf: TEST_DATABASE_URL=postgres://oh:oh@localhost:5432/openhockey_test scripts/upgrade-test.sh
-# Braucht psql, pg_dump (mindestens so neu wie der Server), age, pnpm und die Tags der alten Versionen (fehlen sie, holt das Skript sie).
+# Braucht psql, pg_dump (Hauptversion wie der Server, sonst lässt sich die Sicherung nicht einspielen), age, pnpm und die Tags der alten Versionen (fehlen sie, holt das Skript sie).
 # Legt auf diesem Server nur Datenbanken openhockey_upgrade_* an und löscht sie am Ende. Nur erfundene Daten, Wegwerf-Schlüssel, kein Mailversand.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,6 +13,9 @@ BEFORE=v0.13.0  # letzte Migration 0064, letzte Version vor 0066_vereinskonto
 for tool in psql pg_dump age age-keygen pnpm; do command -v "$tool" > /dev/null || die "$tool fehlt."; done
 
 base=${TEST_DATABASE_URL%/*}
+server=$(psql "$base/postgres" -qtAc "select current_setting('server_version_num')::int / 10000")
+dump=$(pg_dump --version | grep -oE '[0-9]+' | head -n 1)
+[ "$server" = "$dump" ] || die "pg_dump $dump passt nicht zum Server $server. Nötig ist dieselbe Hauptversion, wie im Betrieb."
 work=$(mktemp -d)
 drop_all() {
   local db

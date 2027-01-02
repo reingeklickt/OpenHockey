@@ -157,7 +157,7 @@ Prüft das Update einer Datenbank, die der Code einer älteren Version angelegt 
 TEST_DATABASE_URL=postgres://oh:oh@localhost:5432/openhockey_test scripts/upgrade-test.sh
 ```
 
-Dauer rund eine Minute. Nötig sind PostgreSQL mit `psql` und `pg_dump`, `age` und `pnpm`. Das Skript legt nur Datenbanken `openhockey_upgrade_*` an und löscht sie am Ende. Der Schlüssel entsteht für den Lauf und wird danach verworfen; es gehen keine Mails hinaus.
+Dauer rund eine Minute. Nötig sind PostgreSQL mit `psql` und `pg_dump` (dieselbe Hauptversion wie der Server), `age` und `pnpm`. Das Skript legt nur Datenbanken `openhockey_upgrade_*` an und löscht sie am Ende. Der Schlüssel entsteht für den Lauf und wird danach verworfen; es gehen keine Mails hinaus.
 
 Geprüft wird von v0.12.1, von v0.13.0 und von v0.13.0 nach einem Rückweg auf v0.12.1 (dort wird noch eine Person anonymisiert):
 
