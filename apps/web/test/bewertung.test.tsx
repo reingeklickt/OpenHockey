@@ -38,9 +38,9 @@ describe("Bewertung am Testtag und mit heutigem Maßstab", () => {
     expect(note(other, "then")).toBe("–");
   });
   it("kurzer Hinweis in Tabellen: unbekannt, vorläufig und berichtigt, sonst nichts", () => {
-    const mark = (r: Rated, mode: RatingMode) => renderToStaticMarkup(<NextIntlClientProvider locale="de" messages={de} timeZone="Europe/Berlin"><RatingMark r={r} mode={mode} /></NextIntlClientProvider>).replace(/<[^>]+>/g, "");
+    const mark = (r: Rated, mode: RatingMode) => renderToStaticMarkup(<NextIntlClientProvider locale="de" messages={de} timeZone="Europe/Berlin"><RatingMark r={r} mode={mode} /></NextIntlClientProvider>).match(/>([^<]+)<\/abbr>$/)?.[1] ?? null;
     const corrected = { at: "2026-12-01T12:00:00Z", parts: ["position" as const], first: { target: null, verdict: null } };
-    expect([mark(unknown, "then"), mark(unknown, "today"), mark(recorded, "then"), mark({ ...recorded, target: null, verdict: null }, "then")]).toEqual(["unbekannt", "", "", ""]);
+    expect([mark(unknown, "then"), mark(unknown, "today"), mark(recorded, "then"), mark({ ...recorded, target: null, verdict: null }, "then")]).toEqual(["unbekannt", null, null, null]);
     expect([mark({ ...recorded, rating: { ...recorded.rating!, state: "provisional" } }, "then"), mark({ ...recorded, rating: { ...recorded.rating!, corrected } }, "then")]).toEqual(["vorläufig", "berichtigt"]);
   });
   it("schreibt die Angaben aus", () => {
