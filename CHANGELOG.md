@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Neun Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem, 0066 legt die Tabellen für das Vereinskonto an, 0067 die Tabellen für das Adressbuch, 0068 die Tabellen für den Vereinskalender, 0069 die Tabelle für gespeicherte Listen, 0070 die Tabellen für den Mitgliederbereich, 0071 die Tabellen für den Aufnahmeantrag, 0072 die Tabelle für die Mitgliederzahlen, 0073 die Tabellen für die Finanzen. Vorhandene Daten ändern sie nicht.
+Zehn Migrationen: 0065 ergänzt eine Spalte für den Rollenwechsel im Testsystem, 0066 legt die Tabellen für das Vereinskonto an, 0067 die Tabellen für das Adressbuch, 0068 die Tabellen für den Vereinskalender, 0069 die Tabelle für gespeicherte Listen, 0070 die Tabellen für den Mitgliederbereich, 0071 die Tabellen für den Aufnahmeantrag, 0072 die Tabelle für die Mitgliederzahlen, 0073 die Tabellen für die Finanzen, 0074 die Tabelle für geleerte Testversuche. Vorhandene Daten ändern sie nicht.
 
 ### Neu
 - **Finanzen mit Rechnungen**: Der Verein schreibt Rechnungen, stellt sie mit fortlaufender Nummer aus und lädt sie als PDF mit Code zum Überweisen (zwei Module, Standard aus). Fehlt eine Pflichtangabe, sagt die Seite welche. Ausgestellte Rechnungen lassen sich nicht ändern, nur stornieren. Zahlungen trägt man von Hand ein, auch Teilzahlungen, Rückläufer, Guthaben und Auszahlungen; der Überblick zeigt, was offen und überfällig ist. Sehen, ändern und Bankkonten pflegen sind drei eigene Rechte, alle mit zweitem Faktor. Belege bleiben so lange, wie das Gesetz es verlangt. Beiträge, Lastschrift, Kontoauszug und Buchhaltung folgen ([docs/Finanzen-Plan.md](docs/Finanzen-Plan.md)). E-Rechnungen kann OpenHockey noch nicht ausstellen.
