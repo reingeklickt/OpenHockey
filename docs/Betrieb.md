@@ -17,7 +17,7 @@ Ausführlich mit Größen, Netz, Mail und Pflichten: **[Anforderungen an den Ser
 
 ```bash
 git clone <Repo-Adresse> openhockey && cd openhockey
-git checkout v0.14.0           # immer eine feste Version, nie main
+git checkout v0.14.1           # immer eine feste Version, nie main
 cp .env.example .env
 chmod 600 .env
 mkdir -m 700 backups
@@ -51,7 +51,7 @@ GIT_COMMIT=$(git rev-parse --short=7 HEAD) docker compose up -d --build --wait
 docker compose ps        # alle Dienste "healthy" bzw. "running"
 ```
 
-`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.14.0 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
+`GIT_COMMIT` bringt den Commit in die Fußzeile (z. B. `OpenHockey v0.14.1 (3f5e5cd)`). Ohne ihn fehlt nur der Hash. `GIT_COMMIT` nie in `.env` eintragen oder dauerhaft exportieren: sonst steht nach dem nächsten Update ein alter Hash in der Fußzeile. Immer wie oben direkt vor dem Befehl ermitteln.
 
 Alle Dienste starten nach einem Neustart des Servers von selbst (`restart: unless-stopped`).
 
@@ -309,7 +309,7 @@ Einen Fall kann OpenHockey nicht erkennen: Die alte Datenbank ist verloren, und 
 ## Update
 
 ```bash
-sudo scripts/update.sh v0.14.0
+sudo scripts/update.sh v0.14.1
 ```
 
 Das Skript prüft, dass nichts lokal geändert wurde, sichert die Datenbank, wechselt auf die Version, baut die Images, startet (die Migrationen laufen vor der API) und wartet bis zu 3 Minuten, bis `/api/health` die neue Version meldet. Vorher den CHANGELOG lesen.
@@ -324,6 +324,8 @@ scripts/restore.sh <Sicherung von eben>     # nur, wenn die Migration die Datenb
 Es spielt nichts automatisch zurück, weil das alle Eintragungen seit der Sicherung löscht.
 
 Beim Zurückgehen auf v0.10.1 oder älter läuft das alte `restore.sh`. Es holt Löschungen und Widerrufe seit der Sicherung nicht nach, diese von Hand wiederholen.
+
+**Update von v0.14.0:** Keine Migration, in `.env` ist nichts Neues nötig, nur Korrekturen (siehe CHANGELOG). Zum Zurückgehen auf v0.14.0 genügt der erste der beiden Befehle oben, ohne `restore.sh`. Wer dabei gerade den Aufnahmeantrag offen hat, lädt die Seite danach neu, sonst lehnt v0.14.0 ihn ab.
 
 **Update von v0.13.0:** Elf Migrationen (`0065` bis `0075`) laufen von selbst und ergänzen nur (Rollenwechsel im Testsystem, Vereinskonto, Adressbuch mit Mitgliederbereich und Aufnahmeantrag, Finanzen, geleerte Testversuche, Maßstab der Testbewertung). Die neuen Bereiche sind aus, bis ein Admin sie unter **Verwaltung → Module** einschaltet.
 
