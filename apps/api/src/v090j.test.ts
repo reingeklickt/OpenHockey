@@ -186,6 +186,9 @@ describe("v0.9.0 Teil J: Gesundheit", () => {
     expect((await patch(id, { occurredOn: "2026-12-31", closedOn: "2026-12-30" }).expect(400)).body.details).toEqual([`occurredOn: ${text}`, `closedOn: ${text}`]);
     expect(await row(id)).toEqual(expect.objectContaining({ occurredOn: "2026-12-30", closedOn: "2026-12-30" }));
     await patch(id, { closedOn: null }).expect(200);
+    // QA 02.01.: Ein Abschluss in der Zukunft (Zahlendreher im Jahr) nähme den Eintrag aus der Übersicht und schöbe das Löschen um Jahre hinaus.
+    expect((await patch(id, { closedOn: "2099-12-30" }).expect(400)).body.details).toEqual(["closedOn: Das Datum liegt in der Zukunft"]);
+    expect((await row(id))!.closedOn).toBeNull();
     // Gegenläufig und gleichzeitig: jede Änderung für sich ist gültig, zusammen nicht. Genau eine kommt durch.
     for (let i = 0; i < 5; i++) {
       await db.update(s.healthRecords).set({ occurredOn: "2026-12-10", closedOn: "2026-12-20" }).where(eq(s.healthRecords.id, id));

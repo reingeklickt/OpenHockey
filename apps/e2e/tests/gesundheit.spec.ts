@@ -50,11 +50,22 @@ test.describe("v0.9.0 Teil J: Gesundheit", () => {
       await page.getByLabel("Kurzbeschreibung").fill("Fiktiver Eintrag");
       await page.getByRole("button", { name: "Eintrag speichern" }).click();
       const entry = page.getByRole("article", { name: "Fiktiver Eintrag" });
+      await expect(entry).toBeVisible();
+      await sql.query("update health_records set occurred_on = '2026-12-29' where player_id = $1", [ben.id]);
+      await page.reload();
       await entry.getByRole("button", { name: "Daten ändern" }).click();
-      await entry.getByLabel("Seit").fill("2026-12-30");
+      await expect(entry.getByLabel("Seit")).toHaveValue("2026-12-29");
       await entry.getByLabel(/^Abgeschlossen am/).fill("2025-12-31");
       await expect(entry.getByText("Der Abschluss darf nicht vor dem Beginn liegen.")).toBeVisible();
       await expect(entry.getByRole("button", { name: "Speichern" })).toBeDisabled();
+      await entry.getByLabel(/^Abgeschlossen am/).fill("2099-12-30");
+      await expect(entry.getByText("Der Abschluss darf nicht in der Zukunft liegen.")).toBeVisible();
+      await expect(entry.getByRole("button", { name: "Speichern" })).toBeDisabled();
+      // Lehnt der Server ab, steht der Grund beim Eintrag und nicht oben außerhalb des Bilds (QA 02.01.).
+      await sql.query("update health_records set occurred_on = '2026-12-31' where player_id = $1", [ben.id]);
+      await entry.getByLabel(/^Abgeschlossen am/).fill("2026-12-30");
+      await entry.getByRole("button", { name: "Speichern" }).click();
+      await expect(entry.getByRole("alert")).toContainText("Der Abschluss darf nicht vor dem Beginn liegen.");
       await entry.getByRole("button", { name: "Abbrechen" }).click();
       await sql.query("update health_records set occurred_on = '2026-12-30', closed_on = '2025-12-31' where player_id = $1", [ben.id]);
       await page.goto("/gesundheit");

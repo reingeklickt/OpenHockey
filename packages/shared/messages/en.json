@@ -3452,6 +3452,7 @@
     "fristVorbeiTitel": "Entry will be deleted",
     "fristVorbeiText": "The closing date {datum} is at least 12 months ago. The entry and all treatments will therefore soon be deleted automatically. Is the date correct?",
     "trotzdemSpeichern": "Save anyway",
+    "abschlussInZukunft": "The closing date must not be in the future.",
     "abschlussVorBeginn": "The closing date must not be before the start date.",
     "datenPruefen": "The closing date is before the start date, so one of the two is wrong. Please correct it under “Change dates”. Until then the entry is not deleted when its retention period ends.",
     "loeschen": "Delete",

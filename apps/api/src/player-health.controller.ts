@@ -174,6 +174,10 @@ export class PlayerHealthController {
     const now = new Date();
     const { r, p } = await this.recordFor(a, id, now);
     const v = parse(healthRecordPatchSchema, body);
+    // Ein Zahlendreher nach vorn schöbe das Löschen um Jahre hinaus. „Heute“ kommt vom Gerät, deshalb zählt der späteste Kalendertag der Welt (UTC+14).
+    if (v.closedOn && v.closedOn > new Date(now.getTime() + 14 * 3_600_000).toISOString().slice(0, 10)) {
+      throw new BadRequestException({ message: "Bitte Eingaben prüfen.", details: ["closedOn: Das Datum liegt in der Zukunft"] });
+    }
     if (!(await this.consentOk(a.clubId, p, now))) throw new ForbiddenException("Ohne gültige Einwilligung werden keine Werte gespeichert.");
     await writeWithAudit(this.db, a, "health:record", { playerId: r.playerId, op: "update", recordId: id }, async (tx) => {
       // #455: Der Gesamtstand zählt, nicht das einzelne Feld. Gesperrt gelesen, damit zwei gleichzeitige Änderungen nicht zusammen einen Widerspruch ergeben.

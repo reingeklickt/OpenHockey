@@ -3452,6 +3452,7 @@
     "fristVorbeiTitel": "Eintrag wird gelöscht",
     "fristVorbeiText": "Der Abschluss am {datum} liegt mindestens 12 Monate zurück. Der Eintrag und alle Behandlungen werden deshalb bald automatisch gelöscht. Stimmt das Datum?",
     "trotzdemSpeichern": "Trotzdem speichern",
+    "abschlussInZukunft": "Der Abschluss darf nicht in der Zukunft liegen.",
     "abschlussVorBeginn": "Der Abschluss darf nicht vor dem Beginn liegen.",
     "datenPruefen": "Der Abschluss liegt vor dem Beginn, eines der beiden Daten stimmt also nicht. Bitte unter „Daten ändern“ klären. Bis dahin wird der Eintrag nicht nach Ablauf der Frist gelöscht.",
     "loeschen": "Löschen",

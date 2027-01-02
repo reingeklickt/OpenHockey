@@ -51,28 +51,30 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
   const confirm = useConfirm();
   const [d, setD] = useState<PlayerHealth | null>(null);
   const [error, setError] = useState("");
+  /** Wo die Meldung steht: beim Eintrag, im Formular „new“ oder oben. Oben läge sie am Handy außerhalb des Bilds. */
+  const [errorAt, setErrorAt] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [status, setStatus] = useState<FitnessStatus>("fit");
   const [until, setUntil] = useState("");
   const [form, setForm] = useState<{ kind: HealthKind; title: string; bodyRegion: string; occurredOn: string; note: string } | null>(null);
   const [treat, setTreat] = useState<{ recordId: string; treatedOn: string; note: string } | null>(null);
   const [dates, setDates] = useState<{ recordId: string; occurredOn: string; closedOn: string; was: Pick<HealthRecord, "occurredOn" | "closedOn"> } | null>(null);
-  const load = () => api<PlayerHealth>(`/players/${playerId}/health`).then((x) => { setD(x); setStatus(x.status ?? "fit"); setUntil(x.until ?? ""); }).catch((e) => setError(e.message));
+  const load = () => api<PlayerHealth>(`/players/${playerId}/health`).then((x) => { setD(x); setStatus(x.status ?? "fit"); setUntil(x.until ?? ""); }).catch((e) => { setErrorAt(null); setError(e.message); });
   useEffect(() => { load(); }, [playerId]);
   if (!d) return error ? <Notice tone="error">{error}</Notice> : null;
 
-  async function run(fn: () => Promise<unknown>, done?: string) {
-    setError(""); setMsg("");
+  async function run(fn: () => Promise<unknown>, done?: string, at: string | null = null) {
+    setError(""); setMsg(""); setErrorAt(at);
     try { await fn(); if (done) setMsg(done); await load(); return true; } catch (e: any) { setError(e?.message ?? t("fehler")); return false; }
   }
   const saveStatus = () => run(() => api(`/players/${playerId}/health/status`, { method: "PUT", body: { status, until: status === "fit" || !until ? null : until } }), t("gespeichert"));
   const addRecord = async () => {
     if (!form) return;
-    if (await run(() => api(`/players/${playerId}/health/records`, { method: "POST", body: { ...form, bodyRegion: form.bodyRegion || null } }), t("eintragAngelegt"))) setForm(null);
+    if (await run(() => api(`/players/${playerId}/health/records`, { method: "POST", body: { ...form, bodyRegion: form.bodyRegion || null } }), t("eintragAngelegt"), "new")) setForm(null);
   };
   const addTreatment = async () => {
     if (!treat) return;
-    if (await run(() => api(`/health/records/${treat.recordId}/treatments`, { method: "POST", body: { treatedOn: treat.treatedOn, note: treat.note } }), t("gespeichert"))) setTreat(null);
+    if (await run(() => api(`/health/records/${treat.recordId}/treatments`, { method: "POST", body: { treatedOn: treat.treatedOn, note: treat.note } }), t("gespeichert"), treat.recordId)) setTreat(null);
   };
   const saveDates = async () => {
     if (!dates) return;
@@ -83,18 +85,20 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
     // Ein Abschluss vor Ablauf der Frist löscht den Eintrag beim nächsten stündlichen Löschlauf, z. B. nach einem Zahlendreher im Jahr.
     const cut = new Date(Date.parse(`${today()}T12:00:00Z`) - HEALTH_RETENTION_DAYS * 86_400_000).toISOString().slice(0, 10);
     if (closedOn && closedOn <= cut && !(await confirm({ title: t("fristVorbeiTitel"), message: t("fristVorbeiText", { datum: day(closedOn) }), confirm: t("trotzdemSpeichern"), danger: true }))) return;
-    if (await run(() => api(`/health/records/${dates.recordId}`, { method: "PATCH", body }), t("gespeichert"))) setDates(null);
+    if (await run(() => api(`/health/records/${dates.recordId}`, { method: "PATCH", body }), t("gespeichert"), dates.recordId)) setDates(null);
   };
-  const datesWrong = !!dates && healthDatesConflict({ occurredOn: dates.occurredOn, closedOn: dates.closedOn || null });
-  const close = (r: HealthRecord) => run(() => api(`/health/records/${r.id}`, { method: "PATCH", body: { closedOn: r.closedOn ? null : today() } }), t("gespeichert"));
+  const datesProblem = !dates ? undefined : healthDatesConflict({ occurredOn: dates.occurredOn, closedOn: dates.closedOn || null }) ? t("abschlussVorBeginn")
+    : dates.closedOn > today() ? t("abschlussInZukunft") : undefined;
+  const errorFor = (at: string | null) => error && errorAt === at && <Notice tone="error">{error}</Notice>;
+  const close = (r: HealthRecord) => run(() => api(`/health/records/${r.id}`, { method: "PATCH", body: { closedOn: r.closedOn ? null : today() } }), t("gespeichert"), r.id);
   const remove = async (r: HealthRecord) => {
-    if (await confirm({ title: t("loeschenTitel"), message: t("loeschenText"), confirm: t("loeschen"), danger: true })) await run(() => api(`/health/records/${r.id}`, { method: "DELETE" }), t("geloescht"));
+    if (await confirm({ title: t("loeschenTitel"), message: t("loeschenText"), confirm: t("loeschen"), danger: true })) await run(() => api(`/health/records/${r.id}`, { method: "DELETE" }), t("geloescht"), r.id);
   };
 
   return (
     <section className={h.section} aria-label={heading ?? t("vonName", { name: d.name })}>
       {heading !== "" && <h3 className={h.title}>{heading ?? t("vonName", { name: d.name })}</h3>}
-      {error && <Notice tone="error">{error}</Notice>}
+      {errorFor(null)}
       {msg && <Notice tone="success">{msg}</Notice>}
       <Section title={t("spielfaehigkeit")} anchor={`spielfaehigkeit-${playerId}`} label={t("spielfaehigkeitVon", { name: d.name })}>
         <Surface>
@@ -123,6 +127,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
                 {healthDatesConflict(r) && d.canRecord && <Notice tone="warning">{t("datenPruefen")}</Notice>}
                 {r.note && <p className={h.note}>{r.note}</p>}
                 {r.treatments.length > 0 && <ul className={h.treatments}>{r.treatments.map((x) => <li key={x.id}><span className={h.meta}>{day(x.treatedOn)}:</span> {x.note}</li>)}</ul>}
+                {errorFor(r.id)}
                 {d.canRecord && d.consent && (
                   treat?.recordId === r.id ? (
                     <div className={h.form}>
@@ -133,8 +138,8 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
                   ) : dates?.recordId === r.id ? (
                     <div className={h.form}>
                       <Field label={t("seit")} type="date" value={dates.occurredOn} onChange={(e) => setDates({ ...dates, occurredOn: e.target.value })} />
-                      <Field label={t("abgeschlossenFeld")} type="date" value={dates.closedOn} error={datesWrong ? t("abschlussVorBeginn") : undefined} onChange={(e) => setDates({ ...dates, closedOn: e.target.value })} />
-                      <Actions><Button variant="primary" onPress={saveDates} isDisabled={!dates.occurredOn || datesWrong}>{t("speichern")}</Button><Button onPress={() => setDates(null)}>{t("abbrechen")}</Button></Actions>
+                      <Field label={t("abgeschlossenFeld")} type="date" value={dates.closedOn} error={datesProblem} onChange={(e) => setDates({ ...dates, closedOn: e.target.value })} />
+                      <Actions><Button variant="primary" onPress={saveDates} isDisabled={!dates.occurredOn || !!datesProblem}>{t("speichern")}</Button><Button onPress={() => setDates(null)}>{t("abbrechen")}</Button></Actions>
                     </div>
                   ) : (
                     <Actions>
@@ -156,6 +161,7 @@ export function HealthDetail({ playerId, heading }: { playerId: string; heading?
                 <Field label={t("koerperregion")} value={form.bodyRegion} maxLength={60} onChange={(e) => setForm({ ...form, bodyRegion: e.target.value })} />
                 <Field label={t("seit")} type="date" value={form.occurredOn} onChange={(e) => setForm({ ...form, occurredOn: e.target.value })} />
                 <TextArea label={t("notiz")} value={form.note} onChange={(v) => setForm({ ...form, note: v })} max={4000} />
+                {errorFor("new")}
                 <Actions><Button variant="primary" onPress={addRecord} isDisabled={!form.title.trim() || !form.occurredOn}>{t("eintragSpeichern")}</Button><Button onPress={() => setForm(null)}>{t("abbrechen")}</Button></Actions>
               </div>
             ) : <Actions><Button onPress={() => setForm({ kind: "injury", title: "", bodyRegion: "", occurredOn: today(), note: "" })}><Plus size={18} aria-hidden />{t("neuerEintrag")}</Button></Actions>)}
